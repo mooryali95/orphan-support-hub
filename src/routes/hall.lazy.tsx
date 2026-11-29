@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 
 import { WamyLogo } from "@/components/brand/OwnerLockup";
+import { LanguageSwitch } from "@/components/kit/LanguageSwitch";
 import { brandFor } from "@/config/brand";
 import { COLORS } from "@/config/brand-colors";
 import {
@@ -50,6 +51,7 @@ const COPY = defineCopy("routes/hall.lazy", {
     stepsLabel: "مراحل الرحلة",
     steps: { world: "العالم", country: "الدولة", support: "الدعم", impact: "الأثر" },
     links: "روابط",
+    home: "الصفحة الرئيسية",
     back: "عودة",
     mine: "إلى أثري",
     mineTrial: "(التجربة)",
@@ -89,6 +91,7 @@ const COPY = defineCopy("routes/hall.lazy", {
     stepsLabel: "Stages of the journey",
     steps: { world: "World", country: "Country", support: "Support", impact: "Impact" },
     links: "Links",
+    home: "Home page",
     back: "Back",
     mine: "My impact",
     mineTrial: "(trial)",
@@ -344,7 +347,15 @@ function HallPage() {
 
       <header id="hud">
         <div className="brand">
-          <KahataynMark compact tone="current" className="hall-platform-logo" title={brand.name} />
+          {/* the shared lockup in its compact dark form: the owner's plate, a hairline, the
+              platform's mark, and the way home, as in the site header on every other route */}
+          <Link to="/" className="hall-home" aria-label={`${brand.name}: ${c.home}`}>
+            <span className="hall-owner-plate">
+              <WamyLogo />
+            </span>
+            <span aria-hidden="true" className="hall-home-rule" />
+            <KahataynMark compact tone="current" className="hall-platform-logo" />
+          </Link>
           <span className="brand-name">{brand.name}</span>
           <span className="brand-sep">·</span>
           <span className="brand-hall">{hc.hall}</span>
@@ -396,6 +407,7 @@ function HallPage() {
               {c.back}
             </a>
           )}
+          <LanguageSwitch className="chip hall-lang" />
           <Link to={source.mine} className="chip exit">
             {c.mine}
             {trying && <span className="exit-note"> {c.mineTrial}</span>}

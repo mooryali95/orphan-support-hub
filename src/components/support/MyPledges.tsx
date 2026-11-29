@@ -15,7 +15,7 @@ const COPY = defineCopy("components/support/MyPledges", {
     title: "دعمي العيني وبناء الأهلية",
     newSupport: "دعمٌ جديد",
     emptyTitle: "لم تسجّل دعماً بعد",
-    emptyText: "اختر يتيماً أو مجموعة أو منطقة أو دولة أو مؤسسة، تأهيلاً أو عيناً.",
+    emptyText: "اختر يتيمًا أو مجموعة أو منطقة أو دولة أو مؤسسة، تأهيلاً أو عيناً.",
     status: {
       pending: "بانتظار فتح التحصيل",
       active: "نشط",

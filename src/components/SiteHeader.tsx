@@ -26,7 +26,7 @@ const COPY = defineCopy("components/SiteHeader", {
     home: "الصفحة الرئيسية",
     portals: "بواباتي",
     signIn: "تسجيل الدخول",
-    sponsor: "اكفل يتيماً",
+    sponsor: "اكفل يتيمًا",
     menu: "القائمة",
     mainNav: "التنقّل الرئيسي",
   },
@@ -114,12 +114,12 @@ export function SiteHeader() {
             ))}
           </nav>
 
-          <div className="ms-auto flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
             <ThemeSwitch className="hidden sm:inline-grid" />
             <LanguageSwitch className="hidden sm:inline-flex" />
             {user && <NotificationBell />}
             {trial ? (
-              // داخل التجربة زرٌّ واحد إلى الرحلة الحقيقية، لا «اكفل يتيماً» ولا «تسجيل الدخول»
+              // داخل التجربة زرٌّ واحد إلى الرحلة الحقيقية، لا «اكفل يتيمًا» ولا «تسجيل الدخول»
               // بجوار دفعٍ محاكى، فلا يلتبس على المتبرّع أيّ المال حقيقي.
               trial.cta
             ) : user ? (
@@ -128,7 +128,7 @@ export function SiteHeader() {
                   <Link to="/workspaces">{c.portals}</Link>
                 </Button>
                 {/* the way to give stays in reach after signing in */}
-                <Button asChild>
+                <Button asChild className="max-sm:px-3">
                   <Link to={sponsorEntry()}>{c.sponsor}</Link>
                 </Button>
               </>
@@ -146,7 +146,7 @@ export function SiteHeader() {
                     </Button>
                   )}
                 />
-                <Button asChild>
+                <Button asChild className="max-sm:px-3">
                   <Link to={sponsorEntry()}>{c.sponsor}</Link>
                 </Button>
               </>

@@ -65,7 +65,7 @@ const homeQuery = queryOptions({
 
 const COPY = defineCopy("routes/index", {
   ar: {
-    title: (brand: string) => `${brand} | عبورٌ باليتيم من شطّ الفقد إلى شطّ العمران`,
+    title: (brand: string) => `${brand} · عبورٌ باليتيم من شطّ الفقد إلى شطّ العمران`,
     description:
       "لا نقدّم رعايةً مؤقّتة بل نبني نظم عمران: ملفٌّ يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها، واعتمادٌ إداري، وثلاثة مساراتٍ للعطاء يُسجَّل تسليمها بمستند، وتقارير أثرٍ دورية.",
     ladder: [
@@ -205,7 +205,7 @@ const COPY = defineCopy("routes/index", {
   },
   en: {
     title: (brand: string) =>
-      `${brand} | Carrying the orphan from the shore of loss to the shore of thriving`,
+      `${brand} · Carrying the orphan from the shore of loss to the shore of thriving`,
     description:
       "We don't offer temporary care; we build systems that let children thrive. A file documented by a WAMY office or field partner, administrative approval, need-based monthly support whose delivery is recorded with a document, and regular impact reports.",
     ladder: [
@@ -285,7 +285,7 @@ const COPY = defineCopy("routes/index", {
     hallNoteLive:
       "WAMY's network is real; the support figures inside are simulated, with no account and nothing charged.",
     tryIt: "Try it: no account, no charge",
-    sponsor: "Sponsor an orphan",
+    sponsor: "Sponsor a child",
     hadithMeaning:
       "“I and the one who sponsors an orphan will be in Paradise like this,” and he showed this with his index and middle fingers.",
     hadithSource: "Sahih al-Bukhari 6005, narrated by Sahl ibn Sa‘d",

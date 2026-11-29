@@ -56,7 +56,7 @@ describe("unified header", () => {
     const shell = read("src/components/try/TryShell.tsx");
     expect(shell).toMatch(/TrialHeaderContext\.Provider/);
     expect(shell).toMatch(/cta: <TryHeaderCta \/>/);
-    expect(read("src/components/try/TryHeader.tsx")).not.toMatch(/اكفل يتيماً|تسجيل الدخول/);
+    expect(read("src/components/try/TryHeader.tsx")).not.toMatch(/اكفل يتيمًا|تسجيل الدخول/);
   });
 
   it("SiteHeader imports no trial file", () => {

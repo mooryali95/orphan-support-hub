@@ -2756,3 +2756,49 @@
   height: 36px;
   width: auto;
 }
+
+/* the shared lockup in the hall bar: the owner's plate, a hairline and the platform's mark,
+   linking home like the site header's lockup */
+.hall .hall-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  align-self: center;
+  color: inherit;
+  text-decoration: none;
+}
+.hall .hall-owner-plate {
+  display: inline-flex;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid rgba(201, 161, 96, 0.3);
+}
+.hall .hall-owner-plate img {
+  display: block;
+  height: 22px;
+  width: auto;
+}
+.hall .hall-home-rule {
+  width: 1px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.4);
+}
+.hall .exits .chip.hall-lang {
+  height: auto;
+  color: var(--ivory);
+}
+@media (max-width: 760px) {
+  .hall .hall-owner-plate img {
+    height: 18px;
+  }
+  .hall .exits .chip.hall-lang {
+    display: inline-flex;
+  }
+}
+@media (max-width: 400px) {
+  .hall .brand-hall {
+    display: none;
+  }
+}

@@ -78,7 +78,7 @@ export function OwnerLogoPlate({
   return (
     <span
       className={cn(
-        "inline-flex items-center justify-center rounded-xl border border-[color:var(--gold)]/40 bg-white px-3 py-2",
+        "inline-flex items-center justify-center rounded-md border border-[color:var(--gold)]/25 bg-white px-3 py-2",
         className,
       )}
     >
@@ -108,23 +108,23 @@ export function InstitutionLockup({
     <span
       className={cn("flex items-center", sm ? "gap-2 sm:gap-3" : "gap-2.5 sm:gap-3.5", className)}
     >
-      {/* below sm the full logo would shrink past legibility, so the owner's name is live text */}
-      {sm && <OwnerLine compact onDark={onDark} className="sm:hidden" />}
+      {/* one structure on every width: the owner's plate, scaled down on phones, never swapped
+          for a text substitute; the logo's alt text carries the owner's full name */}
       <OwnerLogoPlate
-        className={cn("shrink-0 px-2 py-1", sm && "hidden sm:inline-flex")}
-        logoClassName={sm ? "h-8 w-auto max-w-none" : "h-8 w-auto max-w-none sm:h-10"}
+        className={cn("shrink-0", sm ? "px-1.5 py-1 sm:px-2" : "px-2 py-1")}
+        logoClassName={sm ? "h-5 w-auto max-w-none sm:h-8" : "h-8 w-auto max-w-none sm:h-10"}
       />
       <span
         aria-hidden="true"
         className={cn(
-          "mx-1 h-7 w-px shrink-0",
+          sm ? "h-6 w-px shrink-0 sm:mx-1 sm:h-7" : "mx-1 h-7 w-px shrink-0",
           onDark ? "bg-white/40" : "bg-[color:var(--gold)]/60",
         )}
       />
       <KahataynMark
         compact
         tone={onDark ? "white" : "color"}
-        className={cn("w-auto shrink-0", sm ? "h-7" : "h-7 sm:h-8")}
+        className={cn("w-auto shrink-0", sm ? "h-6 sm:h-7" : "h-7 sm:h-8")}
       />
       <span
         className={cn(
@@ -155,7 +155,6 @@ export function OwnerPlate({ className }: { className?: string }) {
       <span className="relative block text-xs font-semibold text-white/80" data-brand-owner>
         {b.ownerLockup}
       </span>
-      <OwnerLogoPlate className="relative mx-auto mt-3 w-[70%] max-w-[14rem]" />
       <span
         aria-hidden="true"
         className="relative mx-auto my-6 block h-px w-16"

@@ -109,7 +109,8 @@ export function VisionShell({ children }: { children: ReactNode }) {
               top: "var(--header-h, 4rem)",
             }}
           >
-            <div className="mx-auto flex h-11 max-w-6xl items-center gap-1 overflow-x-auto px-4 [scrollbar-width:none]">
+            {/* on narrow screens both edges fade, so the tabs past the edge read as a scrollable row */}
+            <div className="mx-auto flex h-11 max-w-6xl snap-x scroll-px-4 items-center gap-1 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,transparent,black_1.5rem,black_calc(100%-1.5rem),transparent)] [scrollbar-width:none] lg:[mask-image:none]">
               {TABS.map((tab) => {
                 const on = path === tab.to || (tab.to !== "/vision" && path.startsWith(tab.to));
                 return (
@@ -119,7 +120,7 @@ export function VisionShell({ children }: { children: ReactNode }) {
                     viewTransition
                     aria-current={on ? "page" : undefined}
                     className={cn(
-                      "relative flex h-11 shrink-0 items-center px-3 text-sm whitespace-nowrap transition-colors",
+                      "relative flex h-11 shrink-0 snap-start items-center px-3 text-sm whitespace-nowrap transition-colors",
                       on ? "font-semibold text-wine" : "text-wine-ink/80 hover:text-wine",
                     )}
                   >

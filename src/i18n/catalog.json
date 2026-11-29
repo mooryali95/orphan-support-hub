@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 5976,
+ "count": 5977,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -793,9 +793,9 @@
   },
   "components/SiteHeader.sponsor": {
    "en": "Sponsor a child",
-   "ar": "اكفل يتيماً",
+   "ar": "اكفل يتيمًا",
    "kind": "text",
-   "hash": "62fd7babf158",
+   "hash": "927d7980f920",
    "file": "src/components/SiteHeader.tsx"
   },
   "components/SupporterAssistant.conversation": {
@@ -13076,9 +13076,9 @@
   },
   "components/impact/MyImpactHero.another": {
    "en": "Sponsor another child",
-   "ar": "اكفل يتيماً آخر",
+   "ar": "اكفل يتيمًا آخر",
    "kind": "text",
-   "hash": "9a0cb9240163",
+   "hash": "3f0d8d267373",
    "file": "src/components/impact/MyImpactHero.tsx"
   },
   "components/impact/MyImpactHero.empty": {
@@ -14590,9 +14590,9 @@
   },
   "components/map/WorldMap.verified": {
    "en": "children with a verified file",
-   "ar": "يتيماً بملفٍّ موثّق",
+   "ar": "يتيمًا بملفٍّ موثّق",
    "kind": "text",
-   "hash": "d1b28fab6dbf",
+   "hash": "b1f19564d046",
    "file": "src/components/map/WorldMap.tsx"
   },
   "components/map/WorldMap.waiting": {
@@ -19966,9 +19966,9 @@
   },
   "components/support/MyPledges.emptyText": {
    "en": "Choose a child, a group, a region, a country or an organization, for capability building or in kind.",
-   "ar": "اختر يتيماً أو مجموعة أو منطقة أو دولة أو مؤسسة، تأهيلاً أو عيناً.",
+   "ar": "اختر يتيمًا أو مجموعة أو منطقة أو دولة أو مؤسسة، تأهيلاً أو عيناً.",
    "kind": "text",
-   "hash": "05e903b96cd3",
+   "hash": "d6e979ed551d",
    "file": "src/components/support/MyPledges.tsx"
   },
   "components/support/MyPledges.emptyTitle": {
@@ -25408,9 +25408,9 @@
   },
   "lib/hall/copy.donor.another": {
    "en": "Sponsor another child",
-   "ar": "اكفل يتيماً آخر",
+   "ar": "اكفل يتيمًا آخر",
    "kind": "text",
-   "hash": "9a0cb9240163",
+   "hash": "3f0d8d267373",
    "file": "src/lib/hall/copy.ts"
   },
   "lib/hall/copy.donor.back": {
@@ -25607,9 +25607,9 @@
   },
   "lib/hall/copy.donor.start": {
    "en": "Sponsor a child",
-   "ar": "اكفل يتيماً",
+   "ar": "اكفل يتيمًا",
    "kind": "text",
-   "hash": "62fd7babf158",
+   "hash": "927d7980f920",
    "file": "src/lib/hall/copy.ts"
   },
   "lib/hall/copy.donor.sub": {
@@ -29294,10 +29294,10 @@
   },
   "lib/hall/trial.screen.mapLine": {
    "en": "{0} children with a verified file · in qualification: {1} · documented deliveries: {2}",
-   "ar": "{0} يتيماً بملفٍّ موثّق · في التأهيل: {1} · تسليماتٌ موثّقة: {2}",
+   "ar": "{0} يتيمًا بملفٍّ موثّق · في التأهيل: {1} · تسليماتٌ موثّقة: {2}",
    "kind": "template",
    "params": 3,
-   "hash": "70109ea463cf",
+   "hash": "15b4eb2f0d4a",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.screen.none": {
@@ -29546,9 +29546,9 @@
   },
   "lib/hall/trial.withFile": {
    "en": "children with a verified file",
-   "ar": "يتيماً بملفٍّ موثّق",
+   "ar": "يتيمًا بملفٍّ موثّق",
    "kind": "text",
-   "hash": "d1b28fab6dbf",
+   "hash": "b1f19564d046",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.world.back": {
@@ -32890,6 +32890,13 @@
    "hash": "21dde7a00ddc",
    "file": "src/routes/hall.lazy.tsx"
   },
+  "routes/hall.lazy.home": {
+   "en": "Home page",
+   "ar": "الصفحة الرئيسية",
+   "kind": "text",
+   "hash": "18f3b398c040",
+   "file": "src/routes/hall.lazy.tsx"
+  },
   "routes/hall.lazy.lead": {
    "en": "Step into the hall, pick a country on the world map and go in to see how it stands. Choose a kind of support and an amount and watch the impact change in front of you. Then give, see what it does for the country, the region, the group and the child, and finish with a summary of what your own support moved.",
    "ar": "اختر دولةً من خريطة العالم، ثم نوع العطاء ومقداره، فترى الأثر يتغيّر أمامك على البلد والمنطقة والمجموعة والطفل، وتنتهي بخلاصة ما حرّكه عطاؤك أنت.",
@@ -33988,10 +33995,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.sponsor": {
-   "en": "Sponsor an orphan",
+   "en": "Sponsor a child",
    "ar": "اكفل يتيمًا",
    "kind": "text",
-   "hash": "b8899841ad64",
+   "hash": "927d7980f920",
    "file": "src/routes/index.tsx"
   },
   "routes/index.startReal": {
@@ -34009,11 +34016,11 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.title": {
-   "en": "{0} | Carrying the orphan from the shore of loss to the shore of thriving",
-   "ar": "{0} | عبورٌ باليتيم من شطّ الفقد إلى شطّ العمران",
+   "en": "{0} · Carrying the orphan from the shore of loss to the shore of thriving",
+   "ar": "{0} · عبورٌ باليتيم من شطّ الفقد إلى شطّ العمران",
    "kind": "template",
    "params": 1,
-   "hash": "d2bd091eef9f",
+   "hash": "398ab2bec062",
    "file": "src/routes/index.tsx"
   },
   "routes/index.tryIt": {
@@ -34468,9 +34475,9 @@
   },
   "routes/organizations.cta": {
    "en": "Sponsor a child",
-   "ar": "اكفل يتيماً",
+   "ar": "اكفل يتيمًا",
    "kind": "text",
-   "hash": "62fd7babf158",
+   "hash": "927d7980f920",
    "file": "src/routes/organizations.tsx"
   },
   "routes/organizations.ctaText": {
@@ -35735,9 +35742,9 @@
   },
   "routes/support.another": {
    "en": "Sponsor a child",
-   "ar": "اكفل يتيماً",
+   "ar": "اكفل يتيمًا",
    "kind": "text",
-   "hash": "62fd7babf158",
+   "hash": "927d7980f920",
    "file": "src/routes/support.tsx"
   },
   "routes/support.children.one": {
@@ -38054,9 +38061,9 @@
   },
   "routes/try.index.doorsLead": {
    "en": "Sponsor a child financially from the list below, or support qualification or in-kind giving from the map: for a child, their group, their region or their country. Then compare the impact in “My impact”.",
-   "ar": "اكفل يتيماً كفالةً مادية من القائمة أدناه، أو ادعم من الخريطة تأهيلاً أو عيناً: لطفلٍ أو مجموعته أو منطقته أو دولته. ثم قارن الأثر في «أثري».",
+   "ar": "اكفل يتيمًا كفالةً مادية من القائمة أدناه، أو ادعم من الخريطة تأهيلاً أو عيناً: لطفلٍ أو مجموعته أو منطقته أو دولته. ثم قارن الأثر في «أثري».",
    "kind": "text",
-   "hash": "9cee2143b26f",
+   "hash": "f2c388765e0f",
    "file": "src/routes/try.index.tsx"
   },
   "routes/try.index.everywhere": {
@@ -40189,9 +40196,9 @@
   },
   "routes/vision.impact.qualified": {
    "en": "orphans completed the journey",
-   "ar": "يتيماً أتمّ رحلة التأهيل",
+   "ar": "يتيمًا أتمّ رحلة التأهيل",
    "kind": "text",
-   "hash": "e8eda26f7678",
+   "hash": "093296a48928",
    "file": "src/routes/vision.impact.tsx"
   },
   "routes/vision.impact.share": {
@@ -41324,9 +41331,9 @@
   },
   "routes/vision.network.inQual": {
    "en": "orphans in qualification",
-   "ar": "يتيماً في التأهيل",
+   "ar": "يتيمًا في التأهيل",
    "kind": "text",
-   "hash": "b4f0997deae4",
+   "hash": "600dae8ae578",
    "file": "src/routes/vision.network.tsx"
   },
   "routes/vision.network.label": {
@@ -41401,9 +41408,9 @@
   },
   "routes/vision.network.orphans": {
    "en": "linked orphans",
-   "ar": "يتيماً مرتبطاً",
+   "ar": "يتيمًا مرتبطاً",
    "kind": "text",
-   "hash": "d42f91ed2e84",
+   "hash": "05a312bbe1b4",
    "file": "src/routes/vision.network.tsx"
   },
   "routes/vision.network.real": {

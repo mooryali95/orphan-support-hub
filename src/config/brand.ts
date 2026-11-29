@@ -84,5 +84,5 @@ export function brandFor(locale: string) {
 /** عنوان صفحة: «القسم — الاسم — الشعار». */
 export function pageTitle(section: string, withSlogan = true, locale = "ar"): string {
   const b = brandFor(locale);
-  return withSlogan ? `${section} — ${b.name} — ${b.slogan}` : `${section} — ${b.name}`;
+  return withSlogan ? `${section} · ${b.name} · ${b.slogan}` : `${section} · ${b.name}`;
 }

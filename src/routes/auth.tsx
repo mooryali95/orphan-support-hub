@@ -1,3 +1,6 @@
+import { ArrowRight } from "lucide-react";
+import { LanguageSwitch } from "@/components/kit/LanguageSwitch";
+import { ThemeSwitch } from "@/components/kit/ThemeSwitch";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { compact, searchString } from "@/lib/search-params";
@@ -151,8 +154,22 @@ function AuthPage() {
       </aside>
       <main
         id="main"
-        className="map-rise relative mx-auto flex w-full max-w-md flex-col justify-center px-4 py-12 lg:max-w-[28rem]"
+        className="map-rise relative mx-auto flex w-full max-w-md flex-col justify-center px-4 pt-20 pb-12 lg:max-w-[28rem]"
       >
+        {/* a minimal header: the way home and the shared language and theme controls */}
+        <div className="absolute inset-x-4 top-3 flex items-center justify-between gap-2">
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            <ArrowRight className="size-4 ltr:-scale-x-100" aria-hidden="true" />
+            {c.home}
+          </Link>
+          <span className="flex items-center gap-1">
+            <ThemeSwitch />
+            <LanguageSwitch />
+          </span>
+        </div>
         <Link
           to="/"
           className="flex justify-center lg:hidden"
@@ -189,18 +206,18 @@ function AuthPage() {
           // `href` لا `to`: الوجهة قد تحمل استعلاماً (?c=AL) فتبقى كما هي.
           onDone={() => navigate({ href: redirectTo })}
         />
-        <p className="mt-8 border-t border-border pt-5 text-center text-xs leading-6 text-muted-foreground">
+        <p className="mt-8 border-t border-border pt-5 text-center text-xs leading-relaxed text-muted-foreground">
           {c.agree}{" "}
           <Link
             to="/legal/terms"
-            className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+            className="py-3 font-medium text-primary underline underline-offset-4 decoration-primary/30 hover:decoration-primary"
           >
             {c.terms}
           </Link>
           {c.and}
           <Link
             to="/legal/privacy"
-            className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+            className="py-3 font-medium text-primary underline underline-offset-4 decoration-primary/30 hover:decoration-primary"
           >
             {c.privacy}
           </Link>
