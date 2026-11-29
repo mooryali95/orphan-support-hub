@@ -35,8 +35,8 @@ export const LAYERS: Array<{
     name: t("التشغيل", "Operations"),
     title: t("أهلية الأيتام", "Orphan capability"),
     lead: t(
-      "منصّة الرواد: المشاريع، وما تمّ، وملف كل يتيم — حيث يعمل المشرف مع مجموعته.",
-      "The Rowad platform: projects, progress and every orphan's file — where supervisors work with their groups.",
+      "منصّة الرواد: المشاريع، وما تمّ، وملف كل يتيم، وفيها يعمل المشرف مع مجموعته.",
+      "The Rowad platform: projects, progress and every orphan's file, where supervisors work with their groups.",
     ),
     status: t("تعمل اليوم · تكاملٌ قادم", "Live today · integration coming"),
     sees: t(
@@ -51,8 +51,8 @@ export const LAYERS: Array<{
     name: t("الدعم", "Support"),
     title: t("دعمٌ يُرى أثره", "Support with visible impact"),
     lead: t(
-      "رحلة الداعم: يختار أثره ومكانه، ويتابع ما يحدث في التشغيل — وهي هذه المنصّة.",
-      "The supporter's journey: choose an impact and a place, then follow what happens in operations — this platform.",
+      "رحلة الداعم: يختار أثره ومكانه، ويتابع ما يحدث في التشغيل، وهي هذه المنصّة.",
+      "The supporter's journey: choose an impact and a place, then follow what happens in operations. This is that platform.",
     ),
     status: t("هذه المنصّة", "This platform"),
     sees: t("يرى الداعم: أسماء مستعارة، والتقدّم", "The supporter sees: pseudonyms and progress"),

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { KahataynMark } from "@/components/brand/KahataynMark";
 import { ArrowRight, Printer } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -151,9 +152,9 @@ function Receipt() {
             <header className="flex items-center gap-4 bg-[linear-gradient(135deg,var(--color-wine),var(--color-wine-deep))] p-6 text-ivory print:[print-color-adjust:exact]">
               <span
                 aria-hidden="true"
-                className="grid size-14 place-items-center rounded-full bg-ivory font-serif text-2xl text-wine"
+                className="grid size-14 place-items-center rounded-full bg-ivory p-3"
               >
-                هـ
+                <KahataynMark compact />
               </span>
               <div className="flex-1">
                 <p className="text-xs text-gold-soft">{c.org}</p>

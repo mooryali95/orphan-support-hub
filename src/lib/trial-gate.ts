@@ -21,3 +21,11 @@ export type TrialPath = `/try${string}`;
  * لا يُبلغ إلا والتجربة موجودة (`TRIAL_ENABLED` أو جلسة العرض `useDemo()`).
  */
 export const trialRoute = (path: TrialPath) => path as string as "/";
+
+/**
+ * هل هذا المسار من مسارات التجربة؟ حالة التجربة في الإطار (الحبّة والصف الثاني والزرّ الواحد)
+ * تُستنتج من المسار وحده، لا من علم الجلسة: فلا يظهر إطارٌ تجريبي في صفحةٍ حقيقية (الرؤية،
+ * الدخول، لوحة التحكم) بعد زيارة `/try`.
+ */
+export const isTrialPath = (pathname: string): boolean =>
+  TRIAL_ENABLED && (pathname === "/try" || pathname.startsWith("/try/"));

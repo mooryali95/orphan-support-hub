@@ -34,8 +34,8 @@ describe("اسم المنصّة — مصدرٌ واحد", () => {
   it("الوصف والعناوين تُبنى من الاسم", () => {
     expect(BRAND.description).toContain(raw.name);
     expect(BRAND.description).not.toContain("{name}");
-    expect(pageTitle("الدليل")).toBe(`الدليل — ${raw.name} — ${raw.slogan}`);
-    expect(pageTitle("الدليل", false)).toBe(`الدليل — ${raw.name}`);
+    expect(pageTitle("الدليل")).toBe(`الدليل · ${raw.name} · ${raw.slogan}`);
+    expect(pageTitle("الدليل", false)).toBe(`الدليل · ${raw.name}`);
   });
 });
 

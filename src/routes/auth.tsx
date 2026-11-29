@@ -1,3 +1,6 @@
+import { ArrowRight } from "lucide-react";
+import { LanguageSwitch } from "@/components/kit/LanguageSwitch";
+import { ThemeSwitch } from "@/components/kit/ThemeSwitch";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { compact, searchString } from "@/lib/search-params";
@@ -24,7 +27,7 @@ const COPY = defineCopy("routes/auth", {
     home: "الصفحة الرئيسية",
     h1: "الدخول",
     title: "أهلاً بك",
-    hint: "رمزٌ يصل إلى بريدك، بلا كلمة مرور. والحساب يُنشأ عند أوّل دخول.",
+    hint: "رمزٌ لمرّةٍ واحدة يصل إلى بريدك، ولا نحفظ كلمة مرور. والحساب يُنشأ عند أوّل دخول.",
     agree: "بالمتابعة أنت توافق على",
     terms: "شروط الاستخدام",
     and: " و",
@@ -39,7 +42,7 @@ const COPY = defineCopy("routes/auth", {
     home: "Home page",
     h1: "Sign in",
     title: "Welcome",
-    hint: "A code sent to your email, no password. Your account is created the first time you sign in.",
+    hint: "A single-use code sent to your email; no password is stored. Your account is created the first time you sign in.",
     agree: "By continuing you agree to the",
     terms: "terms of use",
     and: " and ",
@@ -151,8 +154,22 @@ function AuthPage() {
       </aside>
       <main
         id="main"
-        className="map-rise relative mx-auto flex w-full max-w-md flex-col justify-center px-4 py-12 lg:max-w-[28rem]"
+        className="map-rise relative mx-auto flex w-full max-w-md flex-col justify-center px-4 pt-20 pb-12 lg:max-w-[28rem]"
       >
+        {/* a minimal header: the way home and the shared language and theme controls */}
+        <div className="absolute inset-x-4 top-3 flex items-center justify-between gap-2">
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            <ArrowRight className="size-4 ltr:-scale-x-100" aria-hidden="true" />
+            {c.home}
+          </Link>
+          <span className="flex items-center gap-1">
+            <ThemeSwitch />
+            <LanguageSwitch />
+          </span>
+        </div>
         <Link
           to="/"
           className="flex justify-center lg:hidden"
@@ -164,9 +181,8 @@ function AuthPage() {
         <p className="mt-4 text-center text-xs leading-6 text-muted-foreground lg:hidden">
           {brand.ownerLine}
         </p>
-        <h1 className="mt-6 text-center text-sm font-semibold text-muted-foreground lg:mt-0 lg:text-start">
-          {c.h1}
-        </h1>
+        {/* the page's name for assistive tech; the panel's «Welcome» is the one visible heading */}
+        <h1 className="sr-only">{c.h1}</h1>
         {draft && (
           <p className="mt-6 rounded-xl border border-border bg-secondary/60 px-4 py-3 text-center text-sm leading-7">
             {draft.cadence === "one_time" ? (
@@ -190,18 +206,18 @@ function AuthPage() {
           // `href` لا `to`: الوجهة قد تحمل استعلاماً (?c=AL) فتبقى كما هي.
           onDone={() => navigate({ href: redirectTo })}
         />
-        <p className="mt-8 border-t border-border pt-5 text-center text-xs leading-6 text-muted-foreground">
+        <p className="mt-8 border-t border-border pt-5 text-center text-xs leading-relaxed text-muted-foreground">
           {c.agree}{" "}
           <Link
             to="/legal/terms"
-            className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+            className="py-3 font-medium text-primary underline underline-offset-4 decoration-primary/30 hover:decoration-primary"
           >
             {c.terms}
           </Link>
           {c.and}
           <Link
             to="/legal/privacy"
-            className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+            className="py-3 font-medium text-primary underline underline-offset-4 decoration-primary/30 hover:decoration-primary"
           >
             {c.privacy}
           </Link>
@@ -210,7 +226,7 @@ function AuthPage() {
         {TRIAL_ENABLED && (
           <Link
             to={trialRoute("/try")}
-            className="mx-auto mt-2 inline-flex min-h-11 items-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            className="mx-auto mt-3 inline-flex min-h-11 items-center rounded-xl border border-border px-4 py-2 text-center text-sm font-medium text-primary transition-colors hover:bg-secondary"
           >
             {c.trial}
           </Link>

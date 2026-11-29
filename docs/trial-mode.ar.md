@@ -75,7 +75,7 @@ npm run trial:remove -- --apply   # الحذف
 
 1. يحذف كلّ ملفٍّ في `trial.manifest.json` والمجلّدات التي تفرغ (`src/components/try`).
 2. يضبط `src/config/platform.ts`: `PLATFORM_MODE = "live"` و`KEEP_TRIAL_PUBLIC = false`؛ فتقود
-   «اكفل يتيماً» والصفحة الأولى إلى الدليل الحقيقي.
+   «اكفل يتيمًا» والصفحة الأولى إلى الدليل الحقيقي.
 3. يعيد فهرس النصوص (`node scripts/i18n-extract.mjs`)، فتسقط نصوص التجربة من
    `src/i18n/catalog.json`.
 4. يعيد توليد شجرة المسارات بـ`npx vite build` (`src/routeTree.gen.ts` بلا `/try`). (`--no-build`

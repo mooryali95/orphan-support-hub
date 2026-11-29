@@ -321,15 +321,21 @@ function RolePicker() {
                 </span>
                 <span
                   className={cn(
-                    "mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-semibold",
+                    "mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 font-semibold",
                     dark ? "bg-gold text-wine-deep" : "bg-wine text-ivory",
                   )}
                 >
-                  {c.roles[r].cta}
-                  <ArrowLeft
-                    className="size-4 transition-transform group-hover:-translate-x-1 ltr:-scale-x-100 ltr:group-hover:translate-x-1"
-                    aria-hidden="true"
-                  />
+                  {/* على العرض الضيّق يلتفّ النصّ متوازناً ويبقى السهم ملاصقاً له، لا في طرف الزرّ. */}
+                  <span className="min-w-0 text-center leading-snug text-balance">
+                    {c.roles[r].cta.slice(0, c.roles[r].cta.lastIndexOf(" ") + 1)}
+                    <span className="whitespace-nowrap">
+                      {c.roles[r].cta.slice(c.roles[r].cta.lastIndexOf(" ") + 1)}
+                      <ArrowLeft
+                        className="ms-2 inline size-4 align-[-0.125em] transition-transform group-hover:-translate-x-1 ltr:-scale-x-100 ltr:group-hover:translate-x-1"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </span>
                 </span>
               </button>
             </li>

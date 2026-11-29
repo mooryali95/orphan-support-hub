@@ -4,6 +4,7 @@ import { Landmark, Loader2 } from "lucide-react";
 
 import { SampleBadge } from "@/components/impact/SupportImpactParts";
 import { Button } from "@/components/ui/button";
+import { BRAND } from "@/config/brand";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { formatMoney } from "@/lib/format";
@@ -11,7 +12,8 @@ import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { listMySponsorships } from "@/lib/sponsorships.functions";
 import { trialRoute } from "@/lib/trial-gate";
 
-const SUPPORT_EMAIL = "support@ioso.app";
+// the support address is WAMY's, from the one brand source; empty until WAMY supplies it
+const SUPPORT_EMAIL = BRAND.owner.supportEmail;
 
 const COPY = defineCopy("components/sponsorship/TransferInstructions", {
   ar: {
@@ -34,6 +36,7 @@ const COPY = defineCopy("components/sponsorship/TransferInstructions", {
     step2: (r: string) =>
       `اكتب رقم المرجع ${r} في خانة البيان أو الملاحظات، فبه تُربط دفعتك بكفالتك.`,
     step3: "أرسل صورة إشعار التحويل إلى بريد الدعم مع رقم المرجع:",
+    step3Office: "أرسل صورة إشعار التحويل مع رقم المرجع إلى مكتب الندوة الذي تتعامل معه.",
     step4: "تؤكّد الإدارة الاستلام، فتُفعَّل كفالتك ويصلك إشعار، وتبدأ تقارير الأثر.",
     bankNote:
       "بيانات الحساب البنكي تُرسل إليك مع رسالة التأكيد إن لم تكن قد استلمتها بعد. لأي استفسار تواصل معنا على البريد أعلاه.",
@@ -70,6 +73,8 @@ const COPY = defineCopy("components/sponsorship/TransferInstructions", {
       `Write the reference number ${r} in the transfer description, so your payment is matched to your sponsorship.`,
     step3:
       "Send a picture of the transfer notice to the support address with the reference number:",
+    step3Office:
+      "Send a picture of the transfer notice with the reference number to the WAMY office you deal with.",
     step4:
       "The administration confirms receipt, your sponsorship is activated, you are notified, and impact reports begin.",
     bankNote:
@@ -187,12 +192,16 @@ export function TransferInstructions({ sponsorshipId }: { sponsorshipId: string 
             <ol className="mt-3 list-decimal space-y-2 ps-5">
               <li>{c.step1(amount)}</li>
               <li>{c.step2(reference)}</li>
-              <li>
-                {c.step3}{" "}
-                <a className="text-primary underline" href={`mailto:${SUPPORT_EMAIL}`}>
-                  <bdi dir="ltr">{SUPPORT_EMAIL}</bdi>
-                </a>
-              </li>
+              {SUPPORT_EMAIL ? (
+                <li>
+                  {c.step3}{" "}
+                  <a className="text-primary underline" href={`mailto:${SUPPORT_EMAIL}`}>
+                    <bdi dir="ltr">{SUPPORT_EMAIL}</bdi>
+                  </a>
+                </li>
+              ) : (
+                <li>{c.step3Office}</li>
+              )}
               <li>{c.step4}</li>
             </ol>
             <p className="mt-4 text-xs text-muted-foreground">{c.bankNote}</p>

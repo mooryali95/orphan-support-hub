@@ -40,7 +40,7 @@ const COPY = defineCopy("components/impact/MyImpactHero", {
     months: ["أشهر الرعاية", "شهراً"],
     share: ["حصّتك", "من حاجتهم"],
     immersive: "الوضع الغامر",
-    another: "اكفل يتيماً آخر",
+    another: "اكفل يتيمًا آخر",
     figure: (list: string) => `كوكبة أثرك: ${list}`,
     sep: "، ",
     figureEmpty: "كوكبة أثرك فارغة بعد",
@@ -103,7 +103,7 @@ export function MyImpactHero({
 }: {
   impact: MyImpact;
   loading: boolean;
-  /** where «اكفل يتيماً آخر» leads; the client demo keeps the visitor inside /try */
+  /** where «اكفل يتيمًا آخر» leads; the client demo keeps the visitor inside /try */
   anotherTo?: "/orphans" | TrialPath;
   /** the demo opens the hall in demo mode, on the visitor's latest gift; `from` is the way back */
   hallSearch?: HallSearch;

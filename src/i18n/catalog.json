@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 5948,
+ "count": 5977,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -254,13 +254,6 @@
    "hash": "769012513911",
    "file": "src/components/DashboardShell.tsx"
   },
-  "components/DashboardShell.home": {
-   "en": "Home",
-   "ar": "الصفحة الرئيسية",
-   "kind": "text",
-   "hash": "d8690983339c",
-   "file": "src/components/DashboardShell.tsx"
-  },
   "components/DashboardShell.nav": {
    "en": "Navigation",
    "ar": "التنقّل",
@@ -316,62 +309,6 @@
    "kind": "text",
    "hash": "c447791249da",
    "file": "src/components/DashboardShell.tsx"
-  },
-  "components/DemoModeBar.admin": {
-   "en": "Admin panel",
-   "ar": "لوحة الإدارة",
-   "kind": "text",
-   "hash": "e018d4c236d2",
-   "file": "src/components/DemoModeBar.tsx"
-  },
-  "components/DemoModeBar.donor": {
-   "en": "Supporter journey",
-   "ar": "رحلة الداعم",
-   "kind": "text",
-   "hash": "f880d107aa56",
-   "file": "src/components/DemoModeBar.tsx"
-  },
-  "components/DemoModeBar.exit": {
-   "en": "Back to the real platform",
-   "ar": "العودة إلى المنصّة الحقيقية",
-   "kind": "text",
-   "hash": "6799a76bf157",
-   "file": "src/components/DemoModeBar.tsx"
-  },
-  "components/DemoModeBar.hall": {
-   "en": "Impact hall",
-   "ar": "قاعة الأثر",
-   "kind": "text",
-   "hash": "a615c42d5729",
-   "file": "src/components/DemoModeBar.tsx"
-  },
-  "components/DemoModeBar.label": {
-   "en": "Demo mode",
-   "ar": "الوضع التجريبي",
-   "kind": "text",
-   "hash": "326e22bcff78",
-   "file": "src/components/DemoModeBar.tsx"
-  },
-  "components/DemoModeBar.links": {
-   "en": "Demo sections",
-   "ar": "أبواب التجربة",
-   "kind": "text",
-   "hash": "e0f25c909fa9",
-   "file": "src/components/DemoModeBar.tsx"
-  },
-  "components/DemoModeBar.note": {
-   "en": "Sample data, no account and nothing charged.",
-   "ar": "بيانات وهمية، بلا حساب ولا خصم.",
-   "kind": "text",
-   "hash": "6cbe2643050a",
-   "file": "src/components/DemoModeBar.tsx"
-  },
-  "components/DemoModeBar.roles": {
-   "en": "Roles",
-   "ar": "الأدوار",
-   "kind": "text",
-   "hash": "11a555c88642",
-   "file": "src/components/DemoModeBar.tsx"
   },
   "components/ExcessSuggestion.confirm": {
    "en": "Continue for this child",
@@ -856,9 +793,9 @@
   },
   "components/SiteHeader.sponsor": {
    "en": "Sponsor a child",
-   "ar": "اكفل يتيماً",
+   "ar": "اكفل يتيمًا",
    "kind": "text",
-   "hash": "62fd7babf158",
+   "hash": "927d7980f920",
    "file": "src/components/SiteHeader.tsx"
   },
   "components/SupporterAssistant.conversation": {
@@ -11722,6 +11659,13 @@
    "hash": "69ebdc2a6aee",
    "file": "src/components/brand/SurplusBadge.tsx"
   },
+  "components/brand/TrustLine.line": {
+   "en": "A WAMY office checks every file, and your gift is delivered with a document you can see.",
+   "ar": "يتحقّق مكتب الندوة من كل ملف، ويُسلَّم عطاؤك بمستندٍ تراه.",
+   "kind": "text",
+   "hash": "54ace98e3e1a",
+   "file": "src/components/brand/TrustLine.tsx"
+  },
   "components/donor/DonorBoard.back": {
    "en": "Back to my workspaces",
    "ar": "العودة إلى بواباتي",
@@ -13132,9 +13076,9 @@
   },
   "components/impact/MyImpactHero.another": {
    "en": "Sponsor another child",
-   "ar": "اكفل يتيماً آخر",
+   "ar": "اكفل يتيمًا آخر",
    "kind": "text",
-   "hash": "9a0cb9240163",
+   "hash": "3f0d8d267373",
    "file": "src/components/impact/MyImpactHero.tsx"
   },
   "components/impact/MyImpactHero.empty": {
@@ -14646,9 +14590,9 @@
   },
   "components/map/WorldMap.verified": {
    "en": "children with a verified file",
-   "ar": "يتيماً بملفٍّ موثّق",
+   "ar": "يتيمًا بملفٍّ موثّق",
    "kind": "text",
-   "hash": "d1b28fab6dbf",
+   "hash": "b1f19564d046",
    "file": "src/components/map/WorldMap.tsx"
   },
   "components/map/WorldMap.waiting": {
@@ -17270,10 +17214,10 @@
    "file": "src/components/sponsorship/AnnualStatement.tsx"
   },
   "components/sponsorship/AnnualStatement.sampleNote": {
-   "en": "A simulated record from the trial: the invoices are sample data and nothing real was paid.",
-   "ar": "سجلٌّ محاكى من التجربة: الفواتير نموذجية ولم يُدفع شيءٌ حقيقي.",
+   "en": "Sample data from the trial: nothing was paid and this is not an official document.",
+   "ar": "بياناتٌ نموذجية من التجربة: لم يُدفع شيء، وهذا ليس مستنداً رسمياً.",
    "kind": "text",
-   "hash": "55b4100ace6a",
+   "hash": "d9fb82a3c0d0",
    "file": "src/components/sponsorship/AnnualStatement.tsx"
   },
   "components/sponsorship/AnnualStatement.title": {
@@ -19661,6 +19605,13 @@
    "hash": "2b913842caad",
    "file": "src/components/sponsorship/TransferInstructions.tsx"
   },
+  "components/sponsorship/TransferInstructions.step3Office": {
+   "en": "Send a picture of the transfer notice with the reference number to the WAMY office you deal with.",
+   "ar": "أرسل صورة إشعار التحويل مع رقم المرجع إلى مكتب الندوة الذي تتعامل معه.",
+   "kind": "text",
+   "hash": "e444a7073fea",
+   "file": "src/components/sponsorship/TransferInstructions.tsx"
+  },
   "components/sponsorship/TransferInstructions.step4": {
    "en": "The administration confirms receipt, your sponsorship is activated, you are notified, and impact reports begin.",
    "ar": "تؤكّد الإدارة الاستلام، فتُفعَّل كفالتك ويصلك إشعار، وتبدأ تقارير الأثر.",
@@ -20015,9 +19966,9 @@
   },
   "components/support/MyPledges.emptyText": {
    "en": "Choose a child, a group, a region, a country or an organization, for capability building or in kind.",
-   "ar": "اختر يتيماً أو مجموعة أو منطقة أو دولة أو مؤسسة، تأهيلاً أو عيناً.",
+   "ar": "اختر يتيمًا أو مجموعة أو منطقة أو دولة أو مؤسسة، تأهيلاً أو عيناً.",
    "kind": "text",
-   "hash": "05e903b96cd3",
+   "hash": "d6e979ed551d",
    "file": "src/components/support/MyPledges.tsx"
   },
   "components/support/MyPledges.emptyTitle": {
@@ -21068,6 +21019,118 @@
    "hash": "110c96e56acb",
    "file": "src/components/try/TryGiftFollowUp.tsx"
   },
+  "components/try/TryHeader.admin": {
+   "en": "Admin panel",
+   "ar": "لوحة الإدارة",
+   "kind": "text",
+   "hash": "e018d4c236d2",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.continue": {
+   "en": "Continue to your real journey",
+   "ar": "أكمل إلى رحلتك الحقيقية",
+   "kind": "text",
+   "hash": "5b771bedef77",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.donor": {
+   "en": "Supporter journey",
+   "ar": "رحلة الداعم",
+   "kind": "text",
+   "hash": "f880d107aa56",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.exit": {
+   "en": "Leave the demo",
+   "ar": "الخروج من التجربة",
+   "kind": "text",
+   "hash": "cc4ec1b241d0",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.hall": {
+   "en": "Impact hall",
+   "ar": "قاعة الأثر",
+   "kind": "text",
+   "hash": "a615c42d5729",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.note": {
+   "en": "Pseudonyms, simulated payment, nothing is charged.",
+   "ar": "أسماء مستعارة، والدفع محاكاة، فلا يُخصم شيء.",
+   "kind": "text",
+   "hash": "78cb74cd4986",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.noteRegistered": {
+   "en": "Your account is ready, and what you choose here stays simulated until you confirm it in your real “My impact”.",
+   "ar": "حسابك جاهز، وما تختاره هنا يبقى محاكاة حتى تؤكّده في «أثري» الحقيقية.",
+   "kind": "text",
+   "hash": "dcaad4c1306c",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.pill": {
+   "en": "Demo",
+   "ar": "تجريبي",
+   "kind": "text",
+   "hash": "0d8da09e4e04",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.pillLabel": {
+   "en": "Demo mode: about the demo and its sections",
+   "ar": "الوضع التجريبي: عن التجربة وأبوابها",
+   "kind": "text",
+   "hash": "7df4734ac168",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.restart": {
+   "en": "Start over",
+   "ar": "ابدأ من جديد",
+   "kind": "text",
+   "hash": "5eb8c718763e",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.restarted": {
+   "en": "The trial has started over",
+   "ar": "بدأت التجربة من جديد",
+   "kind": "text",
+   "hash": "deb6a4a8e71d",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.roles": {
+   "en": "Roles",
+   "ar": "الأدوار",
+   "kind": "text",
+   "hash": "11a555c88642",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.sections": {
+   "en": "Demo sections",
+   "ar": "أبواب التجربة",
+   "kind": "text",
+   "hash": "e0f25c909fa9",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.start": {
+   "en": "Start the real journey",
+   "ar": "ابدأ الرحلة الحقيقية",
+   "kind": "text",
+   "hash": "a7e52b423998",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.subrow": {
+   "en": "Demo path",
+   "ar": "مسار التجربة",
+   "kind": "text",
+   "hash": "79806cd17104",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.title": {
+   "en": "Demo mode",
+   "ar": "الوضع التجريبي",
+   "kind": "text",
+   "hash": "326e22bcff78",
+   "file": "src/components/try/TryHeader.tsx"
+  },
   "components/try/TryImpactKinds.aheadHint.in_kind": {
    "en": "Press “Advance a month” to see the office prepare your pledge, then its delivery document arrive.",
    "ar": "اضغط «قدّم شهراً» لترى المكتب يجهّز تعهّدك ثم يصل مستند تسليمه.",
@@ -21435,6 +21498,14 @@
    "hash": "4f35bda9199d",
    "file": "src/components/try/TryJourneyGuide.tsx"
   },
+  "components/try/TryJourneyGuide.stepOf": {
+   "en": "Step {0} of {1}",
+   "ar": "الخطوة {0} من {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "7ccb7f09819a",
+   "file": "src/components/try/TryJourneyGuide.tsx"
+  },
   "components/try/TryJourneyGuide.time.text": {
    "en": "Inside a country: a timeline from a year ago to a year ahead, and a “Watch the year pass” button.",
    "ar": "داخل الدولة: شريطٌ من قبل سنة إلى بعد سنة، وزر «شاهد السنة تمرّ».",
@@ -21611,10 +21682,10 @@
    "file": "src/components/try/TryRealInvite.tsx"
   },
   "components/try/TryRealInvite.enterTiny": {
-   "en": "Go real",
-   "ar": "الحقيقية",
+   "en": "Real journey",
+   "ar": "الرحلة الحقيقية",
    "kind": "text",
-   "hash": "439a976234c7",
+   "hash": "68081c56d5fe",
    "file": "src/components/try/TryRealInvite.tsx"
   },
   "components/try/TryRealInvite.eyebrow": {
@@ -22099,20 +22170,6 @@
    "hash": "786bd352ec24",
    "file": "src/components/try/TryShareCard.tsx"
   },
-  "components/try/TryShell.about": {
-   "en": "About demo mode",
-   "ar": "عن الوضع التجريبي",
-   "kind": "text",
-   "hash": "4fa2436b0589",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.admin": {
-   "en": "Admin panel",
-   "ar": "لوحة الإدارة",
-   "kind": "text",
-   "hash": "e018d4c236d2",
-   "file": "src/components/try/TryShell.tsx"
-  },
   "components/try/TryShell.dialogHint": {
    "en": "Just your email: a six-digit code arrives, and your account is created the first time you sign in. Or one tap with Google. No password.",
    "ar": "بريدك وحده: يصلك رمزٌ من ستة أرقام، ويُنشأ حسابك عند أوّل دخول. أو بضغطةٍ بحساب جوجل. لا كلمة مرور.",
@@ -22125,27 +22182,6 @@
    "ar": "ادخل الرحلة الحقيقية",
    "kind": "text",
    "hash": "6dbd445e4e6c",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.donor": {
-   "en": "Supporter journey",
-   "ar": "رحلة الداعم",
-   "kind": "text",
-   "hash": "f880d107aa56",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.exit": {
-   "en": "Back to the real platform",
-   "ar": "العودة إلى المنصّة الحقيقية",
-   "kind": "text",
-   "hash": "6799a76bf157",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.hall": {
-   "en": "Impact hall",
-   "ar": "قاعة الأثر",
-   "kind": "text",
-   "hash": "a615c42d5729",
    "file": "src/components/try/TryShell.tsx"
   },
   "components/try/TryShell.leftAction": {
@@ -22167,76 +22203,6 @@
    "ar": "غادرت الوضع التجريبي",
    "kind": "text",
    "hash": "f47bd4de08d9",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.menu": {
-   "en": "Demo menu",
-   "ar": "قائمة التجربة",
-   "kind": "text",
-   "hash": "3168d55282b0",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.mode": {
-   "en": "Demo mode",
-   "ar": "الوضع التجريبي",
-   "kind": "text",
-   "hash": "326e22bcff78",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.modeLabel": {
-   "en": "You are now in demo mode",
-   "ar": "أنت الآن في الوضع التجريبي",
-   "kind": "text",
-   "hash": "503ebfa35bc1",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.noteLong": {
-   "en": "You are now in demo mode: the children are under pseudonyms and payment is simulated, so nothing is charged or sent. You enter the real journey by registering.",
-   "ar": "أنت الآن في الوضع التجريبي: الأطفال بأسماءٍ مستعارة والدفع محاكاة، فلا يُخصم شيء ولا يُرسل. تدخل الرحلة الحقيقية بتسجيلك.",
-   "kind": "text",
-   "hash": "87b3a0f2bca1",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.noteRegistered": {
-   "en": "You are now in demo mode, and your account is ready: what you choose here stays simulated until you confirm it in your real “My impact”.",
-   "ar": "أنت الآن في الوضع التجريبي، وحسابك جاهز: ما تختاره هنا يبقى محاكاة حتى تؤكّده في «أثري» الحقيقية.",
-   "kind": "text",
-   "hash": "59670470d93b",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.noteShort": {
-   "en": "You are now in demo mode: nothing is charged. The real one begins when you register.",
-   "ar": "أنت الآن في الوضع التجريبي: لا يُخصم شيء. الرحلة الحقيقية تبدأ بتسجيلك.",
-   "kind": "text",
-   "hash": "9b0d88ae5872",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.restart": {
-   "en": "Start over",
-   "ar": "ابدأ من جديد",
-   "kind": "text",
-   "hash": "5eb8c718763e",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.restarted": {
-   "en": "The trial has started over",
-   "ar": "بدأت التجربة من جديد",
-   "kind": "text",
-   "hash": "deb6a4a8e71d",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.roles": {
-   "en": "Roles",
-   "ar": "الأدوار",
-   "kind": "text",
-   "hash": "11a555c88642",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.sections": {
-   "en": "Demo sections",
-   "ar": "أبواب التجربة",
-   "kind": "text",
-   "hash": "e0f25c909fa9",
    "file": "src/components/try/TryShell.tsx"
   },
   "components/try/TrySupportMap.anywhere": {
@@ -24524,6 +24490,13 @@
    "hash": "950a7fa9611f",
    "file": "src/config/brand.ts"
   },
+  "config/brand.ownerLockupShort": {
+   "en": "A WAMY platform",
+   "ar": "",
+   "kind": "text",
+   "hash": "d21051eaa77e",
+   "file": "src/config/brand.ts"
+  },
   "config/brand.ownerLogoAlt": {
    "en": "World Assembly of Muslim Youth logo",
    "ar": "",
@@ -25435,9 +25408,9 @@
   },
   "lib/hall/copy.donor.another": {
    "en": "Sponsor another child",
-   "ar": "اكفل يتيماً آخر",
+   "ar": "اكفل يتيمًا آخر",
    "kind": "text",
-   "hash": "9a0cb9240163",
+   "hash": "3f0d8d267373",
    "file": "src/lib/hall/copy.ts"
   },
   "lib/hall/copy.donor.back": {
@@ -25634,9 +25607,9 @@
   },
   "lib/hall/copy.donor.start": {
    "en": "Sponsor a child",
-   "ar": "اكفل يتيماً",
+   "ar": "اكفل يتيمًا",
    "kind": "text",
-   "hash": "62fd7babf158",
+   "hash": "927d7980f920",
    "file": "src/lib/hall/copy.ts"
   },
   "lib/hall/copy.donor.sub": {
@@ -25760,11 +25733,11 @@
    "file": "src/lib/hall/copy.ts"
   },
   "lib/hall/copy.network.choose": {
-   "en": "Headquarters in Riyadh and {0} sites of confirmed presence. Choose where your support goes.",
-   "ar": "المقرّ في الرياض و{0} موقعاً مؤكَّد الحضور، تختار منها أين يذهب دعمك.",
+   "en": "Headquarters in Riyadh, plus {0} WAMY office and field sites. Choose where your support goes.",
+   "ar": "المقرّ في الرياض، ومعه {0} موقعاً بين مكاتب الندوة ونشاطها الميداني، تختار منها أين يذهب دعمك.",
    "kind": "template",
    "params": 1,
-   "hash": "e6f393b2b8e9",
+   "hash": "f5526eaf6cc7",
    "file": "src/lib/hall/copy.ts"
   },
   "lib/hall/copy.network.field": {
@@ -25803,11 +25776,11 @@
    "file": "src/lib/hall/copy.ts"
   },
   "lib/hall/copy.network.sites": {
-   "en": "Headquarters in Riyadh and {0} sites of confirmed presence",
-   "ar": "المقرّ في الرياض و{0} موقعاً مؤكَّد الحضور",
+   "en": "Headquarters in Riyadh, plus {0} WAMY office and field sites",
+   "ar": "المقرّ في الرياض، ومعه {0} موقعاً بين مكاتب الندوة ونشاطها الميداني",
    "kind": "template",
    "params": 1,
-   "hash": "d16c9b3cf9bf",
+   "hash": "30f36e270025",
    "file": "src/lib/hall/copy.ts"
   },
   "lib/hall/copy.network.title": {
@@ -29321,10 +29294,10 @@
   },
   "lib/hall/trial.screen.mapLine": {
    "en": "{0} children with a verified file · in qualification: {1} · documented deliveries: {2}",
-   "ar": "{0} يتيماً بملفٍّ موثّق · في التأهيل: {1} · تسليماتٌ موثّقة: {2}",
+   "ar": "{0} يتيمًا بملفٍّ موثّق · في التأهيل: {1} · تسليماتٌ موثّقة: {2}",
    "kind": "template",
    "params": 3,
-   "hash": "70109ea463cf",
+   "hash": "15b4eb2f0d4a",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.screen.none": {
@@ -29573,9 +29546,9 @@
   },
   "lib/hall/trial.withFile": {
    "en": "children with a verified file",
-   "ar": "يتيماً بملفٍّ موثّق",
+   "ar": "يتيمًا بملفٍّ موثّق",
    "kind": "text",
-   "hash": "d1b28fab6dbf",
+   "hash": "b1f19564d046",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.world.back": {
@@ -29893,6 +29866,216 @@
    "params": 2,
    "hash": "047251131d56",
    "file": "src/lib/office-gap.ts"
+  },
+  "lib/program-copy.programs.basic-education-support.deliverables.0": {
+   "en": "Two weekly sessions with a follow-up teacher",
+   "ar": "حصّتان أسبوعياً مع معلّم متابع",
+   "kind": "text",
+   "hash": "bf1361e1696d",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.basic-education-support.deliverables.1": {
+   "en": "Books and classroom supplies",
+   "ar": "كتب ومستلزمات الفصل",
+   "kind": "text",
+   "hash": "ef4ae5d323b0",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.basic-education-support.deliverables.2": {
+   "en": "A monthly progress report",
+   "ar": "تقرير تحصيل شهري",
+   "kind": "text",
+   "hash": "9b3272eb302a",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.basic-education-support.summary": {
+   "en": "Weekly study follow-up, learning materials and school fees.",
+   "ar": "متابعة دراسية أسبوعية ومواد تعليمية ورسوم مدرسية.",
+   "kind": "text",
+   "hash": "3c4c9fde286a",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.basic-education-support.title": {
+   "en": "Basic school support",
+   "ar": "الدعم الدراسي الأساسي",
+   "kind": "text",
+   "hash": "d137e5205b00",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.daily-essentials.deliverables.0": {
+   "en": "A monthly food basket",
+   "ar": "سلّة غذائية شهرية",
+   "kind": "text",
+   "hash": "6442fd00ff26",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.daily-essentials.deliverables.1": {
+   "en": "Seasonal clothing",
+   "ar": "كسوة فصلية",
+   "kind": "text",
+   "hash": "0b1bca5a28aa",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.daily-essentials.deliverables.2": {
+   "en": "Documented spending receipts",
+   "ar": "إيصالات صرف موثّقة",
+   "kind": "text",
+   "hash": "d7f9e3a3babe",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.daily-essentials.summary": {
+   "en": "Food, clothing and monthly supplies managed through the field organisation.",
+   "ar": "غذاء وملبس ومستلزمات شهرية مُدارة عبر الجهة الميدانية.",
+   "kind": "text",
+   "hash": "08195795ad53",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.daily-essentials.title": {
+   "en": "Daily essentials",
+   "ar": "الاحتياج المعيشي",
+   "kind": "text",
+   "hash": "1d832ddd087b",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.digital-skills.deliverables.0": {
+   "en": "Recorded and live lessons",
+   "ar": "منهج مسجّل ومباشر",
+   "kind": "text",
+   "hash": "e7ee973966c2",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.digital-skills.deliverables.1": {
+   "en": "A weekly practical session",
+   "ar": "جلسة تطبيقية أسبوعية",
+   "kind": "text",
+   "hash": "039c61f11746",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.digital-skills.deliverables.2": {
+   "en": "A completion certificate",
+   "ar": "شهادة إتمام",
+   "kind": "text",
+   "hash": "b05577f41385",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.digital-skills.summary": {
+   "en": "A training track in computing, safe internet use and skills for the future.",
+   "ar": "مسار تدريبي في الحاسوب والإنترنت الآمن ومهارات المستقبل.",
+   "kind": "text",
+   "hash": "9ca6dbe20a1f",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.digital-skills.title": {
+   "en": "Digital skills",
+   "ar": "مهارات رقمية",
+   "kind": "text",
+   "hash": "5177c5731ecc",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.health-followup.deliverables.0": {
+   "en": "A check-up every three months",
+   "ar": "فحص دوري كل ثلاثة أشهر",
+   "kind": "text",
+   "hash": "ff3c6beebf81",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.health-followup.deliverables.1": {
+   "en": "Cover for essential medicines",
+   "ar": "تغطية الأدوية الأساسية",
+   "kind": "text",
+   "hash": "08a64c3bb79b",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.health-followup.deliverables.2": {
+   "en": "Referral to a specialist when needed",
+   "ar": "تحويل للتخصّص عند الحاجة",
+   "kind": "text",
+   "hash": "e0438271285b",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.health-followup.summary": {
+   "en": "Regular check-ups, treatment and medicine cover.",
+   "ar": "فحوص دورية وعلاج وتغطية دوائية.",
+   "kind": "text",
+   "hash": "95637f3f48e5",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.health-followup.title": {
+   "en": "Health follow-up",
+   "ar": "المتابعة الصحّية",
+   "kind": "text",
+   "hash": "5d2a35b0c563",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.psychosocial-care.deliverables.0": {
+   "en": "Two sessions a month with a specialist",
+   "ar": "جلستان شهرياً مع مختصّ",
+   "kind": "text",
+   "hash": "b866026a7a80",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.psychosocial-care.deliverables.1": {
+   "en": "Follow-up with the family",
+   "ar": "متابعة مع الأسرة",
+   "kind": "text",
+   "hash": "eb9c88d169cd",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.psychosocial-care.deliverables.2": {
+   "en": "A quarterly case report",
+   "ar": "تقرير حالة ربع سنوي",
+   "kind": "text",
+   "hash": "039ca7c82eb4",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.psychosocial-care.summary": {
+   "en": "Regular counselling sessions to address the effects of loss.",
+   "ar": "جلسات إرشادية منتظمة لمعالجة أثر الفقد.",
+   "kind": "text",
+   "hash": "2998d4f8ee21",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.psychosocial-care.title": {
+   "en": "Psychosocial support",
+   "ar": "دعم نفسي واجتماعي",
+   "kind": "text",
+   "hash": "6ca6029c6007",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.vocational-track.deliverables.0": {
+   "en": "Hands-on training with a partner business",
+   "ar": "تدريب عملي لدى منشأة شريكة",
+   "kind": "text",
+   "hash": "a7bc87ea5ab1",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.vocational-track.deliverables.1": {
+   "en": "A basic set of work tools",
+   "ar": "عدّة العمل الأساسية",
+   "kind": "text",
+   "hash": "e4c58e6c58a0",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.vocational-track.deliverables.2": {
+   "en": "Job follow-up after graduation",
+   "ar": "متابعة توظيف بعد التخرّج",
+   "kind": "text",
+   "hash": "15dd84fb2beb",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.vocational-track.summary": {
+   "en": "Training in a trade that earns an income, for older children.",
+   "ar": "تدريب على حرفة تُدرّ دخلاً، للفئة العمرية الأكبر.",
+   "kind": "text",
+   "hash": "5a049225045c",
+   "file": "src/lib/program-copy.ts"
+  },
+  "lib/program-copy.programs.vocational-track.title": {
+   "en": "Vocational training",
+   "ar": "تأهيل مهني",
+   "kind": "text",
+   "hash": "653d3990b9c5",
+   "file": "src/lib/program-copy.ts"
   },
   "lib/review-labels.rejection.documents_inconsistent": {
    "en": "Documents contradict each other",
@@ -32250,10 +32433,10 @@
    "file": "src/routes/auth.tsx"
   },
   "routes/auth.hint": {
-   "en": "A code sent to your email, no password. Your account is created the first time you sign in.",
-   "ar": "رمزٌ يصل إلى بريدك، بلا كلمة مرور. والحساب يُنشأ عند أوّل دخول.",
+   "en": "A single-use code sent to your email; no password is stored. Your account is created the first time you sign in.",
+   "ar": "رمزٌ لمرّةٍ واحدة يصل إلى بريدك، ولا نحفظ كلمة مرور. والحساب يُنشأ عند أوّل دخول.",
    "kind": "text",
-   "hash": "4924b077410a",
+   "hash": "69aa8ed19c43",
    "file": "src/routes/auth.tsx"
   },
   "routes/auth.home": {
@@ -32707,6 +32890,13 @@
    "hash": "21dde7a00ddc",
    "file": "src/routes/hall.lazy.tsx"
   },
+  "routes/hall.lazy.home": {
+   "en": "Home page",
+   "ar": "الصفحة الرئيسية",
+   "kind": "text",
+   "hash": "18f3b398c040",
+   "file": "src/routes/hall.lazy.tsx"
+  },
   "routes/hall.lazy.lead": {
    "en": "Step into the hall, pick a country on the world map and go in to see how it stands. Choose a kind of support and an amount and watch the impact change in front of you. Then give, see what it does for the country, the region, the group and the child, and finish with a summary of what your own support moved.",
    "ar": "اختر دولةً من خريطة العالم، ثم نوع العطاء ومقداره، فترى الأثر يتغيّر أمامك على البلد والمنطقة والمجموعة والطفل، وتنتهي بخلاصة ما حرّكه عطاؤك أنت.",
@@ -32764,19 +32954,19 @@
    "file": "src/routes/hall.lazy.tsx"
   },
   "routes/hall.lazy.net": {
-   "en": "Headquarters in Riyadh and {0} WAMY sites around the world, yours to choose from on the globe.",
-   "ar": "المقرّ في الرياض و{0} موقعاً للندوة حول العالم، تختار منها على الكرة.",
+   "en": "Headquarters in Riyadh, plus {0} WAMY office and field sites, yours to choose from on the globe.",
+   "ar": "المقرّ في الرياض، ومعه {0} موقعاً بين مكاتب الندوة ونشاطها الميداني، تختار منها على الكرة.",
    "kind": "template",
    "params": 1,
-   "hash": "a389c35fcff3",
+   "hash": "c2af4b01c43e",
    "file": "src/routes/hall.lazy.tsx"
   },
   "routes/hall.lazy.netTrial": {
-   "en": "WAMY has its headquarters in Riyadh and {0} sites of confirmed presence around the world. The trial also opens countries where it has no confirmed presence, and the hall marks them.",
-   "ar": "للندوة مقرٌّ في الرياض و{0} موقعاً مؤكَّد الحضور حول العالم. والتجربة تفتح معها دولاً لا حضور مؤكَّداً للندوة فيها، وتميّزها القاعة.",
+   "en": "WAMY has its headquarters in Riyadh, plus {0} office and field sites. The trial also opens countries where it has no confirmed presence, and the hall marks them.",
+   "ar": "للندوة مقرٌّ في الرياض، ومعه {0} موقعاً بين مكاتبها ونشاطها الميداني. والتجربة تفتح معها دولاً لا حضور مؤكَّداً للندوة فيها، وتميّزها القاعة.",
    "kind": "template",
    "params": 1,
-   "hash": "52d753558976",
+   "hash": "60e30a2e2a66",
    "file": "src/routes/hall.lazy.tsx"
   },
   "routes/hall.lazy.next": {
@@ -33606,11 +33796,11 @@
    "hash": "880bd99c0d53",
    "file": "src/routes/index.tsx"
   },
-  "routes/index.launching": {
-   "en": "Launching soon",
-   "ar": "قيد الإطلاق",
+  "routes/index.launchingNote": {
+   "en": "Counts of approved files and fully sponsored children appear here at launch.",
+   "ar": "أعداد الملفات المعتمدة والمكفولين بالكامل تُنشر هنا عند الإطلاق.",
    "kind": "text",
-   "hash": "16d1131ae897",
+   "hash": "3d6bcfe9c95e",
    "file": "src/routes/index.tsx"
   },
   "routes/index.lead": {
@@ -33756,10 +33946,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.proofField": {
-   "en": "countries with documented field activity",
-   "ar": "دول بنشاطٍ ميداني موثّق",
+   "en": "countries with WAMY field activity and no office",
+   "ar": "دولةً بنشاطٍ ميداني للندوة بلا مكتب",
    "kind": "text",
-   "hash": "f4d994f41f92",
+   "hash": "608155ae7116",
    "file": "src/routes/index.tsx"
   },
   "routes/index.proofFiles": {
@@ -33784,10 +33974,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.proofOffices": {
-   "en": "countries with a confirmed WAMY office",
-   "ar": "دول فيها مكتبٌ مؤكَّد للندوة",
+   "en": "countries with a WAMY office, headquarters included",
+   "ar": "دولةً فيها مكتبٌ للندوة، مع المقرّ",
    "kind": "text",
-   "hash": "d4e50372201a",
+   "hash": "55ddcb6962dc",
    "file": "src/routes/index.tsx"
   },
   "routes/index.proofSource": {
@@ -33805,10 +33995,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.sponsor": {
-   "en": "Sponsor an orphan",
+   "en": "Sponsor a child",
    "ar": "اكفل يتيمًا",
    "kind": "text",
-   "hash": "b8899841ad64",
+   "hash": "927d7980f920",
    "file": "src/routes/index.tsx"
   },
   "routes/index.startReal": {
@@ -33826,18 +34016,18 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.title": {
-   "en": "{0} | Carrying the orphan from the shore of loss to the shore of thriving",
-   "ar": "{0} | عبورٌ باليتيم من شطّ الفقد إلى شطّ العمران",
+   "en": "{0} · Carrying the orphan from the shore of loss to the shore of thriving",
+   "ar": "{0} · عبورٌ باليتيم من شطّ الفقد إلى شطّ العمران",
    "kind": "template",
    "params": 1,
-   "hash": "d2bd091eef9f",
+   "hash": "398ab2bec062",
    "file": "src/routes/index.tsx"
   },
   "routes/index.tryIt": {
-   "en": "Enter the demo: no account, nothing charged",
-   "ar": "ادخل التجربة: بلا حساب ولا خصم",
+   "en": "Try it: no account, no charge",
+   "ar": "جرّب بلا حساب ولا خصم",
    "kind": "text",
-   "hash": "691fc99afa92",
+   "hash": "49397b431564",
    "file": "src/routes/index.tsx"
   },
   "routes/office.addMetric": {
@@ -34285,9 +34475,9 @@
   },
   "routes/organizations.cta": {
    "en": "Sponsor a child",
-   "ar": "اكفل يتيماً",
+   "ar": "اكفل يتيمًا",
    "kind": "text",
-   "hash": "62fd7babf158",
+   "hash": "927d7980f920",
    "file": "src/routes/organizations.tsx"
   },
   "routes/organizations.ctaText": {
@@ -35552,9 +35742,9 @@
   },
   "routes/support.another": {
    "en": "Sponsor a child",
-   "ar": "اكفل يتيماً",
+   "ar": "اكفل يتيمًا",
    "kind": "text",
-   "hash": "62fd7babf158",
+   "hash": "927d7980f920",
    "file": "src/routes/support.tsx"
   },
   "routes/support.children.one": {
@@ -37871,9 +38061,9 @@
   },
   "routes/try.index.doorsLead": {
    "en": "Sponsor a child financially from the list below, or support qualification or in-kind giving from the map: for a child, their group, their region or their country. Then compare the impact in “My impact”.",
-   "ar": "اكفل يتيماً كفالةً مادية من القائمة أدناه، أو ادعم من الخريطة تأهيلاً أو عيناً: لطفلٍ أو مجموعته أو منطقته أو دولته. ثم قارن الأثر في «أثري».",
+   "ar": "اكفل يتيمًا كفالةً مادية من القائمة أدناه، أو ادعم من الخريطة تأهيلاً أو عيناً: لطفلٍ أو مجموعته أو منطقته أو دولته. ثم قارن الأثر في «أثري».",
    "kind": "text",
-   "hash": "9cee2143b26f",
+   "hash": "f2c388765e0f",
    "file": "src/routes/try.index.tsx"
   },
   "routes/try.index.everywhere": {
@@ -38609,6 +38799,13 @@
    "kind": "text",
    "hash": "25225d0dfb4a",
    "file": "src/routes/try.sponsorships.$sponsorshipId.transfer.tsx"
+  },
+  "routes/try.statements.choose": {
+   "en": "Choose a child in the trial and your sample giving appears here",
+   "ar": "اختر طفلاً في التجربة، فيظهر عطاؤك النموذجي هنا",
+   "kind": "text",
+   "hash": "299e9135a085",
+   "file": "src/routes/try.statements.$year.tsx"
   },
   "routes/try.statements.title": {
    "en": "Record of donations · Try the platform",
@@ -39999,9 +40196,9 @@
   },
   "routes/vision.impact.qualified": {
    "en": "orphans completed the journey",
-   "ar": "يتيماً أتمّ رحلة التأهيل",
+   "ar": "يتيمًا أتمّ رحلة التأهيل",
    "kind": "text",
-   "hash": "e8eda26f7678",
+   "hash": "093296a48928",
    "file": "src/routes/vision.impact.tsx"
   },
   "routes/vision.impact.share": {
@@ -40047,10 +40244,17 @@
    "file": "src/routes/vision.index.tsx"
   },
   "routes/vision.index.enter": {
-   "en": "Enter by role: supporter, supervisor, decision-maker",
-   "ar": "ادخل بدورك: داعم، مشرف، صاحب قرار",
+   "en": "Enter by role",
+   "ar": "ادخل بدورك",
    "kind": "text",
-   "hash": "f16cb4ab65d3",
+   "hash": "7404da91485b",
+   "file": "src/routes/vision.index.tsx"
+  },
+  "routes/vision.index.figuresNote": {
+   "en": "The first two figures are simulated for illustration; the country count is from WAMY's presence register.",
+   "ar": "الرقمان الأوّلان توضيحيّان محاكيان، وعدد الدول من سجلّ حضور الندوة.",
+   "kind": "text",
+   "hash": "cc976df8ce6c",
    "file": "src/routes/vision.index.tsx"
   },
   "routes/vision.index.lead": {
@@ -40096,10 +40300,10 @@
    "file": "src/routes/vision.index.tsx"
   },
   "routes/vision.index.offices": {
-   "en": "offices and partners worldwide",
-   "ar": "مكتباً وشريكاً حول العالم",
+   "en": "countries with a WAMY office, headquarters included",
+   "ar": "دولةً فيها مكتبٌ للندوة، مع المقرّ",
    "kind": "text",
-   "hash": "aef072bfdf93",
+   "hash": "55ddcb6962dc",
    "file": "src/routes/vision.index.tsx"
   },
   "routes/vision.index.open": {
@@ -41127,9 +41331,9 @@
   },
   "routes/vision.network.inQual": {
    "en": "orphans in qualification",
-   "ar": "يتيماً في التأهيل",
+   "ar": "يتيمًا في التأهيل",
    "kind": "text",
-   "hash": "b4f0997deae4",
+   "hash": "600dae8ae578",
    "file": "src/routes/vision.network.tsx"
   },
   "routes/vision.network.label": {
@@ -41204,9 +41408,9 @@
   },
   "routes/vision.network.orphans": {
    "en": "linked orphans",
-   "ar": "يتيماً مرتبطاً",
+   "ar": "يتيمًا مرتبطاً",
    "kind": "text",
-   "hash": "d42f91ed2e84",
+   "hash": "05a312bbe1b4",
    "file": "src/routes/vision.network.tsx"
   },
   "routes/vision.network.real": {

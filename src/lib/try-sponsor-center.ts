@@ -140,6 +140,7 @@ export function tryReports(
   const t = copyOf(COPY, locale);
   const month = monthOf(now, 1);
   const period = new Intl.DateTimeFormat(locale, {
+    numberingSystem: "latn",
     month: "long",
     year: "numeric",
     timeZone: "UTC",

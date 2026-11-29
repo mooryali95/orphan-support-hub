@@ -3,14 +3,15 @@ import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * ختم المنصّة للتوثيق: خطّان مائلان متوازيان من هندسة حرف W في شعار الندوة، مرسومان بألوان كهاتين
- * (نبيذيّ وذهبيّ على عاجيّ)؛ ألوان الندوة تبقى داخل شعارها وحده. معناه «موثّق على المنصّة وفق
- * قواعدها»، لا اعتمادٌ ولا تدقيقٌ خارجي. تُعرف الدرجات بالشكل لا باللون وحده:
- *  - `two`: الخطّان ممتلئان (مصدران متطابقان).
- *  - `primary`: الخطّ النبيذي ممتلئ والذهبي محيطٌ فقط (سجلّ الندوة).
- *  - `pending`: الخطّان والحلقة متقطّعة (قيد التحقق).
+ * ختم المنصّة للتوثيق: حلقةٌ مفتوحة بلا قرصٍ ممتلئ، فيها علامة صحّ ونقطتان لدرجة التحقق، بألوان
+ * كهاتين (نبيذيّ وذهبيّ). يختلف عن علامة كهاتين («//» على قرصٍ ممتلئ) شكلاً، فلا يُقرأ الختم شعاراً
+ * ولا الشعار ختماً، ولا يأخذ شيئاً من شعار الندوة. معناه «موثّق على المنصّة وفق قواعدها»، لا
+ * اعتمادٌ ولا تدقيقٌ خارجي. تُعرف الدرجات بالشكل لا باللون وحده:
+ *  - `two`: علامة الصحّ ونقطتان ممتلئتان (مصدران متطابقان).
+ *  - `primary`: علامة الصحّ ونقطةٌ ممتلئة وأخرى محيطٌ فقط (سجلّ الندوة).
+ *  - `pending`: حلقةٌ متقطّعة ونقطتان محيطتان بلا علامة صحّ (قيد التحقق).
  * المقاسات: xs 16 (سطري)، sm 20 (الشارات)، md 32 (البطاقات)، lg 40 (الكشف ومركز الثقة). في xs وsm
- * تسقط الحلقة الداخلية وتغلظ الخطوط ليبقى الفرق بين الدرجات مقروءاً.
+ * تغلظ الخطوط ليبقى الفرق بين الدرجات مقروءاً.
  * زخرفيٌّ افتراضياً؛ مرّر `label` ليصير صورةً لها اسمٌ لقارئ الشاشة.
  */
 export type SealLevel = "two" | "primary" | "pending";
@@ -56,57 +57,50 @@ export function VerifiedSeal({
       focusable="false"
       {...a11y}
     >
-      <defs>
-        <linearGradient id={`gold-${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--seal-gold-hi)" />
-          <stop offset="1" stopColor="var(--seal-gold)" />
-        </linearGradient>
-        <clipPath id={`clip-${id}`}>
-          <circle cx="16" cy="16" r="13.2" />
-        </clipPath>
-      </defs>
       <circle
         cx="16"
         cy="16"
-        r={small ? 14.4 : 14.75}
-        fill="var(--seal-ground)"
+        r={small ? 14.2 : 14.6}
+        fill="none"
         stroke="var(--seal-ring)"
-        strokeWidth={small ? 1.6 : 1.1}
+        strokeWidth={small ? 2 : 1.4}
         strokeDasharray={pending ? (small ? "3.2 2.4" : "2.2 1.8") : undefined}
       />
-      {!small && (
-        <circle
-          cx="16"
-          cy="16"
-          r="12.6"
+      {!pending && (
+        <path
+          d="M9.6 15.6 14 20l8.4-9"
           fill="none"
-          stroke="var(--seal-ring)"
-          strokeWidth="0.4"
-          opacity="0.6"
+          stroke="var(--seal-ink)"
+          strokeWidth={small ? 3.2 : 2.6}
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
       )}
-      <g clipPath={`url(#clip-${id})`}>
-        {/* the wine stroke behind, the gold stroke beside it: the two slants of WAMY's W */}
-        <path
-          d="M8.6 22.6 13.4 9.4h3.2l-4.8 13.2Z"
-          fill={pending ? "none" : "var(--seal-ink)"}
-          stroke="var(--seal-ink)"
-          strokeWidth={pending ? line : 0}
-          strokeDasharray={pending ? "1.6 1.2" : undefined}
-          strokeLinejoin="round"
-        />
-        <path
-          d="M15.4 22.6 20.2 9.4h3.2l-4.8 13.2Z"
-          fill={level === "two" ? `url(#gold-${id})` : "none"}
-          stroke="var(--seal-gold)"
-          strokeWidth={level === "two" ? 0 : line}
-          strokeDasharray={pending ? "1.6 1.2" : undefined}
-          strokeLinejoin="round"
-        />
-        {sheen && !pending && !small && (
+      {/* the level pips: two filled, one filled, or none, so the level reads without colour */}
+      {[12.6, 19.4].map((cx, i) => {
+        const filled = level === "two" || (level === "primary" && i === 0);
+        return (
+          <circle
+            key={cx}
+            cx={cx}
+            cy={pending ? 16 : 25}
+            r={small ? 2.1 : 1.7}
+            fill={filled ? "var(--seal-gold)" : "none"}
+            stroke="var(--seal-gold)"
+            strokeWidth={filled ? 0 : line}
+          />
+        );
+      })}
+      {sheen && !pending && !small && (
+        <g clipPath={`url(#clip-${id})`}>
+          <defs>
+            <clipPath id={`clip-${id}`}>
+              <circle cx="16" cy="16" r="15.4" />
+            </clipPath>
+          </defs>
           <rect className="verified-seal-glint" x="-10" y="-4" width="5" height="40" fill="white" />
-        )}
-      </g>
+        </g>
+      )}
     </svg>
   );
 }

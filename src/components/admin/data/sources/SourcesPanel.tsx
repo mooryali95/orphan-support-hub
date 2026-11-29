@@ -163,7 +163,7 @@ export function SourcesPanel({
             // يلتصق تحت الرأس فتبقى الألسنة وعدّاداتها ظاهرةً أثناء التمرير
             className="sticky z-20 -mx-4 flex gap-1 overflow-x-auto border-b border-border bg-background/95 px-4 backdrop-blur sm:mx-0 sm:px-0"
             style={{
-              top: "calc(var(--demo-bar-h, 0px) + var(--site-header-h, 4rem) + var(--try-bar-h, 0px))",
+              top: "var(--header-h, 4rem)",
             }}
             onKeyDown={(e) => {
               // نمط WAI-ARIA للألسنة: الأسهم تتبع اتجاه القراءة، وHome/End للطرفين.

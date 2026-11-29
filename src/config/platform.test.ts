@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { hallEntryHref, isTrial, showTrialLink, sponsorEntry } from "./platform";
 
 describe("وضع المنصّة", () => {
-  it("التجربة: «اكفل يتيماً» يقود إلى /try، ولا رابطٌ ثانٍ إليها", () => {
+  it("التجربة: «اكفل يتيمًا» يقود إلى /try، ولا رابطٌ ثانٍ إليها", () => {
     expect(isTrial("trial", true)).toBe(true);
     expect(sponsorEntry("trial", true)).toBe("/try");
     expect(showTrialLink("trial", true, true)).toBe(false);

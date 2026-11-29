@@ -141,7 +141,7 @@ const COPY = defineCopy("routes/support", {
     signInHint: "تبقى هنا؛ بعد الدخول يُسجَّل دعمك بالمبلغ نفسه.",
     pledgeNote: "يُسجَّل الآن تعهّداً، ولا يُخصم شيء حتى يُفتح التحصيل الإلكتروني.",
     toImpact: "إلى أثري",
-    another: "اكفل يتيماً",
+    another: "اكفل يتيمًا",
   },
   en: {
     section: "Choose your impact",
