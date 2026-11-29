@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Printer } from "lucide-react";
 
 import { InstitutionLockup } from "@/components/brand/OwnerLockup";
+import { StrokeMark, StrokeRule } from "@/components/brand/StrokeMotif";
 import { VerifiedSeal } from "@/components/brand/VerifiedSeal";
 import { Name } from "@/components/kit/Name";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
@@ -97,8 +99,11 @@ export function AnnualStatement({
   sample = false,
   backTo,
   yearHref,
+  emptyAction,
 }: {
   year: number;
+  /** a next step under the empty state (the trial links back to choosing a child) */
+  emptyAction?: ReactNode;
   /** التجربة: شارة «نموذجي · محاكاة» ظاهرة في الشاشة وفي المطبوع */
   sample?: boolean;
   backTo: string;
@@ -167,6 +172,8 @@ export function AnnualStatement({
           {brand.ownerLine}
         </p>
       </header>
+      {/* the letterhead's signature: the twin strokes set into the wine rule, on screen and in print */}
+      <StrokeRule className="mx-auto -mt-2 w-fit bg-background px-2" />
 
       {sample && (
         <p className="mt-6 rounded-xl border-2 border-dashed border-bridge/60 p-3 text-sm leading-7 font-semibold text-bridge-ink">
@@ -200,9 +207,11 @@ export function AnnualStatement({
             </p>
           )}
           {st.children.length === 0 ? (
-            <p className="mt-8 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-              {c.empty(year)}
-            </p>
+            <div className="mt-8 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+              <StrokeMark className="static mx-auto mb-3 size-10 text-gold-line" />
+              <p>{c.empty(year)}</p>
+              {emptyAction && <div className="mt-4 print:hidden">{emptyAction}</div>}
+            </div>
           ) : (
             st.children.map((ch) => (
               <section key={ch.sponsorshipId} className="mt-8 break-inside-avoid">

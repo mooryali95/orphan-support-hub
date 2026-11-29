@@ -13,7 +13,7 @@ const COPY = defineCopy("components/try/TryRealInvite", {
   ar: {
     enter: "ادخل الرحلة الحقيقية",
     enterShort: "الرحلة الحقيقية",
-    enterTiny: "الحقيقية",
+    enterTiny: "الرحلة الحقيقية",
     continue: "أكمل إلى رحلتك الحقيقية",
     eyebrow: "من التجربة إلى الرحلة الحقيقية",
     title: "هذه رحلةٌ تجريبية. الحقيقية تبدأ بتسجيلك",
@@ -35,7 +35,7 @@ const COPY = defineCopy("components/try/TryRealInvite", {
   en: {
     enter: "Enter the real journey",
     enterShort: "The real journey",
-    enterTiny: "Go real",
+    enterTiny: "Real journey",
     continue: "Continue to your real journey",
     eyebrow: "From demo to the real journey",
     title: "This is demo mode. The real one begins when you register",

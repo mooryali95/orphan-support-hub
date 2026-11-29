@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 5948,
+ "count": 5950,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -21611,10 +21611,10 @@
    "file": "src/components/try/TryRealInvite.tsx"
   },
   "components/try/TryRealInvite.enterTiny": {
-   "en": "Go real",
-   "ar": "الحقيقية",
+   "en": "Real journey",
+   "ar": "الرحلة الحقيقية",
    "kind": "text",
-   "hash": "439a976234c7",
+   "hash": "68081c56d5fe",
    "file": "src/components/try/TryRealInvite.tsx"
   },
   "components/try/TryRealInvite.eyebrow": {
@@ -22174,6 +22174,13 @@
    "ar": "قائمة التجربة",
    "kind": "text",
    "hash": "3168d55282b0",
+   "file": "src/components/try/TryShell.tsx"
+  },
+  "components/try/TryShell.menuShort": {
+   "en": "Demo",
+   "ar": "التجربة",
+   "kind": "text",
+   "hash": "ea46dd50fa04",
    "file": "src/components/try/TryShell.tsx"
   },
   "components/try/TryShell.mode": {
@@ -33606,11 +33613,11 @@
    "hash": "880bd99c0d53",
    "file": "src/routes/index.tsx"
   },
-  "routes/index.launching": {
-   "en": "Launching soon",
-   "ar": "قيد الإطلاق",
+  "routes/index.launchingNote": {
+   "en": "Counts of approved files and fully sponsored children appear here at launch.",
+   "ar": "أعداد الملفات المعتمدة والمكفولين بالكامل تُنشر هنا عند الإطلاق.",
    "kind": "text",
-   "hash": "16d1131ae897",
+   "hash": "3d6bcfe9c95e",
    "file": "src/routes/index.tsx"
   },
   "routes/index.lead": {
@@ -33834,10 +33841,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.tryIt": {
-   "en": "Enter the demo: no account, nothing charged",
-   "ar": "ادخل التجربة: بلا حساب ولا خصم",
+   "en": "Try it: no account, no charge",
+   "ar": "جرّب بلا حساب ولا خصم",
    "kind": "text",
-   "hash": "691fc99afa92",
+   "hash": "49397b431564",
    "file": "src/routes/index.tsx"
   },
   "routes/office.addMetric": {
@@ -38609,6 +38616,13 @@
    "kind": "text",
    "hash": "25225d0dfb4a",
    "file": "src/routes/try.sponsorships.$sponsorshipId.transfer.tsx"
+  },
+  "routes/try.statements.choose": {
+   "en": "Choose a child in the trial and your sample giving appears here",
+   "ar": "اختر طفلاً في التجربة، فيظهر عطاؤك النموذجي هنا",
+   "kind": "text",
+   "hash": "299e9135a085",
+   "file": "src/routes/try.statements.$year.tsx"
   },
   "routes/try.statements.title": {
    "en": "Record of donations · Try the platform",

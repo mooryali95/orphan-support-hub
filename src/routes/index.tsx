@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { BrandPattern } from "@/components/brand/BrandPattern";
+import { StrokeMark } from "@/components/brand/StrokeMotif";
 import { Button } from "@/components/ui/button";
 import { getPlatformStats } from "@/lib/orphans.functions";
 import { listPrograms, type PublicProgram } from "@/lib/programs.functions";
@@ -143,7 +143,7 @@ const COPY = defineCopy("routes/index", {
     hallCta: "ادخل القاعة",
     hallNote: "تجربةٌ ببياناتٍ نموذجية، بلا حسابٍ ولا خصم.",
     hallNoteLive: "شبكة الندوة حقيقية، وأرقام الدعم فيها محاكاة، بلا حسابٍ ولا خصم.",
-    tryIt: "ادخل التجربة: بلا حساب ولا خصم",
+    tryIt: "جرّب بلا حساب ولا خصم",
     sponsor: "اكفل يتيمًا",
     hadithMeaning: null as string | null,
     hadithSource: "رواه البخاري (6005) عن سهل بن سعد رضي الله عنه",
@@ -160,7 +160,7 @@ const COPY = defineCopy("routes/index", {
     proofField: "دول بنشاطٍ ميداني موثّق",
     proofFiles: "ملفات معتمدة على المنصّة",
     proofFull: "مكفولون بالكامل",
-    launching: "قيد الإطلاق",
+    launchingNote: "أعداد الملفات المعتمدة والمكفولين بالكامل تُنشر هنا عند الإطلاق.",
     proofSource:
       "مكاتب الندوة ونشاطها الميداني هنا من مصادر عامّة موثّقة (2024–2026) بانتظار السجلّ الرسمي، وأعداد الملفات محسوبة لحظة فتحك الصفحة.",
     mapH: "أين نعمل",
@@ -283,7 +283,7 @@ const COPY = defineCopy("routes/index", {
     hallNote: "A walkthrough on sample data, with no account and nothing charged.",
     hallNoteLive:
       "WAMY's network is real; the support figures inside are simulated, with no account and nothing charged.",
-    tryIt: "Enter the demo: no account, nothing charged",
+    tryIt: "Try it: no account, no charge",
     sponsor: "Sponsor an orphan",
     hadithMeaning:
       "“I and the one who sponsors an orphan will be in Paradise like this,” and he showed this with his index and middle fingers.",
@@ -301,7 +301,7 @@ const COPY = defineCopy("routes/index", {
     proofField: "countries with documented field activity",
     proofFiles: "approved files on the platform",
     proofFull: "fully sponsored",
-    launching: "Launching soon",
+    launchingNote: "Counts of approved files and fully sponsored children appear here at launch.",
     proofSource:
       "WAMY's offices and field activity shown here come from cited public sources (2024–2026), pending the official register; file counts are calculated the moment you open this page.",
     mapH: "Where we work",
@@ -462,16 +462,17 @@ function HomePage() {
   const g = useGivingCopy();
   // قبل أوّل ملفٍّ معتمد لا تُعرض أصفار: «قيد الإطلاق» صادقةٌ ولا توحي بمنصّةٍ مهجورة.
   const launching = data.stats?.totalOrphans === 0;
-  const proof: Array<{ value: number; label: string; launch?: boolean; skeleton?: boolean }> = [
+  const proof: Array<{ value: number; label: string; skeleton?: boolean }> = [
     { value: NETWORK_COUNTS.offices, label: c.proofOffices },
     { value: NETWORK_COUNTS.field, label: c.proofField },
     // أعداد المنصّة الحيّة: إن تعذّرت لا تُعرض، فلا «صفر» ولا رقمٌ مختلَق.
-    ...(data.stats
+    // before launch the band keeps only real numerals; the pending counts become a quiet caption
+    ...(data.stats && !launching
       ? [
-          { value: data.stats.totalOrphans, label: c.proofFiles, launch: launching },
-          { value: data.stats.fullySponsored, label: c.proofFull, launch: launching },
+          { value: data.stats.totalOrphans, label: c.proofFiles },
+          { value: data.stats.fullySponsored, label: c.proofFull },
         ]
-      : pending
+      : pending && !data.stats
         ? [
             { value: 0, label: c.proofFiles, skeleton: true },
             { value: 0, label: c.proofFull, skeleton: true },
@@ -495,7 +496,8 @@ function HomePage() {
       <main id="main" tabIndex={-1}>
         {/* ── 1 · من نحن ومع مَن: الهوية، والوعد، والفعلان، والشريك، والدليل بالأرقام ── */}
         <section className="surface-crossing relative overflow-hidden border-b border-border/70">
-          <BrandPattern density="watermark" className="text-gold-line" opacity={0.08} tile={132} />
+          {/* one oversized twin-stroke mark cropped off the inline-end edge, away from the text column */}
+          <StrokeMark className="-end-[18vh] top-[6%] hidden h-[70vh] max-h-[44rem] w-auto text-primary opacity-[0.05] md:block dark:text-gold-line dark:opacity-[0.07]" />
           <div className="relative mx-auto max-w-6xl px-4 pt-14 pb-12 text-center md:pt-20 md:pb-16 lg:pt-24">
             <div className="lg:grid lg:grid-cols-[1.25fr_0.75fr] lg:items-center lg:gap-16 lg:text-start">
               <div>
@@ -596,10 +598,6 @@ function HomePage() {
                           &nbsp;
                         </span>
                       </dd>
-                    ) : item.launch ? (
-                      <dd className="order-first flex min-h-[3.75rem] items-center text-2xl font-bold text-primary md:min-h-[4.5rem] md:text-3xl">
-                        {c.launching}
-                      </dd>
                     ) : (
                       <dd className="numeral order-first text-5xl text-primary md:text-6xl">
                         <CountUp value={item.value} />
@@ -608,6 +606,14 @@ function HomePage() {
                   </div>
                 ))}
               </dl>
+              {launching && (
+                <p
+                  className="mx-auto mt-4 max-w-3xl text-center text-sm leading-6 text-muted-foreground"
+                  data-home-launching
+                >
+                  {c.launchingNote}
+                </p>
+              )}
               {/* المبالغ لكلّ عملةٍ على حدة (UX-07): سطرٌ هادئ تحت الشريط، ولا يُعرض إن تعذّرت الأعداد. */}
               {pending && (
                 <div

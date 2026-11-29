@@ -1216,3 +1216,11 @@ html.try-present {
 .dark .theme-light .wamy-on-dark {
   display: none;
 }
+
+/* the twin-stroke motif (src/components/brand/StrokeMotif.tsx): decoration only, so it leaves
+   when the visitor asks for more contrast or the system forces its own colours */
+@media (forced-colors: active), (prefers-contrast: more) {
+  .stroke-motif {
+    display: none !important;
+  }
+}

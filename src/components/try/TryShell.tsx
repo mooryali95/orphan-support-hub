@@ -70,6 +70,7 @@ const COPY = defineCopy("components/try/TryShell", {
     restarted: "بدأت التجربة من جديد",
     restart: "ابدأ من جديد",
     menu: "قائمة التجربة",
+    menuShort: "التجربة",
     sections: "أبواب التجربة",
     donor: "رحلة الداعم",
     roles: "الأدوار",
@@ -97,6 +98,7 @@ const COPY = defineCopy("components/try/TryShell", {
     restarted: "The trial has started over",
     restart: "Start over",
     menu: "Demo menu",
+    menuShort: "Demo",
     sections: "Demo sections",
     donor: "Supporter journey",
     roles: "Roles",
@@ -268,7 +270,8 @@ function TryShellInner() {
         <div className="mx-auto flex min-h-11 max-w-6xl items-center gap-x-2 px-4 text-sm">
           <span className="inline-flex shrink-0 items-center gap-2 font-bold text-bridge-ink">
             <span aria-hidden="true" className="size-2 rotate-45 border border-bridge" />
-            {c.mode}
+            {/* on phones the menu button below carries the visible «demo» label, so it is never a second bare hamburger */}
+            <span className="hidden sm:inline">{c.mode}</span>
           </span>
           {role ? (
             <TryRoleChip role={role} />
@@ -278,9 +281,12 @@ function TryShellInner() {
           <TryRealButton size="sm" variant="outline" short className="shrink-0 bg-card" />
           {/* على الجوال شريطٌ واحد: الشرح والجولة والبدء من جديد والخروج في هذه القائمة */}
           <details className="relative shrink-0 sm:hidden">
-            <summary className="inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-lg hover:bg-secondary [&::-webkit-details-marker]:hidden">
-              <Menu className="size-5" aria-hidden="true" />
-              <span className="sr-only">{c.menu}</span>
+            <summary
+              aria-label={c.menu}
+              className="inline-flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1.5 rounded-lg border border-bridge/30 px-2.5 font-bold text-bridge-ink hover:bg-secondary [&::-webkit-details-marker]:hidden"
+            >
+              <Menu className="size-4" aria-hidden="true" />
+              <span aria-hidden="true">{c.menuShort}</span>
             </summary>
             <div className="absolute end-0 top-full z-50 mt-1 w-72 space-y-1 rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-lg">
               <p className="px-3 py-1 text-xs leading-6 text-muted-foreground">
@@ -327,14 +333,15 @@ function TryShellInner() {
         aria-label={c.about}
         className={present ? "hidden" : "hidden border-b border-border bg-bridge/8 sm:block"}
       >
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-1.5 text-sm">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-0.5 text-sm">
           <p className="min-w-0 basis-full py-1 leading-6 text-foreground sm:flex-1 sm:basis-auto">
             {registered ? (
               c.noteRegistered
             ) : (
               <>
                 <span className="sm:hidden">{c.noteShort}</span>
-                <span className="hidden sm:inline">{c.noteLong}</span>
+                <span className="hidden sm:inline lg:hidden">{c.noteLong}</span>
+                <span className="hidden lg:inline">{c.noteShort}</span>
               </>
             )}
           </p>
