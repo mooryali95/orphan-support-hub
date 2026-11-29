@@ -284,6 +284,7 @@ DO $$
 DECLARE _expected TEXT[] := ARRAY[
     'access_request_messages|authenticated|SELECT|',
     'access_scope_packages|authenticated|SELECT|',
+    'admin_test_accounts|authenticated|SELECT|',
     'access_scopes|authenticated|SELECT|',
     'api_clients|authenticated|SELECT|',
     'api_import_jobs|authenticated|SELECT|',
