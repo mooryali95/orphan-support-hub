@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 5975,
+ "count": 5976,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -11665,6 +11665,13 @@
    "kind": "text",
    "hash": "69ebdc2a6aee",
    "file": "src/components/brand/SurplusBadge.tsx"
+  },
+  "components/brand/TrustLine.line": {
+   "en": "A WAMY office checks every file, and your gift is delivered with a document you can see.",
+   "ar": "يتحقّق مكتب الندوة من كل ملف، ويُسلَّم عطاؤك بمستندٍ تراه.",
+   "kind": "text",
+   "hash": "54ace98e3e1a",
+   "file": "src/components/brand/TrustLine.tsx"
   },
   "components/donor/DonorBoard.back": {
    "en": "Back to my workspaces",
