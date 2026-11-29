@@ -31,6 +31,7 @@ export type Tab =
   | "offices"
   | "country_sources"
   | "languages"
+  | "test_accounts"
   | "integrations"
   | "health"
   | "golive";
@@ -52,7 +53,7 @@ export const JOB_TABS: Record<Job, readonly Tab[]> = {
     "rec_documents",
     "rec_access",
   ],
-  settings: ["country_sources", "languages", "integrations", "health", "golive"],
+  settings: ["country_sources", "languages", "integrations", "test_accounts", "health", "golive"],
 };
 
 export const TABS: readonly Tab[] = JOBS.flatMap((j) => JOB_TABS[j]);

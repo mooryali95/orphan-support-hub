@@ -17,3 +17,8 @@
 - [x] Count the entire email queue only for verified admins and reject failed counts.
 - [x] Run four regression tests and check preview build output.
 - [ ] Authenticated screen verification: blocked because the requesting user has no matching app account; requires signing in to the preview.
+
+## Admin test accounts
+
+- [ ] Add admin-only creation, listing and safe deletion without exposing service credentials.
+- [ ] Add the tool to administration settings and verify security rules and the create/delete flow.

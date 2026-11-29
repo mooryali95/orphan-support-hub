@@ -64,6 +64,13 @@
       "when": 1795489795663,
       "tag": "0008_sponsor_access_and_amount_bounds",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795956131682,
+      "tag": "0009_admin_test_accounts",
+      "breakpoints": true
     }
   ]
 }
