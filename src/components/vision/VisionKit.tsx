@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { KahataynMark } from "@/components/brand/KahataynMark";
 import { Inbox } from "@/components/vision/Inbox";
 import { StoryBar } from "@/components/vision/Story";
 import {
@@ -228,11 +229,11 @@ export function PlatformFrame({
           <span
             aria-hidden="true"
             className={cn(
-              "grid size-8 place-items-center rounded-full font-serif text-lg",
-              dark ? "bg-ivory text-wine" : "bg-wine text-ivory",
+              "grid size-8 place-items-center rounded-full p-1.5",
+              dark ? "bg-ivory" : "bg-wine",
             )}
           >
-            هـ
+            <KahataynMark compact tone={dark ? "color" : "white"} />
           </span>
           {brand}
         </span>

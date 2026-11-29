@@ -50,9 +50,11 @@ export function VerificationBadge({ orphanId }: { orphanId: string }) {
         : c.hintReview;
   // «نوفمبر 2026» بلغة الواجهة، لا «2026-11».
   const month = data.verified_month
-    ? new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(
-        new Date(`${data.verified_month}-01T00:00:00Z`),
-      )
+    ? new Intl.DateTimeFormat(locale, {
+        month: "long",
+        year: "numeric",
+        numberingSystem: "latn",
+      }).format(new Date(`${data.verified_month}-01T00:00:00Z`))
     : null;
   return (
     <details className="group/seal relative inline-block max-w-full text-xs">

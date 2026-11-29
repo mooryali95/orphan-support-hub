@@ -3,6 +3,7 @@
  * تُشارك — أرقامٌ مجمّعة فقط، بلا اسم طفلٍ ولا مكانه.
  */
 import { Download, Share2 } from "lucide-react";
+import { MARK2_DISC } from "@/components/brand/KahataynMark";
 import { useEffect, useRef, useState } from "react";
 
 import { useMoney } from "@/components/vision/VisionStore";
@@ -103,9 +104,13 @@ export function ImpactCard({
       ctx.beginPath();
       ctx.arc(W / 2, 190, 62, 0, Math.PI * 2);
       ctx.fill();
+      // علامة المنصّة نفسها (KahataynMark) لا حرفٌ بديل
+      ctx.save();
+      ctx.translate(W / 2 - 4, 190);
+      ctx.scale(0.4, 0.4);
       ctx.fillStyle = wine;
-      ctx.font = `64px Amiri, serif`;
-      ctx.fillText("هـ", W / 2, 212);
+      ctx.fill(new Path2D(MARK2_DISC));
+      ctx.restore();
 
       ctx.fillStyle = soft;
       ctx.font = `600 34px ${sans}`;

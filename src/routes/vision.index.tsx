@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { KahataynMark } from "@/components/brand/KahataynMark";
 import { ArrowLeft, Orbit, Wallet } from "lucide-react";
 
 import { ConceptBadge, Tally, useT, VisionShell } from "@/components/vision/VisionKit";
@@ -82,9 +83,9 @@ function VisionHub() {
         <div className="relative mx-auto max-w-5xl px-4 py-20 text-center md:py-28">
           <span
             aria-hidden="true"
-            className="vision-rise mx-auto grid size-20 place-items-center rounded-full bg-ivory font-serif text-4xl text-wine shadow-[0_0_0_8px_rgb(201_161_96/0.18)]"
+            className="vision-rise mx-auto grid size-20 place-items-center rounded-full bg-ivory p-4 shadow-[0_0_0_8px_rgb(201_161_96/0.18)]"
           >
-            هـ
+            <KahataynMark compact />
           </span>
           <h1
             id="vision-hero-h"
