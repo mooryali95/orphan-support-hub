@@ -51,7 +51,8 @@ describe("unified header", () => {
     expect(cta).toBeGreaterThan(-1);
     expect(header.slice(header.indexOf("{trial ? ("), cta)).not.toMatch(/c\.(sponsor|signIn)/);
     expect(header).toMatch(/!user && !trial && \(/);
-    // the trial shell fills the slots, including the single real-journey button
+    // the trial shell fills the slots, including the single real-journey button (gone with the trial)
+    if (!TRIAL_ENABLED) return;
     const shell = read("src/components/try/TryShell.tsx");
     expect(shell).toMatch(/TrialHeaderContext\.Provider/);
     expect(shell).toMatch(/cta: <TryHeaderCta \/>/);
