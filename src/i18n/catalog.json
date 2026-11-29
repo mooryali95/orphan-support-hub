@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 5982,
+ "count": 5975,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -316,62 +316,6 @@
    "kind": "text",
    "hash": "c447791249da",
    "file": "src/components/DashboardShell.tsx"
-  },
-  "components/DemoModeBar.admin": {
-   "en": "Admin panel",
-   "ar": "لوحة الإدارة",
-   "kind": "text",
-   "hash": "e018d4c236d2",
-   "file": "src/components/DemoModeBar.tsx"
-  },
-  "components/DemoModeBar.donor": {
-   "en": "Supporter journey",
-   "ar": "رحلة الداعم",
-   "kind": "text",
-   "hash": "f880d107aa56",
-   "file": "src/components/DemoModeBar.tsx"
-  },
-  "components/DemoModeBar.exit": {
-   "en": "Back to the real platform",
-   "ar": "العودة إلى المنصّة الحقيقية",
-   "kind": "text",
-   "hash": "6799a76bf157",
-   "file": "src/components/DemoModeBar.tsx"
-  },
-  "components/DemoModeBar.hall": {
-   "en": "Impact hall",
-   "ar": "قاعة الأثر",
-   "kind": "text",
-   "hash": "a615c42d5729",
-   "file": "src/components/DemoModeBar.tsx"
-  },
-  "components/DemoModeBar.label": {
-   "en": "Demo mode",
-   "ar": "الوضع التجريبي",
-   "kind": "text",
-   "hash": "326e22bcff78",
-   "file": "src/components/DemoModeBar.tsx"
-  },
-  "components/DemoModeBar.links": {
-   "en": "Demo sections",
-   "ar": "أبواب التجربة",
-   "kind": "text",
-   "hash": "e0f25c909fa9",
-   "file": "src/components/DemoModeBar.tsx"
-  },
-  "components/DemoModeBar.note": {
-   "en": "Sample data, no account and nothing charged.",
-   "ar": "بيانات وهمية، بلا حساب ولا خصم.",
-   "kind": "text",
-   "hash": "6cbe2643050a",
-   "file": "src/components/DemoModeBar.tsx"
-  },
-  "components/DemoModeBar.roles": {
-   "en": "Roles",
-   "ar": "الأدوار",
-   "kind": "text",
-   "hash": "11a555c88642",
-   "file": "src/components/DemoModeBar.tsx"
   },
   "components/ExcessSuggestion.confirm": {
    "en": "Continue for this child",
@@ -21075,6 +21019,118 @@
    "hash": "110c96e56acb",
    "file": "src/components/try/TryGiftFollowUp.tsx"
   },
+  "components/try/TryHeader.admin": {
+   "en": "Admin panel",
+   "ar": "لوحة الإدارة",
+   "kind": "text",
+   "hash": "e018d4c236d2",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.continue": {
+   "en": "Continue to your real journey",
+   "ar": "أكمل إلى رحلتك الحقيقية",
+   "kind": "text",
+   "hash": "5b771bedef77",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.donor": {
+   "en": "Supporter journey",
+   "ar": "رحلة الداعم",
+   "kind": "text",
+   "hash": "f880d107aa56",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.exit": {
+   "en": "Leave the demo",
+   "ar": "الخروج من التجربة",
+   "kind": "text",
+   "hash": "cc4ec1b241d0",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.hall": {
+   "en": "Impact hall",
+   "ar": "قاعة الأثر",
+   "kind": "text",
+   "hash": "a615c42d5729",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.note": {
+   "en": "Pseudonyms, simulated payment, nothing is charged.",
+   "ar": "أسماء مستعارة، والدفع محاكاة، فلا يُخصم شيء.",
+   "kind": "text",
+   "hash": "78cb74cd4986",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.noteRegistered": {
+   "en": "Your account is ready, and what you choose here stays simulated until you confirm it in your real “My impact”.",
+   "ar": "حسابك جاهز، وما تختاره هنا يبقى محاكاة حتى تؤكّده في «أثري» الحقيقية.",
+   "kind": "text",
+   "hash": "dcaad4c1306c",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.pill": {
+   "en": "Demo",
+   "ar": "تجريبي",
+   "kind": "text",
+   "hash": "0d8da09e4e04",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.pillLabel": {
+   "en": "Demo mode: about the demo and its sections",
+   "ar": "الوضع التجريبي: عن التجربة وأبوابها",
+   "kind": "text",
+   "hash": "7df4734ac168",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.restart": {
+   "en": "Start over",
+   "ar": "ابدأ من جديد",
+   "kind": "text",
+   "hash": "5eb8c718763e",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.restarted": {
+   "en": "The trial has started over",
+   "ar": "بدأت التجربة من جديد",
+   "kind": "text",
+   "hash": "deb6a4a8e71d",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.roles": {
+   "en": "Roles",
+   "ar": "الأدوار",
+   "kind": "text",
+   "hash": "11a555c88642",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.sections": {
+   "en": "Demo sections",
+   "ar": "أبواب التجربة",
+   "kind": "text",
+   "hash": "e0f25c909fa9",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.start": {
+   "en": "Start the real journey",
+   "ar": "ابدأ الرحلة الحقيقية",
+   "kind": "text",
+   "hash": "a7e52b423998",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.subrow": {
+   "en": "Demo path",
+   "ar": "مسار التجربة",
+   "kind": "text",
+   "hash": "79806cd17104",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.title": {
+   "en": "Demo mode",
+   "ar": "الوضع التجريبي",
+   "kind": "text",
+   "hash": "326e22bcff78",
+   "file": "src/components/try/TryHeader.tsx"
+  },
   "components/try/TryImpactKinds.aheadHint.in_kind": {
    "en": "Press “Advance a month” to see the office prepare your pledge, then its delivery document arrive.",
    "ar": "اضغط «قدّم شهراً» لترى المكتب يجهّز تعهّدك ثم يصل مستند تسليمه.",
@@ -21440,6 +21496,14 @@
    "ar": "تمّت",
    "kind": "text",
    "hash": "4f35bda9199d",
+   "file": "src/components/try/TryJourneyGuide.tsx"
+  },
+  "components/try/TryJourneyGuide.stepOf": {
+   "en": "Step {0} of {1}",
+   "ar": "الخطوة {0} من {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "7ccb7f09819a",
    "file": "src/components/try/TryJourneyGuide.tsx"
   },
   "components/try/TryJourneyGuide.time.text": {
@@ -22106,20 +22170,6 @@
    "hash": "786bd352ec24",
    "file": "src/components/try/TryShareCard.tsx"
   },
-  "components/try/TryShell.about": {
-   "en": "About demo mode",
-   "ar": "عن الوضع التجريبي",
-   "kind": "text",
-   "hash": "4fa2436b0589",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.admin": {
-   "en": "Admin panel",
-   "ar": "لوحة الإدارة",
-   "kind": "text",
-   "hash": "e018d4c236d2",
-   "file": "src/components/try/TryShell.tsx"
-  },
   "components/try/TryShell.dialogHint": {
    "en": "Just your email: a six-digit code arrives, and your account is created the first time you sign in. Or one tap with Google. No password.",
    "ar": "بريدك وحده: يصلك رمزٌ من ستة أرقام، ويُنشأ حسابك عند أوّل دخول. أو بضغطةٍ بحساب جوجل. لا كلمة مرور.",
@@ -22132,27 +22182,6 @@
    "ar": "ادخل الرحلة الحقيقية",
    "kind": "text",
    "hash": "6dbd445e4e6c",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.donor": {
-   "en": "Supporter journey",
-   "ar": "رحلة الداعم",
-   "kind": "text",
-   "hash": "f880d107aa56",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.exit": {
-   "en": "Back to the real platform",
-   "ar": "العودة إلى المنصّة الحقيقية",
-   "kind": "text",
-   "hash": "6799a76bf157",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.hall": {
-   "en": "Impact hall",
-   "ar": "قاعة الأثر",
-   "kind": "text",
-   "hash": "a615c42d5729",
    "file": "src/components/try/TryShell.tsx"
   },
   "components/try/TryShell.leftAction": {
@@ -22174,83 +22203,6 @@
    "ar": "غادرت الوضع التجريبي",
    "kind": "text",
    "hash": "f47bd4de08d9",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.menu": {
-   "en": "Demo menu",
-   "ar": "قائمة التجربة",
-   "kind": "text",
-   "hash": "3168d55282b0",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.menuShort": {
-   "en": "Demo",
-   "ar": "التجربة",
-   "kind": "text",
-   "hash": "ea46dd50fa04",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.mode": {
-   "en": "Demo mode",
-   "ar": "الوضع التجريبي",
-   "kind": "text",
-   "hash": "326e22bcff78",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.modeLabel": {
-   "en": "You are now in demo mode",
-   "ar": "أنت الآن في الوضع التجريبي",
-   "kind": "text",
-   "hash": "503ebfa35bc1",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.noteLong": {
-   "en": "You are now in demo mode: the children are under pseudonyms and payment is simulated, so nothing is charged or sent. You enter the real journey by registering.",
-   "ar": "أنت الآن في الوضع التجريبي: الأطفال بأسماءٍ مستعارة والدفع محاكاة، فلا يُخصم شيء ولا يُرسل. تدخل الرحلة الحقيقية بتسجيلك.",
-   "kind": "text",
-   "hash": "87b3a0f2bca1",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.noteRegistered": {
-   "en": "You are now in demo mode, and your account is ready: what you choose here stays simulated until you confirm it in your real “My impact”.",
-   "ar": "أنت الآن في الوضع التجريبي، وحسابك جاهز: ما تختاره هنا يبقى محاكاة حتى تؤكّده في «أثري» الحقيقية.",
-   "kind": "text",
-   "hash": "59670470d93b",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.noteShort": {
-   "en": "You are now in demo mode: nothing is charged. The real one begins when you register.",
-   "ar": "أنت الآن في الوضع التجريبي: لا يُخصم شيء. الرحلة الحقيقية تبدأ بتسجيلك.",
-   "kind": "text",
-   "hash": "9b0d88ae5872",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.restart": {
-   "en": "Start over",
-   "ar": "ابدأ من جديد",
-   "kind": "text",
-   "hash": "5eb8c718763e",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.restarted": {
-   "en": "The trial has started over",
-   "ar": "بدأت التجربة من جديد",
-   "kind": "text",
-   "hash": "deb6a4a8e71d",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.roles": {
-   "en": "Roles",
-   "ar": "الأدوار",
-   "kind": "text",
-   "hash": "11a555c88642",
-   "file": "src/components/try/TryShell.tsx"
-  },
-  "components/try/TryShell.sections": {
-   "en": "Demo sections",
-   "ar": "أبواب التجربة",
-   "kind": "text",
-   "hash": "e0f25c909fa9",
    "file": "src/components/try/TryShell.tsx"
   },
   "components/try/TrySupportMap.anywhere": {

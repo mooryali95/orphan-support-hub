@@ -73,6 +73,7 @@ const COPY = defineCopy("components/try/TryJourneyGuide", {
     },
     stages: { choose: "اختر", give: "ادعم", impact: "شاهد أثرك", real: "الرحلة الحقيقية" },
     railLabel: "أين أنت في الوضع التجريبي",
+    stepOf: (n: number, total: number) => `الخطوة ${n} من ${total}`,
     stateDone: "تمّت",
     stateCurrent: "أنت هنا",
     stateAhead: "لاحقاً",
@@ -126,6 +127,7 @@ const COPY = defineCopy("components/try/TryJourneyGuide", {
     },
     stages: { choose: "Choose", give: "Give", impact: "See your impact", real: "The real journey" },
     railLabel: "Where you are in demo mode",
+    stepOf: (n: number, total: number) => `Step ${n} of ${total}`,
     stateDone: "Done",
     stateCurrent: "You are here",
     stateAhead: "Ahead",
@@ -170,71 +172,93 @@ const dot = (state: TryStageState, real: boolean) =>
  */
 export function TryJourneyRail({ className }: { className?: string }) {
   const c = useCopy(COPY);
-  const stages = useStages();
+  // ثلاث محطّات: الرابعة («الرحلة الحقيقية») يحملها زرّ الرأس الواحد، فلا تتكرّر هنا.
+  const stages = useStages().filter((s) => s.stage !== "real");
   const state = { done: c.stateDone, current: c.stateCurrent, ahead: c.stateAhead };
+  const at = stages.findIndex((s) => s.state === "current");
+  const step = at >= 0 ? at + 1 : stages.filter((s) => s.state === "done").length || 1;
+  const now = stages[step - 1]!;
   return (
-    <ol aria-label={c.railLabel} className={cn("flex min-w-0 items-center", className)}>
-      {stages.map((s, i) => {
-        const real = s.stage === "real";
-        const to = STAGE_TO[s.stage];
-        const label = (
+    <div className={cn("flex min-w-0 items-center", className)}>
+      {/* على الجوال «الخطوة n من 3» بمؤشّر تقدّم، لا رقمٌ منفرد */}
+      <p className="flex min-w-0 flex-1 items-center gap-2 text-sm sm:hidden">
+        <span className="font-bold whitespace-nowrap text-foreground">
+          {c.stepOf(step, stages.length)}
+        </span>
+        <span className="truncate text-muted-foreground">{c.stages[now.stage]}</span>
+        <span
+          aria-hidden="true"
+          className="ms-auto h-1 w-16 shrink-0 overflow-hidden rounded-full bg-border"
+        >
           <span
-            aria-hidden="true"
-            className={cn(
-              "whitespace-nowrap",
-              s.state === "current"
-                ? "hidden font-bold text-foreground sm:inline"
-                : real
-                  ? "hidden font-medium text-bridge-ink md:inline"
-                  : "hidden text-muted-foreground md:inline",
-            )}
-          >
-            {c.stages[s.stage]}
-          </span>
-        );
-        const inner = (
-          <>
-            <span className={dot(s.state, real)} aria-hidden="true">
-              {s.state === "done" ? <Check className="size-3" strokeWidth={2.5} /> : i + 1}
+            className="block h-full rounded-full bg-primary"
+            style={{ width: `${(step / stages.length) * 100}%` }}
+          />
+        </span>
+      </p>
+      <ol aria-label={c.railLabel} className="hidden min-w-0 items-center sm:flex">
+        {stages.map((s, i) => {
+          const real = s.stage === "real";
+          const to = STAGE_TO[s.stage];
+          const label = (
+            <span
+              aria-hidden="true"
+              className={cn(
+                "whitespace-nowrap",
+                s.state === "current"
+                  ? "font-bold text-foreground"
+                  : real
+                    ? "font-medium text-bridge-ink"
+                    : "text-muted-foreground",
+              )}
+            >
+              {c.stages[s.stage]}
             </span>
-            {label}
-            <span className="sr-only">
-              {/* الاسم الظاهر زينةٌ للعين (ويُخفى على الجوال): قارئ الشاشة يسمعه هنا مع حاله */}
-              {c.stages[s.stage]} ({state[s.state]})
-            </span>
-          </>
-        );
-        return (
-          <li
-            key={s.stage}
-            data-stage={s.stage}
-            data-state={s.state}
-            aria-current={s.state === "current" ? "step" : undefined}
-            className="flex min-w-0 items-center text-sm"
-          >
-            {i > 0 && (
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "mx-1 h-px w-2.5 sm:w-5",
-                  s.state === "ahead" ? "bg-border" : "bg-primary/20",
-                )}
-              />
-            )}
-            {to && s.state !== "current" ? (
-              <Link
-                to={to}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg hover:text-foreground"
-              >
-                {inner}
-              </Link>
-            ) : (
-              <span className="inline-flex items-center gap-1.5">{inner}</span>
-            )}
-          </li>
-        );
-      })}
-    </ol>
+          );
+          const inner = (
+            <>
+              <span className={dot(s.state, real)} aria-hidden="true">
+                {s.state === "done" ? <Check className="size-3" strokeWidth={2.5} /> : i + 1}
+              </span>
+              {label}
+              <span className="sr-only">
+                {/* الاسم الظاهر زينةٌ للعين (ويُخفى على الجوال): قارئ الشاشة يسمعه هنا مع حاله */}
+                {c.stages[s.stage]} ({state[s.state]})
+              </span>
+            </>
+          );
+          return (
+            <li
+              key={s.stage}
+              data-stage={s.stage}
+              data-state={s.state}
+              aria-current={s.state === "current" ? "step" : undefined}
+              className="flex min-w-0 items-center text-sm"
+            >
+              {i > 0 && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "mx-1 h-px w-2.5 sm:w-5",
+                    s.state === "ahead" ? "bg-border" : "bg-primary/20",
+                  )}
+                />
+              )}
+              {to && s.state !== "current" ? (
+                <Link
+                  to={to}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg hover:text-foreground"
+                >
+                  {inner}
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-1.5">{inner}</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 

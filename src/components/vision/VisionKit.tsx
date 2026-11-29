@@ -102,7 +102,7 @@ export function VisionShell({ children }: { children: ReactNode }) {
             className="sticky z-30 border-b border-wine/10 bg-ivory/90 backdrop-blur"
             style={{
               viewTransitionName: "vision-nav",
-              top: "calc(var(--demo-bar-h, 0px) + var(--site-header-h, 4rem))",
+              top: "var(--header-h, 4rem)",
             }}
           >
             <div className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
