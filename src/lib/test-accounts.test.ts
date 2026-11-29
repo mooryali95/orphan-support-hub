@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { requireTestAccountAdmin, requireDeletableTestAccount, testAccountInput } from "./test-accounts";
+import {
+  requireTestAccountAdmin,
+  requireDeletableTestAccount,
+  testAccountInput,
+} from "./test-accounts";
 
 const target = {
-  actorId: "admin-id", targetId: "test-id", registered: true, marked: true,
-  roles: ["sponsor"], email: "test@example.com", confirmation: "test@example.com",
+  actorId: "admin-id",
+  targetId: "test-id",
+  registered: true,
+  marked: true,
+  roles: ["sponsor"],
+  email: "test@example.com",
+  confirmation: "test@example.com",
 };
 
 describe("admin test accounts safety", () => {
@@ -25,11 +34,19 @@ describe("admin test accounts safety", () => {
     expect(() => requireDeletableTestAccount({ ...target, targetId: target.actorId })).toThrow();
   });
   it("deletion requires the matching email", () => {
-    expect(() => requireDeletableTestAccount({ ...target, confirmation: "other@example.com" })).toThrow();
+    expect(() =>
+      requireDeletableTestAccount({ ...target, confirmation: "other@example.com" }),
+    ).toThrow();
     expect(() => requireDeletableTestAccount(target)).not.toThrow();
   });
   it("creation accepts identity only, never a privileged role or service key", () => {
-    expect(testAccountInput.parse({ email: "TEST@example.com", fullName: "Test user", role: "admin", serviceKey: "ignored" }))
-      .toEqual({ email: "test@example.com", fullName: "Test user" });
+    expect(
+      testAccountInput.parse({
+        email: "TEST@example.com",
+        fullName: "Test user",
+        role: "admin",
+        serviceKey: "ignored",
+      }),
+    ).toEqual({ email: "test@example.com", fullName: "Test user" });
   });
 });

@@ -73,7 +73,10 @@ export const Route = createFileRoute("/_authenticated/admin")({
       },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: pageTitle("لوحة الإدارة") },
-      { property: "og:description", content: "إدارة ملفات كحاتين والكفالات وحسابات الاختبار بأدوات محمية لفريق الإدارة." },
+      {
+        property: "og:description",
+        content: "إدارة ملفات كحاتين والكفالات وحسابات الاختبار بأدوات محمية لفريق الإدارة.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
