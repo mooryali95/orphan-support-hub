@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { VerifiedSeal } from "@/components/brand/VerifiedSeal";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useCopy } from "@/lib/locale";
 import { getTrustAging, getTrustOverview, getTrustTeam } from "@/lib/trust-center.functions";
@@ -52,7 +53,11 @@ export default function TrustCenter({
   return (
     <section className="mt-8" aria-labelledby="trust-center-title">
       <p className="eyebrow">{c.eyebrow}</p>
-      <h2 id="trust-center-title" className="mt-2 text-2xl font-extrabold text-balance">
+      <h2
+        id="trust-center-title"
+        className="mt-2 flex items-center gap-3 text-2xl font-extrabold text-balance"
+      >
+        <VerifiedSeal sheen size="md" />
         {c.title}
       </h2>
       <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-7 text-pretty">{c.lead}</p>

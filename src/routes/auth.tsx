@@ -2,8 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { compact, searchString } from "@/lib/search-params";
 
-import { KahataynLockup } from "@/components/brand/KahataynMark";
-import { OwnerLine, OwnerLogoPlate } from "@/components/brand/OwnerLockup";
+import { InstitutionLockup, OwnerLine } from "@/components/brand/OwnerLockup";
 import { AuthPanel } from "@/components/auth/AuthPanel";
 import { GivingOnceLine } from "@/components/auth/GivingOnceLine";
 import { BrandHalo } from "@/components/brand/BrandPattern";
@@ -136,7 +135,7 @@ function AuthPage() {
           style={{ borderColor: "color-mix(in oklch, var(--bridge-bright) 30%, transparent)" }}
         />
         <Link to="/" className="relative w-fit" aria-label={`${brand.name} | ${c.home}`}>
-          <KahataynLockup onDark />
+          <InstitutionLockup onDark />
         </Link>
         <div className="relative max-w-xl">
           <span
@@ -147,7 +146,6 @@ function AuthPage() {
           <KafalaPromise plate />
         </div>
         <p className="relative flex flex-col items-start gap-3">
-          <OwnerLogoPlate className="w-56 px-4 py-3" />
           <OwnerLine onDark />
         </p>
       </aside>
@@ -160,7 +158,7 @@ function AuthPage() {
           className="flex justify-center lg:hidden"
           aria-label={`${brand.name} | ${c.home}`}
         >
-          <KahataynLockup />
+          <InstitutionLockup />
         </Link>
         <span aria-hidden="true" className="rule-champagne mx-auto mt-6 block w-32 lg:hidden" />
         <p className="mt-4 text-center text-xs leading-6 text-muted-foreground lg:hidden">

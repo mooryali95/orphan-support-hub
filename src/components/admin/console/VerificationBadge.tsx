@@ -1,4 +1,5 @@
-import { Check, ShieldCheck, ShieldAlert, ShieldOff, X } from "lucide-react";
+import { Check, X } from "lucide-react";
+import { VerifiedSeal, type SealLevel } from "@/components/brand/VerifiedSeal";
 import { cn } from "@/lib/utils";
 import {
   VERIFICATION_CHECKS,
@@ -52,7 +53,12 @@ const TONE: Record<VerificationLevel, string> = {
   none: "border-border bg-secondary text-muted-foreground",
 };
 
-const ICON = { full: ShieldCheck, partial: ShieldAlert, none: ShieldOff } as const;
+/** one mark across the platform: the seal carries every level through its shape */
+const SEAL: Record<VerificationLevel, SealLevel> = {
+  full: "two",
+  partial: "primary",
+  none: "pending",
+};
 
 /** شارة توثيق الملفّ: مستواه بلمحة، والقائمة كاملةً في `VerificationChecklist`. */
 export function VerificationBadge({
@@ -64,7 +70,6 @@ export function VerificationBadge({
 }) {
   const c = useCopy(COPY);
   const level = verificationLevel(v);
-  const Icon = ICON[level];
   return (
     <span
       className={cn(
@@ -73,7 +78,7 @@ export function VerificationBadge({
         className,
       )}
     >
-      <Icon className="size-3.5" aria-hidden="true" />
+      <VerifiedSeal level={SEAL[level]} size="xs" />
       {c.level[level]}
     </span>
   );

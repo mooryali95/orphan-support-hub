@@ -1,5 +1,4 @@
-import { Clock, ShieldCheck } from "lucide-react";
-
+import { VerifiedSeal } from "@/components/brand/VerifiedSeal";
 import { usePublicVerification } from "@/components/orphans/public-verification";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
@@ -12,6 +11,8 @@ const COPY = defineCopy("components/orphans/VerificationBadge", {
     hintTwo: "طابقت المنصّة بيانات الملف بين الندوة ومكتبها في الدولة.",
     hintPrimary: "طابقت المنصّة بيانات الملف مع سجلّ الندوة.",
     hintReview: "يُراجَع الملف الآن قبل استقبال كفالةٍ جديدة.",
+    notAudit: "هذا ختم المنصّة وفق قواعدها، وليس تدقيقاً خارجياً ولا اعتماداً من جهةٍ أخرى.",
+    explain: "ما معنى هذا الختم؟",
   },
   en: {
     two_sources: "Verified by two sources",
@@ -20,8 +21,17 @@ const COPY = defineCopy("components/orphans/VerificationBadge", {
     hintTwo: "The platform matched this file between WAMY and its country office.",
     hintPrimary: "The platform matched this file against WAMY's record.",
     hintReview: "This file is being reviewed before it takes a new sponsorship.",
+    notAudit:
+      "This is the platform's own seal under its rules. It is not an external audit or another body's accreditation.",
+    explain: "What does this seal mean?",
   },
 });
+
+const SEAL = {
+  two_sources: "two",
+  primary_source: "primary",
+  under_review: "pending",
+} as const;
 
 /**
  * شارة الثقة للكافل: درجةٌ من ثلاث وشهر آخر تحقّق. لا تذكر سبب تنبيهٍ ولا
@@ -45,23 +55,31 @@ export function VerificationBadge({ orphanId }: { orphanId: string }) {
       )
     : null;
   return (
-    <span
-      className={cn(
-        "inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold",
-        data.level === "two_sources" && "bg-shore-thrive/12 text-shore-thrive",
-        data.level === "primary_source" && "bg-secondary text-foreground",
-        data.level === "under_review" && "border border-border text-muted-foreground",
-      )}
-    >
-      {data.level === "under_review" ? (
-        <Clock className="size-3.5" strokeWidth={2} aria-hidden="true" />
-      ) : (
-        <ShieldCheck className="size-3.5" strokeWidth={2} aria-hidden="true" />
-      )}
-      {c[data.level]}
-      {month && <span className="font-normal">· {month}</span>}
-      {/* الشرح لقارئ الشاشة واللمس كذلك، لا في تلميحٍ يظهر بالمؤشّر وحده */}
-      <span className="sr-only">. {hint}</span>
-    </span>
+    <details className="group/seal relative inline-block max-w-full text-xs">
+      <summary
+        title={c.explain}
+        className={cn(
+          "inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-full border py-0.5 ps-1 pe-3 [&::-webkit-details-marker]:hidden",
+          "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          data.level === "two_sources" &&
+            "border-[color:var(--seal-ring)] bg-[color:var(--seal-ground)] text-foreground",
+          data.level === "primary_source" &&
+            "border-[color:var(--seal-ring)] bg-secondary text-foreground",
+          data.level === "under_review" && "border-dashed border-border text-muted-foreground",
+        )}
+      >
+        {/* the platform seal in the W's geometry: two strokes for two sources, one for WAMY, dashed while pending */}
+        <VerifiedSeal level={SEAL[data.level]} sheen={false} size="sm" />
+        <span className="flex min-w-0 flex-col leading-tight">
+          <span className="font-semibold whitespace-nowrap">{c[data.level]}</span>
+          {month && <span className="text-[0.6875rem] text-muted-foreground">{month}</span>}
+        </span>
+        <span className="sr-only">. {c.explain}</span>
+      </summary>
+      {/* الشرح باللمس ولوحة المفاتيح وقارئ الشاشة، لا في تلميحٍ يظهر بالمؤشّر وحده */}
+      <span className="mt-1.5 block max-w-xs rounded-xl border border-border bg-card p-3 leading-6 text-pretty text-foreground shadow-sm">
+        {hint} {c.notAudit}
+      </span>
+    </details>
   );
 }

@@ -1170,3 +1170,49 @@ html.try-present {
       color-mix(in oklab, var(--bridge) 10%, transparent) 46px 47px
     );
 }
+
+/* ── ختم التوثيق (من حرف W في شعار الندوة) ──
+   ألوانه من brand.json (seal-*): نبيذيّ وذهبيّ على عاجيّ، وأرضٌ نبيذية داكنة في الداكن. */
+:root {
+  --seal-ring: color-mix(in oklab, var(--seal-gold) 80%, transparent);
+}
+.verified-seal-glint {
+  opacity: 0;
+  transform: skewX(-20deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .verified-seal-sheen .verified-seal-glint {
+    animation: seal-glint 3s cubic-bezier(0.4, 0, 0.2, 1) 1.2s 1 both;
+  }
+}
+@keyframes seal-glint {
+  0% {
+    opacity: 0;
+    transform: skewX(-20deg) translateX(0);
+  }
+  6% {
+    opacity: 0.4;
+  }
+  20%,
+  100% {
+    opacity: 0;
+    transform: skewX(-20deg) translateX(52px);
+  }
+}
+/* WAMY's vector logo: navy text on light surfaces, white text on dark ones, the sky W in both */
+.wamy-on-dark {
+  display: none;
+}
+.dark .wamy-on-light {
+  display: none;
+}
+.dark .wamy-on-dark {
+  display: inline;
+}
+/* a light island inside dark mode keeps the navy wordmark */
+.dark .theme-light .wamy-on-light {
+  display: inline;
+}
+.dark .theme-light .wamy-on-dark {
+  display: none;
+}

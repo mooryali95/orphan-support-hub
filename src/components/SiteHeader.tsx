@@ -3,8 +3,7 @@ import { Menu } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { sponsorEntry } from "@/config/platform";
 import { Button } from "@/components/ui/button";
-import { KahataynLockup } from "@/components/brand/KahataynMark";
-import { OwnerLine } from "@/components/brand/OwnerLockup";
+import { InstitutionLockup } from "@/components/brand/OwnerLockup";
 import { useAuth } from "@/hooks/useAuth";
 import { PendingPaymentBar } from "@/components/support/PendingPaymentBar";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -75,7 +74,7 @@ export function SiteHeader() {
   return (
     <header
       ref={ref}
-      className="sticky z-50 bg-background/85 backdrop-blur"
+      className="sticky z-50 bg-background/85 backdrop-blur print:hidden"
       style={{ viewTransitionName: "site-header", top: "var(--demo-bar-h, 0px)" }}
     >
       {/* رابط التخطّي أول ما يبلغه التبويب: يقفز بمستخدم لوحة المفاتيح فوق التنقّل. */}
@@ -85,19 +84,14 @@ export function SiteHeader() {
       >
         {c.skip}
       </a>
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-4">
         <Link
           to="/"
           aria-label={`${brand.name}: ${c.home}`}
           className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap"
         >
-          <KahataynLockup />
+          <InstitutionLockup size="sm" />
         </Link>
-        {/* the owner beside the product: a hairline, then «a platform of WAMY» (short name on tablets) */}
-        {/* the short name from tablets up; with three links there is room for the full line from xl */}
-        <span aria-hidden="true" className="hidden h-8 w-px bg-border sm:block" />
-        <OwnerLine className="hidden shrink-0 xl:block" />
-        <OwnerLine compact className="hidden shrink-0 sm:block xl:hidden" />
 
         <nav aria-label={c.mainNav} className="hidden flex-1 items-center gap-1 ps-2 lg:flex">
           {NAV.map((item) => (

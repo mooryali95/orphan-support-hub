@@ -2,7 +2,8 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Printer } from "lucide-react";
 
-import { KahataynMark } from "@/components/brand/KahataynMark";
+import { InstitutionLockup } from "@/components/brand/OwnerLockup";
+import { VerifiedSeal } from "@/components/brand/VerifiedSeal";
 import { Name } from "@/components/kit/Name";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { hijriLabel, monthLabel } from "@/components/sponsorship/sponsor-format";
@@ -159,13 +160,12 @@ export function AnnualStatement({
         </div>
       </div>
 
-      <header className="flex items-center justify-between gap-4 border-b-2 border-primary pb-4">
-        <div className="min-w-0">
-          <p className="font-serif text-2xl font-bold text-primary">{brand.name}</p>
-          <p className="text-xs text-foreground">{brand.ownerLine}</p>
-          <p className="text-xs text-muted-foreground">{brand.ownerName}</p>
-        </div>
-        <KahataynMark className="h-14 w-auto shrink-0" />
+      {/* one letterhead: the lockup once, then a single owner line (the logo already names WAMY) */}
+      <header className="flex flex-col gap-3 border-b-2 border-primary pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <InstitutionLockup />
+        <p className="text-xs text-muted-foreground sm:max-w-[16rem] sm:text-end">
+          {brand.ownerLine}
+        </p>
       </header>
 
       {sample && (
@@ -174,7 +174,11 @@ export function AnnualStatement({
         </p>
       )}
 
-      <h1 className="mt-8 text-2xl font-extrabold text-balance">{c.titleYear(year)}</h1>
+      <h1 className="mt-8 flex items-center gap-3 text-2xl font-extrabold text-balance">
+        {/* the platform's seal: a record kept on Kahatayn, not an outside audit */}
+        <VerifiedSeal size="lg" />
+        {c.titleYear(year)}
+      </h1>
       <p className="mt-2 text-sm leading-7 text-muted-foreground">{c.lead}</p>
 
       {failed ? (

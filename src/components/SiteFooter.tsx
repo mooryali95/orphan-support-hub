@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { KahataynLockup } from "@/components/brand/KahataynMark";
-import { OwnerLine } from "@/components/brand/OwnerLockup";
+import { InstitutionLockup, OwnerLine } from "@/components/brand/OwnerLockup";
 import { brandFor } from "@/config/brand";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 
@@ -53,14 +52,13 @@ export function SiteFooter({ hadith = true }: { hadith?: boolean } = {}) {
   const c = useCopy(COPY);
   const brand = brandFor(useLocale());
   return (
-    <footer className="relative mt-16 overflow-hidden bg-secondary/40">
+    <footer className="relative mt-16 overflow-hidden bg-secondary/40 print:hidden">
       <div className="brand-rule h-[3px] w-full" aria-hidden="true" />
       <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-5 md:py-16">
         <div className="md:col-span-2">
           <div className="flex flex-wrap items-center gap-4">
-            <KahataynLockup />
-            <span aria-hidden="true" className="h-8 w-px bg-border" />
-            <OwnerLine />
+            <InstitutionLockup />
+            <OwnerLine className="basis-full" />
           </div>
           <p className="mt-4 max-w-md text-sm leading-7 text-muted-foreground">{c.about}</p>
           <p className="mt-2 max-w-md text-xs leading-6 text-muted-foreground" data-brand-rights>
