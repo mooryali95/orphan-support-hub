@@ -33,7 +33,7 @@ function TermsAr() {
   return (
     <LegalPage
       title="شروط الاستخدام"
-      updated="2026-08-26"
+      updated="2026-11-29"
       intro="باستخدامك المنصّة فأنت توافق على ما يلي. اقرأه، فهو يحدّد ما تشتريه وما نلتزم به."
     >
       <Section title="1. ما تشتريه بالضبط">
@@ -109,7 +109,11 @@ function TermsAr() {
         </p>
       </Section>
 
-      <Section title="8. التواصل">
+      <Section title="8. ملكية المنصّة">
+        <p data-brand-rights>{brandFor("ar").ownerRights}</p>
+      </Section>
+
+      <Section title="9. التواصل">
         <p>نموذج التواصل الرسمي قيد الإعداد وسيُتاح في هذه الصفحة.</p>
       </Section>
     </LegalPage>
@@ -121,7 +125,7 @@ function TermsEn() {
     <LegalPage
       title="Terms of use"
       binding
-      updated="2026-08-26"
+      updated="2026-11-29"
       intro="By using the platform you agree to the following. Please read it: it defines what you are paying for and what we commit to."
     >
       <Section title="1. What exactly you are paying for">
@@ -214,7 +218,11 @@ function TermsEn() {
         </p>
       </Section>
 
-      <Section title="8. Contact">
+      <Section title="8. Ownership of the platform">
+        <p data-brand-rights>{brandFor("en").ownerRights}</p>
+      </Section>
+
+      <Section title="9. Contact">
         <p>The official contact form is being prepared and will be available on this page.</p>
       </Section>
     </LegalPage>

@@ -2,7 +2,7 @@
 /* Layout: full-bleed WebGL hall; glass side panel (bottom sheet on phones); one impact screen. Single dark world by design. */
 .hall {
   --night: #18070c; /* hall darkness */
-  --wine: #6b1f30; /* partner wine */
+  --wine: #6b1f30; /* platform wine */
   --wine-deep: #5e1a28;
   --champagne: #e8d8b2; /* pale champagne: thin lines and small accents only, always flat */
   --champagne-soft: rgba(232, 216, 178, 0.18);
@@ -1827,41 +1827,23 @@
     transform: translateY(-5px);
   }
 }
-/* the partnership, quietly, under the gate copy: the partner's mark as approved, on its own paper */
+/* ownership, quietly, under the gate copy: whose platform this is, and that it may license it */
 .hall #gate .gate-owner {
   margin: 16px 0 0;
   font-size: 12.5px;
   letter-spacing: 0.02em;
   color: var(--champagne);
 }
-.hall #gate .gate-owner + .gate-partner {
+.hall #gate .gate-owner + .gate-rights {
   margin-top: 8px;
 }
-.hall #gate .gate-partner {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+.hall #gate .gate-rights {
+  max-width: 34rem;
   margin: 22px auto 0;
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.7;
   color: var(--mist);
   animation-delay: 3.1s;
-}
-.hall #gate .gate-partner::before,
-.hall #gate .gate-partner::after {
-  content: "";
-  width: 28px;
-  height: 1px;
-  background: rgba(205, 174, 118, 0.45);
-}
-.hall #gate .gate-partner img {
-  width: auto;
-  height: 26px;
-}
-.hall #gate .gate-partner-name {
-  color: #fff;
-  font-weight: 600;
 }
 #gate h1 {
   font-size: clamp(30px, 5.4vw, 58px);
@@ -1887,7 +1869,7 @@
 #gate p,
 #gate .gate-actions,
 #gate .gate-owner,
-#gate .gate-partner,
+#gate .gate-rights,
 #gate .loader {
   animation: g-rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) 2.5s both;
 }

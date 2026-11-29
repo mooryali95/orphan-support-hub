@@ -47,7 +47,6 @@ import { cn } from "@/lib/utils";
 import { brandFor, pageTitle } from "@/config/brand";
 import { CHILD_PAGE_ROBOTS } from "@/lib/security-headers";
 import { copyOf, defineCopy, placeLabel, useCopy, useLocale } from "@/lib/locale";
-import { useGivingCopy } from "@/config/giving-tracks";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/sponsor-draft";
 import { trialSlots } from "@/lib/trial-slots";
 import { resolveCountry } from "@/lib/countries";
@@ -63,12 +62,11 @@ import { FxNote, PayCurrencyChoice } from "@/components/sponsorship/PayCurrency"
 import { Name } from "@/components/kit/Name";
 import { usePrivateFile } from "@/hooks/usePrivateFile";
 import { CHILD_PHOTO_BUCKET } from "@/lib/child-photo";
+import { ChildTrackTabs } from "@/components/support/ChildTrackTabs";
 import { FollowButton } from "@/components/support/Follow";
 
 /** من التجربة إن وُجدت (`@/lib/trial-slots`) */
 const ProposalOffer = trialSlots?.ProposalOffer;
-
-const SUPPORT_MODES: Array<"monthly" | SupportKind> = ["monthly", "qualification", "in_kind"];
 
 const COPY = defineCopy("routes/orphans.orphanId", {
   ar: {
@@ -93,7 +91,6 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     needCats: NEED_CATEGORY_LABELS,
     org: "الجهة الميدانية",
     hiddenLoc: "الموقع التفصيلي محجوب حمايةً للطفل",
-    kindLabel: "نوع الدعم",
     monthlyNeed: "الاحتياج الشهري",
     covered: "تم تغطية احتياجه بالكامل",
     coveredPct: (p: number, rest: string) => `تمّت تغطية ${p}%، والمتبقي ${rest}`,
@@ -171,7 +168,6 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     } as Record<string, string>,
     org: "Field organization",
     hiddenLoc: "The exact location is hidden to protect the child",
-    kindLabel: "Type of support",
     monthlyNeed: "Monthly need",
     covered: "Their need is fully covered",
     coveredPct: (p: number, rest: string) => `${p}% covered, ${rest} still needed`,
@@ -274,7 +270,6 @@ function OrphanDetail() {
   const locale = useLocale();
   const t = useCopy(COPY);
   // أسماء المسارات من مكانها الواحد، كما في «اختر أثرك» في الصفحة الأولى.
-  const g = useGivingCopy();
 
   // الصفحة تُرسَم أولاً بما يراه الزائر، ثم تُعاد قراءتها بجلسة المستخدم:
   // من مُنح الإذن، ودائرة الطفل، يرون ما يحقّ لهم. بدونها كان الكلّ زائراً.
@@ -617,30 +612,8 @@ function OrphanDetail() {
           </div>
 
           <aside className="lg:sticky lg:top-24 lg:self-start">
-            {/* ثلاثة أبواب متساوية: الكفالة الشهرية، وبناء الأهلية، والعيني. */}
-            <div
-              role="tablist"
-              aria-label={t.kindLabel}
-              className="mb-3 grid grid-cols-3 gap-1 rounded-2xl border border-border bg-card p-1"
-            >
-              {SUPPORT_MODES.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === key}
-                  onClick={() => setMode(key)}
-                  className={cn(
-                    "min-h-11 rounded-xl px-2 py-2 text-sm font-medium transition-colors",
-                    mode === key
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {g.tracks[key].name}
-                </button>
-              ))}
-            </div>
+            {/* ثلاثة أبواب متساوية من مصدرها الواحد: التبديل يغيّر اللوحة ولا يغادر الصفحة. */}
+            <ChildTrackTabs value={mode} onChange={setMode} className="mb-3" />
             {mode === "monthly" ? (
               <div
                 id="sponsor-form"

@@ -62,6 +62,7 @@ export function SupportSheetBody({
   onTarget,
   afterTargets,
   track,
+  hideTrack,
   onTrack,
   trackDisabled,
   monthly,
@@ -88,6 +89,8 @@ export function SupportSheetBody({
   onTarget: (t: SheetTarget) => void;
   afterTargets?: ReactNode;
   track: GivingTrack;
+  /** the track is chosen outside the sheet (a child page's tabs), so the sheet shows none */
+  hideTrack?: boolean;
   onTrack: (t: GivingTrack) => void;
   trackDisabled?: (t: GivingTrack) => boolean;
   /** the way to a child's financial sponsorship from this target */
@@ -136,7 +139,9 @@ export function SupportSheetBody({
         {afterTargets}
       </fieldset>
 
-      <GivingTrackChoice value={track} onChange={onTrack} disabled={trackDisabled} />
+      {!hideTrack && (
+        <GivingTrackChoice value={track} onChange={onTrack} disabled={trackDisabled} />
+      )}
 
       {target.pickChild && childPick ? (
         <ChildPickPanel whom={monthlyWhom} action={childPick} />
