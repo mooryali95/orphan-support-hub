@@ -482,8 +482,9 @@ function HomePage() {
   ];
   const funded = moneyLine(data.stats, "monthlyFunded", locale);
   const need = moneyLine(data.stats, "monthlyNeed", locale);
+  // قبل الإطلاق تبقى المبالغ صفراً، فلا تُعرض؛ يكفي سطر «تُنشر عند الإطلاق».
   const money =
-    funded && need
+    funded && need && !launching
       ? [
           { label: c.moneyFunded, value: funded },
           { label: c.moneyNeed, value: need },
