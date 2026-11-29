@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 5975,
+ "count": 5976,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -24488,6 +24488,13 @@
    "ar": "",
    "kind": "text",
    "hash": "950a7fa9611f",
+   "file": "src/config/brand.ts"
+  },
+  "config/brand.ownerLockupShort": {
+   "en": "A WAMY platform",
+   "ar": "",
+   "kind": "text",
+   "hash": "d21051eaa77e",
    "file": "src/config/brand.ts"
   },
   "config/brand.ownerLogoAlt": {

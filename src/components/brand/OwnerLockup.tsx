@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 /**
  * سطر الملكية بجوار علامة المنصّة: «منصّةٌ من الندوة العالمية للشباب الإسلامي». نصٌّ لا صورة،
  * يُقرأ من brand.json (`owner`) عبر brandFor، فيتبع اللغة ويبقى حادّاً على كل شاشة.
- * `compact` يُبقي الاسم المختصر (الندوة / WAMY) للشاشات الضيّقة، والسطر كاملاً في `title`.
+ * `compact` للشاشات الضيّقة: «منصّةٌ من الندوة» / «A WAMY platform» نصّاً مقروءاً يحفظ بيان الملكية،
+ * والسطر كاملاً لقارئ الشاشة.
  */
 export function OwnerLine({
   className,
@@ -21,10 +22,14 @@ export function OwnerLine({
   if (compact) {
     return (
       <span
-        className={cn("text-sm font-bold", onDark ? "text-white" : "text-foreground", className)}
+        className={cn(
+          "max-w-[4.25rem] text-start text-xs leading-4 font-bold text-balance",
+          onDark ? "text-white" : "text-foreground",
+          className,
+        )}
         data-brand-owner
       >
-        <span aria-hidden="true">{b.ownerShort}</span>
+        <span aria-hidden="true">{b.ownerLockupShort}</span>
         <span className="sr-only">{b.ownerLockup}</span>
       </span>
     );
