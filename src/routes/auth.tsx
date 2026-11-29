@@ -24,7 +24,7 @@ const COPY = defineCopy("routes/auth", {
     home: "الصفحة الرئيسية",
     h1: "الدخول",
     title: "أهلاً بك",
-    hint: "رمزٌ يصل إلى بريدك، بلا كلمة مرور. والحساب يُنشأ عند أوّل دخول.",
+    hint: "رمزٌ لمرّةٍ واحدة يصل إلى بريدك، ولا نحفظ كلمة مرور. والحساب يُنشأ عند أوّل دخول.",
     agree: "بالمتابعة أنت توافق على",
     terms: "شروط الاستخدام",
     and: " و",
@@ -39,7 +39,7 @@ const COPY = defineCopy("routes/auth", {
     home: "Home page",
     h1: "Sign in",
     title: "Welcome",
-    hint: "A code sent to your email, no password. Your account is created the first time you sign in.",
+    hint: "A single-use code sent to your email; no password is stored. Your account is created the first time you sign in.",
     agree: "By continuing you agree to the",
     terms: "terms of use",
     and: " and ",
@@ -164,9 +164,8 @@ function AuthPage() {
         <p className="mt-4 text-center text-xs leading-6 text-muted-foreground lg:hidden">
           {brand.ownerLine}
         </p>
-        <h1 className="mt-6 text-center text-sm font-semibold text-muted-foreground lg:mt-0 lg:text-start">
-          {c.h1}
-        </h1>
+        {/* the page's name for assistive tech; the panel's «Welcome» is the one visible heading */}
+        <h1 className="sr-only">{c.h1}</h1>
         {draft && (
           <p className="mt-6 rounded-xl border border-border bg-secondary/60 px-4 py-3 text-center text-sm leading-7">
             {draft.cadence === "one_time" ? (
@@ -210,7 +209,7 @@ function AuthPage() {
         {TRIAL_ENABLED && (
           <Link
             to={trialRoute("/try")}
-            className="mx-auto mt-2 inline-flex min-h-11 items-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            className="mx-auto mt-3 inline-flex min-h-11 items-center rounded-xl border border-border px-4 py-2 text-center text-sm font-medium text-primary transition-colors hover:bg-secondary"
           >
             {c.trial}
           </Link>

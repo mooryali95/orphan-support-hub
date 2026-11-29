@@ -16,9 +16,9 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { StrokeMark } from "@/components/brand/StrokeMotif";
 import { Button } from "@/components/ui/button";
 import { getPlatformStats } from "@/lib/orphans.functions";
+import { PROGRAM_COPY } from "@/lib/program-copy";
 import { listPrograms, type PublicProgram } from "@/lib/programs.functions";
 import { formatMoney, formatMoneyTotals } from "@/lib/format";
 import type { PlatformStats } from "@/lib/orphans.functions";
@@ -156,8 +156,8 @@ const COPY = defineCopy("routes/index", {
     startReal: "ابدأ من ملفٍّ حقيقي",
     partners: "مكاتب الندوة وشركاؤها الميدانيون",
     proofH: "المنصّة اليوم",
-    proofOffices: "دول فيها مكتبٌ مؤكَّد للندوة",
-    proofField: "دول بنشاطٍ ميداني موثّق",
+    proofOffices: "دولةً فيها مكتبٌ للندوة، مع المقرّ",
+    proofField: "دولةً بنشاطٍ ميداني للندوة بلا مكتب",
     proofFiles: "ملفات معتمدة على المنصّة",
     proofFull: "مكفولون بالكامل",
     launchingNote: "أعداد الملفات المعتمدة والمكفولين بالكامل تُنشر هنا عند الإطلاق.",
@@ -297,8 +297,8 @@ const COPY = defineCopy("routes/index", {
     startReal: "Start with a real file",
     partners: "WAMY's offices and field partners",
     proofH: "The platform today",
-    proofOffices: "countries with a confirmed WAMY office",
-    proofField: "countries with documented field activity",
+    proofOffices: "countries with a WAMY office, headquarters included",
+    proofField: "countries with WAMY field activity and no office",
     proofFiles: "approved files on the platform",
     proofFull: "fully sponsored",
     launchingNote: "Counts of approved files and fully sponsored children appear here at launch.",
@@ -430,6 +430,7 @@ function HomePage() {
   const data = home.data ?? { stats: null, programs: [] as PublicProgram[] };
   const locale = useLocale();
   const c = useCopy(COPY);
+  const programText = useCopy(PROGRAM_COPY);
   const brand = brandFor(locale);
   const sp = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -496,8 +497,6 @@ function HomePage() {
       <main id="main" tabIndex={-1}>
         {/* ── 1 · من نحن ومع مَن: الهوية، والوعد، والفعلان، والشريك، والدليل بالأرقام ── */}
         <section className="surface-crossing relative overflow-hidden border-b border-border/70">
-          {/* one oversized twin-stroke mark cropped off the inline-end edge, away from the text column */}
-          <StrokeMark className="-end-[18vh] top-[6%] hidden h-[70vh] max-h-[44rem] w-auto text-primary opacity-[0.05] md:block dark:text-gold-line dark:opacity-[0.07]" />
           <div className="relative mx-auto max-w-6xl px-4 pt-14 pb-12 text-center md:pt-20 md:pb-16 lg:pt-24">
             <div className="lg:grid lg:grid-cols-[1.25fr_0.75fr] lg:items-center lg:gap-16 lg:text-start">
               <div>
@@ -714,58 +713,70 @@ function HomePage() {
                 className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                 aria-labelledby="programs-heading"
               >
-                {data.programs.map((program) => (
-                  <li
-                    key={program.id}
-                    className={
-                      program.kind === "qualification"
-                        ? "flex flex-col rounded-2xl border border-shore-thrive/50 bg-card p-6"
-                        : "flex flex-col rounded-2xl border border-border bg-card p-6"
-                    }
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <h4 className="font-bold">{program.title}</h4>
-                      {/* the category is a neutral hairline chip; only «بناء أهلية» keeps its green */}
-                      <span
-                        className={
-                          program.kind === "qualification"
-                            ? "shrink-0 rounded-full border border-shore-thrive/45 px-2.5 py-1 text-xs font-medium text-shore-thrive"
-                            : "shrink-0 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground"
-                        }
-                      >
-                        {program.kind === "qualification"
-                          ? c.qualification
-                          : (c.categories[program.category] ?? program.category)}
-                      </span>
-                    </div>
-                    {program.summary && (
-                      <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                        {program.summary}
-                      </p>
-                    )}
-                    <ul className="mt-3 space-y-1.5 text-xs leading-6 text-muted-foreground">
-                      {program.deliverables.map((item) => (
-                        <li key={item} className="flex gap-2">
-                          <span
-                            className="mt-2 size-1 shrink-0 rounded-full bg-bridge"
-                            aria-hidden="true"
-                          />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mt-4 border-t border-border/70 pt-3 text-sm font-bold text-primary">
-                      {formatMoney(program.monthly_price, program.currency, locale)}
-                      <span className="font-normal text-muted-foreground">{c.perMonth}</span>
-                      {program.duration_months && (
-                        <span className="font-normal text-muted-foreground">
-                          {" "}
-                          · {c.months(program.duration_months)}
+                {data.programs.map((program) => {
+                  // the catalog row holds Arabic only: a known slug reads its own language's copy,
+                  // and an untranslated row keeps its Arabic marked as such
+                  const t = programText.programs[program.slug];
+                  const text = t ?? program;
+                  const lang = t ? undefined : "ar";
+                  return (
+                    <li
+                      key={program.id}
+                      className={
+                        program.kind === "qualification"
+                          ? "flex flex-col rounded-2xl border border-shore-thrive/50 bg-card p-6"
+                          : "flex flex-col rounded-2xl border border-border bg-card p-6"
+                      }
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <h4 className="font-bold" lang={lang}>
+                          {text.title}
+                        </h4>
+                        {/* the category is a neutral hairline chip; only «بناء أهلية» keeps its green */}
+                        <span
+                          className={
+                            program.kind === "qualification"
+                              ? "shrink-0 rounded-full border border-shore-thrive/45 px-2.5 py-1 text-xs font-medium text-shore-thrive"
+                              : "shrink-0 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground"
+                          }
+                        >
+                          {program.kind === "qualification"
+                            ? c.qualification
+                            : (c.categories[program.category] ?? program.category)}
                         </span>
+                      </div>
+                      {text.summary && (
+                        <p className="mt-2 text-sm leading-7 text-muted-foreground" lang={lang}>
+                          {text.summary}
+                        </p>
                       )}
-                    </p>
-                  </li>
-                ))}
+                      <ul
+                        className="mt-3 space-y-1.5 text-xs leading-6 text-muted-foreground"
+                        lang={lang}
+                      >
+                        {text.deliverables.map((item) => (
+                          <li key={item} className="flex gap-2">
+                            <span
+                              className="mt-2 size-1 shrink-0 rounded-full bg-bridge"
+                              aria-hidden="true"
+                            />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-4 border-t border-border/70 pt-3 text-sm font-bold text-primary">
+                        {formatMoney(program.monthly_price, program.currency, locale)}
+                        <span className="font-normal text-muted-foreground">{c.perMonth}</span>
+                        {program.duration_months && (
+                          <span className="font-normal text-muted-foreground">
+                            {" "}
+                            · {c.months(program.duration_months)}
+                          </span>
+                        )}
+                      </p>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )}

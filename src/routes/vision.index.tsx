@@ -6,8 +6,12 @@ import { WatchStory } from "@/components/vision/Story";
 import { DonateForm, Feed } from "@/components/vision/VisionStore";
 import { pageTitle } from "@/config/brand";
 import { LAYERS, SYSTEM } from "@/data/vision-demo";
+import { WAMY_PRESENCE } from "@/data/wamy-presence";
 import { copyOf, defineCopy, useCopy } from "@/lib/locale";
 import { cn } from "@/lib/utils";
+
+/** the one real figure here: countries with a WAMY office, read from the presence register */
+const OFFICE_COUNTRIES = WAMY_PRESENCE.filter((p) => p.presence.status === "office").length;
 
 export const Route = createFileRoute("/vision/")({
   head: ({ match }) => {
@@ -28,13 +32,14 @@ const COPY = defineCopy("routes/vision.index", {
     open: "افتح",
     sponsored: "يتيمٍ في كفالة الندوة",
     measured: "في رحلة تأهيلٍ مقيسة",
-    offices: "مكتباً وشريكاً حول العالم",
+    offices: "دولةً فيها مكتبٌ للندوة، مع المقرّ",
+    figuresNote: "الرقمان الأوّلان توضيحيّان محاكيان، وعدد الدول من سجلّ حضور الندوة.",
     cycleH: "اليتيم في قلب المنظومة",
     cycleText: "تبرّعٌ واحد يمرّ بالطبقات الثلاث ويعود قراراً، خطوةً بخطوة.",
     moneyH: "رحلة المال",
     moneyText: "أين يصل المال وكيف: من ضغطة الداعم إلى يد المشرف، بسجلٍّ لا يُمحى.",
     watch: "شاهد",
-    enter: "ادخل بدورك: داعم، مشرف، صاحب قرار",
+    enter: "ادخل بدورك",
     liveH: "نظامٌ يعمل، لا عرضٌ مسجَّل",
     liveLead:
       "تبرّع هنا، ثم افتح «التشغيل» لترى المجموعة تُموَّل وتسجّل جلساتها وقياسها، و«القرار» لترى الفجوة تضيق والتوصية تتغيّر، كلّ ذلك يتزامن بين التبويبات.",
@@ -46,7 +51,9 @@ const COPY = defineCopy("routes/vision.index", {
     open: "Open",
     sponsored: "orphans sponsored by WAMY",
     measured: "in a measured qualification journey",
-    offices: "offices and partners worldwide",
+    offices: "countries with a WAMY office, headquarters included",
+    figuresNote:
+      "The first two figures are simulated for illustration; the country count is from WAMY's presence register.",
     cycleH: "The orphan at the heart of the system",
     cycleText:
       "One donation passes through the three layers and returns as a decision, step by step.",
@@ -54,7 +61,7 @@ const COPY = defineCopy("routes/vision.index", {
     moneyText:
       "Where the money lands and how: from the supporter's tap to the supervisor's hands, with an indelible record.",
     watch: "Watch",
-    enter: "Enter by role: supporter, supervisor, decision-maker",
+    enter: "Enter by role",
     liveH: "A working system, not a recording",
     liveLead:
       "Donate here, then open Operations to see the group funded and its sessions and measurement recorded, and Decision to see the gap narrow and the recommendation change; synced across tabs.",
@@ -127,7 +134,7 @@ function VisionHub() {
               [
                 [SYSTEM.sponsored, c.sponsored],
                 [SYSTEM.measured, c.measured],
-                [SYSTEM.offices, c.offices],
+                [OFFICE_COUNTRIES, c.offices],
               ] as const
             ).map(([n, label]) => (
               <div key={label}>
@@ -138,6 +145,10 @@ function VisionHub() {
               </div>
             ))}
           </dl>
+          <p className="mx-auto mt-6 flex max-w-xl flex-wrap items-center justify-center gap-2 text-xs text-ivory/70">
+            <ConceptBadge />
+            <span>{c.figuresNote}</span>
+          </p>
         </div>
       </section>
 

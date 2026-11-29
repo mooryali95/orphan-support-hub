@@ -23,9 +23,9 @@ export const HALL_COPY = defineCopy("lib/hall/copy", {
     },
     network: {
       title: "شبكة الندوة حول العالم",
-      sites: (n: string) => `المقرّ في الرياض و${n} موقعاً مؤكَّد الحضور`,
+      sites: (n: string) => `المقرّ في الرياض، ومعه ${n} موقعاً بين مكاتب الندوة ونشاطها الميداني`,
       choose: (n: string) =>
-        `المقرّ في الرياض و${n} موقعاً مؤكَّد الحضور، تختار منها أين يذهب دعمك.`,
+        `المقرّ في الرياض، ومعه ${n} موقعاً بين مكاتب الندوة ونشاطها الميداني، تختار منها أين يذهب دعمك.`,
       hq: "مقرّ رئيسي",
       offices: "مكتباً مؤكَّداً",
       field: "نشاطاً ميدانياً",
@@ -122,9 +122,9 @@ export const HALL_COPY = defineCopy("lib/hall/copy", {
     },
     network: {
       title: "The WAMY network worldwide",
-      sites: (n: string) => `Headquarters in Riyadh and ${n} sites of confirmed presence`,
+      sites: (n: string) => `Headquarters in Riyadh, plus ${n} WAMY office and field sites`,
       choose: (n: string) =>
-        `Headquarters in Riyadh and ${n} sites of confirmed presence. Choose where your support goes.`,
+        `Headquarters in Riyadh, plus ${n} WAMY office and field sites. Choose where your support goes.`,
       hq: "Headquarters",
       offices: "Confirmed offices",
       field: "Field sites",

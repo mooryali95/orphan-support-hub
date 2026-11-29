@@ -2727,3 +2727,32 @@
 .hall .chip {
   white-space: nowrap;
 }
+
+/* brand round 2: the emblem stays at lockup scale so it never reads as a stamp, the copy sits on a
+   solid scrim for contrast over the moving scene, and the owner's logo rides on its light plate */
+.hall #gate .mark {
+  width: clamp(72px, 12vh, 120px);
+}
+.hall #gate > div {
+  padding: 20px 18px;
+  border-radius: 20px;
+  background: rgba(24, 7, 12, 0.86);
+}
+.hall #gate .gate-owner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.hall .gate-owner-plate {
+  display: inline-flex;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(201, 161, 96, 0.45);
+}
+.hall .gate-owner-plate img {
+  display: block;
+  height: 36px;
+  width: auto;
+}

@@ -1199,24 +1199,6 @@ html.try-present {
     transform: skewX(-20deg) translateX(52px);
   }
 }
-/* WAMY's vector logo: navy text on light surfaces, white text on dark ones, the sky W in both */
-.wamy-on-dark {
-  display: none;
-}
-.dark .wamy-on-light {
-  display: none;
-}
-.dark .wamy-on-dark {
-  display: inline;
-}
-/* a light island inside dark mode keeps the navy wordmark */
-.dark .theme-light .wamy-on-light {
-  display: inline;
-}
-.dark .theme-light .wamy-on-dark {
-  display: none;
-}
-
 /* the twin-stroke motif (src/components/brand/StrokeMotif.tsx): decoration only, so it leaves
    when the visitor asks for more contrast or the system forces its own colours */
 @media (forced-colors: active), (prefers-contrast: more) {

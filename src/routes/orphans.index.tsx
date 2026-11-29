@@ -447,222 +447,227 @@ function RealOrphansPage() {
 
         {/* القاعدة تُشرَح قبل أن تُصادَف: من يفتح ملفّاً ويجده مقتضباً
             ينبغي أن يكون عرف السبب هنا. */}
-        <p className="mt-4 flex max-w-2xl items-start gap-2 rounded-2xl bg-secondary/60 p-4 text-xs leading-6">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-shore-thrive" aria-hidden="true" />
-          <span>
-            <strong className="text-foreground">{t.cardH}</strong> {t.cardP}
-          </span>
-        </p>
+        {!prelaunch && (
+          <p className="mt-4 flex max-w-2xl items-start gap-2 rounded-2xl bg-secondary/60 p-4 text-xs leading-6">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-shore-thrive" aria-hidden="true" />
+            <span>
+              <strong className="text-foreground">{t.cardH}</strong> {t.cardP}
+            </span>
+          </p>
+        )}
 
-        <div className="mt-8 space-y-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative min-w-56 flex-1">
-              <Search
-                className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                type="search"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder={t.search}
-                aria-label={t.searchLabel}
-                className="pe-9 text-base md:text-sm"
-              />
-            </div>
+        {/* before launch there is nothing to filter: the launch state and its next steps lead */}
+        {!prelaunch && (
+          <div className="mt-8 space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative min-w-56 flex-1">
+                <Search
+                  className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder={t.search}
+                  aria-label={t.searchLabel}
+                  className="pe-9 text-base md:text-sm"
+                />
+              </div>
 
-            {/* الدولة في الواجهة لا في اللوحة: أوّل ما يسأل عنه الكافل. */}
-            <div className="w-full sm:w-56">
-              <CountryPicker
-                value={sp.country ?? ""}
-                onChange={(v) => set({ country: v || undefined, region: undefined })}
-                values={countries}
-                lang={locale}
-                allLabel={t.allCountries}
-                placeholder={t.pickCountry}
-                {...(countryCounts ? { counts: countryCounts } : {})}
-              />
-            </div>
+              {/* الدولة في الواجهة لا في اللوحة: أوّل ما يسأل عنه الكافل. */}
+              <div className="w-full sm:w-56">
+                <CountryPicker
+                  value={sp.country ?? ""}
+                  onChange={(v) => set({ country: v || undefined, region: undefined })}
+                  values={countries}
+                  lang={locale}
+                  allLabel={t.allCountries}
+                  placeholder={t.pickCountry}
+                  {...(countryCounts ? { counts: countryCounts } : {})}
+                />
+              </div>
 
-            <select
-              value={sort}
-              onChange={(e) =>
-                set({
-                  sort:
-                    e.target.value === "waiting"
-                      ? undefined
-                      : (e.target.value as "closest" | "newest" | "documented"),
-                })
-              }
-              aria-label={t.sortLabel}
-              className="h-11 flex-1 rounded-md border border-input bg-background px-3 text-base sm:flex-none md:text-sm"
-            >
-              {SORTS.map((key) => (
-                <option key={key} value={key}>
-                  {t.sorts[key]}
-                </option>
-              ))}
-            </select>
-
-            <div
-              role="group"
-              aria-label={t.fundingLabel}
-              className="flex w-full rounded-lg border border-input p-1 sm:w-auto"
-            >
-              {(
-                [
-                  ["any", t.any],
-                  ["open", t.open],
-                  ["full", t.full],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={funding === key}
-                  onClick={() => set({ funding: key === "any" ? undefined : key })}
-                  className={cn(
-                    "min-h-11 flex-1 rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:flex-none",
-                    funding === key
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            {/* على الجوال تُطوى بقية الفلاتر خلف زرٍّ يذكر عدد النشط منها. */}
-            <Button
-              type="button"
-              variant="outline"
-              className="md:hidden"
-              aria-expanded={panelOpen}
-              aria-controls="directory-filters"
-              onClick={() => setPanelOpen((o) => !o)}
-            >
-              <SlidersHorizontal aria-hidden="true" />
-              {t.more}
-              {panelCount > 0 && (
-                <span className="rounded-full bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">
-                  {panelCount}
-                </span>
-              )}
-            </Button>
-          </div>
-
-          <div
-            id="directory-filters"
-            className={cn(
-              "flex-wrap items-end gap-x-4 gap-y-3 rounded-2xl border border-border bg-card p-4 md:flex [&>div]:flex [&>div]:min-w-36 [&>div]:flex-col [&>div]:gap-1",
-              panelOpen ? "flex" : "hidden",
-            )}
-          >
-            <Picker
-              id="f-region"
-              label={t.region}
-              value={sp.region ?? ""}
-              onChange={(v) => set({ region: v || undefined })}
-              all={t.allRegions}
-              options={[...new Set(regions)]}
-            />
-            <div>
-              <Label htmlFor="f-age" className="text-xs">
-                {t.age}
-              </Label>
               <select
-                id="f-age"
-                value={sp.age ?? ""}
-                onChange={(e) => set({ age: e.target.value || undefined })}
-                className="mt-1 h-11 rounded-md border border-input bg-background px-3 text-base md:text-sm"
+                value={sort}
+                onChange={(e) =>
+                  set({
+                    sort:
+                      e.target.value === "waiting"
+                        ? undefined
+                        : (e.target.value as "closest" | "newest" | "documented"),
+                  })
+                }
+                aria-label={t.sortLabel}
+                className="h-11 flex-1 rounded-md border border-input bg-background px-3 text-base sm:flex-none md:text-sm"
               >
-                <option value="">{t.allAges}</option>
-                {AGE_BANDS.map((b) => (
-                  <option key={b} value={b}>
-                    {t.ages[b]}
+                {SORTS.map((key) => (
+                  <option key={key} value={key}>
+                    {t.sorts[key]}
                   </option>
                 ))}
               </select>
-            </div>
-            <div>
-              <Label htmlFor="f-gender" className="text-xs">
-                {t.gender}
-              </Label>
-              <select
-                id="f-gender"
-                value={sp.gender ?? ""}
-                onChange={(e) => set({ gender: e.target.value || undefined })}
-                className="mt-1 h-11 rounded-md border border-input bg-background px-3 text-base md:text-sm"
+
+              <div
+                role="group"
+                aria-label={t.fundingLabel}
+                className="flex w-full rounded-lg border border-input p-1 sm:w-auto"
               >
-                <option value="">{t.everyone}</option>
-                <option value="male">{t.male}</option>
-                <option value="female">{t.female}</option>
-              </select>
+                {(
+                  [
+                    ["any", t.any],
+                    ["open", t.open],
+                    ["full", t.full],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={funding === key}
+                    onClick={() => set({ funding: key === "any" ? undefined : key })}
+                    className={cn(
+                      "min-h-11 flex-1 rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:flex-none",
+                      funding === key
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {/* على الجوال تُطوى بقية الفلاتر خلف زرٍّ يذكر عدد النشط منها. */}
+              <Button
+                type="button"
+                variant="outline"
+                className="md:hidden"
+                aria-expanded={panelOpen}
+                aria-controls="directory-filters"
+                onClick={() => setPanelOpen((o) => !o)}
+              >
+                <SlidersHorizontal aria-hidden="true" />
+                {t.more}
+                {panelCount > 0 && (
+                  <span className="rounded-full bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">
+                    {panelCount}
+                  </span>
+                )}
+              </Button>
             </div>
-            <Picker
-              id="f-stage"
-              label={t.stage}
-              value={sp.stage ?? ""}
-              onChange={(v) => set({ stage: v || undefined })}
-              all={t.allStages}
-              options={options?.stages ?? []}
-            />
-            {groups.length > 0 && (
+
+            <div
+              id="directory-filters"
+              className={cn(
+                "flex-wrap items-end gap-x-4 gap-y-3 rounded-2xl border border-border bg-card p-4 md:flex [&>div]:flex [&>div]:min-w-36 [&>div]:flex-col [&>div]:gap-1",
+                panelOpen ? "flex" : "hidden",
+              )}
+            >
+              <Picker
+                id="f-region"
+                label={t.region}
+                value={sp.region ?? ""}
+                onChange={(v) => set({ region: v || undefined })}
+                all={t.allRegions}
+                options={[...new Set(regions)]}
+              />
               <div>
-                <Label htmlFor="f-group" className="text-xs">
-                  {t.group}
+                <Label htmlFor="f-age" className="text-xs">
+                  {t.age}
                 </Label>
                 <select
-                  id="f-group"
-                  value={sp.group ?? ""}
-                  onChange={(e) => set({ group: e.target.value || undefined })}
+                  id="f-age"
+                  value={sp.age ?? ""}
+                  onChange={(e) => set({ age: e.target.value || undefined })}
                   className="mt-1 h-11 rounded-md border border-input bg-background px-3 text-base md:text-sm"
                 >
-                  <option value="">{t.allGroups}</option>
-                  {groups.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name}
-                      {g.region ? ` — ${g.region}` : ""}
+                  <option value="">{t.allAges}</option>
+                  {AGE_BANDS.map((b) => (
+                    <option key={b} value={b}>
+                      {t.ages[b]}
                     </option>
                   ))}
                 </select>
               </div>
-            )}
-            <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={!!sp.building}
-                onChange={(e) => set({ building: e.target.checked || undefined })}
-                className="size-4"
+              <div>
+                <Label htmlFor="f-gender" className="text-xs">
+                  {t.gender}
+                </Label>
+                <select
+                  id="f-gender"
+                  value={sp.gender ?? ""}
+                  onChange={(e) => set({ gender: e.target.value || undefined })}
+                  className="mt-1 h-11 rounded-md border border-input bg-background px-3 text-base md:text-sm"
+                >
+                  <option value="">{t.everyone}</option>
+                  <option value="male">{t.male}</option>
+                  <option value="female">{t.female}</option>
+                </select>
+              </div>
+              <Picker
+                id="f-stage"
+                label={t.stage}
+                value={sp.stage ?? ""}
+                onChange={(v) => set({ stage: v || undefined })}
+                all={t.allStages}
+                options={options?.stages ?? []}
               />
-              {t.buildingOn}
-            </label>
-          </div>
-
-          {chips.length > 0 && (
-            <ul className="flex flex-wrap items-center gap-2" aria-label={t.active}>
-              {chips.map((c) => (
-                <li key={c.key}>
-                  <button
-                    type="button"
-                    onClick={c.clear}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-full bg-secondary px-3 text-sm transition-[background-color,transform] duration-150 hover:bg-secondary/70 active:scale-[0.97]"
-                    aria-label={t.remove(c.label)}
+              {groups.length > 0 && (
+                <div>
+                  <Label htmlFor="f-group" className="text-xs">
+                    {t.group}
+                  </Label>
+                  <select
+                    id="f-group"
+                    value={sp.group ?? ""}
+                    onChange={(e) => set({ group: e.target.value || undefined })}
+                    className="mt-1 h-11 rounded-md border border-input bg-background px-3 text-base md:text-sm"
                   >
-                    <bdi>{c.label}</bdi>
-                    <X className="size-3" aria-hidden="true" />
-                  </button>
+                    <option value="">{t.allGroups}</option>
+                    {groups.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                        {g.region ? ` — ${g.region}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={!!sp.building}
+                  onChange={(e) => set({ building: e.target.checked || undefined })}
+                  className="size-4"
+                />
+                {t.buildingOn}
+              </label>
+            </div>
+
+            {chips.length > 0 && (
+              <ul className="flex flex-wrap items-center gap-2" aria-label={t.active}>
+                {chips.map((c) => (
+                  <li key={c.key}>
+                    <button
+                      type="button"
+                      onClick={c.clear}
+                      className="inline-flex min-h-11 items-center gap-1 rounded-full bg-secondary px-3 text-sm transition-[background-color,transform] duration-150 hover:bg-secondary/70 active:scale-[0.97]"
+                      aria-label={t.remove(c.label)}
+                    >
+                      <bdi>{c.label}</bdi>
+                      <X className="size-3" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+                <li>
+                  <Button type="button" size="sm" variant="ghost" className="h-11" onClick={reset}>
+                    {t.clearAll}
+                  </Button>
                 </li>
-              ))}
-              <li>
-                <Button type="button" size="sm" variant="ghost" className="h-11" onClick={reset}>
-                  {t.clearAll}
-                </Button>
-              </li>
-            </ul>
-          )}
-        </div>
+              </ul>
+            )}
+          </div>
+        )}
 
         <p
           className={cn(
