@@ -201,7 +201,7 @@ export function PackageSteps({
                 )}
               >
                 {done && s === "delivered" ? (
-                  <VerifiedSeal className="size-4" />
+                  <VerifiedSeal size="xs" />
                 ) : done ? (
                   <Check className="size-3.5 shrink-0 text-primary" strokeWidth={2.5} />
                 ) : (
@@ -432,7 +432,7 @@ function MonthNode({
           )}
         >
           {line.reached === "delivered" ? (
-            <VerifiedSeal className="size-6" />
+            <VerifiedSeal size="sm" className="size-6" />
           ) : line.issue ? (
             <TriangleAlert className="size-3.5" />
           ) : null}

@@ -52,7 +52,7 @@ export function SiteFooter({ hadith = true }: { hadith?: boolean } = {}) {
   const c = useCopy(COPY);
   const brand = brandFor(useLocale());
   return (
-    <footer className="relative mt-16 overflow-hidden bg-secondary/40">
+    <footer className="relative mt-16 overflow-hidden bg-secondary/40 print:hidden">
       <div className="brand-rule h-[3px] w-full" aria-hidden="true" />
       <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-5 md:py-16">
         <div className="md:col-span-2">

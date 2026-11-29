@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 5946,
+ "count": 5948,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -15854,6 +15854,13 @@
    "hash": "971c2d4f2339",
    "file": "src/components/orphans/SimilarReadyChildren.tsx"
   },
+  "components/orphans/VerificationBadge.explain": {
+   "en": "What does this seal mean?",
+   "ar": "ما معنى هذا الختم؟",
+   "kind": "text",
+   "hash": "8d771ef60605",
+   "file": "src/components/orphans/VerificationBadge.tsx"
+  },
   "components/orphans/VerificationBadge.hintPrimary": {
    "en": "The platform matched this file against WAMY's record.",
    "ar": "طابقت المنصّة بيانات الملف مع سجلّ الندوة.",
@@ -15873,6 +15880,13 @@
    "ar": "طابقت المنصّة بيانات الملف بين الندوة ومكتبها في الدولة.",
    "kind": "text",
    "hash": "1ebfce50bd11",
+   "file": "src/components/orphans/VerificationBadge.tsx"
+  },
+  "components/orphans/VerificationBadge.notAudit": {
+   "en": "This is the platform's own seal under its rules. It is not an external audit or another body's accreditation.",
+   "ar": "هذا ختم المنصّة وفق قواعدها، وليس تدقيقاً خارجياً ولا اعتماداً من جهةٍ أخرى.",
+   "kind": "text",
+   "hash": "dbde592800e3",
    "file": "src/components/orphans/VerificationBadge.tsx"
   },
   "components/orphans/VerificationBadge.primary_source": {
@@ -33600,10 +33614,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.lead": {
-   "en": "We carry the orphan from the shore of loss to the shore of thriving: a file documented by a WAMY office or field partner and approved by the administration, then a monthly sponsorship spent on the child's stated needs, with each delivery recorded by a document; and the impact comes back to you as a report.",
-   "ar": "نعبر باليتيم من شطّ الفقد إلى شطّ العمران: ملفٌّ موثّق، واعتمادٌ إداري، وعطاءٌ يُسلَّم بمستند، ويعود إليك أثرُه تقريراً.",
+   "en": "We carry the orphan from the shore of loss to the shore of thriving: a file checked against WAMY's records and approved by its staff, then a monthly sponsorship spent on the child's stated needs, with each delivery recorded by a document; and the impact comes back to you as a report.",
+   "ar": "نعبر باليتيم من شطّ الفقد إلى شطّ العمران: ملفٌّ يُطابَق بسجلّ الندوة ويعتمده فريقها، وعطاءٌ يُسلَّم بمستند، ويعود إليك أثرُه تقريراً.",
    "kind": "text",
-   "hash": "cc54e6d57f22",
+   "hash": "43c1683d3842",
    "file": "src/routes/index.tsx"
   },
   "routes/index.logo": {

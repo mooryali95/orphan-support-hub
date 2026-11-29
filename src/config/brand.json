@@ -53,10 +53,10 @@
       "goldPlateInk": "#7E5A1E",
       "logo": "#6B1F30",
       "logoDeep": "#5E1A28",
-      "wamyNavy": "#1C1362",
-      "wamySky": "#0096FF",
-      "wamySkyHi": "#5CBCFF",
-      "sealGround": "#FFFDF8"
+      "sealInk": "#6B1F30",
+      "sealGold": "#8E6420",
+      "sealGoldHi": "#C9A160",
+      "sealGround": "#FBF7F0"
     },
     "dark": {
       "green": "#EBDDC3",
@@ -95,10 +95,10 @@
       "goldPlateInk": "#7E5A1E",
       "logo": "#6B1F30",
       "logoDeep": "#5E1A28",
-      "wamyNavy": "#B9B2F2",
-      "wamySky": "#4DB3FF",
-      "wamySkyHi": "#9DD6FF",
-      "sealGround": "#17142E"
+      "sealInk": "#F1E4CC",
+      "sealGold": "#D2B07A",
+      "sealGoldHi": "#EAD9B8",
+      "sealGround": "#2A141C"
     }
   }
 }

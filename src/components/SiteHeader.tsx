@@ -74,7 +74,7 @@ export function SiteHeader() {
   return (
     <header
       ref={ref}
-      className="sticky z-50 bg-background/85 backdrop-blur"
+      className="sticky z-50 bg-background/85 backdrop-blur print:hidden"
       style={{ viewTransitionName: "site-header", top: "var(--demo-bar-h, 0px)" }}
     >
       {/* رابط التخطّي أول ما يبلغه التبويب: يقفز بمستخدم لوحة المفاتيح فوق التنقّل. */}

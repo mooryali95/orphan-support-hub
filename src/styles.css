@@ -1172,9 +1172,9 @@ html.try-present {
 }
 
 /* ── ختم التوثيق (من حرف W في شعار الندوة) ──
-   ألوانه من brand.json (seal-*): السماوي فوق الكحلي على أرضٍ عاجية، ويفتح الكحلي في الداكن. */
+   ألوانه من brand.json (seal-*): نبيذيّ وذهبيّ على عاجيّ، وأرضٌ نبيذية داكنة في الداكن. */
 :root {
-  --seal-ring: color-mix(in oklab, var(--seal-navy) 55%, transparent);
+  --seal-ring: color-mix(in oklab, var(--seal-gold) 80%, transparent);
 }
 .verified-seal-glint {
   opacity: 0;
@@ -1182,7 +1182,7 @@ html.try-present {
 }
 @media (prefers-reduced-motion: no-preference) {
   .verified-seal-sheen .verified-seal-glint {
-    animation: seal-glint 6s cubic-bezier(0.4, 0, 0.2, 1) 1.2s infinite;
+    animation: seal-glint 3s cubic-bezier(0.4, 0, 0.2, 1) 1.2s 1 both;
   }
 }
 @keyframes seal-glint {
@@ -1203,11 +1203,16 @@ html.try-present {
 .wamy-on-dark {
   display: none;
 }
-.dark:not(.theme-light) .wamy-on-light,
-.dark :not(.theme-light) .wamy-on-light {
+.dark .wamy-on-light {
   display: none;
 }
-.dark:not(.theme-light) .wamy-on-dark,
-.dark :not(.theme-light) .wamy-on-dark {
+.dark .wamy-on-dark {
   display: inline;
+}
+/* a light island inside dark mode keeps the navy wordmark */
+.dark .theme-light .wamy-on-light {
+  display: inline;
+}
+.dark .theme-light .wamy-on-dark {
+  display: none;
 }

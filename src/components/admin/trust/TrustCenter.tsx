@@ -57,7 +57,7 @@ export default function TrustCenter({
         id="trust-center-title"
         className="mt-2 flex items-center gap-3 text-2xl font-extrabold text-balance"
       >
-        <VerifiedSeal sheen className="size-8" />
+        <VerifiedSeal sheen size="md" />
         {c.title}
       </h2>
       <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-7 text-pretty">{c.lead}</p>
