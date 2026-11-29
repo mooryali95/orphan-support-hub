@@ -116,6 +116,16 @@
     --text-sm: 0.9375rem;
     --text-sm--line-height: 1.65;
     --text-base--line-height: 1.75;
+    /* العناوين: سلّم Tailwind يضيّق السطر حتى 1 في الأحجام الكبيرة فتقترب الحركات
+       والشدّة من القصّ؛ للعربية سطرٌ لا ينزل عن 1.45 مهما كبر الحرف. */
+    --text-lg--line-height: 1.7;
+    --text-xl--line-height: 1.65;
+    --text-2xl--line-height: 1.55;
+    --text-3xl--line-height: 1.5;
+    --text-4xl--line-height: 1.5;
+    --text-5xl--line-height: 1.45;
+    --text-6xl--line-height: 1.45;
+    --text-7xl--line-height: 1.45;
   }
 }
 
@@ -218,6 +228,9 @@
   font-family: var(--font-display);
   font-size: clamp(1.875rem, 1.45rem + 1.7vw, 2.75rem);
   line-height: 1.4;
+  &:lang(ar) {
+    line-height: 1.6;
+  }
   font-weight: 700;
 }
 /* the mid-size heading (20–28px), where Amiri's thin strokes lose to the body face beside it:

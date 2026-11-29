@@ -797,7 +797,7 @@ export function OrphanIntakeForm({
         </Button>
         <span className="text-muted-foreground ms-auto text-xs tabular-nums" aria-live="polite">
           {draft.code && <>مسودّة {draft.code}</>}
-          {savedAt && <> · حُفظت {new Date(savedAt).toLocaleTimeString("ar")}</>}
+          {savedAt && <> · حُفظت {new Date(savedAt).toLocaleTimeString("ar-u-nu-latn")}</>}
         </span>
       </div>
     </section>

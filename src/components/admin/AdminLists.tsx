@@ -73,7 +73,7 @@ function Toolbar({ label, paged }: { label: string; paged: ReturnType<typeof use
       </form>
       <p className="text-muted-foreground ms-auto text-xs" aria-live="polite">
         {paged.fetching && <Loader2 className="me-1 inline size-3 animate-spin" />}
-        {paged.total.toLocaleString("ar")} نتيجة — الصفحة {paged.page + 1} من {pages}
+        {paged.total.toLocaleString("ar-u-nu-latn")} نتيجة — الصفحة {paged.page + 1} من {pages}
       </p>
       <div className="flex gap-1">
         <Button
@@ -241,7 +241,7 @@ export function AdminExports() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success(`صُدّر ${res.count.toLocaleString("ar")} صفّاً`);
+      toast.success(`صُدّر ${res.count.toLocaleString("ar-u-nu-latn")} صفّاً`);
     } finally {
       setBusy(null);
     }
