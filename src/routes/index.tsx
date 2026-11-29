@@ -23,6 +23,7 @@ import { listPrograms, type PublicProgram } from "@/lib/programs.functions";
 import { formatMoney, formatMoneyTotals } from "@/lib/format";
 import type { PlatformStats } from "@/lib/orphans.functions";
 import { OwnerPlate } from "@/components/brand/OwnerLockup";
+import { TrustLine } from "@/components/brand/TrustLine";
 import { hallEntryHref, isTrial, showTrialLink } from "@/config/platform";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
 import { enterDemo } from "@/lib/demo-mode";
@@ -539,6 +540,8 @@ function HomePage() {
                       </Link>
                     </Button>
                   )}
+                  {/* who checks and how the gift arrives, kept right under the act it qualifies */}
+                  <TrustLine className="basis-full pt-1 lg:text-start" />
                   {/* the two quiet links share one line of their own, aligned with the buttons' edge */}
                   <div className="flex basis-full flex-wrap items-center justify-center gap-x-1 lg:justify-start">
                     <Link

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 
+import { TrustLine } from "@/components/brand/TrustLine";
 import { Button } from "@/components/ui/button";
 
 import { TryChildCard } from "@/components/try/TryChildCard";
@@ -122,6 +123,7 @@ function TryHome() {
           </Button>
           <TryJourneyGuide variant="hero" />
         </div>
+        <TrustLine className="mt-4" />
       </section>
 
       {/* three steps on one ruled band: the numeral is the ornament, no icon chips */}
