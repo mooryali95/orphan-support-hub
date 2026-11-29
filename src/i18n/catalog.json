@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 5946,
+ "count": 5945,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -19740,6 +19740,13 @@
    "hash": "670b461263f2",
    "file": "src/components/sponsorship/status-copy.ts"
   },
+  "components/support/ChildTrackTabs.label": {
+   "en": "Type of support",
+   "ar": "نوع الدعم",
+   "kind": "text",
+   "hash": "d7957b6987ce",
+   "file": "src/components/support/ChildTrackTabs.tsx"
+  },
   "components/support/Follow.follow": {
    "en": "Follow",
    "ar": "تابِع",
@@ -34929,13 +34936,6 @@
    "hash": "c71db2dc986e",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
-  "routes/orphans.orphanId.kindLabel": {
-   "en": "Type of support",
-   "ar": "نوع الدعم",
-   "kind": "text",
-   "hash": "d7957b6987ce",
-   "file": "src/routes/orphans.$orphanId.tsx"
-  },
   "routes/orphans.orphanId.kinds.in_kind.label": {
    "en": "In-kind support",
    "ar": "",
@@ -36904,14 +36904,6 @@
    "ar": "مرّة واحدة",
    "kind": "text",
    "hash": "242fa6d0eb16",
-   "file": "src/routes/try.$childId.tsx"
-  },
-  "routes/try.childId.otherKinds": {
-   "en": "Or support {0} in another way, from the map:",
-   "ar": "أو ادعم {0} بغير الكفالة المادية، من الخريطة:",
-   "kind": "template",
-   "params": 1,
-   "hash": "2d1a2977167d",
    "file": "src/routes/try.$childId.tsx"
   },
   "routes/try.childId.pageTitle": {

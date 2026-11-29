@@ -226,8 +226,9 @@ const DemoSupportMap = loadDemoMap ? lazy(loadDemoMap) : null;
 
 function SupportPage() {
   const demo = useDemo();
-  const { c, r, kind } = Route.useSearch();
-  if (!demo || !DemoSupportMap) return <RealSupportPage />;
+  const { c, r, kind, orphan } = Route.useSearch();
+  // a named child keeps its own form: the trial map never replaces the subject the visitor chose
+  if (!demo || !DemoSupportMap || orphan) return <RealSupportPage />;
   return (
     <div className="min-h-dvh bg-background">
       <SiteHeader />

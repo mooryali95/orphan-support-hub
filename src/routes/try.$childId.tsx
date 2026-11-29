@@ -10,13 +10,15 @@ import { SimilarReadyChildren } from "@/components/orphans/SimilarReadyChildren"
 import { ChildPublicHeader, SponsorCtaPanel } from "@/components/orphan/ChildPublicSections";
 import { FxNote, PayCurrencyChoice } from "@/components/sponsorship/PayCurrency";
 import { KafalaPromise } from "@/components/KafalaPromise";
+import { ChildTrackTabs } from "@/components/support/ChildTrackTabs";
 import { TryChildMissing } from "@/components/try/TryChildMissing";
+import { TrySupportSheet } from "@/components/try/TrySupportSheet";
 import { TryReportPreview } from "@/components/try/TryReportPreview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { pageTitle } from "@/config/brand";
-import { useGivingCopy } from "@/config/giving-tracks";
+import type { GivingTrack } from "@/config/giving-tracks";
 import { currencyName } from "@/lib/currency";
 import { formatMoney } from "@/lib/format";
 import { copyOf, defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
@@ -107,7 +109,6 @@ const COPY = defineCopy("routes/try.childId", {
     minAmount: (min: string) => `أقلّ مبلغٍ ${min}.`,
     activation: "تُفعَّل الكفالة بعد تأكيد الدفع، ويُسجَّل كل تحويلٍ وتسليمٍ بمستند.",
     another: "اختر طفلاً آخر",
-    otherKinds: (name: string) => `أو ادعم ${name} بغير الكفالة المادية، من الخريطة:`,
     verifying:
       "هذا الملف قيد التحقق الآن، فلا يستقبل كفالةً جديدة حتى تكتمل مراجعته. يمكنك متابعته أو اختيار طفلٍ آخر.",
     barVerifying: "قيد التحقق: لا يقبل كفالةً جديدة الآن",
@@ -147,7 +148,6 @@ const COPY = defineCopy("routes/try.childId", {
     activation:
       "The sponsorship is activated once payment is confirmed, and every transfer and delivery is documented.",
     another: "Choose another child",
-    otherKinds: (name: string) => `Or support ${name} in another way, from the map:`,
     verifying:
       "This file is being verified, so it can't take a new sponsorship until its review is complete. You can follow it or choose another child.",
     barVerifying: "Under verification: not taking new sponsorships yet",
@@ -169,7 +169,7 @@ function TryChildPage({ data }: { data: TryChild }) {
   useEffect(() => {
     void import("@/lib/try-admin-overlay").then((m) => m.recordAccess(data.id));
   }, [data.id]);
-  const giving = useGivingCopy();
+  const [track, setTrack] = useState<GivingTrack>("monthly");
   const gap = gapOf(child);
   // شرط الثقة كما في المنصّة: ملفٌّ قيد التحقق لا يقبل كفالةً جديدة، وتُعرض بدله ملفّاتٌ جاهزة.
   const { data: verification } = usePublicVerification(data.id);
@@ -324,182 +324,189 @@ function TryChildPage({ data }: { data: TryChild }) {
         <h2 id="sponsor-form-title" className="text-xl font-bold">
           {c.sponsor(child.name)}
         </h2>
-        {verifying && (
-          <div className="mt-4 space-y-4">
-            <p
-              role="status"
-              className="rounded-xl border border-border bg-secondary/60 px-3 py-2 text-sm leading-7"
-            >
-              {c.verifying}
-            </p>
-            <SimilarReadyChildren orphanId={data.id} amount={similarAmount} />
+        {/* the same three tracks as the real child page: a switch changes this panel, never the page */}
+        <ChildTrackTabs value={track} onChange={setTrack} className="mt-4" />
+        {track !== "monthly" ? (
+          <div className="mt-4" data-child-pledge={track}>
+            <TrySupportSheet
+              ctx={{ code: child.co, countryValue: null, regionValue: null, regionName: null }}
+              forChild={data.id}
+              presetKind={track}
+            />
           </div>
-        )}
-        {/* نموذجٌ حقيقي: Enter في خانة المبلغ يبدأ الكفالة، كما يتوقّع من يكتب على لوحة المفاتيح */}
-        <form onSubmit={start} noValidate>
-          <div
-            role="radiogroup"
-            aria-label={c.cadence}
-            onKeyDown={cadenceKey}
-            className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1"
-          >
-            {(["monthly", "one_time"] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                role="radio"
-                aria-checked={cadence === k}
-                tabIndex={cadence === k ? 0 : -1}
-                data-cadence={k}
-                onClick={() => setCadence(k)}
-                className={cn(
-                  "min-h-11 rounded-lg text-sm font-bold transition-colors",
-                  cadence === k
-                    ? "bg-card text-foreground shadow-soft dark:bg-foreground/10"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {k === "monthly" ? c.monthly : c.oneTime}
-              </button>
-            ))}
-          </div>
-          <PayCurrencyChoice
-            options={payOptions.options}
-            value={payCurrency}
-            onChange={switchCurrency}
-            className="mt-5"
-          />
-          <Label htmlFor="try-amount" className="mt-5 block">
-            {c.amount(currencyName(payCurrency, locale))}
-          </Label>
-          <Input
-            id="try-amount"
-            name="amount"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            autoComplete="off"
-            enterKeyHint="go"
-            maxLength={6}
-            aria-invalid={!valid}
-            aria-describedby={valid ? undefined : "try-amount-error"}
-            value={amount}
-            onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))}
-            className="mt-2 text-lg tabular-nums"
-          />
-          <div className="mt-2 flex flex-wrap gap-2">
-            {presets.gap !== null && (
-              <button
-                type="button"
-                onClick={() => setAmount(String(presets.gap))}
-                className="inline-flex min-h-11 items-center rounded-md border border-bridge px-4 text-sm font-medium text-bridge-ink hover:bg-bridge/10"
-              >
-                {c.fullRest}
-              </button>
-            )}
-            {presets.amounts.map((v) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setAmount(String(v))}
-                className="inline-flex min-h-11 min-w-14 items-center justify-center rounded-md border border-input px-4 text-sm tabular-nums hover:bg-secondary"
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-          <FxNote quote={quote} childName={child.name} className="mt-3" />
-          {impact && (
-            <p
-              aria-live="polite"
-              className={cn(
-                "mt-4 flex items-center gap-2 rounded-xl px-3 py-2 text-sm leading-7",
-                completes
-                  ? "bg-primary/10 font-bold text-primary"
-                  : "bg-bridge/8 font-medium text-bridge-ink",
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "size-2 shrink-0 rounded-full",
-                  completes ? "bg-primary" : "bg-bridge",
-                )}
-              />
-              {impact}
-            </p>
-          )}
-          {left > 0 && (
-            <button
-              type="button"
-              onClick={() => setAmount(String(presets.gap))}
-              className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
-            >
-              {c.leftToComplete(formatMoney(left, payCurrency, locale))}
-            </button>
-          )}
-
-          {/* صدقةٌ جارية عن غيره: اسمٌ يكتبه الداعم، يظهر في أثره وبطاقته، ولا يغيّر شيئاً في الكفالة */}
-          <div className="mt-4 rounded-xl border border-border p-3">
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-bold">
-              <input
-                type="checkbox"
-                checked={gifting}
-                onChange={(e) => setGifting(e.target.checked)}
-                className="size-5 accent-[var(--primary)]"
-              />
-              <Gift className="size-4 text-muted-foreground" aria-hidden="true" />
-              {c.dedicate}
-            </label>
-            {gifting && (
-              <div className="mt-2">
-                <Label htmlFor="try-dedication" className="text-xs text-muted-foreground">
-                  {c.dedicateWhom}
-                </Label>
-                <Input
-                  id="try-dedication"
-                  name="dedication"
-                  autoComplete="off"
-                  enterKeyHint="go"
-                  value={dedication}
-                  maxLength={40}
-                  onChange={(e) => setDedication(e.target.value)}
-                  placeholder={c.dedicatePlaceholder}
-                  className="mt-1"
-                />
+        ) : (
+          <>
+            {verifying && (
+              <div className="mt-4 space-y-4">
+                <p
+                  role="status"
+                  className="rounded-xl border border-border bg-secondary/60 px-3 py-2 text-sm leading-7"
+                >
+                  {c.verifying}
+                </p>
+                <SimilarReadyChildren orphanId={data.id} amount={similarAmount} />
               </div>
             )}
-          </div>
-
-          <KafalaPromise className="mt-5" />
-          <Button type="submit" size="lg" className="mt-3 w-full" disabled={!valid || verifying}>
-            {cadence === "one_time" ? c.supportNow : c.start}
-          </Button>
-          {!valid && (
-            <p id="try-amount-error" role="alert" className="mt-2 text-xs text-destructive">
-              {c.minAmount(formatMoney(5, payCurrency, locale))}
-            </p>
-          )}
-        </form>
-        <p className="mt-4 flex items-start gap-2 text-xs leading-6 text-muted-foreground">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-shore-thrive" aria-hidden="true" />
-          {c.activation}
-        </p>
-        <TryReportPreview child={child} amount={valid && credited > 0 ? credited : gap || 50} />
-        <div className="mt-4 rounded-xl border border-border p-3">
-          <p className="text-sm leading-6 text-muted-foreground">{c.otherKinds(child.name)}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {(["qualification", "in_kind"] as const).map((k) => (
-              <Link
-                key={k}
-                to="/try/support"
-                search={{ c: child.co, kind: k, child: child.id }}
-                className="inline-flex min-h-11 items-center rounded-full border border-input px-4 text-sm font-bold transition-colors hover:border-primary/50 hover:bg-secondary/60"
+            {/* نموذجٌ حقيقي: Enter في خانة المبلغ يبدأ الكفالة، كما يتوقّع من يكتب على لوحة المفاتيح */}
+            <form onSubmit={start} noValidate>
+              <div
+                role="radiogroup"
+                aria-label={c.cadence}
+                onKeyDown={cadenceKey}
+                className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1"
               >
-                {giving.tracks[k].name}
-              </Link>
-            ))}
-          </div>
-        </div>
+                {(["monthly", "one_time"] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={cadence === k}
+                    tabIndex={cadence === k ? 0 : -1}
+                    data-cadence={k}
+                    onClick={() => setCadence(k)}
+                    className={cn(
+                      "min-h-11 rounded-lg text-sm font-bold transition-colors",
+                      cadence === k
+                        ? "bg-card text-foreground shadow-soft dark:bg-foreground/10"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {k === "monthly" ? c.monthly : c.oneTime}
+                  </button>
+                ))}
+              </div>
+              <PayCurrencyChoice
+                options={payOptions.options}
+                value={payCurrency}
+                onChange={switchCurrency}
+                className="mt-5"
+              />
+              <Label htmlFor="try-amount" className="mt-5 block">
+                {c.amount(currencyName(payCurrency, locale))}
+              </Label>
+              <Input
+                id="try-amount"
+                name="amount"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="off"
+                enterKeyHint="go"
+                maxLength={6}
+                aria-invalid={!valid}
+                aria-describedby={valid ? undefined : "try-amount-error"}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))}
+                className="mt-2 text-lg tabular-nums"
+              />
+              <div className="mt-2 flex flex-wrap gap-2">
+                {presets.gap !== null && (
+                  <button
+                    type="button"
+                    onClick={() => setAmount(String(presets.gap))}
+                    className="inline-flex min-h-11 items-center rounded-md border border-bridge px-4 text-sm font-medium text-bridge-ink hover:bg-bridge/10"
+                  >
+                    {c.fullRest}
+                  </button>
+                )}
+                {presets.amounts.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setAmount(String(v))}
+                    className="inline-flex min-h-11 min-w-14 items-center justify-center rounded-md border border-input px-4 text-sm tabular-nums hover:bg-secondary"
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+              <FxNote quote={quote} childName={child.name} className="mt-3" />
+              {impact && (
+                <p
+                  aria-live="polite"
+                  className={cn(
+                    "mt-4 flex items-center gap-2 rounded-xl px-3 py-2 text-sm leading-7",
+                    completes
+                      ? "bg-primary/10 font-bold text-primary"
+                      : "bg-bridge/8 font-medium text-bridge-ink",
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "size-2 shrink-0 rounded-full",
+                      completes ? "bg-primary" : "bg-bridge",
+                    )}
+                  />
+                  {impact}
+                </p>
+              )}
+              {left > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setAmount(String(presets.gap))}
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
+                >
+                  {c.leftToComplete(formatMoney(left, payCurrency, locale))}
+                </button>
+              )}
+
+              {/* صدقةٌ جارية عن غيره: اسمٌ يكتبه الداعم، يظهر في أثره وبطاقته، ولا يغيّر شيئاً في الكفالة */}
+              <div className="mt-4 rounded-xl border border-border p-3">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-bold">
+                  <input
+                    type="checkbox"
+                    checked={gifting}
+                    onChange={(e) => setGifting(e.target.checked)}
+                    className="size-5 accent-[var(--primary)]"
+                  />
+                  <Gift className="size-4 text-muted-foreground" aria-hidden="true" />
+                  {c.dedicate}
+                </label>
+                {gifting && (
+                  <div className="mt-2">
+                    <Label htmlFor="try-dedication" className="text-xs text-muted-foreground">
+                      {c.dedicateWhom}
+                    </Label>
+                    <Input
+                      id="try-dedication"
+                      name="dedication"
+                      autoComplete="off"
+                      enterKeyHint="go"
+                      value={dedication}
+                      maxLength={40}
+                      onChange={(e) => setDedication(e.target.value)}
+                      placeholder={c.dedicatePlaceholder}
+                      className="mt-1"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <KafalaPromise className="mt-5" />
+              <Button
+                type="submit"
+                size="lg"
+                className="mt-3 w-full"
+                disabled={!valid || verifying}
+              >
+                {cadence === "one_time" ? c.supportNow : c.start}
+              </Button>
+              {!valid && (
+                <p id="try-amount-error" role="alert" className="mt-2 text-xs text-destructive">
+                  {c.minAmount(formatMoney(5, payCurrency, locale))}
+                </p>
+              )}
+            </form>
+            <p className="mt-4 flex items-start gap-2 text-xs leading-6 text-muted-foreground">
+              <ShieldCheck
+                className="mt-0.5 size-4 shrink-0 text-shore-thrive"
+                aria-hidden="true"
+              />
+              {c.activation}
+            </p>
+            <TryReportPreview child={child} amount={valid && credited > 0 ? credited : gap || 50} />
+          </>
+        )}
         <Link
           to="/try"
           className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"

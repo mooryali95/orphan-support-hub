@@ -12,7 +12,7 @@ import { formatMoney } from "@/lib/format";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import { INDIVIDUAL_AMOUNTS } from "@/lib/support-amounts";
 import type { SupportKind } from "@/lib/support-impact";
-import { localTryChild } from "@/lib/try-demo";
+import { localTryChild, tryChild } from "@/lib/try-demo";
 import {
   tryChildOf,
   tryGroupName,
@@ -101,12 +101,18 @@ export function TrySupportSheet({
   ctx,
   presetKind,
   presetChild,
+  forChild,
   onPickRegion,
 }: {
   ctx: MapActionContext;
   presetKind?: SupportKind | undefined;
   /** a trial child the visitor came from: chosen at once when the card stands on their country */
   presetChild?: string | undefined;
+  /**
+   * a named child as the only subject: the sheet sits on that child's page, offers no other
+   * target and no track choice of its own (the page's `ChildTrackTabs` holds the track)
+   */
+  forChild?: string | undefined;
   /** opens one of the country's trial regions on the map (the card can cover it on the map) */
   onPickRegion?: (regionId: string) => void;
 }) {
@@ -115,7 +121,8 @@ export function TrySupportSheet({
   const place = tryPlace(ctx.code);
   const region = tryRegionByName(ctx.code, ctx.regionValue);
   const onRegion = !!ctx.regionName;
-  const kid = tryChildOf(ctx.code);
+  const named = forChild ? tryChild(forChild) : undefined;
+  const kid = named ?? tryChildOf(ctx.code);
   const child = kid ? localTryChild(kid, locale) : undefined;
   // the group and the child are listed under the country and under the region they stand in
   const home = kid ? tryRegionOfChild(kid) : undefined;
@@ -123,6 +130,7 @@ export function TrySupportSheet({
 
   const targets = useMemo<Target[]>(() => {
     if (!place) return [];
+    if (named && child) return [{ scope: "orphan", target: child.id, label: child.name }];
     const out: Target[] = [];
     if (region) out.push({ scope: "region", target: region.id, label: t.thisRegion });
     out.push({ scope: "country", target: place.co, label: t.thisCountry });
@@ -136,7 +144,7 @@ export function TrySupportSheet({
       if (child) out.push({ scope: "orphan", target: child.id, label: child.name, hint: t.aChild });
     }
     return out;
-  }, [place, region, local, child, locale, t]);
+  }, [place, region, local, child, named, locale, t]);
 
   const [picked, setPicked] = useState<{ scope: TryScope; target: string } | null>(() =>
     presetChild && child?.id === presetChild ? { scope: "orphan", target: presetChild } : null,
@@ -275,6 +283,7 @@ export function TrySupportSheet({
         </>
       }
       track={track}
+      hideTrack={!!named}
       onTrack={(next) => {
         setMonthly(next === "monthly");
         if (next !== "monthly") setKind(next);
@@ -316,6 +325,7 @@ export function TrySupportSheet({
       footnote={<p className="text-xs leading-5 text-muted-foreground">{t.note}</p>}
       after={
         !monthly &&
+        !named &&
         local &&
         child && (
           <Link
