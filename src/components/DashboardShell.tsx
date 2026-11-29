@@ -2,19 +2,16 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { KahataynLockup } from "@/components/brand/KahataynMark";
-import { NotificationBell } from "@/components/NotificationBell";
+import { SiteHeader } from "@/components/SiteHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { wipeBrowserUserData } from "@/lib/client-state";
 import { useAuth } from "@/hooks/useAuth";
 import { ModeSwitcher } from "@/components/ModeSwitcher";
 import { useViewMode } from "@/hooks/useViewMode";
-import { BRAND } from "@/config/brand";
 import { defineCopy, useCopy } from "@/lib/locale";
 
 const COPY = defineCopy("components/DashboardShell", {
   ar: {
-    home: "الصفحة الرئيسية",
     nav: "التنقّل",
     sponsorships: "أثري",
     org: "الجهة الميدانية",
@@ -29,7 +26,6 @@ const COPY = defineCopy("components/DashboardShell", {
     signOut: "خروج",
   },
   en: {
-    home: "Home",
     nav: "Navigation",
     sponsorships: "My impact",
     org: "Field organization",
@@ -69,22 +65,24 @@ export function DashboardShell({
     navigate({ to: "/" });
   }
 
+  if (embedded) {
+    // داخل صفحةٍ لها رأسها وعنوانها (الوضع التجريبي): لا رأس ثانٍ ولا «main» ثانٍ ولا عنوان مكرّر
+    return <div>{children}</div>;
+  }
+
+  // رأسٌ واحد للموقع كلّه (SiteHeader الملتصق، وفيه الجرس والبوابات)، وتحته كتلة عنوان الصفحة
+  // غير الملتصقة: ألسنة البوابة، ثم العنوان والوصف. لا رأس مستقلاً للوحة التحكم.
   return (
     <div className="min-h-dvh bg-secondary/30">
-      {!embedded && (
-        <header className="border-b border-border bg-background">
-          <div className="brand-rule h-[3px] w-full" aria-hidden="true" />
-          <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center gap-x-4 px-4">
-            <Link to="/" aria-label={`${BRAND.name} — ${t.home}`}>
-              <KahataynLockup compact />
-            </Link>
-
-            {/* على الجوال كان التنقّل مخفياً كلّياً فلا سبيل إلى البوابات؛ صار صفاً
-              يُمرَّر أفقياً تحت الشعار. والأبواب لوضع العرض الفعّال وحده: لا
-              تختلط أبواب الإدارة بأبواب الداعم (انظر src/lib/view-mode.ts). */}
+      <SiteHeader />
+      <main id="main" tabIndex={-1}>
+        <div className="border-b border-border bg-background">
+          {/* ألسنة البوابة لوضع العرض الفعّال وحده: لا تختلط أبواب الإدارة بأبواب الداعم
+            (انظر src/lib/view-mode.ts). تُمرَّر أفقياً على الجوال. */}
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
             <nav
               aria-label={t.nav}
-              className="order-last -mx-4 flex w-[calc(100%+2rem)] items-center gap-1 overflow-x-auto whitespace-nowrap border-t border-border px-4 py-2 text-sm md:order-none md:mx-0 md:w-auto md:border-0 md:p-0"
+              className="-mx-1 flex min-w-0 flex-1 basis-full items-center gap-1 overflow-x-auto px-1 text-sm whitespace-nowrap [scrollbar-width:none] sm:basis-auto"
             >
               {mode === "admin" && <NavLink to="/admin">{t.admin}</NavLink>}
               {mode === "supporter" && (
@@ -139,9 +137,10 @@ export function DashboardShell({
               <NavLink to="/account">{t.account}</NavLink>
             </nav>
 
-            <div className="ms-auto flex items-center gap-3">
-              <NotificationBell />
-              <p className="hidden text-xs font-medium sm:block">{user?.email}</p>
+            <div className="ms-auto flex items-center gap-2">
+              <p className="hidden text-xs font-medium text-muted-foreground md:block">
+                {user?.email}
+              </p>
               <ModeSwitcher />
               <Button variant="ghost" size="sm" className="min-h-11" onClick={signOut}>
                 <LogOut className="size-4" aria-hidden="true" />
@@ -149,14 +148,9 @@ export function DashboardShell({
               </Button>
             </div>
           </div>
-        </header>
-      )}
+        </div>
 
-      {/* داخل صفحةٍ لها رأسها وعنوانها: لا «main» ثانٍ ولا عنوان مكرّر */}
-      {embedded ? (
-        <div>{children}</div>
-      ) : (
-        <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-10">
+        <div className="mx-auto max-w-6xl px-4 py-10">
           <h1 className="text-[1.75rem] leading-tight font-extrabold md:text-[2rem]">{title}</h1>
           {description && (
             <p className="mt-2 max-w-2xl text-base leading-8 text-muted-foreground">
@@ -164,8 +158,8 @@ export function DashboardShell({
             </p>
           )}
           <div className="mt-8">{children}</div>
-        </main>
-      )}
+        </div>
+      </main>
     </div>
   );
 }
