@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Protected reads
+- Test-account operations check authenticated `is_admin` before loading the privileged client; deletion requires both the server-only registry and immutable auth app metadata, refuses elevated roles/self-deletion, and uses auth soft deletion to preserve linked business records.
 - Sponsorship dashboard joins use only permitted child card columns; private photos and locations stay behind the existing child-access gate.
 - Dispatch queue totals use a dynamically loaded privileged client only after an authenticated `is_admin` check; this counts all recipients without exposing their notification rows.
 

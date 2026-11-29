@@ -20,6 +20,7 @@ import TrustCenter from "@/components/admin/trust/TrustCenter";
 import { RecordsConsole } from "@/components/admin/console/RecordsConsole";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminMfaGate } from "@/components/admin/AdminMfaGate";
+import { TestAccounts } from "@/components/admin/TestAccounts";
 import { AdminExports, AdminSponsorsList } from "@/components/admin/AdminLists";
 import { CountryWorkspace } from "@/components/admin/countries/CountryWorkspace";
 import { ChildFileSheet } from "@/components/admin/data/WorkTools";
@@ -71,6 +72,10 @@ export const Route = createFileRoute("/_authenticated/admin")({
         content: BRAND.description,
       },
       { name: "robots", content: "noindex" },
+      { property: "og:title", content: pageTitle("لوحة الإدارة") },
+      { property: "og:description", content: "إدارة ملفات كحاتين والكفالات وحسابات الاختبار بأدوات محمية لفريق الإدارة." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: GatedAdminPage,
@@ -119,6 +124,7 @@ const TAB_LABELS: Record<Tab, string> = {
   rec_access: "سجلّ الاطّلاع",
   country_sources: "مصادر الدول ومزامنتها",
   languages: "اللغات والترجمة",
+  test_accounts: "حسابات الاختبار",
   integrations: "التكامل",
   health: "صحّة النظام",
   golive: "جاهزية الإطلاق والتصدير",
@@ -399,6 +405,7 @@ function AdminPage() {
           )}
 
           {tab === "languages" && <LocalesPanel />}
+          {tab === "test_accounts" && <TestAccounts />}
 
           {tab === "integrations" && (
             <div className="mt-8">

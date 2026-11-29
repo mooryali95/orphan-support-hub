@@ -109,6 +109,36 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_test_accounts: {
+        Row: {
+          created_at: string
+          created_by: string
+          deleted_at: string | null
+          deleted_by: string | null
+          email: string
+          full_name: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          email: string
+          full_name: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          email?: string
+          full_name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       api_clients: {
         Row: {
           active: boolean
