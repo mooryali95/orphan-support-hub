@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 5975,
+ "count": 5974,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -252,13 +252,6 @@
    "ar": "من أرعاهم",
    "kind": "text",
    "hash": "769012513911",
-   "file": "src/components/DashboardShell.tsx"
-  },
-  "components/DashboardShell.home": {
-   "en": "Home",
-   "ar": "الصفحة الرئيسية",
-   "kind": "text",
-   "hash": "d8690983339c",
    "file": "src/components/DashboardShell.tsx"
   },
   "components/DashboardShell.nav": {
