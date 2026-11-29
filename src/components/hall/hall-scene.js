@@ -131,7 +131,7 @@ export function mountHall(
   if (RM) gsap.globalTimeline.timeScale(20);
   if (window.__HALL_TEST) gsap.ticker.lagSmoothing(0); // automated runs in a software renderer
 
-  /* ── Colour grade: the partner mark's world — wine, white, and champagne only as a thin line.
+  /* ── Colour grade: the platform mark's world: wine, white, and champagne only as a thin line.
      Wine is the hero surface, ivory/white draws the forms (as the mark's ring and hand do),
      champagne is satin metal trim and the "qualified" data colour; lamps are warm white, not amber. ── */
   const G = {
@@ -677,7 +677,7 @@ export function mountHall(
     knob.position.set(-s * 2.4, 4, 0.22);
     pivot.add(knob);
     hall.add(pivot);
-    pivot.visible = false; // the partner mark is the door now (see enterHall); the leaves stay for film framing
+    pivot.visible = false; // the platform mark is the door now (see enterHall); the leaves stay for film framing
     doors.push({ pivot, s });
   });
   const portal = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.1, 16, 64, Math.PI), ivoryM);

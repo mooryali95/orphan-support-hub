@@ -15,8 +15,9 @@
 - Dispatch queue totals use a dynamically loaded privileged client only after an authenticated `is_admin` check; this counts all recipients without exposing their notification rows.
 
 ## Ownership
-- Render the hall title's platform logo with the shared `KahataynMark`, not a copied image or partner mark, so logo updates propagate automatically.
-- The platform is WAMY's own (الندوة العالمية للشباب الإسلامي); the owner's names and its one identifying line live only in `src/config/brand.json` (`owner`) and are read through `brandFor`, which states ownership without claiming accreditation, audit or live integration.
+- Render the hall title's platform logo with the shared `KahataynMark`, not a copied image, so logo updates propagate automatically.
+- The platform is solely WAMY's (الندوة العالمية للشباب الإسلامي) and carries no other organisation's name or mark; the owner's names, lockup line («منصّةٌ من …»), logo alt text and licensing line (WAMY may grant or license the platform's operation to other organisations) live only in `src/config/brand.json` (`owner`) and are read through `brandFor`, which states ownership without claiming accreditation, audit or live integration.
+- Show ownership through `src/components/brand/OwnerLockup.tsx` (`OwnerLine` beside `KahataynLockup`, `OwnerPlate`, `OwnerLogoPlate`); the WAMY logo at `public/brand/wamy-logo.png` is a raster taken from WAMY's minutes, shown only on a light plate until an official vector is supplied.
 
 ## Demonstration boundaries
 - Keep showcase geography and fictional child cards in a shared browser-safe demo module, separate from payable child IDs; this prevents sample data from entering financial workflows.

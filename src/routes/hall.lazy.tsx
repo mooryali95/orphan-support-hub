@@ -77,7 +77,6 @@ const COPY = defineCopy("routes/hall.lazy", {
     prev: "الشاشة السابقة",
     next: "الشاشة التالية",
     views: { impact: "الأثر", map: "الخريطة", kinds: "أنواع الدعم" },
-    partner: "بالشراكة مع",
   },
   en: {
     tag: "Demo mode",
@@ -117,7 +116,6 @@ const COPY = defineCopy("routes/hall.lazy", {
     prev: "Previous screen",
     next: "Next screen",
     views: { impact: "Impact", map: "Map", kinds: "Kinds of support" },
-    partner: "In partnership with",
   },
 });
 
@@ -449,7 +447,7 @@ function HallPage() {
           <p className="gate-owner" data-brand-owner>
             {brand.ownerLine}
           </p>
-          <GatePartner locale={locale} />
+          <GateRights locale={locale} />
         </div>
       </section>
 
@@ -606,15 +604,11 @@ function MarkStage() {
   );
 }
 
-/** the partnership stays on the gate, quietly: the partner's mark as approved, never animated */
-function GatePartner({ locale }: { locale: string }) {
-  const p = brandFor(locale).partner;
-  const c = copyOf(COPY, locale);
+/** ownership on the gate, quietly: WAMY owns the platform and may grant or license it */
+function GateRights({ locale }: { locale: string }) {
   return (
-    <p className="gate-partner">
-      <span>{c.partner}</span>
-      <img src="/brand/partner-mark.svg" alt="" width={24} height={26} decoding="async" />
-      <span className="gate-partner-name">{locale === "ar" ? p.name : p.nameLatin}</span>
+    <p className="gate-rights" data-brand-rights>
+      {brandFor(locale).ownerRights}
     </p>
   );
 }

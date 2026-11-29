@@ -77,8 +77,6 @@ export function BrandEmail({
 }) {
   const IDENTITY = brandFor(locale);
   const c = emailCopy(locale).shell;
-  const partnerWith = locale === "ar" ? IDENTITY.partner.with : IDENTITY.partner.withLatin;
-  const partnerName = locale === "ar" ? IDENTITY.partner.name : IDENTITY.partner.nameLatin;
   return (
     <Html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
       <Head />
@@ -107,7 +105,7 @@ export function BrandEmail({
                 </tr>
               </tbody>
             </table>
-            <Text style={headerTag}>{IDENTITY.ownerLine}</Text>
+            <Text style={headerTag}>{IDENTITY.ownerLockup}</Text>
           </Section>
 
           <Section style={card}>
@@ -130,9 +128,7 @@ export function BrandEmail({
               </Link>
               {c.dontShare}
             </Text>
-            <Text style={footerFine}>
-              {IDENTITY.ownerLine}, {partnerWith} {partnerName}.
-            </Text>
+            <Text style={footerFine}>{IDENTITY.ownerRights}</Text>
             <Text style={footerFine}>{c.motto}</Text>
             {unsubscribeUrl && (
               <Text style={footerFine}>

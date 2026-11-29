@@ -20,18 +20,18 @@ const ROLES: Record<string, BrandColor> = {
   "shore-thrive": "thrive",
   /** «تحتاج مكتباً» على خارطة الشبكة: كهرمانيٌّ دافئ، بعيدٌ عن الأخضر والذهبي. */
   "office-gap": "amber",
-  /** هويّة المنصّتين الشريكتين في /vision (التشغيل والقرار): نبيذيٌّ وذهبيّ على عاجيّ — ثابتةٌ في الوضعين. */
-  wine: "partnerWine",
-  /** the partner logo's own wine and its deeper crescent: same in both modes */
+  /** لوح /vision (التشغيل والقرار): نبيذيٌّ وذهبيّ على عاجيّ، ثابتٌ في الوضعين. */
+  wine: "wine",
+  /** the platform mark's own wine and its deeper crescent: same in both modes */
   logo: "logo",
   "logo-deep": "logoDeep",
-  "wine-deep": "partnerWineDeep",
-  "wine-ink": "partnerWineInk",
-  gold: "partnerGold",
-  "gold-soft": "partnerGoldSoft",
+  "wine-deep": "wineDeep",
+  "wine-ink": "wineInk",
+  gold: "goldPlate",
+  "gold-soft": "goldSoft",
   /** الذهبيّ نصّاً على العاجيّ والأبيض: أغمق ليُقرأ (WCAG AA). */
-  "gold-ink": "partnerGoldInk",
-  ivory: "partnerIvory",
+  "gold-ink": "goldPlateInk",
+  ivory: "ivory",
   navy: "greenDeep",
   graphite: "stone",
   "gold-line": "gold",

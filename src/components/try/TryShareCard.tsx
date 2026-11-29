@@ -1,7 +1,7 @@
 import { Check, Share2 } from "lucide-react";
 import { useState } from "react";
 
-import { PartnerMark } from "@/components/brand/PartnerMark";
+import { KahataynMark } from "@/components/brand/KahataynMark";
 import { Button } from "@/components/ui/button";
 import { brandFor } from "@/config/brand";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
@@ -16,7 +16,6 @@ const COPY = defineCopy("components/try/TryShareCard", {
     line1: "يدٌ امتدّت،",
     line2: "فلم يبقَ يتيمٌ ينتظر وحده",
     dedication: "صدقةٌ جارية عن",
-    partnerWith: "بالشراكة مع",
     note: "في التجربة تُشارك دعوةً إلى تجربة الرحلة. وبعد كفالتك الحقيقية تصير البطاقة شاهداً على أثرك أنت.",
     copied: "نُسخت الدعوة",
     shared: "شُوركت",
@@ -32,7 +31,6 @@ const COPY = defineCopy("components/try/TryShareCard", {
     line1: "A hand reached out,",
     line2: "and no orphan waits alone",
     dedication: "Ongoing charity on behalf of",
-    partnerWith: "in partnership with",
     note: "In the trial, you share an invitation to try the journey. After a real sponsorship, the card becomes a record of your own impact.",
     copied: "Invitation copied",
     shared: "Shared",
@@ -50,7 +48,6 @@ export function TryShareCard({ dedication }: { dedication?: string }) {
   const locale = useLocale();
   const c = useCopy(COPY);
   const brand = brandFor(locale);
-  const partner = locale === "ar" ? brand.partner.name : brand.partner.nameLatin;
   const text = c.shareText(brand.name);
 
   async function share() {
@@ -79,7 +76,7 @@ export function TryShareCard({ dedication }: { dedication?: string }) {
           className="mural-placeholder relative overflow-hidden rounded-3xl p-6 text-center shadow-lift"
           aria-label={c.cardLabel}
         >
-          <PartnerMark className="mx-auto h-14" />
+          <KahataynMark compact tone="white" className="mx-auto h-14 w-auto" />
           <p className="mt-4 font-display text-2xl font-bold leading-snug text-white">
             {c.line1}
             <br />
@@ -94,7 +91,7 @@ export function TryShareCard({ dedication }: { dedication?: string }) {
             className="mt-5 border-t pt-3 text-xs text-white/80"
             style={{ borderColor: "color-mix(in oklch, var(--bridge-bright) 45%, transparent)" }}
           >
-            {brand.name} · {c.partnerWith} {partner}
+            {brand.name} · {brand.ownerLockup}
           </p>
         </figure>
         <div>

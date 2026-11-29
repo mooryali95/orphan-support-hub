@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { sponsorEntry } from "@/config/platform";
 import { Button } from "@/components/ui/button";
 import { KahataynLockup } from "@/components/brand/KahataynMark";
-import { PartnerLockup } from "@/components/brand/PartnerMark";
+import { OwnerLine } from "@/components/brand/OwnerLockup";
 import { useAuth } from "@/hooks/useAuth";
 import { PendingPaymentBar } from "@/components/support/PendingPaymentBar";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -93,11 +93,11 @@ export function SiteHeader() {
         >
           <KahataynLockup />
         </Link>
-        {/* the partner beside the product: a hairline, then its mark (name on wide screens) */}
-        {/* the mark from tablets up; with three links there is room for its full name from xl, in both languages */}
+        {/* the owner beside the product: a hairline, then «a platform of WAMY» (short name on tablets) */}
+        {/* the short name from tablets up; with three links there is room for the full line from xl */}
         <span aria-hidden="true" className="hidden h-8 w-px bg-border sm:block" />
-        <PartnerLockup className="hidden shrink-0 xl:inline-flex" />
-        <PartnerLockup compact className="hidden shrink-0 sm:inline-flex xl:hidden" />
+        <OwnerLine className="hidden shrink-0 xl:block" />
+        <OwnerLine compact className="hidden shrink-0 sm:block xl:hidden" />
 
         <nav aria-label={c.mainNav} className="hidden flex-1 items-center gap-1 ps-2 lg:flex">
           {NAV.map((item) => (

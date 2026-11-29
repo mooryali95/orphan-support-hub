@@ -8,8 +8,7 @@ const COPY = defineCopy("components/LegalPage", {
     updated: "آخر تحديث",
     toc: "محتويات الصفحة",
     binding: "",
-    operator: (owner: string, partnerWith: string, partner: string) =>
-      `تشغّل هذه المنصّةَ ${owner}، ${partnerWith} ${partner}.`,
+    operator: (owner: string) => `مالكة هذه المنصّة: ${owner}.`,
   },
   en: {
     updated: "Last updated",
@@ -17,8 +16,7 @@ const COPY = defineCopy("components/LegalPage", {
     // ما يُعرض بغير العربية — الإنجليزية الآن، وغيرها حين يُترجم النصّ نفسه.
     binding:
       "This version is provided for convenience. If it differs from the Arabic, the Arabic version prevails.",
-    operator: (owner: string, _partnerWith: string, partner: string) =>
-      `This platform is operated by the ${owner}, in partnership with ${partner}.`,
+    operator: (owner: string) => `This platform is owned by the ${owner}.`,
   },
 });
 
@@ -50,7 +48,6 @@ export function LegalPage({
   const c = useCopy(COPY);
   // who operates the platform, by the names in brand.json; no legal particulars are stated here
   const brand = brandFor(locale);
-  const partner = locale === "ar" ? brand.partner.name : brand.partner.nameLatin;
   type SectionProps = { title: string; id?: string; disclosure?: boolean };
   const items: Array<{ id: string; title: string }> = [];
   const sections = Children.map(children, (child, i) => {
@@ -94,7 +91,7 @@ export function LegalPage({
             {c.updated}: <time dateTime={updated}>{formatDate(updated, locale)}</time>
           </p>
           <p className="mt-4 text-sm leading-7 font-medium" data-brand-owner>
-            {c.operator(brand.ownerName, brand.partner.with, partner)}
+            {c.operator(brand.ownerName)}
           </p>
           {locale !== "ar" && binding && (
             <p className="mt-4 rounded-xl bg-secondary/60 p-3 text-xs leading-6">{c.binding}</p>

@@ -26,8 +26,11 @@ export const BRAND = {
    * line by which the platform says so. Ownership only: no claim of accreditation or audit.
    */
   owner: raw.owner,
-  /** the partner whose logo and colours the support platform carries (see brand.json `partner`) */
-  partner: raw.partner,
+  /** «منصّةٌ من …»: the line under the platform mark wherever the owner lockup stands */
+  ownerLockup: raw.owner.lockup,
+  /** ownership and licensing: WAMY owns the platform and may grant or license its operation */
+  ownerRights: raw.owner.rights,
+  ownerLogoAlt: raw.owner.logoAlt,
 } as const;
 
 // نصوص الهوية في الفهرس: تُترجم لكل لغةٍ مفعّلة كبقية الواجهة.
@@ -37,6 +40,9 @@ const BRAND_COPY = defineCopy("config/brand", {
     slogan: raw.slogan,
     description: (name: string) => raw.descriptionTemplate.replace("{name}", name),
     ownerLine: raw.owner.line,
+    ownerLockup: raw.owner.lockup,
+    ownerRights: raw.owner.rights,
+    ownerLogoAlt: raw.owner.logoAlt,
   },
   en: {
     tagline: "We sponsor… and we build",
@@ -44,6 +50,10 @@ const BRAND_COPY = defineCopy("config/brand", {
     description: (name: string) =>
       `Sponsor an orphan with a file documented by WAMY's offices and field partners. ${name} connects you with a real child through a transparent monthly sponsorship and regular impact reports.`,
     ownerLine: "The World Assembly of Muslim Youth's orphan sponsorship platform",
+    ownerLockup: "A platform of the World Assembly of Muslim Youth",
+    ownerRights:
+      "The platform is owned by the World Assembly of Muslim Youth, which may grant or license its operation to other organisations.",
+    ownerLogoAlt: "World Assembly of Muslim Youth logo",
   },
 });
 
@@ -58,6 +68,9 @@ export function brandFor(locale: string) {
     slogan: c.slogan,
     description: `${c.ownerLine}. ${c.description(raw.nameLatin)}`,
     ownerLine: c.ownerLine,
+    ownerLockup: c.ownerLockup,
+    ownerRights: c.ownerRights,
+    ownerLogoAlt: c.ownerLogoAlt,
     ownerName: raw.owner.nameLatin,
     ownerShort: raw.owner.shortLatin,
   };

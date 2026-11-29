@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 5945,
+ "count": 5946,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -439,11 +439,11 @@
    "file": "src/components/LegalPage.tsx"
   },
   "components/LegalPage.operator": {
-   "en": "This platform is operated by the {0}, in partnership with {2}.",
-   "ar": "تشغّل هذه المنصّةَ {0}، {1} {2}.",
+   "en": "This platform is owned by the {0}.",
+   "ar": "مالكة هذه المنصّة: {0}.",
    "kind": "template",
-   "params": 3,
-   "hash": "5299672b123f",
+   "params": 1,
+   "hash": "9f429fe9ad52",
    "file": "src/components/LegalPage.tsx"
   },
   "components/LegalPage.toc": {
@@ -22056,13 +22056,6 @@
    "hash": "3b7d6f6ed3e4",
    "file": "src/components/try/TryShareCard.tsx"
   },
-  "components/try/TryShareCard.partnerWith": {
-   "en": "in partnership with",
-   "ar": "بالشراكة مع",
-   "kind": "text",
-   "hash": "0b933d5bf371",
-   "file": "src/components/try/TryShareCard.tsx"
-  },
   "components/try/TryShareCard.share": {
    "en": "Share the invitation",
    "ar": "شارك الدعوة",
@@ -24508,6 +24501,27 @@
    "ar": "",
    "kind": "text",
    "hash": "d71f5c62baad",
+   "file": "src/config/brand.ts"
+  },
+  "config/brand.ownerLockup": {
+   "en": "A platform of the World Assembly of Muslim Youth",
+   "ar": "",
+   "kind": "text",
+   "hash": "950a7fa9611f",
+   "file": "src/config/brand.ts"
+  },
+  "config/brand.ownerLogoAlt": {
+   "en": "World Assembly of Muslim Youth logo",
+   "ar": "",
+   "kind": "text",
+   "hash": "94cafbb7ccbc",
+   "file": "src/config/brand.ts"
+  },
+  "config/brand.ownerRights": {
+   "en": "The platform is owned by the World Assembly of Muslim Youth, which may grant or license its operation to other organisations.",
+   "ar": "",
+   "kind": "text",
+   "hash": "c6e21839054a",
    "file": "src/config/brand.ts"
   },
   "config/brand.slogan": {
@@ -32758,13 +32772,6 @@
    "hash": "9ea9bd928682",
    "file": "src/routes/hall.lazy.tsx"
   },
-  "routes/hall.lazy.partner": {
-   "en": "In partnership with",
-   "ar": "بالشراكة مع",
-   "kind": "text",
-   "hash": "93f786ff24a5",
-   "file": "src/routes/hall.lazy.tsx"
-  },
   "routes/hall.lazy.play": {
    "en": "Watch the year go by",
    "ar": "شاهد السنة تمرّ",
@@ -39280,10 +39287,10 @@
    "file": "src/routes/vision.decision.tsx"
   },
   "routes/vision.decision.brand": {
-   "en": "Orphan capability",
-   "ar": "الأهلية للأيتام",
+   "en": "Decision board",
+   "ar": "لوحة القرار",
    "kind": "text",
-   "hash": "997b3b20f917",
+   "hash": "9511e2e8894f",
    "file": "src/routes/vision.decision.tsx"
   },
   "routes/vision.decision.campaign": {

@@ -65,7 +65,7 @@ export function publicAssistantCard(value: unknown) {
 export const SPONSORSHIP_GUIDANCE = [
   {
     source: "/how-it-works",
-    text: `${BRAND.ownerLine}، ${BRAND.partner.with} ${BRAND.partner.name}. الملفات توثّقها مكاتب ${BRAND.ownerShort} وشركاؤها الميدانيون، وتعتمدها إدارة المنصّة؛ لا تدّعِ ترخيصاً أو اعتماداً خارجياً أو تدقيقاً لأي جهة.`,
+    text: `${BRAND.ownerLine}. ${BRAND.ownerRights} الملفات توثّقها مكاتب ${BRAND.ownerShort} وشركاؤها الميدانيون، وتعتمدها إدارة المنصّة؛ لا تدّعِ ترخيصاً أو اعتماداً خارجياً أو تدقيقاً لأي جهة.`,
   },
   {
     source: "/how-it-works",

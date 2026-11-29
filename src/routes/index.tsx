@@ -22,7 +22,7 @@ import { getPlatformStats } from "@/lib/orphans.functions";
 import { listPrograms, type PublicProgram } from "@/lib/programs.functions";
 import { formatMoney, formatMoneyTotals } from "@/lib/format";
 import type { PlatformStats } from "@/lib/orphans.functions";
-import { PartnerPlate } from "@/components/brand/PartnerPlate";
+import { OwnerPlate } from "@/components/brand/OwnerLockup";
 import { hallEntryHref, isTrial, showTrialLink } from "@/config/platform";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
 import { enterDemo } from "@/lib/demo-mode";
@@ -557,7 +557,7 @@ function HomePage() {
                   </div>
                 </div>
               </div>
-              <PartnerPlate className="mx-auto mt-12 w-full max-w-xs lg:mx-0 lg:mt-0 lg:max-w-sm lg:justify-self-end" />
+              <OwnerPlate className="mx-auto mt-12 w-full max-w-xs lg:mx-0 lg:mt-0 lg:max-w-sm lg:justify-self-end" />
             </div>
 
             {/* شريط الدليل: أرقامٌ حقيقية فقط — بيانات الندوة البحثية وأعداد المنصّة الحيّة. */}

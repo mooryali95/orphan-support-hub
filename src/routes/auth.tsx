@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { compact, searchString } from "@/lib/search-params";
 
 import { KahataynLockup } from "@/components/brand/KahataynMark";
+import { OwnerLine, OwnerLogoPlate } from "@/components/brand/OwnerLockup";
 import { AuthPanel } from "@/components/auth/AuthPanel";
 import { GivingOnceLine } from "@/components/auth/GivingOnceLine";
 import { BrandHalo } from "@/components/brand/BrandPattern";
@@ -10,7 +11,7 @@ import { KafalaPromise } from "@/components/KafalaPromise";
 import { trialSlots } from "@/lib/trial-slots";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
 import { supabase } from "@/integrations/supabase/client";
-import { BRAND, brandFor, pageTitle } from "@/config/brand";
+import { brandFor, pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { formatMoney, isolate } from "@/lib/format";
 import { loadDraft, orphanIdOfPath, type SponsorDraft } from "@/lib/sponsor-draft";
@@ -124,7 +125,7 @@ function AuthPage() {
   }, []);
 
   return (
-    // a formal two-panel entry: the partner's wine field with the hadith on one side, the form
+    // a formal two-panel entry: the wine field with the hadith on one side, the form
     // on plain paper on the other. No map behind the form: nothing competes with signing in.
     <div className="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
       <aside className="mural-placeholder relative hidden overflow-hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-14 xl:p-16">
@@ -145,25 +146,9 @@ function AuthPage() {
           />
           <KafalaPromise plate />
         </div>
-        <p className="relative flex items-center gap-3">
-          <span className="grid size-12 place-items-center rounded-full bg-white">
-            <img
-              src="/brand/partner-mark.svg"
-              alt=""
-              width={30}
-              height={33}
-              decoding="async"
-              className="h-7 w-auto"
-            />
-          </span>
-          <span className="flex flex-col leading-tight">
-            <span className="text-xs text-white/75">
-              {locale === "ar" ? BRAND.partner.with : BRAND.partner.withLatin}
-            </span>
-            <span className="font-display text-xl font-bold">
-              {locale === "ar" ? BRAND.partner.name : BRAND.partner.nameLatin}
-            </span>
-          </span>
+        <p className="relative flex flex-col items-start gap-3">
+          <OwnerLogoPlate className="w-56 px-4 py-3" />
+          <OwnerLine onDark />
         </p>
       </aside>
       <main
