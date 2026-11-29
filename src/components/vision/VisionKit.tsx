@@ -97,15 +97,18 @@ export function VisionShell({ children }: { children: ReactNode }) {
       <div className="theme-light min-h-dvh bg-ivory text-foreground">
         <SiteHeader />
         <main id="main" tabIndex={-1}>
+          {/* الصف الثاني الوحيد تحت الرأس الموحّد، بأسلوب صفّ التجربة: كريميّ بارتفاع 44px وخطّ ذهبيّ
+              تحت التبويب الحالي، لا نمط تنقّلٍ ثالث بحبّات. */}
           <nav
             aria-label={c.nav}
-            className="sticky z-30 border-b border-wine/10 bg-ivory/90 backdrop-blur"
+            data-vision-nav
+            className="sticky z-30 border-b border-wine/10 bg-ivory/95 backdrop-blur print:hidden"
             style={{
               viewTransitionName: "vision-nav",
               top: "var(--header-h, 4rem)",
             }}
           >
-            <div className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
+            <div className="mx-auto flex h-11 max-w-6xl items-center gap-1 overflow-x-auto px-4 [scrollbar-width:none]">
               {TABS.map((tab) => {
                 const on = path === tab.to || (tab.to !== "/vision" && path.startsWith(tab.to));
                 return (
@@ -115,19 +118,19 @@ export function VisionShell({ children }: { children: ReactNode }) {
                     viewTransition
                     aria-current={on ? "page" : undefined}
                     className={cn(
-                      "relative isolate min-h-11 shrink-0 rounded-full px-4 py-2 text-sm whitespace-nowrap transition-colors",
-                      on ? "text-ivory" : "text-wine-ink hover:bg-wine/5",
+                      "relative flex h-11 shrink-0 items-center px-3 text-sm whitespace-nowrap transition-colors",
+                      on ? "font-semibold text-wine" : "text-wine-ink/80 hover:text-wine",
                     )}
                   >
-                    {/* الحبّة النبيذية تنزلق من التبويب السابق إلى الحالي (View Transitions). */}
+                    {c[tab.key]}
+                    {/* الخطّ الذهبيّ ينزلق من التبويب السابق إلى الحالي (View Transitions). */}
                     {on && (
                       <span
                         aria-hidden="true"
-                        className="absolute inset-0 -z-10 rounded-full bg-wine shadow-[0_6px_16px_-8px_rgb(43_11_20/0.6)]"
+                        className="absolute inset-x-2 bottom-0 h-[3px] rounded-full bg-gold"
                         style={{ viewTransitionName: "vision-tab" }}
                       />
                     )}
-                    {c[tab.key]}
                   </Link>
                 );
               })}
@@ -136,7 +139,9 @@ export function VisionShell({ children }: { children: ReactNode }) {
               <Inbox />
             </div>
           </nav>
-          {children}
+          <div className="[&>section:first-child]:pt-6 md:[&>section:first-child]:pt-16">
+            {children}
+          </div>
           <aside
             role="note"
             className="mx-auto max-w-3xl px-4 pb-16 text-center text-sm leading-7 text-muted-foreground"
