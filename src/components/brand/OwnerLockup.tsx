@@ -45,11 +45,40 @@ export function OwnerLine({
 }
 
 /**
- * شعار الندوة على لوحٍ فاتح (الصورة نقطيّة مستخرجة من محاضرها؛ تُستبدل بالشعار المتّجه الرسمي حين
- * يصل). اللوح أبيض في الوضعين، فلا تتغيّر ألوان الشعار في المظهر الداكن.
+ * شعار الندوة متّجهاً، مرسوماً من شعار موقعها الرسمي (يُستبدل بالملف الأم حين يصل). نصٌّ كحلي على
+ * الفاتح، ونصٌّ أبيض على الداكن بلا لوح؛ والحرف W سماويٌّ في الحالين. ملفّا SVG عبر <img> فيُخزَّنان
+ * ولا يدخلان حزمة الصفحة. `tone`: `auto` يتبع المظهر، `light` للأسطح الفاتحة دائماً، `dark` للداكنة.
  */
-export function OwnerLogoPlate({ className }: { className?: string }) {
+export function WamyLogo({
+  className,
+  tone = "auto",
+}: {
+  className?: string;
+  tone?: "auto" | "light" | "dark";
+}) {
   const b = brandFor(useLocale());
+  const img = (src: string, cls?: string, alt = b.ownerLogoAlt) => (
+    <img
+      src={src}
+      alt={alt}
+      width={1431}
+      height={402}
+      decoding="async"
+      className={cn("w-auto", cls, className)}
+    />
+  );
+  if (tone === "light") return img("/brand/wamy-logo.svg");
+  if (tone === "dark") return img("/brand/wamy-logo-white.svg");
+  return (
+    <>
+      {img("/brand/wamy-logo.svg", "wamy-on-light")}
+      {img("/brand/wamy-logo-white.svg", "wamy-on-dark", "")}
+    </>
+  );
+}
+
+/** شعار الندوة كبيراً على لوحٍ فاتح (لوحة الصفحة الأولى). */
+export function OwnerLogoPlate({ className }: { className?: string }) {
   return (
     <span
       className={cn(
@@ -57,14 +86,49 @@ export function OwnerLogoPlate({ className }: { className?: string }) {
         className,
       )}
     >
-      <img
-        src="/brand/wamy-logo.png"
-        alt={b.ownerLogoAlt}
-        width={640}
-        height={179}
-        decoding="async"
-        className="h-auto w-full max-w-[16rem]"
+      <WamyLogo tone="light" className="h-auto w-full max-w-[16rem]" />
+    </span>
+  );
+}
+
+/**
+ * العلامة المؤسسية: شعار الندوة أولاً (العلامة الأولى)، ثم خطٌّ شعريّ، ثم علامة كهاتين اسماً
+ * للمنتَج. `size="sm"` لرأس الصفحة على الجوال حتى لا يتجاوز ارتفاعه.
+ */
+export function InstitutionLockup({
+  className,
+  size = "md",
+  onDark = false,
+}: {
+  className?: string;
+  size?: "sm" | "md";
+  onDark?: boolean;
+}) {
+  const b = brandFor(useLocale());
+  return (
+    <span className={cn("flex items-center", size === "sm" ? "gap-1.5 sm:gap-2" : "gap-3", className)}>
+      <WamyLogo
+        tone={onDark ? "dark" : "auto"}
+        className={cn("shrink-0", size === "sm" ? "h-6 sm:h-8" : "h-9")}
       />
+      <span
+        aria-hidden="true"
+        className={cn("h-6 w-px shrink-0", onDark ? "bg-white/35" : "bg-border")}
+      />
+      <KahataynMark
+        compact
+        tone={onDark ? "white" : "color"}
+        className={cn("w-auto shrink-0", size === "sm" ? "h-6 sm:h-7" : "h-8")}
+      />
+      <span
+        className={cn(
+          "font-serif leading-none font-bold",
+          size === "sm" ? "hidden text-lg lg:inline" : "text-xl",
+          onDark ? "text-white" : "text-primary",
+        )}
+      >
+        {b.name}
+      </span>
     </span>
   );
 }

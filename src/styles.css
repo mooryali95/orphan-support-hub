@@ -1170,3 +1170,44 @@ html.try-present {
       color-mix(in oklab, var(--bridge) 10%, transparent) 46px 47px
     );
 }
+
+/* ── ختم التوثيق (من حرف W في شعار الندوة) ──
+   ألوانه من brand.json (seal-*): السماوي فوق الكحلي على أرضٍ عاجية، ويفتح الكحلي في الداكن. */
+:root {
+  --seal-ring: color-mix(in oklab, var(--seal-navy) 55%, transparent);
+}
+.verified-seal-glint {
+  opacity: 0;
+  transform: skewX(-20deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .verified-seal-sheen .verified-seal-glint {
+    animation: seal-glint 6s cubic-bezier(0.4, 0, 0.2, 1) 1.2s infinite;
+  }
+}
+@keyframes seal-glint {
+  0% {
+    opacity: 0;
+    transform: skewX(-20deg) translateX(0);
+  }
+  6% {
+    opacity: 0.4;
+  }
+  20%,
+  100% {
+    opacity: 0;
+    transform: skewX(-20deg) translateX(52px);
+  }
+}
+/* WAMY's vector logo: navy text on light surfaces, white text on dark ones, the sky W in both */
+.wamy-on-dark {
+  display: none;
+}
+.dark:not(.theme-light) .wamy-on-light,
+.dark :not(.theme-light) .wamy-on-light {
+  display: none;
+}
+.dark:not(.theme-light) .wamy-on-dark,
+.dark :not(.theme-light) .wamy-on-dark {
+  display: inline;
+}

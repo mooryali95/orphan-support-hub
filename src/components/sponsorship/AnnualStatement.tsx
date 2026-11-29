@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2, Printer } from "lucide-react";
 
 import { KahataynMark } from "@/components/brand/KahataynMark";
+import { WamyLogo } from "@/components/brand/OwnerLockup";
+import { VerifiedSeal } from "@/components/brand/VerifiedSeal";
 import { Name } from "@/components/kit/Name";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { hijriLabel, monthLabel } from "@/components/sponsorship/sponsor-format";
@@ -165,7 +167,11 @@ export function AnnualStatement({
           <p className="text-xs text-foreground">{brand.ownerLine}</p>
           <p className="text-xs text-muted-foreground">{brand.ownerName}</p>
         </div>
-        <KahataynMark className="h-14 w-auto shrink-0" />
+        <div className="flex shrink-0 items-center gap-3">
+          <WamyLogo className="h-10" />
+          <span aria-hidden="true" className="h-10 w-px bg-border" />
+          <KahataynMark className="h-12 w-auto" />
+        </div>
       </header>
 
       {sample && (
@@ -174,7 +180,11 @@ export function AnnualStatement({
         </p>
       )}
 
-      <h1 className="mt-8 text-2xl font-extrabold text-balance">{c.titleYear(year)}</h1>
+      <h1 className="mt-8 flex items-center gap-3 text-2xl font-extrabold text-balance">
+        {/* the platform's seal: a record kept on Kahatayn, not an outside audit */}
+        <VerifiedSeal className="size-9" />
+        {c.titleYear(year)}
+      </h1>
       <p className="mt-2 text-sm leading-7 text-muted-foreground">{c.lead}</p>
 
       {failed ? (

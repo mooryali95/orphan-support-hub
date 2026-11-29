@@ -1,4 +1,5 @@
 import { Check, ShieldCheck, ShieldAlert, ShieldOff, X } from "lucide-react";
+import { VerifiedSeal } from "@/components/brand/VerifiedSeal";
 import { cn } from "@/lib/utils";
 import {
   VERIFICATION_CHECKS,
@@ -73,7 +74,11 @@ export function VerificationBadge({
         className,
       )}
     >
-      <Icon className="size-3.5" aria-hidden="true" />
+      {level === "full" ? (
+        <VerifiedSeal className="size-4" />
+      ) : (
+        <Icon className="size-3.5" aria-hidden="true" />
+      )}
       {c.level[level]}
     </span>
   );

@@ -25,6 +25,11 @@ const ROLES: Record<string, BrandColor> = {
   /** the platform mark's own wine and its deeper crescent: same in both modes */
   logo: "logo",
   "logo-deep": "logoDeep",
+  /** ختم التوثيق: كحلي الندوة وسماويّها على أرضٍ عاجية */
+  "seal-navy": "wamyNavy",
+  "seal-sky": "wamySky",
+  "seal-sky-hi": "wamySkyHi",
+  "seal-ground": "sealGround",
   "wine-deep": "wineDeep",
   "wine-ink": "wineInk",
   gold: "goldPlate",

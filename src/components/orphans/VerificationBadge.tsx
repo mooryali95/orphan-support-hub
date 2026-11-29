@@ -1,5 +1,4 @@
-import { Clock, ShieldCheck } from "lucide-react";
-
+import { VerifiedSeal } from "@/components/brand/VerifiedSeal";
 import { usePublicVerification } from "@/components/orphans/public-verification";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
@@ -22,6 +21,12 @@ const COPY = defineCopy("components/orphans/VerificationBadge", {
     hintReview: "This file is being reviewed before it takes a new sponsorship.",
   },
 });
+
+const SEAL = {
+  two_sources: "two",
+  primary_source: "primary",
+  under_review: "pending",
+} as const;
 
 /**
  * شارة الثقة للكافل: درجةٌ من ثلاث وشهر آخر تحقّق. لا تذكر سبب تنبيهٍ ولا
@@ -47,17 +52,20 @@ export function VerificationBadge({ orphanId }: { orphanId: string }) {
   return (
     <span
       className={cn(
-        "inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold",
-        data.level === "two_sources" && "bg-shore-thrive/12 text-shore-thrive",
-        data.level === "primary_source" && "bg-secondary text-foreground",
-        data.level === "under_review" && "border border-border text-muted-foreground",
+        "inline-flex min-h-7 items-center gap-1.5 rounded-full border ps-1 pe-2.5 text-xs font-semibold",
+        data.level === "two_sources" &&
+          "border-[color:var(--seal-ring)] bg-[color:var(--seal-ground)] text-foreground",
+        data.level === "primary_source" &&
+          "border-[color:var(--seal-ring)] bg-secondary text-foreground",
+        data.level === "under_review" && "border-dashed border-border text-muted-foreground",
       )}
     >
-      {data.level === "under_review" ? (
-        <Clock className="size-3.5" strokeWidth={2} aria-hidden="true" />
-      ) : (
-        <ShieldCheck className="size-3.5" strokeWidth={2} aria-hidden="true" />
-      )}
+      {/* the seal drawn from WAMY's W: two strokes for two sources, one for WAMY, dashed while pending */}
+      <VerifiedSeal
+        level={SEAL[data.level]}
+        sheen={data.level === "two_sources"}
+        className="size-5"
+      />
       {c[data.level]}
       {month && <span className="font-normal">· {month}</span>}
       {/* الشرح لقارئ الشاشة واللمس كذلك، لا في تلميحٍ يظهر بالمؤشّر وحده */}

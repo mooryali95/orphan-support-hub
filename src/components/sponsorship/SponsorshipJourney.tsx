@@ -37,6 +37,7 @@ import {
   type JourneyReport,
   type PackageStep,
 } from "@/lib/sponsor-center";
+import { VerifiedSeal } from "@/components/brand/VerifiedSeal";
 import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
@@ -199,7 +200,9 @@ export function PackageSteps({
                   done ? "font-semibold text-foreground" : "text-muted-foreground",
                 )}
               >
-                {done ? (
+                {done && s === "delivered" ? (
+                  <VerifiedSeal className="size-4" />
+                ) : done ? (
                   <Check className="size-3.5 shrink-0 text-primary" strokeWidth={2.5} />
                 ) : (
                   <Icon className="size-3.5 shrink-0" strokeWidth={1.5} />
@@ -422,14 +425,14 @@ function MonthNode({
           className={cn(
             "grid size-6 shrink-0 place-items-center rounded-full",
             line.reached === "delivered"
-              ? "bg-primary text-primary-foreground"
+              ? ""
               : line.issue
                 ? "bg-destructive text-white"
                 : "bg-secondary",
           )}
         >
           {line.reached === "delivered" ? (
-            <Check className="size-3.5" strokeWidth={3} />
+            <VerifiedSeal className="size-6" />
           ) : line.issue ? (
             <TriangleAlert className="size-3.5" />
           ) : null}

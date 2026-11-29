@@ -17,7 +17,8 @@
 ## Ownership
 - Render the hall title's platform logo with the shared `KahataynMark`, not a copied image, so logo updates propagate automatically.
 - The platform is solely WAMY's (الندوة العالمية للشباب الإسلامي) and carries no other organisation's name or mark; the owner's names, lockup line («منصّةٌ من …»), logo alt text and licensing line (WAMY may grant or license the platform's operation to other organisations) live only in `src/config/brand.json` (`owner`) and are read through `brandFor`, which states ownership without claiming accreditation, audit or live integration.
-- Show ownership through `src/components/brand/OwnerLockup.tsx` (`OwnerLine` beside `KahataynLockup`, `OwnerPlate`, `OwnerLogoPlate`); the WAMY logo at `public/brand/wamy-logo.png` is a raster taken from WAMY's minutes, shown only on a light plate until an official vector is supplied.
+- Show ownership through `src/components/brand/OwnerLockup.tsx` (`InstitutionLockup`: WAMY logo, hairline, Kahatayn product mark; `WamyLogo`, `OwnerLine`, `OwnerPlate`, `OwnerLogoPlate`); the WAMY logo is `public/brand/wamy-logo.svg` (navy text) and `wamy-logo-white.svg` (dark theme), vectors traced from WAMY's official site logo and loaded via `<img>`; replace them with WAMY's master vector when supplied.
+- Verification carries `VerifiedSeal` (`src/components/brand/VerifiedSeal.tsx`), two slanted strokes from WAMY's W: it means verified on the platform by its rules, never an outside audit or accreditation.
 
 ## Demonstration boundaries
 - Keep showcase geography and fictional child cards in a shared browser-safe demo module, separate from payable child IDs; this prevents sample data from entering financial workflows.
