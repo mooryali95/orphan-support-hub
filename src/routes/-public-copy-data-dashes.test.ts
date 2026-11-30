@@ -102,3 +102,37 @@ describe("trial pay chip and real directory empty state", () => {
     expect(src).toMatch(/total > 0\s*\?\s*t\.lead\s*:\s*t\.leadEmpty/);
   });
 });
+
+// /، /organizations و/try/settings/notifications: نصوص defineCopy ونصّ JSX والوحدات
+// التي تغذّيها، والنصّ المخزَّن يمرّ بـ undash قبل العرض فلا تصل شرطةٌ من القاعدة.
+describe("routes /, /organizations, /try/settings/notifications have no prose dashes", () => {
+  const FILES = [
+    "src/routes/index.tsx",
+    "src/routes/organizations.tsx",
+    "src/routes/try.settings.notifications.tsx",
+    "src/components/account/NotificationPrefsBoard.tsx",
+    "src/lib/notification-prefs.functions.ts",
+  ];
+  for (const f of FILES) {
+    it.skipIf(!existsSync(join(ROOT, f)))(f, () => {
+      // every non-comment line: JSX text and string literals, defineCopy objects included
+      const bad = readFileSync(join(ROOT, f), "utf8")
+        .split("\n")
+        .filter((l) => !/^\s*(\/\/|\/?\*|\{\/\*)/.test(l))
+        .map((l) => l.replace(/\{\/\*.*?\*\/\}/g, "").replace(/\s\/\/.*$/, ""))
+        .filter((l) => DASH.test(l));
+      expect(bad).toEqual([]);
+    });
+  }
+  it("stored names and titles are undashed before rendering", async () => {
+    const { undash } = await import("@/lib/format");
+    expect(undash("جمعية الرواد — ألبانيا")).toBe("جمعية الرواد · ألبانيا");
+    expect(undash("A – B")).toBe("A · B");
+    expect(readFileSync(join(ROOT, "src/routes/organizations.tsx"), "utf8")).toContain(
+      "undash(org.name)",
+    );
+    expect(readFileSync(join(ROOT, "src/routes/index.tsx"), "utf8")).toContain(
+      "undash(text.title)",
+    );
+  });
+});

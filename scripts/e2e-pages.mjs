@@ -71,3 +71,12 @@ export const seedSession = (ctx, role) =>
     },
     [role.storageKey, JSON.stringify(role.session)],
   );
+
+// عنوان الصفحة الواحد: h1 واحدٌ بالضبط (sr-only مقبول) على كل مسار، ومنها /orphans
+// و/try/ask و/try/translate/en. يُعيد سطر الخطأ أو null.
+export const ONE_H1_PAGES = ["/orphans", "/try/ask", "/try/translate/en"];
+
+export async function checkOneH1(page, where) {
+  const n = await page.locator("h1").count();
+  return n === 1 ? null : `${where}: expected exactly one h1, found ${n}`;
+}

@@ -242,6 +242,27 @@ export function buildQueue(input: QueueInput, access: CountryAccess): QueueItem[
 export type Group = "overdue" | "today" | "waiting";
 export const GROUPS: readonly Group[] = ["overdue", "today", "waiting"];
 
+/** كلّ مجموعةٍ تبدأ بخمسة صفوف، و«عرض المزيد» يكشف بقيّتها (فلا تطول الصفحة على الهاتف). */
+export const GROUP_COLLAPSED = 5;
+
+/**
+ * المجموعة التي تحمل الصفّ ذا الترتيب العامّ `i` إن كان مخفيّاً بالطيّ، وإلا null:
+ * التنقّل بلوحة المفاتيح إلى صفٍّ مطويّ يفتح مجموعته أوّلاً.
+ */
+export function hiddenGroupOf(
+  i: number,
+  sizes: Readonly<Record<Group, number>>,
+  expanded: Readonly<Partial<Record<Group, boolean>>>,
+): Group | null {
+  let start = 0;
+  for (const g of GROUPS) {
+    const n = sizes[g];
+    if (i < start + n) return !expanded[g] && i - start >= GROUP_COLLAPSED ? g : null;
+    start += n;
+  }
+  return null;
+}
+
 /** «ينتظر غيرك»: ما لا تحسمه أنت (رفعتَه، أو خارج دورك)؛ وإلا متأخّرٌ أو لليوم. */
 export function groupOf(it: QueueItem, now: number = Date.now()): Group {
   if (!it.can_settle) return "waiting";

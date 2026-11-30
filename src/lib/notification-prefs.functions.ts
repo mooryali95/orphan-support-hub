@@ -35,7 +35,7 @@ export const MUTABLE_KINDS: Array<{ kind: NotificationKind; label: string; hint:
   {
     kind: "payment_failed",
     label: "تعثّر الدفع",
-    hint: "حين لا تتمّ دفعة — إيقافه قد يُنهي كفالتك دون أن تدري",
+    hint: "حين لا تتمّ دفعة، وإيقافه قد يُنهي كفالتك دون أن تدري",
   },
   {
     kind: "pledge_delivered",

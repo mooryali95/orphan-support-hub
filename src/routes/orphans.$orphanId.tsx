@@ -51,6 +51,7 @@ import { copyOf, defineCopy, placeLabel, useCopy, useLocale } from "@/lib/locale
 import { clearDraft, loadDraft, saveDraft } from "@/lib/sponsor-draft";
 import { trialSlots } from "@/lib/trial-slots";
 import { resolveCountry } from "@/lib/countries";
+import { assertOrphanId } from "@/lib/orphan-id";
 import {
   amountAfterSwitch,
   canPayIn,
@@ -213,8 +214,11 @@ const orphanQuery = (orphanId: string) =>
 
 export const Route = createFileRoute("/orphans/$orphanId")({
   // ملفٌّ غير متاح يُرسم داخل الصفحة (OrphanUnavailable) بطريقٍ إلى الدليل، لا صفحة 404 عامّة.
-  loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(orphanQuery(params.orphanId)),
+  // معرّفٌ ليس uuid (كرموز العرض DEMO-…) يُحسم هنا 404 قبل أن يرمي مدقّق الخادم 500.
+  loader: ({ context, params }) => {
+    assertOrphanId(params.orphanId);
+    return context.queryClient.ensureQueryData(orphanQuery(params.orphanId));
+  },
   head: ({ loaderData, match }) => {
     const l = match.context.locale ?? "ar";
     const c = copyOf(COPY, l);

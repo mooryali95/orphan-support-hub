@@ -7,6 +7,9 @@ export const TODAY_COPY = defineCopy("components/admin/today", {
     lead: "كل ما ينتظر قراراً في قائمةٍ واحدة: الأقدم والحرج أوّلاً، وما رفعتَه بنفسك ينتظر غيرك.",
     leadCountry: "تنبيهات دولتك وتعارضاتها وطابور ربطها، بحسب دورك في فريقها.",
     listLabel: "بنود اليوم",
+    showMore: "عرض المزيد",
+    showMoreCount: (n: number) => `(${n} أخرى)`,
+    showLess: "عرض أقلّ",
     groups: { overdue: "تجاوز مهلته", today: "لليوم", waiting: "ينتظر غيرك" },
     groupHint: {
       overdue:
@@ -151,6 +154,9 @@ export const TODAY_COPY = defineCopy("components/admin/today", {
     leadCountry:
       "Your country's alerts, conflicts and link queue, according to your role on its team.",
     listLabel: "Today's items",
+    showMore: "Show more",
+    showMoreCount: (n: number) => `(${n} more)`,
+    showLess: "Show less",
     groups: { overdue: "Overdue", today: "Today", waiting: "Waiting on someone else" },
     groupHint: {
       overdue:

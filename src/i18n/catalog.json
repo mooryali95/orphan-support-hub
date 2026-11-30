@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6234,
+ "count": 6241,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -10686,6 +10686,28 @@
    "ar": "الخطورة",
    "kind": "text",
    "hash": "312df0e863fa",
+   "file": "src/components/admin/today/copy.ts"
+  },
+  "components/admin/today.showLess": {
+   "en": "Show less",
+   "ar": "عرض أقلّ",
+   "kind": "text",
+   "hash": "e6391c29d035",
+   "file": "src/components/admin/today/copy.ts"
+  },
+  "components/admin/today.showMore": {
+   "en": "Show more",
+   "ar": "عرض المزيد",
+   "kind": "text",
+   "hash": "e806aa86e201",
+   "file": "src/components/admin/today/copy.ts"
+  },
+  "components/admin/today.showMoreCount": {
+   "en": "({0} more)",
+   "ar": "({0} أخرى)",
+   "kind": "template",
+   "params": 1,
+   "hash": "33f90fb879f6",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.shown": {
@@ -37228,6 +37250,13 @@
    "hash": "25225d0dfb4a",
    "file": "src/routes/_authenticated/sponsorships.$sponsorshipId.transfer.tsx"
   },
+  "routes/sso.back": {
+   "en": "Back to home",
+   "ar": "العودة إلى الرئيسية",
+   "kind": "text",
+   "hash": "0b8e23f1f01b",
+   "file": "src/routes/sso.tsx"
+  },
   "routes/sso.failed": {
    "en": "We couldn't complete your sign-in from WAMY's platform.",
    "ar": "تعذّر إكمال الدخول من منصّة الندوة.",
@@ -37262,6 +37291,13 @@
    "ar": "انتهت صلاحية الرابط. الرابط يعمل دقيقتين فقط.",
    "kind": "text",
    "hash": "fca9a7d1b994",
+   "file": "src/routes/sso.tsx"
+  },
+  "routes/sso.reasons.missing": {
+   "en": "This page was opened without a sign-in link. It is a stop on the way in from WAMY's platform, and holds nothing when opened on its own.",
+   "ar": "فُتحت هذه الصفحة بلا رابط دخول. هي محطّةٌ يمرّ بها من يدخل من منصّة الندوة، ولا شيء فيها حين تُفتح وحدها.",
+   "kind": "text",
+   "hash": "0fa6ce149f46",
    "file": "src/routes/sso.tsx"
   },
   "routes/sso.reasons.not_configured": {
@@ -44173,6 +44209,20 @@
    "ar": "لم نجد هذا التبرّع في بيئتك التجريبية.",
    "kind": "text",
    "hash": "59fa7efc7b98",
+   "file": "src/routes/vision.receipt.$id.tsx"
+  },
+  "routes/vision.receipt.missingBack": {
+   "en": "Back to my donations",
+   "ar": "العودة إلى تبرّعاتي",
+   "kind": "text",
+   "hash": "e7b2be31572e",
+   "file": "src/routes/vision.receipt.$id.tsx"
+  },
+  "routes/vision.receipt.missingWhy": {
+   "en": "Receipts here are samples created in your browser when you donate inside the demo; nothing is saved on the server. No receipt with this number exists in this browser yet.",
+   "ar": "الإيصالات هنا نماذجُ تُنشأ في متصفّحك حين تتبرّع داخل العرض، ولا تُحفظ على الخادم. لم يُنشأ إيصالٌ بهذا الرقم في هذا المتصفّح بعد.",
+   "kind": "text",
+   "hash": "6dc349df08b6",
    "file": "src/routes/vision.receipt.$id.tsx"
   },
   "routes/vision.receipt.net": {
