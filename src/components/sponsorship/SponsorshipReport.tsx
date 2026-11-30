@@ -1,6 +1,7 @@
+import { DirIcon } from "@/components/ui/dir-icon";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowRight, Loader2, Printer } from "lucide-react";
+import { Loader2, Printer } from "lucide-react";
 
 import { KahataynMark } from "@/components/brand/KahataynMark";
 import { SampleBadge } from "@/components/impact/SupportImpactParts";
@@ -120,7 +121,7 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
       )}
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link {...backLink} className="inline-flex min-h-11 items-center gap-1 text-sm underline">
-          <ArrowRight className="size-4 ltr:-scale-x-100" aria-hidden="true" />
+          <DirIcon sense="back" kind="arrow" className="size-4" />
           {c.back}
         </Link>
         <div className="flex flex-wrap items-center gap-2">

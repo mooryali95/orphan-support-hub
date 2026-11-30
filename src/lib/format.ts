@@ -42,6 +42,36 @@ export function formatMoneyExact(amount: number | string, currency: string, loca
   return `\u2068${text}\u2069`;
 }
 
+/**
+ * سياسة الأرقام صريحة: «latn» الافتراض الثابت أعلاه، و«arab» اختيارٌ لمطبوعٍ يطلبها.
+ * `exact` يُبقي الكسور كالفاتورة. هذا ما يقرؤه مكوّن `Money` المشترك.
+ */
+export type DigitsPolicy = "latn" | "arab";
+export type MoneyOptions = { exact?: boolean; digits?: DigitsPolicy };
+
+export function formatMoneyWith(
+  amount: number | string | null | undefined,
+  currency: string,
+  locale = "ar",
+  { exact = false, digits = "latn" }: MoneyOptions = {},
+) {
+  if (digits === "latn") {
+    return exact
+      ? formatMoneyExact(Number(amount ?? 0), currency, locale)
+      : formatMoney(amount, currency, locale);
+  }
+  const base = (locale === "ar" ? AR_NUM : locale).split("-u-")[0];
+  const text = new Intl.NumberFormat(`${base}-u-nu-arab`, {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+    ...(exact ? {} : { maximumFractionDigits: 0 }),
+  })
+    .format(Number(amount ?? 0))
+    .replace("US$", "$");
+  return `\u2068${text}\u2069`;
+}
+
 export type CurrencyTotal = { currency: string; amount: number };
 
 /**

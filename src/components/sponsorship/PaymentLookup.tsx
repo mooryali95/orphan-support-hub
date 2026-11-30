@@ -1,9 +1,10 @@
+import { DirIcon } from "@/components/ui/dir-icon";
 import { Link } from "@tanstack/react-router";
 import { useDataFn } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { trialRoute } from "@/lib/trial-gate";
 import { useState } from "react";
-import { ArrowLeft, FileSearch, Loader2 } from "lucide-react";
+import { FileSearch, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -177,7 +178,7 @@ export function PaymentLookup({ admin = false }: { admin?: boolean }) {
               className="inline-flex items-center gap-1 text-sm font-medium text-primary"
             >
               {c.open}
-              <ArrowLeft className="size-4 ltr:-scale-x-100" aria-hidden="true" />
+              <DirIcon sense="forward" kind="arrow" className="size-4" />
             </Link>
           </li>
         </ol>
