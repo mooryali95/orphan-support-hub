@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6210,
+ "count": 6212,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -39714,6 +39714,20 @@
    "ar": "ابدأ من الخريطة ثلاثية الأبعاد",
    "kind": "text",
    "hash": "0a6498c54e38",
+   "file": "src/routes/try.index.tsx"
+  },
+  "routes/try.index.heroNote": {
+   "en": "No file is published before an office check.",
+   "ar": "لا يُنشر ملفٌّ قبل تحقّق المكتب.",
+   "kind": "text",
+   "hash": "803f0585061b",
+   "file": "src/routes/try.index.tsx"
+  },
+  "routes/try.index.heroNoteMore": {
+   "en": "Details",
+   "ar": "التفاصيل",
+   "kind": "text",
+   "hash": "472d6e4b89ab",
    "file": "src/routes/try.index.tsx"
   },
   "routes/try.index.lead": {
