@@ -20,5 +20,6 @@
 
 ## Admin test accounts
 
-- [ ] Add admin-only creation, listing and safe deletion without exposing service credentials.
-- [ ] Add the tool to administration settings and verify security rules and the create/delete flow.
+- [x] Add admin-only creation, listing and safe deletion without exposing service credentials.
+- [x] Add the tool to administration settings and verify security rules with tests.
+- [ ] Click-through check in the preview: blocked because the temporary checking session cannot pass admin two-step verification; needs a signed-in admin.
