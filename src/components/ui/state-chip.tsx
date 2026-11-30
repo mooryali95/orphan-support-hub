@@ -17,9 +17,9 @@ export type ChipTone = "neutral" | "success" | "warning" | "danger" | "info" | "
 const TONE: Record<ChipTone, string> = {
   neutral: "border-border text-muted-foreground",
   success: "border-primary/40 bg-primary/10 text-primary",
-  warning: "border-bridge/60 bg-bridge/10 text-bridge-ink",
+  warning: "border-warning/50 bg-warning/10 text-foreground",
   danger: "border-destructive/40 bg-destructive/10 text-destructive",
-  info: "border-border bg-muted text-foreground",
+  info: "border-info/50 bg-info/10 text-foreground",
   sample: "border-dashed border-bridge/60 text-bridge-ink",
 };
 
@@ -38,7 +38,7 @@ export function StateChip({
     <span
       data-chip={tone}
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
+        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors duration-(--duration-fast) ease-(--ease-standard)",
         TONE[tone],
         className,
       )}

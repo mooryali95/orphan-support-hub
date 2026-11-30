@@ -52,7 +52,7 @@ export function PanelSkeleton({
           key={i}
           className={cn(
             "rounded-2xl",
-            shape === "rows" && "h-16",
+            shape === "rows" && "h-row",
             shape === "cards" && "h-32",
             shape === "block" && "h-48",
           )}
