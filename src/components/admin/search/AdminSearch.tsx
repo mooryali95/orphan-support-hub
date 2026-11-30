@@ -21,6 +21,8 @@ const COPY = defineCopy("components/admin/search", {
     field: "ابحث في الإدارة",
     placeholder: "رمز طفل أو اسمه، بريد كافل، مرجع تحويل…",
     title: "بحثٌ في الإدارة",
+    countryField: "ابحث في ملفات دولتك",
+    countryTitle: "بحثٌ في ملفات دولتك",
     hint: "أطفال، وكفلاء، وكفالات، وتحويلات، بنطاق صلاحيتك. الأسهم للتنقّل وEnter للفتح.",
     short: "اكتب حرفين على الأقلّ.",
     none: "لا نتائج.",
@@ -39,6 +41,8 @@ const COPY = defineCopy("components/admin/search", {
     field: "Search administration",
     placeholder: "Child code or name, sponsor email, transfer reference…",
     title: "Search administration",
+    countryField: "Search your country's files",
+    countryTitle: "Search your country's files",
     hint: "Children, sponsors, sponsorships and transfers, within your access. Arrow keys to move, Enter to open.",
     short: "Type at least two characters.",
     none: "No results.",
@@ -55,6 +59,16 @@ const COPY = defineCopy("components/admin/search", {
   },
 });
 
+/** The field and dialog names for a scope: the whole administration, or one country's files. */
+export function searchLabels(
+  t: { field: string; title: string; countryField: string; countryTitle: string },
+  scope: "admin" | "country",
+) {
+  return scope === "country"
+    ? { field: t.countryField, title: t.countryTitle }
+    : { field: t.field, title: t.title };
+}
+
 const ICONS = { child: Baby, sponsor: UserRound, sponsorship: HandHeart, transfer: Banknote };
 
 /**
@@ -62,8 +76,16 @@ const ICONS = { child: Baby, sponsor: UserRound, sponsorship: HandHeart, transfe
  * `admin_search` (الإدارة كاملة، وفريق الدولة أطفال دوله وحدهم) بحقول القوائم وحدها.
  * الاختيار يُسلَّم للمضيف (`onPick`) ليفتح الشاشة المناسبة.
  */
-export function AdminSearch({ onPick }: { onPick: (hit: SearchHit) => void }) {
+export function AdminSearch({
+  onPick,
+  scope = "admin",
+}: {
+  onPick: (hit: SearchHit) => void;
+  /** `country`: a country team searches its own country's files, so the label says so. */
+  scope?: "admin" | "country";
+}) {
   const t = useCopy(COPY);
+  const label = searchLabels(t, scope);
   const [open, setOpen] = useState(false);
   const [mac, setMac] = useState(false);
   useEffect(() => {
@@ -87,7 +109,7 @@ export function AdminSearch({ onPick }: { onPick: (hit: SearchHit) => void }) {
         className="border-border bg-card text-muted-foreground hover:border-primary/50 focus-visible:ring-ring flex min-h-11 w-full items-center gap-2 rounded-xl border px-3 text-start text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none sm:max-w-md"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate">{t.field}</span>
+        <span className="min-w-0 flex-1 truncate">{label.field}</span>
         <kbd className="border-border bg-secondary hidden rounded-md border px-1.5 py-0.5 font-mono text-[11px] sm:inline">
           <bdi dir="ltr">{mac ? "⌘K" : "Ctrl K"}</bdi>
         </kbd>
@@ -96,6 +118,7 @@ export function AdminSearch({ onPick }: { onPick: (hit: SearchHit) => void }) {
         <DialogContent className="top-[12%] max-w-xl translate-y-0 gap-0 overflow-hidden p-0">
           {open && (
             <Panel
+              scope={scope}
               onPick={(h) => {
                 setOpen(false);
                 onPick(h);
@@ -108,8 +131,15 @@ export function AdminSearch({ onPick }: { onPick: (hit: SearchHit) => void }) {
   );
 }
 
-function Panel({ onPick }: { onPick: (hit: SearchHit) => void }) {
+function Panel({
+  onPick,
+  scope,
+}: {
+  onPick: (hit: SearchHit) => void;
+  scope: "admin" | "country";
+}) {
   const t = useCopy(COPY);
+  const label = searchLabels(t, scope);
   const locale = useLocale();
   const listId = useId();
   const [text, setText] = useState("");
@@ -149,7 +179,7 @@ function Panel({ onPick }: { onPick: (hit: SearchHit) => void }) {
 
   return (
     <>
-      <DialogTitle className="sr-only">{t.title}</DialogTitle>
+      <DialogTitle className="sr-only">{label.title}</DialogTitle>
       <DialogDescription className="sr-only">{t.hint}</DialogDescription>
       <div className="border-border flex items-center gap-2 border-b px-4">
         <Search className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
@@ -161,7 +191,7 @@ function Panel({ onPick }: { onPick: (hit: SearchHit) => void }) {
           aria-expanded={hits.length > 0}
           aria-controls={listId}
           aria-activedescendant={hits.length ? `${listId}-${active}` : undefined}
-          aria-label={t.field}
+          aria-label={label.field}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKey}
@@ -187,7 +217,7 @@ function Panel({ onPick }: { onPick: (hit: SearchHit) => void }) {
         ) : res.isPending ? null : hits.length === 0 ? (
           <p className="text-muted-foreground px-3 py-6 text-center text-sm">{t.none}</p>
         ) : (
-          <ul id={listId} role="listbox" aria-label={t.title}>
+          <ul id={listId} role="listbox" aria-label={label.title}>
             {groups.map((g) => (
               <li key={g.kind} role="presentation" className="mb-2 last:mb-0">
                 <p className="text-muted-foreground px-3 pt-2 pb-1 text-[11px] font-bold">

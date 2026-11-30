@@ -14,7 +14,7 @@ import { defineCopy, useCopy } from "@/lib/locale";
 const COPY = defineCopy("components/impact/ReportForm", {
   ar: {
     uploadFailed: "تعذّر رفع المرفق",
-    empty: "اكتب سطراً واحداً على الأقل — تقرير فارغ لا يُفيد الكافل",
+    empty: "اكتب سطراً واحداً على الأقل، فتقرير فارغ لا يُفيد الكافل",
     sent: "أُرسل التقرير للمراجعة",
     period: "الفترة",
     periodHint: "تقرير واحد لكل فترة. وإعادة الإرسال قبل الاعتماد تستبدل السابق.",
@@ -33,7 +33,7 @@ const COPY = defineCopy("components/impact/ReportForm", {
   },
   en: {
     uploadFailed: "The attachment could not be uploaded",
-    empty: "Write at least one line — an empty report doesn't help the sponsor",
+    empty: "Write at least one line: an empty report doesn't help the sponsor",
     sent: "Report sent for review",
     period: "Period",
     periodHint: "One report per period. Sending again before approval replaces the previous one.",

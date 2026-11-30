@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6205,
+ "count": 6208,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -2184,11 +2184,11 @@
    "file": "src/components/admin/console/RecordsConsole.tsx"
   },
   "components/admin/console/RecordsConsole.simulated": {
-   "en": "{0} — simulated: nothing was sent to the server",
-   "ar": "{0} — محاكاة: لم يُرسل شيء إلى الخادم",
+   "en": "{0} (simulated): nothing was sent to the server",
+   "ar": "{0} (محاكاة): لم يُرسل شيء إلى الخادم",
    "kind": "template",
    "params": 1,
-   "hash": "a480cbcf43a9",
+   "hash": "3b27e1e76f53",
    "file": "src/components/admin/console/RecordsConsole.tsx"
   },
   "components/admin/console/RecordsConsole.sponsor": {
@@ -4276,11 +4276,11 @@
    "file": "src/components/admin/data/copy.ts"
   },
   "components/admin/data.persons.savedAs": {
-   "en": "File {0} saved — {1}",
-   "ar": "حُفظ الملفّ {0} — {1}",
+   "en": "File {0} saved: {1}",
+   "ar": "حُفظ الملفّ {0}: {1}",
    "kind": "template",
    "params": 2,
-   "hash": "0a02ecbd2774",
+   "hash": "7ce3ed7a096f",
    "file": "src/components/admin/data/copy.ts"
   },
   "components/admin/data.persons.synced": {
@@ -9665,11 +9665,11 @@
    "file": "src/components/admin/overview/copy.ts"
   },
   "components/admin/overview.trendTitle": {
-   "en": "Monthly trend — {0}",
-   "ar": "الاتجاه الشهري — {0}",
+   "en": "Monthly trend: {0}",
+   "ar": "الاتجاه الشهري: {0}",
    "kind": "template",
    "params": 1,
-   "hash": "488760a224b4",
+   "hash": "49d625e323e1",
    "file": "src/components/admin/overview/copy.ts"
   },
   "components/admin/overview.trendUnavailable": {
@@ -9875,6 +9875,20 @@
    "kind": "text",
    "hash": "eff4fe336b96",
    "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/search.countryField": {
+   "en": "Search your country's files",
+   "ar": "ابحث في ملفات دولتك",
+   "kind": "text",
+   "hash": "8926a38bf70c",
+   "file": "src/components/admin/search/AdminSearch.tsx"
+  },
+  "components/admin/search.countryTitle": {
+   "en": "Search your country's files",
+   "ar": "بحثٌ في ملفات دولتك",
+   "kind": "text",
+   "hash": "a7105be26408",
+   "file": "src/components/admin/search/AdminSearch.tsx"
   },
   "components/admin/search.failed": {
    "en": "Search failed. Try again.",
@@ -12113,10 +12127,10 @@
    "file": "src/components/brand/SurplusBadge.tsx"
   },
   "components/brand/TrustLine.line": {
-   "en": "A WAMY office checks every file, and your gift is delivered with a document you can see.",
-   "ar": "يتحقّق مكتب الندوة من كل ملف، ويُسلَّم عطاؤك بمستندٍ تراه.",
+   "en": "No file is published before a WAMY office checks it, and your gift is delivered with a document you can see.",
+   "ar": "لا يُنشر ملف قبل أن يتحقّق منه مكتب الندوة، ويُسلَّم عطاؤك بمستندٍ تراه.",
    "kind": "text",
-   "hash": "54ace98e3e1a",
+   "hash": "20f60f4a6091",
    "file": "src/components/brand/TrustLine.tsx"
   },
   "components/desk/data-entry-desk.choose": {
@@ -14295,10 +14309,10 @@
    "file": "src/components/impact/ReportForm.tsx"
   },
   "components/impact/ReportForm.empty": {
-   "en": "Write at least one line — an empty report doesn't help the sponsor",
-   "ar": "اكتب سطراً واحداً على الأقل — تقرير فارغ لا يُفيد الكافل",
+   "en": "Write at least one line: an empty report doesn't help the sponsor",
+   "ar": "اكتب سطراً واحداً على الأقل، فتقرير فارغ لا يُفيد الكافل",
    "kind": "text",
-   "hash": "68f68835583b",
+   "hash": "f675664e1593",
    "file": "src/components/impact/ReportForm.tsx"
   },
   "components/impact/ReportForm.health": {
@@ -15149,10 +15163,10 @@
    "file": "src/components/map/WorldMap.tsx"
   },
   "components/map/WorldMap.introA": {
-   "en": "to see who is waiting for a sponsor there —",
-   "ar": "لترى من ينتظر كافلاً هناك —",
+   "en": "to see who is waiting for a sponsor there:",
+   "ar": "لترى من ينتظر كافلاً هناك:",
    "kind": "text",
-   "hash": "8131dac0481a",
+   "hash": "abe7b32cce21",
    "file": "src/components/map/WorldMap.tsx"
   },
   "components/map/WorldMap.introB": {
@@ -15531,10 +15545,10 @@
    "file": "src/components/matching/SuggestionsPanel.tsx"
   },
   "components/matching/SuggestionsPanel.orderRest": {
-   "en": "— a file with a certified supervisor and documented consent, whose program is actually moving — then those your contribution would complete, then your preferred region, then those waiting longest. It is never ordered by the largest gap first: that buries small gaps however long they wait.",
-   "ar": "— ملفٌّ له مشرفٌ معتمَد وإذنٌ موثَّق يتحرّك برنامجه فعلاً — ثم ما يُكمله اشتراكك، ثم منطقتك المفضّلة، ثم الأقدمُ انتظاراً. ولا يُرتَّب بأكبر ثغرةٍ أولاً: ذاك يدفن صغار الثغرات مهما طال انتظارهم.",
+   "en": "(a file with a certified supervisor and documented consent, whose program is actually moving), then those your contribution would complete, then your preferred region, then those waiting longest. It is never ordered by the largest gap first: that buries small gaps however long they wait.",
+   "ar": "(ملفٌّ له مشرفٌ معتمَد وإذنٌ موثَّق يتحرّك برنامجه فعلاً)، ثم ما يُكمله اشتراكك، ثم منطقتك المفضّلة، ثم الأقدمُ انتظاراً. ولا يُرتَّب بأكبر ثغرةٍ أولاً: ذاك يدفن صغار الثغرات مهما طال انتظارهم.",
    "kind": "text",
-   "hash": "6e91767eed2a",
+   "hash": "94a1f688a857",
    "file": "src/components/matching/SuggestionsPanel.tsx"
   },
   "components/matching/SuggestionsPanel.placeSep": {
@@ -15566,11 +15580,11 @@
    "file": "src/components/matching/SuggestionsPanel.tsx"
   },
   "components/matching/SuggestionsPanel.remaining": {
-   "en": "— {0} still needed",
-   "ar": "— يتبقّى {0}",
+   "en": "· {0} still needed",
+   "ar": "· يتبقّى {0}",
    "kind": "template",
    "params": 1,
-   "hash": "51dfaf874625",
+   "hash": "b059ec6131cd",
    "file": "src/components/matching/SuggestionsPanel.tsx"
   },
   "components/matching/SuggestionsPanel.save": {
@@ -21088,11 +21102,11 @@
    "file": "src/components/support/GivingTrackChoice.tsx"
   },
   "components/support/GivingTrackChoice.monthlyTitle": {
-   "en": "Financial sponsorship — {0}",
-   "ar": "كفالة مادية — {0}",
+   "en": "Financial sponsorship: {0}",
+   "ar": "كفالة مادية: {0}",
    "kind": "template",
    "params": 1,
-   "hash": "df3abc4848b7",
+   "hash": "79c34081364f",
    "file": "src/components/support/GivingTrackChoice.tsx"
   },
   "components/support/MapHallSwitch.hall": {
@@ -31100,10 +31114,10 @@
    "file": "src/lib/office-gap.ts"
   },
   "lib/office-gap.derived": {
-   "en": " — estimate",
-   "ar": " — تقديري",
+   "en": " (estimate)",
+   "ar": " (تقديري)",
    "kind": "text",
-   "hash": "b019eafb029c",
+   "hash": "e720b1e90759",
    "file": "src/lib/office-gap.ts"
   },
   "lib/office-gap.derivedYears": {
@@ -34975,13 +34989,6 @@
    "ar": "العالم كما يتحرّك به عطاؤك",
    "kind": "text",
    "hash": "eebfefee6c40",
-   "file": "src/routes/index.tsx"
-  },
-  "routes/index.hallHero": {
-   "en": "Enter the impact hall",
-   "ar": "ادخل قاعة الأثر",
-   "kind": "text",
-   "hash": "d62f3e545d9a",
    "file": "src/routes/index.tsx"
   },
   "routes/index.hallNote": {
@@ -40064,6 +40071,13 @@
    "hash": "3858fa2d4e65",
    "file": "src/routes/try.office.lazy.tsx"
   },
+  "routes/try.office.title.title": {
+   "en": "Field office: interactive demo",
+   "ar": "المكتب الميداني: عرض تفاعلي",
+   "kind": "text",
+   "hash": "193bd3b87682",
+   "file": "src/routes/try.office.tsx"
+  },
   "routes/try.office.toastNote": {
    "en": "Simulated: on the live platform the decision is logged and the other side is notified",
    "ar": "محاكاة: في الحقيقة يُسجَّل القرار ويُشعَر الطرف الآخر",
@@ -40609,6 +40623,13 @@
    "kind": "text",
    "hash": "d24586b42771",
    "file": "src/routes/try.supervisor.lazy.tsx"
+  },
+  "routes/try.supervisor.title.title": {
+   "en": "Field supervisor: interactive demo",
+   "ar": "المشرف الميداني: عرض تفاعلي",
+   "kind": "text",
+   "hash": "58d0423b064f",
+   "file": "src/routes/try.supervisor.tsx"
   },
   "routes/try.support.pageTitle": {
    "en": "Support from the map · Try the platform",

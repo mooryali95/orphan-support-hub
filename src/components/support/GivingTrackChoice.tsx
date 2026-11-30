@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const COPY = defineCopy("components/support/GivingTrackChoice", {
   ar: {
     legend: "نوع العطاء",
-    monthlyTitle: (whom: string) => `كفالة مادية — ${whom}`,
+    monthlyTitle: (whom: string) => `كفالة مادية: ${whom}`,
     monthlyChild: (name: string) =>
       `مبلغٌ ثابت كلّ شهر لـ${name}، تراه في جدولٍ واحد: متى دُفع، ومتى وصله بمستند.`,
     monthlyPlace: (whom: string) =>
@@ -18,7 +18,7 @@ const COPY = defineCopy("components/support/GivingTrackChoice", {
   },
   en: {
     legend: "Kind of giving",
-    monthlyTitle: (whom: string) => `Financial sponsorship — ${whom}`,
+    monthlyTitle: (whom: string) => `Financial sponsorship: ${whom}`,
     monthlyChild: (name: string) =>
       `A fixed amount every month for ${name}, shown in one table: when it was paid, and when it reached them with a document.`,
     monthlyPlace: (whom: string) =>

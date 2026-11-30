@@ -265,6 +265,34 @@ export function resetGifts(store: Store | null = safe()) {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(TRY_EVENT));
 }
 
+const SEEDED = "try-demo:seeded:v1";
+const SEED_DAYS = 45;
+
+/**
+ * «أثري» لا يُفتح فارغاً في التجربة: أوّل زيارةٍ بلا عطاء تزرع كفالةً نموذجية واحدة لأطول الأطفال
+ * انتظاراً، بدأت قبل شهرٍ ونصف فيظهر لها تقرير شهر. تُزرع مرّة واحدة: من مسح عطاءاته لا تعود إليه.
+ * Returns whether it seeded.
+ */
+export function seedSampleGift(store: Store | null = safe(), now: Date = new Date()): boolean {
+  try {
+    if (!store || store.getItem(SEEDED) || loadGifts(store).length > 0) return false;
+    const child = tryChildrenByWait()[0];
+    if (!child) return false;
+    const g: TryGift = {
+      id: "gift-sample",
+      childId: child.id,
+      amount: Math.min(50, Math.max(5, gapOf(child))),
+      cadence: "monthly",
+      at: new Date(now.getTime() - SEED_DAYS * 86_400_000).toISOString(),
+    };
+    store.setItem(KEY, JSON.stringify([g]));
+    store.setItem(SEEDED, "1");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * the simulated gifts in the shape «أثري» already reads, so the demo shows the real
  * visualisation. A gift starts when it was made; «قدّم شهراً» reads it from a later date, so
