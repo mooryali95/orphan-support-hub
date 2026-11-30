@@ -222,7 +222,7 @@ function NavigationProgress() {
   );
 }
 
-const titleFor = (l: Locale) => `${brandFor(l).name} — ${brandFor(l).slogan}`;
+const titleFor = (l: Locale) => `${brandFor(l).name} · ${brandFor(l).slogan}`;
 const ogLocale = (l: Locale) => (l === "ar" ? "ar_SA" : l === "en" ? "en_US" : l);
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({

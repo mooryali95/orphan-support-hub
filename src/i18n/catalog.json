@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6210,
+ "count": 6211,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -789,13 +789,6 @@
    "ar": "تسجيل الدخول",
    "kind": "text",
    "hash": "807695b36c98",
-   "file": "src/components/SiteHeader.tsx"
-  },
-  "components/SiteHeader.skip": {
-   "en": "Skip to content",
-   "ar": "تخطّي إلى المحتوى",
-   "kind": "text",
-   "hash": "7760059a09d6",
    "file": "src/components/SiteHeader.tsx"
   },
   "components/SiteHeader.sponsor": {
@@ -9876,13 +9869,6 @@
    "hash": "eff4fe336b96",
    "file": "src/components/admin/review/ReviewQueue.tsx"
   },
-  "components/admin/search.countryField": {
-   "en": "Search your country's files",
-   "ar": "ابحث في ملفات دولتك",
-   "kind": "text",
-   "hash": "8926a38bf70c",
-   "file": "src/components/admin/search/AdminSearch.tsx"
-  },
   "components/admin/search.countryTitle": {
    "en": "Search your country's files",
    "ar": "بحثٌ في ملفات دولتك",
@@ -9897,11 +9883,18 @@
    "hash": "71e1170d5dcd",
    "file": "src/components/admin/search/AdminSearch.tsx"
   },
-  "components/admin/search.field": {
-   "en": "Search administration",
-   "ar": "ابحث في الإدارة",
+  "components/admin/search.fieldAll": {
+   "en": "Search all files",
+   "ar": "ابحث في كل الملفات",
    "kind": "text",
-   "hash": "fe056b153d09",
+   "hash": "d33df9a2a270",
+   "file": "src/components/admin/search/AdminSearch.tsx"
+  },
+  "components/admin/search.fieldCountry": {
+   "en": "Search your country's files",
+   "ar": "ابحث في ملفات دولتك",
+   "kind": "text",
+   "hash": "8926a38bf70c",
    "file": "src/components/admin/search/AdminSearch.tsx"
   },
   "components/admin/search.groups.child": {
@@ -10277,44 +10270,44 @@
   },
   "components/admin/today.keys.help": {
    "en": "?: this list",
-   "ar": "? — هذه القائمة",
+   "ar": "?: هذه القائمة",
    "kind": "text",
-   "hash": "f683a68079a6",
+   "hash": "d60cc64b2610",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.keys.move": {
    "en": "j / k or ↓ / ↑: move",
-   "ar": "j / k أو ↓ / ↑ — التنقّل",
+   "ar": "j / k أو ↓ / ↑: التنقّل",
    "kind": "text",
-   "hash": "462693a894b7",
+   "hash": "3eada7cfce64",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.keys.open": {
    "en": "Enter: open the item",
-   "ar": "Enter — افتح البند",
+   "ar": "Enter: افتح البند",
    "kind": "text",
-   "hash": "9e4fd320fd94",
+   "hash": "d77567c3fa34",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.keys.reject": {
    "en": "r: reject with a note",
-   "ar": "r — ارفض بملاحظة",
+   "ar": "r: ارفض بملاحظة",
    "kind": "text",
-   "hash": "06800898c763",
+   "hash": "8fce7879832d",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.keys.search": {
    "en": "/: search",
-   "ar": "/ — البحث",
+   "ar": "/: البحث",
    "kind": "text",
-   "hash": "cb98a5f3b54d",
+   "hash": "ba91a0426ece",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.keys.settle": {
    "en": "a: settle (when you may)",
-   "ar": "a — احسم (حين يحقّ لك)",
+   "ar": "a: احسم (حين يحقّ لك)",
    "kind": "text",
-   "hash": "0f439ba85255",
+   "hash": "f26b772df543",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.kind": {
@@ -14546,6 +14539,13 @@
    "kind": "text",
    "hash": "8c0a4d41b010",
    "file": "src/components/kit/MomentCard.tsx"
+  },
+  "components/kit/SkipLink.skip": {
+   "en": "Skip to content",
+   "ar": "تخطّي إلى المحتوى",
+   "kind": "text",
+   "hash": "7760059a09d6",
+   "file": "src/components/kit/SkipLink.tsx"
   },
   "components/kit/ThemeSwitch.toDark": {
    "en": "Dark appearance",
@@ -22389,6 +22389,13 @@
    "hash": "a7e52b423998",
    "file": "src/components/try/TryHeader.tsx"
   },
+  "components/try/TryHeader.state": {
+   "en": "You are in demo mode: the data are samples and payment is simulated.",
+   "ar": "أنت في الوضع التجريبي: البيانات نموذجية والدفع محاكاة.",
+   "kind": "text",
+   "hash": "b483514a8c59",
+   "file": "src/components/try/TryHeader.tsx"
+  },
   "components/try/TryHeader.subrow": {
    "en": "Demo path",
    "ar": "مسار التجربة",
@@ -23211,10 +23218,24 @@
    "file": "src/components/try/TryRoleHeader.tsx"
   },
   "components/try/TryRoleHeader.real": {
-   "en": "On the live platform:",
-   "ar": "في الحقيقة:",
+   "en": "On the live platform",
+   "ar": "في الحقيقة",
    "kind": "text",
-   "hash": "92698cabfa2e",
+   "hash": "71a5fd77f438",
+   "file": "src/components/try/TryRoleHeader.tsx"
+  },
+  "components/try/TryRoleHeader.sample": {
+   "en": "Sample data:",
+   "ar": "بيانات نموذجية:",
+   "kind": "text",
+   "hash": "dac012e2a7dc",
+   "file": "src/components/try/TryRoleHeader.tsx"
+  },
+  "components/try/TryRoleHeader.sampleLead": {
+   "en": "Fictional names, and every action is simulated in your session, so nothing is charged.",
+   "ar": "أسماءٌ مستعارة، وكلّ فعلٍ محاكاةٌ في جلستك، فلا يُخصم شيء.",
+   "kind": "text",
+   "hash": "00c3e1fe271c",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
   "components/try/TryRoles.eyebrow": {
@@ -23804,10 +23825,10 @@
    "file": "src/components/try/TryVerification.tsx"
   },
   "components/try/TryVerification.sampleLead": {
-   "en": "Five countries with fictional files (DEMO-…) and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
-   "ar": "دولٌ خمس بملفّاتٍ مستعارة (DEMO-…) ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
+   "en": "Five countries with fictional files and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
+   "ar": "دولٌ خمس بملفّاتٍ مستعارة ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
    "kind": "text",
-   "hash": "6db6b79e9cbc",
+   "hash": "fc1e3447d33c",
    "file": "src/components/try/TryVerification.tsx"
   },
   "components/try/story/TryStory.audience.admin": {
@@ -24029,10 +24050,10 @@
    "file": "src/components/try/story/TryStory.tsx"
   },
   "components/try/story/TryStory.sampleLead": {
-   "en": "Salma is a fictional child (DEMO-…). Every action here is simulated in your session only: nothing is charged and no email or notification is sent.",
-   "ar": "سلمى طفلةٌ مستعارة (DEMO-…). كلّ فعلٍ هنا محاكاةٌ في جلستك وحدها: لا يُخصم شيء، ولا يُرسل بريدٌ ولا إشعار.",
+   "en": "Salma is a fictional child. Every action here is simulated in your session only: nothing is charged and no email or notification is sent.",
+   "ar": "سلمى طفلةٌ مستعارة. كلّ فعلٍ هنا محاكاةٌ في جلستك وحدها: لا يُخصم شيء، ولا يُرسل بريدٌ ولا إشعار.",
    "kind": "text",
-   "hash": "2f7f27d09ec5",
+   "hash": "27f665a27f0b",
    "file": "src/components/try/story/TryStory.tsx"
   },
   "components/try/story/TryStory.showMe": {
@@ -34211,13 +34232,6 @@
    "hash": "35183cb08816",
    "file": "src/routes/hall.lazy.tsx"
   },
-  "routes/hall.lazy.gate": {
-   "en": "This is demo mode: everything in the hall is simulated, and nothing is charged.",
-   "ar": "أنت الآن في الوضع التجريبي: كلّ ما في القاعة محاكاة، ولا يُخصم شيء.",
-   "kind": "text",
-   "hash": "e0af7158c70d",
-   "file": "src/routes/hall.lazy.tsx"
-  },
   "routes/hall.lazy.gateReal": {
    "en": "The real journey begins when you register",
    "ar": "الرحلة الحقيقية تبدأ بتسجيلك",
@@ -34233,10 +34247,10 @@
    "file": "src/routes/hall.lazy.tsx"
   },
   "routes/hall.lazy.lead": {
-   "en": "Step into the hall, pick a country on the world map and go in to see how it stands. Choose a kind of support and an amount and watch the impact change in front of you. Then give, see what it does for the country, the region, the group and the child, and finish with a summary of what your own support moved.",
-   "ar": "اختر دولةً من خريطة العالم، ثم نوع العطاء ومقداره، فترى الأثر يتغيّر أمامك على البلد والمنطقة والمجموعة والطفل، وتنتهي بخلاصة ما حرّكه عطاؤك أنت.",
+   "en": "Pick a country on the world map, then a kind of support and an amount, and see what it does for the country and the child. Payment here is simulated and nothing is charged.",
+   "ar": "اختر دولةً من خريطة العالم، ثم نوع العطاء ومقداره، فترى أثره على البلد والطفل. الدفع هنا محاكاة لا يُخصم بها شيء.",
    "kind": "text",
-   "hash": "2f2880e76e7a",
+   "hash": "9ab557d3ae26",
    "file": "src/routes/hall.lazy.tsx"
   },
   "routes/hall.lazy.legend": {
@@ -34251,13 +34265,6 @@
    "ar": "روابط",
    "kind": "text",
    "hash": "2dd29e1732e7",
-   "file": "src/routes/hall.lazy.tsx"
-  },
-  "routes/hall.lazy.liveTag": {
-   "en": "Sample figures (concept preview)",
-   "ar": "أرقام نموذجية (نموذج توضيحي)",
-   "kind": "text",
-   "hash": "f7105a18ca27",
    "file": "src/routes/hall.lazy.tsx"
   },
   "routes/hall.lazy.loader": {
@@ -34318,13 +34325,6 @@
    "hash": "7c781beea72e",
    "file": "src/routes/hall.lazy.tsx"
   },
-  "routes/hall.lazy.preparing": {
-   "en": "Preparing the hall…",
-   "ar": "تُجهَّز القاعة…",
-   "kind": "text",
-   "hash": "6a68826e0e3b",
-   "file": "src/routes/hall.lazy.tsx"
-  },
   "routes/hall.lazy.prev": {
    "en": "Previous screen",
    "ar": "الشاشة السابقة",
@@ -34379,13 +34379,6 @@
    "ar": "مراحل الرحلة",
    "kind": "text",
    "hash": "141f36223b60",
-   "file": "src/routes/hall.lazy.tsx"
-  },
-  "routes/hall.lazy.tag": {
-   "en": "Demo mode",
-   "ar": "الوضع التجريبي",
-   "kind": "text",
-   "hash": "326e22bcff78",
    "file": "src/routes/hall.lazy.tsx"
   },
   "routes/hall.lazy.timeline": {
@@ -36128,6 +36121,13 @@
    "ar": "كلّ ملفٍّ هنا اعتمدته إدارة المنصّة بعد أن وثّقه مكتبٌ للندوة أو شريكٌ ميداني لها",
    "kind": "text",
    "hash": "033fab7b2826",
+   "file": "src/routes/orphans.index.tsx"
+  },
+  "routes/orphans.index.leadEmpty": {
+   "en": "No file is published before a WAMY office or field partner documents it and the administration approves it",
+   "ar": "لا يُنشر ملفٌّ قبل أن يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها ثم تعتمده إدارة المنصّة",
+   "kind": "text",
+   "hash": "3f2c3d7e38cf",
    "file": "src/routes/orphans.index.tsx"
   },
   "routes/orphans.index.male": {
@@ -39354,6 +39354,13 @@
    "hash": "bcfb8f5562db",
    "file": "src/routes/try.decider.lazy.tsx"
   },
+  "routes/try.decider.title.title": {
+   "en": "Decision-maker: interactive demo",
+   "ar": "صاحب القرار: عرض تفاعلي",
+   "kind": "text",
+   "hash": "d4e9d3aa15f4",
+   "file": "src/routes/try.decider.tsx"
+  },
   "routes/try.decider.verified": {
    "en": "of files fully verified",
    "ar": "ملفّات موثّقة كاملاً",
@@ -40311,10 +40318,10 @@
    "file": "src/routes/try.pay_.return.tsx"
   },
   "routes/try.pay.simulated": {
-   "en": "Simulated",
-   "ar": "محاكاة",
+   "en": "Sample data, no charge",
+   "ar": "بياناتٌ نموذجية، بلا خصم",
    "kind": "text",
-   "hash": "51f2358848e1",
+   "hash": "ead78367498b",
    "file": "src/routes/try.pay.tsx"
   },
   "routes/try.pay.startTrial": {

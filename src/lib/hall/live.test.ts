@@ -220,7 +220,7 @@ describe("الأرقام النموذجية تُسمّى نموذجية في ا�
     // and the bar carries the mark on every stage
     const page = readFileSync(join(ROOT, "src/routes/hall.lazy.tsx"), "utf8");
     expect(page).toContain('{ "data-hall-live": "" }');
-    expect(page).toContain("donor ? hc.donor.tag : trying ? c.tag : c.liveTag");
+    expect(page).toContain("const sample = copyOf(HALL_LIVE_COPY, locale).sample;");
   });
 
   it("الدفع والأثر يقولان إنّهما محاكاة، ولا يدّعيان نتيجةً ولا خصماً", () => {

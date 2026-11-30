@@ -12,15 +12,15 @@
 // يصوّر كلّ مسارٍ فاتحاً وداكناً (اللقطة الداكنة تنتهي بـ .dark)، ومعها مسارات
 // /try ما دام وضع التجربة قائماً، وشاشات الأدوار الحقيقية حين E2E_ROLES=1 بعد
 // زرع حساباتها محلياً (node scripts/role-accounts.mjs --seed --verify).
-import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { requireDeps } from "./e2e-deps.mjs";
 import { roleSessions, seedSession, trialPages } from "./e2e-pages.mjs";
 
-const require = createRequire(import.meta.url);
-const { chromium } = require("playwright");
-const { PNG } = require("pngjs");
-const pixelmatch = require("pixelmatch");
+const deps = requireDeps(["playwright", "pngjs", "pixelmatch"]);
+const { chromium } = deps.playwright;
+const { PNG } = deps.pngjs;
+const pixelmatch = deps.pixelmatch;
 
 const BASE = process.env.BASE_URL ?? "http://127.0.0.1:4173";
 const UPDATE = process.argv.includes("--update");
@@ -33,7 +33,9 @@ const SAVE_ALL = process.env.VISUAL_SAVE_ALL === "1";
 // مسارات حقيقية لا تجريبية (لا /try) ولا تحتاج قاعدة بيانات حيّة.
 const PAGES = (
   process.env.VISUAL_PAGES ?? "/,/how-it-works,/organizations,/legal/faq,/auth,/vision"
-).split(",");
+)
+  .split(",")
+  .filter(Boolean);
 const WIDTHS = [360, 390, 1280];
 const THEMES = ["light", "dark"];
 const TRIAL = trialPages();

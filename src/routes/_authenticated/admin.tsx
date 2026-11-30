@@ -266,6 +266,7 @@ function AdminPage() {
         <div className="min-w-0">
           <div className="mb-5">
             <AdminSearch
+              scope="all"
               onPick={(h) => {
                 if (h.kind === "child") setFileId(h.item.id);
                 else if (h.kind === "sponsor") open("sponsors");

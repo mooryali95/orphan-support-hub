@@ -1414,7 +1414,9 @@ export function WorldMap({
                     onPointerEnter={() => prefetchRegions(c.c)}
                   >
                     <g className="map-dot" style={{ ["--i" as string]: i }}>
-                      <circle r={14} className="map-pulse fill-bridge/30" />
+                      {/* a still 28px hit area: the pulse shrinks to 0.6 and must not shrink the target */}
+                      <circle r={14} data-hit className="fill-transparent" />
+                      <circle r={14} className="map-pulse pointer-events-none fill-bridge/30" />
                       <circle r={5} className="fill-bridge stroke-background" strokeWidth={2} />
                     </g>
                   </g>

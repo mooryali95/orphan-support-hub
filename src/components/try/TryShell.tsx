@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { TryHeaderCta, TryModePill, TrySubrow } from "@/components/try/TryHeader";
+import { TryCompactBar, TryHeaderCta, TryModePill, TrySubrow } from "@/components/try/TryHeader";
 import { usePresenting } from "@/components/try/TryRoleChip";
 import { AuthDialog } from "@/components/auth/AuthDialog";
 import { TryJourneyContext, useTryJourney } from "@/components/try/TryRealInvite";
@@ -194,6 +194,7 @@ function TryShellInner() {
       modePill: <TryModePill />,
       cta: <TryHeaderCta />,
       subrow: <TrySubrow hidden={present} />,
+      compact: <TryCompactBar hidden={present} />,
     }),
     [present],
   );
@@ -209,7 +210,7 @@ function TryShellInner() {
         className={
           present
             ? "try-page mx-auto max-w-6xl px-4 pt-10 pb-32"
-            : "try-page mx-auto max-w-6xl px-4 py-10"
+            : "try-page mx-auto max-w-6xl px-4 pt-4 pb-10 sm:pt-10"
         }
       >
         <Outlet />

@@ -231,6 +231,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/e2e/node_modules
         run: |
+          node scripts/e2e-deps.mjs playwright axe-core
           node scripts/serve-worker.mjs > serve.log 2>&1 &
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4173/ && break; sleep 1; done
           npm run test:a11y || { tail -40 serve.log; exit 1; }
@@ -266,6 +267,7 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/e2e/node_modules
           VISUAL_SAVE_ALL: "1"
         run: |
+          node scripts/e2e-deps.mjs playwright pngjs pixelmatch
           node scripts/serve-worker.mjs > serve.log 2>&1 &
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4173/ && break; sleep 1; done
           npm run test:visual || { tail -40 serve.log; exit 1; }
@@ -276,3 +278,76 @@ jobs:
         with:
           name: visual-diff
           path: visual-diff/
+
+  roles-e2e:
+    name: شاشات الأدوار المزروعة وعزل الدول على Supabase محلي
+    runs-on: ubuntu-latest
+    # قاعدة محلية بـ supabase start (Docker على العدّاء)، بلا أيّ سرٍّ خارجي:
+    # المفاتيح من supabase status. scripts/role-accounts.mjs يزرع حساباً لكلّ دور
+    # (admin وsupervisor وdata_entry وviewer وsponsor وغيرها) ويرفض كلّ هدفٍ غير
+    # محلي، ثم --verify يفشل إن ظهرت ملفات دولةٍ أو فريقها لدولةٍ أخرى عبر country_can.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: تركيب الحزم من القفل
+        run: |
+          sed -i 's#https://europe-west1-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/#https://registry.npmjs.org/#g' bun.lock
+          bun install --frozen-lockfile
+          git checkout -- bun.lock
+
+      - name: Supabase محلي بالهجرات
+        run: |
+          # هجرتان مطبّقتان تحملان الإصدار 20261123200000 (موثّق في docs/runbook.ar.md)،
+          # وsupabase start يرفض الإصدار المكرّر. لا نعيد تسميتهما في المستودع لأنهما
+          # مطبّقتان على المشروع الحيّ؛ نفصلهما هنا في نسخة العدّاء وحدها.
+          mv supabase/migrations/20261123200000_network_countries_seed.sql \
+             supabase/migrations/20261123200001_network_countries_seed.sql
+          supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor
+          supabase status -o env \
+            | sed -n 's/^API_URL=/SUPABASE_URL=/p; s/^ANON_KEY=/SUPABASE_PUBLISHABLE_KEY=/p; s/^SERVICE_ROLE_KEY=/SUPABASE_SERVICE_ROLE_KEY=/p' \
+            | tr -d '"' > "$RUNNER_TEMP/sb.env"
+          grep -c . "$RUNNER_TEMP/sb.env" | grep -qx 3 || { echo "مفاتيح Supabase المحلية ناقصة"; exit 1; }
+          while IFS= read -r line; do
+            echo "::add-mask::${line#*=}"
+            echo "$line" >> "$GITHUB_ENV"
+          done < "$RUNNER_TEMP/sb.env"
+
+      - name: زرع حسابات الأدوار وفحص عزل الدول
+        run: npm run seed:roles
+
+      - name: البناء على القاعدة المحلية
+        run: |
+          VITE_SUPABASE_URL="$SUPABASE_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
+            VITE_SUPABASE_PROJECT_ID=local bun run build
+
+      - name: أدوات الاختبار (خارج package.json)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/e2e" --no-save --no-package-lock playwright@1.63.0 axe-core@4.10.2 pngjs@7.0.0 pixelmatch@5.3.0
+          "$RUNNER_TEMP/e2e/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: axe ولقطات لكلّ دور
+        env:
+          NODE_PATH: ${{ runner.temp }}/e2e/node_modules
+          E2E_ROLES: "1"
+          E2E_TRIAL: "0"
+        run: |
+          node scripts/e2e-deps.mjs playwright axe-core pngjs pixelmatch
+          SUPABASE_URL="$SUPABASE_URL" node scripts/serve-worker.mjs > serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4173/ && break; sleep 1; done
+          A11Y_PAGES="/auth" npm run test:a11y || { tail -40 serve.log; exit 1; }
+          VISUAL_PAGES="" VISUAL_OUT=visual-diff-roles npm run test:visual || { tail -40 serve.log; exit 1; }
+
+      - name: لقطات الأدوار عند الفشل
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diff-roles
+          path: visual-diff-roles/

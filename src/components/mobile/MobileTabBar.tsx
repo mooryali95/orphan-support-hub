@@ -69,7 +69,7 @@ export function MobileTabBar() {
   const active = activeTab(tabs, pathname);
   return (
     <>
-      <div aria-hidden="true" className="h-[calc(4rem+env(safe-area-inset-bottom))] md:hidden" />
+      {/* the page's bottom padding (var(--tabbar-h) plus the safe area) is set once in styles.css */}
       <nav
         aria-label={c.nav}
         data-testid="mobile-tab-bar"
@@ -85,7 +85,7 @@ export function MobileTabBar() {
                   to={t.to}
                   aria-current={on ? "page" : undefined}
                   className={cn(
-                    "flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 py-2 text-xs transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex h-[var(--tabbar-h)] min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 py-2 text-xs transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     on ? "font-semibold text-primary" : "text-muted-foreground",
                   )}
                 >

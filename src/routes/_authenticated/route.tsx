@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { exitDemo, isDemoSession } from "@/lib/demo-mode";
 import { trialRoute } from "@/lib/trial-gate";
+import { authSearchFor } from "@/lib/auth-return";
 import type { AppRole } from "@/hooks/useAuth";
 import { LocaleProvider } from "@/lib/locale";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/_authenticated")({
     // الرابط المحمي يحفظ وجهته (UX-09): بعد الدخول يعود إليها لا إلى اللوحة.
     if (error || !data.user) {
       if (isDemoSession()) exitDemo();
-      throw redirect({ to: "/auth", search: { redirect: location.href } });
+      throw redirect({ to: "/auth", search: authSearchFor(location.href) });
     }
     if (location.pathname === "/dashboard" && isDemoSession())
       throw redirect({ to: trialRoute("/try/impact") });

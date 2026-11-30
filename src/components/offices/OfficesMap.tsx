@@ -111,7 +111,7 @@ export function OfficesMap() {
         <a
           href="/hall"
           data-to-hall
-          className="font-bold text-primary underline-offset-4 hover:underline"
+          className="inline-flex min-h-6 items-center font-bold text-primary underline-offset-4 hover:underline"
         >
           {c.toHall}
         </a>
@@ -125,7 +125,7 @@ export function OfficesMap() {
             aria-pressed={category === k}
             onClick={() => setCategory(k)}
             className={cn(
-              "min-h-9 rounded-full border px-3 text-sm transition-colors",
+              "min-h-11 rounded-full border px-3 text-sm transition-colors",
               category === k
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card hover:bg-muted",
@@ -194,7 +194,7 @@ function CountryOffices({ offices }: { offices: PublicOffice[] }) {
               href={o.source_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-1 text-xs text-primary underline-offset-2 hover:underline"
+              className="mt-2 inline-flex min-h-6 items-center gap-1 text-xs text-primary underline-offset-2 hover:underline"
             >
               {c.source(o.source_seen_at ?? "")}
               <ExternalLink className="size-3" aria-hidden="true" />

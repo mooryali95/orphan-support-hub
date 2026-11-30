@@ -45,6 +45,7 @@ const COPY = defineCopy("components/try/TryHeader", {
     start: "ابدأ الرحلة الحقيقية",
     continue: "أكمل إلى رحلتك الحقيقية",
     subrow: "مسار التجربة",
+    state: "أنت في الوضع التجريبي: البيانات نموذجية والدفع محاكاة.",
   },
   en: {
     pill: "Demo",
@@ -64,6 +65,7 @@ const COPY = defineCopy("components/try/TryHeader", {
     start: "Start the real journey",
     continue: "Continue to your real journey",
     subrow: "Demo path",
+    state: "You are in demo mode: the data are samples and payment is simulated.",
   },
 });
 
@@ -141,14 +143,18 @@ export function TryModePill() {
 export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
   const c = useCopy(COPY);
   const { registered, register } = useTryJourney();
+  const text = registered ? c.continue : c.start;
+  // in the phone bar, beside the logo and the trial pill, the label is read but not drawn below
+  // 420px: the arrow alone keeps a 44px target and the bar never scrolls sideways
   const label = (
     <>
-      {registered ? c.continue : c.start}
+      {inRow ? <span className="max-[419px]:sr-only">{text}</span> : text}
       <ArrowLeft className="ltr:-scale-x-100" aria-hidden="true" />
     </>
   );
+  // في شريط الهاتف الواحد (٤٤ بكسل) الزرّ بارتفاعه كاملاً: هدف الفعل الأساسي ٤٤ بكسل
   const cls = inRow
-    ? "h-8 shrink-0 px-3 text-xs whitespace-nowrap sm:hidden"
+    ? "h-11 shrink-0 px-3 text-xs min-w-11 whitespace-nowrap max-[419px]:px-0 sm:hidden"
     : "hidden min-h-11 whitespace-nowrap sm:inline-flex";
   return registered ? (
     <Button asChild size={inRow ? "sm" : "default"} className={cls}>
@@ -182,12 +188,36 @@ export function TrySubrow({ hidden }: { hidden?: boolean }) {
       data-try-subrow
       role="navigation"
       aria-label={c.subrow}
-      className="border-b border-bridge/30 bg-background print:hidden"
+      className="hidden border-b border-bridge/30 bg-background sm:block print:hidden"
     >
       <div className="mx-auto flex h-10 max-w-6xl items-center gap-3 px-4 text-sm">
         {role ? <TryRoleChip role={role} /> : <TryJourneyRail className="min-w-0 flex-1" />}
         <TryHeaderCta inRow />
       </div>
     </div>
+  );
+}
+
+/**
+ * شريط الهاتف الواحد (تحت `sm`): الخطوة أو الدور والزرّ الواحد داخل الرأس نفسه بارتفاع ٤٤
+ * بكسل، بدل رأسٍ وصفٍّ ثانٍ؛ ومعهما تسميةٌ مخفية بصرياً تقول لقارئ الشاشة إنّها تجربة.
+ */
+export function TryCompactBar({ hidden }: { hidden?: boolean }) {
+  const c = useCopy(COPY);
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const role = roleOf(path);
+  return (
+    <>
+      <span className="sr-only" data-trial-state>
+        {c.state}
+      </span>
+      {!hidden &&
+        (role ? (
+          <TryRoleChip role={role} />
+        ) : (
+          <TryJourneyRail compact className="min-w-0 flex-1" />
+        ))}
+      <TryHeaderCta inRow />
+    </>
   );
 }
