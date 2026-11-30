@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6211,
+ "count": 6212,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -36826,6 +36826,13 @@
    "ar": "وصلت بلاغاتٌ كثيرة الآن. حاول بعد قليل.",
    "kind": "text",
    "hash": "b7ce32c86e9c",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.responseTimes": {
+   "en": "Response times for reports: pending WAMY confirmation.",
+   "ar": "أزمنة الاستجابة للبلاغات: بانتظار اعتماد الندوة.",
+   "kind": "text",
+   "hash": "c20063355b51",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.sending": {

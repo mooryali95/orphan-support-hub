@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { DemoCode } from "@/components/DemoCode";
 import { Check, ImageIcon, Send, StickyNote, Video, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -223,7 +224,7 @@ function ChildPicker({
     return (
       <div className="flex min-h-11 items-center gap-2 rounded-xl border border-border bg-secondary/40 px-3 text-sm">
         <bdi dir="ltr" className="font-mono text-xs">
-          {value.code}
+          <DemoCode code={value.code} />
         </bdi>
         <span className="min-w-0 flex-1 truncate font-bold">
           <bdi dir="auto">{value.display_name}</bdi>
@@ -263,7 +264,7 @@ function ChildPicker({
                 className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-start text-sm hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
               >
                 <bdi dir="ltr" className="font-mono text-xs text-muted-foreground">
-                  {k.code}
+                  <DemoCode code={k.code} />
                 </bdi>
                 <span className="min-w-0 flex-1 truncate">
                   <bdi dir="auto">{k.display_name}</bdi>

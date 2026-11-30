@@ -1,5 +1,6 @@
 import { createLazyFileRoute } from "@tanstack/react-router";
 import { Check, RotateCcw, ShieldCheck } from "lucide-react";
+import { displayCode } from "@/lib/demo-label";
 import { toast } from "sonner";
 
 import { CycleOfficeTask } from "@/components/try/TryCycleTasks";
@@ -168,7 +169,7 @@ function TryOffice() {
                       · {o.org} · {countryName(o.country ?? "", locale)}
                     </span>
                     <span className="block text-xs text-muted-foreground tabular-nums">
-                      {o.code} · {t.docs(o.verification.documents)}
+                      {displayCode(o.code, locale)} · {t.docs(o.verification.documents)}
                     </span>
                   </span>
                   {d ? (

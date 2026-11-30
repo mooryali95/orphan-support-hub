@@ -14,6 +14,7 @@ import { getGuardianChildren } from "@/lib/guardian.functions";
 import { readLang, saveLang, type Lang } from "@/lib/i18n";
 import { getGuardianWorkspace } from "@/lib/impact.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { displayCode } from "@/lib/demo-label";
 
 export const GUARDIAN_COPY = defineCopy("components/guardian/GuardianBoard", {
   ar: {
@@ -179,7 +180,7 @@ export function GuardianBoard({
                         </h2>
                         <Badge variant="secondary">{c.status[o.status] ?? o.status}</Badge>
                         <bdi dir="ltr" className="text-xs tabular-nums text-muted-foreground">
-                          {o.code}
+                          {displayCode(o.code, locale)}
                         </bdi>
                       </div>
                       <p className="mt-1 text-xs tabular-nums text-muted-foreground">

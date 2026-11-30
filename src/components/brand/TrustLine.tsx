@@ -20,7 +20,10 @@ export function TrustLine({ className }: { className?: string }) {
   return (
     <p
       data-trust-line
-      className={cn("text-center text-xs leading-5 text-balance text-muted-foreground", className)}
+      className={cn(
+        "text-center text-[13px] leading-6 text-balance text-muted-foreground",
+        className,
+      )}
     >
       {/* inline so a wrapped line keeps the seal against its first word */}
       <VerifiedSeal level="primary" size="xs" className="me-1.5 inline-block align-[-0.25em]" />

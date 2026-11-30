@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { DemoCode } from "@/components/DemoCode";
 import { useServerFn } from "@tanstack/react-start";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -476,7 +477,7 @@ export function PersonForm({ shared }: { shared: Shared }) {
                   <p className="font-semibold">
                     <bdi>{d.name}</bdi> ·{" "}
                     <bdi dir="ltr" className="text-muted-foreground">
-                      {d.code}
+                      <DemoCode code={d.code} />
                     </bdi>
                   </p>
                   <p className="mt-1 flex flex-wrap gap-1.5">
@@ -542,7 +543,9 @@ export function PersonForm({ shared }: { shared: Shared }) {
                   <bdi>{p.name}</bdi>
                 </p>
                 <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                  <bdi dir="ltr">{p.code}</bdi>
+                  <bdi dir="ltr">
+                    <DemoCode code={p.code} />
+                  </bdi>
                   <Pill tone="quiet">{ORPHAN_STATUS_LABELS[p.status] ?? p.status}</Pill>
                   {p.region && <span>{p.region}</span>}
                   {p.synced_source && <Pill tone="wine">{t.synced(p.synced_source)}</Pill>}

@@ -37,6 +37,7 @@ import { Button } from "@/components/ui/button";
 import { useDemo } from "@/lib/demo-mode";
 import { formatMoney } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { displayCode } from "@/lib/demo-label";
 import { localTryChild, TRY_CURRENCY, TRY_STORY } from "@/lib/try-demo";
 import {
   clampStep,
@@ -746,7 +747,7 @@ function SponsorStage() {
     <Frame className="max-w-xl">
       <p className="text-xl font-bold">{c.name}</p>
       <p className="text-muted-foreground mt-1 text-sm">
-        {c.country} · {c.stage} · <bdi dir="ltr">{c.code}</bdi>
+        {c.country} · {c.stage} · <bdi dir="auto">{displayCode(c.code, locale)}</bdi>
       </p>
       <div className="mt-3">
         <VerificationBadge orphanId={STORY_ID} />

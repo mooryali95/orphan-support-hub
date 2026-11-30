@@ -24,6 +24,7 @@ const COPY = defineCopy("routes/safeguarding", {
     officerPending:
       "لم تُسمِّ الندوة مسؤول حماية الطفل بعد. والبلاغات تصل إلى فريق الإدارة حتى يُسمّى.",
     officerNamed: "يتلقّى البلاغات ويتابعها:",
+    responseTimes: "أزمنة الاستجابة للبلاغات: بانتظار اعتماد الندوة.",
     concern: "ما الذي يقلقك؟",
     concernHint: "صف ما حدث ومتى وأين بقدر ما تعرف. 20 حرفاً على الأقل.",
     childRef: "رمز ملفّ الطفل أو رابط صفحته (اختياري)",
@@ -48,6 +49,7 @@ const COPY = defineCopy("routes/safeguarding", {
     officerPending:
       "WAMY has not named its safeguarding officer yet. Until it does, reports go to the admin team.",
     officerNamed: "Receives and follows up reports:",
+    responseTimes: "Response times for reports: pending WAMY confirmation.",
     concern: "What worries you?",
     concernHint:
       "Describe what happened, when and where, as far as you know. At least 20 characters.",
@@ -165,6 +167,10 @@ function Safeguarding() {
           ) : (
             <p className="mt-1 text-sm text-muted-foreground">{c.officerPending}</p>
           )}
+          {/* no promised durations until WAMY approves them */}
+          <p className="mt-2 text-sm text-muted-foreground" data-response-times>
+            {c.responseTimes}
+          </p>
         </section>
 
         {state === "sent" ? (
