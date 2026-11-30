@@ -12,6 +12,12 @@ import { safeNext } from "@/lib/sso/launch-token";
 import { checkSsoNonce } from "@/lib/sso/nonce.functions";
 import { useServerFn } from "@tanstack/react-start";
 
+// the head's title alone stays in the route's first chunk; the page copy loads with the page
+const HEAD = defineCopy("routes/sso.head", {
+  ar: { title: "الدخول من منصّة الندوة" },
+  en: { title: "Sign in from WAMY" },
+});
+
 const COPY = defineCopy("routes/sso", {
   ar: {
     title: "الدخول من منصّة الندوة",
@@ -68,7 +74,7 @@ export const Route = createFileRoute("/sso")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).title, false, l) },
+        { title: pageTitle(copyOf(HEAD, l).title, false, l) },
         { name: "robots", content: "noindex" },
       ],
     };

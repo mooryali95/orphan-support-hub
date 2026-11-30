@@ -885,6 +885,7 @@ function OrphanDetail() {
           يُبقي الفعل حاضراً ويقفز إليه. يُخفى على الشاشات الكبيرة حيث
           النموذج مثبّت في العمود الجانبي أصلاً. */}
       <SponsorCtaPanel
+        subject={orphan.id}
         className={cn("sticky", ABOVE_TAB_BAR)}
         label={t.support(isolate(orphan.display_name))}
         verifying={verifying}

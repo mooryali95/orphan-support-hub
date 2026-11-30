@@ -15,6 +15,8 @@ import { countryName } from "@/lib/countries";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { resolveAlert, resolveConflict } from "@/lib/golden-record.functions";
 import { useCopy, useLocale } from "@/lib/locale";
+import { DemoCode } from "@/components/DemoCode";
+import { isDemoCode } from "@/lib/demo-label";
 
 import { TODAY_COPY } from "./copy";
 
@@ -344,11 +346,15 @@ export function Head({ item }: { item: QueueItem }) {
         )}
       </SheetTitle>
       <SheetDescription>
-        {item.title ? <bdi dir="ltr">{item.title}</bdi> : t.countryWide}
+        {item.title ? <DemoCode code={item.title} /> : t.countryWide}
         {item.subtitle ? (
           <>
             {" · "}
-            <bdi dir="auto">{item.subtitle}</bdi>
+            {isDemoCode(item.subtitle) ? (
+              <DemoCode code={item.subtitle} />
+            ) : (
+              <bdi dir="auto">{item.subtitle}</bdi>
+            )}
           </>
         ) : null}
         {item.country_code ? ` · ${countryName(item.country_code, locale)}` : null}

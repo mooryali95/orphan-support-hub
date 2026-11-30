@@ -19,7 +19,7 @@ export const Route = createFileRoute("/vision/receipt/$id")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).title, false, l) },
+        { title: pageTitle(copyOf(HEAD, l).title, false, l) },
         { name: "robots", content: "noindex" },
       ],
     };
@@ -29,6 +29,12 @@ export const Route = createFileRoute("/vision/receipt/$id")({
       <Receipt />
     </VisionStoreProvider>
   ),
+});
+
+// the head's title alone stays in the route's first chunk; the page copy loads with the page
+const HEAD = defineCopy("routes/vision.receipt.head", {
+  ar: { title: "إيصال تبرّع" },
+  en: { title: "Donation receipt" },
 });
 
 const COPY = defineCopy("routes/vision.receipt", {

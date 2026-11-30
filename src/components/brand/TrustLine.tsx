@@ -15,7 +15,14 @@ const COPY = defineCopy("components/brand/TrustLine", {
  * سطر الثقة بجوار الزر الرئيسي: من يتحقّق وكيف يصل المال، بالختم في مقاسه السطري. يصف قواعد المنصّة
  * لا اعتماداً ولا تدقيقاً خارجياً، والختم زخرفيّ لأن النص يحمل المعنى.
  */
-export function TrustLine({ className }: { className?: string }) {
+export function TrustLine({
+  className,
+  subject,
+}: {
+  className?: string;
+  /** the record the line sits on: a sample or empty one shows no seal */
+  subject?: string | null;
+}) {
   const c = useCopy(COPY);
   return (
     <p
@@ -26,7 +33,12 @@ export function TrustLine({ className }: { className?: string }) {
       )}
     >
       {/* inline so a wrapped line keeps the seal against its first word */}
-      <VerifiedSeal level="primary" size="xs" className="me-1.5 inline-block align-[-0.25em]" />
+      <VerifiedSeal
+        level="primary"
+        size="xs"
+        {...(subject !== undefined ? { subject } : {})}
+        className="me-1.5 inline-block align-[-0.25em]"
+      />
       {c.line}
     </p>
   );

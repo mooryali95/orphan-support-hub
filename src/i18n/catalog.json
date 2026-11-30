@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6242,
+ "count": 6244,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -37280,6 +37280,13 @@
    "hash": "daaa1b0534d3",
    "file": "src/routes/sso.tsx"
   },
+  "routes/sso.head.title": {
+   "en": "Sign in from WAMY",
+   "ar": "الدخول من منصّة الندوة",
+   "kind": "text",
+   "hash": "421563bb5bf6",
+   "file": "src/routes/sso.tsx"
+  },
   "routes/sso.reasons.email_unconfirmed": {
    "en": "This email is registered here but not confirmed. Confirm it, then sign in from the WAMY platform.",
    "ar": "البريد مسجّلٌ هنا ولم يوثَّق بعد. وثّقه أوّلاً ثم ادخل من منصّة الندوة.",
@@ -44196,6 +44203,13 @@
    "ar": "المبلغ",
    "kind": "text",
    "hash": "550cc7896881",
+   "file": "src/routes/vision.receipt.$id.tsx"
+  },
+  "routes/vision.receipt.head.title": {
+   "en": "Donation receipt",
+   "ar": "إيصال تبرّع",
+   "kind": "text",
+   "hash": "111bc4199fe7",
    "file": "src/routes/vision.receipt.$id.tsx"
   },
   "routes/vision.receipt.invoice": {
