@@ -89,7 +89,7 @@ function block(mode: "light" | "dark") {
 
 /** متغيّرات CSS للوضعين — تُحقن في <head> قبل أوّل رسم. و`.theme-light` يثبّت الفاتح
  * لجزءٍ من الصفحة مهما كان المظهر (صفحات الشريك في /vision). */
-export const BRAND_CSS = `:root{${block("light")}}.dark{${block("dark")}}.theme-light{${block("light")}color-scheme:light}`;
+export const BRAND_CSS = `:root{${block("light")}}.dark{${block("dark")}}.theme-light{${block("light")}color-scheme:light}@media (prefers-color-scheme:dark){:root.theme-auto{${block("dark")}}:root.theme-auto .theme-light{${block("light")}color-scheme:light}}`;
 
 /** لون شريط المتصفّح على الجوال. */
 export const THEME_COLOR = COLORS.light.green;

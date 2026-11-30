@@ -2,7 +2,7 @@ import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { defineCopy, useCopy } from "@/lib/locale";
-import { applyTheme, type Theme } from "@/lib/theme";
+import { applyTheme, currentTheme, type Theme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/kit/ThemeSwitch", {
@@ -15,7 +15,7 @@ export function ThemeSwitch({ className, withLabel }: { className?: string; with
   const c = useCopy(COPY);
   const [theme, setTheme] = useState<Theme>("light");
   useEffect(() => {
-    setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
+    setTheme(currentTheme());
   }, []);
   const dark = theme === "dark";
   return (

@@ -108,23 +108,24 @@ export function InstitutionLockup({
     <span
       className={cn("flex items-center", sm ? "gap-2 sm:gap-3" : "gap-2.5 sm:gap-3.5", className)}
     >
-      {/* one structure on every width: the owner's plate, scaled down on phones, never swapped
-          for a text substitute; the logo's alt text carries the owner's full name */}
+      {/* below sm the small lockup is the owner's name as text (OwnerLine), never a plate scaled
+          into a cropped glyph; from sm up the full plate, gold hairline and product mark */}
+      {sm && <OwnerLine compact onDark={onDark} className="sm:hidden" />}
       <OwnerLogoPlate
-        className={cn("shrink-0", sm ? "px-1.5 py-1 sm:px-2" : "px-2 py-1")}
-        logoClassName={sm ? "h-5 w-auto max-w-none sm:h-8" : "h-8 w-auto max-w-none sm:h-10"}
+        className={cn("shrink-0", sm ? "px-2 py-1 max-sm:hidden" : "px-2 py-1")}
+        logoClassName={sm ? "h-8 w-auto max-w-none" : "h-8 w-auto max-w-none sm:h-10"}
       />
       <span
         aria-hidden="true"
         className={cn(
-          sm ? "h-6 w-px shrink-0 sm:mx-1 sm:h-7" : "mx-1 h-7 w-px shrink-0",
+          sm ? "mx-1 h-7 w-px shrink-0 max-sm:hidden" : "mx-1 h-7 w-px shrink-0",
           onDark ? "bg-white/40" : "bg-[color:var(--gold)]/60",
         )}
       />
       <KahataynMark
         compact
         tone={onDark ? "white" : "color"}
-        className={cn("w-auto shrink-0", sm ? "h-6 sm:h-7" : "h-7 sm:h-8")}
+        className={cn("w-auto shrink-0", sm ? "h-7 max-sm:hidden" : "h-7 sm:h-8")}
       />
       <span
         className={cn(
