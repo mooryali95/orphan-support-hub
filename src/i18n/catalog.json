@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6000,
+ "count": 6041,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -7760,6 +7760,298 @@
    "kind": "text",
    "hash": "bef9adb4db84",
    "file": "src/components/admin/decisions/copy.ts"
+  },
+  "components/admin/governance.action": {
+   "en": "Action",
+   "ar": "الفعل",
+   "kind": "text",
+   "hash": "990bd55eae79",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.any": {
+   "en": "All",
+   "ar": "الكلّ",
+   "kind": "text",
+   "hash": "5d0d43bf584a",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.auditEmpty": {
+   "en": "No lines match these filters.",
+   "ar": "لا سطور تطابق هذه المرشّحات.",
+   "kind": "text",
+   "hash": "e1d491c8a2b7",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.auditLead": {
+   "en": "Every audit_log line with who did what and when. Admins only; details come from an allowlist, with no field values and no free notes.",
+   "ar": "كلّ سطرٍ في audit_log بمن فعل وماذا ومتى. للإدارة وحدها، والتفاصيل من قائمةٍ مسموحة: لا قيم حقولٍ ولا ملاحظات حرّة.",
+   "kind": "text",
+   "hash": "da413b55774d",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.auditTitle": {
+   "en": "Audit log",
+   "ar": "سجلّ التدقيق",
+   "kind": "text",
+   "hash": "327147c49633",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.back": {
+   "en": "Back",
+   "ar": "رجوع",
+   "kind": "text",
+   "hash": "af5a3761b8f5",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.children": {
+   "en": "Files touched by the change",
+   "ar": "ملفّات يمسّها التغيير",
+   "kind": "text",
+   "hash": "d9a353d5b1d0",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.clear": {
+   "en": "Clear filters",
+   "ar": "امسح المرشّحات",
+   "kind": "text",
+   "hash": "f8c2389691f1",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.colDetail": {
+   "en": "Details",
+   "ar": "التفاصيل",
+   "kind": "text",
+   "hash": "472d6e4b89ab",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.colOn": {
+   "en": "On",
+   "ar": "على",
+   "kind": "text",
+   "hash": "8520ff91060e",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.colWhat": {
+   "en": "Action",
+   "ar": "الفعل",
+   "kind": "text",
+   "hash": "990bd55eae79",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.colWhen": {
+   "en": "When",
+   "ar": "الوقت",
+   "kind": "text",
+   "hash": "0f3617d403a1",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.colWho": {
+   "en": "Actor",
+   "ar": "المنفّذ",
+   "kind": "text",
+   "hash": "484ea063b664",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.commit": {
+   "en": "Save mode",
+   "ar": "احفظ الوضع",
+   "kind": "text",
+   "hash": "4dcd2fb3c18c",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.country": {
+   "en": "Country",
+   "ar": "الدولة",
+   "kind": "text",
+   "hash": "6660428bf8fb",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.disagreements": {
+   "en": "Differences opened for review",
+   "ar": "فروقٌ ستُفتح للمراجعة",
+   "kind": "text",
+   "hash": "e51db229e85f",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.entity": {
+   "en": "Entity",
+   "ar": "الكيان",
+   "kind": "text",
+   "hash": "ba20b1cd2033",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.files": {
+   "en": "Country files",
+   "ar": "ملفّات الدولة",
+   "kind": "text",
+   "hash": "61481e45e798",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.fourEyes": {
+   "en": "A critical change is never settled by its uploader, and admins are not exempt: another admin or the country supervisor approves it.",
+   "ar": "التغيير الحرج لا يُحسم ممّن رفعه، والإدارة ليست مستثناة: يعتمده مديرٌ آخر أو مشرف الدولة.",
+   "kind": "text",
+   "hash": "a0396f48713f",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.groupsTitle": {
+   "en": "Owner and verifier per group",
+   "ar": "المالك والمؤكِّد لكلّ مجموعة",
+   "kind": "text",
+   "hash": "b42ed5f33e7f",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.holds": {
+   "en": "Critical changes awaiting human approval",
+   "ar": "تغييرات حرجة تنتظر اعتماداً بشرياً",
+   "kind": "text",
+   "hash": "7b79e29fc4d6",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.noChanges": {
+   "en": "No group changes owner and no differences open.",
+   "ar": "لا تتغيّر ملكية أيّ مجموعة ولا تُفتح فروق.",
+   "kind": "text",
+   "hash": "b299da8216d3",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.ownerMove": {
+   "en": "Owner: {0} → {1}",
+   "ar": "المالك: {0} ← {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "88f62c5b698f",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.ownerStays": {
+   "en": "Owner: {0}",
+   "ar": "المالك: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "8749e0662721",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.period": {
+   "en": "Period",
+   "ar": "المدّة",
+   "kind": "text",
+   "hash": "1714876cc532",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.sample": {
+   "en": "Sample: simulated",
+   "ar": "عيّنة: محاكاة",
+   "kind": "text",
+   "hash": "5337649be0ae",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.shadowFirst": {
+   "en": "Activation follows shadow. Move the country to shadow first, review its differences, then come back to activate.",
+   "ar": "التفعيل يأتي بعد الظلّ. انقل الدولة إلى الظلّ أولاً، وراجع الفروق فيه، ثم عُد للتفعيل.",
+   "kind": "text",
+   "hash": "8246efa883c1",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.simLead": {
+   "en": "A read only simulation: counts from stored observations, with no names and no values. Nothing changes until you confirm.",
+   "ar": "محاكاةٌ تقرأ ولا تكتب: أعدادٌ من الملاحظات المخزّنة، بلا اسمٍ ولا قيمة. لا يتغيّر شيءٌ حتى تؤكّد.",
+   "kind": "text",
+   "hash": "9712fef618a7",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.simTitle": {
+   "en": "What changes if this mode is saved",
+   "ar": "ما سيتغيّر لو حُفظ هذا الوضع",
+   "kind": "text",
+   "hash": "33b6e873b180",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.simulate": {
+   "en": "Simulate what changes",
+   "ar": "حاكِ ما سيتغيّر",
+   "kind": "text",
+   "hash": "1b5821e29f30",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.simulating": {
+   "en": "Simulating…",
+   "ar": "تجري المحاكاة…",
+   "kind": "text",
+   "hash": "156017fbdea6",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.stepOf": {
+   "en": "Step {0} of {1}",
+   "ar": "الخطوة {0} من {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "7ccb7f09819a",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.steps.0": {
+   "en": "Choose mode",
+   "ar": "اختر الوضع",
+   "kind": "text",
+   "hash": "0ab74a6a0337",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.steps.1": {
+   "en": "Simulate impact",
+   "ar": "حاكِ الأثر",
+   "kind": "text",
+   "hash": "8f7a80b44fa9",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.steps.2": {
+   "en": "Confirm",
+   "ar": "أكّد",
+   "kind": "text",
+   "hash": "e9465eeb3367",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.system": {
+   "en": "System",
+   "ar": "النظام",
+   "kind": "text",
+   "hash": "a25e96c08b23",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.typeCode": {
+   "en": "Type the country code {0} to confirm activation",
+   "ar": "اكتب رمز الدولة {0} لتأكيد التفعيل",
+   "kind": "template",
+   "params": 1,
+   "hash": "9e0062dc3c00",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.unchanged": {
+   "en": "Same mode: nothing is re-evaluated; only the platform and stale period are saved.",
+   "ar": "الوضع نفسه: لا يُعاد تقييم شيء، ويُحفظ المصدر ومدّة التقادم وحدهما.",
+   "kind": "text",
+   "hash": "8fc48023e658",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.updates": {
+   "en": "Automatic non-critical updates",
+   "ar": "تحديثاتٌ تلقائية غير حرجة",
+   "kind": "text",
+   "hash": "f40607d8e64b",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.verifier": {
+   "en": "Verifier: {0}",
+   "ar": "المؤكِّد: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "8bf83182b891",
+   "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/governance.withoutOffice": {
+   "en": "No office observation",
+   "ar": "بلا ملاحظةٍ من المكتب",
+   "kind": "text",
+   "hash": "b19e8e5bad06",
+   "file": "src/components/admin/governance/copy.ts"
   },
   "components/admin/overview.attentionAll": {
    "en": "All items ({0})",

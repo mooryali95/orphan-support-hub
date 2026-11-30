@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useDataFn, useDataKey } from "@/lib/data-port";
-import { Button } from "@/components/ui/button";
 import { authorityNow, type CountryHealth, type OfficeMode } from "@/lib/golden-record";
 import { setCountrySource } from "@/lib/golden-record.functions";
 import { useCopy } from "@/lib/locale";
@@ -10,6 +9,8 @@ import { cn } from "@/lib/utils";
 import { ACCENT, CARD, Field, SELECT } from "../shared";
 import { SOURCES_COPY } from "../sources-copy";
 import { useErr } from "./shared";
+import { ActivationWizard } from "../../governance/ActivationWizard";
+import { reachableModes } from "@/lib/governance";
 
 const MODES: OfficeMode[] = ["none", "shadow", "active"];
 
@@ -44,6 +45,7 @@ export function ModeControl({ row }: { row: CountryHealth }) {
     mode !== row.office_mode ||
     (mode !== "none" && source !== (row.office_source ?? "")) ||
     Number(days) !== row.stale_after_days;
+  const reachable = reachableModes(row.office_mode);
   const daysOk = /^\d+$/.test(days) && Number(days) >= 30 && Number(days) <= 730;
 
   return (
@@ -60,7 +62,8 @@ export function ModeControl({ row }: { row: CountryHealth }) {
             className={cn(
               "flex min-h-11 cursor-pointer gap-3 rounded-xl border p-3 text-sm",
               mode === x ? "border-primary bg-primary/5" : "border-border",
-              x !== "none" && noPlatform && "cursor-not-allowed opacity-50",
+              ((x !== "none" && noPlatform) || !reachable.includes(x)) &&
+                "cursor-not-allowed opacity-50",
             )}
           >
             <input
@@ -68,7 +71,7 @@ export function ModeControl({ row }: { row: CountryHealth }) {
               name="office-mode"
               value={x}
               checked={mode === x}
-              disabled={x !== "none" && noPlatform}
+              disabled={(x !== "none" && noPlatform) || !reachable.includes(x)}
               onChange={() => setMode(x)}
               style={ACCENT}
               className="mt-1"
@@ -113,18 +116,16 @@ export function ModeControl({ row }: { row: CountryHealth }) {
         </Field>
       </div>
       <Matrix mode={mode} />
-      <Button
-        type="button"
-        className="mt-4 min-h-11"
-        disabled={!dirty || !daysOk || (mode !== "none" && !source) || m.isPending}
-        onClick={() => {
-          if (mode === "active" && row.office_mode !== "active" && !window.confirm(c.confirmActive))
-            return;
-          m.mutate();
-        }}
-      >
-        {c.saveMode}
-      </Button>
+      <ActivationWizard
+        key={mode}
+        country={row.code}
+        from={row.office_mode}
+        to={mode}
+        ready={dirty && daysOk && (mode === "none" || !!source)}
+        pending={m.isPending}
+        onCommit={() => m.mutate()}
+        errorOf={err}
+      />
     </section>
   );
 }
