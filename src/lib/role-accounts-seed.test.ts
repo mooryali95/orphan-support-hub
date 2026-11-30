@@ -62,3 +62,60 @@ describe("اللقطات والوصول", () => {
     expect(trialPages({ E2E_TRIAL: "0" })).toEqual([]);
   });
 });
+
+describe("عزل الدول عبر country_can", () => {
+  type Seen = {
+    staffRows?: { country_code: string }[];
+    can?: Record<string, boolean | null>;
+    files?: { country: string }[];
+  };
+  const isolationFailures = roles.isolationFailures as (a: Account, s: Seen) => string[];
+  const lk = ROLE_ACCOUNTS.find((a) => a.staff?.[0] === "LK")!;
+
+  it("يفحص دولتين على الأقلّ ويستدعي country_can وcountry_child_file", () => {
+    expect((roles.ISOLATION_COUNTRIES as string[]).length).toBeGreaterThanOrEqual(2);
+    const src = readFileSync("scripts/role-accounts.mjs", "utf8");
+    expect(src).toContain('call("country_can"');
+    expect(src).toContain('call("country_child_file"');
+  });
+
+  it("يمرّ حين يرى الفريق دولته وحدها", () => {
+    expect(
+      isolationFailures(lk, {
+        staffRows: [{ country_code: "LK" }],
+        can: { LK: true, PK: false },
+        files: [{ country: "LK" }],
+      }),
+    ).toEqual([]);
+  });
+
+  it("يفشل إن ظهر ملفّ دولةٍ أخرى أو إذنها أو فريقها", () => {
+    expect(isolationFailures(lk, { files: [{ country: "PK" }] })).toHaveLength(1);
+    expect(isolationFailures(lk, { can: { LK: true, PK: true } })).toHaveLength(1);
+    expect(isolationFailures(lk, { staffRows: [{ country_code: "PK" }] })).toHaveLength(1);
+    expect(isolationFailures(lk, { can: { LK: false } })).toHaveLength(1);
+  });
+});
+
+describe("تحميل أدوات e2e", () => {
+  it("يفشل برسالة تركيبٍ واضحة حين تغيب الوحدة، وCI يزرع الأدوار", async () => {
+    // @ts-expect-error سكربت .mjs بلا أنواع
+    const deps = await import("../../scripts/e2e-deps.mjs");
+    expect(() => deps.resolveDep("no-such-e2e-module-xyz", {})).toThrow(/npm install --prefix/);
+    expect(deps.searchPaths({ NODE_PATH: "/a", RUNNER_TEMP: "/t" }, "/p")).toEqual([
+      "/a",
+      "/t/e2e/node_modules",
+      "/p/node_modules",
+    ]);
+    for (const f of ["scripts/e2e-a11y.mjs", "scripts/e2e-visual.mjs"]) {
+      const src = readFileSync(f, "utf8");
+      expect(src).toContain("requireDeps(");
+      expect(src).not.toContain('require.resolve("axe-core/axe.min.js")');
+    }
+    const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+    expect(ci).toContain("node scripts/e2e-deps.mjs playwright axe-core");
+    expect(ci).toContain("supabase start");
+    expect(ci).toContain('E2E_ROLES: "1"');
+    expect(ci).toContain("npm run seed:roles");
+  });
+});
