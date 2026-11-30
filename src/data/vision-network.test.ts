@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { WAMY_COUNTRIES } from "@/data/wamy-network";
+import { WAMY_PRESENCE } from "@/data/wamy-presence";
 import { parseLinks } from "@/lib/vision-links.functions";
 
 import { flagOf, NETWORK, simFor } from "./vision-network";
@@ -25,5 +26,12 @@ describe("vision network", () => {
       ]),
     ).toEqual([{ country: "AL", platform: "x", syncedAt: "t", groups: 3, orphans: 9 }]);
     expect(parseLinks({})).toEqual([]);
+  });
+});
+
+describe("vision counts: one source (expert decision Q4)", () => {
+  it("the network count is derived from the presence file, so ar, en and the hall agree", () => {
+    const confirmed = WAMY_PRESENCE.filter((c) => c.presence.status !== "unconfirmed");
+    expect(NETWORK.map((n) => n.code)).toEqual(confirmed.map((c) => c.code));
   });
 });

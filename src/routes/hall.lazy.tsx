@@ -465,7 +465,6 @@ function HallPage() {
             </span>
             <span>{brand.ownerLine}</span>
           </p>
-          <GateRights locale={locale} />
         </div>
       </section>
 
@@ -619,15 +618,6 @@ function MarkStage() {
         <circle className="k-trace k-trace-ring" r="90" pathLength={1} transform="rotate(-29)" />
       </svg>
     </div>
-  );
-}
-
-/** ownership on the gate, quietly: WAMY owns the platform and may grant or license it */
-function GateRights({ locale }: { locale: string }) {
-  return (
-    <p className="gate-rights" data-brand-rights>
-      {brandFor(locale).ownerRights}
-    </p>
   );
 }
 
