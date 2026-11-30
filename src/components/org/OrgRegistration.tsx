@@ -104,7 +104,7 @@ export function OrgRegistration({
         return;
       }
       toast.success(
-        status === "rejected" ? "أُعيد الطلب إلى الإدارة" : "سُجّل الطلب — ارفع وثيقة التسجيل",
+        status === "rejected" ? "أُعيد الطلب إلى الإدارة" : "سُجّل الطلب، ارفع وثيقة التسجيل",
       );
       onChanged();
     } catch {
@@ -213,7 +213,7 @@ export function OrgRegistration({
             value={form.contactEmail}
             onChange={set("contactEmail")}
             dir="ltr"
-            hint="بريدٌ أو هاتف — أحدهما على الأقلّ"
+            hint="بريدٌ أو هاتف، أحدهما على الأقلّ"
           />
           <TextField
             label="هاتف التواصل"

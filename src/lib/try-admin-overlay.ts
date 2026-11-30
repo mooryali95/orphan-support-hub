@@ -21,7 +21,7 @@ import { tryStore } from "@/lib/try-store";
 import { loadPledges, targetLabel } from "@/lib/try-support";
 
 /** الزائر كما يظهر في جداول الإدارة: لا بريد حقيقيّ، بل وسمٌ واضح. */
-export const VISITOR = "أنت — زائر العرض";
+export const VISITOR = "أنت · زائر العرض";
 
 export const ACCESS_KEY = "try-access:v1";
 export const ACCESS_EVENT = "try-access-change";

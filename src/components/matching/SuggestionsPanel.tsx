@@ -33,7 +33,7 @@ const COPY = defineCopy("components/matching/SuggestionsPanel", {
     orderLabel: "الترتيب:",
     orderLead: "البناءُ القائم أولاً",
     orderRest:
-      "— ملفٌّ له مشرفٌ معتمَد وإذنٌ موثَّق يتحرّك برنامجه فعلاً — ثم ما يُكمله اشتراكك، ثم منطقتك المفضّلة، ثم الأقدمُ انتظاراً. ولا يُرتَّب بأكبر ثغرةٍ أولاً: ذاك يدفن صغار الثغرات مهما طال انتظارهم.",
+      ": ملفٌّ له مشرفٌ معتمَد وإذنٌ موثَّق يتحرّك برنامجه فعلاً، ثم ما يُكمله اشتراكك، ثم منطقتك المفضّلة، ثم الأقدمُ انتظاراً. ولا يُرتَّب بأكبر ثغرةٍ أولاً: ذاك يدفن صغار الثغرات مهما طال انتظارهم.",
     budget: "ميزانيتي الشهرية",
     optional: "اختياري",
     region: "المنطقة المفضّلة",
@@ -74,7 +74,7 @@ const COPY = defineCopy("components/matching/SuggestionsPanel", {
     orderLabel: "Order:",
     orderLead: "active building first",
     orderRest:
-      "— a file with a certified supervisor and documented consent, whose program is actually moving — then those your contribution would complete, then your preferred region, then those waiting longest. It is never ordered by the largest gap first: that buries small gaps however long they wait.",
+      ": a file with a certified supervisor and documented consent, whose program is actually moving, then those your contribution would complete, then your preferred region, then those waiting longest. It is never ordered by the largest gap first: that buries small gaps however long they wait.",
     budget: "My monthly budget",
     optional: "Optional",
     region: "Preferred region",

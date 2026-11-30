@@ -18,7 +18,8 @@ import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/admin/search", {
   ar: {
-    field: "ابحث في الإدارة",
+    fieldAll: "ابحث في كل الملفات",
+    fieldCountry: "ابحث في ملفات دولتك",
     placeholder: "رمز طفل أو اسمه، بريد كافل، مرجع تحويل…",
     title: "بحثٌ في الإدارة",
     hint: "أطفال، وكفلاء، وكفالات، وتحويلات، بنطاق صلاحيتك. الأسهم للتنقّل وEnter للفتح.",
@@ -36,7 +37,8 @@ const COPY = defineCopy("components/admin/search", {
     ref: "مرجع",
   },
   en: {
-    field: "Search administration",
+    fieldAll: "Search all files",
+    fieldCountry: "Search your country's files",
     placeholder: "Child code or name, sponsor email, transfer reference…",
     title: "Search administration",
     hint: "Children, sponsors, sponsorships and transfers, within your access. Arrow keys to move, Enter to open.",
@@ -62,8 +64,26 @@ const ICONS = { child: Baby, sponsor: UserRound, sponsorship: HandHeart, transfe
  * `admin_search` (الإدارة كاملة، وفريق الدولة أطفال دوله وحدهم) بحقول القوائم وحدها.
  * الاختيار يُسلَّم للمضيف (`onPick`) ليفتح الشاشة المناسبة.
  */
-export function AdminSearch({ onPick }: { onPick: (hit: SearchHit) => void }) {
+/** نطاق البحث كما يراه صاحبه: الإدارة كل الملفات، وفريق الدولة ملفات دوله وحدها. */
+export type SearchScope = "all" | "country";
+
+/** عنوان الحقل بحسب الدور، فلا يُوعَد فريق الدولة بما لا يصله ولا تُضيَّق الإدارة. */
+export function searchFieldLabel(
+  t: { fieldAll: string; fieldCountry: string },
+  scope: SearchScope,
+): string {
+  return scope === "all" ? t.fieldAll : t.fieldCountry;
+}
+
+export function AdminSearch({
+  onPick,
+  scope,
+}: {
+  onPick: (hit: SearchHit) => void;
+  scope: SearchScope;
+}) {
   const t = useCopy(COPY);
+  const label = searchFieldLabel(t, scope);
   const [open, setOpen] = useState(false);
   const [mac, setMac] = useState(false);
   useEffect(() => {
@@ -87,7 +107,7 @@ export function AdminSearch({ onPick }: { onPick: (hit: SearchHit) => void }) {
         className="border-border bg-card text-muted-foreground hover:border-primary/50 focus-visible:ring-ring flex min-h-11 w-full items-center gap-2 rounded-xl border px-3 text-start text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none sm:max-w-md"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate">{t.field}</span>
+        <span className="min-w-0 flex-1 truncate">{label}</span>
         <kbd className="border-border bg-secondary hidden rounded-md border px-1.5 py-0.5 font-mono text-[11px] sm:inline">
           <bdi dir="ltr">{mac ? "⌘K" : "Ctrl K"}</bdi>
         </kbd>
@@ -96,6 +116,7 @@ export function AdminSearch({ onPick }: { onPick: (hit: SearchHit) => void }) {
         <DialogContent className="top-[12%] max-w-xl translate-y-0 gap-0 overflow-hidden p-0">
           {open && (
             <Panel
+              label={label}
               onPick={(h) => {
                 setOpen(false);
                 onPick(h);
@@ -108,7 +129,7 @@ export function AdminSearch({ onPick }: { onPick: (hit: SearchHit) => void }) {
   );
 }
 
-function Panel({ onPick }: { onPick: (hit: SearchHit) => void }) {
+function Panel({ onPick, label }: { onPick: (hit: SearchHit) => void; label: string }) {
   const t = useCopy(COPY);
   const locale = useLocale();
   const listId = useId();
@@ -161,7 +182,7 @@ function Panel({ onPick }: { onPick: (hit: SearchHit) => void }) {
           aria-expanded={hits.length > 0}
           aria-controls={listId}
           aria-activedescendant={hits.length ? `${listId}-${active}` : undefined}
-          aria-label={t.field}
+          aria-label={label}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKey}

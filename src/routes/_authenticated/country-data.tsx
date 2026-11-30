@@ -110,7 +110,10 @@ function CountryDataPage() {
             .map((x) => (
               <EntryDesk key={x.code} country={x.code} />
             ))}
-          <AdminSearch onPick={(h) => h.kind === "child" && setFileId(h.item.id)} />
+          <AdminSearch
+            scope={res.data.admin ? "all" : "country"}
+            onPick={(h) => h.kind === "child" && setFileId(h.item.id)}
+          />
           <ChildFileSheet id={fileId} onClose={() => setFileId(null)} />
           <TodayQueue
             access={res.data}

@@ -231,10 +231,10 @@ export const Route = createFileRoute("/orphans/$orphanId")({
         ],
       };
     }
-    const title = `${c.sponsorOf(isolate(loaderData.orphan.display_name))} — ${brand.name} — ${brand.slogan}`;
+    const title = `${c.sponsorOf(isolate(loaderData.orphan.display_name))} · ${brand.name} · ${brand.slogan}`;
     // معاينة المشاركة تُخزَّن عند المنصّات بعد انتهاء الموافقة نفسها، فلا
     // تحمل اسم الطفل: عنوانٌ عامّ للملف، والاسم يبقى في الصفحة لمن يفتحها.
-    const shareTitle = `${c.shareTitle} — ${brand.name} — ${brand.slogan}`;
+    const shareTitle = `${c.shareTitle} · ${brand.name} · ${brand.slogan}`;
     const description = brand.description;
     return {
       // صفحة الطفل ليست للفهرسة ولا لخزائن البحث (CP-13): لا `noindex` فقط بل
@@ -602,7 +602,7 @@ function OrphanDetail() {
                   {/* في حشدٍ صغير تدلّ مدينة الجهة على الطفل، فتُحجب. */}
                   {orphan.cohort_small
                     ? t.hiddenLoc
-                    : [data.org.city, data.org.region].filter(Boolean).join(" — ")}
+                    : [data.org.city, data.org.region].filter(Boolean).join(" · ")}
                 </p>
                 {data.org.about && (
                   <p className="mt-3 text-sm leading-7 text-muted-foreground">{data.org.about}</p>

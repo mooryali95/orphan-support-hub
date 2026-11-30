@@ -1,9 +1,8 @@
-import { KahataynMark } from "@/components/brand/KahataynMark";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { FollowedStrip } from "@/components/support/Follow";
 import { queryOptions, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Search, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
+import { Inbox, Search, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { useDemo } from "@/lib/demo-mode";
@@ -112,6 +111,8 @@ const COPY = defineCopy("routes/orphans.index", {
     building: "برنامج بناء أهلية",
     buildingOn: "برنامج بناء أهلية قائم",
     lead: "كلّ ملفٍّ هنا اعتمدته إدارة المنصّة بعد أن وثّقه مكتبٌ للندوة أو شريكٌ ميداني لها",
+    leadEmpty:
+      "لا يُنشر ملفٌّ قبل أن يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها ثم تعتمده إدارة المنصّة",
     inCountries: (n: number) => `، في ${arCount(n, COUNTRIES)}.`,
     cardH: "ما يُعرض هنا بطاقةٌ لا ملفّ:",
     cardP:
@@ -179,6 +180,8 @@ const COPY = defineCopy("routes/orphans.index", {
     building: "Qualification program",
     buildingOn: "Qualification program under way",
     lead: "Every file shown here was approved by the administration after being documented by a WAMY office or field partner",
+    leadEmpty:
+      "No file is published before a WAMY office or field partner documents it and the administration approves it",
     inCountries: pluralOf({ one: ", in {0} country.", other: ", in {0} countries." }),
     cardH: "What you see here is a card, not a file:",
     cardP:
@@ -441,7 +444,9 @@ function RealOrphansPage() {
             ? locale === "ar"
               ? "بطاقاتٌ نموذجية للتجربة فقط"
               : "Fictional example cards only"
-            : t.lead}
+            : total > 0
+              ? t.lead
+              : t.leadEmpty}
           {countries.length > 1 ? t.inCountries(countries.length) : "."}
         </p>
 
@@ -627,7 +632,7 @@ function RealOrphansPage() {
                     {groups.map((g) => (
                       <option key={g.id} value={g.id}>
                         {g.name}
-                        {g.region ? ` — ${g.region}` : ""}
+                        {g.region ? ` · ${g.region}` : ""}
                       </option>
                     ))}
                   </select>
@@ -684,10 +689,10 @@ function RealOrphansPage() {
           <LoadFailed className="mt-10" busy={isFetching || retrying} onRetry={retry} />
         ) : (DEMO_MODE ? sample.rows.length : rows.length) === 0 ? (
           <div className="mt-10 rounded-2xl border border-dashed border-border bg-card/60 p-10 text-center text-sm text-muted-foreground">
-            <KahataynMark
-              compact
-              tone="current"
-              className="mx-auto h-10 w-auto text-muted-foreground/30"
+            <Inbox
+              data-testid="orphans-empty-icon"
+              aria-hidden="true"
+              className="mx-auto size-10 text-muted-foreground/40"
             />
             <p className="mt-4 text-base font-medium text-foreground">
               {prelaunch ? t.launchTitle : t.empty}

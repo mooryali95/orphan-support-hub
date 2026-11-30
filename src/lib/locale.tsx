@@ -218,5 +218,5 @@ export function placeLabel(
   // بالعربية أيضاً: البلد قد يُخزَّن رمزاً («AL»)، والرمز لا يُعرض للناس (UI-04).
   const code = resolveCountry(country);
   const c = code ? countryName(code, locale) : country;
-  return [c, region].filter(Boolean).join(" — ");
+  return [c, region].filter(Boolean).join(" · ");
 }

@@ -60,7 +60,7 @@ const COPY = defineCopy("routes/try.pay", {
     renews: "تتجدّد كل شهر، وتوقفها أو تنهيها من «أثري» متى شئت.",
     once: "يُدفع مرّةً واحدة، ويصل الطفل بمستندٍ يثبت تسليمه.",
     card: "الدفع بالبطاقة",
-    simulated: "محاكاة",
+    simulated: "بياناتٌ نموذجية، بلا خصم",
     confirming: "يُؤكَّد الدفع…",
     pay: (amount: string) => `ادفع ${amount} (محاكاة)`,
     realNote: "في المنصّة الحقيقية يتمّ الدفع عبر بوابةٍ آمنة؛ هنا لا يُخصم شيء.",
@@ -82,7 +82,7 @@ const COPY = defineCopy("routes/try.pay", {
     renews: "Renews each month. Pause or end it from “My impact” whenever you wish.",
     once: "Paid once, and delivered to the child with proof of delivery.",
     card: "Card payment",
-    simulated: "Simulated",
+    simulated: "Sample data, no charge",
     confirming: "Confirming payment…",
     pay: (amount: string) => `Pay ${amount} (simulated)`,
     realNote:
