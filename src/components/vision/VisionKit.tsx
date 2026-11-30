@@ -116,7 +116,11 @@ export function VisionShell({ children }: { children: ReactNode }) {
                     aria-current={on ? "page" : undefined}
                     className={cn(
                       "relative isolate min-h-11 shrink-0 rounded-full px-4 py-2 text-sm whitespace-nowrap transition-colors",
-                      on ? "text-ivory" : "text-wine-ink hover:bg-wine/5",
+                      // تحت الألوان القسرية تختفي الحبّة (خلفية)، فيبقى النصّ العاجي على أبيض:
+                      // التبويب الحالي يأخذ ألوان النظام المميّزة فيبقى مقروءاً.
+                      on
+                        ? "text-ivory forced-colors:bg-[Highlight] forced-colors:text-[HighlightText] forced-colors:forced-color-adjust-none"
+                        : "text-wine-ink hover:bg-wine/5",
                     )}
                   >
                     {/* الحبّة النبيذية تنزلق من التبويب السابق إلى الحالي (View Transitions). */}
