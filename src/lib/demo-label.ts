@@ -24,3 +24,7 @@ export function displayCode(
 ): string {
   return isDemoCode(code) ? (locale === "ar" ? SAMPLE_AR[kind] : `Sample ${kind}`) : (code ?? "");
 }
+
+/** the code font for a real code only: a sample's label is words, set in the reading font */
+export const codeFont = (code: string | null | undefined): string =>
+  isDemoCode(code) ? "font-sans" : "font-mono";

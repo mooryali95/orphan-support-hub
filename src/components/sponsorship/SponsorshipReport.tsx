@@ -1,5 +1,6 @@
 import { DemoCode } from "@/components/DemoCode";
-import { displayCode, isDemoCode } from "@/lib/demo-label";
+import { codeFont, displayCode, isDemoCode } from "@/lib/demo-label";
+import { cn } from "@/lib/utils";
 import { DirIcon } from "@/components/ui/dir-icon";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -42,6 +43,8 @@ const COPY = defineCopy("components/sponsorship/SponsorshipReport", {
     footer:
       "«الوصول الموثّق» يعني أن الجهة الميدانية سجّلت التسليم ورفعت مستند استلامه؛ المستند محفوظ في المنصّة ولا يمرّ بمراجعةٍ مستقلّة قبل وسمه. ولكل شهرٍ إيصالٌ يُحسب من حقائقه: احفظ هذا التقرير، وتحقّق من أيّ إيصالٍ فيه لاحقاً من صفحة الكفالة. إن تغيّرت حقيقةٌ تغيّر رقمها.",
     watermark: "نموذجٌ محاكى للتجربة، وليس مستنداً رسمياً.",
+    sampleMonth: "شهرٌ نموذجي · للعرض",
+    deliveredSample: "أشهرٌ نموذجية للعرض",
   },
   en: {
     loadError: "Could not load the sponsorship.",
@@ -67,6 +70,8 @@ const COPY = defineCopy("components/sponsorship/SponsorshipReport", {
     footer:
       "“Delivered with proof” means the field organization recorded the handover and uploaded its receipt document; the document is kept on the platform and is not independently reviewed before it is marked. Each month has a receipt computed from its facts: keep this report, and check any receipt in it later from the sponsorship page. If a fact changes, its number changes.",
     watermark: "A simulated sample for the trial, not an official document.",
+    sampleMonth: "Sample month · for display",
+    deliveredSample: "Sample months for display",
   },
 });
 
@@ -177,7 +182,7 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
         {[
           [c.paidYear, formatMoney(paid, cur, locale)],
           [c.paidMonths, String(months.filter((m) => Number(m.paid) > 0).length)],
-          [c.delivered, String(delivered)],
+          [demo ? c.deliveredSample : c.delivered, String(delivered)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-border p-4">
             <p className="text-xl font-extrabold tabular-nums text-primary">{value}</p>
@@ -210,9 +215,17 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
                   <td className="py-2 tabular-nums">
                     {Number(m.paid) > 0 ? formatMoney(m.paid, cur, locale) : c.notPaid}
                   </td>
-                  <td className="py-2">{monthState(m, locale).label}</td>
                   <td className="py-2">
-                    <bdi dir="ltr" className="font-mono text-xs">
+                    {/* a sample month never claims verification */}
+                    {isDemoCode(m.receipt) && monthState(m, locale).tone === "done"
+                      ? c.sampleMonth
+                      : monthState(m, locale).label}
+                  </td>
+                  <td className="py-2">
+                    <bdi
+                      dir={isDemoCode(m.receipt) ? "auto" : "ltr"}
+                      className={cn(codeFont(m.receipt), "text-xs")}
+                    >
                       {m.receipt ? displayCode(m.receipt, locale, "receipt") : c.noReceipt}
                     </bdi>
                   </td>
