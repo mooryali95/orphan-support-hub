@@ -3,6 +3,7 @@ import { FlaskConical } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDataFn, useDataKey } from "@/lib/data-port";
+import { useNow } from "@/hooks/useHydrated";
 import { useDemo } from "@/lib/demo-mode";
 import { useCopy } from "@/lib/locale";
 import { shareOf } from "@/lib/trust-center";
@@ -38,7 +39,8 @@ export function TodayTiles({
   const verified = rows?.reduce((a, r) => a + r.verified, 0) ?? 0;
   const critical = rows?.reduce((a, r) => a + r.critical, 0) ?? null;
   const share = rows ? shareOf(verified, files) : null;
-  const now = Date.now();
+  // after mount only: a server clock must never reach the hydrated markup
+  const now = useNow();
 
   const tiles: Array<{ label: string; value: string | null; onClick: () => void; tone: string }> = [
     {
@@ -55,7 +57,8 @@ export function TodayTiles({
     },
     {
       label: t.tiles.overdue,
-      value: String(items.filter((i) => i.can_settle && isOverdue(i, now)).length),
+      value:
+        now === null ? null : String(items.filter((i) => i.can_settle && isOverdue(i, now)).length),
       onClick: () => onFilter({ age: "overdue" }),
       tone: "text-bridge-ink",
     },
