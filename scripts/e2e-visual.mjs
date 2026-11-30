@@ -3,7 +3,7 @@
 // و٣٩٠ و١٢٨٠ بكسل، بالعربية والإنجليزية، على ناتج البناء كما في الإنتاج:
 //
 //   npx vite build && (node scripts/serve-worker.mjs &) && npm run test:visual
-//   npm run test:visual -- --update     # يعيد كتابة اللقطات المرجعية
+//   npm run test:visual -- --update     # في CI وحده (scripts/visual-policy.mjs)
 //
 // تُقارَن كلّ لقطة بمرجعها في tests/visual/baselines بـ pixelmatch، وتفشل إن
 // تجاوز الفرق VISUAL_MAX_DIFF (نسبة البكسلات، ٣٪ افتراضاً لتفاوت الخطوط بين
@@ -12,18 +12,22 @@
 // يصوّر كلّ مسارٍ فاتحاً وداكناً (اللقطة الداكنة تنتهي بـ .dark)، ومعها مسارات
 // /try ما دام وضع التجربة قائماً، وشاشات الأدوار الحقيقية حين E2E_ROLES=1 بعد
 // زرع حساباتها محلياً (node scripts/role-accounts.mjs --seed --verify).
+import { baseUrl } from "./build-output.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { requireDeps } from "./e2e-deps.mjs";
 import { roleSessions, seedSession, trialPages } from "./e2e-pages.mjs";
+import { baselineAction, mayWriteBaselines } from "./visual-policy.mjs";
 
 const deps = requireDeps(["playwright", "pngjs", "pixelmatch"]);
 const { chromium } = deps.playwright;
 const { PNG } = deps.pngjs;
 const pixelmatch = deps.pixelmatch;
 
-const BASE = process.env.BASE_URL ?? "http://127.0.0.1:4173";
+const BASE = baseUrl();
 const UPDATE = process.argv.includes("--update");
+if (UPDATE && !mayWriteBaselines())
+  console.warn("visual: --update ignored outside CI; baselines come from the CI runner");
 const MAX_DIFF = Number(process.env.VISUAL_MAX_DIFF ?? 0.03);
 const DIR = "tests/visual/baselines";
 const OUT = process.env.VISUAL_OUT ?? "visual-diff";
@@ -108,9 +112,17 @@ for (const lang of ["ar", "en"])
               mkdirSync(join(OUT, "actual"), { recursive: true });
               writeFileSync(join(OUT, "actual", name), shot);
             }
-            if (UPDATE || !existsSync(file)) {
+            const action = baselineAction({ update: UPDATE, exists: existsSync(file) });
+            if (action === "write") {
               writeFileSync(file, shot);
               console.log(`  + ${where}`);
+              continue;
+            }
+            if (action === "missing") {
+              if (!UPDATE)
+                failures.push(
+                  `${where}: no baseline; take it from the CI visual-baselines artifact`,
+                );
               continue;
             }
             const a = PNG.sync.read(readFileSync(file));

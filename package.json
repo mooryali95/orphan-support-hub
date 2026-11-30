@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
-    "build:dev": "vite build --mode development",
+    "build": "node scripts/build-atomic.mjs",
+    "build:dev": "node scripts/build-atomic.mjs --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -19,6 +19,7 @@
     "test:e2e:vision": "node scripts/e2e-vision.mjs",
     "test:a11y": "node scripts/e2e-a11y.mjs",
     "test:visual": "node scripts/e2e-visual.mjs",
+    "e2e:deps": "node scripts/e2e-install.mjs",
     "seed:roles": "node scripts/role-accounts.mjs --seed --verify",
     "test:e2e:hall-countries": "node scripts/hall-countries.mjs",
     "i18n:extract": "node scripts/i18n-extract.mjs",

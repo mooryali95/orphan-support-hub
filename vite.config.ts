@@ -16,7 +16,11 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
 // فتُحمَّل إلى process.env ولا تُحقن في حزمة المتصفّح.
 Object.assign(process.env, loadEnv(process.env["NODE_ENV"] ?? "development", rootDir, ""));
 
+// البناء الذرّي (scripts/build-atomic.mjs) يكتب في مجلّدٍ مؤقّت ثم ينقله مكان .output.
+const atomicOut = process.env["KH_BUILD_OUT"];
+
 export default defineConfig({
+  ...(atomicOut ? { nitro: { output: { dir: atomicOut } } } : {}),
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

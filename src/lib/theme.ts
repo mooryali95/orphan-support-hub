@@ -29,3 +29,15 @@ export function applyTheme(next: Theme) {
   root.style.colorScheme = next;
   window.setTimeout(() => root.classList.remove("theme-switching"), 60);
 }
+
+/** سمة <html> التي تفتح انتقالات الألوان بعد الترطيب (styles.css يعطّلها قبلها). */
+export const HYDRATED_ATTR = "data-hydrated";
+
+/**
+ * يعلن اكتمال الترطيب بعد إطار رسمٍ واحد، فتبدأ انتقالات الألوان بعده فقط: قبلها
+ * كان الترطيب يبدّل ألوان المظهر فيلتقط فحص التباين لوناً وسيطاً.
+ */
+export function markHydrated(root: HTMLElement = document.documentElement): () => void {
+  const id = requestAnimationFrame(() => root.setAttribute(HYDRATED_ATTR, ""));
+  return () => cancelAnimationFrame(id);
+}
