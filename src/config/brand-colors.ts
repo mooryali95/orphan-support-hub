@@ -58,6 +58,11 @@ const ROLES: Record<string, BrandColor> = {
   "destructive-foreground": "onPrimary",
   success: "success",
   "success-foreground": "onPrimary",
+  /** تنبيه يحتاج انتباهاً (ليس خطأ)، ومعلومة محايدة. */
+  warning: "warning",
+  "warning-foreground": "onPrimary",
+  info: "info",
+  "info-foreground": "onPrimary",
   border: "line",
   input: "lineStrong",
   ring: "green",
