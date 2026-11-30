@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6234,
+ "count": 6233,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -13007,13 +13007,6 @@
    "ar": "عيّنة للتوضيح",
    "kind": "text",
    "hash": "b511d36a9b41",
-   "file": "src/components/home/SampleJourneyPreview.tsx"
-  },
-  "components/home/SampleJourneyPreview.file": {
-   "en": "File",
-   "ar": "الملف",
-   "kind": "text",
-   "hash": "31e7f448a83f",
    "file": "src/components/home/SampleJourneyPreview.tsx"
   },
   "components/home/SampleJourneyPreview.note": {
@@ -38542,10 +38535,10 @@
    "file": "src/routes/try.admin.lazy.tsx"
   },
   "routes/try.admin.sample": {
-   "en": "Fictional files (DEMO-…) and five countries with demo office platforms. Every settlement, verification and cancellation is simulated in this session only; nothing reaches the server or touches a child or a payment.",
-   "ar": "ملفّاتٌ مستعارة (DEMO-…) ودولٌ خمس بمنصّات مكاتب تجريبية. كلّ حسمٍ وتوثيقٍ وإلغاءٍ محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
+   "en": "Fictional sample files and five countries with demo office platforms. Every settlement, verification and cancellation is simulated in this session only; nothing reaches the server or touches a child or a payment.",
+   "ar": "ملفّاتٌ نموذجية مستعارة ودولٌ خمس بمنصّات مكاتب تجريبية. كلّ حسمٍ وتوثيقٍ وإلغاءٍ محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
    "kind": "text",
-   "hash": "32f7638c61b8",
+   "hash": "ba8d581a286f",
    "file": "src/routes/try.admin.lazy.tsx"
   },
   "routes/try.admin.sections.countries": {
@@ -38946,10 +38939,10 @@
    "file": "src/routes/try.country.lazy.tsx"
   },
   "routes/try.country.sample": {
-   "en": "Five countries with fictional files (DEMO-…) and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
-   "ar": "دولٌ خمس بملفّاتٍ مستعارة (DEMO-…) ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
+   "en": "Five countries with fictional sample files and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
+   "ar": "دولٌ خمس بملفّاتٍ نموذجية مستعارة ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
    "kind": "text",
-   "hash": "6db6b79e9cbc",
+   "hash": "bb66bf6fc4e4",
    "file": "src/routes/try.country.lazy.tsx"
   },
   "routes/try.country.title": {

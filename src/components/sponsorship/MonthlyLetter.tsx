@@ -1,3 +1,4 @@
+import { displayCode } from "@/lib/demo-label";
 import { Printer } from "lucide-react";
 
 import { InstitutionLockup } from "@/components/brand/OwnerLockup";
@@ -111,7 +112,8 @@ export function MonthlyLetter({
           </p>
           {letter.receipt && (
             <p className="text-xs text-muted-foreground">
-              {c.receipt}: <span className="font-mono">{letter.receipt}</span>
+              {c.receipt}:{" "}
+              <span className="font-mono">{displayCode(letter.receipt, locale, "receipt")}</span>
             </p>
           )}
         </div>

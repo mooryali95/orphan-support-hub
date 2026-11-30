@@ -12,7 +12,7 @@ const COPY = defineCopy("routes/try.country", {
     title: "التحقق في دولتك",
     lead: "فريق كلّ دولةٍ يرى ملفّات دولته وحدها: ما وصل من الندوة ومن منصّة المكتب، وما اختلفا عليه، وما نبّهت إليه المنصّة. بدّل الدور لترى ما يحقّ لكلٍّ منهم.",
     sample:
-      "دولٌ خمس بملفّاتٍ مستعارة (DEMO-…) ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
+      "دولٌ خمس بملفّاتٍ نموذجية مستعارة ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
     real: "كلّ عضوٍ يدخل بحسابه ودوره، ولا يحسم أحدٌ تغييراً رفعه بنفسه",
   },
   en: {
@@ -20,7 +20,7 @@ const COPY = defineCopy("routes/try.country", {
     title: "Verification in your country",
     lead: "Each country's team sees only its own files: what arrived from WAMY and from the office platform, where they disagree, and what the platform flagged. Switch roles to see what each one may do.",
     sample:
-      "Five countries with fictional files (DEMO-…) and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
+      "Five countries with fictional sample files and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
     real: "each member signs in with their own account and role, and nobody settles a change they uploaded",
   },
 });

@@ -6,7 +6,8 @@ import { useDataFn, useDataKey } from "@/lib/data-port";
 import { Button } from "@/components/ui/button";
 import { matchesQuery } from "@/lib/golden-record";
 import { createUnmatched, listLinkQueue, resolveLink } from "@/lib/golden-record.functions";
-import { useCopy } from "@/lib/locale";
+import { displayCode } from "@/lib/demo-label";
+import { useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { Busy, CARD, Failed, NeedsUpdate, Pill, SectionHead } from "../shared";
 import { SOURCES_COPY } from "../sources-copy";
@@ -29,6 +30,7 @@ export function LinkQueue({
 }) {
   const canApprove = canApproveIn && !inToday;
   const c = useCopy(SOURCES_COPY);
+  const locale = useLocale();
   const w = useCopy(WORK_COPY);
   const err = useWorkErr();
   const [query, setQuery] = useState("");
@@ -193,7 +195,9 @@ export function LinkQueue({
                           disabled={m.isPending}
                           onClick={() => m.mutate({ id: q.id, action: "link", orphanId: o.id })}
                         >
-                          <Val>{c.linkTo(o.code)}</Val>
+                          <bdi dir="auto" className="font-medium">
+                            {c.linkTo(displayCode(o.code, locale))}
+                          </bdi>
                           <span className="text-xs text-muted-foreground">
                             {o.name}
                             {o.birth_date && (

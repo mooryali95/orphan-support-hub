@@ -14,7 +14,8 @@ import {
   type SourceRole,
 } from "@/lib/golden-record";
 import { importGolden } from "@/lib/golden-record.functions";
-import { useCopy } from "@/lib/locale";
+import { displayCode } from "@/lib/demo-label";
+import { useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { ACCENT, CARD } from "../shared";
 import { SOURCES_COPY } from "../sources-copy";
@@ -27,6 +28,7 @@ const noSampleSheet = async (_input?: unknown): Promise<string | null> => null;
 
 export function UploadCard({ row }: { row: CountryHealth }) {
   const c = useCopy(SOURCES_COPY);
+  const locale = useLocale();
   const w = useCopy(WORK_COPY);
   const err = useWorkErr();
   const qc = useQueryClient();
@@ -247,9 +249,9 @@ export function UploadCard({ row }: { row: CountryHealth }) {
                   <ul className="space-y-1 pb-3 text-sm">
                     {sheet.records.slice(0, 5).map((r) => (
                       <li key={r.external_ref} className="flex min-w-0 gap-2">
-                        <bdi dir="ltr" className="shrink-0 font-medium tabular-nums">
-                          {r.external_ref}
-                        </bdi>
+                        <span className="shrink-0 font-medium tabular-nums">
+                          {displayCode(r.external_ref, locale)}
+                        </span>
                         <span className="min-w-0 truncate text-muted-foreground">
                           {Object.keys(r.fields)
                             .map((f) => c.fields[f] ?? f)

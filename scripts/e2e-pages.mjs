@@ -59,6 +59,39 @@ export async function roleSessions(env = process.env) {
   return out;
 }
 
+/** حارس صدق العيّنة: لا رمز DEMO- خامٌ في نصّ أيّ مسار، بالعربية والإنجليزية، بعرضي 360 و1280. */
+export const DEMO_GUARD_VIEWPORTS = [
+  { width: 360, height: 740 },
+  { width: 1280, height: 800 },
+];
+export const DEMO_GUARD_LANGS = ["ar", "en"];
+export const DEMO_GUARD_TRIAL_PAGES = [
+  ...TRIAL_PAGES,
+  "/try/try-01",
+  "/try/impact",
+  "/try/statements/2026",
+  "/try/sponsorships/gift-sample",
+];
+export const demoGuardTrialPages = (env = process.env) =>
+  trialPages(env).length ? DEMO_GUARD_TRIAL_PAGES : [];
+
+/** يُقيَّم في الصفحة: رموز DEMO- الظاهرة خارج العناصر الموسومة data-demo-code، وعدد الأختام. */
+export const demoGuardProbe = () => {
+  const RE = /DEMO-[A-Z0-9-]+/g;
+  const hits = new Set();
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const el = n.parentElement;
+    if (!el || el.closest("[data-demo-code], script, style, noscript")) continue;
+    if (el.checkVisibility && !el.checkVisibility()) continue;
+    for (const m of n.textContent.match(RE) ?? []) hits.add(m);
+  }
+  return {
+    raw: [...hits].slice(0, 5),
+    seal: document.querySelectorAll("[data-verified-seal]").length,
+  };
+};
+
 /** يزرع الجلسة في localStorage قبل أيّ سكربت للصفحة. */
 export const seedSession = (ctx, role) =>
   ctx.addInitScript(

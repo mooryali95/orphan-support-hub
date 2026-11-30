@@ -1,3 +1,5 @@
+import { displayCode } from "@/lib/demo-label";
+import type { Locale } from "@/lib/locale";
 import type { ReactNode } from "react";
 import { StateChip } from "@/components/ui/state-chip";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -324,7 +326,7 @@ function Lines({
               </td>
               <td className="py-2 pe-2">
                 <bdi dir="ltr" className="font-mono text-xs break-all">
-                  {p.invoice_no}
+                  {displayCode(p.invoice_no, locale as Locale, "invoice")}
                 </bdi>
                 {p.receipt_url && (
                   <a

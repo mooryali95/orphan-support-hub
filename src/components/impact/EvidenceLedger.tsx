@@ -1,3 +1,4 @@
+import { displayCode } from "@/lib/demo-label";
 import { Link } from "@tanstack/react-router";
 import { Check, FileCheck2, ScrollText } from "lucide-react";
 import { useState } from "react";
@@ -284,7 +285,7 @@ export function EvidenceLedger({
                           />
                           {c.receipt}
                           <bdi dir="ltr" className="truncate font-mono text-foreground">
-                            {r.receipt}
+                            {displayCode(r.receipt, locale, "receipt")}
                           </bdi>
                         </span>
                       )}
