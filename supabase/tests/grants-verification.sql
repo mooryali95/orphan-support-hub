@@ -299,6 +299,7 @@ DECLARE _expected TEXT[] := ARRAY[
     'data_alerts|authenticated|SELECT|',
     'data_conflicts|authenticated|SELECT|',
     'data_retention_policy|authenticated|SELECT|',
+    'desk_drafts|authenticated|SELECT|',
     'disbursements|authenticated|INSERT,SELECT,UPDATE|',
     'dispatch_runs|authenticated|SELECT|',
     'donor_entities|authenticated|SELECT,UPDATE|',

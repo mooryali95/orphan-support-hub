@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6105,
+ "count": 6111,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -11841,6 +11841,20 @@
    "hash": "f9ab0dbd8197",
    "file": "src/components/desk/DataEntryDesk.tsx"
   },
+  "components/desk/data-entry-desk.discard": {
+   "en": "Delete",
+   "ar": "احذف",
+   "kind": "text",
+   "hash": "f67284e51258",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.editing": {
+   "en": "Editing a saved draft",
+   "ar": "تعدّل مسودّةً محفوظة",
+   "kind": "text",
+   "hash": "d80eccbb5ae4",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
   "components/desk/data-entry-desk.emptyNext": {
    "en": "Start with fast entry below.",
    "ar": "ابدأ بالإدخال السريع أدناه.",
@@ -12017,11 +12031,25 @@
    "hash": "8503c5b86b3b",
    "file": "src/components/desk/DataEntryDesk.tsx"
   },
+  "components/desk/data-entry-desk.resume": {
+   "en": "Continue",
+   "ar": "أكمل",
+   "kind": "text",
+   "hash": "a3a801304f42",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
   "components/desk/data-entry-desk.same": {
    "en": "Matches the record after normalising",
    "ar": "يطابق السجل بعد التوحيد",
    "kind": "text",
    "hash": "82005f312228",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.saveFailed": {
+   "en": "The draft was not saved to the server; it stays on this page. Try again.",
+   "ar": "لم تُحفظ المسودّة على الخادم؛ بقيت في هذه الصفحة. أعد المحاولة.",
+   "kind": "text",
+   "hash": "624baabd6bdd",
    "file": "src/components/desk/DataEntryDesk.tsx"
   },
   "components/desk/data-entry-desk.saveNext": {
@@ -12032,10 +12060,10 @@
    "file": "src/components/desk/DataEntryDesk.tsx"
   },
   "components/desk/data-entry-desk.saved": {
-   "en": "Saved to My work as a draft",
-   "ar": "حُفظ في أعمالي مسودّةً",
+   "en": "Draft saved to the server in My work",
+   "ar": "حُفظت المسودّة على الخادم في أعمالي",
    "kind": "text",
-   "hash": "21d09f996f9b",
+   "hash": "957da9ae7f71",
    "file": "src/components/desk/DataEntryDesk.tsx"
   },
   "components/desk/data-entry-desk.secretNote": {
@@ -33129,6 +33157,13 @@
    "hash": "08f0d4c3d0fd",
    "file": "src/routes/_authenticated/country-data.tsx"
   },
+  "routes/country-data.discardFailed": {
+   "en": "The draft was not deleted. Try again.",
+   "ar": "لم تُحذف المسودّة. أعد المحاولة.",
+   "kind": "text",
+   "hash": "9ec13d55fc7c",
+   "file": "src/routes/_authenticated/country-data.tsx"
+  },
   "routes/country-data.lead": {
    "en": "Your country's data health, source uploads, alerts, conflicts and link queue, according to your role on its team.",
    "ar": "صحة بيانات دولتك، والرفع من المصادر، والتنبيهات والتعارضات وطابور الربط، بحسب دورك في فريقها.",
@@ -33190,6 +33225,13 @@
    "ar": "بيانات الدولة",
    "kind": "text",
    "hash": "58a4af1c234c",
+   "file": "src/routes/_authenticated/country-data.tsx"
+  },
+  "routes/country-data.untitled": {
+   "en": "Untitled draft",
+   "ar": "مسودّة بلا اسم",
+   "kind": "text",
+   "hash": "aaf75a2fc8c7",
    "file": "src/routes/_authenticated/country-data.tsx"
   },
   "routes/country-data.yourEmail": {

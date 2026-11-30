@@ -7,7 +7,13 @@ import { toast } from "sonner";
 
 import { DashboardShell } from "@/components/DashboardShell";
 import { DataEntryDesk } from "@/components/desk/DataEntryDesk";
-import type { DeskItem } from "@/lib/desk/fast-entry";
+import { draftItems, fromServerDraft, mergeHints, toServerDraft } from "@/lib/desk/desk-server";
+import {
+  deleteDeskDraft,
+  deskDuplicateHints,
+  listDeskDrafts,
+  saveDeskDraftServer,
+} from "@/lib/desk/desk.functions";
 import { CountryWorkspace } from "@/components/admin/countries/CountryWorkspace";
 import { Busy, Failed, NeedsUpdate } from "@/components/admin/data/shared";
 import { ChildFileSheet } from "@/components/admin/data/WorkTools";
@@ -37,6 +43,8 @@ const COPY = defineCopy("routes/country-data", {
     all: "كل البنود بحسب الدولة",
     allNote:
       "«اليوم» أعلاه تجمع ما ينتظرك من هذه البنود نفسها؛ وهنا ألسنتها كاملةً لكل دولة، مع الرفع والربط.",
+    untitled: "مسودّة بلا اسم",
+    discardFailed: "لم تُحذف المسودّة. أعد المحاولة.",
   },
   en: {
     title: "Country data",
@@ -53,6 +61,8 @@ const COPY = defineCopy("routes/country-data", {
     all: "All items by country",
     allNote:
       "Today, above, gathers what is waiting for you from these same items; here are their full tabs for each country, with uploads and linking.",
+    untitled: "Untitled draft",
+    discardFailed: "The draft was not deleted. Try again.",
   },
 });
 
@@ -189,22 +199,53 @@ function NoTeam() {
   );
 }
 
-/** مكتب المدخل لدولةٍ واحدة: ما حُفظ في هذه الجلسة مسودّاتٌ حتى يُرفع من «الرفع». */
+/**
+ * مكتب المدخل لدولةٍ واحدة: المسودّات على الخادم (`desk_draft_*`، كلها بفحص
+ * `country_can`) بلا رقم الهوية، وتلميح التكرار على `golden_canon` لسجلات الدولة.
+ * المسودّة لا تُعتمد هنا: الرفع يمرّ بالمسار القائم ويحسمه مراجعٌ غير رافعه.
+ */
 function EntryDesk({ country }: { country: string }) {
+  const c = useCopy(COPY);
   const userId = useAuth().user?.id ?? "";
-  const [items, setItems] = useState<DeskItem[]>([]);
+  const list = useServerFn(listDeskDrafts);
+  const save = useServerFn(saveDeskDraftServer);
+  const remove = useServerFn(deleteDeskDraft);
+  const hints = useServerFn(deskDuplicateHints);
+  const drafts = useQuery({
+    queryKey: ["desk-drafts", country],
+    queryFn: () => list({ data: { country } }),
+    enabled: Boolean(userId),
+  });
   if (!userId) return null;
+  const res = drafts.data;
+  const rows = res?.ok ? res.data : [];
   return (
     <DataEntryDesk
       userId={userId}
       country={country}
-      items={items}
+      items={draftItems(rows, c.untitled)}
       known={[]}
-      onSave={(e) =>
-        setItems((list) => [
-          { id: `${Date.now()}-${list.length}`, label: e.displayName, state: "draft" },
-          ...list,
-        ])
+      pending={drafts.isPending}
+      failed={drafts.isError || (res ? !res.ok : false)}
+      onRetry={() => void drafts.refetch()}
+      onSave={async (e, id) => {
+        const r = await save({ data: { country, id, entry: toServerDraft(e) } });
+        if (r.ok) void drafts.refetch();
+        return r.ok;
+      }}
+      onCheckName={async (name) => {
+        const r = await hints({ data: { country, name } });
+        return r.ok ? mergeHints(r.data, []) : [];
+      }}
+      onResume={(id) => {
+        const d = rows.find((x) => x.id === id);
+        return d ? fromServerDraft(d) : null;
+      }}
+      onDiscard={(id) =>
+        void remove({ data: { country, id } }).then((r) => {
+          if (r.ok) void drafts.refetch();
+          else toast.error(c.discardFailed);
+        })
       }
     />
   );
