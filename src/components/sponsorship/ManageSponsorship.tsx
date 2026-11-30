@@ -6,14 +6,8 @@ import { CircleSlash, Loader2, Pause, Play, SlidersHorizontal } from "lucide-rea
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { BottomSheet, BottomSheetContent } from "@/components/ui/bottom-sheet";
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChildTimeline } from "@/components/sponsorship/ChildTimeline";
 import { AmountForm, CancelForm, PauseForm } from "@/components/sponsorship/SponsorshipControls";
@@ -375,17 +369,8 @@ function ManageBody({ s }: { s: MySponsorship }) {
         </section>
       )}
 
-      <Dialog open={mode !== null} onOpenChange={(v) => !v && setMode(null)}>
-        <DialogContent
-          className="sm:max-w-lg"
-          onCloseAutoFocus={(e) => {
-            const el = opener.current;
-            if (el?.isConnected) {
-              e.preventDefault();
-              el.focus();
-            }
-          }}
-        >
+      <BottomSheet open={mode !== null} onOpenChange={(v) => !v && setMode(null)}>
+        <BottomSheetContent keepTarget returnFocusTo={opener}>
           {mode === "cancel" && (
             <CancelForm
               s={s}
@@ -406,8 +391,8 @@ function ManageBody({ s }: { s: MySponsorship }) {
               onDone={done}
             />
           )}
-        </DialogContent>
-      </Dialog>
+        </BottomSheetContent>
+      </BottomSheet>
     </div>
   );
 }

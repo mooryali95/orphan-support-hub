@@ -5,8 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { FileText } from "lucide-react";
 
-import { MyPledges } from "@/components/support/MyPledges";
-import { MyPledgeImpact } from "@/components/support/MyPledgeImpact";
+import { GeneralSupportTrack } from "@/components/support/GeneralSupportTrack";
 import { getMyPledges } from "@/lib/support.functions";
 import { trialSlots } from "@/lib/trial-slots";
 import { MyJourney } from "@/components/support/MyJourney";
@@ -317,13 +316,8 @@ function DashboardPage() {
         />
       )}
 
-      {/* 4. التعهّدات — لمن له تعهّد */}
-      {ready && pledgeCount > 0 && (
-        <div className="mt-10">
-          <MyPledges />
-          <MyPledgeImpact />
-        </div>
-      )}
+      {/* 4. الدعم العام: بابا التأهيل والعيني، وتعهّداته تحتهما */}
+      {ready && <GeneralSupportTrack hasPledges={pledgeCount > 0} />}
 
       {/* 5. المزيد */}
       <section aria-labelledby="more" className="mt-12 border-t border-border pt-8">
