@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import catalog from "@/i18n/catalog.json";
-import { copyOf, defineCopy, dirOf, parseLocale, pluralOf, setMessages } from "./locale";
+import {
+  copyOf,
+  defineCopy,
+  dirOf,
+  localeFromQuery,
+  parseLocale,
+  pluralOf,
+  resolveLocale,
+  setMessages,
+} from "./locale";
 // @ts-expect-error — سكربت .mjs بلا أنواع
 import { extract } from "../../scripts/i18n-extract.mjs";
 
@@ -65,5 +74,14 @@ describe("فهرس النصوص", () => {
 
   it("كل نصٍّ قابلٌ للترجمة (لا شروط داخل القوالب)", () => {
     expect(catalog.skipped).toEqual([]);
+  });
+});
+
+describe("?lang= في العنوان", () => {
+  it("يقدَّم على الكعكة", () => {
+    expect(resolveLocale("?lang=en", "kh_lang=ar")).toBe("en");
+    expect(resolveLocale("", "kh_lang=en")).toBe("en");
+    expect(localeFromQuery("?lang=<x>")).toBeNull();
+    expect(resolveLocale("?lang=EN", null)).toBe("en");
   });
 });

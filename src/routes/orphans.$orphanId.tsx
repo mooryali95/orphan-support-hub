@@ -44,6 +44,7 @@ import { TrustSignals } from "@/components/orphan/TrustSignals";
 import { ChildPublicHeader, SponsorCtaPanel } from "@/components/orphan/ChildPublicSections";
 import { KIND_INFO, type SupportKind } from "@/lib/support.functions";
 import { cn } from "@/lib/utils";
+import { ABOVE_TAB_BAR } from "@/lib/mobile-tabs";
 import { brandFor, pageTitle } from "@/config/brand";
 import { CHILD_PAGE_ROBOTS } from "@/lib/security-headers";
 import { copyOf, defineCopy, placeLabel, useCopy, useLocale } from "@/lib/locale";
@@ -880,7 +881,7 @@ function OrphanDetail() {
           يُبقي الفعل حاضراً ويقفز إليه. يُخفى على الشاشات الكبيرة حيث
           النموذج مثبّت في العمود الجانبي أصلاً. */}
       <SponsorCtaPanel
-        className="sticky bottom-0"
+        className={cn("sticky", ABOVE_TAB_BAR)}
         label={t.support(isolate(orphan.display_name))}
         verifying={verifying}
         verifyingText={t.barVerifying}
