@@ -41,7 +41,12 @@ function TryDonorReport() {
   const { entityId } = Route.useParams();
   const demo = useDemo();
   if (!demo)
-    return <div aria-hidden="true" className="h-64 animate-pulse rounded-2xl bg-secondary" />;
+    return (
+      <div>
+        <h1 className="sr-only">{t.pageTitle}</h1>
+        <div aria-hidden="true" className="h-64 animate-pulse rounded-2xl bg-secondary" />
+      </div>
+    );
   return (
     <div>
       <p className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 px-4 pt-6 text-sm text-muted-foreground sm:px-6 print:hidden">

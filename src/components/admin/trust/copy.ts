@@ -24,7 +24,7 @@ export const TRUST_COPY = defineCopy("components/admin/trust", {
     needsUpdateText:
       "هذا القسم يعمل بعد تطبيق حزمة «مركز الثقة» على القاعدة (الملفّ 20261127300000). لا خلل في الصفحة.",
     noCountries: "لا دول أساسية محدّدة بعد. تُحدَّد من «الدول والمصادر».",
-    none: "—",
+    none: "لا بيانات",
     never: "لم تصل بعد",
 
     overviewTitle: "النظرة عبر الدول",
@@ -46,7 +46,12 @@ export const TRUST_COPY = defineCopy("components/admin/trust", {
 
     agingTitle: "منذ متى ينتظر الحرج",
     agingHint: "تعارضاتٌ حرجة وتنبيهاتٌ حرجة لم تُحسم. التنبيه الحرج يمنع الكفالة الجديدة للملف.",
-    buckets: { lt1: "أقلّ من يوم", d1_3: "1–3 أيام", d3_7: "3–7 أيام", gt7: "أكثر من 7 أيام" },
+    buckets: {
+      lt1: "أقلّ من يوم",
+      d1_3: "من 1 إلى 3 أيام",
+      d3_7: "من 3 إلى 7 أيام",
+      gt7: "أكثر من 7 أيام",
+    },
     agingNone: "لا شيء حرجٌ ينتظر. كلّ ما فُتح حُسم.",
     oldestTitle: "الأقدم أوّلاً",
     kinds: { conflict: "تعارض", alert: "تنبيه" },
@@ -181,7 +186,7 @@ export const TRUST_COPY = defineCopy("components/admin/trust", {
     needsUpdateText:
       "This section works once the trust center package (file 20261127300000) is applied to the database. The page is fine.",
     noCountries: "No core countries set yet. Set them under Countries and sources.",
-    none: "—",
+    none: "No data",
     never: "Not yet received",
 
     overviewTitle: "Across countries",
@@ -204,7 +209,7 @@ export const TRUST_COPY = defineCopy("components/admin/trust", {
     agingTitle: "How long critical items have waited",
     agingHint:
       "Open critical conflicts and critical alerts. A critical alert blocks new sponsorship of the file.",
-    buckets: { lt1: "Under 1 day", d1_3: "1–3 days", d3_7: "3–7 days", gt7: "Over 7 days" },
+    buckets: { lt1: "Under 1 day", d1_3: "1 to 3 days", d3_7: "3 to 7 days", gt7: "Over 7 days" },
     agingNone: "Nothing critical is waiting. Everything opened has been settled.",
     oldestTitle: "Oldest first",
     kinds: { conflict: "Conflict", alert: "Alert" },
