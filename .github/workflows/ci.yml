@@ -305,6 +305,11 @@ jobs:
 
       - name: Supabase محلي بالهجرات
         run: |
+          # هجرتان مطبّقتان تحملان الإصدار 20261123200000 (موثّق في docs/runbook.ar.md)،
+          # وsupabase start يرفض الإصدار المكرّر. لا نعيد تسميتهما في المستودع لأنهما
+          # مطبّقتان على المشروع الحيّ؛ نفصلهما هنا في نسخة العدّاء وحدها.
+          mv supabase/migrations/20261123200000_network_countries_seed.sql \
+             supabase/migrations/20261123200001_network_countries_seed.sql
           supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor
           supabase status -o env \
             | sed -n 's/^API_URL=/SUPABASE_URL=/p; s/^ANON_KEY=/SUPABASE_PUBLISHABLE_KEY=/p; s/^SERVICE_ROLE_KEY=/SUPABASE_SERVICE_ROLE_KEY=/p' \
