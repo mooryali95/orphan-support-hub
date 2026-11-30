@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6213,
+ "count": 6215,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -10689,10 +10689,10 @@
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.tiles.sample": {
-   "en": "Sample",
-   "ar": "عيّنة",
+   "en": "Sample data",
+   "ar": "بيانات نموذجية",
    "kind": "text",
-   "hash": "77c1ab3d3612",
+   "hash": "2d11ccdc687f",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.tiles.transfers": {
@@ -10805,6 +10805,13 @@
    "ar": "متأخرة",
    "kind": "text",
    "hash": "e9297fc1c27d",
+   "file": "src/components/admin/today/CountryTodayStrip.tsx"
+  },
+  "components/admin/today/CountryTodayStrip.sample": {
+   "en": "Sample data",
+   "ar": "بيانات نموذجية",
+   "kind": "text",
+   "hash": "2d11ccdc687f",
    "file": "src/components/admin/today/CountryTodayStrip.tsx"
   },
   "components/admin/trust.actions.country_source_mode": {
@@ -23217,25 +23224,25 @@
    "hash": "490844452d82",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
-  "components/try/TryRoleHeader.real": {
-   "en": "On the live platform",
-   "ar": "في الحقيقة",
+  "components/try/TryRoleHeader.more": {
+   "en": "Details",
+   "ar": "التفاصيل",
    "kind": "text",
-   "hash": "71a5fd77f438",
+   "hash": "472d6e4b89ab",
+   "file": "src/components/try/TryRoleHeader.tsx"
+  },
+  "components/try/TryRoleHeader.real": {
+   "en": "On the live platform:",
+   "ar": "في الحقيقة:",
+   "kind": "text",
+   "hash": "92698cabfa2e",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
   "components/try/TryRoleHeader.sample": {
-   "en": "Sample data:",
-   "ar": "بيانات نموذجية:",
+   "en": "Sample data",
+   "ar": "بيانات نموذجية",
    "kind": "text",
-   "hash": "dac012e2a7dc",
-   "file": "src/components/try/TryRoleHeader.tsx"
-  },
-  "components/try/TryRoleHeader.sampleLead": {
-   "en": "Fictional names, and every action is simulated in your session, so nothing is charged.",
-   "ar": "أسماءٌ مستعارة، وكلّ فعلٍ محاكاةٌ في جلستك، فلا يُخصم شيء.",
-   "kind": "text",
-   "hash": "00c3e1fe271c",
+   "hash": "2d11ccdc687f",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
   "components/try/TryRoles.eyebrow": {
@@ -23815,20 +23822,6 @@
    "ar": "مطّلع",
    "kind": "text",
    "hash": "e9d324a82d7a",
-   "file": "src/components/try/TryVerification.tsx"
-  },
-  "components/try/TryVerification.sample": {
-   "en": "Sample data",
-   "ar": "بيانات نموذجية",
-   "kind": "text",
-   "hash": "2d11ccdc687f",
-   "file": "src/components/try/TryVerification.tsx"
-  },
-  "components/try/TryVerification.sampleLead": {
-   "en": "Five countries with fictional files and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
-   "ar": "دولٌ خمس بملفّاتٍ مستعارة ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
-   "kind": "text",
-   "hash": "fc1e3447d33c",
    "file": "src/components/try/TryVerification.tsx"
   },
   "components/try/story/TryStory.audience.admin": {
@@ -38415,6 +38408,13 @@
    "hash": "6a509e4c7c53",
    "file": "src/routes/try.admin.lazy.tsx"
   },
+  "routes/try.admin.sample": {
+   "en": "Fictional files (DEMO-…) and five countries with demo office platforms. Every settlement, verification and cancellation is simulated in this session only; nothing reaches the server or touches a child or a payment.",
+   "ar": "ملفّاتٌ مستعارة (DEMO-…) ودولٌ خمس بمنصّات مكاتب تجريبية. كلّ حسمٍ وتوثيقٍ وإلغاءٍ محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
+   "kind": "text",
+   "hash": "32f7638c61b8",
+   "file": "src/routes/try.admin.lazy.tsx"
+  },
   "routes/try.admin.sections.countries": {
    "en": "Countries",
    "ar": "الدول",
@@ -38810,6 +38810,13 @@
    "ar": "فريق الدولة",
    "kind": "text",
    "hash": "2023396c61b9",
+   "file": "src/routes/try.country.lazy.tsx"
+  },
+  "routes/try.country.sample": {
+   "en": "Five countries with fictional files (DEMO-…) and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
+   "ar": "دولٌ خمس بملفّاتٍ مستعارة (DEMO-…) ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
+   "kind": "text",
+   "hash": "6db6b79e9cbc",
    "file": "src/routes/try.country.lazy.tsx"
   },
   "routes/try.country.title": {
@@ -40621,6 +40628,13 @@
    "ar": "المشرف",
    "kind": "text",
    "hash": "f5be59bebab4",
+   "file": "src/routes/try.supervisor.lazy.tsx"
+  },
+  "routes/try.supervisor.sample": {
+   "en": "Fictional children, and visits kept in your browser only; nothing reaches the server or a real child's file.",
+   "ar": "أطفالٌ مستعارون وزياراتٌ تُحفظ في متصفّحك وحده، لا تصل الخادم ولا ملفّ طفلٍ حقيقي.",
+   "kind": "text",
+   "hash": "ed71aafe0370",
    "file": "src/routes/try.supervisor.lazy.tsx"
   },
   "routes/try.supervisor.save": {

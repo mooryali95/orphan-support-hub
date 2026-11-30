@@ -67,6 +67,7 @@ export default function ManagementOverview({
   sample: wantSample,
   period: rawPeriod,
   embedded = false,
+  noSampleBanner = false,
   fns,
   actions,
 }: {
@@ -75,6 +76,8 @@ export default function ManagementOverview({
   period: unknown;
   /** داخل صفحةٍ لها رأسها: بلا رأس لوحة التحكّم. */
   embedded?: boolean;
+  /** صفحةٌ تحمل تنبيه العيّنة في رأسها: بلا تنبيهٍ ثانٍ هنا. */
+  noSampleBanner?: boolean;
   /** فتح تبويبٍ قائم في ‎/admin، وتبديل العيّنة والفترة. */
   actions: OverviewActions;
   /** دوالّ الإدارة القائمة، تمرّرها صفحة الإدارة التي تحملها. */
@@ -312,7 +315,7 @@ export default function ManagementOverview({
       <div ref={root} className="ov-root">
         <DashboardShell title={t.title} description={t.lead} embedded={embedded}>
           {!sample && <AdminTrustStrip />}
-          {sample && (
+          {sample && !noSampleBanner && (
             <div
               role="note"
               className="mb-6 flex flex-col gap-x-4 gap-y-3 rounded-2xl border border-bridge/60 bg-card px-4 py-3 sm:flex-row sm:items-center"
