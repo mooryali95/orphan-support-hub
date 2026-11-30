@@ -257,3 +257,27 @@ html::view-transition-new(root) {
     translate: none;
   }
 }
+
+/* ── ٥. وصول ملف الكفالة ───────────────────────────────────────────────
+   العنوان سطرٌ واحد يظهر ويرتفع 8px مرّةً واحدة، وحلقة الختم ترسم نفسها حيث يُسمح
+   بالختم وحده (لا على نموذج). لا شيء خارج no-preference، فالحالة الأولى هي الأخيرة. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @keyframes mo-arrive {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+  @keyframes mo-ring {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  .mo-arrive {
+    animation: mo-arrive var(--dur-3) var(--ease-out) both;
+  }
+  .mo-seal-draw:not([data-seal="pending"]) circle:first-of-type {
+    stroke-dasharray: 1;
+    animation: mo-ring var(--dur-4) var(--ease-calm) 120ms both;
+  }
+}
