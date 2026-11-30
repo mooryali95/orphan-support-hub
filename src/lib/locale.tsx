@@ -44,13 +44,32 @@ export function parseLocale(cookieHeader: string | null | undefined): Locale {
   return m?.[1] ?? "ar";
 }
 
+/** `?lang=en` في العنوان يقدَّم على الكعكة، فيُشارَك الرابط بلغته. */
+export function localeFromQuery(search: string | null | undefined): Locale | null {
+  const v = new URLSearchParams(search ?? "").get("lang")?.toLowerCase() ?? "";
+  return /^[a-z]{2,3}$/.test(v) ? v : null;
+}
+
+/** اللغة من العنوان أولاً ثم الكعكة. */
+export function resolveLocale(
+  search: string | null | undefined,
+  cookie: string | null | undefined,
+) {
+  return localeFromQuery(search) ?? parseLocale(cookie);
+}
+
 /** الخادم يقرأ ترويسة الطلب، والمتصفّح يقرأ document.cookie. */
 export const readLocale = createIsomorphicFn()
   .server(async () => {
     const { getRequest } = await import("@tanstack/react-start/server");
-    return parseLocale(getRequest().headers.get("cookie"));
+    const req = getRequest();
+    return resolveLocale(new URL(req.url).search, req.headers.get("cookie"));
   })
-  .client(async () => parseLocale(document.cookie));
+  .client(async () => {
+    const q = localeFromQuery(window.location.search);
+    if (q) document.cookie = `${LOCALE_COOKIE}=${q}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    return q ?? parseLocale(document.cookie);
+  });
 
 /** تبديل اللغة: كعكة لسنة، ثم إعادة تحميلٍ كاملة لأن الاتجاه يتغيّر من الجذر. */
 export function switchLocale(next: Locale) {
