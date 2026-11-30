@@ -188,8 +188,16 @@ for (const path of ["/hall", "/hall?try=1"]) {
   ok(`supporter: donated, ${files} child files`);
   await receipt.click();
   await page.waitForURL(/\/vision\/receipt\//);
-  await page.waitForTimeout(600);
-  if (!(await page.getByText(/SHA-256/).count())) fail("receipt", "no fingerprint");
+  // البصمة تُحسب بعد التركيب (crypto.subtle)، فننتظر ظهورها بدل مهلة ثابتة.
+  const print = await page
+    .getByText(/SHA-256/)
+    .first()
+    .waitFor({ timeout: 15000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!print) fail("receipt", "no fingerprint");
   ok("receipt opens with its fingerprint");
 
   // المشرف
