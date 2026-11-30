@@ -27,6 +27,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           ["/how-it-works", "monthly", "0.6"],
           ["/legal/privacy", "yearly", "0.3"],
           ["/legal/terms", "yearly", "0.3"],
+          ["/safeguarding", "yearly", "0.3"],
           ["/legal/faq", "monthly", "0.4"],
         ];
 

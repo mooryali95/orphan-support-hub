@@ -19,6 +19,7 @@ import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as HallRouteImport } from './routes/hall'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as OrganizationsRouteImport } from './routes/organizations'
+import { Route as SafeguardingRouteImport } from './routes/safeguarding'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SsoRouteImport } from './routes/sso'
 import { Route as SupportRouteImport } from './routes/support'
@@ -139,6 +140,11 @@ const HowItWorksRoute = HowItWorksRouteImport.update({
 const OrganizationsRoute = OrganizationsRouteImport.update({
   id: '/organizations',
   path: '/organizations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SafeguardingRoute = SafeguardingRouteImport.update({
+  id: '/safeguarding',
+  path: '/safeguarding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -580,6 +586,7 @@ export interface FileRoutesByFullPath {
   '/hall': typeof HallRoute
   '/how-it-works': typeof HowItWorksRoute
   '/organizations': typeof OrganizationsRoute
+  '/safeguarding': typeof SafeguardingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sso': typeof SsoRoute
   '/support': typeof SupportRoute
@@ -670,6 +677,7 @@ export interface FileRoutesByTo {
   '/hall': typeof HallRoute
   '/how-it-works': typeof HowItWorksRoute
   '/organizations': typeof OrganizationsRoute
+  '/safeguarding': typeof SafeguardingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sso': typeof SsoRoute
   '/support': typeof SupportRoute
@@ -761,6 +769,7 @@ export interface FileRoutesById {
   '/hall': typeof HallRoute
   '/how-it-works': typeof HowItWorksRoute
   '/organizations': typeof OrganizationsRoute
+  '/safeguarding': typeof SafeguardingRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sso': typeof SsoRoute
   '/support': typeof SupportRoute
@@ -853,6 +862,7 @@ export interface FileRouteTypes {
     | '/hall'
     | '/how-it-works'
     | '/organizations'
+    | '/safeguarding'
     | '/sitemap.xml'
     | '/sso'
     | '/support'
@@ -943,6 +953,7 @@ export interface FileRouteTypes {
     | '/hall'
     | '/how-it-works'
     | '/organizations'
+    | '/safeguarding'
     | '/sitemap.xml'
     | '/sso'
     | '/support'
@@ -1033,6 +1044,7 @@ export interface FileRouteTypes {
     | '/hall'
     | '/how-it-works'
     | '/organizations'
+    | '/safeguarding'
     | '/sitemap.xml'
     | '/sso'
     | '/support'
@@ -1125,6 +1137,7 @@ export interface RootRouteChildren {
   HallRoute: typeof HallRoute
   HowItWorksRoute: typeof HowItWorksRoute
   OrganizationsRoute: typeof OrganizationsRoute
+  SafeguardingRoute: typeof SafeguardingRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SsoRoute: typeof SsoRoute
   SupportRoute: typeof SupportRoute
@@ -1218,6 +1231,13 @@ declare module '@tanstack/react-router' {
       path: '/organizations'
       fullPath: '/organizations'
       preLoaderRoute: typeof OrganizationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/safeguarding': {
+      id: '/safeguarding'
+      path: '/safeguarding'
+      fullPath: '/safeguarding'
+      preLoaderRoute: typeof SafeguardingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -1917,6 +1937,7 @@ const rootRouteChildren: RootRouteChildren = {
   HallRoute: HallRoute,
   HowItWorksRoute: HowItWorksRoute,
   OrganizationsRoute: OrganizationsRoute,
+  SafeguardingRoute: SafeguardingRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SsoRoute: SsoRoute,
   SupportRoute: SupportRoute,

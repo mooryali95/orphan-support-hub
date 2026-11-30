@@ -31,7 +31,21 @@ export const BRAND = {
   /** ownership and licensing: WAMY owns the platform and may grant or license its operation */
   ownerRights: raw.owner.rights,
   ownerLogoAlt: raw.owner.logoAlt,
+  /**
+   * the child protection (safeguarding) officer WAMY names; empty until it does, and the
+   * safeguarding page then says the officer is pending. Read through `safeguardingOfficer()`.
+   */
+  safeguardingOfficer: raw.owner.safeguardingOfficer,
 } as const;
+
+/** the named safeguarding officer, or `null` while WAMY has not named one yet. */
+export function safeguardingOfficer(
+  o: { name: string; contact: string } = raw.owner.safeguardingOfficer,
+): { name: string; contact: string } | null {
+  const name = o.name.trim();
+  const contact = o.contact.trim();
+  return name && contact ? { name, contact } : null;
+}
 
 // نصوص الهوية في الفهرس: تُترجم لكل لغةٍ مفعّلة كبقية الواجهة.
 const BRAND_COPY = defineCopy("config/brand", {

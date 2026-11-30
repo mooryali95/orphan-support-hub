@@ -1,0 +1,248 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState, type FormEvent } from "react";
+import { CircleCheck, ShieldAlert, Loader2 } from "lucide-react";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { brandFor, pageTitle, safeguardingOfficer } from "@/config/brand";
+import { supabase } from "@/integrations/supabase/client";
+import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
+
+export const CONCERN_MIN = 20;
+export const CONCERN_MAX = 5000;
+
+const COPY = defineCopy("routes/safeguarding", {
+  ar: {
+    title: "الإبلاغ عن قلقٍ يخصّ حماية طفل",
+    intro:
+      "إن رأيت أو سمعت ما يقلقك على سلامة طفلٍ مرتبطٍ بالمنصّة أو بجهةٍ ميدانية فيها، فأخبرنا هنا. لا يلزمك حساب، ولا يقرأ البلاغ إلا فريق الإدارة.",
+    emergency: "إن كان الطفل في خطرٍ الآن، فاتّصل بالطوارئ أو الشرطة في بلدك أوّلاً، ثم أبلغنا.",
+    officerHeading: "مسؤول حماية الطفل",
+    officerPending:
+      "لم تُسمِّ الندوة مسؤول حماية الطفل بعد. والبلاغات تصل إلى فريق الإدارة حتى يُسمّى.",
+    officerNamed: "يتلقّى البلاغات ويتابعها:",
+    concern: "ما الذي يقلقك؟",
+    concernHint: "صف ما حدث ومتى وأين بقدر ما تعرف. 20 حرفاً على الأقل.",
+    childRef: "رمز ملفّ الطفل أو رابط صفحته (اختياري)",
+    name: "اسمك (اختياري)",
+    contact: "بريدك أو هاتفك لنعود إليك (اختياري)",
+    anonymous: "يمكنك الإبلاغ دون ذكر اسمك. لكنّ وسيلة التواصل تساعدنا على المتابعة.",
+    submit: "أرسل البلاغ",
+    sending: "جارٍ الإرسال",
+    sent: "وصل بلاغك. شكراً لك، وسيراجعه فريق الإدارة.",
+    another: "بلاغ آخر",
+    tooShort: "اكتب وصفاً أطول قليلاً حتى نفهم ما حدث.",
+    rateLimited: "وصلت بلاغاتٌ كثيرة الآن. حاول بعد قليل.",
+    failed: "تعذّر إرسال البلاغ. حاول مرّة أخرى.",
+  },
+  en: {
+    title: "Report a child protection concern",
+    intro:
+      "If you have seen or heard something that worries you about the safety of a child connected to the platform or one of its field organisations, tell us here. No account is needed, and only the admin team reads reports.",
+    emergency:
+      "If a child is in danger right now, call the emergency services or police in your country first, then tell us.",
+    officerHeading: "Safeguarding officer",
+    officerPending:
+      "WAMY has not named its safeguarding officer yet. Until it does, reports go to the admin team.",
+    officerNamed: "Receives and follows up reports:",
+    concern: "What worries you?",
+    concernHint:
+      "Describe what happened, when and where, as far as you know. At least 20 characters.",
+    childRef: "Child file code or page link (optional)",
+    name: "Your name (optional)",
+    contact: "Your email or phone so we can reply (optional)",
+    anonymous:
+      "You may report without giving your name, but a way to reach you helps us follow up.",
+    submit: "Send report",
+    sending: "Sending",
+    sent: "Your report has arrived. Thank you; the admin team will review it.",
+    another: "Another report",
+    tooShort: "Please write a little more so we can understand what happened.",
+    rateLimited: "Many reports arrived just now. Please try again shortly.",
+    failed: "The report could not be sent. Please try again.",
+  },
+});
+
+type SubmitRpc = {
+  rpc: (
+    fn: "submit_safeguarding_report",
+    args: {
+      _concern: string;
+      _child_ref: string | null;
+      _reporter_name: string | null;
+      _reporter_contact: string | null;
+    },
+  ) => Promise<{ data: string | null; error: { message: string } | null }>;
+};
+
+export const Route = createFileRoute("/safeguarding")({
+  head: ({ match }) => {
+    const l = match.context.locale ?? "ar";
+    return {
+      meta: [
+        { title: pageTitle(copyOf(COPY, l).title, false, l) },
+        { name: "description", content: brandFor(l).description },
+      ],
+    };
+  },
+  component: Safeguarding,
+});
+
+function Safeguarding() {
+  const c = useCopy(COPY);
+  useLocale();
+  const officer = safeguardingOfficer();
+  const [concern, setConcern] = useState("");
+  const [childRef, setChildRef] = useState("");
+  const [name, setName] = useState("");
+  const [contact, setContact] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    const text = concern.trim();
+    if (text.length < CONCERN_MIN) {
+      setError(c.tooShort);
+      return;
+    }
+    setError(null);
+    setState("sending");
+    const { error: err } = await (supabase as unknown as SubmitRpc).rpc(
+      "submit_safeguarding_report",
+      {
+        _concern: text,
+        _child_ref: childRef.trim() || null,
+        _reporter_name: name.trim() || null,
+        _reporter_contact: contact.trim() || null,
+      },
+    );
+    if (err) {
+      setState("idle");
+      setError(
+        err.message.includes("rate_limited")
+          ? c.rateLimited
+          : err.message.includes("concern_length")
+            ? c.tooShort
+            : c.failed,
+      );
+      return;
+    }
+    setState("sent");
+    setConcern("");
+    setChildRef("");
+    setName("");
+    setContact("");
+  }
+
+  return (
+    <div className="min-h-dvh">
+      <SiteHeader />
+      <main className="mx-auto max-w-2xl px-4 py-12">
+        <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <ShieldAlert className="size-6 shrink-0 text-primary" aria-hidden="true" />
+          {c.title}
+        </h1>
+        <p className="mt-3 text-muted-foreground">{c.intro}</p>
+        <p className="mt-3 rounded-md border border-border bg-secondary/40 p-3 text-sm font-medium">
+          {c.emergency}
+        </p>
+
+        <section className="mt-6" aria-labelledby="sg-officer" data-testid="safeguarding-officer">
+          <h2 id="sg-officer" className="text-base font-bold">
+            {c.officerHeading}
+          </h2>
+          {officer ? (
+            <p className="mt-1 text-sm">
+              {c.officerNamed} <strong>{officer.name}</strong>{" "}
+              <span dir="ltr" className="break-all">
+                {officer.contact}
+              </span>
+            </p>
+          ) : (
+            <p className="mt-1 text-sm text-muted-foreground">{c.officerPending}</p>
+          )}
+        </section>
+
+        {state === "sent" ? (
+          <div className="mt-8 rounded-md border border-border p-4" role="status">
+            <p className="flex items-center gap-2 font-medium">
+              <CircleCheck className="size-5 shrink-0 text-success" aria-hidden="true" />
+              {c.sent}
+            </p>
+            <Button className="mt-4" variant="outline" onClick={() => setState("idle")}>
+              {c.another}
+            </Button>
+          </div>
+        ) : (
+          <form className="mt-8 space-y-5" onSubmit={onSubmit} noValidate>
+            <div className="space-y-2">
+              <Label htmlFor="sg-concern">{c.concern}</Label>
+              <Textarea
+                id="sg-concern"
+                required
+                rows={6}
+                maxLength={CONCERN_MAX}
+                value={concern}
+                onChange={(e) => setConcern(e.target.value)}
+                aria-describedby="sg-concern-hint"
+              />
+              <p id="sg-concern-hint" className="text-xs text-muted-foreground">
+                {c.concernHint}
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="sg-child">{c.childRef}</Label>
+              <Input
+                id="sg-child"
+                maxLength={200}
+                value={childRef}
+                onChange={(e) => setChildRef(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="sg-name">{c.name}</Label>
+              <Input
+                id="sg-name"
+                maxLength={200}
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="sg-contact">{c.contact}</Label>
+              <Input
+                id="sg-contact"
+                maxLength={200}
+                dir="ltr"
+                value={contact}
+                onChange={(e) => setContact(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">{c.anonymous}</p>
+            </div>
+            {error ? (
+              <p className="text-sm font-medium text-destructive" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <Button type="submit" disabled={state === "sending"} className="min-h-11">
+              {state === "sending" ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  {c.sending}
+                </>
+              ) : (
+                c.submit
+              )}
+            </Button>
+          </form>
+        )}
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

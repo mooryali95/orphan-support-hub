@@ -14,6 +14,7 @@ const FILES = [
   "legal.privacy.tsx",
   "legal.terms.tsx",
   "developers.tsx",
+  "safeguarding.tsx",
 ];
 
 function copyStrings(src: string): string[] {
