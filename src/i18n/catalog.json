@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6210,
+ "count": 6211,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -39353,6 +39353,13 @@
    "kind": "text",
    "hash": "bcfb8f5562db",
    "file": "src/routes/try.decider.lazy.tsx"
+  },
+  "routes/try.decider.title.title": {
+   "en": "Decision-maker: interactive demo",
+   "ar": "صاحب القرار: عرض تفاعلي",
+   "kind": "text",
+   "hash": "d4e9d3aa15f4",
+   "file": "src/routes/try.decider.tsx"
   },
   "routes/try.decider.verified": {
    "en": "of files fully verified",
