@@ -1,7 +1,9 @@
 import { useQueries } from "@tanstack/react-query";
 import { Clock, Hourglass, Upload } from "lucide-react";
 
+import { SampleTag } from "@/components/admin/overview/parts";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useDemo } from "@/lib/demo-mode";
 import { getTodayStrip } from "@/lib/admin-tools.functions";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 
@@ -19,6 +21,7 @@ const COPY = defineCopy("components/admin/today/CountryTodayStrip", {
     overdue: "متأخرة",
     last: "آخر رفع",
     none: "لا شيء بعد",
+    sample: "بيانات نموذجية",
   },
   en: {
     label: "Your day at a glance",
@@ -26,6 +29,7 @@ const COPY = defineCopy("components/admin/today/CountryTodayStrip", {
     overdue: "Overdue",
     last: "Latest upload",
     none: "Nothing yet",
+    sample: "Sample data",
   },
 });
 
@@ -48,6 +52,7 @@ export function CountryTodayStrip({
 }) {
   const t = useCopy(COPY);
   const locale = useLocale();
+  const demo = useDemo();
   // كلّ طابورٍ يصل مرتّباً من الأحدث، فأحدث ما في صفحاته الأولى هو أحدث رفعٍ فعلاً.
   const { latest } = stripCounts(items, access, now);
   const fetchStrip = useDataFn("admin.todayStrip", getTodayStrip);
@@ -85,44 +90,48 @@ export function CountryTodayStrip({
   const cls =
     "border-border bg-card flex h-full min-h-20 w-full flex-col gap-1 rounded-2xl border p-3 text-start";
   return (
-    <ul aria-label={t.label} className="mb-6 grid grid-cols-3 gap-2 sm:gap-3">
-      {tiles.map(({ label, value, Icon, tone, f }) => {
-        const body = (
-          <>
-            <Icon className={cn("size-4", tone)} aria-hidden="true" />
-            {value === null ? (
-              loading ? (
-                <Skeleton className="h-7 w-10" aria-hidden="true" />
+    <div className="mb-6">
+      {/* one sample label for the whole row, never a chip on every tile */}
+      {demo && <SampleTag>{t.sample}</SampleTag>}
+      <ul aria-label={t.label} className={cn("grid grid-cols-3 gap-2 sm:gap-3", demo && "mt-2")}>
+        {tiles.map(({ label, value, Icon, tone, f }) => {
+          const body = (
+            <>
+              <Icon className={cn("size-4", tone)} aria-hidden="true" />
+              {value === null ? (
+                loading ? (
+                  <Skeleton className="h-7 w-10" aria-hidden="true" />
+                ) : (
+                  <span className="text-muted-foreground text-lg leading-7 font-extrabold">—</span>
+                )
               ) : (
-                <span className="text-muted-foreground text-lg leading-7 font-extrabold">—</span>
-              )
-            ) : (
-              <span className={cn("text-lg leading-7 font-extrabold tabular-nums", tone)}>
-                <bdi>{value}</bdi>
-              </span>
-            )}
-            <span className="text-muted-foreground text-xs leading-5">{label}</span>
-          </>
-        );
-        return (
-          <li key={label}>
-            {f ? (
-              <button
-                type="button"
-                onClick={() => onFilter(f)}
-                className={cn(
-                  cls,
-                  "hover:border-primary/50 focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
-                )}
-              >
-                {body}
-              </button>
-            ) : (
-              <div className={cls}>{body}</div>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+                <span className={cn("text-lg leading-7 font-extrabold tabular-nums", tone)}>
+                  <bdi>{value}</bdi>
+                </span>
+              )}
+              <span className="text-muted-foreground text-xs leading-5">{label}</span>
+            </>
+          );
+          return (
+            <li key={label}>
+              {f ? (
+                <button
+                  type="button"
+                  onClick={() => onFilter(f)}
+                  className={cn(
+                    cls,
+                    "hover:border-primary/50 focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
+                  )}
+                >
+                  {body}
+                </button>
+              ) : (
+                <div className={cls}>{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

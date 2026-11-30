@@ -1977,6 +1977,14 @@
   padding: 0;
   font: inherit;
 }
+/* inline links in the panels keep a 24px hit area on desktop too (WCAG 2.5.8) */
+.hall .linkish,
+.hall .sub a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  min-width: 24px;
+}
 .hall .kids li.mine {
   border-color: rgba(92, 201, 164, 0.45);
   background: rgba(92, 201, 164, 0.08);

@@ -224,21 +224,16 @@ export function TryJourneyRail({
     );
   return (
     <div className={cn("flex min-w-0 items-center", className)}>
-      {/* على الجوال «الخطوة n من 3» بمؤشّر تقدّم، لا رقمٌ منفرد */}
-      <p className="flex min-w-0 flex-1 items-center gap-2 text-sm sm:hidden">
-        <span className="font-bold whitespace-nowrap text-foreground">
-          {c.stepOf(step, stages.length)}
-        </span>
-        <span className="truncate text-muted-foreground">{c.stages[now.stage]}</span>
+      {/* على الجوال عدّاد «n/3» داخل حبّةٍ واحدة واسم المرحلة يتقلّص أولاً، لا رقمٌ منفرد ولا نصٌّ مبتور */}
+      <p data-rail-compact className="flex min-w-0 flex-1 items-center gap-2 text-sm sm:hidden">
         <span
-          aria-hidden="true"
-          className="ms-auto h-1 w-16 shrink-0 overflow-hidden rounded-full bg-border"
+          data-rail-count
+          className="inline-flex h-7 shrink-0 items-center rounded-full bg-primary/10 px-2.5 text-xs font-bold whitespace-nowrap text-primary tabular-nums"
         >
-          <span
-            className="block h-full rounded-full bg-primary"
-            style={{ width: `${(step / stages.length) * 100}%` }}
-          />
+          <span aria-hidden="true" dir="ltr">{`${step}/${stages.length}`}</span>
+          <span className="sr-only">{c.stepOf(step, stages.length)}</span>
         </span>
+        <span className="min-w-0 truncate text-muted-foreground">{c.stages[now.stage]}</span>
       </p>
       <ol aria-label={c.railLabel} className="hidden min-w-0 items-center sm:flex">
         {stages.map((s, i) => {

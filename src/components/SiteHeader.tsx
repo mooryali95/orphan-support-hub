@@ -15,6 +15,7 @@ import { ThemeSwitch } from "@/components/kit/ThemeSwitch";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { SkipLink } from "@/components/kit/SkipLink";
 import { isTrialPath } from "@/lib/trial-gate";
+import { showsTabBar } from "@/lib/mobile-tabs";
 import { useTrialHeader } from "@/lib/trial-slots";
 
 // three doors for a donor: whom, how to give, how it works. Home is the lockup; the trait model
@@ -59,6 +60,7 @@ export function SiteHeader() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const slots = useTrialHeader();
   const trial = isTrialPath(pathname) ? slots : null;
+  const tabBar = showsTabBar(pathname);
   // ارتفاع الرأس الملتصق الفعلي (يزيد بشريط الدفع المنتظر أو القائمة المفتوحة) في `--header-h`:
   // يلتصق تحته ما يلتصق (ألسنة الرؤية)، ومنه `scroll-padding-top` فلا يختفي العنصر المركَّز تحته.
   const ref = useRef<HTMLElement>(null);
@@ -180,7 +182,12 @@ export function SiteHeader() {
               aria-label={c.menu}
               aria-expanded={open}
               aria-controls="site-mobile-nav"
-              className="inline-flex size-11 items-center justify-center rounded-lg border border-border lg:hidden"
+              className={cn(
+                "inline-flex size-11 items-center justify-center rounded-lg border border-border lg:hidden",
+                // phone with the bottom tab bar: the bar carries navigation, so the 360px header
+                // holds the owner line and one primary action only
+                tabBar && "max-sm:hidden",
+              )}
             >
               <Menu className="size-4" />
             </button>
@@ -208,7 +215,11 @@ export function SiteHeader() {
               items[next < 0 ? items.length - 1 : 0]?.focus();
             }
           }}
-          className={cn("border-t border-border/70 lg:hidden", open ? "block" : "hidden")}
+          className={cn(
+            "border-t border-border/70 lg:hidden",
+            open ? "block" : "hidden",
+            tabBar && "max-sm:hidden",
+          )}
         >
           <nav aria-label={c.menu} className="mx-auto flex max-w-6xl flex-col p-2">
             {NAV.map((item) => (

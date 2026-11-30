@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 
-import { TrustLine } from "@/components/brand/TrustLine";
 import { Button } from "@/components/ui/button";
 
 import { TryChildCard } from "@/components/try/TryChildCard";
@@ -50,6 +49,8 @@ const COPY = defineCopy("routes/try.index", {
     },
     toImpact: "انتقل إلى «أثري»",
     start: "ابدأ: اختر طفلاً",
+    heroNote: "لا يُنشر ملفٌّ قبل تحقّق المكتب.",
+    heroNoteMore: "التفاصيل",
     more: "استكشف أكثر",
     moreLead: "الأدوار، وقصّة الثقة، والدورة الكاملة، وأبواب العطاء الثلاثة، والدليل كلّه.",
   },
@@ -92,6 +93,8 @@ const COPY = defineCopy("routes/try.index", {
     },
     toImpact: "Go to “My impact”",
     start: "Start: choose a child",
+    heroNote: "No file is published before an office check.",
+    heroNoteMore: "Details",
     more: "Explore more",
     moreLead:
       "The roles, the trust story, the full cycle, the three giving doors and the whole directory.",
@@ -123,7 +126,19 @@ function TryHome() {
           </Button>
           <TryJourneyGuide variant="hero" />
         </div>
-        <TrustLine className="mt-4" />
+        {/* سطرٌ واحد قصير تحت الزرّين، والتفصيل في الشروط لا فقرةٌ وسطى من ثلاثة أسطر */}
+        <p
+          data-try-hero-note
+          className="mx-auto mt-4 max-w-full truncate text-xs text-muted-foreground"
+        >
+          {c.heroNote}{" "}
+          <Link
+            to="/legal/terms"
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {c.heroNoteMore}
+          </Link>
+        </p>
       </section>
 
       {/* three steps on one ruled band: the numeral is the ornament, no icon chips */}

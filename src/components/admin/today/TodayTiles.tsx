@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { FlaskConical } from "lucide-react";
+import { SampleTag } from "@/components/admin/overview/parts";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDataFn, useDataKey } from "@/lib/data-port";
@@ -53,14 +53,15 @@ export function TodayTiles({
       label: t.tiles.flagged,
       value: critical === null ? null : String(critical),
       onClick: () => onFilter({ kind: "conflict", sev: "critical" }),
-      tone: "text-destructive",
+      tone: "text-bridge-ink",
     },
     {
       label: t.tiles.overdue,
       value:
         now === null ? null : String(items.filter((i) => i.can_settle && isOverdue(i, now)).length),
       onClick: () => onFilter({ age: "overdue" }),
-      tone: "text-bridge-ink",
+      // the only red on the row: overdue items alone
+      tone: "text-destructive",
     },
     {
       label: t.tiles.transfers,
@@ -71,35 +72,35 @@ export function TodayTiles({
   ];
 
   return (
-    <ul aria-label={t.tiles.label} className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {tiles.map((tile) => (
-        <li key={tile.label}>
-          <button
-            type="button"
-            onClick={tile.onClick}
-            className="border-border bg-card hover:border-primary/50 focus-visible:ring-ring relative flex h-full min-h-24 w-full flex-col rounded-2xl border p-4 text-start transition-[border-color,transform] focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98]"
-          >
-            {demo && (
-              <span className="bg-bridge/15 text-bridge-ink absolute end-3 top-3 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold">
-                <FlaskConical className="size-3" aria-hidden="true" />
-                {t.tiles.sample}
-              </span>
-            )}
-            {tile.value === null ? (
-              overview.isPending ? (
-                <Skeleton className="h-8 w-14" aria-hidden="true" />
+    <div className="mb-8">
+      {demo && <SampleTag>{t.tiles.sample}</SampleTag>}
+      <ul
+        aria-label={t.tiles.label}
+        className={cn("grid grid-cols-2 gap-3 lg:grid-cols-4", demo && "mt-2")}
+      >
+        {tiles.map((tile) => (
+          <li key={tile.label}>
+            <button
+              type="button"
+              onClick={tile.onClick}
+              className="border-border bg-card hover:border-primary/50 focus-visible:ring-ring relative flex h-full min-h-24 w-full flex-col rounded-2xl border p-4 text-start transition-[border-color,transform] focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98]"
+            >
+              {tile.value === null ? (
+                overview.isPending ? (
+                  <Skeleton className="h-8 w-14" aria-hidden="true" />
+                ) : (
+                  <span className="text-muted-foreground text-2xl font-extrabold">—</span>
+                )
               ) : (
-                <span className="text-muted-foreground text-2xl font-extrabold">—</span>
-              )
-            ) : (
-              <span className={cn("text-2xl leading-8 font-extrabold tabular-nums", tile.tone)}>
-                <bdi dir="ltr">{tile.value}</bdi>
-              </span>
-            )}
-            <span className="text-muted-foreground mt-1 text-sm leading-6">{tile.label}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
+                <span className={cn("text-2xl leading-8 font-extrabold tabular-nums", tile.tone)}>
+                  <bdi dir="ltr">{tile.value}</bdi>
+                </span>
+              )}
+              <span className="text-muted-foreground mt-1 text-sm leading-6">{tile.label}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { InstitutionLockup, OwnerLine } from "@/components/brand/OwnerLockup";
+import { LanguageSwitch } from "@/components/kit/LanguageSwitch";
+import { ThemeSwitch } from "@/components/kit/ThemeSwitch";
 import { brandFor } from "@/config/brand";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 
@@ -63,6 +65,11 @@ export function SiteFooter({ hadith = true }: { hadith?: boolean } = {}) {
             <OwnerLine className="basis-full" />
           </div>
           <p className="mt-4 max-w-md text-sm leading-7 text-muted-foreground">{c.about}</p>
+          {/* phone: the header holds one action only, so language and appearance sit here */}
+          <div className="mt-3 flex items-center gap-1 sm:hidden" data-phone-prefs>
+            <LanguageSwitch className="justify-start" />
+            <ThemeSwitch withLabel />
+          </div>
           <p className="mt-2 max-w-md text-xs leading-6 text-muted-foreground" data-brand-rights>
             {brand.ownerRights}
           </p>

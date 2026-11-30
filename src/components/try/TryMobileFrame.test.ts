@@ -24,7 +24,8 @@ describe("trial frame on phones", () => {
   it("folds the live-platform note into the sample panel as a disclosure", () => {
     const r = read("components/try/TryRoleHeader.tsx");
     expect(r).toContain("data-try-sample-panel");
-    expect(r).toMatch(/<details[\s\S]*<summary[\s\S]*\{t\.real\}/);
+    expect(r).toMatch(/<details[\s\S]*<summary/);
+    expect(r).toContain("{t.real} {real}");
     expect(r).toContain("min-h-11");
   });
 

@@ -4,7 +4,16 @@
 @import "./styles/motion.css";
 @import "./styles/print.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark {
+  &:is(.dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:is(.theme-auto *) {
+      @slot;
+    }
+  }
+}
 
 /*
  * نظام تصميم كهاتين — «الجسر الانسيابي».
@@ -1151,6 +1160,31 @@ header.sticky {
     ),
     linear-gradient(180deg, color-mix(in oklab, var(--foreground) 3%, var(--card)), var(--card));
 }
+/* بلا اختيارٍ من الزائر (`theme-auto`) تتبع الظلال وبطل الأثر تفضيل النظام الداكن. */
+@media (prefers-color-scheme: dark) {
+  .theme-auto:not(.theme-light),
+  .theme-auto :not(.theme-light) {
+    --shadow-soft:
+      inset 0 1px 0 color-mix(in oklab, var(--foreground) 6%, transparent),
+      0 2px 8px -2px rgb(0 0 0 / 0.5), 0 24px 48px -24px rgb(0 0 0 / 0.7);
+    --shadow-lift:
+      inset 0 1px 0 color-mix(in oklab, var(--foreground) 8%, transparent),
+      0 4px 12px -4px rgb(0 0 0 / 0.55), 0 36px 72px -28px rgb(0 0 0 / 0.8);
+  }
+  .theme-auto .impact-hero {
+    border-color: color-mix(in oklab, var(--bridge) 22%, var(--border));
+    background:
+      radial-gradient(
+        ellipse 60% 70% at 72% 50%,
+        color-mix(in oklab, var(--bridge) 12%, transparent),
+        transparent 70%
+      ),
+      linear-gradient(180deg, color-mix(in oklab, var(--foreground) 3%, var(--card)), var(--card));
+  }
+  .theme-auto img {
+    outline-color: rgb(255 255 255 / 0.1);
+  }
+}
 ::selection {
   background: color-mix(in oklab, var(--bridge) 32%, transparent);
   color: var(--foreground);
@@ -1183,7 +1217,6 @@ html {
 }
 @keyframes try-rise {
   from {
-    opacity: 0;
     transform: translateY(14px);
   }
 }

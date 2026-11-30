@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6211,
+ "count": 6233,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -10689,10 +10689,10 @@
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.tiles.sample": {
-   "en": "Sample",
-   "ar": "عيّنة",
+   "en": "Sample data",
+   "ar": "بيانات نموذجية",
    "kind": "text",
-   "hash": "77c1ab3d3612",
+   "hash": "2d11ccdc687f",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.tiles.transfers": {
@@ -10805,6 +10805,13 @@
    "ar": "متأخرة",
    "kind": "text",
    "hash": "e9297fc1c27d",
+   "file": "src/components/admin/today/CountryTodayStrip.tsx"
+  },
+  "components/admin/today/CountryTodayStrip.sample": {
+   "en": "Sample data",
+   "ar": "بيانات نموذجية",
+   "kind": "text",
+   "hash": "2d11ccdc687f",
    "file": "src/components/admin/today/CountryTodayStrip.tsx"
   },
   "components/admin/trust.actions.country_source_mode": {
@@ -12959,6 +12966,76 @@
    "kind": "text",
    "hash": "f9b1a010b3cc",
    "file": "src/components/guardian/GuardianBoard.tsx"
+  },
+  "components/home/SampleJourneyPreview.chip": {
+   "en": "Sample for illustration",
+   "ar": "عيّنة للتوضيح",
+   "kind": "text",
+   "hash": "b511d36a9b41",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.file": {
+   "en": "File",
+   "ar": "الملف",
+   "kind": "text",
+   "hash": "31e7f448a83f",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.note": {
+   "en": "Sample data, not payable, and not a real child.",
+   "ar": "بياناتٌ تجريبية غير قابلة للدفع، وليست طفلاً حقيقياً.",
+   "kind": "text",
+   "hash": "016d8d841712",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.steps.0.0": {
+   "en": "File documented",
+   "ar": "توثيق الملف",
+   "kind": "text",
+   "hash": "8b8756058a15",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.steps.0.1": {
+   "en": "A WAMY office documents it and the administration approves",
+   "ar": "مكتبٌ للندوة يوثّق الملف والإدارة تعتمده",
+   "kind": "text",
+   "hash": "4807caa8a8b3",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.steps.1.0": {
+   "en": "Monthly sponsorship",
+   "ar": "كفالةٌ شهرية",
+   "kind": "text",
+   "hash": "3098244215af",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.steps.1.1": {
+   "en": "Spent on the child's stated needs",
+   "ar": "تُصرف على حاجات الطفل المعلنة",
+   "kind": "text",
+   "hash": "7cdbfbd1fd5e",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.steps.2.0": {
+   "en": "Delivery document",
+   "ar": "مستند التسليم",
+   "kind": "text",
+   "hash": "3abe21099cc8",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.steps.2.1": {
+   "en": "Each delivery is recorded with a document you can see",
+   "ar": "كلّ تسليمٍ يُسجَّل بمستندٍ تراه",
+   "kind": "text",
+   "hash": "30562185a116",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.title": {
+   "en": "A sponsorship journey as you will see it",
+   "ar": "رحلة كفالةٍ كما ستراها",
+   "kind": "text",
+   "hash": "769d8ab734d9",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
   },
   "components/impact/ChildStanding.bar": {
    "en": "{0}'s monthly need: {1}% without your share, {2}% with it",
@@ -23217,18 +23294,25 @@
    "hash": "490844452d82",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
-  "components/try/TryRoleHeader.real": {
-   "en": "On the live platform",
-   "ar": "في الحقيقة",
+  "components/try/TryRoleHeader.more": {
+   "en": "Details",
+   "ar": "التفاصيل",
    "kind": "text",
-   "hash": "71a5fd77f438",
+   "hash": "472d6e4b89ab",
+   "file": "src/components/try/TryRoleHeader.tsx"
+  },
+  "components/try/TryRoleHeader.real": {
+   "en": "On the live platform:",
+   "ar": "في الحقيقة:",
+   "kind": "text",
+   "hash": "92698cabfa2e",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
   "components/try/TryRoleHeader.sample": {
-   "en": "Sample data:",
-   "ar": "بيانات نموذجية:",
+   "en": "Sample data",
+   "ar": "بيانات نموذجية",
    "kind": "text",
-   "hash": "dac012e2a7dc",
+   "hash": "2d11ccdc687f",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
   "components/try/TryRoleHeader.sampleLead": {
@@ -23815,20 +23899,6 @@
    "ar": "مطّلع",
    "kind": "text",
    "hash": "e9d324a82d7a",
-   "file": "src/components/try/TryVerification.tsx"
-  },
-  "components/try/TryVerification.sample": {
-   "en": "Sample data",
-   "ar": "بيانات نموذجية",
-   "kind": "text",
-   "hash": "2d11ccdc687f",
-   "file": "src/components/try/TryVerification.tsx"
-  },
-  "components/try/TryVerification.sampleLead": {
-   "en": "Five countries with fictional files and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
-   "ar": "دولٌ خمس بملفّاتٍ مستعارة ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
-   "kind": "text",
-   "hash": "fc1e3447d33c",
    "file": "src/components/try/TryVerification.tsx"
   },
   "components/try/story/TryStory.audience.admin": {
@@ -36786,6 +36856,34 @@
    "hash": "d4bfb757111b",
    "file": "src/routes/safeguarding.tsx"
   },
+  "routes/safeguarding.fallbackEmail": {
+   "en": "Write to us directly at:",
+   "ar": "اكتب إلينا مباشرة على:",
+   "kind": "text",
+   "hash": "664d840e4a75",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.fallbackHeading": {
+   "en": "If the form does not work",
+   "ar": "إن تعذّر النموذج",
+   "kind": "text",
+   "hash": "752a778e4663",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.fallbackOffice": {
+   "en": "Or contact the nearest WAMY office from the offices page.",
+   "ar": "أو تواصل مع أقرب مكتبٍ للندوة من صفحة المكاتب.",
+   "kind": "text",
+   "hash": "90a91de6c6d5",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.head.title": {
+   "en": "Report a child protection concern",
+   "ar": "الإبلاغ عن قلقٍ يخصّ حماية طفل",
+   "kind": "text",
+   "hash": "bf7d14fb1a97",
+   "file": "src/routes/safeguarding.tsx"
+  },
   "routes/safeguarding.intro": {
    "en": "If you have seen or heard something that worries you about the safety of a child connected to the platform or one of its field organisations, tell us here. No account is needed, and only the admin team reads reports.",
    "ar": "إن رأيت أو سمعت ما يقلقك على سلامة طفلٍ مرتبطٍ بالمنصّة أو بجهةٍ ميدانية فيها، فأخبرنا هنا. لا يلزمك حساب، ولا يقرأ البلاغ إلا فريق الإدارة.",
@@ -36821,11 +36919,32 @@
    "hash": "a1548950aff1",
    "file": "src/routes/safeguarding.tsx"
   },
+  "routes/safeguarding.offices": {
+   "en": "WAMY offices",
+   "ar": "مكاتب الندوة",
+   "kind": "text",
+   "hash": "c4ab438eb76d",
+   "file": "src/routes/safeguarding.tsx"
+  },
   "routes/safeguarding.rateLimited": {
    "en": "Many reports arrived just now. Please try again shortly.",
    "ar": "وصلت بلاغاتٌ كثيرة الآن. حاول بعد قليل.",
    "kind": "text",
    "hash": "b7ce32c86e9c",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.responseHeading": {
+   "en": "When we respond",
+   "ar": "متى نردّ",
+   "kind": "text",
+   "hash": "1868228c359a",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.responseTime": {
+   "en": "The admin team reviews every report within 24 hours and contacts you within two working days if you leave a way to reach you.",
+   "ar": "يراجع فريق الإدارة كلّ بلاغ خلال 24 ساعة، ويتواصل معك خلال يومَي عملٍ إن تركت وسيلة تواصل.",
+   "kind": "text",
+   "hash": "b49135ff5bc6",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.sending": {
@@ -38415,6 +38534,13 @@
    "hash": "6a509e4c7c53",
    "file": "src/routes/try.admin.lazy.tsx"
   },
+  "routes/try.admin.sample": {
+   "en": "Fictional files (DEMO-…) and five countries with demo office platforms. Every settlement, verification and cancellation is simulated in this session only; nothing reaches the server or touches a child or a payment.",
+   "ar": "ملفّاتٌ مستعارة (DEMO-…) ودولٌ خمس بمنصّات مكاتب تجريبية. كلّ حسمٍ وتوثيقٍ وإلغاءٍ محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
+   "kind": "text",
+   "hash": "32f7638c61b8",
+   "file": "src/routes/try.admin.lazy.tsx"
+  },
   "routes/try.admin.sections.countries": {
    "en": "Countries",
    "ar": "الدول",
@@ -38810,6 +38936,13 @@
    "ar": "فريق الدولة",
    "kind": "text",
    "hash": "2023396c61b9",
+   "file": "src/routes/try.country.lazy.tsx"
+  },
+  "routes/try.country.sample": {
+   "en": "Five countries with fictional files (DEMO-…) and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
+   "ar": "دولٌ خمس بملفّاتٍ مستعارة (DEMO-…) ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
+   "kind": "text",
+   "hash": "6db6b79e9cbc",
    "file": "src/routes/try.country.lazy.tsx"
   },
   "routes/try.country.title": {
@@ -39723,6 +39856,20 @@
    "hash": "0a6498c54e38",
    "file": "src/routes/try.index.tsx"
   },
+  "routes/try.index.heroNote": {
+   "en": "No file is published before an office check.",
+   "ar": "لا يُنشر ملفٌّ قبل تحقّق المكتب.",
+   "kind": "text",
+   "hash": "803f0585061b",
+   "file": "src/routes/try.index.tsx"
+  },
+  "routes/try.index.heroNoteMore": {
+   "en": "Details",
+   "ar": "التفاصيل",
+   "kind": "text",
+   "hash": "472d6e4b89ab",
+   "file": "src/routes/try.index.tsx"
+  },
   "routes/try.index.lead": {
    "en": "Choose a child, sponsor them, and watch your impact take shape. Everything here is sample data, so explore freely.",
    "ar": "اختر طفلاً، واكفله، ثم شاهد أثر كفالتك يتشكّل أمامك. كلّ ما هنا ببياناتٍ نموذجية، ولا يُخصم شيء.",
@@ -40607,6 +40754,13 @@
    "ar": "المشرف",
    "kind": "text",
    "hash": "f5be59bebab4",
+   "file": "src/routes/try.supervisor.lazy.tsx"
+  },
+  "routes/try.supervisor.sample": {
+   "en": "Fictional children, and visits kept in your browser only; nothing reaches the server or a real child's file.",
+   "ar": "أطفالٌ مستعارون وزياراتٌ تُحفظ في متصفّحك وحده، لا تصل الخادم ولا ملفّ طفلٍ حقيقي.",
+   "kind": "text",
+   "hash": "ed71aafe0370",
    "file": "src/routes/try.supervisor.lazy.tsx"
   },
   "routes/try.supervisor.save": {

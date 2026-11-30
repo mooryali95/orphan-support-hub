@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { FlaskConical } from "lucide-react";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 
 import { useHydrated } from "@/hooks/useHydrated";
@@ -29,9 +28,6 @@ const TrustCenter = lazy(() => import("@/components/admin/trust/TrustCenter"));
 
 const COPY = defineCopy("components/try/TryVerification", {
   ar: {
-    sample: "بيانات نموذجية",
-    sampleLead:
-      "دولٌ خمس بملفّاتٍ مستعارة ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
     roleLabel: "ادخل بدور",
     countryLabel: "الدولة",
     roles: {
@@ -46,9 +42,6 @@ const COPY = defineCopy("components/try/TryVerification", {
     } satisfies Record<CountryRole, string>,
   },
   en: {
-    sample: "Sample data",
-    sampleLead:
-      "Five countries with fictional files and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
     roleLabel: "Enter as",
     countryLabel: "Country",
     roles: {
@@ -64,22 +57,6 @@ const COPY = defineCopy("components/try/TryVerification", {
     } satisfies Record<CountryRole, string>,
   },
 });
-
-/** شارة «بيانات نموذجية» فوق كل شاشة تحقّقٍ في العرض. */
-export function TrySampleNotice() {
-  const t = useCopy(COPY);
-  return (
-    <div
-      role="note"
-      className="border-bridge/60 bg-bridge/10 mb-6 flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm leading-7"
-    >
-      <FlaskConical className="text-bridge-ink mt-1 size-5 shrink-0" aria-hidden="true" />
-      <p className="min-w-0 flex-1 text-pretty">
-        <strong>{t.sample}</strong>: {t.sampleLead}
-      </p>
-    </div>
-  );
-}
 
 /** لا تُعرض اللوحة قبل أن تدخل الجلسة وضع التجربة، فلا يُطلب الخادم ولو مرّة. */
 function DemoOnly({ children }: { children: ReactNode }) {
@@ -101,7 +78,6 @@ export function TryAdminToday({
   const [filters, setFilters] = useUrlFilters();
   return (
     <DemoOnly>
-      <TrySampleNotice />
       <TodayQueue
         access={access}
         scope="admin"
@@ -129,7 +105,6 @@ export function TryAdminSources({
   const access = setVerificationActor(null);
   return (
     <DemoOnly>
-      <TrySampleNotice />
       <CountryWorkspace
         scope="admin"
         access={access}
@@ -147,7 +122,6 @@ export function TryAdminTrust({ openCountry }: { openCountry: (code: string) => 
   setVerificationActor(null);
   return (
     <DemoOnly>
-      <TrySampleNotice />
       <Suspense fallback={<Busy />}>
         <TrustCenter openCountry={openCountry} />
       </Suspense>
@@ -160,7 +134,6 @@ export function TryAdminDecisions() {
   setVerificationActor(null);
   return (
     <DemoOnly>
-      <TrySampleNotice />
       <DecisionTimeline />
       <AuditLogViewer />
     </DemoOnly>
@@ -210,7 +183,6 @@ export function TryCountryTeam() {
 
   return (
     <DemoOnly>
-      <TrySampleNotice />
       <div className="border-border bg-card mb-8 rounded-2xl border p-4 sm:p-5">
         <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
           <fieldset className="min-w-0">

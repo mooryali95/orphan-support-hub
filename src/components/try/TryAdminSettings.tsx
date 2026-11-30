@@ -9,8 +9,6 @@ import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { registerSettingsDemos } from "@/lib/try-settings";
 import { getMyReviewLocales } from "@/lib/ui-i18n-admin.functions";
 
-import { TrySampleNotice } from "./TryVerification";
-
 registerSettingsDemos();
 
 export type SettingsKey = "country_sources" | "languages" | "integrations" | "health" | "golive";
@@ -77,7 +75,6 @@ export function TryAdminSettings({ tab }: { tab: SettingsKey }) {
   const t = useCopy(TRY_SETTINGS_COPY);
   return (
     <div>
-      <TrySampleNotice />
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-2xl font-bold">{t.labels[tab]}</h2>
         <SampleTag>{t.simulated}</SampleTag>
