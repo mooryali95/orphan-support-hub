@@ -153,7 +153,7 @@ export function TrySearch({
   return (
     <DemoOnly>
       <AdminSearch
-        scope="country"
+        scope={admin ? "all" : "country"}
         onPick={(h) => (h.kind === "child" ? setFileId(h.item.id) : onPick?.(h))}
       />
       <ChildFileSheet id={fileId} onClose={() => setFileId(null)} />

@@ -52,8 +52,9 @@ describe("scroll reveal keeps text opaque", () => {
 describe("site shell on phones", () => {
   it("pads the page by the tab bar height and safe area", () => {
     const css = read("src/styles.css");
-    expect(css).toMatch(/--tabbar-h: calc\(4rem \+ env\(safe-area-inset-bottom\)\)/);
-    expect(css).toMatch(/body \{\s*padding-bottom: var\(--tabbar-h, 0px\);/);
+    expect(css).toMatch(
+      /padding-bottom: calc\(var\(--tabbar-h\) \+ env\(safe-area-inset-bottom, 0px\)\)/,
+    );
     expect(css).toMatch(/scroll-padding-bottom: calc\(var\(--tabbar-h/);
     expect(read("src/components/mobile/MobileTabBar.tsx")).toMatch(/keepFocusedFieldAboveTabBar/);
   });

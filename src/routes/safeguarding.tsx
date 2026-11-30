@@ -15,6 +15,12 @@ import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 export const CONCERN_MIN = 20;
 export const CONCERN_MAX = 5000;
 
+// عنوان الصفحة وحده في حزمة الدخول (head)؛ بقيّة النصوص مع المكوّن في حزمته المقسومة.
+const HEAD_COPY = defineCopy("routes/safeguarding.head", {
+  ar: { title: "الإبلاغ عن قلقٍ يخصّ حماية طفل" },
+  en: { title: "Report a child protection concern" },
+});
+
 const COPY = defineCopy("routes/safeguarding", {
   ar: {
     title: "الإبلاغ عن قلقٍ يخصّ حماية طفل",
@@ -98,7 +104,7 @@ export const Route = createFileRoute("/safeguarding")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).title, false, l) },
+        { title: pageTitle(copyOf(HEAD_COPY, l).title, false, l) },
         { name: "description", content: brandFor(l).description },
       ],
     };

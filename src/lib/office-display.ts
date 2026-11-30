@@ -23,11 +23,13 @@ function cityEn(code: string, city: string | null): string | null {
 
 /**
  * ما يُعرض من سجلّ المكتب بلغة الواجهة. السجلّ في القاعدة عربي، فبالإنجليزية تُترجم الدولة
- * والمدينة، ويبقى المكتب التجريبي موسوماً بسابقةٍ صريحة؛ واسم المكتب المعتمد يبقى كما سُجّل.
+ * والمدينة، ويبقى المكتب التجريبي موسوماً بسابقةٍ صريحة؛ واسم المكتب المعتمد يبقى كما سُجّل
+ * ما لم يكن عربياً، فيُعرض اسماً عامّاً بالدولة.
  */
 export function officeDisplay(o: PublicOffice, locale: string) {
   if (locale === "ar") return { name: o.name, country: o.country_name, city: o.city };
   const country = countryEn(o.country);
-  const name = o.demo ? `${DEMO_PREFIX_EN} WAMY office, ${country}` : o.name;
+  const generic = `WAMY office, ${country}`;
+  const name = o.demo ? `${DEMO_PREFIX_EN} ${generic}` : ARABIC.test(o.name) ? generic : o.name;
   return { name, country, city: cityEn(o.country, o.city) };
 }

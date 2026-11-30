@@ -1,4 +1,4 @@
-import { ChevronDown, FlaskConical, ShieldCheck } from "lucide-react";
+import { ChevronDown, FlaskConical } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { defineCopy, useCopy } from "@/lib/locale";
@@ -9,12 +9,15 @@ const COPY = defineCopy("components/try/TryRoleHeader", {
     real: "في الحقيقة:",
     // نصّ شارة البيانات النموذجية نفسه في `src/lib/hall/live.ts`
     sample: "بيانات نموذجية",
+    sampleLead: "أسماءٌ مستعارة، وكلّ فعلٍ محاكاةٌ في جلستك، فلا يُخصم شيء.",
     more: "التفاصيل",
   },
   en: {
     eyebrow: "Interactive demo",
     real: "On the live platform:",
     sample: "Sample data",
+    sampleLead:
+      "Fictional names, and every action is simulated in your session, so nothing is charged.",
     more: "Details",
   },
 });
@@ -35,7 +38,7 @@ export function TrySampleNotice({ lead, real }: { lead: string; real: string }) 
   );
   const box = "border-bridge/60 bg-bridge/10 rounded-2xl border text-sm leading-7";
   return (
-    <div role="note" data-try-sample-notice="" className="mt-4">
+    <div role="note" data-try-sample-notice="" data-try-sample-panel className="mt-4">
       <details className={`group sm:hidden ${box}`}>
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 [&::-webkit-details-marker]:hidden">
           <FlaskConical className="text-bridge-ink size-4 shrink-0" aria-hidden="true" />
@@ -60,8 +63,7 @@ export function TrySampleNotice({ lead, real }: { lead: string; real: string }) 
 
 /**
  * رأس واجهات الأدوار في العرض التفاعلي، بطرازٍ واحد: الدور، والعنوان، وما يجرّبه الحاضر،
- * وشارة «في الحقيقة» تقول ما يختلف في المنصّة الحقيقية، فلا يُظنّ العرض هو المنصّة.
- * إن مُرّر `sample` اجتمعت الشارة وتنبيه البيانات النموذجية في تنبيهٍ واحد.
+ * وتنبيهٌ واحد للبيانات النموذجية يجمع «في الحقيقة» (يُخصَّص بـ `sample`)، فلا يُظنّ العرض هو المنصّة.
  */
 export function TryRoleHeader({
   role,
@@ -81,21 +83,19 @@ export function TryRoleHeader({
   const t = useCopy(COPY);
   return (
     <header className="try-rise flex flex-wrap items-end justify-between gap-4">
-      <div className={sample === undefined ? "min-w-0" : "min-w-0 flex-1"}>
+      <div className="min-w-0 flex-1">
         <p className="eyebrow">
           {t.eyebrow} · {role}
         </p>
-        <h1 className="mt-2 text-2xl leading-[1.4] font-bold sm:mt-3 sm:text-4xl sm:leading-[1.3]">{title}</h1>
-        <p className="mt-1 max-w-2xl text-sm leading-7 text-muted-foreground sm:mt-2 sm:text-base sm:leading-8">{lead}</p>
+        <h1 className="mt-2 text-2xl leading-[1.4] font-bold sm:mt-3 sm:text-4xl sm:leading-[1.3]">
+          {title}
+        </h1>
+        <p className="mt-1 max-w-2xl text-sm leading-7 text-muted-foreground sm:mt-2 sm:text-base sm:leading-8">
+          {lead}
+        </p>
         {children}
-        {sample !== undefined && <TrySampleNotice lead={sample} real={real} />}
+        <TrySampleNotice lead={sample ?? t.sampleLead} real={real} />
       </div>
-      {sample === undefined && (
-        <span className="inline-flex max-w-sm items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs leading-6 font-bold text-muted-foreground">
-          <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
-          {t.real} {real}
-        </span>
-      )}
     </header>
   );
 }

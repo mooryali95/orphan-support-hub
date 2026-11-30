@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6231,
+ "count": 6233,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -23315,6 +23315,13 @@
    "hash": "2d11ccdc687f",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
+  "components/try/TryRoleHeader.sampleLead": {
+   "en": "Fictional names, and every action is simulated in your session, so nothing is charged.",
+   "ar": "أسماءٌ مستعارة، وكلّ فعلٍ محاكاةٌ في جلستك، فلا يُخصم شيء.",
+   "kind": "text",
+   "hash": "00c3e1fe271c",
+   "file": "src/components/try/TryRoleHeader.tsx"
+  },
   "components/try/TryRoles.eyebrow": {
    "en": "Interactive demo",
    "ar": "العرض التفاعلي",
@@ -36868,6 +36875,13 @@
    "ar": "أو تواصل مع أقرب مكتبٍ للندوة من صفحة المكاتب.",
    "kind": "text",
    "hash": "90a91de6c6d5",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.head.title": {
+   "en": "Report a child protection concern",
+   "ar": "الإبلاغ عن قلقٍ يخصّ حماية طفل",
+   "kind": "text",
+   "hash": "bf7d14fb1a97",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.intro": {
