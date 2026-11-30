@@ -30,16 +30,30 @@ export function localeCookie(locale: Locale): string {
   return `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax`;
 }
 
-/** تحويل الخادم المبكّر: `/en` إلى `/` بالإنجليزية محفوظة. */
+/**
+ * المسار الذي يقصده `/en` أو `/en/<path>` بعد نزع البادئة، أو لا شيء لغيرهما.
+ * تُطوى الشرطات المائلة المتتالية في أوّله فلا يصير `/en//host` تحويلاً إلى موقعٍ آخر.
+ */
+export function stripEnPrefix(pathname: string): string | null {
+  if (pathname !== "/en" && !pathname.startsWith("/en/")) return null;
+  const rest = pathname.slice(3).replace(/^\/+/, "");
+  return `/${rest}`;
+}
+
+/**
+ * تحويل الخادم المبكّر: `/en` و`/en/<path>` إلى `/<path>` بالإنجليزية محفوظة، مع الاستعلام.
+ * والوسم (`#`) لا يبلغ الخادم، والمتصفّح يُبقيه بنفسه حين يخلو عنوان التحويل منه.
+ */
 export function localeRedirect(request: Request): Response | null {
   const url = new URL(request.url);
-  if (url.pathname !== "/en" && url.pathname !== "/en/") return null;
+  const target = stripEnPrefix(url.pathname);
+  if (target === null) return null;
   const params = new URLSearchParams(url.search);
   params.delete("lang");
   const qs = params.toString();
   return new Response(null, {
     status: 302,
-    headers: { location: qs ? `/?${qs}` : "/", "set-cookie": localeCookie("en") },
+    headers: { location: qs ? `${target}?${qs}` : target, "set-cookie": localeCookie("en") },
   });
 }
 

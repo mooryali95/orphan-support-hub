@@ -33220,11 +33220,11 @@
    "hash": "2639328d7047",
    "file": "src/routes/__root.tsx"
   },
-  "routes/__root/not_found.browse": {
-   "en": "Browse children",
-   "ar": "تصفّح الأطفال",
+  "routes/__root/not_found.hall": {
+   "en": "The live hall",
+   "ar": "القاعة الحيّة",
    "kind": "text",
-   "hash": "43a7ea2a7a71",
+   "hash": "f9e2edbda3df",
    "file": "src/routes/__root.tsx"
   },
   "routes/__root/not_found.home": {
