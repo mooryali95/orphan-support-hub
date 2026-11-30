@@ -56,7 +56,7 @@ const BRAND_COPY = defineCopy("config/brand", {
     ownerLockup: "A platform of the World Assembly of Muslim Youth",
     ownerLockupShort: "A WAMY platform",
     ownerRights:
-      "The platform is owned by the World Assembly of Muslim Youth, which may grant or license its operation to other organisations.",
+      "The platform is owned by the World Assembly of Muslim Youth (WAMY), which may authorise or license other organisations to operate it. This does not mean those organisations are accredited or audited by WAMY unless stated explicitly.",
     ownerLogoAlt: "World Assembly of Muslim Youth logo",
   },
 });
