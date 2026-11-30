@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6205,
+ "count": 6206,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -40167,6 +40167,13 @@
    "ar": "عُد وعدّل المبلغ",
    "kind": "text",
    "hash": "87fd4842d39f",
+   "file": "src/routes/try.pay.tsx"
+  },
+  "routes/try.pay.backTop": {
+   "en": "Back to the child's file",
+   "ar": "رجوع إلى ملفّ الطفل",
+   "kind": "text",
+   "hash": "e83f24c1d0a9",
    "file": "src/routes/try.pay.tsx"
   },
   "routes/try.pay.card": {

@@ -6,7 +6,8 @@
     "src/lib/try-*.ts",
     "src/lib/hall/trial*.ts",
     "src/components/try/**",
-    "scripts/gen-try-world.mjs"
+    "scripts/gen-try-world.mjs",
+    "scripts/e2e-try-cold.mjs"
   ],
   "config": {
     "file": "src/config/platform.ts",
