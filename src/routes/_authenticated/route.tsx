@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { exitDemo, isDemoSession } from "@/lib/demo-mode";
 import { trialRoute } from "@/lib/trial-gate";
+import { authSearchFor } from "@/lib/auth-return";
 import type { AppRole } from "@/hooks/useAuth";
 import { LocaleProvider } from "@/lib/locale";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/_authenticated")({
     if (isDemoSession()) exitDemo();
     const { data, error } = await supabase.auth.getUser();
     // الرابط المحمي يحفظ وجهته (UX-09): بعد الدخول يعود إليها لا إلى اللوحة.
-    if (error || !data.user) throw redirect({ to: "/auth", search: { redirect: location.href } });
+    if (error || !data.user) throw redirect({ to: "/auth", search: authSearchFor(location.href) });
 
     const { data: roleRows } = await supabase
       .from("user_roles")

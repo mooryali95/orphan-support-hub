@@ -13,6 +13,7 @@ import { AuthDialog } from "@/components/auth/AuthDialog";
 import { LanguageSwitch } from "@/components/kit/LanguageSwitch";
 import { ThemeSwitch } from "@/components/kit/ThemeSwitch";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { SkipLink } from "@/components/kit/SkipLink";
 import { isTrialPath } from "@/lib/trial-gate";
 import { useTrialHeader } from "@/lib/trial-slots";
 
@@ -22,7 +23,6 @@ const ROUTES = ["/orphans", "/support", "/how-it-works", "/ask"] as const;
 const COPY = defineCopy("components/SiteHeader", {
   ar: {
     nav: ["دليل الأيتام", "ادعم", "كيف تعمل", "اسأل"],
-    skip: "تخطّي إلى المحتوى",
     home: "الصفحة الرئيسية",
     portals: "بواباتي",
     signIn: "تسجيل الدخول",
@@ -32,7 +32,6 @@ const COPY = defineCopy("components/SiteHeader", {
   },
   en: {
     nav: ["Children", "Support", "How it works", "Ask"],
-    skip: "Skip to content",
     home: "Home page",
     portals: "My portals",
     signIn: "Sign in",
@@ -85,12 +84,7 @@ export function SiteHeader() {
         style={{ viewTransitionName: "site-header" }}
       >
         {/* رابط التخطّي أول ما يبلغه التبويب: يقفز بمستخدم لوحة المفاتيح فوق التنقّل. */}
-        <a
-          href="#main"
-          className="bg-primary text-primary-foreground sr-only z-50 rounded-b-lg px-4 py-2 text-sm font-medium focus:not-sr-only focus:absolute focus:inset-x-0 focus:mx-auto focus:w-fit"
-        >
-          {c.skip}
-        </a>
+        <SkipLink />
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-4">
           <Link
             to="/"

@@ -16,6 +16,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { brandFor, pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { formatMoney, isolate } from "@/lib/format";
+import { safeReturnTo } from "@/lib/auth-return";
+import { SkipLink } from "@/components/kit/SkipLink";
 import { loadDraft, orphanIdOfPath, type SponsorDraft } from "@/lib/sponsor-draft";
 
 /** من التجربة إن وُجدت (`@/lib/trial-slots`) */
@@ -54,8 +56,14 @@ const COPY = defineCopy("routes/auth", {
   },
 });
 
-const searchSchema = (raw: Record<string, unknown>): { redirect?: string } =>
-  compact({ redirect: searchString(raw["redirect"]) });
+const searchSchema = (
+  raw: Record<string, unknown>,
+): { redirect?: string; returnTo?: string; lang?: string } =>
+  compact({
+    redirect: searchString(raw["redirect"]),
+    returnTo: searchString(raw["returnTo"]),
+    lang: searchString(raw["lang"]),
+  });
 
 export const Route = createFileRoute("/auth")({
   validateSearch: searchSchema,
@@ -76,31 +84,13 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-function safePath(value: string | undefined) {
-  if (
-    !value ||
-    !value.startsWith("/") ||
-    /^\/[/\\]/.test(value) ||
-    // a backslash or a control character (code point below 0x20)
-    [...value].some((ch) => ch === "\\" || ch.charCodeAt(0) < 0x20)
-  )
-    return "/today";
-  try {
-    const url = new URL(value, "https://local.invalid");
-    if (url.origin !== "https://local.invalid") return "/today";
-    return url.pathname + url.search + url.hash;
-  } catch {
-    return "/today";
-  }
-}
-
 function AuthPage() {
   const c = useCopy(COPY);
   const locale = useLocale();
   const brand = brandFor(locale);
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const redirectTo = safePath(search.redirect);
+  const redirectTo = safeReturnTo(search.returnTo ?? search.redirect);
   // القادم من نموذج الكفالة يرى لماذا هو هنا وإلى أين يعود (UX-09).
   const [draft, setDraft] = useState<SponsorDraft | null>(null);
   useEffect(() => {
@@ -130,6 +120,7 @@ function AuthPage() {
     // a formal two-panel entry: the wine field with the hadith on one side, the form
     // on plain paper on the other. No map behind the form: nothing competes with signing in.
     <div className="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
+      <SkipLink />
       <aside className="mural-placeholder relative hidden overflow-hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-14 xl:p-16">
         <BrandHalo className="-start-[30%] -bottom-[18%] h-[105%] text-[color:var(--bridge-bright)] opacity-20" />
         <span

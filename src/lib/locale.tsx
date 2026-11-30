@@ -48,9 +48,14 @@ export function parseLocale(cookieHeader: string | null | undefined): Locale {
 export const readLocale = createIsomorphicFn()
   .server(async () => {
     const { getRequest } = await import("@tanstack/react-start/server");
-    return parseLocale(getRequest().headers.get("cookie"));
+    const { localeOfRequest } = await import("@/lib/locale-request");
+    const req = getRequest();
+    return localeOfRequest(req.url, req.headers.get("cookie"));
   })
-  .client(async () => parseLocale(document.cookie));
+  .client(async () => {
+    const { localeOfRequest } = await import("@/lib/locale-request");
+    return localeOfRequest(window.location.href, document.cookie);
+  });
 
 /** تبديل اللغة: كعكة لسنة، ثم إعادة تحميلٍ كاملة لأن الاتجاه يتغيّر من الجذر. */
 export function switchLocale(next: Locale) {
