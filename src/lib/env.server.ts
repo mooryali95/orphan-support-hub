@@ -73,7 +73,8 @@ export const FEATURES = {
   admin: ["SUPABASE_SERVICE_ROLE_KEY"],
   cron: ["LOVABLE_CRON_SECRET", "SUPABASE_SERVICE_ROLE_KEY"],
   email: ["LOVABLE_API_KEY", "PUBLIC_BASE_URL", "SUPABASE_SERVICE_ROLE_KEY"],
-  payments: ["CREEM_API_KEY", "CREEM_WEBHOOK_SECRET", "CREEM_PRODUCT_MONTHLY"],
+  // والمزوّد مختارٌ فعلاً: بلا `PAYMENT_PROVIDER=creem` يبقى التحويل اليدوي.
+  payments: ["CREEM_API_KEY", "CREEM_WEBHOOK_SECRET", "CREEM_PRODUCT_MONTHLY", "PAYMENT_PROVIDER"],
   grants: ["GRANT_SIGNING_KEY"],
   // ومعها WAMY_SSO_SECRET أو WAMY_SSO_JWKS_URL: يفحصهما مسار الدخول نفسه.
   sso: ["WAMY_SSO_ISSUER", "SUPABASE_SERVICE_ROLE_KEY"],
@@ -112,6 +113,7 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
   for (const [name, keys] of Object.entries(FEATURES) as Array<[Feature, readonly string[]]>) {
     const missing = keys.filter((k) => {
       if (k === "PUBLIC_BASE_URL") return !baseUrlOf(env);
+      if (k === "PAYMENT_PROVIDER") return env.PAYMENT_PROVIDER?.trim() !== "creem";
       return env[k as keyof ServerEnv] === undefined;
     });
     features[name] = { ready: missing.length === 0, missing };

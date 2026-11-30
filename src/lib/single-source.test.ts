@@ -228,23 +228,22 @@ describe("العملة: خريطةٌ واحدة وسعرٌ واحد", () => {
   });
 
   /*
-   * تناقضٌ قائم: طفل المرآة يُنشأ بعملة حاجةٍ «EUR» مهما كانت دولته، وعملة
-   * تشغيل أغلب دول الشبكة الدولار. يُصلَح حين يأخذ `mirror_apply` العملة من
-   * `countries.currency`؛ عندها يُحوَّل هذا إلى `it`.
+   * أُصلح (20261207100000): طفل المرآة يأخذ عملة تشغيل دولته من
+   * `countries.currency` لا «EUR» ثابتة، وعملة أغلب دول الشبكة الدولار.
    */
-  it.fails("طفل المرآة يأخذ عملة دولته لا «EUR» ثابتة", () => {
+  it("طفل المرآة يأخذ عملة دولته لا «EUR» ثابتة", () => {
     expect(PUBLIC_NETWORK.some((c) => operatingCurrency(c) !== "EUR")).toBe(true);
     expect(latestFunction("mirror_apply")).not.toMatch(/0,\s*'EUR',\s*'under_review'/);
   });
 
   /*
-   * تناقضٌ قائم (مال): هجرة العملة الموحّدة تحفظ الزوج «ما يُحصَّل / ما يُقيَّد»
+   * أُصلح (مال، 20261207100000): هجرة العملة الموحّدة تحفظ الزوج «ما يُحصَّل / ما يُقيَّد»
    * (`charge_amount` و`amount`) وتمنع تعديل `charge_*` من العميل، لكن
    * `sponsor_change_amount` (SECURITY DEFINER) يغيّر `amount` وحده ولا يعرف
    * `charge_*`: كفالةٌ تنتظر الدفع بعملةٍ أخرى يُرفع مقيَّدها ويبقى محصَّلها.
-   * يُصلَح برفض التغيير (أو إعادة الحساب) حين `charge_currency IS NOT NULL`.
+   * فصار التغيير يُرفض حين `charge_currency IS NOT NULL`.
    */
-  it.fails("تغيير مبلغ الكفالة يراعي شروط التحصيل بعملةٍ أخرى", () => {
+  it("تغيير مبلغ الكفالة يراعي شروط التحصيل بعملةٍ أخرى", () => {
     const guard = latestFunction("guard_sponsorship_charge_terms");
     expect(guard).toContain("charge_amount");
     expect(latestFunction("sponsor_change_amount")).toContain("charge_");
@@ -399,16 +398,16 @@ describe("جاهزية الدفع: تعريفٌ واحد لـ«مهيّأ»", ()
     )?.[1];
     const required = set([...(body ?? "").matchAll(/ENV\.(\w+)/g)].map((m) => names[m[1]!]!));
     expect(required.length).toBe(3);
-    expect(set(FEATURES.payments)).toEqual(required);
+    expect(set(FEATURES.payments)).toEqual(set([...required, "PAYMENT_PROVIDER"]));
   });
 
   /*
-   * تناقضٌ قائم: لوحة الاعتماد تعدّ الدفع جاهزاً بوجود المفاتيح الثلاثة، والمزوّد
+   * أُصلح: لوحة الاعتماد كانت تعدّ الدفع جاهزاً بوجود المفاتيح الثلاثة، والمزوّد
    * لا يُختار إلا إذا ضُبط `PAYMENT_PROVIDER=creem` أيضاً (وإلا فالتحويل اليدوي)،
    * والتحصيل موقوفٌ في القاعدة افتراضاً (`payments_on_hold`). فالشرط يخضرّ
-   * والدفع الإلكتروني مغلق. يُصلَح حين يسأل الشرط عن المزوّد المختار فعلاً.
+   * والدفع الإلكتروني مغلق. صار الشرط يسأل عن المزوّد المختار فعلاً.
    */
-  it.fails("شرط الجاهزية يشمل اختيار المزوّد لا وجود المفاتيح وحده", () => {
+  it("شرط الجاهزية يشمل اختيار المزوّد لا وجود المفاتيح وحده", () => {
     expect(FEATURES.payments as readonly string[]).toContain("PAYMENT_PROVIDER");
   });
 });
