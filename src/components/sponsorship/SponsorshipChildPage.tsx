@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Clock, FileText, Printer, ShieldCheck } from "lucide-react";
 
 import { MuralImage, registerFor } from "@/components/brand/MuralImage";
+import { MomentCard } from "@/components/kit/MomentCard";
 import { Name } from "@/components/kit/Name";
 import { usePublicVerification } from "@/components/orphans/public-verification";
 import { VerificationBadge } from "@/components/orphans/VerificationBadge";
@@ -22,6 +23,7 @@ import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { formatDate, formatMoney, fundingPercent } from "@/lib/format";
 import { listReports } from "@/lib/impact.functions";
+import { momentsFor } from "@/lib/moments";
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { startCheckout } from "@/lib/payments.functions";
@@ -219,6 +221,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
     cancelEffectiveAt: s?.cancel_effective_at ?? null,
   });
   const statementYear = lead.statementYear;
+  const moment = momentsFor([l])[0];
   const tile =
     "flex min-h-11 flex-col rounded-2xl bg-card p-4 text-sm leading-7 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]";
 
@@ -333,6 +336,8 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
           </span>
         </p>
       </div>
+
+      {moment && <MomentCard moment={moment} sample={demo} />}
 
       {/* 2. خطّ الرحلة الموحّد */}
       <SponsorshipJourney
