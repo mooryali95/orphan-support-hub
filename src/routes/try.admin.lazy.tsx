@@ -81,7 +81,7 @@ const COPY = defineCopy("routes/try.admin", {
     title: "لوحة الإدارة",
     lead: "جداول الإدارة نفسها على بياناتٍ نموذجية، وما فعلته في جلستك يظهر فيها مظلَّلاً.",
     sample:
-      "ملفّاتٌ مستعارة (DEMO-…) ودولٌ خمس بمنصّات مكاتب تجريبية. كلّ حسمٍ وتوثيقٍ وإلغاءٍ محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
+      "ملفّاتٌ نموذجية مستعارة ودولٌ خمس بمنصّات مكاتب تجريبية. كلّ حسمٍ وتوثيقٍ وإلغاءٍ محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
     real: "دخولٌ برمز البريد ومصادقة ثنائية، وكلّ إجراءٍ في سجلّ التدقيق",
     home: "ابدأ من هنا",
     try: "ماذا تجرّب هنا؟",
@@ -131,7 +131,7 @@ const COPY = defineCopy("routes/try.admin", {
     title: "Administration console",
     lead: "The administration's own tables on sample data, with what you did this session highlighted.",
     sample:
-      "Fictional files (DEMO-…) and five countries with demo office platforms. Every settlement, verification and cancellation is simulated in this session only; nothing reaches the server or touches a child or a payment.",
+      "Fictional sample files and five countries with demo office platforms. Every settlement, verification and cancellation is simulated in this session only; nothing reaches the server or touches a child or a payment.",
     real: "sign-in with an email code and two-factor authentication, and every action in the audit log",
     home: "Start here",
     try: "What to try here",

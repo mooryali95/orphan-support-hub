@@ -8,7 +8,8 @@ import { LanguageSwitch } from "@/components/kit/LanguageSwitch";
 import { brandFor } from "@/config/brand";
 import { KahataynMark } from "@/components/brand/KahataynMark";
 import { GIVING_TRACKS, givingCopy } from "@/config/giving-tracks";
-import { NETWORK_SITES } from "@/data/vision-network";
+import { HallPoster } from "@/components/hall/HallPoster";
+import { NETWORK, NETWORK_SITES } from "@/data/vision-network";
 import { geoQuery } from "@/lib/geo";
 import { hallEntryOf, onPop, onStage, type HallStep } from "@/lib/hall/history";
 import { hallLocale } from "@/lib/hall/copy";
@@ -58,6 +59,9 @@ const COPY = defineCopy("routes/hall.lazy", {
       `للندوة مقرٌّ في الرياض، ومعه ${n} موقعاً بين مكاتبها ونشاطها الميداني. والتجربة تفتح معها دولاً لا حضور مؤكَّداً للندوة فيها، وتميّزها القاعة.`,
     unsupported: "متصفّحك لا يدعم الرسم ثلاثي الأبعاد. تجد أثر دعمك في",
     unsupportedLink: "أثري",
+    poster: (n: string) =>
+      `خريطة العالم بنقاطها، وعليها مقرّ الندوة في الرياض و${n} موقعاً من مكاتبها ونشاطها الميداني`,
+    sites: "مواقع الندوة على الخريطة",
     enter: "ادخل القاعة",
     loader: "تُجهَّز القاعة",
     film: "شاهد كفيلم",
@@ -95,6 +99,9 @@ const COPY = defineCopy("routes/hall.lazy", {
       `WAMY has its headquarters in Riyadh, plus ${n} office and field sites. The trial also opens countries where it has no confirmed presence, and the hall marks them.`,
     unsupported: "Your browser cannot draw 3D graphics. The impact of your support is in",
     unsupportedLink: "My impact",
+    poster: (n: string) =>
+      `A dotted world map marking the WAMY headquarters in Riyadh and ${n} sites among its offices and field work`,
+    sites: "WAMY sites on the map",
     enter: "Enter the hall",
     loader: "Preparing the hall",
     film: "Watch as a film",
@@ -119,8 +126,17 @@ const COPY = defineCopy("routes/hall.lazy", {
  * never shows in the page flow and nothing moves when the styles land. hall.css switches the
  * children on by setting --hall-css.
  */
+/*
+ * The hall is one dark world by design, whatever the visitor's theme: its scene, poster and
+ * panels are drawn for the night ground and never switch, so the root declares
+ * `color-scheme: dark` here (and in hall.css) and the browser's own controls and scrollbars
+ * match it from the first paint (audit A11). The site's light and dark themes resume outside it.
+ */
 const CRITICAL_CSS =
-  ".hall{position:fixed;inset:0;z-index:60;overflow:hidden;background:#18070c}" +
+  ".hall{position:fixed;inset:0;z-index:60;overflow:hidden;background:#18070c;color-scheme:dark}" +
+  // the poster holds its box from the first paint (no shift when the scene arrives)
+  ".hall-poster-wrap{position:absolute;inset:0;display:grid;place-items:center}" +
+  ".hall-poster{width:100%;height:auto;max-height:100%}" +
   // the hall's direct children, written without a child combinator so the text needs no escaping
   ":where(.hall *:not(.hall * *)){visibility:var(--hall-css,hidden)}";
 
@@ -342,6 +358,11 @@ function HallPage() {
       </a>
       {/* المشهد في معلَمٍ مسمّى: لا يبقى محتوى خارج المعالم (axe region). */}
       <section aria-label={c.canvas} style={{ position: "absolute", inset: 0 }}>
+        {/* the still poster beneath the canvas: drawn from the first paint, faded out once the
+            scene is ready, and the hall itself where the scene cannot load */}
+        <div className="hall-poster-wrap" aria-hidden={state === "ready" || undefined}>
+          <HallPoster label={c.poster(formatCount(NETWORK_SITES, locale))} />
+        </div>
         <canvas id="gl" role="img" aria-label={c.canvas} />
       </section>
       <div id="labels" aria-hidden="true" />
@@ -445,9 +466,21 @@ function HallPage() {
               )}
             </p>
             {state === "unsupported" ? (
-              <p className="gate-net">
-                {c.unsupported} <Link to={source.mine}>{c.unsupportedLink}</Link>.
-              </p>
+              <>
+                <p className="gate-net">
+                  {c.unsupported} <Link to={source.mine}>{c.unsupportedLink}</Link>.
+                </p>
+                {/* the network the scene would have shown, as plain links to the countries page */}
+                <nav aria-label={c.sites} data-hall-sites>
+                  <ul className="hall-sites">
+                    {NETWORK.map((n) => (
+                      <li key={n.code}>
+                        <Link to="/vision/network">{locale === "ar" ? n.name.ar : n.name.en}</Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </>
             ) : (
               <>
                 <div className="gate-actions">

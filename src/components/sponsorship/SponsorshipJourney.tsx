@@ -1,3 +1,4 @@
+import { displayCode } from "@/lib/demo-label";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -515,7 +516,7 @@ function Invoices({ payments }: { payments: LedgerPayment[] }) {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-xs text-muted-foreground">{c.invoice}</span>
               <bdi dir="ltr" className="font-mono font-semibold">
-                {p.invoice_no}
+                {displayCode(p.invoice_no, locale, "invoice")}
               </bdi>
               <span className="tabular-nums">{formatMoney(p.amount, p.currency, locale)}</span>
               <span
@@ -579,6 +580,7 @@ function Receipt({
   sponsorshipId: string;
 }) {
   const c = useCopy(COPY);
+  const locale = useLocale();
   const verify = useDataFn("sponsor.verifyReceipt", verifyLedgerReceipt);
   const demo = useDemo();
   const [checking, setChecking] = useState(false);
@@ -591,7 +593,7 @@ function Receipt({
         <span className="text-xs text-muted-foreground">{c.receipt}</span>
         {demo && <SampleBadge />}
         <bdi dir="ltr" className="font-mono text-sm font-semibold">
-          {receipt}
+          {displayCode(receipt, locale, "receipt")}
         </bdi>
         <Button
           size="icon"

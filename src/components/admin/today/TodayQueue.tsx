@@ -21,8 +21,10 @@ import { TodayTiles } from "./TodayTiles";
 import { cn } from "@/lib/utils";
 import {
   applyFilters,
+  GROUP_COLLAPSED,
   groupRows,
   GROUPS,
+  hiddenGroupOf,
   KIND_GROUPS,
   NO_FILTERS,
   type Filters,
@@ -106,11 +108,27 @@ export function TodayQueue({
 
   const settle = useSettle();
 
+  // كلّ مجموعةٍ مطويّةٌ على خمسة صفوف حتى يطلب المستخدم بقيّتها.
+  const [expanded, setExpanded] = useState<Partial<Record<Group, boolean>>>({});
+  const sizes = {
+    overdue: grouped.overdue.length,
+    today: grouped.today.length,
+    waiting: grouped.waiting.length,
+  };
+
   const focusRow = (i: number) => {
-    const rows = listRef.current?.querySelectorAll<HTMLElement>("[data-row]");
-    const el = rows?.[Math.min(Math.max(i, 0), rows.length - 1)];
-    el?.focus();
-    el?.scrollIntoView({ block: "nearest" });
+    const at = Math.min(Math.max(i, 0), ordered.length - 1);
+    const find = () => {
+      const el = listRef.current?.querySelector<HTMLElement>(`[data-row][data-idx="${at}"]`);
+      el?.focus();
+      el?.scrollIntoView({ block: "nearest" });
+    };
+    // صفٌّ مطويّ: تُفتح مجموعته ثمّ يُركَّز بعد الرسم.
+    const g = hiddenGroupOf(at, sizes, expanded);
+    if (g) {
+      setExpanded((x) => ({ ...x, [g]: true }));
+      requestAnimationFrame(find);
+    } else find();
   };
 
   // بعد القرار يعود التركيز إلى الصفّ الذي حلّ محلّ المحسوم: التالي في القائمة.
@@ -380,9 +398,10 @@ export function TodayQueue({
                 <span className="text-muted-foreground font-medium tabular-nums">{totals[g]}</span>
               </GroupHeading>
               <p className="text-muted-foreground mt-0.5 text-xs leading-6">{t.groupHint[g]}</p>
-              <ul aria-label={t.groups[g]} className="mt-2 space-y-2">
-                {grouped[g].map((it) => {
+              <ul id={`today-list-${g}`} aria-label={t.groups[g]} className="mt-2 space-y-2">
+                {grouped[g].map((it, n) => {
                   const i = idx++;
+                  if (!expanded[g] && n >= GROUP_COLLAPSED) return null;
                   return (
                     <Row
                       key={it.key}
@@ -398,6 +417,28 @@ export function TodayQueue({
                   );
                 })}
               </ul>
+              {grouped[g].length > GROUP_COLLAPSED && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="mt-2 min-h-11"
+                  aria-expanded={!!expanded[g]}
+                  aria-controls={`today-list-${g}`}
+                  onClick={() => setExpanded((x) => ({ ...x, [g]: !x[g] }))}
+                >
+                  {expanded[g] ? (
+                    t.showLess
+                  ) : (
+                    <>
+                      {t.showMore}{" "}
+                      <span className="text-muted-foreground tabular-nums">
+                        {t.showMoreCount(grouped[g].length - GROUP_COLLAPSED)}
+                      </span>
+                    </>
+                  )}
+                </Button>
+              )}
             </section>
           ),
         )}

@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { countryName, flagOf } from "@/lib/countries";
 import { useDemo } from "@/lib/demo-mode";
 import { useCopy, useLocale } from "@/lib/locale";
+import { DemoCode } from "@/components/DemoCode";
+import { isDemoCode } from "@/lib/demo-label";
 import { cn } from "@/lib/utils";
 
 import { TODAY_COPY } from "./copy";
@@ -113,11 +115,15 @@ export function Row({
         )}
         <span className="min-w-0 flex-1 basis-40">
           <span className="block truncate font-bold">
-            {it.title ? <bdi dir="ltr">{it.title}</bdi> : t.countryWide}
+            {it.title ? <DemoCode code={it.title} /> : t.countryWide}
           </span>
           {it.subtitle && (
             <span className="text-muted-foreground block truncate text-xs">
-              <bdi dir="auto">{it.subtitle}</bdi>
+              {isDemoCode(it.subtitle) ? (
+                <DemoCode code={it.subtitle} />
+              ) : (
+                <bdi dir="auto">{it.subtitle}</bdi>
+              )}
             </span>
           )}
         </span>

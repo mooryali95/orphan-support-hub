@@ -12,6 +12,12 @@ import { safeNext } from "@/lib/sso/launch-token";
 import { checkSsoNonce } from "@/lib/sso/nonce.functions";
 import { useServerFn } from "@tanstack/react-start";
 
+// the head's title alone stays in the route's first chunk; the page copy loads with the page
+const HEAD = defineCopy("routes/sso.head", {
+  ar: { title: "الدخول من منصّة الندوة" },
+  en: { title: "Sign in from WAMY" },
+});
+
 const COPY = defineCopy("routes/sso", {
   ar: {
     title: "الدخول من منصّة الندوة",
@@ -19,6 +25,7 @@ const COPY = defineCopy("routes/sso", {
     failed: "تعذّر إكمال الدخول من منصّة الندوة.",
     retry: "عد إلى منصّة الندوة وافتح الرابط من جديد، أو سجّل الدخول هنا مباشرة.",
     signIn: "تسجيل الدخول",
+    back: "العودة إلى الرئيسية",
     handover: (owner: string) => `تنقلك ${owner} إلى منصّة الكفالة الخاصة بها.`,
     reasons: {
       expired: "انتهت صلاحية الرابط. الرابط يعمل دقيقتين فقط.",
@@ -30,6 +37,8 @@ const COPY = defineCopy("routes/sso", {
       not_configured: "الدخول من منصّة الندوة لم يُفعَّل بعد.",
       sso_disabled: "أوقفت الإدارة الدخول من منصّة الندوة مؤقّتاً. سجّل الدخول هنا مباشرة.",
       not_this_browser: "هذا الرابط لم يبدأ من هذا المتصفّح. افتح المنصّة من منصّة الندوة مباشرة.",
+      missing:
+        "فُتحت هذه الصفحة بلا رابط دخول. هي محطّةٌ يمرّ بها من يدخل من منصّة الندوة، ولا شيء فيها حين تُفتح وحدها.",
     } as Record<string, string>,
   },
   en: {
@@ -38,6 +47,7 @@ const COPY = defineCopy("routes/sso", {
     failed: "We couldn't complete your sign-in from WAMY's platform.",
     retry: "Go back to WAMY's platform and open the link again, or sign in here directly.",
     signIn: "Sign in",
+    back: "Back to home",
     handover: (owner: string) => `${owner} is handing you over to its sponsorship platform.`,
     reasons: {
       expired: "The link expired. It works for two minutes only.",
@@ -53,6 +63,8 @@ const COPY = defineCopy("routes/sso", {
         "The admin team has paused sign-in from WAMY's platform. Sign in here directly.",
       not_this_browser:
         "This link didn't start in this browser. Open the platform from WAMY's platform directly.",
+      missing:
+        "This page was opened without a sign-in link. It is a stop on the way in from WAMY's platform, and holds nothing when opened on its own.",
     } as Record<string, string>,
   },
 });
@@ -62,7 +74,7 @@ export const Route = createFileRoute("/sso")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).title, false, l) },
+        { title: pageTitle(copyOf(HEAD, l).title, false, l) },
         { name: "robots", content: "noindex" },
       ],
     };
@@ -130,6 +142,12 @@ function SsoPage() {
           <Button asChild className="min-h-11">
             <a href="/auth">{c.signIn}</a>
           </Button>
+          <a
+            href="/"
+            className="text-sm text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            {c.back}
+          </a>
         </>
       ) : (
         <div role="status" className="flex flex-col items-center gap-2">

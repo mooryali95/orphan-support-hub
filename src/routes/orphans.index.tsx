@@ -255,11 +255,14 @@ const DemoDirectory = loadDemoDirectory ? lazy(loadDemoDirectory) : null;
 
 function OrphansPage() {
   const demo = useDemo();
+  const t = useCopy(COPY);
   if (!demo || !DemoDirectory) return <RealOrphansPage />;
   return (
     <div className="min-h-dvh bg-background">
       <SiteHeader />
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 outline-none">
+        {/* عنوان الصفحة الواحد: الدليل التجريبي يبدأ بعنوانٍ فرعيّ (h2). */}
+        <h1 className="sr-only">{t.title}</h1>
         <Suspense fallback={null}>
           <DemoDirectory />
         </Suspense>

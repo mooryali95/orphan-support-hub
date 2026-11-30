@@ -1,5 +1,6 @@
 import { useId } from "react";
 
+import { isSampleId } from "@/lib/sample-id";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,14 +31,18 @@ export function VerifiedSeal({
   className,
   label,
   sheen = false,
+  subject,
 }: {
   level?: SealLevel;
   size?: SealSize;
   className?: string;
   label?: string;
   sheen?: boolean;
+  /** the record the seal speaks for; a sample (DEMO-…, try-…) or empty record is never sealed */
+  subject?: string | null;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  if (subject !== undefined && (!subject || isSampleId(subject))) return null;
   const pending = level === "pending";
   const small = size === "xs" || size === "sm";
   const line = small ? 1.6 : 0.9;
@@ -54,6 +59,7 @@ export function VerifiedSeal({
         className,
       )}
       data-seal={level}
+      data-verified-seal=""
       focusable="false"
       {...a11y}
     >
@@ -65,6 +71,7 @@ export function VerifiedSeal({
         stroke="var(--seal-ring)"
         strokeWidth={small ? 2 : 1.4}
         strokeDasharray={pending ? (small ? "3.2 2.4" : "2.2 1.8") : undefined}
+        {...(pending ? {} : { pathLength: 1 })}
       />
       {!pending && (
         <path

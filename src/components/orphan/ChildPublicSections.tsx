@@ -64,6 +64,7 @@ export function SponsorCtaPanel({
   onSponsor,
   href = "#sponsor-form",
   className,
+  subject,
 }: {
   label: string;
   lead?: ReactNode;
@@ -74,6 +75,8 @@ export function SponsorCtaPanel({
   onSponsor?: () => void;
   href?: string;
   className?: string;
+  /** the child file the panel sits on, so a sample file carries no seal */
+  subject?: string;
 }) {
   return (
     <div
@@ -119,7 +122,7 @@ export function SponsorCtaPanel({
         )}
       </div>
       {/* on mobile this bar is the primary act, so the trust cue rides with it */}
-      {!verifying && <TrustLine className="mt-2" />}
+      {!verifying && <TrustLine className="mt-2" {...(subject !== undefined ? { subject } : {})} />}
     </div>
   );
 }

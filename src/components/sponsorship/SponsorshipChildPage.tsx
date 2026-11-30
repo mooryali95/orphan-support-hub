@@ -7,6 +7,7 @@ import { Clock, FileText, Printer, ShieldCheck } from "lucide-react";
 import { MuralImage, registerFor } from "@/components/brand/MuralImage";
 import { MomentCard } from "@/components/kit/MomentCard";
 import { Name } from "@/components/kit/Name";
+import { FileArrival } from "@/components/motion/FileArrival";
 import { usePublicVerification } from "@/components/orphans/public-verification";
 import { VerificationBadge } from "@/components/orphans/VerificationBadge";
 import { OrphanProfilePanel } from "@/components/profile/OrphanProfilePanel";
@@ -241,15 +242,15 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
           </figcaption>
         </figure>
         <div className="min-w-0 flex-1">
-          <h1 className="text-3xl leading-tight font-bold text-balance">
-            <Name>{l.orphan.display_name}</Name>
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          <FileArrival
+            sample={demo}
+            heading={<Name>{l.orphan.display_name}</Name>}
+            seal={(draw) => <VerificationBadge orphanId={l.orphan.id} draw={draw} />}
+          >
             <Badge variant={sp.status === "active" ? "default" : "secondary"}>
               {statusLabel(sp.status)}
             </Badge>
-            <VerificationBadge orphanId={l.orphan.id} />
-          </div>
+          </FileArrival>
           <p className="mt-2 text-sm text-muted-foreground tabular-nums">
             {sp.type === "monthly" ? c.monthly(money) : c.once(money)} ·{" "}
             <bdi>{c.file(l.orphan.code)}</bdi>

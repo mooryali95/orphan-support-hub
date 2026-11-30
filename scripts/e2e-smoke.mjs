@@ -14,6 +14,12 @@
 // وُسم lang="ar" (النصّ النبوي) وبيانات الأطفال نفسها.
 import { baseUrl } from "./build-output.mjs";
 import { createRequire } from "node:module";
+import {
+  DEMO_GUARD_LANGS,
+  DEMO_GUARD_VIEWPORTS,
+  demoGuardProbe,
+  demoGuardTrialPages,
+} from "./e2e-pages.mjs";
 
 // require لا import: Playwright مثبّتٌ عامّاً في بيئة الاختبار لا في package.json.
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -153,6 +159,23 @@ for (const L of LANGS)
     if ((await page.getByText(L.offering).count()) === 0)
       fail(`${label} journey`, "offering note missing on /support");
     await page.close();
+    await ctx.close();
+  }
+
+// صدق العيّنة: لا رمز DEMO- خامٌ في أيّ مسار حقيقي أو تجريبي، ولا ختم على ملفٍّ نموذجي
+for (const lang of DEMO_GUARD_LANGS)
+  for (const viewport of DEMO_GUARD_VIEWPORTS) {
+    const ctx = await browser.newContext({ viewport, locale: lang });
+    await ctx.addCookies([{ name: "kh_lang", value: lang, url: BASE }]);
+    for (const path of [...PAGES, ...demoGuardTrialPages()]) {
+      const page = await ctx.newPage();
+      await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 30_000 });
+      const r = await page.evaluate(demoGuardProbe);
+      const where = `${lang} ${viewport.width} ${path}`;
+      if (r.raw.length) fail(where, `raw sample code: ${r.raw.join(" | ")}`);
+      if (path.startsWith("/try/try-") && r.seal) fail(where, "seal on a sample file");
+      await page.close();
+    }
     await ctx.close();
   }
 await browser.close();

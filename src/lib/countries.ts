@@ -128,3 +128,8 @@ export function flagOf(code: string): string {
     ? String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65))
     : "";
 }
+
+/** اسم الدولة بلغة الواجهة: العربيّ المخزَّن للعربية، والاسم المحلَّى من رمزها لغيرها. */
+export function localCountryName(code: string, nameAr: string, locale: string): string {
+  return locale === "ar" ? nameAr : countryName(code, locale);
+}

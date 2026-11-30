@@ -10,6 +10,7 @@ import { OfficesMap } from "@/components/offices/OfficesMap";
 import { listPublicOrganizations } from "@/lib/organizations.functions";
 import { brandFor, pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { undash } from "@/lib/format";
 
 const COPY = defineCopy("routes/organizations", {
   ar: {
@@ -86,7 +87,7 @@ function OrganizationsPage() {
                       <Building2 className="size-5" />
                     </span>
                     <div>
-                      <h2 className="font-bold">{org.name}</h2>
+                      <h2 className="font-bold">{undash(org.name)}</h2>
                       <p className="text-xs text-muted-foreground">
                         {[org.city, org.region].filter(Boolean).join(locale === "ar" ? "، " : ", ")}
                       </p>

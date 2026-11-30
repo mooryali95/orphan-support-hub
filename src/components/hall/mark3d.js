@@ -4,7 +4,7 @@
 // لا تفتح سياق WebGL: ترسم بالمُصيِّر الذي يُعطى لها في هدفٍ خارج الشاشة، ثم تنسخ الصورة إلى
 // لوحةٍ ثنائية الأبعاد توضع فوق الـSVG. وكلّ ما تنشئه يُفكّ في `dispose`.
 import * as THREE from "three";
-import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
+import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
 
 /**
  * @typedef {{ d: string, role: "body" | "trim" | "inlay" }} MarkPart

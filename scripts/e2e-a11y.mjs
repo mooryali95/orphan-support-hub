@@ -10,7 +10,7 @@
 // Playwright وaxe-core خارج package.json كما في e2e-vision (NODE_PATH في CI).
 import { baseUrl } from "./build-output.mjs";
 import { axeSource, requireDeps } from "./e2e-deps.mjs";
-import { roleSessions, seedSession, trialPages } from "./e2e-pages.mjs";
+import { checkOneH1, ONE_H1_PAGES, roleSessions, seedSession, trialPages } from "./e2e-pages.mjs";
 
 // غياب playwright أو axe-core يُنهي الفحص برمز 2، فلا يمرّ CI دون فحص.
 const { playwright } = requireDeps(["playwright", "axe-core"]);
@@ -42,7 +42,16 @@ const MODES = [
 const TRIAL = trialPages();
 const ROLES = await roleSessions();
 const VISITS = [
-  { role: null, paths: [...PAGES, ...TRIAL] },
+  {
+    role: null,
+    paths: [
+      ...new Set([
+        ...PAGES,
+        ...TRIAL,
+        ...ONE_H1_PAGES.filter((p) => !p.startsWith("/try") || TRIAL.length),
+      ]),
+    ],
+  },
   ...ROLES.map((r) => ({ role: r, paths: [r.path] })),
 ];
 /** ينتظر document.fonts.ready ثم إطار رسمٍ واحد، فيقيس axe الألوان النهائية. */
@@ -88,6 +97,8 @@ for (const mode of MODES)
           await page.waitForTimeout(1200);
           // ثم الخطوط والترطيب: قبلها قد تُقاس ألوانٌ وسيطة (#9e9eff على أبيض في الداكن).
           await settle(page);
+          const h1 = await checkOneH1(page, where);
+          if (h1) failures.push(h1);
           await page.addScriptTag({ content: axeSrc });
           const v = await page.evaluate(
             async (skip) =>

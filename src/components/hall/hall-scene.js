@@ -6,9 +6,9 @@
 // (كتالوج التجربة الواحد)، تُمرَّر في `demo`. كلّ ما يخصّ التجربة هنا اسمه يبدأ بـ`trial`.
 // يُحمَّل كسولاً من `src/routes/hall.tsx` فلا يثقل بقية الصفحات.
 import * as THREE from "three";
-import { Reflector } from "three/examples/jsm/objects/Reflector.js";
+import { Reflector } from "three/addons/objects/Reflector.js";
 import CameraControls from "camera-controls";
-import gsap from "gsap";
+import * as tween from "./tween.js";
 import {
   EffectComposer,
   RenderPass,
@@ -130,8 +130,7 @@ export function mountHall(
   };
   let disposed = false,
     raf = 0;
-  if (RM) gsap.globalTimeline.timeScale(20);
-  if (window.__HALL_TEST) gsap.ticker.lagSmoothing(0); // automated runs in a software renderer
+  if (RM) tween.reducedMotion(true);
 
   /* ── Colour grade: the platform mark's world: wine, white, and champagne only as a thin line.
      Wine is the hero surface, ivory/white draws the forms (as the mark's ring and hand do),
@@ -818,7 +817,7 @@ export function mountHall(
   /* the screens speak in the hall and fall quiet when the globe takes the room */
   const scrDim = { v: 1 };
   const dimScreens = (v) =>
-    gsap.to(scrDim, {
+    tween.to(scrDim, {
       v,
       duration: 1.4,
       ease: "power2.inOut",
@@ -2175,10 +2174,14 @@ export function mountHall(
       : "";
   }
   const cur = $("#cursor");
+  /* the ring follows the pointer by a lerp in the render loop, not a tween per pointer event */
+  const curAt = { on: false, x: 0, y: 0, tx: 0, ty: 0 };
   on(window, "pointermove", (e) => {
     if (e.pointerType !== "mouse") return;
     cur.style.opacity = 1;
-    gsap.to(cur, { x: e.clientX, y: e.clientY, duration: 0.35, ease: "power3.out" });
+    curAt.tx = e.clientX;
+    curAt.ty = e.clientY;
+    if (!curAt.on) Object.assign(curAt, { on: true, x: e.clientX, y: e.clientY });
   });
 
   /* ── Picking ────────────────────────────────────────────────────── */
@@ -2311,13 +2314,13 @@ export function mountHall(
     root.dataset.stage = s; // the bar shows only what belongs to the stage (hall.css)
     dimScreens(s === "hall" || s === "gate" ? 1 : 0.32); // the globe owns the frame elsewhere
     // the shaft of light from the oculus thins when the globe stands in it (no milky aura)
-    gsap.to(rays.material.uniforms.uI, {
+    tween.to(rays.material.uniforms.uI, {
       value: s === "world" || s === "big" ? 0.04 : 0.14,
       duration: 1.6,
       overwrite: true,
     });
     if (dof && s !== "impact" && s !== "impactPending" && s !== "support")
-      gsap.to(dof.cocMaterial, { worldFocusRange: 9, duration: 1.2, overwrite: true });
+      tween.to(dof.cocMaterial, { worldFocusRange: 9, duration: 1.2, overwrite: true });
     queueMicrotask(frameForPanel);
     root.classList.toggle(
       "in-country",
@@ -2331,7 +2334,7 @@ export function mountHall(
       li.classList.toggle("on", i === j);
       li.classList.toggle("done", i < j);
     });
-    gsap.fromTo("#steps li.on", { scale: 0.86 }, { scale: 1, duration: 0.6, ease: "back.out(2)" });
+    tween.fromTo("#steps li.on", { scale: 0.86 }, { scale: 1, duration: 0.6, ease: "back.out(2)" });
     tellStage();
   }
   /* the page keeps the browser's history in step with the stage (`@/lib/hall/history`); the film
@@ -2342,12 +2345,12 @@ export function mountHall(
   function hint(t) {
     const h = $("#hint");
     if (!t) {
-      gsap.to(h, { autoAlpha: 0, y: 10, duration: 0.3 });
+      tween.to(h, { autoAlpha: 0, y: 10, duration: 0.3 });
       return;
     }
     h.textContent = t;
     h.dir = DIR;
-    gsap.fromTo(
+    tween.fromTo(
       h,
       { autoAlpha: 0, y: 14 },
       { autoAlpha: 1, y: 0, duration: 0.7, ease: "power3.out", delay: 0.2 },
@@ -2358,7 +2361,7 @@ export function mountHall(
       const end = +el.dataset.count,
         suf = el.dataset.suf || "",
         o = { v: +el.dataset.from || 0 };
-      gsap.to(o, {
+      tween.to(o, {
         v: end,
         duration: 1.4,
         ease: "power3.out",
@@ -2368,7 +2371,7 @@ export function mountHall(
   }
   function reveal(root, delay = 0) {
     const items = root.querySelectorAll(":scope > *");
-    gsap.fromTo(
+    tween.fromTo(
       items,
       { autoAlpha: 0, y: 18, filter: "blur(6px)" },
       {
@@ -2405,7 +2408,7 @@ export function mountHall(
       readyQueue = [];
       q.forEach((f) => f());
       if (first)
-        gsap.fromTo(
+        tween.fromTo(
           panel,
           {
             autoAlpha: 0,
@@ -2428,7 +2431,7 @@ export function mountHall(
     };
     if (first) swap();
     else
-      gsap.to(panel.children, {
+      tween.to(panel.children, {
         autoAlpha: 0,
         y: -10,
         duration: 0.25,
@@ -2438,14 +2441,14 @@ export function mountHall(
       });
   }
   function hidePanel() {
-    gsap.to(panel, {
+    tween.to(panel, {
       autoAlpha: 0,
       y: 20,
       duration: 0.5,
       ease: "power2.in",
       onComplete: () => {
         panel.classList.remove("on");
-        gsap.set(panel, { clearProps: "all" });
+        tween.set(panel, { clearProps: "all" });
         frameView();
       },
     });
@@ -2457,13 +2460,13 @@ export function mountHall(
     impact.innerHTML = html;
     placeImpact();
     if (was)
-      gsap.fromTo(
+      tween.fromTo(
         impact,
         { autoAlpha: 0, y: 30, scale: 0.97 },
         { autoAlpha: 1, y: 0, scale: 1, duration: 0.8, ease: "expo.out" },
       );
     if (flashKey)
-      gsap.fromTo(
+      tween.fromTo(
         impact.querySelectorAll(".chain b"),
         { color: "#fff4d6", textShadow: "0 0 18px rgba(233,201,131,.9)" },
         { color: "#f6efe2", textShadow: "0 0 0 rgba(0,0,0,0)", duration: 0.9, stagger: 0.05 },
@@ -2471,13 +2474,13 @@ export function mountHall(
   }
   function hideImpact() {
     if (impact.hidden) return;
-    gsap.to(impact, {
+    tween.to(impact, {
       autoAlpha: 0,
       y: 20,
       duration: 0.4,
       onComplete: () => {
         impact.hidden = true;
-        gsap.set(impact, { clearProps: "all" });
+        tween.set(impact, { clearProps: "all" });
         frameView();
       },
     });
@@ -2504,8 +2507,8 @@ export function mountHall(
     markEl.appendChild(emblem.canvas);
     sizeEmblem();
     // after the flat mark has drawn itself (hall.css), and only once a frame has really been drawn
-    gsap.delayedCall(RM ? 0.2 : 2.4, () => {
-      if (S.stage !== "gate" || !emblem.render(clock.elapsedTime)) return;
+    tween.delayedCall(RM ? 0.2 : 2.4, () => {
+      if (S.stage !== "gate" || !emblem.render(clock.getElapsed())) return;
       emblemAt.on = true;
       root.classList.add("mark-3d-on");
     });
@@ -2524,7 +2527,7 @@ export function mountHall(
   const words = $("#gate h1").textContent.trim().split(/\s+/);
   $("#gate h1").innerHTML = words.map((w) => `<span class="w">${w}</span>`).join(" ");
   // the words rise in CSS (hall.css, g-rise) on wall-clock time, after the mark has been written
-  gsap.to(doorGlow, { intensity: 40, duration: 2.4, ease: "sine.inOut", yoyo: true, repeat: -1 });
+  tween.to(doorGlow, { intensity: 40, duration: 2.4, ease: "sine.inOut", yoyo: true, repeat: -1 });
 
   /* ── Direction: authored camera paths, optional sound, film mode ── */
   const sound = createSound();
@@ -2542,14 +2545,14 @@ export function mountHall(
     soundBtn.setAttribute("aria-pressed", String(v));
     soundBtn.textContent = v ? HC.sound.on : HC.sound.off;
   });
-  /** a camera move along a spline (position and look-at), driven by one GSAP tween */
+  /** a camera move along a spline (position and look-at), driven by one tween */
   function flyPath(points, targets, duration, ease = "power2.inOut") {
     const pc = new THREE.CatmullRomCurve3(points, false, "centripetal"),
       tc = new THREE.CatmullRomCurve3(targets, false, "centripetal");
     const o = { t: 0 },
       P = new THREE.Vector3(),
       T = new THREE.Vector3();
-    return gsap.to(o, {
+    return tween.to(o, {
       t: 1,
       duration,
       ease,
@@ -2590,13 +2593,13 @@ export function mountHall(
   const caption = (t) => {
     const c = $("#caption");
     if (!c) return;
-    if (!t) return gsap.to(c, { autoAlpha: 0, duration: 0.5 });
-    gsap.to(c, {
+    if (!t) return tween.to(c, { autoAlpha: 0, duration: 0.5 });
+    tween.to(c, {
       autoAlpha: 0,
       duration: 0.25,
       onComplete: () => {
         c.textContent = t;
-        gsap.fromTo(
+        tween.fromTo(
           c,
           { autoAlpha: 0, y: 10, filter: "blur(6px)" },
           {
@@ -2688,7 +2691,7 @@ export function mountHall(
     if (S.stage !== "gate") return;
     gateShut = false; // the door is opening: the hall behind it draws every frame again
     sound.cue("door");
-    const tl = gsap.timeline();
+    const tl = tween.timeline();
     const end = hallPose(1);
     // the two fingers are the key and the disc the door: the two slots fill with light and draw
     // together into one opening, the seam runs down to the rim, the disc parts along it as two
@@ -2698,10 +2701,10 @@ export function mountHall(
     root.classList.remove("mark-3d-on");
     const gateMark = $("#gate .mark");
     if (gateMark) {
-      // the idle float would override gsap's transform: stop it where it is, and settle from there
+      // the idle float would override the tween's transform: stop it where it is, and settle from there
       const lift = new DOMMatrixReadOnly(getComputedStyle(gateMark).transform).m42;
       gateMark.style.animation = "none";
-      gsap.set(gateMark, { y: lift });
+      tween.set(gateMark, { y: lift });
     }
     const glow = $("#gate .k-glow");
     if (glow) {
@@ -2813,7 +2816,7 @@ export function mountHall(
     const fromWorld = S.stage === "world";
     sound.cue("dive");
     buildCountry();
-    const tl = (MOVING = gsap.timeline());
+    const tl = (MOVING = tween.timeline());
     if (fromWorld) {
       hidePanel();
       globe.updateMatrixWorld();
@@ -2902,11 +2905,11 @@ export function mountHall(
     markLand();
     markArcs();
     refreshLabels();
-    gsap.to(pedestal.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 0.7, ease: "power3.in" });
-    gsap.to(globe.position, { x: 0, y: 5.4, z: 0, duration: 1.8, ease: "expo.inOut" });
-    gsap.to(globe.scale, { x: 1, y: 1, z: 1, duration: 1.8, ease: "expo.inOut" });
+    tween.to(pedestal.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 0.7, ease: "power3.in" });
+    tween.to(globe.position, { x: 0, y: 5.4, z: 0, duration: 1.8, ease: "expo.inOut" });
+    tween.to(globe.scale, { x: 1, y: 1, z: 1, duration: 1.8, ease: "expo.inOut" });
     const fy = faceY(PICKED ? CO : byCode("SA"));
-    gsap.to(globe.rotation, {
+    tween.to(globe.rotation, {
       x: 0.3,
       y: fy + Math.round((globe.rotation.y - fy) / (Math.PI * 2)) * Math.PI * 2,
       duration: 1.8,
@@ -2935,10 +2938,10 @@ export function mountHall(
           "power2.inOut",
         );
     }
-    gsap.to(focus, { x: 0, y: 5.4, z: 0, duration: 2, ease: "power2.inOut" });
+    tween.to(focus, { x: 0, y: 5.4, z: 0, duration: 2, ease: "power2.inOut" });
     arcs.forEach((a, i) => {
       const o = { n: 0 };
-      gsap.to(o, {
+      tween.to(o, {
         n: 65,
         duration: 1.2,
         delay: 0.8 + i * 0.03,
@@ -3241,7 +3244,7 @@ export function mountHall(
   }
   function backToWorld() {
     hideImpact();
-    gsap.to(country.scale, {
+    tween.to(country.scale, {
       x: 0.001,
       y: 0.001,
       z: 0.001,
@@ -3253,7 +3256,7 @@ export function mountHall(
       },
     });
     globe.position.set(0, 5.4, 0);
-    gsap.to(globe.scale, { x: 1, y: 1, z: 1, duration: 1.4, ease: "expo.out", delay: 0.4 });
+    tween.to(globe.scale, { x: 1, y: 1, z: 1, duration: 1.4, ease: "expo.out", delay: 0.4 });
     enterWorld();
   }
 
@@ -3456,7 +3459,7 @@ export function mountHall(
       TIME.play?.kill();
       const p = { m: -12 };
       setTime(-12);
-      TIME.play = gsap.to(p, {
+      TIME.play = tween.to(p, {
         m: 0,
         duration: 6,
         ease: "power1.inOut",
@@ -3511,7 +3514,7 @@ export function mountHall(
      stops the moment they act: a touch, a key, or a stage they opened themselves cancels the rest */
   let REPLAY = null;
   function replayStep(delay, fn) {
-    REPLAY = gsap.delayedCall(delay, () => {
+    REPLAY = tween.delayedCall(delay, () => {
       REPLAY = null;
       fn();
     });
@@ -3563,20 +3566,20 @@ export function mountHall(
     const wp = o.g.position.clone().applyMatrix4(country.matrixWorld);
     controls.moveTo(wp.x * 0.7, 1.6, wp.z * 0.7, true);
     controls.dollyTo(13, true);
-    gsap.to(beam.position, {
+    tween.to(beam.position, {
       x: o.g.position.x,
       z: o.g.position.z,
       duration: 1.1,
       ease: "expo.out",
     });
     beamLight.target.position.copy(o.g.position);
-    gsap.to(beamLight.position, {
+    tween.to(beamLight.position, {
       x: o.g.position.x,
       z: o.g.position.z,
       duration: 1.1,
       ease: "expo.out",
     });
-    gsap.fromTo(
+    tween.fromTo(
       o.halo.scale,
       { x: 1, y: 1, z: 1 },
       { x: 3.2, y: 3.2, z: 3.2, duration: 1, ease: "expo.out", yoyo: true, repeat: 1 },
@@ -3774,7 +3777,7 @@ export function mountHall(
       if (!amt) return;
       amt.addEventListener("input", () => {
         S.amount = +amt.value;
-        gsap.to(shown, {
+        tween.to(shown, {
           v: S.amount,
           duration: 0.5,
           ease: "power3.out",
@@ -3904,7 +3907,7 @@ export function mountHall(
         r.position.set(0, b0 + ((b1 - b0) * (k + 0.5)) / 6, 0);
         r.scale.setScalar(0.001);
         o.g.add(r);
-        gsap
+        tween
           .timeline({
             delay: 0.25 + k * 0.22,
             onComplete: () => {
@@ -3918,7 +3921,7 @@ export function mountHall(
     } else if (p.track === "sponsor") {
       LG.from = Math.max(0, c.sponsored - p.kids);
       LG.t = 0;
-      gsap.to(LG, { t: 1, duration: 1.8, ease: "expo.out" });
+      tween.to(LG, { t: 1, duration: 1.8, ease: "expo.out" });
     } else {
       const from = Math.max(0, c.clothed - p.kids);
       DROPS.list = [];
@@ -3997,7 +4000,7 @@ export function mountHall(
         true,
       );
     }
-    const tl = (MOVING = gsap.timeline());
+    const tl = (MOVING = tween.timeline());
     {
       // the one focus pull: from the whole land to the column the gift is about to raise
       const at = o.g.getWorldPosition(new THREE.Vector3());
@@ -4615,7 +4618,7 @@ export function mountHall(
     const animatePane = (pane) => {
       reveal(pane, 0);
       const cells = pane.querySelectorAll(".timeline i");
-      gsap.to(cells, {
+      tween.to(cells, {
         backgroundColor: "#cdae76",
         color: "#2b0e15",
         borderColor: "#cdae76",
@@ -4624,14 +4627,14 @@ export function mountHall(
         ease: "power2.out",
         delay: 0.3,
       });
-      gsap.to(pane.querySelectorAll(".trait .now"), {
+      tween.to(pane.querySelectorAll(".trait .now"), {
         width: (i, el) => el.dataset.w + "%",
         duration: 1.4,
         stagger: 0.08,
         ease: "expo.out",
         delay: 0.3,
       });
-      gsap.to(pane.querySelectorAll("#lvNow i, .lvNow i"), {
+      tween.to(pane.querySelectorAll("#lvNow i, .lvNow i"), {
         flexGrow: (i, el) => +el.dataset.g,
         duration: 1.6,
         ease: "expo.inOut",
@@ -4646,16 +4649,16 @@ export function mountHall(
       cur = i;
       tabs.forEach((t, k) => t.setAttribute("aria-selected", k === i));
       if (from !== to)
-        gsap.to(from, {
+        tween.to(from, {
           autoAlpha: 0,
           x: 24,
           duration: 0.3,
           ease: "power2.in",
           onComplete: () => (from.hidden = true),
         });
-      gsap.delayedCall(from !== to ? 0.3 : 0, () => {
+      tween.delayedCall(from !== to ? 0.3 : 0, () => {
         to.hidden = false;
-        gsap.fromTo(
+        tween.fromTo(
           to,
           { autoAlpha: 0, x: -24 },
           { autoAlpha: 1, x: 0, duration: 0.6, ease: "expo.out" },
@@ -4665,19 +4668,19 @@ export function mountHall(
       });
       if (auto && i < TABS.length - 1) {
         const d = i === TABS.length - 2 ? 9 : 4.2;
-        gsap.fromTo(
+        tween.fromTo(
           tabs[i].querySelector(".prog"),
           { scaleX: 0 },
           { scaleX: 1, duration: d, ease: "none" },
         );
-        timer = gsap.delayedCall(d, () => auto && go(i + 1));
+        timer = tween.delayedCall(d, () => auto && go(i + 1));
       }
     };
     tabs.forEach((t, i) =>
       t.addEventListener("click", () => {
         auto = false;
         timer && timer.kill();
-        gsap.set(impact.querySelectorAll(".prog"), { scaleX: 0 });
+        tween.set(impact.querySelectorAll(".prog"), { scaleX: 0 });
         go(i);
       }),
     );
@@ -4709,7 +4712,7 @@ export function mountHall(
     globe.rotation.y = faceY(CO) - 0.6;
     markLand();
     markArcs();
-    const tl = (MOVING = gsap.timeline());
+    const tl = (MOVING = tween.timeline());
     tl.add(() => {
       const c0 = camera.position.clone();
       flyPath(
@@ -4737,7 +4740,7 @@ export function mountHall(
         () =>
           arcs.forEach((a, i) => {
             const o = { n: 0 };
-            gsap.to(o, {
+            tween.to(o, {
               n: 65,
               duration: 1.2,
               delay: i * 0.05,
@@ -4795,7 +4798,7 @@ export function mountHall(
   /** from the closing view back into the country, onto the stage asked for (the support sheet,
       unless the browser's Back asked for the country itself or for the impact just read) */
   function backToCountry(to = "support") {
-    const tl = (MOVING = gsap.timeline());
+    const tl = (MOVING = tween.timeline());
     tl.to(globe.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 0.9, ease: "power3.in" })
       .add(() => {
         screens.forEach((s) => (s.group.visible = false));
@@ -4832,7 +4835,7 @@ export function mountHall(
     hidePanel();
     hideImpact();
     controls.enabled = false;
-    gsap.to(globe.scale, {
+    tween.to(globe.scale, {
       x: 0.001,
       y: 0.001,
       z: 0.001,
@@ -4843,20 +4846,20 @@ export function mountHall(
         resetCountry();
         arcs.forEach((a) => a.geo.setDrawRange(0, 0));
         globe.position.copy(HALL_GLOBE.pos);
-        gsap.to(globe.scale, {
+        tween.to(globe.scale, {
           x: HALL_GLOBE.s,
           y: HALL_GLOBE.s,
           z: HALL_GLOBE.s,
           duration: 1.2,
           ease: "expo.out",
         });
-        gsap.to(pedestal.scale, { x: 1, y: 1, z: 1, duration: 1, ease: "expo.out" });
+        tween.to(pedestal.scale, { x: 1, y: 1, z: 1, duration: 1, ease: "expo.out" });
       },
     });
     screens.forEach((s) => (s.group.visible = true));
     controls.smoothTime = 1.2;
     controls.setLookAt(0, 4.6, 7.5, 0, 5.8, -13, true);
-    gsap.to(focus, { x: 0, y: 6, z: -13, duration: 1.4 });
+    tween.to(focus, { x: 0, y: 6, z: -13, duration: 1.4 });
     drawImpactScreen();
     drawMap();
     const left = S.stage;
@@ -4887,7 +4890,7 @@ export function mountHall(
       wantCall = null;
       if (disposed || !WANT) return;
       if (moving()) {
-        wantCall = gsap.delayedCall(0.15, run);
+        wantCall = tween.delayedCall(0.15, run);
         return;
       }
       const to = WANT;
@@ -4941,7 +4944,7 @@ export function mountHall(
     const { cam, target, focus: f } = hallPose(hallAt);
     controls.smoothTime = 1.05; // a slow dolly between the screens
     controls.setLookAt(cam.x, cam.y, cam.z, target.x, target.y, target.z, smooth);
-    gsap.to(focus, { x: f.x, y: f.y, z: f.z, duration: 1.2, ease: "power2.inOut" });
+    tween.to(focus, { x: f.x, y: f.y, z: f.z, duration: 1.2, ease: "power2.inOut" });
     root
       .querySelectorAll("#hallNav [data-v]")
       .forEach((b) => b.setAttribute("aria-current", +b.dataset.v === hallAt ? "true" : "false"));
@@ -5040,14 +5043,14 @@ export function mountHall(
         .querySelectorAll("[data-h]")
         .forEach((b) => b.addEventListener("click", () => openImpactLog(+b.dataset.h)));
       $("#closeP")?.addEventListener("click", hidePanel);
-      gsap.to(panel.querySelectorAll(".trait .now"), {
+      tween.to(panel.querySelectorAll(".trait .now"), {
         width: (i, el) => el.dataset.w + "%",
         duration: 1.2,
         stagger: 0.06,
         ease: "expo.out",
         delay: 0.3,
       });
-      gsap.to(panel.querySelectorAll(".lvNow i"), {
+      tween.to(panel.querySelectorAll(".lvNow i"), {
         flexGrow: (i, el) => +el.dataset.g,
         duration: 1.4,
         ease: "expo.inOut",
@@ -5114,14 +5117,15 @@ export function mountHall(
     gateDrawn = -1;
   on(window, "resize", resize);
   resize();
-  const clock = new THREE.Clock();
+  // THREE.Clock is deprecated from r183 (it warns on construction); Timer keeps the same delta and elapsed
+  const clock = new THREE.Timer();
   /* a hidden tab draws nothing: the loop stops, and starts again from now when the tab returns */
   on(document, "visibilitychange", () => {
     if (document.hidden) {
       cancelAnimationFrame(raf);
       raf = 0;
     } else if (!raf && !disposed && !lost) {
-      clock.getDelta();
+      clock.update();
       raf = requestAnimationFrame(frame);
     }
   });
@@ -5210,8 +5214,9 @@ export function mountHall(
   const vLbl = new THREE.Vector3();
   function frame() {
     if (disposed || lost) return;
+    clock.update();
     const dt = Math.min(window.__DTCAP || 0.05, clock.getDelta()),
-      real = clock.elapsedTime,
+      real = clock.getElapsed(),
       // the settled backdrop behind the gate holds one moment: nothing in it drifts or jumps
       backdrop = gateShut && S.stage === "gate" && real > GATE_SETTLE,
       time = backdrop ? GATE_SETTLE : real;
@@ -5225,6 +5230,12 @@ export function mountHall(
     )
       controls.rotate(dt * 0.05, 0, true);
     controls.update(dt);
+    if (curAt.on && cur) {
+      const k = RM ? 1 : 1 - Math.exp(-dt * 9);
+      curAt.x += (curAt.tx - curAt.x) * k;
+      curAt.y += (curAt.ty - curAt.y) * k;
+      cur.style.transform = `translate(${curAt.x}px, ${curAt.y}px)`;
+    }
     if (Math.abs(view.x - view.tx) + Math.abs(view.y - view.ty) > 0.5) {
       const k = Math.min(1, dt * 4);
       view.x += (view.tx - view.x) * k;
@@ -5482,10 +5493,9 @@ export function mountHall(
     cancelAnimationFrame(raf);
     sound.dispose();
     /* every tween, timeline and delayed call is the hall's (nothing else on the site animates
-       with GSAP): an endless one left alive would hold the whole scene and its DOM */
+       with the tween port): an endless one left alive would hold the whole scene and its DOM */
     cancelReplay();
-    gsap.globalTimeline.getChildren(true, true, true).forEach((t) => t.kill());
-    gsap.globalTimeline.timeScale(1);
+    tween.killAll();
     listeners.forEach((off) => off());
     listeners.length = 0;
     controls.dispose();
