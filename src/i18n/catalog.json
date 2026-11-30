@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6000,
+ "count": 6025,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -6238,6 +6238,13 @@
    "hash": "34f433b6368b",
    "file": "src/components/admin/data/sources-copy.ts"
   },
+  "components/admin/data/sources.tabs.review": {
+   "en": "Review",
+   "ar": "المراجعة",
+   "kind": "text",
+   "hash": "6752faef0f2c",
+   "file": "src/components/admin/data/sources-copy.ts"
+  },
   "components/admin/data/sources.tabs.team": {
    "en": "Team",
    "ar": "الفريق",
@@ -9408,6 +9415,174 @@
    "kind": "text",
    "hash": "e183cc156f4c",
    "file": "src/components/admin/overview/copy.ts"
+  },
+  "components/admin/review/ReviewQueue.after": {
+   "en": "Offered",
+   "ar": "المطروحة",
+   "kind": "text",
+   "hash": "2a8148436a9d",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.approve": {
+   "en": "Approve proposed",
+   "ar": "اعتمد المقترحة",
+   "kind": "text",
+   "hash": "4a628c0ea07b",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.before": {
+   "en": "Current",
+   "ar": "الحالية",
+   "kind": "text",
+   "hash": "5c2bcda6b6a3",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.critical": {
+   "en": "Critical",
+   "ar": "حرج",
+   "kind": "text",
+   "hash": "fa39deee3489",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.done": {
+   "en": "Settled.",
+   "ar": "تم الحسم.",
+   "kind": "text",
+   "hash": "9fe5ae51e00d",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.empty": {
+   "en": "Nothing is waiting for review.",
+   "ar": "لا شيء ينتظر المراجعة.",
+   "kind": "text",
+   "hash": "f5c08934f221",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.emptyNext": {
+   "en": "Items arrive here when a source uploads a value that differs from the current one.",
+   "ar": "تصل البنود هنا حين يرفع مصدرٌ قيمةً تخالف الحالية.",
+   "kind": "text",
+   "hash": "34805c214774",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.hint": {
+   "en": "Compare the current value with the proposed one, then approve or reject with a reason. Each decision waits a moment so you can undo it before it is sent.",
+   "ar": "قارن القيمة الحالية بالمقترحة، ثم اعتمد أو ارفض بسبب. لكل قرارٍ مهلةٌ للتراجع قبل أن يُرسل.",
+   "kind": "text",
+   "hash": "89599341be70",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.low": {
+   "en": "Low",
+   "ar": "منخفض",
+   "kind": "text",
+   "hash": "e1ae5cfbbf16",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.medium": {
+   "en": "Medium",
+   "ar": "متوسط",
+   "kind": "text",
+   "hash": "3e0c2f08bd87",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.mine": {
+   "en": "You uploaded this: someone else settles it",
+   "ar": "رفعتَه أنت: يحسمه غيرك",
+   "kind": "text",
+   "hash": "09cc3b12269a",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.office": {
+   "en": "Office",
+   "ar": "المكتب",
+   "kind": "text",
+   "hash": "763556384043",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.open": {
+   "en": "Compare",
+   "ar": "قارن",
+   "kind": "text",
+   "hash": "b31eb9c0bbb5",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.proposed": {
+   "en": "Proposed",
+   "ar": "المقترحة",
+   "kind": "text",
+   "hash": "379f94956abf",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.queuedApprove": {
+   "en": "The change will be approved in a moment.",
+   "ar": "سيُعتمد التغيير بعد لحظات.",
+   "kind": "text",
+   "hash": "74c629943a2b",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.queuedReject": {
+   "en": "The change will be rejected in a moment.",
+   "ar": "سيُرفض التغيير بعد لحظات.",
+   "kind": "text",
+   "hash": "b97aae6b5dd9",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.reason": {
+   "en": "Reason for rejection (required)",
+   "ar": "سبب الرفض (إلزامي)",
+   "kind": "text",
+   "hash": "de2926acbba4",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.reasonHint": {
+   "en": "5 to 500 characters, kept in the log.",
+   "ar": "من 5 إلى 500 حرف، ويُحفظ في السجلّ.",
+   "kind": "text",
+   "hash": "b960ed36f7ac",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.reasonRequired": {
+   "en": "Write a reason for rejecting.",
+   "ar": "اكتب سبب الرفض.",
+   "kind": "text",
+   "hash": "f5f4b49ea942",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.reject": {
+   "en": "Reject and keep current",
+   "ar": "ارفض وأبقِ الحالية",
+   "kind": "text",
+   "hash": "498c15a4ed26",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.title": {
+   "en": "Review queue",
+   "ar": "طابور المراجعة",
+   "kind": "text",
+   "hash": "65ad4e1078f8",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.undo": {
+   "en": "Undo",
+   "ar": "تراجع",
+   "kind": "text",
+   "hash": "9ad56819620e",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.undone": {
+   "en": "Decision cancelled, nothing was sent.",
+   "ar": "أُلغي القرار، ولم يُرسل شيء.",
+   "kind": "text",
+   "hash": "fd16e3205014",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.wamy": {
+   "en": "WAMY",
+   "ar": "الندوة",
+   "kind": "text",
+   "hash": "eff4fe336b96",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
   },
   "components/admin/search.failed": {
    "en": "Search failed. Try again.",

@@ -21,6 +21,9 @@ import { type Tab } from "./shared";
 // الطوابير الثلاث تُحمَّل حين يُفتح لسانها: بوّابة الدولة تبدأ بـ«اليوم» لا بها.
 const Alerts = lazy(() => import("./Alerts").then((m) => ({ default: m.Alerts })));
 const Conflicts = lazy(() => import("./ConflictsInbox").then((m) => ({ default: m.Conflicts })));
+const ReviewQueue = lazy(() =>
+  import("@/components/admin/review/ReviewQueue").then((m) => ({ default: m.ReviewQueue })),
+);
 const LinkQueue = lazy(() => import("./LinkQueue").then((m) => ({ default: m.LinkQueue })));
 const UploadCard = lazy(() => import("./UploadCard").then((m) => ({ default: m.UploadCard })));
 const Team = lazy(() => import("./Team").then((m) => ({ default: m.Team })));
@@ -93,6 +96,9 @@ export function SourcesPanel({
           count: selected.conflicts.critical + selected.conflicts.other,
           urgent: selected.conflicts.critical > 0,
         },
+        ...(can("approve") && !inToday
+          ? [{ key: "review" as const, count: 0, urgent: false }]
+          : []),
         { key: "links", count: selected.link_pending, urgent: false },
         ...(can("import") ? [{ key: "upload" as const, count: 0, urgent: false }] : []),
         {
@@ -240,6 +246,7 @@ export function SourcesPanel({
                   inToday={inToday}
                 />
               )}
+              {current === "review" && <ReviewQueue country={selected.code} />}
               {current === "links" && (
                 <LinkQueue
                   country={selected.code}

@@ -131,6 +131,19 @@ export const resolveConflict = createServerFn({ method: "POST" })
     }),
   );
 
+/** رفضٌ بسببٍ إلزامي: إبقاء القيمة الحالية عبر باب الحسم نفسه، والسبب في السجلّ. */
+export const rejectConflict = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ id: uuid, reason: z.string().trim().min(5).max(500) }).parse(input),
+  )
+  .handler(({ data, context }) =>
+    callRpc<{ ok: true }>(context.supabase, "admin_conflict_reject", {
+      _id: data.id,
+      _reason: data.reason,
+    }),
+  );
+
 /** حسمٌ جماعي للفروق غير الحرجة: القاعدة تمرّر كل بندٍ بباب الحسم الفردي وتعيد نتيجته. */
 export const resolveConflictsBulk = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

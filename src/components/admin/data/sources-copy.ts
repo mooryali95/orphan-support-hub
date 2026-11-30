@@ -191,6 +191,7 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
     tabs: {
       alerts: "التنبيهات",
       conflicts: "التعارضات",
+      review: "المراجعة",
       links: "الربط",
       upload: "رفع ملف",
       updates: "التحديثات",
@@ -504,6 +505,7 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
     tabs: {
       alerts: "Alerts",
       conflicts: "Conflicts",
+      review: "Review",
       links: "Linking",
       upload: "Upload",
       mode: "Sources",
