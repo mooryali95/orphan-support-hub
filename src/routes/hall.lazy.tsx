@@ -3,7 +3,7 @@ import { createLazyFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 
-import { WamyLogo } from "@/components/brand/OwnerLockup";
+import { OwnerLine, WamyLogo } from "@/components/brand/OwnerLockup";
 import { LanguageSwitch } from "@/components/kit/LanguageSwitch";
 import { brandFor } from "@/config/brand";
 import { COLORS } from "@/config/brand-colors";
@@ -21,6 +21,7 @@ import { geoQuery } from "@/lib/geo";
 import { hallEntryOf, onPop, onStage, type HallStep } from "@/lib/hall/history";
 import { hallLocale } from "@/lib/hall/copy";
 import { donorHall, donorOrphanIds } from "@/lib/hall/donor";
+import { onFirstIntent } from "@/lib/hall/intent";
 import { loadHallScene, loadHallTrial } from "@/lib/hall/preload";
 import { hasWebGL2 } from "@/lib/hall/webgl";
 import { hallLanguage, hallLiveRows, hallSource } from "@/lib/hall/source";
@@ -48,6 +49,7 @@ const COPY = defineCopy("routes/hall.lazy", {
     gate: "أنت الآن في الوضع التجريبي: كلّ ما في القاعة محاكاة، ولا يُخصم شيء.",
     gateReal: "الرحلة الحقيقية تبدأ بتسجيلك",
     canvas: "قاعة الأثر ثلاثية الأبعاد",
+    skip: "تخطّي إلى المحتوى",
     stepsLabel: "مراحل الرحلة",
     steps: { world: "العالم", country: "الدولة", support: "الدعم", impact: "الأثر" },
     links: "روابط",
@@ -88,6 +90,7 @@ const COPY = defineCopy("routes/hall.lazy", {
     gate: "This is demo mode: everything in the hall is simulated, and nothing is charged.",
     gateReal: "The real journey begins when you register",
     canvas: "The Impact Hall in 3D",
+    skip: "Skip to content",
     stepsLabel: "Stages of the journey",
     steps: { world: "World", country: "Country", support: "Support", impact: "Impact" },
     links: "Links",
@@ -215,115 +218,122 @@ function HallPage() {
     /* two halls behind one switch. The trial hall loads the trial catalogue (`lib/hall/trial`:
        countries, regions, children, pledges and copy, the same the trial pages read) and reads
        no directory; the live hall loads none of it and reads the directory's counts. */
-    // the same two chunks the route already asked for on the way in (`@/lib/hall/preload`)
-    Promise.all([
-      loadHallScene(),
-      trying ? loadHallTrial() : null,
-      // the live hall's own strings and sample names, in the interface language
-      trying || donor ? null : import("@/lib/hall/live"),
-      // سجلّ المكاتب نفسه الذي تقرؤه الخريطة: لا ينتظر المشهدُ أكثر من ثانية ونصف، ودونه
-      // يبقى ملفّ البحث وحده
-      Promise.race([
-        queryClient
-          .fetchQuery(officeRegisterQuery)
-          .then((r) => r.offices)
-          .catch(() => []),
-        new Promise<[]>((resolve) => window.setTimeout(() => resolve([]), 1500)),
-      ]),
-      import("@/lib/hall/model"),
-    ])
-      .then(([{ mountHall }, trial, liveHall, register, model]) => {
-        if (cancelled) return;
-        model.applyRegister((base) => withRegister(base, register));
-        hall = mountHall(root, {
-          onStage: (stage) => {
-            const step = onStage(stack, stage);
-            stack = step.stack;
-            if (!step.pops && !step.push) return;
-            queue = queue.then(async () => {
-              if (cancelled) return;
-              if (step.pops) await move(-step.pops);
-              if (step.push && !cancelled) router.history.push(here(), step.push as never);
-            });
-          },
-          // Escape is one step back, exactly as the browser's Back; on the first stage it does nothing
-          onBack: () => {
-            if (stack.length) router.history.back();
-          },
-          brand: brand.name,
-          i18n: hallLocale(locale),
-          text: liveHall ? liveHall.hallLive(locale) : null,
-          /* the gate's emblem in 3D, built from the platform mark's own approved paths
+    /* static first paint: the gate is painted from the page chunk alone, and the heavy parts
+       (three.js, the scene, the catalogue) are asked for on the visitor's first sign of intent
+       (`@/lib/hall/intent`), or at once when a link into the hall already warmed them */
+    const start = () =>
+      Promise.all([
+        loadHallScene(),
+        trying ? loadHallTrial() : null,
+        // the live hall's own strings and sample names, in the interface language
+        trying || donor ? null : import("@/lib/hall/live"),
+        // سجلّ المكاتب نفسه الذي تقرؤه الخريطة: لا ينتظر المشهدُ أكثر من ثانية ونصف، ودونه
+        // يبقى ملفّ البحث وحده
+        Promise.race([
+          queryClient
+            .fetchQuery(officeRegisterQuery)
+            .then((r) => r.offices)
+            .catch(() => []),
+          new Promise<[]>((resolve) => window.setTimeout(() => resolve([]), 1500)),
+        ]),
+        import("@/lib/hall/model"),
+      ])
+        .then(([{ mountHall }, trial, liveHall, register, model]) => {
+          if (cancelled) return;
+          model.applyRegister((base) => withRegister(base, register));
+          hall = mountHall(root, {
+            onStage: (stage) => {
+              const step = onStage(stack, stage);
+              stack = step.stack;
+              if (!step.pops && !step.push) return;
+              queue = queue.then(async () => {
+                if (cancelled) return;
+                if (step.pops) await move(-step.pops);
+                if (step.push && !cancelled) router.history.push(here(), step.push as never);
+              });
+            },
+            // Escape is one step back, exactly as the browser's Back; on the first stage it does nothing
+            onBack: () => {
+              if (stack.length) router.history.back();
+            },
+            brand: brand.name,
+            i18n: hallLocale(locale),
+            text: liveHall ? liveHall.hallLive(locale) : null,
+            /* the gate's emblem in 3D, built from the platform mark's own approved paths
              («الإصبعان», `KahataynMark`): the disc in wine lacquer, the crescent and the hairline
              ring in brushed champagne, light standing behind the two fingers. Another vector
              mark is one more set of paths here. */
-          mark: {
-            viewBox: MARK2_VIEWBOX,
-            parts: [
-              { d: MARK2_DISC, role: "body" },
-              { d: MARK2_CRESCENT, role: "trim" },
-              { d: MARK2_RING, role: "inlay" },
-            ],
-            lightAt: { x: 0, y: 0, r: 96 },
-            colors: { body: COLORS.light.logo, metal: COLORS.light.goldBright, light: "#fff6ea" },
-          },
-          // الدول المتّصلة منصّة تشغيلها فعلاً تظهر «حقيقية»؛ غيرها يبقى افتراضياً.
-          linked: donor
-            ? []
-            : getOperatingLinks()
-                .then((links) => links.map((l) => l.country))
-                .catch(() => []),
-          // الوضع الحقيقي يعرض الدول الأساسية وحدها؛ التجربة والداعم لا يقرآنها.
-          focus: trying || donor ? null : getFocusCountries().catch(() => []),
-          demo: trial
-            ? trial.trialDemo({ locale, child: search.child, cadence: search.cadence })
-            : null,
-          // عدّ الدليل الحقيقي بالدولة (geo_stats)، بالحماية نفسها التي يعرضها الدليل.
-          live:
-            trying || donor
-              ? null
-              : queryClient
-                  .fetchQuery(geoQuery)
-                  .then(hallLiveRows)
+            mark: {
+              viewBox: MARK2_VIEWBOX,
+              parts: [
+                { d: MARK2_DISC, role: "body" },
+                { d: MARK2_CRESCENT, role: "trim" },
+                { d: MARK2_RING, role: "inlay" },
+              ],
+              lightAt: { x: 0, y: 0, r: 96 },
+              colors: { body: COLORS.light.logo, metal: COLORS.light.goldBright, light: "#fff6ea" },
+            },
+            // الدول المتّصلة منصّة تشغيلها فعلاً تظهر «حقيقية»؛ غيرها يبقى افتراضياً.
+            linked: donor
+              ? []
+              : getOperatingLinks()
+                  .then((links) => links.map((l) => l.country))
                   .catch(() => []),
-          /* the donor's own hall: the very list their dashboard reads (same server function,
+            // الوضع الحقيقي يعرض الدول الأساسية وحدها؛ التجربة والداعم لا يقرآنها.
+            focus: trying || donor ? null : getFocusCountries().catch(() => []),
+            demo: trial
+              ? trial.trialDemo({ locale, child: search.child, cadence: search.cadence })
+              : null,
+            // عدّ الدليل الحقيقي بالدولة (geo_stats)، بالحماية نفسها التي يعرضها الدليل.
+            live:
+              trying || donor
+                ? null
+                : queryClient
+                    .fetchQuery(geoQuery)
+                    .then(hallLiveRows)
+                    .catch(() => []),
+            /* the donor's own hall: the very list their dashboard reads (same server function,
              same gate, same query key, so the same cached rows), shaped by the dashboard's own
              selectors in `lib/hall/donor`. Only the country comes from elsewhere: each child's
              public card, as any visitor's profile page reads it. A failure shows as unavailable,
              never as sample figures. */
-          mine: donor
-            ? {
-                kinds: GIVING_TRACKS.map((k) => ({ name: givingCopy(locale).tracks[k].name })),
-                data: queryClient
-                  .fetchQuery({ queryKey: ["my-sponsorships"], queryFn: () => fetchMine() })
-                  .then(async (res) => {
-                    if (res.error) return null;
-                    const cards = await Promise.all(
-                      donorOrphanIds(res.sponsorships).map((id) =>
-                        queryClient
-                          .fetchQuery({
-                            queryKey: ["orphan", id],
-                            queryFn: () => getPublicOrphan({ data: { id } }),
-                          })
-                          .then((r) => [id, r.orphan?.country ?? null] as const)
-                          .catch(() => [id, null] as const),
-                      ),
-                    );
-                    const countries = new Map(cards);
-                    return donorHall(res.sponsorships, (id) => countries.get(id));
-                  })
-                  .catch(() => null),
-              }
-            : null,
-          // الدولة التي كان الزائر ينظر إليها في الصفحات: تُفتح القاعة عليها.
-          start: source.start,
-          kind: search.kind ?? null,
-        });
-        setState("ready");
-      })
-      .catch(() => setState("unsupported"));
+            mine: donor
+              ? {
+                  kinds: GIVING_TRACKS.map((k) => ({ name: givingCopy(locale).tracks[k].name })),
+                  data: queryClient
+                    .fetchQuery({ queryKey: ["my-sponsorships"], queryFn: () => fetchMine() })
+                    .then(async (res) => {
+                      if (res.error) return null;
+                      const cards = await Promise.all(
+                        donorOrphanIds(res.sponsorships).map((id) =>
+                          queryClient
+                            .fetchQuery({
+                              queryKey: ["orphan", id],
+                              queryFn: () => getPublicOrphan({ data: { id } }),
+                            })
+                            .then((r) => [id, r.orphan?.country ?? null] as const)
+                            .catch(() => [id, null] as const),
+                        ),
+                      );
+                      const countries = new Map(cards);
+                      return donorHall(res.sponsorships, (id) => countries.get(id));
+                    })
+                    .catch(() => null),
+                }
+              : null,
+            // الدولة التي كان الزائر ينظر إليها في الصفحات: تُفتح القاعة عليها.
+            start: source.start,
+            kind: search.kind ?? null,
+          });
+          setState("ready");
+        })
+        .catch(() => setState("unsupported"));
+    const stopIntent = onFirstIntent(window, () => {
+      if (!cancelled) void start();
+    });
     return () => {
       cancelled = true;
+      stopIntent();
       window.removeEventListener("popstate", onPopState);
       hall?.();
     };
@@ -339,6 +349,10 @@ function HallPage() {
       data-stage="gate"
     >
       <style>{CRITICAL_CSS}</style>
+      {/* the hall's skip link: straight to its main landmark, past the scene and the HUD */}
+      <a href="#main" className="hall-skip">
+        {c.skip}
+      </a>
       {/* المشهد في معلَمٍ مسمّى: لا يبقى محتوى خارج المعالم (axe region). */}
       <section aria-label={c.canvas} style={{ position: "absolute", inset: 0 }}>
         <canvas id="gl" role="img" aria-label={c.canvas} />
@@ -415,58 +429,57 @@ function HallPage() {
         </nav>
       </header>
 
-      <section id="gate" aria-labelledby="hall-gate-h">
-        <div>
-          <MarkStage />
-          <div className="eyebrow">{c.eyebrow}</div>
-          <h1 id="hall-gate-h">{c.title}</h1>
-          <p>{donor ? c.donorLead : c.lead}</p>
-          <p className="gate-net">
-            {(trying ? c.netTrial : c.net)(formatCount(NETWORK_SITES, locale))}
-          </p>
-          {trying && (
-            <p className="gate-net" data-hall-trial-gate>
-              {c.gate}{" "}
-              <Link
-                to="/auth"
-                search={{ redirect: "/dashboard" }}
-                style={{ textDecoration: "underline", textUnderlineOffset: 4 }}
-              >
-                {c.gateReal}
-              </Link>
-              .
-            </p>
-          )}
-          {state === "unsupported" ? (
+      <main id="main" tabIndex={-1} className="hall-main">
+        <section id="gate" aria-labelledby="hall-gate-h">
+          <div>
+            <MarkStage />
+            <div className="eyebrow">{c.eyebrow}</div>
+            <h1 id="hall-gate-h">{c.title}</h1>
+            <p>{donor ? c.donorLead : c.lead}</p>
             <p className="gate-net">
-              {c.unsupported} <Link to={source.mine}>{c.unsupportedLink}</Link>.
+              {(trying ? c.netTrial : c.net)(formatCount(NETWORK_SITES, locale))}
             </p>
-          ) : (
-            <>
-              {state === "loading" && <Loader label={c.loader} />}
-              <div className="gate-actions">
-                <button id="enter" className="cta" type="button" disabled={state !== "ready"}>
-                  {state === "ready" ? c.enter : c.preparing}
-                </button>
-                {/* the film walks the simulated journey: it has no place in the donor's real hall */}
-                {!donor && (
-                  <button id="film" className="ghost" type="button" disabled={state !== "ready"}>
-                    {c.film}
+            {trying && (
+              <p className="gate-net" data-hall-trial-gate>
+                {c.gate}{" "}
+                <Link
+                  to="/auth"
+                  search={{ redirect: "/dashboard" }}
+                  style={{ textDecoration: "underline", textUnderlineOffset: 4 }}
+                >
+                  {c.gateReal}
+                </Link>
+                .
+              </p>
+            )}
+            {state === "unsupported" ? (
+              <p className="gate-net">
+                {c.unsupported} <Link to={source.mine}>{c.unsupportedLink}</Link>.
+              </p>
+            ) : (
+              <>
+                {state === "loading" && <Loader label={c.loader} />}
+                <div className="gate-actions">
+                  <button id="enter" className="cta" type="button" disabled={state !== "ready"}>
+                    {state === "ready" ? c.enter : c.preparing}
                   </button>
-                )}
-              </div>
-            </>
-          )}
-          {/* whose hall this is: the owning organisation's line, from the one brand source */}
-          <p className="gate-owner" data-brand-owner>
-            {/* the owner's logo, on its light plate as the ownership rules require */}
-            <span className="gate-owner-plate">
-              <WamyLogo />
-            </span>
-            <span>{brand.ownerLine}</span>
-          </p>
-        </div>
-      </section>
+                  {/* the film walks the simulated journey: it has no place in the donor's real hall */}
+                  {!donor && (
+                    <button id="film" className="ghost" type="button" disabled={state !== "ready"}>
+                      {c.film}
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+            {/* whose hall this is: the owning organisation's line, from the one brand source */}
+            {/* the owner's line as text: the header carries the hall's one owner plate */}
+            <p className="gate-owner">
+              <OwnerLine onDark />
+            </p>
+          </div>
+        </section>
+      </main>
 
       <div id="hint" />
       <aside id="legend" aria-label={c.legend} />

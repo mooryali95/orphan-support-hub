@@ -1,6 +1,5 @@
 import { lazy, Suspense, useState, type ReactNode } from "react";
 
-import { SupporterAssistant } from "@/components/SupporterAssistant";
 import type { AskTopic } from "@/components/ask/TopicCombobox";
 import { Link } from "@tanstack/react-router";
 import { useDemo } from "@/lib/demo-mode";
@@ -8,6 +7,10 @@ import { defineCopy, useCopy } from "@/lib/locale";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
 
 // The searchable list loads with its own chunk, after the page: the assistant shows first.
+// the assistant (the AI SDK chat and its markdown) is its own chunk, asked for when the page opens
+const SupporterAssistant = lazy(() =>
+  import("@/components/SupporterAssistant").then((m) => ({ default: m.SupporterAssistant })),
+);
 const TopicCombobox = lazy(() => import("@/components/ask/TopicCombobox"));
 
 export const ASK_COPY = defineCopy("components/ask/AskView", {
@@ -88,7 +91,11 @@ export function AskView({
         )}
       </aside>
       <div className="min-w-0">
-        <SupporterAssistant {...(selected !== "general" ? { orphanId: selected } : {})} />
+        <Suspense
+          fallback={<div className="min-h-[24rem] rounded-xl border bg-card" aria-busy="true" />}
+        >
+          <SupporterAssistant {...(selected !== "general" ? { orphanId: selected } : {})} />
+        </Suspense>
       </div>
     </div>
   );

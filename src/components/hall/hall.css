@@ -1886,16 +1886,54 @@
 #gate .loader {
   animation-delay: 2.95s;
 }
+/* transform only: the words are painted sharp and at full contrast from the first frame, never
+   faded or blurred while they move */
 @keyframes g-rise {
   from {
-    opacity: 0;
     transform: translateY(22px);
-    filter: blur(8px);
   }
   to {
-    opacity: 1;
     transform: none;
-    filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #gate .eyebrow,
+  #gate h1 .w,
+  #gate p,
+  #gate .gate-actions,
+  #gate .gate-owner,
+  #gate .gate-rights,
+  #gate .loader {
+    animation: none;
+  }
+}
+
+/* the hall's main landmark holds the gate without boxing it */
+.hall .hall-main {
+  display: contents;
+}
+/* the skip link: off screen until focused, then a 44px target above the scene */
+.hall .hall-skip {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: -100px;
+  z-index: 100;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: #fff;
+  color: #18070c;
+  font-weight: 700;
+}
+.hall .hall-skip:focus {
+  top: 12px;
+}
+/* phones: the header carries the one product mark, so the gate's hero disc steps aside */
+@media (max-width: 639px) {
+  .hall #gate .mark {
+    display: none;
   }
 }
 

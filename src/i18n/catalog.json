@@ -34325,6 +34325,13 @@
    "hash": "2c05b829214a",
    "file": "src/routes/hall.lazy.tsx"
   },
+  "routes/hall.lazy.skip": {
+   "en": "Skip to content",
+   "ar": "تخطّي إلى المحتوى",
+   "kind": "text",
+   "hash": "7760059a09d6",
+   "file": "src/routes/hall.lazy.tsx"
+  },
   "routes/hall.lazy.steps.country": {
    "en": "Country",
    "ar": "الدولة",
