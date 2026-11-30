@@ -185,7 +185,7 @@ function TryAdmin() {
     <div>
       <TryRoleHeader role={t.role} title={t.title} lead={t.lead} real={t.real} />
 
-      <div className="mt-8 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <div className="mt-4 sm:mt-8 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         <AdminNav<Key>
           sections={[
             { label: t.sections.today, items: [{ key: "today", label: t.today, count: null }] },

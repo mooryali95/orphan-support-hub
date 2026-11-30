@@ -29,7 +29,7 @@ const COPY = defineCopy("components/try/TryVerification", {
   ar: {
     sample: "بيانات نموذجية",
     sampleLead:
-      "دولٌ خمس بملفّاتٍ مستعارة (DEMO-…) ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
+      "دولٌ خمس بملفّاتٍ مستعارة ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
     roleLabel: "ادخل بدور",
     countryLabel: "الدولة",
     roles: {
@@ -46,7 +46,7 @@ const COPY = defineCopy("components/try/TryVerification", {
   en: {
     sample: "Sample data",
     sampleLead:
-      "Five countries with fictional files (DEMO-…) and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
+      "Five countries with fictional files and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
     roleLabel: "Enter as",
     countryLabel: "Country",
     roles: {

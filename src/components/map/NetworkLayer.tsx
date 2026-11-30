@@ -268,7 +268,7 @@ export function NetworkMarkers({
           onPointerEnter={() => onHover(c.c)}
         >
           <g className="map-dot" style={{ ["--i" as string]: Math.min(i, 12) * 0.35 }}>
-            <circle r={14} className="fill-transparent" />
+            <circle r={14} data-hit className="fill-transparent" />
             <Marker kind={paint.get(c.c)!} />
           </g>
         </g>
@@ -440,7 +440,7 @@ function SourceLink({ href, children }: { href: string; children: ReactNode }) {
       target="_blank"
       rel="noopener noreferrer"
       dir="auto"
-      className="inline-flex min-w-0 items-center gap-0.5 underline decoration-border underline-offset-2 transition-colors hover:text-foreground hover:decoration-current"
+      className="inline-flex min-h-6 min-w-0 items-center gap-0.5 underline decoration-border underline-offset-2 transition-colors hover:text-foreground hover:decoration-current"
     >
       <span className="truncate">{children}</span>
       <ArrowUpLeft className="size-3 shrink-0 ltr:-scale-x-100" aria-hidden="true" />

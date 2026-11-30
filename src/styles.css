@@ -1163,6 +1163,20 @@ html {
   scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
 }
 
+/* الشريط السفلي للهاتف (MobileTabBar، ارتفاعه --tabbar-h): حشوةٌ واحدة في التخطيط المشترك تحت
+   كلّ صفحة، بقدر الشريط ومنطقة الأمان، فلا يبدأ قسمٌ تحته ولا يختفي العنصر المركَّز وراءه. */
+:root {
+  --tabbar-h: 4rem;
+}
+@media (width < 48rem) {
+  html:has([data-testid="mobile-tab-bar"]) {
+    scroll-padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 0.75rem);
+  }
+  body:has([data-testid="mobile-tab-bar"]) {
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* «جرّب المنصّة»: كلّ كتلةٍ تصعد هادئةً عند فتح الصفحة؛ والحالة الساكنة هي الأخيرة. */
 .try-rise {
   animation: try-rise 0.7s var(--ease-out) both;

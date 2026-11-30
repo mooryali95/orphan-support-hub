@@ -113,8 +113,13 @@ export type TrialHeaderSlots = {
   modePill: ReactNode;
   /** الزرّ الواحد «ابدأ الرحلة الحقيقية» مكان أزرار المنصّة الحقيقية */
   cta: ReactNode;
-  /** الصف الثاني غير الملتصق: سكّة الرحلة أو الدور */
+  /** الصف الثاني غير الملتصق: سكّة الرحلة أو الدور (من `sm` فما فوق) */
   subrow: ReactNode;
+  /**
+   * على الهاتف (تحت `sm`): الخطوة أو الدور والزرّ الواحد داخل الشريط الأول نفسه، فيصير
+   * الرأس والدور والسكّة شريطاً واحداً بارتفاع ٤٤ بكسل ويظهر أوّل البيانات فوق الطيّ.
+   */
+  compact?: ReactNode;
 };
 
 export const TrialHeaderContext = createContext<TrialHeaderSlots | null>(null);

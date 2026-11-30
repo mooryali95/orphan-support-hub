@@ -170,7 +170,14 @@ const dot = (state: TryStageState, real: boolean) =>
  * «أين أنا»: المحطّات الأربع في سطرٍ واحد داخل شريط الوضع التجريبي: ما تمّ، وأين أنت، وما
  * بعده، وآخرها «الرحلة الحقيقية» التي يفتحها التسجيل. على الجوال تبقى النقاط واسم المحطّة الحالية.
  */
-export function TryJourneyRail({ className }: { className?: string }) {
+export function TryJourneyRail({
+  className,
+  compact = false,
+}: {
+  className?: string;
+  /** داخل شريط الهاتف الواحد: المحطّة الحالية وحدها ظاهرة، والقائمة كاملةً لقارئ الشاشة */
+  compact?: boolean;
+}) {
   const c = useCopy(COPY);
   // ثلاث محطّات: الرابعة («الرحلة الحقيقية») يحملها زرّ الرأس الواحد، فلا تتكرّر هنا.
   const stages = useStages().filter((s) => s.stage !== "real");
@@ -178,6 +185,43 @@ export function TryJourneyRail({ className }: { className?: string }) {
   const at = stages.findIndex((s) => s.state === "current");
   const step = at >= 0 ? at + 1 : stages.filter((s) => s.state === "done").length || 1;
   const now = stages[step - 1]!;
+  if (compact)
+    return (
+      <ol
+        aria-label={c.railLabel}
+        data-try-rail="compact"
+        className={cn("flex min-w-0 items-center text-xs", className)}
+      >
+        {stages.map((s, i) => {
+          const current = i === step - 1;
+          return (
+            <li
+              key={s.stage}
+              data-stage={s.stage}
+              data-state={s.state}
+              aria-current={current ? "step" : undefined}
+              className={current ? "flex min-w-0 items-center gap-1.5" : "sr-only"}
+            >
+              {current && (
+                <span
+                  aria-hidden="true"
+                  className="font-bold whitespace-nowrap text-foreground tabular-nums"
+                >
+                  {step}/{stages.length}
+                </span>
+              )}
+              <span className={current ? "truncate text-muted-foreground" : undefined}>
+                {c.stages[s.stage]}
+              </span>
+              <span className="sr-only">
+                {" "}
+                ({c.stepOf(i + 1, stages.length)} · {state[s.state]})
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    );
   return (
     <div className={cn("flex min-w-0 items-center", className)}>
       {/* على الجوال «الخطوة n من 3» بمؤشّر تقدّم، لا رقمٌ منفرد */}
