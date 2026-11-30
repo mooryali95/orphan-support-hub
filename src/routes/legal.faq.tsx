@@ -31,7 +31,7 @@ function Faq() {
 
 function FaqAr() {
   return (
-    <LegalPage title="الأسئلة الشائعة" updated="2026-11-07" variant="faq">
+    <LegalPage title="الأسئلة الشائعة" updated="2026-11-30" variant="faq">
       <Section title="ما الذي أدفع مقابله؟">
         <p>
           اشتراك شهري في برامج محدّدة تُقدَّم لليتيم: دعم دراسي أو تأهيل مهني أو دعم نفسي أو متابعة
@@ -41,9 +41,15 @@ function FaqAr() {
 
       <Section title="هل هذا تبرّع؟">
         <p>
-          لا. ما تقدّمه هنا الآن <strong>كفالةٌ شهرية لطفلٍ بعينه</strong>، أو{" "}
-          <strong>دعمٌ لبرنامج تأهيلٍ مسمّى</strong> (لطفل أو مجموعة أو منطقة أو دولة أو مؤسسة). كل
-          مبلغٍ مربوطٌ بطفلٍ أو برنامج، وله فاتورة وإيصالٌ شهري. التبرّعات العامة ستُضاف لاحقاً.
+          نعم. الكفالة <strong>تبرّعٌ تطوّعي</strong> تقدّمه للندوة العالمية للشباب الإسلامي، مالكة
+          المنصّة، لتصرفه على رعاية اليتيم الذي اخترته أو البرنامج الذي سمّيته (معيشةً وتعليماً
+          وصحّة) عبر مكاتبها وشركائها الميدانيين. وكل مبلغٍ مربوطٌ بطفلٍ أو برنامج، وله فاتورة
+          وإيصالٌ شهري، وتصلك تقارير دورية بما يرفعه المكتب، ويمكنك إيقاف الكفالة متى شئت.
+        </p>
+        <p>
+          ولا تحسم المنصّة كون مبلغك زكاةً أو صدقة، ولا تصنّفه زكاةً تلقائياً؛ فإن نويتَه زكاةً
+          فاسأل من تثق بعلمه عن استحقاق اليتيم لها. ولا تدّعي المنصّة اعتماداً أو تدقيقاً من جهةٍ
+          خارجية.
         </p>
       </Section>
 
@@ -122,7 +128,7 @@ function FaqAr() {
 
 function FaqEn() {
   return (
-    <LegalPage title="Frequently asked questions" updated="2026-11-07" variant="faq">
+    <LegalPage title="Frequently asked questions" updated="2026-11-30" variant="faq">
       <Section title="What am I paying for?">
         <p>
           A monthly subscription to specific programs delivered to the orphan: academic support,
@@ -134,11 +140,17 @@ function FaqEn() {
 
       <Section title="Is this a donation?">
         <p>
-          No. What you give here today is a{" "}
-          <strong>monthly sponsorship for a specific child</strong>, or{" "}
-          <strong>support for a named qualification program</strong> (for a child, a group, a
-          region, a country or an organization). Every amount is tied to a child or a program and
-          comes with an invoice and a monthly receipt. General donations will be added later.
+          Yes. Sponsorship is a <strong>voluntary donation</strong> to the World Assembly of Muslim
+          Youth (WAMY), which owns the platform. WAMY spends it on the care of the child you chose
+          or the program you named (living costs, education and health) through its offices and
+          field partners. Every amount is tied to a child or a program and comes with an invoice and
+          a monthly receipt. You receive regular reports based on what the office submits, and you
+          can stop your sponsorship at any time.
+        </p>
+        <p>
+          The platform does not decide whether your gift counts as zakat or sadaqah, and it does not
+          classify it as zakat automatically. If you intend it as zakat, ask a scholar you trust
+          whether the child is eligible. The platform claims no outside accreditation or audit.
         </p>
       </Section>
 

@@ -52,7 +52,7 @@ const BRAND_COPY = defineCopy("config/brand", {
     ownerLine: "The World Assembly of Muslim Youth's orphan sponsorship platform",
     ownerLockup: "A platform of the World Assembly of Muslim Youth",
     ownerRights:
-      "The platform is owned by the World Assembly of Muslim Youth, which may grant or license its operation to other organisations.",
+      "The platform is owned by the World Assembly of Muslim Youth (WAMY), which may authorise or license other organisations to operate it. This does not mean those organisations are accredited or audited by WAMY unless stated explicitly.",
     ownerLogoAlt: "World Assembly of Muslim Youth logo",
   },
 });

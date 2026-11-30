@@ -24532,10 +24532,10 @@
    "file": "src/config/brand.ts"
   },
   "config/brand.ownerRights": {
-   "en": "The platform is owned by the World Assembly of Muslim Youth, which may grant or license its operation to other organisations.",
+   "en": "The platform is owned by the World Assembly of Muslim Youth (WAMY), which may authorise or license other organisations to operate it. This does not mean those organisations are accredited or audited by WAMY unless stated explicitly.",
    "ar": "",
    "kind": "text",
-   "hash": "c6e21839054a",
+   "hash": "d22763fa71fa",
    "file": "src/config/brand.ts"
   },
   "config/brand.slogan": {
