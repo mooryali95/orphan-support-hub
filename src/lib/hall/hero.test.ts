@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const read = (p: string) => readFileSync(resolve(__dirname, "../../..", p), "utf8");
 const PAGE = read("src/routes/hall.lazy.tsx");
 const CSS = read("src/components/hall/hall.css");
-const gate = PAGE.slice(PAGE.indexOf('<section id="gate"'), PAGE.indexOf('<div id="hint" />'));
+const gate = PAGE.slice(PAGE.indexOf('id="gate"'), PAGE.indexOf('<div id="hint" />'));
 /** the hero finish block: the last word of the stylesheet on the gate */
 const FINISH = CSS.slice(CSS.indexOf("hero finish"));
 
@@ -53,7 +53,10 @@ describe("واجهة القاعة: الإطار الأوّل ثابت وواضح
   });
 
   it("القاعة تتبع سمة الموقع، والنصّ الذهبي بالحبر المعتمد لا بالشمبانيا", () => {
-    expect(FINISH).toContain("html:not(.dark) .hall {");
+    expect(FINISH).toContain("html:not(.dark):not(.theme-auto) .hall {");
+    expect(FINISH).toMatch(
+      /@media \(prefers-color-scheme: light\) \{\s*html\.theme-auto \.hall \{/,
+    );
     expect(FINISH).toContain("var(--gold-ink");
     expect(FINISH).toMatch(/\.gate-net \{\s*color: var\(--ivory\) !important;/);
     expect(FINISH).not.toMatch(/color: var\(--champagne\)/);
