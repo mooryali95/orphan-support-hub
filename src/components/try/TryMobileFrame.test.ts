@@ -5,13 +5,48 @@ const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url),
 
 /* إطار التجربة على الهاتف (٣٦٠): شريطٌ واحد، و«في الحقيقة» إفصاحٌ في لوحة العيّنة، وكلامٌ واضح. */
 describe("trial frame on phones", () => {
-  it("merges the role bar and stepper into the header bar below sm", () => {
+  it("keeps a single header row below sm and moves role and step under it", () => {
     const h = read("components/try/TryHeader.tsx");
     expect(h).toContain("export function TryCompactBar");
     expect(h).toContain("data-trial-state");
-    expect(h).toMatch(/className="hidden border-b border-bridge\/30 bg-background sm:block/);
+    const bar = h.slice(h.indexOf("export function TryCompactBar"));
+    expect(bar).not.toContain("TryRoleChip");
+    expect(bar).not.toContain("TryJourneyRail");
+    // the subrow shows on phones too, carrying the role or the step counter
+    expect(h).toContain('className="border-b border-bridge/30 bg-background print:hidden"');
     expect(h).toContain('"h-11 shrink-0 px-3 text-xs');
     expect(read("components/try/TryShell.tsx")).toContain("compact: <TryCompactBar");
+  });
+
+  it("gives the phone CTA a visible word, an accessible name and a tooltip", () => {
+    const h = read("components/try/TryHeader.tsx");
+    expect(h).toContain('startShort: "ابدأ"');
+    expect(h).not.toContain("max-[419px]:sr-only");
+    expect(h).toContain("aria-label={inRow ? text : undefined}");
+    expect(h).toContain("title={inRow ? text : undefined}");
+  });
+
+  it("gives trial chips and step links a 44px tap area", () => {
+    expect(read("components/try/TryHeader.tsx")).toMatch(/data-trial-pill[\s\S]*min-h-11/);
+    expect(read("components/try/TryJourneyGuide.tsx")).not.toContain("min-h-10");
+    expect(read("components/try/TryRoleChip.tsx")).not.toContain("min-h-10");
+    expect(read("components/try/TryRoleHeader.tsx")).not.toContain("sm:min-h-8");
+  });
+
+  it("writes the sample banner in one sentence and one weight", () => {
+    const r = read("components/try/TryRoleHeader.tsx");
+    expect(r).not.toContain("<strong>");
+    expect(r).toContain('sampleLead: "بياناتٌ نموذجية بأسماءٍ مستعارة، ولا يُخصم شيء."');
+  });
+
+  it("keeps the owner line on one line at 360", () => {
+    const o = read("components/brand/OwnerLockup.tsx");
+    const line = o.slice(
+      o.indexOf("export function OwnerLine"),
+      o.indexOf("export function WamyLogo"),
+    );
+    expect(line).not.toContain("text-balance");
+    expect(line.match(/whitespace-nowrap/g)?.length).toBe(2);
   });
 
   it("marks the current step with aria-current=step in the compact rail", () => {

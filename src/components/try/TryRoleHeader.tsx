@@ -6,15 +6,12 @@ import { defineCopy, useCopy } from "@/lib/locale";
 const COPY = defineCopy("components/try/TryRoleHeader", {
   ar: {
     eyebrow: "العرض التفاعلي",
-    sample: "بيانات نموذجية:",
-    sampleLead: "أسماءٌ مستعارة، وكلّ فعلٍ محاكاةٌ في جلستك، فلا يُخصم شيء.",
+    sampleLead: "بياناتٌ نموذجية بأسماءٍ مستعارة، ولا يُخصم شيء.",
     real: "في الحقيقة",
   },
   en: {
     eyebrow: "Interactive demo",
-    sample: "Sample data:",
-    sampleLead:
-      "Fictional names, and every action is simulated in your session, so nothing is charged.",
+    sampleLead: "Sample data with fictional names, and nothing is charged.",
     real: "On the live platform",
   },
 });
@@ -57,12 +54,10 @@ export function TryRoleHeader({
       >
         <p className="flex items-start gap-2">
           <FlaskConical className="mt-1 size-4 shrink-0 text-bridge-ink" aria-hidden="true" />
-          <span className="min-w-0 flex-1 text-pretty">
-            <strong>{t.sample}</strong> {t.sampleLead}
-          </span>
+          <span className="min-w-0 flex-1 text-pretty">{t.sampleLead}</span>
         </p>
         <details data-try-real className="group mt-1">
-          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg font-bold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring sm:min-h-8 [&::-webkit-details-marker]:hidden">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg font-bold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
             <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
             {t.real}
             <ChevronDown

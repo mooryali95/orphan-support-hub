@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { importWithRetry } from "@/lib/chunk-retry";
 import { pageTitle } from "@/config/brand";
 import { copyOf, defineCopy } from "@/lib/locale";
 
@@ -12,10 +13,13 @@ export const Route = createFileRoute("/try")({
   // كتالوج بقية الدول يُحمَّل هنا قبل أيّ قراءة، فلا يدخل حزمة الدخول ويجده كل ما تحت «جرّب».
   beforeLoad: () =>
     Promise.all([
-      import("@/lib/try-places"),
-      import("@/lib/try-cycle"),
+      importWithRetry(() => import("@/lib/try-places")),
+      // try-cycle is preloaded on entry to /try, so /try/journey and role pages find it cached
+      importWithRetry(() => import("@/lib/try-cycle")),
       // نسخ مركز الكافل التجريبية في منفذ البيانات: تُسجَّل قبل أن تُرسم أيّ شاشة تحت «جرّب».
-      import("@/lib/try-sponsor-center").then((m) => m.registerSponsorCenterDemos()),
+      importWithRetry(() => import("@/lib/try-sponsor-center")).then((m) =>
+        m.registerSponsorCenterDemos(),
+      ),
     ]).then(() => {}),
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
