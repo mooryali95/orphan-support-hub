@@ -10,7 +10,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { warmHallWhenIdle } from "@/lib/hall/idle-warm";
-import { useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -40,8 +40,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { MobileTabBar } from "@/components/mobile/MobileTabBar";
 import { KahataynMark } from "@/components/brand/KahataynMark";
-import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
-import { isRootOnlyMatch, NOT_FOUND_ACTIONS, pageTitle } from "@/lib/not-found";
+import { isRootOnlyMatch, pageTitle } from "@/lib/not-found";
 
 // في المتصفّح: حال اللغة مرّةً للجلسة، لا نداءً مع كل تنقّل.
 const uiOnClient = new Map<string, UiState>();
@@ -58,21 +57,10 @@ async function loadUi(wanted: Locale): Promise<UiState> {
   }
 }
 
+// 404 title only; the body (copy and links) is a lazy chunk, src/components/NotFoundBody.tsx
 const NOT_FOUND = defineCopy("routes/__root/not_found", {
-  ar: {
-    title: "هذه الصفحة غير موجودة",
-    text: "الرابط الذي فتحته غير صحيح أو تم نقل الصفحة.",
-    home: "العودة للرئيسية",
-    hall: "القاعة الحيّة",
-    try: "جرّب المنصّة",
-  },
-  en: {
-    title: "This page does not exist",
-    text: "The link you opened is wrong, or the page has moved.",
-    home: "Back to home",
-    hall: "The live hall",
-    try: "Try the platform",
-  },
+  ar: { title: "هذه الصفحة غير موجودة" },
+  en: { title: "This page does not exist" },
 });
 const ERROR = defineCopy("routes/__root/error", {
   ar: {
@@ -100,8 +88,9 @@ const SECONDARY = `${ACTION} border border-input bg-background text-foreground h
 
 const notFoundTitle = (l: Locale) => pageTitle(copyOf(NOT_FOUND, l).title, brandFor(l).name);
 
+const NotFoundBody = lazy(() => import("@/components/NotFoundBody"));
+
 function NotFoundComponent() {
-  const c = useCopy(NOT_FOUND);
   const locale = useLocale();
   useEffect(() => {
     document.title = notFoundTitle(locale);
@@ -110,26 +99,9 @@ function NotFoundComponent() {
     <div className="flex min-h-dvh flex-col bg-background">
       <SiteHeader />
       <main id="main" className="flex flex-1 items-center justify-center px-4 py-16">
-        <div className="max-w-md text-center">
-          <p aria-hidden="true" className="text-7xl font-bold text-muted-foreground">
-            404
-          </p>
-          <h1 className="mt-4 text-2xl font-semibold text-foreground">{c.title}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">{c.text}</p>
-          <div className={NOT_FOUND_ACTIONS} data-testid="not-found-actions">
-            <Link to="/" className={PRIMARY}>
-              {c.home}
-            </Link>
-            <Link to="/hall" className={SECONDARY}>
-              {c.hall}
-            </Link>
-            {TRIAL_ENABLED ? (
-              <Link to={trialRoute("/try")} className={SECONDARY}>
-                {c.try}
-              </Link>
-            ) : null}
-          </div>
-        </div>
+        <Suspense fallback={<div className="min-h-40" />}>
+          <NotFoundBody />
+        </Suspense>
       </main>
       <SiteFooter />
     </div>

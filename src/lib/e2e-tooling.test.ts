@@ -89,8 +89,14 @@ describe("serve port and e2e base url", () => {
   });
 
   it("every e2e script reads the shared base url", () => {
-    for (const f of ["a11y", "visual", "smoke", "vision", "try-cold"])
+    // try-cold is a trial file, gone after `trial:remove`
+    for (const f of ["a11y", "smoke", "vision", "try-cold"].filter((f) =>
+      existsSync(`scripts/e2e-${f}.mjs`),
+    ))
       expect(readFileSync(`scripts/e2e-${f}.mjs`, "utf8")).toMatch(/baseUrl\(\)/);
+    // visual starts its own server through ensureServer, which falls back to baseUrl
+    expect(readFileSync("scripts/e2e-visual.mjs", "utf8")).toContain("ensureServer()");
+    expect(readFileSync("scripts/e2e-server.mjs", "utf8")).toMatch(/BASE_URL \?\? baseUrl\(env\)/);
   });
 });
 

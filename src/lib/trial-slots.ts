@@ -18,7 +18,6 @@ import {
   type ReactNode,
 } from "react";
 
-import { importWithRetry } from "@/lib/chunk-retry";
 import type { AnyRecord, RecordKind } from "@/lib/admin-console.functions";
 import type { Locale } from "@/lib/locale";
 import type { SupportKind } from "@/lib/support-impact";
@@ -82,7 +81,11 @@ export interface TrialSlots {
 const found = import.meta.glob<TrialSlots>("./try-entry.ts", { import: "slots" });
 const rawEntry = Object.values(found)[0];
 // a stale chunk after a deploy is retried once, then the tab reloads once (chunk-retry.ts)
-const loadEntry = rawEntry ? () => importWithRetry(rawEntry) : undefined;
+// chunk-retry is fetched only on failure, so pages that never fail do not carry it (vision budget)
+const loadEntry = rawEntry
+  ? () =>
+      rawEntry().catch(() => import("@/lib/chunk-retry").then((m) => m.importWithRetry(rawEntry)))
+  : undefined;
 
 /** مكوّنٌ من مدخل التجربة يُحمَّل عند أوّل عرض. */
 function lazySlot<P extends object>(pick: (s: TrialSlots) => ComponentType<P>): ComponentType<P> {

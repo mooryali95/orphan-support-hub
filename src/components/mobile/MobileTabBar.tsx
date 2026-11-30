@@ -98,7 +98,7 @@ export function MobileTabBar() {
       <nav
         aria-label={c.nav}
         data-testid="mobile-tab-bar"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 shadow-[0_-1px_3px_rgb(0_0_0/0.08)] dark:shadow-[0_-1px_0_rgb(255_255_255/0.06)] pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 shadow-[0_-1px_3px_rgb(0_0_0/0.08)] pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden"
       >
         <ul className="mx-auto flex max-w-md items-stretch justify-around px-2">
           {tabs.map((t) => {

@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isRootOnlyMatch, NOT_FOUND_ACTIONS, pageTitle } from "@/lib/not-found";
 
-const root = readFileSync(new URL("../routes/__root.tsx", import.meta.url), "utf8");
+const root = readFileSync(new URL("../components/NotFoundBody.tsx", import.meta.url), "utf8");
+const shell = readFileSync(new URL("../routes/__root.tsx", import.meta.url), "utf8");
 
 describe("404 page", () => {
   it("titles the page with the 404 heading and the brand", () => {
@@ -27,5 +28,7 @@ describe("404 page", () => {
     expect(root).toContain('trialRoute("/try")');
     expect(root).toMatch(/TRIAL_ENABLED \? \(\s*<Link to=\{trialRoute\("\/try"\)\}/);
     expect(root).not.toMatch(/from "@\/lib\/try-|from "@\/routes\/try/);
+    // only the 404 body is a lazy chunk; header, footer and title stay in the shell
+    expect(shell).toContain('lazy(() => import("@/components/NotFoundBody"))');
   });
 });

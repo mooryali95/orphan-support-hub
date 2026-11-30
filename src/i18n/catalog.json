@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6233,
+ "count": 6234,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -473,6 +473,41 @@
    "kind": "text",
    "hash": "da0adfb4f2ad",
    "file": "src/components/ModeSwitcher.tsx"
+  },
+  "components/NotFoundBody.hall": {
+   "en": "The live hall",
+   "ar": "القاعة الحيّة",
+   "kind": "text",
+   "hash": "f9e2edbda3df",
+   "file": "src/components/NotFoundBody.tsx"
+  },
+  "components/NotFoundBody.home": {
+   "en": "Back to home",
+   "ar": "العودة للرئيسية",
+   "kind": "text",
+   "hash": "8c71a04418aa",
+   "file": "src/components/NotFoundBody.tsx"
+  },
+  "components/NotFoundBody.text": {
+   "en": "The link you opened is wrong, or the page has moved.",
+   "ar": "الرابط الذي فتحته غير صحيح أو تم نقل الصفحة.",
+   "kind": "text",
+   "hash": "0a6cb81f6cd1",
+   "file": "src/components/NotFoundBody.tsx"
+  },
+  "components/NotFoundBody.title": {
+   "en": "This page does not exist",
+   "ar": "هذه الصفحة غير موجودة",
+   "kind": "text",
+   "hash": "b33aa03868fd",
+   "file": "src/components/NotFoundBody.tsx"
+  },
+  "components/NotFoundBody.try": {
+   "en": "Try the platform",
+   "ar": "جرّب المنصّة",
+   "kind": "text",
+   "hash": "8b2850eaf906",
+   "file": "src/components/NotFoundBody.tsx"
   },
   "components/OrphanCard.ages.age_12_14": {
    "en": "12–14",
@@ -33220,39 +33255,11 @@
    "hash": "2639328d7047",
    "file": "src/routes/__root.tsx"
   },
-  "routes/__root/not_found.hall": {
-   "en": "The live hall",
-   "ar": "القاعة الحيّة",
-   "kind": "text",
-   "hash": "f9e2edbda3df",
-   "file": "src/routes/__root.tsx"
-  },
-  "routes/__root/not_found.home": {
-   "en": "Back to home",
-   "ar": "العودة للرئيسية",
-   "kind": "text",
-   "hash": "8c71a04418aa",
-   "file": "src/routes/__root.tsx"
-  },
-  "routes/__root/not_found.text": {
-   "en": "The link you opened is wrong, or the page has moved.",
-   "ar": "الرابط الذي فتحته غير صحيح أو تم نقل الصفحة.",
-   "kind": "text",
-   "hash": "0a6cb81f6cd1",
-   "file": "src/routes/__root.tsx"
-  },
   "routes/__root/not_found.title": {
    "en": "This page does not exist",
    "ar": "هذه الصفحة غير موجودة",
    "kind": "text",
    "hash": "b33aa03868fd",
-   "file": "src/routes/__root.tsx"
-  },
-  "routes/__root/not_found.try": {
-   "en": "Try the platform",
-   "ar": "جرّب المنصّة",
-   "kind": "text",
-   "hash": "8b2850eaf906",
    "file": "src/routes/__root.tsx"
   },
   "routes/_authenticated/dashboard.cancelledLead": {
