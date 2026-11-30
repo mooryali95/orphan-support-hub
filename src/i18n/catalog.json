@@ -22382,6 +22382,13 @@
    "hash": "5b771bedef77",
    "file": "src/components/try/TryHeader.tsx"
   },
+  "components/try/TryHeader.continueShort": {
+   "en": "Continue",
+   "ar": "أكمل",
+   "kind": "text",
+   "hash": "a3a801304f42",
+   "file": "src/components/try/TryHeader.tsx"
+  },
   "components/try/TryHeader.donor": {
    "en": "Supporter journey",
    "ar": "رحلة الداعم",
@@ -22464,6 +22471,13 @@
    "ar": "ابدأ الرحلة الحقيقية",
    "kind": "text",
    "hash": "a7e52b423998",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.startShort": {
+   "en": "Start",
+   "ar": "ابدأ",
+   "kind": "text",
+   "hash": "a9907647aa14",
    "file": "src/components/try/TryHeader.tsx"
   },
   "components/try/TryHeader.state": {
@@ -23294,13 +23308,6 @@
    "hash": "490844452d82",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
-  "components/try/TryRoleHeader.more": {
-   "en": "Details",
-   "ar": "التفاصيل",
-   "kind": "text",
-   "hash": "472d6e4b89ab",
-   "file": "src/components/try/TryRoleHeader.tsx"
-  },
   "components/try/TryRoleHeader.real": {
    "en": "On the live platform:",
    "ar": "في الحقيقة:",
@@ -23308,18 +23315,11 @@
    "hash": "92698cabfa2e",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
-  "components/try/TryRoleHeader.sample": {
-   "en": "Sample data",
-   "ar": "بيانات نموذجية",
-   "kind": "text",
-   "hash": "2d11ccdc687f",
-   "file": "src/components/try/TryRoleHeader.tsx"
-  },
   "components/try/TryRoleHeader.sampleLead": {
-   "en": "Fictional names, and every action is simulated in your session, so nothing is charged.",
-   "ar": "أسماءٌ مستعارة، وكلّ فعلٍ محاكاةٌ في جلستك، فلا يُخصم شيء.",
+   "en": "Sample data with fictional names, and nothing is charged.",
+   "ar": "بياناتٌ نموذجية بأسماءٍ مستعارة، ولا يُخصم شيء.",
    "kind": "text",
-   "hash": "00c3e1fe271c",
+   "hash": "aa63def4bbf0",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
   "components/try/TryRoles.eyebrow": {

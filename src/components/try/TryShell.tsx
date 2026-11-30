@@ -1,3 +1,4 @@
+import { importWithRetry } from "@/lib/chunk-retry";
 import { Outlet, useNavigate, useRouter } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { enterDemo, exitDemo } from "@/lib/demo-mode";
@@ -55,7 +56,9 @@ const COPY = defineCopy("components/try/TryShell", {
 
 // شريط وضع العرض يُحمَّل حين يُفعَّل وحده
 const TryPresentBar = lazy(() =>
-  import("@/components/try/TryPresent").then((m) => ({ default: m.TryPresentBar })),
+  importWithRetry(() => import("@/components/try/TryPresent")).then((m) => ({
+    default: m.TryPresentBar,
+  })),
 );
 
 /** the paths that are still the trial, or already the way into the real journey */

@@ -6,64 +6,52 @@ import { defineCopy, useCopy } from "@/lib/locale";
 const COPY = defineCopy("components/try/TryRoleHeader", {
   ar: {
     eyebrow: "العرض التفاعلي",
+    sampleLead: "بياناتٌ نموذجية بأسماءٍ مستعارة، ولا يُخصم شيء.",
     real: "في الحقيقة:",
-    // نصّ شارة البيانات النموذجية نفسه في `src/lib/hall/live.ts`
-    sample: "بيانات نموذجية",
-    sampleLead: "أسماءٌ مستعارة، وكلّ فعلٍ محاكاةٌ في جلستك، فلا يُخصم شيء.",
-    more: "التفاصيل",
   },
   en: {
     eyebrow: "Interactive demo",
+    sampleLead: "Sample data with fictional names, and nothing is charged.",
     real: "On the live platform:",
-    sample: "Sample data",
-    sampleLead:
-      "Fictional names, and every action is simulated in your session, so nothing is charged.",
-    more: "Details",
   },
 });
 
 /**
- * تنبيهٌ واحد للبيانات النموذجية في كلّ شاشة دور: ما هو نموذجيّ، وما يختلف في المنصّة
- * الحقيقية، معاً. على الهاتف يُطوى في سطرٍ واحد فتصل المؤشّرات إلى أوّل الشاشة.
+ * تنبيهٌ واحد للبيانات النموذجية في كلّ شاشة دور: جملةٌ واحدة بوزنٍ واحد، و«في الحقيقة»
+ * إفصاحٌ مطويّ يُفتح عند الطلب، فلا تدفع اللوحةُ أوّل البيانات تحت الطيّ على الهاتف.
  */
 export function TrySampleNotice({ lead, real }: { lead: string; real: string }) {
   const t = useCopy(COPY);
-  const body = (
-    <>
-      <span>{lead}</span>{" "}
-      <span className="text-muted-foreground">
-        {t.real} {real}
-      </span>
-    </>
-  );
-  const box = "border-bridge/60 bg-bridge/10 rounded-2xl border text-sm leading-7";
   return (
-    <div role="note" data-try-sample-notice="" data-try-sample-panel className="mt-4">
-      <details className={`group sm:hidden ${box}`}>
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 [&::-webkit-details-marker]:hidden">
-          <FlaskConical className="text-bridge-ink size-4 shrink-0" aria-hidden="true" />
-          <strong className="flex-1">{t.sample}</strong>
-          <span className="text-muted-foreground text-xs">{t.more}</span>
+    <div
+      role="note"
+      data-try-sample-notice=""
+      data-try-sample-panel
+      className="mt-3 max-w-2xl rounded-xl border border-bridge/60 bg-bridge/10 px-3 py-2 text-sm leading-6"
+    >
+      <p className="flex items-start gap-2">
+        <FlaskConical className="mt-1 size-4 shrink-0 text-bridge-ink" aria-hidden="true" />
+        <span className="min-w-0 flex-1 text-pretty">{lead}</span>
+      </p>
+      <details data-try-real className="group mt-1">
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
           <ChevronDown
-            className="text-muted-foreground size-4 shrink-0 transition-transform group-open:rotate-180"
+            className="size-4 shrink-0 transition-transform group-open:rotate-180"
             aria-hidden="true"
           />
+          {t.real.replace(/[:：]$/, "")}
         </summary>
-        <p className="px-4 pb-3 text-pretty">{body}</p>
-      </details>
-      <div className={`hidden items-start gap-3 px-4 py-3 sm:flex ${box}`}>
-        <FlaskConical className="text-bridge-ink mt-1 size-5 shrink-0" aria-hidden="true" />
-        <p className="min-w-0 flex-1 text-pretty">
-          <strong>{t.sample}</strong>: {body}
+        <p className="ps-6 pb-1 text-muted-foreground">
+          {t.real} {real}
         </p>
-      </div>
+      </details>
     </div>
   );
 }
 
 /**
  * رأس واجهات الأدوار في العرض التفاعلي، بطرازٍ واحد: الدور، والعنوان، وما يجرّبه الحاضر،
- * وتنبيهٌ واحد للبيانات النموذجية يجمع «في الحقيقة» (يُخصَّص بـ `sample`)، فلا يُظنّ العرض هو المنصّة.
+ * وتنبيهٌ واحد للبيانات النموذجية (يُخصَّص بـ `sample`)، فلا يُظنّ العرض هو المنصّة.
  */
 export function TryRoleHeader({
   role,
