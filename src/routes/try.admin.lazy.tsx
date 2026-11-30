@@ -80,6 +80,8 @@ const COPY = defineCopy("routes/try.admin", {
     role: "الإدارة",
     title: "لوحة الإدارة",
     lead: "جداول الإدارة نفسها على بياناتٍ نموذجية، وما فعلته في جلستك يظهر فيها مظلَّلاً.",
+    sample:
+      "ملفّاتٌ مستعارة (DEMO-…) ودولٌ خمس بمنصّات مكاتب تجريبية. كلّ حسمٍ وتوثيقٍ وإلغاءٍ محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
     real: "دخولٌ برمز البريد ومصادقة ثنائية، وكلّ إجراءٍ في سجلّ التدقيق",
     home: "ابدأ من هنا",
     try: "ماذا تجرّب هنا؟",
@@ -128,6 +130,8 @@ const COPY = defineCopy("routes/try.admin", {
     role: "Administration",
     title: "Administration console",
     lead: "The administration's own tables on sample data, with what you did this session highlighted.",
+    sample:
+      "Fictional files (DEMO-…) and five countries with demo office platforms. Every settlement, verification and cancellation is simulated in this session only; nothing reaches the server or touches a child or a payment.",
     real: "sign-in with an email code and two-factor authentication, and every action in the audit log",
     home: "Start here",
     try: "What to try here",
@@ -183,7 +187,7 @@ function TryAdmin() {
   const VERIFY: Verify[] = ["sources", "trust", "decisions"];
   return (
     <div>
-      <TryRoleHeader role={t.role} title={t.title} lead={t.lead} real={t.real} />
+      <TryRoleHeader role={t.role} title={t.title} lead={t.lead} real={t.real} sample={t.sample} />
 
       <div className="mt-8 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         <AdminNav<Key>
@@ -239,6 +243,7 @@ function TryAdmin() {
                 <ManagementOverview
                   sample
                   embedded
+                  noSampleBanner
                   period={undefined}
                   fns={ADMIN_FNS}
                   actions={

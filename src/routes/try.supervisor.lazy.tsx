@@ -23,6 +23,7 @@ const COPY = defineCopy("routes/try.supervisor", {
     role: "المشرف",
     title: "زيارات المتابعة",
     lead: "المشرف يزور الطفل، ويسجّل حاله وما يحتاجه. الزيارة تدخل ملفّ الطفل، وتصل الكافل في «أثري». الطفل الذي كفلته أنت يظهر هنا أوّلاً.",
+    sample: "أطفالٌ مستعارون وزياراتٌ تُحفظ في متصفّحك وحده، لا تصل الخادم ولا ملفّ طفلٍ حقيقي.",
     real: "مشرفٌ معتمد مستقلّ عن الجهة، يرى أطفال تكليفه وحدهم",
     focus: (c: string) => `الدول الأساسية في الوضع الحقيقي: ${c}`,
     kids: "أطفال تكليفك",
@@ -50,6 +51,8 @@ const COPY = defineCopy("routes/try.supervisor", {
     role: "Supervisor",
     title: "Follow-up visits",
     lead: "The supervisor visits the child and records how they are and what they need. The visit joins the child's file and reaches the sponsor in My impact. A child you sponsored appears here first.",
+    sample:
+      "Fictional children, and visits kept in your browser only; nothing reaches the server or a real child's file.",
     real: "a certified supervisor, independent of the organization, who sees only assigned children",
     focus: (c: string) => `Core countries in real mode: ${c}`,
     kids: "Your assigned children",
@@ -131,7 +134,7 @@ function TrySupervisor() {
 
   return (
     <div>
-      <TryRoleHeader role={t.role} title={t.title} lead={t.lead} real={t.real}>
+      <TryRoleHeader role={t.role} title={t.title} lead={t.lead} real={t.real} sample={t.sample}>
         {focus.length > 0 && (
           <p className="text-muted-foreground mt-2 text-sm leading-7">
             {t.focus(focus.map((c) => countryName(c, locale)).join(locale === "ar" ? "، " : ", "))}
@@ -156,7 +159,7 @@ function TrySupervisor() {
                     k.mine ? "border-bridge/60 bg-bridge/8" : "border-border bg-card",
                   )}
                 >
-                  <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                     <span className="min-w-0 flex-1">
                       <span className="font-bold">{k.name}</span>
                       <span className="text-sm text-muted-foreground">
@@ -170,7 +173,7 @@ function TrySupervisor() {
                     </span>
                     {!editing && (
                       <Button
-                        className="min-h-11"
+                        className="min-h-11 w-full sm:w-auto sm:shrink-0"
                         aria-label={t.recordNamed(k.name)}
                         onClick={() => setOpen(k.id)}
                       >
