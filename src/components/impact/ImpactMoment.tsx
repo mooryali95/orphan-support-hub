@@ -65,8 +65,9 @@ export function ImpactMoment({ moments, className }: { moments: Moment[]; classN
     >
       {/* keyed by the moment, so the seal settles and the mark draws once for each new one */}
       <span key={m.key} aria-hidden="true" className="relative size-12 shrink-0">
-        <span className="mo-seal absolute inset-0 rounded-full bg-primary ring-1 ring-bridge ring-offset-2 ring-offset-card" />
-        <svg viewBox="0 0 48 48" className="absolute inset-0 text-primary-foreground">
+        {/* an open ring and tick, never a filled disc: it must not echo the product mark */}
+        <span className="mo-seal absolute inset-0 rounded-full border-2 border-primary" />
+        <svg viewBox="0 0 48 48" className="absolute inset-0 text-primary">
           <path
             d="M15 25l6.5 6.5L34 17"
             fill="none"
