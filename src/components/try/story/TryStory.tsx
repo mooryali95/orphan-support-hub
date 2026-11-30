@@ -88,7 +88,7 @@ const COPY = defineCopy("components/try/story/TryStory", {
     lead: "طفلةٌ واحدة نتبعها في سبع خطوات، كلٌّ بعين صاحبها وعلى شاشته الحقيقية. في كلّ خطوةٍ فعلٌ واحد يبني الثقة؛ أدّه بنفسك أو اضغط «أرني».",
     sample: "بيانات نموذجية:",
     sampleLead:
-      "سلمى طفلةٌ مستعارة (DEMO-…). كلّ فعلٍ هنا محاكاةٌ في جلستك وحدها: لا يُخصم شيء، ولا يُرسل بريدٌ ولا إشعار.",
+      "سلمى طفلةٌ مستعارة. كلّ فعلٍ هنا محاكاةٌ في جلستك وحدها: لا يُخصم شيء، ولا يُرسل بريدٌ ولا إشعار.",
     audience: {
       sponsor: "تبدأ بعين الكافل: الملفّ وصل وتُحقّق منه، فترى ما يطمئنك قبل أن تكفل وبعده.",
       partner:
@@ -199,7 +199,7 @@ const COPY = defineCopy("components/try/story/TryStory", {
     lead: "One child, followed through seven steps, each through its owner's eyes and on their real screen. Each step has one action that builds trust; do it yourself or press “Show me”.",
     sample: "Sample data:",
     sampleLead:
-      "Salma is a fictional child (DEMO-…). Every action here is simulated in your session only: nothing is charged and no email or notification is sent.",
+      "Salma is a fictional child. Every action here is simulated in your session only: nothing is charged and no email or notification is sent.",
     audience: {
       sponsor:
         "You start as a sponsor: the file has arrived and been verified, so you see what reassures you before and after you sponsor.",

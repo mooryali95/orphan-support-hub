@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6208,
+ "count": 6211,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -22389,6 +22389,13 @@
    "hash": "a7e52b423998",
    "file": "src/components/try/TryHeader.tsx"
   },
+  "components/try/TryHeader.state": {
+   "en": "You are in demo mode: the data are samples and payment is simulated.",
+   "ar": "أنت في الوضع التجريبي: البيانات نموذجية والدفع محاكاة.",
+   "kind": "text",
+   "hash": "b483514a8c59",
+   "file": "src/components/try/TryHeader.tsx"
+  },
   "components/try/TryHeader.subrow": {
    "en": "Demo path",
    "ar": "مسار التجربة",
@@ -23211,10 +23218,24 @@
    "file": "src/components/try/TryRoleHeader.tsx"
   },
   "components/try/TryRoleHeader.real": {
-   "en": "On the live platform:",
-   "ar": "في الحقيقة:",
+   "en": "On the live platform",
+   "ar": "في الحقيقة",
    "kind": "text",
-   "hash": "92698cabfa2e",
+   "hash": "71a5fd77f438",
+   "file": "src/components/try/TryRoleHeader.tsx"
+  },
+  "components/try/TryRoleHeader.sample": {
+   "en": "Sample data:",
+   "ar": "بيانات نموذجية:",
+   "kind": "text",
+   "hash": "dac012e2a7dc",
+   "file": "src/components/try/TryRoleHeader.tsx"
+  },
+  "components/try/TryRoleHeader.sampleLead": {
+   "en": "Fictional names, and every action is simulated in your session, so nothing is charged.",
+   "ar": "أسماءٌ مستعارة، وكلّ فعلٍ محاكاةٌ في جلستك، فلا يُخصم شيء.",
+   "kind": "text",
+   "hash": "00c3e1fe271c",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
   "components/try/TryRoles.eyebrow": {
@@ -23804,10 +23825,10 @@
    "file": "src/components/try/TryVerification.tsx"
   },
   "components/try/TryVerification.sampleLead": {
-   "en": "Five countries with fictional files (DEMO-…) and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
-   "ar": "دولٌ خمس بملفّاتٍ مستعارة (DEMO-…) ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
+   "en": "Five countries with fictional files and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
+   "ar": "دولٌ خمس بملفّاتٍ مستعارة ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
    "kind": "text",
-   "hash": "6db6b79e9cbc",
+   "hash": "fc1e3447d33c",
    "file": "src/components/try/TryVerification.tsx"
   },
   "components/try/story/TryStory.audience.admin": {
@@ -24029,10 +24050,10 @@
    "file": "src/components/try/story/TryStory.tsx"
   },
   "components/try/story/TryStory.sampleLead": {
-   "en": "Salma is a fictional child (DEMO-…). Every action here is simulated in your session only: nothing is charged and no email or notification is sent.",
-   "ar": "سلمى طفلةٌ مستعارة (DEMO-…). كلّ فعلٍ هنا محاكاةٌ في جلستك وحدها: لا يُخصم شيء، ولا يُرسل بريدٌ ولا إشعار.",
+   "en": "Salma is a fictional child. Every action here is simulated in your session only: nothing is charged and no email or notification is sent.",
+   "ar": "سلمى طفلةٌ مستعارة. كلّ فعلٍ هنا محاكاةٌ في جلستك وحدها: لا يُخصم شيء، ولا يُرسل بريدٌ ولا إشعار.",
    "kind": "text",
-   "hash": "2f7f27d09ec5",
+   "hash": "27f665a27f0b",
    "file": "src/components/try/story/TryStory.tsx"
   },
   "components/try/story/TryStory.showMe": {

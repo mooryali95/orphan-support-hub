@@ -85,7 +85,13 @@ export function SiteHeader() {
       >
         {/* رابط التخطّي أول ما يبلغه التبويب: يقفز بمستخدم لوحة المفاتيح فوق التنقّل. */}
         <SkipLink />
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-4">
+        <div
+          data-header-bar
+          className={cn(
+            "mx-auto flex max-w-6xl items-center gap-2 px-4 sm:h-16 sm:gap-4",
+            trial?.compact ? "h-11" : "h-16",
+          )}
+        >
           <Link
             to="/"
             aria-label={`${brand.name}: ${c.home}`}
@@ -94,6 +100,11 @@ export function SiteHeader() {
             <InstitutionLockup size="sm" />
           </Link>
           {trial?.modePill}
+          {trial?.compact && (
+            <div data-trial-compact className="flex min-w-0 flex-1 items-center gap-2 sm:hidden">
+              {trial.compact}
+            </div>
+          )}
 
           <nav aria-label={c.mainNav} className="hidden flex-1 items-center gap-1 ps-2 lg:flex">
             {NAV.map((item) => (
