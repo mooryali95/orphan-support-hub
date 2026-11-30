@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6132,
+ "count": 6164,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -15746,6 +15746,233 @@
    "kind": "text",
    "hash": "5c720a19ed1d",
    "file": "src/components/offices/OfficesMap.tsx"
+  },
+  "components/offices/field-kit.addPhoto": {
+   "en": "Add the photo",
+   "ar": "أضف الصورة",
+   "kind": "text",
+   "hash": "fffcae8d111c",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.blur": {
+   "en": "Blur the photo",
+   "ar": "موّه الصورة",
+   "kind": "text",
+   "hash": "16041b120102",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.center": {
+   "en": "Sync center",
+   "ar": "مركز المزامنة",
+   "kind": "text",
+   "hash": "a13a1fca880e",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.coach": {
+   "en": "Before saving the photo",
+   "ar": "قبل حفظ الصورة",
+   "kind": "text",
+   "hash": "4d81758682d6",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.discard": {
+   "en": "Remove from device",
+   "ar": "احذفه من الجهاز",
+   "kind": "text",
+   "hash": "fcf35d1ea1d5",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.done": {
+   "en": "{0} sent for review",
+   "ar": "رُفع {0} للمراجعة",
+   "kind": "template",
+   "params": 1,
+   "hash": "48a6137b438b",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.empty": {
+   "en": "The queue is empty and everything is sent",
+   "ar": "الطابور فارغ، وكل شيء رُفع",
+   "kind": "text",
+   "hash": "56a4f064bf49",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.exif": {
+   "en": "Location and device data are removed from every photo before it is saved",
+   "ar": "تُزال بيانات الموقع والجهاز من كل صورة قبل حفظها",
+   "kind": "text",
+   "hash": "8f4238f76355",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.face": {
+   "en": "The child's face is visible",
+   "ar": "يظهر وجه الطفل",
+   "kind": "text",
+   "hash": "3aa780e2ec61",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.items.consent": {
+   "en": "We hold the guardian's documented consent to show the face",
+   "ar": "لدينا موافقة موثّقة من الوصي على تصوير الوجه",
+   "kind": "text",
+   "hash": "bd79e4bf4559",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.items.dignity": {
+   "en": "The child is decently dressed and shown with dignity",
+   "ar": "الطفل بلباس لائق وفي وضع كريم",
+   "kind": "text",
+   "hash": "156c6f6ab2af",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.items.no_distress": {
+   "en": "The photo shows no tears, distress or degrading poverty",
+   "ar": "لا تُظهر الصورة بكاءً أو ضيقًا أو فقرًا مُهينًا",
+   "kind": "text",
+   "hash": "02e2b8d4a3b1",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.items.no_location": {
+   "en": "No house number, sign or landmark reveals the home",
+   "ar": "لا يظهر رقم بيت أو لافتة أو معلم يدلّ على السكن",
+   "kind": "text",
+   "hash": "e2927fba48c0",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.items.no_others": {
+   "en": "No other children appear without consent",
+   "ar": "لا يظهر أطفال آخرون دون موافقة",
+   "kind": "text",
+   "hash": "589faff21cdd",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.lead": {
+   "en": "Write the visit and take photos even without a connection. It is kept on this device and sent for review when the connection returns, and someone other than its writer approves it.",
+   "ar": "اكتب الزيارة وصوّرها ولو بلا اتصال. تُحفظ على هذا الجهاز وتُرفع للمراجعة حين يعود الاتصال، ويعتمدها غير كاتبها.",
+   "kind": "text",
+   "hash": "e172f5de2ccd",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.needsBlur": {
+   "en": "A face without consent: blur the photo or confirm consent",
+   "ar": "وجه بلا موافقة: موّه الصورة أو أكّد الموافقة",
+   "kind": "text",
+   "hash": "0e5092acc9c4",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.offline": {
+   "en": "No connection now, work is kept on the device",
+   "ar": "لا اتصال الآن، والعمل يُحفظ على الجهاز",
+   "kind": "text",
+   "hash": "9c1c25f921c9",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.photo": {
+   "en": "Take a photo",
+   "ar": "التقط صورة",
+   "kind": "text",
+   "hash": "e6eadd4b292b",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.photos": {
+   "en": "{0} photos ready",
+   "ar": "صور جاهزة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "29bd327fb801",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.queue": {
+   "en": "Save to the queue",
+   "ar": "احفظ في الطابور",
+   "kind": "text",
+   "hash": "345678743711",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.queued": {
+   "en": "{0} in the queue",
+   "ar": "في الطابور {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "588f40653b9c",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.rBody": {
+   "en": "What you saw and what the child said",
+   "ar": "ما رأيته وما قاله الطفل",
+   "kind": "text",
+   "hash": "e6a6b794d3cd",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.rTitle": {
+   "en": "Visit title",
+   "ar": "عنوان الزيارة",
+   "kind": "text",
+   "hash": "01599448a8d2",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.status.conflict": {
+   "en": "Rejected by the server",
+   "ar": "رفضه الخادم",
+   "kind": "text",
+   "hash": "60be480a59e8",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.status.failed": {
+   "en": "Failed after several attempts",
+   "ar": "تعذّر بعد عدّة محاولات",
+   "kind": "text",
+   "hash": "9a4c41d8f268",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.status.pending": {
+   "en": "Waiting for a connection",
+   "ar": "ينتظر الاتصال",
+   "kind": "text",
+   "hash": "d93eacb6be98",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.status.syncing": {
+   "en": "Uploading",
+   "ar": "يُرفع",
+   "kind": "text",
+   "hash": "5b5739e093ca",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.stripFailed": {
+   "en": "Photo data could not be removed on this device, so it was not saved",
+   "ar": "تعذّرت إزالة بيانات الصورة على هذا الجهاز، فلم تُحفظ",
+   "kind": "text",
+   "hash": "95aa480d3de9",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.sync": {
+   "en": "Sync now",
+   "ar": "زامن الآن",
+   "kind": "text",
+   "hash": "82c32c46fb84",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.syncing": {
+   "en": "Uploading",
+   "ar": "جارٍ الرفع",
+   "kind": "text",
+   "hash": "382a6b8b63fb",
+   "file": "src/components/offices/FieldKit.tsx"
+  },
+  "components/offices/field-kit.title": {
+   "en": "Field kit",
+   "ar": "العدّة الميدانية",
+   "kind": "text",
+   "hash": "fa8825c6e3a8",
+   "file": "src/components/offices/FieldKit.tsx"
   },
   "components/org-file-notes.noReason": {
    "en": "Not specified",

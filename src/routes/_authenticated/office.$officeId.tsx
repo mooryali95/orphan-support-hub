@@ -6,6 +6,7 @@ import { FileText, ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
 
 import { OfficeChecklist } from "@/components/offices/OfficeChecklist";
 import { OfficePledges } from "@/components/offices/OfficePledges";
+import { FieldKit } from "@/components/offices/FieldKit";
 import { useAuth } from "@/hooks/useAuth";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { DashboardShell } from "@/components/DashboardShell";
@@ -166,6 +167,8 @@ function OfficePage() {
       <OfficeChecklist d={d} isAdmin={isAdmin} />
 
       <OfficePledges officeId={officeId} canWrite={d.can_write} />
+
+      {d.can_write && <FieldKit officeId={officeId} />}
 
       {d.can_write && <ReportForm officeId={officeId} canPublish={d.can_publish} />}
 
