@@ -6,6 +6,7 @@ import { CountryWorkspace } from "@/components/admin/countries/CountryWorkspace"
 import { Busy } from "@/components/admin/data/shared";
 import { ChildFileSheet } from "@/components/admin/data/WorkTools";
 import { DecisionTimeline } from "@/components/admin/decisions/DecisionTimeline";
+import { AuditLogViewer } from "@/components/admin/governance/AuditLogViewer";
 import { AdminSearch } from "@/components/admin/search/AdminSearch";
 import type { SearchHit } from "@/lib/admin-tools";
 import type { Tab as WorkTab } from "@/components/admin/data/sources/shared";
@@ -156,6 +157,7 @@ export function TryAdminDecisions() {
     <DemoOnly>
       <TrySampleNotice />
       <DecisionTimeline />
+      <AuditLogViewer />
     </DemoOnly>
   );
 }

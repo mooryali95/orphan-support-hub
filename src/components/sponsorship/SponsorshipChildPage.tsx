@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Clock, FileText, Printer, ShieldCheck } from "lucide-react";
 
 import { MuralImage, registerFor } from "@/components/brand/MuralImage";
+import { MomentCard } from "@/components/kit/MomentCard";
 import { Name } from "@/components/kit/Name";
 import { usePublicVerification } from "@/components/orphans/public-verification";
 import { VerificationBadge } from "@/components/orphans/VerificationBadge";
@@ -22,6 +23,7 @@ import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { formatDate, formatMoney, fundingPercent } from "@/lib/format";
 import { listReports } from "@/lib/impact.functions";
+import { momentsFor } from "@/lib/moments";
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { startCheckout } from "@/lib/payments.functions";
@@ -31,6 +33,7 @@ import {
   type SponsorQualification,
 } from "@/lib/scopes.functions";
 import { deliveredShare } from "@/lib/sponsor-center";
+import { sponsorFileLead } from "@/lib/sponsor-file";
 import { listMySponsorships, type MySponsorship } from "@/lib/sponsorships.functions";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
 import { cn } from "@/lib/utils";
@@ -70,6 +73,14 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
     report: "التقرير السنوي للطباعة",
     statement: "سجلّ التبرّعات",
     childFile: "ملفّ الطفل",
+    leadNav: "ملخّص الكفالة",
+    leadMoment: "آخر لحظةٍ معتمدة",
+    leadMomentOf: (period: string) => `تقرير ${period}`,
+    leadMomentNone: "لا تقرير معتمدًا بعد. تصلك أوّل لحظة حين يعتمدها المكتب.",
+    leadNext: "الدفعة القادمة",
+    leadNextNone: "لا دفعة مجدولة.",
+    leadStatement: (year: number) => `سجلّ ${year}`,
+    leadStatementHint: "كلّ ما دفعته هذه السنة",
   },
   en: {
     actionsNav: "Sponsorship actions",
@@ -106,6 +117,15 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
     report: "Printable yearly report",
     statement: "Record of donations",
     childFile: "Child's file",
+    leadNav: "Sponsorship summary",
+    leadMoment: "Latest approved moment",
+    leadMomentOf: (period: string) => `Report for ${period}`,
+    leadMomentNone:
+      "No approved report yet. The first moment reaches you once the office approves it.",
+    leadNext: "Next payment",
+    leadNextNone: "No payment scheduled.",
+    leadStatement: (year: number) => `Record for ${year}`,
+    leadStatementHint: "Everything you paid this year",
   },
 });
 
@@ -193,7 +213,17 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
   const share = deliveredShare(l.totals);
   const money = formatMoney(sp.amount, sp.currency, locale);
   const percent = s?.orphan ? fundingPercent(s.orphan.monthly_need, s.orphan.funded_monthly) : 0;
-  const statementYear = new Date().getUTCFullYear();
+  const lead = sponsorFileLead({
+    reports,
+    type: sp.type,
+    status: sp.status,
+    nextChargeAt: sp.next_charge_at,
+    cancelEffectiveAt: s?.cancel_effective_at ?? null,
+  });
+  const statementYear = lead.statementYear;
+  const moment = momentsFor([l])[0];
+  const tile =
+    "flex min-h-11 flex-col rounded-2xl bg-card p-4 text-sm leading-7 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]";
 
   return (
     <div className="space-y-8">
@@ -234,6 +264,45 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         )}
       </header>
 
+      {/* ملفّ الكفالة يبدأ بالطفل: آخر لحظةٍ معتمدة، ثم الدفعة القادمة، ثم السجلّ */}
+      <nav aria-label={c.leadNav} className="grid gap-3 sm:grid-cols-3">
+        <a href="#child-updates" className={tile}>
+          <span className="text-xs text-muted-foreground">{c.leadMoment}</span>
+          <span className="font-medium">
+            {lead.moment ? (
+              <>
+                <bdi>{c.leadMomentOf(lead.moment.period)}</bdi>
+                {lead.moment.published_at && (
+                  <span className="block text-xs font-normal text-muted-foreground tabular-nums">
+                    {formatDate(lead.moment.published_at, locale)}
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="font-normal text-muted-foreground">{c.leadMomentNone}</span>
+            )}
+          </span>
+        </a>
+        <p className={tile}>
+          <span className="text-xs text-muted-foreground">{c.leadNext}</span>
+          <span className="font-medium tabular-nums">
+            {lead.next ? c.next(money, formatDate(lead.next, locale)) : c.leadNextNone}
+          </span>
+        </p>
+        <Link
+          className={tile}
+          {...(demo
+            ? { to: trialRoute(`/try/statements/${statementYear}`) }
+            : { to: "/statements/$year", params: { year: String(statementYear) } })}
+        >
+          <span className="text-xs text-muted-foreground">{c.leadStatementHint}</span>
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <FileText className="size-4" aria-hidden="true" />
+            {c.leadStatement(statementYear)}
+          </span>
+        </Link>
+      </nav>
+
       {verification?.level === "under_review" && (
         <p
           role="status"
@@ -251,11 +320,6 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
             : share.all
               ? c.evidenceAll(share.paid)
               : c.evidence(share.delivered, share.paid)}
-          {sp.next_charge_at && (
-            <span className="block text-xs font-normal text-muted-foreground">
-              {c.next(money, formatDate(sp.next_charge_at, locale))}
-            </span>
-          )}
         </p>
         <p className="rounded-2xl bg-card p-4 text-sm leading-7 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
           <span className="block text-xs text-muted-foreground">{c.messageLabel}</span>
@@ -273,6 +337,8 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         </p>
       </div>
 
+      {moment && <MomentCard moment={moment} sample={demo} />}
+
       {/* 2. خطّ الرحلة الموحّد */}
       <SponsorshipJourney
         ledger={l}
@@ -283,7 +349,9 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
       />
 
       {/* تحديثات الطفل المعتمدة: صورٌ ومقاطع وملاحظات، شهراً شهراً */}
-      <ChildUpdates orphanId={l.orphan.id} />
+      <div id="child-updates" className="scroll-mt-24">
+        <ChildUpdates orphanId={l.orphan.id} />
+      </div>
 
       {/* 3. محطّات التأهيل */}
       <QualificationJourney q={qualification} name={l.orphan.display_name} />

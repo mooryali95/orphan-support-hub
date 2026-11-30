@@ -16,11 +16,13 @@ import {
   saveDeskDraft,
   type DeskItem,
   type DeskState,
+  type DuplicateHint,
   type FastEntry,
   type FastEntryErrors,
   type FastEntryField,
   type KnownRecord,
 } from "@/lib/desk/fast-entry";
+import { mergeHints } from "@/lib/desk/desk-server";
 import { defineCopy, useCopy } from "@/lib/locale";
 
 const COPY = defineCopy("components/desk/data-entry-desk", {
@@ -66,7 +68,11 @@ const COPY = defineCopy("components/desk/data-entry-desk", {
     clear: "امسح المسودّة",
     secretNote: "رقم الهوية لا يُحفظ في المسودّة؛ يُعاد إدخاله إن أُغلقت الصفحة.",
     expires: (d: string) => `تنتهي المسودّة في ${d}`,
-    saved: "حُفظ في أعمالي مسودّةً",
+    saved: "حُفظت المسودّة على الخادم في أعمالي",
+    saveFailed: "لم تُحفظ المسودّة على الخادم؛ بقيت في هذه الصفحة. أعد المحاولة.",
+    resume: "أكمل",
+    discard: "احذف",
+    editing: "تعدّل مسودّةً محفوظة",
   },
   en: {
     title: "My work",
@@ -110,7 +116,11 @@ const COPY = defineCopy("components/desk/data-entry-desk", {
     clear: "Clear draft",
     secretNote: "The national ID is not kept in the draft; enter it again if the page closes.",
     expires: (d: string) => `Draft expires ${d}`,
-    saved: "Saved to My work as a draft",
+    saved: "Draft saved to the server in My work",
+    saveFailed: "The draft was not saved to the server; it stays on this page. Try again.",
+    resume: "Continue",
+    discard: "Delete",
+    editing: "Editing a saved draft",
   },
 });
 
@@ -151,6 +161,9 @@ export function DataEntryDesk({
   failed = false,
   onRetry,
   onSave,
+  onCheckName,
+  onResume,
+  onDiscard,
 }: {
   userId: string;
   country: string;
@@ -160,7 +173,13 @@ export function DataEntryDesk({
   pending?: boolean;
   failed?: boolean;
   onRetry?: () => void;
-  onSave: (entry: FastEntry) => void;
+  /** يحفظ المسودّة على الخادم؛ `id` للمسودّة المفتوحة. يعيد false إن لم تُحفظ. */
+  onSave: (entry: FastEntry, id: string | null) => boolean | Promise<boolean> | void;
+  /** تلميح الخادم على `golden_canon` لسجلات الدولة القائمة. */
+  onCheckName?: (name: string) => Promise<DuplicateHint[]>;
+  /** يفتح مسودّةً محفوظة في النموذج. */
+  onResume?: (id: string) => FastEntry | null;
+  onDiscard?: (id: string) => void;
 }) {
   const c = useCopy(COPY);
   const key = deskKey(userId, country);
@@ -168,6 +187,9 @@ export function DataEntryDesk({
   const [touched, setTouched] = useState<Partial<Record<FastEntryField, boolean>>>({});
   const [expiresAt, setExpiresAt] = useState<number | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [serverHints, setServerHints] = useState<DuplicateHint[]>([]);
+  const checked = useRef("");
   const refs = useRef<Partial<Record<FastEntryField, HTMLInputElement | HTMLSelectElement | null>>>(
     {},
   );
@@ -194,8 +216,9 @@ export function DataEntryDesk({
 
   const errors: FastEntryErrors = useMemo(() => allErrors(entry), [entry]);
   const hints = useMemo(
-    () => (touched.displayName ? duplicateHints(entry.displayName, known) : []),
-    [touched.displayName, entry.displayName, known],
+    () =>
+      touched.displayName ? mergeHints(serverHints, duplicateHints(entry.displayName, known)) : [],
+    [touched.displayName, entry.displayName, known, serverHints],
   );
   const groups = groupDesk(items);
 
@@ -203,9 +226,20 @@ export function DataEntryDesk({
     setEntry((e) => ({ ...e, [f]: v }));
     setNote(null);
   };
-  const blur = (f: FastEntryField) => setTouched((t) => ({ ...t, [f]: true }));
+  const blur = (f: FastEntryField) => {
+    setTouched((t) => ({ ...t, [f]: true }));
+    if (f !== "displayName" || !onCheckName) return;
+    const name = entry.displayName.trim();
+    if (name === checked.current) return;
+    checked.current = name;
+    if (name.length < 3) return setServerHints([]);
+    void onCheckName(name).then(
+      (h) => checked.current === name && setServerHints(h),
+      () => checked.current === name && setServerHints([]),
+    );
+  };
 
-  const submit = () => {
+  const submit = async () => {
     const all = Object.fromEntries(ORDER.map((f) => [f, true]));
     setTouched(all);
     const first = ORDER.find((f) => errors[f]);
@@ -213,7 +247,14 @@ export function DataEntryDesk({
       refs.current[first]?.focus();
       return;
     }
-    onSave(entry);
+    const ok = await onSave(entry, editingId);
+    if (ok === false) {
+      setNote(c.saveFailed);
+      return;
+    }
+    setEditingId(null);
+    setServerHints([]);
+    checked.current = "";
     const next = nextEntry(entry);
     setEntry(next);
     setTouched({});
@@ -227,11 +268,11 @@ export function DataEntryDesk({
   const onKey = (f: FastEntryField) => (e: KeyboardEvent) => {
     if (e.key !== "Enter") return;
     e.preventDefault();
-    if (e.ctrlKey || e.metaKey) return submit();
+    if (e.ctrlKey || e.metaKey) return void submit();
     blur(f);
     const next = ORDER[ORDER.indexOf(f) + 1];
     if (next) refs.current[next]?.focus();
-    else submit();
+    else void submit();
   };
 
   const field = (f: FastEntryField, input: (props: object) => React.ReactNode) => {
@@ -299,6 +340,32 @@ export function DataEntryDesk({
                           {c.noteLabel}: {i.note}
                         </span>
                       )}
+                      {s === "draft" && (onResume || onDiscard) && (
+                        <span className="ms-auto flex gap-2">
+                          {onResume && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                const d = onResume(i.id);
+                                if (!d) return;
+                                setEntry(d);
+                                setEditingId(i.id);
+                                setTouched({});
+                                setNote(c.editing);
+                                refs.current.displayName?.focus();
+                              }}
+                            >
+                              {c.resume}
+                            </Button>
+                          )}
+                          {onDiscard && (
+                            <Button size="sm" variant="ghost" onClick={() => onDiscard(i.id)}>
+                              {c.discard}
+                            </Button>
+                          )}
+                        </span>
+                      )}
                       {s === "returned" && i.field && (
                         <Button
                           size="sm"
@@ -327,7 +394,7 @@ export function DataEntryDesk({
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            submit();
+            void submit();
           }}
           className="grid gap-3 sm:grid-cols-2"
         >
@@ -400,6 +467,9 @@ export function DataEntryDesk({
                   const s = storage();
                   if (s) clearDeskDraft(s, key);
                   setEntry(EMPTY_ENTRY);
+                  setEditingId(null);
+                  setServerHints([]);
+                  checked.current = "";
                   setTouched({});
                   setExpiresAt(null);
                 }}

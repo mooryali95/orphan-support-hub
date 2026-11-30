@@ -25,6 +25,7 @@ import { AdminExports, AdminSponsorsList } from "@/components/admin/AdminLists";
 import { CountryWorkspace } from "@/components/admin/countries/CountryWorkspace";
 import { ChildFileSheet } from "@/components/admin/data/WorkTools";
 import { DecisionTimeline } from "@/components/admin/decisions/DecisionTimeline";
+import { AuditLogViewer } from "@/components/admin/governance/AuditLogViewer";
 import { AdminSearch } from "@/components/admin/search/AdminSearch";
 import {
   adminHref,
@@ -339,6 +340,7 @@ function AdminPage() {
           {tab === "decisions" && (
             <div className="mt-6">
               <DecisionTimeline />
+              <AuditLogViewer />
             </div>
           )}
 
