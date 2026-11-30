@@ -15,8 +15,11 @@ INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
   ('b2e00000-0000-4000-8000-000000000001', 'b2e-admin@example.test', '{}'::jsonb),
   ('b2e00000-0000-4000-8000-000000000002', 'b2e-sponsor@example.test', '{"full_name":"سارة الكافلة"}'::jsonb),
   ('b2e00000-0000-4000-8000-000000000003', 'b2e-card@example.test', '{}'::jsonb),
-  ('b2e00000-0000-4000-8000-000000000004', 'b2e-third@example.test', '{}'::jsonb);
-INSERT INTO public.user_roles (user_id, role) VALUES ('b2e00000-0000-4000-8000-000000000001', 'admin');
+  ('b2e00000-0000-4000-8000-000000000004', 'b2e-third@example.test', '{}'::jsonb),
+  ('b2e00000-0000-4000-8000-000000000005', 'b2e-recorder@example.test', '{}'::jsonb);
+INSERT INTO public.user_roles (user_id, role) VALUES
+  ('b2e00000-0000-4000-8000-000000000001', 'admin'),
+  ('b2e00000-0000-4000-8000-000000000005', 'admin');
 UPDATE public.profiles SET full_name = 'سارة الكافلة' WHERE id = 'b2e00000-0000-4000-8000-000000000002';
 
 INSERT INTO public.care_organizations (id, owner_id, name, status)
@@ -134,11 +137,47 @@ DO $$
 DECLARE _s CONSTANT UUID := 'b2e30000-0000-4000-8000-000000000001'; _res JSONB; _p RECORD;
 BEGIN
   SET LOCAL ROLE authenticated;
+  -- LB-TRANSFER: مديرٌ يُسجّل، فلا تفعيل بعد.
   PERFORM set_config('request.jwt.claims',
-    '{"sub":"b2e00000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+    '{"sub":"b2e00000-0000-4000-8000-000000000005","role":"authenticated"}', true);
   _res := public.confirm_manual_transfer(_s, 45, 'eur', current_date - 1, 'BANK-REF-1', true,
                                          'رسوم التحويل اقتُطعت من البنك المُرسِل');
+  IF _res->>'state' <> 'recorded' THEN
+    RAISE EXCEPTION 'FAIL — التسجيل الأوّل لم يُحفظ تسجيلاً: %', _res;
+  END IF;
+  IF (SELECT status FROM public.sponsorships WHERE id = _s) <> 'pending_payment' THEN
+    RAISE EXCEPTION 'FAIL — فُعّلت الكفالة بشخصٍ واحد';
+  END IF;
+  -- المسجِّل لا يؤكّد ما سجّله، وإن كان مديراً.
+  BEGIN
+    PERFORM public.confirm_manual_transfer(_s, 45, 'EUR', current_date - 1, 'BANK-REF-1', true,
+                                           'رسوم التحويل اقتُطعت من البنك المُرسِل');
+    RAISE EXCEPTION 'FAIL — المسجِّل أكّد تحويله بنفسه';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  PERFORM set_config('request.jwt.claims',
+    '{"sub":"b2e00000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+  -- التأكيد بقيمٍ غير المسجَّلة يُرفض.
+  BEGIN
+    PERFORM public.confirm_manual_transfer(_s, 45, 'EUR', current_date, 'BANK-REF-1', true,
+                                           'رسوم التحويل اقتُطعت من البنك المُرسِل');
+    RAISE EXCEPTION 'FAIL — أُكّد تحويلٌ يخالف المسجَّل';
+  EXCEPTION WHEN sqlstate '22000' THEN NULL;
+  END;
+  _res := public.confirm_manual_transfer(_s, 45, 'eur', current_date - 1, 'BANK-REF-1', true,
+                                         'رسوم التحويل اقتُطعت من البنك المُرسِل');
+  IF _res->>'state' <> 'confirmed' THEN
+    RAISE EXCEPTION 'FAIL — التأكيد الثاني لم يفعّل: %', _res;
+  END IF;
   RESET ROLE;
+  IF NOT EXISTS (SELECT 1 FROM public.manual_transfer_reconciliations
+                  WHERE sponsorship_id = _s
+                    AND recorded_by = 'b2e00000-0000-4000-8000-000000000005') THEN
+    RAISE EXCEPTION 'FAIL — المطابقة لا تحفظ المسجِّل';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.manual_transfer_recordings WHERE sponsorship_id = _s) THEN
+    RAISE EXCEPTION 'FAIL — بقي التسجيل المعلّق بعد التأكيد';
+  END IF;
 
   IF (SELECT count(*) FROM public.sponsorship_payments WHERE sponsorship_id = _s) <> 1 THEN
     RAISE EXCEPTION 'FAIL — قُيّدت دفعةٌ ثانية بجانب المعلّقة';
@@ -187,7 +226,7 @@ BEGIN
   EXCEPTION WHEN sqlstate '55000' THEN NULL;
   END;
   RESET ROLE;
-  RAISE NOTICE 'PASS — UX-15: المطابقة تُفعّل الكفالة بما وصل فعلاً وتُسجَّل وتُبلغ الكافل، ولا تُكرَّر';
+  RAISE NOTICE 'PASS — UX-15 + LB-TRANSFER: شخصان (المسجِّل غير المؤكِّد)، والمطابقة تُفعّل الكفالة بما وصل فعلاً وتُسجَّل وتُبلغ الكافل، ولا تُكرَّر';
 END $$;
 
 -- ٤) القوائم صفحاتٌ وبحث، والصورة العامّة لا تحمل كلّ شيء.

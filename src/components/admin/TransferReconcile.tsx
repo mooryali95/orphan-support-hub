@@ -116,7 +116,11 @@ export function TransferReconcile({
         toast.error(res.error);
         return;
       }
-      toast.success("طُوبق التحويل وفُعّلت الكفالة");
+      toast.success(
+        res.state === "recorded"
+          ? "سُجّل التحويل، ويؤكّده مديرٌ آخر بالقيم نفسها"
+          : "طُوبق التحويل وفُعّلت الكفالة",
+      );
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["decision-inbox"] }),
         qc.invalidateQueries({ queryKey: ["awaiting-transfers"] }),
