@@ -1,4 +1,4 @@
-import { displayCode } from "@/lib/demo-label";
+import { codeFont, displayCode, isDemoCode } from "@/lib/demo-label";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -55,6 +55,8 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     reached: "تمّت",
     waiting: "لم تتمّ بعد",
     monthLine: "محطّات الشهر",
+    showOlder: (n: number) => `عرض الأشهر الأقدم (${n})`,
+    hideOlder: "إخفاء الأشهر الأقدم",
     delivered: (date: string) => `وصل ${date} بمستند استلام`,
     waitingFor: (step: string) => `بانتظار: ${step}`,
     notPaid: "لم يُدفع هذا الشهر",
@@ -115,6 +117,8 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     reached: "done",
     waiting: "not yet",
     monthLine: "This month's steps",
+    showOlder: (n: number) => `Show older months (${n})`,
+    hideOlder: "Hide older months",
     delivered: (date: string) => `Delivered ${date} with a receipt document`,
     waitingFor: (step: string) => `Waiting for: ${step}`,
     notPaid: "Not paid this month",
@@ -244,6 +248,7 @@ export function SponsorshipJourney({
   const locale = useLocale();
   const groups = journeyByMonth(ledger, reports, learned, now);
   const s = ledger.sponsorship;
+  const [showOlder, setShowOlder] = useState(false);
 
   return (
     <section aria-labelledby="journey-h">
@@ -258,7 +263,12 @@ export function SponsorshipJourney({
       ) : (
         <div className="mt-4 space-y-6">
           {groups.map((g, gi) => (
-            <section key={g.month} aria-labelledby={`m-${g.month}`}>
+            <section
+              key={g.month}
+              id={gi === RECENT ? "journey-older" : undefined}
+              className={cn(gi >= RECENT && !showOlder && "max-md:hidden")}
+              aria-labelledby={`m-${g.month}`}
+            >
               <h3
                 id={`m-${g.month}`}
                 className="sticky top-0 z-10 -mx-1 flex flex-wrap items-baseline gap-x-2 bg-secondary/80 px-1 py-2 backdrop-blur-sm"
@@ -284,11 +294,27 @@ export function SponsorshipJourney({
               </ul>
             </section>
           ))}
+          {/* phones keep the recent months and fold the older ones behind one disclosure */}
+          {groups.length > RECENT && (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full md:hidden"
+              aria-expanded={showOlder}
+              aria-controls="journey-older"
+              onClick={() => setShowOlder((v) => !v)}
+            >
+              {showOlder ? c.hideOlder : c.showOlder(groups.length - RECENT)}
+            </Button>
+          )}
         </div>
       )}
     </section>
   );
 }
+
+/** months shown on phones before the older ones are folded */
+const RECENT = 1;
 
 const ORDER: Record<JourneyEvent["kind"], number> = {
   milestone: 0,
@@ -515,7 +541,10 @@ function Invoices({ payments }: { payments: LedgerPayment[] }) {
           <li key={p.invoice_no} className="rounded-xl bg-secondary/40 p-3 text-sm">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-xs text-muted-foreground">{c.invoice}</span>
-              <bdi dir="ltr" className="font-mono font-semibold">
+              <bdi
+                dir={isDemoCode(p.invoice_no) ? "auto" : "ltr"}
+                className={cn(codeFont(p.invoice_no), "font-semibold")}
+              >
                 {displayCode(p.invoice_no, locale, "invoice")}
               </bdi>
               <span className="tabular-nums">{formatMoney(p.amount, p.currency, locale)}</span>
@@ -592,7 +621,10 @@ function Receipt({
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-muted-foreground">{c.receipt}</span>
         {demo && <SampleBadge />}
-        <bdi dir="ltr" className="font-mono text-sm font-semibold">
+        <bdi
+          dir={isDemoCode(receipt) ? "auto" : "ltr"}
+          className={cn(codeFont(receipt), "text-sm font-semibold")}
+        >
           {displayCode(receipt, locale, "receipt")}
         </bdi>
         <Button

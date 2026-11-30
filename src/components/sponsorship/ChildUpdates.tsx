@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, ImageIcon, StickyNote, Video } from "lucide-
 import { useCallback, useState, type KeyboardEvent } from "react";
 
 import { hijriLabel, monthLabel } from "@/components/sponsorship/sponsor-format";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { captionOf, clock, groupByMonth, type ChildUpdate } from "@/lib/child-updates";
@@ -15,6 +16,8 @@ import { cn } from "@/lib/utils";
 const COPY = defineCopy("components/sponsorship/ChildUpdates", {
   ar: {
     title: "من حياة الطفل",
+    showOlder: (n: number) => `عرض الأشهر الأقدم (${n})`,
+    hideOlder: "إخفاء الأشهر الأقدم",
     lead: "صورٌ ومقاطع قصيرة وملاحظات يرسلها فريق الدولة بموافقة الوليّ، وتُراجَع قبل أن تصلك.",
     empty: "لم يصل تحديثٌ بعد. يصلك ما يرسله فريق الدولة بعد مراجعته.",
     failed: "تعذّر تحميل التحديثات.",
@@ -31,6 +34,8 @@ const COPY = defineCopy("components/sponsorship/ChildUpdates", {
   },
   en: {
     title: "From the child's life",
+    showOlder: (n: number) => `Show older months (${n})`,
+    hideOlder: "Hide older months",
     lead: "Photos, short clips and notes sent by the country team with the guardian's consent, reviewed before they reach you.",
     empty: "No update yet. What the country team sends reaches you once it is reviewed.",
     failed: "The updates couldn't load.",
@@ -66,6 +71,7 @@ export function ChildUpdates({ orphanId }: { orphanId: string }) {
   const items: ChildUpdate[] = q.data?.ok ? q.data.data : [];
   const media = items.filter((u) => u.kind !== "note");
   const [open, setOpen] = useState<number | null>(null);
+  const [showOlder, setShowOlder] = useState(false);
   const groups = groupByMonth(items);
 
   return (
@@ -90,8 +96,13 @@ export function ChildUpdates({ orphanId }: { orphanId: string }) {
         </p>
       ) : (
         <div className="mt-4 space-y-6">
-          {groups.map((g) => (
-            <section key={g.month} aria-labelledby={`u-${g.month}`}>
+          {groups.map((g, gi) => (
+            <section
+              key={g.month}
+              aria-labelledby={`u-${g.month}`}
+              id={gi === RECENT ? "updates-older" : undefined}
+              className={cn(gi >= RECENT && !showOlder && "max-md:hidden")}
+            >
               <h3
                 id={`u-${g.month}`}
                 className="flex flex-wrap items-baseline gap-x-2 border-b border-border pb-2"
@@ -124,6 +135,19 @@ export function ChildUpdates({ orphanId }: { orphanId: string }) {
               </ul>
             </section>
           ))}
+          {/* phones keep the latest month and fold the older ones behind one disclosure */}
+          {groups.length > RECENT && (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full md:hidden"
+              aria-expanded={showOlder}
+              aria-controls="updates-older"
+              onClick={() => setShowOlder((v) => !v)}
+            >
+              {showOlder ? c.hideOlder : c.showOlder(groups.length - RECENT)}
+            </Button>
+          )}
           <p className="text-xs leading-6 text-muted-foreground">{c.privacy}</p>
         </div>
       )}
@@ -131,6 +155,9 @@ export function ChildUpdates({ orphanId }: { orphanId: string }) {
     </section>
   );
 }
+
+/** months shown on phones before the older ones are folded */
+const RECENT = 1;
 
 function SampleChip() {
   const c = useCopy(COPY);
