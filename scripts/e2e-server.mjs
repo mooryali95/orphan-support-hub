@@ -4,6 +4,8 @@
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 
+import { baseUrl } from "./build-output.mjs";
+
 export const DEFAULT_BASE = "http://127.0.0.1:4173";
 
 /** هل يجيب الخادم على / بحالةٍ أقلّ من 500؟ */
@@ -32,7 +34,7 @@ export function freePort(from = 4173, tries = 20) {
 
 /** { base, stop }: خادمٌ قائم سليم، أو خادمٌ جديد ننتظر صحّته ستّين ثانية. */
 export async function ensureServer(env = process.env) {
-  const wanted = env.BASE_URL ?? DEFAULT_BASE;
+  const wanted = env.BASE_URL ?? baseUrl(env);
   if (await healthy(wanted)) return { base: wanted, stop: () => {} };
   if (env.BASE_URL && new URL(wanted).hostname !== "127.0.0.1")
     throw new Error(`BASE_URL لا يجيب: ${wanted}`);

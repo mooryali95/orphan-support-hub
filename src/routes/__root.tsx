@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { onAuthEvent } from "@/lib/client-state";
 import { BRAND_CSS } from "@/config/brand-colors";
-import { readTheme, themeRootAttrs } from "@/lib/theme";
+import { markHydrated, readTheme, themeRootAttrs } from "@/lib/theme";
 import { BRAND, brandFor } from "@/config/brand";
 import { jsonLdScript, siteJsonLd } from "@/lib/json-ld";
 import {
@@ -349,6 +349,9 @@ function RootComponent() {
       return;
     }
   }, [router, queryClient]);
+
+  // انتقالات الألوان معطّلةٌ حتى يكتمل الترطيب (styles.css، html:not([data-hydrated])).
+  useEffect(() => markHydrated(), []);
 
   // تحميلٌ هادئ لقاعة الأثر في الخلفية بعد استقرار الصفحة الأولى، فلا يشعر الزائر بثقلٍ عند وصولها
   useEffect(() => warmHallWhenIdle(() => router.preloadRoute({ to: "/hall" })), [router]);

@@ -190,8 +190,8 @@ jobs:
 
       - name: أدوات الاختبار (خارج package.json)
         run: |
-          npm install --prefix "$RUNNER_TEMP/e2e" --no-save --no-package-lock playwright@1.63.0 axe-core@4.10.2
-          "$RUNNER_TEMP/e2e/node_modules/.bin/playwright" install --with-deps chromium
+          # الإصدارات المثبّتة في scripts/e2e-deps.mjs، والمتصفّح من نسخة playwright نفسها.
+          npm run e2e:deps
 
       - name: الخدمة والاختبار
         env:
@@ -224,8 +224,8 @@ jobs:
 
       - name: أدوات الاختبار (خارج package.json)
         run: |
-          npm install --prefix "$RUNNER_TEMP/e2e" --no-save --no-package-lock playwright@1.63.0 axe-core@4.10.2
-          "$RUNNER_TEMP/e2e/node_modules/.bin/playwright" install --with-deps chromium
+          # الإصدارات المثبّتة في scripts/e2e-deps.mjs، والمتصفّح من نسخة playwright نفسها.
+          npm run e2e:deps
 
       - name: الخدمة والفحص
         env:
@@ -259,8 +259,8 @@ jobs:
 
       - name: أدوات الاختبار (خارج package.json)
         run: |
-          npm install --prefix "$RUNNER_TEMP/e2e" --no-save --no-package-lock playwright@1.63.0 pngjs@7.0.0 pixelmatch@5.3.0
-          "$RUNNER_TEMP/e2e/node_modules/.bin/playwright" install --with-deps chromium
+          # الإصدارات المثبّتة في scripts/e2e-deps.mjs، والمتصفّح من نسخة playwright نفسها.
+          npm run e2e:deps
 
       - name: الخدمة واللقطات
         env:
@@ -278,6 +278,16 @@ jobs:
         with:
           name: visual-diff
           path: visual-diff/
+
+      # المراجع تُؤخذ من هذا العدّاء وحده (VISUAL_SAVE_ALL=1)، لا من جهازٍ محلّي:
+      # نزّل هذا الملف وانسخ لقطاته إلى tests/visual/baselines بعد مراجعتها.
+      - name: لقطات مرجعية جديدة من CI
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines
+          path: visual-diff/actual/
+          if-no-files-found: warn
 
   roles-e2e:
     name: شاشات الأدوار المزروعة وعزل الدول على Supabase محلي

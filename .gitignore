@@ -11,6 +11,10 @@ node_modules
 dist
 dist-ssr
 .output
+.output.tmp-*
+.output.old-*
+.serve-worker.url
+.e2e/
 .vinxi
 .tanstack/**
 .nitro

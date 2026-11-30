@@ -10,6 +10,7 @@
 // ٢) الرحلات بالأدوار الثلاثة: الداعم يتبرّع فيرى ملفات الأطفال وإيصاله؛ المشرف
 //    يسجّل جلسة؛ صاحب القرار يقدّم شهراً ويجرّب «ماذا لو» ويعتمد قراراً.
 // ٣) فحص الوصول (axe، WCAG A/AA) داخل كلّ دور بعد الدخول — إن توفّر axe-core.
+import { baseUrl } from "./build-output.mjs";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -23,7 +24,7 @@ try {
   console.warn("! axe-core غير مثبّت — يُتخطّى فحص الوصول");
 }
 
-const BASE = process.env.BASE_URL ?? "http://127.0.0.1:4173";
+const BASE = baseUrl();
 const PAGES = [
   "/vision",
   "/vision/operations",

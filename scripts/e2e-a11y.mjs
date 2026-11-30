@@ -8,6 +8,7 @@
 //
 // يفشل على المخالفات الخطيرة والحرجة (serious, critical)؛ الأخفّ تُطبع تنبيهاً.
 // Playwright وaxe-core خارج package.json كما في e2e-vision (NODE_PATH في CI).
+import { baseUrl } from "./build-output.mjs";
 import { axeSource, requireDeps } from "./e2e-deps.mjs";
 import { roleSessions, seedSession, trialPages } from "./e2e-pages.mjs";
 
@@ -16,7 +17,7 @@ const { playwright } = requireDeps(["playwright", "axe-core"]);
 const { chromium } = playwright;
 const axeSrc = axeSource();
 
-const BASE = process.env.BASE_URL ?? "http://127.0.0.1:4173";
+const BASE = baseUrl();
 // مسارات حقيقية لا تجريبية (لا /try): الواجهة العامة والدخول والرؤية والقاعة.
 const PAGES = (
   process.env.A11Y_PAGES ??
@@ -44,6 +45,13 @@ const VISITS = [
   { role: null, paths: [...PAGES, ...TRIAL] },
   ...ROLES.map((r) => ({ role: r, paths: [r.path] })),
 ];
+/** ينتظر document.fonts.ready ثم إطار رسمٍ واحد، فيقيس axe الألوان النهائية. */
+async function settle(page) {
+  await page.evaluate(async () => {
+    await document.fonts?.ready;
+    await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+  });
+}
 const BLOCKING = new Set(["serious", "critical"]);
 
 const failures = [];
@@ -78,6 +86,8 @@ for (const mode of MODES)
           }
           // بعد انتهاء حركات الظهور: axe يقيس التباين على الشفافية الوسيطة فيخطئ.
           await page.waitForTimeout(1200);
+          // ثم الخطوط والترطيب: قبلها قد تُقاس ألوانٌ وسيطة (#9e9eff على أبيض في الداكن).
+          await settle(page);
           await page.addScriptTag({ content: axeSrc });
           const v = await page.evaluate(
             async (skip) =>

@@ -6,6 +6,7 @@
 //   BASE_URL=https://… node scripts/e2e-try-cold.mjs
 //
 // ملفّ تجربة: مدرجٌ في trial.manifest.json ويُحذف مع التجربة.
+import { baseUrl } from "./build-output.mjs";
 import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -36,7 +37,7 @@ export function tryRoutes(dir) {
 const isMain = import.meta.url === pathToFileURL(process.argv[1] ?? "").href;
 if (isMain) {
   const { chromium } = createRequire(import.meta.url)("playwright");
-  const BASE = process.env.BASE_URL ?? "http://localhost:4173";
+  const BASE = baseUrl();
   const routesDir = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "routes");
   const failures = [];
   const browser = await chromium.launch();
