@@ -27,3 +27,4 @@ public/geo/
 # هذا الفرع، وفحصها يُسقط التنسيق بملفات لا يحملها المستودع.
 .claude/worktrees/
 src/data/hall-geo.ts
+src/components/hall/hall-poster.gen.ts

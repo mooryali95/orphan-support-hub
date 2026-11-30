@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6240,
+ "count": 6242,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -34417,6 +34417,14 @@
    "hash": "7c781beea72e",
    "file": "src/routes/hall.lazy.tsx"
   },
+  "routes/hall.lazy.poster": {
+   "en": "A dotted world map marking the WAMY headquarters in Riyadh and {0} sites among its offices and field work",
+   "ar": "خريطة العالم بنقاطها، وعليها مقرّ الندوة في الرياض و{0} موقعاً من مكاتبها ونشاطها الميداني",
+   "kind": "template",
+   "params": 1,
+   "hash": "89af5fcc3364",
+   "file": "src/routes/hall.lazy.tsx"
+  },
   "routes/hall.lazy.prev": {
    "en": "Previous screen",
    "ar": "الشاشة السابقة",
@@ -34429,6 +34437,13 @@
    "ar": "شاشات القاعة",
    "kind": "text",
    "hash": "2c05b829214a",
+   "file": "src/routes/hall.lazy.tsx"
+  },
+  "routes/hall.lazy.sites": {
+   "en": "WAMY sites on the map",
+   "ar": "مواقع الندوة على الخريطة",
+   "kind": "text",
+   "hash": "435acfcbe945",
    "file": "src/routes/hall.lazy.tsx"
   },
   "routes/hall.lazy.skip": {

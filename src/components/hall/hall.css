@@ -3028,3 +3028,46 @@ html:not(.dark) .hall .chip.exit {
     --hall-owner-ink: #ffffff;
   }
 }
+
+/* The still poster (HallPoster): beneath the canvas from the first paint, in the hall's own
+   palette, faded out once the scene is ready; under reduced motion it leaves at once. Where the
+   scene cannot load it stays, and the gate lists the network as plain links. */
+.hall {
+  --poster-land: rgba(219, 179, 173, 0.34);
+  --poster-lit: var(--ivory);
+  --poster-site: var(--ivory);
+  --poster-hq: var(--champagne);
+}
+.hall-poster-wrap {
+  opacity: 1;
+  transition:
+    opacity 0.7s ease,
+    visibility 0s linear 0.7s;
+  pointer-events: none;
+}
+.hall[data-state="ready"] .hall-poster-wrap {
+  opacity: 0;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hall-poster-wrap {
+    transition: none;
+  }
+}
+.hall-sites {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.hall-sites a {
+  color: var(--ivory);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  display: inline-block;
+  padding: 6px 0;
+}

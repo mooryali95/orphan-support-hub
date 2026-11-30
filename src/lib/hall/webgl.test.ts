@@ -104,3 +104,71 @@ describe("التسخين نفسه", () => {
     vi.doUnmock("@/lib/trial-slots");
   });
 });
+
+describe("ملصق القاعة الثابت: إطارٌ أوّل حقيقيّ، وبديلٌ حين لا يُرسم المشهد", () => {
+  it("نقاط المواقع في الملصق = NETWORK_SITES، والمقرّ علامةٌ واحدة منفصلة", async () => {
+    const { POSTER_SITES, POSTER_HQ } = await import("@/components/hall/hall-poster.gen");
+    const { NETWORK, NETWORK_SITES } = await import("@/data/vision-network");
+    expect(POSTER_SITES).toHaveLength(NETWORK_SITES);
+    expect(POSTER_HQ[0]).toBe(NETWORK.find((n) => n.hq)!.code);
+    expect(new Set(POSTER_SITES.map(([code]) => code))).toEqual(
+      new Set(NETWORK.filter((n) => !n.hq).map((n) => n.code)),
+    );
+  });
+
+  it("الملصق بلا أرقامٍ نموذجية، صغيرٌ مضغوطاً، وفي حزمة القاعة وحدها", async () => {
+    const { gzipSync } = await import("node:zlib");
+    const gen = read("src/components/hall/hall-poster.gen.ts");
+    const svg = read("src/components/hall/HallPoster.tsx");
+    expect(gzipSync(gen).length + gzipSync(svg).length).toBeLessThanOrEqual(25 * 1024);
+    // only the network is real in /hall: no simulated figure or sample source reaches the poster
+    expect(gen + svg).not.toMatch(/\bsim\b|hall\/live/);
+    // width and height are set, so the box holds before the styles and the scene
+    expect(svg).toMatch(/width=\{POSTER_W\}/);
+    expect(svg).toMatch(/height=\{POSTER_H\}/);
+    for (const f of ["src/routes/__root.tsx", "src/routes/hall.tsx", "src/lib/hall/preload.ts"])
+      expect(read(f)).not.toContain("HallPoster");
+    expect(read("src/routes/hall.lazy.tsx")).toContain('from "@/components/hall/HallPoster"');
+  });
+
+  it("الصفحة: الملصق تحت اللوحة من أوّل رسم، ويخرج متلاشياً عند الجاهزية", () => {
+    const page = read("src/routes/hall.lazy.tsx");
+    const css = read("src/components/hall/hall.css");
+    const at = page.indexOf("<HallPoster");
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(page.indexOf('<canvas id="gl"'));
+    // not gated on the state: the wrapper only hides it from assistive tech once the scene is up
+    expect(page.slice(at - 200, at)).toContain(
+      '<div className="hall-poster-wrap" aria-hidden={state === "ready" || undefined}>',
+    );
+    expect(page).toContain("label={c.poster(formatCount(NETWORK_SITES, locale))}");
+    expect(css).toMatch(/\.hall\[data-state="ready"\] \.hall-poster-wrap \{\s*opacity: 0;/);
+    expect(css).toMatch(
+      /prefers-reduced-motion: reduce\) \{\s*\.hall-poster-wrap \{\s*transition: none;/,
+    );
+  });
+
+  it("بلا WebGL أو حين يفشل تحميل المشهد: النصّ والرابط وقائمة الدول روابطَ عادية", () => {
+    const page = read("src/routes/hall.lazy.tsx");
+    expect(page).toMatch(/if \(!hasWebGL2\(\)\) \{\s*setState\("unsupported"\);/);
+    expect(page).toMatch(/\.catch\(\(\) => setState\("unsupported"\)\)/);
+    const branch = page.slice(
+      page.indexOf('state === "unsupported" ?'),
+      page.indexOf('className="gate-actions"'),
+    );
+    expect(branch).toContain("{c.unsupportedLink}</Link>");
+    expect(branch).toContain("NETWORK.map((n)");
+    expect(branch).toContain(
+      '<Link to="/vision/network">{locale === "ar" ? n.name.ar : n.name.en}</Link>',
+    );
+  });
+
+  it("القاعة عالمٌ داكنٌ واحد بالتصميم: الجذر يعلن color-scheme (A11)", () => {
+    const page = read("src/routes/hall.lazy.tsx");
+    const css = read("src/components/hall/hall.css");
+    expect(page).toContain("one dark world by design");
+    expect(page).toMatch(/\.hall\{[^}]*color-scheme:dark\}/);
+    expect(css).toContain("Single dark world by design");
+    expect(css).toMatch(/\.hall \{[^}]*color-scheme: dark;/);
+  });
+});
