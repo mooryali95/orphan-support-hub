@@ -10,6 +10,7 @@ import {
   runWithRequestContext,
 } from "./lib/request-context";
 import { logServerError } from "./lib/server-log";
+import { localeCookieToSet, localeRedirect } from "./lib/locale-request";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -126,8 +127,10 @@ async function handle(
 ): Promise<Response> {
   await checkConfigOnce();
   try {
+    const early = localeRedirect(request);
+    if (early) return applySecurityHeaders(request, early, nonce, ALLOW_INLINE_SCRIPTS);
     const handler = await getServerEntry();
-    const response = await handler.fetch(request, env, ctx);
+    const response = withLocaleCookie(await handler.fetch(request, env, ctx), request);
     const normalised = await normalizeCatastrophicSsrResponse(response);
     // كل استجابة تمرّ من هنا، فالرؤوس تُطبَّق مرّة واحدة على الجميع
     // بدل تكرارها في كل مسار — والتكرار يعني نسياناً في مسار ما.
@@ -143,5 +146,23 @@ async function handle(
       nonce,
       ALLOW_INLINE_SCRIPTS,
     );
+  }
+}
+
+/** `?lang=` في الرابط يُحفظ في الكعكة، فتبقى اللغة عبر التحويلات التالية. */
+function withLocaleCookie(response: Response, request: Request): Response {
+  const cookie = localeCookieToSet(request);
+  if (!cookie || response.status >= 400) return response;
+  try {
+    response.headers.append("set-cookie", cookie);
+    return response;
+  } catch {
+    const headers = new Headers(response.headers);
+    headers.append("set-cookie", cookie);
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
   }
 }

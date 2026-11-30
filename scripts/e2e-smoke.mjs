@@ -122,6 +122,27 @@ for (const L of LANGS)
       await page.close();
     }
 
+    // لغة الزائر تعبر تحويل الدخول: /dashboard?lang=en ← /auth بالإنجليزية من اليسار ومعه returnTo
+    if (L.lang === "ar") {
+      const fresh = await browser.newContext({ viewport });
+      const page = await fresh.newPage();
+      await page.goto(BASE + "/dashboard?lang=en", { waitUntil: "networkidle", timeout: 30_000 });
+      const url = new URL(page.url());
+      const where = `${label} /dashboard?lang=en`;
+      if (url.pathname !== "/auth") fail(where, `landed on ${url.pathname}`);
+      if (!url.searchParams.get("returnTo")?.startsWith("/dashboard"))
+        fail(where, "returnTo missing");
+      const root = await page.evaluate(() => ({
+        lang: document.documentElement.lang,
+        dir: document.documentElement.dir,
+        skip: !!document.querySelector('a[href="#main"]'),
+      }));
+      if (root.lang !== "en" || root.dir !== "ltr")
+        fail(where, `lang=${root.lang} dir=${root.dir}`);
+      if (!root.skip) fail(where, "skip link missing on /auth");
+      await fresh.close();
+    }
+
     // الرحلة: الفلتر يعيش في الرابط، فالرجوع والمشاركة يحفظانه
     const page = await ctx.newPage();
     await page.goto(BASE + "/orphans?country=AL", { waitUntil: "networkidle" });

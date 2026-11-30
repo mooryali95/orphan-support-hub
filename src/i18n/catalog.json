@@ -791,13 +791,6 @@
    "hash": "807695b36c98",
    "file": "src/components/SiteHeader.tsx"
   },
-  "components/SiteHeader.skip": {
-   "en": "Skip to content",
-   "ar": "تخطّي إلى المحتوى",
-   "kind": "text",
-   "hash": "7760059a09d6",
-   "file": "src/components/SiteHeader.tsx"
-  },
   "components/SiteHeader.sponsor": {
    "en": "Sponsor a child",
    "ar": "اكفل يتيمًا",
@@ -14546,6 +14539,13 @@
    "kind": "text",
    "hash": "8c0a4d41b010",
    "file": "src/components/kit/MomentCard.tsx"
+  },
+  "components/kit/SkipLink.skip": {
+   "en": "Skip to content",
+   "ar": "تخطّي إلى المحتوى",
+   "kind": "text",
+   "hash": "7760059a09d6",
+   "file": "src/components/kit/SkipLink.tsx"
   },
   "components/kit/ThemeSwitch.toDark": {
    "en": "Dark appearance",
