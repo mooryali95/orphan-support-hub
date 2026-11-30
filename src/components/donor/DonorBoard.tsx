@@ -7,11 +7,12 @@ import { StatTile } from "@/components/kit/StatTile";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Money } from "@/components/ui/money";
 // الكتابة والفريق لا يُرسمان في العرض (useDemo)، فيناديان الخادم مباشرةً.
 import { useServerFn } from "@tanstack/react-start";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
-import { formatDate, formatMoney, formatMoneyTotals, totalsByCurrency } from "@/lib/format";
+import { formatDate, formatMoneyTotals, totalsByCurrency } from "@/lib/format";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import { entityTypeLabel } from "@/lib/plural";
 import {
@@ -220,7 +221,7 @@ export function DonorBoard({
                 <span className="text-muted-foreground">
                   {p.target ?? c.noTarget} ({labels.target[p.target_type] ?? p.target_type})
                 </span>
-                <span className="tabular-nums">{formatMoney(p.amount, p.currency, locale)}</span>
+                <Money amount={p.amount} currency={p.currency} locale={locale} />
                 <Badge variant="secondary" className="ms-auto">
                   {p.delivered_at
                     ? c.delivered(formatDate(p.delivered_at, locale))

@@ -1,10 +1,10 @@
-import { ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
 import { createContext, useContext, type MouseEvent, type ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
+import { DirIcon } from "@/components/ui/dir-icon";
+import { PanelEmpty, PanelFailed } from "@/components/ui/panel-state";
+import { StateChip } from "@/components/ui/state-chip";
 import type { AdminTab, Amount } from "@/lib/admin-overview";
-import { formatMoney } from "@/lib/format";
-import { dirOf, useLocale } from "@/lib/locale";
+import { Money } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
 
 /** ما تفعله اللوحة خارج نفسها: فتح شاشةٍ قائمة، وتبديل العيّنة النموذجية. */
@@ -73,16 +73,11 @@ export function MoreLink({ tab, children }: { tab: AdminTab; children: ReactNode
  * تُعرض بالإنجليزية داخل غلافٍ عربيّ الاتجاه، فمحدِّد السلف يخطئ.
  */
 export function Forward({ className }: { className?: string }) {
-  const Icon = dirOf(useLocale()) === "rtl" ? ChevronLeft : ChevronRight;
-  return <Icon aria-hidden="true" className={className} strokeWidth={2} />;
+  return <DirIcon sense="forward" className={className} />;
 }
 
 export function SampleTag({ children }: { children: ReactNode }) {
-  return (
-    <span className="inline-flex items-center rounded-full border border-bridge/60 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-bridge-ink">
-      {children}
-    </span>
-  );
+  return <StateChip tone="sample">{children}</StateChip>;
 }
 
 /** لوحةٌ واحدة: عنوانٌ وسطرٌ يشرحه، ثم محتواها، ثم روابط شاشاتها. */
@@ -218,14 +213,7 @@ export function Meter({ percent, label }: { percent: number; label: string }) {
 
 /** حالةٌ هادئة داخل لوحة: فراغٌ أو تعذّر، بجملةٍ تقول ما هنا. */
 export function Quiet({ title, text }: { title: string; text?: string }) {
-  return (
-    <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center">
-      <p className="text-sm font-bold">{title}</p>
-      {text && (
-        <p className="mx-auto mt-1 max-w-sm text-sm leading-7 text-muted-foreground">{text}</p>
-      )}
-    </div>
-  );
+  return <PanelEmpty title={title} text={text} />;
 }
 
 /**
@@ -243,27 +231,7 @@ export function Failed({
   retry?: string;
   onRetry?: () => void;
 }) {
-  return (
-    <div
-      role="alert"
-      className="ov-failed flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl p-4"
-    >
-      <TriangleAlert
-        aria-hidden="true"
-        className="size-5 shrink-0 text-destructive"
-        strokeWidth={1.5}
-      />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold">{title}</p>
-        {text && <p className="text-sm leading-7 text-muted-foreground">{text}</p>}
-      </div>
-      {retry && onRetry && (
-        <Button variant="outline" size="sm" onClick={onRetry} className="ov-noprint">
-          {retry}
-        </Button>
-      )}
-    </div>
-  );
+  return <PanelFailed title={title} text={text} retry={retry} onRetry={onRetry} />;
 }
 
 /** مبالغ بعملاتها متجاورةً — لا تُجمع عملتان. */
@@ -271,7 +239,7 @@ export function Amounts({ items, locale }: { items: readonly Amount[]; locale: s
   return (
     <span className="inline-flex flex-wrap gap-x-3">
       {items.map((a) => (
-        <span key={a.currency}>{formatMoney(a.amount, a.currency, locale)}</span>
+        <Money key={a.currency} amount={a.amount} currency={a.currency} locale={locale} />
       ))}
     </span>
   );

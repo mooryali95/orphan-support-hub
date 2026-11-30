@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { DirIcon } from "@/components/ui/dir-icon";
 import { defineCopy, useCopy } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
@@ -77,7 +77,7 @@ export function AdminNav<T extends string>({
             }}
             className="text-primary hover:bg-secondary/60 focus-visible:ring-ring mb-2 flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-bold focus-visible:ring-2 focus-visible:outline-none"
           >
-            <ChevronRight aria-hidden="true" className="size-4 ltr:-scale-x-100" strokeWidth={2} />
+            <DirIcon sense="back" className="size-4" />
             {homeLabel}
           </a>
           <div className="brand-rule mx-3 mb-3 h-px opacity-60" aria-hidden="true" />

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 5997,
+ "count": 6000,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1206,27 +1206,6 @@
    "kind": "text",
    "hash": "3fda408d7e4c",
    "file": "src/components/admin/GoLiveReadiness.tsx"
-  },
-  "components/admin/PanelState.failed": {
-   "en": "This panel could not be read. The figure is missing, not zero.",
-   "ar": "تعذّرت قراءة هذه اللوحة. الرقم غائب لا صفر.",
-   "kind": "text",
-   "hash": "cee296805592",
-   "file": "src/components/admin/PanelState.tsx"
-  },
-  "components/admin/PanelState.loading": {
-   "en": "Loading",
-   "ar": "جارٍ التحميل",
-   "kind": "text",
-   "hash": "dd4242b665fb",
-   "file": "src/components/admin/PanelState.tsx"
-  },
-  "components/admin/PanelState.retry": {
-   "en": "Try again",
-   "ar": "أعد المحاولة",
-   "kind": "text",
-   "hash": "b90b7e9eede9",
-   "file": "src/components/admin/PanelState.tsx"
   },
   "components/admin/SystemHealth.lead": {
    "en": "Operations, dispatch and the data mirror in one card: what's running, what's behind and what needs attention.",
@@ -23213,12 +23192,54 @@
    "hash": "bb0cef8044c3",
    "file": "src/components/ui/dialog.tsx"
   },
+  "components/ui/panel-state.denied": {
+   "en": "This panel is outside your access.",
+   "ar": "هذه اللوحة ليست ضمن صلاحيتك.",
+   "kind": "text",
+   "hash": "86e386f72b20",
+   "file": "src/components/ui/panel-state.tsx"
+  },
+  "components/ui/panel-state.deniedNext": {
+   "en": "Ask your country supervisor or the platform admins for access.",
+   "ar": "اطلب الصلاحية من مشرف دولتك أو من إدارة المنصّة.",
+   "kind": "text",
+   "hash": "5116b7f02b46",
+   "file": "src/components/ui/panel-state.tsx"
+  },
+  "components/ui/panel-state.failed": {
+   "en": "This panel could not be read. The figure is missing, not zero.",
+   "ar": "تعذّرت قراءة هذه اللوحة. الرقم غائب لا صفر.",
+   "kind": "text",
+   "hash": "cee296805592",
+   "file": "src/components/ui/panel-state.tsx"
+  },
+  "components/ui/panel-state.loading": {
+   "en": "Loading",
+   "ar": "جارٍ التحميل",
+   "kind": "text",
+   "hash": "dd4242b665fb",
+   "file": "src/components/ui/panel-state.tsx"
+  },
+  "components/ui/panel-state.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
+   "file": "src/components/ui/panel-state.tsx"
+  },
   "components/ui/sheet.close": {
    "en": "Close",
    "ar": "إغلاق",
    "kind": "text",
    "hash": "bb0cef8044c3",
    "file": "src/components/ui/sheet.tsx"
+  },
+  "components/ui/state-chip.sample": {
+   "en": "Simulated",
+   "ar": "محاكاة",
+   "kind": "text",
+   "hash": "51f2358848e1",
+   "file": "src/components/ui/state-chip.tsx"
   },
   "components/vision/ImpactCard.children": {
    "en": "Children my impact reaches",

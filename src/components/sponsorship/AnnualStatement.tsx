@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { StateChip } from "@/components/ui/state-chip";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Printer } from "lucide-react";
@@ -276,7 +277,11 @@ export function AnnualStatement({
           {c.issued(formatDate(new Date().toISOString(), locale))} {c.note}
         </p>
         <p>{c.zakat}</p>
-        {sample && <p className="font-semibold text-bridge-ink">{c.sample}</p>}
+        {sample && (
+          <p>
+            <StateChip tone="sample">{c.sample}</StateChip>
+          </p>
+        )}
       </footer>
     </Root>
   );
