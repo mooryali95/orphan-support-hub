@@ -49,6 +49,10 @@ const SEAL_GUARDS: Record<string, RegExp> = {
   "src/components/admin/console/VerificationBadge.tsx": /\{v && <VerifiedSeal/,
   "src/components/sponsorship/AnnualStatement.tsx":
     /const sealed = !sample && !loading && !failed && st\.children\.length > 0;[\s\S]*\{sealed && <VerifiedSeal/,
+  "src/components/sponsorship/MonthlyLetter.tsx":
+    /const sealed = letterSealed\(letter, sample\);[\s\S]*\{sealed && <VerifiedSeal/,
+  // a moment seals only through presentMoment, which never seals a sample
+  "src/components/kit/MomentCard.tsx": /p\.seal && <VerifiedSeal/,
   "src/components/sponsorship/SponsorshipJourney.tsx": /"delivered" \? \(\s*<VerifiedSeal/,
   // the trust centre's heading names the seal itself, on no record
   "src/components/admin/trust/TrustCenter.tsx": /<h2[\s\S]*<VerifiedSeal sheen size="md" \/>/,
