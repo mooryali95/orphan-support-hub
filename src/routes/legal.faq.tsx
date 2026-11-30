@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { LegalPage, Section } from "@/components/LegalPage";
@@ -88,6 +88,14 @@ function FaqAr() {
         <p>
           دورياً من الجهة الميدانية، وبعد اعتماد الإدارة لها. ويصلك إشعار في المنصّة وبريد عند نشر
           كل تقرير.
+        </p>
+      </Section>
+
+      <Section title="كيف أبلّغ عن قلقٍ على سلامة طفل؟">
+        <p>
+          من <Link to="/safeguarding">صفحة الإبلاغ عن قلقٍ يخصّ حماية طفل</Link>، بحسابٍ أو بدونه.
+          ولا يقرأ البلاغ إلا فريق الإدارة. وإن كان الطفل في خطرٍ الآن فاتّصل بالطوارئ في بلدك
+          أوّلاً.
         </p>
       </Section>
 
@@ -193,6 +201,14 @@ function FaqEn() {
         <p>
           Regularly from the field organization, after the administration approves them. You get a
           notification on the platform and an email whenever a report is published.
+        </p>
+      </Section>
+
+      <Section title="How do I report a concern about a child's safety?">
+        <p>
+          Use the <Link to="/safeguarding">child protection concern page</Link>, with or without an
+          account. Only the admin team reads reports. If a child is in danger right now, call the
+          emergency services in your country first.
         </p>
       </Section>
 

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 5977,
+ "count": 5997,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -684,6 +684,13 @@
    "ar": "جميع الحقوق محفوظة",
    "kind": "text",
    "hash": "0bc513387794",
+   "file": "src/components/SiteFooter.tsx"
+  },
+  "components/SiteFooter.safeguarding": {
+   "en": "Report a child protection concern",
+   "ar": "الإبلاغ عن قلقٍ على طفل",
+   "kind": "text",
+   "hash": "e2273ae19696",
    "file": "src/components/SiteFooter.tsx"
   },
   "components/SiteFooter.signIn": {
@@ -35394,6 +35401,139 @@
    "kind": "text",
    "hash": "19d131e3e645",
    "file": "src/routes/_authenticated/payment.return.tsx"
+  },
+  "routes/safeguarding.anonymous": {
+   "en": "You may report without giving your name, but a way to reach you helps us follow up.",
+   "ar": "يمكنك الإبلاغ دون ذكر اسمك. لكنّ وسيلة التواصل تساعدنا على المتابعة.",
+   "kind": "text",
+   "hash": "5cdd556b9087",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.another": {
+   "en": "Another report",
+   "ar": "بلاغ آخر",
+   "kind": "text",
+   "hash": "a73176582130",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.childRef": {
+   "en": "Child file code or page link (optional)",
+   "ar": "رمز ملفّ الطفل أو رابط صفحته (اختياري)",
+   "kind": "text",
+   "hash": "af543bd5f55c",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.concern": {
+   "en": "What worries you?",
+   "ar": "ما الذي يقلقك؟",
+   "kind": "text",
+   "hash": "67574f167983",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.concernHint": {
+   "en": "Describe what happened, when and where, as far as you know. At least 20 characters.",
+   "ar": "صف ما حدث ومتى وأين بقدر ما تعرف. 20 حرفاً على الأقل.",
+   "kind": "text",
+   "hash": "c02fd3b3eca1",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.contact": {
+   "en": "Your email or phone so we can reply (optional)",
+   "ar": "بريدك أو هاتفك لنعود إليك (اختياري)",
+   "kind": "text",
+   "hash": "04a5cafe3ff0",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.emergency": {
+   "en": "If a child is in danger right now, call the emergency services or police in your country first, then tell us.",
+   "ar": "إن كان الطفل في خطرٍ الآن، فاتّصل بالطوارئ أو الشرطة في بلدك أوّلاً، ثم أبلغنا.",
+   "kind": "text",
+   "hash": "ca9baef59601",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.failed": {
+   "en": "The report could not be sent. Please try again.",
+   "ar": "تعذّر إرسال البلاغ. حاول مرّة أخرى.",
+   "kind": "text",
+   "hash": "d4bfb757111b",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.intro": {
+   "en": "If you have seen or heard something that worries you about the safety of a child connected to the platform or one of its field organisations, tell us here. No account is needed, and only the admin team reads reports.",
+   "ar": "إن رأيت أو سمعت ما يقلقك على سلامة طفلٍ مرتبطٍ بالمنصّة أو بجهةٍ ميدانية فيها، فأخبرنا هنا. لا يلزمك حساب، ولا يقرأ البلاغ إلا فريق الإدارة.",
+   "kind": "text",
+   "hash": "df05ab68f4de",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.name": {
+   "en": "Your name (optional)",
+   "ar": "اسمك (اختياري)",
+   "kind": "text",
+   "hash": "a29374db2aae",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.officerHeading": {
+   "en": "Safeguarding officer",
+   "ar": "مسؤول حماية الطفل",
+   "kind": "text",
+   "hash": "8bed3b2902dd",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.officerNamed": {
+   "en": "Receives and follows up reports:",
+   "ar": "يتلقّى البلاغات ويتابعها:",
+   "kind": "text",
+   "hash": "ff22e77ff741",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.officerPending": {
+   "en": "WAMY has not named its safeguarding officer yet. Until it does, reports go to the admin team.",
+   "ar": "لم تُسمِّ الندوة مسؤول حماية الطفل بعد. والبلاغات تصل إلى فريق الإدارة حتى يُسمّى.",
+   "kind": "text",
+   "hash": "a1548950aff1",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.rateLimited": {
+   "en": "Many reports arrived just now. Please try again shortly.",
+   "ar": "وصلت بلاغاتٌ كثيرة الآن. حاول بعد قليل.",
+   "kind": "text",
+   "hash": "b7ce32c86e9c",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.sending": {
+   "en": "Sending",
+   "ar": "جارٍ الإرسال",
+   "kind": "text",
+   "hash": "45bb72ae6a6a",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.sent": {
+   "en": "Your report has arrived. Thank you; the admin team will review it.",
+   "ar": "وصل بلاغك. شكراً لك، وسيراجعه فريق الإدارة.",
+   "kind": "text",
+   "hash": "86fb93cddc3c",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.submit": {
+   "en": "Send report",
+   "ar": "أرسل البلاغ",
+   "kind": "text",
+   "hash": "323645d8884b",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.title": {
+   "en": "Report a child protection concern",
+   "ar": "الإبلاغ عن قلقٍ يخصّ حماية طفل",
+   "kind": "text",
+   "hash": "bf7d14fb1a97",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.tooShort": {
+   "en": "Please write a little more so we can understand what happened.",
+   "ar": "اكتب وصفاً أطول قليلاً حتى نفهم ما حدث.",
+   "kind": "text",
+   "hash": "2fc433297a96",
+   "file": "src/routes/safeguarding.tsx"
   },
   "routes/settings.notifications.all": {
    "en": "Receive email from {0}",

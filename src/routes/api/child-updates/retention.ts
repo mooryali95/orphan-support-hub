@@ -12,6 +12,10 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
  *
  * كمسارات المجدول الأخرى: حدّ معدّلٍ قبل السرّ، والخطأ يُسجَّل بمرجع الطلب،
  * وينقر نبض HEARTBEAT_URL_RETENTION بعد كلّ تشغيل.
+ *
+ * ويستدعي بعدها `retention_purge`: كنس الجداول التشغيلية المؤقّتة بمُدد
+ * `retention_purge_config` (معطّلةٌ حتى الاعتماد القانوني)، ويسجّل أعداده في
+ * `retention_purge_runs`؛ وتعثّره يقلب النبض فشلاً.
  */
 async function guard(request: Request): Promise<Response | null> {
   const { hitRateLimit, identityOf, tooManyRequests } = await import("@/lib/rate-limit");
@@ -39,8 +43,17 @@ export const Route = createFileRoute("/api/child-updates/retention")({
             archiveDaysFrom(process.env["CHILD_UPDATES_ARCHIVE_DAYS"]),
           );
           logServerEvent("info", "child_updates.retention.run", { summary });
-          pingHeartbeat("HEARTBEAT_URL_RETENTION", summary.storageFailed === 0);
-          return Response.json({ ok: true, ...summary });
+          const purge = await (
+            supabaseAdmin as unknown as {
+              rpc: (
+                fn: string,
+              ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+            }
+          ).rpc("retention_purge");
+          if (purge.error) logServerError("retention.purge.failed", purge.error);
+          else logServerEvent("info", "retention.purge.run", { purge: purge.data });
+          pingHeartbeat("HEARTBEAT_URL_RETENTION", summary.storageFailed === 0 && !purge.error);
+          return Response.json({ ok: true, ...summary, purge_ok: !purge.error });
         } catch (error) {
           const ref = logServerError("child_updates.retention.failed", error);
           pingHeartbeat("HEARTBEAT_URL_RETENTION", false);

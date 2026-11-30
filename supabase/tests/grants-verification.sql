@@ -237,6 +237,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'published_ui_messages(text)',
     'sponsorship_pay_options(uuid)', -- عملات الدفع لملفٍّ منشور وسعرها المعروض (بلا بيانات طفل)
     'suggest_orphans_for_amount(numeric,uuid,integer)',
+    'submit_safeguarding_report(text,text,text,text)', -- بلاغ حماية طفل: كتابةٌ فقط، تُعيد المعرّف وحده
     'support_catalog(text)',
     'trait_model(text)',
     -- دوالّ مُشغّلات: لا تُستدعى إلا مُشغّلاً، فالتنفيذ المباشر يُرفض
@@ -352,6 +353,9 @@ DECLARE _expected TEXT[] := ARRAY[
     'qualification_concepts|authenticated|SELECT|',
     'qualification_traits|anon|SELECT|',
     'qualification_traits|authenticated|SELECT|',
+    'retention_purge_config|authenticated|SELECT|',
+    'retention_purge_runs|authenticated|SELECT|',
+    'safeguarding_reports|authenticated|SELECT|',
     'source_link_queue|authenticated|SELECT|',
     'sponsorship_payments|authenticated|SELECT|',
     'sponsorships|authenticated|INSERT,SELECT,UPDATE|',
