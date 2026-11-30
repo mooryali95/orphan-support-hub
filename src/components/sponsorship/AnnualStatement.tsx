@@ -267,7 +267,9 @@ export function AnnualStatement({
                           {exactMoney(t.received, t.currency, locale)}
                         </td>
                         <td className="py-2 text-end tabular-nums">
-                          {t.refunded > 0 ? `−${exactMoney(t.refunded, t.currency, locale)}` : "—"}
+                          {t.refunded > 0
+                            ? `−${exactMoney(t.refunded, t.currency, locale)}`
+                            : exactMoney(0, t.currency, locale)}
                         </td>
                         <td className="py-2 text-end font-bold tabular-nums">
                           {exactMoney(t.net, t.currency, locale)}
