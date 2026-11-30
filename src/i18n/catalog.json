@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6205,
+ "count": 6208,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -39340,6 +39340,13 @@
    "hash": "bcfb8f5562db",
    "file": "src/routes/try.decider.lazy.tsx"
   },
+  "routes/try.decider.title.title": {
+   "en": "Decision-maker: interactive demo",
+   "ar": "صاحب القرار: عرض تفاعلي",
+   "kind": "text",
+   "hash": "d4e9d3aa15f4",
+   "file": "src/routes/try.decider.tsx"
+  },
   "routes/try.decider.verified": {
    "en": "of files fully verified",
    "ar": "ملفّات موثّقة كاملاً",
@@ -40064,6 +40071,13 @@
    "hash": "3858fa2d4e65",
    "file": "src/routes/try.office.lazy.tsx"
   },
+  "routes/try.office.title.title": {
+   "en": "Field office: interactive demo",
+   "ar": "المكتب الميداني: عرض تفاعلي",
+   "kind": "text",
+   "hash": "193bd3b87682",
+   "file": "src/routes/try.office.tsx"
+  },
   "routes/try.office.toastNote": {
    "en": "Simulated: on the live platform the decision is logged and the other side is notified",
    "ar": "محاكاة: في الحقيقة يُسجَّل القرار ويُشعَر الطرف الآخر",
@@ -40609,6 +40623,13 @@
    "kind": "text",
    "hash": "d24586b42771",
    "file": "src/routes/try.supervisor.lazy.tsx"
+  },
+  "routes/try.supervisor.title.title": {
+   "en": "Field supervisor: interactive demo",
+   "ar": "المشرف الميداني: عرض تفاعلي",
+   "kind": "text",
+   "hash": "58d0423b064f",
+   "file": "src/routes/try.supervisor.tsx"
   },
   "routes/try.support.pageTitle": {
    "en": "Support from the map · Try the platform",
