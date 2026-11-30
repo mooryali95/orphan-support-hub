@@ -92,7 +92,7 @@ export function TryModePill() {
       <PopoverTrigger
         data-trial-pill
         aria-label={c.pillLabel}
-        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-bridge bg-bridge/10 px-2.5 text-xs font-bold text-bridge-ink hover:bg-bridge/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex min-h-11 max-w-[6.5rem] min-w-0 shrink items-center truncate sm:max-w-none sm:shrink-0 gap-1.5 rounded-full border-[1.5px] border-bridge bg-bridge/10 px-2.5 text-xs font-bold text-bridge-ink hover:bg-bridge/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span
           aria-hidden="true"
@@ -219,7 +219,7 @@ export function TrySubrow({ hidden }: { hidden?: boolean }) {
       aria-label={c.subrow}
       className="border-b border-bridge/30 bg-background print:hidden"
     >
-      <div className="mx-auto flex min-h-11 max-w-6xl items-center gap-3 px-4 text-sm">
+      <div className="mx-auto grid min-h-11 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 text-sm sm:flex sm:gap-3">
         {role ? <TryRoleChip role={role} /> : <TryJourneyRail className="min-w-0 flex-1" />}
         {/* on phones the one button already sits in the header row (TryCompactBar) */}
         <span className="hidden sm:contents">

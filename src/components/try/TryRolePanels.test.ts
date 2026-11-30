@@ -22,20 +22,18 @@ describe("trial role panels", () => {
     );
   });
 
-  it("the merged notice collapses on phones and keeps the hall sample wording", () => {
+  it("the merged notice is one sentence with the live-platform note folded away", () => {
     const h = src("components/try/TryRoleHeader.tsx");
-    expect(h).toMatch(/<details className=\{`group sm:hidden/);
-    expect(h).toContain('sample: "بيانات نموذجية"');
-    expect(h).toContain('sample: "Sample data"');
-    const live = src("lib/hall/live.ts");
-    expect(live).toContain('sample: "بيانات نموذجية"');
+    expect(h).toMatch(/<details[^>]*data-try-real/);
+    expect(h).toContain("بياناتٌ نموذجية");
+    expect(h).toContain("Sample data");
   });
 
   it("KPI rows carry one sample label and use red for overdue only", () => {
     const tiles = src("components/admin/today/TodayTiles.tsx");
-    expect(tiles.match(/<SampleTag>/g)).toHaveLength(1);
-    expect(tiles.match(/text-destructive/g)).toHaveLength(1);
-    expect(tiles).toMatch(/age: "overdue" \}\),\s*\/\/[^\n]*\n\s*tone: "text-destructive"/);
+    // tiles: neutral numbers, a red dot on overdue only, "Simulated" inside each tile in demo
+    expect(tiles.match(/bg-destructive/g)).toHaveLength(1);
+    expect(tiles).toMatch(/age: "overdue" \}\),\s*\/\/[^\n]*\n\s*tone: "bg-destructive"/);
     const strip = src("components/admin/today/CountryTodayStrip.tsx");
     expect(strip.match(/<SampleTag>/g)).toHaveLength(1);
     expect(strip.match(/text-destructive/g)).toHaveLength(1);

@@ -10689,10 +10689,10 @@
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.tiles.sample": {
-   "en": "Sample data",
-   "ar": "بيانات نموذجية",
+   "en": "Simulated",
+   "ar": "محاكاة",
    "kind": "text",
-   "hash": "2d11ccdc687f",
+   "hash": "51f2358848e1",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.tiles.transfers": {

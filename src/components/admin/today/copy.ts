@@ -137,7 +137,7 @@ export const TODAY_COPY = defineCopy("components/admin/today", {
       flagged: "تعارضاتٌ حرجة مفتوحة",
       overdue: "تجاوز مهلته",
       transfers: "تحويلاتٌ تنتظر المطابقة",
-      sample: "بيانات نموذجية",
+      sample: "محاكاة",
     },
     fullScreen: {
       orphan: "مراجعة ملفّات الأطفال",
@@ -270,7 +270,7 @@ export const TODAY_COPY = defineCopy("components/admin/today", {
       flagged: "Open critical conflicts",
       overdue: "Overdue",
       transfers: "Transfers awaiting match",
-      sample: "Sample data",
+      sample: "Simulated",
     },
     fullScreen: {
       orphan: "Child file review",
