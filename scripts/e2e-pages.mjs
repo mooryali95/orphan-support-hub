@@ -21,6 +21,26 @@ export const TRIAL_PAGES = [
 export const trialPages = (env = process.env) =>
   env.E2E_TRIAL === "0" || !existsSync("trial.manifest.json") ? [] : TRIAL_PAGES;
 
+/**
+ * مصفوفة الأدوار الخمسة للّقطات. بمفتاح Supabase محلّي (E2E_ROLES=1) تُصوَّر
+ * الشاشات الحقيقية بجلسات مزروعة؛ وبلا مفتاح تُصوَّر نظائرها في /try ما دام وضع
+ * التجربة قائماً، فلا تخلو اللقطات من أيّ دور.
+ */
+export const ROLE_MATRIX = [
+  { key: "supporter", real: "sponsor", trial: "/try/account" },
+  { key: "country_supervisor", real: "lk_supervisor", trial: "/try/supervisor" },
+  { key: "data_entry", real: "lk_data_entry", trial: "/try/country" },
+  { key: "viewer", real: "pk_viewer", trial: "/try/office" },
+  { key: "admin", real: "admin", trial: "/try/admin" },
+];
+
+/** نظائر /try لكلّ دور حين لا مفتاح: [{ key, path }]. */
+export function trialRoleVisits(env = process.env) {
+  const live = env.E2E_ROLES === "1" && (env.SUPABASE_PUBLISHABLE_KEY ?? env.SUPABASE_ANON_KEY);
+  if (live || trialPages(env).length === 0) return [];
+  return ROLE_MATRIX.map((r) => ({ key: `try-${r.key}`, path: r.trial }));
+}
+
 /** جلسةٌ لكلّ دور: { key, path, storageKey, session }، أو [] إن لم يُطلب. */
 export async function roleSessions(env = process.env) {
   if (env.E2E_ROLES !== "1") return [];
