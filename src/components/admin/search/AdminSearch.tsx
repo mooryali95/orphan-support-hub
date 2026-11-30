@@ -18,10 +18,10 @@ import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/admin/search", {
   ar: {
-    field: "ابحث في الإدارة",
+    fieldAll: "ابحث في كل الملفات",
+    fieldCountry: "ابحث في ملفات دولتك",
     placeholder: "رمز طفل أو اسمه، بريد كافل، مرجع تحويل…",
     title: "بحثٌ في الإدارة",
-    countryField: "ابحث في ملفات دولتك",
     countryTitle: "بحثٌ في ملفات دولتك",
     hint: "أطفال، وكفلاء، وكفالات، وتحويلات، بنطاق صلاحيتك. الأسهم للتنقّل وEnter للفتح.",
     short: "اكتب حرفين على الأقلّ.",
@@ -38,10 +38,10 @@ const COPY = defineCopy("components/admin/search", {
     ref: "مرجع",
   },
   en: {
-    field: "Search administration",
+    fieldAll: "Search all files",
+    fieldCountry: "Search your country's files",
     placeholder: "Child code or name, sponsor email, transfer reference…",
     title: "Search administration",
-    countryField: "Search your country's files",
     countryTitle: "Search your country's files",
     hint: "Children, sponsors, sponsorships and transfers, within your access. Arrow keys to move, Enter to open.",
     short: "Type at least two characters.",
@@ -60,13 +60,25 @@ const COPY = defineCopy("components/admin/search", {
 });
 
 /** The field and dialog names for a scope: the whole administration, or one country's files. */
+/** نطاق البحث كما يراه صاحبه: الإدارة كل الملفات، وفريق الدولة ملفات دوله وحدها. */
+export type SearchScope = "all" | "country";
+
+/** عنوان الحقل بحسب الدور، فلا يُوعَد فريق الدولة بما لا يصله ولا تُضيَّق الإدارة. */
+export function searchFieldLabel(
+  t: { fieldAll: string; fieldCountry: string },
+  scope: SearchScope,
+): string {
+  return scope === "all" ? t.fieldAll : t.fieldCountry;
+}
+
 export function searchLabels(
-  t: { field: string; title: string; countryField: string; countryTitle: string },
-  scope: "admin" | "country",
+  t: { fieldAll: string; fieldCountry: string; title: string; countryTitle: string },
+  scope: SearchScope,
 ) {
-  return scope === "country"
-    ? { field: t.countryField, title: t.countryTitle }
-    : { field: t.field, title: t.title };
+  return {
+    field: searchFieldLabel(t, scope),
+    title: scope === "country" ? t.countryTitle : t.title,
+  };
 }
 
 const ICONS = { child: Baby, sponsor: UserRound, sponsorship: HandHeart, transfer: Banknote };
@@ -78,11 +90,11 @@ const ICONS = { child: Baby, sponsor: UserRound, sponsorship: HandHeart, transfe
  */
 export function AdminSearch({
   onPick,
-  scope = "admin",
+  scope = "all",
 }: {
   onPick: (hit: SearchHit) => void;
   /** `country`: a country team searches its own country's files, so the label says so. */
-  scope?: "admin" | "country";
+  scope?: SearchScope;
 }) {
   const t = useCopy(COPY);
   const label = searchLabels(t, scope);
@@ -131,13 +143,7 @@ export function AdminSearch({
   );
 }
 
-function Panel({
-  onPick,
-  scope,
-}: {
-  onPick: (hit: SearchHit) => void;
-  scope: "admin" | "country";
-}) {
+function Panel({ onPick, scope }: { onPick: (hit: SearchHit) => void; scope: SearchScope }) {
   const t = useCopy(COPY);
   const label = searchLabels(t, scope);
   const locale = useLocale();

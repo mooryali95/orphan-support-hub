@@ -22,8 +22,8 @@ export const WAMY_PRESENCE: PresenceCountry[] = [
         en: "Riyadh",
       },
       type: {
-        ar: "المقر الرئيسي — الأمانة العامة",
-        en: "Headquarters — General Secretariat",
+        ar: "المقر الرئيسي · الأمانة العامة",
+        en: "Headquarters · General Secretariat",
       },
       activity: {
         ar: "حفل الإفطار السنوي بحضور الأمين العام (فبراير 2026)",
@@ -464,8 +464,8 @@ export const WAMY_PRESENCE: PresenceCountry[] = [
       status: "field",
       city: null,
       type: {
-        ar: "نشاط ميداني — المكتب غير مؤكد",
-        en: "Field activity — office not confirmed",
+        ar: "نشاط ميداني · المكتب غير مؤكد",
+        en: "Field activity · office not confirmed",
       },
       activity: {
         ar: "ضمن دول برنامج إفطار الصائم (مارس 2025)",
@@ -484,8 +484,8 @@ export const WAMY_PRESENCE: PresenceCountry[] = [
       status: "field",
       city: null,
       type: {
-        ar: "نشاط ميداني — المكتب غير مؤكد",
-        en: "Field activity — office not confirmed",
+        ar: "نشاط ميداني · المكتب غير مؤكد",
+        en: "Field activity · office not confirmed",
       },
       activity: {
         ar: "ضمن دول برنامج إفطار الصائم (مارس 2025)",
@@ -504,8 +504,8 @@ export const WAMY_PRESENCE: PresenceCountry[] = [
       status: "field",
       city: null,
       type: {
-        ar: "نشاط ميداني — المكتب غير مؤكد",
-        en: "Field activity — office not confirmed",
+        ar: "نشاط ميداني · المكتب غير مؤكد",
+        en: "Field activity · office not confirmed",
       },
       activity: {
         ar: "أول برنامج غمرٍ لغوي لخريجي أقسام العربية (نحو يناير 2026)",
@@ -524,8 +524,8 @@ export const WAMY_PRESENCE: PresenceCountry[] = [
       status: "field",
       city: null,
       type: {
-        ar: "نشاط ميداني — المكتب غير مؤكد",
-        en: "Field activity — office not confirmed",
+        ar: "نشاط ميداني · المكتب غير مؤكد",
+        en: "Field activity · office not confirmed",
       },
       activity: {
         ar: "اختتام القافلة الجراحية الثانية بـ440 عملية (سبتمبر 2026)، والأولى في جيجيغا (أغسطس 2025)",
@@ -544,8 +544,8 @@ export const WAMY_PRESENCE: PresenceCountry[] = [
       status: "field",
       city: null,
       type: {
-        ar: "نشاط ميداني — المكتب غير مؤكد",
-        en: "Field activity — office not confirmed",
+        ar: "نشاط ميداني · المكتب غير مؤكد",
+        en: "Field activity · office not confirmed",
       },
       activity: {
         ar: "القافلة الجراحية السابعة في جزيرة بمبا (نحو 250 عملية)",
@@ -564,8 +564,8 @@ export const WAMY_PRESENCE: PresenceCountry[] = [
       status: "field",
       city: null,
       type: {
-        ar: "نشاط ميداني وشراكة — المكتب غير مؤكد",
-        en: "Field activity and partnership — office not confirmed",
+        ar: "نشاط ميداني وشراكة · المكتب غير مؤكد",
+        en: "Field activity and partnership · office not confirmed",
       },
       activity: {
         ar: "مذكرة تفاهم مع المجلس الأعلى للشؤون الإسلامية في رواندا (أبريل 2025)",
@@ -584,8 +584,8 @@ export const WAMY_PRESENCE: PresenceCountry[] = [
       status: "field",
       city: null,
       type: {
-        ar: "نشاط ميداني عبر شريك — المكتب غير مؤكد",
-        en: "Field activity through a partner — office not confirmed",
+        ar: "نشاط ميداني عبر شريك · المكتب غير مؤكد",
+        en: "Field activity through a partner · office not confirmed",
       },
       activity: {
         ar: "مشروع الحقيبة المدرسية (أبريل 2026)",

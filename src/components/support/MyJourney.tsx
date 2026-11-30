@@ -70,7 +70,7 @@ export function MyJourney({ limit = 5, className = "" }: { limit?: number; class
   const items: TimelineItem[] = feed.map((f, i) => ({
     id: `${f.type}-${f.at}-${i}`,
     at: f.at,
-    title: [eventLabel(f.type, locale), isolate(f.orphan)].filter(Boolean).join(" — "),
+    title: [eventLabel(f.type, locale), isolate(f.orphan)].filter(Boolean).join(" · "),
     text: f.kind === "timeline" ? null : f.text,
     icon: ICONS[f.type]?.icon ?? Sparkles,
     tone: ICONS[f.type]?.tone ?? "muted",

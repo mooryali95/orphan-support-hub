@@ -200,7 +200,7 @@ export const GROUPS: Array<{
 
 /** ملفّ يتيمٍ مثاليّ — اسمٌ مستعار، ولا صورة ولا موقع. */
 export const ORPHAN_FILE = {
-  pseudonym: t("«ب. ن.» — 12 سنة", "“B. N.” — 12 years"),
+  pseudonym: t("«ب. ن.» · 12 سنة", "“B. N.” · 12 years"),
   code: "DEMO-AL-0007",
   group: "demo-g-tirana-1",
   stage: t("المرحلة الثانية · التطبيق", "Stage two · practice"),
@@ -224,7 +224,7 @@ export const ORPHAN_FILE = {
     { done: true, name: t("القياس القبلي", "Baseline measurement") },
     {
       done: true,
-      name: t("مفهوم «النيّة المثمرة» — 6 جلسات", "“Fruitful intention” — 6 sessions"),
+      name: t("مفهوم «النيّة المثمرة» · 6 جلسات", "“Fruitful intention” · 6 sessions"),
     },
     { done: true, name: t("مشروع المجموعة", "Group project") },
     { done: false, name: t("القياس البعدي", "Follow-up measurement") },
@@ -269,7 +269,7 @@ export const CYCLE: CycleStep[] = [
     title: t("تبرّعٌ لمجموعة تيرانا", "A donation to the Tirana group"),
     text: t(
       "داعمٌ يختار «تبرّع تأهيل» لمجموعة تيرانا: {amount}. يُحصَّل ويُقيَّد بفاتورته.",
-      "A supporter chooses a qualification donation for the Tirana group: {amount} — collected and invoiced.",
+      "A supporter chooses a qualification donation for the Tirana group: {amount}, collected and invoiced.",
     ),
     support: { amount: 5000, lines: 0 },
     ops: O0,
@@ -328,8 +328,8 @@ export const CYCLE: CycleStep[] = [
     ring: "decision",
     title: t("والقرار يعود إلى الميدان", "And the decision returns to the field"),
     text: t(
-      "تضيق الفجوة، فيُقرَّر: حملةٌ لتيرانا ومجموعةٌ جديدة — تظهر في الدعم بابًا، وفي التشغيل مجموعة.",
-      "The gap narrows; the decision: a Tirana campaign and a new group — a door in support, a group in operations.",
+      "تضيق الفجوة، فيُقرَّر: حملةٌ لتيرانا ومجموعةٌ جديدة، تظهر في الدعم بابًا، وفي التشغيل مجموعة.",
+      "The gap narrows; the decision: a Tirana campaign and a new group, a door in support, a group in operations.",
     ),
     support: { amount: 5000, lines: 3 },
     ops: { sessions: 6, trait: 19.4 },
@@ -356,8 +356,8 @@ export const MONEY: MoneyStage[] = [
     who: t("الداعم", "Supporter"),
     title: t("يختار أثره ومكانه", "Chooses impact and place"),
     text: t(
-      "تأهيل، أو كفالة، أو تبرّع عيني — لمجموعةٍ أو طفلٍ أو مدينة، بالعملة المحلية للمكان.",
-      "Qualification, sponsorship or in-kind — for a group, a child or a city, in the place's currency.",
+      "تأهيل، أو كفالة، أو تبرّع عيني، لمجموعةٍ أو طفلٍ أو مدينة، بالعملة المحلية للمكان.",
+      "Qualification, sponsorship or in-kind, for a group, a child or a city, in the place's currency.",
     ),
     record: t(
       "تعهّد أو كفالة «بانتظار الدفع» بمفتاح تكرار",
@@ -384,8 +384,8 @@ export const MONEY: MoneyStage[] = [
     who: t("حساب الندوة", "WAMY account"),
     title: t("أين يصل المال", "Where the money lands"),
     text: t(
-      "في الحساب البنكي للندوة وحده — لا في حساب المنصّة ولا الجهة. Creem يحوّل صافي التحصيلات دوريًا، والتحويل البنكي يصل مباشرةً.",
-      "In WAMY's bank account only — never the platform's or a partner's. Creem pays out net collections periodically; transfers arrive directly.",
+      "في الحساب البنكي للندوة وحده، لا في حساب المنصّة ولا الجهة. Creem يحوّل صافي التحصيلات دوريًا، والتحويل البنكي يصل مباشرةً.",
+      "In WAMY's bank account only, never the platform's or a partner's. Creem pays out net collections periodically; transfers arrive directly.",
     ),
     record: t(
       "فاتورة INV-السنة-الرقم بلا ثغرات، والرسوم والصافي",
@@ -398,8 +398,8 @@ export const MONEY: MoneyStage[] = [
     who: t("الإدارة", "Administration"),
     title: t("التخصيص", "Allocation"),
     text: t(
-      "يُنسب كلّ مبلغٍ إلى غرضه: مجموعة تيرانا 1، أو طفلٌ بعينه، أو مدينة — ويظهر في سجلّ الكفالة شهرًا بشهر.",
-      "Every amount is bound to its purpose — Tirana group 1, a named child, or a city — and shows month by month in the ledger.",
+      "يُنسب كلّ مبلغٍ إلى غرضه: مجموعة تيرانا 1، أو طفلٌ بعينه، أو مدينة، ويظهر في سجلّ الكفالة شهرًا بشهر.",
+      "Every amount is bound to its purpose, Tirana group 1, a named child, or a city, and shows month by month in the ledger.",
     ),
     record: t(
       "سجلّ الكفالة: المستحقّ والمدفوع لكلّ شهر",
@@ -412,8 +412,8 @@ export const MONEY: MoneyStage[] = [
     who: t("مكتب ألبانيا", "Albania office"),
     title: t("الصرف إلى الميدان", "Disbursement to the field"),
     text: t(
-      "تحويلٌ شهري من حساب الندوة إلى مكتب ألبانيا باليورو، لفترةٍ محدّدة — ويصل الآن عبر سجلّ الصرف، ولاحقًا يتسلّمه التشغيل آليًا.",
-      "A monthly transfer from WAMY to the Albania office in EUR for a set period — through the disbursement record today, received by operations automatically later.",
+      "تحويلٌ شهري من حساب الندوة إلى مكتب ألبانيا باليورو، لفترةٍ محدّدة، ويصل الآن عبر سجلّ الصرف، ولاحقًا يتسلّمه التشغيل آليًا.",
+      "A monthly transfer from WAMY to the Albania office in EUR for a set period, through the disbursement record today, received by operations automatically later.",
     ),
     record: t(
       "صرفٌ بفترته ومبلغه وعملته، وكلّ تعديلٍ عليه في الأثر",
@@ -426,8 +426,8 @@ export const MONEY: MoneyStage[] = [
     who: t("المشرف والمجموعة", "Supervisor & group"),
     title: t("التسليم بإثبات", "Delivery with proof"),
     text: t(
-      "يُصرف على الجلسات والمستلزمات، ويُرفع مستند الوصول إلى الخزنة الخاصة فيُجمَّد ببصمته — لا يُستبدل ولا يُحذف.",
-      "Spent on sessions and supplies; the delivery document goes to the private vault and is frozen by its fingerprint — never replaced or deleted.",
+      "يُصرف على الجلسات والمستلزمات، ويُرفع مستند الوصول إلى الخزنة الخاصة فيُجمَّد ببصمته، لا يُستبدل ولا يُحذف.",
+      "Spent on sessions and supplies; the delivery document goes to the private vault and is frozen by its fingerprint, never replaced or deleted.",
     ),
     record: t(
       "تأكيد الوصول مع بصمة الملفّ (eTag)",
@@ -440,7 +440,7 @@ export const MONEY: MoneyStage[] = [
     who: t("الداعم والقرار", "Supporter & decision"),
     title: t("الأثر يعود", "The impact returns"),
     text: t(
-      "إيصالٌ شهري ببصمةٍ يمكن التحقّق منها، وأثرٌ من التشغيل (الجلسات والقياس) — ومجموعٌ يصل لوحة القرار.",
+      "إيصالٌ شهري ببصمةٍ يمكن التحقّق منها، وأثرٌ من التشغيل (الجلسات والقياس)، ومجموعٌ يصل لوحة القرار.",
       "A monthly receipt with a verifiable fingerprint, impact from operations (sessions and measurement), and an aggregate on the decision board.",
     ),
     record: t(

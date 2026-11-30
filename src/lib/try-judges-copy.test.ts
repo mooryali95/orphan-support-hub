@@ -62,15 +62,15 @@ describe("platform judges phase 3: copy and brand", () => {
 
   it("a country team's search says it searches its country's files", () => {
     const t = {
-      field: "Search administration",
+      fieldAll: "Search all files",
+      fieldCountry: "Search your country's files",
       title: "Search administration",
-      countryField: "Search your country's files",
       countryTitle: "Search your country's files",
     };
     expect(searchLabels(t, "country").field).toBe("Search your country's files");
-    expect(searchLabels(t, "admin").field).toBe("Search administration");
+    expect(searchLabels(t, "all").field).toBe("Search all files");
     expect(read("src/routes/_authenticated/country-data.tsx")).toMatch(
-      /AdminSearch scope="country"/,
+      /AdminSearch\s+scope=\{res\.data\.admin \? "all" : "country"\}/,
     );
   });
 

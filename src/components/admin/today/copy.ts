@@ -124,12 +124,12 @@ export const TODAY_COPY = defineCopy("components/admin/today", {
     linkHint: "الربط يختار ملفّاً من المرشّحين أو يُنشئ ملفّاً من سجلّ الندوة: يتمّ في درج الدولة.",
     help: "اختصارات لوحة المفاتيح",
     keys: {
-      move: "j / k أو ↓ / ↑ — التنقّل",
-      open: "Enter — افتح البند",
-      settle: "a — احسم (حين يحقّ لك)",
-      reject: "r — ارفض بملاحظة",
-      search: "/ — البحث",
-      help: "? — هذه القائمة",
+      move: "j / k أو ↓ / ↑: التنقّل",
+      open: "Enter: افتح البند",
+      settle: "a: احسم (حين يحقّ لك)",
+      reject: "r: ارفض بملاحظة",
+      search: "/: البحث",
+      help: "?: هذه القائمة",
     },
     tiles: {
       label: "مؤشّرات اليوم",

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6207,
+ "count": 6208,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -9869,13 +9869,6 @@
    "hash": "eff4fe336b96",
    "file": "src/components/admin/review/ReviewQueue.tsx"
   },
-  "components/admin/search.countryField": {
-   "en": "Search your country's files",
-   "ar": "ابحث في ملفات دولتك",
-   "kind": "text",
-   "hash": "8926a38bf70c",
-   "file": "src/components/admin/search/AdminSearch.tsx"
-  },
   "components/admin/search.countryTitle": {
    "en": "Search your country's files",
    "ar": "بحثٌ في ملفات دولتك",
@@ -9890,11 +9883,18 @@
    "hash": "71e1170d5dcd",
    "file": "src/components/admin/search/AdminSearch.tsx"
   },
-  "components/admin/search.field": {
-   "en": "Search administration",
-   "ar": "ابحث في الإدارة",
+  "components/admin/search.fieldAll": {
+   "en": "Search all files",
+   "ar": "ابحث في كل الملفات",
    "kind": "text",
-   "hash": "fe056b153d09",
+   "hash": "d33df9a2a270",
+   "file": "src/components/admin/search/AdminSearch.tsx"
+  },
+  "components/admin/search.fieldCountry": {
+   "en": "Search your country's files",
+   "ar": "ابحث في ملفات دولتك",
+   "kind": "text",
+   "hash": "8926a38bf70c",
    "file": "src/components/admin/search/AdminSearch.tsx"
   },
   "components/admin/search.groups.child": {
@@ -10270,44 +10270,44 @@
   },
   "components/admin/today.keys.help": {
    "en": "?: this list",
-   "ar": "? — هذه القائمة",
+   "ar": "?: هذه القائمة",
    "kind": "text",
-   "hash": "f683a68079a6",
+   "hash": "d60cc64b2610",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.keys.move": {
    "en": "j / k or ↓ / ↑: move",
-   "ar": "j / k أو ↓ / ↑ — التنقّل",
+   "ar": "j / k أو ↓ / ↑: التنقّل",
    "kind": "text",
-   "hash": "462693a894b7",
+   "hash": "3eada7cfce64",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.keys.open": {
    "en": "Enter: open the item",
-   "ar": "Enter — افتح البند",
+   "ar": "Enter: افتح البند",
    "kind": "text",
-   "hash": "9e4fd320fd94",
+   "hash": "d77567c3fa34",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.keys.reject": {
    "en": "r: reject with a note",
-   "ar": "r — ارفض بملاحظة",
+   "ar": "r: ارفض بملاحظة",
    "kind": "text",
-   "hash": "06800898c763",
+   "hash": "8fce7879832d",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.keys.search": {
    "en": "/: search",
-   "ar": "/ — البحث",
+   "ar": "/: البحث",
    "kind": "text",
-   "hash": "cb98a5f3b54d",
+   "hash": "ba91a0426ece",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.keys.settle": {
    "en": "a: settle (when you may)",
-   "ar": "a — احسم (حين يحقّ لك)",
+   "ar": "a: احسم (حين يحقّ لك)",
    "kind": "text",
-   "hash": "0f439ba85255",
+   "hash": "f26b772df543",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.kind": {
@@ -36102,6 +36102,13 @@
    "hash": "033fab7b2826",
    "file": "src/routes/orphans.index.tsx"
   },
+  "routes/orphans.index.leadEmpty": {
+   "en": "No file is published before a WAMY office or field partner documents it and the administration approves it",
+   "ar": "لا يُنشر ملفٌّ قبل أن يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها ثم تعتمده إدارة المنصّة",
+   "kind": "text",
+   "hash": "3f2c3d7e38cf",
+   "file": "src/routes/orphans.index.tsx"
+  },
   "routes/orphans.index.male": {
    "en": "Boy",
    "ar": "ذكر",
@@ -40290,10 +40297,10 @@
    "file": "src/routes/try.pay_.return.tsx"
   },
   "routes/try.pay.simulated": {
-   "en": "Simulated",
-   "ar": "محاكاة",
+   "en": "Sample data, no charge",
+   "ar": "بياناتٌ نموذجية، بلا خصم",
    "kind": "text",
-   "hash": "51f2358848e1",
+   "hash": "ead78367498b",
    "file": "src/routes/try.pay.tsx"
   },
   "routes/try.pay.startTrial": {
