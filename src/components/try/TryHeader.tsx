@@ -18,7 +18,7 @@ import { TryRoleChip } from "@/components/try/TryRoleChip";
 import { exitDemo } from "@/lib/demo-mode";
 import { defineCopy, useCopy } from "@/lib/locale";
 import { resetGifts } from "@/lib/try-demo";
-import { roleOf } from "@/lib/try-roles";
+import { isSupporterPath, roleOf } from "@/lib/try-roles";
 import { resetTrialSession } from "@/lib/try-store";
 import { resetPledges } from "@/lib/try-support";
 
@@ -175,6 +175,8 @@ export function TrySubrow({ hidden }: { hidden?: boolean }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const role = roleOf(path);
   if (hidden) return null;
+  const rail = isSupporterPath(path);
+  if (!role && !rail) return null;
   return (
     <div
       data-try-subrow

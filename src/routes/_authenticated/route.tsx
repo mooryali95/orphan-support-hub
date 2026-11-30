@@ -21,13 +21,17 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async ({ location }) => {
     // الوضع التجريبي: «أثري» هو أثر التجربة. المخرج إلى الرحلة الحقيقية يُنهي الوضع أوّلاً
     // (TryShell وأزرار «الرحلة الحقيقية»)، فلا يُحجب داعمٌ حقيقي عن لوحته.
+    // الزائر غير المسجّل يذهب إلى الدخول أوّلاً، لا إلى التجربة (علمٌ باقٍ لا يحوّل أحداً إلى /try).
+    const { data, error } = await supabase.auth.getUser();
+    // الرابط المحمي يحفظ وجهته (UX-09): بعد الدخول يعود إليها لا إلى اللوحة.
+    if (error || !data.user) {
+      if (isDemoSession()) exitDemo();
+      throw redirect({ to: "/auth", search: { redirect: location.href } });
+    }
     if (location.pathname === "/dashboard" && isDemoSession())
       throw redirect({ to: trialRoute("/try/impact") });
     // بوابات الفريق والإدارة حقيقيةٌ دائماً: علمٌ تجريبي باقٍ في التبويب لا يعرض لموظّفٍ بيانات عيّنة.
     if (isDemoSession()) exitDemo();
-    const { data, error } = await supabase.auth.getUser();
-    // الرابط المحمي يحفظ وجهته (UX-09): بعد الدخول يعود إليها لا إلى اللوحة.
-    if (error || !data.user) throw redirect({ to: "/auth", search: { redirect: location.href } });
 
     const { data: roleRows } = await supabase
       .from("user_roles")
