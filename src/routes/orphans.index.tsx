@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
 import { CountryPicker } from "@/components/geo/CountryPicker";
 import { countryName, resolveCountry } from "@/lib/countries";
 import { findCountry, geoQuery } from "@/lib/geo";
+import { getFocusCountries } from "@/lib/focus-countries.functions";
+import { onlyFocus } from "@/lib/focus-filter";
 import { arCount, COUNTRIES, FILES } from "@/lib/plural";
 import { brandFor, pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
@@ -31,6 +33,13 @@ import { DemoChildCard } from "@/components/DemoChildCard";
 const optionsQuery = queryOptions({
   queryKey: ["orphan-filter-options"],
   queryFn: () => getFilterOptions(),
+});
+
+// الوضع الحقيقي يعرض الدول الأساسية وحدها (`countries.live_focus`)، لا شبكة التجربة.
+const focusQuery = queryOptions({
+  queryKey: ["focus-countries"],
+  queryFn: () => getFocusCountries(),
+  staleTime: 5 * 60_000,
 });
 
 const firstPageQuery = queryOptions({
@@ -264,6 +273,7 @@ function RealOrphansPage() {
   const { data: options } = useQuery(optionsQuery);
   // البلد والمنطقة من مصدر الجغرافيا الواحد — ما تُظهره الخريطة يجده الدليل.
   const { data: geo } = useQuery(geoQuery);
+  const { data: focus = [] } = useQuery(focusQuery);
   // المجموعات من كتالوج الدعم العامّ: اسمٌ ومنطقة وعدد، بلا مشرف ولا أسماء.
   const { data: catalog } = useQuery({
     queryKey: ["support-catalog"],
@@ -334,7 +344,7 @@ function RealOrphansPage() {
   });
 
   const shown = pristine ? first : (result ?? first);
-  const rows = shown.rows;
+  const rows = onlyFocus(shown.rows, focus, (r) => r.country);
   /* the server answered with an error (unreachable database, too many requests): not "no results" */
   const failed = !DEMO_MODE && Boolean(shown.error);
   const queryClient = useQueryClient();
@@ -417,16 +427,17 @@ function RealOrphansPage() {
   }
 
   const fromGeo = !!geo?.available;
-  const countries = fromGeo ? geo.countries.map((c) => c.value) : (options?.countries ?? []);
+  const focusGeo = fromGeo ? onlyFocus(geo.countries, focus, (c) => c.value) : [];
+  const countries = fromGeo
+    ? focusGeo.map((c) => c.value)
+    : onlyFocus(options?.countries ?? [], focus, (v) => v);
   const countryCounts = fromGeo
-    ? Object.fromEntries(
-        geo.countries.filter((c) => c.total != null).map((c) => [c.value, c.total!]),
-      )
+    ? Object.fromEntries(focusGeo.filter((c) => c.total != null).map((c) => [c.value, c.total!]))
     : undefined;
   // المناطق تتبع الدولة المختارة؛ وبلا دولة: كلّ المناطق.
   const geoCountry = findCountry(geo, sp.country);
   const regions = fromGeo
-    ? (geoCountry ? [geoCountry] : geo.countries).flatMap((c) => c.regions.map((r) => r.value))
+    ? (geoCountry ? [geoCountry] : focusGeo).flatMap((c) => c.regions.map((r) => r.value))
     : (options?.regions ?? []);
 
   return (
