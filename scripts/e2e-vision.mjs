@@ -38,7 +38,8 @@ const PAGES = [
 ];
 // ميزانية الأداء: ما يُنزَّل من JS وCSS مضغوطاً لكلّ صفحة (اليوم نحو 360–383KB).
 // رُفعت من 380 إلى 385 بعد مساعد «سؤالي» (تنسيقاته في CSS المشتركة).
-const BUDGET_KB = Number(process.env.VISION_BUDGET_KB ?? 385);
+// ثم إلى 387 مع رموز المرحلة الأولى (warning/info والكثافة والحركة) في CSS المشتركة (~0.5KB).
+const BUDGET_KB = Number(process.env.VISION_BUDGET_KB ?? 387);
 // قاعة الأثر تحمّل three.js والمعالجة السينمائية كسولاً عند فتحها وحدها.
 const HALL_KB = Number(process.env.HALL_BUDGET_KB ?? 900);
 // `/vision/hall` رابطٌ قديم يُحوَّل إلى `/hall`: يُوزن بميزانيتها، فلا يفلت من الوزن.

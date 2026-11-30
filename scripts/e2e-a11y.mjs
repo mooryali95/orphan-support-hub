@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+// فحص الوصول والتباين (axe-core، WCAG 2.1 A/AA) على المسارات الحقيقية الأساسية،
+// في أربعة مظاهر: فاتح، وداكن (كعكة kh_theme)، وتباينٍ عالٍ (prefers-contrast:
+// more)، وألوانٍ قسرية (forced-colors). يعمل على ناتج البناء كما في الإنتاج:
+//
+//   npx vite build && (node scripts/serve-worker.mjs &) && npm run test:a11y
+//   BASE_URL=https://… node scripts/e2e-a11y.mjs     # على نشرٍ قائم
+//
+// يفشل على المخالفات الخطيرة والحرجة (serious, critical)؛ الأخفّ تُطبع تنبيهاً.
+// Playwright وaxe-core خارج package.json كما في e2e-vision (NODE_PATH في CI).
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const axeSrc = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
+
+const BASE = process.env.BASE_URL ?? "http://127.0.0.1:4173";
+// مسارات حقيقية لا تجريبية (لا /try): الواجهة العامة والدخول والرؤية والقاعة.
+const PAGES = (
+  process.env.A11Y_PAGES ??
+  "/,/orphans,/how-it-works,/organizations,/legal/faq,/legal/privacy,/legal/terms,/auth,/vision,/hall"
+).split(",");
+const MODES = [
+  { name: "light", theme: "light", media: {} },
+  { name: "dark", theme: "dark", media: { colorScheme: "dark" } },
+  { name: "contrast", theme: "light", media: { contrast: "more" } },
+  // الألوان القسرية: النظام يفرض ألوان النصّ والخلفية، وaxe يقيس الألوان المؤلَّفة
+  // لا المفروضة فيخطئ في التباين؛ فتُفحص هنا البنية والأسماء والتركيز وحدها.
+  {
+    name: "forced",
+    theme: "light",
+    media: { contrast: "more", forcedColors: "active" },
+    skip: ["color-contrast"],
+  },
+];
+const BLOCKING = new Set(["serious", "critical"]);
+
+const failures = [];
+const warnings = [];
+const browser = await chromium.launch();
+
+for (const mode of MODES)
+  for (const lang of ["ar", "en"]) {
+    const ctx = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      locale: lang,
+      reducedMotion: "reduce",
+      // لحقن axe وحده: سياسة الإنتاج تمنع السكربت المضمَّن بلا nonce.
+      bypassCSP: true,
+      ...mode.media,
+    });
+    const host = new URL(BASE).hostname;
+    await ctx.addCookies([
+      { name: "kh_theme", value: mode.theme, domain: host, path: "/" },
+      { name: "kh_lang", value: lang, domain: host, path: "/" },
+    ]);
+    const page = await ctx.newPage();
+    for (const path of PAGES) {
+      const where = `${mode.name} ${lang} ${path}`;
+      try {
+        const res = await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
+        if (!res || res.status() >= 500) {
+          failures.push(`${where}: HTTP ${res?.status()}`);
+          continue;
+        }
+        // بعد انتهاء حركات الظهور: axe يقيس التباين على الشفافية الوسيطة فيخطئ.
+        await page.waitForTimeout(1200);
+        await page.addScriptTag({ content: axeSrc });
+        const v = await page.evaluate(
+          async (skip) =>
+            // eslint-disable-next-line no-undef
+            (
+              await axe.run(document, {
+                runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+                preload: false,
+                rules: Object.fromEntries(skip.map((id) => [id, { enabled: false }])),
+              })
+            ).violations.map((x) => ({
+              id: x.id,
+              impact: x.impact,
+              n: x.nodes.length,
+              target: String(x.nodes[0]?.target ?? ""),
+              summary: (x.nodes[0]?.failureSummary ?? "").split("\n").slice(1, 2).join(" "),
+            })),
+          mode.skip ?? [],
+        );
+        for (const x of v) {
+          const line = `${where}: ${x.id}[${x.impact}](${x.n}) ${x.target} ${x.summary}`;
+          (BLOCKING.has(x.impact) ? failures : warnings).push(line);
+        }
+        console.log(`  ${v.some((x) => BLOCKING.has(x.impact)) ? "✗" : "✓"} ${where}`);
+      } catch (e) {
+        failures.push(`${where}: ${String(e.message).slice(0, 160)}`);
+      }
+    }
+    await ctx.close();
+  }
+
+await browser.close();
+for (const w of warnings) console.warn(`! ${w}`);
+if (failures.length) {
+  console.error(`\n✗ ${failures.length} مخالفة وصولٍ خطيرة:`);
+  for (const f of failures) console.error(`  - ${f}`);
+  process.exit(1);
+}
+console.log(`\n✓ الوصول والتباين: ${PAGES.length} مسارات × ${MODES.length} مظاهر × لغتان`);
