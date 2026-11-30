@@ -103,9 +103,9 @@ export function MfaRequiredNotice() {
   return (
     <div
       role="status"
-      className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-700 dark:bg-amber-950/40"
+      className="flex items-start gap-3 rounded-2xl border border-gold-line bg-gold-soft p-4 text-sm"
     >
-      <ShieldAlert className="mt-0.5 size-5 shrink-0 text-amber-700" aria-hidden="true" />
+      <ShieldAlert className="mt-0.5 size-5 shrink-0 text-gold-ink" aria-hidden="true" />
       <div>
         <p className="font-bold">{c.noticeTitle}</p>
         <p className="text-muted-foreground mt-1">{c.noticeText}</p>
