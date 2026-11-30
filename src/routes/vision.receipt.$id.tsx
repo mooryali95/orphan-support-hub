@@ -54,6 +54,9 @@ const COPY = defineCopy("routes/vision.receipt", {
     fpNote: "تُحسب من رقم الفاتورة والمبلغ والوجهة والتاريخ؛ أيّ تغييرٍ فيها يغيّر البصمة.",
     pending: "التحويل بانتظار المطابقة، ويصدر الإيصال بعدها.",
     missing: "لم نجد هذا التبرّع في بيئتك التجريبية.",
+    missingWhy:
+      "الإيصالات هنا نماذجُ تُنشأ في متصفّحك حين تتبرّع داخل العرض، ولا تُحفظ على الخادم. لم يُنشأ إيصالٌ بهذا الرقم في هذا المتصفّح بعد.",
+    missingBack: "العودة إلى تبرّعاتي",
     toolbar: "أدوات الإيصال",
     thanks: "جزاك الله خيراً. أثر دعمك يصلك من منصّة التشغيل.",
   },
@@ -79,6 +82,9 @@ const COPY = defineCopy("routes/vision.receipt", {
     fpNote: "Computed from the invoice, amount, destination and date; any change alters it.",
     pending: "The transfer awaits reconciliation; the receipt is issued afterwards.",
     missing: "This donation isn't in your sandbox.",
+    missingWhy:
+      "Receipts here are samples created in your browser when you donate inside the demo; nothing is saved on the server. No receipt with this number exists in this browser yet.",
+    missingBack: "Back to my donations",
     toolbar: "Receipt tools",
     thanks: "Thank you. The impact of your support reaches you from operations.",
   },
@@ -144,9 +150,18 @@ function Receipt() {
         {!ready ? (
           <div className="h-96 animate-pulse" />
         ) : !d ? (
-          <h1 className="p-10 text-center font-sans text-base font-normal text-muted-foreground">
-            {c.missing}
-          </h1>
+          <div className="space-y-3 p-10 text-center">
+            <h1 className="font-sans text-base font-bold">{c.missing}</h1>
+            <p className="text-sm leading-7 text-muted-foreground">{c.missingWhy}</p>
+            <p className="text-xs font-semibold text-wine-ink">{c.watermark}</p>
+            <Link
+              to="/vision/me"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-wine"
+            >
+              <ArrowRight className="size-4 ltr:-scale-x-100" aria-hidden="true" />
+              {c.missingBack}
+            </Link>
+          </div>
         ) : (
           <>
             <header className="flex items-center gap-4 bg-[linear-gradient(135deg,var(--color-wine),var(--color-wine-deep))] p-6 text-ivory print:[print-color-adjust:exact]">

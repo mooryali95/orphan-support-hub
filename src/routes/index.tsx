@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { getPlatformStats } from "@/lib/orphans.functions";
 import { PROGRAM_COPY } from "@/lib/program-copy";
 import { listPrograms, type PublicProgram } from "@/lib/programs.functions";
-import { formatMoney, formatMoneyTotals } from "@/lib/format";
+import { formatMoney, formatMoneyTotals, undash } from "@/lib/format";
 import type { PlatformStats } from "@/lib/orphans.functions";
 import { SampleJourneyPreview } from "@/components/home/SampleJourneyPreview";
 import { TrustLine } from "@/components/brand/TrustLine";
@@ -736,7 +736,7 @@ function HomePage() {
                     >
                       <div className="flex items-start justify-between gap-3">
                         <h4 className="font-bold" lang={lang}>
-                          {text.title}
+                          {undash(text.title)}
                         </h4>
                         {/* the category is a neutral hairline chip; only «بناء أهلية» keeps its green */}
                         <span

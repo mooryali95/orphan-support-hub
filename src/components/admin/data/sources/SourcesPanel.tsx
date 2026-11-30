@@ -2,11 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { MfaRequiredNotice } from "@/components/account/MfaSettings";
 import { lazy, Suspense, useState } from "react";
 import { useDataFn, useDataKey } from "@/lib/data-port";
-import { flagOf } from "@/lib/countries";
+import { flagOf, localCountryName } from "@/lib/countries";
 import { canDo, type CountryAccess } from "@/lib/golden-record";
 import { getDataHealth } from "@/lib/golden-record.functions";
 import { getQueueCounts } from "@/lib/admin-tools.functions";
-import { useCopy } from "@/lib/locale";
+import { useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { Busy, CARD, Failed, NeedsUpdate, SectionHead } from "../shared";
 import { SOURCES_COPY } from "../sources-copy";
@@ -53,6 +53,7 @@ export function SourcesPanel({
   inToday?: boolean;
 }) {
   const c = useCopy(SOURCES_COPY);
+  const locale = useLocale();
   const fetchHealth = useDataFn("golden.health", getDataHealth);
   const health = useQuery({ queryKey: useDataKey(["data-health"]), queryFn: () => fetchHealth() });
   const rows = health.data?.ok ? health.data.data : [];
@@ -155,7 +156,7 @@ export function SourcesPanel({
         <section aria-labelledby="country-work-title" className="space-y-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h4 id="country-work-title" className="text-lg font-bold">
-              {flagOf(selected.code)} {selected.name_ar}
+              {flagOf(selected.code)} {localCountryName(selected.code, selected.name_ar, locale)}
             </h4>
             {!can("approve") && (
               <p role="note" className="text-xs text-muted-foreground">

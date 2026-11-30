@@ -179,3 +179,8 @@ export const ROLE_LABELS: Record<string, string> = {
   care_org: "جهة ميدانية",
   guardian: "ولي أمر",
 };
+
+/** نصٌّ مخزَّن (اسم جهة أو عنوان برنامج) يُعرض بلا شرطة نثرية: « — » و« – » تصيران « · ». */
+export function undash(text: string): string {
+  return text.replace(/ [—–] /g, " · ");
+}
