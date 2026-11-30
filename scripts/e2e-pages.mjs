@@ -71,6 +71,9 @@ export const DEMO_GUARD_TRIAL_PAGES = [
   "/try/impact",
   "/try/statements/2026",
   "/try/sponsorships/gift-sample",
+  "/try/sponsorships/gift-sample/report",
+  "/try/sponsorships/gift-sample/manage",
+  "/try/sponsorships/gift-sample/transfer",
 ];
 export const demoGuardTrialPages = (env = process.env) =>
   trialPages(env).length ? DEMO_GUARD_TRIAL_PAGES : [];
@@ -89,6 +92,10 @@ export const demoGuardProbe = () => {
   return {
     raw: [...hits].slice(0, 5),
     seal: document.querySelectorAll("[data-verified-seal]").length,
+    // a seal inside anything marked as a sample, or on a link into the trial
+    sealInSample: [...document.querySelectorAll("[data-verified-seal]")].filter((el) =>
+      el.closest("[data-sample], [data-sample-chip], [data-home-sample-preview], a[href^='/try']"),
+    ).length,
   };
 };
 

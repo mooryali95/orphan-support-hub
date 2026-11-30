@@ -56,9 +56,10 @@ const SEAL_GUARDS: Record<string, RegExp> = {
   "src/components/sponsorship/SponsorshipJourney.tsx": /"delivered" \? \(\s*<VerifiedSeal/,
   // the trust centre's heading names the seal itself, on no record
   "src/components/admin/trust/TrustCenter.tsx": /<h2[\s\S]*<VerifiedSeal sheen size="md" \/>/,
-  // the trust line explains what the seal means; on a child file it takes that file as its subject
+  // the trust line explains what the seal means; on a child file it takes that file as its subject,
+  // and beside a link into sample data it carries no seal
   "src/components/brand/TrustLine.tsx":
-    /<VerifiedSeal\s+level="primary"\s+size="xs"[^>]*?subject[^>]*\/>\s*\{c\.line\}/,
+    /\{seal && \(\s*<VerifiedSeal\s+level="primary"\s+size="xs"[^>]*?subject[^>]*\/>\s*\)\}\s*\{c\.line\}/,
 };
 
 describe("ختم التوثيق", () => {
