@@ -11,7 +11,7 @@ import { z } from "zod";
 import { CONFIDENTIAL_FIELDS, DRAFT_TTL_MS } from "@/components/intake/intake-draft";
 
 // الأرقام الهندية العربية داخل نطاق التشكيل فتُحذف هنا كما في القاعدة؛ والفارسية تُردّ لاتينية.
-const MARKS = /[ً-ٰـ­​-‏‪-‮⁠-⁩﻿]/g;
+const MARKS = /[\u064B-\u0670\u0640\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
 const FROM =
   "أإآٱةىیکؤئ\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9аеорсухіјАЕОРСУХІЈ";
 const TO = "ااااهييكوي0123456789aeopcyxijAEOPCYXIJ";
