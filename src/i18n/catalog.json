@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6084,
+ "count": 6094,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -15247,6 +15247,76 @@
    "kind": "plural",
    "hash": "3aa77291a732",
    "file": "src/components/matching/SuggestionsPanel.tsx"
+  },
+  "components/mobile/BottomSheet.close": {
+   "en": "Close",
+   "ar": "إغلاق",
+   "kind": "text",
+   "hash": "bb0cef8044c3",
+   "file": "src/components/mobile/BottomSheet.tsx"
+  },
+  "components/mobile/MobileTabBar.nav": {
+   "en": "Main navigation",
+   "ar": "التنقّل الرئيسي",
+   "kind": "text",
+   "hash": "9a0210feb1d5",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.account": {
+   "en": "Account",
+   "ar": "حسابي",
+   "kind": "text",
+   "hash": "3b8abbffe920",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.children": {
+   "en": "Children",
+   "ar": "الأطفال",
+   "kind": "text",
+   "hash": "083c5f480b4f",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.family": {
+   "en": "My family",
+   "ar": "أسرتي",
+   "kind": "text",
+   "hash": "62246368bf3f",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.home": {
+   "en": "Home",
+   "ar": "الرئيسية",
+   "kind": "text",
+   "hash": "349c3dbe2662",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.review": {
+   "en": "Review",
+   "ar": "المراجعة",
+   "kind": "text",
+   "hash": "6752faef0f2c",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.signin": {
+   "en": "Sign in",
+   "ar": "الدخول",
+   "kind": "text",
+   "hash": "7101a259dc67",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.support": {
+   "en": "Support",
+   "ar": "ادعم",
+   "kind": "text",
+   "hash": "81bb0b6bce39",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.today": {
+   "en": "Today",
+   "ar": "اليوم",
+   "kind": "text",
+   "hash": "565dc525e754",
+   "file": "src/components/mobile/MobileTabBar.tsx"
   },
   "components/offices/OfficeChecklist.admin": {
    "en": "Administration",

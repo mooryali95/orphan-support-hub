@@ -1,0 +1,102 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import {
+  Baby,
+  ClipboardCheck,
+  HandHeart,
+  Home,
+  LogIn,
+  Sun,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+
+import { useAuth } from "@/hooks/useAuth";
+import { defineCopy, useCopy } from "@/lib/locale";
+import { activeTab, showsTabBar, tabsForRoles, type TabKey } from "@/lib/mobile-tabs";
+import { cn } from "@/lib/utils";
+
+const COPY = defineCopy("components/mobile/MobileTabBar", {
+  ar: {
+    nav: "التنقّل الرئيسي",
+    tabs: {
+      home: "الرئيسية",
+      children: "الأطفال",
+      support: "ادعم",
+      today: "اليوم",
+      account: "حسابي",
+      review: "المراجعة",
+      family: "أسرتي",
+      signin: "الدخول",
+    } satisfies Record<TabKey, string>,
+  },
+  en: {
+    nav: "Main navigation",
+    tabs: {
+      home: "Home",
+      children: "Children",
+      support: "Support",
+      today: "Today",
+      account: "Account",
+      review: "Review",
+      family: "My family",
+      signin: "Sign in",
+    } satisfies Record<TabKey, string>,
+  },
+});
+
+const ICONS: Record<TabKey, LucideIcon> = {
+  home: Home,
+  children: Baby,
+  support: HandHeart,
+  today: Sun,
+  account: UserRound,
+  review: ClipboardCheck,
+  family: Users,
+  signin: LogIn,
+};
+
+/**
+ * شريطٌ سفلي للهاتف وحده (`md:hidden`): أهداف ٤٤ بكسل على الأقل، وحشوة المنطقة الآمنة،
+ * وبلا زخرفة «//» لأنّ الهاتف لا يحمل الزخرفة تصميماً.
+ */
+export function MobileTabBar() {
+  const c = useCopy(COPY);
+  const { user, roles, loading } = useAuth();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  if (!showsTabBar(pathname)) return null;
+  const tabs = tabsForRoles(roles, !loading && !!user);
+  const active = activeTab(tabs, pathname);
+  return (
+    <>
+      <div aria-hidden="true" className="h-[calc(4rem+env(safe-area-inset-bottom))] md:hidden" />
+      <nav
+        aria-label={c.nav}
+        data-testid="mobile-tab-bar"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden"
+      >
+        <ul className="mx-auto flex max-w-md items-stretch justify-around px-2">
+          {tabs.map((t) => {
+            const Icon = ICONS[t.key];
+            const on = t.key === active;
+            return (
+              <li key={t.key} className="flex-1">
+                <Link
+                  to={t.to}
+                  aria-current={on ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 py-2 text-xs transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    on ? "font-semibold text-primary" : "text-muted-foreground",
+                  )}
+                >
+                  <Icon aria-hidden="true" className="size-5" />
+                  <span>{c.tabs[t.key]}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </>
+  );
+}
