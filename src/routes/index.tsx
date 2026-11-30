@@ -22,7 +22,7 @@ import { PROGRAM_COPY } from "@/lib/program-copy";
 import { listPrograms, type PublicProgram } from "@/lib/programs.functions";
 import { formatMoney, formatMoneyTotals } from "@/lib/format";
 import type { PlatformStats } from "@/lib/orphans.functions";
-import { OwnerPlate } from "@/components/brand/OwnerLockup";
+import { SampleJourneyPreview } from "@/components/home/SampleJourneyPreview";
 import { TrustLine } from "@/components/brand/TrustLine";
 import { hallEntryHref, isTrial, showTrialLink } from "@/config/platform";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
@@ -497,7 +497,7 @@ function HomePage() {
       <main id="main" tabIndex={-1}>
         {/* ── 1 · من نحن ومع مَن: الهوية، والوعد، والفعلان، والشريك، والدليل بالأرقام ── */}
         <section className="surface-crossing relative overflow-hidden border-b border-border/70">
-          <div className="relative mx-auto max-w-6xl px-4 pt-14 pb-12 text-center md:pt-20 md:pb-16 lg:pt-24">
+          <div className="relative mx-auto max-w-6xl px-4 pt-8 pb-8 text-center md:pt-12 md:pb-10 lg:pt-14">
             <div className="lg:grid lg:grid-cols-[1.25fr_0.75fr] lg:items-center lg:gap-16 lg:text-start">
               <div>
                 {/* the lockup is already in the header just above; here the tagline alone opens the page */}
@@ -506,17 +506,17 @@ function HomePage() {
                 <p className="mt-2 text-sm font-medium text-muted-foreground" data-brand-owner>
                   {brand.ownerLine}
                 </p>
-                <h1 className="mx-auto mt-6 max-w-4xl text-[2.25rem] leading-[1.4] font-bold md:text-5xl md:leading-[1.35] lg:mx-0 lg:leading-[1.3] rtl:lg:text-[3.75rem] ltr:lg:leading-[1.2]">
+                <h1 className="mx-auto mt-4 max-w-4xl text-[2rem] leading-[1.4] font-bold md:text-5xl md:leading-[1.35] lg:mx-0 lg:leading-[1.3] rtl:lg:text-[3.75rem] ltr:lg:leading-[1.2]">
                   {c.h1a}
                   <br />
                   {c.h1b}
                 </h1>
-                <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-muted-foreground md:text-lg md:leading-9 lg:mx-0">
+                <p className="mx-auto mt-4 max-w-2xl text-base leading-8 text-muted-foreground md:text-lg md:leading-9 lg:mx-0">
                   {c.lead}
                 </p>
                 {/* الفعل الأوّل كفالة طفلٍ من الدليل؛ والتجربة بابٌ ثانٍ ما دامت مفعّلة (src/config/platform.ts). */}
                 {/* two buttons only: more acts competed for the first decision */}
-                <div className="mt-9 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 lg:justify-start">
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 lg:justify-start">
                   {/* the one primary act is sponsoring a real child; the trial stays a secondary door
                       (behind TRIAL_ENABLED through trialRoute, so trial removal drops it) */}
                   <Button asChild size="lg">
@@ -555,12 +555,17 @@ function HomePage() {
                   <TrustLine className="basis-full pt-1 lg:text-start" />
                 </div>
               </div>
-              <OwnerPlate className="mx-auto mt-12 w-full max-w-xs lg:mx-0 lg:mt-0 lg:max-w-sm lg:justify-self-end" />
+              {/* ownership is stated once (header lockup and the owner line above); the side card previews the journey as a labelled sample */}
+              <SampleJourneyPreview className="mx-auto mt-8 w-full max-w-sm lg:mx-0 lg:mt-0 lg:justify-self-end" />
             </div>
 
             {/* شريط الدليل: أرقامٌ حقيقية فقط — بيانات الندوة البحثية وأعداد المنصّة الحيّة. */}
             {/* a ledger line, not a card: two hairlines and large display numerals */}
-            <section aria-labelledby="proof-heading" className="mx-auto mt-14 max-w-5xl md:mt-20">
+            <section
+              aria-labelledby="proof-heading"
+              className="mx-auto mt-8 max-w-5xl md:mt-10"
+              data-home-proof
+            >
               <h2 id="proof-heading" className="sr-only">
                 {c.proofH}
               </h2>
@@ -575,7 +580,7 @@ function HomePage() {
                   <div
                     key={item.label}
                     className={
-                      "flex flex-col items-center gap-3 px-4 py-7 text-center md:py-9 " +
+                      "flex flex-col items-center gap-2 px-4 py-5 text-center md:py-6 " +
                       (i % 2 === 1 ? "border-s border-border " : "") +
                       (i >= 2 ? "border-t border-border md:border-t-0 " : "") +
                       (i === 2 && proof.length === 4 ? "md:border-s" : "")

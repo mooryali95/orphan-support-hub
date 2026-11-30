@@ -85,7 +85,7 @@ describe("platform judges phase 3: copy and brand", () => {
 
   it("the home hero keeps at most two actions", () => {
     const s = read("src/routes/index.tsx");
-    const hero = s.slice(s.indexOf("<h1"), s.indexOf("<OwnerPlate"));
+    const hero = s.slice(s.indexOf("<h1"), s.indexOf("<SampleJourneyPreview"));
     // the trial and the support link are alternatives, so at most two render at once
     expect((hero.match(/data-hero-action/g) ?? []).length).toBeLessThanOrEqual(3);
     expect(hero).not.toMatch(/data-to-hall/);

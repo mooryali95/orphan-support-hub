@@ -80,7 +80,7 @@ function VisionHub() {
         className="relative overflow-hidden bg-[radial-gradient(120%_90%_at_50%_0%,#7a2236,var(--color-wine-deep)_75%)] text-ivory"
       >
         <div aria-hidden="true" className="vision-halo pointer-events-none absolute inset-0" />
-        <div className="relative mx-auto max-w-5xl px-4 py-20 text-center md:py-28">
+        <div className="relative mx-auto max-w-5xl px-4 py-14 text-center md:py-20">
           <span
             aria-hidden="true"
             className="vision-rise mx-auto grid size-20 place-items-center rounded-full bg-ivory p-4 shadow-[0_0_0_8px_rgb(201_161_96/0.18)]"
@@ -130,7 +130,7 @@ function VisionHub() {
             </Link>
             <WatchStory dark className="vision-rise" />
           </div>
-          <dl className="mx-auto mt-12 grid max-w-3xl grid-cols-3 gap-4">
+          <dl className="mx-auto mt-8 grid max-w-3xl grid-cols-3 gap-4">
             {(
               [
                 [SYSTEM.sponsored, c.sponsored],

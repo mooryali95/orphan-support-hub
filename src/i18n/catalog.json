@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6210,
+ "count": 6220,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -12966,6 +12966,76 @@
    "kind": "text",
    "hash": "f9b1a010b3cc",
    "file": "src/components/guardian/GuardianBoard.tsx"
+  },
+  "components/home/SampleJourneyPreview.chip": {
+   "en": "Sample for illustration",
+   "ar": "عيّنة للتوضيح",
+   "kind": "text",
+   "hash": "b511d36a9b41",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.file": {
+   "en": "File",
+   "ar": "الملف",
+   "kind": "text",
+   "hash": "31e7f448a83f",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.note": {
+   "en": "Sample data, not payable, and not a real child.",
+   "ar": "بياناتٌ تجريبية غير قابلة للدفع، وليست طفلاً حقيقياً.",
+   "kind": "text",
+   "hash": "016d8d841712",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.steps.0.0": {
+   "en": "File documented",
+   "ar": "توثيق الملف",
+   "kind": "text",
+   "hash": "8b8756058a15",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.steps.0.1": {
+   "en": "A WAMY office documents it and the administration approves",
+   "ar": "مكتبٌ للندوة يوثّق الملف والإدارة تعتمده",
+   "kind": "text",
+   "hash": "4807caa8a8b3",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.steps.1.0": {
+   "en": "Monthly sponsorship",
+   "ar": "كفالةٌ شهرية",
+   "kind": "text",
+   "hash": "3098244215af",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.steps.1.1": {
+   "en": "Spent on the child's stated needs",
+   "ar": "تُصرف على حاجات الطفل المعلنة",
+   "kind": "text",
+   "hash": "7cdbfbd1fd5e",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.steps.2.0": {
+   "en": "Delivery document",
+   "ar": "مستند التسليم",
+   "kind": "text",
+   "hash": "3abe21099cc8",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.steps.2.1": {
+   "en": "Each delivery is recorded with a document you can see",
+   "ar": "كلّ تسليمٍ يُسجَّل بمستندٍ تراه",
+   "kind": "text",
+   "hash": "30562185a116",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
+  },
+  "components/home/SampleJourneyPreview.title": {
+   "en": "A sponsorship journey as you will see it",
+   "ar": "رحلة كفالةٍ كما ستراها",
+   "kind": "text",
+   "hash": "769d8ab734d9",
+   "file": "src/components/home/SampleJourneyPreview.tsx"
   },
   "components/impact/ChildStanding.bar": {
    "en": "{0}'s monthly need: {1}% without your share, {2}% with it",
