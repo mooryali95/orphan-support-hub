@@ -8,8 +8,6 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { createFileRoute } from '@tanstack/react-router'
-
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
@@ -48,6 +46,7 @@ import { Route as TryAdminRouteImport } from './routes/try.admin'
 import { Route as TryAskRouteImport } from './routes/try.ask'
 import { Route as TryCountryRouteImport } from './routes/try.country'
 import { Route as TryCycleRouteImport } from './routes/try.cycle'
+import { Route as TryDeciderRouteImport } from './routes/try.decider'
 import { Route as TryGuardianRouteImport } from './routes/try.guardian'
 import { Route as TryImpactRouteImport } from './routes/try.impact'
 import { Route as TryJourneyRouteImport } from './routes/try.journey'
@@ -103,8 +102,6 @@ import { Route as TrySponsorshipsSponsorshipIdIndexRouteImport } from './routes/
 import { Route as TrySponsorshipsSponsorshipIdManageRouteImport } from './routes/try.sponsorships.$sponsorshipId.manage'
 import { Route as TrySponsorshipsSponsorshipIdReportRouteImport } from './routes/try.sponsorships.$sponsorshipId.report'
 import { Route as TrySponsorshipsSponsorshipIdTransferRouteImport } from './routes/try.sponsorships.$sponsorshipId.transfer'
-
-const TryDeciderLazyRouteImport = createFileRoute('/try/decider')()
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -291,7 +288,7 @@ const TryCycleRoute = TryCycleRouteImport.update({
   path: '/cycle',
   getParentRoute: () => TryRoute,
 } as any).lazy(() => import('./routes/try.cycle.lazy').then((d) => d.Route))
-const TryDeciderLazyRoute = TryDeciderLazyRouteImport.update({
+const TryDeciderRoute = TryDeciderRouteImport.update({
   id: '/decider',
   path: '/decider',
   getParentRoute: () => TryRoute,
@@ -631,6 +628,7 @@ export interface FileRoutesByFullPath {
   '/try/ask': typeof TryAskRoute
   '/try/country': typeof TryCountryRoute
   '/try/cycle': typeof TryCycleRoute
+  '/try/decider': typeof TryDeciderRoute
   '/try/guardian': typeof TryGuardianRoute
   '/try/impact': typeof TryImpactRoute
   '/try/journey': typeof TryJourneyRoute
@@ -650,7 +648,6 @@ export interface FileRoutesByFullPath {
   '/vision/network': typeof VisionNetworkRoute
   '/vision/operations': typeof VisionOperationsRoute
   '/vision/payments': typeof VisionPaymentsRoute
-  '/try/decider': typeof TryDeciderLazyRoute
   '/orphans/': typeof OrphansIndexRoute
   '/try/': typeof TryIndexRoute
   '/vision/': typeof VisionIndexRoute
@@ -724,6 +721,7 @@ export interface FileRoutesByTo {
   '/try/ask': typeof TryAskRoute
   '/try/country': typeof TryCountryRoute
   '/try/cycle': typeof TryCycleRoute
+  '/try/decider': typeof TryDeciderRoute
   '/try/guardian': typeof TryGuardianRoute
   '/try/impact': typeof TryImpactRoute
   '/try/journey': typeof TryJourneyRoute
@@ -743,7 +741,6 @@ export interface FileRoutesByTo {
   '/vision/network': typeof VisionNetworkRoute
   '/vision/operations': typeof VisionOperationsRoute
   '/vision/payments': typeof VisionPaymentsRoute
-  '/try/decider': typeof TryDeciderLazyRoute
   '/orphans': typeof OrphansIndexRoute
   '/try': typeof TryIndexRoute
   '/vision': typeof VisionIndexRoute
@@ -820,6 +817,7 @@ export interface FileRoutesById {
   '/try/ask': typeof TryAskRoute
   '/try/country': typeof TryCountryRoute
   '/try/cycle': typeof TryCycleRoute
+  '/try/decider': typeof TryDeciderRoute
   '/try/guardian': typeof TryGuardianRoute
   '/try/impact': typeof TryImpactRoute
   '/try/journey': typeof TryJourneyRoute
@@ -839,7 +837,6 @@ export interface FileRoutesById {
   '/vision/network': typeof VisionNetworkRoute
   '/vision/operations': typeof VisionOperationsRoute
   '/vision/payments': typeof VisionPaymentsRoute
-  '/try/decider': typeof TryDeciderLazyRoute
   '/orphans/': typeof OrphansIndexRoute
   '/try/': typeof TryIndexRoute
   '/vision/': typeof VisionIndexRoute
@@ -916,6 +913,7 @@ export interface FileRouteTypes {
     | '/try/ask'
     | '/try/country'
     | '/try/cycle'
+    | '/try/decider'
     | '/try/guardian'
     | '/try/impact'
     | '/try/journey'
@@ -935,7 +933,6 @@ export interface FileRouteTypes {
     | '/vision/network'
     | '/vision/operations'
     | '/vision/payments'
-    | '/try/decider'
     | '/orphans/'
     | '/try/'
     | '/vision/'
@@ -1009,6 +1006,7 @@ export interface FileRouteTypes {
     | '/try/ask'
     | '/try/country'
     | '/try/cycle'
+    | '/try/decider'
     | '/try/guardian'
     | '/try/impact'
     | '/try/journey'
@@ -1028,7 +1026,6 @@ export interface FileRouteTypes {
     | '/vision/network'
     | '/vision/operations'
     | '/vision/payments'
-    | '/try/decider'
     | '/orphans'
     | '/try'
     | '/vision'
@@ -1104,6 +1101,7 @@ export interface FileRouteTypes {
     | '/try/ask'
     | '/try/country'
     | '/try/cycle'
+    | '/try/decider'
     | '/try/guardian'
     | '/try/impact'
     | '/try/journey'
@@ -1123,7 +1121,6 @@ export interface FileRouteTypes {
     | '/vision/network'
     | '/vision/operations'
     | '/vision/payments'
-    | '/try/decider'
     | '/orphans/'
     | '/try/'
     | '/vision/'
@@ -1477,7 +1474,7 @@ declare module '@tanstack/react-router' {
       id: '/try/decider'
       path: '/decider'
       fullPath: '/try/decider'
-      preLoaderRoute: typeof TryDeciderLazyRouteImport
+      preLoaderRoute: typeof TryDeciderRouteImport
       parentRoute: typeof TryRoute
     }
     '/try/guardian': {
@@ -1929,6 +1926,7 @@ interface TryRouteChildren {
   TryAskRoute: typeof TryAskRoute
   TryCountryRoute: typeof TryCountryRoute
   TryCycleRoute: typeof TryCycleRoute
+  TryDeciderRoute: typeof TryDeciderRoute
   TryGuardianRoute: typeof TryGuardianRoute
   TryImpactRoute: typeof TryImpactRoute
   TryJourneyRoute: typeof TryJourneyRoute
@@ -1939,7 +1937,6 @@ interface TryRouteChildren {
   TrySupervisorRoute: typeof TrySupervisorRoute
   TrySupportRoute: typeof TrySupportRoute
   TryWorkspacesRoute: typeof TryWorkspacesRoute
-  TryDeciderLazyRoute: typeof TryDeciderLazyRoute
   TryIndexRoute: typeof TryIndexRoute
   TryDonorEntityIdRoute: typeof TryDonorEntityIdRoute
   TryPayReturnRoute: typeof TryPayReturnRoute
@@ -1960,6 +1957,7 @@ const TryRouteChildren: TryRouteChildren = {
   TryAskRoute: TryAskRoute,
   TryCountryRoute: TryCountryRoute,
   TryCycleRoute: TryCycleRoute,
+  TryDeciderRoute: TryDeciderRoute,
   TryGuardianRoute: TryGuardianRoute,
   TryImpactRoute: TryImpactRoute,
   TryJourneyRoute: TryJourneyRoute,
@@ -1970,7 +1968,6 @@ const TryRouteChildren: TryRouteChildren = {
   TrySupervisorRoute: TrySupervisorRoute,
   TrySupportRoute: TrySupportRoute,
   TryWorkspacesRoute: TryWorkspacesRoute,
-  TryDeciderLazyRoute: TryDeciderLazyRoute,
   TryIndexRoute: TryIndexRoute,
   TryDonorEntityIdRoute: TryDonorEntityIdRoute,
   TryPayReturnRoute: TryPayReturnRoute,

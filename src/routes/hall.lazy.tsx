@@ -496,9 +496,9 @@ function HallPage() {
             {/* whose hall this is: the owner's line as text (the header carries the hall's one owner plate),
               through the shared lockup parts, centred under the gate copy */}
             <div className="gate-owner" data-brand-owner-lockup>
-              <p className="gate-owner-line">
+              <div className="gate-owner-line">
                 <OwnerLine onDark />
-              </p>
+              </div>
             </div>
           </div>
         </section>

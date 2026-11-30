@@ -143,15 +143,18 @@ export function TryModePill() {
 export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
   const c = useCopy(COPY);
   const { registered, register } = useTryJourney();
+  const text = registered ? c.continue : c.start;
+  // in the phone bar, beside the logo and the trial pill, the label is read but not drawn below
+  // 420px: the arrow alone keeps a 44px target and the bar never scrolls sideways
   const label = (
     <>
-      {registered ? c.continue : c.start}
+      {inRow ? <span className="max-[419px]:sr-only">{text}</span> : text}
       <ArrowLeft className="ltr:-scale-x-100" aria-hidden="true" />
     </>
   );
   // في شريط الهاتف الواحد (٤٤ بكسل) الزرّ بارتفاعه كاملاً: هدف الفعل الأساسي ٤٤ بكسل
   const cls = inRow
-    ? "h-11 shrink-0 px-3 text-xs whitespace-nowrap sm:hidden"
+    ? "h-11 shrink-0 px-3 text-xs min-w-11 whitespace-nowrap max-[419px]:px-0 sm:hidden"
     : "hidden min-h-11 whitespace-nowrap sm:inline-flex";
   return registered ? (
     <Button asChild size={inRow ? "sm" : "default"} className={cls}>

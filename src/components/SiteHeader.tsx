@@ -101,7 +101,10 @@ export function SiteHeader() {
           </Link>
           {trial?.modePill}
           {trial?.compact && (
-            <div data-trial-compact className="flex min-w-0 flex-1 items-center gap-2 sm:hidden">
+            <div
+              data-trial-compact
+              className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden sm:hidden"
+            >
               {trial.compact}
             </div>
           )}

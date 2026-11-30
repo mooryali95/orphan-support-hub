@@ -21,8 +21,9 @@ describe("shared mobile layout", () => {
   });
 
   it("keeps the skip link, office filters, source links and map dots at least 24px", () => {
-    const header = read("components/SiteHeader.tsx");
-    expect(header).toMatch(/href="#main"\s+className="[^"]*min-h-11/);
+    // the header's skip link is the shared SkipLink (also on /auth)
+    expect(read("components/SiteHeader.tsx")).toContain("<SkipLink />");
+    expect(read("components/kit/SkipLink.tsx")).toMatch(/href="#main"\s+className="[^"]*min-h-11/);
     const offices = read("components/offices/OfficesMap.tsx");
     expect(offices).not.toContain("min-h-9");
     expect(offices.match(/min-h-6|min-h-11/g)?.length).toBeGreaterThanOrEqual(3);

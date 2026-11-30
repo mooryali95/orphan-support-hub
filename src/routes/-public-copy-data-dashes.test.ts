@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { placeLabel } from "@/lib/locale";
@@ -41,8 +41,9 @@ const DATA = [
 ];
 
 describe("data modules feeding visible strings have no prose dashes", () => {
+  // trial files leave with the trial (`npm run trial:remove`), so only present files are read
   for (const f of DATA) {
-    it(f, () => {
+    it.skipIf(!existsSync(join(ROOT, f)))(f, () => {
       const bad = readFileSync(join(ROOT, f), "utf8")
         .split("\n")
         .filter((l) => !/^\s*(\/\/|\/?\*|\{\/\*)/.test(l))
@@ -86,11 +87,14 @@ describe("admin search label is role aware", () => {
 });
 
 describe("trial pay chip and real directory empty state", () => {
-  it("/try/pay says sample data, no charge, in both languages", () => {
-    const src = readFileSync(join(ROOT, "src/routes/try.pay.tsx"), "utf8");
-    expect(src).toContain("بلا خصم");
-    expect(src).toContain("Sample data, no charge");
-  });
+  it.skipIf(!existsSync(join(ROOT, "src/routes/try.pay.tsx")))(
+    "/try/pay says sample data, no charge, in both languages",
+    () => {
+      const src = readFileSync(join(ROOT, "src/routes/try.pay.tsx"), "utf8");
+      expect(src).toContain("بلا خصم");
+      expect(src).toContain("Sample data, no charge");
+    },
+  );
   it("/orphans empty state uses a neutral icon and a conditional lead", () => {
     const src = readFileSync(join(ROOT, "src/routes/orphans.index.tsx"), "utf8");
     expect(src).not.toContain("KahataynMark");
