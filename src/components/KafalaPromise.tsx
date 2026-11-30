@@ -54,6 +54,17 @@ export function KafalaPromise({
       >
         {t.source}
       </cite>
+      {plate && (
+        // the plate keeps the Arabic wording, and its English rendering follows for every reader
+        <p
+          lang="en"
+          dir="ltr"
+          data-hadith-translation
+          className="mt-5 font-display text-base leading-7 text-white/85"
+        >
+          {COPY.en.hadith}
+        </p>
+      )}
     </blockquote>
   );
 }

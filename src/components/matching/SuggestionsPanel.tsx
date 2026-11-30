@@ -33,7 +33,7 @@ const COPY = defineCopy("components/matching/SuggestionsPanel", {
     orderLabel: "الترتيب:",
     orderLead: "البناءُ القائم أولاً",
     orderRest:
-      "— ملفٌّ له مشرفٌ معتمَد وإذنٌ موثَّق يتحرّك برنامجه فعلاً — ثم ما يُكمله اشتراكك، ثم منطقتك المفضّلة، ثم الأقدمُ انتظاراً. ولا يُرتَّب بأكبر ثغرةٍ أولاً: ذاك يدفن صغار الثغرات مهما طال انتظارهم.",
+      "(ملفٌّ له مشرفٌ معتمَد وإذنٌ موثَّق يتحرّك برنامجه فعلاً)، ثم ما يُكمله اشتراكك، ثم منطقتك المفضّلة، ثم الأقدمُ انتظاراً. ولا يُرتَّب بأكبر ثغرةٍ أولاً: ذاك يدفن صغار الثغرات مهما طال انتظارهم.",
     budget: "ميزانيتي الشهرية",
     optional: "اختياري",
     region: "المنطقة المفضّلة",
@@ -44,7 +44,7 @@ const COPY = defineCopy("components/matching/SuggestionsPanel", {
       "المنطقة ترجيحٌ لا تصفية: تصفيةٌ بها تُخفي محتاجاً خارجها. والميزانية لا تُقصي أحداً، الكفالة الجزئية مقبولة، بل تُقدّم من يُكمله اشتراكك.",
     empty: "لا مرشَّحين الآن: إمّا أنّك تكفل كلّ الملفات المفتوحة، أو لا ملفّ منشوراً فيه ثغرة.",
     placeSep: "، ",
-    remaining: (amount: string) => `— يتبقّى ${amount}`,
+    remaining: (amount: string) => `· يتبقّى ${amount}`,
     building: "بناؤه قائم",
     stalled: "برنامجه واقف",
     completes: "اشتراكك يُكمله",
@@ -74,7 +74,7 @@ const COPY = defineCopy("components/matching/SuggestionsPanel", {
     orderLabel: "Order:",
     orderLead: "active building first",
     orderRest:
-      "— a file with a certified supervisor and documented consent, whose program is actually moving — then those your contribution would complete, then your preferred region, then those waiting longest. It is never ordered by the largest gap first: that buries small gaps however long they wait.",
+      "(a file with a certified supervisor and documented consent, whose program is actually moving), then those your contribution would complete, then your preferred region, then those waiting longest. It is never ordered by the largest gap first: that buries small gaps however long they wait.",
     budget: "My monthly budget",
     optional: "Optional",
     region: "Preferred region",
@@ -86,7 +86,7 @@ const COPY = defineCopy("components/matching/SuggestionsPanel", {
     empty:
       "No suggestions right now: either you sponsor every open file, or no published file has a gap.",
     placeSep: ", ",
-    remaining: (amount: string) => `— ${amount} still needed`,
+    remaining: (amount: string) => `· ${amount} still needed`,
     building: "Building under way",
     stalled: "Program on hold",
     completes: "Your contribution completes it",

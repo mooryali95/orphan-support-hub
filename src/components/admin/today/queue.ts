@@ -248,6 +248,27 @@ export function groupOf(it: QueueItem, now: number = Date.now()): Group {
   return isOverdue(it, now) ? "overdue" : "today";
 }
 
+/**
+ * يوزّع البنود على المجموعات ويقطعها عند `rows` صفاً، ويعيد عدد كل مجموعة كاملاً: رأس المجموعة
+ * يعرض العدد نفسه الذي تعرضه بطاقة «متأخرة» (`can_settle && isOverdue`)، لا عدد ما ظهر منها.
+ */
+export function groupRows(items: readonly QueueItem[], now: number, rows: number) {
+  const all: Record<Group, QueueItem[]> = { overdue: [], today: [], waiting: [] };
+  for (const it of items) all[groupOf(it, now)].push(it);
+  const grouped: Record<Group, QueueItem[]> = { overdue: [], today: [], waiting: [] };
+  let left = rows;
+  for (const k of GROUPS) {
+    grouped[k] = all[k].slice(0, Math.max(left, 0));
+    left -= grouped[k].length;
+  }
+  const totals = {
+    overdue: all.overdue.length,
+    today: all.today.length,
+    waiting: all.waiting.length,
+  };
+  return { grouped, totals };
+}
+
 export type Filters = {
   kind: string;
   country: string;

@@ -251,7 +251,7 @@ export const COPY = defineCopy("components/admin/data", {
       guardianPhone: "جوال وليّ الأمر",
       saveAnother: "احفظ وأضف آخر",
       saveOne: "احفظ",
-      savedAs: (code: string, status: string) => `حُفظ الملفّ ${code} — ${status}`,
+      savedAs: (code: string, status: string) => `حُفظ الملفّ ${code}: ${status}`,
       notPublished:
         "ما يُحفظ هنا لا يُنشر. يظهر في الدليل بعد اعتماده من «طابور الاعتماد» بوثائقه.",
       keptDefaults: "بقيت الدولة والمنطقة والمجموعة كما اخترتها للشخص التالي.",
@@ -678,7 +678,7 @@ export const COPY = defineCopy("components/admin/data", {
       guardianPhone: "Guardian's phone",
       saveAnother: "Save and add another",
       saveOne: "Save",
-      savedAs: (code: string, status: string) => `File ${code} saved — ${status}`,
+      savedAs: (code: string, status: string) => `File ${code} saved: ${status}`,
       notPublished:
         "What is saved here is not published. It appears in the directory after approval in the approval queue, with its documents.",
       keptDefaults: "Country, region and group stay as chosen for the next person.",

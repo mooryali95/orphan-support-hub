@@ -20,7 +20,7 @@ import { CountryTodayStrip } from "./CountryTodayStrip";
 import { TodayTiles } from "./TodayTiles";
 import {
   applyFilters,
-  groupOf,
+  groupRows,
   GROUPS,
   KIND_GROUPS,
   NO_FILTERS,
@@ -82,17 +82,8 @@ export function TodayQueue({
     () => applyFilters(items, filters, matchesQuery, now),
     [items, filters, now],
   );
-  const grouped = useMemo(() => {
-    const all: Record<Group, QueueItem[]> = { overdue: [], today: [], waiting: [] };
-    for (const it of shown) all[groupOf(it, now)].push(it);
-    const g: Record<Group, QueueItem[]> = { overdue: [], today: [], waiting: [] };
-    let left = rows;
-    for (const k of GROUPS) {
-      g[k] = all[k].slice(0, Math.max(left, 0));
-      left -= g[k].length;
-    }
-    return g;
-  }, [shown, now, rows]);
+  // one count for the tile and the heading: the heading counts the whole group, not the rows shown
+  const { grouped, totals } = useMemo(() => groupRows(shown, now, rows), [shown, now, rows]);
   const ordered = useMemo(() => GROUPS.flatMap((g) => grouped[g]), [grouped]);
   const hasMore = shown.length > ordered.length || serverMore;
   const loadMore = () => {
@@ -375,9 +366,7 @@ export function TodayQueue({
                   <Users className="text-muted-foreground size-4 self-center" aria-hidden="true" />
                 )}
                 {t.groups[g]}
-                <span className="text-muted-foreground font-medium tabular-nums">
-                  {grouped[g].length}
-                </span>
+                <span className="text-muted-foreground font-medium tabular-nums">{totals[g]}</span>
               </GroupHeading>
               <p className="text-muted-foreground mt-0.5 text-xs leading-6">{t.groupHint[g]}</p>
               <ul aria-label={t.groups[g]} className="mt-2 space-y-2">

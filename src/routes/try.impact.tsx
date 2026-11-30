@@ -30,6 +30,7 @@ import { trialRoute } from "@/lib/trial-gate";
 import {
   giftsAsSponsorships,
   loadGifts,
+  seedSampleGift,
   localTryChild,
   TRY_EVENT,
   tryChild,
@@ -106,6 +107,8 @@ function TryImpact() {
   const [gifts, setGifts] = useState<TryGift[] | null>(null);
   useEffect(() => {
     const read = () => setGifts(loadGifts());
+    // a first visit with no gift opens on one sample sponsorship and its report, not an empty page
+    seedSampleGift();
     read();
     window.addEventListener(TRY_EVENT, read);
     return () => window.removeEventListener(TRY_EVENT, read);

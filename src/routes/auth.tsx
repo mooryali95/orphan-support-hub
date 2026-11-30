@@ -8,7 +8,6 @@ import { compact, searchString } from "@/lib/search-params";
 import { InstitutionLockup, OwnerLine } from "@/components/brand/OwnerLockup";
 import { AuthPanel } from "@/components/auth/AuthPanel";
 import { GivingOnceLine } from "@/components/auth/GivingOnceLine";
-import { BrandHalo } from "@/components/brand/BrandPattern";
 import { KafalaPromise } from "@/components/KafalaPromise";
 import { trialSlots } from "@/lib/trial-slots";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
@@ -131,7 +130,6 @@ function AuthPage() {
     // on plain paper on the other. No map behind the form: nothing competes with signing in.
     <div className="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
       <aside className="mural-placeholder relative hidden overflow-hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-14 xl:p-16">
-        <BrandHalo className="-start-[30%] -bottom-[18%] h-[105%] text-[color:var(--bridge-bright)] opacity-20" />
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-4 rounded-2xl border"

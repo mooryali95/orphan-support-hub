@@ -179,7 +179,10 @@ export function TrySearch({
   const [fileId, setFileId] = useState<string | null>(null);
   return (
     <DemoOnly>
-      <AdminSearch onPick={(h) => (h.kind === "child" ? setFileId(h.item.id) : onPick?.(h))} />
+      <AdminSearch
+        scope="country"
+        onPick={(h) => (h.kind === "child" ? setFileId(h.item.id) : onPick?.(h))}
+      />
       <ChildFileSheet id={fileId} onClose={() => setFileId(null)} />
     </DemoOnly>
   );

@@ -51,9 +51,11 @@ import { Route as TryCycleRouteImport } from './routes/try.cycle'
 import { Route as TryGuardianRouteImport } from './routes/try.guardian'
 import { Route as TryImpactRouteImport } from './routes/try.impact'
 import { Route as TryJourneyRouteImport } from './routes/try.journey'
+import { Route as TryOfficeRouteImport } from './routes/try.office'
 import { Route as TryOrgRouteImport } from './routes/try.org'
 import { Route as TryPayRouteImport } from './routes/try.pay'
 import { Route as TryStatementRouteImport } from './routes/try.statement'
+import { Route as TrySupervisorRouteImport } from './routes/try.supervisor'
 import { Route as TrySupportRouteImport } from './routes/try.support'
 import { Route as TryWorkspacesRouteImport } from './routes/try.workspaces'
 import { Route as VisionIndexRouteImport } from './routes/vision.index'
@@ -103,8 +105,6 @@ import { Route as TrySponsorshipsSponsorshipIdReportRouteImport } from './routes
 import { Route as TrySponsorshipsSponsorshipIdTransferRouteImport } from './routes/try.sponsorships.$sponsorshipId.transfer'
 
 const TryDeciderLazyRouteImport = createFileRoute('/try/decider')()
-const TryOfficeLazyRouteImport = createFileRoute('/try/office')()
-const TrySupervisorLazyRouteImport = createFileRoute('/try/supervisor')()
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -311,7 +311,7 @@ const TryJourneyRoute = TryJourneyRouteImport.update({
   path: '/journey',
   getParentRoute: () => TryRoute,
 } as any).lazy(() => import('./routes/try.journey.lazy').then((d) => d.Route))
-const TryOfficeLazyRoute = TryOfficeLazyRouteImport.update({
+const TryOfficeRoute = TryOfficeRouteImport.update({
   id: '/office',
   path: '/office',
   getParentRoute: () => TryRoute,
@@ -331,7 +331,7 @@ const TryStatementRoute = TryStatementRouteImport.update({
   path: '/statement',
   getParentRoute: () => TryRoute,
 } as any)
-const TrySupervisorLazyRoute = TrySupervisorLazyRouteImport.update({
+const TrySupervisorRoute = TrySupervisorRouteImport.update({
   id: '/supervisor',
   path: '/supervisor',
   getParentRoute: () => TryRoute,
@@ -634,9 +634,11 @@ export interface FileRoutesByFullPath {
   '/try/guardian': typeof TryGuardianRoute
   '/try/impact': typeof TryImpactRoute
   '/try/journey': typeof TryJourneyRoute
+  '/try/office': typeof TryOfficeRoute
   '/try/org': typeof TryOrgRoute
   '/try/pay': typeof TryPayRoute
   '/try/statement': typeof TryStatementRoute
+  '/try/supervisor': typeof TrySupervisorRoute
   '/try/support': typeof TrySupportRoute
   '/try/workspaces': typeof TryWorkspacesRoute
   '/vision/cycle': typeof VisionCycleRoute
@@ -649,8 +651,6 @@ export interface FileRoutesByFullPath {
   '/vision/operations': typeof VisionOperationsRoute
   '/vision/payments': typeof VisionPaymentsRoute
   '/try/decider': typeof TryDeciderLazyRoute
-  '/try/office': typeof TryOfficeLazyRoute
-  '/try/supervisor': typeof TrySupervisorLazyRoute
   '/orphans/': typeof OrphansIndexRoute
   '/try/': typeof TryIndexRoute
   '/vision/': typeof VisionIndexRoute
@@ -727,9 +727,11 @@ export interface FileRoutesByTo {
   '/try/guardian': typeof TryGuardianRoute
   '/try/impact': typeof TryImpactRoute
   '/try/journey': typeof TryJourneyRoute
+  '/try/office': typeof TryOfficeRoute
   '/try/org': typeof TryOrgRoute
   '/try/pay': typeof TryPayRoute
   '/try/statement': typeof TryStatementRoute
+  '/try/supervisor': typeof TrySupervisorRoute
   '/try/support': typeof TrySupportRoute
   '/try/workspaces': typeof TryWorkspacesRoute
   '/vision/cycle': typeof VisionCycleRoute
@@ -742,8 +744,6 @@ export interface FileRoutesByTo {
   '/vision/operations': typeof VisionOperationsRoute
   '/vision/payments': typeof VisionPaymentsRoute
   '/try/decider': typeof TryDeciderLazyRoute
-  '/try/office': typeof TryOfficeLazyRoute
-  '/try/supervisor': typeof TrySupervisorLazyRoute
   '/orphans': typeof OrphansIndexRoute
   '/try': typeof TryIndexRoute
   '/vision': typeof VisionIndexRoute
@@ -823,9 +823,11 @@ export interface FileRoutesById {
   '/try/guardian': typeof TryGuardianRoute
   '/try/impact': typeof TryImpactRoute
   '/try/journey': typeof TryJourneyRoute
+  '/try/office': typeof TryOfficeRoute
   '/try/org': typeof TryOrgRoute
   '/try/pay': typeof TryPayRoute
   '/try/statement': typeof TryStatementRoute
+  '/try/supervisor': typeof TrySupervisorRoute
   '/try/support': typeof TrySupportRoute
   '/try/workspaces': typeof TryWorkspacesRoute
   '/vision/cycle': typeof VisionCycleRoute
@@ -838,8 +840,6 @@ export interface FileRoutesById {
   '/vision/operations': typeof VisionOperationsRoute
   '/vision/payments': typeof VisionPaymentsRoute
   '/try/decider': typeof TryDeciderLazyRoute
-  '/try/office': typeof TryOfficeLazyRoute
-  '/try/supervisor': typeof TrySupervisorLazyRoute
   '/orphans/': typeof OrphansIndexRoute
   '/try/': typeof TryIndexRoute
   '/vision/': typeof VisionIndexRoute
@@ -919,9 +919,11 @@ export interface FileRouteTypes {
     | '/try/guardian'
     | '/try/impact'
     | '/try/journey'
+    | '/try/office'
     | '/try/org'
     | '/try/pay'
     | '/try/statement'
+    | '/try/supervisor'
     | '/try/support'
     | '/try/workspaces'
     | '/vision/cycle'
@@ -934,8 +936,6 @@ export interface FileRouteTypes {
     | '/vision/operations'
     | '/vision/payments'
     | '/try/decider'
-    | '/try/office'
-    | '/try/supervisor'
     | '/orphans/'
     | '/try/'
     | '/vision/'
@@ -1012,9 +1012,11 @@ export interface FileRouteTypes {
     | '/try/guardian'
     | '/try/impact'
     | '/try/journey'
+    | '/try/office'
     | '/try/org'
     | '/try/pay'
     | '/try/statement'
+    | '/try/supervisor'
     | '/try/support'
     | '/try/workspaces'
     | '/vision/cycle'
@@ -1027,8 +1029,6 @@ export interface FileRouteTypes {
     | '/vision/operations'
     | '/vision/payments'
     | '/try/decider'
-    | '/try/office'
-    | '/try/supervisor'
     | '/orphans'
     | '/try'
     | '/vision'
@@ -1107,9 +1107,11 @@ export interface FileRouteTypes {
     | '/try/guardian'
     | '/try/impact'
     | '/try/journey'
+    | '/try/office'
     | '/try/org'
     | '/try/pay'
     | '/try/statement'
+    | '/try/supervisor'
     | '/try/support'
     | '/try/workspaces'
     | '/vision/cycle'
@@ -1122,8 +1124,6 @@ export interface FileRouteTypes {
     | '/vision/operations'
     | '/vision/payments'
     | '/try/decider'
-    | '/try/office'
-    | '/try/supervisor'
     | '/orphans/'
     | '/try/'
     | '/vision/'
@@ -1505,7 +1505,7 @@ declare module '@tanstack/react-router' {
       id: '/try/office'
       path: '/office'
       fullPath: '/try/office'
-      preLoaderRoute: typeof TryOfficeLazyRouteImport
+      preLoaderRoute: typeof TryOfficeRouteImport
       parentRoute: typeof TryRoute
     }
     '/try/org': {
@@ -1533,7 +1533,7 @@ declare module '@tanstack/react-router' {
       id: '/try/supervisor'
       path: '/supervisor'
       fullPath: '/try/supervisor'
-      preLoaderRoute: typeof TrySupervisorLazyRouteImport
+      preLoaderRoute: typeof TrySupervisorRouteImport
       parentRoute: typeof TryRoute
     }
     '/try/support': {
@@ -1932,14 +1932,14 @@ interface TryRouteChildren {
   TryGuardianRoute: typeof TryGuardianRoute
   TryImpactRoute: typeof TryImpactRoute
   TryJourneyRoute: typeof TryJourneyRoute
+  TryOfficeRoute: typeof TryOfficeRoute
   TryOrgRoute: typeof TryOrgRoute
   TryPayRoute: typeof TryPayRoute
   TryStatementRoute: typeof TryStatementRoute
+  TrySupervisorRoute: typeof TrySupervisorRoute
   TrySupportRoute: typeof TrySupportRoute
   TryWorkspacesRoute: typeof TryWorkspacesRoute
   TryDeciderLazyRoute: typeof TryDeciderLazyRoute
-  TryOfficeLazyRoute: typeof TryOfficeLazyRoute
-  TrySupervisorLazyRoute: typeof TrySupervisorLazyRoute
   TryIndexRoute: typeof TryIndexRoute
   TryDonorEntityIdRoute: typeof TryDonorEntityIdRoute
   TryPayReturnRoute: typeof TryPayReturnRoute
@@ -1963,14 +1963,14 @@ const TryRouteChildren: TryRouteChildren = {
   TryGuardianRoute: TryGuardianRoute,
   TryImpactRoute: TryImpactRoute,
   TryJourneyRoute: TryJourneyRoute,
+  TryOfficeRoute: TryOfficeRoute,
   TryOrgRoute: TryOrgRoute,
   TryPayRoute: TryPayRoute,
   TryStatementRoute: TryStatementRoute,
+  TrySupervisorRoute: TrySupervisorRoute,
   TrySupportRoute: TrySupportRoute,
   TryWorkspacesRoute: TryWorkspacesRoute,
   TryDeciderLazyRoute: TryDeciderLazyRoute,
-  TryOfficeLazyRoute: TryOfficeLazyRoute,
-  TrySupervisorLazyRoute: TrySupervisorLazyRoute,
   TryIndexRoute: TryIndexRoute,
   TryDonorEntityIdRoute: TryDonorEntityIdRoute,
   TryPayReturnRoute: TryPayReturnRoute,

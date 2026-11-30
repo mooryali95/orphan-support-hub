@@ -136,7 +136,6 @@ const COPY = defineCopy("routes/index", {
     h1b: "بل نبني نظم عمران",
     lead: "نعبر باليتيم من شطّ الفقد إلى شطّ العمران: ملفٌّ يُطابَق بسجلّ الندوة ويعتمده فريقها، وعطاءٌ يُسلَّم بمستند، ويعود إليك أثرُه تقريراً.",
     supportNow: "ادعم الآن",
-    hallHero: "ادخل قاعة الأثر",
     hallEyebrow: "قاعة الأثر · ثلاثية الأبعاد",
     hallH: "العالم كما يتحرّك به عطاؤك",
     hallP:
@@ -275,7 +274,6 @@ const COPY = defineCopy("routes/index", {
     h1b: "we build systems for thriving",
     lead: "We carry the orphan from the shore of loss to the shore of thriving: a file checked against WAMY's records and approved by its staff, then a monthly sponsorship spent on the child's stated needs, with each delivery recorded by a document; and the impact comes back to you as a report.",
     supportNow: "Support now",
-    hallHero: "Enter the impact hall",
     hallEyebrow: "The impact hall · 3D",
     hallH: "The world as your giving moves it",
     hallP:
@@ -517,49 +515,44 @@ function HomePage() {
                   {c.lead}
                 </p>
                 {/* الفعل الأوّل كفالة طفلٍ من الدليل؛ والتجربة بابٌ ثانٍ ما دامت مفعّلة (src/config/platform.ts). */}
-                {/* two buttons and a line of quiet links: three equal buttons wrapped and left the last alone */}
+                {/* two buttons only: more acts competed for the first decision */}
                 <div className="mt-9 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 lg:justify-start">
                   {/* the one primary act is sponsoring a real child; the trial stays a secondary door
                       (behind TRIAL_ENABLED through trialRoute, so trial removal drops it) */}
                   <Button asChild size="lg">
-                    <Link to="/orphans">
+                    <Link to="/orphans" data-hero-action>
                       {c.sponsor}
                       <ArrowLeft className="size-4 ltr:-scale-x-100" />
                     </Link>
                   </Button>
-                  {(isTrial() || showTrialLink()) && (
+                  {/* at most two acts (HERO_ACTIONS): the trial when it is on, else supporting now.
+                      The hall keeps its own section further down the page. */}
+                  {isTrial() || showTrialLink() ? (
                     <Button
                       asChild
                       size="lg"
                       variant="outline"
                       className="h-auto min-h-11 whitespace-normal bg-background/70 py-2 text-center"
                     >
-                      <Link to={trialRoute("/try")} onClick={enterDemo}>
+                      <Link to={trialRoute("/try")} onClick={enterDemo} data-hero-action>
                         <FlaskConical className="size-4" aria-hidden="true" />
                         {c.tryIt}
+                      </Link>
+                    </Button>
+                  ) : (
+                    <Button
+                      asChild
+                      size="lg"
+                      variant="outline"
+                      className="h-auto min-h-11 whitespace-normal bg-background/70 py-2 text-center"
+                    >
+                      <Link to="/support" data-hero-action>
+                        {c.supportNow}
                       </Link>
                     </Button>
                   )}
                   {/* who checks and how the gift arrives, kept right under the act it qualifies */}
                   <TrustLine className="basis-full pt-1 lg:text-start" />
-                  {/* the two quiet links share one line of their own, aligned with the buttons' edge */}
-                  <div className="flex basis-full flex-wrap items-center justify-center gap-x-1 lg:justify-start">
-                    <Link
-                      to="/support"
-                      className="inline-flex min-h-11 items-center px-3 text-sm font-bold text-primary underline decoration-primary/30 underline-offset-[6px] transition-colors hover:decoration-primary"
-                    >
-                      {c.supportNow}
-                    </Link>
-                    {/* القاعة ثلاثية الأبعاد: رابطٌ عاديّ — المشهد يُحمَّل عند الدخول وحده */}
-                    <a
-                      href={hallEntryHref()}
-                      data-to-hall
-                      className="inline-flex min-h-11 items-center gap-1.5 px-3 text-sm font-bold text-bridge-ink underline decoration-bridge/40 underline-offset-[6px] transition-colors hover:decoration-bridge"
-                    >
-                      <Box className="size-4" aria-hidden="true" />
-                      {c.hallHero}
-                    </a>
-                  </div>
                 </div>
               </div>
               <OwnerPlate className="mx-auto mt-12 w-full max-w-xs lg:mx-0 lg:mt-0 lg:max-w-sm lg:justify-self-end" />
