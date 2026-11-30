@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { LocaleProvider } from "@/lib/locale";
 
 import { CountUp, formatCount } from "./CountUp";
-import { FileArrival } from "./FileArrival";
+import { ARRIVAL_CSS, FileArrival } from "./FileArrival";
 
 const ssr = (locale: string, value: number) =>
   renderToString(
@@ -56,10 +56,10 @@ describe("وصول ملف الكفالة (FileArrival)", () => {
   });
 
   it("الحركة كلّها تحت no-preference: تقليل الحركة يرى الحالة الأخيرة", () => {
-    const css = readFileSync("src/styles/motion.css", "utf8");
-    const at = css.indexOf("وصول ملف الكفالة");
-    const block = css.slice(at);
-    expect(block).toContain("prefers-reduced-motion: no-preference");
-    expect(css.slice(0, block.indexOf("prefers-reduced-motion") + at)).not.toContain(".mo-arrive");
+    expect(
+      ARRIVAL_CSS.startsWith("@media screen and (prefers-reduced-motion:no-preference){"),
+    ).toBe(true);
+    expect(ARRIVAL_CSS.endsWith("}}")).toBe(true);
+    expect(readFileSync("src/styles/motion.css", "utf8")).not.toContain("mo-arrive");
   });
 });
