@@ -32,12 +32,11 @@ const COPY = defineCopy("routes/safeguarding", {
       "لم تُسمِّ الندوة مسؤول حماية الطفل بعد. والبلاغات تصل إلى فريق الإدارة حتى يُسمّى.",
     officerNamed: "يتلقّى البلاغات ويتابعها:",
     responseHeading: "متى نردّ",
-    responseTime:
-      "يراجع فريق الإدارة كلّ بلاغ خلال 24 ساعة، ويتواصل معك خلال يومَي عملٍ إن تركت وسيلة تواصل.",
     fallbackHeading: "إن تعذّر النموذج",
     fallbackEmail: "اكتب إلينا مباشرة على:",
     fallbackOffice: "أو تواصل مع أقرب مكتبٍ للندوة من صفحة المكاتب.",
     offices: "مكاتب الندوة",
+    responseTimes: "أزمنة الاستجابة للبلاغات: بانتظار اعتماد الندوة.",
     concern: "ما الذي يقلقك؟",
     concernHint: "صف ما حدث ومتى وأين بقدر ما تعرف. 20 حرفاً على الأقل.",
     childRef: "رمز ملفّ الطفل أو رابط صفحته (اختياري)",
@@ -63,12 +62,11 @@ const COPY = defineCopy("routes/safeguarding", {
       "WAMY has not named its safeguarding officer yet. Until it does, reports go to the admin team.",
     officerNamed: "Receives and follows up reports:",
     responseHeading: "When we respond",
-    responseTime:
-      "The admin team reviews every report within 24 hours and contacts you within two working days if you leave a way to reach you.",
     fallbackHeading: "If the form does not work",
     fallbackEmail: "Write to us directly at:",
     fallbackOffice: "Or contact the nearest WAMY office from the offices page.",
     offices: "WAMY offices",
+    responseTimes: "Response times for reports: pending WAMY confirmation.",
     concern: "What worries you?",
     concernHint:
       "Describe what happened, when and where, as far as you know. At least 20 characters.",
@@ -192,7 +190,10 @@ function Safeguarding() {
           <h2 id="sg-response" className="text-base font-bold">
             {c.responseHeading}
           </h2>
-          <p className="mt-1 text-sm">{c.responseTime}</p>
+          {/* no promised durations until WAMY approves them */}
+          <p className="mt-1 text-sm text-muted-foreground" data-response-times>
+            {c.responseTimes}
+          </p>
         </section>
 
         <section className="mt-6" aria-labelledby="sg-fallback" data-testid="safeguarding-fallback">

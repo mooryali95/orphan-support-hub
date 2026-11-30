@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, CreditCard, Loader2, Lock } from "lucide-react";
+import { displayCode } from "@/lib/demo-label";
 import { useEffect, useRef, useState } from "react";
 
 import { FxNote } from "@/components/sponsorship/PayCurrency";
@@ -174,7 +175,8 @@ function TryPay() {
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">{c.child}</dt>
             <dd className="font-bold">
-              {child.name} · <span className="tabular-nums font-normal">{child.code}</span>
+              {child.name} ·{" "}
+              <span className="tabular-nums font-normal">{displayCode(child.code, locale)}</span>
             </dd>
           </div>
           <div className="flex justify-between gap-4">

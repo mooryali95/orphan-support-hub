@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { DemoCode } from "@/components/DemoCode";
 import { History, Lock, Search, ShieldAlert, X } from "lucide-react";
 import { useRef, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 
@@ -399,7 +400,7 @@ function ChildFileBody({ id, onClose }: { id: string; onClose: () => void }) {
           {file ? (
             <>
               <bdi dir="ltr" className="font-medium tabular-nums text-foreground">
-                {file.code}
+                <DemoCode code={file.code} />
               </bdi>
               {file.trust && (
                 <>

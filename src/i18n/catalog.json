@@ -36940,11 +36940,11 @@
    "hash": "1868228c359a",
    "file": "src/routes/safeguarding.tsx"
   },
-  "routes/safeguarding.responseTime": {
-   "en": "The admin team reviews every report within 24 hours and contacts you within two working days if you leave a way to reach you.",
-   "ar": "يراجع فريق الإدارة كلّ بلاغ خلال 24 ساعة، ويتواصل معك خلال يومَي عملٍ إن تركت وسيلة تواصل.",
+  "routes/safeguarding.responseTimes": {
+   "en": "Response times for reports: pending WAMY confirmation.",
+   "ar": "أزمنة الاستجابة للبلاغات: بانتظار اعتماد الندوة.",
    "kind": "text",
-   "hash": "b49135ff5bc6",
+   "hash": "c20063355b51",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.sending": {

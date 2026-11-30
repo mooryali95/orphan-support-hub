@@ -563,7 +563,8 @@ function HomePage() {
             {/* a ledger line, not a card: two hairlines and large display numerals */}
             <section
               aria-labelledby="proof-heading"
-              className="mx-auto mt-8 max-w-5xl md:mt-10"
+              className="mt-14 w-full md:mt-20"
+              data-proof-band
               data-home-proof
             >
               <h2 id="proof-heading" className="sr-only">
@@ -573,7 +574,7 @@ function HomePage() {
                 className={
                   proof.length === 4
                     ? "grid grid-cols-2 border-y border-border md:grid-cols-4"
-                    : "mx-auto grid max-w-3xl grid-cols-2 border-y border-border"
+                    : "grid grid-cols-2 border-y border-border"
                 }
               >
                 {proof.map((item, i) => (
@@ -609,7 +610,7 @@ function HomePage() {
               </dl>
               {launching && (
                 <p
-                  className="mx-auto mt-4 max-w-3xl text-center text-sm leading-6 text-muted-foreground"
+                  className="mx-auto mt-4 max-w-3xl text-center text-sm leading-6 text-foreground/80"
                   data-home-launching
                 >
                   {c.launchingNote}
@@ -636,7 +637,10 @@ function HomePage() {
                   ))}
                 </dl>
               )}
-              <p className="mx-auto mt-4 max-w-2xl text-xs leading-6 text-muted-foreground">
+              <p
+                className="mx-auto mt-4 max-w-2xl text-[13px] leading-6 text-foreground/80"
+                data-home-proof-source
+              >
                 {c.proofSource}
               </p>
             </section>

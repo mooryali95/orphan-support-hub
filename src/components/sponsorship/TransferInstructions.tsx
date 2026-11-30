@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { displayCode } from "@/lib/demo-label";
 import { Landmark, Loader2 } from "lucide-react";
 
 import { SampleBadge } from "@/components/impact/SupportImpactParts";
@@ -109,7 +110,7 @@ export function TransferInstructions({ sponsorshipId }: { sponsorshipId: string 
 
   const sponsorship = (data?.sponsorships ?? []).find((s) => s.id === sponsorshipId);
   const short = sponsorshipId.slice(0, 8).toUpperCase();
-  const reference = demo ? `DEMO-${short}` : short;
+  const reference = demo ? displayCode(`DEMO-${short}`, locale) : short;
   const backTo = demo ? trialRoute("/try/impact") : "/dashboard";
   const backLabel = demo ? c.backTrial : c.back;
 
