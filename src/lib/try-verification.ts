@@ -31,6 +31,7 @@ import {
 } from "@/lib/golden-record";
 import type { DecisionEvent, QueueCounts, SearchResults, SearchSponsor } from "@/lib/admin-tools";
 import type { AgingBucket, AgingItem, Decision, DecisionAction } from "@/lib/trust-center";
+import type { AuditPage, AuditRow, PreviewGroup, SourcePreview } from "@/lib/governance";
 import { pageOf, type DemoPageInput } from "@/lib/try-page";
 import { tryStore } from "@/lib/try-store";
 import {
@@ -1496,3 +1497,115 @@ export function demoDecisionLog(data: {
     .sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id));
   return ok({ rows: rows.slice(0, 30), has_more: rows.length > 30 });
 }
+
+/* ── الحوكمة على العيّنة: محاكاة وضع المكتب وسجلّ التدقيق ───────── */
+
+registerDemo(
+  "governance.preview",
+  async ({ data }: { data: { country: string; mode: "none" | "shadow" | "active" } }) => {
+    await pause();
+    if (!actor.admin) return fail("admin_only");
+    const s = load();
+    const c = s.countries.find((x) => x.code === data.country);
+    if (!c) return fail("country_unknown");
+    const from = c.office_mode;
+    const to = data.mode;
+    const files = s.files.filter((f) => f.country === c.code);
+    const withOffice = files.filter((f) => f.office_ref);
+    const verifierOf = (own: string) =>
+      own === "wamy" ? (to === "none" ? null : "office") : "wamy";
+    const groups: Record<string, PreviewGroup> = {};
+    for (const r of FIELD_RULES) {
+      if (r.owner === "platform" || groups[r.group]) continue;
+      const was = effectiveOwner(r.owner, from);
+      const now = effectiveOwner(r.owner, to);
+      groups[r.group] = {
+        owner_was: was,
+        owner_to: now,
+        verifier_to: verifierOf(now),
+        disagreements: 0,
+        holds: 0,
+        updates: was !== now ? withOffice.length : 0,
+      };
+    }
+    const disagreements = to === "none" ? 0 : files.filter((f) => f.base === "conflict").length;
+    if (groups["identity"]) groups["identity"].disagreements = disagreements;
+    const updates = Object.values(groups).reduce((n, g) => n + g.updates, 0);
+    const preview: SourcePreview = {
+      ok: true,
+      from,
+      to,
+      step: from === to ? "unchanged" : from === "none" && to === "active" ? "shadow_first" : "ok",
+      files: files.length,
+      without_office: to === "none" ? 0 : files.length - withOffice.length,
+      totals: {
+        disagreements,
+        holds: 0,
+        updates,
+        children: updates || disagreements ? withOffice.length : 0,
+      },
+      groups,
+    };
+    return ok(preview);
+  },
+);
+
+registerDemo(
+  "governance.auditLog",
+  async ({
+    data,
+  }: {
+    data: {
+      action: string | null;
+      entity: string | null;
+      country: string | null;
+      since: string | null;
+      beforeAt: string | null;
+      beforeId: string | null;
+    };
+  }) => {
+    await pause();
+    if (!actor.admin) return fail("admin_only");
+    const s = load();
+    const all: AuditRow[] = s.decisions.map((d) => ({
+      id: d.id,
+      at: d.created_at,
+      actor_id: null,
+      actor: d.actor_email,
+      action: d.action,
+      entity: d.file_code ? "orphans" : "countries",
+      entity_id: null,
+      code: d.file_code,
+      country: d.country,
+      // كالقاعدة: لا قيم حقولٍ في السجلّ المعروض.
+      detail: Object.fromEntries(
+        Object.entries(d.detail)
+          .filter(([k]) => k !== "value" && k !== "was" && k !== "note")
+          .map(([k, v]) => [k, typeof v === "number" ? v : String(v)]),
+      ),
+    }));
+    const rows = all
+      .filter(
+        (r) =>
+          (!data.action || r.action === data.action) &&
+          (!data.entity || r.entity === data.entity) &&
+          (!data.country || r.country === data.country) &&
+          (!data.since || r.at >= data.since) &&
+          (!data.beforeAt ||
+            r.at < data.beforeAt ||
+            (r.at === data.beforeAt && !!data.beforeId && r.id < data.beforeId)),
+      )
+      .sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id));
+    const page: AuditPage = {
+      rows: rows.slice(0, 40),
+      has_more: rows.length > 40,
+      facets: data.beforeAt
+        ? null
+        : {
+            actions: [...new Set(all.map((r) => r.action))].sort(),
+            entities: [...new Set(all.map((r) => r.entity ?? ""))].filter(Boolean).sort(),
+          },
+    };
+    return ok(page);
+  },
+);
