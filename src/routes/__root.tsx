@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { onAuthEvent } from "@/lib/client-state";
 import { BRAND_CSS } from "@/config/brand-colors";
-import { readTheme } from "@/lib/theme";
+import { readTheme, themeRootAttrs } from "@/lib/theme";
 import { BRAND, brandFor } from "@/config/brand";
 import { jsonLdScript, siteJsonLd } from "@/lib/json-ld";
 import {
@@ -277,12 +277,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   const { locale, ui, theme } = Route.useRouteContext();
+  const themeAttrs = themeRootAttrs(theme);
   return (
     <html
       lang={locale}
       dir={dirOf(locale)}
-      className={theme === "dark" ? "dark" : undefined}
-      style={{ colorScheme: theme }}
+      className={themeAttrs.className}
+      style={{ colorScheme: themeAttrs.colorScheme }}
       suppressHydrationWarning
     >
       <head>

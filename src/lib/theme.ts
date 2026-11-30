@@ -8,9 +8,31 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 export type Theme = "light" | "dark";
 export const THEME_COOKIE = "kh_theme";
 
-export function parseTheme(cookieHeader: string | null | undefined): Theme {
+/** ما اختاره الزائر، أو `auto` إن لم يختر: يتبع `prefers-color-scheme` بالـ CSS وحدها. */
+export type ThemePref = Theme | "auto";
+
+/** صنف <html> حين لا اختيار: ألوان الداكن تحت `@media (prefers-color-scheme: dark)`. */
+export const THEME_AUTO_CLASS = "theme-auto";
+
+export function parseTheme(cookieHeader: string | null | undefined): ThemePref {
   const m = /(?:^|;\s*)kh_theme=(light|dark)(?:;|$)/.exec(cookieHeader ?? "");
-  return m?.[1] === "dark" ? "dark" : "light";
+  return m?.[1] === "dark" ? "dark" : m?.[1] === "light" ? "light" : "auto";
+}
+
+/** صنف <html> ونظام ألوانه من التفضيل، على الخادم قبل أوّل رسم فلا وميض. */
+export function themeRootAttrs(pref: ThemePref): { className?: string; colorScheme: string } {
+  if (pref === "dark") return { className: "dark", colorScheme: "dark" };
+  if (pref === "light") return { colorScheme: "light" };
+  return { className: THEME_AUTO_CLASS, colorScheme: "light dark" };
+}
+
+/** المظهر الظاهر الآن في المتصفّح (للزرّ): الصنف، أو تفضيل النظام في وضع `auto`. */
+export function currentTheme(): Theme {
+  const root = document.documentElement;
+  if (root.classList.contains("dark")) return "dark";
+  if (root.classList.contains(THEME_AUTO_CLASS))
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return "light";
 }
 
 export const readTheme = createIsomorphicFn()
@@ -25,6 +47,7 @@ export function applyTheme(next: Theme) {
   document.cookie = `${THEME_COOKIE}=${next}; Path=/; Max-Age=31536000; SameSite=Lax`;
   const root = document.documentElement;
   root.classList.add("theme-switching");
+  root.classList.remove(THEME_AUTO_CLASS);
   root.classList.toggle("dark", next === "dark");
   root.style.colorScheme = next;
   window.setTimeout(() => root.classList.remove("theme-switching"), 60);

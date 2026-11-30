@@ -1,4 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
+import { useEffect } from "react";
 import {
   Baby,
   ClipboardCheck,
@@ -57,6 +58,26 @@ const ICONS: Record<TabKey, LucideIcon> = {
 };
 
 /**
+ * الحقل المركَّز على الهاتف يبقى فوق الشريط ولوحة المفاتيح: بعد أن تفتح اللوحة يُمرَّر إلى
+ * أقرب موضع، و`scroll-padding-bottom` (من --tabbar-h) يحسب الشريط. يعيد دالّة الإزالة.
+ */
+export function keepFocusedFieldAboveTabBar(): () => void {
+  let timer: number | undefined;
+  const onFocus = (e: FocusEvent) => {
+    const el = e.target;
+    if (!(el instanceof HTMLElement) || !el.matches("input, textarea, select, [contenteditable]"))
+      return;
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => el.scrollIntoView({ block: "nearest" }), 300);
+  };
+  document.addEventListener("focusin", onFocus);
+  return () => {
+    window.clearTimeout(timer);
+    document.removeEventListener("focusin", onFocus);
+  };
+}
+
+/**
  * شريطٌ سفلي للهاتف وحده (`md:hidden`): أهداف ٤٤ بكسل على الأقل، وحشوة المنطقة الآمنة،
  * وبلا زخرفة «//» لأنّ الهاتف لا يحمل الزخرفة تصميماً.
  */
@@ -64,12 +85,16 @@ export function MobileTabBar() {
   const c = useCopy(COPY);
   const { user, roles, loading } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  if (!showsTabBar(pathname)) return null;
+  const shown = showsTabBar(pathname);
+  useEffect(() => {
+    if (!shown) return;
+    return keepFocusedFieldAboveTabBar();
+  }, [shown]);
+  if (!shown) return null;
   const tabs = tabsForRoles(roles, !loading && !!user);
   const active = activeTab(tabs, pathname);
   return (
     <>
-      {/* the page's bottom padding (var(--tabbar-h) plus the safe area) is set once in styles.css */}
       <nav
         aria-label={c.nav}
         data-testid="mobile-tab-bar"
@@ -85,7 +110,7 @@ export function MobileTabBar() {
                   to={t.to}
                   aria-current={on ? "page" : undefined}
                   className={cn(
-                    "flex h-[var(--tabbar-h)] min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 py-2 text-xs transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 py-2 text-xs transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     on ? "font-semibold text-primary" : "text-muted-foreground",
                   )}
                 >
