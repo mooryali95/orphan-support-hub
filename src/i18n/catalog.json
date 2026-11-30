@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6205,
+ "count": 6206,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -34323,6 +34323,13 @@
    "ar": "شاشات القاعة",
    "kind": "text",
    "hash": "2c05b829214a",
+   "file": "src/routes/hall.lazy.tsx"
+  },
+  "routes/hall.lazy.skip": {
+   "en": "Skip to content",
+   "ar": "تخطّي إلى المحتوى",
+   "kind": "text",
+   "hash": "7760059a09d6",
    "file": "src/routes/hall.lazy.tsx"
   },
   "routes/hall.lazy.steps.country": {

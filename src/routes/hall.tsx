@@ -29,19 +29,13 @@ const COPY = defineCopy("routes/hall", {
  * ثم الدعم والأثر بمستوياته، ثم خلاصة أثر الداعم وطريقه إلى «أثري». المشهد يُحمَّل كسولاً عند فتح
  * الصفحة فقط (three.js والمعالجة السينمائية)، فلا يثقل بقية المنصّة.
  */
-/* a hard load of /hall: the scene chunk is asked for the moment the entry bundle runs, alongside
-   the lazy page chunk, instead of after that chunk has loaded, hydrated and run its effect */
-if (typeof window !== "undefined" && window.location.pathname === "/hall") {
-  warmHall(
-    parseHallSearch(Object.fromEntries(new URLSearchParams(window.location.search).entries())),
-  );
-}
-
 export const Route = createFileRoute("/hall")({
   validateSearch: parseHallSearch,
-  /* every way in (a link's hover, touch or focus preloads the route; a click navigates to it)
-     passes here first: the heavy chunks start downloading before the page mounts */
-  beforeLoad: ({ search }) => warmHall(search),
+  /* a link into the hall (hover, touch or focus preloads the route) warms the heavy chunks; a
+     hard load does not: its gate paints static and the scene waits for intent (`lib/hall/intent`) */
+  beforeLoad: ({ search, preload }) => {
+    if (preload) warmHall(search);
+  },
   head: ({ match }) => {
     const locale = match.context.locale ?? "ar";
     const c = copyOf(COPY, locale);
