@@ -6,7 +6,7 @@
 // (كتالوج التجربة الواحد)، تُمرَّر في `demo`. كلّ ما يخصّ التجربة هنا اسمه يبدأ بـ`trial`.
 // يُحمَّل كسولاً من `src/routes/hall.tsx` فلا يثقل بقية الصفحات.
 import * as THREE from "three";
-import { Reflector } from "three/examples/jsm/objects/Reflector.js";
+import { Reflector } from "three/addons/objects/Reflector.js";
 import CameraControls from "camera-controls";
 import * as tween from "./tween.js";
 import {
@@ -2508,7 +2508,7 @@ export function mountHall(
     sizeEmblem();
     // after the flat mark has drawn itself (hall.css), and only once a frame has really been drawn
     tween.delayedCall(RM ? 0.2 : 2.4, () => {
-      if (S.stage !== "gate" || !emblem.render(clock.elapsedTime)) return;
+      if (S.stage !== "gate" || !emblem.render(clock.getElapsed())) return;
       emblemAt.on = true;
       root.classList.add("mark-3d-on");
     });
@@ -5117,14 +5117,15 @@ export function mountHall(
     gateDrawn = -1;
   on(window, "resize", resize);
   resize();
-  const clock = new THREE.Clock();
+  // THREE.Clock is deprecated from r183 (it warns on construction); Timer keeps the same delta and elapsed
+  const clock = new THREE.Timer();
   /* a hidden tab draws nothing: the loop stops, and starts again from now when the tab returns */
   on(document, "visibilitychange", () => {
     if (document.hidden) {
       cancelAnimationFrame(raf);
       raf = 0;
     } else if (!raf && !disposed && !lost) {
-      clock.getDelta();
+      clock.update();
       raf = requestAnimationFrame(frame);
     }
   });
@@ -5213,8 +5214,9 @@ export function mountHall(
   const vLbl = new THREE.Vector3();
   function frame() {
     if (disposed || lost) return;
+    clock.update();
     const dt = Math.min(window.__DTCAP || 0.05, clock.getDelta()),
-      real = clock.elapsedTime,
+      real = clock.getElapsed(),
       // the settled backdrop behind the gate holds one moment: nothing in it drifts or jumps
       backdrop = gateShut && S.stage === "gate" && real > GATE_SETTLE,
       time = backdrop ? GATE_SETTLE : real;
