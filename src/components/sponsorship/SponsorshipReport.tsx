@@ -1,3 +1,4 @@
+import { displayCode } from "@/lib/demo-label";
 import { DirIcon } from "@/components/ui/dir-icon";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -204,7 +205,7 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
                   <td className="py-2">{monthState(m, locale).label}</td>
                   <td className="py-2">
                     <bdi dir="ltr" className="font-mono text-xs">
-                      {m.receipt ?? c.noReceipt}
+                      {m.receipt ? displayCode(m.receipt, locale, "receipt") : c.noReceipt}
                     </bdi>
                   </td>
                 </tr>

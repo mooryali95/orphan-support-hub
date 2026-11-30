@@ -1,3 +1,4 @@
+import { displayCode } from "@/lib/demo-label";
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, CircleAlert, FileText, ImageIcon, Sparkles } from "lucide-react";
@@ -425,7 +426,7 @@ export function MyChildrenNow({
                           className="rounded bg-secondary px-1.5 max-w-48 truncate font-mono text-[11px]"
                           dir="ltr"
                         >
-                          {c.receipt} {r.receipt}
+                          {c.receipt} {displayCode(r.receipt, locale, "receipt")}
                         </span>
                       )}
                     </p>

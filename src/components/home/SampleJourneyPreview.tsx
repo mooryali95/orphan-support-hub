@@ -1,12 +1,12 @@
+import { displayCode } from "@/lib/demo-label";
 import { demoChildren } from "@/lib/demo-network";
-import { defineCopy, useCopy } from "@/lib/locale";
+import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/home/SampleJourneyPreview", {
   ar: {
     chip: "عيّنة للتوضيح",
     title: "رحلة كفالةٍ كما ستراها",
-    file: "الملف",
     steps: [
       ["توثيق الملف", "مكتبٌ للندوة يوثّق الملف والإدارة تعتمده"],
       ["كفالةٌ شهرية", "تُصرف على حاجات الطفل المعلنة"],
@@ -17,7 +17,6 @@ const COPY = defineCopy("components/home/SampleJourneyPreview", {
   en: {
     chip: "Sample for illustration",
     title: "A sponsorship journey as you will see it",
-    file: "File",
     steps: [
       ["File documented", "A WAMY office documents it and the administration approves"],
       ["Monthly sponsorship", "Spent on the child's stated needs"],
@@ -30,6 +29,7 @@ const COPY = defineCopy("components/home/SampleJourneyPreview", {
 /** Hero preview of the sponsorship journey, built only from the shared demo module and always marked as a sample and never sealed. */
 export function SampleJourneyPreview({ className }: { className?: string }) {
   const c = useCopy(COPY);
+  const locale = useLocale();
   const child = demoChildren({ limit: 1 }).rows[0];
   return (
     <figure
@@ -47,8 +47,10 @@ export function SampleJourneyPreview({ className }: { className?: string }) {
           {c.chip}
         </span>
         {child && (
-          <span className="text-xs text-muted-foreground tabular-nums" dir="ltr">
-            {c.file} {child.id}
+          <span className="text-xs text-muted-foreground tabular-nums">
+            <bdi dir="auto" data-demo-code="">
+              {displayCode(child.id, locale)}
+            </bdi>
           </span>
         )}
       </div>

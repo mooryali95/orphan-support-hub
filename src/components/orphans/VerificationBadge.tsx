@@ -71,7 +71,7 @@ export function VerificationBadge({ orphanId }: { orphanId: string }) {
         )}
       >
         {/* the platform seal in the W's geometry: two strokes for two sources, one for WAMY, dashed while pending */}
-        <VerifiedSeal level={SEAL[data.level]} sheen={false} size="sm" />
+        <VerifiedSeal level={SEAL[data.level]} sheen={false} size="sm" subject={orphanId} />
         <span className="flex min-w-0 flex-col leading-tight">
           <span className="font-semibold whitespace-nowrap">{c[data.level]}</span>
           {month && <span className="text-[0.6875rem] text-muted-foreground">{month}</span>}
