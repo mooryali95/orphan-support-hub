@@ -119,19 +119,73 @@ export async function seed(env = process.env) {
   return ids;
 }
 
-/** عزل الدول: فريق LK لا يرى صفوف فريق PK ولا العكس. */
+/** الدول التي يُفحص بها العزل: دول فرق الحسابات المزروعة. */
+export const ISOLATION_COUNTRIES = [
+  ...new Set(ROLE_ACCOUNTS.flatMap((a) => (a.staff ? [a.staff[0]] : []))),
+];
+
+/**
+ * يحكم على ما رآه حساب فريقٍ قُطري: صفوف country_staff، وجواب country_can لكلّ
+ * دولة، وملفات دولٍ أخرى أعادها country_child_file. أيّ ملفٍّ أو صفٍّ أو إذنٍ من
+ * دولةٍ غير دولته فشل، وكذلك عجزه عن قراءة دولته.
+ */
+export function isolationFailures(account, seen) {
+  const own = account.staff[0];
+  const out = [];
+  const leakedRows = (seen.staffRows ?? []).filter((r) => r.country_code !== own);
+  if (leakedRows.length)
+    out.push(`${account.key} يرى فريق ${leakedRows.map((r) => r.country_code).join(",")}`);
+  for (const [country, can] of Object.entries(seen.can ?? {})) {
+    if (country !== own && can === true) out.push(`${account.key}: country_can(${country}) صحيح`);
+    if (country === own && can !== true) out.push(`${account.key}: لا يقرأ دولته ${own}`);
+  }
+  const leakedFiles = (seen.files ?? []).filter((f) => f && f.country && f.country !== own);
+  if (leakedFiles.length)
+    out.push(`${account.key} يرى ملفات ${leakedFiles.map((f) => f.country).join(",")}`);
+  return out;
+}
+
+/** عزل الدول: فريق LK لا يرى صفوف فريق PK ولا ملفاته عبر country_can، ولا العكس. */
 export async function verifyIsolation(env = process.env) {
   const url = env.SUPABASE_URL;
   const anon = env.SUPABASE_PUBLISHABLE_KEY ?? env.SUPABASE_ANON_KEY;
+  const service = env.SUPABASE_SERVICE_ROLE_KEY;
   assertLocalTarget(url, env);
+  // ملفات كلّ دولة كما يراها مفتاح الخدمة، لتُطلب من فرق الدول الأخرى.
+  const filesByCountry = {};
+  if (service)
+    for (const c of ISOLATION_COUNTRIES)
+      filesByCountry[c] =
+        (await rest(url, service, `/rest/v1/orphans?select=id&country_code=eq.${c}&limit=5`)) ?? [];
   const failures = [];
   for (const a of ROLE_ACCOUNTS.filter((x) => x.staff)) {
     const s = await signIn(url, anon, a.email, rolePassword(env));
-    const rows = await rest(url, anon, "/rest/v1/country_staff?select=country_code", {
-      headers: { authorization: `Bearer ${s.access_token}` },
-    });
-    const leaked = (rows ?? []).filter((r) => r.country_code !== a.staff[0]);
-    if (leaked.length) failures.push(`${a.key} يرى ${leaked.map((r) => r.country_code)}`);
+    const auth = { authorization: `Bearer ${s.access_token}` };
+    const call = async (fn, body) => {
+      const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
+        method: "POST",
+        headers: { apikey: anon, "content-type": "application/json", ...auth },
+        body: JSON.stringify(body),
+      });
+      return res.ok ? res.json() : null;
+    };
+    const seen = {
+      staffRows: await rest(url, anon, "/rest/v1/country_staff?select=country_code", {
+        headers: auth,
+      }),
+      can: {},
+      files: [],
+    };
+    for (const c of ISOLATION_COUNTRIES)
+      seen.can[c] = await call("country_can", { _country: c, _need: "read" });
+    for (const [c, files] of Object.entries(filesByCountry)) {
+      if (c === a.staff[0]) continue;
+      for (const f of files) {
+        const file = await call("country_child_file", { _orphan: f.id });
+        if (file && file.id) seen.files.push(file);
+      }
+    }
+    failures.push(...isolationFailures(a, seen));
   }
   return failures;
 }

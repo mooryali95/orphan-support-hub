@@ -8,20 +8,22 @@
 //
 // يفشل على المخالفات الخطيرة والحرجة (serious, critical)؛ الأخفّ تُطبع تنبيهاً.
 // Playwright وaxe-core خارج package.json كما في e2e-vision (NODE_PATH في CI).
-import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
+import { axeSource, requireDeps } from "./e2e-deps.mjs";
 import { roleSessions, seedSession, trialPages } from "./e2e-pages.mjs";
 
-const require = createRequire(import.meta.url);
-const { chromium } = require("playwright");
-const axeSrc = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
+// غياب playwright أو axe-core يُنهي الفحص برمز 2، فلا يمرّ CI دون فحص.
+const { playwright } = requireDeps(["playwright", "axe-core"]);
+const { chromium } = playwright;
+const axeSrc = axeSource();
 
 const BASE = process.env.BASE_URL ?? "http://127.0.0.1:4173";
 // مسارات حقيقية لا تجريبية (لا /try): الواجهة العامة والدخول والرؤية والقاعة.
 const PAGES = (
   process.env.A11Y_PAGES ??
   "/,/orphans,/how-it-works,/organizations,/legal/faq,/legal/privacy,/legal/terms,/auth,/vision,/hall"
-).split(",");
+)
+  .split(",")
+  .filter(Boolean);
 const MODES = [
   { name: "light", theme: "light", media: {} },
   { name: "dark", theme: "dark", media: { colorScheme: "dark" } },
