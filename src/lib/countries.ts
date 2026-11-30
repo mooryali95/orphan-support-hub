@@ -41,6 +41,21 @@ export function continentOf(code: string): Continent | null {
   return CONTINENT_OF.get(code.toUpperCase()) ?? null;
 }
 
+/**
+ * أسماءٌ يكتبها CLDR بشرطةٍ بين مسافتين («الكونغو - برازافيل»، «Congo - Kinshasa»):
+ * تُعرض بصيغها المألوفة بلا شرطة. وأيّ لغةٍ أخرى تُزال منها الشرطة المسافَة.
+ */
+export const COUNTRY_NAME_OVERRIDES: Record<string, Record<string, string>> = {
+  ar: { CD: "الكونغو الديمقراطية", CG: "الكونغو برازافيل", TL: "تيمور الشرقية" },
+  en: { CD: "DR Congo", CG: "Congo (Brazzaville)" },
+};
+
+/** يطبّق `COUNTRY_NAME_OVERRIDES` على اسمٍ أعطاه Intl. */
+export function fixCountryName(code: string, lang: string, name: string): string {
+  const base = lang.split("-")[0] ?? lang;
+  return COUNTRY_NAME_OVERRIDES[base]?.[code.toUpperCase()] ?? name.replace(/\s+-\s+/g, " ");
+}
+
 const namers = new Map<string, Intl.DisplayNames>();
 /** اسم الدولة بلغةٍ ما — من المتصفّح، وعند الغياب يعود الرمز نفسه. */
 export function countryName(code: string, lang = "ar"): string {
@@ -51,7 +66,7 @@ export function countryName(code: string, lang = "ar"): string {
       n = new Intl.DisplayNames([lang], { type: "region", fallback: "code" });
       namers.set(lang, n);
     }
-    return n.of(upper) ?? upper;
+    return fixCountryName(upper, lang, n.of(upper) ?? upper);
   } catch {
     return upper;
   }

@@ -439,17 +439,37 @@ function HallPage() {
       </header>
 
       <main id="main" tabIndex={-1} className="hall-main">
-        <section id="gate" aria-labelledby="hall-gate-h">
+        <section
+          id="gate"
+          aria-labelledby="hall-gate-h"
+          data-fallback={state === "unsupported" ? "" : undefined}
+        >
           <div>
             <p className="eyebrow" data-hall-eyebrow>
               {c.eyebrow}
             </p>
             <h1 id="hall-gate-h">{c.title}</h1>
+            {/* without WebGL the gate leads with the way to the visitor's impact, under the same
+              sample chip the simulated panels carry (none in the donor's real hall) */}
+            {state === "unsupported" && (
+              <div className="gate-actions gate-fallback">
+                <Link to={source.mine} className="cta">
+                  {c.unsupportedLink}
+                </Link>
+                {!donor && (
+                  <span className="src" data-hall-fallback-sample>
+                    {sample}
+                  </span>
+                )}
+              </div>
+            )}
             {/* the intro is one paragraph (the header carries the hall's one sample chip): the
               lead, the WAMY network (real) and, in the trial, the way to the real journey */}
             <p className="gate-lead" data-hall-intro>
               {donor ? c.donorLead : c.lead}{" "}
-              {(trying ? c.netTrial : c.net)(formatCount(NETWORK_SITES, locale))}
+              <span className="gate-lead-more">
+                {(trying ? c.netTrial : c.net)(formatCount(NETWORK_SITES, locale))}
+              </span>
               {trying && (
                 <>
                   {" "}

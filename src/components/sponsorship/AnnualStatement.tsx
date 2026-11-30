@@ -1,5 +1,6 @@
 import { DemoCode } from "@/components/DemoCode";
-import { displayCode, isDemoCode } from "@/lib/demo-label";
+import { codeFont, displayCode, isDemoCode } from "@/lib/demo-label";
+import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/locale";
 import type { ReactNode } from "react";
 import { StateChip } from "@/components/ui/state-chip";
@@ -333,7 +334,10 @@ function Lines({
                 </span>
               </td>
               <td className="py-2 pe-2">
-                <bdi dir="ltr" className="font-mono text-xs break-all">
+                <bdi
+                  dir={isDemoCode(p.invoice_no) ? "auto" : "ltr"}
+                  className={cn(codeFont(p.invoice_no), "text-xs break-all")}
+                >
                   {displayCode(p.invoice_no, locale as Locale, "invoice")}
                 </bdi>
                 {p.receipt_url && (

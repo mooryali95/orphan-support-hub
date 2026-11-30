@@ -1,3 +1,4 @@
+import { countryName } from "@/lib/countries";
 import { WAMY_PRESENCE } from "@/data/wamy-presence";
 import type { PublicOffice } from "@/lib/organizations.functions";
 
@@ -7,7 +8,7 @@ export const DEMO_PREFIX_EN = "[Sample]";
 
 function countryEn(code: string): string {
   try {
-    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+    return countryName(code, "en");
   } catch {
     return code;
   }

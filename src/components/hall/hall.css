@@ -2925,8 +2925,9 @@
   border-style: dashed;
 }
 
-/* the hall follows the site theme: light when the site is light (no `.dark` on the root) */
-html:not(.dark) .hall {
+/* the hall follows the site theme: light when the site is light (no `.dark` on the root), and with no
+   stored choice (`.theme-auto`) the system's colour scheme, as on every other page (block below) */
+html:not(.dark):not(.theme-auto) .hall {
   --night: #f7f2ea;
   --ivory: #2a1218;
   --white: #2a1218;
@@ -2937,7 +2938,7 @@ html:not(.dark) .hall {
   background: var(--night);
   color: var(--ivory);
 }
-html:not(.dark) .hall #gate {
+html:not(.dark):not(.theme-auto) .hall #gate {
   background: radial-gradient(
     circle at 50% 42%,
     rgba(247, 242, 234, 0.5),
@@ -2945,25 +2946,25 @@ html:not(.dark) .hall #gate {
     rgba(247, 242, 234, 0.97) 75%
   );
 }
-html:not(.dark) .hall #gate > div {
+html:not(.dark):not(.theme-auto) .hall #gate > div {
   background: rgba(255, 252, 247, 0.94);
   border: 1px solid rgba(42, 18, 24, 0.1);
 }
-html:not(.dark) .hall #gate .eyebrow,
-html:not(.dark) .hall .src {
+html:not(.dark):not(.theme-auto) .hall #gate .eyebrow,
+html:not(.dark):not(.theme-auto) .hall .src {
   color: var(--gold-ink, #7e5a1e);
   border-color: var(--gold-ink, #7e5a1e);
 }
-html:not(.dark) .hall #hud {
+html:not(.dark):not(.theme-auto) .hall #hud {
   background: linear-gradient(to bottom, rgba(247, 242, 234, 0.95), rgba(247, 242, 234, 0));
 }
-html:not(.dark) .hall .cta {
+html:not(.dark):not(.theme-auto) .hall .cta {
   background: #6b1f30;
   color: #ffffff;
   box-shadow: 0 10px 30px rgba(42, 18, 24, 0.18);
 }
-html:not(.dark) .hall .ghost,
-html:not(.dark) .hall .chip {
+html:not(.dark):not(.theme-auto) .hall .ghost,
+html:not(.dark):not(.theme-auto) .hall .chip {
   color: var(--ivory);
   border-color: rgba(42, 18, 24, 0.3);
 }
@@ -3001,12 +3002,12 @@ html:not(.dark) .hall .chip {
 .hall #gate .gate-owner-line * {
   color: var(--hall-owner-ink, var(--ivory));
 }
-html:not(.dark) .hall {
+html:not(.dark):not(.theme-auto) .hall {
   --hall-owner-ink: #2a1218;
   --hall-pill-ink: #ffffff;
   --hall-pill-bg: #6b1f30;
 }
-html:not(.dark) .hall .chip.exit {
+html:not(.dark):not(.theme-auto) .hall .chip.exit {
   background: var(--hall-pill-bg);
   border-color: var(--hall-pill-bg);
   color: var(--hall-pill-ink);
@@ -3021,7 +3022,7 @@ html:not(.dark) .hall .chip.exit {
   }
 }
 @media (prefers-contrast: more) {
-  html:not(.dark) .hall {
+  html:not(.dark):not(.theme-auto) .hall {
     --hall-owner-ink: #000000;
   }
   html.dark .hall {
@@ -3070,4 +3071,96 @@ html:not(.dark) .hall .chip.exit {
   text-underline-offset: 4px;
   display: inline-block;
   padding: 6px 0;
+}
+
+/* no stored theme (`.theme-auto`): the light hall only where the system asks for light; a dark
+   system keeps the night hall, as the rest of the site turns dark */
+@media (prefers-color-scheme: light) {
+  html.theme-auto .hall {
+    --night: #f7f2ea;
+    --ivory: #2a1218;
+    --white: #2a1218;
+    --mist: rgba(42, 18, 24, 0.78);
+    --glass: rgba(255, 252, 247, 0.94);
+    --line: rgba(42, 18, 24, 0.16);
+    color-scheme: light;
+    background: var(--night);
+    color: var(--ivory);
+  }
+  html.theme-auto .hall #gate {
+    background: radial-gradient(
+      circle at 50% 42%,
+      rgba(247, 242, 234, 0.5),
+      rgba(247, 242, 234, 0.9) 46%,
+      rgba(247, 242, 234, 0.97) 75%
+    );
+  }
+  html.theme-auto .hall #gate > div {
+    background: rgba(255, 252, 247, 0.94);
+    border: 1px solid rgba(42, 18, 24, 0.1);
+  }
+  html.theme-auto .hall #gate .eyebrow,
+  html.theme-auto .hall .src {
+    color: var(--gold-ink, #7e5a1e);
+    border-color: var(--gold-ink, #7e5a1e);
+  }
+  html.theme-auto .hall #hud {
+    background: linear-gradient(to bottom, rgba(247, 242, 234, 0.95), rgba(247, 242, 234, 0));
+  }
+  html.theme-auto .hall .cta {
+    background: #6b1f30;
+    color: #ffffff;
+    box-shadow: 0 10px 30px rgba(42, 18, 24, 0.18);
+  }
+  html.theme-auto .hall .ghost,
+  html.theme-auto .hall .chip {
+    color: var(--ivory);
+    border-color: rgba(42, 18, 24, 0.3);
+  }
+  html.theme-auto .hall {
+    --hall-owner-ink: #2a1218;
+    --hall-pill-ink: #ffffff;
+    --hall-pill-bg: #6b1f30;
+  }
+  html.theme-auto .hall .chip.exit {
+    background: var(--hall-pill-bg);
+    border-color: var(--hall-pill-bg);
+    color: var(--hall-pill-ink);
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+  html.theme-auto .hall {
+    --hall-owner-ink: #000000;
+  }
+}
+
+/* the gate without WebGL: the impact link and the sample chip first, the network as a wider
+   grid of links on large screens, and only the lead sentence on phones */
+.hall #gate[data-fallback] > div {
+  max-width: min(920px, 100%);
+}
+.hall #gate .gate-fallback {
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-block: 14px 4px;
+}
+.hall #gate .gate-fallback .cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+@media (min-width: 1024px) {
+  .hall #gate[data-fallback] .hall-sites {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px 16px;
+    margin-top: 18px;
+  }
+}
+@media (max-width: 760px) {
+  .hall #gate[data-fallback] .gate-lead-more {
+    display: none;
+  }
 }

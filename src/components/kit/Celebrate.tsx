@@ -51,8 +51,8 @@ export function CelebrateMark({ className, grand }: { className?: string; grand?
           </svg>
         </span>
       ))}
-      <span className="mo-seal absolute inset-2 rounded-full bg-primary shadow-[0_12px_32px_-8px_color-mix(in_oklch,var(--color-primary)_60%,transparent)] ring-4 ring-bridge/40" />
-      <svg viewBox="0 0 48 48" className="absolute inset-2 text-primary-foreground">
+      <span className="mo-seal absolute inset-2 rounded-full border-[3px] border-primary" />
+      <svg viewBox="0 0 48 48" className="absolute inset-2 text-primary">
         <path
           d="M14 25l7 7 13-15"
           fill="none"
