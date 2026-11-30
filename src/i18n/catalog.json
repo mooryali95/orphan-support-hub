@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6245,
+ "count": 6251,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -18837,6 +18837,13 @@
    "hash": "465ddf25caab",
    "file": "src/components/sponsorship/ChildUpdates.tsx"
   },
+  "components/sponsorship/ChildUpdates.hideOlder": {
+   "en": "Hide older months",
+   "ar": "إخفاء الأشهر الأقدم",
+   "kind": "text",
+   "hash": "bdefec2fbd02",
+   "file": "src/components/sponsorship/ChildUpdates.tsx"
+  },
   "components/sponsorship/ChildUpdates.lead": {
    "en": "Photos, short clips and notes sent by the country team with the guardian's consent, reviewed before they reach you.",
    "ar": "صورٌ ومقاطع قصيرة وملاحظات يرسلها فريق الدولة بموافقة الوليّ، وتُراجَع قبل أن تصلك.",
@@ -18907,6 +18914,14 @@
    "ar": "رسمٌ توضيحي لا صورة طفل",
    "kind": "text",
    "hash": "cf85cc6aa2f8",
+   "file": "src/components/sponsorship/ChildUpdates.tsx"
+  },
+  "components/sponsorship/ChildUpdates.showOlder": {
+   "en": "Show older months ({0})",
+   "ar": "عرض الأشهر الأقدم ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "be2117c61bbd",
    "file": "src/components/sponsorship/ChildUpdates.tsx"
   },
   "components/sponsorship/ChildUpdates.title": {
@@ -20477,6 +20492,13 @@
    "hash": "eb770fc37e49",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
+  "components/sponsorship/SponsorshipJourney.hideOlder": {
+   "en": "Hide older months",
+   "ar": "إخفاء الأشهر الأقدم",
+   "kind": "text",
+   "hash": "bdefec2fbd02",
+   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
+  },
   "components/sponsorship/SponsorshipJourney.invoice": {
    "en": "Invoice",
    "ar": "الفاتورة",
@@ -20632,6 +20654,14 @@
    "hash": "ae11e77690a7",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
+  "components/sponsorship/SponsorshipJourney.showOlder": {
+   "en": "Show older months ({0})",
+   "ar": "عرض الأشهر الأقدم ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "be2117c61bbd",
+   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
+  },
   "components/sponsorship/SponsorshipJourney.stepState": {
    "en": "Step {0} of 3: {1}, {2}",
    "ar": "المحطّة {0} من 3: {1}، {2}",
@@ -20733,6 +20763,13 @@
    "hash": "b48e40f5e8e8",
    "file": "src/components/sponsorship/SponsorshipReport.tsx"
   },
+  "components/sponsorship/SponsorshipReport.deliveredSample": {
+   "en": "Sample months for display",
+   "ar": "أشهرٌ نموذجية للعرض",
+   "kind": "text",
+   "hash": "dc285bea782f",
+   "file": "src/components/sponsorship/SponsorshipReport.tsx"
+  },
   "components/sponsorship/SponsorshipReport.file": {
    "en": "file",
    "ar": "ملفّ",
@@ -20831,6 +20868,13 @@
    "ar": "الإيصال",
    "kind": "text",
    "hash": "2ce401c0096b",
+   "file": "src/components/sponsorship/SponsorshipReport.tsx"
+  },
+  "components/sponsorship/SponsorshipReport.sampleMonth": {
+   "en": "Sample month · for display",
+   "ar": "شهرٌ نموذجي · للعرض",
+   "kind": "text",
+   "hash": "aa85c964bfdc",
    "file": "src/components/sponsorship/SponsorshipReport.tsx"
   },
   "components/sponsorship/SponsorshipReport.sponsorshipOf": {
