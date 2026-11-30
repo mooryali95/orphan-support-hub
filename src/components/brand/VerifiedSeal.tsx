@@ -71,6 +71,7 @@ export function VerifiedSeal({
         stroke="var(--seal-ring)"
         strokeWidth={small ? 2 : 1.4}
         strokeDasharray={pending ? (small ? "3.2 2.4" : "2.2 1.8") : undefined}
+        {...(pending ? {} : { pathLength: 1 })}
       />
       {!pending && (
         <path
