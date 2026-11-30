@@ -20,6 +20,7 @@ const COPY = defineCopy("components/SiteFooter", {
     privacy: "سياسة الخصوصية",
     terms: "شروط الاستخدام",
     faq: "الأسئلة الشائعة",
+    safeguarding: "الإبلاغ عن قلقٍ على طفل",
     developers: "للمطوّرين",
     rights: "جميع الحقوق محفوظة",
     hadithNote: null as string | null,
@@ -40,6 +41,7 @@ const COPY = defineCopy("components/SiteFooter", {
     privacy: "Privacy policy",
     terms: "Terms of use",
     faq: "FAQ",
+    safeguarding: "Report a child protection concern",
     developers: "Developers",
     rights: "All rights reserved",
     hadithNote:
@@ -176,6 +178,14 @@ export function SiteFooter({ hadith = true }: { hadith?: boolean } = {}) {
                 className="inline-flex min-h-11 items-center transition-colors hover:text-foreground"
               >
                 {c.faq}
+              </Link>
+            </li>
+            <li>
+              <Link
+                to="/safeguarding"
+                className="inline-flex min-h-11 items-center transition-colors hover:text-foreground"
+              >
+                {c.safeguarding}
               </Link>
             </li>
             <li>
