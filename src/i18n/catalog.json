@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6205,
+ "count": 6201,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -34197,13 +34197,6 @@
    "hash": "35183cb08816",
    "file": "src/routes/hall.lazy.tsx"
   },
-  "routes/hall.lazy.gate": {
-   "en": "This is demo mode: everything in the hall is simulated, and nothing is charged.",
-   "ar": "أنت الآن في الوضع التجريبي: كلّ ما في القاعة محاكاة، ولا يُخصم شيء.",
-   "kind": "text",
-   "hash": "e0af7158c70d",
-   "file": "src/routes/hall.lazy.tsx"
-  },
   "routes/hall.lazy.gateReal": {
    "en": "The real journey begins when you register",
    "ar": "الرحلة الحقيقية تبدأ بتسجيلك",
@@ -34219,10 +34212,10 @@
    "file": "src/routes/hall.lazy.tsx"
   },
   "routes/hall.lazy.lead": {
-   "en": "Step into the hall, pick a country on the world map and go in to see how it stands. Choose a kind of support and an amount and watch the impact change in front of you. Then give, see what it does for the country, the region, the group and the child, and finish with a summary of what your own support moved.",
-   "ar": "اختر دولةً من خريطة العالم، ثم نوع العطاء ومقداره، فترى الأثر يتغيّر أمامك على البلد والمنطقة والمجموعة والطفل، وتنتهي بخلاصة ما حرّكه عطاؤك أنت.",
+   "en": "Pick a country on the world map, then a kind of support and an amount, and see what it does for the country and the child. Payment here is simulated and nothing is charged.",
+   "ar": "اختر دولةً من خريطة العالم، ثم نوع العطاء ومقداره، فترى أثره على البلد والطفل. الدفع هنا محاكاة لا يُخصم بها شيء.",
    "kind": "text",
-   "hash": "2f2880e76e7a",
+   "hash": "9ab557d3ae26",
    "file": "src/routes/hall.lazy.tsx"
   },
   "routes/hall.lazy.legend": {
@@ -34237,13 +34230,6 @@
    "ar": "روابط",
    "kind": "text",
    "hash": "2dd29e1732e7",
-   "file": "src/routes/hall.lazy.tsx"
-  },
-  "routes/hall.lazy.liveTag": {
-   "en": "Sample figures (concept preview)",
-   "ar": "أرقام نموذجية (نموذج توضيحي)",
-   "kind": "text",
-   "hash": "f7105a18ca27",
    "file": "src/routes/hall.lazy.tsx"
   },
   "routes/hall.lazy.loader": {
@@ -34304,13 +34290,6 @@
    "hash": "7c781beea72e",
    "file": "src/routes/hall.lazy.tsx"
   },
-  "routes/hall.lazy.preparing": {
-   "en": "Preparing the hall…",
-   "ar": "تُجهَّز القاعة…",
-   "kind": "text",
-   "hash": "6a68826e0e3b",
-   "file": "src/routes/hall.lazy.tsx"
-  },
   "routes/hall.lazy.prev": {
    "en": "Previous screen",
    "ar": "الشاشة السابقة",
@@ -34358,13 +34337,6 @@
    "ar": "مراحل الرحلة",
    "kind": "text",
    "hash": "141f36223b60",
-   "file": "src/routes/hall.lazy.tsx"
-  },
-  "routes/hall.lazy.tag": {
-   "en": "Demo mode",
-   "ar": "الوضع التجريبي",
-   "kind": "text",
-   "hash": "326e22bcff78",
    "file": "src/routes/hall.lazy.tsx"
   },
   "routes/hall.lazy.timeline": {

@@ -3,23 +3,16 @@ import { createLazyFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 
-import { WamyLogo } from "@/components/brand/OwnerLockup";
+import { OwnerLine, OwnerLogoPlate, WamyLogo } from "@/components/brand/OwnerLockup";
 import { LanguageSwitch } from "@/components/kit/LanguageSwitch";
 import { brandFor } from "@/config/brand";
-import { COLORS } from "@/config/brand-colors";
-import {
-  KahataynMark,
-  MARK2_CRESCENT,
-  MARK2_DISC,
-  MARK2_RING,
-  MARK2_SLOTS,
-  MARK2_VIEWBOX,
-} from "@/components/brand/KahataynMark";
+import { KahataynMark } from "@/components/brand/KahataynMark";
 import { GIVING_TRACKS, givingCopy } from "@/config/giving-tracks";
 import { NETWORK_SITES } from "@/data/vision-network";
 import { geoQuery } from "@/lib/geo";
 import { hallEntryOf, onPop, onStage, type HallStep } from "@/lib/hall/history";
 import { hallLocale } from "@/lib/hall/copy";
+import { HALL_LIVE_COPY } from "@/lib/hall/live";
 import { donorHall, donorOrphanIds } from "@/lib/hall/donor";
 import { loadHallScene, loadHallTrial } from "@/lib/hall/preload";
 import { hasWebGL2 } from "@/lib/hall/webgl";
@@ -43,9 +36,6 @@ export const Route = createLazyFileRoute("/hall")({ component: HallPage });
 /** the hall's chrome, in the interface language (the scene's own strings are in `lib/hall/copy`) */
 const COPY = defineCopy("routes/hall.lazy", {
   ar: {
-    tag: "الوضع التجريبي",
-    liveTag: "أرقام نموذجية (نموذج توضيحي)",
-    gate: "أنت الآن في الوضع التجريبي: كلّ ما في القاعة محاكاة، ولا يُخصم شيء.",
     gateReal: "الرحلة الحقيقية تبدأ بتسجيلك",
     canvas: "قاعة الأثر ثلاثية الأبعاد",
     stepsLabel: "مراحل الرحلة",
@@ -59,7 +49,7 @@ const COPY = defineCopy("routes/hall.lazy", {
     title: "ادخل قاعة الأثر",
     donorLead:
       "تدخل القاعة فترى أثرك أنت على خريطة العالم: دول كفالاتك مضيئةً على الكرة، وأرقامك كما في لوحتك. لا محاكاة هنا ولا أرقام نموذجية.",
-    lead: "اختر دولةً من خريطة العالم، ثم نوع العطاء ومقداره، فترى الأثر يتغيّر أمامك على البلد والمنطقة والمجموعة والطفل، وتنتهي بخلاصة ما حرّكه عطاؤك أنت.",
+    lead: "اختر دولةً من خريطة العالم، ثم نوع العطاء ومقداره، فترى أثره على البلد والطفل. الدفع هنا محاكاة لا يُخصم بها شيء.",
     net: (n: string) =>
       `المقرّ في الرياض، ومعه ${n} موقعاً بين مكاتب الندوة ونشاطها الميداني، تختار منها على الكرة.`,
     netTrial: (n: string) =>
@@ -67,7 +57,6 @@ const COPY = defineCopy("routes/hall.lazy", {
     unsupported: "متصفّحك لا يدعم الرسم ثلاثي الأبعاد. تجد أثر دعمك في",
     unsupportedLink: "أثري",
     enter: "ادخل القاعة",
-    preparing: "تُجهَّز القاعة…",
     loader: "تُجهَّز القاعة",
     film: "شاهد كفيلم",
     legend: "مفتاح الأثر",
@@ -83,9 +72,6 @@ const COPY = defineCopy("routes/hall.lazy", {
     views: { impact: "الأثر", map: "الخريطة", kinds: "أنواع الدعم" },
   },
   en: {
-    tag: "Demo mode",
-    liveTag: "Sample figures (concept preview)",
-    gate: "This is demo mode: everything in the hall is simulated, and nothing is charged.",
     gateReal: "The real journey begins when you register",
     canvas: "The Impact Hall in 3D",
     stepsLabel: "Stages of the journey",
@@ -99,7 +85,7 @@ const COPY = defineCopy("routes/hall.lazy", {
     title: "Enter the Impact Hall",
     donorLead:
       "Step into the hall to see your own impact on the world map: the countries you sponsor in lit on the globe, and your figures exactly as on your dashboard. Nothing here is simulated or sample data.",
-    lead: "Step into the hall, pick a country on the world map and go in to see how it stands. Choose a kind of support and an amount and watch the impact change in front of you. Then give, see what it does for the country, the region, the group and the child, and finish with a summary of what your own support moved.",
+    lead: "Pick a country on the world map, then a kind of support and an amount, and see what it does for the country and the child. Payment here is simulated and nothing is charged.",
     net: (n: string) =>
       `Headquarters in Riyadh, plus ${n} WAMY office and field sites, yours to choose from on the globe.`,
     netTrial: (n: string) =>
@@ -107,7 +93,6 @@ const COPY = defineCopy("routes/hall.lazy", {
     unsupported: "Your browser cannot draw 3D graphics. The impact of your support is in",
     unsupportedLink: "My impact",
     enter: "Enter the hall",
-    preparing: "Preparing the hall…",
     loader: "Preparing the hall",
     film: "Watch as a film",
     legend: "Impact key",
@@ -162,6 +147,16 @@ function HallPage() {
   const c = copyOf(COPY, locale);
   const brand = brandFor(locale);
   const hc = hallLocale(locale).copy;
+  // the one sample chip of the hall (`@/lib/hall/live`), the same the simulated panels carry
+  const sample = copyOf(HALL_LIVE_COPY, locale).sample;
+  /* the gate is a static first frame: the enter button works at once, and a press made before
+     the scene has loaded waits for it (aria-busy, announced once in a status line) */
+  const [pending, setPending] = useState<null | "enter" | "film">(null);
+  useEffect(() => {
+    if (state !== "ready" || !pending) return;
+    setPending(null);
+    document.getElementById(pending)?.click();
+  }, [state, pending]);
 
   useEffect(() => {
     const root = ref.current;
@@ -257,16 +252,8 @@ function HallPage() {
              («الإصبعان», `KahataynMark`): the disc in wine lacquer, the crescent and the hairline
              ring in brushed champagne, light standing behind the two fingers. Another vector
              mark is one more set of paths here. */
-          mark: {
-            viewBox: MARK2_VIEWBOX,
-            parts: [
-              { d: MARK2_DISC, role: "body" },
-              { d: MARK2_CRESCENT, role: "trim" },
-              { d: MARK2_RING, role: "inlay" },
-            ],
-            lightAt: { x: 0, y: 0, r: 96 },
-            colors: { body: COLORS.light.logo, metal: COLORS.light.goldBright, light: "#fff6ea" },
-          },
+          // the gate carries no disc: the platform mark stays in the bar (`KahataynMark`)
+          mark: null,
           // الدول المتّصلة منصّة تشغيلها فعلاً تظهر «حقيقية»؛ غيرها يبقى افتراضياً.
           linked: donor
             ? []
@@ -361,18 +348,19 @@ function HallPage() {
           <span className="brand-hall">{hc.hall}</span>
           {/* the persistent mark of what the hall shows, under its name on every stage: the trial,
               the donor's real figures, or the live concept hall and its sample figures */}
-          {
-            <span
-              {...(donor
-                ? { "data-hall-donor": "" }
-                : trying
-                  ? { "data-hall-trial": "" }
-                  : { "data-hall-live": "" })}
-              className="brand-mark"
-            >
-              {donor ? hc.donor.tag : trying ? c.tag : c.liveTag}
+          {donor ? (
+            <span data-hall-donor="" className="brand-mark">
+              {hc.donor.tag}
             </span>
-          }
+          ) : (
+            <span
+              {...(trying ? { "data-hall-trial": "" } : { "data-hall-live": "" })}
+              className="src brand-mark"
+              data-hall-sample
+            >
+              {sample}
+            </span>
+          )}
         </div>
         <ol id="steps" aria-label={c.stepsLabel}>
           <li data-s="world">{c.steps.world}</li>
@@ -417,54 +405,85 @@ function HallPage() {
 
       <section id="gate" aria-labelledby="hall-gate-h">
         <div>
-          <MarkStage />
-          <div className="eyebrow">{c.eyebrow}</div>
-          <h1 id="hall-gate-h">{c.title}</h1>
-          <p>{donor ? c.donorLead : c.lead}</p>
-          <p className="gate-net">
-            {(trying ? c.netTrial : c.net)(formatCount(NETWORK_SITES, locale))}
+          <p className="eyebrow" data-hall-eyebrow>
+            {c.eyebrow}
           </p>
-          {trying && (
-            <p className="gate-net" data-hall-trial-gate>
-              {c.gate}{" "}
-              <Link
-                to="/auth"
-                search={{ redirect: "/dashboard" }}
-                style={{ textDecoration: "underline", textUnderlineOffset: 4 }}
-              >
-                {c.gateReal}
-              </Link>
-              .
-            </p>
-          )}
+          <h1 id="hall-gate-h">{c.title}</h1>
+          {/* the intro is one paragraph: the sample chip (none in the donor's real hall), the
+              lead, the WAMY network (real) and, in the trial, the way to the real journey */}
+          <p className="gate-lead" data-hall-intro>
+            {!donor && (
+              <span className="src" data-hall-sample>
+                {sample}
+              </span>
+            )}
+            {donor ? c.donorLead : c.lead}{" "}
+            {(trying ? c.netTrial : c.net)(formatCount(NETWORK_SITES, locale))}
+            {trying && (
+              <>
+                {" "}
+                <Link
+                  to="/auth"
+                  search={{ redirect: "/dashboard" }}
+                  data-hall-trial-gate
+                  style={{ textDecoration: "underline", textUnderlineOffset: 4 }}
+                >
+                  {c.gateReal}
+                </Link>
+                .
+              </>
+            )}
+          </p>
           {state === "unsupported" ? (
             <p className="gate-net">
               {c.unsupported} <Link to={source.mine}>{c.unsupportedLink}</Link>.
             </p>
           ) : (
             <>
-              {state === "loading" && <Loader label={c.loader} />}
               <div className="gate-actions">
-                <button id="enter" className="cta" type="button" disabled={state !== "ready"}>
-                  {state === "ready" ? c.enter : c.preparing}
+                <button
+                  id="enter"
+                  className="cta"
+                  type="button"
+                  aria-busy={pending === "enter" || undefined}
+                  aria-disabled={pending === "enter" || undefined}
+                  onClick={(e) => {
+                    if (state === "ready") return; // the scene's own handler opens the door
+                    e.preventDefault();
+                    setPending("enter");
+                  }}
+                >
+                  {c.enter}
                 </button>
                 {/* the film walks the simulated journey: it has no place in the donor's real hall */}
                 {!donor && (
-                  <button id="film" className="ghost" type="button" disabled={state !== "ready"}>
+                  <button
+                    id="film"
+                    className="ghost"
+                    type="button"
+                    aria-busy={pending === "film" || undefined}
+                    aria-disabled={pending === "film" || undefined}
+                    onClick={(e) => {
+                      if (state === "ready") return;
+                      e.preventDefault();
+                      setPending("film");
+                    }}
+                  >
                     {c.film}
                   </button>
                 )}
               </div>
+              <p className="gate-status" role="status">
+                {pending && state === "loading" ? c.loader : ""}
+              </p>
             </>
           )}
-          {/* whose hall this is: the owning organisation's line, from the one brand source */}
-          <p className="gate-owner" data-brand-owner>
-            {/* the owner's logo, on its light plate as the ownership rules require */}
-            <span className="gate-owner-plate">
-              <WamyLogo />
-            </span>
-            <span>{brand.ownerLine}</span>
-          </p>
+          {/* whose hall this is: the owner's logo on its light plate and the owner's line,
+              through the shared lockup parts, centred under the gate copy */}
+          <div className="gate-owner" data-brand-owner-lockup>
+            <OwnerLogoPlate className="gate-owner-plate" logoClassName="gate-owner-logo" />
+            <OwnerLine className="gate-owner-line" />
+          </div>
         </div>
       </section>
 
@@ -518,122 +537,6 @@ function HallPage() {
       <section id="impact" hidden aria-live="polite" aria-label={c.legend} />
       <div id="veil" />
       <div id="cursor" aria-hidden="true" />
-    </div>
-  );
-}
-
-/**
- * the product mark «الإصبعان» is the door into the hall. The disc is drawn as two leaves that meet
- * on the line between its two slots; each leaf's mask cuts its own slot, so on entry (hall-scene.js,
- * enterHall) the two slots can draw together into one opening and the leaves part along it.
- * Before that the mark draws itself (hall.css): a hairline traces the rim → the disc fills → the
- * crescent settles → the ring is drawn → the two fingers rise as light, and then breathe.
- */
-function MarkStage() {
-  const { k, w, a, b } = MARK2_SLOTS;
-  const skew = `matrix(1 0 ${k} 1 0 0)`;
-  const mid = (a.x + w + b.x) / 2; // the line between the two fingers, where the leaves meet
-  const top = -150; // the slots are open at the rim: their bands start above it
-  const slot = (s: { x: number; end: number }, cls: string, fill?: string) => (
-    <rect className={`k-slot ${cls}`} x={s.x} y={top} width={w} height={s.end - top} fill={fill} />
-  );
-  const box = { maskUnits: "userSpaceOnUse", x: -700, y: -700, width: 1400, height: 1400 } as const;
-  // the disc is a plain circle here and the masks cut the slots (the same shape as the mark's
-  // own path), so the slots are free to move; `edge` is the leaf's door edge once they have met
-  const art = (edge: number) => (
-    <>
-      <g mask={`url(#k2-cut-${edge < mid ? "a" : "b"})`}>
-        <circle className="k-disc" r="100" />
-        <path className="k-ring" d={MARK2_RING} />
-        <path className="k-crescent" d={MARK2_CRESCENT} />
-      </g>
-      <g clipPath="url(#k2-rim)">
-        <line
-          className="k-edge"
-          x1={edge}
-          y1={-110}
-          x2={edge}
-          y2={130}
-          pathLength={1}
-          transform={skew}
-        />
-      </g>
-    </>
-  );
-  return (
-    <div className="mark" aria-hidden="true">
-      <div className="mark-flood" />
-      <svg className="mark-art" viewBox={MARK2_VIEWBOX} focusable="false">
-        <defs>
-          <clipPath id="k2-rim">
-            <circle r="99.6" />
-          </clipPath>
-          <filter id="k2-soft" x="-60%" y="-60%" width="220%" height="220%">
-            <feGaussianBlur stdDeviation="4.5" />
-          </filter>
-          {/* the leaves overlap on the meeting line, so no seam shows while the door is closed */}
-          <mask id="k2-cut-a" {...box}>
-            <g transform={skew}>
-              <rect x={-900} y={-900} width={900 + mid + 1.5} height={1800} fill="white" />
-              {slot(a, "k-slot-a", "black")}
-            </g>
-          </mask>
-          <mask id="k2-cut-b" {...box}>
-            <g transform={skew}>
-              <rect x={mid - 1.5} y={-900} width={900} height={1800} fill="white" />
-              {slot(b, "k-slot-b", "black")}
-            </g>
-          </mask>
-        </defs>
-        {/* the light behind the door: the two fingers at rest, the whole opening on entry */}
-        <circle className="k-lume" r="98.6" />
-        <g clipPath="url(#k2-rim)">
-          <g transform={skew}>
-            <rect className="k-finger" x={a.x - 0.4} y={-92} width={w + 0.8} height={a.end + 92} />
-            <rect
-              className="k-finger k-finger-b"
-              x={b.x - 0.4}
-              y={-76}
-              width={w + 0.8}
-              height={b.end + 76}
-            />
-          </g>
-        </g>
-        <g className="k-door">
-          <g className="k-leaf k-leaf-a">{art(mid - w)}</g>
-          <g className="k-leaf k-leaf-b">{art(mid + w)}</g>
-        </g>
-        {/* the breath of light through the two fingers */}
-        <g className="k-glow" filter="url(#k2-soft)">
-          <g clipPath="url(#k2-rim)">
-            <g transform={skew}>
-              {slot(a, "k-slot-a")}
-              {slot(b, "k-slot-b")}
-            </g>
-          </g>
-        </g>
-        {/* the drawing lines: the rim, the crescent, the ring (they fade once the mark stands) */}
-        <circle className="k-trace" r="99.3" pathLength={1} transform="rotate(-56)" />
-        <path className="k-trace k-trace-2" d={MARK2_CRESCENT} pathLength={1} />
-        <circle className="k-trace k-trace-ring" r="90" pathLength={1} transform="rotate(-29)" />
-      </svg>
-    </div>
-  );
-}
-
-/** نجمةٌ ثمانية تُرسم بالذهب حتى يجهز المشهد. */
-function Loader({ label }: { label: string }) {
-  const pts = Array.from({ length: 16 }, (_, i) => {
-    const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
-    const r = i % 2 ? 26 : 44;
-    return `${50 + Math.cos(a) * r},${50 + Math.sin(a) * r}`;
-  }).join(" ");
-  return (
-    <div className="loader" role="status" aria-label={label}>
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <polygon points={pts} />
-        <circle cx="50" cy="50" r="12" />
-      </svg>
     </div>
   );
 }

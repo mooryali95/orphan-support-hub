@@ -2802,3 +2802,122 @@
     display: none;
   }
 }
+
+/* ══ hero finish ═══════════════════════════════════════════════════════════════════════════
+   the gate is a static first frame: no disc (the platform mark stays in the bar), the eyebrow on
+   its own row above the title, one intro paragraph with the sample chip, the owner's lockup
+   centred, and body text in the foreground or the AA gold ink, never pale champagne. */
+.hall #gate .eyebrow,
+.hall #gate h1 .w,
+.hall #gate p,
+.hall #gate .gate-actions,
+.hall #gate .gate-owner {
+  animation: none;
+}
+.hall #gate .eyebrow {
+  display: block;
+  position: static;
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.5;
+  color: var(--ivory);
+}
+.hall #gate h1 {
+  position: static;
+  margin: 0;
+}
+.hall #gate .gate-lead {
+  color: var(--ivory);
+}
+.hall #gate .gate-lead .src {
+  vertical-align: 0.1em;
+}
+.hall #gate .gate-net,
+.hall .gate-net {
+  color: var(--ivory) !important;
+}
+.hall #gate .gate-status:empty {
+  display: none;
+}
+.hall #gate .gate-status {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--ivory);
+}
+.hall #gate [aria-busy="true"] {
+  cursor: progress;
+}
+.hall #gate .gate-owner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin: 18px auto 0;
+  text-align: center;
+}
+.hall #gate .gate-owner-plate {
+  padding: 6px 10px;
+}
+.hall #gate .gate-owner-logo {
+  display: block;
+  height: 36px;
+  width: auto;
+}
+.hall #gate .gate-owner-line {
+  display: block;
+  max-width: 20rem;
+  margin-inline: auto;
+  text-align: center;
+  color: var(--ivory);
+}
+/* simulated panels: the sample chip, and a dashed edge that says the same without words */
+.hall .src:not(.real) {
+  border-style: dashed;
+}
+
+/* the hall follows the site theme: light when the site is light (no `.dark` on the root) */
+html:not(.dark) .hall {
+  --night: #f7f2ea;
+  --ivory: #2a1218;
+  --white: #2a1218;
+  --mist: rgba(42, 18, 24, 0.78);
+  --glass: rgba(255, 252, 247, 0.94);
+  --line: rgba(42, 18, 24, 0.16);
+  color-scheme: light;
+  background: var(--night);
+  color: var(--ivory);
+}
+html:not(.dark) .hall #gate {
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(247, 242, 234, 0.5),
+    rgba(247, 242, 234, 0.9) 46%,
+    rgba(247, 242, 234, 0.97) 75%
+  );
+}
+html:not(.dark) .hall #gate > div {
+  background: rgba(255, 252, 247, 0.94);
+  border: 1px solid rgba(42, 18, 24, 0.1);
+}
+html:not(.dark) .hall #gate .eyebrow,
+html:not(.dark) .hall .src {
+  color: var(--gold-ink, #7e5a1e);
+  border-color: var(--gold-ink, #7e5a1e);
+}
+html:not(.dark) .hall #hud {
+  background: linear-gradient(to bottom, rgba(247, 242, 234, 0.95), rgba(247, 242, 234, 0));
+}
+html:not(.dark) .hall .cta {
+  background: #6b1f30;
+  color: #ffffff;
+  box-shadow: 0 10px 30px rgba(42, 18, 24, 0.18);
+}
+html:not(.dark) .hall .ghost,
+html:not(.dark) .hall .chip {
+  color: var(--ivory);
+  border-color: rgba(42, 18, 24, 0.3);
+}
