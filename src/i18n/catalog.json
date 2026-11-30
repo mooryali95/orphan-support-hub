@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6210,
+ "count": 6216,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -36786,6 +36786,27 @@
    "hash": "d4bfb757111b",
    "file": "src/routes/safeguarding.tsx"
   },
+  "routes/safeguarding.fallbackEmail": {
+   "en": "Write to us directly at:",
+   "ar": "اكتب إلينا مباشرة على:",
+   "kind": "text",
+   "hash": "664d840e4a75",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.fallbackHeading": {
+   "en": "If the form does not work",
+   "ar": "إن تعذّر النموذج",
+   "kind": "text",
+   "hash": "752a778e4663",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.fallbackOffice": {
+   "en": "Or contact the nearest WAMY office from the offices page.",
+   "ar": "أو تواصل مع أقرب مكتبٍ للندوة من صفحة المكاتب.",
+   "kind": "text",
+   "hash": "90a91de6c6d5",
+   "file": "src/routes/safeguarding.tsx"
+  },
   "routes/safeguarding.intro": {
    "en": "If you have seen or heard something that worries you about the safety of a child connected to the platform or one of its field organisations, tell us here. No account is needed, and only the admin team reads reports.",
    "ar": "إن رأيت أو سمعت ما يقلقك على سلامة طفلٍ مرتبطٍ بالمنصّة أو بجهةٍ ميدانية فيها، فأخبرنا هنا. لا يلزمك حساب، ولا يقرأ البلاغ إلا فريق الإدارة.",
@@ -36821,11 +36842,32 @@
    "hash": "a1548950aff1",
    "file": "src/routes/safeguarding.tsx"
   },
+  "routes/safeguarding.offices": {
+   "en": "WAMY offices",
+   "ar": "مكاتب الندوة",
+   "kind": "text",
+   "hash": "c4ab438eb76d",
+   "file": "src/routes/safeguarding.tsx"
+  },
   "routes/safeguarding.rateLimited": {
    "en": "Many reports arrived just now. Please try again shortly.",
    "ar": "وصلت بلاغاتٌ كثيرة الآن. حاول بعد قليل.",
    "kind": "text",
    "hash": "b7ce32c86e9c",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.responseHeading": {
+   "en": "When we respond",
+   "ar": "متى نردّ",
+   "kind": "text",
+   "hash": "1868228c359a",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.responseTime": {
+   "en": "The admin team reviews every report within 24 hours and contacts you within two working days if you leave a way to reach you.",
+   "ar": "يراجع فريق الإدارة كلّ بلاغ خلال 24 ساعة، ويتواصل معك خلال يومَي عملٍ إن تركت وسيلة تواصل.",
+   "kind": "text",
+   "hash": "b49135ff5bc6",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.sending": {

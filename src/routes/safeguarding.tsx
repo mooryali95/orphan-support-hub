@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { brandFor, pageTitle, safeguardingOfficer } from "@/config/brand";
+import { BRAND, brandFor, pageTitle, safeguardingOfficer } from "@/config/brand";
+import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 
@@ -24,6 +25,13 @@ const COPY = defineCopy("routes/safeguarding", {
     officerPending:
       "لم تُسمِّ الندوة مسؤول حماية الطفل بعد. والبلاغات تصل إلى فريق الإدارة حتى يُسمّى.",
     officerNamed: "يتلقّى البلاغات ويتابعها:",
+    responseHeading: "متى نردّ",
+    responseTime:
+      "يراجع فريق الإدارة كلّ بلاغ خلال 24 ساعة، ويتواصل معك خلال يومَي عملٍ إن تركت وسيلة تواصل.",
+    fallbackHeading: "إن تعذّر النموذج",
+    fallbackEmail: "اكتب إلينا مباشرة على:",
+    fallbackOffice: "أو تواصل مع أقرب مكتبٍ للندوة من صفحة المكاتب.",
+    offices: "مكاتب الندوة",
     concern: "ما الذي يقلقك؟",
     concernHint: "صف ما حدث ومتى وأين بقدر ما تعرف. 20 حرفاً على الأقل.",
     childRef: "رمز ملفّ الطفل أو رابط صفحته (اختياري)",
@@ -48,6 +56,13 @@ const COPY = defineCopy("routes/safeguarding", {
     officerPending:
       "WAMY has not named its safeguarding officer yet. Until it does, reports go to the admin team.",
     officerNamed: "Receives and follows up reports:",
+    responseHeading: "When we respond",
+    responseTime:
+      "The admin team reviews every report within 24 hours and contacts you within two working days if you leave a way to reach you.",
+    fallbackHeading: "If the form does not work",
+    fallbackEmail: "Write to us directly at:",
+    fallbackOffice: "Or contact the nearest WAMY office from the offices page.",
+    offices: "WAMY offices",
     concern: "What worries you?",
     concernHint:
       "Describe what happened, when and where, as far as you know. At least 20 characters.",
@@ -165,6 +180,39 @@ function Safeguarding() {
           ) : (
             <p className="mt-1 text-sm text-muted-foreground">{c.officerPending}</p>
           )}
+        </section>
+
+        <section className="mt-6" aria-labelledby="sg-response" data-testid="safeguarding-response">
+          <h2 id="sg-response" className="text-base font-bold">
+            {c.responseHeading}
+          </h2>
+          <p className="mt-1 text-sm">{c.responseTime}</p>
+        </section>
+
+        <section className="mt-6" aria-labelledby="sg-fallback" data-testid="safeguarding-fallback">
+          <h2 id="sg-fallback" className="text-base font-bold">
+            {c.fallbackHeading}
+          </h2>
+          {BRAND.owner.supportEmail && (
+            <p className="mt-1 text-sm">
+              {c.fallbackEmail}{" "}
+              <a
+                className="inline-flex min-h-6 items-center text-primary underline"
+                href={`mailto:${BRAND.owner.supportEmail}`}
+              >
+                <bdi dir="ltr">{BRAND.owner.supportEmail}</bdi>
+              </a>
+            </p>
+          )}
+          <p className="mt-1 text-sm">
+            {c.fallbackOffice}{" "}
+            <Link
+              to="/organizations"
+              className="inline-flex min-h-6 items-center font-bold text-primary underline"
+            >
+              {c.offices}
+            </Link>
+          </p>
         </section>
 
         {state === "sent" ? (

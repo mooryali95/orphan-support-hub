@@ -5,7 +5,8 @@ import { ExternalLink } from "lucide-react";
 import { WorldMap, type MapSelection } from "@/components/map/WorldMap";
 import type { NetworkKind } from "@/components/map/network-layer";
 import { Badge } from "@/components/ui/badge";
-import { defineCopy, useCopy } from "@/lib/locale";
+import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { officeDisplay } from "@/lib/office-display";
 import {
   OFFICE_CATEGORIES,
   type OfficeCategory,
@@ -117,7 +118,13 @@ export function OfficesMap() {
         </a>
       </p>
 
-      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={c.title}>
+      {/* صفٌّ واحد يمرَّر أفقياً بدل أربعة أسطر على الجوال. */}
+      <div
+        className="-mx-4 mt-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0"
+        role="group"
+        aria-label={c.title}
+        data-filter-row
+      >
         {[null, ...OFFICE_CATEGORIES].map((k) => (
           <button
             key={k ?? "all"}
@@ -125,7 +132,7 @@ export function OfficesMap() {
             aria-pressed={category === k}
             onClick={() => setCategory(k)}
             className={cn(
-              "min-h-9 rounded-full border px-3 text-sm transition-colors",
+              "min-h-11 shrink-0 snap-start rounded-full whitespace-nowrap border px-3 text-sm transition-colors",
               category === k
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card hover:bg-muted",
@@ -166,16 +173,17 @@ export function OfficesMap() {
 
 function OfficeLine({ office: o }: { office: PublicOffice }) {
   const c = useCopy(COPY);
+  const d = officeDisplay(o, useLocale());
   return (
     <>
       <div className="flex items-start justify-between gap-2">
-        <p className="font-bold">{o.name}</p>
+        <p className="font-bold">{d.name}</p>
         <Badge variant={o.demo ? "outline" : "default"} className="shrink-0">
           {o.demo ? c.demo : c.real}
         </Badge>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        {o.country_name} — {o.city ?? c.countryLevel}
+        {d.country} · {d.city ?? c.countryLevel}
       </p>
       {o.category && <p className="mt-2 text-xs">{c.categories[o.category]}</p>}
     </>
