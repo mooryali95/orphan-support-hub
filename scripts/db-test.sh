@@ -11,6 +11,9 @@ set -euo pipefail
 DB="${DATABASE_URL:-postgres://postgres:postgres@localhost:5432/postgres}"
 PSQL=(psql "$DB" -v ON_ERROR_STOP=1 --quiet --no-psqlrc)
 
+echo "▸ فحص تفرّد أرقام الهجرات"
+./scripts/check-migration-versions.sh
+
 echo "▸ محاكاة بيئة Supabase"
 "${PSQL[@]}" -f supabase/tests/harness.sql
 

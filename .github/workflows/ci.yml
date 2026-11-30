@@ -43,6 +43,9 @@ jobs:
 
       # يطبّق السلسلة على قاعدة نظيفة بترتيب المستودع، فيكشف أي هجرة
       # تعتمد على أخرى تليها — وهو كسر لا يظهر على قاعدة قائمة.
+      - name: فحص تفرّد أرقام الهجرات
+        run: ./scripts/check-migration-versions.sh
+
       - name: تطبيق الهجرات وتشغيل فحوص الاستغلال
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
