@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -21,7 +21,9 @@ describe("hydration-safe reads (418/419)", () => {
   it("keeps Date.now out of the render of the trust tiles and the trial impact page", () => {
     expect(src("components/admin/today/TodayTiles.tsx")).not.toMatch(/=\s*Date\.now\(\)/);
     expect(src("components/admin/today/TodayTiles.tsx")).toMatch(/useNow\(\)/);
-    expect(src("routes/try.impact.tsx")).not.toMatch(/new Date\(Date\.now\(\)/);
+    // تُحذف صفحة التجربة مع وضع التجربة، فلا يُفحص إلا ما بقي.
+    if (existsSync(new URL("../routes/try.impact.tsx", import.meta.url)))
+      expect(src("routes/try.impact.tsx")).not.toMatch(/new Date\(Date\.now\(\)/);
   });
 
   it("lets only the footer year differ between server and browser", () => {
