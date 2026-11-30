@@ -24,6 +24,7 @@ import {
   giftsAsSponsorships,
   loadGifts,
   localTryChild,
+  seedSampleGift,
   TRY_CHILDREN,
   TRY_CURRENCY,
   TRY_EVENT,
@@ -530,6 +531,7 @@ export function registerSponsorCenterDemos() {
     error: null,
   }));
   registerDemo("sponsor.ledger", async ({ data }: Input<{ sponsorshipId: string }>) => {
+    seedSampleGift();
     const ledger = tryLedger(data.sponsorshipId, uiLocale());
     return ledger ? { ok: true as const, ledger } : { ok: false as const, ledger: null };
   });
@@ -564,10 +566,11 @@ export function registerSponsorCenterDemos() {
     ok: false as const,
     error: copyOf(COPY, uiLocale()).payDemo,
   }));
-  registerDemo("sponsor.manage.list", async () => ({
-    sponsorships: trySponsorships(uiLocale()),
-    error: null,
-  }));
+  // a fresh visitor opening a sponsorship or statement link directly sees the sample gift
+  registerDemo("sponsor.manage.list", async () => {
+    seedSampleGift();
+    return { sponsorships: trySponsorships(uiLocale()), error: null };
+  });
   registerDemo("sponsor.manage.pause", async ({ data }: Input<{ id: string; months: number }>) =>
     tryPause(data.id, data.months),
   );

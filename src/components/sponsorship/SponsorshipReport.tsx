@@ -1,4 +1,5 @@
-import { displayCode } from "@/lib/demo-label";
+import { DemoCode } from "@/components/DemoCode";
+import { displayCode, isDemoCode } from "@/lib/demo-label";
 import { DirIcon } from "@/components/ui/dir-icon";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -161,8 +162,15 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
 
       <h1 className="mt-8 text-2xl font-extrabold">{c.title(year)}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        {c.sponsorshipOf} <Name>{l.orphan.display_name}</Name> · {c.file}{" "}
-        <Name>{l.orphan.code}</Name> · {c.monthly(formatMoney(l.sponsorship.amount, cur, locale))}
+        {c.sponsorshipOf} <Name>{l.orphan.display_name}</Name> ·{" "}
+        {isDemoCode(l.orphan.code) ? (
+          <DemoCode code={l.orphan.code} />
+        ) : (
+          <>
+            {c.file} <Name>{l.orphan.code}</Name>
+          </>
+        )}{" "}
+        · {c.monthly(formatMoney(l.sponsorship.amount, cur, locale))}
       </p>
 
       <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">

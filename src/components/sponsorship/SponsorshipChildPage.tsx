@@ -1,3 +1,5 @@
+import { DemoCode } from "@/components/DemoCode";
+import { isDemoCode } from "@/lib/demo-label";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -253,7 +255,11 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
           </FileArrival>
           <p className="mt-2 text-sm text-muted-foreground tabular-nums">
             {sp.type === "monthly" ? c.monthly(money) : c.once(money)} ·{" "}
-            <bdi>{c.file(l.orphan.code)}</bdi>
+            {isDemoCode(l.orphan.code) ? (
+              <DemoCode code={l.orphan.code} />
+            ) : (
+              <bdi>{c.file(l.orphan.code)}</bdi>
+            )}
             {sp.started_at && <> · {c.since(formatDate(sp.started_at, locale))}</>}
           </p>
         </div>

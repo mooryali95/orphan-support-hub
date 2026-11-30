@@ -1,4 +1,5 @@
-import { displayCode } from "@/lib/demo-label";
+import { DemoCode } from "@/components/DemoCode";
+import { displayCode, isDemoCode } from "@/lib/demo-label";
 import type { Locale } from "@/lib/locale";
 import type { ReactNode } from "react";
 import { StateChip } from "@/components/ui/state-chip";
@@ -222,7 +223,12 @@ export function AnnualStatement({
                 <h2 className="text-lg font-bold">
                   <Name>{ch.name}</Name>{" "}
                   <span className="text-sm font-normal text-muted-foreground">
-                    · <bdi>{c.file(ch.code)}</bdi>
+                    ·{" "}
+                    {isDemoCode(ch.code) ? (
+                      <DemoCode code={ch.code} />
+                    ) : (
+                      <bdi>{c.file(ch.code)}</bdi>
+                    )}
                   </span>
                 </h2>
                 <Lines lines={ch.paid} locale={locale} c={c} />
