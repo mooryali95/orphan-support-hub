@@ -86,12 +86,15 @@ export const confirmManualTransfer = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    const { error } = await (
+    const { data: res, error } = await (
       context.supabase as unknown as {
         rpc: (
           fn: string,
           args: Record<string, unknown>,
-        ) => PromiseLike<{ error: { code?: string; message: string } | null }>;
+        ) => PromiseLike<{
+          data: { state?: string } | null;
+          error: { code?: string; message: string; hint?: string } | null;
+        }>;
       }
     ).rpc("confirm_manual_transfer", {
       _sponsorship: data.sponsorshipId,
@@ -102,12 +105,17 @@ export const confirmManualTransfer = createServerFn({ method: "POST" })
       _accept_mismatch: data.acceptMismatch ?? false,
       _note: data.note ?? null,
     });
-    if (!error) return { ok: true as const };
+    // شخصان (LB-TRANSFER): الأوّل يُسجّل، وغيره يؤكّد بالقيم نفسها.
+    if (!error)
+      return { ok: true as const, state: res?.state === "recorded" ? "recorded" : "confirmed" };
+    if (error.hint === "second_approver_required")
+      return { ok: false as const, error: "سجّلتَ هذا التحويل، فيؤكّده مديرٌ آخر" };
     const byCode: Record<string, string> = {
       "42501": "غير مصرّح",
       "23514": "المبلغ المستلَم يخالف المتوقَّع — أقِرّ بالفرق واكتب ملاحظة",
       "23505": "هذا المرجع البنكي مُطابَقٌ سلفاً على تحويلٍ آخر",
       "55000": "الكفالة لا تنتظر تحويلاً بنكياً (فُعّلت أو أُلغيت)",
+      "22000": "القيم تخالف ما سُجّل من كشف البنك، فراجعها مع المسجِّل",
       "22023": "تحقّق من المبلغ والعملة وتاريخ القيد والمرجع",
     };
     return { ok: false as const, error: byCode[error.code ?? ""] ?? "تعذّر تأكيد التحويل" };
