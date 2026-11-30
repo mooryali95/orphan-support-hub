@@ -2283,7 +2283,7 @@
 #veil {
   background: radial-gradient(circle at 50% 50%, #5e1a28, #2a0a14 75%);
 }
-/* the model view really hides the glass: gsap leaves inline transforms on it after its entrance,
+/* the model view really hides the glass: the tween port leaves inline transforms on it after its entrance,
    which used to beat these rules, so the panels came back the moment «عرض المجسّم» was pressed */
 .hall.focus #panel {
   transform: translateX(calc(100% + 32px)) !important;
