@@ -754,6 +754,24 @@ registerDemo(
 );
 
 registerDemo(
+  "golden.rejectConflict",
+  async ({ data }: { data: { id: string; reason: string } }) => {
+    await pause();
+    const s = load();
+    const x = s.conflicts.find((c) => c.id === data.id);
+    if (!x || x.closed_at) return fail("conflict_closed");
+    if (!allowed(x.country, "approve")) return fail("country_forbidden");
+    const r = (data.reason ?? "").trim();
+    if (r.length < 5 || r.length > 500) return fail("reason_required");
+    if (x.mine) return fail("four_eyes_required");
+    const e = settleConflict(s, data.id, "keep");
+    if (e) return fail(e);
+    save(s);
+    return ok({ ok: true as const });
+  },
+);
+
+registerDemo(
   "golden.resolveConflictsBulk",
   async ({ data }: { data: { ids: string[]; choice: "use_wamy" | "use_office" | "keep" } }) => {
     await pause();
