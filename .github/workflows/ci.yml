@@ -200,3 +200,37 @@ jobs:
           node scripts/serve-worker.mjs > serve.log 2>&1 &
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4173/vision && break; sleep 1; done
           node scripts/e2e-vision.mjs || { tail -40 serve.log; exit 1; }
+
+  a11y:
+    name: الوصول والتباين، فاتحاً وداكناً وبتباينٍ عالٍ
+    runs-on: ubuntu-latest
+    # axe-core (WCAG 2.1 A/AA) على المسارات الحقيقية الأساسية، بالعربية والإنجليزية،
+    # فوق ناتج البناء كما في الإنتاج (serve-worker). يفشل على المخالفات الخطيرة.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: تركيب الحزم من القفل
+        run: |
+          sed -i 's#https://europe-west1-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/#https://registry.npmjs.org/#g' bun.lock
+          bun install --frozen-lockfile
+          git checkout -- bun.lock
+
+      - name: البناء
+        run: bun run build
+
+      - name: أدوات الاختبار (خارج package.json)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/e2e" --no-save --no-package-lock playwright@1.63.0 axe-core@4.10.2
+          "$RUNNER_TEMP/e2e/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: الخدمة والفحص
+        env:
+          NODE_PATH: ${{ runner.temp }}/e2e/node_modules
+        run: |
+          node scripts/serve-worker.mjs > serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4173/ && break; sleep 1; done
+          npm run test:a11y || { tail -40 serve.log; exit 1; }
