@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CreditCard, Loader2, Lock } from "lucide-react";
+import { ArrowLeft, ArrowRight, CreditCard, Loader2, Lock } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { FxNote } from "@/components/sponsorship/PayCurrency";
@@ -65,6 +65,7 @@ const COPY = defineCopy("routes/try.pay", {
     pay: (amount: string) => `ادفع ${amount} (محاكاة)`,
     realNote: "في المنصّة الحقيقية يتمّ الدفع عبر بوابةٍ آمنة؛ هنا لا يُخصم شيء.",
     back: "عُد وعدّل المبلغ",
+    backTop: "رجوع إلى ملفّ الطفل",
   },
   en: {
     pageTitle: "Your gift summary · Try the platform",
@@ -88,6 +89,7 @@ const COPY = defineCopy("routes/try.pay", {
     realNote:
       "On the live platform, payment goes through a secure gateway. Here, nothing is charged.",
     back: "Go back and change the amount",
+    backTop: "Back to the child's file",
   },
 });
 
@@ -153,8 +155,19 @@ function TryPay() {
     }, 1400);
   }
 
+  const Back = locale === "ar" ? ArrowRight : ArrowLeft;
   return (
     <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-[1fr_1.1fr]">
+      {/* the way back sits first: at 360 the lower link is a long scroll away */}
+      <Link
+        to="/try/$childId"
+        params={{ childId: child.id }}
+        data-testid="try-pay-back"
+        className="inline-flex min-h-11 items-center gap-1.5 justify-self-start text-sm font-bold text-primary hover:underline md:col-span-2"
+      >
+        <Back className="size-4" aria-hidden="true" />
+        {c.backTop}
+      </Link>
       <section className="try-rise h-fit rounded-2xl border border-border bg-card p-6 md:p-7">
         <h1 className="font-sans text-xl font-bold">{c.title}</h1>
         <dl className="mt-5 space-y-3.5 text-sm">

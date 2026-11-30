@@ -12,6 +12,10 @@ export type MobileTab = { key: TabKey; to: string };
 
 export const MAX_TABS = 5;
 
+/** ارتفاع الشريط مع المنطقة الآمنة: كل شريطٍ لاصقٍ أسفل الهاتف يقف فوقه فلا يُغطّى زرّ الكفالة. */
+export const TAB_BAR_HEIGHT = "calc(4rem + env(safe-area-inset-bottom))";
+export const ABOVE_TAB_BAR = "bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0";
+
 /** الدور الأعلى يحدّد الرحلة: الإدارة ثم الجهة ثم الوليّ ثم الكافل. */
 export function primaryRole(roles: readonly AppRole[]): AppRole | null {
   for (const r of ["admin", "care_org", "guardian", "sponsor"] as const) {

@@ -42,7 +42,8 @@ const PAGES = [
 // ثم إلى 388 مع أصناف الورقة السفلية ولبنات المرحلة الثالثة في CSS المشتركة (~0.4KB).
 const BUDGET_KB = Number(process.env.VISION_BUDGET_KB ?? 388);
 // قاعة الأثر تحمّل three.js والمعالجة السينمائية كسولاً عند فتحها وحدها.
-const HALL_KB = Number(process.env.HALL_BUDGET_KB ?? 900);
+// خُفّضت من 900 إلى 600: المشهد ينتظر نيّة الزائر، فالتحميل الأوّل بوابةٌ ثابتة.
+const HALL_KB = Number(process.env.HALL_BUDGET_KB ?? 600);
 // `/vision/hall` رابطٌ قديم يُحوَّل إلى `/hall`: يُوزن بميزانيتها، فلا يفلت من الوزن.
 const PAGE_BUDGET_KB = { "/hall": HALL_KB, "/vision/hall": HALL_KB };
 const IGNORE = [/Failed to load resource/i, /net::ERR_/i];
@@ -187,8 +188,16 @@ for (const path of ["/hall", "/hall?try=1"]) {
   ok(`supporter: donated, ${files} child files`);
   await receipt.click();
   await page.waitForURL(/\/vision\/receipt\//);
-  await page.waitForTimeout(600);
-  if (!(await page.getByText(/SHA-256/).count())) fail("receipt", "no fingerprint");
+  // البصمة تُحسب بعد التركيب (crypto.subtle)، فننتظر ظهورها بدل مهلة ثابتة.
+  const print = await page
+    .getByText(/SHA-256/)
+    .first()
+    .waitFor({ timeout: 15000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!print) fail("receipt", "no fingerprint");
   ok("receipt opens with its fingerprint");
 
   // المشرف

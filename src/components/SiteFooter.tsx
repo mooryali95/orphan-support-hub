@@ -203,7 +203,9 @@ export function SiteFooter({ hadith = true }: { hadith?: boolean } = {}) {
         <p className="mb-1.5 font-medium text-foreground/80" data-brand-owner>
           {brand.ownerLine}
         </p>
-        © {new Date().getFullYear()} {brand.name}. {c.rights}
+        {/* the year is the only clock here: server and browser may sit either side of midnight
+            on 31 December, so it alone may differ without breaking hydration */}
+        © <span suppressHydrationWarning>{new Date().getFullYear()}</span> {brand.name}. {c.rights}
       </div>
     </footer>
   );

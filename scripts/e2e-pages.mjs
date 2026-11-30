@@ -1,0 +1,53 @@
+// المسارات المشتركة بين e2e-visual وe2e-a11y: مسارات /try ما دام وضع التجربة
+// قائماً (يُحذف مع trial.manifest.json فلا تبقى لقطاتٌ لمسارات زالت)، وجلسات
+// حسابات الأدوار المزروعة حين E2E_ROLES=1 على قاعدة محلية.
+import { existsSync } from "node:fs";
+import {
+  ROLE_ACCOUNTS,
+  assertLocalTarget,
+  rolePassword,
+  sessionStorageKey,
+  signIn,
+} from "./role-accounts.mjs";
+
+export const TRIAL_PAGES = [
+  "/try",
+  "/try/admin",
+  "/try/country",
+  "/try/supervisor",
+  "/try/journey",
+];
+
+export const trialPages = (env = process.env) =>
+  env.E2E_TRIAL === "0" || !existsSync("trial.manifest.json") ? [] : TRIAL_PAGES;
+
+/** جلسةٌ لكلّ دور: { key, path, storageKey, session }، أو [] إن لم يُطلب. */
+export async function roleSessions(env = process.env) {
+  if (env.E2E_ROLES !== "1") return [];
+  const url = env.SUPABASE_URL;
+  const anon = env.SUPABASE_PUBLISHABLE_KEY ?? env.SUPABASE_ANON_KEY;
+  if (!url || !anon) throw new Error("E2E_ROLES=1 يتطلّب SUPABASE_URL وSUPABASE_PUBLISHABLE_KEY");
+  assertLocalTarget(url, env);
+  const out = [];
+  for (const a of ROLE_ACCOUNTS)
+    out.push({
+      key: a.key,
+      path: a.path,
+      storageKey: sessionStorageKey(url),
+      session: await signIn(url, anon, a.email, rolePassword(env)),
+    });
+  return out;
+}
+
+/** يزرع الجلسة في localStorage قبل أيّ سكربت للصفحة. */
+export const seedSession = (ctx, role) =>
+  ctx.addInitScript(
+    ([k, v]) => {
+      try {
+        localStorage.setItem(k, v);
+      } catch {
+        /* تخزين محجوب */
+      }
+    },
+    [role.storageKey, JSON.stringify(role.session)],
+  );

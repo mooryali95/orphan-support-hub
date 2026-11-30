@@ -264,13 +264,14 @@ jobs:
       - name: الخدمة واللقطات
         env:
           NODE_PATH: ${{ runner.temp }}/e2e/node_modules
+          VISUAL_SAVE_ALL: "1"
         run: |
           node scripts/serve-worker.mjs > serve.log 2>&1 &
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4173/ && break; sleep 1; done
           npm run test:visual || { tail -40 serve.log; exit 1; }
 
-      - name: الفروق عند الفشل
-        if: failure()
+      - name: الفروق واللقطات الفعلية
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: visual-diff

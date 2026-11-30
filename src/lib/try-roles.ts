@@ -30,6 +30,16 @@ export function roleOf(path: string): Exclude<TryRole, "supporter"> | null {
   return null;
 }
 
+/** شاشات الفريق والإدارة في التجربة: لا تحمل سكّة خطوات الكافل. */
+const STAFF =
+  /^\/try\/(cycle|admin|office|supervisor|guardian|decider|country|workspaces|org|translate)(\/|$)/;
+
+/** سكّة خطوات الكافل لصفحات رحلة الداعم وحدها، لا لشاشات الموظّفين. */
+export function isSupporterPath(path: string): boolean {
+  const p = path.replace(/\/+$/, "") || "/";
+  return (p === "/try" || p.startsWith("/try/")) && !STAFF.test(p);
+}
+
 /** محطّات وضع العرض بالترتيب. `child`: صفحة الطفل الذي نُشر في الدورة (أو أوّل طفلٍ إن لم يُنشر) */
 export const TOUR = [
   { to: "/try", role: null },

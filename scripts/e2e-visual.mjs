@@ -9,9 +9,13 @@
 // تجاوز الفرق VISUAL_MAX_DIFF (نسبة البكسلات، ٣٪ افتراضاً لتفاوت الخطوط بين
 // الأجهزة). ويفشل كلّ مسار فيه تمريرٌ أفقي أو اتجاهٌ خاطئ أو خطأ JavaScript.
 // Playwright وpngjs وpixelmatch خارج package.json كما في e2e-a11y (NODE_PATH).
+// يصوّر كلّ مسارٍ فاتحاً وداكناً (اللقطة الداكنة تنتهي بـ .dark)، ومعها مسارات
+// /try ما دام وضع التجربة قائماً، وشاشات الأدوار الحقيقية حين E2E_ROLES=1 بعد
+// زرع حساباتها محلياً (node scripts/role-accounts.mjs --seed --verify).
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { roleSessions, seedSession, trialPages } from "./e2e-pages.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -23,85 +27,111 @@ const UPDATE = process.argv.includes("--update");
 const MAX_DIFF = Number(process.env.VISUAL_MAX_DIFF ?? 0.03);
 const DIR = "tests/visual/baselines";
 const OUT = process.env.VISUAL_OUT ?? "visual-diff";
+// VISUAL_SAVE_ALL=1 يحفظ كلّ لقطة فعلية في OUT/actual، فتُؤخذ المراجع من عدّاء CI نفسه
+// (الخطوط تُرسم بفروق طفيفة بين البيئات، فالمرجع الصحيح ما يرسمه CI).
+const SAVE_ALL = process.env.VISUAL_SAVE_ALL === "1";
 // مسارات حقيقية لا تجريبية (لا /try) ولا تحتاج قاعدة بيانات حيّة.
 const PAGES = (
   process.env.VISUAL_PAGES ?? "/,/how-it-works,/organizations,/legal/faq,/auth,/vision"
 ).split(",");
 const WIDTHS = [360, 390, 1280];
+const THEMES = ["light", "dark"];
+const TRIAL = trialPages();
+const ROLES = await roleSessions();
+// زيارة = سياقٌ واحد (مجهول أو بجلسة دور) ومساراته.
+const VISITS = [
+  { role: null, paths: [...PAGES, ...TRIAL] },
+  ...ROLES.map((r) => ({ role: r, paths: [r.path] })),
+];
 const IGNORE = [/Failed to load resource/i, /net::ERR_/i];
 // تجميد ما يتحرّك: المؤشّر والحركات والانتقالات، فلا تتذبذب اللقطة.
 const FREEZE = `*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}`;
 
 const failures = [];
 const slug = (p) => (p === "/" ? "home" : p.slice(1).replaceAll("/", "_"));
+const shotName = (path, role, lang, width, theme) =>
+  `${role ? `role-${role.key}.` : ""}${slug(path)}.${lang}.${width}${theme === "dark" ? ".dark" : ""}.png`;
 mkdirSync(DIR, { recursive: true });
 const browser = await chromium.launch();
 
 for (const lang of ["ar", "en"])
-  for (const width of WIDTHS) {
-    const ctx = await browser.newContext({
-      viewport: { width, height: width < 768 ? 800 : 900 },
-      locale: lang,
-      reducedMotion: "reduce",
-      deviceScaleFactor: 1,
-    });
-    const host = new URL(BASE).hostname;
-    await ctx.addCookies([
-      { name: "kh_theme", value: "light", domain: host, path: "/" },
-      { name: "kh_lang", value: lang, domain: host, path: "/" },
-    ]);
-    const page = await ctx.newPage();
-    let where = "";
-    page.on("pageerror", (e) => failures.push(`${where}: pageerror ${e.message.slice(0, 160)}`));
-    page.on("console", (m) => {
-      if (m.type() === "error" && !IGNORE.some((r) => r.test(m.text())))
-        failures.push(`${where}: console ${m.text().slice(0, 160)}`);
-    });
-    for (const path of PAGES) {
-      where = `${lang} ${width} ${path}`;
-      try {
-        const res = await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
-        if (!res || res.status() >= 500) {
-          failures.push(`${where}: HTTP ${res?.status()}`);
-          continue;
+  for (const width of WIDTHS)
+    for (const theme of THEMES)
+      for (const { role, paths } of VISITS) {
+        const ctx = await browser.newContext({
+          viewport: { width, height: width < 768 ? 800 : 900 },
+          locale: lang,
+          reducedMotion: "reduce",
+          deviceScaleFactor: 1,
+          colorScheme: theme,
+        });
+        if (role) await seedSession(ctx, role);
+        const host = new URL(BASE).hostname;
+        await ctx.addCookies([
+          { name: "kh_theme", value: theme, domain: host, path: "/" },
+          { name: "kh_lang", value: lang, domain: host, path: "/" },
+        ]);
+        const page = await ctx.newPage();
+        let where = "";
+        page.on("pageerror", (e) =>
+          failures.push(`${where}: pageerror ${e.message.slice(0, 160)}`),
+        );
+        page.on("console", (m) => {
+          if (m.type() === "error" && !IGNORE.some((r) => r.test(m.text())))
+            failures.push(`${where}: console ${m.text().slice(0, 160)}`);
+        });
+        for (const path of paths) {
+          where = `${theme} ${lang} ${width} ${role ? `${role.key} ` : ""}${path}`;
+          const name = shotName(path, role, lang, width, theme);
+          try {
+            const res = await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
+            if (!res || res.status() >= 500) {
+              failures.push(`${where}: HTTP ${res?.status()}`);
+              continue;
+            }
+            await page.addStyleTag({ content: FREEZE });
+            await page.evaluate(() => document.fonts?.ready);
+            await page.waitForTimeout(800);
+            const m = await page.evaluate(() => ({
+              dir: document.documentElement.dir,
+              over: document.documentElement.scrollWidth - window.innerWidth,
+            }));
+            if (m.dir !== (lang === "ar" ? "rtl" : "ltr")) failures.push(`${where}: dir=${m.dir}`);
+            if (role && new URL(page.url()).pathname === "/auth")
+              failures.push(`${where}: الجلسة لم تُقبل فأُعيد إلى /auth`);
+            if (m.over > 1) failures.push(`${where}: تمرير أفقي ${m.over}px`);
+            const shot = await page.screenshot({ fullPage: false });
+            const file = join(DIR, name);
+            if (SAVE_ALL) {
+              mkdirSync(join(OUT, "actual"), { recursive: true });
+              writeFileSync(join(OUT, "actual", name), shot);
+            }
+            if (UPDATE || !existsSync(file)) {
+              writeFileSync(file, shot);
+              console.log(`  + ${where}`);
+              continue;
+            }
+            const a = PNG.sync.read(readFileSync(file));
+            const b = PNG.sync.read(shot);
+            if (a.width !== b.width || a.height !== b.height) {
+              failures.push(`${where}: مقاس اللقطة تغيّر`);
+              continue;
+            }
+            const diff = new PNG({ width: a.width, height: a.height });
+            const n = pixelmatch(a.data, b.data, diff.data, a.width, a.height, { threshold: 0.2 });
+            const ratio = n / (a.width * a.height);
+            if (ratio > MAX_DIFF) {
+              mkdirSync(OUT, { recursive: true });
+              writeFileSync(join(OUT, name), shot);
+              writeFileSync(join(OUT, name.replace(/\.png$/, ".diff.png")), PNG.sync.write(diff));
+              failures.push(`${where}: فرق ${(ratio * 100).toFixed(2)}٪`);
+            } else console.log(`  ✓ ${where} (${(ratio * 100).toFixed(2)}٪)`);
+          } catch (e) {
+            failures.push(`${where}: ${String(e.message).slice(0, 160)}`);
+          }
         }
-        await page.addStyleTag({ content: FREEZE });
-        await page.evaluate(() => document.fonts?.ready);
-        await page.waitForTimeout(800);
-        const m = await page.evaluate(() => ({
-          dir: document.documentElement.dir,
-          over: document.documentElement.scrollWidth - window.innerWidth,
-        }));
-        if (m.dir !== (lang === "ar" ? "rtl" : "ltr")) failures.push(`${where}: dir=${m.dir}`);
-        if (m.over > 1) failures.push(`${where}: تمرير أفقي ${m.over}px`);
-        const shot = await page.screenshot({ fullPage: false });
-        const file = join(DIR, `${slug(path)}.${lang}.${width}.png`);
-        if (UPDATE || !existsSync(file)) {
-          writeFileSync(file, shot);
-          console.log(`  + ${where}`);
-          continue;
-        }
-        const a = PNG.sync.read(readFileSync(file));
-        const b = PNG.sync.read(shot);
-        if (a.width !== b.width || a.height !== b.height) {
-          failures.push(`${where}: مقاس اللقطة تغيّر`);
-          continue;
-        }
-        const diff = new PNG({ width: a.width, height: a.height });
-        const n = pixelmatch(a.data, b.data, diff.data, a.width, a.height, { threshold: 0.2 });
-        const ratio = n / (a.width * a.height);
-        if (ratio > MAX_DIFF) {
-          mkdirSync(OUT, { recursive: true });
-          writeFileSync(join(OUT, `${slug(path)}.${lang}.${width}.png`), shot);
-          writeFileSync(join(OUT, `${slug(path)}.${lang}.${width}.diff.png`), PNG.sync.write(diff));
-          failures.push(`${where}: فرق ${(ratio * 100).toFixed(2)}٪`);
-        } else console.log(`  ✓ ${where} (${(ratio * 100).toFixed(2)}٪)`);
-      } catch (e) {
-        failures.push(`${where}: ${String(e.message).slice(0, 160)}`);
+        await ctx.close();
       }
-    }
-    await ctx.close();
-  }
 
 await browser.close();
 if (failures.length) {
@@ -109,4 +139,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`\n✓ اللقطات: ${PAGES.length} مسارات × ${WIDTHS.length} عروض × لغتان`);
+const n = PAGES.length + TRIAL.length + ROLES.length;
+console.log(`\n✓ اللقطات: ${n} مسارات × ${WIDTHS.length} عروض × ${THEMES.length} مظهران × لغتان`);

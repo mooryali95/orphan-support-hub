@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { MAX_TABS, activeTab, primaryRole, showsTabBar, tabsForRoles } from "./mobile-tabs";
+import {
+  ABOVE_TAB_BAR,
+  MAX_TABS,
+  activeTab,
+  primaryRole,
+  showsTabBar,
+  tabsForRoles,
+} from "./mobile-tabs";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -54,5 +61,16 @@ describe("mobile tab bar", () => {
     }
     expect(read("components/mobile/MobileTabBar.tsx")).toContain("md:hidden");
     expect(read("components/mobile/BottomSheet.tsx")).toContain('from "@/components/ui/drawer"');
+  });
+});
+
+describe("الشريط اللاصق فوق شريط التبويب", () => {
+  it("يرتفع بقدر الشريط والمنطقة الآمنة على الهاتف ويعود للأسفل على الكبير", () => {
+    expect(ABOVE_TAB_BAR).toContain("bottom-[calc(4rem+env(safe-area-inset-bottom))]");
+    expect(ABOVE_TAB_BAR).toContain("md:bottom-0");
+  });
+  it("صفحة الطفل تستعمله لزرّ الكفالة", () => {
+    const src = read("routes/orphans.$orphanId.tsx");
+    expect(src).toContain('cn("sticky", ABOVE_TAB_BAR)');
   });
 });

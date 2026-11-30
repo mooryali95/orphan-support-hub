@@ -2,6 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { FlaskConical } from "lucide-react";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 
+import { useHydrated } from "@/hooks/useHydrated";
+
 import { CountryWorkspace } from "@/components/admin/countries/CountryWorkspace";
 import { Busy } from "@/components/admin/data/shared";
 import { ChildFileSheet } from "@/components/admin/data/WorkTools";
@@ -81,7 +83,10 @@ export function TrySampleNotice() {
 
 /** لا تُعرض اللوحة قبل أن تدخل الجلسة وضع التجربة، فلا يُطلب الخادم ولو مرّة. */
 function DemoOnly({ children }: { children: ReactNode }) {
-  return useDemo() ? <>{children}</> : <Busy />;
+  // one stable fallback: the same `Busy` on the server, during hydration and before demo mode is read
+  const hydrated = useHydrated();
+  const demo = useDemo();
+  return hydrated && demo ? <>{children}</> : <Busy />;
 }
 
 /** «اليوم» بعين الإدارة: الصندوق وطوابير الدول الخمس، وما رفعه الزائر ينتظر غيره. */
@@ -174,7 +179,10 @@ export function TrySearch({
   const [fileId, setFileId] = useState<string | null>(null);
   return (
     <DemoOnly>
-      <AdminSearch onPick={(h) => (h.kind === "child" ? setFileId(h.item.id) : onPick?.(h))} />
+      <AdminSearch
+        scope="country"
+        onPick={(h) => (h.kind === "child" ? setFileId(h.item.id) : onPick?.(h))}
+      />
       <ChildFileSheet id={fileId} onClose={() => setFileId(null)} />
     </DemoOnly>
   );

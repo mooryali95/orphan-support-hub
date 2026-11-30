@@ -16,8 +16,13 @@ export const loadHallScene = () => import("@/components/hall/hall-scene.js");
 export const loadHallTrial = () => trialSlots?.loadHall() ?? Promise.resolve(null);
 
 /** starts the downloads and returns at once; a failure here is the page's to report, not ours */
+let warmed = false;
+/** whether a link into the hall has already asked for the heavy chunks */
+export const hallWarmed = () => warmed;
+
 export function warmHall(search: HallSearch): void {
   if (typeof window === "undefined" || !hasWebGL2()) return;
+  warmed = true;
   void loadHallScene().catch(() => {});
   if (hallSource(search).mode === "trial") void loadHallTrial().catch(() => {});
 }

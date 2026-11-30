@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useNow } from "@/hooks/useHydrated";
 
 import { ChildStanding } from "@/components/impact/ChildStanding";
 import { SuggestionsPanel } from "@/components/matching/SuggestionsPanel";
@@ -29,6 +30,7 @@ import { trialRoute } from "@/lib/trial-gate";
 import {
   giftsAsSponsorships,
   loadGifts,
+  seedSampleGift,
   localTryChild,
   TRY_EVENT,
   tryChild,
@@ -105,6 +107,8 @@ function TryImpact() {
   const [gifts, setGifts] = useState<TryGift[] | null>(null);
   useEffect(() => {
     const read = () => setGifts(loadGifts());
+    // a first visit with no gift opens on one sample sponsorship and its report, not an empty page
+    seedSampleGift();
     read();
     window.addEventListener(TRY_EVENT, read);
     return () => window.removeEventListener(TRY_EVENT, read);
@@ -128,7 +132,8 @@ function TryImpact() {
   const [ahead, setAhead] = useState(0);
   /* whole months as «أثري» counts them (30.44 days), plus an hour so the n-th month has fully
      passed: the hero, the milestones and the record then all say the same number */
-  const then = new Date(Date.now() + ahead * 30.44 * 86_400_000 + 3_600_000);
+  const now = useNow();
+  const then = new Date((now ?? 0) + ahead * 30.44 * 86_400_000 + 3_600_000);
   const impact = myImpact(giftsAsSponsorships(gifts ?? [], locale), then);
   const rows = tryEvidence(gifts ?? [], ahead, locale);
   /* the gifts as sponsorships, with what the visitor changed in «إدارة الكفالة» (re-read on every
