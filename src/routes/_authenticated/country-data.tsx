@@ -6,6 +6,8 @@ import { Copy } from "lucide-react";
 import { toast } from "sonner";
 
 import { DashboardShell } from "@/components/DashboardShell";
+import { DataEntryDesk } from "@/components/desk/DataEntryDesk";
+import type { DeskItem } from "@/lib/desk/fast-entry";
 import { CountryWorkspace } from "@/components/admin/countries/CountryWorkspace";
 import { Busy, Failed, NeedsUpdate } from "@/components/admin/data/shared";
 import { ChildFileSheet } from "@/components/admin/data/WorkTools";
@@ -93,6 +95,11 @@ function CountryDataPage() {
         // «اليوم» بنطاق دول الفريق، ثم درج الدولة نفسه الذي تفتحه الإدارة.
         <div className="space-y-12">
           {/* البحث بنطاق دول الفريق: أطفالها وحدهم (`admin_search` يحرس بـcountry_can). */}
+          {res.data.countries
+            .filter((x) => x.role === "data_entry")
+            .map((x) => (
+              <EntryDesk key={x.code} country={x.code} />
+            ))}
           <AdminSearch onPick={(h) => h.kind === "child" && setFileId(h.item.id)} />
           <ChildFileSheet id={fileId} onClose={() => setFileId(null)} />
           <TodayQueue
@@ -179,5 +186,26 @@ function NoTeam() {
         </div>
       )}
     </section>
+  );
+}
+
+/** مكتب المدخل لدولةٍ واحدة: ما حُفظ في هذه الجلسة مسودّاتٌ حتى يُرفع من «الرفع». */
+function EntryDesk({ country }: { country: string }) {
+  const userId = useAuth().user?.id ?? "";
+  const [items, setItems] = useState<DeskItem[]>([]);
+  if (!userId) return null;
+  return (
+    <DataEntryDesk
+      userId={userId}
+      country={country}
+      items={items}
+      known={[]}
+      onSave={(e) =>
+        setItems((list) => [
+          { id: `${Date.now()}-${list.length}`, label: e.displayName, state: "draft" },
+          ...list,
+        ])
+      }
+    />
   );
 }
