@@ -99,6 +99,8 @@ export function mountHall(
   const LX = demo || mine ? null : liveKit,
     X = LX?.copy ?? null;
   const SAMPLE = X ? `<span class="src">${X.sample}</span>` : "";
+  /** the sample chip for a simulated panel, in the trial's copy or the live hall's */
+  const SAMPLE_CHIP = (T ?? X)?.sample ? `<span class="src">${(T ?? X).sample}</span> ` : "";
   const ARROW = LTR ? "→" : "←";
   const cash = (n) => `<span class="num">${LX.money(n)}</span>`;
   /** a counted phrase: the number picks the plural form, and `{1}` is the figure as written */
@@ -3856,7 +3858,7 @@ export function mountHall(
     }
     const key = JSON.stringify(items.map((x) => x[0]));
     showImpact(
-      `<div class="eyebrow">${demo ? T.preview.eyebrow : P.eyebrow}</div><h3>${title}</h3>
+      `<div class="eyebrow">${SAMPLE_CHIP}${demo ? T.preview.eyebrow : P.eyebrow}</div><h3>${title}</h3>
     <ol class="chain">${items.map(([b, s], i) => `<li><span class="n num">${i + 1}</span><div><b>${b}</b><span>${s}</span></div></li>`).join("")}</ol>`,
       key !== lastKey && !first,
     );
@@ -4273,7 +4275,7 @@ export function mountHall(
     }
     const next = `<p class="lead">${I.next[L.kind]}</p><p class="note">${I.slider}</p>${L.film ? "" : `<div class="row"><a class="cta" href="${demo.impactHref(L.kind)}">${I.see}</a></div>`}`;
     story(
-      `<div class="eyebrow">${L.film ? I.filmEyebrow : I.eyebrow}</div><h3>${I.title(e.kindName, e.label)}</h3>`,
+      `<div class="eyebrow">${SAMPLE_CHIP}${L.film ? I.filmEyebrow : I.eyebrow}</div><h3>${I.title(e.kindName, e.label)}</h3>`,
       [
         [I.tabs[0], recorded],
         [I.tabs[1], `<p class="lead">${I.levelsLead}</p>${levels}`],
@@ -4586,7 +4588,7 @@ export function mountHall(
       ],
       [Y.tabs.details, details],
     ];
-    story(`<div class="eyebrow">${Y.eyebrow(money)}</div><h3>${title}</h3>`, TABS);
+    story(`<div class="eyebrow">${SAMPLE_CHIP}${Y.eyebrow(money)}</div><h3>${title}</h3>`, TABS);
     /* a simulated support ends as one: the heading and the lead say nothing was charged */
     showPanel(`
     <h2>${X.done.title}</h2>

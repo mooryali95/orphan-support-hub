@@ -78,7 +78,7 @@ export function VerificationBadge({
         className,
       )}
     >
-      <VerifiedSeal level={SEAL[level]} size="xs" />
+      {v && <VerifiedSeal level={SEAL[level]} size="xs" />}
       {c.level[level]}
     </span>
   );

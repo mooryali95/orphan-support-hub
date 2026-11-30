@@ -122,6 +122,8 @@ export function AnnualStatement({
   const failed = list.isError || Boolean(list.data?.error);
   const partial = !loading && results.some((r) => r.isError || (r.data && !r.data.ok));
   const st = statementFor(year, ledgers);
+  // the seal stands only on a real, loaded statement with records: never on a sample or an empty year
+  const sealed = !sample && !loading && !failed && st.children.length > 0;
   const thisYear = new Date().getUTCFullYear();
   const years = [...new Set([thisYear, year, ...statementYears(ledgers)])].sort((a, b) => b - a);
 
@@ -176,7 +178,7 @@ export function AnnualStatement({
 
       <h1 className="mt-8 flex items-center gap-3 text-2xl font-extrabold text-balance">
         {/* the platform's seal: a record kept on Kahatayn, not an outside audit */}
-        <VerifiedSeal size="lg" />
+        {sealed && <VerifiedSeal size="lg" />}
         {c.titleYear(year)}
       </h1>
       <p className="mt-2 text-sm leading-7 text-muted-foreground">{c.lead}</p>
