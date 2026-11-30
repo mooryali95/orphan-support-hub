@@ -424,14 +424,9 @@ function HallPage() {
               {c.eyebrow}
             </p>
             <h1 id="hall-gate-h">{c.title}</h1>
-            {/* the intro is one paragraph: the sample chip (none in the donor's real hall), the
+            {/* the intro is one paragraph (the header carries the hall's one sample chip): the
               lead, the WAMY network (real) and, in the trial, the way to the real journey */}
             <p className="gate-lead" data-hall-intro>
-              {!donor && (
-                <span className="src" data-hall-sample>
-                  {sample}
-                </span>
-              )}
               {donor ? c.donorLead : c.lead}{" "}
               {(trying ? c.netTrial : c.net)(formatCount(NETWORK_SITES, locale))}
               {trying && (

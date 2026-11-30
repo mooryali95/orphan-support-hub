@@ -2959,3 +2959,64 @@ html:not(.dark) .hall .chip {
   color: var(--ivory);
   border-color: rgba(42, 18, 24, 0.3);
 }
+
+/* ══ round 4 ═══════════════════════════════════════════════════════════════════════════════
+   one sample chip in the header, sized to its words; the gate card centred in the viewport with
+   equal air above and below; every control at least 44px; readable light theme tokens. */
+.hall .brand-mark.src {
+  flex: none;
+  width: max-content;
+  max-width: 100%;
+}
+.hall #gate {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 56px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 56px);
+}
+.hall #gate > div {
+  margin-block: auto;
+  padding-block: 16px;
+}
+@media (max-width: 760px) {
+  .hall #gate {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 52px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 52px);
+  }
+}
+.hall #tlRange {
+  min-height: 44px;
+}
+.hall #timeline .chip {
+  min-height: 44px;
+}
+/* the owner's line follows the hall's foreground token, not a fixed white */
+.hall #gate .gate-owner-line,
+.hall #gate .gate-owner-line * {
+  color: var(--hall-owner-ink, var(--ivory));
+}
+html:not(.dark) .hall {
+  --hall-owner-ink: #2a1218;
+  --hall-pill-ink: #ffffff;
+  --hall-pill-bg: #6b1f30;
+}
+html:not(.dark) .hall .chip.exit {
+  background: var(--hall-pill-bg);
+  border-color: var(--hall-pill-bg);
+  color: var(--hall-pill-ink);
+}
+@media (forced-colors: active) {
+  .hall #gate .gate-owner-line,
+  .hall #gate .gate-owner-line *,
+  .hall .chip.exit {
+    color: CanvasText;
+    background: Canvas;
+    forced-color-adjust: auto;
+  }
+}
+@media (prefers-contrast: more) {
+  html:not(.dark) .hall {
+    --hall-owner-ink: #000000;
+  }
+  html.dark .hall {
+    --hall-owner-ink: #ffffff;
+  }
+}

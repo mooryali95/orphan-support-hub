@@ -38,7 +38,8 @@ describe("واجهة القاعة: الإطار الأوّل ثابت وواضح
 
   it("مقدّمة واحدة بشارة عيّنة واحدة من live.ts، ولا تسمية «الوضع التجريبي» سائبة", () => {
     expect(gate.match(/<p /g)?.length).toBe(4); // eyebrow, intro, status and the unsupported line
-    expect(gate.match(/data-hall-sample/g)?.length).toBe(1);
+    expect(gate.match(/data-hall-sample/g)).toBeNull(); // the header carries the one chip
+    expect(PAGE.match(/data-hall-sample/g)?.length).toBe(1);
     expect(PAGE).toContain("copyOf(HALL_LIVE_COPY, locale).sample");
     expect(PAGE).not.toContain(`"الوضع التجريبي"`);
     expect(PAGE).not.toContain("liveTag");
