@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { Clock, Gift, MapPin, ShieldCheck } from "lucide-react";
 import { displayCode } from "@/lib/demo-label";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
@@ -40,7 +40,10 @@ export const Route = createFileRoute("/try/$childId")({
   // طفلٌ ليس في التجربة يُرسم داخل الصفحة نفسها (TryChildMissing): يبقى الزائر في رحلته.
   // أطفال الكتالوج المولَّد يُسجَّلون حين تُحمَّل `try-world`: تُنتظر هنا قبل البحث، فيُفتح
   // رابط الطفل مباشرةً (لا من الدليل وحده) — كان رابطٌ مباشر يقول «ليس في التجربة».
+  // مقطعٌ لا يشبه معرّف طفلٍ تجريبي (/try/roles، /try/children…) صفحةٌ غير موجودة (404)،
+  // لا «طفلٌ ليس في التجربة» داخل خطوات الرحلة.
   loader: async ({ params }) => {
+    if (!TRY_CHILD_ID.test(params.childId)) throw notFound();
     await Promise.all([
       import("@/lib/try-places"),
       import("@/lib/try-cycle"),
@@ -66,6 +69,9 @@ export const Route = createFileRoute("/try/$childId")({
   },
   component: TryChildRoute,
 });
+
+/** every trial child ID: `try-01`, `try-story`, `try-cycle-1`, `try-lk-12`… */
+const TRY_CHILD_ID = /^try-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const COPY = defineCopy("routes/try.childId", {
   ar: {
