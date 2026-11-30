@@ -65,4 +65,20 @@ describe("locale from request", () => {
     expect(res?.headers.get("set-cookie")).toMatch(/^kh_lang=en;/);
     expect(localeRedirect(new Request("https://h/entry"))).toBeNull();
   });
+  it.each([
+    ["https://h/en/try", "/try"],
+    ["https://h/en/hall", "/hall"],
+    ["https://h/en/try/admin?tab=2&lang=ar", "/try/admin?tab=2"],
+    ["https://h/en/", "/"],
+    ["https://h/en//evil.example/x", "/evil.example/x"],
+  ])("redirects %s to %s in English", (from, to) => {
+    const res = localeRedirect(new Request(from));
+    expect(res?.status).toBe(302);
+    expect(res?.headers.get("location")).toBe(to);
+    expect(res?.headers.get("set-cookie")).toMatch(/^kh_lang=en;/);
+  });
+  it("leaves the hash to the browser (never in the redirect target)", () => {
+    const res = localeRedirect(new Request("https://h/en/hall?a=1#map"));
+    expect(res?.headers.get("location")).toBe("/hall?a=1");
+  });
 });

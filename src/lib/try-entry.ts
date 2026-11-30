@@ -12,6 +12,7 @@ import {
   TrialProposalOffer,
 } from "@/components/try/TrialProposal";
 import { dismissProposal } from "@/lib/try-handoff";
+import { importWithRetry } from "@/lib/chunk-retry";
 import type { TrialSlots } from "@/lib/trial-slots";
 
 export const slots = {
@@ -22,16 +23,16 @@ export const slots = {
   // كتالوج التجربة يُحمَّل قبل أيّ قراءة، كما تفعل مسارات «جرّب» نفسها (routes/try.tsx)
   loadSupportMap: () =>
     Promise.all([
-      import("@/lib/try-places"),
-      import("@/lib/try-cycle"),
-      import("@/components/try/TrySupportMap"),
+      importWithRetry(() => import("@/lib/try-places")),
+      importWithRetry(() => import("@/lib/try-cycle")),
+      importWithRetry(() => import("@/components/try/TrySupportMap")),
     ]).then(([, , m]) => ({ default: m.TrySupportMap })),
   loadDirectory: () =>
     Promise.all([
-      import("@/lib/try-places"),
-      import("@/lib/try-cycle"),
-      import("@/components/try/TryDirectory"),
+      importWithRetry(() => import("@/lib/try-places")),
+      importWithRetry(() => import("@/lib/try-cycle")),
+      importWithRetry(() => import("@/components/try/TryDirectory")),
     ]).then(([, , m]) => ({ default: m.TryDirectory })),
-  loadAdminOverlay: () => import("@/lib/try-admin-overlay"),
-  loadHall: () => import("@/lib/hall/trial"),
+  loadAdminOverlay: () => importWithRetry(() => import("@/lib/try-admin-overlay")),
+  loadHall: () => importWithRetry(() => import("@/lib/hall/trial")),
 } satisfies TrialSlots;

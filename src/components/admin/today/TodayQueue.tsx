@@ -18,6 +18,7 @@ import { TODAY_ROWS } from "@/lib/golden-record";
 
 import { CountryTodayStrip } from "./CountryTodayStrip";
 import { TodayTiles } from "./TodayTiles";
+import { cn } from "@/lib/utils";
 import {
   applyFilters,
   groupRows,
@@ -49,6 +50,7 @@ export function TodayQueue({
   onOpenCountry,
   onOpenFull,
   onOpenTrust,
+  queueFirstOnPhone = false,
 }: {
   access: CountryAccess;
   scope: "admin" | "country";
@@ -58,6 +60,8 @@ export function TodayQueue({
   onOpenFull?: (screen: FullScreen) => void;
   /** يعرض مؤشّرات «اليوم» الأربعة (للإدارة: `getTrustOverview` لها وحدها). */
   onOpenTrust?: () => void;
+  /** على الهاتف يأتي طابور القرار قبل المؤشّرات (العرض التفاعلي يطلبه). */
+  queueFirstOnPhone?: boolean;
 }) {
   const t = useCopy(TODAY_COPY);
   const locale = useLocale();
@@ -190,9 +194,16 @@ export function TodayQueue({
   let idx = 0;
 
   return (
-    <section aria-labelledby="today-title" onKeyDown={onKeyDown}>
+    <section
+      aria-labelledby="today-title"
+      onKeyDown={onKeyDown}
+      data-queue-first={queueFirstOnPhone || undefined}
+      className={cn(queueFirstOnPhone && "flex flex-col sm:block")}
+    >
       {scope === "admin" && onOpenTrust && (
-        <TodayTiles items={items} onFilter={setFilters} onOpenTrust={onOpenTrust} />
+        <div className={cn(queueFirstOnPhone && "order-last mt-8 sm:order-none sm:mt-0")}>
+          <TodayTiles items={items} onFilter={setFilters} onOpenTrust={onOpenTrust} />
+        </div>
       )}
       {scope === "country" && (
         <CountryTodayStrip items={items} access={access} now={now} onFilter={setFilters} />

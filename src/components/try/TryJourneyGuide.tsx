@@ -286,7 +286,7 @@ export function TryJourneyRail({
               {to && s.state !== "current" ? (
                 <Link
                   to={to}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg hover:text-foreground"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg hover:text-foreground"
                 >
                   {inner}
                 </Link>

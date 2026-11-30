@@ -98,7 +98,7 @@ export function MobileTabBar() {
       <nav
         aria-label={c.nav}
         data-testid="mobile-tab-bar"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 shadow-[0_-1px_3px_rgb(0_0_0/0.08)] pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden"
       >
         <ul className="mx-auto flex max-w-md items-stretch justify-around px-2">
           {tabs.map((t) => {
@@ -110,7 +110,7 @@ export function MobileTabBar() {
                   to={t.to}
                   aria-current={on ? "page" : undefined}
                   className={cn(
-                    "flex h-[var(--tabbar-h)] min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 py-2 text-xs transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex h-[var(--tabbar-h)] min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 py-2 text-[13px] leading-4 transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     on ? "font-semibold text-primary" : "text-muted-foreground",
                   )}
                 >

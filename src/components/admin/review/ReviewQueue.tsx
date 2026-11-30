@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { DemoCode } from "@/components/DemoCode";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -202,7 +203,7 @@ export function ReviewQueue({ country }: { country: string | null }) {
                 <p className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="font-bold">{s.fields[x.field] ?? x.field}</span>
                   <span className="text-muted-foreground font-mono text-xs" dir="ltr">
-                    {x.code}
+                    <DemoCode code={x.code} />
                   </span>
                   {risk(x.risk)}
                   {!canSettle(x) && <StateChip tone="info">{t.mine}</StateChip>}
@@ -237,7 +238,7 @@ export function ReviewQueue({ country }: { country: string | null }) {
                 <SheetTitle>
                   {s.fields[open.field] ?? open.field}{" "}
                   <span className="text-muted-foreground font-mono text-sm" dir="ltr">
-                    {open.code}
+                    <DemoCode code={open.code} />
                   </span>
                 </SheetTitle>
                 <SheetDescription>{risk(open.risk)}</SheetDescription>

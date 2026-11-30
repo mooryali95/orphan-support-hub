@@ -12,12 +12,13 @@
 // وكل ذلك مرّتين: بالعربية (rtl) وبالإنجليزية (ltr، بكعكة kh_lang=en)، وفي
 // الإنجليزية لا نصّ واجهةٍ عربي في العناوين والأزرار والتنقّل — ما عدا ما
 // وُسم lang="ar" (النصّ النبوي) وبيانات الأطفال نفسها.
+import { baseUrl } from "./build-output.mjs";
 import { createRequire } from "node:module";
 
 // require لا import: Playwright مثبّتٌ عامّاً في بيئة الاختبار لا في package.json.
 const { chromium } = createRequire(import.meta.url)("playwright");
 
-const BASE = process.env.BASE_URL ?? "http://localhost:4173";
+const BASE = baseUrl();
 const PAGES = [
   "/",
   "/orphans",

@@ -63,7 +63,7 @@ export function TryRoleChip({ role }: { role: TryRole }) {
       <Link
         to="/try"
         hash="try-roles"
-        className="ms-auto hidden min-h-10 items-center gap-1 rounded-lg px-2 font-bold whitespace-nowrap text-primary hover:bg-secondary sm:inline-flex"
+        className="ms-auto hidden min-h-11 items-center gap-1 rounded-lg px-2 font-bold whitespace-nowrap text-primary hover:bg-secondary sm:inline-flex"
       >
         {t.all}
       </Link>

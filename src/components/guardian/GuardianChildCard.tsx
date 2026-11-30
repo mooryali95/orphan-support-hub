@@ -13,6 +13,7 @@ import {
 } from "@/lib/guardian.functions";
 import { CONSENT_EN, CONSENT_SQ, t, type Lang } from "@/lib/i18n";
 import { useDataFn, useDataKey } from "@/lib/data-port";
+import { displayCode } from "@/lib/demo-label";
 import { arNoun, SESSIONS } from "@/lib/plural";
 
 /**
@@ -81,7 +82,7 @@ export function GuardianChildCard({ child, lang }: { child: GuardianChild; lang:
           {child.name}
         </h2>
         <bdi dir="ltr" className="font-mono text-xs tabular-nums text-muted-foreground">
-          {child.code}
+          {displayCode(child.code, lang)}
         </bdi>
       </header>
 

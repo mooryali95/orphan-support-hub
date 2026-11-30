@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Clock, Gift, MapPin, ShieldCheck } from "lucide-react";
+import { displayCode } from "@/lib/demo-label";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { CrossingProgress } from "@/components/brand/CrossingProgress";
@@ -276,7 +277,7 @@ function TryChildPage({ data }: { data: TryChild }) {
           <ChildPublicHeader
             orphanId={data.id}
             name={child.name}
-            code={child.code}
+            code={displayCode(child.code, locale)}
             meta={[
               <>
                 <MapPin className="size-4" aria-hidden="true" />

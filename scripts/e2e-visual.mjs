@@ -3,7 +3,7 @@
 // و٣٩٠ و١٢٨٠ بكسل، بالعربية والإنجليزية، على ناتج البناء كما في الإنتاج:
 //
 //   npx vite build && (node scripts/serve-worker.mjs &) && npm run test:visual
-//   npm run test:visual -- --update     # يعيد كتابة اللقطات المرجعية
+//   npm run test:visual -- --update     # في CI وحده (scripts/visual-policy.mjs)
 //
 // تُقارَن كلّ لقطة بمرجعها في tests/visual/baselines بـ pixelmatch، وتفشل إن
 // تجاوز الفرق VISUAL_MAX_DIFF (نسبة البكسلات، ٣٪ افتراضاً لتفاوت الخطوط بين
@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { requireDeps } from "./e2e-deps.mjs";
 import { roleSessions, seedSession, trialPages, trialRoleVisits } from "./e2e-pages.mjs";
 import { STYLE_PROBE, ensureServer, unstyledReason } from "./e2e-server.mjs";
+import { baselineAction, mayWriteBaselines } from "./visual-policy.mjs";
 
 const deps = requireDeps(["playwright", "pngjs", "pixelmatch"]);
 const { chromium } = deps.playwright;
@@ -28,6 +29,8 @@ const pixelmatch = deps.pixelmatch;
 const server = await ensureServer();
 const BASE = server.base;
 const UPDATE = process.argv.includes("--update");
+if (UPDATE && !mayWriteBaselines())
+  console.warn("visual: --update ignored outside CI; baselines come from the CI runner");
 const MAX_DIFF = Number(process.env.VISUAL_MAX_DIFF ?? 0.03);
 const DIR = "tests/visual/baselines";
 const OUT = process.env.VISUAL_OUT ?? "visual-diff";
@@ -115,9 +118,17 @@ for (const lang of ["ar", "en"])
               mkdirSync(join(OUT, "actual"), { recursive: true });
               writeFileSync(join(OUT, "actual", name), shot);
             }
-            if (UPDATE || !existsSync(file)) {
+            const action = baselineAction({ update: UPDATE, exists: existsSync(file) });
+            if (action === "write") {
               writeFileSync(file, shot);
               console.log(`  + ${where}`);
+              continue;
+            }
+            if (action === "missing") {
+              if (!UPDATE)
+                failures.push(
+                  `${where}: no baseline; take it from the CI visual-baselines artifact`,
+                );
               continue;
             }
             const a = PNG.sync.read(readFileSync(file));

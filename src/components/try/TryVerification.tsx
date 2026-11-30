@@ -81,6 +81,7 @@ export function TryAdminToday({
       <TodayQueue
         access={access}
         scope="admin"
+        queueFirstOnPhone
         filters={filters}
         setFilters={setFilters}
         onOpenCountry={openCountry}

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6233,
+ "count": 6234,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -473,6 +473,41 @@
    "kind": "text",
    "hash": "da0adfb4f2ad",
    "file": "src/components/ModeSwitcher.tsx"
+  },
+  "components/NotFoundBody.hall": {
+   "en": "The live hall",
+   "ar": "القاعة الحيّة",
+   "kind": "text",
+   "hash": "f9e2edbda3df",
+   "file": "src/components/NotFoundBody.tsx"
+  },
+  "components/NotFoundBody.home": {
+   "en": "Back to home",
+   "ar": "العودة للرئيسية",
+   "kind": "text",
+   "hash": "8c71a04418aa",
+   "file": "src/components/NotFoundBody.tsx"
+  },
+  "components/NotFoundBody.text": {
+   "en": "The link you opened is wrong, or the page has moved.",
+   "ar": "الرابط الذي فتحته غير صحيح أو تم نقل الصفحة.",
+   "kind": "text",
+   "hash": "0a6cb81f6cd1",
+   "file": "src/components/NotFoundBody.tsx"
+  },
+  "components/NotFoundBody.title": {
+   "en": "This page does not exist",
+   "ar": "هذه الصفحة غير موجودة",
+   "kind": "text",
+   "hash": "b33aa03868fd",
+   "file": "src/components/NotFoundBody.tsx"
+  },
+  "components/NotFoundBody.try": {
+   "en": "Try the platform",
+   "ar": "جرّب المنصّة",
+   "kind": "text",
+   "hash": "8b2850eaf906",
+   "file": "src/components/NotFoundBody.tsx"
   },
   "components/OrphanCard.ages.age_12_14": {
    "en": "12–14",
@@ -10689,10 +10724,10 @@
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.tiles.sample": {
-   "en": "Sample data",
-   "ar": "بيانات نموذجية",
+   "en": "Simulated",
+   "ar": "محاكاة",
    "kind": "text",
-   "hash": "2d11ccdc687f",
+   "hash": "51f2358848e1",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.tiles.transfers": {
@@ -22382,6 +22417,13 @@
    "hash": "5b771bedef77",
    "file": "src/components/try/TryHeader.tsx"
   },
+  "components/try/TryHeader.continueShort": {
+   "en": "Continue",
+   "ar": "أكمل",
+   "kind": "text",
+   "hash": "a3a801304f42",
+   "file": "src/components/try/TryHeader.tsx"
+  },
   "components/try/TryHeader.donor": {
    "en": "Supporter journey",
    "ar": "رحلة الداعم",
@@ -22464,6 +22506,13 @@
    "ar": "ابدأ الرحلة الحقيقية",
    "kind": "text",
    "hash": "a7e52b423998",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.startShort": {
+   "en": "Start",
+   "ar": "ابدأ",
+   "kind": "text",
+   "hash": "a9907647aa14",
    "file": "src/components/try/TryHeader.tsx"
   },
   "components/try/TryHeader.state": {
@@ -23294,13 +23343,6 @@
    "hash": "490844452d82",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
-  "components/try/TryRoleHeader.more": {
-   "en": "Details",
-   "ar": "التفاصيل",
-   "kind": "text",
-   "hash": "472d6e4b89ab",
-   "file": "src/components/try/TryRoleHeader.tsx"
-  },
   "components/try/TryRoleHeader.real": {
    "en": "On the live platform:",
    "ar": "في الحقيقة:",
@@ -23308,18 +23350,11 @@
    "hash": "92698cabfa2e",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
-  "components/try/TryRoleHeader.sample": {
-   "en": "Sample data",
-   "ar": "بيانات نموذجية",
-   "kind": "text",
-   "hash": "2d11ccdc687f",
-   "file": "src/components/try/TryRoleHeader.tsx"
-  },
   "components/try/TryRoleHeader.sampleLead": {
-   "en": "Fictional names, and every action is simulated in your session, so nothing is charged.",
-   "ar": "أسماءٌ مستعارة، وكلّ فعلٍ محاكاةٌ في جلستك، فلا يُخصم شيء.",
+   "en": "Sample data with fictional names, and nothing is charged.",
+   "ar": "بياناتٌ نموذجية بأسماءٍ مستعارة، ولا يُخصم شيء.",
    "kind": "text",
-   "hash": "00c3e1fe271c",
+   "hash": "aa63def4bbf0",
    "file": "src/components/try/TryRoleHeader.tsx"
   },
   "components/try/TryRoles.eyebrow": {
@@ -33220,39 +33255,11 @@
    "hash": "2639328d7047",
    "file": "src/routes/__root.tsx"
   },
-  "routes/__root/not_found.browse": {
-   "en": "Browse children",
-   "ar": "تصفّح الأطفال",
-   "kind": "text",
-   "hash": "43a7ea2a7a71",
-   "file": "src/routes/__root.tsx"
-  },
-  "routes/__root/not_found.home": {
-   "en": "Back to home",
-   "ar": "العودة للرئيسية",
-   "kind": "text",
-   "hash": "8c71a04418aa",
-   "file": "src/routes/__root.tsx"
-  },
-  "routes/__root/not_found.text": {
-   "en": "The link you opened is wrong, or the page has moved.",
-   "ar": "الرابط الذي فتحته غير صحيح أو تم نقل الصفحة.",
-   "kind": "text",
-   "hash": "0a6cb81f6cd1",
-   "file": "src/routes/__root.tsx"
-  },
   "routes/__root/not_found.title": {
    "en": "This page does not exist",
    "ar": "هذه الصفحة غير موجودة",
    "kind": "text",
    "hash": "b33aa03868fd",
-   "file": "src/routes/__root.tsx"
-  },
-  "routes/__root/not_found.try": {
-   "en": "Try the platform",
-   "ar": "جرّب المنصّة",
-   "kind": "text",
-   "hash": "8b2850eaf906",
    "file": "src/routes/__root.tsx"
   },
   "routes/_authenticated/dashboard.cancelledLead": {
@@ -36940,11 +36947,11 @@
    "hash": "1868228c359a",
    "file": "src/routes/safeguarding.tsx"
   },
-  "routes/safeguarding.responseTime": {
-   "en": "The admin team reviews every report within 24 hours and contacts you within two working days if you leave a way to reach you.",
-   "ar": "يراجع فريق الإدارة كلّ بلاغ خلال 24 ساعة، ويتواصل معك خلال يومَي عملٍ إن تركت وسيلة تواصل.",
+  "routes/safeguarding.responseTimes": {
+   "en": "Response times for reports: pending WAMY confirmation.",
+   "ar": "أزمنة الاستجابة للبلاغات: بانتظار اعتماد الندوة.",
    "kind": "text",
-   "hash": "b49135ff5bc6",
+   "hash": "c20063355b51",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.sending": {

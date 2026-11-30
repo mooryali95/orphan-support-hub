@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { SampleTag } from "@/components/admin/overview/parts";
+import { FlaskConical } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDataFn, useDataKey } from "@/lib/data-port";
@@ -16,7 +16,8 @@ import { isOverdue, type Filters, type QueueItem } from "./queue";
 /**
  * أربعة مؤشّراتٍ فوق «اليوم»، وكلٌّ رابطٌ إلى قائمته المرشَّحة: حصّة الموثَّق
  * (`getTrustOverview`)، والتعارضات الحرجة، وما تجاوز مهلته، والتحويلات المنتظرة.
- * في العرض تحمل شارة «عيّنة»: رقمٌ نموذجيّ لا يمرّ نتيجةً.
+ * الأرقام بلونٍ محايد ونقطة حالةٍ صغيرة. في العرض يحمل كلّ مربّعٍ كلمة «محاكاة»
+ * داخله، فلا تمرّ لقطةُ مربّعٍ واحدٍ مقصوصةً نتيجةً حقيقية.
  */
 export function TodayTiles({
   items,
@@ -47,13 +48,13 @@ export function TodayTiles({
       label: t.tiles.verified,
       value: rows ? (share === null ? "—" : `${share}%`) : null,
       onClick: onOpenTrust,
-      tone: "text-shore-thrive",
+      tone: "bg-shore-thrive",
     },
     {
       label: t.tiles.flagged,
       value: critical === null ? null : String(critical),
       onClick: () => onFilter({ kind: "conflict", sev: "critical" }),
-      tone: "text-bridge-ink",
+      tone: "bg-bridge-ink",
     },
     {
       label: t.tiles.overdue,
@@ -61,46 +62,55 @@ export function TodayTiles({
         now === null ? null : String(items.filter((i) => i.can_settle && isOverdue(i, now)).length),
       onClick: () => onFilter({ age: "overdue" }),
       // the only red on the row: overdue items alone
-      tone: "text-destructive",
+      tone: "bg-destructive",
     },
     {
       label: t.tiles.transfers,
       value: String(items.filter((i) => i.kind === "transfer").length),
       onClick: () => onFilter({ kind: "transfer" }),
-      tone: "text-primary",
+      tone: "bg-primary",
     },
   ];
 
   return (
-    <div className="mb-8">
-      {demo && <SampleTag>{t.tiles.sample}</SampleTag>}
-      <ul
-        aria-label={t.tiles.label}
-        className={cn("grid grid-cols-2 gap-3 lg:grid-cols-4", demo && "mt-2")}
-      >
-        {tiles.map((tile) => (
-          <li key={tile.label}>
-            <button
-              type="button"
-              onClick={tile.onClick}
-              className="border-border bg-card hover:border-primary/50 focus-visible:ring-ring relative flex h-full min-h-24 w-full flex-col rounded-2xl border p-4 text-start transition-[border-color,transform] focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98]"
-            >
-              {tile.value === null ? (
-                overview.isPending ? (
-                  <Skeleton className="h-8 w-14" aria-hidden="true" />
-                ) : (
-                  <span className="text-muted-foreground text-2xl font-extrabold">—</span>
-                )
+    <ul aria-label={t.tiles.label} className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {tiles.map((tile) => (
+        <li key={tile.label}>
+          <button
+            type="button"
+            onClick={tile.onClick}
+            className="border-border bg-card hover:border-primary/50 focus-visible:ring-ring relative flex h-full min-h-24 w-full flex-col rounded-2xl border p-4 text-start transition-[border-color,transform] focus-visible:ring-2 focus-visible:outline-none active:scale-[0.98]"
+          >
+            {demo && (
+              <span
+                data-tile-sample
+                className="bg-bridge/15 text-bridge-ink absolute end-3 top-3 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
+              >
+                <FlaskConical className="size-3" aria-hidden="true" />
+                {t.tiles.sample}
+              </span>
+            )}
+            {tile.value === null ? (
+              overview.isPending ? (
+                <Skeleton className="h-8 w-14" aria-hidden="true" />
               ) : (
-                <span className={cn("text-2xl leading-8 font-extrabold tabular-nums", tile.tone)}>
-                  <bdi dir="ltr">{tile.value}</bdi>
-                </span>
-              )}
-              <span className="text-muted-foreground mt-1 text-sm leading-6">{tile.label}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+                <span className="text-muted-foreground text-2xl font-extrabold">—</span>
+              )
+            ) : (
+              <span className="text-foreground inline-flex items-center gap-2 text-2xl leading-8 font-extrabold tabular-nums">
+                {/* لونٌ في نقطةٍ صغيرة لا في الرقم: الرقم محايد فلا يُقرأ الأحمر إنذاراً */}
+                <span
+                  data-tile-dot
+                  className={cn("size-2 shrink-0 rounded-full", tile.tone)}
+                  aria-hidden="true"
+                />
+                <bdi dir="ltr">{tile.value}</bdi>
+              </span>
+            )}
+            <span className="text-muted-foreground mt-1 text-sm leading-6">{tile.label}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

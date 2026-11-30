@@ -1,4 +1,5 @@
 import { CalendarCheck, Check, FolderOpen } from "lucide-react";
+import { DemoCode } from "@/components/DemoCode";
 import { type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { showValue, type Conflict } from "@/lib/golden-record";
@@ -26,7 +27,7 @@ export function useWhen() {
 export function Val({ children }: { children: string }) {
   return (
     <bdi dir="auto" className="font-medium">
-      {children}
+      <DemoCode code={children} />
     </bdi>
   );
 }

@@ -43,6 +43,8 @@ const COPY = defineCopy("components/try/TryHeader", {
     restarted: "بدأت التجربة من جديد",
     exit: "الخروج من التجربة",
     start: "ابدأ الرحلة الحقيقية",
+    startShort: "ابدأ",
+    continueShort: "أكمل",
     continue: "أكمل إلى رحلتك الحقيقية",
     subrow: "مسار التجربة",
     state: "أنت في الوضع التجريبي: البيانات نموذجية والدفع محاكاة.",
@@ -63,6 +65,8 @@ const COPY = defineCopy("components/try/TryHeader", {
     restarted: "The trial has started over",
     exit: "Leave the demo",
     start: "Start the real journey",
+    startShort: "Start",
+    continueShort: "Continue",
     continue: "Continue to your real journey",
     subrow: "Demo path",
     state: "You are in demo mode: the data are samples and payment is simulated.",
@@ -88,7 +92,7 @@ export function TryModePill() {
       <PopoverTrigger
         data-trial-pill
         aria-label={c.pillLabel}
-        className="inline-flex min-h-8 max-w-[6.5rem] min-w-0 shrink items-center gap-1.5 truncate rounded-full sm:max-w-none sm:shrink-0 border-[1.5px] border-bridge bg-bridge/10 px-2.5 text-xs font-bold text-bridge-ink hover:bg-bridge/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex min-h-11 max-w-[6.5rem] min-w-0 shrink items-center truncate sm:max-w-none sm:shrink-0 gap-1.5 rounded-full border-[1.5px] border-bridge bg-bridge/10 px-2.5 text-xs font-bold text-bridge-ink hover:bg-bridge/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span
           aria-hidden="true"
@@ -149,21 +153,36 @@ export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
   const c = useCopy(COPY);
   const { registered, register } = useTryJourney();
   const text = registered ? c.continue : c.start;
-  // in the phone bar, beside the logo and the trial pill, the label is read but not drawn below
-  // 420px: the arrow alone keeps a 44px target and the bar never scrolls sideways
+  // in the phone bar below 420px the full label does not fit: a short visible word («ابدأ») keeps
+  // the button from reading as "back", the full label stays its accessible name and tooltip
   const label = (
     <>
-      {inRow ? <span className="max-[419px]:sr-only">{text}</span> : text}
+      {inRow ? (
+        <>
+          <span className="max-[419px]:hidden">{text}</span>
+          <span aria-hidden="true" className="min-[420px]:hidden">
+            {registered ? c.continueShort : c.startShort}
+          </span>
+        </>
+      ) : (
+        text
+      )}
       <ArrowLeft className="ltr:-scale-x-100" aria-hidden="true" />
     </>
   );
   // في شريط الهاتف الواحد (٤٤ بكسل) الزرّ بارتفاعه كاملاً: هدف الفعل الأساسي ٤٤ بكسل
   const cls = inRow
-    ? "h-11 shrink-0 px-3 text-xs min-w-11 whitespace-nowrap max-[419px]:px-0 sm:hidden"
+    ? "h-11 shrink-0 px-3 text-xs min-w-11 whitespace-nowrap sm:hidden"
     : "hidden min-h-11 whitespace-nowrap sm:inline-flex";
   return registered ? (
     <Button asChild size={inRow ? "sm" : "default"} className={cls}>
-      <Link to="/dashboard" data-try-real="continue" onClick={exitDemo}>
+      <Link
+        to="/dashboard"
+        data-try-real="continue"
+        aria-label={inRow ? text : undefined}
+        title={inRow ? text : undefined}
+        onClick={exitDemo}
+      >
         {label}
       </Link>
     </Button>
@@ -173,6 +192,8 @@ export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
       size={inRow ? "sm" : "default"}
       className={cls}
       data-try-real="register"
+      aria-label={inRow ? text : undefined}
+      title={inRow ? text : undefined}
       onClick={register}
     >
       {label}
@@ -180,7 +201,10 @@ export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
   );
 }
 
-/** الصف الثاني (36px، غير ملتصق): سكّة الرحلة بخطواتها الثلاث، أو الدور في صفحات الأدوار. */
+/**
+ * الصف الثاني (غير ملتصق): سكّة الرحلة بخطواتها الثلاث، أو الدور في صفحات الأدوار. على الهاتف
+ * أيضاً، تحت الرأس: الدور والخطوة هنا لا في الشريط الأول، فيبقى الرأس صفّاً واحداً لا يُبتر.
+ */
 export function TrySubrow({ hidden }: { hidden?: boolean }) {
   const c = useCopy(COPY);
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -193,35 +217,31 @@ export function TrySubrow({ hidden }: { hidden?: boolean }) {
       data-try-subrow
       role="navigation"
       aria-label={c.subrow}
-      className="hidden border-b border-bridge/30 bg-background sm:block print:hidden"
+      className="border-b border-bridge/30 bg-background print:hidden"
     >
-      <div className="mx-auto grid h-11 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 text-sm sm:flex sm:gap-3">
+      <div className="mx-auto grid min-h-11 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 text-sm sm:flex sm:gap-3">
         {role ? <TryRoleChip role={role} /> : <TryJourneyRail className="min-w-0 flex-1" />}
-        <TryHeaderCta inRow />
+        {/* on phones the one button already sits in the header row (TryCompactBar) */}
+        <span className="hidden sm:contents">
+          <TryHeaderCta inRow />
+        </span>
       </div>
     </div>
   );
 }
 
 /**
- * شريط الهاتف الواحد (تحت `sm`): الخطوة أو الدور والزرّ الواحد داخل الرأس نفسه بارتفاع ٤٤
- * بكسل، بدل رأسٍ وصفٍّ ثانٍ؛ ومعهما تسميةٌ مخفية بصرياً تقول لقارئ الشاشة إنّها تجربة.
+ * شريط الهاتف (تحت `sm`): الزرّ الواحد داخل الرأس نفسه بارتفاع ٤٤ بكسل، ومعه تسميةٌ مخفية
+ * بصرياً تقول لقارئ الشاشة إنّها تجربة. الدور والخطوة في الصفّ الثاني تحت الرأس (`TrySubrow`).
  */
-export function TryCompactBar({ hidden }: { hidden?: boolean }) {
+export function TryCompactBar(_props: { hidden?: boolean }) {
   const c = useCopy(COPY);
-  const path = useRouterState({ select: (s) => s.location.pathname });
-  const role = roleOf(path);
   return (
     <>
       <span className="sr-only" data-trial-state>
         {c.state}
       </span>
-      {!hidden &&
-        (role ? (
-          <TryRoleChip role={role} />
-        ) : (
-          <TryJourneyRail compact className="min-w-0 flex-1" />
-        ))}
+      <span className="min-w-0 flex-1" aria-hidden="true" />
       <TryHeaderCta inRow />
     </>
   );

@@ -1016,7 +1016,10 @@ header.sticky {
 
 /* تبديل المظهر: لحظةٌ بلا انتقالات فلا تتدرّج كلّ حدود الصفحة وخلفياتها. */
 .theme-switching,
-.theme-switching * {
+.theme-switching *,
+/* وقبل الترطيب (markHydrated في src/lib/theme.ts): لا تدرّج ألوانٍ بين مظهر الخادم والمتصفّح. */
+html:not([data-hydrated]),
+html:not([data-hydrated]) * {
   transition: none !important;
 }
 
