@@ -34,6 +34,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedGuardianRouteImport } from './routes/_authenticated/guardian'
 import { Route as AuthenticatedOrgRouteImport } from './routes/_authenticated/org'
 import { Route as AuthenticatedSupervisorRouteImport } from './routes/_authenticated/supervisor'
+import { Route as AuthenticatedTodayRouteImport } from './routes/_authenticated/today'
 import { Route as AuthenticatedWorkspacesRouteImport } from './routes/_authenticated/workspaces'
 import { Route as LegalFaqRouteImport } from './routes/legal.faq'
 import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
@@ -218,6 +219,11 @@ const AuthenticatedOrgRoute = AuthenticatedOrgRouteImport.update({
 const AuthenticatedSupervisorRoute = AuthenticatedSupervisorRouteImport.update({
   id: '/supervisor',
   path: '/supervisor',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedTodayRoute = AuthenticatedTodayRouteImport.update({
+  id: '/today',
+  path: '/today',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedWorkspacesRoute = AuthenticatedWorkspacesRouteImport.update({
@@ -613,6 +619,7 @@ export interface FileRoutesByFullPath {
   '/guardian': typeof AuthenticatedGuardianRoute
   '/org': typeof AuthenticatedOrgRoute
   '/supervisor': typeof AuthenticatedSupervisorRoute
+  '/today': typeof AuthenticatedTodayRoute
   '/workspaces': typeof AuthenticatedWorkspacesRoute
   '/legal/faq': typeof LegalFaqRoute
   '/legal/privacy': typeof LegalPrivacyRoute
@@ -705,6 +712,7 @@ export interface FileRoutesByTo {
   '/guardian': typeof AuthenticatedGuardianRoute
   '/org': typeof AuthenticatedOrgRoute
   '/supervisor': typeof AuthenticatedSupervisorRoute
+  '/today': typeof AuthenticatedTodayRoute
   '/workspaces': typeof AuthenticatedWorkspacesRoute
   '/legal/faq': typeof LegalFaqRoute
   '/legal/privacy': typeof LegalPrivacyRoute
@@ -800,6 +808,7 @@ export interface FileRoutesById {
   '/_authenticated/guardian': typeof AuthenticatedGuardianRoute
   '/_authenticated/org': typeof AuthenticatedOrgRoute
   '/_authenticated/supervisor': typeof AuthenticatedSupervisorRoute
+  '/_authenticated/today': typeof AuthenticatedTodayRoute
   '/_authenticated/workspaces': typeof AuthenticatedWorkspacesRoute
   '/legal/faq': typeof LegalFaqRoute
   '/legal/privacy': typeof LegalPrivacyRoute
@@ -895,6 +904,7 @@ export interface FileRouteTypes {
     | '/guardian'
     | '/org'
     | '/supervisor'
+    | '/today'
     | '/workspaces'
     | '/legal/faq'
     | '/legal/privacy'
@@ -987,6 +997,7 @@ export interface FileRouteTypes {
     | '/guardian'
     | '/org'
     | '/supervisor'
+    | '/today'
     | '/workspaces'
     | '/legal/faq'
     | '/legal/privacy'
@@ -1081,6 +1092,7 @@ export interface FileRouteTypes {
     | '/_authenticated/guardian'
     | '/_authenticated/org'
     | '/_authenticated/supervisor'
+    | '/_authenticated/today'
     | '/_authenticated/workspaces'
     | '/legal/faq'
     | '/legal/privacy'
@@ -1361,6 +1373,13 @@ declare module '@tanstack/react-router' {
       path: '/supervisor'
       fullPath: '/supervisor'
       preLoaderRoute: typeof AuthenticatedSupervisorRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/today': {
+      id: '/_authenticated/today'
+      path: '/today'
+      fullPath: '/today'
+      preLoaderRoute: typeof AuthenticatedTodayRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/workspaces': {
@@ -1857,6 +1876,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGuardianRoute: typeof AuthenticatedGuardianRoute
   AuthenticatedOrgRoute: typeof AuthenticatedOrgRoute
   AuthenticatedSupervisorRoute: typeof AuthenticatedSupervisorRoute
+  AuthenticatedTodayRoute: typeof AuthenticatedTodayRoute
   AuthenticatedWorkspacesRoute: typeof AuthenticatedWorkspacesRoute
   AuthenticatedOfficeOfficeIdRoute: typeof AuthenticatedOfficeOfficeIdRoute
   AuthenticatedPaymentReturnRoute: typeof AuthenticatedPaymentReturnRoute
@@ -1879,6 +1899,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGuardianRoute: AuthenticatedGuardianRoute,
   AuthenticatedOrgRoute: AuthenticatedOrgRoute,
   AuthenticatedSupervisorRoute: AuthenticatedSupervisorRoute,
+  AuthenticatedTodayRoute: AuthenticatedTodayRoute,
   AuthenticatedWorkspacesRoute: AuthenticatedWorkspacesRoute,
   AuthenticatedOfficeOfficeIdRoute: AuthenticatedOfficeOfficeIdRoute,
   AuthenticatedPaymentReturnRoute: AuthenticatedPaymentReturnRoute,

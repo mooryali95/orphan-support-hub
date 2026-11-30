@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6000,
+ "count": 6094,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -6238,6 +6238,13 @@
    "hash": "34f433b6368b",
    "file": "src/components/admin/data/sources-copy.ts"
   },
+  "components/admin/data/sources.tabs.review": {
+   "en": "Review",
+   "ar": "المراجعة",
+   "kind": "text",
+   "hash": "6752faef0f2c",
+   "file": "src/components/admin/data/sources-copy.ts"
+  },
   "components/admin/data/sources.tabs.team": {
    "en": "Team",
    "ar": "الفريق",
@@ -9409,6 +9416,174 @@
    "hash": "e183cc156f4c",
    "file": "src/components/admin/overview/copy.ts"
   },
+  "components/admin/review/ReviewQueue.after": {
+   "en": "Offered",
+   "ar": "المطروحة",
+   "kind": "text",
+   "hash": "2a8148436a9d",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.approve": {
+   "en": "Approve proposed",
+   "ar": "اعتمد المقترحة",
+   "kind": "text",
+   "hash": "4a628c0ea07b",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.before": {
+   "en": "Current",
+   "ar": "الحالية",
+   "kind": "text",
+   "hash": "5c2bcda6b6a3",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.critical": {
+   "en": "Critical",
+   "ar": "حرج",
+   "kind": "text",
+   "hash": "fa39deee3489",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.done": {
+   "en": "Settled.",
+   "ar": "تم الحسم.",
+   "kind": "text",
+   "hash": "9fe5ae51e00d",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.empty": {
+   "en": "Nothing is waiting for review.",
+   "ar": "لا شيء ينتظر المراجعة.",
+   "kind": "text",
+   "hash": "f5c08934f221",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.emptyNext": {
+   "en": "Items arrive here when a source uploads a value that differs from the current one.",
+   "ar": "تصل البنود هنا حين يرفع مصدرٌ قيمةً تخالف الحالية.",
+   "kind": "text",
+   "hash": "34805c214774",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.hint": {
+   "en": "Compare the current value with the proposed one, then approve or reject with a reason. Each decision waits a moment so you can undo it before it is sent.",
+   "ar": "قارن القيمة الحالية بالمقترحة، ثم اعتمد أو ارفض بسبب. لكل قرارٍ مهلةٌ للتراجع قبل أن يُرسل.",
+   "kind": "text",
+   "hash": "89599341be70",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.low": {
+   "en": "Low",
+   "ar": "منخفض",
+   "kind": "text",
+   "hash": "e1ae5cfbbf16",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.medium": {
+   "en": "Medium",
+   "ar": "متوسط",
+   "kind": "text",
+   "hash": "3e0c2f08bd87",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.mine": {
+   "en": "You uploaded this: someone else settles it",
+   "ar": "رفعتَه أنت: يحسمه غيرك",
+   "kind": "text",
+   "hash": "09cc3b12269a",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.office": {
+   "en": "Office",
+   "ar": "المكتب",
+   "kind": "text",
+   "hash": "763556384043",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.open": {
+   "en": "Compare",
+   "ar": "قارن",
+   "kind": "text",
+   "hash": "b31eb9c0bbb5",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.proposed": {
+   "en": "Proposed",
+   "ar": "المقترحة",
+   "kind": "text",
+   "hash": "379f94956abf",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.queuedApprove": {
+   "en": "The change will be approved in a moment.",
+   "ar": "سيُعتمد التغيير بعد لحظات.",
+   "kind": "text",
+   "hash": "74c629943a2b",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.queuedReject": {
+   "en": "The change will be rejected in a moment.",
+   "ar": "سيُرفض التغيير بعد لحظات.",
+   "kind": "text",
+   "hash": "b97aae6b5dd9",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.reason": {
+   "en": "Reason for rejection (required)",
+   "ar": "سبب الرفض (إلزامي)",
+   "kind": "text",
+   "hash": "de2926acbba4",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.reasonHint": {
+   "en": "5 to 500 characters, kept in the log.",
+   "ar": "من 5 إلى 500 حرف، ويُحفظ في السجلّ.",
+   "kind": "text",
+   "hash": "b960ed36f7ac",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.reasonRequired": {
+   "en": "Write a reason for rejecting.",
+   "ar": "اكتب سبب الرفض.",
+   "kind": "text",
+   "hash": "f5f4b49ea942",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.reject": {
+   "en": "Reject and keep current",
+   "ar": "ارفض وأبقِ الحالية",
+   "kind": "text",
+   "hash": "498c15a4ed26",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.title": {
+   "en": "Review queue",
+   "ar": "طابور المراجعة",
+   "kind": "text",
+   "hash": "65ad4e1078f8",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.undo": {
+   "en": "Undo",
+   "ar": "تراجع",
+   "kind": "text",
+   "hash": "9ad56819620e",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.undone": {
+   "en": "Decision cancelled, nothing was sent.",
+   "ar": "أُلغي القرار، ولم يُرسل شيء.",
+   "kind": "text",
+   "hash": "fd16e3205014",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
+  "components/admin/review/ReviewQueue.wamy": {
+   "en": "WAMY",
+   "ar": "الندوة",
+   "kind": "text",
+   "hash": "eff4fe336b96",
+   "file": "src/components/admin/review/ReviewQueue.tsx"
+  },
   "components/admin/search.failed": {
    "en": "Search failed. Try again.",
    "ar": "تعذّر البحث. أعد المحاولة.",
@@ -11651,6 +11826,259 @@
    "kind": "text",
    "hash": "54ace98e3e1a",
    "file": "src/components/brand/TrustLine.tsx"
+  },
+  "components/desk/data-entry-desk.choose": {
+   "en": "Choose",
+   "ar": "اختر",
+   "kind": "text",
+   "hash": "c2314e01f584",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.clear": {
+   "en": "Clear draft",
+   "ar": "امسح المسودّة",
+   "kind": "text",
+   "hash": "f9ab0dbd8197",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.emptyNext": {
+   "en": "Start with fast entry below.",
+   "ar": "ابدأ بالإدخال السريع أدناه.",
+   "kind": "text",
+   "hash": "4cdd882e0526",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.emptyTitle": {
+   "en": "No work yet",
+   "ar": "لا أعمال بعد",
+   "kind": "text",
+   "hash": "99b4622c3e2f",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.entryLead": {
+   "en": "Enter moves to the next field; Ctrl with Enter saves and moves to the next record.",
+   "ar": "Enter ينقلك للحقل التالي، وCtrl مع Enter يحفظ وينتقل للسجل التالي.",
+   "kind": "text",
+   "hash": "cebb4b52be47",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.entryTitle": {
+   "en": "Fast entry",
+   "ar": "إدخال سريع",
+   "kind": "text",
+   "hash": "f320adbf84e7",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.errors.gender": {
+   "en": "Choose a gender.",
+   "ar": "اختر الجنس.",
+   "kind": "text",
+   "hash": "d320562a3e0d",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.errors.id": {
+   "en": "The national ID is longer than 32.",
+   "ar": "رقم الهوية أطول من 32.",
+   "kind": "text",
+   "hash": "502a2fa2de7c",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.errors.name": {
+   "en": "Enter a name of at least two letters.",
+   "ar": "اكتب اسماً من حرفين على الأقل.",
+   "kind": "text",
+   "hash": "5f16bf2e69f5",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.errors.nameLong": {
+   "en": "The name is longer than 80 letters.",
+   "ar": "الاسم أطول من 80 حرفاً.",
+   "kind": "text",
+   "hash": "9000d31acd3b",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.errors.ref": {
+   "en": "Latin letters, digits and hyphens, 3 to 32.",
+   "ar": "حروف لاتينية وأرقام وشرطة قصيرة، من 3 إلى 32.",
+   "kind": "text",
+   "hash": "07e952252da6",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.errors.region": {
+   "en": "Enter the region.",
+   "ar": "اكتب المنطقة.",
+   "kind": "text",
+   "hash": "e88267371426",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.errors.year": {
+   "en": "A four digit year, from 2000 to this year.",
+   "ar": "سنة من أربعة أرقام، من 2000 حتى هذا العام.",
+   "kind": "text",
+   "hash": "1bf0816db105",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.expires": {
+   "en": "Draft expires {0}",
+   "ar": "تنتهي المسودّة في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "956b5b6dc4a2",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.female": {
+   "en": "Female",
+   "ar": "أنثى",
+   "kind": "text",
+   "hash": "7cd6b69de17e",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.fields.birthYear": {
+   "en": "Birth year",
+   "ar": "سنة الميلاد",
+   "kind": "text",
+   "hash": "817eff99dbe6",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.fields.displayName": {
+   "en": "Display name",
+   "ar": "اسم العرض",
+   "kind": "text",
+   "hash": "f2aeaeeeb0a4",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.fields.gender": {
+   "en": "Gender",
+   "ar": "الجنس",
+   "kind": "text",
+   "hash": "cde9d827f5c5",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.fields.nationalId": {
+   "en": "National ID",
+   "ar": "رقم الهوية",
+   "kind": "text",
+   "hash": "b2e7cf209df3",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.fields.region": {
+   "en": "Region",
+   "ar": "المنطقة",
+   "kind": "text",
+   "hash": "e87164f7bd71",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.fields.wamyRef": {
+   "en": "WAMY record number",
+   "ar": "رقم سجل الندوة",
+   "kind": "text",
+   "hash": "07664f5f17b6",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.fixField": {
+   "en": "Back to the field",
+   "ar": "عُد إلى الحقل",
+   "kind": "text",
+   "hash": "c0dc59f5b2a4",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.hintNote": {
+   "en": "A hint, not a merge: linking is approved by the admin team in the link queue.",
+   "ar": "تلميحٌ لا دمج: الربط تقرّه الإدارة في طابور الربط.",
+   "kind": "text",
+   "hash": "2ddb9ec276c0",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.lead": {
+   "en": "What you entered and where it stands. You never approve your own upload: another reviewer settles it.",
+   "ar": "ما أدخلته وأين وصل. لا تعتمد ما رفعته بنفسك: يحسمه مراجعٌ آخر.",
+   "kind": "text",
+   "hash": "1a2467828081",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.male": {
+   "en": "Male",
+   "ar": "ذكر",
+   "kind": "text",
+   "hash": "09e209b42163",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.near": {
+   "en": "Close to an existing record",
+   "ar": "قريبٌ من سجل قائم",
+   "kind": "text",
+   "hash": "517acba4ef43",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.noteLabel": {
+   "en": "Reviewer note",
+   "ar": "ملاحظة المراجع",
+   "kind": "text",
+   "hash": "8503c5b86b3b",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.same": {
+   "en": "Matches the record after normalising",
+   "ar": "يطابق السجل بعد التوحيد",
+   "kind": "text",
+   "hash": "82005f312228",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.saveNext": {
+   "en": "Save and next",
+   "ar": "احفظ وانتقل للتالي",
+   "kind": "text",
+   "hash": "84aad70b1662",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.saved": {
+   "en": "Saved to My work as a draft",
+   "ar": "حُفظ في أعمالي مسودّةً",
+   "kind": "text",
+   "hash": "21d09f996f9b",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.secretNote": {
+   "en": "The national ID is not kept in the draft; enter it again if the page closes.",
+   "ar": "رقم الهوية لا يُحفظ في المسودّة؛ يُعاد إدخاله إن أُغلقت الصفحة.",
+   "kind": "text",
+   "hash": "0f8e1820bd60",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.states.approved": {
+   "en": "Approved",
+   "ar": "معتمد",
+   "kind": "text",
+   "hash": "4a6e365b6c64",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.states.awaiting": {
+   "en": "Awaiting another reviewer",
+   "ar": "بانتظار مراجع آخر",
+   "kind": "text",
+   "hash": "59aeca4a81ec",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.states.draft": {
+   "en": "Draft",
+   "ar": "مسودّة",
+   "kind": "text",
+   "hash": "6f72db7bbccd",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.states.returned": {
+   "en": "Returned",
+   "ar": "معاد",
+   "kind": "text",
+   "hash": "4a7792753b9c",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.title": {
+   "en": "My work",
+   "ar": "أعمالي",
+   "kind": "text",
+   "hash": "da8921d8f2a5",
+   "file": "src/components/desk/DataEntryDesk.tsx"
   },
   "components/donor/DonorBoard.back": {
    "en": "Back to my workspaces",
@@ -14819,6 +15247,76 @@
    "kind": "plural",
    "hash": "3aa77291a732",
    "file": "src/components/matching/SuggestionsPanel.tsx"
+  },
+  "components/mobile/BottomSheet.close": {
+   "en": "Close",
+   "ar": "إغلاق",
+   "kind": "text",
+   "hash": "bb0cef8044c3",
+   "file": "src/components/mobile/BottomSheet.tsx"
+  },
+  "components/mobile/MobileTabBar.nav": {
+   "en": "Main navigation",
+   "ar": "التنقّل الرئيسي",
+   "kind": "text",
+   "hash": "9a0210feb1d5",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.account": {
+   "en": "Account",
+   "ar": "حسابي",
+   "kind": "text",
+   "hash": "3b8abbffe920",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.children": {
+   "en": "Children",
+   "ar": "الأطفال",
+   "kind": "text",
+   "hash": "083c5f480b4f",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.family": {
+   "en": "My family",
+   "ar": "أسرتي",
+   "kind": "text",
+   "hash": "62246368bf3f",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.home": {
+   "en": "Home",
+   "ar": "الرئيسية",
+   "kind": "text",
+   "hash": "349c3dbe2662",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.review": {
+   "en": "Review",
+   "ar": "المراجعة",
+   "kind": "text",
+   "hash": "6752faef0f2c",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.signin": {
+   "en": "Sign in",
+   "ar": "الدخول",
+   "kind": "text",
+   "hash": "7101a259dc67",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.support": {
+   "en": "Support",
+   "ar": "ادعم",
+   "kind": "text",
+   "hash": "81bb0b6bce39",
+   "file": "src/components/mobile/MobileTabBar.tsx"
+  },
+  "components/mobile/MobileTabBar.tabs.today": {
+   "en": "Today",
+   "ar": "اليوم",
+   "kind": "text",
+   "hash": "565dc525e754",
+   "file": "src/components/mobile/MobileTabBar.tsx"
   },
   "components/offices/OfficeChecklist.admin": {
    "en": "Administration",
@@ -36336,6 +36834,167 @@
    "kind": "text",
    "hash": "d4ab7b7281ac",
    "file": "src/routes/support.tsx"
+  },
+  "routes/today.action.admin": {
+   "en": "Open the decision inbox",
+   "ar": "افتح صندوق القرارات",
+   "kind": "text",
+   "hash": "7ad33aacaa6a",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.action.child": {
+   "en": "Check on your child",
+   "ar": "اطمئنّ على طفلك",
+   "kind": "text",
+   "hash": "bd56dbca047d",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.action.data_entry": {
+   "en": "Open the entry desk",
+   "ar": "افتح مكتب الإدخال",
+   "kind": "text",
+   "hash": "677a7f67a93f",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.action.pay": {
+   "en": "Complete the pending payment",
+   "ar": "أكمل الدفع المعلّق",
+   "kind": "text",
+   "hash": "20c81c8b167b",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.action.start": {
+   "en": "Start a sponsorship",
+   "ar": "ابدأ كفالتك",
+   "kind": "text",
+   "hash": "6f6ca6375a70",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.action.supervisor": {
+   "en": "Start deciding",
+   "ar": "ابدأ البتّ",
+   "kind": "text",
+   "hash": "71293d06b1b8",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.active": {
+   "en": "Active sponsorships",
+   "ar": "كفالات نشطة",
+   "kind": "text",
+   "hash": "f2cbc91d0c56",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.alerts": {
+   "en": "Open alerts",
+   "ar": "تنبيهات مفتوحة",
+   "kind": "text",
+   "hash": "709c96718cdf",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.atLeast": {
+   "en": "at least",
+   "ar": "على الأقل",
+   "kind": "text",
+   "hash": "820c562550aa",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.conflicts": {
+   "en": "Conflicts awaiting a decision",
+   "ar": "خلافات بانتظار البتّ",
+   "kind": "text",
+   "hash": "ab2b7777b58f",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.countries": {
+   "en": "Your team's countries",
+   "ar": "دول فريقك",
+   "kind": "text",
+   "hash": "bad930a3b2ed",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.empty": {
+   "en": "Nothing is waiting for you now.",
+   "ar": "لا شيء ينتظرك الآن.",
+   "kind": "text",
+   "hash": "b14524636a89",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.fourEyes": {
+   "en": "What you uploaded is settled by someone else; admins are not exempt.",
+   "ar": "ما رفعته أنت يبتّ فيه غيرك، والمديرون غير مستثنين.",
+   "kind": "text",
+   "hash": "5c05dad27f4c",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.fourEyesEntry": {
+   "en": "You never approve your own work: another reviewer does.",
+   "ar": "لا تعتمد عملك بنفسك: يراجعه مشرفٌ آخر.",
+   "kind": "text",
+   "hash": "e29599281ac1",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.general": {
+   "en": "Or support a general programme without a specific child",
+   "ar": "أو ادعم برنامجاً عاماً دون طفلٍ بعينه",
+   "kind": "text",
+   "hash": "b92f3e9139e8",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.inbox": {
+   "en": "Decisions waiting",
+   "ar": "قرارات تنتظر",
+   "kind": "text",
+   "hash": "e392b5fbf5f1",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.lead.admin": {
+   "en": "Where is the risk? The decision inbox first.",
+   "ar": "أين الخطر؟ صندوق القرارات أولاً.",
+   "kind": "text",
+   "hash": "8c0bc6e327b7",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.lead.data_entry": {
+   "en": "What is waiting for me? Your work in your team's countries.",
+   "ar": "ما الذي ينتظرني؟ عملك في دول فريقك.",
+   "kind": "text",
+   "hash": "65cd8869a705",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.lead.sponsor": {
+   "en": "How is my child? Your sponsorships and general support in one place.",
+   "ar": "كيف طفلي؟ كفالاتك ودعمك العام في موضعٍ واحد.",
+   "kind": "text",
+   "hash": "59ed0c71ea87",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.lead.supervisor": {
+   "en": "What must I decide? Items waiting for your decision.",
+   "ar": "ما الذي عليّ البتّ فيه؟ ما ينتظر قرارك في دولتك.",
+   "kind": "text",
+   "hash": "830be0bc0c22",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.monthly": {
+   "en": "Your monthly commitment",
+   "ar": "التزامك الشهري",
+   "kind": "text",
+   "hash": "6879b54edc97",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.pending": {
+   "en": "Awaiting payment",
+   "ar": "بانتظار الدفع",
+   "kind": "text",
+   "hash": "670b461263f2",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.title": {
+   "en": "Today",
+   "ar": "اليوم",
+   "kind": "text",
+   "hash": "565dc525e754",
+   "file": "src/routes/_authenticated/today.tsx"
   },
   "routes/traits.cta": {
    "en": "Support capability building",

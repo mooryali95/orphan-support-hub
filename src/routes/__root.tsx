@@ -37,6 +37,7 @@ import { PreviewBridge } from "@/components/i18n/PreviewBridge";
 import { fontFaceCss, fontPreloads } from "@/lib/fonts";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { MobileTabBar } from "@/components/mobile/MobileTabBar";
 import { KahataynMark } from "@/components/brand/KahataynMark";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
 
@@ -341,6 +342,7 @@ function RootComponent() {
       <NavigationProgress />
       <PreviewBridge>
         <Outlet />
+        <MobileTabBar />
       </PreviewBridge>
       <Toaster position="top-center" richColors dir={dirOf(locale)} />
     </QueryClientProvider>

@@ -23,6 +23,7 @@ import {
 import { tryPledgeCurrencies, tryReachText } from "@/lib/try-reach";
 import { addPledge, tryRegionByName, type TryScope } from "@/lib/try-support";
 import { SupportSheetBody, type SheetTarget } from "@/components/support/SupportSheetBody";
+import { keepCurrency, useSheetEngine } from "@/components/support/sheet-engine";
 
 const COPY = defineCopy("components/try/TrySupportSheet", {
   ar: {
@@ -151,20 +152,12 @@ export function TrySupportSheet({
   );
   const target =
     targets.find((x) => x.scope === picked?.scope && x.target === picked.target) ?? targets[0];
-  const [kind, setKind] = useState<SupportKind>(presetKind ?? "qualification");
-  useEffect(() => {
-    if (presetKind) setKind(presetKind);
-  }, [presetKind]);
-  // الكفالة المادية لطفلٍ بعينه: تقود إلى صفحة طفل التجربة، ولا تُسجَّل تعهّداً من البطاقة.
-  const [monthly, setMonthly] = useState(false);
-  const track: GivingTrack = monthly ? "monthly" : kind;
+  const { kind, track, chooseTrack, chosenCurrency, setChosenCurrency, amount, chooseAmount } =
+    useSheetEngine({ presetKind, suggestedAmount: 50, followPreset: true });
 
   // the pledge is recorded in the chosen currency as typed: no conversion, so no rate to show
   const payList = useMemo(() => tryPledgeCurrencies(ctx.code), [ctx.code]);
-  const [chosenCurrency, setChosenCurrency] = useState<string | null>(null);
-  const currency =
-    payList.find((o) => o.currency === chosenCurrency)?.currency ?? payList[0]!.currency;
-  const [amount, setAmount] = useState(50);
+  const currency = keepCurrency(payList, chosenCurrency);
   const [done, setDone] = useState<SupportKind | null>(null);
 
   if (!place || !target) return null;
@@ -284,10 +277,7 @@ export function TrySupportSheet({
       }
       track={track}
       hideTrack={!!named}
-      onTrack={(next) => {
-        setMonthly(next === "monthly");
-        if (next !== "monthly") setKind(next);
-      }}
+      onTrack={chooseTrack}
       monthly={sponsorGo}
       monthlyWhom={target.label}
       monthlyChild={target.scope === "orphan" ? (child?.name ?? null) : null}
@@ -300,7 +290,7 @@ export function TrySupportSheet({
         value: v,
       }))}
       amount={amount}
-      onAmount={setAmount}
+      onAmount={chooseAmount}
       reach={
         reach && (
           <p
@@ -324,7 +314,7 @@ export function TrySupportSheet({
       }
       footnote={<p className="text-xs leading-5 text-muted-foreground">{t.note}</p>}
       after={
-        !monthly &&
+        track !== "monthly" &&
         !named &&
         local &&
         child && (
