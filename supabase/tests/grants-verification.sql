@@ -352,6 +352,8 @@ DECLARE _expected TEXT[] := ARRAY[
     'qualification_concepts|authenticated|SELECT|',
     'qualification_traits|anon|SELECT|',
     'qualification_traits|authenticated|SELECT|',
+    'retention_purge_config|authenticated|SELECT|',
+    'retention_purge_runs|authenticated|SELECT|',
     'source_link_queue|authenticated|SELECT|',
     'sponsorship_payments|authenticated|SELECT|',
     'sponsorships|authenticated|INSERT,SELECT,UPDATE|',
