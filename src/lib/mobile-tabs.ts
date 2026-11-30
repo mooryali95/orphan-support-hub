@@ -32,8 +32,8 @@ export function tabsForRoles(roles: readonly AppRole[], signedIn: boolean): Mobi
   switch (primaryRole(roles)) {
     case "admin":
       return [
-        { key: "today", to: "/admin" },
-        { key: "review", to: "/supervisor" },
+        { key: "today", to: "/today" },
+        { key: "review", to: "/admin" },
         { key: "children", to: "/orphans" },
         { key: "account", to: "/account" },
       ];
@@ -50,7 +50,7 @@ export function tabsForRoles(roles: readonly AppRole[], signedIn: boolean): Mobi
       ];
     default:
       return [
-        { key: "today", to: "/dashboard" },
+        { key: "today", to: "/today" },
         { key: "children", to: "/orphans" },
         { key: "support", to: "/support" },
         { key: "account", to: "/account" },

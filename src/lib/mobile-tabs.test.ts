@@ -30,7 +30,7 @@ describe("mobile tab bar", () => {
   it("routes by the highest role", () => {
     expect(primaryRole(["sponsor", "admin"])).toBe("admin");
     expect(primaryRole([])).toBeNull();
-    expect(tabsForRoles(["admin"], true)[0]).toEqual({ key: "today", to: "/admin" });
+    expect(tabsForRoles(["admin"], true)[0]).toEqual({ key: "today", to: "/today" });
     expect(tabsForRoles(["care_org"], true)[0]?.to).toBe("/org");
   });
 
