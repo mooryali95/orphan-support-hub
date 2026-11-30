@@ -23,6 +23,7 @@ import { readTheme } from "@/lib/theme";
 import { BRAND, brandFor } from "@/config/brand";
 import { jsonLdScript, siteJsonLd } from "@/lib/json-ld";
 import {
+  copyOf,
   defineCopy,
   dirOf,
   LocaleProvider,
@@ -40,6 +41,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { MobileTabBar } from "@/components/mobile/MobileTabBar";
 import { KahataynMark } from "@/components/brand/KahataynMark";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
+import { isRootOnlyMatch, NOT_FOUND_ACTIONS, pageTitle } from "@/lib/not-found";
 
 // في المتصفّح: حال اللغة مرّةً للجلسة، لا نداءً مع كل تنقّل.
 const uiOnClient = new Map<string, UiState>();
@@ -61,14 +63,14 @@ const NOT_FOUND = defineCopy("routes/__root/not_found", {
     title: "هذه الصفحة غير موجودة",
     text: "الرابط الذي فتحته غير صحيح أو تم نقل الصفحة.",
     home: "العودة للرئيسية",
-    browse: "تصفّح الأطفال",
+    hall: "القاعة الحيّة",
     try: "جرّب المنصّة",
   },
   en: {
     title: "This page does not exist",
     text: "The link you opened is wrong, or the page has moved.",
     home: "Back to home",
-    browse: "Browse children",
+    hall: "The live hall",
     try: "Try the platform",
   },
 });
@@ -96,8 +98,14 @@ const ACTION =
 const PRIMARY = `${ACTION} bg-primary text-primary-foreground hover:bg-primary/90`;
 const SECONDARY = `${ACTION} border border-input bg-background text-foreground hover:bg-accent`;
 
+const notFoundTitle = (l: Locale) => pageTitle(copyOf(NOT_FOUND, l).title, brandFor(l).name);
+
 function NotFoundComponent() {
   const c = useCopy(NOT_FOUND);
+  const locale = useLocale();
+  useEffect(() => {
+    document.title = notFoundTitle(locale);
+  }, [locale]);
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <SiteHeader />
@@ -108,12 +116,12 @@ function NotFoundComponent() {
           </p>
           <h1 className="mt-4 text-2xl font-semibold text-foreground">{c.title}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{c.text}</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <div className={NOT_FOUND_ACTIONS} data-testid="not-found-actions">
             <Link to="/" className={PRIMARY}>
               {c.home}
             </Link>
-            <Link to="/orphans" className={SECONDARY}>
-              {c.browse}
+            <Link to="/hall" className={SECONDARY}>
+              {c.hall}
             </Link>
             {TRIAL_ENABLED ? (
               <Link to={trialRoute("/try")} className={SECONDARY}>
@@ -234,11 +242,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     if (ui.messages) setMessages(ui.locale, ui.messages);
     return { locale: ui.locale, ui, theme };
   },
-  head: ({ match }) => ({
+  head: ({ match, matches }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: titleFor(match.context.locale ?? "ar") },
+      {
+        // لا يطابق مسارٌ غير معروف إلا الجذر وحده: فعنوانه عنوان 404 لا عنوان المنصّة.
+        title: isRootOnlyMatch(matches)
+          ? notFoundTitle(match.context.locale ?? "ar")
+          : titleFor(match.context.locale ?? "ar"),
+      },
       {
         name: "description",
         content: brandFor(match.context.locale ?? "ar").description,
