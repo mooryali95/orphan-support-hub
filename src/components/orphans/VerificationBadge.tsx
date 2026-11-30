@@ -1,6 +1,8 @@
 import { VerifiedSeal } from "@/components/brand/VerifiedSeal";
 import { usePublicVerification } from "@/components/orphans/public-verification";
+import { useDemo } from "@/lib/demo-mode";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { isSampleId } from "@/lib/sample-id";
 import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/orphans/VerificationBadge", {
@@ -13,6 +15,7 @@ const COPY = defineCopy("components/orphans/VerificationBadge", {
     hintReview: "يُراجَع الملف الآن قبل استقبال كفالةٍ جديدة.",
     notAudit: "هذا ختم المنصّة وفق قواعدها، وليس تدقيقاً خارجياً ولا اعتماداً من جهةٍ أخرى.",
     explain: "ما معنى هذا الختم؟",
+    sample: "بيانات نموذجية · بلا ختم",
   },
   en: {
     two_sources: "Verified by two sources",
@@ -24,6 +27,7 @@ const COPY = defineCopy("components/orphans/VerificationBadge", {
     notAudit:
       "This is the platform's own seal under its rules. It is not an external audit or another body's accreditation.",
     explain: "What does this seal mean?",
+    sample: "Sample data · not sealed",
   },
 });
 
@@ -41,6 +45,17 @@ export function VerificationBadge({ orphanId, draw }: { orphanId: string; draw?:
   const c = useCopy(COPY);
   const locale = useLocale();
   const { data } = usePublicVerification(orphanId);
+  const demo = useDemo();
+  // a sample record carries the sample chip in place of the seal
+  if (demo || isSampleId(orphanId))
+    return (
+      <span
+        data-sample-chip
+        className="inline-block rounded-full border border-dashed border-border px-2.5 py-0.5 text-xs font-semibold text-muted-foreground"
+      >
+        {c.sample}
+      </span>
+    );
   if (!data) return null;
   const hint =
     data.level === "two_sources"

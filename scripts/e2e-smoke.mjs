@@ -173,7 +173,8 @@ for (const lang of DEMO_GUARD_LANGS)
       const r = await page.evaluate(demoGuardProbe);
       const where = `${lang} ${viewport.width} ${path}`;
       if (r.raw.length) fail(where, `raw sample code: ${r.raw.join(" | ")}`);
-      if (path.startsWith("/try/try-") && r.seal) fail(where, "seal on a sample file");
+      if (path.startsWith("/try") && r.seal) fail(where, "seal on a sample page");
+      if (r.sealInSample) fail(where, "seal inside a sample or on a trial link");
       await page.close();
     }
     await ctx.close();

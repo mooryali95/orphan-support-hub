@@ -60,8 +60,8 @@ export const TODAY_COPY = defineCopy("components/admin/today", {
     allAges: "كل الأعمار",
     ages: {
       lt1: "أقلّ من يوم",
-      d1_3: "1–3 أيام",
-      d3_7: "3–7 أيام",
+      d1_3: "من 1 إلى 3 أيام",
+      d3_7: "من 3 إلى 7 أيام",
       gt7: "أكثر من 7 أيام",
       overdue: "تجاوز مهلته",
     },
@@ -213,8 +213,8 @@ export const TODAY_COPY = defineCopy("components/admin/today", {
     allAges: "All ages",
     ages: {
       lt1: "Under 1 day",
-      d1_3: "1–3 days",
-      d3_7: "3–7 days",
+      d1_3: "1 to 3 days",
+      d3_7: "3 to 7 days",
       gt7: "Over 7 days",
       overdue: "Overdue",
     },

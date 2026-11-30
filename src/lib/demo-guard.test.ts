@@ -1,7 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DemoCode } from "@/components/DemoCode";
+import { TrustLine } from "@/components/brand/TrustLine";
 import { VerifiedSeal } from "@/components/brand/VerifiedSeal";
 import { SampleJourneyPreview } from "@/components/home/SampleJourneyPreview";
 import { DEMO_CODE_RE, displayCode } from "@/lib/demo-label";
@@ -49,5 +51,23 @@ describe("demo honesty guard", () => {
     expect(renderToStaticMarkup(createElement(VerifiedSeal, { subject: "LK-0042" }))).toMatch(
       /data-verified-seal/,
     );
+  });
+
+  it("no seal sits under an element marked as sample or on a trial link", () => {
+    // the markup of a sample preview, and the trust line beside the home trial link
+    const samples = [
+      renderToStaticMarkup(createElement(SampleJourneyPreview)),
+      renderToStaticMarkup(
+        createElement("a", { href: "/try" }, createElement(TrustLine, { seal: false })),
+      ),
+    ];
+    for (const html of samples) expect(html).not.toMatch(/data-verified-seal/);
+    const home = readFileSync("src/routes/index.tsx", "utf8");
+    expect(home).toMatch(/<TrustLine\s+seal=\{!\(isTrial\(\) \|\| showTrialLink\(\)\)\}/);
+    // the trial child header and the story show the badge, which turns into the sample chip
+    const badge = readFileSync("src/components/orphans/VerificationBadge.tsx", "utf8");
+    expect(badge).toMatch(/if \(demo \|\| isSampleId\(orphanId\)\)/);
+    const seal = readFileSync("src/components/brand/VerifiedSeal.tsx", "utf8");
+    expect(seal).toMatch(/if \(demo\) return null;/);
   });
 });

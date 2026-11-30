@@ -235,6 +235,8 @@ export function DonorReport({
         </div>
         <KahataynMark className="h-14 w-auto" />
       </header>
+      {/* the page keeps its one heading while loading, failing or not found */}
+      {!dashQ.data?.dashboard && <h1 className="sr-only">{c.title}</h1>}
       {body}
     </Root>
   );

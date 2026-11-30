@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6244,
+ "count": 6245,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -10031,17 +10031,17 @@
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.ages.d1_3": {
-   "en": "1–3 days",
-   "ar": "1–3 أيام",
+   "en": "1 to 3 days",
+   "ar": "من 1 إلى 3 أيام",
    "kind": "text",
-   "hash": "f4f81993622d",
+   "hash": "052f348700e6",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.ages.d3_7": {
-   "en": "3–7 days",
-   "ar": "3–7 أيام",
+   "en": "3 to 7 days",
+   "ar": "من 3 إلى 7 أيام",
    "kind": "text",
-   "hash": "dbc06b2495e4",
+   "hash": "1154b0146497",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.ages.gt7": {
@@ -10970,17 +10970,17 @@
    "file": "src/components/admin/trust/copy.ts"
   },
   "components/admin/trust.buckets.d1_3": {
-   "en": "1–3 days",
-   "ar": "1–3 أيام",
+   "en": "1 to 3 days",
+   "ar": "من 1 إلى 3 أيام",
    "kind": "text",
-   "hash": "f4f81993622d",
+   "hash": "052f348700e6",
    "file": "src/components/admin/trust/copy.ts"
   },
   "components/admin/trust.buckets.d3_7": {
-   "en": "3–7 days",
-   "ar": "3–7 أيام",
+   "en": "3 to 7 days",
+   "ar": "من 3 إلى 7 أيام",
    "kind": "text",
-   "hash": "dbc06b2495e4",
+   "hash": "1154b0146497",
    "file": "src/components/admin/trust/copy.ts"
   },
   "components/admin/trust.buckets.gt7": {
@@ -11425,10 +11425,10 @@
    "file": "src/components/admin/trust/copy.ts"
   },
   "components/admin/trust.none": {
-   "en": "—",
-   "ar": "—",
+   "en": "No data",
+   "ar": "لا بيانات",
    "kind": "text",
-   "hash": "e3913b1621f1",
+   "hash": "d441301c5a29",
    "file": "src/components/admin/trust/copy.ts"
   },
   "components/admin/trust.notRecorded": {
@@ -15039,11 +15039,11 @@
    "file": "src/components/map/network-copy.ts"
   },
   "components/map/NetworkLayer.networkLine": {
-   "en": "{0} offices with documented activity in 2024–2026, plus field activity in {1} countries with no confirmed office.",
+   "en": "{0} offices with documented activity from 2024 to 2026, plus field activity in {1} countries with no confirmed office.",
    "ar": "{0} مكتباً بنشاطٍ موثّق من 2024 إلى 2026، ونشاطٌ ميداني في {1} دول بلا مكتبٍ مؤكَّد.",
    "kind": "template",
    "params": 2,
-   "hash": "e67f25f5ffd5",
+   "hash": "66c21674e4a4",
    "file": "src/components/map/network-copy.ts"
   },
   "components/map/NetworkLayer.networkTitle": {
@@ -17071,6 +17071,13 @@
    "ar": "موثّق من الندوة",
    "kind": "text",
    "hash": "33d47d297400",
+   "file": "src/components/orphans/VerificationBadge.tsx"
+  },
+  "components/orphans/VerificationBadge.sample": {
+   "en": "Sample data · not sealed",
+   "ar": "بيانات نموذجية · بلا ختم",
+   "kind": "text",
+   "hash": "9ab930d6ed59",
    "file": "src/components/orphans/VerificationBadge.tsx"
   },
   "components/orphans/VerificationBadge.two_sources": {
@@ -35416,10 +35423,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.proofSource": {
-   "en": "WAMY's offices and field activity shown here come from cited public sources (2024–2026), pending the official register; file counts are calculated the moment you open this page.",
-   "ar": "مكاتب الندوة ونشاطها الميداني هنا من مصادر عامّة موثّقة (2024–2026) بانتظار السجلّ الرسمي، وأعداد الملفات محسوبة لحظة فتحك الصفحة.",
+   "en": "WAMY's offices and field activity shown here come from cited public sources (من 2024 إلى 2026), pending the official register; file counts are calculated the moment you open this page.",
+   "ar": "مكاتب الندوة ونشاطها الميداني هنا من مصادر عامّة موثّقة (من 2024 إلى 2026) بانتظار السجلّ الرسمي، وأعداد الملفات محسوبة لحظة فتحك الصفحة.",
    "kind": "text",
-   "hash": "3ca4e40b7593",
+   "hash": "e68a5970f0ad",
    "file": "src/routes/index.tsx"
   },
   "routes/index.qualification": {

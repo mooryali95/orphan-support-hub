@@ -20,8 +20,12 @@ const EVENT = "platform-demo-mode";
 function read(): boolean {
   // بعد حذف التجربة (`@/lib/trial-gate`) لا جلسة عرض، ولو بقي علمها في تبويبٍ قديم.
   if (!TRIAL_ENABLED) return false;
+  if (typeof window === "undefined") return false;
+  // a trial page is a demo session from its first render: a direct /try link must not reach the
+  // server before TryShell's effect records the session.
+  if (/^\/(?:en\/)?try(?:\/|$)/.test(window.location.pathname)) return true;
   try {
-    return typeof window !== "undefined" && window.sessionStorage.getItem(KEY) === "1";
+    return window.sessionStorage.getItem(KEY) === "1";
   } catch {
     return false;
   }

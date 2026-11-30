@@ -1,5 +1,6 @@
 import { useId } from "react";
 
+import { useDemo } from "@/lib/demo-mode";
 import { isSampleId } from "@/lib/sample-id";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +43,9 @@ export function VerifiedSeal({
   subject?: string | null;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  // every record of a trial session is a sample, and a sample is never sealed
+  const demo = useDemo();
+  if (demo) return null;
   if (subject !== undefined && (!subject || isSampleId(subject))) return null;
   const pending = level === "pending";
   const small = size === "xs" || size === "sm";

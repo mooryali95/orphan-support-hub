@@ -83,7 +83,7 @@ export const NETWORK_COPY = defineCopy("components/map/NetworkLayer", {
     layerNeedsHint: "Countries with no confirmed office, ranked by orphan need",
     networkTitle: "World Assembly of Muslim Youth network",
     networkLine: (offices: string, field: string) =>
-      `${offices} offices with documented activity in 2024–2026, plus field activity in ${field} countries with no confirmed office.`,
+      `${offices} offices with documented activity from 2024 to 2026, plus field activity in ${field} countries with no confirmed office.`,
     needsTitle: "Where does WAMY need an office?",
     needsLine: (high: string, medium: string, data: string) =>
       `${high} high-priority countries, ${medium} medium, and ${data} that need data before a decision.`,

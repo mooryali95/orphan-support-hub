@@ -162,7 +162,7 @@ const COPY = defineCopy("routes/index", {
     proofFull: "مكفولون بالكامل",
     launchingNote: "أعداد الملفات المعتمدة والمكفولين بالكامل تُنشر هنا عند الإطلاق.",
     proofSource:
-      "مكاتب الندوة ونشاطها الميداني هنا من مصادر عامّة موثّقة (2024–2026) بانتظار السجلّ الرسمي، وأعداد الملفات محسوبة لحظة فتحك الصفحة.",
+      "مكاتب الندوة ونشاطها الميداني هنا من مصادر عامّة موثّقة (من 2024 إلى 2026) بانتظار السجلّ الرسمي، وأعداد الملفات محسوبة لحظة فتحك الصفحة.",
     mapH: "أين نعمل",
     mapP: "شبكة الندوة العالمية للشباب الإسلامي؛ مواقع مكاتبها هنا من مصادر عامّة بانتظار السجلّ الرسمي. بدّل الطبقة لترى من ينتظر كافلاً، أو أين تحتاج الندوة مكتباً.",
     crossingH: "شطّان ومضيق",
@@ -302,7 +302,7 @@ const COPY = defineCopy("routes/index", {
     proofFull: "fully sponsored",
     launchingNote: "Counts of approved files and fully sponsored children appear here at launch.",
     proofSource:
-      "WAMY's offices and field activity shown here come from cited public sources (2024–2026), pending the official register; file counts are calculated the moment you open this page.",
+      "WAMY's offices and field activity shown here come from cited public sources (من 2024 إلى 2026), pending the official register; file counts are calculated the moment you open this page.",
     mapH: "Where we work",
     mapP: "The World Assembly of Muslim Youth network; office locations shown are from public sources pending the official register. Switch the layer to see who is waiting for a sponsor, or where WAMY needs an office.",
     crossingH: "Two shores and a strait",
@@ -552,11 +552,15 @@ function HomePage() {
                     </Button>
                   )}
                   {/* who checks and how the gift arrives, kept right under the act it qualifies */}
-                  <TrustLine className="basis-full pt-1 lg:text-start" />
+                  <TrustLine
+                    seal={!(isTrial() || showTrialLink())}
+                    className="basis-full pt-1 lg:text-start"
+                  />
                 </div>
               </div>
               {/* ownership is stated once (header lockup and the owner line above); the side card previews the journey as a labelled sample */}
-              <SampleJourneyPreview className="mx-auto mt-8 w-full max-w-sm lg:mx-0 lg:mt-0 lg:justify-self-end" />
+              {/* below md the tab bar sits over the hero's foot: the card keeps a tab bar's height clear under it */}
+              <SampleJourneyPreview className="mx-auto mt-8 mb-[calc(var(--tabbar-h)+1rem)] w-full max-w-sm md:mb-0 lg:mx-0 lg:mt-0 lg:justify-self-end" />
             </div>
 
             {/* شريط الدليل: أرقامٌ حقيقية فقط — بيانات الندوة البحثية وأعداد المنصّة الحيّة. */}
