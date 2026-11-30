@@ -139,7 +139,7 @@ const COPY = defineCopy("components/map/WorldMap", {
     country: "الدولة",
     back: "رجوع",
     none: "لا ملفّات موثّقة هنا بعد.",
-    verified: "يتيماً بملفٍّ موثّق",
+    verified: "يتيمًا بملفٍّ موثّق",
     pctSponsored: (p: number) => `${p}% مكفولون`,
     sponsored: "مكفول",
     waiting: "ينتظر كافلاً",

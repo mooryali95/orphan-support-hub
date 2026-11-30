@@ -415,7 +415,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
     deliveries: "تسليماتٌ موثّقة",
     preparing: "قيد التجهيز",
     sponsored: "في كفالتك",
-    withFile: "يتيماً بملفٍّ موثّق",
+    withFile: "يتيمًا بملفٍّ موثّق",
     fewer: (n: string) => `أقل من ${n}`,
     was: "قبل",
     now: "الآن",
@@ -604,7 +604,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
     screen: {
       map: (name: string) => `${name}: بيانات نموذجية`,
       mapLine: (a: string, b: string, c: string) =>
-        `${a} يتيماً بملفٍّ موثّق · في التأهيل: ${b} · تسليماتٌ موثّقة: ${c}`,
+        `${a} يتيمًا بملفٍّ موثّق · في التأهيل: ${b} · تسليماتٌ موثّقة: ${c}`,
       regions: "منطقتا التجربة",
       enter: (name: string) => `المس الشاشة لتدخل ${name}`,
       tracksSub: {

@@ -155,7 +155,11 @@ function OfficePage() {
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map(([label, value]) => (
-          <StatTile key={label} label={label} value={value.toLocaleString(locale)} />
+          <StatTile
+            key={label}
+            label={label}
+            value={value.toLocaleString(locale, { numberingSystem: "latn" })}
+          />
         ))}
       </div>
 

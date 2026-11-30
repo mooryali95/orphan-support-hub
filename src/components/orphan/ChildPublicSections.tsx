@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Clock } from "lucide-react";
 
+import { TrustLine } from "@/components/brand/TrustLine";
 import { VerificationBadge } from "@/components/orphans/VerificationBadge";
 import { SIMILAR_READY_ID } from "@/components/orphans/similar-ready";
 import { Button } from "@/components/ui/button";
@@ -117,6 +118,8 @@ export function SponsorCtaPanel({
           </Button>
         )}
       </div>
+      {/* on mobile this bar is the primary act, so the trust cue rides with it */}
+      {!verifying && <TrustLine className="mt-2" />}
     </div>
   );
 }

@@ -28,6 +28,8 @@ export const BRAND = {
   owner: raw.owner,
   /** «منصّةٌ من …»: the line under the platform mark wherever the owner lockup stands */
   ownerLockup: raw.owner.lockup,
+  /** the lockup line cut to the short name, for the phone header where the full logo cannot fit */
+  ownerLockupShort: raw.owner.lockupShort,
   /** ownership and licensing: WAMY owns the platform and may grant or license its operation */
   ownerRights: raw.owner.rights,
   ownerLogoAlt: raw.owner.logoAlt,
@@ -41,6 +43,7 @@ const BRAND_COPY = defineCopy("config/brand", {
     description: (name: string) => raw.descriptionTemplate.replace("{name}", name),
     ownerLine: raw.owner.line,
     ownerLockup: raw.owner.lockup,
+    ownerLockupShort: raw.owner.lockupShort,
     ownerRights: raw.owner.rights,
     ownerLogoAlt: raw.owner.logoAlt,
   },
@@ -51,6 +54,7 @@ const BRAND_COPY = defineCopy("config/brand", {
       `Sponsor an orphan with a file documented by WAMY's offices and field partners. ${name} connects you with a real child through a transparent monthly sponsorship and regular impact reports.`,
     ownerLine: "The World Assembly of Muslim Youth's orphan sponsorship platform",
     ownerLockup: "A platform of the World Assembly of Muslim Youth",
+    ownerLockupShort: "A WAMY platform",
     ownerRights:
       "The platform is owned by the World Assembly of Muslim Youth, which may grant or license its operation to other organisations.",
     ownerLogoAlt: "World Assembly of Muslim Youth logo",
@@ -69,6 +73,7 @@ export function brandFor(locale: string) {
     description: `${c.ownerLine}. ${c.description(raw.nameLatin)}`,
     ownerLine: c.ownerLine,
     ownerLockup: c.ownerLockup,
+    ownerLockupShort: c.ownerLockupShort,
     ownerRights: c.ownerRights,
     ownerLogoAlt: c.ownerLogoAlt,
     ownerName: raw.owner.nameLatin,
@@ -79,5 +84,5 @@ export function brandFor(locale: string) {
 /** عنوان صفحة: «القسم — الاسم — الشعار». */
 export function pageTitle(section: string, withSlogan = true, locale = "ar"): string {
   const b = brandFor(locale);
-  return withSlogan ? `${section} — ${b.name} — ${b.slogan}` : `${section} — ${b.name}`;
+  return withSlogan ? `${section} · ${b.name} · ${b.slogan}` : `${section} · ${b.name}`;
 }

@@ -1,0 +1,191 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  Building2,
+  HeartHandshake,
+  LogOut,
+  RotateCcw,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { TryJourneyRail } from "@/components/try/TryJourneyGuide";
+import { useTryJourney } from "@/components/try/TryRealInvite";
+import { TryRoleChip } from "@/components/try/TryRoleChip";
+import { exitDemo } from "@/lib/demo-mode";
+import { defineCopy, useCopy } from "@/lib/locale";
+import { resetGifts } from "@/lib/try-demo";
+import { roleOf } from "@/lib/try-roles";
+import { resetTrialSession } from "@/lib/try-store";
+import { resetPledges } from "@/lib/try-support";
+
+/*
+ * منافذ الرأس الموحّد في الوضع التجريبي (`TrialHeaderSlots` في src/lib/trial-slots.ts):
+ * حبّةٌ واحدة تعلن التجربة وتحمل أبوابها ومخرجها، وزرٌّ واحد إلى الرحلة الحقيقية، وصفٌّ ثانٍ
+ * غير ملتصق لسكّة الرحلة. يملؤها غلاف التجربة (`TryShell`)، فلا يستورد الرأس الحقيقي شيئاً منها.
+ */
+const COPY = defineCopy("components/try/TryHeader", {
+  ar: {
+    pill: "تجريبي",
+    pillLabel: "الوضع التجريبي: عن التجربة وأبوابها",
+    title: "الوضع التجريبي",
+    note: "أسماء مستعارة، والدفع محاكاة، فلا يُخصم شيء.",
+    noteRegistered: "حسابك جاهز، وما تختاره هنا يبقى محاكاة حتى تؤكّده في «أثري» الحقيقية.",
+    sections: "أبواب التجربة",
+    donor: "رحلة الداعم",
+    roles: "الأدوار",
+    admin: "لوحة الإدارة",
+    hall: "قاعة الأثر",
+    restart: "ابدأ من جديد",
+    restarted: "بدأت التجربة من جديد",
+    exit: "الخروج من التجربة",
+    start: "ابدأ الرحلة الحقيقية",
+    continue: "أكمل إلى رحلتك الحقيقية",
+    subrow: "مسار التجربة",
+  },
+  en: {
+    pill: "Demo",
+    pillLabel: "Demo mode: about the demo and its sections",
+    title: "Demo mode",
+    note: "Pseudonyms, simulated payment, nothing is charged.",
+    noteRegistered:
+      "Your account is ready, and what you choose here stays simulated until you confirm it in your real “My impact”.",
+    sections: "Demo sections",
+    donor: "Supporter journey",
+    roles: "Roles",
+    admin: "Admin panel",
+    hall: "Impact hall",
+    restart: "Start over",
+    restarted: "The trial has started over",
+    exit: "Leave the demo",
+    start: "Start the real journey",
+    continue: "Continue to your real journey",
+    subrow: "Demo path",
+  },
+});
+
+const ITEM =
+  "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-start text-sm hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring";
+
+/** حبّة «تجريبي» بحدٍّ ذهبي بجوار الشعار: الإعلان الوحيد عن التجربة، ونافذتها أبوابها ومخرجها. */
+export function TryModePill() {
+  const c = useCopy(COPY);
+  const { registered } = useTryJourney();
+  const restart = () => {
+    // التجربة كلّها: العطاءات والتعهّدات وحالة القاعة والرؤية والمقترحات.
+    resetGifts();
+    resetPledges();
+    resetTrialSession();
+    toast.success(c.restarted);
+  };
+  return (
+    <Popover>
+      <PopoverTrigger
+        data-trial-pill
+        aria-label={c.pillLabel}
+        className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-bridge bg-bridge/10 px-2.5 text-xs font-bold text-bridge-ink hover:bg-bridge/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <span aria-hidden="true" className="size-1.5 rotate-45 bg-bridge" />
+        <span aria-hidden="true">{c.pill}</span>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        sideOffset={10}
+        className="w-[min(20rem,calc(100vw-2rem))] space-y-1 rounded-xl p-2"
+      >
+        <p className="px-3 pt-1 text-sm font-bold text-foreground">{c.title}</p>
+        <p className="px-3 pb-1 text-xs leading-6 text-muted-foreground">
+          {registered ? c.noteRegistered : c.note}
+        </p>
+        <nav aria-label={c.sections} className="border-y border-border py-1">
+          {(
+            [
+              ["/try", c.donor, HeartHandshake],
+              ["/try#try-roles", c.roles, Users],
+              ["/try/admin", c.admin, ShieldCheck],
+              ["/hall?try=1", c.hall, Building2],
+            ] as const
+          ).map(([href, label, Icon]) => (
+            <a key={href} href={href} className={ITEM}>
+              <Icon className="size-4" aria-hidden="true" />
+              {label}
+            </a>
+          ))}
+        </nav>
+        <button type="button" onClick={restart} className={ITEM}>
+          <RotateCcw className="size-4" aria-hidden="true" />
+          {c.restart}
+        </button>
+        <button
+          type="button"
+          className={ITEM}
+          onClick={() => {
+            exitDemo();
+            window.location.assign("/");
+          }}
+        >
+          <LogOut className="size-4" aria-hidden="true" />
+          {c.exit}
+        </button>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** الزرّ الواحد داخل التجربة: «ابدأ الرحلة الحقيقية» مكان زرَّي الكفالة والدخول الحقيقيَّين. */
+// على الجوال لا يتّسع الصفّ الأول للزرّ كاملاً، فينزل إلى الصفّ الثاني بنصّه كاملاً لا مبتوراً؛
+// يظهر في موضعٍ واحد في كلّ عرض (الآخر `display: none`)، فهو زرٌّ واحد للعين ولقارئ الشاشة.
+export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
+  const c = useCopy(COPY);
+  const { registered, register } = useTryJourney();
+  const label = (
+    <>
+      {registered ? c.continue : c.start}
+      <ArrowLeft className="ltr:-scale-x-100" aria-hidden="true" />
+    </>
+  );
+  const cls = inRow
+    ? "h-8 shrink-0 px-3 text-xs whitespace-nowrap sm:hidden"
+    : "hidden min-h-11 whitespace-nowrap sm:inline-flex";
+  return registered ? (
+    <Button asChild size={inRow ? "sm" : "default"} className={cls}>
+      <Link to="/dashboard" data-try-real="continue" onClick={exitDemo}>
+        {label}
+      </Link>
+    </Button>
+  ) : (
+    <Button
+      type="button"
+      size={inRow ? "sm" : "default"}
+      className={cls}
+      data-try-real="register"
+      onClick={register}
+    >
+      {label}
+    </Button>
+  );
+}
+
+/** الصف الثاني (36px، غير ملتصق): سكّة الرحلة بخطواتها الثلاث، أو الدور في صفحات الأدوار. */
+export function TrySubrow({ hidden }: { hidden?: boolean }) {
+  const c = useCopy(COPY);
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const role = roleOf(path);
+  if (hidden) return null;
+  return (
+    <div
+      data-try-subrow
+      role="navigation"
+      aria-label={c.subrow}
+      className="border-b border-bridge/30 bg-background print:hidden"
+    >
+      <div className="mx-auto flex h-10 max-w-6xl items-center gap-3 px-4 text-sm">
+        {role ? <TryRoleChip role={role} /> : <TryJourneyRail className="min-w-0 flex-1" />}
+        <TryHeaderCta inRow />
+      </div>
+    </div>
+  );
+}

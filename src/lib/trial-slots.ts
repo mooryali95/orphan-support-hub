@@ -8,7 +8,15 @@
  *
  * العقود (أنواع الخصائص) حقيقيةٌ ومكتوبة هنا، ومدخل التجربة يلتزم بها (`satisfies TrialSlots`).
  */
-import { createElement, lazy, Suspense, type ComponentType } from "react";
+import {
+  createContext,
+  createElement,
+  lazy,
+  Suspense,
+  useContext,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 
 import type { AnyRecord, RecordKind } from "@/lib/admin-console.functions";
 import type { Locale } from "@/lib/locale";
@@ -94,3 +102,22 @@ export const trialSlots: TrialSlots | null = loadEntry
       loadHall: () => loadEntry().then((s) => s.loadHall()),
     }
   : null;
+
+/**
+ * منافذ الرأس الموحّد في الوضع التجريبي. غلاف التجربة (`TryShell`، من ملفّاتها) يملؤها
+ * بـ`TrialHeaderContext`، و`SiteHeader` يقرؤها بـ`useTrialHeader()` دون أن يستورد ملفّ تجربة.
+ * بعد حذف التجربة لا يملؤها أحد، فيبقى الرأس الحقيقي وحده.
+ */
+export type TrialHeaderSlots = {
+  /** حبّة «تجريبي» بجوار الشعار، ونافذتها (الشرح، الأقسام، البدء من جديد، الخروج) */
+  modePill: ReactNode;
+  /** الزرّ الواحد «ابدأ الرحلة الحقيقية» مكان أزرار المنصّة الحقيقية */
+  cta: ReactNode;
+  /** الصف الثاني غير الملتصق: سكّة الرحلة أو الدور */
+  subrow: ReactNode;
+};
+
+export const TrialHeaderContext = createContext<TrialHeaderSlots | null>(null);
+
+/** منافذ الرأس التجريبية إن كانت الصفحة داخل غلاف التجربة، وإلا `null`. */
+export const useTrialHeader = (): TrialHeaderSlots | null => useContext(TrialHeaderContext);

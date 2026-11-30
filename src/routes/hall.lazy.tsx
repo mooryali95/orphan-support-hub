@@ -3,6 +3,8 @@ import { createLazyFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 
+import { WamyLogo } from "@/components/brand/OwnerLockup";
+import { LanguageSwitch } from "@/components/kit/LanguageSwitch";
 import { brandFor } from "@/config/brand";
 import { COLORS } from "@/config/brand-colors";
 import {
@@ -49,6 +51,7 @@ const COPY = defineCopy("routes/hall.lazy", {
     stepsLabel: "مراحل الرحلة",
     steps: { world: "العالم", country: "الدولة", support: "الدعم", impact: "الأثر" },
     links: "روابط",
+    home: "الصفحة الرئيسية",
     back: "عودة",
     mine: "إلى أثري",
     mineTrial: "(التجربة)",
@@ -57,9 +60,10 @@ const COPY = defineCopy("routes/hall.lazy", {
     donorLead:
       "تدخل القاعة فترى أثرك أنت على خريطة العالم: دول كفالاتك مضيئةً على الكرة، وأرقامك كما في لوحتك. لا محاكاة هنا ولا أرقام نموذجية.",
     lead: "اختر دولةً من خريطة العالم، ثم نوع العطاء ومقداره، فترى الأثر يتغيّر أمامك على البلد والمنطقة والمجموعة والطفل، وتنتهي بخلاصة ما حرّكه عطاؤك أنت.",
-    net: (n: string) => `المقرّ في الرياض و${n} موقعاً للندوة حول العالم، تختار منها على الكرة.`,
+    net: (n: string) =>
+      `المقرّ في الرياض، ومعه ${n} موقعاً بين مكاتب الندوة ونشاطها الميداني، تختار منها على الكرة.`,
     netTrial: (n: string) =>
-      `للندوة مقرٌّ في الرياض و${n} موقعاً مؤكَّد الحضور حول العالم. والتجربة تفتح معها دولاً لا حضور مؤكَّداً للندوة فيها، وتميّزها القاعة.`,
+      `للندوة مقرٌّ في الرياض، ومعه ${n} موقعاً بين مكاتبها ونشاطها الميداني. والتجربة تفتح معها دولاً لا حضور مؤكَّداً للندوة فيها، وتميّزها القاعة.`,
     unsupported: "متصفّحك لا يدعم الرسم ثلاثي الأبعاد. تجد أثر دعمك في",
     unsupportedLink: "أثري",
     enter: "ادخل القاعة",
@@ -87,6 +91,7 @@ const COPY = defineCopy("routes/hall.lazy", {
     stepsLabel: "Stages of the journey",
     steps: { world: "World", country: "Country", support: "Support", impact: "Impact" },
     links: "Links",
+    home: "Home page",
     back: "Back",
     mine: "My impact",
     mineTrial: "(trial)",
@@ -96,9 +101,9 @@ const COPY = defineCopy("routes/hall.lazy", {
       "Step into the hall to see your own impact on the world map: the countries you sponsor in lit on the globe, and your figures exactly as on your dashboard. Nothing here is simulated or sample data.",
     lead: "Step into the hall, pick a country on the world map and go in to see how it stands. Choose a kind of support and an amount and watch the impact change in front of you. Then give, see what it does for the country, the region, the group and the child, and finish with a summary of what your own support moved.",
     net: (n: string) =>
-      `Headquarters in Riyadh and ${n} WAMY sites around the world, yours to choose from on the globe.`,
+      `Headquarters in Riyadh, plus ${n} WAMY office and field sites, yours to choose from on the globe.`,
     netTrial: (n: string) =>
-      `WAMY has its headquarters in Riyadh and ${n} sites of confirmed presence around the world. The trial also opens countries where it has no confirmed presence, and the hall marks them.`,
+      `WAMY has its headquarters in Riyadh, plus ${n} office and field sites. The trial also opens countries where it has no confirmed presence, and the hall marks them.`,
     unsupported: "Your browser cannot draw 3D graphics. The impact of your support is in",
     unsupportedLink: "My impact",
     enter: "Enter the hall",
@@ -342,7 +347,15 @@ function HallPage() {
 
       <header id="hud">
         <div className="brand">
-          <KahataynMark compact tone="current" className="hall-platform-logo" title={brand.name} />
+          {/* the shared lockup in its compact dark form: the owner's plate, a hairline, the
+              platform's mark, and the way home, as in the site header on every other route */}
+          <Link to="/" className="hall-home" aria-label={`${brand.name}: ${c.home}`}>
+            <span className="hall-owner-plate">
+              <WamyLogo />
+            </span>
+            <span aria-hidden="true" className="hall-home-rule" />
+            <KahataynMark compact tone="current" className="hall-platform-logo" />
+          </Link>
           <span className="brand-name">{brand.name}</span>
           <span className="brand-sep">·</span>
           <span className="brand-hall">{hc.hall}</span>
@@ -394,6 +407,7 @@ function HallPage() {
               {c.back}
             </a>
           )}
+          <LanguageSwitch className="chip hall-lang" />
           <Link to={source.mine} className="chip exit">
             {c.mine}
             {trying && <span className="exit-note"> {c.mineTrial}</span>}
@@ -445,7 +459,11 @@ function HallPage() {
           )}
           {/* whose hall this is: the owning organisation's line, from the one brand source */}
           <p className="gate-owner" data-brand-owner>
-            {brand.ownerLine}
+            {/* the owner's logo, on its light plate as the ownership rules require */}
+            <span className="gate-owner-plate">
+              <WamyLogo />
+            </span>
+            <span>{brand.ownerLine}</span>
           </p>
           <GateRights locale={locale} />
         </div>

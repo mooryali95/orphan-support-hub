@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 
+import { TrustLine } from "@/components/brand/TrustLine";
 import { Button } from "@/components/ui/button";
 
 import { TryChildCard } from "@/components/try/TryChildCard";
@@ -36,7 +37,7 @@ const COPY = defineCopy("routes/try.index", {
     cycleCta: "ابدأ الدورة",
     doors: "ثلاثة أبوابٍ للعطاء، ولكلٍّ أثره",
     doorsLead:
-      "اكفل يتيماً كفالةً مادية من القائمة أدناه، أو ادعم من الخريطة تأهيلاً أو عيناً: لطفلٍ أو مجموعته أو منطقته أو دولته. ثم قارن الأثر في «أثري».",
+      "اكفل يتيمًا كفالةً مادية من القائمة أدناه، أو ادعم من الخريطة تأهيلاً أو عيناً: لطفلٍ أو مجموعته أو منطقته أو دولته. ثم قارن الأثر في «أثري».",
     doorImpact: {
       qualification: "أثره: تطوّر يُقاس، جلساتٌ وسمات",
       monthly: "أثره: سجلّ ما دُفع ووصل",
@@ -122,6 +123,7 @@ function TryHome() {
           </Button>
           <TryJourneyGuide variant="hero" />
         </div>
+        <TrustLine className="mt-4" />
       </section>
 
       {/* three steps on one ruled band: the numeral is the ornament, no icon chips */}

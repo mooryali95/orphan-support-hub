@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2, Printer } from "lucide-react";
 
 import { InstitutionLockup } from "@/components/brand/OwnerLockup";
+import { StrokeRule } from "@/components/brand/StrokeMotif";
 import { VerifiedSeal } from "@/components/brand/VerifiedSeal";
 import { Name } from "@/components/kit/Name";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
@@ -47,7 +49,7 @@ const COPY = defineCopy("components/sponsorship/AnnualStatement", {
       "أهلية الزكاة تتبع السياسة التي تنشرها الندوة. هذا السجلّ لا يصنّف التبرّعات زكاةً ولا يذكر خصماً ضريبياً.",
     sample: "بيانات نموذجية · محاكاة",
     watermark: "نموذجٌ محاكى للتجربة، وليس مستنداً رسمياً",
-    sampleNote: "سجلٌّ محاكى من التجربة: الفواتير نموذجية ولم يُدفع شيءٌ حقيقي.",
+    sampleNote: "بياناتٌ نموذجية من التجربة: لم يُدفع شيء، وهذا ليس مستنداً رسمياً.",
     child: "الطفل",
   },
   en: {
@@ -82,7 +84,7 @@ const COPY = defineCopy("components/sponsorship/AnnualStatement", {
     sample: "Sample data · simulated",
     watermark: "A simulated sample for the trial, not an official document",
     sampleNote:
-      "A simulated record from the trial: the invoices are sample data and nothing real was paid.",
+      "Sample data from the trial: nothing was paid and this is not an official document.",
     child: "Child",
   },
 });
@@ -97,8 +99,11 @@ export function AnnualStatement({
   sample = false,
   backTo,
   yearHref,
+  emptyAction,
 }: {
   year: number;
+  /** a next step under the empty state (the trial links back to choosing a child) */
+  emptyAction?: ReactNode;
   /** التجربة: شارة «نموذجي · محاكاة» ظاهرة في الشاشة وفي المطبوع */
   sample?: boolean;
   backTo: string;
@@ -167,16 +172,18 @@ export function AnnualStatement({
           {brand.ownerLine}
         </p>
       </header>
+      {/* the letterhead's signature: the twin strokes set into the wine rule, on screen and in print */}
+      <StrokeRule className="-mt-[0.6rem]" />
 
       {sample && (
         <p className="mt-6 rounded-xl border-2 border-dashed border-bridge/60 p-3 text-sm leading-7 font-semibold text-bridge-ink">
-          {c.sample}. {c.sampleNote} {c.watermark}.
+          {c.sampleNote}
         </p>
       )}
 
       <h1 className="mt-8 flex items-center gap-3 text-2xl font-extrabold text-balance">
         {/* the platform's seal: a record kept on Kahatayn, not an outside audit */}
-        <VerifiedSeal size="lg" />
+        {!sample && st.children.length > 0 && <VerifiedSeal size="lg" />}
         {c.titleYear(year)}
       </h1>
       <p className="mt-2 text-sm leading-7 text-muted-foreground">{c.lead}</p>
@@ -200,9 +207,10 @@ export function AnnualStatement({
             </p>
           )}
           {st.children.length === 0 ? (
-            <p className="mt-8 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-              {c.empty(year)}
-            </p>
+            <div className="mt-8 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+              <p>{c.empty(year)}</p>
+              {emptyAction && <div className="mt-4 print:hidden">{emptyAction}</div>}
+            </div>
           ) : (
             st.children.map((ch) => (
               <section key={ch.sponsorshipId} className="mt-8 break-inside-avoid">

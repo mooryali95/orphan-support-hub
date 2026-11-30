@@ -185,6 +185,7 @@ export function storyReports(locale: Locale = "ar"): ProgressReportView[] {
   return (read()?.reports ?? []).map((r) => ({
     id: `demo-story-report-${r.period}`,
     period: new Intl.DateTimeFormat(locale, {
+      numberingSystem: "latn",
       month: "long",
       year: "numeric",
       timeZone: "UTC",

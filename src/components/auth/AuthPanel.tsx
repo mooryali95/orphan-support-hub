@@ -686,7 +686,8 @@ export function AuthPanel({
               type="submit"
               size="lg"
               className="h-11 w-full sm:w-auto"
-              disabled={busy || !value.trim()}
+              // enabled while empty: the browser's own required check explains what is missing
+              disabled={busy}
             >
               {busy ? <Loader2 className="animate-spin" /> : t.send}
             </Button>

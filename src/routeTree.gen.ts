@@ -21,6 +21,7 @@ import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as OrganizationsRouteImport } from './routes/organizations'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SsoRouteImport } from './routes/sso'
+import { Route as StatementRouteImport } from './routes/statement'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TraitsRouteImport } from './routes/traits'
 import { Route as TryRouteImport } from './routes/try'
@@ -50,6 +51,7 @@ import { Route as TryImpactRouteImport } from './routes/try.impact'
 import { Route as TryJourneyRouteImport } from './routes/try.journey'
 import { Route as TryOrgRouteImport } from './routes/try.org'
 import { Route as TryPayRouteImport } from './routes/try.pay'
+import { Route as TryStatementRouteImport } from './routes/try.statement'
 import { Route as TrySupportRouteImport } from './routes/try.support'
 import { Route as TryWorkspacesRouteImport } from './routes/try.workspaces'
 import { Route as VisionIndexRouteImport } from './routes/vision.index'
@@ -149,6 +151,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const SsoRoute = SsoRouteImport.update({
   id: '/sso',
   path: '/sso',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatementRoute = StatementRouteImport.update({
+  id: '/statement',
+  path: '/statement',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SupportRoute = SupportRouteImport.update({
@@ -305,6 +312,11 @@ const TryOrgRoute = TryOrgRouteImport.update({
 const TryPayRoute = TryPayRouteImport.update({
   id: '/pay',
   path: '/pay',
+  getParentRoute: () => TryRoute,
+} as any)
+const TryStatementRoute = TryStatementRouteImport.update({
+  id: '/statement',
+  path: '/statement',
   getParentRoute: () => TryRoute,
 } as any)
 const TrySupervisorLazyRoute = TrySupervisorLazyRouteImport.update({
@@ -582,6 +594,7 @@ export interface FileRoutesByFullPath {
   '/organizations': typeof OrganizationsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sso': typeof SsoRoute
+  '/statement': typeof StatementRoute
   '/support': typeof SupportRoute
   '/traits': typeof TraitsRoute
   '/try': typeof TryRouteWithChildren
@@ -609,6 +622,7 @@ export interface FileRoutesByFullPath {
   '/try/journey': typeof TryJourneyRoute
   '/try/org': typeof TryOrgRoute
   '/try/pay': typeof TryPayRoute
+  '/try/statement': typeof TryStatementRoute
   '/try/support': typeof TrySupportRoute
   '/try/workspaces': typeof TryWorkspacesRoute
   '/vision/cycle': typeof VisionCycleRoute
@@ -672,6 +686,7 @@ export interface FileRoutesByTo {
   '/organizations': typeof OrganizationsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sso': typeof SsoRoute
+  '/statement': typeof StatementRoute
   '/support': typeof SupportRoute
   '/traits': typeof TraitsRoute
   '/unsubscribe': typeof UnsubscribeRoute
@@ -698,6 +713,7 @@ export interface FileRoutesByTo {
   '/try/journey': typeof TryJourneyRoute
   '/try/org': typeof TryOrgRoute
   '/try/pay': typeof TryPayRoute
+  '/try/statement': typeof TryStatementRoute
   '/try/support': typeof TrySupportRoute
   '/try/workspaces': typeof TryWorkspacesRoute
   '/vision/cycle': typeof VisionCycleRoute
@@ -763,6 +779,7 @@ export interface FileRoutesById {
   '/organizations': typeof OrganizationsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sso': typeof SsoRoute
+  '/statement': typeof StatementRoute
   '/support': typeof SupportRoute
   '/traits': typeof TraitsRoute
   '/try': typeof TryRouteWithChildren
@@ -790,6 +807,7 @@ export interface FileRoutesById {
   '/try/journey': typeof TryJourneyRoute
   '/try/org': typeof TryOrgRoute
   '/try/pay': typeof TryPayRoute
+  '/try/statement': typeof TryStatementRoute
   '/try/support': typeof TrySupportRoute
   '/try/workspaces': typeof TryWorkspacesRoute
   '/vision/cycle': typeof VisionCycleRoute
@@ -855,6 +873,7 @@ export interface FileRouteTypes {
     | '/organizations'
     | '/sitemap.xml'
     | '/sso'
+    | '/statement'
     | '/support'
     | '/traits'
     | '/try'
@@ -882,6 +901,7 @@ export interface FileRouteTypes {
     | '/try/journey'
     | '/try/org'
     | '/try/pay'
+    | '/try/statement'
     | '/try/support'
     | '/try/workspaces'
     | '/vision/cycle'
@@ -945,6 +965,7 @@ export interface FileRouteTypes {
     | '/organizations'
     | '/sitemap.xml'
     | '/sso'
+    | '/statement'
     | '/support'
     | '/traits'
     | '/unsubscribe'
@@ -971,6 +992,7 @@ export interface FileRouteTypes {
     | '/try/journey'
     | '/try/org'
     | '/try/pay'
+    | '/try/statement'
     | '/try/support'
     | '/try/workspaces'
     | '/vision/cycle'
@@ -1035,6 +1057,7 @@ export interface FileRouteTypes {
     | '/organizations'
     | '/sitemap.xml'
     | '/sso'
+    | '/statement'
     | '/support'
     | '/traits'
     | '/try'
@@ -1062,6 +1085,7 @@ export interface FileRouteTypes {
     | '/try/journey'
     | '/try/org'
     | '/try/pay'
+    | '/try/statement'
     | '/try/support'
     | '/try/workspaces'
     | '/vision/cycle'
@@ -1127,6 +1151,7 @@ export interface RootRouteChildren {
   OrganizationsRoute: typeof OrganizationsRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SsoRoute: typeof SsoRoute
+  StatementRoute: typeof StatementRoute
   SupportRoute: typeof SupportRoute
   TraitsRoute: typeof TraitsRoute
   TryRoute: typeof TryRouteWithChildren
@@ -1232,6 +1257,13 @@ declare module '@tanstack/react-router' {
       path: '/sso'
       fullPath: '/sso'
       preLoaderRoute: typeof SsoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/statement': {
+      id: '/statement'
+      path: '/statement'
+      fullPath: '/statement'
+      preLoaderRoute: typeof StatementRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/support': {
@@ -1449,6 +1481,13 @@ declare module '@tanstack/react-router' {
       path: '/pay'
       fullPath: '/try/pay'
       preLoaderRoute: typeof TryPayRouteImport
+      parentRoute: typeof TryRoute
+    }
+    '/try/statement': {
+      id: '/try/statement'
+      path: '/statement'
+      fullPath: '/try/statement'
+      preLoaderRoute: typeof TryStatementRouteImport
       parentRoute: typeof TryRoute
     }
     '/try/supervisor': {
@@ -1854,6 +1893,7 @@ interface TryRouteChildren {
   TryJourneyRoute: typeof TryJourneyRoute
   TryOrgRoute: typeof TryOrgRoute
   TryPayRoute: typeof TryPayRoute
+  TryStatementRoute: typeof TryStatementRoute
   TrySupportRoute: typeof TrySupportRoute
   TryWorkspacesRoute: typeof TryWorkspacesRoute
   TryDeciderLazyRoute: typeof TryDeciderLazyRoute
@@ -1884,6 +1924,7 @@ const TryRouteChildren: TryRouteChildren = {
   TryJourneyRoute: TryJourneyRoute,
   TryOrgRoute: TryOrgRoute,
   TryPayRoute: TryPayRoute,
+  TryStatementRoute: TryStatementRoute,
   TrySupportRoute: TrySupportRoute,
   TryWorkspacesRoute: TryWorkspacesRoute,
   TryDeciderLazyRoute: TryDeciderLazyRoute,
@@ -1919,6 +1960,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrganizationsRoute: OrganizationsRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SsoRoute: SsoRoute,
+  StatementRoute: StatementRoute,
   SupportRoute: SupportRoute,
   TraitsRoute: TraitsRoute,
   TryRoute: TryRouteWithChildren,

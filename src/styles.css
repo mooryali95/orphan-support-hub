@@ -116,6 +116,16 @@
     --text-sm: 0.9375rem;
     --text-sm--line-height: 1.65;
     --text-base--line-height: 1.75;
+    /* العناوين: سلّم Tailwind يضيّق السطر حتى 1 في الأحجام الكبيرة فتقترب الحركات
+       والشدّة من القصّ؛ للعربية سطرٌ لا ينزل عن 1.45 مهما كبر الحرف. */
+    --text-lg--line-height: 1.7;
+    --text-xl--line-height: 1.65;
+    --text-2xl--line-height: 1.55;
+    --text-3xl--line-height: 1.5;
+    --text-4xl--line-height: 1.5;
+    --text-5xl--line-height: 1.45;
+    --text-6xl--line-height: 1.45;
+    --text-7xl--line-height: 1.45;
   }
 }
 
@@ -218,6 +228,9 @@
   font-family: var(--font-display);
   font-size: clamp(1.875rem, 1.45rem + 1.7vw, 2.75rem);
   line-height: 1.4;
+  &:lang(ar) {
+    line-height: 1.6;
+  }
   font-weight: 700;
 }
 /* the mid-size heading (20–28px), where Amiri's thin strokes lose to the body face beside it:
@@ -1105,6 +1118,9 @@ header.sticky {
   color: var(--foreground);
 }
 html {
+  /* الرأس الملتصق الواحد (SiteHeader يكتب ارتفاعه في --header-h): العنصر المركَّز أو المرساة
+     لا يختفيان تحته (WCAG 2.4.11). */
+  scroll-padding-top: calc(var(--header-h, 4rem) + 0.75rem);
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
 }
@@ -1137,18 +1153,6 @@ html {
 /* وضع العرض في التجربة: خطٌّ أكبر قليلاً لشاشة القاعة (المقاسات بالـrem فتكبر معاً) */
 html.try-present {
   font-size: 112.5%;
-}
-
-/* شريط التجربة لا يظهر فوق القاعة الغامرة (routes/hall.lazy.tsx) */
-.hall-open [data-demo-bar] {
-  display: none;
-}
-
-/* على الجوال داخل /try شريطٌ واحد: شريط التجربة يحمل الوسم والدور، وقائمته المخرج (TryShell) */
-@media (max-width: 639px) {
-  body:has([data-try-bar]) [data-demo-bar] {
-    display: none;
-  }
 }
 
 /* دعوة القاعة في الصفحة الأولى: أقواس القاعة بالتدرّج وحده، بألوان الهوية (routes/index.tsx) */
@@ -1199,20 +1203,10 @@ html.try-present {
     transform: skewX(-20deg) translateX(52px);
   }
 }
-/* WAMY's vector logo: navy text on light surfaces, white text on dark ones, the sky W in both */
-.wamy-on-dark {
-  display: none;
-}
-.dark .wamy-on-light {
-  display: none;
-}
-.dark .wamy-on-dark {
-  display: inline;
-}
-/* a light island inside dark mode keeps the navy wordmark */
-.dark .theme-light .wamy-on-light {
-  display: inline;
-}
-.dark .theme-light .wamy-on-dark {
-  display: none;
+/* the twin-stroke motif (src/components/brand/StrokeMotif.tsx): decoration only, so it leaves
+   when the visitor asks for more contrast or the system forces its own colours */
+@media (forced-colors: active), (prefers-contrast: more) {
+  .stroke-motif {
+    display: none !important;
+  }
 }

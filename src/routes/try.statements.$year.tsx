@@ -1,12 +1,18 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { AnnualStatement } from "@/components/sponsorship/AnnualStatement";
 import { pageTitle } from "@/config/brand";
-import { copyOf, defineCopy } from "@/lib/locale";
+import { copyOf, defineCopy, useCopy } from "@/lib/locale";
 
 const COPY = defineCopy("routes/try.statements", {
-  ar: { title: "سجلّ التبرّعات · جرّب المنصّة" },
-  en: { title: "Record of donations · Try the platform" },
+  ar: {
+    title: "سجلّ التبرّعات · جرّب المنصّة",
+    choose: "اختر طفلاً في التجربة، فيظهر عطاؤك النموذجي هنا",
+  },
+  en: {
+    title: "Record of donations · Try the platform",
+    choose: "Choose a child in the trial and your sample giving appears here",
+  },
 });
 
 /**
@@ -35,12 +41,21 @@ function TryStatementPage() {
   const { year } = Route.useParams();
   const y = Number(year);
   const now = new Date().getUTCFullYear();
+  const c = useCopy(COPY);
   return (
     <AnnualStatement
       year={Number.isInteger(y) && y >= 2000 && y <= now ? y : now}
       sample
       backTo="/try/impact"
       yearHref={(v) => `/try/statements/${v}`}
+      emptyAction={
+        <Link
+          to="/try"
+          className="inline-flex min-h-11 items-center px-3 font-bold text-primary underline decoration-primary/30 underline-offset-[6px] hover:decoration-primary"
+        >
+          {c.choose}
+        </Link>
+      }
     />
   );
 }

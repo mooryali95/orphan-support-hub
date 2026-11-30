@@ -16,13 +16,14 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { BrandPattern } from "@/components/brand/BrandPattern";
 import { Button } from "@/components/ui/button";
 import { getPlatformStats } from "@/lib/orphans.functions";
+import { PROGRAM_COPY } from "@/lib/program-copy";
 import { listPrograms, type PublicProgram } from "@/lib/programs.functions";
 import { formatMoney, formatMoneyTotals } from "@/lib/format";
 import type { PlatformStats } from "@/lib/orphans.functions";
 import { OwnerPlate } from "@/components/brand/OwnerLockup";
+import { TrustLine } from "@/components/brand/TrustLine";
 import { hallEntryHref, isTrial, showTrialLink } from "@/config/platform";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
 import { enterDemo } from "@/lib/demo-mode";
@@ -64,7 +65,7 @@ const homeQuery = queryOptions({
 
 const COPY = defineCopy("routes/index", {
   ar: {
-    title: (brand: string) => `${brand} | عبورٌ باليتيم من شطّ الفقد إلى شطّ العمران`,
+    title: (brand: string) => `${brand} · عبورٌ باليتيم من شطّ الفقد إلى شطّ العمران`,
     description:
       "لا نقدّم رعايةً مؤقّتة بل نبني نظم عمران: ملفٌّ يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها، واعتمادٌ إداري، وثلاثة مساراتٍ للعطاء يُسجَّل تسليمها بمستند، وتقارير أثرٍ دورية.",
     ladder: [
@@ -143,7 +144,7 @@ const COPY = defineCopy("routes/index", {
     hallCta: "ادخل القاعة",
     hallNote: "تجربةٌ ببياناتٍ نموذجية، بلا حسابٍ ولا خصم.",
     hallNoteLive: "شبكة الندوة حقيقية، وأرقام الدعم فيها محاكاة، بلا حسابٍ ولا خصم.",
-    tryIt: "ادخل التجربة: بلا حساب ولا خصم",
+    tryIt: "جرّب بلا حساب ولا خصم",
     sponsor: "اكفل يتيمًا",
     hadithMeaning: null as string | null,
     hadithSource: "رواه البخاري (6005) عن سهل بن سعد رضي الله عنه",
@@ -156,11 +157,11 @@ const COPY = defineCopy("routes/index", {
     startReal: "ابدأ من ملفٍّ حقيقي",
     partners: "مكاتب الندوة وشركاؤها الميدانيون",
     proofH: "المنصّة اليوم",
-    proofOffices: "دول فيها مكتبٌ مؤكَّد للندوة",
-    proofField: "دول بنشاطٍ ميداني موثّق",
+    proofOffices: "دولةً فيها مكتبٌ للندوة، مع المقرّ",
+    proofField: "دولةً بنشاطٍ ميداني للندوة بلا مكتب",
     proofFiles: "ملفات معتمدة على المنصّة",
     proofFull: "مكفولون بالكامل",
-    launching: "قيد الإطلاق",
+    launchingNote: "أعداد الملفات المعتمدة والمكفولين بالكامل تُنشر هنا عند الإطلاق.",
     proofSource:
       "مكاتب الندوة ونشاطها الميداني هنا من مصادر عامّة موثّقة (2024–2026) بانتظار السجلّ الرسمي، وأعداد الملفات محسوبة لحظة فتحك الصفحة.",
     mapH: "أين نعمل",
@@ -204,7 +205,7 @@ const COPY = defineCopy("routes/index", {
   },
   en: {
     title: (brand: string) =>
-      `${brand} | Carrying the orphan from the shore of loss to the shore of thriving`,
+      `${brand} · Carrying the orphan from the shore of loss to the shore of thriving`,
     description:
       "We don't offer temporary care; we build systems that let children thrive. A file documented by a WAMY office or field partner, administrative approval, need-based monthly support whose delivery is recorded with a document, and regular impact reports.",
     ladder: [
@@ -283,8 +284,8 @@ const COPY = defineCopy("routes/index", {
     hallNote: "A walkthrough on sample data, with no account and nothing charged.",
     hallNoteLive:
       "WAMY's network is real; the support figures inside are simulated, with no account and nothing charged.",
-    tryIt: "Enter the demo: no account, nothing charged",
-    sponsor: "Sponsor an orphan",
+    tryIt: "Try it: no account, no charge",
+    sponsor: "Sponsor a child",
     hadithMeaning:
       "“I and the one who sponsors an orphan will be in Paradise like this,” and he showed this with his index and middle fingers.",
     hadithSource: "Sahih al-Bukhari 6005, narrated by Sahl ibn Sa‘d",
@@ -297,11 +298,11 @@ const COPY = defineCopy("routes/index", {
     startReal: "Start with a real file",
     partners: "WAMY's offices and field partners",
     proofH: "The platform today",
-    proofOffices: "countries with a confirmed WAMY office",
-    proofField: "countries with documented field activity",
+    proofOffices: "countries with a WAMY office, headquarters included",
+    proofField: "countries with WAMY field activity and no office",
     proofFiles: "approved files on the platform",
     proofFull: "fully sponsored",
-    launching: "Launching soon",
+    launchingNote: "Counts of approved files and fully sponsored children appear here at launch.",
     proofSource:
       "WAMY's offices and field activity shown here come from cited public sources (2024–2026), pending the official register; file counts are calculated the moment you open this page.",
     mapH: "Where we work",
@@ -430,6 +431,7 @@ function HomePage() {
   const data = home.data ?? { stats: null, programs: [] as PublicProgram[] };
   const locale = useLocale();
   const c = useCopy(COPY);
+  const programText = useCopy(PROGRAM_COPY);
   const brand = brandFor(locale);
   const sp = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -462,16 +464,17 @@ function HomePage() {
   const g = useGivingCopy();
   // قبل أوّل ملفٍّ معتمد لا تُعرض أصفار: «قيد الإطلاق» صادقةٌ ولا توحي بمنصّةٍ مهجورة.
   const launching = data.stats?.totalOrphans === 0;
-  const proof: Array<{ value: number; label: string; launch?: boolean; skeleton?: boolean }> = [
+  const proof: Array<{ value: number; label: string; skeleton?: boolean }> = [
     { value: NETWORK_COUNTS.offices, label: c.proofOffices },
     { value: NETWORK_COUNTS.field, label: c.proofField },
     // أعداد المنصّة الحيّة: إن تعذّرت لا تُعرض، فلا «صفر» ولا رقمٌ مختلَق.
-    ...(data.stats
+    // before launch the band keeps only real numerals; the pending counts become a quiet caption
+    ...(data.stats && !launching
       ? [
-          { value: data.stats.totalOrphans, label: c.proofFiles, launch: launching },
-          { value: data.stats.fullySponsored, label: c.proofFull, launch: launching },
+          { value: data.stats.totalOrphans, label: c.proofFiles },
+          { value: data.stats.fullySponsored, label: c.proofFull },
         ]
-      : pending
+      : pending && !data.stats
         ? [
             { value: 0, label: c.proofFiles, skeleton: true },
             { value: 0, label: c.proofFull, skeleton: true },
@@ -480,8 +483,9 @@ function HomePage() {
   ];
   const funded = moneyLine(data.stats, "monthlyFunded", locale);
   const need = moneyLine(data.stats, "monthlyNeed", locale);
+  // قبل الإطلاق تبقى المبالغ صفراً، فلا تُعرض؛ يكفي سطر «تُنشر عند الإطلاق».
   const money =
-    funded && need
+    funded && need && !launching
       ? [
           { label: c.moneyFunded, value: funded },
           { label: c.moneyNeed, value: need },
@@ -495,7 +499,6 @@ function HomePage() {
       <main id="main" tabIndex={-1}>
         {/* ── 1 · من نحن ومع مَن: الهوية، والوعد، والفعلان، والشريك، والدليل بالأرقام ── */}
         <section className="surface-crossing relative overflow-hidden border-b border-border/70">
-          <BrandPattern density="watermark" className="text-gold-line" opacity={0.08} tile={132} />
           <div className="relative mx-auto max-w-6xl px-4 pt-14 pb-12 text-center md:pt-20 md:pb-16 lg:pt-24">
             <div className="lg:grid lg:grid-cols-[1.25fr_0.75fr] lg:items-center lg:gap-16 lg:text-start">
               <div>
@@ -537,6 +540,8 @@ function HomePage() {
                       </Link>
                     </Button>
                   )}
+                  {/* who checks and how the gift arrives, kept right under the act it qualifies */}
+                  <TrustLine className="basis-full pt-1 lg:text-start" />
                   {/* the two quiet links share one line of their own, aligned with the buttons' edge */}
                   <div className="flex basis-full flex-wrap items-center justify-center gap-x-1 lg:justify-start">
                     <Link
@@ -596,10 +601,6 @@ function HomePage() {
                           &nbsp;
                         </span>
                       </dd>
-                    ) : item.launch ? (
-                      <dd className="order-first flex min-h-[3.75rem] items-center text-2xl font-bold text-primary md:min-h-[4.5rem] md:text-3xl">
-                        {c.launching}
-                      </dd>
                     ) : (
                       <dd className="numeral order-first text-5xl text-primary md:text-6xl">
                         <CountUp value={item.value} />
@@ -608,6 +609,14 @@ function HomePage() {
                   </div>
                 ))}
               </dl>
+              {launching && (
+                <p
+                  className="mx-auto mt-4 max-w-3xl text-center text-sm leading-6 text-muted-foreground"
+                  data-home-launching
+                >
+                  {c.launchingNote}
+                </p>
+              )}
               {/* المبالغ لكلّ عملةٍ على حدة (UX-07): سطرٌ هادئ تحت الشريط، ولا يُعرض إن تعذّرت الأعداد. */}
               {pending && (
                 <div
@@ -708,58 +717,70 @@ function HomePage() {
                 className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                 aria-labelledby="programs-heading"
               >
-                {data.programs.map((program) => (
-                  <li
-                    key={program.id}
-                    className={
-                      program.kind === "qualification"
-                        ? "flex flex-col rounded-2xl border border-shore-thrive/50 bg-card p-6"
-                        : "flex flex-col rounded-2xl border border-border bg-card p-6"
-                    }
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <h4 className="font-bold">{program.title}</h4>
-                      {/* the category is a neutral hairline chip; only «بناء أهلية» keeps its green */}
-                      <span
-                        className={
-                          program.kind === "qualification"
-                            ? "shrink-0 rounded-full border border-shore-thrive/45 px-2.5 py-1 text-xs font-medium text-shore-thrive"
-                            : "shrink-0 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground"
-                        }
-                      >
-                        {program.kind === "qualification"
-                          ? c.qualification
-                          : (c.categories[program.category] ?? program.category)}
-                      </span>
-                    </div>
-                    {program.summary && (
-                      <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                        {program.summary}
-                      </p>
-                    )}
-                    <ul className="mt-3 space-y-1.5 text-xs leading-6 text-muted-foreground">
-                      {program.deliverables.map((item) => (
-                        <li key={item} className="flex gap-2">
-                          <span
-                            className="mt-2 size-1 shrink-0 rounded-full bg-bridge"
-                            aria-hidden="true"
-                          />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mt-4 border-t border-border/70 pt-3 text-sm font-bold text-primary">
-                      {formatMoney(program.monthly_price, program.currency, locale)}
-                      <span className="font-normal text-muted-foreground">{c.perMonth}</span>
-                      {program.duration_months && (
-                        <span className="font-normal text-muted-foreground">
-                          {" "}
-                          · {c.months(program.duration_months)}
+                {data.programs.map((program) => {
+                  // the catalog row holds Arabic only: a known slug reads its own language's copy,
+                  // and an untranslated row keeps its Arabic marked as such
+                  const t = programText.programs[program.slug];
+                  const text = t ?? program;
+                  const lang = t ? undefined : "ar";
+                  return (
+                    <li
+                      key={program.id}
+                      className={
+                        program.kind === "qualification"
+                          ? "flex flex-col rounded-2xl border border-shore-thrive/50 bg-card p-6"
+                          : "flex flex-col rounded-2xl border border-border bg-card p-6"
+                      }
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <h4 className="font-bold" lang={lang}>
+                          {text.title}
+                        </h4>
+                        {/* the category is a neutral hairline chip; only «بناء أهلية» keeps its green */}
+                        <span
+                          className={
+                            program.kind === "qualification"
+                              ? "shrink-0 rounded-full border border-shore-thrive/45 px-2.5 py-1 text-xs font-medium text-shore-thrive"
+                              : "shrink-0 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground"
+                          }
+                        >
+                          {program.kind === "qualification"
+                            ? c.qualification
+                            : (c.categories[program.category] ?? program.category)}
                         </span>
+                      </div>
+                      {text.summary && (
+                        <p className="mt-2 text-sm leading-7 text-muted-foreground" lang={lang}>
+                          {text.summary}
+                        </p>
                       )}
-                    </p>
-                  </li>
-                ))}
+                      <ul
+                        className="mt-3 space-y-1.5 text-xs leading-6 text-muted-foreground"
+                        lang={lang}
+                      >
+                        {text.deliverables.map((item) => (
+                          <li key={item} className="flex gap-2">
+                            <span
+                              className="mt-2 size-1 shrink-0 rounded-full bg-bridge"
+                              aria-hidden="true"
+                            />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-4 border-t border-border/70 pt-3 text-sm font-bold text-primary">
+                        {formatMoney(program.monthly_price, program.currency, locale)}
+                        <span className="font-normal text-muted-foreground">{c.perMonth}</span>
+                        {program.duration_months && (
+                          <span className="font-normal text-muted-foreground">
+                            {" "}
+                            · {c.months(program.duration_months)}
+                          </span>
+                        )}
+                      </p>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )}

@@ -860,7 +860,7 @@ function entitiesFor(c: Copy, locale: Locale): { [K in RecordKind]: Entity<RowOf
           c.when,
           <span className="tabular-nums">
             {isolate(
-              new Date(r.created_at).toLocaleString(locale === "ar" ? "ar" : locale, {
+              new Date(r.created_at).toLocaleString(locale === "ar" ? "ar-u-nu-latn" : locale, {
                 numberingSystem: "latn",
               }),
             )}

@@ -116,4 +116,10 @@ createServer(async (req, res) => {
     res.writeHead(500);
     res.end(String(e));
   }
-}).listen(port, "127.0.0.1", () => console.log(`serving ${root} on http://127.0.0.1:${port}`));
+})
+  // a taken port fails loudly: a silent EADDRINUSE leaves tests reading an older server's build
+  .on("error", (e) => {
+    console.error(`serve-worker: cannot listen on ${port}: ${e.code ?? e.message}`);
+    process.exit(1);
+  })
+  .listen(port, "127.0.0.1", () => console.log(`serving ${root} on http://127.0.0.1:${port}`));

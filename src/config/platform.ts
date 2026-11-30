@@ -1,7 +1,7 @@
 /**
  * وضع المنصّة — مفتاحٌ واحد يقرّر أين تقود أزرار الكفالة العامّة.
  *
- * - `trial` (حتى الاعتماد): زرّ «اكفل يتيماً» والصفحة الأولى والقاعة تقود إلى
+ * - `trial` (حتى الاعتماد): زرّ «اكفل يتيمًا» والصفحة الأولى والقاعة تقود إلى
  *   وضع التجربة `/try`: أطفالٌ افتراضيون ودفعٌ محاكى، منفصلون عن الدليل والدفع.
  * - `live` (بعد الاعتماد وربط المنصّة التشغيلية): الأزرار نفسها تقود إلى الدليل
  *   الحقيقي، والقاعة إلى أعداد الدليل في كلّ دولة.
@@ -25,7 +25,7 @@ export const KEEP_TRIAL_PUBLIC = true;
 export const isTrial = (mode: PlatformMode = PLATFORM_MODE, trial = TRIAL_ENABLED) =>
   trial && mode === "trial";
 
-/** وجهة «اكفل يتيماً» العامّة */
+/** وجهة «اكفل يتيمًا» العامّة */
 export const sponsorEntry = (mode: PlatformMode = PLATFORM_MODE, trial = TRIAL_ENABLED) =>
   isTrial(mode, trial) ? trialRoute("/try") : ("/orphans" as const);
 
