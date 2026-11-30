@@ -27,6 +27,9 @@ const UPDATE = process.argv.includes("--update");
 const MAX_DIFF = Number(process.env.VISUAL_MAX_DIFF ?? 0.03);
 const DIR = "tests/visual/baselines";
 const OUT = process.env.VISUAL_OUT ?? "visual-diff";
+// VISUAL_SAVE_ALL=1 يحفظ كلّ لقطة فعلية في OUT/actual، فتُؤخذ المراجع من عدّاء CI نفسه
+// (الخطوط تُرسم بفروق طفيفة بين البيئات، فالمرجع الصحيح ما يرسمه CI).
+const SAVE_ALL = process.env.VISUAL_SAVE_ALL === "1";
 // مسارات حقيقية لا تجريبية (لا /try) ولا تحتاج قاعدة بيانات حيّة.
 const PAGES = (
   process.env.VISUAL_PAGES ?? "/,/how-it-works,/organizations,/legal/faq,/auth,/vision"
@@ -99,6 +102,10 @@ for (const lang of ["ar", "en"])
             if (m.over > 1) failures.push(`${where}: تمرير أفقي ${m.over}px`);
             const shot = await page.screenshot({ fullPage: false });
             const file = join(DIR, name);
+            if (SAVE_ALL) {
+              mkdirSync(join(OUT, "actual"), { recursive: true });
+              writeFileSync(join(OUT, "actual", name), shot);
+            }
             if (UPDATE || !existsSync(file)) {
               writeFileSync(file, shot);
               console.log(`  + ${where}`);
