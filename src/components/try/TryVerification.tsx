@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { FlaskConical } from "lucide-react";
+import { ChevronDown, FlaskConical } from "lucide-react";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 
 import { useHydrated } from "@/hooks/useHydrated";
@@ -32,6 +32,8 @@ const COPY = defineCopy("components/try/TryVerification", {
     sample: "بيانات نموذجية",
     sampleLead:
       "دولٌ خمس بملفّاتٍ مستعارة ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
+    short: "كلّ ما هنا محاكاةٌ في جلستك، لا يصل الخادم.",
+    details: "التفاصيل",
     roleLabel: "ادخل بدور",
     countryLabel: "الدولة",
     roles: {
@@ -49,6 +51,8 @@ const COPY = defineCopy("components/try/TryVerification", {
     sample: "Sample data",
     sampleLead:
       "Five countries with fictional files and demo office platforms. Settling, uploading and linking are simulated in this session only; nothing reaches the server or touches a child or a payment.",
+    short: "Everything here is simulated in your session and never reaches the server.",
+    details: "Details",
     roleLabel: "Enter as",
     countryLabel: "Country",
     roles: {
@@ -81,6 +85,37 @@ export function TrySampleNotice() {
   );
 }
 
+/**
+ * إشعار العيّنة المختصر فوق «اليوم» للإدارة: سطرٌ واحد بلا شارةٍ ثانية (رأس الدور
+ * يحملها)، والتفصيل مطويٌّ على الهاتف ومرئيٌّ من sm.
+ */
+export function TrySampleNoticeShort() {
+  const t = useCopy(COPY);
+  return (
+    <div
+      role="note"
+      data-try-sample-short
+      className="border-bridge/60 bg-bridge/10 mb-6 rounded-xl border px-3 py-2 text-sm leading-6"
+    >
+      <p className="flex items-start gap-2">
+        <FlaskConical className="text-bridge-ink mt-1 size-4 shrink-0" aria-hidden="true" />
+        <span className="min-w-0 flex-1 text-pretty">{t.short}</span>
+      </p>
+      <p className="text-muted-foreground hidden ps-6 text-pretty sm:block">{t.sampleLead}</p>
+      <details className="group sm:hidden">
+        <summary className="text-muted-foreground hover:text-foreground focus-visible:outline-ring inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 ps-6 font-bold focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
+          {t.details}
+          <ChevronDown
+            className="size-4 shrink-0 transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
+        </summary>
+        <p className="text-muted-foreground ps-6 pb-1 text-pretty">{t.sampleLead}</p>
+      </details>
+    </div>
+  );
+}
+
 /** لا تُعرض اللوحة قبل أن تدخل الجلسة وضع التجربة، فلا يُطلب الخادم ولو مرّة. */
 function DemoOnly({ children }: { children: ReactNode }) {
   // one stable fallback: the same `Busy` on the server, during hydration and before demo mode is read
@@ -101,10 +136,11 @@ export function TryAdminToday({
   const [filters, setFilters] = useUrlFilters();
   return (
     <DemoOnly>
-      <TrySampleNotice />
+      <TrySampleNoticeShort />
       <TodayQueue
         access={access}
         scope="admin"
+        queueFirstOnPhone
         filters={filters}
         setFilters={setFilters}
         onOpenCountry={openCountry}

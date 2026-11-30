@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6211,
+ "count": 6213,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -10689,10 +10689,10 @@
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.tiles.sample": {
-   "en": "Sample",
-   "ar": "عيّنة",
+   "en": "Simulated",
+   "ar": "محاكاة",
    "kind": "text",
-   "hash": "77c1ab3d3612",
+   "hash": "51f2358848e1",
    "file": "src/components/admin/today/copy.ts"
   },
   "components/admin/today.tiles.transfers": {
@@ -23768,6 +23768,13 @@
    "hash": "6660428bf8fb",
    "file": "src/components/try/TryVerification.tsx"
   },
+  "components/try/TryVerification.details": {
+   "en": "Details",
+   "ar": "التفاصيل",
+   "kind": "text",
+   "hash": "472d6e4b89ab",
+   "file": "src/components/try/TryVerification.tsx"
+  },
   "components/try/TryVerification.roleHint.data_entry": {
    "en": "Uploads the country's files and reads the alerts, but cannot settle.",
    "ar": "يرفع ملفّات الدولة ويقرأ التنبيهات، ولا يحسم.",
@@ -23829,6 +23836,13 @@
    "ar": "دولٌ خمس بملفّاتٍ مستعارة ومنصّات مكاتب تجريبية. الحسم والرفع والربط محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
    "kind": "text",
    "hash": "fc1e3447d33c",
+   "file": "src/components/try/TryVerification.tsx"
+  },
+  "components/try/TryVerification.short": {
+   "en": "Everything here is simulated in your session and never reaches the server.",
+   "ar": "كلّ ما هنا محاكاةٌ في جلستك، لا يصل الخادم.",
+   "kind": "text",
+   "hash": "c6a05b7ece70",
    "file": "src/components/try/TryVerification.tsx"
   },
   "components/try/story/TryStory.audience.admin": {
