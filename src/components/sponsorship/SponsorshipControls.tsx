@@ -5,14 +5,8 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { BottomSheet, BottomSheetContent } from "@/components/ui/bottom-sheet";
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -215,8 +209,8 @@ export function SponsorshipControls({ s }: { s: MySponsorship }) {
         </Button>
       )}
 
-      <Dialog open={mode !== null} onOpenChange={(v) => !v && setMode(null)}>
-        <DialogContent className="sm:max-w-lg">
+      <BottomSheet open={mode !== null} onOpenChange={(v) => !v && setMode(null)}>
+        <BottomSheetContent keepTarget>
           {mode === "cancel" && (
             <CancelForm
               s={s}
@@ -249,8 +243,8 @@ export function SponsorshipControls({ s }: { s: MySponsorship }) {
               }}
             />
           )}
-        </DialogContent>
-      </Dialog>
+        </BottomSheetContent>
+      </BottomSheet>
     </>
   );
 }

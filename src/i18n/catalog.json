@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6094,
+ "count": 6105,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -19013,6 +19013,64 @@
    "hash": "46b57c70d127",
    "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
   },
+  "components/sponsorship/SponsorshipChildPage.leadMoment": {
+   "en": "Latest approved moment",
+   "ar": "آخر لحظةٍ معتمدة",
+   "kind": "text",
+   "hash": "17bf644add88",
+   "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
+  },
+  "components/sponsorship/SponsorshipChildPage.leadMomentNone": {
+   "en": "No approved report yet. The first moment reaches you once the office approves it.",
+   "ar": "لا تقرير معتمدًا بعد. تصلك أوّل لحظة حين يعتمدها المكتب.",
+   "kind": "text",
+   "hash": "1566fb76ae76",
+   "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
+  },
+  "components/sponsorship/SponsorshipChildPage.leadMomentOf": {
+   "en": "Report for {0}",
+   "ar": "تقرير {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "373f788b3d0c",
+   "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
+  },
+  "components/sponsorship/SponsorshipChildPage.leadNav": {
+   "en": "Sponsorship summary",
+   "ar": "ملخّص الكفالة",
+   "kind": "text",
+   "hash": "f4836cca5ecb",
+   "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
+  },
+  "components/sponsorship/SponsorshipChildPage.leadNext": {
+   "en": "Next payment",
+   "ar": "الدفعة القادمة",
+   "kind": "text",
+   "hash": "30e9817da123",
+   "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
+  },
+  "components/sponsorship/SponsorshipChildPage.leadNextNone": {
+   "en": "No payment scheduled.",
+   "ar": "لا دفعة مجدولة.",
+   "kind": "text",
+   "hash": "5b167044c6eb",
+   "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
+  },
+  "components/sponsorship/SponsorshipChildPage.leadStatement": {
+   "en": "Record for {0}",
+   "ar": "سجلّ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "f0be528cb7d2",
+   "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
+  },
+  "components/sponsorship/SponsorshipChildPage.leadStatementHint": {
+   "en": "Everything you paid this year",
+   "ar": "كلّ ما دفعته هذه السنة",
+   "kind": "text",
+   "hash": "d8c22218891d",
+   "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
+  },
   "components/sponsorship/SponsorshipChildPage.loadFailed": {
    "en": "The sponsorship couldn't load.",
    "ar": "تعذّر تحميل الكفالة.",
@@ -20281,6 +20339,20 @@
    "kind": "text",
    "hash": "8dc6721e14dd",
    "file": "src/components/support/FollowedChildren.tsx"
+  },
+  "components/support/GeneralSupportTrack.lead": {
+   "en": "Giving not tied to one child: for a region, a country or an organization. It is recorded as a pledge, and nothing is charged until collection opens.",
+   "ar": "عطاءٌ لا يرتبط بطفلٍ بعينه: لمنطقة أو دولة أو مؤسسة، يُسجَّل تعهّدًا ولا يُخصم شيء حتى يُفتح التحصيل.",
+   "kind": "text",
+   "hash": "0bffc8dbe40f",
+   "file": "src/components/support/GeneralSupportTrack.tsx"
+  },
+  "components/support/GeneralSupportTrack.title": {
+   "en": "General support",
+   "ar": "الدعم العام",
+   "kind": "text",
+   "hash": "eee5e4e687b6",
+   "file": "src/components/support/GeneralSupportTrack.tsx"
   },
   "components/support/GivingTrackChoice.childPick": {
    "en": "Support one child in {0}: choose them from the directory, then support them from their page in all three ways.",
@@ -23682,6 +23754,13 @@
    "kind": "text",
    "hash": "a55cef431d29",
    "file": "src/components/try/story/TryStoryEntry.tsx"
+  },
+  "components/ui/bottom-sheet.close": {
+   "en": "Close",
+   "ar": "إغلاق",
+   "kind": "text",
+   "hash": "bb0cef8044c3",
+   "file": "src/components/ui/bottom-sheet.tsx"
   },
   "components/ui/dialog.close": {
    "en": "Close",
