@@ -27,6 +27,7 @@ import {
 import { PledgeReceipt } from "@/components/support/PledgeReceipt";
 import { SupportSheetBody, type SheetTarget } from "@/components/support/SupportSheetBody";
 import { trialSlots } from "@/lib/trial-slots";
+import { keepCurrency, useSheetEngine } from "@/components/support/sheet-engine";
 
 /** من التجربة إن وُجدت (`@/lib/trial-slots`) */
 const ProposalOffer = trialSlots?.ProposalOffer;
@@ -152,18 +153,6 @@ export function SupportSheet({
         previous,
     );
   }, [targets]);
-  const [kind, setKind] = useState<SupportKind>(presetKind ?? "qualification");
-  // الكفالة المادية لطفلٍ بعينه دائماً: في الورقة تقود إلى أطفال المكان، ولا تُسجَّل تعهّداً.
-  const [monthly, setMonthly] = useState(false);
-  const track: GivingTrack = monthly ? "monthly" : kind;
-  function chooseTrack(next: GivingTrack) {
-    setMonthly(next === "monthly");
-    if (next !== "monthly") setKind(next);
-  }
-  // المؤسّسة لا تأخذ «بناء الأهلية» (قيدٌ في القاعدة).
-  useEffect(() => {
-    if (target.type === "institution" && kind === "qualification") setKind("in_kind");
-  }, [target.type, kind]);
 
   const gap = useMemo(
     () =>
@@ -180,8 +169,7 @@ export function SupportSheet({
   // بجانبها. التعهّد يُسجَّل بالعملة المختارة كما كُتب مبلغه، بلا تحويل.
   const payList = useMemo(() => payableOptions(ctx.code, gap?.currency), [ctx.code, gap?.currency]);
   const [chosenCurrency, setChosenCurrency] = useState<string | null>(null);
-  const currency =
-    payList.find((o) => o.currency === chosenCurrency)?.currency ?? payList[0]!.currency;
+  const currency = keepCurrency(payList, chosenCurrency);
   // مبالغ فرد (UX-11): 25/50/100 و«سدّ المتبقّي» — لا كسور فجوةٍ جماعية.
   // «سدّ المتبقّي» بعملة الفجوة وحدها: لا يُعرض رقمها بعملةٍ أخرى بلا تحويل.
   const suggested = individualPresets(gap)
@@ -202,16 +190,14 @@ export function SupportSheet({
   }, []);
   const suggestedDefault =
     lastGift && lastGift.currency === currency ? lastGift.amount : defaultIndividualAmount(gap);
-  const [amount, setAmount] = useState(suggestedDefault);
-  const amountEdited = useRef(false);
-  // Only initialize untouched amounts; the map's place key starts a new sheet.
+  const { kind, setKind, track, chooseTrack, amount, chooseAmount } = useSheetEngine({
+    presetKind,
+    suggestedAmount: suggestedDefault,
+  });
+  // المؤسّسة لا تأخذ «بناء الأهلية» (قيدٌ في القاعدة).
   useEffect(() => {
-    if (!amountEdited.current) setAmount(suggestedDefault);
-  }, [suggestedDefault]);
-  function chooseAmount(value: number) {
-    amountEdited.current = true;
-    setAmount(value);
-  }
+    if (target.type === "institution" && kind === "qualification") setKind("in_kind");
+  }, [target.type, kind, setKind]);
   /* مقترح الوضع التجريبي الذي ضغط الزائر «استعمله»: يُخفى حين يُسجَّل التعهّد الحقيقي فعلاً */
   const usedProposal = useRef<string | null>(null);
   const [note, setNote] = useState("");
@@ -340,8 +326,7 @@ export function SupportSheet({
             }
             onUse={(p) => {
               if (p.track !== "sponsorship") {
-                setKind(p.track);
-                setMonthly(false);
+                chooseTrack(p.track);
               }
               setChosenCurrency(p.currency);
               chooseAmount(p.amount);
