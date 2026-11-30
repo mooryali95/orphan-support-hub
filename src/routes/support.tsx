@@ -499,6 +499,10 @@ function RealSupportPage() {
               )}
             />
           </div>
+          {/* ما تقدّمه المنصّة يظهر قبل الدخول وقبل تحميل البيانات، لا بعدهما. */}
+          <div className="mx-auto max-w-3xl px-4 py-8">
+            <OfferingNote />
+          </div>
         </main>
       )}
       {orphan && (
