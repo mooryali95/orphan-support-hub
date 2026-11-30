@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6111,
+ "count": 6132,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -14180,6 +14180,67 @@
    "hash": "7039e970b2f9",
    "file": "src/components/kit/LoadFailed.tsx"
   },
+  "components/kit/MomentCard.anniversaryMany": {
+   "en": "{1} years with {0}",
+   "ar": "{1} سنوات مع {0}",
+   "kind": "template",
+   "params": 2,
+   "hash": "ca3521307223",
+   "file": "src/components/kit/MomentCard.tsx"
+  },
+  "components/kit/MomentCard.anniversaryOne": {
+   "en": "A full year with {0}",
+   "ar": "سنةٌ كاملة مع {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "66b3598c4792",
+   "file": "src/components/kit/MomentCard.tsx"
+  },
+  "components/kit/MomentCard.anniversaryText": {
+   "en": "Thank you for your constancy. Your annual statement is ready, month by month.",
+   "ar": "شكراً على وفائك. كشفك السنوي جاهز بكلّ شهرٍ وتسليمه.",
+   "kind": "text",
+   "hash": "dab36117a7f4",
+   "file": "src/components/kit/MomentCard.tsx"
+  },
+  "components/kit/MomentCard.firstText": {
+   "en": "Your first payment is in your record. Next: its transfer to the field office, then the delivery document.",
+   "ar": "قُيّدت دفعتك الأولى في سجلّك. التالي تحويلها إلى المكتب الميداني ثم مستند التسليم.",
+   "kind": "text",
+   "hash": "da49fc0fe0fb",
+   "file": "src/components/kit/MomentCard.tsx"
+  },
+  "components/kit/MomentCard.first_sponsorship": {
+   "en": "Your sponsorship of {0} has begun",
+   "ar": "بدأت كفالتك لـ{0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "a5dacacc2e2f",
+   "file": "src/components/kit/MomentCard.tsx"
+  },
+  "components/kit/MomentCard.letterText": {
+   "en": "{0}: this month's sponsorship was delivered with a document, and the letter is ready to read and print.",
+   "ar": "{0}: سُلّمت كفالة الشهر بمستندٍ موثّق، والرسالة جاهزة للقراءة والطباعة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "8f75e25462c7",
+   "file": "src/components/kit/MomentCard.tsx"
+  },
+  "components/kit/MomentCard.monthly_letter": {
+   "en": "This month's letter about {0} has arrived",
+   "ar": "وصلت رسالة هذا الشهر عن {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "bdd031f44b4c",
+   "file": "src/components/kit/MomentCard.tsx"
+  },
+  "components/kit/MomentCard.sample": {
+   "en": "Simulated: nothing was paid",
+   "ar": "محاكاة: لم يُدفع شيء",
+   "kind": "text",
+   "hash": "8c0a4d41b010",
+   "file": "src/components/kit/MomentCard.tsx"
+  },
   "components/kit/ThemeSwitch.toDark": {
    "en": "Dark appearance",
    "ar": "المظهر الداكن",
@@ -18497,6 +18558,100 @@
    "kind": "text",
    "hash": "d7488cf77104",
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
+  },
+  "components/sponsorship/MonthlyLetter.body": {
+   "en": "Your sponsorship of {0} for this month, {1}, has arrived, and this is its letter from the field office.",
+   "ar": "وصلت كفالتك لهذا الشهر لـ{0} بمبلغ {1}، وهذه رسالتها من المكتب الميداني.",
+   "kind": "template",
+   "params": 2,
+   "hash": "0cb2d757f943",
+   "file": "src/components/sponsorship/MonthlyLetter.tsx"
+  },
+  "components/sponsorship/MonthlyLetter.delivered": {
+   "en": "Delivered with a documented record on {0}.",
+   "ar": "سُلّمت بمستندٍ موثّق في {0}.",
+   "kind": "template",
+   "params": 1,
+   "hash": "fdb39d41d59d",
+   "file": "src/components/sponsorship/MonthlyLetter.tsx"
+  },
+  "components/sponsorship/MonthlyLetter.empty": {
+   "en": "Nothing to write for this month yet.",
+   "ar": "لا شيء يُكتب لهذا الشهر بعد.",
+   "kind": "text",
+   "hash": "6d45da555683",
+   "file": "src/components/sponsorship/MonthlyLetter.tsx"
+  },
+  "components/sponsorship/MonthlyLetter.greeting": {
+   "en": "Dear sponsor,",
+   "ar": "أيها الكافل الكريم،",
+   "kind": "text",
+   "hash": "10815ac40f37",
+   "file": "src/components/sponsorship/MonthlyLetter.tsx"
+  },
+  "components/sponsorship/MonthlyLetter.pending": {
+   "en": "The delivery is not documented yet; the full letter follows once the document is uploaded.",
+   "ar": "لم يُوثّق التسليم بعد، وستصلك الرسالة كاملةً حين يُرفع المستند.",
+   "kind": "text",
+   "hash": "c91b92245579",
+   "file": "src/components/sponsorship/MonthlyLetter.tsx"
+  },
+  "components/sponsorship/MonthlyLetter.print": {
+   "en": "Print or save as PDF",
+   "ar": "طباعة أو حفظ PDF",
+   "kind": "text",
+   "hash": "f9ad934d6aba",
+   "file": "src/components/sponsorship/MonthlyLetter.tsx"
+  },
+  "components/sponsorship/MonthlyLetter.privacy": {
+   "en": "The letter carries no photo or location of the child; those stay behind the access gate.",
+   "ar": "لا تحمل الرسالة صورة الطفل ولا موقعه؛ تبقى خلف بوابة الاطّلاع.",
+   "kind": "text",
+   "hash": "b7bd8630e26a",
+   "file": "src/components/sponsorship/MonthlyLetter.tsx"
+  },
+  "components/sponsorship/MonthlyLetter.receipt": {
+   "en": "Receipt fingerprint",
+   "ar": "بصمة الإيصال",
+   "kind": "text",
+   "hash": "2800ec1f66fc",
+   "file": "src/components/sponsorship/MonthlyLetter.tsx"
+  },
+  "components/sponsorship/MonthlyLetter.sample": {
+   "en": "Sample data · simulated",
+   "ar": "بيانات نموذجية · محاكاة",
+   "kind": "text",
+   "hash": "a586395ffeff",
+   "file": "src/components/sponsorship/MonthlyLetter.tsx"
+  },
+  "components/sponsorship/MonthlyLetter.sampleNote": {
+   "en": "A sample letter from the trial: nothing was paid, and it is not an official document.",
+   "ar": "رسالةٌ نموذجية من التجربة: لم يُدفع شيء، وليست مستنداً رسمياً.",
+   "kind": "text",
+   "hash": "71c223ed0c3c",
+   "file": "src/components/sponsorship/MonthlyLetter.tsx"
+  },
+  "components/sponsorship/MonthlyLetter.seal": {
+   "en": "Verified on the platform by its rules, not an outside audit.",
+   "ar": "موثّق على المنصّة وفق قواعدها، لا تدقيقٌ خارجي.",
+   "kind": "text",
+   "hash": "e82e930e719c",
+   "file": "src/components/sponsorship/MonthlyLetter.tsx"
+  },
+  "components/sponsorship/MonthlyLetter.title": {
+   "en": "Letter for {0}",
+   "ar": "رسالة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "06b28ea18ac0",
+   "file": "src/components/sponsorship/MonthlyLetter.tsx"
+  },
+  "components/sponsorship/MonthlyLetter.watermark": {
+   "en": "A simulated sample for the trial, not an official document",
+   "ar": "عيّنةٌ محاكاة للتجربة، ليست مستنداً رسمياً",
+   "kind": "text",
+   "hash": "077742135d9a",
+   "file": "src/components/sponsorship/MonthlyLetter.tsx"
   },
   "components/sponsorship/NoSponsorships.browse": {
    "en": "Browse files",
