@@ -84,13 +84,13 @@ function safePath(value: string | undefined) {
     // a backslash or a control character (code point below 0x20)
     [...value].some((ch) => ch === "\\" || ch.charCodeAt(0) < 0x20)
   )
-    return "/dashboard";
+    return "/today";
   try {
     const url = new URL(value, "https://local.invalid");
-    if (url.origin !== "https://local.invalid") return "/dashboard";
+    if (url.origin !== "https://local.invalid") return "/today";
     return url.pathname + url.search + url.hash;
   } catch {
-    return "/dashboard";
+    return "/today";
   }
 }
 
@@ -195,7 +195,7 @@ function AuthPage() {
             )}
           </p>
         )}
-        {!draft && redirectTo === "/dashboard" && AuthNotice && (
+        {!draft && (redirectTo === "/today" || redirectTo === "/dashboard") && AuthNotice && (
           <AuthNotice className="mt-6 lg:mt-0" />
         )}
         {/* the panel's own heading is small; here it is the page's welcome, in the display face */}

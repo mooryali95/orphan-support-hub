@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6000,
+ "count": 6023,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -36336,6 +36336,167 @@
    "kind": "text",
    "hash": "d4ab7b7281ac",
    "file": "src/routes/support.tsx"
+  },
+  "routes/today.action.admin": {
+   "en": "Open the decision inbox",
+   "ar": "افتح صندوق القرارات",
+   "kind": "text",
+   "hash": "7ad33aacaa6a",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.action.child": {
+   "en": "Check on your child",
+   "ar": "اطمئنّ على طفلك",
+   "kind": "text",
+   "hash": "bd56dbca047d",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.action.data_entry": {
+   "en": "Open the entry desk",
+   "ar": "افتح مكتب الإدخال",
+   "kind": "text",
+   "hash": "677a7f67a93f",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.action.pay": {
+   "en": "Complete the pending payment",
+   "ar": "أكمل الدفع المعلّق",
+   "kind": "text",
+   "hash": "20c81c8b167b",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.action.start": {
+   "en": "Start a sponsorship",
+   "ar": "ابدأ كفالتك",
+   "kind": "text",
+   "hash": "6f6ca6375a70",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.action.supervisor": {
+   "en": "Start deciding",
+   "ar": "ابدأ البتّ",
+   "kind": "text",
+   "hash": "71293d06b1b8",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.active": {
+   "en": "Active sponsorships",
+   "ar": "كفالات نشطة",
+   "kind": "text",
+   "hash": "f2cbc91d0c56",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.alerts": {
+   "en": "Open alerts",
+   "ar": "تنبيهات مفتوحة",
+   "kind": "text",
+   "hash": "709c96718cdf",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.atLeast": {
+   "en": "at least",
+   "ar": "على الأقل",
+   "kind": "text",
+   "hash": "820c562550aa",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.conflicts": {
+   "en": "Conflicts awaiting a decision",
+   "ar": "خلافات بانتظار البتّ",
+   "kind": "text",
+   "hash": "ab2b7777b58f",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.countries": {
+   "en": "Your team's countries",
+   "ar": "دول فريقك",
+   "kind": "text",
+   "hash": "bad930a3b2ed",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.empty": {
+   "en": "Nothing is waiting for you now.",
+   "ar": "لا شيء ينتظرك الآن.",
+   "kind": "text",
+   "hash": "b14524636a89",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.fourEyes": {
+   "en": "What you uploaded is settled by someone else; admins are not exempt.",
+   "ar": "ما رفعته أنت يبتّ فيه غيرك، والمديرون غير مستثنين.",
+   "kind": "text",
+   "hash": "5c05dad27f4c",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.fourEyesEntry": {
+   "en": "You never approve your own work: another reviewer does.",
+   "ar": "لا تعتمد عملك بنفسك: يراجعه مشرفٌ آخر.",
+   "kind": "text",
+   "hash": "e29599281ac1",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.general": {
+   "en": "Or support a general programme without a specific child",
+   "ar": "أو ادعم برنامجاً عاماً دون طفلٍ بعينه",
+   "kind": "text",
+   "hash": "b92f3e9139e8",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.inbox": {
+   "en": "Decisions waiting",
+   "ar": "قرارات تنتظر",
+   "kind": "text",
+   "hash": "e392b5fbf5f1",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.lead.admin": {
+   "en": "Where is the risk? The decision inbox first.",
+   "ar": "أين الخطر؟ صندوق القرارات أولاً.",
+   "kind": "text",
+   "hash": "8c0bc6e327b7",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.lead.data_entry": {
+   "en": "What is waiting for me? Your work in your team's countries.",
+   "ar": "ما الذي ينتظرني؟ عملك في دول فريقك.",
+   "kind": "text",
+   "hash": "65cd8869a705",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.lead.sponsor": {
+   "en": "How is my child? Your sponsorships and general support in one place.",
+   "ar": "كيف طفلي؟ كفالاتك ودعمك العام في موضعٍ واحد.",
+   "kind": "text",
+   "hash": "59ed0c71ea87",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.lead.supervisor": {
+   "en": "What must I decide? Items waiting for your decision.",
+   "ar": "ما الذي عليّ البتّ فيه؟ ما ينتظر قرارك في دولتك.",
+   "kind": "text",
+   "hash": "830be0bc0c22",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.monthly": {
+   "en": "Your monthly commitment",
+   "ar": "التزامك الشهري",
+   "kind": "text",
+   "hash": "6879b54edc97",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.pending": {
+   "en": "Awaiting payment",
+   "ar": "بانتظار الدفع",
+   "kind": "text",
+   "hash": "670b461263f2",
+   "file": "src/routes/_authenticated/today.tsx"
+  },
+  "routes/today.title": {
+   "en": "Today",
+   "ar": "اليوم",
+   "kind": "text",
+   "hash": "565dc525e754",
+   "file": "src/routes/_authenticated/today.tsx"
   },
   "routes/traits.cta": {
    "en": "Support capability building",
