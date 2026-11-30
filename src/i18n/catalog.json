@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6000,
+ "count": 6036,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -11651,6 +11651,259 @@
    "kind": "text",
    "hash": "54ace98e3e1a",
    "file": "src/components/brand/TrustLine.tsx"
+  },
+  "components/desk/data-entry-desk.choose": {
+   "en": "Choose",
+   "ar": "اختر",
+   "kind": "text",
+   "hash": "c2314e01f584",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.clear": {
+   "en": "Clear draft",
+   "ar": "امسح المسودّة",
+   "kind": "text",
+   "hash": "f9ab0dbd8197",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.emptyNext": {
+   "en": "Start with fast entry below.",
+   "ar": "ابدأ بالإدخال السريع أدناه.",
+   "kind": "text",
+   "hash": "4cdd882e0526",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.emptyTitle": {
+   "en": "No work yet",
+   "ar": "لا أعمال بعد",
+   "kind": "text",
+   "hash": "99b4622c3e2f",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.entryLead": {
+   "en": "Enter moves to the next field; Ctrl with Enter saves and moves to the next record.",
+   "ar": "Enter ينقلك للحقل التالي، وCtrl مع Enter يحفظ وينتقل للسجل التالي.",
+   "kind": "text",
+   "hash": "cebb4b52be47",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.entryTitle": {
+   "en": "Fast entry",
+   "ar": "إدخال سريع",
+   "kind": "text",
+   "hash": "f320adbf84e7",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.errors.gender": {
+   "en": "Choose a gender.",
+   "ar": "اختر الجنس.",
+   "kind": "text",
+   "hash": "d320562a3e0d",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.errors.id": {
+   "en": "The national ID is longer than 32.",
+   "ar": "رقم الهوية أطول من 32.",
+   "kind": "text",
+   "hash": "502a2fa2de7c",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.errors.name": {
+   "en": "Enter a name of at least two letters.",
+   "ar": "اكتب اسماً من حرفين على الأقل.",
+   "kind": "text",
+   "hash": "5f16bf2e69f5",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.errors.nameLong": {
+   "en": "The name is longer than 80 letters.",
+   "ar": "الاسم أطول من 80 حرفاً.",
+   "kind": "text",
+   "hash": "9000d31acd3b",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.errors.ref": {
+   "en": "Latin letters, digits and hyphens, 3 to 32.",
+   "ar": "حروف لاتينية وأرقام وشرطة قصيرة، من 3 إلى 32.",
+   "kind": "text",
+   "hash": "07e952252da6",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.errors.region": {
+   "en": "Enter the region.",
+   "ar": "اكتب المنطقة.",
+   "kind": "text",
+   "hash": "e88267371426",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.errors.year": {
+   "en": "A four digit year, from 2000 to this year.",
+   "ar": "سنة من أربعة أرقام، من 2000 حتى هذا العام.",
+   "kind": "text",
+   "hash": "1bf0816db105",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.expires": {
+   "en": "Draft expires {0}",
+   "ar": "تنتهي المسودّة في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "956b5b6dc4a2",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.female": {
+   "en": "Female",
+   "ar": "أنثى",
+   "kind": "text",
+   "hash": "7cd6b69de17e",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.fields.birthYear": {
+   "en": "Birth year",
+   "ar": "سنة الميلاد",
+   "kind": "text",
+   "hash": "817eff99dbe6",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.fields.displayName": {
+   "en": "Display name",
+   "ar": "اسم العرض",
+   "kind": "text",
+   "hash": "f2aeaeeeb0a4",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.fields.gender": {
+   "en": "Gender",
+   "ar": "الجنس",
+   "kind": "text",
+   "hash": "cde9d827f5c5",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.fields.nationalId": {
+   "en": "National ID",
+   "ar": "رقم الهوية",
+   "kind": "text",
+   "hash": "b2e7cf209df3",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.fields.region": {
+   "en": "Region",
+   "ar": "المنطقة",
+   "kind": "text",
+   "hash": "e87164f7bd71",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.fields.wamyRef": {
+   "en": "WAMY record number",
+   "ar": "رقم سجل الندوة",
+   "kind": "text",
+   "hash": "07664f5f17b6",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.fixField": {
+   "en": "Back to the field",
+   "ar": "عُد إلى الحقل",
+   "kind": "text",
+   "hash": "c0dc59f5b2a4",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.hintNote": {
+   "en": "A hint, not a merge: linking is approved by the admin team in the link queue.",
+   "ar": "تلميحٌ لا دمج: الربط تقرّه الإدارة في طابور الربط.",
+   "kind": "text",
+   "hash": "2ddb9ec276c0",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.lead": {
+   "en": "What you entered and where it stands. You never approve your own upload: another reviewer settles it.",
+   "ar": "ما أدخلته وأين وصل. لا تعتمد ما رفعته بنفسك: يحسمه مراجعٌ آخر.",
+   "kind": "text",
+   "hash": "1a2467828081",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.male": {
+   "en": "Male",
+   "ar": "ذكر",
+   "kind": "text",
+   "hash": "09e209b42163",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.near": {
+   "en": "Close to an existing record",
+   "ar": "قريبٌ من سجل قائم",
+   "kind": "text",
+   "hash": "517acba4ef43",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.noteLabel": {
+   "en": "Reviewer note",
+   "ar": "ملاحظة المراجع",
+   "kind": "text",
+   "hash": "8503c5b86b3b",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.same": {
+   "en": "Matches the record after normalising",
+   "ar": "يطابق السجل بعد التوحيد",
+   "kind": "text",
+   "hash": "82005f312228",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.saveNext": {
+   "en": "Save and next",
+   "ar": "احفظ وانتقل للتالي",
+   "kind": "text",
+   "hash": "84aad70b1662",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.saved": {
+   "en": "Saved to My work as a draft",
+   "ar": "حُفظ في أعمالي مسودّةً",
+   "kind": "text",
+   "hash": "21d09f996f9b",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.secretNote": {
+   "en": "The national ID is not kept in the draft; enter it again if the page closes.",
+   "ar": "رقم الهوية لا يُحفظ في المسودّة؛ يُعاد إدخاله إن أُغلقت الصفحة.",
+   "kind": "text",
+   "hash": "0f8e1820bd60",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.states.approved": {
+   "en": "Approved",
+   "ar": "معتمد",
+   "kind": "text",
+   "hash": "4a6e365b6c64",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.states.awaiting": {
+   "en": "Awaiting another reviewer",
+   "ar": "بانتظار مراجع آخر",
+   "kind": "text",
+   "hash": "59aeca4a81ec",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.states.draft": {
+   "en": "Draft",
+   "ar": "مسودّة",
+   "kind": "text",
+   "hash": "6f72db7bbccd",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.states.returned": {
+   "en": "Returned",
+   "ar": "معاد",
+   "kind": "text",
+   "hash": "4a7792753b9c",
+   "file": "src/components/desk/DataEntryDesk.tsx"
+  },
+  "components/desk/data-entry-desk.title": {
+   "en": "My work",
+   "ar": "أعمالي",
+   "kind": "text",
+   "hash": "da8921d8f2a5",
+   "file": "src/components/desk/DataEntryDesk.tsx"
   },
   "components/donor/DonorBoard.back": {
    "en": "Back to my workspaces",
