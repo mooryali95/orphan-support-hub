@@ -8,21 +8,25 @@
 // تُقارَن كلّ لقطة بمرجعها في tests/visual/baselines بـ pixelmatch، وتفشل إن
 // تجاوز الفرق VISUAL_MAX_DIFF (نسبة البكسلات، ٣٪ افتراضاً لتفاوت الخطوط بين
 // الأجهزة). ويفشل كلّ مسار فيه تمريرٌ أفقي أو اتجاهٌ خاطئ أو خطأ JavaScript.
-// Playwright وpngjs وpixelmatch خارج package.json كما في e2e-a11y (NODE_PATH).
+// Playwright وpngjs وpixelmatch تُثبَّت بـ `npm run e2e:deps` (بلا NODE_PATH).
+// يشغّل خادمه بنفسه إن لم يجب BASE_URL (scripts/e2e-server.mjs)، ويفشل كلّ مسارٍ
+// رُسم بلا أنماط. مصفوفة الأدوار الخمسة تُصوَّر بنظائر /try حين لا مفتاح.
 // يصوّر كلّ مسارٍ فاتحاً وداكناً (اللقطة الداكنة تنتهي بـ .dark)، ومعها مسارات
 // /try ما دام وضع التجربة قائماً، وشاشات الأدوار الحقيقية حين E2E_ROLES=1 بعد
 // زرع حساباتها محلياً (node scripts/role-accounts.mjs --seed --verify).
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { roleSessions, seedSession, trialPages } from "./e2e-pages.mjs";
+import { roleSessions, seedSession, trialPages, trialRoleVisits } from "./e2e-pages.mjs";
+import { STYLE_PROBE, ensureServer, unstyledReason } from "./e2e-server.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const { PNG } = require("pngjs");
 const pixelmatch = require("pixelmatch");
 
-const BASE = process.env.BASE_URL ?? "http://127.0.0.1:4173";
+const server = await ensureServer();
+const BASE = server.base;
 const UPDATE = process.argv.includes("--update");
 const MAX_DIFF = Number(process.env.VISUAL_MAX_DIFF ?? 0.03);
 const DIR = "tests/visual/baselines";
@@ -42,6 +46,7 @@ const ROLES = await roleSessions();
 const VISITS = [
   { role: null, paths: [...PAGES, ...TRIAL] },
   ...ROLES.map((r) => ({ role: r, paths: [r.path] })),
+  ...trialRoleVisits().map((r) => ({ role: { key: r.key }, paths: [r.path] })),
 ];
 const IGNORE = [/Failed to load resource/i, /net::ERR_/i];
 // تجميد ما يتحرّك: المؤشّر والحركات والانتقالات، فلا تتذبذب اللقطة.
@@ -65,7 +70,7 @@ for (const lang of ["ar", "en"])
           deviceScaleFactor: 1,
           colorScheme: theme,
         });
-        if (role) await seedSession(ctx, role);
+        if (role?.session) await seedSession(ctx, role);
         const host = new URL(BASE).hostname;
         await ctx.addCookies([
           { name: "kh_theme", value: theme, domain: host, path: "/" },
@@ -99,6 +104,8 @@ for (const lang of ["ar", "en"])
             if (m.dir !== (lang === "ar" ? "rtl" : "ltr")) failures.push(`${where}: dir=${m.dir}`);
             if (role && new URL(page.url()).pathname === "/auth")
               failures.push(`${where}: الجلسة لم تُقبل فأُعيد إلى /auth`);
+            const unstyled = unstyledReason(await page.evaluate(STYLE_PROBE));
+            if (unstyled) failures.push(`${where}: ${unstyled}`);
             if (m.over > 1) failures.push(`${where}: تمرير أفقي ${m.over}px`);
             const shot = await page.screenshot({ fullPage: false });
             const file = join(DIR, name);
@@ -134,10 +141,11 @@ for (const lang of ["ar", "en"])
       }
 
 await browser.close();
+server.stop();
 if (failures.length) {
   console.error(`\n✗ ${failures.length} انحدار بصري:`);
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 }
-const n = PAGES.length + TRIAL.length + ROLES.length;
+const n = VISITS.reduce((k, v) => k + v.paths.length, 0);
 console.log(`\n✓ اللقطات: ${n} مسارات × ${WIDTHS.length} عروض × ${THEMES.length} مظهران × لغتان`);

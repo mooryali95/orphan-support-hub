@@ -258,6 +258,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // whose platform this is, for search engines: the platform as a site, published by its owner
     scripts: [jsonLdScript(siteJsonLd(match.context.locale ?? "ar"))],
     links: [
+      // preload first so the main stylesheet is fetched before any script and no page paints unstyled
+      { rel: "preload", href: appCss, as: "style" },
       { rel: "stylesheet", href: appCss },
       // الخطوط من أصلنا (src/lib/fonts.ts): تعريفاتها مضمَّنة في RootShell وتحميلها
       // المسبق هناك بحسب اتجاه اللغة؛ لا ورقة أنماطٍ خارجية تحجب الرسم.
