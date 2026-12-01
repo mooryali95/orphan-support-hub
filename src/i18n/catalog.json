@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6251,
+ "count": 6254,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -13469,11 +13469,26 @@
    "hash": "3699acea574f",
    "file": "src/components/impact/ImpactMoment.tsx"
   },
+  "components/impact/ImpactMoment.deliveredTextSample": {
+   "en": "{1}: the delivery of your payment for {0}'s sponsorship is simulated here; nothing was paid.",
+   "ar": "{1}: تسليم دفعتك لكفالة {0} هنا محاكاة، ولم يُدفع شيء.",
+   "kind": "template",
+   "params": 2,
+   "hash": "9c930bbdc9ae",
+   "file": "src/components/impact/ImpactMoment.tsx"
+  },
   "components/impact/ImpactMoment.deliveredTitle": {
    "en": "Your first documented delivery",
    "ar": "وصل أوّل تسليمٍ موثّق",
    "kind": "text",
    "hash": "0682179474ee",
+   "file": "src/components/impact/ImpactMoment.tsx"
+  },
+  "components/impact/ImpactMoment.deliveredTitleSample": {
+   "en": "Your first delivery (simulated)",
+   "ar": "وصل أوّل تسليمٍ (محاكاة)",
+   "kind": "text",
+   "hash": "1120a3d3d9a4",
    "file": "src/components/impact/ImpactMoment.tsx"
   },
   "components/impact/ImpactMoment.eyebrow": {
@@ -14650,6 +14665,14 @@
    "kind": "template",
    "params": 1,
    "hash": "8f75e25462c7",
+   "file": "src/components/kit/MomentCard.tsx"
+  },
+  "components/kit/MomentCard.letterTextSample": {
+   "en": "{0}: this month's delivery is simulated here, and the sample letter is ready to read and print.",
+   "ar": "{0}: تسليم كفالة الشهر هنا محاكاة، والرسالة النموذجية جاهزة للقراءة والطباعة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "19e274ce5055",
    "file": "src/components/kit/MomentCard.tsx"
   },
   "components/kit/MomentCard.monthly_letter": {
@@ -39676,10 +39699,10 @@
    "file": "src/routes/try.tsx"
   },
   "routes/try.donor.lead": {
-   "en": "A sample entity giving in its own name: its pledge totals by currency, how they spread across targets, and what was delivered and documented.",
-   "ar": "جهةٌ نموذجية تدعم باسمها: مجاميع تعهّداتها بعملاتها، وتوزيعها على الأهداف، وما سُلّم منها موثّقاً.",
+   "en": "A sample entity giving in its own name: its pledge totals by currency, how they spread across targets, and what was delivered, with sample documents.",
+   "ar": "جهةٌ نموذجية تدعم باسمها: مجاميع تعهّداتها بعملاتها، وتوزيعها على الأهداف، وما سُلّم منها بمستندٍ نموذجي.",
    "kind": "text",
-   "hash": "e003a0b6b9c7",
+   "hash": "cea0fdd0f2f1",
    "file": "src/routes/try.donor.$entityId.tsx"
   },
   "routes/try.donor.pageTitle": {

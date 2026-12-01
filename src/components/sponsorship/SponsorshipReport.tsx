@@ -211,7 +211,9 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
             ) : (
               months.map((m) => (
                 <tr key={m.month} className="border-b border-border/60">
-                  <td className="py-2">{m.month}</td>
+                  <td className="whitespace-nowrap py-2 tabular-nums">
+                    <bdi dir="ltr">{m.month}</bdi>
+                  </td>
                   <td className="py-2 tabular-nums">
                     {Number(m.paid) > 0 ? formatMoney(m.paid, cur, locale) : c.notPaid}
                   </td>

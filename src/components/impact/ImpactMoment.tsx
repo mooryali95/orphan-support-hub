@@ -12,6 +12,9 @@ const COPY = defineCopy("components/impact/ImpactMoment", {
     deliveredTitle: "وصل أوّل تسليمٍ موثّق",
     deliveredText: (child: string, month: string) =>
       `${month}: سُلِّمت دفعتك لكفالة ${child} بمستند، وهو محفوظٌ في سجلّك أدناه.`,
+    deliveredTitleSample: "وصل أوّل تسليمٍ (محاكاة)",
+    deliveredTextSample: (child: string, month: string) =>
+      `${month}: تسليم دفعتك لكفالة ${child} هنا محاكاة، ولم يُدفع شيء.`,
     begunTitle: (child: string) => `بدأ عطاؤك لكفالة ${child}`,
     begunText: "قُيّدت دفعتك الأولى. التالي: تحويلها إلى الجهة الميدانية، ثم مستند التسليم.",
   },
@@ -23,6 +26,9 @@ const COPY = defineCopy("components/impact/ImpactMoment", {
     deliveredTitle: "Your first documented delivery",
     deliveredText: (child: string, month: string) =>
       `${month}: your payment for ${child}'s sponsorship was delivered with a document, kept in your record below.`,
+    deliveredTitleSample: "Your first delivery (simulated)",
+    deliveredTextSample: (child: string, month: string) =>
+      `${month}: the delivery of your payment for ${child}'s sponsorship is simulated here; nothing was paid.`,
     begunTitle: (child: string) => `Your giving for ${child}'s sponsorship has begun`,
     begunText:
       "Your first payment is recorded. Next: its transfer to the field organization, then the delivery record.",
@@ -31,10 +37,19 @@ const COPY = defineCopy("components/impact/ImpactMoment", {
 
 /**
  * «لحظة الأثر»: إقرارٌ رسميّ هادئ حين يقع شيءٌ حقيقي (اكتمال حاجة، أوّل تسليمٍ موثّق، أوّل
- * دفعة). سطرٌ واحد بختمٍ يستقرّ وعلامةٍ تُرسم — بلا قصاصات ولا تراكب. يُعرض ما استجدّ للتوّ،
+ * دفعة). سطرٌ واحد بظرفٍ يستقرّ ويُرسم — بلا قصاصات ولا تراكب. يُعرض ما استجدّ للتوّ،
  * وإلا فأثقل ما هو قائم؛ ومن طلب تقليل الحركة يراه ساكناً مكتملاً.
  */
-export function ImpactMoment({ moments, className }: { moments: Moment[]; className?: string }) {
+export function ImpactMoment({
+  moments,
+  className,
+  sample = false,
+}: {
+  moments: Moment[];
+  className?: string;
+  /** a trial record: no "documented" claim, the delivery is said to be simulated */
+  sample?: boolean;
+}) {
   const c = useCopy(COPY);
   const locale = useLocale();
   const keys = moments.map((m) => m.key).join(",");
@@ -53,7 +68,9 @@ export function ImpactMoment({ moments, className }: { moments: Moment[]; classN
     m.key === "completed"
       ? [c.completedTitle(m.child), c.completedText]
       : m.key === "delivered"
-        ? [c.deliveredTitle, c.deliveredText(m.child, monthLabel(m.month, locale))]
+        ? sample
+          ? [c.deliveredTitleSample, c.deliveredTextSample(m.child, monthLabel(m.month, locale))]
+          : [c.deliveredTitle, c.deliveredText(m.child, monthLabel(m.month, locale))]
         : [c.begunTitle(m.child), c.begunText];
   return (
     <div
@@ -63,24 +80,37 @@ export function ImpactMoment({ moments, className }: { moments: Moment[]; classN
         className,
       )}
     >
-      {/* keyed by the moment, so the seal settles and the mark draws once for each new one */}
-      <span key={m.key} aria-hidden="true" className="relative size-12 shrink-0">
-        {/* an open ring and tick, never a filled disc: it must not echo the product mark */}
-        <span className="mo-seal absolute inset-0 rounded-full border-2 border-primary" />
-        <svg viewBox="0 0 48 48" className="absolute inset-0 text-primary">
-          <path
-            d="M15 25l6.5 6.5L34 17"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={3}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            pathLength={1}
-            className="mo-draw"
-            style={{ ["--mo-delay" as string]: "240ms" }}
-          />
-        </svg>
-      </span>
+      {/* keyed by the moment, so the envelope settles and draws once for each new one. A neutral
+          envelope, never an open ring with a tick: it must not read as the verification seal */}
+      <svg
+        key={m.key}
+        aria-hidden="true"
+        viewBox="0 0 48 48"
+        data-moment-mark="envelope"
+        className="mo-settle size-12 shrink-0 text-primary"
+      >
+        <rect
+          x="7"
+          y="12"
+          width="34"
+          height="24"
+          rx="4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.5}
+        />
+        <path
+          d="M9 15l15 11 15-11"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          pathLength={1}
+          className="mo-draw"
+          style={{ ["--mo-delay" as string]: "240ms" }}
+        />
+      </svg>
       <div key={`t-${m.key}`} className="mo-rise min-w-0">
         <p className="flex items-center gap-2 text-xs font-bold text-bridge-ink">
           <span aria-hidden="true" className="h-px w-6 bg-bridge" />

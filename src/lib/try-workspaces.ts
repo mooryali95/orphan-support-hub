@@ -6,8 +6,9 @@
 import { registerDemo } from "@/lib/data-port";
 import type { DonorDashboard, DonorPledge, Workspaces } from "@/lib/workspaces.functions";
 
-/** معرّف الجهة المانحة النموذجية: تفتحها صفحة `/try/donor/$id`. */
-export const TRY_DONOR_ID = "try-donor-1";
+import { TRY_DONOR_ID } from "@/lib/try-ids";
+
+export { TRY_DONOR_ID };
 
 /** أسماء نموذجية بلغتين: لا يظهر اسمٌ عربي في الواجهة الإنجليزية. */
 const NAMES = {

@@ -908,7 +908,7 @@ header.sticky {
 }
 
 /* ── لحظة الإتمام ── */
-@keyframes celebrate-check {
+@keyframes celebrate-draw {
   from {
     stroke-dashoffset: 1;
   }
@@ -929,9 +929,9 @@ header.sticky {
     transform: translate(-50%, -50%) rotate(var(--a)) translateY(var(--r1, -92px)) scale(1.1);
   }
 }
-.celebrate-check {
+.celebrate-draw {
   stroke-dasharray: 1;
-  animation: celebrate-check 450ms var(--ease-out) 380ms both;
+  animation: celebrate-draw 450ms var(--ease-out) 380ms both;
 }
 .celebrate-leaf {
   transform: translate(-50%, -50%);
@@ -941,7 +941,7 @@ header.sticky {
   animation: map-rise 450ms var(--ease-out) 550ms both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .celebrate-check,
+  .celebrate-draw,
   .celebrate-text {
     animation: none;
   }

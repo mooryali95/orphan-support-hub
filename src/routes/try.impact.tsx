@@ -258,7 +258,7 @@ function TryImpact() {
 
           {gifts && gifts.length > 0 && !doneChild && (
             <SamplePanel>
-              <ImpactMoment moments={impactMoments(impact, rows)} />
+              <ImpactMoment moments={impactMoments(impact, rows)} sample />
             </SamplePanel>
           )}
 

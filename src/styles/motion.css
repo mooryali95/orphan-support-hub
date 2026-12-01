@@ -223,9 +223,9 @@ html::view-transition-new(root) {
 }
 
 /* ── ٤. لحظات الهوية ───────────────────────────────────────────────────
-   الختم يستقرّ بلا ارتداد، والعلامة ترسم نفسها (المسار يحمل pathLength="1").
+   الزخرفة تستقرّ بلا ارتداد، والعلامة ترسم نفسها (المسار يحمل pathLength="1").
    الحالة الأخيرة هي النمط الساكن، فتقليل الحركة يُظهرها مكتملة. */
-@keyframes mo-seal {
+@keyframes mo-settle {
   from {
     opacity: 0;
     scale: 0.92;
@@ -236,8 +236,8 @@ html::view-transition-new(root) {
     stroke-dashoffset: 1;
   }
 }
-.mo-seal {
-  animation: mo-seal var(--dur-4) var(--ease-settle) both;
+.mo-settle {
+  animation: mo-settle var(--dur-4) var(--ease-settle) both;
 }
 .mo-draw {
   stroke-dasharray: 1;
@@ -248,7 +248,7 @@ html::view-transition-new(root) {
   animation-delay: calc(var(--mo-delay, 0ms) + min(var(--i, 0), 5) * var(--stagger));
 }
 @media (prefers-reduced-motion: reduce) {
-  .mo-seal,
+  .mo-settle,
   .mo-draw,
   .mo-rise {
     animation: none;

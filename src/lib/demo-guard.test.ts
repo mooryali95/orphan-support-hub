@@ -6,6 +6,9 @@ import { DemoCode } from "@/components/DemoCode";
 import { TrustLine } from "@/components/brand/TrustLine";
 import { VerifiedSeal } from "@/components/brand/VerifiedSeal";
 import { SampleJourneyPreview } from "@/components/home/SampleJourneyPreview";
+import { ImpactMoment } from "@/components/impact/ImpactMoment";
+import { CelebrateMark } from "@/components/kit/Celebrate";
+import { MomentCard } from "@/components/kit/MomentCard";
 import { DEMO_CODE_RE, displayCode } from "@/lib/demo-label";
 import { isSampleId } from "@/lib/sample-id";
 
@@ -69,5 +72,31 @@ describe("demo honesty guard", () => {
     expect(badge).toMatch(/if \(demo \|\| isSampleId\(orphanId\)\)/);
     const seal = readFileSync("src/components/brand/VerifiedSeal.tsx", "utf8");
     expect(seal).toMatch(/if \(demo\) return null;/);
+  });
+
+  it("no open ring with a tick decorates a sample moment", () => {
+    // a ring (rounded-full with a border) or a tick path beside it reads as the verification seal
+    const ringOrTick = /mo-seal\b|rounded-full[^"]*\bborder-(?:\[|\d|primary)|d="M1[45] 25l/;
+    const sampleMoment = { sponsorshipId: "gift-sample", child: "Sample", month: "2026-11" };
+    const html = [
+      renderToStaticMarkup(createElement(CelebrateMark)),
+      renderToStaticMarkup(createElement(CelebrateMark, { grand: true })),
+      renderToStaticMarkup(
+        createElement(ImpactMoment, {
+          sample: true,
+          moments: [{ key: "delivered", child: "Sample", month: "2026-11" }],
+        }),
+      ),
+      ...(["first_sponsorship", "monthly_letter", "anniversary"] as const).map((kind) =>
+        renderToStaticMarkup(
+          createElement(MomentCard, { sample: true, moment: { ...sampleMoment, kind } }),
+        ),
+      ),
+    ];
+    for (const h of html) {
+      expect(h).not.toMatch(ringOrTick);
+      expect(h).not.toMatch(/data-verified-seal/);
+      expect(text(h)).not.toMatch(/موثّق|documented/);
+    }
   });
 });

@@ -1,8 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { DonorReport } from "@/components/donor/DonorReport";
 import { pageTitle } from "@/config/brand";
+import { isTryDonorId } from "@/lib/try-ids";
 import { useDemo } from "@/lib/demo-mode";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { registerDonorDemos } from "@/lib/try-workspaces";
@@ -21,6 +22,10 @@ const COPY = defineCopy("routes/try.donor.report", {
 });
 
 export const Route = createFileRoute("/try/donor/$entityId_/report")({
+  loader: ({ params }) => {
+    if (!isTryDonorId(params.entityId)) throw notFound();
+    return null;
+  },
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
     return {

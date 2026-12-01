@@ -363,19 +363,21 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
       {/* 3. محطّات التأهيل */}
       <QualificationJourney q={qualification} name={l.orphan.display_name} />
 
-      {/* شرح الشارة بلغةٍ واضحة */}
-      <details className="group rounded-2xl bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold">
-          <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
-          {c.trustTitle}
-        </summary>
-        <ul className="mt-2 space-y-1.5 text-sm leading-7 text-muted-foreground">
-          <li>{c.trust.two_sources}</li>
-          <li>{c.trust.primary_source}</li>
-          <li>{c.trust.under_review}</li>
-        </ul>
-        <p className="mt-2 text-xs text-muted-foreground">{c.trustNote}</p>
-      </details>
+      {/* شرح الشارة بلغةٍ واضحة — في المنصّة وحدها: العيّنة لا تحمل شارةً تُشرح */}
+      {!demo && (
+        <details className="group rounded-2xl bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold">
+            <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
+            {c.trustTitle}
+          </summary>
+          <ul className="mt-2 space-y-1.5 text-sm leading-7 text-muted-foreground">
+            <li>{c.trust.two_sources}</li>
+            <li>{c.trust.primary_source}</li>
+            <li>{c.trust.under_review}</li>
+          </ul>
+          <p className="mt-2 text-xs text-muted-foreground">{c.trustNote}</p>
+        </details>
+      )}
 
       {/* 4. الملف بأعمدته المأذونة (في المنصّة وحدها: لا ملفّ حقيقيّ في التجربة) */}
       {!demo && <OrphanProfilePanel orphanId={l.orphan.id} orphanName={l.orphan.display_name} />}

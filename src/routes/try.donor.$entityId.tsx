@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { DonorBoard } from "@/components/donor/DonorBoard";
 import { TryRoleHeader } from "@/components/try/TryRoleHeader";
 import { pageTitle } from "@/config/brand";
+import { isTryDonorId } from "@/lib/try-ids";
 import { useDemo } from "@/lib/demo-mode";
 import { registerDonorDemos } from "@/lib/try-workspaces";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
@@ -12,7 +13,7 @@ const COPY = defineCopy("routes/try.donor", {
   ar: {
     pageTitle: "الجهة المانحة: عرض تفاعلي",
     role: "جهة مانحة",
-    lead: "جهةٌ نموذجية تدعم باسمها: مجاميع تعهّداتها بعملاتها، وتوزيعها على الأهداف، وما سُلّم منها موثّقاً.",
+    lead: "جهةٌ نموذجية تدعم باسمها: مجاميع تعهّداتها بعملاتها، وتوزيعها على الأهداف، وما سُلّم منها بمستندٍ نموذجي.",
     real: "يطّلع على الجهة أعضاؤها الذين قبلوا دعوة مالكها، وتُعتمد الجهة قبل أن تدعم",
     sample: "بيانات نموذجية",
     simulated: "الأرقام هنا محاكاة، وليست نتائج جهةٍ حقيقية.",
@@ -20,7 +21,7 @@ const COPY = defineCopy("routes/try.donor", {
   en: {
     pageTitle: "Donor entity: interactive demo",
     role: "Donor entity",
-    lead: "A sample entity giving in its own name: its pledge totals by currency, how they spread across targets, and what was delivered and documented.",
+    lead: "A sample entity giving in its own name: its pledge totals by currency, how they spread across targets, and what was delivered, with sample documents.",
     real: "only members who accepted the owner's invitation see the entity, and it is approved before it gives",
     sample: "Sample data",
     simulated: "The figures here are simulated, not a real entity's results.",
@@ -28,6 +29,10 @@ const COPY = defineCopy("routes/try.donor", {
 });
 
 export const Route = createFileRoute("/try/donor/$entityId")({
+  loader: ({ params }) => {
+    if (!isTryDonorId(params.entityId)) throw notFound();
+    return null;
+  },
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
     return {
