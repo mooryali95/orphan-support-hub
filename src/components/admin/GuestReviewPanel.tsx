@@ -1,0 +1,209 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { PanelState } from "@/components/admin/PanelState";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { formatDate, formatMoney } from "@/lib/format";
+import {
+  listGuestReviews,
+  resolveGuestReview,
+  type GuestReviewItem,
+} from "@/lib/guest-review.functions";
+import { defineCopy, useCopy } from "@/lib/locale";
+
+/**
+ * دعمٌ بلا حساب ينتظر الإدارة: دفعةٌ لا تطابق ما حُفظ عند البدء، أو ردٌّ جزئيّ أو
+ * كامل، أو منازعة. كلّها تبقى هنا حتى تُقرّ بملاحظة؛ والمنازعة المكسوبة تُسجَّل
+ * من هنا (المزوّد لا يرسل حدثاً لها) فيعود الدعم إلى حالته قبلها.
+ */
+const COPY = defineCopy("components/admin/GuestReviewPanel", {
+  ar: {
+    title: (n: number) => `دعمٌ بلا حساب يحتاج مراجعة (${n})`,
+    empty: "لا دعم بلا حساب ينتظر المراجعة.",
+    next: "تظهر هنا الدفعات التي لا تطابق، وما رُدّ أو نوزع فيه، حتى تُقرّها.",
+    status: {
+      needs_review: "لا تطابق ما حُفظ",
+      refunded: "رُدّ كاملاً",
+      disputed: "منازعة مفتوحة",
+      paid: "مدفوع",
+      claimed: "مربوط بحساب",
+    } as Record<string, string>,
+    reason: {
+      amount_mismatch: "مبلغٌ مختلف",
+      currency_mismatch: "عملةٌ مختلفة",
+      provider_mismatch: "مزوّدٌ مختلف",
+      checkout_mismatch: "جلسة دفعٍ مختلفة",
+    } as Record<string, string>,
+    refunded: (m: string) => `رُدّ ${m}`,
+    receipt: (r: string) => `إيصال ${r}`,
+    expected: (m: string) => `المتوقَّع ${m}`,
+    open: "قرار",
+    close: "إغلاق",
+    note: "ملاحظة: ما الذي فُعل؟",
+    acknowledge: "أُقرّ البند",
+    disputeWon: "كسبنا المنازعة",
+    saved: "حُفظ القرار",
+    failed: "تعذّر حفظ القرار",
+  },
+  en: {
+    title: (n: number) => `Guest support needing review (${n})`,
+    empty: "No guest support is waiting for review.",
+    next: "Mismatched payments, refunds and disputes appear here until you acknowledge them.",
+    status: {
+      needs_review: "Does not match",
+      refunded: "Fully refunded",
+      disputed: "Open dispute",
+      paid: "Paid",
+      claimed: "Linked to an account",
+    } as Record<string, string>,
+    reason: {
+      amount_mismatch: "Different amount",
+      currency_mismatch: "Different currency",
+      provider_mismatch: "Different provider",
+      checkout_mismatch: "Different checkout",
+    } as Record<string, string>,
+    refunded: (m: string) => `Refunded ${m}`,
+    receipt: (r: string) => `Receipt ${r}`,
+    expected: (m: string) => `Expected ${m}`,
+    open: "Decide",
+    close: "Close",
+    note: "Note: what was done?",
+    acknowledge: "Acknowledge",
+    disputeWon: "Dispute won",
+    saved: "Decision saved",
+    failed: "Could not save the decision",
+  },
+});
+
+export function GuestReviewPanel() {
+  const t = useCopy(COPY);
+  const fetchRows = useServerFn(listGuestReviews);
+  const [open, setOpen] = useState<string | null>(null);
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ["guest-reviews"],
+    queryFn: () => fetchRows(),
+  });
+  if (data && !data.allowed) return null;
+  const rows = data?.rows ?? [];
+
+  return (
+    <section>
+      <h2 className="text-lg font-bold">{t.title(rows.length)}</h2>
+      <div className="mt-4 space-y-3">
+        <PanelState
+          pending={isPending}
+          failed={isError}
+          onRetry={() => void refetch()}
+          empty={rows.length === 0}
+          emptyTitle={t.empty}
+          emptyNext={t.next}
+        >
+          {null}
+        </PanelState>
+        {rows.map((r) => (
+          <div
+            key={r.id}
+            className="border-border bg-card flex flex-wrap items-center gap-3 rounded-2xl border p-4"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="font-bold">
+                {t.status[r.status] ?? r.status}
+                {r.review_reason ? ` · ${t.reason[r.review_reason] ?? r.review_reason}` : ""}
+              </p>
+              <p className="text-muted-foreground mt-1 text-xs break-words">{summary(r, t)}</p>
+            </div>
+            <Button
+              size="sm"
+              variant={open === r.id ? "outline" : "default"}
+              aria-expanded={open === r.id}
+              onClick={() => setOpen(open === r.id ? null : r.id)}
+            >
+              {open === r.id ? t.close : t.open}
+            </Button>
+            {open === r.id && (
+              <div className="basis-full">
+                <Decide item={r} onDone={() => setOpen(null)} />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function summary(r: GuestReviewItem, t: typeof COPY.ar): string {
+  const paid =
+    r.paid_amount != null && r.paid_currency
+      ? formatMoney(Number(r.paid_amount), r.paid_currency)
+      : null;
+  return [
+    paid,
+    r.status === "needs_review" ? t.expected(formatMoney(Number(r.amount), r.currency)) : null,
+    Number(r.refunded_amount) > 0
+      ? t.refunded(formatMoney(Number(r.refunded_amount), r.paid_currency ?? r.currency))
+      : null,
+    r.receipt_no ? t.receipt(r.receipt_no) : null,
+    r.provider_payment_id ? `${r.provider ?? ""} ${r.provider_payment_id}`.trim() : null,
+    r.email_hint,
+    r.country,
+    formatDate(r.updated_at),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function Decide({ item, onDone }: { item: GuestReviewItem; onDone: () => void }) {
+  const t = useCopy(COPY);
+  const resolve = useServerFn(resolveGuestReview);
+  const qc = useQueryClient();
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const ready = note.trim().length >= 3 && !busy;
+
+  async function act(action: "acknowledge" | "dispute_won") {
+    setBusy(true);
+    try {
+      await resolve({ data: { guestId: item.id, action, note } });
+      toast.success(t.saved);
+      await qc.invalidateQueries({ queryKey: ["guest-reviews"] });
+      onDone();
+    } catch {
+      toast.error(t.failed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-3 pt-2">
+      <label className="block text-sm font-medium" htmlFor={`guest-note-${item.id}`}>
+        {t.note}
+      </label>
+      <Textarea
+        id={`guest-note-${item.id}`}
+        value={note}
+        maxLength={1000}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" disabled={!ready} onClick={() => void act("acknowledge")}>
+          {t.acknowledge}
+        </Button>
+        {item.status === "disputed" && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!ready}
+            onClick={() => void act("dispute_won")}
+          >
+            {t.disputeWon}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}

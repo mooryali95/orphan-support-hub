@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6303,
+ "count": 6325,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1234,6 +1234,164 @@
    "kind": "text",
    "hash": "3fda408d7e4c",
    "file": "src/components/admin/GoLiveReadiness.tsx"
+  },
+  "components/admin/GuestReviewPanel.acknowledge": {
+   "en": "Acknowledge",
+   "ar": "أُقرّ البند",
+   "kind": "text",
+   "hash": "708002da16d0",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.close": {
+   "en": "Close",
+   "ar": "إغلاق",
+   "kind": "text",
+   "hash": "bb0cef8044c3",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.disputeWon": {
+   "en": "Dispute won",
+   "ar": "كسبنا المنازعة",
+   "kind": "text",
+   "hash": "4f4787612432",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.empty": {
+   "en": "No guest support is waiting for review.",
+   "ar": "لا دعم بلا حساب ينتظر المراجعة.",
+   "kind": "text",
+   "hash": "49e4d1c58b25",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.expected": {
+   "en": "Expected {0}",
+   "ar": "المتوقَّع {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "b95ea4d7f7ea",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.failed": {
+   "en": "Could not save the decision",
+   "ar": "تعذّر حفظ القرار",
+   "kind": "text",
+   "hash": "60c9afd6a919",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.next": {
+   "en": "Mismatched payments, refunds and disputes appear here until you acknowledge them.",
+   "ar": "تظهر هنا الدفعات التي لا تطابق، وما رُدّ أو نوزع فيه، حتى تُقرّها.",
+   "kind": "text",
+   "hash": "0c7b05b238c0",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.note": {
+   "en": "Note: what was done?",
+   "ar": "ملاحظة: ما الذي فُعل؟",
+   "kind": "text",
+   "hash": "339f0e72bd3b",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.open": {
+   "en": "Decide",
+   "ar": "قرار",
+   "kind": "text",
+   "hash": "713614edabf7",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.reason.amount_mismatch": {
+   "en": "Different amount",
+   "ar": "مبلغٌ مختلف",
+   "kind": "text",
+   "hash": "b0fd1babf3be",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.reason.checkout_mismatch": {
+   "en": "Different checkout",
+   "ar": "جلسة دفعٍ مختلفة",
+   "kind": "text",
+   "hash": "f0fa9caedba1",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.reason.currency_mismatch": {
+   "en": "Different currency",
+   "ar": "عملةٌ مختلفة",
+   "kind": "text",
+   "hash": "4a3d8801e9d9",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.reason.provider_mismatch": {
+   "en": "Different provider",
+   "ar": "مزوّدٌ مختلف",
+   "kind": "text",
+   "hash": "12b96b8d71d4",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.receipt": {
+   "en": "Receipt {0}",
+   "ar": "إيصال {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "7d895853b4bc",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.refunded": {
+   "en": "Refunded {0}",
+   "ar": "رُدّ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "13924b8d5ea3",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.saved": {
+   "en": "Decision saved",
+   "ar": "حُفظ القرار",
+   "kind": "text",
+   "hash": "1644ceef59ec",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.status.claimed": {
+   "en": "Linked to an account",
+   "ar": "مربوط بحساب",
+   "kind": "text",
+   "hash": "d2340a263048",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.status.disputed": {
+   "en": "Open dispute",
+   "ar": "منازعة مفتوحة",
+   "kind": "text",
+   "hash": "f4fdd13935e5",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.status.needs_review": {
+   "en": "Does not match",
+   "ar": "لا تطابق ما حُفظ",
+   "kind": "text",
+   "hash": "b61c23605347",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.status.paid": {
+   "en": "Paid",
+   "ar": "مدفوع",
+   "kind": "text",
+   "hash": "3b6ce6b53dfe",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.status.refunded": {
+   "en": "Fully refunded",
+   "ar": "رُدّ كاملاً",
+   "kind": "text",
+   "hash": "b2fe0cfd086f",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.title": {
+   "en": "Guest support needing review ({0})",
+   "ar": "دعمٌ بلا حساب يحتاج مراجعة ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "31351e71362e",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/SystemHealth.lead": {
    "en": "Operations, dispatch and the data mirror in one card: what's running, what's behind and what needs attention.",
