@@ -684,13 +684,16 @@ BEGIN
              'provider', g.provider, 'provider_payment_id', g.provider_payment_id,
              'paid_at', g.paid_at, 'updated_at', g.updated_at, 'country', g.country_code,
              'claimed', g.claimed_by IS NOT NULL,
+             'stop_failed', g.sub_stop_state = 'pending' AND g.sub_stop_attempts >= 3,
+             'stop_error', CASE WHEN g.sub_stop_attempts >= 3 THEN g.sub_stop_error END,
              'email_hint', CASE WHEN g.payer_email IS NULL THEN NULL
                                 ELSE left(g.payer_email, 1) || '•••@' || split_part(g.payer_email, '@', 2) END)
            ORDER BY g.updated_at)
       FROM (SELECT * FROM public.guest_supports
              WHERE reviewed_at IS NULL
                AND (status IN ('needs_review', 'disputed', 'refunded') OR refunded_amount > 0
-                    OR (status = 'claimed' AND review_reason IS NOT NULL))
+                    OR (status = 'claimed' AND review_reason IS NOT NULL)
+                    OR (sub_stop_state = 'pending' AND sub_stop_attempts >= 3))
              ORDER BY updated_at LIMIT 200) g), '[]'::jsonb);
 END $fn$;
 REVOKE ALL ON FUNCTION public.admin_guest_review_queue() FROM PUBLIC, anon;
