@@ -128,8 +128,8 @@ const COPY = defineCopy("routes/vision.impact", {
 });
 
 const LEVEL_TONE: Record<Level, string> = {
-  start: "bg-wine/15",
-  growing: "bg-wine/40",
+  start: "bg-primary/15",
+  growing: "bg-primary/40",
   capable: "bg-wine",
   distinct: "bg-gold",
 };
@@ -182,8 +182,8 @@ function ImpactPage() {
       </dl>
 
       {done.length === 0 ? (
-        <div className="mt-10 rounded-3xl border border-dashed border-wine/20 bg-white/60 p-10 text-center">
-          <h2 className="text-xl font-bold text-wine">{c.emptyH}</h2>
+        <div className="mt-10 rounded-3xl border border-dashed border-border bg-card/60 p-10 text-center">
+          <h2 className="text-xl font-bold text-primary">{c.emptyH}</h2>
           <p className="mx-auto mt-2 max-w-xl text-sm leading-7 text-muted-foreground">
             {c.emptyText}
           </p>
@@ -191,7 +191,7 @@ function ImpactPage() {
             <WatchStory />
             <Link
               to="/vision/me"
-              className="inline-flex min-h-12 items-center rounded-full border border-wine/20 px-6 font-semibold text-wine"
+              className="inline-flex min-h-12 items-center rounded-full border border-border px-6 font-semibold text-primary"
             >
               {c.asSupervisor}
             </Link>
@@ -201,7 +201,7 @@ function ImpactPage() {
         <>
           {/* المجموعات */}
           <section className="mt-12" aria-labelledby="g-h">
-            <h2 id="g-h" className="text-2xl font-extrabold text-wine">
+            <h2 id="g-h" className="text-2xl font-extrabold text-primary">
               {c.groupsH}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">{c.groupsLead}</p>
@@ -216,7 +216,7 @@ function ImpactPage() {
 
           {/* الأطفال */}
           <section className="mt-12" aria-labelledby="k-h">
-            <h2 id="k-h" className="text-2xl font-extrabold text-wine">
+            <h2 id="k-h" className="text-2xl font-extrabold text-primary">
               {c.kidsH}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">{c.kidsLead}</p>
@@ -226,7 +226,7 @@ function ImpactPage() {
                   <button
                     type="button"
                     onClick={() => setOpen(k)}
-                    className="flex w-full items-center gap-4 rounded-2xl border border-wine/10 bg-white p-4 text-start transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-18px_rgb(43_11_20/0.5)] active:scale-[0.99]"
+                    className="flex w-full items-center gap-4 rounded-2xl border border-border bg-card p-4 text-start transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-18px_rgb(43_11_20/0.5)] active:scale-[0.99]"
                   >
                     <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,var(--color-gold-soft),var(--color-ivory))] font-serif text-lg text-wine ring-1 ring-gold/40">
                       {tr(k.pseudonym)
@@ -234,15 +234,15 @@ function ImpactPage() {
                         .slice(0, 2)}
                     </span>
                     <span className="flex-1">
-                      <span className="block font-bold text-wine">
+                      <span className="block font-bold text-primary">
                         {tr(k.pseudonym)} · {k.age}
                       </span>
                       <span className="block text-xs text-muted-foreground">{place(g.id)}</span>
-                      <span className="mt-1 block text-xs font-semibold text-gold-ink">
+                      <span className="mt-1 block text-xs font-semibold text-bridge-ink">
                         {c.from(c.level[from], c.level[to!])}
                       </span>
                     </span>
-                    <span dir="ltr" className="font-serif text-lg text-wine tabular-nums">
+                    <span dir="ltr" className="font-serif text-lg text-primary tabular-nums">
                       +{num(after! - before, { maximumFractionDigits: 1 })}
                     </span>
                   </button>
@@ -255,12 +255,12 @@ function ImpactPage() {
 
       {/* الأماكن */}
       <section className="mt-12" aria-labelledby="p-h">
-        <h2 id="p-h" className="text-2xl font-extrabold text-wine">
+        <h2 id="p-h" className="text-2xl font-extrabold text-primary">
           {c.placesH}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">{c.placesLead}</p>
         <div className="mt-5 grid gap-6 lg:grid-cols-2">
-          <ul className="space-y-3 rounded-3xl border border-wine/10 bg-white p-5">
+          <ul className="space-y-3 rounded-3xl border border-border bg-card p-5">
             {state.cities.map((city) => {
               const q = done.filter((g) => g.city === city.id).reduce((a, g) => a + g.members, 0);
               const pct = q + city.need ? (q / (q + city.need)) * 100 : 0;
@@ -270,7 +270,7 @@ function ImpactPage() {
                   className="grid grid-cols-[6rem_1fr_auto] items-center gap-3 text-sm"
                 >
                   <span className="font-semibold">{tr(city.name)}</span>
-                  <Bar pct={pct} className="text-wine" />
+                  <Bar pct={pct} className="text-primary" />
                   <span className="text-xs text-muted-foreground">{c.cityLine(q, city.need)}</span>
                 </li>
               );
@@ -281,14 +281,14 @@ function ImpactPage() {
               .sort((a, b) => b.sim.measured - a.sim.measured)
               .slice(0, 9)
               .map((n) => (
-                <li key={n.code} className="rounded-2xl border border-wine/10 bg-white p-3">
-                  <p className="flex items-center gap-2 text-sm font-bold text-wine">
+                <li key={n.code} className="rounded-2xl border border-border bg-card p-3">
+                  <p className="flex items-center gap-2 text-sm font-bold text-primary">
                     <span aria-hidden="true">{flagOf(n.code)}</span>
                     {tr(n.name)}
                   </p>
                   <Bar
                     pct={(n.sim.measured / Math.max(1, n.sim.inQualification)) * 100}
-                    className="mt-2 text-wine"
+                    className="mt-2 text-primary"
                   />
                   <p className="mt-1 text-[11px] text-muted-foreground">
                     {c.measuredIn(num(n.code === "AL" ? state.measured : n.sim.measured))}
@@ -299,7 +299,7 @@ function ImpactPage() {
             <li className="col-span-full">
               <Link
                 to="/vision/network"
-                className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-wine"
+                className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-primary"
               >
                 {c.allCountries}
                 <ArrowLeft className="size-4 ltr:-scale-x-100" aria-hidden="true" />
@@ -323,22 +323,22 @@ function GroupCertificate({ g, title, city }: { g: GroupState; title: string; ci
   const a = count(kids.map((k) => k.to ?? k.from));
   const rise = kids.reduce((s, k) => s + (k.after! - k.before), 0) / kids.length;
   return (
-    <article className="relative overflow-hidden rounded-3xl border border-gold/40 bg-white p-6">
+    <article className="relative overflow-hidden rounded-3xl border border-gold/40 bg-card p-6">
       <span
         aria-hidden="true"
         className="absolute -top-10 -end-10 size-32 rounded-full bg-gold/10"
       />
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-gold-ink">
+      <p className="flex items-center gap-1.5 text-xs font-semibold text-bridge-ink">
         <Award className="size-4" aria-hidden="true" />
         {c.certified}
       </p>
-      <h3 className="mt-1 text-xl font-extrabold text-wine">{title}</h3>
+      <h3 className="mt-1 text-xl font-extrabold text-primary">{title}</h3>
       <p className="text-xs text-muted-foreground">
         {city} · {c.members(g.members)}
       </p>
       <p className="mt-4 flex items-baseline gap-3">
         <span className="text-xs text-muted-foreground">{c.avgRise}</span>
-        <span dir="ltr" className="font-serif text-3xl text-wine tabular-nums">
+        <span dir="ltr" className="font-serif text-3xl text-primary tabular-nums">
           +{num(rise, { maximumFractionDigits: 1 })}
         </span>
         <span dir="ltr" className="text-xs text-muted-foreground tabular-nums">
@@ -350,7 +350,7 @@ function GroupCertificate({ g, title, city }: { g: GroupState; title: string; ci
       {([b, a] as const).map((row, i) => (
         <div key={i} className="mt-2 flex items-center gap-2">
           <span className="w-8 text-[11px] text-muted-foreground">{i ? c.after : c.before}</span>
-          <div className="flex h-3 flex-1 overflow-hidden rounded-full bg-wine/5">
+          <div className="flex h-3 flex-1 overflow-hidden rounded-full bg-primary/5">
             {row.map((n, j) =>
               n ? (
                 <span
@@ -384,12 +384,12 @@ function GrowthSheet({ child, onClose }: { child: DemoChild | null; onClose: () 
   const gr = child ? growthOf(scores) : null;
   return (
     <Sheet open={!!child} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="theme-light w-full overflow-y-auto bg-ivory sm:max-w-md">
+      <SheetContent className="w-full overflow-y-auto bg-background sm:max-w-md">
         {child && gr && (
           <>
             <SheetHeader>
-              <p className="text-xs font-semibold text-gold-ink">{c.fileOf}</p>
-              <SheetTitle className="text-2xl font-extrabold text-wine">
+              <p className="text-xs font-semibold text-bridge-ink">{c.fileOf}</p>
+              <SheetTitle className="text-2xl font-extrabold text-primary">
                 {tr(child.pseudonym)}
               </SheetTitle>
               <SheetDescription>
@@ -397,17 +397,17 @@ function GrowthSheet({ child, onClose }: { child: DemoChild | null; onClose: () 
               </SheetDescription>
             </SheetHeader>
             <section className="space-y-4 px-4 pb-8">
-              <h3 className="text-sm font-bold text-wine">{c.traitsH}</h3>
+              <h3 className="text-sm font-bold text-primary">{c.traitsH}</h3>
               {scores.map((s, i) => (
                 <div key={s.key}>
                   <div className="flex justify-between text-sm">
                     <span className="font-semibold">{tr(TRAITS[i]!.name)}</span>
-                    <span dir="ltr" className="font-serif tabular-nums text-wine">
+                    <span dir="ltr" className="font-serif tabular-nums text-primary">
                       {num(s.before, { maximumFractionDigits: 1 })} →{" "}
                       {num(s.after ?? s.before, { maximumFractionDigits: 1 })}
                     </span>
                   </div>
-                  <div className="relative mt-1 h-2 rounded-full bg-wine/10">
+                  <div className="relative mt-1 h-2 rounded-full bg-primary/10">
                     <span
                       className="absolute inset-y-0 start-0 rounded-full bg-gold"
                       style={{ width: `${((s.after ?? s.before) / 25) * 100}%` }}

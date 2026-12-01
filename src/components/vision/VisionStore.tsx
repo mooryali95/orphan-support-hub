@@ -423,12 +423,14 @@ export function Feed({
     <section
       className={cn(
         "rounded-2xl p-4",
-        dark ? "bg-white/5" : "border border-wine/10 bg-white",
+        dark ? "bg-white/5" : "border border-border bg-card",
         className,
       )}
       aria-live="polite"
     >
-      <h3 className={cn("text-sm font-bold", dark ? "text-gold-soft" : "text-wine")}>{c.feedH}</h3>
+      <h3 className={cn("text-sm font-bold", dark ? "text-gold-soft" : "text-primary")}>
+        {c.feedH}
+      </h3>
       {items.length === 0 ? (
         <p className={cn("mt-3 text-sm", dark ? "text-ivory/70" : "text-muted-foreground")}>
           {c.feedEmpty}
@@ -449,7 +451,7 @@ export function Feed({
                 <span
                   className={cn(
                     "me-1.5 text-xs font-semibold",
-                    dark ? "text-gold-soft" : "text-gold-ink",
+                    dark ? "text-gold-soft" : "text-bridge-ink",
                   )}
                 >
                   {c.layer[e.layer]}
@@ -506,17 +508,17 @@ export function DonateForm({
     setDone(true);
     window.setTimeout(() => setDone(false), 3500);
   };
-  const field = "mt-1 min-h-11 w-full rounded-xl border border-wine/15 bg-white px-3 text-base";
+  const field = "mt-1 min-h-11 w-full rounded-xl border border-border bg-card px-3 text-base";
   return (
     <form
       onSubmit={submit}
       className={cn(
-        "rounded-3xl border border-gold/40 bg-white p-5 shadow-[0_18px_40px_-28px_rgb(43_11_20/0.5)]",
+        "rounded-3xl border border-gold/40 bg-card p-5 shadow-[0_18px_40px_-28px_rgb(43_11_20/0.5)]",
         className,
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-lg font-bold text-wine">{c.formH}</h3>
+        <h3 className="text-lg font-bold text-primary">{c.formH}</h3>
         <span className="rounded-full bg-gold-soft px-3 py-1 text-xs font-semibold text-wine-ink">
           {c.sandbox}
         </span>
@@ -524,7 +526,7 @@ export function DonateForm({
       <p className="mt-1 text-sm text-muted-foreground">{c.formLead}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {!fixedDonor && (
-          <label className="text-sm font-semibold text-wine-ink">
+          <label className="text-sm font-semibold text-foreground">
             {c.donor}
             <input
               className={field}
@@ -535,7 +537,7 @@ export function DonateForm({
             />
           </label>
         )}
-        <label className="text-sm font-semibold text-wine-ink">
+        <label className="text-sm font-semibold text-foreground">
           {c.amount} ({currency})
           <input
             className={cn(field, "tabular-nums")}
@@ -550,7 +552,7 @@ export function DonateForm({
             dir="ltr"
           />
         </label>
-        <label className="text-sm font-semibold text-wine-ink">
+        <label className="text-sm font-semibold text-foreground">
           {c.target}
           <select className={field} value={target} onChange={(e) => setTarget(e.target.value)}>
             <optgroup label="—">
@@ -571,7 +573,7 @@ export function DonateForm({
             )}
           </select>
         </label>
-        <fieldset className="text-sm font-semibold text-wine-ink">
+        <fieldset className="text-sm font-semibold text-foreground">
           <legend>{c.method}</legend>
           <div className="mt-1 flex gap-2">
             {(["card", "bank"] as const).map((m) => (
@@ -579,7 +581,7 @@ export function DonateForm({
                 key={m}
                 className={cn(
                   "flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl border px-3 font-normal",
-                  method === m ? "border-wine bg-wine text-ivory" : "border-wine/15 bg-white",
+                  method === m ? "border-wine bg-wine text-ivory" : "border-border bg-card",
                 )}
               >
                 <input
@@ -602,7 +604,7 @@ export function DonateForm({
         >
           {c.give}
         </button>
-        <p role="status" className="text-sm font-semibold text-wine">
+        <p role="status" className="text-sm font-semibold text-primary">
           {done ? c.done : ""}
         </p>
       </div>
@@ -633,7 +635,7 @@ export function TimeControl() {
       <button
         type="button"
         onClick={() => dispatch({ type: "advanceMonth" })}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-wine/20 bg-white px-3 text-xs font-semibold text-wine transition-[background-color,scale] hover:bg-wine/5 active:scale-[0.96]"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold text-primary transition-[background-color,scale] hover:bg-primary/5 active:scale-[0.96]"
       >
         {c.advance}
         <span aria-hidden="true" className="ltr:hidden">
@@ -656,7 +658,7 @@ export function ResetSandbox() {
       onClick={() => {
         if (window.confirm(c.resetConfirm)) dispatch({ type: "reset" });
       }}
-      className="min-h-11 text-sm text-muted-foreground underline underline-offset-4 hover:text-wine"
+      className="min-h-11 text-sm text-muted-foreground underline underline-offset-4 hover:text-primary"
     >
       {c.reset}
     </button>

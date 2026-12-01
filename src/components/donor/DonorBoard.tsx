@@ -52,6 +52,7 @@ export const DONOR_COPY = defineCopy("components/donor/DonorBoard", {
     noEntityPledges: "لا تعهّدات باسم الجهة بعد.",
     noTarget: "بلا هدفٍ محدّد",
     delivered: (d: string) => `سُلّم موثّقاً ${d}`,
+    deliveredSample: (d: string) => `سُلّم في المحاكاة ${d}`,
     status: {
       pending: "بانتظار فتح التحصيل",
       active: "نشط",
@@ -87,6 +88,7 @@ export const DONOR_COPY = defineCopy("components/donor/DonorBoard", {
     noEntityPledges: "No pledges in the entity's name yet.",
     noTarget: "No specific target",
     delivered: (d: string) => `Delivered and documented ${d}`,
+    deliveredSample: (d: string) => `Delivered in the simulation ${d}`,
     status: {
       pending: "Awaiting collection",
       active: "Active",
@@ -224,7 +226,7 @@ export function DonorBoard({
                 <Money amount={p.amount} currency={p.currency} locale={locale} />
                 <Badge variant="secondary" className="ms-auto">
                   {p.delivered_at
-                    ? c.delivered(formatDate(p.delivered_at, locale))
+                    ? (demo ? c.deliveredSample : c.delivered)(formatDate(p.delivered_at, locale))
                     : (c.status[p.status] ?? p.status)}
                 </Badge>
               </li>

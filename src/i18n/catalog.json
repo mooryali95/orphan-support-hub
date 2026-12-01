@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6254,
+ "count": 6263,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -12493,6 +12493,14 @@
    "hash": "df01df808f3b",
    "file": "src/components/donor/DonorBoard.tsx"
   },
+  "components/donor/DonorBoard.deliveredSample": {
+   "en": "Delivered in the simulation {0}",
+   "ar": "سُلّم في المحاكاة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "598b0f165627",
+   "file": "src/components/donor/DonorBoard.tsx"
+  },
   "components/donor/DonorBoard.denied": {
    "en": "A donor entity's dashboard is open to the members who accepted its owner's invitation. If you are one, ask the owner to invite your account's email.",
    "ar": "يطّلع على لوحة الجهة المانحة أعضاؤها الذين قبلوا دعوة مالكها. إن كنت منهم فاطلب من المالك دعوتك ببريد حسابك.",
@@ -12733,6 +12741,13 @@
    "hash": "8324507298eb",
    "file": "src/components/donor/DonorReport.tsx"
   },
+  "components/donor/DonorReport.deliveredSample": {
+   "en": "Delivered in the simulation",
+   "ar": "سُلّم في المحاكاة",
+   "kind": "text",
+   "hash": "90db3951a129",
+   "file": "src/components/donor/DonorReport.tsx"
+  },
   "components/donor/DonorReport.delivery": {
    "en": "Delivery",
    "ar": "التسليم",
@@ -12753,6 +12768,14 @@
    "kind": "template",
    "params": 1,
    "hash": "8fb409953d0e",
+   "file": "src/components/donor/DonorReport.tsx"
+  },
+  "components/donor/DonorReport.documentedSample": {
+   "en": "Delivered in the simulation {0}",
+   "ar": "سُلّم في المحاكاة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "598b0f165627",
    "file": "src/components/donor/DonorReport.tsx"
   },
   "components/donor/DonorReport.empty": {
@@ -14029,10 +14052,10 @@
    "file": "src/components/impact/MyImpactHero.tsx"
   },
   "components/impact/MyImpactHero.lead": {
-   "en": "You are at the centre, and each child you sponsor is a gem around you. The clear ring is your share of the child's monthly need; the faint one is what all sponsors have covered.",
-   "ar": "أنت في المركز، وحولك كلّ طفلٍ تكفله: الحلقة الواضحة حصّتك من حاجته الشهرية، والخافتة ما غطّاه كافلوه جميعاً.",
+   "en": "You are at the centre, and each child you sponsor is a tile around you. The bold bar is your share of the child's monthly need; the faint one is what all sponsors have covered.",
+   "ar": "أنت في المركز، وحولك كلّ طفلٍ تكفله: الشريط الواضح حصّتك من حاجته الشهرية، والخافت ما غطّاه كافلوه جميعاً.",
    "kind": "text",
-   "hash": "2024e6fb9844",
+   "hash": "1e9469349af4",
    "file": "src/components/impact/MyImpactHero.tsx"
   },
   "components/impact/MyImpactHero.milestones": {
@@ -20750,6 +20773,13 @@
    "hash": "454a504cf54a",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
+  "components/sponsorship/SponsorshipJourney.verifyOpenSample": {
+   "en": "Open the receipt check (simulated)",
+   "ar": "افتح فحص الإيصال (محاكاة)",
+   "kind": "text",
+   "hash": "36cc8426b2c3",
+   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
+  },
   "components/sponsorship/SponsorshipJourney.waiting": {
    "en": "not yet",
    "ar": "لم تتمّ بعد",
@@ -22143,27 +22173,6 @@
    "hash": "a922bf7eb394",
    "file": "src/components/try/TryChildCard.tsx"
   },
-  "components/try/TryChildMissing.choose": {
-   "en": "Choose a trial child",
-   "ar": "اختر طفلاً من التجربة",
-   "kind": "text",
-   "hash": "e2a761f53672",
-   "file": "src/components/try/TryChildMissing.tsx"
-  },
-  "components/try/TryChildMissing.text": {
-   "en": "The link does not match any of the trial's fictional children. Choose one from the list.",
-   "ar": "الرابط لا يطابق أحد أطفال التجربة. اختر واحداً من القائمة.",
-   "kind": "text",
-   "hash": "b71d5d2c2deb",
-   "file": "src/components/try/TryChildMissing.tsx"
-  },
-  "components/try/TryChildMissing.title": {
-   "en": "This child is not in the trial",
-   "ar": "هذا الطفل ليس في التجربة",
-   "kind": "text",
-   "hash": "77863e790062",
-   "file": "src/components/try/TryChildMissing.tsx"
-  },
   "components/try/TryCycleTasks.adminEyebrow": {
    "en": "From the full cycle · your organization's file",
    "ar": "من الدورة الكاملة · ملفّ جهتك",
@@ -22328,18 +22337,18 @@
    "file": "src/components/try/TryCycleTasks.tsx"
   },
   "components/try/TryCycleTasks.verified": {
-   "en": "Verified",
-   "ar": "موثّق",
+   "en": "Done (simulated)",
+   "ar": "اكتمل (محاكاة)",
    "kind": "text",
-   "hash": "3236f9b28010",
+   "hash": "635c1d830561",
    "file": "src/components/try/TryCycleTasks.tsx"
   },
   "components/try/TryCycleTasks.verifiedLog": {
-   "en": "verified {0}",
-   "ar": "وثّقت {0}",
+   "en": "completed in the simulation: {0}",
+   "ar": "أكملت في المحاكاة: {0}",
    "kind": "template",
    "params": 1,
-   "hash": "9b3321a51e9e",
+   "hash": "48c7a35c4686",
    "file": "src/components/try/TryCycleTasks.tsx"
   },
   "components/try/TryCycleTasks.verify": {
@@ -22683,9 +22692,9 @@
   },
   "components/try/TryImpactKinds.kindsLead": {
    "en": "Each kind has its own impact: financial sponsorship is a record of money delivered, qualification is development that is measured, and in-kind giving is a documented delivery.",
-   "ar": "لكل نوعٍ أثره: الكفالة المادية سجلّ مالٍ وصل، والتأهيل تطوّرٌ يُقاس، والعيني تسليمٌ موثّق.",
+   "ar": "لكل نوعٍ أثره: الكفالة المادية سجلّ مالٍ وصل، والتأهيل تطوّرٌ يُقاس، والعيني تسليمٌ بمستند، وكلّه هنا محاكاة.",
    "kind": "text",
-   "hash": "6dcc70260873",
+   "hash": "e628962706aa",
    "file": "src/components/try/TryImpactKinds.tsx"
   },
   "components/try/TryImpactKinds.reachNote": {
@@ -24040,10 +24049,10 @@
    "file": "src/components/try/story/TryStory.tsx"
   },
   "components/try/story/TryStory.audience.sponsor": {
-   "en": "You start as a sponsor: the file has arrived and been verified, so you see what reassures you before and after you sponsor.",
-   "ar": "تبدأ بعين الكافل: الملفّ وصل وتُحقّق منه، فترى ما يطمئنك قبل أن تكفل وبعده.",
+   "en": "You start as a sponsor in a simulation: a sample file has passed the simulated checks, so you see what reassures a sponsor before and after they sponsor.",
+   "ar": "تبدأ بعين الكافل في محاكاة: ملفٌّ نموذجيّ مرّ بخطوات التحقّق المحاكاة، فترى ما يطمئن الكافل قبل أن يكفل وبعده.",
    "kind": "text",
-   "hash": "fa1e7c07dba2",
+   "hash": "6bcee00dca85",
    "file": "src/components/try/story/TryStory.tsx"
   },
   "components/try/story/TryStory.back": {
@@ -24358,10 +24367,10 @@
    "file": "src/components/try/story/TryStory.tsx"
   },
   "components/try/story/TryStory.steps.2.done": {
-   "en": "A second supervisor settled the change, and the file is verified by two sources again.",
-   "ar": "حُسم التغيير بيد مشرفٍ ثانٍ، وعاد الملفّ موثّقاً من مصدرين.",
+   "en": "A second supervisor settled the change, and the sample file is back at the top level in the simulation.",
+   "ar": "حُسم التغيير بيد مشرفٍ ثانٍ، وعاد الملفّ النموذجيّ إلى الدرجة العليا في المحاكاة.",
    "kind": "text",
-   "hash": "4a1f258c33ea",
+   "hash": "9cc86f149fa1",
    "file": "src/components/try/story/TryStory.tsx"
   },
   "components/try/story/TryStory.steps.2.title": {
@@ -24407,10 +24416,10 @@
    "file": "src/components/try/story/TryStory.tsx"
   },
   "components/try/story/TryStory.steps.3.what": {
-   "en": "The sponsor never sees the alert's reason or the file's fields; they see one of three levels and its month. Now: “Verified by two sources”.",
-   "ar": "الكافل لا يرى سبب التنبيه ولا حقول الملفّ؛ يرى درجةً من ثلاث وشهرها. والآن: «موثّق من مصدرين».",
+   "en": "The sponsor never sees the alert's reason or the file's fields; they see one of three levels and its month. Now, in the simulation: the top of the three levels.",
+   "ar": "الكافل لا يرى سبب التنبيه ولا حقول الملفّ؛ يرى درجةً من ثلاث وشهرها. والآن في المحاكاة: الدرجة العليا من الثلاث.",
    "kind": "text",
-   "hash": "2083f6ca44b1",
+   "hash": "14231b3e5f1f",
    "file": "src/components/try/story/TryStory.tsx"
   },
   "components/try/story/TryStory.steps.3.why": {
@@ -30112,10 +30121,10 @@
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.deliveries": {
-   "en": "Documented deliveries",
-   "ar": "تسليماتٌ موثّقة",
+   "en": "Deliveries (simulated)",
+   "ar": "تسليماتٌ (محاكاة)",
    "kind": "text",
-   "hash": "4de8be17b251",
+   "hash": "f88a57773755",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.enrolled": {
@@ -30482,10 +30491,10 @@
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.legend.deliveries": {
-   "en": "Documented deliveries",
-   "ar": "تسليماتٌ موثّقة",
+   "en": "Deliveries (simulated)",
+   "ar": "تسليماتٌ (محاكاة)",
    "kind": "text",
-   "hash": "4de8be17b251",
+   "hash": "f88a57773755",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.legend.enrolled": {
@@ -30662,11 +30671,11 @@
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.preview.kNow": {
-   "en": "Documented deliveries in {0} now: {1}",
-   "ar": "تسليمات {0} الموثّقة الآن: {1}",
+   "en": "Simulated deliveries in {0} now: {1}",
+   "ar": "تسليمات {0} المحاكاة الآن: {1}",
    "kind": "template",
    "params": 2,
-   "hash": "5c3ac24b888f",
+   "hash": "860183831bcd",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.preview.kNowSub": {
@@ -30829,11 +30838,11 @@
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.screen.mapLine": {
-   "en": "{0} children with a verified file · in qualification: {1} · documented deliveries: {2}",
-   "ar": "{0} يتيمًا بملفٍّ موثّق · في التأهيل: {1} · تسليماتٌ موثّقة: {2}",
+   "en": "{0} children with a sample file · in qualification: {1} · simulated deliveries: {2}",
+   "ar": "{0} يتيمًا بملفٍّ نموذجيّ · في التأهيل: {1} · تسليماتٌ (محاكاة): {2}",
    "kind": "template",
    "params": 3,
-   "hash": "15b4eb2f0d4a",
+   "hash": "8fd718a6d10b",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.screen.none": {
@@ -31081,10 +31090,10 @@
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.withFile": {
-   "en": "children with a verified file",
-   "ar": "يتيمًا بملفٍّ موثّق",
+   "en": "children with a sample file",
+   "ar": "يتيمًا بملفٍّ نموذجيّ",
    "kind": "text",
-   "hash": "b1f19564d046",
+   "hash": "441d11854474",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.world.back": {
@@ -39627,10 +39636,10 @@
    "file": "src/routes/try.decider.tsx"
   },
   "routes/try.decider.verified": {
-   "en": "of files fully verified",
-   "ar": "ملفّات موثّقة كاملاً",
+   "en": "of sample files through all simulated checks",
+   "ar": "ملفّات نموذجية اكتملت فحوصها المحاكاة",
    "kind": "text",
-   "hash": "b8aaf58ef18a",
+   "hash": "4bd34e601c85",
    "file": "src/routes/try.decider.lazy.tsx"
   },
   "routes/try.decider.verifiedHint": {
@@ -39827,6 +39836,55 @@
    "hash": "c47bae0ad1cc",
    "file": "src/routes/try.impact.tsx"
   },
+  "routes/try.impact.fold.ahead": {
+   "en": "Move time forward",
+   "ar": "قدّم الزمن",
+   "kind": "text",
+   "hash": "e88df31f96e5",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.fold.followed": {
+   "en": "Children you follow",
+   "ar": "من تتابعهم",
+   "kind": "text",
+   "hash": "846eac1baeaf",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.fold.journey": {
+   "en": "Your journey",
+   "ar": "رحلتك",
+   "kind": "text",
+   "hash": "885212f6294b",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.fold.lookup": {
+   "en": "Find a payment",
+   "ar": "ابحث عن دفعة",
+   "kind": "text",
+   "hash": "2cfbd2fd404d",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.fold.share": {
+   "en": "Share your impact",
+   "ar": "شارك أثرك",
+   "kind": "text",
+   "hash": "adb4d34465a8",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.fold.standing": {
+   "en": "Where your children stand",
+   "ar": "أين يقف أطفالك",
+   "kind": "text",
+   "hash": "8c20c291020e",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.fold.suggestions": {
+   "en": "Suggested for you",
+   "ar": "مقترحون لك",
+   "kind": "text",
+   "hash": "39669709e58f",
+   "file": "src/routes/try.impact.tsx"
+  },
   "routes/try.impact.gifts": {
    "en": "Your gifts",
    "ar": "عطاءاتك",
@@ -39860,6 +39918,13 @@
    "ar": "الدفع في التجربة محاكاة، فلا يُفتح بابٌ للدفع ولا يُحصَّل شيء.",
    "kind": "text",
    "hash": "fb71550fa65f",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.sampleBanner": {
+   "en": "Everything on this page is sample data simulated in your browser: no real child, payment or delivery.",
+   "ar": "كلّ ما في هذه الصفحة بياناتٌ نموذجية ومحاكاة في متصفّحك: لا طفل حقيقي ولا دفعٌ ولا تسليمٌ حقيقي.",
+   "kind": "text",
+   "hash": "01b5605988a2",
    "file": "src/routes/try.impact.tsx"
   },
   "routes/try.impact.see": {

@@ -195,15 +195,15 @@ function Command() {
             [SYSTEM.supervisors, c.supervisors],
           ] as const
         ).map(([n, label]) => (
-          <div key={label} className="rounded-2xl border border-wine/10 bg-white p-4">
-            <dd className="text-3xl text-wine">
+          <div key={label} className="rounded-2xl border border-border bg-card p-4">
+            <dd className="text-3xl text-primary">
               <Tally to={n} />
             </dd>
             <dt className="mt-1 text-xs text-muted-foreground">{label}</dt>
           </div>
         ))}
       </dl>
-      <h3 className="mt-6 text-sm font-bold text-wine">{c.byCity}</h3>
+      <h3 className="mt-6 text-sm font-bold text-primary">{c.byCity}</h3>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {state.cities.map((city) => (
           <li
@@ -247,11 +247,11 @@ function Groups() {
           <li
             key={g.id}
             style={{ ["--i" as string]: Math.min(i, 8) }}
-            className="stagger-in rounded-2xl border border-wine/10 bg-white p-5"
+            className="stagger-in rounded-2xl border border-border bg-card p-5"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="font-bold text-wine">
+                <h3 className="font-bold text-primary">
                   {tr(g.name)}
                   {g.fromDecision && (
                     <span className="ms-2 rounded-full bg-wine px-2 py-0.5 text-[11px] font-semibold text-ivory">
@@ -267,7 +267,7 @@ function Groups() {
               <span
                 className={cn(
                   "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold",
-                  funded ? "bg-gold-soft text-wine-ink" : "bg-wine/5 text-muted-foreground",
+                  funded ? "bg-gold-soft text-wine-ink" : "bg-primary/5 text-muted-foreground",
                 )}
               >
                 {funded ? c.fundedTag : c.awaiting}
@@ -281,7 +281,7 @@ function Groups() {
             )}
             {!funded && (
               <div className="mt-3">
-                <Bar pct={(g.funded / cost) * 100} className="text-wine" />
+                <Bar pct={(g.funded / cost) * 100} className="text-primary" />
                 <p className="mt-1 text-xs text-muted-foreground">
                   {c.fundedOf(money(g.funded), money(cost))} · {c.waitingNote}
                 </p>
@@ -297,13 +297,13 @@ function Groups() {
                   key={k}
                   className={cn(
                     "h-1.5 flex-1 rounded-full transition-colors duration-500",
-                    k < g.sessionsDone ? "bg-wine" : "bg-wine/10",
+                    k < g.sessionsDone ? "bg-wine" : "bg-primary/10",
                   )}
                 />
               ))}
             </div>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <span dir="ltr" className="inline-block font-serif text-lg text-wine tabular-nums">
+              <span dir="ltr" className="inline-block font-serif text-lg text-primary tabular-nums">
                 {g.sessionsDone} / {SESSIONS_PER_CYCLE}
               </span>
               {g.after !== null ? (
@@ -360,8 +360,8 @@ function OrphanFile() {
           </div>
           <p className="mt-4 text-sm text-ivory/80">{tr(ORPHAN_FILE.stage)}</p>
         </div>
-        <section className="rounded-2xl border border-wine/10 bg-white p-5">
-          <h3 className="text-sm font-bold text-wine">{c.circle}</h3>
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <h3 className="text-sm font-bold text-primary">{c.circle}</h3>
           <p className="mt-1 text-xs text-muted-foreground">{c.fileLead}</p>
           <ul className="mt-3 grid grid-cols-2 gap-2">
             {ORPHAN_FILE.circle.map((m) => (
@@ -374,23 +374,23 @@ function OrphanFile() {
         </section>
       </div>
       <div className="space-y-4">
-        <section className="rounded-2xl border border-wine/10 bg-white p-5">
-          <h3 className="text-sm font-bold text-wine">{c.path}</h3>
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <h3 className="text-sm font-bold text-primary">{c.path}</h3>
           <ol className="mt-3 space-y-2">
             {ORPHAN_FILE.milestones.map((m) => (
               <li key={m.name.en} className="flex items-center gap-2.5 text-sm">
                 {m.done ? (
-                  <CheckCircle2 className="size-4 shrink-0 text-wine" aria-hidden="true" />
+                  <CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
                 ) : (
-                  <Circle className="size-4 shrink-0 text-wine/30" aria-hidden="true" />
+                  <Circle className="size-4 shrink-0 text-primary/30" aria-hidden="true" />
                 )}
                 <span className={m.done ? "" : "text-muted-foreground"}>{tr(m.name)}</span>
               </li>
             ))}
           </ol>
         </section>
-        <section className="rounded-2xl border border-wine/10 bg-white p-5">
-          <h3 className="text-sm font-bold text-wine">{c.traitsH}</h3>
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <h3 className="text-sm font-bold text-primary">{c.traitsH}</h3>
           <ul className="mt-3 space-y-3">
             {TRAITS.slice(0, 4).map((x) => (
               <li key={x.key}>
@@ -398,18 +398,18 @@ function OrphanFile() {
                   <span>{tr(x.name)}</span>
                   <span className="tabular-nums text-muted-foreground">
                     {num(x.before, { minimumFractionDigits: 1 })} →{" "}
-                    <strong className="text-wine">
+                    <strong className="text-primary">
                       {num(x.after, { minimumFractionDigits: 1 })}
                     </strong>
                   </span>
                 </div>
-                <div className="relative mt-1.5 h-2 rounded-full bg-wine/8">
+                <div className="relative mt-1.5 h-2 rounded-full bg-primary/8">
                   <span
                     className="absolute inset-y-0 start-0 rounded-full bg-gold-soft"
                     style={{ width: `${(x.before / 25) * 100}%` }}
                   />
                   <span
-                    className="vision-bar absolute inset-y-0 start-0 rounded-full bg-wine/80 mix-blend-multiply"
+                    className="vision-bar absolute inset-y-0 start-0 rounded-full bg-primary/80 mix-blend-multiply"
                     style={{ width: `${(x.after / 25) * 100}%` }}
                   />
                 </div>
@@ -438,15 +438,15 @@ function LiveReport() {
           type="button"
           disabled
           title={c.exportSoon}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-wine/15 bg-white px-3 text-sm text-muted-foreground"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm text-muted-foreground"
         >
           <FileDown className="size-4" aria-hidden="true" />
           {c.export}
         </button>
       </div>
-      <article className="mt-3 rounded-2xl border border-wine/10 bg-white p-6 md:p-8">
+      <article className="mt-3 rounded-2xl border border-border bg-card p-6 md:p-8">
         <p className="text-center text-xs text-muted-foreground">{c.reportKind}</p>
-        <h2 className="mt-1 text-center text-2xl font-extrabold text-wine md:text-3xl">
+        <h2 className="mt-1 text-center text-2xl font-extrabold text-primary md:text-3xl">
           {c.reportH}
         </h2>
         <p className="mt-1 text-center text-xs text-muted-foreground">
@@ -463,7 +463,7 @@ function LiveReport() {
           ] as const
         ).map(([h, k]) => (
           <section key={h} className="mt-6">
-            <h3 className="text-sm font-bold text-wine">{h}</h3>
+            <h3 className="text-sm font-bold text-primary">{h}</h3>
             <ul className="mt-3 space-y-2.5">
               {TRAITS.map((x) => {
                 const gain = ((x.after - x.before) / x.before) * 100 * k;
@@ -473,7 +473,7 @@ function LiveReport() {
                     className="grid grid-cols-[7rem_1fr_3.5rem] items-center gap-3 text-sm"
                   >
                     <span>{tr(x.name)}</span>
-                    <Bar pct={gain * 6} className="text-wine" />
+                    <Bar pct={gain * 6} className="text-primary" />
                     <span className="text-end tabular-nums text-muted-foreground">
                       +{num(gain, { maximumFractionDigits: 1 })}%
                     </span>
@@ -491,8 +491,8 @@ function LiveReport() {
 function SyncNote() {
   const c = useCopy(COPY);
   return (
-    <section className="mx-auto mt-8 max-w-3xl rounded-2xl border border-gold/40 bg-white/70 p-5">
-      <h2 className="text-sm font-bold text-wine">{c.sync}</h2>
+    <section className="mx-auto mt-8 max-w-3xl rounded-2xl border border-gold/40 bg-card/70 p-5">
+      <h2 className="text-sm font-bold text-primary">{c.sync}</h2>
       <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
         {c.syncLines.map((l) => (
           <li key={l} className="flex gap-2">

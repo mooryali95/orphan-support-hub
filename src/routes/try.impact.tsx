@@ -19,7 +19,6 @@ import { TryFollowUpStrip, TryGiftFollowUp } from "@/components/try/TryGiftFollo
 import { TryJourneyAhead } from "@/components/try/TryJourneyAhead";
 import { TryRealInvite, TryVirtualNote } from "@/components/try/TryRealInvite";
 import { TryShareCard } from "@/components/try/TryShareCard";
-import { SampleBadge } from "@/components/impact/SupportImpactParts";
 import { Button } from "@/components/ui/button";
 import { pageTitle } from "@/config/brand";
 import type { GivingTrack } from "@/config/giving-tracks";
@@ -73,6 +72,17 @@ const COPY = defineCopy("routes/try.impact", {
     payDemo: "الدفع في التجربة محاكاة، فلا يُفتح بابٌ للدفع ولا يُحصَّل شيء.",
     dedication: (name: string) => `صدقةٌ جارية عن ${name}`,
     more: "المزيد",
+    sampleBanner:
+      "كلّ ما في هذه الصفحة بياناتٌ نموذجية ومحاكاة في متصفّحك: لا طفل حقيقي ولا دفعٌ ولا تسليمٌ حقيقي.",
+    fold: {
+      standing: "أين يقف أطفالك",
+      ahead: "قدّم الزمن",
+      share: "شارك أثرك",
+      journey: "رحلتك",
+      followed: "من تتابعهم",
+      suggestions: "مقترحون لك",
+      lookup: "ابحث عن دفعة",
+    },
   },
   en: {
     pageTitle: "My impact · Try the platform",
@@ -89,6 +99,17 @@ const COPY = defineCopy("routes/try.impact", {
     payDemo: "Payment in the trial is simulated, so no checkout opens and nothing is charged.",
     dedication: (name: string) => `Ongoing charity on behalf of ${name}`,
     more: "More",
+    sampleBanner:
+      "Everything on this page is sample data simulated in your browser: no real child, payment or delivery.",
+    fold: {
+      standing: "Where your children stand",
+      ahead: "Move time forward",
+      share: "Share your impact",
+      journey: "Your journey",
+      followed: "Children you follow",
+      suggestions: "Suggested for you",
+      lookup: "Find a payment",
+    },
   },
 });
 
@@ -181,6 +202,14 @@ function TryImpact() {
       )}
       <h1 className="text-4xl leading-[1.3] font-bold md:text-5xl">{c.title}</h1>
       <p className="mt-3 text-base leading-8 text-muted-foreground">{c.lead}</p>
+      {/* one page-level sample banner: every section here is sample, so no chip repeats per panel */}
+      <p
+        role="note"
+        data-sample-banner
+        className="mt-4 rounded-xl border border-dashed border-border px-4 py-3 text-sm leading-6 font-semibold text-muted-foreground"
+      >
+        {c.sampleBanner}
+      </p>
 
       {/* the child is the hero: who you care for, how their month stands, what changed */}
       {list.length > 0 && <MyChildrenNow list={list} sample className="mt-8" />}
@@ -208,7 +237,6 @@ function TryImpact() {
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
               <h2 id="try-gifts" className="flex flex-wrap items-center gap-2 text-xl font-bold">
                 {c.gifts}
-                <SampleBadge />
               </h2>
               {gifts && gifts.length > 0 && (
                 <Link
@@ -264,10 +292,10 @@ function TryImpact() {
 
           {gifts && gifts.length > 0 && (
             <>
-              <SamplePanel>
+              <SamplePanel fold={c.fold.standing}>
                 <ChildStanding impact={impact} waited={waited} sample />
               </SamplePanel>
-              <SamplePanel>
+              <SamplePanel fold={c.fold.ahead}>
                 <TryJourneyAhead
                   gifts={gifts}
                   impact={impact}
@@ -276,7 +304,7 @@ function TryImpact() {
                   onAhead={setAhead}
                 />
               </SamplePanel>
-              <SamplePanel>
+              <SamplePanel fold={c.fold.share}>
                 <TryShareCard
                   {...(gifts[0]?.dedication ? { dedication: gifts[0].dedication } : {})}
                 />
@@ -301,16 +329,16 @@ function TryImpact() {
         <h2 id="try-more" className="text-xl font-bold">
           {c.more}
         </h2>
-        <SamplePanel>
+        <SamplePanel fold={c.fold.journey}>
           <MyJourney limit={5} />
         </SamplePanel>
-        <SamplePanel>
+        <SamplePanel fold={c.fold.followed}>
           <FollowedChildren />
         </SamplePanel>
-        <SamplePanel>
+        <SamplePanel fold={c.fold.suggestions}>
           <SuggestionsPanel />
         </SamplePanel>
-        <SamplePanel>
+        <SamplePanel fold={c.fold.lookup}>
           <PaymentLookup />
         </SamplePanel>
       </section>
@@ -320,12 +348,33 @@ function TryImpact() {
   );
 }
 
-/** every trial panel carries the sample chip above it, so no invented figure passes as a result */
-function SamplePanel({ children }: { children: React.ReactNode }) {
+/**
+ * a trial panel under the page's one sample banner. A secondary panel (`fold`) is a disclosure,
+ * closed below md so the phone page stays short, and open from md up.
+ */
+function SamplePanel({ children, fold }: { children: React.ReactNode; fold?: string }) {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    if (!fold) return;
+    const mq = window.matchMedia("(min-width: 768px)");
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, [fold]);
+  if (!fold) return <div className="mt-6">{children}</div>;
   return (
-    <div className="mt-6">
-      <SampleBadge className="mb-2 inline-block" />
-      {children}
-    </div>
+    <details open={wide} className="group/fold mt-6 border-t border-border pt-2" data-try-fold>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-base font-bold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+        {fold}
+        <span
+          aria-hidden="true"
+          className="text-muted-foreground transition-transform group-open/fold:rotate-180"
+        >
+          ▾
+        </span>
+      </summary>
+      <div className="pt-2">{children}</div>
+    </details>
   );
 }

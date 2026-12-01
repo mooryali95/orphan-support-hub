@@ -3,7 +3,7 @@ import { createLazyFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 
-import { OwnerLine, WamyLogo } from "@/components/brand/OwnerLockup";
+import { OwnerLine, OwnerLogoPlate, WamyLogo } from "@/components/brand/OwnerLockup";
 import { LanguageSwitch } from "@/components/kit/LanguageSwitch";
 import { brandFor } from "@/config/brand";
 import { KahataynMark } from "@/components/brand/KahataynMark";
@@ -445,6 +445,14 @@ function HallPage() {
           data-fallback={state === "unsupported" ? "" : undefined}
         >
           <div>
+            {/* the hall's title lockup (owner decision, docs/audit/expert-decisions.ar.md): WAMY's
+                logo on its light plate, a gold hairline and the shared product mark; below sm the
+                owner's name stays as OwnerLine text under the gate copy */}
+            <div className="gate-lockup" data-brand-owner-plate>
+              <OwnerLogoPlate className="gate-lockup-plate" logoClassName="h-9 w-auto max-w-none" />
+              <span aria-hidden="true" className="gate-lockup-rule" />
+              <KahataynMark compact tone="current" className="gate-lockup-mark" />
+            </div>
             <p className="eyebrow" data-hall-eyebrow>
               {c.eyebrow}
             </p>

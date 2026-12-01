@@ -125,14 +125,14 @@ function Receipt() {
   }, [d]);
 
   return (
-    <div className="theme-light min-h-dvh bg-ivory px-4 py-8 text-foreground print:bg-white print:p-0">
+    <div className="min-h-dvh bg-background px-4 py-8 text-foreground print:bg-card print:p-0">
       <nav
         aria-label={c.toolbar}
         className="mx-auto mb-6 flex max-w-2xl items-center justify-between print:hidden"
       >
         <Link
           to="/vision/me"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-wine"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary"
         >
           <ArrowRight className="size-4 ltr:-scale-x-100" aria-hidden="true" />
           {c.back}
@@ -151,7 +151,7 @@ function Receipt() {
 
       <main
         id="main"
-        className="relative mx-auto max-w-2xl overflow-hidden rounded-3xl bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_30px_60px_-24px_rgb(43_11_20/0.35)] print:rounded-none print:shadow-none"
+        className="relative mx-auto max-w-2xl overflow-hidden rounded-3xl bg-card shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_30px_60px_-24px_rgb(43_11_20/0.35)] print:rounded-none print:shadow-none"
       >
         {!ready ? (
           <div className="h-96 animate-pulse" />
@@ -159,10 +159,10 @@ function Receipt() {
           <div className="space-y-3 p-10 text-center">
             <h1 className="font-sans text-base font-bold">{c.missing}</h1>
             <p className="text-sm leading-7 text-muted-foreground">{c.missingWhy}</p>
-            <p className="text-xs font-semibold text-wine-ink">{c.watermark}</p>
+            <p className="text-xs font-semibold text-foreground">{c.watermark}</p>
             <Link
               to="/vision/me"
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-wine"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary"
             >
               <ArrowRight className="size-4 ltr:-scale-x-100" aria-hidden="true" />
               {c.missingBack}
@@ -173,7 +173,7 @@ function Receipt() {
             <header className="flex items-center gap-4 bg-[linear-gradient(135deg,var(--color-wine),var(--color-wine-deep))] p-6 text-ivory print:[print-color-adjust:exact]">
               <span
                 aria-hidden="true"
-                className="grid size-14 place-items-center rounded-full bg-ivory p-3"
+                className="grid size-14 place-items-center rounded-full bg-background p-3"
               >
                 <KahataynMark compact />
               </span>
@@ -185,7 +185,7 @@ function Receipt() {
             </header>
             <p
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-1/2 -rotate-12 text-center font-serif text-5xl text-wine/[0.06] select-none"
+              className="pointer-events-none absolute inset-x-0 top-1/2 -rotate-12 text-center font-serif text-5xl text-primary/[0.06] select-none"
             >
               {c.watermark}
             </p>
@@ -228,7 +228,7 @@ function Receipt() {
                     [
                       [c.gross, d.amount, ""],
                       [c.fee, d.fee, "text-muted-foreground"],
-                      [c.net, d.net, "text-lg font-bold text-wine"],
+                      [c.net, d.net, "text-lg font-bold text-primary"],
                     ] as const
                   ).map(([k, v, cls]) => (
                     <div key={k} className="flex items-baseline justify-between py-1">
@@ -238,7 +238,7 @@ function Receipt() {
                   ))}
                 </dl>
                 <section aria-labelledby="receipt-path">
-                  <h2 id="receipt-path" className="text-sm font-bold text-wine">
+                  <h2 id="receipt-path" className="text-sm font-bold text-primary">
                     {c.path}
                   </h2>
                   <ol className="mt-2 space-y-1.5 text-sm">
@@ -255,16 +255,16 @@ function Receipt() {
                     ))}
                   </ol>
                 </section>
-                <section aria-labelledby="receipt-fp" className="border-t border-wine/10 pt-4">
+                <section aria-labelledby="receipt-fp" className="border-t border-border pt-4">
                   <h2 id="receipt-fp" className="text-xs font-semibold text-muted-foreground">
                     {c.fingerprint}
                   </h2>
-                  <p dir="ltr" className="mt-1 font-mono text-[11px] break-all text-wine">
+                  <p dir="ltr" className="mt-1 font-mono text-[11px] break-all text-primary">
                     {fp || "…"}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">{c.fpNote}</p>
                 </section>
-                <p className="text-center font-serif text-lg text-wine">{c.thanks}</p>
+                <p className="text-center font-serif text-lg text-primary">{c.thanks}</p>
               </div>
             )}
           </>

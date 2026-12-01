@@ -82,6 +82,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     copyReceipt: "نسخ الإيصال",
     copiedReceipt: "نُسخ الإيصال",
     verifyOpen: "تحقّق من إيصالٍ محفوظ",
+    verifyOpenSample: "افتح فحص الإيصال (محاكاة)",
     receiptHint:
       "يُحسب من حقائق الشهر: الفواتير ومعاملاتها، والمدفوع، والتحويل، والوصول وتاريخه. إن تغيّر شيءٌ منها لاحقاً تغيّر الإيصال.",
     savedReceipt: "الإيصال المحفوظ",
@@ -147,6 +148,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     copyReceipt: "Copy receipt",
     copiedReceipt: "Receipt copied",
     verifyOpen: "Check a saved receipt",
+    verifyOpenSample: "Open the receipt check (simulated)",
     receiptHint:
       "Computed from the month's facts: invoices and their transactions, the amount paid, the transfer, and the delivery and its date. If any of them changes later, the receipt changes.",
     savedReceipt: "Saved receipt",
@@ -645,7 +647,7 @@ function Receipt({
           className="ms-auto inline-flex min-h-11 items-center text-xs font-medium text-primary"
           aria-expanded={checking}
         >
-          {c.verifyOpen}
+          {demo ? c.verifyOpenSample : c.verifyOpen}
         </button>
       </div>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">{c.receiptHint}</p>

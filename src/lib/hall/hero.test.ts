@@ -13,7 +13,9 @@ const FINISH = CSS.slice(CSS.indexOf("hero finish"));
 describe("واجهة القاعة: الإطار الأوّل ثابت وواضح", () => {
   it("لا قرص لعلامة المنصّة في الواجهة: العلامة في الشريط وحده، بـKahataynMark المشترك", () => {
     expect(PAGE).not.toMatch(/MarkStage|MARK2_|className="mark"/);
-    expect(gate).not.toContain("KahataynMark");
+    // owner decision: the gate's title lockup carries the shared compact mark once, no disc
+    expect(gate.match(/<KahataynMark/g)).toHaveLength(1);
+    expect(gate).toContain('<KahataynMark compact tone="current" className="gate-lockup-mark"');
     expect(PAGE).toContain("<KahataynMark compact");
     expect(PAGE).toContain("mark: null");
   });
@@ -46,7 +48,12 @@ describe("واجهة القاعة: الإطار الأوّل ثابت وواضح
   });
 
   it("سطر المالك من مكوّنات OwnerLockup، في الوسط", () => {
-    expect(gate).not.toContain("<OwnerLogoPlate"); // the header carries the hall's one owner plate
+    // owner decision: the hero carries WAMY's plate beside the shared product mark, hidden below sm
+    expect(gate).toContain("<OwnerLogoPlate");
+    expect(gate.indexOf("<OwnerLogoPlate")).toBeLessThan(gate.indexOf("<KahataynMark"));
+    expect(FINISH).toMatch(
+      /max-width: 639px\)\s*\{\s*\.hall #gate \.gate-lockup \{\s*display: none;/,
+    );
     expect(gate).toContain("<OwnerLine");
     expect(gate).not.toContain("brand.ownerLine");
     expect(FINISH).toMatch(/\.gate-owner-line \{[^}]*text-align: center/);

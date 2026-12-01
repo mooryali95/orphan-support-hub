@@ -12,7 +12,6 @@ import { ChildPublicHeader, SponsorCtaPanel } from "@/components/orphan/ChildPub
 import { FxNote, PayCurrencyChoice } from "@/components/sponsorship/PayCurrency";
 import { KafalaPromise } from "@/components/KafalaPromise";
 import { ChildTrackTabs } from "@/components/support/ChildTrackTabs";
-import { TryChildMissing } from "@/components/try/TryChildMissing";
 import { TrySupportSheet } from "@/components/try/TrySupportSheet";
 import { TryReportPreview } from "@/components/try/TryReportPreview";
 import { Button } from "@/components/ui/button";
@@ -37,7 +36,8 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/try/$childId")({
-  // طفلٌ ليس في التجربة يُرسم داخل الصفحة نفسها (TryChildMissing): يبقى الزائر في رحلته.
+  // معرّفٌ سليم الشكل لطفلٍ ليس في التجربة (/try/try-zz) صفحةٌ غير موجودة (404) من الجذر،
+  // كمعرّفات الكفالات والمانحين المجهولة.
   // أطفال الكتالوج المولَّد يُسجَّلون حين تُحمَّل `try-world`: تُنتظر هنا قبل البحث، فيُفتح
   // رابط الطفل مباشرةً (لا من الدليل وحده) — كان رابطٌ مباشر يقول «ليس في التجربة».
   // مقطعٌ لا يشبه معرّف طفلٍ تجريبي (/try/roles، /try/children…) صفحةٌ غير موجودة (404)،
@@ -49,7 +49,9 @@ export const Route = createFileRoute("/try/$childId")({
       import("@/lib/try-cycle"),
       import("@/lib/try-sponsor-center").then((m) => m.registerSponsorCenterDemos()),
     ]);
-    return { child: tryChild(params.childId) ?? null };
+    const child = tryChild(params.childId);
+    if (!child) throw notFound();
+    return { child };
   },
   head: ({ loaderData, match }) => {
     const l = match.context.locale ?? "ar";
@@ -164,7 +166,7 @@ const COPY = defineCopy("routes/try.childId", {
 
 function TryChildRoute() {
   const { child } = Route.useLoaderData();
-  return child ? <TryChildPage data={child} /> : <TryChildMissing />;
+  return <TryChildPage data={child} />;
 }
 
 function TryChildPage({ data }: { data: TryChild }) {

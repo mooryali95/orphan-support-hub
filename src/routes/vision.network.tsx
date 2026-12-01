@@ -173,8 +173,8 @@ function NetworkPage() {
             [sumQual, c.inQual],
           ] as const
         ).map(([n, label]) => (
-          <div key={label} className="rounded-2xl border border-wine/10 bg-white p-4 text-center">
-            <dd className="font-serif text-3xl text-wine">
+          <div key={label} className="rounded-2xl border border-border bg-card p-4 text-center">
+            <dd className="font-serif text-3xl text-primary">
               <Tally to={n} />
             </dd>
             <dt className="mt-1 text-xs text-muted-foreground">{label}</dt>
@@ -185,7 +185,7 @@ function NetworkPage() {
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <div
           role="radiogroup"
-          className="flex flex-wrap gap-1 rounded-full border border-wine/10 bg-white p-1"
+          className="flex flex-wrap gap-1 rounded-full border border-border bg-card p-1"
         >
           {(
             [
@@ -203,7 +203,7 @@ function NetworkPage() {
               onClick={() => setFilter(k)}
               className={cn(
                 "min-h-9 rounded-full px-4 text-sm transition-colors",
-                filter === k ? "bg-wine text-ivory" : "text-wine-ink hover:bg-wine/5",
+                filter === k ? "bg-wine text-ivory" : "text-foreground hover:bg-primary/5",
               )}
             >
               {label}
@@ -220,13 +220,13 @@ function NetworkPage() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={c.search}
-            className="min-h-11 w-full rounded-full border border-wine/15 bg-white ps-9 pe-4 text-base"
+            className="min-h-11 w-full rounded-full border border-border bg-card ps-9 pe-4 text-base"
           />
         </label>
       </div>
 
       {list.length === 0 ? (
-        <p className="mt-8 rounded-2xl border border-dashed border-wine/20 p-8 text-center text-sm text-muted-foreground">
+        <p className="mt-8 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
           {c.none}
         </p>
       ) : (
@@ -243,7 +243,7 @@ function NetworkPage() {
                     "group flex h-full w-full flex-col rounded-3xl p-5 text-start transition-[transform,box-shadow] duration-300 hover:-translate-y-1 active:scale-[0.99]",
                     link
                       ? "bg-[linear-gradient(160deg,#5b1626,var(--color-wine-deep))] text-ivory shadow-[0_24px_48px_-24px_rgb(43_11_20/0.7)]"
-                      : "border border-wine/10 bg-white shadow-[0_18px_40px_-28px_rgb(43_11_20/0.5)]",
+                      : "border border-border bg-card shadow-[0_18px_40px_-28px_rgb(43_11_20/0.5)]",
                   )}
                 >
                   <div className="flex items-start gap-3">
@@ -251,7 +251,7 @@ function NetworkPage() {
                       {flagOf(n.code)}
                     </span>
                     <div className="flex-1">
-                      <p className={cn("text-lg font-extrabold", !link && "text-wine")}>
+                      <p className={cn("text-lg font-extrabold", !link && "text-primary")}>
                         {tr(n.name)}
                       </p>
                       <p
@@ -291,7 +291,7 @@ function NetworkPage() {
                       </dl>
                       <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                         <span>{c.funding}</span>
-                        <Bar pct={f.funded} className="flex-1 text-wine" />
+                        <Bar pct={f.funded} className="flex-1 text-primary" />
                         <span className="tabular-nums">{f.funded}%</span>
                       </div>
                     </>
@@ -332,7 +332,7 @@ function Fig({ v, k, dark }: { v: number; k: string; dark?: boolean }) {
   const num = useNum();
   return (
     <div className={cn("rounded-xl px-2 py-2", dark ? "bg-white/10" : "bg-wine/[0.04]")}>
-      <dd className={cn("font-serif text-xl tabular-nums", dark ? "text-gold" : "text-wine")}>
+      <dd className={cn("font-serif text-xl tabular-nums", dark ? "text-gold" : "text-primary")}>
         {num(v)}
       </dd>
       <dt className={cn("text-[11px]", dark ? "text-ivory/70" : "text-muted-foreground")}>{k}</dt>
@@ -356,14 +356,14 @@ function CountrySheet({
   const locale = useLocale();
   return (
     <Sheet open={!!n} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="theme-light w-full overflow-y-auto bg-ivory sm:max-w-md">
+      <SheetContent className="w-full overflow-y-auto bg-background sm:max-w-md">
         {n && fig && (
           <>
             <SheetHeader>
               <span aria-hidden="true" className="text-5xl">
                 {flagOf(n.code)}
               </span>
-              <SheetTitle className="text-2xl font-extrabold text-wine">{tr(n.name)}</SheetTitle>
+              <SheetTitle className="text-2xl font-extrabold text-primary">{tr(n.name)}</SheetTitle>
               <SheetDescription>
                 {n.hq ? c.hq : n.city ? `${tr(n.city)} · ${tr(n.type)}` : tr(n.type)}
               </SheetDescription>
@@ -393,7 +393,7 @@ function CountrySheet({
                   <p className="mt-2 text-xs text-gold-soft">{c.realNote}</p>
                 </section>
               ) : (
-                <section aria-label={c.virtualNote} className="rounded-2xl bg-white p-4">
+                <section aria-label={c.virtualNote} className="rounded-2xl bg-card p-4">
                   <dl className="grid grid-cols-2 gap-2 text-center">
                     <Fig v={fig.groups} k={c.groups} />
                     <Fig v={fig.inQualification} k={c.inQual} />
@@ -402,27 +402,27 @@ function CountrySheet({
                   </dl>
                   <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                     <span>{c.funding}</span>
-                    <Bar pct={fig.funded} className="flex-1 text-wine" />
+                    <Bar pct={fig.funded} className="flex-1 text-primary" />
                     <span className="tabular-nums">{fig.funded}%</span>
                   </div>
                   <p className="mt-3 text-xs leading-6 text-muted-foreground">{c.virtualNote}</p>
                 </section>
               )}
               <section aria-label={c.activity}>
-                <h3 className="text-sm font-bold text-wine">{c.activity}</h3>
+                <h3 className="text-sm font-bold text-primary">{c.activity}</h3>
                 <p className="mt-1 text-sm leading-7">{tr(n.activity)}</p>
                 {n.url ? (
                   <a
                     href={n.url}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="mt-2 inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-wine underline underline-offset-4"
+                    className="mt-2 inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-primary underline underline-offset-4"
                   >
                     {c.source}: {n.source} ({n.year})
                     <ExternalLink className="size-3" aria-hidden="true" />
                   </a>
                 ) : (
-                  <p className="mt-2 text-xs font-semibold text-wine">
+                  <p className="mt-2 text-xs font-semibold text-primary">
                     {c.source}: {n.source} ({n.year})
                   </p>
                 )}

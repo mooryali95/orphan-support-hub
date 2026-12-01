@@ -237,7 +237,7 @@ function Accounts() {
   ] as const;
   return (
     <section className="mt-12" aria-labelledby="accounts-h">
-      <h2 id="accounts-h" className="text-center text-2xl font-extrabold text-wine">
+      <h2 id="accounts-h" className="text-center text-2xl font-extrabold text-primary">
         {c.accountsH}
       </h2>
       <p className="mx-auto mt-1 max-w-xl text-center text-sm text-muted-foreground">
@@ -259,12 +259,12 @@ function Accounts() {
                 "relative grid size-[4.5rem] place-items-center rounded-full shadow-[0_12px_28px_-14px_rgb(107_29_46/0.6)]",
                 i === 2
                   ? "bg-wine text-gold ring-4 ring-gold/40"
-                  : "bg-white text-wine ring-1 ring-wine/10",
+                  : "bg-card text-primary ring-1 ring-border",
               )}
             >
               <Icon className="size-7" aria-hidden="true" />
             </span>
-            <p className="mt-3 font-bold text-wine">{name}</p>
+            <p className="mt-3 font-bold text-primary">{name}</p>
             <p className="mt-0.5 max-w-[12rem] text-xs text-muted-foreground">{note}</p>
           </li>
         ))}
@@ -278,12 +278,12 @@ function Routes() {
   const [route, setRoute] = useState<"card" | "bank">("card");
   const steps = route === "card" ? c.cardSteps : c.bankSteps;
   return (
-    <section className="rounded-3xl border border-wine/10 bg-white p-6" aria-labelledby="routes-h">
+    <section className="rounded-3xl border border-border bg-card p-6" aria-labelledby="routes-h">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="routes-h" className="text-xl font-extrabold text-wine">
+        <h2 id="routes-h" className="text-xl font-extrabold text-primary">
           {c.routeH}
         </h2>
-        <div role="tablist" className="flex rounded-full bg-wine/5 p-1">
+        <div role="tablist" className="flex rounded-full bg-primary/5 p-1">
           {(
             [
               ["card", CreditCard, c.card],
@@ -298,7 +298,7 @@ function Routes() {
               onClick={() => setRoute(key)}
               className={cn(
                 "inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm transition-colors",
-                route === key ? "bg-wine text-ivory" : "text-wine-ink hover:bg-wine/5",
+                route === key ? "bg-wine text-ivory" : "text-foreground hover:bg-primary/5",
               )}
             >
               <Icon className="size-4" aria-hidden="true" />
@@ -405,8 +405,8 @@ function Ledger() {
   const { state, dispatch } = useVision();
   const t = totals(state);
   return (
-    <section className="rounded-3xl border border-wine/10 bg-white p-5">
-      <h3 className="text-lg font-bold text-wine">{c.ledgerH}</h3>
+    <section className="rounded-3xl border border-border bg-card p-5">
+      <h3 className="text-lg font-bold text-primary">{c.ledgerH}</h3>
       <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
         {(
           [
@@ -416,7 +416,7 @@ function Ledger() {
           ] as const
         ).map(([v, k]) => (
           <div key={k} className="rounded-xl bg-wine/[0.04] px-2 py-3">
-            <dd className="font-serif text-lg text-wine tabular-nums">{money(v)}</dd>
+            <dd className="font-serif text-lg text-primary tabular-nums">{money(v)}</dd>
             <dt className="text-xs text-muted-foreground">{k}</dt>
           </div>
         ))}
@@ -426,9 +426,9 @@ function Ledger() {
       ) : (
         <ul className="mt-4 max-h-80 space-y-2 overflow-y-auto">
           {state.donations.slice(0, 20).map((d) => (
-            <li key={d.id} className="vision-rise rounded-xl border border-wine/10 p-3 text-sm">
+            <li key={d.id} className="vision-rise rounded-xl border border-border p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-wine">
+                <span className="font-semibold text-primary">
                   {d.donor} · {place(d.target.id)}
                 </span>
                 <span className="font-serif tabular-nums">{money(d.amount)}</span>
@@ -476,7 +476,7 @@ function Stations() {
     s === "live" ? c.live : s === "waiting" ? c.waiting : c.next;
   return (
     <section className="mt-14" aria-labelledby="stations-h">
-      <h2 id="stations-h" className="text-center text-2xl font-extrabold text-wine">
+      <h2 id="stations-h" className="text-center text-2xl font-extrabold text-primary">
         {c.stationsH}
       </h2>
       <ol className="relative mx-auto mt-8 max-w-3xl">
@@ -492,27 +492,27 @@ function Stations() {
               style={{ ["--i" as string]: i }}
               className="stagger-in relative flex gap-5 pb-6 last:pb-0"
             >
-              <span className="relative z-10 grid size-[3.3rem] shrink-0 place-items-center rounded-full bg-white text-wine shadow-[0_10px_24px_-12px_rgb(107_29_46/0.6)] ring-1 ring-wine/10">
+              <span className="relative z-10 grid size-[3.3rem] shrink-0 place-items-center rounded-full bg-card text-primary shadow-[0_10px_24px_-12px_rgb(107_29_46/0.6)] ring-1 ring-border">
                 <Icon className="size-5" aria-hidden="true" />
               </span>
-              <article className="flex-1 rounded-2xl border border-wine/10 bg-white p-5">
+              <article className="flex-1 rounded-2xl border border-border bg-card p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-gold-ink">{tr(m.who)}</p>
+                  <p className="text-xs font-semibold text-bridge-ink">{tr(m.who)}</p>
                   <span
                     className={cn(
                       "rounded-full px-2.5 py-0.5 text-xs font-semibold",
                       m.state === "live" && "bg-[#e6f1ea] text-[#24603f]",
                       m.state === "waiting" && "bg-gold-soft text-wine-ink",
-                      m.state === "next" && "bg-wine/8 text-wine",
+                      m.state === "next" && "bg-primary/8 text-primary",
                     )}
                   >
                     {label(m.state)}
                   </span>
                 </div>
-                <h3 className="mt-1 text-lg font-bold text-wine">{tr(m.title)}</h3>
+                <h3 className="mt-1 text-lg font-bold text-primary">{tr(m.title)}</h3>
                 <p className="mt-1 text-sm leading-7 text-muted-foreground">{tr(m.text)}</p>
-                <p className="mt-3 rounded-xl bg-ivory px-3 py-2 text-xs leading-6">
-                  <span className="font-semibold text-wine">{c.writes}</span> {tr(m.record)}
+                <p className="mt-3 rounded-xl bg-background px-3 py-2 text-xs leading-6">
+                  <span className="font-semibold text-primary">{c.writes}</span> {tr(m.record)}
                 </p>
               </article>
             </li>
@@ -528,16 +528,16 @@ function Guards() {
   const icons = [Fingerprint, ShieldCheck, FileCheck2, FileCheck2, HandCoins, RefreshCcw];
   return (
     <section className="mt-14" aria-labelledby="guards-h">
-      <h2 id="guards-h" className="text-center text-2xl font-extrabold text-wine">
+      <h2 id="guards-h" className="text-center text-2xl font-extrabold text-primary">
         {c.guardsH}
       </h2>
       <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {c.guards.map(([h, text], i) => {
           const Icon = icons[i] ?? ShieldCheck;
           return (
-            <li key={h} className="rounded-2xl border border-wine/10 bg-white p-5">
+            <li key={h} className="rounded-2xl border border-border bg-card p-5">
               <Icon className="size-5 text-gold" aria-hidden="true" />
-              <h3 className="mt-2 font-bold text-wine">{h}</h3>
+              <h3 className="mt-2 font-bold text-primary">{h}</h3>
               <p className="mt-1 text-sm leading-7 text-muted-foreground">{text}</p>
             </li>
           );

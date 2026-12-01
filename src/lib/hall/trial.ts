@@ -412,10 +412,10 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
     completed: "أتمّوا الرحلة",
     held: "جلساتٌ قُبلت",
     planned: (n: string) => `من ${n} مقرّرة`,
-    deliveries: "تسليماتٌ موثّقة",
+    deliveries: "تسليماتٌ (محاكاة)",
     preparing: "قيد التجهيز",
     sponsored: "في كفالتك",
-    withFile: "يتيمًا بملفٍّ موثّق",
+    withFile: "يتيمًا بملفٍّ نموذجيّ",
     fewer: (n: string) => `أقل من ${n}`,
     was: "قبل",
     now: "الآن",
@@ -484,7 +484,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
       hint: "اسحب لتدور حول الدولة · المس عموداً لتختار منطقته",
       label: (region: string, n: string) => `${region} · ${n}`,
     },
-    legend: { enrolled: "في التأهيل", sponsored: "في كفالتك", deliveries: "تسليماتٌ موثّقة" },
+    legend: { enrolled: "في التأهيل", sponsored: "في كفالتك", deliveries: "تسليماتٌ (محاكاة)" },
     support: {
       title: (region: string) => `ادعم ${region}`,
       sub: "اختر نوع الدعم ومقداره. يُسجَّل كما يُسجَّل من خريطة الدعم، ويظهر في «أثري».",
@@ -515,7 +515,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
       kTitle: (money: string, region: string) => `لو تعهّدت بـ ${money} شهرياً عيناً في ${region}`,
       kCount: "يُعدّ التسليم الموثّق وحده",
       kCountSub: "عدد المستفيدين لا يُقيَّد، فلا يُدَّعى هنا",
-      kNow: (region: string, n: string) => `تسليمات ${region} الموثّقة الآن: ${n}`,
+      kNow: (region: string, n: string) => `تسليمات ${region} المحاكاة الآن: ${n}`,
       kNowSub: "في «أثري» ترى تعهّدك يُجهَّز ثم يُسلَّم بمستنده.",
       mTitle: (name: string, money: string) => `لو كفلت ${name} بـ ${money} شهرياً`,
       mCover: (a: string, b: string) => `تغطية حاجته الشهرية: ${a}% ← ${b}%`,
@@ -604,7 +604,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
     screen: {
       map: (name: string) => `${name}: بيانات نموذجية`,
       mapLine: (a: string, b: string, c: string) =>
-        `${a} يتيمًا بملفٍّ موثّق · في التأهيل: ${b} · تسليماتٌ موثّقة: ${c}`,
+        `${a} يتيمًا بملفٍّ نموذجيّ · في التأهيل: ${b} · تسليماتٌ (محاكاة): ${c}`,
       regions: "منطقتا التجربة",
       enter: (name: string) => `المس الشاشة لتدخل ${name}`,
       tracksSub: {
@@ -649,10 +649,10 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
     completed: "Journeys completed",
     held: "Sessions accepted",
     planned: (n: string) => `of ${n} planned`,
-    deliveries: "Documented deliveries",
+    deliveries: "Deliveries (simulated)",
     preparing: "In preparation",
     sponsored: "Sponsored by you",
-    withFile: "children with a verified file",
+    withFile: "children with a sample file",
     fewer: (n: string) => `Fewer than ${n}`,
     was: "Before",
     now: "Now",
@@ -708,7 +708,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
     legend: {
       enrolled: "In qualification",
       sponsored: "Sponsored by you",
-      deliveries: "Documented deliveries",
+      deliveries: "Deliveries (simulated)",
     },
     support: {
       title: (region: string) => `Support ${region}`,
@@ -743,7 +743,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
         `If you pledged ${money} a month in kind in ${region}`,
       kCount: "Only a documented delivery is counted",
       kCountSub: "The number of beneficiaries is not recorded, so it is not claimed here",
-      kNow: (region: string, n: string) => `Documented deliveries in ${region} now: ${n}`,
+      kNow: (region: string, n: string) => `Simulated deliveries in ${region} now: ${n}`,
       kNowSub: "“My impact” shows your pledge being prepared, then delivered with its document.",
       mTitle: (name: string, money: string) => `If you sponsored ${name} with ${money} a month`,
       mCover: (a: string, b: string) => `Monthly need covered: ${a}% → ${b}%`,
@@ -842,7 +842,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
     screen: {
       map: (name: string) => `${name}: sample data`,
       mapLine: (a: string, b: string, c: string) =>
-        `${a} children with a verified file · in qualification: ${b} · documented deliveries: ${c}`,
+        `${a} children with a sample file · in qualification: ${b} · simulated deliveries: ${c}`,
       regions: "The two trial regions",
       enter: (name: string) => `Tap the screen to enter ${name}`,
       tracksSub: {
