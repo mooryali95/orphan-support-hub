@@ -182,7 +182,9 @@ function CyclePage() {
         <div className="mx-auto mt-8 max-w-2xl text-center">
           <div aria-live="polite" key={step.key} className="vision-rise">
             <p className="text-xs text-gold-ink">{c.step(i + 1, CYCLE.length)}</p>
-            <h2 className="mt-1 text-2xl font-extrabold text-wine md:text-3xl">{tr(step.title)}</h2>
+            <h2 className="mt-1 text-2xl font-extrabold text-primary md:text-3xl">
+              {tr(step.title)}
+            </h2>
             <p className="mt-2 leading-8 text-muted-foreground">
               {tr(step.text).replace("{amount}", money(step.support.amount))}
             </p>
@@ -235,14 +237,14 @@ function CyclePage() {
                     aria-hidden="true"
                     className={cn(
                       "block h-1.5 rounded-full transition-all duration-500",
-                      k === i ? "w-8 bg-wine" : k < i ? "w-3 bg-wine/40" : "w-3 bg-wine/15",
+                      k === i ? "w-8 bg-wine" : k < i ? "w-3 bg-primary/40" : "w-3 bg-primary/15",
                     )}
                   />
                 </button>
               </li>
             ))}
           </ol>
-          {i === last && <p className="vision-rise mt-6 font-semibold text-wine">{c.closing}</p>}
+          {i === last && <p className="vision-rise mt-6 font-semibold text-primary">{c.closing}</p>}
         </div>
       </section>
       <div className="mx-auto max-w-3xl px-4 pb-12">
@@ -522,13 +524,13 @@ function Panel({
         "rounded-3xl p-5 transition-[box-shadow,transform] duration-500",
         dark
           ? "bg-[linear-gradient(160deg,#5b1626,var(--color-wine-deep))] text-ivory"
-          : "border border-wine/10 bg-white",
+          : "border border-border bg-card",
         active
           ? "-translate-y-1 shadow-[0_24px_48px_-20px_rgb(107_29_46/0.55)]"
           : "shadow-[0_10px_30px_-20px_rgb(43_11_20/0.35)]",
       )}
     >
-      <h2 className={cn("flex items-center gap-2 text-xl font-extrabold", !dark && "text-wine")}>
+      <h2 className={cn("flex items-center gap-2 text-xl font-extrabold", !dark && "text-primary")}>
         <span
           aria-hidden="true"
           className={cn("size-2 rounded-full", dark ? "bg-gold" : "bg-wine")}
@@ -536,7 +538,7 @@ function Panel({
         {title}
       </h2>
       <p className={cn("mt-0.5 text-xs", dark ? "text-gold-soft" : "text-gold-ink")}>{sees}</p>
-      <div className={cn("mt-4 border-t pt-4", dark ? "border-white/10" : "border-wine/10")}>
+      <div className={cn("mt-4 border-t pt-4", dark ? "border-white/10" : "border-border")}>
         {children}
       </div>
     </section>
@@ -555,7 +557,7 @@ function SupportCard({ i }: { i: number }) {
     >
       <p className="flex items-baseline justify-between gap-3">
         <span className="text-sm">{c.toTirana}</span>
-        <span className="text-2xl text-wine">
+        <span className="text-2xl text-primary">
           <Tally to={s.amount} format={money} />
         </span>
       </p>
@@ -582,7 +584,7 @@ function OpsCard({ i }: { i: number }) {
     >
       <div className="flex items-baseline justify-between">
         <span className="text-sm">{c.sessions}</span>
-        <span dir="ltr" className="font-serif text-2xl text-wine tabular-nums">
+        <span dir="ltr" className="font-serif text-2xl text-primary tabular-nums">
           {o.sessions} / 6
         </span>
       </div>
@@ -592,14 +594,14 @@ function OpsCard({ i }: { i: number }) {
             key={k}
             className={cn(
               "h-1.5 flex-1 rounded-full transition-colors duration-500",
-              k < o.sessions ? "bg-wine" : "bg-wine/10",
+              k < o.sessions ? "bg-wine" : "bg-primary/10",
             )}
           />
         ))}
       </div>
       <div className="mt-4 flex items-baseline justify-between">
         <span className="text-sm">{c.trait}</span>
-        <span className="text-2xl text-wine">
+        <span className="text-2xl text-primary">
           <Tally to={o.trait} decimals={1} />
         </span>
       </div>
@@ -635,7 +637,7 @@ function DecisionCard({ i }: { i: number }) {
         </span>
       </div>
       {d.campaign && (
-        <p className="vision-rise mt-4 rounded-xl bg-ivory px-3 py-2 text-sm font-semibold text-wine">
+        <p className="vision-rise mt-4 rounded-xl bg-background px-3 py-2 text-sm font-semibold text-primary">
           {c.decided}
         </p>
       )}

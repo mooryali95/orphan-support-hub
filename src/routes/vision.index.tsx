@@ -83,7 +83,7 @@ function VisionHub() {
         <div className="relative mx-auto max-w-5xl px-4 py-14 text-center md:py-20">
           <span
             aria-hidden="true"
-            className="vision-rise mx-auto grid size-20 place-items-center rounded-full bg-ivory p-4 shadow-[0_0_0_8px_rgb(201_161_96/0.18)]"
+            className="vision-rise mx-auto grid size-20 place-items-center rounded-full bg-background p-4 shadow-[0_0_0_8px_rgb(201_161_96/0.18)]"
           >
             <KahataynMark compact />
           </span>
@@ -164,7 +164,7 @@ function VisionHub() {
                   "group flex h-full flex-col rounded-3xl p-6 transition-[transform,box-shadow] duration-300 hover:-translate-y-1",
                   l.key === "decision"
                     ? "bg-[linear-gradient(160deg,#5b1626,var(--color-wine-deep))] text-ivory shadow-[0_24px_48px_-24px_rgb(43_11_20/0.7)]"
-                    : "border border-wine/10 bg-white shadow-[0_18px_40px_-28px_rgb(43_11_20/0.5)] hover:shadow-[0_24px_48px_-24px_rgb(43_11_20/0.5)]",
+                    : "border border-border bg-card shadow-[0_18px_40px_-28px_rgb(43_11_20/0.5)] hover:shadow-[0_24px_48px_-24px_rgb(43_11_20/0.5)]",
                 )}
               >
                 <div className="flex items-center justify-between">
@@ -196,7 +196,7 @@ function VisionHub() {
                 <h2
                   className={cn(
                     "mt-1 text-2xl font-extrabold",
-                    l.key !== "decision" && "text-wine",
+                    l.key !== "decision" && "text-primary",
                   )}
                 >
                   {tr(l.title)}
@@ -214,7 +214,7 @@ function VisionHub() {
                     "mt-4 border-t pt-3 text-xs",
                     l.key === "decision"
                       ? "border-white/10 text-gold-soft"
-                      : "border-wine/10 text-gold-ink",
+                      : "border-border text-gold-ink",
                   )}
                 >
                   {tr(l.sees)}
@@ -232,7 +232,7 @@ function VisionHub() {
         </ol>
 
         <div className="mt-10 text-center">
-          <h2 id="vision-live-h" className="text-2xl font-extrabold text-wine md:text-3xl">
+          <h2 id="vision-live-h" className="text-2xl font-extrabold text-primary md:text-3xl">
             {c.liveH}
           </h2>
           <p className="mx-auto mt-2 max-w-2xl text-muted-foreground">{c.liveLead}</p>
@@ -251,16 +251,16 @@ function VisionHub() {
             <Link
               key={to}
               to={to}
-              className="group flex items-center gap-5 rounded-3xl border border-gold/40 bg-white/70 p-6 transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-white"
+              className="group flex items-center gap-5 rounded-3xl border border-gold/40 bg-card/70 p-6 transition-[transform,background-color] duration-300 hover:-translate-y-0.5 hover:bg-card"
             >
               <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-wine text-gold">
                 <Icon className="size-7" aria-hidden="true" />
               </span>
               <span className="flex-1">
-                <span className="block text-lg font-bold text-wine">{h}</span>
+                <span className="block text-lg font-bold text-primary">{h}</span>
                 <span className="mt-0.5 block text-sm text-muted-foreground">{text}</span>
               </span>
-              <span className="text-sm font-semibold text-wine">{c.watch}</span>
+              <span className="text-sm font-semibold text-primary">{c.watch}</span>
             </Link>
           ))}
         </div>

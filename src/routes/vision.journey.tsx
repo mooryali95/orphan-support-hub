@@ -325,10 +325,13 @@ function JourneyPage() {
                 "rounded-3xl border p-5 text-start transition-[background-color,border-color,box-shadow] duration-200 ease-out",
                 on
                   ? "border-gold bg-wine-deep text-ivory shadow-lg shadow-wine/20"
-                  : "border-wine/15 bg-white/70 text-wine-ink hover:border-wine/30",
+                  : "border-border bg-card/70 text-foreground hover:border-border",
               )}
             >
-              <Icon className={cn("size-6", on ? "text-gold" : "text-wine")} aria-hidden="true" />
+              <Icon
+                className={cn("size-6", on ? "text-gold" : "text-primary")}
+                aria-hidden="true"
+              />
               <p className="mt-3 text-lg font-bold">{c.track[key]}</p>
               <p
                 className={cn(
@@ -362,7 +365,7 @@ function JourneyPage() {
               <span
                 className={cn(
                   "sr-only text-xs font-semibold sm:not-sr-only sm:mt-2 sm:block",
-                  i === stage ? "text-wine" : "text-muted-foreground",
+                  i === stage ? "text-primary" : "text-muted-foreground",
                 )}
               >
                 {name}
@@ -398,7 +401,7 @@ function JourneyPage() {
                 setPlaying(false);
                 setStage((s) => Math.min(STAGES - 1, s + 1));
               }}
-              className="inline-flex min-h-12 items-center rounded-full border border-wine/20 px-6 font-semibold text-wine disabled:opacity-50"
+              className="inline-flex min-h-12 items-center rounded-full border border-border px-6 font-semibold text-primary disabled:opacity-50"
             >
               {c.next}
             </button>
@@ -416,7 +419,7 @@ function JourneyPage() {
       </div>
 
       {blocked ? (
-        <p className="mt-6 rounded-3xl border border-dashed border-wine/20 bg-white/60 p-8 text-center text-sm text-muted-foreground">
+        <p className="mt-6 rounded-3xl border border-dashed border-border bg-card/60 p-8 text-center text-sm text-muted-foreground">
           {c.unavailable}
         </p>
       ) : (
@@ -450,8 +453,8 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-3xl border border-wine/10 bg-white/80 p-6 shadow-sm md:p-8">
-      <h3 className="flex items-center gap-2 text-xl font-bold text-wine">
+    <div className="rounded-3xl border border-border bg-card/80 p-6 shadow-sm md:p-8">
+      <h3 className="flex items-center gap-2 text-xl font-bold text-primary">
         <Icon className="size-5 text-gold-ink" aria-hidden="true" />
         {title}
       </h3>
@@ -462,12 +465,12 @@ function Panel({
 
 function Row({ k, v, strong }: { k: string; v: React.ReactNode; strong?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-wine/10 py-3 last:border-0">
+    <div className="flex items-baseline justify-between gap-4 border-b border-border py-3 last:border-0">
       <dt className="text-sm text-muted-foreground">{k}</dt>
       <dd
         className={cn(
           "text-end",
-          strong ? "text-lg font-bold text-wine" : "font-semibold text-wine-ink",
+          strong ? "text-lg font-bold text-primary" : "font-semibold text-foreground",
         )}
       >
         {v}
@@ -523,7 +526,7 @@ function PayStage({ donation }: { donation: VisionState["donations"][number] | u
         <Row
           k={c.status}
           v={
-            <span className="inline-flex items-center gap-1 text-wine">
+            <span className="inline-flex items-center gap-1 text-primary">
               <Check className="size-4 text-gold-ink" aria-hidden="true" />
               {c.settled}
             </span>
@@ -533,7 +536,7 @@ function PayStage({ donation }: { donation: VisionState["donations"][number] | u
       <Link
         to="/vision/receipt/$id"
         params={{ id: donation.id }}
-        className="mt-5 inline-flex min-h-11 items-center rounded-full border border-wine/20 px-5 text-sm font-semibold text-wine"
+        className="mt-5 inline-flex min-h-11 items-center rounded-full border border-border px-5 text-sm font-semibold text-primary"
       >
         {c.receipt}
       </Link>
@@ -560,8 +563,8 @@ function OpsStage({ track, group, child }: { track: Track; group: string; child:
               className={cn(
                 "rounded-2xl border p-3 text-center text-xs font-semibold transition-colors duration-300",
                 i < g.sessionsDone
-                  ? "border-gold bg-gold/15 text-wine"
-                  : "border-wine/10 text-muted-foreground",
+                  ? "border-gold bg-gold/15 text-primary"
+                  : "border-border text-muted-foreground",
               )}
             >
               {c.session(i + 1)}
@@ -572,7 +575,7 @@ function OpsStage({ track, group, child }: { track: Track; group: string; child:
               "col-span-3 rounded-2xl border p-3 text-center text-xs font-semibold transition-colors duration-300 sm:col-span-1",
               g.after !== null
                 ? "border-wine bg-wine text-ivory"
-                : "border-wine/10 text-muted-foreground",
+                : "border-border text-muted-foreground",
             )}
           >
             {c.measure}
@@ -591,19 +594,19 @@ function OpsStage({ track, group, child }: { track: Track; group: string; child:
       <div
         className={cn(
           "mt-5 flex items-center gap-4 rounded-2xl border p-5 transition-colors duration-300",
-          delivered ? "border-gold bg-gold/10" : "border-wine/10",
+          delivered ? "border-gold bg-gold/10" : "border-border",
         )}
       >
         <span
           className={cn(
             "grid size-11 place-items-center rounded-full",
-            delivered ? "bg-wine text-gold" : "bg-wine/10 text-wine",
+            delivered ? "bg-wine text-gold" : "bg-primary/10 text-primary",
           )}
         >
           <Check className="size-5" aria-hidden="true" />
         </span>
         <div>
-          <p className="font-bold text-wine">{c.proof}</p>
+          <p className="font-bold text-primary">{c.proof}</p>
           <p className="text-sm text-muted-foreground">
             {track === "sponsor"
               ? `${place(child)} · ${c.month1}`
@@ -652,7 +655,7 @@ function TraitsStage({
           return (
             <li key={t.key}>
               <div className="flex items-baseline justify-between text-sm">
-                <span className={cn("font-semibold", up ? "text-wine" : "text-wine-ink")}>
+                <span className={cn("font-semibold", up ? "text-primary" : "text-foreground")}>
                   {tr(t.name)}
                 </span>
                 <span className="tabular-nums text-muted-foreground">
@@ -661,18 +664,18 @@ function TraitsStage({
                 </span>
               </div>
               <div className="relative mt-1.5">
-                <Bar pct={(n / 24) * 100} tone={up ? "gold" : "wine"} className="text-wine" />
+                <Bar pct={(n / 24) * 100} tone={up ? "gold" : "wine"} className="text-primary" />
               </div>
             </li>
           );
         })}
       </ul>
       <dl className="mt-6 grid grid-cols-2 gap-3">
-        <div className="rounded-2xl bg-wine/5 p-4">
+        <div className="rounded-2xl bg-primary/5 p-4">
           <dt className="text-xs text-muted-foreground">
             {c.avg} · {c.before}
           </dt>
-          <dd className="mt-1 text-2xl text-wine">
+          <dd className="mt-1 text-2xl text-primary">
             <Tally to={a0} decimals={1} />
           </dd>
         </div>

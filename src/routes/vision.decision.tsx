@@ -659,7 +659,7 @@ function Decide() {
       <Feed layer="decision" limit={5} dark className="mt-6" />
       <Link
         to="/vision/cycle"
-        className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-full bg-ivory px-5 font-semibold text-wine transition-transform active:scale-[0.97]"
+        className="mt-6 inline-flex min-h-10 items-center gap-2 rounded-full bg-background px-5 font-semibold text-primary transition-transform active:scale-[0.97]"
       >
         {c.seeCycle}
         <ArrowLeft className="size-4 ltr:-scale-x-100" aria-hidden="true" />

@@ -211,7 +211,7 @@ export function WhatIf() {
                     <Bar pct={x.after} className="text-ivory" />
                     <span
                       aria-hidden="true"
-                      className="absolute inset-y-0 w-0.5 rounded bg-ivory/80"
+                      className="absolute inset-y-0 w-0.5 rounded bg-background/80"
                       style={{ insetInlineStart: `${Math.min(100, x.before)}%` }}
                     />
                   </span>

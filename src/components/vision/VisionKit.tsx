@@ -95,7 +95,7 @@ export function VisionShell({ children }: { children: ReactNode }) {
     <VisionStoreProvider>
       <LiveToasts />
       <StoryBar />
-      <div className="theme-light min-h-dvh bg-ivory text-foreground">
+      <div className="min-h-dvh bg-background text-foreground">
         <SiteHeader />
         <main id="main" tabIndex={-1}>
           {/* الصف الثاني الوحيد تحت الرأس الموحّد، بأسلوب صفّ التجربة: كريميّ بارتفاع 44px وخطّ ذهبيّ
@@ -103,7 +103,7 @@ export function VisionShell({ children }: { children: ReactNode }) {
           <nav
             aria-label={c.nav}
             data-vision-nav
-            className="sticky z-30 border-b border-wine/10 bg-ivory/95 backdrop-blur print:hidden"
+            className="sticky z-30 border-b border-border bg-background/95 backdrop-blur print:hidden"
             style={{
               viewTransitionName: "vision-nav",
               top: "var(--header-h, 4rem)",
@@ -121,7 +121,7 @@ export function VisionShell({ children }: { children: ReactNode }) {
                     aria-current={on ? "page" : undefined}
                     className={cn(
                       "relative flex h-11 shrink-0 snap-start items-center px-3 text-sm whitespace-nowrap transition-colors",
-                      on ? "font-semibold text-wine" : "text-wine-ink/80 hover:text-wine",
+                      on ? "font-semibold text-primary" : "text-foreground/80 hover:text-primary",
                     )}
                   >
                     {c[tab.key]}
@@ -176,7 +176,7 @@ export function Eyebrow({
     <header className="vision-rise text-center">
       {n && <p className="font-serif text-3xl text-gold-ink">{n}</p>}
       <p className="mt-1 text-sm font-semibold text-gold-ink">{label}</p>
-      <h1 className="mt-2 text-3xl font-extrabold text-wine md:text-5xl">{title}</h1>
+      <h1 className="mt-2 text-3xl font-extrabold text-primary md:text-5xl">{title}</h1>
       {lead && <p className="mx-auto mt-3 max-w-2xl leading-8 text-muted-foreground">{lead}</p>}
     </header>
   );
@@ -228,7 +228,7 @@ export function PlatformFrame({
       <div
         className={cn(
           "flex flex-wrap items-center gap-2 border-b px-4 py-3 md:px-6",
-          dark ? "border-white/10" : "border-wine/10",
+          dark ? "border-white/10" : "border-border",
         )}
       >
         <span className="flex items-center gap-2 font-bold">
@@ -236,7 +236,7 @@ export function PlatformFrame({
             aria-hidden="true"
             className={cn(
               "grid size-8 place-items-center rounded-full p-1.5",
-              dark ? "bg-ivory" : "bg-wine",
+              dark ? "bg-background" : "bg-wine",
             )}
           >
             <KahataynMark compact tone={dark ? "color" : "white"} />
@@ -265,10 +265,10 @@ export function PlatformFrame({
                   active === tab.key
                     ? dark
                       ? "bg-white/12 text-ivory"
-                      : "bg-wine/8 font-semibold text-wine"
+                      : "bg-primary/8 font-semibold text-primary"
                     : dark
                       ? "text-ivory/70 hover:bg-white/8"
-                      : "text-muted-foreground hover:bg-wine/5",
+                      : "text-muted-foreground hover:bg-primary/5",
                 )}
               >
                 {tab.label}

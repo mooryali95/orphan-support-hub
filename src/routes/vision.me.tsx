@@ -251,7 +251,7 @@ function MeBody() {
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 md:py-16">
       {!ready ? (
-        <div className="h-96 animate-pulse rounded-3xl bg-wine/5" />
+        <div className="h-96 animate-pulse rounded-3xl bg-primary/5" />
       ) : persona ? (
         <>
           <PersonaBar persona={persona} />
@@ -275,13 +275,13 @@ function RolePicker() {
   const [name, setName] = useState("");
   return (
     <div className="mt-10">
-      <label className="mx-auto block max-w-sm text-center text-sm font-semibold text-wine-ink">
+      <label className="mx-auto block max-w-sm text-center text-sm font-semibold text-foreground">
         {c.yourName}
         <input
           value={name}
           maxLength={40}
           onChange={(e) => setName(e.target.value)}
-          className="mt-1 min-h-11 w-full rounded-xl border border-wine/15 bg-white px-3 text-center text-base"
+          className="mt-1 min-h-11 w-full rounded-xl border border-border bg-card px-3 text-center text-base"
         />
       </label>
       <ol className="mt-8 grid gap-5 lg:grid-cols-3">
@@ -297,7 +297,7 @@ function RolePicker() {
                   "group flex h-full w-full flex-col rounded-3xl p-7 text-start transition-[transform,box-shadow] duration-300 hover:-translate-y-1 active:scale-[0.99]",
                   dark
                     ? "bg-[linear-gradient(160deg,#5b1626,var(--color-wine-deep))] text-ivory shadow-[0_24px_48px_-24px_rgb(43_11_20/0.7)]"
-                    : "border border-wine/10 bg-white shadow-[0_18px_40px_-28px_rgb(43_11_20/0.5)] hover:shadow-[0_24px_48px_-24px_rgb(43_11_20/0.5)]",
+                    : "border border-border bg-card shadow-[0_18px_40px_-28px_rgb(43_11_20/0.5)] hover:shadow-[0_24px_48px_-24px_rgb(43_11_20/0.5)]",
                 )}
               >
                 <span
@@ -308,7 +308,7 @@ function RolePicker() {
                 >
                   <Icon className="size-7" aria-hidden="true" />
                 </span>
-                <span className={cn("mt-5 text-2xl font-extrabold", !dark && "text-wine")}>
+                <span className={cn("mt-5 text-2xl font-extrabold", !dark && "text-primary")}>
                   {c.roles[r].name}
                 </span>
                 <span
@@ -410,8 +410,8 @@ function Supporter({ name }: { name: string }) {
             [groups.filter((g) => g.after !== null).length, c.myMeasured, false],
           ] as const
         ).map(([n, label, isMoney]) => (
-          <div key={label} className="rounded-2xl border border-wine/10 bg-white p-5">
-            <dd className="font-serif text-3xl text-wine tabular-nums">
+          <div key={label} className="rounded-2xl border border-border bg-card p-5">
+            <dd className="font-serif text-3xl text-primary tabular-nums">
               {isMoney ? money(n) : <Tally to={n} />}
             </dd>
             <dt className="mt-1 text-xs text-muted-foreground">{label}</dt>
@@ -420,19 +420,19 @@ function Supporter({ name }: { name: string }) {
       </dl>
 
       <section aria-labelledby="files-h">
-        <h2 id="files-h" className="text-2xl font-extrabold text-wine">
+        <h2 id="files-h" className="text-2xl font-extrabold text-primary">
           {c.filesH}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">{c.filesLead}</p>
         {kids.length === 0 ? (
-          <p className="mt-4 rounded-2xl border border-dashed border-wine/20 bg-white/60 p-6 text-center text-sm text-muted-foreground">
+          <p className="mt-4 rounded-2xl border border-dashed border-border bg-card/60 p-6 text-center text-sm text-muted-foreground">
             {c.noFiles}
           </p>
         ) : (
           <div className="mt-4 space-y-6">
             {groups.map((g) => (
               <div key={g.id}>
-                <h3 className="flex flex-wrap items-center gap-2 text-sm font-bold text-wine">
+                <h3 className="flex flex-wrap items-center gap-2 text-sm font-bold text-primary">
                   <Users className="size-4" aria-hidden="true" />
                   {place(g.id)}
                   <StageChip stage={stageOf(g)} />
@@ -452,14 +452,14 @@ function Supporter({ name }: { name: string }) {
 
       {waiting.length > 0 && (
         <section aria-labelledby="wait-h">
-          <h2 id="wait-h" className="text-lg font-bold text-wine">
+          <h2 id="wait-h" className="text-lg font-bold text-primary">
             {c.waitingH}
           </h2>
           <ul className="mt-3 grid gap-3 md:grid-cols-3">
             {waiting.map((g) => (
-              <li key={g.id} className="rounded-2xl border border-wine/10 bg-white p-4">
-                <p className="font-semibold text-wine">{place(g.id)}</p>
-                <Bar pct={(g.funded / groupCostOf(g)) * 100} className="mt-3 text-wine" />
+              <li key={g.id} className="rounded-2xl border border-border bg-card p-4">
+                <p className="font-semibold text-primary">{place(g.id)}</p>
+                <Bar pct={(g.funded / groupCostOf(g)) * 100} className="mt-3 text-primary" />
                 <p className="mt-1 text-xs text-muted-foreground">
                   {money(g.funded)} / {money(groupCostOf(g))}
                 </p>
@@ -471,11 +471,11 @@ function Supporter({ name }: { name: string }) {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
-          <h2 className="mb-3 text-lg font-bold text-wine">{c.giveH}</h2>
+          <h2 className="mb-3 text-lg font-bold text-primary">{c.giveH}</h2>
           <DonateForm fixedDonor={name} defaultTarget={waiting[0]?.id ?? "tirana"} />
         </div>
-        <section aria-labelledby="rec-h" className="rounded-3xl border border-wine/10 bg-white p-5">
-          <h2 id="rec-h" className="flex items-center gap-2 text-lg font-bold text-wine">
+        <section aria-labelledby="rec-h" className="rounded-3xl border border-border bg-card p-5">
+          <h2 id="rec-h" className="flex items-center gap-2 text-lg font-bold text-primary">
             <Receipt className="size-5" aria-hidden="true" />
             {c.receiptsH}
           </h2>
@@ -529,7 +529,7 @@ function StageChip({ stage }: { stage: Stage }) {
         stage === "measured"
           ? "bg-gold-soft text-wine-ink"
           : stage === "waiting"
-            ? "bg-wine/5 text-muted-foreground"
+            ? "bg-primary/5 text-muted-foreground"
             : "bg-wine text-ivory",
       )}
     >
@@ -545,7 +545,7 @@ function ChildCard({ child, onOpen }: { child: DemoChild; onOpen: () => void }) 
     <button
       type="button"
       onClick={onOpen}
-      className="group flex w-full flex-col items-center rounded-2xl border border-wine/10 bg-white p-4 text-center transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-18px_rgb(43_11_20/0.5)] active:scale-[0.98]"
+      className="group flex w-full flex-col items-center rounded-2xl border border-border bg-card p-4 text-center transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-18px_rgb(43_11_20/0.5)] active:scale-[0.98]"
     >
       <span
         aria-hidden="true"
@@ -555,13 +555,16 @@ function ChildCard({ child, onOpen }: { child: DemoChild; onOpen: () => void }) 
           .replace(/[«»“”.\s]/g, "")
           .slice(0, 2)}
       </span>
-      <span className="mt-2 font-bold text-wine">{tr(child.pseudonym)}</span>
+      <span className="mt-2 font-bold text-primary">{tr(child.pseudonym)}</span>
       <span className="text-xs text-muted-foreground">{c.age(child.age)}</span>
       <span className="mt-2 flex w-full gap-0.5" aria-hidden="true">
         {Array.from({ length: SESSIONS_PER_CYCLE }, (_, k) => (
           <i
             key={k}
-            className={cn("h-1 flex-1 rounded-full", k < child.sessions ? "bg-wine" : "bg-wine/10")}
+            className={cn(
+              "h-1 flex-1 rounded-full",
+              k < child.sessions ? "bg-wine" : "bg-primary/10",
+            )}
           />
         ))}
       </span>
@@ -584,12 +587,12 @@ function ChildSheet({ child, onClose }: { child: DemoChild | null; onClose: () =
     : [];
   return (
     <Sheet open={!!child} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="theme-light w-full overflow-y-auto bg-ivory sm:max-w-md">
+      <SheetContent className="w-full overflow-y-auto bg-background sm:max-w-md">
         {child && (
           <>
             <SheetHeader>
               <p className="text-xs font-semibold text-gold-ink">{c.file}</p>
-              <SheetTitle className="text-2xl font-extrabold text-wine">
+              <SheetTitle className="text-2xl font-extrabold text-primary">
                 {tr(child.pseudonym)}
               </SheetTitle>
               <SheetDescription>
@@ -601,19 +604,19 @@ function ChildSheet({ child, onClose }: { child: DemoChild | null; onClose: () =
             </SheetHeader>
             <div className="space-y-5 px-4 pb-8">
               <dl className="grid grid-cols-2 gap-3 text-sm">
-                <div className="rounded-xl bg-white p-3">
+                <div className="rounded-xl bg-card p-3">
                   <dt className="text-xs text-muted-foreground">{c.groupOf}</dt>
                   <dd className="font-semibold">{place(child.group)}</dd>
                 </div>
-                <div className="rounded-xl bg-white p-3">
+                <div className="rounded-xl bg-card p-3">
                   <dt className="text-xs text-muted-foreground">{c.sessions}</dt>
-                  <dd dir="ltr" className="font-serif text-lg text-wine tabular-nums">
+                  <dd dir="ltr" className="font-serif text-lg text-primary tabular-nums">
                     {child.sessions} / {SESSIONS_PER_CYCLE}
                   </dd>
                 </div>
               </dl>
-              <section className="rounded-2xl bg-white p-4">
-                <h3 className="text-sm font-bold text-wine">{c.trait}</h3>
+              <section className="rounded-2xl bg-card p-4">
+                <h3 className="text-sm font-bold text-primary">{c.trait}</h3>
                 <div className="mt-3 space-y-2 text-sm">
                   <TraitRow label={c.before} v={child.before} />
                   {child.after !== null ? (
@@ -623,14 +626,14 @@ function ChildSheet({ child, onClose }: { child: DemoChild | null; onClose: () =
                   )}
                 </div>
                 {child.after !== null && (
-                  <p className="mt-3 text-sm font-semibold text-wine">
+                  <p className="mt-3 text-sm font-semibold text-primary">
                     {num(child.before, { maximumFractionDigits: 1 })} ←{" "}
                     {num(child.after, { maximumFractionDigits: 1 })}
                   </p>
                 )}
               </section>
               <section>
-                <h3 className="text-sm font-bold text-wine">{c.journey}</h3>
+                <h3 className="text-sm font-bold text-primary">{c.journey}</h3>
                 <ol className="mt-3 space-y-2">
                   {c.steps.map((s, i) => (
                     <li key={s} className="flex items-center gap-3 text-sm">
@@ -640,7 +643,7 @@ function ChildSheet({ child, onClose }: { child: DemoChild | null; onClose: () =
                           "grid size-6 place-items-center rounded-full text-xs",
                           stepDone[i]
                             ? "bg-wine text-ivory"
-                            : "border border-wine/20 text-muted-foreground",
+                            : "border border-border text-muted-foreground",
                         )}
                       >
                         {i + 1}
@@ -669,7 +672,7 @@ function TraitRow({ label, v, strong }: { label: string; v: number; strong?: boo
   return (
     <div className="grid grid-cols-[3rem_1fr_2.5rem] items-center gap-2">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <Bar pct={(v / 25) * 100} tone={strong ? "gold" : "wine"} className="text-wine" />
+      <Bar pct={(v / 25) * 100} tone={strong ? "gold" : "wine"} className="text-primary" />
       <span className="text-end font-serif tabular-nums">
         {num(v, { maximumFractionDigits: 1 })}
       </span>
@@ -690,7 +693,7 @@ function Supervisor() {
   return (
     <div className="mt-6 space-y-6">
       <div>
-        <h2 className="text-2xl font-extrabold text-wine">{c.supH}</h2>
+        <h2 className="text-2xl font-extrabold text-primary">{c.supH}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{c.supLead}</p>
       </div>
       {mine.map((g) => (
@@ -735,9 +738,9 @@ function SupGroup({
   const c = useCopy(COPY);
   const st = stageOf(g);
   return (
-    <section id={g.id} className="scroll-mt-40 rounded-3xl border border-wine/10 bg-white p-5">
+    <section id={g.id} className="scroll-mt-40 rounded-3xl border border-border bg-card p-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="text-lg font-bold text-wine">{title}</h3>
+        <h3 className="text-lg font-bold text-primary">{title}</h3>
         <StageChip stage={st} />
         {concept && <span className="text-xs text-muted-foreground">«{concept}»</span>}
         <span className="ms-auto">
@@ -768,7 +771,7 @@ function SupGroup({
             key={k}
             className={cn(
               "h-1.5 flex-1 rounded-full transition-colors duration-500",
-              k < g.sessionsDone ? "bg-wine" : "bg-wine/10",
+              k < g.sessionsDone ? "bg-wine" : "bg-primary/10",
             )}
           />
         ))}
@@ -828,7 +831,7 @@ function Decider() {
         </ul>
       </section>
       <section>
-        <h2 className="text-lg font-bold text-wine">{c.recsH}</h2>
+        <h2 className="text-lg font-bold text-primary">{c.recsH}</h2>
         {recs.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">{c.noRecs}</p>
         ) : (
@@ -836,10 +839,10 @@ function Decider() {
             {recs.map((r) => (
               <li
                 key={r.key}
-                className="vision-rise flex flex-col rounded-2xl border border-gold/40 bg-white p-5"
+                className="vision-rise flex flex-col rounded-2xl border border-gold/40 bg-card p-5"
               >
                 <p className="text-xs font-semibold text-gold-ink">{c.recKind[r.kind]}</p>
-                <p className="mt-1 flex-1 font-bold text-wine">
+                <p className="mt-1 flex-1 font-bold text-primary">
                   {r.kind === "fundGroup" && r.group ? place(r.group) : place(r.city)} ·{" "}
                   {money(r.amount ?? 0)}
                 </p>

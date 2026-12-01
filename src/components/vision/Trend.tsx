@@ -40,7 +40,7 @@ export function Trend({
   const area = `${d} L${x(points.length - 1)},${H - P.b} L${x(0)},${H - P.b} Z`;
   const last = points.length - 1;
   const at = hover ?? last;
-  const ink = dark ? "text-ivory" : "text-wine";
+  const ink = dark ? "text-ivory" : "text-primary";
 
   const pick = (clientX: number, el: SVGSVGElement) => {
     const r = el.getBoundingClientRect();
@@ -53,11 +53,11 @@ export function Trend({
     <figure
       className={cn(
         "rounded-2xl p-4",
-        dark ? "border border-white/10 bg-white/[0.03]" : "border border-wine/10 bg-white",
+        dark ? "border border-white/10 bg-white/[0.03]" : "border border-border bg-card",
       )}
     >
       <figcaption className="flex items-baseline justify-between gap-3">
-        <span className={cn("text-sm font-semibold", dark ? "text-ivory/85" : "text-wine")}>
+        <span className={cn("text-sm font-semibold", dark ? "text-ivory/85" : "text-primary")}>
           {title}
         </span>
         <span

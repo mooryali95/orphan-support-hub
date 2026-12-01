@@ -168,7 +168,7 @@ export function ImpactCard({
   return (
     <section
       aria-labelledby="impact-h"
-      className="grid items-center gap-6 rounded-3xl border border-gold/40 bg-white p-5 md:grid-cols-[18rem_1fr]"
+      className="grid items-center gap-6 rounded-3xl border border-gold/40 bg-card p-5 md:grid-cols-[18rem_1fr]"
     >
       <canvas
         ref={ref}
@@ -179,7 +179,7 @@ export function ImpactCard({
         className="aspect-square w-full rounded-2xl shadow-[0_18px_40px_-20px_rgb(43_11_20/0.6)]"
       />
       <div>
-        <h2 id="impact-h" className="text-xl font-extrabold text-wine">
+        <h2 id="impact-h" className="text-xl font-extrabold text-primary">
           {c.h}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">{c.lead}</p>
@@ -197,7 +197,7 @@ export function ImpactCard({
             <button
               type="button"
               onClick={() => void share()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-wine/20 px-5 font-semibold text-wine active:scale-[0.97]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-5 font-semibold text-primary active:scale-[0.97]"
             >
               <Share2 className="size-4" aria-hidden="true" />
               {c.share}
