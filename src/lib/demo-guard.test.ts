@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DemoCode } from "@/components/DemoCode";
 import { TrustLine } from "@/components/brand/TrustLine";
@@ -111,7 +111,9 @@ describe("demo honesty guard", () => {
       "src/routes/try.decider.lazy.tsx",
       "src/lib/hall/trial.ts",
     ];
-    for (const f of trialSources) expect(readFileSync(f, "utf8")).not.toMatch(banned);
+    // the trial files leave with the trial (`npm run trial:remove`); what remains is still checked
+    for (const f of trialSources.filter((f) => existsSync(f)))
+      expect(readFileSync(f, "utf8")).not.toMatch(banned);
     // shared screens switch to their sample wording in the trial
     for (const [f, key] of [
       ["src/components/donor/DonorReport.tsx", "demo ? c.deliveredSample"],
