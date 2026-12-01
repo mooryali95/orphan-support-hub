@@ -39,6 +39,7 @@ import { Route as LegalPrivacyRouteImport } from './routes/legal.privacy'
 import { Route as LegalTermsRouteImport } from './routes/legal.terms'
 import { Route as OrphansIndexRouteImport } from './routes/orphans.index'
 import { Route as OrphansOrphanIdRouteImport } from './routes/orphans.$orphanId'
+import { Route as SupportThanksRouteImport } from './routes/support_.thanks'
 import { Route as TryIndexRouteImport } from './routes/try.index'
 import { Route as TryChildIdRouteImport } from './routes/try.$childId'
 import { Route as TryAccountRouteImport } from './routes/try.account'
@@ -251,6 +252,11 @@ const OrphansIndexRoute = OrphansIndexRouteImport.update({
 const OrphansOrphanIdRoute = OrphansOrphanIdRouteImport.update({
   id: '/orphans/$orphanId',
   path: '/orphans/$orphanId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportThanksRoute = SupportThanksRouteImport.update({
+  id: '/support_/thanks',
+  path: '/support/thanks',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TryIndexRoute = TryIndexRouteImport.update({
@@ -622,6 +628,7 @@ export interface FileRoutesByFullPath {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/orphans/$orphanId': typeof OrphansOrphanIdRoute
+  '/support/thanks': typeof SupportThanksRoute
   '/try/$childId': typeof TryChildIdRoute
   '/try/account': typeof TryAccountRoute
   '/try/admin': typeof TryAdminRoute
@@ -715,6 +722,7 @@ export interface FileRoutesByTo {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/orphans/$orphanId': typeof OrphansOrphanIdRoute
+  '/support/thanks': typeof SupportThanksRoute
   '/try/$childId': typeof TryChildIdRoute
   '/try/account': typeof TryAccountRoute
   '/try/admin': typeof TryAdminRoute
@@ -811,6 +819,7 @@ export interface FileRoutesById {
   '/legal/privacy': typeof LegalPrivacyRoute
   '/legal/terms': typeof LegalTermsRoute
   '/orphans/$orphanId': typeof OrphansOrphanIdRoute
+  '/support_/thanks': typeof SupportThanksRoute
   '/try/$childId': typeof TryChildIdRoute
   '/try/account': typeof TryAccountRoute
   '/try/admin': typeof TryAdminRoute
@@ -907,6 +916,7 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/terms'
     | '/orphans/$orphanId'
+    | '/support/thanks'
     | '/try/$childId'
     | '/try/account'
     | '/try/admin'
@@ -1000,6 +1010,7 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/terms'
     | '/orphans/$orphanId'
+    | '/support/thanks'
     | '/try/$childId'
     | '/try/account'
     | '/try/admin'
@@ -1095,6 +1106,7 @@ export interface FileRouteTypes {
     | '/legal/privacy'
     | '/legal/terms'
     | '/orphans/$orphanId'
+    | '/support_/thanks'
     | '/try/$childId'
     | '/try/account'
     | '/try/admin'
@@ -1182,6 +1194,7 @@ export interface RootRouteChildren {
   LegalPrivacyRoute: typeof LegalPrivacyRoute
   LegalTermsRoute: typeof LegalTermsRoute
   OrphansOrphanIdRoute: typeof OrphansOrphanIdRoute
+  SupportThanksRoute: typeof SupportThanksRoute
   VisionCycleRoute: typeof VisionCycleRoute
   VisionDecisionRoute: typeof VisionDecisionRoute
   VisionHallRoute: typeof VisionHallRoute
@@ -1419,6 +1432,13 @@ declare module '@tanstack/react-router' {
       path: '/orphans/$orphanId'
       fullPath: '/orphans/$orphanId'
       preLoaderRoute: typeof OrphansOrphanIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support_/thanks': {
+      id: '/support_/thanks'
+      path: '/support/thanks'
+      fullPath: '/support/thanks'
+      preLoaderRoute: typeof SupportThanksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/try/': {
@@ -2008,6 +2028,7 @@ const rootRouteChildren: RootRouteChildren = {
   LegalPrivacyRoute: LegalPrivacyRoute,
   LegalTermsRoute: LegalTermsRoute,
   OrphansOrphanIdRoute: OrphansOrphanIdRoute,
+  SupportThanksRoute: SupportThanksRoute,
   VisionCycleRoute: VisionCycleRoute,
   VisionDecisionRoute: VisionDecisionRoute,
   VisionHallRoute: VisionHallRoute,

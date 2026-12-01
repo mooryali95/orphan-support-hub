@@ -1,0 +1,411 @@
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Loader2, ShieldCheck } from "lucide-react";
+
+import { CelebrateMark } from "@/components/kit/Celebrate";
+import { PledgeReceipt } from "@/components/support/PledgeReceipt";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { brandFor, pageTitle } from "@/config/brand";
+import { useGivingCopy } from "@/config/giving-tracks";
+import { claimStorageKey, tokenFromHash } from "@/lib/claim-token";
+import { countryName } from "@/lib/countries";
+import { formatMoney } from "@/lib/format";
+import { claimGuestSupport } from "@/lib/guest-claim.functions";
+import {
+  getGuestReceipt,
+  sendGuestClaimCode,
+  verifyGuestClaimCode,
+  type GuestReceipt,
+} from "@/lib/guest-checkout.functions";
+import { searchUuid } from "@/lib/search-params";
+import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
+
+const HEAD = defineCopy("routes/support.thanks.head", {
+  ar: { title: "وصل دعمك" },
+  en: { title: "Your support arrived" },
+});
+
+const COPY = defineCopy("routes/support.thanks", {
+  ar: {
+    thanks: "وصل دعمك، جزاك الله خيراً.",
+    confirming: "نؤكّد دفعتك…",
+    slow: "يتأخّر التأكيد أحياناً. يصلك إيصال الدفع على بريدك، ويمكنك تحديث هذه الصفحة بعد قليل.",
+    noToken: "يصلك إيصال الدفع على بريدك من صفحة الدفع.",
+    amount: "المبلغ",
+    place: "الوجهة",
+    kind: "نوع الدعم",
+    receipt: "رقم الإيصال",
+    claimTitle: "سجّل لترى أثرك",
+    claimLead: "تقارير من الميدان، وإيصالاتك، وإدارة دعمك في مكان واحد.",
+    sendCode: (to: string) => `أرسل رمز الدخول إلى ${to}`,
+    noPassword: "لا حاجة لكلمة مرور.",
+    later: "لاحقاً",
+    laterNote: "يمكنك العودة إلى هذه الصفحة من هذا المتصفّح لتربط دعمك.",
+    codeLabel: "الرمز الذي وصلك",
+    codeSent: (to: string) => `أرسلنا رمزاً إلى ${to}.`,
+    verify: "تحقّق واربط دعمي",
+    resend: "أرسل الرمز مرّة أخرى",
+    linkMine: "اربط هذا الدعم بحسابي",
+    linked: "ربطنا دعمك بحسابك.",
+    security: (brand: string) => `رُبط دعمك بحساب على ${brand}. إن لم تكن أنت فتواصل معنا.`,
+    toImpact: "شاهد أثرك",
+    alreadyLinked: "رُبط هذا الدعم بحساب.",
+    refunded: "رُدّت هذه الدفعة.",
+    cancelled: "لم تكتمل هذه الدفعة.",
+    disputed: "هذه الدفعة قيد المراجعة لدى مزوّد الدفع.",
+    failed: "تعذّر ذلك. حاول بعد قليل.",
+    another: "دعمٌ آخر",
+  },
+  en: {
+    thanks: "Your support arrived. Thank you.",
+    confirming: "Confirming your payment…",
+    slow: "Confirmation sometimes takes a moment. Your payment receipt is on its way by email, and you can refresh this page shortly.",
+    noToken: "Your payment receipt is sent to your email from the checkout page.",
+    amount: "Amount",
+    place: "Destination",
+    kind: "Kind of support",
+    receipt: "Receipt number",
+    claimTitle: "Sign up to see your impact",
+    claimLead: "Field reports, your receipts, and managing your support in one place.",
+    sendCode: (to: string) => `Send a sign-in code to ${to}`,
+    noPassword: "No password needed.",
+    later: "Later",
+    laterNote: "You can come back to this page from this browser to link your support.",
+    codeLabel: "The code you received",
+    codeSent: (to: string) => `We sent a code to ${to}.`,
+    verify: "Verify and link my support",
+    resend: "Send the code again",
+    linkMine: "Link this support to my account",
+    linked: "Your support is linked to your account.",
+    security: (brand: string) =>
+      `Your support was linked to an account on ${brand}. If this wasn't you, contact us.`,
+    toImpact: "See your impact",
+    alreadyLinked: "This support is linked to an account.",
+    refunded: "This payment was refunded.",
+    cancelled: "This payment wasn't completed.",
+    disputed: "This payment is under review with the payment provider.",
+    failed: "That didn't work. Try again shortly.",
+    another: "Support again",
+  },
+});
+
+export const Route = createFileRoute("/support_/thanks")({
+  validateSearch: (raw: Record<string, unknown>): { g?: string } => {
+    const g = searchUuid(raw["g"]);
+    return g ? { g } : {};
+  },
+  head: ({ match }) => {
+    const l = match.context.locale ?? "ar";
+    return {
+      meta: [
+        { title: pageTitle(copyOf(HEAD, l).title, false, l) },
+        { name: "robots", content: "noindex" },
+        // the claim token lives in the fragment; nothing from this page leaks via Referer
+        { name: "referrer", content: "no-referrer" },
+      ],
+    };
+  },
+  component: GuestThanks,
+});
+
+const POLL_MS = 3000;
+const POLL_LIMIT_MS = 60_000;
+
+function readToken(guestId: string): string | null {
+  const fromHash = tokenFromHash(window.location.hash);
+  // the token leaves the address bar as soon as it is read
+  if (window.location.hash) {
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+  try {
+    if (fromHash) window.sessionStorage.setItem(claimStorageKey(guestId), fromHash);
+    return fromHash ?? window.sessionStorage.getItem(claimStorageKey(guestId));
+  } catch {
+    return fromHash;
+  }
+}
+
+function forgetToken(guestId: string) {
+  try {
+    window.sessionStorage.removeItem(claimStorageKey(guestId));
+  } catch {
+    // blocked storage: nothing was kept
+  }
+}
+
+/**
+ * صفحة الشكر للدفع بلا حساب. الدفع لا يُعدّ مكتملاً بالعودة إلى هنا بل
+ * بإشعار المزوّد، فإن سبقته الصفحة انتظرت دقيقةً تسأل. وما يُعرض: المبلغ
+ * والوجهة ورقم الإيصال، بلا اسم طفلٍ ولا بريدٍ كامل.
+ */
+function GuestThanks() {
+  const { g: guestId } = Route.useSearch();
+  const t = useCopy(COPY);
+  const locale = useLocale();
+  const g = useGivingCopy();
+  const [signedIn, setSignedIn] = useState(false);
+  const fetchReceipt = useServerFn(getGuestReceipt);
+  const sendCode = useServerFn(sendGuestClaimCode);
+  const verifyCode = useServerFn(verifyGuestClaimCode);
+  const claim = useServerFn(claimGuestSupport);
+
+  const [token, setToken] = useState<string | null | undefined>(undefined);
+  const [receipt, setReceipt] = useState<GuestReceipt | null>(null);
+  const [slow, setSlow] = useState(false);
+  const [stage, setStage] = useState<"offer" | "code" | "later" | "linked">("offer");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const started = useRef(Date.now());
+  const alertRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    setToken(guestId ? readToken(guestId) : null);
+    // the auth client loads on demand: this page stays off the shared entry's graph
+    void import("@/integrations/supabase/client")
+      .then(({ supabase }) => supabase.auth.getSession())
+      .then(({ data }) => setSignedIn(Boolean(data.session)))
+      .catch(() => setSignedIn(false));
+  }, [guestId]);
+
+  const load = useCallback(async () => {
+    if (!guestId || !token) return null;
+    const res = await fetchReceipt({ data: { guestId, token } }).catch(() => null);
+    const next = res?.ok ? res.receipt : null;
+    setReceipt(next);
+    return next;
+  }, [guestId, token, fetchReceipt]);
+
+  useEffect(() => {
+    if (!token) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let alive = true;
+    const tick = async () => {
+      const r = await load();
+      if (!alive) return;
+      if (r?.status === "pending_payment" || !r) {
+        if (Date.now() - started.current < POLL_LIMIT_MS) timer = setTimeout(tick, POLL_MS);
+        else setSlow(true);
+      }
+    };
+    void tick();
+    return () => {
+      alive = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [token, load]);
+
+  useEffect(() => {
+    if (error) alertRef.current?.focus();
+  }, [error]);
+
+  async function run(step: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await step();
+    } catch {
+      setError(t.failed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const linkNow = () =>
+    run(async () => {
+      if (!token || !guestId) return;
+      const res = await claim({ data: { token } });
+      if (!res.ok) return setError(res.error);
+      forgetToken(guestId);
+      setStage("linked");
+      void load();
+    });
+
+  const requestCode = () =>
+    run(async () => {
+      if (!token) return;
+      const res = await sendCode({ data: { token } });
+      if (!res.ok) return setError(res.error);
+      setStage("code");
+    });
+
+  const verifyAndLink = () =>
+    run(async () => {
+      if (!token || !guestId) return;
+      const res = await verifyCode({ data: { token, code: code.trim() } });
+      if (!res.ok) return setError(res.error);
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { error: sessionError } = await supabase.auth.setSession(res.session);
+      if (sessionError) return setError(t.failed);
+      const linked = await claim({ data: { token } });
+      if (!linked.ok) return setError(linked.error);
+      forgetToken(guestId);
+      setStage("linked");
+      void load();
+    });
+
+  const hint = receipt?.email_hint ?? "";
+  const pending = token && (!receipt || receipt.status === "pending_payment");
+
+  return (
+    <main id="main" className="mx-auto max-w-md px-4 py-10">
+      <div className="text-center">
+        <CelebrateMark className="mx-auto size-12" />
+        <h1 className="celebrate-text mt-3 font-serif text-2xl font-bold text-primary text-balance">
+          {t.thanks}
+        </h1>
+      </div>
+
+      {token === null && (
+        <p className="mt-4 text-center text-sm leading-7 text-muted-foreground">{t.noToken}</p>
+      )}
+
+      {pending && (
+        <div role="status" className="mt-6 text-center text-sm leading-7 text-muted-foreground">
+          {slow ? (
+            <p>{t.slow}</p>
+          ) : (
+            <p className="inline-flex items-center gap-2">
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              {t.confirming}
+            </p>
+          )}
+        </div>
+      )}
+
+      {receipt && receipt.status !== "pending_payment" && (
+        <PledgeReceipt
+          className="mt-6"
+          rows={[
+            [t.amount, formatMoney(receipt.amount, receipt.currency, locale)],
+            [t.place, countryName(receipt.country, locale)],
+            [t.kind, g.tracks[receipt.support_kind].name],
+            ...(receipt.receipt_no ? [[t.receipt, receipt.receipt_no] as [string, string]] : []),
+          ]}
+          at={receipt.paid_at ? new Date(receipt.paid_at) : null}
+        />
+      )}
+
+      {receipt?.status === "refunded" && <StatusLine text={t.refunded} />}
+      {receipt?.status === "cancelled" && <StatusLine text={t.cancelled} />}
+      {receipt?.status === "disputed" && <StatusLine text={t.disputed} />}
+      {receipt?.status === "claimed" && stage !== "linked" && <StatusLine text={t.alreadyLinked} />}
+
+      {stage === "linked" && (
+        <section className="mt-6 rounded-xl border bg-card p-5 text-center" aria-live="polite">
+          <p className="font-bold">{t.linked}</p>
+          <p className="mt-3 inline-flex items-start gap-2 text-start text-sm leading-6 text-muted-foreground">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            {t.security(brandFor(locale).name)}
+          </p>
+          <Button asChild size="lg" className="mt-4 w-full">
+            <Link to="/workspaces">{t.toImpact}</Link>
+          </Button>
+        </section>
+      )}
+
+      {receipt?.claimable && stage !== "linked" && stage !== "later" && (
+        <section
+          aria-labelledby="claim-title"
+          className="mt-6 rounded-xl border bg-card p-5"
+          data-guest-claim
+        >
+          <h2 id="claim-title" className="font-serif text-lg font-bold">
+            {t.claimTitle}
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">{t.claimLead}</p>
+
+          {signedIn ? (
+            <Button size="lg" className="mt-4 w-full" disabled={busy} onClick={linkNow}>
+              {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+              {t.linkMine}
+            </Button>
+          ) : stage === "code" ? (
+            <form
+              className="mt-4 space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void verifyAndLink();
+              }}
+            >
+              <p className="text-sm leading-6">{t.codeSent(hint)}</p>
+              <label htmlFor="claim-code" className="block text-sm font-bold">
+                {t.codeLabel}
+              </label>
+              <Input
+                id="claim-code"
+                dir="ltr"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6,8}"
+                maxLength={8}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                className="text-center text-lg tracking-widest tabular-nums"
+              />
+              <Button type="submit" size="lg" className="w-full" disabled={busy || code.length < 6}>
+                {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                {t.verify}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full"
+                onClick={requestCode}
+                disabled={busy}
+              >
+                {t.resend}
+              </Button>
+            </form>
+          ) : (
+            <div className="mt-4 space-y-2">
+              <Button
+                size="lg"
+                className="min-h-12 w-full whitespace-normal"
+                disabled={busy}
+                onClick={requestCode}
+              >
+                {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                <span dir="auto">{t.sendCode(hint)}</span>
+              </Button>
+              <p className="text-center text-xs text-muted-foreground">{t.noPassword}</p>
+              <Button variant="ghost" className="w-full" onClick={() => setStage("later")}>
+                {t.later}
+              </Button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {stage === "later" && (
+        <p className="mt-6 text-center text-sm leading-6 text-muted-foreground">{t.laterNote}</p>
+      )}
+
+      {error && (
+        <p
+          ref={alertRef}
+          role="alert"
+          tabIndex={-1}
+          className="mt-4 text-center text-sm text-destructive outline-none"
+        >
+          {error}
+        </p>
+      )}
+
+      <div className="mt-6 text-center">
+        <Link
+          to="/support"
+          className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
+        >
+          {t.another}
+        </Link>
+      </div>
+    </main>
+  );
+}
+
+function StatusLine({ text }: { text: string }) {
+  return <p className="mt-4 text-center text-sm leading-6 text-muted-foreground">{text}</p>;
+}

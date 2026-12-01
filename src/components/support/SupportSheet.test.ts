@@ -8,6 +8,7 @@ const { submit } = vi.hoisted(() => ({ submit: vi.fn(async () => ({ ok: true }))
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => submit }));
 vi.mock("@tanstack/react-router", () => ({ Link: "a" }));
 vi.mock("@/lib/support.functions", () => ({ createPledge: vi.fn() }));
+vi.mock("@/lib/guest-checkout.functions", () => ({ startGuestCheckout: vi.fn() }));
 vi.mock("@/components/auth/AuthDialog", () => ({ AuthDialog: () => null }));
 vi.mock("@/components/SupporterModeGate", () => ({
   SupporterModeGate: ({ children }: { children: unknown }) => children,
@@ -118,6 +119,31 @@ describe("support choices survive same-place renders", () => {
         kind: "in_kind",
       }),
     });
+    await act(async () => {
+      sheet.unmount();
+    });
+  });
+
+  it("a guest pays first with the chosen recipient and amount, never blocked by sign-in", async () => {
+    submit.mockReset();
+    submit.mockResolvedValue({ ok: false, unavailable: true, error: "on hold" } as never);
+    const sheet = await chosenSheet();
+    const pay = sheet.root.findAll((n) => n.props["data-guest-pay"] === true)[0];
+    expect(pay).toBeDefined();
+    await act(async () => {
+      pay!.props["onClick"]();
+    });
+    expect(submit).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        targetType: "institution",
+        target: "institution-1",
+        amount: 73,
+        country: "AL",
+      }),
+    });
+    expect(sheet.root.findAll((n) => n.props["role"] === "alert")[0]?.children).toContain(
+      "on hold",
+    );
     await act(async () => {
       sheet.unmount();
     });
