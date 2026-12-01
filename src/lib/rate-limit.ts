@@ -9,7 +9,17 @@ import { withPhase7 } from "@/integrations/supabase/types.extra";
  */
 
 export type Bucket =
-  "auth" | "search" | "checkout" | "intake" | "api" | "api_client" | "cron" | "sso";
+  | "auth"
+  | "search"
+  | "checkout"
+  | "intake"
+  | "api"
+  | "api_client"
+  | "cron"
+  | "sso"
+  | "guest_checkout"
+  | "claim"
+  | "claim_account";
 
 /** حدود محافظة: تُوقف الآلة ولا تُزعج الإنسان. */
 const LIMITS: Record<Bucket, { limit: number; windowSeconds: number }> = {
@@ -30,6 +40,13 @@ const LIMITS: Record<Bucket, { limit: number; windowSeconds: number }> = {
   cron: { limit: 30, windowSeconds: 60 },
   // دخول الندوة (F8): دلوٌ وحده، فلا يستهلك تدفّقُ إطلاقٍ حصّةَ بوّابات التكامل ولا العكس.
   sso: { limit: 20, windowSeconds: 60 },
+  // الدفع بلا حساب: خمس جلسات في الساعة لكلّ عنوانٍ ولكلّ جهاز. الداعم العاديّ
+  // لا يبلغها، واختبار البطاقات المسروقة يتوقّف عندها.
+  guest_checkout: { limit: 5, windowSeconds: 3600 },
+  // إرسال رمز الدخول إلى بريد الدفع والتحقّق منه: لكلّ عنوان.
+  claim: { limit: 10, windowSeconds: 3600 },
+  // محاولات الربط لكلّ حساب في اليوم.
+  claim_account: { limit: 20, windowSeconds: 86_400 },
 };
 
 /**
@@ -46,6 +63,9 @@ export const FAIL_CLOSED: ReadonlySet<Bucket> = new Set<Bucket>([
   "api_client",
   "cron",
   "sso",
+  "guest_checkout",
+  "claim",
+  "claim_account",
 ]);
 
 /**
@@ -68,6 +88,29 @@ export async function identityOf(request: Request, userId?: string | null): Prom
   if (userId) return `u:${userId}`;
   const { createHash } = await import("node:crypto");
   return `a:${createHash("sha256").update(clientIp(request)).digest("hex").slice(0, 32)}`;
+}
+
+/**
+ * هويّات الدفع بلا حساب: العنوان دائماً، والجهاز إن أرسل معرّفاً سليماً.
+ * معرّف الجهاز يكتبه المتصفّح فلا يُوثق به وحده؛ هو قيدٌ إضافيّ على من
+ * يتنقّل بين العناوين بالجهاز نفسه، والعنوان هو الحدّ الذي لا يُتجاوز.
+ */
+export async function guestIdentities(request: Request, device?: string | null): Promise<string[]> {
+  const out = [await identityOf(request)];
+  if (device && /^[A-Za-z0-9_-]{16,64}$/.test(device)) out.push(`d:${device}`);
+  return out;
+}
+
+/** يمرّ الطلب إن سمحت به كلّ الهويّات؛ وتُعدّ كلّها ولو رُفض بأوّلها. */
+export async function hitAll(bucket: Bucket, identities: string[]): Promise<RateVerdict> {
+  let denied: RateVerdict | null = null;
+  let first: RateVerdict | null = null;
+  for (const id of identities) {
+    const v = await hitRateLimit(bucket, id);
+    first ??= v;
+    if (!v.allowed) denied ??= v;
+  }
+  return denied ?? first ?? { allowed: false, hits: 0, limit: LIMITS[bucket].limit, resetAt: null };
 }
 
 export type RateVerdict = {
