@@ -156,7 +156,13 @@ function DashboardPage() {
   async function onPay(id: string) {
     setPaying(id);
     try {
-      const res = await pay({ data: { sponsorshipId: id } });
+      const res = await pay({
+        data: {
+          sponsorshipId: id,
+          storedCountry: (await import("@/lib/payer-country")).readStoredPayerCountry(),
+          allowManual: !mode?.online,
+        },
+      });
       if (!res.ok) {
         toast.error(res.error ?? c.payFailed);
         return;

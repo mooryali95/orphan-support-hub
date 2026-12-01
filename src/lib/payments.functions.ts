@@ -94,9 +94,32 @@ export const getPaymentMode = createServerFn({ method: "GET" })
     };
   });
 
+const code2 = z
+  .string()
+  .regex(/^[A-Za-z]{2}$/)
+  .transform((v) => v.toUpperCase());
+const methodId = z.string().regex(/^[a-z][a-z0-9_]{1,30}$/);
+
+/**
+ * ما اختاره الكافل: دولته (صريحةً ثم المحفوظة) والمزوّد والطريقة من الطرق المعروضة له.
+ * `allowManual` تعني أن الواجهة قالت له إن الدفع تحويلٌ يدوي: بدونها لا يُحوَّل إليه بصمت.
+ */
+const checkoutInput = z.object({
+  sponsorshipId: z.string().uuid(),
+  payerCountry: code2.nullable().optional(),
+  storedCountry: code2.nullable().optional(),
+  provider: methodId.nullable().optional(),
+  method: methodId.nullable().optional(),
+  allowManual: z.boolean().optional(),
+});
+
+/** ما يقوله الخادم حين لا تُتاح الطريقة المختارة: يُعرض للكافل كما هو. */
+export const METHOD_NOT_OFFERED =
+  "طريقة الدفع التي اخترتها غير متاحة الآن لبلدك بهذا المبلغ والعملة. اختر طريقةً أخرى أو أعد المحاولة لاحقاً.";
+
 export const startCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ sponsorshipId: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) => checkoutInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
@@ -129,12 +152,11 @@ export const startCheckout = createServerFn({ method: "POST" })
       return { ok: false as const, error: "محاولات كثيرة في وقت قصير. أعد المحاولة بعد قليل." };
     }
 
-    const { paymentProvider, CurrencyNotSupportedError, loadStoppedProviders } =
+    const { paymentProvider, providerById, CurrencyNotSupportedError, loadStoppedProviders } =
       await import("@/lib/payments");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // الإيقاف الطارئ يُفرض هنا لا في الواجهة: مزوّدٌ موقوف لا يبدأ جلسةً جديدة.
     const stopped = await loadStoppedProviders(supabaseAdmin as never);
-    let provider = paymentProvider(stopped);
 
     // ما يُحصَّل: المتّفق عليه بعملة الدفع إن اختار الكافل غير عملة الحاجة
     // (`charge_*`)، وإلا مبلغ الكفالة بعملتها كما كان.
@@ -150,25 +172,54 @@ export const startCheckout = createServerFn({ method: "POST" })
       return { ok: false as const, error: "مبلغ الكفالة خارج الحدود المسموح بها" };
     }
 
-    // توجيه الدفع يُعاد حلّه في الخادم لدولة الكافل وعملة التحصيل والمبلغ والتكرار:
-    // مزوّدٌ إلكتروني ليس بين الطرق المنشورة لا يُحصِّل، ويبقى التحويل اليدوي الذي
-    // تطابقه الإدارة (وهو ما يصفه الزرّ حين لا دفع إلكترونياً).
-    let route: { method: string; version: number | null } | null = null;
-    if (provider.id !== "manual") {
-      const { routedChoice } = await import("@/lib/payment-route-server");
-      const checked = await routedChoice({
-        headers: (await import("@tanstack/react-start/server")).getRequest().headers,
-        explicit: null,
+    // توجيه الدفع يُعاد حلّه في الخادم لدولة الكافل (صريحة، فمحفوظة، فحسابه، فالحافة)
+    // وعملة التحصيل والمبلغ والتكرار. المزوّد والطريقة يُقبلان فقط إن كانا بين المنشور؛
+    // ولا تحويل صامت إلى اليدوي: يُقبل فقط إن نُشر لدولة الكافل وقالته له الواجهة.
+    const { routedChoice } = await import("@/lib/payment-route-server");
+    const headers = (await import("@tanstack/react-start/server")).getRequest().headers;
+    const recurring = sponsorship.type === "monthly";
+    const check = (providerId: string, method: string | null) =>
+      routedChoice({
+        headers,
+        explicit: data.payerCountry ?? null,
+        stored: data.storedCountry ?? null,
+        // لا دولة في ملفّ الحساب بعد: يبقى الترتيب، والحافة بعده.
+        account: null,
         amount: charge.amount,
         currency: charge.currency,
-        recurring: sponsorship.type === "monthly",
+        recurring,
         audience: "account",
         stopped,
-        provider: provider.id,
-        method: null,
+        provider: providerId,
+        method,
       });
-      if (checked.ok) route = { method: checked.option.method, version: checked.version };
-      else provider = paymentProvider(new Set([...stopped, provider.id]));
+    const unavailable = {
+      ok: false as const,
+      error: METHOD_NOT_OFFERED,
+      unavailable: true as const,
+    };
+
+    let provider = paymentProvider(stopped);
+    let route: { method: string; version: number | null } | null = null;
+    if (data.provider) {
+      // اختيارٌ صريح من الطرق المعروضة: يُقبل كما هو أو يُرفض، بلا بديل.
+      const checked = await check(data.provider, data.method ?? null);
+      const chosen = checked.ok ? providerById(checked.option.provider) : null;
+      if (!checked.ok || !chosen) return unavailable;
+      provider = chosen;
+      route = { method: checked.option.method, version: checked.version };
+    } else {
+      const online = provider.id !== "manual" ? await check(provider.id, null) : null;
+      if (online?.ok) {
+        route = { method: online.option.method, version: online.version };
+      } else {
+        // لا طريقة إلكترونية منشورة: اليدوي فقط إن نُشر لدولته وقالته الواجهة.
+        const manual = data.allowManual ? await check("manual", null) : null;
+        const manualProvider = manual?.ok ? providerById("manual") : null;
+        if (!manual?.ok || !manualProvider) return unavailable;
+        provider = manualProvider;
+        route = { method: manual.option.method, version: manual.version };
+      }
     }
     // التحويل اليدوي يُطابَق بمبلغ الكفالة وعملتها؛ كفالةٌ اتُّفق على تحصيلها
     // بعملةٍ أخرى لا تُحوَّل يدوياً بمبلغٍ غير المتّفق عليه.

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { MapPin, GraduationCap, Building2, ShieldCheck, Loader2, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -26,6 +26,7 @@ import {
   getPayOptions,
   type SuggestedOrphan,
 } from "@/lib/sponsorships.functions";
+import type { PayChoice } from "@/components/payments/PayRoutePanel";
 import { startCheckout } from "@/lib/payments.functions";
 import { AuthDialog } from "@/components/auth/AuthDialog";
 import { SupporterModeGate } from "@/components/SupporterModeGate";
@@ -214,6 +215,11 @@ const orphanQuery = (orphanId: string) =>
     queryFn: () => getPublicOrphan({ data: { id: orphanId } }),
   });
 
+// «أدفع من» وطرق الدفع تُحمَّل حين تظهر فقط، فلا تثقل حزمة الصفحات الأخرى.
+const LazyPayRoutePanel = lazy(() =>
+  import("@/components/payments/PayRoutePanel").then((m) => ({ default: m.PayRoutePanel })),
+);
+
 export const Route = createFileRoute("/orphans/$orphanId")({
   // ملفٌّ غير متاح يُرسم داخل الصفحة (OrphanUnavailable) بطريقٍ إلى الدليل، لا صفحة 404 عامّة.
   // معرّفٌ ليس uuid (كرموز العرض DEMO-…) يُحسم هنا 404 قبل أن يرمي مدقّق الخادم 500.
@@ -292,6 +298,8 @@ function OrphanDetail() {
   const { data: verification } = usePublicVerification(orphanId);
   const verifying = verification?.accepts === false;
   const pay = useServerFn(startCheckout);
+  /** طريقة الدفع التي اختارها صاحب الحساب من طرق دولته؛ الخادم يعيد التحقّق منها. */
+  const [payChoice, setPayChoice] = useState<PayChoice | null>(null);
   // إثباتٌ اجتماعي صادق: من أرقام المنصّة الحقيقية فقط، ويُخفى إن غابت.
   const fetchStats = useServerFn(getPlatformStats);
   const { data: stats } = useQuery({
@@ -449,11 +457,21 @@ function OrphanDetail() {
       // الدفع مباشرةً بعد «ابدأ»: لا يُترك الداعم يبحث عن «أكمل الدفع» في لوحته.
       toast.success(t.toPayment);
       try {
-        const checkout = await pay({ data: { sponsorshipId: res.sponsorshipId } });
+        const checkout = await pay({
+          data: {
+            sponsorshipId: res.sponsorshipId,
+            payerCountry: payChoice?.payerCountry ?? null,
+            storedCountry: (await import("@/lib/payer-country")).readStoredPayerCountry(),
+            provider: payChoice?.provider ?? null,
+            method: payChoice?.method ?? null,
+          },
+        });
         if (checkout.ok) {
           window.location.href = checkout.checkoutUrl;
           return;
         }
+        // لا تحويل صامت إلى طريقةٍ أخرى: يُقال السبب، والكفالة تنتظر الدفع في «أثري».
+        toast.error(checkout.error);
       } catch {
         /* falls through to «أثري», where the payment waits at the top */
       }
@@ -797,6 +815,19 @@ function OrphanDetail() {
                   )}
 
                   <SupporterModeGate>
+                    {user && (
+                      <div className="mb-3">
+                        <Suspense fallback={null}>
+                          <LazyPayRoutePanel
+                            audience="account"
+                            amount={Number(amount) || 0}
+                            currency={payCurrency}
+                            recurring={cadence === "monthly"}
+                            onMethod={setPayChoice}
+                          />
+                        </Suspense>
+                      </div>
+                    )}
                     {user ? (
                       <Button
                         className="w-full"

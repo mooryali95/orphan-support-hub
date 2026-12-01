@@ -61,7 +61,10 @@ export function PayRoutePanel({
   onMethod,
   onCurrencies,
   onCurrency,
+  audience = "guest",
 }: {
+  /** صاحب الحساب يرى التحويل اليدوي إن نُشر لدولته؛ الضيف لا يراه. */
+  audience?: "guest" | "account";
   amount: number;
   currency: string;
   recurring: boolean;
@@ -80,11 +83,13 @@ export function PayRoutePanel({
   const [editing, setEditing] = useState(false);
   useEffect(() => setStored(readStoredPayerCountry()), []);
 
-  const key = useDataKey(["pay-options", explicit, stored, amount, currency, recurring]);
+  const key = useDataKey(["pay-options", audience, explicit, stored, amount, currency, recurring]);
   const { data } = useQuery({
     queryKey: key,
     queryFn: () =>
-      fetchOptions({ data: { country: explicit, stored, amount, currency, recurring } }),
+      fetchOptions({
+        data: { country: explicit, stored, amount, currency, recurring, audience },
+      }),
     staleTime: 60_000,
     enabled: amount > 0,
   });

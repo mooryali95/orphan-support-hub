@@ -13,6 +13,9 @@ export type RoutedChoice =
 export async function routedChoice(input: {
   headers: Pick<Headers, "get">;
   explicit: string | null;
+  /** ما حفظه الكافل سابقاً ودولة حسابه: الترتيب نفسه في `getCheckoutOptions`. */
+  stored?: string | null;
+  account?: string | null;
   amount: number;
   currency: string;
   recurring: boolean;
@@ -24,7 +27,12 @@ export async function routedChoice(input: {
   const { edgeCountry, resolvePayerCountry } = await import("@/lib/payer-country");
   const { verifyRouteChoice } = await import("@/lib/payment-routes");
   const { isProviderReady } = await import("@/lib/payments/registry");
-  const payer = resolvePayerCountry({ explicit: input.explicit, edge: edgeCountry(input.headers) });
+  const payer = resolvePayerCountry({
+    explicit: input.explicit,
+    stored: input.stored ?? null,
+    account: input.account ?? null,
+    edge: edgeCountry(input.headers),
+  });
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as unknown as {
     rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>;

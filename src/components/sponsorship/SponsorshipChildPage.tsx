@@ -173,7 +173,12 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
   async function onPay() {
     setPaying(true);
     try {
-      const res = await pay({ data: { sponsorshipId } });
+      const res = await pay({
+        data: {
+          sponsorshipId,
+          storedCountry: (await import("@/lib/payer-country")).readStoredPayerCountry(),
+        },
+      });
       if (!res.ok) return void toast.error(res.error ?? c.payFailed);
       window.location.href = res.checkoutUrl;
     } catch {

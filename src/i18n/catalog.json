@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6447,
+ "count": 6448,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -22610,6 +22610,13 @@
    "ar": "نوع الدعم",
    "kind": "text",
    "hash": "dfff08619ed0",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
+  "components/support/SupportSheet.monthlyNeedsAccount": {
+   "en": "Monthly sponsorship needs an account, since it renews every month. Paying without an account is a one-time payment only.",
+   "ar": "الكفالة الشهرية تحتاج حساباً، فهي عقدٌ يتجدّد كل شهر. الدفع بلا حساب دفعةٌ واحدة فقط.",
+   "kind": "text",
+   "hash": "a5aac975dfc2",
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.noAccount": {

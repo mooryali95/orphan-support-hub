@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { AuthDialog } from "@/components/auth/AuthDialog";
@@ -28,7 +28,7 @@ import {
   type TargetType,
 } from "@/lib/support.functions";
 import { PledgeReceipt } from "@/components/support/PledgeReceipt";
-import { PayRoutePanel, type PayChoice } from "@/components/payments/PayRoutePanel";
+import type { PayChoice } from "@/components/payments/PayRoutePanel";
 import { localDefaultAmount, localPresets } from "@/lib/local-presets";
 import { SupportSheetBody, type SheetTarget } from "@/components/support/SupportSheetBody";
 import { trialSlots } from "@/lib/trial-slots";
@@ -57,6 +57,8 @@ const COPY = defineCopy("components/support/SupportSheet", {
     payNow: (a: string) => `ادعم الآن بمبلغ ${a}`,
     noAccount: "لا حاجة لحساب. ستصلك رسالة إيصال، ويمكنك التسجيل بعدها لترى أثرك.",
     once: "دفعةٌ واحدة عبر صفحة دفعٍ آمنة.",
+    monthlyNeedsAccount:
+      "الكفالة الشهرية تحتاج حساباً، فهي عقدٌ يتجدّد كل شهر. الدفع بلا حساب دفعةٌ واحدة فقط.",
     haveAccount: "لديك حساب؟ ادخل ليُضاف دعمك إلى سجلّك",
     haveAccountTitle: "ادخل إلى حسابك",
     haveAccountHint: "تبقى هنا، ويبقى المبلغ الذي اخترته.",
@@ -88,6 +90,8 @@ const COPY = defineCopy("components/support/SupportSheet", {
     noAccount:
       "No account needed. You'll get a receipt by email, and you can sign up afterwards to see your impact.",
     once: "A one-time payment on a secure checkout page.",
+    monthlyNeedsAccount:
+      "Monthly sponsorship needs an account, since it renews every month. Paying without an account is a one-time payment only.",
     haveAccount: "Have an account? Sign in to add this support to your record",
     haveAccountTitle: "Sign in to your account",
     haveAccountHint: "You stay here, and the amount you chose stays too.",
@@ -101,6 +105,11 @@ const COPY = defineCopy("components/support/SupportSheet", {
     failed: "It couldn't be recorded.",
   },
 });
+
+// «أدفع من» وطرق الدفع تُحمَّل حين تظهر فقط، فلا تثقل حزمة الصفحات الأخرى.
+const LazyPayRoutePanel = lazy(() =>
+  import("@/components/payments/PayRoutePanel").then((m) => ({ default: m.PayRoutePanel })),
+);
 
 type Target = { type: TargetType; value: string; label: string; hint?: string };
 
@@ -442,7 +451,18 @@ export function SupportSheet({
       track={track}
       onTrack={chooseTrack}
       trackDisabled={(k) => k === "qualification" && target.type === "institution"}
-      monthly={directory}
+      monthly={
+        signedIn ? (
+          directory
+        ) : (
+          <div className="space-y-2">
+            <p className="text-xs leading-5 text-muted-foreground" data-guest-monthly-note>
+              {t.monthlyNeedsAccount}
+            </p>
+            {directory}
+          </div>
+        )
+      }
       childPick={directory}
       monthlyWhom={whom}
       payList={payList}
@@ -487,14 +507,18 @@ export function SupportSheet({
           ) : (
             // pay first, never blocked by sign-in: the provider collects the email
             <div className="space-y-2">
-              <PayRoutePanel
-                amount={amount}
-                currency={currency}
-                recurring={track === "monthly"}
-                onMethod={setPayChoice}
-                onCurrencies={onRouteCurrencies}
-                onCurrency={setChosenCurrency}
-              />
+              <Suspense fallback={null}>
+                <LazyPayRoutePanel
+                  amount={amount}
+                  currency={currency}
+                  // الضيف يدفع مرّةً واحدة فقط، كما يتحقّق الخادم (`recurring: false`).
+                  recurring={false}
+                  audience="guest"
+                  onMethod={setPayChoice}
+                  onCurrencies={onRouteCurrencies}
+                  onCurrency={setChosenCurrency}
+                />
+              </Suspense>
               <Button
                 size="lg"
                 className="min-h-12 w-full whitespace-normal"

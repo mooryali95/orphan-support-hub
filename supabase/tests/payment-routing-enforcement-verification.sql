@@ -20,7 +20,7 @@ CREATE OR REPLACE FUNCTION pg_temp.as_user(_n INTEGER) RETURNS VOID LANGUAGE sql
 $$;
 
 DO $$
-DECLARE _set UUID; _ok BOOLEAN; _who INTEGER; _g UUID; _row public.guest_supports; _s TEXT[];
+DECLARE _set UUID; _ok BOOLEAN; _who INTEGER; _g UUID; _row public.guest_supports; _s TEXT[]; _p TEXT;
 BEGIN
   -- أ يفتح، ب يعدّل، ج يُرسل
   SET LOCAL ROLE authenticated;
@@ -104,6 +104,20 @@ BEGIN
   IF NOT _ok THEN RAISE EXCEPTION 'FAIL — قُبل الجنيه لكافلٍ لا طريقة له به'; END IF;
   RAISE NOTICE 'PASS — الجنيه يُقبل لكافل مصر وحده، والجلسة تحمل الطريقة ونسخة القواعد';
 
+  -- التعهّد بالقاعدة نفسها: عملة الطريقة لدولة الكافل أو DEFAULT فقط، لا أيّ نطاق
+  INSERT INTO public.support_pledges (supporter_id, kind, target_type, country_code, amount, currency, payer_country)
+  VALUES ('c3b00000-0000-4000-8000-000000000001', 'in_kind', 'country', 'LK', 500, 'EGP', 'EG');
+  FOREACH _p IN ARRAY ARRAY['PK', ''] LOOP
+    _ok := false;
+    BEGIN
+      INSERT INTO public.support_pledges (supporter_id, kind, target_type, country_code, amount, currency, payer_country)
+      VALUES ('c3b00000-0000-4000-8000-000000000001', 'in_kind', 'country', 'LK', 500, 'EGP', NULLIF(_p, ''));
+    EXCEPTION WHEN OTHERS THEN _ok := SQLERRM = 'currency_not_payable';
+    END;
+    IF NOT _ok THEN RAISE EXCEPTION 'FAIL — تعهّدٌ بالجنيه قُبل لكافل [%] بلا طريقةٍ له به', _p; END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS — التعهّد يقبل عملة طريقةٍ منشورة لدولة الكافل وحدها، كبدء الدفع';
+
   -- الإيقاف الطارئ يُقرأ في الخادم، ولا يُقرأ لغيره
   SET LOCAL ROLE authenticated;
   PERFORM pg_temp.as_user(5);
@@ -114,6 +128,13 @@ BEGIN
   IF public.payment_route_currency_ok('EGP', 'EG') THEN
     RAISE EXCEPTION 'FAIL — عملة مزوّدٍ موقوف بقيت مقبولة للضيف';
   END IF;
+  _ok := false;
+  BEGIN
+    INSERT INTO public.support_pledges (supporter_id, kind, target_type, country_code, amount, currency, payer_country)
+    VALUES ('c3b00000-0000-4000-8000-000000000001', 'in_kind', 'country', 'LK', 500, 'EGP', 'EG');
+  EXCEPTION WHEN OTHERS THEN _ok := SQLERRM = 'currency_not_payable';
+  END;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — تعهّدٌ بعملة مزوّدٍ موقوف قُبل'; END IF;
   _ok := false;
   BEGIN
     SET LOCAL ROLE anon;
