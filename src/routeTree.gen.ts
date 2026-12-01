@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AskRouteImport } from './routes/ask'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ClaimRouteImport } from './routes/claim'
 import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as HallRouteImport } from './routes/hall'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
@@ -121,6 +122,11 @@ const AskRoute = AskRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClaimRoute = ClaimRouteImport.update({
+  id: '/claim',
+  path: '/claim',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DevelopersRoute = DevelopersRouteImport.update({
@@ -603,6 +609,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
   '/auth': typeof AuthRoute
+  '/claim': typeof ClaimRoute
   '/developers': typeof DevelopersRoute
   '/hall': typeof HallRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -698,6 +705,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
   '/auth': typeof AuthRoute
+  '/claim': typeof ClaimRoute
   '/developers': typeof DevelopersRoute
   '/hall': typeof HallRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -794,6 +802,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/ask': typeof AskRoute
   '/auth': typeof AuthRoute
+  '/claim': typeof ClaimRoute
   '/developers': typeof DevelopersRoute
   '/hall': typeof HallRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -891,6 +900,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ask'
     | '/auth'
+    | '/claim'
     | '/developers'
     | '/hall'
     | '/how-it-works'
@@ -986,6 +996,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ask'
     | '/auth'
+    | '/claim'
     | '/developers'
     | '/hall'
     | '/how-it-works'
@@ -1081,6 +1092,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/ask'
     | '/auth'
+    | '/claim'
     | '/developers'
     | '/hall'
     | '/how-it-works'
@@ -1178,6 +1190,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AskRoute: typeof AskRoute
   AuthRoute: typeof AuthRoute
+  ClaimRoute: typeof ClaimRoute
   DevelopersRoute: typeof DevelopersRoute
   HallRoute: typeof HallRoute
   HowItWorksRoute: typeof HowItWorksRoute
@@ -1250,6 +1263,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/claim': {
+      id: '/claim'
+      path: '/claim'
+      fullPath: '/claim'
+      preLoaderRoute: typeof ClaimRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/developers': {
@@ -2012,6 +2032,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AskRoute: AskRoute,
   AuthRoute: AuthRoute,
+  ClaimRoute: ClaimRoute,
   DevelopersRoute: DevelopersRoute,
   HallRoute: HallRoute,
   HowItWorksRoute: HowItWorksRoute,

@@ -78,6 +78,7 @@ export async function drainOutbox(deps: OutboxDeps, limit = 25): Promise<DrainSu
     const row = localizeNotification(claimedRow, claimedRow.locale ?? "ar");
     try {
       const link = await guestReceiptLink(deps, claimedRow, row.link);
+      const guestStop = await guestStopUrl(deps, claimedRow, base);
       const res = await deps.send(
         row.recipient,
         {
@@ -89,7 +90,7 @@ export async function drainOutbox(deps: OutboxDeps, limit = 25): Promise<DrainSu
           link: link ?? undefined,
           unsubscribeUrl: row.unsubscribe_token
             ? unsubscribeUrl(base, row.unsubscribe_token)
-            : undefined,
+            : (guestStop ?? undefined),
           // لغة المستلم: الغلاف والزرّ بلغته (NotificationEmail).
           locale: row.locale ?? "ar",
         },
@@ -140,6 +141,27 @@ async function guestReceiptLink(
   });
   if (minted.error) throw new Error(`guest_receipt_mail_token: ${minted.error.message}`);
   return minted.data === true ? `${link.split("#")[0]}#t=${token}` : link;
+}
+
+/**
+ * رابط إيقاف تذكيرات الضيف: رمزٌ يُصكّ لحظة الإرسال كرمز المطالبة، وتُحفظ تجزئته
+ * مع البريد (`guest_mail_stop_token`)؛ صفحة `/claim#s=` توقف التذكيرات لهذا البريد.
+ * يُضاف إلى كلّ رسالةٍ للضيف، والإيصال منها، فيوقف ما بعده.
+ */
+async function guestStopUrl(
+  deps: OutboxDeps,
+  row: ClaimedEmail,
+  base: string,
+): Promise<string | null> {
+  if (!row.guest_support_id) return null;
+  const { generateClaimToken, hashClaimToken } = await import("@/lib/claim-token");
+  const token = generateClaimToken();
+  const minted = await deps.rpc("guest_mail_stop_token", {
+    _notification: row.id,
+    _token_hash: await hashClaimToken(token),
+  });
+  if (minted.error) throw new Error(`guest_mail_stop_token: ${minted.error.message}`);
+  return minted.data === true ? `${base}/claim#s=${token}` : null;
 }
 
 /** الاعتماديات الحقيقية: مفتاح الخدمة، وقالب Lovable، والإعداد الموحّد. */

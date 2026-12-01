@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6325,
+ "count": 6344,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -34207,6 +34207,55 @@
    "hash": "8aa1319a57d8",
    "file": "src/routes/auth.tsx"
   },
+  "routes/claim.badH": {
+   "en": "This link isn't valid",
+   "ar": "الرابط غير صالح",
+   "kind": "text",
+   "hash": "e0752b89dfaa",
+   "file": "src/routes/claim.tsx"
+  },
+  "routes/claim.badP": {
+   "en": "The link may be incomplete, may have expired thirty days after payment, or the support may already be linked to an account. If you have an account, sign in to see your support.",
+   "ar": "قد يكون الرابط ناقصاً، أو انتهت صلاحيته بعد ثلاثين يوماً من الدفع، أو رُبط الدعم بحسابٍ من قبل. إن كان لك حساب فادخل إليه لترى دعمك.",
+   "kind": "text",
+   "hash": "2de099433703",
+   "file": "src/routes/claim.tsx"
+  },
+  "routes/claim.head.title": {
+   "en": "See your impact",
+   "ar": "اطّلع على أثرك",
+   "kind": "text",
+   "hash": "ab2f7f2342c6",
+   "file": "src/routes/claim.tsx"
+  },
+  "routes/claim.home": {
+   "en": "Home page",
+   "ar": "الصفحة الرئيسة",
+   "kind": "text",
+   "hash": "7579fb2ec888",
+   "file": "src/routes/claim.tsx"
+  },
+  "routes/claim.opening": {
+   "en": "Opening your receipt",
+   "ar": "نفتح إيصالك",
+   "kind": "text",
+   "hash": "d5cdd1266b08",
+   "file": "src/routes/claim.tsx"
+  },
+  "routes/claim.signIn": {
+   "en": "Sign in",
+   "ar": "تسجيل الدخول",
+   "kind": "text",
+   "hash": "807695b36c98",
+   "file": "src/routes/claim.tsx"
+  },
+  "routes/claim.title": {
+   "en": "See your impact",
+   "ar": "اطّلع على أثرك",
+   "kind": "text",
+   "hash": "ab2f7f2342c6",
+   "file": "src/routes/claim.tsx"
+  },
   "routes/country-data.all": {
    "en": "All items by country",
    "ar": "كل البنود بحسب الدولة",
@@ -44921,6 +44970,90 @@
    "kind": "text",
    "hash": "95874cbc86b3",
    "file": "src/routes/_authenticated/workspaces.tsx"
+  },
+  "support/guest-reminder-stop.badH": {
+   "en": "This link isn't valid",
+   "ar": "الرابط غير صالح",
+   "kind": "text",
+   "hash": "e0752b89dfaa",
+   "file": "src/components/support/GuestReminderStop.tsx"
+  },
+  "support/guest-reminder-stop.badP": {
+   "en": "This link is incomplete or no longer valid.",
+   "ar": "هذا الرابط ناقص أو لم يعد صالحاً.",
+   "kind": "text",
+   "hash": "a03071de2cba",
+   "file": "src/components/support/GuestReminderStop.tsx"
+  },
+  "support/guest-reminder-stop.confirm": {
+   "en": "Stop reminders",
+   "ar": "أوقف التذكيرات",
+   "kind": "text",
+   "hash": "dda9b9a7168b",
+   "file": "src/components/support/GuestReminderStop.tsx"
+  },
+  "support/guest-reminder-stop.doneH": {
+   "en": "Reminders stopped",
+   "ar": "أُوقفت التذكيرات",
+   "kind": "text",
+   "hash": "a86d9c30cf19",
+   "file": "src/components/support/GuestReminderStop.tsx"
+  },
+  "support/guest-reminder-stop.doneP": {
+   "en": "We won't send sign up reminders to this email again. If you want to see your impact later, the receipt link stays in your inbox.",
+   "ar": "لن نرسل إلى هذا البريد تذكيراً بالتسجيل بعد الآن. ولو أردت رؤية أثرك لاحقاً، فرابط الإيصال يبقى في بريدك.",
+   "kind": "text",
+   "hash": "b6fd44d174c4",
+   "file": "src/components/support/GuestReminderStop.tsx"
+  },
+  "support/guest-reminder-stop.errH": {
+   "en": "Could not complete",
+   "ar": "تعذّر التنفيذ",
+   "kind": "text",
+   "hash": "0fab1534f30f",
+   "file": "src/components/support/GuestReminderStop.tsx"
+  },
+  "support/guest-reminder-stop.errP": {
+   "en": "Something unexpected happened. Please try again shortly.",
+   "ar": "حدث خطأ غير متوقّع. حاول مرّة أخرى بعد قليل.",
+   "kind": "text",
+   "hash": "ff06fa37b79f",
+   "file": "src/components/support/GuestReminderStop.tsx"
+  },
+  "support/guest-reminder-stop.home": {
+   "en": "Home page",
+   "ar": "الصفحة الرئيسة",
+   "kind": "text",
+   "hash": "7579fb2ec888",
+   "file": "src/components/support/GuestReminderStop.tsx"
+  },
+  "support/guest-reminder-stop.idleP": {
+   "en": "Pressing below stops sign up reminders to this email, for every support you give without an account from now on. Your support itself is unaffected, and your earlier receipt stays valid.",
+   "ar": "بالضغط أدناه تتوقّف تذكيرات التسجيل لهذا البريد، ولكلّ دعمٍ تقدّمه بلا حساب بعد اليوم. دعمك نفسه لا يتأثّر، وإيصالك السابق يبقى صالحاً.",
+   "kind": "text",
+   "hash": "38a583b7a7e3",
+   "file": "src/components/support/GuestReminderStop.tsx"
+  },
+  "support/guest-reminder-stop.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
+   "file": "src/components/support/GuestReminderStop.tsx"
+  },
+  "support/guest-reminder-stop.title": {
+   "en": "Stop sign up reminders",
+   "ar": "إيقاف تذكيرات التسجيل",
+   "kind": "text",
+   "hash": "eb851e107ed7",
+   "file": "src/components/support/GuestReminderStop.tsx"
+  },
+  "support/guest-reminder-stop.working": {
+   "en": "Stopping",
+   "ar": "جارٍ الإيقاف",
+   "kind": "text",
+   "hash": "9a97a5099cc8",
+   "file": "src/components/support/GuestReminderStop.tsx"
   }
  },
  "skipped": []

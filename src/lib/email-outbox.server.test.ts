@@ -27,6 +27,49 @@ function deps(over: Partial<OutboxDeps> = {}) {
   };
 }
 
+describe("رسائل الضيف: رابط الإيقاف يُصكّ لحظة الإرسال", () => {
+  const guestRow = {
+    ...row("r"),
+    link: "/claim",
+    unsubscribe_token: null,
+    guest_support_id: "g-2",
+  };
+
+  it("يضع رابط الإيقاف في الرسالة، ويحفظ تجزئة رمزه وحدها", async () => {
+    const stops: Array<Record<string, unknown>> = [];
+    const rpc = vi.fn(async (fn: string, args: Record<string, unknown>) => {
+      if (fn === "claim_email_batch") return { data: [guestRow], error: null };
+      if (fn === "guest_mail_stop_token") {
+        stops.push(args);
+        return { data: true, error: null };
+      }
+      if (fn === "guest_receipt_mail_token") return { data: true, error: null };
+      return { data: null, error: null };
+    });
+    const { d, send } = deps({ rpc });
+    expect(await drainOutbox(d)).toMatchObject({ sent: 1 });
+    const data = (send.mock.calls as unknown as Array<[string, Record<string, unknown>]>)[0]![1];
+    expect(String(data["link"]).startsWith("/claim#t=")).toBe(true);
+    const stop = String(data["unsubscribeUrl"]);
+    const token = /^https:\/\/app\.example\/claim#s=([A-Za-z0-9_-]{43})$/.exec(stop)?.[1];
+    expect(token).toBeTruthy();
+    const { hashClaimToken } = await import("@/lib/claim-token");
+    expect(stops).toEqual([{ _notification: "r", _token_hash: await hashClaimToken(token!) }]);
+    expect(JSON.stringify(rpc.mock.calls)).not.toContain(token);
+  });
+
+  it("بلا رمز إيقافٍ من القاعدة لا رابط إيقاف، وخطؤها يُفشل الرسالة فتُعاد", async () => {
+    const rpc = vi.fn(async (fn: string) => {
+      if (fn === "claim_email_batch") return { data: [guestRow], error: null };
+      if (fn === "guest_mail_stop_token") return { data: null, error: { message: "down" } };
+      return { data: false, error: null };
+    });
+    const { d, send } = deps({ rpc });
+    expect(await drainOutbox(d)).toMatchObject({ sent: 0, failed: 1 });
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+
 describe("بريد إيصال الضيف: الرمز يُصكّ لحظة الإرسال", () => {
   const guestRow = {
     ...row("g"),

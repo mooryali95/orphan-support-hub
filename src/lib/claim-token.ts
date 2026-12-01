@@ -46,6 +46,12 @@ export function tokenFromHash(hash: string): string | null {
   return isClaimToken(t) ? t : null;
 }
 
+/** رمز رابط إيقاف التذكيرات (`#s=`)، بالصيغة نفسها لرمز المطالبة. */
+export function stopTokenFromHash(hash: string): string | null {
+  const s = new URLSearchParams(hash.replace(/^#/, "")).get("s");
+  return isClaimToken(s) ? s : null;
+}
+
 export function normalizeEmail(email: string | null | undefined): string | null {
   const e = (email ?? "").trim().toLowerCase();
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e : null;

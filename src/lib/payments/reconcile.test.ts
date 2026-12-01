@@ -110,6 +110,7 @@ describe("المطابقة الدورية", () => {
       "expire_stale_checkouts",
       "expire_guest_checkouts",
       "provider_cancellations_due",
+      "guest_enqueue_reminders",
     ]);
     expect(r.transitions.cancelled).toBe(1);
   });
