@@ -171,7 +171,7 @@ function VisionHub() {
                   <span
                     className={cn(
                       "font-serif text-4xl",
-                      l.key === "decision" ? "text-gold" : "text-gold-ink",
+                      l.key === "decision" ? "text-gold" : "text-bridge-ink",
                     )}
                   >
                     {l.n}
@@ -179,7 +179,7 @@ function VisionHub() {
                   <span
                     className={cn(
                       "rounded-full px-3 py-1 text-xs font-semibold",
-                      l.key === "decision" ? "bg-gold text-wine-deep" : "bg-wine/8 text-wine",
+                      l.key === "decision" ? "bg-gold text-wine-deep" : "bg-primary/8 text-primary",
                     )}
                   >
                     {tr(l.status)}
@@ -188,7 +188,7 @@ function VisionHub() {
                 <p
                   className={cn(
                     "mt-4 text-sm font-semibold",
-                    l.key === "decision" ? "text-gold" : "text-gold-ink",
+                    l.key === "decision" ? "text-gold" : "text-bridge-ink",
                   )}
                 >
                   {tr(l.name)}
@@ -214,7 +214,7 @@ function VisionHub() {
                     "mt-4 border-t pt-3 text-xs",
                     l.key === "decision"
                       ? "border-white/10 text-gold-soft"
-                      : "border-border text-gold-ink",
+                      : "border-border text-bridge-ink",
                   )}
                 >
                   {tr(l.sees)}

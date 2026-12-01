@@ -310,7 +310,7 @@ function JourneyPage() {
     <section className="mx-auto max-w-6xl px-4 py-12 md:py-16">
       <Eyebrow label={c.label} title={c.title} lead={c.lead} />
 
-      <h2 className="mt-10 text-center text-sm font-semibold text-gold-ink">{c.pick}</h2>
+      <h2 className="mt-10 text-center text-sm font-semibold text-bridge-ink">{c.pick}</h2>
       <div role="radiogroup" aria-label={c.pick} className="mt-3 grid gap-3 md:grid-cols-3">
         {TRACKS.map(({ key, Icon }) => {
           const on = key === track;
@@ -359,7 +359,7 @@ function JourneyPage() {
               <span
                 className={cn(
                   "block h-1.5 rounded-full transition-colors duration-300",
-                  i < stage ? "bg-gold" : i === stage ? "bg-wine" : "bg-wine/10",
+                  i < stage ? "bg-gold" : i === stage ? "bg-wine" : "bg-primary/10",
                 )}
               />
               <span
@@ -455,7 +455,7 @@ function Panel({
   return (
     <div className="rounded-3xl border border-border bg-card/80 p-6 shadow-sm md:p-8">
       <h3 className="flex items-center gap-2 text-xl font-bold text-primary">
-        <Icon className="size-5 text-gold-ink" aria-hidden="true" />
+        <Icon className="size-5 text-bridge-ink" aria-hidden="true" />
         {title}
       </h3>
       <div className="mt-5">{children}</div>
@@ -527,7 +527,7 @@ function PayStage({ donation }: { donation: VisionState["donations"][number] | u
           k={c.status}
           v={
             <span className="inline-flex items-center gap-1 text-primary">
-              <Check className="size-4 text-gold-ink" aria-hidden="true" />
+              <Check className="size-4 text-bridge-ink" aria-hidden="true" />
               {c.settled}
             </span>
           }
@@ -660,7 +660,7 @@ function TraitsStage({
                 </span>
                 <span className="tabular-nums text-muted-foreground">
                   {b.toFixed(1)} {c.arrow}{" "}
-                  <span className={cn(up && "font-bold text-gold-ink")}>{n.toFixed(1)}</span>
+                  <span className={cn(up && "font-bold text-bridge-ink")}>{n.toFixed(1)}</span>
                 </span>
               </div>
               <div className="relative mt-1.5">

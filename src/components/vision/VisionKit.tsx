@@ -174,8 +174,8 @@ export function Eyebrow({
 }) {
   return (
     <header className="vision-rise text-center">
-      {n && <p className="font-serif text-3xl text-gold-ink">{n}</p>}
-      <p className="mt-1 text-sm font-semibold text-gold-ink">{label}</p>
+      {n && <p className="font-serif text-3xl text-bridge-ink">{n}</p>}
+      <p className="mt-1 text-sm font-semibold text-bridge-ink">{label}</p>
       <h1 className="mt-2 text-3xl font-extrabold text-primary md:text-5xl">{title}</h1>
       {lead && <p className="mx-auto mt-3 max-w-2xl leading-8 text-muted-foreground">{lead}</p>}
     </header>

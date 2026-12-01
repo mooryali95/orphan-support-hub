@@ -428,7 +428,9 @@ export function Feed({
       )}
       aria-live="polite"
     >
-      <h3 className={cn("text-sm font-bold", dark ? "text-gold-soft" : "text-wine")}>{c.feedH}</h3>
+      <h3 className={cn("text-sm font-bold", dark ? "text-gold-soft" : "text-primary")}>
+        {c.feedH}
+      </h3>
       {items.length === 0 ? (
         <p className={cn("mt-3 text-sm", dark ? "text-ivory/70" : "text-muted-foreground")}>
           {c.feedEmpty}
@@ -449,7 +451,7 @@ export function Feed({
                 <span
                   className={cn(
                     "me-1.5 text-xs font-semibold",
-                    dark ? "text-gold-soft" : "text-gold-ink",
+                    dark ? "text-gold-soft" : "text-bridge-ink",
                   )}
                 >
                   {c.layer[e.layer]}

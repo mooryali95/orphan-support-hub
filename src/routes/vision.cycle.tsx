@@ -181,7 +181,7 @@ function CyclePage() {
         {/* السرد والتحكّم */}
         <div className="mx-auto mt-8 max-w-2xl text-center">
           <div aria-live="polite" key={step.key} className="vision-rise">
-            <p className="text-xs text-gold-ink">{c.step(i + 1, CYCLE.length)}</p>
+            <p className="text-xs text-bridge-ink">{c.step(i + 1, CYCLE.length)}</p>
             <h2 className="mt-1 text-2xl font-extrabold text-primary md:text-3xl">
               {tr(step.title)}
             </h2>
@@ -537,7 +537,7 @@ function Panel({
         />
         {title}
       </h2>
-      <p className={cn("mt-0.5 text-xs", dark ? "text-gold-soft" : "text-gold-ink")}>{sees}</p>
+      <p className={cn("mt-0.5 text-xs", dark ? "text-gold-soft" : "text-bridge-ink")}>{sees}</p>
       <div className={cn("mt-4 border-t pt-4", dark ? "border-white/10" : "border-border")}>
         {children}
       </div>

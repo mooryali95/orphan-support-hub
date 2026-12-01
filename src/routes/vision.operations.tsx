@@ -267,7 +267,7 @@ function Groups() {
               <span
                 className={cn(
                   "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold",
-                  funded ? "bg-gold-soft text-wine-ink" : "bg-wine/5 text-muted-foreground",
+                  funded ? "bg-gold-soft text-wine-ink" : "bg-primary/5 text-muted-foreground",
                 )}
               >
                 {funded ? c.fundedTag : c.awaiting}

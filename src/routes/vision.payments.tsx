@@ -497,7 +497,7 @@ function Stations() {
               </span>
               <article className="flex-1 rounded-2xl border border-border bg-card p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-gold-ink">{tr(m.who)}</p>
+                  <p className="text-xs font-semibold text-bridge-ink">{tr(m.who)}</p>
                   <span
                     className={cn(
                       "rounded-full px-2.5 py-0.5 text-xs font-semibold",

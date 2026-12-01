@@ -591,7 +591,7 @@ function ChildSheet({ child, onClose }: { child: DemoChild | null; onClose: () =
         {child && (
           <>
             <SheetHeader>
-              <p className="text-xs font-semibold text-gold-ink">{c.file}</p>
+              <p className="text-xs font-semibold text-bridge-ink">{c.file}</p>
               <SheetTitle className="text-2xl font-extrabold text-primary">
                 {tr(child.pseudonym)}
               </SheetTitle>
@@ -841,7 +841,7 @@ function Decider() {
                 key={r.key}
                 className="vision-rise flex flex-col rounded-2xl border border-gold/40 bg-card p-5"
               >
-                <p className="text-xs font-semibold text-gold-ink">{c.recKind[r.kind]}</p>
+                <p className="text-xs font-semibold text-bridge-ink">{c.recKind[r.kind]}</p>
                 <p className="mt-1 flex-1 font-bold text-primary">
                   {r.kind === "fundGroup" && r.group ? place(r.group) : place(r.city)} ·{" "}
                   {money(r.amount ?? 0)}

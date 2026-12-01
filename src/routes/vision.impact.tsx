@@ -238,7 +238,7 @@ function ImpactPage() {
                         {tr(k.pseudonym)} · {k.age}
                       </span>
                       <span className="block text-xs text-muted-foreground">{place(g.id)}</span>
-                      <span className="mt-1 block text-xs font-semibold text-gold-ink">
+                      <span className="mt-1 block text-xs font-semibold text-bridge-ink">
                         {c.from(c.level[from], c.level[to!])}
                       </span>
                     </span>
@@ -328,7 +328,7 @@ function GroupCertificate({ g, title, city }: { g: GroupState; title: string; ci
         aria-hidden="true"
         className="absolute -top-10 -end-10 size-32 rounded-full bg-gold/10"
       />
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-gold-ink">
+      <p className="flex items-center gap-1.5 text-xs font-semibold text-bridge-ink">
         <Award className="size-4" aria-hidden="true" />
         {c.certified}
       </p>
@@ -388,7 +388,7 @@ function GrowthSheet({ child, onClose }: { child: DemoChild | null; onClose: () 
         {child && gr && (
           <>
             <SheetHeader>
-              <p className="text-xs font-semibold text-gold-ink">{c.fileOf}</p>
+              <p className="text-xs font-semibold text-bridge-ink">{c.fileOf}</p>
               <SheetTitle className="text-2xl font-extrabold text-primary">
                 {tr(child.pseudonym)}
               </SheetTitle>
