@@ -28,7 +28,8 @@
   },
   "overrides": {
     "rolldown": "1.2.1",
-    "js-yaml": "^4.3.2"
+    "js-yaml": "^4.3.2",
+    "cross-spawn": "^7.1.0"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.122",
