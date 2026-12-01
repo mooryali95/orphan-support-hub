@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 
 import { SponsorshipReport } from "@/components/sponsorship/SponsorshipReport";
 import { pageTitle } from "@/config/brand";
+import { isTrySponsorshipId } from "@/lib/try-ids";
 import { copyOf, defineCopy } from "@/lib/locale";
 
 /**
@@ -10,11 +11,13 @@ import { copyOf, defineCopy } from "@/lib/locale";
  */
 export const Route = createFileRoute("/try/sponsorships/$sponsorshipId/report")({
   // صريحٌ لا استيرادٌ مجرّد: الحزمة معلنة بلا آثار جانبية.
-  loader: () =>
-    import("@/lib/try-sponsor-center").then((m) => {
+  loader: ({ params }) => {
+    if (!isTrySponsorshipId(params.sponsorshipId)) throw notFound();
+    return import("@/lib/try-sponsor-center").then((m) => {
       m.registerSponsorCenterDemos();
       return null;
-    }),
+    });
+  },
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
     return {
