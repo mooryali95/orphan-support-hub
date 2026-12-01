@@ -91,6 +91,36 @@ describe("parseEvent", () => {
     expect(event.currency).toBe("USD");
   });
 
+  it("يقرأ دعم الضيف وبريد الدافع من المزوّد", () => {
+    const event = creemProvider.parseEvent(
+      JSON.stringify({
+        id: "evt_guest_1",
+        eventType: "checkout.completed",
+        object: {
+          id: "ch_g",
+          customer: { id: "cus_1", email: " Payer@Example.TEST " },
+          order: { id: "ord_g", amount: 2500, currency: "USD" },
+          metadata: { guest_support_id: "g-1", kind: "guest" },
+        },
+      }),
+    );
+    expect(event.sponsorshipId).toBeNull();
+    expect(event.guestSupportId).toBe("g-1");
+    expect(event.payerEmail).toBe("payer@example.test");
+    expect(event.providerCustomerId).toBe("cus_1");
+  });
+
+  it("مرجع ضيفٍ بلا kind لا يُعدّ ضيفاً", () => {
+    const event = creemProvider.parseEvent(
+      JSON.stringify({
+        id: "evt_x",
+        eventType: "checkout.completed",
+        object: { id: "ch_x", metadata: { guest_support_id: "g-1" } },
+      }),
+    );
+    expect(event.guestSupportId).toBeNull();
+  });
+
   it("يقرأ تحصيل الاشتراك الشهري", () => {
     const event = creemProvider.parseEvent(
       JSON.stringify({
@@ -187,6 +217,18 @@ describe("createCheckout", () => {
     expect(calls[0]!.body["units"]).toBe(80);
     expect(calls[0]!.body).not.toHaveProperty("custom_price");
     expect(calls[0]!.body["metadata"]).toEqual({ sponsorship_id: "sp-1" });
+  });
+
+  it("دعم الضيف يحمل مرجعه ونوعه في metadata لا كفالة", async () => {
+    const calls = stubFetch();
+    await creemProvider.createCheckout({
+      ...base,
+      sponsorshipId: undefined,
+      guestSupportId: "g-1",
+      amount: 25,
+      recurring: false,
+    });
+    expect(calls[0]!.body["metadata"]).toEqual({ guest_support_id: "g-1", kind: "guest" });
   });
 
   it("الدفعة الواحدة تستعمل custom_price بالسنتات", async () => {

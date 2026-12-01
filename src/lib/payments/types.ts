@@ -14,7 +14,10 @@ export type Money = {
 };
 
 export type CheckoutRequest = Money & {
-  sponsorshipId: string;
+  /** عقد الكفالة لمن سجّل دخوله؛ أو دعم الضيف (`guestSupportId`) — واحدٌ منهما. */
+  sponsorshipId?: string | undefined;
+  /** دعمٌ بلا حساب (`guest_supports`): يُربط بالحدث عبر metadata.kind = "guest". */
+  guestSupportId?: string | undefined;
   /** يمنع ازدواج الدفعة عند إعادة إرسال الطلب. */
   idempotencyKey: string;
   /** شهرية متكرّرة أم دفعة واحدة. */
@@ -50,6 +53,11 @@ export type PaymentEvent = {
   providerEventId: string;
   kind: PaymentEventKind;
   sponsorshipId: string | null;
+  /** دعم ضيفٍ بلا حساب (metadata.kind = "guest")؛ null لغيره. */
+  guestSupportId?: string | null;
+  /** بريد الدافع كما أعاده المزوّد من الخادم — لا ما كتبه أحدٌ في نموذج. */
+  payerEmail?: string | null;
+  providerCustomerId?: string | null;
   providerCheckoutId: string | null;
   /**
    * معرّف المعاملة التي حرّكت المال فعلاً لدى المزوّد (الطلب/الحركة).
@@ -89,11 +97,23 @@ export interface PaymentProvider {
   parseEvent(rawBody: string): PaymentEvent;
 
   /**
+   * يقرأ جلسة الدفع من المزوّد مباشرةً (حين يصل الحدث بلا بريد الدافع).
+   * اختياري: التحويل اليدوي لا جلسة له.
+   */
+  lookupCheckout?(providerCheckoutId: string): Promise<CheckoutCustomer>;
+
+  /**
    * يُنهي الاشتراك لدى المزوّد. `scheduled` = عند نهاية الدورة المدفوعة
    * (إلغاء الكافل)، و`immediate` = الآن (خروج الطفل، أو تحصيلٌ بعد الانتهاء).
    */
   cancelSubscription(providerSubscriptionId: string, mode?: CancelMode): Promise<void>;
 }
+
+export type CheckoutCustomer = {
+  email: string | null;
+  customerId: string | null;
+  subscriptionId: string | null;
+};
 
 export type CancelMode = "scheduled" | "immediate";
 

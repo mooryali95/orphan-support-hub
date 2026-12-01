@@ -108,6 +108,7 @@ describe("المطابقة الدورية", () => {
       "apply_due_sponsorship_transitions",
       "send_due_exit_followups",
       "expire_stale_checkouts",
+      "expire_guest_checkouts",
       "provider_cancellations_due",
     ]);
     expect(r.transitions.cancelled).toBe(1);

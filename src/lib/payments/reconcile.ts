@@ -72,6 +72,7 @@ export async function runMoneyReconcile(db: ReconcileDb, provider: PaymentProvid
   };
   const followups = Number(await call(db, "send_due_exit_followups"));
   const expired = Number(await call(db, "expire_stale_checkouts", { _older_than: "24 hours" }));
+  const guestExpired = Number(await call(db, "expire_guest_checkouts", { _older_than: "2 days" }));
   const cancellations = await processProviderCancellations(db, provider);
-  return { transitions, followups, expired, cancellations };
+  return { transitions, followups, expired, guestExpired, cancellations };
 }

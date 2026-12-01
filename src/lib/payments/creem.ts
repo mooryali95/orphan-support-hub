@@ -4,6 +4,7 @@ import {
   CurrencyNotSupportedError,
   ProviderNotReadyError,
   type CancelMode,
+  type CheckoutCustomer,
   type CheckoutRequest,
   type CheckoutSession,
   type PaymentEvent,
@@ -118,6 +119,15 @@ function idOf(value: unknown): string | null {
   return o && typeof o["id"] === "string" ? (o["id"] as string) : null;
 }
 
+/** العميل كما يعيده Creem: معرّفٌ نصّي، أو كائنٌ فيه البريد. */
+function customerOf(value: unknown): { id: string | null; email: string | null } | null {
+  if (typeof value === "string") return value ? { id: value, email: null } : null;
+  const o = obj(value);
+  if (!o) return null;
+  const email = typeof o["email"] === "string" ? o["email"].trim().toLowerCase() : "";
+  return { id: idOf(o), email: email || null };
+}
+
 /** Creem يتعامل بالسنتات؛ القاعدة تخزّن بالوحدة الكبرى. */
 function fromCents(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value / 100 : null;
@@ -171,8 +181,12 @@ export const creemProvider: PaymentProvider = {
       success_url: req.returnUrl,
       // المرجع الوحيد الذي يربط دفعة المزوّد بعقد الكفالة عندنا. Creem
       // يعيد `metadata` في كل حدث لاحق، فبها يُعرَف صاحب الدفعة.
-      metadata: { sponsorship_id: req.sponsorshipId },
+      // والضيف بلا عقد: مرجعه دعمه المستقلّ، و`kind` يفرّعه في الـwebhook.
+      metadata: req.guestSupportId
+        ? { guest_support_id: req.guestSupportId, kind: "guest" }
+        : { sponsorship_id: req.sponsorshipId },
     };
+    if (!req.guestSupportId && !req.sponsorshipId) throw new Error("جلسة دفعٍ بلا مرجع");
 
     if (req.recurring) {
       const product = productFor("MONTHLY", req.currency);
@@ -261,11 +275,19 @@ export const creemProvider: PaymentProvider = {
       : idOf(payload["subscription"]);
 
     const createdAt = root["created_at"];
+    const guestSupportId =
+      metadata["kind"] === "guest" && typeof metadata["guest_support_id"] === "string"
+        ? (metadata["guest_support_id"] as string)
+        : null;
+    const customer = customerOf(payload["customer"]) ?? customerOf(subscription?.["customer"]);
 
     return {
       providerEventId: String(root["id"] ?? ""),
       kind,
       sponsorshipId,
+      guestSupportId,
+      payerEmail: customer?.email ?? null,
+      providerCustomerId: customer?.id ?? null,
       providerCheckoutId: type === "checkout.completed" ? idOf(payload["id"]) : idOf(order?.["id"]),
       providerPaymentId:
         idOf(order?.["id"]) ?? idOf(payload["transaction"]) ?? idOf(payload["order"]),
@@ -277,6 +299,18 @@ export const creemProvider: PaymentProvider = {
           ? (payload["status"] as string)
           : null,
       occurredAt: typeof createdAt === "number" ? new Date(createdAt).toISOString() : null,
+    };
+  },
+
+  async lookupCheckout(providerCheckoutId: string): Promise<CheckoutCustomer> {
+    const res = await call(`/v1/checkouts?checkout_id=${encodeURIComponent(providerCheckoutId)}`, {
+      method: "GET",
+    });
+    const customer = customerOf(res["customer"]);
+    return {
+      email: customer?.email ?? null,
+      customerId: customer?.id ?? null,
+      subscriptionId: idOf(res["subscription"]),
     };
   },
 
