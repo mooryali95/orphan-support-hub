@@ -30,6 +30,9 @@
 ## Support selections
 - Preserve valid recipients and user-edited amounts across same-place map, catalog, and auth updates; only the existing place-keyed card starts a fresh support sheet, preventing silent pledge changes.
 
+## Guest checkout
+- Payment is never blocked by sign-in: guests pay first on the provider's page, their support lives in `guest_supports` (RLS, no client policy), and it links to an account only through `claim_guest_support` with a single-use hashed token and a confirmed email equal to the provider's payer email (`docs/guest-checkout.ar.md`); a guest sees amount, place and receipt, never a child.
+
 ## Support destinations
 - Training and in-kind support targets follow `countries.in_network` (WAMY office/field countries on the main map) or `active`; keep that flag in sync with `src/data/wamy-network.ts` so the map and support form show one country list.
 
