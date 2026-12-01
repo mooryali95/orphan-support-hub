@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { processProviderCancellations, runMoneyReconcile, type ReconcileDb } from "./reconcile";
+import {
+  processGuestSubscriptionStops,
+  processProviderCancellations,
+  runMoneyReconcile,
+  type ReconcileDb,
+} from "./reconcile";
 import type { PaymentProvider } from "./types";
 
 function provider(id = "creem") {
@@ -35,6 +40,34 @@ function db(due: unknown[], fail?: string) {
   };
   return { d, calls };
 }
+
+describe("إيقاف اشتراك الضيف قبل التحصيل الثاني", () => {
+  it("يلغي فوراً ويسجّل النتيجة، ولا يلمس اشتراك مزوّدٍ آخر", async () => {
+    const { p, cancel } = provider();
+    const calls: Array<{ fn: string; args?: Record<string, unknown> }> = [];
+    const d: ReconcileDb = {
+      rpc: async (fn, args) => {
+        calls.push({ fn, ...(args ? { args } : {}) });
+        if (fn === "guest_subscription_stops_due")
+          return {
+            data: [
+              { guest_support_id: "g1", provider: "creem", provider_subscription_id: "sub_1" },
+              { guest_support_id: "g2", provider: "other", provider_subscription_id: "sub_2" },
+            ],
+            error: null,
+          };
+        return { data: null, error: null };
+      },
+    };
+    const r = await processGuestSubscriptionStops(d, p);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(cancel).toHaveBeenCalledWith("sub_1", "immediate");
+    expect(r).toEqual({ done: 1, failed: 0, skipped: 1 });
+    expect(calls.filter((c) => c.fn === "mark_guest_subscription_stop")).toEqual([
+      { fn: "mark_guest_subscription_stop", args: { _guest: "g1", _ok: true, _error: null } },
+    ]);
+  });
+});
 
 describe("الإلغاء لدى المزوّد", () => {
   it("يُلغي بالوضع المطلوب ويسجّل النجاح والفشل", async () => {
@@ -111,6 +144,9 @@ describe("المطابقة الدورية", () => {
       "expire_guest_checkouts",
       "provider_cancellations_due",
       "guest_enqueue_reminders",
+      "guest_enqueue_monthly_reminders",
+      "guest_subscription_stops_due",
+      "guest_release_lapsed_resumes",
     ]);
     expect(r.transitions.cancelled).toBe(1);
   });

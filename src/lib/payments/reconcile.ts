@@ -14,6 +14,8 @@ import type { CancelMode, PaymentProvider } from "./types";
  *     دور، ولا أيّ أثر). الحذف بواجهة الإدارة، وفشله لا يوقف المطابقة.
  *   • تذكيرا التسجيل لدعم الضيف غير المربوط يدخلان طابور البريد
  *     (`guest_enqueue_reminders`: أوّل تقرير، واليوم السابع، وثلاث رسائل على الأكثر).
+ *   • كفالة الضيف الشهرية: تذكيرٌ واحد قبل التحصيل الثاني، ثم يُوقف الاشتراك لدى
+ *     المزوّد عند انقضاء مهلة المطالبة، فلا تحصيل ثانٍ بلا صاحبٍ معروف.
  */
 
 type DbResult = { data: unknown; error: { message: string } | null };
@@ -70,6 +72,45 @@ export async function processProviderCancellations(
   return { done, failed, skipped };
 }
 
+type DueGuestStop = {
+  guest_support_id: string;
+  provider: string | null;
+  provider_subscription_id: string;
+};
+
+/** اشتراكات ضيوفٍ لم يطالبوا حتى المهلة، أو أُلغيت بالرمز: تُلغى لدى المزوّد فوراً. */
+export async function processGuestSubscriptionStops(db: ReconcileDb, provider: PaymentProvider) {
+  const raw = await call(db, "guest_subscription_stops_due", { _limit: 100 });
+  const due = (Array.isArray(raw) ? raw : []) as DueGuestStop[];
+  let done = 0;
+  let failed = 0;
+  let skipped = 0;
+  for (const row of due) {
+    if (row.provider && row.provider !== provider.id) {
+      skipped += 1;
+      continue;
+    }
+    let ok = true;
+    let message: string | null = null;
+    try {
+      // المحوّل لا يعرف الإيقاف المؤقّت: الإلغاء الفوري يمنع التحصيل الثاني، والاستئناف
+      // بعد المطالبة يحتاج موافقة صريحة من الكافل.
+      await provider.cancelSubscription(row.provider_subscription_id, "immediate");
+    } catch (error) {
+      ok = false;
+      message = error instanceof Error ? error.message : String(error);
+    }
+    await call(db, "mark_guest_subscription_stop", {
+      _guest: row.guest_support_id,
+      _ok: ok,
+      _error: message,
+    });
+    if (ok) done += 1;
+    else failed += 1;
+  }
+  return { done, failed, skipped };
+}
+
 export type ReconcileOptions = {
   /** يحذف حساب مصادقة (supabaseAdmin.auth.admin.deleteUser). بدونه لا تنظيف. */
   deleteAuthUser?: (userId: string) => Promise<void>;
@@ -114,12 +155,23 @@ export async function runMoneyReconcile(
     ? await cleanupStaleGuestClaimUsers(db, options.deleteAuthUser)
     : { removed: 0, failed: 0 };
   const guestReminders = Number(await call(db, "guest_enqueue_reminders", { _limit: 200 }));
+  const guestMonthlyReminders = Number(
+    await call(db, "guest_enqueue_monthly_reminders", { _limit: 200 }),
+  );
+  const guestStops = await processGuestSubscriptionStops(db, provider);
+  // كفالةٌ موقوفة لم تُستأنف حتى نهاية الحجز: تنتهي ويعود الطفل متاحاً.
+  const guestResumesReleased = Number(
+    await call(db, "guest_release_lapsed_resumes", { _limit: 100 }),
+  );
   return {
     transitions,
     followups,
     expired,
     guestExpired,
     guestReminders,
+    guestMonthlyReminders,
+    guestStops,
+    guestResumesReleased,
     cancellations,
     guestUsers,
   };

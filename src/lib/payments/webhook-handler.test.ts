@@ -251,6 +251,39 @@ describe("handlePaymentWebhook", () => {
       expect(updates.some((u) => "processed_at" in u)).toBe(false);
     });
 
+    it("كفالة الضيف بعد المطالبة: التحصيل الجديد يُقيَّد على الكفالة", async () => {
+      const { provider } = fakeProvider({ ...guest, payerEmail: "payer@example.test" });
+      const { db, rpcs } = fakeDb({
+        rpc: (fn) =>
+          fn === "record_guest_payment"
+            ? { data: { outcome: "route_sponsorship", sponsorship_id: "s-9" }, error: null }
+            : { data: { outcome: "recorded" }, error: null },
+      });
+      expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(200);
+      expect(rpcs.map((r) => r.fn)).toEqual(["record_guest_payment", "record_provider_charge"]);
+      expect(rpcs[1]!.args["_sponsorship"]).toBe("s-9");
+    });
+
+    it("حالة اشتراك الضيف تُسجَّل، والردّ يحمل مرجع الدفعة", async () => {
+      const paused = fakeProvider({ ...guest, kind: "subscription.paused" });
+      const p = fakeDb();
+      await handlePaymentWebhook(raw, new Headers(), paused.provider, p.db);
+      expect(p.rpcs).toEqual([
+        {
+          fn: "guest_subscription_event",
+          args: { _guest: "g-1", _state: "paused", _subscription_id: null },
+        },
+      ]);
+      const cancelled = fakeProvider({ ...guest, kind: "subscription.cancelled" });
+      const c = fakeDb();
+      await handlePaymentWebhook(raw, new Headers(), cancelled.provider, c.db);
+      expect(c.rpcs.map((r) => r.fn)).toEqual(["mark_guest_payment", "guest_subscription_event"]);
+      const refund = fakeProvider({ ...guest, kind: "payment.refunded" });
+      const r = fakeDb();
+      await handlePaymentWebhook(raw, new Headers(), refund.provider, r.db);
+      expect(r.rpcs[0]!.args["_payment_ref"]).toBe("ord_1");
+    });
+
     it("الردّ والمنازعة يمرّان بـ mark_guest_payment، والفشل بلا أثر", async () => {
       for (const [kind, status] of [
         ["payment.refunded", "refunded"],

@@ -29,6 +29,7 @@ import {
 import type { PayChoice } from "@/components/payments/PayRoutePanel";
 import { startCheckout } from "@/lib/payments.functions";
 import { AuthDialog } from "@/components/auth/AuthDialog";
+import { GuestChildMonthly } from "@/components/support/GuestChildMonthly";
 import { SupporterModeGate } from "@/components/SupporterModeGate";
 import { ExcessSuggestion } from "@/components/ExcessSuggestion";
 import { SurplusBadge } from "@/components/brand/SurplusBadge";
@@ -874,7 +875,29 @@ function OrphanDetail() {
                       />
                     )}
                   </SupporterModeGate>
-                  {/* كفالة طفلٍ بعينه تحتاج حساباً الآن؛ والضيف لا يُحجب: يدعم مكانه بلا حساب. */}
+                  {/* الضيف يكفل شهرياً بلا حساب: الشهر الأوّل أولاً، ولا تحصيل ثانٍ قبل تسجيله. */}
+                  {!user && cadence === "monthly" && (
+                    <SupporterModeGate>
+                      <GuestChildMonthly
+                        orphanId={orphanId}
+                        amount={Number(amount) || 0}
+                        currency={payCurrency}
+                        panel={(onMethod, onState) => (
+                          <Suspense fallback={null}>
+                            <LazyPayRoutePanel
+                              audience="guest"
+                              amount={Number(amount) || 0}
+                              currency={payCurrency}
+                              recurring
+                              onMethod={onMethod}
+                              onState={onState}
+                            />
+                          </Suspense>
+                        )}
+                      />
+                    </SupporterModeGate>
+                  )}
+                  {/* والضيف لا يُحجب: يدعم مكان الطفل بلا حساب. */}
                   {!user && resolveCountry(orphan.country) && (
                     <Link
                       to="/support"

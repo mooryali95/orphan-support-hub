@@ -358,3 +358,199 @@ export const startCheckout = createServerFn({ method: "POST" })
       online: provider.id !== "manual",
     };
   });
+
+type GuestRpc = {
+  rpc(
+    fn: string,
+    args?: Record<string, unknown>,
+  ): PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
+};
+
+async function guestAdmin(): Promise<GuestRpc> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin as unknown as GuestRpc;
+}
+
+const GUEST_CHILD_START_FAILED = "تعذّر بدء الدفع، حاول لاحقاً.";
+
+/**
+ * كفالة طفلٍ شهرية بلا حساب، الدفع أولاً (docs/design/guest-monthly-child.ar.md).
+ *
+ * البدء يفحص ولا يحجز: الطفل يُحجز عند أوّل دفعةٍ مؤكَّدة في الـwebhook
+ * (`record_guest_payment`). الطريقة تُقبل فقط إن كانت منشورةً لدولة الدافع وتدعم
+ * التكرار؛ لا تحويل يدوي للضيف ولا تراجع إلى مسارٍ آخر، والمبلغ لا يُحوَّل.
+ * لا يعود إلى المتصفّح معرّف الطفل ولا اسمه: البلد يكفي حتى المطالبة.
+ */
+
+export const NO_RECURRING_ROUTE =
+  "الكفالة الشهرية بلا حساب غير متاحة لبلدك الآن. يمكنك دعم بلد الطفل مرّةً واحدة، أو التسجيل لتكفله شهرياً.";
+
+export function childStartError(code: string): string {
+  if (code.includes("child_taken")) return "سبقك كافلٌ إلى هذا الطفل. اختر طفلاً آخر.";
+  if (code.includes("file_under_verification"))
+    return "ملفّ هذا الطفل قيد التحقّق الآن، فلا يقبل كفالةً جديدة.";
+  if (code.includes("guest_amount_cap")) return "للمبالغ الأكبر ادخل بحسابك.";
+  if (code.includes("amount_out_of_range")) return "اكتب مبلغاً شهرياً صحيحاً من 5 فأكثر.";
+  if (code.includes("currency_not_payable"))
+    return "هذه العملة غير متاحة لهذا الطفل. اختر عملةً أخرى.";
+  if (code.includes("country_not_active")) return "الكفالة في هذه الدولة لم تُفتح بعد.";
+  if (code.includes("target_not_found")) return "هذا الطفل غير متاحٍ للكفالة الآن.";
+  return GUEST_CHILD_START_FAILED;
+}
+
+const childStartInput = z.object({
+  orphanId: z.string().uuid(),
+  amount: z.number().int().min(5).max(1000),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  device: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{16,64}$/)
+    .optional(),
+  provider: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+  method: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+  payerCountry: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .nullable()
+    .optional(),
+  shownCountry: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .nullable()
+    .optional(),
+  /** المقابل المحلي المعروض: يُثبَّت كما رآه الكافل أو يُرفض بالرقم الجديد قبل الخصم. */
+  shownQuote: z
+    .object({
+      rateId: z.string().uuid(),
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      amount: z.number().positive(),
+    })
+    .nullable()
+    .optional(),
+});
+
+export type GuestChildStartResult =
+  | { ok: true; checkoutUrl: string; guestId: string; token: string }
+  | { ok: false; error: string; unavailable?: true };
+
+export const startGuestChildCheckout = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => childStartInput.parse(input))
+  .handler(async ({ data }): Promise<GuestChildStartResult> => {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const request = getRequest();
+    const { guestIdentities, hitAll, identityOf } = await import("@/lib/rate-limit");
+    const verdict = await hitAll("guest_checkout", await guestIdentities(request, data.device));
+    if (!verdict.allowed) {
+      return { ok: false, error: "محاولات كثيرة في وقت قصير. أعد المحاولة بعد قليل." };
+    }
+
+    const { providerById, loadStoppedProviders } = await import("@/lib/payments");
+    const db = await guestAdmin();
+    const stopped = await loadStoppedProviders(db as never);
+    const { routedChoice } = await import("@/lib/payment-route-server");
+    const routed = await routedChoice({
+      headers: request.headers,
+      explicit: data.payerCountry ?? null,
+      shownCountry: data.shownCountry ?? null,
+      amount: data.amount,
+      currency: data.currency,
+      recurring: true,
+      audience: "guest",
+      stopped,
+      provider: data.provider,
+      method: data.method,
+    });
+    const provider = routed.ok ? providerById(routed.option.provider) : null;
+    if (
+      !routed.ok ||
+      !provider ||
+      provider.id === "manual" ||
+      !provider.supportsRecurring() ||
+      !provider.supportsCurrency?.(data.currency, true)
+    ) {
+      return { ok: false, error: NO_RECURRING_ROUTE, unavailable: true };
+    }
+
+    const hold = await db.rpc("payment_hold_state");
+    const held = (hold.data as { payments_on_hold?: boolean } | null)?.payments_on_hold ?? true;
+    if (hold.error || held) {
+      return {
+        ok: false,
+        unavailable: true,
+        error: "التحصيل الإلكتروني موقوف مؤقتاً. يمكنك التسجيل لتكفل الطفل بحسابك.",
+      };
+    }
+
+    const { displaySnapshotFor } = await import("@/lib/fx-snapshot.server");
+    const display = await displaySnapshotFor(
+      routed.country,
+      data.amount,
+      data.currency,
+      data.shownQuote,
+    );
+    if (!display.ok) return { ok: false, error: display.error };
+
+    const { generateClaimToken, hashClaimToken } = await import("@/lib/claim-token");
+    const token = generateClaimToken();
+    const created = await db.rpc("create_guest_child_support", {
+      _orphan: data.orphanId,
+      _amount: data.amount,
+      _currency: data.currency,
+      _token_hash: await hashClaimToken(token),
+      _ip_hash: (await identityOf(request)).slice(2),
+      _payer_country: routed.country,
+      _payer_country_source: routed.source,
+    });
+    if (created.error || typeof created.data !== "string") {
+      return { ok: false, error: childStartError(created.error?.message ?? "") };
+    }
+    const guestId = created.data;
+    if (display.columns.display_currency) {
+      await (
+        db as unknown as {
+          from(t: string): {
+            update(v: object): { eq(c: string, v: string): PromiseLike<unknown> };
+          };
+        }
+      )
+        .from("guest_supports")
+        .update(display.columns)
+        .eq("id", guestId);
+    }
+
+    const { appBaseUrl } = await import("@/lib/env.server");
+    const origin = appBaseUrl() ?? "";
+    let session;
+    try {
+      session = await provider.createCheckout({
+        guestSupportId: guestId,
+        amount: data.amount,
+        currency: data.currency,
+        recurring: true,
+        idempotencyKey: `guest:${guestId}:${new Date().toISOString().slice(0, 7)}`,
+        // لا اسم طفلٍ لدى المزوّد ولا في إيصاله.
+        description: `كفالة شهرية: ${data.currency} ${data.amount}`,
+        returnUrl: `${origin}/support/thanks?g=${guestId}`,
+        cancelUrl: `${origin}/support?payment=cancelled`,
+      });
+    } catch (cause) {
+      const { logServerError } = await import("@/lib/server-log");
+      logServerError("guest_child_checkout.create", cause, {});
+      return { ok: false, error: GUEST_CHILD_START_FAILED };
+    }
+
+    const attached = await db.rpc("attach_guest_checkout", {
+      _guest: guestId,
+      _provider: provider.id,
+      _checkout_id: session.providerCheckoutId,
+      _method: routed.option.method,
+      _route_version: routed.version,
+    });
+    if (attached.error) {
+      const { logServerError } = await import("@/lib/server-log");
+      logServerError("guest_child_checkout.attach", attached.error.message, {});
+      // بلا مزوّدٍ ومسارٍ مخزّنين على الدعم لا نسلّم رابط الدفع: إغلاقٌ آمن.
+      return { ok: false, error: GUEST_CHILD_START_FAILED };
+    }
+    return { ok: true, checkoutUrl: session.checkoutUrl, guestId, token };
+  });
