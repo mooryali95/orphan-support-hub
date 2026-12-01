@@ -471,7 +471,8 @@ export type ClaimedEmail = {
   title: string;
   body: string | null;
   link: string | null;
-  unsubscribe_token: string;
+  /** null لبريد الإيصال للضيف: رسالةٌ معاملاتية بلا حسابٍ ولا اشتراكٍ يُلغى. */
+  unsubscribe_token: string | null;
   attempts: number;
   /** لغة المستلم من حسابه (user_metadata.locale)؛ null = العربية. */
   locale?: string | null;

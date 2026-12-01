@@ -34,7 +34,11 @@ CREATE TABLE IF NOT EXISTS public.guest_supports (
   currency TEXT NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
   recurring BOOLEAN NOT NULL DEFAULT false,
   status TEXT NOT NULL DEFAULT 'pending_payment'
-    CHECK (status IN ('pending_payment', 'paid', 'past_due', 'cancelled', 'refunded', 'disputed', 'claimed')),
+    CHECK (status IN ('pending_payment', 'paid', 'past_due', 'cancelled', 'refunded', 'disputed',
+                      'claimed', 'needs_review')),
+  -- دفعةٌ لا تطابق ما حُفظ عند البدء (مبلغ أو عملة أو مزوّد) تنتظر مراجعةً بشرية
+  -- ولا تصلح للربط أبداً؛ والسبب يُكتب هنا.
+  review_reason TEXT,
   -- ما أعاده المزوّد من الخادم وحده؛ لا يكتبه الداعم.
   payer_email TEXT CHECK (payer_email IS NULL OR payer_email = lower(btrim(payer_email))),
   payer_phone_e164 TEXT CHECK (payer_phone_e164 IS NULL OR payer_phone_e164 ~ '^\+[1-9][0-9]{6,14}$'),
@@ -79,8 +83,22 @@ CREATE TABLE IF NOT EXISTS public.guest_claim_tokens (
   expires_at TIMESTAMPTZ NOT NULL,
   used_at TIMESTAMPTZ,
   attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+  -- 'browser': الرمز الذي بقي في المتصفّح عند البدء؛ 'email': رمز رابط بريد الإيصال.
+  purpose TEXT NOT NULL DEFAULT 'browser' CHECK (purpose IN ('browser', 'email')),
+  -- أوّل إرسالٍ لرمز الدخول: الحساب الذي يُنشئه هذا المسار يأتي بعده لا قبله.
+  first_send_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- سجلّ إرسال رموز الدخول: ثلاثةٌ لكلّ رمزٍ في الساعة، وخمسةٌ لكلّ بريدٍ في اليوم.
+CREATE TABLE IF NOT EXISTS public.guest_claim_sends (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  token_hash TEXT NOT NULL REFERENCES public.guest_claim_tokens(token_hash) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  sent_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_guest_claim_sends_token ON public.guest_claim_sends(token_hash, sent_at);
+CREATE INDEX IF NOT EXISTS idx_guest_claim_sends_email ON public.guest_claim_sends(email, sent_at);
 CREATE INDEX IF NOT EXISTS idx_guest_claim_tokens_support
   ON public.guest_claim_tokens(guest_support_id);
 
@@ -92,6 +110,76 @@ REVOKE ALL ON public.guest_supports FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON public.guest_claim_tokens FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.guest_supports TO service_role;
 GRANT ALL ON public.guest_claim_tokens TO service_role;
+ALTER TABLE public.guest_claim_sends ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.guest_claim_sends FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.guest_claim_sends TO service_role;
+
+-- بريد الإيصال يمرّ بطابور الإشعارات نفسه، فيتبع حجب بريد المنصّة. الضيف لا
+-- حساب له، فالإشعار يحمل عنوانه بدل صاحبه؛ سياسات القراءة (user_id = auth.uid())
+-- لا تطابق صفّاً بلا صاحب، فلا يراه أحدٌ غير الخادم.
+ALTER TABLE public.notifications ALTER COLUMN user_id DROP NOT NULL;
+ALTER TABLE public.notifications
+  ADD COLUMN IF NOT EXISTS recipient_email TEXT,
+  ADD COLUMN IF NOT EXISTS recipient_locale TEXT;
+ALTER TABLE public.notifications DROP CONSTRAINT IF EXISTS notifications_has_recipient;
+ALTER TABLE public.notifications ADD CONSTRAINT notifications_has_recipient
+  CHECK (user_id IS NOT NULL OR recipient_email IS NOT NULL);
+
+DROP FUNCTION IF EXISTS public.claim_email_batch(INTEGER, INTEGER, INTEGER);
+CREATE FUNCTION public.claim_email_batch(
+  _limit INTEGER DEFAULT 25,
+  _lease_seconds INTEGER DEFAULT 300,
+  _max_attempts INTEGER DEFAULT 5
+)
+RETURNS TABLE (
+  id UUID, recipient TEXT, kind public.notification_kind, title TEXT, body TEXT,
+  link TEXT, unsubscribe_token UUID, attempts INTEGER, locale TEXT
+)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  PERFORM public.sweep_email_outbox();
+
+  RETURN QUERY
+  WITH candidate AS (
+    SELECT n.id
+      FROM public.notifications n
+     WHERE n.email_state = 'pending'
+       AND n.email_attempts < _max_attempts
+       AND (n.email_claimed_at IS NULL
+            OR n.email_claimed_at < now() - make_interval(secs => _lease_seconds))
+     ORDER BY n.created_at
+     FOR UPDATE SKIP LOCKED
+     LIMIT GREATEST(_limit, 0)
+  ),
+  claimed AS (
+    UPDATE public.notifications n
+       SET email_claimed_at = now(),
+           email_attempts = n.email_attempts + 1
+      FROM candidate c
+     WHERE n.id = c.id
+    RETURNING n.id, n.user_id, n.recipient_email, n.recipient_locale,
+              n.kind, n.title, n.body, n.link, n.email_attempts
+  )
+  SELECT cl.id,
+         COALESCE(u.email::text, cl.recipient_email),
+         cl.kind,
+         cl.title,
+         cl.body,
+         cl.link,
+         -- بريد الإيصال للضيف رسالةٌ معاملاتية بلا اشتراكٍ يُلغى (NULL).
+         p.unsubscribe_token,
+         cl.email_attempts::INTEGER,
+         CASE WHEN COALESCE(u.raw_user_meta_data->>'locale', cl.recipient_locale) = 'en'
+              THEN 'en' ELSE 'ar' END
+    FROM claimed cl
+    LEFT JOIN auth.users u ON u.id = cl.user_id
+    LEFT JOIN public.notification_prefs p ON p.user_id = cl.user_id
+   WHERE (cl.user_id IS NOT NULL AND u.email IS NOT NULL AND p.user_id IS NOT NULL)
+      OR (cl.user_id IS NULL AND cl.recipient_email IS NOT NULL);
+END $fn$;
+REVOKE ALL ON FUNCTION public.claim_email_batch(INTEGER, INTEGER, INTEGER)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.claim_email_batch(INTEGER, INTEGER, INTEGER) TO service_role;
 
 -- الدفعة لا تُسجَّل في sponsorship_payments قبل المطالبة (sponsor_id فيها
 -- NOT NULL)؛ والحدث الخام يحمل مرجع الضيف للتدقيق.
@@ -187,32 +275,75 @@ GRANT EXECUTE ON FUNCTION public.attach_guest_checkout(UUID, TEXT, TEXT) TO serv
 -- ---------------------------------------------------------------------
 -- ٢) تسجيل الدفع من الـwebhook وحده (ذرّيّ، والإعادة بلا أثر)
 -- ---------------------------------------------------------------------
+-- يقارن ما دُفع بما حُفظ عند البدء: المبلغ والعملة والمزوّد وجلسة الدفع.
+-- ما لا يطابق يصير `needs_review` ولا يصلح للربط أبداً.
+-- والدفعة لا تضيع بترتيب الأحداث: جلسةٌ أنهتها المطابقة (`cancelled` بلا دفع)
+-- تُسجَّل مدفوعةً إن وصل نجاحها متأخّراً؛ ونجاحٌ يصل بعد ردٍّ أو منازعة يحفظ
+-- بيانات الدفع ويُبقي الحالة كما هي (مردودة أو منازَعة)، بلا رمزٍ ولا بريد.
+-- `_mail_token` رمزٌ جديد لرابط بريد الإيصال (يُحفظ مجزّأً)، يُستعمل عند
+-- أوّل انتقالٍ إلى `paid` وحده، فيُرسل الإيصال مرّةً واحدة.
+DROP FUNCTION IF EXISTS public.record_guest_payment(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TIMESTAMPTZ);
 CREATE OR REPLACE FUNCTION public.record_guest_payment(
   _guest UUID, _provider TEXT, _checkout_id TEXT, _payment_ref TEXT,
   _customer_id TEXT, _subscription_id TEXT, _email TEXT,
-  _amount NUMERIC, _currency TEXT, _paid_at TIMESTAMPTZ DEFAULT NULL)
+  _amount NUMERIC, _currency TEXT, _paid_at TIMESTAMPTZ DEFAULT NULL,
+  _mail_token TEXT DEFAULT NULL)
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _g public.guest_supports; _email_n TEXT := lower(btrim(COALESCE(_email, '')));
+DECLARE
+  _g public.guest_supports;
+  _email_n TEXT := lower(btrim(COALESCE(_email, '')));
+  _cur TEXT := upper(btrim(COALESCE(_currency, '')));
+  _reason TEXT;
+  _next TEXT;
+  _outcome TEXT;
+  _mail_hash TEXT;
+  _base TEXT;
 BEGIN
   SELECT * INTO _g FROM public.guest_supports WHERE id = _guest FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'guest_not_found'; END IF;
-  IF _g.status <> 'pending_payment' THEN
+  -- سُجّل الدفع من قبل (أيّاً كانت الحالة بعده): إعادةٌ بلا أثر.
+  IF _g.paid_at IS NOT NULL OR _g.status IN ('paid', 'claimed', 'needs_review') THEN
+    RETURN jsonb_build_object('outcome', 'replay', 'receipt_no', _g.receipt_no);
+  END IF;
+  -- إلغاءٌ من المزوّد أو من المطابقة بلا دفع، أو ردٌّ/منازعةٌ سبقا النجاح: يُقبل.
+  IF _g.status NOT IN ('pending_payment', 'cancelled', 'refunded', 'disputed', 'past_due') THEN
     RETURN jsonb_build_object('outcome', 'replay', 'receipt_no', _g.receipt_no);
   END IF;
   -- البريد شرط الربط لاحقاً؛ دفعٌ بلا بريدٍ من المزوّد خطأٌ يُعاد عليه الحدث.
   IF _email_n !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' THEN RAISE EXCEPTION 'payer_email_missing'; END IF;
   IF _amount IS NULL OR _amount <= 0 THEN RAISE EXCEPTION 'amount_missing'; END IF;
 
+  _reason := CASE
+    WHEN _g.provider IS NOT NULL AND _provider IS DISTINCT FROM _g.provider THEN 'provider_mismatch'
+    WHEN _g.provider_checkout_id IS NOT NULL AND NULLIF(_checkout_id, '') IS NOT NULL
+         AND _checkout_id <> _g.provider_checkout_id THEN 'checkout_mismatch'
+    WHEN _cur <> _g.currency THEN 'currency_mismatch'
+    WHEN round(_amount, 2) <> _g.amount THEN 'amount_mismatch'
+  END;
+
+  _next := CASE
+    WHEN _g.status IN ('refunded', 'disputed') THEN _g.status
+    WHEN _reason IS NOT NULL THEN 'needs_review'
+    ELSE 'paid'
+  END;
+  _outcome := CASE
+    WHEN _g.status IN ('refunded', 'disputed') THEN 'recorded_after_reversal'
+    WHEN _reason IS NOT NULL THEN 'needs_review'
+    WHEN _g.status = 'cancelled' THEN 'recorded_late'
+    ELSE 'recorded'
+  END;
+
   UPDATE public.guest_supports
-     SET status = 'paid',
+     SET status = _next,
+         review_reason = _reason,
          provider = COALESCE(provider, _provider),
          provider_checkout_id = COALESCE(provider_checkout_id, NULLIF(_checkout_id, '')),
          provider_payment_id = NULLIF(_payment_ref, ''),
          provider_customer_id = NULLIF(_customer_id, ''),
          provider_subscription_id = NULLIF(_subscription_id, ''),
          payer_email = _email_n,
-         paid_amount = _amount,
-         paid_currency = upper(COALESCE(_currency, currency)),
+         paid_amount = round(_amount, 2),
+         paid_currency = NULLIF(_cur, ''),
          paid_at = COALESCE(_paid_at, now()),
          receipt_no = 'G-' || to_char(COALESCE(_paid_at, now()), 'YYYYMM') || '-'
                       || upper(substr(replace(id::text, '-', ''), 1, 8)),
@@ -220,34 +351,77 @@ BEGIN
    WHERE id = _guest
    RETURNING * INTO _g;
 
+  IF _next <> 'paid' THEN
+    -- لا ربط لدفعةٍ تنتظر مراجعة أو رُدّت: الرموز تُبطل.
+    UPDATE public.guest_claim_tokens SET used_at = COALESCE(used_at, now())
+     WHERE guest_support_id = _guest;
+    RETURN jsonb_build_object('outcome', _outcome, 'receipt_no', _g.receipt_no,
+                              'reason', _reason);
+  END IF;
+
   -- الثلاثون يوماً تبدأ من الدفع لا من فتح الجلسة.
   UPDATE public.guest_claim_tokens
      SET expires_at = _g.paid_at + interval '30 days'
    WHERE guest_support_id = _guest AND used_at IS NULL;
 
-  RETURN jsonb_build_object('outcome', 'recorded', 'receipt_no', _g.receipt_no);
+  -- بريد الإيصال: مرّةً واحدة، بلا اسم طفلٍ ولا صورة، برابط المطالبة في جزء الرابط.
+  IF _mail_token ~ '^[A-Za-z0-9_-]{43}$' THEN
+    _mail_hash := encode(sha256(convert_to(_mail_token, 'UTF8')), 'hex');
+    INSERT INTO public.guest_claim_tokens (token_hash, guest_support_id, expires_at, purpose)
+    VALUES (_mail_hash, _guest, _g.paid_at + interval '30 days', 'email')
+    ON CONFLICT (token_hash) DO NOTHING;
+    _base := '/support/thanks?g=' || _guest::text || '#t=' || _mail_token;
+    INSERT INTO public.notifications
+      (user_id, recipient_email, recipient_locale, kind, title, body, link, entity, entity_id)
+    VALUES (NULL, _g.payer_email, 'ar', 'other',
+            'وصل دعمك — إيصال ' || _g.receipt_no || ' · Your support arrived',
+            'المبلغ: ' || to_char(_g.paid_amount, 'FM999999990.00') || ' ' || _g.paid_currency
+              || '. رقم الإيصال: ' || _g.receipt_no
+              || '. افتح الرابط لترى إيصالك وتربطه بحسابٍ إن شئت (صالحٌ 30 يوماً).'
+              || E'\n\n'
+              || 'Amount: ' || to_char(_g.paid_amount, 'FM999999990.00') || ' ' || _g.paid_currency
+              || '. Receipt: ' || _g.receipt_no
+              || '. Open the link to see your receipt and link it to an account if you wish (valid 30 days).',
+            _base, 'guest_support', _guest);
+  END IF;
+
+  RETURN jsonb_build_object('outcome', _outcome, 'receipt_no', _g.receipt_no);
 END $fn$;
-REVOKE ALL ON FUNCTION public.record_guest_payment(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TIMESTAMPTZ)
+REVOKE ALL ON FUNCTION public.record_guest_payment(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TIMESTAMPTZ, TEXT)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.record_guest_payment(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TIMESTAMPTZ)
+GRANT EXECUTE ON FUNCTION public.record_guest_payment(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TIMESTAMPTZ, TEXT)
   TO service_role;
 
--- الردّ والمنازعة: يُبطلان الرمز، ويُلغيان التعهّد المربوط إن رُبط.
+-- الردّ والمنازعة والإلغاء بحرّاس حالة:
+--   refunded: نهائيّ، من أيّ حالة (وما رُدّ يبقى مردوداً)؛
+--   disputed: من غير المردود والمنازَع؛
+--   cancelled: من الجلسة المعلّقة وحدها (إلغاء الاشتراك لا يمحو دفعةً تمّت).
+-- كلّها تُبطل الرموز، والمربوط يُلغى تعهّده معه فلا يبقى تعهّدٌ «مُوفّى» لدفعةٍ رُدّت.
+-- ويصل الردّ قبل النجاح؟ تتغيّر الحالة الآن، و`record_guest_payment` يحفظ الدفع بعدها
+-- دون أن يعيدها إلى `paid`.
 CREATE OR REPLACE FUNCTION public.mark_guest_payment(_guest UUID, _status TEXT)
-RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _pledge UUID;
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _g public.guest_supports;
 BEGIN
   IF _status NOT IN ('refunded', 'disputed', 'cancelled') THEN RAISE EXCEPTION 'invalid_status'; END IF;
-  UPDATE public.guest_supports
-     SET status = _status, updated_at = now()
-   WHERE id = _guest
-   RETURNING pledge_id INTO _pledge;
+  SELECT * INTO _g FROM public.guest_supports WHERE id = _guest FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'guest_not_found'; END IF;
+
+  IF _g.status = _status
+     OR _g.status = 'refunded'
+     OR (_status = 'disputed' AND _g.status = 'disputed')
+     OR (_status = 'cancelled' AND _g.status <> 'pending_payment') THEN
+    RETURN jsonb_build_object('outcome', 'ignored', 'status', _g.status);
+  END IF;
+
+  UPDATE public.guest_supports SET status = _status, updated_at = now() WHERE id = _guest;
   UPDATE public.guest_claim_tokens SET used_at = COALESCE(used_at, now())
    WHERE guest_support_id = _guest;
-  IF _pledge IS NOT NULL THEN
-    UPDATE public.support_pledges SET status = 'cancelled' WHERE id = _pledge;
+  IF _g.pledge_id IS NOT NULL AND _status IN ('refunded', 'disputed') THEN
+    UPDATE public.support_pledges SET status = 'cancelled'
+     WHERE id = _g.pledge_id AND status <> 'cancelled';
   END IF;
+  RETURN jsonb_build_object('outcome', 'applied', 'status', _status, 'from', _g.status);
 END $fn$;
 REVOKE ALL ON FUNCTION public.mark_guest_payment(UUID, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.mark_guest_payment(UUID, TEXT) TO service_role;
@@ -257,12 +431,13 @@ GRANT EXECUTE ON FUNCTION public.mark_guest_payment(UUID, TEXT) TO service_role;
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.public_guest_receipt(_guest UUID, _token_hash TEXT)
 RETURNS JSONB LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _g public.guest_supports; _t public.guest_claim_tokens;
+DECLARE _g public.guest_supports; _t public.guest_claim_tokens; _held BOOLEAN;
 BEGIN
   SELECT * INTO _t FROM public.guest_claim_tokens
    WHERE token_hash = _token_hash AND guest_support_id = _guest;
   IF NOT FOUND THEN RETURN NULL; END IF;
   SELECT * INTO _g FROM public.guest_supports WHERE id = _guest;
+  SELECT email_on_hold INTO _held FROM public.platform_settings WHERE id;
   RETURN jsonb_build_object(
     'status', _g.status,
     'amount', COALESCE(_g.paid_amount, _g.amount),
@@ -274,28 +449,130 @@ BEGIN
     -- a•••@gmail.com: يكفي ليعرف الداعم أيّ بريد، ولا يكشفه لمن وجد الرابط.
     'email_hint', CASE WHEN _g.payer_email IS NULL THEN NULL
                        ELSE left(_g.payer_email, 1) || '•••@' || split_part(_g.payer_email, '@', 2) END,
-    'claimable', _g.status = 'paid' AND _t.used_at IS NULL AND _t.expires_at > now() AND _t.attempts < 5
+    'claimable', _g.status = 'paid' AND _t.used_at IS NULL AND _t.expires_at > now() AND _t.attempts < 5,
+    -- هل يصل بريد الإيصال فعلاً؟ لا يَعِد النصّ ببريدٍ والبريد محجوب.
+    'receipt_emailed', NOT COALESCE(_held, true) AND EXISTS (
+      SELECT 1 FROM public.notifications n
+       WHERE n.entity = 'guest_support' AND n.entity_id = _guest AND n.user_id IS NULL
+         AND n.email_state IN ('pending', 'sent'))
   );
 END $fn$;
 REVOKE ALL ON FUNCTION public.public_guest_receipt(UUID, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.public_guest_receipt(UUID, TEXT) TO service_role;
 
--- بريد الدفع لمن يحمل الرمز: يحتاجه الخادم ليرسل رمز الدخول إليه (لا يُعاد للمتصفّح).
+-- حالة الرمز (مشتركة): invalid | used | expired | locked | not_paid | ok
+CREATE OR REPLACE FUNCTION public.guest_claim_state(_t public.guest_claim_tokens, _g public.guest_supports)
+RETURNS TEXT LANGUAGE sql STABLE SET search_path = public AS $fn$
+  SELECT CASE
+    WHEN _t.token_hash IS NULL THEN 'invalid'
+    WHEN _t.used_at IS NOT NULL OR _g.status = 'claimed' THEN 'used'
+    WHEN _t.expires_at <= now() THEN 'expired'
+    WHEN _t.attempts >= 5 THEN 'locked'
+    WHEN _g.status <> 'paid' THEN 'not_paid'
+    ELSE 'ok'
+  END
+$fn$;
+REVOKE ALL ON FUNCTION public.guest_claim_state(public.guest_claim_tokens, public.guest_supports)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.guest_claim_state(public.guest_claim_tokens, public.guest_supports)
+  TO service_role;
+
+-- حسابٌ «عاديّ» يجوز أن تُصدر له جلسةٌ من رمز البريد: داعمٌ بلا دورٍ آخر، بلا فريق
+-- دولة، بلا دخولٍ من الندوة، بلا مصادقة ثنائية.
+CREATE OR REPLACE FUNCTION public.guest_plain_account(_uid UUID)
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT NOT EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id = _uid AND r.role <> 'sponsor')
+     AND NOT EXISTS (SELECT 1 FROM public.country_staff s WHERE s.user_id = _uid)
+     AND NOT EXISTS (SELECT 1 FROM public.sso_identities i WHERE i.user_id = _uid)
+     AND NOT EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = _uid)
+$fn$;
+REVOKE ALL ON FUNCTION public.guest_plain_account(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.guest_plain_account(UUID) TO service_role;
+
+-- قبل إرسال رمز الدخول إلى بريد الدفع (الخادم وحده):
+--   * لبريدٍ له حسابٌ سابق لا يُرسل رمز: `sign_in_required`، فيدخل صاحبه من
+--     مسار الدخول العاديّ (بقواعد aal2) ثم يربط بـclaim_guest_support؛
+--   * ثلاثة إرسالاتٍ لكلّ رمزٍ في الساعة، وخمسةٌ لكلّ بريدٍ في اليوم.
+-- البريد الكامل يعود إلى الخادم وحده ليرسل إليه؛ والمتصفّح يرى التلميح.
+CREATE OR REPLACE FUNCTION public.guest_claim_begin(_token_hash TEXT)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _t public.guest_claim_tokens; _g public.guest_supports; _code TEXT; _hint TEXT;
+BEGIN
+  SELECT * INTO _t FROM public.guest_claim_tokens WHERE token_hash = _token_hash FOR UPDATE;
+  IF NOT FOUND THEN RETURN jsonb_build_object('code', 'invalid'); END IF;
+  SELECT * INTO _g FROM public.guest_supports WHERE id = _t.guest_support_id;
+  _code := public.guest_claim_state(_t, _g);
+  IF _code <> 'ok' THEN RETURN jsonb_build_object('code', _code); END IF;
+  _hint := left(_g.payer_email, 1) || '•••@' || split_part(_g.payer_email, '@', 2);
+
+  IF EXISTS (SELECT 1 FROM auth.users u
+              WHERE lower(btrim(u.email)) = _g.payer_email
+                AND (_t.first_send_at IS NULL OR u.created_at < _t.first_send_at)) THEN
+    RETURN jsonb_build_object('code', 'sign_in_required', 'email_hint', _hint);
+  END IF;
+
+  IF (SELECT count(*) FROM public.guest_claim_sends
+       WHERE token_hash = _token_hash AND sent_at > now() - interval '1 hour') >= 3
+     OR (SELECT count(*) FROM public.guest_claim_sends
+          WHERE email = _g.payer_email AND sent_at > now() - interval '1 day') >= 5 THEN
+    RETURN jsonb_build_object('code', 'rate_limited', 'email_hint', _hint);
+  END IF;
+
+  INSERT INTO public.guest_claim_sends (token_hash, email) VALUES (_token_hash, _g.payer_email);
+  UPDATE public.guest_claim_tokens SET first_send_at = COALESCE(first_send_at, now())
+   WHERE token_hash = _token_hash;
+  RETURN jsonb_build_object('code', 'ok', 'email', _g.payer_email, 'email_hint', _hint);
+END $fn$;
+REVOKE ALL ON FUNCTION public.guest_claim_begin(TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.guest_claim_begin(TEXT) TO service_role;
+
+-- قبل التحقّق من الرمز: البريد للخادم وحده، بشرط أن يكون رمزٌ قد أُرسل.
 CREATE OR REPLACE FUNCTION public.guest_claim_target(_token_hash TEXT)
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _t public.guest_claim_tokens; _g public.guest_supports;
+DECLARE _t public.guest_claim_tokens; _g public.guest_supports; _code TEXT;
 BEGIN
   SELECT * INTO _t FROM public.guest_claim_tokens WHERE token_hash = _token_hash;
   IF NOT FOUND THEN RETURN jsonb_build_object('code', 'invalid'); END IF;
-  IF _t.used_at IS NOT NULL THEN RETURN jsonb_build_object('code', 'used'); END IF;
-  IF _t.expires_at <= now() THEN RETURN jsonb_build_object('code', 'expired'); END IF;
-  IF _t.attempts >= 5 THEN RETURN jsonb_build_object('code', 'locked'); END IF;
   SELECT * INTO _g FROM public.guest_supports WHERE id = _t.guest_support_id;
-  IF _g.status <> 'paid' THEN RETURN jsonb_build_object('code', 'not_paid'); END IF;
+  _code := public.guest_claim_state(_t, _g);
+  IF _code <> 'ok' THEN RETURN jsonb_build_object('code', _code); END IF;
+  IF _t.first_send_at IS NULL THEN RETURN jsonb_build_object('code', 'invalid'); END IF;
   RETURN jsonb_build_object('code', 'ok', 'email', _g.payer_email, 'guest_support_id', _g.id);
 END $fn$;
 REVOKE ALL ON FUNCTION public.guest_claim_target(TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.guest_claim_target(TEXT) TO service_role;
+
+-- رمز دخولٍ خاطئ يُحسب محاولةً على رمز المطالبة: خمسٌ ثم يُقفل.
+CREATE OR REPLACE FUNCTION public.guest_claim_bad_code(_token_hash TEXT)
+RETURNS INTEGER LANGUAGE sql SECURITY DEFINER SET search_path = public AS $fn$
+  UPDATE public.guest_claim_tokens SET attempts = attempts + 1
+   WHERE token_hash = _token_hash AND used_at IS NULL
+  RETURNING attempts;
+$fn$;
+REVOKE ALL ON FUNCTION public.guest_claim_bad_code(TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.guest_claim_bad_code(TEXT) TO service_role;
+
+-- بعد التحقّق من رمز الدخول: هل يجوز تسليم الجلسة؟ فقط لحسابٍ أنشأه هذا المسار
+-- (بعد أوّل إرسال)، مؤكَّدٍ ببريد الدفع نفسه، وعاديٍّ (guest_plain_account).
+CREATE OR REPLACE FUNCTION public.guest_claim_session_allowed(_token_hash TEXT, _uid UUID)
+RETURNS TEXT LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _t public.guest_claim_tokens; _g public.guest_supports; _u auth.users;
+BEGIN
+  SELECT * INTO _t FROM public.guest_claim_tokens WHERE token_hash = _token_hash;
+  IF NOT FOUND OR _t.first_send_at IS NULL THEN RETURN 'invalid'; END IF;
+  SELECT * INTO _g FROM public.guest_supports WHERE id = _t.guest_support_id;
+  SELECT * INTO _u FROM auth.users WHERE id = _uid;
+  IF _u.id IS NULL OR _u.email_confirmed_at IS NULL
+     OR lower(btrim(_u.email)) IS DISTINCT FROM _g.payer_email THEN
+    RETURN 'email_mismatch';
+  END IF;
+  IF _u.created_at < _t.first_send_at OR NOT public.guest_plain_account(_uid) THEN
+    RETURN 'sign_in_required';
+  END IF;
+  RETURN 'ok';
+END $fn$;
+REVOKE ALL ON FUNCTION public.guest_claim_session_allowed(TEXT, UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.guest_claim_session_allowed(TEXT, UUID) TO service_role;
 
 -- ---------------------------------------------------------------------
 -- ٤) المطالبة: الرمز + بريدٌ مؤكَّد يساوي بريد المزوّد، في معاملةٍ واحدة
@@ -321,7 +598,9 @@ BEGIN
 
   SELECT * INTO _g FROM public.guest_supports WHERE id = _t.guest_support_id FOR UPDATE;
   IF _g.status = 'claimed' THEN RETURN jsonb_build_object('ok', false, 'code', 'used'); END IF;
-  IF _g.status <> 'paid' THEN RETURN jsonb_build_object('ok', false, 'code', 'not_paid'); END IF;
+  IF _g.status <> 'paid' OR _g.paid_amount IS NULL OR _g.paid_currency IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'not_paid');
+  END IF;
 
   SELECT lower(btrim(u.email)), u.email_confirmed_at INTO _email, _confirmed
     FROM auth.users u WHERE u.id = _uid;
@@ -336,12 +615,12 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'code', 'email_mismatch');
   END IF;
 
-  -- الدعم العامّ يصير تعهّداً مدفوعاً باسم صاحبه، فيظهر في «بواباتي» كما هو.
+  -- الدعم العامّ يصير تعهّداً مدفوعاً باسم صاحبه، بما دُفع فعلاً (المبلغ والعملة معاً).
   INSERT INTO public.support_pledges
     (supporter_id, kind, target_type, group_id, org_id, country_code, region,
      amount, currency, status, note)
   VALUES (_uid, _g.support_kind, _g.target_type, _g.group_id, _g.org_id, _g.country_code, _g.region,
-          COALESCE(_g.paid_amount, _g.amount), _g.currency, 'fulfilled',
+          _g.paid_amount, _g.paid_currency, 'fulfilled',
           'دفعةٌ إلكترونية بلا حساب، إيصال ' || COALESCE(_g.receipt_no, ''))
   RETURNING id INTO _pledge;
 
@@ -366,12 +645,13 @@ GRANT EXECUTE ON FUNCTION public.claim_guest_support(TEXT) TO authenticated;
 -- ---------------------------------------------------------------------
 -- ٥) الجلسات المهجورة: تُنهى بعد يومين فلا يبقى صفٌّ معلّق
 -- ---------------------------------------------------------------------
+-- الإنهاء لا يمحو شيئاً: نجاحٌ يصل بعده يُسجَّل مدفوعاً (record_guest_payment).
 CREATE OR REPLACE FUNCTION public.expire_guest_checkouts(_older_than INTERVAL DEFAULT interval '2 days')
 RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE _n INTEGER;
 BEGIN
   UPDATE public.guest_supports SET status = 'cancelled', updated_at = now()
-   WHERE status = 'pending_payment' AND created_at < now() - _older_than;
+   WHERE status = 'pending_payment' AND paid_at IS NULL AND created_at < now() - _older_than;
   GET DIAGNOSTICS _n = ROW_COUNT;
   RETURN _n;
 END $fn$;

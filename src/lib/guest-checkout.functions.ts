@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { ClaimFlowDeps } from "@/lib/guest-claim-flow";
 
 /**
  * الدعم بلا حساب: «ادعم الآن، ثم سجّل لترى أثرك».
@@ -176,7 +177,14 @@ const tokenInput = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
 
 export type GuestReceipt = {
   status:
-    "pending_payment" | "paid" | "past_due" | "cancelled" | "refunded" | "disputed" | "claimed";
+    | "pending_payment"
+    | "paid"
+    | "past_due"
+    | "cancelled"
+    | "refunded"
+    | "disputed"
+    | "claimed"
+    | "needs_review";
   amount: number;
   currency: string;
   country: string;
@@ -185,6 +193,8 @@ export type GuestReceipt = {
   paid_at: string | null;
   email_hint: string | null;
   claimable: boolean;
+  /** بريد الإيصال برابط المطالبة في الطابور أو أُرسل، والبريد غير محجوب. */
+  receipt_emailed: boolean;
 };
 
 /** الإيصال لمن يحمل الرمز وحده: المبلغ والدولة ورقم الإيصال، بلا طفلٍ ولا بريدٍ كامل. */
@@ -206,16 +216,6 @@ export const getGuestReceipt = createServerFn({ method: "POST" })
     return { ok: true as const, receipt: (res.data as GuestReceipt | null) ?? null };
   });
 
-type ClaimTarget = { code: string; email?: string; guest_support_id?: string };
-
-async function claimTarget(token: string): Promise<ClaimTarget> {
-  const { hashClaimToken } = await import("@/lib/claim-token");
-  const db = await admin();
-  const res = await db.rpc("guest_claim_target", { _token_hash: await hashClaimToken(token) });
-  if (res.error || !res.data) return { code: "invalid" };
-  return res.data as ClaimTarget;
-}
-
 const CLAIM_MESSAGES: Record<string, string> = {
   invalid: "هذا الرابط غير صالح.",
   used: "رُبط هذا الدعم بحسابٍ من قبل.",
@@ -224,6 +224,7 @@ const CLAIM_MESSAGES: Record<string, string> = {
   not_paid: "لم يتأكّد الدفع بعد. أعد المحاولة بعد قليل.",
   email_mismatch: "هذا الدعم مسجّل ببريدٍ آخر. ادخل بالبريد الذي دفعت به.",
   email_unconfirmed: "أكّد بريدك أوّلاً ثم أعد المحاولة.",
+  sign_in_required: "لهذا البريد حسابٌ على المنصّة. ادخل إليه أوّلاً ثم اربط دعمك.",
   bad_code: "الرمز غير صحيح أو انتهت صلاحيته.",
   send_failed: "تعذّر إرسال الرمز. حاول بعد قليل.",
   rate_limited: RATE_LIMITED,
@@ -233,7 +234,43 @@ export function claimMessage(code: string): string {
   return CLAIM_MESSAGES[code] ?? "تعذّر الربط. حاول لاحقاً.";
 }
 
-/** يرسل رمز دخولٍ إلى بريد الدفع نفسه؛ البريد لا يُعاد إلى المتصفّح ولا يُعدَّل. */
+async function claimFlowDeps(): Promise<ClaimFlowDeps> {
+  const db = await admin();
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const client = await publicAuthClient();
+  const { logServerError } = await import("@/lib/server-log");
+  return {
+    rpc: (fn: string, args: Record<string, unknown>) => db.rpc(fn, args),
+    sendOtp: async (email: string) => {
+      // ينشئ الحساب (غير مؤكَّد) إن لم يوجد؛ لا يصير صالحاً إلا بإدخال الرمز.
+      const { error } = await client.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: true },
+      });
+      if (error) logServerError("guest_claim.send", error.message, {});
+      return { error: error?.message ?? null };
+    },
+    verifyOtp: async (email: string, code: string) => {
+      const { data, error } = await client.auth.verifyOtp({ email, token: code, type: "email" });
+      return {
+        session: data.session
+          ? { access_token: data.session.access_token, refresh_token: data.session.refresh_token }
+          : null,
+        userId: data.user?.id ?? null,
+        error: error?.message ?? null,
+      };
+    },
+    revoke: async (accessToken: string) => {
+      const { error } = await supabaseAdmin.auth.admin.signOut(accessToken, "global");
+      if (error) logServerError("guest_claim.revoke", error.message, {});
+    },
+  };
+}
+
+/**
+ * يرسل رمز دخولٍ إلى بريد الدفع نفسه، لبريدٍ بلا حسابٍ سابق وحده؛ البريد لا
+ * يُعاد إلى المتصفّح ولا يُعدَّل. لبريدٍ له حساب: `sign_in_required`.
+ */
 export const sendGuestClaimCode = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => tokenInput.parse(input))
   .handler(async ({ data }) => {
@@ -241,26 +278,18 @@ export const sendGuestClaimCode = createServerFn({ method: "POST" })
     if (!(await limitCurrentRequest("claim")).allowed) {
       return { ok: false as const, code: "rate_limited", error: claimMessage("rate_limited") };
     }
-    const target = await claimTarget(data.token);
-    if (target.code !== "ok" || !target.email) {
-      return { ok: false as const, code: target.code, error: claimMessage(target.code) };
-    }
-    const client = await publicAuthClient();
-    const { error } = await client.auth.signInWithOtp({
-      email: target.email,
-      options: { shouldCreateUser: true },
-    });
-    if (error) {
-      const { logServerError } = await import("@/lib/server-log");
-      logServerError("guest_claim.send", error.message, {});
-      return { ok: false as const, code: "send_failed", error: claimMessage("send_failed") };
-    }
+    const [{ hashClaimToken }, { beginClaimSend }] = await Promise.all([
+      import("@/lib/claim-token"),
+      import("@/lib/guest-claim-flow"),
+    ]);
+    const res = await beginClaimSend(await claimFlowDeps(), await hashClaimToken(data.token));
+    if (!res.ok) return { ok: false as const, code: res.code, error: claimMessage(res.code) };
     return { ok: true as const };
   });
 
 /**
- * يتحقّق من رمز الدخول على بريد الدفع، ويعيد جلسةً لا تُصدر إلا إن طابق
- * بريدُها المؤكَّد بريدَ المزوّد. بريدٌ له حسابٌ سابق يدخل حسابه نفسه.
+ * يتحقّق من رمز الدخول على بريد الدفع. الجلسة لا تُسلَّم إلا لحسابٍ أنشأه هذا
+ * المسار وبقي داعماً عادياً (`src/lib/guest-claim-flow.ts`)؛ وإلا تُبطل فوراً.
  */
 export const verifyGuestClaimCode = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
@@ -269,36 +298,17 @@ export const verifyGuestClaimCode = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { limitCurrentRequest } = await import("@/lib/rate-limit");
     if (!(await limitCurrentRequest("claim")).allowed) {
-      return { ok: false as const, error: claimMessage("rate_limited") };
+      return { ok: false as const, code: "rate_limited", error: claimMessage("rate_limited") };
     }
-    const target = await claimTarget(data.token);
-    if (target.code !== "ok" || !target.email) {
-      return { ok: false as const, error: claimMessage(target.code) };
-    }
-    const client = await publicAuthClient();
-    const { data: auth, error } = await client.auth.verifyOtp({
-      email: target.email,
-      token: data.code,
-      type: "email",
-    });
-    if (error || !auth.session || !auth.user) {
-      return { ok: false as const, error: claimMessage("bad_code") };
-    }
-    const { claimVerdict } = await import("@/lib/claim-token");
-    const verdict = claimVerdict({
-      token: { usedAt: null, expiresAt: new Date(Date.now() + 60_000).toISOString(), attempts: 0 },
-      support: { status: "paid", payerEmail: target.email },
-      user: {
-        email: auth.user.email ?? null,
-        emailConfirmedAt: auth.user.email_confirmed_at ?? null,
-      },
-    });
-    if (verdict !== "ok") return { ok: false as const, error: claimMessage(verdict) };
-    return {
-      ok: true as const,
-      session: {
-        access_token: auth.session.access_token,
-        refresh_token: auth.session.refresh_token,
-      },
-    };
+    const [{ hashClaimToken }, { verifyClaimCode }] = await Promise.all([
+      import("@/lib/claim-token"),
+      import("@/lib/guest-claim-flow"),
+    ]);
+    const res = await verifyClaimCode(
+      await claimFlowDeps(),
+      await hashClaimToken(data.token),
+      data.code,
+    );
+    if (!res.ok) return { ok: false as const, code: res.code, error: claimMessage(res.code) };
+    return { ok: true as const, session: res.session };
   });

@@ -86,7 +86,9 @@ export async function drainOutbox(deps: OutboxDeps, limit = 25): Promise<DrainSu
           title: row.title,
           body: row.body ?? undefined,
           link: row.link ?? undefined,
-          unsubscribeUrl: unsubscribeUrl(base, row.unsubscribe_token),
+          unsubscribeUrl: row.unsubscribe_token
+            ? unsubscribeUrl(base, row.unsubscribe_token)
+            : undefined,
           // لغة المستلم: الغلاف والزرّ بلغته (NotificationEmail).
           locale: row.locale ?? "ar",
         },
