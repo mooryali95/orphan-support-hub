@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AskRouteImport } from './routes/ask'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ClaimRouteImport } from './routes/claim'
 import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as HallRouteImport } from './routes/hall'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
@@ -103,6 +104,7 @@ import { Route as TrySponsorshipsSponsorshipIdIndexRouteImport } from './routes/
 import { Route as TrySponsorshipsSponsorshipIdManageRouteImport } from './routes/try.sponsorships.$sponsorshipId.manage'
 import { Route as TrySponsorshipsSponsorshipIdReportRouteImport } from './routes/try.sponsorships.$sponsorshipId.report'
 import { Route as TrySponsorshipsSponsorshipIdTransferRouteImport } from './routes/try.sponsorships.$sponsorshipId.transfer'
+import { Route as ApiPaymentsWebhookProviderEnvRouteImport } from './routes/api/payments/webhook.$provider.$env'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -121,6 +123,11 @@ const AskRoute = AskRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClaimRoute = ClaimRouteImport.update({
+  id: '/claim',
+  path: '/claim',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DevelopersRoute = DevelopersRouteImport.update({
@@ -598,11 +605,18 @@ const TrySponsorshipsSponsorshipIdTransferRoute =
     path: '/sponsorships/$sponsorshipId/transfer',
     getParentRoute: () => TryRoute,
   } as any)
+const ApiPaymentsWebhookProviderEnvRoute =
+  ApiPaymentsWebhookProviderEnvRouteImport.update({
+    id: '/$provider/$env',
+    path: '/$provider/$env',
+    getParentRoute: () => ApiPaymentsWebhookRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
   '/auth': typeof AuthRoute
+  '/claim': typeof ClaimRoute
   '/developers': typeof DevelopersRoute
   '/hall': typeof HallRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -670,7 +684,7 @@ export interface FileRoutesByFullPath {
   '/api/notifications/dispatch': typeof ApiNotificationsDispatchRoute
   '/api/ops/health': typeof ApiOpsHealthRoute
   '/api/payments/reconcile': typeof ApiPaymentsReconcileRoute
-  '/api/payments/webhook': typeof ApiPaymentsWebhookRoute
+  '/api/payments/webhook': typeof ApiPaymentsWebhookRouteWithChildren
   '/api/public/supporter-assistant': typeof ApiPublicSupporterAssistantRoute
   '/api/sso/wamy': typeof ApiSsoWamyRoute
   '/try/donor/$entityId': typeof TryDonorEntityIdRoute
@@ -693,11 +707,13 @@ export interface FileRoutesByFullPath {
   '/donor/$entityId/': typeof AuthenticatedDonorEntityIdIndexRoute
   '/sponsorships/$sponsorshipId/': typeof AuthenticatedSponsorshipsSponsorshipIdIndexRoute
   '/try/sponsorships/$sponsorshipId/': typeof TrySponsorshipsSponsorshipIdIndexRoute
+  '/api/payments/webhook/$provider/$env': typeof ApiPaymentsWebhookProviderEnvRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ask': typeof AskRoute
   '/auth': typeof AuthRoute
+  '/claim': typeof ClaimRoute
   '/developers': typeof DevelopersRoute
   '/hall': typeof HallRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -764,7 +780,7 @@ export interface FileRoutesByTo {
   '/api/notifications/dispatch': typeof ApiNotificationsDispatchRoute
   '/api/ops/health': typeof ApiOpsHealthRoute
   '/api/payments/reconcile': typeof ApiPaymentsReconcileRoute
-  '/api/payments/webhook': typeof ApiPaymentsWebhookRoute
+  '/api/payments/webhook': typeof ApiPaymentsWebhookRouteWithChildren
   '/api/public/supporter-assistant': typeof ApiPublicSupporterAssistantRoute
   '/api/sso/wamy': typeof ApiSsoWamyRoute
   '/try/donor/$entityId': typeof TryDonorEntityIdRoute
@@ -787,6 +803,7 @@ export interface FileRoutesByTo {
   '/donor/$entityId': typeof AuthenticatedDonorEntityIdIndexRoute
   '/sponsorships/$sponsorshipId': typeof AuthenticatedSponsorshipsSponsorshipIdIndexRoute
   '/try/sponsorships/$sponsorshipId': typeof TrySponsorshipsSponsorshipIdIndexRoute
+  '/api/payments/webhook/$provider/$env': typeof ApiPaymentsWebhookProviderEnvRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -794,6 +811,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/ask': typeof AskRoute
   '/auth': typeof AuthRoute
+  '/claim': typeof ClaimRoute
   '/developers': typeof DevelopersRoute
   '/hall': typeof HallRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -861,7 +879,7 @@ export interface FileRoutesById {
   '/api/notifications/dispatch': typeof ApiNotificationsDispatchRoute
   '/api/ops/health': typeof ApiOpsHealthRoute
   '/api/payments/reconcile': typeof ApiPaymentsReconcileRoute
-  '/api/payments/webhook': typeof ApiPaymentsWebhookRoute
+  '/api/payments/webhook': typeof ApiPaymentsWebhookRouteWithChildren
   '/api/public/supporter-assistant': typeof ApiPublicSupporterAssistantRoute
   '/api/sso/wamy': typeof ApiSsoWamyRoute
   '/try/donor/$entityId': typeof TryDonorEntityIdRoute
@@ -884,6 +902,7 @@ export interface FileRoutesById {
   '/_authenticated/donor/$entityId/': typeof AuthenticatedDonorEntityIdIndexRoute
   '/_authenticated/sponsorships/$sponsorshipId/': typeof AuthenticatedSponsorshipsSponsorshipIdIndexRoute
   '/try/sponsorships/$sponsorshipId/': typeof TrySponsorshipsSponsorshipIdIndexRoute
+  '/api/payments/webhook/$provider/$env': typeof ApiPaymentsWebhookProviderEnvRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -891,6 +910,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ask'
     | '/auth'
+    | '/claim'
     | '/developers'
     | '/hall'
     | '/how-it-works'
@@ -981,11 +1001,13 @@ export interface FileRouteTypes {
     | '/donor/$entityId/'
     | '/sponsorships/$sponsorshipId/'
     | '/try/sponsorships/$sponsorshipId/'
+    | '/api/payments/webhook/$provider/$env'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/ask'
     | '/auth'
+    | '/claim'
     | '/developers'
     | '/hall'
     | '/how-it-works'
@@ -1075,12 +1097,14 @@ export interface FileRouteTypes {
     | '/donor/$entityId'
     | '/sponsorships/$sponsorshipId'
     | '/try/sponsorships/$sponsorshipId'
+    | '/api/payments/webhook/$provider/$env'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/ask'
     | '/auth'
+    | '/claim'
     | '/developers'
     | '/hall'
     | '/how-it-works'
@@ -1171,6 +1195,7 @@ export interface FileRouteTypes {
     | '/_authenticated/donor/$entityId/'
     | '/_authenticated/sponsorships/$sponsorshipId/'
     | '/try/sponsorships/$sponsorshipId/'
+    | '/api/payments/webhook/$provider/$env'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1178,6 +1203,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AskRoute: typeof AskRoute
   AuthRoute: typeof AuthRoute
+  ClaimRoute: typeof ClaimRoute
   DevelopersRoute: typeof DevelopersRoute
   HallRoute: typeof HallRoute
   HowItWorksRoute: typeof HowItWorksRoute
@@ -1213,7 +1239,7 @@ export interface RootRouteChildren {
   ApiNotificationsDispatchRoute: typeof ApiNotificationsDispatchRoute
   ApiOpsHealthRoute: typeof ApiOpsHealthRoute
   ApiPaymentsReconcileRoute: typeof ApiPaymentsReconcileRoute
-  ApiPaymentsWebhookRoute: typeof ApiPaymentsWebhookRoute
+  ApiPaymentsWebhookRoute: typeof ApiPaymentsWebhookRouteWithChildren
   ApiPublicSupporterAssistantRoute: typeof ApiPublicSupporterAssistantRoute
   ApiSsoWamyRoute: typeof ApiSsoWamyRoute
   VisionReceiptIdRoute: typeof VisionReceiptIdRoute
@@ -1250,6 +1276,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/claim': {
+      id: '/claim'
+      path: '/claim'
+      fullPath: '/claim'
+      preLoaderRoute: typeof ClaimRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/developers': {
@@ -1882,6 +1915,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TrySponsorshipsSponsorshipIdTransferRouteImport
       parentRoute: typeof TryRoute
     }
+    '/api/payments/webhook/$provider/$env': {
+      id: '/api/payments/webhook/$provider/$env'
+      path: '/$provider/$env'
+      fullPath: '/api/payments/webhook/$provider/$env'
+      preLoaderRoute: typeof ApiPaymentsWebhookProviderEnvRouteImport
+      parentRoute: typeof ApiPaymentsWebhookRoute
+    }
   }
 }
 
@@ -2007,11 +2047,23 @@ const TryRouteChildren: TryRouteChildren = {
 
 const TryRouteWithChildren = TryRoute._addFileChildren(TryRouteChildren)
 
+interface ApiPaymentsWebhookRouteChildren {
+  ApiPaymentsWebhookProviderEnvRoute: typeof ApiPaymentsWebhookProviderEnvRoute
+}
+
+const ApiPaymentsWebhookRouteChildren: ApiPaymentsWebhookRouteChildren = {
+  ApiPaymentsWebhookProviderEnvRoute: ApiPaymentsWebhookProviderEnvRoute,
+}
+
+const ApiPaymentsWebhookRouteWithChildren =
+  ApiPaymentsWebhookRoute._addFileChildren(ApiPaymentsWebhookRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AskRoute: AskRoute,
   AuthRoute: AuthRoute,
+  ClaimRoute: ClaimRoute,
   DevelopersRoute: DevelopersRoute,
   HallRoute: HallRoute,
   HowItWorksRoute: HowItWorksRoute,
@@ -2047,7 +2099,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiNotificationsDispatchRoute: ApiNotificationsDispatchRoute,
   ApiOpsHealthRoute: ApiOpsHealthRoute,
   ApiPaymentsReconcileRoute: ApiPaymentsReconcileRoute,
-  ApiPaymentsWebhookRoute: ApiPaymentsWebhookRoute,
+  ApiPaymentsWebhookRoute: ApiPaymentsWebhookRouteWithChildren,
   ApiPublicSupporterAssistantRoute: ApiPublicSupporterAssistantRoute,
   ApiSsoWamyRoute: ApiSsoWamyRoute,
   VisionReceiptIdRoute: VisionReceiptIdRoute,

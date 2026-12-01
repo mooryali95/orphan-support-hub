@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 
 import { CelebrateMark } from "@/components/kit/Celebrate";
 import type { MapActionContext } from "@/components/map/WorldMap";
@@ -23,7 +23,16 @@ import {
 import { tryPledgeCurrencies, tryReachText } from "@/lib/try-reach";
 import { addPledge, tryRegionByName, type TryScope } from "@/lib/try-support";
 import { SupportSheetBody, type SheetTarget } from "@/components/support/SupportSheetBody";
+import { registerPaymentDemos } from "@/lib/try-payments";
 import { keepCurrency, useSheetEngine } from "@/components/support/sheet-engine";
+
+// «أدفع من» تُحمَّل حين تظهر فقط، فلا تثقل حزمة الصفحات الأخرى.
+const PayRoutePanel = lazy(() =>
+  import("@/components/payments/PayRoutePanel").then((m) => ({ default: m.PayRoutePanel })),
+);
+
+registerPaymentDemos();
+const noop = () => {};
 
 const COPY = defineCopy("components/try/TrySupportSheet", {
   ar: {
@@ -303,14 +312,24 @@ export function TrySupportSheet({
         )
       }
       confirm={
-        <Button
-          size="lg"
-          className="min-h-12 w-full whitespace-normal"
-          data-try-confirm
-          onClick={confirm}
-        >
-          {t.confirm(formatMoney(amount, currency, locale))}
-        </Button>
+        <div className="space-y-2">
+          <Suspense fallback={null}>
+            <PayRoutePanel
+              amount={amount}
+              currency={currency}
+              recurring={track === "monthly"}
+              onMethod={noop}
+            />
+          </Suspense>
+          <Button
+            size="lg"
+            className="min-h-12 w-full whitespace-normal"
+            data-try-confirm
+            onClick={confirm}
+          >
+            {t.confirm(formatMoney(amount, currency, locale))}
+          </Button>
+        </div>
       }
       footnote={<p className="text-xs leading-5 text-muted-foreground">{t.note}</p>}
       after={

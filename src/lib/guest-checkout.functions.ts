@@ -51,6 +51,8 @@ export const GUEST_AMOUNT_MIN = 5;
 
 const RATE_LIMITED = "محاولات كثيرة في وقت قصير. أعد المحاولة بعد قليل.";
 const START_FAILED = "تعذّر بدء الدفع، حاول لاحقاً.";
+const METHOD_UNAVAILABLE =
+  "طريقة الدفع هذه لم تعد متاحة لبلدك بهذا المبلغ والعملة. اختر طريقةً معروضة أو سجّل دعمك تعهّداً بحسابك.";
 
 function createError(code: string): string {
   if (code.includes("guest_amount_cap"))
@@ -76,6 +78,32 @@ const startInput = z.object({
     .string()
     .regex(/^[A-Za-z0-9_-]{16,64}$/)
     .optional(),
+  /**
+   * الطريقة التي عُرضت للكافل واختارها (مزوّدٌ وطريقة)، ودولته كما اختارها صراحةً إن
+   * فعل. الخادم يعيد حلّ الطرق المنشورة ويرفض ما ليس بينها، ولا يرجع إلى مزوّدٍ آخر.
+   */
+  provider: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+  method: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+  payerCountry: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .nullable()
+    .optional(),
+  /** الدولة التي عرضتها «أدفع من» (قد تكون اقتراح الحافة): التوجيه لا يتبع الحافة إلا بها. */
+  shownCountry: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .nullable()
+    .optional(),
+  /** المقابل المحلي الذي عُرض بصفّ سعره: يُحفظ كما رآه الكافل أو يُرفض بالرقم الجديد. */
+  shownQuote: z
+    .object({
+      rateId: z.string().uuid(),
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      amount: z.number().positive(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export type GuestStartResult =
@@ -91,15 +119,29 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
     const verdict = await hitAll("guest_checkout", await guestIdentities(request, data.device));
     if (!verdict.allowed) return { ok: false, error: RATE_LIMITED };
 
-    const { paymentProvider, CurrencyNotSupportedError } = await import("@/lib/payments");
-    const provider = paymentProvider();
-    // الضيف لا يمرّ بالتحويل اليدوي: لا عقد يُطابَق به.
-    if (provider.id === "manual") {
-      return {
-        ok: false,
-        unavailable: true,
-        error: "الدفع الإلكتروني غير متاح الآن. يمكنك تسجيل دعمك تعهّداً بحسابك.",
-      };
+    const { CurrencyNotSupportedError, providerById, loadStoppedProviders } =
+      await import("@/lib/payments");
+    const db = await admin();
+    // الطريقة تُقبل فقط إن كانت بين الطرق المنشورة لدولة الكافل الآن، بهذه العملة
+    // وهذا المبلغ، لدفعةٍ واحدة، بمحوّلٍ جاهز غير موقوف. التحويل اليدوي لا يُعرض للضيف
+    // ولا يُستبدل ببطاقة: ما لم يُعرض لا يُحصَّل به.
+    const stopped = await loadStoppedProviders(db as never);
+    const { routedChoice } = await import("@/lib/payment-route-server");
+    const routed = await routedChoice({
+      headers: request.headers,
+      explicit: data.payerCountry ?? null,
+      shownCountry: data.shownCountry ?? null,
+      amount: data.amount,
+      currency: data.currency,
+      recurring: false,
+      audience: "guest",
+      stopped,
+      provider: data.provider,
+      method: data.method,
+    });
+    const provider = routed.ok ? providerById(routed.option.provider) : null;
+    if (!routed.ok || !provider || provider.id === "manual") {
+      return { ok: false, error: METHOD_UNAVAILABLE, unavailable: true };
     }
     if (!provider.supportsCurrency?.(data.currency, false)) {
       return {
@@ -108,7 +150,6 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
       };
     }
 
-    const db = await admin();
     const hold = await db.rpc("payment_hold_state");
     const held = (hold.data as { payments_on_hold?: boolean } | null)?.payments_on_hold ?? true;
     if (hold.error || held) {
@@ -118,6 +159,17 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
         error: "التحصيل الإلكتروني موقوف مؤقتاً. يمكنك تسجيل دعمك تعهّداً بحسابك.",
       };
     }
+
+    // المقابل بعملة بلد الكافل كما عُرض له: يُتحقَّق قبل إنشاء أيّ شيء، فإن تغيّر السعر
+    // رُفض الطلب بالرقم الجديد قبل الخصم. لصفحة الشكر والإيصال، لا يغيّر المبلغ.
+    const { displaySnapshotFor } = await import("@/lib/fx-snapshot.server");
+    const display = await displaySnapshotFor(
+      routed.country,
+      data.amount,
+      data.currency,
+      data.shownQuote,
+    );
+    if (!display.ok) return { ok: false, error: display.error };
 
     const { generateClaimToken, hashClaimToken } = await import("@/lib/claim-token");
     const token = generateClaimToken();
@@ -131,11 +183,25 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
       _country: data.country,
       _token_hash: await hashClaimToken(token),
       _ip_hash: ipHash,
+      _payer_country: routed.country,
+      _payer_country_source: routed.source,
     });
     if (created.error || typeof created.data !== "string") {
       return { ok: false, error: createError(created.error?.message ?? "") };
     }
     const guestId = created.data;
+    if (display.columns.display_currency) {
+      await (
+        db as unknown as {
+          from(t: string): {
+            update(v: object): { eq(c: string, v: string): PromiseLike<unknown> };
+          };
+        }
+      )
+        .from("guest_supports")
+        .update(display.columns)
+        .eq("id", guestId);
+    }
 
     const { appBaseUrl } = await import("@/lib/env.server");
     const origin = appBaseUrl() ?? "";
@@ -165,6 +231,8 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
       _guest: guestId,
       _provider: provider.id,
       _checkout_id: session.providerCheckoutId,
+      _method: routed.option.method,
+      _route_version: routed.version,
     });
     if (attached.error) {
       const { logServerError } = await import("@/lib/server-log");
@@ -190,6 +258,10 @@ export type GuestReceipt = {
   country: string;
   support_kind: "qualification" | "in_kind";
   receipt_no: string | null;
+  /** المقابل بعملة بلد الكافل كما عُرض قبل الدفع (تقريبي)، بسعره وتاريخه. */
+  display?: import("@/lib/fx-display").DisplaySnapshot | null;
+  /** سطر الإيصال بالعملتين والسعر وتاريخه، جاهزاً لكل لغة. */
+  displayLine?: { ar: string; en: string } | null;
   paid_at: string | null;
   email_hint: string | null;
   claimable: boolean;
@@ -213,7 +285,52 @@ export const getGuestReceipt = createServerFn({ method: "POST" })
       _token_hash: await hashClaimToken(data.token),
     });
     if (res.error) return { ok: false as const, receipt: null };
-    return { ok: true as const, receipt: (res.data as GuestReceipt | null) ?? null };
+    const receipt = (res.data as GuestReceipt | null) ?? null;
+    if (!receipt) return { ok: true as const, receipt: null };
+    // الرمز صحيحٌ (أعادت الدالّة الإيصال): يُضاف المقابل المحلي المحفوظ وسعره وتاريخه.
+    const shown = await (
+      db as unknown as {
+        from(t: string): {
+          select(c: string): {
+            eq(c: string, v: string): { maybeSingle(): PromiseLike<{ data: unknown }> };
+          };
+        };
+      }
+    )
+      .from("guest_supports")
+      .select("display_currency, display_amount, display_rate, display_as_of")
+      .eq("id", data.guestId)
+      .maybeSingle();
+    const d = (shown.data ?? null) as {
+      display_currency: string | null;
+      display_amount: number | string | null;
+      display_rate: number | string | null;
+      display_as_of: string | null;
+    } | null;
+    const display =
+      d?.display_currency && d.display_amount != null && d.display_rate != null && d.display_as_of
+        ? {
+            currency: d.display_currency,
+            amount: Number(d.display_amount),
+            rate: Number(d.display_rate),
+            asOf: d.display_as_of,
+          }
+        : null;
+    // السطر يُبنى هنا بالعربية والإنجليزية، فلا تحمل صفحة الشكر وحدة الصرف.
+    let displayLine: { ar: string; en: string } | null = null;
+    if (display) {
+      const { receiptFxLine } = await import("@/lib/fx-display");
+      const { formatMoney } = await import("@/lib/format");
+      const charged = { amount: Number(receipt.amount), currency: receipt.currency };
+      displayLine = {
+        ar: receiptFxLine(display, charged, "ar", formatMoney),
+        en: receiptFxLine(display, charged, "en", formatMoney),
+      };
+    }
+    return {
+      ok: true as const,
+      receipt: { ...receipt, display, displayLine } satisfies GuestReceipt,
+    };
   });
 
 const CLAIM_MESSAGES: Record<string, string> = {

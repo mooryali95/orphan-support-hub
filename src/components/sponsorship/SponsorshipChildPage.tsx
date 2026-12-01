@@ -2,7 +2,7 @@ import { DemoCode } from "@/components/DemoCode";
 import { isDemoCode } from "@/lib/demo-label";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
 import { Clock, FileText, Printer, ShieldCheck } from "lucide-react";
 
@@ -29,6 +29,7 @@ import { listReports } from "@/lib/impact.functions";
 import { momentsFor } from "@/lib/moments";
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import type { PayChoice } from "@/components/payments/PayRoutePanel";
 import { startCheckout } from "@/lib/payments.functions";
 import {
   getSponsorQualification,
@@ -40,6 +41,11 @@ import { sponsorFileLead } from "@/lib/sponsor-file";
 import { listMySponsorships, type MySponsorship } from "@/lib/sponsorships.functions";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
 import { cn } from "@/lib/utils";
+
+/** طرق دولة الكافل: تُحمَّل حين تنتظر الكفالة دفعاً وحده. */
+const LazyPayRoutePanel = lazy(() =>
+  import("@/components/payments/PayRoutePanel").then((m) => ({ default: m.PayRoutePanel })),
+);
 
 const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
   ar: {
@@ -170,10 +176,22 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
 
   const pay = useDataFn("sponsor.pay", startCheckout);
   const [paying, setPaying] = useState(false);
+  const [payChoice, setPayChoice] = useState<PayChoice | null>(null);
+  const [payPanel, setPayPanel] = useState({ loaded: false, online: false, manual: false });
   async function onPay() {
+    // الدفع ينتظر لوحة الطرق، ويرسل الطريقة المعروضة واليدوي صراحةً حين يكون هو المتاح.
+    const { checkoutRequest } = await import("@/lib/checkout-route");
+    const request = demo ? {} : checkoutRequest({ ...payPanel, choice: payChoice });
+    if (!request) return;
     setPaying(true);
     try {
-      const res = await pay({ data: { sponsorshipId } });
+      const res = await pay({
+        data: {
+          sponsorshipId,
+          ...request,
+          storedCountry: (await import("@/lib/payer-country")).readStoredPayerCountry(),
+        },
+      });
       if (!res.ok) return void toast.error(res.error ?? c.payFailed);
       window.location.href = res.checkoutUrl;
     } catch {
@@ -346,13 +364,26 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
 
       {moment && <MomentCard moment={moment} sample={demo} />}
 
+      {s?.status === "pending_payment" && !demo && (
+        <Suspense fallback={null}>
+          <LazyPayRoutePanel
+            audience="account"
+            amount={Number(s.amount) || 0}
+            currency={s.currency}
+            recurring={s.type === "monthly"}
+            onMethod={setPayChoice}
+            onState={setPayPanel}
+          />
+        </Suspense>
+      )}
+
       {/* 2. خطّ الرحلة الموحّد */}
       <SponsorshipJourney
         ledger={l}
         reports={reports}
         learned={learnedByMonth(qualification)}
         onPay={onPay}
-        paying={paying}
+        paying={paying || (s?.status === "pending_payment" && !demo && !payPanel.loaded)}
       />
 
       {/* تحديثات الطفل المعتمدة: صورٌ ومقاطع وملاحظات، شهراً شهراً */}

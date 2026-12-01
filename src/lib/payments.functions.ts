@@ -81,8 +81,9 @@ async function readChargeTerms(
 export const getPaymentMode = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { paymentMode } = await import("@/lib/payments");
-    const mode = paymentMode();
+    const { paymentMode, loadStoppedProviders } = await import("@/lib/payments");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const mode = paymentMode(await loadStoppedProviders(supabaseAdmin as never));
     const hold = await readHold(context.supabase);
     return {
       ...mode,
@@ -93,9 +94,43 @@ export const getPaymentMode = createServerFn({ method: "GET" })
     };
   });
 
+const code2 = z
+  .string()
+  .regex(/^[A-Za-z]{2}$/)
+  .transform((v) => v.toUpperCase());
+const methodId = z.string().regex(/^[a-z][a-z0-9_]{1,30}$/);
+
+/**
+ * ما اختاره الكافل: دولته (صريحةً ثم المحفوظة) والمزوّد والطريقة من الطرق المعروضة له.
+ * `allowManual` تعني أن الواجهة قالت له إن الدفع تحويلٌ يدوي: بدونها لا يُحوَّل إليه بصمت.
+ */
+const checkoutInput = z.object({
+  sponsorshipId: z.string().uuid(),
+  payerCountry: code2.nullable().optional(),
+  storedCountry: code2.nullable().optional(),
+  provider: methodId.nullable().optional(),
+  method: methodId.nullable().optional(),
+  allowManual: z.boolean().optional(),
+  /** الدولة التي عرضتها «أدفع من»: اقتراح الحافة لا يوجّه إلا إن كان هو المعروض. */
+  shownCountry: code2.nullable().optional(),
+  /** المقابل المحلي الذي عُرض بصفّ سعره (`ShownQuote`). */
+  shownQuote: z
+    .object({
+      rateId: z.string().uuid(),
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      amount: z.number().positive(),
+    })
+    .nullable()
+    .optional(),
+});
+
+/** ما يقوله الخادم حين لا تُتاح الطريقة المختارة: يُعرض للكافل كما هو. */
+export const METHOD_NOT_OFFERED =
+  "طريقة الدفع التي اخترتها غير متاحة الآن لبلدك بهذا المبلغ والعملة. اختر طريقةً أخرى أو أعد المحاولة لاحقاً.";
+
 export const startCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ sponsorshipId: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) => checkoutInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
@@ -128,8 +163,11 @@ export const startCheckout = createServerFn({ method: "POST" })
       return { ok: false as const, error: "محاولات كثيرة في وقت قصير. أعد المحاولة بعد قليل." };
     }
 
-    const { paymentProvider, CurrencyNotSupportedError } = await import("@/lib/payments");
-    const provider = paymentProvider();
+    const { paymentProvider, providerById, CurrencyNotSupportedError, loadStoppedProviders } =
+      await import("@/lib/payments");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // الإيقاف الطارئ يُفرض هنا لا في الواجهة: مزوّدٌ موقوف لا يبدأ جلسةً جديدة.
+    const stopped = await loadStoppedProviders(supabaseAdmin as never);
 
     // ما يُحصَّل: المتّفق عليه بعملة الدفع إن اختار الكافل غير عملة الحاجة
     // (`charge_*`)، وإلا مبلغ الكفالة بعملتها كما كان.
@@ -144,6 +182,59 @@ export const startCheckout = createServerFn({ method: "POST" })
     if (!Number.isFinite(charge.amount) || charge.amount < 5 || charge.amount > 100000) {
       return { ok: false as const, error: "مبلغ الكفالة خارج الحدود المسموح بها" };
     }
+
+    // توجيه الدفع يُعاد حلّه في الخادم لدولة الكافل (صريحة، فمحفوظة، فحسابه، فالحافة)
+    // وعملة التحصيل والمبلغ والتكرار. المزوّد والطريقة يُقبلان فقط إن كانا بين المنشور؛
+    // ولا تحويل صامت إلى اليدوي: يُقبل فقط إن نُشر لدولة الكافل وقالته له الواجهة.
+    const { routedChoice } = await import("@/lib/payment-route-server");
+    const headers = (await import("@tanstack/react-start/server")).getRequest().headers;
+    const recurring = sponsorship.type === "monthly";
+    const check = (providerId: string, method: string | null) =>
+      routedChoice({
+        headers,
+        explicit: data.payerCountry ?? null,
+        stored: data.storedCountry ?? null,
+        // لا دولة في ملفّ الحساب بعد: يبقى الترتيب، والحافة بعده.
+        account: null,
+        shownCountry: data.shownCountry ?? null,
+        amount: charge.amount,
+        currency: charge.currency,
+        recurring,
+        audience: "account",
+        stopped,
+        provider: providerId,
+        method,
+      });
+    let payerCode: string | null = null;
+    let payerSource: string | null = null;
+    const unavailable = {
+      ok: false as const,
+      error: METHOD_NOT_OFFERED,
+      unavailable: true as const,
+    };
+
+    // اختيارٌ صريح يُقبل أو يُرفض بلا بديل؛ واليدوي فقط إن نُشر وقالته الواجهة
+    // (src/lib/checkout-route.ts، وكل فرعٍ مختبَر).
+    const { pickCheckoutRoute } = await import("@/lib/checkout-route");
+    const picked = await pickCheckoutRoute({
+      provider: data.provider,
+      method: data.method,
+      allowManual: data.allowManual,
+      defaultProvider: paymentProvider(stopped).id,
+      known: (id) => Boolean(providerById(id)),
+      check: async (id, method) => {
+        const c = await check(id, method);
+        if (c.ok) {
+          payerCode = c.country;
+          payerSource = c.source;
+        }
+        return c.ok ? { ok: true, option: c.option, version: c.version } : { ok: false };
+      },
+    });
+    const pickedProvider = picked.ok ? providerById(picked.provider) : null;
+    if (!picked.ok || !pickedProvider) return unavailable;
+    const provider = pickedProvider;
+    const route = { method: picked.method, version: picked.version };
     // التحويل اليدوي يُطابَق بمبلغ الكفالة وعملتها؛ كفالةٌ اتُّفق على تحصيلها
     // بعملةٍ أخرى لا تُحوَّل يدوياً بمبلغٍ غير المتّفق عليه.
     if (terms && provider.id === "manual") {
@@ -163,7 +254,13 @@ export const startCheckout = createServerFn({ method: "POST" })
       }
     }
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // المقابل المحلي كما عُرض للكافل يُتحقَّق قبل جلسة المزوّد: سعرٌ تغيّر يُرفض بالرقم
+    // الجديد قبل أيّ خصم، وما لم يُعرض لا يُحفظ.
+    const display = await (
+      await import("@/lib/fx-snapshot.server")
+    ).displaySnapshotFor(payerCode, charge.amount, charge.currency, data.shownQuote);
+    if (!display.ok) return { ok: false as const, error: display.error, fxChanged: true as const };
+
     const { withPayments } = await import("@/integrations/supabase/types.extra");
     const admin = withPayments(supabaseAdmin);
 
@@ -235,6 +332,14 @@ export const startCheckout = createServerFn({ method: "POST" })
       currency: charge.currency,
       status: "pending",
       provider: provider.id,
+      // للتدقيق: الطريقة ونسخة القواعد المنشورة التي أجازت هذا التحصيل.
+      route_method: route.method,
+      route_version: route.version,
+      // دولة الكافل ومصدرها (صريحة، محفوظة، حساب، اقتراح الحافة المعروض) للتدقيق.
+      payer_country: payerCode,
+      payer_country_source: payerSource,
+      // المقابل بعملة بلد الكافل كما عُرض قبل الدفع: للإيصال وحده، لا يغيّر مبلغاً.
+      ...display.columns,
       provider_checkout_id: session.providerCheckoutId,
       checkout_url: session.checkoutUrl,
       idempotency_key: idempotencyKey,

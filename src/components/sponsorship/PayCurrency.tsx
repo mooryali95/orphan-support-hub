@@ -19,6 +19,7 @@ const COPY = defineCopy("components/sponsorship/PayCurrency", {
     need: "عملة الاحتياج",
     operating: "عملة بلد الطفل",
     unified: "العملة الموحّدة",
+    payer: "عملة بلدك",
     charged: "يُخصم منك",
     credited: (name: string) => `يُقيَّد لحاجة ${name}`,
     rate: (rate: string, date: string) => `السعر: ${rate}، بتاريخ ${date}.`,
@@ -30,6 +31,7 @@ const COPY = defineCopy("components/sponsorship/PayCurrency", {
     need: "Need currency",
     operating: "Child's country currency",
     unified: "Unified currency",
+    payer: "Your country's currency",
     charged: "You are charged",
     credited: (name: string) => `Credited to ${name}'s need`,
     rate: (rate: string, date: string) => `Rate: ${rate}, dated ${date}.`,
@@ -63,6 +65,7 @@ export function PayCurrencyChoice({
     need: c.need,
     operating: c.operating,
     unified: c.unified,
+    payer: c.payer,
   };
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;

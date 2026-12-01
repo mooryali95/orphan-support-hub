@@ -12,6 +12,8 @@ import type { CancelMode, PaymentProvider } from "./types";
  *   • حساباتٌ غير مؤكَّدة أنشأها إرسال رمز الدخول لدعم الضيف ولم يُكمل صاحبها
  *     خلال سبعة أيام تُحذف (`guest_stale_claim_users` يختارها بحذر: لا دخول، ولا
  *     دور، ولا أيّ أثر). الحذف بواجهة الإدارة، وفشله لا يوقف المطابقة.
+ *   • تذكيرا التسجيل لدعم الضيف غير المربوط يدخلان طابور البريد
+ *     (`guest_enqueue_reminders`: أوّل تقرير، واليوم السابع، وثلاث رسائل على الأكثر).
  */
 
 type DbResult = { data: unknown; error: { message: string } | null };
@@ -111,5 +113,14 @@ export async function runMoneyReconcile(
   const guestUsers = options.deleteAuthUser
     ? await cleanupStaleGuestClaimUsers(db, options.deleteAuthUser)
     : { removed: 0, failed: 0 };
-  return { transitions, followups, expired, guestExpired, cancellations, guestUsers };
+  const guestReminders = Number(await call(db, "guest_enqueue_reminders", { _limit: 200 }));
+  return {
+    transitions,
+    followups,
+    expired,
+    guestExpired,
+    guestReminders,
+    cancellations,
+    guestUsers,
+  };
 }

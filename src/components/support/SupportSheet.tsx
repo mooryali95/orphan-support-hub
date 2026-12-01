@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { AuthDialog } from "@/components/auth/AuthDialog";
@@ -28,6 +28,8 @@ import {
   type TargetType,
 } from "@/lib/support.functions";
 import { PledgeReceipt } from "@/components/support/PledgeReceipt";
+import type { PayChoice } from "@/components/payments/PayRoutePanel";
+import { localDefaultAmount, localPresets } from "@/lib/local-presets";
 import { SupportSheetBody, type SheetTarget } from "@/components/support/SupportSheetBody";
 import { trialSlots } from "@/lib/trial-slots";
 import { keepCurrency, useSheetEngine } from "@/components/support/sheet-engine";
@@ -55,6 +57,8 @@ const COPY = defineCopy("components/support/SupportSheet", {
     payNow: (a: string) => `ادعم الآن بمبلغ ${a}`,
     noAccount: "لا حاجة لحساب. ستصلك رسالة إيصال، ويمكنك التسجيل بعدها لترى أثرك.",
     once: "دفعةٌ واحدة عبر صفحة دفعٍ آمنة.",
+    monthlyNeedsAccount:
+      "الكفالة الشهرية تحتاج حساباً، فهي عقدٌ يتجدّد كل شهر. الدفع بلا حساب دفعةٌ واحدة فقط.",
     haveAccount: "لديك حساب؟ ادخل ليُضاف دعمك إلى سجلّك",
     haveAccountTitle: "ادخل إلى حسابك",
     haveAccountHint: "تبقى هنا، ويبقى المبلغ الذي اخترته.",
@@ -86,6 +90,8 @@ const COPY = defineCopy("components/support/SupportSheet", {
     noAccount:
       "No account needed. You'll get a receipt by email, and you can sign up afterwards to see your impact.",
     once: "A one-time payment on a secure checkout page.",
+    monthlyNeedsAccount:
+      "Monthly sponsorship needs an account, since it renews every month. Paying without an account is a one-time payment only.",
     haveAccount: "Have an account? Sign in to add this support to your record",
     haveAccountTitle: "Sign in to your account",
     haveAccountHint: "You stay here, and the amount you chose stays too.",
@@ -99,6 +105,11 @@ const COPY = defineCopy("components/support/SupportSheet", {
     failed: "It couldn't be recorded.",
   },
 });
+
+// «أدفع من» وطرق الدفع تُحمَّل حين تظهر فقط، فلا تثقل حزمة الصفحات الأخرى.
+const LazyPayRoutePanel = lazy(() =>
+  import("@/components/payments/PayRoutePanel").then((m) => ({ default: m.PayRoutePanel })),
+);
 
 type Target = { type: TargetType; value: string; label: string; hint?: string };
 
@@ -128,6 +139,20 @@ export function SupportSheet({
   const startGuest = useServerFn(startGuestCheckout);
   /** الدفع الإلكتروني غير متاح للضيف الآن (تعليق أو تحويل يدوي): يُعرض مسار التعهّد. */
   const [guestUnavailable, setGuestUnavailable] = useState(false);
+  /** طريقة الدفع التي اختارها الضيف من طرق دولته؛ null = مزوّد المنصّة الافتراضي. */
+  const [payChoice, setPayChoice] = useState<PayChoice | null>(null);
+  // عملات الطرق المنشورة لدولة الكافل (الضيف وحده يرى طرق الدفع)، وعملة بلده إن وُجدت.
+  const [routeCur, setRouteCur] = useState<{ list: string[]; suggested: string | null }>({
+    list: [],
+    suggested: null,
+  });
+  const onRouteCurrencies = useCallback((list: string[], suggested: string | null) => {
+    setRouteCur((prev) =>
+      prev.suggested === suggested && prev.list.join() === list.join() ? prev : { list, suggested },
+    );
+  }, []);
+  // لمس الكافل المبلغ يثبّت عملته: لا تتبدّل العملة تحته بعد أن كتب رقمه.
+  const [amountTouched, setAmountTouched] = useState(false);
 
   // الأهداف الممكنة في هذا المكان: المنطقة أو الدولة أوّلاً، ثم مجموعاتها ومؤسّساتها.
   const targets = useMemo<Target[]>(() => {
@@ -184,12 +209,31 @@ export function SupportSheet({
   );
   // عملة التعهّد: عملة الفجوة (أو عملة تشغيل الدولة) افتراضاً، والعملة الموحّدة
   // بجانبها. التعهّد يُسجَّل بالعملة المختارة كما كُتب مبلغه، بلا تحويل.
-  const payList = useMemo(() => payableOptions(ctx.code, gap?.currency), [ctx.code, gap?.currency]);
+  // ومع طرق الدفع: عملة بلد الكافل وعملات طرق دولته تُضاف خياراً صريحاً، لا تحويلاً.
+  const payList = useMemo(() => {
+    const base = payableOptions(ctx.code, gap?.currency);
+    if (signedIn) return base;
+    const extra = routeCur.list
+      .filter((c) => !base.some((b) => b.currency === c))
+      .map((c) => ({ currency: c, kind: "payer" as const }));
+    return [...base, ...extra];
+  }, [ctx.code, gap?.currency, signedIn, routeCur.list]);
   const [chosenCurrency, setChosenCurrency] = useState<string | null>(null);
-  const currency = keepCurrency(payList, chosenCurrency);
+  // عملة بلد الكافل افتراضاً إن حصّلت بها طريقةٌ منشورة لدولته، ما لم يختر عملةً أو يكتب مبلغاً.
+  const autoCurrency =
+    !signedIn && !amountTouched && routeCur.suggested ? routeCur.suggested : null;
+  const currency = keepCurrency(payList, chosenCurrency ?? autoCurrency);
+  const payerCurrency =
+    payList.find((p) => p.currency === currency)?.kind === "payer" ||
+    currency === routeCur.suggested;
+  const localSet = payerCurrency ? localPresets(currency) : null;
   // مبالغ فرد (UX-11): 25/50/100 و«سدّ المتبقّي» — لا كسور فجوةٍ جماعية.
   // «سدّ المتبقّي» بعملة الفجوة وحدها: لا يُعرض رقمها بعملةٍ أخرى بلا تحويل.
-  const suggested = individualPresets(gap)
+  // بعملة بلد الكافل: أرقامٌ مستديرة بعملته (250/500/1000 جنيه)، لا أرقام الدولار.
+  const presets = localSet
+    ? localSet.map((value) => ({ kind: "fixed" as const, value }))
+    : individualPresets(gap);
+  const suggested = presets
     .filter((p) => p.kind !== "rest" || currency === gap?.currency)
     .map((p) => ({
       key: `${p.kind}:${p.value}`,
@@ -206,7 +250,9 @@ export function SupportSheet({
     setChosenCurrency((c) => c ?? saved.currency);
   }, []);
   const suggestedDefault =
-    lastGift && lastGift.currency === currency ? lastGift.amount : defaultIndividualAmount(gap);
+    lastGift && lastGift.currency === currency
+      ? lastGift.amount
+      : ((payerCurrency ? localDefaultAmount(currency) : null) ?? defaultIndividualAmount(gap));
   const { kind, setKind, track, chooseTrack, amount, chooseAmount } = useSheetEngine({
     presetKind,
     suggestedAmount: suggestedDefault,
@@ -262,7 +308,8 @@ export function SupportSheet({
    * بالمزوّد ولا برابط العودة.
    */
   async function payAsGuest() {
-    if (target.type === "orphan") return;
+    // لا دفع بطريقةٍ لم تُعرض: بلا طريقةٍ مختارة لا يبدأ شيء.
+    if (target.type === "orphan" || !payChoice) return;
     setBusy(true);
     setResult(null);
     try {
@@ -275,6 +322,11 @@ export function SupportSheet({
           currency,
           country: ctx.code,
           device: deviceId(),
+          provider: payChoice.provider,
+          method: payChoice.method,
+          payerCountry: payChoice.payerCountry,
+          shownCountry: payChoice.shownCountry ?? null,
+          shownQuote: payChoice.shownQuote ?? null,
         },
       });
       if (!res.ok) {
@@ -401,7 +453,18 @@ export function SupportSheet({
       track={track}
       onTrack={chooseTrack}
       trackDisabled={(k) => k === "qualification" && target.type === "institution"}
-      monthly={directory}
+      monthly={
+        signedIn ? (
+          directory
+        ) : (
+          <div className="space-y-2">
+            <p className="text-xs leading-5 text-muted-foreground" data-guest-monthly-note>
+              {t.monthlyNeedsAccount}
+            </p>
+            {directory}
+          </div>
+        )
+      }
       childPick={directory}
       monthlyWhom={whom}
       payList={payList}
@@ -416,7 +479,10 @@ export function SupportSheet({
       }
       amounts={suggested}
       amount={amount}
-      onAmount={chooseAmount}
+      onAmount={(v: number) => {
+        setAmountTouched(true);
+        chooseAmount(v);
+      }}
       extra={
         <details className="text-sm">
           <summary className="cursor-pointer text-xs text-muted-foreground">{t.note}</summary>
@@ -443,10 +509,22 @@ export function SupportSheet({
           ) : (
             // pay first, never blocked by sign-in: the provider collects the email
             <div className="space-y-2">
+              <Suspense fallback={null}>
+                <LazyPayRoutePanel
+                  amount={amount}
+                  currency={currency}
+                  // الضيف يدفع مرّةً واحدة فقط، كما يتحقّق الخادم (`recurring: false`).
+                  recurring={false}
+                  audience="guest"
+                  onMethod={setPayChoice}
+                  onCurrencies={onRouteCurrencies}
+                  onCurrency={setChosenCurrency}
+                />
+              </Suspense>
               <Button
                 size="lg"
                 className="min-h-12 w-full whitespace-normal"
-                disabled={busy}
+                disabled={busy || !payChoice}
                 onClick={payAsGuest}
                 data-guest-pay
               >

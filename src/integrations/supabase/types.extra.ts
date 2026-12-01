@@ -53,6 +53,16 @@ type PaymentExtras = {
   provider_checkout_id: string | null;
   checkout_url: string | null;
   idempotency_key: string | null;
+  route_method: string | null;
+  route_version: number | null;
+  /** دولة الكافل ومصدرها (explicit/stored/account/edge/default)، للتدقيق. */
+  payer_country: string | null;
+  payer_country_source: string | null;
+  /** المقابل بعملة بلد الكافل كما عُرض قبل الدفع (للإيصال وحده). */
+  display_currency: string | null;
+  display_amount: number | null;
+  display_rate: number | null;
+  display_as_of: string | null;
   failure_reason: string | null;
   fee_amount: number;
   net_amount: number | null;

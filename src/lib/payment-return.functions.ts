@@ -7,6 +7,34 @@ import { paymentReturnState, type PaymentReturn } from "@/lib/payment-return";
  * حال آخر دفعةٍ لكفالةٍ يملكها المتّصل. الملكية تُتحقَّق بعميل المستخدم (RLS)، ثم تُقرأ
  * الدفعة بشرط `sponsor_id` نفسه؛ فمعرّفٌ لكفالة غيره يعود «منتهية» بلا أيّ تفصيل.
  */
+/** سطر الإيصال بالعملتين والسعر وتاريخه لكل لغة، أو لا شيء إن لم يُعرض مقابلٌ محلي. */
+async function displayLineOf(
+  row: {
+    amount: number | string;
+    currency: string;
+    display_currency: string | null;
+    display_amount: number | string | null;
+    display_rate: number | string | null;
+    display_as_of: string | null;
+  } | null,
+): Promise<{ ar: string; en: string } | null> {
+  if (!row?.display_currency || row.display_amount == null || row.display_rate == null) return null;
+  if (!row.display_as_of) return null;
+  const { receiptFxLine } = await import("@/lib/fx-display");
+  const { formatMoney } = await import("@/lib/format");
+  const snap = {
+    currency: row.display_currency,
+    amount: Number(row.display_amount),
+    rate: Number(row.display_rate),
+    asOf: row.display_as_of,
+  };
+  const charged = { amount: Number(row.amount), currency: row.currency };
+  return {
+    ar: receiptFxLine(snap, charged, "ar", formatMoney),
+    en: receiptFxLine(snap, charged, "en", formatMoney),
+  };
+}
+
 export const getMyPaymentReturn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ sponsorshipId: z.string().uuid() }).parse(input))
@@ -32,7 +60,9 @@ export const getMyPaymentReturn = createServerFn({ method: "GET" })
     const { withPayments } = await import("@/integrations/supabase/types.extra");
     const { data: row } = await withPayments(supabaseAdmin)
       .from("sponsorship_payments")
-      .select("id, status, created_at, amount, currency")
+      .select(
+        "id, status, created_at, amount, currency, display_currency, display_amount, display_rate, display_as_of",
+      )
       .eq("sponsorship_id", sponsorship.id)
       .eq("sponsor_id", userId)
       .order("created_at", { ascending: false })
@@ -45,5 +75,6 @@ export const getMyPaymentReturn = createServerFn({ method: "GET" })
       amount: row ? Number(row.amount) : null,
       currency: row?.currency ?? null,
       reference: row ? String(row.id).slice(0, 8).toUpperCase() : null,
+      displayLine: await displayLineOf(row),
     };
   });
