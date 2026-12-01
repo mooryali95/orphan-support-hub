@@ -55,6 +55,9 @@ type PaymentExtras = {
   idempotency_key: string | null;
   route_method: string | null;
   route_version: number | null;
+  /** دولة الكافل ومصدرها (explicit/stored/account/edge/default)، للتدقيق. */
+  payer_country: string | null;
+  payer_country_source: string | null;
   /** المقابل بعملة بلد الكافل كما عُرض قبل الدفع (للإيصال وحده). */
   display_currency: string | null;
   display_amount: number | null;

@@ -16,10 +16,17 @@ GRANT EXECUTE ON FUNCTION public.payment_stopped_providers() TO service_role;
 ALTER TABLE public.guest_supports
   ADD COLUMN IF NOT EXISTS route_method TEXT CHECK (route_method IS NULL OR route_method ~ '^[a-z][a-z0-9_]{1,30}$'),
   ADD COLUMN IF NOT EXISTS route_version INTEGER,
-  ADD COLUMN IF NOT EXISTS payer_country TEXT CHECK (payer_country IS NULL OR payer_country ~ '^[A-Z]{2}$');
+  ADD COLUMN IF NOT EXISTS payer_country TEXT CHECK (payer_country IS NULL OR payer_country ~ '^[A-Z]{2}$'),
+  -- من أين عُرفت دولة الكافل: اختيارٌ صريح، أو محفوظ، أو الحساب، أو اقتراح الحافة الذي
+  -- عرضته الواجهة. ترويسة الحافة لا تُخزَّن عنواناً؛ الدولة ومصدرها فقط، للتدقيق.
+  ADD COLUMN IF NOT EXISTS payer_country_source TEXT
+    CHECK (payer_country_source IS NULL OR payer_country_source IN ('explicit', 'stored', 'account', 'edge', 'default'));
 ALTER TABLE public.sponsorship_payments
   ADD COLUMN IF NOT EXISTS route_method TEXT,
-  ADD COLUMN IF NOT EXISTS route_version INTEGER;
+  ADD COLUMN IF NOT EXISTS route_version INTEGER,
+  ADD COLUMN IF NOT EXISTS payer_country TEXT CHECK (payer_country IS NULL OR payer_country ~ '^[A-Z]{2}$'),
+  ADD COLUMN IF NOT EXISTS payer_country_source TEXT
+    CHECK (payer_country_source IS NULL OR payer_country_source IN ('explicit', 'stored', 'account', 'edge', 'default'));
 
 /** هل تحصّل طريقةٌ منشورة مفعّلة (live، بمزوّدٍ غير موقوف) بهذه العملة لدولة الكافل أو DEFAULT؟ */
 CREATE OR REPLACE FUNCTION public.payment_route_currency_ok(_cur TEXT, _payer TEXT)
@@ -35,11 +42,28 @@ $$;
 REVOKE ALL ON FUNCTION public.payment_route_currency_ok(TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.payment_route_currency_ok(TEXT, TEXT) TO service_role;
 
+/* قاعدة العملة الواحدة للمال الجديد: بدء دفع الضيف (`create_guest_support`) وحارس التعهّد
+   (`guard_pledge_currency`) يسألانها هي، فلا يقبل أحدهما ما يرفضه الآخر. */
+CREATE OR REPLACE FUNCTION public.payment_currency_ok(_cur TEXT, _payer TEXT, _cc TEXT, _orphan UUID DEFAULT NULL)
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT COALESCE(
+       upper(_cur) = public.unified_currency()
+    OR upper(_cur) = (SELECT c.currency FROM public.countries c WHERE c.code = _cc)
+    OR upper(_cur) = (SELECT o.currency FROM public.orphans o WHERE o.id = _orphan)
+    OR EXISTS (SELECT 1 FROM public.orphans o
+                WHERE o.country_code = _cc AND o.currency = upper(_cur)
+                  AND o.status IN ('approved', 'fully_sponsored'))
+    OR public.payment_route_currency_ok(_cur, _payer), false);
+$$;
+REVOKE ALL ON FUNCTION public.payment_currency_ok(TEXT, TEXT, TEXT, UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.payment_currency_ok(TEXT, TEXT, TEXT, UUID) TO service_role;
+
 DROP FUNCTION IF EXISTS public.create_guest_support(TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TEXT, TEXT);
+DROP FUNCTION IF EXISTS public.create_guest_support(TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TEXT, TEXT, TEXT);
 CREATE OR REPLACE FUNCTION public.create_guest_support(
   _support_kind TEXT, _target_type TEXT, _target TEXT, _amount NUMERIC,
   _currency TEXT, _country TEXT DEFAULT NULL, _token_hash TEXT DEFAULT NULL,
-  _ip_hash TEXT DEFAULT NULL, _payer_country TEXT DEFAULT NULL)
+  _ip_hash TEXT DEFAULT NULL, _payer_country TEXT DEFAULT NULL, _payer_country_source TEXT DEFAULT NULL)
 RETURNS UUID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE
   _id UUID; _group UUID; _org UUID; _region TEXT; _cc TEXT;
@@ -79,21 +103,18 @@ BEGIN
   END IF;
 
   -- عملة الضيف بقاعدة التعهّد نفسها (guard_pledge_currency)، فلا يُرفض الربط لاحقاً.
-  IF NOT (_cur = public.unified_currency()
-          OR _cur = (SELECT c.currency FROM public.countries c WHERE c.code = _cc)
-          OR public.payment_route_currency_ok(_cur, _payer_country)
-          OR EXISTS (SELECT 1 FROM public.orphans o
-                      WHERE o.country_code = _cc AND o.currency = _cur
-                        AND o.status IN ('approved', 'fully_sponsored'))) THEN
+  IF NOT public.payment_currency_ok(_cur, _payer_country, _cc) THEN
     RAISE EXCEPTION 'currency_not_payable';
   END IF;
 
   INSERT INTO public.guest_supports
     (kind, support_kind, target_type, group_id, org_id, region, country_code,
-     amount, currency, recurring, ip_hash, payer_country)
+     amount, currency, recurring, ip_hash, payer_country, payer_country_source)
   VALUES ('general', _support_kind, _target_type, _group, _org, _region, _cc,
           round(_amount, 2), _cur, false, left(_ip_hash, 64),
-          CASE WHEN upper(_payer_country) ~ '^[A-Z]{2}$' THEN upper(_payer_country) END)
+          CASE WHEN upper(_payer_country) ~ '^[A-Z]{2}$' THEN upper(_payer_country) END,
+          CASE WHEN _payer_country_source IN ('explicit', 'stored', 'account', 'edge', 'default')
+               THEN _payer_country_source END)
   RETURNING id INTO _id;
 
   -- الرمز يُصدر مع الجلسة ويُحفظ مجزّأً؛ لا يصلح لشيء قبل تأكيد الدفع،
@@ -102,9 +123,9 @@ BEGIN
   VALUES (_token_hash, _id, now() + interval '30 days');
   RETURN _id;
 END $fn$;
-REVOKE ALL ON FUNCTION public.create_guest_support(TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TEXT, TEXT, TEXT)
+REVOKE ALL ON FUNCTION public.create_guest_support(TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.create_guest_support(TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TEXT, TEXT, TEXT)
+GRANT EXECUTE ON FUNCTION public.create_guest_support(TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT)
   TO service_role;
 
 -- الجلسة تحمل الطريقة ونسخة القواعد التي أجازتها، للتدقيق.
@@ -123,17 +144,7 @@ GRANT EXECUTE ON FUNCTION public.attach_guest_checkout(UUID, TEXT, TEXT, TEXT, I
 CREATE OR REPLACE FUNCTION public.guard_pledge_currency()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 BEGIN
-  IF NEW.currency = public.unified_currency()
-     OR NEW.currency = (SELECT c.currency FROM public.countries c WHERE c.code = NEW.country_code)
-     OR NEW.currency = (SELECT o.currency FROM public.orphans o WHERE o.id = NEW.orphan_id)
-     OR EXISTS (SELECT 1 FROM public.orphans o
-                 WHERE o.country_code = NEW.country_code AND o.currency = NEW.currency
-                   AND o.status IN ('approved', 'fully_sponsored'))
-     -- عملةٌ تحصّل بها طريقةٌ منشورة (أيّ نطاق): الدعم يُسجَّل بها كما دُفع، بلا تحويل.
-     OR EXISTS (SELECT 1 FROM public.payment_route_sets s
-                  JOIN public.payment_routes r ON r.set_id = s.id
-                 WHERE s.status = 'published' AND r.env = 'live' AND r.enabled
-                   AND r.currency = NEW.currency) THEN
+  IF public.payment_currency_ok(NEW.currency, NULL, NEW.country_code, NEW.orphan_id) THEN
     RETURN NEW;
   END IF;
   RAISE EXCEPTION 'currency_not_payable' USING ERRCODE = '22023';

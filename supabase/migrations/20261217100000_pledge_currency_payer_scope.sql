@@ -9,15 +9,20 @@ ALTER TABLE public.support_pledges
 
 CREATE OR REPLACE FUNCTION public.guard_pledge_currency()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _claim TEXT := NULLIF(current_setting('kahatayn.paid_guest_claim', true), '');
 BEGIN
-  IF NEW.currency = public.unified_currency()
-     OR NEW.currency = (SELECT c.currency FROM public.countries c WHERE c.code = NEW.country_code)
-     OR NEW.currency = (SELECT o.currency FROM public.orphans o WHERE o.id = NEW.orphan_id)
-     OR EXISTS (SELECT 1 FROM public.orphans o
-                 WHERE o.country_code = NEW.country_code AND o.currency = NEW.currency
-                   AND o.status IN ('approved', 'fully_sponsored'))
-     -- القاعدة نفسها التي قبلت بدء الدفع: نطاق دولة الكافل أو DEFAULT.
-     OR public.payment_route_currency_ok(NEW.currency, NEW.payer_country) THEN
+  -- القاعدة الواحدة للمال الجديد (`payment_currency_ok`)، كبدء دفع الضيف تماماً.
+  IF public.payment_currency_ok(NEW.currency, NEW.payer_country, NEW.country_code, NEW.orphan_id) THEN
+    RETURN NEW;
+  END IF;
+  -- ربط دعم ضيفٍ مدفوع: المال أُخذ فعلاً، فلا يُرفض لأن طريقةً أو مزوّداً تغيّر بعد
+  -- الدفع. الاستثناء لهذا وحده: تعيّنه `claim_guest_support` داخل معاملتها، ويطابق
+  -- دعماً مدفوعاً بالمبلغ والعملة المدفوعين نفسيهما.
+  IF TG_OP = 'INSERT' AND _claim IS NOT NULL AND EXISTS (
+       SELECT 1 FROM public.guest_supports g
+        WHERE g.id::text = _claim AND g.status = 'paid'
+          AND g.paid_currency = NEW.currency AND g.paid_amount = NEW.amount
+          AND g.payer_country IS NOT DISTINCT FROM NEW.payer_country) THEN
     RETURN NEW;
   END IF;
   RAISE EXCEPTION 'currency_not_payable' USING ERRCODE = '22023';
@@ -66,6 +71,8 @@ BEGIN
   END IF;
 
   -- الدعم العامّ يصير تعهّداً مدفوعاً باسم صاحبه، بما دُفع فعلاً (المبلغ والعملة معاً).
+  -- المال مأخوذ: قاعدة عملة الطرق لا تُعاد عليه (استثناء `guard_pledge_currency`).
+  PERFORM set_config('kahatayn.paid_guest_claim', _g.id::text, true);
   INSERT INTO public.support_pledges
     (supporter_id, kind, target_type, group_id, org_id, country_code, region,
      amount, currency, status, note, payer_country)
@@ -73,6 +80,7 @@ BEGIN
           _g.paid_amount, _g.paid_currency, 'fulfilled',
           'دفعةٌ إلكترونية بلا حساب، إيصال ' || COALESCE(_g.receipt_no, ''), _g.payer_country)
   RETURNING id INTO _pledge;
+  PERFORM set_config('kahatayn.paid_guest_claim', '', true);
 
   UPDATE public.guest_supports
      SET status = 'claimed', claimed_by = _uid, claimed_at = now(),

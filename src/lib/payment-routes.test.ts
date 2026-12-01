@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { LOCAL_PRESETS, localDefaultAmount, localPresets } from "@/lib/local-presets";
-import {
-  choosePayerCountry,
-  edgeCountry,
-  localCurrencyOf,
-  resolvePayerCountry,
-} from "@/lib/payer-country";
+import { choosePayerCountry, edgeCountry, resolvePayerCountry } from "@/lib/payer-country";
+import { localCurrencyOf } from "@/lib/local-currency";
 import {
   resolveCheckoutOptions,
   routeWarnings,
@@ -262,5 +258,29 @@ describe("فرض التوجيه", () => {
     for (const set of Object.values(LOCAL_PRESETS)) {
       for (const v of set) expect(v).toBeLessThanOrEqual(GUEST_AMOUNT_CAP);
     }
+  });
+});
+
+describe("محرّر الطرق: التعديل غير المحفوظ", async () => {
+  const { routesDirty } = await import("@/lib/payment-routes");
+  const r = {
+    scope: "EG",
+    priority: 1,
+    provider: "creem",
+    method: "card",
+    label_ar: "بطاقة",
+    label_en: "Card",
+    currency: "EGP",
+    min: null,
+    max: null,
+    recurring: false,
+  };
+  it("يكشف تغيير الحقل والترتيب والإضافة، ويتجاهل الأولوية المحسوبة", () => {
+    expect(routesDirty([r], [{ ...r, priority: 3 }])).toBe(false);
+    expect(routesDirty([{ ...r, currency: "USD" }], [r])).toBe(true);
+    expect(routesDirty([r, { ...r, method: "wallet" }], [{ ...r, method: "wallet" }, r])).toBe(
+      true,
+    );
+    expect(routesDirty([r, r], [r])).toBe(true);
   });
 });

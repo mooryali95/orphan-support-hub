@@ -46,10 +46,11 @@ export const getCheckoutOptions = createServerFn({ method: "GET" })
   )
   .handler(async ({ data }): Promise<PublicCheckoutOptions> => {
     const { getRequest } = await import("@tanstack/react-start/server");
-    const { edgeCountry, localCurrencyOf, resolvePayerCountry } =
-      await import("@/lib/payer-country");
+    const { edgeCountry, resolvePayerCountry } = await import("@/lib/payer-country");
+    const { localCurrencyOf } = await import("@/lib/local-currency");
     const { resolveCheckoutOptions } = await import("@/lib/payment-routes");
-    const { isProviderReady } = await import("@/lib/payments/registry");
+    const { isProviderReady, paymentEnv } = await import("@/lib/payments/registry");
+    const env = paymentEnv();
     const payer = resolvePayerCountry({
       explicit: data.country,
       stored: data.stored,
@@ -69,7 +70,8 @@ export const getCheckoutOptions = createServerFn({ method: "GET" })
       recurring: data.recurring,
       audience: data.audience ?? "guest",
       localCurrency: localCurrencyOf(payer.code),
-      ready: (p) => isProviderReady(p, "live"),
+      env,
+      ready: (p) => isProviderReady(p, env),
     });
     return {
       country: payer.code,

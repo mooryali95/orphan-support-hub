@@ -111,6 +111,17 @@ const checkoutInput = z.object({
   provider: methodId.nullable().optional(),
   method: methodId.nullable().optional(),
   allowManual: z.boolean().optional(),
+  /** الدولة التي عرضتها «أدفع من»: اقتراح الحافة لا يوجّه إلا إن كان هو المعروض. */
+  shownCountry: code2.nullable().optional(),
+  /** المقابل المحلي الذي عُرض بصفّ سعره (`ShownQuote`). */
+  shownQuote: z
+    .object({
+      rateId: z.string().uuid(),
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      amount: z.number().positive(),
+    })
+    .nullable()
+    .optional(),
 });
 
 /** ما يقوله الخادم حين لا تُتاح الطريقة المختارة: يُعرض للكافل كما هو. */
@@ -185,6 +196,7 @@ export const startCheckout = createServerFn({ method: "POST" })
         stored: data.storedCountry ?? null,
         // لا دولة في ملفّ الحساب بعد: يبقى الترتيب، والحافة بعده.
         account: null,
+        shownCountry: data.shownCountry ?? null,
         amount: charge.amount,
         currency: charge.currency,
         recurring,
@@ -194,6 +206,7 @@ export const startCheckout = createServerFn({ method: "POST" })
         method,
       });
     let payerCode: string | null = null;
+    let payerSource: string | null = null;
     const unavailable = {
       ok: false as const,
       error: METHOD_NOT_OFFERED,
@@ -211,7 +224,10 @@ export const startCheckout = createServerFn({ method: "POST" })
       known: (id) => Boolean(providerById(id)),
       check: async (id, method) => {
         const c = await check(id, method);
-        if (c.ok) payerCode = c.country;
+        if (c.ok) {
+          payerCode = c.country;
+          payerSource = c.source;
+        }
         return c.ok ? { ok: true, option: c.option, version: c.version } : { ok: false };
       },
     });
@@ -237,6 +253,13 @@ export const startCheckout = createServerFn({ method: "POST" })
         return { ok: false as const, error: hold.reason, onHold: true as const };
       }
     }
+
+    // المقابل المحلي كما عُرض للكافل يُتحقَّق قبل جلسة المزوّد: سعرٌ تغيّر يُرفض بالرقم
+    // الجديد قبل أيّ خصم، وما لم يُعرض لا يُحفظ.
+    const display = await (
+      await import("@/lib/fx-snapshot.server")
+    ).displaySnapshotFor(payerCode, charge.amount, charge.currency, data.shownQuote);
+    if (!display.ok) return { ok: false as const, error: display.error, fxChanged: true as const };
 
     const { withPayments } = await import("@/integrations/supabase/types.extra");
     const admin = withPayments(supabaseAdmin);
@@ -312,10 +335,11 @@ export const startCheckout = createServerFn({ method: "POST" })
       // للتدقيق: الطريقة ونسخة القواعد المنشورة التي أجازت هذا التحصيل.
       route_method: route.method,
       route_version: route.version,
+      // دولة الكافل ومصدرها (صريحة، محفوظة، حساب، اقتراح الحافة المعروض) للتدقيق.
+      payer_country: payerCode,
+      payer_country_source: payerSource,
       // المقابل بعملة بلد الكافل كما عُرض قبل الدفع: للإيصال وحده، لا يغيّر مبلغاً.
-      ...(await (
-        await import("@/lib/fx-snapshot.server")
-      ).displaySnapshotFor(payerCode, charge.amount, charge.currency)),
+      ...display.columns,
       provider_checkout_id: session.providerCheckoutId,
       checkout_url: session.checkoutUrl,
       idempotency_key: idempotencyKey,

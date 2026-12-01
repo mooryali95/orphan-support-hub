@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { PanelState } from "@/components/admin/PanelState";
@@ -28,6 +28,7 @@ import {
 import {
   normalizeCountry,
   resolveCheckoutOptions,
+  routesDirty,
   routeWarnings,
   type ExclusionReason,
   type RouteRow,
@@ -83,6 +84,11 @@ const COPY = defineCopy("components/admin/payments/PaymentRoutingAdmin", {
     remove: "احذف الطريقة",
     addMethod: "أضف طريقة",
     save: "احفظ طرق هذا النطاق",
+    unsaved: "في هذا النطاق تعديلاتٌ لم تُحفظ.",
+    discardEdits: "في هذا النطاق تعديلاتٌ لم تُحفظ. أتتركها وتنتقل؟",
+    saveFirst: "احفظ تعديلات هذا النطاق أولاً، ثم أرسل للاعتماد.",
+    remoteChanged:
+      "تغيّرت المسودة على الخادم بعد تعديلك. احفظ لتعتمد تعديلك، أو انتقل لنطاقٍ آخر لتتركه.",
     saved: "حُفظت المسودة",
     failed: "تعذّر الحفظ",
     warnings: "تنبيهات",
@@ -186,6 +192,11 @@ const COPY = defineCopy("components/admin/payments/PaymentRoutingAdmin", {
     remove: "Remove method",
     addMethod: "Add method",
     save: "Save this scope",
+    unsaved: "This scope has unsaved changes.",
+    discardEdits: "This scope has unsaved changes. Leave them and switch?",
+    saveFirst: "Save this scope's changes first, then submit for approval.",
+    remoteChanged:
+      "The draft changed on the server after your edit. Save to keep your edit, or switch scope to drop it.",
     saved: "Draft saved",
     failed: "Could not save",
     warnings: "Warnings",
@@ -440,10 +451,40 @@ function Routes({ t, overview }: { t: T; overview: PaymentAdminOverview }) {
   const [scope, setScope] = useState("DEFAULT");
   const [extra, setExtra] = useState<string[]>([]);
   const [newCode, setNewCode] = useState("");
-  const [rows, setRows] = useState<RouteRow[]>([]);
+  const baseline = useMemo(
+    () => routes.filter((r) => r.scope === scope).sort((a, b) => a.priority - b.priority),
+    [routes, scope],
+  );
+  const [rows, setRows] = useState<RouteRow[]>(baseline);
+  // ما حُمّل في المحرّر ولأيّ نطاق: إعادة الجلب لا تمسح تعديلاً لم يُحفظ.
+  const [loaded, setLoaded] = useState<{ scope: string; rows: RouteRow[] }>({
+    scope,
+    rows: baseline,
+  });
+  const dirty = editable && loaded.scope === scope && routesDirty(rows, loaded.rows);
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const [remoteChanged, setRemoteChanged] = useState(false);
   useEffect(() => {
-    setRows(routes.filter((r) => r.scope === scope).sort((a, b) => a.priority - b.priority));
-  }, [routes, scope]);
+    // المحفوظ صار ما في المحرّر (بعد الحفظ): لا تعديل معلّق.
+    if (dirtyRef.current && loaded.scope === scope && routesDirty(rowsRef.current, baseline)) {
+      setRemoteChanged(routesDirty(baseline, loaded.rows));
+      return;
+    }
+    setRows(baseline);
+    setLoaded({ scope, rows: baseline });
+    setRemoteChanged(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- يُعاد التحميل بتغيّر المحفوظ وحده
+  }, [baseline, scope]);
+  /** تغيير النطاق يسأل قبل أن يترك تعديلاً لم يُحفظ. */
+  const changeScope = (next: string) => {
+    if (next === scope) return;
+    if (dirty && !window.confirm(t.discardEdits)) return;
+    dirtyRef.current = false;
+    setScope(next);
+  };
   const ready = (id: string) => overview.providers.find((p) => p.id === id)?.ready.live ?? false;
   const warnings = routeWarnings(routes, ready);
   const [note, setNote] = useState("");
@@ -484,7 +525,7 @@ function Routes({ t, overview }: { t: T; overview: PaymentAdminOverview }) {
           <select
             className="border-border bg-background min-h-11 rounded-lg border px-2"
             value={scope}
-            onChange={(e) => setScope(e.target.value)}
+            onChange={(e) => changeScope(e.target.value)}
           >
             {[...scopes, ...extra.filter((c) => !scopes.includes(c))].map((s) => (
               <option key={s} value={s}>
@@ -500,6 +541,8 @@ function Routes({ t, overview }: { t: T; overview: PaymentAdminOverview }) {
               e.preventDefault();
               const code = normalizeCountry(newCode);
               if (!code) return;
+              if (dirty && !window.confirm(t.discardEdits)) return;
+              dirtyRef.current = false;
               setExtra((x) => [...new Set([...x, code])]);
               setScope(code);
               setNewCode("");
@@ -522,6 +565,15 @@ function Routes({ t, overview }: { t: T; overview: PaymentAdminOverview }) {
         )}
       </div>
 
+      {dirty && (
+        <p
+          role="status"
+          className="border-warning/50 bg-warning/10 rounded-2xl border p-3 text-sm font-bold"
+          data-routes-dirty
+        >
+          {remoteChanged ? t.remoteChanged : t.unsaved}
+        </p>
+      )}
       {rows.length === 0 && scope !== "DEFAULT" && (
         <p className="text-muted-foreground text-sm">{t.inherits}</p>
       )}
@@ -724,7 +776,11 @@ function Routes({ t, overview }: { t: T; overview: PaymentAdminOverview }) {
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
-                onClick={() => void mutate(() => submit({ data: { set: draft.id } }), t)}
+                onClick={() => {
+                  // لا يُرسل للاعتماد غير ما حُفظ: تعديلٌ معلّق يُرفض الإرسال معه.
+                  if (dirty) return void toast.error(t.saveFirst);
+                  void mutate(() => submit({ data: { set: draft.id } }), t);
+                }}
               >
                 {t.submit}
               </Button>

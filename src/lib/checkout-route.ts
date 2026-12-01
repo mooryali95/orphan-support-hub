@@ -41,7 +41,13 @@ export async function pickCheckoutRoute(input: {
 /** ما تعرفه الصفحة من لوحة الطرق: هل حُمّلت، وما الاختيار، وهل فيها إلكتروني أو يدوي. */
 export type PanelState = {
   loaded: boolean;
-  choice: { provider: string; method: string; payerCountry: string | null } | null;
+  choice: {
+    provider: string;
+    method: string;
+    payerCountry: string | null;
+    shownCountry?: string | null;
+    shownQuote?: import("@/lib/fx-display").ShownQuote | null;
+  } | null;
   online: boolean;
   manual: boolean;
 };
@@ -52,6 +58,8 @@ export type PanelState = {
  */
 export function checkoutRequest(panel: PanelState): {
   payerCountry: string | null;
+  shownCountry: string | null;
+  shownQuote: import("@/lib/fx-display").ShownQuote | null;
   provider: string | null;
   method: string | null;
   allowManual: boolean;
@@ -60,6 +68,8 @@ export function checkoutRequest(panel: PanelState): {
   const c = panel.choice;
   return {
     payerCountry: c?.payerCountry ?? null,
+    shownCountry: c?.shownCountry ?? null,
+    shownQuote: c?.shownQuote ?? null,
     provider: c?.provider ?? null,
     method: c?.method ?? null,
     allowManual: c?.provider === "manual" || (!panel.online && panel.manual),

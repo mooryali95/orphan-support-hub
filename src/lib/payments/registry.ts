@@ -54,6 +54,16 @@ export function isProviderReady(
   return (p.isConfigured as (env?: PaymentEnv) => boolean)(env);
 }
 
+/**
+ * وضع التحصيل الفعلي لهذا الخادم: `PAYMENTS_ENV=test` خارج الإنتاج للاختبار، وإلا live.
+ * التوجيه يفحص جاهزية المحوّل وبيئة الطريق بهذا الوضع، لا بـlive ثابتة.
+ */
+export function paymentEnv(): PaymentEnv {
+  return process.env["PAYMENTS_ENV"] === "test" && process.env["NODE_ENV"] !== "production"
+    ? "test"
+    : "live";
+}
+
 /** جاهزية الأسرار بالاسم: «مضبوط» أو «ناقص»، بلا قيمة أبداً. */
 export function secretReadiness(names: readonly string[]): { name: string; set: boolean }[] {
   return names.map((name) => ({ name, set: Boolean(process.env[name]) }));

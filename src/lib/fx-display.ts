@@ -9,6 +9,8 @@
 
 /** أحدث سعرٍ كما تعيده `public_fx_quote`: وحدةٌ من `from` = `rate` من `to`. */
 export type FxQuote = {
+  /** صفّ السعر في `fx_rates`: ما يُعرض يُرسل بمعرّفه، فيحفظ الخادم ما رآه الكافل نفسه. */
+  id?: string | null;
   from: string;
   to: string;
   rate: number | null;
@@ -88,6 +90,59 @@ export function receiptFxLine(
   const charge = money(charged.amount, charged.currency, locale);
   const local = money(snap.amount, snap.currency, locale);
   return locale === "ar"
-    ? `خُصم ${charge}، ويقابله ${local} ≈ بعملة بلدك، بسعر 1 ${charged.currency} = ${rate} ${snap.currency} يوم ${day}.`
+    ? `خُصم ${charge}، أي ما يعادل ≈ ${local} بعملة بلدك، بسعر 1 ${charged.currency} = ${rate} ${snap.currency} بتاريخ ${day}.`
     : `Charged ${charge}, about ${local} in your currency, at 1 ${charged.currency} = ${rate} ${snap.currency} on ${day}.`;
+}
+
+/**
+ * ما عرضته اللوحة للكافل قبل الدفع: صفّ السعر والمقابل المحلي. يُرسل مع طلب الدفع،
+ * فيحفظ الخادم هذا نفسه إن بقي السعر صالحاً، أو يرفض ويعرض الرقم الجديد قبل الخصم.
+ */
+export type ShownQuote = { rateId: string; currency: string; amount: number };
+
+export function shownQuoteOf(
+  verdict: DisplayVerdict,
+  quote: FxQuote | null | undefined,
+): ShownQuote | null {
+  if (verdict.kind !== "approx" || !quote?.id) return null;
+  return { rateId: quote.id, currency: verdict.snapshot.currency, amount: verdict.snapshot.amount };
+}
+
+/**
+ * حكم الخادم على المعروض: يُحفظ ما رآه الكافل إن طابق ما يحسبه الخادم من الصفّ نفسه
+ * (والصفّ هو الحالي أو ما زال ضمن العمر الأقصى)؛ وإلا يُرفض بالرقم الجديد. بلا معروض
+ * لا يُحفظ شيء: لم يُعرض مقابلٌ فلا يُنسب إليه.
+ */
+export function verifyShownQuote(input: {
+  shown: ShownQuote | null | undefined;
+  amount: number;
+  chargeCurrency: string;
+  localCurrency: string | null;
+  /** صفّ المعروض كما يقرؤه الخادم (`fx_quote_check`)، أو null إن لم يعد صالحاً. */
+  shownRow: FxQuote | null;
+  /** السعر الحالي، لعرض الرقم الجديد عند الرفض. */
+  current: FxQuote | null;
+  now?: Date;
+}): { ok: true; snapshot: DisplaySnapshot | null } | { ok: false; fresh: DisplaySnapshot | null } {
+  const shown = input.shown;
+  if (!shown) return { ok: true, snapshot: null };
+  const base = {
+    amount: input.amount,
+    chargeCurrency: input.chargeCurrency,
+    localCurrency: input.localCurrency,
+    ...(input.now ? { now: input.now } : {}),
+  };
+  const fromRow =
+    input.shownRow && input.shownRow.id === shown.rateId
+      ? displayFor({ ...base, quote: input.shownRow })
+      : null;
+  if (
+    fromRow?.kind === "approx" &&
+    fromRow.snapshot.currency === shown.currency &&
+    Math.abs(fromRow.snapshot.amount - shown.amount) < 0.005
+  ) {
+    return { ok: true, snapshot: fromRow.snapshot };
+  }
+  const now = displayFor({ ...base, quote: input.current });
+  return { ok: false, fresh: now.kind === "approx" ? now.snapshot : null };
 }

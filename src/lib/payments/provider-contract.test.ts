@@ -39,6 +39,9 @@ describe("سجلّ المحوّلات", () => {
 
   it("المزوّد التجريبي لا يكون جاهزاً في live ولا في الإنتاج", () => {
     vi.stubEnv("PAYMENTS_FAKE", "1");
+    vi.stubEnv("PAYMENTS_FAKE_SECRET", "");
+    expect(isProviderReady("fake", "test")).toBe(false);
+    vi.stubEnv("PAYMENTS_FAKE_SECRET", "a-test-only-secret-1234");
     expect(isProviderReady("fake", "test")).toBe(true);
     expect(isProviderReady("fake", "live")).toBe(false);
     expect(fakeProvider.isConfigured.call(fakeProvider)).toBe(true);
@@ -78,7 +81,19 @@ describe("سجلّ المحوّلات", () => {
 });
 
 describe("عقد المحوّل: المزوّد التجريبي", () => {
+  it("بلا PAYMENTS_FAKE_SECRET صريح لا سرّ افتراضي: كل حدثٍ مرفوض", () => {
+    vi.stubEnv("PAYMENTS_FAKE_SECRET", "");
+    const raw = event();
+    const forged = signFakePayload(raw, "fake-sandbox-secret");
+    expect(fakeProvider.verifyWebhook(raw, new Headers({ [FAKE_SIGNATURE_HEADER]: forged }))).toBe(
+      false,
+    );
+    expect(() => signFakePayload(raw)).toThrow();
+    vi.unstubAllEnvs();
+  });
+
   it("يرفض التوقيع المعدَّل والمفقود", () => {
+    vi.stubEnv("PAYMENTS_FAKE_SECRET", "a-test-only-secret-1234");
     const raw = event();
     const good = new Headers({ [FAKE_SIGNATURE_HEADER]: signFakePayload(raw) });
     expect(fakeProvider.verifyWebhook(raw, good)).toBe(true);

@@ -14,7 +14,7 @@ CREATE OR REPLACE FUNCTION pg_temp.as_user(_n INTEGER) RETURNS VOID LANGUAGE sql
 $$;
 
 DO $$
-DECLARE _q JSONB; _o JSONB; _ok BOOLEAN;
+DECLARE _q JSONB; _o JSONB; _ok BOOLEAN; _old UUID; _id UUID;
 BEGIN
   IF public.fx_max_age_days() <> 7 THEN RAISE EXCEPTION 'FAIL: default max age is not 7'; END IF;
   RAISE NOTICE 'PASS: العمر الأقصى الافتراضي سبعة أيام';
@@ -65,6 +65,28 @@ BEGIN
   IF (_q->>'rate')::numeric <> 0.02 THEN RAISE EXCEPTION 'FAIL: inverse rate %', _q; END IF;
   RAISE NOTICE 'PASS: القراءة العامة أحدث سعرٍ فقط، مباشراً ومعكوساً، بلا مصدر';
 
+  -- المعروض بمعرّفه: الصفّ الحالي، وصفٌّ أسبق ما زال ضمن العمر، يُقرآن للخادم؛ والقديم لا
+  _id := (public.public_fx_quote('USD', 'EGP')->>'id')::uuid;
+  IF _id IS NULL THEN RAISE EXCEPTION 'FAIL: quote without row id'; END IF;
+  PERFORM pg_temp.as_user(1);
+  PERFORM public.admin_set_fx_rate('USD', 'EGP', 51, CURRENT_DATE, 'desk new');
+  RESET ROLE;
+  _q := public.fx_quote_check(_id, 'USD', 'EGP');
+  IF NOT (_q->>'fresh')::boolean OR (_q->>'rate')::numeric <> 50 OR (_q->>'id')::uuid <> _id THEN
+    RAISE EXCEPTION 'FAIL: shown row within max age %', _q;
+  END IF;
+  IF (public.fx_quote_check(_id, 'USD', 'GBP')->>'fresh')::boolean THEN RAISE EXCEPTION 'FAIL: other pair accepted'; END IF;
+  SELECT id INTO _old FROM public.fx_rates WHERE source = 'desk old';
+  IF (public.fx_quote_check(_old, 'USD', 'EGP')->>'fresh')::boolean THEN RAISE EXCEPTION 'FAIL: stale shown row accepted'; END IF;
+  _ok := false;
+  BEGIN SET LOCAL ROLE anon; PERFORM public.fx_quote_check(_id, 'USD', 'EGP');
+  EXCEPTION WHEN insufficient_privilege THEN _ok := true; END;
+  RESET ROLE;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL: anon read fx_quote_check'; END IF;
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(2);
+  RAISE NOTICE 'PASS: المعروض يُتحقَّق بمعرّف صفّه، حالياً أو ضمن العمر الأقصى';
+
   -- العمر الأقصى يضيق فيُخفي السعر
   PERFORM pg_temp.as_user(1);
   PERFORM public.admin_set_fx_max_age(1);
@@ -80,6 +102,7 @@ BEGIN
   RESET ROLE;
   -- سعر الأمس ضمن يومٍ واحد ما زال صالحاً؛ نجعله أقدم
   UPDATE public.fx_rates SET as_of = CURRENT_DATE - 2 WHERE base = 'USD' AND quote = 'EGP' AND source = 'desk';
+  UPDATE public.fx_rates SET as_of = CURRENT_DATE - 3 WHERE base = 'USD' AND quote = 'EGP' AND source = 'desk new';
   IF (public.public_fx_quote('USD', 'EGP')->>'fresh')::boolean THEN RAISE EXCEPTION 'FAIL: max age ignored'; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.audit_log WHERE action = 'fx_rate.max_age') THEN
     RAISE EXCEPTION 'FAIL: max age not audited';

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6470,
+ "count": 6474,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -10153,6 +10153,13 @@
    "hash": "4c0d18fb8d4e",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
+  "components/admin/payments/PaymentRoutingAdmin.discardEdits": {
+   "en": "This scope has unsaved changes. Leave them and switch?",
+   "ar": "في هذا النطاق تعديلاتٌ لم تُحفظ. أتتركها وتنتقل؟",
+   "kind": "text",
+   "hash": "2694fb6c92e6",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
   "components/admin/payments/PaymentRoutingAdmin.done": {
    "en": "Done",
    "ar": "تمّ",
@@ -10521,6 +10528,13 @@
    "hash": "7330584119d7",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
+  "components/admin/payments/PaymentRoutingAdmin.remoteChanged": {
+   "en": "The draft changed on the server after your edit. Save to keep your edit, or switch scope to drop it.",
+   "ar": "تغيّرت المسودة على الخادم بعد تعديلك. احفظ لتعتمد تعديلك، أو انتقل لنطاقٍ آخر لتتركه.",
+   "kind": "text",
+   "hash": "33a3810e3cc9",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
   "components/admin/payments/PaymentRoutingAdmin.remove": {
    "en": "Remove method",
    "ar": "احذف الطريقة",
@@ -10554,6 +10568,13 @@
    "ar": "احفظ طرق هذا النطاق",
    "kind": "text",
    "hash": "68ecf938d5d0",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.saveFirst": {
+   "en": "Save this scope's changes first, then submit for approval.",
+   "ar": "احفظ تعديلات هذا النطاق أولاً، ثم أرسل للاعتماد.",
+   "kind": "text",
+   "hash": "aa21077d8e58",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
   "components/admin/payments/PaymentRoutingAdmin.saved": {
@@ -10639,6 +10660,13 @@
    "ar": "توجيه الدفع حسب دولة الكافل",
    "kind": "text",
    "hash": "543acd4bb2d0",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.unsaved": {
+   "en": "This scope has unsaved changes.",
+   "ar": "في هذا النطاق تعديلاتٌ لم تُحفظ.",
+   "kind": "text",
+   "hash": "7365f3333f44",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
   "components/admin/payments/PaymentRoutingAdmin.up": {
@@ -18280,11 +18308,11 @@
    "file": "src/components/payments/PayRoutePanel.tsx"
   },
   "components/payments/PayRoutePanel.approx": {
-   "en": "{0} ≈ {1}, charged in {2} at the rate of {3}. Your bank may add transfer fees.",
-   "ar": "{0} ≈ {1}، يُخصم بعملة {2} بسعر يوم {3}، وقد يضيف بنكك رسوم تحويل.",
+   "en": "{1} charged in {2}, about ≈ {0} in your currency at the rate of {3}. Your bank may add transfer fees.",
+   "ar": "يُخصم {1} بعملة {2}، أي ما يعادل ≈ {0} بعملة بلدك بسعر {3}، وقد يضيف بنكك رسوم تحويل.",
    "kind": "template",
    "params": 4,
-   "hash": "99c27a61bb5c",
+   "hash": "d108c9c5b847",
    "file": "src/components/payments/PayRoutePanel.tsx"
   },
   "components/payments/PayRoutePanel.best": {

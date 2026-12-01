@@ -31,6 +31,7 @@ const call = (over: Partial<Parameters<typeof routedChoice>[0]> = {}) =>
   routedChoice({
     headers: new Headers({ "cf-ipcountry": "EG" }),
     explicit: null,
+    shownCountry: "EG",
     amount: 500,
     currency: "EGP",
     recurring: false,
@@ -54,6 +55,41 @@ describe("routedChoice: إعادة حلّ الطرق في الخادم", () => {
     expect(rpc).toHaveBeenCalledWith("public_checkout_options", { _country: "EG" });
     await call({ explicit: "PK" });
     expect(rpc).toHaveBeenLastCalledWith("public_checkout_options", { _country: "PK" });
+  });
+
+  it("الحافة اقتراحٌ للعرض: توجّه فقط إن كانت الدولة المعروضة، ويُعاد مصدرها", async () => {
+    const shown = await call({ provider: "manual", method: "instapay", audience: "account" });
+    expect(shown).toMatchObject({ ok: true, country: "EG", source: "edge" });
+    await call({ shownCountry: null });
+    expect(rpc).toHaveBeenLastCalledWith("public_checkout_options", { _country: null });
+    await call({ shownCountry: "PK" });
+    expect(rpc).toHaveBeenLastCalledWith("public_checkout_options", { _country: null });
+    const explicit = await call({
+      explicit: "EG",
+      shownCountry: null,
+      provider: "manual",
+      method: "instapay",
+      audience: "account",
+    });
+    expect(explicit).toMatchObject({ ok: true, source: "explicit" });
+  });
+
+  it("الجاهزية ببيئة التحصيل الفعلية: test يقبل المزوّد التجريبي على طريق test وحده", async () => {
+    vi.stubEnv("PAYMENTS_ENV", "test");
+    vi.stubEnv("PAYMENTS_FAKE", "1");
+    vi.stubEnv("PAYMENTS_FAKE_SECRET", "a-test-only-secret-1234");
+    rpc.mockResolvedValue({
+      data: {
+        version: 8,
+        methods: [
+          route({ scope: "EG", priority: 1, provider: "fake", currency: "EGP", env: "test" }),
+        ],
+      },
+      error: null,
+    });
+    expect((await call()).ok).toBe(true);
+    vi.stubEnv("PAYMENTS_ENV", "live");
+    expect((await call()).ok).toBe(false);
   });
 
   it("يقبل ما عُرض فقط: اليدوي للضيف مرفوض، ولصاحب الحساب مقبول بنسخته", async () => {

@@ -44,13 +44,14 @@ RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
   WITH a AS (SELECT upper(btrim(COALESCE(_from, ''))) AS f, upper(btrim(COALESCE(_to, ''))) AS t,
                     public.fx_max_age_days() AS d),
   r AS (
-    SELECT CASE WHEN x.base = a.f THEN x.rate ELSE round(1 / x.rate, 10) END AS rate, x.as_of
+    SELECT x.id, CASE WHEN x.base = a.f THEN x.rate ELSE round(1 / x.rate, 10) END AS rate, x.as_of
       FROM public.fx_rates x, a
      WHERE (x.base = a.f AND x.quote = a.t) OR (x.base = a.t AND x.quote = a.f)
      ORDER BY x.as_of DESC, x.created_at DESC
      LIMIT 1)
   SELECT jsonb_build_object(
     'from', a.f, 'to', a.t, 'max_age_days', a.d,
+    'id', CASE WHEN r.as_of >= CURRENT_DATE - a.d THEN r.id END,
     'fresh', COALESCE(r.as_of >= CURRENT_DATE - a.d, false),
     'rate', CASE WHEN r.as_of >= CURRENT_DATE - a.d THEN r.rate END,
     'as_of', CASE WHEN r.as_of >= CURRENT_DATE - a.d THEN r.as_of END)
@@ -58,6 +59,26 @@ RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
 $fn$;
 REVOKE ALL ON FUNCTION public.public_fx_quote(TEXT, TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.public_fx_quote(TEXT, TEXT) TO anon, authenticated, service_role;
+
+/* صفّ سعرٍ بعينه كما عُرض للكافل: يُعاد بشكل `public_fx_quote` إن كان للزوج نفسه
+   (مباشراً أو معكوساً) وما زال ضمن العمر الأقصى، وإلا بلا سعر. للخادم وحده: يحفظ
+   بدء الدفع ما رآه الكافل نفسه، لا سعراً تغيّر بعد العرض. */
+CREATE OR REPLACE FUNCTION public.fx_quote_check(_id UUID, _from TEXT, _to TEXT)
+RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  WITH a AS (SELECT upper(btrim(COALESCE(_from, ''))) AS f, upper(btrim(COALESCE(_to, ''))) AS t,
+                    public.fx_max_age_days() AS d),
+  r AS (
+    SELECT x.id, CASE WHEN x.base = a.f THEN x.rate ELSE round(1 / x.rate, 10) END AS rate, x.as_of
+      FROM public.fx_rates x, a
+     WHERE x.id = _id AND ((x.base = a.f AND x.quote = a.t) OR (x.base = a.t AND x.quote = a.f))
+       AND x.as_of >= CURRENT_DATE - a.d)
+  SELECT jsonb_build_object(
+    'from', a.f, 'to', a.t, 'max_age_days', a.d, 'id', r.id,
+    'fresh', r.id IS NOT NULL, 'rate', r.rate, 'as_of', r.as_of)
+  FROM a LEFT JOIN r ON true;
+$fn$;
+REVOKE ALL ON FUNCTION public.fx_quote_check(UUID, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.fx_quote_check(UUID, TEXT, TEXT) TO service_role;
 
 /* لوحة الأسعار: أحدث سعرٍ لكل زوج بمصدره ووقت تحديثه وكاتبه، والعمر الأقصى. */
 CREATE OR REPLACE FUNCTION public.admin_fx_overview()

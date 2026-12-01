@@ -88,16 +88,16 @@ BEGIN
               ELSE 'أثر دعمك ينتظرك · Your impact is waiting' END,
             CASE _r.kind
               WHEN 'first_report' THEN
-                'نشر مكتبٌ في البلد الذي دعمته تقريراً جديداً بعد دعمك (إيصال ' || _r.receipt_no
+                'نشر مكتبٌ في البلد الذي دعمته تقريراً جديداً بعد دعمك (إيصال ' || COALESCE(_r.receipt_no, '-')
                 || '، ' || _amount || '). سجّل لتقرأه على المنصّة؛ لا نرسل محتواه بالبريد.'
                 || E'\n\n'
                 || 'An office in the country you supported published a new report after your gift (receipt '
-                || _r.receipt_no || ', ' || _amount || '). Sign up to read it on the platform; we never send its content by email.'
+                || COALESCE(_r.receipt_no, '-') || ', ' || _amount || '). Sign up to read it on the platform; we never send its content by email.'
               ELSE
-                'مرّ أسبوعٌ على دعمك (إيصال ' || _r.receipt_no || '، ' || _amount
+                'مرّ أسبوعٌ على دعمك (إيصال ' || COALESCE(_r.receipt_no, '-') || '، ' || _amount
                 || '). سجّل برمزٍ يصل بريدك لترى أثرك وإيصالاتك في مكانٍ واحد. لا حاجة لكلمة مرور.'
                 || E'\n\n'
-                || 'It has been a week since your gift (receipt ' || _r.receipt_no || ', ' || _amount
+                || 'It has been a week since your gift (receipt ' || COALESCE(_r.receipt_no, '-') || ', ' || _amount
                 || '). Sign up with a code sent to your email to see your impact and receipts in one place. No password needed.'
             END,
             '/claim', 'guest_support', _r.id, _r.kind)

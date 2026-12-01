@@ -218,3 +218,29 @@ export function routeWarnings(
   }
   return out;
 }
+
+/** صيغة الطريق كما تُحفظ (`admin_payment_routes_save`): الترتيب جزءٌ منها. */
+function routeKey(r: RouteRow): string {
+  return JSON.stringify([
+    r.provider,
+    r.method,
+    r.label_ar,
+    r.label_en,
+    r.currency,
+    r.min ?? null,
+    r.max ?? null,
+    Boolean(r.recurring),
+    r.enabled !== false,
+    r.env ?? "live",
+  ]);
+}
+
+/**
+ * هل في المحرّر تعديلاتٌ لم تُحفظ بعد؟ يقارن الصفوف المعروضة بما حُمّل للنطاق، بالترتيب
+ * وكل حقلٍ يُحفظ. تغيير النطاق أو إعادة الجلب لا يمسح تعديلاً قائماً بلا تنبيه، والإرسال
+ * للاعتماد يُرفض ما دام فيها ما لم يُحفظ.
+ */
+export function routesDirty(rows: readonly RouteRow[], saved: readonly RouteRow[]): boolean {
+  if (rows.length !== saved.length) return true;
+  return rows.some((r, i) => routeKey(r) !== routeKey(saved[i]!));
+}

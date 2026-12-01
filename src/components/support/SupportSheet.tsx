@@ -325,6 +325,8 @@ export function SupportSheet({
           provider: payChoice.provider,
           method: payChoice.method,
           payerCountry: payChoice.payerCountry,
+          shownCountry: payChoice.shownCountry ?? null,
+          shownQuote: payChoice.shownQuote ?? null,
         },
       });
       if (!res.ok) {

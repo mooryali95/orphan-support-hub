@@ -2,8 +2,13 @@ import { normalizeCountry } from "@/lib/payment-routes";
 
 /**
  * دولة الكافل — من يدفع، لا دولة الطفل. الترتيب: اختياره الصريح، ثم ما حفظه سابقاً،
- * ثم دولة حسابه، ثم ترويسة الحافة (اقتراحٌ لا يُبنى عليه قرارٌ مالي ولا يُخزَّن)، ثم
- * DEFAULT. لا يُحفظ عنوان IP؛ تُحفظ الدولة ومصدرها فقط.
+ * ثم دولة حسابه، ثم ترويسة الحافة، ثم DEFAULT.
+ *
+ * ترويسة الحافة اقتراحٌ للعرض: تقترح الدولة في «أدفع من» فيراها الكافل ويغيّرها إن
+ * شاء. يُبنى عليها التوجيه في الخادم فقط إن كانت هي الدولة التي عرضتها الواجهة له
+ * (`shownCountry` في `routedChoice`)، وإلا أُهملت. والجلسة والدفعة تحفظان الدولة
+ * ومصدرها (`payer_country`، `payer_country_source`: explicit/stored/account/edge/
+ * default) للتدقيق؛ لا يُحفظ عنوان IP أبداً.
  */
 export type PayerCountrySource = "explicit" | "stored" | "account" | "edge" | "default";
 
@@ -69,47 +74,4 @@ export function storePayerCountry(code: string | null) {
   } catch {
     // تخزينٌ محجوب: يبقى الاختيار لهذه الجلسة وحدها.
   }
-}
-
-/**
- * العملة المحلية لعرض «≈» بجانب المبلغ فقط: المبلغ الملزم وعملة التحصيل يظهران دائماً
- * صريحين. ما لا يُعرف هنا يُعرض بعملة التعهّد وحدها.
- */
-export const LOCAL_CURRENCY: Readonly<Record<string, string>> = {
-  US: "USD",
-  GB: "GBP",
-  CA: "CAD",
-  AU: "AUD",
-  DE: "EUR",
-  FR: "EUR",
-  NL: "EUR",
-  BE: "EUR",
-  IT: "EUR",
-  ES: "EUR",
-  IE: "EUR",
-  AT: "EUR",
-  SA: "SAR",
-  AE: "AED",
-  KW: "KWD",
-  QA: "QAR",
-  BH: "BHD",
-  OM: "OMR",
-  EG: "EGP",
-  JO: "JOD",
-  TR: "TRY",
-  PK: "PKR",
-  LK: "LKR",
-  TH: "THB",
-  MY: "MYR",
-  ID: "IDR",
-  NG: "NGN",
-  GH: "GHS",
-  KE: "KES",
-  SN: "XOF",
-  SD: "SDG",
-};
-
-export function localCurrencyOf(country: string | null | undefined): string | null {
-  const code = normalizeCountry(country);
-  return code ? (LOCAL_CURRENCY[code] ?? null) : null;
 }

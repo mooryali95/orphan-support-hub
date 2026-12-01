@@ -4,17 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { countryName } from "@/lib/countries";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { formatMoney } from "@/lib/format";
-import { displayFor, rateDay } from "@/lib/fx-display";
+import { displayFor, rateDay, shownQuoteOf, type ShownQuote } from "@/lib/fx-display";
 import { getFxQuote } from "@/lib/fx.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { getCheckoutOptions } from "@/lib/payment-routing.functions";
-import {
-  choosePayerCountry,
-  LOCAL_CURRENCY,
-  localCurrencyOf,
-  readStoredPayerCountry,
-  storePayerCountry,
-} from "@/lib/payer-country";
+import { choosePayerCountry, readStoredPayerCountry, storePayerCountry } from "@/lib/payer-country";
 import type { CheckoutOption } from "@/lib/payment-routes";
 
 const COPY = defineCopy("components/payments/PayRoutePanel", {
@@ -26,7 +20,7 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
     others: "طرق أخرى",
     charge: (m: string, c: string) => `يُحصَّل ${m} بعملة ${c}، كما اخترت.`,
     approx: (local: string, charge: string, c: string, day: string) =>
-      `${local} ≈ ${charge}، يُخصم بعملة ${c} بسعر يوم ${day}، وقد يضيف بنكك رسوم تحويل.`,
+      `يُخصم ${charge} بعملة ${c}، أي ما يعادل ≈ ${local} بعملة بلدك بسعر ${day}، وقد يضيف بنكك رسوم تحويل.`,
     chargeOnly: (charge: string, c: string) =>
       `يُخصم ${charge} بعملة ${c}. لا نعرض مقابله بعملة بلدك لأن سعر الصرف غير محدَّث، وقد يضيف بنكك رسوم تحويل.`,
     none: "لا طريقة دفعٍ إلكتروني متاحة لهذا المبلغ والعملة الآن.",
@@ -42,7 +36,7 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
     others: "Other methods",
     charge: (m: string, c: string) => `You are charged ${m} in ${c}, as you chose.`,
     approx: (local: string, charge: string, c: string, day: string) =>
-      `${local} ≈ ${charge}, charged in ${c} at the rate of ${day}. Your bank may add transfer fees.`,
+      `${charge} charged in ${c}, about ≈ ${local} in your currency at the rate of ${day}. Your bank may add transfer fees.`,
     chargeOnly: (charge: string, c: string) =>
       `You are charged ${charge} in ${c}. We do not show it in your currency because the exchange rate is not current. Your bank may add transfer fees.`,
     none: "No online payment method is available for this amount and currency right now.",
@@ -52,14 +46,23 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
   },
 });
 
-const PICKABLE = Object.keys(LOCAL_CURRENCY);
+/** جدول العملات الكامل يُحمَّل عند فتح اللوحة وحدها، لا في حزم الصفحات الأخرى. */
+const loadLocalCurrency = () => import("@/lib/local-currency");
 
 /**
  * «أدفع من» وطرق الدفع المرتّبة لدولة الكافل. لا يغيّر المبلغ ولا العملة أبداً: يعرض
  * عملة التحصيل صريحة، ومعادلها المحلي بعلامة «≈» للعلم إن عُرف السعر. اختيار الطريقة
  * يُعاد إلى الورقة (`onMethod`)، والدفع نفسه يبقى زرّها.
  */
-export type PayChoice = { provider: string; method: string; payerCountry: string | null };
+export type PayChoice = {
+  provider: string;
+  method: string;
+  payerCountry: string | null;
+  /** الدولة المعروضة في «أدفع من» (قد تكون اقتراح الحافة): الخادم لا يوجّه بالحافة إلا بها. */
+  shownCountry?: string | null;
+  /** المقابل المحلي المعروض بصفّ سعره، ليحفظه الخادم كما رآه الكافل. */
+  shownQuote?: ShownQuote | null;
+};
 
 export function PayRoutePanel({
   amount,
@@ -113,15 +116,11 @@ export function PayRoutePanel({
   const payerCountry = explicit ?? stored;
   const selProvider = selected?.provider ?? null;
   const selMethod = selected?.method ?? null;
-  useEffect(
-    () =>
-      onMethod(
-        selProvider && selMethod
-          ? { provider: selProvider, method: selMethod, payerCountry }
-          : null,
-      ),
-    [selProvider, selMethod, payerCountry, onMethod],
-  );
+  const { data: currencyTable } = useQuery({
+    queryKey: ["local-currency-table"],
+    queryFn: loadLocalCurrency,
+    staleTime: Infinity,
+  });
   const online = all.some((o) => o.provider !== "manual");
   const manual = all.some((o) => o.provider === "manual");
   const loaded = Boolean(data);
@@ -134,7 +133,7 @@ export function PayRoutePanel({
   const otherCurrencies = currencies.filter((c) => c !== currency);
 
   const country = data?.country ?? null;
-  const local = localCurrencyOf(country);
+  const local = currencyTable?.localCurrencyOf(country) ?? null;
   const fetchQuote = useDataFn("payments.fx", getFxQuote);
   const needsQuote = Boolean(local && local !== currency);
   const { data: quote } = useQuery({
@@ -144,6 +143,28 @@ export function PayRoutePanel({
     enabled: needsQuote,
   });
   const shown = displayFor({ amount, chargeCurrency: currency, localCurrency: local, quote });
+  const shownQuote = shownQuoteOf(shown, quote);
+  const sqId = shownQuote?.rateId ?? null;
+  const sqAmount = shownQuote?.amount ?? null;
+  const sqCurrency = shownQuote?.currency ?? null;
+  useEffect(
+    () =>
+      onMethod(
+        selProvider && selMethod
+          ? {
+              provider: selProvider,
+              method: selMethod,
+              payerCountry,
+              shownCountry: country,
+              shownQuote:
+                sqId && sqAmount != null && sqCurrency
+                  ? { rateId: sqId, amount: sqAmount, currency: sqCurrency }
+                  : null,
+            }
+          : null,
+      ),
+    [selProvider, selMethod, payerCountry, country, sqId, sqAmount, sqCurrency, onMethod],
+  );
   const label = (o: CheckoutOption) => (locale === "ar" ? o.label_ar : o.label_en);
 
   const pick = (o: CheckoutOption) => (
@@ -181,7 +202,7 @@ export function PayRoutePanel({
             }}
           >
             <option value="">{t.anywhere}</option>
-            {PICKABLE.map((c) => (
+            {(currencyTable?.PAYER_COUNTRIES ?? (country ? [country] : [])).map((c) => (
               <option key={c} value={c}>
                 {countryName(c, locale)}
               </option>

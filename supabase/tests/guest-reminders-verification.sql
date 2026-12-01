@@ -97,13 +97,18 @@ BEGIN
   _g2 := public.create_guest_support('in_kind', 'country', 'LK', 30, _cur, 'LK', repeat('d2', 32), NULL);
   PERFORM public.attach_guest_checkout(_g2, 'creem', 'ch_r2');
   PERFORM public.record_guest_payment(_g2, 'creem', 'ch_r2', 'ord_r2', 'cus_r2', NULL, 'cap@example.test', 30, _cur, now());
-  UPDATE public.guest_supports SET paid_at = now() - interval '8 days' WHERE id = _g2;
+  -- إيصالٌ بلا رقم لا يُنتج نصّاً فارغاً (NULL) في البريد
+  UPDATE public.guest_supports SET paid_at = now() - interval '8 days', receipt_no = NULL WHERE id = _g2;
   INSERT INTO public.notifications (user_id, recipient_email, kind, title, entity, entity_id)
   VALUES (NULL, 'cap@example.test', 'other', 'سابقة', 'guest_support', _g2);
   _n := public.guest_enqueue_reminders();
   IF _n <> 1
      OR (SELECT count(*) FROM public.notifications WHERE entity_id = _g2 AND user_id IS NULL) <> 3 THEN
     RAISE EXCEPTION 'FAIL — تجاوز حدّ الرسائل الثلاث';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.notifications WHERE entity_id = _g2 AND guest_mail IS NOT NULL
+                AND (body IS NULL OR body NOT LIKE '%إيصال -%')) THEN
+    RAISE EXCEPTION 'FAIL — تذكيرٌ بلا رقم إيصال صار نصّه فارغاً';
   END IF;
   RAISE NOTICE 'PASS — لا يتجاوز الدعم ثلاث رسائل';
 

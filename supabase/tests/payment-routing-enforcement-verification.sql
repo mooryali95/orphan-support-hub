@@ -7,6 +7,8 @@ INSERT INTO auth.users (id, email) VALUES
   ('c3b00000-0000-4000-8000-000000000002', 'pay-b@example.test'),
   ('c3b00000-0000-4000-8000-000000000003', 'pay-c@example.test'),
   ('c3b00000-0000-4000-8000-000000000004', 'pay-d@example.test');
+INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
+  ('c3b00000-0000-4000-8000-000000000006', 'payer-eg@example.test', now());
 INSERT INTO public.user_roles (user_id, role) VALUES
   ('c3b00000-0000-4000-8000-000000000001', 'admin'),
   ('c3b00000-0000-4000-8000-000000000002', 'admin'),
@@ -20,7 +22,7 @@ CREATE OR REPLACE FUNCTION pg_temp.as_user(_n INTEGER) RETURNS VOID LANGUAGE sql
 $$;
 
 DO $$
-DECLARE _set UUID; _ok BOOLEAN; _who INTEGER; _g UUID; _row public.guest_supports; _s TEXT[]; _p TEXT;
+DECLARE _set UUID; _ok BOOLEAN; _who INTEGER; _g UUID; _paid UUID; _row public.guest_supports; _s TEXT[]; _p TEXT; _r JSONB;
 BEGIN
   -- أ يفتح، ب يعدّل، ج يُرسل
   SET LOCAL ROLE authenticated;
@@ -118,6 +120,15 @@ BEGIN
   END LOOP;
   RAISE NOTICE 'PASS — التعهّد يقبل عملة طريقةٍ منشورة لدولة الكافل وحدها، كبدء الدفع';
 
+  -- ضيفٌ من مصر يدفع بالجنيه قبل الإيقاف، ومصدر دولته محفوظ
+  _paid := public.create_guest_support('in_kind', 'country', 'LK', 300, 'EGP', 'LK', repeat('9', 64), NULL, 'EG', 'edge');
+  IF (SELECT payer_country_source FROM public.guest_supports WHERE id = _paid) IS DISTINCT FROM 'edge' THEN
+    RAISE EXCEPTION 'FAIL — مصدر دولة الكافل لم يُحفظ';
+  END IF;
+  PERFORM public.attach_guest_checkout(_paid, 'creem', 'ch_paid_egp', 'card_egp', 2);
+  PERFORM public.record_guest_payment(_paid, 'creem', 'ch_paid_egp', 'ord_paid_egp', 'cus_eg', NULL,
+                                      'payer-eg@example.test', 300, 'EGP', now());
+
   -- الإيقاف الطارئ يُقرأ في الخادم، ولا يُقرأ لغيره
   SET LOCAL ROLE authenticated;
   PERFORM pg_temp.as_user(5);
@@ -144,5 +155,30 @@ BEGIN
   RESET ROLE;
   IF NOT _ok THEN RAISE EXCEPTION 'FAIL — المجهول قرأ قائمة الإيقاف'; END IF;
   RAISE NOTICE 'PASS — الإيقاف الطارئ يُقرأ في الخادم ويُسقط عملته';
+
+  -- دعمٌ مدفوع قبل الإيقاف يُربط رغم سقوط عملة طريقته: المال أُخذ فعلاً
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(6);
+  _r := public.claim_guest_support(repeat('9', 64));
+  RESET ROLE;
+  IF _r->>'code' IS DISTINCT FROM 'claimed' THEN RAISE EXCEPTION 'FAIL — رُفض ربط دعمٍ مدفوع: %', _r; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.support_pledges WHERE id = (_r->>'pledge_id')::uuid
+                    AND currency = 'EGP' AND amount = 300 AND payer_country = 'EG') THEN
+    RAISE EXCEPTION 'FAIL — التعهّد لم يحمل المدفوع';
+  END IF;
+  -- والاستثناء لا يتسرّب: المال الجديد بالعملة نفسها يبقى مرفوضاً في المعاملة نفسها
+  _ok := false;
+  BEGIN
+    INSERT INTO public.support_pledges (supporter_id, kind, target_type, country_code, amount, currency, payer_country)
+    VALUES ('c3b00000-0000-4000-8000-000000000006', 'in_kind', 'country', 'LK', 300, 'EGP', 'EG');
+  EXCEPTION WHEN OTHERS THEN _ok := SQLERRM = 'currency_not_payable';
+  END;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — تعهّدٌ جديد استفاد من استثناء الربط'; END IF;
+  _ok := false;
+  BEGIN PERFORM public.create_guest_support('in_kind', 'country', 'LK', 300, 'EGP', 'LK', repeat('8', 64), NULL, 'EG');
+  EXCEPTION WHEN OTHERS THEN _ok := SQLERRM = 'currency_not_payable';
+  END;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — ضيفٌ جديد بعملة مزوّدٍ موقوف قُبل'; END IF;
+  RAISE NOTICE 'PASS — ربط المدفوع معفى من قاعدة عملة الطرق، والمال الجديد صارم';
 END $$;
 ROLLBACK;

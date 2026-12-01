@@ -17,9 +17,11 @@ import type {
  * `isConfigured` false دائماً، وقيد `payment_routes_guard` في القاعدة يمنع ربطه بطريقٍ live.
  */
 
-export const FAKE_SECRET_ENV = "PAYMENTS_FAKE_WEBHOOK_SECRET";
-/** سرٌّ معروف للاختبار وحده: المزوّد لا يعمل في live فلا قيمة له خارج الاختبار. */
-export const FAKE_DEFAULT_SECRET = "fake-sandbox-secret";
+/**
+ * سرّ توقيع أحداثه، صريحٌ دائماً: لا سرّ افتراضي، فبلا `PAYMENTS_FAKE_SECRET` لا يُعدّ
+ * المزوّد مهيّأً ولا يقبل حدثاً، ولا يُزوَّر حدثٌ بسرٍّ معروف من الكود.
+ */
+export const FAKE_SECRET_ENV = "PAYMENTS_FAKE_SECRET";
 export const FAKE_SIGNATURE_HEADER = "x-fake-signature";
 
 const KINDS: readonly PaymentEventKind[] = [
@@ -32,12 +34,14 @@ const KINDS: readonly PaymentEventKind[] = [
   "subscription.paused",
 ];
 
-function secret(): string {
-  return process.env[FAKE_SECRET_ENV] || FAKE_DEFAULT_SECRET;
+function secret(): string | null {
+  const v = process.env[FAKE_SECRET_ENV];
+  return v && v.length >= 16 ? v : null;
 }
 
 /** توقيع الحمولة الخام كما يفعل المزوّد التجريبي (للاختبارات ولصفحة المحاكاة لاحقاً). */
-export function signFakePayload(rawBody: string, key = secret()): string {
+export function signFakePayload(rawBody: string, key: string | null = secret()): string {
+  if (!key) throw new Error(`fake: ${FAKE_SECRET_ENV} غير مضبوط`);
   return createHmac("sha256", key).update(rawBody).digest("hex");
 }
 
@@ -48,12 +52,21 @@ export const fakeProvider: PaymentProvider = {
   id: "fake",
 
   capabilities() {
-    return { hostedOnly: true, recurring: "native", testOnly: true, secretNames: [] };
+    return {
+      hostedOnly: true,
+      recurring: "native",
+      testOnly: true,
+      secretNames: [FAKE_SECRET_ENV],
+    };
   },
 
   isConfigured(env: PaymentEnv = "test") {
     if (env === "live") return false;
-    return process.env["PAYMENTS_FAKE"] === "1" && process.env["NODE_ENV"] !== "production";
+    return (
+      process.env["PAYMENTS_FAKE"] === "1" &&
+      process.env["NODE_ENV"] !== "production" &&
+      secret() !== null
+    );
   },
 
   supportsRecurring() {
@@ -76,8 +89,10 @@ export const fakeProvider: PaymentProvider = {
   },
 
   verifyWebhook(rawBody: string, headers: Headers) {
+    const key = secret();
+    if (!key) return false;
     const given = headers.get(FAKE_SIGNATURE_HEADER) ?? "";
-    const want = signFakePayload(rawBody);
+    const want = signFakePayload(rawBody, key);
     const a = Buffer.from(given, "utf8");
     const b = Buffer.from(want, "utf8");
     return a.length === b.length && timingSafeEqual(a, b);

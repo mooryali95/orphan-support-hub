@@ -89,6 +89,21 @@ const startInput = z.object({
     .regex(/^[A-Z]{2}$/)
     .nullable()
     .optional(),
+  /** الدولة التي عرضتها «أدفع من» (قد تكون اقتراح الحافة): التوجيه لا يتبع الحافة إلا بها. */
+  shownCountry: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .nullable()
+    .optional(),
+  /** المقابل المحلي الذي عُرض بصفّ سعره: يُحفظ كما رآه الكافل أو يُرفض بالرقم الجديد. */
+  shownQuote: z
+    .object({
+      rateId: z.string().uuid(),
+      currency: z.string().regex(/^[A-Z]{3}$/),
+      amount: z.number().positive(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export type GuestStartResult =
@@ -115,6 +130,7 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
     const routed = await routedChoice({
       headers: request.headers,
       explicit: data.payerCountry ?? null,
+      shownCountry: data.shownCountry ?? null,
       amount: data.amount,
       currency: data.currency,
       recurring: false,
@@ -144,6 +160,17 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
       };
     }
 
+    // المقابل بعملة بلد الكافل كما عُرض له: يُتحقَّق قبل إنشاء أيّ شيء، فإن تغيّر السعر
+    // رُفض الطلب بالرقم الجديد قبل الخصم. لصفحة الشكر والإيصال، لا يغيّر المبلغ.
+    const { displaySnapshotFor } = await import("@/lib/fx-snapshot.server");
+    const display = await displaySnapshotFor(
+      routed.country,
+      data.amount,
+      data.currency,
+      data.shownQuote,
+    );
+    if (!display.ok) return { ok: false, error: display.error };
+
     const { generateClaimToken, hashClaimToken } = await import("@/lib/claim-token");
     const token = generateClaimToken();
     const ipHash = (await identityOf(request)).slice(2);
@@ -157,15 +184,13 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
       _token_hash: await hashClaimToken(token),
       _ip_hash: ipHash,
       _payer_country: routed.country,
+      _payer_country_source: routed.source,
     });
     if (created.error || typeof created.data !== "string") {
       return { ok: false, error: createError(created.error?.message ?? "") };
     }
     const guestId = created.data;
-    // المقابل بعملة بلد الكافل كما عُرض: لصفحة الشكر والإيصال، لا يغيّر المبلغ.
-    const { displaySnapshotFor } = await import("@/lib/fx-snapshot.server");
-    const display = await displaySnapshotFor(routed.country, data.amount, data.currency);
-    if (display.display_currency) {
+    if (display.columns.display_currency) {
       await (
         db as unknown as {
           from(t: string): {
@@ -174,7 +199,7 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
         }
       )
         .from("guest_supports")
-        .update(display)
+        .update(display.columns)
         .eq("id", guestId);
     }
 
