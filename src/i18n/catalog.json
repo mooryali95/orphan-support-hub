@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6255,
+ "count": 6263,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -39836,6 +39836,55 @@
    "hash": "c47bae0ad1cc",
    "file": "src/routes/try.impact.tsx"
   },
+  "routes/try.impact.fold.ahead": {
+   "en": "Move time forward",
+   "ar": "قدّم الزمن",
+   "kind": "text",
+   "hash": "e88df31f96e5",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.fold.followed": {
+   "en": "Children you follow",
+   "ar": "من تتابعهم",
+   "kind": "text",
+   "hash": "846eac1baeaf",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.fold.journey": {
+   "en": "Your journey",
+   "ar": "رحلتك",
+   "kind": "text",
+   "hash": "885212f6294b",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.fold.lookup": {
+   "en": "Find a payment",
+   "ar": "ابحث عن دفعة",
+   "kind": "text",
+   "hash": "2cfbd2fd404d",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.fold.share": {
+   "en": "Share your impact",
+   "ar": "شارك أثرك",
+   "kind": "text",
+   "hash": "adb4d34465a8",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.fold.standing": {
+   "en": "Where your children stand",
+   "ar": "أين يقف أطفالك",
+   "kind": "text",
+   "hash": "8c20c291020e",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.fold.suggestions": {
+   "en": "Suggested for you",
+   "ar": "مقترحون لك",
+   "kind": "text",
+   "hash": "39669709e58f",
+   "file": "src/routes/try.impact.tsx"
+  },
   "routes/try.impact.gifts": {
    "en": "Your gifts",
    "ar": "عطاءاتك",
@@ -39869,6 +39918,13 @@
    "ar": "الدفع في التجربة محاكاة، فلا يُفتح بابٌ للدفع ولا يُحصَّل شيء.",
    "kind": "text",
    "hash": "fb71550fa65f",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.sampleBanner": {
+   "en": "Everything on this page is sample data simulated in your browser: no real child, payment or delivery.",
+   "ar": "كلّ ما في هذه الصفحة بياناتٌ نموذجية ومحاكاة في متصفّحك: لا طفل حقيقي ولا دفعٌ ولا تسليمٌ حقيقي.",
+   "kind": "text",
+   "hash": "01b5605988a2",
    "file": "src/routes/try.impact.tsx"
   },
   "routes/try.impact.see": {
