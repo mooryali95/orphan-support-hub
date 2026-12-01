@@ -106,6 +106,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     proof: (n: number, total: number) =>
       `كُفل ${n} من ${total} طفلاً معتمداً عبر المنصّة حتى اليوم.`,
     signIn: "سجّل الدخول للكفالة",
+    guestGeneral: "أو ادعم هذا المكان الآن بلا حساب",
     signInHint: "تبقى هنا؛ بعد الدخول تُسجَّل كفالتك بالمبلغ نفسه وتنتقل إلى الدفع.",
     toPayment: "تُسجَّل كفالتك وتنتقل إلى الدفع…",
     payLater: "سُجّلت كفالتك؛ أكمل الدفع من «أثري» متى شئت.",
@@ -183,6 +184,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     proof: (n: number, total: number) =>
       `${n} of ${total} approved children have been fully sponsored through the platform so far.`,
     signIn: "Sign in to sponsor",
+    guestGeneral: "Or support this place now, no account needed",
     signInHint:
       "You stay here; once signed in your sponsorship is recorded with the same amount and you go on to payment.",
     toPayment: "Recording your sponsorship and moving to payment…",
@@ -836,6 +838,17 @@ function OrphanDetail() {
                       />
                     )}
                   </SupporterModeGate>
+                  {/* كفالة طفلٍ بعينه تحتاج حساباً الآن؛ والضيف لا يُحجب: يدعم مكانه بلا حساب. */}
+                  {!user && resolveCountry(orphan.country) && (
+                    <Link
+                      to="/support"
+                      search={{ c: resolveCountry(orphan.country) ?? "" }}
+                      data-guest-general
+                      className="mt-2 inline-flex min-h-11 w-full items-center justify-center text-sm font-bold text-primary underline-offset-4 hover:underline"
+                    >
+                      {t.guestGeneral}
+                    </Link>
+                  )}
 
                   {stats && stats.totalOrphans > 0 && stats.fullySponsored > 0 && (
                     <p className="text-center text-xs leading-6 text-muted-foreground">

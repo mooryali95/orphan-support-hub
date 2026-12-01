@@ -38,6 +38,12 @@ export const Route = createFileRoute("/api/payments/reconcile")({
           const summary = await runMoneyReconcile(
             supabaseAdmin as unknown as Db,
             paymentProvider(),
+            {
+              deleteAuthUser: async (id) => {
+                const { error } = await supabaseAdmin.auth.admin.deleteUser(id);
+                if (error) throw new Error(error.message);
+              },
+            },
           );
           logServerEvent("info", "payments.reconcile.run", { summary });
           pingHeartbeat("HEARTBEAT_URL_RECONCILE", true);

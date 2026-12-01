@@ -13,6 +13,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { normalize } from "@/lib/countries";
 import { payableOptions } from "@/lib/currency";
 import { readLastGift, saveLastGift, type LastGift } from "@/lib/last-gift";
+import { claimStorageKey } from "@/lib/claim-token";
+import { deviceId } from "@/lib/device-id";
+import { startGuestCheckout } from "@/lib/guest-checkout.functions";
 import { formatMoney } from "@/lib/format";
 import { useGivingCopy, type GivingTrack } from "@/config/giving-tracks";
 import { TrackArrow } from "@/components/support/GivingTrackChoice";
@@ -49,8 +52,13 @@ const COPY = defineCopy("components/support/SupportSheet", {
     other: "مبلغ آخر",
     note: "ملاحظة (اختياري)",
     confirm: (a: string) => `سجّل دعمي بمبلغ ${a}`,
-    signIn: "سجّل الدخول لإتمام الدعم",
-    signInHint: "تبقى هنا؛ بعد الدخول يُسجَّل دعمك بالمبلغ نفسه.",
+    payNow: (a: string) => `ادعم الآن بمبلغ ${a}`,
+    noAccount: "لا حاجة لحساب. ستصلك رسالة إيصال، ويمكنك التسجيل بعدها لترى أثرك.",
+    once: "دفعةٌ واحدة عبر صفحة دفعٍ آمنة.",
+    haveAccount: "لديك حساب؟ ادخل ليُضاف دعمك إلى سجلّك",
+    haveAccountTitle: "ادخل إلى حسابك",
+    haveAccountHint: "تبقى هنا، ويبقى المبلغ الذي اخترته.",
+    pledgeInstead: "سجّل دعمك تعهّداً بحسابك",
     pledgeNote: "يُسجَّل تعهّداً، ولا يُخصم شيء حتى يُفتح التحصيل الإلكتروني.",
     thanks: "شكراً لك",
     pledged: "سُجّل دعمك. سنُعلمك حين يُفتح التحصيل، وتتابعه من «بواباتي».",
@@ -74,8 +82,14 @@ const COPY = defineCopy("components/support/SupportSheet", {
     other: "Other amount",
     note: "Note (optional)",
     confirm: (a: string) => `Record my support of ${a}`,
-    signIn: "Sign in to complete your support",
-    signInHint: "You stay here; after signing in, your support is recorded with the same amount.",
+    payNow: (a: string) => `Support now with ${a}`,
+    noAccount:
+      "No account needed. You'll get a receipt by email, and you can sign up afterwards to see your impact.",
+    once: "A one-time payment on a secure checkout page.",
+    haveAccount: "Have an account? Sign in to add this support to your record",
+    haveAccountTitle: "Sign in to your account",
+    haveAccountHint: "You stay here, and the amount you chose stays too.",
+    pledgeInstead: "Record your support as a pledge with your account",
     pledgeNote: "Recorded as a pledge; nothing is charged until online collection opens.",
     thanks: "Thank you",
     pledged:
@@ -111,6 +125,9 @@ export function SupportSheet({
   const g = useGivingCopy();
   const locale = useLocale();
   const submit = useServerFn(createPledge);
+  const startGuest = useServerFn(startGuestCheckout);
+  /** الدفع الإلكتروني غير متاح للضيف الآن (تعليق أو تحويل يدوي): يُعرض مسار التعهّد. */
+  const [guestUnavailable, setGuestUnavailable] = useState(false);
 
   // الأهداف الممكنة في هذا المكان: المنطقة أو الدولة أوّلاً، ثم مجموعاتها ومؤسّساتها.
   const targets = useMemo<Target[]>(() => {
@@ -235,6 +252,46 @@ export function SupportSheet({
       // now also runs straight after the in-place sign-in: a failure must show, not freeze the button
       setResult({ ok: false, text: t.failed });
     } finally {
+      setBusy(false);
+    }
+  }
+
+  /**
+   * الضيف يدفع أوّلاً بلا تسجيل: إلى صفحة المزوّد مباشرةً، وهي تجمع البريد.
+   * رمز المطالبة يبقى في هذا المتصفّح (تخزين الجلسة) حتى صفحة الشكر، فلا يمرّ
+   * بالمزوّد ولا برابط العودة.
+   */
+  async function payAsGuest() {
+    if (target.type === "orphan") return;
+    setBusy(true);
+    setResult(null);
+    try {
+      const res = await startGuest({
+        data: {
+          kind,
+          targetType: target.type,
+          target: target.value,
+          amount,
+          currency,
+          country: ctx.code,
+          device: deviceId(),
+        },
+      });
+      if (!res.ok) {
+        setGuestUnavailable(Boolean(res.unavailable));
+        setResult({ ok: false, text: res.error });
+        setBusy(false);
+        return;
+      }
+      try {
+        window.sessionStorage.setItem(claimStorageKey(res.guestId), res.token);
+      } catch {
+        // تخزينٌ محجوب: الدفع يمضي، والربط لاحقاً من رابط البريد.
+      }
+      saveLastGift({ amount, currency });
+      window.location.assign(res.checkoutUrl);
+    } catch {
+      setResult({ ok: false, text: t.failed });
       setBusy(false);
     }
   }
@@ -384,21 +441,41 @@ export function SupportSheet({
               {t.confirm(formatMoney(amount, currency, locale))}
             </Button>
           ) : (
-            <AuthDialog
-              title={t.signIn}
-              hint={t.signInHint}
-              // after signing in the support is recorded as promised, with no second click
-              onDone={() => void confirm()}
-              trigger={(open) => (
-                <Button size="lg" className="min-h-12 w-full whitespace-normal" onClick={open}>
-                  {t.signIn}
-                </Button>
-              )}
-            />
+            // pay first, never blocked by sign-in: the provider collects the email
+            <div className="space-y-2">
+              <Button
+                size="lg"
+                className="min-h-12 w-full whitespace-normal"
+                disabled={busy}
+                onClick={payAsGuest}
+                data-guest-pay
+              >
+                {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                {t.payNow(formatMoney(amount, currency, locale))}
+              </Button>
+              <p className="text-xs leading-5 text-muted-foreground">
+                {t.noAccount} {t.once}
+              </p>
+              <AuthDialog
+                title={t.haveAccountTitle}
+                hint={t.haveAccountHint}
+                trigger={(open) => (
+                  <button
+                    type="button"
+                    onClick={open}
+                    className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
+                  >
+                    {guestUnavailable ? t.pledgeInstead : t.haveAccount}
+                  </button>
+                )}
+              />
+            </div>
           )}
         </SupporterModeGate>
       }
-      footnote={<p className="text-xs leading-5 text-muted-foreground">{t.pledgeNote}</p>}
+      footnote={
+        signedIn && <p className="text-xs leading-5 text-muted-foreground">{t.pledgeNote}</p>
+      }
       after={
         result &&
         !result.ok && (

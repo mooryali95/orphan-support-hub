@@ -14,6 +14,7 @@ const { submit } = vi.hoisted(() => ({ submit: vi.fn(async () => ({ ok: true }))
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => submit }));
 vi.mock("@tanstack/react-router", () => ({ Link: "a" }));
 vi.mock("@/lib/support.functions", () => ({ createPledge: vi.fn() }));
+vi.mock("@/lib/guest-checkout.functions", () => ({ startGuestCheckout: vi.fn() }));
 vi.mock("@/components/auth/AuthDialog", () => ({ AuthDialog: () => null }));
 vi.mock("@/components/SupporterModeGate", () => ({
   SupporterModeGate: ({ children }: { children: unknown }) => children,

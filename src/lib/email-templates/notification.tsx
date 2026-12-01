@@ -23,7 +23,8 @@ export type NotificationEmailProps = {
   body?: string;
   /** مسار داخل المنصّة (`/dashboard`)، يُحوَّل إلى رابط مطلق هنا. */
   link?: string;
-  unsubscribeUrl: string;
+  /** غائبٌ لبريد الإيصال للضيف وحده: لا حساب ولا اشتراك يُلغى. */
+  unsubscribeUrl?: string | undefined;
   /** لغة المستلم من حسابه؛ العنوان والنصّ يأتيان جاهزين، والغلاف والزرّ بلغته. */
   locale?: string;
 };

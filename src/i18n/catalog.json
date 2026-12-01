@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6263,
+ "count": 6325,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1234,6 +1234,164 @@
    "kind": "text",
    "hash": "3fda408d7e4c",
    "file": "src/components/admin/GoLiveReadiness.tsx"
+  },
+  "components/admin/GuestReviewPanel.acknowledge": {
+   "en": "Acknowledge",
+   "ar": "أُقرّ البند",
+   "kind": "text",
+   "hash": "708002da16d0",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.close": {
+   "en": "Close",
+   "ar": "إغلاق",
+   "kind": "text",
+   "hash": "bb0cef8044c3",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.disputeWon": {
+   "en": "Dispute won",
+   "ar": "كسبنا المنازعة",
+   "kind": "text",
+   "hash": "4f4787612432",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.empty": {
+   "en": "No guest support is waiting for review.",
+   "ar": "لا دعم بلا حساب ينتظر المراجعة.",
+   "kind": "text",
+   "hash": "49e4d1c58b25",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.expected": {
+   "en": "Expected {0}",
+   "ar": "المتوقَّع {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "b95ea4d7f7ea",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.failed": {
+   "en": "Could not save the decision",
+   "ar": "تعذّر حفظ القرار",
+   "kind": "text",
+   "hash": "60c9afd6a919",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.next": {
+   "en": "Mismatched payments, refunds and disputes appear here until you acknowledge them.",
+   "ar": "تظهر هنا الدفعات التي لا تطابق، وما رُدّ أو نوزع فيه، حتى تُقرّها.",
+   "kind": "text",
+   "hash": "0c7b05b238c0",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.note": {
+   "en": "Note: what was done?",
+   "ar": "ملاحظة: ما الذي فُعل؟",
+   "kind": "text",
+   "hash": "339f0e72bd3b",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.open": {
+   "en": "Decide",
+   "ar": "قرار",
+   "kind": "text",
+   "hash": "713614edabf7",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.reason.amount_mismatch": {
+   "en": "Different amount",
+   "ar": "مبلغٌ مختلف",
+   "kind": "text",
+   "hash": "b0fd1babf3be",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.reason.checkout_mismatch": {
+   "en": "Different checkout",
+   "ar": "جلسة دفعٍ مختلفة",
+   "kind": "text",
+   "hash": "f0fa9caedba1",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.reason.currency_mismatch": {
+   "en": "Different currency",
+   "ar": "عملةٌ مختلفة",
+   "kind": "text",
+   "hash": "4a3d8801e9d9",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.reason.provider_mismatch": {
+   "en": "Different provider",
+   "ar": "مزوّدٌ مختلف",
+   "kind": "text",
+   "hash": "12b96b8d71d4",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.receipt": {
+   "en": "Receipt {0}",
+   "ar": "إيصال {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "7d895853b4bc",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.refunded": {
+   "en": "Refunded {0}",
+   "ar": "رُدّ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "13924b8d5ea3",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.saved": {
+   "en": "Decision saved",
+   "ar": "حُفظ القرار",
+   "kind": "text",
+   "hash": "1644ceef59ec",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.status.claimed": {
+   "en": "Linked to an account",
+   "ar": "مربوط بحساب",
+   "kind": "text",
+   "hash": "d2340a263048",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.status.disputed": {
+   "en": "Open dispute",
+   "ar": "منازعة مفتوحة",
+   "kind": "text",
+   "hash": "f4fdd13935e5",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.status.needs_review": {
+   "en": "Does not match",
+   "ar": "لا تطابق ما حُفظ",
+   "kind": "text",
+   "hash": "b61c23605347",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.status.paid": {
+   "en": "Paid",
+   "ar": "مدفوع",
+   "kind": "text",
+   "hash": "3b6ce6b53dfe",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.status.refunded": {
+   "en": "Fully refunded",
+   "ar": "رُدّ كاملاً",
+   "kind": "text",
+   "hash": "b2fe0cfd086f",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.title": {
+   "en": "Guest support needing review ({0})",
+   "ar": "دعمٌ بلا حساب يحتاج مراجعة ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "31351e71362e",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/SystemHealth.lead": {
    "en": "Operations, dispatch and the data mirror in one card: what's running, what's behind and what needs attention.",
@@ -21695,11 +21853,39 @@
    "hash": "fc7293ad089e",
    "file": "src/components/support/SupportSheet.tsx"
   },
+  "components/support/SupportSheet.haveAccount": {
+   "en": "Have an account? Sign in to add this support to your record",
+   "ar": "لديك حساب؟ ادخل ليُضاف دعمك إلى سجلّك",
+   "kind": "text",
+   "hash": "a6746f2e50f5",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
+  "components/support/SupportSheet.haveAccountHint": {
+   "en": "You stay here, and the amount you chose stays too.",
+   "ar": "تبقى هنا، ويبقى المبلغ الذي اخترته.",
+   "kind": "text",
+   "hash": "546e548d3440",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
+  "components/support/SupportSheet.haveAccountTitle": {
+   "en": "Sign in to your account",
+   "ar": "ادخل إلى حسابك",
+   "kind": "text",
+   "hash": "2d66b440963a",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
   "components/support/SupportSheet.kind": {
    "en": "Kind of support",
    "ar": "نوع الدعم",
    "kind": "text",
    "hash": "dfff08619ed0",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
+  "components/support/SupportSheet.noAccount": {
+   "en": "No account needed. You'll get a receipt by email, and you can sign up afterwards to see your impact.",
+   "ar": "لا حاجة لحساب. ستصلك رسالة إيصال، ويمكنك التسجيل بعدها لترى أثرك.",
+   "kind": "text",
+   "hash": "b891ef526d80",
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.note": {
@@ -21709,11 +21895,33 @@
    "hash": "ea4c13d492dc",
    "file": "src/components/support/SupportSheet.tsx"
   },
+  "components/support/SupportSheet.once": {
+   "en": "A one-time payment on a secure checkout page.",
+   "ar": "دفعةٌ واحدة عبر صفحة دفعٍ آمنة.",
+   "kind": "text",
+   "hash": "00b27970b58b",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
   "components/support/SupportSheet.other": {
    "en": "Other amount",
    "ar": "مبلغ آخر",
    "kind": "text",
    "hash": "b59a152ed5ff",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
+  "components/support/SupportSheet.payNow": {
+   "en": "Support now with {0}",
+   "ar": "ادعم الآن بمبلغ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "77731d42bbb0",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
+  "components/support/SupportSheet.pledgeInstead": {
+   "en": "Record your support as a pledge with your account",
+   "ar": "سجّل دعمك تعهّداً بحسابك",
+   "kind": "text",
+   "hash": "06f3bdf7ac8d",
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.pledgeNote": {
@@ -21742,20 +21950,6 @@
    "ar": "سدّ المتبقّي",
    "kind": "text",
    "hash": "cef384131891",
-   "file": "src/components/support/SupportSheet.tsx"
-  },
-  "components/support/SupportSheet.signIn": {
-   "en": "Sign in to complete your support",
-   "ar": "سجّل الدخول لإتمام الدعم",
-   "kind": "text",
-   "hash": "1575965acff4",
-   "file": "src/components/support/SupportSheet.tsx"
-  },
-  "components/support/SupportSheet.signInHint": {
-   "en": "You stay here; after signing in, your support is recorded with the same amount.",
-   "ar": "تبقى هنا؛ بعد الدخول يُسجَّل دعمك بالمبلغ نفسه.",
-   "kind": "text",
-   "hash": "1ddf3e7a4598",
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.thanks": {
@@ -36641,6 +36835,13 @@
    "hash": "bda942a503d5",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
+  "routes/orphans.orphanId.guestGeneral": {
+   "en": "Or support this place now, no account needed",
+   "ar": "أو ادعم هذا المكان الآن بلا حساب",
+   "kind": "text",
+   "hash": "a11fa93757ae",
+   "file": "src/routes/orphans.$orphanId.tsx"
+  },
   "routes/orphans.orphanId.hiddenLoc": {
    "en": "The exact location is hidden to protect the child",
    "ar": "الموقع التفصيلي محجوب حمايةً للطفل",
@@ -37896,6 +38097,249 @@
    "kind": "text",
    "hash": "4df92abf4974",
    "file": "src/routes/support.tsx"
+  },
+  "routes/support.thanks.alreadyLinked": {
+   "en": "This support is linked to an account.",
+   "ar": "رُبط هذا الدعم بحساب.",
+   "kind": "text",
+   "hash": "f2bcec7970d3",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.amount": {
+   "en": "Amount",
+   "ar": "المبلغ",
+   "kind": "text",
+   "hash": "550cc7896881",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.another": {
+   "en": "Support again",
+   "ar": "دعمٌ آخر",
+   "kind": "text",
+   "hash": "df8f9e297ae2",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.cancelled": {
+   "en": "This payment wasn't completed.",
+   "ar": "لم تكتمل هذه الدفعة.",
+   "kind": "text",
+   "hash": "e0de6679cd99",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.claimLead": {
+   "en": "Field reports, your receipts, and managing your support in one place.",
+   "ar": "تقارير من الميدان، وإيصالاتك، وإدارة دعمك في مكان واحد.",
+   "kind": "text",
+   "hash": "a79967368bd7",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.claimTitle": {
+   "en": "Sign up to see your impact",
+   "ar": "سجّل لترى أثرك",
+   "kind": "text",
+   "hash": "47cf4404c734",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.codeLabel": {
+   "en": "The code you received",
+   "ar": "الرمز الذي وصلك",
+   "kind": "text",
+   "hash": "db49d8629c48",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.codeSent": {
+   "en": "We sent a code to {0}.",
+   "ar": "أرسلنا رمزاً إلى {0}.",
+   "kind": "template",
+   "params": 1,
+   "hash": "221c067afcf0",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.confirming": {
+   "en": "Confirming your payment…",
+   "ar": "نؤكّد دفعتك…",
+   "kind": "text",
+   "hash": "4a62331fcf80",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.disputed": {
+   "en": "This payment is under review with the payment provider.",
+   "ar": "هذه الدفعة قيد المراجعة لدى مزوّد الدفع.",
+   "kind": "text",
+   "hash": "100712e81a3b",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.failed": {
+   "en": "That didn't work. Try again shortly.",
+   "ar": "تعذّر ذلك. حاول بعد قليل.",
+   "kind": "text",
+   "hash": "7a534f270756",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.head.title": {
+   "en": "Your support arrived",
+   "ar": "وصل دعمك",
+   "kind": "text",
+   "hash": "3ba2326e51ad",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.kind": {
+   "en": "Kind of support",
+   "ar": "نوع الدعم",
+   "kind": "text",
+   "hash": "dfff08619ed0",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.later": {
+   "en": "Later",
+   "ar": "لاحقاً",
+   "kind": "text",
+   "hash": "8558c430ad77",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.laterEmailed": {
+   "en": "We sent a private link to your receipt to {0}. Open it in any browser within 30 days to link your support.",
+   "ar": "أرسلنا إلى {0} رابطاً خاصّاً بإيصالك؛ افتحه من أيّ متصفّح خلال 30 يوماً لتربط دعمك.",
+   "kind": "template",
+   "params": 1,
+   "hash": "96fe7c276936",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.laterNoEmail": {
+   "en": "Email is paused right now, so no link will arrive. Link your support from this tab before you close it; the link is kept only here.",
+   "ar": "البريد موقوفٌ الآن فلن يصلك رابط. اربط دعمك من هذه النافذة قبل إغلاقها، فالرابط لا يُحفظ إلا فيها.",
+   "kind": "text",
+   "hash": "87bd00262925",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.linkMine": {
+   "en": "Link this support to my account",
+   "ar": "اربط هذا الدعم بحسابي",
+   "kind": "text",
+   "hash": "84f4615ef693",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.linked": {
+   "en": "Your support is linked to your account.",
+   "ar": "ربطنا دعمك بحسابك.",
+   "kind": "text",
+   "hash": "45181fdcf771",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.needsReview": {
+   "en": "We're reviewing this payment because it doesn't match what you started. We'll contact you if needed.",
+   "ar": "نراجع هذه الدفعة لأنها لا تطابق ما بدأته. سنتواصل معك إن لزم.",
+   "kind": "text",
+   "hash": "43f0a713dbf7",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.noPassword": {
+   "en": "No password needed.",
+   "ar": "لا حاجة لكلمة مرور.",
+   "kind": "text",
+   "hash": "24630a7d031d",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.noToken": {
+   "en": "This receipt shows only with its private link: from the checkout tab itself, or from the receipt email link if one arrived.",
+   "ar": "يظهر الإيصال هنا برابطه الخاصّ وحده: من نافذة الدفع نفسها، أو من رابط بريد الإيصال إن وصلك.",
+   "kind": "text",
+   "hash": "1b9a415f49e2",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.place": {
+   "en": "Destination",
+   "ar": "الوجهة",
+   "kind": "text",
+   "hash": "cffd204a68c1",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.receipt": {
+   "en": "Receipt number",
+   "ar": "رقم الإيصال",
+   "kind": "text",
+   "hash": "4330ae32c0ac",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.refunded": {
+   "en": "This payment was refunded.",
+   "ar": "رُدّت هذه الدفعة.",
+   "kind": "text",
+   "hash": "941be0892ac9",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.resend": {
+   "en": "Send the code again",
+   "ar": "أرسل الرمز مرّة أخرى",
+   "kind": "text",
+   "hash": "82c90cc5537c",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.security": {
+   "en": "Your support was linked to an account on {0}. If this wasn't you, contact us.",
+   "ar": "رُبط دعمك بحساب على {0}. إن لم تكن أنت فتواصل معنا.",
+   "kind": "template",
+   "params": 1,
+   "hash": "9033c0a535ca",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.sendCode": {
+   "en": "Send a sign-in code to {0}",
+   "ar": "أرسل رمز الدخول إلى {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "a5f2438d535c",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.signIn": {
+   "en": "Sign in to my account",
+   "ar": "ادخل إلى حسابي",
+   "kind": "text",
+   "hash": "e2d23443dfbb",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.signInLead": {
+   "en": "Sign in to your account as usual, then come back here to link your support.",
+   "ar": "ادخل إلى حسابك كالمعتاد، ثم تعود هنا لتربط دعمك.",
+   "kind": "text",
+   "hash": "831568c29ba5",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.signInTitle": {
+   "en": "{0} already has an account on the platform.",
+   "ar": "لـ{0} حسابٌ على المنصّة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "57c7613c1ec9",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.slow": {
+   "en": "Confirmation sometimes takes a moment. Keep this page open and refresh it shortly.",
+   "ar": "يتأخّر التأكيد أحياناً. أبقِ هذه الصفحة مفتوحة وحدّثها بعد قليل.",
+   "kind": "text",
+   "hash": "dfb2d0b758f0",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.thanks": {
+   "en": "Your support arrived. Thank you.",
+   "ar": "وصل دعمك، جزاك الله خيراً.",
+   "kind": "text",
+   "hash": "376211dec0d2",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.toImpact": {
+   "en": "See your impact",
+   "ar": "شاهد أثرك",
+   "kind": "text",
+   "hash": "fb3772575ce9",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.verify": {
+   "en": "Verify and link my support",
+   "ar": "تحقّق واربط دعمي",
+   "kind": "text",
+   "hash": "0e80e34bb2c7",
+   "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.toImpact": {
    "en": "To my impact",

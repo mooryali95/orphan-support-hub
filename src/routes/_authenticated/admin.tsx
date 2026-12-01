@@ -9,6 +9,7 @@ import { OrphanReviewPanel } from "@/components/intake/OrphanReviewPanel";
 import { ReportQueue } from "@/components/impact/ReportQueue";
 import { GoLiveReadiness } from "@/components/admin/GoLiveReadiness";
 import { AwaitingTransfers } from "@/components/admin/AwaitingTransfers";
+import { GuestReviewPanel } from "@/components/admin/GuestReviewPanel";
 import { SystemHealth } from "@/components/admin/SystemHealth";
 import { SupervisorAdmin } from "@/components/qualification/SupervisorAdmin";
 import { AccessQueue } from "@/components/protection/AccessQueue";
@@ -375,8 +376,9 @@ function AdminPage() {
           )}
 
           {tab === "transfers" && (
-            <div className="mt-8">
+            <div className="mt-8 space-y-10">
               <AwaitingTransfers />
+              <GuestReviewPanel />
             </div>
           )}
 

@@ -471,10 +471,16 @@ export type ClaimedEmail = {
   title: string;
   body: string | null;
   link: string | null;
-  unsubscribe_token: string;
+  /** null لبريد الإيصال للضيف: رسالةٌ معاملاتية بلا حسابٍ ولا اشتراكٍ يُلغى. */
+  unsubscribe_token: string | null;
   attempts: number;
   /** لغة المستلم من حسابه (user_metadata.locale)؛ null = العربية. */
   locale?: string | null;
+  /**
+   * بريد إيصال الضيف: الرابط بلا رمز، والمُصرِّف يصكّ رمز المطالبة لحظة الإرسال
+   * (`guest_receipt_mail_token`) فلا يُحفظ صريحاً في أيّ جدول.
+   */
+  guest_support_id?: string | null;
 };
 
 export type DatabaseWithOutbox = Omit<DatabaseWithPrefs, "public"> & {

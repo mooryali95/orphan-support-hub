@@ -82,6 +82,7 @@ export async function handlePaymentWebhook(
       provider_event_id: event.providerEventId,
       event_type: event.kind,
       sponsorship_id: event.sponsorshipId,
+      ...(event.guestSupportId ? { guest_support_id: event.guestSupportId } : {}),
       payload,
       signature_verified: true,
     })
@@ -173,6 +174,8 @@ async function cancelNow(
 export async function applyEvent(db: WebhookDb, event: PaymentEvent, provider: PaymentProvider) {
   // حدثٌ معروف لا فعل له عندنا: سُجّل خاماً، وهذا كل المطلوب.
   if (event.kind === "unknown") return;
+  // دعم الضيف بلا عقد كفالة: فرعه وحده، ولا يمسّ sponsorships قبل المطالبة.
+  if (event.guestSupportId) return applyGuestEvent(db, event, provider, event.guestSupportId);
   if (!event.sponsorshipId) throw new WebhookApplyError("الحدث بلا مرجع كفالة");
   const id = event.sponsorshipId;
 
@@ -241,6 +244,77 @@ export async function applyEvent(db: WebhookDb, event: PaymentEvent, provider: P
       );
       return;
     }
+    default:
+      throw new WebhookApplyError(`نوع حدث غير معروف: ${event.kind as string}`);
+  }
+}
+
+/**
+ * دعم الضيف (`guest_supports`). الدفع لا يُعدّ مكتملاً إلا هنا، لا بعودة
+ * المتصفّح إلى صفحة الشكر. والبريد من المزوّد وحده: إن غاب عن الحدث
+ * يُقرأ من جلسة الدفع لديه، وإلا فشل التطبيق فيعيد المزوّد الإرسال.
+ */
+async function applyGuestEvent(
+  db: WebhookDb,
+  event: PaymentEvent,
+  provider: PaymentProvider,
+  guestId: string,
+) {
+  switch (event.kind) {
+    case "payment.succeeded":
+    case "subscription.charged": {
+      let email = event.payerEmail ?? null;
+      let customerId = event.providerCustomerId ?? null;
+      let subscriptionId = event.providerSubscriptionId;
+      if (!email && event.providerCheckoutId && provider.lookupCheckout) {
+        const found = await provider.lookupCheckout(event.providerCheckoutId);
+        email = found.email;
+        customerId = customerId ?? found.customerId;
+        subscriptionId = subscriptionId ?? found.subscriptionId;
+      }
+      if (!email) throw new WebhookApplyError("دفعة ضيفٍ بلا بريدٍ من المزوّد");
+      // بريد الإيصال يُوضع في الطابور مرّةً واحدة برابطٍ بلا رمز؛ رمز المطالبة
+      // يصكّه المُصرِّف لحظة الإرسال (email-outbox.server.ts)، فلا يُحفظ صريحاً.
+      must(
+        await db.rpc("record_guest_payment", {
+          _guest: guestId,
+          _provider: provider.id,
+          _checkout_id: event.providerCheckoutId,
+          _payment_ref: event.providerPaymentId,
+          _customer_id: customerId,
+          _subscription_id: subscriptionId,
+          _email: email,
+          _amount: event.amount,
+          _currency: event.currency,
+          _paid_at: event.occurredAt,
+        }),
+        "record_guest_payment",
+      );
+      return;
+    }
+    case "payment.refunded":
+    case "payment.disputed":
+    case "subscription.cancelled": {
+      must(
+        await db.rpc("mark_guest_payment", {
+          _guest: guestId,
+          _status:
+            event.kind === "payment.refunded"
+              ? "refunded"
+              : event.kind === "payment.disputed"
+                ? "disputed"
+                : "cancelled",
+          // الردّ الجزئيّ يُسجَّل ولا يُلغي الدعم؛ بلا مبلغٍ يُعدّ كاملاً.
+          _amount: event.kind === "payment.refunded" ? (event.refundedAmount ?? null) : null,
+        }),
+        "mark_guest_payment",
+      );
+      return;
+    }
+    // فشل دفعةٍ لمرّةٍ واحدة لا يغيّر شيئاً: الجلسة تبقى معلّقة حتى تنتهي.
+    case "payment.failed":
+    case "subscription.paused":
+      return;
     default:
       throw new WebhookApplyError(`نوع حدث غير معروف: ${event.kind as string}`);
   }

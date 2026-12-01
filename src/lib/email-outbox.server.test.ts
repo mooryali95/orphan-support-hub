@@ -27,6 +27,70 @@ function deps(over: Partial<OutboxDeps> = {}) {
   };
 }
 
+describe("بريد إيصال الضيف: الرمز يُصكّ لحظة الإرسال", () => {
+  const guestRow = {
+    ...row("g"),
+    link: "/support/thanks?g=g-1",
+    unsubscribe_token: null,
+    guest_support_id: "g-1",
+  };
+
+  it("يضع الرمز في الرسالة وحدها، ويحفظ تجزئته فقط", async () => {
+    const minted: Array<Record<string, unknown>> = [];
+    const rpc = vi.fn(async (fn: string, args: Record<string, unknown>) => {
+      if (fn === "claim_email_batch") return { data: [guestRow], error: null };
+      if (fn === "guest_receipt_mail_token") {
+        minted.push(args);
+        return { data: true, error: null };
+      }
+      return { data: null, error: null };
+    });
+    const { d, send } = deps({ rpc });
+    expect(await drainOutbox(d)).toMatchObject({ sent: 1 });
+    const link = String(
+      (send.mock.calls as unknown as Array<[string, Record<string, unknown>]>)[0]![1]["link"],
+    );
+    const token = /#t=([A-Za-z0-9_-]{43})$/.exec(link)?.[1];
+    expect(link.startsWith("/support/thanks?g=g-1#t=")).toBe(true);
+    const { hashClaimToken } = await import("@/lib/claim-token");
+    expect(minted).toEqual([{ _notification: "g", _token_hash: await hashClaimToken(token!) }]);
+    // لا يمرّ الرمز الصريح إلى القاعدة في أيّ نداء.
+    expect(JSON.stringify(rpc.mock.calls)).not.toContain(token);
+  });
+
+  it("دعمٌ لم يعد مدفوعاً يُرسل رابطه بلا رمز", async () => {
+    const rpc = vi.fn(async (fn: string) =>
+      fn === "claim_email_batch"
+        ? { data: [guestRow], error: null }
+        : { data: fn === "guest_receipt_mail_token" ? false : null, error: null },
+    );
+    const { d, send } = deps({ rpc });
+    await drainOutbox(d);
+    const calls = send.mock.calls as unknown as Array<[string, Record<string, unknown>]>;
+    expect(calls[0]![1]["link"]).toBe("/support/thanks?g=g-1");
+  });
+
+  it("خطأ الصكّ يُفشل الرسالة فتُعاد، ولا تخرج بلا رمز", async () => {
+    const rpc = vi.fn(async (fn: string) =>
+      fn === "claim_email_batch"
+        ? { data: [guestRow], error: null }
+        : fn === "guest_receipt_mail_token"
+          ? { data: null, error: { message: "down" } }
+          : { data: null, error: null },
+    );
+    const { d, send } = deps({ rpc });
+    expect(await drainOutbox(d)).toMatchObject({ sent: 0, failed: 1 });
+    expect(send).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith("mark_email_failed", expect.anything());
+  });
+
+  it("رسالة الحساب العاديّ لا تُصكّ لها رموز", async () => {
+    const { d, rpc } = deps();
+    await drainOutbox(d);
+    expect(rpc.mock.calls.some((c) => c[0] === "guest_receipt_mail_token")).toBe(false);
+  });
+});
+
 describe("ARC-02/APP-05: طريق البريد الواحد", () => {
   it("كلّ رسالةٍ تخرج تحمل رابط إلغاء الاشتراك بعنوان الأصل المضبوط", async () => {
     const { d, send, rpc } = deps();

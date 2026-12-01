@@ -203,4 +203,75 @@ describe("handlePaymentWebhook", () => {
     expect(res.status).toBe(200);
     expect(rpcs).toHaveLength(0);
   });
+
+  describe("دعم الضيف", () => {
+    const guest = {
+      kind: "payment.succeeded" as const,
+      sponsorshipId: null,
+      guestSupportId: "g-1",
+      providerCheckoutId: "ch_1",
+      providerSubscriptionId: null,
+    };
+
+    it("يُسجَّل في guest_supports ببريد المزوّد ولا يمسّ الكفالات", async () => {
+      const { provider } = fakeProvider({ ...guest, payerEmail: "payer@example.test" });
+      const { db, rpcs } = fakeDb();
+      const res = await handlePaymentWebhook(raw, new Headers(), provider, db);
+      expect(res.status).toBe(200);
+      expect(rpcs.map((r) => r.fn)).toEqual(["record_guest_payment"]);
+      expect(rpcs[0]!.args).toMatchObject({ _guest: "g-1", _email: "payer@example.test" });
+      // لا رمز مطالبة يمرّ إلى القاعدة: المُصرِّف يصكّه لحظة الإرسال.
+      expect(Object.keys(rpcs[0]!.args)).not.toContain("_mail_token");
+    });
+
+    it("البريد الغائب عن الحدث يُقرأ من جلسة المزوّد", async () => {
+      const { provider } = fakeProvider(guest);
+      const lookup = vi.fn(async () => ({
+        email: "from-api@example.test",
+        customerId: "cus_9",
+        subscriptionId: null,
+      }));
+      provider.lookupCheckout = lookup;
+      const { db, rpcs } = fakeDb();
+      const res = await handlePaymentWebhook(raw, new Headers(), provider, db);
+      expect(res.status).toBe(200);
+      expect(lookup).toHaveBeenCalledWith("ch_1");
+      expect(rpcs[0]!.args).toMatchObject({
+        _email: "from-api@example.test",
+        _customer_id: "cus_9",
+      });
+    });
+
+    it("دفعةٌ بلا بريدٍ من المزوّد تُرجع 500 ليعيدها، ولا تُعلَّم معالَجة", async () => {
+      const { provider } = fakeProvider(guest);
+      const { db, rpcs, updates } = fakeDb();
+      const res = await handlePaymentWebhook(raw, new Headers(), provider, db);
+      expect(res.status).toBe(500);
+      expect(rpcs).toHaveLength(0);
+      expect(updates.some((u) => "processed_at" in u)).toBe(false);
+    });
+
+    it("الردّ والمنازعة يمرّان بـ mark_guest_payment، والفشل بلا أثر", async () => {
+      for (const [kind, status] of [
+        ["payment.refunded", "refunded"],
+        ["payment.disputed", "disputed"],
+      ] as const) {
+        const { provider } = fakeProvider({ ...guest, kind });
+        const { db, rpcs } = fakeDb();
+        expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(200);
+        expect(rpcs[0]).toMatchObject({ fn: "mark_guest_payment", args: { _status: status } });
+      }
+      const partial = fakeProvider({ ...guest, kind: "payment.refunded", refundedAmount: 7.5 });
+      const pdb = fakeDb();
+      await handlePaymentWebhook(raw, new Headers(), partial.provider, pdb.db);
+      expect(pdb.rpcs[0]).toMatchObject({
+        fn: "mark_guest_payment",
+        args: { _status: "refunded", _amount: 7.5 },
+      });
+      const { provider } = fakeProvider({ ...guest, kind: "payment.failed" });
+      const { db, rpcs } = fakeDb();
+      expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(200);
+      expect(rpcs).toHaveLength(0);
+    });
+  });
 });

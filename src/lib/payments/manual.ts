@@ -25,6 +25,8 @@ export const manualProvider: PaymentProvider = {
   },
 
   async createCheckout(req: CheckoutRequest): Promise<CheckoutSession> {
+    // التحويل اليدوي يُطابَق بعقد كفالة؛ الضيف بلا عقد لا يمرّ منه.
+    if (!req.sponsorshipId) throw new Error("manual: التحويل اليدوي يحتاج كفالة");
     return {
       providerCheckoutId: `manual_${req.idempotencyKey}`,
       checkoutUrl: `/sponsorships/${req.sponsorshipId}/transfer`,

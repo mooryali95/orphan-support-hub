@@ -1,0 +1,77 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+/**
+ * طابور الإدارة لدعم الضيف: ما ينتظر المراجعة (دفعةٌ لا تطابق ما حُفظ)، وما بعد
+ * ردٍّ جزئيّ أو كامل أو منازعة. لا يبقى شيءٌ منها صامتاً: يظهر حتى يقرّه مشرفٌ
+ * بملاحظة، وكلّ حدثٍ ماليّ جديد يعيده.
+ *
+ * الطبقة تنقل ولا تحرس وحدها: `is_admin` يُفحص هنا، ثم في كلّ دالّةٍ في القاعدة
+ * (`admin_guest_review_queue` و`admin_guest_review_resolve`) بعميل المستخدم نفسه.
+ * البريد يُعرض تلميحاً؛ المطابقة برقم الإيصال ومرجع المزوّد.
+ */
+
+export type GuestReviewItem = {
+  id: string;
+  status: string;
+  review_reason: string | null;
+  amount: number;
+  currency: string;
+  paid_amount: number | null;
+  paid_currency: string | null;
+  refunded_amount: number;
+  receipt_no: string | null;
+  provider: string | null;
+  provider_payment_id: string | null;
+  paid_at: string | null;
+  updated_at: string;
+  country: string;
+  claimed: boolean;
+  email_hint: string | null;
+};
+
+type UserRpc = {
+  rpc(
+    fn: string,
+    args?: Record<string, unknown>,
+  ): PromiseLike<{ data: unknown; error: { message: string } | null }>;
+};
+
+async function isAdmin(client: UserRpc) {
+  const { data, error } = await client.rpc("is_admin");
+  return !error && data === true;
+}
+
+export const listGuestReviews = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const client = context.supabase as unknown as UserRpc;
+    if (!(await isAdmin(client))) return { allowed: false as const, rows: [] };
+    const { data, error } = await client.rpc("admin_guest_review_queue");
+    if (error) throw new Error("تعذّر تحميل طابور الدعم بلا حساب");
+    return { allowed: true as const, rows: (data ?? []) as GuestReviewItem[] };
+  });
+
+export const resolveGuestReview = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        guestId: z.string().uuid(),
+        action: z.enum(["acknowledge", "dispute_won"]),
+        note: z.string().trim().min(3).max(1000),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const client = context.supabase as unknown as UserRpc;
+    if (!(await isAdmin(client))) throw new Error("غير مصرّح");
+    const { error } = await client.rpc("admin_guest_review_resolve", {
+      _guest: data.guestId,
+      _action: data.action,
+      _note: data.note,
+    });
+    if (error) throw new Error("تعذّر حفظ القرار");
+    return { ok: true as const };
+  });

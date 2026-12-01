@@ -9,6 +9,9 @@ import type { CancelMode, PaymentProvider } from "./types";
  *   • جلسات الدفع الإلكتروني المهجورة تنقضي ويتحرّر مفتاحها (APP-07).
  *   • ما ينتظر إلغاءً لدى المزوّد يُلغى، وتُسجَّل نتيجته؛ والفاشل يُعاد في
  *     الدورة التالية، وبعد ثلاث محاولات يصير بنداً في صندوق القرارات.
+ *   • حساباتٌ غير مؤكَّدة أنشأها إرسال رمز الدخول لدعم الضيف ولم يُكمل صاحبها
+ *     خلال سبعة أيام تُحذف (`guest_stale_claim_users` يختارها بحذر: لا دخول، ولا
+ *     دور، ولا أيّ أثر). الحذف بواجهة الإدارة، وفشله لا يوقف المطابقة.
  */
 
 type DbResult = { data: unknown; error: { message: string } | null };
@@ -65,13 +68,48 @@ export async function processProviderCancellations(
   return { done, failed, skipped };
 }
 
-export async function runMoneyReconcile(db: ReconcileDb, provider: PaymentProvider) {
+export type ReconcileOptions = {
+  /** يحذف حساب مصادقة (supabaseAdmin.auth.admin.deleteUser). بدونه لا تنظيف. */
+  deleteAuthUser?: (userId: string) => Promise<void>;
+};
+
+/** حساباتٌ غير مؤكَّدة أنشأها مسار ربط الضيف ولم تكتمل خلال سبعة أيام. */
+export async function cleanupStaleGuestClaimUsers(
+  db: ReconcileDb,
+  deleteAuthUser: (userId: string) => Promise<void>,
+) {
+  const ids = ((await call(db, "guest_stale_claim_users", {
+    _older_than: "7 days",
+    _limit: 100,
+  })) ?? []) as string[];
+  let removed = 0;
+  let failed = 0;
+  for (const id of ids) {
+    try {
+      await deleteAuthUser(id);
+      removed += 1;
+    } catch {
+      failed += 1;
+    }
+  }
+  return { removed, failed };
+}
+
+export async function runMoneyReconcile(
+  db: ReconcileDb,
+  provider: PaymentProvider,
+  options: ReconcileOptions = {},
+) {
   const transitions = (await call(db, "apply_due_sponsorship_transitions")) as {
     cancelled: number;
     resumed: number;
   };
   const followups = Number(await call(db, "send_due_exit_followups"));
   const expired = Number(await call(db, "expire_stale_checkouts", { _older_than: "24 hours" }));
+  const guestExpired = Number(await call(db, "expire_guest_checkouts", { _older_than: "2 days" }));
   const cancellations = await processProviderCancellations(db, provider);
-  return { transitions, followups, expired, cancellations };
+  const guestUsers = options.deleteAuthUser
+    ? await cleanupStaleGuestClaimUsers(db, options.deleteAuthUser)
+    : { removed: 0, failed: 0 };
+  return { transitions, followups, expired, guestExpired, cancellations, guestUsers };
 }

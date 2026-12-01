@@ -73,7 +73,7 @@ export function BrandEmail({
    * إلغاء الاشتراك من رسالة استعادة كلمة المرور يحبس صاحبه خارج حسابه،
    * وهي رسالة طلبها هو بنفسه لا رسالةٌ أُرسلت إليه.
    */
-  unsubscribeUrl?: string;
+  unsubscribeUrl?: string | undefined;
 }) {
   const IDENTITY = brandFor(locale);
   const c = emailCopy(locale).shell;
