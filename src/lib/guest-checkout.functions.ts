@@ -256,7 +256,12 @@ export type GuestReceipt = {
   amount: number;
   currency: string;
   country: string;
-  support_kind: "qualification" | "in_kind";
+  support_kind: "qualification" | "in_kind" | "sponsorship";
+  /** كفالة طفلٍ شهرية: البلد والحجز والمهلة فقط، بلا معرّف طفلٍ ولا اسم. */
+  kind?: "child_monthly";
+  reserved?: boolean;
+  claim_deadline?: string | null;
+  cancellable?: boolean;
   receipt_no: string | null;
   /** المقابل بعملة بلد الكافل كما عُرض قبل الدفع (تقريبي)، بسعره وتاريخه. */
   display?: import("@/lib/fx-display").DisplaySnapshot | null;
@@ -435,4 +440,24 @@ export const verifyGuestClaimCode = createServerFn({ method: "POST" })
     );
     if (!res.ok) return { ok: false as const, code: res.code, error: claimMessage(res.code) };
     return { ok: true as const, session: res.session };
+  });
+
+/** الإلغاء بنقرةٍ بلا حساب، بالرمز نفسه: يوقف ما بعد الشهر الأوّل ويفكّ الحجز. */
+export const cancelGuestMonthly = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({ guestId: z.string().uuid(), token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { limitCurrentRequest } = await import("@/lib/rate-limit");
+    if (!(await limitCurrentRequest("claim")).allowed) return { ok: false as const };
+    const { hashClaimToken } = await import("@/lib/claim-token");
+    const db = await admin();
+    const res = await db.rpc("guest_cancel_monthly", {
+      _guest: data.guestId,
+      _token_hash: await hashClaimToken(data.token),
+    });
+    const out = res.data as { ok?: boolean } | null;
+    return { ok: Boolean(!res.error && out?.ok) };
   });

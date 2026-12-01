@@ -171,7 +171,11 @@ async function cancelNow(
   );
 }
 
-export async function applyEvent(db: WebhookDb, event: PaymentEvent, provider: PaymentProvider) {
+export async function applyEvent(
+  db: WebhookDb,
+  event: PaymentEvent,
+  provider: PaymentProvider,
+): Promise<void> {
   // حدثٌ معروف لا فعل له عندنا: سُجّل خاماً، وهذا كل المطلوب.
   if (event.kind === "unknown") return;
   // دعم الضيف بلا عقد كفالة: فرعه وحده، ولا يمسّ sponsorships قبل المطالبة.
@@ -259,7 +263,7 @@ async function applyGuestEvent(
   event: PaymentEvent,
   provider: PaymentProvider,
   guestId: string,
-) {
+): Promise<void> {
   switch (event.kind) {
     case "payment.succeeded":
     case "subscription.charged": {
@@ -275,7 +279,7 @@ async function applyGuestEvent(
       if (!email) throw new WebhookApplyError("دفعة ضيفٍ بلا بريدٍ من المزوّد");
       // بريد الإيصال يُوضع في الطابور مرّةً واحدة برابطٍ بلا رمز؛ رمز المطالبة
       // يصكّه المُصرِّف لحظة الإرسال (email-outbox.server.ts)، فلا يُحفظ صريحاً.
-      must(
+      const recorded = must(
         await db.rpc("record_guest_payment", {
           _guest: guestId,
           _provider: provider.id,
@@ -289,7 +293,15 @@ async function applyGuestEvent(
           _paid_at: event.occurredAt,
         }),
         "record_guest_payment",
-      );
+      ) as { outcome?: string; sponsorship_id?: string } | null;
+      // كفالة طفلٍ شهرية طالب بها صاحبها: التحصيل الجديد للكفالة بقواعدها العادية.
+      if (recorded?.outcome === "route_sponsorship" && recorded.sponsorship_id) {
+        return applyEvent(
+          db,
+          { ...event, guestSupportId: null, sponsorshipId: recorded.sponsorship_id },
+          provider,
+        );
+      }
       return;
     }
     case "payment.refunded":
@@ -306,16 +318,39 @@ async function applyGuestEvent(
                 : "cancelled",
           // الردّ الجزئيّ يُسجَّل ولا يُلغي الدعم؛ بلا مبلغٍ يُعدّ كاملاً.
           _amount: event.kind === "payment.refunded" ? (event.refundedAmount ?? null) : null,
+          // ردّ تحصيلٍ بعد المطالبة يذهب إلى الكفالة؛ الدفعة الأولى تبقى على الإيصال.
+          _payment_ref: event.providerPaymentId,
         }),
         "mark_guest_payment",
       );
+      if (event.kind === "subscription.cancelled")
+        await guestSubscriptionState(db, event, guestId, "canceled");
       return;
     }
+    // كفالة الضيف الشهرية: حالة الاشتراك تُسجَّل، ولا تغيّر حالة المال.
+    case "subscription.paused":
+      await guestSubscriptionState(db, event, guestId, "paused");
+      return;
     // فشل دفعةٍ لمرّةٍ واحدة لا يغيّر شيئاً: الجلسة تبقى معلّقة حتى تنتهي.
     case "payment.failed":
-    case "subscription.paused":
       return;
     default:
       throw new WebhookApplyError(`نوع حدث غير معروف: ${event.kind as string}`);
   }
+}
+
+async function guestSubscriptionState(
+  db: WebhookDb,
+  event: PaymentEvent,
+  guestId: string,
+  state: "paused" | "canceled",
+) {
+  must(
+    await db.rpc("guest_subscription_event", {
+      _guest: guestId,
+      _state: state,
+      _subscription_id: event.providerSubscriptionId,
+    }),
+    "guest_subscription_event",
+  );
 }

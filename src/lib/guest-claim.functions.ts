@@ -23,5 +23,6 @@ export const claimGuestSupport = createServerFn({ method: "POST" })
       const code = out?.code ?? "failed";
       return { ok: false as const, code, error: claimMessage(code) };
     }
-    return { ok: true as const, receiptNo: out.receipt_no ?? null };
+    // claimed | claimed_child | resume_needed | claimed_general
+    return { ok: true as const, receiptNo: out.receipt_no ?? null, code: out.code ?? "claimed" };
   });

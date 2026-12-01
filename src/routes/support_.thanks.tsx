@@ -14,6 +14,7 @@ import { countryName } from "@/lib/countries";
 import { formatMoney } from "@/lib/format";
 import { claimGuestSupport } from "@/lib/guest-claim.functions";
 import {
+  cancelGuestMonthly,
   getGuestReceipt,
   sendGuestClaimCode,
   verifyGuestClaimCode,
@@ -66,6 +67,22 @@ const COPY = defineCopy("routes/support.thanks", {
     disputed: "هذه الدفعة قيد المراجعة لدى مزوّد الدفع.",
     failed: "تعذّر ذلك. حاول بعد قليل.",
     another: "دعمٌ آخر",
+    monthlyKind: "كفالة طفل شهرية",
+    reserved: (place: string) =>
+      `طفلٌ في ${place} محجوزٌ لكفالتك. لن نحصّل الشهر الثاني قبل أن تسجّل.`,
+    deadline: (date: string) => `سجّل قبل ${date} ليبقى الحجز وتستمرّ الكفالة.`,
+    monthlyClaimTitle: "سجّل الآن لتتعرّف على من تكفله وتصلك تقاريره",
+    monthlyReview:
+      "لم يعد هذا الطفل متاحاً حين وصلت دفعتك، ولم نحصّل منك شيئاً بعدها. سنتواصل معك على بريدك لتختار طفلاً آخر في البلد نفسه أو استرداداً كاملاً.",
+    cancelMonthly: "ألغِ الكفالة الشهرية",
+    cancelConfirm: "تأكيد الإلغاء",
+    cancelNote: "يبقى الشهر الأوّل دعماً للطفل، ولا نحصّل بعده شيئاً.",
+    cancelledMonthly: "ألغينا الكفالة الشهرية. لن نحصّل شيئاً بعد الشهر الأوّل.",
+    linkedChild: "ربطنا الكفالة بحسابك. تجد الطفل الآن في حسابك.",
+    linkedResume:
+      "ربطنا الكفالة بحسابك. أوقفنا التحصيل حين انتهت المهلة، فاستئنافها يحتاج موافقتك من حسابك.",
+    linkedGeneral:
+      "انتهى الحجز قبل التسجيل، فربطنا دفعتك دعماً لبلد الطفل. يمكنك اختيار طفلٍ تكفله من حسابك.",
   },
   en: {
     thanks: "Your support arrived. Thank you.",
@@ -107,6 +124,24 @@ const COPY = defineCopy("routes/support.thanks", {
     disputed: "This payment is under review with the payment provider.",
     failed: "That didn't work. Try again shortly.",
     another: "Support again",
+    monthlyKind: "Monthly child sponsorship",
+    reserved: (place: string) =>
+      `A child in ${place} is reserved for you. We will not charge the second month until you sign up.`,
+    deadline: (date: string) =>
+      `Sign up before ${date} to keep the reservation and the sponsorship.`,
+    monthlyClaimTitle: "Sign up now to meet who you sponsor and get their reports",
+    monthlyReview:
+      "This child was no longer available when your payment arrived, and nothing more was charged. We will email you so you can choose another child in the same country or a full refund.",
+    cancelMonthly: "Cancel the monthly sponsorship",
+    cancelConfirm: "Confirm cancellation",
+    cancelNote: "The first month stays as support for the child, and nothing is charged after it.",
+    cancelledMonthly:
+      "We cancelled the monthly sponsorship. Nothing is charged after the first month.",
+    linkedChild: "Your sponsorship is linked to your account. You can now meet the child there.",
+    linkedResume:
+      "Your sponsorship is linked to your account. We stopped charging when the window ended, so resuming needs your consent from your account.",
+    linkedGeneral:
+      "The reservation ended before you signed up, so your payment is linked as support for the child's country. You can choose a child to sponsor from your account.",
   },
 });
 
@@ -169,6 +204,9 @@ function GuestThanks() {
   const sendCode = useServerFn(sendGuestClaimCode);
   const verifyCode = useServerFn(verifyGuestClaimCode);
   const claim = useServerFn(claimGuestSupport);
+  const cancelMonthly = useServerFn(cancelGuestMonthly);
+  const [linkedCode, setLinkedCode] = useState<string>("claimed");
+  const [cancelStage, setCancelStage] = useState<"idle" | "confirm" | "done">("idle");
 
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [receipt, setReceipt] = useState<GuestReceipt | null>(null);
@@ -238,6 +276,7 @@ function GuestThanks() {
       const res = await claim({ data: { token } });
       if (!res.ok) return setError(res.error);
       forgetToken(guestId);
+      setLinkedCode(res.code);
       setStage("linked");
       void load();
     });
@@ -263,10 +302,21 @@ function GuestThanks() {
       const linked = await claim({ data: { token } });
       if (!linked.ok) return setError(linked.error);
       forgetToken(guestId);
+      setLinkedCode(linked.code);
       setStage("linked");
       void load();
     });
 
+  const confirmCancel = () =>
+    run(async () => {
+      if (!token || !guestId) return;
+      const res = await cancelMonthly({ data: { guestId, token } });
+      if (!res.ok) return setError(t.failed);
+      setCancelStage("done");
+      void load();
+    });
+
+  const monthly = receipt?.kind === "child_monthly";
   const hint = receipt?.email_hint ?? "";
   const pending = token && (!receipt || receipt.status === "pending_payment");
 
@@ -310,7 +360,12 @@ function GuestThanks() {
                 ]
               : []),
             [t.place, countryName(receipt.country, locale)],
-            [t.kind, g.tracks[receipt.support_kind].name],
+            [
+              t.kind,
+              receipt.support_kind === "sponsorship"
+                ? t.monthlyKind
+                : g.tracks[receipt.support_kind].name,
+            ],
             ...(receipt.receipt_no ? [[t.receipt, receipt.receipt_no] as [string, string]] : []),
           ]}
           at={receipt.paid_at ? new Date(receipt.paid_at) : null}
@@ -320,12 +375,37 @@ function GuestThanks() {
       {receipt?.status === "refunded" && <StatusLine text={t.refunded} />}
       {receipt?.status === "cancelled" && <StatusLine text={t.cancelled} />}
       {receipt?.status === "disputed" && <StatusLine text={t.disputed} />}
-      {receipt?.status === "needs_review" && <StatusLine text={t.needsReview} />}
+      {receipt?.status === "needs_review" && (
+        <StatusLine text={monthly ? t.monthlyReview : t.needsReview} />
+      )}
+      {monthly && receipt?.reserved && stage !== "linked" && cancelStage !== "done" && (
+        <div className="mt-4 rounded-xl border bg-card p-4 text-sm leading-7" data-guest-reserved>
+          <p className="font-bold">{t.reserved(countryName(receipt.country, locale))}</p>
+          {receipt.claim_deadline && (
+            <p className="text-muted-foreground">
+              {t.deadline(
+                new Date(receipt.claim_deadline).toLocaleDateString(locale === "ar" ? "ar" : "en", {
+                  dateStyle: "long",
+                }),
+              )}
+            </p>
+          )}
+        </div>
+      )}
+      {cancelStage === "done" && <StatusLine text={t.cancelledMonthly} />}
       {receipt?.status === "claimed" && stage !== "linked" && <StatusLine text={t.alreadyLinked} />}
 
       {stage === "linked" && (
         <section className="mt-6 rounded-xl border bg-card p-5 text-center" aria-live="polite">
-          <p className="font-bold">{t.linked}</p>
+          <p className="font-bold">
+            {linkedCode === "claimed_child"
+              ? t.linkedChild
+              : linkedCode === "resume_needed"
+                ? t.linkedResume
+                : linkedCode === "claimed_general"
+                  ? t.linkedGeneral
+                  : t.linked}
+          </p>
           <p className="mt-3 inline-flex items-start gap-2 text-start text-sm leading-6 text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             {t.security(brandFor(locale).name)}
@@ -343,7 +423,7 @@ function GuestThanks() {
           data-guest-claim
         >
           <h2 id="claim-title" className="font-serif text-lg font-bold">
-            {t.claimTitle}
+            {monthly ? t.monthlyClaimTitle : t.claimTitle}
           </h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">{t.claimLead}</p>
 
@@ -419,6 +499,24 @@ function GuestThanks() {
             </div>
           )}
         </section>
+      )}
+
+      {monthly && receipt?.cancellable && stage !== "linked" && cancelStage !== "done" && (
+        <div className="mt-4 text-center">
+          {cancelStage === "confirm" ? (
+            <div className="space-y-2">
+              <p className="text-sm leading-6 text-muted-foreground">{t.cancelNote}</p>
+              <Button variant="outline" className="w-full" disabled={busy} onClick={confirmCancel}>
+                {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                {t.cancelConfirm}
+              </Button>
+            </div>
+          ) : (
+            <Button variant="ghost" className="w-full" onClick={() => setCancelStage("confirm")}>
+              {t.cancelMonthly}
+            </Button>
+          )}
+        </div>
       )}
 
       {stage === "later" && (

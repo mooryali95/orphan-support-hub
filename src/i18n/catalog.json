@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6474,
+ "count": 6490,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -22405,6 +22405,34 @@
    "hash": "79c34081364f",
    "file": "src/components/support/GivingTrackChoice.tsx"
   },
+  "components/support/GuestChildMonthly.failed": {
+   "en": "Could not start the payment. Try again later.",
+   "ar": "تعذّر بدء الدفع، حاول لاحقاً.",
+   "kind": "text",
+   "hash": "5b95a18f6529",
+   "file": "src/components/support/GuestChildMonthly.tsx"
+  },
+  "components/support/GuestChildMonthly.lead": {
+   "en": "Pay the first month now, then sign up with a code sent to your email to meet who you sponsor. We will not charge the second month until you sign up, and you can cancel with one click.",
+   "ar": "ادفع الشهر الأوّل الآن، ثم سجّل برمزٍ يصل بريدك لتتعرّف على من تكفله. لن نحصّل الشهر الثاني قبل أن تسجّل، ويمكنك الإلغاء بنقرة.",
+   "kind": "text",
+   "hash": "8ae0ab71e301",
+   "file": "src/components/support/GuestChildMonthly.tsx"
+  },
+  "components/support/GuestChildMonthly.start": {
+   "en": "Pay the first month",
+   "ar": "ادفع الشهر الأوّل",
+   "kind": "text",
+   "hash": "13d0d772df9e",
+   "file": "src/components/support/GuestChildMonthly.tsx"
+  },
+  "components/support/GuestChildMonthly.title": {
+   "en": "Sponsor monthly without an account",
+   "ar": "اكفله شهرياً بلا حساب",
+   "kind": "text",
+   "hash": "a7d917eb0c10",
+   "file": "src/components/support/GuestChildMonthly.tsx"
+  },
   "components/support/MapHallSwitch.hall": {
    "en": "3D impact hall",
    "ar": "قاعة الأثر ثلاثية الأبعاد",
@@ -39082,11 +39110,39 @@
    "hash": "df8f9e297ae2",
    "file": "src/routes/support_.thanks.tsx"
   },
+  "routes/support.thanks.cancelConfirm": {
+   "en": "Confirm cancellation",
+   "ar": "تأكيد الإلغاء",
+   "kind": "text",
+   "hash": "89cc7a5640bd",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.cancelMonthly": {
+   "en": "Cancel the monthly sponsorship",
+   "ar": "ألغِ الكفالة الشهرية",
+   "kind": "text",
+   "hash": "bd0cb059c962",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.cancelNote": {
+   "en": "The first month stays as support for the child, and nothing is charged after it.",
+   "ar": "يبقى الشهر الأوّل دعماً للطفل، ولا نحصّل بعده شيئاً.",
+   "kind": "text",
+   "hash": "3e4882569228",
+   "file": "src/routes/support_.thanks.tsx"
+  },
   "routes/support.thanks.cancelled": {
    "en": "This payment wasn't completed.",
    "ar": "لم تكتمل هذه الدفعة.",
    "kind": "text",
    "hash": "e0de6679cd99",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.cancelledMonthly": {
+   "en": "We cancelled the monthly sponsorship. Nothing is charged after the first month.",
+   "ar": "ألغينا الكفالة الشهرية. لن نحصّل شيئاً بعد الشهر الأوّل.",
+   "kind": "text",
+   "hash": "0b196c99e89a",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.claimLead": {
@@ -39123,6 +39179,14 @@
    "ar": "نؤكّد دفعتك…",
    "kind": "text",
    "hash": "4a62331fcf80",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.deadline": {
+   "en": "Sign up before {0} to keep the reservation and the sponsorship.",
+   "ar": "سجّل قبل {0} ليبقى الحجز وتستمرّ الكفالة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "1b264080a37d",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.disputed": {
@@ -39189,11 +39253,53 @@
    "hash": "45181fdcf771",
    "file": "src/routes/support_.thanks.tsx"
   },
+  "routes/support.thanks.linkedChild": {
+   "en": "Your sponsorship is linked to your account. You can now meet the child there.",
+   "ar": "ربطنا الكفالة بحسابك. تجد الطفل الآن في حسابك.",
+   "kind": "text",
+   "hash": "fe953e111aea",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.linkedGeneral": {
+   "en": "The reservation ended before you signed up, so your payment is linked as support for the child's country. You can choose a child to sponsor from your account.",
+   "ar": "انتهى الحجز قبل التسجيل، فربطنا دفعتك دعماً لبلد الطفل. يمكنك اختيار طفلٍ تكفله من حسابك.",
+   "kind": "text",
+   "hash": "8a446b415fbc",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.linkedResume": {
+   "en": "Your sponsorship is linked to your account. We stopped charging when the window ended, so resuming needs your consent from your account.",
+   "ar": "ربطنا الكفالة بحسابك. أوقفنا التحصيل حين انتهت المهلة، فاستئنافها يحتاج موافقتك من حسابك.",
+   "kind": "text",
+   "hash": "e33af4cb7288",
+   "file": "src/routes/support_.thanks.tsx"
+  },
   "routes/support.thanks.localAmount": {
    "en": "In your currency",
    "ar": "بعملة بلدك",
    "kind": "text",
    "hash": "0b312294ea8c",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.monthlyClaimTitle": {
+   "en": "Sign up now to meet who you sponsor and get their reports",
+   "ar": "سجّل الآن لتتعرّف على من تكفله وتصلك تقاريره",
+   "kind": "text",
+   "hash": "ca704f8c6b27",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.monthlyKind": {
+   "en": "Monthly child sponsorship",
+   "ar": "كفالة طفل شهرية",
+   "kind": "text",
+   "hash": "f70acb770edc",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.monthlyReview": {
+   "en": "This child was no longer available when your payment arrived, and nothing more was charged. We will email you so you can choose another child in the same country or a full refund.",
+   "ar": "لم يعد هذا الطفل متاحاً حين وصلت دفعتك، ولم نحصّل منك شيئاً بعدها. سنتواصل معك على بريدك لتختار طفلاً آخر في البلد نفسه أو استرداداً كاملاً.",
+   "kind": "text",
+   "hash": "20527a9001bc",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.needsReview": {
@@ -39243,6 +39349,14 @@
    "ar": "أرسل الرمز مرّة أخرى",
    "kind": "text",
    "hash": "82c90cc5537c",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.reserved": {
+   "en": "A child in {0} is reserved for you. We will not charge the second month until you sign up.",
+   "ar": "طفلٌ في {0} محجوزٌ لكفالتك. لن نحصّل الشهر الثاني قبل أن تسجّل.",
+   "kind": "template",
+   "params": 1,
+   "hash": "95174ca4ac6f",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.security": {
