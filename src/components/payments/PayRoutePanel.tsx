@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { getCheckoutOptions } from "@/lib/payment-routing.functions";
 import {
+  choosePayerCountry,
   LOCAL_CURRENCY,
   localCurrencyOf,
   readStoredPayerCountry,
@@ -26,6 +27,8 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
     approx: (a: string) => `قرابة ${a} بعملة بلدك، للعلم فقط.`,
     none: "لا طريقة دفعٍ إلكتروني متاحة لهذا المبلغ والعملة الآن.",
     methods: "طريقة الدفع",
+    alsoIn: "طرقٌ أخرى تحصّل بعملةٍ غير عملة تعهّدك. اختر عملتها لتراها:",
+    switchTo: (c: string) => `الدفع بـ${c}`,
   },
   en: {
     payFrom: "Paying from",
@@ -37,6 +40,8 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
     approx: (a: string) => `About ${a} in your local currency, for reference only.`,
     none: "No online payment method is available for this amount and currency right now.",
     methods: "Payment method",
+    alsoIn: "Other methods charge in a different currency. Pick that currency to see them:",
+    switchTo: (c: string) => `Pay in ${c}`,
   },
 });
 
@@ -47,16 +52,25 @@ const PICKABLE = Object.keys(LOCAL_CURRENCY);
  * عملة التحصيل صريحة، ومعادلها المحلي بعلامة «≈» للعلم إن عُرف السعر. اختيار الطريقة
  * يُعاد إلى الورقة (`onMethod`)، والدفع نفسه يبقى زرّها.
  */
+export type PayChoice = { provider: string; method: string; payerCountry: string | null };
+
 export function PayRoutePanel({
   amount,
   currency,
   recurring,
   onMethod,
+  onCurrencies,
+  onCurrency,
 }: {
   amount: number;
   currency: string;
   recurring: boolean;
-  onMethod: (provider: string | null) => void;
+  /** الطريقة المعروضة المختارة ودولة الكافل الصريحة: الخادم يعيد التحقّق منهما. */
+  onMethod: (choice: PayChoice | null) => void;
+  /** عملات الطرق المنشورة لدولة الكافل، وعملة بلده إن حصّلت بها طريقة. */
+  onCurrencies?: (currencies: string[], suggested: string | null) => void;
+  /** تبديل عملة التعهّد صراحةً لطرقٍ تحصّل بعملةٍ أخرى. */
+  onCurrency?: (currency: string) => void;
 }) {
   const t = useCopy(COPY);
   const locale = useLocale();
@@ -81,7 +95,24 @@ export function PayRoutePanel({
   );
   const [chosen, setChosen] = useState<string | null>(null);
   const selected = all.find((o) => `${o.provider}:${o.method}` === chosen) ?? all[0] ?? null;
-  useEffect(() => onMethod(selected?.provider ?? null), [selected?.provider, onMethod]);
+  const payerCountry = explicit ?? stored;
+  const selProvider = selected?.provider ?? null;
+  const selMethod = selected?.method ?? null;
+  useEffect(
+    () =>
+      onMethod(
+        selProvider && selMethod
+          ? { provider: selProvider, method: selMethod, payerCountry }
+          : null,
+      ),
+    [selProvider, selMethod, payerCountry, onMethod],
+  );
+  const currencies = useMemo(() => data?.currencies ?? [], [data?.currencies]);
+  const suggested = data?.suggestedCurrency ?? null;
+  useEffect(() => {
+    if (data) onCurrencies?.(currencies, suggested);
+  }, [data, currencies, suggested, onCurrencies]);
+  const otherCurrencies = currencies.filter((c) => c !== currency);
 
   const country = data?.country ?? null;
   const local = localCurrencyOf(country);
@@ -114,9 +145,11 @@ export function PayRoutePanel({
             className="border-border bg-background min-h-11 rounded-lg border px-2"
             value={country ?? ""}
             onChange={(e) => {
-              const v = e.target.value || null;
-              setExplicit(v);
-              storePayerCountry(v);
+              // «بلدٌ آخر» يمسح المحفوظ أيضاً، فلا يعود البلد القديم من التخزين.
+              const next = choosePayerCountry({ explicit, stored }, e.target.value || null);
+              setExplicit(next.explicit);
+              setStored(next.stored);
+              storePayerCountry(next.explicit);
               setEditing(false);
             }}
           >
@@ -152,6 +185,23 @@ export function PayRoutePanel({
           <summary className="text-muted-foreground cursor-pointer text-xs">{t.others}</summary>
           <div className="mt-2 space-y-2">{data.others.map(pick)}</div>
         </details>
+      )}
+      {data && onCurrency && otherCurrencies.length > 0 && (
+        <div className="space-y-1" data-currency-switch>
+          <p className="text-muted-foreground text-xs leading-5">{t.alsoIn}</p>
+          <div className="flex flex-wrap gap-2">
+            {otherCurrencies.map((c) => (
+              <button
+                key={c}
+                type="button"
+                className="border-border text-primary inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-bold"
+                onClick={() => onCurrency(c)}
+              >
+                {t.switchTo(c)}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
       {amount > 0 && (
         <p className="text-muted-foreground text-xs leading-5">

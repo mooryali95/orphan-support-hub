@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 
 import { AuthDialog } from "@/components/auth/AuthDialog";
@@ -28,7 +28,8 @@ import {
   type TargetType,
 } from "@/lib/support.functions";
 import { PledgeReceipt } from "@/components/support/PledgeReceipt";
-import { PayRoutePanel } from "@/components/payments/PayRoutePanel";
+import { PayRoutePanel, type PayChoice } from "@/components/payments/PayRoutePanel";
+import { localDefaultAmount, localPresets } from "@/lib/local-presets";
 import { SupportSheetBody, type SheetTarget } from "@/components/support/SupportSheetBody";
 import { trialSlots } from "@/lib/trial-slots";
 import { keepCurrency, useSheetEngine } from "@/components/support/sheet-engine";
@@ -130,7 +131,19 @@ export function SupportSheet({
   /** الدفع الإلكتروني غير متاح للضيف الآن (تعليق أو تحويل يدوي): يُعرض مسار التعهّد. */
   const [guestUnavailable, setGuestUnavailable] = useState(false);
   /** طريقة الدفع التي اختارها الضيف من طرق دولته؛ null = مزوّد المنصّة الافتراضي. */
-  const [payProvider, setPayProvider] = useState<string | null>(null);
+  const [payChoice, setPayChoice] = useState<PayChoice | null>(null);
+  // عملات الطرق المنشورة لدولة الكافل (الضيف وحده يرى طرق الدفع)، وعملة بلده إن وُجدت.
+  const [routeCur, setRouteCur] = useState<{ list: string[]; suggested: string | null }>({
+    list: [],
+    suggested: null,
+  });
+  const onRouteCurrencies = useCallback((list: string[], suggested: string | null) => {
+    setRouteCur((prev) =>
+      prev.suggested === suggested && prev.list.join() === list.join() ? prev : { list, suggested },
+    );
+  }, []);
+  // لمس الكافل المبلغ يثبّت عملته: لا تتبدّل العملة تحته بعد أن كتب رقمه.
+  const [amountTouched, setAmountTouched] = useState(false);
 
   // الأهداف الممكنة في هذا المكان: المنطقة أو الدولة أوّلاً، ثم مجموعاتها ومؤسّساتها.
   const targets = useMemo<Target[]>(() => {
@@ -187,12 +200,31 @@ export function SupportSheet({
   );
   // عملة التعهّد: عملة الفجوة (أو عملة تشغيل الدولة) افتراضاً، والعملة الموحّدة
   // بجانبها. التعهّد يُسجَّل بالعملة المختارة كما كُتب مبلغه، بلا تحويل.
-  const payList = useMemo(() => payableOptions(ctx.code, gap?.currency), [ctx.code, gap?.currency]);
+  // ومع طرق الدفع: عملة بلد الكافل وعملات طرق دولته تُضاف خياراً صريحاً، لا تحويلاً.
+  const payList = useMemo(() => {
+    const base = payableOptions(ctx.code, gap?.currency);
+    if (signedIn) return base;
+    const extra = routeCur.list
+      .filter((c) => !base.some((b) => b.currency === c))
+      .map((c) => ({ currency: c, kind: "payer" as const }));
+    return [...base, ...extra];
+  }, [ctx.code, gap?.currency, signedIn, routeCur.list]);
   const [chosenCurrency, setChosenCurrency] = useState<string | null>(null);
-  const currency = keepCurrency(payList, chosenCurrency);
+  // عملة بلد الكافل افتراضاً إن حصّلت بها طريقةٌ منشورة لدولته، ما لم يختر عملةً أو يكتب مبلغاً.
+  const autoCurrency =
+    !signedIn && !amountTouched && routeCur.suggested ? routeCur.suggested : null;
+  const currency = keepCurrency(payList, chosenCurrency ?? autoCurrency);
+  const payerCurrency =
+    payList.find((p) => p.currency === currency)?.kind === "payer" ||
+    currency === routeCur.suggested;
+  const localSet = payerCurrency ? localPresets(currency) : null;
   // مبالغ فرد (UX-11): 25/50/100 و«سدّ المتبقّي» — لا كسور فجوةٍ جماعية.
   // «سدّ المتبقّي» بعملة الفجوة وحدها: لا يُعرض رقمها بعملةٍ أخرى بلا تحويل.
-  const suggested = individualPresets(gap)
+  // بعملة بلد الكافل: أرقامٌ مستديرة بعملته (250/500/1000 جنيه)، لا أرقام الدولار.
+  const presets = localSet
+    ? localSet.map((value) => ({ kind: "fixed" as const, value }))
+    : individualPresets(gap);
+  const suggested = presets
     .filter((p) => p.kind !== "rest" || currency === gap?.currency)
     .map((p) => ({
       key: `${p.kind}:${p.value}`,
@@ -209,7 +241,9 @@ export function SupportSheet({
     setChosenCurrency((c) => c ?? saved.currency);
   }, []);
   const suggestedDefault =
-    lastGift && lastGift.currency === currency ? lastGift.amount : defaultIndividualAmount(gap);
+    lastGift && lastGift.currency === currency
+      ? lastGift.amount
+      : ((payerCurrency ? localDefaultAmount(currency) : null) ?? defaultIndividualAmount(gap));
   const { kind, setKind, track, chooseTrack, amount, chooseAmount } = useSheetEngine({
     presetKind,
     suggestedAmount: suggestedDefault,
@@ -265,7 +299,8 @@ export function SupportSheet({
    * بالمزوّد ولا برابط العودة.
    */
   async function payAsGuest() {
-    if (target.type === "orphan") return;
+    // لا دفع بطريقةٍ لم تُعرض: بلا طريقةٍ مختارة لا يبدأ شيء.
+    if (target.type === "orphan" || !payChoice) return;
     setBusy(true);
     setResult(null);
     try {
@@ -278,7 +313,9 @@ export function SupportSheet({
           currency,
           country: ctx.code,
           device: deviceId(),
-          ...(payProvider ? { provider: payProvider } : {}),
+          provider: payChoice.provider,
+          method: payChoice.method,
+          payerCountry: payChoice.payerCountry,
         },
       });
       if (!res.ok) {
@@ -420,7 +457,10 @@ export function SupportSheet({
       }
       amounts={suggested}
       amount={amount}
-      onAmount={chooseAmount}
+      onAmount={(v: number) => {
+        setAmountTouched(true);
+        chooseAmount(v);
+      }}
       extra={
         <details className="text-sm">
           <summary className="cursor-pointer text-xs text-muted-foreground">{t.note}</summary>
@@ -450,13 +490,15 @@ export function SupportSheet({
               <PayRoutePanel
                 amount={amount}
                 currency={currency}
-                recurring={false}
-                onMethod={setPayProvider}
+                recurring={track === "monthly"}
+                onMethod={setPayChoice}
+                onCurrencies={onRouteCurrencies}
+                onCurrency={setChosenCurrency}
               />
               <Button
                 size="lg"
                 className="min-h-12 w-full whitespace-normal"
-                disabled={busy}
+                disabled={busy || !payChoice}
                 onClick={payAsGuest}
                 data-guest-pay
               >

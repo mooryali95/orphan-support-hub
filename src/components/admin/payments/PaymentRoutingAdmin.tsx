@@ -22,6 +22,7 @@ import {
   stopPaymentProvider,
   submitPaymentDraft,
   type AdminProvider,
+  type AdminRouteSet,
   type PaymentAdminOverview,
 } from "@/lib/payment-routing.functions";
 import {
@@ -111,6 +112,7 @@ const COPY = defineCopy("components/admin/payments/PaymentRoutingAdmin", {
       below_min: "دون الحدّ الأدنى",
       above_max: "فوق الحدّ الأعلى",
       not_recurring: "لا تدعم الشهري",
+      manual_needs_account: "تحويلٌ يدوي يحتاج حساباً",
     } satisfies Record<ExclusionReason, string>,
     scopeUsed: (s: string) => `النطاق المطبّق: ${s}`,
     submit: "أرسل للاعتماد",
@@ -118,7 +120,7 @@ const COPY = defineCopy("components/admin/payments/PaymentRoutingAdmin", {
     returnDraft: "أعدها مسودة",
     publishNote: "ملاحظة النشر (إلزامية)",
     publish: "اعتمد وانشر",
-    ownDraft: "أنشأتَ هذه النسخة، فيعتمدها مشرفٌ آخر.",
+    ownDraft: "شاركتَ في هذه النسخة (إنشاءً أو تعديلاً أو إرسالاً)، فيعتمدها مشرفٌ لم يشارك.",
     done: "تمّ",
     audit: "سجلّ الإعدادات",
     action: {
@@ -132,7 +134,7 @@ const COPY = defineCopy("components/admin/payments/PaymentRoutingAdmin", {
       provider_resume: "أُعيد مزوّد",
     } as Record<string, string>,
     error: {
-      same_approver: "المنشئ لا يعتمد نسخته.",
+      same_approver: "من أنشأ النسخة أو عدّلها أو أرسلها لا يعتمدها.",
       note_required: "اكتب ملاحظة.",
       default_required: "القاعدة العامّة تحتاج طريقة مفعّلة.",
       test_provider_in_live: "المزوّد التجريبي لا يكون في الوضع الحقيقي.",
@@ -214,6 +216,7 @@ const COPY = defineCopy("components/admin/payments/PaymentRoutingAdmin", {
       below_min: "Below minimum",
       above_max: "Above maximum",
       not_recurring: "No monthly support",
+      manual_needs_account: "Manual transfer needs an account",
     } satisfies Record<ExclusionReason, string>,
     scopeUsed: (s: string) => `Scope applied: ${s}`,
     submit: "Submit for approval",
@@ -221,7 +224,8 @@ const COPY = defineCopy("components/admin/payments/PaymentRoutingAdmin", {
     returnDraft: "Return to draft",
     publishNote: "Publish note (required)",
     publish: "Approve and publish",
-    ownDraft: "You created this version, so another admin approves it.",
+    ownDraft:
+      "You took part in this version (created, edited or submitted it), so an admin who did not approves it.",
     done: "Done",
     audit: "Settings log",
     action: {
@@ -235,7 +239,7 @@ const COPY = defineCopy("components/admin/payments/PaymentRoutingAdmin", {
       provider_resume: "Provider resumed",
     } as Record<string, string>,
     error: {
-      same_approver: "The creator cannot approve their own version.",
+      same_approver: "Whoever created, edited or submitted a version cannot approve it.",
       note_required: "Write a note.",
       default_required: "The default needs an enabled method.",
       test_provider_in_live: "The sandbox provider cannot be live.",
@@ -728,7 +732,7 @@ function Routes({ t, overview }: { t: T; overview: PaymentAdminOverview }) {
             </div>
           ) : (
             <>
-              {draft.created_by === overview.me && (
+              {tookPart(draft, overview.me) && (
                 <p className="text-muted-foreground text-sm">{t.ownDraft}</p>
               )}
               <Textarea
@@ -741,7 +745,7 @@ function Routes({ t, overview }: { t: T; overview: PaymentAdminOverview }) {
               <div className="flex flex-wrap gap-2">
                 <Button
                   size="sm"
-                  disabled={draft.created_by === overview.me || note.trim().length < 3}
+                  disabled={tookPart(draft, overview.me) || note.trim().length < 3}
                   onClick={() => void mutate(() => publish({ data: { set: draft.id, note } }), t)}
                 >
                   {t.publish}
@@ -897,3 +901,9 @@ function Audit({ t, rows }: { t: T; rows: PaymentAdminOverview["audit"] }) {
 }
 
 export default PaymentRoutingAdmin;
+
+/** أربع عيون: المنشئ وكلّ محرّر والمُرسِل لا يعتمدون (القاعدة تفرضها، وهذا للعرض). */
+function tookPart(set: AdminRouteSet, me: string | null): boolean {
+  if (!me) return true;
+  return set.created_by === me || set.submitted_by === me || (set.editors ?? []).includes(me);
+}

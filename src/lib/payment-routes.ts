@@ -35,7 +35,9 @@ export type ExclusionReason =
   | "currency"
   | "below_min"
   | "above_max"
-  | "not_recurring";
+  | "not_recurring"
+  /** التحويل اليدوي يُطابَق بعقدٍ في حساب: لا يُعرض للضيف ولا يُستبدل ببطاقة. */
+  | "manual_needs_account";
 
 export type CheckoutOption = {
   provider: string;
@@ -52,6 +54,13 @@ export type CheckoutOptions = {
   featured: CheckoutOption[];
   others: CheckoutOption[];
   excluded: { route: RouteRow; reason: ExclusionReason }[];
+  /**
+   * عملات التحصيل المتاحة لدولة الكافل بصرف النظر عن عملة التعهّد الحالية (قاعدة الدولة
+   * ثم DEFAULT، بلا تكرار): تُعرض تبديلاً صريحاً للعملة، ولا تُخفى صامتاً.
+   */
+  currencies: string[];
+  /** عملة بلد الكافل إن كانت لقاعدة دولته طريقةٌ تحصّل بها: افتراض عملة التعهّد. */
+  suggestedCurrency: string | null;
 };
 
 export type RoutingInput = {
@@ -64,6 +73,10 @@ export type RoutingInput = {
   env?: RouteEnv;
   /** هل المحوّل مهيّأٌ في هذه البيئة؟ (الخادم يعرف أسراره، والمعاينة تأخذها من اللوحة). */
   ready: (provider: string) => boolean;
+  /** الضيف لا يمرّ بالتحويل اليدوي (لا عقد يُطابَق به). الافتراض: صاحب حساب. */
+  audience?: "guest" | "account";
+  /** عملة بلد الكافل (`localCurrencyOf`)، لاقتراحها إن حصّلت بها طريقةٌ في قاعدة دولته. */
+  localCurrency?: string | null;
 };
 
 export const FEATURED_COUNT = 3;
@@ -81,6 +94,7 @@ function exclusion(r: RouteRow, input: RoutingInput): ExclusionReason | null {
   if (r.stopped) return "provider_stopped";
   if ((r.env ?? "live") !== env) return "wrong_env";
   if (!input.ready(r.provider)) return "provider_not_ready";
+  if (input.audience === "guest" && r.provider === "manual") return "manual_needs_account";
   if (r.currency !== input.currency.toUpperCase()) return "currency";
   if (input.recurring && !r.recurring) return "not_recurring";
   if (r.min != null && input.amount < r.min) return "below_min";
@@ -116,6 +130,7 @@ export function resolveCheckoutOptions(input: RoutingInput): CheckoutOptions {
   const country = normalizeCountry(input.country);
   const own = country ? input.routes.filter((r) => r.scope === country) : [];
   const fallback = input.routes.filter((r) => r.scope === "DEFAULT");
+  const offered = currenciesOf(own, fallback, input);
   const first = pick(own, input);
   if (first.kept.length > 0 && country) {
     return {
@@ -123,6 +138,7 @@ export function resolveCheckoutOptions(input: RoutingInput): CheckoutOptions {
       featured: first.kept.slice(0, FEATURED_COUNT),
       others: first.kept.slice(FEATURED_COUNT),
       excluded: first.excluded,
+      ...offered,
     };
   }
   const second = pick(fallback, input);
@@ -131,7 +147,48 @@ export function resolveCheckoutOptions(input: RoutingInput): CheckoutOptions {
     featured: second.kept.slice(0, FEATURED_COUNT),
     others: second.kept.slice(FEATURED_COUNT),
     excluded: [...first.excluded, ...second.excluded],
+    ...offered,
   };
+}
+
+/** ما يصلح من الطرق لو كانت عملة التعهّد عملتها: المبلغ يُكتب من جديد بها، فلا حدود هنا. */
+function currenciesOf(
+  own: readonly RouteRow[],
+  fallback: readonly RouteRow[],
+  input: RoutingInput,
+): Pick<CheckoutOptions, "currencies" | "suggestedCurrency"> {
+  const usable = (r: RouteRow) => {
+    const why = exclusion(r, { ...input, currency: r.currency, amount: r.min ?? 0 });
+    return why === null || why === "above_max";
+  };
+  const ownCur = [...own].sort((a, b) => a.priority - b.priority).filter(usable);
+  const fbCur = [...fallback].sort((a, b) => a.priority - b.priority).filter(usable);
+  const currencies = [...new Set([...ownCur, ...fbCur].map((r) => r.currency))];
+  const local = (input.localCurrency ?? "").toUpperCase();
+  const suggestedCurrency = local && ownCur.some((r) => r.currency === local) ? local : null;
+  return { currencies, suggestedCurrency };
+}
+
+export type RouteChoice =
+  { ok: true; option: CheckoutOption; scope: string } | { ok: false; reason: "method_not_offered" };
+
+/**
+ * تحقّق الخادم عند بدء الدفع: يعيد حلّ الطرق المنشورة لدولة الكافل وعملة التحصيل
+ * والمبلغ والتكرار، ويقبل المزوّد والطريقة فقط إن كانا بينها. لا رجوع إلى مزوّدٍ آخر:
+ * ما لم يُعرض لا يُحصَّل به.
+ */
+export function verifyRouteChoice(
+  input: RoutingInput,
+  /** `method: null` (مسار الحساب بلا اختيار طريقة): أوّل طريقةٍ معروضة لهذا المزوّد. */
+  choice: { provider: string; method: string | null },
+): RouteChoice {
+  const out = resolveCheckoutOptions(input);
+  const option = [...out.featured, ...out.others].find(
+    (o) => o.provider === choice.provider && (choice.method === null || o.method === choice.method),
+  );
+  return option
+    ? { ok: true, option, scope: out.scope }
+    : { ok: false, reason: "method_not_offered" };
 }
 
 /** تحذيرات المحرّر قبل الإرسال للاعتماد. */

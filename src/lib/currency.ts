@@ -57,7 +57,8 @@ export function operatingCurrency(countryCode: string | null | undefined): strin
   return knownOperating(countryCode) ?? UNIFIED_CURRENCY;
 }
 
-export type PayableKind = "need" | "operating" | "unified";
+/** `payer`: عملة بلد الكافل، تحصّل بها طريقةٌ منشورة لدولته (توجيه الدفع). */
+export type PayableKind = "need" | "operating" | "unified" | "payer";
 export type Payable = { currency: string; kind: PayableKind };
 
 /**

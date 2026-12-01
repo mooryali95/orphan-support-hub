@@ -37,10 +37,19 @@ export function capabilitiesOf(p: PaymentProvider): ProviderCapabilities {
   );
 }
 
-/** هل المحوّل جاهزٌ في هذا الوضع؟ المزوّد التجريبي لا يكون جاهزاً في live أبداً. */
-export function isProviderReady(id: string, env: PaymentEnv = "live"): boolean {
+/**
+ * هل المحوّل جاهزٌ في هذا الوضع؟ المزوّد التجريبي لا يكون جاهزاً في live أبداً، والموقوف
+ * إيقافاً طارئاً (`stopped`، من `payment_stopped_providers` عبر `loadStoppedProviders`)
+ * لا يبدأ دفعاً جديداً. الـwebhook وحده يسأل بلا `stopped`: جلسةٌ بدأت قبل الإيقاف تُسجَّل.
+ */
+export function isProviderReady(
+  id: string,
+  env: PaymentEnv = "live",
+  stopped?: ReadonlySet<string>,
+): boolean {
   const p = providerById(id);
   if (!p) return false;
+  if (stopped?.has(id)) return false;
   if (env === "live" && capabilitiesOf(p).testOnly) return false;
   return (p.isConfigured as (env?: PaymentEnv) => boolean)(env);
 }

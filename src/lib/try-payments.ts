@@ -78,6 +78,8 @@ export function registerPaymentDemos() {
         scope: out.scope,
         featured: out.featured,
         others: out.others,
+        currencies: out.currencies,
+        suggestedCurrency: out.suggestedCurrency,
       };
     },
   );

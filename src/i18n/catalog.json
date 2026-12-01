@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6443,
+ "count": 6447,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -10064,10 +10064,10 @@
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
   "components/admin/payments/PaymentRoutingAdmin.error.same_approver": {
-   "en": "The creator cannot approve their own version.",
-   "ar": "المنشئ لا يعتمد نسخته.",
+   "en": "Whoever created, edited or submitted a version cannot approve it.",
+   "ar": "من أنشأ النسخة أو عدّلها أو أرسلها لا يعتمدها.",
    "kind": "text",
-   "hash": "061278ade654",
+   "hash": "e80559b1d77e",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
   "components/admin/payments/PaymentRoutingAdmin.error.sample_read_only": {
@@ -10225,10 +10225,10 @@
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
   "components/admin/payments/PaymentRoutingAdmin.ownDraft": {
-   "en": "You created this version, so another admin approves it.",
-   "ar": "أنشأتَ هذه النسخة، فيعتمدها مشرفٌ آخر.",
+   "en": "You took part in this version (created, edited or submitted it), so an admin who did not approves it.",
+   "ar": "شاركتَ في هذه النسخة (إنشاءً أو تعديلاً أو إرسالاً)، فيعتمدها مشرفٌ لم يشارك.",
    "kind": "text",
-   "hash": "a5ad1f626826",
+   "hash": "9737e2475f2a",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
   "components/admin/payments/PaymentRoutingAdmin.pending": {
@@ -10337,6 +10337,13 @@
    "ar": "غير مفعّلة",
    "kind": "text",
    "hash": "91da4aa5e53b",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.reason.manual_needs_account": {
+   "en": "Manual transfer needs an account",
+   "ar": "تحويلٌ يدوي يحتاج حساباً",
+   "kind": "text",
+   "hash": "d701a85d1760",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
   "components/admin/payments/PaymentRoutingAdmin.reason.not_recurring": {
@@ -18118,6 +18125,13 @@
    "hash": "3025fad5b2b8",
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
+  "components/payments/PayRoutePanel.alsoIn": {
+   "en": "Other methods charge in a different currency. Pick that currency to see them:",
+   "ar": "طرقٌ أخرى تحصّل بعملةٍ غير عملة تعهّدك. اختر عملتها لتراها:",
+   "kind": "text",
+   "hash": "3152819e4dd8",
+   "file": "src/components/payments/PayRoutePanel.tsx"
+  },
   "components/payments/PayRoutePanel.anywhere": {
    "en": "Another country",
    "ar": "بلدٌ آخر",
@@ -18181,6 +18195,14 @@
    "ar": "أدفع من",
    "kind": "text",
    "hash": "44f2def2f360",
+   "file": "src/components/payments/PayRoutePanel.tsx"
+  },
+  "components/payments/PayRoutePanel.switchTo": {
+   "en": "Pay in {0}",
+   "ar": "الدفع بـ{0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "37740d4cf90a",
    "file": "src/components/payments/PayRoutePanel.tsx"
   },
   "components/profile/OrphanProfilePanel.cancel": {
@@ -20331,6 +20353,13 @@
    "ar": "عملة بلد الطفل",
    "kind": "text",
    "hash": "a93fa51e6909",
+   "file": "src/components/sponsorship/PayCurrency.tsx"
+  },
+  "components/sponsorship/PayCurrency.payer": {
+   "en": "Your country's currency",
+   "ar": "عملة بلدك",
+   "kind": "text",
+   "hash": "cef839723448",
    "file": "src/components/sponsorship/PayCurrency.tsx"
   },
   "components/sponsorship/PayCurrency.rate": {

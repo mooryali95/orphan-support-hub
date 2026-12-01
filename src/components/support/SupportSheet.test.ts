@@ -9,7 +9,22 @@ vi.mock("@tanstack/react-start", () => ({ useServerFn: () => submit }));
 vi.mock("@tanstack/react-router", () => ({ Link: "a" }));
 vi.mock("@/lib/support.functions", () => ({ createPledge: vi.fn() }));
 vi.mock("@/lib/guest-checkout.functions", () => ({ startGuestCheckout: vi.fn() }));
-vi.mock("@/components/payments/PayRoutePanel", () => ({ PayRoutePanel: () => null }));
+const route = vi.hoisted(() => ({
+  choice: { provider: "creem", method: "card", payerCountry: null } as {
+    provider: string;
+    method: string;
+    payerCountry: string | null;
+  } | null,
+}));
+vi.mock("@/components/payments/PayRoutePanel", async () => {
+  const { useEffect } = await import("react");
+  return {
+    PayRoutePanel: ({ onMethod }: { onMethod: (c: typeof route.choice) => void }) => {
+      useEffect(() => onMethod(route.choice), [onMethod]);
+      return null;
+    },
+  };
+});
 vi.mock("@/components/auth/AuthDialog", () => ({ AuthDialog: () => null }));
 vi.mock("@/components/SupporterModeGate", () => ({
   SupporterModeGate: ({ children }: { children: unknown }) => children,
@@ -140,11 +155,30 @@ describe("support choices survive same-place renders", () => {
         target: "institution-1",
         amount: 73,
         country: "AL",
+        // the method shown and chosen goes to the server, which re-checks it
+        provider: "creem",
+        method: "card",
       }),
     });
     expect(sheet.root.findAll((n) => n.props["role"] === "alert")[0]?.children).toContain(
       "on hold",
     );
+    await act(async () => {
+      sheet.unmount();
+    });
+  });
+
+  it("a guest cannot pay without a shown method: no fallback to another provider", async () => {
+    submit.mockReset();
+    route.choice = null;
+    const sheet = await chosenSheet();
+    const pay = sheet.root.findAll((n) => n.props["data-guest-pay"] === true)[0];
+    expect(pay!.props["disabled"]).toBe(true);
+    await act(async () => {
+      pay!.props["onClick"]();
+    });
+    expect(submit).not.toHaveBeenCalled();
+    route.choice = { provider: "creem", method: "card", payerCountry: null };
     await act(async () => {
       sheet.unmount();
     });

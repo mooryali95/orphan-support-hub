@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { edgeCountry, localCurrencyOf, resolvePayerCountry } from "@/lib/payer-country";
-import { resolveCheckoutOptions, routeWarnings, type RouteRow } from "@/lib/payment-routes";
+import { LOCAL_PRESETS, localDefaultAmount, localPresets } from "@/lib/local-presets";
+import {
+  choosePayerCountry,
+  edgeCountry,
+  localCurrencyOf,
+  resolvePayerCountry,
+} from "@/lib/payer-country";
+import {
+  resolveCheckoutOptions,
+  routeWarnings,
+  verifyRouteChoice,
+  type RouteRow,
+} from "@/lib/payment-routes";
+
+const GUEST_AMOUNT_CAP = 1000; // يطابق guest_amount_cap() و GUEST_AMOUNT_CAP في guest-checkout
 
 const row = (
   r: Partial<RouteRow> & Pick<RouteRow, "scope" | "priority" | "provider">,
@@ -152,5 +165,102 @@ describe("دولة الكافل", () => {
   it("العملة المحلية للعرض فقط", () => {
     expect(localCurrencyOf("EG")).toBe("EGP");
     expect(localCurrencyOf("ZZ")).toBeNull();
+  });
+});
+
+describe("فرض التوجيه", () => {
+  it("الضيف لا يرى التحويل اليدوي، وصاحب الحساب يراه", () => {
+    const guest = resolveCheckoutOptions({ ...base, country: "PK", audience: "guest" });
+    expect([...guest.featured, ...guest.others].map((o) => o.provider)).toEqual(["creem"]);
+    expect(guest.excluded.some((e) => e.reason === "manual_needs_account")).toBe(true);
+    const account = resolveCheckoutOptions({ ...base, country: "PK" });
+    expect(account.featured.map((o) => o.provider)).toEqual(["creem", "manual"]);
+  });
+
+  it("الخادم يقبل المعروض وحده، ولا يرجع إلى مزوّدٍ آخر", () => {
+    const input = { ...base, ready: () => true, country: "EG", currency: "EGP", amount: 500 };
+    expect(verifyRouteChoice(input, { provider: "paymob", method: "card" })).toMatchObject({
+      ok: true,
+      scope: "EG",
+    });
+    // طريقةٌ بعملةٍ أخرى، أو مزوّدٌ غير منشور، أو يدويٌّ للضيف: مرفوض
+    expect(
+      verifyRouteChoice(
+        { ...input, currency: "USD", amount: 50 },
+        { provider: "paymob", method: "card" },
+      ).ok,
+    ).toBe(false);
+    expect(verifyRouteChoice(input, { provider: "stripe", method: "card" }).ok).toBe(false);
+    expect(
+      verifyRouteChoice({ ...input, audience: "guest" }, { provider: "manual", method: "instapay" })
+        .ok,
+    ).toBe(false);
+    // الطريقة جزءٌ من الاختيار: المزوّد نفسه بطريقةٍ غير منشورة مرفوض
+    expect(verifyRouteChoice(input, { provider: "paymob", method: "wallet" }).ok).toBe(false);
+  });
+
+  it("الشهري يستبعد ما لا يتكرّر في التحقّق أيضاً", () => {
+    const input = { ...base, ready: () => true, country: "EG", currency: "EGP", amount: 500 };
+    expect(
+      verifyRouteChoice({ ...input, recurring: true }, { provider: "manual", method: "instapay" })
+        .ok,
+    ).toBe(false);
+    expect(verifyRouteChoice(input, { provider: "manual", method: "instapay" }).ok).toBe(true);
+  });
+
+  it("مزوّدٌ موقوف أو غير جاهز لا يُقبل", () => {
+    const input = { ...base, country: "US", ready: (p: string) => p !== "creem" };
+    expect(verifyRouteChoice(input, { provider: "creem", method: "card" }).ok).toBe(false);
+    const stopped = ROUTES.map((r) => (r.provider === "paymob" ? { ...r, stopped: true } : r));
+    expect(
+      verifyRouteChoice(
+        {
+          ...base,
+          routes: stopped,
+          ready: () => true,
+          country: "EG",
+          currency: "EGP",
+          amount: 500,
+        },
+        { provider: "paymob", method: "card" },
+      ).ok,
+    ).toBe(false);
+  });
+
+  it("مصر: الجنيه مقترحٌ عملةً للتعهّد، وعملات الطرق كلّها معروضة للتبديل", () => {
+    const out = resolveCheckoutOptions({
+      ...base,
+      ready: () => true,
+      country: "EG",
+      localCurrency: localCurrencyOf("EG"),
+    });
+    // بالدولار تُعرض طرق الدولار، والجنيه لا يختفي: يبقى في قائمة التبديل
+    expect(out.featured.every((o) => o.currency === "USD")).toBe(true);
+    expect(out.currencies).toEqual(["EGP", "USD"]);
+    expect(out.suggestedCurrency).toBe("EGP");
+    const us = resolveCheckoutOptions({ ...base, country: "US", localCurrency: "USD" });
+    expect(us.suggestedCurrency).toBe("USD");
+    const pk = resolveCheckoutOptions({ ...base, country: "PK", localCurrency: "PKR" });
+    expect(pk.suggestedCurrency).toBeNull();
+  });
+
+  it("«بلدٌ آخر» يمسح المحفوظ والصريح معاً", () => {
+    expect(choosePayerCountry({ explicit: null, stored: "EG" }, null)).toEqual({
+      explicit: null,
+      stored: null,
+    });
+    expect(choosePayerCountry({ explicit: null, stored: "EG" }, "pk")).toEqual({
+      explicit: "PK",
+      stored: "EG",
+    });
+  });
+
+  it("مبالغ بعملة بلد الكافل مستديرة وتحت حدّ الضيف", () => {
+    expect(localPresets("EGP")).toEqual([250, 500, 1000]);
+    expect(localDefaultAmount("egp")).toBe(500);
+    expect(localPresets("XYZ")).toBeNull();
+    for (const set of Object.values(LOCAL_PRESETS)) {
+      for (const v of set) expect(v).toBeLessThanOrEqual(GUEST_AMOUNT_CAP);
+    }
   });
 });

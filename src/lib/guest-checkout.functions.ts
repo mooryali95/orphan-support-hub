@@ -51,6 +51,8 @@ export const GUEST_AMOUNT_MIN = 5;
 
 const RATE_LIMITED = "محاولات كثيرة في وقت قصير. أعد المحاولة بعد قليل.";
 const START_FAILED = "تعذّر بدء الدفع، حاول لاحقاً.";
+const METHOD_UNAVAILABLE =
+  "طريقة الدفع هذه لم تعد متاحة لبلدك بهذا المبلغ والعملة. اختر طريقةً معروضة أو سجّل دعمك تعهّداً بحسابك.";
 
 function createError(code: string): string {
   if (code.includes("guest_amount_cap"))
@@ -76,10 +78,16 @@ const startInput = z.object({
     .string()
     .regex(/^[A-Za-z0-9_-]{16,64}$/)
     .optional(),
-  /** طريقةٌ اختارها الكافل من طرق دولته المنشورة؛ تُقبل إن كان محوّلها جاهزاً في live. */
-  provider: z
+  /**
+   * الطريقة التي عُرضت للكافل واختارها (مزوّدٌ وطريقة)، ودولته كما اختارها صراحةً إن
+   * فعل. الخادم يعيد حلّ الطرق المنشورة ويرفض ما ليس بينها، ولا يرجع إلى مزوّدٍ آخر.
+   */
+  provider: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+  method: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+  payerCountry: z
     .string()
-    .regex(/^[a-z][a-z0-9_]{1,30}$/)
+    .regex(/^[A-Z]{2}$/)
+    .nullable()
     .optional(),
 });
 
@@ -96,21 +104,28 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
     const verdict = await hitAll("guest_checkout", await guestIdentities(request, data.device));
     if (!verdict.allowed) return { ok: false, error: RATE_LIMITED };
 
-    const { paymentProvider, CurrencyNotSupportedError, isProviderReady, providerById } =
+    const { CurrencyNotSupportedError, providerById, loadStoppedProviders } =
       await import("@/lib/payments");
-    // الطريقة المختارة لا تغيّر المبلغ ولا العملة؛ وما ليس جاهزاً في live يعود إلى الافتراضي.
-    const routed =
-      data.provider && data.provider !== "manual" && isProviderReady(data.provider, "live")
-        ? providerById(data.provider)
-        : null;
-    const provider = routed ?? paymentProvider();
-    // الضيف لا يمرّ بالتحويل اليدوي: لا عقد يُطابَق به.
-    if (provider.id === "manual") {
-      return {
-        ok: false,
-        unavailable: true,
-        error: "الدفع الإلكتروني غير متاح الآن. يمكنك تسجيل دعمك تعهّداً بحسابك.",
-      };
+    const db = await admin();
+    // الطريقة تُقبل فقط إن كانت بين الطرق المنشورة لدولة الكافل الآن، بهذه العملة
+    // وهذا المبلغ، لدفعةٍ واحدة، بمحوّلٍ جاهز غير موقوف. التحويل اليدوي لا يُعرض للضيف
+    // ولا يُستبدل ببطاقة: ما لم يُعرض لا يُحصَّل به.
+    const stopped = await loadStoppedProviders(db as never);
+    const { routedChoice } = await import("@/lib/payment-route-server");
+    const routed = await routedChoice({
+      headers: request.headers,
+      explicit: data.payerCountry ?? null,
+      amount: data.amount,
+      currency: data.currency,
+      recurring: false,
+      audience: "guest",
+      stopped,
+      provider: data.provider,
+      method: data.method,
+    });
+    const provider = routed.ok ? providerById(routed.option.provider) : null;
+    if (!routed.ok || !provider || provider.id === "manual") {
+      return { ok: false, error: METHOD_UNAVAILABLE, unavailable: true };
     }
     if (!provider.supportsCurrency?.(data.currency, false)) {
       return {
@@ -119,7 +134,6 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
       };
     }
 
-    const db = await admin();
     const hold = await db.rpc("payment_hold_state");
     const held = (hold.data as { payments_on_hold?: boolean } | null)?.payments_on_hold ?? true;
     if (hold.error || held) {
@@ -142,6 +156,7 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
       _country: data.country,
       _token_hash: await hashClaimToken(token),
       _ip_hash: ipHash,
+      _payer_country: routed.country,
     });
     if (created.error || typeof created.data !== "string") {
       return { ok: false, error: createError(created.error?.message ?? "") };
@@ -176,6 +191,8 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
       _guest: guestId,
       _provider: provider.id,
       _checkout_id: session.providerCheckoutId,
+      _method: routed.option.method,
+      _route_version: routed.version,
     });
     if (attached.error) {
       const { logServerError } = await import("@/lib/server-log");

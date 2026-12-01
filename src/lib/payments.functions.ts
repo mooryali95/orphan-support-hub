@@ -81,8 +81,9 @@ async function readChargeTerms(
 export const getPaymentMode = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { paymentMode } = await import("@/lib/payments");
-    const mode = paymentMode();
+    const { paymentMode, loadStoppedProviders } = await import("@/lib/payments");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const mode = paymentMode(await loadStoppedProviders(supabaseAdmin as never));
     const hold = await readHold(context.supabase);
     return {
       ...mode,
@@ -128,8 +129,12 @@ export const startCheckout = createServerFn({ method: "POST" })
       return { ok: false as const, error: "محاولات كثيرة في وقت قصير. أعد المحاولة بعد قليل." };
     }
 
-    const { paymentProvider, CurrencyNotSupportedError } = await import("@/lib/payments");
-    const provider = paymentProvider();
+    const { paymentProvider, CurrencyNotSupportedError, loadStoppedProviders } =
+      await import("@/lib/payments");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // الإيقاف الطارئ يُفرض هنا لا في الواجهة: مزوّدٌ موقوف لا يبدأ جلسةً جديدة.
+    const stopped = await loadStoppedProviders(supabaseAdmin as never);
+    let provider = paymentProvider(stopped);
 
     // ما يُحصَّل: المتّفق عليه بعملة الدفع إن اختار الكافل غير عملة الحاجة
     // (`charge_*`)، وإلا مبلغ الكفالة بعملتها كما كان.
@@ -143,6 +148,27 @@ export const startCheckout = createServerFn({ method: "POST" })
     // الحدود يفرضها الخادم: مبلغٌ خارجها لا يبلغ المزوّد مهما كان مصدره.
     if (!Number.isFinite(charge.amount) || charge.amount < 5 || charge.amount > 100000) {
       return { ok: false as const, error: "مبلغ الكفالة خارج الحدود المسموح بها" };
+    }
+
+    // توجيه الدفع يُعاد حلّه في الخادم لدولة الكافل وعملة التحصيل والمبلغ والتكرار:
+    // مزوّدٌ إلكتروني ليس بين الطرق المنشورة لا يُحصِّل، ويبقى التحويل اليدوي الذي
+    // تطابقه الإدارة (وهو ما يصفه الزرّ حين لا دفع إلكترونياً).
+    let route: { method: string; version: number | null } | null = null;
+    if (provider.id !== "manual") {
+      const { routedChoice } = await import("@/lib/payment-route-server");
+      const checked = await routedChoice({
+        headers: (await import("@tanstack/react-start/server")).getRequest().headers,
+        explicit: null,
+        amount: charge.amount,
+        currency: charge.currency,
+        recurring: sponsorship.type === "monthly",
+        audience: "account",
+        stopped,
+        provider: provider.id,
+        method: null,
+      });
+      if (checked.ok) route = { method: checked.option.method, version: checked.version };
+      else provider = paymentProvider(new Set([...stopped, provider.id]));
     }
     // التحويل اليدوي يُطابَق بمبلغ الكفالة وعملتها؛ كفالةٌ اتُّفق على تحصيلها
     // بعملةٍ أخرى لا تُحوَّل يدوياً بمبلغٍ غير المتّفق عليه.
@@ -163,7 +189,6 @@ export const startCheckout = createServerFn({ method: "POST" })
       }
     }
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { withPayments } = await import("@/integrations/supabase/types.extra");
     const admin = withPayments(supabaseAdmin);
 
@@ -235,6 +260,9 @@ export const startCheckout = createServerFn({ method: "POST" })
       currency: charge.currency,
       status: "pending",
       provider: provider.id,
+      // للتدقيق: الطريقة ونسخة القواعد المنشورة التي أجازت هذا التحصيل.
+      route_method: route?.method ?? null,
+      route_version: route?.version ?? null,
       provider_checkout_id: session.providerCheckoutId,
       checkout_url: session.checkoutUrl,
       idempotency_key: idempotencyKey,

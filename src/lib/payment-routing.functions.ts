@@ -24,6 +24,10 @@ export type PublicCheckoutOptions = {
   scope: string;
   featured: import("@/lib/payment-routes").CheckoutOption[];
   others: import("@/lib/payment-routes").CheckoutOption[];
+  /** عملات الطرق المتاحة لدولة الكافل، تُعرض تبديلاً صريحاً لا تُخفى. */
+  currencies?: string[];
+  /** عملة بلد الكافل إن حصّلت بها طريقةٌ في قاعدة دولته: افتراض عملة التعهّد. */
+  suggestedCurrency?: string | null;
 };
 
 export const getCheckoutOptions = createServerFn({ method: "GET" })
@@ -35,12 +39,15 @@ export const getCheckoutOptions = createServerFn({ method: "GET" })
         amount: z.number().min(0).max(1_000_000),
         currency: z.string().regex(/^[A-Z]{3}$/),
         recurring: z.boolean(),
+        /** الضيف لا يرى التحويل اليدوي: لا يُطابَق إلا بعقدٍ في حساب. */
+        audience: z.enum(["guest", "account"]).optional(),
       })
       .parse(input),
   )
   .handler(async ({ data }): Promise<PublicCheckoutOptions> => {
     const { getRequest } = await import("@tanstack/react-start/server");
-    const { edgeCountry, resolvePayerCountry } = await import("@/lib/payer-country");
+    const { edgeCountry, localCurrencyOf, resolvePayerCountry } =
+      await import("@/lib/payer-country");
     const { resolveCheckoutOptions } = await import("@/lib/payment-routes");
     const { isProviderReady } = await import("@/lib/payments/registry");
     const payer = resolvePayerCountry({
@@ -60,6 +67,8 @@ export const getCheckoutOptions = createServerFn({ method: "GET" })
       amount: data.amount,
       currency: data.currency,
       recurring: data.recurring,
+      audience: data.audience ?? "guest",
+      localCurrency: localCurrencyOf(payer.code),
       ready: (p) => isProviderReady(p, "live"),
     });
     return {
@@ -69,6 +78,8 @@ export const getCheckoutOptions = createServerFn({ method: "GET" })
       scope: out.scope,
       featured: out.featured,
       others: out.others,
+      currencies: out.currencies,
+      suggestedCurrency: out.suggestedCurrency,
     };
   });
 
@@ -85,6 +96,9 @@ export type AdminRouteSet = {
   approved_by?: string | null;
   published_at?: string | null;
   submitted_at?: string | null;
+  /** من أرسل المسودة، وكلّ من أنشأها أو عدّلها: لا يعتمدها أحدٌ منهم. */
+  submitted_by?: string | null;
+  editors?: string[];
   routes: RouteRow[];
 };
 

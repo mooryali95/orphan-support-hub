@@ -53,6 +53,8 @@ type PaymentExtras = {
   provider_checkout_id: string | null;
   checkout_url: string | null;
   idempotency_key: string | null;
+  route_method: string | null;
+  route_version: number | null;
   failure_reason: string | null;
   fee_amount: number;
   net_amount: number | null;

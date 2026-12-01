@@ -39,6 +39,18 @@ export function edgeCountry(headers: Pick<Headers, "get">): string | null {
   return null;
 }
 
+/**
+ * اختيار «أدفع من»: دولةٌ صريحة تُقدَّم على المحفوظ، و«بلدٌ آخر» (null) يمسح الاثنين معاً،
+ * فلا يعود البلد المحفوظ القديم بعد أن أعرض عنه الكافل.
+ */
+export function choosePayerCountry(
+  prev: { explicit: string | null; stored: string | null },
+  value: string | null,
+): { explicit: string | null; stored: string | null } {
+  const code = normalizeCountry(value);
+  return code ? { explicit: code, stored: prev.stored } : { explicit: null, stored: null };
+}
+
 /** تفضيلٌ لكل متصفّح فقط (راحة)، يُقرأ ويُكتب داخل try. */
 export const PAYER_COUNTRY_KEY = "kahatayn.payer-country";
 
