@@ -61,6 +61,14 @@ export function registerPaymentDemos() {
   registerDemo("payments.admin.discard", READ_ONLY);
   registerDemo("payments.admin.publish", READ_ONLY);
   registerDemo("payments.admin.stop", READ_ONLY);
+  registerDemo("payments.fx.set", READ_ONLY);
+  registerDemo("payments.fx.maxAge", READ_ONLY);
+  // التجربة لا تعرض مقابلاً محلياً بسعرٍ نموذجي: الخصم بعملة التحصيل وحده.
+  registerDemo("payments.fx", async () => null);
+  registerDemo("payments.fx.admin", async () => ({
+    ok: true as const,
+    data: { max_age_days: 7, rates: [] },
+  }));
   registerDemo(
     "payments.options",
     async ({ data }: OptionsInput): Promise<PublicCheckoutOptions> => {

@@ -207,6 +207,11 @@ export function PaymentReturnView({
         <div className="mt-5 space-y-1 text-sm">
           {d.childName && <p className="font-semibold">{t.child(d.childName)}</p>}
           {d.amount != null && d.currency && <p>{formatMoney(d.amount, d.currency, locale)}</p>}
+          {d.displayLine && (
+            <p className="text-muted-foreground" data-fx-receipt>
+              {locale === "ar" ? d.displayLine.ar : d.displayLine.en}
+            </p>
+          )}
           {d.reference && (
             <p className="flex flex-wrap gap-2">
               <span className="text-muted-foreground">{t.reference}</span>

@@ -2,9 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
 import { countryName } from "@/lib/countries";
-import { approxMoney, findRate } from "@/lib/currency";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { formatMoney } from "@/lib/format";
+import { displayFor, rateDay } from "@/lib/fx-display";
+import { getFxQuote } from "@/lib/fx.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { getCheckoutOptions } from "@/lib/payment-routing.functions";
 import {
@@ -24,7 +25,10 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
     best: "الأنسب لبلدك",
     others: "طرق أخرى",
     charge: (m: string, c: string) => `يُحصَّل ${m} بعملة ${c}، كما اخترت.`,
-    approx: (a: string) => `قرابة ${a} بعملة بلدك، للعلم فقط.`,
+    approx: (local: string, charge: string, c: string, day: string) =>
+      `${local} ≈ ${charge}، يُخصم بعملة ${c} بسعر يوم ${day}، وقد يضيف بنكك رسوم تحويل.`,
+    chargeOnly: (charge: string, c: string) =>
+      `يُخصم ${charge} بعملة ${c}. لا نعرض مقابله بعملة بلدك لأن سعر الصرف غير محدَّث، وقد يضيف بنكك رسوم تحويل.`,
     none: "لا طريقة دفعٍ إلكتروني متاحة لهذا المبلغ والعملة الآن.",
     methods: "طريقة الدفع",
     alsoIn: "طرقٌ أخرى تحصّل بعملةٍ غير عملة تعهّدك. اختر عملتها لتراها:",
@@ -37,7 +41,10 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
     best: "Best for your country",
     others: "Other methods",
     charge: (m: string, c: string) => `You are charged ${m} in ${c}, as you chose.`,
-    approx: (a: string) => `About ${a} in your local currency, for reference only.`,
+    approx: (local: string, charge: string, c: string, day: string) =>
+      `${local} ≈ ${charge}, charged in ${c} at the rate of ${day}. Your bank may add transfer fees.`,
+    chargeOnly: (charge: string, c: string) =>
+      `You are charged ${charge} in ${c}. We do not show it in your currency because the exchange rate is not current. Your bank may add transfer fees.`,
     none: "No online payment method is available for this amount and currency right now.",
     methods: "Payment method",
     alsoIn: "Other methods charge in a different currency. Pick that currency to see them:",
@@ -61,8 +68,11 @@ export function PayRoutePanel({
   onMethod,
   onCurrencies,
   onCurrency,
+  onState,
   audience = "guest",
 }: {
+  /** حال اللوحة بعد التحميل: هل فيها إلكتروني أو يدوي. الصفحة تنتظرها قبل تفعيل الدفع. */
+  onState?: (state: { loaded: boolean; online: boolean; manual: boolean }) => void;
   /** صاحب الحساب يرى التحويل اليدوي إن نُشر لدولته؛ الضيف لا يراه. */
   audience?: "guest" | "account";
   amount: number;
@@ -112,6 +122,10 @@ export function PayRoutePanel({
       ),
     [selProvider, selMethod, payerCountry, onMethod],
   );
+  const online = all.some((o) => o.provider !== "manual");
+  const manual = all.some((o) => o.provider === "manual");
+  const loaded = Boolean(data);
+  useEffect(() => onState?.({ loaded, online, manual }), [loaded, online, manual, onState]);
   const currencies = useMemo(() => data?.currencies ?? [], [data?.currencies]);
   const suggested = data?.suggestedCurrency ?? null;
   useEffect(() => {
@@ -121,7 +135,15 @@ export function PayRoutePanel({
 
   const country = data?.country ?? null;
   const local = localCurrencyOf(country);
-  const rate = local && local !== currency ? findRate(currency, local) : null;
+  const fetchQuote = useDataFn("payments.fx", getFxQuote);
+  const needsQuote = Boolean(local && local !== currency);
+  const { data: quote } = useQuery({
+    queryKey: useDataKey(["fx-quote", currency, local]),
+    queryFn: () => fetchQuote({ data: { from: currency, to: local as string } }),
+    staleTime: 10 * 60_000,
+    enabled: needsQuote,
+  });
+  const shown = displayFor({ amount, chargeCurrency: currency, localCurrency: local, quote });
   const label = (o: CheckoutOption) => (locale === "ar" ? o.label_ar : o.label_en);
 
   const pick = (o: CheckoutOption) => (
@@ -209,9 +231,17 @@ export function PayRoutePanel({
         </div>
       )}
       {amount > 0 && (
-        <p className="text-muted-foreground text-xs leading-5">
-          {t.charge(formatMoney(amount, currency, locale), currency)}
-          {rate && local ? ` ${t.approx(approxMoney(amount * rate.rate, local, locale))}` : ""}
+        <p className="text-muted-foreground text-xs leading-5" data-fx-line={shown.kind}>
+          {shown.kind === "approx"
+            ? t.approx(
+                formatMoney(shown.snapshot.amount, shown.snapshot.currency, locale),
+                formatMoney(amount, currency, locale),
+                currency,
+                rateDay(shown.snapshot.asOf, locale),
+              )
+            : shown.kind === "charge_only" && (!needsQuote || quote !== undefined)
+              ? t.chargeOnly(formatMoney(amount, currency, locale), currency)
+              : t.charge(formatMoney(amount, currency, locale), currency)}
         </p>
       )}
     </div>

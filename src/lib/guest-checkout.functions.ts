@@ -162,6 +162,21 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
       return { ok: false, error: createError(created.error?.message ?? "") };
     }
     const guestId = created.data;
+    // المقابل بعملة بلد الكافل كما عُرض: لصفحة الشكر والإيصال، لا يغيّر المبلغ.
+    const { displaySnapshotFor } = await import("@/lib/fx-snapshot.server");
+    const display = await displaySnapshotFor(routed.country, data.amount, data.currency);
+    if (display.display_currency) {
+      await (
+        db as unknown as {
+          from(t: string): {
+            update(v: object): { eq(c: string, v: string): PromiseLike<unknown> };
+          };
+        }
+      )
+        .from("guest_supports")
+        .update(display)
+        .eq("id", guestId);
+    }
 
     const { appBaseUrl } = await import("@/lib/env.server");
     const origin = appBaseUrl() ?? "";
@@ -218,6 +233,10 @@ export type GuestReceipt = {
   country: string;
   support_kind: "qualification" | "in_kind";
   receipt_no: string | null;
+  /** المقابل بعملة بلد الكافل كما عُرض قبل الدفع (تقريبي)، بسعره وتاريخه. */
+  display?: import("@/lib/fx-display").DisplaySnapshot | null;
+  /** سطر الإيصال بالعملتين والسعر وتاريخه، جاهزاً لكل لغة. */
+  displayLine?: { ar: string; en: string } | null;
   paid_at: string | null;
   email_hint: string | null;
   claimable: boolean;
@@ -241,7 +260,52 @@ export const getGuestReceipt = createServerFn({ method: "POST" })
       _token_hash: await hashClaimToken(data.token),
     });
     if (res.error) return { ok: false as const, receipt: null };
-    return { ok: true as const, receipt: (res.data as GuestReceipt | null) ?? null };
+    const receipt = (res.data as GuestReceipt | null) ?? null;
+    if (!receipt) return { ok: true as const, receipt: null };
+    // الرمز صحيحٌ (أعادت الدالّة الإيصال): يُضاف المقابل المحلي المحفوظ وسعره وتاريخه.
+    const shown = await (
+      db as unknown as {
+        from(t: string): {
+          select(c: string): {
+            eq(c: string, v: string): { maybeSingle(): PromiseLike<{ data: unknown }> };
+          };
+        };
+      }
+    )
+      .from("guest_supports")
+      .select("display_currency, display_amount, display_rate, display_as_of")
+      .eq("id", data.guestId)
+      .maybeSingle();
+    const d = (shown.data ?? null) as {
+      display_currency: string | null;
+      display_amount: number | string | null;
+      display_rate: number | string | null;
+      display_as_of: string | null;
+    } | null;
+    const display =
+      d?.display_currency && d.display_amount != null && d.display_rate != null && d.display_as_of
+        ? {
+            currency: d.display_currency,
+            amount: Number(d.display_amount),
+            rate: Number(d.display_rate),
+            asOf: d.display_as_of,
+          }
+        : null;
+    // السطر يُبنى هنا بالعربية والإنجليزية، فلا تحمل صفحة الشكر وحدة الصرف.
+    let displayLine: { ar: string; en: string } | null = null;
+    if (display) {
+      const { receiptFxLine } = await import("@/lib/fx-display");
+      const { formatMoney } = await import("@/lib/format");
+      const charged = { amount: Number(receipt.amount), currency: receipt.currency };
+      displayLine = {
+        ar: receiptFxLine(display, charged, "ar", formatMoney),
+        en: receiptFxLine(display, charged, "en", formatMoney),
+      };
+    }
+    return {
+      ok: true as const,
+      receipt: { ...receipt, display, displayLine } satisfies GuestReceipt,
+    };
   });
 
 const CLAIM_MESSAGES: Record<string, string> = {

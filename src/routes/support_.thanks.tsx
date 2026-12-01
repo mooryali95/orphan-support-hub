@@ -35,6 +35,7 @@ const COPY = defineCopy("routes/support.thanks", {
     noToken:
       "يظهر الإيصال هنا برابطه الخاصّ وحده: من نافذة الدفع نفسها، أو من رابط بريد الإيصال إن وصلك.",
     amount: "المبلغ",
+    localAmount: "بعملة بلدك",
     place: "الوجهة",
     kind: "نوع الدعم",
     receipt: "رقم الإيصال",
@@ -73,6 +74,7 @@ const COPY = defineCopy("routes/support.thanks", {
     noToken:
       "This receipt shows only with its private link: from the checkout tab itself, or from the receipt email link if one arrived.",
     amount: "Amount",
+    localAmount: "In your currency",
     place: "Destination",
     kind: "Kind of support",
     receipt: "Receipt number",
@@ -299,6 +301,14 @@ function GuestThanks() {
           className="mt-6"
           rows={[
             [t.amount, formatMoney(receipt.amount, receipt.currency, locale)],
+            ...(receipt.displayLine
+              ? [
+                  [
+                    t.localAmount,
+                    locale === "ar" ? receipt.displayLine.ar : receipt.displayLine.en,
+                  ] as [string, string],
+                ]
+              : []),
             [t.place, countryName(receipt.country, locale)],
             [t.kind, g.tracks[receipt.support_kind].name],
             ...(receipt.receipt_no ? [[t.receipt, receipt.receipt_no] as [string, string]] : []),

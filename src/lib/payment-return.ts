@@ -14,6 +14,8 @@ export type PaymentReturn = {
   currency: string | null;
   /** مرجع الدفعة كما يراه الكافل في كشفه (DEMO- في التجربة). */
   reference: string | null;
+  /** المقابل بعملة بلد الكافل كما عُرض قبل الدفع (تقريبي)، بسعره وتاريخه. */
+  displayLine?: { ar: string; en: string } | null;
 };
 
 /** جلسة دفعٍ لم تكتمل خلال يومٍ تُعدّ منتهية: البوابة لا تقبلها بعده. */

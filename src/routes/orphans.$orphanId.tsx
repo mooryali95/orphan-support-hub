@@ -300,6 +300,8 @@ function OrphanDetail() {
   const pay = useServerFn(startCheckout);
   /** طريقة الدفع التي اختارها صاحب الحساب من طرق دولته؛ الخادم يعيد التحقّق منها. */
   const [payChoice, setPayChoice] = useState<PayChoice | null>(null);
+  /** حال لوحة الطرق: الدفع ينتظر تحميلها، واليدوي يُرسل صراحةً حين يكون هو المتاح. */
+  const [payPanel, setPayPanel] = useState({ loaded: false, online: false, manual: false });
   // إثباتٌ اجتماعي صادق: من أرقام المنصّة الحقيقية فقط، ويُخفى إن غابت.
   const fetchStats = useServerFn(getPlatformStats);
   const { data: stats } = useQuery({
@@ -457,13 +459,15 @@ function OrphanDetail() {
       // الدفع مباشرةً بعد «ابدأ»: لا يُترك الداعم يبحث عن «أكمل الدفع» في لوحته.
       toast.success(t.toPayment);
       try {
+        const { checkoutRequest } = await import("@/lib/checkout-route");
+        const request = checkoutRequest({ ...payPanel, choice: payChoice });
+        // اللوحة لم تُحمَّل بعد (دخولٌ للتوّ): الكفالة تنتظر الدفع في «أثري» بطرق دولته.
+        if (!request) throw new Error("panel_not_ready");
         const checkout = await pay({
           data: {
             sponsorshipId: res.sponsorshipId,
-            payerCountry: payChoice?.payerCountry ?? null,
+            ...request,
             storedCountry: (await import("@/lib/payer-country")).readStoredPayerCountry(),
-            provider: payChoice?.provider ?? null,
-            method: payChoice?.method ?? null,
           },
         });
         if (checkout.ok) {
@@ -824,6 +828,7 @@ function OrphanDetail() {
                             currency={payCurrency}
                             recurring={cadence === "monthly"}
                             onMethod={setPayChoice}
+                            onState={setPayPanel}
                           />
                         </Suspense>
                       </div>
@@ -833,7 +838,7 @@ function OrphanDetail() {
                         className="w-full"
                         size="lg"
                         onClick={() => void onSponsor()}
-                        disabled={pending || verifying}
+                        disabled={pending || verifying || !payPanel.loaded}
                       >
                         {pending && <Loader2 className="size-4 animate-spin" />}
                         {cadence === "one_time" ? t.startOnce : t.start}

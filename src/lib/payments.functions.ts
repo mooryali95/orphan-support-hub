@@ -193,34 +193,32 @@ export const startCheckout = createServerFn({ method: "POST" })
         provider: providerId,
         method,
       });
+    let payerCode: string | null = null;
     const unavailable = {
       ok: false as const,
       error: METHOD_NOT_OFFERED,
       unavailable: true as const,
     };
 
-    let provider = paymentProvider(stopped);
-    let route: { method: string; version: number | null } | null = null;
-    if (data.provider) {
-      // اختيارٌ صريح من الطرق المعروضة: يُقبل كما هو أو يُرفض، بلا بديل.
-      const checked = await check(data.provider, data.method ?? null);
-      const chosen = checked.ok ? providerById(checked.option.provider) : null;
-      if (!checked.ok || !chosen) return unavailable;
-      provider = chosen;
-      route = { method: checked.option.method, version: checked.version };
-    } else {
-      const online = provider.id !== "manual" ? await check(provider.id, null) : null;
-      if (online?.ok) {
-        route = { method: online.option.method, version: online.version };
-      } else {
-        // لا طريقة إلكترونية منشورة: اليدوي فقط إن نُشر لدولته وقالته الواجهة.
-        const manual = data.allowManual ? await check("manual", null) : null;
-        const manualProvider = manual?.ok ? providerById("manual") : null;
-        if (!manual?.ok || !manualProvider) return unavailable;
-        provider = manualProvider;
-        route = { method: manual.option.method, version: manual.version };
-      }
-    }
+    // اختيارٌ صريح يُقبل أو يُرفض بلا بديل؛ واليدوي فقط إن نُشر وقالته الواجهة
+    // (src/lib/checkout-route.ts، وكل فرعٍ مختبَر).
+    const { pickCheckoutRoute } = await import("@/lib/checkout-route");
+    const picked = await pickCheckoutRoute({
+      provider: data.provider,
+      method: data.method,
+      allowManual: data.allowManual,
+      defaultProvider: paymentProvider(stopped).id,
+      known: (id) => Boolean(providerById(id)),
+      check: async (id, method) => {
+        const c = await check(id, method);
+        if (c.ok) payerCode = c.country;
+        return c.ok ? { ok: true, option: c.option, version: c.version } : { ok: false };
+      },
+    });
+    const pickedProvider = picked.ok ? providerById(picked.provider) : null;
+    if (!picked.ok || !pickedProvider) return unavailable;
+    const provider = pickedProvider;
+    const route = { method: picked.method, version: picked.version };
     // التحويل اليدوي يُطابَق بمبلغ الكفالة وعملتها؛ كفالةٌ اتُّفق على تحصيلها
     // بعملةٍ أخرى لا تُحوَّل يدوياً بمبلغٍ غير المتّفق عليه.
     if (terms && provider.id === "manual") {
@@ -312,8 +310,12 @@ export const startCheckout = createServerFn({ method: "POST" })
       status: "pending",
       provider: provider.id,
       // للتدقيق: الطريقة ونسخة القواعد المنشورة التي أجازت هذا التحصيل.
-      route_method: route?.method ?? null,
-      route_version: route?.version ?? null,
+      route_method: route.method,
+      route_version: route.version,
+      // المقابل بعملة بلد الكافل كما عُرض قبل الدفع: للإيصال وحده، لا يغيّر مبلغاً.
+      ...(await (
+        await import("@/lib/fx-snapshot.server")
+      ).displaySnapshotFor(payerCode, charge.amount, charge.currency)),
       provider_checkout_id: session.providerCheckoutId,
       checkout_url: session.checkoutUrl,
       idempotency_key: idempotencyKey,

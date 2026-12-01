@@ -55,6 +55,11 @@ type PaymentExtras = {
   idempotency_key: string | null;
   route_method: string | null;
   route_version: number | null;
+  /** المقابل بعملة بلد الكافل كما عُرض قبل الدفع (للإيصال وحده). */
+  display_currency: string | null;
+  display_amount: number | null;
+  display_rate: number | null;
+  display_as_of: string | null;
   failure_reason: string | null;
   fee_amount: number;
   net_amount: number | null;

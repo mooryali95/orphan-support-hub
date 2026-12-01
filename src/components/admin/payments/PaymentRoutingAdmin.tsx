@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { PanelState } from "@/components/admin/PanelState";
@@ -266,6 +266,9 @@ const blank = (provider: string): RouteRow => ({
   env: "live",
 });
 
+/** أسعار الصرف لعملة العرض: تُحمَّل عند فتح التبويب وحده. */
+const FxRatesAdmin = lazy(() => import("@/components/admin/payments/FxRatesAdmin"));
+
 export function PaymentRoutingAdmin() {
   const t = useCopy(COPY);
   const fetchAdmin = useDataFn("payments.admin", getPaymentAdmin);
@@ -296,6 +299,9 @@ export function PaymentRoutingAdmin() {
         <>
           <Providers t={t} providers={overview.providers} />
           <Routes t={t} overview={overview} />
+          <Suspense fallback={null}>
+            <FxRatesAdmin />
+          </Suspense>
           <Audit t={t} rows={overview.audit} />
         </>
       )}

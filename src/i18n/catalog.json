@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6448,
+ "count": 6470,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -9894,6 +9894,146 @@
    "hash": "e183cc156f4c",
    "file": "src/components/admin/overview/copy.ts"
   },
+  "components/admin/payments/FxRatesAdmin.add": {
+   "en": "New rate",
+   "ar": "سعرٌ جديد",
+   "kind": "text",
+   "hash": "9eee7aad8a79",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.asOf": {
+   "en": "Rate date",
+   "ar": "تاريخ السعر",
+   "kind": "text",
+   "hash": "951170bdea17",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.base": {
+   "en": "From currency",
+   "ar": "من عملة",
+   "kind": "text",
+   "hash": "d677f43fbb17",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.done": {
+   "en": "Saved and audited.",
+   "ar": "حُفظ وسُجّل في التدقيق.",
+   "kind": "text",
+   "hash": "6c4c81a5689c",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.failed": {
+   "en": "Could not save.",
+   "ar": "تعذّر الحفظ.",
+   "kind": "text",
+   "hash": "ac029323f09f",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.fresh": {
+   "en": "Shown",
+   "ar": "صالح للعرض",
+   "kind": "text",
+   "hash": "81ff159bdfa0",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.lead": {
+   "en": "Supporters see an approximate amount in their own currency when a method charges in another. A rate older than the maximum age, or missing, is not used: only the charge currency is shown.",
+   "ar": "يرى الكافل المبلغ بعملة بلده تقريباً حين تحصّل الطريقة بعملةٍ أخرى. سعرٌ أقدم من العمر الأقصى أو غائب لا يُعرض به مقابل، ويُعرض الخصم بعملة التحصيل وحده.",
+   "kind": "text",
+   "hash": "de621ede10f4",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.maxAge": {
+   "en": "Maximum rate age in days",
+   "ar": "العمر الأقصى للسعر بالأيام",
+   "kind": "text",
+   "hash": "1412cd253986",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.none": {
+   "en": "No rates yet.",
+   "ar": "لا أسعار بعد.",
+   "kind": "text",
+   "hash": "017f722fb23c",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.pair": {
+   "en": "Pair",
+   "ar": "الزوج",
+   "kind": "text",
+   "hash": "3d58739db515",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.quote": {
+   "en": "To currency",
+   "ar": "إلى عملة",
+   "kind": "text",
+   "hash": "51530b3b3892",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.rate": {
+   "en": "Rate",
+   "ar": "السعر",
+   "kind": "text",
+   "hash": "d00bd5a9c37d",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.readOnly": {
+   "en": "Read only.",
+   "ar": "العرض للقراءة فقط.",
+   "kind": "text",
+   "hash": "1a20c1b61a5c",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.save": {
+   "en": "Save rate",
+   "ar": "حفظ السعر",
+   "kind": "text",
+   "hash": "a4d77e3a4848",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.saveAge": {
+   "en": "Save age",
+   "ar": "حفظ العمر",
+   "kind": "text",
+   "hash": "23831ff47206",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.source": {
+   "en": "Source",
+   "ar": "المصدر",
+   "kind": "text",
+   "hash": "055d731ad559",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.sourceHint": {
+   "en": "For example: central bank bulletin",
+   "ar": "مثال: نشرة البنك المركزي",
+   "kind": "text",
+   "hash": "e29efedef540",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.stale": {
+   "en": "Too old, hidden",
+   "ar": "قديم، لا يُعرض",
+   "kind": "text",
+   "hash": "45439b9893d0",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.title": {
+   "en": "Exchange rates for showing amounts in the supporter's currency",
+   "ar": "أسعار الصرف لعرض المبلغ بعملة بلد الكافل",
+   "kind": "text",
+   "hash": "f36e3b429d7b",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.updated": {
+   "en": "Updated",
+   "ar": "حُدّث",
+   "kind": "text",
+   "hash": "6ef4c89afc1f",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
   "components/admin/payments/PaymentRoutingAdmin.action.draft_discard": {
    "en": "Draft discarded",
    "ar": "أُلغيت مسودة",
@@ -18140,11 +18280,11 @@
    "file": "src/components/payments/PayRoutePanel.tsx"
   },
   "components/payments/PayRoutePanel.approx": {
-   "en": "About {0} in your local currency, for reference only.",
-   "ar": "قرابة {0} بعملة بلدك، للعلم فقط.",
+   "en": "{0} ≈ {1}, charged in {2} at the rate of {3}. Your bank may add transfer fees.",
+   "ar": "{0} ≈ {1}، يُخصم بعملة {2} بسعر يوم {3}، وقد يضيف بنكك رسوم تحويل.",
    "kind": "template",
-   "params": 1,
-   "hash": "a6f828844184",
+   "params": 4,
+   "hash": "99c27a61bb5c",
    "file": "src/components/payments/PayRoutePanel.tsx"
   },
   "components/payments/PayRoutePanel.best": {
@@ -18167,6 +18307,14 @@
    "kind": "template",
    "params": 2,
    "hash": "be9abca4d059",
+   "file": "src/components/payments/PayRoutePanel.tsx"
+  },
+  "components/payments/PayRoutePanel.chargeOnly": {
+   "en": "You are charged {0} in {1}. We do not show it in your currency because the exchange rate is not current. Your bank may add transfer fees.",
+   "ar": "يُخصم {0} بعملة {1}. لا نعرض مقابله بعملة بلدك لأن سعر الصرف غير محدَّث، وقد يضيف بنكك رسوم تحويل.",
+   "kind": "template",
+   "params": 2,
+   "hash": "7851eea5c76f",
    "file": "src/components/payments/PayRoutePanel.tsx"
   },
   "components/payments/PayRoutePanel.methods": {
@@ -39011,6 +39159,13 @@
    "ar": "ربطنا دعمك بحسابك.",
    "kind": "text",
    "hash": "45181fdcf771",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.localAmount": {
+   "en": "In your currency",
+   "ar": "بعملة بلدك",
+   "kind": "text",
+   "hash": "0b312294ea8c",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.needsReview": {
