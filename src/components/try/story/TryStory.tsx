@@ -91,7 +91,8 @@ const COPY = defineCopy("components/try/story/TryStory", {
     sampleLead:
       "سلمى طفلةٌ مستعارة. كلّ فعلٍ هنا محاكاةٌ في جلستك وحدها: لا يُخصم شيء، ولا يُرسل بريدٌ ولا إشعار.",
     audience: {
-      sponsor: "تبدأ بعين الكافل: الملفّ وصل وتُحقّق منه، فترى ما يطمئنك قبل أن تكفل وبعده.",
+      sponsor:
+        "تبدأ بعين الكافل في محاكاة: ملفٌّ نموذجيّ مرّ بخطوات التحقّق المحاكاة، فترى ما يطمئن الكافل قبل أن يكفل وبعده.",
       partner:
         "تبدأ بعين فريق الدولة: تغييرٌ مريب ينتظر الحسم، ولا يحسمه من رفعه. ثم ترى أثره عند الكافل والإدارة.",
       admin:
@@ -136,11 +137,11 @@ const COPY = defineCopy("components/try/story/TryStory", {
         what: "المشرف الأوّل هو من رفع التغيير، فلا يحسمه. يتسلّمه مشرفٌ ثانٍ، فيبقي التاريخ الأصلي ويغلق التنبيه.",
         why: "عينان لا عينٌ واحدة: لا أحد يرفع تغييراً ثم يعتمده بنفسه.",
         act: "جرّب الحسم بعين المشرف الأوّل، ثم بدّل إلى الثاني واحسم التعارض والتنبيه.",
-        done: "حُسم التغيير بيد مشرفٍ ثانٍ، وعاد الملفّ موثّقاً من مصدرين.",
+        done: "حُسم التغيير بيد مشرفٍ ثانٍ، وعاد الملفّ النموذجيّ إلى الدرجة العليا في المحاكاة.",
       },
       {
         title: "الكافل يرى الشارة ويكفل",
-        what: "الكافل لا يرى سبب التنبيه ولا حقول الملفّ؛ يرى درجةً من ثلاث وشهرها. والآن: «موثّق من مصدرين».",
+        what: "الكافل لا يرى سبب التنبيه ولا حقول الملفّ؛ يرى درجةً من ثلاث وشهرها. والآن في المحاكاة: الدرجة العليا من الثلاث.",
         why: "الثقة بلا كشفٍ لخصوصية الطفلة: درجةٌ تكفي للقرار، وتفاصيلها للإدارة وحدها.",
         act: "اكفل سلمى (محاكاة، لا يُخصم شيء).",
         done: "سُجّلت كفالةٌ شهرية محاكاة في جلستك. لم يُخصم شيء.",
@@ -203,7 +204,7 @@ const COPY = defineCopy("components/try/story/TryStory", {
       "Salma is a fictional child. Every action here is simulated in your session only: nothing is charged and no email or notification is sent.",
     audience: {
       sponsor:
-        "You start as a sponsor: the file has arrived and been verified, so you see what reassures you before and after you sponsor.",
+        "You start as a sponsor in a simulation: a sample file has passed the simulated checks, so you see what reassures a sponsor before and after they sponsor.",
       partner:
         "You start as a country team: a suspicious change waits to be settled, and whoever uploaded it can't settle it. Then you see its effect for the sponsor and the administration.",
       admin:
@@ -248,11 +249,11 @@ const COPY = defineCopy("components/try/story/TryStory", {
         what: "The first supervisor uploaded the change, so they can't settle it. A second supervisor takes it, keeps the original date and closes the alert.",
         why: "Four eyes, not two: nobody uploads a change and then approves it themselves.",
         act: "Try settling as the first supervisor, then switch to the second and settle the conflict and the alert.",
-        done: "A second supervisor settled the change, and the file is verified by two sources again.",
+        done: "A second supervisor settled the change, and the sample file is back at the top level in the simulation.",
       },
       {
         title: "The sponsor sees the badge and sponsors",
-        what: "The sponsor never sees the alert's reason or the file's fields; they see one of three levels and its month. Now: “Verified by two sources”.",
+        what: "The sponsor never sees the alert's reason or the file's fields; they see one of three levels and its month. Now, in the simulation: the top of the three levels.",
         why: "Trust without exposing the child: a level is enough to decide, and the details stay with the administration.",
         act: "Sponsor Salma (simulated, nothing is charged).",
         done: "A simulated monthly sponsorship was recorded in your session. Nothing was charged.",

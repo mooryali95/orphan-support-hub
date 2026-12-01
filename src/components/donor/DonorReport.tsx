@@ -1,3 +1,4 @@
+import { useDemo } from "@/lib/demo-mode";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Printer } from "lucide-react";
@@ -28,6 +29,7 @@ export const REPORT_COPY = defineCopy("components/donor/DonorReport", {
     total: "مجموع الدعم بلا الملغى",
     pledges: "التعهّدات",
     delivered: "سُلّم موثّقاً",
+    deliveredSample: "سُلّم في المحاكاة",
     byKind: "حسب النوع",
     empty: "لا تعهّدات لهذه الجهة بعد.",
     target: "الهدف",
@@ -35,6 +37,7 @@ export const REPORT_COPY = defineCopy("components/donor/DonorReport", {
     amount: "المبلغ",
     delivery: "التسليم",
     documented: (d: string) => `موثّق ${d}`,
+    documentedSample: (d: string) => `سُلّم في المحاكاة ${d}`,
     pending: "لم يُسلَّم بعد",
     noTarget: "هدف عام",
     note: "«موثّق» يعني أن مكتب المنطقة سجّل التسليم ورفع مستنده؛ والمستند محفوظ في المنصّة ويُطلب للاطّلاع، ولا يمرّ بمراجعةٍ مستقلّة قبل وسمه. المبالغ بعملة كل تعهّد، ولا تُجمع عملتان في رقم واحد. لا يحمل هذا التقرير أسماء الأطفال الحقيقية ولا صورهم.",
@@ -52,6 +55,7 @@ export const REPORT_COPY = defineCopy("components/donor/DonorReport", {
     total: "Total support, excluding cancelled",
     pledges: "Pledges",
     delivered: "Delivered and documented",
+    deliveredSample: "Delivered in the simulation",
     byKind: "By kind",
     empty: "This entity has no pledges yet.",
     target: "Target",
@@ -59,6 +63,7 @@ export const REPORT_COPY = defineCopy("components/donor/DonorReport", {
     amount: "Amount",
     delivery: "Delivery",
     documented: (d: string) => `Documented ${d}`,
+    documentedSample: (d: string) => `Delivered in the simulation ${d}`,
     pending: "Not delivered yet",
     noTarget: "General target",
     note: '"Documented" means the regional office recorded the delivery and uploaded its document; the document is kept on the platform and available on request, and is not independently reviewed before it is marked. Amounts are in each pledge\'s currency, and two currencies are never added into one figure. This report carries no real child names or photos.',
@@ -85,6 +90,7 @@ export function DonorReport({
   const locale = useLocale();
   const brand = brandFor(locale);
   const labels = useWorkspaceLabels();
+  const demo = useDemo();
   const fetchDash = useDataFn("donor.dashboard", getDonorDashboard);
   const fetchPledges = useDataFn("donor.pledges", getDonorPledges);
   const dashQ = useQuery({
@@ -148,7 +154,7 @@ export function DonorReport({
             [
               [c.total, total],
               [c.pledges, String(pledges.length)],
-              [c.delivered, String(delivered)],
+              [demo ? c.deliveredSample : c.delivered, String(delivered)],
             ] as const
           ).map(([l, v]) => (
             <div key={l} className="rounded-xl border border-border p-4">
@@ -192,7 +198,9 @@ export function DonorReport({
                     <td className="py-2 tabular-nums">{formatMoney(p.amount, p.currency)}</td>
                     <td className="py-2">
                       {p.delivered_at
-                        ? c.documented(formatDate(p.delivered_at, locale))
+                        ? (demo ? c.documentedSample : c.documented)(
+                            formatDate(p.delivered_at, locale),
+                          )
                         : c.pending}
                     </td>
                   </tr>
