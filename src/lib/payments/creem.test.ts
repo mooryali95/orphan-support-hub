@@ -180,6 +180,21 @@ describe("parseEvent", () => {
     expect(refund.providerPaymentId).toBe("ord_9");
     expect(dispute.providerPaymentId).toBe("ord_8");
   });
+
+  it("الردّ يحمل مبلغه نفسه (الجزئيّ لا يُلغي)، وبلا مبلغٍ يبقى null", () => {
+    const partial = creemProvider.parseEvent(
+      JSON.stringify({
+        id: "e5",
+        eventType: "refund.created",
+        object: { id: "ref_2", refund_amount: 750, transaction: { id: "ord_9", amount: 2000 } },
+      }),
+    );
+    const bare = creemProvider.parseEvent(
+      JSON.stringify({ id: "e6", eventType: "refund.created", object: { id: "ref_3" } }),
+    );
+    expect(partial.refundedAmount).toBe(7.5);
+    expect(bare.refundedAmount).toBeNull();
+  });
 });
 
 describe("createCheckout", () => {

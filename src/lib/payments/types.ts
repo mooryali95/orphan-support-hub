@@ -67,6 +67,8 @@ export type PaymentEvent = {
   providerSubscriptionId: string | null;
   amount: number | null;
   currency: string | null;
+  /** مبلغ الردّ في `payment.refunded` (الوحدة الكبرى)؛ null = غير معروف فيُعدّ كاملاً. */
+  refundedAmount?: number | null;
   failureReason: string | null;
   /** التوقيت كما يذكره المزوّد، أو null فيُستخدم وقت الاستقبال. */
   occurredAt: string | null;

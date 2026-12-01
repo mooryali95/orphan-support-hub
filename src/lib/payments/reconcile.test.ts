@@ -114,6 +114,42 @@ describe("المطابقة الدورية", () => {
     expect(r.transitions.cancelled).toBe(1);
   });
 
+  it("يحذف حسابات الضيف غير المؤكَّدة التي تختارها القاعدة، وفشل واحدٍ لا يوقف غيره", async () => {
+    const { p } = provider();
+    const calls: Array<{ fn: string; args?: Record<string, unknown> }> = [];
+    const d: ReconcileDb = {
+      rpc: async (fn, args) => {
+        calls.push({ fn, ...(args ? { args } : {}) });
+        if (fn === "guest_stale_claim_users") return { data: ["u1", "u2", "u3"], error: null };
+        if (fn === "apply_due_sponsorship_transitions")
+          return { data: { cancelled: 0, resumed: 0 }, error: null };
+        if (fn === "provider_cancellations_due") return { data: [], error: null };
+        return { data: 0, error: null };
+      },
+    };
+    const deleted: string[] = [];
+    const r = await runMoneyReconcile(d, p, {
+      deleteAuthUser: async (id) => {
+        if (id === "u2") throw new Error("nope");
+        deleted.push(id);
+      },
+    });
+    expect(deleted).toEqual(["u1", "u3"]);
+    expect(r.guestUsers).toEqual({ removed: 2, failed: 1 });
+    expect(calls.find((c) => c.fn === "guest_stale_claim_users")?.args).toEqual({
+      _older_than: "7 days",
+      _limit: 100,
+    });
+  });
+
+  it("بلا دالّة حذفٍ لا يُسأل عن الحسابات أصلاً", async () => {
+    const { p } = provider();
+    const { d, calls } = db([]);
+    const r = await runMoneyReconcile(d, p);
+    expect(calls.some((c) => c.fn === "guest_stale_claim_users")).toBe(false);
+    expect(r.guestUsers).toEqual({ removed: 0, failed: 0 });
+  });
+
   it("خطأ القاعدة يُرفع ولا يُبتلع", async () => {
     const { p } = provider();
     const { d } = db([], "send_due_exit_followups");

@@ -294,6 +294,8 @@ export const creemProvider: PaymentProvider = {
       providerSubscriptionId,
       amount: fromCents(order?.["amount"]),
       currency: typeof order?.["currency"] === "string" ? (order["currency"] as string) : null,
+      // الردّ الجزئيّ لا يُلغي الدعم: مبلغ الردّ نفسه لا مبلغ المعاملة.
+      refundedAmount: kind === "payment.refunded" ? fromCents(payload["refund_amount"]) : null,
       failureReason:
         typeof payload["status"] === "string" && kind === "payment.failed"
           ? (payload["status"] as string)
