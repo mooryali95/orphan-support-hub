@@ -333,33 +333,206 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS — الربط بالمبلغ والعملة المدفوعين';
 
-  -- (٧) بريد الإيصال: مرّةً واحدة، برابط المطالبة، بلا طفل، عبر الطابور
+  -- (٧) بريد الإيصال: مرّةً واحدة عبر الطابور، برابطٍ بلا رمز؛ الرمز يُصكّ عند الإرسال
   UPDATE public.platform_settings SET email_on_hold = false WHERE id;
   _g := public.create_guest_support('in_kind', 'country', 'LK', 24, _cur, 'LK', repeat('0', 64), NULL);
-  _txt := repeat('Ab', 21) || 'c';
-  PERFORM public.record_guest_payment(_g, 'creem', NULL, 'ord_m', NULL, NULL, 'mail@example.test', 24, _cur, now(), _txt);
-  PERFORM public.record_guest_payment(_g, 'creem', NULL, 'ord_m', NULL, NULL, 'mail@example.test', 24, _cur, now(), repeat('Zz', 21) || 'z');
+  PERFORM public.record_guest_payment(_g, 'creem', NULL, 'ord_m', NULL, NULL, 'mail@example.test', 24, _cur, now());
+  PERFORM public.record_guest_payment(_g, 'creem', NULL, 'ord_m', NULL, NULL, 'mail@example.test', 24, _cur, now());
   SELECT count(*) INTO _n FROM public.notifications WHERE entity = 'guest_support' AND entity_id = _g AND user_id IS NULL;
   IF _n <> 1 THEN RAISE EXCEPTION 'FAIL — بريد الإيصال % مرّة', _n; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.notifications WHERE entity_id = _g AND recipient_email = 'mail@example.test'
-                  AND link = '/support/thanks?g=' || _g || '#t=' || _txt) THEN
-    RAISE EXCEPTION 'FAIL — رابط الإيصال';
+                  AND link = '/support/thanks?g=' || _g) THEN
+    RAISE EXCEPTION 'FAIL — رابط الإيصال يحمل غير المتوقَّع';
   END IF;
-  _r := public.public_guest_receipt(_g, encode(sha256(convert_to(_txt, 'UTF8')), 'hex'));
-  IF NOT (_r->>'claimable')::boolean OR NOT (_r->>'receipt_emailed')::boolean THEN
-    RAISE EXCEPTION 'FAIL — رابط البريد لا يفتح الإيصال: %', _r;
+  IF NOT (public.public_guest_receipt(_g, repeat('0', 64))->>'receipt_emailed')::boolean THEN
+    RAISE EXCEPTION 'FAIL — الإيصال لا يذكر البريد';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.claim_email_batch(100, 300, 5) b
-                  WHERE b.recipient = 'mail@example.test' AND b.unsubscribe_token IS NULL) THEN
-    RAISE EXCEPTION 'FAIL — الطابور لا يُخرج بريد الإيصال';
+  CREATE TEMP TABLE _batch ON COMMIT DROP AS SELECT * FROM public.claim_email_batch(100, 300, 5);
+  IF NOT EXISTS (SELECT 1 FROM _batch b WHERE b.recipient = 'mail@example.test'
+                  AND b.unsubscribe_token IS NULL AND b.guest_support_id = _g) THEN
+    RAISE EXCEPTION 'FAIL — الطابور لا يُخرج بريد الإيصال بمعرّف الدعم';
   END IF;
+  RAISE NOTICE 'PASS — بريد الإيصال مرّةً واحدة عبر الطابور، برابطٍ بلا رمز';
+END $$;
+
+-- (٨) لا رمز صريح في أيّ جدولٍ بعد الإرسال: المُصرِّف يصكّه ويحفظ تجزئته وحدها
+DO $$
+DECLARE
+  _g UUID; _nid UUID; _r JSONB; _plain TEXT := 'Pl41nT0k3n_' || repeat('x', 32);
+  _hash TEXT; _hit TEXT; _col RECORD; _found BOOLEAN;
+BEGIN
+  _hash := encode(sha256(convert_to(_plain, 'UTF8')), 'hex');
+  SELECT b.id, b.guest_support_id INTO _nid, _g FROM _batch b WHERE b.recipient = 'mail@example.test' LIMIT 1;
+  IF public.guest_receipt_mail_token(gen_random_uuid(), _hash) THEN RAISE EXCEPTION 'FAIL — رمزٌ لإشعارٍ غير موجود'; END IF;
+  IF NOT public.guest_receipt_mail_token(_nid, _hash) THEN RAISE EXCEPTION 'FAIL — لم يُصكّ رمز البريد'; END IF;
+  PERFORM public.mark_email_sent(ARRAY[_nid]);
+  IF public.guest_receipt_mail_token(_nid, repeat('9', 64)) THEN RAISE EXCEPTION 'FAIL — رمزٌ بعد الإرسال'; END IF;
+  _r := public.public_guest_receipt(_g, _hash);
+  IF NOT (_r->>'claimable')::boolean THEN RAISE EXCEPTION 'FAIL — رمز البريد لا يفتح الإيصال: %', _r; END IF;
+  -- مسحٌ لكلّ عمودٍ نصّيّ في public وauth: لا يظهر الرمز الصريح في أيّ صفّ.
+  FOR _col IN
+    SELECT c.table_schema, c.table_name, c.column_name FROM information_schema.columns c
+      JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+     WHERE c.table_schema IN ('public', 'auth') AND t.table_type = 'BASE TABLE'
+       AND c.data_type IN ('text', 'character varying', 'jsonb', 'json')
+  LOOP
+    EXECUTE format('SELECT EXISTS (SELECT 1 FROM %I.%I WHERE %I::text LIKE %L)',
+                   _col.table_schema, _col.table_name, _col.column_name, '%' || _plain || '%')
+      INTO _found;
+    IF _found THEN RAISE EXCEPTION 'FAIL — الرمز الصريح في %.%.%', _col.table_schema, _col.table_name, _col.column_name; END IF;
+  END LOOP;
   UPDATE public.platform_settings SET email_on_hold = true WHERE id;
-  _g := public.create_guest_support('in_kind', 'country', 'LK', 24, _cur, 'LK', repeat('c', 63) || 'd', NULL);
-  PERFORM public.record_guest_payment(_g, 'creem', NULL, 'ord_m2', NULL, NULL, 'mail@example.test', 24, _cur, now(), repeat('Qq', 21) || 'q');
-  IF (public.public_guest_receipt(_g, repeat('c', 63) || 'd')->>'receipt_emailed')::boolean THEN
-    RAISE EXCEPTION 'FAIL — الإيصال يَعِد ببريدٍ محجوب';
+  RAISE NOTICE 'PASS — لا رمز صريح في أيّ جدولٍ بعد الإرسال، والتجزئة تفتح الإيصال';
+END $$;
+
+-- (٩) الحصّة تُردّ عند فشل الإرسال، وإلغاءٌ قبل نجاحٍ متأخّر لا يُبطل رمز المتصفّح
+DO $$
+DECLARE _g UUID; _r JSONB; _i INTEGER; _cur TEXT := public.unified_currency(); _h TEXT := repeat('a1', 32);
+BEGIN
+  _g := public.create_guest_support('in_kind', 'country', 'LK', 20, _cur, 'LK', _h, NULL);
+  PERFORM public.record_guest_payment(_g, NULL, NULL, 'ord_q', NULL, NULL, 'quota@example.test', 20, _cur, now());
+  FOR _i IN 1..5 LOOP
+    _r := public.guest_claim_begin(_h);
+    IF _r->>'code' <> 'ok' OR _r->>'send_id' IS NULL THEN RAISE EXCEPTION 'FAIL — حجز الإرسال %: %', _i, _r; END IF;
+    IF NOT public.guest_claim_send_failed(_h, (_r->>'send_id')::uuid) THEN RAISE EXCEPTION 'FAIL — لم تُردّ الحصّة'; END IF;
+  END LOOP;
+  IF (SELECT count(*) FROM public.guest_claim_sends WHERE token_hash = _h) <> 0 THEN
+    RAISE EXCEPTION 'FAIL — إرسالٌ فاشل حُسب على الحدّ';
   END IF;
-  RAISE NOTICE 'PASS — بريد الإيصال مرّةً واحدة عبر الطابور، ولا وعد ببريدٍ محجوب';
+  IF public.guest_claim_begin(_h)->>'code' <> 'ok' THEN RAISE EXCEPTION 'FAIL — فشل الإرسال استنفد الحدّ'; END IF;
+  RAISE NOTICE 'PASS — لا يُحسب على الحدّ إلا إرسالٌ نجح';
+
+  _h := repeat('b2', 32);
+  _g := public.create_guest_support('in_kind', 'country', 'LK', 21, _cur, 'LK', _h, NULL);
+  PERFORM public.attach_guest_checkout(_g, 'creem', 'ch_late');
+  _r := public.mark_guest_payment(_g, 'cancelled');
+  IF _r->>'outcome' <> 'applied' THEN RAISE EXCEPTION 'FAIL — إلغاء المزوّد: %', _r; END IF;
+  -- حتى لو أبطله مسارٌ قديم، يعود صالحاً مع النجاح المتأخّر.
+  UPDATE public.guest_claim_tokens SET used_at = now() WHERE token_hash = _h;
+  _r := public.record_guest_payment(_g, 'creem', 'ch_late', 'ord_late', NULL, NULL, 'late@example.test', 21, _cur, now());
+  IF _r->>'outcome' <> 'recorded_late' THEN RAISE EXCEPTION 'FAIL — نجاحٌ متأخّر: %', _r; END IF;
+  IF NOT (public.public_guest_receipt(_g, _h)->>'claimable')::boolean
+     OR public.guest_claim_begin(_h)->>'code' <> 'ok' THEN
+    RAISE EXCEPTION 'FAIL — رمز المتصفّح بقي مستعملاً بعد نجاحٍ متأخّر';
+  END IF;
+  RAISE NOTICE 'PASS — إلغاءٌ قبل نجاحٍ متأخّر يترك رمز المتصفّح صالحاً';
+END $$;
+
+-- (١٠) الردّ الجزئيّ لا يُلغي، والكامل يُلغي، والمنازعة المكسوبة تعود؛ وطابور الإدارة يرى كلّ ذلك
+INSERT INTO public.user_roles (user_id, role) VALUES ('a7a00000-0000-4000-8000-000000000010', 'admin')
+  ON CONFLICT DO NOTHING;
+DO $$
+DECLARE _g UUID; _g2 UUID; _r JSONB; _q JSONB; _ok BOOLEAN; _cur TEXT := public.unified_currency();
+BEGIN
+  _g := public.create_guest_support('in_kind', 'country', 'LK', 40, _cur, 'LK', repeat('c3', 32), NULL);
+  PERFORM public.record_guest_payment(_g, 'creem', NULL, 'ord_pr', NULL, NULL, 'payer@example.test', 40, _cur, now());
+  SET LOCAL ROLE authenticated;
+  SET LOCAL request.jwt.claims = '{"sub":"a7a00000-0000-4000-8000-000000000001","role":"authenticated"}';
+  _r := public.claim_guest_support(repeat('c3', 32));
+  RESET ROLE;
+  IF NOT (_r->>'ok')::boolean THEN RAISE EXCEPTION 'FAIL — ربطٌ للردّ الجزئيّ: %', _r; END IF;
+  _r := public.mark_guest_payment(_g, 'refunded', 15);
+  IF _r->>'outcome' <> 'partial_refund'
+     OR (SELECT g.status || '/' || p.status || '/' || g.refunded_amount FROM public.guest_supports g
+           JOIN public.support_pledges p ON p.id = g.pledge_id WHERE g.id = _g) <> 'claimed/fulfilled/15.00' THEN
+    RAISE EXCEPTION 'FAIL — ردٌّ جزئيّ ألغى الدعم: %', _r;
+  END IF;
+  _r := public.mark_guest_payment(_g, 'refunded', 25);
+  IF _r->>'outcome' <> 'applied'
+     OR (SELECT g.status || '/' || p.status || '/' || g.refunded_amount FROM public.guest_supports g
+           JOIN public.support_pledges p ON p.id = g.pledge_id WHERE g.id = _g) <> 'refunded/cancelled/40.00' THEN
+    RAISE EXCEPTION 'FAIL — ما اكتمل ردّه لم يُلغَ: %', _r;
+  END IF;
+
+  -- المنازعة المكسوبة: غير المربوط يعود مدفوعاً بربطٍ ممكن، والمربوط يستعيد تعهّده
+  _g2 := public.create_guest_support('in_kind', 'country', 'LK', 30, _cur, 'LK', repeat('d4', 32), NULL);
+  PERFORM public.record_guest_payment(_g2, 'creem', NULL, 'ord_dw', NULL, NULL, 'payer@example.test', 30, _cur, now());
+  PERFORM public.mark_guest_payment(_g2, 'disputed');
+  IF (public.public_guest_receipt(_g2, repeat('d4', 32))->>'claimable')::boolean THEN
+    RAISE EXCEPTION 'FAIL — منازَعٌ قابلٌ للربط';
+  END IF;
+  _r := public.mark_guest_payment(_g2, 'dispute_won');
+  IF _r->>'status' <> 'paid' OR NOT (public.public_guest_receipt(_g2, repeat('d4', 32))->>'claimable')::boolean THEN
+    RAISE EXCEPTION 'FAIL — منازعةٌ مكسوبة لم تُعِد الدفع: %', _r;
+  END IF;
+
+  -- طابور الإدارة: للمشرف وحده، ويرى المراجعة والمردود والمنازَع، ويُقرّ بملاحظة
+  _ok := false;
+  BEGIN
+    SET LOCAL ROLE authenticated;
+    SET LOCAL request.jwt.claims = '{"sub":"a7a00000-0000-4000-8000-000000000001","role":"authenticated"}';
+    PERFORM public.admin_guest_review_queue();
+  EXCEPTION WHEN insufficient_privilege THEN _ok := true;
+  END;
+  RESET ROLE;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — غير المشرف قرأ طابور الضيوف'; END IF;
+  _ok := false;
+  BEGIN
+    SET LOCAL ROLE anon;
+    PERFORM public.admin_guest_review_queue();
+  EXCEPTION WHEN insufficient_privilege THEN _ok := true;
+  END;
+  RESET ROLE;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — المجهول قرأ طابور الضيوف'; END IF;
+
+  SET LOCAL ROLE authenticated;
+  SET LOCAL request.jwt.claims = '{"sub":"a7a00000-0000-4000-8000-000000000010","role":"authenticated","aal":"aal2"}';
+  _q := public.admin_guest_review_queue();
+  RESET ROLE;
+  IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(_q) e WHERE e->>'id' = _g::text AND e->>'status' = 'refunded')
+     OR NOT EXISTS (SELECT 1 FROM jsonb_array_elements(_q) e WHERE e->>'status' = 'needs_review')
+     OR EXISTS (SELECT 1 FROM jsonb_array_elements(_q) e WHERE e->>'id' = _g2::text)
+     OR EXISTS (SELECT 1 FROM jsonb_array_elements(_q) e WHERE e->>'email_hint' LIKE 'payer@%') THEN
+    RAISE EXCEPTION 'FAIL — طابور الضيوف: %', _q;
+  END IF;
+  PERFORM public.mark_guest_payment(_g2, 'disputed');
+  SET LOCAL ROLE authenticated;
+  SET LOCAL request.jwt.claims = '{"sub":"a7a00000-0000-4000-8000-000000000010","role":"authenticated","aal":"aal2"}';
+  IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(public.admin_guest_review_queue()) e
+                  WHERE e->>'id' = _g2::text AND e->>'status' = 'disputed') THEN
+    RESET ROLE; RAISE EXCEPTION 'FAIL — منازعةٌ لا تظهر للمشرف';
+  END IF;
+  _r := public.admin_guest_review_resolve(_g2, 'dispute_won', 'كسبنا المنازعة لدى Creem');
+  PERFORM public.admin_guest_review_resolve(_g, 'acknowledge', 'رُدّ المبلغ كاملاً للداعم');
+  _q := public.admin_guest_review_queue();
+  RESET ROLE;
+  IF _r->>'status' <> 'paid'
+     OR EXISTS (SELECT 1 FROM jsonb_array_elements(_q) e WHERE e->>'id' IN (_g::text, _g2::text)) THEN
+    RAISE EXCEPTION 'FAIL — الإقرار لم يُخرج البند: % %', _r, _q;
+  END IF;
+  RAISE NOTICE 'PASS — الردّ الجزئيّ لا يُلغي، والمنازعة المكسوبة تعود، وطابور المشرف لا يُسكت شيئاً';
+END $$;
+
+-- (١١) تنظيف الحسابات غير المؤكَّدة التي أنشأها هذا المسار وحده
+INSERT INTO auth.users (id, email, email_confirmed_at, created_at, last_sign_in_at) VALUES
+  ('a7a00000-0000-4000-8000-000000000020', 'quota@example.test', NULL, now() - interval '8 days', NULL),
+  ('a7a00000-0000-4000-8000-000000000021', 'late@example.test', NULL, now() - interval '3 days', NULL),
+  ('a7a00000-0000-4000-8000-000000000022', 'stranger@example.test', NULL, now() - interval '30 days', NULL);
+DO $$
+DECLARE _ids UUID[];
+BEGIN
+  UPDATE public.guest_claim_sends SET sent_at = now() - interval '8 days' - interval '1 minute'
+   WHERE email = 'quota@example.test';
+  INSERT INTO public.guest_claim_sends (token_hash, email, sent_at)
+  SELECT token_hash, 'late@example.test', now() - interval '3 days' - interval '1 minute'
+    FROM public.guest_claim_tokens WHERE token_hash = repeat('b2', 32);
+  SELECT array_agg(x) INTO _ids FROM public.guest_stale_claim_users() x;
+  IF _ids IS DISTINCT FROM ARRAY['a7a00000-0000-4000-8000-000000000020'::uuid] THEN
+    RAISE EXCEPTION 'FAIL — مرشّحو التنظيف: %', _ids;
+  END IF;
+  -- أيّ أثرٍ آخر يُخرجه: تأكيد، دخول، دور، تعهّد
+  UPDATE auth.users SET last_sign_in_at = now() WHERE id = 'a7a00000-0000-4000-8000-000000000020';
+  IF EXISTS (SELECT 1 FROM public.guest_stale_claim_users()) THEN RAISE EXCEPTION 'FAIL — حسابٌ دخل صار مرشّحاً'; END IF;
+  UPDATE auth.users SET last_sign_in_at = NULL WHERE id = 'a7a00000-0000-4000-8000-000000000020';
+  INSERT INTO public.user_roles (user_id, role) VALUES ('a7a00000-0000-4000-8000-000000000020', 'admin');
+  IF EXISTS (SELECT 1 FROM public.guest_stale_claim_users()) THEN RAISE EXCEPTION 'FAIL — حسابٌ بدورٍ صار مرشّحاً'; END IF;
+  DELETE FROM public.user_roles WHERE user_id = 'a7a00000-0000-4000-8000-000000000020' AND role = 'admin';
+  -- المهلة لا تقلّ عن سبعة أيام: 'late' (٣ أيام) لا يظهر ولو طُلبت مهلةٌ أقصر
+  IF EXISTS (SELECT 1 FROM public.guest_stale_claim_users(interval '1 day') x
+              WHERE x = 'a7a00000-0000-4000-8000-000000000021') THEN
+    RAISE EXCEPTION 'FAIL — مهلةٌ أقصر من سبعة أيام';
+  END IF;
+  RAISE NOTICE 'PASS — التنظيف يقتصر على حساباتٍ غير مؤكَّدة أنشأها هذا المسار بلا أيّ أثر';
 END $$;
 DO $$ BEGIN RAISE NOTICE '── جميع فحوص الدعم بلا حساب اجتازت ──'; END $$;
 ROLLBACK;
