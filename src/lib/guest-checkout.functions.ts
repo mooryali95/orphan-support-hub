@@ -227,6 +227,7 @@ const CLAIM_MESSAGES: Record<string, string> = {
   sign_in_required: "لهذا البريد حسابٌ على المنصّة. ادخل إليه أوّلاً ثم اربط دعمك.",
   bad_code: "الرمز غير صحيح أو انتهت صلاحيته.",
   send_failed: "تعذّر إرسال الرمز. حاول بعد قليل.",
+  verify_unavailable: "تعذّر التحقّق من الرمز الآن. حاول بعد قليل؛ لم تُحسب عليك محاولة.",
   rate_limited: RATE_LIMITED,
 };
 
@@ -257,7 +258,13 @@ async function claimFlowDeps(): Promise<ClaimFlowDeps> {
           ? { access_token: data.session.access_token, refresh_token: data.session.refresh_token }
           : null,
         userId: data.user?.id ?? null,
-        error: error?.message ?? null,
+        error: error
+          ? {
+              code: (error as { code?: string }).code,
+              status: (error as { status?: number }).status,
+              message: error.message,
+            }
+          : null,
       };
     },
     revoke: async (accessToken: string) => {

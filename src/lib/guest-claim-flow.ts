@@ -12,7 +12,29 @@
  *
  * والحدود: ثلاثة إرسالاتٍ لكلّ رمزٍ في الساعة وخمسةٌ لكلّ بريدٍ في اليوم (القاعدة)،
  * وحدّ العنوان قبلها (`claim`)، وكلّ رمزٍ خاطئ محاولةٌ على رمز المطالبة: خمسٌ ثم يُقفل.
+ * والإرسال يُحجز قبل المزوّد ويُردّ إن فشل (`guest_claim_send_failed`)، ولا يُحسب على
+ * رمز المطالبة إلا رمز دخولٍ خاطئ أو منتهٍ؛ حدّ معدّل المزوّد وأخطاء الشبكة لا تُقفل شيئاً.
  */
+
+/** خطأ التحقّق كما يعيده Supabase Auth (AuthApiError أو خطأ الشبكة). */
+export type OtpError = { code?: string | undefined; status?: number | undefined; message: string };
+
+/** رموز Supabase التي تعني أن الرمز المُدخل نفسه خاطئ أو منتهٍ. */
+const BAD_CODE_CODES = new Set(["otp_expired", "invalid_credentials", "invalid_otp"]);
+
+/**
+ * `bad_code`: الرمز خاطئ أو منتهٍ فيُحسب محاولة. `unavailable`: حدّ معدّل المزوّد،
+ * أو خطأ شبكة أو خادم، أو ما لا نعرفه — لا يُحسب، فلا يُقفل الرابطَ عطلٌ عند غيرنا.
+ */
+export function classifyOtpError(error: OtpError): "bad_code" | "unavailable" {
+  const status = error.status ?? 0;
+  if (status === 429 || status === 0 || status >= 500) return "unavailable";
+  if (error.code && BAD_CODE_CODES.has(error.code)) return "bad_code";
+  if (!error.code && (status === 401 || status === 403) && /expired|invalid/i.test(error.message)) {
+    return "bad_code";
+  }
+  return "unavailable";
+}
 
 export type FlowRpc = (
   fn: string,
@@ -29,7 +51,7 @@ export type ClaimFlowDeps = {
   ) => Promise<{
     session: { access_token: string; refresh_token: string } | null;
     userId: string | null;
-    error: string | null;
+    error: OtpError | null;
   }>;
   /** يُبطل جلسةً صدرت ثم رُفضت، فلا تبقى صالحةً في أيّ مكان. */
   revoke: (accessToken: string) => Promise<void>;
@@ -40,7 +62,12 @@ export type BeginResult =
 
 export async function beginClaimSend(deps: ClaimFlowDeps, tokenHash: string): Promise<BeginResult> {
   const res = await deps.rpc("guest_claim_begin", { _token_hash: tokenHash });
-  const out = (res.data ?? null) as { code?: string; email?: string; email_hint?: string } | null;
+  const out = (res.data ?? null) as {
+    code?: string;
+    email?: string;
+    email_hint?: string;
+    send_id?: string;
+  } | null;
   if (res.error || !out?.code) return { ok: false, code: "invalid" };
   if (out.code !== "ok" || !out.email) {
     return {
@@ -50,7 +77,13 @@ export async function beginClaimSend(deps: ClaimFlowDeps, tokenHash: string): Pr
     };
   }
   const sent = await deps.sendOtp(out.email);
-  if (sent.error) return { ok: false, code: "send_failed" };
+  if (sent.error) {
+    // الحصّة لا تُحسب على إرسالٍ لم يصل إلى المزوّد.
+    if (out.send_id) {
+      await deps.rpc("guest_claim_send_failed", { _token_hash: tokenHash, _send: out.send_id });
+    }
+    return { ok: false, code: "send_failed" };
+  }
   return { ok: true, emailHint: out.email_hint ?? null };
 }
 
@@ -70,7 +103,11 @@ export async function verifyClaimCode(
 
   const verified = await deps.verifyOtp(t.email, code);
   if (verified.error || !verified.session || !verified.userId) {
-    // الرمز الخاطئ يُحسب على رمز المطالبة: خمسٌ ثم يُقفل.
+    // حدّ معدّل المزوّد أو عطل الشبكة لا يُحسب محاولةً: الرمز لم يُفحص أصلاً.
+    if (!verified.error || classifyOtpError(verified.error) !== "bad_code") {
+      return { ok: false, code: "verify_unavailable" };
+    }
+    // الرمز الخاطئ أو المنتهي يُحسب على رمز المطالبة: خمسٌ ثم يُقفل.
     const bad = await deps.rpc("guest_claim_bad_code", { _token_hash: tokenHash });
     const attempts = Number(bad.data ?? 0);
     return { ok: false, code: attempts >= 5 ? "locked" : "bad_code" };
