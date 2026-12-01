@@ -31,8 +31,9 @@ const COPY = defineCopy("routes/support.thanks", {
   ar: {
     thanks: "وصل دعمك، جزاك الله خيراً.",
     confirming: "نؤكّد دفعتك…",
-    slow: "يتأخّر التأكيد أحياناً. يصلك إيصال الدفع على بريدك، ويمكنك تحديث هذه الصفحة بعد قليل.",
-    noToken: "يصلك إيصال الدفع على بريدك من صفحة الدفع.",
+    slow: "يتأخّر التأكيد أحياناً. أبقِ هذه الصفحة مفتوحة وحدّثها بعد قليل.",
+    noToken:
+      "يظهر الإيصال هنا برابطه الخاصّ وحده: من نافذة الدفع نفسها، أو من رابط بريد الإيصال إن وصلك.",
     amount: "المبلغ",
     place: "الوجهة",
     kind: "نوع الدعم",
@@ -42,7 +43,14 @@ const COPY = defineCopy("routes/support.thanks", {
     sendCode: (to: string) => `أرسل رمز الدخول إلى ${to}`,
     noPassword: "لا حاجة لكلمة مرور.",
     later: "لاحقاً",
-    laterNote: "يمكنك العودة إلى هذه الصفحة من هذا المتصفّح لتربط دعمك.",
+    laterEmailed: (to: string) =>
+      `أرسلنا إلى ${to} رابطاً خاصّاً بإيصالك؛ افتحه من أيّ متصفّح خلال 30 يوماً لتربط دعمك.`,
+    laterNoEmail:
+      "البريد موقوفٌ الآن فلن يصلك رابط. اربط دعمك من هذه النافذة قبل إغلاقها، فالرابط لا يُحفظ إلا فيها.",
+    signInTitle: (to: string) => `لـ${to} حسابٌ على المنصّة.`,
+    signInLead: "ادخل إلى حسابك كالمعتاد، ثم تعود هنا لتربط دعمك.",
+    signIn: "ادخل إلى حسابي",
+    needsReview: "نراجع هذه الدفعة لأنها لا تطابق ما بدأته. سنتواصل معك إن لزم.",
     codeLabel: "الرمز الذي وصلك",
     codeSent: (to: string) => `أرسلنا رمزاً إلى ${to}.`,
     verify: "تحقّق واربط دعمي",
@@ -61,8 +69,9 @@ const COPY = defineCopy("routes/support.thanks", {
   en: {
     thanks: "Your support arrived. Thank you.",
     confirming: "Confirming your payment…",
-    slow: "Confirmation sometimes takes a moment. Your payment receipt is on its way by email, and you can refresh this page shortly.",
-    noToken: "Your payment receipt is sent to your email from the checkout page.",
+    slow: "Confirmation sometimes takes a moment. Keep this page open and refresh it shortly.",
+    noToken:
+      "This receipt shows only with its private link: from the checkout tab itself, or from the receipt email link if one arrived.",
     amount: "Amount",
     place: "Destination",
     kind: "Kind of support",
@@ -72,7 +81,15 @@ const COPY = defineCopy("routes/support.thanks", {
     sendCode: (to: string) => `Send a sign-in code to ${to}`,
     noPassword: "No password needed.",
     later: "Later",
-    laterNote: "You can come back to this page from this browser to link your support.",
+    laterEmailed: (to: string) =>
+      `We sent a private link to your receipt to ${to}. Open it in any browser within 30 days to link your support.`,
+    laterNoEmail:
+      "Email is paused right now, so no link will arrive. Link your support from this tab before you close it; the link is kept only here.",
+    signInTitle: (to: string) => `${to} already has an account on the platform.`,
+    signInLead: "Sign in to your account as usual, then come back here to link your support.",
+    signIn: "Sign in to my account",
+    needsReview:
+      "We're reviewing this payment because it doesn't match what you started. We'll contact you if needed.",
     codeLabel: "The code you received",
     codeSent: (to: string) => `We sent a code to ${to}.`,
     verify: "Verify and link my support",
@@ -154,7 +171,7 @@ function GuestThanks() {
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [receipt, setReceipt] = useState<GuestReceipt | null>(null);
   const [slow, setSlow] = useState(false);
-  const [stage, setStage] = useState<"offer" | "code" | "later" | "linked">("offer");
+  const [stage, setStage] = useState<"offer" | "code" | "later" | "linked" | "signin">("offer");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -227,6 +244,7 @@ function GuestThanks() {
     run(async () => {
       if (!token) return;
       const res = await sendCode({ data: { token } });
+      if (!res.ok && res.code === "sign_in_required") return setStage("signin");
       if (!res.ok) return setError(res.error);
       setStage("code");
     });
@@ -235,6 +253,7 @@ function GuestThanks() {
     run(async () => {
       if (!token || !guestId) return;
       const res = await verifyCode({ data: { token, code: code.trim() } });
+      if (!res.ok && res.code === "sign_in_required") return setStage("signin");
       if (!res.ok) return setError(res.error);
       const { supabase } = await import("@/integrations/supabase/client");
       const { error: sessionError } = await supabase.auth.setSession(res.session);
@@ -291,6 +310,7 @@ function GuestThanks() {
       {receipt?.status === "refunded" && <StatusLine text={t.refunded} />}
       {receipt?.status === "cancelled" && <StatusLine text={t.cancelled} />}
       {receipt?.status === "disputed" && <StatusLine text={t.disputed} />}
+      {receipt?.status === "needs_review" && <StatusLine text={t.needsReview} />}
       {receipt?.status === "claimed" && stage !== "linked" && <StatusLine text={t.alreadyLinked} />}
 
       {stage === "linked" && (
@@ -322,6 +342,18 @@ function GuestThanks() {
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {t.linkMine}
             </Button>
+          ) : stage === "signin" ? (
+            <div className="mt-4 space-y-2">
+              <p className="text-sm font-bold leading-6" dir="auto">
+                {t.signInTitle(hint)}
+              </p>
+              <p className="text-sm leading-6 text-muted-foreground">{t.signInLead}</p>
+              <Button asChild size="lg" className="w-full">
+                <Link to="/auth" search={{ redirect: `/support/thanks?g=${guestId ?? ""}` }}>
+                  {t.signIn}
+                </Link>
+              </Button>
+            </div>
           ) : stage === "code" ? (
             <form
               className="mt-4 space-y-3"
@@ -380,7 +412,9 @@ function GuestThanks() {
       )}
 
       {stage === "later" && (
-        <p className="mt-6 text-center text-sm leading-6 text-muted-foreground">{t.laterNote}</p>
+        <p className="mt-6 text-center text-sm leading-6 text-muted-foreground" dir="auto">
+          {receipt?.receipt_emailed ? t.laterEmailed(hint) : t.laterNoEmail}
+        </p>
       )}
 
       {error && (

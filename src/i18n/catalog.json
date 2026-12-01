@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6298,
+ "count": 6303,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -38039,11 +38039,19 @@
    "hash": "8558c430ad77",
    "file": "src/routes/support_.thanks.tsx"
   },
-  "routes/support.thanks.laterNote": {
-   "en": "You can come back to this page from this browser to link your support.",
-   "ar": "يمكنك العودة إلى هذه الصفحة من هذا المتصفّح لتربط دعمك.",
+  "routes/support.thanks.laterEmailed": {
+   "en": "We sent a private link to your receipt to {0}. Open it in any browser within 30 days to link your support.",
+   "ar": "أرسلنا إلى {0} رابطاً خاصّاً بإيصالك؛ افتحه من أيّ متصفّح خلال 30 يوماً لتربط دعمك.",
+   "kind": "template",
+   "params": 1,
+   "hash": "96fe7c276936",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.laterNoEmail": {
+   "en": "Email is paused right now, so no link will arrive. Link your support from this tab before you close it; the link is kept only here.",
+   "ar": "البريد موقوفٌ الآن فلن يصلك رابط. اربط دعمك من هذه النافذة قبل إغلاقها، فالرابط لا يُحفظ إلا فيها.",
    "kind": "text",
-   "hash": "b30c021afc59",
+   "hash": "87bd00262925",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.linkMine": {
@@ -38060,6 +38068,13 @@
    "hash": "45181fdcf771",
    "file": "src/routes/support_.thanks.tsx"
   },
+  "routes/support.thanks.needsReview": {
+   "en": "We're reviewing this payment because it doesn't match what you started. We'll contact you if needed.",
+   "ar": "نراجع هذه الدفعة لأنها لا تطابق ما بدأته. سنتواصل معك إن لزم.",
+   "kind": "text",
+   "hash": "43f0a713dbf7",
+   "file": "src/routes/support_.thanks.tsx"
+  },
   "routes/support.thanks.noPassword": {
    "en": "No password needed.",
    "ar": "لا حاجة لكلمة مرور.",
@@ -38068,10 +38083,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.noToken": {
-   "en": "Your payment receipt is sent to your email from the checkout page.",
-   "ar": "يصلك إيصال الدفع على بريدك من صفحة الدفع.",
+   "en": "This receipt shows only with its private link: from the checkout tab itself, or from the receipt email link if one arrived.",
+   "ar": "يظهر الإيصال هنا برابطه الخاصّ وحده: من نافذة الدفع نفسها، أو من رابط بريد الإيصال إن وصلك.",
    "kind": "text",
-   "hash": "964a239def8b",
+   "hash": "1b9a415f49e2",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.place": {
@@ -38118,11 +38133,33 @@
    "hash": "a5f2438d535c",
    "file": "src/routes/support_.thanks.tsx"
   },
-  "routes/support.thanks.slow": {
-   "en": "Confirmation sometimes takes a moment. Your payment receipt is on its way by email, and you can refresh this page shortly.",
-   "ar": "يتأخّر التأكيد أحياناً. يصلك إيصال الدفع على بريدك، ويمكنك تحديث هذه الصفحة بعد قليل.",
+  "routes/support.thanks.signIn": {
+   "en": "Sign in to my account",
+   "ar": "ادخل إلى حسابي",
    "kind": "text",
-   "hash": "94824752e48b",
+   "hash": "e2d23443dfbb",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.signInLead": {
+   "en": "Sign in to your account as usual, then come back here to link your support.",
+   "ar": "ادخل إلى حسابك كالمعتاد، ثم تعود هنا لتربط دعمك.",
+   "kind": "text",
+   "hash": "831568c29ba5",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.signInTitle": {
+   "en": "{0} already has an account on the platform.",
+   "ar": "لـ{0} حسابٌ على المنصّة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "57c7613c1ec9",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.slow": {
+   "en": "Confirmation sometimes takes a moment. Keep this page open and refresh it shortly.",
+   "ar": "يتأخّر التأكيد أحياناً. أبقِ هذه الصفحة مفتوحة وحدّثها بعد قليل.",
+   "kind": "text",
+   "hash": "dfb2d0b758f0",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.thanks": {
