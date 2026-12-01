@@ -107,7 +107,8 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/safeguarding-verification.sql \
               supabase/tests/guest-checkout-verification.sql \
               supabase/tests/guest-reminders-verification.sql \
-              supabase/tests/payment-routing-verification.sql; do
+              supabase/tests/payment-routing-verification.sql \
+              supabase/tests/payment-routing-enforcement-verification.sql; do
   echo "▸ $(basename "$suite")"
   # ROLLBACK في نهاية كل مجموعة، فلا تتسرّب حالة بينها.
   if out=$("${PSQL[@]}" -f "$suite" 2>&1); then
