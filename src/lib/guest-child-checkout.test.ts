@@ -28,3 +28,15 @@ describe("كفالة الضيف الشهرية: رسائل البدء", () => {
     expect(NO_RECURRING_ROUTE).not.toMatch(/تحويل/);
   });
 });
+
+describe("كفالة الضيف الشهرية: إغلاقٌ آمن عند تعذّر ربط الدفع", () => {
+  it("لا يسلّم رابط الدفع إن لم يُخزَّن المزوّد والمسار على الدعم", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("./payments.functions.ts", import.meta.url), "utf8");
+    const at = src.indexOf('logServerError("guest_child_checkout.attach"');
+    expect(at).toBeGreaterThan(0);
+    const after = src.slice(at, at + 400);
+    expect(after).toMatch(/return \{ ok: false, error: GUEST_CHILD_START_FAILED \}/);
+    expect(after.indexOf("return { ok: false")).toBeLessThan(after.indexOf("checkoutUrl"));
+  });
+});

@@ -146,6 +146,7 @@ describe("المطابقة الدورية", () => {
       "guest_enqueue_reminders",
       "guest_enqueue_monthly_reminders",
       "guest_subscription_stops_due",
+      "guest_release_lapsed_resumes",
     ]);
     expect(r.transitions.cancelled).toBe(1);
   });

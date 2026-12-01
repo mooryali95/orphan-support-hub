@@ -73,14 +73,15 @@ const COPY = defineCopy("routes/support.thanks", {
     deadline: (date: string) => `سجّل قبل ${date} ليبقى الحجز وتستمرّ الكفالة.`,
     monthlyClaimTitle: "سجّل الآن لتتعرّف على من تكفله وتصلك تقاريره",
     monthlyReview:
-      "لم يعد هذا الطفل متاحاً حين وصلت دفعتك، ولم نحصّل منك شيئاً بعدها. سنتواصل معك على بريدك لتختار طفلاً آخر في البلد نفسه أو استرداداً كاملاً.",
+      "لم يعد هذا الطفل متاحاً حين وصلت دفعتك، ولم نحصّل منك شيئاً بعدها. فريقنا يراجع دفعتك يدوياً، ويمكنك أن تطلب منه استرداداً كاملاً.",
     cancelMonthly: "ألغِ الكفالة الشهرية",
     cancelConfirm: "تأكيد الإلغاء",
-    cancelNote: "يبقى الشهر الأوّل دعماً للطفل، ولا نحصّل بعده شيئاً.",
-    cancelledMonthly: "ألغينا الكفالة الشهرية. لن نحصّل شيئاً بعد الشهر الأوّل.",
+    cancelNote: "يبقى الشهر الأوّل دعماً لبلد الطفل، ولا نحصّل بعده شيئاً.",
+    cancelledMonthly:
+      "ألغينا الكفالة الشهرية. يبقى الشهر الأوّل دعماً لبلد الطفل، ولن نحصّل شيئاً بعده.",
     linkedChild: "ربطنا الكفالة بحسابك. تجد الطفل الآن في حسابك.",
     linkedResume:
-      "ربطنا الكفالة بحسابك. أوقفنا التحصيل حين انتهت المهلة، فاستئنافها يحتاج موافقتك من حسابك.",
+      "ربطنا الكفالة بحسابك. أوقفنا التحصيل حين انتهت المهلة، ولن نحصّل شيئاً دون موافقتك. نحفظ الطفل لك حتى نهاية مدّة الحجز، ثم يعود متاحاً للكفالة.",
     linkedGeneral:
       "انتهى الحجز قبل التسجيل، فربطنا دفعتك دعماً لبلد الطفل. يمكنك اختيار طفلٍ تكفله من حسابك.",
   },
@@ -131,15 +132,16 @@ const COPY = defineCopy("routes/support.thanks", {
       `Sign up before ${date} to keep the reservation and the sponsorship.`,
     monthlyClaimTitle: "Sign up now to meet who you sponsor and get their reports",
     monthlyReview:
-      "This child was no longer available when your payment arrived, and nothing more was charged. We will email you so you can choose another child in the same country or a full refund.",
+      "This child was no longer available when your payment arrived, and nothing more was charged. Our team is reviewing your payment by hand, and you can ask it for a full refund.",
     cancelMonthly: "Cancel the monthly sponsorship",
     cancelConfirm: "Confirm cancellation",
-    cancelNote: "The first month stays as support for the child, and nothing is charged after it.",
+    cancelNote:
+      "The first month stays as support for the child's country, and nothing is charged after it.",
     cancelledMonthly:
-      "We cancelled the monthly sponsorship. Nothing is charged after the first month.",
+      "We cancelled the monthly sponsorship. The first month stays as support for the child's country, and nothing is charged after it.",
     linkedChild: "Your sponsorship is linked to your account. You can now meet the child there.",
     linkedResume:
-      "Your sponsorship is linked to your account. We stopped charging when the window ended, so resuming needs your consent from your account.",
+      "Your sponsorship is linked to your account. We stopped charging when the window ended and will charge nothing without your consent. We hold the child for you until the reservation ends, then the child becomes available again.",
     linkedGeneral:
       "The reservation ended before you signed up, so your payment is linked as support for the child's country. You can choose a child to sponsor from your account.",
   },

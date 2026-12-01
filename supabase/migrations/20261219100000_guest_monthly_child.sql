@@ -65,6 +65,9 @@ GRANT EXECUTE ON FUNCTION public.guest_child_free(UUID, UUID) TO service_role;
 CREATE OR REPLACE FUNCTION public.block_sponsorship_guest_reserved()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 BEGIN
+  -- قفل صفّ الطفل يُسلسل هذه الإضافة مع `record_guest_payment` (الذي يقفله قبل الحجز)،
+  -- فلا يفوت الفحصَ حجزٌ لم يُثبَّت بعد، ولا يفوت الحجزَ كفالةٌ لم تُثبَّت.
+  PERFORM 1 FROM public.orphans WHERE id = NEW.orphan_id FOR UPDATE;
   IF EXISTS (SELECT 1 FROM public.guest_supports g
               WHERE g.orphan_id = NEW.orphan_id AND g.kind = 'child_monthly'
                 AND g.status = 'paid' AND g.reserved_until > now()
@@ -197,6 +200,20 @@ BEGIN
       RETURN jsonb_build_object('outcome', 'needs_review', 'receipt_no', _g.receipt_no,
                                 'reason', 'charge_before_claim');
     END IF;
+    -- بعد المطالبة بلا كفالةٍ تحمل هذا الاشتراك (دعمٌ عامّ، أو كفالةٌ موقوفة تنتظر
+    -- الاستئناف): مالٌ لا يُسجَّل صامتاً. إلى الطابور، والاشتراك يُوقف.
+    IF NULLIF(_payment_ref, '') IS NOT NULL AND _payment_ref IS DISTINCT FROM _g.provider_payment_id
+       AND _g.claimed_by IS NOT NULL THEN
+      UPDATE public.guest_supports
+         SET review_reason = 'charge_after_claim',
+             charges_count = charges_count + 1,
+             sub_stop_state = CASE WHEN provider_subscription_id IS NULL THEN sub_stop_state
+                                   WHEN sub_stop_state = 'done' THEN 'done' ELSE 'pending' END,
+             reviewed_at = NULL, updated_at = now()
+       WHERE id = _guest;
+      RETURN jsonb_build_object('outcome', 'needs_review', 'receipt_no', _g.receipt_no,
+                                'reason', 'charge_after_claim');
+    END IF;
     RETURN jsonb_build_object('outcome', 'replay', 'receipt_no', _g.receipt_no);
   END IF;
 
@@ -264,7 +281,12 @@ RETURNS UUID LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT g.sponsorship_id FROM public.guest_supports g
    WHERE g.id = _guest AND g.kind = 'child_monthly' AND g.status = 'claimed'
      AND g.sponsorship_id IS NOT NULL
-     AND (_payment_ref IS NULL OR _payment_ref IS DISTINCT FROM g.provider_payment_id);
+     AND (_payment_ref IS NULL OR _payment_ref IS DISTINCT FROM g.provider_payment_id)
+     -- كفالةٌ موقوفة بلا اشتراك (انتظار الاستئناف) لا تستقبل تحصيلاً ولا حالة.
+     AND EXISTS (SELECT 1 FROM public.sponsorships s
+                  WHERE s.id = g.sponsorship_id
+                    AND s.provider_subscription_id IS NOT DISTINCT FROM g.provider_subscription_id
+                    AND s.provider_subscription_id IS NOT NULL);
 $$;
 REVOKE ALL ON FUNCTION public.guest_event_route(UUID, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.guest_event_route(UUID, TEXT) TO service_role;
@@ -279,7 +301,7 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'guest_not_found'; END IF;
   IF _g.kind <> 'child_monthly' THEN RETURN jsonb_build_object('outcome', 'ignored'); END IF;
   -- بعد المطالبة: حالة الاشتراك للكفالة بقواعدها العادية.
-  IF _g.status = 'claimed' AND _g.sponsorship_id IS NOT NULL THEN
+  IF _g.status = 'claimed' AND public.guest_event_route(_guest) IS NOT NULL THEN
     IF _state IN ('paused', 'canceled') THEN
       PERFORM public.record_provider_subscription_state(_g.sponsorship_id,
         CASE _state WHEN 'canceled' THEN 'cancelled' ELSE 'paused' END,
@@ -292,6 +314,9 @@ BEGIN
      SET subscription_status = _state,
          sub_stop_state = CASE WHEN _state IN ('paused', 'canceled') AND sub_stop_state = 'pending'
                                THEN 'done' ELSE sub_stop_state END,
+         -- إلغاءٌ لدى المزوّد قبل المطالبة يفكّ الحجز كما يفكّه إلغاء الضيف.
+         reserved_until = CASE WHEN _state = 'canceled' AND claimed_by IS NULL THEN NULL
+                               ELSE reserved_until END,
          -- تعثّرٌ قبل المطالبة لا يقع (لا تحصيل ثانٍ)؛ إن وصل فإلى الطابور.
          reviewed_at = CASE WHEN _state = 'past_due' THEN NULL ELSE reviewed_at END,
          review_reason = CASE WHEN _state = 'past_due' AND review_reason IS NULL
@@ -321,8 +346,8 @@ BEGIN
   RETURN QUERY
     SELECT g.id, g.provider, g.provider_subscription_id
       FROM public.guest_supports g
+     -- بلا شرط المطالبة: إيقافٌ طُلب يُنفَّذ ولو طالب الضيف بعده (دعمٌ عامّ أو انتظار استئناف).
      WHERE g.sub_stop_state = 'pending' AND g.provider_subscription_id IS NOT NULL
-       AND g.claimed_by IS NULL
      ORDER BY g.updated_at
      LIMIT GREATEST(_limit, 0);
 END $fn$;
@@ -358,7 +383,8 @@ BEGIN
       FROM public.guest_supports g
      WHERE g.kind = 'child_monthly' AND g.status = 'paid' AND g.claimed_by IS NULL
        AND g.payer_email IS NOT NULL
-       AND g.paid_at <= now() - interval '21 days' AND g.claim_deadline > now()
+       AND g.paid_at <= now() - interval '21 days' AND g.paid_at > now() - interval '23 days'
+       AND g.claim_deadline > now()
        AND NOT EXISTS (SELECT 1 FROM public.guest_mail_optouts o WHERE o.email = g.payer_email)
        AND NOT EXISTS (SELECT 1 FROM public.notifications n
                         WHERE n.entity_id = g.id AND n.guest_mail = 'before_second')
@@ -395,6 +421,8 @@ CREATE OR REPLACE FUNCTION public.guest_cancel_monthly(_guest UUID, _token_hash 
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE _g public.guest_supports;
 BEGIN
+  -- عمداً بلا فحص used_at/expires_at: الإلغاء يوقف المال ولا يمنح شيئاً، فيبقى متاحاً
+  -- بأيّ رمزٍ صدر لهذا الدعم (٢٥٦ بت، مخزّنٌ مُجزّأً) حتى يطالب صاحبه.
   IF NOT EXISTS (SELECT 1 FROM public.guest_claim_tokens t
                   WHERE t.token_hash = _token_hash AND t.guest_support_id = _guest) THEN
     RETURN jsonb_build_object('ok', false, 'code', 'invalid');
@@ -527,7 +555,8 @@ BEGIN
                               'receipt_no', _g.receipt_no);
   END IF;
 
-  _active := _g.subscription_status = 'active' AND _g.sub_stop_state IS NULL;
+  _active := _g.subscription_status = 'active' AND _g.sub_stop_state IS NULL
+             AND _g.claim_deadline > now();
   PERFORM set_config('kahatayn.paid_guest_claim', _g.id::text, true);
   INSERT INTO public.sponsorships
     (sponsor_id, orphan_id, type, amount, currency, status,
@@ -535,13 +564,19 @@ BEGIN
   SELECT _uid, _g.orphan_id, 'monthly', _g.paid_amount, _g.paid_currency,
          CASE WHEN _active THEN 'active' ELSE 'paused' END::public.sponsorship_status,
          _g.paid_at, CASE WHEN _active THEN _g.next_charge_at END,
-         _g.provider, _g.provider_subscription_id
+         -- الموقوفة لا تحمل الاشتراك: لا تحصيل عليها دون اشتراكٍ جديد بموافقة صريحة.
+         _g.provider, CASE WHEN _active THEN _g.provider_subscription_id END
   RETURNING id INTO _sp;
   PERFORM set_config('kahatayn.paid_guest_claim', '', true);
 
   UPDATE public.guest_supports
      SET status = 'claimed', claimed_by = _uid, claimed_at = now(), claim_channel = 'email_otp',
-         sponsorship_id = _sp, reserved_until = NULL, updated_at = now()
+         sponsorship_id = _sp, updated_at = now(),
+         -- الموقوفة: الطفل محفوظٌ لها حتى `reserved_until` ثم يُفكّ (`guest_release_lapsed_resumes`).
+         reserved_until = CASE WHEN _active THEN NULL ELSE reserved_until END,
+         sub_stop_state = CASE WHEN _active OR provider_subscription_id IS NULL
+                                    OR COALESCE(subscription_status, 'active') = 'canceled'
+                                    OR sub_stop_state = 'done' THEN sub_stop_state ELSE 'pending' END
    WHERE id = _g.id;
   UPDATE public.guest_claim_tokens SET used_at = now() WHERE guest_support_id = _g.id AND used_at IS NULL;
   PERFORM public.notify(_uid, 'other', 'رُبطت كفالتك بحساب على كهاتين',
@@ -566,7 +601,7 @@ REVOKE ALL ON FUNCTION public.mark_guest_payment_base(UUID, TEXT, NUMERIC) FROM 
 CREATE OR REPLACE FUNCTION public.mark_guest_payment(
   _guest UUID, _status TEXT, _amount NUMERIC DEFAULT NULL, _payment_ref TEXT DEFAULT NULL)
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _sp UUID; _g public.guest_supports;
+DECLARE _sp UUID; _g public.guest_supports; _r JSONB;
 BEGIN
   _sp := public.guest_event_route(_guest, NULLIF(_payment_ref, ''));
   IF _sp IS NOT NULL AND NULLIF(_payment_ref, '') IS NOT NULL AND _status IN ('refunded', 'disputed') THEN
@@ -574,7 +609,161 @@ BEGIN
     PERFORM public.mark_provider_payment(_sp, _g.provider, _payment_ref, NULL, _status);
     RETURN jsonb_build_object('outcome', 'routed', 'sponsorship_id', _sp);
   END IF;
-  RETURN public.mark_guest_payment_base(_guest, _status, _amount);
+  _r := public.mark_guest_payment_base(_guest, _status, _amount);
+  -- ردٌّ كامل أو منازعةٌ للدفعة الأولى بعد المطالبة: الكفالة التي أنشأتها تنتهي،
+  -- واشتراكها يُلغى لدى المزوّد فوراً، ويبقى الدعم في طابور الإدارة.
+  SELECT * INTO _g FROM public.guest_supports WHERE id = _guest FOR UPDATE;
+  IF FOUND AND _g.kind = 'child_monthly' AND _g.sponsorship_id IS NOT NULL
+     AND _g.status IN ('refunded', 'disputed') THEN
+    UPDATE public.sponsorships
+       SET status = 'cancelled', ended_at = COALESCE(ended_at, now()),
+           end_reason = COALESCE(end_reason, 'admin'), paused_until = NULL, next_charge_at = NULL,
+           provider_cancel_state = CASE WHEN provider_subscription_id IS NOT NULL THEN 'pending'
+                                        ELSE provider_cancel_state END,
+           provider_cancel_mode = CASE WHEN provider_subscription_id IS NOT NULL THEN 'immediate'
+                                       ELSE provider_cancel_mode END
+     WHERE id = _g.sponsorship_id AND status IN ('pending_payment', 'active', 'paused');
+    UPDATE public.guest_supports
+       SET reserved_until = NULL, reviewed_at = NULL,
+           review_reason = COALESCE(review_reason, 'first_payment_' || _status || '_after_claim')
+     WHERE id = _guest;
+    RETURN COALESCE(_r, '{}'::jsonb) || jsonb_build_object('sponsorship_ended', _g.sponsorship_id);
+  END IF;
+  RETURN _r;
 END $fn$;
 REVOKE ALL ON FUNCTION public.mark_guest_payment(UUID, TEXT, NUMERIC, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.mark_guest_payment(UUID, TEXT, NUMERIC, TEXT) TO service_role;
+
+-- ---------------------------------------------------------------------
+-- ٩) كفالةٌ موقوفة تنتظر الاستئناف لا تحبس الطفل بلا نهاية
+-- ---------------------------------------------------------------------
+-- مطالبةٌ بعد المهلة تُنشئ كفالةً موقوفة بلا اشتراك (لا تحصيل دون موافقة). إن لم
+-- تُستأنف حتى `reserved_until` تنتهي ويعود الطفل إلى الاقتراحات. يشغّلها المُطابِق.
+CREATE OR REPLACE FUNCTION public.guest_release_lapsed_resumes(_limit INTEGER DEFAULT 100)
+RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _r RECORD; _n INTEGER := 0;
+BEGIN
+  FOR _r IN
+    SELECT g.id AS guest_id, s.id AS sponsorship_id, s.sponsor_id
+      FROM public.guest_supports g
+      JOIN public.sponsorships s ON s.id = g.sponsorship_id
+     WHERE g.kind = 'child_monthly' AND g.status = 'claimed'
+       AND g.reserved_until IS NOT NULL AND g.reserved_until <= now()
+       AND s.status = 'paused' AND s.provider_subscription_id IS NULL AND s.paused_until IS NULL
+     ORDER BY g.reserved_until
+     LIMIT GREATEST(_limit, 0)
+     FOR UPDATE OF g, s SKIP LOCKED
+  LOOP
+    UPDATE public.sponsorships
+       SET status = 'cancelled', ended_at = now(), end_reason = COALESCE(end_reason, 'provider_cancelled')
+     WHERE id = _r.sponsorship_id;
+    UPDATE public.guest_supports SET reserved_until = NULL, updated_at = now() WHERE id = _r.guest_id;
+    PERFORM public.notify(_r.sponsor_id, 'other', 'انتهت مدّة حفظ الطفل لك',
+      'لم تُستأنف الكفالة الشهرية قبل نهاية المدّة، فعاد الطفل متاحاً للكفالة. أوّل شهرٍ دفعته يبقى دعماً له.',
+      '/dashboard', 'sponsorship', _r.sponsorship_id);
+    _n := _n + 1;
+  END LOOP;
+  RETURN _n;
+END $fn$;
+REVOKE ALL ON FUNCTION public.guest_release_lapsed_resumes(INTEGER) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.guest_release_lapsed_resumes(INTEGER) TO service_role;
+
+-- ---------------------------------------------------------------------
+-- ١٠) طابور الإدارة: تحصيلٌ بعد مطالبةٍ بلا كفالة جارية يظهر للمراجعة
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_guest_review_queue()
+RETURNS JSONB LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  RETURN COALESCE((
+    SELECT jsonb_agg(jsonb_build_object(
+             'id', g.id, 'status', g.status, 'review_reason', g.review_reason,
+             'amount', g.amount, 'currency', g.currency,
+             'paid_amount', g.paid_amount, 'paid_currency', g.paid_currency,
+             'refunded_amount', g.refunded_amount, 'receipt_no', g.receipt_no,
+             'provider', g.provider, 'provider_payment_id', g.provider_payment_id,
+             'paid_at', g.paid_at, 'updated_at', g.updated_at, 'country', g.country_code,
+             'claimed', g.claimed_by IS NOT NULL,
+             'email_hint', CASE WHEN g.payer_email IS NULL THEN NULL
+                                ELSE left(g.payer_email, 1) || '•••@' || split_part(g.payer_email, '@', 2) END)
+           ORDER BY g.updated_at)
+      FROM (SELECT * FROM public.guest_supports
+             WHERE reviewed_at IS NULL
+               AND (status IN ('needs_review', 'disputed', 'refunded') OR refunded_amount > 0
+                    OR (status = 'claimed' AND review_reason IS NOT NULL))
+             ORDER BY updated_at LIMIT 200) g), '[]'::jsonb);
+END $fn$;
+REVOKE ALL ON FUNCTION public.admin_guest_review_queue() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_guest_review_queue() TO authenticated;
+
+-- ---------------------------------------------------------------------
+-- ١١) حدّ الرسائل الثلاث: الكفالة الشهرية تحفظ مكان تذكير ما قبل التحصيل الثاني
+-- ---------------------------------------------------------------------
+-- الإيصال + تذكير اليوم ٧ + تذكير ما قبل التحصيل الثاني = ثلاث؛ فلا تذكير «أوّل تقرير»
+-- للكفالة الشهرية، حتى لا يسقط التذكير الذي يسبق المال.
+CREATE OR REPLACE FUNCTION public.guest_enqueue_reminders(_limit INTEGER DEFAULT 200)
+RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _held BOOLEAN; _n INTEGER := 0; _r RECORD; _amount TEXT;
+BEGIN
+  SELECT email_on_hold INTO _held FROM public.platform_settings WHERE id;
+  IF COALESCE(_held, true) THEN RETURN 0; END IF;
+
+  FOR _r IN
+    SELECT g.id, g.paid_amount, g.paid_currency, g.receipt_no, g.payer_email, m.kind
+      FROM public.guest_supports g
+      CROSS JOIN LATERAL (
+        SELECT 'first_report'::text AS kind
+         WHERE EXISTS (SELECT 1 FROM public.office_reports r
+                         JOIN public.offices o ON o.id = r.office_id
+                        WHERE o.country_code = g.country_code
+                          AND r.status = 'published'
+                          AND r.published_at > g.paid_at)
+           AND g.kind IS DISTINCT FROM 'child_monthly'
+        UNION ALL
+        SELECT 'day7' WHERE g.paid_at <= now() - interval '7 days'
+      ) m
+     WHERE g.status = 'paid'
+       AND g.claimed_by IS NULL
+       AND g.payer_email IS NOT NULL
+       AND g.paid_at > now() - interval '23 days'
+       AND NOT EXISTS (SELECT 1 FROM public.guest_mail_optouts o WHERE o.email = g.payer_email)
+       AND NOT EXISTS (SELECT 1 FROM public.notifications n
+                        WHERE n.entity_id = g.id AND n.guest_mail = m.kind)
+     ORDER BY g.paid_at
+     LIMIT GREATEST(_limit, 0)
+  LOOP
+    -- العدّ داخل الحلقة: تذكيران مستحقّان معاً لا يتجاوزان الحدّ.
+    IF (SELECT count(*) FROM public.notifications n
+         WHERE n.entity = 'guest_support' AND n.entity_id = _r.id AND n.user_id IS NULL)
+       >= public.guest_mail_cap() THEN
+      CONTINUE;
+    END IF;
+    _amount := to_char(_r.paid_amount, 'FM999999990.00') || ' ' || _r.paid_currency;
+    INSERT INTO public.notifications
+      (user_id, recipient_email, recipient_locale, kind, title, body, link, entity, entity_id, guest_mail)
+    VALUES (NULL, _r.payer_email, 'ar', 'other',
+            CASE _r.kind
+              WHEN 'first_report' THEN 'وصل تقريرٌ جديد من الميدان · A new field report is in'
+              ELSE 'أثر دعمك ينتظرك · Your impact is waiting' END,
+            CASE _r.kind
+              WHEN 'first_report' THEN
+                'نشر مكتبٌ في البلد الذي دعمته تقريراً جديداً بعد دعمك (إيصال ' || COALESCE(_r.receipt_no, '-')
+                || '، ' || _amount || '). سجّل لتقرأه على المنصّة؛ لا نرسل محتواه بالبريد.'
+                || E'\n\n'
+                || 'An office in the country you supported published a new report after your gift (receipt '
+                || COALESCE(_r.receipt_no, '-') || ', ' || _amount || '). Sign up to read it on the platform; we never send its content by email.'
+              ELSE
+                'مرّ أسبوعٌ على دعمك (إيصال ' || COALESCE(_r.receipt_no, '-') || '، ' || _amount
+                || '). سجّل برمزٍ يصل بريدك لترى أثرك وإيصالاتك في مكانٍ واحد. لا حاجة لكلمة مرور.'
+                || E'\n\n'
+                || 'It has been a week since your gift (receipt ' || COALESCE(_r.receipt_no, '-') || ', ' || _amount
+                || '). Sign up with a code sent to your email to see your impact and receipts in one place. No password needed.'
+            END,
+            '/claim', 'guest_support', _r.id, _r.kind)
+    ON CONFLICT DO NOTHING;
+    IF FOUND THEN _n := _n + 1; END IF;
+  END LOOP;
+  RETURN _n;
+END $fn$;
+REVOKE ALL ON FUNCTION public.guest_enqueue_reminders(INTEGER) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.guest_enqueue_reminders(INTEGER) TO service_role;

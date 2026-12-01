@@ -159,6 +159,10 @@ export async function runMoneyReconcile(
     await call(db, "guest_enqueue_monthly_reminders", { _limit: 200 }),
   );
   const guestStops = await processGuestSubscriptionStops(db, provider);
+  // كفالةٌ موقوفة لم تُستأنف حتى نهاية الحجز: تنتهي ويعود الطفل متاحاً.
+  const guestResumesReleased = Number(
+    await call(db, "guest_release_lapsed_resumes", { _limit: 100 }),
+  );
   return {
     transitions,
     followups,
@@ -167,6 +171,7 @@ export async function runMoneyReconcile(
     guestReminders,
     guestMonthlyReminders,
     guestStops,
+    guestResumesReleased,
     cancellations,
     guestUsers,
   };

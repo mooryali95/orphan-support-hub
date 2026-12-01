@@ -39125,10 +39125,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.cancelNote": {
-   "en": "The first month stays as support for the child, and nothing is charged after it.",
-   "ar": "يبقى الشهر الأوّل دعماً للطفل، ولا نحصّل بعده شيئاً.",
+   "en": "The first month stays as support for the child's country, and nothing is charged after it.",
+   "ar": "يبقى الشهر الأوّل دعماً لبلد الطفل، ولا نحصّل بعده شيئاً.",
    "kind": "text",
-   "hash": "3e4882569228",
+   "hash": "266014adfb30",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.cancelled": {
@@ -39139,10 +39139,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.cancelledMonthly": {
-   "en": "We cancelled the monthly sponsorship. Nothing is charged after the first month.",
-   "ar": "ألغينا الكفالة الشهرية. لن نحصّل شيئاً بعد الشهر الأوّل.",
+   "en": "We cancelled the monthly sponsorship. The first month stays as support for the child's country, and nothing is charged after it.",
+   "ar": "ألغينا الكفالة الشهرية. يبقى الشهر الأوّل دعماً لبلد الطفل، ولن نحصّل شيئاً بعده.",
    "kind": "text",
-   "hash": "0b196c99e89a",
+   "hash": "6df01ded5713",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.claimLead": {
@@ -39268,10 +39268,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.linkedResume": {
-   "en": "Your sponsorship is linked to your account. We stopped charging when the window ended, so resuming needs your consent from your account.",
-   "ar": "ربطنا الكفالة بحسابك. أوقفنا التحصيل حين انتهت المهلة، فاستئنافها يحتاج موافقتك من حسابك.",
+   "en": "Your sponsorship is linked to your account. We stopped charging when the window ended and will charge nothing without your consent. We hold the child for you until the reservation ends, then the child becomes available again.",
+   "ar": "ربطنا الكفالة بحسابك. أوقفنا التحصيل حين انتهت المهلة، ولن نحصّل شيئاً دون موافقتك. نحفظ الطفل لك حتى نهاية مدّة الحجز، ثم يعود متاحاً للكفالة.",
    "kind": "text",
-   "hash": "e33af4cb7288",
+   "hash": "f38ac4274558",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.localAmount": {
@@ -39296,10 +39296,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.monthlyReview": {
-   "en": "This child was no longer available when your payment arrived, and nothing more was charged. We will email you so you can choose another child in the same country or a full refund.",
-   "ar": "لم يعد هذا الطفل متاحاً حين وصلت دفعتك، ولم نحصّل منك شيئاً بعدها. سنتواصل معك على بريدك لتختار طفلاً آخر في البلد نفسه أو استرداداً كاملاً.",
+   "en": "This child was no longer available when your payment arrived, and nothing more was charged. Our team is reviewing your payment by hand, and you can ask it for a full refund.",
+   "ar": "لم يعد هذا الطفل متاحاً حين وصلت دفعتك، ولم نحصّل منك شيئاً بعدها. فريقنا يراجع دفعتك يدوياً، ويمكنك أن تطلب منه استرداداً كاملاً.",
    "kind": "text",
-   "hash": "20527a9001bc",
+   "hash": "f376e97b5d74",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.needsReview": {

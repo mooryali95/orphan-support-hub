@@ -549,6 +549,8 @@ export const startGuestChildCheckout = createServerFn({ method: "POST" })
     if (attached.error) {
       const { logServerError } = await import("@/lib/server-log");
       logServerError("guest_child_checkout.attach", attached.error.message, {});
+      // بلا مزوّدٍ ومسارٍ مخزّنين على الدعم لا نسلّم رابط الدفع: إغلاقٌ آمن.
+      return { ok: false, error: GUEST_CHILD_START_FAILED };
     }
     return { ok: true, checkoutUrl: session.checkoutUrl, guestId, token };
   });
