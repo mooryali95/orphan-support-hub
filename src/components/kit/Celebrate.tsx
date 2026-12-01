@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * لحظة الإتمام — نادرةٌ فتستحقّ الحركة: ختمٌ يستقرّ بلا ارتداد، وعلامةٌ تُرسم،
+ * لحظة الإتمام — نادرةٌ فتستحقّ الحركة: قلبٌ يُرسم ويستقرّ بلا ارتداد،
  * وأوراقٌ من الشعار تتفتّح حولها ثم تسكن. مرّةً واحدة، أقلّ من ثانيتين،
  * وبلا حركةٍ لمن طلب تقليلها. والمعنى في النصّ لا في الحركة.
  */
@@ -51,16 +51,21 @@ export function CelebrateMark({ className, grand }: { className?: string; grand?
           </svg>
         </span>
       ))}
-      <span className="mo-seal absolute inset-2 rounded-full border-[3px] border-primary" />
-      <svg viewBox="0 0 48 48" className="absolute inset-2 text-primary">
+      {/* a heart drawn once: a decoration, never an open ring with a tick, so it can never read
+          as the verification seal, on a sample or a real record alike */}
+      <svg
+        viewBox="0 0 48 48"
+        data-moment-mark="heart"
+        className="mo-settle absolute inset-4 text-primary"
+      >
         <path
-          d="M14 25l7 7 13-15"
+          d="M24 39C14 31.5 8 25.5 8 18.5 8 13.5 11.8 10 16.4 10c3.3 0 5.9 1.8 7.6 4.6C25.7 11.8 28.3 10 31.6 10 36.2 10 40 13.5 40 18.5 40 25.5 34 31.5 24 39Z"
           fill="none"
           stroke="currentColor"
-          strokeWidth={4}
+          strokeWidth={3.5}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="celebrate-check"
+          className="celebrate-draw"
           pathLength={1}
         />
       </svg>
