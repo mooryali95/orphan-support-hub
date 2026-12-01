@@ -476,6 +476,11 @@ export type ClaimedEmail = {
   attempts: number;
   /** لغة المستلم من حسابه (user_metadata.locale)؛ null = العربية. */
   locale?: string | null;
+  /**
+   * بريد إيصال الضيف: الرابط بلا رمز، والمُصرِّف يصكّ رمز المطالبة لحظة الإرسال
+   * (`guest_receipt_mail_token`) فلا يُحفظ صريحاً في أيّ جدول.
+   */
+  guest_support_id?: string | null;
 };
 
 export type DatabaseWithOutbox = Omit<DatabaseWithPrefs, "public"> & {

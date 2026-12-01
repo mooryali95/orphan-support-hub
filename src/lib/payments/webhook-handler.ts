@@ -273,9 +273,8 @@ async function applyGuestEvent(
         subscriptionId = subscriptionId ?? found.subscriptionId;
       }
       if (!email) throw new WebhookApplyError("دفعة ضيفٍ بلا بريدٍ من المزوّد");
-      // رمزٌ جديد لرابط بريد الإيصال: القاعدة تحفظ تجزئته، وتستعمله عند أوّل
-      // انتقالٍ إلى «مدفوع» وحده، فيُرسل الإيصال مرّةً واحدة مهما أُعيد الحدث.
-      const { generateClaimToken } = await import("@/lib/claim-token");
+      // بريد الإيصال يُوضع في الطابور مرّةً واحدة برابطٍ بلا رمز؛ رمز المطالبة
+      // يصكّه المُصرِّف لحظة الإرسال (email-outbox.server.ts)، فلا يُحفظ صريحاً.
       must(
         await db.rpc("record_guest_payment", {
           _guest: guestId,
@@ -288,7 +287,6 @@ async function applyGuestEvent(
           _amount: event.amount,
           _currency: event.currency,
           _paid_at: event.occurredAt,
-          _mail_token: generateClaimToken(),
         }),
         "record_guest_payment",
       );
@@ -306,6 +304,8 @@ async function applyGuestEvent(
               : event.kind === "payment.disputed"
                 ? "disputed"
                 : "cancelled",
+          // الردّ الجزئيّ يُسجَّل ولا يُلغي الدعم؛ بلا مبلغٍ يُعدّ كاملاً.
+          _amount: event.kind === "payment.refunded" ? (event.refundedAmount ?? null) : null,
         }),
         "mark_guest_payment",
       );

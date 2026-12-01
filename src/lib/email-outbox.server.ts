@@ -77,6 +77,7 @@ export async function drainOutbox(deps: OutboxDeps, limit = 25): Promise<DrainSu
     // المحتوى بلغة المستلم كالغلاف: القاعدة تكتبه بالعربية، فيُعرض للإنجليزي نصّ نوعه بلغته.
     const row = localizeNotification(claimedRow, claimedRow.locale ?? "ar");
     try {
+      const link = await guestReceiptLink(deps, claimedRow, row.link);
       const res = await deps.send(
         row.recipient,
         {
@@ -85,7 +86,7 @@ export async function drainOutbox(deps: OutboxDeps, limit = 25): Promise<DrainSu
           kind: row.kind,
           title: row.title,
           body: row.body ?? undefined,
-          link: row.link ?? undefined,
+          link: link ?? undefined,
           unsubscribeUrl: row.unsubscribe_token
             ? unsubscribeUrl(base, row.unsubscribe_token)
             : undefined,
@@ -117,6 +118,28 @@ export async function drainOutbox(deps: OutboxDeps, limit = 25): Promise<DrainSu
   if (sentIds.length > 0) await deps.rpc("mark_email_sent", { _ids: sentIds });
 
   return { claimed: claimed.length, sent: sentIds.length, suppressed, failed, halted: null };
+}
+
+/**
+ * رابط بريد إيصال الضيف: رمز المطالبة يُصكّ هنا لحظة الإرسال، والقاعدة تحفظ
+ * تجزئته وحدها؛ النصّ الصريح يعيش في هذه الدالّة وفي الرسالة الخارجة فقط، ولا
+ * يُكتب في `notifications` ولا في غيره. دعمٌ لم يعد مدفوعاً (ردٌّ، منازعة، رُبط)
+ * يُرسل رابطه بلا رمز. وخطأ القاعدة يُفشل الرسالة فتُعاد، لا تخرج بلا رمز.
+ */
+async function guestReceiptLink(
+  deps: OutboxDeps,
+  row: ClaimedEmail,
+  link: string | null,
+): Promise<string | null> {
+  if (!row.guest_support_id || !link) return link;
+  const { generateClaimToken, hashClaimToken } = await import("@/lib/claim-token");
+  const token = generateClaimToken();
+  const minted = await deps.rpc("guest_receipt_mail_token", {
+    _notification: row.id,
+    _token_hash: await hashClaimToken(token),
+  });
+  if (minted.error) throw new Error(`guest_receipt_mail_token: ${minted.error.message}`);
+  return minted.data === true ? `${link.split("#")[0]}#t=${token}` : link;
 }
 
 /** الاعتماديات الحقيقية: مفتاح الخدمة، وقالب Lovable، والإعداد الموحّد. */

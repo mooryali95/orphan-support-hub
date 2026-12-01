@@ -220,6 +220,8 @@ describe("handlePaymentWebhook", () => {
       expect(res.status).toBe(200);
       expect(rpcs.map((r) => r.fn)).toEqual(["record_guest_payment"]);
       expect(rpcs[0]!.args).toMatchObject({ _guest: "g-1", _email: "payer@example.test" });
+      // لا رمز مطالبة يمرّ إلى القاعدة: المُصرِّف يصكّه لحظة الإرسال.
+      expect(Object.keys(rpcs[0]!.args)).not.toContain("_mail_token");
     });
 
     it("البريد الغائب عن الحدث يُقرأ من جلسة المزوّد", async () => {
@@ -259,6 +261,13 @@ describe("handlePaymentWebhook", () => {
         expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(200);
         expect(rpcs[0]).toMatchObject({ fn: "mark_guest_payment", args: { _status: status } });
       }
+      const partial = fakeProvider({ ...guest, kind: "payment.refunded", refundedAmount: 7.5 });
+      const pdb = fakeDb();
+      await handlePaymentWebhook(raw, new Headers(), partial.provider, pdb.db);
+      expect(pdb.rpcs[0]).toMatchObject({
+        fn: "mark_guest_payment",
+        args: { _status: "refunded", _amount: 7.5 },
+      });
       const { provider } = fakeProvider({ ...guest, kind: "payment.failed" });
       const { db, rpcs } = fakeDb();
       expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(200);
