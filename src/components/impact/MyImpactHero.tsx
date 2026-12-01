@@ -35,7 +35,7 @@ const COPY = defineCopy("components/impact/MyImpactHero", {
     ),
     eyebrow: "أثرك",
     title: "كوكبة أثرك",
-    lead: "أنت في المركز، وحولك كلّ طفلٍ تكفله: الحلقة الواضحة حصّتك من حاجته الشهرية، والخافتة ما غطّاه كافلوه جميعاً.",
+    lead: "أنت في المركز، وحولك كلّ طفلٍ تكفله: الشريط الواضح حصّتك من حاجته الشهرية، والخافت ما غطّاه كافلوه جميعاً.",
     inCare: ["في رعايتك", "طفلاً"],
     months: ["أشهر الرعاية", "شهراً"],
     share: ["حصّتك", "من حاجتهم"],
@@ -61,7 +61,7 @@ const COPY = defineCopy("components/impact/MyImpactHero", {
     monthsOf: pluralOf({ one: "{0} month", other: "{0} months" }),
     eyebrow: "Your impact",
     title: "Your constellation",
-    lead: "You are at the centre, and each child you sponsor is a gem around you. The clear ring is your share of the child's monthly need; the faint one is what all sponsors have covered.",
+    lead: "You are at the centre, and each child you sponsor is a tile around you. The bold bar is your share of the child's monthly need; the faint one is what all sponsors have covered.",
     inCare: ["In your care", "children"],
     months: ["Care so far", "months"],
     share: ["Your share", "of their need"],
@@ -91,8 +91,6 @@ const W = 360,
   RX = 122,
   RY = 92,
   MAX = 8;
-/** the break in the centre ring and in the orbit sits up and to the right, as the mark's does */
-const BREAK = -57;
 
 export function MyImpactHero({
   impact,
@@ -265,34 +263,12 @@ export function MyImpactHero({
                 }}
               />
             ))}
-            {/* you: a wine disc inside a white ring that is broken once */}
-            <circle
-              cx={CX}
-              cy={CY}
-              r={30}
-              fill="none"
+            {/* you: a wine rhombus, no disc and no ring, so the centre never reads as a seal */}
+            <path
+              d={`M${CX} ${CY - 20}L${CX + 17} ${CY}L${CX} ${CY + 20}L${CX - 17} ${CY}Z`}
               strokeWidth={0.75}
-              className="impact-pulse"
-              style={{ stroke: "var(--bridge)", opacity: 0.55 }}
-            />
-            <circle
-              cx={CX}
-              cy={CY}
-              r={19}
-              strokeWidth={0.75}
+              strokeLinejoin="round"
               style={{ fill: "var(--logo)", stroke: "var(--border)" }}
-            />
-            <circle
-              cx={CX}
-              cy={CY}
-              r={11.5}
-              fill="none"
-              strokeWidth={2}
-              strokeLinecap="round"
-              pathLength={100}
-              strokeDasharray="86 14"
-              transform={`rotate(${BREAK + 25} ${CX} ${CY})`}
-              style={{ stroke: "var(--ivory)" }}
             />
             <text
               x={CX}
@@ -318,42 +294,42 @@ export function MyImpactHero({
                   className="impact-gem"
                   style={{ animationDelay: `${0.45 + i * 0.09}s`, opacity: k.active ? 1 : 0.55 }}
                 >
-                  {/* enamel disc; a hairline track; what everyone covered (thin champagne);
-                      your share (the bold ring) */}
-                  <circle
-                    cx={p.x}
-                    cy={p.y}
-                    r={25}
+                  {/* a card tile with two bars under the figure: what everyone covered
+                      (thin) and your share (bold); no ring around a disc, so it never reads as a seal */}
+                  <rect
+                    x={p.x - 30}
+                    y={p.y - 22}
+                    width={60}
+                    height={44}
+                    rx={9}
                     strokeWidth={0.75}
                     style={{ fill: "var(--card)", stroke: "var(--border)" }}
                   />
-                  <circle
-                    cx={p.x}
-                    cy={p.y}
-                    r={25}
-                    fill="none"
+                  <line
+                    x1={p.x - 21}
+                    x2={p.x + 21}
+                    y1={p.y + 13}
+                    y2={p.y + 13}
                     strokeWidth={1.5}
                     pathLength={1}
                     strokeDasharray={`${k.covered} 1`}
-                    transform={`rotate(-90 ${p.x} ${p.y})`}
                     style={{ stroke: "var(--bridge)" }}
                   />
-                  <circle
-                    cx={p.x}
-                    cy={p.y}
-                    r={25}
-                    fill="none"
+                  <line
+                    x1={p.x - 21}
+                    x2={p.x + 21}
+                    y1={p.y + 13}
+                    y2={p.y + 13}
                     strokeWidth={3.5}
                     strokeLinecap="round"
                     pathLength={1}
                     strokeDasharray={`${k.share} 1`}
-                    transform={`rotate(-90 ${p.x} ${p.y})`}
                     className="impact-share"
                     style={{ stroke: "var(--primary)", animationDelay: `${0.7 + i * 0.09}s` }}
                   />
                   <text
                     x={p.x}
-                    y={p.y + 5.5}
+                    y={p.y + 3}
                     textAnchor="middle"
                     direction="ltr"
                     className="font-display text-[17px] font-bold tabular-nums"

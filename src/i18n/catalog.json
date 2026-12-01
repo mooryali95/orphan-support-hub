@@ -14052,10 +14052,10 @@
    "file": "src/components/impact/MyImpactHero.tsx"
   },
   "components/impact/MyImpactHero.lead": {
-   "en": "You are at the centre, and each child you sponsor is a gem around you. The clear ring is your share of the child's monthly need; the faint one is what all sponsors have covered.",
-   "ar": "أنت في المركز، وحولك كلّ طفلٍ تكفله: الحلقة الواضحة حصّتك من حاجته الشهرية، والخافتة ما غطّاه كافلوه جميعاً.",
+   "en": "You are at the centre, and each child you sponsor is a tile around you. The bold bar is your share of the child's monthly need; the faint one is what all sponsors have covered.",
+   "ar": "أنت في المركز، وحولك كلّ طفلٍ تكفله: الشريط الواضح حصّتك من حاجته الشهرية، والخافت ما غطّاه كافلوه جميعاً.",
    "kind": "text",
-   "hash": "2024e6fb9844",
+   "hash": "1e9469349af4",
    "file": "src/components/impact/MyImpactHero.tsx"
   },
   "components/impact/MyImpactHero.milestones": {

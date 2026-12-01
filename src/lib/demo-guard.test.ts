@@ -129,4 +129,11 @@ describe("demo honesty guard", () => {
     );
     expect(text(sample)).not.toMatch(/موثّق|تحقّق|verified/i);
   });
+
+  it("the impact constellation has no disc in a ring and no ring progress", () => {
+    // a filled disc inside a ring, or a ring of progress around one, reads as the verification seal
+    const hero = readFileSync("src/components/impact/MyImpactHero.tsx", "utf8");
+    expect(hero).not.toMatch(/<circle/);
+    expect(hero).not.toMatch(/impact-pulse/);
+  });
 });
