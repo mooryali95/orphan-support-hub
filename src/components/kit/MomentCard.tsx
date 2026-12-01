@@ -15,6 +15,8 @@ const COPY = defineCopy("components/kit/MomentCard", {
     monthly_letter: (child: string) => `وصلت رسالة هذا الشهر عن ${child}`,
     letterText: (month: string) =>
       `${month}: سُلّمت كفالة الشهر بمستندٍ موثّق، والرسالة جاهزة للقراءة والطباعة.`,
+    letterTextSample: (month: string) =>
+      `${month}: تسليم كفالة الشهر هنا محاكاة، والرسالة النموذجية جاهزة للقراءة والطباعة.`,
     anniversaryOne: (child: string) => `سنةٌ كاملة مع ${child}`,
     anniversaryMany: (child: string, years: number) => `${years} سنوات مع ${child}`,
     anniversaryText: "شكراً على وفائك. كشفك السنوي جاهز بكلّ شهرٍ وتسليمه.",
@@ -27,6 +29,8 @@ const COPY = defineCopy("components/kit/MomentCard", {
     monthly_letter: (child: string) => `This month's letter about ${child} has arrived`,
     letterText: (month: string) =>
       `${month}: this month's sponsorship was delivered with a document, and the letter is ready to read and print.`,
+    letterTextSample: (month: string) =>
+      `${month}: this month's delivery is simulated here, and the sample letter is ready to read and print.`,
     anniversaryOne: (child: string) => `A full year with ${child}`,
     anniversaryMany: (child: string, years: number) => `${years} years with ${child}`,
     anniversaryText:
@@ -77,7 +81,7 @@ export function MomentCard({
       ? c.anniversaryText
       : moment.kind === "first_sponsorship"
         ? c.firstText
-        : c.letterText(monthLabel(moment.month, locale));
+        : (sample ? c.letterTextSample : c.letterText)(monthLabel(moment.month, locale));
   return (
     <section
       role="status"
