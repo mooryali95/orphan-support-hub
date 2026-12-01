@@ -3164,3 +3164,28 @@ html:not(.dark):not(.theme-auto) .hall .chip.exit {
     display: none;
   }
 }
+
+/* the hero's title lockup: WAMY's plate (always light, both hall themes), a gold hairline, the
+   product mark in the hall's ink; phones keep the owner's name as OwnerLine text instead */
+.hall #gate .gate-lockup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 0 0 18px;
+}
+.hall #gate .gate-lockup-rule {
+  width: 1px;
+  height: 28px;
+  background: rgba(201, 161, 96, 0.6);
+}
+.hall #gate .gate-lockup-mark {
+  height: 32px;
+  width: auto;
+  color: var(--hall-owner-ink, var(--ivory));
+}
+@media (max-width: 639px) {
+  .hall #gate .gate-lockup {
+    display: none;
+  }
+}
