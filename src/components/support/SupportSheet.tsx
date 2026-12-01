@@ -28,6 +28,7 @@ import {
   type TargetType,
 } from "@/lib/support.functions";
 import { PledgeReceipt } from "@/components/support/PledgeReceipt";
+import { PayRoutePanel } from "@/components/payments/PayRoutePanel";
 import { SupportSheetBody, type SheetTarget } from "@/components/support/SupportSheetBody";
 import { trialSlots } from "@/lib/trial-slots";
 import { keepCurrency, useSheetEngine } from "@/components/support/sheet-engine";
@@ -128,6 +129,8 @@ export function SupportSheet({
   const startGuest = useServerFn(startGuestCheckout);
   /** الدفع الإلكتروني غير متاح للضيف الآن (تعليق أو تحويل يدوي): يُعرض مسار التعهّد. */
   const [guestUnavailable, setGuestUnavailable] = useState(false);
+  /** طريقة الدفع التي اختارها الضيف من طرق دولته؛ null = مزوّد المنصّة الافتراضي. */
+  const [payProvider, setPayProvider] = useState<string | null>(null);
 
   // الأهداف الممكنة في هذا المكان: المنطقة أو الدولة أوّلاً، ثم مجموعاتها ومؤسّساتها.
   const targets = useMemo<Target[]>(() => {
@@ -275,6 +278,7 @@ export function SupportSheet({
           currency,
           country: ctx.code,
           device: deviceId(),
+          ...(payProvider ? { provider: payProvider } : {}),
         },
       });
       if (!res.ok) {
@@ -443,6 +447,12 @@ export function SupportSheet({
           ) : (
             // pay first, never blocked by sign-in: the provider collects the email
             <div className="space-y-2">
+              <PayRoutePanel
+                amount={amount}
+                currency={currency}
+                recurring={false}
+                onMethod={setPayProvider}
+              />
               <Button
                 size="lg"
                 className="min-h-12 w-full whitespace-normal"

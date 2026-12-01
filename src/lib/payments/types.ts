@@ -74,8 +74,25 @@ export type PaymentEvent = {
   occurredAt: string | null;
 };
 
+/** وضع الحساب لدى المزوّد: مفاتيح الاختبار ومفاتيح المال الحقيقي منفصلة دائماً. */
+export type PaymentEnv = "test" | "live";
+
+/** ما يقدر عليه المحوّل، ثابتٌ في الكود لا في القاعدة (docs/design/payment-routing.ar.md). */
+export type ProviderCapabilities = {
+  /** صفحة دفعٍ مستضافة لدى المزوّد وحدها: لا يمرّ رقم بطاقة بخوادمنا. */
+  hostedOnly: boolean;
+  /** `native` اشتراكٌ يديره المزوّد، و`none` دفعةٌ واحدة فقط. */
+  recurring: "native" | "token" | "none";
+  /** للاختبار وحده: لا يُوجَّه إليه مالٌ حقيقي (قيدٌ في `payment_routes` أيضاً). */
+  testOnly: boolean;
+  /** أسماء متغيّرات البيئة التي يحتاجها، لا قيمها: تعرضها اللوحة «مضبوط» أو «ناقص». */
+  secretNames: readonly string[];
+};
+
 export interface PaymentProvider {
   readonly id: string;
+  /** اختياري للتوافق: ما لا يصرّح به يُعامل محوّلاً مستضافاً بلا أسرار معروفة. */
+  capabilities?(): ProviderCapabilities;
   /** false يعني أن الأسرار ناقصة، فتُخفى أزرار الدفع بدل أن تفشل. */
   isConfigured(): boolean;
   /** هل يدير المزوّد التحصيل الشهري بنفسه. */

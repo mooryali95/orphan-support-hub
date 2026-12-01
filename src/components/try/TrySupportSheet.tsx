@@ -23,7 +23,12 @@ import {
 import { tryPledgeCurrencies, tryReachText } from "@/lib/try-reach";
 import { addPledge, tryRegionByName, type TryScope } from "@/lib/try-support";
 import { SupportSheetBody, type SheetTarget } from "@/components/support/SupportSheetBody";
+import { PayRoutePanel } from "@/components/payments/PayRoutePanel";
+import { registerPaymentDemos } from "@/lib/try-payments";
 import { keepCurrency, useSheetEngine } from "@/components/support/sheet-engine";
+
+registerPaymentDemos();
+const noop = () => {};
 
 const COPY = defineCopy("components/try/TrySupportSheet", {
   ar: {
@@ -303,14 +308,22 @@ export function TrySupportSheet({
         )
       }
       confirm={
-        <Button
-          size="lg"
-          className="min-h-12 w-full whitespace-normal"
-          data-try-confirm
-          onClick={confirm}
-        >
-          {t.confirm(formatMoney(amount, currency, locale))}
-        </Button>
+        <div className="space-y-2">
+          <PayRoutePanel
+            amount={amount}
+            currency={currency}
+            recurring={track === "monthly"}
+            onMethod={noop}
+          />
+          <Button
+            size="lg"
+            className="min-h-12 w-full whitespace-normal"
+            data-try-confirm
+            onClick={confirm}
+          >
+            {t.confirm(formatMoney(amount, currency, locale))}
+          </Button>
+        </div>
       }
       footnote={<p className="text-xs leading-5 text-muted-foreground">{t.note}</p>}
       after={

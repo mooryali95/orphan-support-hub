@@ -58,6 +58,9 @@ import { ADMIN_FNS } from "@/components/admin/overview/admin-fns";
 import type { OverviewActions } from "@/components/admin/overview/parts";
 import { useDemo } from "@/lib/demo-mode";
 
+// توجيه الدفع في قطعته: لا يزيد وزن غيره من الألسنة.
+const PaymentRoutingAdmin = lazy(() => import("@/components/admin/payments/PaymentRoutingAdmin"));
+
 // التقرير الشامل في قطعته: يُحمَّل حين يُفتح، ولا يزيد وزن صفحةٍ أخرى.
 const ManagementOverview = lazy(() => import("@/components/admin/overview/ManagementOverview"));
 
@@ -115,6 +118,7 @@ const TAB_LABELS: Record<Tab, string> = {
   data: "بناء البيانات",
   report: "التقرير الشامل",
   transfers: "تحويلاتٌ تنتظر المطابقة",
+  payments: "توجيه الدفع",
   pledges: "التعهّدات",
   rec_payments: "المدفوعات",
   sponsorships: "الكفالات",
@@ -379,6 +383,14 @@ function AdminPage() {
             <div className="mt-8 space-y-10">
               <AwaitingTransfers />
               <GuestReviewPanel />
+            </div>
+          )}
+
+          {tab === "payments" && (
+            <div className="mt-8">
+              <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                <PaymentRoutingAdmin />
+              </Suspense>
             </div>
           )}
 

@@ -157,6 +157,15 @@ async function call(path: string, init: RequestInit): Promise<Json> {
 export const creemProvider: PaymentProvider = {
   id: "creem",
 
+  capabilities() {
+    return {
+      hostedOnly: true,
+      recurring: "native",
+      testOnly: false,
+      secretNames: [ENV.apiKey, ENV.webhookSecret, ENV.productMonthly, ENV.productOnetime],
+    };
+  },
+
   isConfigured() {
     // المنتج المتكرّر شرط: بدونه لا كفالة شهرية، وهي جوهر المنصّة.
     return Boolean(env(ENV.apiKey) && env(ENV.webhookSecret) && env(ENV.productMonthly));

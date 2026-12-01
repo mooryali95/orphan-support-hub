@@ -1,8 +1,9 @@
-import { creemProvider } from "./creem";
 import { manualProvider } from "./manual";
+import { isProviderReady, providerById } from "./registry";
 import type { PaymentProvider } from "./types";
 
 export * from "./types";
+export { capabilitiesOf, isProviderReady, providerById, registeredProviders } from "./registry";
 
 /**
  * اختيار المزوّد. `PAYMENT_PROVIDER=creem` يفعّل Creem، ولا يُفعَّل إلا
@@ -11,7 +12,8 @@ export * from "./types";
  */
 export function paymentProvider(): PaymentProvider {
   const chosen = process.env["PAYMENT_PROVIDER"];
-  if (chosen === "creem" && creemProvider.isConfigured()) return creemProvider;
+  if (chosen === "creem" && isProviderReady("creem"))
+    return providerById("creem") ?? manualProvider;
   return manualProvider;
 }
 

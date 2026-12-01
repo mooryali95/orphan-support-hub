@@ -14,6 +14,10 @@ import type { CheckoutRequest, CheckoutSession, PaymentEvent, PaymentProvider } 
 export const manualProvider: PaymentProvider = {
   id: "manual",
 
+  capabilities() {
+    return { hostedOnly: true, recurring: "none", testOnly: false, secretNames: [] };
+  },
+
   // جاهز دائماً: لا يحتاج سرّاً.
   isConfigured() {
     return true;

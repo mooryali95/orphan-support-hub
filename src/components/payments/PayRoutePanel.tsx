@@ -1,0 +1,164 @@
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+
+import { countryName } from "@/lib/countries";
+import { approxMoney, findRate } from "@/lib/currency";
+import { useDataFn, useDataKey } from "@/lib/data-port";
+import { formatMoney } from "@/lib/format";
+import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { getCheckoutOptions } from "@/lib/payment-routing.functions";
+import {
+  LOCAL_CURRENCY,
+  localCurrencyOf,
+  readStoredPayerCountry,
+  storePayerCountry,
+} from "@/lib/payer-country";
+import type { CheckoutOption } from "@/lib/payment-routes";
+
+const COPY = defineCopy("components/payments/PayRoutePanel", {
+  ar: {
+    payFrom: "أدفع من",
+    change: "تغيير",
+    anywhere: "بلدٌ آخر",
+    best: "الأنسب لبلدك",
+    others: "طرق أخرى",
+    charge: (m: string, c: string) => `يُحصَّل ${m} بعملة ${c}، كما اخترت.`,
+    approx: (a: string) => `قرابة ${a} بعملة بلدك، للعلم فقط.`,
+    none: "لا طريقة دفعٍ إلكتروني متاحة لهذا المبلغ والعملة الآن.",
+    methods: "طريقة الدفع",
+  },
+  en: {
+    payFrom: "Paying from",
+    change: "Change",
+    anywhere: "Another country",
+    best: "Best for your country",
+    others: "Other methods",
+    charge: (m: string, c: string) => `You are charged ${m} in ${c}, as you chose.`,
+    approx: (a: string) => `About ${a} in your local currency, for reference only.`,
+    none: "No online payment method is available for this amount and currency right now.",
+    methods: "Payment method",
+  },
+});
+
+const PICKABLE = Object.keys(LOCAL_CURRENCY);
+
+/**
+ * «أدفع من» وطرق الدفع المرتّبة لدولة الكافل. لا يغيّر المبلغ ولا العملة أبداً: يعرض
+ * عملة التحصيل صريحة، ومعادلها المحلي بعلامة «≈» للعلم إن عُرف السعر. اختيار الطريقة
+ * يُعاد إلى الورقة (`onMethod`)، والدفع نفسه يبقى زرّها.
+ */
+export function PayRoutePanel({
+  amount,
+  currency,
+  recurring,
+  onMethod,
+}: {
+  amount: number;
+  currency: string;
+  recurring: boolean;
+  onMethod: (provider: string | null) => void;
+}) {
+  const t = useCopy(COPY);
+  const locale = useLocale();
+  const fetchOptions = useDataFn("payments.options", getCheckoutOptions);
+  const [explicit, setExplicit] = useState<string | null>(null);
+  const [stored, setStored] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  useEffect(() => setStored(readStoredPayerCountry()), []);
+
+  const key = useDataKey(["pay-options", explicit, stored, amount, currency, recurring]);
+  const { data } = useQuery({
+    queryKey: key,
+    queryFn: () =>
+      fetchOptions({ data: { country: explicit, stored, amount, currency, recurring } }),
+    staleTime: 60_000,
+    enabled: amount > 0,
+  });
+
+  const all: CheckoutOption[] = useMemo(
+    () => [...(data?.featured ?? []), ...(data?.others ?? [])],
+    [data],
+  );
+  const [chosen, setChosen] = useState<string | null>(null);
+  const selected = all.find((o) => `${o.provider}:${o.method}` === chosen) ?? all[0] ?? null;
+  useEffect(() => onMethod(selected?.provider ?? null), [selected?.provider, onMethod]);
+
+  const country = data?.country ?? null;
+  const local = localCurrencyOf(country);
+  const rate = local && local !== currency ? findRate(currency, local) : null;
+  const label = (o: CheckoutOption) => (locale === "ar" ? o.label_ar : o.label_en);
+
+  const pick = (o: CheckoutOption) => (
+    <label
+      key={`${o.provider}:${o.method}`}
+      className="border-border has-[:checked]:border-primary flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm"
+    >
+      <input
+        type="radio"
+        name="pay-method"
+        className="accent-primary"
+        checked={selected === o}
+        onChange={() => setChosen(`${o.provider}:${o.method}`)}
+      />
+      <span className="font-bold">{label(o)}</span>
+    </label>
+  );
+
+  return (
+    <div className="space-y-2" data-pay-route>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted-foreground">{t.payFrom}:</span>
+        {editing ? (
+          <select
+            aria-label={t.payFrom}
+            className="border-border bg-background min-h-11 rounded-lg border px-2"
+            value={country ?? ""}
+            onChange={(e) => {
+              const v = e.target.value || null;
+              setExplicit(v);
+              storePayerCountry(v);
+              setEditing(false);
+            }}
+          >
+            <option value="">{t.anywhere}</option>
+            {PICKABLE.map((c) => (
+              <option key={c} value={c}>
+                {countryName(c, locale)}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <>
+            <span className="font-bold">{country ? countryName(country, locale) : t.anywhere}</span>
+            <button
+              type="button"
+              className="text-primary inline-flex min-h-11 items-center font-bold underline-offset-4 hover:underline"
+              onClick={() => setEditing(true)}
+            >
+              {t.change}
+            </button>
+          </>
+        )}
+      </div>
+      {data && all.length === 0 && <p className="text-muted-foreground text-xs">{t.none}</p>}
+      {data && data.featured.length > 0 && (
+        <fieldset className="space-y-2">
+          <legend className="text-muted-foreground mb-1 text-xs">{t.best}</legend>
+          {data.featured.map(pick)}
+        </fieldset>
+      )}
+      {data && data.others.length > 0 && (
+        <details className="text-sm">
+          <summary className="text-muted-foreground cursor-pointer text-xs">{t.others}</summary>
+          <div className="mt-2 space-y-2">{data.others.map(pick)}</div>
+        </details>
+      )}
+      {amount > 0 && (
+        <p className="text-muted-foreground text-xs leading-5">
+          {t.charge(formatMoney(amount, currency, locale), currency)}
+          {rate && local ? ` ${t.approx(approxMoney(amount * rate.rate, local, locale))}` : ""}
+        </p>
+      )}
+    </div>
+  );
+}

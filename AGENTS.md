@@ -39,6 +39,9 @@
 - Sign up reminders (`guest_enqueue_reminders`, run by reconcile) go only to paid unclaimed guest supports: one at the first published office report in the support's country after payment and one at day 7, at most three messages per support including the receipt, never during the platform email hold or after day 23, never to an email in `guest_mail_optouts`; links are `/claim` (claim token minted at send time) and `/claim#s=` (stop token minted at send time, hash only), and no message carries a child's name, photo or report content.
 - The reconcile job deletes, through the auth admin API, only unconfirmed never-signed-in accounts created within ten minutes of a guest code send, older than seven days and with no role, team, SSO, MFA, pledge, sponsorship or claimed support (`guest_stale_claim_users`).
 
+## Payment routing
+- Checkout methods follow the supporter's country, not the child's (`docs/design/payment-routing.ar.md`): explicit choice, stored preference, account, edge header, then `DEFAULT`. Adapters register in `src/lib/payments/registry.ts` (Creem, manual, and the test-only `fake`, never live); routes live in `payment_routes` as versioned sets published only through `admin_payment_*` by an admin other than the creator, with an append-only `payment_config_audit`; the public reads only `public_checkout_options` (published live rows, no secret names). `resolveCheckoutOptions` (`src/lib/payment-routes.ts`) keeps the admin's order and excludes a method rather than converting the pledged amount or currency; secrets stay in server env vars, referenced by name only.
+
 ## Support destinations
 - Training and in-kind support targets follow `countries.in_network` (WAMY office/field countries on the main map) or `active`; keep that flag in sync with `src/data/wamy-network.ts` so the map and support form show one country list.
 

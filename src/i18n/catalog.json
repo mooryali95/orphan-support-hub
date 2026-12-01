@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6344,
+ "count": 6443,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -9894,6 +9894,643 @@
    "hash": "e183cc156f4c",
    "file": "src/components/admin/overview/copy.ts"
   },
+  "components/admin/payments/PaymentRoutingAdmin.action.draft_discard": {
+   "en": "Draft discarded",
+   "ar": "أُلغيت مسودة",
+   "kind": "text",
+   "hash": "d65b62ddafbe",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.action.draft_open": {
+   "en": "Draft opened",
+   "ar": "فُتحت مسودة",
+   "kind": "text",
+   "hash": "7262d93fec8c",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.action.draft_return": {
+   "en": "Returned to draft",
+   "ar": "أُعيدت مسودة",
+   "kind": "text",
+   "hash": "7cc2a1837da9",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.action.draft_submit": {
+   "en": "Submitted for approval",
+   "ar": "أُرسلت للاعتماد",
+   "kind": "text",
+   "hash": "907ff9bab7ab",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.action.provider_resume": {
+   "en": "Provider resumed",
+   "ar": "أُعيد مزوّد",
+   "kind": "text",
+   "hash": "33c7a6c93969",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.action.provider_stop": {
+   "en": "Provider stopped",
+   "ar": "أُوقف مزوّد",
+   "kind": "text",
+   "hash": "9dee6383eadc",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.action.publish": {
+   "en": "Version published",
+   "ar": "نُشرت نسخة",
+   "kind": "text",
+   "hash": "ccaca8849ae1",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.action.routes_save": {
+   "en": "Methods changed",
+   "ar": "عُدّلت طرق",
+   "kind": "text",
+   "hash": "047eb41331e2",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.add": {
+   "en": "Add",
+   "ar": "أضف",
+   "kind": "text",
+   "hash": "ec3c7adaba97",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.addCountry": {
+   "en": "Add a country by code",
+   "ar": "أضف دولة برمزها",
+   "kind": "text",
+   "hash": "82f1812b33c1",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.addMethod": {
+   "en": "Add method",
+   "ar": "أضف طريقة",
+   "kind": "text",
+   "hash": "f8352a58cf66",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.amount": {
+   "en": "Amount",
+   "ar": "المبلغ",
+   "kind": "text",
+   "hash": "550cc7896881",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.audit": {
+   "en": "Settings log",
+   "ar": "سجلّ الإعدادات",
+   "kind": "text",
+   "hash": "bef8a9a9ff3d",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.best": {
+   "en": "Best for your country",
+   "ar": "الأنسب لبلدك",
+   "kind": "text",
+   "hash": "73bcd59f41d0",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.currency": {
+   "en": "Charge currency",
+   "ar": "عملة التحصيل",
+   "kind": "text",
+   "hash": "e5ea9fe04ada",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.defaultScope": {
+   "en": "Default for every country",
+   "ar": "القاعدة العامّة لكل الدول",
+   "kind": "text",
+   "hash": "de0b4b8025f5",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.discard": {
+   "en": "Discard draft",
+   "ar": "تخلَّ عن المسودة",
+   "kind": "text",
+   "hash": "4c0d18fb8d4e",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.done": {
+   "en": "Done",
+   "ar": "تمّ",
+   "kind": "text",
+   "hash": "9adf50d91655",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.down": {
+   "en": "Down",
+   "ar": "أدنى",
+   "kind": "text",
+   "hash": "13dab0c9fcb2",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.draft": {
+   "en": "Draft: version {0}",
+   "ar": "المسودة: النسخة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "c1221aa5d813",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.enabled": {
+   "en": "Enabled",
+   "ar": "مفعّلة",
+   "kind": "text",
+   "hash": "c757ef343bc3",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.env": {
+   "en": "Mode",
+   "ar": "الوضع",
+   "kind": "text",
+   "hash": "540e151cfe40",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.default_required": {
+   "en": "The default needs an enabled method.",
+   "ar": "القاعدة العامّة تحتاج طريقة مفعّلة.",
+   "kind": "text",
+   "hash": "a5a11e11d112",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.note_required": {
+   "en": "Write a note.",
+   "ar": "اكتب ملاحظة.",
+   "kind": "text",
+   "hash": "fdfdc60e8fd5",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.same_approver": {
+   "en": "The creator cannot approve their own version.",
+   "ar": "المنشئ لا يعتمد نسخته.",
+   "kind": "text",
+   "hash": "061278ade654",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.sample_read_only": {
+   "en": "The demo is read only.",
+   "ar": "العرض للقراءة وحدها.",
+   "kind": "text",
+   "hash": "dca1d127ec90",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.test_provider_in_live": {
+   "en": "The sandbox provider cannot be live.",
+   "ar": "المزوّد التجريبي لا يكون في الوضع الحقيقي.",
+   "kind": "text",
+   "hash": "bbd31a087b97",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.excluded": {
+   "en": "Excluded",
+   "ar": "مستبعدة",
+   "kind": "text",
+   "hash": "ec14b19e27c6",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.failed": {
+   "en": "Could not save",
+   "ar": "تعذّر الحفظ",
+   "kind": "text",
+   "hash": "a0ba11478e8d",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.inherits": {
+   "en": "No rule for this country: it inherits the default.",
+   "ar": "لا قاعدة لهذه الدولة: ترث القاعدة العامّة.",
+   "kind": "text",
+   "hash": "158f4e8f764b",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.labelAr": {
+   "en": "Arabic name",
+   "ar": "الاسم بالعربية",
+   "kind": "text",
+   "hash": "6b9964ebb9c6",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.labelEn": {
+   "en": "English name",
+   "ar": "الاسم بالإنجليزية",
+   "kind": "text",
+   "hash": "76057f8f6667",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.lead": {
+   "en": "Each country gets ordered payment methods shown first, with an explicit charge currency. Countries without a rule inherit the default. Changes are drafts approved by another admin.",
+   "ar": "لكل دولةٍ طرق دفعٍ مرتّبة تظهر للكافل أوّلاً بعملة تحصيلٍ صريحة. الدولة بلا قاعدة ترث القاعدة العامّة. التغيير مسودةٌ يعتمدها مشرفٌ آخر.",
+   "kind": "text",
+   "hash": "7508372a882b",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.live": {
+   "en": "Live",
+   "ar": "حقيقي",
+   "kind": "text",
+   "hash": "7d27121efccf",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.max": {
+   "en": "Maximum",
+   "ar": "الحدّ الأعلى",
+   "kind": "text",
+   "hash": "dcb77680c0f3",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.method": {
+   "en": "Method code",
+   "ar": "رمز الطريقة",
+   "kind": "text",
+   "hash": "9f8757662cac",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.min": {
+   "en": "Minimum",
+   "ar": "الحدّ الأدنى",
+   "kind": "text",
+   "hash": "0684460f0404",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.missing": {
+   "en": "Missing",
+   "ar": "ناقص",
+   "kind": "text",
+   "hash": "cfca8de9f7c2",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.monthly": {
+   "en": "Monthly",
+   "ar": "شهري",
+   "kind": "text",
+   "hash": "7a3c3c109560",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.noCode": {
+   "en": "No adapter in code",
+   "ar": "بلا محوّل في الكود",
+   "kind": "text",
+   "hash": "cc44e4589a6c",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.noPublished": {
+   "en": "No published version.",
+   "ar": "لا نسخة منشورة.",
+   "kind": "text",
+   "hash": "69b1dd5dc7dc",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.notReady": {
+   "en": "Not configured",
+   "ar": "غير مهيّأ",
+   "kind": "text",
+   "hash": "0f17e416dfd6",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.nothing": {
+   "en": "No method shows for these inputs.",
+   "ar": "لا طريقة تظهر بهذه المدخلات.",
+   "kind": "text",
+   "hash": "79228e07a400",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.ofDraft": {
+   "en": "draft",
+   "ar": "المسودة",
+   "kind": "text",
+   "hash": "af1023d7fe15",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.ofPublished": {
+   "en": "published version",
+   "ar": "المنشور",
+   "kind": "text",
+   "hash": "737df694b073",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.openDraft": {
+   "en": "Start a draft from the published version",
+   "ar": "ابدأ مسودة من المنشور",
+   "kind": "text",
+   "hash": "2bb7ed4e9210",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.others": {
+   "en": "Other methods",
+   "ar": "طرق أخرى",
+   "kind": "text",
+   "hash": "64ace7088c46",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.ownDraft": {
+   "en": "You created this version, so another admin approves it.",
+   "ar": "أنشأتَ هذه النسخة، فيعتمدها مشرفٌ آخر.",
+   "kind": "text",
+   "hash": "a5ad1f626826",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.pending": {
+   "en": "Awaiting approval: version {0}",
+   "ar": "بانتظار الاعتماد: النسخة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "dfd696e05a14",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.preview": {
+   "en": "Preview as a supporter",
+   "ar": "معاينة كأنك كافل",
+   "kind": "text",
+   "hash": "bd3fdb6e1683",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.previewCountry": {
+   "en": "Supporter country",
+   "ar": "دولة الكافل",
+   "kind": "text",
+   "hash": "aee69c9f25f0",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.previewOf": {
+   "en": "Previewing the {0}",
+   "ar": "تُعاين {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "6e68e6f7ba25",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.provider": {
+   "en": "Provider",
+   "ar": "المزوّد",
+   "kind": "text",
+   "hash": "156f630a3bc4",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.providers": {
+   "en": "Providers",
+   "ar": "المزوّدون",
+   "kind": "text",
+   "hash": "78fc8502e8c4",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.publish": {
+   "en": "Approve and publish",
+   "ar": "اعتمد وانشر",
+   "kind": "text",
+   "hash": "5677b7ff7b89",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.publishNote": {
+   "en": "Publish note (required)",
+   "ar": "ملاحظة النشر (إلزامية)",
+   "kind": "text",
+   "hash": "3b23390bd85d",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.published": {
+   "en": "Published now: version {0}",
+   "ar": "المنشور الآن: النسخة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "e1c1d6134c63",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.readyLive": {
+   "en": "Ready for live money",
+   "ar": "جاهز للمال الحقيقي",
+   "kind": "text",
+   "hash": "0bc22f6ce813",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.readyTest": {
+   "en": "Ready for testing",
+   "ar": "جاهز للاختبار",
+   "kind": "text",
+   "hash": "195b2db4b465",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.reason.above_max": {
+   "en": "Above maximum",
+   "ar": "فوق الحدّ الأعلى",
+   "kind": "text",
+   "hash": "2f44e9ec38f8",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.reason.below_min": {
+   "en": "Below minimum",
+   "ar": "دون الحدّ الأدنى",
+   "kind": "text",
+   "hash": "4a76f6a5b1de",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.reason.currency": {
+   "en": "Different charge currency",
+   "ar": "عملة تحصيلٍ أخرى",
+   "kind": "text",
+   "hash": "d49b98a05a24",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.reason.disabled": {
+   "en": "Disabled",
+   "ar": "غير مفعّلة",
+   "kind": "text",
+   "hash": "91da4aa5e53b",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.reason.not_recurring": {
+   "en": "No monthly support",
+   "ar": "لا تدعم الشهري",
+   "kind": "text",
+   "hash": "a6a1f32e072f",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.reason.provider_not_ready": {
+   "en": "Provider not configured",
+   "ar": "المزوّد غير مهيّأ",
+   "kind": "text",
+   "hash": "92ff4dc5e86c",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.reason.provider_stopped": {
+   "en": "Provider stopped",
+   "ar": "المزوّد موقوف",
+   "kind": "text",
+   "hash": "4cd832bcd38e",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.reason.wrong_env": {
+   "en": "Test method",
+   "ar": "طريقة اختبار",
+   "kind": "text",
+   "hash": "5b2b2a8addf5",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.recurring": {
+   "en": "Supports monthly",
+   "ar": "يدعم الشهري",
+   "kind": "text",
+   "hash": "7330584119d7",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.remove": {
+   "en": "Remove method",
+   "ar": "احذف الطريقة",
+   "kind": "text",
+   "hash": "13ceb6d39f32",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.resume": {
+   "en": "Resume",
+   "ar": "إعادة التشغيل",
+   "kind": "text",
+   "hash": "23d1919fffa8",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.returnDraft": {
+   "en": "Return to draft",
+   "ar": "أعدها مسودة",
+   "kind": "text",
+   "hash": "9ce258dc28f7",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.routes": {
+   "en": "Methods by country",
+   "ar": "الطرق حسب الدولة",
+   "kind": "text",
+   "hash": "254c0d50591d",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.save": {
+   "en": "Save this scope",
+   "ar": "احفظ طرق هذا النطاق",
+   "kind": "text",
+   "hash": "68ecf938d5d0",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.saved": {
+   "en": "Draft saved",
+   "ar": "حُفظت المسودة",
+   "kind": "text",
+   "hash": "a7526d0d0dfb",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.scope": {
+   "en": "Scope",
+   "ar": "النطاق",
+   "kind": "text",
+   "hash": "a7af96e192ee",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.scopeUsed": {
+   "en": "Scope applied: {0}",
+   "ar": "النطاق المطبّق: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "ca8bb60782d1",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.secretsNote": {
+   "en": "Secrets live only in server environment variables. They show here by name and state, never by value.",
+   "ar": "الأسرار في متغيّرات الخادم وحدها. تظهر هنا بأسمائها وحالها، لا بقيمها.",
+   "kind": "text",
+   "hash": "a97e9d63687a",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.set": {
+   "en": "Set",
+   "ar": "مضبوط",
+   "kind": "text",
+   "hash": "255681052143",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.stop": {
+   "en": "Emergency stop",
+   "ar": "إيقاف طارئ",
+   "kind": "text",
+   "hash": "a015104d9066",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.stopNote": {
+   "en": "Reason for stopping or resuming",
+   "ar": "سبب الإيقاف أو الإعادة",
+   "kind": "text",
+   "hash": "082a15ae8571",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.stopped": {
+   "en": "Emergency stopped",
+   "ar": "موقوف طارئاً",
+   "kind": "text",
+   "hash": "1aaf7d6960f7",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.submit": {
+   "en": "Submit for approval",
+   "ar": "أرسل للاعتماد",
+   "kind": "text",
+   "hash": "f1023919dfaa",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.test": {
+   "en": "Test",
+   "ar": "اختبار",
+   "kind": "text",
+   "hash": "c0ce6c4bada3",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.testOnly": {
+   "en": "Test only",
+   "ar": "للاختبار وحده",
+   "kind": "text",
+   "hash": "bf8702a55c42",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.title": {
+   "en": "Payment routing by supporter country",
+   "ar": "توجيه الدفع حسب دولة الكافل",
+   "kind": "text",
+   "hash": "543acd4bb2d0",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.up": {
+   "en": "Up",
+   "ar": "أعلى",
+   "kind": "text",
+   "hash": "d5dcee21cf4f",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.warn.no_default": {
+   "en": "The default has no enabled method.",
+   "ar": "لا طريقة مفعّلة في القاعدة العامّة.",
+   "kind": "text",
+   "hash": "df99a1c59caa",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.warn.no_recurring": {
+   "en": "{0}: no monthly method, so monthly support inherits the default.",
+   "ar": "{0}: لا طريقة شهرية، فالكفالة الشهرية ترث القاعدة العامّة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "d3d96942d790",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.warn.not_ready_live": {
+   "en": "{0}: provider {1} is not configured for live money and will not show.",
+   "ar": "{0}: المزوّد {1} غير مهيّأ للمال الحقيقي فلن يظهر.",
+   "kind": "template",
+   "params": 2,
+   "hash": "86bd0c38fd68",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.warnings": {
+   "en": "Warnings",
+   "ar": "تنبيهات",
+   "kind": "text",
+   "hash": "89195c8c977c",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
   "components/admin/review/ReviewQueue.after": {
    "en": "Offered",
    "ar": "المطروحة",
@@ -17480,6 +18117,71 @@
    "kind": "text",
    "hash": "3025fad5b2b8",
    "file": "src/components/payment/PaymentReturnView.tsx"
+  },
+  "components/payments/PayRoutePanel.anywhere": {
+   "en": "Another country",
+   "ar": "بلدٌ آخر",
+   "kind": "text",
+   "hash": "b73d952e66be",
+   "file": "src/components/payments/PayRoutePanel.tsx"
+  },
+  "components/payments/PayRoutePanel.approx": {
+   "en": "About {0} in your local currency, for reference only.",
+   "ar": "قرابة {0} بعملة بلدك، للعلم فقط.",
+   "kind": "template",
+   "params": 1,
+   "hash": "a6f828844184",
+   "file": "src/components/payments/PayRoutePanel.tsx"
+  },
+  "components/payments/PayRoutePanel.best": {
+   "en": "Best for your country",
+   "ar": "الأنسب لبلدك",
+   "kind": "text",
+   "hash": "73bcd59f41d0",
+   "file": "src/components/payments/PayRoutePanel.tsx"
+  },
+  "components/payments/PayRoutePanel.change": {
+   "en": "Change",
+   "ar": "تغيير",
+   "kind": "text",
+   "hash": "55e5c79e8bd0",
+   "file": "src/components/payments/PayRoutePanel.tsx"
+  },
+  "components/payments/PayRoutePanel.charge": {
+   "en": "You are charged {0} in {1}, as you chose.",
+   "ar": "يُحصَّل {0} بعملة {1}، كما اخترت.",
+   "kind": "template",
+   "params": 2,
+   "hash": "be9abca4d059",
+   "file": "src/components/payments/PayRoutePanel.tsx"
+  },
+  "components/payments/PayRoutePanel.methods": {
+   "en": "Payment method",
+   "ar": "طريقة الدفع",
+   "kind": "text",
+   "hash": "2d40b82d5b9f",
+   "file": "src/components/payments/PayRoutePanel.tsx"
+  },
+  "components/payments/PayRoutePanel.none": {
+   "en": "No online payment method is available for this amount and currency right now.",
+   "ar": "لا طريقة دفعٍ إلكتروني متاحة لهذا المبلغ والعملة الآن.",
+   "kind": "text",
+   "hash": "f6921e94fab9",
+   "file": "src/components/payments/PayRoutePanel.tsx"
+  },
+  "components/payments/PayRoutePanel.others": {
+   "en": "Other methods",
+   "ar": "طرق أخرى",
+   "kind": "text",
+   "hash": "64ace7088c46",
+   "file": "src/components/payments/PayRoutePanel.tsx"
+  },
+  "components/payments/PayRoutePanel.payFrom": {
+   "en": "Paying from",
+   "ar": "أدفع من",
+   "kind": "text",
+   "hash": "44f2def2f360",
+   "file": "src/components/payments/PayRoutePanel.tsx"
   },
   "components/profile/OrphanProfilePanel.cancel": {
    "en": "Cancel",

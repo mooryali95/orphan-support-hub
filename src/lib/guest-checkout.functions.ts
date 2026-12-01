@@ -76,6 +76,11 @@ const startInput = z.object({
     .string()
     .regex(/^[A-Za-z0-9_-]{16,64}$/)
     .optional(),
+  /** طريقةٌ اختارها الكافل من طرق دولته المنشورة؛ تُقبل إن كان محوّلها جاهزاً في live. */
+  provider: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{1,30}$/)
+    .optional(),
 });
 
 export type GuestStartResult =
@@ -91,8 +96,14 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
     const verdict = await hitAll("guest_checkout", await guestIdentities(request, data.device));
     if (!verdict.allowed) return { ok: false, error: RATE_LIMITED };
 
-    const { paymentProvider, CurrencyNotSupportedError } = await import("@/lib/payments");
-    const provider = paymentProvider();
+    const { paymentProvider, CurrencyNotSupportedError, isProviderReady, providerById } =
+      await import("@/lib/payments");
+    // الطريقة المختارة لا تغيّر المبلغ ولا العملة؛ وما ليس جاهزاً في live يعود إلى الافتراضي.
+    const routed =
+      data.provider && data.provider !== "manual" && isProviderReady(data.provider, "live")
+        ? providerById(data.provider)
+        : null;
+    const provider = routed ?? paymentProvider();
     // الضيف لا يمرّ بالتحويل اليدوي: لا عقد يُطابَق به.
     if (provider.id === "manual") {
       return {

@@ -17,6 +17,7 @@ export type Tab =
   | "data"
   | "report"
   | "transfers"
+  | "payments"
   | "pledges"
   | "rec_payments"
   | "sponsorships"
@@ -41,7 +42,7 @@ export const JOB_TABS: Record<Job, readonly Tab[]> = {
   today: ["today"],
   countries: ["countries"],
   quality: ["trust", "decisions", "data", "report"],
-  money: ["transfers", "pledges", "rec_payments", "sponsorships"],
+  money: ["transfers", "payments", "pledges", "rec_payments", "sponsorships"],
   people: [
     "sponsors",
     "orphans",
