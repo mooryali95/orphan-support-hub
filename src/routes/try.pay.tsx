@@ -11,14 +11,8 @@ import { KafalaPromise } from "@/components/KafalaPromise";
 import { pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { canPayIn, quoteFor } from "@/lib/pay-options";
-import {
-  addGift,
-  cleanDedication,
-  localTryChild,
-  TRY_CURRENCY,
-  tryChild,
-  tryPayOptions,
-} from "@/lib/try-demo";
+import { addGift, cleanDedication, localTryChild, TRY_CURRENCY, tryChild } from "@/lib/try-demo";
+import { tryPayOptionsFor } from "@/lib/try-sample-fx";
 
 type Search = {
   child: string;
@@ -125,7 +119,7 @@ function TryPay() {
 
   /* عملة الدفع من الرابط إن كانت ممّا يُدفع به لهذا الطفل، وإلا عملة الملفّ. المبلغ بها كما كُتب،
      وما يُقيَّد لحاجة الطفل بعملة الملفّ هو ما يُحفظ في «أثري». */
-  const payOptions = tryPayOptions(child);
+  const payOptions = tryPayOptionsFor(child, cur);
   const payCurrency = cur && canPayIn(payOptions, cur) ? cur : TRY_CURRENCY;
   const quote = quoteFor(payOptions, amount, payCurrency);
   const fee = Math.round(amount * 0.05 * 100) / 100;

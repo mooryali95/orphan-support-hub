@@ -67,11 +67,19 @@ export function readStoredPayerCountry(): string | null {
   }
 }
 
+/** يُطلق في النافذة حين يغيّر الكافل «أدفع من»، فتتبعه عملة الورقة (`usePayerCurrency`). */
+export const PAYER_COUNTRY_EVENT = "kahatayn:payer-country";
+
 export function storePayerCountry(code: string | null) {
   try {
     if (code) window.localStorage.setItem(PAYER_COUNTRY_KEY, code);
     else window.localStorage.removeItem(PAYER_COUNTRY_KEY);
   } catch {
     // تخزينٌ محجوب: يبقى الاختيار لهذه الجلسة وحدها.
+  }
+  try {
+    window.dispatchEvent(new CustomEvent(PAYER_COUNTRY_EVENT, { detail: code }));
+  } catch {
+    // لا نافذة (اختبار): لا ورقة تتبع.
   }
 }

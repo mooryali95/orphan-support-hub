@@ -30,6 +30,25 @@ export type PublicCheckoutOptions = {
   suggestedCurrency?: string | null;
 };
 
+/**
+ * دولة الكافل وعملة بلده لورقة الدعم، بالترتيب نفسه الذي توجّه به «أدفع من» الدفع:
+ * المحفوظة، ثم الحساب (لا دولة فيه بعد)، ثم ترويسة الحافة اقتراحاً، ثم DEFAULT.
+ * لا قاعدة ولا سرّ: ترويسات الطلب وحدها، فتصلح في التجربة أيضاً.
+ */
+export const getPayerCountry = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) =>
+    z.object({ stored: code2.nullable().optional() }).parse(input ?? {}),
+  )
+  .handler(async ({ data }) => {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { edgeCountry, resolvePayerCountry } = await import("@/lib/payer-country");
+    return resolvePayerCountry({
+      stored: data.stored ?? null,
+      account: null,
+      edge: edgeCountry(getRequest().headers),
+    });
+  });
+
 export const getCheckoutOptions = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) =>
     z

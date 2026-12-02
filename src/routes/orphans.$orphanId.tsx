@@ -65,6 +65,7 @@ import {
 import {
   FxNote,
   PayCurrencyChoice,
+  sheetPayCurrency,
   usePayerCurrency,
   withPayerCurrency,
 } from "@/components/sponsorship/PayCurrency";
@@ -354,17 +355,15 @@ function OrphanDetail() {
     queryFn: () => fetchPayOptions({ data: { orphanId, currency: orphan.currency } }),
     staleTime: 5 * 60_000,
   });
-  const payerCurrency = usePayerCurrency();
+  const payer = usePayerCurrency();
+  const payerCurrency = payer.currency;
   const payOptions = useMemo(
     () => withPayerCurrency(payData ?? needOnly(orphan.currency), payerCurrency),
     [payData, orphan.currency, payerCurrency],
   );
   const [chosenCurrency, setChosenCurrency] = useState<string | null>(null);
   // ما اختاره الداعم يُحترم ما دام ممّا يُدفع به؛ وإلا الأولى (عملة بلده أو عملة الملفّ).
-  const payCurrency =
-    chosenCurrency && canPayIn(payOptions, chosenCurrency)
-      ? chosenCurrency
-      : (payOptions.options[0]?.currency ?? orphan.currency);
+  const payCurrency = sheetPayCurrency(payOptions, chosenCurrency);
   const need = Number(orphan.monthly_need);
   const presets = presetsIn(payOptions, payCurrency, need, remaining);
   const quote = quoteFor(payOptions, Number(amount), payCurrency);
@@ -755,6 +754,7 @@ function OrphanDetail() {
                     options={payOptions.options}
                     value={payCurrency}
                     onChange={switchCurrency}
+                    payer={payer}
                   />
                   <div>
                     <Label htmlFor="amount">{t.amount(payCurrency)}</Label>
@@ -762,7 +762,11 @@ function OrphanDetail() {
                       id="amount"
                       inputMode="numeric"
                       value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
+                      onChange={(e) => {
+                        // a typed amount pins its currency: «أدفع من» no longer moves it
+                        setChosenCurrency((cur) => cur ?? payCurrency);
+                        setAmount(e.target.value);
+                      }}
                       className="mt-2"
                     />
                     <div className="mt-2 flex flex-wrap gap-2">
