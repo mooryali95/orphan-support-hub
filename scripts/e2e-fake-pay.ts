@@ -201,19 +201,36 @@ async function oneOff(tx: Tx) {
   check(claimed["ok"] === true, "المطالبة بالبريد المطابق", claimed);
   check((await claimAs(tx, uid, hash(token)))["code"] === "used", "الرمز لا يُستعمل مرّتين");
 
-  const refund = await deliver(tx, {
+  const partial = await deliver(tx, {
     id: `evt_${guest}_2`,
     kind: "payment.refunded",
     guest_support_id: guest,
     payment_id: paid.payment_id,
-    refunded_amount: 10,
+    refunded_amount: 4,
+    amount: 10,
+    currency: "USD",
+  });
+  check(partial.status === 200, "حدث الردّ الجزئي يمرّ", partial);
+  const mid = await guestRow(tx, guest);
+  check(
+    mid["status"] === "claimed" && Number(mid["refunded_amount"]) === 4,
+    "الردّ الجزئي يُقيَّد ولا يُلغي شيئاً",
+    mid,
+  );
+
+  const refund = await deliver(tx, {
+    id: `evt_${guest}_3`,
+    kind: "payment.refunded",
+    guest_support_id: guest,
+    payment_id: paid.payment_id,
+    refunded_amount: 6,
     amount: 10,
     currency: "USD",
   });
   check(refund.status === 200, "حدث الردّ يمرّ", refund);
   const after = await guestRow(tx, guest);
   check(
-    after["status"] === "refunded" || after["status"] === "cancelled",
+    after["status"] === "refunded" && Number(after["refunded_amount"]) === 10,
     "الردّ الكامل يُلغي الدعم",
     after,
   );

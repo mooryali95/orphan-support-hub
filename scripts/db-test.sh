@@ -131,7 +131,11 @@ done
 # رحلة الدفع التجريبية حين تتوفّر الحزم (محلياً)؛ في CI لها مهمّتها (DB_TEST_ONLY_E2E).
 if [ -x node_modules/.bin/tsx ]; then
   echo "▸ رحلة الدفع بالمزوّد التجريبي (scripts/e2e-fake-pay.ts)"
-  DATABASE_URL="$DB" npx tsx scripts/e2e-fake-pay.ts | grep -E 'PASS|✓|✗' || fail=1
+  # حالة الخروج من tsx نفسها، لا من مرشّح العرض.
+  e2e_out=$(mktemp)
+  if ! DATABASE_URL="$DB" npx tsx scripts/e2e-fake-pay.ts >"$e2e_out" 2>&1; then fail=1; fi
+  grep -E 'PASS|FAIL|✓|✗|Error' "$e2e_out" || true
+  rm -f "$e2e_out"
 fi
 
 # ARC-01: types.ts مولَّدٌ من البثّ؛ ما يذكره ولا تُنشئه السلسلة انجراف.

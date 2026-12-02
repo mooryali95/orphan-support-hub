@@ -52,6 +52,7 @@ const ready: LaunchInput = {
   paymentsOnHold: false,
   emailOnHold: false,
   paymentsEnv: null,
+  effectiveEnv: "live",
   baseUrlSet: true,
 };
 
@@ -115,12 +116,25 @@ describe("launchReadiness", () => {
       paymentsOnHold: true,
       emailOnHold: null,
       paymentsEnv: "test",
+      effectiveEnv: "test",
       baseUrlSet: false,
     });
     expect(r.payment_hold.status).toBe("missing");
     expect(r.email_hold.status).toBe("unknown");
     expect(r.payments_env.status).toBe("missing");
     expect(r.base_url.status).toBe("missing");
+  });
+
+  it("flags an unknown PAYMENTS_ENV value instead of counting it as live", () => {
+    expect(byId({ ...ready, paymentsEnv: "tset" }).payments_env.status).toBe("missing");
+    expect(byId({ ...ready, paymentsEnv: "live" }).payments_env.status).toBe("ok");
+    expect(byId({ ...ready, paymentsEnv: null }).payments_env.status).toBe("ok");
+  });
+
+  it("follows the effective mode: test outside production is not ready", () => {
+    expect(byId({ ...ready, paymentsEnv: "live", effectiveEnv: "test" }).payments_env.status).toBe(
+      "missing",
+    );
   });
 
   it("says unknown rather than ready when reads fail", () => {

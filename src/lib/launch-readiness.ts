@@ -59,6 +59,8 @@ export type LaunchInput = {
   emailOnHold: boolean | null;
   /** قيمة `PAYMENTS_ENV` الخام: ليست سرّاً. */
   paymentsEnv: string | null;
+  /** وضع التحصيل الفعلي من `paymentEnv()`. */
+  effectiveEnv: "live" | "test";
   baseUrlSet: boolean;
 };
 
@@ -92,7 +94,12 @@ export function launchReadiness(input: LaunchInput): LaunchRow[] {
   rows.push(row("base_url", input.baseUrlSet ? "ok" : "missing", ["PUBLIC_BASE_URL"]));
   const env = input.paymentsEnv?.trim() || null;
   rows.push(
-    row("payments_env", env === "test" ? "missing" : "ok", [`PAYMENTS_ENV=${env ?? "live"}`]),
+    row(
+      "payments_env",
+      // جاهزٌ فقط حين يعمل الخادم فعلاً live وقيمة المتغيّر غائبة أو live صراحةً؛ خطأ الكتابة يظهر.
+      input.effectiveEnv === "live" && (env === null || env === "live") ? "ok" : "missing",
+      [`PAYMENTS_ENV=${env ?? "(unset)"}`, `effective=${input.effectiveEnv}`],
+    ),
   );
 
   if (input.routes === null || input.focus === null) {

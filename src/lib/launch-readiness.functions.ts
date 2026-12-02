@@ -76,6 +76,7 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
         paymentsOnHold: typeof s?.payments_on_hold === "boolean" ? s.payments_on_hold : null,
         emailOnHold: typeof s?.email_on_hold === "boolean" ? s.email_on_hold : null,
         paymentsEnv: process.env["PAYMENTS_ENV"] ?? null,
+        effectiveEnv: registry.paymentEnv(),
         baseUrlSet: appBaseUrl() !== null,
       }),
     };
