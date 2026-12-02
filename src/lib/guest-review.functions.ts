@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { TRANSFER_PAGE_SIZE, toTransferRows } from "@/lib/claim-transfer-log";
 
 /**
  * طابور الإدارة لدعم الضيف: ما ينتظر المراجعة (دفعةٌ لا تطابق ما حُفظ)، وما بعد
@@ -74,4 +75,35 @@ export const resolveGuestReview = createServerFn({ method: "POST" })
     });
     if (error) throw new Error("تعذّر حفظ القرار");
     return { ok: true as const };
+  });
+
+/**
+ * سجلّ نقل الدعم: قراءةٌ فقط، صفحةٌ بعد صفحة بمؤشّر (التاريخ، المعرّف). `is_admin`
+ * هنا ثم في `admin_guest_claim_transfer_log`؛ التلميحات مقنّعة ولا طفل فيها.
+ */
+export const listClaimTransfers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        beforeAt: z.string().datetime({ offset: true }).optional(),
+        beforeId: z.string().uuid().optional(),
+      })
+      .parse(input ?? {}),
+  )
+  .handler(async ({ data, context }) => {
+    const client = context.supabase as unknown as UserRpc;
+    if (!(await isAdmin(client))) return { allowed: false as const, rows: [], more: false };
+    const { data: rows, error } = await client.rpc("admin_guest_claim_transfer_log", {
+      _limit: TRANSFER_PAGE_SIZE + 1,
+      _before_at: data.beforeAt ?? null,
+      _before_id: data.beforeId ?? null,
+    });
+    if (error) throw new Error("تعذّر تحميل سجلّ نقل الدعم");
+    const all = toTransferRows(rows);
+    return {
+      allowed: true as const,
+      rows: all.slice(0, TRANSFER_PAGE_SIZE),
+      more: all.length > TRANSFER_PAGE_SIZE,
+    };
   });

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6519,
+ "count": 6534,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1276,6 +1276,111 @@
    "ar": "تعذّر حفظ القرار",
    "kind": "text",
    "hash": "60c9afd6a919",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.log.account": {
+   "en": "Account email",
+   "ar": "بريد الحساب",
+   "kind": "text",
+   "hash": "ada1296d8656",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.log.amount": {
+   "en": "Amount",
+   "ar": "المبلغ",
+   "kind": "text",
+   "hash": "550cc7896881",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.log.caption": {
+   "en": "Support transferred from the payer email to an account, newest first",
+   "ar": "سجل نقل الدعم من بريد الدفع إلى حساب، الأحدث أولاً",
+   "kind": "text",
+   "hash": "601f548ee4ea",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.log.date": {
+   "en": "Date",
+   "ar": "التاريخ",
+   "kind": "text",
+   "hash": "d69460f8793a",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.log.empty": {
+   "en": "No support has been linked to an account with a different email yet.",
+   "ar": "لم يُنقل دعمٌ إلى حسابٍ ببريدٍ مختلف بعد.",
+   "kind": "text",
+   "hash": "3e61f5138106",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.log.intro": {
+   "en": "Guest support linked to an account with an email other than the payer's. Read only, with both emails masked.",
+   "ar": "دعمٌ دفعه ضيفٌ ثم رُبط بحسابٍ ببريدٍ غير بريد الدفع. للاطّلاع فقط، والبريدان مقنّعان.",
+   "kind": "text",
+   "hash": "11836919c709",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.log.kind": {
+   "en": "Kind",
+   "ar": "النوع",
+   "kind": "text",
+   "hash": "9b81d0a755af",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.log.kinds.child_monthly": {
+   "en": "Monthly child sponsorship",
+   "ar": "كفالة طفل شهرية",
+   "kind": "text",
+   "hash": "f70acb770edc",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.log.kinds.one_off": {
+   "en": "One time support",
+   "ar": "دعمٌ لمرّة واحدة",
+   "kind": "text",
+   "hash": "2ee073f9b86e",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.log.loading": {
+   "en": "Loading…",
+   "ar": "يُحمَّل…",
+   "kind": "text",
+   "hash": "95c350e189f3",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.log.more": {
+   "en": "Show older",
+   "ar": "عرض الأقدم",
+   "kind": "text",
+   "hash": "6b0a1317b68c",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.log.next": {
+   "en": "Each link to a different email appears here when it happens.",
+   "ar": "يظهر هنا كلّ ربطٍ ببريدٍ مختلف حين يحدث.",
+   "kind": "text",
+   "hash": "acf6ad91e9dc",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.log.payer": {
+   "en": "Payer email",
+   "ar": "بريد الدفع",
+   "kind": "text",
+   "hash": "1bdcce50e4bc",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.log.receipt": {
+   "en": "Receipt",
+   "ar": "رقم الإيصال",
+   "kind": "text",
+   "hash": "8ed9a9078b70",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.log.title": {
+   "en": "Support transfer log",
+   "ar": "سجل نقل الدعم",
+   "kind": "text",
+   "hash": "2422fc43f358",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.next": {
