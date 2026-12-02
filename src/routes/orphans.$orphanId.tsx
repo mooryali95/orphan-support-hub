@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { MapPin, GraduationCap, Building2, ShieldCheck, Loader2, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -62,7 +62,12 @@ import {
   presetsIn,
   quoteFor,
 } from "@/lib/pay-options";
-import { FxNote, PayCurrencyChoice } from "@/components/sponsorship/PayCurrency";
+import {
+  FxNote,
+  PayCurrencyChoice,
+  usePayerCurrency,
+  withPayerCurrency,
+} from "@/components/sponsorship/PayCurrency";
 import { Name } from "@/components/kit/Name";
 import { usePrivateFile } from "@/hooks/usePrivateFile";
 import { CHILD_PHOTO_BUCKET } from "@/lib/child-photo";
@@ -340,19 +345,26 @@ function OrphanDetail() {
   const { url: privatePhoto } = usePrivateFile(CHILD_PHOTO_BUCKET, detail?.photo_path);
 
   const [amount, setAmount] = useState(String(remaining > 0 ? Math.round(remaining) : 50));
-  // عملة الدفع: عملة الملفّ افتراضاً، ومعها عملة بلد الطفل والعملة الموحّدة حيث
-  // لهما سعرٌ مخزَّن ويحصّل بهما المزوّد. تعذّر القراءة = عملة الملفّ وحدها كما كان.
+  // عملة الدفع تتبع بلد الكافل لا بلد الطفل: عملة بلده افتراضاً إن كانت ممّا يُدفع به
+  // (لها سعرٌ مخزَّن ويحصّل بها المزوّد)، وإلا عملة الملفّ بلا تحويل؛ وما سواهما خيارٌ
+  // صريح باسم العملة. تعذّر القراءة = عملة الملفّ وحدها كما كان.
   const fetchPayOptions = useServerFn(getPayOptions);
   const { data: payData } = useQuery({
     queryKey: ["pay-options", orphanId, orphan.currency],
     queryFn: () => fetchPayOptions({ data: { orphanId, currency: orphan.currency } }),
     staleTime: 5 * 60_000,
   });
-  const payOptions = payData ?? needOnly(orphan.currency);
+  const payerCurrency = usePayerCurrency();
+  const payOptions = useMemo(
+    () => withPayerCurrency(payData ?? needOnly(orphan.currency), payerCurrency),
+    [payData, orphan.currency, payerCurrency],
+  );
   const [chosenCurrency, setChosenCurrency] = useState<string | null>(null);
-  // ما اختاره الداعم يُحترم ما دام ممّا يُدفع به؛ وإلا عملة الملفّ.
+  // ما اختاره الداعم يُحترم ما دام ممّا يُدفع به؛ وإلا الأولى (عملة بلده أو عملة الملفّ).
   const payCurrency =
-    chosenCurrency && canPayIn(payOptions, chosenCurrency) ? chosenCurrency : orphan.currency;
+    chosenCurrency && canPayIn(payOptions, chosenCurrency)
+      ? chosenCurrency
+      : (payOptions.options[0]?.currency ?? orphan.currency);
   const need = Number(orphan.monthly_need);
   const presets = presetsIn(payOptions, payCurrency, need, remaining);
   const quote = quoteFor(payOptions, Number(amount), payCurrency);
@@ -371,6 +383,20 @@ function OrphanDetail() {
     setChosenCurrency(next);
     setExcessOffer(null);
   }
+  // عملة الكافل تُعرف بعد التركيب: المقترح المختار يصير المقترح نفسه بها، والمكتوب يبقى.
+  const shownCurrency = useRef(payCurrency);
+  useEffect(() => {
+    const from = shownCurrency.current;
+    shownCurrency.current = payCurrency;
+    if (from === payCurrency || chosenCurrency) return;
+    setAmount((typed) =>
+      amountAfterSwitch(
+        presetKeyOf(presetsIn(payOptions, from, need, remaining), Number(typed)),
+        typed,
+        presetsIn(payOptions, payCurrency, need, remaining),
+      ),
+    );
+  }, [payCurrency, chosenCurrency, payOptions, need, remaining]);
   const [anonymous, setAnonymous] = useState(false);
   // الشهري هو الأصل، والعطاء لمرّة واحدة بابٌ أخفّ لأوّل خطوة (الخادم يقبل النوعين).
   const [cadence, setCadence] = useState<"monthly" | "one_time">("monthly");

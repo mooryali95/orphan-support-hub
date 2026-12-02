@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6517,
+ "count": 6515,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -20637,18 +20637,11 @@
    "hash": "3a2a2a3f3412",
    "file": "src/components/sponsorship/PayCurrency.tsx"
   },
-  "components/sponsorship/PayCurrency.need": {
-   "en": "Need currency",
-   "ar": "عملة الاحتياج",
+  "components/sponsorship/PayCurrency.noFx": {
+   "en": "No conversion",
+   "ar": "بلا تحويل",
    "kind": "text",
-   "hash": "ab39501aadd4",
-   "file": "src/components/sponsorship/PayCurrency.tsx"
-  },
-  "components/sponsorship/PayCurrency.operating": {
-   "en": "Child's country currency",
-   "ar": "عملة بلد الطفل",
-   "kind": "text",
-   "hash": "a93fa51e6909",
+   "hash": "42e3b4ee3e83",
    "file": "src/components/sponsorship/PayCurrency.tsx"
   },
   "components/sponsorship/PayCurrency.payer": {
@@ -20664,13 +20657,6 @@
    "kind": "template",
    "params": 2,
    "hash": "abf2df4b0140",
-   "file": "src/components/sponsorship/PayCurrency.tsx"
-  },
-  "components/sponsorship/PayCurrency.unified": {
-   "en": "Unified currency",
-   "ar": "العملة الموحّدة",
-   "kind": "text",
-   "hash": "95120cefa33c",
    "file": "src/components/sponsorship/PayCurrency.tsx"
   },
   "components/sponsorship/PaymentLookup.anchor": {
