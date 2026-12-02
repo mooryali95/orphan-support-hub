@@ -90,6 +90,7 @@ RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
   SELECT _uid IS NOT NULL AND EXISTS (
     SELECT 1 FROM public.guest_claim_email_proofs p
      WHERE p.guest_support_id = _guest AND p.user_id = _uid
+       AND p.id::text = current_setting('app.guest_cross_proof', true)
        AND p.verified_at = now() AND p.consumed_at IS NULL)
 $fn$;
 REVOKE ALL ON FUNCTION public.guest_cross_proof_live(UUID, UUID) FROM PUBLIC, anon, authenticated;
@@ -131,9 +132,9 @@ BEGIN
 
   INSERT INTO public.guest_claim_sends (token_hash, email) VALUES (_token_hash, _g.payer_email)
   RETURNING id INTO _send;
-  -- رمزٌ واحدٌ حيّ لكلّ رابطٍ وحساب: الجديد يُبطل ما قبله.
+  -- رمزٌ واحدٌ حيّ لكلّ رابطٍ وحساب: الجديد يُبطل ما قبله لهذا الحساب وحده.
   UPDATE public.guest_claim_email_proofs SET consumed_at = now()
-   WHERE token_hash = _token_hash AND consumed_at IS NULL;
+   WHERE token_hash = _token_hash AND user_id = _uid AND consumed_at IS NULL;
   _pin := lpad(((('x' || substr(md5(gen_random_uuid()::text || clock_timestamp()::text), 1, 8))::bit(32)::bigint)
                 % 1000000)::text, 6, '0');
   INSERT INTO public.guest_claim_email_proofs
@@ -340,7 +341,7 @@ GRANT EXECUTE ON FUNCTION public.claim_guest_support(TEXT) TO authenticated;
 
 -- الربط العابر بجلسة المستخدم: الرمز + إثبات بريد الدفع + الموافقة، ثم منطق الربط المشترك.
 CREATE OR REPLACE FUNCTION public.claim_guest_support_cross(
-  _token_hash TEXT, _code TEXT, _consent BOOLEAN, _ip_hash TEXT DEFAULT NULL)
+  _token_hash TEXT, _code TEXT, _consent BOOLEAN)
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE
   _uid UUID := auth.uid();
@@ -360,6 +361,11 @@ BEGIN
   IF public.guest_claim_elevated(_uid) THEN
     RETURN jsonb_build_object('ok', false, 'code', 'elevated_account');
   END IF;
+  -- حسابٌ فعّل التحقّق الثنائي يربط بجلسة aal2 فقط.
+  IF COALESCE(auth.jwt() ->> 'aal', 'aal1') <> 'aal2' AND EXISTS (
+       SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = _uid AND f.status = 'verified') THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'mfa_required');
+  END IF;
 
   SELECT * INTO _p FROM public.guest_claim_email_proofs
    WHERE token_hash = _token_hash AND user_id = _uid AND consumed_at IS NULL
@@ -376,7 +382,10 @@ BEGIN
   END IF;
 
   UPDATE public.guest_claim_email_proofs SET verified_at = now() WHERE id = _p.id;
+  -- علامةٌ محلّية للمعاملة تسمّي الإثبات المقبول؛ تُمحى بعد الربط مباشرة.
+  PERFORM set_config('app.guest_cross_proof', _p.id::text, true);
   _r := public.claim_guest_support(_token_hash);
+  PERFORM set_config('app.guest_cross_proof', '', true);
   -- الإثبات لا يُستعمل مرّتين، نجح الربط أم لا.
   UPDATE public.guest_claim_email_proofs SET consumed_at = now()
    WHERE token_hash = _token_hash AND consumed_at IS NULL;
@@ -386,7 +395,7 @@ BEGIN
   INSERT INTO public.guest_claim_transfers
     (guest_support_id, user_id, payer_email_hash, payer_hint, account_hint, ip_hash)
   VALUES (_g.id, _uid, encode(sha256(convert_to(_g.payer_email, 'UTF8')), 'hex'),
-          public.guest_email_hint(_g.payer_email), public.guest_email_hint(_account), _ip_hash);
+          public.guest_email_hint(_g.payer_email), public.guest_email_hint(_account), NULL);
 
   -- إشعار بريد الدفع عبر الطابور (يتبع حجب بريد المنصّة)، بلا رابطٍ ولا طفل.
   INSERT INTO public.notifications
@@ -402,8 +411,8 @@ BEGIN
     '/workspaces', 'guest_support', _g.id);
   RETURN _r || jsonb_build_object('cross', true);
 END $fn$;
-REVOKE ALL ON FUNCTION public.claim_guest_support_cross(TEXT, TEXT, BOOLEAN, TEXT) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.claim_guest_support_cross(TEXT, TEXT, BOOLEAN, TEXT) TO authenticated;
+REVOKE ALL ON FUNCTION public.claim_guest_support_cross(TEXT, TEXT, BOOLEAN) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.claim_guest_support_cross(TEXT, TEXT, BOOLEAN) TO authenticated;
 
 -- للمشرف: الربط العابر للاطّلاع، بلا بريدٍ صريح.
 CREATE OR REPLACE FUNCTION public.admin_guest_claim_transfers(_limit INTEGER DEFAULT 50)

@@ -98,3 +98,27 @@ describe("confirmCrossClaim", () => {
     });
   });
 });
+
+describe("cross claim hardening", () => {
+  it("never sends a browser-chosen ip hash and passes mfa_required through", async () => {
+    const seen: Record<string, unknown>[] = [];
+    const r = await confirmCrossClaim(
+      async (_fn, args) => {
+        seen.push(args);
+        return { data: { ok: false, code: "mfa_required" }, error: null };
+      },
+      HASH,
+      "123456",
+      true,
+    );
+    expect(r).toEqual({ ok: false, code: "mfa_required" });
+    expect(Object.keys(seen[0] ?? {}).sort()).toEqual(["_code", "_consent", "_token_hash"]);
+  });
+
+  it("has a message for mfa_required", async () => {
+    const src = await import("node:fs").then((fs) =>
+      fs.readFileSync(new URL("./guest-checkout.functions.ts", import.meta.url), "utf8"),
+    );
+    expect(src).toMatch(/mfa_required:/);
+  });
+});

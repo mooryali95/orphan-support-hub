@@ -138,6 +138,33 @@ BEGIN
     RAISE EXCEPTION 'FAIL — تجاوز حدّ الحساب اليوميّ';
   END IF;
   RAISE NOTICE 'PASS — حدّ الحساب اليوميّ';
+
+  -- إثباتٌ من حسابٍ آخر لا يُبطل إثبات هذا الحساب
+  DELETE FROM public.guest_claim_sends WHERE token_hash = _h2;
+  DELETE FROM public.guest_claim_email_proofs WHERE token_hash = _h2;
+  _b := public.guest_claim_proof_begin(_h2, 'a7c00000-0000-4000-8000-000000000004');
+  DELETE FROM public.guest_claim_sends WHERE token_hash = _h2;
+  PERFORM public.guest_claim_proof_begin(_h2, 'a7c00000-0000-4000-8000-000000000002');
+  IF (SELECT consumed_at FROM public.guest_claim_email_proofs WHERE id = (_b->>'proof_id')::uuid) IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL — حسابٌ آخر أبطل الإثبات';
+  END IF;
+  RAISE NOTICE 'PASS — الإبطال لكلّ حسابٍ وحده';
+
+  -- حسابٌ بتحقّقٍ ثنائي يحتاج aal2
+  INSERT INTO auth.mfa_factors (user_id, status) VALUES ('a7c00000-0000-4000-8000-000000000004', 'verified');
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', '{"sub":"a7c00000-0000-4000-8000-000000000004","role":"authenticated","aal":"aal1"}', true);
+  _r := public.claim_guest_support_cross(_h2, _b->>'pin', true);
+  RESET ROLE;
+  IF _r->>'code' <> 'mfa_required' THEN RAISE EXCEPTION 'FAIL — ربطٌ بجلسة aal1: %', _r; END IF;
+  RAISE NOTICE 'PASS — aal2 لمن فعّل التحقّق الثنائي';
+
+  -- الإثبات المؤكَّد بلا العلامة المحلّية لا يفتح الربط العاديّ
+  UPDATE public.guest_claim_email_proofs SET verified_at = now() WHERE id = (_b->>'proof_id')::uuid;
+  IF public.guest_cross_proof_live(_g, 'a7c00000-0000-4000-8000-000000000004') THEN
+    RAISE EXCEPTION 'FAIL — إثباتٌ حيّ بلا علامة';
+  END IF;
+  RAISE NOTICE 'PASS — العلامة المحلّية شرطٌ للإثبات الحيّ';
 END $$;
 DO $$ BEGIN RAISE NOTICE '── جميع فحوص الربط ببريدٍ مختلف اجتازت ──'; END $$;
 ROLLBACK;

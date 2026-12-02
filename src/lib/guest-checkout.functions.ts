@@ -358,6 +358,7 @@ const CLAIM_MESSAGES: Record<string, string> = {
   proof_required: "اطلب رمز التحقّق إلى بريد الدفع أوّلاً.",
   consent_required: "أكّد الموافقة على الربط أوّلاً.",
   bad_format: "الرمز ستّة أرقام.",
+  mfa_required: "فعّلت التحقّق الثنائي لحسابك، فأكمله عند الدخول ثم أعد المحاولة.",
 };
 
 export function claimMessage(code: string): string {
