@@ -351,6 +351,14 @@ const CLAIM_MESSAGES: Record<string, string> = {
   send_failed: "تعذّر إرسال الرمز. حاول بعد قليل.",
   verify_unavailable: "تعذّر التحقّق من الرمز الآن. حاول بعد قليل؛ لم تُحسب عليك محاولة.",
   rate_limited: RATE_LIMITED,
+  elevated_account:
+    "حسابات الإدارة وفرق الدول لا تستقبل دعماً دُفع ببريدٍ آخر. ادخل بالبريد الذي دفعت به، أو بحساب داعمٍ منفصل.",
+  same_email: "هذا الحساب ببريد الدفع نفسه، فاربط دعمك مباشرة.",
+  account_limited: "بلغ هذا الحساب حدّ الربط ببريدٍ آخر اليوم. حاول غداً.",
+  proof_required: "اطلب رمز التحقّق إلى بريد الدفع أوّلاً.",
+  consent_required: "أكّد الموافقة على الربط أوّلاً.",
+  bad_format: "الرمز ستّة أرقام.",
+  mfa_required: "فعّلت التحقّق الثنائي لحسابك، فأكمله عند الدخول ثم أعد المحاولة.",
 };
 
 export function claimMessage(code: string): string {

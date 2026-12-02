@@ -1,4 +1,4 @@
-import { useId, type KeyboardEvent } from "react";
+import { useEffect, useId, useState, type KeyboardEvent } from "react";
 
 import {
   approxMoney,
@@ -11,14 +11,46 @@ import {
 } from "@/lib/currency";
 import { formatDate } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import type { PayOptions } from "@/lib/pay-options";
 import { cn } from "@/lib/utils";
+
+/* يُحفظ هنا لا في pay-options (في الحزمة المشتركة): ميزانية الصفحات لا تحتمل زيادة. */
+/**
+ * عملة بلد الكافل في المتصفّح: من دولة «أدفع من» المحفوظة (اختياره)، وجدول العملات
+ * يُحمَّل كسولاً فلا يثقل الصفحة. null حتى يُعرف، أو إن لم يختر دولةً بعد.
+ */
+export function usePayerCurrency(): string | null {
+  const [currency, setCurrency] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    import("@/lib/local-currency").then(
+      (m) => live && setCurrency(m.storedPayerCurrency()),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  return currency;
+}
+
+/**
+ * عملة الكافل أولاً: إن كانت عملة بلده ممّا يُدفع به لهذا الطفل صارت الافتراضية
+ * ووُسمت «عملة بلدك»؛ والباقي يبقى بترتيبه خياراً صريحاً. العملة تتبع بلد من يدفع،
+ * لا بلد الطفل؛ وبلا عملة كافلٍ معروفة تبقى الخيارات كما هي (عملة الحاجة بلا تحويل).
+ */
+export function withPayerCurrency(o: PayOptions, payerCurrency: string | null): PayOptions {
+  const cur = (payerCurrency ?? "").trim().toUpperCase();
+  const at = o.options.findIndex((p) => p.currency === cur);
+  if (!cur || at < 0) return o;
+  const rest = o.options.filter((_, i) => i !== at);
+  return { ...o, options: [{ currency: cur, kind: "payer" }, ...rest] };
+}
 
 const COPY = defineCopy("components/sponsorship/PayCurrency", {
   ar: {
     label: "عملة الدفع",
-    need: "عملة الاحتياج",
-    operating: "عملة بلد الطفل",
-    unified: "العملة الموحّدة",
+    noFx: "بلا تحويل",
     payer: "عملة بلدك",
     charged: "يُخصم منك",
     credited: (name: string) => `يُقيَّد لحاجة ${name}`,
@@ -28,9 +60,7 @@ const COPY = defineCopy("components/sponsorship/PayCurrency", {
   },
   en: {
     label: "Payment currency",
-    need: "Need currency",
-    operating: "Child's country currency",
-    unified: "Unified currency",
+    noFx: "No conversion",
     payer: "Your country's currency",
     charged: "You are charged",
     credited: (name: string) => `Credited to ${name}'s need`,
@@ -42,8 +72,10 @@ const COPY = defineCopy("components/sponsorship/PayCurrency", {
 });
 
 /**
- * اختيار عملة الدفع: عملة بلد الطفل أو العملة الموحّدة. مجموعة اختيارٍ واحد
- * (راديو) كأزرار نوع العطاء؛ ولا تُرسم إن لم يكن ثمّة إلا عملة واحدة.
+ * اختيار عملة الدفع. العملة تتبع بلد الكافل لا بلد الطفل (AGENTS «Payment routing»):
+ * عملة بلده وحدها تُوسم «عملة بلدك»، وما عداها يُسمّى باسمه ورمزه فقط؛ وعملة حاجة
+ * الملفّ تُوسم «بلا تحويل» سياقاً، ولا تُنسب عملةٌ إلى بلد الطفل أبداً. مجموعة اختيارٍ
+ * واحد (راديو)؛ ولا تُرسم إن لم يكن ثمّة إلا عملة واحدة.
  */
 export function PayCurrencyChoice({
   options,
@@ -61,12 +93,7 @@ export function PayCurrencyChoice({
   const labelId = useId();
   const list = options;
   if (list.length < 2) return null;
-  const kindLabel: Record<PayableKind, string> = {
-    need: c.need,
-    operating: c.operating,
-    unified: c.unified,
-    payer: c.payer,
-  };
+  const kindLabel = (kind: PayableKind) => payCurrencyHint(kind, c);
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
     e.preventDefault();
@@ -116,13 +143,25 @@ export function PayCurrencyChoice({
                   {o.currency}
                 </span>
               </span>
-              <span className="text-xs leading-5">{kindLabel[o.kind]}</span>
+              {kindLabel(o.kind) ? (
+                <span className="text-xs leading-5">{kindLabel(o.kind)}</span>
+              ) : null}
             </button>
           );
         })}
       </div>
     </div>
   );
+}
+
+/** السطر الثاني لزرّ العملة: بلد الكافل، أو «بلا تحويل» لعملة الحاجة، وإلا لا شيء. */
+export function payCurrencyHint(
+  kind: PayableKind,
+  c: { payer: string; noFx: string },
+): string | null {
+  if (kind === "payer") return c.payer;
+  if (kind === "need") return c.noFx;
+  return null;
 }
 
 /**

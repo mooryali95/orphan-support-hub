@@ -14,6 +14,7 @@ import postgres from "postgres";
 
 import { FAKE_SECRET_ENV, fakeProvider, signFakePayload } from "../src/lib/payments/providers/fake";
 import { handlePaymentWebhook, type WebhookDb } from "../src/lib/payments/webhook-handler";
+import { beginCrossProof, confirmCrossClaim } from "../src/lib/guest-claim-flow";
 
 process.env[FAKE_SECRET_ENV] = "e2e-only-secret-not-for-live-0001";
 process.env["PAYMENTS_FAKE"] = "1";
@@ -326,6 +327,88 @@ async function monthlyChild(tx: Tx) {
   check(spAfter!["status"] !== "active", "الإلغاء يتبع الكفالة", spAfter);
 }
 
+/** دعمٌ دُفع ببريد العمل ثم رُبط بحسابٍ بالبريد الشخصيّ عبر `guest-claim-flow` نفسه. */
+async function crossEmail(tx: Tx) {
+  console.log("▸ الربط ببريدٍ مختلف");
+  const uid = randomUUID();
+  await tx`insert into auth.users (id, email, email_confirmed_at) values (${uid}, 'e2e-home@example.test', now())`;
+  const token = randomUUID();
+  const guest = await must<string>(tx, "create_guest_support", {
+    _support_kind: "in_kind",
+    _target_type: "country",
+    _target: "LK",
+    _amount: 12,
+    _currency: "USD",
+    _country: "LK",
+    _token_hash: hash(token),
+    _payer_country: "LK",
+    _payer_country_source: "explicit",
+  });
+  const session = await fakeProvider.createCheckout({
+    guestSupportId: guest,
+    idempotencyKey: guest,
+    recurring: false,
+    amount: 12,
+    currency: "USD",
+    description: "e2e",
+    returnUrl: "https://example.test/support/thanks",
+    cancelUrl: "https://example.test/support",
+  } as Parameters<typeof fakeProvider.createCheckout>[0]);
+  const paid = await deliver(tx, {
+    id: `evt_${guest}_1`,
+    kind: "payment.succeeded",
+    guest_support_id: guest,
+    checkout_id: session.providerCheckoutId,
+    payment_id: `pay_${guest}_1`,
+    email: "e2e-work@example.test",
+    amount: 12,
+    currency: "USD",
+  });
+  check(paid.status === 200, "الدفع ببريد العمل", paid);
+  check(
+    (await claimAs(tx, uid, hash(token)))["code"] === "email_mismatch",
+    "البريد المختلف وحده يُرفض",
+  );
+
+  const mails: { to: string; pin: string }[] = [];
+  const begun = await beginCrossProof(
+    {
+      rpc: (fn, args) => rpc(tx, fn, args),
+      sendCode: async (to, pin) => {
+        mails.push({ to, pin });
+        return { error: null };
+      },
+    },
+    hash(token),
+    uid,
+  );
+  check(begun.ok && mails[0]?.to === "e2e-work@example.test", "الرمز إلى بريد الدفع", begun);
+
+  const asUser = async (fn: string, args: Record<string, unknown>) => {
+    await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: uid, role: "authenticated" })}, true)`;
+    await tx.unsafe("set local role authenticated");
+    try {
+      return await rpc(tx, fn, args);
+    } finally {
+      await tx.unsafe("reset role");
+    }
+  };
+  const linked = await confirmCrossClaim(asUser, hash(token), mails[0]!.pin, true);
+  check(linked.ok && linked.code === "claimed", "الربط العابر بالرمز والموافقة", linked);
+  const again = await confirmCrossClaim(asUser, hash(token), mails[0]!.pin, true);
+  check(!again.ok && again.code === "used", "الربط لا يتكرّر", again);
+  const [g] =
+    await tx`select claimed_by, claim_channel from public.guest_supports where id = ${guest}`;
+  check(
+    g!["claimed_by"] === uid && g!["claim_channel"] === "cross_email",
+    "الدعم في الحساب الآخر",
+    g,
+  );
+  const [n] =
+    await tx`select count(*)::int as n from public.guest_claim_transfers where guest_support_id = ${guest}`;
+  check(n!["n"] === 1, "سجلّ الربط العابر", n);
+}
+
 class Rollback extends Error {}
 
 try {
@@ -335,6 +418,7 @@ try {
       await tx`update public.countries set status = 'active' where code = 'LK'`;
       await oneOff(tx);
       await monthlyChild(tx);
+      await crossEmail(tx);
       throw new Rollback();
     })
     .catch((e: unknown) => {

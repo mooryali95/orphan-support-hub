@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, ShieldCheck } from "lucide-react";
 
 import { CelebrateMark } from "@/components/kit/Celebrate";
@@ -58,6 +58,7 @@ const COPY = defineCopy("routes/support.thanks", {
     verify: "تحقّق واربط دعمي",
     resend: "أرسل الرمز مرّة أخرى",
     linkMine: "اربط هذا الدعم بحسابي",
+    linkCross: "اربطه بحسابي الحاليّ",
     linked: "ربطنا دعمك بحسابك.",
     security: (brand: string) => `رُبط دعمك بحساب على ${brand}. إن لم تكن أنت فتواصل معنا.`,
     toImpact: "شاهد أثرك",
@@ -115,6 +116,7 @@ const COPY = defineCopy("routes/support.thanks", {
     verify: "Verify and link my support",
     resend: "Send the code again",
     linkMine: "Link this support to my account",
+    linkCross: "Link it to my current account",
     linked: "Your support is linked to your account.",
     security: (brand: string) =>
       `Your support was linked to an account on ${brand}. If this wasn't you, contact us.`,
@@ -191,6 +193,11 @@ function forgetToken(guestId: string) {
   }
 }
 
+// الربط ببريدٍ مختلف: لوحته ودوالّها تُحمَّل عند الطلب وحده.
+const CrossClaimPanel = lazy(() =>
+  import("@/components/support/CrossClaimPanel").then((m) => ({ default: m.CrossClaimPanel })),
+);
+
 /**
  * صفحة الشكر للدفع بلا حساب. الدفع لا يُعدّ مكتملاً بالعودة إلى هنا بل
  * بإشعار المزوّد، فإن سبقته الصفحة انتظرت دقيقةً تسأل. وما يُعرض: المبلغ
@@ -208,6 +215,8 @@ function GuestThanks() {
   const claim = useServerFn(claimGuestSupport);
   const cancelMonthly = useServerFn(cancelGuestMonthly);
   const [linkedCode, setLinkedCode] = useState<string>("claimed");
+  const [mismatch, setMismatch] = useState(false);
+  const [cross, setCross] = useState(false);
   const [cancelStage, setCancelStage] = useState<"idle" | "confirm" | "done">("idle");
 
   const [token, setToken] = useState<string | null | undefined>(undefined);
@@ -276,7 +285,10 @@ function GuestThanks() {
     run(async () => {
       if (!token || !guestId) return;
       const res = await claim({ data: { token } });
-      if (!res.ok) return setError(res.error);
+      if (!res.ok) {
+        if (res.code === "email_mismatch") setMismatch(true);
+        return setError(res.error);
+      }
       forgetToken(guestId);
       setLinkedCode(res.code);
       setStage("linked");
@@ -434,7 +446,35 @@ function GuestThanks() {
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {t.linkMine}
             </Button>
-          ) : stage === "signin" ? (
+          ) : null}
+          {signedIn && mismatch && token && !cross && (
+            <Button
+              variant="outline"
+              size="lg"
+              className="mt-3 w-full"
+              disabled={busy}
+              onClick={() => {
+                setError(null);
+                setCross(true);
+              }}
+            >
+              {t.linkCross}
+            </Button>
+          )}
+          {signedIn && cross && token && (
+            <Suspense fallback={null}>
+              <CrossClaimPanel
+                token={token}
+                onLinked={(linked) => {
+                  if (guestId) forgetToken(guestId);
+                  setLinkedCode(linked);
+                  setStage("linked");
+                  void load();
+                }}
+              />
+            </Suspense>
+          )}
+          {signedIn ? null : stage === "signin" ? (
             <div className="mt-4 space-y-2">
               <p className="text-sm font-bold leading-6" dir="auto">
                 {t.signInTitle(hint)}
