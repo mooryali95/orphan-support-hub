@@ -124,3 +124,67 @@ export async function verifyClaimCode(
   }
   return { ok: true, session: verified.session };
 }
+
+/**
+ * الربط ببريدٍ مختلف (`docs/design/claim-different-email.ar.md`): رمز المطالبة،
+ * ورمزٌ من ستّة أرقام إلى بريد الدفع، وحسابٌ داخلٌ بالطريق العاديّ، ثم موافقة.
+ * الخادم يبدأ الإثبات بمفتاح الخدمة لحسابٍ تحقّق من جلسته، ويرسل الرمز رسالةَ
+ * معاملات (لا رمز دخول، لا حساب ولا جلسة). والربط نفسه بجلسة المستخدم.
+ */
+export type CrossDeps = {
+  /** مفتاح الخدمة: `guest_claim_proof_begin` و`guest_claim_proof_send_failed`. */
+  rpc: FlowRpc;
+  sendCode: (email: string, pin: string, proofId: string) => Promise<{ error: string | null }>;
+};
+
+export type CrossBeginResult =
+  { ok: true; emailHint: string | null; accountHint: string | null } | { ok: false; code: string };
+
+export async function beginCrossProof(
+  deps: CrossDeps,
+  tokenHash: string,
+  userId: string,
+): Promise<CrossBeginResult> {
+  const res = await deps.rpc("guest_claim_proof_begin", { _token_hash: tokenHash, _uid: userId });
+  const out = (res.data ?? null) as {
+    code?: string;
+    email?: string;
+    pin?: string;
+    proof_id?: string;
+    email_hint?: string;
+    account_hint?: string;
+  } | null;
+  if (res.error || !out?.code) return { ok: false, code: "invalid" };
+  if (out.code !== "ok") return { ok: false, code: out.code };
+  if (!out.email || !out.pin || !out.proof_id) return { ok: false, code: "invalid" };
+  const sent = await deps.sendCode(out.email, out.pin, out.proof_id);
+  if (sent.error) {
+    // الحصّة (حدّ الإرسال وحدّ الحساب) لا تُحسب على رسالةٍ لم تُرسل.
+    await deps.rpc("guest_claim_proof_send_failed", { _proof: out.proof_id });
+    return { ok: false, code: "send_failed" };
+  }
+  return { ok: true, emailHint: out.email_hint ?? null, accountHint: out.account_hint ?? null };
+}
+
+export type CrossClaimResult =
+  { ok: true; code: string; receiptNo: string | null } | { ok: false; code: string };
+
+/** `userRpc` بجلسة المستخدم: القاعدة تتحقّق من الرمز والإثبات والموافقة والدور معاً. */
+export async function confirmCrossClaim(
+  userRpc: FlowRpc,
+  tokenHash: string,
+  code: string,
+  consent: boolean,
+): Promise<CrossClaimResult> {
+  if (!consent) return { ok: false, code: "consent_required" };
+  if (!/^[0-9]{6}$/.test(code)) return { ok: false, code: "bad_format" };
+  const res = await userRpc("claim_guest_support_cross", {
+    _token_hash: tokenHash,
+    _code: code,
+    _consent: true,
+  });
+  const out = (res.data ?? null) as { ok?: boolean; code?: string; receipt_no?: string } | null;
+  if (res.error || !out?.code) return { ok: false, code: "failed" };
+  if (!out.ok) return { ok: false, code: out.code };
+  return { ok: true, code: out.code, receiptNo: out.receipt_no ?? null };
+}

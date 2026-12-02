@@ -1,6 +1,6 @@
 # ربط دعم الضيف بحسابٍ ببريدٍ مختلف
 
-الحالة: تصميمٌ مقرَّر، لم يُبنَ بعد. يكمّل `docs/guest-checkout.ar.md`.
+الحالة: مبنيّ (`20261220100000_guest_claim_cross_email.sql`، `CrossClaimPanel`). يكمّل `docs/guest-checkout.ar.md`.
 
 ## المشكلة
 
@@ -49,3 +49,9 @@
 - `src/lib/guest-claim-flow.ts`: `beginCrossProof` و`confirmCrossClaim` بالحقن نفسه لتُختبر.
 - `src/routes/claim.tsx`: خيار «اربطه بحسابي الحاليّ» للداخل فقط، وشاشة الموافقة.
 - اختبارات: بريد مختلف بلا إثبات يُرفض، حساب مرفوع يُرفض، الربط مرّتين يُرفض، الإقفال بعد خمسة أخطاء.
+
+## ما بُني فعلاً
+
+- الواجهة على صفحة الشكر (`support_.thanks.tsx`) لا `claim.tsx`، لأن `/claim` يحوّل إليها: بعد ردّ `email_mismatch` يظهر «اربطه بحسابي الحاليّ» ويُحمَّل `CrossClaimPanel` ودوالّه (`guest-claim-cross.functions.ts`) عند الطلب.
+- الرمز يولّده الخادم في القاعدة ويُحفظ `sha256(id:الرمز)` وحده، ويُرسَل بقالب `notification` مباشرة (لا عبر الطابور، لأن الرمز عاجل).
+- لم يُبنَ بعد: عرض `admin_guest_claim_transfers` في `GuestReviewPanel`، وتعبئة `ip_hash`.

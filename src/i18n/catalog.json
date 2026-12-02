@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6507,
+ "count": 6517,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -39359,6 +39359,13 @@
    "hash": "87bd00262925",
    "file": "src/routes/support_.thanks.tsx"
   },
+  "routes/support.thanks.linkCross": {
+   "en": "Link it to my current account",
+   "ar": "اربطه بحسابي الحاليّ",
+   "kind": "text",
+   "hash": "6582dd6bfc68",
+   "file": "src/routes/support_.thanks.tsx"
+  },
   "routes/support.thanks.linkMine": {
    "en": "Link this support to my account",
    "ar": "اربط هذا الدعم بحسابي",
@@ -46125,6 +46132,71 @@
    "kind": "text",
    "hash": "95874cbc86b3",
    "file": "src/routes/_authenticated/workspaces.tsx"
+  },
+  "support/cross-claim.agree": {
+   "en": "I agree to link",
+   "ar": "أوافق على الربط",
+   "kind": "text",
+   "hash": "d13becac0ebb",
+   "file": "src/components/support/CrossClaimPanel.tsx"
+  },
+  "support/cross-claim.codeLabel": {
+   "en": "Code",
+   "ar": "الرمز",
+   "kind": "text",
+   "hash": "6c6ec4877448",
+   "file": "src/components/support/CrossClaimPanel.tsx"
+  },
+  "support/cross-claim.consent": {
+   "en": "Your support paid with {0} will be linked to your account {1}. This can't be undone here.",
+   "ar": "سيُربط دعمك المدفوع ببريد {0} بحسابك {1}. لا يمكن التراجع من هنا.",
+   "kind": "template",
+   "params": 2,
+   "hash": "eaee60a447e9",
+   "file": "src/components/support/CrossClaimPanel.tsx"
+  },
+  "support/cross-claim.failed": {
+   "en": "Couldn't link. Try again later.",
+   "ar": "تعذّر الربط. حاول لاحقاً.",
+   "kind": "text",
+   "hash": "1bd653dcd41b",
+   "file": "src/components/support/CrossClaimPanel.tsx"
+  },
+  "support/cross-claim.lead": {
+   "en": "Paid with an email other than your account's? We send a code to the payment email; enter it here and agree to link.",
+   "ar": "دفعت ببريدٍ غير بريد حسابك؟ نرسل رمزاً إلى بريد الدفع، فتُدخله هنا وتوافق على الربط.",
+   "kind": "text",
+   "hash": "dd4ab85ec02b",
+   "file": "src/components/support/CrossClaimPanel.tsx"
+  },
+  "support/cross-claim.link": {
+   "en": "Link",
+   "ar": "اربط",
+   "kind": "text",
+   "hash": "2ed355ca2d39",
+   "file": "src/components/support/CrossClaimPanel.tsx"
+  },
+  "support/cross-claim.resend": {
+   "en": "Resend the code",
+   "ar": "أعد إرسال الرمز",
+   "kind": "text",
+   "hash": "e06a2d218b9f",
+   "file": "src/components/support/CrossClaimPanel.tsx"
+  },
+  "support/cross-claim.send": {
+   "en": "Send the code to the payment email",
+   "ar": "أرسل الرمز إلى بريد الدفع",
+   "kind": "text",
+   "hash": "bd5dbbf09fbc",
+   "file": "src/components/support/CrossClaimPanel.tsx"
+  },
+  "support/cross-claim.sent": {
+   "en": "We sent a six-digit code to {0}. It is valid for ten minutes.",
+   "ar": "أرسلنا رمزاً من ستّة أرقام إلى {0}. صالحٌ عشر دقائق.",
+   "kind": "template",
+   "params": 1,
+   "hash": "6d6f2c27c921",
+   "file": "src/components/support/CrossClaimPanel.tsx"
   },
   "support/guest-reminder-stop.badH": {
    "en": "This link isn't valid",
