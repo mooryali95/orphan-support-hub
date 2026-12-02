@@ -202,7 +202,10 @@ function TryHome() {
       </section>
 
       {/* everything else sits under one heading after the children, so it never competes with the first step */}
-      <section aria-labelledby="try-more" className="mt-20 border-t border-border pt-12">
+      <section
+        aria-labelledby="try-more"
+        className="mt-14 border-t border-border pt-10 md:mt-20 md:pt-12"
+      >
         <h2 id="try-more" className="heading-section">
           {c.more}
         </h2>

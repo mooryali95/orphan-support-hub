@@ -1,0 +1,141 @@
+import type { RouteRow } from "@/lib/payment-routes";
+
+/**
+ * جاهزية الإطلاق: ما بقي ناقصاً قبل فتح الدفع والبريد للعامّة. صافٍ بلا شبكة ولا
+ * أسرار، يُحسب على الخادم بعد فحص `is_admin` (launch-readiness.functions.ts) ويُختبر
+ * وحده. كلّ صفٍّ يشير إلى خطوته في docs/launch-runbook.ar.md. الأسرار تُذكر بأسمائها
+ * ومعها «مضبوط» أو «ناقص»، ولا تُقرأ قيمتها هنا أبداً.
+ */
+
+export type LaunchStatus = "ok" | "missing" | "unknown";
+
+export type LaunchCheckId =
+  | "provider_keys"
+  | "base_url"
+  | "payments_env"
+  | "focus_routes"
+  | "focus_recurring"
+  | "fx_rates"
+  | "payment_hold"
+  | "email_hold";
+
+export type LaunchRow = {
+  id: LaunchCheckId;
+  status: LaunchStatus;
+  /** رقم الخطوة في docs/launch-runbook.ar.md. */
+  step: number;
+  /** ما ينقص بالاسم: مزوّد ومتغيّر، أو رمز دولة، أو زوج عملات. لا قيمة سرّ أبداً. */
+  items: string[];
+};
+
+export const RUNBOOK_STEP: Readonly<Record<LaunchCheckId, number>> = {
+  provider_keys: 2,
+  base_url: 3,
+  payments_env: 4,
+  focus_routes: 7,
+  focus_recurring: 7,
+  fx_rates: 8,
+  payment_hold: 9,
+  email_hold: 9,
+};
+
+export type LaunchInput = {
+  /** null: تعذّرت القراءة، فالحال «غير معروف» لا «جاهز». */
+  providers:
+    | {
+        id: string;
+        test_only: boolean;
+        stopped: boolean;
+        secrets: { name: string; set: boolean }[];
+      }[]
+    | null;
+  /** طرق النسخة المنشورة؛ null إن تعذّرت القراءة. */
+  routes: RouteRow[] | null;
+  /** رموز دول `live_focus`. */
+  focus: string[] | null;
+  fx: { base: string; quote: string; fresh: boolean }[] | null;
+  localCurrencyOf: (country: string) => string | null;
+  paymentsOnHold: boolean | null;
+  emailOnHold: boolean | null;
+  /** قيمة `PAYMENTS_ENV` الخام: ليست سرّاً. */
+  paymentsEnv: string | null;
+  baseUrlSet: boolean;
+};
+
+const row = (id: LaunchCheckId, status: LaunchStatus, items: string[] = []): LaunchRow => ({
+  id,
+  status,
+  step: RUNBOOK_STEP[id],
+  items,
+});
+
+const liveRoute = (r: RouteRow) =>
+  r.enabled !== false && (r.env ?? "live") === "live" && !r.stopped;
+
+/** طرق دولةٍ: قاعدتها إن وُجدت، وإلا `DEFAULT`، كما يختار `resolveCheckoutOptions`. */
+function routesFor(routes: RouteRow[], country: string): RouteRow[] {
+  const own = routes.filter((r) => r.scope === country && liveRoute(r));
+  return own.length > 0 ? own : routes.filter((r) => r.scope === "DEFAULT" && liveRoute(r));
+}
+
+export function launchReadiness(input: LaunchInput): LaunchRow[] {
+  const rows: LaunchRow[] = [];
+
+  if (input.providers === null) rows.push(row("provider_keys", "unknown"));
+  else {
+    const missing = input.providers
+      .filter((p) => !p.test_only && !p.stopped)
+      .flatMap((p) => p.secrets.filter((s) => !s.set).map((s) => `${p.id}: ${s.name}`));
+    rows.push(row("provider_keys", missing.length ? "missing" : "ok", missing));
+  }
+
+  rows.push(row("base_url", input.baseUrlSet ? "ok" : "missing", ["PUBLIC_BASE_URL"]));
+  const env = input.paymentsEnv?.trim() || null;
+  rows.push(
+    row("payments_env", env === "test" ? "missing" : "ok", [`PAYMENTS_ENV=${env ?? "live"}`]),
+  );
+
+  if (input.routes === null || input.focus === null) {
+    rows.push(row("focus_routes", "unknown"), row("focus_recurring", "unknown"));
+  } else {
+    const noRoute: string[] = [];
+    const noRecurring: string[] = [];
+    for (const code of input.focus) {
+      const mine = routesFor(input.routes, code);
+      if (mine.length === 0) noRoute.push(code);
+      if (!mine.some((r) => r.recurring)) noRecurring.push(code);
+    }
+    rows.push(
+      row("focus_routes", noRoute.length ? "missing" : "ok", noRoute),
+      row("focus_recurring", noRecurring.length ? "missing" : "ok", noRecurring),
+    );
+  }
+
+  if (input.routes === null || input.focus === null || input.fx === null) {
+    rows.push(row("fx_rates", "unknown"));
+  } else {
+    const fresh = new Set(
+      input.fx
+        .filter((r) => r.fresh)
+        .map((r) => `${r.base.toUpperCase()}→${r.quote.toUpperCase()}`),
+    );
+    const need = new Set<string>();
+    for (const code of input.focus) {
+      const local = input.localCurrencyOf(code);
+      if (!local) continue;
+      for (const r of routesFor(input.routes, code)) {
+        if (r.currency !== local) need.add(`${r.currency}→${local}`);
+      }
+    }
+    const missing = [...need].filter((p) => !fresh.has(p)).sort();
+    rows.push(row("fx_rates", missing.length ? "missing" : "ok", missing));
+  }
+
+  const hold = (id: "payment_hold" | "email_hold", v: boolean | null) =>
+    row(id, v === null ? "unknown" : v ? "missing" : "ok");
+  rows.push(hold("payment_hold", input.paymentsOnHold), hold("email_hold", input.emailOnHold));
+  return rows;
+}
+
+/** جاهزٌ حين لا يبقى صفٌّ ناقص ولا مجهول. */
+export const launchReady = (rows: readonly LaunchRow[]) => rows.every((r) => r.status === "ok");

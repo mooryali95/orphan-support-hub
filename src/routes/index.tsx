@@ -671,18 +671,18 @@ function HomePage() {
                   {...(door.kind
                     ? { to: "/support" as const, search: { kind: door.kind } }
                     : { to: "/orphans" as const })}
-                  className="group flex flex-col p-7 transition-colors duration-200 hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none md:p-9"
+                  className="group flex flex-col p-5 transition-colors duration-200 hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:outline-none md:p-9"
                 >
                   <door.icon
                     className={`size-7 ${door.tone}`}
                     strokeWidth={1.5}
                     aria-hidden="true"
                   />
-                  <h3 className="mt-6 text-xl font-bold">{t.name}</h3>
+                  <h3 className="mt-4 text-xl font-bold">{t.name}</h3>
                   <p className="mt-2 flex-1 text-base leading-8 text-muted-foreground">
                     {t.promise}
                   </p>
-                  <span className="mt-6 inline-flex min-h-11 items-center gap-1.5 text-base font-bold text-primary">
+                  <span className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-base font-bold text-primary">
                     {t.cta}
                     <ArrowLeft className="size-4 transition-transform duration-200 group-hover:-translate-x-1 ltr:-scale-x-100 ltr:group-hover:translate-x-1" />
                   </span>
@@ -693,7 +693,7 @@ function HomePage() {
 
           {/* ما يشتريه الكافل: البرامج — تحت الأبواب لأنها جواب «على ماذا يُصرَف؟» */}
           {data.programs.length > 0 && (
-            <div className="mt-16 border-t border-border pt-12 md:mt-20 md:pt-14">
+            <div className="mt-12 border-t border-border pt-10 md:mt-20 md:pt-14">
               <h3 id="programs-heading" className="heading-sub">
                 {c.programsH}
               </h3>
@@ -720,7 +720,7 @@ function HomePage() {
                 {c.programsP2[4]}
               </p>
               <ul
-                className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                 aria-labelledby="programs-heading"
               >
                 {data.programs.map((program) => {
@@ -734,8 +734,8 @@ function HomePage() {
                       key={program.id}
                       className={
                         program.kind === "qualification"
-                          ? "flex flex-col rounded-2xl border border-shore-thrive/50 bg-card p-6"
-                          : "flex flex-col rounded-2xl border border-border bg-card p-6"
+                          ? "flex flex-col rounded-2xl border border-shore-thrive/50 bg-card p-5 md:p-6"
+                          : "flex flex-col rounded-2xl border border-border bg-card p-5 md:p-6"
                       }
                     >
                       <div className="flex items-start justify-between gap-3">

@@ -28,6 +28,12 @@ done
 # نظيفة — وهذا ما يفعله هذا السكربت في كل تشغيل.
 
 fail=0
+# DB_TEST_ONLY_E2E=1: الهجرات ثم رحلة الدفع التجريبية وحدها (مهمّة CI التي تملك node_modules).
+if [ "${DB_TEST_ONLY_E2E:-0}" = 1 ]; then
+  echo "▸ رحلة الدفع بالمزوّد التجريبي (scripts/e2e-fake-pay.ts)"
+  DATABASE_URL="$DB" npx tsx scripts/e2e-fake-pay.ts
+  exit $?
+fi
 for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/founder-admin-verification.sql \
               supabase/tests/payments-verification.sql \
@@ -121,6 +127,12 @@ for suite in supabase/tests/phase0-verification.sql \
     fail=1
   fi
 done
+
+# رحلة الدفع التجريبية حين تتوفّر الحزم (محلياً)؛ في CI لها مهمّتها (DB_TEST_ONLY_E2E).
+if [ -x node_modules/.bin/tsx ]; then
+  echo "▸ رحلة الدفع بالمزوّد التجريبي (scripts/e2e-fake-pay.ts)"
+  DATABASE_URL="$DB" npx tsx scripts/e2e-fake-pay.ts | grep -E 'PASS|✓|✗' || fail=1
+fi
 
 # ARC-01: types.ts مولَّدٌ من البثّ؛ ما يذكره ولا تُنشئه السلسلة انجراف.
 echo "▸ انجراف المخطط (types.ts و drizzle/ مقابل السلسلة)"

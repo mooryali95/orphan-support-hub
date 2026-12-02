@@ -1,0 +1,82 @@
+import { createServerFn } from "@tanstack/react-start";
+
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { LaunchRow } from "@/lib/launch-readiness";
+
+type Read = PromiseLike<{ data: unknown; error: unknown }>;
+type Q = Read & { eq: (c: string, v: unknown) => Q; maybeSingle: () => Read };
+type Tables = { from: (t: string) => { select: (c: string) => Q } };
+
+/**
+ * جاهزية الإطلاق للإدارة وحدها: يفحص `is_admin` أوّلاً، ثم يجمع ما يلزم من القاعدة
+ * (المزوّدون والطرق المنشورة وأسعار الصرف ودول التركيز والقفلان) ومن بيئة الخادم
+ * (أسماء المتغيّرات وهل ضُبطت، لا قيمها). الحساب نفسه صافٍ في launch-readiness.ts.
+ */
+export const getLaunchReadiness = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ ok: true; rows: LaunchRow[] } | { ok: false }> => {
+    const { data: isAdmin, error: roleError } = await context.supabase.rpc("is_admin");
+    if (roleError || isAdmin !== true) return { ok: false };
+
+    const [{ launchReadiness }, { callRpc }, registry, { localCurrencyOf }, { appBaseUrl }] =
+      await Promise.all([
+        import("@/lib/launch-readiness"),
+        import("@/lib/rpc-call"),
+        import("@/lib/payments/registry"),
+        import("@/lib/local-currency"),
+        import("@/lib/env.server"),
+      ]);
+    const db = context.supabase as unknown as Tables;
+
+    type Overview = {
+      providers: { id: string; test_only: boolean; stopped: boolean; secret_refs: string[] }[];
+      published: { routes: import("@/lib/payment-routes").RouteRow[] } | null;
+    };
+    const [pay, fx, focus, settings] = await Promise.all([
+      callRpc<Overview>(context.supabase, "admin_payment_overview"),
+      callRpc<{ rates: { base: string; quote: string; fresh: boolean }[] }>(
+        context.supabase,
+        "admin_fx_overview",
+      ),
+      db.from("countries").select("code").eq("live_focus", true),
+      db.from("platform_settings").select("payments_on_hold, email_on_hold").maybeSingle(),
+    ]);
+
+    const providers = pay.ok
+      ? pay.data.providers.map((p) => {
+          const code = registry.providerById(p.id);
+          const names = [
+            ...new Set([
+              ...(p.secret_refs ?? []),
+              ...(code ? registry.capabilitiesOf(code).secretNames : []),
+            ]),
+          ];
+          const testOnly = p.test_only || (code ? registry.capabilitiesOf(code).testOnly : false);
+          return {
+            id: p.id,
+            test_only: testOnly,
+            stopped: p.stopped,
+            secrets: registry.secretReadiness(names),
+          };
+        })
+      : null;
+    const s = (settings.error ? null : settings.data) as {
+      payments_on_hold?: boolean;
+      email_on_hold?: boolean;
+    } | null;
+
+    return {
+      ok: true,
+      rows: launchReadiness({
+        providers,
+        routes: pay.ok ? (pay.data.published?.routes ?? []) : null,
+        focus: focus.error ? null : ((focus.data ?? []) as { code: string }[]).map((c) => c.code),
+        fx: fx.ok ? fx.data.rates : null,
+        localCurrencyOf,
+        paymentsOnHold: typeof s?.payments_on_hold === "boolean" ? s.payments_on_hold : null,
+        emailOnHold: typeof s?.email_on_hold === "boolean" ? s.email_on_hold : null,
+        paymentsEnv: process.env["PAYMENTS_ENV"] ?? null,
+        baseUrlSet: appBaseUrl() !== null,
+      }),
+    };
+  });

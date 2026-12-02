@@ -3189,3 +3189,12 @@ html:not(.dark):not(.theme-auto) .hall .chip.exit {
     display: none;
   }
 }
+
+/* one WAMY logo per view: while the gate's title lockup shows it (640px and up), the bar keeps
+   only the product mark and its link home; the bar's plate returns once the gate is gone */
+@media (min-width: 640px) {
+  .hall[data-stage="gate"] .hall-owner-plate,
+  .hall[data-stage="gate"] .hall-home-rule {
+    display: none;
+  }
+}

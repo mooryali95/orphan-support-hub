@@ -20,7 +20,7 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
     others: "طرق أخرى",
     charge: (m: string, c: string) => `يُحصَّل ${m} بعملة ${c}، كما اخترت.`,
     approx: (local: string, charge: string, c: string, day: string) =>
-      `يُخصم ${charge} بعملة ${c}، أي ما يعادل ≈ ${local} بعملة بلدك بسعر ${day}، وقد يضيف بنكك رسوم تحويل.`,
+      `يُخصم ${charge} بعملة ${c}، أي ≈ ${local} بعملة بلدك بسعر ${day}، وقد يضيف بنكك رسوم تحويل.`,
     chargeOnly: (charge: string, c: string) =>
       `يُخصم ${charge} بعملة ${c}. لا نعرض مقابله بعملة بلدك لأن سعر الصرف غير محدَّث، وقد يضيف بنكك رسوم تحويل.`,
     none: "لا طريقة دفعٍ إلكتروني متاحة لهذا المبلغ والعملة الآن.",
