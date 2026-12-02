@@ -72,7 +72,12 @@ export function registerPaymentDemos() {
   registerDemo(
     "payments.options",
     async ({ data }: OptionsInput): Promise<PublicCheckoutOptions> => {
-      const payer = resolvePayerCountry({ explicit: data.country, stored: data.stored });
+      let payer = resolvePayerCountry({ explicit: data.country, stored: data.stored });
+      // بلا اختيارٍ ولا محفوظ: اقتراح الحافة من الخادم نفسه، كما في المنصّة الحقيقية.
+      if (!payer.code) {
+        const { getPayerCountry } = await import("@/lib/payment-routing.functions");
+        payer = await getPayerCountry({ data: {} }).catch(() => payer);
+      }
       const out = resolveCheckoutOptions({
         ...data,
         routes: TRY_ROUTES,

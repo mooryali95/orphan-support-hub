@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6515,
+ "count": 6519,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -18465,6 +18465,20 @@
    "hash": "7851eea5c76f",
    "file": "src/components/payments/PayRoutePanel.tsx"
   },
+  "components/payments/PayRoutePanel.fromAccount": {
+   "en": "from your account",
+   "ar": "من حسابك",
+   "kind": "text",
+   "hash": "7ce7cdccc961",
+   "file": "src/components/payments/PayRoutePanel.tsx"
+  },
+  "components/payments/PayRoutePanel.fromEdge": {
+   "en": "based on your approximate location",
+   "ar": "حسب موقعك التقريبي",
+   "kind": "text",
+   "hash": "44941c6cfe35",
+   "file": "src/components/payments/PayRoutePanel.tsx"
+  },
   "components/payments/PayRoutePanel.methods": {
    "en": "Payment method",
    "ar": "طريقة الدفع",
@@ -20649,6 +20663,22 @@
    "ar": "عملة بلدك",
    "kind": "text",
    "hash": "cef839723448",
+   "file": "src/components/sponsorship/PayCurrency.tsx"
+  },
+  "components/sponsorship/PayCurrency.payerAccount": {
+   "en": "Your country's currency, based on your account ({0}).",
+   "ar": "عملة بلدك بحسب حسابك ({0}).",
+   "kind": "template",
+   "params": 1,
+   "hash": "6d9966a35195",
+   "file": "src/components/sponsorship/PayCurrency.tsx"
+  },
+  "components/sponsorship/PayCurrency.payerEdge": {
+   "en": "Your country's currency, based on your approximate location ({0}).",
+   "ar": "عملة بلدك بحسب موقعك التقريبي ({0}).",
+   "kind": "template",
+   "params": 1,
+   "hash": "4de7f4107c8e",
    "file": "src/components/sponsorship/PayCurrency.tsx"
   },
   "components/sponsorship/PayCurrency.rate": {

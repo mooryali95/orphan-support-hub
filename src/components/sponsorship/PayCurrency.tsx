@@ -9,29 +9,90 @@ import {
   type Payable,
   type PayableKind,
 } from "@/lib/currency";
+import { countryName } from "@/lib/countries";
 import { formatDate } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import type { PayOptions } from "@/lib/pay-options";
 import { cn } from "@/lib/utils";
 
 /* يُحفظ هنا لا في pay-options (في الحزمة المشتركة): ميزانية الصفحات لا تحتمل زيادة. */
+export type PayerSource = "explicit" | "stored" | "account" | "edge" | "default";
+export type PayerCurrency = {
+  currency: string | null;
+  country: string | null;
+  source: PayerSource;
+};
+
 /**
- * عملة بلد الكافل في المتصفّح: من دولة «أدفع من» المحفوظة (اختياره)، وجدول العملات
- * يُحمَّل كسولاً فلا يثقل الصفحة. null حتى يُعرف، أو إن لم يختر دولةً بعد.
+ * دولة الكافل وعملة بلده بالترتيب الكامل نفسه الذي تعرضه «أدفع من» (`resolvePayerCountry`):
+ * اختياره الصريح في هذه الجلسة، ثم المحفوظ، ثم دولة حسابه، ثم اقتراح الحافة، ثم DEFAULT.
+ * `ask` يسأل الخادم (الحساب والحافة) حين لا اختيار ولا محفوظ؛ فشله يعني DEFAULT.
  */
-export function usePayerCurrency(): string | null {
-  const [currency, setCurrency] = useState<string | null>(null);
+export async function resolvePayerCurrency(input: {
+  explicit?: string | null | undefined;
+  stored: string | null;
+  ask: () => Promise<{ code: string | null; source: PayerSource }>;
+  localCurrencyOf: (country: string | null) => string | null;
+  resolve: (i: { explicit?: string | null; stored?: string | null }) => {
+    code: string | null;
+    source: PayerSource;
+  };
+}): Promise<PayerCurrency> {
+  let payer = input.resolve({ explicit: input.explicit ?? null, stored: input.stored });
+  if (!payer.code)
+    payer = await input.ask().catch(() => ({ code: null, source: "default" as const }));
+  return { country: payer.code, source: payer.source, currency: input.localCurrencyOf(payer.code) };
+}
+
+/**
+ * عملة بلد الكافل في المتصفّح، تتبع «أدفع من» حين يغيّرها. جدول العملات وتحديد الدولة
+ * يُحمَّلان كسولاً فلا يثقلان الصفحة. currency = null حتى يُعرف، أو إن لم تُعرف دولته.
+ */
+export function usePayerCurrency(): PayerCurrency {
+  const [payer, setPayer] = useState<PayerCurrency>(UNKNOWN_PAYER);
   useEffect(() => {
     let live = true;
-    import("@/lib/local-currency").then(
-      (m) => live && setCurrency(m.storedPayerCurrency()),
-      () => undefined,
-    );
+    let turn = 0;
+    const run = async (explicit?: string | null) => {
+      const mine = ++turn;
+      const [lc, pc] = await Promise.all([
+        import("@/lib/local-currency"),
+        import("@/lib/payer-country"),
+      ]);
+      const next = await resolvePayerCurrency({
+        explicit,
+        stored: pc.readStoredPayerCountry(),
+        ask: async () =>
+          (await import("@/lib/payment-routing.functions")).getPayerCountry({ data: {} }),
+        localCurrencyOf: lc.localCurrencyOf,
+        resolve: pc.resolvePayerCountry,
+      });
+      if (live && mine === turn) setPayer(next);
+    };
+    run().catch(() => undefined);
+    const onChange = (e: Event) =>
+      void run((e as CustomEvent<string | null>).detail ?? null).catch(() => undefined);
+    window.addEventListener(PAYER_EVENT, onChange);
     return () => {
       live = false;
+      window.removeEventListener(PAYER_EVENT, onChange);
     };
   }, []);
-  return currency;
+  return payer;
+}
+
+const UNKNOWN_PAYER: PayerCurrency = { currency: null, country: null, source: "default" };
+/** = PAYER_COUNTRY_EVENT في payer-country (لا يُستورد هنا كي يبقى كسولاً). */
+const PAYER_EVENT = "kahatayn:payer-country";
+
+/**
+ * عملة الورقة: ما اختاره الكافل صراحةً (أو ثبّته بكتابة مبلغ) ما دام ممّا يُدفع به،
+ * وإلا الأولى — عملة بلده إن كانت ممّا يُدفع به، وإلا عملة الملفّ. فتغيير «أدفع من»
+ * يغيّر العملة فقط حين لم يلمسها الكافل، ولا يتبدّل تعهّدٌ كتبه تحته.
+ */
+export function sheetPayCurrency(o: PayOptions, chosen: string | null): string {
+  if (chosen && o.options.some((p) => p.currency === chosen)) return chosen;
+  return o.options[0]?.currency ?? o.needCurrency;
 }
 
 /**
@@ -52,6 +113,8 @@ const COPY = defineCopy("components/sponsorship/PayCurrency", {
     label: "عملة الدفع",
     noFx: "بلا تحويل",
     payer: "عملة بلدك",
+    payerEdge: (country: string) => `عملة بلدك بحسب موقعك التقريبي (${country}).`,
+    payerAccount: (country: string) => `عملة بلدك بحسب حسابك (${country}).`,
     charged: "يُخصم منك",
     credited: (name: string) => `يُقيَّد لحاجة ${name}`,
     rate: (rate: string, date: string) => `السعر: ${rate}، بتاريخ ${date}.`,
@@ -62,6 +125,10 @@ const COPY = defineCopy("components/sponsorship/PayCurrency", {
     label: "Payment currency",
     noFx: "No conversion",
     payer: "Your country's currency",
+    payerEdge: (country: string) =>
+      `Your country's currency, based on your approximate location (${country}).`,
+    payerAccount: (country: string) =>
+      `Your country's currency, based on your account (${country}).`,
     charged: "You are charged",
     credited: (name: string) => `Credited to ${name}'s need`,
     rate: (rate: string, date: string) => `Rate: ${rate}, dated ${date}.`,
@@ -82,11 +149,14 @@ export function PayCurrencyChoice({
   value,
   onChange,
   className,
+  payer,
 }: {
   options: readonly Payable[];
   value: string;
   onChange: (currency: string) => void;
   className?: string;
+  /** من أين عُرفت عملة بلده: يُقال إن كانت من الحافة أو الحساب، لا من اختياره. */
+  payer?: PayerCurrency;
 }) {
   const c = useCopy(COPY);
   const locale = useLocale();
@@ -150,6 +220,18 @@ export function PayCurrencyChoice({
           );
         })}
       </div>
+      {payer?.country &&
+      (payer.source === "edge" || payer.source === "account") &&
+      list.some((o) => o.kind === "payer") ? (
+        <p
+          className="mt-1 text-xs leading-5 text-muted-foreground"
+          data-payer-source={payer.source}
+        >
+          {(payer.source === "edge" ? c.payerEdge : c.payerAccount)(
+            countryName(payer.country, locale),
+          )}
+        </p>
+      ) : null}
     </div>
   );
 }

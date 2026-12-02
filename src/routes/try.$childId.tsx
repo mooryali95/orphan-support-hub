@@ -12,6 +12,7 @@ import { ChildPublicHeader, SponsorCtaPanel } from "@/components/orphan/ChildPub
 import {
   FxNote,
   PayCurrencyChoice,
+  sheetPayCurrency,
   usePayerCurrency,
   withPayerCurrency,
 } from "@/components/sponsorship/PayCurrency";
@@ -36,8 +37,8 @@ import {
   TRY_CURRENCY,
   type TryChild,
   tryChild,
-  tryPayOptions,
 } from "@/lib/try-demo";
+import { tryPayOptionsFor } from "@/lib/try-sample-fx";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/try/$childId")({
@@ -197,13 +198,14 @@ function TryChildPage({ data }: { data: TryChild }) {
      وإلا عملة الملفّ (بلا تحويل)؛ وما سواهما خيارٌ صريح باسم العملة. المبلغ يُكتب بها،
      وما يُقيَّد لحاجة الطفل (بعملة الملفّ) هو ما تجيب به الشرائط والنسب أدناه. */
   const co = child.co;
-  const payerCurrency = usePayerCurrency();
-  const payOptions = useMemo(
-    () => withPayerCurrency(tryPayOptions({ co }), payerCurrency),
-    [co, payerCurrency],
-  );
+  const payer = usePayerCurrency();
+  const payerCurrency = payer.currency;
   const [chosenCurrency, setPayCurrency] = useState<string | null>(null);
-  const payCurrency = chosenCurrency ?? payOptions.options[0]?.currency ?? payOptions.needCurrency;
+  const payOptions = useMemo(
+    () => withPayerCurrency(tryPayOptionsFor({ co }, payerCurrency, chosenCurrency), payerCurrency),
+    [co, payerCurrency, chosenCurrency],
+  );
+  const payCurrency = sheetPayCurrency(payOptions, chosenCurrency);
   const presets = presetsIn(payOptions, payCurrency, child.need, gap);
   const [amount, setAmount] = useState(String(gap > 0 ? gap : 50));
   const value = Number(amount);
@@ -413,6 +415,7 @@ function TryChildPage({ data }: { data: TryChild }) {
                 options={payOptions.options}
                 value={payCurrency}
                 onChange={switchCurrency}
+                payer={payer}
                 className="mt-5"
               />
               <Label htmlFor="try-amount" className="mt-5 block">
@@ -429,7 +432,11 @@ function TryChildPage({ data }: { data: TryChild }) {
                 aria-invalid={!valid}
                 aria-describedby={valid ? undefined : "try-amount-error"}
                 value={amount}
-                onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))}
+                onChange={(e) => {
+                  // a typed amount pins its currency: «أدفع من» no longer moves it
+                  setPayCurrency((cur) => cur ?? payCurrency);
+                  setAmount(e.target.value.replace(/[^\d]/g, ""));
+                }}
                 className="mt-2 text-lg tabular-nums"
               />
               <div className="mt-2 flex flex-wrap gap-2">

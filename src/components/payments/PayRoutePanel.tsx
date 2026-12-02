@@ -15,6 +15,8 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
   ar: {
     payFrom: "أدفع من",
     change: "تغيير",
+    fromEdge: "حسب موقعك التقريبي",
+    fromAccount: "من حسابك",
     anywhere: "بلدٌ آخر",
     best: "الأنسب لبلدك",
     others: "طرق أخرى",
@@ -31,6 +33,8 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
   en: {
     payFrom: "Paying from",
     change: "Change",
+    fromEdge: "based on your approximate location",
+    fromAccount: "from your account",
     anywhere: "Another country",
     best: "Best for your country",
     others: "Other methods",
@@ -211,6 +215,11 @@ export function PayRoutePanel({
         ) : (
           <>
             <span className="font-bold">{country ? countryName(country, locale) : t.anywhere}</span>
+            {country && (data?.source === "edge" || data?.source === "account") && (
+              <span className="text-muted-foreground text-xs" data-payer-source={data.source}>
+                ({data.source === "edge" ? t.fromEdge : t.fromAccount})
+              </span>
+            )}
             <button
               type="button"
               className="text-primary inline-flex min-h-11 items-center font-bold underline-offset-4 hover:underline"
