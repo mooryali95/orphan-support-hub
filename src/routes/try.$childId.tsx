@@ -9,7 +9,12 @@ import { usePublicVerification } from "@/components/orphans/public-verification"
 import { SIMILAR_READY_ID, useSimilarReady } from "@/components/orphans/similar-ready";
 import { SimilarReadyChildren } from "@/components/orphans/SimilarReadyChildren";
 import { ChildPublicHeader, SponsorCtaPanel } from "@/components/orphan/ChildPublicSections";
-import { FxNote, PayCurrencyChoice } from "@/components/sponsorship/PayCurrency";
+import {
+  FxNote,
+  PayCurrencyChoice,
+  usePayerCurrency,
+  withPayerCurrency,
+} from "@/components/sponsorship/PayCurrency";
 import { KafalaPromise } from "@/components/KafalaPromise";
 import { ChildTrackTabs } from "@/components/support/ChildTrackTabs";
 import { TrySupportSheet } from "@/components/try/TrySupportSheet";
@@ -188,11 +193,17 @@ function TryChildPage({ data }: { data: TryChild }) {
   const hasSimilar = (similar?.suggestions.length ?? 0) > 0;
   const pct = Math.round((child.funded / child.need) * 100);
   const [cadence, setCadence] = useState<"monthly" | "one_time">("monthly");
-  /* عملة الدفع: عملة الملفّ افتراضاً، أو عملة بلد الطفل، أو العملة الموحّدة. المبلغ يُكتب بها،
+  /* عملة الدفع تتبع بلد الكافل لا بلد الطفل: عملة بلده افتراضاً إن كانت ممّا يُدفع به،
+     وإلا عملة الملفّ (بلا تحويل)؛ وما سواهما خيارٌ صريح باسم العملة. المبلغ يُكتب بها،
      وما يُقيَّد لحاجة الطفل (بعملة الملفّ) هو ما تجيب به الشرائط والنسب أدناه. */
   const co = child.co;
-  const payOptions = useMemo(() => tryPayOptions({ co }), [co]);
-  const [payCurrency, setPayCurrency] = useState(payOptions.needCurrency);
+  const payerCurrency = usePayerCurrency();
+  const payOptions = useMemo(
+    () => withPayerCurrency(tryPayOptions({ co }), payerCurrency),
+    [co, payerCurrency],
+  );
+  const [chosenCurrency, setPayCurrency] = useState<string | null>(null);
+  const payCurrency = chosenCurrency ?? payOptions.options[0]?.currency ?? payOptions.needCurrency;
   const presets = presetsIn(payOptions, payCurrency, child.need, gap);
   const [amount, setAmount] = useState(String(gap > 0 ? gap : 50));
   const value = Number(amount);
@@ -212,6 +223,20 @@ function TryChildPage({ data }: { data: TryChild }) {
     );
     setPayCurrency(next);
   }
+  /* عملة الكافل تُعرف بعد التركيب: المقترح المختار يصير المقترح نفسه بها، والمكتوب يبقى */
+  const shown = useRef(payCurrency);
+  useEffect(() => {
+    const from = shown.current;
+    shown.current = payCurrency;
+    if (from === payCurrency || chosenCurrency) return;
+    setAmount((typed) =>
+      amountAfterSwitch(
+        presetKeyOf(presetsIn(payOptions, from, child.need, gap), Number(typed)),
+        typed,
+        presetsIn(payOptions, payCurrency, child.need, gap),
+      ),
+    );
+  }, [payCurrency, chosenCurrency, payOptions, child.need, gap]);
   const [gifting, setGifting] = useState(false);
   const [dedication, setDedication] = useState("");
   /* the bar answers the amount as it is typed: where the child's need stands after this gift */

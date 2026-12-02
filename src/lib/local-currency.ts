@@ -1,3 +1,4 @@
+import { readStoredPayerCountry } from "@/lib/payer-country";
 import { normalizeCountry } from "@/lib/payment-routes";
 
 /**
@@ -263,6 +264,9 @@ export function localCurrencyOf(country: string | null | undefined): string | nu
   const code = normalizeCountry(country);
   return code ? (LOCAL_CURRENCY[code] ?? null) : null;
 }
+
+/** عملة بلد «أدفع من» المحفوظ في هذا المتصفّح (اختيار الكافل)، أو null. */
+export const storedPayerCurrency = (): string | null => localCurrencyOf(readStoredPayerCountry());
 
 /** الدول القابلة للاختيار في «أدفع من»: كل ما له عملةٌ معروفة. */
 export const PAYER_COUNTRIES: readonly string[] = Object.keys(LOCAL_CURRENCY);

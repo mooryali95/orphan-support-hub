@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { byCode, regionsFor } from "./hall/model";
 import { myImpact } from "./my-impact";
+import { withPayerCurrency } from "@/components/sponsorship/PayCurrency";
 import {
   addGift,
   cleanPaid,
@@ -69,7 +70,7 @@ describe("وضع التجربة", () => {
     expect(cleanPaid("54 USD")).toBeUndefined();
   });
 
-  it("عملات الدفع: عملة الملف ثم عملة بلد الطفل أو الموحّدة", () => {
+  it("عملات الدفع: عملة الملف ثم عملة التسوية أو الموحّدة", () => {
     expect(tryPayOptions({ co: "AL" }).options.map((o) => [o.currency, o.kind])).toEqual([
       ["EUR", "operating"],
       ["USD", "unified"],
@@ -77,6 +78,15 @@ describe("وضع التجربة", () => {
     expect(tryPayOptions({ co: "KE" }).options.map((o) => [o.currency, o.kind])).toEqual([
       ["EUR", "need"],
       ["USD", "operating"],
+    ]);
+  });
+
+  it("مريم (مصر): لا خيار يُنسب إلى بلدها، وعملة الكافل تتقدّم", () => {
+    const maryam = TRY_CHILDREN.find((c) => c.id === "try-03")!;
+    expect(maryam.co).toBe("EG");
+    expect(withPayerCurrency(tryPayOptions(maryam), "USD").options).toEqual([
+      { currency: "USD", kind: "payer" },
+      { currency: "EUR", kind: "need" },
     ]);
   });
 
