@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -7,7 +7,9 @@ import { PanelState } from "@/components/admin/PanelState";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate, formatMoney } from "@/lib/format";
+import type { ClaimTransferRow } from "@/lib/claim-transfer-log";
 import {
+  listClaimTransfers,
   listGuestReviews,
   resolveGuestReview,
   type GuestReviewItem,
@@ -47,6 +49,23 @@ const COPY = defineCopy("components/admin/GuestReviewPanel", {
     disputeWon: "كسبنا المنازعة",
     saved: "حُفظ القرار",
     failed: "تعذّر حفظ القرار",
+    log: {
+      title: "سجل نقل الدعم",
+      intro:
+        "دعمٌ دفعه ضيفٌ ثم رُبط بحسابٍ ببريدٍ غير بريد الدفع. للاطّلاع فقط، والبريدان مقنّعان.",
+      caption: "سجل نقل الدعم من بريد الدفع إلى حساب، الأحدث أولاً",
+      empty: "لم يُنقل دعمٌ إلى حسابٍ ببريدٍ مختلف بعد.",
+      next: "يظهر هنا كلّ ربطٍ ببريدٍ مختلف حين يحدث.",
+      date: "التاريخ",
+      receipt: "رقم الإيصال",
+      amount: "المبلغ",
+      payer: "بريد الدفع",
+      account: "بريد الحساب",
+      kind: "النوع",
+      kinds: { one_off: "دعمٌ لمرّة واحدة", child_monthly: "كفالة طفل شهرية" },
+      more: "عرض الأقدم",
+      loading: "يُحمَّل…",
+    },
   },
   en: {
     title: (n: number) => `Guest support needing review (${n})`,
@@ -75,6 +94,23 @@ const COPY = defineCopy("components/admin/GuestReviewPanel", {
     disputeWon: "Dispute won",
     saved: "Decision saved",
     failed: "Could not save the decision",
+    log: {
+      title: "Support transfer log",
+      intro:
+        "Guest support linked to an account with an email other than the payer's. Read only, with both emails masked.",
+      caption: "Support transferred from the payer email to an account, newest first",
+      empty: "No support has been linked to an account with a different email yet.",
+      next: "Each link to a different email appears here when it happens.",
+      date: "Date",
+      receipt: "Receipt",
+      amount: "Amount",
+      payer: "Payer email",
+      account: "Account email",
+      kind: "Kind",
+      kinds: { one_off: "One time support", child_monthly: "Monthly child sponsorship" },
+      more: "Show older",
+      loading: "Loading…",
+    },
   },
 });
 
@@ -90,46 +126,136 @@ export function GuestReviewPanel() {
   const rows = data?.rows ?? [];
 
   return (
-    <section>
-      <h2 className="text-lg font-bold">{t.title(rows.length)}</h2>
-      <div className="mt-4 space-y-3">
+    <>
+      <section>
+        <h2 className="text-lg font-bold">{t.title(rows.length)}</h2>
+        <div className="mt-4 space-y-3">
+          <PanelState
+            pending={isPending}
+            failed={isError}
+            onRetry={() => void refetch()}
+            empty={rows.length === 0}
+            emptyTitle={t.empty}
+            emptyNext={t.next}
+          >
+            {null}
+          </PanelState>
+          {rows.map((r) => (
+            <div
+              key={r.id}
+              className="border-border bg-card flex flex-wrap items-center gap-3 rounded-2xl border p-4"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="font-bold">
+                  {t.status[r.status] ?? r.status}
+                  {r.review_reason ? ` · ${t.reason[r.review_reason] ?? r.review_reason}` : ""}
+                </p>
+                <p className="text-muted-foreground mt-1 text-xs break-words">{summary(r, t)}</p>
+              </div>
+              <Button
+                size="sm"
+                variant={open === r.id ? "outline" : "default"}
+                aria-expanded={open === r.id}
+                onClick={() => setOpen(open === r.id ? null : r.id)}
+              >
+                {open === r.id ? t.close : t.open}
+              </Button>
+              {open === r.id && (
+                <div className="basis-full">
+                  <Decide item={r} onDone={() => setOpen(null)} />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+      {data?.allowed && <TransferLog />}
+    </>
+  );
+}
+
+function TransferLog() {
+  const t = useCopy(COPY).log;
+  const fetchPage = useServerFn(listClaimTransfers);
+  const q = useInfiniteQuery({
+    queryKey: ["guest-claim-transfers"],
+    initialPageParam: null as ClaimTransferRow | null,
+    queryFn: ({ pageParam }) =>
+      fetchPage({
+        data: pageParam ? { beforeAt: pageParam.created_at, beforeId: pageParam.id } : {},
+      }),
+    getNextPageParam: (last) => (last.more ? (last.rows[last.rows.length - 1] ?? null) : null),
+  });
+  const rows = q.data?.pages.flatMap((p) => p.rows) ?? [];
+  if (q.data?.pages[0] && !q.data.pages[0].allowed) return null;
+
+  return (
+    <section className="mt-10" aria-labelledby="claim-transfer-log-title">
+      <h2 id="claim-transfer-log-title" className="text-lg font-bold">
+        {t.title}
+      </h2>
+      <p className="text-muted-foreground mt-1 text-sm">{t.intro}</p>
+      <div className="mt-4">
         <PanelState
-          pending={isPending}
-          failed={isError}
-          onRetry={() => void refetch()}
+          pending={q.isPending}
+          failed={q.isError && rows.length === 0}
+          onRetry={() => void q.refetch()}
           empty={rows.length === 0}
           emptyTitle={t.empty}
           emptyNext={t.next}
         >
           {null}
         </PanelState>
-        {rows.map((r) => (
-          <div
-            key={r.id}
-            className="border-border bg-card flex flex-wrap items-center gap-3 rounded-2xl border p-4"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="font-bold">
-                {t.status[r.status] ?? r.status}
-                {r.review_reason ? ` · ${t.reason[r.review_reason] ?? r.review_reason}` : ""}
-              </p>
-              <p className="text-muted-foreground mt-1 text-xs break-words">{summary(r, t)}</p>
-            </div>
-            <Button
-              size="sm"
-              variant={open === r.id ? "outline" : "default"}
-              aria-expanded={open === r.id}
-              onClick={() => setOpen(open === r.id ? null : r.id)}
-            >
-              {open === r.id ? t.close : t.open}
-            </Button>
-            {open === r.id && (
-              <div className="basis-full">
-                <Decide item={r} onDone={() => setOpen(null)} />
-              </div>
-            )}
+        {rows.length > 0 && (
+          <div className="border-border overflow-x-auto rounded-2xl border">
+            <table className="bg-card w-full min-w-[40rem] border-collapse text-sm">
+              <caption className="sr-only">{t.caption}</caption>
+              <thead>
+                <tr className="bg-secondary/60 border-border border-b">
+                  {[t.date, t.receipt, t.amount, t.payer, t.account, t.kind].map((h) => (
+                    <th
+                      key={h}
+                      scope="col"
+                      className="text-muted-foreground px-4 py-3 text-start text-xs font-bold"
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} className="border-border/60 border-b last:border-0">
+                    <td className="px-4 py-3 tabular-nums">{formatDate(r.created_at)}</td>
+                    <td className="px-4 py-3 tabular-nums" dir="ltr">
+                      {r.receipt_no ?? "…"}
+                    </td>
+                    <td className="px-4 py-3 tabular-nums">{formatMoney(r.amount, r.currency)}</td>
+                    <td className="px-4 py-3" dir="ltr">
+                      {r.payer_hint}
+                    </td>
+                    <td className="px-4 py-3" dir="ltr">
+                      {r.account_hint}
+                    </td>
+                    <td className="px-4 py-3">{t.kinds[r.kind]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        ))}
+        )}
+        {q.hasNextPage && (
+          <Button
+            className="mt-3"
+            size="sm"
+            variant="outline"
+            disabled={q.isFetchingNextPage}
+            aria-busy={q.isFetchingNextPage}
+            onClick={() => void q.fetchNextPage()}
+          >
+            {q.isFetchingNextPage ? t.loading : t.more}
+          </Button>
+        )}
       </div>
     </section>
   );

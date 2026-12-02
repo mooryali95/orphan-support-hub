@@ -109,6 +109,32 @@ BEGIN
   IF NOT _ok THEN RAISE EXCEPTION 'FAIL — سجلّ الربط قابلٌ للتعديل'; END IF;
   RAISE NOTICE 'PASS — الربط العابر مرّةً واحدة، مسجَّلٌ ومُشعَر';
 
+  -- سجلّ نقل الدعم للإدارة: مقنّعٌ، بلا بريدٍ صريح، وللمشرف وحده
+  _ok := false;
+  BEGIN SET LOCAL ROLE authenticated;
+    PERFORM set_config('request.jwt.claims', _home, true);
+    PERFORM 1 FROM public.admin_guest_claim_transfer_log(10);
+  EXCEPTION WHEN insufficient_privilege THEN _ok := true; END;
+  RESET ROLE;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — غير المشرف قرأ سجلّ النقل'; END IF;
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', '{"sub":"a7c00000-0000-4000-8000-000000000003","role":"authenticated"}', true);
+  IF NOT EXISTS (SELECT 1 FROM public.admin_guest_claim_transfer_log(10)
+                  WHERE payer_hint = 'w•••@example.test' AND account_hint = 'h•••@example.test'
+                    AND kind = 'one_off' AND amount = 25 AND currency = _cur AND receipt_no IS NOT NULL) THEN
+    RESET ROLE; RAISE EXCEPTION 'FAIL — سجلّ النقل ناقص';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.admin_guest_claim_transfer_log(10) l
+              WHERE l.payer_hint LIKE '%work@%' OR l.account_hint LIKE '%home@%') THEN
+    RESET ROLE; RAISE EXCEPTION 'FAIL — بريدٌ صريح في السجلّ';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.admin_guest_claim_transfer_log(10, now() + interval '1 day', NULL) a
+              JOIN public.admin_guest_claim_transfer_log(10, '-infinity'::timestamptz, NULL) b ON true) THEN
+    RESET ROLE; RAISE EXCEPTION 'FAIL — المؤشّر لا يحدّ الصفحة';
+  END IF;
+  RESET ROLE;
+  RAISE NOTICE 'PASS — سجلّ النقل مقنّعٌ للمشرف وحده';
+
   -- خمسة أخطاءٍ تُقفل الرابط
   _g := public.create_guest_support('in_kind', 'country', 'LK', 25, _cur, 'LK', _h2, NULL);
   PERFORM public.attach_guest_checkout(_g, 'creem', 'ch_x2');
