@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6490,
+ "count": 6507,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1392,6 +1392,119 @@
    "params": 1,
    "hash": "31351e71362e",
    "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/LaunchReadiness.allOk": {
+   "en": "Nothing in this list is missing. The runbook steps that cannot be checked automatically remain.",
+   "ar": "لا شيء ناقص في هذه القائمة. تبقى خطوات الدليل التي لا تُفحص آلياً.",
+   "kind": "text",
+   "hash": "d7205a41b606",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.base_url": {
+   "en": "Public platform address",
+   "ar": "عنوان المنصّة العامّ",
+   "kind": "text",
+   "hash": "48b3dad7ec52",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.denied": {
+   "en": "This page is for administrators only.",
+   "ar": "هذه الصفحة للإدارة وحدها.",
+   "kind": "text",
+   "hash": "6773bc9af002",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.email_hold": {
+   "en": "Email hold lifted",
+   "ar": "قفل البريد مرفوع",
+   "kind": "text",
+   "hash": "a773c4334522",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.focus_recurring": {
+   "en": "A monthly payment route for each core country",
+   "ar": "طريق دفعٍ شهري لكلّ دولةٍ أساسية",
+   "kind": "text",
+   "hash": "b441cdab8c47",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.focus_routes": {
+   "en": "A published payment route for each core country",
+   "ar": "طريق دفعٍ منشور لكلّ دولةٍ أساسية",
+   "kind": "text",
+   "hash": "87b50de56bc8",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.fx_rates": {
+   "en": "Fresh exchange rates for route currencies",
+   "ar": "أسعار صرفٍ حديثة لعملات الطرق",
+   "kind": "text",
+   "hash": "b2fefea5ed67",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.lead": {
+   "en": "Computed on the server from the platform's current state. Secrets are named only, and each row points to its step in the launch runbook.",
+   "ar": "يُحسب على الخادم من حال المنصّة الآن. الأسرار تُذكر بأسمائها وحدها، وكلّ صفٍّ يشير إلى خطوته في دليل الإطلاق.",
+   "kind": "text",
+   "hash": "d78c3702dd57",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.ok": {
+   "en": "Done",
+   "ar": "مكتمل",
+   "kind": "text",
+   "hash": "fa201df29b71",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.open": {
+   "en": "Missing",
+   "ar": "ناقص",
+   "kind": "text",
+   "hash": "cfca8de9f7c2",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.payment_hold": {
+   "en": "Payment hold lifted",
+   "ar": "قفل الدفع مرفوع",
+   "kind": "text",
+   "hash": "bc15889e80b8",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.payments_env": {
+   "en": "Payments in live mode",
+   "ar": "وضع التحصيل حقيقي",
+   "kind": "text",
+   "hash": "db4a19e38de9",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.provider_keys": {
+   "en": "Payment provider keys",
+   "ar": "مفاتيح مزوّدي الدفع",
+   "kind": "text",
+   "hash": "8c026ff8d6b6",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.step": {
+   "en": "Runbook step {0}",
+   "ar": "الخطوة {0} في الدليل",
+   "kind": "template",
+   "params": 1,
+   "hash": "185f373fc323",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.title": {
+   "en": "What remains before launch",
+   "ar": "ما بقي قبل الإطلاق",
+   "kind": "text",
+   "hash": "0c47264d31d5",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.unknown": {
+   "en": "Could not check",
+   "ar": "تعذّر الفحص",
+   "kind": "text",
+   "hash": "23d83ad92d23",
+   "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/SystemHealth.lead": {
    "en": "Operations, dispatch and the data mirror in one card: what's running, what's behind and what needs attention.",
@@ -9951,10 +10064,17 @@
    "file": "src/components/admin/payments/FxRatesAdmin.tsx"
   },
   "components/admin/payments/FxRatesAdmin.none": {
-   "en": "No rates yet.",
-   "ar": "لا أسعار بعد.",
+   "en": "No exchange rates yet.",
+   "ar": "لا أسعار صرفٍ بعد.",
    "kind": "text",
-   "hash": "017f722fb23c",
+   "hash": "c2680994c032",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.noneNext": {
+   "en": "Until a rate is added, supporters see only the charge currency. Add a rate from a published source for each route currency that differs from the supporter's, using the form below.",
+   "ar": "حتى يُضاف سعرٌ يرى الكافل الخصم بعملة التحصيل وحدها. أضف سعراً لكلّ عملة طريقٍ تختلف عن عملة بلد الكافل، من مصدرٍ معلن، بالنموذج أدناه.",
+   "kind": "text",
+   "hash": "7d40b546ab1b",
    "file": "src/components/admin/payments/FxRatesAdmin.tsx"
   },
   "components/admin/payments/FxRatesAdmin.pair": {
@@ -18309,10 +18429,10 @@
   },
   "components/payments/PayRoutePanel.approx": {
    "en": "{1} charged in {2}, about ≈ {0} in your currency at the rate of {3}. Your bank may add transfer fees.",
-   "ar": "يُخصم {1} بعملة {2}، أي ما يعادل ≈ {0} بعملة بلدك بسعر {3}، وقد يضيف بنكك رسوم تحويل.",
+   "ar": "يُخصم {1} بعملة {2}، أي ≈ {0} بعملة بلدك بسعر {3}، وقد يضيف بنكك رسوم تحويل.",
    "kind": "template",
    "params": 4,
-   "hash": "d108c9c5b847",
+   "hash": "e98fa312e148",
    "file": "src/components/payments/PayRoutePanel.tsx"
   },
   "components/payments/PayRoutePanel.best": {

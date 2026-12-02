@@ -24,7 +24,9 @@ const COPY = defineCopy("components/admin/payments/FxRatesAdmin", {
     updated: "حُدّث",
     fresh: "صالح للعرض",
     stale: "قديم، لا يُعرض",
-    none: "لا أسعار بعد.",
+    none: "لا أسعار صرفٍ بعد.",
+    noneNext:
+      "حتى يُضاف سعرٌ يرى الكافل الخصم بعملة التحصيل وحدها. أضف سعراً لكلّ عملة طريقٍ تختلف عن عملة بلد الكافل، من مصدرٍ معلن، بالنموذج أدناه.",
     add: "سعرٌ جديد",
     base: "من عملة",
     quote: "إلى عملة",
@@ -46,7 +48,9 @@ const COPY = defineCopy("components/admin/payments/FxRatesAdmin", {
     updated: "Updated",
     fresh: "Shown",
     stale: "Too old, hidden",
-    none: "No rates yet.",
+    none: "No exchange rates yet.",
+    noneNext:
+      "Until a rate is added, supporters see only the charge currency. Add a rate from a published source for each route currency that differs from the supporter's, using the form below.",
     add: "New rate",
     base: "From currency",
     quote: "To currency",
@@ -143,7 +147,12 @@ export default function FxRatesAdmin() {
           </form>
 
           {overview.rates.length === 0 ? (
-            <p className="text-muted-foreground text-sm">{t.none}</p>
+            <div className="rounded-2xl border border-dashed border-border p-4" data-fx-empty>
+              <p className="text-sm font-bold">{t.none}</p>
+              <p className="text-muted-foreground mt-1 max-w-prose text-sm leading-6">
+                {t.noneNext}
+              </p>
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">

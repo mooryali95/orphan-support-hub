@@ -90,7 +90,7 @@ export function receiptFxLine(
   const charge = money(charged.amount, charged.currency, locale);
   const local = money(snap.amount, snap.currency, locale);
   return locale === "ar"
-    ? `خُصم ${charge}، أي ما يعادل ≈ ${local} بعملة بلدك، بسعر 1 ${charged.currency} = ${rate} ${snap.currency} بتاريخ ${day}.`
+    ? `خُصم ${charge}، أي ≈ ${local} بعملة بلدك، بسعر 1 ${charged.currency} = ${rate} ${snap.currency} بتاريخ ${day}.`
     : `Charged ${charge}, about ${local} in your currency, at 1 ${charged.currency} = ${rate} ${snap.currency} on ${day}.`;
 }
 

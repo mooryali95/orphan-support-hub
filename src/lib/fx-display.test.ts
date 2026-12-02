@@ -139,7 +139,7 @@ describe("سطر الإيصال العربي", async () => {
       "ar",
       (a, c) => `${a} ${c}`,
     );
-    expect(line).toContain("خُصم 25 USD، أي ما يعادل ≈ 1250 EGP بعملة بلدك");
+    expect(line).toContain("خُصم 25 USD، أي ≈ 1250 EGP بعملة بلدك");
     expect(line).not.toMatch(/EGP ≈/);
   });
 });

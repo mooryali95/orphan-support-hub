@@ -117,6 +117,46 @@ jobs:
       #   BASE_URL=https://… node scripts/e2e-smoke.mjs
       # أو محلّياً على البناء: node scripts/serve-worker.mjs & node scripts/e2e-smoke.mjs
 
+  # رحلة الدفع كاملةً بالمزوّد التجريبي على قاعدةٍ نظيفة: معالج الـwebhook نفسه إلى دوالّ القاعدة.
+  fake-pay-e2e:
+    name: رحلة الدفع بالمزوّد التجريبي
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: تركيب الحزم من القفل
+        run: |
+          sed -i 's#https://europe-west1-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/#https://registry.npmjs.org/#g' bun.lock
+          bun install --frozen-lockfile
+          git checkout -- bun.lock
+          if ! command -v psql >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          fi
+
+      - name: الهجرات ثم الرحلة
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+          DB_TEST_ONLY_E2E: "1"
+        run: ./scripts/db-test.sh
+
   # ── وضع التجربة يُحذف بأمرٍ واحد ─────────────────────────────────
   # برهانٌ لا وعد: تُنسخ الشجرة إلى مجلّدٍ مؤقّت، ويُشغَّل أمر الإطلاق نفسه
   # (`node scripts/remove-trial.mjs --apply`)، ثم الأنواع والاختبارات والبناء

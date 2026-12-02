@@ -1,0 +1,164 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+import {
+  launchReadiness,
+  launchReady,
+  RUNBOOK_STEP,
+  type LaunchCheckId,
+  type LaunchInput,
+  type LaunchRow,
+} from "./launch-readiness";
+
+const route = (scope: string, currency: string, recurring = false) => ({
+  scope,
+  priority: 1,
+  provider: "creem",
+  method: "card",
+  label_ar: "بطاقة",
+  label_en: "Card",
+  currency,
+  min: null,
+  max: null,
+  recurring,
+  enabled: true,
+  env: "live" as const,
+});
+
+const local: Record<string, string> = { LK: "LKR", PK: "PKR" };
+
+const ready: LaunchInput = {
+  providers: [
+    {
+      id: "creem",
+      test_only: false,
+      stopped: false,
+      secrets: [{ name: "CREEM_API_KEY", set: true }],
+    },
+    {
+      id: "fake",
+      test_only: true,
+      stopped: false,
+      secrets: [{ name: "PAYMENTS_FAKE_SECRET", set: false }],
+    },
+  ],
+  routes: [route("DEFAULT", "USD", true), route("DEFAULT", "USD")],
+  focus: ["LK", "PK"],
+  fx: [
+    { base: "USD", quote: "LKR", fresh: true },
+    { base: "USD", quote: "PKR", fresh: true },
+  ],
+  localCurrencyOf: (c) => local[c] ?? null,
+  paymentsOnHold: false,
+  emailOnHold: false,
+  paymentsEnv: null,
+  effectiveEnv: "live",
+  baseUrlSet: true,
+};
+
+const byId = (input: LaunchInput) =>
+  Object.fromEntries(launchReadiness(input).map((r) => [r.id, r])) as Record<
+    LaunchCheckId,
+    LaunchRow
+  >;
+
+describe("launchReadiness", () => {
+  it("is ready when everything is set, ignoring test-only providers", () => {
+    const rows = launchReadiness(ready);
+    expect(rows.every((r) => r.status === "ok")).toBe(true);
+    expect(launchReady(rows)).toBe(true);
+  });
+
+  it("names missing secrets by name only", () => {
+    const r = byId({
+      ...ready,
+      providers: [
+        {
+          id: "creem",
+          test_only: false,
+          stopped: false,
+          secrets: [{ name: "CREEM_API_KEY", set: false }],
+        },
+      ],
+    });
+    expect(r.provider_keys).toMatchObject({
+      status: "missing",
+      items: ["creem: CREEM_API_KEY"],
+      step: 2,
+    });
+  });
+
+  it("flags core countries without a route or without a recurring route", () => {
+    const r = byId({ ...ready, routes: [route("LK", "LKR")] });
+    expect(r.focus_routes).toMatchObject({ status: "missing", items: ["PK"] });
+    expect(r.focus_recurring).toMatchObject({ status: "missing", items: ["LK", "PK"] });
+  });
+
+  it("requires a fresh rate for each route currency that differs from the local one", () => {
+    const r = byId({ ...ready, fx: [{ base: "USD", quote: "LKR", fresh: false }] });
+    expect(r.fx_rates).toMatchObject({ status: "missing", items: ["USD→LKR", "USD→PKR"] });
+    const own = byId({
+      ...ready,
+      routes: [route("LK", "LKR", true), route("PK", "PKR", true)],
+      fx: [],
+    });
+    expect(own.fx_rates.status).toBe("ok");
+  });
+
+  it("ignores disabled or test routes", () => {
+    const r = byId({ ...ready, routes: [{ ...route("DEFAULT", "USD", true), env: "test" }] });
+    expect(r.focus_routes.status).toBe("missing");
+  });
+
+  it("reports holds, env and base url", () => {
+    const r = byId({
+      ...ready,
+      paymentsOnHold: true,
+      emailOnHold: null,
+      paymentsEnv: "test",
+      effectiveEnv: "test",
+      baseUrlSet: false,
+    });
+    expect(r.payment_hold.status).toBe("missing");
+    expect(r.email_hold.status).toBe("unknown");
+    expect(r.payments_env.status).toBe("missing");
+    expect(r.base_url.status).toBe("missing");
+  });
+
+  it("flags an unknown PAYMENTS_ENV value instead of counting it as live", () => {
+    expect(byId({ ...ready, paymentsEnv: "tset" }).payments_env.status).toBe("missing");
+    expect(byId({ ...ready, paymentsEnv: "live" }).payments_env.status).toBe("ok");
+    expect(byId({ ...ready, paymentsEnv: null }).payments_env.status).toBe("ok");
+  });
+
+  it("follows the effective mode: test outside production is not ready", () => {
+    expect(byId({ ...ready, paymentsEnv: "live", effectiveEnv: "test" }).payments_env.status).toBe(
+      "missing",
+    );
+  });
+
+  it("says unknown rather than ready when reads fail", () => {
+    const rows = launchReadiness({ ...ready, providers: null, routes: null, fx: null });
+    expect(launchReady(rows)).toBe(false);
+    expect(rows.filter((r) => r.status === "unknown").map((r) => r.id)).toEqual([
+      "provider_keys",
+      "focus_routes",
+      "focus_recurring",
+      "fx_rates",
+    ]);
+  });
+
+  it("maps every row to a numbered step that exists in the runbook", () => {
+    const doc = readFileSync("docs/launch-runbook.ar.md", "utf8");
+    for (const step of new Set(Object.values(RUNBOOK_STEP))) {
+      expect(doc).toMatch(new RegExp(`^## ${step}\\. `, "m"));
+    }
+  });
+
+  it("server function checks is_admin before any privileged read", () => {
+    const src = readFileSync("src/lib/launch-readiness.functions.ts", "utf8");
+    expect(src.indexOf('rpc("is_admin")')).toBeGreaterThan(0);
+    expect(src.indexOf('rpc("is_admin")')).toBeLessThan(src.indexOf("admin_payment_overview"));
+    expect(src).not.toMatch(/process\.env\[[^\]]*(KEY|SECRET)/);
+  });
+});

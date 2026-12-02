@@ -17,6 +17,8 @@ import {
 import { cn } from "@/lib/utils";
 
 const PAGE = 12;
+/** على الهاتف صفحةٌ أقصر بالأطفال أنفسهم: التنقّل بين الصفحات يبلغهم كلّهم. */
+const PHONE_PAGE = 6;
 
 const COPY = defineCopy("components/try/TryDirectory", {
   ar: {
@@ -97,9 +99,18 @@ export function TryDirectory() {
           c.code.toLowerCase().includes(needle)),
     );
   }, [all, q, co, status]);
-  const pages = Math.max(1, Math.ceil(shown.length / PAGE));
+  const [size, setSize] = useState(PAGE);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const apply = () => setSize(mq.matches ? PHONE_PAGE : PAGE);
+    apply();
+    mq.addEventListener?.("change", apply);
+    return () => mq.removeEventListener?.("change", apply);
+  }, []);
+  const pages = Math.max(1, Math.ceil(shown.length / size));
   const current = Math.min(page, pages - 1);
-  const rows = shown.slice(current * PAGE, current * PAGE + PAGE);
+  const rows = shown.slice(current * size, current * size + size);
   const n = (v: number) => v.toLocaleString(locale, { numberingSystem: "latn" });
 
   if (!mounted) {
@@ -183,7 +194,7 @@ export function TryDirectory() {
           {t.none}
         </p>
       ) : (
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {rows.map((k) => (
             <TryChildCard key={k.id} child={k} />
           ))}

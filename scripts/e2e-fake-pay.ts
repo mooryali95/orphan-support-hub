@@ -1,0 +1,349 @@
+/**
+ * رحلة الدفع كاملةً بالمزوّد التجريبي على قاعدةٍ حقيقية (اختبارٌ فقط، لا بثّ).
+ *
+ *   DATABASE_URL=postgres://… npx tsx scripts/e2e-fake-pay.ts
+ *
+ * القاعدة يبنيها scripts/db-test.sh (المحاكاة ثم الهجرات). كلّ شيءٍ هنا في معاملةٍ
+ * تُلغى في آخرها، فلا يبقى أثر. المسار هو الذي يسلكه الإنتاج: جلسة دفعٍ من
+ * `fakeProvider`، ثم حدثٌ موقَّع بـ`PAYMENTS_FAKE_SECRET` يمرّ بـ`handlePaymentWebhook`
+ * نفسه إلى دوالّ القاعدة. يغطّي: دعم الضيف لمرّةٍ واحدة (دفع، إيصال، مطالبة، ردّ)،
+ * وكفالة طفلٍ شهرية للضيف (دفع، مطالبة، تحصيلٌ لاحق، إلغاء).
+ */
+import { createHash, randomUUID } from "node:crypto";
+import postgres from "postgres";
+
+import { FAKE_SECRET_ENV, fakeProvider, signFakePayload } from "../src/lib/payments/providers/fake";
+import { handlePaymentWebhook, type WebhookDb } from "../src/lib/payments/webhook-handler";
+
+process.env[FAKE_SECRET_ENV] = "e2e-only-secret-not-for-live-0001";
+process.env["PAYMENTS_FAKE"] = "1";
+process.env["PAYMENTS_ENV"] = "test";
+
+const url = process.env["DATABASE_URL"] ?? "postgres://postgres:postgres@localhost:5432/postgres";
+const sql = postgres(url, { max: 1, onnotice: () => {} });
+
+type Tx = postgres.TransactionSql;
+type DbErr = { message: string; code?: string };
+const asErr = (e: unknown): DbErr => ({
+  message: e instanceof Error ? e.message : String(e),
+  code: (e as { code?: string }).code,
+});
+
+/** نافذة `WebhookDb` على اتّصال Postgres: ما يطلبه المعالج وحده. */
+function webhookDb(tx: Tx): WebhookDb {
+  const db = {
+    from: () => ({
+      insert: (row: Record<string, unknown>) => ({
+        select: () => ({
+          single: async () => {
+            try {
+              const r = { ...row, payload: tx.json(row["payload"] as postgres.JSONValue) };
+              await tx.unsafe("savepoint ins");
+              const [x] = await tx`insert into public.payment_events ${tx(r)} returning id`;
+              await tx.unsafe("release savepoint ins");
+              return { data: { id: x!["id"] as string }, error: null };
+            } catch (e) {
+              await tx.unsafe("rollback to savepoint ins");
+              return { data: null, error: asErr(e) };
+            }
+          },
+        }),
+      }),
+      select: () => ({
+        eq: (_c1: string, provider: string) => ({
+          eq: (_c2: string, eventId: string) => ({
+            maybeSingle: async () => {
+              const [x] = await tx`select id, processed_at from public.payment_events
+                                    where provider = ${provider} and provider_event_id = ${eventId}`;
+              return {
+                data: (x as { id: string; processed_at: string | null }) ?? null,
+                error: null,
+              };
+            },
+          }),
+        }),
+      }),
+      update: (patch: Record<string, unknown>) => ({
+        eq: async (_c: string, id: string) => {
+          try {
+            await tx`update public.payment_events set ${tx(patch)} where id = ${id}`;
+            return { data: null, error: null };
+          } catch (e) {
+            return { data: null, error: asErr(e) };
+          }
+        },
+      }),
+    }),
+    rpc: (fn: string, args: Record<string, unknown>) => rpc(tx, fn, args),
+  };
+  return db as unknown as WebhookDb;
+}
+
+async function rpc(tx: Tx, fn: string, args: Record<string, unknown> = {}) {
+  if (!/^[a-z_]+$/.test(fn)) throw new Error(`اسم دالّة غير صالح: ${fn}`);
+  const keys = Object.keys(args);
+  const call = keys.map((k, i) => `${k} => $${i + 1}`).join(", ");
+  const values = keys.map((k) => {
+    const v = args[k];
+    return v === undefined ? null : typeof v === "number" ? String(v) : v;
+  }) as postgres.ParameterOrJSON<never>[];
+  try {
+    await tx.unsafe("savepoint rpc");
+    const [x] = await tx.unsafe(`select public.${fn}(${call}) as r`, values);
+    await tx.unsafe("release savepoint rpc");
+    return { data: (x?.["r"] ?? null) as unknown, error: null };
+  } catch (e) {
+    await tx.unsafe("rollback to savepoint rpc");
+    return { data: null, error: asErr(e) };
+  }
+}
+
+async function must<T = Record<string, unknown>>(
+  tx: Tx,
+  fn: string,
+  args: Record<string, unknown>,
+) {
+  const r = await rpc(tx, fn, args);
+  if (r.error) throw new Error(`${fn}: ${r.error.message}`);
+  return r.data as T;
+}
+
+let passed = 0;
+function check(cond: unknown, label: string, detail?: unknown) {
+  if (!cond)
+    throw new Error(`FAIL — ${label}${detail === undefined ? "" : `: ${JSON.stringify(detail)}`}`);
+  passed += 1;
+  console.log(`  PASS — ${label}`);
+}
+
+const hash = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/** حدثٌ موقَّع كما يرسله المزوّد التجريبي، يمرّ بالمعالج نفسه. */
+async function deliver(tx: Tx, event: Record<string, unknown>, sign = true) {
+  const raw = JSON.stringify({ occurred_at: new Date().toISOString(), ...event });
+  const headers = new Headers({ "x-fake-signature": sign ? signFakePayload(raw) : "bad" });
+  return handlePaymentWebhook(raw, headers, fakeProvider, webhookDb(tx));
+}
+
+async function claimAs(tx: Tx, uid: string, tokenHash: string) {
+  await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: uid, role: "authenticated" })}, true)`;
+  await tx.unsafe("set local role authenticated");
+  const [x] = await tx`select public.claim_guest_support(${tokenHash}) as r`;
+  await tx.unsafe("reset role");
+  return x!["r"] as Record<string, unknown>;
+}
+
+async function guestRow(tx: Tx, id: string) {
+  const [g] =
+    await tx`select status, refunded_amount, subscription_status from public.guest_supports where id = ${id}`;
+  return g as Record<string, unknown>;
+}
+
+async function oneOff(tx: Tx) {
+  console.log("▸ دعم ضيفٍ لمرّةٍ واحدة");
+  const uid = randomUUID();
+  const email = "e2e-oneoff@example.test";
+  await tx`insert into auth.users (id, email, email_confirmed_at) values (${uid}, ${email}, now())`;
+  const token = randomUUID();
+  const guest = await must<string>(tx, "create_guest_support", {
+    _support_kind: "in_kind",
+    _target_type: "country",
+    _target: "LK",
+    _amount: 10,
+    _currency: "USD",
+    _country: "LK",
+    _token_hash: hash(token),
+    _payer_country: "LK",
+    _payer_country_source: "explicit",
+  });
+  const session = await fakeProvider.createCheckout({
+    guestSupportId: guest,
+    idempotencyKey: guest,
+    recurring: false,
+    amount: 10,
+    currency: "USD",
+    description: "e2e",
+    returnUrl: "https://example.test/support/thanks",
+    cancelUrl: "https://example.test/support",
+  } as Parameters<typeof fakeProvider.createCheckout>[0]);
+  check(session.checkoutUrl.includes("fake_checkout="), "جلسة دفعٍ من المزوّد التجريبي");
+
+  const paid = {
+    id: `evt_${guest}_1`,
+    kind: "payment.succeeded",
+    guest_support_id: guest,
+    checkout_id: session.providerCheckoutId,
+    payment_id: `pay_${guest}_1`,
+    email,
+    amount: 10,
+    currency: "USD",
+  };
+  check((await deliver(tx, paid, false)).status === 401, "توقيعٌ خاطئ يُرفض قبل أيّ كتابة");
+  const first = await deliver(tx, paid);
+  check(first.status === 200, "الدفع يُسجَّل عبر المعالج", first);
+  check((await deliver(tx, paid)).body === "already processed", "إعادة الحدث بلا أثر");
+  check((await guestRow(tx, guest))["status"] === "paid", "الدعم مدفوع");
+
+  const receipt = await must<Record<string, unknown>>(tx, "public_guest_receipt", {
+    _guest: guest,
+    _token_hash: hash(token),
+  });
+  check(
+    Number(receipt["amount"]) === 10 && receipt["currency"] === "USD",
+    "الإيصال بالمبلغ والعملة",
+    receipt,
+  );
+  const [mail] = await tx`select count(*)::int as n from public.notifications
+                           where entity = 'guest_support' and entity_id = ${guest}`;
+  check(mail!["n"] === 1, "بريد الإيصال في الطابور مرّةً واحدة", mail);
+
+  const claimed = await claimAs(tx, uid, hash(token));
+  check(claimed["ok"] === true, "المطالبة بالبريد المطابق", claimed);
+  check((await claimAs(tx, uid, hash(token)))["code"] === "used", "الرمز لا يُستعمل مرّتين");
+
+  const partial = await deliver(tx, {
+    id: `evt_${guest}_2`,
+    kind: "payment.refunded",
+    guest_support_id: guest,
+    payment_id: paid.payment_id,
+    refunded_amount: 4,
+    amount: 10,
+    currency: "USD",
+  });
+  check(partial.status === 200, "حدث الردّ الجزئي يمرّ", partial);
+  const mid = await guestRow(tx, guest);
+  check(
+    mid["status"] === "claimed" && Number(mid["refunded_amount"]) === 4,
+    "الردّ الجزئي يُقيَّد ولا يُلغي شيئاً",
+    mid,
+  );
+
+  const refund = await deliver(tx, {
+    id: `evt_${guest}_3`,
+    kind: "payment.refunded",
+    guest_support_id: guest,
+    payment_id: paid.payment_id,
+    refunded_amount: 6,
+    amount: 10,
+    currency: "USD",
+  });
+  check(refund.status === 200, "حدث الردّ يمرّ", refund);
+  const after = await guestRow(tx, guest);
+  check(
+    after["status"] === "refunded" && Number(after["refunded_amount"]) === 10,
+    "الردّ الكامل يُلغي الدعم",
+    after,
+  );
+}
+
+async function monthlyChild(tx: Tx) {
+  console.log("▸ كفالة طفلٍ شهرية للضيف");
+  const uid = randomUUID();
+  const orphan = randomUUID();
+  const email = "e2e-monthly@example.test";
+  await tx`insert into auth.users (id, email, email_confirmed_at) values (${uid}, ${email}, now())`;
+  await tx`update public.countries set status = 'active' where code = 'SN'`;
+  await tx`insert into public.orphans (id, code, display_name, monthly_need, currency, status, approved_at, country, country_code)
+           values (${orphan}, 'E2E-1', 'اسمٌ للاختبار', 100, 'USD', 'approved', now(), 'SN', 'SN')`;
+  const token = randomUUID();
+  const guest = await must<string>(tx, "create_guest_child_support", {
+    _orphan: orphan,
+    _amount: 25,
+    _currency: "USD",
+    _token_hash: hash(token),
+    _payer_country: "SN",
+    _payer_country_source: "explicit",
+  });
+  const session = await fakeProvider.createCheckout({
+    guestSupportId: guest,
+    idempotencyKey: guest,
+    recurring: true,
+    amount: 25,
+    currency: "USD",
+    description: "e2e",
+    returnUrl: "https://example.test/support/thanks",
+    cancelUrl: "https://example.test/support",
+  } as Parameters<typeof fakeProvider.createCheckout>[0]);
+  const sub = session.providerSubscriptionId;
+  check(Boolean(sub), "اشتراكٌ من المزوّد التجريبي");
+
+  const base = {
+    guest_support_id: guest,
+    subscription_id: sub,
+    checkout_id: session.providerCheckoutId,
+    email,
+    amount: 25,
+    currency: "USD",
+  };
+  const first = await deliver(tx, {
+    ...base,
+    id: `evt_${guest}_1`,
+    kind: "payment.succeeded",
+    payment_id: `pay_${guest}_1`,
+  });
+  check(first.status === 200, "الدفعة الأولى تُسجَّل", first);
+  check(
+    (await must<boolean>(tx, "guest_child_free", { _orphan: orphan })) === false,
+    "الطفل محجوزٌ بعد الدفع",
+  );
+
+  const receipt = await must<Record<string, unknown>>(tx, "public_guest_receipt", {
+    _guest: guest,
+    _token_hash: hash(token),
+  });
+  check(
+    receipt["reserved"] === true &&
+      !JSON.stringify(receipt).includes(orphan) &&
+      !JSON.stringify(receipt).includes("اسمٌ للاختبار"),
+    "الإيصال يذكر الحجز ولا يكشف الطفل",
+    receipt,
+  );
+
+  const claimed = await claimAs(tx, uid, hash(token));
+  check(claimed["code"] === "claimed_child", "المطالبة في المهلة تنشئ الكفالة", claimed);
+  const sponsorship = claimed["sponsorship_id"] as string;
+  const [sp] = await tx`select status, amount from public.sponsorships where id = ${sponsorship}`;
+  check(sp!["status"] === "active" && Number(sp!["amount"]) === 25, "الكفالة فعّالة بما دُفع", sp);
+
+  const later = await deliver(tx, {
+    ...base,
+    id: `evt_${guest}_2`,
+    kind: "subscription.charged",
+    payment_id: `pay_${guest}_2`,
+  });
+  check(later.status === 200, "التحصيل اللاحق يمرّ", later);
+  const [paidRows] =
+    await tx`select count(*)::int as n from public.sponsorship_payments where sponsorship_id = ${sponsorship}`;
+  check(paidRows!["n"] >= 1, "التحصيل اللاحق يُقيَّد على الكفالة", paidRows);
+
+  const cancel = await deliver(tx, {
+    ...base,
+    id: `evt_${guest}_3`,
+    kind: "subscription.cancelled",
+  });
+  check(cancel.status === 200, "حدث الإلغاء يمرّ", cancel);
+  const [spAfter] = await tx`select status from public.sponsorships where id = ${sponsorship}`;
+  check(spAfter!["status"] !== "active", "الإلغاء يتبع الكفالة", spAfter);
+}
+
+class Rollback extends Error {}
+
+try {
+  await sql
+    .begin(async (tx) => {
+      await tx`update public.platform_settings set email_on_hold = false where id`;
+      await tx`update public.countries set status = 'active' where code = 'LK'`;
+      await oneOff(tx);
+      await monthlyChild(tx);
+      throw new Rollback();
+    })
+    .catch((e: unknown) => {
+      if (!(e instanceof Rollback)) throw e;
+    });
+  console.log(`  ✓ ${passed} فحصاً`);
+} catch (e) {
+  console.error(`  ✗ ${e instanceof Error ? e.message : String(e)}`);
+  process.exitCode = 1;
+} finally {
+  await sql.end();
+}

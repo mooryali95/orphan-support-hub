@@ -1,0 +1,120 @@
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { CheckCircle2, CircleDashed, CircleHelp } from "lucide-react";
+
+import { PanelState } from "@/components/admin/PanelState";
+import { launchReady, type LaunchCheckId } from "@/lib/launch-readiness";
+import { getLaunchReadiness } from "@/lib/launch-readiness.functions";
+import { defineCopy, useCopy } from "@/lib/locale";
+
+const COPY = defineCopy("components/admin/LaunchReadiness", {
+  ar: {
+    title: "ما بقي قبل الإطلاق",
+    lead: "يُحسب على الخادم من حال المنصّة الآن. الأسرار تُذكر بأسمائها وحدها، وكلّ صفٍّ يشير إلى خطوته في دليل الإطلاق.",
+    allOk: "لا شيء ناقص في هذه القائمة. تبقى خطوات الدليل التي لا تُفحص آلياً.",
+    open: "ناقص",
+    ok: "مكتمل",
+    unknown: "تعذّر الفحص",
+    step: (n: number) => `الخطوة ${n} في الدليل`,
+    denied: "هذه الصفحة للإدارة وحدها.",
+    provider_keys: "مفاتيح مزوّدي الدفع",
+    base_url: "عنوان المنصّة العامّ",
+    payments_env: "وضع التحصيل حقيقي",
+    focus_routes: "طريق دفعٍ منشور لكلّ دولةٍ أساسية",
+    focus_recurring: "طريق دفعٍ شهري لكلّ دولةٍ أساسية",
+    fx_rates: "أسعار صرفٍ حديثة لعملات الطرق",
+    payment_hold: "قفل الدفع مرفوع",
+    email_hold: "قفل البريد مرفوع",
+  },
+  en: {
+    title: "What remains before launch",
+    lead: "Computed on the server from the platform's current state. Secrets are named only, and each row points to its step in the launch runbook.",
+    allOk:
+      "Nothing in this list is missing. The runbook steps that cannot be checked automatically remain.",
+    open: "Missing",
+    ok: "Done",
+    unknown: "Could not check",
+    step: (n: number) => `Runbook step ${n}`,
+    denied: "This page is for administrators only.",
+    provider_keys: "Payment provider keys",
+    base_url: "Public platform address",
+    payments_env: "Payments in live mode",
+    focus_routes: "A published payment route for each core country",
+    focus_recurring: "A monthly payment route for each core country",
+    fx_rates: "Fresh exchange rates for route currencies",
+    payment_hold: "Payment hold lifted",
+    email_hold: "Email hold lifted",
+  },
+});
+
+/** جاهزية الإطلاق: قائمةٌ يحسبها الخادم بعد فحص `is_admin`، وكلّ صفٍّ بخطوته في الدليل. */
+export default function LaunchReadiness() {
+  const t = useCopy(COPY);
+  const fn = useServerFn(getLaunchReadiness);
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ["launch-readiness"],
+    queryFn: () => fn(),
+  });
+  const rows = data && data.ok ? data.rows : null;
+
+  return (
+    <section
+      aria-labelledby="launch-readiness"
+      className="rounded-3xl border border-border bg-card p-6 shadow-soft"
+      data-launch-readiness
+    >
+      <h2 id="launch-readiness" className="font-display text-xl font-bold">
+        {t.title}
+      </h2>
+      <p className="mt-1 max-w-prose text-sm leading-6 text-muted-foreground">{t.lead}</p>
+      <PanelState
+        pending={isPending}
+        failed={isError}
+        onRetry={() => void refetch()}
+        empty={false}
+        emptyTitle=""
+        emptyNext=""
+      >
+        {null}
+      </PanelState>
+      {data && !data.ok && <p className="mt-4 text-sm">{t.denied}</p>}
+      {rows && (
+        <>
+          {launchReady(rows) && <p className="mt-4 text-sm font-bold text-primary">{t.allOk}</p>}
+          <ul className="mt-5 space-y-3">
+            {rows.map((r) => {
+              const Icon =
+                r.status === "ok"
+                  ? CheckCircle2
+                  : r.status === "unknown"
+                    ? CircleHelp
+                    : CircleDashed;
+              const label = r.status === "ok" ? t.ok : r.status === "unknown" ? t.unknown : t.open;
+              return (
+                <li key={r.id} className="flex gap-3" data-check={r.id} data-status={r.status}>
+                  <Icon
+                    className={`mt-0.5 size-5 shrink-0 ${r.status === "ok" ? "text-primary" : "text-muted-foreground"}`}
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0">
+                    <span className="block font-bold">
+                      {t[r.id as LaunchCheckId]}
+                      <span className="ms-2 text-xs font-normal text-muted-foreground">
+                        {label}، {t.step(r.step)}
+                      </span>
+                    </span>
+                    {r.status === "missing" && r.items.length > 0 && (
+                      <span className="block text-sm leading-6 break-words text-muted-foreground">
+                        <bdi dir="ltr">{r.items.join(", ")}</bdi>
+                      </span>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
