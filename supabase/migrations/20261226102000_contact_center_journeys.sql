@@ -252,9 +252,17 @@ REVOKE ALL ON FUNCTION public.cc_journey_end(UUID, TEXT, TEXT) FROM PUBLIC, anon
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.cc_journey_run_guest(_limit INTEGER DEFAULT 200)
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE _j UUID; _r JSONB; _e RECORD; _x RECORD;
+DECLARE _j UUID; _hash TEXT; _r JSONB; _e RECORD; _x RECORD;
 BEGIN
-  SELECT id INTO _j FROM public.cc_journeys WHERE key = 'guest_reminders' AND status = 'approved';
+  -- النسخة المعتمدة المجمّدة هي التي تحكم: خطواتها ومفاتيحها وأوقاتها. نسخة مفقودة أو
+  -- محتوى لا يطابق بصمته المعتمدة يوقف التذكيرات (لا يرسل خارج نسخة معتمدة) ويُبلّغ.
+  SELECT id, content_hash INTO _j, _hash FROM public.cc_journeys
+   WHERE key = 'guest_reminders' AND status = 'approved' AND system;
+  IF _j IS NULL OR _hash IS DISTINCT FROM public.cc_journey_hash(_j)
+     OR (SELECT array_agg(key ORDER BY step_no) FROM public.cc_journey_steps WHERE journey_id = _j)
+        IS DISTINCT FROM ARRAY['first_report','day7','before_second'] THEN
+    RETURN jsonb_build_object('error', 'guest_journey_unapproved', 'monthly', 0, 'reminders', 0);
+  END IF;
 
   -- التحاق: كل دعم ضيف مدفوع لم يُربط وما زال في نافذة الأيام الثلاثة والعشرين.
   WITH ins AS (
@@ -281,7 +289,11 @@ BEGIN
        AND n.guest_mail IN ('first_report','day7','before_second')
        AND NOT EXISTS (SELECT 1 FROM public.cc_journey_events v WHERE v.notification_id = n.id)
   LOOP
-    UPDATE public.cc_journey_enrollments SET step = step + 1, last_step = _e.guest_mail, updated_at = now()
+    -- رقم الخطوة من النسخة المعتمدة نفسها، لا عدّاد حر.
+    UPDATE public.cc_journey_enrollments
+       SET step = GREATEST(step, (SELECT s.step_no FROM public.cc_journey_steps s
+                                   WHERE s.journey_id = _j AND s.key = _e.guest_mail)),
+           journey_id = _j, last_step = _e.guest_mail, updated_at = now()
      WHERE id = _e.id;
     PERFORM public.cc_journey_event(_e.id, 'step', _e.guest_mail, 'enqueued', _e.nid);
   END LOOP;
@@ -404,6 +416,7 @@ RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _held BOOLEAN; _j public.cc_journeys; _d RECORD; _e RECORD; _s public.cc_journey_steps;
         _nx public.cc_journey_steps; _t public.cc_campaign_templates; _contact UUID; _id UUID;
         _res JSONB; _title TEXT; _body TEXT; _enrolled INTEGER := 0; _sent INTEGER := 0; _exited INTEGER := 0;
+        _budget INTEGER := GREATEST(COALESCE(_limit, 0), 0); _steps INTEGER := GREATEST(COALESCE(_limit, 0), 0);
 BEGIN
   SELECT email_on_hold INTO _held FROM public.platform_settings WHERE id;
   IF COALESCE(_held, true) THEN
@@ -415,7 +428,9 @@ BEGIN
     -- السحب: تقارير نُشرت بعد اعتماد هذه النسخة وفي الأيام الأربعة عشر الأخيرة، والكفالات
     -- النشطة التي لم تنتهِ الآن في بلد التقرير. الكفالة المنتهية قبل السحب لا تدخل.
     FOR _d IN
-      SELECT DISTINCT ON (r.id, s.sponsor_id) r.id AS report_id, s.id AS sponsorship_id, s.sponsor_id
+      SELECT * FROM (
+      SELECT DISTINCT ON (r.id, s.sponsor_id) r.id AS report_id, s.id AS sponsorship_id, s.sponsor_id,
+             r.published_at
         FROM public.office_reports r
         JOIN public.offices f ON f.id = r.office_id
         JOIN public.orphans o ON o.country_code = f.country_code
@@ -427,9 +442,11 @@ BEGIN
                           JOIN public.cc_contacts c ON c.id = e.contact_id
                          WHERE e.journey_key = _j.key AND e.entity = 'office_report'
                            AND e.entity_id = r.id AND c.user_id = s.sponsor_id)
-       ORDER BY r.id, s.sponsor_id, s.created_at
-       LIMIT GREATEST(_limit, 0)
+       ORDER BY r.id, s.sponsor_id, s.created_at) q
+       ORDER BY q.published_at, q.report_id, q.sponsor_id
     LOOP
+      -- سقف واحد عبر كل الرحلات في التشغيل، والأقدم نشراً أولاً (الترتيب أدناه).
+      EXIT WHEN _budget <= 0;
       _contact := public.cc_member_contact(_d.sponsor_id);
       CONTINUE WHEN _contact IS NULL;
       SELECT * INTO _s FROM public.cc_journey_steps WHERE journey_id = _j.id AND step_no = 1;
@@ -441,7 +458,7 @@ BEGIN
       RETURNING id INTO _id;
       IF _id IS NOT NULL THEN
         PERFORM public.cc_journey_event(_id, 'enrolled', NULL, 'report_published');
-        _enrolled := _enrolled + 1;
+        _enrolled := _enrolled + 1; _budget := _budget - 1;
       END IF;
       _id := NULL;
     END LOOP;
@@ -454,9 +471,10 @@ BEGIN
         JOIN public.offices f ON f.id = r.office_id
        WHERE e.journey_key = _j.key AND e.state = 'active' AND e.next_at <= now()
        ORDER BY e.next_at
-       LIMIT GREATEST(_limit, 0)
+       LIMIT GREATEST(_steps, 0)
        FOR UPDATE OF e SKIP LOCKED
     LOOP
+      _steps := _steps - 1;
       IF NOT public.cc_journey_sponsorship_live(_e.sponsorship_id) THEN
         PERFORM public.cc_journey_end(_e.id, 'exited', 'sponsorship_ended');
         _exited := _exited + 1; CONTINUE;

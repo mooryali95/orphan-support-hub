@@ -182,6 +182,33 @@ BEGIN
   RAISE NOTICE 'PASS — المحو يبقي السجلات المالية ويزيل الهوية ويمنع إعادة التواصل';
 END $$;
 
+-- 4ب) بعد المحو: الإشعار المعلّق للجهة الممحوّة لا يخرج عند التصريف، وبريد العضو يُبلَّغ عنه
+DO $$
+DECLARE _guest UUID := (SELECT v FROM pg_temp.ids WHERE k = 'guest'); _n INTEGER; _r JSONB;
+        _member UUID;
+BEGIN
+  INSERT INTO public.notifications (contact_id, kind, title, body, purpose, channel, email_state, recipient_email)
+  SELECT _guest, 'other', 'معلّق', 'معلّق', 'transactional', 'email', 'pending', NULL
+  WHERE NOT EXISTS (SELECT 1 FROM public.notifications WHERE contact_id = _guest AND email_state = 'pending');
+  SET LOCAL ROLE service_role;
+  SELECT count(*) INTO _n FROM public.claim_email_batch(100, 300, 5) b
+   WHERE b.id IN (SELECT id FROM public.notifications WHERE contact_id = _guest);
+  RESET ROLE;
+  IF _n <> 0 THEN RAISE EXCEPTION 'FAIL — إشعار معلّق لجهة ممحوّة خرج عند التصريف'; END IF;
+
+  INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
+    ('cc430000-0000-4000-8000-000000000009', 'cc43-member@example.test', now());
+  SELECT id INTO _member FROM public.cc_contacts WHERE user_id = 'cc430000-0000-4000-8000-000000000009';
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user('cc430000-0000-4000-8000-000000000001');
+  _r := public.cc_dsr_erase(_member, 'طلب محو من عضو مسجّل', true);
+  RESET ROLE;
+  IF (_r->>'account_email_retained')::boolean IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL — محو العضو لا يبلّغ عن بريد الحساب الباقي: %', _r;
+  END IF;
+  RAISE NOTICE 'PASS — المعلّق لا يخرج بعد المحو، وبريد حساب العضو يُبلَّغ عنه لحذف الحساب';
+END $$;
+
 -- 5) الكنس حسب جدول الاحتفاظ
 DO $$
 DECLARE _r JSONB; _lead UUID := (SELECT v FROM pg_temp.ids WHERE k = 'lead'); _conv UUID; _err TEXT;

@@ -514,6 +514,8 @@ DECLARE _c public.cc_contacts; _req UUID := gen_random_uuid(); _hashes TEXT[];
 BEGIN
   _c := public.cc_dsr_check(_id, _reason);
   IF NOT COALESCE(_confirm, false) THEN RAISE EXCEPTION 'confirm_required' USING ERRCODE = '22023'; END IF;
+  -- يُقفل الصف أولاً ثم يُعاد قراءته، فلا يتسابق محوان على القراءة القديمة.
+  SELECT * INTO _c FROM public.cc_contacts WHERE id = _id FOR UPDATE;
   IF _c.erased_at IS NOT NULL THEN RAISE EXCEPTION 'already_erased' USING ERRCODE = '22023'; END IF;
   -- حساب فريق أو إدارة لا يُمحى من هنا، ولا يمحو المدير نفسه.
   IF _c.user_id IS NOT NULL AND (_c.user_id = auth.uid()
@@ -521,8 +523,6 @@ BEGIN
        OR EXISTS (SELECT 1 FROM public.country_staff s WHERE s.user_id = _c.user_id)) THEN
     RAISE EXCEPTION 'staff_account' USING ERRCODE = '42501';
   END IF;
-  -- يُقفل الصف فلا يتسابق محوان.
-  PERFORM 1 FROM public.cc_contacts WHERE id = _id FOR UPDATE;
   _hashes := public.cc_contact_hashes(_id);
 
   -- إيقاف شامل دائم على كل هاش معروف: لا رسالة بعدها لأي غرض.
@@ -576,7 +576,9 @@ BEGIN
     'reason', left(btrim(_reason), 500), 'suppressed', cardinality(_hashes)));
   RETURN jsonb_build_object('ok', true, 'request', _req, 'suppressed', cardinality(_hashes),
     'message_bodies', _msgs, 'notes', _notes, 'lead_address', _leads, 'guest_supports', _guests,
-    'pending_notifications', _pending);
+    'pending_notifications', _pending,
+    -- بريد حساب العضو في auth.users لا يُمسّ هنا: يُمحى بحذف الحساب نفسه (دليل التشغيل).
+    'account_email_retained', _c.user_id IS NOT NULL);
 END $$;
 
 -- سجل الطلبات لجهة: للمدير وحده، بلا نص التصدير.

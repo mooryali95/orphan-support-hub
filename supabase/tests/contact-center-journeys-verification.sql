@@ -226,4 +226,72 @@ BEGIN
   RAISE NOTICE 'PASS — تذكيرات الضيف عبر الرحلة بمساراتها المسمّاة، والخروج بعد اليوم ٢٣، والسجل لا يُعدّل';
 END $$;
 
+
+-- 5) سلوك الضيف القديم حرفياً: ثلاث رسائل بالإيصال، لا شيء بعد اليوم ٢٣، والإيقاف والتعليق
+DO $$
+DECLARE _cur TEXT := public.unified_currency(); _g UUID; _o UUID; _late UUID; _n INTEGER; _e UUID;
+BEGIN
+  _g := public.create_guest_support('in_kind', 'country', 'LK', 20, _cur, 'LK', repeat('c5', 32), NULL);
+  PERFORM public.attach_guest_checkout(_g, 'creem', 'ch_cc42b');
+  PERFORM public.record_guest_payment(_g, 'creem', 'ch_cc42b', 'ord_cc42b', 'cus_cc42b', NULL,
+                                      'cc42-cap@example.test', 20, _cur, now());
+  UPDATE public.guest_supports SET paid_at = now() - interval '10 days' WHERE id = _g;
+  _o := public.create_guest_support('in_kind', 'country', 'LK', 20, _cur, 'LK', repeat('c6', 32), NULL);
+  PERFORM public.attach_guest_checkout(_o, 'creem', 'ch_cc42c');
+  PERFORM public.record_guest_payment(_o, 'creem', 'ch_cc42c', 'ord_cc42c', 'cus_cc42c', NULL,
+                                      'cc42-optout@example.test', 20, _cur, now());
+  UPDATE public.guest_supports SET paid_at = now() - interval '10 days' WHERE id = _o;
+  INSERT INTO public.guest_mail_optouts (email) VALUES ('cc42-optout@example.test') ON CONFLICT DO NOTHING;
+  _late := public.create_guest_support('in_kind', 'country', 'LK', 20, _cur, 'LK', repeat('c7', 32), NULL);
+  PERFORM public.attach_guest_checkout(_late, 'creem', 'ch_cc42d');
+  PERFORM public.record_guest_payment(_late, 'creem', 'ch_cc42d', 'ord_cc42d', 'cus_cc42d', NULL,
+                                      'cc42-late@example.test', 20, _cur, now());
+  UPDATE public.guest_supports SET paid_at = now() - interval '24 days' WHERE id = _late;
+
+  -- تحت تعليق البريد لا تذكير.
+  UPDATE public.platform_settings SET email_on_hold = true WHERE id;
+  SET LOCAL ROLE service_role; PERFORM public.cc_journeys_tick(200); RESET ROLE;
+  IF EXISTS (SELECT 1 FROM public.notifications WHERE entity_id IN (_g, _o, _late)
+              AND guest_mail IN ('first_report','day7','before_second')) THEN
+    RAISE EXCEPTION 'FAIL — تذكير تحت تعليق البريد';
+  END IF;
+  UPDATE public.platform_settings SET email_on_hold = false WHERE id;
+  FOR _n IN 1..4 LOOP
+    SET LOCAL ROLE service_role; PERFORM public.cc_journeys_tick(200); RESET ROLE;
+  END LOOP;
+  IF (SELECT count(*) FROM public.notifications WHERE entity_id = _g AND guest_mail IS NOT NULL) > 3 THEN
+    RAISE EXCEPTION 'FAIL — أكثر من ثلاث رسائل مع الإيصال';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.notifications WHERE entity_id = _o
+              AND guest_mail IN ('first_report','day7','before_second')) THEN
+    RAISE EXCEPTION 'FAIL — تذكير لبريد أوقف الرسائل';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.notifications WHERE entity_id = _late
+              AND guest_mail IN ('first_report','day7','before_second'))
+     OR EXISTS (SELECT 1 FROM public.cc_journey_enrollments WHERE entity_id = _late) THEN
+    RAISE EXCEPTION 'FAIL — تذكير أو التحاق بعد اليوم ٢٣';
+  END IF;
+  -- رقم الخطوة من النسخة المعتمدة.
+  SELECT id INTO _e FROM public.cc_journey_enrollments WHERE entity_id = _g;
+  IF (SELECT step FROM public.cc_journey_enrollments WHERE id = _e) NOT IN
+       (SELECT s.step_no FROM public.cc_journey_steps s JOIN public.cc_journeys j ON j.id = s.journey_id
+         WHERE j.key = 'guest_reminders' AND j.status = 'approved') THEN
+    RAISE EXCEPTION 'FAIL — رقم الخطوة لا يطابق النسخة المعتمدة';
+  END IF;
+  RAISE NOTICE 'PASS — ثلاث رسائل بالإيصال، ولا شيء بعد اليوم ٢٣ ولا تحت التعليق ولا لمن أوقف';
+END $$;
+
+-- 6) رحلات التقارير لا تعمل تحت تعليق البريد
+DO $$
+DECLARE _r JSONB;
+BEGIN
+  UPDATE public.platform_settings SET email_on_hold = true WHERE id;
+  SET LOCAL ROLE service_role; _r := public.cc_journey_run_reports(200); RESET ROLE;
+  UPDATE public.platform_settings SET email_on_hold = false WHERE id;
+  IF (_r->>'held')::boolean IS NOT TRUE OR (_r->>'sent')::int <> 0 THEN
+    RAISE EXCEPTION 'FAIL — رحلة تقرير تحت التعليق: %', _r;
+  END IF;
+  RAISE NOTICE 'PASS — رحلات التقارير متوقفة تحت تعليق البريد';
+END $$;
+
 ROLLBACK;
