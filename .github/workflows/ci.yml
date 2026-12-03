@@ -360,6 +360,8 @@ jobs:
           # مطبّقتان على المشروع الحيّ؛ نفصلهما هنا في نسخة العدّاء وحدها.
           mv supabase/migrations/20261123200000_network_countries_seed.sql \
              supabase/migrations/20261123200001_network_countries_seed.sql
+          # الإدارة تطلب aal2: جولة مركز التواصل تسجّل عامل TOTP محلياً، فيُفعَّل في نسخة العدّاء وحدها.
+          printf '\n[auth.mfa.totp]\nenroll_enabled = true\nverify_enabled = true\n' >> supabase/config.toml
           supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor
           supabase status -o env \
             | sed -n 's/^API_URL=/SUPABASE_URL=/p; s/^ANON_KEY=/SUPABASE_PUBLISHABLE_KEY=/p; s/^SERVICE_ROLE_KEY=/SUPABASE_SERVICE_ROLE_KEY=/p' \
@@ -394,6 +396,7 @@ jobs:
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4173/ && break; sleep 1; done
           A11Y_PAGES="/auth" npm run test:a11y || { tail -40 serve.log; exit 1; }
           VISUAL_PAGES="" VISUAL_OUT=visual-diff-roles npm run test:visual || { tail -40 serve.log; exit 1; }
+          node scripts/e2e-contact-center.mjs || { tail -40 serve.log; exit 1; }
 
       - name: لقطات الأدوار عند الفشل
         if: failure()
