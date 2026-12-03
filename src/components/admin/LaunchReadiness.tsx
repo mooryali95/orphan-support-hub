@@ -30,6 +30,11 @@ const COPY = defineCopy("components/admin/LaunchReadiness", {
     email_dkim: "توقيع DKIM لنطاق البريد (تأكيدٌ يدوي)",
     email_dmarc: "سياسة DMARC لنطاق البريد (تأكيدٌ يدوي)",
     email_webhook: "سرّ توقيع أحداث الارتداد والشكوى",
+    comms_inbound_secret: "سرّ توقيع البريد الوارد",
+    comms_reply_address: "عنوان الرد على الرسائل",
+    comms_captcha_secret: "سرّ captcha لنموذج التواصل",
+    comms_captcha_site_key: "مفتاح موقع captcha لنموذج التواصل",
+    safeguarding_officer: "مسؤول حمايةٍ فعّال في المنصّة",
   },
   en: {
     title: "What remains before launch",
@@ -54,6 +59,11 @@ const COPY = defineCopy("components/admin/LaunchReadiness", {
     email_dkim: "DKIM signing for the mail domain (manual confirmation)",
     email_dmarc: "DMARC policy for the mail domain (manual confirmation)",
     email_webhook: "Signing secret for bounce and complaint events",
+    comms_inbound_secret: "Signing secret for inbound mail",
+    comms_reply_address: "Reply address for messages",
+    comms_captcha_secret: "Captcha secret for the contact form",
+    comms_captcha_site_key: "Captcha site key for the contact form",
+    safeguarding_officer: "An active safeguarding officer on the platform",
   },
 });
 

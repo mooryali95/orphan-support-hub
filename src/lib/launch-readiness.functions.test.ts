@@ -98,6 +98,30 @@ describe("getLaunchReadiness", () => {
   });
 });
 
+describe("getLaunchReadiness contact center rows", () => {
+  it("reads the officer count and comms variables by name, never values", async () => {
+    vi.stubEnv("COMMS_INBOUND_WEBHOOK_SECRET", SECRET);
+    vi.stubEnv("COMMS_CAPTCHA_SECRET", "");
+    await import("./launch-readiness.functions");
+    const sb = fakeSupabase(true);
+    sb.rpc.mockImplementation((async (name: string) =>
+      name === "is_admin"
+        ? { data: true, error: null }
+        : name === "admin_safeguarding_officer_ready"
+          ? { data: { active: 1, named: ["o***@example.org"] }, error: null }
+          : { data: null, error: { message: "x" } }) as never);
+    const res = (await h.handler!({ context: { supabase: sb } })) as {
+      rows: { id: string; status: string; items: string[] }[];
+    };
+    const by = (id: string) => res.rows.find((r) => r.id === id)!;
+    expect(by("comms_inbound_secret")).toMatchObject({ status: "ok" });
+    expect(by("comms_captcha_secret")).toMatchObject({ status: "missing" });
+    expect(by("safeguarding_officer")).toMatchObject({ status: "ok", items: ["o***@example.org"] });
+    expect(JSON.stringify(res)).not.toContain(SECRET);
+    vi.unstubAllEnvs();
+  });
+});
+
 describe("getLaunchReadiness holds", () => {
   it("reads hold state and pending lift requests from admin_hold_overview", async () => {
     vi.stubEnv("CREEM_API_KEY", SECRET);

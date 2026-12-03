@@ -202,6 +202,10 @@ export function PayRoutePanel({
               setExplicit(next.explicit);
               setStored(next.stored);
               storePayerCountry(next.explicit);
+              // اختيارٌ صريح: يُحفظ على الحساب أيضاً لمن دخل، بلا انتظار ولا منعٍ للدفع.
+              void import("@/lib/payer-country-account").then((m) =>
+                m.rememberPayerCountryOnAccount(next.explicit),
+              );
               setEditing(false);
             }}
           >

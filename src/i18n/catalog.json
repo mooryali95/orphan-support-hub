@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7113,
+ "count": 7119,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1519,6 +1519,34 @@
    "hash": "48b3dad7ec52",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
+  "components/admin/LaunchReadiness.comms_captcha_secret": {
+   "en": "Captcha secret for the contact form",
+   "ar": "سرّ captcha لنموذج التواصل",
+   "kind": "text",
+   "hash": "a7403b727aa6",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.comms_captcha_site_key": {
+   "en": "Captcha site key for the contact form",
+   "ar": "مفتاح موقع captcha لنموذج التواصل",
+   "kind": "text",
+   "hash": "3820083bc64e",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.comms_inbound_secret": {
+   "en": "Signing secret for inbound mail",
+   "ar": "سرّ توقيع البريد الوارد",
+   "kind": "text",
+   "hash": "3fb7454ef595",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.comms_reply_address": {
+   "en": "Reply address for messages",
+   "ar": "عنوان الرد على الرسائل",
+   "kind": "text",
+   "hash": "6813d7a1ff23",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
   "components/admin/LaunchReadiness.denied": {
    "en": "This page is for administrators only.",
    "ar": "هذه الصفحة للإدارة وحدها.",
@@ -1629,6 +1657,13 @@
    "ar": "مفاتيح مزوّدي الدفع",
    "kind": "text",
    "hash": "8c026ff8d6b6",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.safeguarding_officer": {
+   "en": "An active safeguarding officer on the platform",
+   "ar": "مسؤول حمايةٍ فعّال في المنصّة",
+   "kind": "text",
+   "hash": "281d7c26037a",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.step": {
@@ -3632,6 +3667,13 @@
    "ar": "تعليق البريد",
    "kind": "text",
    "hash": "9a277d12c63e",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reasons.sample": {
+   "en": "Trial or sample contact",
+   "ar": "جهة تجربة أو عيّنة",
+   "kind": "text",
+   "hash": "4f770e9598c1",
    "file": "src/components/admin/contact-center/CampaignManager.tsx"
   },
   "components/admin/contact-center/CampaignManager.reasons.suppressed": {

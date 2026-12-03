@@ -21,7 +21,12 @@ export type LaunchCheckId =
   | "email_spf"
   | "email_dkim"
   | "email_dmarc"
-  | "email_webhook";
+  | "email_webhook"
+  | "comms_inbound_secret"
+  | "comms_reply_address"
+  | "comms_captcha_secret"
+  | "comms_captcha_site_key"
+  | "safeguarding_officer";
 
 export type LaunchRow = {
   id: LaunchCheckId;
@@ -45,6 +50,11 @@ export const RUNBOOK_STEP: Readonly<Record<LaunchCheckId, number>> = {
   email_dkim: 14,
   email_dmarc: 14,
   email_webhook: 14,
+  comms_inbound_secret: 15,
+  comms_reply_address: 15,
+  comms_captcha_secret: 16,
+  comms_captcha_site_key: 16,
+  safeguarding_officer: 17,
 };
 
 /** سجلّات توثيق نطاق البريد التي يؤكّدها مشرفٌ يدوياً بعد فحص DNS (`admin_email_auth_set`). */
@@ -80,7 +90,23 @@ export type LaunchInput = {
   emailAuth?: { record: string; state: string; domain: string }[] | null;
   /** هل ضُبط سرّ توقيع أحداث البريد (`COMMS_EMAIL_WEBHOOK_SECRET`)، بالاسم لا بالقيمة. */
   emailWebhookSecretSet?: boolean;
+  /**
+   * متغيّرات مركز التواصل بأسمائها وهل ضُبطت: سرّ البريد الوارد، وعنوان الرد، وسرّ captcha
+   * ومفتاح موقعه. غيابها كلّه يعني «ناقص».
+   */
+  commsEnv?: Partial<Record<CommsEnvName, boolean>>;
+  /** مسؤولو الحماية الفعّالون ببريدٍ مقنّع؛ null إن تعذّرت القراءة. */
+  safeguardingOfficers?: { active: number; named: string[] } | null;
 };
+
+/** أسماء متغيّرات مركز التواصل التي تُفحص قبل الإطلاق، بترتيب صفوفها. */
+export const COMMS_ENV_ROWS = [
+  ["comms_inbound_secret", "COMMS_INBOUND_WEBHOOK_SECRET"],
+  ["comms_reply_address", "COMMS_REPLY_ADDRESS"],
+  ["comms_captcha_secret", "COMMS_CAPTCHA_SECRET"],
+  ["comms_captcha_site_key", "COMMS_CAPTCHA_SITE_KEY"],
+] as const;
+export type CommsEnvName = (typeof COMMS_ENV_ROWS)[number][1];
 
 const row = (id: LaunchCheckId, status: LaunchStatus, items: string[] = []): LaunchRow => ({
   id,
@@ -199,6 +225,18 @@ export function launchReadiness(input: LaunchInput): LaunchRow[] {
     row("email_webhook", input.emailWebhookSecretSet ? "ok" : "missing", [
       "COMMS_EMAIL_WEBHOOK_SECRET",
     ]),
+  );
+  for (const [id, name] of COMMS_ENV_ROWS) {
+    rows.push(row(id, input.commsEnv?.[name] === true ? "ok" : "missing", [name]));
+  }
+  // مسؤول حماية فعّال مسمّى في المنصّة، يظهر ببريده المقنّع وحده.
+  const sg = input.safeguardingOfficers === undefined ? null : input.safeguardingOfficers;
+  rows.push(
+    sg === null
+      ? row("safeguarding_officer", "unknown")
+      : sg.active > 0
+        ? row("safeguarding_officer", "ok", sg.named)
+        : row("safeguarding_officer", "missing", ["cc_safeguarding_officers"]),
   );
   return rows;
 }

@@ -60,6 +60,13 @@ const ready: LaunchInput = {
     { record: "dmarc", state: "confirmed", domain: "mail.example.org" },
   ],
   emailWebhookSecretSet: true,
+  commsEnv: {
+    COMMS_INBOUND_WEBHOOK_SECRET: true,
+    COMMS_REPLY_ADDRESS: true,
+    COMMS_CAPTCHA_SECRET: true,
+    COMMS_CAPTCHA_SITE_KEY: true,
+  },
+  safeguardingOfficers: { active: 1, named: ["s***@example.org"] },
 };
 
 const byId = (input: LaunchInput) =>
@@ -187,6 +194,39 @@ describe("mail domain authentication and bounce webhook", () => {
     const r = byId({ ...ready, emailWebhookSecretSet: false });
     expect(r.email_webhook.status).toBe("missing");
     expect(r.email_webhook.items).toEqual(["COMMS_EMAIL_WEBHOOK_SECRET"]);
+  });
+});
+
+describe("contact center launch gaps", () => {
+  it("names each missing comms variable by name only, on its own runbook step", () => {
+    const r = byId({ ...ready, commsEnv: { COMMS_REPLY_ADDRESS: true } });
+    expect(r.comms_reply_address.status).toBe("ok");
+    for (const [id, name, step] of [
+      ["comms_inbound_secret", "COMMS_INBOUND_WEBHOOK_SECRET", 15],
+      ["comms_captcha_secret", "COMMS_CAPTCHA_SECRET", 16],
+      ["comms_captcha_site_key", "COMMS_CAPTCHA_SITE_KEY", 16],
+    ] as const) {
+      expect(r[id]).toMatchObject({ status: "missing", items: [name], step });
+    }
+    expect(r.comms_reply_address.step).toBe(15);
+  });
+  it("treats absent comms input as missing, never ready", () => {
+    const { commsEnv: _c, ...rest } = ready;
+    expect(launchReady(launchReadiness(rest))).toBe(false);
+  });
+  it("needs a named active safeguarding officer", () => {
+    expect(byId(ready).safeguarding_officer).toMatchObject({
+      status: "ok",
+      items: ["s***@example.org"],
+      step: 17,
+    });
+    expect(
+      byId({ ...ready, safeguardingOfficers: { active: 0, named: [] } }).safeguarding_officer
+        .status,
+    ).toBe("missing");
+    expect(byId({ ...ready, safeguardingOfficers: null }).safeguarding_officer.status).toBe(
+      "unknown",
+    );
   });
 });
 

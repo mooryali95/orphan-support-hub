@@ -32,7 +32,7 @@ export type PublicCheckoutOptions = {
 
 /**
  * دولة الكافل وعملة بلده لورقة الدعم، بالترتيب نفسه الذي توجّه به «أدفع من» الدفع:
- * المحفوظة، ثم الحساب (لا دولة فيه بعد)، ثم ترويسة الحافة اقتراحاً، ثم DEFAULT.
+ * المحفوظة، ثم الحساب (`profiles.payer_country` لمن دخل)، ثم ترويسة الحافة اقتراحاً، ثم DEFAULT.
  * لا قاعدة ولا سرّ: ترويسات الطلب وحدها، فتصلح في التجربة أيضاً.
  */
 export const getPayerCountry = createServerFn({ method: "GET" })
@@ -42,11 +42,27 @@ export const getPayerCountry = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const { edgeCountry, resolvePayerCountry } = await import("@/lib/payer-country");
+    const { accountPayerCountry } = await import("@/lib/payer-country.server");
+    const headers = getRequest().headers;
     return resolvePayerCountry({
       stored: data.stored ?? null,
-      account: null,
-      edge: edgeCountry(getRequest().headers),
+      account: await accountPayerCountry(headers),
+      edge: edgeCountry(headers),
     });
+  });
+
+/**
+ * يحفظ «أدفع من» على حساب الكافل حين يختارها صراحةً وهو مسجّل الدخول، فتعود إليه على
+ * جهازٍ آخر من خطوة الحساب. الكتابة لصفّه وحده عبر `set_my_payer_country`؛ null يمسحها.
+ */
+export const saveMyPayerCountry = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ code: code2.nullable() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const res = await callRpc<string | null>(context.supabase, "set_my_payer_country", {
+      _code: data.code,
+    });
+    return res.ok ? { ok: true as const, code: res.data ?? null } : { ok: false as const };
   });
 
 export const getCheckoutOptions = createServerFn({ method: "GET" })
