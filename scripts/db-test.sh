@@ -134,6 +134,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/contact-center-templates-verification.sql \
               supabase/tests/contact-center-campaigns-verification.sql \
               supabase/tests/contact-center-journeys-verification.sql \
+              supabase/tests/contact-center-analytics-rights-verification.sql \
               supabase/tests/launch-gaps-verification.sql; do
   echo "▸ $(basename "$suite")"
   # ROLLBACK في نهاية كل مجموعة، فلا تتسرّب حالة بينها.

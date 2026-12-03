@@ -7,6 +7,8 @@ import type { CancelMode, PaymentProvider } from "./types";
  *   • الإلغاء المجدول عند موعده، والإيقاف المؤقّت عند انقضائه (القاعدة).
  *   • محرّك الرحلات (`cc_journeys_tick`): الإشعار الثاني بعد خروج الطفل (GAP-05) عبر
  *     cc_enqueue، وتذكيرات الضيف، ورحلات المدير المعتمدة بالعينين.
+ *   • المقاييس اليومية لمركز التواصل (`cc_metrics_tick`) ثم كنس الاحتفاظ (`cc_retention_sweep`)
+ *     في الآخر، وفشل أيّهما لا يوقف مطابقة المال.
  *   • جلسات الدفع الإلكتروني المهجورة تنقضي ويتحرّر مفتاحها (APP-07).
  *   • ما ينتظر إلغاءً لدى المزوّد يُلغى، وتُسجَّل نتيجته؛ والفاشل يُعاد في
  *     الدورة التالية، وبعد ثلاث محاولات يصير بنداً في صندوق القرارات.
@@ -140,6 +142,17 @@ export async function cleanupStaleGuestClaimUsers(
   return { removed, failed };
 }
 
+async function optionalTick(
+  db: ReconcileDb,
+  fn: string,
+): Promise<Record<string, unknown> | { error: string }> {
+  try {
+    return ((await call(db, fn)) as Record<string, unknown> | null) ?? {};
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : `${fn} failed` };
+  }
+}
+
 export async function runMoneyReconcile(
   db: ReconcileDb,
   provider: PaymentProvider,
@@ -185,6 +198,9 @@ export async function runMoneyReconcile(
   } catch (e) {
     campaigns = { error: e instanceof Error ? e.message : "cc_campaigns_tick failed" };
   }
+  // المقاييس اليومية ثم كنس الاحتفاظ، وفشل أيّهما لا يوقف مطابقة المال.
+  const analytics = await optionalTick(db, "cc_metrics_tick");
+  const retention = await optionalTick(db, "cc_retention_sweep");
   return {
     transitions,
     followups,
@@ -198,5 +214,7 @@ export async function runMoneyReconcile(
     cancellations,
     guestUsers,
     campaigns,
+    analytics,
+    retention,
   };
 }

@@ -146,6 +146,8 @@ describe("المطابقة الدورية", () => {
       "guest_subscription_stops_due",
       "guest_release_lapsed_resumes",
       "cc_campaigns_tick",
+      "cc_metrics_tick",
+      "cc_retention_sweep",
     ]);
     expect(r.transitions.cancelled).toBe(1);
   });
@@ -191,6 +193,23 @@ describe("المطابقة الدورية", () => {
     };
     const r = await runMoneyReconcile(d, p);
     expect(r.campaigns).toEqual({ error: "cc_campaigns_tick: boom" });
+  });
+
+  it("فشل المقاييس أو كنس الاحتفاظ لا يوقف مطابقة المال", async () => {
+    const { p } = provider();
+    const d: ReconcileDb = {
+      rpc: async (fn) => {
+        if (fn === "cc_metrics_tick" || fn === "cc_retention_sweep")
+          return { data: null, error: { message: "boom" } };
+        if (fn === "apply_due_sponsorship_transitions")
+          return { data: { cancelled: 0, resumed: 0 }, error: null };
+        if (fn === "provider_cancellations_due") return { data: [], error: null };
+        return { data: 0, error: null };
+      },
+    };
+    const r = await runMoneyReconcile(d, p);
+    expect(r.analytics).toEqual({ error: "cc_metrics_tick: boom" });
+    expect(r.retention).toEqual({ error: "cc_retention_sweep: boom" });
   });
 
   it("يقرأ عدّ التذكيرات والإشعار الثاني من نداء الرحلات الواحد", async () => {
