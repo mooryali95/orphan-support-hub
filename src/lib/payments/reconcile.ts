@@ -13,7 +13,8 @@ import type { CancelMode, PaymentProvider } from "./types";
  *     خلال سبعة أيام تُحذف (`guest_stale_claim_users` يختارها بحذر: لا دخول، ولا
  *     دور، ولا أيّ أثر). الحذف بواجهة الإدارة، وفشله لا يوقف المطابقة.
  *   • تذكيرا التسجيل لدعم الضيف غير المربوط يدخلان طابور البريد
- *     (`guest_enqueue_reminders`: أوّل تقرير، واليوم السابع، وثلاث رسائل على الأكثر).
+ *     (`guest_enqueue_guest_reminders`: أوّل تقرير، واليوم السابع، وما قبل الشهر الثاني،
+ *     وثلاث رسائل على الأكثر، وتذكيرٌ واحد لكل دعمٍ في التشغيل).
  *   • كفالة الضيف الشهرية: تذكيرٌ واحد قبل التحصيل الثاني، ثم يُوقف الاشتراك لدى
  *     المزوّد عند انقضاء مهلة المطالبة، فلا تحصيل ثانٍ بلا صاحبٍ معروف.
  */
@@ -154,10 +155,14 @@ export async function runMoneyReconcile(
   const guestUsers = options.deleteAuthUser
     ? await cleanupStaleGuestClaimUsers(db, options.deleteAuthUser)
     : { removed: 0, failed: 0 };
-  const guestReminders = Number(await call(db, "guest_enqueue_reminders", { _limit: 200 }));
-  const guestMonthlyReminders = Number(
-    await call(db, "guest_enqueue_monthly_reminders", { _limit: 200 }),
-  );
+  // نداءٌ واحد للتذكيرات كلّها: تذكيرٌ واحد على الأكثر لكل دعم ضيفٍ في التشغيل،
+  // وتذكير ما قبل الشهر الثاني أولاً لأنه يسبق المال.
+  const reminders = (await call(db, "guest_enqueue_guest_reminders", { _limit: 200 })) as {
+    reminders?: number;
+    monthly?: number;
+  } | null;
+  const guestReminders = Number(reminders?.reminders ?? 0);
+  const guestMonthlyReminders = Number(reminders?.monthly ?? 0);
   const guestStops = await processGuestSubscriptionStops(db, provider);
   // كفالةٌ موقوفة لم تُستأنف حتى نهاية الحجز: تنتهي ويعود الطفل متاحاً.
   const guestResumesReleased = Number(
