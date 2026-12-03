@@ -162,3 +162,45 @@ describe("launchReadiness", () => {
     expect(src).not.toMatch(/process\.env\[[^\]]*(KEY|SECRET)/);
   });
 });
+
+describe("routes count only on a ready provider", () => {
+  it("does not count a route whose provider is stopped", () => {
+    const rows = byId({
+      ...ready,
+      providers: [{ ...ready.providers![0]!, stopped: true }, ready.providers![1]!],
+    });
+    expect(rows.focus_routes.status).toBe("missing");
+    expect(rows.focus_routes.items).toEqual(["LK", "PK"]);
+  });
+  it("does not count a route whose provider keys are not set", () => {
+    const rows = byId({
+      ...ready,
+      providers: [
+        { ...ready.providers![0]!, secrets: [{ name: "CREEM_API_KEY", set: false }] },
+        ready.providers![1]!,
+      ],
+    });
+    expect(rows.focus_routes.status).toBe("missing");
+    expect(rows.focus_recurring.status).toBe("missing");
+  });
+  it("does not count a route on an unknown or test-only provider", () => {
+    const fakeRoute = { ...ready.routes![0]!, provider: "fake" };
+    const rows = byId({ ...ready, routes: [fakeRoute] });
+    expect(rows.focus_routes.status).toBe("missing");
+  });
+  it("is unknown when providers could not be read", () => {
+    expect(byId({ ...ready, providers: null }).focus_routes.status).toBe("unknown");
+  });
+});
+
+describe("hold rows name a pending lift request", () => {
+  it("marks a held hold with a pending request", () => {
+    const rows = byId({
+      ...ready,
+      paymentsOnHold: true,
+      pendingLift: { payments: true, email: false },
+    });
+    expect(rows.payment_hold).toMatchObject({ status: "missing", items: ["lift_requested"] });
+    expect(rows.email_hold).toMatchObject({ status: "ok", items: [] });
+  });
+});

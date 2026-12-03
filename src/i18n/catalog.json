@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6556,
+ "count": 6579,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1554,6 +1554,13 @@
    "hash": "d78c3702dd57",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
+  "components/admin/LaunchReadiness.lift_requested": {
+   "en": "A lift request awaits another admin's approval",
+   "ar": "طلب رفعٍ ينتظر اعتماد مشرفٍ آخر",
+   "kind": "text",
+   "hash": "c62cde9727fd",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
   "components/admin/LaunchReadiness.ok": {
    "en": "Done",
    "ar": "مكتمل",
@@ -1610,6 +1617,160 @@
    "kind": "text",
    "hash": "23d83ad92d23",
    "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/PlatformHolds.action_approve_lift": {
+   "en": "Lift approved",
+   "ar": "اعتماد رفع",
+   "kind": "text",
+   "hash": "6702837093a8",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.action_reapply": {
+   "en": "Hold re-applied",
+   "ar": "إعادة قفل",
+   "kind": "text",
+   "hash": "65ccac249caa",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.action_request_lift": {
+   "en": "Lift requested",
+   "ar": "طلب رفع",
+   "kind": "text",
+   "hash": "52885173b88c",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.action_withdraw": {
+   "en": "Request withdrawn",
+   "ar": "سحب طلب",
+   "kind": "text",
+   "hash": "b01005fd265d",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.already_pending": {
+   "en": "A request is already pending for this hold.",
+   "ar": "يوجد طلبٌ معلّق لهذا القفل.",
+   "kind": "text",
+   "hash": "97bb5cc4a81f",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.approve": {
+   "en": "Approve lift",
+   "ar": "اعتمد الرفع",
+   "kind": "text",
+   "hash": "917a73bd12bf",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.done": {
+   "en": "Action recorded.",
+   "ar": "سُجّلت الحركة.",
+   "kind": "text",
+   "hash": "8adbbe94d413",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.email": {
+   "en": "Email hold",
+   "ar": "قفل البريد",
+   "kind": "text",
+   "hash": "c46342d4082e",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.failed": {
+   "en": "Could not complete.",
+   "ar": "تعذّر التنفيذ.",
+   "kind": "text",
+   "hash": "1818c716e6b8",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.held": {
+   "en": "On",
+   "ar": "قائم",
+   "kind": "text",
+   "hash": "bc6b6ad9be0f",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.lead": {
+   "en": "Lifting is requested by one admin and approved by a different admin. Re-applying is immediate by one admin, for safety. A reason is required, and every action is recorded in an audit that cannot be edited.",
+   "ar": "الرفع يطلبه مشرفٌ ويعتمده مشرفٌ آخر. إعادة القفل فورية من مشرفٍ واحد للأمان. السبب مطلوب، وكلّ حركةٍ تُسجَّل في تدقيقٍ لا يُعدَّل.",
+   "kind": "text",
+   "hash": "da016cd3a2a3",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.lifted": {
+   "en": "Lifted",
+   "ar": "مرفوع",
+   "kind": "text",
+   "hash": "2cc255e72e79",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.not_pending": {
+   "en": "The request is no longer pending. Refresh the panel.",
+   "ar": "لم يعد الطلب معلّقاً. حدّث اللوحة.",
+   "kind": "text",
+   "hash": "6958b04e0e9e",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.payments": {
+   "en": "Payment hold",
+   "ar": "قفل الدفع",
+   "kind": "text",
+   "hash": "8e4955835760",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.pendingBy": {
+   "en": "A lift request is pending, reason:",
+   "ar": "طلب رفعٍ معلّق، سببه:",
+   "kind": "text",
+   "hash": "79a01cfb7126",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.reapply": {
+   "en": "Re-apply hold now",
+   "ar": "أعد القفل الآن",
+   "kind": "text",
+   "hash": "edd303596a35",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.reason": {
+   "en": "Reason (at least five characters)",
+   "ar": "السبب (خمسة أحرف على الأقلّ)",
+   "kind": "text",
+   "hash": "fd0f7c313b75",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.recent": {
+   "en": "Recent actions",
+   "ar": "آخر الحركات",
+   "kind": "text",
+   "hash": "ec3d15846201",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.request": {
+   "en": "Request lift",
+   "ar": "اطلب الرفع",
+   "kind": "text",
+   "hash": "8040187470b5",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.same_admin": {
+   "en": "The requester cannot approve. Another admin approves.",
+   "ar": "صاحب الطلب لا يعتمده. يعتمده مشرفٌ آخر.",
+   "kind": "text",
+   "hash": "1e6dc0252645",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.title": {
+   "en": "Payment and email holds",
+   "ar": "قفل الدفع وقفل البريد",
+   "kind": "text",
+   "hash": "00a43deb68ee",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.waitOther": {
+   "en": "Your request is waiting for another admin to approve.",
+   "ar": "طلبك ينتظر اعتماد مشرفٍ آخر.",
+   "kind": "text",
+   "hash": "c35bae3dafab",
+   "file": "src/components/admin/PlatformHolds.tsx"
   },
   "components/admin/SystemHealth.lead": {
    "en": "Operations, dispatch and the data mirror in one card: what's running, what's behind and what needs attention.",

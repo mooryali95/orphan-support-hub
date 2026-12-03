@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { LaunchRow } from "@/lib/launch-readiness";
+import type { HoldOverview } from "@/lib/platform-holds";
 
 type Read = PromiseLike<{ data: unknown; error: unknown }>;
 type Q = Read & { eq: (c: string, v: unknown) => Q; maybeSingle: () => Read };
@@ -32,14 +33,14 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
       providers: { id: string; test_only: boolean; stopped: boolean; secret_refs: string[] }[];
       published: { routes: import("@/lib/payment-routes").RouteRow[] } | null;
     };
-    const [pay, fx, focus, settings] = await Promise.all([
+    const [pay, fx, focus, holds] = await Promise.all([
       callRpc<Overview>(context.supabase, "admin_payment_overview"),
       callRpc<{ rates: { base: string; quote: string; fresh: boolean }[] }>(
         context.supabase,
         "admin_fx_overview",
       ),
       db.from("countries").select("code").eq("live_focus", true),
-      db.from("platform_settings").select("payments_on_hold, email_on_hold").maybeSingle(),
+      callRpc<HoldOverview>(context.supabase, "admin_hold_overview"),
     ]);
 
     const providers = pay.ok
@@ -60,10 +61,8 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
           };
         })
       : null;
-    const s = (settings.error ? null : settings.data) as {
-      payments_on_hold?: boolean;
-      email_on_hold?: boolean;
-    } | null;
+    const s = holds.ok ? holds.data : null;
+    const pending = s ? new Set(s.pending.map((r) => r.hold)) : null;
 
     return {
       ok: true,
@@ -75,6 +74,7 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
         localCurrencyOf,
         paymentsOnHold: typeof s?.payments_on_hold === "boolean" ? s.payments_on_hold : null,
         emailOnHold: typeof s?.email_on_hold === "boolean" ? s.email_on_hold : null,
+        pendingLift: pending && { payments: pending.has("payments"), email: pending.has("email") },
         paymentsEnv: process.env["PAYMENTS_ENV"] ?? null,
         effectiveEnv: registry.paymentEnv(),
         baseUrlSet: appBaseUrl() !== null,

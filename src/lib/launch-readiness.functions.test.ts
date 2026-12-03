@@ -42,6 +42,19 @@ function fakeSupabase(isAdmin: unknown) {
         error: null,
       };
     if (name === "admin_fx_overview") return { data: { rates: [] }, error: null };
+    if (name === "admin_hold_overview")
+      return {
+        data: {
+          payments_on_hold: true,
+          email_on_hold: false,
+          me: "u1",
+          pending: [
+            { id: "r1", hold: "payments", reason: "x", requested_by: "u2", requested_at: "" },
+          ],
+          recent: [],
+        },
+        error: null,
+      };
     return { data: null, error: null };
   });
   const from = vi.fn((t: string) => ({
@@ -82,5 +95,21 @@ describe("getLaunchReadiness", () => {
     expect(res.ok).toBe(true);
     expect(res.rows.length).toBeGreaterThan(0);
     expect(JSON.stringify(res)).not.toContain(SECRET);
+  });
+});
+
+describe("getLaunchReadiness holds", () => {
+  it("reads hold state and pending lift requests from admin_hold_overview", async () => {
+    vi.stubEnv("CREEM_API_KEY", SECRET);
+    await import("./launch-readiness.functions");
+    const sb = fakeSupabase(true);
+    const res = (await h.handler!({ context: { supabase: sb } })) as {
+      rows: { id: string; status: string; items: string[] }[];
+    };
+    const pay = res.rows.find((r) => r.id === "payment_hold")!;
+    const mail = res.rows.find((r) => r.id === "email_hold")!;
+    expect(pay).toMatchObject({ status: "missing", items: ["lift_requested"] });
+    expect(mail).toMatchObject({ status: "ok", items: [] });
+    expect(sb.rpc).toHaveBeenCalledWith("admin_hold_overview", undefined);
   });
 });

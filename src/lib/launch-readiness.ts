@@ -57,6 +57,8 @@ export type LaunchInput = {
   localCurrencyOf: (country: string) => string | null;
   paymentsOnHold: boolean | null;
   emailOnHold: boolean | null;
+  /** طلبات رفعٍ تنتظر اعتماد مشرفٍ آخر؛ null إن تعذّرت القراءة. */
+  pendingLift?: { payments: boolean; email: boolean } | null;
   /** قيمة `PAYMENTS_ENV` الخام: ليست سرّاً. */
   paymentsEnv: string | null;
   /** وضع التحصيل الفعلي من `paymentEnv()`. */
@@ -74,10 +76,25 @@ const row = (id: LaunchCheckId, status: LaunchStatus, items: string[] = []): Lau
 const liveRoute = (r: RouteRow) =>
   r.enabled !== false && (r.env ?? "live") === "live" && !r.stopped;
 
+/**
+ * المزوّدون الذين يحصّلون فعلاً: حقيقيون، غير موقوفين، وكلّ أسماء أسرارهم مضبوطة.
+ * طريقٌ منشور على مزوّدٍ غيرهم لا يُعدّ جاهزاً.
+ */
+export function readyProviders(providers: NonNullable<LaunchInput["providers"]>): Set<string> {
+  return new Set(
+    providers
+      .filter((p) => !p.test_only && !p.stopped && p.secrets.every((s) => s.set))
+      .map((p) => p.id),
+  );
+}
+
 /** طرق دولةٍ: قاعدتها إن وُجدت، وإلا `DEFAULT`، كما يختار `resolveCheckoutOptions`. */
-function routesFor(routes: RouteRow[], country: string): RouteRow[] {
+function routesFor(routes: RouteRow[], country: string, ready: Set<string>): RouteRow[] {
+  const ok = (r: RouteRow) => liveRoute(r) && ready.has(r.provider);
   const own = routes.filter((r) => r.scope === country && liveRoute(r));
-  return own.length > 0 ? own : routes.filter((r) => r.scope === "DEFAULT" && liveRoute(r));
+  return (
+    own.length > 0 ? own : routes.filter((r) => r.scope === "DEFAULT" && liveRoute(r))
+  ).filter(ok);
 }
 
 export function launchReadiness(input: LaunchInput): LaunchRow[] {
@@ -102,13 +119,14 @@ export function launchReadiness(input: LaunchInput): LaunchRow[] {
     ),
   );
 
-  if (input.routes === null || input.focus === null) {
+  const ready = input.providers === null ? null : readyProviders(input.providers);
+  if (input.routes === null || input.focus === null || ready === null) {
     rows.push(row("focus_routes", "unknown"), row("focus_recurring", "unknown"));
   } else {
     const noRoute: string[] = [];
     const noRecurring: string[] = [];
     for (const code of input.focus) {
-      const mine = routesFor(input.routes, code);
+      const mine = routesFor(input.routes, code, ready);
       if (mine.length === 0) noRoute.push(code);
       if (!mine.some((r) => r.recurring)) noRecurring.push(code);
     }
@@ -118,7 +136,7 @@ export function launchReadiness(input: LaunchInput): LaunchRow[] {
     );
   }
 
-  if (input.routes === null || input.focus === null || input.fx === null) {
+  if (input.routes === null || input.focus === null || input.fx === null || ready === null) {
     rows.push(row("fx_rates", "unknown"));
   } else {
     const fresh = new Set(
@@ -130,7 +148,7 @@ export function launchReadiness(input: LaunchInput): LaunchRow[] {
     for (const code of input.focus) {
       const local = input.localCurrencyOf(code);
       if (!local) continue;
-      for (const r of routesFor(input.routes, code)) {
+      for (const r of routesFor(input.routes, code, ready)) {
         if (r.currency !== local) need.add(`${r.currency}→${local}`);
       }
     }
@@ -138,9 +156,14 @@ export function launchReadiness(input: LaunchInput): LaunchRow[] {
     rows.push(row("fx_rates", missing.length ? "missing" : "ok", missing));
   }
 
-  const hold = (id: "payment_hold" | "email_hold", v: boolean | null) =>
-    row(id, v === null ? "unknown" : v ? "missing" : "ok");
-  rows.push(hold("payment_hold", input.paymentsOnHold), hold("email_hold", input.emailOnHold));
+  // القفل قائمٌ مع طلب رفعٍ معلّق يُذكر صراحةً، فيعرف المشرف الثاني أنّ عليه الاعتماد.
+  const hold = (id: "payment_hold" | "email_hold", v: boolean | null, pending: boolean) =>
+    row(id, v === null ? "unknown" : v ? "missing" : "ok", v && pending ? ["lift_requested"] : []);
+  const p = input.pendingLift ?? null;
+  rows.push(
+    hold("payment_hold", input.paymentsOnHold, p?.payments ?? false),
+    hold("email_hold", input.emailOnHold, p?.email ?? false),
+  );
   return rows;
 }
 

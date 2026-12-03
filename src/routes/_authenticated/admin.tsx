@@ -9,6 +9,7 @@ import { OrphanReviewPanel } from "@/components/intake/OrphanReviewPanel";
 import { ReportQueue } from "@/components/impact/ReportQueue";
 import { GoLiveReadiness } from "@/components/admin/GoLiveReadiness";
 import LaunchReadiness from "@/components/admin/LaunchReadiness";
+import PlatformHolds from "@/components/admin/PlatformHolds";
 import { AwaitingTransfers } from "@/components/admin/AwaitingTransfers";
 import { GuestReviewPanel } from "@/components/admin/GuestReviewPanel";
 import { SystemHealth } from "@/components/admin/SystemHealth";
@@ -440,6 +441,7 @@ function AdminPage() {
             <div className="mt-8 space-y-10">
               <GoLiveReadiness published={o.orphans.published} />
               <LaunchReadiness />
+              <PlatformHolds />
               <AdminExports />
             </div>
           )}

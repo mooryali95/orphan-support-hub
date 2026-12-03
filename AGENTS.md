@@ -53,6 +53,7 @@
 
 ## Launch readiness
 - Steps outside code live in `docs/launch-runbook.ar.md` (numbered, each with its check). The admin «ما بقي قبل الإطلاق» panel (`LaunchReadiness`, in the go-live tab of the lazily loaded admin route, with no chunk of its own so the shared entry stays within the page budget) is computed server side by `getLaunchReadiness` only after an authenticated `is_admin` check, names env vars and whether they are set, never their values, and maps each row to its runbook step through `RUNBOOK_STEP` (`src/lib/launch-readiness.ts`, locked by its test); a failed read shows «تعذّر الفحص», never ready.
+- `payments_on_hold` and `email_on_hold` change only through `admin_hold_*` (`20261222160000`, `PlatformHolds` in the go-live tab): lifting is requested by one admin and approved by a different admin, re-applying is immediate by one admin and withdraws pending requests, a reason is always required, every action lands in append-only `platform_hold_audit`, and readiness names a pending request. Readiness counts a route only when its provider is real, not stopped and has every secret name set (`readyProviders`).
 - `scripts/e2e-fake-pay.ts` drives the real webhook handler with the test-only fake provider against a migrated database in one rolled back transaction (guest one-off pay, receipt, claim, refund; guest monthly child pay, claim, later charge, cancel); `db-test.sh` runs it when `tsx` is installed and the CI `fake-pay-e2e` job runs it alone (`DB_TEST_ONLY_E2E=1`).
 
 ## Support destinations
