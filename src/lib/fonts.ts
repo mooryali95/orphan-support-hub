@@ -31,9 +31,14 @@ const LATIN =
 const face = (family: string, weight: string, url: string, range: string) =>
   `@font-face{font-family:"${family}";font-style:normal;font-weight:${weight};font-display:swap;src:url(${url}) format("woff2");unicode-range:${range}}`;
 
-/** بديلٌ مقيس (Arial/النظام) بمقاييس Plex فلا يقفز السطر حين يصل الخطّ. */
+/**
+ * بديلان بمقاييس Plex المقيسة (fontTools: ascent 1085، descent 415، lineGap 0 من 1000):
+ * اللاتيني على Arial/Helvetica بتعديل الحجم 103% (فالصعود 108.5/1.03)، والعربي على خطّ عربيّ
+ * من النظام، لأنّ Arial لا يحمل العربية في كثير من الأنظمة، فلا يقفز السطر حين يصل الخطّ.
+ */
 const FALLBACK =
-  '@font-face{font-family:"Plex Fallback";src:local("Arial"),local("Helvetica"),local("Noto Sans Arabic"),local("Segoe UI");size-adjust:103%;ascent-override:105.3%;descent-override:40.3%;line-gap-override:0%}';
+  `@font-face{font-family:"Plex Fallback";src:local("Noto Sans Arabic"),local("Segoe UI"),local("Geeza Pro"),local("Tahoma");size-adjust:100%;ascent-override:108.5%;descent-override:41.5%;line-gap-override:0%;unicode-range:${ARABIC}}` +
+  '@font-face{font-family:"Plex Fallback";src:local("Arial"),local("Helvetica"),local("Liberation Sans");size-adjust:103%;ascent-override:105.3%;descent-override:40.3%;line-gap-override:0%}';
 
 /**
  * تعريفات الخطوط — تُضمَّن في <head> فلا طلب إضافي لها.

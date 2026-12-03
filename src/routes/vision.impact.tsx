@@ -201,7 +201,7 @@ function ImpactPage() {
         <>
           {/* المجموعات */}
           <section className="mt-12" aria-labelledby="g-h">
-            <h2 id="g-h" className="text-2xl font-extrabold text-primary">
+            <h2 id="g-h" className="text-2xl font-bold text-primary">
               {c.groupsH}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">{c.groupsLead}</p>
@@ -216,7 +216,7 @@ function ImpactPage() {
 
           {/* الأطفال */}
           <section className="mt-12" aria-labelledby="k-h">
-            <h2 id="k-h" className="text-2xl font-extrabold text-primary">
+            <h2 id="k-h" className="text-2xl font-bold text-primary">
               {c.kidsH}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">{c.kidsLead}</p>
@@ -255,7 +255,7 @@ function ImpactPage() {
 
       {/* الأماكن */}
       <section className="mt-12" aria-labelledby="p-h">
-        <h2 id="p-h" className="text-2xl font-extrabold text-primary">
+        <h2 id="p-h" className="text-2xl font-bold text-primary">
           {c.placesH}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">{c.placesLead}</p>
@@ -332,7 +332,7 @@ function GroupCertificate({ g, title, city }: { g: GroupState; title: string; ci
         <Award className="size-4" aria-hidden="true" />
         {c.certified}
       </p>
-      <h3 className="mt-1 text-xl font-extrabold text-primary">{title}</h3>
+      <h3 className="mt-1 text-xl font-bold text-primary">{title}</h3>
       <p className="text-xs text-muted-foreground">
         {city} · {c.members(g.members)}
       </p>
@@ -389,7 +389,7 @@ function GrowthSheet({ child, onClose }: { child: DemoChild | null; onClose: () 
           <>
             <SheetHeader>
               <p className="text-xs font-semibold text-bridge-ink">{c.fileOf}</p>
-              <SheetTitle className="text-2xl font-extrabold text-primary">
+              <SheetTitle className="text-2xl font-bold text-primary">
                 {tr(child.pseudonym)}
               </SheetTitle>
               <SheetDescription>

@@ -169,7 +169,7 @@ export function ReportForm({
       <p className="text-muted-foreground text-xs leading-6">{t.visibility}</p>
 
       <div>
-        <p className="text-xs font-medium">{t.attachments}</p>
+        <p className="text-xs font-semibold">{t.attachments}</p>
         <p className="text-muted-foreground mt-1 text-xs leading-6">{t.attachmentsHint}</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {files.map((f, i) => (
@@ -188,7 +188,7 @@ export function ReportForm({
               </button>
             </span>
           ))}
-          <label className="border-input hover:bg-secondary inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium">
+          <label className="border-input hover:bg-secondary inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-semibold">
             {uploading ? (
               <Loader2 className="size-3 animate-spin" aria-hidden="true" />
             ) : (

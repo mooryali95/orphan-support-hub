@@ -548,7 +548,7 @@ export default function ManagementOverview({
                     <li key={tab}>
                       <TabLink
                         tab={tab}
-                        className="ov-chip inline-flex min-h-11 items-center rounded-full border border-border bg-card px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]"
+                        className="ov-chip inline-flex min-h-11 items-center rounded-full border border-border bg-card px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]"
                       >
                         {t.screens[tab]}
                       </TabLink>
@@ -593,7 +593,7 @@ function Hero({
   return (
     <section aria-labelledby="ov-hero" className="ov-top-hero ov-hero">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 id="ov-hero" className="ov-hero-quiet text-sm font-medium">
+        <h2 id="ov-hero" className="ov-hero-quiet text-sm font-semibold">
           {t.heroLabel}
         </h2>
         {tag && <span className="ov-hero-tag">{tag}</span>}
@@ -666,7 +666,7 @@ function Tile({
   return (
     <section className="flex flex-col rounded-3xl border border-border bg-card p-6 shadow-soft">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-medium text-muted-foreground">{label}</h2>
+        <h2 className="text-sm font-semibold text-muted-foreground">{label}</h2>
         {tag && <SampleTag>{tag}</SampleTag>}
       </div>
       <p className="mt-4 flex flex-wrap items-baseline gap-x-2">

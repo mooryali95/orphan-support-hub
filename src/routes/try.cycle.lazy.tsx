@@ -609,7 +609,7 @@ function Stage({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block text-sm">
-      <span className="mb-1.5 block font-medium">{label}</span>
+      <span className="mb-1.5 block font-semibold">{label}</span>
       {children}
     </label>
   );

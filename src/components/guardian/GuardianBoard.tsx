@@ -156,7 +156,7 @@ export function GuardianBoard({
             className="rounded-3xl border border-dashed border-border bg-card p-12 text-center"
           >
             <Users className="mx-auto size-8 text-bridge" aria-hidden="true" />
-            <p className="mt-4 font-medium">{c.emptyH}</p>
+            <p className="mt-4 font-semibold">{c.emptyH}</p>
             <p className="mt-1 text-sm leading-7 text-muted-foreground">{c.emptyP}</p>
           </div>
         ) : (

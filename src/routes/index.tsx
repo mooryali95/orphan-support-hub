@@ -503,7 +503,7 @@ function HomePage() {
                 {/* the lockup is already in the header just above; here the tagline alone opens the page */}
                 <p className="eyebrow">{brand.tagline}</p>
                 {/* whose platform this is, from the one brand source */}
-                <p className="mt-2 text-sm font-medium text-muted-foreground" data-brand-owner>
+                <p className="mt-2 text-sm font-semibold text-muted-foreground" data-brand-owner>
                   {brand.ownerLine}
                 </p>
                 <h1 className="mx-auto mt-4 max-w-4xl text-display font-bold lg:mx-0">
@@ -746,8 +746,8 @@ function HomePage() {
                         <span
                           className={
                             program.kind === "qualification"
-                              ? "shrink-0 rounded-full border border-shore-thrive/45 px-2.5 py-1 text-xs font-medium text-shore-thrive"
-                              : "shrink-0 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground"
+                              ? "shrink-0 rounded-full border border-shore-thrive/45 px-2.5 py-1 text-xs font-semibold text-shore-thrive"
+                              : "shrink-0 rounded-full border border-border px-2.5 py-1 text-xs font-semibold text-muted-foreground"
                           }
                         >
                           {program.kind === "qualification"
@@ -887,7 +887,7 @@ function HomePage() {
                 <span className="numeral block text-5xl text-primary/30" aria-hidden="true">
                   {c.ordinals[i]}
                 </span>
-                <p className="mt-6 flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                <p className="mt-6 flex items-center gap-2 text-sm font-semibold text-muted-foreground">
                   <span className={`size-2 rounded-full ${step.dot}`} aria-hidden="true" />
                   {c.ladder[i]![0]}
                 </p>

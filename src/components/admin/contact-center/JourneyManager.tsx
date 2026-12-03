@@ -251,7 +251,7 @@ export default function JourneyManager() {
               return (
                 <li key={r.id} className="space-y-2 py-3 text-sm" data-journey-status={r.status}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{r.name_ar}</span>
+                    <span className="font-semibold">{r.name_ar}</span>
                     <span className="text-xs text-muted-foreground" dir="ltr">
                       {r.key}
                     </span>
@@ -404,7 +404,7 @@ export default function JourneyManager() {
           }}
         >
           {editingApproved && (
-            <p role="note" className="text-xs font-medium">
+            <p role="note" className="text-xs font-semibold">
               {t.editWarn}
             </p>
           )}
@@ -441,7 +441,7 @@ export default function JourneyManager() {
             </label>
           </div>
           <fieldset className="space-y-2">
-            <legend className="text-xs font-medium">{t.steps}</legend>
+            <legend className="text-xs font-semibold">{t.steps}</legend>
             {draft.steps.map((s, i) => (
               <div key={i} className="grid gap-2 sm:grid-cols-[1fr_8rem_1fr_auto] sm:items-end">
                 <label className="block text-xs">

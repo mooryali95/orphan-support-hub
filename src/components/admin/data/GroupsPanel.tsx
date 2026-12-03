@@ -610,13 +610,13 @@ function ConflictRow({
       <dl className="mt-1 grid grid-cols-2 gap-2 text-xs">
         <div>
           <dt className="text-muted-foreground">{t.onFile}</dt>
-          <dd className="text-sm font-medium">
+          <dd className="text-sm font-semibold">
             <bdi>{child}</bdi>
           </dd>
         </div>
         <div>
           <dt className="text-muted-foreground">{t.onGroup}</dt>
-          <dd className="text-sm font-medium">
+          <dd className="text-sm font-semibold">
             <bdi>{group}</bdi>
           </dd>
         </div>

@@ -334,7 +334,7 @@ export function DataEntryDesk({
                       key={i.id}
                       className="flex min-h-[var(--density-row)] flex-wrap items-center gap-2 px-3 py-1 text-sm"
                     >
-                      <span className="font-medium">{i.label}</span>
+                      <span className="font-semibold">{i.label}</span>
                       {s === "returned" && i.note && (
                         <span className="text-muted-foreground">
                           {c.noteLabel}: {i.note}

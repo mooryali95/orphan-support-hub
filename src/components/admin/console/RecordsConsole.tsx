@@ -1284,7 +1284,7 @@ export function RecordsConsole({
                 {entity.details(open).map(([k, v]) => (
                   <div key={k} className="flex items-baseline justify-between gap-4 py-2.5">
                     <dt className="text-muted-foreground shrink-0">{k}</dt>
-                    <dd className="min-w-0 text-end font-medium">{v}</dd>
+                    <dd className="min-w-0 text-end font-semibold">{v}</dd>
                   </div>
                 ))}
               </dl>

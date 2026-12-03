@@ -166,7 +166,7 @@ function Safeguarding() {
           {c.title}
         </h1>
         <p className="mt-3 text-muted-foreground">{c.intro}</p>
-        <p className="mt-3 rounded-md border border-border bg-secondary/40 p-3 text-sm font-medium">
+        <p className="mt-3 rounded-md border border-border bg-secondary/40 p-3 text-sm font-semibold">
           {c.emergency}
         </p>
 
@@ -224,7 +224,7 @@ function Safeguarding() {
 
         {state === "sent" ? (
           <div className="mt-8 rounded-md border border-border p-4" role="status">
-            <p className="flex items-center gap-2 font-medium">
+            <p className="flex items-center gap-2 font-semibold">
               <CircleCheck className="size-5 shrink-0 text-success" aria-hidden="true" />
               {c.sent}
             </p>
@@ -280,7 +280,7 @@ function Safeguarding() {
               <p className="text-xs text-muted-foreground">{c.anonymous}</p>
             </div>
             {error ? (
-              <p className="text-sm font-medium text-destructive" role="alert">
+              <p className="text-sm font-semibold text-destructive" role="alert">
                 {error}
               </p>
             ) : null}

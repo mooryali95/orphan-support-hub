@@ -136,7 +136,7 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
                 افتح تطبيق المصادقة واكتب الرمز الحالي لحساب «{BRAND.name} — الإدارة».
               </p>
             )}
-            <label className="mt-6 block text-sm font-medium" htmlFor="mfa-code">
+            <label className="mt-6 block text-sm font-semibold" htmlFor="mfa-code">
               الرمز
             </label>
             <Input

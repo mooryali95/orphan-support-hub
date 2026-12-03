@@ -182,9 +182,7 @@ function CyclePage() {
         <div className="mx-auto mt-8 max-w-2xl text-center">
           <div aria-live="polite" key={step.key} className="vision-rise">
             <p className="text-xs text-bridge-ink">{c.step(i + 1, CYCLE.length)}</p>
-            <h2 className="mt-1 text-2xl font-extrabold text-primary md:text-3xl">
-              {tr(step.title)}
-            </h2>
+            <h2 className="mt-1 text-2xl font-bold text-primary md:text-3xl">{tr(step.title)}</h2>
             <p className="mt-2 leading-8 text-muted-foreground">
               {tr(step.text).replace("{amount}", money(step.support.amount))}
             </p>
@@ -530,7 +528,7 @@ function Panel({
           : "shadow-[0_10px_30px_-20px_rgb(43_11_20/0.35)]",
       )}
     >
-      <h2 className={cn("flex items-center gap-2 text-xl font-extrabold", !dark && "text-primary")}>
+      <h2 className={cn("flex items-center gap-2 text-xl font-bold", !dark && "text-primary")}>
         <span
           aria-hidden="true"
           className={cn("size-2 rounded-full", dark ? "bg-gold" : "bg-wine")}

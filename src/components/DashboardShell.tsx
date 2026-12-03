@@ -138,7 +138,7 @@ export function DashboardShell({
             </nav>
 
             <div className="ms-auto flex items-center gap-2">
-              <p className="hidden text-xs font-medium text-muted-foreground md:block">
+              <p className="hidden text-xs font-semibold text-muted-foreground md:block">
                 {user?.email}
               </p>
               <ModeSwitcher />

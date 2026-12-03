@@ -175,7 +175,7 @@ export function PaymentLookup({ admin = false }: { admin?: boolean }) {
                     to: "/sponsorships/$sponsorshipId" as const,
                     params: { sponsorshipId: r.sponsorship_id },
                   })}
-              className="inline-flex items-center gap-1 text-sm font-medium text-primary"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-primary"
             >
               {c.open}
               <DirIcon sense="forward" kind="arrow" className="size-4" />

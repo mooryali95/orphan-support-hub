@@ -386,7 +386,7 @@ function UploadUpdate({ country }: { country: string }) {
         <p className="mt-1 text-xs leading-6 text-muted-foreground text-pretty">{c.uploadHint}</p>
       </div>
       <div className="space-y-1.5">
-        <span className="text-sm font-medium">{c.child}</span>
+        <span className="text-sm font-semibold">{c.child}</span>
         <ChildPicker country={country} value={child} onChange={setChild} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -577,8 +577,8 @@ export function ChildUpdateReview({
           </p>
         </div>
       </div>
-      {item.mine && <p className="text-xs font-medium text-muted-foreground">{c.mine}</p>}
-      {item.frozen && <p className="text-xs font-medium text-destructive">{c.frozenNote}</p>}
+      {item.mine && <p className="text-xs font-semibold text-muted-foreground">{c.mine}</p>}
+      {item.frozen && <p className="text-xs font-semibold text-destructive">{c.frozenNote}</p>}
       {canApprove && !item.mine && (
         <div className="mt-auto space-y-2">
           {rejecting && (

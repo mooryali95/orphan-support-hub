@@ -308,7 +308,7 @@ function RolePicker() {
                 >
                   <Icon className="size-7" aria-hidden="true" />
                 </span>
-                <span className={cn("mt-5 text-2xl font-extrabold", !dark && "text-primary")}>
+                <span className={cn("mt-5 text-2xl font-bold", !dark && "text-primary")}>
                   {c.roles[r].name}
                 </span>
                 <span
@@ -420,7 +420,7 @@ function Supporter({ name }: { name: string }) {
       </dl>
 
       <section aria-labelledby="files-h">
-        <h2 id="files-h" className="text-2xl font-extrabold text-primary">
+        <h2 id="files-h" className="text-2xl font-bold text-primary">
           {c.filesH}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">{c.filesLead}</p>
@@ -592,7 +592,7 @@ function ChildSheet({ child, onClose }: { child: DemoChild | null; onClose: () =
           <>
             <SheetHeader>
               <p className="text-xs font-semibold text-bridge-ink">{c.file}</p>
-              <SheetTitle className="text-2xl font-extrabold text-primary">
+              <SheetTitle className="text-2xl font-bold text-primary">
                 {tr(child.pseudonym)}
               </SheetTitle>
               <SheetDescription>
@@ -693,7 +693,7 @@ function Supervisor() {
   return (
     <div className="mt-6 space-y-6">
       <div>
-        <h2 className="text-2xl font-extrabold text-primary">{c.supH}</h2>
+        <h2 className="text-2xl font-bold text-primary">{c.supH}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{c.supLead}</p>
       </div>
       {mine.map((g) => (
@@ -802,7 +802,7 @@ function Decider() {
   return (
     <div className="mt-6 space-y-6">
       <section className="rounded-3xl bg-[radial-gradient(120%_80%_at_80%_0%,#5b1626,var(--color-wine-deep)_70%)] p-6 text-ivory md:p-8">
-        <h2 className="text-xl font-extrabold">{c.decH}</h2>
+        <h2 className="text-xl font-bold">{c.decH}</h2>
         <dl className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
           {(
             [

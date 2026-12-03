@@ -339,7 +339,7 @@ export function TranslateBoard({
                     setPage(0);
                   }}
                   className={cn(
-                    "min-h-11 rounded-full px-4 text-xs font-medium transition-colors",
+                    "min-h-11 rounded-full px-4 text-xs font-semibold transition-colors",
                     filter === key
                       ? "bg-primary text-primary-foreground"
                       : "bg-secondary hover:bg-secondary/70",
@@ -574,7 +574,7 @@ function ReviewRow({
         />
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span
-            className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS_CLS[row.status])}
+            className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", STATUS_CLS[row.status])}
           >
             {c.status[row.status]}
           </span>

@@ -252,10 +252,10 @@ export function AnnualStatement({
                 <table className="w-full border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-border text-xs text-muted-foreground">
-                      <th className="py-2 text-start font-medium">{c.currency}</th>
-                      <th className="py-2 text-end font-medium">{c.received}</th>
-                      <th className="py-2 text-end font-medium">{c.refunded}</th>
-                      <th className="py-2 text-end font-medium">{c.net}</th>
+                      <th className="py-2 text-start font-semibold">{c.currency}</th>
+                      <th className="py-2 text-end font-semibold">{c.received}</th>
+                      <th className="py-2 text-end font-semibold">{c.refunded}</th>
+                      <th className="py-2 text-end font-semibold">{c.net}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -316,12 +316,12 @@ function Lines({
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-border text-xs text-muted-foreground">
-            <th className="py-2 text-start font-medium">{c.month}</th>
-            <th className="py-2 text-start font-medium">{c.invoice}</th>
-            <th className="hidden py-2 text-start font-medium sm:table-cell print:table-cell">
+            <th className="py-2 text-start font-semibold">{c.month}</th>
+            <th className="py-2 text-start font-semibold">{c.invoice}</th>
+            <th className="hidden py-2 text-start font-semibold sm:table-cell print:table-cell">
               {c.paidOn}
             </th>
-            <th className="py-2 text-end font-medium">{c.amount}</th>
+            <th className="py-2 text-end font-semibold">{c.amount}</th>
           </tr>
         </thead>
         <tbody>

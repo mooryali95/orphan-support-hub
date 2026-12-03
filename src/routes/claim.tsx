@@ -146,7 +146,7 @@ function ClaimOpen() {
                 className="mx-auto size-8 animate-spin text-muted-foreground"
                 aria-hidden="true"
               />
-              <h1 className="mt-5 text-xl font-extrabold">{t.title}</h1>
+              <h1 className="mt-5 text-xl font-bold">{t.title}</h1>
               <p role="status" className="mt-3 text-sm text-muted-foreground">
                 {t.opening}
               </p>

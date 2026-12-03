@@ -149,11 +149,11 @@ export function TrendTable({
       <table className="ov-table w-full text-sm">
         <thead>
           <tr className="border-b border-border text-muted-foreground">
-            <th scope="col" className="py-2 text-start font-medium">
+            <th scope="col" className="py-2 text-start font-semibold">
               {monthHeading}
             </th>
             {view.lines.map((l) => (
-              <th key={l.kind} scope="col" className="py-2 text-end font-medium">
+              <th key={l.kind} scope="col" className="py-2 text-end font-semibold">
                 {kinds[l.kind]}
               </th>
             ))}

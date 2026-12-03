@@ -355,7 +355,7 @@ export function AccountBoard({ user, shell, mfa, links, onSignOut }: AccountBoar
                   className="group flex min-h-11 max-w-full items-center gap-2 rounded-lg text-start"
                 >
                   <span className="sr-only">{c.editName}: </span>
-                  <h2 className="truncate text-2xl font-extrabold">{fullName || c.addName}</h2>
+                  <h2 className="truncate text-2xl font-bold">{fullName || c.addName}</h2>
                   <Pencil
                     className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
                     aria-hidden="true"
@@ -450,7 +450,7 @@ export function AccountBoard({ user, shell, mfa, links, onSignOut }: AccountBoar
                             className="group flex min-h-11 max-w-full items-center gap-2 text-start"
                             aria-label={c.rename(k.friendly_name || c.passkeyFallback)}
                           >
-                            <span className="truncate text-sm font-medium">
+                            <span className="truncate text-sm font-semibold">
                               {k.friendly_name || c.passkeyShort}
                             </span>
                             <Pencil
@@ -536,7 +536,7 @@ export function AccountBoard({ user, shell, mfa, links, onSignOut }: AccountBoar
             >
               <Icon className="size-5 text-primary" strokeWidth={1.5} aria-hidden="true" />
               <span className="min-w-0 flex-1">
-                <span className="block font-medium">{title}</span>
+                <span className="block font-semibold">{title}</span>
                 <span className="block text-xs text-muted-foreground">{text}</span>
               </span>
               <ChevronLeft
@@ -582,12 +582,12 @@ function Row({
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium">{title}</span>
+        <span className="block text-sm font-semibold">{title}</span>
         <bdi className="block truncate text-xs text-muted-foreground">{text}</bdi>
       </span>
       <span
         className={cn(
-          "rounded-full px-2 py-0.5 text-xs font-medium",
+          "rounded-full px-2 py-0.5 text-xs font-semibold",
           on ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground",
         )}
       >

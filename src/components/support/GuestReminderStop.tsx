@@ -81,7 +81,7 @@ export function GuestReminderStop() {
     }
   }
 
-  const hc = "mt-5 text-2xl font-extrabold outline-none";
+  const hc = "mt-5 text-2xl font-bold outline-none";
   const pc = "mt-3 text-sm leading-8 text-muted-foreground";
   return (
     <div className="min-h-dvh">

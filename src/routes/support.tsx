@@ -678,7 +678,7 @@ function RealSupportPage() {
                       ) : (
                         <p className="text-sm text-muted-foreground">
                           {t.pickChildA}{" "}
-                          <Link to="/orphans" className="font-medium text-primary underline">
+                          <Link to="/orphans" className="font-semibold text-primary underline">
                             {t.directory}
                           </Link>
                           {t.pickChildB}

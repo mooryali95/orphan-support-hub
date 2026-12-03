@@ -37,7 +37,7 @@ export const SHEET_TRACKS = [
 
 const chip = (on: boolean) =>
   cn(
-    "flex min-h-11 flex-1 basis-0 items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-[background-color,border-color,transform] active:scale-[0.97] disabled:opacity-40",
+    "flex min-h-11 flex-1 basis-0 items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-[background-color,border-color,transform] active:scale-[0.97] disabled:opacity-40",
     on
       ? "border-primary bg-primary text-primary-foreground shadow-soft"
       : "border-border bg-background hover:border-primary/60",
@@ -60,7 +60,7 @@ export function GivingTrackChoice({
   const g = useGivingCopy();
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-1.5 text-xs font-medium text-muted-foreground">{t.legend}</legend>
+      <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">{t.legend}</legend>
       <div className="flex gap-1.5">
         {SHEET_TRACKS.map((k) => (
           <button

@@ -183,7 +183,7 @@ export function AttentionPanel({
                           className="ov-row flex min-h-12 w-full items-center gap-3 rounded-xl px-2 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <span className="min-w-0 flex-1">
-                            <span className="block text-small leading-6 font-medium">
+                            <span className="block text-small leading-6 font-semibold">
                               {label(it)}
                             </span>
                             <span className="flex flex-wrap gap-x-2 text-xs leading-5 text-muted-foreground">
@@ -424,7 +424,7 @@ export function SupportPanel({
                 return (
                   <div key={r.currency}>
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                      <p className="text-sm font-medium">
+                      <p className="text-sm font-semibold">
                         {currencyName(r.currency, locale)}{" "}
                         <bdi className="text-xs text-muted-foreground">{r.currency}</bdi>
                       </p>
@@ -541,7 +541,7 @@ export function DuePanel({
                 return (
                   <tr key={d.bucket}>
                     <th scope="row" className="py-3 text-start font-normal">
-                      <span className="flex items-center gap-2 text-small leading-6 font-medium">
+                      <span className="flex items-center gap-2 text-small leading-6 font-semibold">
                         {late && (
                           <TriangleAlert
                             aria-hidden="true"
@@ -734,7 +734,7 @@ export function CountriesPanel({
         <>
           {regions.length > 0 && (
             <div className="mb-5">
-              <p className="text-xs font-medium text-muted-foreground">{t.regionsLabel}</p>
+              <p className="text-xs font-semibold text-muted-foreground">{t.regionsLabel}</p>
               <ul className="mt-2 flex flex-wrap gap-2">
                 {regions.map((r) => (
                   <li
@@ -752,7 +752,7 @@ export function CountriesPanel({
             </div>
           )}
 
-          <div className="ov-country-head border-b border-border pb-2 text-xs font-medium text-muted-foreground">
+          <div className="ov-country-head border-b border-border pb-2 text-xs font-semibold text-muted-foreground">
             <span>{t.colCountry}</span>
             <span>{t.colCoverage}</span>
             <span className="text-end">{t.colCounts}</span>
@@ -764,7 +764,7 @@ export function CountriesPanel({
               return (
                 <li key={r.code ?? r.name} className="ov-country">
                   <div className="min-w-0">
-                    <p className="truncate text-small leading-6 font-medium">
+                    <p className="truncate text-small leading-6 font-semibold">
                       <bdi>{name}</bdi>
                     </p>
                     {r.continent && (
@@ -851,7 +851,7 @@ export function CountriesPanel({
           <ul className="ov-pledges mt-3">
             {summary.byCountry.map((c) => (
               <li key={c.country} className="min-w-0">
-                <p className="truncate text-small leading-6 font-medium">
+                <p className="truncate text-small leading-6 font-semibold">
                   <bdi>{countryName(c.country, locale)}</bdi>
                 </p>
                 {c.small || c.count === null ? (

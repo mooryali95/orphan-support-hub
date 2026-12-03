@@ -189,7 +189,7 @@ function Note({
   if (!value) return null;
   return (
     <div className="bg-secondary/40 rounded-lg p-3">
-      <dt className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
+      <dt className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold">
         <Icon className="size-3.5" aria-hidden="true" />
         {label}
       </dt>

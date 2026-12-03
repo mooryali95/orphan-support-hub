@@ -138,11 +138,11 @@ export function Matrix({ mode }: { mode: OfficeMode }) {
         <caption className="mb-2 text-start font-bold">{c.matrixTitle}</caption>
         <thead className="text-xs text-muted-foreground">
           <tr>
-            <th scope="col" className="py-2 text-start font-medium" />
-            <th scope="col" className="py-2 text-start font-medium">
+            <th scope="col" className="py-2 text-start font-semibold" />
+            <th scope="col" className="py-2 text-start font-semibold">
               {c.owner}
             </th>
-            <th scope="col" className="py-2 text-start font-medium">
+            <th scope="col" className="py-2 text-start font-semibold">
               {c.verifier}
             </th>
           </tr>
@@ -150,7 +150,7 @@ export function Matrix({ mode }: { mode: OfficeMode }) {
         <tbody>
           {authorityNow(mode).map((a) => (
             <tr key={a.group} className="border-t border-border">
-              <th scope="row" className="py-2 text-start font-medium">
+              <th scope="row" className="py-2 text-start font-semibold">
                 {c.groups[a.group]}
               </th>
               <td className="py-2">{c.roles[a.owner]}</td>

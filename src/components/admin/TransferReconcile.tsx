@@ -186,7 +186,7 @@ export function TransferReconcile({
 
       {mismatch && (
         <div role="alert" className="bg-secondary/60 space-y-2 rounded-xl p-3 text-sm">
-          <p className="flex items-center gap-1 font-medium">
+          <p className="flex items-center gap-1 font-semibold">
             <TriangleAlert className="size-4" aria-hidden="true" />
             المستلَم {formatMoney(received, ctx.currency)} يخالف المتوقَّع{" "}
             {formatMoney(ctx.amount, ctx.currency)}.

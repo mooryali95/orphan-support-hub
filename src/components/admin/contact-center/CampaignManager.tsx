@@ -357,7 +357,7 @@ export default function CampaignManager() {
               return (
                 <li key={c.id} className="space-y-2 py-3 text-sm" data-campaign-status={c.status}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{c.name_ar}</span>
+                    <span className="font-semibold">{c.name_ar}</span>
                     {c.name_en && (
                       <span className="text-xs text-muted-foreground" dir="ltr">
                         {c.name_en}
@@ -399,7 +399,7 @@ export default function CampaignManager() {
                       {COUNT_KEYS.map((k) => (
                         <div key={k} className="rounded-lg border border-border px-2 py-1">
                           <dt className="text-muted-foreground">{t.counts[k]}</dt>
-                          <dd className="font-medium tabular-nums">{c.counts[k]}</dd>
+                          <dd className="font-semibold tabular-nums">{c.counts[k]}</dd>
                         </div>
                       ))}
                     </dl>
@@ -543,7 +543,7 @@ export default function CampaignManager() {
           }}
         >
           {editingApproved && (
-            <p role="note" className="text-xs font-medium">
+            <p role="note" className="text-xs font-semibold">
               {t.editWarn}
             </p>
           )}
@@ -649,7 +649,7 @@ export default function CampaignManager() {
           )}
           <div aria-live="polite" className="text-xs">
             {check && (
-              <p role="alert" className="font-medium">
+              <p role="alert" className="font-semibold">
                 {t.errors[check]}
               </p>
             )}
@@ -698,7 +698,7 @@ function Preview({
   return (
     <div className="space-y-2 rounded-xl border border-border p-3 text-xs" data-campaign-preview>
       {p.check && (
-        <p role="alert" className="font-medium">
+        <p role="alert" className="font-semibold">
           {t.errors[campaignError(p.check)]}
         </p>
       )}
@@ -711,23 +711,23 @@ function Preview({
           </>
         )}
       </p>
-      <p className="font-medium">{p.subject_ar}</p>
+      <p className="font-semibold">{p.subject_ar}</p>
       <p className="whitespace-pre-wrap leading-5">{p.body_ar}</p>
-      <p className="font-medium" dir="ltr">
+      <p className="font-semibold" dir="ltr">
         {p.subject_en}
       </p>
       <p className="whitespace-pre-wrap leading-5" dir="ltr">
         {p.body_en}
       </p>
       <p>
-        <span className="font-medium">{t.gateNow}: </span>
+        <span className="font-semibold">{t.gateNow}: </span>
         {Object.entries(p.gate_now)
           .map(([k, n]) => `${reason(k)}: ${n}`)
           .join(" · ")}
       </p>
       {p.quiet_now.length > 0 && (
         <p>
-          <span className="font-medium">{t.quietNow}: </span>
+          <span className="font-semibold">{t.quietNow}: </span>
           <bdi dir="ltr">{p.quiet_now.join(", ")}</bdi>
         </p>
       )}

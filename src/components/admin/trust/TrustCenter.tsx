@@ -55,7 +55,7 @@ export default function TrustCenter({
       <p className="eyebrow">{c.eyebrow}</p>
       <h2
         id="trust-center-title"
-        className="mt-2 flex items-center gap-3 text-2xl font-extrabold text-balance"
+        className="mt-2 flex items-center gap-3 text-2xl font-bold text-balance"
       >
         <VerifiedSeal sheen size="md" />
         {c.title}
@@ -73,7 +73,7 @@ export default function TrustCenter({
               "focus-visible:ring-ring inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-[color,background-color,transform] focus-visible:ring-2 focus-visible:outline-none active:scale-[0.97]",
               section === s
                 ? "border-primary bg-primary text-primary-foreground font-bold"
-                : "border-border bg-card text-muted-foreground hover:text-foreground font-medium",
+                : "border-border bg-card text-muted-foreground hover:text-foreground font-semibold",
             )}
           >
             {c.sections[s]}

@@ -83,19 +83,19 @@ export function ReportQueue({ onDone }: { onDone: () => void }) {
                 <dl className="text-muted-foreground mt-2 space-y-1 text-xs leading-6">
                   {r.education_note && (
                     <div>
-                      <dt className="inline font-medium">التعليم: </dt>
+                      <dt className="inline font-semibold">التعليم: </dt>
                       <dd className="inline">{r.education_note}</dd>
                     </div>
                   )}
                   {r.health_note && (
                     <div>
-                      <dt className="inline font-medium">الصحة: </dt>
+                      <dt className="inline font-semibold">الصحة: </dt>
                       <dd className="inline">{r.health_note}</dd>
                     </div>
                   )}
                   {r.living_note && (
                     <div>
-                      <dt className="inline font-medium">المعيشة: </dt>
+                      <dt className="inline font-semibold">المعيشة: </dt>
                       <dd className="inline">{r.living_note}</dd>
                     </div>
                   )}

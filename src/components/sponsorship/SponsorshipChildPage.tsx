@@ -293,7 +293,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
       <nav aria-label={c.leadNav} className="grid gap-3 sm:grid-cols-3">
         <a href="#child-updates" className={tile}>
           <span className="text-xs text-muted-foreground">{c.leadMoment}</span>
-          <span className="font-medium">
+          <span className="font-semibold">
             {lead.moment ? (
               <>
                 <bdi>{c.leadMomentOf(lead.moment.period)}</bdi>
@@ -310,7 +310,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         </a>
         <p className={tile}>
           <span className="text-xs text-muted-foreground">{c.leadNext}</span>
-          <span className="font-medium tabular-nums">
+          <span className="font-semibold tabular-nums">
             {lead.next ? c.next(money, formatDate(lead.next, locale)) : c.leadNextNone}
           </span>
         </p>
@@ -321,7 +321,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
             : { to: "/statements/$year", params: { year: String(statementYear) } })}
         >
           <span className="text-xs text-muted-foreground">{c.leadStatementHint}</span>
-          <span className="inline-flex items-center gap-1.5 font-medium">
+          <span className="inline-flex items-center gap-1.5 font-semibold">
             <FileText className="size-4" aria-hidden="true" />
             {c.leadStatement(statementYear)}
           </span>
@@ -339,7 +339,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <p className="rounded-2xl bg-card p-4 text-sm leading-7 font-medium tabular-nums shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
+        <p className="rounded-2xl bg-card p-4 text-sm leading-7 font-semibold tabular-nums shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
           {share.paid === 0
             ? c.evidenceNone
             : share.all

@@ -173,7 +173,9 @@ function SourceCard({ s }: { s: SourceRow }) {
             {s.name} · <bdi dir="ltr">{s.key}</bdi>
           </p>
         </div>
-        <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", STATUS[s.status].tone)}>
+        <span
+          className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", STATUS[s.status].tone)}
+        >
           {STATUS[s.status].label}
         </span>
       </header>
@@ -198,7 +200,7 @@ function SourceCard({ s }: { s: SourceRow }) {
           <div key={label} className="rounded-2xl bg-secondary/50 py-3">
             <dd
               className={cn(
-                "text-2xl font-extrabold tabular-nums",
+                "text-2xl font-bold tabular-nums",
                 label === "اختلافات" && n > 0 && "text-bridge-ink",
               )}
             >
@@ -268,7 +270,7 @@ function SourceCard({ s }: { s: SourceRow }) {
                         ok ? "أُلغي التأشير" : "أُشّر",
                       )
                     }
-                    className="min-h-8 rounded-full px-2.5 text-xs font-medium text-primary hover:bg-primary/5"
+                    className="min-h-8 rounded-full px-2.5 text-xs font-semibold text-primary hover:bg-primary/5"
                   >
                     {ok ? "إلغاء" : "تأشير"}
                   </button>

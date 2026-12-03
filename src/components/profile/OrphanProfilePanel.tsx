@@ -337,7 +337,7 @@ export function OrphanProfilePanel({
                       .filter(([key]) => row.data[key])
                       .map(([key, label]) => (
                         <div key={key}>
-                          <dt className="inline font-medium">{fieldLabel(key, label)}: </dt>
+                          <dt className="inline font-semibold">{fieldLabel(key, label)}: </dt>
                           <dd className="inline text-muted-foreground">{row.data[key]}</dd>
                         </div>
                       ))}

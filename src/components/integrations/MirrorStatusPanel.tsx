@@ -88,10 +88,10 @@ export function MirrorStatusPanel() {
           <table className="mt-3 w-full text-sm">
             <thead className="text-xs text-muted-foreground">
               <tr>
-                <th className="py-1 text-start font-medium">الكيان</th>
-                <th className="py-1 text-start font-medium">آخر دفعة</th>
-                <th className="py-1 text-start font-medium">المؤشّر</th>
-                <th className="py-1 text-start font-medium">الانحراف</th>
+                <th className="py-1 text-start font-semibold">الكيان</th>
+                <th className="py-1 text-start font-semibold">آخر دفعة</th>
+                <th className="py-1 text-start font-semibold">المؤشّر</th>
+                <th className="py-1 text-start font-semibold">الانحراف</th>
               </tr>
             </thead>
             <tbody>

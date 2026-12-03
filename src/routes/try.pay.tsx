@@ -258,7 +258,7 @@ function TryPay() {
         <Link
           to="/try/$childId"
           params={{ childId: child.id }}
-          className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+          className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
         >
           {c.back}
         </Link>

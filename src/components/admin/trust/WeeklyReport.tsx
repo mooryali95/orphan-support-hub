@@ -50,7 +50,7 @@ export function WeeklyReport({
               "focus-visible:ring-ring inline-flex min-h-11 max-w-full items-center rounded-full border px-4 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-[0.97]",
               k.code === country
                 ? "border-primary bg-primary text-primary-foreground font-bold"
-                : "border-border bg-card text-muted-foreground hover:text-foreground font-medium",
+                : "border-border bg-card text-muted-foreground hover:text-foreground font-semibold",
             )}
           >
             <bdi className="truncate">{label(k.code, k.name_ar)}</bdi>
@@ -102,7 +102,7 @@ function WeeklyBody({ w, name }: { w: TrustWeekly; name: string }) {
           <p className="text-muted-foreground text-xs font-bold">
             {c.verifiedToday} · <bdi>{name}</bdi>
           </p>
-          <p className="mt-1 text-3xl font-extrabold tabular-nums">
+          <p className="mt-1 text-3xl font-bold tabular-nums">
             {share === null ? c.none : c.percent(share)}
           </p>
           <p className="text-muted-foreground text-sm tabular-nums">
@@ -157,7 +157,7 @@ function WeeklyBody({ w, name }: { w: TrustWeekly; name: string }) {
           <tbody className="divide-border divide-y">
             {w.weeks.map((r) => (
               <tr key={r.week}>
-                <th scope="row" className={cn(TD, "text-start font-medium whitespace-nowrap")}>
+                <th scope="row" className={cn(TD, "text-start font-semibold whitespace-nowrap")}>
                   {formatDate(r.week, locale)}
                 </th>
                 <td className={cn(TD, NUM)}>{r.opened}</td>

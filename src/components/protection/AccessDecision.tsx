@@ -103,7 +103,7 @@ export function AccessDecision({
                   onChange={() => toggle(s.key)}
                 />
                 <span>
-                  <span className="font-medium">{s.label}</span>
+                  <span className="font-semibold">{s.label}</span>
                   <span
                     className={cn(
                       "ms-2 text-xs",

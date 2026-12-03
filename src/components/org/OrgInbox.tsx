@@ -253,7 +253,7 @@ function DeliveryRow({ d }: { d: PendingDelivery }) {
   return (
     <li className="grid gap-2 py-3 md:grid-cols-[1fr_auto] md:items-center">
       <div>
-        <p className="text-sm font-medium">
+        <p className="text-sm font-semibold">
           <Name>{d.orphan}</Name> · {formatMoney(d.amount, d.currency)}
         </p>
         <p className="text-xs text-muted-foreground">

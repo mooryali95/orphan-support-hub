@@ -179,7 +179,7 @@ function Receipt() {
               </span>
               <div className="flex-1">
                 <p className="text-xs text-gold-soft">{c.org}</p>
-                <h1 className="text-xl font-extrabold">{c.title}</h1>
+                <h1 className="text-xl font-bold">{c.title}</h1>
                 <p className="text-xs text-ivory/70">{c.brand}</p>
               </div>
             </header>

@@ -12,7 +12,7 @@ export function RejectionLine({ code, reason }: { code: string | null; reason?: 
   const c = useCopy(COPY);
   const labels = useCopy(REVIEW_LABELS_COPY);
   return (
-    <p className="text-bridge-ink mt-1 text-xs font-medium">
+    <p className="text-bridge-ink mt-1 text-xs font-semibold">
       {c.rejectReason} {labels.rejection[code ?? ""] ?? c.noReason}
       {reason ? `: ${reason}` : ""}
     </p>

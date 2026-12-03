@@ -83,7 +83,7 @@ export function MyEvidence({
   return (
     <>
       {!loading && share.paid > 0 && (
-        <p className="mt-6 text-sm leading-7 font-medium tabular-nums">
+        <p className="mt-6 text-sm leading-7 font-semibold tabular-nums">
           {share.all ? c.all(share.paid) : c.share(share.delivered, share.paid)}
         </p>
       )}

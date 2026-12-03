@@ -464,7 +464,7 @@ export function OrphanIntakeForm({
               disabled={i > step}
               aria-current={i === step ? "step" : undefined}
               className={cn(
-                "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                "rounded-full px-3 py-1 text-xs font-semibold transition-colors",
                 i === step && "bg-primary text-primary-foreground",
                 i < step && "bg-shore-thrive/12 text-shore-thrive",
                 i > step && "text-muted-foreground border-border border border-dashed",
@@ -743,7 +743,7 @@ export function OrphanIntakeForm({
                 })}
               </ul>
               {missingDocs.length > 0 && (
-                <p className="text-bridge-ink mt-3 text-xs font-medium">
+                <p className="text-bridge-ink mt-3 text-xs font-semibold">
                   ينقصك: {missingDocs.map((k) => DOC_LABELS[k]).join("، ")}
                 </p>
               )}

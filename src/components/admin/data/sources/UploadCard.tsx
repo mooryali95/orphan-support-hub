@@ -243,13 +243,13 @@ export function UploadCard({ row }: { row: CountryHealth }) {
               )}
               {ready > 0 && (
                 <details className="rounded-xl bg-secondary/60 px-3">
-                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">
                     {w.sample}
                   </summary>
                   <ul className="space-y-1 pb-3 text-sm">
                     {sheet.records.slice(0, 5).map((r) => (
                       <li key={r.external_ref} className="flex min-w-0 gap-2">
-                        <span className="shrink-0 font-medium tabular-nums">
+                        <span className="shrink-0 font-semibold tabular-nums">
                           {displayCode(r.external_ref, locale)}
                         </span>
                         <span className="min-w-0 truncate text-muted-foreground">

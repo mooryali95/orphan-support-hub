@@ -127,7 +127,7 @@ export function TransferInstructions({ sponsorshipId }: { sponsorshipId: string 
         role="alert"
         className="rounded-3xl border border-dashed border-border bg-card p-8 text-center sm:p-12"
       >
-        <p className="font-medium">{c.loadError}</p>
+        <p className="font-semibold">{c.loadError}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button className="min-h-11" onClick={() => void refetch()}>
             {c.retry}
@@ -142,7 +142,7 @@ export function TransferInstructions({ sponsorshipId }: { sponsorshipId: string 
   if (!sponsorship) {
     return (
       <div className="rounded-3xl border border-dashed border-border bg-card p-8 text-center sm:p-12">
-        <p className="font-medium">{c.notFound}</p>
+        <p className="font-semibold">{c.notFound}</p>
         <Button asChild className="mt-6 min-h-11">
           <Link to={backTo}>{backLabel}</Link>
         </Button>
@@ -221,7 +221,7 @@ function Row({ label, value, ltr }: { label: string; value: string; ltr?: boolea
   return (
     <div>
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-medium">{ltr ? <bdi dir="ltr">{value}</bdi> : value}</dd>
+      <dd className="mt-1 font-semibold">{ltr ? <bdi dir="ltr">{value}</bdi> : value}</dd>
     </div>
   );
 }

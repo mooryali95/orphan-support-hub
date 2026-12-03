@@ -298,19 +298,19 @@ export function BulkImport({ shared }: { shared: Shared }) {
               <caption className="sr-only">{t.previewTitle}</caption>
               <thead className="bg-secondary/60 text-xs text-muted-foreground">
                 <tr>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">
+                  <th scope="col" className="px-3 py-2 text-start font-semibold">
                     {t.rowNo}
                   </th>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">
+                  <th scope="col" className="px-3 py-2 text-start font-semibold">
                     {t.fieldNames.display_name}
                   </th>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">
+                  <th scope="col" className="px-3 py-2 text-start font-semibold">
                     {t.fieldNames.country}
                   </th>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">
+                  <th scope="col" className="px-3 py-2 text-start font-semibold">
                     {t.fieldNames.region}
                   </th>
-                  <th scope="col" className="px-3 py-2 text-start font-medium">
+                  <th scope="col" className="px-3 py-2 text-start font-semibold">
                     {t.state}
                   </th>
                 </tr>
@@ -331,7 +331,7 @@ export function BulkImport({ shared }: { shared: Shared }) {
                   return (
                     <tr key={i} className={cn(errors.length > 0 && "bg-destructive/5")}>
                       <td className="px-3 py-2 tabular-nums text-muted-foreground">{i + 2}</td>
-                      <td className="px-3 py-2 font-medium">
+                      <td className="px-3 py-2 font-semibold">
                         <bdi>{raw.display_name ?? c.none}</bdi>
                       </td>
                       <td className="px-3 py-2">

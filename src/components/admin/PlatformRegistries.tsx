@@ -117,7 +117,7 @@ function Registry({ table }: { table: RegistryName }) {
           <thead className="bg-secondary/60 text-xs text-muted-foreground">
             <tr>
               {def.fields.map((f) => (
-                <th key={f.key} className="px-3 py-2 text-start font-medium">
+                <th key={f.key} className="px-3 py-2 text-start font-semibold">
                   {f.label}
                 </th>
               ))}

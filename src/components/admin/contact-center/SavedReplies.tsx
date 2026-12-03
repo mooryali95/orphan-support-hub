@@ -145,7 +145,7 @@ export default function SavedReplies() {
           <ul className="divide-y divide-border text-sm">
             {q.data.data.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 py-2">
-                <span className="flex-1 font-medium">{r.title}</span>
+                <span className="flex-1 font-semibold">{r.title}</span>
                 <span className="text-xs text-muted-foreground" dir="ltr">
                   {r.country ?? t.general}
                 </span>

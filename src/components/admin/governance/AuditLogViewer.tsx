@@ -176,7 +176,7 @@ export function AuditLogViewer() {
                 </time>
                 <div className="min-w-0">
                   <p className="leading-7">
-                    <span className="font-medium">{r.actor ?? t.system}</span>
+                    <span className="font-semibold">{r.actor ?? t.system}</span>
                     <span aria-hidden="true"> · </span>
                     <bdi dir="ltr" className="font-mono text-xs">
                       {r.action}
@@ -235,7 +235,7 @@ function stringify(f: AuditFilters): Record<string, string> {
 function Filter({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-xs font-medium">
+      <label htmlFor={id} className="mb-1 block text-xs font-semibold">
         {label}
       </label>
       {children}

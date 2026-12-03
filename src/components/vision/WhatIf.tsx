@@ -93,7 +93,7 @@ export function WhatIf() {
 
   return (
     <div>
-      <h2 className="text-2xl font-extrabold">{c.h}</h2>
+      <h2 className="text-2xl font-bold">{c.h}</h2>
       <p className="mt-1 max-w-2xl text-sm text-ivory/70">{c.lead}</p>
       <div className="mt-6 grid gap-6 lg:grid-cols-[20rem_1fr]">
         <div className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">

@@ -121,7 +121,7 @@ export function SiteHeader() {
               <Link
                 key={item.to}
                 to={item.to}
-                className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                 activeProps={{ className: "bg-secondary text-foreground" }}
               >
                 {item.label}
@@ -232,7 +232,7 @@ export function SiteHeader() {
                 key={item.to}
                 to={item.to}
                 onClick={() => setOpen(false)}
-                className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
+                className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground"
               >
                 {item.label}
               </Link>
@@ -250,7 +250,7 @@ export function SiteHeader() {
                       setOpen(false);
                       openAuth();
                     }}
-                    className="min-h-11 rounded-lg px-3 text-start text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    className="min-h-11 rounded-lg px-3 text-start text-sm font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground"
                   >
                     {c.signIn}
                   </button>

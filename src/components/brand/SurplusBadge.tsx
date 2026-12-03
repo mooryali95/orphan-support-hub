@@ -65,8 +65,8 @@ export function SurplusBadge({
       <p className="text-muted-foreground mt-1.5 text-xs leading-6">
         {unlocks ? (
           <>
-            {t.unlocksA} <strong className="text-foreground font-medium">{unlocks.title}</strong> —{" "}
-            {formatMoney(unlocks.monthly_price, currency, locale)} {t.perMonth}.
+            {t.unlocksA} <strong className="text-foreground font-semibold">{unlocks.title}</strong>{" "}
+            — {formatMoney(unlocks.monthly_price, currency, locale)} {t.perMonth}.
           </>
         ) : (
           <>{t.routed}</>

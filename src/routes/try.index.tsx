@@ -132,7 +132,7 @@ function TryHome() {
           {c.heroNote}{" "}
           <Link
             to="/legal/terms"
-            className="font-medium text-primary underline-offset-4 hover:underline"
+            className="font-semibold text-primary underline-offset-4 hover:underline"
           >
             {c.heroNoteMore}
           </Link>

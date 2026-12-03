@@ -631,7 +631,7 @@ function WamyStage() {
             <div key={k} className="flex flex-wrap items-baseline justify-between gap-x-3">
               <dt className="text-muted-foreground">{k}</dt>
               <dd
-                className="min-w-0 font-medium break-words tabular-nums"
+                className="min-w-0 font-semibold break-words tabular-nums"
                 dir={ltr ? "ltr" : undefined}
               >
                 {v}

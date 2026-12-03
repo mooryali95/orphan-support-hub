@@ -251,7 +251,7 @@ function NetworkPage() {
                       {flagOf(n.code)}
                     </span>
                     <div className="flex-1">
-                      <p className={cn("text-lg font-extrabold", !link && "text-primary")}>
+                      <p className={cn("text-lg font-bold", !link && "text-primary")}>
                         {tr(n.name)}
                       </p>
                       <p

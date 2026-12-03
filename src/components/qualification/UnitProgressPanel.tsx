@@ -133,7 +133,7 @@ export function UnitProgressPanel({
                 >
                   {u.status === "accepted" ? <Check className="size-3.5" /> : u.ordinal}
                 </span>
-                <span className="flex-1 text-xs font-medium">{u.title}</span>
+                <span className="flex-1 text-xs font-semibold">{u.title}</span>
                 <span className="text-xs text-muted-foreground">
                   {UNIT_STATUS_LABELS[u.status]}
                 </span>

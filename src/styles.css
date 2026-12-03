@@ -93,13 +93,15 @@
   --font-sans: "IBM Plex Sans Arabic", "Plex Fallback", ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-sans);
   --font-serif: var(--font-sans);
-  /* Quran or quoted scripture may keep a naskh, from the reader's system only (no download). */
-  --font-quran: "Noto Naskh Arabic", "Traditional Arabic", "Amiri", serif;
+  /* Quran or quoted scripture may keep a naskh, from the reader's system only (no download):
+     Noto Naskh (Android, Linux), Traditional Arabic (Windows), Geeza Pro (Apple); else the
+     generic serif, an intended fallback. */
+  --font-quran: "Noto Naskh Arabic", "Traditional Arabic", "Geeza Pro", serif;
 
   /* ── the type scale: the only sizes a page should reach for ──
-     Arabic: body 1.7, headings 1.25–1.35, caption never under 13px. */
+     Arabic: body 1.7, headings 1.3–1.35, caption never under 13px. */
   --text-display: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);
-  --text-display--line-height: 1.25;
+  --text-display--line-height: 1.3;
   --text-h1: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
   --text-h1--line-height: 1.3;
   --text-h2: clamp(1.375rem, 1.25rem + 0.5vw, 1.625rem);
@@ -178,6 +180,11 @@
  * و`[lang="ar"]` لأنّ البوابات تُرسم عربيةً داخل صفحةٍ قد تكون إنجليزية.
  */
 @layer base {
+  /* 13px floor for every language (matches text-caption); Arabic lifts it further below. */
+  :root {
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.5;
+  }
   html:lang(ar),
   [lang="ar"] {
     --text-xs: 0.875rem;
@@ -252,15 +259,39 @@
     font-weight: 600;
     letter-spacing: 0;
   }
-  h1:not([class*="text-"]) {
+  h1:not([class*="text-display"]):not([class*="text-h1"]):not([class*="text-h2"]):not(
+      [class*="text-h3"]
+    ):not([class*="text-title"]):not([class*="text-body"]):not([class*="text-small"]):not(
+      [class*="text-caption"]
+    ):not([class*="text-xs"]):not([class*="text-sm"]):not([class*="text-base"]):not(
+      [class*="text-lg"]
+    ):not([class*="text-xl"]):not([class*="text-2xl"]):not([class*="text-3xl"]):not(
+      [class*="text-4xl"]
+    ):not([class*="text-5xl"]):not([class*="text-6xl"]) {
     font-size: var(--text-h1);
     line-height: var(--text-h1--line-height);
   }
-  h2:not([class*="text-"]) {
+  h2:not([class*="text-display"]):not([class*="text-h1"]):not([class*="text-h2"]):not(
+      [class*="text-h3"]
+    ):not([class*="text-title"]):not([class*="text-body"]):not([class*="text-small"]):not(
+      [class*="text-caption"]
+    ):not([class*="text-xs"]):not([class*="text-sm"]):not([class*="text-base"]):not(
+      [class*="text-lg"]
+    ):not([class*="text-xl"]):not([class*="text-2xl"]):not([class*="text-3xl"]):not(
+      [class*="text-4xl"]
+    ):not([class*="text-5xl"]):not([class*="text-6xl"]) {
     font-size: var(--text-h2);
     line-height: var(--text-h2--line-height);
   }
-  h3:not([class*="text-"]) {
+  h3:not([class*="text-display"]):not([class*="text-h1"]):not([class*="text-h2"]):not(
+      [class*="text-h3"]
+    ):not([class*="text-title"]):not([class*="text-body"]):not([class*="text-small"]):not(
+      [class*="text-caption"]
+    ):not([class*="text-xs"]):not([class*="text-sm"]):not([class*="text-base"]):not(
+      [class*="text-lg"]
+    ):not([class*="text-xl"]):not([class*="text-2xl"]):not([class*="text-3xl"]):not(
+      [class*="text-4xl"]
+    ):not([class*="text-5xl"]):not([class*="text-6xl"]) {
     font-size: var(--text-h3);
     line-height: var(--text-h3--line-height);
   }

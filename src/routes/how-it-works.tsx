@@ -156,7 +156,7 @@ function HowItWorks() {
           </section>
 
           <section className="mt-12">
-            <h2 className="text-2xl font-extrabold">{c.stagesH}</h2>
+            <h2 className="text-2xl font-bold">{c.stagesH}</h2>
             <ol className="mt-6 space-y-4">
               {c.stages.map(([num, title, text]) => (
                 <li key={num} className="flex gap-4 rounded-2xl border border-border bg-card p-5">
@@ -173,7 +173,7 @@ function HowItWorks() {
           </section>
 
           <section className="surface-warm mt-12 rounded-3xl border border-border p-8 text-center">
-            <h2 className="text-xl font-extrabold">{c.ctaH}</h2>
+            <h2 className="text-xl font-bold">{c.ctaH}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{c.ctaP}</p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Button asChild size="lg">

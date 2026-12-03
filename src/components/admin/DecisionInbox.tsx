@@ -96,7 +96,7 @@ export function DecisionInbox({
                   {INBOX_LABELS[it.kind]}
                 </Badge>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{it.title}</span>
+                  <span className="block truncate font-semibold">{it.title}</span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {it.subtitle}
                   </span>
@@ -364,7 +364,7 @@ function OrgEvidence({ documents, missing }: { documents: OrgDoc[]; missing: str
         </ul>
       )}
       {missing.length > 0 && (
-        <p role="note" className="text-xs font-medium text-bridge-ink">
+        <p role="note" className="text-xs font-semibold text-bridge-ink">
           لا يُعتمد قبل: {missing.map((m) => ORG_MISSING_LABELS[m] ?? m).join("، ")}
         </p>
       )}

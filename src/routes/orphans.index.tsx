@@ -545,7 +545,7 @@ function RealOrphansPage() {
                     aria-pressed={funding === key}
                     onClick={() => set({ funding: key === "any" ? undefined : key })}
                     className={cn(
-                      "min-h-11 flex-1 rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:flex-none",
+                      "min-h-11 flex-1 rounded-md px-3 py-1 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:flex-none",
                       funding === key
                         ? "bg-primary text-primary-foreground"
                         : "text-muted-foreground hover:text-foreground",
@@ -708,7 +708,7 @@ function RealOrphansPage() {
               aria-hidden="true"
               className="mx-auto size-10 text-muted-foreground/40"
             />
-            <p className="mt-4 text-base font-medium text-foreground">
+            <p className="mt-4 text-base font-semibold text-foreground">
               {prelaunch ? t.launchTitle : t.empty}
             </p>
             {prelaunch && (

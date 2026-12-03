@@ -178,7 +178,7 @@ function ContactPage() {
               <Input id="cc-email" name="email" type="email" required maxLength={320} dir="ltr" />
             </div>
             <fieldset className="space-y-1.5">
-              <legend className="text-sm font-medium">{c.category}</legend>
+              <legend className="text-sm font-semibold">{c.category}</legend>
               <div className="flex flex-wrap gap-2">
                 {CATEGORIES.map((k) => (
                   <label

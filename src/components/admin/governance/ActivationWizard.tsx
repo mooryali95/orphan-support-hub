@@ -86,7 +86,7 @@ export function ActivationWizard({ country, from, to, ready, pending, onCommit, 
       {current && current.step !== "shadow_first" && (
         <div className="mt-4 space-y-3">
           {needsTypedConfirm(current.from, to) && (
-            <label htmlFor={typedId} className="block text-sm font-medium">
+            <label htmlFor={typedId} className="block text-sm font-semibold">
               {t.typeCode(country)}
               <input
                 id={typedId}
@@ -168,7 +168,7 @@ function PreviewPanel({ preview, sample }: { preview: SourcePreview; sample: boo
       </div>
       <p className="text-muted-foreground mt-1 text-xs leading-6">{t.simLead}</p>
       {preview.step === "shadow_first" ? (
-        <p role="alert" className="mt-3 text-sm leading-7 font-medium">
+        <p role="alert" className="mt-3 text-sm leading-7 font-semibold">
           {t.shadowFirst}
         </p>
       ) : (
@@ -189,7 +189,7 @@ function PreviewPanel({ preview, sample }: { preview: SourcePreview; sample: boo
             <ul className="mt-1 space-y-1 text-sm">
               {groups.map(([g, x]) => (
                 <li key={g} className="leading-7">
-                  <span className="font-medium">{src.groups[g]}</span>
+                  <span className="font-semibold">{src.groups[g]}</span>
                   <span aria-hidden="true"> · </span>
                   {x.owner_was !== x.owner_to
                     ? t.ownerMove(role(x.owner_was), role(x.owner_to))

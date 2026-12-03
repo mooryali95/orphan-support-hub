@@ -90,7 +90,7 @@ export function LegalPage({
           <p className="text-muted-foreground mt-2 text-xs">
             {c.updated}: <time dateTime={updated}>{formatDate(updated, locale)}</time>
           </p>
-          <p className="mt-4 text-sm leading-7 font-medium" data-brand-owner>
+          <p className="mt-4 text-sm leading-7 font-semibold" data-brand-owner>
             {c.operator(brand.ownerName)}
           </p>
           {locale !== "ar" && binding && (

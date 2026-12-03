@@ -260,7 +260,7 @@ function Shift() {
   const pct = +((t.measured / SYSTEM.sponsored) * 100).toFixed(1);
   return (
     <div>
-      <h2 className="text-2xl font-extrabold md:text-3xl">{c.shiftH}</h2>
+      <h2 className="text-2xl font-bold md:text-3xl">{c.shiftH}</h2>
       <p className="mt-1 text-sm text-ivory/70">{c.shiftLead}</p>
       <div className="mt-6 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
@@ -354,15 +354,15 @@ function Regions() {
   const max = Math.max(...REGIONS.map((r) => r.sponsored));
   return (
     <div>
-      <h2 className="text-2xl font-extrabold">{c.regionsH}</h2>
+      <h2 className="text-2xl font-bold">{c.regionsH}</h2>
       <div className="mt-5 overflow-x-auto">
         <table className="w-full min-w-[34rem] text-sm">
           <thead className="text-start text-xs text-ivory/60">
             <tr>
-              <th className="py-2 text-start font-medium">{c.region}</th>
-              <th className="py-2 text-start font-medium">{c.regionOffices}</th>
-              <th className="w-2/5 py-2 text-start font-medium">{c.regionSponsored}</th>
-              <th className="py-2 text-start font-medium">{c.regionMeasured}</th>
+              <th className="py-2 text-start font-semibold">{c.region}</th>
+              <th className="py-2 text-start font-semibold">{c.regionOffices}</th>
+              <th className="w-2/5 py-2 text-start font-semibold">{c.regionSponsored}</th>
+              <th className="py-2 text-start font-semibold">{c.regionMeasured}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/10">
@@ -482,7 +482,7 @@ function Country() {
   const city = cities.find((x) => x.id === sel) ?? null;
   return (
     <div>
-      <h2 className="text-2xl font-extrabold">{c.countryH}</h2>
+      <h2 className="text-2xl font-bold">{c.countryH}</h2>
       <p className="mt-1 text-sm text-ivory/70">{c.countryLead}</p>
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
@@ -505,7 +505,7 @@ function Country() {
                   <span className={cn("tabular-nums", x.pct > 100 ? "text-gold" : "text-ivory/70")}>
                     {x.pct}%
                   </span>
-                  <span className="font-medium">{tr(x.name)}</span>
+                  <span className="font-semibold">{tr(x.name)}</span>
                   <FundBar city={x} max={Math.max(...cities.map((y) => y.need), 1)} />
                 </button>
               </li>
@@ -571,7 +571,7 @@ function Invest() {
   const max = Math.max(1, ...ranked.map((x) => x.gap));
   return (
     <div>
-      <h2 className="text-2xl font-extrabold">{c.investH}</h2>
+      <h2 className="text-2xl font-bold">{c.investH}</h2>
       <p className="mt-1 max-w-2xl text-sm text-ivory/70">{c.investLead}</p>
       <ol className="mt-6 space-y-2">
         {ranked.map((x, i) => (
@@ -610,7 +610,7 @@ function Decide() {
   } as const;
   return (
     <div>
-      <h2 className="text-2xl font-extrabold">{c.decideH}</h2>
+      <h2 className="text-2xl font-bold">{c.decideH}</h2>
       <p className="mt-1 text-sm text-ivory/70">{c.decideLead}</p>
       {recs.length === 0 ? (
         <p className="mt-6 rounded-2xl bg-white/[0.04] p-6 text-sm text-ivory/75">{c.noRecs}</p>

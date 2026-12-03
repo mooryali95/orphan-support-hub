@@ -60,7 +60,7 @@ export function AccessQueue() {
             className={
               tab === key
                 ? "-mb-px border-b-2 border-shore-need px-4 py-2 text-sm font-bold text-shore-need"
-                : "-mb-px border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+                : "-mb-px border-b-2 border-transparent px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
             }
           >
             {label}

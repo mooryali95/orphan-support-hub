@@ -217,7 +217,7 @@ export function SiteFooter({ hadith = true }: { hadith?: boolean } = {}) {
         </div>
       </div>
       <div className="relative border-t border-border/70 py-5 text-center text-xs text-muted-foreground">
-        <p className="mb-1.5 font-medium text-foreground/80" data-brand-owner>
+        <p className="mb-1.5 font-semibold text-foreground/80" data-brand-owner>
           {brand.ownerLine}
         </p>
         {/* the year is the only clock here: server and browser may sit either side of midnight

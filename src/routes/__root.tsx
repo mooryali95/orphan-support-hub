@@ -82,7 +82,7 @@ const ERROR = defineCopy("routes/__root/error", {
 });
 
 const ACTION =
-  "inline-flex h-11 min-w-11 items-center justify-center rounded-md px-5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex h-11 min-w-11 items-center justify-center rounded-md px-5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const PRIMARY = `${ACTION} bg-primary text-primary-foreground hover:bg-primary/90`;
 const SECONDARY = `${ACTION} border border-input bg-background text-foreground hover:bg-accent`;
 

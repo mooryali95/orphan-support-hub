@@ -179,7 +179,7 @@ export function ImpactCard({
         className="aspect-square w-full rounded-2xl shadow-[0_18px_40px_-20px_rgb(43_11_20/0.6)]"
       />
       <div>
-        <h2 id="impact-h" className="text-xl font-extrabold text-primary">
+        <h2 id="impact-h" className="text-xl font-bold text-primary">
           {c.h}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">{c.lead}</p>

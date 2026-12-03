@@ -477,7 +477,7 @@ function MonthNode({
         {status && (
           <span
             className={cn(
-              "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
+              "shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold",
               status === "paid" && "bg-primary/10 text-primary",
               (status === "failed" || status === "disputed") &&
                 "bg-destructive/10 text-destructive",
@@ -552,7 +552,7 @@ function Invoices({ payments }: { payments: LedgerPayment[] }) {
               <span className="tabular-nums">{formatMoney(p.amount, p.currency, locale)}</span>
               <span
                 className={cn(
-                  "text-xs font-medium",
+                  "text-xs font-semibold",
                   p.status === "paid"
                     ? "text-primary"
                     : p.status === "refunded"
@@ -567,7 +567,7 @@ function Invoices({ payments }: { payments: LedgerPayment[] }) {
                   href={p.receipt_url}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="ms-auto inline-flex min-h-11 items-center text-xs font-medium text-primary underline-offset-4 hover:underline"
+                  className="ms-auto inline-flex min-h-11 items-center text-xs font-semibold text-primary underline-offset-4 hover:underline"
                 >
                   {c.providerReceipt}
                 </a>
@@ -644,7 +644,7 @@ function Receipt({
         <button
           type="button"
           onClick={() => setChecking((v) => !v)}
-          className="ms-auto inline-flex min-h-11 items-center text-xs font-medium text-primary"
+          className="ms-auto inline-flex min-h-11 items-center text-xs font-semibold text-primary"
           aria-expanded={checking}
         >
           {demo ? c.verifyOpenSample : c.verifyOpen}
@@ -687,7 +687,7 @@ function Receipt({
           {result !== null && (
             <span
               role="status"
-              className={cn("text-sm font-medium", result ? "text-primary" : "text-destructive")}
+              className={cn("text-sm font-semibold", result ? "text-primary" : "text-destructive")}
             >
               {result ? c.match : c.noMatch}
             </span>

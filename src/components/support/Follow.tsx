@@ -81,7 +81,7 @@ export function FollowedStrip({ className }: { className?: string }) {
             <Link
               to="/orphans/$orphanId"
               params={{ orphanId: x.id }}
-              className="inline-flex min-h-10 items-center gap-2 rounded-full bg-secondary px-4 text-sm font-medium hover:bg-primary/10"
+              className="inline-flex min-h-10 items-center gap-2 rounded-full bg-secondary px-4 text-sm font-semibold hover:bg-primary/10"
             >
               <Heart className="size-3.5 fill-current text-primary" aria-hidden="true" />
               {x.name}

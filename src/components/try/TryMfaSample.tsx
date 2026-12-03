@@ -21,7 +21,7 @@ export function TryMfaSample() {
       </h2>
       <p className="mt-2 text-sm leading-7 text-muted-foreground">{c.intro}</p>
       <p className="mt-3 text-sm leading-7">{c.on}</p>
-      <span className="mt-3 inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+      <span className="mt-3 inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
         {c.badge}
       </span>
     </section>

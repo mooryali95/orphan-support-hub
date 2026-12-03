@@ -141,7 +141,7 @@ export function KahataynLockup({
         {!compact && (
           <span
             className={cn(
-              "mt-1 hidden text-xs font-medium sm:block",
+              "mt-1 hidden text-xs font-semibold sm:block",
               onDark ? "text-white/75" : "text-bridge-ink",
             )}
           >

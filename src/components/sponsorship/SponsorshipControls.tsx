@@ -413,7 +413,7 @@ export function PauseForm({
         <DialogDescription className="leading-7">{t.lead}</DialogDescription>
       </DialogHeader>
       <fieldset className="mt-4">
-        <legend className="text-sm font-medium">{t.duration}</legend>
+        <legend className="text-sm font-semibold">{t.duration}</legend>
         <div className="mt-2 flex gap-2">
           {[1, 2, 3].map((m) => (
             <Button

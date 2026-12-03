@@ -190,7 +190,7 @@ export function SupervisorAdmin() {
               className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4"
             >
               <div className="min-w-48 flex-1">
-                <p className="text-sm font-medium" dir="ltr">
+                <p className="text-sm font-semibold" dir="ltr">
                   {row.email}
                 </p>
                 <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">

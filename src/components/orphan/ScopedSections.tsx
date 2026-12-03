@@ -139,7 +139,8 @@ export function ScopedSections({
               </p>
               {group.data.group.supervisor && (
                 <p className="mt-2">
-                  {t.supervisor} <span className="font-medium">{group.data.group.supervisor}</span>
+                  {t.supervisor}{" "}
+                  <span className="font-semibold">{group.data.group.supervisor}</span>
                 </p>
               )}
               {group.data.group.members.length > 0 && (
@@ -194,7 +195,7 @@ export function ScopedSections({
                     {e.units.map((u) => (
                       <li key={u.ordinal} className="rounded-lg border border-border p-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-medium">
+                          <span className="text-sm font-semibold">
                             {u.ordinal}. {u.title}
                           </span>
                           <UnitBadge status={u.status} />
@@ -231,7 +232,7 @@ export function ScopedSections({
                 <li key={tr.trait_id}>
                   <div className="flex items-baseline justify-between gap-2 text-sm">
                     <span>
-                      <span className="font-medium">{tr.name}</span>
+                      <span className="font-semibold">{tr.name}</span>
                       <span className="ms-2 text-xs text-muted-foreground">
                         {tr.dimension_label}
                       </span>
@@ -270,7 +271,7 @@ export function ScopedSections({
             <ul className="space-y-3">
               {reports.data.progress.map((r) => (
                 <li key={`p-${r.period}`} className="rounded-lg border border-border p-3 text-sm">
-                  <p className="font-medium">{t.report(r.period)}</p>
+                  <p className="font-semibold">{t.report(r.period)}</p>
                   {r.summary && <p className="mt-1">{r.summary}</p>}
                   {r.education && (
                     <p className="mt-1 text-muted-foreground">
@@ -286,7 +287,7 @@ export function ScopedSections({
               ))}
               {reports.data.field.map((r, i) => (
                 <li key={`f-${i}`} className="rounded-lg border border-border p-3 text-sm">
-                  <p className="font-medium">{r.title}</p>
+                  <p className="font-semibold">{r.title}</p>
                   <p className="text-xs text-muted-foreground">
                     {r.office}
                     {r.published_at && ` · ${formatDate(r.published_at, locale)}`}
@@ -332,7 +333,7 @@ function Section({
               <button
                 type="button"
                 onClick={onRequest}
-                className="font-medium text-primary underline"
+                className="font-semibold text-primary underline"
               >
                 {t.request}
               </button>

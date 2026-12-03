@@ -112,7 +112,7 @@ function Box({ label, value, tone }: { label: string; value: string; tone?: bool
   return (
     <div className="border-border bg-card rounded-2xl border p-4">
       <p className="text-muted-foreground text-xs">{label}</p>
-      <p className={`mt-1 text-xl font-extrabold ${tone ? "text-destructive" : ""}`}>{value}</p>
+      <p className={`mt-1 text-xl font-bold ${tone ? "text-destructive" : ""}`}>{value}</p>
     </div>
   );
 }

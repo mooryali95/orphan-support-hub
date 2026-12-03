@@ -307,7 +307,7 @@ export function PersonForm({ shared }: { shared: Shared }) {
                 ))}
               </div>
               {has("gender_invalid") && (
-                <p role="alert" className="mt-1.5 text-xs font-medium text-destructive">
+                <p role="alert" className="mt-1.5 text-xs font-semibold text-destructive">
                   {rowError("gender_invalid")}
                 </p>
               )}

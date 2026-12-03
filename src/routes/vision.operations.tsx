@@ -183,7 +183,7 @@ function Command() {
     <div>
       <div className="rounded-2xl bg-[linear-gradient(135deg,var(--color-wine),var(--color-wine-deep))] p-6 text-ivory md:p-8">
         <p className="text-xs text-gold-soft">{c.commandH}</p>
-        <h2 className="mt-1 text-2xl font-extrabold md:text-3xl">{c.brand}</h2>
+        <h2 className="mt-1 text-2xl font-bold md:text-3xl">{c.brand}</h2>
         <p className="mt-2 max-w-xl text-sm text-ivory/75">{c.commandLead}</p>
       </div>
       <dl className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -210,7 +210,7 @@ function Command() {
             key={city.id}
             className="flex items-center justify-between gap-2 rounded-xl bg-wine/[0.04] px-4 py-3 text-sm"
           >
-            <span className="font-medium">{tr(city.name)}</span>
+            <span className="font-semibold">{tr(city.name)}</span>
             <span className="text-xs text-muted-foreground">{c.needLeft(city.need)}</span>
             <span className="flex items-center gap-1.5 text-muted-foreground">
               <Users className="size-4" aria-hidden="true" />
@@ -446,7 +446,7 @@ function LiveReport() {
       </div>
       <article className="mt-3 rounded-2xl border border-border bg-card p-6 md:p-8">
         <p className="text-center text-xs text-muted-foreground">{c.reportKind}</p>
-        <h2 className="mt-1 text-center text-2xl font-extrabold text-primary md:text-3xl">
+        <h2 className="mt-1 text-center text-2xl font-bold text-primary md:text-3xl">
           {c.reportH}
         </h2>
         <p className="mt-1 text-center text-xs text-muted-foreground">

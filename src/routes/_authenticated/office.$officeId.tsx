@@ -313,7 +313,7 @@ function ReportForm({ officeId, canPublish }: { officeId: string; canPublish: bo
         </div>
 
         <div>
-          <p className="text-sm font-medium">{t.metrics}</p>
+          <p className="text-sm font-semibold">{t.metrics}</p>
           <p className="text-xs text-muted-foreground">{t.metricsHint}</p>
           <div className="mt-2 space-y-2">
             {metrics.map((row, i) => (
