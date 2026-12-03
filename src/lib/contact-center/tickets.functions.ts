@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { callRpc } from "@/lib/rpc-call";
 import {
   CLOSE_REASONS,
   ESCALATION_TARGETS,
@@ -30,7 +31,6 @@ async function rpc<T>(
   fn: string,
   args?: Record<string, unknown>,
 ): Promise<Out<T>> {
-  const { callRpc } = await import("@/lib/rpc-call");
   const r = await callRpc<T>(client, fn, args);
   return r.ok ? { ok: true, data: r.data } : { ok: false, error: ticketError(r.error) };
 }

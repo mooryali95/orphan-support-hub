@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6894,
+ "count": 6892,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -37750,13 +37750,6 @@
    "hash": "ab2f7f2342c6",
    "file": "src/routes/claim.tsx"
   },
-  "routes/contact.description": {
-   "en": "Send your question or report to the platform team, and the reply reaches you by email.",
-   "ar": "أرسل سؤالك أو بلاغك إلى فريق المنصّة، ويصلك الرد بالبريد.",
-   "kind": "text",
-   "hash": "be1c2f53f49e",
-   "file": "src/routes/contact.tsx"
-  },
   "routes/contact.form.body": {
    "en": "Your message",
    "ar": "رسالتك",
@@ -37896,13 +37889,6 @@
    "kind": "text",
    "hash": "44b2396935e5",
    "file": "src/routes/contact.lazy.tsx"
-  },
-  "routes/contact.section": {
-   "en": "Contact us",
-   "ar": "تواصل معنا",
-   "kind": "text",
-   "hash": "44b2396935e5",
-   "file": "src/routes/contact.tsx"
   },
   "routes/country-data.all": {
    "en": "All items by country",
