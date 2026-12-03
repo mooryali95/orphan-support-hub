@@ -67,6 +67,7 @@ const PaymentRoutingAdmin = lazy(() => import("@/components/admin/payments/Payme
 const ContactCenter = lazy(() => import("@/components/admin/contact-center/ContactCenter"));
 const TicketQueue = lazy(() => import("@/components/admin/contact-center/TicketQueue"));
 const SegmentBuilder = lazy(() => import("@/components/admin/contact-center/SegmentBuilder"));
+const CampaignTemplates = lazy(() => import("@/components/admin/contact-center/CampaignTemplates"));
 const EmailAuthChecks = lazy(() => import("@/components/admin/contact-center/EmailAuthChecks"));
 const OfficeReportsAdmin = lazy(() => import("@/components/admin/OfficeReportsAdmin"));
 
@@ -462,6 +463,9 @@ function AdminPage() {
               <ContactCenter />
               <div className="mt-8">
                 <SegmentBuilder />
+              </div>
+              <div className="mt-8">
+                <CampaignTemplates />
               </div>
             </Suspense>
           )}

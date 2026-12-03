@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6961,
+ "count": 7029,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -3206,6 +3206,482 @@
    "kind": "text",
    "hash": "9a18fce2a195",
    "file": "src/components/admin/console/VerificationBadge.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.add": {
+   "en": "New template",
+   "ar": "قالب جديد",
+   "kind": "text",
+   "hash": "115c3d5c2174",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.approve": {
+   "en": "Approve",
+   "ar": "اعتمد",
+   "kind": "text",
+   "hash": "2db52612c0be",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.approved": {
+   "en": "Approved.",
+   "ar": "اعتُمد.",
+   "kind": "text",
+   "hash": "da3c20371110",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.bodyAr": {
+   "en": "Arabic body",
+   "ar": "النص بالعربية",
+   "kind": "text",
+   "hash": "b6bd997d9a32",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.bodyEn": {
+   "en": "English body",
+   "ar": "النص بالإنجليزية",
+   "kind": "text",
+   "hash": "cfccec768896",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.cancel": {
+   "en": "Cancel",
+   "ar": "إلغاء",
+   "kind": "text",
+   "hash": "7301561fa6d4",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.childVar": {
+   "en": "Child variable: service and impact only, for an authorized sponsor",
+   "ar": "متغير طفل: للخدمة والأثر وحدهما، ولكافل مخوّل",
+   "kind": "text",
+   "hash": "83e1785a4956",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.edit": {
+   "en": "Edit",
+   "ar": "عدّل",
+   "kind": "text",
+   "hash": "1be37def8429",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.editWarn": {
+   "en": "This template is approved. Saving voids the approval and opens a new version that needs approval again.",
+   "ar": "هذا القالب معتمد. الحفظ يبطل اعتماده ويفتح نسخة جديدة تحتاج اعتماداً من جديد.",
+   "kind": "text",
+   "hash": "8f75d6a8d12f",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.editedByYou": {
+   "en": "You edited or submitted this template, so another admin approves it.",
+   "ar": "حرّرت هذا القالب أو أرسلته، فيعتمده مدير آخر.",
+   "kind": "text",
+   "hash": "75955fd26e4c",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.bad_key": {
+   "en": "Check the key.",
+   "ar": "راجع المفتاح.",
+   "kind": "text",
+   "hash": "b0b79416feff",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.bad_level": {
+   "en": "This level does not fit this purpose.",
+   "ar": "هذا المستوى لا يصلح لهذا الغرض.",
+   "kind": "text",
+   "hash": "a4e5d4f6e5ea",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.bad_purpose": {
+   "en": "Purpose not allowed.",
+   "ar": "الغرض غير مسموح.",
+   "kind": "text",
+   "hash": "d54ecdfc660a",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.bad_state": {
+   "en": "The template state changed. Refresh the list.",
+   "ar": "حالة القالب تغيّرت. حدّث القائمة.",
+   "kind": "text",
+   "hash": "239481d30290",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.bad_text": {
+   "en": "Check text lengths and variable syntax.",
+   "ar": "راجع طول النصوص وشكل المتغيرات.",
+   "kind": "text",
+   "hash": "d6e2969289df",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.child_var_purpose": {
+   "en": "Child variables are for service and impact only.",
+   "ar": "متغير الطفل للخدمة والأثر وحدهما.",
+   "kind": "text",
+   "hash": "52c7924717ce",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.ethics_ack_required": {
+   "en": "Confirm the ethics review first.",
+   "ar": "أقرّ بالمراجعة الأخلاقية أولاً.",
+   "kind": "text",
+   "hash": "b32ecbebd75d",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.failed": {
+   "en": "The request failed.",
+   "ar": "تعذّر الطلب.",
+   "kind": "text",
+   "hash": "fbc935b4b535",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.forbidden": {
+   "en": "Templates are for admins only.",
+   "ar": "القوالب للمدير وحده.",
+   "kind": "text",
+   "hash": "f8cf09e050a7",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.four_eyes": {
+   "en": "Whoever wrote or submitted any version cannot approve it.",
+   "ar": "من كتب أي نسخة أو أرسلها لا يعتمدها.",
+   "kind": "text",
+   "hash": "98c693712056",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.level_too_low": {
+   "en": "A variable needs a higher disclosure level than the template.",
+   "ar": "متغير يحتاج مستوى إفصاح أعلى من مستوى القالب.",
+   "kind": "text",
+   "hash": "f3c0b750d995",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.not_found": {
+   "en": "Not found.",
+   "ar": "غير موجود.",
+   "kind": "text",
+   "hash": "8cbfc6c22876",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.note_required": {
+   "en": "Write a return note.",
+   "ar": "اكتب ملاحظة الإعادة.",
+   "kind": "text",
+   "hash": "5a0f6a22b99f",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.stale": {
+   "en": "The content changed after you saw it. Refresh and review again.",
+   "ar": "تغيّر المحتوى بعد أن رأيته. حدّث القائمة وراجعه من جديد.",
+   "kind": "text",
+   "hash": "ad9580755a91",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.tone_flagged": {
+   "en": "The tone checker found a pressure phrase, so it cannot be submitted.",
+   "ar": "مدقّق النبرة وجد عبارة ضغط، فلا يُرسل للاعتماد.",
+   "kind": "text",
+   "hash": "ccedb255ebe7",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.undeclared_var": {
+   "en": "The text uses a variable that is not selected.",
+   "ar": "في النص متغير لم يُختر.",
+   "kind": "text",
+   "hash": "9e60073f691c",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.errors.unknown_var": {
+   "en": "A variable outside the allowed list.",
+   "ar": "متغير خارج القائمة المسموحة.",
+   "kind": "text",
+   "hash": "e02afa71a96b",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.ethics": {
+   "en": "I reviewed this template for ethics: no pressure, no guilt, no child photo in an appeal, and honest about impact.",
+   "ar": "راجعت القالب مراجعة أخلاقية: لا ضغط ولا ذنب ولا صورة طفل في طلب دعم، وصدق في الأثر.",
+   "kind": "text",
+   "hash": "097600341491",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.key": {
+   "en": "Key (lower case Latin letters, digits and _)",
+   "ar": "المفتاح (حروف لاتينية صغيرة وأرقام و _)",
+   "kind": "text",
+   "hash": "37ffce415457",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.lead": {
+   "en": "Each template has numbered versions. One admin writes it and another admin who wrote no version of it and did not submit it approves it, after an ethics review. Any edit after approval voids it and opens a new version. The tone checker blocks submission when it finds urgency, false scarcity, guilt, shame or framing that exploits a child's vulnerability.",
+   "ar": "كل قالب بنسخ مرقّمة. يكتبه مدير ويعتمده مدير آخر لم يكتب أي نسخة منه ولم يرسلها للاعتماد، بعد مراجعة أخلاقية. أي تعديل بعد الاعتماد يبطله ويفتح نسخة جديدة. مدقّق النبرة يمنع الإرسال للاعتماد إن وجد استعجالاً أو ندرة زائفة أو إثارة ذنب أو تشهيراً أو تصويراً للطفل يستغل ضعفه.",
+   "kind": "text",
+   "hash": "00e790b64614",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.level": {
+   "en": "Minimum recipient disclosure level",
+   "ar": "أدنى مستوى إفصاح للمستلم",
+   "kind": "text",
+   "hash": "b6e948cf810f",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.levels.anonymous": {
+   "en": "Any recipient",
+   "ar": "أي مستلم",
+   "kind": "text",
+   "hash": "5c5d3b074dca",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.levels.authorized_sponsor": {
+   "en": "Authorized sponsor",
+   "ar": "كافل مخوّل",
+   "kind": "text",
+   "hash": "74ea163fb817",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.levels.guest_unclaimed": {
+   "en": "Guest not yet linked",
+   "ar": "ضيف لم يربط دعمه",
+   "kind": "text",
+   "hash": "b59ff3d55499",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.levels.member": {
+   "en": "Member",
+   "ar": "عضو",
+   "kind": "text",
+   "hash": "f283aad06417",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.levels.partner": {
+   "en": "Partner",
+   "ar": "شريك",
+   "kind": "text",
+   "hash": "9018c679ea1c",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.none": {
+   "en": "No templates yet.",
+   "ar": "لا قوالب بعد.",
+   "kind": "text",
+   "hash": "76323eeef439",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.note": {
+   "en": "Return note",
+   "ar": "ملاحظة الإعادة",
+   "kind": "text",
+   "hash": "822996f737df",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.preview": {
+   "en": "Preview with sample values",
+   "ar": "معاينة بقيم مثال",
+   "kind": "text",
+   "hash": "30a30e581d8c",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.purpose": {
+   "en": "Purpose",
+   "ar": "الغرض",
+   "kind": "text",
+   "hash": "acfc4ce05312",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.purposes.fundraising": {
+   "en": "Fundraising",
+   "ar": "دعوات الدعم",
+   "kind": "text",
+   "hash": "de5d5265964a",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.purposes.impact": {
+   "en": "Impact",
+   "ar": "الأثر",
+   "kind": "text",
+   "hash": "820b53e7f292",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.purposes.partner": {
+   "en": "Partners",
+   "ar": "الشركاء",
+   "kind": "text",
+   "hash": "d1db7023fd28",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.purposes.service": {
+   "en": "Service",
+   "ar": "الخدمة",
+   "kind": "text",
+   "hash": "fe05df38a352",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.purposes.survey": {
+   "en": "Surveys",
+   "ar": "الاستبيانات",
+   "kind": "text",
+   "hash": "52afb50e5edd",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.returnBack": {
+   "en": "Return to author",
+   "ar": "أعد إلى المؤلف",
+   "kind": "text",
+   "hash": "1eb08354d2e1",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.returned": {
+   "en": "Returned to the author.",
+   "ar": "أُعيد إلى المؤلف.",
+   "kind": "text",
+   "hash": "3bf8cac4d76a",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.reviewNote": {
+   "en": "Reviewer note",
+   "ar": "ملاحظة المراجع",
+   "kind": "text",
+   "hash": "8503c5b86b3b",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.save": {
+   "en": "Save draft",
+   "ar": "احفظ مسودة",
+   "kind": "text",
+   "hash": "1df9b06e138a",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.saved": {
+   "en": "Saved.",
+   "ar": "حُفظ.",
+   "kind": "text",
+   "hash": "c332f924d87d",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.status.approved": {
+   "en": "Approved",
+   "ar": "معتمد",
+   "kind": "text",
+   "hash": "4a6e365b6c64",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.status.draft": {
+   "en": "Draft",
+   "ar": "مسودة",
+   "kind": "text",
+   "hash": "683783d92412",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.status.in_review": {
+   "en": "In review",
+   "ar": "قيد الاعتماد",
+   "kind": "text",
+   "hash": "fdfe33feb0cd",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.status.void": {
+   "en": "Void",
+   "ar": "مبطل",
+   "kind": "text",
+   "hash": "d3524de5df3e",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.subjectAr": {
+   "en": "Arabic subject",
+   "ar": "الموضوع بالعربية",
+   "kind": "text",
+   "hash": "469056b02c2c",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.subjectEn": {
+   "en": "English subject",
+   "ar": "الموضوع بالإنجليزية",
+   "kind": "text",
+   "hash": "0b83f3ede883",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.submit": {
+   "en": "Submit for approval",
+   "ar": "أرسل للاعتماد",
+   "kind": "text",
+   "hash": "f1023919dfaa",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.submitted": {
+   "en": "Submitted for approval.",
+   "ar": "أُرسل للاعتماد.",
+   "kind": "text",
+   "hash": "05b8ecd440f0",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.title": {
+   "en": "Campaign templates",
+   "ar": "قوالب الحملات",
+   "kind": "text",
+   "hash": "e06bdf52295f",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.tone.exploitation": {
+   "en": "Exploits a child's vulnerability",
+   "ar": "تصوير يستغل ضعف الطفل",
+   "kind": "text",
+   "hash": "ac40bf029261",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.tone.guilt": {
+   "en": "Guilt",
+   "ar": "إثارة ذنب",
+   "kind": "text",
+   "hash": "d4f78a3f4b1c",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.tone.scarcity": {
+   "en": "False scarcity",
+   "ar": "ندرة زائفة",
+   "kind": "text",
+   "hash": "f6f2ba998a3f",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.tone.shame": {
+   "en": "Shame",
+   "ar": "تشهير",
+   "kind": "text",
+   "hash": "2045928a1049",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.tone.urgency": {
+   "en": "Urgency",
+   "ar": "استعجال",
+   "kind": "text",
+   "hash": "f752d46994d9",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.toneFlags": {
+   "en": "The tone checker found phrases to change before submitting:",
+   "ar": "مدقّق النبرة وجد عبارات يجب تغييرها قبل الإرسال للاعتماد:",
+   "kind": "text",
+   "hash": "8cd38ccd9253",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.toneOk": {
+   "en": "Tone checker: nothing found.",
+   "ar": "مدقّق النبرة: لا شيء.",
+   "kind": "text",
+   "hash": "01bed400e16c",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.vars": {
+   "en": "Allowed variables",
+   "ar": "المتغيرات المسموحة",
+   "kind": "text",
+   "hash": "51644d60b837",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
+  },
+  "components/admin/contact-center/CampaignTemplates.version": {
+   "en": "version",
+   "ar": "نسخة",
+   "kind": "text",
+   "hash": "1af342c9cd40",
+   "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
   },
   "components/admin/contact-center/ContactCenter.addNote": {
    "en": "Add note",
