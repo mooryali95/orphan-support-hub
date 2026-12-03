@@ -392,7 +392,7 @@ RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _me UUID := auth.uid(); _c public.cc_campaigns := public.cc_campaign_row(_id); _e TEXT;
 BEGIN
   IF _c.status <> 'paused' THEN RAISE EXCEPTION 'bad_state' USING ERRCODE = '55000'; END IF;
-  IF _me = _c.created_by OR _me = ANY (_c.editors) THEN RAISE EXCEPTION 'four_eyes' USING ERRCODE = '42501'; END IF;
+  IF _me = _c.created_by OR _me = ANY (_c.editors) OR _me IS NOT DISTINCT FROM _c.submitted_by THEN RAISE EXCEPTION 'four_eyes' USING ERRCODE = '42501'; END IF;
   IF length(btrim(COALESCE(_note, ''))) NOT BETWEEN 3 AND 500 THEN
     RAISE EXCEPTION 'note_required' USING ERRCODE = '22023';
   END IF;
