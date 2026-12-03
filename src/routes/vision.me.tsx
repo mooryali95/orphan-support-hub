@@ -357,7 +357,7 @@ function PersonaBar({ persona }: { persona: Persona }) {
       </span>
       <div className="flex-1">
         <p className="text-xs text-gold-soft">{c.as(c.roles[persona.role].name)}</p>
-        <h1 className="mt-1 text-2xl font-extrabold md:text-3xl">{c.hello(persona.name)}</h1>
+        <h1 className="text-h1 mt-1 font-bold">{c.hello(persona.name)}</h1>
       </div>
       <button
         type="button"
@@ -494,7 +494,7 @@ function Supporter({ name }: { name: string }) {
                       <span className="block font-semibold">{place(d.target.id)}</span>
                       <span
                         dir="ltr"
-                        className="inline-block font-mono text-xs text-muted-foreground"
+                        className="inline-block tabular-nums text-xs text-muted-foreground"
                       >
                         {d.invoice || c.pending}
                       </span>

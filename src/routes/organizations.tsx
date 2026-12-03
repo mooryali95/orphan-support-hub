@@ -68,7 +68,7 @@ function OrganizationsPage() {
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-12">
         {/* عمود القراءة يبدأ من حافة الشعار نفسها (UI-13). */}
         <div className="max-w-5xl">
-          <h1 className="text-3xl font-extrabold">{c.title}</h1>
+          <h1 className="text-h1 font-bold">{c.title}</h1>
           <p className="mt-3 max-w-2xl leading-8 text-muted-foreground">{c.lead}</p>
 
           <OfficesMap />

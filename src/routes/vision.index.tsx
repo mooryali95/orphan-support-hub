@@ -89,7 +89,7 @@ function VisionHub() {
           </span>
           <h1
             id="vision-hero-h"
-            className="vision-rise mt-6 text-4xl font-extrabold md:text-6xl"
+            className="text-display vision-rise mt-6 font-bold"
             style={{ animationDelay: "120ms" }}
           >
             {c.title}

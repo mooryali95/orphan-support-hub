@@ -167,7 +167,7 @@ function UnsubscribePage() {
           ) : (
             <>
               <MailX className="mx-auto size-10 text-muted-foreground" aria-hidden="true" />
-              <h1 className="mt-5 text-2xl font-extrabold">{c.idleH(name)}</h1>
+              <h1 className="text-h1 mt-5 font-bold">{c.idleH(name)}</h1>
               <p className={pc}>{c.idleP}</p>
               <Button
                 onClick={confirm}

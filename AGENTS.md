@@ -21,6 +21,8 @@
 - Verification carries `VerifiedSeal` (`src/components/brand/VerifiedSeal.tsx`): an open ring with a tick and level pips, no filled disc, so it never resembles the Kahatayn product mark («//» on a filled disc) and takes nothing from WAMY's logo. It means verified on the platform by its rules, never an outside audit or accreditation, and it is never shown on a sample or empty record.
 - Kahatayn's own «//» (`StrokeRule` in `src/components/brand/StrokeMotif.tsx`, product colours through `currentColor`) is the statement letterhead divider only, never behind text, cards, photos or panels, never mirrored, and the `stroke-motif` class hides it under forced colours and high contrast. Heroes carry one decorative system at most, and phones carry no motif by design.
 
+- Type system: one family, IBM Plex Sans Arabic (self hosted in `src/assets/fonts`, faces and preloads in `src/lib/fonts.ts`, weights 400/600/700), and one scale of tokens in `src/styles.css` (`text-display`, `text-h1`, `text-h2`, `text-h3`, `text-title`, `text-body`, `text-small`, `text-caption`); no arbitrary `text-[…]` sizes, nothing under 13px (`text-caption`), and no `font-mono` on Arabic words; only `font-quran` may use a system naskh.
+
 ## Demonstration boundaries
 - Keep showcase geography and fictional child cards in a shared browser-safe demo module, separate from payable child IDs; this prevents sample data from entering financial workflows.
 - Demo office records use an explicit name prefix and remain inactive until replaced by reviewed source data; this avoids implying accreditation or a live integration.

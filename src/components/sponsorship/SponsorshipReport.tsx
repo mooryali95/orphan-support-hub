@@ -165,7 +165,7 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
         <KahataynMark className="h-14 w-auto shrink-0" />
       </header>
 
-      <h1 className="mt-8 text-2xl font-extrabold">{c.title(year)}</h1>
+      <h1 className="text-h1 mt-8 font-bold">{c.title(year)}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         {c.sponsorshipOf} <Name>{l.orphan.display_name}</Name> ·{" "}
         {isDemoCode(l.orphan.code) ? (

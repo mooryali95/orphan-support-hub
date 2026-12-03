@@ -254,7 +254,7 @@ function Groups() {
                 <h3 className="font-bold text-primary">
                   {tr(g.name)}
                   {g.fromDecision && (
-                    <span className="ms-2 rounded-full bg-wine px-2 py-0.5 text-[11px] font-semibold text-ivory">
+                    <span className="ms-2 rounded-full bg-wine px-2 py-0.5 text-caption font-semibold text-ivory">
                       {c.fromDecision}
                     </span>
                   )}

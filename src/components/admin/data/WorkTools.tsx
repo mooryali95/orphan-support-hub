@@ -135,7 +135,7 @@ export function FilterBar({
             ] as const
           ).map(([k, label]) => (
             <span key={k} className="inline-flex items-center gap-1">
-              <kbd dir="ltr" className="rounded border border-border px-1 font-mono text-[11px]">
+              <kbd dir="ltr" className="rounded border border-border px-1 font-mono text-caption">
                 {k}
               </kbd>
               {label}

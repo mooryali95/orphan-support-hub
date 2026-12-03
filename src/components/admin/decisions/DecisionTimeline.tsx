@@ -85,7 +85,7 @@ export function DecisionTimeline({ orphanId = null }: { orphanId?: string | null
           {orphanId ? t.childTitle : t.title}
         </h4>
         {demo && (
-          <span className="bg-bridge/15 text-bridge-ink inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold">
+          <span className="bg-bridge/15 text-bridge-ink inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-bold">
             <FlaskConical className="size-3" aria-hidden="true" />
             {t.sample}
           </span>

@@ -122,7 +122,7 @@ export function Trend({
         <text
           x={P.l}
           y={H - 5}
-          className={cn("text-[10px]", dark ? "fill-ivory/55" : "fill-muted-foreground")}
+          className={cn("text-caption", dark ? "fill-ivory/55" : "fill-muted-foreground")}
         >
           {monthLabel(points[0]!.month, locale)}
         </text>
@@ -130,7 +130,7 @@ export function Trend({
           x={W - P.r}
           y={H - 5}
           textAnchor="end"
-          className={cn("text-[10px]", dark ? "fill-ivory/55" : "fill-muted-foreground")}
+          className={cn("text-caption", dark ? "fill-ivory/55" : "fill-muted-foreground")}
         >
           {monthLabel(points[last]!.month, locale)}
         </text>

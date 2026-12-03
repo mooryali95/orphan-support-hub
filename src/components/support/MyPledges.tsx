@@ -101,7 +101,7 @@ export function MyPledges() {
                 {/* رقم المرجع نفسه الذي ظهر في شاشة التأكيد */}
                 <span
                   dir="ltr"
-                  className="ms-2 font-mono text-[11px] tracking-wider text-muted-foreground"
+                  className="ms-2 font-mono text-caption tracking-wider text-muted-foreground"
                 >
                   {p.id.slice(0, 8).toUpperCase()}
                 </span>

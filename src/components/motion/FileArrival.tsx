@@ -27,7 +27,7 @@ export function FileArrival({
       <style href="mo-file-arrival" precedence="default">
         {ARRIVAL_CSS}
       </style>
-      <h1 className="mo-arrive text-3xl leading-tight font-bold text-balance" data-file-arrival>
+      <h1 className="mo-arrive text-h1 font-bold text-balance" data-file-arrival>
         {heading}
       </h1>
       <div className="mt-2 flex flex-wrap items-center gap-2">

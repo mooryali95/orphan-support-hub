@@ -131,7 +131,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
       </header>
       <main id="main" className="flex flex-1 items-center justify-center px-4 py-16">
         <div className="max-w-md text-center">
-          <h1 className="text-2xl font-semibold text-foreground">{c.title}</h1>
+          <h1 className="text-h1 font-semibold text-foreground">{c.title}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{c.text}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <button

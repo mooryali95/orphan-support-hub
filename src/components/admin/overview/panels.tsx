@@ -183,7 +183,7 @@ export function AttentionPanel({
                           className="ov-row flex min-h-12 w-full items-center gap-3 rounded-xl px-2 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <span className="min-w-0 flex-1">
-                            <span className="block text-[0.9375rem] leading-6 font-medium">
+                            <span className="block text-small leading-6 font-medium">
                               {label(it)}
                             </span>
                             <span className="flex flex-wrap gap-x-2 text-xs leading-5 text-muted-foreground">
@@ -294,7 +294,7 @@ export function SupportPanel({
               return (
                 <li key={r.kind} className="ov-kind">
                   <div className="min-w-0">
-                    <p className="text-[0.9375rem] leading-6 font-bold">{kinds[r.kind]}</p>
+                    <p className="text-small leading-6 font-bold">{kinds[r.kind]}</p>
                     <p className="text-sm leading-6 text-muted-foreground">
                       {r.source === "none"
                         ? summary === undefined
@@ -541,7 +541,7 @@ export function DuePanel({
                 return (
                   <tr key={d.bucket}>
                     <th scope="row" className="py-3 text-start font-normal">
-                      <span className="flex items-center gap-2 text-[0.9375rem] leading-6 font-medium">
+                      <span className="flex items-center gap-2 text-small leading-6 font-medium">
                         {late && (
                           <TriangleAlert
                             aria-hidden="true"
@@ -764,7 +764,7 @@ export function CountriesPanel({
               return (
                 <li key={r.code ?? r.name} className="ov-country">
                   <div className="min-w-0">
-                    <p className="truncate text-[0.9375rem] leading-6 font-medium">
+                    <p className="truncate text-small leading-6 font-medium">
                       <bdi>{name}</bdi>
                     </p>
                     {r.continent && (
@@ -851,7 +851,7 @@ export function CountriesPanel({
           <ul className="ov-pledges mt-3">
             {summary.byCountry.map((c) => (
               <li key={c.country} className="min-w-0">
-                <p className="truncate text-[0.9375rem] leading-6 font-medium">
+                <p className="truncate text-small leading-6 font-medium">
                   <bdi>{countryName(c.country, locale)}</bdi>
                 </p>
                 {c.small || c.count === null ? (

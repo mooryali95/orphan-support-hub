@@ -189,7 +189,7 @@ function TryPay() {
           </div>
           <div className="flex items-baseline justify-between gap-4 border-t border-border pt-5 text-base">
             <dt className="font-bold">{cadence === "monthly" ? c.monthly : c.amount}</dt>
-            <dd className="numeral text-[2rem] text-primary">
+            <dd className="numeral text-h1 text-primary">
               {formatMoney(amount, payCurrency, locale)}
             </dd>
           </div>

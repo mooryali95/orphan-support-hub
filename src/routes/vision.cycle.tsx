@@ -303,7 +303,7 @@ function Orbit({ i }: { i: number }) {
               strokeOpacity={0.45}
               strokeWidth={1.4}
             />
-            <text className="fill-wine-ink text-[15px] font-bold">
+            <text className="fill-wine-ink text-small font-bold">
               <textPath href={`#cyc-arc-${k}`} startOffset="50%" textAnchor="middle">
                 {label}
               </textPath>
@@ -406,7 +406,7 @@ function Orbit({ i }: { i: number }) {
             <Node p={P.newGroup} label={c.newGroup} color="var(--color-gold)" active />
             <g transform={`translate(${P.decider.x + 26},${P.decider.y + 52})`}>
               <rect x={-58} y={-15} width={116} height={30} rx={15} fill="var(--color-wine)" />
-              <text textAnchor="middle" dy={5} className="fill-ivory text-[13px] font-bold">
+              <text textAnchor="middle" dy={5} className="fill-ivory text-caption font-bold">
                 {c.campaign}
               </text>
             </g>
@@ -434,7 +434,7 @@ function Orbit({ i }: { i: number }) {
           <foreignObject x={C - 20} y={C - 36} width={40} height={40}>
             <User className="size-10 text-gold" strokeWidth={1.6} aria-hidden="true" />
           </foreignObject>
-          <text x={C} y={C + 30} textAnchor="middle" className="fill-ivory text-[17px] font-bold">
+          <text x={C} y={C + 30} textAnchor="middle" className="fill-ivory text-title font-bold">
             {c.orphan}
           </text>
         </g>
@@ -479,7 +479,7 @@ function Node({
         x={p.x + (left ? -30 : 30)}
         y={p.y - 18}
         textAnchor={left ? "end" : "start"}
-        className="fill-wine-ink text-[15px] font-bold"
+        className="fill-wine-ink text-small font-bold"
         direction="rtl"
       >
         {label}

@@ -11,8 +11,8 @@
   --glass: rgba(52, 14, 24, 0.72);
   --line: rgba(232, 216, 178, 0.26);
   --good: #9bc59d;
-  --display: "Amiri", "Times New Roman", serif;
-  --body: "Readex Pro", ui-sans-serif, system-ui, sans-serif;
+  --display: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --body: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
   color-scheme: dark;
   /* the styles are here: the children the page kept unpainted until now may show (hall.lazy.tsx) */
   --hall-css: visible;
@@ -2051,7 +2051,7 @@
   flex: none;
   min-width: 92px;
   display: grid;
-  font-family: "Amiri", serif;
+  font-family: var(--display);
   font-size: 18px;
   font-weight: 700;
   color: var(--champagne);
@@ -2059,7 +2059,7 @@
   line-height: 1.2;
 }
 #tlOut small {
-  font-family: "Readex Pro", sans-serif;
+  font-family: var(--body);
   font-size: 10px;
   font-weight: 400;
   color: var(--mist);

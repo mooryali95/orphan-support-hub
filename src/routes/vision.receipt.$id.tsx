@@ -259,7 +259,7 @@ function Receipt() {
                   <h2 id="receipt-fp" className="text-xs font-semibold text-muted-foreground">
                     {c.fingerprint}
                   </h2>
-                  <p dir="ltr" className="mt-1 font-mono text-[11px] break-all text-primary">
+                  <p dir="ltr" className="mt-1 font-mono text-caption break-all text-primary">
                     {fp || "…"}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">{c.fpNote}</p>

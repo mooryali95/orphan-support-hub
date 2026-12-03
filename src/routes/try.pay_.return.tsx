@@ -30,7 +30,7 @@ function TryPaymentReturn() {
   const c = useCopy(COPY);
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="mb-6 text-3xl leading-[1.3] font-bold md:text-4xl">{c.title}</h1>
+      <h1 className="text-h1 mb-6 font-bold">{c.title}</h1>
       <PaymentReturnView
         sponsorshipId={child}
         nextTo={trialRoute("/try/impact")}

@@ -48,7 +48,7 @@ export function NotificationBell() {
         <Bell className="size-4" aria-hidden="true" />
         {unread > 0 && (
           <span
-            className="bg-shore-need absolute -top-1 -end-1 min-w-4 rounded-full px-1 text-[10px] font-bold text-white tabular-nums"
+            className="bg-shore-need absolute -top-1 -end-1 min-w-4 rounded-full px-1 text-caption font-bold text-white tabular-nums"
             aria-hidden="true"
           >
             {unread > 9 ? "9+" : unread}

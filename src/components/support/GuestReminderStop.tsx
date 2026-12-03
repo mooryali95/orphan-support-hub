@@ -112,7 +112,7 @@ export function GuestReminderStop() {
           ) : (
             <>
               <MailX className="mx-auto size-10 text-muted-foreground" aria-hidden="true" />
-              <h1 className="mt-5 text-2xl font-extrabold">{t.title}</h1>
+              <h1 className="text-h1 mt-5 font-bold">{t.title}</h1>
               <p className={pc}>{t.idleP}</p>
               <Button
                 onClick={confirm}

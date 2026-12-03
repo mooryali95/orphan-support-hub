@@ -157,7 +157,7 @@ function ContactPage() {
     <div className="min-h-dvh">
       <SiteHeader />
       <main id="main" tabIndex={-1} className="mx-auto max-w-xl px-4 py-8 sm:py-12">
-        <h1 className="text-2xl font-bold">{c.title}</h1>
+        <h1 className="text-h1 font-bold">{c.title}</h1>
         <p className="mt-2 text-muted-foreground">{c.lead}</p>
         {state === "sent" ? (
           <p role="status" className="mt-6 rounded-lg border p-4">

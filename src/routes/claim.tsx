@@ -127,7 +127,7 @@ function ClaimOpen() {
           {bad ? (
             <>
               <CircleAlert className="mx-auto size-10 text-shore-need" aria-hidden="true" />
-              <h1 ref={h1} tabIndex={-1} className="mt-5 text-2xl font-extrabold outline-none">
+              <h1 ref={h1} tabIndex={-1} className="text-h1 mt-5 font-bold outline-none">
                 {t.badH}
               </h1>
               <p className="mt-3 text-sm leading-8 text-muted-foreground">{t.badP}</p>

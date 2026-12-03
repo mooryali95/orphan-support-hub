@@ -27,7 +27,7 @@ export function OrphanUnavailable() {
     <div className="min-h-dvh bg-background">
       <SiteHeader />
       <main id="main" className="mx-auto max-w-xl px-4 py-24 text-center">
-        <h1 className="text-3xl leading-[1.4] font-bold">{c.title}</h1>
+        <h1 className="text-h1 font-bold">{c.title}</h1>
         <p className="mt-3 leading-8 text-muted-foreground">{c.text}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button asChild>

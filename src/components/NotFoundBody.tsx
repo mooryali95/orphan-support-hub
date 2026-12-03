@@ -33,7 +33,7 @@ export default function NotFoundBody() {
       <p aria-hidden="true" className="text-7xl font-bold text-muted-foreground">
         404
       </p>
-      <h1 className="mt-4 text-2xl font-semibold text-foreground">{c.title}</h1>
+      <h1 className="text-h1 mt-4 font-semibold text-foreground">{c.title}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{c.text}</p>
       <div className={NOT_FOUND_ACTIONS} data-testid="not-found-actions">
         <Link to="/" className={PRIMARY}>

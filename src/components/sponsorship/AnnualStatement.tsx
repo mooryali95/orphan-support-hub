@@ -188,7 +188,7 @@ export function AnnualStatement({
         </p>
       )}
 
-      <h1 className="mt-8 flex items-center gap-3 text-2xl font-extrabold text-balance">
+      <h1 className="text-h1 mt-8 flex items-center gap-3 font-bold text-balance">
         {/* the platform's seal: a record kept on Kahatayn, not an outside audit */}
         {sealed && <VerifiedSeal size="lg" />}
         {c.titleYear(year)}

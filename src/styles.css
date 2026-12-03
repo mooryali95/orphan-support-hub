@@ -88,10 +88,32 @@
   --color-gold-soft: var(--gold-soft);
   --color-gold-ink: var(--gold-ink);
   --color-ivory: var(--ivory);
-  /* display: the classical Arabic face of the hall, so the hand of the logo is felt on every page */
-  --font-display: "Amiri", "Readex Pro", serif;
-  --font-sans: "Readex Pro", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Amiri", "Times New Roman", serif;
+  /* one family for headings and body, Arabic and Latin (src/lib/fonts.ts). `display` and
+     `serif` stay as names only so existing classes keep working; they are the same face. */
+  --font-sans: "IBM Plex Sans Arabic", "Plex Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-serif: var(--font-sans);
+  /* Quran or quoted scripture may keep a naskh, from the reader's system only (no download). */
+  --font-quran: "Noto Naskh Arabic", "Traditional Arabic", "Amiri", serif;
+
+  /* ── the type scale: the only sizes a page should reach for ──
+     Arabic: body 1.7, headings 1.25–1.35, caption never under 13px. */
+  --text-display: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);
+  --text-display--line-height: 1.25;
+  --text-h1: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+  --text-h1--line-height: 1.3;
+  --text-h2: clamp(1.375rem, 1.25rem + 0.5vw, 1.625rem);
+  --text-h2--line-height: 1.35;
+  --text-h3: 1.25rem;
+  --text-h3--line-height: 1.35;
+  --text-title: 1.125rem;
+  --text-title--line-height: 1.45;
+  --text-body: 1rem;
+  --text-body--line-height: 1.7;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.6;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.5;
 }
 
 /* `.theme-light` يعيد حساب ما يُشتقّ من ألوان الهوية، فلا يرث القيمة المحسوبة
@@ -163,16 +185,15 @@
     --text-sm: 0.9375rem;
     --text-sm--line-height: 1.65;
     --text-base--line-height: 1.75;
-    /* العناوين: سلّم Tailwind يضيّق السطر حتى 1 في الأحجام الكبيرة فتقترب الحركات
-       والشدّة من القصّ؛ للعربية سطرٌ لا ينزل عن 1.45 مهما كبر الحرف. */
-    --text-lg--line-height: 1.7;
-    --text-xl--line-height: 1.65;
-    --text-2xl--line-height: 1.55;
-    --text-3xl--line-height: 1.5;
-    --text-4xl--line-height: 1.5;
-    --text-5xl--line-height: 1.45;
-    --text-6xl--line-height: 1.45;
-    --text-7xl--line-height: 1.45;
+    /* العناوين: 1.25–1.35 بحسب الحجم (Plex عربيٌّ عالي الصعود فلا تُقصّ الحركات). */
+    --text-lg--line-height: 1.6;
+    --text-xl--line-height: 1.45;
+    --text-2xl--line-height: 1.35;
+    --text-3xl--line-height: 1.35;
+    --text-4xl--line-height: 1.3;
+    --text-5xl--line-height: 1.25;
+    --text-6xl--line-height: 1.25;
+    --text-7xl--line-height: 1.25;
   }
 }
 
@@ -181,8 +202,7 @@
     border-color: var(--color-border);
   }
 
-  /* Tajawal 400 خفيفٌ على الشاشة في المتن العربي؛ 500 أثبت للقراءة الطويلة.
-     الأوزان: 500 متن، 700 تسميات وعناوين، 800 للعنوان الرئيسي وحده. */
+  /* الأوزان: 400 متن، 600 عناوين وتسميات، 700 للأرقام والتوكيد. */
   html:lang(ar) body,
   [lang="ar"] {
     font-weight: 400;
@@ -192,6 +212,14 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+  /* figures line up in tables, amounts and counters */
+  table,
+  .tabular,
+  [data-figure] {
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
   /* القائمة الأصلية: سهمها في طرف السطر بحسب الاتجاه (Safari يُبقيه يميناً في RTL)،
@@ -216,19 +244,25 @@
   h4 {
     text-wrap: balance;
   }
+  /* one face, so the hierarchy comes from size and weight: headings 600, line 1.25–1.35.
+     A heading without a size class takes its step from the scale. */
   h1,
-  h2 {
-    font-family: var(--font-display);
+  h2,
+  h3 {
     font-weight: 600;
     letter-spacing: 0;
   }
-  /* Amiri is a display face: under ~28px its thin strokes read weaker than the bold body
-     face beside it, and the hierarchy inverts. A small h2 (a text size up to `text-xl`, or no
-     size at all) is therefore set in the body face; `font-display` on the element still wins. */
-  h2:is(.text-xs, .text-sm, .text-base, .text-lg, .text-xl),
+  h1:not([class*="text-"]) {
+    font-size: var(--text-h1);
+    line-height: var(--text-h1--line-height);
+  }
   h2:not([class*="text-"]) {
-    font-family: var(--font-sans);
-    font-weight: 700;
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+  }
+  h3:not([class*="text-"]) {
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
   }
   p,
   li {
@@ -264,7 +298,7 @@
 }
 
 @utility font-quran {
-  font-family: var(--font-serif);
+  font-family: var(--font-quran);
 }
 
 /* ── editorial type roles: one scale for every donor-facing page ──
@@ -272,20 +306,14 @@
    eyebrow is a quiet label led by a short champagne hairline, so the accent is a line and
    not bronze text; the numeral sets figures in the display face, large and unhurried. */
 @utility heading-section {
-  font-family: var(--font-display);
-  font-size: clamp(1.875rem, 1.45rem + 1.7vw, 2.75rem);
-  line-height: 1.4;
-  &:lang(ar) {
-    line-height: 1.6;
-  }
+  font-size: var(--text-h1);
+  line-height: var(--text-h1--line-height);
   font-weight: 700;
 }
-/* the mid-size heading (20–28px), where Amiri's thin strokes lose to the body face beside it:
-   Readex Pro at 600, a size between the card title and the section heading. No third face. */
+/* the mid-size heading: the h2 step of the scale. */
 @utility heading-sub {
-  font-family: var(--font-sans);
-  font-size: clamp(1.375rem, 1.25rem + 0.5vw, 1.625rem);
-  line-height: 1.5;
+  font-size: var(--text-h2);
+  line-height: var(--text-h2--line-height);
   font-weight: 600;
   letter-spacing: 0;
 }
@@ -305,7 +333,6 @@
   }
 }
 @utility numeral {
-  font-family: var(--font-display);
   font-weight: 700;
   font-variant-numeric: tabular-nums lining-nums;
   line-height: 1;

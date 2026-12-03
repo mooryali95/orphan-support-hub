@@ -134,7 +134,7 @@ export function ImpactCard({
         ctx.roundRect(x - 200, y - 110, 400, 180, 28);
         ctx.fill();
         ctx.fillStyle = gold;
-        ctx.font = `76px Amiri, serif`;
+        ctx.font = `700 76px ${sans}`;
         ctx.fillText(val, x, y);
         ctx.fillStyle = "rgba(248,242,233,0.75)";
         ctx.font = `500 28px ${sans}`;
@@ -142,7 +142,7 @@ export function ImpactCard({
       });
 
       ctx.fillStyle = gold;
-      ctx.font = `44px Amiri, serif`;
+      ctx.font = `600 44px ${sans}`;
       ctx.fillText(c.tag, W / 2, 1000 - 40);
       ctx.fillStyle = "rgba(248,242,233,0.5)";
       ctx.font = `500 22px ${sans}`;

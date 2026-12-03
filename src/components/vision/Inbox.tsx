@@ -127,7 +127,7 @@ export function Inbox() {
     <>
       <Bell className="size-4" aria-hidden="true" />
       {unread + alerts.length > 0 && (
-        <span className="absolute -top-1 -end-1 grid min-w-5 place-items-center rounded-full bg-wine px-1 text-[10px] font-bold text-ivory tabular-nums">
+        <span className="absolute -top-1 -end-1 grid min-w-5 place-items-center rounded-full bg-wine px-1 text-caption font-bold text-ivory tabular-nums">
           {Math.min(99, unread + alerts.length)}
         </span>
       )}

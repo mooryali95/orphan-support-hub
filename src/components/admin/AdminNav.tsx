@@ -83,7 +83,7 @@ export function AdminNav<T extends string>({
           <div className="brand-rule mx-3 mb-3 h-px opacity-60" aria-hidden="true" />
           {sections.map((s) => (
             <div key={s.label} className="mb-3 last:mb-0">
-              <p className="text-muted-foreground px-3 pt-1 pb-1.5 text-[11px] font-bold tracking-wide">
+              <p className="text-muted-foreground px-3 pt-1 pb-1.5 text-caption font-bold tracking-wide">
                 {s.label}
               </p>
               <ul>

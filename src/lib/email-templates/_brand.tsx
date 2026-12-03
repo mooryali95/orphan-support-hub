@@ -218,7 +218,7 @@ const logo = {
   maxWidth: "100%",
   // يُطبَّق على النص البديل حين تُحجب الصورة.
   color: BRAND.goldSoft,
-  fontFamily: "'Amiri', 'Noto Naskh Arabic', 'Traditional Arabic', 'Times New Roman', serif",
+  fontFamily: "'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif",
   fontSize: "30px",
   fontWeight: 700 as const,
   lineHeight: "45px",

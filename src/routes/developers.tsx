@@ -231,7 +231,7 @@ function DevelopersPage() {
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-10">
         {/* عمود القراءة يبدأ من حافة الشعار نفسها (UI-13). */}
         <div className="max-w-5xl">
-          <h1 className="text-3xl font-extrabold">{t.title}</h1>
+          <h1 className="text-h1 font-bold">{t.title}</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">{t.lead(brand.name)}</p>
 
           <section className="mt-8 rounded-2xl border border-border bg-card p-5">

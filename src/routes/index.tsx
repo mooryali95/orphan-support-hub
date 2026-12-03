@@ -506,7 +506,7 @@ function HomePage() {
                 <p className="mt-2 text-sm font-medium text-muted-foreground" data-brand-owner>
                   {brand.ownerLine}
                 </p>
-                <h1 className="mx-auto mt-4 max-w-4xl text-[2rem] leading-[1.4] font-bold md:text-5xl md:leading-[1.35] lg:mx-0 lg:leading-[1.3] rtl:lg:text-[3.75rem] ltr:lg:leading-[1.2]">
+                <h1 className="mx-auto mt-4 max-w-4xl text-display font-bold lg:mx-0">
                   {c.h1a}
                   <br />
                   {c.h1b}
@@ -642,7 +642,7 @@ function HomePage() {
                 </dl>
               )}
               <p
-                className="mx-auto mt-4 max-w-2xl text-[13px] leading-6 text-foreground/80"
+                className="mx-auto mt-4 max-w-2xl text-caption leading-6 text-foreground/80"
                 data-home-proof-source
               >
                 {c.proofSource}
@@ -871,7 +871,7 @@ function HomePage() {
                   <span className={`size-2.5 rounded-full ${stage.dot}`} aria-hidden="true" />
                   <span className="text-lg font-bold">{c.crossing[i]![0]}</span>
                 </span>
-                <p className="mt-3 text-[0.9375rem] leading-8 text-muted-foreground">
+                <p className="mt-3 text-small leading-8 text-muted-foreground">
                   {c.crossing[i]![1]}
                 </p>
               </li>

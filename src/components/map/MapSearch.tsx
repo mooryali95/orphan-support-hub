@@ -59,7 +59,7 @@ export function MapSearch({
       >
         <Search className="size-4" aria-hidden="true" />
         <span className="max-sm:sr-only">{copy.open}</span>
-        <kbd className="hidden rounded border border-border px-1.5 text-[10px] text-muted-foreground md:inline">
+        <kbd className="hidden rounded border border-border px-1.5 text-caption text-muted-foreground md:inline">
           /
         </kbd>
       </button>

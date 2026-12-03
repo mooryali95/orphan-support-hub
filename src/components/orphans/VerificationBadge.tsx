@@ -95,7 +95,7 @@ export function VerificationBadge({ orphanId, draw }: { orphanId: string; draw?:
         />
         <span className="flex min-w-0 flex-col leading-tight">
           <span className="font-semibold whitespace-nowrap">{c[data.level]}</span>
-          {month && <span className="text-[0.6875rem] text-muted-foreground">{month}</span>}
+          {month && <span className="text-caption text-muted-foreground">{month}</span>}
         </span>
         <span className="sr-only">. {c.explain}</span>
       </summary>

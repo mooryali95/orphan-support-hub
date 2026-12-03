@@ -290,7 +290,7 @@ function ImpactPage() {
                     pct={(n.sim.measured / Math.max(1, n.sim.inQualification)) * 100}
                     className="mt-2 text-primary"
                   />
-                  <p className="mt-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 text-caption text-muted-foreground">
                     {c.measuredIn(num(n.code === "AL" ? state.measured : n.sim.measured))}
                     {n.code !== "AL" && ` · ${c.virtual}`}
                   </p>
@@ -349,7 +349,7 @@ function GroupCertificate({ g, title, city }: { g: GroupState; title: string; ci
       <p className="mt-4 text-xs font-semibold text-muted-foreground">{c.dist}</p>
       {([b, a] as const).map((row, i) => (
         <div key={i} className="mt-2 flex items-center gap-2">
-          <span className="w-8 text-[11px] text-muted-foreground">{i ? c.after : c.before}</span>
+          <span className="w-8 text-caption text-muted-foreground">{i ? c.after : c.before}</span>
           <div className="flex h-3 flex-1 overflow-hidden rounded-full bg-primary/5">
             {row.map((n, j) =>
               n ? (
@@ -364,7 +364,7 @@ function GroupCertificate({ g, title, city }: { g: GroupState; title: string; ci
           </div>
         </div>
       ))}
-      <ul className="mt-3 flex flex-wrap gap-3 text-[11px] text-muted-foreground">
+      <ul className="mt-3 flex flex-wrap gap-3 text-caption text-muted-foreground">
         {LEVELS.map((l) => (
           <li key={l} className="flex items-center gap-1">
             <i aria-hidden="true" className={cn("size-2 rounded-full", LEVEL_TONE[l])} />
@@ -417,7 +417,7 @@ function GrowthSheet({ child, onClose }: { child: DemoChild | null; onClose: () 
                       style={{ width: `${(s.before / 25) * 100}%` }}
                     />
                   </div>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  <p className="mt-0.5 text-caption text-muted-foreground">
                     {c.level[levelOf(s.before)]} {c.arrow} {c.level[levelOf(s.after ?? s.before)]}
                   </p>
                 </div>

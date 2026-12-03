@@ -86,7 +86,7 @@ export function LegalPage({
           </nav>
         )}
         <div className="min-w-0 max-w-3xl">
-          <h1 className="text-3xl font-extrabold">{title}</h1>
+          <h1 className="text-h1 font-bold">{title}</h1>
           <p className="text-muted-foreground mt-2 text-xs">
             {c.updated}: <time dateTime={updated}>{formatDate(updated, locale)}</time>
           </p>

@@ -1,21 +1,24 @@
 /**
- * الخطّان من أصلنا لا من Google Fonts: لا اتصال بأصلين غريبين قبل أوّل رسم،
- * ولا ورقة أنماطٍ خارجية تحجب الرسم، والملفّات ببصمةٍ في اسمها فتُخزَّن سنة.
+ * خطّ المنصّة الواحد: IBM Plex Sans Arabic (OFL) للعناوين والمتن، عربيّاً ولاتينيّاً،
+ * بأوزان 400 و600 و700 فقط (500 يقع على 400، وما فوق 500 على 600/700).
+ * من أصلنا لا من Google Fonts: لا اتصال بأصلٍ غريب قبل أوّل رسم، والملفّات ببصمة
+ * في اسمها فتُخزَّن سنة.
  *
- * وزن أميري العربي كما يخدمه Google نحو 100KB للوزن الواحد (علامات المصحف
- * وبدائلها)؛ فاقتُطع منه «الأساس» — حروف العربية اليومية وتشكيلها وأرقامها —
- * نحو 45KB. والملفّ الكامل باقٍ خلفه بمداه الأصلي: لا ينزّله المتصفّح إلا إن
- * ورد في الصفحة حرفٌ خارج الأساس (أردية مثلاً)، فلا يسقط حرفٌ إلى خطّ النظام.
+ * ملفّ «الأساس» (‎-core، نحو 20KB) حروف العربية اليومية وتشكيلها وأرقامها؛ والملفّ
+ * الكامل باقٍ خلفه بمداه الأصلي لا يُنزَّل إلا لحرفٍ خارج الأساس (أردية مثلاً).
  * عند تداخل المديين يغلب التعريف الأخير، فالأساس يُكتب بعد الكامل.
  */
-import amiri400Ar from "@/assets/fonts/amiri-400-ar.woff2?url";
-import amiri400Core from "@/assets/fonts/amiri-400-ar-core.woff2?url";
-import amiri400Lat from "@/assets/fonts/amiri-400-lat.woff2?url";
-import amiri700Ar from "@/assets/fonts/amiri-700-ar.woff2?url";
-import amiri700Core from "@/assets/fonts/amiri-700-ar-core.woff2?url";
-import amiri700Lat from "@/assets/fonts/amiri-700-lat.woff2?url";
-import readexAr from "@/assets/fonts/readex-ar.woff2?url";
-import readexLat from "@/assets/fonts/readex-lat.woff2?url";
+import plex400Ar from "@/assets/fonts/plex-400-ar.woff2?url";
+import plex400Core from "@/assets/fonts/plex-400-ar-core.woff2?url";
+import plex400Lat from "@/assets/fonts/plex-400-lat.woff2?url";
+import plex600Ar from "@/assets/fonts/plex-600-ar.woff2?url";
+import plex600Core from "@/assets/fonts/plex-600-ar-core.woff2?url";
+import plex600Lat from "@/assets/fonts/plex-600-lat.woff2?url";
+import plex700Ar from "@/assets/fonts/plex-700-ar.woff2?url";
+import plex700Core from "@/assets/fonts/plex-700-ar-core.woff2?url";
+import plex700Lat from "@/assets/fonts/plex-700-lat.woff2?url";
+
+export const FONT_FAMILY = "IBM Plex Sans Arabic";
 
 const ARABIC =
   "U+0600-06FF,U+0750-077F,U+0870-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC";
@@ -28,32 +31,36 @@ const LATIN =
 const face = (family: string, weight: string, url: string, range: string) =>
   `@font-face{font-family:"${family}";font-style:normal;font-weight:${weight};font-display:swap;src:url(${url}) format("woff2");unicode-range:${range}}`;
 
+/** بديلٌ مقيس (Arial/النظام) بمقاييس Plex فلا يقفز السطر حين يصل الخطّ. */
+const FALLBACK =
+  '@font-face{font-family:"Plex Fallback";src:local("Arial"),local("Helvetica"),local("Noto Sans Arabic"),local("Segoe UI");size-adjust:103%;ascent-override:105.3%;descent-override:40.3%;line-gap-override:0%}';
+
 /**
  * تعريفات الخطوط — تُضمَّن في <head> فلا طلب إضافي لها.
- *
- * في اللغات اليمينية تؤخذ المسافة من ملفّ الأساس العربي نفسه: وإلا نزّل المتصفّح
- * ملفّ أميري اللاتيني (20KB للوزن) لأجل المسافات بين الكلمات وحدها، وأعاد صفّ
- * العنوان عند وصوله. وفي اليسارية تبقى المسافة للّاتيني فلا يُنزَّل العربي بلا حاجة.
+ * في اليمينية تؤخذ المسافة من ملفّ الأساس العربي نفسه فلا يُنزَّل اللاتيني لأجلها.
  */
 export function fontFaceCss(dir: "rtl" | "ltr"): string {
   const core = dir === "rtl" ? `U+0020,U+00A0,${CORE_ARABIC}` : CORE_ARABIC;
-  return [
-    // ريدكس برو متغيّر الوزن: ملفّ واحد لكلّ الأوزان المستعملة.
-    face("Readex Pro", "300 700", readexAr, ARABIC),
-    face("Readex Pro", "300 700", readexLat, LATIN),
-    face("Amiri", "400", amiri400Ar, ARABIC),
-    face("Amiri", "400", amiri400Lat, LATIN),
-    face("Amiri", "400", amiri400Core, core),
-    face("Amiri", "700", amiri700Ar, ARABIC),
-    face("Amiri", "700", amiri700Lat, LATIN),
-    face("Amiri", "700", amiri700Core, core),
-  ].join("");
+  const weights: [string, string, string, string][] = [
+    ["400", plex400Ar, plex400Lat, plex400Core],
+    ["600", plex600Ar, plex600Lat, plex600Core],
+    ["700", plex700Ar, plex700Lat, plex700Core],
+  ];
+  return (
+    FALLBACK +
+    weights
+      .flatMap(([w, ar, lat, c]) => [
+        face(FONT_FAMILY, w, ar, ARABIC),
+        face(FONT_FAMILY, w, lat, LATIN),
+        face(FONT_FAMILY, w, c, core),
+      ])
+      .join("")
+  );
 }
 
 /**
- * ما يُحمَّل مسبقاً: خطّ المتن وخطّ العناوين بحروف لغة الصفحة فقط، فيُرسم أوّل
- * نصٍّ بخطّه لا ببديلٍ يتبدّل (وميضٌ وإزاحة). الباقي ينزل عند أوّل حاجة.
+ * ما يُحمَّل مسبقاً: وزن المتن ووزن العناوين بحروف لغة الصفحة فقط.
  */
 export function fontPreloads(dir: "rtl" | "ltr"): string[] {
-  return dir === "rtl" ? [readexAr, amiri700Core] : [readexLat, amiri700Lat];
+  return dir === "rtl" ? [plex400Core, plex600Core] : [plex400Lat, plex600Lat];
 }

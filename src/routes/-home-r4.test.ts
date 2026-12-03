@@ -7,7 +7,7 @@ const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 describe("home, tab bar and safeguarding copy (round 4)", () => {
   it("tab bar labels are at least 13px and the bar is separated", () => {
     const src = read("src/components/mobile/MobileTabBar.tsx");
-    expect(src).toContain("text-[13px]");
+    expect(src).toContain("text-caption");
     expect(src).not.toMatch(/py-2 text-xs/);
     expect(src).toMatch(/border-t border-border[^"]*shadow-/);
     const css = read("src/styles.css");
@@ -18,7 +18,7 @@ describe("home, tab bar and safeguarding copy (round 4)", () => {
 
   it("the trust line is 13px muted, not 12px", () => {
     const src = read("src/components/brand/TrustLine.tsx");
-    expect(src).toContain("text-[13px]");
+    expect(src).toContain("text-caption");
     expect(src).toContain("text-muted-foreground");
     expect(src).not.toMatch(/text-xs/);
   });

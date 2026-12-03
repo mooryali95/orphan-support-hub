@@ -371,9 +371,7 @@ export function TryStory({ audience }: { audience: StoryAudience | null }) {
     <div className="pb-28 sm:pb-10">
       <header className="try-rise">
         <p className="eyebrow">{t.eyebrow}</p>
-        <h1 className="mt-3 text-3xl leading-[1.35] font-bold text-balance sm:text-4xl">
-          {t.title}
-        </h1>
+        <h1 className="text-h1 mt-3 font-bold text-balance">{t.title}</h1>
         <p className="text-muted-foreground mt-2 max-w-2xl text-base leading-8 text-pretty">
           {audience ? t.audience[audience] : t.lead}
         </p>
@@ -566,7 +564,7 @@ function Stepper({
               </span>
               <span
                 className={cn(
-                  "hidden w-full truncate px-1 text-center text-[11px] leading-5 sm:block",
+                  "hidden w-full truncate px-1 text-center text-caption leading-5 sm:block",
                   current ? "text-foreground font-bold" : "text-muted-foreground",
                 )}
               >

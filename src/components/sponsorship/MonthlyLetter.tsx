@@ -96,7 +96,7 @@ export function MonthlyLetter({
           </p>
         </div>
       )}
-      <h1 className="mt-8 flex items-center gap-3 font-serif text-2xl font-extrabold text-balance">
+      <h1 className="text-h1 mt-8 flex items-center gap-3 font-serif font-bold text-balance">
         {sealed && <VerifiedSeal size="lg" label={c.seal} />}
         {c.title(label)}
       </h1>

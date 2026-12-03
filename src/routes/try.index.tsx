@@ -110,9 +110,7 @@ function TryHome() {
     <>
       <section className="try-rise text-center">
         <p className="eyebrow">{c.eyebrow}</p>
-        <h1 className="mx-auto mt-5 max-w-3xl text-4xl leading-[1.4] font-bold md:text-[3.5rem] md:leading-[1.3]">
-          {c.title}
-        </h1>
+        <h1 className="mx-auto mt-5 max-w-3xl text-display font-bold">{c.title}</h1>
         <p className="mx-auto mt-5 max-w-xl text-base leading-8 text-muted-foreground md:text-lg md:leading-9">
           {c.lead}
         </p>
@@ -149,7 +147,7 @@ function TryHome() {
             className="try-rise flex items-start gap-4 py-6 sm:px-7 sm:py-7 sm:first:ps-0 sm:last:pe-0"
             style={{ animationDelay: `${0.1 + i * 0.08}s` }}
           >
-            <span className="numeral text-[2.75rem] text-primary/30" aria-hidden="true">
+            <span className="numeral text-display text-primary/30" aria-hidden="true">
               {i + 1}
             </span>
             <span>

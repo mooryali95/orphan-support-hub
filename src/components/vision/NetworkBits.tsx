@@ -16,13 +16,13 @@ export function ModeBadge({
 }) {
   if (link)
     return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gold px-2.5 py-1 text-[11px] font-bold text-wine-deep">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gold px-2.5 py-1 text-caption font-bold text-wine-deep">
         <Radio className="size-3" aria-hidden="true" />
         {c.live}
       </span>
     );
   return (
-    <span className="shrink-0 rounded-full bg-gold-soft px-2.5 py-1 text-[11px] font-semibold text-wine-ink">
+    <span className="shrink-0 rounded-full bg-gold-soft px-2.5 py-1 text-caption font-semibold text-wine-ink">
       {sandbox ? c.sandbox : c.virtual}
     </span>
   );
@@ -35,7 +35,7 @@ export function Fig({ v, k, dark }: { v: number; k: string; dark?: boolean }) {
       <dd className={cn("font-serif text-xl tabular-nums", dark ? "text-gold" : "text-primary")}>
         {num(v)}
       </dd>
-      <dt className={cn("text-[11px]", dark ? "text-ivory/70" : "text-muted-foreground")}>{k}</dt>
+      <dt className={cn("text-caption", dark ? "text-ivory/70" : "text-muted-foreground")}>{k}</dt>
     </div>
   );
 }

@@ -71,7 +71,7 @@ export function TrySupportMap({
       <section className="try-rise">
         <p className="eyebrow">{c.eyebrow}</p>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <h1 className="text-4xl leading-[1.3] font-bold md:text-5xl">{c.title}</h1>
+          <h1 className="text-display font-bold">{c.title}</h1>
           <Link
             to="/try/impact"
             className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary underline-offset-4 hover:underline"
