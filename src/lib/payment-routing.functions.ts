@@ -220,6 +220,26 @@ export const savePaymentRoutes = createServerFn({ method: "POST" })
     }),
   );
 
+/** نسخ طرق نطاقٍ إلى دولٍ عدّة داخل المسودة: الناسخ يصير محرّراً فلا يعتمد النسخة. */
+export const copyPaymentRoutes = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        set: uuid,
+        from: z.union([z.literal("DEFAULT"), code2]),
+        to: z.array(code2).min(1).max(60),
+      })
+      .parse(input),
+  )
+  .handler(({ data, context }) =>
+    callRpc<number>(context.supabase, "admin_payment_routes_copy", {
+      _set: data.set,
+      _from: data.from,
+      _to: data.to,
+    }),
+  );
+
 const setOnly = z.object({ set: uuid });
 const withNote = z.object({ set: uuid, note: z.string().trim().max(500) });
 

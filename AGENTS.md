@@ -81,3 +81,8 @@
 
 ## WAMY sign-in
 - WAMY's platform launches users into Kahatayn with a short-lived signed token to `/api/sso/wamy` (`src/lib/sso/launch-token.ts`, `docs/wamy-sso.ar.md`): single-use `jti`, identities bound by WAMY `sub` in `sso_identities`, session handed over in the URL fragment, and no role granted by the token, so a stolen link or a reused email never yields access beyond the country team and admin roles.
+
+## Admin operations
+- Copying one scope's payment methods to several countries goes through `admin_payment_routes_copy` (draft only, audited per country as `routes_copy`, copier joins `editors` so another admin publishes); the sponsor preview has a guest or signed in switch, and guests never see manual transfer.
+- Exchange rate rows whose source starts with `seed:` are seeded examples (`seed` in `admin_fx_overview`, `splitFxRates` in `src/lib/admin-ops.ts`): they never fill the empty state or launch readiness.
+- Office reports are reviewed and published from the admin offices tab (`OfficeReportsAdmin`, lazy, `admin_office_reports` lists without body or attachments); offices still write them in `/office/$officeId`. On phones the admin area drops the public sponsor button and the sticky header (`isAdminWorkPath`).

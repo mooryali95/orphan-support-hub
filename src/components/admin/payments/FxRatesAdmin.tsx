@@ -6,6 +6,7 @@ import { PanelState } from "@/components/admin/PanelState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StateChip } from "@/components/ui/state-chip";
+import { splitFxRates } from "@/lib/admin-ops";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { formatDate } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
@@ -35,6 +36,10 @@ const COPY = defineCopy("components/admin/payments/FxRatesAdmin", {
     done: "حُفظ وسُجّل في التدقيق.",
     failed: "تعذّر الحفظ.",
     readOnly: "العرض للقراءة فقط.",
+    seedTitle: "صفوف مثالٍ زرعتها الهجرات، ليست أسعاراً حقيقية",
+    seedNote:
+      "لا تُحسب في الجاهزية ولا تُغني عن سعرٍ من مصدرٍ معلن. أضف سعراً حقيقياً للزوج نفسه فيحلّ محلّها.",
+    seedChip: "مثال مزروع",
   },
   en: {
     title: "Exchange rates for showing amounts in the supporter's currency",
@@ -59,6 +64,10 @@ const COPY = defineCopy("components/admin/payments/FxRatesAdmin", {
     done: "Saved and audited.",
     failed: "Could not save.",
     readOnly: "Read only.",
+    seedTitle: "Example rows seeded by migrations, not real rates",
+    seedNote:
+      "They do not count toward readiness and do not replace a rate from a published source. Add a real rate for the same pair to supersede one.",
+    seedChip: "Seeded example",
   },
 });
 
@@ -146,7 +155,7 @@ export default function FxRatesAdmin() {
             </Button>
           </form>
 
-          {overview.rates.length === 0 ? (
+          {splitFxRates(overview.rates).real.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border p-4" data-fx-empty>
               <p className="text-sm font-bold">{t.none}</p>
               <p className="text-muted-foreground mt-1 max-w-prose text-sm leading-6">
@@ -167,7 +176,7 @@ export default function FxRatesAdmin() {
                   </tr>
                 </thead>
                 <tbody>
-                  {overview.rates.map((r) => (
+                  {splitFxRates(overview.rates).real.map((r) => (
                     <tr key={`${r.base}${r.quote}`} className="border-border border-t">
                       <td className="p-2 font-bold" dir="ltr">
                         {r.base}/{r.quote}
@@ -187,6 +196,24 @@ export default function FxRatesAdmin() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {splitFxRates(overview.rates).seed.length > 0 && (
+            <div className="border-border bg-muted/40 rounded-2xl border p-3 text-sm" data-fx-seed>
+              <p className="font-bold">{t.seedTitle}</p>
+              <p className="text-muted-foreground mt-1 max-w-prose leading-6">{t.seedNote}</p>
+              <ul className="mt-2 space-y-1">
+                {splitFxRates(overview.rates).seed.map((r) => (
+                  <li key={`${r.base}${r.quote}`} className="flex flex-wrap items-center gap-2">
+                    <span dir="ltr" className="font-bold">
+                      {r.base}/{r.quote} {Number(r.rate)}
+                    </span>
+                    <span className="text-muted-foreground">{formatDate(r.as_of, locale)}</span>
+                    <StateChip tone="neutral">{t.seedChip}</StateChip>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 

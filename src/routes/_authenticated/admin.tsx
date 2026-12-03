@@ -63,6 +63,8 @@ import { useDemo } from "@/lib/demo-mode";
 // توجيه الدفع في قطعته: لا يزيد وزن غيره من الألسنة.
 const GuestAdminViews = lazy(() => import("@/components/admin/guest-views/GuestAdminViews"));
 const PaymentRoutingAdmin = lazy(() => import("@/components/admin/payments/PaymentRoutingAdmin"));
+// تقارير المكاتب في قطعتها: تُحمَّل حين يُفتح لسان المكاتب.
+const OfficeReportsAdmin = lazy(() => import("@/components/admin/OfficeReportsAdmin"));
 
 // التقرير الشامل في قطعته: يُحمَّل حين يُفتح، ولا يزيد وزن صفحةٍ أخرى.
 const ManagementOverview = lazy(() => import("@/components/admin/overview/ManagementOverview"));
@@ -421,6 +423,11 @@ function AdminPage() {
           {tab === "offices" && (
             <div className="mt-8">
               <OfficesAdmin />
+              <div className="mt-10">
+                <Suspense fallback={null}>
+                  <OfficeReportsAdmin />
+                </Suspense>
+              </div>
             </div>
           )}
 

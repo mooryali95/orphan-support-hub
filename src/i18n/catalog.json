@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6633,
+ "count": 6665,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1617,6 +1617,134 @@
    "kind": "text",
    "hash": "23d83ad92d23",
    "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.all": {
+   "en": "All",
+   "ar": "الكل",
+   "kind": "text",
+   "hash": "4d78e47a912e",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.attachments": {
+   "en": "{0} attachments",
+   "ar": "{0} مرفقات",
+   "kind": "template",
+   "params": 1,
+   "hash": "adc4b95ea6e5",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.back": {
+   "en": "Return to draft",
+   "ar": "أعِد مسودّة",
+   "kind": "text",
+   "hash": "6cd85bfc5193",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.done": {
+   "en": "Done",
+   "ar": "تمّ",
+   "kind": "text",
+   "hash": "9adf50d91655",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.empty": {
+   "en": "No reports with this status.",
+   "ar": "لا تقارير بهذه الحالة.",
+   "kind": "text",
+   "hash": "0c5a73ab695f",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.emptyNext": {
+   "en": "An office writes and submits its report from its portal, and it shows here for review.",
+   "ar": "يكتب المكتب تقريره من بوابته ويرفعه، فيظهر هنا للمراجعة.",
+   "kind": "text",
+   "hash": "ffd35a871ef7",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.failed": {
+   "en": "Could not complete",
+   "ar": "تعذّر التنفيذ",
+   "kind": "text",
+   "hash": "0fab1534f30f",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.filter": {
+   "en": "Status",
+   "ar": "الحالة",
+   "kind": "text",
+   "hash": "62c262327e8e",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.lead": {
+   "en": "An office submits its report from its portal; admins publish it here or return it to draft. The first published report in a country after a guest paid sends that guest the sign up reminder, with no child's name, photo or report content.",
+   "ar": "يرفع المكتب تقريره من بوابته، وتنشره الإدارة هنا أو تعيده مسودّة. أول تقريرٍ منشور في دولةٍ بعد دفع الضيف يرسل له تذكير التسجيل، دون اسم طفلٍ أو صورته أو محتوى التقرير.",
+   "kind": "text",
+   "hash": "effb3b85b468",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.notSubmitted": {
+   "en": "This report is no longer submitted. Refresh the page.",
+   "ar": "لم يعد التقرير مرفوعاً. حدّث الصفحة.",
+   "kind": "text",
+   "hash": "37c23342792f",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.openOffice": {
+   "en": "Open office portal",
+   "ar": "افتح بوابة المكتب",
+   "kind": "text",
+   "hash": "ae4e14fd54a1",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.period": {
+   "en": "Period",
+   "ar": "الفترة",
+   "kind": "text",
+   "hash": "74d0c88d3fd1",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.publish": {
+   "en": "Publish",
+   "ar": "انشر",
+   "kind": "text",
+   "hash": "2b24520fcf4b",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.status.draft": {
+   "en": "Draft",
+   "ar": "مسودّة",
+   "kind": "text",
+   "hash": "6f72db7bbccd",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.status.published": {
+   "en": "Published",
+   "ar": "منشور",
+   "kind": "text",
+   "hash": "ca034888bbd4",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.status.submitted": {
+   "en": "Submitted for review",
+   "ar": "مرفوع للمراجعة",
+   "kind": "text",
+   "hash": "4e18ff1822b6",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.title": {
+   "en": "Office reports",
+   "ar": "تقارير المكاتب",
+   "kind": "text",
+   "hash": "93ec7420f767",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.waiting": {
+   "en": "{0} guests in this country await the first report reminder",
+   "ar": "{0} من الضيوف ينتظرون تذكير أول تقرير في هذه الدولة",
+   "kind": "template",
+   "params": 1,
+   "hash": "48c937e8b9ce",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
   },
   "components/admin/PlatformHolds.action_approve_lift": {
    "en": "Lift approved",
@@ -10774,6 +10902,27 @@
    "hash": "23831ff47206",
    "file": "src/components/admin/payments/FxRatesAdmin.tsx"
   },
+  "components/admin/payments/FxRatesAdmin.seedChip": {
+   "en": "Seeded example",
+   "ar": "مثال مزروع",
+   "kind": "text",
+   "hash": "4dbf7e8958f8",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.seedNote": {
+   "en": "They do not count toward readiness and do not replace a rate from a published source. Add a real rate for the same pair to supersede one.",
+   "ar": "لا تُحسب في الجاهزية ولا تُغني عن سعرٍ من مصدرٍ معلن. أضف سعراً حقيقياً للزوج نفسه فيحلّ محلّها.",
+   "kind": "text",
+   "hash": "1f9441c935df",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.seedTitle": {
+   "en": "Example rows seeded by migrations, not real rates",
+   "ar": "صفوف مثالٍ زرعتها الهجرات، ليست أسعاراً حقيقية",
+   "kind": "text",
+   "hash": "62d01b070008",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
   "components/admin/payments/FxRatesAdmin.source": {
    "en": "Source",
    "ar": "المصدر",
@@ -10893,6 +11042,27 @@
    "hash": "550cc7896881",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
+  "components/admin/payments/PaymentRoutingAdmin.asAccount": {
+   "en": "Signed in supporter",
+   "ar": "كافل مسجّل",
+   "kind": "text",
+   "hash": "5c6dc7d4379a",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.asGuest": {
+   "en": "Guest without an account",
+   "ar": "ضيف بلا حساب",
+   "kind": "text",
+   "hash": "e4f762d70b53",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.audience": {
+   "en": "Who pays",
+   "ar": "من يدفع",
+   "kind": "text",
+   "hash": "98bf6394d28e",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
   "components/admin/payments/PaymentRoutingAdmin.audit": {
    "en": "Settings log",
    "ar": "سجلّ الإعدادات",
@@ -10905,6 +11075,43 @@
    "ar": "الأنسب لبلدك",
    "kind": "text",
    "hash": "73bcd59f41d0",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.copy": {
+   "en": "Copy",
+   "ar": "انسخ",
+   "kind": "text",
+   "hash": "7945f77b822c",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.copyBad": {
+   "en": "Invalid codes, or the same scope: {0}",
+   "ar": "رموزٌ غير صالحة أو هي النطاق نفسه: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "4e3f18d03323",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.copyConfirm": {
+   "en": "This replaces the methods of {0} countries in the draft. Continue?",
+   "ar": "ستُستبدل طرق {0} من الدول في المسودة. أتابع؟",
+   "kind": "template",
+   "params": 1,
+   "hash": "6892569422ff",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.copyHint": {
+   "en": "Country codes separated by commas, like LK, PK, TH. Each one's methods are replaced in the draft, and another admin approves the version.",
+   "ar": "رموز الدول مفصولةً بفاصلة، مثل LK, PK, TH. تُستبدل طرق كل دولةٍ منها في المسودة، ويعتمد النسخة مشرفٌ آخر.",
+   "kind": "text",
+   "hash": "c898e8e0a660",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.copyTo": {
+   "en": "Copy this scope's methods to countries",
+   "ar": "انسخ طرق هذا النطاق إلى دول",
+   "kind": "text",
+   "hash": "63c0553819d2",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
   "components/admin/payments/PaymentRoutingAdmin.currency": {
@@ -10985,11 +11192,25 @@
    "hash": "19e13e268d7c",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
+  "components/admin/payments/PaymentRoutingAdmin.error.bad_targets": {
+   "en": "Invalid country list: two letter codes other than this scope.",
+   "ar": "قائمة الدول غير صالحة: رموزٌ من حرفين غير النطاق نفسه.",
+   "kind": "text",
+   "hash": "dd69c0d2af53",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
   "components/admin/payments/PaymentRoutingAdmin.error.default_required": {
    "en": "The default needs an enabled method.",
    "ar": "القاعدة العامّة تحتاج طريقة مفعّلة.",
    "kind": "text",
    "hash": "a5a11e11d112",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.empty_source": {
+   "en": "This scope has no saved methods to copy. Save it first.",
+   "ar": "لا طرق محفوظة في هذا النطاق لتُنسخ. احفظه أولاً.",
+   "kind": "text",
+   "hash": "23373a4f445c",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
   "components/admin/payments/PaymentRoutingAdmin.error.not_draft": {
@@ -11053,6 +11274,13 @@
    "ar": "تعذّر الحفظ",
    "kind": "text",
    "hash": "a0ba11478e8d",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.guestNote": {
+   "en": "A guest never sees manual transfer, and pays one time except for a monthly child sponsorship.",
+   "ar": "الضيف لا يرى التحويل اليدوي أبداً، ويدفع مرّةً واحدة إلا في الكفالة الشهرية لطفل.",
+   "kind": "text",
+   "hash": "c3bf154ac3c6",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
   "components/admin/payments/PaymentRoutingAdmin.inherits": {

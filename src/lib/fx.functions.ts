@@ -34,6 +34,8 @@ export type AdminFxRate = {
   updated_at: string;
   updated_by: string | null;
   fresh: boolean;
+  /** صفٌّ زرعته الهجرات مثالاً (مصدره seed:)، لا يُحسب سعراً حقيقياً. */
+  seed?: boolean;
 };
 export type AdminFxOverview = { max_age_days: number; rates: AdminFxRate[] };
 

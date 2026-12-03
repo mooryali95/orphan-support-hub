@@ -15,7 +15,7 @@ import { ThemeSwitch } from "@/components/kit/ThemeSwitch";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { SkipLink } from "@/components/kit/SkipLink";
 import { isTrialPath } from "@/lib/trial-gate";
-import { showsTabBar } from "@/lib/mobile-tabs";
+import { isAdminWorkPath, showsTabBar } from "@/lib/mobile-tabs";
 import { useTrialHeader } from "@/lib/trial-slots";
 
 // three doors for a donor: whom, how to give, how it works. Home is the lockup; the trait model
@@ -61,6 +61,7 @@ export function SiteHeader() {
   const slots = useTrialHeader();
   const trial = isTrialPath(pathname) ? slots : null;
   const tabBar = showsTabBar(pathname);
+  const adminWork = isAdminWorkPath(pathname);
   // ارتفاع الرأس الملتصق الفعلي (يزيد بشريط الدفع المنتظر أو القائمة المفتوحة) في `--header-h`:
   // يلتصق تحته ما يلتصق (ألسنة الرؤية)، ومنه `scroll-padding-top` فلا يختفي العنصر المركَّز تحته.
   const ref = useRef<HTMLElement>(null);
@@ -82,7 +83,11 @@ export function SiteHeader() {
     <>
       <header
         ref={ref}
-        className="sticky top-0 z-50 bg-background/85 backdrop-blur print:hidden"
+        className={cn(
+          "sticky top-0 z-50 bg-background/85 backdrop-blur print:hidden",
+          // لوحة الإدارة على الهاتف: الرأس يمرّ مع الصفحة ولا يطفو فوق جداولها.
+          adminWork && "max-sm:static max-sm:backdrop-blur-none",
+        )}
         style={{ viewTransitionName: "site-header" }}
       >
         {/* رابط التخطّي أول ما يبلغه التبويب: يقفز بمستخدم لوحة المفاتيح فوق التنقّل. */}
@@ -138,7 +143,7 @@ export function SiteHeader() {
                   <Link to="/workspaces">{c.portals}</Link>
                 </Button>
                 {/* the way to give stays in reach after signing in */}
-                <Button asChild className="max-sm:px-3">
+                <Button asChild className={cn("max-sm:px-3", adminWork && "max-sm:hidden")}>
                   <Link to={sponsorEntry()}>{c.sponsor}</Link>
                 </Button>
               </>

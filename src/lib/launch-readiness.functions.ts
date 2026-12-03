@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { splitFxRates } from "@/lib/admin-ops";
 import type { LaunchRow } from "@/lib/launch-readiness";
 import type { HoldOverview } from "@/lib/platform-holds";
 
@@ -35,10 +36,9 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
     };
     const [pay, fx, focus, holds] = await Promise.all([
       callRpc<Overview>(context.supabase, "admin_payment_overview"),
-      callRpc<{ rates: { base: string; quote: string; fresh: boolean }[] }>(
-        context.supabase,
-        "admin_fx_overview",
-      ),
+      callRpc<{
+        rates: { base: string; quote: string; fresh: boolean; source: string; seed?: boolean }[];
+      }>(context.supabase, "admin_fx_overview"),
       db.from("countries").select("code").eq("live_focus", true),
       callRpc<HoldOverview>(context.supabase, "admin_hold_overview"),
     ]);
@@ -70,7 +70,8 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
         providers,
         routes: pay.ok ? (pay.data.published?.routes ?? []) : null,
         focus: focus.error ? null : ((focus.data ?? []) as { code: string }[]).map((c) => c.code),
-        fx: fx.ok ? fx.data.rates : null,
+        // صفّ المثال المزروع (seed:) لا يُحسب سعراً حقيقياً.
+        fx: fx.ok ? splitFxRates(fx.data.rates).real : null,
         localCurrencyOf,
         paymentsOnHold: typeof s?.payments_on_hold === "boolean" ? s.payments_on_hold : null,
         emailOnHold: typeof s?.email_on_hold === "boolean" ? s.email_on_hold : null,
