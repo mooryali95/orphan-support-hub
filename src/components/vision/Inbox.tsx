@@ -4,9 +4,8 @@
  * مجموعاته، وصاحب القرار القرارات والقياسات والإنذارات. وما لم يُقرأ يُعدّ.
  */
 import { Bell, TriangleAlert } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { type Persona, useEventText, usePlace, useVision } from "@/components/vision/VisionStore";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
@@ -76,6 +75,14 @@ export function relevantFor(s: VisionState, p: Persona | null): VisionEvent[] {
 
 const SEEN = "vision-inbox-seen:v1";
 
+// النافذة المنبثقة (Radix وتموضعها) تُحمَّل عند أوّل لمسٍ للجرس، فلا تثقل كلّ صفحات الرؤية
+// (ميزانية الحجم في e2e-vision). قبلها الجرس زرٌّ عاديّ بالشكل نفسه.
+const loadPopover = () => import("@/components/vision/InboxPopover");
+const InboxPopover = lazy(loadPopover);
+
+const BELL =
+  "relative grid size-11 shrink-0 place-items-center rounded-full border border-wine/20 bg-white text-wine transition-[background-color,scale] hover:bg-wine/5 active:scale-[0.94]";
+
 export function Inbox() {
   const c = useCopy(COPY);
   const text = useEventText();
@@ -89,6 +96,7 @@ export function Inbox() {
     [state, persona],
   );
   const [seen, setSeen] = useState<Record<string, string>>({});
+  const [armed, setArmed] = useState(false);
   useEffect(() => {
     try {
       setSeen(JSON.parse(sessionStorage.getItem(SEEN) ?? "{}") as Record<string, string>);
@@ -114,23 +122,36 @@ export function Inbox() {
       minute: "2-digit",
     }).format(t);
 
+  const label = unread ? `${c.open}: ${c.unread(unread)}` : c.open;
+  const bell = (
+    <>
+      <Bell className="size-4" aria-hidden="true" />
+      {unread + alerts.length > 0 && (
+        <span className="absolute -top-1 -end-1 grid min-w-5 place-items-center rounded-full bg-wine px-1 text-[10px] font-bold text-ivory tabular-nums">
+          {Math.min(99, unread + alerts.length)}
+        </span>
+      )}
+    </>
+  );
+  const plain = (
+    <button
+      type="button"
+      aria-label={label}
+      aria-haspopup="dialog"
+      aria-expanded={false}
+      className={BELL}
+      onPointerEnter={() => void loadPopover()}
+      onFocus={() => void loadPopover()}
+      onClick={() => setArmed(true)}
+    >
+      {bell}
+    </button>
+  );
+  if (!armed) return plain;
+
   return (
-    <Popover onOpenChange={(o) => !o && markRead()}>
-      <PopoverTrigger
-        aria-label={unread ? `${c.open}: ${c.unread(unread)}` : c.open}
-        className="relative grid size-11 shrink-0 place-items-center rounded-full border border-wine/20 bg-white text-wine transition-[background-color,scale] hover:bg-wine/5 active:scale-[0.94]"
-      >
-        <Bell className="size-4" aria-hidden="true" />
-        {unread + alerts.length > 0 && (
-          <span className="absolute -top-1 -end-1 grid min-w-5 place-items-center rounded-full bg-wine px-1 text-[10px] font-bold text-ivory tabular-nums">
-            {Math.min(99, unread + alerts.length)}
-          </span>
-        )}
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        className="theme-light w-[min(92vw,24rem)] bg-white p-0 text-foreground"
-      >
+    <Suspense fallback={plain}>
+      <InboxPopover label={label} className={BELL} trigger={bell} onClose={markRead}>
         <div className="flex items-center justify-between gap-2 border-b border-wine/10 px-4 py-3">
           <p className="text-sm font-bold text-wine">{c.h[persona?.role ?? "all"]}</p>
           {unread > 0 && (
@@ -178,7 +199,7 @@ export function Inbox() {
             </li>
           ))}
         </ol>
-      </PopoverContent>
-    </Popover>
+      </InboxPopover>
+    </Suspense>
   );
 }

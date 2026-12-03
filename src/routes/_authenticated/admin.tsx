@@ -69,6 +69,8 @@ const TicketQueue = lazy(() => import("@/components/admin/contact-center/TicketQ
 const SegmentBuilder = lazy(() => import("@/components/admin/contact-center/SegmentBuilder"));
 const CampaignTemplates = lazy(() => import("@/components/admin/contact-center/CampaignTemplates"));
 const CampaignManager = lazy(() => import("@/components/admin/contact-center/CampaignManager"));
+const JourneyManager = lazy(() => import("@/components/admin/contact-center/JourneyManager"));
+const CommsAnalytics = lazy(() => import("@/components/admin/contact-center/CommsAnalytics"));
 const EmailAuthChecks = lazy(() => import("@/components/admin/contact-center/EmailAuthChecks"));
 const OfficeReportsAdmin = lazy(() => import("@/components/admin/OfficeReportsAdmin"));
 
@@ -470,6 +472,12 @@ function AdminPage() {
               </div>
               <div className="mt-8">
                 <CampaignManager />
+              </div>
+              <div className="mt-8">
+                <JourneyManager />
+              </div>
+              <div className="mt-8">
+                <CommsAnalytics />
               </div>
             </Suspense>
           )}

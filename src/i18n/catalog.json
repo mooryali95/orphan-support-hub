@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7113,
+ "count": 7244,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1519,6 +1519,34 @@
    "hash": "48b3dad7ec52",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
+  "components/admin/LaunchReadiness.comms_captcha_secret": {
+   "en": "Captcha secret for the contact form",
+   "ar": "سرّ captcha لنموذج التواصل",
+   "kind": "text",
+   "hash": "a7403b727aa6",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.comms_captcha_site_key": {
+   "en": "Captcha site key for the contact form",
+   "ar": "مفتاح موقع captcha لنموذج التواصل",
+   "kind": "text",
+   "hash": "3820083bc64e",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.comms_inbound_secret": {
+   "en": "Signing secret for inbound mail",
+   "ar": "سرّ توقيع البريد الوارد",
+   "kind": "text",
+   "hash": "3fb7454ef595",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.comms_reply_address": {
+   "en": "Reply address for messages",
+   "ar": "عنوان الرد على الرسائل",
+   "kind": "text",
+   "hash": "6813d7a1ff23",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
   "components/admin/LaunchReadiness.denied": {
    "en": "This page is for administrators only.",
    "ar": "هذه الصفحة للإدارة وحدها.",
@@ -1629,6 +1657,13 @@
    "ar": "مفاتيح مزوّدي الدفع",
    "kind": "text",
    "hash": "8c026ff8d6b6",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.safeguarding_officer": {
+   "en": "An active safeguarding officer on the platform",
+   "ar": "مسؤول حمايةٍ فعّال في المنصّة",
+   "kind": "text",
+   "hash": "281d7c26037a",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.step": {
@@ -3634,6 +3669,13 @@
    "hash": "9a277d12c63e",
    "file": "src/components/admin/contact-center/CampaignManager.tsx"
   },
+  "components/admin/contact-center/CampaignManager.reasons.sample": {
+   "en": "Trial or sample contact",
+   "ar": "جهة تجربة أو عيّنة",
+   "kind": "text",
+   "hash": "4f770e9598c1",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
   "components/admin/contact-center/CampaignManager.reasons.suppressed": {
    "en": "Permanent stop",
    "ar": "إيقاف دائم",
@@ -4271,6 +4313,345 @@
    "hash": "1af342c9cd40",
    "file": "src/components/admin/contact-center/CampaignTemplates.tsx"
   },
+  "components/admin/contact-center/CommsAnalytics.amount": {
+   "en": "Amount",
+   "ar": "المبلغ",
+   "kind": "text",
+   "hash": "550cc7896881",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.avgReply": {
+   "en": "Average first reply (minutes)",
+   "ar": "متوسط أول رد (دقائق)",
+   "kind": "text",
+   "hash": "dcda3d688598",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.check": {
+   "en": "Check",
+   "ar": "الفحص",
+   "kind": "text",
+   "hash": "7e5c4d4fdc4b",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.checks.bodies_past_retention": {
+   "en": "Texts past their retention period",
+   "ar": "نصوص تجاوزت مدة الاحتفاظ",
+   "kind": "text",
+   "hash": "f2f4785be29e",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.checks.contacts_without_country": {
+   "en": "Contacts without a country",
+   "ar": "جهات بلا بلد",
+   "kind": "text",
+   "hash": "100321037b35",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.checks.email_collisions_30d": {
+   "en": "Email collisions in 30 days",
+   "ar": "تعارض بريد في 30 يوماً",
+   "kind": "text",
+   "hash": "9af7746d7d17",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.checks.members_without_confirmed_email": {
+   "en": "Members without a confirmed email",
+   "ar": "أعضاء بلا بريد مؤكَّد",
+   "kind": "text",
+   "hash": "930fcb854f87",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.checks.open_tickets_over_30d": {
+   "en": "Tickets open for over 30 days",
+   "ar": "تذاكر مفتوحة منذ أكثر من 30 يوماً",
+   "kind": "text",
+   "hash": "ce1f6b1d5070",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.checks.paid_guests_unlinked": {
+   "en": "Guest payments not linked to a contact",
+   "ar": "دفعات ضيوف غير مربوطة بجهة",
+   "kind": "text",
+   "hash": "b06f487e8af2",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.cohorts": {
+   "en": "Cohorts: sponsorships by start month",
+   "ar": "الأفواج: الكفالات حسب شهر البدء",
+   "kind": "text",
+   "hash": "12ef494b5d2c",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.count": {
+   "en": "Count",
+   "ar": "العدد",
+   "kind": "text",
+   "hash": "5f80403ca27c",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.country": {
+   "en": "Country (two letters, empty for all, admins only)",
+   "ar": "البلد (حرفان، فارغ للكل للمدير)",
+   "kind": "text",
+   "hash": "af42667afe3d",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.currency": {
+   "en": "Currency",
+   "ar": "العملة",
+   "kind": "text",
+   "hash": "da372b886205",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.days": {
+   "en": "{0} days",
+   "ar": "{0} يوماً",
+   "kind": "template",
+   "params": 1,
+   "hash": "dee9f1101c84",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.donors": {
+   "en": "Supporters",
+   "ar": "الداعمون",
+   "kind": "text",
+   "hash": "52d349031758",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.failed": {
+   "en": "The request failed.",
+   "ar": "تعذّر الطلب.",
+   "kind": "text",
+   "hash": "fbc935b4b535",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.forbidden": {
+   "en": "Your role cannot read this scope.",
+   "ar": "دورك لا يسمح بقراءة هذا النطاق.",
+   "kind": "text",
+   "hash": "c3ed64dcbf76",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.gifts": {
+   "en": "Giving per currency",
+   "ar": "العطاء لكل عملة",
+   "kind": "text",
+   "hash": "d22ec8bd5978",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.invalid": {
+   "en": "Enter a two letter country code or leave it empty.",
+   "ar": "اكتب رمز بلد من حرفين أو اتركه فارغاً.",
+   "kind": "text",
+   "hash": "6788c6fc6da9",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.kept": {
+   "en": "Still active after {0} months",
+   "ar": "باقية بعد {0} شهر",
+   "kind": "template",
+   "params": 1,
+   "hash": "64b4b08bc3d3",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.lead": {
+   "en": "Aggregated counts only from the daily rollup, with no names and no children. Any count from 1 to 4 shows as “under 5” for country teams. Amounts are per currency, never converted.",
+   "ar": "أعداد مجمّعة فقط من التجميع اليومي، بلا أسماء ولا أطفال. كل عدد من 1 إلى 4 يظهر «أقل من 5» لفرق الدول. المبالغ لكل عملة على حدة، دون تحويل.",
+   "kind": "text",
+   "hash": "77f286a2fbb8",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.ltv": {
+   "en": "Lifetime value (net of refunds)",
+   "ar": "القيمة الدائمة (صافي بعد الاسترداد)",
+   "kind": "text",
+   "hash": "4a96ea56dfeb",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.metric": {
+   "en": "Metric",
+   "ar": "المقياس",
+   "kind": "text",
+   "hash": "0b6d6281b607",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.metrics.contacts_new": {
+   "en": "New contacts",
+   "ar": "جهات جديدة",
+   "kind": "text",
+   "hash": "51674045a92d",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.metrics.first_responses": {
+   "en": "First replies",
+   "ar": "أول ردود",
+   "kind": "text",
+   "hash": "26034e19a08e",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.metrics.guests_claimed": {
+   "en": "Guest supports claimed",
+   "ar": "دعم ضيوف رُبط بحساب",
+   "kind": "text",
+   "hash": "7524a552a40e",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.metrics.guests_paid": {
+   "en": "Guest payments",
+   "ar": "دفعات ضيوف",
+   "kind": "text",
+   "hash": "58addac223ef",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.metrics.messages_in": {
+   "en": "Inbound messages",
+   "ar": "رسائل واردة",
+   "kind": "text",
+   "hash": "af813e97ae85",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.metrics.messages_out": {
+   "en": "Outbound messages",
+   "ar": "رسائل صادرة",
+   "kind": "text",
+   "hash": "1e8483161830",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.metrics.sponsorships_ended": {
+   "en": "Sponsorships ended",
+   "ar": "كفالات انتهت",
+   "kind": "text",
+   "hash": "442962979c31",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.metrics.sponsorships_started": {
+   "en": "Sponsorships started",
+   "ar": "كفالات بدأت",
+   "kind": "text",
+   "hash": "8c33fd25e200",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.metrics.tickets_opened": {
+   "en": "Tickets opened",
+   "ar": "تذاكر فُتحت",
+   "kind": "text",
+   "hash": "827e7d0aee83",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.metrics.tickets_resolved": {
+   "en": "Tickets resolved",
+   "ar": "تذاكر حُلّت",
+   "kind": "text",
+   "hash": "60c842de7505",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.month": {
+   "en": "Month",
+   "ar": "الشهر",
+   "kind": "text",
+   "hash": "19993f359a79",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.never": {
+   "en": "Not rolled up yet; the reconcile run does it.",
+   "ar": "لم يُجمع بعد؛ يجمعه تشغيل المطابقة.",
+   "kind": "text",
+   "hash": "811b67144567",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.none": {
+   "en": "Nothing.",
+   "ar": "لا شيء.",
+   "kind": "text",
+   "hash": "254d605393c3",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.pending": {
+   "en": "Not yet",
+   "ar": "لم يحن",
+   "kind": "text",
+   "hash": "a5143fd37c63",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.perDonor": {
+   "en": "Per supporter",
+   "ar": "لكل داعم",
+   "kind": "text",
+   "hash": "4dba46a9bdbc",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.period": {
+   "en": "Period",
+   "ar": "الفترة",
+   "kind": "text",
+   "hash": "74d0c88d3fd1",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.quality": {
+   "en": "Data quality",
+   "ar": "جودة البيانات",
+   "kind": "text",
+   "hash": "a021eccb3f8b",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.rolled": {
+   "en": "Last rollup: {0}",
+   "ar": "آخر تجميع: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "4a67ca26e9e5",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.show": {
+   "en": "Show",
+   "ar": "اعرض",
+   "kind": "text",
+   "hash": "3c9aafce15df",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.size": {
+   "en": "Started",
+   "ar": "بدأت",
+   "kind": "text",
+   "hash": "7709001b27a1",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.small": {
+   "en": "Under 5",
+   "ar": "أقل من 5",
+   "kind": "text",
+   "hash": "0a9376b8d02c",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.title": {
+   "en": "Contact analytics",
+   "ar": "تحليلات التواصل",
+   "kind": "text",
+   "hash": "0cd8cbf78165",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.total": {
+   "en": "Total",
+   "ar": "المجموع",
+   "kind": "text",
+   "hash": "07c4cce67f21",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.totals": {
+   "en": "Totals",
+   "ar": "المجاميع",
+   "kind": "text",
+   "hash": "dc2ae088e161",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.value": {
+   "en": "Count",
+   "ar": "العدد",
+   "kind": "text",
+   "hash": "5f80403ca27c",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
   "components/admin/contact-center/ContactCenter.addNote": {
    "en": "Add note",
    "ar": "أضف الملاحظة",
@@ -4617,6 +4998,148 @@
    "hash": "fa3ec97bea5f",
    "file": "src/components/admin/contact-center/ContactTickets.tsx"
   },
+  "components/admin/contact-center/DataRights.confirm": {
+   "en": "I understand erasure is final",
+   "ar": "أفهم أن المحو نهائي",
+   "kind": "text",
+   "hash": "07e8195f7ca4",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.erase": {
+   "en": "Erase identity",
+   "ar": "امحُ الهوية",
+   "kind": "text",
+   "hash": "f6607975a9dd",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.eraseLead": {
+   "en": "Erasure cannot be undone. Financial records keep their amounts, dates and receipt numbers; the email, lead address, message texts and notes are removed, and a permanent stop is added so the contact never receives another message, including new receipts.",
+   "ar": "المحو لا يُتراجع عنه. تبقى السجلات المالية بمبالغها وتواريخها وأرقام إيصالاتها، ويزول البريد وعنوان المهتم ونصوص الرسائل والملاحظات، ويُضاف إيقاف دائم فلا تصل الجهة أي رسالة بعدها، ولا إيصال جديد.",
+   "kind": "text",
+   "hash": "365de69ec601",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.erased": {
+   "en": "Identity erased. {0} address(es) permanently stopped.",
+   "ar": "مُحيت الهوية. {0} عنوان أُوقف نهائياً.",
+   "kind": "template",
+   "params": 1,
+   "hash": "6e3ff6809c5b",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.errors.already_erased": {
+   "en": "This contact was already erased.",
+   "ar": "مُحيت هذه الجهة من قبل.",
+   "kind": "text",
+   "hash": "c92444efc161",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.errors.bad_country": {
+   "en": "The request failed.",
+   "ar": "تعذّر الطلب.",
+   "kind": "text",
+   "hash": "fbc935b4b535",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.errors.confirm_required": {
+   "en": "Confirm that erasure is final.",
+   "ar": "أكّد أن المحو نهائي.",
+   "kind": "text",
+   "hash": "1fcec8f94e4c",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.errors.failed": {
+   "en": "The request failed.",
+   "ar": "تعذّر الطلب.",
+   "kind": "text",
+   "hash": "fbc935b4b535",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.errors.forbidden": {
+   "en": "Export and erasure are for admins only.",
+   "ar": "التصدير والمحو للمدير وحده.",
+   "kind": "text",
+   "hash": "bd247c392315",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.errors.not_found": {
+   "en": "Not found.",
+   "ar": "غير موجود.",
+   "kind": "text",
+   "hash": "8cbfc6c22876",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.errors.reason_required": {
+   "en": "Write a clear reason.",
+   "ar": "اكتب سبباً واضحاً.",
+   "kind": "text",
+   "hash": "448fa118c1f1",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.errors.staff_account": {
+   "en": "An admin or country team account cannot be erased here.",
+   "ar": "حساب إدارة أو فريق دولة لا يُمحى من هنا.",
+   "kind": "text",
+   "hash": "6afc0e2abc73",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.export": {
+   "en": "Export data",
+   "ar": "صدّر البيانات",
+   "kind": "text",
+   "hash": "650aa0f85368",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.exported": {
+   "en": "The export downloaded and the request was recorded.",
+   "ar": "نُزّل ملف التصدير وسُجّل الطلب.",
+   "kind": "text",
+   "hash": "9fae32e65915",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.history": {
+   "en": "Earlier requests",
+   "ar": "الطلبات السابقة",
+   "kind": "text",
+   "hash": "64d0cc9bb637",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.kinds.erasure": {
+   "en": "Erasure",
+   "ar": "محو",
+   "kind": "text",
+   "hash": "0ca1ae66e3fe",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.kinds.export": {
+   "en": "Export",
+   "ar": "تصدير",
+   "kind": "text",
+   "hash": "c85700290141",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.lead": {
+   "en": "Admins only, with a written reason recorded in the audit log. The export is a JSON file with what belongs to the contact: consents, messages, tickets and payments, with no child name, photo or id and no internal note, and the email masked. Deliver it to the owner's confirmed address.",
+   "ar": "للمدير وحده، بسبب مكتوب يُسجَّل في التدقيق. التصدير ملف JSON بما يخص الجهة: الموافقات والرسائل والتذاكر والدفعات، بلا اسم طفل ولا صورته ولا معرّفه ولا ملاحظة داخلية، والبريد مقنّع. سلّمه إلى العنوان المؤكَّد لصاحبه.",
+   "kind": "text",
+   "hash": "53f10e80d7e6",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.reason": {
+   "en": "Reason (at least {0} characters), such as the request reference",
+   "ar": "السبب ({0} أحرف على الأقل)، مثل مرجع الطلب",
+   "kind": "template",
+   "params": 1,
+   "hash": "9f2f28103d0a",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
+  "components/admin/contact-center/DataRights.title": {
+   "en": "Data subject rights",
+   "ar": "حقوق صاحب البيانات",
+   "kind": "text",
+   "hash": "575e559e258a",
+   "file": "src/components/admin/contact-center/DataRights.tsx"
+  },
   "components/admin/contact-center/EmailAuthChecks.confirm": {
    "en": "Confirm",
    "ar": "أكّد",
@@ -4700,6 +5223,405 @@
    "kind": "text",
    "hash": "882896339831",
    "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.add": {
+   "en": "New journey",
+   "ar": "رحلة جديدة",
+   "kind": "text",
+   "hash": "fed3c99119f9",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.addStep": {
+   "en": "Add step",
+   "ar": "أضف خطوة",
+   "kind": "text",
+   "hash": "d3fd832fcda5",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.approve": {
+   "en": "Approve",
+   "ar": "اعتمد",
+   "kind": "text",
+   "hash": "2db52612c0be",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.approved": {
+   "en": "Approved.",
+   "ar": "اعتُمدت.",
+   "kind": "text",
+   "hash": "ed9d046885ad",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.at": {
+   "en": "at hour",
+   "ar": "عند الساعة",
+   "kind": "text",
+   "hash": "2fe224f9c162",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.cancel": {
+   "en": "Cancel",
+   "ar": "إلغاء",
+   "kind": "text",
+   "hash": "7301561fa6d4",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.counts": {
+   "en": "active {a} · completed {c} · exited {x}",
+   "ar": "نشطة {a} · مكتملة {c} · خرجت {x}",
+   "kind": "text",
+   "hash": "70910b06a486",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.edit": {
+   "en": "Edit",
+   "ar": "عدّل",
+   "kind": "text",
+   "hash": "1be37def8429",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.editWarn": {
+   "en": "This journey is approved. Saving voids the approval and opens a new version that needs approval again.",
+   "ar": "هذه الرحلة معتمدة. الحفظ يبطل اعتمادها ويفتح نسخة جديدة تحتاج اعتماداً من جديد.",
+   "kind": "text",
+   "hash": "9f398ae7d22d",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.editedByYou": {
+   "en": "You edited or submitted this journey, so another admin approves it.",
+   "ar": "حرّرت هذه الرحلة أو أرسلتها، فيعتمدها مدير آخر.",
+   "kind": "text",
+   "hash": "966fbbac0092",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.bad_key": {
+   "en": "Check the key.",
+   "ar": "راجع المفتاح.",
+   "kind": "text",
+   "hash": "b0b79416feff",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.bad_state": {
+   "en": "The journey state changed. Refresh the list.",
+   "ar": "حالة الرحلة تغيّرت. حدّث القائمة.",
+   "kind": "text",
+   "hash": "0a238f38ab66",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.bad_steps": {
+   "en": "Check the steps: one to five, with different keys, and a wait in hours up to 2160.",
+   "ar": "راجع الخطوات: من خطوة إلى خمس، بمفاتيح مختلفة، ومهلة بالساعات حتى 2160.",
+   "kind": "text",
+   "hash": "17283ef32b62",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.bad_text": {
+   "en": "Check both names.",
+   "ar": "راجع الاسمين.",
+   "kind": "text",
+   "hash": "073e8226bfb4",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.bad_trigger": {
+   "en": "This event is not available.",
+   "ar": "هذا الحدث غير متاح.",
+   "kind": "text",
+   "hash": "5eb4abb0c160",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.ethics_ack_required": {
+   "en": "Confirm the ethics review first.",
+   "ar": "أقرّ بالمراجعة الأخلاقية أولاً.",
+   "kind": "text",
+   "hash": "b32ecbebd75d",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.failed": {
+   "en": "The request failed.",
+   "ar": "تعذّر الطلب.",
+   "kind": "text",
+   "hash": "fbc935b4b535",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.forbidden": {
+   "en": "Journeys are for admins only.",
+   "ar": "الرحلات للمدير وحده.",
+   "kind": "text",
+   "hash": "eff7694a1669",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.four_eyes": {
+   "en": "Whoever wrote or submitted any version cannot approve it.",
+   "ar": "من كتب أي نسخة أو أرسلها لا يعتمدها.",
+   "kind": "text",
+   "hash": "98c693712056",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.not_found": {
+   "en": "Not found.",
+   "ar": "غير موجودة.",
+   "kind": "text",
+   "hash": "5148be0da1c1",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.note_required": {
+   "en": "Write a return note.",
+   "ar": "اكتب ملاحظة الإعادة.",
+   "kind": "text",
+   "hash": "5a0f6a22b99f",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.stale": {
+   "en": "The content changed after you saw it. Refresh and review again.",
+   "ar": "تغيّر المحتوى بعد أن رأيته. حدّث القائمة وراجعه من جديد.",
+   "kind": "text",
+   "hash": "ad9580755a91",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.system_journey": {
+   "en": "This is a system journey and is not edited.",
+   "ar": "هذه رحلة نظام ولا تُحرَّر.",
+   "kind": "text",
+   "hash": "14ce2e85d4b4",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.template_not_approved": {
+   "en": "A step template is not approved now.",
+   "ar": "قالب خطوة غير معتمد الآن.",
+   "kind": "text",
+   "hash": "824dc2caa3e5",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.template_purpose": {
+   "en": "The template purpose differs from the journey purpose.",
+   "ar": "غرض القالب يختلف عن غرض الرحلة.",
+   "kind": "text",
+   "hash": "701b20aaa7f9",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.template_vars": {
+   "en": "A step template uses a variable other than countryName.",
+   "ar": "قالب الخطوة يستعمل متغيراً غير countryName.",
+   "kind": "text",
+   "hash": "18e75b7e1cb4",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.ethics": {
+   "en": "I reviewed this journey for ethics: its rhythm does not pressure, every step uses an approved template, and it is honest about impact.",
+   "ar": "راجعت الرحلة مراجعة أخلاقية: إيقاعها لا يضغط، وكل خطوة بقالب معتمد، وصدق في الأثر.",
+   "kind": "text",
+   "hash": "43e3262145dd",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.key": {
+   "en": "Key (lower case Latin letters, digits and _)",
+   "ar": "المفتاح (حروف لاتينية صغيرة وأرقام و _)",
+   "kind": "text",
+   "hash": "37ffce415457",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.lead": {
+   "en": "A journey is a set of steps that starts with an event and moves with time for each contact. It runs with reconcile, and every step passes the same gate, so the hold, stops, consent and caps apply. One admin writes it and another admin who wrote no version of it and did not submit it approves it. The two system journeys carry the guest reminders and the second notice after a child leaves with the same behavior, and are not edited here.",
+   "ar": "الرحلة خطوات تبدأ بحدث وتمشي مع الوقت لكل جهة. تعمل مع المطابقة، وكل خطوة تمرّ بالبوابة نفسها فيسري التعليق والإيقاف والموافقة والسقوف. يكتبها مدير ويعتمدها مدير آخر لم يكتب أي نسخة منها ولم يرسلها. رحلتا النظام تنقلان تذكيرات الضيف والإشعار الثاني بعد خروج الطفل بسلوكهما نفسه، ولا تُحرَّران من هنا.",
+   "kind": "text",
+   "hash": "7196f75e64e3",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.nameAr": {
+   "en": "Arabic name",
+   "ar": "الاسم بالعربية",
+   "kind": "text",
+   "hash": "6b9964ebb9c6",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.nameEn": {
+   "en": "English name",
+   "ar": "الاسم بالإنجليزية",
+   "kind": "text",
+   "hash": "76057f8f6667",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.none": {
+   "en": "No journeys yet.",
+   "ar": "لا رحلات بعد.",
+   "kind": "text",
+   "hash": "662a06ddd421",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.note": {
+   "en": "Return note",
+   "ar": "ملاحظة الإعادة",
+   "kind": "text",
+   "hash": "822996f737df",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.removeStep": {
+   "en": "Remove",
+   "ar": "احذف",
+   "kind": "text",
+   "hash": "dea674088c7f",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.reportNote": {
+   "en": "Sponsors only: only a sponsorship active at the moment of the draw enters, and it is checked again before every step, so it never reaches someone whose sponsorship ended. It does not run while email is on hold.",
+   "ar": "للكافلين وحدهم: لا يدخل الرحلة إلا من كفالته نشطة لحظة السحب، ويُعاد الفحص قبل كل خطوة، فلا تصل من انتهت كفالته. لا تعمل تحت تعليق البريد.",
+   "kind": "text",
+   "hash": "9545f86af5d5",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.returnBack": {
+   "en": "Return to author",
+   "ar": "أعد إلى المؤلف",
+   "kind": "text",
+   "hash": "1eb08354d2e1",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.returned": {
+   "en": "Returned to the author.",
+   "ar": "أُعيدت إلى المؤلف.",
+   "kind": "text",
+   "hash": "3f0a1d6bdabb",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.reviewNote": {
+   "en": "Reviewer note",
+   "ar": "ملاحظة المراجع",
+   "kind": "text",
+   "hash": "8503c5b86b3b",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.save": {
+   "en": "Save draft",
+   "ar": "احفظ مسودة",
+   "kind": "text",
+   "hash": "1df9b06e138a",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.saved": {
+   "en": "Saved.",
+   "ar": "حُفظت.",
+   "kind": "text",
+   "hash": "e9cd90045bd4",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.status.approved": {
+   "en": "Approved",
+   "ar": "معتمدة",
+   "kind": "text",
+   "hash": "6d3eff130593",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.status.draft": {
+   "en": "Draft",
+   "ar": "مسودة",
+   "kind": "text",
+   "hash": "683783d92412",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.status.in_review": {
+   "en": "In review",
+   "ar": "قيد الاعتماد",
+   "kind": "text",
+   "hash": "fdfe33feb0cd",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.status.void": {
+   "en": "Void",
+   "ar": "مبطلة",
+   "kind": "text",
+   "hash": "8b9afced4184",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.stepKey": {
+   "en": "Step key",
+   "ar": "مفتاح الخطوة",
+   "kind": "text",
+   "hash": "1703291bd27b",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.steps": {
+   "en": "Steps",
+   "ar": "الخطوات",
+   "kind": "text",
+   "hash": "643eb1fefd16",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.submit": {
+   "en": "Submit for approval",
+   "ar": "أرسل للاعتماد",
+   "kind": "text",
+   "hash": "f1023919dfaa",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.submitted": {
+   "en": "Submitted for approval.",
+   "ar": "أُرسلت للاعتماد.",
+   "kind": "text",
+   "hash": "1d6043bd84df",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.system": {
+   "en": "System",
+   "ar": "نظام",
+   "kind": "text",
+   "hash": "cd584ddc54a4",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.template": {
+   "en": "Approved campaign template key",
+   "ar": "مفتاح قالب حملة معتمد",
+   "kind": "text",
+   "hash": "8db03c08c9fd",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.title": {
+   "en": "Journeys",
+   "ar": "الرحلات",
+   "kind": "text",
+   "hash": "fb24acc5e6c4",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.trigger": {
+   "en": "Starts when",
+   "ar": "يبدأ عند",
+   "kind": "text",
+   "hash": "7b5512d1fc6f",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.triggers.child_exit": {
+   "en": "A sponsorship ended because the child left",
+   "ar": "انتهاء كفالة بخروج الطفل",
+   "kind": "text",
+   "hash": "65f6bda19d5a",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.triggers.guest_support_paid": {
+   "en": "A guest paid and has not claimed yet",
+   "ar": "دفع ضيف لم يربط دعمه بعد",
+   "kind": "text",
+   "hash": "b57934f5be09",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.triggers.office_report_published": {
+   "en": "An office report is published in the sponsored child's country",
+   "ar": "نشر تقرير مكتب في بلد الطفل المكفول",
+   "kind": "text",
+   "hash": "1d4430837345",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.version": {
+   "en": "version",
+   "ar": "نسخة",
+   "kind": "text",
+   "hash": "1af342c9cd40",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.wait": {
+   "en": "After (hours)",
+   "ar": "بعد (ساعات)",
+   "kind": "text",
+   "hash": "512ddce8de50",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
   },
   "components/admin/contact-center/SavedReplies.add": {
    "en": "Add a saved reply",

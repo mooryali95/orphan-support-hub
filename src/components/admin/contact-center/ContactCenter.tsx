@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { ContactTickets } from "@/components/admin/contact-center/ContactTickets";
+import { DataRights } from "@/components/admin/contact-center/DataRights";
 import { PanelState } from "@/components/admin/PanelState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -290,6 +291,7 @@ function ContactPanel({ id }: { id: string }) {
           </p>
 
           <ContactTickets id={id} />
+          <DataRights id={id} />
 
           <h3 className="mt-6 font-bold">{t.timeline}</h3>
           {data.items.length === 0 && <p className="mt-2 text-sm">{t.empty}</p>}

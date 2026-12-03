@@ -139,14 +139,15 @@ describe("المطابقة الدورية", () => {
     const r = await runMoneyReconcile(d, p);
     expect(calls.map((c) => c.fn)).toEqual([
       "apply_due_sponsorship_transitions",
-      "send_due_exit_followups",
       "expire_stale_checkouts",
       "expire_guest_checkouts",
       "provider_cancellations_due",
-      "guest_enqueue_guest_reminders",
+      "cc_journeys_tick",
       "guest_subscription_stops_due",
       "guest_release_lapsed_resumes",
       "cc_campaigns_tick",
+      "cc_metrics_tick",
+      "cc_retention_sweep",
     ]);
     expect(r.transitions.cancelled).toBe(1);
   });
@@ -194,12 +195,32 @@ describe("المطابقة الدورية", () => {
     expect(r.campaigns).toEqual({ error: "cc_campaigns_tick: boom" });
   });
 
-  it("يقرأ عدّ التذكيرات من النداء الجامع الواحد", async () => {
+  it("فشل المقاييس أو كنس الاحتفاظ لا يوقف مطابقة المال", async () => {
     const { p } = provider();
     const d: ReconcileDb = {
       rpc: async (fn) => {
-        if (fn === "guest_enqueue_guest_reminders")
-          return { data: { reminders: 2, monthly: 1 }, error: null };
+        if (fn === "cc_metrics_tick" || fn === "cc_retention_sweep")
+          return { data: null, error: { message: "boom" } };
+        if (fn === "apply_due_sponsorship_transitions")
+          return { data: { cancelled: 0, resumed: 0 }, error: null };
+        if (fn === "provider_cancellations_due") return { data: [], error: null };
+        return { data: 0, error: null };
+      },
+    };
+    const r = await runMoneyReconcile(d, p);
+    expect(r.analytics).toEqual({ error: "cc_metrics_tick: boom" });
+    expect(r.retention).toEqual({ error: "cc_retention_sweep: boom" });
+  });
+
+  it("يقرأ عدّ التذكيرات والإشعار الثاني من نداء الرحلات الواحد", async () => {
+    const { p } = provider();
+    const d: ReconcileDb = {
+      rpc: async (fn) => {
+        if (fn === "cc_journeys_tick")
+          return {
+            data: { reminders: 2, monthly: 1, followups: 3, reports: { sent: 4 } },
+            error: null,
+          };
         if (fn === "apply_due_sponsorship_transitions")
           return { data: { cancelled: 0, resumed: 0 }, error: null };
         if (fn === "provider_cancellations_due") return { data: [], error: null };
@@ -209,6 +230,8 @@ describe("المطابقة الدورية", () => {
     const r = await runMoneyReconcile(d, p);
     expect(r.guestReminders).toBe(2);
     expect(r.guestMonthlyReminders).toBe(1);
+    expect(r.followups).toBe(3);
+    expect(r.journeyReports).toEqual({ sent: 4 });
   });
 
   it("بلا دالّة حذفٍ لا يُسأل عن الحسابات أصلاً", async () => {
@@ -221,7 +244,7 @@ describe("المطابقة الدورية", () => {
 
   it("خطأ القاعدة يُرفع ولا يُبتلع", async () => {
     const { p } = provider();
-    const { d } = db([], "send_due_exit_followups");
+    const { d } = db([], "cc_journeys_tick");
     await expect(runMoneyReconcile(d, p)).rejects.toThrow(/boom/);
   });
 });

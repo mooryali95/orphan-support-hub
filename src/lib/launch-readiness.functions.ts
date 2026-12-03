@@ -34,7 +34,7 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
       providers: { id: string; test_only: boolean; stopped: boolean; secret_refs: string[] }[];
       published: { routes: import("@/lib/payment-routes").RouteRow[] } | null;
     };
-    const [pay, fx, focus, holds, emailAuth] = await Promise.all([
+    const [pay, fx, focus, holds, emailAuth, officers] = await Promise.all([
       callRpc<Overview>(context.supabase, "admin_payment_overview"),
       callRpc<{
         rates: { base: string; quote: string; fresh: boolean; source: string; seed?: boolean }[];
@@ -45,7 +45,14 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
         context.supabase,
         "admin_email_auth_overview",
       ),
+      callRpc<{ active: number; named: string[] }>(
+        context.supabase,
+        "admin_safeguarding_officer_ready",
+      ),
     ]);
+    const { COMMS_ENV_ROWS } = await import("@/lib/launch-readiness");
+    const commsNames = COMMS_ENV_ROWS.map(([, name]) => name);
+    const commsSet = registry.secretReadiness(commsNames);
     const { EMAIL_EVENTS_SECRET_ENV } = await import("@/lib/contact-center/email-events");
 
     const providers = pay.ok
@@ -86,6 +93,12 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
         baseUrlSet: appBaseUrl() !== null,
         emailAuth: emailAuth.ok ? (emailAuth.data ?? []) : null,
         emailWebhookSecretSet: registry.secretReadiness([EMAIL_EVENTS_SECRET_ENV])[0]?.set === true,
+        commsEnv: Object.fromEntries(commsSet.map((r) => [r.name, r.set])),
+        // قراءةٌ فاشلة أو فارغة تبقى «تعذّر الفحص»، لا «جاهز» ولا «ناقص».
+        safeguardingOfficers:
+          officers.ok && officers.data
+            ? { active: Number(officers.data.active) || 0, named: officers.data.named ?? [] }
+            : null,
       }),
     };
   });
