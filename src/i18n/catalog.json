@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6534,
+ "count": 6539,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -10421,11 +10421,46 @@
    "hash": "540e151cfe40",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
+  "components/admin/payments/PaymentRoutingAdmin.error.bad_routes": {
+   "en": "A route has a missing or invalid field: check provider, method and currency.",
+   "ar": "في الطرق خانةٌ ناقصة أو غير صالحة: راجع المزوّد والطريقة والعملة.",
+   "kind": "text",
+   "hash": "59bcb3f8e4e8",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.bad_scope": {
+   "en": "Invalid country code: two capital letters or the default.",
+   "ar": "رمز الدولة غير صالح: حرفان كبيران أو القاعدة العامّة.",
+   "kind": "text",
+   "hash": "19e13e268d7c",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
   "components/admin/payments/PaymentRoutingAdmin.error.default_required": {
    "en": "The default needs an enabled method.",
    "ar": "القاعدة العامّة تحتاج طريقة مفعّلة.",
    "kind": "text",
    "hash": "a5a11e11d112",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.not_draft": {
+   "en": "This version is no longer a draft. Refresh the page.",
+   "ar": "هذه النسخة لم تعد مسودة، حدّث الصفحة.",
+   "kind": "text",
+   "hash": "eacad1b53408",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.not_open": {
+   "en": "This version is not open for editing.",
+   "ar": "هذه النسخة ليست مفتوحة للتعديل.",
+   "kind": "text",
+   "hash": "78d93744472a",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.not_pending": {
+   "en": "This version is not awaiting approval.",
+   "ar": "هذه النسخة لا تنتظر الاعتماد.",
+   "kind": "text",
+   "hash": "cfae839121ad",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
   "components/admin/payments/PaymentRoutingAdmin.error.note_required": {
