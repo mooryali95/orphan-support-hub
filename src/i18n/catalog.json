@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6667,
+ "count": 6723,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1519,11 +1519,39 @@
    "hash": "6773bc9af002",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
+  "components/admin/LaunchReadiness.email_dkim": {
+   "en": "DKIM signing for the mail domain (manual confirmation)",
+   "ar": "توقيع DKIM لنطاق البريد (تأكيدٌ يدوي)",
+   "kind": "text",
+   "hash": "bf6959fc042b",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.email_dmarc": {
+   "en": "DMARC policy for the mail domain (manual confirmation)",
+   "ar": "سياسة DMARC لنطاق البريد (تأكيدٌ يدوي)",
+   "kind": "text",
+   "hash": "d9efc23a47ee",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
   "components/admin/LaunchReadiness.email_hold": {
    "en": "Email hold lifted",
    "ar": "قفل البريد مرفوع",
    "kind": "text",
    "hash": "a773c4334522",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.email_spf": {
+   "en": "SPF record for the mail domain (manual confirmation)",
+   "ar": "سجلّ SPF لنطاق البريد (تأكيدٌ يدوي)",
+   "kind": "text",
+   "hash": "5e8e2ebf45d5",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.email_webhook": {
+   "en": "Signing secret for bounce and complaint events",
+   "ar": "سرّ توقيع أحداث الارتداد والشكوى",
+   "kind": "text",
+   "hash": "59bd8c05ddd9",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.focus_recurring": {
@@ -3171,6 +3199,366 @@
    "kind": "text",
    "hash": "9a18fce2a195",
    "file": "src/components/admin/console/VerificationBadge.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.addNote": {
+   "en": "Add note",
+   "ar": "أضف الملاحظة",
+   "kind": "text",
+   "hash": "49e20608da2f",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.claim": {
+   "en": "Linked to an account",
+   "ar": "ربط بحساب",
+   "kind": "text",
+   "hash": "27084e5e3376",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.close": {
+   "en": "Close",
+   "ar": "إغلاق",
+   "kind": "text",
+   "hash": "bb0cef8044c3",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.consent": {
+   "en": "Consent",
+   "ar": "موافقة",
+   "kind": "text",
+   "hash": "b62b804943af",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.country": {
+   "en": "Country (two letters)",
+   "ar": "البلد (حرفان)",
+   "kind": "text",
+   "hash": "155c1f4d5f29",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.email": {
+   "en": "Full email",
+   "ar": "البريد كاملاً",
+   "kind": "text",
+   "hash": "c6a5d5628526",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.empty": {
+   "en": "Nothing yet.",
+   "ar": "لا شيء بعد.",
+   "kind": "text",
+   "hash": "5c5e67904c77",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.failed": {
+   "en": "The request failed.",
+   "ar": "تعذّر الطلب.",
+   "kind": "text",
+   "hash": "fbc935b4b535",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.forbidden": {
+   "en": "Your role does not allow this action.",
+   "ar": "دورك لا يسمح بهذا الإجراء.",
+   "kind": "text",
+   "hash": "e4d23fbeb6af",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.invalid": {
+   "en": "Enter a full email or a two letter country code, without wildcards.",
+   "ar": "اكتب بريداً كاملاً أو رمز بلد من حرفين، بلا محارف بدل.",
+   "kind": "text",
+   "hash": "dbc85f2ef21b",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.kinds.guest": {
+   "en": "Guest",
+   "ar": "ضيف",
+   "kind": "text",
+   "hash": "2fbf1f62f8fb",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.kinds.lead": {
+   "en": "Lead",
+   "ar": "مهتم",
+   "kind": "text",
+   "hash": "f058996f7c60",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.kinds.member": {
+   "en": "Member",
+   "ar": "عضو",
+   "kind": "text",
+   "hash": "f283aad06417",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.kinds.partner": {
+   "en": "Partner",
+   "ar": "شريك",
+   "kind": "text",
+   "hash": "9018c679ea1c",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.kinds.past_donor": {
+   "en": "Former supporter",
+   "ar": "داعم سابق",
+   "kind": "text",
+   "hash": "05fb7387fe6d",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.lead": {
+   "en": "Search by a full email or a country code. Emails are masked, and a contact outside your scope does not appear. No child name, photo or id is shown here.",
+   "ar": "ابحث ببريد كامل أو برمز بلد. البريد يظهر مقنّعاً، والجهة خارج نطاقك لا تظهر. لا يُعرض هنا اسم طفل ولا صورته ولا معرّفه.",
+   "kind": "text",
+   "hash": "ef66c98a6466",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.message": {
+   "en": "Message",
+   "ar": "رسالة",
+   "kind": "text",
+   "hash": "546e45070474",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.noAddress": {
+   "en": "No email is stored for this contact.",
+   "ar": "لا بريد محفوظ لهذه الجهة.",
+   "kind": "text",
+   "hash": "8c317a9a2ae6",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.none": {
+   "en": "No contact matches in your scope.",
+   "ar": "لا جهة تطابق في نطاقك.",
+   "kind": "text",
+   "hash": "6f1cffa94aba",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.notFound": {
+   "en": "Not found.",
+   "ar": "غير موجود.",
+   "kind": "text",
+   "hash": "8cbfc6c22876",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.notSent": {
+   "en": "Not sent. Gate reason: {0}",
+   "ar": "لم يُرسل. سبب البوابة: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "54c63345177e",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.note": {
+   "en": "Internal note",
+   "ar": "ملاحظة داخلية",
+   "kind": "text",
+   "hash": "a1165199dbca",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.notes": {
+   "en": "Internal note (never sent)",
+   "ar": "ملاحظة داخلية (لا تُرسل أبداً)",
+   "kind": "text",
+   "hash": "ed613cff3810",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.open": {
+   "en": "Open",
+   "ar": "افتح",
+   "kind": "text",
+   "hash": "3e250dfa80df",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.payment": {
+   "en": "Payment",
+   "ar": "دفع",
+   "kind": "text",
+   "hash": "c263685090e9",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.queued": {
+   "en": "The reply is in the email queue.",
+   "ar": "الرد في طابور البريد.",
+   "kind": "text",
+   "hash": "a9503fc6c24e",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.reason": {
+   "en": "Reason for revealing (at least five characters)",
+   "ar": "سبب الكشف (خمسة أحرف على الأقل)",
+   "kind": "text",
+   "hash": "c75e4aa5b984",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.reply": {
+   "en": "One to one reply from a service template",
+   "ar": "رد فردي من قالب خدمة",
+   "kind": "text",
+   "hash": "f0a9c739a1a2",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.replyCap": {
+   "en": "This contact reached the daily reply limit.",
+   "ar": "بلغت الجهة حد الردود اليومي.",
+   "kind": "text",
+   "hash": "450160c4a841",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.replyLead": {
+   "en": "The reply passes the send gate: stops and the email hold always win. {0} replies per contact per day.",
+   "ar": "يمر الرد ببوابة الإرسال: الإيقاف وقفل البريد يغلبان. {0} ردود للجهة في اليوم.",
+   "kind": "template",
+   "params": 1,
+   "hash": "7516cdef32aa",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.reveal": {
+   "en": "Reveal email",
+   "ar": "كشف البريد",
+   "kind": "text",
+   "hash": "156ba5816dde",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.revealBtn": {
+   "en": "Reveal",
+   "ar": "اكشف",
+   "kind": "text",
+   "hash": "2a577312f6b4",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.revealCap": {
+   "en": "You reached the daily reveal limit.",
+   "ar": "بلغت حد الكشف اليومي.",
+   "kind": "text",
+   "hash": "9a633af6ab58",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.revealLead": {
+   "en": "Each reveal is audited with your reason and the email hash. {0} reveals per user per day.",
+   "ar": "يُكتب الكشف في التدقيق بسببك وبهاش البريد. {0} كشوف لكل مستخدم في اليوم.",
+   "kind": "template",
+   "params": 1,
+   "hash": "138cccf2fdd3",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.saved": {
+   "en": "Saved.",
+   "ar": "حُفظ.",
+   "kind": "text",
+   "hash": "c332f924d87d",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.search": {
+   "en": "Search",
+   "ar": "ابحث",
+   "kind": "text",
+   "hash": "03f341d0e648",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.send": {
+   "en": "Send reply",
+   "ar": "أرسل الرد",
+   "kind": "text",
+   "hash": "4a22a04e7a09",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.timeline": {
+   "en": "Timeline",
+   "ar": "الجدول الزمني",
+   "kind": "text",
+   "hash": "69a94a7718c2",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/ContactCenter.title": {
+   "en": "Contacts",
+   "ar": "الجهات",
+   "kind": "text",
+   "hash": "601a1b05e823",
+   "file": "src/components/admin/contact-center/ContactCenter.tsx"
+  },
+  "components/admin/contact-center/EmailAuthChecks.confirm": {
+   "en": "Confirm",
+   "ar": "أكّد",
+   "kind": "text",
+   "hash": "e9465eeb3367",
+   "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
+  },
+  "components/admin/contact-center/EmailAuthChecks.confirmed": {
+   "en": "Confirmed",
+   "ar": "مؤكَّد",
+   "kind": "text",
+   "hash": "22ef314c816e",
+   "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
+  },
+  "components/admin/contact-center/EmailAuthChecks.denied": {
+   "en": "Administrators only.",
+   "ar": "للإدارة وحدها.",
+   "kind": "text",
+   "hash": "34de50f01a23",
+   "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
+  },
+  "components/admin/contact-center/EmailAuthChecks.domain": {
+   "en": "Domain, such as mail.example.org",
+   "ar": "النطاق، مثل mail.example.org",
+   "kind": "text",
+   "hash": "41de18bbd4eb",
+   "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
+  },
+  "components/admin/contact-center/EmailAuthChecks.failed": {
+   "en": "Could not save. Check the domain and the note.",
+   "ar": "تعذّر الحفظ. راجع النطاق والملاحظة.",
+   "kind": "text",
+   "hash": "8728de06848e",
+   "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
+  },
+  "components/admin/contact-center/EmailAuthChecks.lead": {
+   "en": "The platform does not check DNS itself. Check each record with a DNS tool, then confirm it here with the domain and a note. The confirmation is your statement, is written to an append only audit, and is revoked with a reason if the record changes.",
+   "ar": "المنصّة لا تفحص DNS بنفسها. افحص كل سجل بأداة DNS ثم أكّده هنا بالنطاق وملاحظة. التأكيد شهادتك، ويُسجَّل في تدقيق لا يُعدَّل، ويُسحب بسبب إن تغيّر السجل.",
+   "kind": "text",
+   "hash": "3116eb96f2a3",
+   "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
+  },
+  "components/admin/contact-center/EmailAuthChecks.none": {
+   "en": "Not confirmed yet",
+   "ar": "لم يؤكَّد بعد",
+   "kind": "text",
+   "hash": "1f0d0a73f823",
+   "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
+  },
+  "components/admin/contact-center/EmailAuthChecks.note": {
+   "en": "Note: how you checked (at least five characters)",
+   "ar": "ملاحظة: كيف فحصت (خمسة أحرف على الأقل)",
+   "kind": "text",
+   "hash": "beb73f909eba",
+   "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
+  },
+  "components/admin/contact-center/EmailAuthChecks.revoke": {
+   "en": "Revoke confirmation",
+   "ar": "اسحب التأكيد",
+   "kind": "text",
+   "hash": "377f96ba96dc",
+   "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
+  },
+  "components/admin/contact-center/EmailAuthChecks.revoked": {
+   "en": "Revoked",
+   "ar": "مسحوب",
+   "kind": "text",
+   "hash": "986a8079c7d9",
+   "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
+  },
+  "components/admin/contact-center/EmailAuthChecks.saved": {
+   "en": "Written to the audit.",
+   "ar": "سُجّل في التدقيق.",
+   "kind": "text",
+   "hash": "44ef667a0a81",
+   "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
+  },
+  "components/admin/contact-center/EmailAuthChecks.title": {
+   "en": "Mail domain authentication",
+   "ar": "توثيق نطاق البريد",
+   "kind": "text",
+   "hash": "882896339831",
+   "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
   },
   "components/admin/countries/CountryWorkspace.coverageHint": {
    "en": "Critical settling needs two signed-in supervisors: whoever uploaded a change can't settle it. With one supervisor, what they upload waits for the admin team.",
@@ -41406,6 +41794,13 @@
    "ar": "ملفّاتٌ نموذجية مستعارة ودولٌ خمس بمنصّات مكاتب تجريبية. كلّ حسمٍ وتوثيقٍ وإلغاءٍ محاكاةٌ في هذه الجلسة وحدها، لا تصل الخادم ولا تمسّ طفلاً أو دفعة.",
    "kind": "text",
    "hash": "ba8d581a286f",
+   "file": "src/routes/try.admin.lazy.tsx"
+  },
+  "routes/try.admin.sections.comms": {
+   "en": "Contact",
+   "ar": "التواصل",
+   "kind": "text",
+   "hash": "ed1a30acf506",
    "file": "src/routes/try.admin.lazy.tsx"
   },
   "routes/try.admin.sections.countries": {

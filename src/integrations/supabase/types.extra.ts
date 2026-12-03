@@ -440,7 +440,6 @@ export function withM5(client: unknown): M5Client {
 export type NotificationPrefs = {
   email_enabled: boolean;
   muted_kinds: NotificationKind[];
-  unsubscribe_token: string;
 };
 
 export type DatabaseWithPrefs = Omit<DatabaseWithM5, "public"> & {

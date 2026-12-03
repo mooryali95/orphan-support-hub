@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { AGING_KEYS } from "@/lib/trust-center";
 import { adminHref, isTab, JOB_TABS, JOBS, resolveAdminSearch, TAB_ALIASES, TABS } from "./nav";
 
-describe("تنقّل الإدارة بستّ مهامّ", () => {
-  it("ستّ مهامّ، وكل شاشةٍ في مهمّةٍ واحدة", () => {
-    expect(JOBS).toEqual(["today", "countries", "quality", "money", "people", "settings"]);
+describe("تنقّل الإدارة بسبع مهامّ", () => {
+  it("سبع مهامّ، وكل شاشةٍ في مهمّةٍ واحدة", () => {
+    expect(JOBS).toEqual(["today", "countries", "quality", "money", "people", "comms", "settings"]);
     expect(new Set(TABS).size).toBe(TABS.length);
     for (const j of JOBS) expect(JOB_TABS[j].length).toBeGreaterThan(0);
   });

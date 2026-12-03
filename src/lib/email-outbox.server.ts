@@ -166,9 +166,9 @@ async function guestStopUrl(
 
 /** الاعتماديات الحقيقية: مفتاح الخدمة، وقالب Lovable، والإعداد الموحّد. */
 export async function liveOutboxDeps(): Promise<OutboxDeps> {
-  const [{ supabaseAdmin }, { sendTemplateEmail }, env, { BRAND }, log] = await Promise.all([
+  const [{ supabaseAdmin }, { emailAdapterFor }, env, { BRAND }, log] = await Promise.all([
     import("@/integrations/supabase/client.server"),
-    import("@/lib/email-templates/send-email"),
+    import("@/lib/comms/registry"),
     import("@/lib/env.server"),
     import("@/config/brand"),
     import("@/lib/server-log"),
@@ -176,8 +176,9 @@ export async function liveOutboxDeps(): Promise<OutboxDeps> {
   const client = supabaseAdmin as unknown as { rpc: Rpc };
   return {
     rpc: (fn, args) => client.rpc(fn, args),
+    // سجل القنوات: محوّل البريد، أو التجريبي في وضع الاختبار متى فُعّل.
     send: (to, templateData, idempotencyKey) =>
-      sendTemplateEmail("notification", to, { templateData, idempotencyKey }),
+      emailAdapterFor().send({ to, templateData }, idempotencyKey),
     baseUrl: env.appBaseUrl(),
     configured: Boolean(env.serverConfig().env.LOVABLE_API_KEY),
     siteName: BRAND.name,

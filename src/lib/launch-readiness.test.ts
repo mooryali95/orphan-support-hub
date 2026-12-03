@@ -54,6 +54,12 @@ const ready: LaunchInput = {
   paymentsEnv: null,
   effectiveEnv: "live",
   baseUrlSet: true,
+  emailAuth: [
+    { record: "spf", state: "confirmed", domain: "mail.example.org" },
+    { record: "dkim", state: "confirmed", domain: "mail.example.org" },
+    { record: "dmarc", state: "confirmed", domain: "mail.example.org" },
+  ],
+  emailWebhookSecretSet: true,
 };
 
 const byId = (input: LaunchInput) =>
@@ -160,6 +166,27 @@ describe("launchReadiness", () => {
     expect(src.indexOf('rpc("is_admin")')).toBeGreaterThan(0);
     expect(src.indexOf('rpc("is_admin")')).toBeLessThan(src.indexOf("admin_payment_overview"));
     expect(src).not.toMatch(/process\.env\[[^\]]*(KEY|SECRET)/);
+  });
+});
+
+describe("mail domain authentication and bounce webhook", () => {
+  it("a revoked or absent confirmation is missing, a failed read is unknown", () => {
+    const r = byId({
+      ...ready,
+      emailAuth: [
+        { record: "spf", state: "confirmed", domain: "mail.example.org" },
+        { record: "dkim", state: "revoked", domain: "mail.example.org" },
+      ],
+    });
+    expect(r.email_spf.status).toBe("ok");
+    expect(r.email_dkim.status).toBe("missing");
+    expect(r.email_dmarc.status).toBe("missing");
+    expect(byId({ ...ready, emailAuth: null }).email_spf.status).toBe("unknown");
+  });
+  it("names the webhook secret by name only", () => {
+    const r = byId({ ...ready, emailWebhookSecretSet: false });
+    expect(r.email_webhook.status).toBe("missing");
+    expect(r.email_webhook.items).toEqual(["COMMS_EMAIL_WEBHOOK_SECRET"]);
   });
 });
 

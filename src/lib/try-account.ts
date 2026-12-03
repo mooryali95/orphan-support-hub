@@ -53,7 +53,6 @@ export function registerAccountDemos(locale: Locale = "ar") {
   const prefs = {
     email_enabled: true,
     muted_kinds: ["pledge_preparing"] as string[],
-    unsubscribe_token: "",
   };
 
   registerDemo("account.authMethods", async () => methods);

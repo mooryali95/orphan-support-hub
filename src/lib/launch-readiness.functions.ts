@@ -34,14 +34,19 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
       providers: { id: string; test_only: boolean; stopped: boolean; secret_refs: string[] }[];
       published: { routes: import("@/lib/payment-routes").RouteRow[] } | null;
     };
-    const [pay, fx, focus, holds] = await Promise.all([
+    const [pay, fx, focus, holds, emailAuth] = await Promise.all([
       callRpc<Overview>(context.supabase, "admin_payment_overview"),
       callRpc<{
         rates: { base: string; quote: string; fresh: boolean; source: string; seed?: boolean }[];
       }>(context.supabase, "admin_fx_overview"),
       db.from("countries").select("code").eq("live_focus", true),
       callRpc<HoldOverview>(context.supabase, "admin_hold_overview"),
+      callRpc<{ record: string; state: string; domain: string }[]>(
+        context.supabase,
+        "admin_email_auth_overview",
+      ),
     ]);
+    const { EMAIL_EVENTS_SECRET_ENV } = await import("@/lib/contact-center/email-events");
 
     const providers = pay.ok
       ? pay.data.providers.map((p) => {
@@ -79,6 +84,8 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
         paymentsEnv: process.env["PAYMENTS_ENV"] ?? null,
         effectiveEnv: registry.paymentEnv(),
         baseUrlSet: appBaseUrl() !== null,
+        emailAuth: emailAuth.ok ? (emailAuth.data ?? []) : null,
+        emailWebhookSecretSet: registry.secretReadiness([EMAIL_EVENTS_SECRET_ENV])[0]?.set === true,
       }),
     };
   });

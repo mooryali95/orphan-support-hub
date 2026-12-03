@@ -14,8 +14,8 @@ const { registerSettingsDemos, demoSources } = await import("@/lib/try-settings"
 await import("@/lib/try-verification");
 
 describe("أقسام الإدارة في العرض", () => {
-  it("تطابق مهامّ /admin واحداً بواحد وبالترتيب", () => {
-    expect([...TRY_ADMIN_SECTIONS]).toEqual([...JOBS]);
+  it("تطابق مهامّ /admin واحداً بواحد وبالترتيب، عدا التواصل الحقيقي وحده", () => {
+    expect([...TRY_ADMIN_SECTIONS]).toEqual(JOBS.filter((j) => j !== "comms"));
   });
 
   it("الإعدادات تصل بنداءٍ صريح، بلا عنوانٍ ولا مزامنةٍ حيّة", async () => {

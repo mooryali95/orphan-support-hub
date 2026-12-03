@@ -26,6 +26,10 @@ const COPY = defineCopy("components/admin/LaunchReadiness", {
     payment_hold: "قفل الدفع مرفوع",
     email_hold: "قفل البريد مرفوع",
     lift_requested: "طلب رفعٍ ينتظر اعتماد مشرفٍ آخر",
+    email_spf: "سجلّ SPF لنطاق البريد (تأكيدٌ يدوي)",
+    email_dkim: "توقيع DKIM لنطاق البريد (تأكيدٌ يدوي)",
+    email_dmarc: "سياسة DMARC لنطاق البريد (تأكيدٌ يدوي)",
+    email_webhook: "سرّ توقيع أحداث الارتداد والشكوى",
   },
   en: {
     title: "What remains before launch",
@@ -46,6 +50,10 @@ const COPY = defineCopy("components/admin/LaunchReadiness", {
     payment_hold: "Payment hold lifted",
     email_hold: "Email hold lifted",
     lift_requested: "A lift request awaits another admin's approval",
+    email_spf: "SPF record for the mail domain (manual confirmation)",
+    email_dkim: "DKIM signing for the mail domain (manual confirmation)",
+    email_dmarc: "DMARC policy for the mail domain (manual confirmation)",
+    email_webhook: "Signing secret for bounce and complaint events",
   },
 });
 

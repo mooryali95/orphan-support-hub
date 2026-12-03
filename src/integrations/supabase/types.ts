@@ -1324,21 +1324,18 @@ export type Database = {
         Row: {
           email_enabled: boolean
           muted_kinds: Database["public"]["Enums"]["notification_kind"][]
-          unsubscribe_token: string
           updated_at: string
           user_id: string
         }
         Insert: {
           email_enabled?: boolean
           muted_kinds?: Database["public"]["Enums"]["notification_kind"][]
-          unsubscribe_token?: string
           updated_at?: string
           user_id: string
         }
         Update: {
           email_enabled?: boolean
           muted_kinds?: Database["public"]["Enums"]["notification_kind"][]
-          unsubscribe_token?: string
           updated_at?: string
           user_id?: string
         }
