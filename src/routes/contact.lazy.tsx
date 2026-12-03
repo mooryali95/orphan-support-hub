@@ -109,7 +109,9 @@ function ContactPage() {
       return;
     }
     const siteKey = setup.captcha.siteKey;
-    if (!siteKey || !widget.current) return;
+    // بلا مفتاح تحقق لا يُترك زرّ الإرسال معطلاً بلا سبب.
+    if (!siteKey) return void setSetupFailed(true);
+    if (!widget.current) return;
     const el = widget.current;
     const render = () =>
       window.turnstile?.render(el, { sitekey: siteKey, callback: (t: string) => setToken(t) });
@@ -118,6 +120,7 @@ function ContactPage() {
     s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
     s.async = true;
     s.onload = render;
+    s.onerror = () => setSetupFailed(true);
     document.head.appendChild(s);
   }, [setup]);
 

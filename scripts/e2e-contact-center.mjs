@@ -163,6 +163,7 @@ async function settleContact(page) {
     () =>
       !!document.querySelector("main form button[type=submit]:not([disabled])") ||
       !!document.querySelector("main [role=alert]") ||
+      !!document.querySelector("main > p[role=status]") ||
       /تعذّر|could not|failed/i.test(document.querySelector("main")?.innerText ?? ""),
     null,
     { timeout: 25000 },
