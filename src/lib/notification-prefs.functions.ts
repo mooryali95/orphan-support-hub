@@ -69,7 +69,6 @@ function parsePrefs(raw: unknown): NotificationPrefs {
   return {
     email_enabled: row.email_enabled ?? true,
     muted_kinds: Array.isArray(row.muted_kinds) ? row.muted_kinds : [],
-    unsubscribe_token: row.unsubscribe_token ?? "",
   };
 }
 
@@ -110,7 +109,8 @@ export const saveNotificationPrefs = createServerFn({ method: "POST" })
  * الرابط يُنقر من صندوق البريد حيث لا تسجيل دخول، فلو اشترطنا جلسةً
  * لما كان إلغاءً عملياً. ويُستعمل المفتاح المنشور لا مفتاح الخدمة:
  * الدالة في القاعدة `SECURITY DEFINER` وممنوحة لـ`anon`، والرمز
- * UUID عشوائي هو الحارس.
+ * UUID عشوائي هو الحارس. القاعدة تحفظ هاشه فقط (`cc_unsubscribe_tokens`)
+ * وتطابق هاش ما يصل هنا، فالرابط القديم والجديد يعملان معاً.
  */
 export const unsubscribeByToken = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ token: z.string().uuid() }).parse(input))

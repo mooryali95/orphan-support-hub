@@ -146,8 +146,8 @@ END $$;
 DO $$
 DECLARE _token UUID; _ok BOOLEAN; _enabled BOOLEAN;
 BEGIN
-  SELECT unsubscribe_token INTO _token FROM public.notification_prefs
-   WHERE user_id = 'a1000000-0000-4000-8000-000000000002';
+  -- الرمز يُصكّ لحظة الإرسال ولا يُحفظ إلا هاشه (20261223102000).
+  _token := public.cc_unsubscribe_mint('a1000000-0000-4000-8000-000000000002');
 
   IF _token IS NULL THEN
     RAISE EXCEPTION 'FAIL — لا رمز إلغاء لمستخدم مسجَّل';
