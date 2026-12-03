@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6723,
+ "count": 6745,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -36706,6 +36706,160 @@
    "kind": "text",
    "hash": "ab2f7f2342c6",
    "file": "src/routes/claim.tsx"
+  },
+  "routes/contact.description": {
+   "en": "Send your question or report to the platform team, and the reply reaches you by email.",
+   "ar": "أرسل سؤالك أو بلاغك إلى فريق المنصّة، ويصلك الرد بالبريد.",
+   "kind": "text",
+   "hash": "be1c2f53f49e",
+   "file": "src/routes/contact.tsx"
+  },
+  "routes/contact.form.body": {
+   "en": "Your message",
+   "ar": "رسالتك",
+   "kind": "text",
+   "hash": "5001d0cef4ee",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.category": {
+   "en": "Topic",
+   "ar": "موضوع الرسالة",
+   "kind": "text",
+   "hash": "6346b6a82d35",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.claim": {
+   "en": "Link a support to my account",
+   "ar": "ربط دعم بحسابي",
+   "kind": "text",
+   "hash": "1a537706056d",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.closed": {
+   "en": "The form is not available right now. Please try later.",
+   "ar": "النموذج غير متاح الآن. حاول لاحقاً.",
+   "kind": "text",
+   "hash": "2ce5d3e96e0b",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.complaint": {
+   "en": "Complaint",
+   "ar": "شكوى",
+   "kind": "text",
+   "hash": "81fba9331c6f",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.consentFallback": {
+   "en": "We use your email and message only to reply to you, and this message does not add you to any appeals or campaigns.",
+   "ar": "نستعمل بريدك ورسالتك للرد عليك فقط، ولا نضيفك إلى أيّ رسائل دعم أو حملات بسبب هذه الرسالة.",
+   "kind": "text",
+   "hash": "a0056257f6fd",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.email": {
+   "en": "Your email",
+   "ar": "بريدك الإلكتروني",
+   "kind": "text",
+   "hash": "7dee13245c38",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.failed": {
+   "en": "Sending failed. Check your details and try again.",
+   "ar": "تعذّر الإرسال. تحقق من البيانات وحاول مرة أخرى.",
+   "kind": "text",
+   "hash": "5bb19abf6641",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.general": {
+   "en": "General question",
+   "ar": "سؤال عام",
+   "kind": "text",
+   "hash": "c526b25570dd",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.lead": {
+   "en": "Write your question or report, and the team replies by email. Please do not attach files or photos at this stage.",
+   "ar": "اكتب سؤالك أو بلاغك، ويرد عليك الفريق بالبريد. لا ترفق ملفات أو صوراً في هذه المرحلة.",
+   "kind": "text",
+   "hash": "6d58b35fd6f1",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.payment": {
+   "en": "Payment or receipt",
+   "ar": "دفع أو إيصال",
+   "kind": "text",
+   "hash": "0c1b021e3043",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.rateLimited": {
+   "en": "Too many messages in a short time. Please try again in an hour.",
+   "ar": "أرسلت رسائل كثيرة في وقت قصير. حاول بعد ساعة.",
+   "kind": "text",
+   "hash": "3cfcac722735",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.report": {
+   "en": "Report or impact",
+   "ar": "تقرير أو أثر",
+   "kind": "text",
+   "hash": "cf6f463ba863",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.safeguarding": {
+   "en": "Child safeguarding",
+   "ar": "حماية طفل",
+   "kind": "text",
+   "hash": "dc344812d683",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.safeguardingNote": {
+   "en": "If a child is in danger now, contact the local authorities first; this form is not monitored in real time.",
+   "ar": "إن كان طفل في خطر الآن فاتصل بالجهات المحلية المختصة أولاً؛ هذا النموذج لا يُتابَع لحظياً.",
+   "kind": "text",
+   "hash": "5b0b6bc51f03",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.send": {
+   "en": "Send",
+   "ar": "أرسل",
+   "kind": "text",
+   "hash": "936916995673",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.sending": {
+   "en": "Sending",
+   "ar": "جارٍ الإرسال",
+   "kind": "text",
+   "hash": "45bb72ae6a6a",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.sent": {
+   "en": "Your message arrived. The reply will reach your email.",
+   "ar": "وصلت رسالتك. سيصلك الرد على بريدك.",
+   "kind": "text",
+   "hash": "bcb6a1a4ab73",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.subject": {
+   "en": "Subject (optional)",
+   "ar": "العنوان (اختياري)",
+   "kind": "text",
+   "hash": "3e805c514e7e",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.title": {
+   "en": "Contact us",
+   "ar": "تواصل معنا",
+   "kind": "text",
+   "hash": "44b2396935e5",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.section": {
+   "en": "Contact us",
+   "ar": "تواصل معنا",
+   "kind": "text",
+   "hash": "44b2396935e5",
+   "file": "src/routes/contact.tsx"
   },
   "routes/country-data.all": {
    "en": "All items by country",

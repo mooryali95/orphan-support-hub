@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AskRouteImport } from './routes/ask'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClaimRouteImport } from './routes/claim'
+import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as HallRouteImport } from './routes/hall'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
@@ -75,7 +76,9 @@ import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes
 import { Route as AuthenticatedStatementsYearRouteImport } from './routes/_authenticated/statements.$year'
 import { Route as AuthenticatedTranslateLocaleRouteImport } from './routes/_authenticated/translate.$locale'
 import { Route as ApiChildUpdatesRetentionRouteImport } from './routes/api/child-updates/retention'
+import { Route as ApiCommsContactRouteImport } from './routes/api/comms/contact'
 import { Route as ApiCommsEmailEventsRouteImport } from './routes/api/comms/email-events'
+import { Route as ApiCommsInboundRouteImport } from './routes/api/comms/inbound'
 import { Route as ApiIntegrationsMirrorRouteImport } from './routes/api/integrations/mirror'
 import { Route as ApiIntegrationsOrphansRouteImport } from './routes/api/integrations/orphans'
 import { Route as ApiIntegrationsRecordsRouteImport } from './routes/api/integrations/records'
@@ -131,6 +134,11 @@ const ClaimRoute = ClaimRouteImport.update({
   path: '/claim',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/contact.lazy').then((d) => d.Route))
 const DevelopersRoute = DevelopersRouteImport.update({
   id: '/developers',
   path: '/developers',
@@ -447,9 +455,19 @@ const ApiChildUpdatesRetentionRoute =
     path: '/api/child-updates/retention',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiCommsContactRoute = ApiCommsContactRouteImport.update({
+  id: '/api/comms/contact',
+  path: '/api/comms/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCommsEmailEventsRoute = ApiCommsEmailEventsRouteImport.update({
   id: '/api/comms/email-events',
   path: '/api/comms/email-events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCommsInboundRoute = ApiCommsInboundRouteImport.update({
+  id: '/api/comms/inbound',
+  path: '/api/comms/inbound',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiIntegrationsMirrorRoute = ApiIntegrationsMirrorRouteImport.update({
@@ -623,6 +641,7 @@ export interface FileRoutesByFullPath {
   '/ask': typeof AskRoute
   '/auth': typeof AuthRoute
   '/claim': typeof ClaimRoute
+  '/contact': typeof ContactRoute
   '/developers': typeof DevelopersRoute
   '/hall': typeof HallRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -684,7 +703,9 @@ export interface FileRoutesByFullPath {
   '/statements/$year': typeof AuthenticatedStatementsYearRoute
   '/translate/$locale': typeof AuthenticatedTranslateLocaleRoute
   '/api/child-updates/retention': typeof ApiChildUpdatesRetentionRoute
+  '/api/comms/contact': typeof ApiCommsContactRoute
   '/api/comms/email-events': typeof ApiCommsEmailEventsRoute
+  '/api/comms/inbound': typeof ApiCommsInboundRoute
   '/api/integrations/mirror': typeof ApiIntegrationsMirrorRoute
   '/api/integrations/orphans': typeof ApiIntegrationsOrphansRoute
   '/api/integrations/records': typeof ApiIntegrationsRecordsRoute
@@ -721,6 +742,7 @@ export interface FileRoutesByTo {
   '/ask': typeof AskRoute
   '/auth': typeof AuthRoute
   '/claim': typeof ClaimRoute
+  '/contact': typeof ContactRoute
   '/developers': typeof DevelopersRoute
   '/hall': typeof HallRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -781,7 +803,9 @@ export interface FileRoutesByTo {
   '/statements/$year': typeof AuthenticatedStatementsYearRoute
   '/translate/$locale': typeof AuthenticatedTranslateLocaleRoute
   '/api/child-updates/retention': typeof ApiChildUpdatesRetentionRoute
+  '/api/comms/contact': typeof ApiCommsContactRoute
   '/api/comms/email-events': typeof ApiCommsEmailEventsRoute
+  '/api/comms/inbound': typeof ApiCommsInboundRoute
   '/api/integrations/mirror': typeof ApiIntegrationsMirrorRoute
   '/api/integrations/orphans': typeof ApiIntegrationsOrphansRoute
   '/api/integrations/records': typeof ApiIntegrationsRecordsRoute
@@ -820,6 +844,7 @@ export interface FileRoutesById {
   '/ask': typeof AskRoute
   '/auth': typeof AuthRoute
   '/claim': typeof ClaimRoute
+  '/contact': typeof ContactRoute
   '/developers': typeof DevelopersRoute
   '/hall': typeof HallRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -881,7 +906,9 @@ export interface FileRoutesById {
   '/_authenticated/statements/$year': typeof AuthenticatedStatementsYearRoute
   '/_authenticated/translate/$locale': typeof AuthenticatedTranslateLocaleRoute
   '/api/child-updates/retention': typeof ApiChildUpdatesRetentionRoute
+  '/api/comms/contact': typeof ApiCommsContactRoute
   '/api/comms/email-events': typeof ApiCommsEmailEventsRoute
+  '/api/comms/inbound': typeof ApiCommsInboundRoute
   '/api/integrations/mirror': typeof ApiIntegrationsMirrorRoute
   '/api/integrations/orphans': typeof ApiIntegrationsOrphansRoute
   '/api/integrations/records': typeof ApiIntegrationsRecordsRoute
@@ -920,6 +947,7 @@ export interface FileRouteTypes {
     | '/ask'
     | '/auth'
     | '/claim'
+    | '/contact'
     | '/developers'
     | '/hall'
     | '/how-it-works'
@@ -981,7 +1009,9 @@ export interface FileRouteTypes {
     | '/statements/$year'
     | '/translate/$locale'
     | '/api/child-updates/retention'
+    | '/api/comms/contact'
     | '/api/comms/email-events'
+    | '/api/comms/inbound'
     | '/api/integrations/mirror'
     | '/api/integrations/orphans'
     | '/api/integrations/records'
@@ -1018,6 +1048,7 @@ export interface FileRouteTypes {
     | '/ask'
     | '/auth'
     | '/claim'
+    | '/contact'
     | '/developers'
     | '/hall'
     | '/how-it-works'
@@ -1078,7 +1109,9 @@ export interface FileRouteTypes {
     | '/statements/$year'
     | '/translate/$locale'
     | '/api/child-updates/retention'
+    | '/api/comms/contact'
     | '/api/comms/email-events'
+    | '/api/comms/inbound'
     | '/api/integrations/mirror'
     | '/api/integrations/orphans'
     | '/api/integrations/records'
@@ -1116,6 +1149,7 @@ export interface FileRouteTypes {
     | '/ask'
     | '/auth'
     | '/claim'
+    | '/contact'
     | '/developers'
     | '/hall'
     | '/how-it-works'
@@ -1177,7 +1211,9 @@ export interface FileRouteTypes {
     | '/_authenticated/statements/$year'
     | '/_authenticated/translate/$locale'
     | '/api/child-updates/retention'
+    | '/api/comms/contact'
     | '/api/comms/email-events'
+    | '/api/comms/inbound'
     | '/api/integrations/mirror'
     | '/api/integrations/orphans'
     | '/api/integrations/records'
@@ -1216,6 +1252,7 @@ export interface RootRouteChildren {
   AskRoute: typeof AskRoute
   AuthRoute: typeof AuthRoute
   ClaimRoute: typeof ClaimRoute
+  ContactRoute: typeof ContactRoute
   DevelopersRoute: typeof DevelopersRoute
   HallRoute: typeof HallRoute
   HowItWorksRoute: typeof HowItWorksRoute
@@ -1245,7 +1282,9 @@ export interface RootRouteChildren {
   OrphansIndexRoute: typeof OrphansIndexRoute
   VisionIndexRoute: typeof VisionIndexRoute
   ApiChildUpdatesRetentionRoute: typeof ApiChildUpdatesRetentionRoute
+  ApiCommsContactRoute: typeof ApiCommsContactRoute
   ApiCommsEmailEventsRoute: typeof ApiCommsEmailEventsRoute
+  ApiCommsInboundRoute: typeof ApiCommsInboundRoute
   ApiIntegrationsMirrorRoute: typeof ApiIntegrationsMirrorRoute
   ApiIntegrationsOrphansRoute: typeof ApiIntegrationsOrphansRoute
   ApiIntegrationsRecordsRoute: typeof ApiIntegrationsRecordsRoute
@@ -1296,6 +1335,13 @@ declare module '@tanstack/react-router' {
       path: '/claim'
       fullPath: '/claim'
       preLoaderRoute: typeof ClaimRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/developers': {
@@ -1725,11 +1771,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChildUpdatesRetentionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/comms/contact': {
+      id: '/api/comms/contact'
+      path: '/api/comms/contact'
+      fullPath: '/api/comms/contact'
+      preLoaderRoute: typeof ApiCommsContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/comms/email-events': {
       id: '/api/comms/email-events'
       path: '/api/comms/email-events'
       fullPath: '/api/comms/email-events'
       preLoaderRoute: typeof ApiCommsEmailEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/comms/inbound': {
+      id: '/api/comms/inbound'
+      path: '/api/comms/inbound'
+      fullPath: '/api/comms/inbound'
+      preLoaderRoute: typeof ApiCommsInboundRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/integrations/mirror': {
@@ -2084,6 +2144,7 @@ const rootRouteChildren: RootRouteChildren = {
   AskRoute: AskRoute,
   AuthRoute: AuthRoute,
   ClaimRoute: ClaimRoute,
+  ContactRoute: ContactRoute,
   DevelopersRoute: DevelopersRoute,
   HallRoute: HallRoute,
   HowItWorksRoute: HowItWorksRoute,
@@ -2113,7 +2174,9 @@ const rootRouteChildren: RootRouteChildren = {
   OrphansIndexRoute: OrphansIndexRoute,
   VisionIndexRoute: VisionIndexRoute,
   ApiChildUpdatesRetentionRoute: ApiChildUpdatesRetentionRoute,
+  ApiCommsContactRoute: ApiCommsContactRoute,
   ApiCommsEmailEventsRoute: ApiCommsEmailEventsRoute,
+  ApiCommsInboundRoute: ApiCommsInboundRoute,
   ApiIntegrationsMirrorRoute: ApiIntegrationsMirrorRoute,
   ApiIntegrationsOrphansRoute: ApiIntegrationsOrphansRoute,
   ApiIntegrationsRecordsRoute: ApiIntegrationsRecordsRoute,

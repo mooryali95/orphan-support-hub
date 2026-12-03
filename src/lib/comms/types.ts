@@ -7,6 +7,8 @@ export type CommsEnv = "live" | "test";
 export type ChannelMessage = {
   to: string;
   templateData: Record<string, unknown>;
+  /** عنوان Reply-To برمز المحادثة، للبريد وحده. */
+  replyTo?: string;
 };
 
 export type ChannelSendResult = { sent: true } | { sent: false; reason: "recipient_suppressed" };

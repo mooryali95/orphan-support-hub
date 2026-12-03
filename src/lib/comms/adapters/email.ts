@@ -15,6 +15,7 @@ export const emailAdapter: ChannelAdapter = {
     return sendTemplateEmail("notification", msg.to, {
       templateData: msg.templateData,
       idempotencyKey,
+      ...(msg.replyTo ? { replyTo: msg.replyTo } : {}),
     });
   },
 };

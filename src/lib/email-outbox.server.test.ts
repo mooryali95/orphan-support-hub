@@ -185,3 +185,37 @@ describe("ARC-02/APP-05: طريق البريد الواحد", () => {
     expect(rpc).toHaveBeenCalledWith("mark_email_suppressed", { _id: "b" });
   });
 });
+
+describe("رمز الرد في Reply-To يُصكّ لحظة الإرسال", () => {
+  it("يضيف reply+<token> ويحفظ تجزئة الرمز وحدها", async () => {
+    const mints: Array<Record<string, unknown>> = [];
+    const rpc = vi.fn(async (fn: string, args: Record<string, unknown>) => {
+      if (fn === "claim_email_batch") return { data: [row("m")], error: null };
+      if (fn === "cc_reply_mail_token") {
+        mints.push(args);
+        return { data: true, error: null };
+      }
+      return { data: null, error: null };
+    });
+    const { d, send } = deps({ rpc, replyAddress: "reply@inbox.example" });
+    expect(await drainOutbox(d)).toMatchObject({ sent: 1 });
+    const call = send.mock.calls[0] as unknown as [string, unknown, string, string];
+    const token = /^reply\+([A-Za-z0-9_-]{43})@inbox\.example$/.exec(call[3])?.[1];
+    expect(token).toBeTruthy();
+    const { hashReplyToken } = await import("@/lib/contact-center/inbound");
+    expect(mints).toEqual([{ _notification: "m", _token_hash: hashReplyToken(token!) }]);
+    expect(JSON.stringify(rpc.mock.calls)).not.toContain(token);
+  });
+
+  it("إشعار ليس من محادثة يخرج بلا Reply-To، وبلا عنوان لا يُصكّ شيء", async () => {
+    const rpc = vi.fn(async (fn: string) =>
+      fn === "claim_email_batch" ? { data: [row("n")], error: null } : { data: false, error: null },
+    );
+    const { d, send } = deps({ rpc, replyAddress: "reply@inbox.example" });
+    await drainOutbox(d);
+    expect(send.mock.calls[0]).toHaveLength(3);
+    const plain = deps();
+    await drainOutbox(plain.d);
+    expect(plain.rpc.mock.calls.map((c) => c[0])).not.toContain("cc_reply_mail_token");
+  });
+});
