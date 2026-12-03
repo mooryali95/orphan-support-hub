@@ -9,7 +9,11 @@ import {
   SETTABLE_STATUSES,
   TICKET_VIEWS,
   ticketError,
+  REPLY_MAX,
+  type ContactTicket,
   type OfficerRow,
+  type ReplyResult,
+  type SavedReply,
   type TicketDetail,
   type TicketError,
   type TicketRow,
@@ -136,4 +140,70 @@ export const setSafeguardingOfficer = authed()
       _grant: data.grant,
       _reason: data.reason,
     }),
+  );
+
+export const replyTicket = authed()
+  .inputValidator((i: unknown) =>
+    z
+      .union([
+        z.object({ id: uuid, template: z.string().regex(/^[a-z_]{3,40}$/) }),
+        z.object({
+          id: uuid,
+          body: z
+            .string()
+            .trim()
+            .min(1)
+            .max(REPLY_MAX)
+            .refine((s) => !s.includes("{{")),
+        }),
+      ])
+      .parse(i),
+  )
+  .handler(async ({ data, context }) =>
+    rpc<ReplyResult>(context.supabase, "cc_ticket_reply", {
+      _id: data.id,
+      _template: "template" in data ? data.template : null,
+      _body: "body" in data ? data.body : null,
+    }),
+  );
+
+export const listContactTickets = authed()
+  .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
+  .handler(async ({ data, context }) =>
+    rpc<ContactTicket[]>(context.supabase, "cc_contact_tickets", { _id: data.id }),
+  );
+
+export const listSavedReplies = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => rpc<SavedReply[]>(context.supabase, "cc_saved_reply_list"));
+
+export const saveSavedReply = authed()
+  .inputValidator((i: unknown) =>
+    z
+      .object({
+        id: uuid.nullable(),
+        title: z.string().trim().min(2).max(80),
+        body_ar: z.string().trim().min(1).max(REPLY_MAX),
+        body_en: z.string().trim().max(REPLY_MAX).nullable(),
+        country: z
+          .string()
+          .regex(/^[A-Z]{2}$/)
+          .nullable(),
+      })
+      .parse(i),
+  )
+  .handler(async ({ data, context }) =>
+    rpc<string>(context.supabase, "cc_saved_reply_save", {
+      _id: data.id,
+      _title: data.title,
+      _body_ar: data.body_ar,
+      _body_en: data.body_en,
+      _country: data.country,
+    }),
+  );
+
+export const archiveSavedReply = authed()
+  .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
+  .handler(async ({ data, context }) =>
+    rpc<null>(context.supabase, "cc_saved_reply_archive", { _id: data.id }),
   );

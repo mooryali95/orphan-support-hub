@@ -3,6 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import SavedReplies from "@/components/admin/contact-center/SavedReplies";
+import { TicketReply } from "@/components/admin/contact-center/TicketReply";
 import { PanelState } from "@/components/admin/PanelState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,13 +14,19 @@ import {
   ESCALATION_TARGETS,
   PRIORITIES,
   SETTABLE_STATUSES,
+  NO_FILTERS,
   TICKET_VIEWS,
+  countriesOf,
+  filterTickets,
   isBreached,
   isClosed,
   nextDue,
   type CloseReason,
   type EscalationTarget,
+  type Priority,
   type TicketError,
+  type TicketFilters,
+  type TicketStatus,
   type TicketView,
 } from "@/lib/contact-center/tickets";
 import {
@@ -40,7 +48,7 @@ import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
   ar: {
     title: "التذاكر",
-    lead: "العنوان في القائمة مقنّع لأن الوارد قد يحمل اسم طفل، ونص الرسالة لا يظهر إلا في عرض التذكرة لمن يملك العمل عليها. مواعيد SLA بساعات العمل (الأحد إلى الخميس، ٨ إلى ١٦ بتوقيت الرياض)، وحماية الطفل والعاجل بساعات الساعة.",
+    lead: "العنوان في القائمة مقنّع لأن الوارد قد يحمل اسم طفل، ونص الرسالة لا يظهر إلا في عرض التذكرة لمن يملك العمل عليها. مواعيد SLA بساعات العمل (الأحد إلى الخميس، 8 إلى 16 بتوقيت الرياض)، وحماية الطفل والعاجل بساعات الساعة.",
     views: {
       unassigned: "غير مسندة",
       mine: "لي",
@@ -50,6 +58,37 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
       safeguarding: "حماية الطفل",
     } as Record<TicketView, string>,
     none: "لا تذاكر في هذا العرض.",
+    filters: "تصفية العرض",
+    filtersNote: "التصفية داخل العرض المحمّل (حتى 100 تذكرة).",
+    country: "الدولة",
+    all: "الكل",
+    breachOnly: "تجاوزت SLA فقط",
+    noMatch: "لا تذاكر تطابق التصفية.",
+    clear: "امسح التصفية",
+    thread: "المحادثة",
+    you: "أنت",
+    verified: "المرسل مُثبت",
+    unverified: "المرسل غير مُثبت",
+    attachments: "مرفقات لم تُحفظ",
+    statuses: {
+      open: "مفتوحة",
+      pending: "معلّقة",
+      waiting_contact: "بانتظار الجهة",
+      resolved: "مغلقة",
+      spam: "مزعجة",
+    } as Record<TicketStatus, string>,
+    priorities: { low: "منخفضة", normal: "عادية", high: "عالية", urgent: "عاجلة" } as Record<
+      Priority,
+      string
+    >,
+    categories: {
+      payment: "دفع",
+      claim: "ربط",
+      report: "تقرير",
+      complaint: "شكوى",
+      safeguarding: "حماية الطفل",
+      general: "عام",
+    } as Record<string, string>,
     breached: "تجاوز",
     due: "الموعد",
     firstResponse: "أول رد",
@@ -96,7 +135,7 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
     targets: {
       wamy_safeguarding_lead: "مسؤول الحماية في الندوة",
       country_office_lead: "مدير مكتب الدولة",
-      child_services: "جهة رعاية الطفل",
+      child_services: "خدمات رعاية الطفل الرسمية",
       police: "الشرطة",
       other: "أخرى",
     } as Record<EscalationTarget, string>,
@@ -126,6 +165,37 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
       safeguarding: "Safeguarding",
     } as Record<TicketView, string>,
     none: "No tickets in this view.",
+    filters: "Filter the view",
+    filtersNote: "Filters apply within the loaded view (up to 100 tickets).",
+    country: "Country",
+    all: "All",
+    breachOnly: "SLA breached only",
+    noMatch: "No tickets match the filters.",
+    clear: "Clear filters",
+    thread: "Conversation",
+    you: "You",
+    verified: "Sender verified",
+    unverified: "Sender not verified",
+    attachments: "attachments not stored",
+    statuses: {
+      open: "Open",
+      pending: "Pending",
+      waiting_contact: "Waiting for contact",
+      resolved: "Closed",
+      spam: "Spam",
+    } as Record<TicketStatus, string>,
+    priorities: { low: "Low", normal: "Normal", high: "High", urgent: "Urgent" } as Record<
+      Priority,
+      string
+    >,
+    categories: {
+      payment: "Payment",
+      claim: "Claim",
+      report: "Report",
+      complaint: "Complaint",
+      safeguarding: "Safeguarding",
+      general: "General",
+    } as Record<string, string>,
     breached: "Breached",
     due: "Due",
     firstResponse: "First response",
@@ -203,6 +273,7 @@ export default function TicketQueue() {
   const locale = useLocale();
   const [view, setView] = useState<TicketView>("unassigned");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [filters, setFilters] = useState<TicketFilters>(NO_FILTERS);
   const list = useServerFn(listTickets);
   const officer = useServerFn(amSafeguardingOfficer);
   const isOfficer = useQuery({ queryKey: ["cc-sg-officer"], queryFn: () => officer() });
@@ -216,19 +287,21 @@ export default function TicketQueue() {
       dateStyle: "short",
       timeStyle: "short",
     }).format(new Date(s));
+  const loaded = q.data?.ok ? q.data.data : [];
+  const shown = filterTickets(loaded, filters);
+  const filtered = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
 
   return (
     <section className="space-y-6" data-ticket-queue>
       <div className="rounded-3xl border border-border bg-card p-6 shadow-soft">
         <h2 className="font-display text-xl font-bold">{t.title}</h2>
         <p className="mt-1 max-w-prose text-sm leading-6 text-muted-foreground">{t.lead}</p>
-        <div className="mt-4 flex flex-wrap gap-2" role="tablist">
+        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={t.title}>
           {views.map((v) => (
             <Button
               key={v}
               size="sm"
-              role="tab"
-              aria-selected={view === v}
+              aria-pressed={view === v}
               variant={view === v ? "default" : "outline"}
               className="min-h-11"
               onClick={() => {
@@ -240,6 +313,77 @@ export default function TicketQueue() {
             </Button>
           ))}
         </div>
+        <fieldset className="mt-4 flex flex-wrap items-end gap-3" data-ticket-filters>
+          <legend className="sr-only">{t.filters}</legend>
+          <label className="text-sm">
+            {t.country}
+            <select
+              className={`${selectCls} mt-1 block`}
+              value={filters.country}
+              onChange={(e) => setFilters({ ...filters, country: e.target.value })}
+            >
+              <option value="all">{t.all}</option>
+              {countriesOf(loaded).map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            {t.status}
+            <select
+              className={`${selectCls} mt-1 block`}
+              value={filters.status}
+              onChange={(e) =>
+                setFilters({ ...filters, status: e.target.value as TicketFilters["status"] })
+              }
+            >
+              <option value="all">{t.all}</option>
+              {(Object.keys(t.statuses) as TicketStatus[]).map((x) => (
+                <option key={x} value={x}>
+                  {t.statuses[x]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            {t.priority}
+            <select
+              className={`${selectCls} mt-1 block`}
+              value={filters.priority}
+              onChange={(e) =>
+                setFilters({ ...filters, priority: e.target.value as TicketFilters["priority"] })
+              }
+            >
+              <option value="all">{t.all}</option>
+              {PRIORITIES.map((x) => (
+                <option key={x} value={x}>
+                  {t.priorities[x]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="inline-flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={filters.breachOnly}
+              onChange={(e) => setFilters({ ...filters, breachOnly: e.target.checked })}
+            />
+            {t.breachOnly}
+          </label>
+          {filtered && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="min-h-11"
+              onClick={() => setFilters(NO_FILTERS)}
+            >
+              {t.clear}
+            </Button>
+          )}
+        </fieldset>
+        <p className="mt-1 text-xs text-muted-foreground">{t.filtersNote}</p>
         <div className="mt-4" aria-live="polite">
           {q.isLoading || !q.data ? (
             <PanelState pending={!q.isError} failed={q.isError} onRetry={() => void q.refetch()}>
@@ -249,11 +393,13 @@ export default function TicketQueue() {
             <p role="alert" className="text-sm">
               {errText(t, q.data.error)}
             </p>
-          ) : q.data.data.length === 0 ? (
+          ) : loaded.length === 0 ? (
             <p className="text-sm">{t.none}</p>
+          ) : shown.length === 0 ? (
+            <p className="text-sm">{t.noMatch}</p>
           ) : (
             <ul className="divide-y divide-border">
-              {q.data.data.map((r) => {
+              {shown.map((r) => {
                 const d = nextDue(r);
                 return (
                   <li
@@ -261,8 +407,10 @@ export default function TicketQueue() {
                     className="flex flex-wrap items-center gap-3 py-3"
                     data-ticket={r.id}
                   >
-                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{r.priority}</span>
-                    <span className="text-xs">{r.category}</span>
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
+                      {t.priorities[r.priority]}
+                    </span>
+                    <span className="text-xs">{t.categories[r.category]}</span>
                     <span className="text-xs" dir="ltr">
                       {r.country ?? "—"}
                     </span>
@@ -293,6 +441,7 @@ export default function TicketQueue() {
         </div>
       </div>
       {openId && <TicketView id={openId} t={t} fmt={fmt} listKey={key} />}
+      <SavedReplies />
       <Officers t={t} />
     </section>
   );
@@ -375,11 +524,25 @@ function TicketView({
         {isBreached(d.breach) && ` · ${t.breached}`}
       </p>
       {d.body_withheld && <p className="mt-2 text-sm">{t.withheld}</p>}
-      <ol className="mt-4 space-y-3">
+      <h4 className="mt-4 font-bold">{t.thread}</h4>
+      <ol className="mt-2 space-y-3" aria-label={t.thread}>
         {d.messages.map((m) => (
-          <li key={m.id} className="rounded-xl bg-muted/50 p-3 text-sm">
+          <li
+            key={m.id}
+            data-direction={m.direction}
+            className={`rounded-xl p-3 text-sm ${
+              m.direction === "in"
+                ? "me-8 bg-muted/50"
+                : m.direction === "out"
+                  ? "ms-8 border border-border"
+                  : "border border-dashed border-border bg-secondary/40"
+            }`}
+          >
             <p className="text-xs text-muted-foreground">
-              {t.dir[m.direction]} · {fmt(m.at)}
+              {t.dir[m.direction]}
+              {m.mine && ` · ${t.you}`} · <time dateTime={m.at}>{fmt(m.at)}</time>
+              {m.direction === "in" && ` · ${m.sender_verified ? t.verified : t.unverified}`}
+              {m.attachments > 0 && ` · ${m.attachments} ${t.attachments}`}
               {m.from_merged && ` · ${t.merged}`}
             </p>
             {m.body !== null && <p className="mt-1 whitespace-pre-wrap leading-6">{m.body}</p>}
@@ -398,6 +561,17 @@ function TicketView({
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {d.can_act && !closed && (
+        <div className="mt-6">
+          <TicketReply
+            id={id}
+            onSent={async () => {
+              await qc.invalidateQueries({ queryKey: key });
+            }}
+          />
         </div>
       )}
 
@@ -432,7 +606,7 @@ function TicketView({
               >
                 {SETTABLE_STATUSES.map((s) => (
                   <option key={s} value={s}>
-                    {s}
+                    {t.statuses[s]}
                   </option>
                 ))}
               </select>
@@ -454,7 +628,7 @@ function TicketView({
                 >
                   {PRIORITIES.map((p) => (
                     <option key={p} value={p}>
-                      {p}
+                      {t.priorities[p]}
                     </option>
                   ))}
                 </select>

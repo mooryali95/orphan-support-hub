@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6812,
+ "count": 6894,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -649,6 +649,13 @@
    "ar": "الحساب",
    "kind": "text",
    "hash": "c849bb7bc9a7",
+   "file": "src/components/SiteFooter.tsx"
+  },
+  "components/SiteFooter.contact": {
+   "en": "Contact us",
+   "ar": "تواصل معنا",
+   "kind": "text",
+   "hash": "44b2396935e5",
    "file": "src/components/SiteFooter.tsx"
   },
   "components/SiteFooter.dashboard": {
@@ -3476,6 +3483,76 @@
    "hash": "601a1b05e823",
    "file": "src/components/admin/contact-center/ContactCenter.tsx"
   },
+  "components/admin/contact-center/ContactTickets.breached": {
+   "en": "Breached",
+   "ar": "تجاوز",
+   "kind": "text",
+   "hash": "8aa4105f815b",
+   "file": "src/components/admin/contact-center/ContactTickets.tsx"
+  },
+  "components/admin/contact-center/ContactTickets.failed": {
+   "en": "Could not load the tickets.",
+   "ar": "تعذّر تحميل التذاكر.",
+   "kind": "text",
+   "hash": "6a9ae112cdf0",
+   "file": "src/components/admin/contact-center/ContactTickets.tsx"
+  },
+  "components/admin/contact-center/ContactTickets.lead": {
+   "en": "Subjects are masked; message text shows only in the ticket view.",
+   "ar": "العناوين مقنّعة، ونص الرسائل في عرض التذكرة وحده.",
+   "kind": "text",
+   "hash": "6df058d162ad",
+   "file": "src/components/admin/contact-center/ContactTickets.tsx"
+  },
+  "components/admin/contact-center/ContactTickets.none": {
+   "en": "No tickets for this contact.",
+   "ar": "لا تذاكر لهذه الجهة.",
+   "kind": "text",
+   "hash": "3498b71aa26f",
+   "file": "src/components/admin/contact-center/ContactTickets.tsx"
+  },
+  "components/admin/contact-center/ContactTickets.status.open": {
+   "en": "Open",
+   "ar": "مفتوحة",
+   "kind": "text",
+   "hash": "042fc41a8885",
+   "file": "src/components/admin/contact-center/ContactTickets.tsx"
+  },
+  "components/admin/contact-center/ContactTickets.status.pending": {
+   "en": "Pending",
+   "ar": "معلّقة",
+   "kind": "text",
+   "hash": "807c01553ec0",
+   "file": "src/components/admin/contact-center/ContactTickets.tsx"
+  },
+  "components/admin/contact-center/ContactTickets.status.resolved": {
+   "en": "Closed",
+   "ar": "مغلقة",
+   "kind": "text",
+   "hash": "ce65bae07ad8",
+   "file": "src/components/admin/contact-center/ContactTickets.tsx"
+  },
+  "components/admin/contact-center/ContactTickets.status.spam": {
+   "en": "Spam",
+   "ar": "مزعجة",
+   "kind": "text",
+   "hash": "a17376b561ce",
+   "file": "src/components/admin/contact-center/ContactTickets.tsx"
+  },
+  "components/admin/contact-center/ContactTickets.status.waiting_contact": {
+   "en": "Waiting for contact",
+   "ar": "بانتظار الجهة",
+   "kind": "text",
+   "hash": "1ed68cbd355e",
+   "file": "src/components/admin/contact-center/ContactTickets.tsx"
+  },
+  "components/admin/contact-center/ContactTickets.title": {
+   "en": "Contact's tickets",
+   "ar": "تذاكر الجهة",
+   "kind": "text",
+   "hash": "fa3ec97bea5f",
+   "file": "src/components/admin/contact-center/ContactTickets.tsx"
+  },
   "components/admin/contact-center/EmailAuthChecks.confirm": {
    "en": "Confirm",
    "ar": "أكّد",
@@ -3560,6 +3637,139 @@
    "hash": "882896339831",
    "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
   },
+  "components/admin/contact-center/SavedReplies.add": {
+   "en": "Add a saved reply",
+   "ar": "أضف رداً جاهزاً",
+   "kind": "text",
+   "hash": "5f1aff6f1954",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.archive": {
+   "en": "Archive",
+   "ar": "أرشف",
+   "kind": "text",
+   "hash": "9e9332605804",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.bodyAr": {
+   "en": "Arabic text",
+   "ar": "النص العربي",
+   "kind": "text",
+   "hash": "387cf019aad4",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.bodyEn": {
+   "en": "English text (optional)",
+   "ar": "النص الإنجليزي (اختياري)",
+   "kind": "text",
+   "hash": "16087777ad09",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.cancel": {
+   "en": "Cancel",
+   "ar": "إلغاء",
+   "kind": "text",
+   "hash": "7301561fa6d4",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.country": {
+   "en": "Country code (empty for general)",
+   "ar": "رمز الدولة (فارغ للعام)",
+   "kind": "text",
+   "hash": "0fcad5a76a70",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.edit": {
+   "en": "Edit",
+   "ar": "عدّل",
+   "kind": "text",
+   "hash": "1be37def8429",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.errors.bad_input": {
+   "en": "Check the title, text and country.",
+   "ar": "راجع العنوان والنص والدولة.",
+   "kind": "text",
+   "hash": "e05ca88f7f8b",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.errors.failed": {
+   "en": "The request failed.",
+   "ar": "تعذّر الطلب.",
+   "kind": "text",
+   "hash": "fbc935b4b535",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.errors.forbidden": {
+   "en": "Your role cannot edit this reply.",
+   "ar": "دورك لا يسمح بتحرير هذا الرد.",
+   "kind": "text",
+   "hash": "f003e4aff5c9",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.errors.not_found": {
+   "en": "Not found.",
+   "ar": "غير موجود.",
+   "kind": "text",
+   "hash": "8cbfc6c22876",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.general": {
+   "en": "General",
+   "ar": "عام",
+   "kind": "text",
+   "hash": "e2b3d6330a6a",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.lead": {
+   "en": "Shared texts inserted into a free text reply and reviewed before sending, with no template variables. Admins write general ones; a country supervisor writes that country's.",
+   "ar": "نصوص مشتركة تُدرج في الرد الحرّ ثم تُراجع قبل الإرسال، بلا متغيرات قالب. العامة يكتبها المدير، وردود الدولة يكتبها مشرفها.",
+   "kind": "text",
+   "hash": "35989357ac5b",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.name": {
+   "en": "Title",
+   "ar": "العنوان",
+   "kind": "text",
+   "hash": "f4fd686e405c",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.noVars": {
+   "en": "No template variables ({{ }}).",
+   "ar": "بلا متغيرات قالب ({{ }}).",
+   "kind": "text",
+   "hash": "a933bada923f",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.none": {
+   "en": "No saved replies yet.",
+   "ar": "لا ردود جاهزة بعد.",
+   "kind": "text",
+   "hash": "4b0c332bdb77",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.save": {
+   "en": "Save",
+   "ar": "احفظ",
+   "kind": "text",
+   "hash": "b61aac0442f5",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.saved": {
+   "en": "Saved.",
+   "ar": "حُفظ.",
+   "kind": "text",
+   "hash": "c332f924d87d",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SavedReplies.title": {
+   "en": "Saved replies",
+   "ar": "الردود الجاهزة",
+   "kind": "text",
+   "hash": "68f3cf15edd6",
+   "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
   "components/admin/contact-center/TicketQueue.active": {
    "en": "Active",
    "ar": "سارية",
@@ -3574,6 +3784,13 @@
    "hash": "49e20608da2f",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
+  "components/admin/contact-center/TicketQueue.all": {
+   "en": "All",
+   "ar": "الكل",
+   "kind": "text",
+   "hash": "4d78e47a912e",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
   "components/admin/contact-center/TicketQueue.assignMe": {
    "en": "Assign to me",
    "ar": "أسندها لي",
@@ -3581,11 +3798,74 @@
    "hash": "284ac51ee0f0",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
+  "components/admin/contact-center/TicketQueue.attachments": {
+   "en": "attachments not stored",
+   "ar": "مرفقات لم تُحفظ",
+   "kind": "text",
+   "hash": "31f4c1603c44",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.breachOnly": {
+   "en": "SLA breached only",
+   "ar": "تجاوزت SLA فقط",
+   "kind": "text",
+   "hash": "bef0341f4251",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
   "components/admin/contact-center/TicketQueue.breached": {
    "en": "Breached",
    "ar": "تجاوز",
    "kind": "text",
    "hash": "8aa4105f815b",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.categories.claim": {
+   "en": "Claim",
+   "ar": "ربط",
+   "kind": "text",
+   "hash": "701b181205b3",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.categories.complaint": {
+   "en": "Complaint",
+   "ar": "شكوى",
+   "kind": "text",
+   "hash": "81fba9331c6f",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.categories.general": {
+   "en": "General",
+   "ar": "عام",
+   "kind": "text",
+   "hash": "e2b3d6330a6a",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.categories.payment": {
+   "en": "Payment",
+   "ar": "دفع",
+   "kind": "text",
+   "hash": "c263685090e9",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.categories.report": {
+   "en": "Report",
+   "ar": "تقرير",
+   "kind": "text",
+   "hash": "878c4c907d32",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.categories.safeguarding": {
+   "en": "Safeguarding",
+   "ar": "حماية الطفل",
+   "kind": "text",
+   "hash": "07631ace9a7c",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.clear": {
+   "en": "Clear filters",
+   "ar": "امسح التصفية",
+   "kind": "text",
+   "hash": "59d551c3bdd9",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/contact-center/TicketQueue.close": {
@@ -3607,6 +3887,13 @@
    "ar": "أغلق بسبب",
    "kind": "text",
    "hash": "a607a8885ab5",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.country": {
+   "en": "Country",
+   "ar": "الدولة",
+   "kind": "text",
+   "hash": "6660428bf8fb",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/contact-center/TicketQueue.dir.in": {
@@ -3749,6 +4036,20 @@
    "hash": "72a7ec11fd02",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
+  "components/admin/contact-center/TicketQueue.filters": {
+   "en": "Filter the view",
+   "ar": "تصفية العرض",
+   "kind": "text",
+   "hash": "19b623710360",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.filtersNote": {
+   "en": "Filters apply within the loaded view (up to 100 tickets).",
+   "ar": "التصفية داخل العرض المحمّل (حتى 100 تذكرة).",
+   "kind": "text",
+   "hash": "e5e1a656b4e0",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
   "components/admin/contact-center/TicketQueue.firstResponse": {
    "en": "First response",
    "ar": "أول رد",
@@ -3765,9 +4066,9 @@
   },
   "components/admin/contact-center/TicketQueue.lead": {
    "en": "Subjects are masked in the list because inbound text may carry a child's name, and message text shows only in the ticket view to roles that can work on it. SLA targets use business hours (Sunday to Thursday, 8 to 16 Riyadh time); safeguarding and urgent use clock hours.",
-   "ar": "العنوان في القائمة مقنّع لأن الوارد قد يحمل اسم طفل، ونص الرسالة لا يظهر إلا في عرض التذكرة لمن يملك العمل عليها. مواعيد SLA بساعات العمل (الأحد إلى الخميس، ٨ إلى ١٦ بتوقيت الرياض)، وحماية الطفل والعاجل بساعات الساعة.",
+   "ar": "العنوان في القائمة مقنّع لأن الوارد قد يحمل اسم طفل، ونص الرسالة لا يظهر إلا في عرض التذكرة لمن يملك العمل عليها. مواعيد SLA بساعات العمل (الأحد إلى الخميس، 8 إلى 16 بتوقيت الرياض)، وحماية الطفل والعاجل بساعات الساعة.",
    "kind": "text",
-   "hash": "dc84add36381",
+   "hash": "1261ef5b3770",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/contact-center/TicketQueue.merge": {
@@ -3789,6 +4090,13 @@
    "ar": "من تذكرة مدموجة",
    "kind": "text",
    "hash": "c892db777385",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.noMatch": {
+   "en": "No tickets match the filters.",
+   "ar": "لا تذاكر تطابق التصفية.",
+   "kind": "text",
+   "hash": "4d5716dae0a4",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/contact-center/TicketQueue.none": {
@@ -3824,6 +4132,34 @@
    "ar": "افتح",
    "kind": "text",
    "hash": "3e250dfa80df",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.priorities.high": {
+   "en": "High",
+   "ar": "عالية",
+   "kind": "text",
+   "hash": "b9345175b24d",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.priorities.low": {
+   "en": "Low",
+   "ar": "منخفضة",
+   "kind": "text",
+   "hash": "b98a0cee99c7",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.priorities.normal": {
+   "en": "Normal",
+   "ar": "عادية",
+   "kind": "text",
+   "hash": "d14428870612",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.priorities.urgent": {
+   "en": "Urgent",
+   "ar": "عاجلة",
+   "kind": "text",
+   "hash": "cfef8e4a5c35",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/contact-center/TicketQueue.priority": {
@@ -3924,11 +4260,46 @@
    "hash": "62c262327e8e",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
+  "components/admin/contact-center/TicketQueue.statuses.open": {
+   "en": "Open",
+   "ar": "مفتوحة",
+   "kind": "text",
+   "hash": "042fc41a8885",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.statuses.pending": {
+   "en": "Pending",
+   "ar": "معلّقة",
+   "kind": "text",
+   "hash": "807c01553ec0",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.statuses.resolved": {
+   "en": "Closed",
+   "ar": "مغلقة",
+   "kind": "text",
+   "hash": "ce65bae07ad8",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.statuses.spam": {
+   "en": "Spam",
+   "ar": "مزعجة",
+   "kind": "text",
+   "hash": "a17376b561ce",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.statuses.waiting_contact": {
+   "en": "Waiting for contact",
+   "ar": "بانتظار الجهة",
+   "kind": "text",
+   "hash": "1ed68cbd355e",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
   "components/admin/contact-center/TicketQueue.targets.child_services": {
    "en": "Child services",
-   "ar": "جهة رعاية الطفل",
+   "ar": "خدمات رعاية الطفل الرسمية",
    "kind": "text",
-   "hash": "856cd855fb81",
+   "hash": "3ad222860adf",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/contact-center/TicketQueue.targets.country_office_lead": {
@@ -3959,6 +4330,13 @@
    "hash": "409ce7062462",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
+  "components/admin/contact-center/TicketQueue.thread": {
+   "en": "Conversation",
+   "ar": "المحادثة",
+   "kind": "text",
+   "hash": "906f9e810d2a",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
   "components/admin/contact-center/TicketQueue.title": {
    "en": "Tickets",
    "ar": "التذاكر",
@@ -3973,11 +4351,25 @@
    "hash": "08e54a61582d",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
+  "components/admin/contact-center/TicketQueue.unverified": {
+   "en": "Sender not verified",
+   "ar": "المرسل غير مُثبت",
+   "kind": "text",
+   "hash": "4580e76a3890",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
   "components/admin/contact-center/TicketQueue.userId": {
    "en": "Admin account id",
    "ar": "معرّف حساب المدير",
    "kind": "text",
    "hash": "4cfdde69cebf",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.verified": {
+   "en": "Sender verified",
+   "ar": "المرسل مُثبت",
+   "kind": "text",
+   "hash": "c3caf7f4a153",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/contact-center/TicketQueue.views.breached": {
@@ -4028,6 +4420,188 @@
    "kind": "text",
    "hash": "5b519ee4bd4f",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.you": {
+   "en": "You",
+   "ar": "أنت",
+   "kind": "text",
+   "hash": "6900c6edad0f",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketReply.body": {
+   "en": "Reply text",
+   "ar": "نص الرد",
+   "kind": "text",
+   "hash": "6b072d27ec7a",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.errors.bad_body": {
+   "en": "The text is empty, too long or carries a template variable.",
+   "ar": "النص فارغ أو طويل أو فيه متغير قالب.",
+   "kind": "text",
+   "hash": "e85bd44a23e0",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.errors.bad_template": {
+   "en": "The template is not available.",
+   "ar": "القالب غير متاح.",
+   "kind": "text",
+   "hash": "fd1c29d7ece5",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.errors.failed": {
+   "en": "Sending failed.",
+   "ar": "تعذّر الإرسال.",
+   "kind": "text",
+   "hash": "5ce0d18939aa",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.errors.forbidden": {
+   "en": "Your role does not allow replying.",
+   "ar": "دورك لا يسمح بالرد.",
+   "kind": "text",
+   "hash": "68d561bd27b5",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.errors.not_found": {
+   "en": "Not found.",
+   "ar": "غير موجود.",
+   "kind": "text",
+   "hash": "8cbfc6c22876",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.errors.reply_cap": {
+   "en": "This ticket reached its daily reply limit (ten).",
+   "ar": "بلغت التذكرة حدها اليومي من الردود (10).",
+   "kind": "text",
+   "hash": "19423ba34cc5",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.errors.ticket_closed": {
+   "en": "The ticket is closed.",
+   "ar": "التذكرة مغلقة.",
+   "kind": "text",
+   "hash": "99e946e69600",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.lead": {
+   "en": "Replies are for the service purpose only and pass the send gate: the email hold and stops block them. The reply address carries a token that threads the contact's answer back to this conversation. Do not write a child's name or details.",
+   "ar": "الرد لغرض الخدمة وحده ويمرّ ببوابة الإرسال: تعليق البريد والإيقاف يمنعانه. يحمل عنوان الرد رمزاً يعيد جواب الجهة إلى هذه المحادثة. لا تكتب اسم طفل ولا تفاصيله.",
+   "kind": "text",
+   "hash": "f4a8ee29dbf7",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.modeFree": {
+   "en": "Free text",
+   "ar": "نص حرّ",
+   "kind": "text",
+   "hash": "99c76f6b01cb",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.modeTemplate": {
+   "en": "Service template",
+   "ar": "قالب خدمة",
+   "kind": "text",
+   "hash": "936513546d37",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.noVars": {
+   "en": "Free text carries no template variables ({{ }}).",
+   "ar": "النص الحرّ بلا متغيرات قالب ({{ }}).",
+   "kind": "text",
+   "hash": "f6155d9d3f88",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.pick": {
+   "en": "Choose",
+   "ar": "اختر",
+   "kind": "text",
+   "hash": "c2314e01f584",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.queued": {
+   "en": "The reply is queued for email.",
+   "ar": "وُضع الرد في طابور البريد.",
+   "kind": "text",
+   "hash": "59b7c9d47fb3",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.reasons.erased": {
+   "en": "The contact's data is erased",
+   "ar": "بيانات الجهة محذوفة",
+   "kind": "text",
+   "hash": "3286665bc4b4",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.reasons.opted_out": {
+   "en": "The contact stopped email",
+   "ar": "الجهة أوقفت البريد",
+   "kind": "text",
+   "hash": "45d262d6abce",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.reasons.platform_hold": {
+   "en": "Email is on hold for the platform",
+   "ar": "البريد معلّق على المنصّة",
+   "kind": "text",
+   "hash": "a93c804305b8",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.reasons.suppressed": {
+   "en": "The address is stopped (bounce, complaint or erasure)",
+   "ar": "العنوان موقوف (ارتداد أو شكوى أو طلب محو)",
+   "kind": "text",
+   "hash": "9b7f3de45ea8",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.reasons.user_unsubscribed": {
+   "en": "The contact stopped email",
+   "ar": "الجهة أوقفت البريد",
+   "kind": "text",
+   "hash": "45d262d6abce",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.reasons.visibility": {
+   "en": "The disclosure level does not allow it",
+   "ar": "مستوى الإفصاح لا يسمح",
+   "kind": "text",
+   "hash": "729affdd659c",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.saved": {
+   "en": "Insert a saved reply",
+   "ar": "أدرج رداً جاهزاً",
+   "kind": "text",
+   "hash": "bdf276d97120",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.send": {
+   "en": "Send reply",
+   "ar": "أرسل الرد",
+   "kind": "text",
+   "hash": "4a22a04e7a09",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.skipped": {
+   "en": "The reply was not sent. Reason:",
+   "ar": "لم يُرسل الرد، والسبب:",
+   "kind": "text",
+   "hash": "2ce8794ab94d",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.template": {
+   "en": "Template",
+   "ar": "القالب",
+   "kind": "text",
+   "hash": "2d1f6ea6aed1",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
+  },
+  "components/admin/contact-center/TicketReply.title": {
+   "en": "Reply to the contact",
+   "ar": "الرد على الجهة",
+   "kind": "text",
+   "hash": "767f92e9833b",
+   "file": "src/components/admin/contact-center/TicketReply.tsx"
   },
   "components/admin/countries/CountryWorkspace.coverageHint": {
    "en": "Critical settling needs two signed-in supervisors: whoever uploaded a change can't settle it. With one supervisor, what they upload waits for the admin team.",

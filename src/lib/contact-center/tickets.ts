@@ -119,6 +119,9 @@ export const TICKET_ERRORS = [
   "not_safeguarding",
   "not_self",
   "not_admin",
+  "bad_template",
+  "bad_body",
+  "reply_cap",
 ] as const;
 export type TicketError = (typeof TICKET_ERRORS)[number] | "failed";
 
@@ -202,3 +205,74 @@ export function nextDue(
 export const isBreached = (b: Breach): boolean => b.first_response || b.resolution || b.escalation;
 
 export const isClosed = (s: TicketStatus): boolean => s === "resolved" || s === "spam";
+
+/** ردّ جاهز مشترك: نص بلا متغيرات، عام أو لدولة. يطابق cc_saved_replies. */
+export type SavedReply = {
+  id: string;
+  title: string;
+  body_ar: string;
+  body_en: string | null;
+  country: string | null;
+  can_edit: boolean;
+  updated_at: string;
+};
+
+/** نتيجة الرد من التذكرة: البوابة قد تمنعه (skipped) فلا تُسجَّل رسالة صادرة. */
+export type ReplyResult = { state: string; reason: string | null; message: string | null };
+
+/** تذكرة في بطاقة الجهة: عنوان مقنّع بلا نص. */
+export type ContactTicket = Pick<
+  TicketRow,
+  | "id"
+  | "status"
+  | "priority"
+  | "category"
+  | "country"
+  | "subject_masked"
+  | "created_at"
+  | "merged_into"
+  | "close_reason"
+  | "breach"
+>;
+
+export const REPLY_MAX = 5000;
+
+/** النص الحرّ والردود الجاهزة بلا متغيرات قالب: القاعدة ترفض «{{». */
+export const hasTemplateVariable = (s: string): boolean => s.includes("{{");
+
+export type TicketFilters = {
+  country: string | "all";
+  status: TicketStatus | "all";
+  priority: Priority | "all";
+  breachOnly: boolean;
+};
+
+export const NO_FILTERS: TicketFilters = {
+  country: "all",
+  status: "all",
+  priority: "all",
+  breachOnly: false,
+};
+
+/** مرشّحات فوق العرض المجلوب (حتى ١٠٠ تذكرة)؛ النطاق يبقى في القاعدة. */
+export function filterTickets<
+  R extends Pick<TicketRow, "country" | "status" | "priority" | "breach">,
+>(rows: readonly R[], f: TicketFilters): R[] {
+  return rows.filter(
+    (r) =>
+      (f.country === "all" || r.country === f.country) &&
+      (f.status === "all" || r.status === f.status) &&
+      (f.priority === "all" || r.priority === f.priority) &&
+      (!f.breachOnly || isBreached(r.breach)),
+  );
+}
+
+/** الدول الظاهرة في العرض، مرتّبة، لقائمة المرشّح. */
+export const countriesOf = (rows: readonly Pick<TicketRow, "country">[]): string[] =>
+  [...new Set(rows.map((r) => r.country).filter((c): c is string => c !== null))].sort();
+
+/** نص الرد الجاهز بلغة الجهة، والعربية حين تغيب الإنجليزية. */
+export const savedReplyText = (
+  r: Pick<SavedReply, "body_ar" | "body_en">,
+  locale: string,
+): string => (locale === "en" && r.body_en ? r.body_en : r.body_ar);
