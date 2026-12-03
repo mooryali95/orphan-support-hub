@@ -1,0 +1,664 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { PanelState } from "@/components/admin/PanelState";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  CLOSE_REASONS,
+  ESCALATION_TARGETS,
+  PRIORITIES,
+  SETTABLE_STATUSES,
+  TICKET_VIEWS,
+  isBreached,
+  isClosed,
+  nextDue,
+  type CloseReason,
+  type EscalationTarget,
+  type TicketError,
+  type TicketView,
+} from "@/lib/contact-center/tickets";
+import {
+  addTicketNote,
+  amSafeguardingOfficer,
+  assignTicket,
+  closeTicket,
+  escalateSafeguarding,
+  getTicket,
+  listSafeguardingOfficers,
+  listTickets,
+  mergeTicket,
+  setSafeguardingOfficer,
+  setTicketPriority,
+  setTicketStatus,
+} from "@/lib/contact-center/tickets.functions";
+import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+
+const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
+  ar: {
+    title: "التذاكر",
+    lead: "العنوان في القائمة مقنّع لأن الوارد قد يحمل اسم طفل، ونص الرسالة لا يظهر إلا في عرض التذكرة لمن يملك العمل عليها. مواعيد SLA بساعات العمل (الأحد إلى الخميس، ٨ إلى ١٦ بتوقيت الرياض)، وحماية الطفل والعاجل بساعات الساعة.",
+    views: {
+      unassigned: "غير مسندة",
+      mine: "لي",
+      open: "مفتوحة",
+      breached: "تجاوزت SLA",
+      closed: "مغلقة",
+      safeguarding: "حماية الطفل",
+    } as Record<TicketView, string>,
+    none: "لا تذاكر في هذا العرض.",
+    breached: "تجاوز",
+    due: "الموعد",
+    firstResponse: "أول رد",
+    resolution: "الحل",
+    open: "افتح",
+    close: "إغلاق العرض",
+    withheld: "النص محجوب عن دورك.",
+    merged: "من تذكرة مدموجة",
+    note: "ملاحظة داخلية (لا تُرسل أبداً)",
+    addNote: "أضف الملاحظة",
+    assignMe: "أسندها لي",
+    unassign: "ألغِ الإسناد",
+    status: "الحالة",
+    priority: "الأولوية",
+    mergeInto: "ادمجها في تذكرة (المعرّف)",
+    merge: "ادمج",
+    closeWith: "أغلق بسبب",
+    closeBtn: "أغلق",
+    escalate: "سجل التصعيد (إلزامي قبل الإغلاق)",
+    escalateTo: "إلى",
+    reference: "المرجع (اختياري)",
+    escalateNote: "ما الذي أُبلغ ومتى (عشرة أحرف على الأقل)",
+    escalateBtn: "سجّل التصعيد",
+    escalations: "التصعيدات",
+    officers: "ضباط حماية الطفل",
+    officersLead:
+      "علامة على حساب مدير، يمنحها مدير آخر بسبب مكتوب، وكل منح وسحب وعرض مدقَّق. فرق الدول لا ترى طابور الحماية أبداً.",
+    userId: "معرّف حساب المدير",
+    reason: "السبب",
+    grant: "امنح",
+    revoke: "اسحب",
+    active: "سارية",
+    revoked: "مسحوبة",
+    saved: "حُفظ.",
+    dir: { in: "وارد", out: "صادر", note: "ملاحظة" } as Record<string, string>,
+    reasons: {
+      answered: "أُجيب",
+      no_response: "بلا رد من الجهة",
+      spam: "مزعج",
+      out_of_scope: "خارج النطاق",
+      escalated_external: "صُعّد إلى جهة خارجية",
+      duplicate: "مكرر",
+    } as Record<string, string>,
+    targets: {
+      wamy_safeguarding_lead: "مسؤول الحماية في الندوة",
+      country_office_lead: "مدير مكتب الدولة",
+      child_services: "جهة رعاية الطفل",
+      police: "الشرطة",
+      other: "أخرى",
+    } as Record<EscalationTarget, string>,
+    errors: {
+      not_found: "غير موجود.",
+      forbidden: "دورك لا يسمح بهذا الإجراء.",
+      escalation_required: "سجّل التصعيد أولاً، فلا تُغلق تذكرة حماية بلا تصعيد.",
+      safeguarding_urgent: "تذكرة الحماية عاجلة دائماً.",
+      safeguarding_not_spam: "لا تُغلق تذكرة حماية كمزعجة.",
+      bad_assignee: "هذا الحساب لا يملك العمل على التذكرة.",
+      bad_merge: "الدمج للجهة نفسها وفي الطابور نفسه فقط.",
+      ticket_closed: "التذكرة مغلقة.",
+      not_self: "لا تمنح العلامة لنفسك.",
+      not_admin: "العلامة لحساب مدير فقط.",
+      failed: "تعذّر الطلب.",
+    } as Partial<Record<TicketError, string>>,
+  },
+  en: {
+    title: "Tickets",
+    lead: "Subjects are masked in the list because inbound text may carry a child's name, and message text shows only in the ticket view to roles that can work on it. SLA targets use business hours (Sunday to Thursday, 8 to 16 Riyadh time); safeguarding and urgent use clock hours.",
+    views: {
+      unassigned: "Unassigned",
+      mine: "Mine",
+      open: "Open",
+      breached: "SLA breached",
+      closed: "Closed",
+      safeguarding: "Safeguarding",
+    } as Record<TicketView, string>,
+    none: "No tickets in this view.",
+    breached: "Breached",
+    due: "Due",
+    firstResponse: "First response",
+    resolution: "Resolution",
+    open: "Open",
+    close: "Close view",
+    withheld: "Text is withheld from your role.",
+    merged: "From a merged ticket",
+    note: "Internal note (never sent)",
+    addNote: "Add note",
+    assignMe: "Assign to me",
+    unassign: "Unassign",
+    status: "Status",
+    priority: "Priority",
+    mergeInto: "Merge into ticket (id)",
+    merge: "Merge",
+    closeWith: "Close with reason",
+    closeBtn: "Close",
+    escalate: "Escalation record (required before closing)",
+    escalateTo: "To",
+    reference: "Reference (optional)",
+    escalateNote: "What was reported and when (at least ten characters)",
+    escalateBtn: "Record escalation",
+    escalations: "Escalations",
+    officers: "Safeguarding officers",
+    officersLead:
+      "A flag on an admin account, granted by another admin with a written reason; every grant, revoke and view is audited. Country teams never see the safeguarding queue.",
+    userId: "Admin account id",
+    reason: "Reason",
+    grant: "Grant",
+    revoke: "Revoke",
+    active: "Active",
+    revoked: "Revoked",
+    saved: "Saved.",
+    dir: { in: "Inbound", out: "Outbound", note: "Note" } as Record<string, string>,
+    reasons: {
+      answered: "Answered",
+      no_response: "No reply from contact",
+      spam: "Spam",
+      out_of_scope: "Out of scope",
+      escalated_external: "Escalated externally",
+      duplicate: "Duplicate",
+    } as Record<string, string>,
+    targets: {
+      wamy_safeguarding_lead: "WAMY safeguarding lead",
+      country_office_lead: "Country office lead",
+      child_services: "Child services",
+      police: "Police",
+      other: "Other",
+    } as Record<EscalationTarget, string>,
+    errors: {
+      not_found: "Not found.",
+      forbidden: "Your role does not allow this action.",
+      escalation_required:
+        "Record the escalation first; a safeguarding ticket never closes without one.",
+      safeguarding_urgent: "A safeguarding ticket is always urgent.",
+      safeguarding_not_spam: "A safeguarding ticket cannot be closed as spam.",
+      bad_assignee: "This account cannot work on the ticket.",
+      bad_merge: "Merge only tickets of the same contact in the same queue.",
+      ticket_closed: "The ticket is closed.",
+      not_self: "You cannot grant the flag to yourself.",
+      not_admin: "The flag is for admin accounts only.",
+      failed: "The request failed.",
+    } as Partial<Record<TicketError, string>>,
+  },
+});
+
+type T = (typeof COPY)["ar"];
+const errText = (t: T, e: TicketError) => t.errors[e] ?? t.errors.failed ?? "";
+const selectCls = "min-h-11 rounded-md border border-input bg-background px-3 text-sm";
+
+/** سير التذاكر: عروض، وقائمة مقنّعة، وعرض تذكرة بإجراءاتها، وطابور حماية مقيّد. */
+export default function TicketQueue() {
+  const t = useCopy(COPY);
+  const locale = useLocale();
+  const [view, setView] = useState<TicketView>("unassigned");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const list = useServerFn(listTickets);
+  const officer = useServerFn(amSafeguardingOfficer);
+  const isOfficer = useQuery({ queryKey: ["cc-sg-officer"], queryFn: () => officer() });
+  const views = TICKET_VIEWS.filter(
+    (v) => v !== "safeguarding" || (isOfficer.data?.ok && isOfficer.data.data),
+  );
+  const key = ["cc-tickets", view];
+  const q = useQuery({ queryKey: key, queryFn: () => list({ data: { view } }) });
+  const fmt = (s: string) =>
+    new Intl.DateTimeFormat(locale === "en" ? "en" : "ar", {
+      dateStyle: "short",
+      timeStyle: "short",
+    }).format(new Date(s));
+
+  return (
+    <section className="space-y-6" data-ticket-queue>
+      <div className="rounded-3xl border border-border bg-card p-6 shadow-soft">
+        <h2 className="font-display text-xl font-bold">{t.title}</h2>
+        <p className="mt-1 max-w-prose text-sm leading-6 text-muted-foreground">{t.lead}</p>
+        <div className="mt-4 flex flex-wrap gap-2" role="tablist">
+          {views.map((v) => (
+            <Button
+              key={v}
+              size="sm"
+              role="tab"
+              aria-selected={view === v}
+              variant={view === v ? "default" : "outline"}
+              className="min-h-11"
+              onClick={() => {
+                setView(v);
+                setOpenId(null);
+              }}
+            >
+              {t.views[v]}
+            </Button>
+          ))}
+        </div>
+        <div className="mt-4" aria-live="polite">
+          {q.isLoading || !q.data ? (
+            <PanelState pending={!q.isError} failed={q.isError} onRetry={() => void q.refetch()}>
+              {null}
+            </PanelState>
+          ) : !q.data.ok ? (
+            <p role="alert" className="text-sm">
+              {errText(t, q.data.error)}
+            </p>
+          ) : q.data.data.length === 0 ? (
+            <p className="text-sm">{t.none}</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {q.data.data.map((r) => {
+                const d = nextDue(r);
+                return (
+                  <li
+                    key={r.id}
+                    className="flex flex-wrap items-center gap-3 py-3"
+                    data-ticket={r.id}
+                  >
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{r.priority}</span>
+                    <span className="text-xs">{r.category}</span>
+                    <span className="text-xs" dir="ltr">
+                      {r.country ?? "—"}
+                    </span>
+                    <span className="flex-1 text-sm">{r.subject_masked ?? "—"}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {isClosed(r.status)
+                        ? (t.reasons[r.close_reason ?? ""] ?? r.status)
+                        : `${d.kind === "first_response" ? t.firstResponse : t.resolution}: ${fmt(d.at)}`}
+                    </span>
+                    {isBreached(r.breach) && (
+                      <span className="rounded-full border border-destructive px-2 py-0.5 text-xs text-destructive">
+                        {t.breached}
+                      </span>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="min-h-11"
+                      onClick={() => setOpenId(openId === r.id ? null : r.id)}
+                    >
+                      {openId === r.id ? t.close : t.open}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+      {openId && <TicketView id={openId} t={t} fmt={fmt} listKey={key} />}
+      <Officers t={t} />
+    </section>
+  );
+}
+
+function TicketView({
+  id,
+  t,
+  fmt,
+  listKey,
+}: {
+  id: string;
+  t: T;
+  fmt: (s: string) => string;
+  listKey: unknown[];
+}) {
+  const qc = useQueryClient();
+  const get = useServerFn(getTicket);
+  const fns = {
+    assign: useServerFn(assignTicket),
+    status: useServerFn(setTicketStatus),
+    priority: useServerFn(setTicketPriority),
+    note: useServerFn(addTicketNote),
+    merge: useServerFn(mergeTicket),
+    close: useServerFn(closeTicket),
+    escalate: useServerFn(escalateSafeguarding),
+  };
+  const key = ["cc-ticket", id];
+  const q = useQuery({ queryKey: key, queryFn: () => get({ data: { id } }) });
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [target, setTarget] = useState("");
+  const [reason, setReason] = useState<CloseReason>("answered");
+  const [to, setTo] = useState<EscalationTarget>("wamy_safeguarding_lead");
+  const [ref, setRef] = useState("");
+  const [escNote, setEscNote] = useState("");
+
+  const act = async (fn: () => Promise<{ ok: true } | { ok: false; error: TicketError }>) => {
+    setBusy(true);
+    try {
+      const r = await fn();
+      if (!r.ok) return void toast.error(errText(t, r.error));
+      toast.success(t.saved);
+      await qc.invalidateQueries({ queryKey: key });
+      await qc.invalidateQueries({ queryKey: listKey });
+    } catch {
+      toast.error(t.errors.failed ?? "");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (q.isLoading || !q.data)
+    return (
+      <PanelState pending={!q.isError} failed={q.isError} onRetry={() => void q.refetch()}>
+        {null}
+      </PanelState>
+    );
+  if (!q.data.ok)
+    return (
+      <p role="alert" className="text-sm">
+        {errText(t, q.data.error)}
+      </p>
+    );
+  const d = q.data.data;
+  const sg = d.category === "safeguarding";
+  const closed = isClosed(d.status) || d.merged_into !== null;
+
+  return (
+    <div
+      className="rounded-3xl border border-border bg-card p-6 shadow-soft"
+      data-ticket-view={d.id}
+    >
+      <h3 className="font-bold">{d.subject ?? "—"}</h3>
+      <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
+        {d.id}
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {t.firstResponse}: {fmt(d.first_response_due)} · {t.resolution}: {fmt(d.resolve_due)}
+        {isBreached(d.breach) && ` · ${t.breached}`}
+      </p>
+      {d.body_withheld && <p className="mt-2 text-sm">{t.withheld}</p>}
+      <ol className="mt-4 space-y-3">
+        {d.messages.map((m) => (
+          <li key={m.id} className="rounded-xl bg-muted/50 p-3 text-sm">
+            <p className="text-xs text-muted-foreground">
+              {t.dir[m.direction]} · {fmt(m.at)}
+              {m.from_merged && ` · ${t.merged}`}
+            </p>
+            {m.body !== null && <p className="mt-1 whitespace-pre-wrap leading-6">{m.body}</p>}
+          </li>
+        ))}
+      </ol>
+
+      {sg && d.escalations && d.escalations.length > 0 && (
+        <div className="mt-4">
+          <h4 className="font-bold">{t.escalations}</h4>
+          <ul className="mt-2 space-y-2 text-sm">
+            {d.escalations.map((x, i) => (
+              <li key={i}>
+                {t.targets[x.to]} · {fmt(x.at)}
+                {x.reference ? ` · ${x.reference}` : ""}: {x.note}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {d.can_act && !closed && (
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
+          <div className="space-y-2">
+            <Button
+              size="sm"
+              className="min-h-11"
+              disabled={busy}
+              onClick={() =>
+                void act(() =>
+                  fns.assign({ data: { id, assignee: d.assigned_to_me ? null : "me" } }),
+                )
+              }
+            >
+              {d.assigned_to_me ? t.unassign : t.assignMe}
+            </Button>
+            <label className="block text-sm">
+              {t.status}
+              <select
+                className={`${selectCls} mt-1 w-full`}
+                value={d.status}
+                disabled={busy}
+                onChange={(e) =>
+                  void act(() =>
+                    fns.status({
+                      data: { id, status: e.target.value as (typeof SETTABLE_STATUSES)[number] },
+                    }),
+                  )
+                }
+              >
+                {SETTABLE_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!sg && (
+              <label className="block text-sm">
+                {t.priority}
+                <select
+                  className={`${selectCls} mt-1 w-full`}
+                  value={d.priority}
+                  disabled={busy}
+                  onChange={(e) =>
+                    void act(() =>
+                      fns.priority({
+                        data: { id, priority: e.target.value as (typeof PRIORITIES)[number] },
+                      }),
+                    )
+                  }
+                >
+                  {PRIORITIES.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label className="block text-sm">
+              {t.mergeInto}
+              <Input
+                dir="ltr"
+                className="mt-1"
+                value={target}
+                onChange={(e) => setTarget(e.target.value.trim())}
+              />
+            </label>
+            <Button
+              size="sm"
+              variant="outline"
+              className="min-h-11"
+              disabled={busy || !/^[0-9a-f-]{36}$/i.test(target)}
+              onClick={() => void act(() => fns.merge({ data: { source: id, target } }))}
+            >
+              {t.merge}
+            </Button>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-sm">
+              {t.note}
+              <Textarea
+                className="mt-1"
+                value={note}
+                maxLength={2000}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </label>
+            <Button
+              size="sm"
+              className="min-h-11"
+              disabled={busy || !note.trim()}
+              onClick={() =>
+                void act(async () => {
+                  const r = await fns.note({ data: { id, body: note } });
+                  if (r.ok) setNote("");
+                  return r;
+                })
+              }
+            >
+              {t.addNote}
+            </Button>
+
+            {sg && (
+              <fieldset className="space-y-2 rounded-xl border border-border p-3">
+                <legend className="px-1 text-sm font-bold">{t.escalate}</legend>
+                <label className="block text-sm">
+                  {t.escalateTo}
+                  <select
+                    className={`${selectCls} mt-1 w-full`}
+                    value={to}
+                    onChange={(e) => setTo(e.target.value as EscalationTarget)}
+                  >
+                    {ESCALATION_TARGETS.map((x) => (
+                      <option key={x} value={x}>
+                        {t.targets[x]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Input
+                  value={ref}
+                  maxLength={200}
+                  aria-label={t.reference}
+                  placeholder={t.reference}
+                  onChange={(e) => setRef(e.target.value)}
+                />
+                <Textarea
+                  value={escNote}
+                  maxLength={2000}
+                  aria-label={t.escalateNote}
+                  placeholder={t.escalateNote}
+                  onChange={(e) => setEscNote(e.target.value)}
+                />
+                <Button
+                  size="sm"
+                  className="min-h-11"
+                  disabled={busy || escNote.trim().length < 10}
+                  onClick={() =>
+                    void act(async () => {
+                      const r = await fns.escalate({
+                        data: { id, to, note: escNote, ...(ref.trim() ? { reference: ref } : {}) },
+                      });
+                      if (r.ok) setEscNote("");
+                      return r;
+                    })
+                  }
+                >
+                  {t.escalateBtn}
+                </Button>
+              </fieldset>
+            )}
+
+            <label className="block text-sm">
+              {t.closeWith}
+              <select
+                className={`${selectCls} mt-1 w-full`}
+                value={reason}
+                onChange={(e) => setReason(e.target.value as CloseReason)}
+              >
+                {CLOSE_REASONS.filter((r) => !(sg && r === "spam")).map((r) => (
+                  <option key={r} value={r}>
+                    {t.reasons[r]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Button
+              size="sm"
+              variant="outline"
+              className="min-h-11"
+              disabled={busy || (sg && d.escalated_at === null)}
+              onClick={() => void act(() => fns.close({ data: { id, reason } }))}
+            >
+              {t.closeBtn}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Officers({ t }: { t: T }) {
+  const qc = useQueryClient();
+  const list = useServerFn(listSafeguardingOfficers);
+  const set = useServerFn(setSafeguardingOfficer);
+  const q = useQuery({ queryKey: ["cc-sg-officers"], queryFn: () => list() });
+  const [user, setUser] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  // غير المدير يتلقى forbidden: لا لوحة له.
+  if (!q.data?.ok) return null;
+
+  const run = async (target: string, grant: boolean) => {
+    setBusy(true);
+    try {
+      const r = await set({ data: { user: target, grant, reason } });
+      if (!r.ok) return void toast.error(errText(t, r.error));
+      toast.success(t.saved);
+      setReason("");
+      await qc.invalidateQueries({ queryKey: ["cc-sg-officers"] });
+    } catch {
+      toast.error(t.errors.failed ?? "");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rounded-3xl border border-border bg-card p-6 shadow-soft" data-sg-officers>
+      <h3 className="font-bold">{t.officers}</h3>
+      <p className="mt-1 max-w-prose text-xs leading-5 text-muted-foreground">{t.officersLead}</p>
+      <ul className="mt-3 divide-y divide-border text-sm">
+        {q.data.data.map((o) => (
+          <li key={o.user_id} className="flex flex-wrap items-center gap-3 py-2">
+            <span className="flex-1" dir="ltr">
+              {o.email_masked ?? o.user_id}
+            </span>
+            <span className="text-xs">{o.active ? t.active : t.revoked}</span>
+            {o.active && !o.me && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="min-h-11"
+                disabled={busy || reason.trim().length < 5}
+                onClick={() => void run(o.user_id, false)}
+              >
+                {t.revoke}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 grid gap-2 sm:grid-cols-[2fr_2fr_auto]">
+        <Input
+          dir="ltr"
+          value={user}
+          aria-label={t.userId}
+          placeholder={t.userId}
+          onChange={(e) => setUser(e.target.value.trim())}
+        />
+        <Input
+          value={reason}
+          maxLength={500}
+          aria-label={t.reason}
+          placeholder={t.reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+        <Button
+          className="min-h-11"
+          disabled={busy || !/^[0-9a-f-]{36}$/i.test(user) || reason.trim().length < 5}
+          onClick={() => void run(user, true)}
+        >
+          {t.grant}
+        </Button>
+      </div>
+    </div>
+  );
+}

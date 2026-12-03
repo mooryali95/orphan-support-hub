@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6745,
+ "count": 6812,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -3559,6 +3559,475 @@
    "kind": "text",
    "hash": "882896339831",
    "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.active": {
+   "en": "Active",
+   "ar": "سارية",
+   "kind": "text",
+   "hash": "375515600eee",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.addNote": {
+   "en": "Add note",
+   "ar": "أضف الملاحظة",
+   "kind": "text",
+   "hash": "49e20608da2f",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.assignMe": {
+   "en": "Assign to me",
+   "ar": "أسندها لي",
+   "kind": "text",
+   "hash": "284ac51ee0f0",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.breached": {
+   "en": "Breached",
+   "ar": "تجاوز",
+   "kind": "text",
+   "hash": "8aa4105f815b",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.close": {
+   "en": "Close view",
+   "ar": "إغلاق العرض",
+   "kind": "text",
+   "hash": "6e6f8cc77dbd",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.closeBtn": {
+   "en": "Close",
+   "ar": "أغلق",
+   "kind": "text",
+   "hash": "0d5e5fec3998",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.closeWith": {
+   "en": "Close with reason",
+   "ar": "أغلق بسبب",
+   "kind": "text",
+   "hash": "a607a8885ab5",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.dir.in": {
+   "en": "Inbound",
+   "ar": "وارد",
+   "kind": "text",
+   "hash": "b8f4423401f6",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.dir.note": {
+   "en": "Note",
+   "ar": "ملاحظة",
+   "kind": "text",
+   "hash": "d9f75af1e0b0",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.dir.out": {
+   "en": "Outbound",
+   "ar": "صادر",
+   "kind": "text",
+   "hash": "8dce065c3d54",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.due": {
+   "en": "Due",
+   "ar": "الموعد",
+   "kind": "text",
+   "hash": "1a12302ec673",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.errors.bad_assignee": {
+   "en": "This account cannot work on the ticket.",
+   "ar": "هذا الحساب لا يملك العمل على التذكرة.",
+   "kind": "text",
+   "hash": "fb0662a5ae08",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.errors.bad_merge": {
+   "en": "Merge only tickets of the same contact in the same queue.",
+   "ar": "الدمج للجهة نفسها وفي الطابور نفسه فقط.",
+   "kind": "text",
+   "hash": "8a66bb49358f",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.errors.escalation_required": {
+   "en": "Record the escalation first; a safeguarding ticket never closes without one.",
+   "ar": "سجّل التصعيد أولاً، فلا تُغلق تذكرة حماية بلا تصعيد.",
+   "kind": "text",
+   "hash": "8b7299786dc9",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.errors.failed": {
+   "en": "The request failed.",
+   "ar": "تعذّر الطلب.",
+   "kind": "text",
+   "hash": "fbc935b4b535",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.errors.forbidden": {
+   "en": "Your role does not allow this action.",
+   "ar": "دورك لا يسمح بهذا الإجراء.",
+   "kind": "text",
+   "hash": "e4d23fbeb6af",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.errors.not_admin": {
+   "en": "The flag is for admin accounts only.",
+   "ar": "العلامة لحساب مدير فقط.",
+   "kind": "text",
+   "hash": "07ad5dad2df2",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.errors.not_found": {
+   "en": "Not found.",
+   "ar": "غير موجود.",
+   "kind": "text",
+   "hash": "8cbfc6c22876",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.errors.not_self": {
+   "en": "You cannot grant the flag to yourself.",
+   "ar": "لا تمنح العلامة لنفسك.",
+   "kind": "text",
+   "hash": "590568edff62",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.errors.safeguarding_not_spam": {
+   "en": "A safeguarding ticket cannot be closed as spam.",
+   "ar": "لا تُغلق تذكرة حماية كمزعجة.",
+   "kind": "text",
+   "hash": "a2d96a7d5e01",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.errors.safeguarding_urgent": {
+   "en": "A safeguarding ticket is always urgent.",
+   "ar": "تذكرة الحماية عاجلة دائماً.",
+   "kind": "text",
+   "hash": "28569d863eec",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.errors.ticket_closed": {
+   "en": "The ticket is closed.",
+   "ar": "التذكرة مغلقة.",
+   "kind": "text",
+   "hash": "99e946e69600",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.escalate": {
+   "en": "Escalation record (required before closing)",
+   "ar": "سجل التصعيد (إلزامي قبل الإغلاق)",
+   "kind": "text",
+   "hash": "357930f88d96",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.escalateBtn": {
+   "en": "Record escalation",
+   "ar": "سجّل التصعيد",
+   "kind": "text",
+   "hash": "d53db31045a9",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.escalateNote": {
+   "en": "What was reported and when (at least ten characters)",
+   "ar": "ما الذي أُبلغ ومتى (عشرة أحرف على الأقل)",
+   "kind": "text",
+   "hash": "07f0ec8ea258",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.escalateTo": {
+   "en": "To",
+   "ar": "إلى",
+   "kind": "text",
+   "hash": "6fd7e2c99350",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.escalations": {
+   "en": "Escalations",
+   "ar": "التصعيدات",
+   "kind": "text",
+   "hash": "72a7ec11fd02",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.firstResponse": {
+   "en": "First response",
+   "ar": "أول رد",
+   "kind": "text",
+   "hash": "f7b85802f958",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.grant": {
+   "en": "Grant",
+   "ar": "امنح",
+   "kind": "text",
+   "hash": "27499f224620",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.lead": {
+   "en": "Subjects are masked in the list because inbound text may carry a child's name, and message text shows only in the ticket view to roles that can work on it. SLA targets use business hours (Sunday to Thursday, 8 to 16 Riyadh time); safeguarding and urgent use clock hours.",
+   "ar": "العنوان في القائمة مقنّع لأن الوارد قد يحمل اسم طفل، ونص الرسالة لا يظهر إلا في عرض التذكرة لمن يملك العمل عليها. مواعيد SLA بساعات العمل (الأحد إلى الخميس، ٨ إلى ١٦ بتوقيت الرياض)، وحماية الطفل والعاجل بساعات الساعة.",
+   "kind": "text",
+   "hash": "dc84add36381",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.merge": {
+   "en": "Merge",
+   "ar": "ادمج",
+   "kind": "text",
+   "hash": "569dfe63a2db",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.mergeInto": {
+   "en": "Merge into ticket (id)",
+   "ar": "ادمجها في تذكرة (المعرّف)",
+   "kind": "text",
+   "hash": "1e297907480a",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.merged": {
+   "en": "From a merged ticket",
+   "ar": "من تذكرة مدموجة",
+   "kind": "text",
+   "hash": "c892db777385",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.none": {
+   "en": "No tickets in this view.",
+   "ar": "لا تذاكر في هذا العرض.",
+   "kind": "text",
+   "hash": "fdeae411b87f",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.note": {
+   "en": "Internal note (never sent)",
+   "ar": "ملاحظة داخلية (لا تُرسل أبداً)",
+   "kind": "text",
+   "hash": "ed613cff3810",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.officers": {
+   "en": "Safeguarding officers",
+   "ar": "ضباط حماية الطفل",
+   "kind": "text",
+   "hash": "522e7ed5a557",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.officersLead": {
+   "en": "A flag on an admin account, granted by another admin with a written reason; every grant, revoke and view is audited. Country teams never see the safeguarding queue.",
+   "ar": "علامة على حساب مدير، يمنحها مدير آخر بسبب مكتوب، وكل منح وسحب وعرض مدقَّق. فرق الدول لا ترى طابور الحماية أبداً.",
+   "kind": "text",
+   "hash": "480de03ac767",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.open": {
+   "en": "Open",
+   "ar": "افتح",
+   "kind": "text",
+   "hash": "3e250dfa80df",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.priority": {
+   "en": "Priority",
+   "ar": "الأولوية",
+   "kind": "text",
+   "hash": "587507ece63a",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.reason": {
+   "en": "Reason",
+   "ar": "السبب",
+   "kind": "text",
+   "hash": "7cadd7eea490",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.reasons.answered": {
+   "en": "Answered",
+   "ar": "أُجيب",
+   "kind": "text",
+   "hash": "abd372f71970",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.reasons.duplicate": {
+   "en": "Duplicate",
+   "ar": "مكرر",
+   "kind": "text",
+   "hash": "acbaf4cfb18e",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.reasons.escalated_external": {
+   "en": "Escalated externally",
+   "ar": "صُعّد إلى جهة خارجية",
+   "kind": "text",
+   "hash": "87bbef36381f",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.reasons.no_response": {
+   "en": "No reply from contact",
+   "ar": "بلا رد من الجهة",
+   "kind": "text",
+   "hash": "f039ef24e50e",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.reasons.out_of_scope": {
+   "en": "Out of scope",
+   "ar": "خارج النطاق",
+   "kind": "text",
+   "hash": "ef5d06867c0e",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.reasons.spam": {
+   "en": "Spam",
+   "ar": "مزعج",
+   "kind": "text",
+   "hash": "136978c25a78",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.reference": {
+   "en": "Reference (optional)",
+   "ar": "المرجع (اختياري)",
+   "kind": "text",
+   "hash": "1812d582baf5",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.resolution": {
+   "en": "Resolution",
+   "ar": "الحل",
+   "kind": "text",
+   "hash": "8d556b22a4c8",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.revoke": {
+   "en": "Revoke",
+   "ar": "اسحب",
+   "kind": "text",
+   "hash": "2ed45dc9f668",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.revoked": {
+   "en": "Revoked",
+   "ar": "مسحوبة",
+   "kind": "text",
+   "hash": "53273681a612",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.saved": {
+   "en": "Saved.",
+   "ar": "حُفظ.",
+   "kind": "text",
+   "hash": "c332f924d87d",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.status": {
+   "en": "Status",
+   "ar": "الحالة",
+   "kind": "text",
+   "hash": "62c262327e8e",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.targets.child_services": {
+   "en": "Child services",
+   "ar": "جهة رعاية الطفل",
+   "kind": "text",
+   "hash": "856cd855fb81",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.targets.country_office_lead": {
+   "en": "Country office lead",
+   "ar": "مدير مكتب الدولة",
+   "kind": "text",
+   "hash": "a978039fdd78",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.targets.other": {
+   "en": "Other",
+   "ar": "أخرى",
+   "kind": "text",
+   "hash": "4661c9aed71c",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.targets.police": {
+   "en": "Police",
+   "ar": "الشرطة",
+   "kind": "text",
+   "hash": "669377b69924",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.targets.wamy_safeguarding_lead": {
+   "en": "WAMY safeguarding lead",
+   "ar": "مسؤول الحماية في الندوة",
+   "kind": "text",
+   "hash": "409ce7062462",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.title": {
+   "en": "Tickets",
+   "ar": "التذاكر",
+   "kind": "text",
+   "hash": "b5415df44402",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.unassign": {
+   "en": "Unassign",
+   "ar": "ألغِ الإسناد",
+   "kind": "text",
+   "hash": "08e54a61582d",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.userId": {
+   "en": "Admin account id",
+   "ar": "معرّف حساب المدير",
+   "kind": "text",
+   "hash": "4cfdde69cebf",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.views.breached": {
+   "en": "SLA breached",
+   "ar": "تجاوزت SLA",
+   "kind": "text",
+   "hash": "1d4801558aaa",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.views.closed": {
+   "en": "Closed",
+   "ar": "مغلقة",
+   "kind": "text",
+   "hash": "ce65bae07ad8",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.views.mine": {
+   "en": "Mine",
+   "ar": "لي",
+   "kind": "text",
+   "hash": "cc2c7c1770d6",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.views.open": {
+   "en": "Open",
+   "ar": "مفتوحة",
+   "kind": "text",
+   "hash": "042fc41a8885",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.views.safeguarding": {
+   "en": "Safeguarding",
+   "ar": "حماية الطفل",
+   "kind": "text",
+   "hash": "07631ace9a7c",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.views.unassigned": {
+   "en": "Unassigned",
+   "ar": "غير مسندة",
+   "kind": "text",
+   "hash": "513258811bf9",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.withheld": {
+   "en": "Text is withheld from your role.",
+   "ar": "النص محجوب عن دورك.",
+   "kind": "text",
+   "hash": "5b519ee4bd4f",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/countries/CountryWorkspace.coverageHint": {
    "en": "Critical settling needs two signed-in supervisors: whoever uploaded a change can't settle it. With one supervisor, what they upload waits for the admin team.",
