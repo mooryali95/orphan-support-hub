@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6665,
+ "count": 6667,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -8802,6 +8802,22 @@
    "ar": "كلّ إقرارٍ في طابور المراجعة يظهر هنا بملاحظته.",
    "kind": "text",
    "hash": "c13d6757827e",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.refundFull": {
+   "en": "Full refund ({0})",
+   "ar": "ردٌّ كامل ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "00d96941bfaa",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.refundPartial": {
+   "en": "Partial refund {0}",
+   "ar": "ردٌّ جزئيّ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "5755a504386a",
    "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
   },
   "components/admin/guest-views/GuestAdminViews.history.refunds": {
@@ -47338,7 +47354,5 @@
    "file": "src/components/support/GuestReminderStop.tsx"
   }
  },
- "skipped": [
-  "components/admin/guest-views/GuestAdminViews.history.refundStep"
- ]
+ "skipped": []
 }

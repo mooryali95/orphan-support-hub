@@ -64,7 +64,8 @@ const COPY = defineCopy("components/admin/guest-views/GuestAdminViews", {
       by: (h: string) => `أقرّه ${h}`,
       atReview: (s: string) => `الحالة عند الإقرار: ${s}`,
       refunds: "الردود",
-      refundStep: (m: string, full: boolean) => (full ? `ردٌّ كامل (${m})` : `ردٌّ جزئيّ ${m}`),
+      refundFull: (m: string) => `ردٌّ كامل (${m})`,
+      refundPartial: (m: string) => `ردٌّ جزئيّ ${m}`,
       backfilled: "منقولٌ من قبل بدء السجلّ",
       more: "عرض الأقدم",
       loading: "يُحمَّل…",
@@ -138,8 +139,8 @@ const COPY = defineCopy("components/admin/guest-views/GuestAdminViews", {
       by: (h: string) => `Acknowledged by ${h}`,
       atReview: (s: string) => `Status when acknowledged: ${s}`,
       refunds: "Refunds",
-      refundStep: (m: string, full: boolean) =>
-        full ? `Full refund (${m})` : `Partial refund ${m}`,
+      refundFull: (m: string) => `Full refund (${m})`,
+      refundPartial: (m: string) => `Partial refund ${m}`,
       backfilled: "Carried over from before the log started",
       more: "Show older",
       loading: "Loading…",
@@ -432,7 +433,8 @@ function ReviewHistory() {
                   <ul className="text-muted-foreground text-xs">
                     {refundSteps(r.refunds).map((e, i) => (
                       <li key={i}>
-                        {formatDate(e.at)} · {h.refundStep(formatMoney(e.step, cur), e.full)}
+                        {formatDate(e.at)} ·{" "}
+                        {(e.full ? h.refundFull : h.refundPartial)(formatMoney(e.step, cur))}
                         {e.backfilled ? ` · ${h.backfilled}` : ""}
                       </li>
                     ))}

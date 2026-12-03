@@ -1,23 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Building2, ExternalLink, MapPin, Radio, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ArrowLeft, Building2, MapPin, Search } from "lucide-react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Fig, ModeBadge } from "@/components/vision/NetworkBits";
 import { Bar, Eyebrow, Tally, useNum, useT, VisionShell } from "@/components/vision/VisionKit";
 import { useVision } from "@/components/vision/VisionStore";
 import { pageTitle } from "@/config/brand";
 import { flagOf, NETWORK, type NetworkOffice } from "@/data/vision-network";
-import { copyOf, defineCopy, intlOf, useCopy, useLocale } from "@/lib/locale";
+import { copyOf, defineCopy, useCopy } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { totals } from "@/lib/vision-engine";
-import { getOperatingLinks, type OperatingLink } from "@/lib/vision-links.functions";
+import { getOperatingLinks } from "@/lib/vision-links.functions";
+
+// اللوحة الجانبية تُحمَّل عند أوّل فتح لبلد: لا تُثقل حزمة الصفحة الأولى (ميزانية 388KB).
+const CountrySheet = lazy(() => import("@/components/vision/NetworkCountrySheet"));
 
 export const Route = createFileRoute("/vision/network")({
   head: ({ match }) => {
@@ -120,6 +117,9 @@ function NetworkPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<NetworkOffice | null>(null);
+  // يبقى مركَّباً بعد أوّل فتح ليُغلق بحركته.
+  const sheetUsed = useRef(false);
+  if (open) sheetUsed.current = true;
 
   // ألبانيا الافتراضية تقرأ بيئة المتصفّح نفسها، فتتحرّك مع التبرّعات والجلسات.
   const figures = (n: NetworkOffice) =>
@@ -268,7 +268,7 @@ function NetworkPage() {
                         {n.hq ? c.hq : n.city ? tr(n.city) : n.status === "field" ? c.fieldTag : ""}
                       </p>
                     </div>
-                    <ModeBadge link={link} sandbox={n.code === "AL"} />
+                    <ModeBadge c={c} link={link} sandbox={n.code === "AL"} />
                   </div>
                   <p
                     className={cn(
@@ -302,144 +302,19 @@ function NetworkPage() {
           })}
         </ul>
       )}
-      <CountrySheet
-        n={open}
-        link={open ? linkOf.get(open.code) : undefined}
-        fig={open ? figures(open) : null}
-        onClose={() => setOpen(null)}
-      />
+      {sheetUsed.current && (
+        <Suspense fallback={null}>
+          <CountrySheet
+            c={c}
+            n={open}
+            link={open ? linkOf.get(open.code) : undefined}
+            fig={open ? figures(open) : null}
+            onClose={() => setOpen(null)}
+          />
+        </Suspense>
+      )}
     </section>
   );
 }
 
-function ModeBadge({ link, sandbox }: { link?: OperatingLink | undefined; sandbox?: boolean }) {
-  const c = useCopy(COPY);
-  if (link)
-    return (
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gold px-2.5 py-1 text-[11px] font-bold text-wine-deep">
-        <Radio className="size-3" aria-hidden="true" />
-        {c.live}
-      </span>
-    );
-  return (
-    <span className="shrink-0 rounded-full bg-gold-soft px-2.5 py-1 text-[11px] font-semibold text-wine-ink">
-      {sandbox ? c.sandbox : c.virtual}
-    </span>
-  );
-}
-
-function Fig({ v, k, dark }: { v: number; k: string; dark?: boolean }) {
-  const num = useNum();
-  return (
-    <div className={cn("rounded-xl px-2 py-2", dark ? "bg-white/10" : "bg-wine/[0.04]")}>
-      <dd className={cn("font-serif text-xl tabular-nums", dark ? "text-gold" : "text-primary")}>
-        {num(v)}
-      </dd>
-      <dt className={cn("text-[11px]", dark ? "text-ivory/70" : "text-muted-foreground")}>{k}</dt>
-    </div>
-  );
-}
-
-function CountrySheet({
-  n,
-  link,
-  fig,
-  onClose,
-}: {
-  n: NetworkOffice | null;
-  link?: OperatingLink | undefined;
-  fig: NetworkOffice["sim"] | null;
-  onClose: () => void;
-}) {
-  const c = useCopy(COPY);
-  const tr = useT();
-  const locale = useLocale();
-  return (
-    <Sheet open={!!n} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="w-full overflow-y-auto bg-background sm:max-w-md">
-        {n && fig && (
-          <>
-            <SheetHeader>
-              <span aria-hidden="true" className="text-5xl">
-                {flagOf(n.code)}
-              </span>
-              <SheetTitle className="text-2xl font-extrabold text-primary">{tr(n.name)}</SheetTitle>
-              <SheetDescription>
-                {n.hq ? c.hq : n.city ? `${tr(n.city)} · ${tr(n.type)}` : tr(n.type)}
-              </SheetDescription>
-              <div className="mb-2">
-                <ModeBadge link={link} sandbox={n.code === "AL"} />
-              </div>
-            </SheetHeader>
-            <div className="space-y-5 px-4 pb-8">
-              {link ? (
-                <section
-                  aria-label={c.realNote}
-                  className="rounded-2xl bg-[linear-gradient(160deg,#5b1626,var(--color-wine-deep))] p-4 text-ivory"
-                >
-                  <dl className="grid grid-cols-2 gap-2 text-center">
-                    <Fig v={link.groups} k={c.groups} dark />
-                    <Fig v={link.orphans} k={c.orphans} dark />
-                  </dl>
-                  <p className="mt-3 text-xs text-ivory/75">
-                    {link.platform} ·{" "}
-                    {c.synced(
-                      new Intl.DateTimeFormat(intlOf(locale), {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      }).format(new Date(link.syncedAt)),
-                    )}
-                  </p>
-                  <p className="mt-2 text-xs text-gold-soft">{c.realNote}</p>
-                </section>
-              ) : (
-                <section aria-label={c.virtualNote} className="rounded-2xl bg-card p-4">
-                  <dl className="grid grid-cols-2 gap-2 text-center">
-                    <Fig v={fig.groups} k={c.groups} />
-                    <Fig v={fig.inQualification} k={c.inQual} />
-                    <Fig v={fig.supervisors} k={c.supervisors} />
-                    <Fig v={fig.measured} k={c.measured} />
-                  </dl>
-                  <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-                    <span>{c.funding}</span>
-                    <Bar pct={fig.funded} className="flex-1 text-primary" />
-                    <span className="tabular-nums">{fig.funded}%</span>
-                  </div>
-                  <p className="mt-3 text-xs leading-6 text-muted-foreground">{c.virtualNote}</p>
-                </section>
-              )}
-              <section aria-label={c.activity}>
-                <h3 className="text-sm font-bold text-primary">{c.activity}</h3>
-                <p className="mt-1 text-sm leading-7">{tr(n.activity)}</p>
-                {n.url ? (
-                  <a
-                    href={n.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="mt-2 inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-primary underline underline-offset-4"
-                  >
-                    {c.source}: {n.source} ({n.year})
-                    <ExternalLink className="size-3" aria-hidden="true" />
-                  </a>
-                ) : (
-                  <p className="mt-2 text-xs font-semibold text-primary">
-                    {c.source}: {n.source} ({n.year})
-                  </p>
-                )}
-              </section>
-              {n.code === "AL" && (
-                <Link
-                  to="/vision/decision"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-wine px-5 font-semibold text-ivory"
-                >
-                  {c.openBoard}
-                  <ArrowLeft className="size-4 ltr:-scale-x-100" aria-hidden="true" />
-                </Link>
-              )}
-            </div>
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
-  );
-}
+export type NetworkCopy = (typeof COPY)["ar"];
