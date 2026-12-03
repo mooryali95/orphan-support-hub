@@ -21,3 +21,20 @@ export function sampleReasonOk(r: string): boolean {
 
 /** عيّنة بلا علامة يدوية: مشتقّة من المزوّد التجريبي، فرفع العلامة لا يغيّرها. */
 export const derivedOnly = (s: SampleState): boolean => s.sample && !s.marked;
+
+export type SamplePanel = "hidden" | "loading" | "failed" | "ready";
+
+/**
+ * حالة لوحة العيّنة: تختفي لغير المدير وحده (`forbidden`)، وأيّ تعذّرٍ آخر يظهر
+ * للمدير بإعادة، فلا يغيب القسم بصمت عند خطأ شبكة.
+ */
+export function samplePanel(q: {
+  isPending: boolean;
+  isError: boolean;
+  data?: { ok: true } | { ok: false; error: SampleError } | undefined;
+}): SamplePanel {
+  if (q.data && !q.data.ok) return q.data.error === "forbidden" ? "hidden" : "failed";
+  if (q.data) return "ready";
+  if (q.isError) return "failed";
+  return "loading";
+}

@@ -32,6 +32,61 @@ const LANGS = ["ar", "en"];
 const BLOCKING = new Set(["serious", "critical"]);
 const SEED_EMAIL = "cc-walk@e2e.invalid";
 
+/** كلّ لوحةٍ في تبويب «الجهات» يجب أن تظهر وتستقرّ: لا تحميل باقٍ ولا تعذّر. */
+export const CONTACT_PANELS = [
+  ["TicketQueue", "[data-ticket-queue]"],
+  ["TicketQueue filters", "[data-ticket-filters]"],
+  ["SavedReplies", "[data-saved-replies]"],
+  ["SegmentBuilder", "[data-segment-builder]"],
+  ["CampaignTemplates", "[data-campaign-templates]"],
+  ["CampaignManager", "[data-campaigns]"],
+  ["JourneyManager", "[data-journeys]"],
+  ["CommsAnalytics", "[data-comms-analytics]"],
+];
+/** صفٌّ لا يرد إلا في ردّ getLaunchReadiness، فتُفشَل هذه الدالة وحدها. */
+export const READINESS_MARKER = "comms_captcha_site_key";
+
+/** ينتظر كلّ لوحة حتى تستقرّ، ويفشل إن غابت أو بقيت تحمّل أو قالت «تعذّر». */
+async function settlePanels(page, where, failures) {
+  for (const [name, sel] of CONTACT_PANELS) {
+    const panel = page.locator(sel).first();
+    try {
+      await panel.waitFor({ state: "attached", timeout: 30000 });
+      await panel.scrollIntoViewIfNeeded();
+      await page.waitForFunction(
+        (s) => !document.querySelector(s)?.querySelector('[data-panel-state="loading"]'),
+        sel,
+        { timeout: 30000 },
+      );
+      if (await panel.locator('[data-panel-state="error"]').count())
+        failures.push(`${where}: ${name} shows a read failure`);
+    } catch (e) {
+      failures.push(`${where}: ${name} did not settle (${String(e.message).slice(0, 80)})`);
+    }
+  }
+}
+
+/** يجرّب مرشّحات الطابور، ثم عرض الحماية إن كان المشرف مسؤول حماية. */
+async function exerciseQueue(page, where, failures, warnings) {
+  const filters = page.locator("[data-ticket-filters]");
+  const selects = filters.locator("select");
+  if ((await selects.count()) < 3) return void failures.push(`${where}: ticket filters missing`);
+  await selects.nth(1).selectOption("resolved");
+  await filters.locator("input[type=checkbox]").check();
+  await audit(page, `${where} (filtered)`, failures, warnings);
+  const clear = filters.getByRole("button");
+  if (await clear.count()) await clear.first().click();
+  else failures.push(`${where}: no clear button after filtering`);
+  const safe = page
+    .locator("[data-ticket-queue] [role=group] button")
+    .filter({ hasText: /حماية الطفل|Safeguarding/ });
+  if (await safe.count()) {
+    await safe.first().click();
+    await page.waitForLoadState("networkidle");
+    await audit(page, `${where} (safeguarding view)`, failures, warnings);
+  } else warnings.push(`${where}: admin is not a safeguarding officer; that view was not walked`);
+}
+
 /**
  * الإدارة تطلب aal2: يُسجَّل عاملُ TOTP لحساب المشرف المحلي ويُتحقَّق منه، فتصير
  * الجلسة aal2. يتطلّب [auth.mfa.totp] enroll_enabled وverify_enabled في نسخة
@@ -100,6 +155,18 @@ async function seedTicket(env = process.env) {
   });
   // 429 بعد عدّة جولات: الرسائل السابقة تكفي.
   return res.ok || res.status === 429;
+}
+
+/** ينتظر حتى يجهز نموذج /contact أو يقول إنه تعذّر (المهلة في الصفحة 15 ثانية). */
+async function settleContact(page) {
+  await page.waitForFunction(
+    () =>
+      !!document.querySelector("main form button[type=submit]:not([disabled])") ||
+      !!document.querySelector("main [role=alert]") ||
+      /تعذّر|could not|failed/i.test(document.querySelector("main")?.innerText ?? ""),
+    null,
+    { timeout: 25000 },
+  );
 }
 
 /** يقيس ما يلزم في الصفحة: فيضٌ أفقي، ومخالفات axe. */
@@ -184,13 +251,16 @@ for (const lang of LANGS)
 
     // 1) /contact كما يصل، ثم بخادمٍ معطّل: لا يبقى النموذج معلّقاً بزرٍّ معطّل بلا سبب.
     try {
-      await page.goto(`${BASE}/contact`, { waitUntil: "networkidle", timeout: 45000 });
+      // لا networkidle: طلب التجهيز قد يبقى معلّقاً بلا Supabase؛ ننتظر أن يحسم النموذج حاله.
+      await page.goto(`${BASE}/contact`, { waitUntil: "load", timeout: 45000 });
+      await settleContact(page);
       const dir = await page.evaluate(() => document.documentElement.dir);
       if (dir !== (lang === "ar" ? "rtl" : "ltr")) failures.push(`${tag} /contact: dir=${dir}`);
       await audit(page, `${tag} /contact`, failures, warnings);
       await walkFocus(page, `${tag} /contact`, failures, 20);
       await page.route("**/api/comms/contact", (r) => r.fulfill({ status: 500, body: "x" }));
-      await page.reload({ waitUntil: "networkidle" });
+      await page.reload({ waitUntil: "load" });
+      await settleContact(page);
       const status = await page.locator("main [role=status], main [role=alert]").count();
       if (!status) failures.push(`${tag} /contact: no message when the form setup fails`);
       await page.unroute("**/api/comms/contact");
@@ -218,29 +288,66 @@ for (const lang of LANGS)
               await page.waitForLoadState("networkidle");
             } else warnings.push(`${where}: seeded contact not found by search`);
           }
+          if (tab === "contacts") {
+            await settlePanels(page, where, failures);
+            await exerciseQueue(page, where, failures, warnings);
+          }
           await audit(page, where, failures, warnings);
-          await walkFocus(page, where, failures);
+          await walkFocus(page, where, failures, tab === "contacts" ? 400 : 160);
           walked.push(where);
         } catch (e) {
           failures.push(`${where}: ${String(e.message).slice(0, 160)}`);
         }
       }
-      // حالة الخطأ: كلّ دالة خادم تفشل، فتقول كلّ لوحةٍ «تعذّر» ولا تقول «جاهز» أو «فارغ».
+      // حالة التحميل: تُبطَّأ دوال الخادم فتظهر هياكل اللوحات معلنةً بـ role=status.
       try {
-        await page.route("**/_serverFn/**", (r) => r.fulfill({ status: 500, body: "{}" }));
-        await page.goto(`${BASE}/admin?tab=golive`, { waitUntil: "networkidle", timeout: 60000 });
-        // react-query يعيد المحاولة ثلاثاً قبل الفشل؛ ننتظر النصّ حتى عشرين ثانية.
-        const said = await page
-          .waitForFunction(
-            () => /تعذّر|failed|could not/i.test(document.querySelector("main")?.innerText ?? ""),
-            null,
-            { timeout: 20000 },
-          )
+        await page.route("**/_serverFn/**", async (r) => {
+          await new Promise((ok) => setTimeout(ok, 2500));
+          await r.continue().catch(() => {});
+        });
+        await page.goto(`${BASE}/admin?tab=contacts`, { waitUntil: "commit", timeout: 60000 });
+        const loading = await page
+          .locator('[data-panel-state="loading"][role=status]')
+          .first()
+          .waitFor({ state: "attached", timeout: 15000 })
           .then(() => true)
           .catch(() => false);
-        if (!said) failures.push(`${tag} /admin?tab=golive: no error text when the server fails`);
+        if (!loading) failures.push(`${tag} /admin?tab=contacts: no announced loading state`);
         await page.unroute("**/_serverFn/**");
-        walked.push(`${tag} /admin?tab=golive (server down)`);
+        walked.push(`${tag} /admin?tab=contacts (slow server)`);
+      } catch (e) {
+        failures.push(`${tag} admin loading state: ${String(e.message).slice(0, 160)}`);
+      }
+      // حالة الخطأ: تفشل getLaunchReadiness وحدها (بقيّة الصفحة تعمل)، فتقول لوحتها
+      // «تعذّر» ولا تقول «لا شيء ناقص».
+      try {
+        let failedReadiness = 0;
+        await page.route("**/_serverFn/**", async (r) => {
+          const res = await r.fetch();
+          const body = await res.text();
+          if (body.includes(READINESS_MARKER)) {
+            failedReadiness++;
+            return r.fulfill({ status: 500, body: "{}" });
+          }
+          return r.fulfill({ response: res, body });
+        });
+        await page.goto(`${BASE}/admin?tab=golive`, { waitUntil: "networkidle", timeout: 60000 });
+        // react-query يعيد المحاولة ثلاثاً قبل الفشل.
+        const said = await page
+          .locator('[data-launch-readiness] [data-panel-state="error"]')
+          .waitFor({ state: "visible", timeout: 30000 })
+          .then(() => true)
+          .catch(() => false);
+        if (!failedReadiness) failures.push(`${tag} golive: getLaunchReadiness was never called`);
+        if (!said) failures.push(`${tag} golive: LaunchReadiness shows no failure state`);
+        const panel = (await page.locator("[data-launch-readiness]").innerText()).trim();
+        if (/لا شيء ناقص|Nothing in this list is missing/i.test(panel))
+          failures.push(`${tag} golive: LaunchReadiness claims ready after a failed read`);
+        if (await page.locator('main > [data-panel-state="error"]').count())
+          failures.push(`${tag} golive: the whole page failed, not only the readiness panel`);
+        await audit(page, `${tag} /admin?tab=golive (readiness failed)`, failures, warnings);
+        await page.unroute("**/_serverFn/**");
+        walked.push(`${tag} /admin?tab=golive (readiness failed)`);
       } catch (e) {
         failures.push(`${tag} admin error state: ${String(e.message).slice(0, 160)}`);
       }

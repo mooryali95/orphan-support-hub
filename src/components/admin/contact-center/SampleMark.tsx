@@ -4,11 +4,13 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { PanelState } from "@/components/ui/panel-state";
 import { Textarea } from "@/components/ui/textarea";
 import {
   SAMPLE_REASON_MAX,
   SAMPLE_REASON_MIN,
   derivedOnly,
+  samplePanel,
   sampleReasonOk,
   type SampleError,
 } from "@/lib/contact-center/sample";
@@ -64,8 +66,21 @@ export function SampleMark({ id }: { id: string }) {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // غير المدير لا يرى اللوحة: القاعدة ترفض القراءة بـ forbidden.
-  if (!state.data?.ok) return null;
+  // غير المدير لا يرى اللوحة (القاعدة ترفض بـ forbidden)؛ التحميل والتعذّر يظهران للمدير.
+  const view = samplePanel(state);
+  if (view === "hidden") return null;
+  if (view !== "ready" || !state.data?.ok)
+    return (
+      <section className="mt-6" aria-label={t.title} data-sample-mark={view}>
+        <PanelState
+          pending={view === "loading"}
+          failed={view === "failed"}
+          onRetry={() => void state.refetch()}
+        >
+          {null}
+        </PanelState>
+      </section>
+    );
   const s = state.data.data;
 
   const onToggle = async () => {

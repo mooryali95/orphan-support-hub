@@ -92,7 +92,8 @@ function ContactPage() {
   const widget = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetch("/api/comms/contact")
+    // خادمٌ لا يردّ لا يترك النموذج «قيد التجهيز» بلا نهاية.
+    fetch("/api/comms/contact", { signal: AbortSignal.timeout(15000) })
       .then((r) => {
         if (!r.ok) throw new Error(String(r.status));
         return r.json() as Promise<Setup>;

@@ -31,4 +31,33 @@ describe("contact center browser walk", () => {
     ])
       expect(s).toContain(needle);
   });
+
+  it("settles every contact center panel and exercises filters and the safeguarding view", () => {
+    const s = read("scripts/e2e-contact-center.mjs");
+    for (const sel of [
+      "[data-ticket-queue]",
+      "[data-ticket-filters]",
+      "[data-saved-replies]",
+      "[data-segment-builder]",
+      "[data-campaign-templates]",
+      "[data-campaigns]",
+      "[data-journeys]",
+      "[data-comms-analytics]",
+    ])
+      expect(s).toContain(sel);
+    expect(s).toContain("exerciseQueue");
+    expect(s).toMatch(/Safeguarding/);
+    expect(s).toContain('[data-panel-state="loading"][role=status]');
+  });
+
+  it("fails only getLaunchReadiness and expects its own failure state", () => {
+    const s = read("scripts/e2e-contact-center.mjs");
+    const marker = /READINESS_MARKER = "([a-z_]+)"/.exec(s)?.[1];
+    expect(marker).toBeTruthy();
+    // the marker must be a launch-readiness row key, so only that call is failed
+    expect(read("src/lib/launch-readiness.ts")).toContain(`${marker}:`);
+    expect(s).toContain('[data-launch-readiness] [data-panel-state="error"]');
+    // no blanket failure of every server function
+    expect(s).not.toMatch(/_serverFn\/\*\*", \(r\) => r\.fulfill\(\{ status: 500/);
+  });
 });
