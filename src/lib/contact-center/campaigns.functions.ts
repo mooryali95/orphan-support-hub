@@ -29,7 +29,6 @@ async function rpc<T>(
 
 const uuid = z.string().uuid();
 const note = z.string().max(1000);
-const authed = () => createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]);
 const range = (r: readonly [number, number]) => z.number().min(r[0]).max(r[1]);
 
 const draft = z.object({
@@ -46,21 +45,23 @@ const draft = z.object({
   startsAt: z.string().datetime({ offset: true }),
 });
 
-export const listCampaigns = authed().handler(async ({ context }) =>
-  rpc<CampaignRow[]>(context.supabase, "cc_campaign_list"),
-);
+export const listCampaigns = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => rpc<CampaignRow[]>(context.supabase, "cc_campaign_list"));
 
-export const campaignOptions = authed().handler(async ({ context }) =>
-  rpc<CampaignOptions>(context.supabase, "cc_campaign_options"),
-);
+export const campaignOptions = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => rpc<CampaignOptions>(context.supabase, "cc_campaign_options"));
 
-export const previewCampaign = authed()
+export const previewCampaign = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<CampaignPreview>(context.supabase, "cc_campaign_preview", { _id: data.id }),
   );
 
-export const saveCampaign = authed()
+export const saveCampaign = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => draft.parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ id: string; status: string }>(context.supabase, "cc_campaign_save", {
@@ -78,13 +79,15 @@ export const saveCampaign = authed()
     }),
   );
 
-export const submitCampaign = authed()
+export const submitCampaign = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ config_hash: string }>(context.supabase, "cc_campaign_submit", { _id: data.id }),
   );
 
-export const approveCampaign = authed()
+export const approveCampaign = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) =>
     z.object({ id: uuid, hash: z.string().regex(/^[0-9a-f]{64}$/) }).parse(i),
   )
@@ -97,7 +100,8 @@ export const approveCampaign = authed()
 
 const withNote = z.object({ id: uuid, note });
 
-export const returnCampaign = authed()
+export const returnCampaign = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => withNote.parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ id: string; status: string }>(context.supabase, "cc_campaign_return", {
@@ -106,7 +110,8 @@ export const returnCampaign = authed()
     }),
   );
 
-export const pauseCampaign = authed()
+export const pauseCampaign = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => withNote.parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ id: string; status: string }>(context.supabase, "cc_campaign_pause", {
@@ -115,7 +120,8 @@ export const pauseCampaign = authed()
     }),
   );
 
-export const resumeCampaign = authed()
+export const resumeCampaign = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => withNote.parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ id: string; status: string }>(context.supabase, "cc_campaign_resume", {
@@ -124,7 +130,8 @@ export const resumeCampaign = authed()
     }),
   );
 
-export const cancelCampaign = authed()
+export const cancelCampaign = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => withNote.parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ id: string; status: string }>(context.supabase, "cc_campaign_cancel", {

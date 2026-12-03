@@ -30,7 +30,6 @@ async function rpc<T>(
 }
 
 const uuid = z.string().uuid();
-const authed = () => createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]);
 
 const condition = z.object({
   attr: z.string().regex(/^[a-z_]{2,40}$/),
@@ -58,11 +57,12 @@ const segmentInput = z.object({
     .nullable(),
 });
 
-export const listSegments = authed().handler(async ({ context }) =>
-  rpc<SegmentRow[]>(context.supabase, "cc_segment_list"),
-);
+export const listSegments = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => rpc<SegmentRow[]>(context.supabase, "cc_segment_list"));
 
-export const saveSegment = authed()
+export const saveSegment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => segmentInput.parse(i))
   .handler(async ({ data, context }) =>
     rpc<string>(context.supabase, "cc_segment_save", {
@@ -75,19 +75,22 @@ export const saveSegment = authed()
     }),
   );
 
-export const previewSegment = authed()
+export const previewSegment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<SegmentPreview>(context.supabase, "cc_segment_preview", { _id: data.id }),
   );
 
-export const freezeSegment = authed()
+export const freezeSegment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<FreezeResult>(context.supabase, "cc_segment_freeze", { _id: data.id }),
   );
 
-export const archiveSegment = authed()
+export const archiveSegment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<null>(context.supabase, "cc_segment_archive", { _id: data.id }),

@@ -27,7 +27,6 @@ async function rpc<T>(
 }
 
 const uuid = z.string().uuid();
-const authed = () => createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]);
 
 const draft = z.object({
   key: z.string().regex(/^[a-z][a-z0-9_]{2,40}$/),
@@ -40,11 +39,12 @@ const draft = z.object({
   bodyEn: z.string().max(8000),
 });
 
-export const listTemplates = authed().handler(async ({ context }) =>
-  rpc<TemplateRow[]>(context.supabase, "cc_template_list"),
-);
+export const listTemplates = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => rpc<TemplateRow[]>(context.supabase, "cc_template_list"));
 
-export const saveTemplate = authed()
+export const saveTemplate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => draft.parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ id: string; version: number }>(context.supabase, "cc_template_save", {
@@ -59,13 +59,15 @@ export const saveTemplate = authed()
     }),
   );
 
-export const submitTemplate = authed()
+export const submitTemplate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ content_hash: string }>(context.supabase, "cc_template_submit", { _id: data.id }),
   );
 
-export const approveTemplate = authed()
+export const approveTemplate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) =>
     z
       .object({ id: uuid, hash: z.string().regex(/^[0-9a-f]{64}$/), ethicsAck: z.literal(true) })
@@ -79,7 +81,8 @@ export const approveTemplate = authed()
     }),
   );
 
-export const returnTemplate = authed()
+export const returnTemplate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) =>
     z.object({ id: uuid, note: z.string().trim().min(3).max(1000) }).parse(i),
   )

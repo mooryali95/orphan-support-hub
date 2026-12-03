@@ -97,19 +97,27 @@ export type GroupView =
       };
     };
 
-// الردّ JSON من القاعدة؛ تُحدِّد الواجهةُ شكله بالأنواع أعلاه.
-function viewFn(name: string) {
-  return createServerFn({ method: "GET" })
-    .middleware([requireSupabaseAuth])
-    .inputValidator(orphanInput)
-    .handler(async ({ data, context }) => {
-      const { data: v, error } = await rpc(context.supabase).rpc(name, { _orphan: data.orphanId });
-      return JSON.stringify(error ? { allowed: false } : v);
+// الردّ JSON من القاعدة؛ تُحدِّد الواجهةُ شكله بالأنواع أعلاه. كلّ دالة خادم تُكتب بـ
+// createServerFn مباشرة: المصرّف لا يحوّل ما يُبنى داخل دالة مساعدة فيبقى المعالج في حزمة المتصفّح.
+export const getOrphanJourney = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(orphanInput)
+  .handler(async ({ data, context }) => {
+    const { data: v, error } = await rpc(context.supabase).rpc("orphan_journey", {
+      _orphan: data.orphanId,
     });
-}
+    return JSON.stringify(error ? { allowed: false } : v);
+  });
 
-export const getOrphanJourney = viewFn("orphan_journey");
-export const getOrphanReports = viewFn("orphan_reports");
+export const getOrphanReports = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(orphanInput)
+  .handler(async ({ data, context }) => {
+    const { data: v, error } = await rpc(context.supabase).rpc("orphan_reports", {
+      _orphan: data.orphanId,
+    });
+    return JSON.stringify(error ? { allowed: false } : v);
+  });
 /** الدرجات تُقرأ بالخادم فقط، بعد التحقق من نطاق «السمات» باسم المستخدم نفسه. */
 export const getOrphanTraits = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -126,9 +134,25 @@ export const getOrphanTraits = createServerFn({ method: "GET" })
     });
     return JSON.stringify(e2 ? { allowed: false } : { allowed: true, traits: traits ?? [] });
   });
-export const getOrphanGroup = viewFn("orphan_group");
+export const getOrphanGroup = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(orphanInput)
+  .handler(async ({ data, context }) => {
+    const { data: v, error } = await rpc(context.supabase).rpc("orphan_group", {
+      _orphan: data.orphanId,
+    });
+    return JSON.stringify(error ? { allowed: false } : v);
+  });
 /** رحلة التأهيل كما يراها الكافل والداعم: بلا مخرجاتٍ ولا ملاحظاتٍ ولا درجاتٍ فردية. */
-export const getSponsorQualification = viewFn("sponsor_qualification");
+export const getSponsorQualification = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(orphanInput)
+  .handler(async ({ data, context }) => {
+    const { data: v, error } = await rpc(context.supabase).rpc("sponsor_qualification", {
+      _orphan: data.orphanId,
+    });
+    return JSON.stringify(error ? { allowed: false } : v);
+  });
 
 export type SponsorQualification =
   | Locked
