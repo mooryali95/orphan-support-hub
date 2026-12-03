@@ -145,6 +145,11 @@ const COPY = defineCopy("components/admin/payments/PaymentRoutingAdmin", {
       default_required: "القاعدة العامّة تحتاج طريقة مفعّلة.",
       test_provider_in_live: "المزوّد التجريبي لا يكون في الوضع الحقيقي.",
       sample_read_only: "العرض للقراءة وحدها.",
+      bad_routes: "في الطرق خانةٌ ناقصة أو غير صالحة: راجع المزوّد والطريقة والعملة.",
+      bad_scope: "رمز الدولة غير صالح: حرفان كبيران أو القاعدة العامّة.",
+      not_draft: "هذه النسخة لم تعد مسودة، حدّث الصفحة.",
+      not_open: "هذه النسخة ليست مفتوحة للتعديل.",
+      not_pending: "هذه النسخة لا تنتظر الاعتماد.",
     } as Record<string, string>,
   },
   en: {
@@ -255,6 +260,11 @@ const COPY = defineCopy("components/admin/payments/PaymentRoutingAdmin", {
       default_required: "The default needs an enabled method.",
       test_provider_in_live: "The sandbox provider cannot be live.",
       sample_read_only: "The demo is read only.",
+      bad_routes: "A route has a missing or invalid field: check provider, method and currency.",
+      bad_scope: "Invalid country code: two capital letters or the default.",
+      not_draft: "This version is no longer a draft. Refresh the page.",
+      not_open: "This version is not open for editing.",
+      not_pending: "This version is not awaiting approval.",
     } as Record<string, string>,
   },
 });
@@ -327,7 +337,7 @@ function useMutate() {
     try {
       const res = await run();
       if (!res.ok) {
-        toast.error(t.error[res.error] ?? t.failed);
+        toast.error(t.error[res.error] ?? `${t.failed} (${res.error})`);
         return false;
       }
       toast.success(t.done);
