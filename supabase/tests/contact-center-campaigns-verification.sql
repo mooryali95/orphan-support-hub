@@ -193,6 +193,13 @@ BEGIN
   _err := 'none';
   BEGIN PERFORM public.cc_campaign_resume(_camp, 'راجعنا القائمة'); EXCEPTION WHEN OTHERS THEN _err := SQLERRM; END;
   IF _err <> 'four_eyes' THEN RAISE EXCEPTION 'FAIL — استئناف المنشئ (%)', _err; END IF;
+  RESET ROLE;
+  UPDATE public.cc_campaigns SET submitted_by = _a3::uuid WHERE id = _camp;
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(_a3);
+  _err := 'none';
+  BEGIN PERFORM public.cc_campaign_resume(_camp, 'راجعنا القائمة'); EXCEPTION WHEN OTHERS THEN _err := SQLERRM; END;
+  IF _err <> 'four_eyes' THEN RAISE EXCEPTION 'FAIL — استئناف المقدّم (%)', _err; END IF;
   PERFORM pg_temp.as_user(_a2);
   _err := 'none';
   BEGIN PERFORM public.cc_campaign_resume(_camp, ''); EXCEPTION WHEN OTHERS THEN _err := SQLERRM; END;
