@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7259,
+ "count": 7260,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -19802,6 +19802,27 @@
    "hash": "4cffe6e7d5cb",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
+  "components/impact/MyChildrenNow.done": {
+   "en": "done",
+   "ar": "تمّ",
+   "kind": "text",
+   "hash": "0716f791982b",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.fresh": {
+   "en": "New",
+   "ar": "جديد",
+   "kind": "text",
+   "hash": "1efe21ae4a37",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.freshHint": {
+   "en": "New since your last visit",
+   "ar": "جديد منذ زيارتك الأخيرة",
+   "kind": "text",
+   "hash": "df35fae53e8c",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
   "components/impact/MyChildrenNow.full": {
    "en": "Full record",
    "ar": "السجلّ كاملاً",
@@ -19852,6 +19873,13 @@
    "hash": "f1e85d9da96e",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
+  "components/impact/MyChildrenNow.notYet": {
+   "en": "not yet",
+   "ar": "لم يتمّ بعد",
+   "kind": "text",
+   "hash": "a5684cc1adab",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
   "components/impact/MyChildrenNow.open": {
    "en": "Open {0}'s journey",
    "ar": "افتح رحلة {0}",
@@ -19888,27 +19916,6 @@
    "kind": "template",
    "params": 1,
    "hash": "521cc366342c",
-   "file": "src/components/impact/MyChildrenNow.tsx"
-  },
-  "components/impact/MyChildrenNow.sinceFirst": {
-   "en": "This is the first visit we have noted on this device; next time we will show what changed here.",
-   "ar": "هذه أوّل زيارة نسجّلها على هذا الجهاز؛ في المرّة القادمة نريك هنا ما تغيّر.",
-   "kind": "text",
-   "hash": "ae0295ae25ba",
-   "file": "src/components/impact/MyChildrenNow.tsx"
-  },
-  "components/impact/MyChildrenNow.sinceNone": {
-   "en": "Nothing new since your last visit; the month is on its way.",
-   "ar": "لا جديد منذ زيارتك الأخيرة؛ الشهر يمضي في مساره.",
-   "kind": "text",
-   "hash": "12c346650718",
-   "file": "src/components/impact/MyChildrenNow.tsx"
-  },
-  "components/impact/MyChildrenNow.sinceTitle": {
-   "en": "Since your last visit",
-   "ar": "منذ زيارتك الأخيرة",
-   "kind": "text",
-   "hash": "e7c265983601",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.starting": {
@@ -46800,10 +46807,10 @@
    "file": "src/routes/try.impact.tsx"
   },
   "routes/try.impact.sampleBanner": {
-   "en": "Everything on this page is sample data simulated in your browser: no real child, payment or delivery.",
-   "ar": "كلّ ما في هذه الصفحة بياناتٌ نموذجية ومحاكاة في متصفّحك: لا طفل حقيقي ولا دفعٌ ولا تسليمٌ حقيقي.",
+   "en": "Trial mode: sample data simulated in your browser, with no real child, payment or delivery.",
+   "ar": "وضع التجربة: بياناتٌ نموذجية تُحاكى في متصفّحك، فلا طفل حقيقي ولا دفعٌ ولا تسليمٌ حقيقي.",
    "kind": "text",
-   "hash": "01b5605988a2",
+   "hash": "f3648dc3b1c5",
    "file": "src/routes/try.impact.tsx"
   },
   "routes/try.impact.see": {

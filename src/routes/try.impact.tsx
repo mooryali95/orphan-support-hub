@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Info } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useNow } from "@/hooks/useHydrated";
@@ -73,7 +74,7 @@ const COPY = defineCopy("routes/try.impact", {
     dedication: (name: string) => `صدقةٌ جارية عن ${name}`,
     more: "المزيد",
     sampleBanner:
-      "كلّ ما في هذه الصفحة بياناتٌ نموذجية ومحاكاة في متصفّحك: لا طفل حقيقي ولا دفعٌ ولا تسليمٌ حقيقي.",
+      "وضع التجربة: بياناتٌ نموذجية تُحاكى في متصفّحك، فلا طفل حقيقي ولا دفعٌ ولا تسليمٌ حقيقي.",
     fold: {
       standing: "أين يقف أطفالك",
       ahead: "قدّم الزمن",
@@ -100,7 +101,7 @@ const COPY = defineCopy("routes/try.impact", {
     dedication: (name: string) => `Ongoing charity on behalf of ${name}`,
     more: "More",
     sampleBanner:
-      "Everything on this page is sample data simulated in your browser: no real child, payment or delivery.",
+      "Trial mode: sample data simulated in your browser, with no real child, payment or delivery.",
     fold: {
       standing: "Where your children stand",
       ahead: "Move time forward",
@@ -206,9 +207,10 @@ function TryImpact() {
       <p
         role="note"
         data-sample-banner
-        className="mt-4 rounded-xl border border-dashed border-border px-4 py-3 text-sm leading-6 font-semibold text-muted-foreground"
+        className="mt-4 flex items-start gap-2 rounded-xl border border-bridge/40 bg-bridge/15 px-4 py-3 text-small font-semibold text-bridge-ink"
       >
-        {c.sampleBanner}
+        <Info className="mt-1 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <span>{c.sampleBanner}</span>
       </p>
 
       {/* the child is the hero: who you care for, how their month stands, what changed */}
