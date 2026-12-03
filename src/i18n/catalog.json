@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7029,
+ "count": 7113,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -3206,6 +3206,594 @@
    "kind": "text",
    "hash": "9a18fce2a195",
    "file": "src/components/admin/console/VerificationBadge.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.add": {
+   "en": "New campaign",
+   "ar": "حملة جديدة",
+   "kind": "text",
+   "hash": "bec06551d5d7",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.approve": {
+   "en": "Approve",
+   "ar": "اعتمد",
+   "kind": "text",
+   "hash": "2db52612c0be",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.autoPaused": {
+   "en": "Paused itself",
+   "ar": "توقفت وحدها",
+   "kind": "text",
+   "hash": "5b7ec6749ab6",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.batchMinutes": {
+   "en": "Minutes between batches",
+   "ar": "دقائق بين الدفعات",
+   "kind": "text",
+   "hash": "ff680fe590df",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.batchSize": {
+   "en": "Batch size",
+   "ar": "حجم الدفعة",
+   "kind": "text",
+   "hash": "c447bdef5988",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.bouncePct": {
+   "en": "Hard bounce limit %",
+   "ar": "حد الارتدادات الصلبة ٪",
+   "kind": "text",
+   "hash": "4789deae3a1d",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.cancel": {
+   "en": "Cancel",
+   "ar": "إلغاء",
+   "kind": "text",
+   "hash": "7301561fa6d4",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.choose": {
+   "en": "Choose",
+   "ar": "اختر",
+   "kind": "text",
+   "hash": "c2314e01f584",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.complaintPct": {
+   "en": "Complaint limit %",
+   "ar": "حد الشكاوى ٪",
+   "kind": "text",
+   "hash": "e4be8754441f",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.counts.cancelled": {
+   "en": "Cancelled",
+   "ar": "أُلغيت",
+   "kind": "text",
+   "hash": "d0b672f201b4",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.counts.complaints": {
+   "en": "Complaints",
+   "ar": "شكاوى",
+   "kind": "text",
+   "hash": "7744549b0410",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.counts.enqueued": {
+   "en": "Enqueued",
+   "ar": "أُدرجت",
+   "kind": "text",
+   "hash": "8e3f8937eab5",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.counts.failed": {
+   "en": "Failed",
+   "ar": "تعذّرت",
+   "kind": "text",
+   "hash": "9ddf3ecb97e3",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.counts.hard_bounces": {
+   "en": "Hard bounces",
+   "ar": "ارتدادات صلبة",
+   "kind": "text",
+   "hash": "bbf54a05f9cf",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.counts.holdout": {
+   "en": "Holdout",
+   "ar": "الضابطة",
+   "kind": "text",
+   "hash": "b646d6229942",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.counts.queued": {
+   "en": "Queued",
+   "ar": "في الطابور",
+   "kind": "text",
+   "hash": "94f79a4ed18a",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.counts.sent": {
+   "en": "Sent",
+   "ar": "أُرسلت",
+   "kind": "text",
+   "hash": "4ef8869c3799",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.counts.skipped": {
+   "en": "Blocked",
+   "ar": "مُنعت",
+   "kind": "text",
+   "hash": "574e83ba82f9",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.counts.total": {
+   "en": "All",
+   "ar": "الكل",
+   "kind": "text",
+   "hash": "4d78e47a912e",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.done": {
+   "en": "Done.",
+   "ar": "تم.",
+   "kind": "text",
+   "hash": "564326032a8e",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.edit": {
+   "en": "Edit",
+   "ar": "عدّل",
+   "kind": "text",
+   "hash": "1be37def8429",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.editWarn": {
+   "en": "This campaign is approved. Saving voids the approval and returns it to draft.",
+   "ar": "هذه الحملة معتمدة. الحفظ يبطل اعتمادها ويعيدها مسودة.",
+   "kind": "text",
+   "hash": "7890a210826c",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.errors.bad_config": {
+   "en": "Check the name, percentages and rates.",
+   "ar": "راجع الاسم والنسب والمعدلات.",
+   "kind": "text",
+   "hash": "ac29171165d0",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.errors.bad_purpose": {
+   "en": "Service messages are not campaigns.",
+   "ar": "غرض الخدمة لا يكون حملة.",
+   "kind": "text",
+   "hash": "5fd58f83dfbf",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.errors.bad_schedule": {
+   "en": "Choose a future start time.",
+   "ar": "اختر موعداً قادماً.",
+   "kind": "text",
+   "hash": "02a8fe18e9e6",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.errors.bad_snapshot": {
+   "en": "Choose a segment snapshot.",
+   "ar": "اختر لقطة شريحة.",
+   "kind": "text",
+   "hash": "8715a0f50383",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.errors.bad_state": {
+   "en": "The campaign state changed. Refresh the list.",
+   "ar": "حالة الحملة تغيّرت. حدّث القائمة.",
+   "kind": "text",
+   "hash": "3ad06818b717",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.errors.failed": {
+   "en": "The request failed.",
+   "ar": "تعذّر الطلب.",
+   "kind": "text",
+   "hash": "fbc935b4b535",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.errors.forbidden": {
+   "en": "Campaigns are for admins only.",
+   "ar": "الحملات للمدير وحده.",
+   "kind": "text",
+   "hash": "45e09b19e1ad",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.errors.four_eyes": {
+   "en": "Whoever created or edited the campaign cannot approve or resume it.",
+   "ar": "من أنشأ الحملة أو حرّرها لا يعتمدها ولا يستأنفها.",
+   "kind": "text",
+   "hash": "9ac9a5d6785e",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.errors.not_found": {
+   "en": "Not found.",
+   "ar": "غير موجودة.",
+   "kind": "text",
+   "hash": "5148be0da1c1",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.errors.note_required": {
+   "en": "Write a reason.",
+   "ar": "اكتب السبب.",
+   "kind": "text",
+   "hash": "bb58e755c942",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.errors.purpose_mismatch": {
+   "en": "The template purpose differs from the segment purpose.",
+   "ar": "غرض القالب يختلف عن غرض الشريحة.",
+   "kind": "text",
+   "hash": "c0626492a97a",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.errors.stale": {
+   "en": "The settings changed after you saw them. Refresh and review again.",
+   "ar": "تغيّر الإعداد بعد أن رأيته. حدّث وراجعه من جديد.",
+   "kind": "text",
+   "hash": "002812876900",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.errors.template_not_approved": {
+   "en": "The template is not approved.",
+   "ar": "القالب غير معتمد.",
+   "kind": "text",
+   "hash": "df007f63f8e7",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.errors.unsupported_var": {
+   "en": "The template uses a variable other than the country name.",
+   "ar": "القالب يستعمل متغيراً غير اسم البلد.",
+   "kind": "text",
+   "hash": "cd90e3009c02",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.expectedHoldout": {
+   "en": "in the holdout, about",
+   "ar": "في المجموعة الضابطة تقريباً",
+   "kind": "text",
+   "hash": "20161df298de",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.gateNow": {
+   "en": "Send gate now for snapshot members",
+   "ar": "حال البوابة الآن لأعضاء اللقطة",
+   "kind": "text",
+   "hash": "0bf171c01e6c",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.hidePreview": {
+   "en": "Hide preview",
+   "ar": "أخفِ المعاينة",
+   "kind": "text",
+   "hash": "4d83b3196ad3",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.holdout": {
+   "en": "Holdout %",
+   "ar": "المجموعة الضابطة ٪",
+   "kind": "text",
+   "hash": "6884bb058e2a",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.lead": {
+   "en": "A campaign links a frozen segment snapshot to an approved template version. One admin writes it and another admin who did not edit it approves it. It sends in batches, never between 9 pm and 8 am in the recipient's country, and every message passes the send gate and its caps. The holdout group is recorded and receives nothing. The campaign pauses itself when complaints or hard bounces pass their limit.",
+   "ar": "الحملة تربط لقطة شريحة مجمّدة بنسخة قالب معتمدة. يكتبها مدير ويعتمدها مدير آخر لم يحرّرها. ترسل على دفعات، ولا ترسل من التاسعة مساءً إلى الثامنة صباحاً بتوقيت بلد المستلم، وتمرّ كل رسالة ببوابة الإرسال وسقوفها. المجموعة الضابطة تُسجَّل ولا يصلها شيء. تتوقف الحملة وحدها إن تجاوزت الشكاوى أو الارتدادات حدّها.",
+   "kind": "text",
+   "hash": "18b8365b0465",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.members": {
+   "en": "members",
+   "ar": "عضو",
+   "kind": "text",
+   "hash": "53d6e267ef44",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.mine": {
+   "en": "You created or edited this campaign, so another admin approves or resumes it.",
+   "ar": "أنشأت هذه الحملة أو حرّرتها، فيعتمدها أو يستأنفها مدير آخر.",
+   "kind": "text",
+   "hash": "bd7ed2a682ca",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.nameAr": {
+   "en": "Arabic campaign name",
+   "ar": "اسم الحملة بالعربية",
+   "kind": "text",
+   "hash": "77b9c0b2abc7",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.nameEn": {
+   "en": "English name (optional)",
+   "ar": "الاسم بالإنجليزية (اختياري)",
+   "kind": "text",
+   "hash": "8e62a38df2a8",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.noOptions": {
+   "en": "A campaign needs a frozen segment for impact, appeals, surveys or partners, and an approved template with the same purpose that uses only the country name.",
+   "ar": "تحتاج الحملة شريحة مجمّدة بغرض الأثر أو الدعوات أو الاستبيان أو الشركاء، وقالباً معتمداً بالغرض نفسه لا يستعمل إلا اسم البلد.",
+   "kind": "text",
+   "hash": "c958406abd9c",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.none": {
+   "en": "No campaigns yet.",
+   "ar": "لا حملات بعد.",
+   "kind": "text",
+   "hash": "560cd7e805ed",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.note": {
+   "en": "Reason or note",
+   "ar": "السبب أو الملاحظة",
+   "kind": "text",
+   "hash": "30b5056d4cec",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.pause": {
+   "en": "Pause",
+   "ar": "أوقف",
+   "kind": "text",
+   "hash": "9426ea37e090",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.preview": {
+   "en": "Preview",
+   "ar": "معاينة",
+   "kind": "text",
+   "hash": "86cf9f1fefcb",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.quietNow": {
+   "en": "Countries in quiet hours now",
+   "ar": "بلدان في وقت الهدوء الآن",
+   "kind": "text",
+   "hash": "07ea10b3660b",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reasons.cap_fundraising": {
+   "en": "Appeal cap",
+   "ar": "سقف الدعوات",
+   "kind": "text",
+   "hash": "5a92cbf5ebc2",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reasons.cap_monthly": {
+   "en": "Monthly cap",
+   "ar": "السقف الشهري",
+   "kind": "text",
+   "hash": "8c0cbeaa01ed",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reasons.complaints": {
+   "en": "Complaints over the limit",
+   "ar": "الشكاوى فوق الحد",
+   "kind": "text",
+   "hash": "981dc471244b",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reasons.consent_withdrawn": {
+   "en": "Consent withdrawn",
+   "ar": "سحب الموافقة",
+   "kind": "text",
+   "hash": "daa1d0dec52a",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reasons.erased": {
+   "en": "Erased",
+   "ar": "محو",
+   "kind": "text",
+   "hash": "85dd5a0419b7",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reasons.hard_bounces": {
+   "en": "Bounces over the limit",
+   "ar": "الارتدادات فوق الحد",
+   "kind": "text",
+   "hash": "963f9b60907e",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reasons.no_consent": {
+   "en": "No consent",
+   "ar": "بلا موافقة",
+   "kind": "text",
+   "hash": "b846db22766a",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reasons.ok": {
+   "en": "Can send",
+   "ar": "يمكن الإرسال",
+   "kind": "text",
+   "hash": "672ae5261809",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reasons.opted_out": {
+   "en": "Opted out",
+   "ar": "أوقف الرسائل",
+   "kind": "text",
+   "hash": "d2bd42d4bebf",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reasons.platform_hold": {
+   "en": "Email hold",
+   "ar": "تعليق البريد",
+   "kind": "text",
+   "hash": "9a277d12c63e",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reasons.suppressed": {
+   "en": "Permanent stop",
+   "ar": "إيقاف دائم",
+   "kind": "text",
+   "hash": "5858652f26a3",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reasons.template_not_approved": {
+   "en": "Template no longer approved",
+   "ar": "القالب لم يعد معتمداً",
+   "kind": "text",
+   "hash": "ece97bdbd4ea",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reasons.user_unsubscribed": {
+   "en": "Email turned off",
+   "ar": "أوقف البريد",
+   "kind": "text",
+   "hash": "428a925c2c4f",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reasons.visibility": {
+   "en": "Disclosure level",
+   "ar": "مستوى الإفصاح",
+   "kind": "text",
+   "hash": "08ccdeb6eb19",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.results": {
+   "en": "Results",
+   "ar": "النتائج",
+   "kind": "text",
+   "hash": "3ed63b2a553f",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.resume": {
+   "en": "Resume",
+   "ar": "استأنف",
+   "kind": "text",
+   "hash": "109b87eac71e",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.returnBack": {
+   "en": "Return to author",
+   "ar": "أعد إلى المؤلف",
+   "kind": "text",
+   "hash": "1eb08354d2e1",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.reviewNote": {
+   "en": "Reviewer note",
+   "ar": "ملاحظة المراجع",
+   "kind": "text",
+   "hash": "8503c5b86b3b",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.sample": {
+   "en": "Sample country",
+   "ar": "بلد المثال",
+   "kind": "text",
+   "hash": "d49715e65807",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.save": {
+   "en": "Save draft",
+   "ar": "احفظ مسودة",
+   "kind": "text",
+   "hash": "1df9b06e138a",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.snapshot": {
+   "en": "Segment snapshot",
+   "ar": "لقطة الشريحة",
+   "kind": "text",
+   "hash": "3ffc24096005",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.startsAt": {
+   "en": "Start time",
+   "ar": "موعد البدء",
+   "kind": "text",
+   "hash": "bba136849966",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.status.approved": {
+   "en": "Approved, waiting for its start",
+   "ar": "معتمدة، تنتظر موعدها",
+   "kind": "text",
+   "hash": "1c2afc264aa3",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.status.cancelled": {
+   "en": "Cancelled",
+   "ar": "أُلغيت",
+   "kind": "text",
+   "hash": "d0b672f201b4",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.status.completed": {
+   "en": "Completed",
+   "ar": "اكتملت",
+   "kind": "text",
+   "hash": "0a1d7ca0559b",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.status.draft": {
+   "en": "Draft",
+   "ar": "مسودة",
+   "kind": "text",
+   "hash": "683783d92412",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.status.in_review": {
+   "en": "In review",
+   "ar": "قيد الاعتماد",
+   "kind": "text",
+   "hash": "fdfe33feb0cd",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.status.paused": {
+   "en": "Paused",
+   "ar": "موقوفة",
+   "kind": "text",
+   "hash": "1045c18429c7",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.status.running": {
+   "en": "Running",
+   "ar": "تعمل",
+   "kind": "text",
+   "hash": "a23dc24f28ef",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.stop": {
+   "en": "Cancel campaign",
+   "ar": "ألغِ الحملة",
+   "kind": "text",
+   "hash": "86a169b18cab",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.submit": {
+   "en": "Submit for approval",
+   "ar": "أرسل للاعتماد",
+   "kind": "text",
+   "hash": "f1023919dfaa",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.template": {
+   "en": "Approved template version",
+   "ar": "نسخة القالب المعتمدة",
+   "kind": "text",
+   "hash": "7bd112947d63",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
+  },
+  "components/admin/contact-center/CampaignManager.title": {
+   "en": "Campaigns",
+   "ar": "الحملات",
+   "kind": "text",
+   "hash": "ae2e430f505b",
+   "file": "src/components/admin/contact-center/CampaignManager.tsx"
   },
   "components/admin/contact-center/CampaignTemplates.add": {
    "en": "New template",

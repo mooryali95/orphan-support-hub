@@ -146,6 +146,7 @@ describe("المطابقة الدورية", () => {
       "guest_enqueue_guest_reminders",
       "guest_subscription_stops_due",
       "guest_release_lapsed_resumes",
+      "cc_campaigns_tick",
     ]);
     expect(r.transitions.cancelled).toBe(1);
   });
@@ -176,6 +177,21 @@ describe("المطابقة الدورية", () => {
       _older_than: "7 days",
       _limit: 100,
     });
+  });
+
+  it("فشل دفعة الحملات لا يوقف مطابقة المال", async () => {
+    const { p } = provider();
+    const d: ReconcileDb = {
+      rpc: async (fn) => {
+        if (fn === "cc_campaigns_tick") return { data: null, error: { message: "boom" } };
+        if (fn === "apply_due_sponsorship_transitions")
+          return { data: { cancelled: 0, resumed: 0 }, error: null };
+        if (fn === "provider_cancellations_due") return { data: [], error: null };
+        return { data: 0, error: null };
+      },
+    };
+    const r = await runMoneyReconcile(d, p);
+    expect(r.campaigns).toEqual({ error: "cc_campaigns_tick: boom" });
   });
 
   it("يقرأ عدّ التذكيرات من النداء الجامع الواحد", async () => {

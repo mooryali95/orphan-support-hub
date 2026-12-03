@@ -168,6 +168,18 @@ export async function runMoneyReconcile(
   const guestResumesReleased = Number(
     await call(db, "guest_release_lapsed_resumes", { _limit: 100 }),
   );
+  // دفعات الحملات أخيراً، ولا يوقف فشلها مطابقة المال: cc_campaigns_tick تحترم التعليق ووقت
+  // الهدوء والتقييد، وكل رسالة تمرّ بـ cc_enqueue.
+  let campaigns: { enqueued: number; skipped: number } | { error: string };
+  try {
+    const t = (await call(db, "cc_campaigns_tick")) as {
+      enqueued?: number;
+      skipped?: number;
+    } | null;
+    campaigns = { enqueued: Number(t?.enqueued ?? 0), skipped: Number(t?.skipped ?? 0) };
+  } catch (e) {
+    campaigns = { error: e instanceof Error ? e.message : "cc_campaigns_tick failed" };
+  }
   return {
     transitions,
     followups,
@@ -179,5 +191,6 @@ export async function runMoneyReconcile(
     guestResumesReleased,
     cancellations,
     guestUsers,
+    campaigns,
   };
 }
