@@ -88,7 +88,7 @@ export const GATE_REASONS = {
   opted_out: ["طلب الإيقاف", "Opted out"],
   consent_withdrawn: ["سحب الموافقة", "Consent withdrawn"],
   no_consent: ["لا موافقة صريحة", "No explicit consent"],
-  cap_fundraising: ["بلغ سقف رسالتين لجمع التبرع في ٣٠ يوماً", "Fundraising cap: 2 per 30 days"],
+  cap_fundraising: ["بلغ سقف رسالتين لجمع التبرع في 30 يوماً", "Fundraising cap: 2 per 30 days"],
   cap_monthly: ["بلغ سقف ست رسائل في الشهر", "Monthly cap: 6 messages"],
 } as const;
 export type GateReason = keyof typeof GATE_REASONS;
