@@ -20,6 +20,7 @@ import {
   verifyGuestClaimCode,
   type GuestReceipt,
 } from "@/lib/guest-checkout.functions";
+import { refundStateOf, thanksHeadline } from "@/lib/guest-thanks-state";
 import { searchUuid } from "@/lib/search-params";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 
@@ -31,6 +32,16 @@ const HEAD = defineCopy("routes/support.thanks.head", {
 const COPY = defineCopy("routes/support.thanks", {
   ar: {
     thanks: "وصل دعمك، جزاك الله خيراً.",
+    headPending: "نؤكّد دفعتك",
+    headNoToken: "إيصال دعمك",
+    headPartial: "وصل دعمك، ورُدّ جزءٌ منه",
+    headRefunded: "رُدّت دفعتك",
+    headReview: "دفعتك قيد المراجعة",
+    headCancelled: "لم تكتمل الدفعة",
+    refundedPart: "رُدّ منها",
+    keptPart: "يبقى دعماً",
+    refundedAll: "رُدّ إليك",
+    partialNote: "رددنا جزءاً من دفعتك، وما بقي منها دعمٌ قائم.",
     confirming: "نؤكّد دفعتك…",
     slow: "يتأخّر التأكيد أحياناً. أبقِ هذه الصفحة مفتوحة وحدّثها بعد قليل.",
     noToken:
@@ -88,6 +99,16 @@ const COPY = defineCopy("routes/support.thanks", {
   },
   en: {
     thanks: "Your support arrived. Thank you.",
+    headPending: "Confirming your payment",
+    headNoToken: "Your support receipt",
+    headPartial: "Your support arrived, and part of it was refunded",
+    headRefunded: "Your payment was refunded",
+    headReview: "Your payment is under review",
+    headCancelled: "The payment wasn't completed",
+    refundedPart: "Refunded",
+    keptPart: "Kept as support",
+    refundedAll: "Refunded to you",
+    partialNote: "We refunded part of your payment, and the rest stays as active support.",
     confirming: "Confirming your payment…",
     slow: "Confirmation sometimes takes a moment. Keep this page open and refresh it shortly.",
     noToken:
@@ -333,13 +354,31 @@ function GuestThanks() {
   const monthly = receipt?.kind === "child_monthly";
   const hint = receipt?.email_hint ?? "";
   const pending = token && (!receipt || receipt.status === "pending_payment");
+  const headline = thanksHeadline(token, receipt);
+  const refund = receipt ? refundStateOf(receipt) : "none";
+  const refunded = Number(receipt?.refunded_amount ?? 0);
+  const title = {
+    no_token: t.headNoToken,
+    pending: t.headPending,
+    paid: t.thanks,
+    claimed: t.thanks,
+    partially_refunded: t.headPartial,
+    refunded: t.headRefunded,
+    needs_review: t.headReview,
+    disputed: t.headReview,
+    cancelled: t.headCancelled,
+  }[headline];
+  const celebrate = headline === "paid" || headline === "claimed";
 
   return (
     <main id="main" className="mx-auto max-w-md px-4 py-10">
       <div className="text-center">
-        <CelebrateMark className="mx-auto size-12" />
-        <h1 className="celebrate-text mt-3 font-serif text-2xl font-bold text-primary text-balance">
-          {t.thanks}
+        {celebrate && <CelebrateMark className="mx-auto size-12" />}
+        <h1
+          className={`mt-3 font-serif text-2xl font-bold text-balance ${celebrate ? "celebrate-text text-primary" : ""}`}
+          data-thanks-headline={headline}
+        >
+          {title}
         </h1>
       </div>
 
@@ -380,13 +419,33 @@ function GuestThanks() {
                 ? t.monthlyKind
                 : g.tracks[receipt.support_kind].name,
             ],
+            ...(refund === "partial"
+              ? [
+                  [t.refundedPart, formatMoney(refunded, receipt.currency, locale)] as [
+                    string,
+                    string,
+                  ],
+                  [
+                    t.keptPart,
+                    formatMoney(Math.max(receipt.amount - refunded, 0), receipt.currency, locale),
+                  ] as [string, string],
+                ]
+              : refund === "full"
+                ? [
+                    [
+                      t.refundedAll,
+                      formatMoney(refunded || receipt.amount, receipt.currency, locale),
+                    ] as [string, string],
+                  ]
+                : []),
             ...(receipt.receipt_no ? [[t.receipt, receipt.receipt_no] as [string, string]] : []),
           ]}
           at={receipt.paid_at ? new Date(receipt.paid_at) : null}
         />
       )}
 
-      {receipt?.status === "refunded" && <StatusLine text={t.refunded} />}
+      {refund === "full" && <StatusLine text={t.refunded} />}
+      {refund === "partial" && <StatusLine text={t.partialNote} />}
       {receipt?.status === "cancelled" && <StatusLine text={t.cancelled} />}
       {receipt?.status === "disputed" && <StatusLine text={t.disputed} />}
       {receipt?.status === "needs_review" && (

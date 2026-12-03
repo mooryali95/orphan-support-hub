@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6539,
+ "count": 6549,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -39486,6 +39486,55 @@
    "hash": "3ba2326e51ad",
    "file": "src/routes/support_.thanks.tsx"
   },
+  "routes/support.thanks.headCancelled": {
+   "en": "The payment wasn't completed",
+   "ar": "لم تكتمل الدفعة",
+   "kind": "text",
+   "hash": "fb3c54c7a8a6",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.headNoToken": {
+   "en": "Your support receipt",
+   "ar": "إيصال دعمك",
+   "kind": "text",
+   "hash": "8cd10258171a",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.headPartial": {
+   "en": "Your support arrived, and part of it was refunded",
+   "ar": "وصل دعمك، ورُدّ جزءٌ منه",
+   "kind": "text",
+   "hash": "9a2381c6ea5b",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.headPending": {
+   "en": "Confirming your payment",
+   "ar": "نؤكّد دفعتك",
+   "kind": "text",
+   "hash": "bbb8011512ad",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.headRefunded": {
+   "en": "Your payment was refunded",
+   "ar": "رُدّت دفعتك",
+   "kind": "text",
+   "hash": "0e913074d84b",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.headReview": {
+   "en": "Your payment is under review",
+   "ar": "دفعتك قيد المراجعة",
+   "kind": "text",
+   "hash": "59db32b184bf",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.keptPart": {
+   "en": "Kept as support",
+   "ar": "يبقى دعماً",
+   "kind": "text",
+   "hash": "54c239a13bcb",
+   "file": "src/routes/support_.thanks.tsx"
+  },
   "routes/support.thanks.kind": {
    "en": "Kind of support",
    "ar": "نوع الدعم",
@@ -39606,6 +39655,13 @@
    "hash": "1b9a415f49e2",
    "file": "src/routes/support_.thanks.tsx"
   },
+  "routes/support.thanks.partialNote": {
+   "en": "We refunded part of your payment, and the rest stays as active support.",
+   "ar": "رددنا جزءاً من دفعتك، وما بقي منها دعمٌ قائم.",
+   "kind": "text",
+   "hash": "abd885e2fbbd",
+   "file": "src/routes/support_.thanks.tsx"
+  },
   "routes/support.thanks.place": {
    "en": "Destination",
    "ar": "الوجهة",
@@ -39625,6 +39681,20 @@
    "ar": "رُدّت هذه الدفعة.",
    "kind": "text",
    "hash": "941be0892ac9",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.refundedAll": {
+   "en": "Refunded to you",
+   "ar": "رُدّ إليك",
+   "kind": "text",
+   "hash": "6e090af5165f",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.refundedPart": {
+   "en": "Refunded",
+   "ar": "رُدّ منها",
+   "kind": "text",
+   "hash": "2dec03a79d64",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.resend": {
