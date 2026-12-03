@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6898,
+ "count": 6961,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -3769,6 +3769,447 @@
    "kind": "text",
    "hash": "68f3cf15edd6",
    "file": "src/components/admin/contact-center/SavedReplies.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.add": {
+   "en": "New segment",
+   "ar": "شريحة جديدة",
+   "kind": "text",
+   "hash": "195fed83ee6a",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.addCond": {
+   "en": "Add a condition",
+   "ar": "أضف شرطاً",
+   "kind": "text",
+   "hash": "1619a97f7e84",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.all": {
+   "en": "All conditions",
+   "ar": "كل الشروط",
+   "kind": "text",
+   "hash": "2c5a5cb17465",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.any": {
+   "en": "Any condition",
+   "ar": "أي شرط",
+   "kind": "text",
+   "hash": "adc55778f5f5",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.archive": {
+   "en": "Archive",
+   "ar": "أرشف",
+   "kind": "text",
+   "hash": "9e9332605804",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.attrs.active_sponsorships": {
+   "en": "Active sponsorships",
+   "ar": "عدد الكفالات النشطة",
+   "kind": "text",
+   "hash": "20d78b889dc2",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.attrs.claimed": {
+   "en": "Support claimed",
+   "ar": "رُبط دعمه بحساب",
+   "kind": "text",
+   "hash": "d2b13e50c0a7",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.attrs.country": {
+   "en": "Contact country",
+   "ar": "بلد الجهة",
+   "kind": "text",
+   "hash": "42a5c8df359b",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.attrs.days_since_gift": {
+   "en": "Days since last gift",
+   "ar": "أيام منذ آخر عطاء",
+   "kind": "text",
+   "hash": "f4d90161482e",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.attrs.has_refund": {
+   "en": "Has a refund",
+   "ar": "له استرداد",
+   "kind": "text",
+   "hash": "87bb7bf94d46",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.attrs.kind": {
+   "en": "Kind",
+   "ar": "النوع",
+   "kind": "text",
+   "hash": "9b81d0a755af",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.attrs.lifecycle": {
+   "en": "Lifecycle stage",
+   "ar": "مرحلة العلاقة",
+   "kind": "text",
+   "hash": "55042f746fa2",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.attrs.locale": {
+   "en": "Language",
+   "ar": "اللغة",
+   "kind": "text",
+   "hash": "864e7f2354d7",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.attrs.payer_country": {
+   "en": "Payer country",
+   "ar": "بلد الدافع",
+   "kind": "text",
+   "hash": "40878b9dd6bb",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.byCountry": {
+   "en": "By country",
+   "ar": "حسب الدولة",
+   "kind": "text",
+   "hash": "b309df334a92",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.cancel": {
+   "en": "Cancel",
+   "ar": "إلغاء",
+   "kind": "text",
+   "hash": "7301561fa6d4",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.edit": {
+   "en": "Edit",
+   "ar": "عدّل",
+   "kind": "text",
+   "hash": "1be37def8429",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.eligible": {
+   "en": "Allowed by the gate",
+   "ar": "تسمح له البوابة",
+   "kind": "text",
+   "hash": "d7b31cb888a5",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.errors.attribute_purpose": {
+   "en": "This attribute is not allowed for this purpose.",
+   "ar": "هذه السمة غير مسموحة لهذا الغرض.",
+   "kind": "text",
+   "hash": "05a32b5b92f7",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.errors.bad_operator": {
+   "en": "Operator not allowed for this attribute.",
+   "ar": "العملية غير مسموحة لهذه السمة.",
+   "kind": "text",
+   "hash": "81ab9113b6f5",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.errors.bad_purpose": {
+   "en": "Purpose not allowed.",
+   "ar": "الغرض غير مسموح.",
+   "kind": "text",
+   "hash": "d54ecdfc660a",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.errors.bad_rules": {
+   "en": "The rules are malformed.",
+   "ar": "شكل القواعد غير صحيح.",
+   "kind": "text",
+   "hash": "7cd4b355680d",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.errors.bad_scope": {
+   "en": "Check the country codes.",
+   "ar": "راجع رموز الدول.",
+   "kind": "text",
+   "hash": "c93fe0a07499",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.errors.bad_value": {
+   "en": "Check the value.",
+   "ar": "راجع القيمة.",
+   "kind": "text",
+   "hash": "155112292aa8",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.errors.email_on_hold": {
+   "en": "Email is on hold on the platform, so no snapshot can be frozen now.",
+   "ar": "البريد معلّق على المنصّة، فلا تُجمَّد لقطة الآن.",
+   "kind": "text",
+   "hash": "14cae2a9cf19",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.errors.failed": {
+   "en": "The request failed.",
+   "ar": "تعذّر الطلب.",
+   "kind": "text",
+   "hash": "fbc935b4b535",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.errors.forbidden": {
+   "en": "Your role cannot do this for these countries.",
+   "ar": "دورك لا يسمح بهذا لهذه الدول.",
+   "kind": "text",
+   "hash": "927f89635cd2",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.errors.not_found": {
+   "en": "Not found.",
+   "ar": "غير موجودة.",
+   "kind": "text",
+   "hash": "5148be0da1c1",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.errors.unknown_attribute": {
+   "en": "Attribute outside the catalog.",
+   "ar": "سمة خارج الكتالوج.",
+   "kind": "text",
+   "hash": "b60f126e8dae",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.excluded": {
+   "en": "Excluded because",
+   "ar": "مستبعد بسبب",
+   "kind": "text",
+   "hash": "b7cd9e8a8d45",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.freeze": {
+   "en": "Freeze a snapshot",
+   "ar": "جمّد لقطة",
+   "kind": "text",
+   "hash": "1db7c420099e",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.frozen": {
+   "en": "Snapshot frozen.",
+   "ar": "جُمّدت اللقطة.",
+   "kind": "text",
+   "hash": "5b696fce333c",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.hidden": {
+   "en": "under 5",
+   "ar": "أقل من 5",
+   "kind": "text",
+   "hash": "04d905698edf",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.lastSnapshot": {
+   "en": "Last snapshot",
+   "ar": "آخر لقطة",
+   "kind": "text",
+   "hash": "cb1043dd7d67",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.lead": {
+   "en": "Rules on allowlisted attributes only, with no child attribute. Preview shows counts only, and counts from 1 to 4 are hidden from country teams. Every member passes the send gate, and a contact with no account joins a marketing segment only with explicit consent.",
+   "ar": "قواعد على سمات مسموح بها وحدها، بلا أي سمة للطفل. المعاينة أعداد فقط، والأعداد من 1 إلى 4 تُخفى عن فرق الدول. كل عضو يمرّ ببوابة الإرسال، والجهة بلا حساب لا تدخل شريحة تسويق إلا بموافقة صريحة.",
+   "kind": "text",
+   "hash": "fdd5857e14c1",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.level": {
+   "en": "Minimum disclosure level",
+   "ar": "أدنى مستوى إفصاح",
+   "kind": "text",
+   "hash": "a948663343b9",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.match": {
+   "en": "Match",
+   "ar": "تطابق",
+   "kind": "text",
+   "hash": "a076f95c3bd8",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.matched": {
+   "en": "Match the rules",
+   "ar": "يطابق القواعد",
+   "kind": "text",
+   "hash": "c8c748f0e564",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.nameAr": {
+   "en": "Arabic name",
+   "ar": "الاسم العربي",
+   "kind": "text",
+   "hash": "7b0232806f43",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.nameEn": {
+   "en": "English name (optional)",
+   "ar": "الاسم الإنجليزي (اختياري)",
+   "kind": "text",
+   "hash": "c16e3bebfad4",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.no": {
+   "en": "No",
+   "ar": "لا",
+   "kind": "text",
+   "hash": "b720e1c6f5d2",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.none": {
+   "en": "No segments yet.",
+   "ar": "لا شرائح بعد.",
+   "kind": "text",
+   "hash": "2f5ff2af51a8",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.ops.eq": {
+   "en": "equals",
+   "ar": "يساوي",
+   "kind": "text",
+   "hash": "223a2d230333",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.ops.gte": {
+   "en": "at least",
+   "ar": "على الأقل",
+   "kind": "text",
+   "hash": "820c562550aa",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.ops.in": {
+   "en": "is one of",
+   "ar": "ضمن",
+   "kind": "text",
+   "hash": "e18132018a40",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.ops.lte": {
+   "en": "at most",
+   "ar": "على الأكثر",
+   "kind": "text",
+   "hash": "1d415348c6eb",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.ops.neq": {
+   "en": "is not",
+   "ar": "لا يساوي",
+   "kind": "text",
+   "hash": "24bf21019137",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.preview": {
+   "en": "Preview",
+   "ar": "عاين",
+   "kind": "text",
+   "hash": "3be8e71d4c68",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.purpose": {
+   "en": "Purpose",
+   "ar": "الغرض",
+   "kind": "text",
+   "hash": "acfc4ce05312",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.purposes.fundraising": {
+   "en": "Fundraising",
+   "ar": "دعوات الدعم",
+   "kind": "text",
+   "hash": "de5d5265964a",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.purposes.impact": {
+   "en": "Impact",
+   "ar": "الأثر",
+   "kind": "text",
+   "hash": "820b53e7f292",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.purposes.partner": {
+   "en": "Partners",
+   "ar": "الشركاء",
+   "kind": "text",
+   "hash": "d1db7023fd28",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.purposes.service": {
+   "en": "Service",
+   "ar": "الخدمة",
+   "kind": "text",
+   "hash": "fe05df38a352",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.purposes.survey": {
+   "en": "Surveys",
+   "ar": "الاستبيانات",
+   "kind": "text",
+   "hash": "52afb50e5edd",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.remove": {
+   "en": "Remove",
+   "ar": "احذف",
+   "kind": "text",
+   "hash": "dea674088c7f",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.sample": {
+   "en": "Masked sample",
+   "ar": "عينة مقنّعة",
+   "kind": "text",
+   "hash": "f57eaee11570",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.save": {
+   "en": "Save",
+   "ar": "احفظ",
+   "kind": "text",
+   "hash": "b61aac0442f5",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.saved": {
+   "en": "Saved.",
+   "ar": "حُفظ.",
+   "kind": "text",
+   "hash": "c332f924d87d",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.scope": {
+   "en": "Countries (codes like LK PK; empty means all, admins only)",
+   "ar": "الدول (رموز مثل LK PK، فارغ للكل وللمدير وحده)",
+   "kind": "text",
+   "hash": "f7f73c4f2dfa",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.title": {
+   "en": "Segments",
+   "ar": "الشرائح",
+   "kind": "text",
+   "hash": "ed6fb2773f59",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.value": {
+   "en": "Value (comma separated for a list)",
+   "ar": "القيمة (للقائمة افصل بفاصلة)",
+   "kind": "text",
+   "hash": "962edb175d8f",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.version": {
+   "en": "version",
+   "ar": "نسخة",
+   "kind": "text",
+   "hash": "1af342c9cd40",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
+  },
+  "components/admin/contact-center/SegmentBuilder.yes": {
+   "en": "Yes",
+   "ar": "نعم",
+   "kind": "text",
+   "hash": "ea4f193f5078",
+   "file": "src/components/admin/contact-center/SegmentBuilder.tsx"
   },
   "components/admin/contact-center/TicketQueue.active": {
    "en": "Active",

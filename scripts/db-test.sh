@@ -129,7 +129,8 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/contact-center-admin-verification.sql \
               supabase/tests/contact-center-intake-verification.sql \
               supabase/tests/contact-center-tickets-verification.sql \
-              supabase/tests/contact-center-inbox-ui-verification.sql; do
+              supabase/tests/contact-center-inbox-ui-verification.sql \
+              supabase/tests/contact-center-segments-verification.sql; do
   echo "▸ $(basename "$suite")"
   # ROLLBACK في نهاية كل مجموعة، فلا تتسرّب حالة بينها.
   if out=$("${PSQL[@]}" -f "$suite" 2>&1); then

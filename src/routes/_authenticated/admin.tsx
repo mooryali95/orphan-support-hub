@@ -66,6 +66,7 @@ const PaymentRoutingAdmin = lazy(() => import("@/components/admin/payments/Payme
 // تقارير المكاتب في قطعتها: تُحمَّل حين يُفتح لسان المكاتب.
 const ContactCenter = lazy(() => import("@/components/admin/contact-center/ContactCenter"));
 const TicketQueue = lazy(() => import("@/components/admin/contact-center/TicketQueue"));
+const SegmentBuilder = lazy(() => import("@/components/admin/contact-center/SegmentBuilder"));
 const EmailAuthChecks = lazy(() => import("@/components/admin/contact-center/EmailAuthChecks"));
 const OfficeReportsAdmin = lazy(() => import("@/components/admin/OfficeReportsAdmin"));
 
@@ -459,6 +460,9 @@ function AdminPage() {
                 <TicketQueue />
               </div>
               <ContactCenter />
+              <div className="mt-8">
+                <SegmentBuilder />
+              </div>
             </Suspense>
           )}
 
