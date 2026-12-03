@@ -78,7 +78,7 @@ const COPY = defineCopy("components/admin/contact-center/JourneyManager", {
       system_journey: "هذه رحلة نظام ولا تُحرَّر.",
       bad_trigger: "هذا الحدث غير متاح.",
       bad_text: "راجع الاسمين.",
-      bad_steps: "راجع الخطوات: من خطوة إلى خمس، بمفاتيح مختلفة، ومهلة بالساعات حتى ٢١٦٠.",
+      bad_steps: "راجع الخطوات: من خطوة إلى خمس، بمفاتيح مختلفة، ومهلة بالساعات حتى 2160.",
       template_not_approved: "قالب خطوة غير معتمد الآن.",
       template_purpose: "غرض القالب يختلف عن غرض الرحلة.",
       template_vars: "قالب الخطوة يستعمل متغيراً غير countryName.",

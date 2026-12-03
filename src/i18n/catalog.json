@@ -5310,9 +5310,9 @@
   },
   "components/admin/contact-center/JourneyManager.errors.bad_steps": {
    "en": "Check the steps: one to five, with different keys, and a wait in hours up to 2160.",
-   "ar": "راجع الخطوات: من خطوة إلى خمس، بمفاتيح مختلفة، ومهلة بالساعات حتى ٢١٦٠.",
+   "ar": "راجع الخطوات: من خطوة إلى خمس، بمفاتيح مختلفة، ومهلة بالساعات حتى 2160.",
    "kind": "text",
-   "hash": "34346e4087a6",
+   "hash": "17283ef32b62",
    "file": "src/components/admin/contact-center/JourneyManager.tsx"
   },
   "components/admin/contact-center/JourneyManager.errors.bad_text": {

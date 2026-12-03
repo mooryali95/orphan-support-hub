@@ -86,7 +86,7 @@ export function SiteHeader() {
         className={cn(
           "sticky top-0 z-50 bg-background/85 backdrop-blur print:hidden",
           // لوحة الإدارة على الهاتف: الرأس يمرّ مع الصفحة ولا يطفو فوق جداولها.
-          adminWork && "max-sm:static max-sm:backdrop-blur-none",
+          adminWork && "max-sm:static",
         )}
         style={{ viewTransitionName: "site-header" }}
       >
