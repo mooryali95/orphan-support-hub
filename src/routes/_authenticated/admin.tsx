@@ -65,6 +65,7 @@ const GuestAdminViews = lazy(() => import("@/components/admin/guest-views/GuestA
 const PaymentRoutingAdmin = lazy(() => import("@/components/admin/payments/PaymentRoutingAdmin"));
 // تقارير المكاتب في قطعتها: تُحمَّل حين يُفتح لسان المكاتب.
 const ContactCenter = lazy(() => import("@/components/admin/contact-center/ContactCenter"));
+const TicketQueue = lazy(() => import("@/components/admin/contact-center/TicketQueue"));
 const EmailAuthChecks = lazy(() => import("@/components/admin/contact-center/EmailAuthChecks"));
 const OfficeReportsAdmin = lazy(() => import("@/components/admin/OfficeReportsAdmin"));
 
@@ -454,6 +455,9 @@ function AdminPage() {
 
           {tab === "contacts" && (
             <Suspense fallback={null}>
+              <div className="mt-8">
+                <TicketQueue />
+              </div>
               <ContactCenter />
             </Suspense>
           )}

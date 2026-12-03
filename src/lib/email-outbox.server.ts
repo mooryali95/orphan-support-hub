@@ -41,10 +41,13 @@ export type OutboxDeps = {
     to: string,
     templateData: Record<string, unknown>,
     idempotencyKey: string,
+    replyTo?: string,
   ) => Promise<{ sent: boolean }>;
   baseUrl: string | null;
   configured: boolean;
   siteName: string;
+  /** عنوان الرد الأساسي (`COMMS_REPLY_ADDRESS`)؛ بلا قيمة لا يُصكّ رمز رد. */
+  replyAddress?: string | null;
   onError?: (event: string, error: unknown) => void;
 };
 
@@ -79,6 +82,7 @@ export async function drainOutbox(deps: OutboxDeps, limit = 25): Promise<DrainSu
     try {
       const link = await guestReceiptLink(deps, claimedRow, row.link);
       const guestStop = await guestStopUrl(deps, claimedRow, base);
+      const replyTo = await conversationReplyTo(deps, claimedRow);
       const res = await deps.send(
         row.recipient,
         {
@@ -97,6 +101,7 @@ export async function drainOutbox(deps: OutboxDeps, limit = 25): Promise<DrainSu
         // معرّف الإشعار مفتاحَ تفرّد: إعادة المحاولة بعد انقطاع لا تُنتج
         // رسالةً ثانية — التكرار يُطرح عند المزوّد.
         row.id,
+        ...(replyTo ? [replyTo] : []),
       );
       if (res.sent) {
         sentIds.push(row.id);
@@ -164,6 +169,26 @@ async function guestStopUrl(
   return minted.data === true ? `${base}/claim#s=${token}` : null;
 }
 
+/**
+ * عنوان Reply-To لرسالة صادرة من محادثة: رمز يُصكّ لحظة الإرسال، والقاعدة تحفظ تجزئته
+ * (`cc_reply_mail_token`)، فيصل الرد إلى محادثته عبر `/api/comms/inbound`. إشعار ليس من
+ * محادثة لا يحمل رمزاً. خطأ القاعدة يُفشل الرسالة فتُعاد.
+ */
+async function conversationReplyTo(deps: OutboxDeps, row: ClaimedEmail): Promise<string | null> {
+  if (!deps.replyAddress) return null;
+  const { generateReplyToken, hashReplyToken, replyAddressFor } =
+    await import("@/lib/contact-center/inbound");
+  const token = generateReplyToken();
+  const address = replyAddressFor(deps.replyAddress, token);
+  if (!address) return null;
+  const minted = await deps.rpc("cc_reply_mail_token", {
+    _notification: row.id,
+    _token_hash: hashReplyToken(token),
+  });
+  if (minted.error) throw new Error(`cc_reply_mail_token: ${minted.error.message}`);
+  return minted.data === true ? address : null;
+}
+
 /** الاعتماديات الحقيقية: مفتاح الخدمة، وقالب Lovable، والإعداد الموحّد. */
 export async function liveOutboxDeps(): Promise<OutboxDeps> {
   const [{ supabaseAdmin }, { emailAdapterFor }, env, { BRAND }, log] = await Promise.all([
@@ -177,11 +202,12 @@ export async function liveOutboxDeps(): Promise<OutboxDeps> {
   return {
     rpc: (fn, args) => client.rpc(fn, args),
     // سجل القنوات: محوّل البريد، أو التجريبي في وضع الاختبار متى فُعّل.
-    send: (to, templateData, idempotencyKey) =>
-      emailAdapterFor().send({ to, templateData }, idempotencyKey),
+    send: (to, templateData, idempotencyKey, replyTo) =>
+      emailAdapterFor().send({ to, templateData, ...(replyTo ? { replyTo } : {}) }, idempotencyKey),
     baseUrl: env.appBaseUrl(),
     configured: Boolean(env.serverConfig().env.LOVABLE_API_KEY),
     siteName: BRAND.name,
+    replyAddress: process.env["COMMS_REPLY_ADDRESS"] ?? null,
     onError: (event, error) => void log.logServerError(event, error),
   };
 }

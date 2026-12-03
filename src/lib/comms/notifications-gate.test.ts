@@ -21,6 +21,8 @@ const ALLOWED_MIGRATIONS = new Set([
   "20261222130000_guest_refund_visibility.sql",
   "20261222140000_guest_reminder_one_per_run.sql",
   "20261223103000_contact_center_send_gate.sql",
+  // يعيد تعريف cc_enqueue نفسها (البوابة) ليقبل عنوان العميل المحتمل؛ لا كاتب جديد.
+  "20261224103000_contact_center_inbox_ui.sql",
 ]);
 
 function walk(dir: string): string[] {
