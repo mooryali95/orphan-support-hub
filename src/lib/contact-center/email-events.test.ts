@@ -56,3 +56,12 @@ describe("أحداث مزوّد البريد", () => {
     ).toBeNull();
   });
 });
+
+describe("email events route provider", () => {
+  it("never reads the provider from a request header", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/routes/api/comms/email-events.ts", "utf8");
+    expect(src).not.toMatch(/x-kahatayn-provider/);
+    expect(src).toMatch(/_provider: EMAIL_EVENTS_PROVIDER/);
+  });
+});

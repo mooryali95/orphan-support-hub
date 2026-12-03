@@ -13,8 +13,12 @@ export const Route = createFileRoute("/api/comms/email-events")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { EMAIL_EVENTS_SECRET_ENV, parseEmailEvents, verifyEmailEvents } =
-          await import("@/lib/contact-center/email-events");
+        const {
+          EMAIL_EVENTS_PROVIDER,
+          EMAIL_EVENTS_SECRET_ENV,
+          parseEmailEvents,
+          verifyEmailEvents,
+        } = await import("@/lib/contact-center/email-events");
         const raw = await request.text();
         const verdict = verifyEmailEvents({
           rawBody: raw,
@@ -33,17 +37,13 @@ export const Route = createFileRoute("/api/comms/email-events")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { logServerError } = await import("@/lib/server-log");
         const { callRpc } = await import("@/lib/rpc-call");
-        const provider = (request.headers.get("x-kahatayn-provider") ?? "email")
-          .toLowerCase()
-          .replace(/[^a-z0-9_]/g, "")
-          .slice(0, 40);
         let suppressed = 0;
         for (const e of events) {
           const r = await callRpc<{ duplicate: boolean; suppressed: boolean }>(
             supabaseAdmin,
             "cc_provider_event",
             {
-              _provider: provider.length >= 2 ? provider : "email",
+              _provider: EMAIL_EVENTS_PROVIDER,
               _event_id: e.id,
               _type: e.type,
               _email: e.email,

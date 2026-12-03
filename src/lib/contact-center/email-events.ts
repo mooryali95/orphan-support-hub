@@ -12,6 +12,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  */
 
 export const EMAIL_EVENTS_SECRET_ENV = "COMMS_EMAIL_WEBHOOK_SECRET";
+
+/** المزوّد مثبّت مع السرّ، لا يُقرأ من رأس الطلب، فلا يُعاد وسم حدثٍ موقَّع بمزوّد آخر. */
+export const EMAIL_EVENTS_PROVIDER = "email";
 export const EMAIL_EVENT_TYPES = ["hard_bounce", "complaint", "soft_bounce"] as const;
 export type EmailEventType = (typeof EMAIL_EVENT_TYPES)[number];
 export type EmailEvent = { id: string; type: EmailEventType; email: string };
