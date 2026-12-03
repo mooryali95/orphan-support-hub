@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7119,
+ "count": 7176,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -4742,6 +4742,405 @@
    "kind": "text",
    "hash": "882896339831",
    "file": "src/components/admin/contact-center/EmailAuthChecks.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.add": {
+   "en": "New journey",
+   "ar": "رحلة جديدة",
+   "kind": "text",
+   "hash": "fed3c99119f9",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.addStep": {
+   "en": "Add step",
+   "ar": "أضف خطوة",
+   "kind": "text",
+   "hash": "d3fd832fcda5",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.approve": {
+   "en": "Approve",
+   "ar": "اعتمد",
+   "kind": "text",
+   "hash": "2db52612c0be",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.approved": {
+   "en": "Approved.",
+   "ar": "اعتُمدت.",
+   "kind": "text",
+   "hash": "ed9d046885ad",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.at": {
+   "en": "at hour",
+   "ar": "عند الساعة",
+   "kind": "text",
+   "hash": "2fe224f9c162",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.cancel": {
+   "en": "Cancel",
+   "ar": "إلغاء",
+   "kind": "text",
+   "hash": "7301561fa6d4",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.counts": {
+   "en": "active {a} · completed {c} · exited {x}",
+   "ar": "نشطة {a} · مكتملة {c} · خرجت {x}",
+   "kind": "text",
+   "hash": "70910b06a486",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.edit": {
+   "en": "Edit",
+   "ar": "عدّل",
+   "kind": "text",
+   "hash": "1be37def8429",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.editWarn": {
+   "en": "This journey is approved. Saving voids the approval and opens a new version that needs approval again.",
+   "ar": "هذه الرحلة معتمدة. الحفظ يبطل اعتمادها ويفتح نسخة جديدة تحتاج اعتماداً من جديد.",
+   "kind": "text",
+   "hash": "9f398ae7d22d",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.editedByYou": {
+   "en": "You edited or submitted this journey, so another admin approves it.",
+   "ar": "حرّرت هذه الرحلة أو أرسلتها، فيعتمدها مدير آخر.",
+   "kind": "text",
+   "hash": "966fbbac0092",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.bad_key": {
+   "en": "Check the key.",
+   "ar": "راجع المفتاح.",
+   "kind": "text",
+   "hash": "b0b79416feff",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.bad_state": {
+   "en": "The journey state changed. Refresh the list.",
+   "ar": "حالة الرحلة تغيّرت. حدّث القائمة.",
+   "kind": "text",
+   "hash": "0a238f38ab66",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.bad_steps": {
+   "en": "Check the steps: one to five, with different keys, and a wait in hours up to 2160.",
+   "ar": "راجع الخطوات: من خطوة إلى خمس، بمفاتيح مختلفة، ومهلة بالساعات حتى ٢١٦٠.",
+   "kind": "text",
+   "hash": "34346e4087a6",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.bad_text": {
+   "en": "Check both names.",
+   "ar": "راجع الاسمين.",
+   "kind": "text",
+   "hash": "073e8226bfb4",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.bad_trigger": {
+   "en": "This event is not available.",
+   "ar": "هذا الحدث غير متاح.",
+   "kind": "text",
+   "hash": "5eb4abb0c160",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.ethics_ack_required": {
+   "en": "Confirm the ethics review first.",
+   "ar": "أقرّ بالمراجعة الأخلاقية أولاً.",
+   "kind": "text",
+   "hash": "b32ecbebd75d",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.failed": {
+   "en": "The request failed.",
+   "ar": "تعذّر الطلب.",
+   "kind": "text",
+   "hash": "fbc935b4b535",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.forbidden": {
+   "en": "Journeys are for admins only.",
+   "ar": "الرحلات للمدير وحده.",
+   "kind": "text",
+   "hash": "eff7694a1669",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.four_eyes": {
+   "en": "Whoever wrote or submitted any version cannot approve it.",
+   "ar": "من كتب أي نسخة أو أرسلها لا يعتمدها.",
+   "kind": "text",
+   "hash": "98c693712056",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.not_found": {
+   "en": "Not found.",
+   "ar": "غير موجودة.",
+   "kind": "text",
+   "hash": "5148be0da1c1",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.note_required": {
+   "en": "Write a return note.",
+   "ar": "اكتب ملاحظة الإعادة.",
+   "kind": "text",
+   "hash": "5a0f6a22b99f",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.stale": {
+   "en": "The content changed after you saw it. Refresh and review again.",
+   "ar": "تغيّر المحتوى بعد أن رأيته. حدّث القائمة وراجعه من جديد.",
+   "kind": "text",
+   "hash": "ad9580755a91",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.system_journey": {
+   "en": "This is a system journey and is not edited.",
+   "ar": "هذه رحلة نظام ولا تُحرَّر.",
+   "kind": "text",
+   "hash": "14ce2e85d4b4",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.template_not_approved": {
+   "en": "A step template is not approved now.",
+   "ar": "قالب خطوة غير معتمد الآن.",
+   "kind": "text",
+   "hash": "824dc2caa3e5",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.template_purpose": {
+   "en": "The template purpose differs from the journey purpose.",
+   "ar": "غرض القالب يختلف عن غرض الرحلة.",
+   "kind": "text",
+   "hash": "701b20aaa7f9",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.errors.template_vars": {
+   "en": "A step template uses a variable other than countryName.",
+   "ar": "قالب الخطوة يستعمل متغيراً غير countryName.",
+   "kind": "text",
+   "hash": "18e75b7e1cb4",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.ethics": {
+   "en": "I reviewed this journey for ethics: its rhythm does not pressure, every step uses an approved template, and it is honest about impact.",
+   "ar": "راجعت الرحلة مراجعة أخلاقية: إيقاعها لا يضغط، وكل خطوة بقالب معتمد، وصدق في الأثر.",
+   "kind": "text",
+   "hash": "43e3262145dd",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.key": {
+   "en": "Key (lower case Latin letters, digits and _)",
+   "ar": "المفتاح (حروف لاتينية صغيرة وأرقام و _)",
+   "kind": "text",
+   "hash": "37ffce415457",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.lead": {
+   "en": "A journey is a set of steps that starts with an event and moves with time for each contact. It runs with reconcile, and every step passes the same gate, so the hold, stops, consent and caps apply. One admin writes it and another admin who wrote no version of it and did not submit it approves it. The two system journeys carry the guest reminders and the second notice after a child leaves with the same behavior, and are not edited here.",
+   "ar": "الرحلة خطوات تبدأ بحدث وتمشي مع الوقت لكل جهة. تعمل مع المطابقة، وكل خطوة تمرّ بالبوابة نفسها فيسري التعليق والإيقاف والموافقة والسقوف. يكتبها مدير ويعتمدها مدير آخر لم يكتب أي نسخة منها ولم يرسلها. رحلتا النظام تنقلان تذكيرات الضيف والإشعار الثاني بعد خروج الطفل بسلوكهما نفسه، ولا تُحرَّران من هنا.",
+   "kind": "text",
+   "hash": "7196f75e64e3",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.nameAr": {
+   "en": "Arabic name",
+   "ar": "الاسم بالعربية",
+   "kind": "text",
+   "hash": "6b9964ebb9c6",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.nameEn": {
+   "en": "English name",
+   "ar": "الاسم بالإنجليزية",
+   "kind": "text",
+   "hash": "76057f8f6667",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.none": {
+   "en": "No journeys yet.",
+   "ar": "لا رحلات بعد.",
+   "kind": "text",
+   "hash": "662a06ddd421",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.note": {
+   "en": "Return note",
+   "ar": "ملاحظة الإعادة",
+   "kind": "text",
+   "hash": "822996f737df",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.removeStep": {
+   "en": "Remove",
+   "ar": "احذف",
+   "kind": "text",
+   "hash": "dea674088c7f",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.reportNote": {
+   "en": "Sponsors only: only a sponsorship active at the moment of the draw enters, and it is checked again before every step, so it never reaches someone whose sponsorship ended. It does not run while email is on hold.",
+   "ar": "للكافلين وحدهم: لا يدخل الرحلة إلا من كفالته نشطة لحظة السحب، ويُعاد الفحص قبل كل خطوة، فلا تصل من انتهت كفالته. لا تعمل تحت تعليق البريد.",
+   "kind": "text",
+   "hash": "9545f86af5d5",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.returnBack": {
+   "en": "Return to author",
+   "ar": "أعد إلى المؤلف",
+   "kind": "text",
+   "hash": "1eb08354d2e1",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.returned": {
+   "en": "Returned to the author.",
+   "ar": "أُعيدت إلى المؤلف.",
+   "kind": "text",
+   "hash": "3f0a1d6bdabb",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.reviewNote": {
+   "en": "Reviewer note",
+   "ar": "ملاحظة المراجع",
+   "kind": "text",
+   "hash": "8503c5b86b3b",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.save": {
+   "en": "Save draft",
+   "ar": "احفظ مسودة",
+   "kind": "text",
+   "hash": "1df9b06e138a",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.saved": {
+   "en": "Saved.",
+   "ar": "حُفظت.",
+   "kind": "text",
+   "hash": "e9cd90045bd4",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.status.approved": {
+   "en": "Approved",
+   "ar": "معتمدة",
+   "kind": "text",
+   "hash": "6d3eff130593",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.status.draft": {
+   "en": "Draft",
+   "ar": "مسودة",
+   "kind": "text",
+   "hash": "683783d92412",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.status.in_review": {
+   "en": "In review",
+   "ar": "قيد الاعتماد",
+   "kind": "text",
+   "hash": "fdfe33feb0cd",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.status.void": {
+   "en": "Void",
+   "ar": "مبطلة",
+   "kind": "text",
+   "hash": "8b9afced4184",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.stepKey": {
+   "en": "Step key",
+   "ar": "مفتاح الخطوة",
+   "kind": "text",
+   "hash": "1703291bd27b",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.steps": {
+   "en": "Steps",
+   "ar": "الخطوات",
+   "kind": "text",
+   "hash": "643eb1fefd16",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.submit": {
+   "en": "Submit for approval",
+   "ar": "أرسل للاعتماد",
+   "kind": "text",
+   "hash": "f1023919dfaa",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.submitted": {
+   "en": "Submitted for approval.",
+   "ar": "أُرسلت للاعتماد.",
+   "kind": "text",
+   "hash": "1d6043bd84df",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.system": {
+   "en": "System",
+   "ar": "نظام",
+   "kind": "text",
+   "hash": "cd584ddc54a4",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.template": {
+   "en": "Approved campaign template key",
+   "ar": "مفتاح قالب حملة معتمد",
+   "kind": "text",
+   "hash": "8db03c08c9fd",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.title": {
+   "en": "Journeys",
+   "ar": "الرحلات",
+   "kind": "text",
+   "hash": "fb24acc5e6c4",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.trigger": {
+   "en": "Starts when",
+   "ar": "يبدأ عند",
+   "kind": "text",
+   "hash": "7b5512d1fc6f",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.triggers.child_exit": {
+   "en": "A sponsorship ended because the child left",
+   "ar": "انتهاء كفالة بخروج الطفل",
+   "kind": "text",
+   "hash": "65f6bda19d5a",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.triggers.guest_support_paid": {
+   "en": "A guest paid and has not claimed yet",
+   "ar": "دفع ضيف لم يربط دعمه بعد",
+   "kind": "text",
+   "hash": "b57934f5be09",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.triggers.office_report_published": {
+   "en": "An office report is published in the sponsored child's country",
+   "ar": "نشر تقرير مكتب في بلد الطفل المكفول",
+   "kind": "text",
+   "hash": "1d4430837345",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.version": {
+   "en": "version",
+   "ar": "نسخة",
+   "kind": "text",
+   "hash": "1af342c9cd40",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/JourneyManager.wait": {
+   "en": "After (hours)",
+   "ar": "بعد (ساعات)",
+   "kind": "text",
+   "hash": "512ddce8de50",
+   "file": "src/components/admin/contact-center/JourneyManager.tsx"
   },
   "components/admin/contact-center/SavedReplies.add": {
    "en": "Add a saved reply",

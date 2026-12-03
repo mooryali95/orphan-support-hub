@@ -5,7 +5,8 @@ import type { CancelMode, PaymentProvider } from "./types";
  * ويشغّل الإلغاءَ لدى المزوّد منها أيضاً مسارُ إلغاء الكافل فوراً.
  *
  *   • الإلغاء المجدول عند موعده، والإيقاف المؤقّت عند انقضائه (القاعدة).
- *   • الإشعار الثاني بعد خروج الطفل (GAP-05).
+ *   • محرّك الرحلات (`cc_journeys_tick`): الإشعار الثاني بعد خروج الطفل (GAP-05) عبر
+ *     cc_enqueue، وتذكيرات الضيف، ورحلات المدير المعتمدة بالعينين.
  *   • جلسات الدفع الإلكتروني المهجورة تنقضي ويتحرّر مفتاحها (APP-07).
  *   • ما ينتظر إلغاءً لدى المزوّد يُلغى، وتُسجَّل نتيجته؛ والفاشل يُعاد في
  *     الدورة التالية، وبعد ثلاث محاولات يصير بنداً في صندوق القرارات.
@@ -13,7 +14,7 @@ import type { CancelMode, PaymentProvider } from "./types";
  *     خلال سبعة أيام تُحذف (`guest_stale_claim_users` يختارها بحذر: لا دخول، ولا
  *     دور، ولا أيّ أثر). الحذف بواجهة الإدارة، وفشله لا يوقف المطابقة.
  *   • تذكيرا التسجيل لدعم الضيف غير المربوط يدخلان طابور البريد
- *     (`guest_enqueue_guest_reminders`: أوّل تقرير، واليوم السابع، وما قبل الشهر الثاني،
+ *     (رحلة `guest_reminders` تنادي `guest_enqueue_guest_reminders`: أوّل تقرير، واليوم السابع، وما قبل الشهر الثاني،
  *     وثلاث رسائل على الأكثر، وتذكيرٌ واحد لكل دعمٍ في التشغيل).
  *   • كفالة الضيف الشهرية: تذكيرٌ واحد قبل التحصيل الثاني، ثم يُوقف الاشتراك لدى
  *     المزوّد عند انقضاء مهلة المطالبة، فلا تحصيل ثانٍ بلا صاحبٍ معروف.
@@ -148,19 +149,23 @@ export async function runMoneyReconcile(
     cancelled: number;
     resumed: number;
   };
-  const followups = Number(await call(db, "send_due_exit_followups"));
   const expired = Number(await call(db, "expire_stale_checkouts", { _older_than: "24 hours" }));
   const guestExpired = Number(await call(db, "expire_guest_checkouts", { _older_than: "2 days" }));
   const cancellations = await processProviderCancellations(db, provider);
   const guestUsers = options.deleteAuthUser
     ? await cleanupStaleGuestClaimUsers(db, options.deleteAuthUser)
     : { removed: 0, failed: 0 };
-  // نداءٌ واحد للتذكيرات كلّها: تذكيرٌ واحد على الأكثر لكل دعم ضيفٍ في التشغيل،
-  // وتذكير ما قبل الشهر الثاني أولاً لأنه يسبق المال.
-  const reminders = (await call(db, "guest_enqueue_guest_reminders", { _limit: 200 })) as {
+  // محرّك الرحلات في نداء واحد: الإشعار الثاني بعد خروج الطفل، ثم تذكيرات الضيف بمساراتها
+  // المسمّاة (تذكير واحد على الأكثر لكل دعم في التشغيل، وما قبل الشهر الثاني أولاً لأنه يسبق
+  // المال)، ثم رحلات المدير المعتمدة، وفشلها وحدها لا يوقف المطابقة.
+  const journeys = (await call(db, "cc_journeys_tick", { _limit: 200 })) as {
+    followups?: number;
     reminders?: number;
     monthly?: number;
+    reports?: Record<string, unknown>;
   } | null;
+  const reminders = journeys;
+  const followups = Number(journeys?.followups ?? 0);
   const guestReminders = Number(reminders?.reminders ?? 0);
   const guestMonthlyReminders = Number(reminders?.monthly ?? 0);
   const guestStops = await processGuestSubscriptionStops(db, provider);
@@ -183,6 +188,7 @@ export async function runMoneyReconcile(
   return {
     transitions,
     followups,
+    journeyReports: journeys?.reports ?? null,
     expired,
     guestExpired,
     guestReminders,
