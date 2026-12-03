@@ -24,6 +24,8 @@ const COPY = defineCopy("routes/contact.form", {
     sent: "وصلت رسالتك. سيصلك الرد على بريدك.",
     rateLimited: "أرسلت رسائل كثيرة في وقت قصير. حاول بعد ساعة.",
     closed: "النموذج غير متاح الآن. حاول لاحقاً.",
+    loading: "جارٍ تجهيز النموذج",
+    setupFailed: "تعذّر تجهيز النموذج. أعد تحميل الصفحة أو حاول لاحقاً.",
     failed: "تعذّر الإرسال. تحقق من البيانات وحاول مرة أخرى.",
     consentFallback:
       "نستعمل بريدك ورسالتك للرد عليك فقط، ولا نضيفك إلى أيّ رسائل دعم أو حملات بسبب هذه الرسالة.",
@@ -48,6 +50,8 @@ const COPY = defineCopy("routes/contact.form", {
     sent: "Your message arrived. The reply will reach your email.",
     rateLimited: "Too many messages in a short time. Please try again in an hour.",
     closed: "The form is not available right now. Please try later.",
+    loading: "Preparing the form",
+    setupFailed: "The form could not be prepared. Reload the page or try later.",
     failed: "Sending failed. Check your details and try again.",
     consentFallback:
       "We use your email and message only to reply to you, and this message does not add you to any appeals or campaigns.",
@@ -80,6 +84,7 @@ function ContactPage() {
   const c = useCopy(COPY);
   const locale = useLocale();
   const [setup, setSetup] = useState<Setup | null>(null);
+  const [setupFailed, setSetupFailed] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState<string>("");
@@ -88,9 +93,12 @@ function ContactPage() {
 
   useEffect(() => {
     fetch("/api/comms/contact")
-      .then((r) => r.json() as Promise<Setup>)
+      .then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json() as Promise<Setup>;
+      })
       .then(setSetup)
-      .catch(() => setSetup(null));
+      .catch(() => setSetupFailed(true));
   }, []);
 
   useEffect(() => {
@@ -151,12 +159,16 @@ function ContactPage() {
           <p role="status" className="mt-6 rounded-lg border p-4">
             {c.sent}
           </p>
+        ) : setupFailed ? (
+          <p role="alert" className="mt-6 rounded-lg border p-4">
+            {c.setupFailed}
+          </p>
         ) : setup && !setup.open ? (
           <p role="status" className="mt-6 rounded-lg border p-4">
             {c.closed}
           </p>
         ) : (
-          <form onSubmit={submit} className="mt-6 space-y-4">
+          <form onSubmit={submit} aria-busy={!setup} className="mt-6 space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="cc-email">{c.email}</Label>
               <Input id="cc-email" name="email" type="email" required maxLength={320} dir="ltr" />
@@ -201,6 +213,11 @@ function ContactPage() {
             </div>
             <p className="text-sm text-muted-foreground">{consent}</p>
             <div ref={widget} />
+            {!setup ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                {c.loading}
+              </p>
+            ) : null}
             {state === "error" ? (
               <p role="alert" className="text-sm text-destructive">
                 {error}

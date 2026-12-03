@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import { PanelState } from "@/components/admin/PanelState";
 import { DashboardShell } from "@/components/DashboardShell";
 import { OrphanReviewPanel } from "@/components/intake/OrphanReviewPanel";
 import { ReportQueue } from "@/components/impact/ReportQueue";
@@ -221,7 +222,7 @@ function AdminPage() {
   const [fileId, setFileId] = useState<string | null>(null);
   const today = useToday(ADMIN_ACCESS);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin-overview"],
     queryFn: () => fetchOverview(),
   });
@@ -236,6 +237,17 @@ function AdminPage() {
         <div className="flex justify-center py-16">
           <Loader2 className="text-muted-foreground size-6 animate-spin" />
         </div>
+      </DashboardShell>
+    );
+  }
+
+  // تعذّر الخادم ليس رفضاً: لا يقال للمشرف «مخصّصة للإدارة» حين فشل الطلب.
+  if (isError && !data) {
+    return (
+      <DashboardShell title="لوحة الإدارة">
+        <PanelState pending={false} failed onRetry={() => void refetch()}>
+          {null}
+        </PanelState>
       </DashboardShell>
     );
   }

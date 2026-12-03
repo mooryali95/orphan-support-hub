@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7257,
+ "count": 7259,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -40381,6 +40381,13 @@
    "hash": "6d58b35fd6f1",
    "file": "src/routes/contact.lazy.tsx"
   },
+  "routes/contact.form.loading": {
+   "en": "Preparing the form",
+   "ar": "جارٍ تجهيز النموذج",
+   "kind": "text",
+   "hash": "2eeed0b6a278",
+   "file": "src/routes/contact.lazy.tsx"
+  },
   "routes/contact.form.payment": {
    "en": "Payment or receipt",
    "ar": "دفع أو إيصال",
@@ -40435,6 +40442,13 @@
    "ar": "وصلت رسالتك. سيصلك الرد على بريدك.",
    "kind": "text",
    "hash": "bcb6a1a4ab73",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.setupFailed": {
+   "en": "The form could not be prepared. Reload the page or try later.",
+   "ar": "تعذّر تجهيز النموذج. أعد تحميل الصفحة أو حاول لاحقاً.",
+   "kind": "text",
+   "hash": "2667839974e6",
    "file": "src/routes/contact.lazy.tsx"
   },
   "routes/contact.form.subject": {
