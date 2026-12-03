@@ -61,6 +61,7 @@ import type { OverviewActions } from "@/components/admin/overview/parts";
 import { useDemo } from "@/lib/demo-mode";
 
 // توجيه الدفع في قطعته: لا يزيد وزن غيره من الألسنة.
+const GuestAdminViews = lazy(() => import("@/components/admin/guest-views/GuestAdminViews"));
 const PaymentRoutingAdmin = lazy(() => import("@/components/admin/payments/PaymentRoutingAdmin"));
 
 // التقرير الشامل في قطعته: يُحمَّل حين يُفتح، ولا يزيد وزن صفحةٍ أخرى.
@@ -385,6 +386,9 @@ function AdminPage() {
             <div className="mt-8 space-y-10">
               <AwaitingTransfers />
               <GuestReviewPanel />
+              <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                <GuestAdminViews />
+              </Suspense>
             </div>
           )}
 

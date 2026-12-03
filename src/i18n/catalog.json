@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6579,
+ "count": 6633,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -8624,6 +8624,395 @@
    "kind": "text",
    "hash": "b19e8e5bad06",
    "file": "src/components/admin/governance/copy.ts"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.atReview": {
+   "en": "Status when acknowledged: {0}",
+   "ar": "الحالة عند الإقرار: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "01152ce4b8d6",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.backfilled": {
+   "en": "Carried over from before the log started",
+   "ar": "منقولٌ من قبل بدء السجلّ",
+   "kind": "text",
+   "hash": "4956d29af765",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.by": {
+   "en": "Acknowledged by {0}",
+   "ar": "أقرّه {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "a7fa514c28a3",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.empty": {
+   "en": "No item has been acknowledged yet.",
+   "ar": "لم يُقرّ أيّ بندٍ بعد.",
+   "kind": "text",
+   "hash": "b8bf0f5c94fc",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.loading": {
+   "en": "Loading…",
+   "ar": "يُحمَّل…",
+   "kind": "text",
+   "hash": "95c350e189f3",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.more": {
+   "en": "Show older",
+   "ar": "عرض الأقدم",
+   "kind": "text",
+   "hash": "6b0a1317b68c",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.next": {
+   "en": "Each acknowledgement in the review queue appears here with its note.",
+   "ar": "كلّ إقرارٍ في طابور المراجعة يظهر هنا بملاحظته.",
+   "kind": "text",
+   "hash": "c13d6757827e",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.refunds": {
+   "en": "Refunds",
+   "ar": "الردود",
+   "kind": "text",
+   "hash": "8f6cac9ac50e",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.title": {
+   "en": "Acknowledged reviews",
+   "ar": "سجلّ المراجعات المُقرّة",
+   "kind": "text",
+   "hash": "5c47046a8be1",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.attempts": {
+   "en": "{0} attempts",
+   "ar": "{0} محاولات",
+   "kind": "template",
+   "params": 1,
+   "hash": "cfbc9bf97da5",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.failures": {
+   "en": "Latest messages that failed to send",
+   "ar": "آخر الرسائل التي تعذّر إرسالها",
+   "kind": "text",
+   "hash": "9527eed019aa",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.held": {
+   "en": "Email is on hold: {0} messages wait for the hold to lift.",
+   "ar": "البريد محجوب الآن: {0} رسالة تنتظر رفع الحجب.",
+   "kind": "template",
+   "params": 1,
+   "hash": "3b5979519c58",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.noFailures": {
+   "en": "No message has failed to send.",
+   "ar": "لا رسالة تعذّر إرسالها.",
+   "kind": "text",
+   "hash": "d45f1fdca2ec",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.oldest": {
+   "en": "Oldest waiting message since {0}",
+   "ar": "أقدم رسالة تنتظر منذ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "8e38fcd17b1b",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.open": {
+   "en": "Email is not on hold.",
+   "ar": "البريد غير محجوب.",
+   "kind": "text",
+   "hash": "06f283904fe6",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.states.failed": {
+   "en": "Failed",
+   "ar": "تعذّر",
+   "kind": "text",
+   "hash": "34e34728ece0",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.states.pending": {
+   "en": "Waiting to send",
+   "ar": "ينتظر الإرسال",
+   "kind": "text",
+   "hash": "d35707121df4",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.states.sent": {
+   "en": "Sent",
+   "ar": "أُرسل",
+   "kind": "text",
+   "hash": "c17680690c46",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.states.skipped": {
+   "en": "Skipped",
+   "ar": "تُخطّي",
+   "kind": "text",
+   "hash": "446c8e3c6571",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.title": {
+   "en": "Email queue",
+   "ar": "طابور البريد",
+   "kind": "text",
+   "hash": "b406a61e7fb8",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.readOnly": {
+   "en": "Read only. Emails are masked and no child is shown here.",
+   "ar": "للاطّلاع فقط. البريد مقنّع، ولا يظهر هنا أيّ طفل.",
+   "kind": "text",
+   "hash": "dc81067d5e00",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.claimBy": {
+   "en": "Link by {0}",
+   "ar": "مهلة الربط {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "977765c7d255",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.claimed": {
+   "en": "Linked to an account",
+   "ar": "مربوط بحساب",
+   "kind": "text",
+   "hash": "d2340a263048",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.deadline.passed": {
+   "en": "passed",
+   "ar": "انقضت",
+   "kind": "text",
+   "hash": "ba1f2d812ae4",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.deadline.soon": {
+   "en": "soon",
+   "ar": "قريبة",
+   "kind": "text",
+   "hash": "0474ece0345e",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.kind.child_monthly": {
+   "en": "Monthly child sponsorship",
+   "ar": "كفالة طفلٍ شهرية",
+   "kind": "text",
+   "hash": "ac46c0c89c94",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.kind.child_once": {
+   "en": "One time child support",
+   "ar": "دعم طفلٍ لمرّة واحدة",
+   "kind": "text",
+   "hash": "949a07d38bf0",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.kind.general": {
+   "en": "One time support",
+   "ar": "دعمٌ لمرّة واحدة",
+   "kind": "text",
+   "hash": "2ee073f9b86e",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.notClaimed": {
+   "en": "Not linked",
+   "ar": "غير مربوط",
+   "kind": "text",
+   "hash": "0abca582f876",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.paid": {
+   "en": "Paid {0}",
+   "ar": "دُفع {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "730d578de970",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.receipt": {
+   "en": "Receipt {0}",
+   "ar": "إيصال {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "7d895853b4bc",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.refunded": {
+   "en": "Refunded {0}",
+   "ar": "رُدّ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "13924b8d5ea3",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.reservedUntil": {
+   "en": "Reserved until {0}",
+   "ar": "محفوظ حتى {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "fbe3f8d6ca94",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.status.cancelled": {
+   "en": "Cancelled",
+   "ar": "ملغى",
+   "kind": "text",
+   "hash": "efeccfe75820",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.status.claimed": {
+   "en": "Linked to an account",
+   "ar": "مربوط بحساب",
+   "kind": "text",
+   "hash": "d2340a263048",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.status.disputed": {
+   "en": "Disputed",
+   "ar": "منازعة",
+   "kind": "text",
+   "hash": "910309208b8e",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.status.needs_review": {
+   "en": "Does not match",
+   "ar": "لا تطابق ما حُفظ",
+   "kind": "text",
+   "hash": "b61c23605347",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.status.paid": {
+   "en": "Paid",
+   "ar": "مدفوع",
+   "kind": "text",
+   "hash": "3b6ce6b53dfe",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.status.past_due": {
+   "en": "Past due",
+   "ar": "متأخّر",
+   "kind": "text",
+   "hash": "09d16ffe7564",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.status.refunded": {
+   "en": "Fully refunded",
+   "ar": "رُدّ كاملاً",
+   "kind": "text",
+   "hash": "b2fe0cfd086f",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.stop.done": {
+   "en": "Subscription stopped",
+   "ar": "أُوقف الاشتراك",
+   "kind": "text",
+   "hash": "de9497b45061",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.stop.failing": {
+   "en": "Subscription stop failing",
+   "ar": "تعذّر إيقاف الاشتراك",
+   "kind": "text",
+   "hash": "90b5b3442ba2",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.stop.none": {
+   "en": "",
+   "ar": "",
+   "kind": "text",
+   "hash": "5ba93c9db0cf",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.stop.pending": {
+   "en": "Subscription stop in progress",
+   "ar": "إيقاف الاشتراك جارٍ",
+   "kind": "text",
+   "hash": "9945fd0a8671",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.search.failed": {
+   "en": "Search failed, please try again.",
+   "ar": "تعذّر البحث، حاول مرّة أخرى.",
+   "kind": "text",
+   "hash": "6ca5535933eb",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.search.go": {
+   "en": "Search",
+   "ar": "ابحث",
+   "kind": "text",
+   "hash": "03f341d0e648",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.search.invalid": {
+   "en": "Type a receipt number starting with G- (letters and digits only).",
+   "ar": "اكتب رقم إيصالٍ يبدأ بـ G- (حروفٌ وأرقام فقط).",
+   "kind": "text",
+   "hash": "3c1677b6785e",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.search.label": {
+   "en": "Receipt number",
+   "ar": "رقم الإيصال",
+   "kind": "text",
+   "hash": "4330ae32c0ac",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.search.none": {
+   "en": "No support has this number.",
+   "ar": "لا دعم بهذا الرقم.",
+   "kind": "text",
+   "hash": "7635dd85660b",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.search.placeholder": {
+   "en": "G-202612-…",
+   "ar": "G-202612-…",
+   "kind": "text",
+   "hash": "e9af566574a8",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.search.title": {
+   "en": "Search by receipt number",
+   "ar": "بحثٌ برقم الإيصال",
+   "kind": "text",
+   "hash": "3a1d48ac2b78",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.unclaimed.empty": {
+   "en": "No paid support is waiting to be linked.",
+   "ar": "لا دعم مدفوعاً ينتظر الربط.",
+   "kind": "text",
+   "hash": "9ebb5c2cbe93",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.unclaimed.next": {
+   "en": "Every support a guest paid and has not linked to an account yet appears here.",
+   "ar": "يظهر هنا كلّ دعمٍ دفعه ضيفٌ ولم يربطه بحسابٍ بعد.",
+   "kind": "text",
+   "hash": "4928374c14d5",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.unclaimed.title": {
+   "en": "Paid support not linked to an account ({0})",
+   "ar": "دعمٌ مدفوع لم يُربط بحساب ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "42fe7cf9825c",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
   },
   "components/admin/overview.attentionAll": {
    "en": "All items ({0})",
@@ -46721,5 +47110,7 @@
    "file": "src/components/support/GuestReminderStop.tsx"
   }
  },
- "skipped": []
+ "skipped": [
+  "components/admin/guest-views/GuestAdminViews.history.refundStep"
+ ]
 }
