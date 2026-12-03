@@ -17,7 +17,11 @@ export type LaunchCheckId =
   | "focus_recurring"
   | "fx_rates"
   | "payment_hold"
-  | "email_hold";
+  | "email_hold"
+  | "email_spf"
+  | "email_dkim"
+  | "email_dmarc"
+  | "email_webhook";
 
 export type LaunchRow = {
   id: LaunchCheckId;
@@ -37,7 +41,15 @@ export const RUNBOOK_STEP: Readonly<Record<LaunchCheckId, number>> = {
   fx_rates: 8,
   payment_hold: 9,
   email_hold: 9,
+  email_spf: 14,
+  email_dkim: 14,
+  email_dmarc: 14,
+  email_webhook: 14,
 };
+
+/** سجلّات توثيق نطاق البريد التي يؤكّدها مشرفٌ يدوياً بعد فحص DNS (`admin_email_auth_set`). */
+export const EMAIL_AUTH_RECORDS = ["spf", "dkim", "dmarc"] as const;
+export type EmailAuthRecord = (typeof EMAIL_AUTH_RECORDS)[number];
 
 export type LaunchInput = {
   /** null: تعذّرت القراءة، فالحال «غير معروف» لا «جاهز». */
@@ -64,6 +76,10 @@ export type LaunchInput = {
   /** وضع التحصيل الفعلي من `paymentEnv()`. */
   effectiveEnv: "live" | "test";
   baseUrlSet: boolean;
+  /** آخر تأكيدٍ يدوي لكل سجلّ؛ null إن تعذّرت القراءة. غياب السجلّ يعني «ناقص». */
+  emailAuth?: { record: string; state: string; domain: string }[] | null;
+  /** هل ضُبط سرّ توقيع أحداث البريد (`COMMS_EMAIL_WEBHOOK_SECRET`)، بالاسم لا بالقيمة. */
+  emailWebhookSecretSet?: boolean;
 };
 
 const row = (id: LaunchCheckId, status: LaunchStatus, items: string[] = []): LaunchRow => ({
@@ -163,6 +179,26 @@ export function launchReadiness(input: LaunchInput): LaunchRow[] {
   rows.push(
     hold("payment_hold", input.paymentsOnHold, p?.payments ?? false),
     hold("email_hold", input.emailOnHold, p?.email ?? false),
+  );
+
+  // توثيق النطاق لا يُفحص آلياً من الخادم: تأكيدٌ يدوي من مشرف، والسحب يعيده ناقصاً.
+  const auth = input.emailAuth === undefined ? null : input.emailAuth;
+  for (const rec of EMAIL_AUTH_RECORDS) {
+    const id = `email_${rec}` as const;
+    if (auth === null) rows.push(row(id, "unknown"));
+    else {
+      const last = auth.find((a) => a.record === rec);
+      rows.push(
+        last?.state === "confirmed"
+          ? row(id, "ok", [last.domain])
+          : row(id, "missing", [rec.toUpperCase()]),
+      );
+    }
+  }
+  rows.push(
+    row("email_webhook", input.emailWebhookSecretSet ? "ok" : "missing", [
+      "COMMS_EMAIL_WEBHOOK_SECRET",
+    ]),
   );
   return rows;
 }

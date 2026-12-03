@@ -1,12 +1,20 @@
 /**
- * تنقّل الإدارة بستّ مهامّ بدل خمسة أقسامٍ وخمسةٍ وعشرين لساناً: اليوم، الدول، جودة
- * البيانات، المال، الناس، الإعدادات. المفاتيح القديمة (`?tab=inbox`…) تبقى روابط صالحة:
+ * تنقّل الإدارة بسبع مهامّ بدل خمسة أقسامٍ وخمسةٍ وعشرين لساناً: اليوم، الدول، جودة
+ * البيانات، المال، الناس، التواصل، الإعدادات. المفاتيح القديمة (`?tab=inbox`…) تبقى روابط صالحة:
  * تُحوَّل هنا إلى مقابلها الجديد، فلا ينكسر رابطٌ محفوظ أو مُرسَل.
  *
  * صافٍ بلا React، ليُختبر وحده (nav.test.ts).
  */
 
-export const JOBS = ["today", "countries", "quality", "money", "people", "settings"] as const;
+export const JOBS = [
+  "today",
+  "countries",
+  "quality",
+  "money",
+  "people",
+  "comms",
+  "settings",
+] as const;
 export type Job = (typeof JOBS)[number];
 
 export type Tab =
@@ -35,7 +43,8 @@ export type Tab =
   | "test_accounts"
   | "integrations"
   | "health"
-  | "golive";
+  | "golive"
+  | "contacts";
 
 /** كل مهمّةٍ وشاشاتها؛ الأولى منها ما يُفتح حين تُختار المهمّة. */
 export const JOB_TABS: Record<Job, readonly Tab[]> = {
@@ -54,6 +63,8 @@ export const JOB_TABS: Record<Job, readonly Tab[]> = {
     "rec_documents",
     "rec_access",
   ],
+  // «التواصل»: مركز التواصل، كسولٌ داخل مسار الإدارة (docs/design/contact-center.ar.md).
+  comms: ["contacts"],
   settings: ["country_sources", "languages", "integrations", "test_accounts", "health", "golive"],
 };
 

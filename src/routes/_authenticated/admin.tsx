@@ -64,6 +64,8 @@ import { useDemo } from "@/lib/demo-mode";
 const GuestAdminViews = lazy(() => import("@/components/admin/guest-views/GuestAdminViews"));
 const PaymentRoutingAdmin = lazy(() => import("@/components/admin/payments/PaymentRoutingAdmin"));
 // تقارير المكاتب في قطعتها: تُحمَّل حين يُفتح لسان المكاتب.
+const ContactCenter = lazy(() => import("@/components/admin/contact-center/ContactCenter"));
+const EmailAuthChecks = lazy(() => import("@/components/admin/contact-center/EmailAuthChecks"));
 const OfficeReportsAdmin = lazy(() => import("@/components/admin/OfficeReportsAdmin"));
 
 // التقرير الشامل في قطعته: يُحمَّل حين يُفتح، ولا يزيد وزن صفحةٍ أخرى.
@@ -112,6 +114,7 @@ const JOB_LABELS: Record<Job, string> = {
   quality: "جودة البيانات",
   money: "المال",
   people: "الناس",
+  comms: "التواصل",
   settings: "الإعدادات",
 };
 
@@ -142,6 +145,7 @@ const TAB_LABELS: Record<Tab, string> = {
   integrations: "التكامل",
   health: "صحّة النظام",
   golive: "جاهزية الإطلاق والتصدير",
+  contacts: "الجهات",
 };
 
 const WORK_TABS = ["alerts", "conflicts", "links", "upload", "updates", "mode", "team"] as const;
@@ -257,7 +261,7 @@ function AdminPage() {
 
   return (
     <DashboardShell title="لوحة الإدارة" description="ما ينتظر قرارك اليوم، وصحّة الشبكة.">
-      {/* ستّ مهامّ بدل خمسة وعشرين لساناً: من يفتح اللوحة يسأل «ماذا أقرّر اليوم؟». */}
+      {/* سبع مهامّ بدل خمسة وعشرين لساناً: من يفتح اللوحة يسأل «ماذا أقرّر اليوم؟». */}
       <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         <AdminNav
           sections={JOBS.map((job) => ({
@@ -448,10 +452,19 @@ function AdminPage() {
 
           {tab === "health" && <SystemHealth />}
 
+          {tab === "contacts" && (
+            <Suspense fallback={null}>
+              <ContactCenter />
+            </Suspense>
+          )}
+
           {tab === "golive" && (
             <div className="mt-8 space-y-10">
               <GoLiveReadiness published={o.orphans.published} />
               <LaunchReadiness />
+              <Suspense fallback={null}>
+                <EmailAuthChecks />
+              </Suspense>
               <PlatformHolds />
               <AdminExports />
             </div>

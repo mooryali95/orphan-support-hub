@@ -75,6 +75,7 @@ import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes
 import { Route as AuthenticatedStatementsYearRouteImport } from './routes/_authenticated/statements.$year'
 import { Route as AuthenticatedTranslateLocaleRouteImport } from './routes/_authenticated/translate.$locale'
 import { Route as ApiChildUpdatesRetentionRouteImport } from './routes/api/child-updates/retention'
+import { Route as ApiCommsEmailEventsRouteImport } from './routes/api/comms/email-events'
 import { Route as ApiIntegrationsMirrorRouteImport } from './routes/api/integrations/mirror'
 import { Route as ApiIntegrationsOrphansRouteImport } from './routes/api/integrations/orphans'
 import { Route as ApiIntegrationsRecordsRouteImport } from './routes/api/integrations/records'
@@ -446,6 +447,11 @@ const ApiChildUpdatesRetentionRoute =
     path: '/api/child-updates/retention',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiCommsEmailEventsRoute = ApiCommsEmailEventsRouteImport.update({
+  id: '/api/comms/email-events',
+  path: '/api/comms/email-events',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiIntegrationsMirrorRoute = ApiIntegrationsMirrorRouteImport.update({
   id: '/api/integrations/mirror',
   path: '/api/integrations/mirror',
@@ -678,6 +684,7 @@ export interface FileRoutesByFullPath {
   '/statements/$year': typeof AuthenticatedStatementsYearRoute
   '/translate/$locale': typeof AuthenticatedTranslateLocaleRoute
   '/api/child-updates/retention': typeof ApiChildUpdatesRetentionRoute
+  '/api/comms/email-events': typeof ApiCommsEmailEventsRoute
   '/api/integrations/mirror': typeof ApiIntegrationsMirrorRoute
   '/api/integrations/orphans': typeof ApiIntegrationsOrphansRoute
   '/api/integrations/records': typeof ApiIntegrationsRecordsRoute
@@ -774,6 +781,7 @@ export interface FileRoutesByTo {
   '/statements/$year': typeof AuthenticatedStatementsYearRoute
   '/translate/$locale': typeof AuthenticatedTranslateLocaleRoute
   '/api/child-updates/retention': typeof ApiChildUpdatesRetentionRoute
+  '/api/comms/email-events': typeof ApiCommsEmailEventsRoute
   '/api/integrations/mirror': typeof ApiIntegrationsMirrorRoute
   '/api/integrations/orphans': typeof ApiIntegrationsOrphansRoute
   '/api/integrations/records': typeof ApiIntegrationsRecordsRoute
@@ -873,6 +881,7 @@ export interface FileRoutesById {
   '/_authenticated/statements/$year': typeof AuthenticatedStatementsYearRoute
   '/_authenticated/translate/$locale': typeof AuthenticatedTranslateLocaleRoute
   '/api/child-updates/retention': typeof ApiChildUpdatesRetentionRoute
+  '/api/comms/email-events': typeof ApiCommsEmailEventsRoute
   '/api/integrations/mirror': typeof ApiIntegrationsMirrorRoute
   '/api/integrations/orphans': typeof ApiIntegrationsOrphansRoute
   '/api/integrations/records': typeof ApiIntegrationsRecordsRoute
@@ -972,6 +981,7 @@ export interface FileRouteTypes {
     | '/statements/$year'
     | '/translate/$locale'
     | '/api/child-updates/retention'
+    | '/api/comms/email-events'
     | '/api/integrations/mirror'
     | '/api/integrations/orphans'
     | '/api/integrations/records'
@@ -1068,6 +1078,7 @@ export interface FileRouteTypes {
     | '/statements/$year'
     | '/translate/$locale'
     | '/api/child-updates/retention'
+    | '/api/comms/email-events'
     | '/api/integrations/mirror'
     | '/api/integrations/orphans'
     | '/api/integrations/records'
@@ -1166,6 +1177,7 @@ export interface FileRouteTypes {
     | '/_authenticated/statements/$year'
     | '/_authenticated/translate/$locale'
     | '/api/child-updates/retention'
+    | '/api/comms/email-events'
     | '/api/integrations/mirror'
     | '/api/integrations/orphans'
     | '/api/integrations/records'
@@ -1233,6 +1245,7 @@ export interface RootRouteChildren {
   OrphansIndexRoute: typeof OrphansIndexRoute
   VisionIndexRoute: typeof VisionIndexRoute
   ApiChildUpdatesRetentionRoute: typeof ApiChildUpdatesRetentionRoute
+  ApiCommsEmailEventsRoute: typeof ApiCommsEmailEventsRoute
   ApiIntegrationsMirrorRoute: typeof ApiIntegrationsMirrorRoute
   ApiIntegrationsOrphansRoute: typeof ApiIntegrationsOrphansRoute
   ApiIntegrationsRecordsRoute: typeof ApiIntegrationsRecordsRoute
@@ -1712,6 +1725,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChildUpdatesRetentionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/comms/email-events': {
+      id: '/api/comms/email-events'
+      path: '/api/comms/email-events'
+      fullPath: '/api/comms/email-events'
+      preLoaderRoute: typeof ApiCommsEmailEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/integrations/mirror': {
       id: '/api/integrations/mirror'
       path: '/api/integrations/mirror'
@@ -2093,6 +2113,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrphansIndexRoute: OrphansIndexRoute,
   VisionIndexRoute: VisionIndexRoute,
   ApiChildUpdatesRetentionRoute: ApiChildUpdatesRetentionRoute,
+  ApiCommsEmailEventsRoute: ApiCommsEmailEventsRoute,
   ApiIntegrationsMirrorRoute: ApiIntegrationsMirrorRoute,
   ApiIntegrationsOrphansRoute: ApiIntegrationsOrphansRoute,
   ApiIntegrationsRecordsRoute: ApiIntegrationsRecordsRoute,
