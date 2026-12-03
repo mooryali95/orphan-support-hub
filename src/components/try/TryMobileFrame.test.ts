@@ -20,10 +20,17 @@ describe("trial frame on phones", () => {
 
   it("gives the phone CTA a visible word, an accessible name and a tooltip", () => {
     const h = read("components/try/TryHeader.tsx");
-    expect(h).toContain('startShort: "ابدأ"');
+    // not «ابدأ»: it read like «ابدأ الكفالة» while it leaves the demo
+    expect(h).toContain('startShort: "الحقيقية"');
     expect(h).not.toContain("max-[419px]:sr-only");
     expect(h).toContain("aria-label={inRow ? text : undefined}");
     expect(h).toContain("title={inRow ? text : undefined}");
+  });
+
+  it("never opens the real sign in straight from the demo bar", () => {
+    const h = read("components/try/TryHeader.tsx");
+    expect(h).toContain("data-try-real-confirm");
+    expect(h).not.toMatch(/data-try-real="register"[\s\S]{0,200}onClick=\{register\}/);
   });
 
   it("gives trial chips and step links a 44px tap area", () => {

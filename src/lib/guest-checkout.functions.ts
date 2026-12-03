@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { ClaimFlowDeps } from "@/lib/guest-claim-flow";
+import { GUEST_CAP_DEFAULT, guestAmountCap } from "@/lib/guest-cap";
 
 /**
  * الدعم بلا حساب: «ادعم الآن، ثم سجّل لترى أثرك».
@@ -45,8 +46,8 @@ async function publicAuthClient() {
   });
 }
 
-/** حدّ مبلغ الضيف (يطابق `guest_amount_cap()` في القاعدة): ما فوقه يحتاج حساباً. */
-export const GUEST_AMOUNT_CAP = 1000;
+/** حدّ مبلغ الضيف بالدولار؛ الحدّ بكلّ عملة في `guestAmountCap` (يطابق `guest_amount_cap(text)`). */
+export const GUEST_AMOUNT_CAP = GUEST_CAP_DEFAULT;
 export const GUEST_AMOUNT_MIN = 5;
 
 const RATE_LIMITED = "محاولات كثيرة في وقت قصير. أعد المحاولة بعد قليل.";
@@ -56,7 +57,7 @@ const METHOD_UNAVAILABLE =
 
 function createError(code: string): string {
   if (code.includes("guest_amount_cap"))
-    return `الدفع بلا حساب حتى ${GUEST_AMOUNT_CAP}. للمبالغ الأكبر ادخل بحسابك.`;
+    return "المبلغ فوق حدّ الدفع بلا حساب لهذه العملة. للمبالغ الأكبر ادخل بحسابك.";
   if (code.includes("country_not_active")) return "الدعم في هذه الدولة لم يُفتح بعد.";
   if (code.includes("currency_not_payable"))
     return "هذه العملة غير متاحة لهذا الهدف. اختر عملةً أخرى.";
@@ -66,45 +67,50 @@ function createError(code: string): string {
   return START_FAILED;
 }
 
-const startInput = z.object({
-  kind: z.enum(["qualification", "in_kind"]),
-  targetType: z.enum(["group", "region", "country", "institution"]),
-  target: z.string().trim().min(1).max(200),
-  amount: z.number().min(GUEST_AMOUNT_MIN).max(GUEST_AMOUNT_CAP),
-  currency: z.string().regex(/^[A-Z]{3}$/),
-  country: z.string().regex(/^[A-Z]{2}$/),
-  /** معرّف جهازٍ عشوائيّ من المتصفّح: قيدٌ إضافيّ على العنوان لا بديلٌ عنه. */
-  device: z
-    .string()
-    .regex(/^[A-Za-z0-9_-]{16,64}$/)
-    .optional(),
-  /**
-   * الطريقة التي عُرضت للكافل واختارها (مزوّدٌ وطريقة)، ودولته كما اختارها صراحةً إن
-   * فعل. الخادم يعيد حلّ الطرق المنشورة ويرفض ما ليس بينها، ولا يرجع إلى مزوّدٍ آخر.
-   */
-  provider: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
-  method: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
-  payerCountry: z
-    .string()
-    .regex(/^[A-Z]{2}$/)
-    .nullable()
-    .optional(),
-  /** الدولة التي عرضتها «أدفع من» (قد تكون اقتراح الحافة): التوجيه لا يتبع الحافة إلا بها. */
-  shownCountry: z
-    .string()
-    .regex(/^[A-Z]{2}$/)
-    .nullable()
-    .optional(),
-  /** المقابل المحلي الذي عُرض بصفّ سعره: يُحفظ كما رآه الكافل أو يُرفض بالرقم الجديد. */
-  shownQuote: z
-    .object({
-      rateId: z.string().uuid(),
-      currency: z.string().regex(/^[A-Z]{3}$/),
-      amount: z.number().positive(),
-    })
-    .nullable()
-    .optional(),
-});
+const startInput = z
+  .object({
+    kind: z.enum(["qualification", "in_kind"]),
+    targetType: z.enum(["group", "region", "country", "institution"]),
+    target: z.string().trim().min(1).max(200),
+    amount: z.number().min(GUEST_AMOUNT_MIN),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    country: z.string().regex(/^[A-Z]{2}$/),
+    /** معرّف جهازٍ عشوائيّ من المتصفّح: قيدٌ إضافيّ على العنوان لا بديلٌ عنه. */
+    device: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{16,64}$/)
+      .optional(),
+    /**
+     * الطريقة التي عُرضت للكافل واختارها (مزوّدٌ وطريقة)، ودولته كما اختارها صراحةً إن
+     * فعل. الخادم يعيد حلّ الطرق المنشورة ويرفض ما ليس بينها، ولا يرجع إلى مزوّدٍ آخر.
+     */
+    provider: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+    method: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+    payerCountry: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .nullable()
+      .optional(),
+    /** الدولة التي عرضتها «أدفع من» (قد تكون اقتراح الحافة): التوجيه لا يتبع الحافة إلا بها. */
+    shownCountry: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .nullable()
+      .optional(),
+    /** المقابل المحلي الذي عُرض بصفّ سعره: يُحفظ كما رآه الكافل أو يُرفض بالرقم الجديد. */
+    shownQuote: z
+      .object({
+        rateId: z.string().uuid(),
+        currency: z.string().regex(/^[A-Z]{3}$/),
+        amount: z.number().positive(),
+      })
+      .nullable()
+      .optional(),
+  })
+  .refine((v) => v.amount <= guestAmountCap(v.currency), {
+    message: "guest_amount_cap",
+    path: ["amount"],
+  });
 
 export type GuestStartResult =
   | { ok: true; checkoutUrl: string; guestId: string; token: string }
@@ -272,6 +278,9 @@ export type GuestReceipt = {
   claimable: boolean;
   /** بريد الإيصال برابط المطالبة في الطابور أو أُرسل، والبريد غير محجوب. */
   receipt_emailed: boolean;
+  /** ما رُدّ من الدفعة بعملتها، وحال الردّ: لا شيء، أو جزئيّ، أو كامل. */
+  refunded_amount?: number;
+  refund_state?: "none" | "partial" | "full";
 };
 
 /** الإيصال لمن يحمل الرمز وحده: المبلغ والدولة ورقم الإيصال، بلا طفلٍ ولا بريدٍ كامل. */
@@ -340,6 +349,7 @@ export const getGuestReceipt = createServerFn({ method: "POST" })
 
 const CLAIM_MESSAGES: Record<string, string> = {
   invalid: "هذا الرابط غير صالح.",
+  refunded: "رُدّ مبلغ هذا الدعم كاملاً، فلا شيء يُربط بحسابك. شكراً لك.",
   used: "رُبط هذا الدعم بحسابٍ من قبل.",
   expired: "انتهت صلاحية هذا الرابط.",
   locked: "أُقفل هذا الرابط بعد محاولاتٍ كثيرة. تواصل معنا.",

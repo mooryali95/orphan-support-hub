@@ -368,6 +368,7 @@ function TryChildPage({ data }: { data: TryChild }) {
               ctx={{ code: child.co, countryValue: null, regionValue: null, regionName: null }}
               forChild={data.id}
               presetKind={track}
+              payCurrency={payCurrency}
             />
           </div>
         ) : (

@@ -61,6 +61,13 @@ BEGIN
   BEGIN PERFORM public.create_guest_support('in_kind', 'country', 'LK', public.guest_amount_cap() + 1, _cur, 'LK', _h, NULL);
   EXCEPTION WHEN OTHERS THEN _ok := SQLERRM = 'guest_amount_cap'; END;
   IF NOT _ok THEN RAISE EXCEPTION 'FAIL — تجاوز حدّ مبلغ الضيف'; END IF;
+  _ok := false;
+  BEGIN PERFORM public.create_guest_support('in_kind', 'country', 'LK', public.guest_amount_cap(_cur) + 1, _cur, 'LK', _h, NULL);
+  EXCEPTION WHEN OTHERS THEN _ok := SQLERRM = 'guest_amount_cap'; END;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — تجاوز حدّ مبلغ الضيف بعملته'; END IF;
+  IF public.guest_amount_cap('PKR') <= 1000 OR public.guest_amount_cap('ZZZ') <> 1000 THEN
+    RAISE EXCEPTION 'FAIL — حدّ الضيف لا يتبع العملة';
+  END IF;
   RAISE NOTICE 'PASS — لا كفالة طفل للضيف ولا مبلغ فوق الحدّ';
 
   _g := public.create_guest_support('in_kind', 'country', 'LK', 25, _cur, 'LK', _h, 'iphash');

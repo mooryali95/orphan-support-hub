@@ -9,6 +9,7 @@ import { OrphanReviewPanel } from "@/components/intake/OrphanReviewPanel";
 import { ReportQueue } from "@/components/impact/ReportQueue";
 import { GoLiveReadiness } from "@/components/admin/GoLiveReadiness";
 import LaunchReadiness from "@/components/admin/LaunchReadiness";
+import PlatformHolds from "@/components/admin/PlatformHolds";
 import { AwaitingTransfers } from "@/components/admin/AwaitingTransfers";
 import { GuestReviewPanel } from "@/components/admin/GuestReviewPanel";
 import { SystemHealth } from "@/components/admin/SystemHealth";
@@ -60,7 +61,10 @@ import type { OverviewActions } from "@/components/admin/overview/parts";
 import { useDemo } from "@/lib/demo-mode";
 
 // توجيه الدفع في قطعته: لا يزيد وزن غيره من الألسنة.
+const GuestAdminViews = lazy(() => import("@/components/admin/guest-views/GuestAdminViews"));
 const PaymentRoutingAdmin = lazy(() => import("@/components/admin/payments/PaymentRoutingAdmin"));
+// تقارير المكاتب في قطعتها: تُحمَّل حين يُفتح لسان المكاتب.
+const OfficeReportsAdmin = lazy(() => import("@/components/admin/OfficeReportsAdmin"));
 
 // التقرير الشامل في قطعته: يُحمَّل حين يُفتح، ولا يزيد وزن صفحةٍ أخرى.
 const ManagementOverview = lazy(() => import("@/components/admin/overview/ManagementOverview"));
@@ -384,6 +388,9 @@ function AdminPage() {
             <div className="mt-8 space-y-10">
               <AwaitingTransfers />
               <GuestReviewPanel />
+              <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                <GuestAdminViews />
+              </Suspense>
             </div>
           )}
 
@@ -416,6 +423,11 @@ function AdminPage() {
           {tab === "offices" && (
             <div className="mt-8">
               <OfficesAdmin />
+              <div className="mt-10">
+                <Suspense fallback={null}>
+                  <OfficeReportsAdmin />
+                </Suspense>
+              </div>
             </div>
           )}
 
@@ -440,6 +452,7 @@ function AdminPage() {
             <div className="mt-8 space-y-10">
               <GoLiveReadiness published={o.orphans.published} />
               <LaunchReadiness />
+              <PlatformHolds />
               <AdminExports />
             </div>
           )}

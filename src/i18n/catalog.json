@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6534,
+ "count": 6667,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1554,6 +1554,13 @@
    "hash": "d78c3702dd57",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
+  "components/admin/LaunchReadiness.lift_requested": {
+   "en": "A lift request awaits another admin's approval",
+   "ar": "طلب رفعٍ ينتظر اعتماد مشرفٍ آخر",
+   "kind": "text",
+   "hash": "c62cde9727fd",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
   "components/admin/LaunchReadiness.ok": {
    "en": "Done",
    "ar": "مكتمل",
@@ -1610,6 +1617,288 @@
    "kind": "text",
    "hash": "23d83ad92d23",
    "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.all": {
+   "en": "All",
+   "ar": "الكل",
+   "kind": "text",
+   "hash": "4d78e47a912e",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.attachments": {
+   "en": "{0} attachments",
+   "ar": "{0} مرفقات",
+   "kind": "template",
+   "params": 1,
+   "hash": "adc4b95ea6e5",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.back": {
+   "en": "Return to draft",
+   "ar": "أعِد مسودّة",
+   "kind": "text",
+   "hash": "6cd85bfc5193",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.done": {
+   "en": "Done",
+   "ar": "تمّ",
+   "kind": "text",
+   "hash": "9adf50d91655",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.empty": {
+   "en": "No reports with this status.",
+   "ar": "لا تقارير بهذه الحالة.",
+   "kind": "text",
+   "hash": "0c5a73ab695f",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.emptyNext": {
+   "en": "An office writes and submits its report from its portal, and it shows here for review.",
+   "ar": "يكتب المكتب تقريره من بوابته ويرفعه، فيظهر هنا للمراجعة.",
+   "kind": "text",
+   "hash": "ffd35a871ef7",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.failed": {
+   "en": "Could not complete",
+   "ar": "تعذّر التنفيذ",
+   "kind": "text",
+   "hash": "0fab1534f30f",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.filter": {
+   "en": "Status",
+   "ar": "الحالة",
+   "kind": "text",
+   "hash": "62c262327e8e",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.lead": {
+   "en": "An office submits its report from its portal; admins publish it here or return it to draft. The first published report in a country after a guest paid sends that guest the sign up reminder, with no child's name, photo or report content.",
+   "ar": "يرفع المكتب تقريره من بوابته، وتنشره الإدارة هنا أو تعيده مسودّة. أول تقريرٍ منشور في دولةٍ بعد دفع الضيف يرسل له تذكير التسجيل، دون اسم طفلٍ أو صورته أو محتوى التقرير.",
+   "kind": "text",
+   "hash": "effb3b85b468",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.notSubmitted": {
+   "en": "This report is no longer submitted. Refresh the page.",
+   "ar": "لم يعد التقرير مرفوعاً. حدّث الصفحة.",
+   "kind": "text",
+   "hash": "37c23342792f",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.openOffice": {
+   "en": "Open office portal",
+   "ar": "افتح بوابة المكتب",
+   "kind": "text",
+   "hash": "ae4e14fd54a1",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.period": {
+   "en": "Period",
+   "ar": "الفترة",
+   "kind": "text",
+   "hash": "74d0c88d3fd1",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.publish": {
+   "en": "Publish",
+   "ar": "انشر",
+   "kind": "text",
+   "hash": "2b24520fcf4b",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.status.draft": {
+   "en": "Draft",
+   "ar": "مسودّة",
+   "kind": "text",
+   "hash": "6f72db7bbccd",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.status.published": {
+   "en": "Published",
+   "ar": "منشور",
+   "kind": "text",
+   "hash": "ca034888bbd4",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.status.submitted": {
+   "en": "Submitted for review",
+   "ar": "مرفوع للمراجعة",
+   "kind": "text",
+   "hash": "4e18ff1822b6",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.title": {
+   "en": "Office reports",
+   "ar": "تقارير المكاتب",
+   "kind": "text",
+   "hash": "93ec7420f767",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/OfficeReportsAdmin.waiting": {
+   "en": "{0} guests in this country await the first report reminder",
+   "ar": "{0} من الضيوف ينتظرون تذكير أول تقرير في هذه الدولة",
+   "kind": "template",
+   "params": 1,
+   "hash": "48c937e8b9ce",
+   "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/PlatformHolds.action_approve_lift": {
+   "en": "Lift approved",
+   "ar": "اعتماد رفع",
+   "kind": "text",
+   "hash": "6702837093a8",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.action_reapply": {
+   "en": "Hold re-applied",
+   "ar": "إعادة قفل",
+   "kind": "text",
+   "hash": "65ccac249caa",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.action_request_lift": {
+   "en": "Lift requested",
+   "ar": "طلب رفع",
+   "kind": "text",
+   "hash": "52885173b88c",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.action_withdraw": {
+   "en": "Request withdrawn",
+   "ar": "سحب طلب",
+   "kind": "text",
+   "hash": "b01005fd265d",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.already_pending": {
+   "en": "A request is already pending for this hold.",
+   "ar": "يوجد طلبٌ معلّق لهذا القفل.",
+   "kind": "text",
+   "hash": "97bb5cc4a81f",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.approve": {
+   "en": "Approve lift",
+   "ar": "اعتمد الرفع",
+   "kind": "text",
+   "hash": "917a73bd12bf",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.done": {
+   "en": "Action recorded.",
+   "ar": "سُجّلت الحركة.",
+   "kind": "text",
+   "hash": "8adbbe94d413",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.email": {
+   "en": "Email hold",
+   "ar": "قفل البريد",
+   "kind": "text",
+   "hash": "c46342d4082e",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.failed": {
+   "en": "Could not complete.",
+   "ar": "تعذّر التنفيذ.",
+   "kind": "text",
+   "hash": "1818c716e6b8",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.held": {
+   "en": "On",
+   "ar": "قائم",
+   "kind": "text",
+   "hash": "bc6b6ad9be0f",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.lead": {
+   "en": "Lifting is requested by one admin and approved by a different admin. Re-applying is immediate by one admin, for safety. A reason is required, and every action is recorded in an audit that cannot be edited.",
+   "ar": "الرفع يطلبه مشرفٌ ويعتمده مشرفٌ آخر. إعادة القفل فورية من مشرفٍ واحد للأمان. السبب مطلوب، وكلّ حركةٍ تُسجَّل في تدقيقٍ لا يُعدَّل.",
+   "kind": "text",
+   "hash": "da016cd3a2a3",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.lifted": {
+   "en": "Lifted",
+   "ar": "مرفوع",
+   "kind": "text",
+   "hash": "2cc255e72e79",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.not_pending": {
+   "en": "The request is no longer pending. Refresh the panel.",
+   "ar": "لم يعد الطلب معلّقاً. حدّث اللوحة.",
+   "kind": "text",
+   "hash": "6958b04e0e9e",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.payments": {
+   "en": "Payment hold",
+   "ar": "قفل الدفع",
+   "kind": "text",
+   "hash": "8e4955835760",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.pendingBy": {
+   "en": "A lift request is pending, reason:",
+   "ar": "طلب رفعٍ معلّق، سببه:",
+   "kind": "text",
+   "hash": "79a01cfb7126",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.reapply": {
+   "en": "Re-apply hold now",
+   "ar": "أعد القفل الآن",
+   "kind": "text",
+   "hash": "edd303596a35",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.reason": {
+   "en": "Reason (at least five characters)",
+   "ar": "السبب (خمسة أحرف على الأقلّ)",
+   "kind": "text",
+   "hash": "fd0f7c313b75",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.recent": {
+   "en": "Recent actions",
+   "ar": "آخر الحركات",
+   "kind": "text",
+   "hash": "ec3d15846201",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.request": {
+   "en": "Request lift",
+   "ar": "اطلب الرفع",
+   "kind": "text",
+   "hash": "8040187470b5",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.same_admin": {
+   "en": "The requester cannot approve. Another admin approves.",
+   "ar": "صاحب الطلب لا يعتمده. يعتمده مشرفٌ آخر.",
+   "kind": "text",
+   "hash": "1e6dc0252645",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.title": {
+   "en": "Payment and email holds",
+   "ar": "قفل الدفع وقفل البريد",
+   "kind": "text",
+   "hash": "00a43deb68ee",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.waitOther": {
+   "en": "Your request is waiting for another admin to approve.",
+   "ar": "طلبك ينتظر اعتماد مشرفٍ آخر.",
+   "kind": "text",
+   "hash": "c35bae3dafab",
+   "file": "src/components/admin/PlatformHolds.tsx"
   },
   "components/admin/SystemHealth.lead": {
    "en": "Operations, dispatch and the data mirror in one card: what's running, what's behind and what needs attention.",
@@ -8464,6 +8753,411 @@
    "hash": "b19e8e5bad06",
    "file": "src/components/admin/governance/copy.ts"
   },
+  "components/admin/guest-views/GuestAdminViews.history.atReview": {
+   "en": "Status when acknowledged: {0}",
+   "ar": "الحالة عند الإقرار: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "01152ce4b8d6",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.backfilled": {
+   "en": "Carried over from before the log started",
+   "ar": "منقولٌ من قبل بدء السجلّ",
+   "kind": "text",
+   "hash": "4956d29af765",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.by": {
+   "en": "Acknowledged by {0}",
+   "ar": "أقرّه {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "a7fa514c28a3",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.empty": {
+   "en": "No item has been acknowledged yet.",
+   "ar": "لم يُقرّ أيّ بندٍ بعد.",
+   "kind": "text",
+   "hash": "b8bf0f5c94fc",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.loading": {
+   "en": "Loading…",
+   "ar": "يُحمَّل…",
+   "kind": "text",
+   "hash": "95c350e189f3",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.more": {
+   "en": "Show older",
+   "ar": "عرض الأقدم",
+   "kind": "text",
+   "hash": "6b0a1317b68c",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.next": {
+   "en": "Each acknowledgement in the review queue appears here with its note.",
+   "ar": "كلّ إقرارٍ في طابور المراجعة يظهر هنا بملاحظته.",
+   "kind": "text",
+   "hash": "c13d6757827e",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.refundFull": {
+   "en": "Full refund ({0})",
+   "ar": "ردٌّ كامل ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "00d96941bfaa",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.refundPartial": {
+   "en": "Partial refund {0}",
+   "ar": "ردٌّ جزئيّ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "5755a504386a",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.refunds": {
+   "en": "Refunds",
+   "ar": "الردود",
+   "kind": "text",
+   "hash": "8f6cac9ac50e",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.history.title": {
+   "en": "Acknowledged reviews",
+   "ar": "سجلّ المراجعات المُقرّة",
+   "kind": "text",
+   "hash": "5c47046a8be1",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.attempts": {
+   "en": "{0} attempts",
+   "ar": "{0} محاولات",
+   "kind": "template",
+   "params": 1,
+   "hash": "cfbc9bf97da5",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.failures": {
+   "en": "Latest messages that failed to send",
+   "ar": "آخر الرسائل التي تعذّر إرسالها",
+   "kind": "text",
+   "hash": "9527eed019aa",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.held": {
+   "en": "Email is on hold: {0} messages wait for the hold to lift.",
+   "ar": "البريد محجوب الآن: {0} رسالة تنتظر رفع الحجب.",
+   "kind": "template",
+   "params": 1,
+   "hash": "3b5979519c58",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.noFailures": {
+   "en": "No message has failed to send.",
+   "ar": "لا رسالة تعذّر إرسالها.",
+   "kind": "text",
+   "hash": "d45f1fdca2ec",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.oldest": {
+   "en": "Oldest waiting message since {0}",
+   "ar": "أقدم رسالة تنتظر منذ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "8e38fcd17b1b",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.open": {
+   "en": "Email is not on hold.",
+   "ar": "البريد غير محجوب.",
+   "kind": "text",
+   "hash": "06f283904fe6",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.states.failed": {
+   "en": "Failed",
+   "ar": "تعذّر",
+   "kind": "text",
+   "hash": "34e34728ece0",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.states.pending": {
+   "en": "Waiting to send",
+   "ar": "ينتظر الإرسال",
+   "kind": "text",
+   "hash": "d35707121df4",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.states.sent": {
+   "en": "Sent",
+   "ar": "أُرسل",
+   "kind": "text",
+   "hash": "c17680690c46",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.states.skipped": {
+   "en": "Skipped",
+   "ar": "تُخطّي",
+   "kind": "text",
+   "hash": "446c8e3c6571",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.queue.title": {
+   "en": "Email queue",
+   "ar": "طابور البريد",
+   "kind": "text",
+   "hash": "b406a61e7fb8",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.readOnly": {
+   "en": "Read only. Emails are masked and no child is shown here.",
+   "ar": "للاطّلاع فقط. البريد مقنّع، ولا يظهر هنا أيّ طفل.",
+   "kind": "text",
+   "hash": "dc81067d5e00",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.claimBy": {
+   "en": "Link by {0}",
+   "ar": "مهلة الربط {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "977765c7d255",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.claimed": {
+   "en": "Linked to an account",
+   "ar": "مربوط بحساب",
+   "kind": "text",
+   "hash": "d2340a263048",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.deadline.passed": {
+   "en": "passed",
+   "ar": "انقضت",
+   "kind": "text",
+   "hash": "ba1f2d812ae4",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.deadline.soon": {
+   "en": "soon",
+   "ar": "قريبة",
+   "kind": "text",
+   "hash": "0474ece0345e",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.kind.child_monthly": {
+   "en": "Monthly child sponsorship",
+   "ar": "كفالة طفلٍ شهرية",
+   "kind": "text",
+   "hash": "ac46c0c89c94",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.kind.child_once": {
+   "en": "One time child support",
+   "ar": "دعم طفلٍ لمرّة واحدة",
+   "kind": "text",
+   "hash": "949a07d38bf0",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.kind.general": {
+   "en": "One time support",
+   "ar": "دعمٌ لمرّة واحدة",
+   "kind": "text",
+   "hash": "2ee073f9b86e",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.notClaimed": {
+   "en": "Not linked",
+   "ar": "غير مربوط",
+   "kind": "text",
+   "hash": "0abca582f876",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.paid": {
+   "en": "Paid {0}",
+   "ar": "دُفع {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "730d578de970",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.receipt": {
+   "en": "Receipt {0}",
+   "ar": "إيصال {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "7d895853b4bc",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.refunded": {
+   "en": "Refunded {0}",
+   "ar": "رُدّ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "13924b8d5ea3",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.reservedUntil": {
+   "en": "Reserved until {0}",
+   "ar": "محفوظ حتى {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "fbe3f8d6ca94",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.status.cancelled": {
+   "en": "Cancelled",
+   "ar": "ملغى",
+   "kind": "text",
+   "hash": "efeccfe75820",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.status.claimed": {
+   "en": "Linked to an account",
+   "ar": "مربوط بحساب",
+   "kind": "text",
+   "hash": "d2340a263048",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.status.disputed": {
+   "en": "Disputed",
+   "ar": "منازعة",
+   "kind": "text",
+   "hash": "910309208b8e",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.status.needs_review": {
+   "en": "Does not match",
+   "ar": "لا تطابق ما حُفظ",
+   "kind": "text",
+   "hash": "b61c23605347",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.status.paid": {
+   "en": "Paid",
+   "ar": "مدفوع",
+   "kind": "text",
+   "hash": "3b6ce6b53dfe",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.status.past_due": {
+   "en": "Past due",
+   "ar": "متأخّر",
+   "kind": "text",
+   "hash": "09d16ffe7564",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.status.refunded": {
+   "en": "Fully refunded",
+   "ar": "رُدّ كاملاً",
+   "kind": "text",
+   "hash": "b2fe0cfd086f",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.stop.done": {
+   "en": "Subscription stopped",
+   "ar": "أُوقف الاشتراك",
+   "kind": "text",
+   "hash": "de9497b45061",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.stop.failing": {
+   "en": "Subscription stop failing",
+   "ar": "تعذّر إيقاف الاشتراك",
+   "kind": "text",
+   "hash": "90b5b3442ba2",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.stop.none": {
+   "en": "",
+   "ar": "",
+   "kind": "text",
+   "hash": "5ba93c9db0cf",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.row.stop.pending": {
+   "en": "Subscription stop in progress",
+   "ar": "إيقاف الاشتراك جارٍ",
+   "kind": "text",
+   "hash": "9945fd0a8671",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.search.failed": {
+   "en": "Search failed, please try again.",
+   "ar": "تعذّر البحث، حاول مرّة أخرى.",
+   "kind": "text",
+   "hash": "6ca5535933eb",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.search.go": {
+   "en": "Search",
+   "ar": "ابحث",
+   "kind": "text",
+   "hash": "03f341d0e648",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.search.invalid": {
+   "en": "Type a receipt number starting with G- (letters and digits only).",
+   "ar": "اكتب رقم إيصالٍ يبدأ بـ G- (حروفٌ وأرقام فقط).",
+   "kind": "text",
+   "hash": "3c1677b6785e",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.search.label": {
+   "en": "Receipt number",
+   "ar": "رقم الإيصال",
+   "kind": "text",
+   "hash": "4330ae32c0ac",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.search.none": {
+   "en": "No support has this number.",
+   "ar": "لا دعم بهذا الرقم.",
+   "kind": "text",
+   "hash": "7635dd85660b",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.search.placeholder": {
+   "en": "G-202612-…",
+   "ar": "G-202612-…",
+   "kind": "text",
+   "hash": "e9af566574a8",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.search.title": {
+   "en": "Search by receipt number",
+   "ar": "بحثٌ برقم الإيصال",
+   "kind": "text",
+   "hash": "3a1d48ac2b78",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.unclaimed.empty": {
+   "en": "No paid support is waiting to be linked.",
+   "ar": "لا دعم مدفوعاً ينتظر الربط.",
+   "kind": "text",
+   "hash": "9ebb5c2cbe93",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.unclaimed.next": {
+   "en": "Every support a guest paid and has not linked to an account yet appears here.",
+   "ar": "يظهر هنا كلّ دعمٍ دفعه ضيفٌ ولم يربطه بحسابٍ بعد.",
+   "kind": "text",
+   "hash": "4928374c14d5",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.unclaimed.title": {
+   "en": "Paid support not linked to an account ({0})",
+   "ar": "دعمٌ مدفوع لم يُربط بحساب ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "42fe7cf9825c",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
   "components/admin/overview.attentionAll": {
    "en": "All items ({0})",
    "ar": "كلّ البنود ({0})",
@@ -10224,6 +10918,27 @@
    "hash": "23831ff47206",
    "file": "src/components/admin/payments/FxRatesAdmin.tsx"
   },
+  "components/admin/payments/FxRatesAdmin.seedChip": {
+   "en": "Seeded example",
+   "ar": "مثال مزروع",
+   "kind": "text",
+   "hash": "4dbf7e8958f8",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.seedNote": {
+   "en": "They do not count toward readiness and do not replace a rate from a published source. Add a real rate for the same pair to supersede one.",
+   "ar": "لا تُحسب في الجاهزية ولا تُغني عن سعرٍ من مصدرٍ معلن. أضف سعراً حقيقياً للزوج نفسه فيحلّ محلّها.",
+   "kind": "text",
+   "hash": "1f9441c935df",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
+  "components/admin/payments/FxRatesAdmin.seedTitle": {
+   "en": "Example rows seeded by migrations, not real rates",
+   "ar": "صفوف مثالٍ زرعتها الهجرات، ليست أسعاراً حقيقية",
+   "kind": "text",
+   "hash": "62d01b070008",
+   "file": "src/components/admin/payments/FxRatesAdmin.tsx"
+  },
   "components/admin/payments/FxRatesAdmin.source": {
    "en": "Source",
    "ar": "المصدر",
@@ -10343,6 +11058,27 @@
    "hash": "550cc7896881",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
+  "components/admin/payments/PaymentRoutingAdmin.asAccount": {
+   "en": "Signed in supporter",
+   "ar": "كافل مسجّل",
+   "kind": "text",
+   "hash": "5c6dc7d4379a",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.asGuest": {
+   "en": "Guest without an account",
+   "ar": "ضيف بلا حساب",
+   "kind": "text",
+   "hash": "e4f762d70b53",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.audience": {
+   "en": "Who pays",
+   "ar": "من يدفع",
+   "kind": "text",
+   "hash": "98bf6394d28e",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
   "components/admin/payments/PaymentRoutingAdmin.audit": {
    "en": "Settings log",
    "ar": "سجلّ الإعدادات",
@@ -10355,6 +11091,43 @@
    "ar": "الأنسب لبلدك",
    "kind": "text",
    "hash": "73bcd59f41d0",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.copy": {
+   "en": "Copy",
+   "ar": "انسخ",
+   "kind": "text",
+   "hash": "7945f77b822c",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.copyBad": {
+   "en": "Invalid codes, or the same scope: {0}",
+   "ar": "رموزٌ غير صالحة أو هي النطاق نفسه: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "4e3f18d03323",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.copyConfirm": {
+   "en": "This replaces the methods of {0} countries in the draft. Continue?",
+   "ar": "ستُستبدل طرق {0} من الدول في المسودة. أتابع؟",
+   "kind": "template",
+   "params": 1,
+   "hash": "6892569422ff",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.copyHint": {
+   "en": "Country codes separated by commas, like LK, PK, TH. Each one's methods are replaced in the draft, and another admin approves the version.",
+   "ar": "رموز الدول مفصولةً بفاصلة، مثل LK, PK, TH. تُستبدل طرق كل دولةٍ منها في المسودة، ويعتمد النسخة مشرفٌ آخر.",
+   "kind": "text",
+   "hash": "c898e8e0a660",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.copyTo": {
+   "en": "Copy this scope's methods to countries",
+   "ar": "انسخ طرق هذا النطاق إلى دول",
+   "kind": "text",
+   "hash": "63c0553819d2",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
   "components/admin/payments/PaymentRoutingAdmin.currency": {
@@ -10421,11 +11194,60 @@
    "hash": "540e151cfe40",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
+  "components/admin/payments/PaymentRoutingAdmin.error.bad_routes": {
+   "en": "A route has a missing or invalid field: check provider, method and currency.",
+   "ar": "في الطرق خانةٌ ناقصة أو غير صالحة: راجع المزوّد والطريقة والعملة.",
+   "kind": "text",
+   "hash": "59bcb3f8e4e8",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.bad_scope": {
+   "en": "Invalid country code: two capital letters or the default.",
+   "ar": "رمز الدولة غير صالح: حرفان كبيران أو القاعدة العامّة.",
+   "kind": "text",
+   "hash": "19e13e268d7c",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.bad_targets": {
+   "en": "Invalid country list: two letter codes other than this scope.",
+   "ar": "قائمة الدول غير صالحة: رموزٌ من حرفين غير النطاق نفسه.",
+   "kind": "text",
+   "hash": "dd69c0d2af53",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
   "components/admin/payments/PaymentRoutingAdmin.error.default_required": {
    "en": "The default needs an enabled method.",
    "ar": "القاعدة العامّة تحتاج طريقة مفعّلة.",
    "kind": "text",
    "hash": "a5a11e11d112",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.empty_source": {
+   "en": "This scope has no saved methods to copy. Save it first.",
+   "ar": "لا طرق محفوظة في هذا النطاق لتُنسخ. احفظه أولاً.",
+   "kind": "text",
+   "hash": "23373a4f445c",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.not_draft": {
+   "en": "This version is no longer a draft. Refresh the page.",
+   "ar": "هذه النسخة لم تعد مسودة، حدّث الصفحة.",
+   "kind": "text",
+   "hash": "eacad1b53408",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.not_open": {
+   "en": "This version is not open for editing.",
+   "ar": "هذه النسخة ليست مفتوحة للتعديل.",
+   "kind": "text",
+   "hash": "78d93744472a",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.error.not_pending": {
+   "en": "This version is not awaiting approval.",
+   "ar": "هذه النسخة لا تنتظر الاعتماد.",
+   "kind": "text",
+   "hash": "cfae839121ad",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
   "components/admin/payments/PaymentRoutingAdmin.error.note_required": {
@@ -10468,6 +11290,13 @@
    "ar": "تعذّر الحفظ",
    "kind": "text",
    "hash": "a0ba11478e8d",
+   "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/PaymentRoutingAdmin.guestNote": {
+   "en": "A guest never sees manual transfer, and pays one time except for a monthly child sponsorship.",
+   "ar": "الضيف لا يرى التحويل اليدوي أبداً، ويدفع مرّةً واحدة إلا في الكفالة الشهرية لطفل.",
+   "kind": "text",
+   "hash": "c3bf154ac3c6",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
   },
   "components/admin/payments/PaymentRoutingAdmin.inherits": {
@@ -18371,6 +19200,29 @@
    "hash": "09d808b47fc5",
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
+  "components/payment/PaymentReturnView.oneTimeText": {
+   "en": "The payment is recorded as a one-off gift, and nothing more is charged after it.",
+   "ar": "سُجّلت الدفعة في سجلّنا عطاءً لمرّة واحدة، ولا يُحصَّل منك شيءٌ بعدها.",
+   "kind": "text",
+   "hash": "f7e9b946a521",
+   "file": "src/components/payment/PaymentReturnView.tsx"
+  },
+  "components/payment/PaymentReturnView.paid": {
+   "en": "Paid: {0} once",
+   "ar": "دُفع: {0} لمرّة واحدة",
+   "kind": "template",
+   "params": 1,
+   "hash": "01c06357ebee",
+   "file": "src/components/payment/PaymentReturnView.tsx"
+  },
+  "components/payment/PaymentReturnView.paidMonthly": {
+   "en": "Paid: {0} a month",
+   "ar": "دُفع: {0} شهرياً",
+   "kind": "template",
+   "params": 1,
+   "hash": "dc22acfd58e5",
+   "file": "src/components/payment/PaymentReturnView.tsx"
+  },
   "components/payment/PaymentReturnView.reference": {
    "en": "Payment reference",
    "ar": "مرجع الدفعة",
@@ -23058,10 +23910,10 @@
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.monthlyNeedsAccount": {
-   "en": "Monthly sponsorship needs an account, since it renews every month. Paying without an account is a one-time payment only.",
-   "ar": "الكفالة الشهرية تحتاج حساباً، فهي عقدٌ يتجدّد كل شهر. الدفع بلا حساب دفعةٌ واحدة فقط.",
+   "en": "Financial sponsorship is for one specific child, even without an account: choose a child waiting for a sponsor, then pay from their page once, or monthly where a monthly payment method is available in your country. Support from this sheet without an account is a one-time payment.",
+   "ar": "الكفالة المادية لطفلٍ بعينه، ولو دفعت بلا حساب: اختر طفلاً ينتظر كافلاً، ثم ادفع من صفحته لمرّة واحدة، أو شهرياً حين تتاح في بلدك طريقة دفعٍ شهرية. الدعم من هذه الورقة بلا حساب دفعةٌ واحدة.",
    "kind": "text",
-   "hash": "a5aac975dfc2",
+   "hash": "53f3bd03fa7b",
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.noAccount": {
@@ -23948,6 +24800,34 @@
    "hash": "7df4734ac168",
    "file": "src/components/try/TryHeader.tsx"
   },
+  "components/try/TryHeader.realGo": {
+   "en": "Continue to the real sign in",
+   "ar": "تابع إلى الدخول الحقيقي",
+   "kind": "text",
+   "hash": "7a245a30fdfc",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.realStay": {
+   "en": "Stay in the demo",
+   "ar": "ابقَ في التجربة",
+   "kind": "text",
+   "hash": "de2399832df5",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.realText": {
+   "en": "This opens the real sign in or sign up, not a step of the demo. Nothing is paid now, and what you chose here stays a proposal you confirm yourself.",
+   "ar": "هذا الباب يفتح الدخول الحقيقي أو إنشاء حساب، لا خطوةً في التجربة. لا يُدفع شيءٌ الآن، وما اخترته هنا يبقى مقترحاً تؤكّده بنفسك.",
+   "kind": "text",
+   "hash": "716d8b3700e6",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.realTitle": {
+   "en": "Leave the demo for a real account",
+   "ar": "مغادرة التجربة إلى حسابٍ حقيقي",
+   "kind": "text",
+   "hash": "2c67bc57be53",
+   "file": "src/components/try/TryHeader.tsx"
+  },
   "components/try/TryHeader.restart": {
    "en": "Start over",
    "ar": "ابدأ من جديد",
@@ -23984,10 +24864,10 @@
    "file": "src/components/try/TryHeader.tsx"
   },
   "components/try/TryHeader.startShort": {
-   "en": "Start",
-   "ar": "ابدأ",
+   "en": "Real",
+   "ar": "الحقيقية",
    "kind": "text",
-   "hash": "a9907647aa14",
+   "hash": "a7c6619df148",
    "file": "src/components/try/TryHeader.tsx"
   },
   "components/try/TryHeader.state": {
@@ -39451,6 +40331,55 @@
    "hash": "3ba2326e51ad",
    "file": "src/routes/support_.thanks.tsx"
   },
+  "routes/support.thanks.headCancelled": {
+   "en": "The payment wasn't completed",
+   "ar": "لم تكتمل الدفعة",
+   "kind": "text",
+   "hash": "fb3c54c7a8a6",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.headNoToken": {
+   "en": "Your support receipt",
+   "ar": "إيصال دعمك",
+   "kind": "text",
+   "hash": "8cd10258171a",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.headPartial": {
+   "en": "Your support arrived, and part of it was refunded",
+   "ar": "وصل دعمك، ورُدّ جزءٌ منه",
+   "kind": "text",
+   "hash": "9a2381c6ea5b",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.headPending": {
+   "en": "Confirming your payment",
+   "ar": "نؤكّد دفعتك",
+   "kind": "text",
+   "hash": "bbb8011512ad",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.headRefunded": {
+   "en": "Your payment was refunded",
+   "ar": "رُدّت دفعتك",
+   "kind": "text",
+   "hash": "0e913074d84b",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.headReview": {
+   "en": "Your payment is under review",
+   "ar": "دفعتك قيد المراجعة",
+   "kind": "text",
+   "hash": "59db32b184bf",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.keptPart": {
+   "en": "Kept as support",
+   "ar": "يبقى دعماً",
+   "kind": "text",
+   "hash": "54c239a13bcb",
+   "file": "src/routes/support_.thanks.tsx"
+  },
   "routes/support.thanks.kind": {
    "en": "Kind of support",
    "ar": "نوع الدعم",
@@ -39571,6 +40500,13 @@
    "hash": "1b9a415f49e2",
    "file": "src/routes/support_.thanks.tsx"
   },
+  "routes/support.thanks.partialNote": {
+   "en": "We refunded part of your payment, and the rest stays as active support.",
+   "ar": "رددنا جزءاً من دفعتك، وما بقي منها دعمٌ قائم.",
+   "kind": "text",
+   "hash": "abd885e2fbbd",
+   "file": "src/routes/support_.thanks.tsx"
+  },
   "routes/support.thanks.place": {
    "en": "Destination",
    "ar": "الوجهة",
@@ -39590,6 +40526,20 @@
    "ar": "رُدّت هذه الدفعة.",
    "kind": "text",
    "hash": "941be0892ac9",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.refundedAll": {
+   "en": "Refunded to you",
+   "ar": "رُدّ إليك",
+   "kind": "text",
+   "hash": "6e090af5165f",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.refundedPart": {
+   "en": "Refunded",
+   "ar": "رُدّ منها",
+   "kind": "text",
+   "hash": "2dec03a79d64",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.resend": {

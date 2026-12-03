@@ -30,6 +30,9 @@ const Team = lazy(() => import("./Team").then((m) => ({ default: m.Team })));
 const ModeControl = lazy(() => import("./ModeControl").then((m) => ({ default: m.ModeControl })));
 const Matrix = lazy(() => import("./ModeControl").then((m) => ({ default: m.Matrix })));
 
+/** دول التركيز الخمس (`countries.live_focus`): تُفتح اللوحة على أولاها لا على أوّل صفّ أبجدياً. */
+const CORE_FIRST = ["LK", "PK", "TH", "SD", "SN"] as const;
+
 /**
  * مصادر التحقق: صحة كل دولة، ووضع منصّة مكتبها، والرفع، والتعارضات، والربط.
  * القاعدة تقرّر؛ هذه الخانة تعرض وتسأل المشرف حيث يلزم قرار بشري.
@@ -57,7 +60,9 @@ export function SourcesPanel({
   const fetchHealth = useDataFn("golden.health", getDataHealth);
   const health = useQuery({ queryKey: useDataKey(["data-health"]), queryFn: () => fetchHealth() });
   const rows = health.data?.ok ? health.data.data : [];
-  const code = rows.some((r) => r.code === country) ? country : (rows[0]?.code ?? "");
+  const code = rows.some((r) => r.code === country)
+    ? country
+    : (CORE_FIRST.find((k) => rows.some((r) => r.code === k)) ?? rows[0]?.code ?? "");
   const selected = rows.find((r) => r.code === code) ?? null;
   const [tabOwn, setTabOwn] = useState<Tab>("alerts");
   const tab = tabIn ?? tabOwn;

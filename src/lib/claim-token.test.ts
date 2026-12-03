@@ -82,4 +82,13 @@ describe("حكم الربط", () => {
       "not_paid",
     );
   });
+
+  it("المستردّ كاملاً يقول «رُدّ» قبل أيّ حكمٍ على الرمز، كالقاعدة", () => {
+    const refunded = { ...ok, support: { ...ok.support, status: "refunded" } };
+    expect(claimVerdict(refunded)).toBe("refunded");
+    expect(claimVerdict({ ...refunded, token: { ...ok.token, attempts: 5 } })).toBe("refunded");
+    expect(
+      claimVerdict({ ...refunded, token: { ...ok.token, usedAt: "2026-11-30T00:00:00Z" } }),
+    ).toBe("refunded");
+  });
 });

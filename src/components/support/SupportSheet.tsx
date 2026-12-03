@@ -58,7 +58,7 @@ const COPY = defineCopy("components/support/SupportSheet", {
     noAccount: "لا حاجة لحساب. ستصلك رسالة إيصال، ويمكنك التسجيل بعدها لترى أثرك.",
     once: "دفعةٌ واحدة عبر صفحة دفعٍ آمنة.",
     monthlyNeedsAccount:
-      "الكفالة الشهرية تحتاج حساباً، فهي عقدٌ يتجدّد كل شهر. الدفع بلا حساب دفعةٌ واحدة فقط.",
+      "الكفالة المادية لطفلٍ بعينه، ولو دفعت بلا حساب: اختر طفلاً ينتظر كافلاً، ثم ادفع من صفحته لمرّة واحدة، أو شهرياً حين تتاح في بلدك طريقة دفعٍ شهرية. الدعم من هذه الورقة بلا حساب دفعةٌ واحدة.",
     haveAccount: "لديك حساب؟ ادخل ليُضاف دعمك إلى سجلّك",
     haveAccountTitle: "ادخل إلى حسابك",
     haveAccountHint: "تبقى هنا، ويبقى المبلغ الذي اخترته.",
@@ -91,7 +91,7 @@ const COPY = defineCopy("components/support/SupportSheet", {
       "No account needed. You'll get a receipt by email, and you can sign up afterwards to see your impact.",
     once: "A one-time payment on a secure checkout page.",
     monthlyNeedsAccount:
-      "Monthly sponsorship needs an account, since it renews every month. Paying without an account is a one-time payment only.",
+      "Financial sponsorship is for one specific child, even without an account: choose a child waiting for a sponsor, then pay from their page once, or monthly where a monthly payment method is available in your country. Support from this sheet without an account is a one-time payment.",
     haveAccount: "Have an account? Sign in to add this support to your record",
     haveAccountTitle: "Sign in to your account",
     haveAccountHint: "You stay here, and the amount you chose stays too.",

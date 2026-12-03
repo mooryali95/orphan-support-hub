@@ -23,6 +23,9 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
     child: (n: string) => `الكفالة: ${n}`,
     nextTrial: "اذهب إلى صفحة أثري",
     simulated: "هذه عودةٌ محاكاة من بوابة دفعٍ تجريبية. لم يُدفع شيء.",
+    oneTimeText: "سُجّلت الدفعة في سجلّنا عطاءً لمرّة واحدة، ولا يُحصَّل منك شيءٌ بعدها.",
+    paid: (a: string) => `دُفع: ${a} لمرّة واحدة`,
+    paidMonthly: (a: string) => `دُفع: ${a} شهرياً`,
     states: {
       success: {
         title: "وصلت دفعتك",
@@ -61,6 +64,9 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
     child: (n: string) => `Sponsorship: ${n}`,
     nextTrial: "Go to my impact page",
     simulated: "This is a simulated return from a sample payment gateway. Nothing was paid.",
+    oneTimeText: "The payment is recorded as a one-off gift, and nothing more is charged after it.",
+    paid: (a: string) => `Paid: ${a} once`,
+    paidMonthly: (a: string) => `Paid: ${a} a month`,
     states: {
       success: {
         title: "Your payment arrived",
@@ -200,13 +206,25 @@ export function PaymentReturnView({
         >
           {s.title}
         </h2>
-        <p className="mt-3 max-w-prose text-base leading-8 text-muted-foreground">{s.text}</p>
+        <p className="mt-3 max-w-prose text-base leading-8 text-muted-foreground">
+          {d.state === "success" && d.cadence === "one_time" ? t.oneTimeText : s.text}
+        </p>
       </div>
 
       {(d.childName || d.reference || d.amount != null) && (
         <div className="mt-5 space-y-1 text-sm">
           {d.childName && <p className="font-semibold">{t.child(d.childName)}</p>}
-          {d.amount != null && d.currency && <p>{formatMoney(d.amount, d.currency, locale)}</p>}
+          {d.amount != null && d.currency && (
+            <p data-paid-amount>
+              {d.state !== "success"
+                ? formatMoney(d.amount, d.currency, locale)
+                : d.cadence === "one_time"
+                  ? t.paid(formatMoney(d.amount, d.currency, locale))
+                  : d.cadence === "monthly"
+                    ? t.paidMonthly(formatMoney(d.amount, d.currency, locale))
+                    : formatMoney(d.amount, d.currency, locale)}
+            </p>
+          )}
           {d.displayLine && (
             <p className="text-muted-foreground" data-fx-receipt>
               {locale === "ar" ? d.displayLine.ar : d.displayLine.en}

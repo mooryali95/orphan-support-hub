@@ -33,6 +33,7 @@ import { formatMoney } from "@/lib/format";
 import { copyOf, defineCopy, intlOf, pluralOf, type Locale, useLocale } from "@/lib/locale";
 import { arCount, COUNTRIES } from "@/lib/plural";
 import { cn } from "@/lib/utils";
+import { onePerCountry } from "./marker-shapes";
 import { easeInOut, easeOut, fit, flight, lerpView, spring, type View, zoomLevel } from "./camera";
 import { MapSearch, type SearchItem } from "./MapSearch";
 import {
@@ -1150,9 +1151,9 @@ export function WorldMap({
 
   const activeCountries = useMemo(
     () =>
-      (world?.countries ?? [])
-        .filter((c) => stats[c.c])
-        .sort((a, b) => rankOf(layer, stats[b.c]) - rankOf(layer, stats[a.c])),
+      onePerCountry((world?.countries ?? []).filter((c) => stats[c.c])).sort(
+        (a, b) => rankOf(layer, stats[b.c]) - rankOf(layer, stats[a.c]),
+      ),
     [world, stats, layer],
   );
   const rankedRegions = useMemo(

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ABOVE_TAB_BAR,
+  isAdminWorkPath,
   MAX_TABS,
   activeTab,
   primaryRole,
@@ -72,5 +73,14 @@ describe("الشريط اللاصق فوق شريط التبويب", () => {
   it("صفحة الطفل تستعمله لزرّ الكفالة", () => {
     const src = read("routes/orphans.$orphanId.tsx");
     expect(src).toContain('cn("sticky", ABOVE_TAB_BAR)');
+  });
+});
+
+describe("isAdminWorkPath", () => {
+  it("matches the admin area only", () => {
+    expect(isAdminWorkPath("/admin")).toBe(true);
+    expect(isAdminWorkPath("/en/admin/x")).toBe(true);
+    expect(isAdminWorkPath("/administer")).toBe(false);
+    expect(isAdminWorkPath("/try/admin")).toBe(false);
   });
 });

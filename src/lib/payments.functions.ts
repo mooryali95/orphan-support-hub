@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { guestAmountCap } from "@/lib/guest-cap";
 
 /**
  * بدء الدفع.
@@ -398,36 +399,41 @@ export function childStartError(code: string): string {
   return GUEST_CHILD_START_FAILED;
 }
 
-const childStartInput = z.object({
-  orphanId: z.string().uuid(),
-  amount: z.number().int().min(5).max(1000),
-  currency: z.string().regex(/^[A-Z]{3}$/),
-  device: z
-    .string()
-    .regex(/^[A-Za-z0-9_-]{16,64}$/)
-    .optional(),
-  provider: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
-  method: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
-  payerCountry: z
-    .string()
-    .regex(/^[A-Z]{2}$/)
-    .nullable()
-    .optional(),
-  shownCountry: z
-    .string()
-    .regex(/^[A-Z]{2}$/)
-    .nullable()
-    .optional(),
-  /** المقابل المحلي المعروض: يُثبَّت كما رآه الكافل أو يُرفض بالرقم الجديد قبل الخصم. */
-  shownQuote: z
-    .object({
-      rateId: z.string().uuid(),
-      currency: z.string().regex(/^[A-Z]{3}$/),
-      amount: z.number().positive(),
-    })
-    .nullable()
-    .optional(),
-});
+const childStartInput = z
+  .object({
+    orphanId: z.string().uuid(),
+    amount: z.number().int().min(5),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    device: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{16,64}$/)
+      .optional(),
+    provider: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+    method: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
+    payerCountry: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .nullable()
+      .optional(),
+    shownCountry: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .nullable()
+      .optional(),
+    /** المقابل المحلي المعروض: يُثبَّت كما رآه الكافل أو يُرفض بالرقم الجديد قبل الخصم. */
+    shownQuote: z
+      .object({
+        rateId: z.string().uuid(),
+        currency: z.string().regex(/^[A-Z]{3}$/),
+        amount: z.number().positive(),
+      })
+      .nullable()
+      .optional(),
+  })
+  .refine((v) => v.amount <= guestAmountCap(v.currency), {
+    message: "guest_amount_cap",
+    path: ["amount"],
+  });
 
 export type GuestChildStartResult =
   | { ok: true; checkoutUrl: string; guestId: string; token: string }

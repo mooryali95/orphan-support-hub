@@ -77,3 +77,11 @@ export function activeTab(tabs: readonly MobileTab[], pathname: string): TabKey 
   }
   return best?.key ?? null;
 }
+
+/**
+ * لوحة الإدارة على الهاتف: لا زرّ «اكفل يتيمًا» العامّ ولا رأسٌ ملتصق يطفو فوق جداولها،
+ * فالمساحة الضيّقة لعمل المشرف. على الشاشات الأوسع يبقى الرأس كما هو.
+ */
+export function isAdminWorkPath(pathname: string): boolean {
+  return /^\/(en\/)?admin(\/|$)/.test(pathname);
+}

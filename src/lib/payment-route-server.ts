@@ -52,7 +52,10 @@ export async function routedChoice(input: {
   const db = supabaseAdmin as unknown as {
     rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }>;
   };
-  const res = await db.rpc("public_checkout_options", { _country: payer.code });
+  const res =
+    env === "test"
+      ? await db.rpc("server_checkout_options", { _country: payer.code, _env: "test" })
+      : await db.rpc("public_checkout_options", { _country: payer.code });
   const body = (res.data ?? null) as { version?: number | null; methods?: RouteRow[] } | null;
   if (res.error || !body || !Array.isArray(body.methods)) {
     return { ok: false, reason: "routes_unavailable" };

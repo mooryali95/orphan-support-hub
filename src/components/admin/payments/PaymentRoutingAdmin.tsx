@@ -8,11 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StateChip } from "@/components/ui/state-chip";
 import { Textarea } from "@/components/ui/textarea";
+import { parseCountryList } from "@/lib/admin-ops";
 import { countryName } from "@/lib/countries";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { formatDate } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import {
+  copyPaymentRoutes,
   discardPaymentDraft,
   getPaymentAdmin,
   openPaymentDraft,
@@ -98,6 +100,16 @@ const COPY = defineCopy("components/admin/payments/PaymentRoutingAdmin", {
       not_ready_live: (s: string, p: string) =>
         `${s}: المزوّد ${p} غير مهيّأ للمال الحقيقي فلن يظهر.`,
     },
+    copyTo: "انسخ طرق هذا النطاق إلى دول",
+    copyHint:
+      "رموز الدول مفصولةً بفاصلة، مثل LK, PK, TH. تُستبدل طرق كل دولةٍ منها في المسودة، ويعتمد النسخة مشرفٌ آخر.",
+    copy: "انسخ",
+    copyBad: (codes: string) => `رموزٌ غير صالحة أو هي النطاق نفسه: ${codes}`,
+    copyConfirm: (n: number) => `ستُستبدل طرق ${n} من الدول في المسودة. أتابع؟`,
+    audience: "من يدفع",
+    asGuest: "ضيف بلا حساب",
+    asAccount: "كافل مسجّل",
+    guestNote: "الضيف لا يرى التحويل اليدوي أبداً، ويدفع مرّةً واحدة إلا في الكفالة الشهرية لطفل.",
     preview: "معاينة كأنك كافل",
     previewCountry: "دولة الكافل",
     amount: "المبلغ",
@@ -145,6 +157,13 @@ const COPY = defineCopy("components/admin/payments/PaymentRoutingAdmin", {
       default_required: "القاعدة العامّة تحتاج طريقة مفعّلة.",
       test_provider_in_live: "المزوّد التجريبي لا يكون في الوضع الحقيقي.",
       sample_read_only: "العرض للقراءة وحدها.",
+      bad_routes: "في الطرق خانةٌ ناقصة أو غير صالحة: راجع المزوّد والطريقة والعملة.",
+      bad_scope: "رمز الدولة غير صالح: حرفان كبيران أو القاعدة العامّة.",
+      bad_targets: "قائمة الدول غير صالحة: رموزٌ من حرفين غير النطاق نفسه.",
+      empty_source: "لا طرق محفوظة في هذا النطاق لتُنسخ. احفظه أولاً.",
+      not_draft: "هذه النسخة لم تعد مسودة، حدّث الصفحة.",
+      not_open: "هذه النسخة ليست مفتوحة للتعديل.",
+      not_pending: "هذه النسخة لا تنتظر الاعتماد.",
     } as Record<string, string>,
   },
   en: {
@@ -207,6 +226,18 @@ const COPY = defineCopy("components/admin/payments/PaymentRoutingAdmin", {
       not_ready_live: (s: string, p: string) =>
         `${s}: provider ${p} is not configured for live money and will not show.`,
     },
+    copyTo: "Copy this scope's methods to countries",
+    copyHint:
+      "Country codes separated by commas, like LK, PK, TH. Each one's methods are replaced in the draft, and another admin approves the version.",
+    copy: "Copy",
+    copyBad: (codes: string) => `Invalid codes, or the same scope: ${codes}`,
+    copyConfirm: (n: number) =>
+      `This replaces the methods of ${n} countries in the draft. Continue?`,
+    audience: "Who pays",
+    asGuest: "Guest without an account",
+    asAccount: "Signed in supporter",
+    guestNote:
+      "A guest never sees manual transfer, and pays one time except for a monthly child sponsorship.",
     preview: "Preview as a supporter",
     previewCountry: "Supporter country",
     amount: "Amount",
@@ -255,6 +286,13 @@ const COPY = defineCopy("components/admin/payments/PaymentRoutingAdmin", {
       default_required: "The default needs an enabled method.",
       test_provider_in_live: "The sandbox provider cannot be live.",
       sample_read_only: "The demo is read only.",
+      bad_routes: "A route has a missing or invalid field: check provider, method and currency.",
+      bad_scope: "Invalid country code: two capital letters or the default.",
+      bad_targets: "Invalid country list: two letter codes other than this scope.",
+      empty_source: "This scope has no saved methods to copy. Save it first.",
+      not_draft: "This version is no longer a draft. Refresh the page.",
+      not_open: "This version is not open for editing.",
+      not_pending: "This version is not awaiting approval.",
     } as Record<string, string>,
   },
 });
@@ -327,7 +365,7 @@ function useMutate() {
     try {
       const res = await run();
       if (!res.ok) {
-        toast.error(t.error[res.error] ?? t.failed);
+        toast.error(t.error[res.error] ?? `${t.failed} (${res.error})`);
         return false;
       }
       toast.success(t.done);
@@ -435,7 +473,9 @@ function Routes({ t, overview }: { t: T; overview: PaymentAdminOverview }) {
   const discard = useDataFn("payments.admin.discard", discardPaymentDraft);
   const back = useDataFn("payments.admin.return", returnPaymentDraft);
   const publish = useDataFn("payments.admin.publish", publishPaymentDraft);
+  const copyRoutes = useDataFn("payments.admin.copy", copyPaymentRoutes);
   const mutate = useMutate();
+  const [copyText, setCopyText] = useState("");
 
   const { draft, published } = overview;
   const source = draft ?? published;
@@ -748,6 +788,38 @@ function Routes({ t, overview }: { t: T; overview: PaymentAdminOverview }) {
         </div>
       )}
 
+      {editable && draft && rows.length > 0 && (
+        <form
+          className="border-border space-y-2 rounded-2xl border p-3"
+          data-routes-copy
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (dirty) return void toast.error(t.saveFirst);
+            const { codes, bad } = parseCountryList(copyText, scope);
+            if (bad.length > 0) return void toast.error(t.copyBad(bad.join(", ")));
+            if (codes.length === 0 || !window.confirm(t.copyConfirm(codes.length))) return;
+            void mutate(
+              () => copyRoutes({ data: { set: draft.id, from: scope, to: codes } }),
+              t,
+            ).then((ok) => ok && setCopyText(""));
+          }}
+        >
+          <label className="block text-sm">
+            <span className="font-bold">{t.copyTo}</span>
+            <span className="text-muted-foreground block text-xs leading-5">{t.copyHint}</span>
+            <Input
+              dir="ltr"
+              className="mt-1 uppercase"
+              value={copyText}
+              onChange={(e) => setCopyText(e.target.value)}
+            />
+          </label>
+          <Button type="submit" size="sm" variant="outline" disabled={!copyText.trim()}>
+            {t.copy}
+          </Button>
+        </form>
+      )}
+
       {warnings.length > 0 && (
         <div
           role="status"
@@ -853,6 +925,7 @@ function Preview({
   const [amount, setAmount] = useState("50");
   const [currency, setCurrency] = useState("USD");
   const [monthly, setMonthly] = useState(false);
+  const [audience, setAudience] = useState<"guest" | "account">("account");
   const out = resolveCheckoutOptions({
     routes,
     country,
@@ -860,6 +933,7 @@ function Preview({
     currency,
     recurring: monthly,
     ready,
+    audience,
   });
   const name = (r: { label_ar: string; label_en: string; provider: string }) =>
     `${locale === "ar" ? r.label_ar : r.label_en} (${r.provider})`;
@@ -901,7 +975,19 @@ function Preview({
           <input type="checkbox" checked={monthly} onChange={(e) => setMonthly(e.target.checked)} />
           {t.monthly}
         </label>
+        <Field label={t.audience}>
+          <select
+            className="border-border bg-background min-h-11 rounded-lg border px-2"
+            value={audience}
+            onChange={(e) => setAudience(e.target.value === "guest" ? "guest" : "account")}
+            data-preview-audience
+          >
+            <option value="account">{t.asAccount}</option>
+            <option value="guest">{t.asGuest}</option>
+          </select>
+        </Field>
       </div>
+      {audience === "guest" && <p className="text-muted-foreground text-xs">{t.guestNote}</p>}
       <p className="text-sm">{t.scopeUsed(scopeLabel(out.scope, t, locale))}</p>
       {out.featured.length === 0 && <p className="text-muted-foreground text-sm">{t.nothing}</p>}
       {out.featured.length > 0 && (

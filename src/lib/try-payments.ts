@@ -61,6 +61,13 @@ export function registerPaymentDemos() {
   registerDemo("payments.admin.discard", READ_ONLY);
   registerDemo("payments.admin.publish", READ_ONLY);
   registerDemo("payments.admin.stop", READ_ONLY);
+  registerDemo("payments.admin.copy", READ_ONLY);
+  // تقارير المكاتب في التجربة: لا تقارير حقيقية، والمراجعة للقراءة وحدها.
+  registerDemo("admin.officeReports", async () => ({ ok: true as const, data: [] }));
+  registerDemo("admin.officeReports.review", async () => ({
+    ok: false as const,
+    error: "sample_read_only",
+  }));
   registerDemo("payments.fx.set", READ_ONLY);
   registerDemo("payments.fx.maxAge", READ_ONLY);
   // التجربة لا تعرض مقابلاً محلياً بسعرٍ نموذجي: الخصم بعملة التحصيل وحده.

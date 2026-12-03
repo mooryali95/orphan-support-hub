@@ -76,9 +76,15 @@ export const getCheckoutOptions = createServerFn({ method: "GET" })
       edge: edgeCountry(getRequest().headers),
     });
     const { publicClient } = await import("@/lib/protection.functions");
-    const res = await untypedRpc(publicClient()).rpc("public_checkout_options", {
-      _country: payer.code,
-    });
+    // بيئة الاختبار تقرأ طرق test من دالةٍ للخادم وحده؛ live تبقى على القراءة العامة.
+    const res =
+      env === "test"
+        ? await untypedRpc(
+            (await import("@/integrations/supabase/client.server")).supabaseAdmin,
+          ).rpc("server_checkout_options", { _country: payer.code, _env: "test" })
+        : await untypedRpc(publicClient()).rpc("public_checkout_options", {
+            _country: payer.code,
+          });
     const body = (res.data ?? {}) as { version?: number | null; methods?: RouteRow[] };
     const routes = res.error || !Array.isArray(body.methods) ? [] : body.methods;
     const out = resolveCheckoutOptions({
@@ -211,6 +217,26 @@ export const savePaymentRoutes = createServerFn({ method: "POST" })
       _set: data.set,
       _scope: data.scope,
       _routes: data.routes,
+    }),
+  );
+
+/** نسخ طرق نطاقٍ إلى دولٍ عدّة داخل المسودة: الناسخ يصير محرّراً فلا يعتمد النسخة. */
+export const copyPaymentRoutes = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        set: uuid,
+        from: z.union([z.literal("DEFAULT"), code2]),
+        to: z.array(code2).min(1).max(60),
+      })
+      .parse(input),
+  )
+  .handler(({ data, context }) =>
+    callRpc<number>(context.supabase, "admin_payment_routes_copy", {
+      _set: data.set,
+      _from: data.from,
+      _to: data.to,
     }),
   );
 

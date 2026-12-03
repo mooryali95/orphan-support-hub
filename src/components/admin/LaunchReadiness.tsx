@@ -25,6 +25,7 @@ const COPY = defineCopy("components/admin/LaunchReadiness", {
     fx_rates: "أسعار صرفٍ حديثة لعملات الطرق",
     payment_hold: "قفل الدفع مرفوع",
     email_hold: "قفل البريد مرفوع",
+    lift_requested: "طلب رفعٍ ينتظر اعتماد مشرفٍ آخر",
   },
   en: {
     title: "What remains before launch",
@@ -44,6 +45,7 @@ const COPY = defineCopy("components/admin/LaunchReadiness", {
     fx_rates: "Fresh exchange rates for route currencies",
     payment_hold: "Payment hold lifted",
     email_hold: "Email hold lifted",
+    lift_requested: "A lift request awaits another admin's approval",
   },
 });
 
@@ -105,7 +107,11 @@ export default function LaunchReadiness() {
                     </span>
                     {r.status === "missing" && r.items.length > 0 && (
                       <span className="block text-sm leading-6 break-words text-muted-foreground">
-                        <bdi dir="ltr">{r.items.join(", ")}</bdi>
+                        {r.items[0] === "lift_requested" ? (
+                          t.lift_requested
+                        ) : (
+                          <bdi dir="ltr">{r.items.join(", ")}</bdi>
+                        )}
                       </span>
                     )}
                   </span>

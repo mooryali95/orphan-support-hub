@@ -143,8 +143,7 @@ describe("المطابقة الدورية", () => {
       "expire_stale_checkouts",
       "expire_guest_checkouts",
       "provider_cancellations_due",
-      "guest_enqueue_reminders",
-      "guest_enqueue_monthly_reminders",
+      "guest_enqueue_guest_reminders",
       "guest_subscription_stops_due",
       "guest_release_lapsed_resumes",
     ]);
@@ -177,6 +176,23 @@ describe("المطابقة الدورية", () => {
       _older_than: "7 days",
       _limit: 100,
     });
+  });
+
+  it("يقرأ عدّ التذكيرات من النداء الجامع الواحد", async () => {
+    const { p } = provider();
+    const d: ReconcileDb = {
+      rpc: async (fn) => {
+        if (fn === "guest_enqueue_guest_reminders")
+          return { data: { reminders: 2, monthly: 1 }, error: null };
+        if (fn === "apply_due_sponsorship_transitions")
+          return { data: { cancelled: 0, resumed: 0 }, error: null };
+        if (fn === "provider_cancellations_due") return { data: [], error: null };
+        return { data: 0, error: null };
+      },
+    };
+    const r = await runMoneyReconcile(d, p);
+    expect(r.guestReminders).toBe(2);
+    expect(r.guestMonthlyReminders).toBe(1);
   });
 
   it("بلا دالّة حذفٍ لا يُسأل عن الحسابات أصلاً", async () => {
