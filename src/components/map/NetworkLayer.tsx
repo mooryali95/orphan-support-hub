@@ -28,6 +28,7 @@ import {
   yearOf,
 } from "@/lib/office-gap";
 import { cn } from "@/lib/utils";
+import { onePerCountry } from "./marker-shapes";
 import type { NetworkLayer } from "./layers";
 import { KIND_ORDER, type NetworkKind } from "./network-layer";
 import { NETWORK_COPY, nameOf, useNetworkCopy } from "./network-copy";
@@ -250,8 +251,7 @@ export function NetworkMarkers({
   onPick: (code: string) => void;
   onHover: (code: string) => void;
 }) {
-  const shown = countries
-    .filter((c) => paint.has(c.c))
+  const shown = onePerCountry(countries.filter((c) => paint.has(c.c)))
     // المقرّ فوق الجميع، ثم الأهمّ — يُرسم الأخير فوق ما قبله.
     .sort((a, b) => KIND_ORDER[paint.get(b.c)!] - KIND_ORDER[paint.get(a.c)!]);
   return (

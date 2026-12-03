@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 
 import { CelebrateMark } from "@/components/kit/Celebrate";
 import type { MapActionContext } from "@/components/map/WorldMap";
@@ -25,6 +25,8 @@ import { addPledge, tryRegionByName, type TryScope } from "@/lib/try-support";
 import { SupportSheetBody, type SheetTarget } from "@/components/support/SupportSheetBody";
 import { registerPaymentDemos } from "@/lib/try-payments";
 import { keepCurrency, useSheetEngine } from "@/components/support/sheet-engine";
+import { usePayerCurrency } from "@/components/sponsorship/PayCurrency";
+import { withPayerFirst } from "@/lib/try-pay-currency";
 
 // «أدفع من» تُحمَّل حين تظهر فقط، فلا تثقل حزمة الصفحات الأخرى.
 const PayRoutePanel = lazy(() =>
@@ -113,6 +115,7 @@ export function TrySupportSheet({
   presetChild,
   forChild,
   onPickRegion,
+  payCurrency,
 }: {
   ctx: MapActionContext;
   presetKind?: SupportKind | undefined;
@@ -125,6 +128,11 @@ export function TrySupportSheet({
   forChild?: string | undefined;
   /** opens one of the country's trial regions on the map (the card can cover it on the map) */
   onPickRegion?: (regionId: string) => void;
+  /**
+   * the currency the visitor already pays in on the child page (their country's, or one they
+   * picked): a switch of track keeps it instead of falling back to the trial's own currency
+   */
+  payCurrency?: string | null | undefined;
 }) {
   const t = useCopy(COPY);
   const locale = useLocale();
@@ -165,15 +173,36 @@ export function TrySupportSheet({
     useSheetEngine({ presetKind, suggestedAmount: 50, followPreset: true });
 
   // the pledge is recorded in the chosen currency as typed: no conversion, so no rate to show
-  const payList = useMemo(() => tryPledgeCurrencies(ctx.code), [ctx.code]);
+  // payer first: the currency follows the supporter's country (or the page's choice), never the child's
+  const payer = usePayerCurrency();
+  const preferred = payCurrency ?? payer.currency;
+  const payList = useMemo(
+    () => withPayerFirst(tryPledgeCurrencies(ctx.code), preferred),
+    [ctx.code, preferred],
+  );
   const currency = keepCurrency(payList, chosenCurrency);
   const [done, setDone] = useState<SupportKind | null>(null);
+  // the sheet shrinks to the confirmation: bring it into view (and focus) so the page never
+  // lands on the footer after «سجّل دعمي»
+  const doneRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = doneRef.current;
+    if (!done || !el) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+    el.focus({ preventScroll: true });
+  }, [done]);
 
   if (!place || !target) return null;
 
   if (done) {
     return (
-      <div className="text-center">
+      <div
+        ref={doneRef}
+        tabIndex={-1}
+        data-try-done
+        className="scroll-mt-24 text-center outline-none"
+      >
         <CelebrateMark className="mx-auto size-12" />
         <p role="status" className="celebrate-text mt-3 font-serif text-xl font-bold text-primary">
           {t.thanks}

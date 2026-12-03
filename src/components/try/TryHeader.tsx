@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,12 @@ const COPY = defineCopy("components/try/TryHeader", {
     restarted: "بدأت التجربة من جديد",
     exit: "الخروج من التجربة",
     start: "ابدأ الرحلة الحقيقية",
-    startShort: "ابدأ",
+    startShort: "الحقيقية",
+    realTitle: "مغادرة التجربة إلى حسابٍ حقيقي",
+    realText:
+      "هذا الباب يفتح الدخول الحقيقي أو إنشاء حساب، لا خطوةً في التجربة. لا يُدفع شيءٌ الآن، وما اخترته هنا يبقى مقترحاً تؤكّده بنفسك.",
+    realGo: "تابع إلى الدخول الحقيقي",
+    realStay: "ابقَ في التجربة",
     continueShort: "أكمل",
     continue: "أكمل إلى رحلتك الحقيقية",
     subrow: "مسار التجربة",
@@ -65,7 +71,12 @@ const COPY = defineCopy("components/try/TryHeader", {
     restarted: "The trial has started over",
     exit: "Leave the demo",
     start: "Start the real journey",
-    startShort: "Start",
+    startShort: "Real",
+    realTitle: "Leave the demo for a real account",
+    realText:
+      "This opens the real sign in or sign up, not a step of the demo. Nothing is paid now, and what you chose here stays a proposal you confirm yourself.",
+    realGo: "Continue to the real sign in",
+    realStay: "Stay in the demo",
     continueShort: "Continue",
     continue: "Continue to your real journey",
     subrow: "Demo path",
@@ -152,6 +163,7 @@ export function TryModePill() {
 export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
   const c = useCopy(COPY);
   const { registered, register } = useTryJourney();
+  const [asking, setAsking] = useState(false);
   const text = registered ? c.continue : c.start;
   // in the phone bar below 420px the full label does not fit: a short visible word («ابدأ») keeps
   // the button from reading as "back", the full label stays its accessible name and tooltip
@@ -187,17 +199,51 @@ export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
       </Link>
     </Button>
   ) : (
-    <Button
-      type="button"
-      size={inRow ? "sm" : "default"}
-      className={cls}
-      data-try-real="register"
-      aria-label={inRow ? text : undefined}
-      title={inRow ? text : undefined}
-      onClick={register}
-    >
-      {label}
-    </Button>
+    // the real sign in never opens straight from the demo bar: one step says it leaves the demo,
+    // so «ابدأ الكفالة» and this door are never mistaken for each other
+    <Popover open={asking} onOpenChange={setAsking}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          size={inRow ? "sm" : "default"}
+          className={cls}
+          data-try-real="register"
+          aria-label={inRow ? text : undefined}
+          title={inRow ? text : undefined}
+        >
+          {label}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        className="w-[min(18rem,calc(100vw-2rem))] space-y-3"
+        data-try-real-confirm
+      >
+        <p className="font-bold">{c.realTitle}</p>
+        <p className="text-sm leading-6 text-muted-foreground">{c.realText}</p>
+        <div className="flex flex-col gap-2">
+          <Button
+            type="button"
+            className="min-h-11"
+            onClick={() => {
+              setAsking(false);
+              register();
+            }}
+            data-try-real-go
+          >
+            {c.realGo}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            onClick={() => setAsking(false)}
+          >
+            {c.realStay}
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

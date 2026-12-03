@@ -16,6 +16,8 @@ export type PaymentReturn = {
   reference: string | null;
   /** المقابل بعملة بلد الكافل كما عُرض قبل الدفع (تقريبي)، بسعره وتاريخه. */
   displayLine?: { ar: string; en: string } | null;
+  /** once or every month, when known: the wording follows it (a one-off gift starts nothing) */
+  cadence?: "monthly" | "one_time" | null;
 };
 
 /** جلسة دفعٍ لم تكتمل خلال يومٍ تُعدّ منتهية: البوابة لا تقبلها بعده. */
