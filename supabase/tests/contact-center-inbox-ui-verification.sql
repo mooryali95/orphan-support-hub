@@ -157,4 +157,51 @@ BEGIN
   IF _e <> 'forbidden' THEN RAISE EXCEPTION 'FAIL — قائمة بلا مستخدم %', _e; END IF;
   RAISE NOTICE 'PASS — الردود الجاهزة: العامة للمدير، وردود الدولة لمشرفها، بلا متغيرات';
 END $$;
+
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
+-- 7) رفع تذكرة إلى طابور الحماية: لمن يراها، بسبب، باتجاه واحد، وتخرج من فريق الدولة
+DO $$
+DECLARE _lk TEXT := 'cc700000-0000-4000-8000-000000000003'; _pk TEXT := 'cc700000-0000-4000-8000-000000000004';
+        _vw TEXT := 'cc700000-0000-4000-8000-000000000005'; _r JSONB; _t UUID; _e TEXT;
+BEGIN
+  _r := public.public_contact_submit(
+    'cc7.flag@example.test', 'report', 'LK', 'تقرير', 'نص فيه إفصاح عن أذى لطفل للتجربة', 'ar', repeat('c9', 32));
+  _t := (SELECT id FROM public.cc_tickets WHERE conversation_id = (_r->>'conversation_id')::uuid);
+  IF has_function_privilege('anon', 'public.cc_ticket_flag_safeguarding(uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL — رفع الحماية للمجهول';
+  END IF;
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(_lk);
+  PERFORM public.cc_ticket_assign(_t, _lk::uuid);
+  PERFORM pg_temp.as_user(_pk);
+  BEGIN PERFORM public.cc_ticket_flag_safeguarding(_t, 'بلاغ من دولة أخرى'); _e := 'none';
+  EXCEPTION WHEN OTHERS THEN _e := SQLERRM; END;
+  IF _e <> 'not_found' THEN RAISE EXCEPTION 'FAIL — رفع من دولة أخرى %', _e; END IF;
+  PERFORM pg_temp.as_user(_vw);
+  BEGIN PERFORM public.cc_ticket_flag_safeguarding(_t, 'قصير'); _e := 'none';
+  EXCEPTION WHEN OTHERS THEN _e := SQLERRM; END;
+  IF _e <> 'bad_reason' THEN RAISE EXCEPTION 'FAIL — رفع بلا سبب %', _e; END IF;
+  PERFORM public.cc_ticket_flag_safeguarding(_t, 'النص يذكر أذى لطفل، يحتاج ضابط الحماية');
+  BEGIN PERFORM public.cc_ticket_get(_t); _e := 'none'; EXCEPTION WHEN OTHERS THEN _e := SQLERRM; END;
+  IF _e <> 'not_found' THEN RAISE EXCEPTION 'FAIL — المشاهد ما زال يرى التذكرة %', _e; END IF;
+  PERFORM pg_temp.as_user(_lk);
+  IF public.cc_ticket_list('open')::text LIKE '%' || _t || '%'
+     OR public.cc_ticket_list('mine')::text LIKE '%' || _t || '%' THEN
+    RAISE EXCEPTION 'FAIL — التذكرة المرفوعة في طابور الدولة';
+  END IF;
+  BEGIN PERFORM public.cc_ticket_set_priority(_t, 'low'); _e := 'none'; EXCEPTION WHEN OTHERS THEN _e := SQLERRM; END;
+  IF _e <> 'not_found' THEN RAISE EXCEPTION 'FAIL — الفريق يعمل على المرفوعة %', _e; END IF;
+  RESET ROLE;
+  IF (SELECT row(t.category, t.priority, t.assignee IS NULL, c.category)::text
+        FROM public.cc_tickets t JOIN public.cc_conversations c ON c.id = t.conversation_id WHERE t.id = _t)
+       <> '(safeguarding,urgent,t,safeguarding)'
+     OR NOT EXISTS (SELECT 1 FROM public.cc_safeguarding_audit
+                     WHERE ticket = _t AND action = 'flag' AND actor = _vw::uuid)
+     OR NOT EXISTS (SELECT 1 FROM public.cc_ticket_events
+                     WHERE ticket_id = _t AND type = 'category' AND data->>'to' = 'safeguarding') THEN
+    RAISE EXCEPTION 'FAIL — أثر الرفع';
+  END IF;
+  RAISE NOTICE 'PASS — رفع التذكرة إلى الحماية باتجاه واحد، عاجلة، بلا إسناد، ومدقَّق';
+END $$;
 ROLLBACK;

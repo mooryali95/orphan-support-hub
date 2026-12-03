@@ -1,7 +1,13 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
   businessAdd,
+  canFlagSafeguarding,
+  FLAG_REASON_MAX,
+  FLAG_REASON_MIN,
+  flagReasonOk,
   isBreached,
   maskText,
   nextDue,
@@ -81,5 +87,26 @@ describe("helpers", () => {
   it("flags any breach", () => {
     expect(isBreached({ first_response: false, resolution: false, escalation: true })).toBe(true);
     expect(isBreached({ first_response: false, resolution: false, escalation: false })).toBe(false);
+  });
+});
+
+describe("safeguarding flag", () => {
+  it("is one way and never for merged tickets", () => {
+    expect(canFlagSafeguarding({ category: "report", merged_into: null })).toBe(true);
+    expect(canFlagSafeguarding({ category: "safeguarding", merged_into: null })).toBe(false);
+    expect(canFlagSafeguarding({ category: "general", merged_into: "x" })).toBe(false);
+  });
+  it("needs a written reason within the database bounds", () => {
+    expect(flagReasonOk("   short   ")).toBe(false);
+    expect(flagReasonOk("mentions harm to a child")).toBe(true);
+    expect(flagReasonOk("x".repeat(501))).toBe(false);
+  });
+  it("matches the migration bounds", () => {
+    const sql = readFileSync(
+      "supabase/migrations/20261224103000_contact_center_inbox_ui.sql",
+      "utf8",
+    );
+    expect(sql).toContain(`NOT BETWEEN ${FLAG_REASON_MIN} AND ${FLAG_REASON_MAX}`);
+    expect(sql).toMatch(/cc_ticket_flag_safeguarding[\s\S]*cc_ticket_scoped\(_id, 'read'\)/);
   });
 });

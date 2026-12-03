@@ -6,6 +6,8 @@ import { callRpc } from "@/lib/rpc-call";
 import {
   CLOSE_REASONS,
   ESCALATION_TARGETS,
+  FLAG_REASON_MAX,
+  FLAG_REASON_MIN,
   PRIORITIES,
   SETTABLE_STATUSES,
   TICKET_VIEWS,
@@ -206,4 +208,17 @@ export const archiveSavedReply = authed()
   .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<null>(context.supabase, "cc_saved_reply_archive", { _id: data.id }),
+  );
+
+export const flagSafeguarding = authed()
+  .inputValidator((i: unknown) =>
+    z
+      .object({ id: uuid, reason: z.string().trim().min(FLAG_REASON_MIN).max(FLAG_REASON_MAX) })
+      .parse(i),
+  )
+  .handler(async ({ data, context }) =>
+    rpc<null>(context.supabase, "cc_ticket_flag_safeguarding", {
+      _id: data.id,
+      _reason: data.reason,
+    }),
   );

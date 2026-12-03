@@ -16,7 +16,10 @@ import {
   SETTABLE_STATUSES,
   NO_FILTERS,
   TICKET_VIEWS,
+  FLAG_REASON_MAX,
+  canFlagSafeguarding,
   countriesOf,
+  flagReasonOk,
   filterTickets,
   isBreached,
   isClosed,
@@ -35,6 +38,7 @@ import {
   assignTicket,
   closeTicket,
   escalateSafeguarding,
+  flagSafeguarding,
   getTicket,
   listSafeguardingOfficers,
   listTickets,
@@ -113,6 +117,12 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
     escalateNote: "ما الذي أُبلغ ومتى (عشرة أحرف على الأقل)",
     escalateBtn: "سجّل التصعيد",
     escalations: "التصعيدات",
+    flag: "ارفعها إلى طابور حماية الطفل",
+    flagLead:
+      "إن ذكرت الرسالة أذى لطفل أو خطراً عليه فارفعها الآن. الرفع باتجاه واحد: تصير عاجلة، ويُلغى إسنادها، وتخرج من طابور الدولة فلا تراها بعدها، ويُسجَّل السبب باسمك.",
+    flagReason: "السبب (عشرة أحرف على الأقل)",
+    flagBtn: "ارفعها إلى الحماية",
+    flagged: "رُفعت إلى طابور الحماية، وصارت لضابط الحماية وحده.",
     officers: "ضباط حماية الطفل",
     officersLead:
       "علامة على حساب مدير، يمنحها مدير آخر بسبب مكتوب، وكل منح وسحب وعرض مدقَّق. فرق الدول لا ترى طابور الحماية أبداً.",
@@ -148,6 +158,7 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
       bad_assignee: "هذا الحساب لا يملك العمل على التذكرة.",
       bad_merge: "الدمج للجهة نفسها وفي الطابور نفسه فقط.",
       ticket_closed: "التذكرة مغلقة.",
+      bad_reason: "اكتب سبباً من عشرة أحرف على الأقل.",
       not_self: "لا تمنح العلامة لنفسك.",
       not_admin: "العلامة لحساب مدير فقط.",
       failed: "تعذّر الطلب.",
@@ -220,6 +231,12 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
     escalateNote: "What was reported and when (at least ten characters)",
     escalateBtn: "Record escalation",
     escalations: "Escalations",
+    flag: "Move to the safeguarding queue",
+    flagLead:
+      "If the message mentions harm or risk to a child, move it now. This is one way: the ticket becomes urgent, is unassigned and leaves the country queue, so you will no longer see it, and the reason is recorded under your name.",
+    flagReason: "Reason (at least ten characters)",
+    flagBtn: "Move to safeguarding",
+    flagged: "Moved to the safeguarding queue; only safeguarding officers can see it now.",
     officers: "Safeguarding officers",
     officersLead:
       "A flag on an admin account, granted by another admin with a written reason; every grant, revoke and view is audited. Country teams never see the safeguarding queue.",
@@ -256,6 +273,7 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
       bad_assignee: "This account cannot work on the ticket.",
       bad_merge: "Merge only tickets of the same contact in the same queue.",
       ticket_closed: "The ticket is closed.",
+      bad_reason: "Write a reason of at least ten characters.",
       not_self: "You cannot grant the flag to yourself.",
       not_admin: "The flag is for admin accounts only.",
       failed: "The request failed.",
@@ -440,7 +458,9 @@ export default function TicketQueue() {
           )}
         </div>
       </div>
-      {openId && <TicketView id={openId} t={t} fmt={fmt} listKey={key} />}
+      {openId && (
+        <TicketView id={openId} t={t} fmt={fmt} listKey={key} onGone={() => setOpenId(null)} />
+      )}
       <SavedReplies />
       <Officers t={t} />
     </section>
@@ -452,11 +472,13 @@ function TicketView({
   t,
   fmt,
   listKey,
+  onGone,
 }: {
   id: string;
   t: T;
   fmt: (s: string) => string;
   listKey: unknown[];
+  onGone: () => void;
 }) {
   const qc = useQueryClient();
   const get = useServerFn(getTicket);
@@ -468,6 +490,7 @@ function TicketView({
     merge: useServerFn(mergeTicket),
     close: useServerFn(closeTicket),
     escalate: useServerFn(escalateSafeguarding),
+    flag: useServerFn(flagSafeguarding),
   };
   const key = ["cc-ticket", id];
   const q = useQuery({ queryKey: key, queryFn: () => get({ data: { id } }) });
@@ -478,6 +501,23 @@ function TicketView({
   const [to, setTo] = useState<EscalationTarget>("wamy_safeguarding_lead");
   const [ref, setRef] = useState("");
   const [escNote, setEscNote] = useState("");
+  const [flagWhy, setFlagWhy] = useState("");
+
+  const flag = async () => {
+    setBusy(true);
+    try {
+      const r = await fns.flag({ data: { id, reason: flagWhy } });
+      if (!r.ok) return void toast.error(errText(t, r.error));
+      toast.success(t.flagged);
+      setFlagWhy("");
+      await qc.invalidateQueries({ queryKey: listKey });
+      onGone();
+    } catch {
+      toast.error(t.errors.failed ?? "");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const act = async (fn: () => Promise<{ ok: true } | { ok: false; error: TicketError }>) => {
     setBusy(true);
@@ -562,6 +602,34 @@ function TicketView({
             ))}
           </ul>
         </div>
+      )}
+
+      {canFlagSafeguarding(d) && (
+        <fieldset
+          className="mt-6 space-y-2 rounded-xl border border-border p-3"
+          data-flag-safeguarding
+        >
+          <legend className="px-1 text-sm font-bold">{t.flag}</legend>
+          <p className="text-sm text-muted-foreground">{t.flagLead}</p>
+          <label className="block text-sm">
+            {t.flagReason}
+            <Textarea
+              className="mt-1"
+              value={flagWhy}
+              maxLength={FLAG_REASON_MAX}
+              onChange={(e) => setFlagWhy(e.target.value)}
+            />
+          </label>
+          <Button
+            size="sm"
+            variant="destructive"
+            className="min-h-11"
+            disabled={busy || !flagReasonOk(flagWhy)}
+            onClick={() => void flag()}
+          >
+            {t.flagBtn}
+          </Button>
+        </fieldset>
       )}
 
       {d.can_act && !closed && (

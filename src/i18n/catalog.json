@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 6892,
+ "count": 6898,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -3938,6 +3938,13 @@
    "hash": "8a66bb49358f",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
+  "components/admin/contact-center/TicketQueue.errors.bad_reason": {
+   "en": "Write a reason of at least ten characters.",
+   "ar": "اكتب سبباً من عشرة أحرف على الأقل.",
+   "kind": "text",
+   "hash": "6f9aea2cc5d3",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
   "components/admin/contact-center/TicketQueue.errors.escalation_required": {
    "en": "Record the escalation first; a safeguarding ticket never closes without one.",
    "ar": "سجّل التصعيد أولاً، فلا تُغلق تذكرة حماية بلا تصعيد.",
@@ -4055,6 +4062,41 @@
    "ar": "أول رد",
    "kind": "text",
    "hash": "f7b85802f958",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.flag": {
+   "en": "Move to the safeguarding queue",
+   "ar": "ارفعها إلى طابور حماية الطفل",
+   "kind": "text",
+   "hash": "1137bc85c646",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.flagBtn": {
+   "en": "Move to safeguarding",
+   "ar": "ارفعها إلى الحماية",
+   "kind": "text",
+   "hash": "cd06a5b251e9",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.flagLead": {
+   "en": "If the message mentions harm or risk to a child, move it now. This is one way: the ticket becomes urgent, is unassigned and leaves the country queue, so you will no longer see it, and the reason is recorded under your name.",
+   "ar": "إن ذكرت الرسالة أذى لطفل أو خطراً عليه فارفعها الآن. الرفع باتجاه واحد: تصير عاجلة، ويُلغى إسنادها، وتخرج من طابور الدولة فلا تراها بعدها، ويُسجَّل السبب باسمك.",
+   "kind": "text",
+   "hash": "a9f271163465",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.flagReason": {
+   "en": "Reason (at least ten characters)",
+   "ar": "السبب (عشرة أحرف على الأقل)",
+   "kind": "text",
+   "hash": "87f8bbe17afe",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.flagged": {
+   "en": "Moved to the safeguarding queue; only safeguarding officers can see it now.",
+   "ar": "رُفعت إلى طابور الحماية، وصارت لضابط الحماية وحده.",
+   "kind": "text",
+   "hash": "e2cff267bd7c",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/contact-center/TicketQueue.grant": {

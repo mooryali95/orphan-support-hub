@@ -323,3 +323,34 @@ BEGIN
     EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO authenticated', f);
   END LOOP;
 END $$;
+
+-- 6) رفع تذكرة إلى طابور حماية الطفل: باتجاه واحد، لكل من يرى التذكرة (حتى المشاهد)،
+--    بسبب مكتوب. تصير عاجلة، يُلغى إسنادها، وتخرج من وصول فريق الدولة فوراً.
+--    لا رجوع عنها إلا بإغلاق ضابط الحماية بعد تصعيد.
+ALTER TABLE public.cc_safeguarding_audit DROP CONSTRAINT cc_safeguarding_audit_action_check;
+ALTER TABLE public.cc_safeguarding_audit ADD CONSTRAINT cc_safeguarding_audit_action_check
+  CHECK (action IN ('grant','revoke','view','escalate','close','flag'));
+
+CREATE OR REPLACE FUNCTION public.cc_ticket_flag_safeguarding(_id UUID, _reason TEXT)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _t public.cc_tickets := public.cc_ticket_scoped(_id, 'read'); _d TIMESTAMPTZ[];
+BEGIN
+  IF _t.category = 'safeguarding' THEN RETURN; END IF;  -- مرفوعة مسبقاً: لا شيء يتغيّر
+  IF length(btrim(COALESCE(_reason, ''))) NOT BETWEEN 10 AND 500 THEN
+    RAISE EXCEPTION 'bad_reason' USING ERRCODE = '22023';
+  END IF;
+  _d := public.cc_sla_due(now(), 'safeguarding', 'urgent');
+  UPDATE public.cc_tickets SET category = 'safeguarding', priority = 'urgent', assignee = NULL,
+         status = CASE WHEN status IN ('resolved','spam') AND merged_into IS NULL THEN 'open' ELSE status END,
+         resolved_at = CASE WHEN merged_into IS NULL THEN NULL ELSE resolved_at END,
+         close_reason = CASE WHEN merged_into IS NULL THEN NULL ELSE close_reason END,
+         first_responded_at = NULL, first_response_due = _d[1], resolve_due = _d[2]
+   WHERE id = _id;
+  UPDATE public.cc_conversations SET category = 'safeguarding' WHERE id = _t.conversation_id;
+  INSERT INTO public.cc_safeguarding_audit (actor, action, ticket, reason)
+  VALUES (auth.uid(), 'flag', _id, btrim(_reason));
+  PERFORM public.cc_ticket_event(_id, 'category', jsonb_build_object('from', _t.category, 'to', 'safeguarding',
+    'priority_from', _t.priority, 'assignee_from', _t.assignee));
+END $$;
+REVOKE ALL ON FUNCTION public.cc_ticket_flag_safeguarding(UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.cc_ticket_flag_safeguarding(UUID, TEXT) TO authenticated;

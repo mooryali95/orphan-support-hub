@@ -276,3 +276,20 @@ export const savedReplyText = (
   r: Pick<SavedReply, "body_ar" | "body_en">,
   locale: string,
 ): string => (locale === "en" && r.body_en ? r.body_en : r.body_ar);
+
+/** حدود سبب رفع التذكرة إلى طابور الحماية، تطابق cc_ticket_flag_safeguarding. */
+export const FLAG_REASON_MIN = 10;
+export const FLAG_REASON_MAX = 500;
+
+/**
+ * الرفع إلى الحماية باتجاه واحد ولكل من يرى التذكرة (حتى المشاهد)، فلا يبقى إفصاح
+ * عن أذى لطفل في طابور الدولة لأن من رآه لا يملك العمل عليه.
+ */
+export function canFlagSafeguarding(d: { category: string; merged_into: string | null }): boolean {
+  return d.category !== "safeguarding" && d.merged_into === null;
+}
+
+export function flagReasonOk(reason: string): boolean {
+  const n = reason.trim().length;
+  return n >= FLAG_REASON_MIN && n <= FLAG_REASON_MAX;
+}
