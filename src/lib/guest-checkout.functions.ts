@@ -340,6 +340,7 @@ export const getGuestReceipt = createServerFn({ method: "POST" })
 
 const CLAIM_MESSAGES: Record<string, string> = {
   invalid: "هذا الرابط غير صالح.",
+  refunded: "رُدّ مبلغ هذا الدعم كاملاً، فلا شيء يُربط بحسابك. شكراً لك.",
   used: "رُبط هذا الدعم بحسابٍ من قبل.",
   expired: "انتهت صلاحية هذا الرابط.",
   locked: "أُقفل هذا الرابط بعد محاولاتٍ كثيرة. تواصل معنا.",

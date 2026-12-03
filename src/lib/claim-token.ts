@@ -58,7 +58,14 @@ export function normalizeEmail(email: string | null | undefined): string | null 
 }
 
 export type ClaimVerdict =
-  "ok" | "email_unconfirmed" | "email_mismatch" | "used" | "expired" | "locked" | "not_paid";
+  | "ok"
+  | "email_unconfirmed"
+  | "email_mismatch"
+  | "used"
+  | "refunded"
+  | "expired"
+  | "locked"
+  | "not_paid";
 
 /**
  * حكم الربط كما تحكم القاعدة (claim_guest_support) — نسخةٌ خالصة يسأل بها
@@ -71,6 +78,7 @@ export function claimVerdict(input: {
   now?: Date;
 }): ClaimVerdict {
   const now = input.now ?? new Date();
+  if (input.support.status === "refunded") return "refunded";
   if (input.token.usedAt || input.support.status === "claimed") return "used";
   if (new Date(input.token.expiresAt).getTime() <= now.getTime()) return "expired";
   if (input.token.attempts >= CLAIM_MAX_ATTEMPTS) return "locked";

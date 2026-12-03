@@ -76,9 +76,15 @@ export const getCheckoutOptions = createServerFn({ method: "GET" })
       edge: edgeCountry(getRequest().headers),
     });
     const { publicClient } = await import("@/lib/protection.functions");
-    const res = await untypedRpc(publicClient()).rpc("public_checkout_options", {
-      _country: payer.code,
-    });
+    // بيئة الاختبار تقرأ طرق test من دالةٍ للخادم وحده؛ live تبقى على القراءة العامة.
+    const res =
+      env === "test"
+        ? await untypedRpc(
+            (await import("@/integrations/supabase/client.server")).supabaseAdmin,
+          ).rpc("server_checkout_options", { _country: payer.code, _env: "test" })
+        : await untypedRpc(publicClient()).rpc("public_checkout_options", {
+            _country: payer.code,
+          });
     const body = (res.data ?? {}) as { version?: number | null; methods?: RouteRow[] };
     const routes = res.error || !Array.isArray(body.methods) ? [] : body.methods;
     const out = resolveCheckoutOptions({
