@@ -247,7 +247,7 @@ export function TryJourneyRail({
                 s.state === "current"
                   ? "font-bold text-foreground"
                   : real
-                    ? "font-medium text-bridge-ink"
+                    ? "font-semibold text-bridge-ink"
                     : "text-muted-foreground",
               )}
             >
@@ -440,13 +440,13 @@ export function TryJourneyGuide({ variant = "bar" }: { variant?: "bar" | "hero" 
                       {i + 1}. {s.title}
                     </span>
                     {state === "done" && (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
                         <Check className="size-3.5" strokeWidth={2} aria-hidden="true" />
                         {c.stateDone}
                       </span>
                     )}
                     {state === "current" && (
-                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
                         {c.youAreHere}
                       </span>
                     )}

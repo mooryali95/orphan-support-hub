@@ -44,7 +44,7 @@ export function VisionTeaser() {
             <p className="inline-flex rounded-full bg-gold px-3 py-1 text-xs font-bold text-wine-deep">
               {c.tag}
             </p>
-            <h2 id="vision-teaser-h" className="mt-4 text-3xl font-extrabold md:text-4xl">
+            <h2 id="vision-teaser-h" className="mt-4 text-3xl font-bold md:text-4xl">
               {c.h}
             </h2>
             <p className="mt-3 max-w-xl leading-8 text-ivory/80">{c.lead}</p>

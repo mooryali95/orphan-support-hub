@@ -296,7 +296,7 @@ function TodayList() {
                 aria-hidden="true"
               />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">
+                <span className="block text-sm font-semibold">
                   {lang === "ar" ? TASK_LABELS[task.task] : t(`task_${task.task}`, lang)} —{" "}
                   <Name>{task.orphan}</Name>
                 </span>

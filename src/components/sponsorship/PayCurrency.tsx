@@ -179,7 +179,7 @@ export function PayCurrencyChoice({
   }
   return (
     <div className={className}>
-      <p id={labelId} className="text-sm font-medium">
+      <p id={labelId} className="text-sm font-semibold">
         {c.label}
       </p>
       <div

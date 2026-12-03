@@ -75,9 +75,7 @@ export function TryRoleHeader({
         <p className="eyebrow">
           {t.eyebrow} · {role}
         </p>
-        <h1 className="mt-2 text-2xl leading-[1.4] font-bold sm:mt-3 sm:text-4xl sm:leading-[1.3]">
-          {title}
-        </h1>
+        <h1 className="text-h1 mt-2 font-bold sm:mt-3">{title}</h1>
         <p className="mt-1 max-w-2xl text-sm leading-7 text-muted-foreground sm:mt-2 sm:text-base sm:leading-8">
           {lead}
         </p>

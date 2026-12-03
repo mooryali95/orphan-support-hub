@@ -200,7 +200,7 @@ function TryImpact() {
           onClose={() => void navigate({ to: "/try/impact", search: {}, replace: true })}
         />
       )}
-      <h1 className="text-4xl leading-[1.3] font-bold md:text-5xl">{c.title}</h1>
+      <h1 className="text-h1 font-bold">{c.title}</h1>
       <p className="mt-3 text-base leading-8 text-muted-foreground">{c.lead}</p>
       {/* one page-level sample banner: every section here is sample, so no chip repeats per panel */}
       <p

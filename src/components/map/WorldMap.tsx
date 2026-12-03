@@ -1438,7 +1438,7 @@ export function WorldMap({
                   tabIndex={-1}
                   onClick={() => pickRegion(r.id)}
                   style={{ left: x, top: y, ["--i" as string]: i }}
-                  className="map-label pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-card/90 px-2.5 py-1 text-xs font-medium whitespace-nowrap shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_4px_12px_-4px_rgb(0_0_0/0.2)] backdrop-blur transition-[scale] duration-150 hover:scale-105"
+                  className="map-label pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-card/90 px-2.5 py-1 text-xs font-semibold whitespace-nowrap shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_4px_12px_-4px_rgb(0_0_0/0.2)] backdrop-blur transition-[scale] duration-150 hover:scale-105"
                 >
                   {r.n}{" "}
                   <span className="tabular-nums text-primary">
@@ -1649,14 +1649,14 @@ export function WorldMap({
                 </div>
               )}
               {source === "demo" && (
-                <span className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-accent-foreground">
+                <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
                   {c$.demo}
                 </span>
               )}
               {source === "unavailable" && !net && (
                 <span
                   role="status"
-                  className="rounded-full bg-card/85 px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur"
+                  className="rounded-full bg-card/85 px-3 py-1 text-xs font-semibold text-muted-foreground shadow-sm backdrop-blur"
                 >
                   {c$.unavailable}
                 </span>
@@ -1816,7 +1816,7 @@ export function WorldMap({
                   <h2
                     ref={cardTitle}
                     tabIndex={-1}
-                    className="map-title mt-1 text-2xl font-extrabold outline-none"
+                    className="map-title mt-1 text-2xl font-bold outline-none"
                   >
                     {region ? region.n : country.n}
                   </h2>
@@ -1911,7 +1911,7 @@ export function WorldMap({
                       <p className={cn("flex items-baseline gap-2", compact ? "mt-1" : "mt-4")}>
                         <span
                           className={cn(
-                            "font-extrabold text-primary",
+                            "font-bold text-primary",
                             compact ? "text-3xl" : "text-5xl",
                           )}
                         >

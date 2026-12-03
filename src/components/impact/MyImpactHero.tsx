@@ -274,7 +274,7 @@ export function MyImpactHero({
               x={CX}
               y={CY + 47}
               textAnchor="middle"
-              className="text-[13px] font-bold"
+              className="text-caption font-bold"
               style={{
                 fill: "var(--foreground)",
                 stroke: "var(--card)",
@@ -332,11 +332,11 @@ export function MyImpactHero({
                     y={p.y + 3}
                     textAnchor="middle"
                     direction="ltr"
-                    className="font-display text-[17px] font-bold tabular-nums"
+                    className="font-display text-title font-bold tabular-nums"
                     style={{ fill: "var(--foreground)" }}
                   >
                     {Math.round(k.share * 100)}
-                    <tspan className="text-[10px] font-normal" dx={1}>
+                    <tspan className="text-caption font-normal" dx={1}>
                       %
                     </tspan>
                   </text>
@@ -344,7 +344,7 @@ export function MyImpactHero({
                     x={p.x}
                     y={nameY}
                     textAnchor="middle"
-                    className="text-[14px] font-bold"
+                    className="text-small font-bold"
                     style={{
                       fill: "var(--foreground)",
                       stroke: "var(--card)",
@@ -359,7 +359,7 @@ export function MyImpactHero({
                     x={p.x}
                     y={nameY + 15}
                     textAnchor="middle"
-                    className="text-[11.5px]"
+                    className="text-caption"
                     style={{
                       fill: "var(--muted-foreground)",
                       stroke: "var(--card)",

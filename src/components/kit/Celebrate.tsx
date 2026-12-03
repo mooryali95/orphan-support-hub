@@ -125,7 +125,7 @@ export function CelebrateOverlay({
           ref={btn}
           type="button"
           onClick={onClose}
-          className="celebrate-text mt-6 inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-6 font-medium text-primary-foreground outline-none transition-[scale] duration-(--dur-1) ease-(--ease-out) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.97]"
+          className="celebrate-text mt-6 inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-6 font-semibold text-primary-foreground outline-none transition-[scale] duration-(--dur-1) ease-(--ease-out) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.97]"
         >
           {action}
         </button>

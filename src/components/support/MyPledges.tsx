@@ -91,7 +91,7 @@ export function MyPledges() {
           {pledges.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
               <span>
-                <span className="font-medium">
+                <span className="font-semibold">
                   {p.target ? <bdi>{p.target}</bdi> : c.targets[p.target_type]}
                 </span>
                 <span className="ms-2 text-xs text-muted-foreground">
@@ -101,7 +101,7 @@ export function MyPledges() {
                 {/* رقم المرجع نفسه الذي ظهر في شاشة التأكيد */}
                 <span
                   dir="ltr"
-                  className="ms-2 font-mono text-[11px] tracking-wider text-muted-foreground"
+                  className="ms-2 font-mono text-caption tracking-wider text-muted-foreground"
                 >
                   {p.id.slice(0, 8).toUpperCase()}
                 </span>

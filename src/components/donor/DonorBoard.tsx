@@ -219,7 +219,7 @@ export function DonorBoard({
                 key={p.id}
                 className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm"
               >
-                <span className="font-medium">{labels.kind[p.kind] ?? p.kind}</span>
+                <span className="font-semibold">{labels.kind[p.kind] ?? p.kind}</span>
                 <span className="text-muted-foreground">
                   {p.target ?? c.noTarget} ({labels.target[p.target_type] ?? p.target_type})
                 </span>

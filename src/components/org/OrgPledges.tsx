@@ -71,7 +71,7 @@ export function OrgPledges({ orgId }: { orgId: string }) {
                 {formatDate(p.created_at, locale)}
               </span>
             </span>
-            <span className="font-medium tabular-nums">{formatMoney(p.amount, p.currency)}</span>
+            <span className="font-semibold tabular-nums">{formatMoney(p.amount, p.currency)}</span>
             <span className="text-xs text-muted-foreground">{stageLabel(p)}</span>
           </li>
         ))}

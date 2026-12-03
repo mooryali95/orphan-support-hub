@@ -213,13 +213,13 @@ function Tile({ u, onOpen }: { u: ChildUpdate; onOpen: () => void }) {
           <span />
         )}
         {u.kind === "video" && u.duration_seconds ? (
-          <span className="rounded-full bg-black/80 px-2 py-0.5 font-medium text-white">
+          <span className="rounded-full bg-black/80 px-2 py-0.5 font-semibold text-white">
             {clock(u.duration_seconds)}
           </span>
         ) : null}
       </span>
       <span className="absolute inset-x-0 bottom-0 p-2.5 text-white">
-        <span className="line-clamp-2 text-xs leading-5 font-medium">
+        <span className="line-clamp-2 text-xs leading-5 font-semibold">
           <bdi dir="auto">{caption}</bdi>
         </span>
       </span>

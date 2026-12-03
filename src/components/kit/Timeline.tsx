@@ -32,7 +32,7 @@ export function Timeline({ items, className }: { items: TimelineItem[]; classNam
           >
             <it.icon className="size-3.5" />
           </span>
-          <p className="text-sm font-medium">{it.title}</p>
+          <p className="text-sm font-semibold">{it.title}</p>
           <p className="text-xs text-muted-foreground">{formatDate(it.at)}</p>
           {it.text && <p className="mt-1 text-sm text-muted-foreground">{it.text}</p>}
         </li>

@@ -179,7 +179,7 @@ function Receipt() {
               </span>
               <div className="flex-1">
                 <p className="text-xs text-gold-soft">{c.org}</p>
-                <h1 className="text-xl font-extrabold">{c.title}</h1>
+                <h1 className="text-xl font-bold">{c.title}</h1>
                 <p className="text-xs text-ivory/70">{c.brand}</p>
               </div>
             </header>
@@ -259,7 +259,7 @@ function Receipt() {
                   <h2 id="receipt-fp" className="text-xs font-semibold text-muted-foreground">
                     {c.fingerprint}
                   </h2>
-                  <p dir="ltr" className="mt-1 font-mono text-[11px] break-all text-primary">
+                  <p dir="ltr" className="mt-1 font-mono text-caption break-all text-primary">
                     {fp || "…"}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">{c.fpNote}</p>

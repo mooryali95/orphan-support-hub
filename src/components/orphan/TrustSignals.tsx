@@ -174,7 +174,7 @@ export function CompletenessLine({
   return (
     <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 text-xs", className)}>
       <ProfileDots filled={filled} size="md" />
-      <span className="tabular-nums font-medium">
+      <span className="tabular-nums font-semibold">
         {t.profileShort(filled, PROFILE_SECTIONS_TOTAL)}
       </span>
       {missing.length === 0 ? (

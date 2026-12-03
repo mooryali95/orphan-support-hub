@@ -54,10 +54,10 @@ export function AskView({
   return (
     <div className="grid gap-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-14">
       <aside className="min-w-0">
-        <p className="mb-3 text-sm font-medium text-primary">{c.eyebrow}</p>
-        <h1 className="text-3xl leading-relaxed font-semibold">{c.title}</h1>
+        <p className="mb-3 text-sm font-semibold text-primary">{c.eyebrow}</p>
+        <h1 className="text-h1 leading-relaxed font-semibold">{c.title}</h1>
         {badge}
-        <label htmlFor="assistant-file" className="mt-6 mb-2 block text-sm font-medium">
+        <label htmlFor="assistant-file" className="mt-6 mb-2 block text-sm font-semibold">
           {c.topic}
         </label>
         <Suspense

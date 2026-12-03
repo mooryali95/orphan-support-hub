@@ -66,7 +66,7 @@ export function MuralImage({
         <BrandHalo className="-end-[18%] -bottom-[55%] h-[190%] text-[color:var(--bridge-bright)] opacity-25" />
         <span
           aria-hidden="true"
-          className="relative font-display text-[clamp(2.5rem,6vw,4rem)] leading-none font-bold text-[color:var(--bridge-bright)]"
+          className="relative font-display text-display font-bold text-[color:var(--bridge-bright)]"
         >
           {displayName.trim().charAt(0)}
         </span>

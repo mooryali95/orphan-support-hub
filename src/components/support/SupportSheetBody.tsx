@@ -120,7 +120,7 @@ export function SupportSheetBody({
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       {lead}
       <fieldset className="min-w-0">
-        <legend className="mb-1.5 text-xs font-medium text-muted-foreground">{t.whom}</legend>
+        <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">{t.whom}</legend>
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
           {targets.map((x) => (
             <button
@@ -153,7 +153,7 @@ export function SupportSheetBody({
           <PayCurrencyChoice options={payList} value={currency} onChange={onCurrency} />
 
           <fieldset className="min-w-0">
-            <legend className="mb-1.5 text-xs font-medium text-muted-foreground">
+            <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">
               {t.amount}
               {amountLegend}
             </legend>

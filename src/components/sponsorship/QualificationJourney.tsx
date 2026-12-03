@@ -265,7 +265,7 @@ export function QualificationJourney({
                         <span
                           className={cn(
                             "block text-sm",
-                            done || now ? "font-medium" : "text-muted-foreground",
+                            done || now ? "font-semibold" : "text-muted-foreground",
                           )}
                         >
                           <span className="tabular-nums text-muted-foreground">{u.ordinal}.</span>{" "}
@@ -298,7 +298,7 @@ export function QualificationJourney({
               const passed = g.latest >= CORE_TRAIT_THRESHOLD;
               return (
                 <li key={g.dimension} className="flex items-center justify-between gap-3 py-2.5">
-                  <span className="text-sm font-medium">{g.dimension}</span>
+                  <span className="text-sm font-semibold">{g.dimension}</span>
                   <span
                     className={cn(
                       "inline-flex items-center gap-1 text-xs font-semibold",

@@ -219,7 +219,7 @@ function CyclePage() {
     <div className="mx-auto max-w-5xl">
       <header className="try-rise text-center">
         <p className="eyebrow">{t.eyebrow}</p>
-        <h1 className="mt-4 text-4xl leading-[1.3] font-bold md:text-5xl">{t.title}</h1>
+        <h1 className="text-display mt-4 font-bold">{t.title}</h1>
         <p className="mx-auto mt-4 max-w-2xl text-base leading-8 text-muted-foreground">{t.lead}</p>
       </header>
 
@@ -609,7 +609,7 @@ function Stage({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block text-sm">
-      <span className="mb-1.5 block font-medium">{label}</span>
+      <span className="mb-1.5 block font-semibold">{label}</span>
       {children}
     </label>
   );

@@ -39,7 +39,7 @@ export function SupportPicks() {
   return (
     <section aria-labelledby="picks" className="mx-auto max-w-6xl px-4 pt-10 pb-6">
       <p className="text-sm font-bold text-bridge-ink">{c.eyebrow}</p>
-      <h1 id="picks" className="mt-1 text-3xl font-bold">
+      <h1 id="picks" className="text-h1 mt-1 font-bold">
         {c.title}
       </h1>
       <p className="mt-2 max-w-2xl text-muted-foreground">{c.text}</p>

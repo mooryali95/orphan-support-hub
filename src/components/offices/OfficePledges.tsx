@@ -116,7 +116,7 @@ function Row({ p, officeId, canWrite }: { p: OpenPledge; officeId: string; canWr
   return (
     <li className="grid gap-3 p-4 md:grid-cols-[1fr_auto] md:items-center">
       <div>
-        <p className="font-medium">
+        <p className="font-semibold">
           {p.target ?? labels.target[p.target_type]}{" "}
           <span className="text-xs text-muted-foreground">
             · {labels.kind[p.kind]} · {labels.target[p.target_type]}

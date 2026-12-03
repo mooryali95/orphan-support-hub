@@ -291,7 +291,7 @@ export function Conflicts({
                       <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
                         <div className="min-w-0">
                           <dt className="text-xs text-muted-foreground">{c.current}</dt>
-                          <dd className="font-medium [overflow-wrap:anywhere]">
+                          <dd className="font-semibold [overflow-wrap:anywhere]">
                             <V v={d.current} />
                           </dd>
                         </div>

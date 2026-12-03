@@ -40,10 +40,10 @@ const mark = readFileSync("public/favicon.svg", "utf8")
   .replace(/^<svg[^>]*>/, "")
   .replace(/<\/svg>\s*$/, "")
   .replace(/fill="#[0-9A-Fa-f]{6}"/g, 'fill="#FFFFFF"');
-const html = `<html><head><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&display=block" rel="stylesheet"></head>
+const html = `<html><head><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@700&display=block" rel="stylesheet"></head>
 <body style="margin:0;background:transparent;display:flex;align-items:center;gap:14px;height:100vh;padding:0 12px;direction:rtl">
 <svg viewBox="-102 -102 220 204" style="height:64px">${mark}</svg>
-<span style="font-family:Amiri;font-weight:700;font-size:46px;color:#fff;line-height:1;white-space:nowrap">${name}</span></body></html>`;
+<span style="font-family:'IBM Plex Sans Arabic';font-weight:700;font-size:46px;color:#fff;line-height:1;white-space:nowrap">${name}</span></body></html>`;
 if (chromium) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 420, height: 90 } });

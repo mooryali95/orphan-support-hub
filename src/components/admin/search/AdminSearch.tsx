@@ -122,7 +122,7 @@ export function AdminSearch({
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">{label.field}</span>
-        <kbd className="border-border bg-secondary hidden rounded-md border px-1.5 py-0.5 font-mono text-[11px] sm:inline">
+        <kbd className="border-border bg-secondary hidden rounded-md border px-1.5 py-0.5 font-mono text-caption sm:inline">
           <bdi dir="ltr">{mac ? "⌘K" : "Ctrl K"}</bdi>
         </kbd>
       </button>
@@ -226,7 +226,7 @@ function Panel({ onPick, scope }: { onPick: (hit: SearchHit) => void; scope: Sea
           <ul id={listId} role="listbox" aria-label={label.title}>
             {groups.map((g) => (
               <li key={g.kind} role="presentation" className="mb-2 last:mb-0">
-                <p className="text-muted-foreground px-3 pt-2 pb-1 text-[11px] font-bold">
+                <p className="text-muted-foreground px-3 pt-2 pb-1 text-caption font-bold">
                   {t.groups[g.kind]}
                 </p>
                 <ul role="presentation">

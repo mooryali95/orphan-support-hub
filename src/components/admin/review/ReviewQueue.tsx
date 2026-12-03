@@ -247,11 +247,11 @@ export function ReviewQueue({ country }: { country: string | null }) {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-muted-foreground text-xs">
-                      <th scope="col" className="p-2 text-start font-medium" />
-                      <th scope="col" className="p-2 text-start font-medium">
+                      <th scope="col" className="p-2 text-start font-semibold" />
+                      <th scope="col" className="p-2 text-start font-semibold">
                         {t.before}
                       </th>
-                      <th scope="col" className="p-2 text-start font-medium">
+                      <th scope="col" className="p-2 text-start font-semibold">
                         {t.after}
                       </th>
                     </tr>
@@ -259,7 +259,7 @@ export function ReviewQueue({ country }: { country: string | null }) {
                   <tbody className="divide-border divide-y">
                     {compareRows(open).map((r) => (
                       <tr key={r.key} data-changed={r.changed ? "" : undefined}>
-                        <th scope="row" className="p-2 text-start font-medium">
+                        <th scope="row" className="p-2 text-start font-semibold">
                           {t[r.key]}
                         </th>
                         <td className="p-2">
@@ -274,7 +274,7 @@ export function ReviewQueue({ country }: { country: string | null }) {
                 </table>
                 {canSettle(open) ? (
                   <label className="block space-y-1">
-                    <span className="text-sm font-medium">{t.reason}</span>
+                    <span className="text-sm font-semibold">{t.reason}</span>
                     <Textarea
                       value={reason}
                       maxLength={REASON_MAX}

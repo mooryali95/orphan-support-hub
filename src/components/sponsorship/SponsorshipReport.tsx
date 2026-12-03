@@ -165,7 +165,7 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
         <KahataynMark className="h-14 w-auto shrink-0" />
       </header>
 
-      <h1 className="mt-8 text-2xl font-extrabold">{c.title(year)}</h1>
+      <h1 className="text-h1 mt-8 font-bold">{c.title(year)}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         {c.sponsorshipOf} <Name>{l.orphan.display_name}</Name> ·{" "}
         {isDemoCode(l.orphan.code) ? (
@@ -185,7 +185,7 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
           [demo ? c.deliveredSample : c.delivered, String(delivered)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-border p-4">
-            <p className="text-xl font-extrabold tabular-nums text-primary">{value}</p>
+            <p className="text-xl font-bold tabular-nums text-primary">{value}</p>
             <p className="mt-1 text-xs text-muted-foreground">{label}</p>
           </div>
         ))}
@@ -195,10 +195,10 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-border text-xs text-muted-foreground">
-              <th className="py-2 text-start font-medium">{c.month}</th>
-              <th className="py-2 text-start font-medium">{c.paid}</th>
-              <th className="py-2 text-start font-medium">{c.status}</th>
-              <th className="py-2 text-start font-medium">{c.receipt}</th>
+              <th className="py-2 text-start font-semibold">{c.month}</th>
+              <th className="py-2 text-start font-semibold">{c.paid}</th>
+              <th className="py-2 text-start font-semibold">{c.status}</th>
+              <th className="py-2 text-start font-semibold">{c.receipt}</th>
             </tr>
           </thead>
           <tbody>

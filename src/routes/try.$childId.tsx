@@ -445,7 +445,7 @@ function TryChildPage({ data }: { data: TryChild }) {
                   <button
                     type="button"
                     onClick={() => setAmount(String(presets.gap))}
-                    className="inline-flex min-h-11 items-center rounded-md border border-bridge px-4 text-sm font-medium text-bridge-ink hover:bg-bridge/10"
+                    className="inline-flex min-h-11 items-center rounded-md border border-bridge px-4 text-sm font-semibold text-bridge-ink hover:bg-bridge/10"
                   >
                     {c.fullRest}
                   </button>
@@ -469,7 +469,7 @@ function TryChildPage({ data }: { data: TryChild }) {
                     "mt-4 flex items-center gap-2 rounded-xl px-3 py-2 text-sm leading-7",
                     completes
                       ? "bg-primary/10 font-bold text-primary"
-                      : "bg-bridge/8 font-medium text-bridge-ink",
+                      : "bg-bridge/8 font-semibold text-bridge-ink",
                   )}
                 >
                   <span
@@ -551,7 +551,7 @@ function TryChildPage({ data }: { data: TryChild }) {
         )}
         <Link
           to="/try"
-          className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+          className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
         >
           {c.another}
         </Link>

@@ -60,8 +60,8 @@ import { buildArchitecture } from "./architecture.js";
 import { createEmblem } from "./mark3d.js";
 import { createSound } from "./sound.js";
 
-const DISPLAY = "Amiri",
-  BODY = "Readex Pro";
+const DISPLAY = "IBM Plex Sans Arabic",
+  BODY = "IBM Plex Sans Arabic";
 
 export function mountHall(
   root,

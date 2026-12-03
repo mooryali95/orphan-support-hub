@@ -343,7 +343,7 @@ export function FieldKit({ officeId }: { officeId: string }) {
               key={i.id}
               className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm"
             >
-              <span className="font-medium">{i.title}</span>
+              <span className="font-semibold">{i.title}</span>
               <span className="flex flex-wrap items-center gap-2">
                 <StateChip
                   tone={i.status === "conflict" || i.status === "failed" ? "danger" : "neutral"}

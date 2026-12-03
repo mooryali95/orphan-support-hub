@@ -200,7 +200,7 @@ export function AccessGate({
       <form onSubmit={onSubmit} className="mt-5 max-w-2xl">
         {(catalog?.packages ?? []).length > 0 && (
           <fieldset className="mb-5">
-            <legend className="text-sm font-medium">{t.whatSee}</legend>
+            <legend className="text-sm font-semibold">{t.whatSee}</legend>
             <p className="text-xs text-muted-foreground">{t.pickPkg}</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {catalog!.packages.map((p) => (

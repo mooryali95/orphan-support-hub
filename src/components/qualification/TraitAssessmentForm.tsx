@@ -131,7 +131,7 @@ export function TraitAssessmentForm({
           }}
         >
           <fieldset>
-            <legend className="text-xs font-medium">مرحلة القياس</legend>
+            <legend className="text-xs font-semibold">مرحلة القياس</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {PHASES.map((p) => (
                 <label key={p.value} className="flex items-center gap-1.5 text-xs">
@@ -190,7 +190,7 @@ export function TraitAssessmentForm({
           <p
             role="status"
             className={cn(
-              "mt-4 text-sm font-medium",
+              "mt-4 text-sm font-semibold",
               balanced ? "text-shore-thrive" : "text-bridge-ink",
             )}
           >
@@ -237,7 +237,7 @@ function CardStep({
         {index + 1} من {count}
       </p>
       <p className="mt-1 text-lg font-bold">{trait.name}</p>
-      <p className="mt-3 text-4xl font-extrabold tabular-nums text-primary">{value}</p>
+      <p className="mt-3 text-4xl font-bold tabular-nums text-primary">{value}</p>
       <p className="text-xs text-muted-foreground">المتبقّي من المئة: {remaining}</p>
       <div className="mt-4 grid grid-cols-4 gap-2">
         {[-10, -5, 5, 10].map((d) => (

@@ -222,7 +222,7 @@ export function NotificationPrefsBoard({
                   return (
                     <li key={item.kind} className="flex items-start justify-between gap-4 py-4">
                       <div>
-                        <Label htmlFor={`k-${item.kind}`} className="font-medium">
+                        <Label htmlFor={`k-${item.kind}`} className="font-semibold">
                           {label.label}
                         </Label>
                         <p className="mt-1 text-xs leading-6 text-muted-foreground">{label.hint}</p>

@@ -328,7 +328,7 @@ export function MyChildrenNow({
                         <span
                           aria-hidden="true"
                           className={cn(
-                            "mt-1 block truncate text-[11px] leading-4",
+                            "mt-1 block truncate text-caption leading-4",
                             k < reached ? "font-bold text-foreground" : "text-muted-foreground",
                           )}
                         >
@@ -423,7 +423,7 @@ export function MyChildrenNow({
                       {c.state[r.reached as 1 | 2 | 3]}
                       {r.receipt && (
                         <span
-                          className="rounded bg-secondary px-1.5 max-w-48 truncate font-mono text-[11px]"
+                          className="rounded bg-secondary px-1.5 max-w-48 truncate tabular-nums text-caption"
                           dir="ltr"
                         >
                           {c.receipt} {displayCode(r.receipt, locale, "receipt")}

@@ -191,7 +191,7 @@ function EnrollmentBoard({
                 key={role}
                 className="flex flex-wrap items-center gap-2 border-b border-border/60 py-2 last:border-0"
               >
-                <span className="w-16 text-sm font-medium">{ENROLLMENT_ROLE_LABELS[role]}</span>
+                <span className="w-16 text-sm font-semibold">{ENROLLMENT_ROLE_LABELS[role]}</span>
                 {held ? (
                   <>
                     <span className="text-sm text-muted-foreground">

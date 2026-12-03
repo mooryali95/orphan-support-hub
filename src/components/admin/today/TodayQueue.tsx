@@ -231,7 +231,7 @@ export function TodayQueue({
           {/* بوّابة الدولة لا عنوانَ ثانياً فوقها، فاليوم فيها h2 (ترتيب العناوين) */}
           <Heading id="today-title" className="font-display text-xl font-bold">
             {t.title}
-            <span className="text-muted-foreground ms-2 text-sm font-medium tabular-nums">
+            <span className="text-muted-foreground ms-2 text-sm font-semibold tabular-nums">
               {t.items(total)}
             </span>
           </Heading>
@@ -395,7 +395,9 @@ export function TodayQueue({
                   <Users className="text-muted-foreground size-4 self-center" aria-hidden="true" />
                 )}
                 {t.groups[g]}
-                <span className="text-muted-foreground font-medium tabular-nums">{totals[g]}</span>
+                <span className="text-muted-foreground font-semibold tabular-nums">
+                  {totals[g]}
+                </span>
               </GroupHeading>
               <p className="text-muted-foreground mt-0.5 text-xs leading-6">{t.groupHint[g]}</p>
               <ul id={`today-list-${g}`} aria-label={t.groups[g]} className="mt-2 space-y-2">

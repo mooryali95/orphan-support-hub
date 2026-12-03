@@ -128,7 +128,7 @@ export function CountriesPanel({ shared, unlinked }: { shared: Shared; unlinked:
           ] as const
         ).map(([n, label]) => (
           <div key={label} className={cn(CARD, "px-4 py-3")}>
-            <dd className="text-2xl font-extrabold tabular-nums text-primary">{n ?? c.none}</dd>
+            <dd className="text-2xl font-bold tabular-nums text-primary">{n ?? c.none}</dd>
             <dt className="text-xs text-muted-foreground">{label}</dt>
           </div>
         ))}

@@ -237,7 +237,7 @@ function Accounts() {
   ] as const;
   return (
     <section className="mt-12" aria-labelledby="accounts-h">
-      <h2 id="accounts-h" className="text-center text-2xl font-extrabold text-primary">
+      <h2 id="accounts-h" className="text-center text-2xl font-bold text-primary">
         {c.accountsH}
       </h2>
       <p className="mx-auto mt-1 max-w-xl text-center text-sm text-muted-foreground">
@@ -280,7 +280,7 @@ function Routes() {
   return (
     <section className="rounded-3xl border border-border bg-card p-6" aria-labelledby="routes-h">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="routes-h" className="text-xl font-extrabold text-primary">
+        <h2 id="routes-h" className="text-xl font-bold text-primary">
           {c.routeH}
         </h2>
         <div role="tablist" className="flex rounded-full bg-primary/5 p-1">
@@ -347,7 +347,7 @@ function Simulator() {
       className="rounded-3xl bg-[linear-gradient(160deg,#5b1626,var(--color-wine-deep))] p-6 text-ivory"
       aria-labelledby="sim-h"
     >
-      <h2 id="sim-h" className="text-xl font-extrabold">
+      <h2 id="sim-h" className="text-xl font-bold">
         {c.simH}
       </h2>
       <p className="text-xs text-gold-soft">{c.simLead}</p>
@@ -476,7 +476,7 @@ function Stations() {
     s === "live" ? c.live : s === "waiting" ? c.waiting : c.next;
   return (
     <section className="mt-14" aria-labelledby="stations-h">
-      <h2 id="stations-h" className="text-center text-2xl font-extrabold text-primary">
+      <h2 id="stations-h" className="text-center text-2xl font-bold text-primary">
         {c.stationsH}
       </h2>
       <ol className="relative mx-auto mt-8 max-w-3xl">
@@ -528,7 +528,7 @@ function Guards() {
   const icons = [Fingerprint, ShieldCheck, FileCheck2, FileCheck2, HandCoins, RefreshCcw];
   return (
     <section className="mt-14" aria-labelledby="guards-h">
-      <h2 id="guards-h" className="text-center text-2xl font-extrabold text-primary">
+      <h2 id="guards-h" className="text-center text-2xl font-bold text-primary">
         {c.guardsH}
       </h2>
       <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

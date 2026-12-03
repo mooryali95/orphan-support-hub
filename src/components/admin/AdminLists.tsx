@@ -153,7 +153,7 @@ export function AdminOrphansList({ currency }: { currency: string }) {
           const gap = num(r["gap"]);
           return [
             <div key="n">
-              <p className="font-medium">{str(r["name"])}</p>
+              <p className="font-semibold">{str(r["name"])}</p>
               <p className="text-muted-foreground text-xs">
                 {str(r["code"])}
                 {r["city"] ? ` — ${str(r["city"])}` : ""}
@@ -186,7 +186,7 @@ export function AdminSponsorsList({ currency }: { currency: string }) {
         empty={paged.loading ? "يُحمَّل…" : "لا يوجد كفلاء بعد."}
         rows={paged.rows.map((r) => [
           <div key="s">
-            <p className="font-medium">{str(r["name"]) || "—"}</p>
+            <p className="font-semibold">{str(r["name"]) || "—"}</p>
             <p className="text-muted-foreground text-xs" dir="ltr">
               {str(r["email"]) || "—"}
             </p>

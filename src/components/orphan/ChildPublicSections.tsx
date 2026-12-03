@@ -32,7 +32,7 @@ export function ChildPublicHeader({
     <div className={className}>
       {code && <p className="text-xs tabular-nums text-muted-foreground">{code}</p>}
       <div className={cn("flex flex-wrap items-center gap-3", code && "mt-2")}>
-        <h1 className="text-[1.75rem] leading-tight font-extrabold md:text-[2.25rem]">{name}</h1>
+        <h1 className="text-h1 font-bold">{name}</h1>
         {badges}
       </div>
       <div className="mt-2">

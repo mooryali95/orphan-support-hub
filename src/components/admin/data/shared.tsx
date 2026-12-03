@@ -134,7 +134,7 @@ export function Field({
         <p
           id={`${htmlFor}-msg`}
           role="alert"
-          className="mt-1.5 text-xs font-medium text-destructive"
+          className="mt-1.5 text-xs font-semibold text-destructive"
         >
           {error}
         </p>
@@ -188,7 +188,7 @@ export function Pill({ tone, children }: { tone: "wine" | "gold" | "quiet"; chil
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
         tone === "wine" && "bg-primary/10 text-primary",
         tone === "gold" && "bg-bridge/15 text-bridge-ink",
         tone === "quiet" && "bg-secondary text-muted-foreground",

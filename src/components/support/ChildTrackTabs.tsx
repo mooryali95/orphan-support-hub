@@ -42,7 +42,7 @@ export function ChildTrackTabs({
           data-kind={key}
           onClick={() => onChange(key)}
           className={cn(
-            "min-h-11 rounded-xl px-2 py-2 text-sm font-medium transition-colors",
+            "min-h-11 rounded-xl px-2 py-2 text-sm font-semibold transition-colors",
             value === key
               ? "bg-primary text-primary-foreground"
               : "text-muted-foreground hover:text-foreground",

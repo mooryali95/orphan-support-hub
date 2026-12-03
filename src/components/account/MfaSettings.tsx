@@ -112,7 +112,7 @@ export function MfaRequiredNotice() {
         <Link
           to="/account"
           hash="security"
-          className="text-primary mt-2 inline-block font-medium underline"
+          className="text-primary mt-2 inline-block font-semibold underline"
         >
           {c.noticeLink}
         </Link>
@@ -193,7 +193,7 @@ export function MfaSettings() {
             <ShieldCheck className="size-3.5" aria-hidden="true" />
             {c.badge}
           </span>
-          <p className="text-sm font-medium">{c.on}</p>
+          <p className="text-sm font-semibold">{c.on}</p>
         </div>
       )}
       {state.kind === "off" && (
@@ -242,7 +242,7 @@ export function MfaSettings() {
           ) : (
             <p className="text-muted-foreground text-sm leading-7">{c.verifyIntro}</p>
           )}
-          <label className="mt-4 block text-sm font-medium" htmlFor="mfa-settings-code">
+          <label className="mt-4 block text-sm font-semibold" htmlFor="mfa-settings-code">
             {c.code}
           </label>
           <Input

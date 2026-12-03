@@ -84,7 +84,7 @@ export function TodayTiles({
             {demo && (
               <span
                 data-tile-sample
-                className="bg-bridge/15 text-bridge-ink absolute end-3 top-3 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
+                className="bg-bridge/15 text-bridge-ink absolute end-3 top-3 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-bold"
               >
                 <FlaskConical className="size-3" aria-hidden="true" />
                 {t.tiles.sample}
@@ -94,10 +94,10 @@ export function TodayTiles({
               overview.isPending ? (
                 <Skeleton className="h-8 w-14" aria-hidden="true" />
               ) : (
-                <span className="text-muted-foreground text-2xl font-extrabold">—</span>
+                <span className="text-muted-foreground text-2xl font-bold">—</span>
               )
             ) : (
-              <span className="text-foreground inline-flex items-center gap-2 text-2xl leading-8 font-extrabold tabular-nums">
+              <span className="text-foreground inline-flex items-center gap-2 text-2xl leading-8 font-bold tabular-nums">
                 {/* لونٌ في نقطةٍ صغيرة لا في الرقم: الرقم محايد فلا يُقرأ الأحمر إنذاراً */}
                 <span
                   data-tile-dot

@@ -135,7 +135,7 @@ export function FilterBar({
             ] as const
           ).map(([k, label]) => (
             <span key={k} className="inline-flex items-center gap-1">
-              <kbd dir="ltr" className="rounded border border-border px-1 font-mono text-[11px]">
+              <kbd dir="ltr" className="rounded border border-border px-1 font-mono text-caption">
                 {k}
               </kbd>
               {label}
@@ -201,7 +201,7 @@ function Shown({ v }: { v: FieldValue | undefined }) {
   return t === "·" ? (
     <span className="text-muted-foreground">·</span>
   ) : (
-    <bdi dir="auto" className="font-medium [overflow-wrap:anywhere]">
+    <bdi dir="auto" className="font-semibold [overflow-wrap:anywhere]">
       {t}
     </bdi>
   );
@@ -399,7 +399,7 @@ function ChildFileBody({ id, onClose }: { id: string; onClose: () => void }) {
         <SheetDescription className="text-xs leading-5">
           {file ? (
             <>
-              <bdi dir="ltr" className="font-medium tabular-nums text-foreground">
+              <bdi dir="ltr" className="font-semibold tabular-nums text-foreground">
                 <DemoCode code={file.code} />
               </bdi>
               {file.trust && (

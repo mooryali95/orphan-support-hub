@@ -64,7 +64,7 @@ export function ShareTrend({ weeks }: { weeks: WeekRow[] }) {
       <div className="flex gap-2 pt-6">
         <div
           aria-hidden="true"
-          className="text-muted-foreground relative h-32 w-9 shrink-0 text-[0.6875rem] tabular-nums"
+          className="text-muted-foreground relative h-32 w-9 shrink-0 text-caption tabular-nums"
         >
           {GRID.map((g) => (
             <span
@@ -162,7 +162,7 @@ export function ShareTrend({ weeks }: { weeks: WeekRow[] }) {
       </div>
       <div
         aria-hidden="true"
-        className="text-muted-foreground flex justify-between ps-11 text-[0.6875rem]"
+        className="text-muted-foreground flex justify-between ps-11 text-caption"
       >
         <span>{formatDate(weeks[0]!.week, locale)}</span>
         <span>{formatDate(weeks[n - 1]!.week, locale)}</span>

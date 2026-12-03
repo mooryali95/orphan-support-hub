@@ -43,7 +43,7 @@ export function StatTile({
       {loading ? (
         <Skeleton className="h-9 w-20" aria-hidden="true" />
       ) : (
-        <p className={cn("text-[1.75rem] leading-9 font-extrabold tabular-nums", TONE[tone])}>
+        <p className={cn("text-h1 font-bold tabular-nums", TONE[tone])}>
           {PLAIN_INTEGER.test(value) ? <CountUp value={Number(value)} /> : value}
         </p>
       )}

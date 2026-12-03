@@ -149,7 +149,7 @@ function AuthPage() {
         <div className="absolute inset-x-4 top-3 flex items-center justify-between gap-2">
           <Link
             to="/"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
             <ArrowRight className="size-4 ltr:-scale-x-100" aria-hidden="true" />
             {c.home}
@@ -199,14 +199,14 @@ function AuthPage() {
           {c.agree}{" "}
           <Link
             to="/legal/terms"
-            className="py-3 font-medium text-primary underline underline-offset-4 decoration-primary/30 hover:decoration-primary"
+            className="py-3 font-semibold text-primary underline underline-offset-4 decoration-primary/30 hover:decoration-primary"
           >
             {c.terms}
           </Link>
           {c.and}
           <Link
             to="/legal/privacy"
-            className="py-3 font-medium text-primary underline underline-offset-4 decoration-primary/30 hover:decoration-primary"
+            className="py-3 font-semibold text-primary underline underline-offset-4 decoration-primary/30 hover:decoration-primary"
           >
             {c.privacy}
           </Link>
@@ -215,7 +215,7 @@ function AuthPage() {
         {TRIAL_ENABLED && (
           <Link
             to={trialRoute("/try")}
-            className="mx-auto mt-3 inline-flex min-h-11 items-center rounded-xl border border-border px-4 py-2 text-center text-sm font-medium text-primary transition-colors hover:bg-secondary"
+            className="mx-auto mt-3 inline-flex min-h-11 items-center rounded-xl border border-border px-4 py-2 text-center text-sm font-semibold text-primary transition-colors hover:bg-secondary"
           >
             {c.trial}
           </Link>

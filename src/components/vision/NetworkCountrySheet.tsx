@@ -39,7 +39,7 @@ export default function CountrySheet({
               <span aria-hidden="true" className="text-5xl">
                 {flagOf(n.code)}
               </span>
-              <SheetTitle className="text-2xl font-extrabold text-primary">{tr(n.name)}</SheetTitle>
+              <SheetTitle className="text-2xl font-bold text-primary">{tr(n.name)}</SheetTitle>
               <SheetDescription>
                 {n.hq ? c.hq : n.city ? `${tr(n.city)} · ${tr(n.type)}` : tr(n.type)}
               </SheetDescription>

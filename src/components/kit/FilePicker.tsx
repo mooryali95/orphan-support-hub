@@ -40,7 +40,7 @@ export function FilePicker({
       <label
         htmlFor={id}
         className={cn(
-          "border-input inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium",
+          "border-input inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-semibold",
           "hover:bg-secondary focus-within:ring-ring focus-within:ring-2 focus-within:ring-offset-1",
           (disabled || busy) && "pointer-events-none opacity-60",
         )}

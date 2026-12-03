@@ -282,7 +282,7 @@ export default function CampaignTemplates() {
             {q.data.data.map((r) => (
               <li key={r.id} className="space-y-2 py-3 text-sm" data-template-status={r.status}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium" dir="ltr">
+                  <span className="font-semibold" dir="ltr">
                     {r.key}
                   </span>
                   <span className="text-xs text-muted-foreground">
@@ -316,7 +316,7 @@ export default function CampaignTemplates() {
                   )}
                 </div>
                 <p className="text-xs">
-                  <span className="font-medium">{r.subject_ar}</span>{" "}
+                  <span className="font-semibold">{r.subject_ar}</span>{" "}
                   <span className="text-muted-foreground" dir="ltr">
                     {r.subject_en}
                   </span>
@@ -416,7 +416,7 @@ export default function CampaignTemplates() {
           }}
         >
           {editingApproved && (
-            <p role="note" className="text-xs font-medium">
+            <p role="note" className="text-xs font-semibold">
               {t.editWarn}
             </p>
           )}
@@ -517,7 +517,7 @@ export default function CampaignTemplates() {
 
           <div aria-live="polite" className="space-y-1 text-xs">
             {check && (
-              <p role="alert" className="font-medium">
+              <p role="alert" className="font-semibold">
                 {t.errors[check]}
               </p>
             )}
@@ -525,7 +525,7 @@ export default function CampaignTemplates() {
               <p className="text-muted-foreground">{t.toneOk}</p>
             ) : (
               <div role="alert" data-tone-flags>
-                <p className="font-medium">{t.toneFlags}</p>
+                <p className="font-semibold">{t.toneFlags}</p>
                 <ul className="list-inside list-disc">
                   {flags.map((f) => (
                     <li key={f.phrase}>
@@ -539,9 +539,9 @@ export default function CampaignTemplates() {
 
           <details className="text-xs">
             <summary>{t.preview}</summary>
-            <p className="mt-2 font-medium">{previewText(draft.subjectAr)}</p>
+            <p className="mt-2 font-semibold">{previewText(draft.subjectAr)}</p>
             <p className="whitespace-pre-wrap leading-5">{previewText(draft.bodyAr)}</p>
-            <p className="mt-2 font-medium" dir="ltr">
+            <p className="mt-2 font-semibold" dir="ltr">
               {previewText(draft.subjectEn)}
             </p>
             <p className="whitespace-pre-wrap leading-5" dir="ltr">

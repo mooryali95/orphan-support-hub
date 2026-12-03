@@ -110,7 +110,7 @@ export function MobileTabBar() {
                   to={t.to}
                   aria-current={on ? "page" : undefined}
                   className={cn(
-                    "flex h-[var(--tabbar-h)] min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 py-2 text-[13px] leading-4 transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex h-[var(--tabbar-h)] min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 py-2 text-caption leading-4 transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     on ? "font-semibold text-primary" : "text-muted-foreground",
                   )}
                 >

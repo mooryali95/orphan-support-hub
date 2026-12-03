@@ -164,7 +164,7 @@ export function IntegrityPanel() {
           <ul className="mt-3 divide-y divide-border text-sm">
             {closed.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                <span className="font-medium">
+                <span className="font-semibold">
                   <Name>{r.orphan}</Name>
                 </span>
                 <span className="text-muted-foreground">{OP_LABEL[r.op]}</span>
@@ -223,7 +223,7 @@ const KIND: Record<string, string> = {
 function StatusPill({ s }: { s: UnlockRequest["status"] }) {
   const [label, tone] = STATUS_LABEL[s];
   return (
-    <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", tone)}>{label}</span>
+    <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", tone)}>{label}</span>
   );
 }
 
@@ -269,7 +269,7 @@ function RequestCard({ r }: { r: UnlockRequest }) {
           <StatusPill s={r.status} />
         </span>
       </header>
-      <p className="mt-2 text-sm font-medium">{OP_LABEL[r.op]}</p>
+      <p className="mt-2 text-sm font-semibold">{OP_LABEL[r.op]}</p>
       {Object.keys(r.patch).length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5 text-xs">
           {Object.entries(r.patch).map(([k, v]) => (
@@ -409,16 +409,16 @@ function DiscrepancyCard({ d }: { d: Discrepancy }) {
       <table className="mt-3 w-full text-sm">
         <thead className="text-xs text-muted-foreground">
           <tr>
-            <th className="py-1 text-start font-medium">الحقل</th>
-            <th className="py-1 text-start font-medium">القائم (باقٍ)</th>
-            <th className="py-1 text-start font-medium">المقترح من المصدر</th>
+            <th className="py-1 text-start font-semibold">الحقل</th>
+            <th className="py-1 text-start font-semibold">القائم (باقٍ)</th>
+            <th className="py-1 text-start font-semibold">المقترح من المصدر</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
           {Object.entries(d.changes).map(([k, v]) => (
             <tr key={k}>
               <td className="py-2">{fieldName(k)}</td>
-              <td className="py-2 font-medium">
+              <td className="py-2 font-semibold">
                 <bdi>{show(v.was)}</bdi>
               </td>
               <td className="py-2 text-bridge-ink">

@@ -59,7 +59,7 @@ function TraitsPage() {
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-10">
         {/* عمود القراءة يبدأ من حافة الشعار نفسها (UI-13). */}
         <div className="max-w-5xl">
-          <h1 className="text-3xl font-extrabold">{c.title}</h1>
+          <h1 className="text-h1 font-bold">{c.title}</h1>
           <p className="mt-3 max-w-2xl text-muted-foreground">{c.lead}</p>
           {c.dataNote && model.length > 0 && (
             <p className="mt-2 max-w-2xl text-xs text-muted-foreground">{c.dataNote}</p>

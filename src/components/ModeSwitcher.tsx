@@ -105,7 +105,7 @@ export function ModeSwitcher() {
         <ChevronDown className="size-3.5 opacity-70" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
-        <DropdownMenuLabel className="text-muted-foreground text-xs font-medium">
+        <DropdownMenuLabel className="text-muted-foreground text-xs font-semibold">
           {t.label}
         </DropdownMenuLabel>
         {modes.map((m) => (

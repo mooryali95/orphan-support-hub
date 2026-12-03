@@ -37,7 +37,7 @@ function PrivacyAr() {
       intro="هذه المنصّة تعالج بيانات أطفال. وهي من أعلى فئات الحساسية في كل نظام لحماية البيانات، ونتعامل معها على هذا الأساس لا على أساس أنها بيانات مستخدمين عاديين."
     >
       <Section title="1. البيانات التي نجمعها">
-        <p className="font-medium">عن اليتيم:</p>
+        <p className="font-semibold">عن اليتيم:</p>
         <ul>
           <li>
             <strong>معروضة للعموم:</strong> اسم عرض مختصر، الجنس، العمر، المدينة، المرحلة الدراسية،
@@ -52,7 +52,7 @@ function PrivacyAr() {
             خاصة ولا تُقرأ إلا برابط موقّت لمن يملك الحقّ.
           </li>
         </ul>
-        <p className="font-medium">عن الكافل:</p>
+        <p className="font-semibold">عن الكافل:</p>
         <ul>
           <li>البريد الإلكتروني والاسم، وسجلّ كفالاته ومدفوعاته.</li>
           <li>
@@ -195,7 +195,7 @@ function PrivacyEn() {
       intro="This platform processes children's data, among the most sensitive categories in any data protection regime, and we treat it that way, not as ordinary user data."
     >
       <Section title="1. Data we collect">
-        <p className="font-medium">About the orphan:</p>
+        <p className="font-semibold">About the orphan:</p>
         <ul>
           <li>
             <strong>Shown publicly:</strong> a short display name, gender, age, city, school stage,
@@ -215,7 +215,7 @@ function PrivacyEn() {
             short-lived link by someone entitled to it.
           </li>
         </ul>
-        <p className="font-medium">About the sponsor:</p>
+        <p className="font-semibold">About the sponsor:</p>
         <ul>
           <li>Email address and name, and the history of your sponsorships and payments.</li>
           <li>

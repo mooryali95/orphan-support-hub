@@ -306,7 +306,7 @@ function Decide({ item, onDone }: { item: GuestReviewItem; onDone: () => void })
 
   return (
     <div className="space-y-3 pt-2">
-      <label className="block text-sm font-medium" htmlFor={`guest-note-${item.id}`}>
+      <label className="block text-sm font-semibold" htmlFor={`guest-note-${item.id}`}>
         {t.note}
       </label>
       <Textarea

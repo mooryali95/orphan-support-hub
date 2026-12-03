@@ -416,7 +416,7 @@ export function AuthPanel({
 
   return (
     <div className={cn("w-full", className)}>
-      <h2 className="text-xl font-extrabold">{title ?? t.title}</h2>
+      <h2 className="text-xl font-bold">{title ?? t.title}</h2>
       {hint && <p className="mt-1 text-sm leading-7 text-muted-foreground">{hint}</p>}
 
       {stage.step === "offer" ? (
@@ -490,7 +490,7 @@ export function AuthPanel({
               type="button"
               disabled={wait > 0 || busy}
               onClick={() => void send()}
-              className="min-h-11 font-medium text-primary disabled:text-muted-foreground"
+              className="min-h-11 font-semibold text-primary disabled:text-muted-foreground"
             >
               {wait > 0 ? (
                 <>
@@ -642,7 +642,7 @@ export function AuthPanel({
                     setValue("");
                   }}
                   className={cn(
-                    "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-[background-color,color,box-shadow] duration-200",
+                    "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-[background-color,color,box-shadow] duration-200",
                     method === m
                       ? "bg-card text-foreground shadow-sm dark:bg-foreground/10"
                       : "text-muted-foreground hover:text-foreground",

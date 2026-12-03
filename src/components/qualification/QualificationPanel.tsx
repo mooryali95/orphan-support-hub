@@ -131,12 +131,12 @@ export function QualificationPanel({ programs }: { programs: PublicQualification
   return (
     <section className="space-y-6" aria-labelledby="qualification-heading">
       <div>
-        <h2 id="qualification-heading" className="text-xl font-extrabold">
+        <h2 id="qualification-heading" className="text-xl font-bold">
           {t.h}
         </h2>
         <p className="mt-2 text-sm leading-7 text-muted-foreground">
           {t.lead}
-          <span className="mt-1 block font-medium text-foreground">{t.eq}</span>
+          <span className="mt-1 block font-semibold text-foreground">{t.eq}</span>
         </p>
       </div>
 
@@ -227,7 +227,7 @@ export function QualificationPanel({ programs }: { programs: PublicQualification
                       >
                         {t.journey[step.stage]?.label ?? step.label}
                         {current && (
-                          <span className="ms-2 rounded-full bg-bridge/15 px-2 py-0.5 text-xs font-medium text-bridge-ink">
+                          <span className="ms-2 rounded-full bg-bridge/15 px-2 py-0.5 text-xs font-semibold text-bridge-ink">
                             {t.current}
                           </span>
                         )}
@@ -310,11 +310,11 @@ export function QualificationPanel({ programs }: { programs: PublicQualification
                   {t.supLevels[p.supervisor.level] ?? p.supervisor.level}
                 </span>
                 {p.supervisor.independent ? (
-                  <span className="rounded-full bg-shore-thrive/12 px-2.5 py-1 text-xs font-medium text-shore-thrive">
+                  <span className="rounded-full bg-shore-thrive/12 px-2.5 py-1 text-xs font-semibold text-shore-thrive">
                     {t.independent}
                   </span>
                 ) : (
-                  <span className="rounded-full bg-bridge-bright/12 px-2.5 py-1 text-xs font-medium text-bridge-ink">
+                  <span className="rounded-full bg-bridge-bright/12 px-2.5 py-1 text-xs font-semibold text-bridge-ink">
                     {t.training}
                   </span>
                 )}
@@ -361,7 +361,7 @@ function Guarantee({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
+        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold",
         ok ? "bg-shore-thrive/12 text-shore-thrive" : "bg-bridge-bright/12 text-bridge-ink",
       )}
     >

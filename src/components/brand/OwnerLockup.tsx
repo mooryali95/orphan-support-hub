@@ -23,7 +23,7 @@ export function OwnerLine({
     return (
       <span
         className={cn(
-          "text-start text-[0.6875rem] leading-4 font-bold whitespace-nowrap sm:text-xs",
+          "text-start text-caption leading-4 font-bold whitespace-nowrap sm:text-xs",
           onDark ? "text-white" : "text-foreground",
           className,
         )}
@@ -37,7 +37,7 @@ export function OwnerLine({
   return (
     <span
       className={cn(
-        "text-start text-[0.6875rem] leading-5 font-semibold whitespace-nowrap sm:text-xs",
+        "text-start text-caption leading-5 font-semibold whitespace-nowrap sm:text-xs",
         onDark ? "text-white/85" : "text-foreground",
         className,
       )}

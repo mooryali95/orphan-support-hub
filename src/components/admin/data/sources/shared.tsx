@@ -26,7 +26,7 @@ export function useWhen() {
 /** قيمة حقلٍ كما وصلت (تاريخ، رمز، اسمٌ لاتيني): كتلةٌ لا يقلبها اتجاه السطر. */
 export function Val({ children }: { children: string }) {
   return (
-    <bdi dir="auto" className="font-medium">
+    <bdi dir="auto" className="font-semibold">
       <DemoCode code={children} />
     </bdi>
   );

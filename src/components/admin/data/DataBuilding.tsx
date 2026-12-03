@@ -70,7 +70,7 @@ export default function DataBuilding({
   return (
     <section className="mt-8" aria-labelledby="data-building-title">
       <p className="eyebrow">{c.eyebrow}</p>
-      <h2 id="data-building-title" className="mt-2 text-2xl font-extrabold text-balance">
+      <h2 id="data-building-title" className="mt-2 text-2xl font-bold text-balance">
         {c.title}
       </h2>
       <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">{c.lead}</p>
@@ -86,7 +86,7 @@ export default function DataBuilding({
               "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               area === a
                 ? "border-primary bg-primary font-bold text-primary-foreground"
-                : "border-border bg-card font-medium text-muted-foreground hover:text-foreground",
+                : "border-border bg-card font-semibold text-muted-foreground hover:text-foreground",
             )}
           >
             <span

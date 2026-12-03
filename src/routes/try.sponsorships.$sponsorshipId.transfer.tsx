@@ -50,7 +50,7 @@ function TryTransferPage() {
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl leading-[1.3] font-bold md:text-4xl">{c.title}</h1>
+        <h1 className="text-h1 font-bold">{c.title}</h1>
         <SampleBadge />
       </div>
       <p className="mt-2 max-w-prose text-base leading-8 text-muted-foreground">{c.lead}</p>

@@ -132,11 +132,11 @@ export function OrgRegistration({
             )}
           </div>
           {status === "rejected" && k?.decision_note && (
-            <p className="text-bridge-ink font-medium">سبب الإعادة: {k.decision_note}</p>
+            <p className="text-bridge-ink font-semibold">سبب الإعادة: {k.decision_note}</p>
           )}
           {(kyc?.missing.length ?? 0) > 0 ? (
             <div>
-              <p className="flex items-center gap-1 font-medium">
+              <p className="flex items-center gap-1 font-semibold">
                 <CircleAlert className="size-4" aria-hidden="true" /> لا تُراجَع الجهة قبل:
               </p>
               <ul className="text-muted-foreground list-disc ps-6">

@@ -38,7 +38,7 @@ export function StateChip({
     <span
       data-chip={tone}
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors duration-(--duration-fast) ease-(--ease-standard)",
+        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap transition-colors duration-(--duration-fast) ease-(--ease-standard)",
         TONE[tone],
         className,
       )}

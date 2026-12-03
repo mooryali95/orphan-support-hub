@@ -176,7 +176,7 @@ export function ApiClientsAdmin() {
           </select>
         </div>
         <fieldset className="min-w-48">
-          <legend className="text-xs font-medium">النطاقات</legend>
+          <legend className="text-xs font-semibold">النطاقات</legend>
           <div className="mt-1 flex flex-wrap gap-3">
             {SCOPES.map(([value, label]) => (
               <label key={value} className="flex items-center gap-1.5 text-xs">
@@ -220,7 +220,7 @@ export function ApiClientsAdmin() {
               ] as const
             ).map(([label, value]) => (
               <div key={label} className="flex flex-wrap items-center gap-2">
-                <dt className="w-48 shrink-0 font-medium">{label}</dt>
+                <dt className="w-48 shrink-0 font-semibold">{label}</dt>
                 <dd className="flex-1">
                   <code className="rounded bg-secondary px-2 py-1 font-mono text-xs" dir="ltr">
                     {value}
@@ -256,7 +256,7 @@ export function ApiClientsAdmin() {
               className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4"
             >
               <div className="min-w-48 flex-1">
-                <p className="text-sm font-medium">{row.name}</p>
+                <p className="text-sm font-semibold">{row.name}</p>
                 <p className="mt-1 font-mono text-xs text-muted-foreground" dir="ltr">
                   {row.client_key}
                 </p>

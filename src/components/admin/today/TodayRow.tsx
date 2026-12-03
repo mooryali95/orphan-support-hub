@@ -165,7 +165,7 @@ export function Row({
             {it.settle_block_reason ? t.reasons[it.settle_block_reason] : t.blocked}
           </span>
           {it.settle_block_reason === "needs_aal2" && !demo && (
-            <Link to="/account" hash="security" className="text-primary font-medium underline">
+            <Link to="/account" hash="security" className="text-primary font-semibold underline">
               {t.stepUp}
             </Link>
           )}

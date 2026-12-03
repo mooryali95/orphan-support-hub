@@ -199,7 +199,7 @@ export function TryCountryTeam() {
                     "focus-visible:ring-ring inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-[color,background-color,transform] focus-visible:ring-2 focus-visible:outline-none active:scale-[0.97]",
                     role === r
                       ? "border-primary bg-primary text-primary-foreground font-bold"
-                      : "border-border bg-background text-muted-foreground hover:text-foreground font-medium",
+                      : "border-border bg-background text-muted-foreground hover:text-foreground font-semibold",
                   )}
                 >
                   {t.roles[r]}

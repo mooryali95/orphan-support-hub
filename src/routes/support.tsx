@@ -512,7 +512,7 @@ function RealSupportPage() {
           className="mx-auto max-w-3xl scroll-mt-20 px-4 py-12 md:py-16"
           ref={formRef}
         >
-          <h1 className="text-4xl leading-[1.3] font-bold md:text-5xl">{t.h1}</h1>
+          <h1 className="text-display font-bold">{t.h1}</h1>
           <p className="mt-3 text-base leading-8 text-muted-foreground">{t.lead}</p>
           <OfferingNote className="mt-6" />
           <p
@@ -678,7 +678,7 @@ function RealSupportPage() {
                       ) : (
                         <p className="text-sm text-muted-foreground">
                           {t.pickChildA}{" "}
-                          <Link to="/orphans" className="font-medium text-primary underline">
+                          <Link to="/orphans" className="font-semibold text-primary underline">
                             {t.directory}
                           </Link>
                           {t.pickChildB}

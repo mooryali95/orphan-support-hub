@@ -143,7 +143,7 @@ function HowItWorks() {
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-12">
         {/* عمود القراءة يبدأ من حافة الشعار نفسها (UI-13). */}
         <div className="max-w-4xl">
-          <h1 className="text-3xl font-extrabold">{c.h1(brandFor(locale).name)}</h1>
+          <h1 className="text-h1 font-bold">{c.h1(brandFor(locale).name)}</h1>
           <p className="mt-3 leading-8 text-muted-foreground">{c.lead}</p>
 
           <section className="mt-10 grid gap-4 sm:grid-cols-2">
@@ -156,7 +156,7 @@ function HowItWorks() {
           </section>
 
           <section className="mt-12">
-            <h2 className="text-2xl font-extrabold">{c.stagesH}</h2>
+            <h2 className="text-2xl font-bold">{c.stagesH}</h2>
             <ol className="mt-6 space-y-4">
               {c.stages.map(([num, title, text]) => (
                 <li key={num} className="flex gap-4 rounded-2xl border border-border bg-card p-5">
@@ -173,7 +173,7 @@ function HowItWorks() {
           </section>
 
           <section className="surface-warm mt-12 rounded-3xl border border-border p-8 text-center">
-            <h2 className="text-xl font-extrabold">{c.ctaH}</h2>
+            <h2 className="text-xl font-bold">{c.ctaH}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{c.ctaP}</p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Button asChild size="lg">

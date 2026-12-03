@@ -68,7 +68,7 @@ export function OrphanReviewPanel({
           <Loader2 className="size-3 animate-spin" aria-hidden="true" /> جارٍ التحميل…
         </p>
       ) : docs.length === 0 ? (
-        <p className="text-bridge-ink mt-2 text-xs font-medium">
+        <p className="text-bridge-ink mt-2 text-xs font-semibold">
           لا مستندات مرفوعة — لا يُعتمد ملفّ بلا وثيقة تُثبته.
         </p>
       ) : (

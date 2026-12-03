@@ -82,7 +82,7 @@ const ERROR = defineCopy("routes/__root/error", {
 });
 
 const ACTION =
-  "inline-flex h-11 min-w-11 items-center justify-center rounded-md px-5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex h-11 min-w-11 items-center justify-center rounded-md px-5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const PRIMARY = `${ACTION} bg-primary text-primary-foreground hover:bg-primary/90`;
 const SECONDARY = `${ACTION} border border-input bg-background text-foreground hover:bg-accent`;
 
@@ -131,7 +131,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
       </header>
       <main id="main" className="flex flex-1 items-center justify-center px-4 py-16">
         <div className="max-w-md text-center">
-          <h1 className="text-2xl font-semibold text-foreground">{c.title}</h1>
+          <h1 className="text-h1 font-semibold text-foreground">{c.title}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{c.text}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <button

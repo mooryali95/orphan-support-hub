@@ -75,16 +75,16 @@ export function TraitComparison({ assessments }: { assessments: AssessmentRow[] 
         </caption>
         <thead>
           <tr className="text-muted-foreground">
-            <th scope="col" className="pb-1 text-start font-medium">
+            <th scope="col" className="pb-1 text-start font-semibold">
               السمة
             </th>
-            <th scope="col" className="pb-1 text-start font-medium">
+            <th scope="col" className="pb-1 text-start font-semibold">
               {PHASE_NAMES[c.before.phase]} — {formatDate(c.before.at)}
             </th>
-            <th scope="col" className="pb-1 text-start font-medium">
+            <th scope="col" className="pb-1 text-start font-semibold">
               {PHASE_NAMES[c.after.phase]} — {formatDate(c.after.at)}
             </th>
-            <th scope="col" className="pb-1 text-start font-medium">
+            <th scope="col" className="pb-1 text-start font-semibold">
               الفرق
             </th>
           </tr>
@@ -92,7 +92,7 @@ export function TraitComparison({ assessments }: { assessments: AssessmentRow[] 
         <tbody>
           {c.deltas.map((d) => (
             <tr key={d.slug} className="border-t border-border/60">
-              <th scope="row" className="py-1.5 text-start font-medium">
+              <th scope="row" className="py-1.5 text-start font-semibold">
                 {TRAIT_NAMES[d.slug] ?? d.slug}
               </th>
               <td className="py-1.5">

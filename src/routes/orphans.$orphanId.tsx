@@ -520,7 +520,7 @@ function OrphanDetail() {
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-10">
         <Link
           to="/orphans"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
         >
           {t.back}
         </Link>
@@ -629,7 +629,7 @@ function OrphanDetail() {
                   {(detail?.needs ?? []).map((need) => (
                     <li key={need.id} className="flex items-center justify-between py-3">
                       <div>
-                        <p className="text-sm font-medium">
+                        <p className="text-sm font-semibold">
                           {need.title ?? t.needCats[need.category] ?? need.category}
                         </p>
                         {need.title && (
@@ -652,7 +652,7 @@ function OrphanDetail() {
                 <h2 className="flex items-center gap-2 text-lg font-bold">
                   <Building2 className="size-5 text-shore-need" /> {t.org}
                 </h2>
-                <p className="mt-2 font-medium">{data.org.name}</p>
+                <p className="mt-2 font-semibold">{data.org.name}</p>
                 <p className="text-sm text-muted-foreground">
                   {/* في حشدٍ صغير تدلّ مدينة الجهة على الطفل، فتُحجب. */}
                   {orphan.cohort_small
@@ -675,7 +675,7 @@ function OrphanDetail() {
                 className="rounded-2xl border border-border bg-card p-6 shadow-sm"
               >
                 <p className="text-sm text-muted-foreground">{t.monthlyNeed}</p>
-                <p className="mt-1 text-3xl font-extrabold text-primary">
+                <p className="mt-1 text-3xl font-bold text-primary">
                   {formatMoney(orphan.monthly_need, orphan.currency, locale)}
                 </p>
                 <CrossingProgress percent={percent} className="mt-4" />
@@ -774,7 +774,7 @@ function OrphanDetail() {
                         <button
                           type="button"
                           onClick={() => setAmount(String(presets.gap))}
-                          className="border-bridge text-bridge-ink inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium hover:bg-bridge/10"
+                          className="border-bridge text-bridge-ink inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-semibold hover:bg-bridge/10"
                         >
                           {t.fullRest}
                         </button>
@@ -997,7 +997,7 @@ function OrphanDetail() {
         lead={
           <>
             <p className="text-xs text-muted-foreground">{t.remainingMonthly}</p>
-            <p className="text-bridge-ink text-base font-extrabold tabular-nums">
+            <p className="text-bridge-ink text-base font-bold tabular-nums">
               {formatMoney(remaining, orphan.currency, locale)}
             </p>
           </>
@@ -1015,7 +1015,7 @@ function ImpactLine({ text }: { text: string | null }) {
   return (
     <p
       aria-live="polite"
-      className="flex items-center gap-2 rounded-xl bg-bridge/8 px-3 py-2 text-sm font-medium leading-7 text-bridge-ink"
+      className="flex items-center gap-2 rounded-xl bg-bridge/8 px-3 py-2 text-sm font-semibold leading-7 text-bridge-ink"
     >
       <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-bridge" />
       {text}

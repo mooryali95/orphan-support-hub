@@ -140,7 +140,7 @@ export function DonorReport({
     const type = locale === "ar" ? entityTypeLabel(d.entity.type) : d.entity.type;
     body = (
       <>
-        <h1 className="mt-8 text-2xl font-extrabold">
+        <h1 className="text-h1 mt-8 font-bold">
           {c.title}: <Name>{d.entity.name}</Name>
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -158,7 +158,7 @@ export function DonorReport({
             ] as const
           ).map(([l, v]) => (
             <div key={l} className="rounded-xl border border-border p-4">
-              <p className="text-xl font-extrabold tabular-nums text-primary">{v}</p>
+              <p className="text-xl font-bold tabular-nums text-primary">{v}</p>
               <p className="mt-1 text-xs text-muted-foreground">{l}</p>
             </div>
           ))}
@@ -179,10 +179,10 @@ export function DonorReport({
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th className="py-2 text-start font-medium">{c.target}</th>
-                  <th className="py-2 text-start font-medium">{c.kind}</th>
-                  <th className="py-2 text-start font-medium">{c.amount}</th>
-                  <th className="py-2 text-start font-medium">{c.delivery}</th>
+                  <th className="py-2 text-start font-semibold">{c.target}</th>
+                  <th className="py-2 text-start font-semibold">{c.kind}</th>
+                  <th className="py-2 text-start font-semibold">{c.amount}</th>
+                  <th className="py-2 text-start font-semibold">{c.delivery}</th>
                 </tr>
               </thead>
               <tbody>

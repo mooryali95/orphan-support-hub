@@ -21,7 +21,7 @@ const NOT_FOUND = defineCopy("components/NotFoundBody", {
   },
 });
 const ACTION =
-  "inline-flex h-11 min-w-11 items-center justify-center rounded-md px-5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex h-11 min-w-11 items-center justify-center rounded-md px-5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const PRIMARY = `${ACTION} bg-primary text-primary-foreground hover:bg-primary/90`;
 const SECONDARY = `${ACTION} border border-input bg-background text-foreground hover:bg-accent`;
 
@@ -33,7 +33,7 @@ export default function NotFoundBody() {
       <p aria-hidden="true" className="text-7xl font-bold text-muted-foreground">
         404
       </p>
-      <h1 className="mt-4 text-2xl font-semibold text-foreground">{c.title}</h1>
+      <h1 className="text-h1 mt-4 font-semibold text-foreground">{c.title}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{c.text}</p>
       <div className={NOT_FOUND_ACTIONS} data-testid="not-found-actions">
         <Link to="/" className={PRIMARY}>

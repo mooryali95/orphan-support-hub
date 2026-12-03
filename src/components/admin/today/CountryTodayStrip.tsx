@@ -102,10 +102,10 @@ export function CountryTodayStrip({
                 loading ? (
                   <Skeleton className="h-7 w-10" aria-hidden="true" />
                 ) : (
-                  <span className="text-muted-foreground text-lg leading-7 font-extrabold">—</span>
+                  <span className="text-muted-foreground text-lg leading-7 font-bold">—</span>
                 )
               ) : (
-                <span className={cn("text-lg leading-7 font-extrabold tabular-nums", tone)}>
+                <span className={cn("text-lg leading-7 font-bold tabular-nums", tone)}>
                   <bdi>{value}</bdi>
                 </span>
               )}

@@ -294,7 +294,7 @@ export default function SegmentBuilder() {
           <ul className="divide-y divide-border">
             {q.data.data.map((s: SegmentRow) => (
               <li key={s.id} className="flex flex-wrap items-center gap-2 py-3 text-sm">
-                <span className="font-medium">{s.name_ar}</span>
+                <span className="font-semibold">{s.name_ar}</span>
                 <span className="text-xs text-muted-foreground">
                   {t.purposes[s.purpose]} · {s.country_scope?.join(" ") ?? "*"} · {t.version}{" "}
                   {s.version}
@@ -389,7 +389,7 @@ export default function SegmentBuilder() {
           )}
           {shown.sample.length > 0 && (
             <div className="mt-2">
-              <p className="text-xs font-medium">{t.sample}</p>
+              <p className="text-xs font-semibold">{t.sample}</p>
               <ul className="mt-1 text-xs" dir="ltr">
                 {shown.sample.map((x, i) => (
                   <li key={i}>

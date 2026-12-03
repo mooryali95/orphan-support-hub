@@ -31,7 +31,7 @@ export function TrustLine({
     <p
       data-trust-line
       className={cn(
-        "text-center text-[13px] leading-6 text-balance text-muted-foreground",
+        "text-center text-caption leading-6 text-balance text-muted-foreground",
         className,
       )}
     >

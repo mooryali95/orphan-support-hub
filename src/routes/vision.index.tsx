@@ -89,7 +89,7 @@ function VisionHub() {
           </span>
           <h1
             id="vision-hero-h"
-            className="vision-rise mt-6 text-4xl font-extrabold md:text-6xl"
+            className="text-display vision-rise mt-6 font-bold"
             style={{ animationDelay: "120ms" }}
           >
             {c.title}
@@ -194,10 +194,7 @@ function VisionHub() {
                   {tr(l.name)}
                 </p>
                 <h2
-                  className={cn(
-                    "mt-1 text-2xl font-extrabold",
-                    l.key !== "decision" && "text-primary",
-                  )}
+                  className={cn("mt-1 text-2xl font-bold", l.key !== "decision" && "text-primary")}
                 >
                   {tr(l.title)}
                 </h2>
@@ -232,7 +229,7 @@ function VisionHub() {
         </ol>
 
         <div className="mt-10 text-center">
-          <h2 id="vision-live-h" className="text-2xl font-extrabold text-primary md:text-3xl">
+          <h2 id="vision-live-h" className="text-2xl font-bold text-primary md:text-3xl">
             {c.liveH}
           </h2>
           <p className="mx-auto mt-2 max-w-2xl text-muted-foreground">{c.liveLead}</p>

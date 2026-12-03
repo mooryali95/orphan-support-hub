@@ -413,7 +413,7 @@ function ConfidenceBadge({ c }: { c: Confidence }) {
   const t = useNetworkCopy();
   const label = c === "high" ? t.confHigh : c === "medium" ? t.confMedium : t.confLow;
   return (
-    <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", CONF_TONE[c])}>
+    <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", CONF_TONE[c])}>
       {label}
     </span>
   );
@@ -472,12 +472,12 @@ function IndicatorRow({ i }: { i: Indicator }) {
         <SourceLink href={i.url}>{i.sourceShort}</SourceLink>
         <ConfidenceBadge c={i.confidence} />
         {i.derived && (
-          <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
+          <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
             {t.estimate}
           </span>
         )}
         {unverified && (
-          <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+          <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">
             {t.unverifiable}
           </span>
         )}
@@ -638,7 +638,7 @@ function PresenceBody({ c, admin }: { c: NetworkCountry; admin: boolean }) {
       </div>
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
         <dt className="text-muted-foreground">{t.city}</dt>
-        <dd className={p.city ? "font-medium" : "text-muted-foreground"}>
+        <dd className={p.city ? "font-semibold" : "text-muted-foreground"}>
           {p.city ? p.city[lang] : t.cityUnknown}
         </dd>
         <dt className="text-muted-foreground">{t.latest}</dt>
@@ -884,7 +884,7 @@ export function CoverageList({ onPick }: { onPick?: (code: string) => void }) {
                 {formatCount(c.estimate!.value, locale, { compact: true })}
               </span>
               {c.estimate!.derived && (
-                <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
+                <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
                   {t.estimate}
                 </span>
               )}

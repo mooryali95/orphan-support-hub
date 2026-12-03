@@ -195,7 +195,7 @@ export function LinkQueue({
                           disabled={m.isPending}
                           onClick={() => m.mutate({ id: q.id, action: "link", orphanId: o.id })}
                         >
-                          <bdi dir="auto" className="font-medium">
+                          <bdi dir="auto" className="font-semibold">
                             {c.linkTo(displayCode(o.code, locale))}
                           </bdi>
                           <span className="text-xs text-muted-foreground">
