@@ -353,7 +353,7 @@
   align-items: center;
   gap: 0.75rem;
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--muted-foreground);
   &::before {
     content: "";
