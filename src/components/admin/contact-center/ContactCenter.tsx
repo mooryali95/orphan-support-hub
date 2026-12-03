@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { ContactTickets } from "@/components/admin/contact-center/ContactTickets";
 import { DataRights } from "@/components/admin/contact-center/DataRights";
+import { SampleMark } from "@/components/admin/contact-center/SampleMark";
 import { PanelState } from "@/components/admin/PanelState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -291,6 +292,7 @@ function ContactPanel({ id }: { id: string }) {
           </p>
 
           <ContactTickets id={id} />
+          <SampleMark id={id} />
           <DataRights id={id} />
 
           <h3 className="mt-6 font-bold">{t.timeline}</h3>

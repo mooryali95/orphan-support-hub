@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7244,
+ "count": 7257,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -5622,6 +5622,98 @@
    "kind": "text",
    "hash": "512ddce8de50",
    "file": "src/components/admin/contact-center/JourneyManager.tsx"
+  },
+  "components/admin/contact-center/SampleMark.derived": {
+   "en": "This contact is a sample because it is linked to a payment on the test provider, and stays one even if the mark is lifted.",
+   "ar": "هذه الجهة عيّنة لأنها مرتبطة بدفع على المزوّد التجريبي، ويبقى ذلك ولو رُفعت العلامة.",
+   "kind": "text",
+   "hash": "4f4ea74c8ff5",
+   "file": "src/components/admin/contact-center/SampleMark.tsx"
+  },
+  "components/admin/contact-center/SampleMark.done": {
+   "en": "The mark was saved and recorded in the audit log.",
+   "ar": "حُفظت العلامة وسُجّلت في التدقيق.",
+   "kind": "text",
+   "hash": "e6b1188d6fdb",
+   "file": "src/components/admin/contact-center/SampleMark.tsx"
+  },
+  "components/admin/contact-center/SampleMark.errors.failed": {
+   "en": "The request failed.",
+   "ar": "تعذّر الطلب.",
+   "kind": "text",
+   "hash": "fbc935b4b535",
+   "file": "src/components/admin/contact-center/SampleMark.tsx"
+  },
+  "components/admin/contact-center/SampleMark.errors.forbidden": {
+   "en": "Only an admin can mark a contact.",
+   "ar": "الوسم للمدير وحده.",
+   "kind": "text",
+   "hash": "2dcfa4f2da1e",
+   "file": "src/components/admin/contact-center/SampleMark.tsx"
+  },
+  "components/admin/contact-center/SampleMark.errors.not_found": {
+   "en": "Not found.",
+   "ar": "غير موجود.",
+   "kind": "text",
+   "hash": "8cbfc6c22876",
+   "file": "src/components/admin/contact-center/SampleMark.tsx"
+  },
+  "components/admin/contact-center/SampleMark.errors.reason_required": {
+   "en": "Write a clear reason.",
+   "ar": "اكتب سبباً واضحاً.",
+   "kind": "text",
+   "hash": "448fa118c1f1",
+   "file": "src/components/admin/contact-center/SampleMark.tsx"
+  },
+  "components/admin/contact-center/SampleMark.isSample": {
+   "en": "This contact is marked as a sample.",
+   "ar": "هذه الجهة موسومة عيّنة.",
+   "kind": "text",
+   "hash": "0b32e6bd8175",
+   "file": "src/components/admin/contact-center/SampleMark.tsx"
+  },
+  "components/admin/contact-center/SampleMark.lead": {
+   "en": "A sample or trial contact never enters a segment or a campaign. Only an admin marks it, with a written reason recorded in the audit log.",
+   "ar": "جهة العيّنة أو التجربة لا تدخل شريحة ولا حملة. الوسم للمدير وحده، بسبب مكتوب يُسجَّل في التدقيق.",
+   "kind": "text",
+   "hash": "b4350d6ab616",
+   "file": "src/components/admin/contact-center/SampleMark.tsx"
+  },
+  "components/admin/contact-center/SampleMark.mark": {
+   "en": "Mark as sample",
+   "ar": "اوسمها عيّنة",
+   "kind": "text",
+   "hash": "564f622ed560",
+   "file": "src/components/admin/contact-center/SampleMark.tsx"
+  },
+  "components/admin/contact-center/SampleMark.notSample": {
+   "en": "This contact is not a sample.",
+   "ar": "هذه الجهة ليست عيّنة.",
+   "kind": "text",
+   "hash": "cda996e85bf4",
+   "file": "src/components/admin/contact-center/SampleMark.tsx"
+  },
+  "components/admin/contact-center/SampleMark.reason": {
+   "en": "Reason (at least {0} characters)",
+   "ar": "السبب ({0} أحرف على الأقل)",
+   "kind": "template",
+   "params": 1,
+   "hash": "9d14da9157cb",
+   "file": "src/components/admin/contact-center/SampleMark.tsx"
+  },
+  "components/admin/contact-center/SampleMark.title": {
+   "en": "Sample contact",
+   "ar": "جهة عيّنة",
+   "kind": "text",
+   "hash": "fdb16ce04d90",
+   "file": "src/components/admin/contact-center/SampleMark.tsx"
+  },
+  "components/admin/contact-center/SampleMark.unmark": {
+   "en": "Lift the sample mark",
+   "ar": "ارفع علامة العيّنة",
+   "kind": "text",
+   "hash": "b589d5f31801",
+   "file": "src/components/admin/contact-center/SampleMark.tsx"
   },
   "components/admin/contact-center/SavedReplies.add": {
    "en": "Add a saved reply",
