@@ -1,7 +1,18 @@
 import { displayCode, isDemoCode } from "@/lib/demo-label";
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, CircleAlert, FileText, ImageIcon, Receipt } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  CircleAlert,
+  FileText,
+  GraduationCap,
+  HeartHandshake,
+  ImageIcon,
+  Package,
+  Receipt,
+  type LucideIcon,
+} from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { MuralImage, registerFor } from "@/components/brand/MuralImage";
@@ -12,6 +23,7 @@ import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { useStatusLabel } from "@/components/sponsorship/status-copy";
 import { PanelState } from "@/components/ui/panel-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { KindSwitch } from "@/components/impact/KindSwitch";
 import { StepChain, type ChainStep } from "@/components/impact/SupportImpactParts";
 import { captionOf } from "@/lib/child-updates";
 import { listChildUpdates } from "@/lib/child-updates.functions";
@@ -20,6 +32,20 @@ import { useDemo } from "@/lib/demo-mode";
 import { listReports } from "@/lib/impact.functions";
 import { formatMoney, fundingPercent } from "@/lib/format";
 import { evidenceFromLedger, sortEvidence, type EvidenceMonth } from "@/lib/impact-evidence";
+import {
+  countKinds,
+  filterRecord,
+  groupByMonth,
+  IMPACT_KINDS,
+  mergeRecord,
+  showKindFilter,
+  supportRecord,
+  type ImpactKind,
+  type KindFilter,
+  type QualificationStage,
+  type SupportRecordRow,
+} from "@/lib/impact-record";
+import type { InKindImpact, QualificationImpact } from "@/lib/support-impact";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
 import { trialRoute } from "@/lib/trial-gate";
@@ -82,6 +108,35 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
     full: "السجلّ الكامل",
     report: (period: string) => `تقرير تقدّم معتمد: ${period}`,
     update: "تحديثٌ جديد من الجهة الميدانية",
+    titleAll: "عطاؤك هذا الشهر",
+    leadAll:
+      "كلّ عطاءٍ بدليله: الكفالة المادية مالٌ وصل بمستند، والتأهيل تطوّرٌ يُقاس، والعيني تسليمٌ موثّق.",
+    filter: "اعرض في السجلّ",
+    all: "الكل",
+    kind: { sponsorship: "كفالة", qualification: "تأهيل", in_kind: "عيني" } as Record<
+      ImpactKind,
+      string
+    >,
+    qStage: {
+      supervisor: "سُجّل التعهّد، وبانتظار تعيين مشرف",
+      before: "المشرف معيَّن، والتالي القياس القبلي",
+      sessions: "قيست السمات قبل الرحلة، والجلسات جارية",
+      after: "اكتملت الجلسات، والتالي القياس البعدي",
+      complete: "تمّت الرحلة: قيست السمات قبلها وبعدها",
+      area: "تطوّر المكان مجتمعاً",
+    } as Record<QualificationStage, string>,
+    sessions: (held: number, planned: number) => `${held} من ${planned} جلسة قُبل مخرَجها`,
+    kState: {
+      1: "سُجّل التعهّد العيني",
+      2: "يجهّزه المكتب المحلي",
+      3: "سُلِّم بمستند",
+    } as Record<1 | 2 | 3, string>,
+    ref: "مرجع المستند",
+    proofKind: {
+      sponsorship: "افتح سجلّ المال",
+      qualification: "افتح التطوّر المقيس",
+      in_kind: "افتح التسليم الموثّق",
+    } as Record<ImpactKind, string>,
   },
   en: {
     title: "Your children this month",
@@ -130,6 +185,36 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
     full: "Full record",
     report: (period: string) => `Approved progress report: ${period}`,
     update: "A new update from the field organization",
+    titleAll: "Your giving this month",
+    leadAll:
+      "Each gift with its own proof: sponsorship is money delivered with a document, qualification is measured development, and in-kind giving is a documented delivery.",
+    filter: "Show in the record",
+    all: "All",
+    kind: {
+      sponsorship: "Sponsorship",
+      qualification: "Qualification",
+      in_kind: "In-kind",
+    } as Record<ImpactKind, string>,
+    qStage: {
+      supervisor: "Pledge recorded; a supervisor is yet to be assigned",
+      before: "Supervisor assigned; the baseline measurement is next",
+      sessions: "Traits measured before the journey; sessions under way",
+      after: "Sessions complete; the final measurement is next",
+      complete: "Journey complete: traits measured before and after",
+      area: "Development of the place as a whole",
+    } as Record<QualificationStage, string>,
+    sessions: (held: number, planned: number) => `${held} of ${planned} sessions accepted`,
+    kState: {
+      1: "In-kind pledge recorded",
+      2: "Being prepared by the local office",
+      3: "Delivered with a document",
+    } as Record<1 | 2 | 3, string>,
+    ref: "Document reference",
+    proofKind: {
+      sponsorship: "Open the money record",
+      qualification: "Open the measured progress",
+      in_kind: "Open the documented delivery",
+    } as Record<ImpactKind, string>,
   },
 });
 
@@ -194,9 +279,18 @@ type RecordRow = {
   at: string;
   child: string;
   sponsorshipId?: string | undefined;
-  kind: "money" | "report" | "update";
+  kind: "sponsorship";
+  entry: "money" | "report" | "update";
   text: string;
   money?: EvidenceMonth;
+};
+type Row = RecordRow | SupportRecordRow;
+
+/** each kind's marker: an icon with its text label, never colour alone */
+const KIND_ICON: Record<ImpactKind, LucideIcon> = {
+  sponsorship: HeartHandshake,
+  qualification: GraduationCap,
+  in_kind: Package,
 };
 
 /**
@@ -208,9 +302,18 @@ export function MyChildrenNow({
   list,
   sample = false,
   below,
+  support,
+  kindCards,
+  initialKind = "all",
   className,
 }: {
   list: MySponsorship[];
+  /** the donor's qualification and in-kind pledges: their rows join «سجلّ الأثر» */
+  support?: { qualification: QualificationImpact[]; inKind: InKindImpact[] };
+  /** the programme and delivery cards, set after the children in the first section */
+  kindCards?: ReactNode;
+  /** the record's filter on arrival (a `?kind=` link) */
+  initialKind?: KindFilter;
   /** a line folded into a child's card, under its link (the trial's dedication and follow up) */
   below?: (childId: string) => ReactNode;
   /** trial: the page's one sample banner says so; no chip repeats here */
@@ -255,6 +358,8 @@ export function MyChildrenNow({
 
   /* «وبقية أطفالك» opens the rest in place: the page carries one list of children, not two */
   const [all, setAll] = useState(false);
+  const [filter, setFilter] = useState<KindFilter>(initialKind);
+  useEffect(() => setFilter(initialKind), [initialKind]);
   const key = SEEN_KEY(demo);
   /* read once per mount: «since your last visit» compares against what was there before today */
   const [before, setBefore] = useState<Seen | null | undefined>(undefined);
@@ -288,7 +393,8 @@ export function MyChildrenNow({
     at: r.deliveredAt ?? r.paidAt ?? `${r.month}-01`,
     child: r.child,
     sponsorshipId: r.sponsorshipId,
-    kind: "money",
+    kind: "sponsorship",
+    entry: "money",
     text: c.state[r.reached as 1 | 2 | 3],
     money: r,
   }));
@@ -304,7 +410,8 @@ export function MyChildrenNow({
           at,
           child: name,
           sponsorshipId: s.id,
-          kind: "report",
+          kind: "sponsorship",
+          entry: "report",
           text: c.report(r.period),
         };
       });
@@ -318,20 +425,26 @@ export function MyChildrenNow({
         at: u.at,
         child: name,
         sponsorshipId: s.id,
-        kind: "update",
+        kind: "sponsorship",
+        entry: "update",
         text: captionOf(u, locale) || c.update,
       })),
     ];
   });
-  const record = [...money, ...extras].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8);
-  const groups: { month: string; rows: RecordRow[] }[] = [];
-  for (const r of record) {
-    const g = groups.at(-1);
-    if (g && g.month === r.month) g.rows.push(r);
-    else groups.push({ month: r.month, rows: [r] });
-  }
-  const freshCount = record.filter((r) => r.money && isFresh(r.money)).length;
-  const fullId = record.find((r) => r.sponsorshipId)?.sponsorshipId ?? started[0]?.id;
+  const supportRows = support ? supportRecord(support.qualification, support.inKind) : [];
+  const merged = mergeRecord<Row>([[...money, ...extras], supportRows]);
+  const counts = countKinds(merged);
+  const filtering = showKindFilter(counts);
+  const record = filterRecord(merged, filtering ? filter : "all").slice(0, 8);
+  const groups = groupByMonth(record);
+  const many = filtering;
+  const freshCount = record.filter(
+    (r) => r.kind === "sponsorship" && r.money && isFresh(r.money),
+  ).length;
+  const fullId =
+    record.flatMap((r) =>
+      r.kind === "sponsorship" && r.sponsorshipId ? [r.sponsorshipId] : [],
+    )[0] ?? started[0]?.id;
 
   function latestOf(s: MySponsorship): EvidenceMonth | undefined {
     return past
@@ -404,9 +517,11 @@ export function MyChildrenNow({
       className={cn("mt-6", className)}
     >
       <h2 id="children-now" className="text-h2 font-bold text-balance">
-        {c.title}
+        {kindCards ? c.titleAll : c.title}
       </h2>
-      <p className="mt-1 text-small text-muted-foreground text-pretty">{c.lead}</p>
+      <p className="mt-1 text-small text-muted-foreground text-pretty">
+        {kindCards ? c.leadAll : c.lead}
+      </p>
 
       <ul
         className={cn("mt-4 grid gap-3", !single && "sm:grid-cols-2 lg:grid-cols-3")}
@@ -476,6 +591,7 @@ export function MyChildrenNow({
           </button>
         </p>
       )}
+      {kindCards && <div className="mt-3">{kindCards}</div>}
 
       {started.length > 0 && (
         <section
@@ -486,6 +602,23 @@ export function MyChildrenNow({
           <h3 id="impact-record" className="text-h3 font-bold">
             {c.latestTitle}
           </h3>
+          {filtering && (
+            <KindSwitch
+              className="mt-3"
+              label={c.filter}
+              controls="impact-record-list"
+              value={filter}
+              onChange={setFilter}
+              chips={[
+                { key: "all" as KindFilter, label: c.all, count: merged.length },
+                ...IMPACT_KINDS.filter((k) => counts[k] > 0).map((k) => ({
+                  key: k as KindFilter,
+                  label: c.kind[k],
+                  count: counts[k],
+                })),
+              ]}
+            />
+          )}
           <PanelState
             pending={loading}
             failed={failed}
@@ -498,7 +631,7 @@ export function MyChildrenNow({
             <p role="status" className="mt-1 text-small text-muted-foreground">
               {!before ? c.firstVisit : freshCount > 0 ? c.freshCount(freshCount) : c.nothingNew}
             </p>
-            <div className="mt-3 space-y-4">
+            <div id="impact-record-list" className="mt-3 space-y-4">
               {groups.map((g) => (
                 <div key={g.month}>
                   <h4 className="text-small font-bold text-muted-foreground">
@@ -507,7 +640,7 @@ export function MyChildrenNow({
                     </time>
                   </h4>
                   <ol className="mt-1 divide-y divide-border">
-                    {g.rows.map((x) => recordItem(x))}
+                    {g.rows.map((x) => (x.kind === "sponsorship" ? recordItem(x) : supportItem(x)))}
                   </ol>
                 </div>
               ))}
@@ -529,10 +662,79 @@ export function MyChildrenNow({
     </section>
   );
 
+  function kindMark(k: ImpactKind) {
+    const Icon = KIND_ICON[k];
+    return (
+      <span
+        data-kind-mark={k}
+        className="inline-flex items-center gap-1 rounded-full border border-border px-2 text-caption font-semibold text-muted-foreground"
+      >
+        <Icon className="size-3 shrink-0" strokeWidth={2} aria-hidden="true" />
+        {c.kind[k]}
+      </span>
+    );
+  }
+
+  /** a qualification or in-kind row: its own proof, on the same page (`#pledge-…`) */
+  function supportItem(x: SupportRecordRow) {
+    const Icon = KIND_ICON[x.kind];
+    const text =
+      x.kind === "qualification"
+        ? [
+            c.qStage[x.stage],
+            x.planned > 0 && x.stage !== "supervisor" ? c.sessions(x.held, x.planned) : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : c.kState[x.reached];
+    return (
+      <li key={x.id} data-impact-kind={x.kind}>
+        <a
+          href={`#pledge-${x.pledgeId}`}
+          className="flex min-h-11 items-start gap-3 rounded-lg py-2 transition-colors hover:bg-secondary/50 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Icon
+            className="mt-0.5 size-4 shrink-0 text-primary"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-baseline gap-x-2">
+              <bdi className="text-small font-semibold">{x.label}</bdi>
+              {kindMark(x.kind)}
+            </span>
+            <span className="block text-caption text-muted-foreground text-pretty">
+              {text}
+              {x.kind === "in_kind" && x.ref && (
+                <>
+                  {" · "}
+                  {isDemoCode(x.ref) ? (
+                    <span className="font-sans">{displayCode(x.ref, locale, "file")}</span>
+                  ) : (
+                    <span>
+                      {c.ref}{" "}
+                      <bdi dir="ltr" className="font-mono tabular-nums break-all">
+                        {x.ref}
+                      </bdi>
+                    </span>
+                  )}
+                </>
+              )}
+            </span>
+          </span>
+          <span className="mt-0.5 text-muted-foreground">
+            {Arrow}
+            <span className="sr-only">{c.proofKind[x.kind]}</span>
+          </span>
+        </a>
+      </li>
+    );
+  }
+
   function recordItem(x: RecordRow) {
     const r = x.money;
     const Icon = !r
-      ? x.kind === "report"
+      ? x.entry === "report"
         ? FileText
         : ImageIcon
       : r.issue
@@ -553,6 +755,7 @@ export function MyChildrenNow({
             <Name className={cn(r ? "text-small font-semibold" : "text-body font-bold")}>
               {x.child}
             </Name>
+            {many && kindMark("sponsorship")}
             {r && isFresh(r) && (
               <span
                 data-fresh
@@ -598,13 +801,13 @@ export function MyChildrenNow({
         {x.sponsorshipId && (
           <span className="mt-0.5 text-muted-foreground">
             {Arrow}
-            <span className="sr-only">{c.proof}</span>
+            <span className="sr-only">{many ? c.proofKind.sponsorship : c.proof}</span>
           </span>
         )}
       </>
     );
     return (
-      <li key={x.id} data-latest-kind={x.kind}>
+      <li key={x.id} data-latest-kind={x.entry} data-impact-kind="sponsorship">
         {x.sponsorshipId ? (
           <Link
             {...journeyLink(x.sponsorshipId, demo, r ? x.month : undefined)}

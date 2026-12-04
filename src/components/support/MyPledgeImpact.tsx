@@ -1,11 +1,7 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
-import { InKindImpactView } from "@/components/impact/InKindImpactView";
-import { KindSwitch } from "@/components/impact/KindSwitch";
-import { QualificationImpactView } from "@/components/impact/QualificationImpactView";
-import { useGivingCopy } from "@/config/giving-tracks";
+import { SupportKindCards } from "@/components/impact/SupportKindCards";
 import { defineCopy, useCopy } from "@/lib/locale";
 import { getMyQualificationJourneys } from "@/lib/qualification.functions";
 import { getMyPledges } from "@/lib/support.functions";
@@ -13,37 +9,35 @@ import {
   inKindFromPledges,
   journeyFromQualification,
   pledgeCard,
+  type InKindImpact,
   type PledgeRow,
   type QualificationImpact,
-  type SupportKind,
 } from "@/lib/support-impact";
 
 const COPY = defineCopy("components/support/MyPledgeImpact", {
   ar: {
     label: "أثر تعهّداتك بحسب نوع العطاء",
-    lead: "التأهيل تطوّرٌ يُقاس، والعيني تسليمٌ موثّق. أمّا الكفالة المادية فأثرها في «كفالاتك» أدناه.",
+    lead: "التأهيل تطوّرٌ يُقاس، والعيني تسليمٌ موثّق.",
     emptyQualification:
       "لم يُعيَّن بعدُ برنامجٌ للطفل الذي دعمت تأهيله، أو كان دعمك لمجموعةٍ أو منطقة: يظهر التطوّر هنا حين تبدأ الرحلة.",
-    emptyInKind: "لا تعهّد عينياً بعد.",
   },
   en: {
     label: "Your pledges' impact by kind of giving",
-    lead: "Qualification is development that is measured; in-kind giving is a documented delivery. Financial sponsorship has its impact under “My sponsorships” below.",
+    lead: "Qualification is development that is measured; in-kind giving is a documented delivery.",
     emptyQualification:
       "No programme has been assigned yet to the child whose qualification you support, or your support went to a group or region: progress shows here once the journey starts.",
-    emptyInKind: "No in-kind pledge yet.",
   },
 });
 
-const ID = "my-pledge-impact";
-
 /**
- * أثر التأهيل والعيني الحقيقي في «أثري»: المنظران نفساهما اللذان تعرضهما التجربة، ببيانات
- * الداعم. العيني من `my_pledges()`، والتأهيل من رحلة الطفل كما تعرضها صفحته للعامّة.
+ * أثر تعهّدات التأهيل والعيني الحقيقية: العيني من `my_pledges()`، والتأهيل من رحلة الطفل كما
+ * تعرضها صفحته للعامّة. تقرؤه «أثري» لبطاقات الأنواع ولسجلّ الأثر وسطر الملخّص.
  */
-export function MyPledgeImpact() {
-  const c = useCopy(COPY);
-  const giving = useGivingCopy();
+export function useMyPledgeImpact(): {
+  qualification: QualificationImpact[];
+  inKind: InKindImpact[];
+  waiting: boolean;
+} {
   const fetchPledges = useServerFn(getMyPledges);
   const fetchJourneys = useServerFn(getMyQualificationJourneys);
   const { data } = useQuery({ queryKey: ["my-pledges"], queryFn: () => fetchPledges() });
@@ -79,51 +73,31 @@ export function MyPledgeImpact() {
         },
       ];
     });
-
-  const counts: Record<SupportKind, number> = {
-    qualification: rows.filter((p) => p.kind === "qualification").length,
-    in_kind: inKind.length,
+  return {
+    qualification,
+    inKind,
+    // a qualification pledge whose programme is not assigned yet has no card
+    waiting: hasQualification && qualification.length === 0,
   };
-  const [picked, setPicked] = useState<SupportKind | null>(null);
-  if (counts.qualification + counts.in_kind === 0) return null;
-  const kind: SupportKind = picked ?? (counts.qualification > 0 ? "qualification" : "in_kind");
+}
 
+/**
+ * أثر التأهيل والعيني لداعمٍ بلا كفالة مادية: البطاقتان نفساهما اللتان تعرضهما «أثري» في
+ * قسمها الأوّل. من له كفالة يراهما هناك مع سجلّ الأثر الموحّد، فلا تُكرَّران هنا.
+ */
+export function MyPledgeImpact() {
+  const c = useCopy(COPY);
+  const { qualification, inKind, waiting } = useMyPledgeImpact();
+  if (qualification.length + inKind.length === 0 && !waiting) return null;
   return (
     <section aria-label={c.label} className="mt-8">
-      <KindSwitch
-        idBase={ID}
-        label={c.label}
-        value={kind}
-        onChange={setPicked}
-        tabs={(["qualification", "in_kind"] as const).map((k) => ({
-          key: k,
-          label: giving.tracks[k].name,
-          count: counts[k],
-        }))}
-      />
-      <p className="mt-3 text-small leading-7 text-muted-foreground">{c.lead}</p>
-      <div
-        role="tabpanel"
-        id={`${ID}-panel-${kind}`}
-        aria-labelledby={`${ID}-tab-${kind}`}
-        className="mt-4"
-      >
-        {kind === "qualification" ? (
-          qualification.length > 0 ? (
-            <QualificationImpactView items={qualification} />
-          ) : (
-            <p className="rounded-2xl border border-border bg-card p-6 text-small leading-7 text-muted-foreground">
-              {c.emptyQualification}
-            </p>
-          )
-        ) : inKind.length > 0 ? (
-          <InKindImpactView items={inKind} />
-        ) : (
-          <p className="rounded-2xl border border-border bg-card p-6 text-small text-muted-foreground">
-            {c.emptyInKind}
-          </p>
-        )}
-      </div>
+      <p className="text-small leading-7 text-muted-foreground">{c.lead}</p>
+      {waiting && (
+        <p className="mt-4 rounded-2xl border border-border bg-card p-6 text-small leading-7 text-muted-foreground">
+          {c.emptyQualification}
+        </p>
+      )}
+      <SupportKindCards className="mt-4" qualification={qualification} inKind={inKind} />
     </section>
   );
 }

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7286,
+ "count": 7303,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -19651,6 +19651,20 @@
    "hash": "3b2df3518db2",
    "file": "src/components/impact/ImpactStatement.tsx"
   },
+  "components/impact/ImpactStatement.deliveries.one": {
+   "en": "one in-kind delivery",
+   "ar": "تسليمٌ عينيّ واحد",
+   "kind": "plural",
+   "hash": "4efd45fece8e",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.deliveries.other": {
+   "en": "{0} in-kind deliveries",
+   "ar": "{0} تسليم عيني",
+   "kind": "plural",
+   "hash": "0b8f588ad666",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
   "components/impact/ImpactStatement.eyebrow": {
    "en": "Your impact statement · {0}",
    "ar": "لوحة أثرك · {0}",
@@ -19671,6 +19685,20 @@
    "ar": "أرقام أثرك من السجلّ",
    "kind": "text",
    "hash": "e83f14cba2a2",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.inKindPledges.one": {
+   "en": "one in-kind pledge in preparation",
+   "ar": "تعهّدٌ عينيّ قيد التجهيز",
+   "kind": "plural",
+   "hash": "d10a0baa31db",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.inKindPledges.other": {
+   "en": "{0} in-kind pledges in preparation",
+   "ar": "{0} تعهّد عيني قيد التجهيز",
+   "kind": "plural",
+   "hash": "dcb3bc5ecc5a",
    "file": "src/components/impact/ImpactStatement.tsx"
   },
   "components/impact/ImpactStatement.noGiven": {
@@ -19706,6 +19734,20 @@
    "ar": "افتح كشف السنة",
    "kind": "text",
    "hash": "72b41d01c653",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.programmes.one": {
+   "en": "one qualification programme",
+   "ar": "برنامج تأهيل",
+   "kind": "plural",
+   "hash": "7294b5a8ea11",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.programmes.other": {
+   "en": "{0} qualification programmes",
+   "ar": "{0} برنامج تأهيل",
+   "kind": "plural",
+   "hash": "0119c25588b1",
    "file": "src/components/impact/ImpactStatement.tsx"
   },
   "components/impact/ImpactStatement.sample": {
@@ -19915,6 +19957,13 @@
    "hash": "6755612e8a39",
    "file": "src/components/impact/MilestonesCard.tsx"
   },
+  "components/impact/MyChildrenNow.all": {
+   "en": "All",
+   "ar": "الكل",
+   "kind": "text",
+   "hash": "4d78e47a912e",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
   "components/impact/MyChildrenNow.cadence.monthly": {
    "en": "monthly",
    "ar": "شهريًّا",
@@ -19949,6 +19998,13 @@
    "ar": "تمّ",
    "kind": "text",
    "hash": "0716f791982b",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.filter": {
+   "en": "Show in the record",
+   "ar": "اعرض في السجلّ",
+   "kind": "text",
+   "hash": "50b8f0972be6",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.firstVisit": {
@@ -20001,6 +20057,27 @@
    "hash": "aac120fe6db6",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
+  "components/impact/MyChildrenNow.kind.in_kind": {
+   "en": "In-kind",
+   "ar": "عيني",
+   "kind": "text",
+   "hash": "99be2d754fff",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.kind.qualification": {
+   "en": "Qualification",
+   "ar": "تأهيل",
+   "kind": "text",
+   "hash": "531dade812c1",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.kind.sponsorship": {
+   "en": "Sponsorship",
+   "ar": "كفالة",
+   "kind": "text",
+   "hash": "35ebddca9b6b",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
   "components/impact/MyChildrenNow.latestEmpty": {
    "en": "No month recorded yet. The first payment, its transfer and its delivery document appear here in order.",
    "ar": "لم يُقيَّد شهرٌ بعد. أوّل دفعةٍ ثم تحويلها ثم مستند تسليمها تظهر هنا بالترتيب.",
@@ -20020,6 +20097,13 @@
    "ar": "كلّ طفلٍ بحال شهره كما قيّدته المنصّة: دُفع، ثم حُوِّل، ثم وصل بمستند.",
    "kind": "text",
    "hash": "2d9b7e69ccd3",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.leadAll": {
+   "en": "Each gift with its own proof: sponsorship is money delivered with a document, qualification is measured development, and in-kind giving is a documented delivery.",
+   "ar": "كلّ عطاءٍ بدليله: الكفالة المادية مالٌ وصل بمستند، والتأهيل تطوّرٌ يُقاس، والعيني تسليمٌ موثّق.",
+   "kind": "text",
+   "hash": "4476a1bac4b0",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.more.one": {
@@ -20080,11 +20164,81 @@
    "hash": "2b13e61d577c",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
+  "components/impact/MyChildrenNow.proofKind.in_kind": {
+   "en": "Open the documented delivery",
+   "ar": "افتح التسليم الموثّق",
+   "kind": "text",
+   "hash": "48f9fe53c68d",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.proofKind.qualification": {
+   "en": "Open the measured progress",
+   "ar": "افتح التطوّر المقيس",
+   "kind": "text",
+   "hash": "acf6e658b40d",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.proofKind.sponsorship": {
+   "en": "Open the money record",
+   "ar": "افتح سجلّ المال",
+   "kind": "text",
+   "hash": "7c1a81c0e015",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.qStage.after": {
+   "en": "Sessions complete; the final measurement is next",
+   "ar": "اكتملت الجلسات، والتالي القياس البعدي",
+   "kind": "text",
+   "hash": "0ff11b704b3b",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.qStage.area": {
+   "en": "Development of the place as a whole",
+   "ar": "تطوّر المكان مجتمعاً",
+   "kind": "text",
+   "hash": "bab97bdcc480",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.qStage.before": {
+   "en": "Supervisor assigned; the baseline measurement is next",
+   "ar": "المشرف معيَّن، والتالي القياس القبلي",
+   "kind": "text",
+   "hash": "7fe2e7b47cc2",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.qStage.complete": {
+   "en": "Journey complete: traits measured before and after",
+   "ar": "تمّت الرحلة: قيست السمات قبلها وبعدها",
+   "kind": "text",
+   "hash": "62b1caf508e3",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.qStage.sessions": {
+   "en": "Traits measured before the journey; sessions under way",
+   "ar": "قيست السمات قبل الرحلة، والجلسات جارية",
+   "kind": "text",
+   "hash": "775807725996",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.qStage.supervisor": {
+   "en": "Pledge recorded; a supervisor is yet to be assigned",
+   "ar": "سُجّل التعهّد، وبانتظار تعيين مشرف",
+   "kind": "text",
+   "hash": "cfed2c7a758e",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
   "components/impact/MyChildrenNow.receipt": {
    "en": "Receipt",
    "ar": "إيصال",
    "kind": "text",
    "hash": "b3b4afb0ae5b",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.ref": {
+   "en": "Document reference",
+   "ar": "مرجع المستند",
+   "kind": "text",
+   "hash": "b8cbbf0127db",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.report": {
@@ -20100,6 +20254,14 @@
    "ar": "مجدول",
    "kind": "text",
    "hash": "85e4a3d1736d",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.sessions": {
+   "en": "{0} of {1} sessions accepted",
+   "ar": "{0} من {1} جلسة قُبل مخرَجها",
+   "kind": "template",
+   "params": 2,
+   "hash": "9ec4765885c8",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.since": {
@@ -20157,6 +20319,13 @@
    "ar": "أطفالك هذا الشهر",
    "kind": "text",
    "hash": "e9306bfd50d2",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.titleAll": {
+   "en": "Your giving this month",
+   "ar": "عطاؤك هذا الشهر",
+   "kind": "text",
+   "hash": "306b320d637f",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.transferred": {
@@ -27830,13 +27999,6 @@
    "hash": "3700af391281",
    "file": "src/components/support/MyJourney.tsx"
   },
-  "components/support/MyPledgeImpact.emptyInKind": {
-   "en": "No in-kind pledge yet.",
-   "ar": "لا تعهّد عينياً بعد.",
-   "kind": "text",
-   "hash": "f58aea1a12e5",
-   "file": "src/components/support/MyPledgeImpact.tsx"
-  },
   "components/support/MyPledgeImpact.emptyQualification": {
    "en": "No programme has been assigned yet to the child whose qualification you support, or your support went to a group or region: progress shows here once the journey starts.",
    "ar": "لم يُعيَّن بعدُ برنامجٌ للطفل الذي دعمت تأهيله، أو كان دعمك لمجموعةٍ أو منطقة: يظهر التطوّر هنا حين تبدأ الرحلة.",
@@ -27852,10 +28014,10 @@
    "file": "src/components/support/MyPledgeImpact.tsx"
   },
   "components/support/MyPledgeImpact.lead": {
-   "en": "Qualification is development that is measured; in-kind giving is a documented delivery. Financial sponsorship has its impact under “My sponsorships” below.",
-   "ar": "التأهيل تطوّرٌ يُقاس، والعيني تسليمٌ موثّق. أمّا الكفالة المادية فأثرها في «كفالاتك» أدناه.",
+   "en": "Qualification is development that is measured; in-kind giving is a documented delivery.",
+   "ar": "التأهيل تطوّرٌ يُقاس، والعيني تسليمٌ موثّق.",
    "kind": "text",
-   "hash": "29d0972de670",
+   "hash": "59dcf4b37a0a",
    "file": "src/components/support/MyPledgeImpact.tsx"
   },
   "components/support/MyPledges.delivered": {
@@ -29117,53 +29279,11 @@
    "hash": "dac674a7b36b",
    "file": "src/components/try/TryImpactKinds.tsx"
   },
-  "components/try/TryImpactKinds.emptyKind.in_kind.text": {
-   "en": "Support a child, a group, a region or a country from the map, then come back to see your pledge prepared, then delivered with its document.",
-   "ar": "ادعم من الخريطة طفلاً أو مجموعةً أو منطقةً أو دولة، ثم عُد هنا لترى تعهّدك يُجهَّز ثم يُسلَّم بمستنده.",
-   "kind": "text",
-   "hash": "9184967f1735",
-   "file": "src/components/try/TryImpactKinds.tsx"
-  },
-  "components/try/TryImpactKinds.emptyKind.in_kind.title": {
-   "en": "You have not started in-kind support in the trial yet",
-   "ar": "لم تبدأ دعماً عينياً بعد في التجربة",
-   "kind": "text",
-   "hash": "adb4a196e594",
-   "file": "src/components/try/TryImpactKinds.tsx"
-  },
-  "components/try/TryImpactKinds.emptyKind.qualification.text": {
-   "en": "Support a child, a group, a region or a country from the map, then come back to see the development: sessions held, and traits measured before and after.",
-   "ar": "ادعم من الخريطة طفلاً أو مجموعةً أو منطقةً أو دولة، ثم عُد هنا لترى التطوّر: جلساتٌ تنعقد، وسماتٌ تُقاس قبلها وبعدها.",
-   "kind": "text",
-   "hash": "c3b05c130f57",
-   "file": "src/components/try/TryImpactKinds.tsx"
-  },
-  "components/try/TryImpactKinds.emptyKind.qualification.title": {
-   "en": "You have not started qualification support in the trial yet",
-   "ar": "لم تبدأ دعم تأهيلٍ بعد في التجربة",
-   "kind": "text",
-   "hash": "3b3b85853751",
-   "file": "src/components/try/TryImpactKinds.tsx"
-  },
   "components/try/TryImpactKinds.fromMap": {
    "en": "Support from the map",
    "ar": "ادعم من الخريطة",
    "kind": "text",
    "hash": "cb822832ea6a",
-   "file": "src/components/try/TryImpactKinds.tsx"
-  },
-  "components/try/TryImpactKinds.kinds": {
-   "en": "Your impact by kind of giving",
-   "ar": "أثرك بحسب نوع العطاء",
-   "kind": "text",
-   "hash": "c424c4e167ad",
-   "file": "src/components/try/TryImpactKinds.tsx"
-  },
-  "components/try/TryImpactKinds.kindsLead": {
-   "en": "Each kind has its own impact: financial sponsorship is a record of money delivered, qualification is development that is measured, and in-kind giving is a documented delivery.",
-   "ar": "لكل نوعٍ أثره: الكفالة المادية سجلّ مالٍ وصل، والتأهيل تطوّرٌ يُقاس، والعيني تسليمٌ بمستند، وكلّه هنا محاكاة.",
-   "kind": "text",
-   "hash": "e628962706aa",
    "file": "src/components/try/TryImpactKinds.tsx"
   },
   "components/try/TryImpactKinds.reachNote": {

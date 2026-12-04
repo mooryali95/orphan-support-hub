@@ -11,7 +11,7 @@ import { MyChildrenNow } from "@/components/impact/MyChildrenNow";
 import { ActionStrip } from "@/components/sponsorship/ActionStrip";
 import { NoSponsorships } from "@/components/sponsorship/ChildCard";
 import { CelebrateOverlay } from "@/components/kit/Celebrate";
-import { TryKindPanel, TryKindSwitch, TrySupportImpact } from "@/components/try/TryImpactKinds";
+import { TrySupportCards } from "@/components/try/TryImpactKinds";
 import { TryGiftFollowUp } from "@/components/try/TryGiftFollowUp";
 import { TryJourneyAhead } from "@/components/try/TryJourneyAhead";
 import { TryRealInvite, TryVirtualNote } from "@/components/try/TryRealInvite";
@@ -19,6 +19,7 @@ import { TryShareCard } from "@/components/try/TryShareCard";
 import { Button } from "@/components/ui/button";
 import { pageTitle } from "@/config/brand";
 import type { GivingTrack } from "@/config/giving-tracks";
+import { kindSummary, type KindFilter } from "@/lib/impact-record";
 import { myImpact } from "@/lib/my-impact";
 import { copyOf, defineCopy, dirOf, useCopy, useLocale } from "@/lib/locale";
 import { trialRoute } from "@/lib/trial-gate";
@@ -34,7 +35,13 @@ import {
 import { registerDashboardDemos } from "@/lib/try-dashboard";
 import { tryEvidence } from "@/lib/try-evidence";
 import { trySponsorships } from "@/lib/try-sponsor-center";
-import { loadPledges, tryInKind, tryQualification, type TryPledge } from "@/lib/try-support";
+import {
+  loadPledges,
+  seedSamplePledges,
+  tryInKind,
+  tryQualification,
+  type TryPledge,
+} from "@/lib/try-support";
 
 /**
  * the kinds in the order the impact page shows them. Spelled here, not imported: the search
@@ -123,15 +130,14 @@ function TryImpact() {
   const [pledges, setPledges] = useState<TryPledge[] | null>(null);
   useEffect(() => {
     const read = () => setPledges(loadPledges());
+    // and one sample pledge of each other kind, so the three kinds of giving all show
+    seedSamplePledges();
     read();
     window.addEventListener(TRY_EVENT, read);
     return () => window.removeEventListener(TRY_EVENT, read);
   }, []);
-  /* the kind on show: the link's, else the financial one, else the first kind the visitor has */
-  const [picked, setPicked] = useState<GivingTrack | null>(kind ?? null);
-  useEffect(() => {
-    if (kind) setPicked(kind);
-  }, [kind]);
+  /* a `?kind=` link opens the record filtered to that kind; the record says «all» otherwise */
+  const initialKind: KindFilter = !kind ? "all" : kind === "monthly" ? "sponsorship" : kind;
   const doneGift = done ? gifts?.find((g) => g.childId === done) : undefined;
   /* the celebration answers a gift that exists: a shared or stale `?done=` link celebrates nothing */
   const doneChild = doneGift ? local(doneGift.childId) : undefined;
@@ -155,17 +161,11 @@ function TryImpact() {
   );
   const qualification = tryQualification(pledges ?? [], then, locale);
   const inKind = tryInKind(pledges ?? [], then, locale);
-  const counts: Record<GivingTrack, number> = {
-    monthly: gifts?.length ?? 0,
-    qualification: qualification.length,
-    in_kind: inKind.length,
-  };
-  const tab: GivingTrack =
-    picked ??
-    (gifts === null || pledges === null
-      ? "monthly"
-      : (KINDS.find((k) => counts[k] > 0) ?? "monthly"));
-
+  const kinds = kindSummary({
+    sponsored: list.filter((x) => x.orphan && x.status === "active").length,
+    qualification,
+    inKind,
+  });
   return (
     <>
       {doneChild && (
@@ -192,6 +192,7 @@ function TryImpact() {
         list={list}
         title={c.title}
         sample
+        kinds={kinds.filter((k) => k.kind !== "sponsorship")}
         banner={
           <p
             role="note"
@@ -209,54 +210,47 @@ function TryImpact() {
         )}
       />
 
-      {/* on phones the children come first and the kind switch follows them, so the first child
-          card is reached within the first screen; from `sm` the switch sits above its panel */}
-      <div className="flex flex-col">
-        {tab === "monthly" ? (
-          <TryKindPanel kind="monthly">
-            {/* the story first: one list of children, each card holding its own dedication;
-              what needs you follows the children, and the figures live in the letterhead */}
-            <div id="sponsorship-cards" className="mt-6 scroll-mt-24 sm:mt-8">
-              {!ready ? null : list.length === 0 ? (
-                <NoSponsorships browseTo="/try" />
-              ) : (
-                <MyChildrenNow
-                  list={list}
-                  sample
-                  className="mt-0"
-                  below={(childId) => {
-                    const g = (gifts ?? []).find((x) => x.childId === childId && x.dedication);
-                    return g ? (
-                      <p className="mt-2 rounded-xl bg-card px-4 py-3 text-caption font-bold text-bridge-ink">
-                        {c.dedication(g.dedication!)}
-                        <TryGiftFollowUp childId={g.childId} />
-                      </p>
-                    ) : null;
-                  }}
-                />
-              )}
-            </div>
-
-            {ready && (
-              <div className="mt-6 empty:hidden">
-                <ActionStrip list={list} onPay={onPay} paying={null} />
-              </div>
-            )}
-          </TryKindPanel>
+      {/* one first section: the children, then a card for each other kind the visitor has; then
+          one chronological record across the kinds, with its filter above it */}
+      <div id="sponsorship-cards" className="mt-6 scroll-mt-24 sm:mt-8">
+        {!ready ? null : list.length === 0 ? (
+          <NoSponsorships browseTo="/try" />
         ) : (
-          <TrySupportImpact
-            kind={tab}
-            qualification={qualification}
-            inKind={inKind}
-            pledges={pledges ?? []}
-            ahead={ahead}
-            onAhead={setAhead}
+          <MyChildrenNow
+            list={list}
+            sample
+            className="mt-0"
+            initialKind={initialKind}
+            support={{ qualification, inKind }}
+            kindCards={
+              qualification.length + inKind.length > 0 ? (
+                <TrySupportCards
+                  qualification={qualification}
+                  inKind={inKind}
+                  pledges={pledges ?? []}
+                  ahead={ahead}
+                  onAhead={setAhead}
+                />
+              ) : undefined
+            }
+            below={(childId) => {
+              const g = (gifts ?? []).find((x) => x.childId === childId && x.dedication);
+              return g ? (
+                <p className="mt-2 rounded-xl bg-card px-4 py-3 text-caption font-bold text-bridge-ink">
+                  {c.dedication(g.dedication!)}
+                  <TryGiftFollowUp childId={g.childId} />
+                </p>
+              ) : null;
+            }}
           />
         )}
-        <div className="sm:order-first">
-          <TryKindSwitch kinds={KINDS} value={tab} onChange={setPicked} counts={counts} />
-        </div>
       </div>
+
+      {ready && (
+        <div className="mt-6 empty:hidden">
+          <ActionStrip list={list} onPay={onPay} paying={null} />
+        </div>
+      )}
 
       {/* one closing bar: the door to the real journey, and the former «المزيد» as links on it */}
       <NextStepBar
