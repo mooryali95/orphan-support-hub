@@ -1,5 +1,6 @@
 import { Check, FileText } from "lucide-react";
 
+import { displayCode, isDemoCode } from "@/lib/demo-label";
 import { formatDate, formatMoney } from "@/lib/format";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import type { PledgeCard, SupportScope } from "@/lib/support-impact";
@@ -79,11 +80,14 @@ export function PledgeHead({ item }: { item: PledgeCard }) {
         </p>
         <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-small text-muted-foreground">
           {item.place && <span>{item.place}</span>}
-          {item.code && (
-            <span dir="ltr" className="tabular-nums">
-              {item.code}
-            </span>
-          )}
+          {item.code &&
+            (isDemoCode(item.code) ? (
+              <span>{displayCode(item.code, locale)}</span>
+            ) : (
+              <span dir="ltr" className="tabular-nums">
+                {item.code}
+              </span>
+            ))}
         </p>
       </div>
       <p className="text-small leading-6 text-muted-foreground sm:text-end">
