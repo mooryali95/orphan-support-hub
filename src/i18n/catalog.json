@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7271,
+ "count": 7286,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -19623,6 +19623,127 @@
    "hash": "2e5eeee6ef0b",
    "file": "src/components/impact/ImpactPanel.tsx"
   },
+  "components/impact/ImpactStatement.children.one": {
+   "en": "one child in your care",
+   "ar": "طفلٌ واحد في رعايتك",
+   "kind": "plural",
+   "hash": "3cf3817a3387",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.children.other": {
+   "en": "{0} children in your care",
+   "ar": "{0} طفل في رعايتك",
+   "kind": "plural",
+   "hash": "4a7493a7ead0",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.delivered.one": {
+   "en": "one month delivered with a document",
+   "ar": "شهرٌ واحد وصل بمستند",
+   "kind": "plural",
+   "hash": "4111c79200e3",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.delivered.other": {
+   "en": "{0} months delivered with a document",
+   "ar": "{0} شهر وصلت بمستند",
+   "kind": "plural",
+   "hash": "3b2df3518db2",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.eyebrow": {
+   "en": "Your impact statement · {0}",
+   "ar": "لوحة أثرك · {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "40acbaafe1e4",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.eyebrowPlain": {
+   "en": "Your impact statement",
+   "ar": "لوحة أثرك",
+   "kind": "text",
+   "hash": "b4e7b6c2d3b9",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.figures": {
+   "en": "Your figures from the record",
+   "ar": "أرقام أثرك من السجلّ",
+   "kind": "text",
+   "hash": "e83f14cba2a2",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.noGiven": {
+   "en": "No confirmed payment yet",
+   "ar": "لا دفعة مؤكّدة بعد",
+   "kind": "text",
+   "hash": "f3be66fe6eb3",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.noneDelivered": {
+   "en": "no month delivered with a document yet",
+   "ar": "لم يصل شهرٌ بمستند بعد",
+   "kind": "text",
+   "hash": "a44b4a384ef4",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.openChildren": {
+   "en": "To your children",
+   "ar": "إلى أطفالك",
+   "kind": "text",
+   "hash": "e9064db59011",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.openRecord": {
+   "en": "Open the impact record",
+   "ar": "افتح سجلّ الأثر",
+   "kind": "text",
+   "hash": "8f53893446bc",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.openStatement": {
+   "en": "Open the year statement",
+   "ar": "افتح كشف السنة",
+   "kind": "text",
+   "hash": "72b41d01c653",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.sample": {
+   "en": "Sample figure",
+   "ar": "رقم نموذجي",
+   "kind": "text",
+   "hash": "e3d85c0f1cd4",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.since": {
+   "en": "Since {0}",
+   "ar": "منذ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "22f98918eaaa",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.tileChildren": {
+   "en": "Children in your care",
+   "ar": "أطفال في رعايتك",
+   "kind": "text",
+   "hash": "9039f877c6c5",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.tileDelivered": {
+   "en": "Months delivered with a document",
+   "ar": "أشهر وصلت بمستند",
+   "kind": "text",
+   "hash": "26f7de17c68a",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
+  "components/impact/ImpactStatement.tileGiven": {
+   "en": "Your total giving, each currency on its own",
+   "ar": "مجموع عطائك، كلّ عملة وحدها",
+   "kind": "text",
+   "hash": "70aa6b948bf3",
+   "file": "src/components/impact/ImpactStatement.tsx"
+  },
   "components/impact/InKindImpactView.chain": {
    "en": "{0} of 3 steps complete this month",
    "ar": "{0} من 3 خطوات اكتملت هذا الشهر",
@@ -19902,17 +20023,17 @@
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.more.one": {
-   "en": "and one more child in your cards below",
-   "ar": "وطفلٌ آخر في بطاقاتك أدناه",
+   "en": "And the rest of your children: one more",
+   "ar": "وبقية أطفالك: طفلٌ آخر",
    "kind": "plural",
-   "hash": "c2a816e0d542",
+   "hash": "34bd7e273924",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.more.other": {
-   "en": "and {0} more in your cards below",
-   "ar": "و{0} طفل آخر في بطاقاتك أدناه",
+   "en": "And the rest of your children: {0} more",
+   "ar": "وبقية أطفالك: {0} طفل آخر",
    "kind": "plural",
-   "hash": "f1e85d9da96e",
+   "hash": "0437b5e11a6c",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.notYet": {
@@ -20278,6 +20399,20 @@
    "kind": "text",
    "hash": "6900c6edad0f",
    "file": "src/components/impact/MyImpactHero.tsx"
+  },
+  "components/impact/NextStepBar.title": {
+   "en": "Your next step",
+   "ar": "خطوتك التالية",
+   "kind": "text",
+   "hash": "06b795b885ba",
+   "file": "src/components/impact/NextStepBar.tsx"
+  },
+  "components/impact/NextStepBar.tools": {
+   "en": "Also within reach",
+   "ar": "وفي متناولك أيضًا",
+   "kind": "text",
+   "hash": "edc1026f0955",
+   "file": "src/components/impact/NextStepBar.tsx"
   },
   "components/impact/QualificationImpactView.areaTitle": {
    "en": "Development in {0}",
@@ -39694,6 +39829,13 @@
    "hash": "b33aa03868fd",
    "file": "src/routes/__root.tsx"
   },
+  "routes/_authenticated/dashboard.another": {
+   "en": "Sponsor another child",
+   "ar": "اكفل طفلًا آخر",
+   "kind": "text",
+   "hash": "c53518a3639a",
+   "file": "src/routes/_authenticated/dashboard.tsx"
+  },
   "routes/_authenticated/dashboard.cancelledLead": {
    "en": "The payment wasn't completed, and nothing was charged.",
    "ar": "لم يكتمل الدفع، ولم يُخصم شيء.",
@@ -39744,11 +39886,11 @@
    "hash": "d04de1db3990",
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
-  "routes/_authenticated/dashboard.description": {
-   "en": "How the children you sponsor are doing, and whether your giving arrived; then your whole impact.",
-   "ar": "كيف حال من تكفلهم، وهل وصل عطاؤك، ثم أثرك كلّه.",
+  "routes/_authenticated/dashboard.first": {
+   "en": "Choose a child to sponsor",
+   "ar": "اختر طفلًا تكفله",
    "kind": "text",
-   "hash": "81f38870e89b",
+   "hash": "438d57804d4e",
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
   "routes/_authenticated/dashboard.gotIt": {
@@ -39763,20 +39905,6 @@
    "ar": "تعذّر تحميل كفالاتك. هذا خللٌ في التحميل، لا قائمةٌ فارغة.",
    "kind": "text",
    "hash": "32d70981c9e7",
-   "file": "src/routes/_authenticated/dashboard.tsx"
-  },
-  "routes/_authenticated/dashboard.more": {
-   "en": "More",
-   "ar": "المزيد",
-   "kind": "text",
-   "hash": "63c7d77f4e0c",
-   "file": "src/routes/_authenticated/dashboard.tsx"
-  },
-  "routes/_authenticated/dashboard.myChildren": {
-   "en": "My children",
-   "ar": "أطفالي",
-   "kind": "text",
-   "hash": "f9d4d2e47b5b",
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
   "routes/_authenticated/dashboard.needsOnline": {
@@ -39828,25 +39956,39 @@
    "hash": "c32d3c94b178",
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
-  "routes/_authenticated/dashboard.statement": {
-   "en": "Record of donations",
-   "ar": "سجلّ التبرّعات",
-   "kind": "text",
-   "hash": "5f0d5ed96535",
-   "file": "src/routes/_authenticated/dashboard.tsx"
-  },
-  "routes/_authenticated/dashboard.statementHint": {
-   "en": "Everything you paid in the year, each currency on its own, to print or save.",
-   "ar": "كلّ ما دفعته في السنة، بكلّ عملةٍ وحدها، للطباعة أو الحفظ.",
-   "kind": "text",
-   "hash": "0b522bfe7922",
-   "file": "src/routes/_authenticated/dashboard.tsx"
-  },
   "routes/_authenticated/dashboard.title": {
    "en": "My impact",
    "ar": "أثري",
    "kind": "text",
    "hash": "7f977bf767b5",
+   "file": "src/routes/_authenticated/dashboard.tsx"
+  },
+  "routes/_authenticated/dashboard.tools.followed": {
+   "en": "Children you follow",
+   "ar": "من تتابعهم",
+   "kind": "text",
+   "hash": "846eac1baeaf",
+   "file": "src/routes/_authenticated/dashboard.tsx"
+  },
+  "routes/_authenticated/dashboard.tools.journey": {
+   "en": "Your journey",
+   "ar": "رحلتك",
+   "kind": "text",
+   "hash": "885212f6294b",
+   "file": "src/routes/_authenticated/dashboard.tsx"
+  },
+  "routes/_authenticated/dashboard.tools.lookup": {
+   "en": "Find a payment",
+   "ar": "ابحث عن دفعة",
+   "kind": "text",
+   "hash": "2cfbd2fd404d",
+   "file": "src/routes/_authenticated/dashboard.tsx"
+  },
+  "routes/_authenticated/dashboard.tools.suggestions": {
+   "en": "Suggested for you",
+   "ar": "مقترحون لك",
+   "kind": "text",
+   "hash": "39669709e58f",
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
   "routes/_authenticated/dashboard.transferSteps": {
@@ -46835,39 +46977,11 @@
    "hash": "adb4d34465a8",
    "file": "src/routes/try.impact.tsx"
   },
-  "routes/try.impact.fold.standing": {
-   "en": "Where your children stand",
-   "ar": "أين يقف أطفالك",
-   "kind": "text",
-   "hash": "8c20c291020e",
-   "file": "src/routes/try.impact.tsx"
-  },
   "routes/try.impact.fold.suggestions": {
    "en": "Suggested for you",
    "ar": "مقترحون لك",
    "kind": "text",
    "hash": "39669709e58f",
-   "file": "src/routes/try.impact.tsx"
-  },
-  "routes/try.impact.gifts": {
-   "en": "Your gifts",
-   "ar": "عطاءاتك",
-   "kind": "text",
-   "hash": "0b787b99e279",
-   "file": "src/routes/try.impact.tsx"
-  },
-  "routes/try.impact.lead": {
-   "en": "The impact of your gifts in this trial, as a supporter sees it on their dashboard.",
-   "ar": "أثر عطاءاتك في هذه التجربة، كما يراه الداعم في لوحته.",
-   "kind": "text",
-   "hash": "19c8a8176eed",
-   "file": "src/routes/try.impact.tsx"
-  },
-  "routes/try.impact.more": {
-   "en": "More",
-   "ar": "المزيد",
-   "kind": "text",
-   "hash": "63c7d77f4e0c",
    "file": "src/routes/try.impact.tsx"
   },
   "routes/try.impact.pageTitle": {
@@ -46896,13 +47010,6 @@
    "ar": "شاهد أثرك",
    "kind": "text",
    "hash": "fb3772575ce9",
-   "file": "src/routes/try.impact.tsx"
-  },
-  "routes/try.impact.statement": {
-   "en": "Record of donations (simulated)",
-   "ar": "سجلّ التبرّعات (محاكاة)",
-   "kind": "text",
-   "hash": "277b6651ed69",
    "file": "src/routes/try.impact.tsx"
   },
   "routes/try.impact.title": {

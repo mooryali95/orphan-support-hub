@@ -47,11 +47,11 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
     stepsLabel: "مراحل الشهر",
     more: pluralOf(
       {
-        one: "وطفلٌ آخر في بطاقاتك أدناه",
-        two: "وطفلان آخران في بطاقاتك أدناه",
-        few: "و{0} أطفال آخرين في بطاقاتك أدناه",
-        many: "و{0} طفلاً آخرين في بطاقاتك أدناه",
-        other: "و{0} طفل آخر في بطاقاتك أدناه",
+        one: "وبقية أطفالك: طفلٌ آخر",
+        two: "وبقية أطفالك: طفلان آخران",
+        few: "وبقية أطفالك: {0} أطفال آخرين",
+        many: "وبقية أطفالك: {0} طفلًا آخرين",
+        other: "وبقية أطفالك: {0} طفل آخر",
       },
       0,
       "ar",
@@ -104,8 +104,8 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
     scheduled: "Scheduled",
     stepsLabel: "Stages of the month",
     more: pluralOf({
-      one: "and one more child in your cards below",
-      other: "and {0} more in your cards below",
+      one: "And the rest of your children: one more",
+      other: "And the rest of your children: {0} more",
     }),
     fresh: "New",
     freshHint: "New since your last visit",
@@ -250,6 +250,8 @@ export function MyChildrenNow({
     })),
   });
 
+  /* «وبقية أطفالك» opens the rest in place: the page carries one list of children, not two */
+  const [all, setAll] = useState(false);
   const key = SEEN_KEY(demo);
   /* read once per mount: «since your last visit» compares against what was there before today */
   const [before, setBefore] = useState<Seen | null | undefined>(undefined);
@@ -396,7 +398,7 @@ export function MyChildrenNow({
         className={cn("mt-4 grid gap-3", !single && "sm:grid-cols-2 lg:grid-cols-3")}
         data-single={single || undefined}
       >
-        {shown.slice(0, HERO_CHILDREN).map((s, i) => {
+        {shown.slice(0, all ? shown.length : HERO_CHILDREN).map((s, i) => {
           const o = s.orphan!;
           return (
             <li key={s.id} className="reveal" style={{ animationDelay: `${i * 60}ms` }}>
@@ -448,14 +450,15 @@ export function MyChildrenNow({
           );
         })}
       </ul>
-      {shown.length > HERO_CHILDREN && (
+      {shown.length > HERO_CHILDREN && !all && (
         <p className="mt-2 text-small text-muted-foreground">
-          <a
-            href="#sponsorship-cards"
+          <button
+            type="button"
+            onClick={() => setAll(true)}
             className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
             {c.more(shown.length - HERO_CHILDREN)}
-          </a>
+          </button>
         </p>
       )}
 

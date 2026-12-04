@@ -4,16 +4,16 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useNow } from "@/hooks/useHydrated";
 
-import { ChildStanding } from "@/components/impact/ChildStanding";
 import { SuggestionsPanel } from "@/components/matching/SuggestionsPanel";
 import { PaymentLookup } from "@/components/sponsorship/PaymentLookup";
 import { FollowedChildren } from "@/components/support/FollowedChildren";
 import { MyJourney } from "@/components/support/MyJourney";
-import { ImpactMoment } from "@/components/impact/ImpactMoment";
+import { ImpactStatement } from "@/components/impact/ImpactStatement";
+import { NextStepBar } from "@/components/impact/NextStepBar";
 import { MyChildrenNow } from "@/components/impact/MyChildrenNow";
 import { MyImpactHero } from "@/components/impact/MyImpactHero";
 import { ActionStrip } from "@/components/sponsorship/ActionStrip";
-import { ChildCards, NoSponsorships } from "@/components/sponsorship/ChildCard";
+import { NoSponsorships } from "@/components/sponsorship/ChildCard";
 import { CelebrateOverlay } from "@/components/kit/Celebrate";
 import { TryKindPanel, TryKindSwitch, TrySupportImpact } from "@/components/try/TryImpactKinds";
 import { TryFollowUpStrip, TryGiftFollowUp } from "@/components/try/TryGiftFollowUp";
@@ -23,7 +23,6 @@ import { TryShareCard } from "@/components/try/TryShareCard";
 import { Button } from "@/components/ui/button";
 import { pageTitle } from "@/config/brand";
 import type { GivingTrack } from "@/config/giving-tracks";
-import { impactMoments } from "@/lib/impact-evidence";
 import { myImpact } from "@/lib/my-impact";
 import { copyOf, defineCopy, dirOf, useCopy, useLocale } from "@/lib/locale";
 import { trialRoute } from "@/lib/trial-gate";
@@ -67,16 +66,11 @@ const COPY = defineCopy("routes/try.impact", {
     celebrateText: "بدأ عطاؤك. كل شهرٍ ترى متى حُوِّل ومتى وصل بمستند، وهذه صورة أثرك الآن.",
     see: "شاهد أثرك",
     title: "أثري",
-    lead: "أثر عطاءاتك في هذه التجربة، كما يراه الداعم في لوحته.",
-    gifts: "عطاءاتك",
-    statement: "سجلّ التبرّعات (محاكاة)",
     payDemo: "الدفع في التجربة محاكاة، فلا يُفتح بابٌ للدفع ولا يُحصَّل شيء.",
     dedication: (name: string) => `صدقةٌ جارية عن ${name}`,
-    more: "المزيد",
     sampleBanner:
       "وضع التجربة: بياناتٌ نموذجية تُحاكى في متصفّحك، فلا طفل حقيقي ولا دفعٌ ولا تسليمٌ حقيقي.",
     fold: {
-      standing: "أين يقف أطفالك",
       ahead: "قدّم الزمن",
       share: "شارك أثرك",
       journey: "رحلتك",
@@ -94,16 +88,11 @@ const COPY = defineCopy("routes/try.impact", {
       "Your giving has begun. Each month you will see when it was transferred and when it was delivered, with a receipt. This is your impact today.",
     see: "See your impact",
     title: "My impact",
-    lead: "The impact of your gifts in this trial, as a supporter sees it on their dashboard.",
-    gifts: "Your gifts",
-    statement: "Record of donations (simulated)",
     payDemo: "Payment in the trial is simulated, so no checkout opens and nothing is charged.",
     dedication: (name: string) => `Ongoing charity on behalf of ${name}`,
-    more: "More",
     sampleBanner:
       "Trial mode: sample data simulated in your browser, with no real child, payment or delivery.",
     fold: {
-      standing: "Where your children stand",
       ahead: "Move time forward",
       share: "Share your impact",
       journey: "Your journey",
@@ -162,6 +151,7 @@ function TryImpact() {
      TRY_EVENT through `gifts`); the cards then read each ledger through the data port */
   const list = gifts ? trySponsorships(locale) : [];
   const ready = gifts !== null;
+  const year = new Date().getUTCFullYear();
   // no payment in the trial: «ادفع الآن» says it is simulated and opens nothing
   const onPay = () => void toast.message(c.payDemo);
   const waited = Object.fromEntries(
@@ -201,26 +191,33 @@ function TryImpact() {
           onClose={() => void navigate({ to: "/try/impact", search: {}, replace: true })}
         />
       )}
-      <h1 className="text-h1 font-bold">{c.title}</h1>
-      <p className="mt-3 text-base leading-8 text-muted-foreground">{c.lead}</p>
-      {/* one page-level sample banner: every section here is sample, so no chip repeats per panel */}
-      <p
-        role="note"
-        data-sample-banner
-        className="mt-4 flex items-start gap-2 rounded-xl border border-bridge/40 bg-bridge/15 px-4 py-3 text-small font-semibold text-bridge-ink"
-      >
-        <Info className="mt-1 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-        <span>{c.sampleBanner}</span>
-      </p>
-
-      {/* the child is the hero: who you care for, how their month stands, what changed */}
-      {list.length > 0 && <MyChildrenNow list={list} sample className="mt-8" />}
+      {/* trust first: the statement letterhead with its one sample note, then the figures */}
+      <ImpactStatement
+        list={list}
+        title={c.title}
+        sample
+        banner={
+          <p
+            role="note"
+            data-sample-banner
+            className="flex items-start gap-2 rounded-xl border border-bridge/40 bg-bridge/15 px-4 py-3 text-small font-semibold text-bridge-ink"
+          >
+            <Info className="mt-1 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span>{c.sampleBanner}</span>
+          </p>
+        }
+        statementLink={({ className, children }) => (
+          <Link to={trialRoute(`/try/statements/${year}`)} className={className}>
+            {children}
+          </Link>
+        )}
+      />
 
       <TryKindSwitch kinds={KINDS} value={tab} onChange={setPicked} counts={counts} />
 
       {tab === "monthly" ? (
         <TryKindPanel kind="monthly">
-          {/* the dashboard's order: what needs you, your children, the impact, the evidence, the journey */}
+          {/* what needs you, then the story: one list of children and their record */}
           {ready && (
             <div className="mt-6 empty:hidden">
               <ActionStrip list={list} onPay={onPay} paying={null} />
@@ -228,91 +225,48 @@ function TryImpact() {
           )}
 
           {gifts && gifts.length > 0 && (
-            <SamplePanel>
+            <div className="mt-6">
               <TryFollowUpStrip>
                 {gifts.map((g) => ({ id: g.childId, name: local(g.childId)?.name ?? "" }))}
               </TryFollowUpStrip>
-            </SamplePanel>
+            </div>
           )}
 
-          <section aria-labelledby="try-gifts" className="mt-10">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-              <h2 id="try-gifts" className="flex flex-wrap items-center gap-2 text-xl font-bold">
-                {c.gifts}
-              </h2>
-              {gifts && gifts.length > 0 && (
-                <Link
-                  to={trialRoute(`/try/statements/${new Date().getUTCFullYear()}`)}
-                  className="inline-flex min-h-11 items-center text-sm font-semibold text-primary"
-                >
-                  {c.statement}
-                </Link>
-              )}
-            </div>
-            <div id="sponsorship-cards" className="mt-4 scroll-mt-24">
-              {!ready ? null : list.length === 0 ? (
-                <NoSponsorships browseTo="/try" />
-              ) : (
-                <ChildCards list={list} />
-              )}
-            </div>
-            {(gifts ?? []).some((g) => g.dedication) && (
-              <ul className="mt-4 space-y-2">
-                {(gifts ?? [])
-                  .filter((g) => g.dedication)
-                  .map((g) => (
-                    <li key={g.id} className="rounded-xl bg-card px-4 py-3 text-sm">
-                      <span className="font-bold">{local(g.childId)?.name}</span>
-                      <span className="block text-xs font-bold text-bridge-ink">
-                        {c.dedication(g.dedication!)}
-                      </span>
-                      <TryGiftFollowUp childId={g.childId} />
-                    </li>
-                  ))}
-              </ul>
+          <div id="sponsorship-cards" className="mt-8 scroll-mt-24">
+            {!ready ? null : list.length === 0 ? (
+              <NoSponsorships browseTo="/try" />
+            ) : (
+              <MyChildrenNow list={list} sample className="mt-0" />
             )}
-          </section>
-
-          <SamplePanel>
-            <MyImpactHero
-              impact={impact}
-              loading={gifts === null}
-              anotherTo="/try"
-              hallSearch={
-                gifts?.[0]
-                  ? { try: 1, child: gifts[0].childId, cadence: gifts[0].cadence }
-                  : { try: 1 }
-              }
-            />
-          </SamplePanel>
-
-          {gifts && gifts.length > 0 && !doneChild && (
-            <SamplePanel>
-              <ImpactMoment moments={impactMoments(impact, rows)} sample />
-            </SamplePanel>
+          </div>
+          {(gifts ?? []).some((g) => g.dedication) && (
+            <ul className="mt-4 space-y-2">
+              {(gifts ?? [])
+                .filter((g) => g.dedication)
+                .map((g) => (
+                  <li key={g.id} className="rounded-xl bg-card px-4 py-3 text-small">
+                    <span className="font-bold">{local(g.childId)?.name}</span>
+                    <span className="block text-caption font-bold text-bridge-ink">
+                      {c.dedication(g.dedication!)}
+                    </span>
+                    <TryGiftFollowUp childId={g.childId} />
+                  </li>
+                ))}
+            </ul>
           )}
 
-          {gifts && gifts.length > 0 && (
-            <>
-              <SamplePanel fold={c.fold.standing}>
-                <ChildStanding impact={impact} waited={waited} sample />
-              </SamplePanel>
-              <SamplePanel fold={c.fold.ahead}>
-                <TryJourneyAhead
-                  gifts={gifts}
-                  impact={impact}
-                  rows={rows}
-                  ahead={ahead}
-                  onAhead={setAhead}
-                />
-              </SamplePanel>
-              <SamplePanel fold={c.fold.share}>
-                <TryShareCard
-                  {...(gifts[0]?.dedication ? { dedication: gifts[0].dedication } : {})}
-                />
-              </SamplePanel>
-            </>
-          )}
+          {/* the evidence picture and the door to the hall; the figures live in the letterhead */}
+          <MyImpactHero
+            impact={impact}
+            loading={gifts === null}
+            statement
+            anotherTo="/try"
+            hallSearch={
+              gifts?.[0]
+                ? { try: 1, child: gifts[0].childId, cadence: gifts[0].cadence }
+                : { try: 1 }
+            }
+          />
         </TryKindPanel>
       ) : (
         <TrySupportImpact
@@ -325,58 +279,44 @@ function TryImpact() {
         />
       )}
 
-      {/* the natural end of the trial: what was virtual, what was chosen, and the door to the real one */}
-      {/* «المزيد» كما في لوحة الكافل الحقيقية: الرحلة، ومن أتابعهم، والمقترحون، والبحث عن دفعة */}
-      <section aria-labelledby="try-more" className="mt-12 border-t border-border pt-8">
-        <h2 id="try-more" className="text-xl font-bold">
-          {c.more}
-        </h2>
-        <SamplePanel fold={c.fold.journey}>
-          <MyJourney limit={5} />
-        </SamplePanel>
-        <SamplePanel fold={c.fold.followed}>
-          <FollowedChildren />
-        </SamplePanel>
-        <SamplePanel fold={c.fold.suggestions}>
-          <SuggestionsPanel />
-        </SamplePanel>
-        <SamplePanel fold={c.fold.lookup}>
-          <PaymentLookup />
-        </SamplePanel>
-      </section>
-
-      <TryRealInvite className="mt-14" />
+      {/* one closing bar: the door to the real journey, and the former «المزيد» as links on it */}
+      <NextStepBar
+        className="mt-14"
+        tools={[
+          ...(gifts && gifts.length > 0
+            ? [
+                {
+                  id: "ahead",
+                  label: c.fold.ahead,
+                  panel: (
+                    <TryJourneyAhead
+                      gifts={gifts}
+                      impact={impact}
+                      rows={rows}
+                      ahead={ahead}
+                      onAhead={setAhead}
+                    />
+                  ),
+                },
+                {
+                  id: "share",
+                  label: c.fold.share,
+                  panel: (
+                    <TryShareCard
+                      {...(gifts[0]?.dedication ? { dedication: gifts[0].dedication } : {})}
+                    />
+                  ),
+                },
+              ]
+            : []),
+          { id: "journey", label: c.fold.journey, panel: <MyJourney limit={5} /> },
+          { id: "followed", label: c.fold.followed, panel: <FollowedChildren /> },
+          { id: "suggestions", label: c.fold.suggestions, panel: <SuggestionsPanel /> },
+          { id: "lookup", label: c.fold.lookup, panel: <PaymentLookup /> },
+        ]}
+      >
+        <TryRealInvite />
+      </NextStepBar>
     </>
-  );
-}
-
-/**
- * a trial panel under the page's one sample banner. A secondary panel (`fold`) is a disclosure,
- * closed below md so the phone page stays short, and open from md up.
- */
-function SamplePanel({ children, fold }: { children: React.ReactNode; fold?: string }) {
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
-    if (!fold) return;
-    const mq = window.matchMedia("(min-width: 768px)");
-    const sync = () => setWide(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, [fold]);
-  if (!fold) return <div className="mt-6">{children}</div>;
-  return (
-    <details open={wide} className="group/fold mt-6 border-t border-border pt-2" data-try-fold>
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-base font-bold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-        {fold}
-        <span
-          aria-hidden="true"
-          className="text-muted-foreground transition-transform group-open/fold:rotate-180"
-        >
-          ▾
-        </span>
-      </summary>
-      <div className="pt-2">{children}</div>
-    </details>
   );
 }

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Play, Sparkles } from "lucide-react";
+import { Play } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -98,6 +98,7 @@ export function MyImpactHero({
   anotherTo = "/orphans",
   hallSearch,
   milestones,
+  statement = false,
 }: {
   impact: MyImpact;
   loading: boolean;
@@ -107,6 +108,9 @@ export function MyImpactHero({
   hallSearch?: HallSearch;
   /** «محطّاتك» تُطوى داخل البطاقة (لوحة الداعم) */
   milestones?: ReactNode;
+  /** under the statement letterhead: its figures row and next step bar carry the counts and
+   *  «اكفل يتيمًا آخر», so the hero keeps only the picture and the hall */
+  statement?: boolean;
 }) {
   /* the time rail: how many whole months back the picture stands (0 = today) */
   const span = impactSpan(impact);
@@ -163,16 +167,13 @@ export function MyImpactHero({
             <span aria-hidden="true" className="h-px w-8 bg-bridge" />
             {c.eyebrow}
           </p>
-          <h2
-            id="my-impact"
-            className="mt-2 font-display text-4xl font-bold leading-tight sm:text-5xl"
-          >
+          <h2 id="my-impact" className="mt-2 text-h2 font-bold">
             {c.title}
           </h2>
           <p className="mt-3 max-w-md text-sm leading-7 text-muted-foreground">{c.lead}</p>
 
           {/* no gift yet: an invitation, not a row of zeros */}
-          {!loading && impact.children.length === 0 ? (
+          {statement ? null : !loading && impact.children.length === 0 ? (
             <p className="mt-7 border-y border-border py-4 text-sm leading-7 text-pretty">
               {c.invite}
             </p>
@@ -212,15 +213,16 @@ export function MyImpactHero({
           <div className="mt-7 flex flex-wrap gap-3">
             <Button asChild size="lg">
               <Link to="/hall" search={hallSearch ?? {}} preload="intent">
-                <Sparkles className="size-4" aria-hidden="true" />
                 {c.immersive}
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link to={anotherTo === "/orphans" ? anotherTo : trialRoute(anotherTo)}>
-                {c.another}
-              </Link>
-            </Button>
+            {!statement && (
+              <Button asChild size="lg" variant="outline">
+                <Link to={anotherTo === "/orphans" ? anotherTo : trialRoute(anotherTo)}>
+                  {c.another}
+                </Link>
+              </Button>
+            )}
           </div>
         </div>
 

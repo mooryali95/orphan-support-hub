@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { FileText } from "lucide-react";
 
 import { GeneralSupportTrack } from "@/components/support/GeneralSupportTrack";
 import { getMyPledges } from "@/lib/support.functions";
@@ -15,7 +14,7 @@ import { SuggestionsPanel } from "@/components/matching/SuggestionsPanel";
 import { Button } from "@/components/ui/button";
 import { listMySponsorships } from "@/lib/sponsorships.functions";
 import { ActionStrip } from "@/components/sponsorship/ActionStrip";
-import { ChildCards, NoSponsorships } from "@/components/sponsorship/ChildCard";
+import { NoSponsorships } from "@/components/sponsorship/ChildCard";
 import { startCheckout, getPaymentMode } from "@/lib/payments.functions";
 import { formatMoneyTotals, totalsByCurrency } from "@/lib/format";
 import { brandFor, pageTitle } from "@/config/brand";
@@ -28,13 +27,14 @@ import { MilestonesCard } from "@/components/impact/MilestonesCard";
 import { MyEvidence } from "@/components/impact/MyEvidence";
 import { MyChildrenNow } from "@/components/impact/MyChildrenNow";
 import { MyImpactHero } from "@/components/impact/MyImpactHero";
+import { ImpactStatement } from "@/components/impact/ImpactStatement";
+import { NextStepBar } from "@/components/impact/NextStepBar";
 import { myImpact } from "@/lib/my-impact";
 
 const COPY = defineCopy("routes/_authenticated/dashboard", {
   ar: {
     pageTitle: "كفالاتي",
     title: "أثري",
-    description: "كيف حال من تكفلهم، وهل وصل عطاؤك، ثم أثرك كلّه.",
     payFailed: "تعذّر بدء الدفع",
     unexpected: "حدث خطأ غير متوقع",
     celebrateTitle: "بدأت كفالتك",
@@ -51,19 +51,21 @@ const COPY = defineCopy("routes/_authenticated/dashboard", {
       "وحتى ذلك الحين تُستكمل الكفالة بتحويل بنكي تؤكّده الإدارة، وتُفعّل فور تأكيد الاستلام.",
     completePayment: "أكمل الدفع",
     transferSteps: "تعليمات التحويل",
-    myChildren: "أطفالي",
+    another: "اكفل طفلًا آخر",
+    first: "اختر طفلًا تكفله",
+    tools: {
+      journey: "رحلتك",
+      followed: "من تتابعهم",
+      suggestions: "مقترحون لك",
+      lookup: "ابحث عن دفعة",
+    },
     commitment: (amounts: string) => `التزامك الشهري: ${amounts}`,
     loadFailed: "تعذّر تحميل كفالاتك. هذا خللٌ في التحميل، لا قائمةٌ فارغة.",
     retry: "إعادة المحاولة",
-    more: "المزيد",
-    statement: "سجلّ التبرّعات",
-    statementHint: "كلّ ما دفعته في السنة، بكلّ عملةٍ وحدها، للطباعة أو الحفظ.",
   },
   en: {
     pageTitle: "My sponsorships",
     title: "My impact",
-    description:
-      "How the children you sponsor are doing, and whether your giving arrived; then your whole impact.",
     payFailed: "Couldn't start the payment",
     unexpected: "Something went wrong",
     celebrateTitle: "Your sponsorship has begun",
@@ -83,13 +85,17 @@ const COPY = defineCopy("routes/_authenticated/dashboard", {
       "Until then, sponsorships are completed by a bank transfer that the administration confirms, and start as soon as receipt is confirmed.",
     completePayment: "Complete payment",
     transferSteps: "Transfer instructions",
-    myChildren: "My children",
+    another: "Sponsor another child",
+    first: "Choose a child to sponsor",
+    tools: {
+      journey: "Your journey",
+      followed: "Children you follow",
+      suggestions: "Suggested for you",
+      lookup: "Find a payment",
+    },
     commitment: (amounts: string) => `Your monthly commitment: ${amounts}`,
     loadFailed: "Your sponsorships couldn't load. This is a loading problem, not an empty list.",
     retry: "Try again",
-    more: "More",
-    statement: "Record of donations",
-    statementHint: "Everything you paid in the year, each currency on its own, to print or save.",
   },
 });
 
@@ -190,7 +196,7 @@ function DashboardPage() {
   const year = new Date().getUTCFullYear();
 
   return (
-    <DashboardShell title={c.title} description={c.description}>
+    <DashboardShell title={c.title}>
       {payment === "done" && (
         <CelebrateOverlay
           title={c.celebrateTitle}
@@ -223,6 +229,19 @@ function DashboardPage() {
       {/* ما اختاره في الوضع التجريبي: مقترحٌ من متصفّحه، يؤكّده هو في موضعه الحقيقي. لا يُنشأ عنه شيء. */}
       {ProposalCard && <ProposalCard className="mb-6" />}
 
+      {/* 0. الثقة: ترويسة الكشف وأرقامه من السجلّ، كلّ عملة وحدها */}
+      {ready && others.length > 0 && (
+        <ImpactStatement
+          list={others}
+          className="mb-10"
+          statementLink={({ className, children }) => (
+            <Link to="/statements/$year" params={{ year: String(year) }} className={className}>
+              {children}
+            </Link>
+          )}
+        />
+      )}
+
       {/* 1. ما يحتاج إجراءك — يغيب كلّه إن لم يكن شيء */}
       {ready && (
         <div className="mb-6 empty:hidden">
@@ -252,109 +271,85 @@ function DashboardPage() {
         </p>
       )}
 
-      {/* 2. أطفالي — الكتلة الأولى */}
-      <section aria-labelledby="my-children">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 id="my-children" className="text-xl font-bold">
-            {c.myChildren}
-          </h2>
-          {ready && activeTotals.length > 0 && (
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {c.commitment(formatMoneyTotals(activeTotals, fallbackCurrency, locale))}
-            </p>
-          )}
-        </div>
-        <div className="mt-4">
-          {isLoading ? (
-            // هيكلٌ بأبعاد البطاقة (UI-17): لا دوّارة وسط فراغ.
-            <div className="grid gap-4 lg:grid-cols-2" aria-hidden="true">
-              {Array.from({ length: 2 }, (_, i) => (
-                <div key={i} className="flex gap-4 rounded-2xl border border-border bg-card p-5">
-                  <Skeleton className="size-16 rounded-xl" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-5 w-40" />
-                    <Skeleton className="h-4 w-24" />
-                    <Skeleton className="h-2 w-full max-w-sm" />
-                  </div>
+      {/* 2. القصّة: أطفالك هذا الشهر وسجلّ أثرهم، قائمةٌ واحدة */}
+      <div id="sponsorship-cards" className="scroll-mt-24">
+        {isLoading ? (
+          // هيكلٌ بأبعاد البطاقة (UI-17): لا دوّارة وسط فراغ.
+          <div className="grid gap-4 lg:grid-cols-2" aria-hidden="true">
+            {Array.from({ length: 2 }, (_, i) => (
+              <div key={i} className="flex gap-4 rounded-2xl border border-border bg-card p-5">
+                <Skeleton className="size-16 rounded-xl" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-5 w-40" />
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-2 w-full max-w-sm" />
                 </div>
-              ))}
-            </div>
-          ) : listFailed ? (
-            // تعذّر التحميل لا يشبه القائمة الفارغة أبداً: تنبيهٌ وزرّ إعادة.
-            <div
-              role="alert"
-              className="space-y-3 rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-center"
-            >
-              <p className="text-destructive">{c.loadFailed}</p>
-              <Button variant="outline" className="min-h-11" onClick={() => void refetch()}>
-                {c.retry}
-              </Button>
-            </div>
-          ) : others.length === 0 ? (
-            <NoSponsorships pendingOnly={pending.length > 0} />
-          ) : (
-            <>
-              {/* the child first: this month in one sentence each, and what changed since the last visit */}
-              <MyChildrenNow list={others} className="mt-0 mb-8" />
-              <div id="sponsorship-cards" className="scroll-mt-24">
-                <ChildCards list={others} />
               </div>
-            </>
-          )}
-        </div>
-      </section>
+            ))}
+          </div>
+        ) : listFailed ? (
+          // تعذّر التحميل لا يشبه القائمة الفارغة أبداً: تنبيهٌ وزرّ إعادة.
+          <div
+            role="alert"
+            className="space-y-3 rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-center"
+          >
+            <p className="text-destructive">{c.loadFailed}</p>
+            <Button variant="outline" className="min-h-11" onClick={() => void refetch()}>
+              {c.retry}
+            </Button>
+          </div>
+        ) : others.length === 0 ? (
+          <NoSponsorships pendingOnly={pending.length > 0} />
+        ) : (
+          <MyChildrenNow list={others} className="mt-0" />
+        )}
+      </div>
 
-      {/* 3. الأثر في بطاقةٍ واحدة: الأرقام الثلاثة، ومحطّاتك مطويّةً فيها */}
-      {!listFailed && (
-        <MyImpactHero
-          impact={impact}
-          loading={isLoading}
-          hallSearch={{ me: 1, from: "/dashboard" }}
-          {...(ready && sponsorships.length > 0
-            ? { milestones: <MilestonesCard impact={impact} className="border-0 p-0 sm:p-0" /> }
-            : {})}
-        />
-      )}
+      {/* 3. الدليل: ما وصل بمستند، ثم صورة الأثر والقاعة */}
       {ready && others.length > 0 && (
         <MyEvidence
           impact={impact}
           sponsorshipIds={others.filter((s) => s.orphan).map((s) => s.id)}
         />
       )}
+      {!listFailed && (
+        <MyImpactHero
+          impact={impact}
+          loading={isLoading}
+          statement
+          hallSearch={{ me: 1, from: "/dashboard" }}
+          {...(ready && sponsorships.length > 0
+            ? { milestones: <MilestonesCard impact={impact} className="border-0 p-0 sm:p-0" /> }
+            : {})}
+        />
+      )}
 
-      {/* 4. الدعم العام: بابا التأهيل والعيني، وتعهّداته تحتهما */}
+      {/* الدعم العام: بابا التأهيل والعيني، وتعهّداته تحتهما */}
       {ready && <GeneralSupportTrack hasPledges={pledgeCount > 0} />}
 
-      {/* 5. المزيد */}
-      <section aria-labelledby="more" className="mt-12 border-t border-border pt-8">
-        <h2 id="more" className="text-xl font-bold">
-          {c.more}
-        </h2>
-        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
-          <p className="min-w-0 flex-1 basis-56 text-sm leading-7">
-            <strong className="block">{c.statement}</strong>
-            <span className="text-muted-foreground">{c.statementHint}</span>
+      {/* 4. الفعل: شريطٌ ختاميٌّ واحد، وأدوات «المزيد» روابط ثانوية فيه */}
+      <NextStepBar
+        className="mt-12"
+        tools={[
+          { id: "journey", label: c.tools.journey, panel: <MyJourney limit={5} /> },
+          { id: "followed", label: c.tools.followed, panel: <FollowedChildren /> },
+          ...(ready
+            ? [{ id: "suggestions", label: c.tools.suggestions, panel: <SuggestionsPanel /> }]
+            : []),
+          { id: "lookup", label: c.tools.lookup, panel: <PaymentLookup /> },
+        ]}
+      >
+        {ready && activeTotals.length > 0 && (
+          <p className="mb-3 text-small text-muted-foreground tabular-nums">
+            {c.commitment(formatMoneyTotals(activeTotals, fallbackCurrency, locale))}
           </p>
-          <Button asChild variant="outline" className="min-h-11">
-            <Link to="/statements/$year" params={{ year: String(year) }}>
-              <FileText className="size-4" aria-hidden="true" />
-              {c.statement}
-            </Link>
+        )}
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <Button asChild size="lg" className="min-h-11 w-full sm:w-auto">
+            <Link to="/orphans">{others.length > 0 ? c.another : c.first}</Link>
           </Button>
         </div>
-        <MyJourney limit={5} className="mt-8" />
-        <div className="mt-8">
-          <FollowedChildren />
-        </div>
-        {ready && (
-          <div className="mt-10">
-            <SuggestionsPanel />
-          </div>
-        )}
-        <div className="mt-8">
-          <PaymentLookup />
-        </div>
-      </section>
+      </NextStepBar>
     </DashboardShell>
   );
 }
