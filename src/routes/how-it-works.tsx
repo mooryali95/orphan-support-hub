@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
 import { Button } from "@/components/ui/button";
 import { BRAND, brandFor, pageTitle } from "@/config/brand";
+import { PROFILE_PDF_HREF, PROFILE_PDF_KB } from "@/lib/profile-pdf";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 
 export const Route = createFileRoute("/how-it-works")({
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/how-it-works")({
 const COPY = defineCopy("routes/how-it-works", {
   ar: {
     title: "كيف تعمل الكفالة",
+    profile: (kb: number) => `الملف التعريفي (PDF، ${kb} كيلوبايت)`,
     h1: (brand: string) => `كيف تعمل الكفالة في «${brand}»`,
     lead: "منصّة الندوة تنظّم العلاقة بين أربعة أطراف داخل مسار واحد موثّق، فلا يصل ملفٌّ إلى الداعم قبل التحقّق منه واعتماده.",
     actors: [
@@ -74,6 +76,7 @@ const COPY = defineCopy("routes/how-it-works", {
   },
   en: {
     title: "How sponsorship works",
+    profile: (kb: number) => `Introductory profile (PDF, ${kb} KB)`,
     h1: (brand: string) => `How sponsorship works on ${brand}`,
     lead: "WAMY's platform organizes the relationship between four parties in one documented path, so no file reaches a sponsor before it has been verified and approved.",
     actors: [
@@ -145,6 +148,15 @@ function HowItWorks() {
         <div className="max-w-4xl">
           <h1 className="text-h1 font-bold">{c.h1(brandFor(locale).name)}</h1>
           <p className="mt-3 leading-8 text-muted-foreground">{c.lead}</p>
+          <p className="mt-3 text-small">
+            <a
+              href={PROFILE_PDF_HREF}
+              download
+              className="inline-flex min-h-11 items-center rounded-md font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              {c.profile(PROFILE_PDF_KB)}
+            </a>
+          </p>
 
           <section className="mt-10 grid gap-4 sm:grid-cols-2">
             {c.actors.map(([role, text]) => (
