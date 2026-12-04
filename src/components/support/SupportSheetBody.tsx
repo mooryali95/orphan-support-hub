@@ -117,7 +117,7 @@ export function SupportSheetBody({
   const max = amountMax ?? 100_000;
   return (
     // عمودٌ بعرض البطاقة: صفّ «إلى من؟» يتمرّر داخلها ولا يمدّها.
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+    <div className="ui-enter grid grid-cols-[minmax(0,1fr)] gap-3">
       {lead}
       <fieldset className="min-w-0">
         <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">{t.whom}</legend>

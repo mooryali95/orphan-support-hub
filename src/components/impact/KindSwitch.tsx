@@ -47,7 +47,7 @@ export function KindSwitch<K extends string>({
             data-kind={t.key}
             onClick={() => onChange(t.key)}
             className={cn(
-              "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-small font-semibold transition-[color,background-color,border-color] duration-[var(--dur-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
+              "ui-press inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-small font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
               on
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card text-foreground hover:bg-secondary",
