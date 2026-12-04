@@ -163,18 +163,18 @@ export function MyImpactHero({
     >
       <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12">
         <div>
-          <p className="flex items-center gap-3 text-sm font-bold text-bridge-ink">
+          <p className="flex items-center gap-3 text-small font-bold text-bridge-ink">
             <span aria-hidden="true" className="h-px w-8 bg-bridge" />
             {c.eyebrow}
           </p>
           <h2 id="my-impact" className="mt-2 text-h2 font-bold">
             {c.title}
           </h2>
-          <p className="mt-3 max-w-md text-sm leading-7 text-muted-foreground">{c.lead}</p>
+          <p className="mt-3 max-w-md text-small leading-7 text-muted-foreground">{c.lead}</p>
 
           {/* no gift yet: an invitation, not a row of zeros */}
           {statement ? null : !loading && impact.children.length === 0 ? (
-            <p className="mt-7 border-y border-border py-4 text-sm leading-7 text-pretty">
+            <p className="mt-7 border-y border-border py-4 text-small leading-7 text-pretty">
               {c.invite}
             </p>
           ) : (
@@ -188,22 +188,20 @@ export function MyImpactHero({
                       : "min-w-0 border-s border-border px-3 py-4 sm:px-5"
                   }
                 >
-                  <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+                  <dt className="truncate text-caption text-muted-foreground">{label}</dt>
                   <dd className="mt-2 flex flex-col gap-1.5">
                     {loading ? (
                       <Skeleton className="h-10 w-14" />
                     ) : (
                       <span
                         dir="ltr"
-                        className="flex items-baseline justify-end gap-0.5 font-display text-4xl font-bold leading-none tabular-nums text-foreground sm:text-5xl"
+                        className="flex items-baseline justify-end gap-0.5 text-display font-bold leading-none tabular-nums text-foreground"
                       >
                         {value}
-                        {suffix && (
-                          <span className="text-xl font-normal sm:text-2xl">{suffix}</span>
-                        )}
+                        {suffix && <span className="text-h3 font-normal">{suffix}</span>}
                       </span>
                     )}
-                    <span className="truncate text-xs text-muted-foreground">{unit}</span>
+                    <span className="truncate text-caption text-muted-foreground">{unit}</span>
                   </dd>
                 </div>
               ))}
@@ -334,7 +332,7 @@ export function MyImpactHero({
                     y={p.y + 3}
                     textAnchor="middle"
                     direction="ltr"
-                    className="font-display text-title font-bold tabular-nums"
+                    className="text-title font-bold tabular-nums"
                     style={{ fill: "var(--foreground)" }}
                   >
                     {Math.round(k.share * 100)}
@@ -402,18 +400,18 @@ export function MyImpactHero({
                 aria-valuetext={ago(back)}
                 className="min-h-11 w-full min-w-0 flex-1 cursor-pointer rounded-full accent-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
-              <output className="w-16 shrink-0 text-center text-sm font-bold text-foreground tabular-nums">
+              <output className="w-16 shrink-0 text-center text-small font-bold text-foreground tabular-nums">
                 {ago(Math.min(back, span))}
               </output>
             </div>
           )}
           {!loading && shown.length === 0 && back === 0 && (
-            <figcaption className="absolute inset-x-0 bottom-2 text-center text-sm text-muted-foreground">
+            <figcaption className="absolute inset-x-0 bottom-2 text-center text-small text-muted-foreground">
               {c.empty}
             </figcaption>
           )}
           {more > 0 && (
-            <figcaption className="mt-2 text-center text-xs text-muted-foreground">
+            <figcaption className="mt-2 text-center text-caption text-muted-foreground">
               {c.more(more)}
             </figcaption>
           )}
@@ -422,7 +420,7 @@ export function MyImpactHero({
       {/* محطّاتك داخل البطاقة نفسها، مطويّةً: لا رقمٌ يتكرّر في بطاقةٍ ثانية */}
       {milestones && (
         <details className="group mt-6 border-t border-border pt-4">
-          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-bold text-primary">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-small font-bold text-primary">
             {c.milestones}
           </summary>
           <div className="mt-2">{milestones}</div>

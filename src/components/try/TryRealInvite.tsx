@@ -159,7 +159,7 @@ export function TryRealLine({ className }: { className?: string }) {
   return (
     <p
       className={cn(
-        "flex flex-wrap items-center justify-center gap-x-2 text-xs leading-5 text-muted-foreground",
+        "flex flex-wrap items-center justify-center gap-x-2 text-caption leading-5 text-muted-foreground",
         className,
       )}
     >
@@ -197,28 +197,25 @@ export function TryRealInvite({ className }: { className?: string }) {
       <span aria-hidden="true" className="rule-champagne block w-full" />
       <div className="grid gap-x-10 gap-y-4 p-6 md:grid-cols-[1fr_1.1fr] md:p-9">
         <div>
-          <p className="flex items-center gap-2 text-xs font-bold text-bridge-ink">
+          <p className="flex items-center gap-2 text-caption font-bold text-bridge-ink">
             <DoorOpen className="size-4" strokeWidth={1.5} aria-hidden="true" />
             {c.eyebrow}
           </p>
-          <h2
-            id="try-real"
-            className="mt-3 font-display text-3xl leading-[1.4] font-bold text-balance md:text-4xl"
-          >
+          <h2 id="try-real" className="mt-3 text-h1 font-bold text-balance">
             {registered ? c.titleRegistered : c.title}
           </h2>
-          <p className="mt-3 max-w-xl text-base leading-8 text-muted-foreground">
+          <p className="mt-3 max-w-xl text-body leading-8 text-muted-foreground">
             {registered ? c.textRegistered : c.text}
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
             <TryRealButton />
-            {!registered && <span className="text-sm text-muted-foreground">{c.fields}</span>}
+            {!registered && <span className="text-small text-muted-foreground">{c.fields}</span>}
           </div>
         </div>
         <div>
           {proposals.length > 0 && (
             <>
-              <p className="text-xs font-bold text-muted-foreground">{c.chosen}</p>
+              <p className="text-caption font-bold text-muted-foreground">{c.chosen}</p>
               <ul className="mt-2 mb-5 divide-y divide-border border-y border-border">
                 {proposals.slice(0, 3).map((p) => (
                   <li key={p.id} className="py-2.5">
@@ -228,7 +225,7 @@ export function TryRealInvite({ className }: { className?: string }) {
               </ul>
             </>
           )}
-          <ul className="space-y-2.5 text-sm leading-7">
+          <ul className="space-y-2.5 text-small leading-7">
             {c.promises.map((line) => (
               <li key={line} className="flex gap-3">
                 <span aria-hidden="true" className="mt-3 size-1.5 shrink-0 rotate-45 bg-bridge" />

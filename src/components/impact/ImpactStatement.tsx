@@ -158,7 +158,9 @@ export function ImpactStatement({
           style={{ animationDelay: "60ms" }}
           data-statement-figures
         >
-          <a href="#impact-record" aria-label={c.openRecord} className={tileLink}>
+          <h2 className="sr-only">{c.figures}</h2>
+          <a href="#impact-record" className={tileLink}>
+            <span className="sr-only">{c.openRecord}</span>
             <StatTile
               label={c.tileDelivered}
               value={String(totals.delivered)}
@@ -167,7 +169,8 @@ export function ImpactStatement({
               className="h-full"
             />
           </a>
-          <a href="#children-now" aria-label={c.openChildren} className={tileLink}>
+          <a href="#children-now" className={tileLink}>
+            <span className="sr-only">{c.openChildren}</span>
             <StatTile
               label={c.tileChildren}
               value={String(inCare)}

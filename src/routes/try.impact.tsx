@@ -4,19 +4,15 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useNow } from "@/hooks/useHydrated";
 
-import { SuggestionsPanel } from "@/components/matching/SuggestionsPanel";
 import { PaymentLookup } from "@/components/sponsorship/PaymentLookup";
-import { FollowedChildren } from "@/components/support/FollowedChildren";
-import { MyJourney } from "@/components/support/MyJourney";
 import { ImpactStatement } from "@/components/impact/ImpactStatement";
 import { NextStepBar } from "@/components/impact/NextStepBar";
 import { MyChildrenNow } from "@/components/impact/MyChildrenNow";
-import { MyImpactHero } from "@/components/impact/MyImpactHero";
 import { ActionStrip } from "@/components/sponsorship/ActionStrip";
 import { NoSponsorships } from "@/components/sponsorship/ChildCard";
 import { CelebrateOverlay } from "@/components/kit/Celebrate";
 import { TryKindPanel, TryKindSwitch, TrySupportImpact } from "@/components/try/TryImpactKinds";
-import { TryFollowUpStrip, TryGiftFollowUp } from "@/components/try/TryGiftFollowUp";
+import { TryGiftFollowUp } from "@/components/try/TryGiftFollowUp";
 import { TryJourneyAhead } from "@/components/try/TryJourneyAhead";
 import { TryRealInvite, TryVirtualNote } from "@/components/try/TryRealInvite";
 import { TryShareCard } from "@/components/try/TryShareCard";
@@ -184,7 +180,7 @@ function TryImpact() {
                 </span>
               )}
               {c.celebrateText}
-              <TryVirtualNote className="mt-3 block text-sm text-muted-foreground" />
+              <TryVirtualNote className="mt-3 block text-small text-muted-foreground" />
             </>
           }
           action={c.see}
@@ -217,56 +213,34 @@ function TryImpact() {
 
       {tab === "monthly" ? (
         <TryKindPanel kind="monthly">
-          {/* what needs you, then the story: one list of children and their record */}
+          {/* the story first: one list of children, each card holding its own dedication;
+              what needs you follows the children, and the figures live in the letterhead */}
+          <div id="sponsorship-cards" className="mt-8 scroll-mt-24">
+            {!ready ? null : list.length === 0 ? (
+              <NoSponsorships browseTo="/try" />
+            ) : (
+              <MyChildrenNow
+                list={list}
+                sample
+                className="mt-0"
+                below={(childId) => {
+                  const g = (gifts ?? []).find((x) => x.childId === childId && x.dedication);
+                  return g ? (
+                    <p className="mt-2 rounded-xl bg-card px-4 py-3 text-caption font-bold text-bridge-ink">
+                      {c.dedication(g.dedication!)}
+                      <TryGiftFollowUp childId={g.childId} />
+                    </p>
+                  ) : null;
+                }}
+              />
+            )}
+          </div>
+
           {ready && (
             <div className="mt-6 empty:hidden">
               <ActionStrip list={list} onPay={onPay} paying={null} />
             </div>
           )}
-
-          {gifts && gifts.length > 0 && (
-            <div className="mt-6">
-              <TryFollowUpStrip>
-                {gifts.map((g) => ({ id: g.childId, name: local(g.childId)?.name ?? "" }))}
-              </TryFollowUpStrip>
-            </div>
-          )}
-
-          <div id="sponsorship-cards" className="mt-8 scroll-mt-24">
-            {!ready ? null : list.length === 0 ? (
-              <NoSponsorships browseTo="/try" />
-            ) : (
-              <MyChildrenNow list={list} sample className="mt-0" />
-            )}
-          </div>
-          {(gifts ?? []).some((g) => g.dedication) && (
-            <ul className="mt-4 space-y-2">
-              {(gifts ?? [])
-                .filter((g) => g.dedication)
-                .map((g) => (
-                  <li key={g.id} className="rounded-xl bg-card px-4 py-3 text-small">
-                    <span className="font-bold">{local(g.childId)?.name}</span>
-                    <span className="block text-caption font-bold text-bridge-ink">
-                      {c.dedication(g.dedication!)}
-                    </span>
-                    <TryGiftFollowUp childId={g.childId} />
-                  </li>
-                ))}
-            </ul>
-          )}
-
-          {/* the evidence picture and the door to the hall; the figures live in the letterhead */}
-          <MyImpactHero
-            impact={impact}
-            loading={gifts === null}
-            statement
-            anotherTo="/try"
-            hallSearch={
-              gifts?.[0]
-                ? { try: 1, child: gifts[0].childId, cadence: gifts[0].cadence }
-                : { try: 1 }
-            }
-          />
         </TryKindPanel>
       ) : (
         <TrySupportImpact
@@ -309,9 +283,6 @@ function TryImpact() {
                 },
               ]
             : []),
-          { id: "journey", label: c.fold.journey, panel: <MyJourney limit={5} /> },
-          { id: "followed", label: c.fold.followed, panel: <FollowedChildren /> },
-          { id: "suggestions", label: c.fold.suggestions, panel: <SuggestionsPanel /> },
           { id: "lookup", label: c.fold.lookup, panel: <PaymentLookup /> },
         ]}
       >

@@ -2,7 +2,7 @@ import { displayCode, isDemoCode } from "@/lib/demo-label";
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, CircleAlert, FileText, ImageIcon, Receipt } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { MuralImage, registerFor } from "@/components/brand/MuralImage";
 import { Name } from "@/components/kit/Name";
@@ -207,9 +207,12 @@ type RecordRow = {
 export function MyChildrenNow({
   list,
   sample = false,
+  below,
   className,
 }: {
   list: MySponsorship[];
+  /** a line folded into a child's card, under its link (the trial's dedication and follow up) */
+  below?: (childId: string) => ReactNode;
   /** trial: the page's one sample banner says so; no chip repeats here */
   sample?: boolean;
   className?: string;
@@ -457,6 +460,7 @@ export function MyChildrenNow({
                   </span>
                 </span>
               </Link>
+              {below?.(o.id)}
             </li>
           );
         })}

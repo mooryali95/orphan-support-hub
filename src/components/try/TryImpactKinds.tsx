@@ -110,7 +110,7 @@ export function TryKindSwitch({
         onChange={onChange}
         tabs={kinds.map((k) => ({ key: k, label: giving.tracks[k].name, count: counts[k] }))}
       />
-      <p className="mt-3 text-sm leading-7 text-muted-foreground">{c.kindsLead}</p>
+      <p className="mt-3 text-small leading-7 text-muted-foreground">{c.kindsLead}</p>
     </section>
   );
 }
@@ -144,8 +144,8 @@ export function TrySupportImpact({
     <TryKindPanel kind={kind} className="mt-6">
       {count === 0 ? (
         <div className="rounded-2xl border border-border bg-card p-8 text-center">
-          <p className="font-display text-xl font-bold">{c.emptyKind[kind].title}</p>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-7 text-muted-foreground">
+          <p className="text-h3 font-bold">{c.emptyKind[kind].title}</p>
+          <p className="mx-auto mt-2 max-w-xl text-small leading-7 text-muted-foreground">
             {c.emptyKind[kind].text}
           </p>
           <Button asChild className="mt-4">
@@ -167,18 +167,18 @@ export function TrySupportImpact({
           )}
           {reaches.length > 0 && (
             <section aria-labelledby="try-impact-reach" className="mt-6" data-try-impact-reach>
-              <h3 id="try-impact-reach" className="text-base font-bold">
+              <h3 id="try-impact-reach" className="text-body font-bold">
                 {c.reachTitle}
               </h3>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">{c.reachNote}</p>
+              <p className="mt-1 text-caption leading-5 text-muted-foreground">{c.reachNote}</p>
               <ul className="mt-3 space-y-2">
                 {reaches.map((r) => (
                   <li
                     key={r.id}
-                    className="rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs leading-5"
+                    className="rounded-xl border border-border bg-muted/40 px-3 py-2 text-caption leading-5"
                     data-try-reach
                   >
-                    <b className="block text-sm text-foreground">{r.head}</b>
+                    <b className="block text-small text-foreground">{r.head}</b>
                     <span className="text-muted-foreground">{r.line}</span>
                   </li>
                 ))}
