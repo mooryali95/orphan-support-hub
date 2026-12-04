@@ -1,6 +1,8 @@
 -- مركز التواصل، المرحلة الثانية، المجموعة ٢: سير التذاكر وحماية الطفل — إثبات
 \set ON_ERROR_STOP on
 BEGIN;
+-- دوالّ pg_temp المساعدة يستدعيها authenticated؛ الصلاحيات الافتراضية لا تمنح PUBLIC منذ 20261228102000.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
   ('cc600000-0000-4000-8000-000000000001', 'cc6-admin-a@example.test', now()),
   ('cc600000-0000-4000-8000-000000000002', 'cc6-admin-b@example.test', now()),

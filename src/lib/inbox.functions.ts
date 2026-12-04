@@ -74,6 +74,36 @@ export const resolveMoneyIssue = createServerFn({ method: "POST" })
     return error ? { ok: false as const, error: error.message } : { ok: true as const };
   });
 
+/** نوع البند المالي، ليعرض الصندوق ما يخصّه (كسب منازعةٍ مثلاً). الإدارة وحدها تقرأ البنود. */
+export const getMoneyIssueKind = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: row, error } = await context.supabase
+      .from("money_issues")
+      .select("kind")
+      .eq("id", data.id)
+      .maybeSingle();
+    return error || !row ? null : (row.kind as string);
+  });
+
+/**
+ * منازعةٌ على دفعةٍ مسجّلة كسبناها لدى المزوّد: تعود الدفعة إلى حالها ويُغلق البند،
+ * والقاعدة (`admin_money_issue_dispute_won`) تفحص الإدارة وتكتب السجلّ والتدقيق.
+ */
+export const markDisputeWon = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ id: z.string().uuid(), note: z.string().trim().min(3).max(1000) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await rpc(context.supabase).rpc("admin_money_issue_dispute_won", {
+      _issue: data.id,
+      _note: data.note,
+    });
+    return error ? { ok: false as const, error: error.message } : { ok: true as const };
+  });
+
 export const getDecisionInbox = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

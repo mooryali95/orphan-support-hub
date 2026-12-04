@@ -109,6 +109,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/today-strip-verification.sql \
               supabase/tests/security-pass3-verification.sql \
               supabase/tests/staff-mfa-grace-verification.sql \
+              supabase/tests/staff-mfa-grace-end-verification.sql \
               supabase/tests/retention-purge-verification.sql \
               supabase/tests/safeguarding-verification.sql \
               supabase/tests/guest-checkout-verification.sql \
@@ -136,7 +137,13 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/contact-center-journeys-verification.sql \
               supabase/tests/contact-center-analytics-rights-verification.sql \
               supabase/tests/launch-gaps-verification.sql \
-              supabase/tests/contact-center-polish-1-verification.sql; do
+              supabase/tests/contact-center-polish-1-verification.sql \
+              supabase/tests/registered-refunds-verification.sql \
+              supabase/tests/launch-attest-verification.sql \
+              supabase/tests/registered-refund-notice-verification.sql \
+              supabase/tests/retention-schedule-verification.sql \
+              supabase/tests/refund-ledger-verification.sql \
+              supabase/tests/staff-mfa-readiness-verification.sql; do
   echo "▸ $(basename "$suite")"
   # ROLLBACK في نهاية كل مجموعة، فلا تتسرّب حالة بينها.
   if out=$("${PSQL[@]}" -f "$suite" 2>&1); then

@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { LegalPage, Section } from "@/components/LegalPage";
-import { brandFor, pageTitle } from "@/config/brand";
+import { BRAND, brandFor, pageTitle, postalAddress, privacyContact } from "@/config/brand";
+import { PROCESSORS } from "@/lib/privacy-processors";
 import { useLocale } from "@/lib/locale";
 
 export const Route = createFileRoute("/legal/privacy")({
@@ -33,9 +34,10 @@ function PrivacyAr() {
   return (
     <LegalPage
       title="سياسة الخصوصية"
-      updated="2026-08-26"
+      updated="2026-12-04"
       intro="هذه المنصّة تعالج بيانات أطفال. وهي من أعلى فئات الحساسية في كل نظام لحماية البيانات، ونتعامل معها على هذا الأساس لا على أساس أنها بيانات مستخدمين عاديين."
     >
+      <Controller ar />
       <Section title="1. البيانات التي نجمعها">
         <p className="font-semibold">عن اليتيم:</p>
         <ul>
@@ -169,16 +171,13 @@ function PrivacyAr() {
       </Section>
 
       <Section title="8. أطراف ثالثة">
+        <p>جهاتٌ تعالج البيانات نيابةً عنا، وكلّ منها لما يلزم دوره فقط:</p>
         <ul>
-          <li>
-            <strong>مزوّد الاستضافة وقاعدة البيانات</strong>: لتشغيل المنصّة.
-          </li>
-          <li>
-            <strong>مزوّد الدفع</strong>: يعالج الدفع ولا نحفظ نحن بيانات البطاقة.
-          </li>
-          <li>
-            <strong>مزوّد البريد</strong>: لإرسال الإشعارات.
-          </li>
+          {PROCESSORS.map((p) => (
+            <li key={p.key}>
+              <strong>{p.ar.name}</strong>: {p.ar.role}
+            </li>
+          ))}
         </ul>
         <p>ولا نبيع بياناتك ولا نؤجّرها لأحد، ولا نستعملها في إعلانات.</p>
       </Section>
@@ -191,9 +190,10 @@ function PrivacyEn() {
     <LegalPage
       title="Privacy policy"
       binding
-      updated="2026-08-26"
+      updated="2026-12-04"
       intro="This platform processes children's data, among the most sensitive categories in any data protection regime, and we treat it that way, not as ordinary user data."
     >
+      <Controller ar={false} />
       <Section title="1. Data we collect">
         <p className="font-semibold">About the orphan:</p>
         <ul>
@@ -343,19 +343,49 @@ function PrivacyEn() {
       </Section>
 
       <Section title="8. Third parties">
+        <p>Processors acting on our behalf, each only for what its role needs:</p>
         <ul>
-          <li>
-            <strong>Hosting and database provider</strong>: to run the platform.
-          </li>
-          <li>
-            <strong>Payment provider</strong>: processes payments; we never store card data.
-          </li>
-          <li>
-            <strong>Email provider</strong>: to send notifications.
-          </li>
+          {PROCESSORS.map((p) => (
+            <li key={p.key}>
+              <strong>{p.en.name}</strong>: {p.en.role}
+            </li>
+          ))}
         </ul>
         <p>We don't sell or rent your data to anyone, and we don't use it for advertising.</p>
       </Section>
     </LegalPage>
+  );
+}
+
+/** The data controller: WAMY, from brand.json `owner` only; the contact waits for legal. */
+function Controller({ ar }: { ar: boolean }) {
+  const contact = privacyContact();
+  const postal = postalAddress();
+  return ar ? (
+    <Section title="المتحكّم بالبيانات">
+      <p>
+        المتحكّم بالبيانات: <strong>{BRAND.owner.name}</strong> ({BRAND.owner.shortLatin})، مالكة
+        المنصّة.
+      </p>
+      <p data-privacy-contact={contact ? "set" : "pending"}>
+        جهة التواصل لطلبات البيانات: {contact ?? "قيد الاعتماد القانوني"}
+      </p>
+      <p data-privacy-postal={postal ? "set" : "pending"}>
+        العنوان البريدي للمتحكّم: {postal ?? "قيد الاعتماد القانوني"}
+      </p>
+    </Section>
+  ) : (
+    <Section title="Data controller">
+      <p>
+        The data controller is <strong>{BRAND.owner.nameLatin}</strong> ({BRAND.owner.shortLatin}),
+        which owns the platform.
+      </p>
+      <p data-privacy-contact={contact ? "set" : "pending"}>
+        Contact for data requests: {contact ?? "pending legal approval (قيد الاعتماد القانوني)"}
+      </p>
+      <p data-privacy-postal={postal ? "set" : "pending"}>
+        Controller postal address: {postal ?? "pending legal approval (قيد الاعتماد القانوني)"}
+      </p>
+    </Section>
   );
 }

@@ -34,7 +34,7 @@ import { formatMoney, fundingPercent } from "@/lib/format";
 import { evidenceFromLedger, sortEvidence, type EvidenceMonth } from "@/lib/impact-evidence";
 import {
   countKinds,
-  filterRecord,
+  pickRecord,
   groupByMonth,
   IMPACT_KINDS,
   mergeRecord,
@@ -113,6 +113,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
       "كلّ عطاءٍ بدليله: الكفالة المادية مالٌ وصل بمستند، والتأهيل تطوّرٌ يُقاس، والعيني تسليمٌ موثّق.",
     filter: "اعرض في السجلّ",
     all: "الكل",
+    showKind: (kind: string, n: number) => `اعرض سجلّ ${kind} كاملًا (${n} أخرى)`,
     kind: { sponsorship: "كفالة", qualification: "تأهيل", in_kind: "عيني" } as Record<
       ImpactKind,
       string
@@ -190,6 +191,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
       "Each gift with its own proof: sponsorship is money delivered with a document, qualification is measured development, and in-kind giving is a documented delivery.",
     filter: "Show in the record",
     all: "All",
+    showKind: (kind: string, n: number) => `Show all ${kind} entries (${n} more)`,
     kind: {
       sponsorship: "Sponsorship",
       qualification: "Qualification",
@@ -435,7 +437,10 @@ export function MyChildrenNow({
   const merged = mergeRecord<Row>([[...money, ...extras], supportRows]);
   const counts = countKinds(merged);
   const filtering = showKindFilter(counts);
-  const record = filterRecord(merged, filtering ? filter : "all").slice(0, 8);
+  const picked = pickRecord(merged, filtering ? filter : "all");
+  const record = picked.rows;
+  const hiddenKinds =
+    filtering && filter === "all" ? IMPACT_KINDS.filter((k) => picked.hidden[k] > 0) : [];
   const groups = groupByMonth(record);
   const many = filtering;
   const freshCount = record.filter(
@@ -645,6 +650,23 @@ export function MyChildrenNow({
                 </div>
               ))}
             </div>
+            {hiddenKinds.length > 0 && (
+              <ul className="mt-3 flex flex-wrap gap-2" data-record-more>
+                {hiddenKinds.map((k) => (
+                  <li key={k}>
+                    <button
+                      type="button"
+                      data-record-more-kind={k}
+                      aria-controls="impact-record-list"
+                      onClick={() => setFilter(k)}
+                      className="min-h-11 rounded-full border border-border px-3 text-small font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {c.showKind(c.kind[k], picked.hidden[k])}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </PanelState>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             {fullId && (

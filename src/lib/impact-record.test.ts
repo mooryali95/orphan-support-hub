@@ -7,6 +7,7 @@ import {
   kindSummary,
   kindsPresent,
   mergeRecord,
+  pickRecord,
   showKindFilter,
   supportRecord,
   type KindRow,
@@ -136,5 +137,47 @@ describe("kindSummary", () => {
     expect(
       kindSummary({ sponsored: 0, qualification: [], inKind: [inKind(["recorded"])] }),
     ).toEqual([{ kind: "in_kind", n: 1, unit: "pledge" }]);
+  });
+});
+
+describe("pickRecord", () => {
+  const row = (id: string, kind: "sponsorship" | "qualification" | "in_kind", at: string) => ({
+    id,
+    kind,
+    at,
+    month: at.slice(0, 7),
+  });
+  // ten sponsorship months newer than four in-kind delivery months and one programme
+  const spons = Array.from({ length: 10 }, (_, i) =>
+    row(`s${i}`, "sponsorship", `2026-${String(12 - i).padStart(2, "0")}-15`),
+  );
+  const kind = ["2026-02-01", "2026-01-01", "2025-12-01", "2025-11-01"].map((at, i) =>
+    row(`k${i}`, "in_kind", at),
+  );
+  const q = [row("q0", "qualification", "2025-10-01")];
+  const merged = mergeRecord([spons, kind, q]);
+
+  it("keeps the newest row of every kind within the limit, chronologically", () => {
+    const { rows, hidden } = pickRecord(merged, "all");
+    expect(rows).toHaveLength(8);
+    expect(rows.map((r) => r.id)).toContain("k0");
+    expect(rows.map((r) => r.id)).toContain("q0");
+    expect(rows.filter((r) => r.kind === "sponsorship")).toHaveLength(6);
+    const ats = rows.map((r) => r.at);
+    expect(ats).toEqual([...ats].sort().reverse());
+    expect(hidden).toEqual({ sponsorship: 4, qualification: 0, in_kind: 3 });
+  });
+
+  it("shows everything when fewer rows than the limit exist", () => {
+    const { rows, hidden } = pickRecord(merged.slice(0, 5), "all");
+    expect(rows).toHaveLength(5);
+    expect(hidden).toEqual({ sponsorship: 0, qualification: 0, in_kind: 0 });
+  });
+
+  it("a kind filter shows that kind's newest rows", () => {
+    const { rows, hidden } = pickRecord(merged, "in_kind");
+    expect(rows.map((r) => r.id)).toEqual(["k0", "k1", "k2", "k3"]);
+    expect(hidden.in_kind).toBe(0);
+    expect(pickRecord(merged, "sponsorship").hidden.sponsorship).toBe(2);
   });
 });

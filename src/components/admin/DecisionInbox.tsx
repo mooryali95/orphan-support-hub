@@ -26,7 +26,9 @@ import {
   decideCircleRole,
   getDecisionContext,
   getDecisionInbox,
+  getMoneyIssueKind,
   INBOX_LABELS,
+  markDisputeWon,
   reviewOfficeReport,
   resolveMoneyIssue,
   reviewOrphanEdit,
@@ -378,39 +380,59 @@ function OrgEvidence({ documents, missing }: { documents: OrgDoc[]; missing: str
  */
 function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => void }) {
   const resolve = useServerFn(resolveMoneyIssue);
+  const disputeWon = useServerFn(markDisputeWon);
+  const issueKind = useServerFn(getMoneyIssueKind);
+  const { data: kind } = useQuery({
+    queryKey: ["money-issue-kind", item.id],
+    queryFn: () => issueKind({ data: { id: item.id } }),
+  });
   const qc = useQueryClient();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const act = async (won: boolean) => {
+    setBusy(true);
+    const res = won
+      ? await disputeWon({ data: { id: item.id, note: note.trim() } })
+      : await resolve({ data: { id: item.id, note: note.trim() } });
+    setBusy(false);
+    if (!res.ok) return void toast.error(won ? "تعذّر تسجيل كسب المنازعة" : "تعذّر إغلاق البند");
+    toast.success(won ? "سُجّل كسب المنازعة وعادت الدفعة" : "أُغلق البند");
+    await qc.invalidateQueries({ queryKey: ["decision-inbox"] });
+    onDone();
+  };
   return (
     <div className="mt-6 space-y-4">
       <p className="rounded-xl bg-secondary/60 p-3 text-sm leading-7">{item.subtitle}</p>
       <p className="text-xs leading-6 text-muted-foreground">
-        التحصيل بعد انتهاء الكفالة لم يُقيَّد ولم يُعِد الكفالة؛ ردّه من لوحة المزوّد يُغلق البند
-        تلقائياً حين يصل حدث الردّ. والإلغاء لدى المزوّد يُعاد كل ساعة، فإن تعذّر ثلاثاً فألغِه من
-        لوحته.
+        {kind === "payment_disputed"
+          ? "المنازعة أنهت الكفالة وأوقفت الاشتراك لدى المزوّد. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها؛ وإلا فأغلق البند بما فُعل."
+          : kind === "payment_refunded"
+            ? "رُدّت الدفعة كاملة وصدر إشعار دائن للكافل. الكفالة باقية: إن كان الردّ إنهاءً فأنهِها من الكفالات، ثم أغلق البند بما فُعل."
+            : "التحصيل بعد انتهاء الكفالة لم يُقيَّد ولم يُعِد الكفالة؛ ردّه من لوحة المزوّد يُغلق البند تلقائياً حين يصل حدث الردّ. والإلغاء لدى المزوّد يُعاد كل ساعة، فإن تعذّر ثلاثاً فألغِه من لوحته."}
       </p>
       <Textarea
         rows={2}
         aria-label="ما فُعل"
-        placeholder="ما فُعل (إلزامي) — مثلاً: رُدّ المبلغ من لوحة المزوّد"
+        placeholder="ما فُعل (إلزامي)، مثلاً: رُدّ المبلغ من لوحة المزوّد"
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
-      <Button
-        disabled={busy || note.trim().length < 3}
-        onClick={async () => {
-          setBusy(true);
-          const res = await resolve({ data: { id: item.id, note: note.trim() } });
-          setBusy(false);
-          if (!res.ok) return void toast.error("تعذّر إغلاق البند");
-          toast.success("أُغلق البند");
-          await qc.invalidateQueries({ queryKey: ["decision-inbox"] });
-          onDone();
-        }}
-      >
-        {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-        أُغلق — عولج
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        {kind === "payment_disputed" && (
+          <Button disabled={busy || note.trim().length < 3} onClick={() => act(true)}>
+            {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+            كسبنا المنازعة
+          </Button>
+        )}
+        <Button
+          variant={kind === "payment_disputed" ? "outline" : "default"}
+          disabled={busy || note.trim().length < 3}
+          onClick={() => act(false)}
+        >
+          {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+          أُغلق: عولج
+        </Button>
+      </div>
     </div>
   );
 }

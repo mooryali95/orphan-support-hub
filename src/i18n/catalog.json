@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7303,
+ "count": 7351,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -80,10 +80,10 @@
    "file": "src/components/account/MfaSettings.tsx"
   },
   "account/mfa.intro": {
-   "en": "Settling alerts, conflicts and unlock requests, and managing a country team, needs a code from an authenticator app as well as your usual sign-in.",
-   "ar": "حسم التنبيهات والتعارضات وطلبات الفكّ وإدارة فريق الدولة يحتاج رمزاً من تطبيق مصادقة، إلى جانب الدخول المعتاد.",
+   "en": "Settling alerts, conflicts and unlock requests, and managing a country team, needs a code from an authenticator app as well as your usual sign-in. Country supervisors need it to upload too, and the data entry grace ends on 31 January 2027 at the latest.",
+   "ar": "حسم التنبيهات والتعارضات وطلبات الفكّ وإدارة فريق الدولة يحتاج رمزاً من تطبيق مصادقة، إلى جانب الدخول المعتاد. ومشرف الدولة يحتاجه للرفع أيضاً، ومهلة مُدخل البيانات تنتهي في 31 يناير 2027 على الأكثر.",
    "kind": "text",
-   "hash": "f98154bbb360",
+   "hash": "973d31398df1",
    "file": "src/components/account/MfaSettings.tsx"
   },
   "account/mfa.manual": {
@@ -1505,6 +1505,176 @@
    "hash": "31351e71362e",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
+  "components/admin/LaunchAttestations.attest": {
+   "en": "Attest",
+   "ar": "أقرّ",
+   "kind": "text",
+   "hash": "57dc2b3cfe5e",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.attested": {
+   "en": "Attested",
+   "ar": "مُقَرّ",
+   "kind": "text",
+   "hash": "161eeb377182",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.backup_pitr": {
+   "en": "Daily backups and PITR on, and a successful restore drill",
+   "ar": "النسخ اليومي وPITR مفعّلان وتمرين الاستعادة ناجح",
+   "kind": "text",
+   "hash": "b51f2b32f0c2",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.by": {
+   "en": "Attested by {0} on {1}",
+   "ar": "أقرّ به {0} في {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "20fb93299c66",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.child_protection": {
+   "en": "Child protection officer, deputy and reporting channel",
+   "ar": "مسؤول حماية الطفل وبديله وقناة البلاغ",
+   "kind": "text",
+   "hash": "fd3a8043ec95",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.denied": {
+   "en": "Administrators only.",
+   "ar": "للإدارة وحدها.",
+   "kind": "text",
+   "hash": "34de50f01a23",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.drill": {
+   "en": "Date of the last restore drill",
+   "ar": "تاريخ آخر تمرين استعادة",
+   "kind": "text",
+   "hash": "e1001cb190f4",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.failed": {
+   "en": "Could not save. Check the reason and the date.",
+   "ar": "تعذّر الحفظ. راجع السبب والتاريخ.",
+   "kind": "text",
+   "hash": "6ed7f38193f5",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.lead": {
+   "en": "Items the platform cannot check itself. Attest each one after checking it as the launch runbook says, and write how you checked. The attestation is written with your name and date to an append only audit, and is revoked with a reason.",
+   "ar": "بنودٌ لا تفحصها المنصّة بنفسها. أقرّ بكلّ بندٍ بعد أن تتحقّق منه كما في دليل الإطلاق، واكتب كيف تحقّقت. الإقرار يُسجَّل باسمك وتاريخه في تدقيقٍ لا يُعدَّل، ويُسحب بسبب.",
+   "kind": "text",
+   "hash": "b79124adfaeb",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.legal_approval": {
+   "en": "Terms, privacy, refund policy and receipt text approved",
+   "ar": "الشروط والخصوصية وسياسة الاسترداد ونصّ الإيصال معتمدة",
+   "kind": "text",
+   "hash": "92de828a29e9",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.none": {
+   "en": "Not attested yet",
+   "ar": "لم يُقَرّ بعد",
+   "kind": "text",
+   "hash": "1ba0e85c2af3",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.note": {
+   "en": "How you checked (at least five characters)",
+   "ar": "كيف تحقّقت (خمسة أحرف على الأقل)",
+   "kind": "text",
+   "hash": "b25702426407",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.official_sources": {
+   "en": "Official sources for Sri Lanka and Pakistan",
+   "ar": "المصادر الرسمية لسريلانكا وباكستان",
+   "kind": "text",
+   "hash": "bed61ce6a752",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.otp_template": {
+   "en": "Supabase sign in template shows the code",
+   "ar": "قالب رمز الدخول في Supabase يعرض الرمز",
+   "kind": "text",
+   "hash": "b6c87ee48c9b",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.photo_consent": {
+   "en": "Guardian consent for photos in the core countries",
+   "ar": "موافقة أولياء الأمور على الصور في دول التركيز",
+   "kind": "text",
+   "hash": "551517eee907",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.retention_policy": {
+   "en": "Retention periods approved and enabled",
+   "ar": "مدد الاستبقاء معتمدة ومفعّلة",
+   "kind": "text",
+   "hash": "2a0fb0e16851",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.revoke": {
+   "en": "Revoke attestation",
+   "ar": "اسحب الإقرار",
+   "kind": "text",
+   "hash": "5fc97b138f15",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.revoked": {
+   "en": "Revoked",
+   "ar": "مسحوب",
+   "kind": "text",
+   "hash": "986a8079c7d9",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.saved": {
+   "en": "Written to the audit.",
+   "ar": "سُجّل في التدقيق.",
+   "kind": "text",
+   "hash": "44ef667a0a81",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.scheduler": {
+   "en": "The scheduler calls the four routes on time",
+   "ar": "المجدول يستدعي المسارات الأربعة بمواعيدها",
+   "kind": "text",
+   "hash": "cbc2a900a72a",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.smtp": {
+   "en": "Production SMTP delivers the code",
+   "ar": "بريد SMTP للإنتاج يوصل الرمز",
+   "kind": "text",
+   "hash": "57b5426ba966",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.step": {
+   "en": "Step {0}",
+   "ar": "الخطوة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "a874173bbfec",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.title": {
+   "en": "Launch attestations",
+   "ar": "إقرارات الإطلاق",
+   "kind": "text",
+   "hash": "db06dc7ce0b9",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
+  "components/admin/LaunchAttestations.wamy_vector_logo": {
+   "en": "WAMY vector logo, or a decision to keep the current one",
+   "ar": "شعار الندوة المتّجه، أو قرار إبقاء الحالي",
+   "kind": "text",
+   "hash": "df757227d513",
+   "file": "src/components/admin/LaunchAttestations.tsx"
+  },
   "components/admin/LaunchReadiness.allOk": {
    "en": "Nothing in this list is missing. The runbook steps that cannot be checked automatically remain.",
    "ar": "لا شيء ناقص في هذه القائمة. تبقى خطوات الدليل التي لا تُفحص آلياً.",
@@ -1512,11 +1682,25 @@
    "hash": "d7205a41b606",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
+  "components/admin/LaunchReadiness.backup_pitr": {
+   "en": "Backups, PITR and a recent restore drill (attested)",
+   "ar": "النسخ الاحتياطي وPITR وتمرين استعادةٍ حديث (إقرار)",
+   "kind": "text",
+   "hash": "857bf0fddae3",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
   "components/admin/LaunchReadiness.base_url": {
    "en": "Public platform address",
    "ar": "عنوان المنصّة العامّ",
    "kind": "text",
    "hash": "48b3dad7ec52",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.child_protection": {
+   "en": "Child protection officer and deputy named (attested)",
+   "ar": "مسؤول حماية الطفل وبديله مسمّيان (إقرار)",
+   "kind": "text",
+   "hash": "4c51c0452a16",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.comms_captcha_secret": {
@@ -1545,6 +1729,13 @@
    "ar": "عنوان الرد على الرسائل",
    "kind": "text",
    "hash": "6813d7a1ff23",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.cron_secret": {
+   "en": "Scheduler secret",
+   "ar": "سرّ المجدول",
+   "kind": "text",
+   "hash": "dde085ef8517",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.denied": {
@@ -1589,6 +1780,13 @@
    "hash": "59bd8c05ddd9",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
+  "components/admin/LaunchReadiness.error_reporter": {
+   "en": "Error reporter",
+   "ar": "مبلّغ الأخطاء",
+   "kind": "text",
+   "hash": "732b881e04cf",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
   "components/admin/LaunchReadiness.focus_recurring": {
    "en": "A monthly payment route for each core country",
    "ar": "طريق دفعٍ شهري لكلّ دولةٍ أساسية",
@@ -1610,6 +1808,41 @@
    "hash": "b2fefea5ed67",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
+  "components/admin/LaunchReadiness.heartbeats": {
+   "en": "Monitor heartbeat links",
+   "ar": "روابط نبض المراقب",
+   "kind": "text",
+   "hash": "3c3339a7120d",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.job_dispatch": {
+   "en": "Recent successful mail dispatch",
+   "ar": "آخر تصريف بريدٍ ناجح حديث",
+   "kind": "text",
+   "hash": "507bf0f36afa",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.job_ops": {
+   "en": "Recent successful health check",
+   "ar": "آخر فحص صحّةٍ ناجح حديث",
+   "kind": "text",
+   "hash": "4368aab2aa87",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.job_reconcile": {
+   "en": "Recent successful reconcile",
+   "ar": "آخر مطابقةٍ ناجحة حديثة",
+   "kind": "text",
+   "hash": "345d84b7c2b6",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.job_retention": {
+   "en": "Recent successful retention run",
+   "ar": "آخر تشغيل استبقاءٍ ناجح حديث",
+   "kind": "text",
+   "hash": "d510fae10699",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
   "components/admin/LaunchReadiness.lead": {
    "en": "Computed on the server from the platform's current state. Secrets are named only, and each row points to its step in the launch runbook.",
    "ar": "يُحسب على الخادم من حال المنصّة الآن. الأسرار تُذكر بأسمائها وحدها، وكلّ صفٍّ يشير إلى خطوته في دليل الإطلاق.",
@@ -1617,11 +1850,32 @@
    "hash": "d78c3702dd57",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
+  "components/admin/LaunchReadiness.legal_approval": {
+   "en": "Legal and finance approval (attested)",
+   "ar": "الموافقة القانونية والمالية (إقرار)",
+   "kind": "text",
+   "hash": "d27f1cf46079",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
   "components/admin/LaunchReadiness.lift_requested": {
    "en": "A lift request awaits another admin's approval",
    "ar": "طلب رفعٍ ينتظر اعتماد مشرفٍ آخر",
    "kind": "text",
    "hash": "c62cde9727fd",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.migrations_applied": {
+   "en": "The build's migrations are applied to the database",
+   "ar": "هجرات البناء مطبّقة على القاعدة",
+   "kind": "text",
+   "hash": "a56710269340",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.official_sources": {
+   "en": "Official sources for Sri Lanka and Pakistan (attested)",
+   "ar": "المصادر الرسمية لسريلانكا وباكستان (إقرار)",
+   "kind": "text",
+   "hash": "233fdc64f716",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.ok": {
@@ -1638,6 +1892,13 @@
    "hash": "cfca8de9f7c2",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
+  "components/admin/LaunchReadiness.otp_template": {
+   "en": "Sign in code template (attested)",
+   "ar": "قالب رمز الدخول (إقرار)",
+   "kind": "text",
+   "hash": "7437fb4d51d9",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
   "components/admin/LaunchReadiness.payment_hold": {
    "en": "Payment hold lifted",
    "ar": "قفل الدفع مرفوع",
@@ -1652,6 +1913,20 @@
    "hash": "db4a19e38de9",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
+  "components/admin/LaunchReadiness.photo_consent": {
+   "en": "Guardian consent for photos (attested)",
+   "ar": "موافقة أولياء الأمور على الصور (إقرار)",
+   "kind": "text",
+   "hash": "36517cbe14f4",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.privacy_contact": {
+   "en": "Privacy request contact and the controller's postal address",
+   "ar": "عنوان طلبات الخصوصية والعنوان البريدي للمتحكّم",
+   "kind": "text",
+   "hash": "95e318dd8b51",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
   "components/admin/LaunchReadiness.provider_keys": {
    "en": "Payment provider keys",
    "ar": "مفاتيح مزوّدي الدفع",
@@ -1659,11 +1934,39 @@
    "hash": "8c026ff8d6b6",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
+  "components/admin/LaunchReadiness.retention_policy": {
+   "en": "Retention periods approved (attested)",
+   "ar": "مدد الاستبقاء معتمدة (إقرار)",
+   "kind": "text",
+   "hash": "4c4f08453498",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
   "components/admin/LaunchReadiness.safeguarding_officer": {
    "en": "An active safeguarding officer on the platform",
    "ar": "مسؤول حمايةٍ فعّال في المنصّة",
    "kind": "text",
    "hash": "281d7c26037a",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.scheduler": {
+   "en": "Scheduler configured with its times (attested)",
+   "ar": "المجدول مضبوط بمواعيده (إقرار)",
+   "kind": "text",
+   "hash": "b8df5ba5a9af",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.smtp": {
+   "en": "Production SMTP (attested)",
+   "ar": "بريد SMTP للإنتاج (إقرار)",
+   "kind": "text",
+   "hash": "072190580317",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.staff_mfa": {
+   "en": "Every country team member has a second factor before the grace end",
+   "ar": "فريق الدولة كلّه بعاملٍ ثانٍ قبل نهاية المهلة",
+   "kind": "text",
+   "hash": "25aa8a1342a4",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.step": {
@@ -1686,6 +1989,13 @@
    "ar": "تعذّر الفحص",
    "kind": "text",
    "hash": "23d83ad92d23",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.wamy_vector_logo": {
+   "en": "WAMY vector logo, or a decision to keep the current one (attested)",
+   "ar": "شعار الندوة المتّجه أو قرار إبقاء الحالي (إقرار)",
+   "kind": "text",
+   "hash": "8d0eef087d73",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/OfficeReportsAdmin.all": {
@@ -20262,6 +20572,14 @@
    "kind": "template",
    "params": 2,
    "hash": "9ec4765885c8",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.showKind": {
+   "en": "Show all {0} entries ({1} more)",
+   "ar": "اعرض سجلّ {0} كاملًا ({1} أخرى)",
+   "kind": "template",
+   "params": 2,
+   "hash": "70c0bc966c21",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.since": {
@@ -44458,6 +44776,20 @@
    "hash": "22e0724d15ac",
    "file": "src/routes/support.tsx"
   },
+  "routes/support.pledgedOpen": {
+   "en": "Your support is recorded. Follow it and complete payment from “My portals”.",
+   "ar": "سُجّل دعمك، وتتابعه وتُكمل دفعه من «بواباتي».",
+   "kind": "text",
+   "hash": "1f9e2bfc4968",
+   "file": "src/routes/support.tsx"
+  },
+  "routes/support.pledgedUnknown": {
+   "en": "Your support is recorded. Follow it from “My portals”.",
+   "ar": "سُجّل دعمك، وتتابعه من «بواباتي».",
+   "kind": "text",
+   "hash": "274ccfbcf723",
+   "file": "src/routes/support.tsx"
+  },
   "routes/support.portals": {
    "en": "My portals",
    "ar": "بواباتي",
@@ -45121,6 +45453,13 @@
    "ar": "إلى أثري",
    "kind": "text",
    "hash": "d4ab7b7281ac",
+   "file": "src/routes/support.tsx"
+  },
+  "routes/support.unavailableA": {
+   "en": "The support flow could not load right now. Meanwhile, you can browse the",
+   "ar": "تعذّر تحميل مسار الدعم الآن. يمكنك في الأثناء تصفّح",
+   "kind": "text",
+   "hash": "be2a090bd008",
    "file": "src/routes/support.tsx"
   },
   "routes/today.action.admin": {

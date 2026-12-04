@@ -31,3 +31,13 @@ describe("خريطة الموقع (CP-13)", () => {
     expect(from).not.toHaveBeenCalled();
   });
 });
+
+describe("absolute sitemap", () => {
+  it("every <loc> is absolute even without PUBLIC_BASE_URL", async () => {
+    const server = (Route.options as unknown as { server: { handlers: { GET: Handler } } }).server;
+    const res = await server.handlers.GET({ request: new Request("https://x.test/sitemap.xml") });
+    const locs = [...(await res.text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
+    expect(locs.length).toBeGreaterThan(0);
+    for (const l of locs) expect(l).toMatch(/^https?:\/\//);
+  });
+});

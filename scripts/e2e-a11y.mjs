@@ -107,7 +107,7 @@ for (const mode of MODES)
               // eslint-disable-next-line no-undef
               (
                 await axe.run(document, {
-                  runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+                  runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
                   preload: false,
                   rules: Object.fromEntries(skip.map((id) => [id, { enabled: false }])),
                 })

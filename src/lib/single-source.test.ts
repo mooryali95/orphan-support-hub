@@ -376,14 +376,14 @@ describe("بوّابة التكامل: القوائم نفسها في الكود
   });
 
   /*
-   * تناقضٌ قائم: مفتاح المزامنة يُصدر من الواجهة لمصدرٍ واحد مكتوبٍ حرفاً، فلا
-   * يُصدر مفتاحٌ لمنصّة تشغيل دولةٍ ثانية. يُصلَح حين يُختار المصدر من
-   * `operating_platforms`؛ عندها يُحوَّل هذا إلى `it`.
+   * أُصلح: مفتاح المزامنة كان يُصدر لمصدرٍ واحد مكتوبٍ حرفاً. صار المدير يختار
+   * المنصّة من `operating_platforms` المفعّلة (`admin_mirror_status`).
    */
-  it.fails("مصدر مفتاح المزامنة يُختار من منصّات التشغيل لا حرفاً ثابتاً", () => {
-    expect(code("src/components/integrations/ApiClientsAdmin.tsx")).not.toMatch(
-      /source:\s*"rowad-albania"/,
-    );
+  it("مصدر مفتاح المزامنة يُختار من منصّات التشغيل لا حرفاً ثابتاً", () => {
+    const ui = code("src/components/integrations/ApiClientsAdmin.tsx");
+    expect(ui).not.toMatch(/"rowad-albania"/);
+    expect(ui).toMatch(/getMirrorStatus/);
+    expect(ui).toMatch(/id="api-source"/);
   });
 });
 

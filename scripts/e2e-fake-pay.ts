@@ -7,7 +7,7 @@
  * تُلغى في آخرها، فلا يبقى أثر. المسار هو الذي يسلكه الإنتاج: جلسة دفعٍ من
  * `fakeProvider`، ثم حدثٌ موقَّع بـ`PAYMENTS_FAKE_SECRET` يمرّ بـ`handlePaymentWebhook`
  * نفسه إلى دوالّ القاعدة. يغطّي: دعم الضيف لمرّةٍ واحدة (دفع، إيصال، مطالبة، ردّ)،
- * وكفالة طفلٍ شهرية للضيف (دفع، مطالبة، تحصيلٌ لاحق، إلغاء).
+ * وكفالة طفلٍ شهرية للضيف (دفع، مطالبة، تحصيلٌ لاحق، ردٌّ جزئيّ معاد، منازعة وكسبها، إلغاء).
  */
 import { createHash, randomUUID } from "node:crypto";
 import postgres from "postgres";
@@ -316,6 +316,52 @@ async function monthlyChild(tx: Tx) {
   const [paidRows] =
     await tx`select count(*)::int as n from public.sponsorship_payments where sponsorship_id = ${sponsorship}`;
   check(paidRows!["n"] >= 1, "التحصيل اللاحق يُقيَّد على الكفالة", paidRows);
+
+  // ردٌّ جزئيّ على تحصيلٍ بعد المطالبة يذهب إلى الكفالة، وإعادته لا تضيف المبلغ.
+  const partialEvent = {
+    ...base,
+    id: `evt_${guest}_r1`,
+    kind: "payment.refunded",
+    payment_id: `pay_${guest}_2`,
+    refunded_amount: 5,
+  };
+  check((await deliver(tx, partialEvent)).status === 200, "الردّ الجزئيّ المسجّل يمرّ");
+  check((await deliver(tx, partialEvent)).status === 200, "إعادة الحدث نفسه تمرّ بلا أثر");
+  const [part] = await tx`select status, refunded_amount from public.sponsorship_payments
+                           where provider_payment_id = ${`pay_${guest}_2`}`;
+  check(
+    part!["status"] === "paid" && Number(part!["refunded_amount"]) === 5,
+    "الردّ الجزئيّ يُحسب مرّةً والدفعة مدفوعة",
+    part,
+  );
+  const [cn] = await tx`select count(*)::int as n from public.sponsorship_refund_events
+                         where payment_ref = ${`pay_${guest}_2`} and credit_note_no like 'CN-%'`;
+  check(cn!["n"] === 1, "إشعار دائنٍ واحد للردّ", cn);
+
+  // منازعةٌ على التحصيل نفسه: تنهي الكفالة وتفتح بنداً، والمشرف يكسبها.
+  const disputed = await deliver(tx, {
+    ...base,
+    id: `evt_${guest}_d1`,
+    kind: "payment.disputed",
+    payment_id: `pay_${guest}_2`,
+  });
+  check(disputed.status === 200, "حدث المنازعة يمرّ", disputed);
+  const [spDisputed] = await tx`select status from public.sponsorships where id = ${sponsorship}`;
+  check(spDisputed!["status"] === "cancelled", "المنازعة تنهي الكفالة", spDisputed);
+  const [issue] = await tx`select id from public.money_issues
+                            where kind = 'payment_disputed' and provider_payment_id = ${`pay_${guest}_2`}`;
+  check(issue, "بند المنازعة في صندوق القرارات");
+  const admin = randomUUID();
+  await tx`insert into auth.users (id, email, email_confirmed_at) values (${admin}, 'e2e-admin@example.test', now())`;
+  await tx`insert into public.user_roles (user_id, role) values (${admin}, 'admin')`;
+  await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: admin, role: "authenticated" })}, true)`;
+  await must(tx, "admin_money_issue_dispute_won", {
+    _issue: issue!["id"],
+    _note: "كسبنا المنازعة لدى المزوّد",
+  });
+  const [won] = await tx`select status from public.sponsorship_payments
+                          where provider_payment_id = ${`pay_${guest}_2`}`;
+  check(won!["status"] === "paid", "كسب المنازعة يعيد الدفعة", won);
 
   const cancel = await deliver(tx, {
     ...base,

@@ -75,6 +75,10 @@ function TermsAr() {
           <li>الشهر المدفوع يُستكمل تسليم خدماته ولا يُسترد بعد التسليم.</li>
           <li>وإن تعذّر تسليم برنامج لسبب من عندنا، يُحوَّل المبلغ إلى برنامج بديل أو يُردّ.</li>
         </ul>
+        <p data-refund-status="pending">
+          <strong>قيد الاعتماد القانوني:</strong> سياسة الاسترداد أعلاه مسودةٌ حتى تعتمدها الندوة،
+          ولا تُعدّ نصاً نهائياً قبل ذلك.
+        </p>
       </Section>
 
       <Section title="4. ما لا نضمنه">
@@ -180,6 +184,10 @@ function TermsEn() {
             alternative program or refunded.
           </li>
         </ul>
+        <p data-refund-status="pending">
+          <strong>Pending legal approval:</strong> the refund terms above are a draft until WAMY
+          approves them, and are not final before then.
+        </p>
       </Section>
 
       <Section title="4. What we don't guarantee">

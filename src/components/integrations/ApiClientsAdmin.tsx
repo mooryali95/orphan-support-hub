@@ -13,6 +13,8 @@ import {
   listApprovedOrgs,
   issueApiClient,
   revokeApiClientFn,
+  getMirrorStatus,
+  type MirrorStatus,
 } from "@/lib/integrations.functions";
 import type { ApiClientSummary } from "@/integrations/supabase/types.extra";
 import { formatDate } from "@/lib/format";
@@ -40,6 +42,7 @@ export function ApiClientsAdmin() {
   const issue = useServerFn(issueApiClient);
   const revoke = useServerFn(revokeApiClientFn);
   const fetchOrgs = useServerFn(listApprovedOrgs);
+  const fetchMirror = useServerFn(getMirrorStatus);
 
   const { data, isPending } = useQuery({
     queryKey: ["api-clients"],
@@ -52,6 +55,7 @@ export function ApiClientsAdmin() {
 
   const [name, setName] = useState("");
   const [orgId, setOrgId] = useState("");
+  const [source, setSource] = useState("");
   const [scopes, setScopes] = useState<Scope[]>(["orphans:read"]);
   const [busy, setBusy] = useState(false);
   const [issued, setIssued] = useState<{ clientKey: string; secret: string } | null>(null);
@@ -66,6 +70,17 @@ export function ApiClientsAdmin() {
     confirmRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     confirmRef.current?.focus();
   }, [confirming]);
+
+  // منصّات التشغيل المفعّلة من القاعدة، لا حرفٌ ثابت: مفتاح المزامنة يرتبط بما يختاره المدير.
+  const { data: platforms = [] } = useQuery({
+    queryKey: ["mirror-platforms"],
+    queryFn: async () => {
+      const raw = await fetchMirror();
+      const status = (raw ? JSON.parse(raw) : null) as MirrorStatus | null;
+      return (status?.platforms ?? []).filter((p) => p.active);
+    },
+  });
+  const needsSource = scopes.includes("mirror:write") || scopes.includes("records:verify");
 
   const orgs = orgList?.orgs ?? [];
   const rows = data?.clients ?? [];
@@ -83,10 +98,7 @@ export function ApiClientsAdmin() {
           name: name.trim(),
           orgId: orgId || null,
           scopes,
-          // مفتاح المزامنة يرتبط بمنصّة التشغيل الوحيدة المفعّلة اليوم.
-          ...(scopes.includes("mirror:write") || scopes.includes("records:verify")
-            ? { source: "rowad-albania" }
-            : {}),
+          ...(needsSource && source ? { source } : {}),
         },
       });
       if (!res.ok || !res.credentials) {
@@ -175,6 +187,27 @@ export function ApiClientsAdmin() {
             ))}
           </select>
         </div>
+        {needsSource && (
+          <div className="min-w-48">
+            <Label htmlFor="api-source" className="text-xs">
+              منصّة التشغيل المرتبطة
+            </Label>
+            <select
+              id="api-source"
+              value={source}
+              required
+              onChange={(e) => setSource(e.target.value)}
+              className="mt-1 h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="">اختر منصّة</option>
+              {platforms.map((p) => (
+                <option key={p.key} value={p.key}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <fieldset className="min-w-48">
           <legend className="text-xs font-semibold">النطاقات</legend>
           <div className="mt-1 flex flex-wrap gap-3">

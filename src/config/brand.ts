@@ -40,6 +40,22 @@ export const BRAND = {
   safeguardingOfficer: raw.owner.safeguardingOfficer,
 } as const;
 
+/**
+ * the privacy contact WAMY's legal team names for data requests (brand.json
+ * `owner.privacyContact`); `null` while empty, and the privacy notice then says
+ * «قيد الاعتماد القانوني». Never filled with an invented address.
+ */
+export function privacyContact(raw_: string = raw.owner.privacyContact): string | null {
+  const v = raw_.trim();
+  return v ? v : null;
+}
+
+/** the controller's postal address from brand.json (`owner.postalAddress`), or `null` while empty. */
+export function postalAddress(raw_: string = raw.owner.postalAddress): string | null {
+  const v = raw_.trim();
+  return v ? v : null;
+}
+
 /** the named safeguarding officer, or `null` while WAMY has not named one yet. */
 export function safeguardingOfficer(
   o: { name: string; contact: string } = raw.owner.safeguardingOfficer,

@@ -15,6 +15,8 @@ import { AuthDialog } from "@/components/auth/AuthDialog";
 import { SupportPicks } from "@/components/support/SupportPicks";
 import { PayCurrencyChoice } from "@/components/sponsorship/PayCurrency";
 import { payableOptions } from "@/lib/currency";
+import { getCheckoutOptions } from "@/lib/payment-routing.functions";
+import { routesStateOf } from "@/lib/support-routes-state";
 import { formatMoney } from "@/lib/format";
 import { PledgeReceipt } from "@/components/support/PledgeReceipt";
 import { SupporterModeGate } from "@/components/SupporterModeGate";
@@ -110,6 +112,8 @@ const COPY = defineCopy("routes/support", {
     targets: TARGET_INFO,
     children: (n: number) => `${n} طفل`,
     pledged: "سُجّل دعمك. سنُعلمك حين يُفتح التحصيل، وتتابعه من «بواباتي».",
+    pledgedOpen: "سُجّل دعمك، وتتابعه وتُكمل دفعه من «بواباتي».",
+    pledgedUnknown: "سُجّل دعمك، وتتابعه من «بواباتي».",
     failed: "تعذّر التسجيل.",
     mapTitle: "أين تريد أن تدعم؟",
     mapText: "اختر دولةً على الخريطة، أو من «قائمة»، ثم حدّد نوع الدعم ومبلغه في بطاقتها.",
@@ -119,6 +123,7 @@ const COPY = defineCopy("routes/support", {
     lead: "ثلاث خطوات: إلى من، ثم نوع العطاء ومبلغه، ثم التأكيد. ويتغيّر أيّ اختيارٍ متى شئت قبل التأكيد.",
     stepsLabel: "الخطوات",
     preparingA: "مسار الدعم يتجهّز الآن، وسيُفتح قريباً. يمكنك في الأثناء تصفّح",
+    unavailableA: "تعذّر تحميل مسار الدعم الآن. يمكنك في الأثناء تصفّح",
     directory: "دليل الأيتام",
     thanks: "شكراً لك",
     portals: "بواباتي",
@@ -180,6 +185,8 @@ const COPY = defineCopy("routes/support", {
     children: pluralOf({ one: "{0} child", other: "{0} children" }),
     pledged:
       "Your support is recorded. We'll let you know when payment collection opens, and you can follow it from “My portals”.",
+    pledgedOpen: "Your support is recorded. Follow it and complete payment from “My portals”.",
+    pledgedUnknown: "Your support is recorded. Follow it from “My portals”.",
     failed: "It couldn't be recorded.",
     mapTitle: "Where would you like to support?",
     mapText:
@@ -191,6 +198,7 @@ const COPY = defineCopy("routes/support", {
     stepsLabel: "Steps",
     preparingA:
       "The support flow is being prepared and will open soon. Meanwhile, you can browse the",
+    unavailableA: "The support flow could not load right now. Meanwhile, you can browse the",
     directory: "children's directory",
     thanks: "Thank you",
     portals: "My portals",
@@ -265,6 +273,15 @@ function RealSupportPage() {
     queryKey: ["support-catalog"],
     queryFn: () => fetchCatalog(),
   });
+  // «قريباً» and «سنُعلمك» only when no published payment route exists
+  const fetchRoutes = useServerFn(getCheckoutOptions);
+  const routesQuery = useQuery({
+    queryKey: ["support-routes-open"],
+    queryFn: () =>
+      fetchRoutes({ data: { amount: 0, currency: "USD", recurring: false, audience: "account" } }),
+    staleTime: 5 * 60_000,
+  });
+  const routes = routesStateOf(routesQuery.data, routesQuery.isError);
 
   const [kind, setKind] = useState<SupportKind | null>(presetKind ?? null);
   const [targetType, setTargetType] = useState<TargetType | null>(orphan ? "orphan" : null);
@@ -442,7 +459,12 @@ function RealSupportPage() {
         res.ok
           ? {
               ok: true,
-              text: t.pledged,
+              text:
+                routes === "open"
+                  ? t.pledgedOpen
+                  : routes === "closed"
+                    ? t.pledged
+                    : t.pledgedUnknown,
               id: res.id ?? undefined,
               at: new Date(),
             }
@@ -575,7 +597,7 @@ function RealSupportPage() {
             </div>
           ) : !catalog ? (
             <p className="mt-8 rounded-xl border border-border bg-secondary/40 p-5 text-sm">
-              {t.preparingA}{" "}
+              {routes === "closed" ? t.preparingA : t.unavailableA}{" "}
               <Link to="/orphans" className="underline">
                 {t.directory}
               </Link>

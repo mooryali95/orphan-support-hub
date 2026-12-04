@@ -33,6 +33,7 @@ export const Route = createFileRoute("/api/payments/reconcile")({
         const { runMoneyReconcile } = await import("@/lib/payments/reconcile");
         const { logServerError, logServerEvent } = await import("@/lib/server-log");
         const { pingHeartbeat } = await import("@/lib/heartbeat.server");
+        const { recordJobRun } = await import("@/lib/ops-jobs.server");
         type Db = Parameters<typeof runMoneyReconcile>[0];
         try {
           const summary = await runMoneyReconcile(
@@ -47,10 +48,12 @@ export const Route = createFileRoute("/api/payments/reconcile")({
           );
           logServerEvent("info", "payments.reconcile.run", { summary });
           pingHeartbeat("HEARTBEAT_URL_RECONCILE", true);
+          await recordJobRun("reconcile", true);
           return Response.json({ ok: true, ...summary });
         } catch (error) {
           const ref = logServerError("payments.reconcile.failed", error);
           pingHeartbeat("HEARTBEAT_URL_RECONCILE", false);
+          await recordJobRun("reconcile", false);
           return Response.json({ ok: false, error: "reconcile_failed", ref }, { status: 503 });
         }
       },

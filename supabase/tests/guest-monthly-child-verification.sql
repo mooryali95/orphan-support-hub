@@ -1,6 +1,8 @@
 -- المرحلة ٤: كفالة طفلٍ شهرية للضيف، الدفع أولاً — إثبات
 \set ON_ERROR_STOP on
 BEGIN;
+-- دوالّ pg_temp المساعدة يستدعيها authenticated؛ الصلاحيات الافتراضية لا تمنح PUBLIC منذ 20261228102000.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
   ('a8a00000-0000-4000-8000-000000000001', 'g1@example.test', now()),
   ('a8a00000-0000-4000-8000-000000000002', 'g2@example.test', now()),

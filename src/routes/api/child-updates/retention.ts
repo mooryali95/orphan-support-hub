@@ -36,6 +36,7 @@ export const Route = createFileRoute("/api/child-updates/retention")({
           await import("@/lib/child-updates-retention");
         const { logServerError, logServerEvent } = await import("@/lib/server-log");
         const { pingHeartbeat } = await import("@/lib/heartbeat.server");
+        const { recordJobRun } = await import("@/lib/ops-jobs.server");
         type Db = Parameters<typeof runChildUpdatesRetention>[0];
         try {
           const summary = await runChildUpdatesRetention(
@@ -53,10 +54,12 @@ export const Route = createFileRoute("/api/child-updates/retention")({
           if (purge.error) logServerError("retention.purge.failed", purge.error);
           else logServerEvent("info", "retention.purge.run", { purge: purge.data });
           pingHeartbeat("HEARTBEAT_URL_RETENTION", summary.storageFailed === 0 && !purge.error);
+          await recordJobRun("retention", summary.storageFailed === 0 && !purge.error);
           return Response.json({ ok: true, ...summary, purge_ok: !purge.error });
         } catch (error) {
           const ref = logServerError("child_updates.retention.failed", error);
           pingHeartbeat("HEARTBEAT_URL_RETENTION", false);
+          await recordJobRun("retention", false);
           return Response.json({ ok: false, error: "retention_failed", ref }, { status: 503 });
         }
       },
