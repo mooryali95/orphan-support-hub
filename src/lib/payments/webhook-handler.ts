@@ -231,6 +231,8 @@ export async function applyEvent(
           _payment_ref: event.providerPaymentId,
           _checkout_id: event.providerCheckoutId,
           _status: event.kind === "payment.refunded" ? "refunded" : "disputed",
+          // ردٌّ جزئيّ يُسجَّل بمبلغه؛ بلا مبلغ يُعدّ كاملاً.
+          _amount: event.kind === "payment.refunded" ? (event.refundedAmount ?? null) : null,
         }),
         "mark_provider_payment",
       );

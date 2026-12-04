@@ -4165,6 +4165,7 @@ export type Database = {
       }
       mark_provider_payment: {
         Args: {
+          _amount?: number | null
           _checkout_id: string
           _payment_ref: string
           _provider: string
