@@ -203,7 +203,7 @@ export function PayCurrencyChoice({
               className={cn(
                 "flex min-h-14 min-w-0 flex-col items-center justify-center rounded-lg px-2 py-1.5 text-center transition-colors",
                 on
-                  ? "bg-card text-foreground shadow-soft dark:bg-foreground/10"
+                  ? "bg-card text-foreground shadow-raise dark:bg-foreground/10"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
