@@ -1012,6 +1012,9 @@ header.sticky {
 @utility shadow-soft {
   box-shadow: var(--shadow-soft);
 }
+@utility shadow-raise {
+  box-shadow: var(--shadow-raise);
+}
 @utility shadow-lift {
   box-shadow: var(--shadow-lift);
 }
@@ -1019,12 +1022,14 @@ header.sticky {
   background-image: var(--gradient-primary);
 }
 @utility lift {
+  /* في الراحة ظلٌّ قريب يفصل البطاقة عن الخلفية الدافئة، وعند التمرير رفعةٌ هادئة. */
+  box-shadow: var(--shadow-raise);
   transition:
     transform 260ms var(--ease-out),
     box-shadow 260ms var(--ease-out),
     border-color 200ms var(--ease-out);
   &:hover {
-    transform: translateY(-4px);
+    transform: translateY(-2px);
     box-shadow: var(--shadow-lift);
   }
 }
@@ -1188,6 +1193,10 @@ html:not([data-hydrated]) * {
     0 2px 4px color-mix(in oklab, var(--foreground) 5%, transparent),
     0 10px 20px -8px color-mix(in oklab, var(--foreground) 10%, transparent),
     0 32px 64px -24px color-mix(in oklab, var(--foreground) 28%, transparent);
+  /* ارتفاعٌ قصير للعناصر الصغيرة (زرّ، مقطع محدَّد): ظلٌّ قريب بلا هالةٍ تنتشر حوله. */
+  --shadow-raise:
+    0 1px 1px color-mix(in oklab, var(--foreground) 6%, transparent),
+    0 2px 6px -2px color-mix(in oklab, var(--foreground) 12%, transparent);
   --surface-edge: transparent;
 }
 .dark:not(.theme-light),
@@ -1198,6 +1207,9 @@ html:not([data-hydrated]) * {
   --shadow-lift:
     inset 0 1px 0 color-mix(in oklab, var(--foreground) 8%, transparent),
     0 4px 12px -4px rgb(0 0 0 / 0.55), 0 36px 72px -28px rgb(0 0 0 / 0.8);
+  --shadow-raise:
+    inset 0 1px 0 color-mix(in oklab, var(--foreground) 6%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.4), 0 3px 8px -3px rgb(0 0 0 / 0.5);
 }
 .dark .impact-hero {
   border-color: color-mix(in oklab, var(--bridge) 22%, var(--border));
@@ -1219,6 +1231,9 @@ html:not([data-hydrated]) * {
     --shadow-lift:
       inset 0 1px 0 color-mix(in oklab, var(--foreground) 8%, transparent),
       0 4px 12px -4px rgb(0 0 0 / 0.55), 0 36px 72px -28px rgb(0 0 0 / 0.8);
+    --shadow-raise:
+      inset 0 1px 0 color-mix(in oklab, var(--foreground) 6%, transparent),
+      0 1px 2px rgb(0 0 0 / 0.4), 0 3px 8px -3px rgb(0 0 0 / 0.5);
   }
   .theme-auto .impact-hero {
     border-color: color-mix(in oklab, var(--bridge) 22%, var(--border));
