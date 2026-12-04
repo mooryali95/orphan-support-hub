@@ -29,6 +29,20 @@ const COPY = defineCopy("routes/how-it-works", {
     title: "كيف تعمل الكفالة",
     profile: (kb: number) => `الملف التعريفي (PDF، ${kb} كيلوبايت)`,
     h1: (brand: string) => `كيف تعمل الكفالة في «${brand}»`,
+    stepsH: "كيف أكفل في ثلاث خطوات",
+    steps: [
+      ["اختر طفلًا", "تصفّح ملفات الأطفال المعتمدة واختر طفلًا بعينه.", "تصفّح الأطفال"],
+      [
+        "ادفع بعملة بلدك",
+        "تُعرض عملة بلدك حين يتوفّر مسار دفعٍ منشور لها، وتدفع بحسابٍ أو دونه.",
+        "طرق الدعم",
+      ],
+      [
+        "تابع أثرك كل شهر",
+        "مستندٌ لكل شهر وتقارير ميدانية في «أثري» حين ترفعها الجهة وتعتمدها الإدارة.",
+        "أثري",
+      ],
+    ],
     lead: "منصّة الندوة تنظّم العلاقة بين أربعة أطراف داخل مسار واحد موثّق، فلا يصل ملفٌّ إلى الداعم قبل التحقّق منه واعتماده.",
     actors: [
       [
@@ -78,6 +92,20 @@ const COPY = defineCopy("routes/how-it-works", {
     title: "How sponsorship works",
     profile: (kb: number) => `Introductory profile (PDF, ${kb} KB)`,
     h1: (brand: string) => `How sponsorship works on ${brand}`,
+    stepsH: "How to sponsor in three steps",
+    steps: [
+      ["Choose a child", "Browse approved files and choose one specific child.", "Browse children"],
+      [
+        "Pay in your currency",
+        "Your country's currency is shown when a published payment route offers it, with or without an account.",
+        "Ways to support",
+      ],
+      [
+        "Follow your impact monthly",
+        "A document for each month and field reports in My impact, as the field office files them and the administration approves them.",
+        "My impact",
+      ],
+    ],
     lead: "WAMY's platform organizes the relationship between four parties in one documented path, so no file reaches a sponsor before it has been verified and approved.",
     actors: [
       [
@@ -137,6 +165,9 @@ const COPY = defineCopy("routes/how-it-works", {
   },
 });
 
+/** روابط الخطوات الثلاث إلى مسارات حقيقية (لا التجربة). */
+export const STEP_ROUTES = ["/orphans", "/support", "/dashboard"] as const;
+
 function HowItWorks() {
   const c = useCopy(COPY);
   const locale = useLocale();
@@ -157,6 +188,32 @@ function HowItWorks() {
               {c.profile(PROFILE_PDF_KB)}
             </a>
           </p>
+
+          <section data-three-steps aria-labelledby="three-steps-h" className="mt-10">
+            <h2 id="three-steps-h" className="text-h2 font-bold">
+              {c.stepsH}
+            </h2>
+            <ol className="mt-6 grid gap-4 sm:grid-cols-3">
+              {c.steps.map(([title, text, link], i) => (
+                <li
+                  key={title}
+                  className="flex flex-col rounded-2xl border border-border bg-card p-5"
+                >
+                  <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 font-bold text-primary">
+                    {i + 1}
+                  </span>
+                  <h3 className="mt-3 font-bold">{title}</h3>
+                  <p className="mt-1 flex-1 text-small leading-7 text-muted-foreground">{text}</p>
+                  <Link
+                    to={STEP_ROUTES[i] ?? "/orphans"}
+                    className="mt-3 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    {link}
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
 
           <section className="mt-10 grid gap-4 sm:grid-cols-2">
             {c.actors.map(([role, text]) => (

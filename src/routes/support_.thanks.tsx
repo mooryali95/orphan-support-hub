@@ -5,6 +5,7 @@ import { Loader2, ShieldCheck } from "lucide-react";
 
 import { CelebrateMark } from "@/components/kit/Celebrate";
 import { PledgeReceipt } from "@/components/support/PledgeReceipt";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brandFor, pageTitle } from "@/config/brand";
@@ -51,7 +52,9 @@ const COPY = defineCopy("routes/support.thanks", {
     place: "الوجهة",
     kind: "نوع الدعم",
     receipt: "رقم الإيصال",
-    claimTitle: "سجّل لترى أثرك",
+    claimTitle: "احفظ كفالتك في حسابك",
+    claimStepsLabel: "خطوتان لحفظ دعمك",
+    claimSteps: ["أدخل الرمز الذي يصل بريدك", "تمّ: دعمك في حسابك"],
     claimLead: "تقارير من الميدان، وإيصالاتك، وإدارة دعمك في مكان واحد.",
     sendCode: (to: string) => `أرسل رمز الدخول إلى ${to}`,
     noPassword: "لا حاجة لكلمة مرور.",
@@ -118,7 +121,9 @@ const COPY = defineCopy("routes/support.thanks", {
     place: "Destination",
     kind: "Kind of support",
     receipt: "Receipt number",
-    claimTitle: "Sign up to see your impact",
+    claimTitle: "Save your support to your account",
+    claimStepsLabel: "Two steps to save your support",
+    claimSteps: ["Enter the code sent to your email", "Done: your support is in your account"],
     claimLead: "Field reports, your receipts, and managing your support in one place.",
     sendCode: (to: string) => `Send a sign-in code to ${to}`,
     noPassword: "No password needed.",
@@ -499,6 +504,31 @@ function GuestThanks() {
             {monthly ? t.monthlyClaimTitle : t.claimTitle}
           </h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">{t.claimLead}</p>
+          {!signedIn && stage !== "signin" && (
+            <ol
+              data-claim-steps
+              aria-label={t.claimStepsLabel}
+              className="mt-4 grid gap-2 sm:grid-cols-2"
+            >
+              {t.claimSteps.map((label, i) => (
+                <li
+                  key={label}
+                  aria-current={i === 0 ? "step" : undefined}
+                  className={cn(
+                    "flex items-center gap-2 rounded-lg border px-3 py-2 text-small",
+                    i === 0
+                      ? "border-primary font-semibold"
+                      : "border-border text-muted-foreground",
+                  )}
+                >
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary tabular-nums">
+                    {i + 1}
+                  </span>
+                  {label}
+                </li>
+              ))}
+            </ol>
+          )}
 
           {signedIn ? (
             <Button size="lg" className="mt-4 w-full" disabled={busy} onClick={linkNow}>

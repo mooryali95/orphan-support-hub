@@ -16,6 +16,8 @@ const COPY = defineCopy("components/orphans/VerificationBadge", {
     notAudit: "هذا ختم المنصّة وفق قواعدها، وليس تدقيقاً خارجياً ولا اعتماداً من جهةٍ أخرى.",
     explain: "ما معنى هذا الختم؟",
     sample: "بيانات نموذجية · بلا ختم",
+    levelsH: "درجات التحقّق الثلاث",
+    monthNote: "الشهر تحت الدرجة هو آخر شهرٍ تحقّقت فيه المنصّة من الملف.",
   },
   en: {
     two_sources: "Verified by two sources",
@@ -28,6 +30,8 @@ const COPY = defineCopy("components/orphans/VerificationBadge", {
       "This is the platform's own seal under its rules. It is not an external audit or another body's accreditation.",
     explain: "What does this seal mean?",
     sample: "Sample data · not sealed",
+    levelsH: "The three verification levels",
+    monthNote: "The month under the level is the last month the platform checked this file.",
   },
 });
 
@@ -36,6 +40,12 @@ const SEAL = {
   primary_source: "primary",
   under_review: "pending",
 } as const;
+
+export const LEVELS = [
+  ["two_sources", "hintTwo"],
+  ["primary_source", "hintPrimary"],
+  ["under_review", "hintReview"],
+] as const;
 
 /**
  * شارة الثقة للكافل: درجةٌ من ثلاث وشهر آخر تحقّق. لا تذكر سبب تنبيهٍ ولا
@@ -101,7 +111,19 @@ export function VerificationBadge({ orphanId, draw }: { orphanId: string; draw?:
       </summary>
       {/* الشرح باللمس ولوحة المفاتيح وقارئ الشاشة، لا في تلميحٍ يظهر بالمؤشّر وحده */}
       <span className="mt-1.5 block max-w-xs rounded-xl border border-border bg-card p-3 leading-6 text-pretty text-foreground shadow-sm">
-        {hint} {c.notAudit}
+        {hint}
+        <span className="mt-2 block font-semibold">{c.levelsH}</span>
+        <ul data-seal-levels className="mt-1 space-y-1">
+          {LEVELS.map(([level, levelHint]) => (
+            <li key={level} aria-current={level === data.level ? "true" : undefined}>
+              <span className={cn(level === data.level && "font-semibold")}>{c[level]}</span>
+              {": "}
+              <span className="text-muted-foreground">{c[levelHint]}</span>
+            </li>
+          ))}
+        </ul>
+        <span className="mt-2 block">{c.monthNote}</span>
+        <span className="mt-2 block">{c.notAudit}</span>
       </span>
     </details>
   );

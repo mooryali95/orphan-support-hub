@@ -8,6 +8,7 @@ import {
   activeTab,
   primaryRole,
   showsTabBar,
+  showsSponsorCta,
   tabsForRoles,
 } from "./mobile-tabs";
 
@@ -82,5 +83,16 @@ describe("isAdminWorkPath", () => {
     expect(isAdminWorkPath("/en/admin/x")).toBe(true);
     expect(isAdminWorkPath("/administer")).toBe(false);
     expect(isAdminWorkPath("/try/admin")).toBe(false);
+  });
+});
+
+describe("showsSponsorCta", () => {
+  it("shows on home and the support map only", () => {
+    expect(showsSponsorCta("/")).toBe(true);
+    expect(showsSponsorCta("/support")).toBe(true);
+    expect(showsSponsorCta("/orphans/abc")).toBe(false);
+    expect(showsSponsorCta("/admin")).toBe(false);
+    expect(showsSponsorCta("/try")).toBe(false);
+    expect(showsSponsorCta("/support/thanks")).toBe(false);
   });
 });

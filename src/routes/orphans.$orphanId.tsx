@@ -121,6 +121,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     cadence: "نوع العطاء",
     monthly: "شهرياً",
     once: "مرّة واحدة",
+    moreOptions: "خيارات أخرى",
     impactFull: (name: string) => `يُكمل حاجة ${name} الشهرية كاملةً`,
     impactPart: (pct: number, name: string) => `يغطّي ${pct}% من حاجة ${name} الشهرية`,
     impactOnce: (name: string) => `عطاءٌ لمرّة واحدة يصل ${name} بمستندٍ يثبت تسليمه`,
@@ -201,6 +202,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     cadence: "Type of giving",
     monthly: "Monthly",
     once: "One time",
+    moreOptions: "Other options",
     impactFull: (name: string) => `Covers ${name}'s full monthly need`,
     impactPart: (pct: number, name: string) => `Covers ${pct}% of ${name}'s monthly need`,
     impactOnce: (name: string) => `A one-time gift that reaches ${name} with a delivery receipt`,
@@ -399,8 +401,13 @@ function OrphanDetail() {
   const [anonymous, setAnonymous] = useState(false);
   // الشهري هو الأصل، والعطاء لمرّة واحدة بابٌ أخفّ لأوّل خطوة (الخادم يقبل النوعين).
   const [cadence, setCadence] = useState<"monthly" | "one_time">("monthly");
+  const [moreOpen, setMoreOpen] = useState(false);
   const [mode, setMode] = useState<"monthly" | SupportKind>("monthly");
   const [message, setMessage] = useState("");
+  // ما اختير من الخيارات المطويّة (مسوّدةٌ مستعادة أو مقترح) يبقى ظاهراً، فلا يُخفى اختيارٌ فعّال
+  useEffect(() => {
+    if (cadence === "one_time" || message || anonymous) setMoreOpen(true);
+  }, [cadence, message, anonymous]);
   const [pending, setPending] = useState(false);
   // العائد من الدخول يجد ما اختاره كما تركه (UX-09): المبلغ والرسالة والإخفاء.
   // يُقرأ بعد التركيب (sessionStorage في المتصفّح وحده) ثم يُمحى.
@@ -727,29 +734,6 @@ function OrphanDetail() {
                       }}
                     />
                   )}
-                  <div
-                    role="radiogroup"
-                    aria-label={t.cadence}
-                    className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1"
-                  >
-                    {(["monthly", "one_time"] as const).map((k) => (
-                      <button
-                        key={k}
-                        type="button"
-                        role="radio"
-                        aria-checked={cadence === k}
-                        onClick={() => setCadence(k)}
-                        className={cn(
-                          "min-h-11 rounded-lg text-sm font-bold transition-colors",
-                          cadence === k
-                            ? "bg-card text-foreground shadow-raise dark:bg-foreground/10"
-                            : "text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        {k === "monthly" ? t.monthly : t.once}
-                      </button>
-                    ))}
-                  </div>
                   <PayCurrencyChoice
                     options={payOptions.options}
                     value={payCurrency}
@@ -793,25 +777,61 @@ function OrphanDetail() {
                     <FxNote quote={quote} childName={orphan.display_name} className="mt-3" />
                   </div>
 
-                  <div>
-                    <Label htmlFor="message">{t.message}</Label>
-                    <Textarea
-                      id="message"
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      rows={3}
-                      className="mt-2"
-                      placeholder={t.messagePh}
-                    />
-                  </div>
+                  {/* الأصل شهريٌّ بعملة بلد الدافع؛ لمرّة واحدة والرسالة وإخفاء الاسم مطويّة */}
+                  <details
+                    data-more-options
+                    open={moreOpen}
+                    onToggle={(e) => setMoreOpen(e.currentTarget.open)}
+                    className="rounded-xl border border-border"
+                  >
+                    <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                      {t.moreOptions}
+                    </summary>
+                    <div className="space-y-4 px-3 pb-3">
+                      <div
+                        role="radiogroup"
+                        aria-label={t.cadence}
+                        className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1"
+                      >
+                        {(["monthly", "one_time"] as const).map((k) => (
+                          <button
+                            key={k}
+                            type="button"
+                            role="radio"
+                            aria-checked={cadence === k}
+                            onClick={() => setCadence(k)}
+                            className={cn(
+                              "min-h-11 rounded-lg text-sm font-bold transition-colors",
+                              cadence === k
+                                ? "bg-card text-foreground shadow-raise dark:bg-foreground/10"
+                                : "text-muted-foreground hover:text-foreground",
+                            )}
+                          >
+                            {k === "monthly" ? t.monthly : t.once}
+                          </button>
+                        ))}
+                      </div>
+                      <div>
+                        <Label htmlFor="message">{t.message}</Label>
+                        <Textarea
+                          id="message"
+                          value={message}
+                          onChange={(e) => setMessage(e.target.value)}
+                          rows={3}
+                          className="mt-2"
+                          placeholder={t.messagePh}
+                        />
+                      </div>
 
-                  <label className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={anonymous}
-                      onCheckedChange={(v) => setAnonymous(v === true)}
-                    />
-                    {t.anonymous}
-                  </label>
+                      <label className="flex items-center gap-2 text-sm">
+                        <Checkbox
+                          checked={anonymous}
+                          onCheckedChange={(v) => setAnonymous(v === true)}
+                        />
+                        {t.anonymous}
+                      </label>
+                    </div>
+                  </details>
 
                   <ImpactLine
                     text={
