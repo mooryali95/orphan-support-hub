@@ -30,7 +30,8 @@
   "overrides": {
     "rolldown": "1.2.1",
     "js-yaml": "^4.3.2",
-    "cross-spawn": "^7.1.0"
+    "cross-spawn": "^7.1.0",
+    "dompurify": "^3.5.1"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.122",
