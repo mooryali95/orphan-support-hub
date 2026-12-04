@@ -14,13 +14,13 @@ const ssr = (locale: string, value: number) =>
   );
 
 describe("أرقام الأثر (CountUp)", () => {
-  it("الخادم يعرض القيمة النهائية بأرقامٍ هندية في العربية", () => {
+  it("الخادم يعرض القيمة النهائية بأرقامٍ لاتينية في العربية، مقروءةً مرّةً واحدة", () => {
     const html = ssr("ar", 1284);
     expect(html).toContain(formatCount(1284, "ar"));
-    expect(formatCount(1284, "ar")).toMatch(/[٠-٩]/);
+    expect(formatCount(1284, "ar")).toBe("1,284");
     expect(html).toContain("<bdi");
-    expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain('class="sr-only"');
+    expect(html).not.toContain('aria-hidden="true"');
+    expect(html).not.toContain('class="sr-only"');
   });
 
   it("العرض محجوزٌ بالـch من القيمة النهائية (لا إزاحة)", () => {
@@ -30,7 +30,7 @@ describe("أرقام الأثر (CountUp)", () => {
 
   it("الرقم نصٌّ واحد، لا عنصر لكلّ خانة", () => {
     const html = ssr("ar", 98765);
-    expect(html.match(/<span/g)).toHaveLength(2);
+    expect(html.match(/<span/g)).toHaveLength(1);
   });
 });
 

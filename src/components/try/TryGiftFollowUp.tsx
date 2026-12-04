@@ -36,7 +36,7 @@ export function TryGiftFollowUp({ childId }: { childId: string }) {
   const last = visits.find((v) => v.childId === childId);
   if (!last && !report) return null;
   return (
-    <span className="w-full space-y-1.5 border-t border-border pt-2 text-sm">
+    <span className="mt-2 block w-full space-y-1.5 border-t border-border pt-2 text-small font-normal text-foreground">
       {report && (
         <span className="flex items-center gap-2 font-bold text-shore-thrive">
           <ScrollText className="size-4 shrink-0" aria-hidden="true" />
@@ -87,10 +87,10 @@ export function TryFollowUpStrip({
       aria-labelledby="try-field"
       className={`rounded-2xl border border-bridge/60 bg-bridge/8 p-5 shadow-soft ${className ?? ""}`}
     >
-      <h2 id="try-field" className="text-lg font-bold">
+      <h2 id="try-field" className="text-title font-bold">
         {c.strip}
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">{c.stripLead}</p>
+      <p className="mt-1 text-small text-muted-foreground">{c.stripLead}</p>
       <ul className="mt-3 space-y-3">
         {shown.map((k) => (
           <li key={k.id} className="flex flex-wrap gap-x-3">

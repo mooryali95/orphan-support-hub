@@ -67,35 +67,35 @@ export function TryShareCard({ dedication }: { dedication?: string }) {
 
   return (
     <section aria-labelledby="share-card" className="mt-10">
-      <h2 id="share-card" className="text-xl font-bold">
+      <h2 id="share-card" className="text-h3 font-bold">
         {c.title}
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">{c.lead}</p>
+      <p className="mt-1 text-small text-muted-foreground">{c.lead}</p>
       <div className="mt-4 grid items-center gap-5 md:grid-cols-[minmax(0,22rem)_1fr]">
         <figure
           className="mural-placeholder relative overflow-hidden rounded-3xl p-6 text-center shadow-lift"
           aria-label={c.cardLabel}
         >
           <KahataynMark compact tone="white" className="mx-auto h-14 w-auto" />
-          <p className="mt-4 font-display text-2xl font-bold leading-snug text-white">
+          <p className="mt-4 font-display text-h2 font-bold leading-snug text-white">
             {c.line1}
             <br />
             {c.line2}
           </p>
           {dedication && (
-            <p className="mt-3 text-sm text-white/85">
+            <p className="mt-3 text-small text-white/85">
               {c.dedication} <b>{dedication}</b>
             </p>
           )}
           <p
-            className="mt-5 border-t pt-3 text-xs text-white/80"
+            className="mt-5 border-t pt-3 text-caption text-white/80"
             style={{ borderColor: "color-mix(in oklch, var(--bridge-bright) 45%, transparent)" }}
           >
             {brand.name} · {brand.ownerLockup}
           </p>
         </figure>
         <div>
-          <p className="max-w-md text-sm leading-7 text-muted-foreground">{c.note}</p>
+          <p className="max-w-md text-small leading-7 text-muted-foreground">{c.note}</p>
           <Button size="lg" className="mt-4" onClick={() => void share()}>
             {done ? (
               <Check className="size-4" aria-hidden="true" />

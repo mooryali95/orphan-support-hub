@@ -1,20 +1,21 @@
-import { displayCode } from "@/lib/demo-label";
+import { displayCode, isDemoCode } from "@/lib/demo-label";
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, CircleAlert, FileText, ImageIcon, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Check, CircleAlert, FileText, ImageIcon, Receipt } from "lucide-react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { MuralImage, registerFor } from "@/components/brand/MuralImage";
 import { Name } from "@/components/kit/Name";
 import { VerificationBadge } from "@/components/orphans/VerificationBadge";
-import { SampleBadge } from "@/components/impact/SupportImpactParts";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { useStatusLabel } from "@/components/sponsorship/status-copy";
+import { PanelState } from "@/components/ui/panel-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StepChain, type ChainStep } from "@/components/impact/SupportImpactParts";
 import { captionOf } from "@/lib/child-updates";
 import { listChildUpdates } from "@/lib/child-updates.functions";
-import { useDataFn, useDataKey } from "@/lib/data-port";
+import { demoOnly, useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { listReports } from "@/lib/impact.functions";
 import { formatMoney, fundingPercent } from "@/lib/format";
@@ -35,33 +36,50 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
     issue: (month: string) => `تعذّر تحصيل كفالة ${month}؛ تجد الإجراء في أعلى الصفحة.`,
     starting: "بدأت كفالتك، وأوّل شهرٍ مدفوع يظهر هنا حين يُقيَّد.",
     pending: "تنتظر إتمام الدفع لتبدأ.",
-    open: (name: string) => `افتح رحلة ${name}`,
+    open: (name: string) => `رحلة ${name}`,
+    since: (month: string) => `في كفالتك منذ ${month}`,
+    cadence: { monthly: "شهريًّا", one_time: "مرّةً واحدة", partial: "شهريًّا" } as Record<
+      MySponsorship["type"],
+      string
+    >,
     steps: ["دُفع", "حُوِّل", "وصل"],
+    scheduled: "مجدول",
     stepsLabel: "مراحل الشهر",
     more: pluralOf(
       {
-        one: "وطفلٌ آخر في بطاقاتك أدناه",
-        two: "وطفلان آخران في بطاقاتك أدناه",
-        few: "و{0} أطفال آخرين في بطاقاتك أدناه",
-        many: "و{0} طفلاً آخرين في بطاقاتك أدناه",
-        other: "و{0} طفل آخر في بطاقاتك أدناه",
+        one: "وبقية أطفالك: طفلٌ آخر",
+        two: "وبقية أطفالك: طفلان آخران",
+        few: "وبقية أطفالك: {0} أطفال آخرين",
+        many: "وبقية أطفالك: {0} طفلًا آخرين",
+        other: "وبقية أطفالك: {0} طفل آخر",
       },
       0,
       "ar",
     ),
-    sinceTitle: "منذ زيارتك الأخيرة",
-    sinceFirst: "هذه أوّل زيارة نسجّلها على هذا الجهاز؛ في المرّة القادمة نريك هنا ما تغيّر.",
-    sinceNone: "لا جديد منذ زيارتك الأخيرة؛ الشهر يمضي في مساره.",
-    changed: {
-      3: (name: string, month: string) => `وصل مستند تسليم ${month} لـ${name}`,
-      2: (name: string, month: string) => `حُوِّلت كفالة ${month} لـ${name}`,
-      1: (name: string, month: string) => `قُيِّدت دفعة ${month} لـ${name}`,
-    },
-    latestTitle: "آخر ما قُيِّد",
+    fresh: "جديد",
+    freshHint: "جديد منذ زيارتك الأخيرة",
+    done: "تمّ",
+    notYet: "لم يتمّ بعد",
+    latestTitle: "سجلّ الأثر",
     latestEmpty: "لم يُقيَّد شهرٌ بعد. أوّل دفعةٍ ثم تحويلها ثم مستند تسليمها تظهر هنا بالترتيب.",
+    freshCount: pluralOf(
+      {
+        one: "قيدٌ واحد جديد منذ زيارتك الأخيرة",
+        two: "قيدان جديدان منذ زيارتك الأخيرة",
+        few: "{0} قيود جديدة منذ زيارتك الأخيرة",
+        many: "{0} قيدًا جديدًا منذ زيارتك الأخيرة",
+        other: "{0} قيد جديد منذ زيارتك الأخيرة",
+      },
+      0,
+      "ar",
+    ),
+    nothingNew: "لا جديد منذ زيارتك الأخيرة.",
+    firstVisit: "هذا ما قُيِّد حتى اليوم، والجديد يُعلَّم في زيارتك القادمة.",
+    statement: "كشف السنة",
+    proof: "افتح الدليل",
     state: { 1: "دُفع", 2: "حُوِّل للجهة الميدانية", 3: "وصل بمستند" } as Record<1 | 2 | 3, string>,
     receipt: "إيصال",
-    full: "السجلّ كاملاً",
+    full: "السجلّ الكامل",
     report: (period: string) => `تقرير تقدّم معتمد: ${period}`,
     update: "تحديثٌ جديد من الجهة الميدانية",
   },
@@ -76,23 +94,32 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
       `${month} could not be collected; the action is at the top of the page.`,
     starting: "Your sponsorship has begun; the first paid month shows here once recorded.",
     pending: "Waiting for payment to begin.",
-    open: (name: string) => `Open ${name}'s journey`,
+    open: (name: string) => `${name}'s journey`,
+    since: (month: string) => `In your care since ${month}`,
+    cadence: { monthly: "monthly", one_time: "once", partial: "monthly" } as Record<
+      MySponsorship["type"],
+      string
+    >,
     steps: ["Paid", "Sent", "Delivered"],
+    scheduled: "Scheduled",
     stepsLabel: "Stages of the month",
     more: pluralOf({
-      one: "and one more child in your cards below",
-      other: "and {0} more in your cards below",
+      one: "And the rest of your children: one more",
+      other: "And the rest of your children: {0} more",
     }),
-    sinceTitle: "Since your last visit",
-    sinceFirst:
-      "This is the first visit we have noted on this device; next time we will show what changed here.",
-    sinceNone: "Nothing new since your last visit; the month is on its way.",
-    changed: {
-      3: (name: string, month: string) => `${month} delivery document arrived for ${name}`,
-      2: (name: string, month: string) => `${month} was sent to the field for ${name}`,
-      1: (name: string, month: string) => `${month} payment was recorded for ${name}`,
-    },
-    latestTitle: "Latest on record",
+    fresh: "New",
+    freshHint: "New since your last visit",
+    done: "done",
+    notYet: "not yet",
+    latestTitle: "Impact record",
+    freshCount: pluralOf({
+      one: "One new entry since your last visit",
+      other: "{0} new entries since your last visit",
+    }),
+    nothingNew: "Nothing new since your last visit.",
+    firstVisit: "This is what is on record so far; new entries are marked on your next visit.",
+    statement: "Year statement",
+    proof: "Open the proof",
     latestEmpty:
       "No month recorded yet. The first payment, its transfer and its delivery document appear here in order.",
     state: { 1: "Paid", 2: "Sent to the field", 3: "Delivered with a document" } as Record<
@@ -131,24 +158,62 @@ function writeSeen(key: string, rows: EvidenceMonth[]) {
   }
 }
 
-function journeyLink(id: string, demo: boolean) {
+function journeyLink(id: string, demo: boolean, month?: string) {
+  const hash = month ? { hash: `m-${month}` } : {};
   return demo
-    ? { to: trialRoute(`/try/sponsorships/${encodeURIComponent(id)}`) }
-    : { to: "/sponsorships/$sponsorshipId" as const, params: { sponsorshipId: id } };
+    ? { to: trialRoute(`/try/sponsorships/${encodeURIComponent(id)}`), ...hash }
+    : { to: "/sponsorships/$sponsorshipId" as const, params: { sponsorshipId: id }, ...hash };
 }
 
+function statementLink(demo: boolean) {
+  const year = String(new Date().getUTCFullYear());
+  return demo
+    ? { to: trialRoute(`/try/statements/${year}`) }
+    : { to: "/statements/$year" as const, params: { year } };
+}
+
+/** «3 نوفمبر»: day and month only, in the reader's numerals */
+function shortDate(iso: string, locale: string): { iso: string; text: string } | null {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return {
+    iso: iso.slice(0, 10),
+    text: new Intl.DateTimeFormat(locale === "ar" ? "ar-u-nu-latn" : locale, {
+      day: "numeric",
+      month: "long",
+    }).format(d),
+  };
+}
+
+/** one row of «سجلّ الأثر»: a money month, an approved report or a field update */
+type RecordRow = {
+  id: string;
+  /** YYYY-MM the row is grouped under */
+  month: string;
+  /** sort key, newest first */
+  at: string;
+  child: string;
+  sponsorshipId?: string | undefined;
+  kind: "money" | "report" | "update";
+  text: string;
+  money?: EvidenceMonth;
+};
+
 /**
- * رأس «أثري»: الطفل أوّلاً. لكلّ طفلٍ رسمه واسمه وشارة توثيقه وجملةٌ واحدة عن شهره، ثم شريط
- * «منذ زيارتك الأخيرة» (ما تقدّم من مراحل منذ آخر فتحٍ على هذا الجهاز)، ثم آخر ما قُيِّد.
+ * رأس «أثري»: الطفل أوّلاً. لكلّ طفلٍ رسمه واسمه وشارة توثيقه وجملةٌ واحدة عن شهره، ثم آخر ما
+ * قُيِّد، وعلى ما تقدّم منذ آخر فتحٍ على هذا الجهاز علامة «جديد» بدل لوحةٍ مستقلّة.
  * كلّه من سجلّ الكفالة نفسه (`sponsor.ledger`)، فلا نسبة ولا رقم لا يسنده قيد.
  */
 export function MyChildrenNow({
   list,
   sample = false,
+  below,
   className,
 }: {
   list: MySponsorship[];
-  /** trial: every line is sample data, and says so */
+  /** a line folded into a child's card, under its link (the trial's dedication and follow up) */
+  below?: (childId: string) => ReactNode;
+  /** trial: the page's one sample banner says so; no chip repeats here */
   sample?: boolean;
   className?: string;
 }) {
@@ -188,60 +253,96 @@ export function MyChildrenNow({
     })),
   });
 
+  /* «وبقية أطفالك» opens the rest in place: the page carries one list of children, not two */
+  const [all, setAll] = useState(false);
   const key = SEEN_KEY(demo);
   /* read once per mount: «since your last visit» compares against what was there before today */
   const [before, setBefore] = useState<Seen | null | undefined>(undefined);
   useEffect(() => setBefore(readSeen(key)), [key]);
+  /* the trial's first visit borrows a sample earlier visit (`impact.previousVisit`), so the
+     «جديد» marks show on real trial rows; live has no such seed and keeps «first visit» */
+  const [seeded, setSeeded] = useState(false);
+  useEffect(() => {
+    if (!demo || before !== null || loading || rows.length === 0 || seeded) return;
+    setSeeded(true);
+    void demoOnly<Seen>("impact.previousVisit", { data: { rows } }).then(
+      (v) => v && setBefore(v),
+      () => undefined,
+    );
+  }, [demo, before, loading, rows, seeded]);
   useEffect(() => {
     if (!loading && before !== undefined && rows.length > 0) writeSeen(key, rows);
   }, [loading, before, rows, key]);
 
   if (shown.length === 0) return null;
 
-  const changes =
-    before && !loading
-      ? sortEvidence(past)
-          .filter((r) => !r.issue && r.reached > (before[r.id] ?? 0))
-          .slice(0, 3)
-      : [];
-  const latest = sortEvidence(past.filter((r) => r.reached > 0)).slice(0, 3);
-  type Extra = { id: string; at: string; child: string; kind: "report" | "update"; text: string };
-  const extras: Extra[] = kids
-    .flatMap((s, i): Extra[] => {
-      const name = s.orphan!.display_name;
-      const reps = (reportQs[i]?.data?.reports ?? [])
-        .filter((r) => r.status === "approved")
-        .map((r) => ({
-          id: `r-${r.id}`,
-          at: r.published_at ?? r.created_at,
-          child: name,
-          kind: "report" as const,
-          text: c.report(r.period),
-        }));
-      const ups = updateQs[i]?.data;
-      const items = ups && "ok" in ups && ups.ok ? ups.data : [];
-      return [
-        ...reps,
-        ...items.map((u) => ({
-          id: `u-${u.id}`,
-          at: u.at,
-          child: name,
-          kind: "update" as const,
-          text: captionOf(u, locale) || c.update,
-        })),
-      ];
-    })
-    .sort((a, b) => b.at.localeCompare(a.at))
-    .slice(0, 2);
+  const isFresh = (r: EvidenceMonth) =>
+    !!before && !loading && !r.issue && r.reached > (before[r.id] ?? 0);
+  const failed = ledgers.some((q) => q.isError);
+  const retry = () => ledgers.forEach((q) => q.isError && void q.refetch());
   const month = (ym: string) => monthLabel(ym, locale);
 
-  function sentence(s: MySponsorship): string {
-    if (s.status === "pending_payment") return c.pending;
-    if (s.status !== "active") return statusLabel(s.status);
-    const mine = past
+  const money: RecordRow[] = sortEvidence(past.filter((r) => r.reached > 0)).map((r) => ({
+    id: r.id,
+    month: r.month,
+    at: r.deliveredAt ?? r.paidAt ?? `${r.month}-01`,
+    child: r.child,
+    sponsorshipId: r.sponsorshipId,
+    kind: "money",
+    text: c.state[r.reached as 1 | 2 | 3],
+    money: r,
+  }));
+  const extras: RecordRow[] = kids.flatMap((s, i): RecordRow[] => {
+    const name = s.orphan!.display_name;
+    const reps = (reportQs[i]?.data?.reports ?? [])
+      .filter((r) => r.status === "approved")
+      .map((r): RecordRow => {
+        const at = r.published_at ?? r.created_at;
+        return {
+          id: `r-${r.id}`,
+          month: at.slice(0, 7),
+          at,
+          child: name,
+          sponsorshipId: s.id,
+          kind: "report",
+          text: c.report(r.period),
+        };
+      });
+    const ups = updateQs[i]?.data;
+    const items = ups && "ok" in ups && ups.ok ? ups.data : [];
+    return [
+      ...reps,
+      ...items.map((u): RecordRow => ({
+        id: `u-${u.id}`,
+        month: u.at.slice(0, 7),
+        at: u.at,
+        child: name,
+        sponsorshipId: s.id,
+        kind: "update",
+        text: captionOf(u, locale) || c.update,
+      })),
+    ];
+  });
+  const record = [...money, ...extras].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8);
+  const groups: { month: string; rows: RecordRow[] }[] = [];
+  for (const r of record) {
+    const g = groups.at(-1);
+    if (g && g.month === r.month) g.rows.push(r);
+    else groups.push({ month: r.month, rows: [r] });
+  }
+  const freshCount = record.filter((r) => r.money && isFresh(r.money)).length;
+  const fullId = record.find((r) => r.sponsorshipId)?.sponsorshipId ?? started[0]?.id;
+
+  function latestOf(s: MySponsorship): EvidenceMonth | undefined {
+    return past
       .filter((r) => r.sponsorshipId === s.id)
       .sort((a, b) => a.month.localeCompare(b.month))
       .at(-1);
+  }
+  function sentence(s: MySponsorship): string {
+    if (s.status === "pending_payment") return c.pending;
+    if (s.status !== "active") return statusLabel(s.status);
+    const mine = latestOf(s);
     if (!mine || mine.reached === 0) return c.starting;
     if (mine.issue) return c.issue(month(mine.month));
     return mine.reached === 3
@@ -250,222 +351,271 @@ export function MyChildrenNow({
         ? c.transferred(month(mine.month))
         : c.paid(month(mine.month));
   }
-  function reachedOf(s: MySponsorship): number {
+  function stepsOf(s: MySponsorship): ChainStep[] {
+    const mine = latestOf(s);
+    const reached = mine && !mine.issue ? mine.reached : 0;
+    const dates = [mine?.paidAt, null, mine?.deliveredAt];
+    return c.steps.map((label, k) => ({
+      label,
+      done: k < reached,
+      current: k === reached,
+      at: k < reached && dates[k] ? shortDate(dates[k]!, locale) : null,
+      doc: k === 2 && k < reached,
+    }));
+  }
+
+  function childHead(s: MySponsorship) {
+    const o = s.orphan!;
+    const since = s.started_at ?? s.created_at;
     return (
-      past
-        .filter((r) => r.sponsorshipId === s.id && !r.issue)
-        .sort((a, b) => a.month.localeCompare(b.month))
-        .at(-1)?.reached ?? 0
+      <>
+        <h3 className="text-h3 font-bold text-balance">
+          <Name>{o.display_name}</Name>
+        </h3>
+        <span className="mt-0.5 block text-small text-muted-foreground">
+          <time dateTime={since.slice(0, 10)}>
+            <bdi>{c.since(month(since.slice(0, 7)))}</bdi>
+          </time>
+        </span>
+        <span className="mt-1 block text-title font-bold tabular-nums">
+          <bdi>{formatMoney(s.amount, s.currency, locale)}</bdi>{" "}
+          <span className="text-small font-normal text-muted-foreground">{c.cadence[s.type]}</span>
+        </span>
+        <span className="mt-1.5 block">
+          <VerificationBadge orphanId={o.id} />
+        </span>
+      </>
     );
   }
 
   const Arrow = (
     <ArrowLeft className="size-4 shrink-0 ltr:-scale-x-100" strokeWidth={1.75} aria-hidden="true" />
   );
+  const single = Math.min(shown.length, HERO_CHILDREN) === 1;
+  const surface =
+    "rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] dark:shadow-none";
+  const ghost =
+    "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border px-4 text-small font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
   return (
-    <section aria-labelledby="children-now" className={cn("mt-6", className)}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 id="children-now" className="text-xl font-bold text-balance">
-          {c.title}
-        </h2>
-        {sample && <SampleBadge />}
-      </div>
-      <p className="mt-1 text-sm leading-7 text-muted-foreground text-pretty">{c.lead}</p>
+    <section
+      aria-labelledby="children-now"
+      data-sample={sample || undefined}
+      className={cn("mt-6", className)}
+    >
+      <h2 id="children-now" className="text-h2 font-bold text-balance">
+        {c.title}
+      </h2>
+      <p className="mt-1 text-small text-muted-foreground text-pretty">{c.lead}</p>
 
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {shown.slice(0, HERO_CHILDREN).map((s, i) => {
+      <ul
+        className={cn("mt-4 grid gap-3", !single && "sm:grid-cols-2 lg:grid-cols-3")}
+        data-single={single || undefined}
+      >
+        {shown.slice(0, all ? shown.length : HERO_CHILDREN).map((s, i) => {
           const o = s.orphan!;
-          const reached = reachedOf(s);
           return (
             <li key={s.id} className="reveal" style={{ animationDelay: `${i * 60}ms` }}>
               <Link
                 {...journeyLink(s.id, demo)}
-                aria-label={c.open(o.display_name)}
-                className="group flex h-full flex-col gap-3 rounded-2xl bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.04)] transition-[transform,box-shadow] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgb(0_0_0/0.08),0_8px_24px_-8px_rgb(0_0_0/0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.98] motion-reduce:transform-none dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]"
+                className={cn(
+                  surface,
+                  "group flex h-full flex-col gap-4 p-4 transition-[transform,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99] motion-reduce:transform-none sm:p-5",
+                  single && "sm:flex-row sm:items-start sm:gap-5",
+                )}
               >
-                <span className="flex items-start gap-3">
+                <span className="flex items-start gap-3 sm:contents">
                   <MuralImage
                     photoUrl={null}
                     displayName={o.display_name}
                     register={registerFor("", fundingPercent(o.monthly_need, o.funded_monthly))}
-                    className="size-16 shrink-0 rounded-xl bg-secondary"
+                    className={cn(
+                      "size-16 shrink-0 rounded-xl bg-secondary",
+                      single && "sm:size-24",
+                    )}
                   />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 text-lg leading-7 font-bold">
-                      <Name className="truncate">{o.display_name}</Name>
-                      <span className="ms-auto text-muted-foreground transition-transform duration-200 group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5 motion-reduce:transform-none">
-                        {Arrow}
-                      </span>
+                  <span className="min-w-0 flex-1 sm:hidden">{childHead(s)}</span>
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-3">
+                  <span className="max-sm:hidden">{childHead(s)}</span>
+                  {loading && s.status === "active" ? (
+                    <Skeleton className="h-10 w-full" />
+                  ) : (
+                    <span className="block rounded-xl bg-secondary/60 px-3 py-2 text-small text-pretty">
+                      {sentence(s)}
                     </span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground tabular-nums">
-                      <bdi>{formatMoney(s.amount, s.currency, locale)}</bdi>
-                    </span>
-                    <span className="mt-1.5 block">
-                      <VerificationBadge orphanId={o.id} />
+                  )}
+                  {s.status === "active" && (
+                    <StepChain
+                      label={c.stepsLabel}
+                      steps={stepsOf(s)}
+                      status={{ done: c.done, notYet: c.notYet, scheduled: c.scheduled }}
+                    />
+                  )}
+                  <span className="mt-auto inline-flex min-h-11 items-center gap-1.5 text-small font-semibold text-primary">
+                    <Name>{c.open(o.display_name)}</Name>
+                    <span className="transition-transform duration-200 group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5 motion-reduce:transform-none">
+                      {Arrow}
                     </span>
                   </span>
                 </span>
-                {loading && s.status === "active" ? (
-                  <Skeleton className="h-10 w-full" />
-                ) : (
-                  <span className="text-sm leading-7 text-pretty">{sentence(s)}</span>
-                )}
-                {s.status === "active" && (
-                  <span
-                    role="img"
-                    aria-label={`${c.stepsLabel}: ${reached > 0 ? c.steps[reached - 1] : "—"}`}
-                    className="mt-auto grid grid-cols-3 gap-1.5"
-                  >
-                    {c.steps.map((label, k) => (
-                      <span key={label} className="min-w-0">
-                        <span
-                          className={cn(
-                            "block h-1.5 rounded-full transition-colors duration-300",
-                            k < reached ? "bg-primary" : "bg-secondary",
-                          )}
-                        />
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "mt-1 block truncate text-caption leading-4",
-                            k < reached ? "font-bold text-foreground" : "text-muted-foreground",
-                          )}
-                        >
-                          {label}
-                        </span>
-                      </span>
-                    ))}
-                  </span>
-                )}
               </Link>
+              {below?.(o.id)}
             </li>
           );
         })}
       </ul>
-      {shown.length > HERO_CHILDREN && (
-        <p className="mt-2 text-sm text-muted-foreground">
-          <a href="#sponsorship-cards" className="underline-offset-4 hover:underline">
+      {shown.length > HERO_CHILDREN && !all && (
+        <p className="mt-2 text-small text-muted-foreground">
+          <button
+            type="button"
+            onClick={() => setAll(true)}
+            className="inline-flex min-h-11 items-center underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          >
             {c.more(shown.length - HERO_CHILDREN)}
-          </a>
+          </button>
         </p>
       )}
 
       {started.length > 0 && (
-        <div className="mt-4 grid gap-3 lg:grid-cols-2">
-          <div
-            role="status"
-            className="reveal flex gap-3 rounded-2xl border border-primary/15 bg-primary/5 p-4"
-            style={{ animationDelay: "120ms" }}
+        <section
+          aria-labelledby="impact-record"
+          className={cn(surface, "reveal mt-6 p-4 sm:p-5")}
+          style={{ animationDelay: "120ms" }}
+        >
+          <h3 id="impact-record" className="text-h3 font-bold">
+            {c.latestTitle}
+          </h3>
+          <PanelState
+            pending={loading}
+            failed={failed}
+            onRetry={retry}
+            empty={record.length === 0}
+            emptyTitle={c.latestEmpty}
+            shape="rows"
+            count={3}
           >
-            <Sparkles
-              className="mt-1 size-4 shrink-0 text-primary"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            <div className="min-w-0">
-              <h3 className="text-sm font-bold">{c.sinceTitle}</h3>
-              {before === undefined || loading ? (
-                <Skeleton className="mt-2 h-4 w-48" />
-              ) : before === null ? (
-                <p className="mt-1 text-sm leading-7 text-muted-foreground">{c.sinceFirst}</p>
-              ) : changes.length === 0 ? (
-                <p className="mt-1 text-sm leading-7 text-muted-foreground">{c.sinceNone}</p>
-              ) : (
-                <ul className="mt-1 space-y-1">
-                  {changes.map((r) => (
-                    <li key={r.id} className="flex items-start gap-2 text-sm leading-7">
-                      <Check
-                        className="mt-1.5 size-3.5 shrink-0 text-shore-thrive"
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                      {c.changed[r.reached as 1 | 2 | 3](r.child, month(r.month))}
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <p role="status" className="mt-1 text-small text-muted-foreground">
+              {!before ? c.firstVisit : freshCount > 0 ? c.freshCount(freshCount) : c.nothingNew}
+            </p>
+            <div className="mt-3 space-y-4">
+              {groups.map((g) => (
+                <div key={g.month}>
+                  <h4 className="text-small font-bold text-muted-foreground">
+                    <time dateTime={g.month}>
+                      <bdi>{month(g.month)}</bdi>
+                    </time>
+                  </h4>
+                  <ol className="mt-1 divide-y divide-border">
+                    {g.rows.map((x) => recordItem(x))}
+                  </ol>
+                </div>
+              ))}
             </div>
-          </div>
-
-          <div
-            className="reveal rounded-2xl bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]"
-            style={{ animationDelay: "180ms" }}
-          >
-            <h3 className="text-sm font-bold">{c.latestTitle}</h3>
-            {loading ? (
-              <Skeleton className="mt-2 h-16 w-full" />
-            ) : latest.length === 0 && extras.length === 0 ? (
-              <p className="mt-1 text-sm leading-7 text-muted-foreground">{c.latestEmpty}</p>
-            ) : (
-              <ol className="mt-2 border-s border-border ps-4">
-                {latest.map((r) => (
-                  <li key={r.id} className="relative py-1.5">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute top-3.5 -start-[21px] size-2.5 rounded-full ring-4 ring-card",
-                        r.issue
-                          ? "bg-destructive"
-                          : r.reached === 3
-                            ? "bg-shore-thrive"
-                            : "bg-primary",
-                      )}
-                    />
-                    <p className="flex flex-wrap items-baseline gap-x-2 text-sm leading-6">
-                      <Name className="font-bold">{r.child}</Name>
-                      <span className="text-muted-foreground">{month(r.month)}</span>
-                    </p>
-                    <p className="flex flex-wrap items-center gap-x-2 text-xs leading-6 text-muted-foreground">
-                      {r.issue ? (
-                        <CircleAlert className="size-3.5 text-destructive" aria-hidden="true" />
-                      ) : null}
-                      {c.state[r.reached as 1 | 2 | 3]}
-                      {r.receipt && (
-                        <span
-                          className="rounded bg-secondary px-1.5 max-w-48 truncate tabular-nums text-caption"
-                          dir="ltr"
-                        >
-                          {c.receipt} {displayCode(r.receipt, locale, "receipt")}
-                        </span>
-                      )}
-                    </p>
-                  </li>
-                ))}
-                {extras.map((x) => (
-                  <li key={x.id} className="relative py-1.5" data-latest-kind={x.kind}>
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-3.5 -start-[21px] size-2.5 rounded-full bg-bridge ring-4 ring-card"
-                    />
-                    <p className="flex flex-wrap items-baseline gap-x-2 text-sm leading-6">
-                      <Name className="font-bold">{x.child}</Name>
-                      <span className="text-muted-foreground">{month(x.at.slice(0, 7))}</span>
-                    </p>
-                    <p className="flex items-start gap-x-2 text-xs leading-6 text-muted-foreground">
-                      {x.kind === "report" ? (
-                        <FileText className="mt-1 size-3.5 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <ImageIcon className="mt-1 size-3.5 shrink-0" aria-hidden="true" />
-                      )}
-                      <span className="line-clamp-2">{x.text}</span>
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            )}
-            {latest[0]?.sponsorshipId && (
-              <Link
-                {...journeyLink(latest[0].sponsorshipId, demo)}
-                className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-ring"
-              >
+          </PanelState>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+            {fullId && (
+              <Link {...journeyLink(fullId, demo)} className={cn(ghost, "max-sm:w-full")}>
                 {c.full}
                 {Arrow}
               </Link>
             )}
+            <Link {...statementLink(demo)} className={cn(ghost, "max-sm:w-full")}>
+              {c.statement}
+            </Link>
           </div>
-        </div>
+        </section>
       )}
     </section>
   );
+
+  function recordItem(x: RecordRow) {
+    const r = x.money;
+    const Icon = !r
+      ? x.kind === "report"
+        ? FileText
+        : ImageIcon
+      : r.issue
+        ? CircleAlert
+        : Receipt;
+    const inner = (
+      <>
+        <Icon
+          className={cn(
+            "mt-0.5 size-4 shrink-0",
+            r?.issue ? "text-destructive" : r ? "text-muted-foreground" : "text-primary",
+          )}
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            <Name className={cn(r ? "text-small font-semibold" : "text-body font-bold")}>
+              {x.child}
+            </Name>
+            {r && isFresh(r) && (
+              <span
+                data-fresh
+                title={c.freshHint}
+                className="inline-flex items-center gap-1 rounded-full border border-shore-thrive/40 px-2 text-caption font-semibold text-foreground"
+              >
+                <Check
+                  className="size-3 shrink-0 text-shore-thrive"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+                {c.fresh}
+                <span className="sr-only">: {c.freshHint}</span>
+              </span>
+            )}
+          </span>
+          <span
+            className={cn(
+              "block text-pretty",
+              r ? "text-caption text-muted-foreground" : "text-small line-clamp-2",
+            )}
+          >
+            {x.text}
+            {r?.receipt && (
+              <>
+                {" · "}
+                {isDemoCode(r.receipt) ? (
+                  <span data-receipt className="font-sans">
+                    {displayCode(r.receipt, locale, "receipt")}
+                  </span>
+                ) : (
+                  <span data-receipt>
+                    {c.receipt}{" "}
+                    <bdi dir="ltr" className="font-mono tabular-nums break-all">
+                      {r.receipt}
+                    </bdi>
+                  </span>
+                )}
+              </>
+            )}
+          </span>
+        </span>
+        {x.sponsorshipId && (
+          <span className="mt-0.5 text-muted-foreground">
+            {Arrow}
+            <span className="sr-only">{c.proof}</span>
+          </span>
+        )}
+      </>
+    );
+    return (
+      <li key={x.id} data-latest-kind={x.kind}>
+        {x.sponsorshipId ? (
+          <Link
+            {...journeyLink(x.sponsorshipId, demo, r ? x.month : undefined)}
+            className="flex min-h-11 items-start gap-3 rounded-lg py-2 transition-colors hover:bg-secondary/50 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {inner}
+          </Link>
+        ) : (
+          <div className="flex items-start gap-3 py-2">{inner}</div>
+        )}
+      </li>
+    );
+  }
 }

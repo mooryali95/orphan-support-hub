@@ -101,7 +101,7 @@ export function MyPledgeImpact() {
           count: counts[k],
         }))}
       />
-      <p className="mt-3 text-sm leading-7 text-muted-foreground">{c.lead}</p>
+      <p className="mt-3 text-small leading-7 text-muted-foreground">{c.lead}</p>
       <div
         role="tabpanel"
         id={`${ID}-panel-${kind}`}
@@ -112,14 +112,14 @@ export function MyPledgeImpact() {
           qualification.length > 0 ? (
             <QualificationImpactView items={qualification} />
           ) : (
-            <p className="rounded-2xl border border-border bg-card p-6 text-sm leading-7 text-muted-foreground">
+            <p className="rounded-2xl border border-border bg-card p-6 text-small leading-7 text-muted-foreground">
               {c.emptyQualification}
             </p>
           )
         ) : inKind.length > 0 ? (
           <InKindImpactView items={inKind} />
         ) : (
-          <p className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">
+          <p className="rounded-2xl border border-border bg-card p-6 text-small text-muted-foreground">
             {c.emptyInKind}
           </p>
         )}

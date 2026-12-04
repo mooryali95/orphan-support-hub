@@ -37,7 +37,7 @@ export function MilestonesCard({ impact, className }: { impact: MyImpact; classN
         <span
           dir="ltr"
           aria-hidden="true"
-          className="font-display text-lg tabular-nums text-muted-foreground"
+          className="text-title tabular-nums text-muted-foreground"
         >
           <b className="text-foreground">{list.filter((m) => m.done).length}</b>
           <span className="mx-1">/</span>
@@ -50,7 +50,7 @@ export function MilestonesCard({ impact, className }: { impact: MyImpact; classN
           <li
             key={m.key}
             className={cn(
-              "flex min-w-0 items-center gap-2.5 border-b border-border py-3 text-sm",
+              "flex min-w-0 items-center gap-2.5 border-b border-border py-3 text-small",
               m.done
                 ? "font-bold text-foreground"
                 : m === next
@@ -80,7 +80,7 @@ export function MilestonesCard({ impact, className }: { impact: MyImpact; classN
           </li>
         ))}
       </ul>
-      <p aria-live="polite" className="mt-3 text-sm leading-6 text-muted-foreground">
+      <p aria-live="polite" className="mt-3 text-small leading-6 text-muted-foreground">
         {next ? (
           <>
             {c.next} <b className="text-foreground">{next.title}</b>. {next.hint}

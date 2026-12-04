@@ -23,6 +23,8 @@ export type EvidenceMonth = {
   /** the payment failed, was refunded or is disputed */
   issue?: boolean;
   deliveredAt?: string | null;
+  /** when the month's first payment settled, if the ledger carries it */
+  paidAt?: string | null;
   /** the month's receipt reference (a fingerprint of its facts) */
   receipt?: string | null;
   /** a line from the approved report of that month, when there is one */
@@ -69,6 +71,7 @@ export function evidenceFromLedger(l: SponsorshipLedger): EvidenceMonth[] {
         m.payment_status === "refunded" ||
         m.payment_status === "disputed",
       deliveredAt: m.delivered_at,
+      paidAt: m.payments?.find((p) => p.status === "paid" && p.paid_at)?.paid_at ?? null,
       receipt: m.receipt ?? null,
       sponsorshipId: l.sponsorship.id,
     };

@@ -2,11 +2,13 @@ import { useCountUp } from "@/lib/motion/use-count-up";
 import { useInView } from "@/lib/motion/use-in-view";
 import { useLocale } from "@/lib/locale";
 
-/** الرقم كاملاً بلغة الواجهة (أرقامٌ هندية في العربية): نصٌّ واحد، لا عنصرٌ لكلّ خانة. */
+/**
+ * الرقم كاملاً بأرقامٍ لاتينية في كلّ لغة، كما يكتب `@/lib/format` المبالغ والتواريخ: نظامٌ
+ * واحد في الصفحة كلّها. نصٌّ واحد، لا عنصرٌ لكلّ خانة.
+ */
 export function formatCount(value: number, locale: string): string {
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(locale.startsWith("ar") ? "ar-u-nu-latn" : locale, {
     maximumFractionDigits: 0,
-    ...(locale.startsWith("ar") ? { numberingSystem: "arab" } : {}),
   }).format(value);
 }
 
@@ -22,18 +24,20 @@ export function CountUp({ value }: { value: number }) {
   const [ref, inView] = useInView<HTMLSpanElement>();
   const shown = useCountUp(value, { run: inView });
   const final = formatCount(value, locale);
+  // at rest the number is one text, read once; only a running frame hides behind a final copy
+  const moving = shown !== value;
   return (
     <bdi className="tabular-nums">
       <span
         ref={ref}
-        aria-hidden="true"
+        {...(moving ? { "aria-hidden": true } : {})}
         data-count-up
         className="inline-block text-end"
         style={{ minWidth: `${final.length}ch` }}
       >
         {formatCount(shown, locale)}
       </span>
-      <span className="sr-only">{final}</span>
+      {moving && <span className="sr-only">{final}</span>}
     </bdi>
   );
 }

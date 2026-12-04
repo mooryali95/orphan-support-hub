@@ -1,4 +1,4 @@
-import { displayCode } from "@/lib/demo-label";
+import { displayCode, isDemoCode } from "@/lib/demo-label";
 import { Link } from "@tanstack/react-router";
 import { Check, FileCheck2, ScrollText } from "lucide-react";
 import { useState } from "react";
@@ -135,16 +135,16 @@ export function EvidenceLedger({
       className={cn("rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-7", className)}
     >
       <div className="flex flex-wrap items-center gap-3">
-        <h3 id="evidence-ledger" className="font-display text-2xl font-bold">
+        <h3 id="evidence-ledger" className="text-h2 font-bold">
           {c.title}
         </h3>
         {sample && (
-          <span className="rounded-full bg-bridge/10 px-3 py-1 text-xs font-bold text-bridge-ink">
+          <span className="rounded-full bg-bridge/10 px-3 py-1 text-caption font-bold text-bridge-ink">
             {c.sample}
           </span>
         )}
       </div>
-      <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">{c.lead}</p>
+      <p className="mt-2 max-w-2xl text-small leading-7 text-muted-foreground">{c.lead}</p>
 
       {children}
 
@@ -192,7 +192,7 @@ export function EvidenceLedger({
           </span>
           <div>
             <p className="font-bold">{c.emptyTitle}</p>
-            <p className="mt-1 text-sm leading-7 text-muted-foreground">{c.emptyText}</p>
+            <p className="mt-1 text-small leading-7 text-muted-foreground">{c.emptyText}</p>
           </div>
         </div>
       ) : (
@@ -206,8 +206,8 @@ export function EvidenceLedger({
                 style={{ ["--i" as string]: i }}
               >
                 <div className="min-w-0">
-                  <p className="font-display text-lg font-bold leading-tight">{label}</p>
-                  <p className="mt-1 truncate text-sm text-muted-foreground">{r.child}</p>
+                  <p className="text-title font-bold leading-tight">{label}</p>
+                  <p className="mt-1 truncate text-small text-muted-foreground">{r.child}</p>
                 </div>
                 <div className="min-w-0">
                   <ol aria-label={c.chain(r.issue ? 0 : r.reached)} className="flex items-start">
@@ -246,7 +246,7 @@ export function EvidenceLedger({
                           </span>
                           <span
                             className={cn(
-                              "mt-1.5 block px-1 text-center text-xs leading-5",
+                              "mt-1.5 block px-1 text-center text-caption leading-5",
                               done ? "font-bold text-foreground" : "text-muted-foreground",
                             )}
                           >
@@ -256,7 +256,7 @@ export function EvidenceLedger({
                       );
                     })}
                   </ol>
-                  <p className="mt-3 text-sm leading-6 text-foreground">
+                  <p className="mt-3 text-small leading-6 text-foreground">
                     {r.issue
                       ? c.issue
                       : r.reached === 3 && r.deliveredAt
@@ -264,7 +264,7 @@ export function EvidenceLedger({
                         : c.state[r.reached]}
                   </p>
                   {r.note && (
-                    <p className="mt-2 flex items-start gap-2 text-sm leading-6 text-muted-foreground">
+                    <p className="mt-2 flex items-start gap-2 text-small leading-6 text-muted-foreground">
                       <ScrollText
                         className="mt-1 size-3.5 shrink-0 text-bridge-ink"
                         aria-hidden="true"
@@ -276,17 +276,28 @@ export function EvidenceLedger({
                     </p>
                   )}
                   {(r.receipt || r.sponsorshipId) && (
-                    <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted-foreground">
                       {r.receipt && (
                         <span className="inline-flex min-w-0 items-center gap-1.5">
                           <FileCheck2
                             className="size-3.5 shrink-0 text-bridge-ink"
                             aria-hidden="true"
                           />
-                          {c.receipt}
-                          <bdi dir="ltr" className="truncate font-mono text-foreground">
-                            {displayCode(r.receipt, locale, "receipt")}
-                          </bdi>
+                          {isDemoCode(r.receipt) ? (
+                            <span data-receipt className="font-sans text-foreground">
+                              {displayCode(r.receipt, locale, "receipt")}
+                            </span>
+                          ) : (
+                            <>
+                              {c.receipt}
+                              <bdi
+                                dir="ltr"
+                                className="font-mono tabular-nums break-all text-foreground"
+                              >
+                                {r.receipt}
+                              </bdi>
+                            </>
+                          )}
                         </span>
                       )}
                       {r.sponsorshipId && (
@@ -321,7 +332,7 @@ export function EvidenceLedger({
       )}
 
       {next && (
-        <p className="mt-4 flex flex-col gap-x-3 rounded-xl border border-dashed border-bridge/50 px-4 py-3 text-sm leading-7 sm:flex-row sm:items-start">
+        <p className="mt-4 flex flex-col gap-x-3 rounded-xl border border-dashed border-bridge/50 px-4 py-3 text-small leading-7 sm:flex-row sm:items-start">
           <span className="shrink-0 font-bold text-bridge-ink">{c.nextTitle}</span>
           <span className="text-foreground">
             {next.kind === "document"
@@ -349,17 +360,17 @@ function Figure({
 }) {
   return (
     <div className={cn("min-w-0 py-4", className)}>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dt className="text-caption text-muted-foreground">{label}</dt>
       <dd className="mt-1.5">
         <span
           className={cn(
-            "block font-display text-4xl font-bold leading-none tabular-nums",
+            "block text-display font-bold leading-none tabular-nums",
             strong ? "text-primary" : "text-foreground",
           )}
         >
           {value}
         </span>
-        <span className="mt-1.5 block text-xs text-muted-foreground">{unit}</span>
+        <span className="mt-1.5 block text-caption text-muted-foreground">{unit}</span>
       </dd>
     </div>
   );

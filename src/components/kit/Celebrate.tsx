@@ -119,7 +119,9 @@ export function CelebrateOverlay({
           {title}
         </h2>
         {text && (
-          <div className="celebrate-text mt-2 text-sm leading-7 text-muted-foreground">{text}</div>
+          <div className="celebrate-text mt-2 text-small leading-7 text-muted-foreground">
+            {text}
+          </div>
         )}
         <button
           ref={btn}

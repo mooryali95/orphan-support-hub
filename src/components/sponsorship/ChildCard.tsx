@@ -191,11 +191,11 @@ export function ChildCard({
     <Skeleton className="h-6 w-full max-w-sm" />
   ) : m ? (
     <div className="max-w-md">
-      <p className="text-xs text-muted-foreground">{monthLabel(m.month, locale)}</p>
+      <p className="text-caption text-muted-foreground">{monthLabel(m.month, locale)}</p>
       <PackageSteps m={m} compact={compact} className="mt-1" />
     </div>
   ) : fetchLedger ? (
-    <p className="text-xs text-muted-foreground">{c.noMonth}</p>
+    <p className="text-caption text-muted-foreground">{c.noMonth}</p>
   ) : null;
 
   if (compact)
@@ -215,7 +215,7 @@ export function ChildCard({
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-x-2">
               <Name className="truncate font-bold">{name}</Name>
-              <span className="text-xs text-muted-foreground">{statusLabel(s.status)}</span>
+              <span className="text-caption text-muted-foreground">{statusLabel(s.status)}</span>
             </span>
             <span className="mt-1.5 block">{packageBlock}</span>
           </span>
@@ -238,7 +238,7 @@ export function ChildCard({
             className="size-16 shrink-0 rounded-xl bg-secondary sm:size-20"
           />
           <div className="min-w-0 flex-1">
-            <h3 className="text-lg leading-snug font-bold text-balance">
+            <h3 className="text-title leading-snug font-bold text-balance">
               <Name>{name}</Name>
             </h3>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -247,7 +247,7 @@ export function ChildCard({
               </Badge>
               {orphan && <VerificationBadge orphanId={orphan.id} />}
             </div>
-            <p className="mt-1.5 text-sm text-muted-foreground tabular-nums">
+            <p className="mt-1.5 text-small text-muted-foreground tabular-nums">
               {s.type === "monthly" ? c.monthly(money) : c.once(money)}
             </p>
           </div>
@@ -255,10 +255,10 @@ export function ChildCard({
 
         {packageBlock && <div className="mt-4">{packageBlock}</div>}
 
-        {note && <p className="mt-3 text-sm leading-7 text-bridge-ink">{note}</p>}
+        {note && <p className="mt-3 text-small leading-7 text-bridge-ink">{note}</p>}
 
         {started && orphan && reports.isSuccess && (
-          <p className="mt-3 flex items-start gap-1.5 text-sm leading-6 text-muted-foreground">
+          <p className="mt-3 flex items-start gap-1.5 text-small leading-6 text-muted-foreground">
             <FileText className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
             {latest
               ? c.latestReport(
@@ -271,16 +271,16 @@ export function ChildCard({
 
         {first && (
           <details className="group mt-4 rounded-xl bg-secondary/50 p-3">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-small font-semibold">
               <Heart className="size-4 text-bridge-ink" strokeWidth={1.75} aria-hidden="true" />
               {c.nextTitle}
             </summary>
-            <ol className="mt-1 list-decimal space-y-1 ps-5 text-sm leading-7">
+            <ol className="mt-1 list-decimal space-y-1 ps-5 text-small leading-7">
               {c.nextSteps.map((t) => (
                 <li key={t}>{t}</li>
               ))}
             </ol>
-            <p className="mt-2 text-xs leading-6 text-muted-foreground">{c.nextTiming}</p>
+            <p className="mt-2 text-caption leading-6 text-muted-foreground">{c.nextTiming}</p>
           </details>
         )}
 
@@ -326,7 +326,7 @@ export function ChildCards({
                 aria-pressed={filter === f}
                 onClick={() => setFilter(f)}
                 className={cn(
-                  "inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-small font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   filter === f
                     ? "bg-primary text-primary-foreground"
                     : "bg-card text-foreground shadow-[0_0_0_1px_rgb(0_0_0/0.08)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.12)]",
@@ -340,7 +340,7 @@ export function ChildCards({
         </div>
       )}
       {shown.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-2xl border border-dashed border-border p-6 text-center text-small text-muted-foreground">
           {c.none}
         </p>
       ) : (
