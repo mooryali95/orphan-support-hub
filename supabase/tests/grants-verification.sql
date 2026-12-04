@@ -226,7 +226,6 @@ DECLARE _allowed TEXT[] := ARRAY[
     'orphan_funding_state(uuid)',
     'orphan_program_plan(uuid)',
     'orphan_qualification(uuid)',
-    'orphan_trust(uuid)',
     'orphan_view(uuid)',
     'public_operating_links()', -- مجاميع الدول المتّصلة بالتشغيل لمنصة الرؤية (بلا صفوف)
     'public_focus_countries()', -- رموز الدول الأساسية للوضع الحقيقي (بلا أعداد)
@@ -255,10 +254,6 @@ DECLARE _allowed TEXT[] := ARRAY[
     'ui_translation_log()',
     -- مساعداتٌ تُستدعى من سياسات أو دوالّ العموم، ولا تُعيد بيانات طفل
     'brand_name()',
-    'cohort_is_safe(uuid)',
-    'is_donor_owner(uuid)',
-    'orphan_is_locked(uuid)',
-    'pledge_in_office(uuid,uuid)',
     'resolve_country_code(text)',
     'unlock_context_allows(uuid,text)',
     'unsubscribe_by_token(uuid)'];
@@ -428,7 +423,6 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_archive_child(uuid,text,text)',
     'admin_assign_office_member(uuid,text,text)',
     'admin_audit_log(text,text,text,uuid,timestamp with time zone,timestamp with time zone,timestamp with time zone,uuid,integer)',
-    'admin_care_org_context(uuid)',
     'admin_conflict_reject(uuid,text)',
     'admin_conflict_resolve(uuid,text,jsonb)',
     'admin_conflicts(text,integer,jsonb)',
@@ -478,7 +472,6 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_offices_overview()',
     'admin_ops_job_ages()',
     'admin_orphan_freeze(uuid,text)',
-    'admin_orphan_lock(uuid)',
     'admin_orphan_unfreeze(uuid)',
     'admin_overview()',
     'admin_payment_draft_discard(uuid)',
@@ -526,7 +519,6 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_supervisors()',
     'admin_support_summary(integer)',
     'admin_today_strip(text)',
-    'admin_transfer_context(uuid)',
     'admin_trust_aging(integer)',
     'admin_trust_decisions(text,text,timestamp with time zone,uuid,integer)',
     'admin_trust_overview()',
@@ -538,14 +530,11 @@ DECLARE _allowed TEXT[] := ARRAY[
     'attach_care_org_document(uuid,text,text,text,text,integer)',
     'brand_name()',
     'can_manage_orphan(uuid)',
-    'can_see_qualification(uuid)',
-    'can_upload_child_update(text)',
-    'can_view_child_update(text)',
-    'can_view_orphan_detail(uuid)',
+    'can_upload_child_update(text)', -- سياسة رفع تحديثات الطفل في storage
+    'can_view_child_update(text)', -- سياسة قراءة تحديثات الطفل في storage
     'can_view_orphan_photo(text)',
     'cc_analytics(text,integer)',
     'cc_attribute_catalog_list()',
-    'cc_backfill()',
     'cc_campaign_approve(uuid,text)',
     'cc_campaign_cancel(uuid,text)',
     'cc_campaign_list()',
@@ -610,17 +599,14 @@ DECLARE _allowed TEXT[] := ARRAY[
     'cc_ticket_reply(uuid,text,text)',
     'cc_ticket_set_priority(uuid,text)',
     'cc_ticket_set_status(uuid,text)',
-    'cc_tone_flags(text)',
     'certify_supervisor(uuid,text,integer,text)',
     'certify_supervisor_by_email(text,text,integer,text)',
     'child_update_children(text,text)',
     'child_update_create(uuid,text,text,text,text,boolean,integer,text)',
     'child_update_queue(text,integer,jsonb)',
     'child_update_review(uuid,text,text)',
-    'child_updates_pending_count()',
     'claim_guest_support(text)',
     'claim_guest_support_cross(text,text,boolean)',
-    'cohort_is_safe(uuid)',
     'confirm_disbursement_delivery(uuid,text,text)',
     'confirm_manual_transfer(uuid,numeric,text,date,text,boolean,text)',
     'country_can(text,text)',
@@ -640,11 +626,10 @@ DECLARE _allowed TEXT[] := ARRAY[
     'donor_entity_pledges(uuid)',
     'donor_members_list(uuid)',
     'donor_set_member(uuid,text,text)',
-    'end_enrollment_role(uuid,text)',
-    'enrollment_has_consent(uuid)',
+    'enrollment_has_consent(uuid)', -- يناديه المُشغِّل INVOKER guard_enrollment_stage
     'enrollment_supervisor(uuid)',
     'enrollment_supervisor_standing(uuid)',
-    'fx_convert(text,text,numeric)',
+    'fx_convert(text,text,numeric)', -- يناديه المُشغِّل INVOKER guard_sponsorship_insert عند إدراج الكافل كفالته؛ سعرٌ واحد لزوجٍ بالحقول التي يكتبها في صفّه
     'geo_stats()',
     'get_orphan_intake(uuid)',
     'guardian_children_overview()',
@@ -652,13 +637,9 @@ DECLARE _allowed TEXT[] := ARRAY[
     'guardian_orphans()',
     'guardian_set_photo_consent(uuid,text)',
     'has_orphan_scope(uuid,text)',
-    'in_orphan_circle(uuid)',
     'integrity_verify()',
     'is_admin()',
     'is_donor_member(uuid)',
-    'is_donor_owner(uuid)',
-    'is_locale_reviewer(text)',
-    'is_published_orphan_folder(text)',
     'list_orphan_cards(text,text,text,text,text,text,boolean,text,text,integer,integer,uuid)',
     'lookup_payment(text)',
     'moderate_sponsor_message(uuid,boolean)',
@@ -669,9 +650,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'my_country_access()',
     'my_donor_invitations()',
     'my_journey_feed(integer)',
-    'my_mfa_requirement()',
     'my_monthly_digest()',
-    'my_orphan_scopes(uuid)',
     'my_payer_country()',
     'my_pledges()',
     'my_review_locales()',
@@ -688,10 +667,8 @@ DECLARE _allowed TEXT[] := ARRAY[
     'orphan_filter_options()',
     'orphan_funding_state(uuid)',
     'orphan_group(uuid)',
-    'orphan_in_my_org(uuid,uuid)',
-    'orphan_is_locked(uuid)',
+    'orphan_in_my_org(uuid,uuid)', -- تناديه create_orphan_intake وsave_orphan_draft (INVOKER)
     'orphan_journey(uuid)',
-    'orphan_messages(uuid)',
     'orphan_object_is_frozen(text,text)',
     'orphan_profile(uuid)',
     'orphan_profile_completeness(uuid)',
@@ -699,15 +676,12 @@ DECLARE _allowed TEXT[] := ARRAY[
     'orphan_progress_reports(uuid)',
     'orphan_qualification(uuid)',
     'orphan_reports(uuid)',
-    'orphan_trust(uuid)',
     'orphan_view(uuid)',
     'owns_org(uuid)',
     'owns_org_folder(text)',
-    'payment_admin_guard()',
     'payment_hold_state()',
-    'pledge_in_office(uuid,uuid)',
     'post_access_message(uuid,text)',
-    'prune_intake_documents(uuid,uuid,text[])',
+    'prune_intake_documents(uuid,uuid,text[])', -- تناديه create_orphan_intake وintake_write_details (INVOKER)، ويفحص ملكية الجهة
     'public_checkout_options(text)',
     'public_focus_countries()',
     'public_fx_quote(text,text)',
@@ -727,7 +701,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'remove_care_org_document(uuid)',
     'request_orphan_access(uuid,text)',
     'request_orphan_access(uuid,text,text)',
-    'resolve_country_code(text)',
+    'resolve_country_code(text)', -- يناديه المُشغِّل INVOKER sync_orphan_country_code وdata_entry_check_person
     'respond_donor_invitation(uuid,boolean)',
     'review_organization(uuid,text,text)',
     'review_orphan(uuid,text,rejection_code,text)',
@@ -741,7 +715,6 @@ DECLARE _allowed TEXT[] := ARRAY[
     'set_enrollment_stage(uuid,text)',
     'set_my_comm_prefs(text,boolean,integer)',
     'set_my_payer_country(text)',
-    'set_pledge_entity(uuid,uuid)',
     'sponsor_cancel_sponsorship(uuid,text,text)',
     'sponsor_change_amount(uuid,numeric)',
     'sponsor_messages_for_review()',
@@ -751,7 +724,6 @@ DECLARE _allowed TEXT[] := ARRAY[
     'sponsors_orphan(uuid)',
     'sponsorship_ledger(uuid)',
     'sponsorship_pay_options(uuid)',
-    'staff_mfa_ok(text,date)',
     'submit_progress_report(jsonb)',
     'submit_safeguarding_report(text,text,text,text)',
     'suggest_orphans_for_amount(numeric,uuid,integer)',
@@ -764,11 +736,17 @@ DECLARE _allowed TEXT[] := ARRAY[
     'ui_translation_save(text,jsonb,boolean)',
     'ui_translation_unpublish(text,text[])',
     'ui_translations_for(text)',
-    'unified_currency()',
-    'unlock_context_allows(uuid,text)',
+    'unlock_context_allows(uuid,text)', -- يناديه المُشغِّل INVOKER guard_orphan_locks
     'unsubscribe_by_token(uuid)',
     'verify_document(uuid,boolean,text)',
     'verify_ledger_receipt(uuid,text,text)',
+    'can_view_orphan_detail(uuid)', -- صلة الكافل بالملفّ لنفسه (child-exposure CP-12)
+    'in_orphan_circle(uuid)', -- هل المستدعي في دائرة الطفل، لنفسه فقط
+    'my_mfa_requirement()', -- متطلّب العامل الثاني للمستدعي نفسه
+    'my_orphan_scopes(uuid)', -- نطاقات المستدعي على ملفّ، لنفسه فقط
+    'orphan_messages(uuid)', -- رسائل الكفلاء المعتمدة بلا أسمائهم، لمن يدير الملفّ (can_manage_orphan)
+    'set_pledge_entity(uuid,uuid)', -- ربط تعهّد المستدعي بجهةٍ يملكها
+    'end_enrollment_role(uuid,text)', -- إنهاء دورٍ في دائرة الطفل بفحص المستدعي (trust-accountability)
     'write_audit(text,text,uuid,jsonb)'
   ];
   _now TEXT[]; _extra TEXT; _gone TEXT;
@@ -804,6 +782,41 @@ BEGIN
     RAISE EXCEPTION 'FAIL — دالّةٌ جديدة مُنحت ضمناً للعموم';
   END IF;
   RAISE NOTICE 'PASS — DB-10: الدالّة الجديدة لا ينفّذها anon ولا authenticated حتى تُمنح صراحةً';
+END $$;
+
+-- DB-11 (20261228108000): ما لا يناديه العميل سُحب، وما يحتاجه المسجَّل باقٍ.
+DO $$
+DECLARE _f TEXT; _ok BOOLEAN;
+BEGIN
+  FOREACH _f IN ARRAY ARRAY['public.orphan_trust(uuid)',
+      'public.unified_currency()','public.staff_mfa_ok(text,date)','public.cohort_is_safe(uuid)',
+      'public.pledge_in_office(uuid,uuid)','public.cc_backfill()'] LOOP
+    IF has_function_privilege('authenticated', _f, 'EXECUTE') OR has_function_privilege('anon', _f, 'EXECUTE')
+       OR NOT has_function_privilege('service_role', _f, 'EXECUTE') THEN
+      RAISE EXCEPTION 'FAIL — DB-11: % ما زالت مفتوحة أو أُغلقت عن service_role', _f;
+    END IF;
+  END LOOP;
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    PERFORM public.unified_currency();
+    _ok := false;
+  EXCEPTION WHEN insufficient_privilege THEN _ok := true;
+  END;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — DB-11: المسجَّل نفّذ unified_currency'; END IF;
+  BEGIN
+    PERFORM public.orphan_trust(gen_random_uuid());
+    _ok := false;
+  EXCEPTION WHEN insufficient_privilege THEN _ok := true;
+  END;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — DB-11: المسجَّل نفّذ orphan_trust'; END IF;
+  -- الباقي لمستدعيه: المُشغِّل INVOKER يحتاج fx_convert، والصفحة العامة تمرّ عبر orphan_view.
+  PERFORM * FROM public.fx_convert('USD', 'SAR', 1);
+  PERFORM public.orphan_view(gen_random_uuid());
+  RESET ROLE;
+  SET LOCAL ROLE anon;
+  PERFORM public.orphan_view(gen_random_uuid());
+  RESET ROLE;
+  RAISE NOTICE 'PASS — DB-11: المسحوبة ترفض المسجَّل، وfx_convert وorphan_view تعملان لمستدعيهما';
 END $$;
 
 ROLLBACK;
