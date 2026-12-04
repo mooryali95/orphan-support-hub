@@ -8,8 +8,10 @@ vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
     const b = {
       middleware: () => b,
+      inputValidator: () => b,
       handler: (fn: (a: { context: unknown }) => Promise<unknown>) => {
-        h.handler = fn;
+        // getLaunchReadiness أوّل دالّة في الملف.
+        h.handler ??= fn;
         return fn;
       },
     };

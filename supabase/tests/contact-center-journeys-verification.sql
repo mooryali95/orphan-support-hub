@@ -4,6 +4,8 @@
 -- =====================================================================
 \set ON_ERROR_STOP on
 BEGIN;
+-- دوالّ pg_temp المساعدة يستدعيها authenticated؛ الصلاحيات الافتراضية لا تمنح PUBLIC منذ 20261228102000.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
 UPDATE public.platform_settings SET email_on_hold = false WHERE id;
 INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUES
   ('cc420000-0000-4000-8000-000000000001', 'cc42-a1@example.test', now(), '{}'),

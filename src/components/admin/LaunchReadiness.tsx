@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, CircleDashed, CircleHelp } from "lucide-react";
 
 import { PanelState } from "@/components/admin/PanelState";
-import { launchReady, type LaunchCheckId } from "@/lib/launch-readiness";
+import { ATTEST_ITEMS, launchReady, type LaunchCheckId } from "@/lib/launch-readiness";
 import { getLaunchReadiness } from "@/lib/launch-readiness.functions";
 import { defineCopy, useCopy } from "@/lib/locale";
 
@@ -35,6 +35,24 @@ const COPY = defineCopy("components/admin/LaunchReadiness", {
     comms_captcha_secret: "سرّ captcha لنموذج التواصل",
     comms_captcha_site_key: "مفتاح موقع captcha لنموذج التواصل",
     safeguarding_officer: "مسؤول حمايةٍ فعّال في المنصّة",
+    migrations_applied: "هجرات البناء مطبّقة على القاعدة",
+    otp_template: "قالب رمز الدخول (إقرار)",
+    smtp: "بريد SMTP للإنتاج (إقرار)",
+    child_protection: "مسؤول حماية الطفل وبديله مسمّيان (إقرار)",
+    retention_policy: "مدد الاستبقاء معتمدة (إقرار)",
+    legal_approval: "الموافقة القانونية والمالية (إقرار)",
+    wamy_vector_logo: "شعار الندوة المتّجه أو قرار إبقاء الحالي (إقرار)",
+    official_sources: "المصادر الرسمية لسريلانكا وباكستان (إقرار)",
+    cron_secret: "سرّ المجدول",
+    heartbeats: "روابط نبض المراقب",
+    error_reporter: "مبلّغ الأخطاء",
+    job_ops: "آخر فحص صحّةٍ ناجح حديث",
+    job_dispatch: "آخر تصريف بريدٍ ناجح حديث",
+    job_reconcile: "آخر مطابقةٍ ناجحة حديثة",
+    job_retention: "آخر تشغيل استبقاءٍ ناجح حديث",
+    scheduler: "المجدول مضبوط بمواعيده (إقرار)",
+    backup_pitr: "النسخ الاحتياطي وPITR وتمرين استعادةٍ حديث (إقرار)",
+    photo_consent: "موافقة أولياء الأمور على الصور (إقرار)",
   },
   en: {
     title: "What remains before launch",
@@ -64,8 +82,29 @@ const COPY = defineCopy("components/admin/LaunchReadiness", {
     comms_captcha_secret: "Captcha secret for the contact form",
     comms_captcha_site_key: "Captcha site key for the contact form",
     safeguarding_officer: "An active safeguarding officer on the platform",
+    migrations_applied: "The build's migrations are applied to the database",
+    otp_template: "Sign in code template (attested)",
+    smtp: "Production SMTP (attested)",
+    child_protection: "Child protection officer and deputy named (attested)",
+    retention_policy: "Retention periods approved (attested)",
+    legal_approval: "Legal and finance approval (attested)",
+    wamy_vector_logo: "WAMY vector logo, or a decision to keep the current one (attested)",
+    official_sources: "Official sources for Sri Lanka and Pakistan (attested)",
+    cron_secret: "Scheduler secret",
+    heartbeats: "Monitor heartbeat links",
+    error_reporter: "Error reporter",
+    job_ops: "Recent successful health check",
+    job_dispatch: "Recent successful mail dispatch",
+    job_reconcile: "Recent successful reconcile",
+    job_retention: "Recent successful retention run",
+    scheduler: "Scheduler configured with its times (attested)",
+    backup_pitr: "Backups, PITR and a recent restore drill (attested)",
+    photo_consent: "Guardian consent for photos (attested)",
   },
 });
+
+/** صفوف الإقرار المكتملة تُظهر من أقرّ ومتى. */
+const ATTESTED: ReadonlySet<string> = new Set(ATTEST_ITEMS);
 
 /** جاهزية الإطلاق: قائمةٌ يحسبها الخادم بعد فحص `is_admin`، وكلّ صفٍّ بخطوته في الدليل. */
 export default function LaunchReadiness() {
@@ -123,15 +162,16 @@ export default function LaunchReadiness() {
                         {label}، {t.step(r.step)}
                       </span>
                     </span>
-                    {r.status === "missing" && r.items.length > 0 && (
-                      <span className="block text-sm leading-6 break-words text-muted-foreground">
-                        {r.items[0] === "lift_requested" ? (
-                          t.lift_requested
-                        ) : (
-                          <bdi dir="ltr">{r.items.join(", ")}</bdi>
-                        )}
-                      </span>
-                    )}
+                    {(r.status === "missing" || (ATTESTED.has(r.id) && r.status === "ok")) &&
+                      r.items.length > 0 && (
+                        <span className="block text-sm leading-6 break-words text-muted-foreground">
+                          {r.items[0] === "lift_requested" ? (
+                            t.lift_requested
+                          ) : (
+                            <bdi dir="ltr">{r.items.join(", ")}</bdi>
+                          )}
+                        </span>
+                      )}
                   </span>
                 </li>
               );

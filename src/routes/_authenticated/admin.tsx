@@ -73,6 +73,7 @@ const CampaignManager = lazy(() => import("@/components/admin/contact-center/Cam
 const JourneyManager = lazy(() => import("@/components/admin/contact-center/JourneyManager"));
 const CommsAnalytics = lazy(() => import("@/components/admin/contact-center/CommsAnalytics"));
 const EmailAuthChecks = lazy(() => import("@/components/admin/contact-center/EmailAuthChecks"));
+const LaunchAttestations = lazy(() => import("@/components/admin/LaunchAttestations"));
 const OfficeReportsAdmin = lazy(() => import("@/components/admin/OfficeReportsAdmin"));
 
 // التقرير الشامل في قطعته: يُحمَّل حين يُفتح، ولا يزيد وزن صفحةٍ أخرى.
@@ -500,6 +501,9 @@ function AdminPage() {
               <LaunchReadiness />
               <Suspense fallback={null}>
                 <EmailAuthChecks />
+              </Suspense>
+              <Suspense fallback={null}>
+                <LaunchAttestations />
               </Suspense>
               <PlatformHolds />
               <AdminExports />

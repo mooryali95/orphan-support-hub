@@ -26,7 +26,16 @@ export type LaunchCheckId =
   | "comms_reply_address"
   | "comms_captcha_secret"
   | "comms_captcha_site_key"
-  | "safeguarding_officer";
+  | "safeguarding_officer"
+  | "migrations_applied"
+  | "cron_secret"
+  | "heartbeats"
+  | "error_reporter"
+  | "job_ops"
+  | "job_dispatch"
+  | "job_reconcile"
+  | "job_retention"
+  | AttestItem;
 
 export type LaunchRow = {
   id: LaunchCheckId;
@@ -55,7 +64,83 @@ export const RUNBOOK_STEP: Readonly<Record<LaunchCheckId, number>> = {
   comms_captcha_secret: 16,
   comms_captcha_site_key: 16,
   safeguarding_officer: 17,
+  migrations_applied: 1,
+  otp_template: 5,
+  smtp: 6,
+  child_protection: 10,
+  retention_policy: 11,
+  legal_approval: 11,
+  wamy_vector_logo: 12,
+  official_sources: 13,
+  cron_secret: 18,
+  heartbeats: 18,
+  error_reporter: 18,
+  job_ops: 18,
+  job_dispatch: 18,
+  job_reconcile: 18,
+  job_retention: 18,
+  scheduler: 18,
+  backup_pitr: 19,
+  photo_consent: 20,
 };
+
+/**
+ * أحدث هجرةٍ يعرفها هذا البناء (اسم آخر ملفٍّ في supabase/migrations، يثبّته
+ * launch-readiness.test.ts). صفّ الخطوة 1 يقارنها بأحدث نسخةٍ مسجّلة على القاعدة.
+ */
+export const LATEST_MIGRATION = "20261228102000";
+
+/**
+ * بنودٌ خارج الكود يُقرّ بها مشرفٌ بسببٍ مكتوب (`admin_launch_attest`، تدقيقٌ للإضافة
+ * وحدها). النسخ الاحتياطي يحمل تاريخ آخر تمرين استعادة، ولا يُعدّ مكتملاً إن مضى عليه
+ * أكثر من `DRILL_MAX_AGE_DAYS`.
+ */
+export const ATTEST_ITEMS = [
+  "otp_template",
+  "smtp",
+  "child_protection",
+  "retention_policy",
+  "legal_approval",
+  "wamy_vector_logo",
+  "official_sources",
+  "scheduler",
+  "backup_pitr",
+  "photo_consent",
+] as const;
+export type AttestItem = (typeof ATTEST_ITEMS)[number];
+export const DRILL_MAX_AGE_DAYS = 92;
+
+export type Attestation = {
+  item: string;
+  state: string;
+  drill_on?: string | null;
+  by?: string | null;
+  at?: string | null;
+};
+
+/** متغيّرات التشغيل المجدول ومبلّغ الأخطاء، بأسمائها وحدها. */
+export const HEARTBEAT_NAMES = [
+  "HEARTBEAT_URL_OPS",
+  "HEARTBEAT_URL_DISPATCH",
+  "HEARTBEAT_URL_RECONCILE",
+  "HEARTBEAT_URL_RETENTION",
+  "HEARTBEAT_URL_SECURITY",
+] as const;
+export const ERROR_REPORTER_NAMES = ["SENTRY_DSN", "ERROR_REPORT_WEBHOOK_URL"] as const;
+export const CRON_SECRET_NAME = "LOVABLE_CRON_SECRET";
+export type OpsEnvName =
+  | (typeof HEARTBEAT_NAMES)[number]
+  | (typeof ERROR_REPORTER_NAMES)[number]
+  | typeof CRON_SECRET_NAME;
+
+/** أقصى عمرٍ لآخر تشغيلٍ ناجح بالدقائق، من مواعيد الجدولة في docs/runbook.ar.md. */
+export const JOB_STALE_MINUTES = {
+  ops: 180,
+  dispatch: 30,
+  reconcile: 180,
+  retention: 36 * 60,
+} as const;
+export type OpsJob = keyof typeof JOB_STALE_MINUTES;
 
 /** سجلّات توثيق نطاق البريد التي يؤكّدها مشرفٌ يدوياً بعد فحص DNS (`admin_email_auth_set`). */
 export const EMAIL_AUTH_RECORDS = ["spf", "dkim", "dmarc"] as const;
@@ -97,6 +182,16 @@ export type LaunchInput = {
   commsEnv?: Partial<Record<CommsEnvName, boolean>>;
   /** مسؤولو الحماية الفعّالون ببريدٍ مقنّع؛ null إن تعذّرت القراءة. */
   safeguardingOfficers?: { active: number; named: string[] } | null;
+  /** أحدث هجرةٍ على القاعدة؛ null إن تعذّرت القراءة أو لا سجلّ هجرات. */
+  schemaVersion?: string | null;
+  /** آخر إقرارٍ لكلّ بند؛ null إن تعذّرت القراءة. */
+  attestations?: Attestation[] | null;
+  /** متغيّرات التشغيل وهل ضُبطت، بالاسم لا بالقيمة. */
+  opsEnv?: Partial<Record<OpsEnvName, boolean>>;
+  /** عمر آخر نجاحٍ لكلّ مهمّة؛ null إن تعذّرت القراءة. */
+  jobAges?: { job: string; age_minutes: number | null }[] | null;
+  /** اليوم بصيغة YYYY-MM-DD، لحساب عمر تمرين الاستعادة. */
+  today?: string;
 };
 
 /** أسماء متغيّرات مركز التواصل التي تُفحص قبل الإطلاق، بترتيب صفوفها. */
@@ -238,6 +333,75 @@ export function launchReadiness(input: LaunchInput): LaunchRow[] {
         ? row("safeguarding_officer", "ok", sg.named)
         : row("safeguarding_officer", "missing", ["cc_safeguarding_officers"]),
   );
+
+  rows.push(...opsRows(input));
+  return rows;
+}
+
+const dayDiff = (from: string, to: string) =>
+  Math.floor((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+/** صفوف الخطوة 1 والإقرارات اليدوية والتشغيل المجدول (الخطوات 5 و6 و10 إلى 13 و18 إلى 20). */
+function opsRows(input: LaunchInput): LaunchRow[] {
+  const rows: LaunchRow[] = [];
+  const v = input.schemaVersion ?? null;
+  rows.push(
+    v === null
+      ? row("migrations_applied", "unknown", [LATEST_MIGRATION])
+      : row("migrations_applied", v >= LATEST_MIGRATION ? "ok" : "missing", [
+          `db=${v}`,
+          `build=${LATEST_MIGRATION}`,
+        ]),
+  );
+
+  const att = input.attestations ?? null;
+  for (const item of ATTEST_ITEMS) {
+    if (att === null) {
+      rows.push(row(item, "unknown"));
+      continue;
+    }
+    const last = att.find((a) => a.item === item);
+    const who = [last?.by ?? "", (last?.at ?? "").slice(0, 10)].filter(Boolean);
+    if (last?.state !== "attested") {
+      rows.push(row(item, "missing", [item]));
+      continue;
+    }
+    if (item === "backup_pitr") {
+      const drill = last.drill_on ?? null;
+      const today = input.today ?? new Date().toISOString().slice(0, 10);
+      const fresh = drill !== null && dayDiff(drill, today) <= DRILL_MAX_AGE_DAYS;
+      rows.push(row(item, fresh ? "ok" : "missing", [`drill=${drill ?? "none"}`, ...who]));
+      continue;
+    }
+    rows.push(row(item, "ok", who));
+  }
+
+  const env = input.opsEnv ?? {};
+  rows.push(
+    row("cron_secret", env[CRON_SECRET_NAME] === true ? "ok" : "missing", [CRON_SECRET_NAME]),
+  );
+  const noBeat = HEARTBEAT_NAMES.filter((n) => env[n] !== true);
+  rows.push(row("heartbeats", noBeat.length ? "missing" : "ok", noBeat));
+  rows.push(
+    row("error_reporter", ERROR_REPORTER_NAMES.some((n) => env[n] === true) ? "ok" : "missing", [
+      ...ERROR_REPORTER_NAMES,
+    ]),
+  );
+
+  const ages = input.jobAges ?? null;
+  for (const job of Object.keys(JOB_STALE_MINUTES) as OpsJob[]) {
+    const id = `job_${job}` as const;
+    if (ages === null) {
+      rows.push(row(id, "unknown"));
+      continue;
+    }
+    const age = ages.find((a) => a.job === job)?.age_minutes ?? null;
+    rows.push(
+      age === null
+        ? row(id, "missing", ["never"])
+        : row(id, age <= JOB_STALE_MINUTES[job] ? "ok" : "missing", [`${age}m`]),
+    );
+  }
   return rows;
 }
 

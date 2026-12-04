@@ -29,6 +29,7 @@ export const Route = createFileRoute("/api/notifications/dispatch")({
         const { withDispatch } = await import("@/integrations/supabase/types.extra");
         const { logServerError } = await import("@/lib/server-log");
         const { pingHeartbeat } = await import("@/lib/heartbeat.server");
+        const { recordJobRun } = await import("@/lib/ops-jobs.server");
         const runs = withDispatch(supabaseAdmin);
         const PROVIDER = "lovable";
 
@@ -46,6 +47,7 @@ export const Route = createFileRoute("/api/notifications/dispatch")({
             error: `مخطط ناقص (${schema.missing.length})`,
           });
           pingHeartbeat("HEARTBEAT_URL_DISPATCH", false);
+          await recordJobRun("dispatch", false);
           return Response.json({ ok: false, error: "schema_not_ready", ref }, { status: 503 });
         }
 
@@ -62,6 +64,7 @@ export const Route = createFileRoute("/api/notifications/dispatch")({
             error: out.halted,
           });
           pingHeartbeat("HEARTBEAT_URL_DISPATCH", true);
+          await recordJobRun("dispatch", true);
           return Response.json({ ok: true, provider: PROVIDER, sent: 0, skipped: out.halted });
         }
         if (out.halted === "claim_failed") {
@@ -72,6 +75,7 @@ export const Route = createFileRoute("/api/notifications/dispatch")({
             error: "claim_failed",
           });
           pingHeartbeat("HEARTBEAT_URL_DISPATCH", false);
+          await recordJobRun("dispatch", false);
           return Response.json({ ok: false, error: "claim_failed" }, { status: 500 });
         }
 
@@ -85,6 +89,7 @@ export const Route = createFileRoute("/api/notifications/dispatch")({
           ...(out.failed > 0 ? { error_kind: "provider", error: `${out.failed} فشل` } : {}),
         });
         pingHeartbeat("HEARTBEAT_URL_DISPATCH", out.failed === 0);
+        await recordJobRun("dispatch", out.failed === 0);
         return Response.json({
           ok: true,
           provider: PROVIDER,

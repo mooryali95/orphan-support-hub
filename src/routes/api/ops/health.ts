@@ -58,10 +58,12 @@ export const Route = createFileRoute("/api/ops/health")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { logServerError, logServerEvent } = await import("@/lib/server-log");
         const { pingHeartbeat } = await import("@/lib/heartbeat.server");
+        const { recordJobRun } = await import("@/lib/ops-jobs.server");
         const { data, error } = await (supabaseAdmin as unknown as Rpc).rpc("ops_record_run");
         if (error) {
           const ref = logServerError("ops.health.record_failed", error);
           pingHeartbeat("HEARTBEAT_URL_OPS", false);
+          await recordJobRun("ops", false);
           return Response.json({ ok: false, error: "ops_check_failed", ref }, { status: 503 });
         }
         const r = data as { level: string; notified: number };
@@ -86,6 +88,7 @@ export const Route = createFileRoute("/api/ops/health")({
         if (secAlert.alert) logServerEvent("warn", "ops.health.security_events", secAlert);
         pingHeartbeat("HEARTBEAT_URL_SECURITY", !sec.error && !secAlert.alert);
         pingHeartbeat("HEARTBEAT_URL_OPS", true);
+        await recordJobRun("ops", true);
         // لا تُعاد تفاصيل الفحوص: المسار محميّ، لكن سجلّات المجدول ليست مكان الحال.
         return Response.json({
           ok: true,

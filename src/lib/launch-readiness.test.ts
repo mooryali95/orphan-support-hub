@@ -1,7 +1,9 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
+  ATTEST_ITEMS,
+  LATEST_MIGRATION,
   launchReadiness,
   launchReady,
   RUNBOOK_STEP,
@@ -67,6 +69,30 @@ const ready: LaunchInput = {
     COMMS_CAPTCHA_SITE_KEY: true,
   },
   safeguardingOfficers: { active: 1, named: ["s***@example.org"] },
+  schemaVersion: LATEST_MIGRATION,
+  attestations: ATTEST_ITEMS.map((item) => ({
+    item,
+    state: "attested",
+    by: "a***@example.org",
+    at: "2026-12-01T10:00:00Z",
+    drill_on: item === "backup_pitr" ? "2026-11-20" : null,
+  })),
+  opsEnv: {
+    LOVABLE_CRON_SECRET: true,
+    HEARTBEAT_URL_OPS: true,
+    HEARTBEAT_URL_DISPATCH: true,
+    HEARTBEAT_URL_RECONCILE: true,
+    HEARTBEAT_URL_RETENTION: true,
+    HEARTBEAT_URL_SECURITY: true,
+    SENTRY_DSN: true,
+  },
+  jobAges: [
+    { job: "ops", age_minutes: 30 },
+    { job: "dispatch", age_minutes: 4 },
+    { job: "reconcile", age_minutes: 50 },
+    { job: "retention", age_minutes: 600 },
+  ],
+  today: "2026-12-04",
 };
 
 const byId = (input: LaunchInput) =>
@@ -269,5 +295,58 @@ describe("hold rows name a pending lift request", () => {
     });
     expect(rows.payment_hold).toMatchObject({ status: "missing", items: ["lift_requested"] });
     expect(rows.email_hold).toMatchObject({ status: "ok", items: [] });
+  });
+});
+
+describe("migrations, attestations and scheduled jobs", () => {
+  it("LATEST_MIGRATION is the newest migration file in the repository", () => {
+    const newest = readdirSync("supabase/migrations")
+      .filter((f) => f.endsWith(".sql"))
+      .map((f) => f.slice(0, 14))
+      .sort()
+      .at(-1);
+    expect(LATEST_MIGRATION).toBe(newest);
+  });
+  it("a database behind the build is missing, an unreadable version is unknown", () => {
+    expect(byId({ ...ready, schemaVersion: "20261101000000" }).migrations_applied.status).toBe(
+      "missing",
+    );
+    expect(byId({ ...ready, schemaVersion: null }).migrations_applied.status).toBe("unknown");
+  });
+  it("an attestation shows who and when; a revoked or absent one is missing", () => {
+    const r = byId({
+      ...ready,
+      attestations: [{ item: "smtp", state: "revoked" }],
+    });
+    expect(byId(ready).smtp).toMatchObject({
+      status: "ok",
+      items: ["a***@example.org", "2026-12-01"],
+    });
+    expect(r.smtp.status).toBe("missing");
+    expect(r.otp_template.status).toBe("missing");
+    expect(byId({ ...ready, attestations: null }).photo_consent.status).toBe("unknown");
+  });
+  it("an old restore drill makes backups missing", () => {
+    const att = ready.attestations!.map((a) =>
+      a.item === "backup_pitr" ? { ...a, drill_on: "2026-06-01" } : a,
+    );
+    expect(byId({ ...ready, attestations: att }).backup_pitr.status).toBe("missing");
+  });
+  it("names missing scheduler env vars and fails stale or never run jobs", () => {
+    const r = byId({
+      ...ready,
+      opsEnv: { LOVABLE_CRON_SECRET: false, HEARTBEAT_URL_OPS: true },
+      jobAges: [
+        { job: "dispatch", age_minutes: 90 },
+        { job: "ops", age_minutes: null },
+      ],
+    });
+    expect(r.cron_secret.status).toBe("missing");
+    expect(r.heartbeats.items).not.toContain("HEARTBEAT_URL_OPS");
+    expect(r.heartbeats.items).toContain("HEARTBEAT_URL_SECURITY");
+    expect(r.error_reporter.status).toBe("missing");
+    expect(r.job_dispatch.status).toBe("missing");
+    expect(r.job_ops).toMatchObject({ status: "missing", items: ["never"] });
+    expect(byId({ ...ready, jobAges: null }).job_reconcile.status).toBe("unknown");
   });
 });

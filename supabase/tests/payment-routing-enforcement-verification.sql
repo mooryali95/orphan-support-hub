@@ -2,6 +2,8 @@
 -- وعملة الطريقة المنشورة تُقبل للضيف وللتعهّد بلا تحويل، والجلسة تحمل الطريقة والنسخة.
 \set ON_ERROR_STOP on
 BEGIN;
+-- دوالّ pg_temp المساعدة يستدعيها authenticated؛ الصلاحيات الافتراضية لا تمنح PUBLIC منذ 20261228102000.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
 INSERT INTO auth.users (id, email) VALUES
   ('c3b00000-0000-4000-8000-000000000001', 'pay-a@example.test'),
   ('c3b00000-0000-4000-8000-000000000002', 'pay-b@example.test'),

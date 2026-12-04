@@ -19,6 +19,8 @@
 
 \set ON_ERROR_STOP on
 BEGIN;
+-- دوالّ pg_temp المساعدة يستدعيها authenticated؛ الصلاحيات الافتراضية لا تمنح PUBLIC منذ 20261228102000.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
 
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
   ('dbe00000-0000-4000-8000-000000000001', 'entry-admin@example.test', '{}'::jsonb),
