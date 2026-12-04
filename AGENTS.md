@@ -65,6 +65,11 @@
 - Functions are never granted implicitly (`20261228102000`): default privileges give EXECUTE on new functions to `service_role` only, so every migration grants what clients call explicitly, and `grants-verification.sql` (DB-10) lists exactly which SECURITY DEFINER functions `authenticated` may execute; db tests that call `pg_temp` helpers as `authenticated` restore the PUBLIC default inside their own transaction.
 - `scripts/e2e-fake-pay.ts` drives the real webhook handler with the test-only fake provider against a migrated database in one rolled back transaction (guest one-off pay, receipt, claim, refund; guest monthly child pay, claim, later charge, cancel); `db-test.sh` runs it when `tsx` is installed and the CI `fake-pay-e2e` job runs it alone (`DB_TEST_ONLY_E2E=1`).
 
+## Security routes
+- The legacy `/api/payments/webhook` only logs `payments.legacy_webhook` and delegates to `handleProviderWebhook(request, "creem", "live")` (`src/lib/payments/webhook-route.ts`), the same env check, readiness check and 256KB body limit as `/api/payments/webhook/$provider/$env`; it never picks a provider from `PAYMENT_PROVIDER`.
+- Staff MFA grace has a fixed end, `staff_mfa_grace_end()` (2027-01-31, `20261228103000`): `staff_mfa_ok` accepts aal1 only for data entry within `LEAST(mfa_grace_until, end)`, supervisors upload, import and approve only with aal2, `admin_staff_mfa_grace_set` refuses dates past the end (`grace_past_end`), and approval server functions refuse a weak session with `mfa_required` before the RPC (`approvalNeedsAal2`, `src/lib/session-aal.ts`).
+- Sync and verify API keys take their source from the active `operating_platforms` chosen in `ApiClientsAdmin` (`api-source`, via `getMirrorStatus`), never a hard coded key.
+
 ## Support destinations
 - Training and in-kind support targets follow `countries.in_network` (WAMY office/field countries on the main map) or `active`; keep that flag in sync with `src/data/wamy-network.ts` so the map and support form show one country list.
 

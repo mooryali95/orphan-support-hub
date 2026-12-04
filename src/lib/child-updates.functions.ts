@@ -1,4 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
+
+import { approvalNeedsAal2 } from "@/lib/session-aal";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -177,6 +179,8 @@ export const reviewChildUpdate = createServerFn({ method: "POST" })
       .parse(i),
   )
   .handler(async ({ data, context }): Promise<RpcResult<{ ok: true }>> => {
+    const weak = approvalNeedsAal2(context.claims);
+    if (weak) return weak;
     const res = await callRpc<{ ok: true; purge?: string[] }>(
       context.supabase,
       "child_update_review",

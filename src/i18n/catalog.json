@@ -80,10 +80,10 @@
    "file": "src/components/account/MfaSettings.tsx"
   },
   "account/mfa.intro": {
-   "en": "Settling alerts, conflicts and unlock requests, and managing a country team, needs a code from an authenticator app as well as your usual sign-in.",
-   "ar": "حسم التنبيهات والتعارضات وطلبات الفكّ وإدارة فريق الدولة يحتاج رمزاً من تطبيق مصادقة، إلى جانب الدخول المعتاد.",
+   "en": "Settling alerts, conflicts and unlock requests, and managing a country team, needs a code from an authenticator app as well as your usual sign-in. Country supervisors need it to upload too, and the data entry grace ends on 31 January 2027 at the latest.",
+   "ar": "حسم التنبيهات والتعارضات وطلبات الفكّ وإدارة فريق الدولة يحتاج رمزاً من تطبيق مصادقة، إلى جانب الدخول المعتاد. ومشرف الدولة يحتاجه للرفع أيضاً، ومهلة مُدخل البيانات تنتهي في 31 يناير 2027 على الأكثر.",
    "kind": "text",
-   "hash": "f98154bbb360",
+   "hash": "973d31398df1",
    "file": "src/components/account/MfaSettings.tsx"
   },
   "account/mfa.manual": {

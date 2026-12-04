@@ -19,7 +19,7 @@ export const MFA_COPY = defineCopy("account/mfa", {
   ar: {
     title: "المصادقة الثنائية",
     intro:
-      "حسم التنبيهات والتعارضات وطلبات الفكّ وإدارة فريق الدولة يحتاج رمزاً من تطبيق مصادقة، إلى جانب الدخول المعتاد.",
+      "حسم التنبيهات والتعارضات وطلبات الفكّ وإدارة فريق الدولة يحتاج رمزاً من تطبيق مصادقة، إلى جانب الدخول المعتاد. ومشرف الدولة يحتاجه للرفع أيضاً، ومهلة مُدخل البيانات تنتهي في 31 يناير 2027 على الأكثر.",
     on: "مفعّلة، وجلستك الحالية موثّقة بها.",
     verifyIntro:
       "المصادقة مفعّلة، لكن جلستك الحالية لم تُوثَّق بها بعد. اكتب الرمز الحالي من التطبيق.",
@@ -45,7 +45,7 @@ export const MFA_COPY = defineCopy("account/mfa", {
   en: {
     title: "Two-step verification",
     intro:
-      "Settling alerts, conflicts and unlock requests, and managing a country team, needs a code from an authenticator app as well as your usual sign-in.",
+      "Settling alerts, conflicts and unlock requests, and managing a country team, needs a code from an authenticator app as well as your usual sign-in. Country supervisors need it to upload too, and the data entry grace ends on 31 January 2027 at the latest.",
     on: "On, and your current session is verified with it.",
     verifyIntro:
       "Two-step verification is on, but this session isn't verified with it yet. Enter the current code from your app.",

@@ -109,6 +109,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/today-strip-verification.sql \
               supabase/tests/security-pass3-verification.sql \
               supabase/tests/staff-mfa-grace-verification.sql \
+              supabase/tests/staff-mfa-grace-end-verification.sql \
               supabase/tests/retention-purge-verification.sql \
               supabase/tests/safeguarding-verification.sql \
               supabase/tests/guest-checkout-verification.sql \

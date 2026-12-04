@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { callRpc, type RpcFailure } from "@/lib/rpc-call";
+import { approvalNeedsAal2 } from "@/lib/session-aal";
 import {
   MAX_BULK,
   MAX_GOLDEN_ROWS,
@@ -123,12 +124,14 @@ export const resolveConflict = createServerFn({ method: "POST" })
       })
       .parse(input),
   )
-  .handler(({ data, context }) =>
-    callRpc<{ ok: true }>(context.supabase, "admin_conflict_resolve", {
-      _id: data.id,
-      _choice: data.choice,
-      _value: data.value === undefined ? null : data.value,
-    }),
+  .handler(
+    ({ data, context }) =>
+      approvalNeedsAal2(context.claims) ??
+      callRpc<{ ok: true }>(context.supabase, "admin_conflict_resolve", {
+        _id: data.id,
+        _choice: data.choice,
+        _value: data.value === undefined ? null : data.value,
+      }),
   );
 
 /** رفضٌ بسببٍ إلزامي: إبقاء القيمة الحالية عبر باب الحسم نفسه، والسبب في السجلّ. */
@@ -137,11 +140,13 @@ export const rejectConflict = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
     z.object({ id: uuid, reason: z.string().trim().min(5).max(500) }).parse(input),
   )
-  .handler(({ data, context }) =>
-    callRpc<{ ok: true }>(context.supabase, "admin_conflict_reject", {
-      _id: data.id,
-      _reason: data.reason,
-    }),
+  .handler(
+    ({ data, context }) =>
+      approvalNeedsAal2(context.claims) ??
+      callRpc<{ ok: true }>(context.supabase, "admin_conflict_reject", {
+        _id: data.id,
+        _reason: data.reason,
+      }),
   );
 
 /** حسمٌ جماعي للفروق غير الحرجة: القاعدة تمرّر كل بندٍ بباب الحسم الفردي وتعيد نتيجته. */
@@ -155,11 +160,13 @@ export const resolveConflictsBulk = createServerFn({ method: "POST" })
       })
       .parse(input),
   )
-  .handler(({ data, context }) =>
-    callRpc<BulkResult>(context.supabase, "admin_conflicts_resolve_bulk", {
-      _ids: data.ids,
-      _choice: data.choice,
-    }),
+  .handler(
+    ({ data, context }) =>
+      approvalNeedsAal2(context.claims) ??
+      callRpc<BulkResult>(context.supabase, "admin_conflicts_resolve_bulk", {
+        _ids: data.ids,
+        _choice: data.choice,
+      }),
   );
 
 /** ملف الطفل الموحّد للفريق، بنطاق دولته (`country_can … 'read'`). */
@@ -239,12 +246,14 @@ export const resolveAlert = createServerFn({ method: "POST" })
       })
       .parse(input),
   )
-  .handler(({ data, context }) =>
-    callRpc<{ ok: true }>(context.supabase, "admin_alert_resolve", {
-      _id: data.id,
-      _status: data.status,
-      _note: data.note ?? null,
-    }),
+  .handler(
+    ({ data, context }) =>
+      approvalNeedsAal2(context.claims) ??
+      callRpc<{ ok: true }>(context.supabase, "admin_alert_resolve", {
+        _id: data.id,
+        _status: data.status,
+        _note: data.note ?? null,
+      }),
   );
 
 /* ── صلاحيات الدول ──────────────────────────────────────────────── */
