@@ -54,6 +54,15 @@ export function useDataFn<F extends PortFn>(name: string, serverFn: F): F {
   );
 }
 
+/**
+ * عمليةٌ لا نظير لها في الخادم: نسخة التجربة في جلسة التجربة إن سُجّلت، وإلا `undefined`.
+ * في المنصّة الحقيقية تعيد `undefined` دائماً، فلا يتغيّر شيء حين تُحذف التجربة.
+ */
+export async function demoOnly<T>(name: string, input?: unknown): Promise<T | undefined> {
+  const fake = isDemoSession() ? demo.get(name) : undefined;
+  return fake ? ((await fake(input)) as T) : undefined;
+}
+
 /** مفتاح الاستعلام يميّز المصدرين، فلا تختلط ذاكرة التجربة بذاكرة الخادم. */
 export function useDataKey(key: readonly unknown[]): unknown[] {
   return useDemo() ? ["demo", ...key] : [...key];

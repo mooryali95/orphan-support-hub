@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StepChain, type ChainStep } from "@/components/impact/SupportImpactParts";
 import { captionOf } from "@/lib/child-updates";
 import { listChildUpdates } from "@/lib/child-updates.functions";
-import { useDataFn, useDataKey } from "@/lib/data-port";
+import { demoOnly, useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { listReports } from "@/lib/impact.functions";
 import { formatMoney, fundingPercent } from "@/lib/format";
@@ -256,6 +256,17 @@ export function MyChildrenNow({
   /* read once per mount: «since your last visit» compares against what was there before today */
   const [before, setBefore] = useState<Seen | null | undefined>(undefined);
   useEffect(() => setBefore(readSeen(key)), [key]);
+  /* the trial's first visit borrows a sample earlier visit (`impact.previousVisit`), so the
+     «جديد» marks show on real trial rows; live has no such seed and keeps «first visit» */
+  const [seeded, setSeeded] = useState(false);
+  useEffect(() => {
+    if (!demo || before !== null || loading || rows.length === 0 || seeded) return;
+    setSeeded(true);
+    void demoOnly<Seen>("impact.previousVisit", { data: { rows } }).then(
+      (v) => v && setBefore(v),
+      () => undefined,
+    );
+  }, [demo, before, loading, rows, seeded]);
   useEffect(() => {
     if (!loading && before !== undefined && rows.length > 0) writeSeen(key, rows);
   }, [loading, before, rows, key]);
