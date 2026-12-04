@@ -47,8 +47,8 @@ export function StatTile({
           {PLAIN_INTEGER.test(value) ? <CountUp value={Number(value)} /> : value}
         </p>
       )}
-      <p className="mt-1 text-sm text-muted-foreground">{label}</p>
-      {hint && <p className="mt-2 text-xs text-muted-foreground">{hint}</p>}
+      <p className="mt-1 text-small text-muted-foreground">{label}</p>
+      {hint && <p className="mt-2 text-caption text-muted-foreground">{hint}</p>}
     </div>
   );
 }

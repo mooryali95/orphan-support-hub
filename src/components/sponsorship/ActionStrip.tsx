@@ -101,7 +101,7 @@ export function ActionStrip({
       aria-labelledby="action-strip"
       className="rounded-2xl border border-bridge/40 bg-bridge/8 p-4 sm:p-5"
     >
-      <h2 id="action-strip" className="text-base font-bold">
+      <h2 id="action-strip" className="text-title font-bold">
         {c.title}
       </h2>
       {children}
@@ -124,7 +124,7 @@ export function ActionStrip({
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              <p className="min-w-0 flex-1 basis-48 text-sm leading-6">
+              <p className="min-w-0 flex-1 basis-48 text-small">
                 <Name className="font-bold">{s.orphan?.display_name ?? c.deletedFile}</Name>
                 <span className="block text-muted-foreground">{line(it, s)}</span>
               </p>

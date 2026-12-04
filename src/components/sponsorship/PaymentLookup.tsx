@@ -100,7 +100,7 @@ export function PaymentLookup({ admin = false }: { admin?: boolean }) {
         <FileSearch className="size-5 text-primary" strokeWidth={1.5} aria-hidden="true" />
         {c.title}
       </h2>
-      <p className="mt-1 text-sm leading-6 text-muted-foreground">
+      <p className="mt-1 text-small leading-6 text-muted-foreground">
         {c.leadA} <bdi dir="ltr">INV-2026-000123</bdi>
         {c.leadB}
         {admin ? c.leadAdmin : ""}.
@@ -123,7 +123,7 @@ export function PaymentLookup({ admin = false }: { admin?: boolean }) {
           }}
           placeholder="INV-2026-000123"
           aria-label={c.inputLabel}
-          className="h-10 flex-1 font-mono text-base md:text-sm"
+          className="h-10 flex-1 font-mono text-body"
         />
         <Button type="submit" className="h-10" disabled={busy || ref.trim().length < 6}>
           {busy ? <Loader2 className="animate-spin" /> : c.search}
@@ -131,7 +131,7 @@ export function PaymentLookup({ admin = false }: { admin?: boolean }) {
       </form>
 
       {r && !r.found && (
-        <p role="status" className="map-rise mt-4 text-sm text-muted-foreground">
+        <p role="status" className="map-rise mt-4 text-small text-muted-foreground">
           {admin ? c.notFoundAdmin : c.notFound}
         </p>
       )}
@@ -175,7 +175,7 @@ export function PaymentLookup({ admin = false }: { admin?: boolean }) {
                     to: "/sponsorships/$sponsorshipId" as const,
                     params: { sponsorshipId: r.sponsorship_id },
                   })}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-primary"
+              className="inline-flex items-center gap-1 text-small font-semibold text-primary"
             >
               {c.open}
               <DirIcon sense="forward" kind="arrow" className="size-4" />
@@ -211,11 +211,11 @@ function Step({
           tone === "wait" ? "bg-bridge" : "bg-primary",
         )}
       />
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={cn("text-sm font-semibold", mono && "font-mono")}>
+      <p className="text-caption text-muted-foreground">{label}</p>
+      <p className={cn("text-small font-semibold", mono && "font-mono")}>
         {mono ? <bdi dir="ltr">{value}</bdi> : value}
       </p>
-      {sub && <p className="text-xs text-muted-foreground tabular-nums">{sub}</p>}
+      {sub && <p className="text-caption text-muted-foreground tabular-nums">{sub}</p>}
     </li>
   );
 }

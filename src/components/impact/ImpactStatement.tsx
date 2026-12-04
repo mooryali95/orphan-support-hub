@@ -9,7 +9,6 @@ import { formatMoney } from "@/lib/format";
 import { evidenceFromLedger, evidenceTotals } from "@/lib/impact-evidence";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
-import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/impact/ImpactStatement", {
   ar: {
@@ -127,6 +126,9 @@ export function ImpactStatement({
       ? c.noGiven
       : totals.given.map((t) => formatMoney(t.amount, t.currency, locale)).join(" · ");
   const hint = sample ? c.sample : undefined;
+  // one figure size and one label structure on every tile; on phones the three sit in one row
+  const tile =
+    "h-full p-3 sm:p-5 [&>p:first-child]:text-h3 sm:[&>p:first-child]:text-h2 [&>p:nth-child(2)]:text-caption sm:[&>p:nth-child(2)]:text-small";
   const tileLink =
     "block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
@@ -154,7 +156,7 @@ export function ImpactStatement({
       {started.length > 0 && (
         <section
           aria-label={c.figures}
-          className="reveal mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"
+          className="reveal mt-4 grid grid-cols-3 gap-2 sm:mt-6 sm:gap-4"
           style={{ animationDelay: "60ms" }}
           data-statement-figures
         >
@@ -166,7 +168,7 @@ export function ImpactStatement({
               value={String(totals.delivered)}
               loading={loading}
               {...(hint ? { hint } : {})}
-              className="h-full"
+              className={tile}
             />
           </a>
           <a href="#children-now" className={tileLink}>
@@ -176,11 +178,11 @@ export function ImpactStatement({
               value={String(inCare)}
               tone="muted"
               {...(hint ? { hint } : {})}
-              className="h-full"
+              className={tile}
             />
           </a>
           {statementLink({
-            className: cn(tileLink, "col-span-2 lg:col-span-1"),
+            className: tileLink,
             children: (
               <StatTile
                 label={c.tileGiven}
@@ -188,7 +190,7 @@ export function ImpactStatement({
                 tone="gold"
                 loading={loading}
                 {...(hint ? { hint } : {})}
-                className="h-full [&>p:first-child]:text-h2"
+                className={tile}
               />
             ),
           })}

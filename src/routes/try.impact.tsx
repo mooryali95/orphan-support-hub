@@ -209,49 +209,54 @@ function TryImpact() {
         )}
       />
 
-      <TryKindSwitch kinds={KINDS} value={tab} onChange={setPicked} counts={counts} />
-
-      {tab === "monthly" ? (
-        <TryKindPanel kind="monthly">
-          {/* the story first: one list of children, each card holding its own dedication;
+      {/* on phones the children come first and the kind switch follows them, so the first child
+          card is reached within the first screen; from `sm` the switch sits above its panel */}
+      <div className="flex flex-col">
+        {tab === "monthly" ? (
+          <TryKindPanel kind="monthly">
+            {/* the story first: one list of children, each card holding its own dedication;
               what needs you follows the children, and the figures live in the letterhead */}
-          <div id="sponsorship-cards" className="mt-8 scroll-mt-24">
-            {!ready ? null : list.length === 0 ? (
-              <NoSponsorships browseTo="/try" />
-            ) : (
-              <MyChildrenNow
-                list={list}
-                sample
-                className="mt-0"
-                below={(childId) => {
-                  const g = (gifts ?? []).find((x) => x.childId === childId && x.dedication);
-                  return g ? (
-                    <p className="mt-2 rounded-xl bg-card px-4 py-3 text-caption font-bold text-bridge-ink">
-                      {c.dedication(g.dedication!)}
-                      <TryGiftFollowUp childId={g.childId} />
-                    </p>
-                  ) : null;
-                }}
-              />
-            )}
-          </div>
-
-          {ready && (
-            <div className="mt-6 empty:hidden">
-              <ActionStrip list={list} onPay={onPay} paying={null} />
+            <div id="sponsorship-cards" className="mt-6 scroll-mt-24 sm:mt-8">
+              {!ready ? null : list.length === 0 ? (
+                <NoSponsorships browseTo="/try" />
+              ) : (
+                <MyChildrenNow
+                  list={list}
+                  sample
+                  className="mt-0"
+                  below={(childId) => {
+                    const g = (gifts ?? []).find((x) => x.childId === childId && x.dedication);
+                    return g ? (
+                      <p className="mt-2 rounded-xl bg-card px-4 py-3 text-caption font-bold text-bridge-ink">
+                        {c.dedication(g.dedication!)}
+                        <TryGiftFollowUp childId={g.childId} />
+                      </p>
+                    ) : null;
+                  }}
+                />
+              )}
             </div>
-          )}
-        </TryKindPanel>
-      ) : (
-        <TrySupportImpact
-          kind={tab}
-          qualification={qualification}
-          inKind={inKind}
-          pledges={pledges ?? []}
-          ahead={ahead}
-          onAhead={setAhead}
-        />
-      )}
+
+            {ready && (
+              <div className="mt-6 empty:hidden">
+                <ActionStrip list={list} onPay={onPay} paying={null} />
+              </div>
+            )}
+          </TryKindPanel>
+        ) : (
+          <TrySupportImpact
+            kind={tab}
+            qualification={qualification}
+            inKind={inKind}
+            pledges={pledges ?? []}
+            ahead={ahead}
+            onAhead={setAhead}
+          />
+        )}
+        <div className="sm:order-first">
+          <TryKindSwitch kinds={KINDS} value={tab} onChange={setPicked} counts={counts} />
+        </div>
+      </div>
 
       {/* one closing bar: the door to the real journey, and the former «المزيد» as links on it */}
       <NextStepBar

@@ -262,30 +262,30 @@ function ManageBody({ s }: { s: MySponsorship }) {
     <div className="space-y-8">
       <Link
         to={demo ? trialRoute("/try/impact") : "/dashboard"}
-        className="inline-flex min-h-11 items-center text-sm font-semibold text-primary"
+        className="inline-flex min-h-11 items-center text-small font-semibold text-primary"
       >
         {c.back}
       </Link>
 
       <header className="rounded-2xl bg-card p-5 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_rgb(0_0_0/0.04)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)] sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="min-w-0 text-2xl leading-snug font-bold text-balance">
+          <h2 className="min-w-0 text-h2 leading-snug font-bold text-balance">
             {c.title(isolate(name))}
           </h2>
           <Badge variant={s.status === "active" ? "default" : "secondary"}>
             {statusLabel(s.status)}
           </Badge>
         </div>
-        <p className="mt-2 text-sm text-muted-foreground tabular-nums">
+        <p className="mt-2 text-small text-muted-foreground tabular-nums">
           {s.type === "monthly" ? c.monthly(money) : c.once(money)} ·{" "}
           {c.since(formatDate(s.started_at ?? s.created_at, locale))}
         </p>
         {state && (
-          <p className="mt-3 rounded-xl bg-bridge/8 px-3 py-2 text-sm leading-7 text-bridge-ink">
+          <p className="mt-3 rounded-xl bg-bridge/8 px-3 py-2 text-small leading-7 text-bridge-ink">
             {state}
           </p>
         )}
-        <p className="mt-3 max-w-prose text-sm leading-7 text-pretty text-muted-foreground">
+        <p className="mt-3 max-w-prose text-small leading-7 text-pretty text-muted-foreground">
           {c.lead}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -362,7 +362,7 @@ function ManageBody({ s }: { s: MySponsorship }) {
 
       {s.orphan && !pending && (
         <section aria-labelledby="manage-timeline">
-          <h3 id="manage-timeline" className="text-lg font-bold">
+          <h3 id="manage-timeline" className="text-title font-bold">
             {c.timeline}
           </h3>
           <ChildTimeline orphanId={s.orphan.id} name={name} />
@@ -432,9 +432,9 @@ function ActionCard({
         </span>
         {title}
       </h3>
-      <p className="mt-2 flex-1 text-sm leading-7 text-pretty text-muted-foreground">{what}</p>
+      <p className="mt-2 flex-1 text-small leading-7 text-pretty text-muted-foreground">{what}</p>
       {blocked ? (
-        <p className="mt-4 text-sm leading-6">
+        <p className="mt-4 text-small leading-6">
           <span className="font-semibold">{unavailable}.</span> {blocked}
         </p>
       ) : (

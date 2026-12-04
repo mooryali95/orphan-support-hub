@@ -76,11 +76,14 @@ export function KindSwitch<K extends string>({
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <span className="text-sm font-bold leading-tight text-balance">{t.label}</span>
+            <span className="text-small font-bold leading-tight text-balance">{t.label}</span>
             {/* a kind with nothing yet shows no «0»: the panel itself invites */}
             {t.count > 0 ? (
               <span
-                className={cn("text-xs tabular-nums leading-4", on && "font-bold text-primary")}
+                className={cn(
+                  "text-caption tabular-nums leading-4",
+                  on && "font-bold text-primary",
+                )}
               >
                 {t.count}
               </span>

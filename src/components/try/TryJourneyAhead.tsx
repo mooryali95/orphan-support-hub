@@ -87,14 +87,14 @@ export function TryJourneyAhead({
   return (
     <section aria-labelledby="journey-ahead" className="mt-10">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 id="journey-ahead" className="text-xl font-bold">
+        <h2 id="journey-ahead" className="text-h3 font-bold">
           {c.title}
         </h2>
-        <span className="rounded-full bg-bridge/10 px-3 py-1 text-xs font-bold text-bridge-ink">
+        <span className="rounded-full bg-bridge/10 px-3 py-1 text-caption font-bold text-bridge-ink">
           {c.simulated}
         </span>
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">{c.lead}</p>
+      <p className="mt-1 text-small text-muted-foreground">{c.lead}</p>
 
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <EvidenceLedger
@@ -118,15 +118,15 @@ export function TryJourneyAhead({
               params={{ childId: suggestion.id }}
               className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-soft transition-colors hover:bg-secondary"
             >
-              <span className="mural-placeholder grid size-14 shrink-0 place-items-center rounded-2xl font-display text-2xl font-bold text-white">
+              <span className="mural-placeholder grid size-14 shrink-0 place-items-center rounded-2xl font-display text-h2 font-bold text-white">
                 {suggestion.name.charAt(0)}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-xs font-bold text-bridge-ink">{c.next}</span>
+                <span className="block text-caption font-bold text-bridge-ink">{c.next}</span>
                 <span className="block font-bold">
                   {c.nextLine(suggestion.name, suggestion.country, suggestion.waitingDays)}
                 </span>
-                <span className="block text-sm text-muted-foreground">{c.nextHint}</span>
+                <span className="block text-small text-muted-foreground">{c.nextHint}</span>
               </span>
               <ArrowLeft
                 className="size-5 shrink-0 text-primary ltr:-scale-x-100"
