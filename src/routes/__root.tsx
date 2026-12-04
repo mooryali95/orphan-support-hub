@@ -41,7 +41,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { MobileTabBar } from "@/components/mobile/MobileTabBar";
 import { KahataynMark } from "@/components/brand/KahataynMark";
 import { isRootOnlyMatch, pageTitle } from "@/lib/not-found";
-import { pageUrlTags, readSiteOrigin } from "@/lib/site-meta";
+import { isNoindexRoute, pageUrlTags, readSiteOrigin } from "@/lib/site-meta";
 
 // في المتصفّح: حال اللغة مرّةً للجلسة، لا نداءً مع كل تنقّل.
 const uiOnClient = new Map<string, UiState>();
@@ -225,6 +225,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       match.context.origin ?? "",
       matches[matches.length - 1]?.pathname ?? "/",
       match.context.locale ?? "ar",
+      // a 404 or a noindex page advertises no canonical and no hreflang alternates
+      !isRootOnlyMatch(matches) && !matches.some((m) => isNoindexRoute(m.routeId)),
     );
     return {
       meta: [

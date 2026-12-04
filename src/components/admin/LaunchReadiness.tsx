@@ -53,6 +53,8 @@ const COPY = defineCopy("components/admin/LaunchReadiness", {
     scheduler: "المجدول مضبوط بمواعيده (إقرار)",
     backup_pitr: "النسخ الاحتياطي وPITR وتمرين استعادةٍ حديث (إقرار)",
     photo_consent: "موافقة أولياء الأمور على الصور (إقرار)",
+    staff_mfa: "فريق الدولة كلّه بعاملٍ ثانٍ قبل نهاية المهلة",
+    privacy_contact: "عنوان طلبات الخصوصية والعنوان البريدي للمتحكّم",
   },
   en: {
     title: "What remains before launch",
@@ -100,6 +102,8 @@ const COPY = defineCopy("components/admin/LaunchReadiness", {
     scheduler: "Scheduler configured with its times (attested)",
     backup_pitr: "Backups, PITR and a recent restore drill (attested)",
     photo_consent: "Guardian consent for photos (attested)",
+    staff_mfa: "Every country team member has a second factor before the grace end",
+    privacy_contact: "Privacy request contact and the controller's postal address",
   },
 });
 

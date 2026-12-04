@@ -15,6 +15,7 @@
     "logoAlt": "شعار الندوة العالمية للشباب الإسلامي",
     "supportEmail": "",
     "privacyContact": "",
+    "postalAddress": "",
     "safeguardingOfficer": { "name": "", "contact": "" }
   },
   "descriptionTemplate": "اكفل يتيمًا بملف توثّقه مكاتب الندوة وشركاؤها الميدانيون. منصة {name} تربطك بيتيم حقيقي بكفالة شهرية شفافة وتقارير أثر دورية.",

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7349,
+ "count": 7351,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1920,6 +1920,13 @@
    "hash": "36517cbe14f4",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
+  "components/admin/LaunchReadiness.privacy_contact": {
+   "en": "Privacy request contact and the controller's postal address",
+   "ar": "عنوان طلبات الخصوصية والعنوان البريدي للمتحكّم",
+   "kind": "text",
+   "hash": "95e318dd8b51",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
   "components/admin/LaunchReadiness.provider_keys": {
    "en": "Payment provider keys",
    "ar": "مفاتيح مزوّدي الدفع",
@@ -1953,6 +1960,13 @@
    "ar": "بريد SMTP للإنتاج (إقرار)",
    "kind": "text",
    "hash": "072190580317",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.staff_mfa": {
+   "en": "Every country team member has a second factor before the grace end",
+   "ar": "فريق الدولة كلّه بعاملٍ ثانٍ قبل نهاية المهلة",
+   "kind": "text",
+   "hash": "25aa8a1342a4",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.step": {

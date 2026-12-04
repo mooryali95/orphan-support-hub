@@ -41,11 +41,11 @@ export const PROCESSORS: readonly Processor[] = [
     key: "ai",
     ar: {
       name: "بوابة الذكاء الاصطناعي عبر Lovable",
-      role: "تجيب على أسئلة المساعد في الجلسة، ولا نحفظ الأسئلة ولا تصلها بيانات طفلٍ سرّية.",
+      role: "تجيب على أسئلة المساعد في الجلسة، ولا تصلها بيانات طفلٍ سرّية. قد تُعالَج الأسئلة لدى مزوّد النموذج خارج بلدك؛ نحن لا نحفظها، وما يحتفظ به المزوّد مؤقتاً يتبع شروطه، وهذا البند قيد المراجعة القانونية.",
     },
     en: {
       name: "AI gateway through Lovable",
-      role: "answers assistant questions in the session; questions are not stored and no private child data is sent.",
+      role: "answers assistant questions in the session; no private child data is sent. Questions may be processed by the model provider outside your country; we do not store them, anything the provider keeps briefly follows its own terms, and this item is under legal review.",
     },
   },
   {

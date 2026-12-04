@@ -35,6 +35,8 @@ export type LaunchCheckId =
   | "job_dispatch"
   | "job_reconcile"
   | "job_retention"
+  | "staff_mfa"
+  | "privacy_contact"
   | AttestItem;
 
 export type LaunchRow = {
@@ -82,13 +84,15 @@ export const RUNBOOK_STEP: Readonly<Record<LaunchCheckId, number>> = {
   scheduler: 18,
   backup_pitr: 19,
   photo_consent: 20,
+  privacy_contact: 11,
+  staff_mfa: 24,
 };
 
 /**
  * أحدث هجرةٍ يعرفها هذا البناء (اسم آخر ملفٍّ في supabase/migrations، يثبّته
  * launch-readiness.test.ts). صفّ الخطوة 1 يقارنها بأحدث نسخةٍ مسجّلة على القاعدة.
  */
-export const LATEST_MIGRATION = "20261228105000";
+export const LATEST_MIGRATION = "20261228107000";
 
 /**
  * بنودٌ خارج الكود يُقرّ بها مشرفٌ بسببٍ مكتوب (`admin_launch_attest`، تدقيقٌ للإضافة
@@ -190,6 +194,13 @@ export type LaunchInput = {
   opsEnv?: Partial<Record<OpsEnvName, boolean>>;
   /** عمر آخر نجاحٍ لكلّ مهمّة؛ null إن تعذّرت القراءة. */
   jobAges?: { job: string; age_minutes: number | null }[] | null;
+  /**
+   * فريق الدولة بلا عاملٍ ثانٍ موثَّق قبل `staff_mfa_grace_end` (عددٌ ودول، بلا بريد)؛
+   * null إن تعذّرت القراءة.
+   */
+  staffMfa?: { without_mfa: number; grace_end: string; countries: string[] } | null;
+  /** هل ضُبط عنوان طلبات الخصوصية والعنوان البريدي للمتحكّم في brand.json. */
+  privacyContact?: { contact: boolean; postal: boolean };
   /** اليوم بصيغة YYYY-MM-DD، لحساب عمر تمرين الاستعادة. */
   today?: string;
 };
@@ -333,6 +344,26 @@ export function launchReadiness(input: LaunchInput): LaunchRow[] {
         ? row("safeguarding_officer", "ok", sg.named)
         : row("safeguarding_officer", "missing", ["cc_safeguarding_officers"]),
   );
+
+  // بعد نهاية المهلة يفقد من لم يوثّق عاملاً ثانياً الوصول: يُنبَّه قبلها.
+  const mfa = input.staffMfa === undefined ? null : input.staffMfa;
+  rows.push(
+    mfa === null
+      ? row("staff_mfa", "unknown")
+      : mfa.without_mfa > 0
+        ? row("staff_mfa", "missing", [
+            `without_mfa=${mfa.without_mfa}`,
+            `grace_end=${mfa.grace_end}`,
+            ...mfa.countries,
+          ])
+        : row("staff_mfa", "ok", [`grace_end=${mfa.grace_end}`]),
+  );
+  const pc = input.privacyContact ?? { contact: false, postal: false };
+  const pcMissing = [
+    ...(pc.contact ? [] : ["owner.privacyContact"]),
+    ...(pc.postal ? [] : ["owner.postalAddress"]),
+  ];
+  rows.push(row("privacy_contact", pcMissing.length ? "missing" : "ok", pcMissing));
 
   rows.push(...opsRows(input));
   return rows;

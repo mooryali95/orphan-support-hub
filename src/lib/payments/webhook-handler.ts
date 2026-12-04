@@ -233,6 +233,8 @@ export async function applyEvent(
           _status: event.kind === "payment.refunded" ? "refunded" : "disputed",
           // ردٌّ جزئيّ يُسجَّل بمبلغه؛ بلا مبلغ يُعدّ كاملاً.
           _amount: event.kind === "payment.refunded" ? (event.refundedAmount ?? null) : null,
+          // مفتاح السجلّ: إعادة الحدث نفسه لا تضيف المبلغ مرّتين.
+          _event_id: event.providerEventId,
         }),
         "mark_provider_payment",
       );
@@ -322,6 +324,7 @@ async function applyGuestEvent(
           _amount: event.kind === "payment.refunded" ? (event.refundedAmount ?? null) : null,
           // ردّ تحصيلٍ بعد المطالبة يذهب إلى الكفالة؛ الدفعة الأولى تبقى على الإيصال.
           _payment_ref: event.providerPaymentId,
+          _event_id: event.providerEventId,
         }),
         "mark_guest_payment",
       );

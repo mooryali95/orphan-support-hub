@@ -36,31 +36,38 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
       providers: { id: string; test_only: boolean; stopped: boolean; secret_refs: string[] }[];
       published: { routes: import("@/lib/payment-routes").RouteRow[] } | null;
     };
-    const [pay, fx, focus, holds, emailAuth, officers, schema, attest, jobs] = await Promise.all([
-      callRpc<Overview>(context.supabase, "admin_payment_overview"),
-      callRpc<{
-        rates: { base: string; quote: string; fresh: boolean; source: string; seed?: boolean }[];
-      }>(context.supabase, "admin_fx_overview"),
-      db.from("countries").select("code").eq("live_focus", true),
-      callRpc<HoldOverview>(context.supabase, "admin_hold_overview"),
-      callRpc<{ record: string; state: string; domain: string }[]>(
-        context.supabase,
-        "admin_email_auth_overview",
-      ),
-      callRpc<{ active: number; named: string[] }>(
-        context.supabase,
-        "admin_safeguarding_officer_ready",
-      ),
-      callRpc<string | null>(context.supabase, "admin_schema_version"),
-      callRpc<import("@/lib/launch-readiness").Attestation[]>(
-        context.supabase,
-        "admin_launch_attest_overview",
-      ),
-      callRpc<{ job: string; age_minutes: number | null }[]>(
-        context.supabase,
-        "admin_ops_job_ages",
-      ),
-    ]);
+    const [pay, fx, focus, holds, emailAuth, officers, schema, attest, jobs, mfa] =
+      await Promise.all([
+        callRpc<Overview>(context.supabase, "admin_payment_overview"),
+        callRpc<{
+          rates: { base: string; quote: string; fresh: boolean; source: string; seed?: boolean }[];
+        }>(context.supabase, "admin_fx_overview"),
+        db.from("countries").select("code").eq("live_focus", true),
+        callRpc<HoldOverview>(context.supabase, "admin_hold_overview"),
+        callRpc<{ record: string; state: string; domain: string }[]>(
+          context.supabase,
+          "admin_email_auth_overview",
+        ),
+        callRpc<{ active: number; named: string[] }>(
+          context.supabase,
+          "admin_safeguarding_officer_ready",
+        ),
+        callRpc<string | null>(context.supabase, "admin_schema_version"),
+        callRpc<import("@/lib/launch-readiness").Attestation[]>(
+          context.supabase,
+          "admin_launch_attest_overview",
+        ),
+        callRpc<{ job: string; age_minutes: number | null }[]>(
+          context.supabase,
+          "admin_ops_job_ages",
+        ),
+        callRpc<{ without_mfa: number; grace_end: string; countries: string[] }>(
+          context.supabase,
+          "admin_staff_mfa_readiness",
+        ),
+      ]);
+    // brand.json directly: brand.ts pulls the locale runtime into this server function
+    const { owner } = (await import("@/config/brand.json")).default;
     const { COMMS_ENV_ROWS, CRON_SECRET_NAME, ERROR_REPORTER_NAMES, HEARTBEAT_NAMES } =
       await import("@/lib/launch-readiness");
     const opsSet = registry.secretReadiness([
@@ -120,6 +127,18 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
         attestations: attest.ok ? (attest.data ?? []) : null,
         opsEnv: Object.fromEntries(opsSet.map((r) => [r.name, r.set])),
         jobAges: jobs.ok ? (jobs.data ?? []) : null,
+        staffMfa:
+          mfa.ok && mfa.data
+            ? {
+                without_mfa: Number(mfa.data.without_mfa) || 0,
+                grace_end: String(mfa.data.grace_end),
+                countries: mfa.data.countries ?? [],
+              }
+            : null,
+        privacyContact: {
+          contact: owner.privacyContact.trim() !== "",
+          postal: owner.postalAddress.trim() !== "",
+        },
       }),
     };
   });

@@ -30,7 +30,7 @@ BEGIN
   IF _p.status <> 'paid' OR _p.refunded_amount <> 20 OR _r->>'outcome' <> 'partial' THEN
     RAISE EXCEPTION 'FAIL — الردّ الجزئيّ: % %', _p.status, _r;
   END IF;
-  IF (SELECT status FROM public.money_issues WHERE provider_payment_id = 'ord_c8_1') <> 'open' THEN
+  IF (SELECT status FROM public.money_issues WHERE provider_payment_id = 'ord_c8_1' AND kind = 'currency_mismatch') <> 'open' THEN
     RAISE EXCEPTION 'FAIL — الردّ الجزئيّ أغلق بند المال';
   END IF;
   IF (SELECT status FROM public.sponsorships WHERE id = _sp) <> 'active' THEN
@@ -45,7 +45,7 @@ BEGIN
   IF _p.status <> 'refunded' OR _p.refunded_amount <> 60 THEN
     RAISE EXCEPTION 'FAIL — الردّ المكمِّل لم يجعلها مردودة: %', _p.status;
   END IF;
-  IF (SELECT status FROM public.money_issues WHERE provider_payment_id = 'ord_c8_1') <> 'resolved' THEN
+  IF (SELECT status FROM public.money_issues WHERE provider_payment_id = 'ord_c8_1' AND kind = 'currency_mismatch') <> 'resolved' THEN
     RAISE EXCEPTION 'FAIL — الردّ الكامل لم يُغلق البند';
   END IF;
   RAISE NOTICE 'PASS — اكتمال الردّ وحده يجعل الدفعة مردودة ويُغلق البند';

@@ -20,7 +20,17 @@ export function siteOriginOf(configured: string | null | undefined, requestUrl?:
   return cleanOrigin(configured) ?? cleanOrigin(requestUrl) ?? "";
 }
 
-/** Server: PUBLIC_BASE_URL, else the request origin. Browser: its own origin. */
+/**
+ * The origin the server rendered into the page's canonical link, so client navigation keeps
+ * the same origin as SSR (PUBLIC_BASE_URL) on preview or alternate hosts.
+ */
+let renderedOrigin: string | null | undefined;
+export function originFromDocument(doc: Pick<Document, "querySelector">, fallback: string): string {
+  const href = doc.querySelector('link[rel="canonical"]')?.getAttribute("href") ?? null;
+  return cleanOrigin(href) ?? fallback;
+}
+
+/** Server: PUBLIC_BASE_URL, else the request origin. Browser: the SSR origin, else its own. */
 export const readSiteOrigin = createIsomorphicFn()
   .server(async () => {
     const [{ appBaseUrl }, { getRequest }] = await Promise.all([
@@ -35,7 +45,34 @@ export const readSiteOrigin = createIsomorphicFn()
     }
     return siteOriginOf(configured, getRequest().url);
   })
-  .client(async () => window.location.origin);
+  .client(async () => {
+    if (renderedOrigin === undefined) {
+      renderedOrigin = originFromDocument(document, window.location.origin);
+    }
+    return renderedOrigin ?? window.location.origin;
+  });
+
+/**
+ * Routes that set `robots: noindex` (locked by site-meta.test.ts against src/routes): they get
+ * no canonical and no hreflang alternates, and neither does a 404.
+ */
+const NOINDEX_ROUTES = new Set([
+  "/auth",
+  "/sso",
+  "/unsubscribe",
+  "/claim",
+  "/support_/thanks",
+  "/vision/receipt/$id",
+]);
+export function isNoindexRoute(routeId: string): boolean {
+  return (
+    NOINDEX_ROUTES.has(routeId) ||
+    routeId === "/try" ||
+    routeId.startsWith("/try/") ||
+    routeId === "/_authenticated" ||
+    routeId.startsWith("/_authenticated/")
+  );
+}
 
 /** The page URL for a locale: Arabic is the plain path, other locales add `?lang=`. */
 export function localizedUrl(origin: string, pathname: string, locale: string): string {
@@ -43,10 +80,24 @@ export function localizedUrl(origin: string, pathname: string, locale: string): 
   return locale === "ar" ? `${origin}${path}` : `${origin}${path}?lang=${locale}`;
 }
 
-/** canonical, og:url, og:image, twitter:image and hreflang alternates for one page. */
-export function pageUrlTags(origin: string, pathname: string, locale: string) {
+/**
+ * canonical, og:url, og:image, twitter:image and hreflang alternates for one page. A page that
+ * is not indexable (404 or noindex) keeps only the share image.
+ */
+export function pageUrlTags(origin: string, pathname: string, locale: string, indexable = true) {
   const canonical = localizedUrl(origin, pathname, locale);
   const image = `${origin}${OG_IMAGE_PATH}`;
+  if (!indexable) {
+    return {
+      meta: [
+        { property: "og:image", content: image },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { name: "twitter:image", content: image },
+      ],
+      links: [] as { rel: string; href: string; hrefLang?: string }[],
+    };
+  }
   return {
     meta: [
       { property: "og:url", content: canonical },

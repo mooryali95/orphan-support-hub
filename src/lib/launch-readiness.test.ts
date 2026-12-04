@@ -93,6 +93,8 @@ const ready: LaunchInput = {
     { job: "retention", age_minutes: 600 },
   ],
   today: "2026-12-04",
+  staffMfa: { without_mfa: 0, grace_end: "2027-01-31", countries: [] },
+  privacyContact: { contact: true, postal: true },
 };
 
 const byId = (input: LaunchInput) =>
@@ -185,6 +187,23 @@ describe("launchReadiness", () => {
       "focus_recurring",
       "fx_rates",
     ]);
+  });
+
+  it("names country team members without a second factor before the grace end", () => {
+    const r = byId({
+      ...ready,
+      staffMfa: { without_mfa: 2, grace_end: "2027-01-31", countries: ["SN"] },
+    }).staff_mfa;
+    expect(r.status).toBe("missing");
+    expect(r.items).toEqual(["without_mfa=2", "grace_end=2027-01-31", "SN"]);
+    expect(r.step).toBe(24);
+    expect(byId({ ...ready, staffMfa: null }).staff_mfa.status).toBe("unknown");
+  });
+
+  it("needs the privacy contact and the controller's postal address", () => {
+    const r = byId({ ...ready, privacyContact: { contact: true, postal: false } }).privacy_contact;
+    expect(r.status).toBe("missing");
+    expect(r.items).toEqual(["owner.postalAddress"]);
   });
 
   it("maps every row to a numbered step that exists in the runbook", () => {

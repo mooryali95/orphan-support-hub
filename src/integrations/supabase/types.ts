@@ -4167,6 +4167,7 @@ export type Database = {
         Args: {
           _amount?: number | null
           _checkout_id: string
+          _event_id?: string | null
           _payment_ref: string
           _provider: string
           _sponsorship: string
