@@ -1344,3 +1344,48 @@ html.try-present {
     display: none !important;
   }
 }
+
+/*
+ * حركةٌ دقيقة بغاية (لا زينة): دخول ورقة الدعم، وظهور علامة «جديد» في «أثري»،
+ * وضغطة الشرائح. CSS فقط، 160–240ms، تحويلٌ وشفافية لا غير. على الهاتف يبقى
+ * الدخول تلاشياً بلا إزاحة، وتقليل الحركة يلغيها كلّها.
+ */
+@keyframes ui-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--ui-enter-y, 0));
+  }
+}
+.ui-enter {
+  animation: ui-enter var(--duration-base) var(--ease-out) both;
+}
+.ui-fresh {
+  animation: ui-enter var(--duration-base) var(--ease-out) var(--duration-fast) both;
+}
+@media (min-width: 640px) {
+  .ui-enter,
+  .ui-fresh {
+    --ui-enter-y: 4px;
+  }
+}
+.ui-press {
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+.ui-press:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-enter,
+  .ui-fresh {
+    animation: none;
+  }
+  .ui-press,
+  .ui-press:active {
+    transition: none;
+    transform: none;
+  }
+}

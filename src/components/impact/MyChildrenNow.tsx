@@ -782,7 +782,7 @@ export function MyChildrenNow({
               <span
                 data-fresh
                 title={c.freshHint}
-                className="inline-flex items-center gap-1 rounded-full border border-shore-thrive/40 px-2 text-caption font-semibold text-foreground"
+                className="ui-fresh inline-flex items-center gap-1 rounded-full border border-shore-thrive/40 px-2 text-caption font-semibold text-foreground"
               >
                 <Check
                   className="size-3 shrink-0 text-shore-thrive"

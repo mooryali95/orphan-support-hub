@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7351,
+ "count": 7357,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -693,6 +693,13 @@
    "hash": "8b29dbb7f872",
    "file": "src/components/SiteFooter.tsx"
   },
+  "components/SiteFooter.nav": {
+   "en": "Footer links",
+   "ar": "روابط التذييل",
+   "kind": "text",
+   "hash": "656764240147",
+   "file": "src/components/SiteFooter.tsx"
+  },
   "components/SiteFooter.orgs": {
    "en": "Offices and field partners",
    "ar": "مكاتب الندوة وشركاؤها الميدانيون",
@@ -714,11 +721,32 @@
    "hash": "b67fa0969046",
    "file": "src/components/SiteFooter.tsx"
   },
+  "components/SiteFooter.prefs": {
+   "en": "Language and appearance",
+   "ar": "اللغة والمظهر",
+   "kind": "text",
+   "hash": "40a71f02bf04",
+   "file": "src/components/SiteFooter.tsx"
+  },
   "components/SiteFooter.privacy": {
    "en": "Privacy policy",
    "ar": "سياسة الخصوصية",
    "kind": "text",
    "hash": "20b714e39c50",
+   "file": "src/components/SiteFooter.tsx"
+  },
+  "components/SiteFooter.reach": {
+   "en": "Contact",
+   "ar": "تواصل",
+   "kind": "text",
+   "hash": "049d770c2f90",
+   "file": "src/components/SiteFooter.tsx"
+  },
+  "components/SiteFooter.reachText": {
+   "en": "A question about a sponsorship, a payment or a file? The team reads every message sent through the contact form.",
+   "ar": "سؤالٌ عن كفالة أو دفعة أو ملفّ؟ يصل الفريقَ عبر نموذج التواصل.",
+   "kind": "text",
+   "hash": "aa80c253d587",
    "file": "src/components/SiteFooter.tsx"
   },
   "components/SiteFooter.rights": {
@@ -749,6 +777,13 @@
    "hash": "81bb0b6bce39",
    "file": "src/components/SiteFooter.tsx"
   },
+  "components/SiteFooter.supportGroup": {
+   "en": "Support",
+   "ar": "الدعم",
+   "kind": "text",
+   "hash": "ba3aaee9dae2",
+   "file": "src/components/SiteFooter.tsx"
+  },
   "components/SiteFooter.terms": {
    "en": "Terms of use",
    "ar": "شروط الاستخدام",
@@ -768,6 +803,13 @@
    "ar": "الشفافية",
    "kind": "text",
    "hash": "895b92cfad4a",
+   "file": "src/components/SiteFooter.tsx"
+  },
+  "components/SiteFooter.trust": {
+   "en": "Trust and privacy",
+   "ar": "الثقة والخصوصية",
+   "kind": "text",
+   "hash": "0b8ad3848628",
    "file": "src/components/SiteFooter.tsx"
   },
   "components/SiteHeader.home": {
