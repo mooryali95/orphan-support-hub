@@ -115,7 +115,7 @@ function Journey({ journey }: { journey: QualificationJourney }) {
   const done = steps.filter((s) => s.done).length;
   return (
     <>
-      <p className="mt-4 text-sm leading-6">
+      <p className="mt-4 text-small leading-6">
         <b>{journey.program}</b>
         {journey.trait && (
           <span className="text-muted-foreground"> · {c.target(journey.trait)}</span>
@@ -127,11 +127,11 @@ function Journey({ journey }: { journey: QualificationJourney }) {
           steps={steps.map((s) => ({ label: c.steps[s.key], done: s.done, current: s.current }))}
         />
       </div>
-      <p aria-live="polite" className="mt-3 text-sm leading-6">
+      <p aria-live="polite" className="mt-3 text-small leading-6">
         {open ? c.state[open.key] : c.complete}
       </p>
       <div className="mt-4">
-        <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+        <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-small">
           <span className="font-bold">{c.sessionsLabel}</span>
           <span className="tabular-nums text-muted-foreground">
             {c.sessions(journey.sessionsHeld, journey.sessionsPlanned)}
@@ -154,7 +154,7 @@ function Journey({ journey }: { journey: QualificationJourney }) {
           ))}
         </div>
       </div>
-      <p className="mt-4 flex items-start gap-2 text-xs leading-6 text-muted-foreground">
+      <p className="mt-4 flex items-start gap-2 text-caption leading-6 text-muted-foreground">
         <Lock className="mt-1 size-3.5 shrink-0" aria-hidden="true" />
         {c.privacy}
       </p>
@@ -212,7 +212,7 @@ function Area({ area, label }: { area: AreaDevelopment; label: string }) {
       <h4 className="mt-6 font-bold">{c.traitsTitle}</h4>
       {area.traits ? (
         <>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">{c.traitsLead}</p>
+          <p className="mt-1 text-small leading-6 text-muted-foreground">{c.traitsLead}</p>
           <ul className="mt-2">
             {area.traits.map((t) => {
               const before = Math.round(t.before);
@@ -222,12 +222,12 @@ function Area({ area, label }: { area: AreaDevelopment; label: string }) {
                 <li key={t.key} className="border-t border-border py-3 first:border-t-0">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <p className="font-bold">{t.label}</p>
-                    <p className="flex items-baseline gap-2 whitespace-nowrap text-sm text-muted-foreground">
-                      <b dir="ltr" className="font-display text-lg tabular-nums text-foreground">
+                    <p className="flex items-baseline gap-2 whitespace-nowrap text-small text-muted-foreground">
+                      <b dir="ltr" className="text-title tabular-nums text-foreground">
                         {before}
                       </b>
                       <span aria-hidden="true" className="h-px w-5 self-center bg-bridge" />
-                      <b dir="ltr" className="font-display text-xl tabular-nums text-primary">
+                      <b dir="ltr" className="text-title tabular-nums text-primary">
                         {latest}
                       </b>
                       {delta > 0 ? (
@@ -235,7 +235,7 @@ function Area({ area, label }: { area: AreaDevelopment; label: string }) {
                           +{delta}
                         </span>
                       ) : (
-                        <span className="text-xs">{c.noChange}</span>
+                        <span className="text-caption">{c.noChange}</span>
                       )}
                     </p>
                   </div>
@@ -254,7 +254,7 @@ function Area({ area, label }: { area: AreaDevelopment; label: string }) {
               );
             })}
           </ul>
-          <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
+          <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border pt-3 text-caption text-muted-foreground">
             {[
               ["bg-bridge", c.legend[0]],
               ["bg-primary", c.legend[1]],
@@ -267,12 +267,12 @@ function Area({ area, label }: { area: AreaDevelopment; label: string }) {
           </p>
         </>
       ) : (
-        <p className="mt-2 flex items-start gap-2 rounded-xl border border-dashed border-bridge/50 p-4 text-sm leading-7 text-muted-foreground">
+        <p className="mt-2 flex items-start gap-2 rounded-xl border border-dashed border-bridge/50 p-4 text-small leading-7 text-muted-foreground">
           <Lock className="mt-1.5 size-3.5 shrink-0" aria-hidden="true" />
           {c.traitsHidden(IMPACT_COHORT_MIN)}
         </p>
       )}
-      <p className="mt-3 text-xs leading-6 text-muted-foreground">{c.shareNote}</p>
+      <p className="mt-3 text-caption leading-6 text-muted-foreground">{c.shareNote}</p>
     </>
   );
 }
@@ -303,25 +303,26 @@ export function QualificationImpactView({
       className={cn("rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-7", className)}
     >
       <div className="flex flex-wrap items-center gap-3">
-        <h3 id="qualification-impact" className="font-display text-2xl font-bold">
+        <h3 id="qualification-impact" className="text-h3 font-bold">
           {c.title}
         </h3>
         {sample && <SampleBadge />}
         <Link
           to="/traits"
-          className="ms-auto inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline"
+          className="ms-auto inline-flex min-h-11 items-center gap-1.5 text-small font-bold text-primary underline-offset-4 hover:underline"
         >
           {c.model}
           <ArrowLeft className="size-4 ltr:-scale-x-100" aria-hidden="true" />
         </Link>
       </div>
-      <p className="mt-1 max-w-2xl text-sm leading-7 text-muted-foreground">{c.lead}</p>
+      <p className="mt-1 max-w-2xl text-small leading-7 text-muted-foreground">{c.lead}</p>
       {children}
       <ul className="mt-3">
         {items.map((item, i) => (
           <li
             key={item.id}
-            className="mo-rise border-t border-border py-5 last:pb-0"
+            id={`pledge-${item.id}`}
+            className="mo-rise scroll-mt-24 border-t border-border py-5 last:pb-0"
             style={{ ["--i" as string]: i }}
           >
             <PledgeHead item={item} />

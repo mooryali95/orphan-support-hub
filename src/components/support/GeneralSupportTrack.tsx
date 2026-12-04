@@ -24,9 +24,12 @@ const COPY = defineCopy("components/support/GeneralSupportTrack", {
  */
 export function GeneralSupportTrack({
   hasPledges,
+  showImpact = true,
   className,
 }: {
   hasPledges: boolean;
+  /** false when «أثري» already shows the pledges' impact in its first section and record */
+  showImpact?: boolean;
   className?: string;
 }) {
   const c = useCopy(COPY);
@@ -58,7 +61,7 @@ export function GeneralSupportTrack({
       {hasPledges && (
         <div className="mt-6">
           <MyPledges />
-          <MyPledgeImpact />
+          {showImpact && <MyPledgeImpact />}
         </div>
       )}
     </section>

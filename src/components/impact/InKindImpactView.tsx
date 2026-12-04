@@ -102,9 +102,7 @@ function Pledge({ item }: { item: InKindImpact }) {
               key={r.id}
               className="grid gap-x-6 gap-y-3 border-b border-border py-4 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]"
             >
-              <p className="font-display text-lg font-bold leading-tight">
-                {monthLabel(r.month, locale)}
-              </p>
+              <p className="text-title font-bold leading-tight">{monthLabel(r.month, locale)}</p>
               <div className="min-w-0">
                 <StepChain
                   label={c.chain(reached)}
@@ -114,7 +112,7 @@ function Pledge({ item }: { item: InKindImpact }) {
                     current: reached === n,
                   }))}
                 />
-                <p className="mt-3 text-sm leading-6">
+                <p className="mt-3 text-small leading-6">
                   {reached === 3
                     ? wide
                       ? c.deliveredIn(item.label)
@@ -124,7 +122,7 @@ function Pledge({ item }: { item: InKindImpact }) {
                       : c.recorded}
                 </p>
                 {r.ref && (
-                  <p className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+                  <p className="mt-1 flex flex-wrap gap-x-2 text-caption text-muted-foreground">
                     <span>{c.ref}</span>
                     <span dir="ltr" className="tabular-nums">
                       {r.ref}
@@ -141,12 +139,12 @@ function Pledge({ item }: { item: InKindImpact }) {
           type="button"
           aria-expanded={all}
           onClick={() => setAll((v) => !v)}
-          className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
+          className="mt-1 inline-flex min-h-11 items-center text-small font-bold text-primary underline-offset-4 hover:underline"
         >
           {all ? c.showLess : c.showAll(hidden)}
         </button>
       )}
-      {wide && <p className="mt-2 text-xs leading-6 text-muted-foreground">{c.reachNote}</p>}
+      {wide && <p className="mt-2 text-caption leading-6 text-muted-foreground">{c.reachNote}</p>}
     </>
   );
 }
@@ -177,18 +175,19 @@ export function InKindImpactView({
       className={cn("rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-7", className)}
     >
       <div className="flex flex-wrap items-center gap-3">
-        <h3 id="in-kind-impact" className="font-display text-2xl font-bold">
+        <h3 id="in-kind-impact" className="text-h3 font-bold">
           {c.title}
         </h3>
         {sample && <SampleBadge />}
       </div>
-      <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">{c.lead}</p>
+      <p className="mt-2 max-w-2xl text-small leading-7 text-muted-foreground">{c.lead}</p>
       {children}
       <ul className="mt-3">
         {items.map((item, i) => (
           <li
             key={item.id}
-            className="mo-rise border-t border-border py-5 last:pb-0"
+            id={`pledge-${item.id}`}
+            className="mo-rise scroll-mt-24 border-t border-border py-5 last:pb-0"
             style={{ ["--i" as string]: i }}
           >
             <Pledge item={item} />

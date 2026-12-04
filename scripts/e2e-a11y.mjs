@@ -48,6 +48,8 @@ const VISITS = [
       ...new Set([
         ...PAGES,
         ...TRIAL,
+        // «أثري» التجربة بأنواع العطاء الثلاثة ومرشّح سجلّ الأثر (لا لقطة مرئية لها)
+        ...(TRIAL.length ? ["/try/impact"] : []),
         ...ONE_H1_PAGES.filter((p) => !p.startsWith("/try") || TRIAL.length),
       ]),
     ],

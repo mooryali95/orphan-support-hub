@@ -31,7 +31,7 @@ import {
   type SupportKind,
   type TraitMovement,
 } from "@/lib/support-impact";
-import { localTryChild, TRY_EVENT, tryChild, type TryGift } from "@/lib/try-demo";
+import { localTryChild, TRY_CURRENCY, TRY_EVENT, tryChild, type TryGift } from "@/lib/try-demo";
 import {
   placeChildren,
   TRY_PLACES,
@@ -514,4 +514,36 @@ export function tryPlaceStates(
       regions,
     };
   });
+}
+
+const PLEDGES_SEEDED = "try-support:seeded:v1";
+const PLEDGE_SEED_DAYS = 120;
+
+/**
+ * a first visit to «أثري» with no pledge opens on one sample qualification pledge (a child) and
+ * one sample in-kind pledge (a region), so the three kinds of giving all show. Sample only: DEMO-
+ * ids, the trial's fictional catalogue, and never seeded again once cleared or replaced.
+ */
+export function seedSamplePledges(store: Store | null = safe(), now: Date = new Date()): boolean {
+  try {
+    if (!store || store.getItem(PLEDGES_SEEDED) || loadPledges(store).length > 0) return false;
+    const place = TRY_PLACES[0];
+    const region = place?.regions[0];
+    const child = place && region ? tryChildIn(place.co, region.hall) : undefined;
+    if (!place || !region || !child) return false;
+    const at = new Date(now.getTime() - PLEDGE_SEED_DAYS * 86_400_000).toISOString();
+    const seeds = [
+      { id: "DEMO-PLG-SAMPLE-Q", kind: "qualification", scope: "orphan", target: child.id },
+      { id: "DEMO-PLG-SAMPLE-K", kind: "in_kind", scope: "region", target: region.id },
+    ].flatMap((x) => {
+      const p = clean({ ...x, co: place.co, amount: 25, currency: TRY_CURRENCY, at });
+      return p ? [p] : [];
+    });
+    if (seeds.length === 0) return false;
+    store.setItem(KEY, JSON.stringify(seeds));
+    store.setItem(PLEDGES_SEEDED, "1");
+    return true;
+  } catch {
+    return false;
+  }
 }

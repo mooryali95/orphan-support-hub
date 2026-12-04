@@ -5,6 +5,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 import { GeneralSupportTrack } from "@/components/support/GeneralSupportTrack";
+import { useMyPledgeImpact } from "@/components/support/MyPledgeImpact";
+import { SupportKindCards } from "@/components/impact/SupportKindCards";
+import { kindSummary } from "@/lib/impact-record";
 import { getMyPledges } from "@/lib/support.functions";
 import { trialSlots } from "@/lib/trial-slots";
 import { MyJourney } from "@/components/support/MyJourney";
@@ -193,6 +196,9 @@ function DashboardPage() {
   const others = sponsorships.filter((s) => s.status !== "pending_payment");
   const ready = !isLoading && !listFailed;
   const impact = myImpact(sponsorships);
+  /* qualification and in-kind pledges join the first section, the summary and the record */
+  const support = useMyPledgeImpact();
+  const kinds = kindSummary({ sponsored: 0, ...support });
   const year = new Date().getUTCFullYear();
 
   return (
@@ -233,6 +239,7 @@ function DashboardPage() {
       {ready && others.length > 0 && (
         <ImpactStatement
           list={others}
+          kinds={kinds}
           className="mb-10"
           statementLink={({ className, children }) => (
             <Link to="/statements/$year" params={{ year: String(year) }} className={className}>
@@ -301,7 +308,16 @@ function DashboardPage() {
         ) : others.length === 0 ? (
           <NoSponsorships pendingOnly={pending.length > 0} />
         ) : (
-          <MyChildrenNow list={others} className="mt-0" />
+          <MyChildrenNow
+            list={others}
+            className="mt-0"
+            support={support}
+            kindCards={
+              support.qualification.length + support.inKind.length > 0 ? (
+                <SupportKindCards qualification={support.qualification} inKind={support.inKind} />
+              ) : undefined
+            }
+          />
         )}
       </div>
 
@@ -325,7 +341,9 @@ function DashboardPage() {
       )}
 
       {/* الدعم العام: بابا التأهيل والعيني، وتعهّداته تحتهما */}
-      {ready && <GeneralSupportTrack hasPledges={pledgeCount > 0} />}
+      {ready && (
+        <GeneralSupportTrack hasPledges={pledgeCount > 0} showImpact={others.length === 0} />
+      )}
 
       {/* 4. الفعل: شريطٌ ختاميٌّ واحد، وأدوات «المزيد» روابط ثانوية فيه */}
       <NextStepBar

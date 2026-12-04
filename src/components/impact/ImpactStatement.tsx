@@ -8,6 +8,7 @@ import { useNow } from "@/hooks/useHydrated";
 import { formatMoney } from "@/lib/format";
 import { evidenceFromLedger, evidenceTotals } from "@/lib/impact-evidence";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
+import type { KindSummaryPart } from "@/lib/impact-record";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
 
 const COPY = defineCopy("components/impact/ImpactStatement", {
@@ -38,6 +39,39 @@ const COPY = defineCopy("components/impact/ImpactStatement", {
       "ar",
     ),
     noneDelivered: "لم يصل شهرٌ بمستند بعد",
+    programmes: pluralOf(
+      {
+        one: "برنامج تأهيل",
+        two: "برنامجا تأهيل",
+        few: "{0} برامج تأهيل",
+        many: "{0} برنامج تأهيل",
+        other: "{0} برنامج تأهيل",
+      },
+      0,
+      "ar",
+    ),
+    deliveries: pluralOf(
+      {
+        one: "تسليمٌ عينيّ واحد",
+        two: "تسليمان عينيّان",
+        few: "{0} تسليمات عينية",
+        many: "{0} تسليمًا عينيًّا",
+        other: "{0} تسليم عيني",
+      },
+      0,
+      "ar",
+    ),
+    inKindPledges: pluralOf(
+      {
+        one: "تعهّدٌ عينيّ قيد التجهيز",
+        two: "تعهّدان عينيّان قيد التجهيز",
+        few: "{0} تعهّدات عينية قيد التجهيز",
+        many: "{0} تعهّدًا عينيًّا قيد التجهيز",
+        other: "{0} تعهّد عيني قيد التجهيز",
+      },
+      0,
+      "ar",
+    ),
     figures: "أرقام أثرك من السجلّ",
     tileDelivered: "أشهر وصلت بمستند",
     tileGiven: "مجموع عطائك، كلّ عملة وحدها",
@@ -58,6 +92,15 @@ const COPY = defineCopy("components/impact/ImpactStatement", {
       other: "{0} months delivered with a document",
     }),
     noneDelivered: "no month delivered with a document yet",
+    programmes: pluralOf({
+      one: "one qualification programme",
+      other: "{0} qualification programmes",
+    }),
+    deliveries: pluralOf({ one: "one in-kind delivery", other: "{0} in-kind deliveries" }),
+    inKindPledges: pluralOf({
+      one: "one in-kind pledge in preparation",
+      other: "{0} in-kind pledges in preparation",
+    }),
     figures: "Your figures from the record",
     tileDelivered: "Months delivered with a document",
     tileGiven: "Your total giving, each currency on its own",
@@ -84,8 +127,11 @@ export function ImpactStatement({
   banner,
   sample = false,
   statementLink,
+  kinds,
   className,
 }: {
+  /** the donor's other kinds of giving, named after the children (`kindSummary`); never summed */
+  kinds?: KindSummaryPart[];
   list: MySponsorship[];
   /** the page's h1 when the page has no shell heading of its own (the trial) */
   title?: string;
@@ -120,6 +166,15 @@ export function ImpactStatement({
     since ? c.since(monthLabel(since, locale)) : null,
     c.children(inCare),
     loading ? null : totals.delivered === 0 ? c.noneDelivered : c.delivered(totals.delivered),
+    ...(kinds ?? []).map((k) =>
+      k.kind === "qualification"
+        ? c.programmes(k.n)
+        : k.kind === "in_kind"
+          ? k.unit === "delivery"
+            ? c.deliveries(k.n)
+            : c.inKindPledges(k.n)
+          : null,
+    ),
   ].filter(Boolean);
   const given =
     totals.given.length === 0

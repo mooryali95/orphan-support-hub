@@ -1,5 +1,6 @@
 import { Check, FileText } from "lucide-react";
 
+import { displayCode, isDemoCode } from "@/lib/demo-label";
 import { formatDate, formatMoney } from "@/lib/format";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import type { PledgeCard, SupportScope } from "@/lib/support-impact";
@@ -52,7 +53,7 @@ export function SampleBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "rounded-full bg-bridge/10 px-3 py-1 text-xs font-bold text-bridge-ink",
+        "rounded-full bg-bridge/10 px-3 py-1 text-caption font-bold text-bridge-ink",
         className,
       )}
     >
@@ -72,22 +73,25 @@ export function PledgeHead({ item }: { item: PledgeCard }) {
     <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="text-lg font-bold">{item.label}</span>
-          <span className="rounded-full border border-bridge/60 px-2.5 py-0.5 text-xs font-bold text-bridge-ink">
+          <span className="text-title font-bold">{item.label}</span>
+          <span className="rounded-full border border-bridge/60 px-2.5 py-0.5 text-caption font-bold text-bridge-ink">
             {c.scopes[item.scope]}
           </span>
         </p>
-        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
+        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-small text-muted-foreground">
           {item.place && <span>{item.place}</span>}
-          {item.code && (
-            <span dir="ltr" className="tabular-nums">
-              {item.code}
-            </span>
-          )}
+          {item.code &&
+            (isDemoCode(item.code) ? (
+              <span>{displayCode(item.code, locale)}</span>
+            ) : (
+              <span dir="ltr" className="tabular-nums">
+                {item.code}
+              </span>
+            ))}
         </p>
       </div>
-      <p className="text-sm leading-6 text-muted-foreground sm:text-end">
-        <b className="block font-display text-xl tabular-nums text-foreground">
+      <p className="text-small leading-6 text-muted-foreground sm:text-end">
+        <b className="block text-title tabular-nums text-foreground">
           {c.monthly(formatMoney(item.amount, item.currency, locale))}
         </b>
         {c.since(formatDate(item.at, locale))} ·{" "}
@@ -206,17 +210,17 @@ export function ImpactFigure({
 }) {
   return (
     <div className={cn("min-w-0 py-4", className)}>
-      <dt className="text-xs font-bold text-muted-foreground">{label}</dt>
+      <dt className="text-caption font-bold text-muted-foreground">{label}</dt>
       <dd className="mt-1">
         <span
           className={cn(
-            "block font-display text-3xl font-bold tabular-nums leading-tight",
+            "block text-h2 font-bold tabular-nums leading-tight",
             strong ? "text-primary" : "text-foreground",
           )}
         >
           {value}
         </span>
-        <span className="mt-0.5 block text-xs text-muted-foreground">{unit}</span>
+        <span className="mt-0.5 block text-caption text-muted-foreground">{unit}</span>
       </dd>
     </div>
   );
