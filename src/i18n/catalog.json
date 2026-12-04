@@ -20103,10 +20103,10 @@
    "file": "src/components/impact/ImpactStatement.tsx"
   },
   "components/impact/ImpactStatement.sample": {
-   "en": "Sample figure",
-   "ar": "رقم نموذجي",
+   "en": "Sample figures from the demo",
+   "ar": "أرقام نموذجية من التجربة",
    "kind": "text",
-   "hash": "e3d85c0f1cd4",
+   "hash": "1f6b9ecbdea9",
    "file": "src/components/impact/ImpactStatement.tsx"
   },
   "components/impact/ImpactStatement.since": {

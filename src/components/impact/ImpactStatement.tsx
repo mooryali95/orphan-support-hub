@@ -77,7 +77,7 @@ const COPY = defineCopy("components/impact/ImpactStatement", {
     tileGiven: "مجموع عطائك، كلّ عملة وحدها",
     tileChildren: "أطفال في رعايتك",
     noGiven: "لا دفعة مؤكّدة بعد",
-    sample: "رقم نموذجي",
+    sample: "أرقام نموذجية من التجربة",
     openRecord: "افتح سجلّ الأثر",
     openStatement: "افتح كشف السنة",
     openChildren: "إلى أطفالك",
@@ -106,7 +106,7 @@ const COPY = defineCopy("components/impact/ImpactStatement", {
     tileGiven: "Your total giving, each currency on its own",
     tileChildren: "Children in your care",
     noGiven: "No confirmed payment yet",
-    sample: "Sample figure",
+    sample: "Sample figures from the demo",
     openRecord: "Open the impact record",
     openStatement: "Open the year statement",
     openChildren: "To your children",
@@ -180,25 +180,29 @@ export function ImpactStatement({
     totals.given.length === 0
       ? c.noGiven
       : totals.given.map((t) => formatMoney(t.amount, t.currency, locale)).join(" · ");
-  const hint = sample ? c.sample : undefined;
-  // one figure size and one label structure on every tile; on phones the three sit in one row
+  // one statement band: three figures on one card, parted by hairlines, one number size and
+  // one label structure on every cell; on phones the three still sit in one row
   const tile =
-    "h-full p-3 sm:p-5 [&>p:first-child]:text-h3 sm:[&>p:first-child]:text-h2 [&>p:nth-child(2)]:text-caption sm:[&>p:nth-child(2)]:text-small";
+    "h-full rounded-none border-0 bg-transparent p-3 sm:px-6 sm:py-5 [&>p:first-child]:text-title sm:[&>p:first-child]:text-h2 [&>p:nth-child(2)]:text-caption sm:[&>p:nth-child(2)]:text-small";
   const tileLink =
-    "block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+    "block h-full hover:bg-secondary/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
   return (
     <div className={className}>
       <header className="reveal" data-statement-head>
-        <p className="text-small font-semibold text-muted-foreground">
+        <p className="text-caption font-semibold text-bridge-ink">
           {nowMonth ? c.eyebrow(monthLabel(nowMonth, locale)) : c.eyebrowPlain}
         </p>
-        {title && <h1 className="mt-1 text-h1 font-bold text-balance">{title}</h1>}
+        {title && <h1 className="mt-2 text-h1 font-bold text-balance">{title}</h1>}
         {started.length > 0 && (
-          <p className="mt-2 max-w-[60ch] text-body text-muted-foreground text-pretty">
+          <p className="mt-3 max-w-[62ch] text-body text-muted-foreground text-pretty">
             {summary.map((part, i) => (
               <span key={i}>
-                {i > 0 && <span aria-hidden="true"> · </span>}
+                {i > 0 && (
+                  <span aria-hidden="true" className="text-muted-foreground/50">
+                    {" · "}
+                  </span>
+                )}
                 <bdi>{part}</bdi>
               </span>
             ))}
@@ -211,44 +215,44 @@ export function ImpactStatement({
       {started.length > 0 && (
         <section
           aria-label={c.figures}
-          className="reveal mt-4 grid grid-cols-3 gap-2 sm:mt-6 sm:gap-4"
+          className="reveal mt-5 sm:mt-6"
           style={{ animationDelay: "60ms" }}
           data-statement-figures
         >
           <h2 className="sr-only">{c.figures}</h2>
-          <a href="#impact-record" className={tileLink}>
-            <span className="sr-only">{c.openRecord}</span>
-            <StatTile
-              label={c.tileDelivered}
-              value={String(totals.delivered)}
-              loading={loading}
-              {...(hint ? { hint } : {})}
-              className={tile}
-            />
-          </a>
-          <a href="#children-now" className={tileLink}>
-            <span className="sr-only">{c.openChildren}</span>
-            <StatTile
-              label={c.tileChildren}
-              value={String(inCare)}
-              tone="muted"
-              {...(hint ? { hint } : {})}
-              className={tile}
-            />
-          </a>
-          {statementLink({
-            className: tileLink,
-            children: (
+          <div className="grid grid-cols-3 divide-x divide-border overflow-hidden rounded-2xl border border-border bg-card">
+            <a href="#impact-record" className={tileLink}>
+              <span className="sr-only">{c.openRecord}</span>
               <StatTile
-                label={c.tileGiven}
-                value={given}
-                tone="gold"
+                label={c.tileDelivered}
+                value={String(totals.delivered)}
                 loading={loading}
-                {...(hint ? { hint } : {})}
                 className={tile}
               />
-            ),
-          })}
+            </a>
+            <a href="#children-now" className={tileLink}>
+              <span className="sr-only">{c.openChildren}</span>
+              <StatTile
+                label={c.tileChildren}
+                value={String(inCare)}
+                tone="muted"
+                className={tile}
+              />
+            </a>
+            {statementLink({
+              className: tileLink,
+              children: (
+                <StatTile
+                  label={c.tileGiven}
+                  value={given}
+                  tone="gold"
+                  loading={loading}
+                  className={tile}
+                />
+              ),
+            })}
+          </div>
+          {sample && <p className="mt-2 text-end text-caption text-muted-foreground">{c.sample}</p>}
         </section>
       )}
     </div>
