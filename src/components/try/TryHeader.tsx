@@ -179,12 +179,16 @@ export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
       ) : (
         text
       )}
-      <ArrowLeft className="ltr:-scale-x-100" aria-hidden="true" />
+      {/* below 420px the arrow would push the word under the menu button: the word alone */}
+      <ArrowLeft
+        className={inRow ? "ltr:-scale-x-100 max-[419px]:hidden" : "ltr:-scale-x-100"}
+        aria-hidden="true"
+      />
     </>
   );
   // في شريط الهاتف الواحد (٤٤ بكسل) الزرّ بارتفاعه كاملاً: هدف الفعل الأساسي ٤٤ بكسل
   const cls = inRow
-    ? "h-11 shrink-0 px-3 text-xs min-w-11 whitespace-nowrap sm:hidden"
+    ? "h-11 shrink-0 px-3 text-xs min-w-11 whitespace-nowrap max-[419px]:px-3.5 sm:hidden"
     : "hidden min-h-11 whitespace-nowrap sm:inline-flex";
   return registered ? (
     <Button asChild size={inRow ? "sm" : "default"} className={cls}>
