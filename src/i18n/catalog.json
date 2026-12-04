@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7346,
+ "count": 7349,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -44762,6 +44762,20 @@
    "hash": "22e0724d15ac",
    "file": "src/routes/support.tsx"
   },
+  "routes/support.pledgedOpen": {
+   "en": "Your support is recorded. Follow it and complete payment from “My portals”.",
+   "ar": "سُجّل دعمك، وتتابعه وتُكمل دفعه من «بواباتي».",
+   "kind": "text",
+   "hash": "1f9e2bfc4968",
+   "file": "src/routes/support.tsx"
+  },
+  "routes/support.pledgedUnknown": {
+   "en": "Your support is recorded. Follow it from “My portals”.",
+   "ar": "سُجّل دعمك، وتتابعه من «بواباتي».",
+   "kind": "text",
+   "hash": "274ccfbcf723",
+   "file": "src/routes/support.tsx"
+  },
   "routes/support.portals": {
    "en": "My portals",
    "ar": "بواباتي",
@@ -45425,6 +45439,13 @@
    "ar": "إلى أثري",
    "kind": "text",
    "hash": "d4ab7b7281ac",
+   "file": "src/routes/support.tsx"
+  },
+  "routes/support.unavailableA": {
+   "en": "The support flow could not load right now. Meanwhile, you can browse the",
+   "ar": "تعذّر تحميل مسار الدعم الآن. يمكنك في الأثناء تصفّح",
+   "kind": "text",
+   "hash": "be2a090bd008",
    "file": "src/routes/support.tsx"
   },
   "routes/today.action.admin": {
