@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7357,
+ "count": 7359,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -733,6 +733,14 @@
    "ar": "سياسة الخصوصية",
    "kind": "text",
    "hash": "20b714e39c50",
+   "file": "src/components/SiteFooter.tsx"
+  },
+  "components/SiteFooter.profile": {
+   "en": "Introductory profile (PDF, {0} KB)",
+   "ar": "الملف التعريفي (PDF، {0} كيلوبايت)",
+   "kind": "template",
+   "params": 1,
+   "hash": "7ed1c4c933a7",
    "file": "src/components/SiteFooter.tsx"
   },
   "components/SiteFooter.reach": {
@@ -41897,6 +41905,14 @@
    "ar": "منصّة الندوة تنظّم العلاقة بين أربعة أطراف داخل مسار واحد موثّق، فلا يصل ملفٌّ إلى الداعم قبل التحقّق منه واعتماده.",
    "kind": "text",
    "hash": "97fe9a0488cb",
+   "file": "src/routes/how-it-works.tsx"
+  },
+  "routes/how-it-works.profile": {
+   "en": "Introductory profile (PDF, {0} KB)",
+   "ar": "الملف التعريفي (PDF، {0} كيلوبايت)",
+   "kind": "template",
+   "params": 1,
+   "hash": "7ed1c4c933a7",
    "file": "src/routes/how-it-works.tsx"
   },
   "routes/how-it-works.stages.0.0": {

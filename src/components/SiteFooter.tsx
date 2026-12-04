@@ -4,6 +4,7 @@ import { InstitutionLockup, OwnerLine } from "@/components/brand/OwnerLockup";
 import { LanguageSwitch } from "@/components/kit/LanguageSwitch";
 import { ThemeSwitch } from "@/components/kit/ThemeSwitch";
 import { brandFor } from "@/config/brand";
+import { PROFILE_PDF_HREF, PROFILE_PDF_KB } from "@/lib/profile-pdf";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 
 const COPY = defineCopy("components/SiteFooter", {
@@ -32,6 +33,7 @@ const COPY = defineCopy("components/SiteFooter", {
     safeguarding: "الإبلاغ عن قلقٍ على طفل",
     contact: "تواصل معنا",
     developers: "للمطوّرين",
+    profile: (kb: number) => `الملف التعريفي (PDF، ${kb} كيلوبايت)`,
     rights: "جميع الحقوق محفوظة",
     hadithNote: null as string | null,
   },
@@ -61,6 +63,7 @@ const COPY = defineCopy("components/SiteFooter", {
     safeguarding: "Report a child protection concern",
     contact: "Contact us",
     developers: "Developers",
+    profile: (kb: number) => `Introductory profile (PDF, ${kb} KB)`,
     rights: "All rights reserved",
     hadithNote:
       "“I and the one who sponsors an orphan will be in Paradise like this,” and he showed this with his index and middle fingers.",
@@ -124,6 +127,15 @@ export function SiteFooter({ hadith = true }: { hadith?: boolean } = {}) {
             <FooterLink to="/organizations">{c.orgs}</FooterLink>
             <FooterLink to="/traits">{c.traits}</FooterLink>
             <FooterLink to="/developers">{c.developers}</FooterLink>
+            <li>
+              <a
+                href={PROFILE_PDF_HREF}
+                download
+                className="inline-flex min-h-11 items-center rounded-md text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+              >
+                {c.profile(PROFILE_PDF_KB)}
+              </a>
+            </li>
           </FooterGroup>
           <FooterGroup title={c.supportGroup}>
             <FooterLink to="/support">{c.support}</FooterLink>
