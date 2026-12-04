@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7260,
+ "count": 7271,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -19794,6 +19794,27 @@
    "hash": "6755612e8a39",
    "file": "src/components/impact/MilestonesCard.tsx"
   },
+  "components/impact/MyChildrenNow.cadence.monthly": {
+   "en": "monthly",
+   "ar": "شهريًّا",
+   "kind": "text",
+   "hash": "fdb92e300975",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.cadence.one_time": {
+   "en": "once",
+   "ar": "مرّةً واحدة",
+   "kind": "text",
+   "hash": "8622b03abae3",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.cadence.partial": {
+   "en": "monthly",
+   "ar": "شهريًّا",
+   "kind": "text",
+   "hash": "fdb92e300975",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
   "components/impact/MyChildrenNow.delivered": {
    "en": "{0}'s support reached them with a delivery document.",
    "ar": "وصلت كفالة {0} إليه بمستند تسليم.",
@@ -19809,11 +19830,32 @@
    "hash": "0716f791982b",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
+  "components/impact/MyChildrenNow.firstVisit": {
+   "en": "This is what is on record so far; new entries are marked on your next visit.",
+   "ar": "هذا ما قُيِّد حتى اليوم، والجديد يُعلَّم في زيارتك القادمة.",
+   "kind": "text",
+   "hash": "7c1b58318bbc",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
   "components/impact/MyChildrenNow.fresh": {
    "en": "New",
    "ar": "جديد",
    "kind": "text",
    "hash": "1efe21ae4a37",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.freshCount.one": {
+   "en": "One new entry since your last visit",
+   "ar": "قيدٌ واحد جديد منذ زيارتك الأخيرة",
+   "kind": "plural",
+   "hash": "1c29424d761c",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.freshCount.other": {
+   "en": "{0} new entries since your last visit",
+   "ar": "{0} قيد جديد منذ زيارتك الأخيرة",
+   "kind": "plural",
+   "hash": "c67c5ce77e93",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.freshHint": {
@@ -19825,9 +19867,9 @@
   },
   "components/impact/MyChildrenNow.full": {
    "en": "Full record",
-   "ar": "السجلّ كاملاً",
+   "ar": "السجلّ الكامل",
    "kind": "text",
-   "hash": "3bd254461adc",
+   "hash": "c37503771ce3",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.issue": {
@@ -19846,10 +19888,10 @@
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.latestTitle": {
-   "en": "Latest on record",
-   "ar": "آخر ما قُيِّد",
+   "en": "Impact record",
+   "ar": "سجلّ الأثر",
    "kind": "text",
-   "hash": "c0e62da152b5",
+   "hash": "c66f8b0ce0e6",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.lead": {
@@ -19880,12 +19922,19 @@
    "hash": "a5684cc1adab",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
+  "components/impact/MyChildrenNow.nothingNew": {
+   "en": "Nothing new since your last visit.",
+   "ar": "لا جديد منذ زيارتك الأخيرة.",
+   "kind": "text",
+   "hash": "87ef4bf20af1",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
   "components/impact/MyChildrenNow.open": {
-   "en": "Open {0}'s journey",
-   "ar": "افتح رحلة {0}",
+   "en": "{0}'s journey",
+   "ar": "رحلة {0}",
    "kind": "template",
    "params": 1,
-   "hash": "f53a2c04a55f",
+   "hash": "86e5968d94b9",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.paid": {
@@ -19903,6 +19952,13 @@
    "hash": "14f4751d8739",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
+  "components/impact/MyChildrenNow.proof": {
+   "en": "Open the proof",
+   "ar": "افتح الدليل",
+   "kind": "text",
+   "hash": "2b13e61d577c",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
   "components/impact/MyChildrenNow.receipt": {
    "en": "Receipt",
    "ar": "إيصال",
@@ -19918,11 +19974,33 @@
    "hash": "521cc366342c",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
+  "components/impact/MyChildrenNow.scheduled": {
+   "en": "Scheduled",
+   "ar": "مجدول",
+   "kind": "text",
+   "hash": "85e4a3d1736d",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.since": {
+   "en": "In your care since {0}",
+   "ar": "في كفالتك منذ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "ed1248b8c895",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
   "components/impact/MyChildrenNow.starting": {
    "en": "Your sponsorship has begun; the first paid month shows here once recorded.",
    "ar": "بدأت كفالتك، وأوّل شهرٍ مدفوع يظهر هنا حين يُقيَّد.",
    "kind": "text",
    "hash": "aea2b2745c16",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.statement": {
+   "en": "Year statement",
+   "ar": "كشف السنة",
+   "kind": "text",
+   "hash": "743a2401c339",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.steps.0": {

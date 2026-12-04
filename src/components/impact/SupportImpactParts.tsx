@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, FileText } from "lucide-react";
 
 import { formatDate, formatMoney } from "@/lib/format";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
@@ -97,17 +97,38 @@ export function PledgeHead({ item }: { item: PledgeCard }) {
   );
 }
 
-export type ChainStep = { label: string; done: boolean; current: boolean };
+export type ChainStep = {
+  label: string;
+  done: boolean;
+  current: boolean;
+  /** short date the stage was recorded on, shown under a done stage («3 نوفمبر») */
+  at?: { iso: string; text: string } | null;
+  /** a document backs this stage (delivery proof) */
+  doc?: boolean;
+};
 
 /**
- * سلسلة محطّات بخطٍّ رفيع، كسلسلة «سجلّ الأثر الموثّق»: المكتملة بلون الهوية وعلامة، والجارية
- * بنقطةٍ شمبانية، والباقية فارغة.
+ * سكّة محطّات بخطٍّ رفيع: المنجزة عقدةٌ مملوءة بعلامة وتاريخها تحتها، والحالية باللون الأساسي
+ * ونصٍّ عريض، والمستقبلية عقدةٌ مفرّغة وكلمة «مجدول». قائمةٌ مرتّبة تقرؤها القارئات، بلا نسبة.
  */
-export function StepChain({ steps, label }: { steps: ChainStep[]; label: string }) {
+export function StepChain({
+  steps,
+  label,
+  status,
+}: {
+  steps: ChainStep[];
+  label: string;
+  /** spoken state words and the future-stage word; omit to keep the bare chain */
+  status?: { done: string; notYet: string; scheduled?: string };
+}) {
   return (
     <ol aria-label={label} className="flex items-start">
       {steps.map((s, n) => (
-        <li key={s.label} className="relative min-w-0 flex-1">
+        <li
+          key={s.label}
+          className="relative min-w-0 flex-1"
+          aria-current={s.current ? "step" : undefined}
+        >
           {n > 0 && (
             <span
               aria-hidden="true"
@@ -124,24 +145,45 @@ export function StepChain({ steps, label }: { steps: ChainStep[]; label: string 
               s.done
                 ? "bg-primary text-primary-foreground"
                 : s.current
-                  ? "border border-bridge bg-card"
+                  ? "border-2 border-primary bg-card"
                   : "border border-border bg-card",
             )}
           >
             {s.done ? (
               <Check className="size-3.5" />
             ) : (
-              s.current && <span className="size-1.5 rounded-full bg-bridge" />
+              s.current && <span className="size-1.5 rounded-full bg-primary" />
             )}
           </span>
           <span
             className={cn(
-              "mt-1.5 block px-1 text-center text-xs leading-5",
-              s.done ? "font-bold text-foreground" : "text-muted-foreground",
+              "mt-1.5 block px-1 text-center text-caption",
+              s.done || s.current ? "font-bold text-foreground" : "text-muted-foreground",
+              s.current && !s.done && "text-primary",
             )}
           >
             {s.label}
+            {status && <span className="sr-only"> ({s.done ? status.done : status.notYet})</span>}
           </span>
+          {s.done && s.at ? (
+            <span className="flex items-center justify-center gap-1 px-1 text-caption text-muted-foreground tabular-nums">
+              <time dateTime={s.at.iso}>
+                <bdi>{s.at.text}</bdi>
+              </time>
+              {s.doc && <FileText className="size-3.5 shrink-0" aria-hidden="true" />}
+            </span>
+          ) : (
+            !s.done &&
+            !s.current &&
+            status?.scheduled && (
+              <span
+                aria-hidden="true"
+                className="block px-1 text-center text-caption text-muted-foreground"
+              >
+                {status.scheduled}
+              </span>
+            )
+          )}
         </li>
       ))}
     </ol>

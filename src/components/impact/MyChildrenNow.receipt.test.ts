@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { codeFont, displayCode } from "@/lib/demo-label";
 
 const src = readFileSync(new URL("./MyChildrenNow.tsx", import.meta.url), "utf8");
+const chain = readFileSync(new URL("./SupportImpactParts.tsx", import.meta.url), "utf8");
 
 describe("MyChildrenNow receipt line", () => {
   it("shows a sample receipt as one reading label, never «إيصال إيصال نموذجي»", () => {
@@ -20,9 +21,18 @@ describe("MyChildrenNow receipt line", () => {
     expect(src).toContain("data-fresh");
   });
 
-  it("builds the month steps as an ordered list with a current step and semantic months", () => {
+  it("builds the month steps on the shared StepChain rail with dates and no percentage", () => {
     expect(src).not.toContain('role="img"');
-    expect(src).toContain('aria-current={k === reached - 1 ? "step" : undefined}');
-    expect(src).toContain("<time dateTime={r.month}");
+    expect(src).toContain("<StepChain");
+    expect(src).toContain("scheduled: c.scheduled");
+    expect(src).not.toMatch(/\}%|%`/);
+    expect(chain).toContain('aria-current={s.current ? "step" : undefined}');
+    expect(chain).toContain("<time dateTime={s.at.iso}>");
+  });
+
+  it("groups «سجلّ الأثر» by month and opens each row's proof", () => {
+    expect(src).toContain("<time dateTime={g.month}>");
+    expect(src).toContain("journeyLink(x.sponsorshipId, demo, r ? x.month : undefined)");
+    expect(src).toContain("<PanelState");
   });
 });
