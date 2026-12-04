@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7359,
+ "count": 7377,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -22596,6 +22596,20 @@
    "hash": "bb0cef8044c3",
    "file": "src/components/mobile/BottomSheet.tsx"
   },
+  "components/mobile/MobileSponsorCta.cta": {
+   "en": "Sponsor a child",
+   "ar": "اكفل طفلًا",
+   "kind": "text",
+   "hash": "13b3d2d892a1",
+   "file": "src/components/mobile/MobileSponsorCta.tsx"
+  },
+  "components/mobile/MobileSponsorCta.region": {
+   "en": "Sponsor one specific child",
+   "ar": "اكفل طفلًا بعينه",
+   "kind": "text",
+   "hash": "f6065e2781b0",
+   "file": "src/components/mobile/MobileSponsorCta.tsx"
+  },
   "components/mobile/MobileTabBar.nav": {
    "en": "Main navigation",
    "ar": "التنقّل الرئيسي",
@@ -23876,6 +23890,20 @@
    "ar": "طابقت المنصّة بيانات الملف بين الندوة ومكتبها في الدولة.",
    "kind": "text",
    "hash": "1ebfce50bd11",
+   "file": "src/components/orphans/VerificationBadge.tsx"
+  },
+  "components/orphans/VerificationBadge.levelsH": {
+   "en": "The three verification levels",
+   "ar": "درجات التحقّق الثلاث",
+   "kind": "text",
+   "hash": "de6f350bc968",
+   "file": "src/components/orphans/VerificationBadge.tsx"
+  },
+  "components/orphans/VerificationBadge.monthNote": {
+   "en": "The month under the level is the last month the platform checked this file.",
+   "ar": "الشهر تحت الدرجة هو آخر شهرٍ تحقّقت فيه المنصّة من الملف.",
+   "kind": "text",
+   "hash": "2103f9906954",
    "file": "src/components/orphans/VerificationBadge.tsx"
   },
   "components/orphans/VerificationBadge.notAudit": {
@@ -42048,6 +42076,76 @@
    "hash": "41541afb4d35",
    "file": "src/routes/how-it-works.tsx"
   },
+  "routes/how-it-works.steps.0.0": {
+   "en": "Choose a child",
+   "ar": "اختر طفلًا",
+   "kind": "text",
+   "hash": "2d0b17e2e8df",
+   "file": "src/routes/how-it-works.tsx"
+  },
+  "routes/how-it-works.steps.0.1": {
+   "en": "Browse approved files and choose one specific child.",
+   "ar": "تصفّح ملفات الأطفال المعتمدة واختر طفلًا بعينه.",
+   "kind": "text",
+   "hash": "96ef1671fbaa",
+   "file": "src/routes/how-it-works.tsx"
+  },
+  "routes/how-it-works.steps.0.2": {
+   "en": "Browse children",
+   "ar": "تصفّح الأطفال",
+   "kind": "text",
+   "hash": "43a7ea2a7a71",
+   "file": "src/routes/how-it-works.tsx"
+  },
+  "routes/how-it-works.steps.1.0": {
+   "en": "Pay in your currency",
+   "ar": "ادفع بعملة بلدك",
+   "kind": "text",
+   "hash": "38e4899e0476",
+   "file": "src/routes/how-it-works.tsx"
+  },
+  "routes/how-it-works.steps.1.1": {
+   "en": "Your country's currency is shown when a published payment route offers it, with or without an account.",
+   "ar": "تُعرض عملة بلدك حين يتوفّر مسار دفعٍ منشور لها، وتدفع بحسابٍ أو دونه.",
+   "kind": "text",
+   "hash": "1285f2e62baa",
+   "file": "src/routes/how-it-works.tsx"
+  },
+  "routes/how-it-works.steps.1.2": {
+   "en": "Ways to support",
+   "ar": "طرق الدعم",
+   "kind": "text",
+   "hash": "7621e5859f5b",
+   "file": "src/routes/how-it-works.tsx"
+  },
+  "routes/how-it-works.steps.2.0": {
+   "en": "Follow your impact monthly",
+   "ar": "تابع أثرك كل شهر",
+   "kind": "text",
+   "hash": "e4c48e4faf55",
+   "file": "src/routes/how-it-works.tsx"
+  },
+  "routes/how-it-works.steps.2.1": {
+   "en": "A document for each month and field reports in My impact, as the field office files them and the administration approves them.",
+   "ar": "مستندٌ لكل شهر وتقارير ميدانية في «أثري» حين ترفعها الجهة وتعتمدها الإدارة.",
+   "kind": "text",
+   "hash": "8143782b8502",
+   "file": "src/routes/how-it-works.tsx"
+  },
+  "routes/how-it-works.steps.2.2": {
+   "en": "My impact",
+   "ar": "أثري",
+   "kind": "text",
+   "hash": "7f977bf767b5",
+   "file": "src/routes/how-it-works.tsx"
+  },
+  "routes/how-it-works.stepsH": {
+   "en": "How to sponsor in three steps",
+   "ar": "كيف أكفل في ثلاث خطوات",
+   "kind": "text",
+   "hash": "dce4307a2425",
+   "file": "src/routes/how-it-works.tsx"
+  },
   "routes/how-it-works.title": {
    "en": "How sponsorship works",
    "ar": "كيف تعمل الكفالة",
@@ -43917,6 +44015,13 @@
    "hash": "295dbc9a8b5a",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
+  "routes/orphans.orphanId.moreOptions": {
+   "en": "Other options",
+   "ar": "خيارات أخرى",
+   "kind": "text",
+   "hash": "d390e762d57f",
+   "file": "src/routes/orphans.$orphanId.tsx"
+  },
   "routes/orphans.orphanId.needCats.clothing": {
    "en": "Clothing",
    "ar": "",
@@ -45156,11 +45261,32 @@
    "hash": "a79967368bd7",
    "file": "src/routes/support_.thanks.tsx"
   },
-  "routes/support.thanks.claimTitle": {
-   "en": "Sign up to see your impact",
-   "ar": "سجّل لترى أثرك",
+  "routes/support.thanks.claimSteps.0": {
+   "en": "Enter the code sent to your email",
+   "ar": "أدخل الرمز الذي يصل بريدك",
    "kind": "text",
-   "hash": "47cf4404c734",
+   "hash": "8cc041043c37",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.claimSteps.1": {
+   "en": "Done: your support is in your account",
+   "ar": "تمّ: دعمك في حسابك",
+   "kind": "text",
+   "hash": "e7c03b370c24",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.claimStepsLabel": {
+   "en": "Two steps to save your support",
+   "ar": "خطوتان لحفظ دعمك",
+   "kind": "text",
+   "hash": "59927379f805",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.claimTitle": {
+   "en": "Save your support to your account",
+   "ar": "احفظ كفالتك في حسابك",
+   "kind": "text",
+   "hash": "bc1a92036aa0",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.codeLabel": {

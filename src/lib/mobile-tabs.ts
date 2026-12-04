@@ -85,3 +85,9 @@ export function activeTab(tabs: readonly MobileTab[], pathname: string): TabKey 
 export function isAdminWorkPath(pathname: string): boolean {
   return /^\/(en\/)?admin(\/|$)/.test(pathname);
 }
+
+/** المسارات العامة التي يحمل فيها الهاتف زرّ «اكفل طفلًا» اللاصق (صفحة الطفل لها شريطها). */
+export function showsSponsorCta(pathname: string): boolean {
+  if (isAdminWorkPath(pathname)) return false;
+  return /^\/(en\/)?(support)?\/?$/.test(pathname);
+}

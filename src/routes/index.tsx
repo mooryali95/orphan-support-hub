@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { MobileSponsorCta } from "@/components/mobile/MobileSponsorCta";
 import { Button } from "@/components/ui/button";
 import { getPlatformStats } from "@/lib/orphans.functions";
 import { PROGRAM_COPY } from "@/lib/program-copy";
@@ -1026,6 +1027,7 @@ function HomePage() {
         </section>
       </main>
 
+      <MobileSponsorCta />
       <SiteFooter hadith={false} />
     </div>
   );

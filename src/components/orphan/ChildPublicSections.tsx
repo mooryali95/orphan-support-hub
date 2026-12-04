@@ -5,6 +5,7 @@ import { TrustLine } from "@/components/brand/TrustLine";
 import { VerificationBadge } from "@/components/orphans/VerificationBadge";
 import { SIMILAR_READY_ID } from "@/components/orphans/similar-ready";
 import { Button } from "@/components/ui/button";
+import { useOverlayOpen } from "@/lib/overlay-open";
 import { cn } from "@/lib/utils";
 
 /**
@@ -78,6 +79,9 @@ export function SponsorCtaPanel({
   /** the child file the panel sits on, so a sample file carries no seal */
   subject?: string;
 }) {
+  // لا يطفو فوق ورقةٍ أو حوارٍ مفتوح (الدخول، ورقة الدعم)
+  const overlay = useOverlayOpen();
+  if (overlay) return null;
   return (
     <div
       className={cn(

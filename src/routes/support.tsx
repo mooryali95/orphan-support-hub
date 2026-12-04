@@ -24,6 +24,7 @@ import { DEFAULT_LAYER } from "@/components/map/layers";
 import { defaultIndividualAmount, gapOfTarget, individualPresets } from "@/lib/support-amounts";
 
 import { SiteFooter } from "@/components/SiteFooter";
+import { MobileSponsorCta } from "@/components/mobile/MobileSponsorCta";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -825,6 +826,8 @@ function RealSupportPage() {
           )}
         </main>
       )}
+      {/* على الخريطة يختفي الزرّ متى فُتحت بطاقة مكانٍ تحمل ورقة الدعم */}
+      {!orphan && <MobileSponsorCta hidden={selection.country !== null} />}
       <SiteFooter />
     </div>
   );
