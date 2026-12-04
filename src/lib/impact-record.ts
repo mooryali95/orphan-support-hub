@@ -46,6 +46,39 @@ export function filterRecord<T extends KindRow>(rows: readonly T[], filter: Kind
   return rows.filter((r) => r.kind === filter);
 }
 
+/** how many rows «سجلّ الأثر» shows at once */
+export const RECORD_LIMIT = 8;
+
+/**
+ * the rows the record shows and, per kind, how many of that kind stay hidden. With «الكل»
+ * the newest row of every kind present is always kept within the limit, then the newest of
+ * the rest fill it; the result stays chronological (the input's order, newest first).
+ */
+export function pickRecord<T extends KindRow>(
+  rows: readonly T[],
+  filter: KindFilter,
+  limit: number = RECORD_LIMIT,
+): { rows: T[]; hidden: Record<ImpactKind, number> } {
+  const pool = filterRecord(rows, filter);
+  const keep = new Set<T>();
+  if (pool.length > limit) {
+    for (const k of IMPACT_KINDS) {
+      const newest = pool.find((r) => r.kind === k);
+      if (newest && keep.size < limit) keep.add(newest);
+    }
+    for (const r of pool) {
+      if (keep.size >= limit) break;
+      keep.add(r);
+    }
+  } else pool.forEach((r) => keep.add(r));
+  const shown = pool.filter((r) => keep.has(r));
+  const all = countKinds(pool);
+  const seen = countKinds(shown);
+  const hidden = { sponsorship: 0, qualification: 0, in_kind: 0 } as Record<ImpactKind, number>;
+  for (const k of IMPACT_KINDS) hidden[k] = all[k] - seen[k];
+  return { rows: shown, hidden };
+}
+
 /** consecutive rows under their month heading, in record order */
 export function groupByMonth<T extends KindRow>(
   rows: readonly T[],

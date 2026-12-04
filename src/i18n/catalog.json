@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7303,
+ "count": 7304,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -20262,6 +20262,14 @@
    "kind": "template",
    "params": 2,
    "hash": "9ec4765885c8",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.showKind": {
+   "en": "Show all {0} entries ({1} more)",
+   "ar": "اعرض سجلّ {0} كاملًا ({1} أخرى)",
+   "kind": "template",
+   "params": 2,
+   "hash": "70c0bc966c21",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.since": {
