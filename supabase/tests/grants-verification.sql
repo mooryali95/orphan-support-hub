@@ -496,6 +496,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_request_unlock(uuid,text,jsonb,text,text)',
     'admin_resolve_discrepancy(uuid,boolean,text)',
     'admin_resolve_money_issue(uuid,text)',
+    'admin_retention_schedule()',
     'admin_review_office_report(uuid,boolean)',
     'admin_safeguarding_officer_ready()',
     'admin_safeguarding_officer_set(uuid,boolean,text)',

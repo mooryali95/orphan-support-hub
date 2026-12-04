@@ -146,3 +146,5 @@
 - `/support` promises «قريباً» or «سنُعلمك حين يُفتح التحصيل» only when no published checkout route exists (`routesStateOf` over `getCheckoutOptions`); an unknown read promises nothing.
 - The terms' refund paragraph is marked «قيد الاعتماد القانوني» (`data-refund-status="pending"`) until WAMY approves it.
 - The privacy notice names WAMY as data controller from `brand.json` `owner` only; its contact is `owner.privacyContact` through `privacyContact()`, empty and shown as «قيد الاعتماد القانوني» until legal supplies it, and processors come from `PROCESSORS` (`src/lib/privacy-processors.ts`) in both languages.
+- A registered sponsor gets one refund notice per refund event (`trg_sponsorship_refund_notice`, `20261228104000`) through `notify()`, with amount, currency and payment link only, never a child's name or photo.
+- Both retention tables are read together in days only through `admin_retention_schedule` (`20261228105000`, admin only), so legal approves one schedule; it changes no period.
