@@ -15,9 +15,19 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
-      GET: async () => {
-        const { appBaseUrl } = await import("@/lib/env.server");
-        const origin = appBaseUrl() ?? "";
+      GET: async ({ request }: { request: Request }) => {
+        const [{ appBaseUrl }, { siteOriginOf }] = await Promise.all([
+          import("@/lib/env.server"),
+          import("@/lib/site-meta"),
+        ]);
+        let configured: string | null = null;
+        try {
+          configured = appBaseUrl();
+        } catch {
+          configured = null;
+        }
+        // absolute <loc>: the configured base URL, else the request's own origin
+        const origin = siteOriginOf(configured, request.url);
         const now = new Date().toISOString().slice(0, 10);
 
         const staticPages: Array<[string, string, string]> = [

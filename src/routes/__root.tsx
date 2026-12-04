@@ -41,6 +41,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { MobileTabBar } from "@/components/mobile/MobileTabBar";
 import { KahataynMark } from "@/components/brand/KahataynMark";
 import { isRootOnlyMatch, pageTitle } from "@/lib/not-found";
+import { pageUrlTags, readSiteOrigin } from "@/lib/site-meta";
 
 // في المتصفّح: حال اللغة مرّةً للجلسة، لا نداءً مع كل تنقّل.
 const uiOnClient = new Map<string, UiState>();
@@ -209,53 +210,67 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // اللغة قبل أي رسم: الخادم يقرؤها من الكعكة فيخرج <html> باتجاهه الصحيح.
   // والترجمة المنشورة معها، فلا تُرسم الصفحة بالإنجليزية ثم تتبدّل.
   beforeLoad: async () => {
-    const [ui, theme] = await Promise.all([readLocale().then(loadUi), readTheme()]);
+    const [ui, theme, origin] = await Promise.all([
+      readLocale().then(loadUi),
+      readTheme(),
+      readSiteOrigin().catch(() => ""),
+    ]);
     // قبل العناوين: دوالّ head تقرأ الترجمة من المخزن قبل أن يُرسم أي مكوّن.
     if (ui.messages) setMessages(ui.locale, ui.messages);
-    return { locale: ui.locale, ui, theme };
+    return { locale: ui.locale, ui, theme, origin };
   },
-  head: ({ match, matches }) => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      {
-        // لا يطابق مسارٌ غير معروف إلا الجذر وحده: فعنوانه عنوان 404 لا عنوان المنصّة.
-        title: isRootOnlyMatch(matches)
-          ? notFoundTitle(match.context.locale ?? "ar")
-          : titleFor(match.context.locale ?? "ar"),
-      },
-      {
-        name: "description",
-        content: brandFor(match.context.locale ?? "ar").description,
-      },
-      { property: "og:title", content: titleFor(match.context.locale ?? "ar") },
-      {
-        property: "og:description",
-        content: brandFor(match.context.locale ?? "ar").description,
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:locale", content: ogLocale(match.context.locale ?? "ar") },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: BRAND.themeColor },
-      { name: "author", content: brandFor(match.context.locale ?? "ar").ownerName },
-      { property: "og:site_name", content: brandFor(match.context.locale ?? "ar").name },
-    ],
-    // whose platform this is, for search engines: the platform as a site, published by its owner
-    scripts: [jsonLdScript(siteJsonLd(match.context.locale ?? "ar"))],
-    links: [
-      // preload first so the main stylesheet is fetched before any script and no page paints unstyled
-      { rel: "preload", href: appCss, as: "style" },
-      { rel: "stylesheet", href: appCss },
-      // الخطوط من أصلنا (src/lib/fonts.ts): تعريفاتها مضمَّنة في RootShell وتحميلها
-      // المسبق هناك بحسب اتجاه اللغة؛ لا ورقة أنماطٍ خارجية تحجب الرسم.
-      // العلامة المضغوطة: مقطع «IO» بالطفل في الفراغ السالب — يصمد عند 16px
-      // لأنه كتلتان لونيتان لا تفاصيل خطية.
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "alternate icon", href: "/favicon.png", type: "image/png", sizes: "64x64" },
-      { rel: "apple-touch-icon", href: "/brand/app-192.png", sizes: "192x192" },
-      { rel: "icon", href: "/brand/app-512.png", type: "image/png", sizes: "512x512" },
-    ],
-  }),
+  head: ({ match, matches }) => {
+    // canonical, og:url and hreflang per page, absolute from the configured base URL
+    const urls = pageUrlTags(
+      match.context.origin ?? "",
+      matches[matches.length - 1]?.pathname ?? "/",
+      match.context.locale ?? "ar",
+    );
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+        {
+          // لا يطابق مسارٌ غير معروف إلا الجذر وحده: فعنوانه عنوان 404 لا عنوان المنصّة.
+          title: isRootOnlyMatch(matches)
+            ? notFoundTitle(match.context.locale ?? "ar")
+            : titleFor(match.context.locale ?? "ar"),
+        },
+        {
+          name: "description",
+          content: brandFor(match.context.locale ?? "ar").description,
+        },
+        { property: "og:title", content: titleFor(match.context.locale ?? "ar") },
+        {
+          property: "og:description",
+          content: brandFor(match.context.locale ?? "ar").description,
+        },
+        { property: "og:type", content: "website" },
+        { property: "og:locale", content: ogLocale(match.context.locale ?? "ar") },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "theme-color", content: BRAND.themeColor },
+        { name: "author", content: brandFor(match.context.locale ?? "ar").ownerName },
+        { property: "og:site_name", content: brandFor(match.context.locale ?? "ar").name },
+        ...urls.meta,
+      ],
+      // whose platform this is, for search engines: the platform as a site, published by its owner
+      scripts: [jsonLdScript(siteJsonLd(match.context.locale ?? "ar"))],
+      links: [
+        // preload first so the main stylesheet is fetched before any script and no page paints unstyled
+        { rel: "preload", href: appCss, as: "style" },
+        { rel: "stylesheet", href: appCss },
+        // الخطوط من أصلنا (src/lib/fonts.ts): تعريفاتها مضمَّنة في RootShell وتحميلها
+        // المسبق هناك بحسب اتجاه اللغة؛ لا ورقة أنماطٍ خارجية تحجب الرسم.
+        // العلامة المضغوطة: مقطع «IO» بالطفل في الفراغ السالب — يصمد عند 16px
+        // لأنه كتلتان لونيتان لا تفاصيل خطية.
+        { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+        { rel: "alternate icon", href: "/favicon.png", type: "image/png", sizes: "64x64" },
+        { rel: "apple-touch-icon", href: "/brand/app-192.png", sizes: "192x192" },
+        { rel: "icon", href: "/brand/app-512.png", type: "image/png", sizes: "512x512" },
+        ...urls.links,
+      ],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
