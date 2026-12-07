@@ -483,6 +483,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_payment_publish(uuid,text)',
     'admin_payment_routes_copy(uuid,text,text[])',
     'admin_payment_routes_save(uuid,text,jsonb)',
+    'admin_pending_deliveries()',
     'admin_queue_counts(text)',
     'admin_records(text,text,text,integer,integer)',
     'admin_regions(text)',
