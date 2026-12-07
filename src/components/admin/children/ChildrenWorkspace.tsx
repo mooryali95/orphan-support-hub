@@ -43,10 +43,22 @@ function Note({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function ChildrenWorkspace() {
+/** دولة فريقٍ ودوره فيها؛ يقصر المنتقي عليها ويُظهر سجلّ الاطّلاع للمشرف وحده. */
+export type TeamCountry = { code: string; role: string };
+
+/**
+ * بلا `team`: مساحة الإدارة. ومع `team` (بوّابة فريق الدولة): الدول المنتقاة دول الفريق وحدها،
+ * بلا «كلّ الدول»، وسجلّ الاطّلاع لمشرف دولة الطفل؛ والقاعدة تحرس كلّ ذلك بـ`country_can`.
+ */
+export default function ChildrenWorkspace({ team }: { team?: TeamCountry[] } = {}) {
   const run = useServerFn(searchChildren);
   const [q, setQ] = useState("");
-  const [country, setCountry] = useState("");
+  const [country, setCountry] = useState(team?.[0]?.code ?? "");
+  const choices = team
+    ? WAMY_PRESENCE.filter((c) => team.some((t) => t.code === c.code))
+    : WAMY_PRESENCE;
+  const supervises = (code: string | null) =>
+    !team || team.some((t) => t.code === code && t.role === "supervisor");
   const [status, setStatus] = useState("");
   const [level, setLevel] = useState<"" | ChildLevel>("");
   const [offset, setOffset] = useState(0);
@@ -82,12 +94,14 @@ export default function ChildrenWorkspace() {
           </li>
           <li>التحديثات (صورة، مقطع، ملاحظة) يرفعها فريق الدولة ويعتمدها غير رافعها.</li>
         </ul>
-        <a
-          className="mt-2 inline-block font-semibold text-primary underline"
-          href="/admin?tab=data"
-        >
-          إلى بناء البيانات وطابور الربط
-        </a>
+        {!team && (
+          <a
+            className="mt-2 inline-block font-semibold text-primary underline"
+            href="/admin?tab=data"
+          >
+            إلى بناء البيانات وطابور الربط
+          </a>
+        )}
       </section>
 
       <form
@@ -120,8 +134,8 @@ export default function ChildrenWorkspace() {
             setOffset(0);
           }}
         >
-          <option value="">كلّ الدول</option>
-          {WAMY_PRESENCE.map((c) => (
+          {!team && <option value="">كلّ الدول</option>}
+          {choices.map((c) => (
             <option key={c.code} value={c.code}>
               {c.nameAr}
             </option>
@@ -198,7 +212,7 @@ export default function ChildrenWorkspace() {
                     {r.open_conflicts > 0 ? ` · خلافات ${r.open_conflicts}` : ""}
                   </span>
                 </button>
-                {openId === r.id && <ChildDetail id={r.id} />}
+                {openId === r.id && <ChildDetail id={r.id} accessLog={supervises(r.country)} />}
               </li>
             ))}
           </ul>
@@ -233,7 +247,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function ChildDetail({ id }: { id: string }) {
+function ChildDetail({ id, accessLog }: { id: string; accessLog: boolean }) {
   const fetchOverview = useServerFn(getChildOverview);
   const fetchFile = useServerFn(getChildFile);
   const fetchDocs = useServerFn(listOrphanDocuments);
@@ -406,7 +420,7 @@ function ChildDetail({ id }: { id: string }) {
         </p>
       </Section>
 
-      <AccessPanel id={id} />
+      {accessLog && <AccessPanel id={id} />}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
 
@@ -27,6 +27,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { getMyCountryAccess } from "@/lib/golden-record.functions";
 import { defineCopy, useCopy } from "@/lib/locale";
 
+// «الأطفال» للقراءة فقط بنطاق دول الفريق؛ تُحمَّل عند فتحها وحدها.
+const ChildrenWorkspace = lazy(() => import("@/components/admin/children/ChildrenWorkspace"));
+
 const COPY = defineCopy("routes/country-data", {
   ar: {
     title: "بيانات الدولة",
@@ -45,6 +48,9 @@ const COPY = defineCopy("routes/country-data", {
       "«اليوم» أعلاه تجمع ما ينتظرك من هذه البنود نفسها؛ وهنا ألسنتها كاملةً لكل دولة، مع الرفع والربط.",
     untitled: "مسودّة بلا اسم",
     discardFailed: "لم تُحذف المسودّة. أعد المحاولة.",
+    children: "الأطفال",
+    childrenNote:
+      "ملفّات أطفال دولتك للقراءة فقط. الإضافة والتعديل من مساراتهما الآمنة، وسبب كلّ قفلٍ في الملف. يُسجَّل كلّ اطّلاعٍ على ملف الطفل.",
   },
   en: {
     title: "Country data",
@@ -63,6 +69,9 @@ const COPY = defineCopy("routes/country-data", {
       "Today, above, gathers what is waiting for you from these same items; here are their full tabs for each country, with uploads and linking.",
     untitled: "Untitled draft",
     discardFailed: "The draft was not deleted. Try again.",
+    children: "Children",
+    childrenNote:
+      "Your country's child files, read only. Adding and editing go through their safe paths, and each lock says why. Every view of a child file is logged.",
   },
 });
 
@@ -86,6 +95,7 @@ function CountryDataPage() {
   const [fileId, setFileId] = useState<string | null>(null);
   // the country tabs show the same items as Today: they stay folded until asked for
   const [allOpen, setAllOpen] = useState(false);
+  const [childrenOpen, setChildrenOpen] = useState(false);
   const [filters, setFilters] = useUrlFilters();
   const res = access.data;
 
@@ -131,6 +141,27 @@ function CountryDataPage() {
               );
             }}
           />
+          {res.data.countries.length > 0 && (
+            <details
+              open={childrenOpen}
+              onToggle={(e) => setChildrenOpen(e.currentTarget.open)}
+              className="rounded-2xl border border-border"
+            >
+              <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 font-bold">
+                {c.children}
+              </summary>
+              <div className="border-t border-border p-4">
+                <p className="text-small leading-7 text-muted-foreground">{c.childrenNote}</p>
+                {childrenOpen && (
+                  <Suspense fallback={<Busy />}>
+                    <ChildrenWorkspace
+                      team={res.data.countries.map((x) => ({ code: x.code, role: x.role }))}
+                    />
+                  </Suspense>
+                )}
+              </div>
+            </details>
+          )}
           <details
             open={allOpen}
             onToggle={(e) => setAllOpen(e.currentTarget.open)}
