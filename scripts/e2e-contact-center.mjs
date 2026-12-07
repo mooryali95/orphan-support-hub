@@ -236,7 +236,8 @@ for (const lang of LANGS)
         const where = `${tag} /admin?tab=${tab}`;
         try {
           await page.goto(`${BASE}/admin?tab=${tab}`, { waitUntil: "load", timeout: 60000 });
-          await settle(page);
+          // main يظهر قبل اللوحة الكسولة؛ العنوان h1 هو علامة اكتمالها.
+          await settle(page, "h1");
           if (tab === "contacts" && seeded) {
             // بطاقة الجهة وحقوق البيانات: بحثٌ بالبريد المزروع ثم فتح الجهة.
             await page.locator("input[type=email]").first().fill(SEED_EMAIL);
