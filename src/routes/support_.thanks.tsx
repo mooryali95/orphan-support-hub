@@ -44,7 +44,8 @@ const COPY = defineCopy("routes/support.thanks", {
     refundedAll: "رُدّ إليك",
     partialNote: "رددنا جزءاً من دفعتك، وما بقي منها دعمٌ قائم.",
     confirming: "نؤكّد دفعتك…",
-    slow: "يتأخّر التأكيد أحياناً. أبقِ هذه الصفحة مفتوحة وحدّثها بعد قليل.",
+    slow: "يتأخّر التأكيد أحياناً. أبقِ هذه الصفحة مفتوحة ثم تحقّق مجدّداً بعد قليل.",
+    checkAgain: "تحقّق مجدّداً",
     noToken:
       "يظهر الإيصال هنا برابطه الخاصّ وحده: من نافذة الدفع نفسها، أو من رابط بريد الإيصال إن وصلك.",
     noMail: "لم يصلك البريد؟ تواصل معنا",
@@ -114,7 +115,8 @@ const COPY = defineCopy("routes/support.thanks", {
     refundedAll: "Refunded to you",
     partialNote: "We refunded part of your payment, and the rest stays as active support.",
     confirming: "Confirming your payment…",
-    slow: "Confirmation sometimes takes a moment. Keep this page open and refresh it shortly.",
+    slow: "Confirmation sometimes takes a moment. Keep this page open and check again shortly.",
+    checkAgain: "Check again",
     noToken:
       "This receipt shows only with its private link: from the checkout tab itself, or from the receipt email link if one arrived.",
     noMail: "No email arrived? Contact us",
@@ -255,6 +257,8 @@ function GuestThanks() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const started = useRef(Date.now());
+  /** إعادة الفحص من الصفحة نفسها: التحديث قد يُضيع رمزاً وصل في الـfragment حين يُحجب التخزين. */
+  const [round, setRound] = useState(0);
   const alertRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
@@ -291,7 +295,7 @@ function GuestThanks() {
       alive = false;
       if (timer) clearTimeout(timer);
     };
-  }, [token, load]);
+  }, [token, load, round]);
 
   useEffect(() => {
     if (error) alertRef.current?.focus();
@@ -405,7 +409,22 @@ function GuestThanks() {
       {pending && (
         <div role="status" className="mt-6 text-center text-sm leading-7 text-muted-foreground">
           {slow ? (
-            <p>{t.slow}</p>
+            <>
+              <p>{t.slow}</p>
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-3 min-h-11"
+                data-thanks-check-again
+                onClick={() => {
+                  started.current = Date.now();
+                  setSlow(false);
+                  setRound((r) => r + 1);
+                }}
+              >
+                {t.checkAgain}
+              </Button>
+            </>
           ) : (
             <p className="inline-flex items-center gap-2">
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />

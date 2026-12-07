@@ -24,6 +24,9 @@ const COPY = defineCopy("routes/claim", {
     badP: "قد يكون الرابط ناقصاً، أو انتهت صلاحيته بعد ثلاثين يوماً من الدفع، أو رُبط الدعم بحسابٍ من قبل. إن كان لك حساب فادخل إليه لترى دعمك.",
     signIn: "تسجيل الدخول",
     home: "الصفحة الرئيسة",
+    failH: "تعذّر فتح الإيصال",
+    failP: "لم نصل إلى الخادم الآن، والرابط قد يكون سليماً. تحقّق من اتصالك ثم أعد المحاولة.",
+    retry: "أعد المحاولة",
   },
   en: {
     title: "See your impact",
@@ -32,6 +35,10 @@ const COPY = defineCopy("routes/claim", {
     badP: "The link may be incomplete, may have expired thirty days after payment, or the support may already be linked to an account. If you have an account, sign in to see your support.",
     signIn: "Sign in",
     home: "Home page",
+    failH: "We couldn't open your receipt",
+    failP:
+      "We couldn't reach the server just now, and the link may still be fine. Check your connection and try again.",
+    retry: "Try again",
   },
 });
 
@@ -79,52 +86,83 @@ function ClaimOpen() {
   const t = useCopy(COPY);
   const resolve = useServerFn(resolveGuestClaim);
   const navigate = useNavigate();
-  const [bad, setBad] = useState(false);
+  /** «bad» رابطٌ مرفوض، و«failed» تعذّر الاتصال فقط: لا نقول للداعم إن رابطه باطلٌ لانقطاع شبكة. */
+  const [state, setState] = useState<"opening" | "bad" | "failed">("opening");
+  const [round, setRound] = useState(0);
+  const token = useRef<string | null | undefined>(undefined);
   const h1 = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     // a stop link is handled by the parent, which swaps in the stop panel
-    if (stopTokenFromHash(window.location.hash)) return;
-    const token = tokenFromHash(window.location.hash);
-    if (window.location.hash) {
-      window.history.replaceState(null, "", window.location.pathname);
+    if (token.current === undefined) {
+      if (stopTokenFromHash(window.location.hash)) return;
+      token.current = tokenFromHash(window.location.hash);
+      if (window.location.hash) {
+        window.history.replaceState(null, "", window.location.pathname);
+      }
     }
-    if (!token) {
-      setBad(true);
+    const tok = token.current;
+    if (!tok) {
+      setState("bad");
       return;
     }
     let live = true;
-    resolve({ data: { token } })
+    resolve({ data: { token: tok } })
       .then((res) => {
         if (!live) return;
         if (!res.ok || !res.guestId) {
-          setBad(true);
+          setState("bad");
           return;
         }
         try {
-          window.sessionStorage.setItem(claimStorageKey(res.guestId), token);
+          window.sessionStorage.setItem(claimStorageKey(res.guestId), tok);
           void navigate({ to: "/support/thanks", search: { g: res.guestId }, replace: true });
         } catch {
           // blocked storage: hand the token over in the fragment, which the thanks page clears
-          window.location.replace(`/support/thanks?g=${res.guestId}#t=${token}`);
+          window.location.replace(`/support/thanks?g=${res.guestId}#t=${tok}`);
         }
       })
-      .catch(() => live && setBad(true));
+      .catch(() => live && setState("failed"));
     return () => {
       live = false;
     };
-  }, [resolve, navigate]);
+  }, [resolve, navigate, round]);
 
   useEffect(() => {
-    if (bad) h1.current?.focus();
-  }, [bad]);
+    if (state !== "opening") h1.current?.focus();
+  }, [state]);
+
+  const bad = state === "bad";
 
   return (
     <div className="min-h-dvh">
       <SiteHeader />
       <main id="main" tabIndex={-1} className="mx-auto max-w-xl px-4 py-20">
         <div className="rounded-2xl border border-border bg-card p-8 text-center">
-          {bad ? (
+          {state === "failed" ? (
+            <div data-claim-failed>
+              <CircleAlert className="mx-auto size-10 text-shore-need" aria-hidden="true" />
+              <h1 ref={h1} tabIndex={-1} className="text-h1 mt-5 font-bold outline-none">
+                {t.failH}
+              </h1>
+              <p className="mt-3 text-sm leading-8 text-muted-foreground">{t.failP}</p>
+              <div className="mt-7 flex flex-wrap justify-center gap-3">
+                <Button
+                  type="button"
+                  className="min-h-11"
+                  onClick={() => {
+                    setState("opening");
+                    setRound((r) => r + 1);
+                  }}
+                >
+                  {t.retry}
+                </Button>
+                <Button asChild variant="outline" className="min-h-11">
+                  <Link to="/">{t.home}</Link>
+                </Button>
+              </div>
+            </div>
+          ) : bad ? (
             <>
               <CircleAlert className="mx-auto size-10 text-shore-need" aria-hidden="true" />
               <h1 ref={h1} tabIndex={-1} className="text-h1 mt-5 font-bold outline-none">
