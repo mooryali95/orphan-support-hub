@@ -33,7 +33,7 @@ function publicClient() {
  * طفل.
  */
 export const getPublicOrphan = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     const supabase = publicClient();
     const { data: view } = await withProtection(supabase).rpc("orphan_view", {

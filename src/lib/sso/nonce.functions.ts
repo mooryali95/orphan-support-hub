@@ -10,7 +10,7 @@ import { NONCE_COOKIE } from "@/lib/sso/launch-token";
  * ويسلّم رمز الجلسة من الخادم مرّةً واحدة (`sso_handoff_take`).
  */
 export const checkSsoNonce = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({ nonce: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ nonce: z.string().uuid() }).parse(input))
   .handler(async ({ data }): Promise<{ ok: boolean; tokenHash?: string }> => {
     const cookie = getRequest()?.headers.get("cookie") ?? "";
     const value = cookie

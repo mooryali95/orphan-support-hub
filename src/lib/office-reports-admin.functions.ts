@@ -26,7 +26,7 @@ export type AdminOfficeReport = {
 
 export const getOfficeReportsAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({ status: z.enum(["draft", "submitted", "published"]).nullable().optional() })
       .parse(input ?? {}),

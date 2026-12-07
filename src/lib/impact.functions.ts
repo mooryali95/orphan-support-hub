@@ -29,7 +29,7 @@ const periodSchema = z
 
 export const submitProgressReport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         orphanId: z.string().uuid(),
@@ -61,7 +61,7 @@ export const submitProgressReport = createServerFn({ method: "POST" })
 
 export const reviewProgressReport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         id: z.string().uuid(),
@@ -110,7 +110,7 @@ export type ProgressReportView = {
  */
 export const listReports = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const db = withPhase4(context.supabase);
     const { data: res, error } = await db.rpc("orphan_progress_reports", {
@@ -142,7 +142,7 @@ export const listPendingReports = createServerFn({ method: "GET" })
 
 export const listTimeline = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase
       .from("timeline_events")
@@ -182,9 +182,7 @@ export const listNotifications = createServerFn({ method: "GET" })
  */
 export const markNotificationsRead = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z.object({ id: z.string().uuid().optional() }).parse(input ?? {}),
-  )
+  .validator((input: unknown) => z.object({ id: z.string().uuid().optional() }).parse(input ?? {}))
   .handler(async ({ data, context }) => {
     const db = withPhase4(context.supabase);
     const now = new Date().toISOString();

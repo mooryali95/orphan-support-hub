@@ -14,6 +14,9 @@ import { baseUrl } from "./build-output.mjs";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
+import { settle, startWatchdog, withTimeouts } from "./e2e-guard.mjs";
+
+startWatchdog("e2e-vision", 20);
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -91,11 +94,12 @@ for (const [lang, dir] of [
   ]) {
     const ctx = await browser.newContext({ viewport });
     await ctx.addCookies([{ name: "kh_lang", value: lang, url: BASE }]);
-    const page = await ctx.newPage();
+    const page = withTimeouts(await ctx.newPage());
     const where = `${lang} ${vp}`;
     await watch(page, where);
     for (const path of PAGES) {
-      const r = await page.goto(BASE + path, { waitUntil: "networkidle" });
+      const r = await page.goto(BASE + path, { waitUntil: "load" });
+      await settle(page);
       if (!r || r.status() >= 400) fail(`${where} ${path}`, `status ${r?.status()}`);
       await page.waitForTimeout(400);
       const s = await page.evaluate(() => ({
@@ -120,8 +124,9 @@ for (const path of ["/hall", "/hall?try=1"]) {
   await ctx.addInitScript(() => {
     delete window.WebGL2RenderingContext;
   });
-  const page = await ctx.newPage();
-  await page.goto(BASE + path, { waitUntil: "networkidle" });
+  const page = withTimeouts(await ctx.newPage());
+  await page.goto(BASE + path, { waitUntil: "load" });
+  await settle(page);
   await page.waitForTimeout(600);
   const state = await page.locator(".hall").getAttribute("data-state");
   if (state !== "unsupported") fail("hall-nogl", `${path}: state ${state}`);
@@ -142,11 +147,13 @@ for (const path of ["/hall", "/hall?try=1"]) {
   // حزمته واحدةٌ أيّاً كان الإيصال، فلا يحتاج تبرّعاً قبله.
   for (const path of [...PAGES, "/vision/hall", "/vision/receipt/DEMO-INV-0"]) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-    const page = await ctx.newPage();
+    const page = withTimeouts(await ctx.newPage());
     // الأجسام تُقرأ بعد الاستجابة؛ تُجمع الوعود وتُنتظر قبل الجمع.
     const sizes = [];
+    let lastAsset = Date.now();
     page.on("response", (r) => {
       if (!/\.(js|css)$/.test(new URL(r.url()).pathname)) return;
+      lastAsset = Date.now();
       sizes.push(
         r.body().then(
           (b) => gzipSync(b).length,
@@ -154,8 +161,12 @@ for (const path of ["/hall", "/hall?try=1"]) {
         ),
       );
     });
-    await page.goto(BASE + path, { waitUntil: "networkidle" });
-    await page.waitForTimeout(300);
+    await page.goto(BASE + path, { waitUntil: "load" });
+    await settle(page);
+    // CI2: بدل networkidle — ننتظر هدوء JS وCSS وحدهما (٥٠٠ms بلا أصلٍ جديد، وحدٌّ أقصى ١٥s)
+    // فلا تفلت قطعةٌ كسولة من الوزن.
+    for (let t = Date.now(); Date.now() - lastAsset < 500 && Date.now() - t < 15_000;)
+      await new Promise((r) => setTimeout(r, 100));
     const gz = (await Promise.all(sizes)).reduce((a, b) => a + b, 0);
     const kb = Math.round(gz / 1024);
     const limit = PAGE_BUDGET_KB[path] ?? BUDGET_KB;
@@ -170,9 +181,13 @@ for (const path of ["/hall", "/hall?try=1"]) {
 {
   // bypassCSP: لحقن axe وحده — سياسة الإنتاج تمنع أيّ سكربتٍ مضمَّن بلا nonce.
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, bypassCSP: true });
-  const page = await ctx.newPage();
+  const page = withTimeouts(await ctx.newPage());
   await watch(page, "roles");
-  const go = (p) => page.goto(BASE + p, { waitUntil: "networkidle" });
+  const go = async (p) => {
+    const r = await page.goto(BASE + p, { waitUntil: "load" });
+    await settle(page);
+    return r;
+  };
 
   // الداعم
   await go("/vision/me");
@@ -238,7 +253,8 @@ for (const path of ["/hall", "/hall?try=1"]) {
   ok("decider: advanced a month, approved a decision and a scenario");
 
   // البقاء بعد إعادة التحميل (في الجلسة نفسها؛ يختفي بإغلاق المتصفّح)
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload({ waitUntil: "load" });
+  await settle(page);
   const saved = await page.evaluate(() =>
     JSON.parse(sessionStorage.getItem("vision-engine:v1") ?? "{}"),
   );

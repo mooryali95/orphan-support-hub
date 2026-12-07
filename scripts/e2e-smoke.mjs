@@ -20,6 +20,9 @@ import {
   demoGuardProbe,
   demoGuardTrialPages,
 } from "./e2e-pages.mjs";
+import { settle, startWatchdog, withTimeouts } from "./e2e-guard.mjs";
+
+startWatchdog("e2e-smoke", 15);
 
 // require لا import: Playwright مثبّتٌ عامّاً في بيئة الاختبار لا في package.json.
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -65,7 +68,7 @@ for (const L of LANGS)
     const label = `${L.lang} ${vp}`;
     const ctx = await browser.newContext({ viewport, locale: L.lang });
     {
-      const probe = await ctx.newPage();
+      const probe = withTimeouts(await ctx.newPage());
       icuHas = await probe.evaluate(
         (l) => Intl.DateTimeFormat.supportedLocalesOf([l]).length > 0,
         L.lang,
@@ -74,13 +77,14 @@ for (const L of LANGS)
     }
     await ctx.addCookies([{ name: "kh_lang", value: L.lang, url: BASE }]);
     for (const path of PAGES) {
-      const page = await ctx.newPage();
+      const page = withTimeouts(await ctx.newPage());
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
       page.on("console", (m) => {
         if (m.type() === "error" && !IGNORE.some((re) => re.test(m.text()))) errors.push(m.text());
       });
-      const res = await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 30_000 });
+      const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 30_000 });
+      await settle(page);
       const where = `${label} ${path}`;
       if (!res || res.status() >= 500) fail(where, `status ${res?.status()}`);
       const r = await page.evaluate(() => {
@@ -119,8 +123,9 @@ for (const L of LANGS)
 
     // المحمي لا يُعرض لزائر
     for (const path of PROTECTED) {
-      const page = await ctx.newPage();
-      await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 30_000 });
+      const page = withTimeouts(await ctx.newPage());
+      await page.goto(BASE + path, { waitUntil: "load", timeout: 30_000 });
+      await settle(page);
       const url = new URL(page.url());
       if (url.pathname === path) {
         const gated = await page.getByText(L.signIn).count();
@@ -132,8 +137,9 @@ for (const L of LANGS)
     // لغة الزائر تعبر تحويل الدخول: /dashboard?lang=en ← /auth بالإنجليزية من اليسار ومعه returnTo
     if (L.lang === "ar") {
       const fresh = await browser.newContext({ viewport });
-      const page = await fresh.newPage();
-      await page.goto(BASE + "/dashboard?lang=en", { waitUntil: "networkidle", timeout: 30_000 });
+      const page = withTimeouts(await fresh.newPage());
+      await page.goto(BASE + "/dashboard?lang=en", { waitUntil: "load", timeout: 30_000 });
+      await settle(page);
       const url = new URL(page.url());
       const where = `${label} /dashboard?lang=en`;
       if (url.pathname !== "/auth") fail(where, `landed on ${url.pathname}`);
@@ -151,11 +157,13 @@ for (const L of LANGS)
     }
 
     // الرحلة: الفلتر يعيش في الرابط، فالرجوع والمشاركة يحفظانه
-    const page = await ctx.newPage();
-    await page.goto(BASE + "/orphans?country=AL", { waitUntil: "networkidle" });
+    const page = withTimeouts(await ctx.newPage());
+    await page.goto(BASE + "/orphans?country=AL", { waitUntil: "load" });
+    await settle(page);
     if (!new URL(page.url()).searchParams.get("country"))
       fail(`${label} journey`, "country filter dropped from URL");
-    await page.goto(BASE + "/support", { waitUntil: "networkidle" });
+    await page.goto(BASE + "/support", { waitUntil: "load" });
+    await settle(page);
     if ((await page.getByText(L.offering).count()) === 0)
       fail(`${label} journey`, "offering note missing on /support");
     await page.close();
@@ -168,8 +176,9 @@ for (const lang of DEMO_GUARD_LANGS)
     const ctx = await browser.newContext({ viewport, locale: lang });
     await ctx.addCookies([{ name: "kh_lang", value: lang, url: BASE }]);
     for (const path of [...PAGES, ...demoGuardTrialPages()]) {
-      const page = await ctx.newPage();
-      await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 30_000 });
+      const page = withTimeouts(await ctx.newPage());
+      await page.goto(BASE + path, { waitUntil: "load", timeout: 30_000 });
+      await settle(page);
       const r = await page.evaluate(demoGuardProbe);
       const where = `${lang} ${viewport.width} ${path}`;
       if (r.raw.length) fail(where, `raw sample code: ${r.raw.join(" | ")}`);

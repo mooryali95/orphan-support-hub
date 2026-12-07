@@ -34,7 +34,7 @@ const uuid = z.string().uuid();
 
 export const searchContacts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         email: z.string().max(254).optional(),
@@ -59,14 +59,14 @@ export const searchContacts = createServerFn({ method: "POST" })
 
 export const getContactTimeline = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: uuid }).parse(input))
+  .validator((input: unknown) => z.object({ id: uuid }).parse(input))
   .handler(async ({ data, context }) =>
     rpc<Timeline>(context.supabase, "cc_contact_timeline", { _id: data.id, _limit: 100 }),
   );
 
 export const addContactNote = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ id: uuid, body: z.string().min(1).max(2000) }).parse(input),
   )
   .handler(async ({ data, context }) =>
@@ -81,7 +81,7 @@ export const listServiceTemplates = createServerFn({ method: "GET" })
 
 export const sendContactReply = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ id: uuid, template: z.string().regex(/^[a-z_]{3,40}$/) }).parse(input),
   )
   .handler(async ({ data, context }) =>
@@ -90,7 +90,7 @@ export const sendContactReply = createServerFn({ method: "POST" })
 
 export const revealContactEmail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ id: uuid, reason: z.string().min(5).max(300) }).parse(input),
   )
   .handler(async ({ data, context }) =>
@@ -105,7 +105,7 @@ export const getEmailAuthChecks = createServerFn({ method: "GET" })
 
 export const setEmailAuthCheck = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         record: z.enum(["spf", "dkim", "dmarc"]),

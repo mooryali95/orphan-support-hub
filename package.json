@@ -21,6 +21,8 @@
     "test:e2e:contact": "node scripts/e2e-contact-center.mjs",
     "test:e2e:journey": "node scripts/e2e-sponsor-journey.mjs",
     "test:visual": "node scripts/e2e-visual.mjs",
+    "check:client-secrets": "node scripts/check-client-secrets.mjs",
+    "budget:pages": "node scripts/page-budget.mjs",
     "e2e:deps": "node scripts/e2e-install.mjs",
     "seed:roles": "node scripts/role-accounts.mjs --seed --verify",
     "test:e2e:hall-countries": "node scripts/hall-countries.mjs",

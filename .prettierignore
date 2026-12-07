@@ -28,3 +28,6 @@ public/geo/
 .claude/worktrees/
 src/data/hall-geo.ts
 src/components/hall/hall-poster.gen.ts
+
+# CI6: نسخ عملٍ محلّية لفروعٍ أخرى.
+.claude/worktrees/

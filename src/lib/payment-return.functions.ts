@@ -37,7 +37,7 @@ async function displayLineOf(
 
 export const getMyPaymentReturn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ sponsorshipId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ sponsorshipId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }): Promise<PaymentReturn> => {
     const { supabase, userId } = context;
     const empty: PaymentReturn = {

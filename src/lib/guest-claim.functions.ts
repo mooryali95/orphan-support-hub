@@ -8,7 +8,7 @@ const tokenInput = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
 /** الربط نفسه بجلسة المستخدم: القاعدة تحكم بالرمز والبريد المؤكَّد معاً. */
 export const claimGuestSupport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => tokenInput.parse(input))
+  .validator((input: unknown) => tokenInput.parse(input))
   .handler(async ({ data, context }) => {
     const { hitRateLimit } = await import("@/lib/rate-limit");
     if (!(await hitRateLimit("claim_account", `u:${context.userId}`)).allowed) {

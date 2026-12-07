@@ -141,7 +141,7 @@ export const verifyIntegrity = createServerFn({ method: "POST" })
 
 export const setSource = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({
         key: z.string().regex(/^[a-z0-9-]{2,40}$/),
@@ -170,7 +170,7 @@ export const setSource = createServerFn({ method: "POST" })
 
 export const setCountryEmergency = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({
         code: z.string().regex(/^[A-Z]{2}$/),
@@ -190,7 +190,7 @@ export const setCountryEmergency = createServerFn({ method: "POST" })
 
 export const requestUnlock = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({
         orphanId: z.string().uuid(),
@@ -225,7 +225,7 @@ export const CHILD_EXIT_REASONS = {
 /** إخراج طفلٍ غير مقفول بسبب — المقفول بطلب أرشفةٍ بموافقتين. */
 export const archiveChild = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({
         orphanId: z.string().uuid(),
@@ -247,7 +247,7 @@ const byId = z.object({ id: z.string().uuid() });
 
 export const approveUnlock = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => byId.parse(i))
+  .validator((i: unknown) => byId.parse(i))
   .handler(async ({ data, context }) => {
     const r = await call<{ ok: boolean; code?: string; approvals: number; quorum: number }>(
       context.supabase,
@@ -264,7 +264,7 @@ export const approveUnlock = createServerFn({ method: "POST" })
 
 export const rejectUnlock = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => byId.extend({ note: z.string().max(1000).optional() }).parse(i))
+  .validator((i: unknown) => byId.extend({ note: z.string().max(1000).optional() }).parse(i))
   .handler(async ({ data, context }) => {
     const r = await call(context.supabase, "admin_reject_unlock", {
       _request: data.id,
@@ -275,7 +275,7 @@ export const rejectUnlock = createServerFn({ method: "POST" })
 
 export const applyUnlock = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => byId.parse(i))
+  .validator((i: unknown) => byId.parse(i))
   .handler(async ({ data, context }) => {
     const r = await call<{ ok: boolean; code?: string }>(context.supabase, "admin_apply_unlock", {
       _request: data.id,
@@ -297,7 +297,7 @@ export const applyUnlock = createServerFn({ method: "POST" })
  */
 export const issueGrant = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => byId.parse(i))
+  .validator((i: unknown) => byId.parse(i))
   .handler(async ({ data, context }) => {
     const raw = process.env["GRANT_SIGNING_KEY"];
     if (!raw) {
@@ -322,7 +322,7 @@ export const issueGrant = createServerFn({ method: "POST" })
 
 export const resolveDiscrepancy = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     byId.extend({ accept: z.boolean(), reason: z.string().trim().min(10).max(2000) }).parse(i),
   )
   .handler(async ({ data, context }) => {

@@ -11,6 +11,9 @@ import { readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { settle, startWatchdog, withTimeouts } from "./e2e-guard.mjs";
+
+startWatchdog("e2e-try-cold", 10);
 
 /** طفلٌ نموذجي ثابت لصفحات تحتاج طفلاً (الدفع وملفّ الطفل). */
 export const SAMPLE_CHILD = "try-01";
@@ -45,10 +48,11 @@ if (isMain) {
     for (const path of tryRoutes(routesDir)) {
       const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, locale: lang });
       if (lang === "en") await ctx.addCookies([{ name: "kh_lang", value: "en", url: BASE }]);
-      const page = await ctx.newPage();
+      const page = withTimeouts(await ctx.newPage());
       page.on("pageerror", (e) => failures.push(`${lang} ${path}: ${e.message.split("\n")[0]}`));
       try {
-        await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 30_000 });
+        await page.goto(BASE + path, { waitUntil: "load", timeout: 30_000 });
+        await settle(page);
         await page.waitForTimeout(500);
       } catch (e) {
         failures.push(`${lang} ${path}: ${String(e).split("\n")[0]}`);

@@ -97,7 +97,7 @@ async function devDrafts(): Promise<{
 }
 
 export const getUiState = createServerFn({ method: "GET" })
-  .inputValidator((d: unknown) => z.object({ locale: z.string().regex(/^[a-z]{2,3}$/) }).parse(d))
+  .validator((d: unknown) => z.object({ locale: z.string().regex(/^[a-z]{2,3}$/) }).parse(d))
   .handler(async ({ data }): Promise<UiState> => {
     const dev = await devDrafts();
     if (dev) {

@@ -20,6 +20,9 @@ import { baseUrl } from "./build-output.mjs";
 import { axeSource, requireDeps } from "./e2e-deps.mjs";
 import { checkOneH1, roleSessions, seedSession } from "./e2e-pages.mjs";
 import { assertLocalTarget } from "./role-accounts.mjs";
+import { settle, startWatchdog, withTimeouts } from "./e2e-guard.mjs";
+
+startWatchdog("e2e-contact-center", 25);
 
 const { playwright } = requireDeps(["playwright", "axe-core"]);
 const axeSrc = axeSource();
@@ -82,7 +85,7 @@ async function exerciseQueue(page, where, failures, warnings) {
     .filter({ hasText: /حماية الطفل|Safeguarding/ });
   if (await safe.count()) {
     await safe.first().click();
-    await page.waitForLoadState("networkidle");
+    await settle(page);
     await audit(page, `${where} (safeguarding view)`, failures, warnings);
   } else warnings.push(`${where}: admin is not a safeguarding officer; that view was not walked`);
 }
@@ -202,7 +205,7 @@ for (const lang of LANGS)
     });
     const host = new URL(BASE).hostname;
     await ctx.addCookies([{ name: "kh_lang", value: lang, domain: host, path: "/" }]);
-    const page = await ctx.newPage();
+    const page = withTimeouts(await ctx.newPage());
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 160)));
 
@@ -232,17 +235,27 @@ for (const lang of LANGS)
       for (const tab of ["contacts", "golive"]) {
         const where = `${tag} /admin?tab=${tab}`;
         try {
-          await page.goto(`${BASE}/admin?tab=${tab}`, { waitUntil: "networkidle", timeout: 60000 });
-          await page.waitForTimeout(1500);
+          await page.goto(`${BASE}/admin?tab=${tab}`, { waitUntil: "load", timeout: 60000 });
+          // main يظهر قبل اللوحة الكسولة؛ العنوان h1 هو علامة اكتمالها.
+          await settle(page, "h1");
           if (tab === "contacts" && seeded) {
             // بطاقة الجهة وحقوق البيانات: بحثٌ بالبريد المزروع ثم فتح الجهة.
             await page.locator("input[type=email]").first().fill(SEED_EMAIL);
             await page.keyboard.press("Enter");
-            await page.waitForLoadState("networkidle");
             const openBtn = page.getByRole("button", { name: /^(افتح|Open)$/ });
+            // انتظارٌ حتميّ لنتيجة البحث بدل networkidle؛ غيابها يُسجَّل تحذيراً أدناه.
+            await openBtn
+              .first()
+              .waitFor({ state: "visible", timeout: 15000 })
+              .catch(() => {});
             if (await openBtn.count()) {
               await openBtn.first().click();
-              await page.waitForLoadState("networkidle");
+              // البطاقة قد تُركَّب خارج إطار العرض على الجوال؛ يكفي أن تُلحق، ولوحاتها يفحصها settlePanels.
+              await page
+                .locator("[data-contact-panel]")
+                .first()
+                .waitFor({ state: "attached", timeout: 30000 })
+                .catch(() => warnings.push(`${where}: contact panel did not attach`));
             } else warnings.push(`${where}: seeded contact not found by search`);
           }
           if (tab === "contacts") {
@@ -288,7 +301,8 @@ for (const lang of LANGS)
           }
           return r.fulfill({ response: res, body });
         });
-        await page.goto(`${BASE}/admin?tab=golive`, { waitUntil: "networkidle", timeout: 60000 });
+        await page.goto(`${BASE}/admin?tab=golive`, { waitUntil: "load", timeout: 60000 });
+        await settle(page);
         // react-query يعيد المحاولة ثلاثاً قبل الفشل.
         const said = await page
           .locator('[data-launch-readiness] [data-panel-state="error"]')

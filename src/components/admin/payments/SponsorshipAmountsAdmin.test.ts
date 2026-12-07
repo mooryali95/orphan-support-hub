@@ -9,7 +9,7 @@ vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
     const chain: Record<string, unknown> = {};
     chain["middleware"] = () => chain;
-    chain["inputValidator"] = () => chain;
+    chain["validator"] = () => chain;
     chain["handler"] = () => async () => null;
     return chain;
   },

@@ -49,3 +49,7 @@ package-lock.json
 supabase/release/*.chunks/
 visual-diff/
 e2e-journey-metrics.json
+
+# CI6: نسخ عملٍ محلّية لفروعٍ أخرى.
+.claude/worktrees/
+page-budget.json

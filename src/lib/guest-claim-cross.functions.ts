@@ -17,7 +17,7 @@ const crossCodeInput = tokenInput.extend({
  */
 export const beginCrossClaim = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => tokenInput.parse(input))
+  .validator((input: unknown) => tokenInput.parse(input))
   .handler(async ({ data, context }) => {
     const { hitRateLimit } = await import("@/lib/rate-limit");
     if (!(await hitRateLimit("claim_account", `u:${context.userId}`)).allowed) {
@@ -61,7 +61,7 @@ export const beginCrossClaim = createServerFn({ method: "POST" })
 /** الخطوة الثانية بجلسة المستخدم: الرمز والموافقة الصريحة، والقاعدة تحكم. */
 export const confirmCrossClaimFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => crossCodeInput.parse(input))
+  .validator((input: unknown) => crossCodeInput.parse(input))
   .handler(async ({ data, context }) => {
     const { hitRateLimit } = await import("@/lib/rate-limit");
     if (!(await hitRateLimit("claim_account", `u:${context.userId}`)).allowed) {

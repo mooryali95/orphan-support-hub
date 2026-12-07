@@ -9,7 +9,7 @@ import {
 
 export const listTestAccounts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ page: z.number().int().min(0).max(10000) }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -28,7 +28,7 @@ export const listTestAccounts = createServerFn({ method: "GET" })
 
 export const createTestAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => testAccountInput.parse(input))
+  .validator((input: unknown) => testAccountInput.parse(input))
   .handler(async ({ data, context }) => {
     const access = await context.supabase.rpc("is_admin");
     requireTestAccountAdmin(access.data, access.error);
@@ -60,7 +60,7 @@ export const createTestAccount = createServerFn({ method: "POST" })
 
 export const deleteTestAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({ userId: z.string().uuid(), confirmation: z.string().trim().email().max(254) })
       .parse(input),

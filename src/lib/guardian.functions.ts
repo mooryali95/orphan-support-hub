@@ -46,7 +46,7 @@ export const getGuardianChildren = createServerFn({ method: "GET" })
 
 export const consentEnrollment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ roleId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ roleId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { error } = await rpc(context.supabase).rpc("guardian_consent_enrollment", {
       _role: data.roleId,
@@ -56,7 +56,7 @@ export const consentEnrollment = createServerFn({ method: "POST" })
 
 export const setPhotoConsent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         orphanId: z.string().uuid(),

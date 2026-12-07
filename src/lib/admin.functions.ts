@@ -136,7 +136,7 @@ export const getAdminOverview = createServerFn({ method: "GET" })
  */
 export const reviewOrphan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         id: z.string().uuid(),
@@ -165,7 +165,7 @@ export const reviewOrphan = createServerFn({ method: "POST" })
 
 export const reviewOrganization = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         id: z.string().uuid(),
@@ -199,7 +199,7 @@ export type AdminSponsorRow = AdminOverview["sponsor_rows"][number];
 /** صفحةٌ من قائمة الأيتام المنشورين أو الكفلاء، ببحث (PRD-13). */
 export const listAdminRows = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         list: z.enum(["orphans", "sponsors"]),
@@ -233,7 +233,7 @@ export const EXPORT_DATASETS = ["orphans", "sponsorships", "payments"] as const;
  */
 export const exportAdminCsv = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ dataset: z.enum(EXPORT_DATASETS) }).parse(input))
+  .validator((input: unknown) => z.object({ dataset: z.enum(EXPORT_DATASETS) }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await (context.supabase as unknown as RpcClient).rpc(
       "admin_export",

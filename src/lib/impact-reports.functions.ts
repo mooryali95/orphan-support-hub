@@ -14,7 +14,7 @@ type Row = { code: string; name_ar: string | null; name_local: string | null; mo
 export const getMyReportMonths = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   // the trial's sample reads the star countries; the server never does: it reads the caller's own
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({ countries: z.array(z.string().max(80)).max(50).optional() })
       .optional()

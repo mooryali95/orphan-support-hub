@@ -12,7 +12,7 @@ export type { DrainSummary } from "@/lib/email-outbox.server";
  */
 export const drainEmailOutbox = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ limit: z.number().int().min(1).max(100).default(25) }).parse(input ?? {}),
   )
   .handler(async ({ data, context }) => {

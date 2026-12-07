@@ -36,7 +36,7 @@ export type PublicCheckoutOptions = {
  * لا قاعدة ولا سرّ: ترويسات الطلب وحدها، فتصلح في التجربة أيضاً.
  */
 export const getPayerCountry = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ stored: code2.nullable().optional() }).parse(input ?? {}),
   )
   .handler(async ({ data }) => {
@@ -57,7 +57,7 @@ export const getPayerCountry = createServerFn({ method: "GET" })
  */
 export const saveMyPayerCountry = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ code: code2.nullable() }).parse(input))
+  .validator((input: unknown) => z.object({ code: code2.nullable() }).parse(input))
   .handler(async ({ data, context }) => {
     const res = await callRpc<string | null>(context.supabase, "set_my_payer_country", {
       _code: data.code,
@@ -66,7 +66,7 @@ export const saveMyPayerCountry = createServerFn({ method: "POST" })
   });
 
 export const getCheckoutOptions = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         country: code2.nullable().optional(),
@@ -219,7 +219,7 @@ export const openPaymentDraft = createServerFn({ method: "POST" })
 
 export const savePaymentRoutes = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         set: uuid,
@@ -239,7 +239,7 @@ export const savePaymentRoutes = createServerFn({ method: "POST" })
 /** نسخ طرق نطاقٍ إلى دولٍ عدّة داخل المسودة: الناسخ يصير محرّراً فلا يعتمد النسخة. */
 export const copyPaymentRoutes = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         set: uuid,
@@ -261,14 +261,14 @@ const withNote = z.object({ set: uuid, note: z.string().trim().max(500) });
 
 export const submitPaymentDraft = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => setOnly.parse(input))
+  .validator((input: unknown) => setOnly.parse(input))
   .handler(({ data, context }) =>
     callRpc<null>(context.supabase, "admin_payment_draft_submit", { _set: data.set }),
   );
 
 export const returnPaymentDraft = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => withNote.parse(input))
+  .validator((input: unknown) => withNote.parse(input))
   .handler(({ data, context }) =>
     callRpc<null>(context.supabase, "admin_payment_draft_return", {
       _set: data.set,
@@ -278,14 +278,14 @@ export const returnPaymentDraft = createServerFn({ method: "POST" })
 
 export const discardPaymentDraft = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => setOnly.parse(input))
+  .validator((input: unknown) => setOnly.parse(input))
   .handler(({ data, context }) =>
     callRpc<null>(context.supabase, "admin_payment_draft_discard", { _set: data.set }),
   );
 
 export const publishPaymentDraft = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => withNote.parse(input))
+  .validator((input: unknown) => withNote.parse(input))
   .handler(({ data, context }) =>
     callRpc<number>(context.supabase, "admin_payment_publish", {
       _set: data.set,
@@ -295,7 +295,7 @@ export const publishPaymentDraft = createServerFn({ method: "POST" })
 
 export const stopPaymentProvider = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         provider: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),

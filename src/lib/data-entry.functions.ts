@@ -150,7 +150,7 @@ export const getDataOverview = createServerFn({ method: "GET" })
  */
 export const saveCountry = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         create: z.boolean(),
@@ -245,7 +245,7 @@ const codes = z.array(code2).max(300);
  */
 export const applyNetworkSync = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ add: codes, enable: codes, disable: codes }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -313,7 +313,7 @@ export type RegionsView = {
 
 export const getRegions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ country: code2 }).parse(input))
+  .validator((input: unknown) => z.object({ country: code2 }).parse(input))
   .handler(async ({ data, context }) =>
     call<RegionsView>(context.supabase, "admin_regions", { _country: data.country }),
   );
@@ -328,7 +328,7 @@ export type RegionSaved = {
 
 export const saveRegion = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         id: uuid.optional(),
@@ -356,7 +356,7 @@ export const saveRegion = createServerFn({ method: "POST" })
 
 export const seedRegions = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         country: code2,
@@ -422,7 +422,7 @@ export type PersonResult = {
 
 export const findPersons = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         q: short(80).optional(),
@@ -441,7 +441,7 @@ export const findPersons = createServerFn({ method: "GET" })
 
 export const addPerson = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         row: personSchema,
@@ -469,7 +469,7 @@ export type ImportResult = {
 
 export const importPersons = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({ rows: z.array(personSchema).min(1).max(MAX_IMPORT_ROWS), dryRun: z.boolean() })
       .parse(input),
@@ -496,14 +496,14 @@ export const getApprovedOrgs = createServerFn({ method: "GET" })
 
 export const getGroups = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ country: code2.optional() }).parse(input))
+  .validator((input: unknown) => z.object({ country: code2.optional() }).parse(input))
   .handler(async ({ data, context }) =>
     call<GroupRow[]>(context.supabase, "admin_groups", { _country: data.country ?? null }),
   );
 
 export const saveGroup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         id: uuid.optional(),
@@ -528,7 +528,7 @@ export const saveGroup = createServerFn({ method: "POST" })
 
 export const getGroupMembers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ groupId: uuid }).parse(input))
+  .validator((input: unknown) => z.object({ groupId: uuid }).parse(input))
   .handler(async ({ data, context }) =>
     call<PersonRow[]>(context.supabase, "admin_group_members", { _group: data.groupId }),
   );
@@ -556,7 +556,7 @@ export type MemberResult = {
 
 export const setGroupMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         groupId: uuid,
@@ -579,7 +579,7 @@ export const setGroupMember = createServerFn({ method: "POST" })
 
 export const removeGroupMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ personId: uuid }).parse(input))
+  .validator((input: unknown) => z.object({ personId: uuid }).parse(input))
   .handler(async ({ data, context }) =>
     call<MemberResult>(context.supabase, "admin_remove_group_member", { _orphan: data.personId }),
   );

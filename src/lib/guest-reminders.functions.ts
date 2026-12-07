@@ -15,7 +15,7 @@ async function admin(): Promise<Rpc> {
  * المعتاد بالرمز نفسه. محدودٌ بالعنوان كقراءة الإيصال.
  */
 export const resolveGuestClaim = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => tokenInput.parse(input))
+  .validator((input: unknown) => tokenInput.parse(input))
   .handler(async ({ data }) => {
     const { limitCurrentRequest } = await import("@/lib/rate-limit");
     if (!(await limitCurrentRequest("search")).allowed) {
@@ -35,7 +35,7 @@ export const resolveGuestClaim = createServerFn({ method: "POST" })
 
 /** `/claim#s=…`: يوقف تذكيرات التسجيل لهذا البريد (`guest_mail_stop`). */
 export const stopGuestReminders = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => tokenInput.parse(input))
+  .validator((input: unknown) => tokenInput.parse(input))
   .handler(async ({ data }) => {
     const { limitCurrentRequest } = await import("@/lib/rate-limit");
     if (!(await limitCurrentRequest("auth")).allowed) {

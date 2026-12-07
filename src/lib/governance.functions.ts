@@ -22,7 +22,7 @@ const slug = z.string().regex(/^[a-z_]{2,60}$/);
 
 export const previewCountrySource = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         country: z.string().regex(/^[A-Z]{2}$/),
@@ -40,7 +40,7 @@ export const previewCountrySource = createServerFn({ method: "GET" })
 
 export const getAuditLog = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         action: slug.nullable(),

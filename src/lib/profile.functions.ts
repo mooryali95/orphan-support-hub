@@ -87,7 +87,7 @@ export const SENSITIVE_SECTIONS: ProfileSection[] = [
 
 export const getOrphanProfile = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const db = withProfile(context.supabase);
     const { data: res, error } = await db.rpc("orphan_profile", { _orphan: data.orphanId });
@@ -99,7 +99,7 @@ export const getOrphanProfile = createServerFn({ method: "GET" })
 
 export const getProfileCompleteness = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const db = withProfile(context.supabase);
     const { data: res, error } = await db.rpc("orphan_profile_completeness", {
@@ -111,7 +111,7 @@ export const getProfileCompleteness = createServerFn({ method: "GET" })
 
 export const saveProfileSection = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         orphanId: z.string().uuid(),

@@ -56,7 +56,7 @@ export const getMySupervisedEnrollments = createServerFn({ method: "GET" })
 /** اعتماد مشرف — للإدارة وحدها، والقاعدة هي من تفرض ذلك. */
 export const certifySupervisor = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         userId: z.string().uuid(),
@@ -95,7 +95,7 @@ export const listSupervisors = createServerFn({ method: "GET" })
 
 export const certifySupervisorByEmail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         email: z.string().trim().email().max(200),
@@ -119,7 +119,7 @@ export const certifySupervisorByEmail = createServerFn({ method: "POST" })
 
 export const revokeSupervisor = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({ userId: z.string().uuid(), note: z.string().trim().max(500).optional() })
       .parse(input),
@@ -146,7 +146,7 @@ export const UNIT_STATUS_LABELS: Record<UnitStatus, string> = {
 
 export const getEnrollmentUnits = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ enrollmentId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ enrollmentId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const db = withUnits(context.supabase);
     const { data: rows, error } = await db.rpc("enrollment_unit_progress", {
@@ -164,7 +164,7 @@ export const getEnrollmentUnits = createServerFn({ method: "GET" })
  */
 export const recordUnitProgress = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         enrollmentId: z.string().uuid(),

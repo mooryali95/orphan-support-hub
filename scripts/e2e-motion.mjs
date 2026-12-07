@@ -8,6 +8,9 @@
 // e2e-visual (مراجعها من CI وحده).
 import { requireDeps } from "./e2e-deps.mjs";
 import { ensureServer } from "./e2e-server.mjs";
+import { settle, startWatchdog, withTimeouts } from "./e2e-guard.mjs";
+
+startWatchdog("e2e-motion", 5);
 
 const { chromium } = requireDeps(["playwright"]).playwright;
 const server = await ensureServer();
@@ -20,7 +23,7 @@ const ctx = await browser.newContext({
 await ctx.addCookies([
   { name: "kh_lang", value: "ar", domain: new URL(server.base).hostname, path: "/" },
 ]);
-const page = await ctx.newPage();
+const page = withTimeouts(await ctx.newPage());
 const failures = [];
 await page.goto(server.base + "/", { waitUntil: "commit" });
 await page.waitForSelector("body");
@@ -32,7 +35,7 @@ const first = await page.evaluate(() =>
 );
 for (const n of first)
   if (n.shown !== n.final) failures.push(`first paint ${n.shown} != final ${n.final}`);
-await page.waitForLoadState("networkidle");
+await settle(page);
 const after = await page.evaluate(() => ({
   dir: document.documentElement.dir,
   over: document.documentElement.scrollWidth - window.innerWidth,

@@ -12,7 +12,7 @@ import { NO_AMOUNTS, parsePublished, type AmountOverview } from "@/lib/sponsorsh
 
 /** الساري لدولة الطفل وإلا DEFAULT؛ تعذّر القراءة = لا منشور (السلوك القديم). */
 export const getSponsorshipAmount = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ country: z.string().trim().max(8).nullable() }).parse(input),
   )
   .handler(async ({ data }) => {
@@ -48,7 +48,7 @@ const reason = z.string().trim().min(3).max(500);
 
 export const draftAmount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ scope, currency, amount, effectiveFrom: date, note }).parse(input),
   )
   .handler(({ data, context }) =>
@@ -63,7 +63,7 @@ export const draftAmount = createServerFn({ method: "POST" })
 
 export const editAmount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ id: z.string().uuid(), amount, effectiveFrom: date, note }).parse(input),
   )
   .handler(({ data, context }) =>
@@ -77,14 +77,14 @@ export const editAmount = createServerFn({ method: "POST" })
 
 export const submitAmount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(({ data, context }) =>
     callRpc<null>(context.supabase, "admin_sponsorship_amount_submit", { _id: data.id }),
   );
 
 export const publishAmount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), reason }).parse(input))
+  .validator((input: unknown) => z.object({ id: z.string().uuid(), reason }).parse(input))
   .handler(({ data, context }) =>
     callRpc<null>(context.supabase, "admin_sponsorship_amount_publish", {
       _id: data.id,
@@ -94,7 +94,7 @@ export const publishAmount = createServerFn({ method: "POST" })
 
 export const retireAmount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), reason }).parse(input))
+  .validator((input: unknown) => z.object({ id: z.string().uuid(), reason }).parse(input))
   .handler(({ data, context }) =>
     callRpc<number>(context.supabase, "admin_sponsorship_amount_retire", {
       _id: data.id,

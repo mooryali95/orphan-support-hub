@@ -33,6 +33,9 @@ import {
   sessionStorageKey,
   signIn,
 } from "./role-accounts.mjs";
+import { settle, startWatchdog, withTimeouts } from "./e2e-guard.mjs";
+
+startWatchdog("e2e-sponsor-journey", 20);
 
 /** أطفالٌ مزروعون بمعرّفاتٍ ثابتة، فيعيد الزرع كتابتهم لا تكرارهم. */
 export const JOURNEY_CHILDREN = [
@@ -114,7 +117,7 @@ async function measureJourney(browser, BASE, lang) {
   await ctx.addCookies([
     { name: "kh_lang", value: lang, domain: new URL(BASE).hostname, path: "/" },
   ]);
-  const page = await ctx.newPage();
+  const page = withTimeouts(await ctx.newPage());
   const steps = [];
   const run = { lang, steps, reached: false, path: "" };
   const timed = async (name, tap, fn) => {
@@ -464,7 +467,7 @@ async function main(env = process.env) {
     await ctx.addCookies([
       { name: "kh_lang", value: lang, domain: new URL(BASE).hostname, path: "/" },
     ]);
-    const page = await ctx.newPage();
+    const page = withTimeouts(await ctx.newPage());
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 160)));
     const step = async (name, fn) => {
@@ -656,7 +659,7 @@ async function main(env = process.env) {
         },
         [sessionStorageKey(env.SUPABASE_URL), JSON.stringify(session)],
       );
-      const page = await ctx.newPage();
+      const page = withTimeouts(await ctx.newPage());
       try {
         await page.goto(`${BASE}/dashboard`, { waitUntil: "load", timeout: 60000 });
         await page.locator("h1").first().waitFor({ state: "visible", timeout: 45000 });

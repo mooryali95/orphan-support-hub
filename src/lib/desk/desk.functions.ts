@@ -24,14 +24,14 @@ export const deskDraftEntry = z
 
 export const listDeskDrafts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ country: code2 }).parse(input))
+  .validator((input: unknown) => z.object({ country: code2 }).parse(input))
   .handler(({ data, context }) =>
     callRpc<ServerDraft[]>(context.supabase, "desk_draft_list", { _country: data.country }),
   );
 
 export const saveDeskDraftServer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({ country: code2, id: z.string().uuid().nullable(), entry: deskDraftEntry })
       .parse(input),
@@ -46,9 +46,7 @@ export const saveDeskDraftServer = createServerFn({ method: "POST" })
 
 export const deleteDeskDraft = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z.object({ country: code2, id: z.string().uuid() }).parse(input),
-  )
+  .validator((input: unknown) => z.object({ country: code2, id: z.string().uuid() }).parse(input))
   .handler(({ data, context }) =>
     callRpc<{ ok: true }>(context.supabase, "desk_draft_delete", {
       _country: data.country,
@@ -58,7 +56,7 @@ export const deleteDeskDraft = createServerFn({ method: "POST" })
 
 export const deskDuplicateHints = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ country: code2, name: z.string().max(120) }).parse(input),
   )
   .handler(({ data, context }) =>

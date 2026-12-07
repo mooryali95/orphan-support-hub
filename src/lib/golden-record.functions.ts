@@ -47,7 +47,7 @@ export const getDataHealth = createServerFn({ method: "GET" })
 
 export const setCountrySource = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         country: code2,
@@ -81,7 +81,7 @@ const record = z.object({
 
 export const importGolden = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         role: z.enum(["wamy", "office"]),
@@ -102,9 +102,7 @@ export const importGolden = createServerFn({ method: "POST" })
 
 export const listConflicts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z.object({ country: code2.nullable(), ...queuePage }).parse(input),
-  )
+  .validator((input: unknown) => z.object({ country: code2.nullable(), ...queuePage }).parse(input))
   .handler(({ data, context }) =>
     callRpc<Conflict[]>(context.supabase, "admin_conflicts", {
       _country: data.country,
@@ -115,7 +113,7 @@ export const listConflicts = createServerFn({ method: "GET" })
 
 export const resolveConflict = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         id: uuid,
@@ -137,7 +135,7 @@ export const resolveConflict = createServerFn({ method: "POST" })
 /** رفضٌ بسببٍ إلزامي: إبقاء القيمة الحالية عبر باب الحسم نفسه، والسبب في السجلّ. */
 export const rejectConflict = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ id: uuid, reason: z.string().trim().min(5).max(500) }).parse(input),
   )
   .handler(
@@ -152,7 +150,7 @@ export const rejectConflict = createServerFn({ method: "POST" })
 /** حسمٌ جماعي للفروق غير الحرجة: القاعدة تمرّر كل بندٍ بباب الحسم الفردي وتعيد نتيجته. */
 export const resolveConflictsBulk = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         ids: z.array(uuid).min(1).max(MAX_BULK),
@@ -172,16 +170,14 @@ export const resolveConflictsBulk = createServerFn({ method: "POST" })
 /** ملف الطفل الموحّد للفريق، بنطاق دولته (`country_can … 'read'`). */
 export const getChildFile = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: uuid }).parse(input))
+  .validator((input: unknown) => z.object({ id: uuid }).parse(input))
   .handler(({ data, context }) =>
     callRpc<ChildFile>(context.supabase, "country_child_file", { _orphan: data.id }),
   );
 
 export const listLinkQueue = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z.object({ country: code2.nullable(), ...queuePage }).parse(input),
-  )
+  .validator((input: unknown) => z.object({ country: code2.nullable(), ...queuePage }).parse(input))
   .handler(({ data, context }) =>
     callRpc<LinkItem[]>(context.supabase, "admin_link_queue", {
       _country: data.country,
@@ -192,7 +188,7 @@ export const listLinkQueue = createServerFn({ method: "GET" })
 
 export const resolveLink = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         id: uuid,
@@ -211,7 +207,7 @@ export const resolveLink = createServerFn({ method: "POST" })
 
 export const createUnmatched = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ country: code2 }).parse(input))
+  .validator((input: unknown) => z.object({ country: code2 }).parse(input))
   .handler(({ data, context }) =>
     callRpc<{ ok: true; created: number; failed: number }>(
       context.supabase,
@@ -224,9 +220,7 @@ export const createUnmatched = createServerFn({ method: "POST" })
 
 export const listAlerts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z.object({ country: code2.nullable(), ...queuePage }).parse(input),
-  )
+  .validator((input: unknown) => z.object({ country: code2.nullable(), ...queuePage }).parse(input))
   .handler(({ data, context }) =>
     callRpc<DataAlert[]>(context.supabase, "admin_alerts", {
       _country: data.country,
@@ -237,7 +231,7 @@ export const listAlerts = createServerFn({ method: "GET" })
 
 export const resolveAlert = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         id: uuid,
@@ -264,14 +258,14 @@ export const getMyCountryAccess = createServerFn({ method: "GET" })
 
 export const listCountryStaff = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ country: code2 }).parse(input))
+  .validator((input: unknown) => z.object({ country: code2 }).parse(input))
   .handler(({ data, context }) =>
     callRpc<StaffMember[]>(context.supabase, "country_staff_list", { _country: data.country }),
   );
 
 export const setCountryStaff = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         country: code2,

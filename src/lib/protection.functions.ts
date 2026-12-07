@@ -56,7 +56,7 @@ const filterSchema = z.object({
 });
 
 export const listOrphanCards = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) => filterSchema.parse(input ?? {}))
+  .validator((input: unknown) => filterSchema.parse(input ?? {}))
   .handler(async ({ data }) => {
     // APP-10: الدليل عامّ ويكلّف استعلاماً ثقيلاً؛ يُحدّ بالعنوان (ويبقى
     // مفتوحاً إن تعذّر العدّ — انظر FAIL_CLOSED).
@@ -122,7 +122,7 @@ async function loadFilterOptions(): Promise<OrphanFilterOptions> {
  * فيحسب الحاجبُ صلتَه. ولا فرق في الحراسة: هي في القاعدة للاثنين.
  */
 export const getOrphanView = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     const db = withProtection(publicClient());
     const { data: view, error } = await db.rpc("orphan_view", { _orphan: data.orphanId });
@@ -132,7 +132,7 @@ export const getOrphanView = createServerFn({ method: "GET" })
 
 export const getOrphanViewAuthed = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const db = withProtection(context.supabase);
     const { data: view, error } = await db.rpc("orphan_view", { _orphan: data.orphanId });
@@ -150,7 +150,7 @@ export const getOrphanViewAuthed = createServerFn({ method: "GET" })
 
 export const requestOrphanAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         orphanId: z.string().uuid(),
@@ -184,7 +184,7 @@ export const requestOrphanAccess = createServerFn({ method: "POST" })
 
 export const listAccessRequests = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({ status: z.enum(["pending", "approved", "rejected", "revoked", "any"]) })
       .parse(input ?? { status: "pending" }),
@@ -204,7 +204,7 @@ export const listAccessRequests = createServerFn({ method: "GET" })
 
 export const decideAccessRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         requestId: z.string().uuid(),
@@ -228,7 +228,7 @@ export const decideAccessRequest = createServerFn({ method: "POST" })
 
 export const revokeAccessRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({ requestId: z.string().uuid(), note: z.string().trim().max(500).optional() })
       .parse(input),

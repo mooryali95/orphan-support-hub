@@ -67,7 +67,7 @@ type RawPending = Omit<PendingChildUpdate, "url" | "poster_url"> & RawMedia;
 /** المعتمد لطفلٍ يكفله المستخدم كفالةً نشطة؛ قائمةٌ فارغة لغيره. */
 export const listChildUpdates = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ orphanId: z.string().uuid() }).parse(i))
+  .validator((i: unknown) => z.object({ orphanId: z.string().uuid() }).parse(i))
   .handler(async ({ data, context }): Promise<RpcResult<ChildUpdate[]>> => {
     const res = await callRpc<{ items: RawUpdate[] }>(context.supabase, "my_child_updates", {
       _orphan: data.orphanId,
@@ -79,7 +79,7 @@ export const listChildUpdates = createServerFn({ method: "GET" })
 /** ما ينتظر الحسم: دولةٌ لفريقها، أو `null` للإدارة (كلّ الدول). */
 export const listChildUpdateQueue = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({
         country: z
@@ -104,7 +104,7 @@ export type UpdateChild = { id: string; code: string; display_name: string; froz
 
 export const searchUpdateChildren = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z.object({ country: z.string().regex(/^[A-Z]{2}$/), q: z.string().max(80) }).parse(i),
   )
   .handler(async ({ data, context }): Promise<RpcResult<UpdateChild[]>> => {
@@ -118,7 +118,7 @@ export const searchUpdateChildren = createServerFn({ method: "GET" })
 /** رابط رفعٍ موقَّع بعد فحص النوع والحجم؛ سياسة الخزنة تحرس الدولة والتجميد. */
 export const createChildUpdateUploadUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({
         orphanId: z.string().uuid(),
@@ -140,7 +140,7 @@ export const createChildUpdateUploadUrl = createServerFn({ method: "POST" })
 
 export const submitChildUpdate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({
         orphanId: z.string().uuid(),
@@ -169,7 +169,7 @@ export const submitChildUpdate = createServerFn({ method: "POST" })
 
 export const reviewChildUpdate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({
         id: z.string().uuid(),

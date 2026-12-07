@@ -132,7 +132,7 @@ export type OrgRegistrationInput = z.infer<typeof kycSchema>;
  */
 export const registerOrganization = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     kycSchema
       .refine((v) => Boolean(v.contactEmail || v.contactPhone), {
         message: "أدخل بريداً أو هاتفاً للتواصل",
@@ -188,7 +188,7 @@ export function orgDocumentPath(orgId: string, kind: string, fileName: string, a
 
 export const createOrgDocumentUploadUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         orgId: z.string().uuid(),
@@ -209,7 +209,7 @@ export const createOrgDocumentUploadUrl = createServerFn({ method: "POST" })
 
 export const attachOrgDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         orgId: z.string().uuid(),
@@ -236,7 +236,7 @@ export const attachOrgDocument = createServerFn({ method: "POST" })
 
 export const removeOrgDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { error } = await rpc(context.supabase).rpc("remove_care_org_document", {
       _doc: data.id,
@@ -272,7 +272,7 @@ export type OrgIncomingPledge = {
 
 export const getOrgIncomingPledges = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ orgId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ orgId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await rpc(context.supabase).rpc("org_incoming_pledges", {
       _org: data.orgId,

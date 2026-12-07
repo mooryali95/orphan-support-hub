@@ -29,7 +29,7 @@ const db = (client: unknown) => client as OverviewRpc;
  */
 export const getSupportSummary = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ months: z.number().int().min(1).max(24).default(12) }).parse(input ?? {}),
   )
   .handler(async ({ data, context }) => {

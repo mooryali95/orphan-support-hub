@@ -63,7 +63,7 @@ export const INBOX_LABELS: Record<InboxKind, string> = {
  */
 export const resolveMoneyIssue = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ id: z.string().uuid(), note: z.string().trim().min(3).max(1000) }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -77,7 +77,7 @@ export const resolveMoneyIssue = createServerFn({ method: "POST" })
 /** نوع البند المالي، ليعرض الصندوق ما يخصّه (كسب منازعةٍ مثلاً). الإدارة وحدها تقرأ البنود. */
 export const getMoneyIssueKind = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase
       .from("money_issues")
@@ -93,7 +93,7 @@ export const getMoneyIssueKind = createServerFn({ method: "GET" })
  */
 export const markDisputeWon = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ id: z.string().uuid(), note: z.string().trim().min(3).max(1000) }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -113,7 +113,7 @@ export const getDecisionInbox = createServerFn({ method: "GET" })
 
 export const getDecisionContext = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ kind: z.string().regex(/^[a-z_]{2,30}$/), id: z.string().uuid() }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -126,7 +126,7 @@ export const getDecisionContext = createServerFn({ method: "GET" })
 
 export const reviewOfficeReport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ id: z.string().uuid(), publish: z.boolean() }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -146,7 +146,7 @@ export const reviewOfficeReport = createServerFn({ method: "POST" })
  */
 export const decideCircleRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         id: z.string().uuid(),
@@ -176,7 +176,7 @@ export const decideCircleRole = createServerFn({ method: "POST" })
  */
 export const reviewOrphanEdit = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         id: z.string().uuid(),
@@ -198,7 +198,7 @@ export const reviewOrphanEdit = createServerFn({ method: "POST" })
 
 export const setPledgeStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ id: z.string().uuid(), status: z.enum(["active", "cancelled"]) }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -241,7 +241,7 @@ type TableClient = {
 
 export const listRegistry = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ table: z.enum(["countries", "institution_kinds", "office_roles"]) }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -255,7 +255,7 @@ export const listRegistry = createServerFn({ method: "GET" })
 
 export const upsertRegistry = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         table: z.enum(["countries", "institution_kinds", "office_roles"]),

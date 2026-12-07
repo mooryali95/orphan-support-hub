@@ -101,7 +101,7 @@ export type GroupView =
 // createServerFn مباشرة: المصرّف لا يحوّل ما يُبنى داخل دالة مساعدة فيبقى المعالج في حزمة المتصفّح.
 export const getOrphanJourney = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(orphanInput)
+  .validator(orphanInput)
   .handler(async ({ data, context }) => {
     const { data: v, error } = await rpc(context.supabase).rpc("orphan_journey", {
       _orphan: data.orphanId,
@@ -111,7 +111,7 @@ export const getOrphanJourney = createServerFn({ method: "GET" })
 
 export const getOrphanReports = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(orphanInput)
+  .validator(orphanInput)
   .handler(async ({ data, context }) => {
     const { data: v, error } = await rpc(context.supabase).rpc("orphan_reports", {
       _orphan: data.orphanId,
@@ -121,7 +121,7 @@ export const getOrphanReports = createServerFn({ method: "GET" })
 /** الدرجات تُقرأ بالخادم فقط، بعد التحقق من نطاق «السمات» باسم المستخدم نفسه. */
 export const getOrphanTraits = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(orphanInput)
+  .validator(orphanInput)
   .handler(async ({ data, context }) => {
     const { data: ok, error } = await rpc(context.supabase).rpc("has_orphan_scope", {
       _orphan: data.orphanId,
@@ -136,7 +136,7 @@ export const getOrphanTraits = createServerFn({ method: "GET" })
   });
 export const getOrphanGroup = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(orphanInput)
+  .validator(orphanInput)
   .handler(async ({ data, context }) => {
     const { data: v, error } = await rpc(context.supabase).rpc("orphan_group", {
       _orphan: data.orphanId,
@@ -146,7 +146,7 @@ export const getOrphanGroup = createServerFn({ method: "GET" })
 /** رحلة التأهيل كما يراها الكافل والداعم: بلا مخرجاتٍ ولا ملاحظاتٍ ولا درجاتٍ فردية. */
 export const getSponsorQualification = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(orphanInput)
+  .validator(orphanInput)
   .handler(async ({ data, context }) => {
     const { data: v, error } = await rpc(context.supabase).rpc("sponsor_qualification", {
       _orphan: data.orphanId,
@@ -202,7 +202,7 @@ export const getScopeCatalog = createServerFn({ method: "GET" })
 
 export const getAccessThread = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ requestId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ requestId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: t, error } = await rpc(context.supabase).rpc("access_thread", {
       _request: data.requestId,
@@ -212,7 +212,7 @@ export const getAccessThread = createServerFn({ method: "GET" })
 
 export const postAccessMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({ requestId: z.string().uuid(), body: z.string().trim().min(2).max(2000) })
       .parse(input),
@@ -227,7 +227,7 @@ export const postAccessMessage = createServerFn({ method: "POST" })
 
 export const decideWithScopes = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         requestId: z.string().uuid(),
@@ -253,7 +253,7 @@ export const decideWithScopes = createServerFn({ method: "POST" })
 
 export const amendAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         requestId: z.string().uuid(),
