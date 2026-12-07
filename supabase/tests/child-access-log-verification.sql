@@ -90,6 +90,24 @@ BEGIN
   RESET ROLE;
   IF NOT _ok THEN RAISE EXCEPTION 'FAIL — المشرف قرأ السجلّ دون عامل ثانٍ'; END IF;
 
+  -- والتبويب القديم: aal1 مرفوض، وaal2 يرى البريد مقنّعاً
+  _ok := false;
+  BEGIN
+    SET LOCAL ROLE authenticated;
+    PERFORM pg_temp.as_user(1, 'aal1');
+    PERFORM public.admin_records('access_log', 'CAL');
+  EXCEPTION WHEN insufficient_privilege THEN _ok := SQLERRM = 'mfa_required';
+  END;
+  RESET ROLE;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — التبويب القديم قُرئ دون عامل ثانٍ'; END IF;
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(1);
+  _j := public.admin_records('access_log', 'CAL');
+  RESET ROLE;
+  IF (_j->>'total')::int <> 2 OR _j::text LIKE '%cal-admin@%' OR _j::text LIKE '%cal-sd-viewer@%' THEN
+    RAISE EXCEPTION 'FAIL — التبويب القديم كشف البريد: %', _j;
+  END IF;
+
   -- مشرف دولةٍ أخرى، والمشاهد في الدولة نفسها: not_found
   SET LOCAL ROLE authenticated;
   PERFORM pg_temp.as_user(3);

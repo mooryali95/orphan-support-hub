@@ -283,3 +283,17 @@ BEGIN
 END $fn$;
 REVOKE ALL ON FUNCTION public.child_access_log_sweep() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.child_access_log_sweep() TO service_role;
+
+-- التبويب القديم «سجلّ الاطّلاع» (`admin_records('access_log')`): بريدٌ مقنّع وجلسة aal2،
+-- كملخّص الطفل. يُرقَّع البدن القائم بدل نسخه.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.admin_records(text,text,text,integer,integer)'::regprocedure);
+BEGIN
+  _def := replace(_def, E'  IF _kind = ''orphans'' THEN',
+    E'  IF _kind = ''access_log'' AND COALESCE(auth.jwt()->>''aal'', '''') <> ''aal2'' THEN\n    RAISE EXCEPTION ''mfa_required'' USING ERRCODE = ''42501'';\n  END IF;\n\n  IF _kind = ''orphans'' THEN');
+  _def := replace(_def, E'''viewer'', b.email', E'''viewer'', public.mask_email(b.email)');
+  IF position('mfa_required' in _def) = 0 OR position('mask_email(b.email)' in _def) = 0 THEN
+    RAISE EXCEPTION 'admin_records patch failed';
+  END IF;
+  EXECUTE _def;
+END $patch$;
