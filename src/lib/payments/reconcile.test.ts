@@ -148,6 +148,7 @@ describe("المطابقة الدورية", () => {
       "cc_campaigns_tick",
       "cc_metrics_tick",
       "cc_retention_sweep",
+      "child_access_log_sweep",
     ]);
     expect(r.transitions.cancelled).toBe(1);
   });

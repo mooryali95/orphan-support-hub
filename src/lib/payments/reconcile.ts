@@ -201,6 +201,8 @@ export async function runMoneyReconcile(
   // المقاييس اليومية ثم كنس الاحتفاظ، وفشل أيّهما لا يوقف مطابقة المال.
   const analytics = await optionalTick(db, "cc_metrics_tick");
   const retention = await optionalTick(db, "cc_retention_sweep");
+  // سجلّ الاطّلاع على ملفّ الطفل: يُمحى بعد مدّة `data_retention_policy` (24 شهراً).
+  const accessLogSweep = await optionalTick(db, "child_access_log_sweep");
   return {
     transitions,
     followups,
@@ -216,5 +218,6 @@ export async function runMoneyReconcile(
     campaigns,
     analytics,
     retention,
+    accessLogSweep,
   };
 }
