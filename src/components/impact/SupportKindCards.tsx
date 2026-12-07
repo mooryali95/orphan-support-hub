@@ -27,7 +27,8 @@ export function SupportKindCards({
   if (qualification.length + inKind.length === 0) return null;
   return (
     <div className={className} data-kind-cards>
-      <div className="grid gap-3">
+      {/* minmax(0,1fr): a long English step label never widens the card past a 360px phone */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
         {qualification.length > 0 && (
           <QualificationImpactView items={qualification} {...(sample ? { sample } : {})}>
             {qualificationExtra}
