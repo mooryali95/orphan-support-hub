@@ -4,6 +4,11 @@ import { describe, expect, it } from "vitest";
 import {
   CLAIM_TITLE,
   JOURNEY_CHILDREN,
+  JOURNEY_METRICS_FILE,
+  JOURNEY_TAP_BUDGET,
+  JOURNEY_TIME_BUDGET_MS,
+  journeySummary,
+  journeyVerdict,
   MIN_FONT_PX,
   MIN_TAP,
   platformMode,
@@ -75,5 +80,52 @@ describe("sponsor journey on real code (E1)", () => {
     expect(read("src/components/orphan/TrustSignals.tsx")).not.toContain(
       "text-muted-foreground/60",
     );
+  });
+});
+
+describe("journey budgets from home to the checkout start (E2)", () => {
+  const step = (name: string, tap: boolean, ms: number) => ({ name, tap, ms, url: "/" });
+  const hero = {
+    lang: "ar",
+    path: "hero",
+    reached: true,
+    steps: [
+      step("open home", false, 3000),
+      step("tap «sponsor a child»", true, 2000),
+      step("tap a child card", true, 2500),
+      step("tap pay", true, 4000),
+    ],
+  };
+
+  it("keeps the tap budget strict at the backlog target and the time budget loose", () => {
+    expect(JOURNEY_TAP_BUDGET).toBe(3);
+    expect(JOURNEY_TIME_BUDGET_MS).toBeGreaterThanOrEqual(60_000);
+  });
+
+  it("counts taps, not the first page load, and sums wall time", () => {
+    const v = journeyVerdict(hero);
+    expect(v.taps).toBe(3);
+    expect(v.totalMs).toBe(11500);
+    expect(v.problems).toEqual([]);
+  });
+
+  it("fails one tap over budget, a slow run and an unfinished one", () => {
+    const extra = { ...hero, steps: [...hero.steps, step("tap again", true, 10)] };
+    expect(journeyVerdict(extra).problems[0]).toMatch(/4 taps .* budget 3/);
+    expect(journeyVerdict(hero, { ms: 10_000 }).problems[0]).toMatch(/11500ms/);
+    expect(journeyVerdict({ ...hero, reached: false }).problems[0]).toMatch(/did not reach/);
+  });
+
+  it("summarises every language and passes only when all do", () => {
+    const ok = journeySummary([hero, { ...hero, lang: "en" }]);
+    expect(ok.ok).toBe(true);
+    expect(ok.budget).toEqual({ taps: 3, ms: JOURNEY_TIME_BUDGET_MS });
+    expect(journeySummary([hero, { ...hero, reached: false }]).ok).toBe(false);
+  });
+
+  it("uploads the metrics as an artifact of the roles job", () => {
+    const ci = read(".github/workflows/ci.yml");
+    expect(JOURNEY_METRICS_FILE).toBe("e2e-journey-metrics.json");
+    expect(ci).toContain(`path: ${JOURNEY_METRICS_FILE}`);
   });
 });
