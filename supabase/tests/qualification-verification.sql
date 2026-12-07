@@ -522,9 +522,23 @@ BEGIN
   RESET ROLE;
   RAISE NOTICE 'PASS — الإسناد يربط البريد المعروف ويوثّق المجهول باسمه';
 
-  -- الإذن يمرّ بالدالّة ويحتاج وثيقة.
+  -- 0010: الإذن تُوثّقه الإدارة وحدها، لا الجهة التي تدير الملف.
   SET LOCAL ROLE authenticated;
   SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000002","role":"authenticated"}';
+  BEGIN
+    PERFORM public.record_enrollment_consent(_rid, 'consent-op.pdf');
+    RESET ROLE;
+    RAISE EXCEPTION 'FAIL — غير الإدارة وثّق إذن الولي';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS — توثيق الإذن للإدارة وحدها';
+  END;
+  IF (SELECT consent_at FROM public.enrollment_roles WHERE id = _rid) IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL — رفضٌ ترك إذناً موثّقاً';
+  END IF;
+
+  -- الإذن يمرّ بالدالّة ويحتاج وثيقة.
+  SET LOCAL ROLE authenticated;
+  SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000001","role":"authenticated"}';
   BEGIN
     PERFORM public.record_enrollment_consent(_rid, '   ');
     RESET ROLE;
@@ -534,6 +548,7 @@ BEGIN
   END;
 
   PERFORM public.record_enrollment_consent(_rid, 'consent-op.pdf');
+  SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000002","role":"authenticated"}';
   _stage := public.set_enrollment_stage(_e, 'trait');
   RESET ROLE;
 

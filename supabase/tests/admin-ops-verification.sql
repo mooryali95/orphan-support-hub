@@ -235,7 +235,7 @@ DECLARE _o JSONB; _l JSONB;
 BEGIN
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims',
-    '{"sub":"b2e00000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+    '{"sub":"b2e00000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
   _o := public.admin_overview();
   IF jsonb_array_length(_o->'orphan_rows') > 100 OR NOT (_o ? 'orphan_rows_total')
      OR NOT (_o ? 'sponsor_rows_total') THEN

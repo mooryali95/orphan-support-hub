@@ -27,6 +27,8 @@ export type OverviewData = {
   sample: boolean;
   /** الحسابُ ليس إدارياً (أو رفضت القاعدة): لا شيء يُعرض. */
   denied: boolean;
+  /** 0010: مديرٌ بجلسة aal1 — اللوحة تحتاج المصادقة الثنائية، لا رفضاً للدور. */
+  mfaRequired: boolean;
   overview: Loaded<AdminOverview>;
   geo: Loaded<GeoCountryRow[]>;
   inbox: Loaded<readonly InboxEntry[]>;
@@ -152,6 +154,7 @@ export function useOverviewData(sample: boolean, fns: AdminSourceFns): OverviewD
     return {
       sample: true,
       denied: false,
+      mfaRequired: false,
       ...demo,
       summaryAbsent: false,
       now,
@@ -166,6 +169,10 @@ export function useOverviewData(sample: boolean, fns: AdminSourceFns): OverviewD
   return {
     sample: false,
     denied: overview.data?.allowed === false,
+    mfaRequired:
+      overview.data?.allowed === false &&
+      "reason" in overview.data &&
+      overview.data.reason === "mfa_required",
     overview: o,
     geo: settle(geo, (d) => (d.available ? d.countries : null)),
     inbox: settle(inbox, (d) => (d.ok ? d.items : null)),

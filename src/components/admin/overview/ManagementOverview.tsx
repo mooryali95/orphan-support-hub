@@ -393,7 +393,9 @@ export default function ManagementOverview({
             {t.printedAt(formatDate(new Date(d.now).toISOString(), locale))}
           </p>
 
-          {d.denied ? (
+          {d.mfaRequired ? (
+            <StateCard title={t.mfaTitle} text={t.mfaText} />
+          ) : d.denied ? (
             <StateCard title={t.deniedTitle} text={t.deniedText} />
           ) : d.overview === null ? (
             <StateCard

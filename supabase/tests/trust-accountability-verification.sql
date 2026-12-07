@@ -692,7 +692,7 @@ BEGIN
   BEGIN
     SET LOCAL ROLE authenticated;
     PERFORM set_config('request.jwt.claims',
-      '{"sub":"dbb00000-0000-4000-8000-000000000002","role":"authenticated"}', true);
+      '{"sub":"dbb00000-0000-4000-8000-000000000001","role":"authenticated"}', true);
     PERFORM public.confirm_disbursement_delivery('dbb70000-0000-4000-8000-000000000001',
               'dbb30000-0000-4000-8000-000000000003/does-not-exist.pdf', NULL);
     RESET ROLE;
@@ -708,8 +708,20 @@ BEGIN
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims',
     '{"sub":"dbb00000-0000-4000-8000-000000000002","role":"authenticated"}', true);
+  -- 0010: جهة الرعاية المالكة لا تؤكّد الوصول؛ الإدارة وحدها.
+  BEGIN
+    PERFORM public.confirm_disbursement_delivery('dbb70000-0000-4000-8000-000000000001',
+              'dbb30000-0000-4000-8000-000000000003/delivery.pdf', NULL);
+    RAISE EXCEPTION 'FAIL — 0010: جهة الرعاية أكّدت الوصول بنفسها';
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM <> 'delivery_denied' THEN RAISE; END IF;
+  END;
+  PERFORM set_config('request.jwt.claims',
+    '{"sub":"dbb00000-0000-4000-8000-000000000001","role":"authenticated"}', true);
   PERFORM public.confirm_disbursement_delivery('dbb70000-0000-4000-8000-000000000001',
             'dbb30000-0000-4000-8000-000000000003/delivery.pdf', NULL);
+  PERFORM set_config('request.jwt.claims',
+    '{"sub":"dbb00000-0000-4000-8000-000000000002","role":"authenticated"}', true);
   -- ثم تحاول محوه أو استبداله.
   DELETE FROM storage.objects
    WHERE bucket_id = 'orphan-documents'

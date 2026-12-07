@@ -33,7 +33,7 @@ DO $$
 DECLARE v JSONB; before_balance NUMERIC; after_balance NUMERIC;
 BEGIN
   SET LOCAL ROLE authenticated;
-  SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000001","role":"authenticated"}';
+  SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
   before_balance := (public.admin_overview()->'money'->>'balance')::numeric;
   RESET ROLE;
 
@@ -50,7 +50,7 @@ BEGIN
           'c1000000-0000-4000-8000-000000000004', 40, 'disputed');
 
   SET LOCAL ROLE authenticated;
-  SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000001","role":"authenticated"}';
+  SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
   v := public.admin_overview();
   after_balance := (v->'money'->>'balance')::numeric;
 
@@ -73,7 +73,7 @@ BEGIN
   WHERE sponsorship_id = 'c4000000-0000-4000-8000-0000000000d1' AND status = 'paid';
 
   SET LOCAL ROLE authenticated;
-  SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000001","role":"authenticated"}';
+  SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
   v := public.admin_overview();
   IF (v->'money'->>'balance')::numeric <> before_balance THEN
     RAISE EXCEPTION 'FAIL — disputing a paid payment did not remove it from the balance (%)',
@@ -99,6 +99,21 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS — admin_overview refuses a non-admin';
   END;
+  -- 0010: الإدارة نفسها لا تقرأ اللوحة بجلسة aal1.
+  SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}';
+  BEGIN
+    PERFORM public.admin_overview();
+    RAISE EXCEPTION 'FAIL — an admin read admin_overview at aal1';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS — admin_overview refuses an admin without aal2';
+  END;
+  SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000001","role":"authenticated"}';
+  BEGIN
+    PERFORM public.admin_overview();
+    RAISE EXCEPTION 'FAIL — an admin read admin_overview with no aal claim';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS — admin_overview refuses an admin with no aal claim';
+  END;
   RESET ROLE;
 END $$;
 
@@ -106,7 +121,7 @@ DO $$
 DECLARE v JSONB;
 BEGIN
   SET LOCAL ROLE authenticated;
-  SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000001","role":"authenticated"}';
+  SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
   v := public.admin_overview();
   IF v ? 'orphans' AND v ? 'sponsors' AND v ? 'money'
      AND v ? 'orphan_rows' AND v ? 'sponsor_rows' THEN

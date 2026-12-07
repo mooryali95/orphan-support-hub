@@ -37,7 +37,7 @@ DECLARE v JSONB; _eur JSONB; _usd JSONB;
 BEGIN
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims',
-    '{"sub":"b3c90000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+    '{"sub":"b3c90000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
   v := public.admin_overview();
   RESET ROLE;
   SELECT x INTO _eur FROM jsonb_array_elements(v->'money_by_currency') x WHERE x->>'currency' = 'EUR';

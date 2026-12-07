@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7384,
+ "count": 7387,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -14431,6 +14431,20 @@
    "hash": "be97ad663a5d",
    "file": "src/components/admin/overview/copy.ts"
   },
+  "components/admin/overview.mfaText": {
+   "en": "Your current session uses one factor. Turn on or complete two-factor verification in «My account», then sign in again.",
+   "ar": "جلستك الحالية بعاملٍ واحد. فعّل التحقّق الثنائي أو أكمله من «حسابي» ثم سجّل الدخول من جديد.",
+   "kind": "text",
+   "hash": "f2c64d510302",
+   "file": "src/components/admin/overview/copy.ts"
+  },
+  "components/admin/overview.mfaTitle": {
+   "en": "The admin dashboard needs two-factor authentication",
+   "ar": "لوحة الإدارة تحتاج المصادقة الثنائية",
+   "kind": "text",
+   "hash": "cbbad9b4fff6",
+   "file": "src/components/admin/overview/copy.ts"
+  },
   "components/admin/overview.ofTotal": {
    "en": "of {0}",
    "ar": "من {0}",
@@ -23245,6 +23259,13 @@
    "kind": "text",
    "hash": "417fa143a137",
    "file": "src/components/org/OrgFileNotes.tsx"
+  },
+  "components/org/OrgInbox.adminOnly": {
+   "en": "Only the administration confirms arrival now: the document is saved in the child's file, and the administration confirms after reviewing it.",
+   "ar": "تأكيد الوصول صار للإدارة وحدها: حُفظ المستند في ملفّ الطفل، وتؤكّد الإدارة الوصول بعد مراجعته.",
+   "kind": "text",
+   "hash": "c57c2d093964",
+   "file": "src/components/org/OrgInbox.tsx"
   },
   "components/org/OrgInbox.approve": {
    "en": "Approve",

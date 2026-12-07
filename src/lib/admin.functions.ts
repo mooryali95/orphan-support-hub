@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { withPhase2 } from "@/integrations/supabase/types.extra";
 import { REJECTION_CODES } from "@/lib/intake.functions";
+import { sessionIsStrong } from "@/lib/session-aal";
 
 export type AdminOverview = {
   currency: string;
@@ -107,14 +108,20 @@ export type AdminOverview = {
  * الكفالات لتجمعها، ولا تتسرّب صفوف لا يحتاجها العرض. والدالة تفحص الدور
  * بنفسها فترفض غير الإدارة.
  */
+/** سبب رفض `admin_overview`: الجلسة دون aal2 تُرفض أيّاً كان الدور، فنسمّيها. */
+export function overviewDenial(claims: unknown): "mfa_required" | "denied" {
+  return sessionIsStrong(claims) ? "denied" : "mfa_required";
+}
+
 export const getAdminOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { withPayments } = await import("@/integrations/supabase/types.extra");
     const { data, error } = await withPayments(context.supabase).rpc("admin_overview");
 
-    // 42501 = ليس مديراً. رسالة الواجهة تكفي بلا كشف تفاصيل.
-    if (error) return { allowed: false as const };
+    // 42501 = ليس مديراً، أو مديرٌ بجلسة aal1 (0010: اللوحة تحتاج عاملاً ثانياً).
+    // الرفض بجلسةٍ ضعيفة يُسمّى `mfa_required` لتطلب الواجهة التحقّق الثنائي لا «للإدارة فقط».
+    if (error) return { allowed: false as const, reason: overviewDenial(context.claims) };
     return { allowed: true as const, overview: data as AdminOverview };
   });
 
@@ -247,7 +254,8 @@ export const getPaymentsReady = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { withPayments } = await import("@/integrations/supabase/types.extra");
     const { error } = await withPayments(context.supabase).rpc("admin_overview");
-    if (error) return { allowed: false as const, ready: null };
+    if (error)
+      return { allowed: false as const, ready: null, reason: overviewDenial(context.claims) };
     const { featureReady } = await import("@/lib/env.server");
     return { allowed: true as const, ready: featureReady("payments") };
   });
