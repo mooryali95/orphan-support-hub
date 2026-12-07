@@ -37,20 +37,21 @@ registerSponsorCenterDemos();
 const COPY = defineCopy("components/try/TryShell", {
   ar: {
     leftTitle: "غادرت الوضع التجريبي",
-    leftText: "ما اخترته محفوظٌ في متصفّحك مقترحاً. سجّل ببريدك لتدخل الرحلة الحقيقية.",
-    leftAction: "ادخل الحقيقية",
-    dialogTitle: "ادخل الرحلة الحقيقية",
+    leftText:
+      "ما اخترته محفوظٌ في متصفّحك مقترحاً. الأطفال الحقيقيون ينتظرون، والكفالة لا تحتاج حساباً.",
+    leftAction: "تصفّح الأطفال",
+    dialogTitle: "احفظ ما اخترته في حساب",
     dialogHint:
-      "بريدك وحده: يصلك رمزٌ من ستة أرقام، ويُنشأ حسابك عند أوّل دخول. أو بضغطةٍ بحساب جوجل. لا كلمة مرور.",
+      "الحساب يحفظ ما اخترته لتؤكّده في «أثري». بريدك وحده يكفي: يصلك رمزٌ من ستة أرقام، بلا كلمة مرور.",
   },
   en: {
     leftTitle: "You have left demo mode",
     leftText:
-      "What you chose is kept in your browser as a proposal. Register with your email to enter the real journey.",
-    leftAction: "Enter the real one",
-    dialogTitle: "Enter the real journey",
+      "What you chose is kept in your browser as a proposal. Real children are waiting, and sponsoring needs no account.",
+    leftAction: "Browse children",
+    dialogTitle: "Keep what you chose in an account",
     dialogHint:
-      "Just your email: a six-digit code arrives, and your account is created the first time you sign in. Or one tap with Google. No password.",
+      "An account keeps what you chose so you can confirm it in “My impact”. Your email is enough: a six-digit code arrives, no password.",
   },
 });
 
@@ -184,7 +185,7 @@ function TryShellInner() {
         duration: 12_000,
         action: {
           label: now.c.leftAction,
-          onClick: () => void router.navigate({ to: "/auth", search: { redirect: "/dashboard" } }),
+          onClick: () => void router.navigate({ to: "/orphans" }),
         },
       });
     },

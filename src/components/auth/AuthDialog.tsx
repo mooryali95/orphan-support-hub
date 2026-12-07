@@ -54,7 +54,12 @@ export function AuthDialog({
         setOpen(true);
       })}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-sm rounded-3xl p-6 sm:max-w-sm">
+        <DialogContent
+          // on a phone with the keyboard open every sign in option stays reachable: the sheet
+          // sits at the top and scrolls inside itself instead of hiding below the keyboard
+          data-auth-dialog
+          className="max-h-[calc(100dvh-2rem)] max-w-sm overflow-y-auto overscroll-contain rounded-3xl p-6 max-sm:top-4 max-sm:translate-y-0 sm:max-w-sm"
+        >
           <KahataynMark className="h-10 w-auto" />
           <DialogTitle className="sr-only">{title}</DialogTitle>
           <DialogDescription className="sr-only">{hint}</DialogDescription>

@@ -1,9 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, HeartHandshake } from "lucide-react";
 
-import { AuthDialog } from "@/components/auth/AuthDialog";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/useAuth";
 import { defineCopy, useCopy } from "@/lib/locale";
 import type { MapActionContext } from "./WorldMap";
 import { DEMO_MODE } from "@/lib/demo-network";
@@ -14,14 +12,12 @@ const COPY = defineCopy("components/map/MapActions", {
     country: "هذه الدولة",
     browse: "تصفّح من ينتظر هنا",
     support: (p: string) => `ادعم ${p}`,
-    signInTo: (p: string) => `ادخل لتدعم ${p}`,
   },
   en: {
     region: "this region",
     country: "this country",
     browse: "Browse who is waiting here",
     support: (p: string) => `Support ${p}`,
-    signInTo: (p: string) => `Sign in to support ${p}`,
   },
 });
 
@@ -30,7 +26,6 @@ const COPY = defineCopy("components/map/MapActions", {
  * المكان نفسه. ومن لم يدخل بعد يدخل في نافذةٍ فوق الخريطة، ثم يكمل.
  */
 export function MapActions({ ctx }: { ctx: MapActionContext }) {
-  const { user } = useAuth();
   const c = useCopy(COPY);
   const country = ctx.countryValue ?? ctx.code;
   const place = ctx.regionName ? c.region : c.country;
@@ -55,23 +50,14 @@ export function MapActions({ ctx }: { ctx: MapActionContext }) {
           <ArrowLeft className="ltr:-scale-x-100" aria-hidden="true" />
         </Link>
       </Button>
-      {DEMO_MODE ? null : user ? (
+      {/* guest first: /support takes a guest payment, so supporting a place never waits for a sign in */}
+      {DEMO_MODE ? null : (
         <Button asChild size="lg" variant="outline" className="w-full">
           <Link to="/support" search={supportSearch}>
             <HeartHandshake aria-hidden="true" />
             {c.support(place)}
           </Link>
         </Button>
-      ) : (
-        <AuthDialog
-          title={c.signInTo(place)}
-          trigger={(open) => (
-            <Button size="lg" variant="outline" className="w-full" onClick={open}>
-              <HeartHandshake aria-hidden="true" />
-              {c.support(place)}
-            </Button>
-          )}
-        />
       )}
     </div>
   );

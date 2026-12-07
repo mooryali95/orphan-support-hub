@@ -31,7 +31,7 @@ function Faq() {
 
 function FaqAr() {
   return (
-    <LegalPage title="الأسئلة الشائعة" updated="2026-11-30" variant="faq">
+    <LegalPage title="الأسئلة الشائعة" updated="2026-12-07" variant="faq">
       <Section title="ما الذي أدفع مقابله؟">
         <p>
           اشتراك شهري في برامج محدّدة تُقدَّم لليتيم: دعم دراسي أو تأهيل مهني أو دعم نفسي أو متابعة
@@ -101,17 +101,36 @@ function FaqAr() {
 
       <Section title="هل أستطيع الإلغاء؟">
         <p>
-          نعم، في أي وقت من لوحتك، بلا رسوم ولا مساءلة. ولا تنتهي فوراً: تبقى جاريةً حتى آخر الشهر
-          الذي دفعته فيصل الطفلَ كاملاً، ثم تنتهي ولا يُحصَّل منك شيءٌ بعدها. وإن كان الظرف مؤقّتاً
-          فكفالة التحويل البنكي تُوقَف شهراً إلى ثلاثة، أو يُخفَّض مبلغها.
+          نعم، في أي وقت من لوحتك، بلا رسوم ولا مساءلة، والكفالة الشهرية بلا حساب تُلغى من رابط
+          إيصالها. ولا تنتهي فوراً: تبقى جاريةً حتى آخر الشهر الذي دفعته فيصل الطفلَ كاملاً، ثم
+          تنتهي ولا يُحصَّل منك شيءٌ بعدها. وإن كان الظرف مؤقّتاً فكفالة التحويل البنكي تُوقَف شهراً
+          إلى ثلاثة، أو يُخفَّض مبلغها.
         </p>
       </Section>
 
-      <Section title="لماذا الدفع الإلكتروني موقوف الآن؟">
+      <Section title="هل أحتاج حساباً لأكفل؟">
         <p>
-          لأننا في مرحلة تحقّق مع مزوّد الدفع من قبوله لحالة استخدام كفالة الأيتام. وتشغيل التحصيل
-          قبل الجواب يعرّض أموال الكفلاء للتجميد، وذلك أسوأ من التأجيل. وحتى ذلك الحين تُستكمل
-          الكفالة بتحويل بنكي تؤكّده الإدارة.
+          لا. تتصفّح الأطفال وتدفع دون حساب: الكفالة الشهرية لطفلٍ بعينه، أو دعمٌ لمرّة واحدة
+          لمكانه. يصلك إيصالٌ برقمٍ يبدأ بـG على بريدك، وتحفظ كفالتك في حسابٍ متى شئت بالبريد نفسه
+          الذي دفعت به. وقبل الحفظ ترى المبلغ والدولة والإيصال، ولا ترى اسم الطفل ولا صورته؛ فإن لم
+          تحفظها خلال المدّة المذكورة في بريدك لم يُحصَّل منك شهرٌ ثانٍ.
+        </p>
+      </Section>
+
+      <Section title="بأي عملة أدفع؟">
+        <p>
+          تتبع العملة بلدك أنت لا بلد الطفل، ويظهر بلدك في «أدفع من» ويمكنك تغييره. وطرق الدفع
+          المتاحة هي المنشورة لبلدك. وحين لا تتوفّر طريقةٌ بعملة بلدك يُعرض المبلغ بعملتك تقريباً
+          بجانب عملة التحصيل وتاريخ السعر، والمُلزِم هو مبلغ عملة التحصيل. ولا يُحوَّل مبلغك ولا
+          يتغيّر دون علمك، والكفالة الشهرية تبقى بالمبلغ والعملة اللذين بدأت بهما.
+        </p>
+      </Section>
+
+      <Section title="كيف يصل المال إلى الطفل؟">
+        <p>
+          تدفع لدى مزوّد الدفع، ثم يصل المبلغ إلى الندوة التي تحوّله إلى جهتها الميدانية في بلد
+          الطفل. وفي «أثري» ترى لكل شهر حاله: دُفع، ثم حُوِّل، ثم وصل بمستند. وإن لم تتوفّر بعدُ
+          طريقة دفعٍ إلكترونية لبلدك قالت لك صفحة الدعم ذلك صراحةً.
         </p>
       </Section>
 
@@ -136,7 +155,7 @@ function FaqAr() {
 
 function FaqEn() {
   return (
-    <LegalPage title="Frequently asked questions" updated="2026-11-30" variant="faq">
+    <LegalPage title="Frequently asked questions" updated="2026-12-07" variant="faq">
       <Section title="What am I paying for?">
         <p>
           A monthly subscription to specific programs delivered to the orphan: academic support,
@@ -214,19 +233,42 @@ function FaqEn() {
 
       <Section title="Can I cancel?">
         <p>
-          Yes, at any time from your dashboard, with no fees and no questions. It does not stop
-          instantly: it runs to the end of the month you already paid, so the child receives it in
-          full, and nothing is charged after that. If the pause is temporary, a bank-transfer
-          sponsorship can be paused for one to three months or have its amount lowered.
+          Yes, at any time from your dashboard, with no fees and no questions; a monthly sponsorship
+          paid without an account is cancelled from its receipt link. It does not stop instantly: it
+          runs to the end of the month you already paid, so the child receives it in full, and
+          nothing is charged after that. If the pause is temporary, a bank-transfer sponsorship can
+          be paused for one to three months or have its amount lowered.
         </p>
       </Section>
 
-      <Section title="Why is online payment paused right now?">
+      <Section title="Do I need an account to sponsor?">
         <p>
-          Because we are confirming with the payment provider that it accepts orphan sponsorship as
-          a use case. Collecting payments before that answer could get sponsors' money frozen, which
-          is worse than waiting. Until then, sponsorships are completed by bank transfer confirmed
-          by the administration.
+          No. You browse the children and pay without an account: a monthly sponsorship of one
+          specific child, or a one-off gift to their place. A receipt numbered with G arrives by
+          email, and you can keep your sponsorship in an account whenever you like, with the same
+          email you paid with. Until then you see the amount, the country and the receipt, never the
+          child's name or photo; if you do not keep it within the time stated in your email, no
+          second month is charged.
+        </p>
+      </Section>
+
+      <Section title="Which currency do I pay in?">
+        <p>
+          The currency follows your country, not the child's. Your country appears under “Paying
+          from” and you can change it. The payment methods offered are those published for your
+          country. When none charges in your currency, an approximate figure in your currency is
+          shown next to the charge currency and the rate date, and the charge currency is the
+          binding amount. Your amount is never converted or changed without your knowledge, and a
+          monthly sponsorship keeps the amount and currency it started with.
+        </p>
+      </Section>
+
+      <Section title="How does the money reach the child?">
+        <p>
+          You pay with the payment provider; the amount reaches WAMY, which transfers it to its
+          field organization in the child's country. In “My impact” each month shows its state:
+          paid, transferred, then delivered with a document. If no online payment method is
+          available for your country yet, the support page says so plainly.
         </p>
       </Section>
 

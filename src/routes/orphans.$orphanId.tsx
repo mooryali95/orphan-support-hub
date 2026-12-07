@@ -114,6 +114,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     proof: (n: number, total: number) =>
       `كُفل ${n} من ${total} طفلاً معتمداً عبر المنصّة حتى اليوم.`,
     signIn: "سجّل الدخول للكفالة",
+    signInOptional: "لك حساب؟ ادخل لتتابع كفالتك في «أثري»",
     guestGeneral: "أو ادعم هذا المكان الآن بلا حساب",
     signInHint: "تبقى هنا؛ بعد الدخول تُسجَّل كفالتك بالمبلغ نفسه وتنتقل إلى الدفع.",
     toPayment: "تُسجَّل كفالتك وتنتقل إلى الدفع…",
@@ -193,6 +194,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     proof: (n: number, total: number) =>
       `${n} of ${total} approved children have been fully sponsored through the platform so far.`,
     signIn: "Sign in to sponsor",
+    signInOptional: "Have an account? Sign in to follow it in “My impact”",
     guestGeneral: "Or support this place now, no account needed",
     signInHint:
       "You stay here; once signed in your sponsorship is recorded with the same amount and you go on to payment.",
@@ -869,6 +871,28 @@ function OrphanDetail() {
                     />
                   )}
 
+                  {/* الضيف يكفل شهرياً بلا حساب: الشهر الأوّل أولاً، ولا تحصيل ثانٍ قبل تسجيله. */}
+                  {!user && cadence === "monthly" && (
+                    <SupporterModeGate>
+                      <GuestChildMonthly
+                        orphanId={orphanId}
+                        amount={Number(amount) || 0}
+                        currency={payCurrency}
+                        panel={(onMethod, onState) => (
+                          <Suspense fallback={null}>
+                            <LazyPayRoutePanel
+                              audience="guest"
+                              amount={Number(amount) || 0}
+                              currency={payCurrency}
+                              recurring
+                              onMethod={onMethod}
+                              onState={onState}
+                            />
+                          </Suspense>
+                        )}
+                      />
+                    </SupporterModeGate>
+                  )}
                   <SupporterModeGate>
                     {user && (
                       <div className="mb-3">
@@ -902,8 +926,12 @@ function OrphanDetail() {
                         onDone={() => void onSponsor(false, true)}
                         trigger={(open) => (
                           <Button
-                            className="w-full"
+                            className="mt-2 w-full"
                             size="lg"
+                            // guest first: paying never waits for an account, so signing in is the
+                            // secondary choice for a monthly guest, and the main one only for once
+                            variant={cadence === "monthly" ? "outline" : "default"}
+                            data-sponsor-sign-in
                             disabled={pending}
                             onClick={() => {
                               saveDraft({
@@ -919,34 +947,12 @@ function OrphanDetail() {
                             }}
                           >
                             {pending && <Loader2 className="size-4 animate-spin" />}
-                            {t.signIn}
+                            {cadence === "monthly" ? t.signInOptional : t.signIn}
                           </Button>
                         )}
                       />
                     )}
                   </SupporterModeGate>
-                  {/* الضيف يكفل شهرياً بلا حساب: الشهر الأوّل أولاً، ولا تحصيل ثانٍ قبل تسجيله. */}
-                  {!user && cadence === "monthly" && (
-                    <SupporterModeGate>
-                      <GuestChildMonthly
-                        orphanId={orphanId}
-                        amount={Number(amount) || 0}
-                        currency={payCurrency}
-                        panel={(onMethod, onState) => (
-                          <Suspense fallback={null}>
-                            <LazyPayRoutePanel
-                              audience="guest"
-                              amount={Number(amount) || 0}
-                              currency={payCurrency}
-                              recurring
-                              onMethod={onMethod}
-                              onState={onState}
-                            />
-                          </Suspense>
-                        )}
-                      />
-                    </SupporterModeGate>
-                  )}
                   {/* والضيف لا يُحجب: يدعم مكان الطفل بلا حساب. */}
                   {!user && resolveCountry(orphan.country) && (
                     <Link

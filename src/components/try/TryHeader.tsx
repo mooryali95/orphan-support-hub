@@ -45,10 +45,11 @@ const COPY = defineCopy("components/try/TryHeader", {
     exit: "الخروج من التجربة",
     start: "ابدأ الرحلة الحقيقية",
     startShort: "الحقيقية",
-    realTitle: "مغادرة التجربة إلى حسابٍ حقيقي",
+    realTitle: "مغادرة التجربة إلى المنصّة الحقيقية",
     realText:
-      "هذا الباب يفتح الدخول الحقيقي أو إنشاء حساب، لا خطوةً في التجربة. لا يُدفع شيءٌ الآن، وما اخترته هنا يبقى مقترحاً تؤكّده بنفسك.",
-    realGo: "تابع إلى الدخول الحقيقي",
+      "تغادر البيانات النموذجية إلى أطفالٍ حقيقيين ينتظرون كافلاً. تتصفّح وتدفع دون حساب، والحساب اختياري تفتحه متى شئت لتحفظ كفالتك.",
+    realGo: "تصفّح الأطفال الحقيقيين",
+    realSignIn: "أو سجّل الآن لحفظ ما اخترته",
     realStay: "ابقَ في التجربة",
     continueShort: "أكمل",
     continue: "أكمل إلى رحلتك الحقيقية",
@@ -72,10 +73,11 @@ const COPY = defineCopy("components/try/TryHeader", {
     exit: "Leave the demo",
     start: "Start the real journey",
     startShort: "Real",
-    realTitle: "Leave the demo for a real account",
+    realTitle: "Leave the demo for the real platform",
     realText:
-      "This opens the real sign in or sign up, not a step of the demo. Nothing is paid now, and what you chose here stays a proposal you confirm yourself.",
-    realGo: "Continue to the real sign in",
+      "You leave the sample data for real children waiting for a sponsor. Browse and pay without an account; an account is optional, whenever you want to keep your sponsorship.",
+    realGo: "Browse real children",
+    realSignIn: "Or sign in now to keep what you chose",
     realStay: "Stay in the demo",
     continueShort: "Continue",
     continue: "Continue to your real journey",
@@ -226,20 +228,27 @@ export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
         <p className="font-bold">{c.realTitle}</p>
         <p className="text-sm leading-6 text-muted-foreground">{c.realText}</p>
         <div className="flex flex-col gap-2">
-          <Button
-            type="button"
-            className="min-h-11"
-            onClick={() => {
-              setAsking(false);
-              register();
-            }}
-            data-try-real-go
-          >
-            {c.realGo}
+          <Button type="button" className="min-h-11" asChild data-try-real-go>
+            {/* guest first: the real door opens the real children list, never a sign in */}
+            <Link to="/orphans" onClick={exitDemo}>
+              {c.realGo}
+            </Link>
           </Button>
           <Button
             type="button"
             variant="outline"
+            className="min-h-11"
+            data-try-real-sign-in
+            onClick={() => {
+              setAsking(false);
+              register();
+            }}
+          >
+            {c.realSignIn}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
             className="min-h-11"
             onClick={() => setAsking(false)}
           >
