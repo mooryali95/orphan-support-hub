@@ -226,7 +226,7 @@ export function PayRoutePanel({
             )}
             <button
               type="button"
-              className="text-primary inline-flex min-h-11 items-center font-bold underline-offset-4 hover:underline"
+              className="text-primary inline-flex min-h-11 min-w-11 items-center justify-center font-bold underline-offset-4 hover:underline"
               onClick={() => setEditing(true)}
             >
               {t.change}
