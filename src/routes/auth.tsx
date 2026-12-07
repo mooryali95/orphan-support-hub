@@ -161,7 +161,7 @@ function AuthPage() {
         </div>
         <Link
           to="/"
-          className="flex justify-center lg:hidden"
+          className="flex min-h-11 items-center justify-center lg:hidden"
           aria-label={`${brand.name} | ${c.home}`}
         >
           <InstitutionLockup />

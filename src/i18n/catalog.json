@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7433,
+ "count": 7461,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -21637,6 +21637,182 @@
    "hash": "22f98918eaaa",
    "file": "src/components/impact/SupportImpactParts.tsx"
   },
+  "components/impact/constellation.aChild": {
+   "en": "A child in your care",
+   "ar": "طفلٌ في رعايتك",
+   "kind": "text",
+   "hash": "bb09c6c8a432",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.cardChild": {
+   "en": "Child",
+   "ar": "الطفل",
+   "kind": "text",
+   "hash": "9b7972644282",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.cardCountry": {
+   "en": "Country",
+   "ar": "الدولة",
+   "kind": "text",
+   "hash": "6660428bf8fb",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.cardLast": {
+   "en": "Latest proven month",
+   "ar": "آخر شهر مثبت",
+   "kind": "text",
+   "hash": "616f785e7137",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.cardSince": {
+   "en": "Started",
+   "ar": "بدأ في",
+   "kind": "text",
+   "hash": "2634fb4caa1d",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.cardTarget": {
+   "en": "Target",
+   "ar": "الجهة",
+   "kind": "text",
+   "hash": "6e9803fbc59a",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.cardType": {
+   "en": "Kind",
+   "ar": "النوع",
+   "kind": "text",
+   "hash": "9b81d0a755af",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.childIn": {
+   "en": "A child in {0}",
+   "ar": "طفلٌ في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "477f0dff9406",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.close": {
+   "en": "Close the card",
+   "ar": "إغلاق البطاقة",
+   "kind": "text",
+   "hash": "2f60039f6444",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.evidence": {
+   "en": "Open the evidence",
+   "ar": "افتح الدليل",
+   "kind": "text",
+   "hash": "50c666a95bea",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.gap": {
+   "en": "The line breaks where a month was not proven",
+   "ar": "انقطع الخط حيث لم يُثبت شهر",
+   "kind": "text",
+   "hash": "573539ade37a",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.halo": {
+   "en": "An office report was published in this country after your support",
+   "ar": "نُشر تقرير مكتب في الدولة بعد دعمك",
+   "kind": "text",
+   "hash": "a4bf61675c3e",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.kind.in_kind": {
+   "en": "In-kind",
+   "ar": "عيني",
+   "kind": "text",
+   "hash": "99be2d754fff",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.kind.qualification": {
+   "en": "Qualification",
+   "ar": "تأهيل",
+   "kind": "text",
+   "hash": "531dade812c1",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.kind.sponsorship": {
+   "en": "Sponsorship",
+   "ar": "كفالة",
+   "kind": "text",
+   "hash": "35ebddca9b6b",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.lead": {
+   "en": "Each support you gave is a star, and each month proven by a receipt or document makes it brighter.",
+   "ar": "كلّ دعمٍ قدّمته نجمة، وكلّ شهرٍ ثبت وصوله بإيصالٍ أو مستند يضيئها أكثر.",
+   "kind": "text",
+   "hash": "f3217f24871e",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.listLabel": {
+   "en": "The stars of your constellation in time order",
+   "ar": "نجوم كوكبتك بالترتيب الزمني",
+   "kind": "text",
+   "hash": "e6dd021ef318",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.proven.one": {
+   "en": "One month proven",
+   "ar": "شهرٌ واحد مثبت",
+   "kind": "plural",
+   "hash": "12368fe23fc4",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.proven.other": {
+   "en": "{0} months proven",
+   "ar": "{0} شهر مثبت",
+   "kind": "plural",
+   "hash": "b97f688e518e",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.proven.zero": {
+   "en": "No month proven yet",
+   "ar": "لا شهر مثبتًا بعد",
+   "kind": "plural",
+   "hash": "237c39b16b6d",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.sample": {
+   "en": "Sample",
+   "ar": "عيّنة",
+   "kind": "text",
+   "hash": "77c1ab3d3612",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.skyLabel": {
+   "en": "Your impact constellation: choose a star to see its card",
+   "ar": "كوكبة أثرك: اختر نجمةً لترى بطاقتها",
+   "kind": "text",
+   "hash": "5b3bd81077e4",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.support": {
+   "en": "Support through the platform",
+   "ar": "دعمٌ من خلال المنصّة",
+   "kind": "text",
+   "hash": "d63c1ed4f08c",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.title": {
+   "en": "Your impact constellation",
+   "ar": "كوكبة أثرك",
+   "kind": "text",
+   "hash": "79c5c390835a",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/constellation.unknownCountry": {
+   "en": "Not specified",
+   "ar": "غير محدّدة",
+   "kind": "text",
+   "hash": "8c8deaad437b",
+   "file": "src/components/impact/constellation/copy.ts"
+  },
   "components/kit/LoadFailed.retry": {
    "en": "Try again",
    "ar": "أعد المحاولة",
@@ -22419,6 +22595,13 @@
    "hash": "47840db3599b",
    "file": "src/components/map/WorldMap.tsx"
   },
+  "components/map/WorldMap.listEmpty": {
+   "en": "No country is open for support right now. Check back soon or contact us.",
+   "ar": "لا دولة مفتوحة للدعم الآن. عُد قريباً أو تواصل معنا.",
+   "kind": "text",
+   "hash": "66efac1b7ef4",
+   "file": "src/components/map/WorldMap.tsx"
+  },
   "components/map/WorldMap.listFailed": {
    "en": "Countries could not be loaded. Please try again.",
    "ar": "تعذّر تحميل الدول. أعد المحاولة.",
@@ -22431,6 +22614,13 @@
    "ar": "الدول والمناطق",
    "kind": "text",
    "hash": "bc2eb925faf2",
+   "file": "src/components/map/WorldMap.tsx"
+  },
+  "components/map/WorldMap.listLoading": {
+   "en": "Loading countries…",
+   "ar": "تُحمَّل الدول…",
+   "kind": "text",
+   "hash": "cf82973f7591",
    "file": "src/components/map/WorldMap.tsx"
   },
   "components/map/WorldMap.loading": {
@@ -41420,6 +41610,13 @@
    "ar": "تعذّر الإرسال. تحقق من البيانات وحاول مرة أخرى.",
    "kind": "text",
    "hash": "5bb19abf6641",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.faqInstead": {
+   "en": "Until the form is back, your answer may be in the FAQ",
+   "ar": "وإلى أن يعود النموذج، قد تجد جوابك في الأسئلة الشائعة",
+   "kind": "text",
+   "hash": "235af88000ac",
    "file": "src/routes/contact.lazy.tsx"
   },
   "routes/contact.form.general": {

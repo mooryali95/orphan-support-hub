@@ -21,7 +21,7 @@ const COPY = defineCopy("components/support/MapHallSwitch", {
 
 const seg = (on: boolean) =>
   cn(
-    "inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-colors",
+    "inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-colors",
     on ? "bg-primary text-primary-foreground shadow-soft" : "text-foreground hover:bg-muted",
   );
 

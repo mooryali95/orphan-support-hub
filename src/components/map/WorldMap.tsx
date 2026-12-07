@@ -156,6 +156,8 @@ const COPY = defineCopy("components/map/WorldMap", {
     regionsOf: (c: string) => `مناطق ${c}`,
     countriesH: "الدول",
     closeList: "إغلاق القائمة",
+    listLoading: "تُحمَّل الدول…",
+    listEmpty: "لا دولة مفتوحة للدعم الآن. عُد قريباً أو تواصل معنا.",
     reset: "إعادة الضبط",
     expand: "توسيع البطاقة",
     collapse: "طيّ البطاقة لرؤية الخريطة",
@@ -220,6 +222,8 @@ const COPY = defineCopy("components/map/WorldMap", {
     regionsOf: (c: string) => `Regions of ${c}`,
     countriesH: "Countries",
     closeList: "Close list",
+    listLoading: "Loading countries…",
+    listEmpty: "No country is open for support right now. Check back soon or contact us.",
     reset: "Reset view",
     expand: "Expand the card",
     collapse: "Collapse the card to see the map",
@@ -526,7 +530,10 @@ export function WorldMap({
   supportable,
   onRetry,
   listFirstOnPhone = false,
+  topControl = false,
 }: {
+  /** a control floats over the map's top centre (the map/hall switch): phones open the list under it. */
+  topControl?: boolean;
   /** يعيد قراءة المصدر حين تتعذّر: يظهر زرّ «أعد المحاولة» بجوار رسالة التعذّر. */
   onRetry?: (() => void) | undefined;
   /** تحت `sm` تُفتح «قائمة» الدول أوّلاً: أهداف الخريطة على الهاتف أصغر من ٤٤ بكسل. */
@@ -1178,6 +1185,16 @@ export function WorldMap({
       ),
     [world, stats, layer],
   );
+  // «قائمة» الدول: كل دولةٍ تُلمس على الخريطة (بأرقامٍ أو مكانٍ يُدعم)، لا ذات الأرقام وحدها،
+  // فلا تُفتح على الهاتف فارغةً قبل نشر ملفّات الأطفال.
+  const listCountries = useMemo(() => {
+    const withStats = activeCountries.filter((c) => activeSet.has(c.c));
+    const seen = new Set(withStats.map((c) => c.c));
+    const placesOnly = onePerCountry(
+      (world?.countries ?? []).filter((c) => activeSet.has(c.c) && !seen.has(c.c)),
+    ).sort((a, b) => a.n.localeCompare(b.n, locale));
+    return [...withStats, ...placesOnly];
+  }, [activeCountries, activeSet, world, locale]);
   const rankedRegions = useMemo(
     () =>
       regions
@@ -1566,7 +1583,13 @@ export function WorldMap({
           </div>
 
           {/* ── الطبقة العلوية: المسار، والعنوان، والبطاقات ── */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 p-3 md:gap-3 md:p-6">
+          <div
+            className={cn(
+              "pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 p-3 md:gap-3 md:p-6",
+              // the floating switch owns the top centre on phones: the map's own row starts under it
+              topControl && "max-sm:pt-16",
+            )}
+          >
             <nav aria-label={c$.breadcrumb} className="pointer-events-auto">
               <ol className="flex flex-wrap items-center gap-1 rounded-full bg-card/85 p-1 text-sm shadow-sm backdrop-blur">
                 <li>
@@ -2075,7 +2098,10 @@ export function WorldMap({
             <div
               role="dialog"
               aria-label={c$.listLabel}
-              className="map-rise absolute inset-y-3 end-3 w-[min(22rem,calc(100%-1.5rem))] overflow-y-auto rounded-3xl bg-card/95 p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_12px_32px_-8px_rgb(0_0_0/0.18)] backdrop-blur"
+              className={cn(
+                "map-rise absolute inset-y-3 end-3 z-30 w-[min(22rem,calc(100%-1.5rem))] overflow-y-auto rounded-3xl bg-card/95 p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_12px_32px_-8px_rgb(0_0_0/0.18)] backdrop-blur",
+                topControl && "max-sm:top-16",
+              )}
             >
               <div className="flex items-center justify-between">
                 <h2 className="font-bold">
@@ -2121,8 +2147,16 @@ export function WorldMap({
                     />
                   )}
                 </div>
-              ) : !country && source === "unavailable" && activeCountries.length === 0 ? (
+              ) : !country && source === "unavailable" && listCountries.length === 0 ? (
                 <ListFailed text={c$.listFailed} retry={c$.retry} onRetry={onRetry} />
+              ) : !country && listCountries.length === 0 ? (
+                <p
+                  role="status"
+                  data-map-list-empty={source === "loading" ? "loading" : "empty"}
+                  className="mt-3 text-center text-sm leading-7 text-muted-foreground"
+                >
+                  {source === "loading" ? c$.listLoading : c$.listEmpty}
+                </p>
               ) : (
                 <ul className="mt-3 divide-y divide-border">
                   {(country
@@ -2132,10 +2166,10 @@ export function WorldMap({
                         n: s!.total,
                         go: () => pickRegion(r.id),
                       }))
-                    : activeCountries.map((c) => ({
+                    : listCountries.map((c) => ({
                         key: c.c,
                         label: c.n,
-                        n: stats[c.c]!.total,
+                        n: stats[c.c]?.total,
                         go: () => pickCountry(c.c),
                       }))
                   ).map((x) => (
@@ -2149,9 +2183,11 @@ export function WorldMap({
                         className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-2 text-start transition-colors hover:bg-secondary"
                       >
                         <span>{x.label}</span>
-                        <span className="text-sm tabular-nums text-muted-foreground">
-                          {shown(x.n, locale)}
-                        </span>
+                        {x.n != null && (
+                          <span className="text-sm tabular-nums text-muted-foreground">
+                            {shown(x.n, locale)}
+                          </span>
+                        )}
                       </button>
                     </li>
                   ))}
