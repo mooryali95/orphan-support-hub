@@ -1,0 +1,48 @@
+/**
+ * تأكيد وصول الدعم من الإدارة (بعد drizzle 0010: `confirm_disbursement_delivery`
+ * للإدارة وحدها). أنواعٌ ودوالّ نقيّة يتشاركها الخادم والواجهة.
+ */
+export type DeliveryProof = { path: string; uploaded_at: string; url: string | null };
+
+export type PendingDeliveryRow = {
+  id: string;
+  orphan_id: string;
+  orphan: string;
+  country: string | null;
+  org: string | null;
+  amount: number;
+  currency: string;
+  period_start: string | null;
+  created_at: string;
+  proofs: DeliveryProof[];
+};
+
+export const DELIVERY_ERRORS = [
+  "mfa_required",
+  "delivery_denied",
+  "proof_required",
+  "proof_missing",
+  "proof_outside_orphan",
+  "failed",
+] as const;
+export type DeliveryError = (typeof DELIVERY_ERRORS)[number];
+
+/** يحوّل رسالة خطأ القاعدة إلى رمزٍ تعرضه الواجهة؛ ما لا يُعرف يصير `failed`. */
+export function deliveryErrorOf(message: string | null | undefined): DeliveryError {
+  const m = (message ?? "").trim();
+  for (const code of DELIVERY_ERRORS) {
+    if (code !== "failed" && m.includes(code)) return code;
+  }
+  return "failed";
+}
+
+/** مستند الجهة لهذا التحويل: في مجلّد الطفل نفسه ويحمل `delivery-<id>-`. */
+export function isDeliveryProofPath(orphanId: string, disbursementId: string, path: string) {
+  const [folder, file, ...rest] = path.split("/");
+  return (
+    rest.length === 0 &&
+    folder === orphanId &&
+    typeof file === "string" &&
+    file.includes(`delivery-${disbursementId}-`)
+  );
+}

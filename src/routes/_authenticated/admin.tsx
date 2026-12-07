@@ -62,6 +62,8 @@ import type { OverviewActions } from "@/components/admin/overview/parts";
 import { useDemo } from "@/lib/demo-mode";
 
 // توجيه الدفع في قطعته: لا يزيد وزن غيره من الألسنة.
+// تأكيد الوصول بالإدارة (0010) في قطعته: يُحمَّل حين يُفتح لسان التحويلات.
+const PendingDeliveries = lazy(() => import("@/components/admin/PendingDeliveries"));
 const GuestAdminViews = lazy(() => import("@/components/admin/guest-views/GuestAdminViews"));
 const PaymentRoutingAdmin = lazy(() => import("@/components/admin/payments/PaymentRoutingAdmin"));
 // تقارير المكاتب في قطعتها: تُحمَّل حين يُفتح لسان المكاتب.
@@ -425,6 +427,9 @@ function AdminPage() {
           {tab === "transfers" && (
             <div className="mt-8 space-y-10">
               <AwaitingTransfers />
+              <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+                <PendingDeliveries />
+              </Suspense>
               <GuestReviewPanel />
               <Suspense fallback={<Skeleton className="h-64 w-full" />}>
                 <GuestAdminViews />
