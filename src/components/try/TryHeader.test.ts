@@ -24,9 +24,11 @@ describe("trial header on phones (360/390)", () => {
     expect(compact).not.toMatch(/w-16/);
   });
 
-  it("the hero note under the buttons is one short line with a link to detail", () => {
+  it("the hero note under the buttons is short, with a 44px link to detail", () => {
     const s = read("src/routes/try.index.tsx");
     expect(s).not.toMatch(/<TrustLine/);
-    expect(s).toMatch(/data-try-hero-note[\s\S]*?truncate[\s\S]*?to="\/legal\/terms"/);
+    expect(s).toMatch(
+      /data-try-hero-note[\s\S]*?to="\/legal\/terms"\s+className="inline-flex min-h-11/,
+    );
   });
 });

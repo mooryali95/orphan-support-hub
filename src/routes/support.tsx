@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import {
@@ -46,6 +46,7 @@ import { pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import { OfferingNote } from "@/components/kit/OfferingNote";
 import { WorldMap, type MapSelection } from "@/components/map/WorldMap";
+import { geoQuery } from "@/lib/geo";
 import { useMapStats } from "@/components/map/useMapStats";
 import { normalize, resolveCountry } from "@/lib/countries";
 import { CelebrateMark } from "@/components/kit/Celebrate";
@@ -274,6 +275,12 @@ function RealSupportPage() {
     queryKey: ["support-catalog"],
     queryFn: () => fetchCatalog(),
   });
+  const queryClient = useQueryClient();
+  // «أعد المحاولة» حين تتعذّر قراءة الدول: الجغرافيا والكتالوج معاً
+  const retryCountries = () => {
+    void queryClient.refetchQueries({ queryKey: geoQuery.queryKey });
+    void queryClient.refetchQueries({ queryKey: ["support-catalog"] });
+  };
   // «قريباً» and «سنُعلمك» only when no published payment route exists
   const fetchRoutes = useServerFn(getCheckoutOptions);
   const routesQuery = useQuery({
@@ -504,6 +511,8 @@ function RealSupportPage() {
               }
               cardCompact
               supportable={supportable}
+              onRetry={retryCountries}
+              listFirstOnPhone
               className="h-[calc(100dvh-4rem)]"
               intro={{
                 title: t.mapTitle,

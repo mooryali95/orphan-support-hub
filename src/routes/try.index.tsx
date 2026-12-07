@@ -127,12 +127,12 @@ function TryHome() {
         {/* سطرٌ واحد قصير تحت الزرّين، والتفصيل في الشروط لا فقرةٌ وسطى من ثلاثة أسطر */}
         <p
           data-try-hero-note
-          className="mx-auto mt-4 max-w-full truncate text-xs text-muted-foreground"
+          className="mx-auto mt-4 flex max-w-full flex-wrap items-center justify-center gap-x-1 text-xs text-muted-foreground"
         >
           {c.heroNote}{" "}
           <Link
             to="/legal/terms"
-            className="font-semibold text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center px-1 font-semibold text-primary underline-offset-4 hover:underline"
           >
             {c.heroNoteMore}
           </Link>

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { supportEmail } from "@/config/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,7 +26,9 @@ const COPY = defineCopy("routes/contact.form", {
     rateLimited: "أرسلت رسائل كثيرة في وقت قصير. حاول بعد ساعة.",
     closed: "النموذج غير متاح الآن. حاول لاحقاً.",
     loading: "جارٍ تجهيز النموذج",
-    setupFailed: "تعذّر تجهيز النموذج. أعد تحميل الصفحة أو حاول لاحقاً.",
+    setupFailed: "تعذّر تجهيز النموذج. أعد المحاولة أو حاول لاحقاً.",
+    retry: "أعد المحاولة",
+    mailInstead: "أو راسلنا بالبريد:",
     failed: "تعذّر الإرسال. تحقق من البيانات وحاول مرة أخرى.",
     consentFallback:
       "نستعمل بريدك ورسالتك للرد عليك فقط، ولا نضيفك إلى أيّ رسائل دعم أو حملات بسبب هذه الرسالة.",
@@ -51,7 +54,9 @@ const COPY = defineCopy("routes/contact.form", {
     rateLimited: "Too many messages in a short time. Please try again in an hour.",
     closed: "The form is not available right now. Please try later.",
     loading: "Preparing the form",
-    setupFailed: "The form could not be prepared. Reload the page or try later.",
+    setupFailed: "The form could not be prepared. Try again, or try later.",
+    retry: "Try again",
+    mailInstead: "Or email us:",
     failed: "Sending failed. Check your details and try again.",
     consentFallback:
       "We use your email and message only to reply to you, and this message does not add you to any appeals or campaigns.",
@@ -91,6 +96,8 @@ function ContactPage() {
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>("general");
   const widget = useRef<HTMLDivElement>(null);
 
+  const [attempt, setAttempt] = useState(0);
+  const fallbackEmail = supportEmail();
   useEffect(() => {
     // خادمٌ لا يردّ لا يترك النموذج «قيد التجهيز» بلا نهاية.
     fetch("/api/comms/contact", { signal: AbortSignal.timeout(15000) })
@@ -100,7 +107,7 @@ function ContactPage() {
       })
       .then(setSetup)
       .catch(() => setSetupFailed(true));
-  }, []);
+  }, [attempt]);
 
   useEffect(() => {
     if (!setup) return;
@@ -164,9 +171,38 @@ function ContactPage() {
             {c.sent}
           </p>
         ) : setupFailed ? (
-          <p role="alert" className="mt-6 rounded-lg border p-4">
-            {c.setupFailed}
-          </p>
+          <div
+            role="alert"
+            data-contact-setup-failed
+            className="mt-6 space-y-3 rounded-lg border p-4"
+          >
+            <p>{c.setupFailed}</p>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={() => {
+                setSetupFailed(false);
+                setSetup(null);
+                setToken(null);
+                setAttempt((n) => n + 1);
+              }}
+            >
+              {c.retry}
+            </Button>
+            {fallbackEmail && (
+              <p className="text-small text-muted-foreground">
+                {c.mailInstead}{" "}
+                <a
+                  href={`mailto:${fallbackEmail}`}
+                  dir="ltr"
+                  className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
+                >
+                  {fallbackEmail}
+                </a>
+              </p>
+            )}
+          </div>
         ) : setup && !setup.open ? (
           <p role="status" className="mt-6 rounded-lg border p-4">
             {c.closed}

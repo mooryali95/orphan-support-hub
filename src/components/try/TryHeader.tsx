@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -15,9 +16,11 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TryJourneyRail } from "@/components/try/TryJourneyGuide";
 import { useTryJourney } from "@/components/try/TryRealInvite";
+import { REAL_DOOR_TO, realDoorOf } from "@/components/try/real-door";
 import { TryRoleChip } from "@/components/try/TryRoleChip";
 import { exitDemo } from "@/lib/demo-mode";
 import { defineCopy, useCopy } from "@/lib/locale";
+import { listOrphanCards } from "@/lib/protection.functions";
 import { resetGifts } from "@/lib/try-demo";
 import { isSupporterPath, roleOf } from "@/lib/try-roles";
 import { resetTrialSession } from "@/lib/try-store";
@@ -49,7 +52,12 @@ const COPY = defineCopy("components/try/TryHeader", {
     realText:
       "تغادر البيانات النموذجية إلى أطفالٍ حقيقيين ينتظرون كافلاً. تتصفّح وتدفع دون حساب، والحساب اختياري تفتحه متى شئت لتحفظ كفالتك.",
     realGo: "تصفّح الأطفال الحقيقيين",
-    realSignIn: "أو سجّل الآن لحفظ ما اخترته",
+    realTextLaunching:
+      "المنصّة الحقيقية قيد الإطلاق، ولم يُنشر ملفّ طفلٍ بعد. يمكنك دعم مكانٍ الآن دون حساب، وما اخترته في التجربة لا يُنقل.",
+    realGoLaunching: "ادعم مكاناً الآن",
+    realTextUnknown:
+      "تغادر البيانات النموذجية إلى المنصّة الحقيقية. تتصفّح وتدفع دون حساب، وما اخترته في التجربة لا يُنقل.",
+    realGoUnknown: "اذهب إلى المنصّة الحقيقية",
     realStay: "ابقَ في التجربة",
     continueShort: "أكمل",
     continue: "أكمل إلى رحلتك الحقيقية",
@@ -77,7 +85,12 @@ const COPY = defineCopy("components/try/TryHeader", {
     realText:
       "You leave the sample data for real children waiting for a sponsor. Browse and pay without an account; an account is optional, whenever you want to keep your sponsorship.",
     realGo: "Browse real children",
-    realSignIn: "Or sign in now to keep what you chose",
+    realTextLaunching:
+      "The real platform is launching and no child file is published yet. You can support a place now without an account; what you chose in the demo is not carried over.",
+    realGoLaunching: "Support a place now",
+    realTextUnknown:
+      "You leave the sample data for the real platform. Browse and pay without an account; what you chose in the demo is not carried over.",
+    realGoUnknown: "Go to the real platform",
     realStay: "Stay in the demo",
     continueShort: "Continue",
     continue: "Continue to your real journey",
@@ -164,8 +177,24 @@ export function TryModePill() {
 // يظهر في موضعٍ واحد في كلّ عرض (الآخر `display: none`)، فهو زرٌّ واحد للعين ولقارئ الشاشة.
 export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
   const c = useCopy(COPY);
-  const { registered, register } = useTryJourney();
+  const { registered } = useTryJourney();
   const [asking, setAsking] = useState(false);
+  // the real directory is read only when the door opens: an empty one never gets promised
+  const { data: real } = useQuery({
+    queryKey: ["try-real-door"],
+    queryFn: () => listOrphanCards({ data: {} }),
+    enabled: asking && !registered,
+    staleTime: 60_000,
+  });
+  const door = realDoorOf(real);
+  const doorText =
+    door === "children"
+      ? c.realText
+      : door === "launching"
+        ? c.realTextLaunching
+        : c.realTextUnknown;
+  const doorGo =
+    door === "children" ? c.realGo : door === "launching" ? c.realGoLaunching : c.realGoUnknown;
   const text = registered ? c.continue : c.start;
   // in the phone bar below 420px the full label does not fit: a short visible word («ابدأ») keeps
   // the button from reading as "back", the full label stays its accessible name and tooltip
@@ -226,25 +255,15 @@ export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
         data-try-real-confirm
       >
         <p className="font-bold">{c.realTitle}</p>
-        <p className="text-sm leading-6 text-muted-foreground">{c.realText}</p>
+        <p className="text-sm leading-6 text-muted-foreground" aria-live="polite">
+          {doorText}
+        </p>
         <div className="flex flex-col gap-2">
           <Button type="button" className="min-h-11" asChild data-try-real-go>
-            {/* guest first: the real door opens the real children list, never a sign in */}
-            <Link to="/orphans" onClick={exitDemo}>
-              {c.realGo}
+            {/* guest first: the real door opens the real list, or «ادعم» while none is published */}
+            <Link to={REAL_DOOR_TO[door]} onClick={exitDemo} data-try-real-door={door}>
+              {doorGo}
             </Link>
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11"
-            data-try-real-sign-in
-            onClick={() => {
-              setAsking(false);
-              register();
-            }}
-          >
-            {c.realSignIn}
           </Button>
           <Button
             type="button"

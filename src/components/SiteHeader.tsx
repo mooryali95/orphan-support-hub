@@ -26,7 +26,7 @@ const COPY = defineCopy("components/SiteHeader", {
     nav: ["دليل الأيتام", "ادعم", "كيف تعمل", "اسأل"],
     home: "الصفحة الرئيسية",
     portals: "بواباتي",
-    signIn: "تسجيل الدخول",
+    signIn: "الدخول",
     sponsor: "اكفل يتيمًا",
     menu: "القائمة",
     mainNav: "التنقّل الرئيسي",
