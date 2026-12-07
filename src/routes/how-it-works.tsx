@@ -4,7 +4,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
 import { Button } from "@/components/ui/button";
 import { BRAND, brandFor, pageTitle } from "@/config/brand";
-import { PROFILE_PDF_HREF, PROFILE_PDF_KB } from "@/lib/profile-pdf";
+import { profilePdfFor } from "@/lib/profile-pdf";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 
 export const Route = createFileRoute("/how-it-works")({
@@ -173,6 +173,7 @@ export const STEP_ROUTES = ["/orphans", "/support", "/dashboard"] as const;
 function HowItWorks() {
   const c = useCopy(COPY);
   const locale = useLocale();
+  const profile = profilePdfFor(locale);
   return (
     <div className="min-h-dvh">
       <SiteHeader />
@@ -183,11 +184,11 @@ function HowItWorks() {
           <p className="mt-3 leading-8 text-muted-foreground">{c.lead}</p>
           <p className="mt-3 text-small">
             <a
-              href={PROFILE_PDF_HREF}
+              href={profile.href}
               download
               className="inline-flex min-h-11 items-center rounded-md font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              {c.profile(PROFILE_PDF_KB)}
+              {c.profile(profile.kb)}
             </a>
           </p>
 

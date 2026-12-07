@@ -8,6 +8,8 @@ def grab(n): return re.search(r'const ' + n + r' =\s*"([^"]+)"', src).group(1)
 DISC, RING, CRES = grab("DISC"), grab("RING"), grab("CRESCENT")
 brand = json.loads((REPO / "src/config/brand.json").read_text())
 OWNER = brand["owner"]
+import os
+LANG = os.environ.get("PROFILE_LANG", "ar")
 FONTS = REPO / "src/assets/fonts"
 WAMY = (REPO / "public/brand/wamy-logo.png").as_uri()
 
@@ -142,8 +144,8 @@ pages.append(f'''<section class="page cover">
       <span class="hair tall"></span>{mark(56)}<span class="lk-t"><b>كهاتين</b><small>{brand["tagline"]}</small></span></span>
   </div>
   <div class="cv-field">
-    <div class="cv-ill">{FG.cover(470)}</div>
-    {card(f"""<p class="kick" style="color:#7A5122">الملف التعريفي · الإصدار الأول</p>
+    <div class="cv-ill">{FG.cover(390)}</div>
+    {card(f"""<p class="kick" style="color:#7A5122">الملف التعريفي · الإصدار الثاني</p>
       <h1 class="t-display">منصّة كهاتين<br>لكفالة الأيتام</h1>
       <p class="cv-own">{OWNER["lockup"]}</p>""", 11, "cv-card")}
     <div class="cv-h"><p class="hq">{HADITH}</p><p class="hs">{HSRC}</p></div>
@@ -162,14 +164,13 @@ pages.append(page(f'''{head("قبل أن تبدأ", "كيف تقرأ هذا ال
 <div class="how">
   <div class="how-col">
     <h3 class="t-h3">أربعة فصول بأربعة ألوان</h3>
-    <p class="body">في أعلى كل صفحة شريطٌ بأسماء الفصول، والفصل الذي تقرؤه ملوّن بلونه كاملًا. ويفتتح كلَّ فصل صفحةٌ بلونه الداكن.</p>
+    <p class="body">لكل فصلٍ لون، يظهر في الشريط أعلى الصفحة.<br>وتختم الملفَّ صفحتان عمليّتان: كيف تكفل، وأسئلة شائعة.</p>
     <div class="how-tabs">{tabs(2)}</div>
     {howrows}
   </div>
   <div class="how-col side">
-    <div class="note">{tile("book", 1, 48)}<div><h4 class="t-title">أرقامٌ حقيقية فقط</h4><p class="small">كل رقم في هذا الملف مأخوذ من سجلّات المنصّة نفسها: دول التركيز، ومكاتب الندوة، وأنواع العطاء. لا نعرض تقديرات ولا نتائج مُتخيَّلة.</p></div></div>
-    <div class="note">{tile("hands", 2, 48)}<div><h4 class="t-title">رسوم لا صور</h4><p class="small">نستخدم رسومًا توضيحية بلا ملامح وجه، ولا نعرض صور أطفالٍ حقيقيين، حفاظًا على كرامتهم وخصوصيتهم.</p></div></div>
-    <div class="note">{tile("ledger", 4, 48)}<div><h4 class="t-title">ما بين معقوفين</h4><p class="small">ما يظهر بين معقوفين [هكذا] بيانٌ ينتظر الاعتماد الرسمي، كعنوان المنصّة والبريد.</p></div></div>
+    <div class="stamps"><span class="stamp">أرقامٌ حقيقية فقط</span><span class="stamp">رسومٌ لا صور أطفال</span></div>
+    <div class="note">{tile("ledger", 4, 48)}<div><h4 class="t-title">بيانٌ قيد الاعتماد</h4><p class="small">ما يحمل وسم <span class="pend">قيد الاعتماد</span> ينتظر إقرار الندوة الرسمي، كعنوان المنصّة والبريد، ولا نضع مكانه بيانًا مؤقّتًا.</p></div></div>
   </div>
 </div>
 <div class="band">{ill('house',size=96)}{ill('book',size=96)}{ill('hands',size=96)}{ill('envelope',size=96)}{ill('map',size=96)}</div>
@@ -188,9 +189,9 @@ pages.append(page(f'''{head("الفهرس", "المحتوى", 1, 31)}
 {toc_block(1, 4, [("hands","من نحن ولماذا «كهاتين»"),("book","الرسالة والرؤية")])}
 {toc_block(2, 6, [("shield","أربعة التزامات"),("steps","مسار الكفالة"),("box","ثلاثة أنواع للعطاء")])}
 {toc_block(3, 10, [("globe","الأرقام"),("map","الدول")])}
-{toc_block(4, 13, [("ledger","ما يراه الداعم"),("shield","الحوكمة")])}
+{toc_block(4, 13, [("ledger","ما يراه الداعم"),("shield","الحوكمة"),("steps","اكفل في ثلاث خطوات"),("book","أسئلة شائعة")])}
 </div>
-<p class="toc-end">والصفحة الأخيرة للتواصل معنا · 16</p>''', 3, None))
+<p class="toc-end">والصفحة الأخيرة للتواصل معنا · 18</p>''', 3, None))
 
 # chapter openers --------------------------------------------------------------
 def opener(ch, n, lede, kind):
@@ -335,22 +336,62 @@ pages.append(page(f'''{head("الحوكمة والأمان", "ضوابط مبن�
 <div class="gv-scene">{FG.governance(270)}<p class="small">اثنان يراجعان سجلًّا واحدًا: لا يُعتمد تغييرٌ حسّاس بيد من طلبه.</p></div>
 <div class="env">{ill("envelope", c="#2F5C7A", deep="#1D3A4F", size=84)}<p class="body">التواصل مع الداعمين يمرّ ببوّابة موافقةٍ واحدة تحترم طلبات الإيقاف، ونصوص الحملات تُفحص لتجنّب الاستعجال والإلحاح والتأنيب.</p></div>''', 15, 4))
 
-# 16 contact ---------------------------------------------------------------------------------
+
+# 16 three steps ---------------------------------------------------------------
+three = [
+  ("hands", "اختر طفلًا", "تصفّح دليل الأيتام في دول التركيز، واختر طفلًا بعينه. ملفّه من سجلّ الندوة، راجعته الإدارة قبل نشره، ودرجة التحقّق وشهرها ظاهرةٌ عليه."),
+  ("coin", "ادفع بعملة بلدك، بحسابٍ أو دونه", "تتبع طرق الدفع والعملة بلدك أنت. وإن لم تتوفّر عملتك ترى المبلغ التقريبي مع عملة الخصم وتاريخ السعر. ولا تحتاج حسابًا لتبدأ، وتحفظ كفالتك في حسابك لاحقًا بالبريد نفسه."),
+  ("envelope", "تابع كل شهر", "يصلك إيصالٌ لكل دفعة شهرية، وتقارير الجهة الميدانية عن التعليم والصحة بعد اعتماد الإدارة، مجموعةً في «أثري» ومع كل صفٍّ رابط دليله."),
+]
+tc = "".join(card(f"""<span class="tr-n">{i+1}</span><div class="tr-ill">{ill(kd, c="#2F5C7A", g="#C9A160", deep="#1D3A4F", size=104)}</div>
+  <div><h3 class="t-h2" style="color:#1D3A4F">{t}</h3><p class="body">{d}</p></div>""", 160+i, "tr") for i,(kd,t,d) in enumerate(three))
+pages.append(page(f"""{head("ابدأ الآن", "اكفل في ثلاث خطوات", 4, 161,
+  "من الاختيار إلى أوّل إيصال في دقائق، ومن غير أن يُشترط عليك حساب.")}
+<div class="trs">{tc}</div>
+<div class="qr-row">
+  <div class="qr-ph"><span>QR</span><b>يُضاف عند الإطلاق</b></div>
+  <div><p class="kick" style="color:#2F5C7A">رابط دليل الأيتام</p>
+    <p class="t-h3"><span class="pend">يُضاف عند الإطلاق</span></p>
+    <p class="small">يُطبع هنا رمز QR ورابطٌ قصير إلى دليل الأيتام حين يُعتمد عنوان المنصّة الرسمي.</p></div>
+</div>""", 16, 4))
+
+# 17 FAQ ------------------------------------------------------------------------
+faq = [
+  ("هل الطفل حقيقي؟", "نعم. الملفّ يأتي من سجلّ الندوة، وتتحقّق منه منصّة المكتب، وتراجعه الإدارة قبل نشره. ترى مستوى التحقّق وشهره، ولا يُقبل دعمٌ جديد لملفٍّ عليه تنبيه. وكل مثالٍ للتجربة يحمل وسم «عيّنة»."),
+  ("كيف يصل المال؟", "تدفع على صفحة مزوّد الدفع، ويُسجَّل كل دفعٍ بإيصالٍ برقمه. وتصل تقارير الجهة الميدانية بعد اعتماد الإدارة إلى «أثري»، ولكل صفٍّ رابط دليله."),
+  ("بأيّ عملة أدفع؟", "بعملة بلدك حين يتوفّر لها مسار دفع. وإلا ترى المبلغ التقريبي بعلامة ≈ مع عملة الخصم وتاريخ السعر. لا يتغيّر مبلغك ولا عملته دون علمك، وتبقى الكفالة الشهرية بمبلغها الأوّل."),
+  ("كيف ألغي؟", "متى شئت، فتنتهي الكفالة بعد آخر شهرٍ مدفوع. ويستطيع من كفل دون حساب أن يلغي كفالته الشهرية دون حساب أيضًا."),
+  ("ماذا يُعرف عنّي وعن الطفل؟", "لا تُعرض صور الأطفال ولا مواقعهم الخاصة إلا لمن له صلاحية، ولا تحمل الرسائل اسم طفلٍ ولا صورته. بريدك لا يظهر إلا مُقنَّعًا للفريق، ويمكنك إيقاف الرسائل غير الضرورية متى شئت."),
+  ("ضيفًا أم بحساب؟", "تبدأ ضيفًا فترى المبلغ والمكان والإيصال، دون بيانات الطفل. وحين تحفظ كفالتك في حسابك برمزٍ يصل إلى بريد الدفع نفسه، تتبعك الكفالة وتقاريرها. وللكفالة الشهرية ضيفًا يُحجز لك الطفل، ولا تُخصم الدفعة الثانية قبل الحفظ في حساب."),
+]
+fq = "".join(f'<div class="fq"><h3 class="t-title">{q}</h3><p class="small">{a}</p></div>' for q,a in faq)
+pages.append(page(f"""{head("قبل أن تكفل", "أسئلة شائعة", 4, 171)}
+<div class="fqs">{fq}</div>
+<p class="foot-note">مبلغ الكفالة يُعلن في صفحة كل طفلٍ بعملة بلدك، ويُكتب هنا بعد اعتماد المبالغ.</p>""", 17, 4))
+
+def contact(v, ltr=False):
+    # Owner contact comes from brand.json only; empty shows the pending chip, never a made-up value.
+    v = (v or "").strip()
+    if not v: return '<span class="pend">قيد الاعتماد</span>'
+    v = v.replace("&","&amp;").replace("<","&lt;")
+    return f'<span class="ltr">{v}</span>' if ltr else v
+
+# 18 contact ---------------------------------------------------------------------------------
 pages.append(f'''<section class="page closing">
   <div class="cl-top">{ill("envelope", c="#6B1F30", g="#C9A160", p="#F8F2E9", deep="#CDAE76", size=150)}
     <p class="kick" style="color:#CDAE76">تواصل معنا</p><h1 class="t-display" style="color:#F8F2E9">نسعد بالتعرّف إليكم</h1>
     <p class="lede" style="color:#EAD9B8">للشراكات والاستفسارات، يمكن التواصل عبر نموذج التواصل في المنصّة.</p></div>
   {card(f"""<dl class="ct">
-    <div><dt>عنوان المنصّة</dt><dd>[يُضاف عنوان المنصّة الرسمي]</dd></div>
+    <div><dt>عنوان المنصّة</dt><dd><span class="pend">قيد الاعتماد</span></dd></div>
     <div><dt>نموذج التواصل</dt><dd class="ltr">/contact</dd></div>
-    <div><dt>البريد</dt><dd>[قيد الاعتماد]</dd></div>
-    <div><dt>العنوان البريدي</dt><dd>[قيد الاعتماد]</dd></div></dl>""", 161, "ct-card")}
+    <div><dt>البريد</dt><dd>{contact(OWNER["supportEmail"], ltr=True)}</dd></div>
+    <div><dt>العنوان البريدي</dt><dd>{contact(OWNER["postalAddress"])}</dd></div></dl>""", 161, "ct-card")}
   <div class="cl-lock">
     <div class="letterhead"><span class="ln"></span><svg class="stroke-motif" viewBox="0 0 40 24" style="height:18px"><path d="M12 22 22 2M22 22 32 2" stroke="#CDAE76" stroke-width="4" stroke-linecap="round"/></svg><span class="ln"></span></div>
     <span class="lock-l"><span class="plate big"><img src="{WAMY}" alt="{OWNER["logoAlt"]}"></span><span class="hair tall"></span>{mark(52, disc="#F8F2E9", cres="#F8F2E9", ring="#3D0F1B")}<span class="lk-t"><b style="color:#F8F2E9">كهاتين</b><small style="color:#EAD9B8">{brand["tagline"]}</small></span></span>
     <p class="rights" style="color:#EAD9B8">{OWNER["rights"]}</p>
   </div>
-  <footer class="foot dark"><span class="pn">16</span><span class="pub">كهاتين · الملف التعريفي</span></footer>
+  <footer class="foot dark"><span class="pn">18</span><span class="pub">كهاتين · الملف التعريفي</span></footer>
 </section>''')
 
 def face(w, f, rng):
@@ -361,5 +402,22 @@ fonts = "".join(face(w, f"plex-{w}-ar.woff2", AR) + face(w, f"plex-{w}-lat.woff2
 
 css = (OUT / "style.css").read_text()
 html = f'<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>كهاتين · الملف التعريفي</title><style>{fonts}{css}</style></head><body>{"".join(pages)}</body></html>'
+
+# English edition (LANG=en): the same pages, every Arabic text node replaced from en.json.
+# A node with no translation stops the build, so nothing ships half translated.
+if LANG == "en":
+    EN = json.loads((OUT / "en.json").read_text())
+    AR_RE = re.compile("[\u0600-\u06FF]")
+    missing = []
+    def tr(t):
+        k = t.strip()
+        if not AR_RE.search(k): return t
+        if k not in EN: missing.append(k); return t
+        return t.replace(k, EN[k])
+    html = re.sub(r">([^<>]+)<", lambda m: ">" + tr(m.group(1)) + "<", html)
+    html = re.sub(r'(alt|title)="([^"]*)"', lambda m: f'{m.group(1)}="{tr(m.group(2))}"', html)
+    if missing: sys.exit("untranslated: " + " | ".join(missing))
+    html = html.replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">', 1)
+    html = html.replace("</style>", (OUT / "style.en.css").read_text() + "</style>", 1)
 (OUT / "profile.html").write_text(html)
-print("pages", len(pages))
+print("pages", len(pages), LANG)
