@@ -1,4 +1,8 @@
-import { lazy, Suspense } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { lazy, Suspense, useMemo } from "react";
+
+import { useDataFn, useDataKey } from "@/lib/data-port";
+import { getMyReportMonths } from "@/lib/impact-reports.functions";
 
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
 import type { InKindImpact, QualificationImpact } from "@/lib/support-impact";
@@ -14,28 +18,54 @@ const ImpactConstellation = lazy(() =>
  * و«سجلّ الأثر»، فالسجلّ تحتها بديلها النصّي الكامل. تُستورد الكوكبة كسولاً هنا وحده (قطعةٌ
  * مستقلّة خارج ميزانية الصفحة)، ولا تُرسم قبل أن تصل سجلّات الكفالة، فلا هيكل ولا قفزة.
  */
-export function ConstellationSlot({
-  ledgers,
-  qualification = [],
-  inKind = [],
-  sample,
-  className,
-}: {
+type SlotProps = {
   /** the sponsor's own ledgers; empty while they load */
   ledgers: readonly SponsorshipLedger[];
   qualification?: readonly QualificationImpact[];
   inKind?: readonly InKindImpact[];
   /** trial: sample data, labelled «عيّنة» by the constellation itself */
   sample?: boolean;
+  /** K5: star ids new since the last visit, from «أثري»'s «جديد» snapshot */
+  fresh?: readonly string[];
   className?: string;
-}) {
+};
+
+export function ConstellationSlot(props: SlotProps) {
+  const { ledgers, qualification = [], inKind = [] } = props;
   if (ledgers.length + qualification.length + inKind.length === 0) return null;
+  return <Sky {...props} />;
+}
+
+function Sky({ ledgers, qualification = [], inKind = [], sample, fresh, className }: SlotProps) {
+  /* K7: published office report months in the sponsor's own countries (country code + month
+     only); the trial answers with its sample through the data port. A failed read: no halo. */
+  const countries = useMemo(
+    () =>
+      [
+        ...new Set(
+          [
+            ...ledgers.map((l) => l.orphan.country),
+            ...[...qualification, ...inKind].map((p) => p.place),
+          ].filter((c): c is string => !!c),
+        ),
+      ].sort(),
+    [ledgers, qualification, inKind],
+  );
+  const fetchReports = useDataFn("impact.reportMonths", getMyReportMonths);
+  const reports = useQuery({
+    queryKey: useDataKey(["impact", "report-months", countries.join("|")]),
+    queryFn: () => fetchReports({ data: { countries } }),
+    staleTime: 10 * 60_000,
+    retry: false,
+  }).data?.reports;
   return (
     <Suspense fallback={null}>
       <ImpactConstellation
         ledgers={ledgers}
         qualification={qualification}
         inKind={inKind}
+        {...(reports ? { reports } : {})}
+        {...(fresh && fresh.length > 0 ? { fresh } : {})}
         {...(sample ? { sample } : {})}
         {...(className ? { className } : {})}
       />

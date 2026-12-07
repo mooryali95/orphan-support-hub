@@ -24,6 +24,7 @@ import { useStatusLabel } from "@/components/sponsorship/status-copy";
 import { PanelState } from "@/components/ui/panel-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConstellationSlot } from "@/components/impact/ConstellationSlot";
+import { freshStarIds } from "@/lib/impact-constellation";
 import { KindSwitch } from "@/components/impact/KindSwitch";
 import { StepChain, type ChainStep } from "@/components/impact/SupportImpactParts";
 import { captionOf } from "@/lib/child-updates";
@@ -607,6 +608,7 @@ export function MyChildrenNow({
           qualification={support?.qualification ?? []}
           inKind={support?.inKind ?? []}
           sample={sample}
+          fresh={freshStarIds(rows, loading ? null : before)}
         />
       )}
 
