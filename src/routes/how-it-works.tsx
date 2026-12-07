@@ -86,6 +86,7 @@ const COPY = defineCopy("routes/how-it-works", {
     ctaH: "كن سنداً ليتيم",
     ctaP: "اختر ملفّاً معتمداً، وابدأ عطاءك بأحد المسارات الثلاثة.",
     cta: "تصفّح الملفات",
+    faq: "أسئلة الكافل الشائعة: هل الطفل حقيقي، العملة، الإلغاء، الحساب",
     tryIt: "جرّب الرحلة أولاً",
   },
   en: {
@@ -161,6 +162,7 @@ const COPY = defineCopy("routes/how-it-works", {
     ctaH: "Ready to stand by an orphan?",
     ctaP: "Choose an approved file and start your monthly sponsorship today.",
     cta: "Browse files",
+    faq: "Sponsor questions: is the child real, currency, cancelling, accounts",
     tryIt: "Try the journey first",
   },
 });
@@ -254,6 +256,13 @@ function HowItWorks() {
                 </Button>
               )}
             </div>
+            <Link
+              to="/legal/faq"
+              className="mt-4 inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
+              data-how-faq
+            >
+              {c.faq}
+            </Link>
           </section>
         </div>
       </main>

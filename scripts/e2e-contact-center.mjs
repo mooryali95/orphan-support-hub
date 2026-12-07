@@ -19,7 +19,7 @@ import { createHash } from "node:crypto";
 import { baseUrl } from "./build-output.mjs";
 import { axeSource, requireDeps } from "./e2e-deps.mjs";
 import { checkOneH1, roleSessions, seedSession } from "./e2e-pages.mjs";
-import { assertLocalTarget, totp } from "./role-accounts.mjs";
+import { assertLocalTarget } from "./role-accounts.mjs";
 
 const { playwright } = requireDeps(["playwright", "axe-core"]);
 const axeSrc = axeSource();
@@ -87,52 +87,8 @@ async function exerciseQueue(page, where, failures, warnings) {
   } else warnings.push(`${where}: admin is not a safeguarding officer; that view was not walked`);
 }
 
-/**
- * الإدارة تطلب aal2: يُسجَّل عاملُ TOTP لحساب المشرف المحلي ويُتحقَّق منه، فتصير
- * الجلسة aal2. يتطلّب [auth.mfa.totp] enroll_enabled وverify_enabled في نسخة
- * config.toml المحلية (تُضاف في CI على نسخة العدّاء وحدها).
- */
-async function stepUp(role, env = process.env) {
-  const url = env.SUPABASE_URL;
-  const anon = env.SUPABASE_PUBLISHABLE_KEY ?? env.SUPABASE_ANON_KEY;
-  const call = async (path, token, body) => {
-    const res = await fetch(url + path, {
-      method: body ? "POST" : "GET",
-      headers: {
-        apikey: anon,
-        authorization: `Bearer ${token}`,
-        "content-type": "application/json",
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    if (!res.ok) throw new Error(`${path}: ${res.status} ${(await res.text()).slice(0, 160)}`);
-    return res.json();
-  };
-  const token = role.session.access_token;
-  // عاملٌ واحد لكلّ جولة: تُحذف عوامل الجولات السابقة بمفتاح الخدمة المحلي، فتُعاد الجولة.
-  const user = await call("/auth/v1/user", token);
-  const service = env.SUPABASE_SERVICE_ROLE_KEY;
-  for (const old of user.factors ?? []) {
-    if (!service) throw new Error("admin already has an MFA factor; set SUPABASE_SERVICE_ROLE_KEY");
-    await fetch(`${url}/auth/v1/admin/users/${user.id}/factors/${old.id}`, {
-      method: "DELETE",
-      headers: { apikey: service, authorization: `Bearer ${service}` },
-    });
-  }
-  const f = await call("/auth/v1/factors", token, {
-    factor_type: "totp",
-    friendly_name: `e2e-walk-${Date.now()}`,
-  });
-  const ch = await call(`/auth/v1/factors/${f.id}/challenge`, token, {});
-  const session = await call(`/auth/v1/factors/${f.id}/verify`, token, {
-    challenge_id: ch.id,
-    code: totp(f.totp.secret),
-  });
-  return { ...role, session: { ...role.session, ...session } };
-}
-
-const plain = (await roleSessions()).find((r) => r.key === "admin");
-const admin = plain ? await stepUp(plain) : undefined;
+// roleSessions ترفع جلسة الإدارة إلى aal2 (stepUp في e2e-pages.mjs).
+const admin = (await roleSessions()).find((r) => r.key === "admin");
 
 /** رسالة نموذجٍ واحدة لدور الخدمة، فلا يكون الطابور فارغاً دائماً. */
 async function seedTicket(env = process.env) {

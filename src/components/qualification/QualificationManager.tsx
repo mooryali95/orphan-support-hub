@@ -20,6 +20,7 @@ import { ENROLLMENT_ROLE_LABELS, CONSENT_ROLES } from "@/lib/qualification-ops.f
 import type { EnrollmentRoleKind, QualificationStage } from "@/integrations/supabase/types.extra";
 import { TraitAssessmentForm } from "./TraitAssessmentForm";
 import { formatDate } from "@/lib/format";
+import { useAuth } from "@/hooks/useAuth";
 
 const ROLES: EnrollmentRoleKind[] = ["supervisor", "jurist", "guardian", "trustee", "mentor"];
 
@@ -87,6 +88,8 @@ function EnrollmentBoard({
   const fetchDetail = useServerFn(getEnrollmentDetail);
   const assign = useServerFn(assignEnrollmentRole);
   const consent = useServerFn(recordEnrollmentConsent);
+  // 0010: توثيق إذن الوليّ بلا حساب للإدارة وحدها بعد التحقّق من الوثيقة.
+  const { isAdmin } = useAuth();
   const advance = useServerFn(setEnrollmentStage);
 
   const { data, isPending } = useQuery({
@@ -218,6 +221,10 @@ function EnrollmentBoard({
                         // الوليّ صاحب الحساب يوافق بنفسه من مساحته؛ لا تكتبه الجهة عنه.
                         <span className="text-xs text-muted-foreground">
                           ينتظر موافقة الوليّ من مساحته
+                        </span>
+                      ) : !isAdmin ? (
+                        <span className="text-xs text-muted-foreground" data-consent-admin-only>
+                          ينتظر توثيق الإذن من الإدارة بعد التحقّق من الوثيقة
                         </span>
                       ) : (
                         <ConsentForm

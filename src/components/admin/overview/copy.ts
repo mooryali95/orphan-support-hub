@@ -19,6 +19,9 @@ export const COPY = defineCopy("components/admin/overview", {
     print: "طباعة",
     printedAt: (date: string) => `طُبعت بتاريخ ${date}`,
 
+    mfaTitle: "لوحة الإدارة تحتاج المصادقة الثنائية",
+    mfaText:
+      "جلستك الحالية بعاملٍ واحد. فعّل التحقّق الثنائي أو أكمله من «حسابي» ثم سجّل الدخول من جديد.",
     deniedTitle: "هذه الصفحة لفريق الإدارة وحده",
     deniedText: "حسابك لا يحمل دور الإدارة، أو انتهت الجلسة. سجّل الدخول بحساب الإدارة ثم عُد.",
     errorTitle: "تعذّر تحميل اللوحة",
@@ -328,6 +331,9 @@ export const COPY = defineCopy("components/admin/overview", {
     print: "Print",
     printedAt: (date: string) => `Printed ${date}`,
 
+    mfaTitle: "The admin dashboard needs two-factor authentication",
+    mfaText:
+      "Your current session uses one factor. Turn on or complete two-factor verification in «My account», then sign in again.",
     deniedTitle: "This page is for the admin team only",
     deniedText:
       "Your account does not hold the admin role, or the session has ended. Sign in with an admin account and come back.",

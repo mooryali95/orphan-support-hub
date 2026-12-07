@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7377,
+ "count": 7387,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -14431,6 +14431,20 @@
    "hash": "be97ad663a5d",
    "file": "src/components/admin/overview/copy.ts"
   },
+  "components/admin/overview.mfaText": {
+   "en": "Your current session uses one factor. Turn on or complete two-factor verification in «My account», then sign in again.",
+   "ar": "جلستك الحالية بعاملٍ واحد. فعّل التحقّق الثنائي أو أكمله من «حسابي» ثم سجّل الدخول من جديد.",
+   "kind": "text",
+   "hash": "f2c64d510302",
+   "file": "src/components/admin/overview/copy.ts"
+  },
+  "components/admin/overview.mfaTitle": {
+   "en": "The admin dashboard needs two-factor authentication",
+   "ar": "لوحة الإدارة تحتاج المصادقة الثنائية",
+   "kind": "text",
+   "hash": "cbbad9b4fff6",
+   "file": "src/components/admin/overview/copy.ts"
+  },
   "components/admin/overview.ofTotal": {
    "en": "of {0}",
    "ar": "من {0}",
@@ -21528,14 +21542,6 @@
    "hash": "95c0537e4b6b",
    "file": "src/components/map/MapActions.tsx"
   },
-  "components/map/MapActions.signInTo": {
-   "en": "Sign in to support {0}",
-   "ar": "ادخل لتدعم {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "7087d2a9a121",
-   "file": "src/components/map/MapActions.tsx"
-  },
   "components/map/MapActions.support": {
    "en": "Support {0}",
    "ar": "ادعم {0}",
@@ -23253,6 +23259,13 @@
    "kind": "text",
    "hash": "417fa143a137",
    "file": "src/components/org/OrgFileNotes.tsx"
+  },
+  "components/org/OrgInbox.adminOnly": {
+   "en": "Only the administration confirms arrival now: the document is saved in the child's file, and the administration confirms after reviewing it.",
+   "ar": "تأكيد الوصول صار للإدارة وحدها: حُفظ المستند في ملفّ الطفل، وتؤكّد الإدارة الوصول بعد مراجعته.",
+   "kind": "text",
+   "hash": "c57c2d093964",
+   "file": "src/components/org/OrgInbox.tsx"
   },
   "components/org/OrgInbox.approve": {
    "en": "Approve",
@@ -29571,10 +29584,17 @@
    "file": "src/components/try/TryHeader.tsx"
   },
   "components/try/TryHeader.realGo": {
-   "en": "Continue to the real sign in",
-   "ar": "تابع إلى الدخول الحقيقي",
+   "en": "Browse real children",
+   "ar": "تصفّح الأطفال الحقيقيين",
    "kind": "text",
-   "hash": "7a245a30fdfc",
+   "hash": "9294c7931603",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.realSignIn": {
+   "en": "Or sign in now to keep what you chose",
+   "ar": "أو سجّل الآن لحفظ ما اخترته",
+   "kind": "text",
+   "hash": "967d8e8f542b",
    "file": "src/components/try/TryHeader.tsx"
   },
   "components/try/TryHeader.realStay": {
@@ -29585,17 +29605,17 @@
    "file": "src/components/try/TryHeader.tsx"
   },
   "components/try/TryHeader.realText": {
-   "en": "This opens the real sign in or sign up, not a step of the demo. Nothing is paid now, and what you chose here stays a proposal you confirm yourself.",
-   "ar": "هذا الباب يفتح الدخول الحقيقي أو إنشاء حساب، لا خطوةً في التجربة. لا يُدفع شيءٌ الآن، وما اخترته هنا يبقى مقترحاً تؤكّده بنفسك.",
+   "en": "You leave the sample data for real children waiting for a sponsor. Browse and pay without an account; an account is optional, whenever you want to keep your sponsorship.",
+   "ar": "تغادر البيانات النموذجية إلى أطفالٍ حقيقيين ينتظرون كافلاً. تتصفّح وتدفع دون حساب، والحساب اختياري تفتحه متى شئت لتحفظ كفالتك.",
    "kind": "text",
-   "hash": "716d8b3700e6",
+   "hash": "61db81dd30ac",
    "file": "src/components/try/TryHeader.tsx"
   },
   "components/try/TryHeader.realTitle": {
-   "en": "Leave the demo for a real account",
-   "ar": "مغادرة التجربة إلى حسابٍ حقيقي",
+   "en": "Leave the demo for the real platform",
+   "ar": "مغادرة التجربة إلى المنصّة الحقيقية",
    "kind": "text",
-   "hash": "2c67bc57be53",
+   "hash": "28a54b6ead64",
    "file": "src/components/try/TryHeader.tsx"
   },
   "components/try/TryHeader.restart": {
@@ -30666,31 +30686,31 @@
    "file": "src/components/try/TryShareCard.tsx"
   },
   "components/try/TryShell.dialogHint": {
-   "en": "Just your email: a six-digit code arrives, and your account is created the first time you sign in. Or one tap with Google. No password.",
-   "ar": "بريدك وحده: يصلك رمزٌ من ستة أرقام، ويُنشأ حسابك عند أوّل دخول. أو بضغطةٍ بحساب جوجل. لا كلمة مرور.",
+   "en": "An account keeps what you chose so you can confirm it in “My impact”. Your email is enough: a six-digit code arrives, no password.",
+   "ar": "الحساب يحفظ ما اخترته لتؤكّده في «أثري». بريدك وحده يكفي: يصلك رمزٌ من ستة أرقام، بلا كلمة مرور.",
    "kind": "text",
-   "hash": "69132e84fb5e",
+   "hash": "c8f6ee73e7c7",
    "file": "src/components/try/TryShell.tsx"
   },
   "components/try/TryShell.dialogTitle": {
-   "en": "Enter the real journey",
-   "ar": "ادخل الرحلة الحقيقية",
+   "en": "Keep what you chose in an account",
+   "ar": "احفظ ما اخترته في حساب",
    "kind": "text",
-   "hash": "6dbd445e4e6c",
+   "hash": "a0aaa4be1771",
    "file": "src/components/try/TryShell.tsx"
   },
   "components/try/TryShell.leftAction": {
-   "en": "Enter the real one",
-   "ar": "ادخل الحقيقية",
+   "en": "Browse children",
+   "ar": "تصفّح الأطفال",
    "kind": "text",
-   "hash": "a250a2d29f98",
+   "hash": "43a7ea2a7a71",
    "file": "src/components/try/TryShell.tsx"
   },
   "components/try/TryShell.leftText": {
-   "en": "What you chose is kept in your browser as a proposal. Register with your email to enter the real journey.",
-   "ar": "ما اخترته محفوظٌ في متصفّحك مقترحاً. سجّل ببريدك لتدخل الرحلة الحقيقية.",
+   "en": "What you chose is kept in your browser as a proposal. Real children are waiting, and sponsoring needs no account.",
+   "ar": "ما اخترته محفوظٌ في متصفّحك مقترحاً. الأطفال الحقيقيون ينتظرون، والكفالة لا تحتاج حساباً.",
    "kind": "text",
-   "hash": "971ce975a89c",
+   "hash": "da91d851e2f8",
    "file": "src/components/try/TryShell.tsx"
   },
   "components/try/TryShell.leftTitle": {
@@ -41920,6 +41940,13 @@
    "hash": "5f6d6da31ccf",
    "file": "src/routes/how-it-works.tsx"
   },
+  "routes/how-it-works.faq": {
+   "en": "Sponsor questions: is the child real, currency, cancelling, accounts",
+   "ar": "أسئلة الكافل الشائعة: هل الطفل حقيقي، العملة، الإلغاء، الحساب",
+   "kind": "text",
+   "hash": "1df57b9dd1de",
+   "file": "src/routes/how-it-works.tsx"
+  },
   "routes/how-it-works.h1": {
    "en": "How sponsorship works on {0}",
    "ar": "كيف تعمل الكفالة في «{0}»",
@@ -42783,6 +42810,41 @@
    "ar": "بناء أهلية",
    "kind": "text",
    "hash": "7d7764e5919c",
+   "file": "src/routes/index.tsx"
+  },
+  "routes/index.readyAll": {
+   "en": "Browse all children",
+   "ar": "تصفّح كلّ الأطفال",
+   "kind": "text",
+   "hash": "38da2cc02bd7",
+   "file": "src/routes/index.tsx"
+  },
+  "routes/index.readyEmpty": {
+   "en": "No file is ready for a new sponsorship right now. Files are added after review, so check back soon or browse the directory.",
+   "ar": "لا يوجد الآن ملفٌّ جاهز يقبل كفالةً جديدة. نضيف الملفّات بعد مراجعتها، فعُد قريباً أو تصفّح الدليل.",
+   "kind": "text",
+   "hash": "540577d584ad",
+   "file": "src/routes/index.tsx"
+  },
+  "routes/index.readyFailed": {
+   "en": "We couldn't show the children right now. The full directory is open to you.",
+   "ar": "تعذّر عرض الأطفال الآن. الدليل كاملاً متاحٌ لك.",
+   "kind": "text",
+   "hash": "4a64ba882bce",
+   "file": "src/routes/index.tsx"
+  },
+  "routes/index.readyLead": {
+   "en": "Real files reviewed by the administration that accept a new sponsorship now.",
+   "ar": "ملفّاتٌ حقيقية راجعتها الإدارة وتقبل كفالةً جديدة الآن.",
+   "kind": "text",
+   "hash": "91681e31d1be",
+   "file": "src/routes/index.tsx"
+  },
+  "routes/index.readyTitle": {
+   "en": "Children waiting for a sponsor",
+   "ar": "أطفالٌ ينتظرون كافلاً",
+   "kind": "text",
+   "hash": "c027558e49bf",
    "file": "src/routes/index.tsx"
   },
   "routes/index.sponsor": {
@@ -44133,6 +44195,13 @@
    "ar": "تبقى هنا؛ بعد الدخول تُسجَّل كفالتك بالمبلغ نفسه وتنتقل إلى الدفع.",
    "kind": "text",
    "hash": "e460bd80c088",
+   "file": "src/routes/orphans.$orphanId.tsx"
+  },
+  "routes/orphans.orphanId.signInOptional": {
+   "en": "Have an account? Sign in to follow it in “My impact”",
+   "ar": "لك حساب؟ ادخل لتتابع كفالتك في «أثري»",
+   "kind": "text",
+   "hash": "1902017b3268",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
   "routes/orphans.orphanId.sponsorOf": {

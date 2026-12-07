@@ -227,9 +227,49 @@ BEGIN
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims',
     '{"sub":"dcc00000-0000-4000-8000-000000000002","role":"authenticated"}', true);
-  INSERT INTO public.orphan_needs (orphan_id, category, title, monthly_amount, notes, text_reviewed)
-  VALUES ('dcc30000-0000-4000-8000-00000000000b', 'education',
-          'Books for Shkolla 9-vjeçare Kukës', 0, 'lives with grandmother at Rruga 5', true);
+  -- 0010: الطفل منشور، فإضافة بندٍ بمبلغ من غير الإدارة مقفلة (need_amount_locked).
+  BEGIN
+    INSERT INTO public.orphan_needs (orphan_id, category, title, monthly_amount, notes, text_reviewed)
+    VALUES ('dcc30000-0000-4000-8000-00000000000b', 'education',
+            'Books for Shkolla 9-vjeçare Kukës', 0, 'lives with grandmother at Rruga 5', true);
+    RAISE EXCEPTION 'FAIL — 0010: الجهة أضافت بنداً على طفلٍ منشور';
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM <> 'need_amount_locked' THEN RAISE; END IF;
+  END;
+  -- ولا تغيّر مبلغ بندٍ قائم ولا تحذفه.
+  BEGIN
+    UPDATE public.orphan_needs SET monthly_amount = 31
+     WHERE orphan_id = 'dcc30000-0000-4000-8000-00000000000b' AND title = 'كتبٌ مدرسية';
+    RAISE EXCEPTION 'FAIL — 0010: الجهة غيّرت مبلغ احتياجٍ بعد المراجعة';
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM <> 'need_amount_locked' THEN RAISE; END IF;
+  END;
+  BEGIN
+    DELETE FROM public.orphan_needs
+     WHERE orphan_id = 'dcc30000-0000-4000-8000-00000000000b' AND title = 'كتبٌ مدرسية';
+    RAISE EXCEPTION 'FAIL — 0010: الجهة حذفت احتياجاً بعد المراجعة';
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM <> 'need_amount_locked' THEN RAISE; END IF;
+  END;
+  RESET ROLE;
+  IF (SELECT monthly_amount FROM public.orphan_needs
+       WHERE orphan_id = 'dcc30000-0000-4000-8000-00000000000b' AND title = 'كتبٌ مدرسية') <> 30 THEN
+    RAISE EXCEPTION 'FAIL — 0010: مبلغ الاحتياج تغيّر رغم القفل';
+  END IF;
+  RAISE NOTICE 'PASS — 0010: مبالغ الاحتياج بعد المراجعة مقفلة لغير الإدارة';
+
+  -- الإدارة تضيف البند بمبلغه؛ والجهة تكتب نصّه (النصّ لا المبلغ) بما يدلّ على مكانه.
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',
+    '{"sub":"dcc00000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
+  INSERT INTO public.orphan_needs (orphan_id, category, title, monthly_amount)
+  VALUES ('dcc30000-0000-4000-8000-00000000000b', 'education', 'بند', 0);
+  PERFORM set_config('request.jwt.claims',
+    '{"sub":"dcc00000-0000-4000-8000-000000000002","role":"authenticated"}', true);
+  UPDATE public.orphan_needs
+     SET title = 'Books for Shkolla 9-vjeçare Kukës', notes = 'lives with grandmother at Rruga 5',
+         text_reviewed = true
+   WHERE orphan_id = 'dcc30000-0000-4000-8000-00000000000b' AND title = 'بند';
   RESET ROLE;
 
   -- الزائر بنداء REST.

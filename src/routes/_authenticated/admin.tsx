@@ -254,6 +254,21 @@ function AdminPage() {
   }
 
   if (!data?.allowed) {
+    // 0010: اللوحة تحتاج جلسة aal2؛ المدير بجلسةٍ ضعيفة يُطلب منه التحقّق، لا يُقال له «للإدارة فقط».
+    if (data && "reason" in data && data.reason === "mfa_required") {
+      return (
+        <DashboardShell title="لوحة الإدارة">
+          <p
+            role="alert"
+            data-admin-mfa-required
+            className="border-border bg-card text-muted-foreground rounded-2xl border border-dashed p-10 text-center text-sm"
+          >
+            لوحة الإدارة تحتاج المصادقة الثنائية: فعّلها أو أكملها من «حسابي» ثم سجّل الدخول من
+            جديد. إن كنت لست من فريق الإدارة فهذه الصفحة ليست لك.
+          </p>
+        </DashboardShell>
+      );
+    }
     return (
       <DashboardShell title="لوحة الإدارة">
         <p className="border-border bg-card text-muted-foreground rounded-2xl border border-dashed p-10 text-center text-sm">

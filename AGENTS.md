@@ -12,6 +12,7 @@
 ## Protected reads
 - Test-account operations check authenticated `is_admin` before loading the privileged client; deletion requires both the server-only registry and immutable auth app metadata, refuses elevated roles/self-deletion, and uses auth soft deletion to preserve linked business records.
 - Sponsorship dashboard joins use only permitted child card columns; private photos and locations stay behind the existing child-access gate.
+- Lovable's drizzle `0010` (ported verbatim as `20261228109000_port_drizzle_0010.sql`): `admin_overview` refuses any session without `aal` = `aal2` (the server returns `reason: "mfa_required"` and the admin page asks for two-factor, never «للإدارة فقط»; role e2e steps the admin up through `stepUp` in `scripts/e2e-pages.mjs`); `record_enrollment_consent` and `confirm_disbursement_delivery` are admin only (org owners get `delivery_denied` and a clear notice, and the consent form shows only to admins); non admin clients cannot insert, delete or change the amount of `orphan_needs` once the orphan is under_review, approved or fully_sponsored (`need_amount_locked`, shown through `intakeErrorMessage`). Db tests call `admin_overview` with `"aal":"aal2"` in the claims and assert each refusal.
 - Dispatch queue totals use a dynamically loaded privileged client only after an authenticated `is_admin` check; this counts all recipients without exposing their notification rows.
 
 ## Ownership

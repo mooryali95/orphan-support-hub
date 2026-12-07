@@ -360,7 +360,7 @@ jobs:
           # مطبّقتان على المشروع الحيّ؛ نفصلهما هنا في نسخة العدّاء وحدها.
           mv supabase/migrations/20261123200000_network_countries_seed.sql \
              supabase/migrations/20261123200001_network_countries_seed.sql
-          # الإدارة تطلب aal2: جولة مركز التواصل تسجّل عامل TOTP محلياً، فيُفعَّل في نسخة العدّاء وحدها.
+          # الإدارة تطلب aal2 (لوحتها منذ 0010): جولات الأدوار تسجّل عامل TOTP محلياً، فيُفعَّل في نسخة العدّاء وحدها.
           printf '\n[auth.mfa.totp]\nenroll_enabled = true\nverify_enabled = true\n' >> supabase/config.toml
           supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor
           supabase status -o env \

@@ -11,6 +11,8 @@ import {
 } from "@/lib/pay-options";
 import { publicClient } from "@/lib/protection.functions";
 import { lifecycleError } from "@/lib/sponsorship-lifecycle";
+import { onlyFocus } from "@/lib/focus-filter";
+import { untypedRpc } from "@/lib/rpc-call";
 
 /**
  * عملات الدفع لملفٍّ منشور: عملة حاجته، ثم عملة تشغيل دولته والعملة الموحّدة
@@ -136,16 +138,33 @@ export function toSuggestions(rows: unknown): SuggestedOrphan[] {
  */
 export const suggestReadyOrphans = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) =>
-    z.object({ orphanId: z.string().uuid(), amount: z.number().min(0).max(100000) }).parse(input),
+    z
+      .object({
+        orphanId: z.string().uuid(),
+        amount: z.number().min(0).max(100000),
+        focusOnly: z.boolean().optional(),
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
-    const { data: rows, error } = await withM5(publicClient()).rpc("suggest_orphans_for_amount", {
+    const db = withM5(publicClient());
+    const { data: rows, error } = await db.rpc("suggest_orphans_for_amount", {
       _amount: data.amount,
       _exclude: data.orphanId,
-      _limit: 3,
+      _limit: data.focusOnly ? 10 : 3,
     });
     if (error) return { suggestions: [] as SuggestedOrphan[], error: error.message };
-    return { suggestions: toSuggestions(rows), error: null as string | null };
+    if (!data.focusOnly) return { suggestions: toSuggestions(rows), error: null as string | null };
+    // الواجهة الحقيقية تعرض الدول الأساسية وحدها (`public_focus_countries`).
+    const { data: focusRaw, error: focusErr } = await untypedRpc(db).rpc("public_focus_countries");
+    if (focusErr) return { suggestions: [] as SuggestedOrphan[], error: focusErr.message };
+    const focus = Array.isArray(focusRaw) ? (focusRaw as string[]) : [];
+    const kept = onlyFocus(
+      Array.isArray(rows) ? (rows as Record<string, unknown>[]) : [],
+      focus,
+      (r) => (r["country"] == null ? null : String(r["country"])),
+    );
+    return { suggestions: toSuggestions(kept.slice(0, 3)), error: null as string | null };
   });
 
 /**

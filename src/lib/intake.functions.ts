@@ -198,6 +198,14 @@ type RpcClient = {
 };
 const rpc = (client: unknown) => client as RpcClient;
 
+/** 0010: مبالغ الاحتياج بعد المراجعة تتغيّر عبر الإدارة وحدها (`need_amount_locked`). */
+export const NEED_AMOUNT_LOCKED_MESSAGE =
+  "مبالغ الاحتياج مقفلةٌ بعد دخول الملفّ المراجعة أو اعتماده؛ تغييرها يمرّ عبر الإدارة.";
+export function intakeErrorMessage(error: { message: string }, fallback?: string): string {
+  if (error.message.includes("need_amount_locked")) return NEED_AMOUNT_LOCKED_MESSAGE;
+  return fallback ?? error.message;
+}
+
 /** المسودّة: الحقول نفسها، والاسم قد يكون ناقصاً بعد، والملفّ موجود. */
 const draftSchema = intakeSchema.extend({
   orphanId: z.string().uuid(),
@@ -225,7 +233,11 @@ export const saveOrphanDraft = createServerFn({ method: "POST" })
     if (error) {
       return {
         ok: false as const,
-        error: error.code === "42501" ? "الملفّ لم يعد قابلاً للتعديل" : "تعذّر حفظ المسودّة",
+        error: error.message.includes("need_amount_locked")
+          ? NEED_AMOUNT_LOCKED_MESSAGE
+          : error.code === "42501"
+            ? "الملفّ لم يعد قابلاً للتعديل"
+            : "تعذّر حفظ المسودّة",
       };
     }
     return { ok: true as const, savedAt: (res as { saved_at: string }).saved_at };
@@ -342,7 +354,7 @@ export const submitOrphanIntake = createServerFn({ method: "POST" })
       _payload: intakePayload(data),
     });
 
-    if (error) return { ok: false as const, error: error.message };
+    if (error) return { ok: false as const, error: intakeErrorMessage(error) };
     const out = res as { id: string; code: string };
     return { ok: true as const, id: out.id, code: out.code };
   });

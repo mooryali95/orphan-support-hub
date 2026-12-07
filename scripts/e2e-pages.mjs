@@ -8,6 +8,7 @@ import {
   rolePassword,
   sessionStorageKey,
   signIn,
+  totp,
 } from "./role-accounts.mjs";
 
 export const TRIAL_PAGES = [
@@ -41,6 +42,51 @@ export function trialRoleVisits(env = process.env) {
   return ROLE_MATRIX.map((r) => ({ key: `try-${r.key}`, path: r.trial }));
 }
 
+/**
+ * الإدارة تطلب aal2: يُسجَّل عاملُ TOTP لحساب المشرف المحلي ويُتحقَّق منه، فتصير
+ * الجلسة aal2. يتطلّب [auth.mfa.totp] enroll_enabled وverify_enabled في نسخة
+ * config.toml المحلية (تُضاف في CI على نسخة العدّاء وحدها). ولوحة الإدارة نفسها
+ * (`admin_overview`، هجرة 0010) ترفض aal1، فتُرفع جلسة الإدارة في كلّ جولات الأدوار.
+ */
+export async function stepUp(role, env = process.env) {
+  const url = env.SUPABASE_URL;
+  const anon = env.SUPABASE_PUBLISHABLE_KEY ?? env.SUPABASE_ANON_KEY;
+  const call = async (path, token, body) => {
+    const res = await fetch(url + path, {
+      method: body ? "POST" : "GET",
+      headers: {
+        apikey: anon,
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) throw new Error(`${path}: ${res.status} ${(await res.text()).slice(0, 160)}`);
+    return res.json();
+  };
+  const token = role.session.access_token;
+  // عاملٌ واحد لكلّ جولة: تُحذف عوامل الجولات السابقة بمفتاح الخدمة المحلي، فتُعاد الجولة.
+  const user = await call("/auth/v1/user", token);
+  const service = env.SUPABASE_SERVICE_ROLE_KEY;
+  for (const old of user.factors ?? []) {
+    if (!service) throw new Error("admin already has an MFA factor; set SUPABASE_SERVICE_ROLE_KEY");
+    await fetch(`${url}/auth/v1/admin/users/${user.id}/factors/${old.id}`, {
+      method: "DELETE",
+      headers: { apikey: service, authorization: `Bearer ${service}` },
+    });
+  }
+  const f = await call("/auth/v1/factors", token, {
+    factor_type: "totp",
+    friendly_name: `e2e-walk-${Date.now()}`,
+  });
+  const ch = await call(`/auth/v1/factors/${f.id}/challenge`, token, {});
+  const session = await call(`/auth/v1/factors/${f.id}/verify`, token, {
+    challenge_id: ch.id,
+    code: totp(f.totp.secret),
+  });
+  return { ...role, session: { ...role.session, ...session } };
+}
+
 /** جلسةٌ لكلّ دور: { key, path, storageKey, session }، أو [] إن لم يُطلب. */
 export async function roleSessions(env = process.env) {
   if (env.E2E_ROLES !== "1") return [];
@@ -49,13 +95,15 @@ export async function roleSessions(env = process.env) {
   if (!url || !anon) throw new Error("E2E_ROLES=1 يتطلّب SUPABASE_URL وSUPABASE_PUBLISHABLE_KEY");
   assertLocalTarget(url, env);
   const out = [];
-  for (const a of ROLE_ACCOUNTS)
-    out.push({
+  for (const a of ROLE_ACCOUNTS) {
+    const role = {
       key: a.key,
       path: a.path,
       storageKey: sessionStorageKey(url),
       session: await signIn(url, anon, a.email, rolePassword(env)),
-    });
+    };
+    out.push(a.key === "admin" ? await stepUp(role, env) : role);
+  }
   return out;
 }
 

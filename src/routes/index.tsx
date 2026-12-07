@@ -23,6 +23,7 @@ import { PROGRAM_COPY } from "@/lib/program-copy";
 import { listPrograms, type PublicProgram } from "@/lib/programs.functions";
 import { formatMoney, formatMoneyTotals, undash } from "@/lib/format";
 import type { PlatformStats } from "@/lib/orphans.functions";
+import { SimilarReadyChildren } from "@/components/orphans/SimilarReadyChildren";
 import { SampleJourneyPreview } from "@/components/home/SampleJourneyPreview";
 import { TrustLine } from "@/components/brand/TrustLine";
 import { hallEntryHref, isTrial, showTrialLink } from "@/config/platform";
@@ -64,8 +65,17 @@ const homeQuery = queryOptions({
   },
 });
 
+/** لا ملفّ يُستثنى من الاقتراح في الصفحة الأولى */
+const NO_CHILD = "00000000-0000-0000-0000-000000000000";
+
 const COPY = defineCopy("routes/index", {
   ar: {
+    readyTitle: "أطفالٌ ينتظرون كافلاً",
+    readyLead: "ملفّاتٌ حقيقية راجعتها الإدارة وتقبل كفالةً جديدة الآن.",
+    readyEmpty:
+      "لا يوجد الآن ملفٌّ جاهز يقبل كفالةً جديدة. نضيف الملفّات بعد مراجعتها، فعُد قريباً أو تصفّح الدليل.",
+    readyFailed: "تعذّر عرض الأطفال الآن. الدليل كاملاً متاحٌ لك.",
+    readyAll: "تصفّح كلّ الأطفال",
     title: (brand: string) => `${brand} · عبورٌ باليتيم من شطّ الفقد إلى شطّ العمران`,
     description:
       "لا نقدّم رعايةً مؤقّتة بل نبني نظم عمران: ملفٌّ يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها، واعتمادٌ إداري، وثلاثة مساراتٍ للعطاء يُسجَّل تسليمها بمستند، وتقارير أثرٍ دورية.",
@@ -204,6 +214,12 @@ const COPY = defineCopy("routes/index", {
       "الثقة لا تُطلب بالكلام. هذه السلسلة مفروضة في قاعدة البيانات نفسها: ما لا يجتازها لا يُنشر.",
   },
   en: {
+    readyTitle: "Children waiting for a sponsor",
+    readyLead: "Real files reviewed by the administration that accept a new sponsorship now.",
+    readyEmpty:
+      "No file is ready for a new sponsorship right now. Files are added after review, so check back soon or browse the directory.",
+    readyFailed: "We couldn't show the children right now. The full directory is open to you.",
+    readyAll: "Browse all children",
     title: (brand: string) =>
       `${brand} · Carrying the orphan from the shore of loss to the shore of thriving`,
     description:
@@ -651,6 +667,37 @@ function HomePage() {
             </section>
           </div>
         </section>
+
+        {/* أطفالٌ ينتظرون: بطاقتان عامّتان حقيقيتان من الاقتراح نفسه (يحترم قبول الكفالة الجديدة)،
+            في الوضع الحقيقي وحده؛ وحين لا ملفّ يقولها صراحةً لا بطاقةً نموذجية. */}
+        {!isTrial() && (
+          <section
+            className="mx-auto max-w-3xl px-4 py-12"
+            aria-label={c.readyTitle}
+            data-home-ready
+          >
+            <SimilarReadyChildren
+              orphanId={NO_CHILD}
+              amount={0}
+              limit={2}
+              focusOnly
+              title={c.readyTitle}
+              lead={c.readyLead}
+              empty={<p className="text-sm leading-7 text-pretty">{c.readyEmpty}</p>}
+              failed={
+                <p role="status" className="text-sm leading-7 text-pretty">
+                  {c.readyFailed}
+                </p>
+              }
+            />
+            <Link
+              to="/orphans"
+              className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
+            >
+              {c.readyAll}
+            </Link>
+          </section>
+        )}
 
         {/* ── 2 · طرق العطاء: المسارات الثلاثة بأسمائها من config/giving-tracks، ثم ما يشتريه العطاء ── */}
         <section

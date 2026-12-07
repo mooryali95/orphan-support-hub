@@ -40,6 +40,8 @@ export const INBOX_COPY = defineCopy("components/org/OrgInbox", {
     signFailed: "تعذّر تجهيز الرفع",
     putFailed: "تعذّر رفع المستند",
     confirmFailed: "تعذّر التأكيد",
+    adminOnly:
+      "تأكيد الوصول صار للإدارة وحدها: حُفظ المستند في ملفّ الطفل، وتؤكّد الإدارة الوصول بعد مراجعته.",
     confirmed: "أُكّد الوصول، وأُبلغ الكافل",
     sent: (d: string) => `حُوِّل ${d}`,
     proof: "مستند الاستلام",
@@ -68,6 +70,8 @@ export const INBOX_COPY = defineCopy("components/org/OrgInbox", {
     signFailed: "The upload could not be prepared",
     putFailed: "The document could not be uploaded",
     confirmFailed: "The confirmation could not be saved",
+    adminOnly:
+      "Only the administration confirms arrival now: the document is saved in the child's file, and the administration confirms after reviewing it.",
     confirmed: "Arrival confirmed, and the sponsor was told",
     sent: (d: string) => `Transferred ${d}`,
     proof: "Receipt document",
@@ -240,7 +244,9 @@ function DeliveryRow({ d }: { d: PendingDelivery }) {
         data: { disbursementId: d.id, proofPath: signed.path, note: note || undefined },
       });
       if (!res.ok) {
-        toast.error(c.confirmFailed);
+        // 0010: confirm_disbursement_delivery للإدارة وحدها؛ الجهة تُخبَر بالسبب لا بفشلٍ مبهم.
+        if (res.error === "delivery_denied") toast.info(c.adminOnly);
+        else toast.error(c.confirmFailed);
         return;
       }
       toast.success(c.confirmed);

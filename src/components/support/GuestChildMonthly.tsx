@@ -96,7 +96,6 @@ export function GuestChildMonthly({
         <Button
           className="mt-3 w-full"
           size="lg"
-          variant="outline"
           disabled={busy || !choice || !whole}
           onClick={() => void pay()}
         >
