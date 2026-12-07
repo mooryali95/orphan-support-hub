@@ -48,3 +48,4 @@ dist-ssr
 package-lock.json
 supabase/release/*.chunks/
 visual-diff/
+e2e-journey-metrics.json

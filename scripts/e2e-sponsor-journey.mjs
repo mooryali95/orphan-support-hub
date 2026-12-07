@@ -20,7 +20,7 @@
 // الأساسية، ويضيف طريق دفعٍ تجريبياً (env = 'test'، المزوّد fake الذي لا يقبل live)
 // إلى النسخة المنشورة، ويزرع أطفالاً معتمدين في سريلانكا. لا مفتاح حيّ في أيّ خطوة.
 import { createHmac } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 import { baseUrl } from "./build-output.mjs";
 import { axeSource, requireDeps } from "./e2e-deps.mjs";
@@ -49,6 +49,112 @@ export const CLAIM_TITLE =
 export function platformMode(source) {
   return /PLATFORM_MODE: PlatformMode = "(\w+)"/.exec(source)?.[1] ?? "unknown";
 }
+/**
+ * E2: ميزانيّتا الرحلة من الرئيسية إلى بدء الدفع. اللمسات صارمة: هدف الخلفية ≤3، وهو العدد
+ * الحقيقي اليوم (البطل «اكفل طفلاً» ← بطاقة في /orphans ← «ادفع الشهر الأوّل»؛ وفي الوضع
+ * الحقيقي يختصرها شريط «أطفالٌ ينتظرون كافلاً» إلى لمستين). الزمن فضفاض عمداً: خادم التطوير
+ * يترجم كلّ مسارٍ أوّل مرّة، فالحدّ ضعف أسوأ ما يُتوقّع تقريباً لئلّا يتذبذب CI، ويضيَّق
+ * من الأرقام المسجّلة في e2e-journey-metrics.json لا تخميناً.
+ */
+export const JOURNEY_TAP_BUDGET = 3;
+export const JOURNEY_TIME_BUDGET_MS = 120_000;
+export const JOURNEY_METRICS_FILE = "e2e-journey-metrics.json";
+
+/** يحكم على قياس رحلةٍ واحدة: لمساتٌ تتجاوز الميزانية أو زمنٌ يتجاوزها أو رحلةٌ لم تكتمل. */
+export function journeyVerdict(run, budget = {}) {
+  const taps = budget.taps ?? JOURNEY_TAP_BUDGET;
+  const ms = budget.ms ?? JOURNEY_TIME_BUDGET_MS;
+  const steps = run.steps ?? [];
+  const totalMs = steps.reduce((sum, s) => sum + s.ms, 0);
+  const tapCount = steps.filter((s) => s.tap).length;
+  const problems = [];
+  if (!run.reached) problems.push(`${run.lang}: did not reach the checkout start`);
+  if (tapCount > taps)
+    problems.push(`${run.lang}: ${tapCount} taps from home to payment, budget ${taps}`);
+  if (totalMs > ms) problems.push(`${run.lang}: ${totalMs}ms from home to payment, budget ${ms}ms`);
+  return { lang: run.lang, path: run.path, taps: tapCount, totalMs, steps, problems };
+}
+
+/** ملخّص JSON يُطبع ويُرفع أثراً في CI. */
+export function journeySummary(runs, budget = {}) {
+  const results = runs.map((r) => journeyVerdict(r, budget));
+  return {
+    story: "E2",
+    budget: {
+      taps: budget.taps ?? JOURNEY_TAP_BUDGET,
+      ms: budget.ms ?? JOURNEY_TIME_BUDGET_MS,
+    },
+    viewport: VIEWPORT,
+    results,
+    ok: results.every((r) => r.problems.length === 0),
+  };
+}
+
+/** يقيس الرحلة الحقيقية: من الرئيسية إلى بدء الدفع بلمساتٍ يعدّها ويوقّت كلّ خطوة. */
+async function measureJourney(browser, BASE, lang) {
+  const ctx = await browser.newContext({
+    viewport: VIEWPORT,
+    locale: lang,
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  await ctx.addCookies([
+    { name: "kh_lang", value: lang, domain: new URL(BASE).hostname, path: "/" },
+  ]);
+  const page = await ctx.newPage();
+  const steps = [];
+  const run = { lang, steps, reached: false, path: "" };
+  const timed = async (name, tap, fn) => {
+    const t0 = Date.now();
+    await fn();
+    steps.push({ name, tap, ms: Date.now() - t0, url: new URL(page.url()).pathname });
+  };
+  try {
+    await timed("open home", false, () =>
+      page.goto(`${BASE}/`, { waitUntil: "load", timeout: 60000 }),
+    );
+    const stripCard = page.locator('[data-home-ready] a[href^="/orphans/"]').first();
+    const viaStrip = await stripCard
+      .waitFor({ state: "visible", timeout: 10000 })
+      .then(() => true)
+      .catch(() => false);
+    if (viaStrip) {
+      run.path = "strip";
+      await timed("tap a waiting child", true, async () => {
+        await stripCard.click();
+        await page.waitForURL(/\/orphans\/[^/?#]+/, { timeout: 45000 });
+      });
+    } else {
+      run.path = "hero";
+      await timed("tap «sponsor a child»", true, async () => {
+        await page.locator('a[data-hero-action][href="/orphans"]').first().click();
+        await page.waitForURL(/\/orphans(\?|#|$)/, { timeout: 45000 });
+      });
+      await timed("tap a child card", true, async () => {
+        const card = page.locator('a[href^="/orphans/"]').first();
+        await card.waitFor({ state: "visible", timeout: 45000 });
+        await card.click();
+        await page.waitForURL(/\/orphans\/[^/?#]+/, { timeout: 45000 });
+      });
+    }
+    await timed("tap pay", true, async () => {
+      const pay = page
+        .locator("[data-guest-child-monthly]")
+        .getByRole("button", { name: PAY_NAME });
+      await pay.waitFor({ state: "visible", timeout: 45000 });
+      for (let i = 0; i < 90 && !(await pay.isEnabled()); i++) await page.waitForTimeout(500);
+      await pay.click();
+      await page.waitForURL(/\/support\/thanks\?g=|fake_checkout=/, { timeout: 45000 });
+    });
+    run.reached = true;
+  } catch (e) {
+    run.error = String(e.message).split("\n")[0].slice(0, 200);
+  }
+  await ctx.close();
+  return run;
+}
+
 const BLOCKING = new Set(["serious", "critical"]);
 
 /** ما يُعدّ عنصراً تفاعلياً يُقاس هدف لمسه. */
@@ -309,6 +415,15 @@ async function main(env = process.env) {
   const warnings = [];
   const walked = [];
   const browser = await playwright.chromium.launch();
+
+  // E2: القياس أوّلاً، قبل جولة التدقيق التي تدفع وتحجز الأطفال المزروعين.
+  const runs = [];
+  for (const lang of LANGS) runs.push(await measureJourney(browser, BASE, lang));
+  const summary = journeySummary(runs);
+  writeFileSync(JOURNEY_METRICS_FILE, JSON.stringify(summary, null, 2) + "\n");
+  console.log(JSON.stringify(summary, null, 2));
+  for (const r of runs) if (r.error) failures.push(`journey ${r.lang}: ${r.error}`);
+  for (const r of summary.results) failures.push(...r.problems.map((p) => `journey ${p}`));
 
   for (const lang of LANGS) {
     // كلّ لغةٍ تكفل طفلاً غير محجوز: الأوّل بالعربية والثاني بالإنجليزية.
