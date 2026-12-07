@@ -65,6 +65,8 @@ import { useDemo } from "@/lib/demo-mode";
 // تأكيد الوصول بالإدارة (0010) في قطعته: يُحمَّل حين يُفتح لسان التحويلات.
 const ChildrenWorkspace = lazy(() => import("@/components/admin/children/ChildrenWorkspace"));
 const PendingDeliveries = lazy(() => import("@/components/admin/PendingDeliveries"));
+// ملخّص المالك الأسبوعي (O1) في قطعته: يُحمَّل حين يُفتح لسان التقرير.
+const OwnerWeeklySummary = lazy(() => import("@/components/admin/OwnerWeeklySummary"));
 const GuestAdminViews = lazy(() => import("@/components/admin/guest-views/GuestAdminViews"));
 const PaymentRoutingAdmin = lazy(() => import("@/components/admin/payments/PaymentRoutingAdmin"));
 // تقارير المكاتب في قطعتها: تُحمَّل حين يُفتح لسان المكاتب.
@@ -413,6 +415,11 @@ function AdminPage() {
 
           {tab === "report" && (
             <div className="mt-6">
+              {!sample && (
+                <Suspense fallback={<Skeleton className="h-32 w-full" />}>
+                  <OwnerWeeklySummary />
+                </Suspense>
+              )}
               <Suspense fallback={<Skeleton className="rounded-3xl" style={{ height: "16rem" }} />}>
                 <ManagementOverview
                   sample={sample}

@@ -9,6 +9,7 @@ import type { CancelMode, PaymentProvider } from "./types";
  *     cc_enqueue، وتذكيرات الضيف، ورحلات المدير المعتمدة بالعينين.
  *   • المقاييس اليومية لمركز التواصل (`cc_metrics_tick`) ثم كنس الاحتفاظ (`cc_retention_sweep`)
  *     في الآخر، وفشل أيّهما لا يوقف مطابقة المال.
+ *   • تأكيد وصولٍ تجاوز `delivery_overdue_days()` (O2): تنبيهٌ للمشرفين مرّة لكل تحويل عبر notify().
  *   • جلسات الدفع الإلكتروني المهجورة تنقضي ويتحرّر مفتاحها (APP-07).
  *   • ما ينتظر إلغاءً لدى المزوّد يُلغى، وتُسجَّل نتيجته؛ والفاشل يُعاد في
  *     الدورة التالية، وبعد ثلاث محاولات يصير بنداً في صندوق القرارات.
@@ -203,6 +204,18 @@ export async function runMoneyReconcile(
   const retention = await optionalTick(db, "cc_retention_sweep");
   // سجلّ الاطّلاع على ملفّ الطفل: يُمحى بعد مدّة `data_retention_policy` (24 شهراً).
   const accessLogSweep = await optionalTick(db, "child_access_log_sweep");
+  // O2: تأكيد وصولٍ تجاوز `delivery_overdue_days()` ينبَّه عليه المشرفون مرّة لكل تحويل
+  // عبر notify()، وفشله لا يوقف مطابقة المال.
+  let overdueDeliveries: { alerted: number } | { error: string };
+  try {
+    overdueDeliveries = {
+      alerted: Number(await call(db, "delivery_overdue_alerts_tick", { _limit: 200 })),
+    };
+  } catch (e) {
+    overdueDeliveries = {
+      error: e instanceof Error ? e.message : "delivery_overdue_alerts_tick failed",
+    };
+  }
   return {
     transitions,
     followups,
@@ -219,5 +232,6 @@ export async function runMoneyReconcile(
     analytics,
     retention,
     accessLogSweep,
+    overdueDeliveries,
   };
 }

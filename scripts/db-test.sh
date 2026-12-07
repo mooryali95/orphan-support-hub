@@ -54,6 +54,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/catalog-verification.sql \
               supabase/tests/ledger-verification.sql \
               supabase/tests/admin-deliveries-verification.sql \
+              supabase/tests/owner-summary-verification.sql \
               supabase/tests/scoped-verification.sql \
               supabase/tests/feed-verification.sql \
               supabase/tests/inbox-verification.sql \

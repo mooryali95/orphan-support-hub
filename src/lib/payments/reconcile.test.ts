@@ -149,6 +149,7 @@ describe("المطابقة الدورية", () => {
       "cc_metrics_tick",
       "cc_retention_sweep",
       "child_access_log_sweep",
+      "delivery_overdue_alerts_tick",
     ]);
     expect(r.transitions.cancelled).toBe(1);
   });
@@ -211,6 +212,7 @@ describe("المطابقة الدورية", () => {
     const r = await runMoneyReconcile(d, p);
     expect(r.analytics).toEqual({ error: "cc_metrics_tick: boom" });
     expect(r.retention).toEqual({ error: "cc_retention_sweep: boom" });
+    expect(r.overdueDeliveries).toEqual({ alerted: 0 });
   });
 
   it("يقرأ عدّ التذكيرات والإشعار الثاني من نداء الرحلات الواحد", async () => {

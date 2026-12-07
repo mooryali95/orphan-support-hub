@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7418,
+ "count": 7429,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -2176,6 +2176,72 @@
    "hash": "48c937e8b9ce",
    "file": "src/components/admin/OfficeReportsAdmin.tsx"
   },
+  "components/admin/OwnerWeeklySummary.empty": {
+   "en": "No summary is available right now.",
+   "ar": "لا ملخّص متاح الآن.",
+   "kind": "text",
+   "hash": "3fc3195e7da9",
+   "file": "src/components/admin/OwnerWeeklySummary.tsx"
+  },
+  "components/admin/OwnerWeeklySummary.mfa": {
+   "en": "The summary needs a session with a second factor. Turn it on in your account, then come back.",
+   "ar": "الملخّص يحتاج جلسةً بعامل تحقّق ثانٍ. فعّله من حسابك ثم عد.",
+   "kind": "text",
+   "hash": "9ab5b2209432",
+   "file": "src/components/admin/OwnerWeeklySummary.tsx"
+  },
+  "components/admin/OwnerWeeklySummary.openTransfers": {
+   "en": "Open transfers",
+   "ar": "افتح التحويلات",
+   "kind": "text",
+   "hash": "c33b6a58553f",
+   "file": "src/components/admin/OwnerWeeklySummary.tsx"
+  },
+  "components/admin/OwnerWeeklySummary.overdue": {
+   "en": "Overdue delivery confirmations (over {0} days)",
+   "ar": "تأكيد وصولٍ متأخّر (أكثر من {0} يوماً)",
+   "kind": "template",
+   "params": 1,
+   "hash": "d63704344021",
+   "file": "src/components/admin/OwnerWeeklySummary.tsx"
+  },
+  "components/admin/OwnerWeeklySummary.pending": {
+   "en": "of {0} transfers awaiting confirmation",
+   "ar": "من {0} تحويلاً ينتظر التأكيد",
+   "kind": "template",
+   "params": 1,
+   "hash": "77401ea3ac9f",
+   "file": "src/components/admin/OwnerWeeklySummary.tsx"
+  },
+  "components/admin/OwnerWeeklySummary.since": {
+   "en": "since {0}",
+   "ar": "منذ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "f44752bd6856",
+   "file": "src/components/admin/OwnerWeeklySummary.tsx"
+  },
+  "components/admin/OwnerWeeklySummary.sponsorships": {
+   "en": "New sponsorships",
+   "ar": "كفالاتٌ جديدة",
+   "kind": "text",
+   "hash": "f03debd56e33",
+   "file": "src/components/admin/OwnerWeeklySummary.tsx"
+  },
+  "components/admin/OwnerWeeklySummary.title": {
+   "en": "This week",
+   "ar": "ملخّص الأسبوع",
+   "kind": "text",
+   "hash": "6d2d53935002",
+   "file": "src/components/admin/OwnerWeeklySummary.tsx"
+  },
+  "components/admin/OwnerWeeklySummary.verification": {
+   "en": "Files awaiting verification",
+   "ar": "ملفّاتٌ تنتظر التحقّق",
+   "kind": "text",
+   "hash": "49822ef71e8a",
+   "file": "src/components/admin/OwnerWeeklySummary.tsx"
+  },
   "components/admin/PendingDeliveries.confirm": {
    "en": "Confirm delivery",
    "ar": "تأكيد الوصول",
@@ -2280,6 +2346,22 @@
    "ar": "ملاحظة (اختياري)",
    "kind": "text",
    "hash": "ea4c13d492dc",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.overdue": {
+   "en": "Overdue: {0} days since transfer",
+   "ar": "متأخّر: {0} يوماً منذ التحويل",
+   "kind": "template",
+   "params": 1,
+   "hash": "54c341b8f5aa",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.overdueCount": {
+   "en": "{0} past the {1}-day limit; admins are alerted once for each.",
+   "ar": "{0} متأخّر عن مهلة {1} يوماً، ويُنبَّه المشرفون عليه مرّة واحدة.",
+   "kind": "template",
+   "params": 2,
+   "hash": "e6925cd4f9c2",
    "file": "src/components/admin/PendingDeliveries.tsx"
   },
   "components/admin/PendingDeliveries.period": {

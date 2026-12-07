@@ -528,6 +528,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_trust_team()',
     'admin_trust_weekly(text)',
     'admin_update_office(uuid,text,text,text,boolean,boolean)',
+    'admin_weekly_summary()',
     'amend_orphan_access(uuid,text[],text)',
     'assign_enrollment_role(uuid,text,text,text,text,text)',
     'attach_care_org_document(uuid,text,text,text,text,integer)',
