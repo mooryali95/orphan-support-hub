@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /** هوية الندوة في الحقيقي والتجربة (docs/design/wamy-identity.ar.md). */
 const read = (p: string) => readFileSync(p, "utf8");
+const TRIAL = existsSync("src/components/try/TryShell.tsx");
 
 describe("هوية الندوة: المواضع الثابتة ولحظات الثقة", () => {
   const lockup = read("src/components/brand/OwnerLockup.tsx");
@@ -43,9 +44,13 @@ describe("هوية الندوة: المواضع الثابتة ولحظات ال
     );
   });
 
-  it("سطر الدفع في PayRoutePanel، ولا يظهر في التجربة", () => {
+  it("سطر الدفع في PayRoutePanel يُطفأ بـownerLine", () => {
     const p = read("src/components/payments/PayRoutePanel.tsx");
     expect(p).toMatch(/\{ownerLine && \(\s*<p[^>]*data-owner-pay-line/);
+  });
+
+  // ملفّات التجربة تُحذف بـtrial:remove، فيُتخطّى فحصها حين تغيب.
+  it.skipIf(!TRIAL)("سطر الدفع لا يظهر في التجربة", () => {
     expect(read("src/components/try/TrySupportSheet.tsx")).toMatch(
       /<PayRoutePanel\s+ownerLine=\{false\}/,
     );
@@ -57,17 +62,22 @@ describe("هوية الندوة: المواضع الثابتة ولحظات ال
     expect(s).toMatch(/sample\s*\?\s*b\.ownerTrialNote/);
   });
 
-  it("التجربة تملأ منفذَي ownerNote وmarkChip، والإيصال التجريبي يقول إنه لم يُحصَّل شيء", () => {
-    const shell = read("src/components/try/TryShell.tsx");
-    expect(shell).toContain("ownerNote: <TryOwnerNote />");
-    expect(shell).toContain("markChip: <TrySampleChip />");
-    const note = read("src/components/try/TryOwnerNote.tsx");
-    expect(note).toContain('"تجربة بأمثلة متخيَّلة: الأطفال والمبالغ والتقارير ليست حقيقية"');
-    expect(note).toContain('"إيصال تجريبي، لم يُحصَّل أي مبلغ"');
-    expect(read("src/routes/try.pay_.return.tsx")).toContain("<TryReceiptNote");
-    // the chip sits by the Kahatayn mark only, never by the owner's plate
+  it("الرأس يضع رقاقة العيّنة بجوار علامة كهاتين فقط، لا بجوار لوح الندوة", () => {
     const chip = lockup.indexOf('kind === "sample" && sampleChip');
     expect(read("src/components/SiteHeader.tsx")).toContain("sampleChip={trial?.markChip}");
     expect(chip).toBeGreaterThan(lockup.indexOf("<KahataynMark"));
   });
+
+  it.skipIf(!TRIAL)(
+    "التجربة تملأ منفذَي ownerNote وmarkChip، والإيصال التجريبي يقول إنه لم يُحصَّل شيء",
+    () => {
+      const shell = read("src/components/try/TryShell.tsx");
+      expect(shell).toContain("ownerNote: <TryOwnerNote />");
+      expect(shell).toContain("markChip: <TrySampleChip />");
+      const note = read("src/components/try/TryOwnerNote.tsx");
+      expect(note).toContain('"تجربة بأمثلة متخيَّلة: الأطفال والمبالغ والتقارير ليست حقيقية"');
+      expect(note).toContain('"إيصال تجريبي، لم يُحصَّل أي مبلغ"');
+      expect(read("src/routes/try.pay_.return.tsx")).toContain("<TryReceiptNote");
+    },
+  );
 });
