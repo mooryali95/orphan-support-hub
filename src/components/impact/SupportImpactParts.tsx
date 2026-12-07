@@ -161,7 +161,7 @@ export function StepChain({
           </span>
           <span
             className={cn(
-              "mt-1.5 block px-1 text-center text-caption",
+              "mt-1.5 block break-words px-1 text-center text-caption hyphens-auto",
               s.done || s.current ? "font-bold text-foreground" : "text-muted-foreground",
               s.current && !s.done && "text-primary",
             )}
