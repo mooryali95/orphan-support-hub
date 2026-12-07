@@ -679,7 +679,7 @@ export function AuthPanel({
               aria-label={method === "email" ? t.email : t.phoneLabel}
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              className="h-11 flex-1 text-base"
+              className="h-11 min-h-11 flex-1 text-base"
               required
             />
             <Button

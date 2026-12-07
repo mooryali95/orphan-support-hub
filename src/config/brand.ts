@@ -50,6 +50,12 @@ export function privacyContact(raw_: string = raw.owner.privacyContact): string 
   return v ? v : null;
 }
 
+/** WAMY's support email from brand.json (`owner.supportEmail`), or `null` while empty: never invented. */
+export function supportEmail(raw_: string = raw.owner.supportEmail): string | null {
+  const v = raw_.trim();
+  return v.includes("@") ? v : null;
+}
+
 /** the controller's postal address from brand.json (`owner.postalAddress`), or `null` while empty. */
 export function postalAddress(raw_: string = raw.owner.postalAddress): string | null {
   const v = raw_.trim();

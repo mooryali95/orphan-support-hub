@@ -58,7 +58,7 @@ export function TryChildCard({ child: data, delay = 0 }: { child: TryChild; dela
             <Link
               to="/try/$childId"
               params={{ childId: child.id }}
-              className="outline-none after:absolute after:inset-0 after:content-['']"
+              className="inline-flex min-h-11 items-center outline-none after:absolute after:inset-0 after:content-['']"
             >
               {child.name}
             </Link>

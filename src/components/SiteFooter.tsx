@@ -4,6 +4,7 @@ import { InstitutionLockup, OwnerLine } from "@/components/brand/OwnerLockup";
 import { LanguageSwitch } from "@/components/kit/LanguageSwitch";
 import { ThemeSwitch } from "@/components/kit/ThemeSwitch";
 import { brandFor } from "@/config/brand";
+import { useAuth } from "@/hooks/useAuth";
 import { PROFILE_PDF_HREF, PROFILE_PDF_KB } from "@/lib/profile-pdf";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 
@@ -24,7 +25,7 @@ const COPY = defineCopy("components/SiteFooter", {
     how: "كيف تعمل الكفالة",
     orgs: "مكاتب الندوة وشركاؤها الميدانيون",
     account: "الحساب",
-    signIn: "تسجيل الدخول",
+    signIn: "الدخول",
     dashboard: "لوحتي",
     transparency: "الشفافية",
     privacy: "سياسة الخصوصية",
@@ -82,7 +83,7 @@ function FooterLink({
     <li>
       <Link
         to={to}
-        className="inline-flex min-h-11 items-center rounded-md text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+        className="inline-flex min-h-11 min-w-11 items-center rounded-md text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
       >
         {children}
       </Link>
@@ -103,6 +104,8 @@ function FooterGroup({ title, children }: { title: string; children: ReactNode }
 export function SiteFooter({ hadith = true }: { hadith?: boolean } = {}) {
   const c = useCopy(COPY);
   const brand = brandFor(useLocale());
+  // a visitor who is not signed in sees «الدخول» (Sign in), never «لوحتي» (My dashboard)
+  const { user } = useAuth();
   return (
     <footer className="relative mt-16 overflow-hidden border-t border-border bg-secondary/40 print:hidden">
       <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-4 py-12 md:py-16 lg:grid-cols-12 lg:gap-12">
@@ -131,7 +134,7 @@ export function SiteFooter({ hadith = true }: { hadith?: boolean } = {}) {
               <a
                 href={PROFILE_PDF_HREF}
                 download
-                className="inline-flex min-h-11 items-center rounded-md text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+                className="inline-flex min-h-11 min-w-11 items-center rounded-md text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
               >
                 {c.profile(PROFILE_PDF_KB)}
               </a>
@@ -139,8 +142,11 @@ export function SiteFooter({ hadith = true }: { hadith?: boolean } = {}) {
           </FooterGroup>
           <FooterGroup title={c.supportGroup}>
             <FooterLink to="/support">{c.support}</FooterLink>
-            <FooterLink to="/dashboard">{c.dashboard}</FooterLink>
-            <FooterLink to="/auth">{c.signIn}</FooterLink>
+            {user ? (
+              <FooterLink to="/dashboard">{c.dashboard}</FooterLink>
+            ) : (
+              <FooterLink to="/auth">{c.signIn}</FooterLink>
+            )}
           </FooterGroup>
           <FooterGroup title={c.trust}>
             <FooterLink to="/legal/privacy">{c.privacy}</FooterLink>

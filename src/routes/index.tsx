@@ -1006,6 +1006,7 @@ function HomePage() {
             status={status}
             showUnconfirmed={isAdmin}
             supportable={HOME_SUPPORTABLE}
+            listFirstOnPhone
             action={(ctx) => <MapActions ctx={ctx} />}
             className="h-[min(78dvh,760px)] min-h-[30rem]"
           />

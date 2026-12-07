@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7409,
+ "count": 7418,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -773,9 +773,9 @@
   },
   "components/SiteFooter.signIn": {
    "en": "Sign in",
-   "ar": "تسجيل الدخول",
+   "ar": "الدخول",
    "kind": "text",
-   "hash": "807695b36c98",
+   "hash": "7101a259dc67",
    "file": "src/components/SiteFooter.tsx"
   },
   "components/SiteFooter.support": {
@@ -878,9 +878,9 @@
   },
   "components/SiteHeader.signIn": {
    "en": "Sign in",
-   "ar": "تسجيل الدخول",
+   "ar": "الدخول",
    "kind": "text",
-   "hash": "807695b36c98",
+   "hash": "7101a259dc67",
    "file": "src/components/SiteHeader.tsx"
   },
   "components/SiteHeader.sponsor": {
@@ -22216,6 +22216,14 @@
    "hash": "334530c5024a",
    "file": "src/components/map/WorldMap.tsx"
   },
+  "components/map/WorldMap.countryOnly": {
+   "en": "{0}. Press Enter to open",
+   "ar": "{0}. اضغط Enter للدخول",
+   "kind": "template",
+   "params": 1,
+   "hash": "88bad093beb0",
+   "file": "src/components/map/WorldMap.tsx"
+  },
   "components/map/WorldMap.delivered": {
    "en": "Received a documented delivery in the last 90 days",
    "ar": "وصلهم تسليمٌ موثّق خلال 90 يوماً",
@@ -22329,6 +22337,13 @@
    "hash": "47840db3599b",
    "file": "src/components/map/WorldMap.tsx"
   },
+  "components/map/WorldMap.listFailed": {
+   "en": "Countries could not be loaded. Please try again.",
+   "ar": "تعذّر تحميل الدول. أعد المحاولة.",
+   "kind": "text",
+   "hash": "62ad9ab61455",
+   "file": "src/components/map/WorldMap.tsx"
+  },
   "components/map/WorldMap.listLabel": {
    "en": "Countries and regions",
    "ar": "الدول والمناطق",
@@ -22415,6 +22430,13 @@
    "ar": "إعادة الضبط",
    "kind": "text",
    "hash": "1dab42f126ae",
+   "file": "src/components/map/WorldMap.tsx"
+  },
+  "components/map/WorldMap.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
    "file": "src/components/map/WorldMap.tsx"
   },
   "components/map/WorldMap.search": {
@@ -29735,11 +29757,18 @@
    "hash": "9294c7931603",
    "file": "src/components/try/TryHeader.tsx"
   },
-  "components/try/TryHeader.realSignIn": {
-   "en": "Or sign in now to keep what you chose",
-   "ar": "أو سجّل الآن لحفظ ما اخترته",
+  "components/try/TryHeader.realGoLaunching": {
+   "en": "Support a place now",
+   "ar": "ادعم مكاناً الآن",
    "kind": "text",
-   "hash": "967d8e8f542b",
+   "hash": "8fa4f2801efa",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.realGoUnknown": {
+   "en": "Go to the real platform",
+   "ar": "اذهب إلى المنصّة الحقيقية",
+   "kind": "text",
+   "hash": "9c2429372f09",
    "file": "src/components/try/TryHeader.tsx"
   },
   "components/try/TryHeader.realStay": {
@@ -29754,6 +29783,20 @@
    "ar": "تغادر البيانات النموذجية إلى أطفالٍ حقيقيين ينتظرون كافلاً. تتصفّح وتدفع دون حساب، والحساب اختياري تفتحه متى شئت لتحفظ كفالتك.",
    "kind": "text",
    "hash": "61db81dd30ac",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.realTextLaunching": {
+   "en": "The real platform is launching and no child file is published yet. You can support a place now without an account; what you chose in the demo is not carried over.",
+   "ar": "المنصّة الحقيقية قيد الإطلاق، ولم يُنشر ملفّ طفلٍ بعد. يمكنك دعم مكانٍ الآن دون حساب، وما اخترته في التجربة لا يُنقل.",
+   "kind": "text",
+   "hash": "6f89cca38159",
+   "file": "src/components/try/TryHeader.tsx"
+  },
+  "components/try/TryHeader.realTextUnknown": {
+   "en": "You leave the sample data for the real platform. Browse and pay without an account; what you chose in the demo is not carried over.",
+   "ar": "تغادر البيانات النموذجية إلى المنصّة الحقيقية. تتصفّح وتدفع دون حساب، وما اخترته في التجربة لا يُنقل.",
+   "kind": "text",
+   "hash": "d3982c0a31c9",
    "file": "src/components/try/TryHeader.tsx"
   },
   "components/try/TryHeader.realTitle": {
@@ -33298,10 +33341,10 @@
    "file": "src/config/giving-tracks.ts"
   },
   "config/offering.later": {
-   "en": "General donations will be added later.",
-   "ar": "التبرّعات العامة ستُضاف لاحقاً.",
+   "en": "We do not accept general donations at this time.",
+   "ar": "لا نقبل تبرّعاتٍ عامةً الآن.",
    "kind": "text",
-   "hash": "dcbdadd623e7",
+   "hash": "a9e6cd71e5fa",
    "file": "src/config/offering.ts"
   },
   "config/offering.text": {
@@ -41296,6 +41339,13 @@
    "hash": "2eeed0b6a278",
    "file": "src/routes/contact.lazy.tsx"
   },
+  "routes/contact.form.mailInstead": {
+   "en": "Or email us:",
+   "ar": "أو راسلنا بالبريد:",
+   "kind": "text",
+   "hash": "8798ed7d90bd",
+   "file": "src/routes/contact.lazy.tsx"
+  },
   "routes/contact.form.payment": {
    "en": "Payment or receipt",
    "ar": "دفع أو إيصال",
@@ -41315,6 +41365,13 @@
    "ar": "تقرير أو أثر",
    "kind": "text",
    "hash": "cf6f463ba863",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
    "file": "src/routes/contact.lazy.tsx"
   },
   "routes/contact.form.safeguarding": {
@@ -41353,10 +41410,10 @@
    "file": "src/routes/contact.lazy.tsx"
   },
   "routes/contact.form.setupFailed": {
-   "en": "The form could not be prepared. Reload the page or try later.",
-   "ar": "تعذّر تجهيز النموذج. أعد تحميل الصفحة أو حاول لاحقاً.",
+   "en": "The form could not be prepared. Try again, or try later.",
+   "ar": "تعذّر تجهيز النموذج. أعد المحاولة أو حاول لاحقاً.",
    "kind": "text",
-   "hash": "2667839974e6",
+   "hash": "9d8a3b71ab17",
    "file": "src/routes/contact.lazy.tsx"
   },
   "routes/contact.form.subject": {
@@ -45721,6 +45778,13 @@
    "ar": "نراجع هذه الدفعة لأنها لا تطابق ما بدأته. سنتواصل معك إن لزم.",
    "kind": "text",
    "hash": "43f0a713dbf7",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.noMail": {
+   "en": "No email arrived? Contact us",
+   "ar": "لم يصلك البريد؟ تواصل معنا",
+   "kind": "text",
+   "hash": "0f4412c3a29b",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.noPassword": {

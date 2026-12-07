@@ -24,6 +24,7 @@ import {
   Pause,
   Play,
   Plus,
+  RotateCcw,
   X,
 } from "lucide-react";
 
@@ -132,6 +133,8 @@ const COPY = defineCopy("components/map/WorldMap", {
     loading: "تُحمَّل أرقام الخريطة…",
     unavailable: "أرقام الخريطة غير متاحة الآن",
     unavailableHere: "لا تتوفّر الأرقام الآن، أعد المحاولة بعد قليل.",
+    listFailed: "تعذّر تحميل الدول. أعد المحاولة.",
+    retry: "أعد المحاولة",
     list: "قائمة",
     pick: "اختر بلداً",
     introA: "لترى من ينتظر كافلاً هناك:",
@@ -167,6 +170,7 @@ const COPY = defineCopy("components/map/WorldMap", {
     gap: "الفجوة الشهرية",
     hint: "اقرص أو انقر مرّتين للتكبير، واسحب للتنقّل. وبلوحة المفاتيح: الأسهم بين الدول، وEnter للدخول، و+ و− للتكبير، و/ للبحث.",
     countryButton: (name: string, n: string) => `${name}: ${n}. اضغط Enter للدخول`,
+    countryOnly: (name: string) => `${name}. اضغط Enter للدخول`,
     zoom: "التكبير",
     zoomIn: "تكبير",
     zoomOut: "تصغير",
@@ -193,6 +197,8 @@ const COPY = defineCopy("components/map/WorldMap", {
     loading: "Loading map figures…",
     unavailable: "Map figures are unavailable right now",
     unavailableHere: "Figures are unavailable right now; please try again shortly.",
+    listFailed: "Countries could not be loaded. Please try again.",
+    retry: "Try again",
     list: "List",
     pick: "Choose a country",
     introA: "to see who is waiting for a sponsor there:",
@@ -228,6 +234,7 @@ const COPY = defineCopy("components/map/WorldMap", {
     gap: "Monthly gap",
     hint: "Pinch or double-tap to zoom, drag to move. Keyboard: arrows move between countries, Enter opens one, + and − zoom, / searches.",
     countryButton: (name: string, n: string) => `${name}: ${n}. Press Enter to open`,
+    countryOnly: (name: string) => `${name}. Press Enter to open`,
     zoom: "Zoom",
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
@@ -517,7 +524,13 @@ export function WorldMap({
   networkPaintOverride,
   countryCard,
   supportable,
+  onRetry,
+  listFirstOnPhone = false,
 }: {
+  /** يعيد قراءة المصدر حين تتعذّر: يظهر زرّ «أعد المحاولة» بجوار رسالة التعذّر. */
+  onRetry?: (() => void) | undefined;
+  /** تحت `sm` تُفتح «قائمة» الدول أوّلاً: أهداف الخريطة على الهاتف أصغر من ٤٤ بكسل. */
+  listFirstOnPhone?: boolean;
   /** دولٌ يُدعم فيها المكان (التأهيل والعيني) وإن لم تكن فيها ملفّات أطفال بعد. */
   supportable?: ReadonlySet<string>;
   /** الإدارة ترى في «الشبكة» ما لم يُؤكَّد بعد (محايداً) لتراجعه؛ الزوّار لا. */
@@ -631,6 +644,15 @@ export function WorldMap({
   // تموّجٌ عند اللمس: حلقةٌ تتّسع من نقطة الإصبع ثم تتلاشى.
   const [ripples, setRipples] = useState<Array<{ id: number; x: number; y: number }>>([]);
   const [listOpen, setListOpen] = useState(false);
+  // phones pick from the list first (map targets are far under 44px); the map stays one tap away
+  const phoneListChecked = useRef(false);
+  useEffect(() => {
+    if (phoneListChecked.current || !listFirstOnPhone || bare || selection.country) return;
+    phoneListChecked.current = true;
+    if (typeof window !== "undefined" && window.matchMedia?.("(max-width: 639px)").matches) {
+      setListOpen(true);
+    }
+  }, [listFirstOnPhone, bare, selection.country]);
   // «اكتشف»: جولةٌ تطير بين الدول وحدها حتى يلمس الزائر شيئاً.
   const [touring, setTouring] = useState(false);
   // مؤشّر الطبقة المنزلق: يُقاس من الزرّ المختار بعد كل تغيير.
@@ -1348,7 +1370,7 @@ export function WorldMap({
                 onPick={pickCountry}
                 onHover={prefetchRegions}
                 onKey={onCountryKey}
-                label={c$.countryButton}
+                label={(name, n) => (n ? c$.countryButton(name, n) : c$.countryOnly(name))}
                 layer={layer}
               />
               {net && (
@@ -1371,7 +1393,7 @@ export function WorldMap({
                 selected={selection.region}
                 onPick={pickRegion}
                 onKey={onRegionKey}
-                label={c$.regionButton}
+                label={(name, n) => (n ? c$.regionButton(name, n) : name)}
                 layer={layer}
               />
             )}
@@ -1750,6 +1772,11 @@ export function WorldMap({
                         </>
                       ))}
                   </p>
+                  {intro && source === "unavailable" && (
+                    <div className="pointer-events-auto mt-3">
+                      <ListFailed text={c$.listFailed} retry={c$.retry} onRetry={onRetry} />
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -2094,6 +2121,8 @@ export function WorldMap({
                     />
                   )}
                 </div>
+              ) : !country && source === "unavailable" && activeCountries.length === 0 ? (
+                <ListFailed text={c$.listFailed} retry={c$.retry} onRetry={onRetry} />
               ) : (
                 <ul className="mt-3 divide-y divide-border">
                   {(country
@@ -2133,5 +2162,32 @@ export function WorldMap({
         </>
       )}
     </section>
+  );
+}
+
+/** تعذّر قراءة الدول: رسالةٌ صريحة وزرّ إعادة، لا قائمةٌ فارغة صامتة. */
+function ListFailed({
+  text,
+  retry,
+  onRetry,
+}: {
+  text: string;
+  retry: string;
+  onRetry?: (() => void) | undefined;
+}) {
+  return (
+    <div
+      role="alert"
+      data-map-list-failed
+      className="mt-3 flex flex-col items-center gap-3 text-center"
+    >
+      <p className="text-sm leading-7 text-muted-foreground">{text}</p>
+      {onRetry && (
+        <Button type="button" variant="outline" className="min-h-11" onClick={onRetry}>
+          <RotateCcw aria-hidden="true" />
+          {retry}
+        </Button>
+      )}
+    </div>
   );
 }

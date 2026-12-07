@@ -93,9 +93,12 @@ function FaqAr() {
 
       <Section title="كيف أبلّغ عن قلقٍ على سلامة طفل؟">
         <p>
-          من <Link to="/safeguarding">صفحة الإبلاغ عن قلقٍ يخصّ حماية طفل</Link>، بحسابٍ أو بدونه.
-          ولا يقرأ البلاغ إلا فريق الإدارة. وإن كان الطفل في خطرٍ الآن فاتّصل بالطوارئ في بلدك
-          أوّلاً.
+          من{" "}
+          <Link to="/safeguarding" className="py-3">
+            صفحة الإبلاغ عن قلقٍ يخصّ حماية طفل
+          </Link>
+          ، بحسابٍ أو بدونه. ولا يقرأ البلاغ إلا فريق الإدارة. وإن كان الطفل في خطرٍ الآن فاتّصل
+          بالطوارئ في بلدك أوّلاً.
         </p>
       </Section>
 
@@ -225,9 +228,12 @@ function FaqEn() {
 
       <Section title="How do I report a concern about a child's safety?">
         <p>
-          Use the <Link to="/safeguarding">child protection concern page</Link>, with or without an
-          account. Only the admin team reads reports. If a child is in danger right now, call the
-          emergency services in your country first.
+          Use the{" "}
+          <Link to="/safeguarding" className="py-3">
+            child protection concern page
+          </Link>
+          , with or without an account. Only the admin team reads reports. If a child is in danger
+          right now, call the emergency services in your country first.
         </p>
       </Section>
 

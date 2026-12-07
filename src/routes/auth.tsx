@@ -199,14 +199,14 @@ function AuthPage() {
           {c.agree}{" "}
           <Link
             to="/legal/terms"
-            className="py-3 font-semibold text-primary underline underline-offset-4 decoration-primary/30 hover:decoration-primary"
+            className="inline-flex min-h-11 items-center px-1 font-semibold text-primary underline underline-offset-4 decoration-primary/30 hover:decoration-primary"
           >
             {c.terms}
           </Link>
           {c.and}
           <Link
             to="/legal/privacy"
-            className="py-3 font-semibold text-primary underline underline-offset-4 decoration-primary/30 hover:decoration-primary"
+            className="inline-flex min-h-11 items-center px-1 font-semibold text-primary underline underline-offset-4 decoration-primary/30 hover:decoration-primary"
           >
             {c.privacy}
           </Link>

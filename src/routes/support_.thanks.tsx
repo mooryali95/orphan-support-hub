@@ -47,6 +47,7 @@ const COPY = defineCopy("routes/support.thanks", {
     slow: "يتأخّر التأكيد أحياناً. أبقِ هذه الصفحة مفتوحة وحدّثها بعد قليل.",
     noToken:
       "يظهر الإيصال هنا برابطه الخاصّ وحده: من نافذة الدفع نفسها، أو من رابط بريد الإيصال إن وصلك.",
+    noMail: "لم يصلك البريد؟ تواصل معنا",
     amount: "المبلغ",
     localAmount: "بعملة بلدك",
     place: "الوجهة",
@@ -116,6 +117,7 @@ const COPY = defineCopy("routes/support.thanks", {
     slow: "Confirmation sometimes takes a moment. Keep this page open and refresh it shortly.",
     noToken:
       "This receipt shows only with its private link: from the checkout tab itself, or from the receipt email link if one arrived.",
+    noMail: "No email arrived? Contact us",
     amount: "Amount",
     localAmount: "In your currency",
     place: "Destination",
@@ -388,7 +390,16 @@ function GuestThanks() {
       </div>
 
       {token === null && (
-        <p className="mt-4 text-center text-sm leading-7 text-muted-foreground">{t.noToken}</p>
+        <div className="mt-4 text-center text-sm leading-7 text-muted-foreground">
+          <p>{t.noToken}</p>
+          <Link
+            to="/contact"
+            data-thanks-no-mail
+            className="mt-2 inline-flex min-h-11 items-center px-2 font-semibold text-primary underline underline-offset-4"
+          >
+            {t.noMail}
+          </Link>
+        </div>
       )}
 
       {pending && (
