@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { pageTitle } from "@/config/brand";
 import { claimStorageKey, stopTokenFromHash, tokenFromHash } from "@/lib/claim-token";
 import { resolveGuestClaim } from "@/lib/guest-reminders.functions";
+import { CLAIM_LINK_VALID_DAYS } from "@/lib/claim-validity";
 import { copyOf, defineCopy, useCopy } from "@/lib/locale";
 
 const HEAD = defineCopy("routes/claim.head", {
@@ -21,7 +22,8 @@ const COPY = defineCopy("routes/claim", {
     title: "اطّلع على أثرك",
     opening: "نفتح إيصالك",
     badH: "الرابط غير صالح",
-    badP: "قد يكون الرابط ناقصاً، أو انتهت صلاحيته بعد ثلاثين يوماً من الدفع، أو رُبط الدعم بحسابٍ من قبل. إن كان لك حساب فادخل إليه لترى دعمك.",
+    badP: (days: number) =>
+      `قد يكون الرابط ناقصاً، أو انتهت صلاحيته بعد ${days} يوماً من الدفع، أو رُبط الدعم بحسابٍ من قبل. إن كان لك حساب فادخل إليه لترى دعمك.`,
     signIn: "تسجيل الدخول",
     home: "الصفحة الرئيسة",
     failH: "تعذّر فتح الإيصال",
@@ -32,7 +34,8 @@ const COPY = defineCopy("routes/claim", {
     title: "See your impact",
     opening: "Opening your receipt",
     badH: "This link isn't valid",
-    badP: "The link may be incomplete, may have expired thirty days after payment, or the support may already be linked to an account. If you have an account, sign in to see your support.",
+    badP: (days: number) =>
+      `The link may be incomplete, may have expired ${days} days after payment, or the support may already be linked to an account. If you have an account, sign in to see your support.`,
     signIn: "Sign in",
     home: "Home page",
     failH: "We couldn't open your receipt",
@@ -168,7 +171,9 @@ function ClaimOpen() {
               <h1 ref={h1} tabIndex={-1} className="text-h1 mt-5 font-bold outline-none">
                 {t.badH}
               </h1>
-              <p className="mt-3 text-sm leading-8 text-muted-foreground">{t.badP}</p>
+              <p className="mt-3 text-sm leading-8 text-muted-foreground">
+                {t.badP(CLAIM_LINK_VALID_DAYS)}
+              </p>
               <div className="mt-7 flex flex-wrap justify-center gap-3">
                 <Button asChild className="min-h-11">
                   <Link to="/auth">{t.signIn}</Link>
@@ -184,7 +189,7 @@ function ClaimOpen() {
                 className="mx-auto size-8 animate-spin text-muted-foreground"
                 aria-hidden="true"
               />
-              <h1 className="mt-5 text-xl font-bold">{t.title}</h1>
+              <h1 className="text-h1 mt-5 font-bold">{t.title}</h1>
               <p role="status" className="mt-3 text-sm text-muted-foreground">
                 {t.opening}
               </p>

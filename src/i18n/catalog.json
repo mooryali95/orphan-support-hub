@@ -41303,10 +41303,11 @@
    "file": "src/routes/claim.tsx"
   },
   "routes/claim.badP": {
-   "en": "The link may be incomplete, may have expired thirty days after payment, or the support may already be linked to an account. If you have an account, sign in to see your support.",
-   "ar": "قد يكون الرابط ناقصاً، أو انتهت صلاحيته بعد ثلاثين يوماً من الدفع، أو رُبط الدعم بحسابٍ من قبل. إن كان لك حساب فادخل إليه لترى دعمك.",
-   "kind": "text",
-   "hash": "2de099433703",
+   "en": "The link may be incomplete, may have expired {0} days after payment, or the support may already be linked to an account. If you have an account, sign in to see your support.",
+   "ar": "قد يكون الرابط ناقصاً، أو انتهت صلاحيته بعد {0} يوماً من الدفع، أو رُبط الدعم بحسابٍ من قبل. إن كان لك حساب فادخل إليه لترى دعمك.",
+   "kind": "template",
+   "params": 1,
+   "hash": "ff1e999a6ff6",
    "file": "src/routes/claim.tsx"
   },
   "routes/claim.failH": {
@@ -45799,11 +45800,11 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.laterEmailed": {
-   "en": "We sent a private link to your receipt to {0}. Open it in any browser within 30 days to link your support.",
-   "ar": "أرسلنا إلى {0} رابطاً خاصّاً بإيصالك؛ افتحه من أيّ متصفّح خلال 30 يوماً لتربط دعمك.",
+   "en": "We sent a private link to your receipt to {0}. Open it in any browser within {1} days to link your support.",
+   "ar": "أرسلنا إلى {0} رابطاً خاصّاً بإيصالك؛ افتحه من أيّ متصفّح خلال {1} يوماً لتربط دعمك.",
    "kind": "template",
-   "params": 1,
-   "hash": "96fe7c276936",
+   "params": 2,
+   "hash": "b6554571e8f8",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.laterNoEmail": {

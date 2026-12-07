@@ -5,7 +5,8 @@
 // الشكر و«احفظ كفالتك في حسابك». Sprint 2 · E1 في docs/product/backlog.ar.md.
 //
 // Sponsor journey on real (non trial) code with seeded data, at 390x844 in Arabic
-// and English. Every page must have: no forced sign in, no dead end, tap targets of
+// and English. The thanks page, the /claim invalid link state and «أثري» for the
+// seeded sponsor are also audited at 360 and 390, light and dark (Q6). Every page must have: no forced sign in, no dead end, tap targets of
 // at least 44px, no text under 13px, no horizontal scroll, no serious or critical
 // axe violation, exactly one h1.
 //
@@ -25,7 +26,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { baseUrl } from "./build-output.mjs";
 import { axeSource, requireDeps } from "./e2e-deps.mjs";
 import { checkOneH1 } from "./e2e-pages.mjs";
-import { assertLocalTarget } from "./role-accounts.mjs";
+import {
+  ROLE_ACCOUNTS,
+  assertLocalTarget,
+  rolePassword,
+  sessionStorageKey,
+  signIn,
+} from "./role-accounts.mjs";
 
 /** أطفالٌ مزروعون بمعرّفاتٍ ثابتة، فيعيد الزرع كتابتهم لا تكرارهم. */
 export const JOURNEY_CHILDREN = [
@@ -39,6 +46,11 @@ export const VIEWPORT = { width: 390, height: 844 };
 export const MIN_TAP = 44;
 export const MIN_FONT_PX = 13;
 const LANGS = ["ar", "en"];
+/** Q6: كلّ حالةٍ تبلغها الجولة تُدقَّق بالعرضين، فاتحاً وداكناً (ثيم «تلقائي» يتبع النظام). */
+export const AUDIT_WIDTHS = [360, 390];
+export const COLOR_SCHEMES = ["light", "dark"];
+/** عنوان حالة الرابط الباطل في /claim (badH في claim.tsx). */
+export const CLAIM_BAD = /الرابط غير صالح|This link isn't valid/;
 /** زرّ الدفع في لوحة الضيف الشهرية (GuestChildMonthly). */
 const PAY_NAME = /ادفع الشهر الأوّل|Pay the first month/;
 /** عنوان عرض الحفظ في صفحة الشكر (claimTitle وmonthlyClaimTitle في support_.thanks.tsx). */
@@ -392,6 +404,18 @@ export async function audit(page, where, failures, warnings, axeSrc) {
     );
 }
 
+/** يدقّق الحالة الظاهرة بكلّ عرضٍ ونظام ألوان دون إعادة تحميل، فلا تضيع حالةٌ في الذاكرة. */
+export async function auditMatrix(page, where, failures, warnings, axeSrc) {
+  for (const width of AUDIT_WIDTHS)
+    for (const colorScheme of COLOR_SCHEMES) {
+      await page.setViewportSize({ width, height: VIEWPORT.height });
+      await page.emulateMedia({ colorScheme });
+      await audit(page, `${where} @${width} ${colorScheme}`, failures, warnings, axeSrc);
+    }
+  await page.setViewportSize(VIEWPORT);
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
 /** لا دخول مفروض: لم نُحوَّل إلى /auth ولا فُتح حوار دخولٍ أو حوارٌ يحجب الصفحة. */
 async function noForcedSignIn(page, where, failures) {
   if (new URL(page.url()).pathname.startsWith("/auth"))
@@ -582,12 +606,69 @@ async function main(env = process.env) {
         // no dead end: a way forward that is not sign in
         if (!(await claim.locator("button, a[href]").count()))
           failures.push(`${where}: no action in the claim offer`);
-        await audit(page, where, failures, warnings, axeSrc);
+        await auditMatrix(page, where, failures, warnings, axeSrc);
       });
+
+    // 6) /claim: الحالة التي تبلغها الجولة دون بريدٍ حقيقي هي الرابط الباطل (رمزٌ لا يطابق شيئاً).
+    // رمز صفحة الشكر يبقى في ذاكرة المتصفّح وحدها، والرابط الصالح يصل بالبريد فقط.
+    await step("/claim (invalid link)", async (where) => {
+      await page.goto(`${BASE}/claim#t=${"x".repeat(43)}`, { waitUntil: "load", timeout: 60000 });
+      await page
+        .locator("h1", { hasText: CLAIM_BAD })
+        .waitFor({ state: "visible", timeout: 45000 });
+      await auditMatrix(page, where, failures, warnings, axeSrc);
+    });
 
     for (const e of errors) failures.push(`${tag}: page error ${e}`);
     await ctx.close();
   }
+
+  // 7) «أثري» (/dashboard) لكافلٍ مسجَّل: حساب الدور «sponsor» الذي يزرعه roles-e2e قبل هذه الخطوة.
+  const anon = env.SUPABASE_PUBLISHABLE_KEY ?? env.SUPABASE_ANON_KEY;
+  const sponsor = ROLE_ACCOUNTS.find((a) => a.key === "sponsor");
+  const session = anon
+    ? await signIn(env.SUPABASE_URL, anon, sponsor.email, rolePassword(env)).catch((e) => {
+        warnings.push(`«أثري»: no seeded sponsor account (${e.message}); run the role seed first`);
+        return null;
+      })
+    : (warnings.push("«أثري»: SUPABASE_PUBLISHABLE_KEY is not set, signed in pages skipped"), null);
+  if (session)
+    for (const lang of LANGS) {
+      const where = `${lang} /dashboard «أثري»`;
+      const ctx = await browser.newContext({
+        viewport: VIEWPORT,
+        locale: lang,
+        isMobile: true,
+        hasTouch: true,
+        reducedMotion: "reduce",
+        bypassCSP: true,
+      });
+      await ctx.addCookies([
+        { name: "kh_lang", value: lang, domain: new URL(BASE).hostname, path: "/" },
+      ]);
+      await ctx.addInitScript(
+        ([k, v]) => {
+          try {
+            localStorage.setItem(k, v);
+          } catch {
+            /* storage blocked */
+          }
+        },
+        [sessionStorageKey(env.SUPABASE_URL), JSON.stringify(session)],
+      );
+      const page = await ctx.newPage();
+      try {
+        await page.goto(`${BASE}/dashboard`, { waitUntil: "load", timeout: 60000 });
+        await page.locator("h1").first().waitFor({ state: "visible", timeout: 45000 });
+        if (new URL(page.url()).pathname.startsWith("/auth"))
+          throw new Error("the signed in sponsor was sent to sign in");
+        await auditMatrix(page, where, failures, warnings, axeSrc);
+        walked.push(where);
+      } catch (e) {
+        failures.push(`${where}: ${String(e.message).split("\n")[0].slice(0, 200)}`);
+      }
+      await ctx.close();
+    }
 
   await browser.close();
   for (const w of warnings) console.warn(`! ${w}`);
