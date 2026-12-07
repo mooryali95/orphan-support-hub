@@ -143,7 +143,7 @@ export function TrustSignals({
               ? key === "building"
                 ? "text-shore-thrive"
                 : "text-foreground"
-              : "text-muted-foreground/60",
+              : "text-muted-foreground",
           )}
         >
           {dots ? (

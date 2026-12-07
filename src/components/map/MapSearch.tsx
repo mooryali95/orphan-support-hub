@@ -55,7 +55,7 @@ export function MapSearch({
         type="button"
         onClick={() => setOpen(true)}
         aria-keyshortcuts="/"
-        className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-card/85 px-3 text-sm shadow-sm backdrop-blur transition-[background-color,scale] hover:bg-card active:scale-[0.97]"
+        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full bg-card/85 px-3 text-sm shadow-sm backdrop-blur transition-[background-color,scale] hover:bg-card active:scale-[0.97]"
       >
         <Search className="size-4" aria-hidden="true" />
         <span className="max-sm:sr-only">{copy.open}</span>

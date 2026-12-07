@@ -1698,7 +1698,7 @@ export function WorldMap({
                   aria-pressed={touring}
                   onClick={() => setTouring((t) => !t)}
                   className={cn(
-                    "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm shadow-sm backdrop-blur transition-[background-color,color,scale] active:scale-[0.97]",
+                    "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-sm shadow-sm backdrop-blur transition-[background-color,color,scale] active:scale-[0.97]",
                     touring ? "bg-bridge text-bridge-foreground" : "bg-card/85 hover:bg-card",
                   )}
                 >

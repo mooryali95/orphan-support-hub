@@ -825,7 +825,7 @@ function OrphanDetail() {
                         />
                       </div>
 
-                      <label className="flex items-center gap-2 text-sm">
+                      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
                         <Checkbox
                           checked={anonymous}
                           onCheckedChange={(v) => setAnonymous(v === true)}
@@ -926,7 +926,8 @@ function OrphanDetail() {
                         onDone={() => void onSponsor(false, true)}
                         trigger={(open) => (
                           <Button
-                            className="mt-2 w-full"
+                            // a long label wraps instead of widening the page on phones
+                            className="mt-2 h-auto min-h-12 w-full py-2 whitespace-normal"
                             size="lg"
                             // guest first: paying never waits for an account, so signing in is the
                             // secondary choice for a monthly guest, and the main one only for once

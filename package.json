@@ -19,6 +19,7 @@
     "test:e2e:vision": "node scripts/e2e-vision.mjs",
     "test:a11y": "node scripts/e2e-a11y.mjs",
     "test:e2e:contact": "node scripts/e2e-contact-center.mjs",
+    "test:e2e:journey": "node scripts/e2e-sponsor-journey.mjs",
     "test:visual": "node scripts/e2e-visual.mjs",
     "e2e:deps": "node scripts/e2e-install.mjs",
     "seed:roles": "node scripts/role-accounts.mjs --seed --verify",

@@ -398,6 +398,25 @@ jobs:
           VISUAL_PAGES="" VISUAL_OUT=visual-diff-roles npm run test:visual || { tail -40 serve.log; exit 1; }
           node scripts/e2e-contact-center.mjs || { tail -40 serve.log; exit 1; }
 
+      - name: رحلة الكافل على الشيفرة الحقيقية بالمزوّد التجريبي (E1)
+        env:
+          NODE_PATH: ${{ runner.temp }}/e2e/node_modules
+          # المزوّد التجريبي وحده، والبناء الإنتاجي يحذفه (NODE_ENV=production)، فتجري الرحلة
+          # على خادم التطوير. سرّه قيمةٌ للاختبار تُولَّد هنا، ولا مفتاح حيّ في هذه الخطوة.
+          PAYMENTS_ENV: test
+          PAYMENTS_FAKE: "1"
+          PUBLIC_BASE_URL: http://127.0.0.1:4173
+        run: |
+          export PAYMENTS_FAKE_SECRET="e2e-$(openssl rand -hex 16)"
+          echo "::add-mask::$PAYMENTS_FAKE_SECRET"
+          pkill -f scripts/serve-worker.mjs || true
+          for i in $(seq 1 15); do curl -sf -o /dev/null http://127.0.0.1:4173/ || break; sleep 1; done
+          VITE_SUPABASE_URL="$SUPABASE_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
+            VITE_SUPABASE_PROJECT_ID=local \
+            npx vite dev --port 4173 --host 127.0.0.1 --strictPort > serve-journey.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf -o /dev/null http://127.0.0.1:4173/ && break; sleep 1; done
+          npm run test:e2e:journey || { tail -60 serve-journey.log; exit 1; }
+
       - name: لقطات الأدوار عند الفشل
         if: failure()
         uses: actions/upload-artifact@v4

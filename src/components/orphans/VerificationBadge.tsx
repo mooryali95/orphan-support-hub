@@ -86,7 +86,7 @@ export function VerificationBadge({ orphanId, draw }: { orphanId: string; draw?:
       <summary
         title={c.explain}
         className={cn(
-          "inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-full border py-0.5 ps-1 pe-3 [&::-webkit-details-marker]:hidden",
+          "inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full border py-0.5 ps-1 pe-3 [&::-webkit-details-marker]:hidden",
           "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
           data.level === "two_sources" &&
             "border-[color:var(--seal-ring)] bg-[color:var(--seal-ground)] text-foreground",
