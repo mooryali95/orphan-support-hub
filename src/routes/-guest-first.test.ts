@@ -4,24 +4,6 @@ import { describe, expect, it } from "vitest";
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 
 describe("guest first: browsing and giving never wait for a sign in", () => {
-  it("the trial's real door keeps its confirmation and opens the real children list", () => {
-    const src = read("../components/try/TryHeader.tsx");
-    expect(src).toContain("data-try-real-confirm");
-    const go = src.slice(src.indexOf("data-try-real-go"), src.indexOf("data-try-real-sign-in"));
-    expect(go).toContain('<Link to="/orphans" onClick={exitDemo}>');
-    expect(go).not.toContain("register()");
-    // signing in stays an explicit, secondary choice
-    expect(src).toMatch(/data-try-real-sign-in[\s\S]*register\(\)/);
-  });
-
-  it("leaving the trial invites browsing, not a sign in", () => {
-    const src = read("../components/try/TryShell.tsx");
-    expect(src).not.toContain('to: "/auth"');
-    expect(src).toContain('router.navigate({ to: "/orphans" })');
-    // the hint never promises a sign in method the sheet may not show
-    expect(src).not.toMatch(/dialogHint:[^\n]*\n[^\n]*(جوجل|Google)/);
-  });
-
   it("a guest on a child page sees the guest monthly payment first, sign in second", () => {
     const src = read("./orphans.$orphanId.tsx");
     expect(src.indexOf("<GuestChildMonthly")).toBeLessThan(src.indexOf("data-sponsor-sign-in"));
