@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7461,
+ "count": 7513,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -2010,6 +2010,13 @@
    "ar": "بريد SMTP للإنتاج (إقرار)",
    "kind": "text",
    "hash": "072190580317",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.sponsorship_amount": {
+   "en": "Sponsorship amount published for each core country",
+   "ar": "مبلغ الكفالة منشور لكلّ دولةٍ أساسية",
+   "kind": "text",
+   "hash": "c82b35aaec04",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.staff_mfa": {
@@ -16352,6 +16359,337 @@
    "kind": "text",
    "hash": "89195c8c977c",
    "file": "src/components/admin/payments/PaymentRoutingAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.a_draft": {
+   "en": "Draft",
+   "ar": "مسودّة",
+   "kind": "text",
+   "hash": "6f72db7bbccd",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.a_edit": {
+   "en": "Edit",
+   "ar": "تعديل",
+   "kind": "text",
+   "hash": "c9b1555b11cb",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.a_publish": {
+   "en": "Publish",
+   "ar": "نشر",
+   "kind": "text",
+   "hash": "53774edc0187",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.a_retire": {
+   "en": "Retire",
+   "ar": "سحب",
+   "kind": "text",
+   "hash": "34f15c11c5ed",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.a_submit": {
+   "en": "Submit",
+   "ar": "إرسال",
+   "kind": "text",
+   "hash": "d0b146411455",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.add": {
+   "en": "New amount",
+   "ar": "مبلغٌ جديد",
+   "kind": "text",
+   "hash": "d7995100e8ca",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.amount": {
+   "en": "Monthly amount",
+   "ar": "المبلغ الشهري",
+   "kind": "text",
+   "hash": "f5510e98a9d5",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.approved": {
+   "en": "Approved by",
+   "ar": "اعتمدها",
+   "kind": "text",
+   "hash": "5522cdec2087",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.audit": {
+   "en": "Recent actions",
+   "ar": "آخر الحركات",
+   "kind": "text",
+   "hash": "ec3d15846201",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.by": {
+   "en": "{0} · {1}",
+   "ar": "{0} · {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "1a34d36308c1",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.created": {
+   "en": "Created by",
+   "ar": "أنشأها",
+   "kind": "text",
+   "hash": "9fab620d417e",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.currency": {
+   "en": "Currency",
+   "ar": "العملة",
+   "kind": "text",
+   "hash": "da372b886205",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.done": {
+   "en": "Action recorded.",
+   "ar": "سُجّلت الحركة.",
+   "kind": "text",
+   "hash": "8adbbe94d413",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.draft_exists": {
+   "en": "This scope and currency already have an open draft. Edit it instead.",
+   "ar": "لهذا النطاق والعملة مسودّةٌ مفتوحة. عدّلها بدل إنشاء أخرى.",
+   "kind": "text",
+   "hash": "dd61788a1159",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.edit": {
+   "en": "Save edit",
+   "ar": "احفظ التعديل",
+   "kind": "text",
+   "hash": "d7173a479738",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.editors": {
+   "en": "Editors: {0}",
+   "ar": "محرّرون: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "631c8fd07890",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.failed": {
+   "en": "Could not complete.",
+   "ar": "تعذّر التنفيذ.",
+   "kind": "text",
+   "hash": "1818c716e6b8",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.from": {
+   "en": "Effective from",
+   "ar": "يسري من",
+   "kind": "text",
+   "hash": "b5b7daa0067a",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.history": {
+   "en": "Versions",
+   "ar": "النسخ",
+   "kind": "text",
+   "hash": "71a1c893f9de",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.invalid_amount": {
+   "en": "The amount is a whole number from 5 to 100000.",
+   "ar": "المبلغ عددٌ صحيح من 5 إلى 100000.",
+   "kind": "text",
+   "hash": "0a017075f111",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.invalid_date": {
+   "en": "The effective date is today or later.",
+   "ar": "تاريخ السريان اليوم أو بعده.",
+   "kind": "text",
+   "hash": "5bb2d2ea31c1",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.invalid_scope": {
+   "en": "The scope is a core country or DEFAULT.",
+   "ar": "النطاق دولةٌ أساسية أو DEFAULT.",
+   "kind": "text",
+   "hash": "5952c31b43cf",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.lead": {
+   "en": "Set per core country or as a default (DEFAULT), in each currency on its own, never converted. Published by an admin other than the one who created, edited or submitted it, with a written reason. Existing sponsorships keep their amount and currency.",
+   "ar": "يُحدَّد لكلّ دولةٍ أساسية أو لكلّ الدول (DEFAULT)، بكلّ عملةٍ وحدها بلا تحويل. ينشره مشرفٌ غير الذي أنشأه أو عدّله أو أرسله، بسببٍ مكتوب. الكفالات القائمة تبقى بمبلغها وعملتها.",
+   "kind": "text",
+   "hash": "953101fe086f",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.live": {
+   "en": "Live now",
+   "ar": "الساري الآن",
+   "kind": "text",
+   "hash": "023e34488bbd",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.mfa_required": {
+   "en": "Writing needs a session with a second factor. Turn it on in your account, then come back.",
+   "ar": "الكتابة تحتاج جلسةً بعامل تحقّق ثانٍ. فعّله من حسابك ثم عد.",
+   "kind": "text",
+   "hash": "e14f853e2812",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.noLive": {
+   "en": "No published amount",
+   "ar": "لا مبلغ منشور",
+   "kind": "text",
+   "hash": "0605a412dd92",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.none": {
+   "en": "No versions yet.",
+   "ar": "لا نسخ بعد.",
+   "kind": "text",
+   "hash": "b8d0c052cd99",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.noneNext": {
+   "en": "Until an amount is published, the child page suggests what it did before and no minimum applies. Add an amount for each core country or DEFAULT.",
+   "ar": "حتى يُنشر مبلغ تقترح صفحة الطفل ما كانت تقترحه، ولا يُفرض حدٌّ أدنى. أضف مبلغاً لكلّ دولةٍ أساسية أو DEFAULT.",
+   "kind": "text",
+   "hash": "a4743b1e5158",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.not_submitted": {
+   "en": "The version is no longer awaiting approval. Refresh the panel.",
+   "ar": "لم تعد النسخة بانتظار الاعتماد. حدّث اللوحة.",
+   "kind": "text",
+   "hash": "9b4d4f9eb7d0",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.note": {
+   "en": "Note (optional)",
+   "ar": "ملاحظة (اختيارية)",
+   "kind": "text",
+   "hash": "03d6ae49e63b",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.publish": {
+   "en": "Approve and publish",
+   "ar": "اعتمد وانشر",
+   "kind": "text",
+   "hash": "5677b7ff7b89",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.reason": {
+   "en": "Reason (at least three characters)",
+   "ar": "السبب (ثلاثة أحرف على الأقلّ)",
+   "kind": "text",
+   "hash": "b1abb1714114",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.reason_required": {
+   "en": "Write the reason.",
+   "ar": "اكتب السبب.",
+   "kind": "text",
+   "hash": "7c02621b0519",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.retire": {
+   "en": "Retire",
+   "ar": "اسحب",
+   "kind": "text",
+   "hash": "5318e0789629",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.retired": {
+   "en": "Retired by",
+   "ar": "سحبها",
+   "kind": "text",
+   "hash": "9c7b56b6c593",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.s_draft": {
+   "en": "Draft",
+   "ar": "مسودّة",
+   "kind": "text",
+   "hash": "6f72db7bbccd",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.s_published": {
+   "en": "Published",
+   "ar": "منشور",
+   "kind": "text",
+   "hash": "ca034888bbd4",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.s_retired": {
+   "en": "Retired",
+   "ar": "مسحوب",
+   "kind": "text",
+   "hash": "18101a8f9d68",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.s_submitted": {
+   "en": "Awaiting approval",
+   "ar": "بانتظار الاعتماد",
+   "kind": "text",
+   "hash": "a26ac1601f4c",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.same_approver": {
+   "en": "Whoever created, edited or submitted the amount cannot approve it. Another admin approves.",
+   "ar": "لا يعتمد المبلغ من أنشأه أو عدّله أو أرسله. يعتمده مشرفٌ آخر.",
+   "kind": "text",
+   "hash": "3d1ac2827da0",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.save": {
+   "en": "Save draft",
+   "ar": "احفظ المسودّة",
+   "kind": "text",
+   "hash": "50b3715ef054",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.scope": {
+   "en": "Scope",
+   "ar": "النطاق",
+   "kind": "text",
+   "hash": "a7af96e192ee",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.submit": {
+   "en": "Submit for approval",
+   "ar": "أرسل للاعتماد",
+   "kind": "text",
+   "hash": "f1023919dfaa",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.submitted": {
+   "en": "Submitted by",
+   "ar": "أرسلها",
+   "kind": "text",
+   "hash": "be84516afed5",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.title": {
+   "en": "Monthly sponsorship amount per child",
+   "ar": "مبلغ الكفالة الشهرية للطفل",
+   "kind": "text",
+   "hash": "8373713a444a",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.viaDefault": {
+   "en": "Follows DEFAULT",
+   "ar": "يتبع DEFAULT",
+   "kind": "text",
+   "hash": "c2d2e9251e5f",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.waitOther": {
+   "en": "Waiting for another admin who did not write it.",
+   "ar": "ينتظر اعتماد مشرفٍ آخر لم يكتبه.",
+   "kind": "text",
+   "hash": "d010912a790e",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
   },
   "components/admin/review/ReviewQueue.after": {
    "en": "Offered",
@@ -44413,6 +44751,14 @@
    "hash": "6ed190f0ff09",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
+  "routes/orphans.orphanId.belowPublished": {
+   "en": "Monthly sponsorship for this child is no less than the approved amount for its country ({0}).",
+   "ar": "الكفالة الشهرية لهذا الطفل لا تقلّ عن المبلغ المعتمد لدولته ({0}).",
+   "kind": "template",
+   "params": 1,
+   "hash": "215fe032b532",
+   "file": "src/routes/orphans.$orphanId.tsx"
+  },
   "routes/orphans.orphanId.cadence": {
    "en": "Type of giving",
    "ar": "نوع العطاء",
@@ -44455,6 +44801,14 @@
    "ar": "تم تسجيل طلب الكفالة، أكمل الدفع من لوحتك",
    "kind": "text",
    "hash": "68e696564cba",
+   "file": "src/routes/orphans.$orphanId.tsx"
+  },
+  "routes/orphans.orphanId.currencyUnpublished": {
+   "en": "No sponsorship amount is approved in {0} for this country. Choose the approved amount's currency.",
+   "ar": "لم يُعتمد مبلغ الكفالة بعملة {0} لهذه الدولة. اختر عملة المبلغ المعتمد.",
+   "kind": "template",
+   "params": 1,
+   "hash": "58e8c4380384",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
   "routes/orphans.orphanId.female": {
@@ -44679,6 +45033,14 @@
    "hash": "14bbc9202dd4",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
+  "routes/orphans.orphanId.publishedAmount": {
+   "en": "The approved monthly sponsorship amount for a child in this country: {0}.",
+   "ar": "مبلغ الكفالة الشهرية المعتمد لطفلٍ في هذه الدولة: {0}.",
+   "kind": "template",
+   "params": 1,
+   "hash": "7190ec45b936",
+   "file": "src/routes/orphans.$orphanId.tsx"
+  },
   "routes/orphans.orphanId.remainingMonthly": {
    "en": "Still needed monthly",
    "ar": "المتبقّي شهرياً",
@@ -44770,6 +45132,13 @@
    "ar": "حدث خطأ غير متوقع",
    "kind": "text",
    "hash": "53e40a898c1b",
+   "file": "src/routes/orphans.$orphanId.tsx"
+  },
+  "routes/orphans.orphanId.usePublished": {
+   "en": "Use the approved amount",
+   "ar": "استعمل المبلغ المعتمد",
+   "kind": "text",
+   "hash": "21712894533e",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
   "routes/orphans.orphanId.verifying": {

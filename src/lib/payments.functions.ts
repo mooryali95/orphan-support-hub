@@ -138,7 +138,7 @@ export const startCheckout = createServerFn({ method: "POST" })
     // ملكية الكفالة تُتحقَّق بعميل المستخدم، فتحرسها RLS لا شرط في الكود.
     const { data: sponsorship, error } = await supabase
       .from("sponsorships")
-      .select("id, amount, currency, type, status, orphan_id, orphans(display_name)")
+      .select("id, amount, currency, type, status, orphan_id, orphans(display_name, country_code)")
       .eq("id", data.sponsorshipId)
       .eq("sponsor_id", userId)
       .maybeSingle();
@@ -182,6 +182,24 @@ export const startCheckout = createServerFn({ method: "POST" })
     // الحدود يفرضها الخادم: مبلغٌ خارجها لا يبلغ المزوّد مهما كان مصدره.
     if (!Number.isFinite(charge.amount) || charge.amount < 5 || charge.amount > 100000) {
       return { ok: false as const, error: "مبلغ الكفالة خارج الحدود المسموح بها" };
+    }
+
+    // كفالةٌ شهرية لطفل لا تقلّ عن المبلغ الذي نشرته الإدارة لدولته بعملة التحصيل، ولا
+    // تُحوَّل عملةٌ إلى أخرى. لا منشور = السلوك القديم. الكفالة القائمة لا تمرّ هنا.
+    if (sponsorship.type === "monthly" && sponsorship.orphan_id) {
+      const country =
+        (sponsorship.orphans as { country_code?: string | null } | null)?.country_code ?? null;
+      const { untypedRpc } = await import("@/lib/rpc-call");
+      const verdict = await untypedRpc(supabaseAdmin).rpc("sponsorship_amount_check", {
+        _country: country,
+        _currency: charge.currency,
+        _amount: charge.amount,
+      });
+      if (verdict.error) return { ok: false as const, error: "تعذّر بدء الدفع، حاول لاحقاً" };
+      if (verdict.data === "below") return { ok: false as const, error: AMOUNT_BELOW_PUBLISHED };
+      if (verdict.data === "currency") {
+        return { ok: false as const, error: AMOUNT_CURRENCY_UNPUBLISHED };
+      }
     }
 
     // توجيه الدفع يُعاد حلّه في الخادم لدولة الكافل (صريحة، فمحفوظة، فحسابه، فالحافة)
@@ -386,7 +404,15 @@ const GUEST_CHILD_START_FAILED = "تعذّر بدء الدفع، حاول لاح
 export const NO_RECURRING_ROUTE =
   "الكفالة الشهرية بلا حساب غير متاحة لبلدك الآن. يمكنك دعم بلد الطفل مرّةً واحدة، أو التسجيل لتكفله شهرياً.";
 
+/** ما يُقال حين يخالف مبلغ الكفالة الشهرية ما نشرته الإدارة لدولة الطفل (`sponsorship_amount_check`). */
+export const AMOUNT_BELOW_PUBLISHED =
+  "مبلغ الكفالة الشهرية لهذا الطفل لا يقلّ عن المبلغ المعتمد لدولته. اختر المبلغ المعتمد أو أكثر.";
+export const AMOUNT_CURRENCY_UNPUBLISHED =
+  "لم يُعتمد مبلغ الكفالة بهذه العملة لدولة هذا الطفل. اختر عملة المبلغ المعتمد.";
+
 export function childStartError(code: string): string {
+  if (code.includes("sponsorship_amount_below")) return AMOUNT_BELOW_PUBLISHED;
+  if (code.includes("sponsorship_amount_currency")) return AMOUNT_CURRENCY_UNPUBLISHED;
   if (code.includes("child_taken")) return "سبقك كافلٌ إلى هذا الطفل. اختر طفلاً آخر.";
   if (code.includes("file_under_verification"))
     return "ملفّ هذا الطفل قيد التحقّق الآن، فلا يقبل كفالةً جديدة.";

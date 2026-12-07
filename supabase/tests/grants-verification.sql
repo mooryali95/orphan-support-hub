@@ -230,6 +230,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'public_operating_links()', -- مجاميع الدول المتّصلة بالتشغيل لمنصة الرؤية (بلا صفوف)
     'public_focus_countries()', -- رموز الدول الأساسية للوضع الحقيقي (بلا أعداد)
     'public_checkout_options(text)', -- طرق الدفع المنشورة لدولة الكافل (بلا أسرار ولا حساب)
+    'public_sponsorship_amount(text)', -- مبلغ الكفالة الشهري الساري لدولة الطفل وإلا DEFAULT (بلا كاتب ولا سجلّ)
     'public_fx_quote(text,text)', -- أحدث سعر صرفٍ للزوج فقط لعرض المقابل بعملة بلد الكافل (بلا مصدر ولا كاتب)
     'public_offices_map()', -- مكاتب الندوة على الخريطة: الاسم والدولة والمدينة والفئة ووسم التجريبي (بلا أعضاء)
     'public_ui_locales()',
@@ -485,6 +486,12 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_payment_publish(uuid,text)',
     'admin_payment_routes_copy(uuid,text,text[])',
     'admin_payment_routes_save(uuid,text,jsonb)',
+    'admin_sponsorship_amount_draft(text,text,numeric,date,text)',
+    'admin_sponsorship_amount_edit(uuid,numeric,date,text)',
+    'admin_sponsorship_amount_overview()',
+    'admin_sponsorship_amount_publish(uuid,text)',
+    'admin_sponsorship_amount_retire(uuid,text)',
+    'admin_sponsorship_amount_submit(uuid)',
     'admin_pending_deliveries()',
     'admin_queue_counts(text)',
     'admin_records(text,text,text,integer,integer)',
@@ -689,6 +696,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'post_access_message(uuid,text)',
     'prune_intake_documents(uuid,uuid,text[])', -- تناديه create_orphan_intake وintake_write_details (INVOKER)، ويفحص ملكية الجهة
     'public_checkout_options(text)',
+    'public_sponsorship_amount(text)',
     'public_focus_countries()',
     'public_fx_quote(text,text)',
     'public_offices_map()',

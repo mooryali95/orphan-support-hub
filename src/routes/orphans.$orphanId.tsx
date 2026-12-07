@@ -28,6 +28,8 @@ import {
 } from "@/lib/sponsorships.functions";
 import type { PayChoice } from "@/components/payments/PayRoutePanel";
 import { startCheckout } from "@/lib/payments.functions";
+import { getSponsorshipAmount } from "@/lib/sponsorship-amounts.functions";
+import { amountVerdict, suggestedAmount } from "@/lib/sponsorship-amounts";
 import { AuthDialog } from "@/components/auth/AuthDialog";
 import { GuestChildMonthly } from "@/components/support/GuestChildMonthly";
 import { SupporterModeGate } from "@/components/SupporterModeGate";
@@ -106,6 +108,12 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     coveredPct: (p: number, rest: string) => `تمّت تغطية ${p}%، والمتبقي ${rest}`,
     amount: (c: string) => `مبلغ الكفالة الشهري (${c})`,
     fullRest: "المتبقّي كاملاً",
+    publishedAmount: (a: string) => `مبلغ الكفالة الشهرية المعتمد لطفلٍ في هذه الدولة: ${a}.`,
+    usePublished: "استعمل المبلغ المعتمد",
+    belowPublished: (a: string) =>
+      `الكفالة الشهرية لهذا الطفل لا تقلّ عن المبلغ المعتمد لدولته (${a}).`,
+    currencyUnpublished: (c: string) =>
+      `لم يُعتمد مبلغ الكفالة بعملة ${c} لهذه الدولة. اختر عملة المبلغ المعتمد.`,
     message: "رسالة لليتيم (اختياري)",
     messagePh: "كلمة تشجيعية: تراجعها الجهة الميدانية قبل أن تصل",
     anonymous: "أرغب أن تكون كفالتي دون ذكر اسمي",
@@ -186,6 +194,13 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     coveredPct: (p: number, rest: string) => `${p}% covered, ${rest} still needed`,
     amount: (c: string) => `Monthly sponsorship amount (${c})`,
     fullRest: "The full remaining amount",
+    publishedAmount: (a: string) =>
+      `The approved monthly sponsorship amount for a child in this country: ${a}.`,
+    usePublished: "Use the approved amount",
+    belowPublished: (a: string) =>
+      `Monthly sponsorship for this child is no less than the approved amount for its country (${a}).`,
+    currencyUnpublished: (c: string) =>
+      `No sponsorship amount is approved in ${c} for this country. Choose the approved amount's currency.`,
     message: "A message for the child (optional)",
     messagePh: "A word of encouragement: the field organization reviews it before it arrives",
     anonymous: "I'd like my sponsorship to stay anonymous",
@@ -370,6 +385,29 @@ function OrphanDetail() {
   const payCurrency = sheetPayCurrency(payOptions, chosenCurrency);
   const need = Number(orphan.monthly_need);
   const presets = presetsIn(payOptions, payCurrency, need, remaining);
+  // مبلغ الكفالة الشهرية الذي نشرته الإدارة لدولة الطفل (وإلا DEFAULT). بلا منشور يبقى ما كان.
+  // لا تحويل: يُقترح بعملة الدفع إن نُشر بها، وإلا بعملة منشورةٍ يُدفع بها ومعه «≈» المعتاد.
+  const fetchAmount = useServerFn(getSponsorshipAmount);
+  const childCountry = resolveCountry(orphan.country);
+  const { data: published } = useQuery({
+    queryKey: ["sponsorship-amount", childCountry],
+    queryFn: () => fetchAmount({ data: { country: childCountry } }),
+    staleTime: 5 * 60_000,
+  });
+  const fixed = suggestedAmount(
+    published,
+    payCurrency,
+    payOptions.options.map((o) => o.currency),
+  );
+  const fixedLabel = fixed ? formatMoney(fixed.amount, fixed.currency, locale) : "";
+  /** ما لمسه الداعم (كتب أو اختار أو استُعيد) لا يغيّره المقترح المنشور. */
+  const touched = useRef(false);
+  useEffect(() => {
+    if (!fixed || touched.current) return;
+    if (fixed.currency !== payCurrency) setChosenCurrency(fixed.currency);
+    setAmount(String(fixed.amount));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fixed?.currency, fixed?.amount]);
   const quote = quoteFor(payOptions, Number(amount), payCurrency);
   /** ما يُقيَّد لحاجة الطفل من المبلغ المكتوب، بعملة الملفّ */
   const credited = quote?.credited.amount ?? 0;
@@ -420,6 +458,7 @@ function OrphanDetail() {
     const draft = loadDraft(orphanId);
     if (!draft) return;
     clearDraft(orphanId);
+    touched.current = true;
     setAmount(draft.amount);
     // the amount was typed in this currency; it is honoured once the options confirm it is payable
     setChosenCurrency(draft.currency);
@@ -461,6 +500,18 @@ function OrphanDetail() {
     if (!Number.isFinite(value) || value < 5) {
       toast.error(t.badAmount);
       return;
+    }
+    if (cadence === "monthly") {
+      const verdict = amountVerdict(published, payCurrency, value);
+      if (verdict === "below") {
+        const own = published?.amounts.find((a) => a.currency === payCurrency);
+        toast.error(t.belowPublished(own ? formatMoney(own.amount, own.currency, locale) : ""));
+        return;
+      }
+      if (verdict === "currency") {
+        toast.error(t.currencyUnpublished(payCurrency));
+        return;
+      }
     }
     setPending(true);
     try {
@@ -751,6 +802,7 @@ function OrphanDetail() {
                       onChange={(e) => {
                         // a typed amount pins its currency: «أدفع من» no longer moves it
                         setChosenCurrency((cur) => cur ?? payCurrency);
+                        touched.current = true;
                         setAmount(e.target.value);
                       }}
                       className="mt-2"
@@ -759,7 +811,10 @@ function OrphanDetail() {
                       {presets.gap !== null && (
                         <button
                           type="button"
-                          onClick={() => setAmount(String(presets.gap))}
+                          onClick={() => {
+                            touched.current = true;
+                            setAmount(String(presets.gap));
+                          }}
                           className="border-bridge text-bridge-ink inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-semibold hover:bg-bridge/10"
                         >
                           {t.fullRest}
@@ -769,13 +824,36 @@ function OrphanDetail() {
                         <button
                           key={v}
                           type="button"
-                          onClick={() => setAmount(String(v))}
+                          onClick={() => {
+                            touched.current = true;
+                            setAmount(String(v));
+                          }}
                           className="inline-flex min-h-11 min-w-14 items-center justify-center rounded-md border border-input px-4 text-sm tabular-nums hover:bg-secondary"
                         >
                           {v}
                         </button>
                       ))}
                     </div>
+                    {fixed && cadence === "monthly" && (
+                      <div className="mt-3 flex flex-wrap items-center gap-2" data-published-amount>
+                        <p className="text-small text-muted-foreground">
+                          {t.publishedAmount(fixedLabel)}
+                        </p>
+                        {(fixed.currency !== payCurrency || Number(amount) !== fixed.amount) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              touched.current = true;
+                              if (fixed.currency !== payCurrency) switchCurrency(fixed.currency);
+                              setAmount(String(fixed.amount));
+                            }}
+                            className="text-small inline-flex min-h-11 items-center rounded-md border border-input px-4 font-semibold hover:bg-secondary"
+                          >
+                            {t.usePublished}
+                          </button>
+                        )}
+                      </div>
+                    )}
                     <FxNote quote={quote} childName={orphan.display_name} className="mt-3" />
                   </div>
 
