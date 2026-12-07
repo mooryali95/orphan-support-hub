@@ -77,7 +77,6 @@
   --color-graphite: var(--graphite);
   --color-shore-thrive: var(--shore-thrive);
   --color-office-gap: var(--office-gap);
-  --color-navy: var(--navy);
   --color-gold-line: var(--gold-line);
   /* «التحوّل الاستراتيجي»: هويّة المنصّتين الشريكتين في العرض — نبيذيٌّ وذهبيّ
      على عاجيّ، كما في فيلم المنظومة. تُستعمل في /vision وحدها. */
@@ -1437,5 +1436,27 @@ html.try-present {
 @media (prefers-reduced-motion: reduce) {
   .kh-shimmer {
     animation: none;
+  }
+}
+
+/* لوح شعار الندوة (OwnerLogoPlate): أبيض في كل مظهر، فلا يُعاد تلوين الشعار ولا يُعكس. في الداكن
+   حافّةٌ ذهبية أقوى تفصله عن السطح، وفي الألوان القسرية يبقى أبيض بإطار CanvasText. */
+.owner-plate {
+  forced-color-adjust: none;
+  background-color: white;
+  border-color: color-mix(in oklab, var(--gold) 30%, transparent);
+}
+.dark .owner-plate {
+  border-color: color-mix(in oklab, var(--gold) 75%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  .theme-auto .owner-plate {
+    border-color: color-mix(in oklab, var(--gold) 75%, transparent);
+  }
+}
+@media (forced-colors: active) {
+  .owner-plate {
+    outline: 1px solid CanvasText;
+    outline-offset: 1px;
   }
 }

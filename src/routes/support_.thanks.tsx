@@ -8,6 +8,7 @@ import { PledgeReceipt } from "@/components/support/PledgeReceipt";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { OwnerLetterhead } from "@/components/brand/OwnerMoments";
 import { brandFor, pageTitle } from "@/config/brand";
 import { useGivingCopy } from "@/config/giving-tracks";
 import { claimStorageKey, tokenFromHash } from "@/lib/claim-token";
@@ -384,7 +385,14 @@ function GuestThanks() {
 
   return (
     <main id="main" className="mx-auto max-w-md px-4 py-10">
-      <div className="text-center">
+      {/* the owner's letterhead; its trust line only for a confirmed payment (thanksHeadline "paid") */}
+      <OwnerLetterhead
+        trust={
+          headline === "paid" && receipt?.receipt_no
+            ? brandFor(locale).ownerTrustLine(receipt.receipt_no)
+            : null
+        }
+      >
         {celebrate && <CelebrateMark className="mx-auto size-12" />}
         <h1
           className={`text-h1 mt-3 font-bold text-balance ${celebrate ? "celebrate-text text-primary" : ""}`}
@@ -392,7 +400,7 @@ function GuestThanks() {
         >
           {title}
         </h1>
-      </div>
+      </OwnerLetterhead>
 
       {token === null && (
         <div className="mt-4 text-center text-sm leading-7 text-muted-foreground">

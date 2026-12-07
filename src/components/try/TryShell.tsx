@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { TryOwnerNote, TrySampleChip } from "@/components/try/TryOwnerNote";
 import { TryCompactBar, TryHeaderCta, TryModePill, TrySubrow } from "@/components/try/TryHeader";
 import { usePresenting } from "@/components/try/TryRoleChip";
 import { AuthDialog } from "@/components/auth/AuthDialog";
@@ -199,6 +200,9 @@ function TryShellInner() {
       cta: <TryHeaderCta />,
       subrow: <TrySubrow hidden={present} />,
       compact: <TryCompactBar hidden={present} />,
+      // هوية الندوة: الملكية حقيقية، والرقاقة بجوار علامة كهاتين وحدها
+      ownerNote: <TryOwnerNote />,
+      markChip: <TrySampleChip />,
     }),
     [present],
   );
@@ -207,24 +211,24 @@ function TryShellInner() {
     <div className="min-h-dvh bg-background">
       <TrialHeaderContext.Provider value={header}>
         <SiteHeader />
+        <main
+          id="main"
+          tabIndex={-1}
+          className={
+            present
+              ? "try-page mx-auto max-w-6xl px-4 pt-10 pb-32"
+              : "try-page mx-auto max-w-6xl px-4 pt-4 pb-10 sm:pt-10"
+          }
+        >
+          <Outlet />
+        </main>
+        {present && (
+          <Suspense fallback={null}>
+            <TryPresentBar />
+          </Suspense>
+        )}
+        <SiteFooter />
       </TrialHeaderContext.Provider>
-      <main
-        id="main"
-        tabIndex={-1}
-        className={
-          present
-            ? "try-page mx-auto max-w-6xl px-4 pt-10 pb-32"
-            : "try-page mx-auto max-w-6xl px-4 pt-4 pb-10 sm:pt-10"
-        }
-      >
-        <Outlet />
-      </main>
-      {present && (
-        <Suspense fallback={null}>
-          <TryPresentBar />
-        </Suspense>
-      )}
-      <SiteFooter />
     </div>
   );
 }

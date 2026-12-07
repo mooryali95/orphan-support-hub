@@ -126,6 +126,13 @@ export type TrialHeaderSlots = {
    * الرأس والدور والسكّة شريطاً واحداً بارتفاع ٤٤ بكسل ويظهر أوّل البيانات فوق الطيّ.
    */
   compact?: ReactNode;
+  /**
+   * هوية الندوة في التجربة (docs/design/wamy-identity.ar.md): الملكية حقيقية فتظهر كما هي، وكل ما
+   * عداها عيّنة. `ownerNote` تنبيه العيّنة الثابت تحت توقيع المالك في التذييل، و`markChip` رقاقة
+   * «عيّنة» بجوار علامة كهاتين وحدها، لا بجوار شعار الندوة. بعد حذف التجربة لا يملؤهما أحد.
+   */
+  ownerNote?: ReactNode;
+  markChip?: ReactNode;
 };
 
 export const TrialHeaderContext = createContext<TrialHeaderSlots | null>(null);

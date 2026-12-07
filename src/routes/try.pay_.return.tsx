@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { OwnerLetterhead } from "@/components/brand/OwnerMoments";
+import { TryReceiptNote } from "@/components/try/TryOwnerNote";
 import { PaymentReturnView } from "@/components/payment/PaymentReturnView";
 import { pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy } from "@/lib/locale";
@@ -46,7 +48,11 @@ function TryPaymentReturn() {
   const c = useCopy(COPY);
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-h1 mb-6 font-bold">{c.title}</h1>
+      {/* the owner is real, the receipt is not: the letterhead never carries the trust line here */}
+      <OwnerLetterhead className="mb-6">
+        <h1 className="text-h1 font-bold">{c.title}</h1>
+        <TryReceiptNote className="mt-2" />
+      </OwnerLetterhead>
       <PaymentReturnView
         sponsorshipId={child}
         nextTo={trialRoute("/try/impact")}

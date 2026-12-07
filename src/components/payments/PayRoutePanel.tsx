@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
+import { brandFor } from "@/config/brand";
 import { countryName } from "@/lib/countries";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { formatMoney } from "@/lib/format";
@@ -77,7 +78,10 @@ export function PayRoutePanel({
   onCurrency,
   onState,
   audience = "guest",
+  ownerLine = true,
 }: {
+  /** «تذهب كفالتك إلى الندوة…»: التجربة لا تحصّل شيئاً فتمرّر false */
+  ownerLine?: boolean;
   /** حال اللوحة بعد التحميل: هل فيها إلكتروني أو يدوي. الصفحة تنتظرها قبل تفعيل الدفع. */
   onState?: (state: { loaded: boolean; online: boolean; manual: boolean }) => void;
   /** صاحب الحساب يرى التحويل اليدوي إن نُشر لدولته؛ الضيف لا يراه. */
@@ -276,6 +280,12 @@ export function PayRoutePanel({
             : shown.kind === "charge_only" && (!needsQuote || quote !== undefined)
               ? t.chargeOnly(formatMoney(amount, currency, locale), currency)
               : t.charge(formatMoney(amount, currency, locale), currency)}
+        </p>
+      )}
+      {/* where the sponsorship goes: ownership only; the trial charges nothing, so it passes false */}
+      {ownerLine && (
+        <p className="text-small text-foreground text-pretty" data-owner-pay-line>
+          {brandFor(locale).ownerPayLine}
         </p>
       )}
     </div>

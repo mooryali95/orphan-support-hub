@@ -1,3 +1,4 @@
+import { OwnerEndorsementBand } from "@/components/brand/OwnerMoments";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -201,6 +202,7 @@ function HowItWorks() {
               {c.profile(profile.kb)}
             </a>
           </p>
+          <OwnerEndorsementBand className="mt-8 rounded-xl border" />
 
           <section data-three-steps aria-labelledby="three-steps-h" className="mt-10">
             <h2 id="three-steps-h" className="text-h2 font-bold">

@@ -1,3 +1,4 @@
+import { OwnerEndorsementBand } from "@/components/brand/OwnerMoments";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -548,6 +549,7 @@ function RealSupportPage() {
           </div>
         </main>
       )}
+      {!orphan && <OwnerEndorsementBand />}
       {orphan && (
         <main
           id="main"
@@ -568,6 +570,7 @@ function RealSupportPage() {
             />
             {TRIAL_ENABLED ? t.realNote : t.realNoteLive}
           </p>
+          <OwnerEndorsementBand className="mt-6 rounded-xl border" />
 
           <ol className="mt-10 flex items-start" aria-label={t.stepsLabel}>
             {t.steps.map((label, i) => (

@@ -1,3 +1,4 @@
+import { OwnerEndorsementBand } from "@/components/brand/OwnerMoments";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import {
@@ -189,7 +190,7 @@ const COPY = defineCopy("routes/index", {
     proofSource:
       "مكاتب الندوة ونشاطها الميداني هنا من مصادر عامّة موثّقة (من 2024 إلى 2026) بانتظار السجلّ الرسمي، وأعداد الملفات محسوبة لحظة فتحك الصفحة.",
     mapH: "أين نعمل",
-    mapP: "شبكة الندوة العالمية للشباب الإسلامي؛ مواقع مكاتبها هنا من مصادر عامّة بانتظار السجلّ الرسمي. بدّل الطبقة لترى من ينتظر كافلاً، أو أين تحتاج الندوة مكتباً.",
+    mapP: "شبكة الندوة؛ مواقع مكاتبها هنا من مصادر عامّة بانتظار السجلّ الرسمي. بدّل الطبقة لترى من ينتظر كافلاً، أو أين تحتاج الندوة مكتباً.",
     crossingH: "شطّان ومضيق",
     childH: "اليتيم عندنا شخصٌ لا «حالة»",
     childP1:
@@ -332,7 +333,7 @@ const COPY = defineCopy("routes/index", {
     proofSource:
       "WAMY's offices and field activity shown here come from cited public sources (من 2024 إلى 2026), pending the official register; file counts are calculated the moment you open this page.",
     mapH: "Where we work",
-    mapP: "The World Assembly of Muslim Youth network; office locations shown are from public sources pending the official register. Switch the layer to see who is waiting for a sponsor, or where WAMY needs an office.",
+    mapP: "The WAMY network; office locations shown are from public sources pending the official register. Switch the layer to see who is waiting for a sponsor, or where WAMY needs an office.",
     crossingH: "Two shores and a strait",
     childH: "Here, an orphan is a person, not a “case”",
     childP1:
@@ -678,6 +679,9 @@ function HomePage() {
             </section>
           </div>
         </section>
+
+        {/* هوية الندوة: شريط التزكية بعد البطل (docs/design/wamy-identity.ar.md) */}
+        <OwnerEndorsementBand />
 
         {/* أطفالٌ ينتظرون: بطاقتان عامّتان حقيقيتان من الاقتراح نفسه (يحترم قبول الكفالة الجديدة)،
             في الوضع الحقيقي وحده؛ وحين لا ملفّ يقولها صراحةً لا بطاقةً نموذجية. */}

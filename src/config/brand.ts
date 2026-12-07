@@ -33,6 +33,18 @@ export const BRAND = {
   /** ownership and licensing: WAMY owns the platform and may grant or license its operation */
   ownerRights: raw.owner.rights,
   ownerLogoAlt: raw.owner.logoAlt,
+  /** «منصّةٌ من»: the small prefix before the owner's name (text-caption 400) */
+  ownerLockupPrefix: raw.owner.lockupPrefix,
+  /** the pay step's line: where the sponsorship goes, ownership only */
+  ownerPayLine: raw.owner.payLine,
+  /** the receipt's trust line, shown only when the payment is confirmed (thanksHeadline "paid") */
+  ownerTrustLine: (receipt: string) => raw.owner.trustLine.replace("{receipt}", receipt),
+  /** «أثري»: the line naming the countries whose offices published reports */
+  ownerReportLine: (countries: string) => raw.owner.reportLine.replace("{country}", countries),
+  /** trial: said instead of an office's name on a fictional record */
+  ownerTrialNote: raw.owner.trialOwnerNote,
+  /** WAMY's site, empty until WAMY supplies it; read through `ownerUrl()` */
+  ownerUrlRaw: raw.owner.url,
   /**
    * the child protection (safeguarding) officer WAMY names; empty until it does, and the
    * safeguarding page then says the officer is pending. Read through `safeguardingOfficer()`.
@@ -48,6 +60,12 @@ export const BRAND = {
 export function privacyContact(raw_: string = raw.owner.privacyContact): string | null {
   const v = raw_.trim();
   return v ? v : null;
+}
+
+/** WAMY's site from brand.json (`owner.url`), or `null` while empty or not https: never invented. */
+export function ownerUrl(raw_: string = raw.owner.url): string | null {
+  const v = raw_.trim();
+  return /^https:\/\/[^\s]+$/.test(v) ? v : null;
 }
 
 /** WAMY's support email from brand.json (`owner.supportEmail`), or `null` while empty: never invented. */
@@ -82,6 +100,11 @@ const BRAND_COPY = defineCopy("config/brand", {
     ownerLockupShort: raw.owner.lockupShort,
     ownerRights: raw.owner.rights,
     ownerLogoAlt: raw.owner.logoAlt,
+    ownerLockupPrefix: raw.owner.lockupPrefix,
+    ownerPayLine: raw.owner.payLine,
+    ownerTrustLine: (receipt: string) => raw.owner.trustLine.replace("{receipt}", receipt),
+    ownerReportLine: (countries: string) => raw.owner.reportLine.replace("{country}", countries),
+    ownerTrialNote: raw.owner.trialOwnerNote,
   },
   en: {
     tagline: "We sponsor… and we build",
@@ -94,6 +117,13 @@ const BRAND_COPY = defineCopy("config/brand", {
     ownerRights:
       "The platform is owned by the World Assembly of Muslim Youth (WAMY), which may authorise or license other organisations to operate it. This does not mean those organisations are accredited or audited by WAMY unless stated explicitly.",
     ownerLogoAlt: "World Assembly of Muslim Youth logo",
+    ownerLockupPrefix: "A platform of",
+    ownerPayLine:
+      "Your sponsorship goes to the World Assembly of Muslim Youth (WAMY), which owns this platform.",
+    ownerTrustLine: (receipt: string) =>
+      `May God reward you. WAMY has received your support, and this is your receipt ${receipt}.`,
+    ownerReportLine: (countries: string) => `Reports published by WAMY's offices in ${countries}`,
+    ownerTrialNote: "An example of what a WAMY office will show",
   },
 });
 
@@ -112,6 +142,11 @@ export function brandFor(locale: string) {
     ownerLockupShort: c.ownerLockupShort,
     ownerRights: c.ownerRights,
     ownerLogoAlt: c.ownerLogoAlt,
+    ownerLockupPrefix: c.ownerLockupPrefix,
+    ownerPayLine: c.ownerPayLine,
+    ownerTrustLine: c.ownerTrustLine,
+    ownerReportLine: c.ownerReportLine,
+    ownerTrialNote: c.ownerTrialNote,
     ownerName: raw.owner.nameLatin,
     ownerShort: raw.owner.shortLatin,
   };

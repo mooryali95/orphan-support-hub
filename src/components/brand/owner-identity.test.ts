@@ -1,0 +1,73 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+/** هوية الندوة في الحقيقي والتجربة (docs/design/wamy-identity.ar.md). */
+const read = (p: string) => readFileSync(p, "utf8");
+
+describe("هوية الندوة: المواضع الثابتة ولحظات الثقة", () => {
+  const lockup = read("src/components/brand/OwnerLockup.tsx");
+
+  it("لا مقاس تحت 13px ولا عرضاً اعتباطياً في OwnerLockup", () => {
+    expect(lockup).not.toMatch(/\btext-xs\b|text-\[|max-w-\[/);
+  });
+
+  it("اللوح يحمل owner-plate (أبيض في كل مظهر) وdata-owner-plate لفحص e2e-a11y", () => {
+    expect(lockup).toContain('"owner-plate inline-flex');
+    expect(lockup).toContain("data-owner-plate");
+    const css = read("src/styles.css");
+    expect(css).toMatch(/\.owner-plate \{\s*forced-color-adjust: none;\s*background-color: white;/);
+    expect(css).toMatch(
+      /@media \(forced-colors: active\) \{\s*\.owner-plate \{\s*outline: 1px solid CanvasText;/,
+    );
+    expect(read("scripts/e2e-a11y.mjs")).toContain("[data-owner-plate]");
+  });
+
+  it("شريط التزكية بعد البطل في الرئيسية و/how-it-works و/support", () => {
+    for (const f of [
+      "src/routes/index.tsx",
+      "src/routes/how-it-works.tsx",
+      "src/routes/support.tsx",
+    ])
+      expect(read(f), f).toContain("<OwnerEndorsementBand");
+  });
+
+  it("التذييل يوقّع بـOwnerFooterSignature", () => {
+    expect(read("src/components/SiteFooter.tsx")).toContain("sampleChip={trialSlots?.markChip}");
+  });
+
+  it("سطر الثقة في صفحة الشكر لا يظهر إلا حين يقول thanksHeadline «paid»", () => {
+    const t = read("src/routes/support_.thanks.tsx");
+    expect(t).toContain("<OwnerLetterhead");
+    expect(t).toMatch(
+      /headline === "paid" && receipt\?\.receipt_no\s*\?\s*brandFor\(locale\)\.ownerTrustLine/,
+    );
+  });
+
+  it("سطر الدفع في PayRoutePanel، ولا يظهر في التجربة", () => {
+    const p = read("src/components/payments/PayRoutePanel.tsx");
+    expect(p).toMatch(/\{ownerLine && \(\s*<p[^>]*data-owner-pay-line/);
+    expect(read("src/components/try/TrySupportSheet.tsx")).toMatch(
+      /<PayRoutePanel\s+ownerLine=\{false\}/,
+    );
+  });
+
+  it("سطر «أثري»: تقارير مكاتب الندوة، وفي العيّنة «مثالٌ على ما سيعرضه مكتب الندوة»", () => {
+    const s = read("src/components/impact/ConstellationSlot.tsx");
+    expect(s).toContain("b.ownerReportLine(");
+    expect(s).toMatch(/sample\s*\?\s*b\.ownerTrialNote/);
+  });
+
+  it("التجربة تملأ منفذَي ownerNote وmarkChip، والإيصال التجريبي يقول إنه لم يُحصَّل شيء", () => {
+    const shell = read("src/components/try/TryShell.tsx");
+    expect(shell).toContain("ownerNote: <TryOwnerNote />");
+    expect(shell).toContain("markChip: <TrySampleChip />");
+    const note = read("src/components/try/TryOwnerNote.tsx");
+    expect(note).toContain('"تجربة بأمثلة متخيَّلة: الأطفال والمبالغ والتقارير ليست حقيقية"');
+    expect(note).toContain('"إيصال تجريبي، لم يُحصَّل أي مبلغ"');
+    expect(read("src/routes/try.pay_.return.tsx")).toContain("<TryReceiptNote");
+    // the chip sits by the Kahatayn mark only, never by the owner's plate
+    const chip = lockup.indexOf('kind === "sample" && sampleChip');
+    expect(read("src/components/SiteHeader.tsx")).toContain("sampleChip={trial?.markChip}");
+    expect(chip).toBeGreaterThan(lockup.indexOf("<KahataynMark"));
+  });
+});
