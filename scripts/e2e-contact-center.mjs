@@ -249,7 +249,12 @@ for (const lang of LANGS)
               .catch(() => {});
             if (await openBtn.count()) {
               await openBtn.first().click();
-              await settle(page, "[data-contact-panel], [data-data-rights]");
+              // البطاقة قد تُركَّب خارج إطار العرض على الجوال؛ يكفي أن تُلحق، ولوحاتها يفحصها settlePanels.
+              await page
+                .locator("[data-contact-panel]")
+                .first()
+                .waitFor({ state: "attached", timeout: 30000 })
+                .catch(() => warnings.push(`${where}: contact panel did not attach`));
             } else warnings.push(`${where}: seeded contact not found by search`);
           }
           if (tab === "contacts") {
