@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7387,
+ "count": 7407,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -2175,6 +2175,151 @@
    "params": 1,
    "hash": "48c937e8b9ce",
    "file": "src/components/admin/OfficeReportsAdmin.tsx"
+  },
+  "components/admin/PendingDeliveries.confirm": {
+   "en": "Confirm delivery",
+   "ar": "تأكيد الوصول",
+   "kind": "text",
+   "hash": "621aed5294d1",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.confirmFor": {
+   "en": "Confirm delivery for {0}",
+   "ar": "تأكيد وصول دعم {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "eddfc955a296",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.confirmed": {
+   "en": "Delivery recorded and the sponsor notified.",
+   "ar": "سُجّل وصول الدعم وأُبلغ الكافل.",
+   "kind": "text",
+   "hash": "47bd4b9d4b24",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.empty": {
+   "en": "No transfers are waiting for delivery confirmation.",
+   "ar": "لا تحويلات تنتظر تأكيد الوصول.",
+   "kind": "text",
+   "hash": "f3ec1025fef3",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.errors.delivery_denied": {
+   "en": "Only admins can confirm delivery.",
+   "ar": "تأكيد الوصول للإدارة وحدها.",
+   "kind": "text",
+   "hash": "f89e38beb285",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.errors.failed": {
+   "en": "Could not confirm. Try again.",
+   "ar": "تعذّر التأكيد، حاول مرّة أخرى.",
+   "kind": "text",
+   "hash": "e1b9688c28e5",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.errors.mfa_required": {
+   "en": "You need a session with a second factor to confirm delivery.",
+   "ar": "تحتاج جلسةً بعامل تحقّق ثانٍ لتأكيد الوصول.",
+   "kind": "text",
+   "hash": "148ef4fe9b3f",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.errors.proof_missing": {
+   "en": "The document is not in storage. Ask the organisation to upload it again.",
+   "ar": "المستند غير موجود في الخزنة. اطلب من الجهة رفعه من جديد.",
+   "kind": "text",
+   "hash": "90e99c0d500c",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.errors.proof_outside_orphan": {
+   "en": "The document is not in this child's folder, so it cannot be used.",
+   "ar": "المستند ليس في مجلّد هذا الطفل، فلا يُقبل.",
+   "kind": "text",
+   "hash": "9ba4cc90083a",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.errors.proof_required": {
+   "en": "Choose the delivery proof first.",
+   "ar": "اختر مستند الوصول أولاً.",
+   "kind": "text",
+   "hash": "5089f79717d5",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.mfa": {
+   "en": "Confirming delivery needs a session with a second factor. Turn it on in your account, then come back.",
+   "ar": "تأكيد الوصول يحتاج جلسةً بعامل تحقّق ثانٍ. فعّله من حسابك ثم عد.",
+   "kind": "text",
+   "hash": "dcfa1664179e",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.next": {
+   "en": "When a field organisation uploads delivery proof, it appears here for you to review and confirm.",
+   "ar": "حين ترفع الجهة الميدانية مستند وصول الدعم يظهر هنا لتراجعه وتؤكّده.",
+   "kind": "text",
+   "hash": "88b15effded5",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.noLink": {
+   "en": "Link could not be signed",
+   "ar": "تعذّر توقيع الرابط",
+   "kind": "text",
+   "hash": "33e9a3f39553",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.noProof": {
+   "en": "The organisation has not uploaded delivery proof yet.",
+   "ar": "لم ترفع الجهة مستند الوصول بعد.",
+   "kind": "text",
+   "hash": "ca4486015203",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.note": {
+   "en": "Note (optional)",
+   "ar": "ملاحظة (اختياري)",
+   "kind": "text",
+   "hash": "ea4c13d492dc",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.period": {
+   "en": "for {0}",
+   "ar": "عن {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "db9e55aaf8d5",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.proof": {
+   "en": "Delivery proof",
+   "ar": "مستند الوصول",
+   "kind": "text",
+   "hash": "2d11bf9e1a61",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.sent": {
+   "en": "transferred {0}",
+   "ar": "حُوّل {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "e66767813b8d",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.title": {
+   "en": "Deliveries awaiting admin confirmation ({0})",
+   "ar": "وصولٌ بانتظار تأكيد الإدارة ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "b7871465e881",
+   "file": "src/components/admin/PendingDeliveries.tsx"
+  },
+  "components/admin/PendingDeliveries.uploaded": {
+   "en": "uploaded {0}",
+   "ar": "رُفع {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "4e1e1d73670f",
+   "file": "src/components/admin/PendingDeliveries.tsx"
   },
   "components/admin/PlatformHolds.action_approve_lift": {
    "en": "Lift approved",
