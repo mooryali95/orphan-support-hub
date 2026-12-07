@@ -680,6 +680,7 @@ function HomePage() {
               orphanId={NO_CHILD}
               amount={0}
               limit={2}
+              focusOnly
               title={c.readyTitle}
               lead={c.readyLead}
               empty={<p className="text-sm leading-7 text-pretty">{c.readyEmpty}</p>}

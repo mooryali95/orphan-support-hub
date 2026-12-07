@@ -39,6 +39,7 @@ export function SimilarReadyChildren({
   limit,
   empty,
   failed,
+  focusOnly = false,
 }: {
   orphanId: string;
   amount: number;
@@ -52,11 +53,13 @@ export function SimilarReadyChildren({
   failed?: ReactNode;
   /** سطرٌ بدل «قريبٍ من هذا الملف» حين لا ملفّ (لوحةٌ بلا كفالات) */
   lead?: string;
+  /** الواجهة الحقيقية: الدول الأساسية وحدها */
+  focusOnly?: boolean;
 }) {
   const c = useCopy(COPY);
   const locale = useLocale();
   const demo = useDemo();
-  const { data, isPending, isError } = useSimilarReady(orphanId, amount);
+  const { data, isPending, isError } = useSimilarReady(orphanId, amount, true, focusOnly);
   const titleId = useId();
 
   if (isPending) {
