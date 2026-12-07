@@ -11,7 +11,8 @@ import { StateChip } from "@/components/ui/state-chip";
 import { pageTitle } from "@/config/brand";
 import { getOverviewInbox } from "@/lib/admin-overview.functions";
 import { QUEUE_PAGE } from "@/lib/golden-record";
-import { getMyCountryAccess, listAlerts, listConflicts } from "@/lib/golden-record.functions";
+import { getMyCountryAccess } from "@/lib/country-access.functions";
+import { listAlerts, listConflicts } from "@/lib/golden-record.functions";
 import { defineCopy, useCopy } from "@/lib/locale";
 import { listMySponsorships } from "@/lib/sponsorships.functions";
 import {

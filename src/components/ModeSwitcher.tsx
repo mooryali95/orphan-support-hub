@@ -8,42 +8,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { MODE_COPY } from "@/components/ModeSwitcher.copy";
 import { useViewMode } from "@/hooks/useViewMode";
 import { defineCopy, useCopy } from "@/lib/locale";
 import type { ViewMode } from "@/lib/view-mode";
-
-export const MODE_COPY = defineCopy("components/ModeSwitcher", {
-  ar: {
-    label: "وضع العرض",
-    switch: "تبديل الوضع",
-    hint: "كلّ وضعٍ يعرض أبواب دوره وحده.",
-    modes: {
-      admin: "الإدارة",
-      supporter: "داعم",
-      org: "جهة ميدانية",
-      guardian: "وليّ",
-      supervisor: "مشرف",
-      office: "مكتب",
-      donor: "جهة مانحة",
-      translator: "مراجع ترجمة",
-    } satisfies Record<ViewMode, string>,
-  },
-  en: {
-    label: "View mode",
-    switch: "Switch mode",
-    hint: "Each mode shows its own role's pages only.",
-    modes: {
-      admin: "Administration",
-      supporter: "Supporter",
-      org: "Field organization",
-      guardian: "Guardian",
-      supervisor: "Supervisor",
-      office: "Office",
-      donor: "Donor entity",
-      translator: "Translation reviewer",
-    } satisfies Record<ViewMode, string>,
-  },
-});
 
 /**
  * قائمة التبديل بين أدوار الحساب — بدل «بواباتي». حسابٌ بدورٍ واحد لا يرى

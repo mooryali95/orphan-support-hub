@@ -19,7 +19,7 @@ const CountrySheet = lazy(() => import("@/components/vision/NetworkCountrySheet"
 export const Route = createFileRoute("/vision/network")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const c = copyOf(COPY, l);
+    const c = copyOf(COPY_HEAD, l);
     return {
       meta: [{ title: pageTitle(c.title, false, l) }, { name: "description", content: c.lead }],
     };
@@ -31,11 +31,22 @@ export const Route = createFileRoute("/vision/network")({
   ),
 });
 
-const COPY = defineCopy("routes/vision.network", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/vision.network.head", {
   ar: {
-    label: "شبكة الندوة",
     title: "مكاتب الندوة ونشاطها",
     lead: "كلّ دولةٍ فيها مكتبٌ للندوة أو نشاطٌ ميدانيّ موثّق بلوحةٍ نموذجية، وتبقى نموذجية حتى تتّصل منصّة تشغيلها فعلاً، فتظهر أرقامها الحقيقية.",
+  },
+  en: {
+    title: "WAMY offices and activity",
+    lead: "Every country with a WAMY office or documented field activity gets a sample board, which stays a sample until its operations platform is actually connected, when its real figures appear.",
+  },
+});
+
+const COPY = defineCopy("routes/vision.network", {
+  ar: {
+    ...COPY_HEAD.ar,
+    label: "شبكة الندوة",
     countries: "دولة",
     offices: "مكتب مؤكَّد",
     field: "نشاط ميداني",
@@ -66,9 +77,8 @@ const COPY = defineCopy("routes/vision.network", {
     realNote: "هذه الأرقام من منصّة التشغيل المتّصلة، مجمّعةً بلا أسماء.",
   },
   en: {
+    ...COPY_HEAD.en,
     label: "WAMY network",
-    title: "WAMY offices and activity",
-    lead: "Every country with a WAMY office or documented field activity gets a sample board, which stays a sample until its operations platform is actually connected, when its real figures appear.",
     countries: "countries",
     offices: "confirmed offices",
     field: "field activity",

@@ -4,9 +4,23 @@ import { SponsorshipReport } from "@/components/sponsorship/SponsorshipReport";
 import { pageTitle } from "@/config/brand";
 import { copyOf, defineCopy } from "@/lib/locale";
 
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/sponsorships.report.head", {
+  ar: {
+    pageTitle: "تقرير الكفالة",
+  },
+  en: {
+    pageTitle: "Sponsorship report",
+  },
+});
+
 const COPY = defineCopy("routes/sponsorships.report", {
-  ar: { pageTitle: "تقرير الكفالة" },
-  en: { pageTitle: "Sponsorship report" },
+  ar: {
+    ...COPY_HEAD.ar,
+  },
+  en: {
+    ...COPY_HEAD.en,
+  },
 });
 
 export const Route = createFileRoute("/_authenticated/sponsorships/$sponsorshipId/report")({
@@ -14,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/sponsorships/$sponsorshipI
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).pageTitle, false, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, false, l) },
         { name: "robots", content: "noindex" },
       ],
     };

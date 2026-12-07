@@ -53,3 +53,4 @@ e2e-journey-metrics.json
 # CI6: نسخ عملٍ محلّية لفروعٍ أخرى.
 .claude/worktrees/
 page-budget.json
+page-budget.log

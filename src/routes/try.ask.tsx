@@ -8,14 +8,24 @@ import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { registerAskDemos } from "@/lib/try-ask";
 import { localTryChild, TRY_CHILDREN } from "@/lib/try-demo";
 
-const COPY = defineCopy("routes/try.ask", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.ask.head", {
   ar: {
     pageTitle: "مساعد الداعمين: عرض تفاعلي",
+  },
+  en: {
+    pageTitle: "Supporter assistant: interactive demo",
+  },
+});
+
+const COPY = defineCopy("routes/try.ask", {
+  ar: {
+    ...COPY_HEAD.ar,
     sample: "إجابات نموذجية",
     simulated: "الإجابات هنا محاكاة جاهزة، ولا يُرسل سؤالك إلى أيّ خدمة.",
   },
   en: {
-    pageTitle: "Supporter assistant: interactive demo",
+    ...COPY_HEAD.en,
     sample: "Sample answers",
     simulated: "Answers here are simulated in advance, and your question is sent to no service.",
   },
@@ -26,7 +36,7 @@ export const Route = createFileRoute("/try/ask")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).pageTitle, true, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, true, l) },
         { name: "robots", content: "noindex" },
       ],
     };

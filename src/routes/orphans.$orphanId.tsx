@@ -80,12 +80,24 @@ import { FollowButton } from "@/components/support/Follow";
 /** من التجربة إن وُجدت (`@/lib/trial-slots`) */
 const ProposalOffer = trialSlots?.ProposalOffer;
 
-const COPY = defineCopy("routes/orphans.orphanId", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/orphans.orphanId.head", {
   ar: {
-    kinds: KIND_INFO as Record<SupportKind, { label: string; text: string }>,
     unavailable: "ملفّ غير متاح",
     sponsorOf: (n: string) => `كفالة ${n}`,
     shareTitle: "ملفّ كفالة موثّق",
+  },
+  en: {
+    unavailable: "File unavailable",
+    sponsorOf: (n: string) => `Sponsor ${n}`,
+    shareTitle: "A verified sponsorship file",
+  },
+});
+
+const COPY = defineCopy("routes/orphans.orphanId", {
+  ar: {
+    ...COPY_HEAD.ar,
+    kinds: KIND_INFO as Record<SupportKind, { label: string; text: string }>,
     badAmount: "الرجاء إدخال مبلغ صحيح (5 فأكثر)",
     createFailed: "تعذّر إنشاء الكفالة",
     verifying:
@@ -148,6 +160,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     barSimilar: "أطفالٌ جاهزون",
   },
   en: {
+    ...COPY_HEAD.en,
     kinds: {
       qualification: {
         label: "Capability building",
@@ -158,9 +171,6 @@ const COPY = defineCopy("routes/orphans.orphanId", {
         text: "School bags, clothing, food, devices… delivered and documented with photos and reports.",
       },
     } as Record<SupportKind, { label: string; text: string }>,
-    unavailable: "File unavailable",
-    sponsorOf: (n: string) => `Sponsor ${n}`,
-    shareTitle: "A verified sponsorship file",
     badAmount: "Please enter a valid amount (5 or more)",
     createFailed: "The sponsorship could not be created",
     verifying:
@@ -262,7 +272,7 @@ export const Route = createFileRoute("/orphans/$orphanId")({
   },
   head: ({ loaderData, match }) => {
     const l = match.context.locale ?? "ar";
-    const c = copyOf(COPY, l);
+    const c = copyOf(COPY_HEAD, l);
     const brand = brandFor(l);
     if (!loaderData?.orphan) {
       return {
@@ -868,19 +878,20 @@ function OrphanDetail() {
                             ? t.fixedAmount(fixedLabel)
                             : t.publishedAmount(fixedLabel)}
                         </p>
-                        {!amountLocked && (fixed.currency !== payCurrency || Number(amount) !== fixed.amount) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              touched.current = true;
-                              if (fixed.currency !== payCurrency) switchCurrency(fixed.currency);
-                              setAmount(String(fixed.amount));
-                            }}
-                            className="text-small inline-flex min-h-11 items-center rounded-md border border-input px-4 font-semibold hover:bg-secondary"
-                          >
-                            {t.usePublished}
-                          </button>
-                        )}
+                        {!amountLocked &&
+                          (fixed.currency !== payCurrency || Number(amount) !== fixed.amount) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                touched.current = true;
+                                if (fixed.currency !== payCurrency) switchCurrency(fixed.currency);
+                                setAmount(String(fixed.amount));
+                              }}
+                              className="text-small inline-flex min-h-11 items-center rounded-md border border-input px-4 font-semibold hover:bg-secondary"
+                            >
+                              {t.usePublished}
+                            </button>
+                          )}
                       </div>
                     )}
                     <FxNote quote={quote} childName={orphan.display_name} className="mt-3" />

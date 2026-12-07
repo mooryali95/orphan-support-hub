@@ -9,9 +9,25 @@ import { trialRoute } from "@/lib/trial-gate";
 // صريحٌ لا استيرادٌ مجرّد: الحزمة معلنة بلا آثار جانبية.
 registerPaymentReturnDemo();
 
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.pay.return.head", {
+  ar: {
+    pageTitle: "حال الدفعة · جرّب المنصّة",
+  },
+  en: {
+    pageTitle: "Payment status · Try the platform",
+  },
+});
+
 const COPY = defineCopy("routes/try.pay.return", {
-  ar: { pageTitle: "حال الدفعة · جرّب المنصّة", title: "حال الدفعة" },
-  en: { pageTitle: "Payment status · Try the platform", title: "Payment status" },
+  ar: {
+    ...COPY_HEAD.ar,
+    title: "حال الدفعة",
+  },
+  en: {
+    ...COPY_HEAD.en,
+    title: "Payment status",
+  },
 });
 
 export const Route = createFileRoute("/try/pay_/return")({
@@ -20,7 +36,7 @@ export const Route = createFileRoute("/try/pay_/return")({
   }),
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    return { meta: [{ title: pageTitle(copyOf(COPY, l).pageTitle, false, l) }] };
+    return { meta: [{ title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, false, l) }] };
   },
   component: TryPaymentReturn,
 });

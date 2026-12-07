@@ -402,77 +402,77 @@
    "ar": "كلّ وضعٍ يعرض أبواب دوره وحده.",
    "kind": "text",
    "hash": "0e33b7fdb597",
-   "file": "src/components/ModeSwitcher.tsx"
+   "file": "src/components/ModeSwitcher.copy.ts"
   },
   "components/ModeSwitcher.label": {
    "en": "View mode",
    "ar": "وضع العرض",
    "kind": "text",
    "hash": "dc5cbf702d02",
-   "file": "src/components/ModeSwitcher.tsx"
+   "file": "src/components/ModeSwitcher.copy.ts"
   },
   "components/ModeSwitcher.modes.admin": {
    "en": "Administration",
    "ar": "الإدارة",
    "kind": "text",
    "hash": "6a509e4c7c53",
-   "file": "src/components/ModeSwitcher.tsx"
+   "file": "src/components/ModeSwitcher.copy.ts"
   },
   "components/ModeSwitcher.modes.donor": {
    "en": "Donor entity",
    "ar": "جهة مانحة",
    "kind": "text",
    "hash": "d93a396c6643",
-   "file": "src/components/ModeSwitcher.tsx"
+   "file": "src/components/ModeSwitcher.copy.ts"
   },
   "components/ModeSwitcher.modes.guardian": {
    "en": "Guardian",
    "ar": "وليّ",
    "kind": "text",
    "hash": "7ce81828cf6d",
-   "file": "src/components/ModeSwitcher.tsx"
+   "file": "src/components/ModeSwitcher.copy.ts"
   },
   "components/ModeSwitcher.modes.office": {
    "en": "Office",
    "ar": "مكتب",
    "kind": "text",
    "hash": "c5b9ba2cc23b",
-   "file": "src/components/ModeSwitcher.tsx"
+   "file": "src/components/ModeSwitcher.copy.ts"
   },
   "components/ModeSwitcher.modes.org": {
    "en": "Field organization",
    "ar": "جهة ميدانية",
    "kind": "text",
    "hash": "03c036719e3c",
-   "file": "src/components/ModeSwitcher.tsx"
+   "file": "src/components/ModeSwitcher.copy.ts"
   },
   "components/ModeSwitcher.modes.supervisor": {
    "en": "Supervisor",
    "ar": "مشرف",
    "kind": "text",
    "hash": "659186f1ea9d",
-   "file": "src/components/ModeSwitcher.tsx"
+   "file": "src/components/ModeSwitcher.copy.ts"
   },
   "components/ModeSwitcher.modes.supporter": {
    "en": "Supporter",
    "ar": "داعم",
    "kind": "text",
    "hash": "fefaf5ea7e57",
-   "file": "src/components/ModeSwitcher.tsx"
+   "file": "src/components/ModeSwitcher.copy.ts"
   },
   "components/ModeSwitcher.modes.translator": {
    "en": "Translation reviewer",
    "ar": "مراجع ترجمة",
    "kind": "text",
    "hash": "c2ed3c6ab216",
-   "file": "src/components/ModeSwitcher.tsx"
+   "file": "src/components/ModeSwitcher.copy.ts"
   },
   "components/ModeSwitcher.switch": {
    "en": "Switch mode",
    "ar": "تبديل الوضع",
    "kind": "text",
    "hash": "da0adfb4f2ad",
-   "file": "src/components/ModeSwitcher.tsx"
+   "file": "src/components/ModeSwitcher.copy.ts"
   },
   "components/NotFoundBody.hall": {
    "en": "The live hall",
@@ -895,210 +895,210 @@
    "ar": "محادثة مساعد الداعمين",
    "kind": "text",
    "hash": "0565c498d953",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.copied": {
    "en": "Answer copied.",
    "ar": "نُسخت الإجابة.",
    "kind": "text",
    "hash": "bec65d6fab4b",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.copyAnswer": {
    "en": "Copy answer",
    "ar": "نسخ الإجابة",
    "kind": "text",
    "hash": "e328ceda29bb",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.copyFailed": {
    "en": "Couldn't copy the answer.",
    "ar": "تعذّر نسخ الإجابة.",
    "kind": "text",
    "hash": "26483cc28d31",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.disclaimer": {
    "en": "Automated answers can be wrong. The published file and sponsorship terms are the reference. This conversation lasts for this session only and isn't saved to your account.",
    "ar": "إجابات آلية قد تخطئ، والمرجع هو الملفّ المنشور وشروط الكفالة. المحادثة لهذه الجلسة فقط ولا تُحفظ في حسابك.",
    "kind": "text",
    "hash": "e29995677102",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.emptyText": {
    "en": "Pick a common question or write your own. Answers come only from published files and the sponsorship terms.",
    "ar": "اختر سؤالاً شائعاً أو اكتب سؤالك. الإجابة من الملفّات المنشورة وشروط الكفالة وحدها.",
    "kind": "text",
    "hash": "1505d122348e",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.emptyTitle": {
    "en": "What would you like to know?",
    "ar": "ما الذي تودّ معرفته؟",
    "kind": "text",
    "hash": "0d882b564f6b",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.file": {
    "en": "Published file",
    "ar": "الملفّ المنشور",
    "kind": "text",
    "hash": "5b419e2b0a61",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.latest": {
    "en": "Latest answer",
    "ar": "آخر إجابة",
    "kind": "text",
    "hash": "c94e6dc45245",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.limit": {
    "en": "This conversation reached its limit. Start a new one.",
    "ar": "وصلت المحادثة إلى حدّها. ابدأ محادثة جديدة.",
    "kind": "text",
    "hash": "13c80907ca7a",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.log": {
    "en": "Questions and answers",
    "ar": "الأسئلة والإجابات",
    "kind": "text",
    "hash": "6993ab2254d8",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.newChat": {
    "en": "New conversation",
    "ar": "محادثة جديدة",
    "kind": "text",
    "hash": "4d361881f4c3",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.noAnswer": {
    "en": "No answer was available for this question. No sponsorship request was recorded.",
    "ar": "لم تتوفر إجابة لهذا السؤال. لم يُسجّل أي طلب كفالة.",
    "kind": "text",
    "hash": "77fededf18d5",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.noPersonal": {
    "en": "Don't write personal details or payment information",
    "ar": "لا تكتب بيانات شخصية أو معلومات دفع",
    "kind": "text",
    "hash": "5f6403fc8c35",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.placeholder": {
    "en": "Write your question about sponsorship…",
    "ar": "اكتب سؤالك عن الكفالة…",
    "kind": "text",
    "hash": "5f097d9ce4dd",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.placeholderFile": {
    "en": "Ask about this file's published information…",
    "ar": "اسأل عن المعلومات المنشورة لهذا الملفّ…",
    "kind": "text",
    "hash": "9f358a950ca2",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.publishedOnly": {
    "en": "Published information only",
    "ar": "المعلومات المنشورة فقط",
    "kind": "text",
    "hash": "ebd4df1c8e84",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.reviewing": {
    "en": "Reviewing the information",
    "ar": "مراجعة المعلومات",
    "kind": "text",
    "hash": "be425b5318a3",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.sampleDisclaimer": {
    "en": "Demo answers are prepared in advance from the platform's published text, and your question is sent to no service.",
    "ar": "إجابات العرض جاهزة مسبقاً من نصوص المنصّة المنشورة، ولا يُرسل سؤالك إلى أيّ خدمة.",
    "kind": "text",
    "hash": "066b8778fd13",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.send": {
    "en": "Send question",
    "ar": "إرسال السؤال",
    "kind": "text",
    "hash": "d5ed79e9685f",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.signIn": {
    "en": "Sign in to ask your question",
    "ar": "سجّل الدخول لطرح سؤالك",
    "kind": "text",
    "hash": "f4ab325cf850",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.steps": {
    "en": "Sponsorship steps",
    "ar": "خطوات الكفالة",
    "kind": "text",
    "hash": "ae9d5ee9806a",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.stop": {
    "en": "Stop the answer",
    "ar": "إيقاف الإجابة",
    "kind": "text",
    "hash": "7196a8b54815",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.stopped": {
    "en": "The answer was stopped. What was written stays.",
    "ar": "تم إيقاف الإجابة، وبقي الجزء المكتوب.",
    "kind": "text",
    "hash": "ef07ac352ebc",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.suggestions.0": {
    "en": "How do I start a sponsorship?",
    "ar": "كيف أبدأ الكفالة؟",
    "kind": "text",
    "hash": "2784d40b96aa",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.suggestions.1": {
    "en": "Can I pause a sponsorship?",
    "ar": "هل يمكنني إيقاف الكفالة؟",
    "kind": "text",
    "hash": "cc741176dd32",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.suggestions.2": {
    "en": "How is a child's information protected?",
    "ar": "كيف تُحمى معلومات الطفل؟",
    "kind": "text",
    "hash": "2c63d516054d",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.unreachable": {
    "en": "We couldn't reach the question assistant. Try again later.",
    "ar": "تعذّر الوصول إلى مساعد الأسئلة. حاول لاحقاً.",
    "kind": "text",
    "hash": "c118e52d6187",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.waiting": {
    "en": "Reviewing the published information…",
    "ar": "جارٍ مراجعة المعلومات المنشورة…",
    "kind": "text",
    "hash": "073f9a29bb5f",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterAssistant.yourQuestion": {
    "en": "Your question",
    "ar": "سؤالك",
    "kind": "text",
    "hash": "42c9d47c2fd5",
-   "file": "src/components/SupporterAssistant.tsx"
+   "file": "src/components/ask/assistant-parts.tsx"
   },
   "components/SupporterModeGate.note": {
    "en": "You are in the “{0}” mode. Personal support is recorded from the supporter mode, so it never mixes with your role's work.",
@@ -19715,49 +19715,49 @@
    "ar": "المبلغ",
    "kind": "text",
    "hash": "550cc7896881",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.back": {
    "en": "Back to the entity",
    "ar": "العودة إلى الجهة",
    "kind": "text",
    "hash": "99ebb68e33c8",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.byKind": {
    "en": "By kind",
    "ar": "حسب النوع",
    "kind": "text",
    "hash": "35ef84d9e966",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.delivered": {
    "en": "Delivered and documented",
    "ar": "سُلّم موثّقاً",
    "kind": "text",
    "hash": "8324507298eb",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.deliveredSample": {
    "en": "Delivered in the simulation",
    "ar": "سُلّم في المحاكاة",
    "kind": "text",
    "hash": "90db3951a129",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.delivery": {
    "en": "Delivery",
    "ar": "التسليم",
    "kind": "text",
    "hash": "591b38bc5e09",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.denied": {
    "en": "You cannot view this entity.",
    "ar": "لا تملك الاطّلاع على هذه الجهة.",
    "kind": "text",
    "hash": "596bdecc8aba",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.documented": {
    "en": "Documented {0}",
@@ -19765,7 +19765,7 @@
    "kind": "template",
    "params": 1,
    "hash": "8fb409953d0e",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.documentedSample": {
    "en": "Delivered in the simulation {0}",
@@ -19773,28 +19773,28 @@
    "kind": "template",
    "params": 1,
    "hash": "598b0f165627",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.empty": {
    "en": "This entity has no pledges yet.",
    "ar": "لا تعهّدات لهذه الجهة بعد.",
    "kind": "text",
    "hash": "6e9a29120dd6",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.failed": {
    "en": "The report could not be read",
    "ar": "تعذّرت قراءة التقرير",
    "kind": "text",
    "hash": "9baab305b8c8",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.failedText": {
    "en": "The figures are missing right now, not zero.",
    "ar": "الأرقام غائبة الآن، وليست صفراً.",
    "kind": "text",
    "hash": "4bbc913b7b23",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.issued": {
    "en": "Issued on {0}",
@@ -19802,84 +19802,84 @@
    "kind": "template",
    "params": 1,
    "hash": "d27dc5ad9034",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.kind": {
    "en": "Kind",
    "ar": "النوع",
    "kind": "text",
    "hash": "9b81d0a755af",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.noTarget": {
    "en": "General target",
    "ar": "هدف عام",
    "kind": "text",
    "hash": "891a95feaa0c",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.note": {
    "en": "\"Documented\" means the regional office recorded the delivery and uploaded its document; the document is kept on the platform and available on request, and is not independently reviewed before it is marked. Amounts are in each pledge's currency, and two currencies are never added into one figure. This report carries no real child names or photos.",
    "ar": "«موثّق» يعني أن مكتب المنطقة سجّل التسليم ورفع مستنده؛ والمستند محفوظ في المنصّة ويُطلب للاطّلاع، ولا يمرّ بمراجعةٍ مستقلّة قبل وسمه. المبالغ بعملة كل تعهّد، ولا تُجمع عملتان في رقم واحد. لا يحمل هذا التقرير أسماء الأطفال الحقيقية ولا صورهم.",
    "kind": "text",
    "hash": "9e19ae619f55",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.pending": {
    "en": "Not delivered yet",
    "ar": "لم يُسلَّم بعد",
    "kind": "text",
    "hash": "f92acd35790d",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.pledges": {
    "en": "Pledges",
    "ar": "التعهّدات",
    "kind": "text",
    "hash": "556bfe0efc5b",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.portals": {
    "en": "My portals",
    "ar": "بواباتي",
    "kind": "text",
    "hash": "b7840c387b58",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.print": {
    "en": "Print or save as PDF",
    "ar": "طباعة أو حفظ PDF",
    "kind": "text",
    "hash": "f9ad934d6aba",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.retry": {
    "en": "Try again",
    "ar": "أعد المحاولة",
    "kind": "text",
    "hash": "b90b7e9eede9",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.target": {
    "en": "Target",
    "ar": "الهدف",
    "kind": "text",
    "hash": "c752fad02f45",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.title": {
    "en": "Impact report",
    "ar": "تقرير الأثر",
    "kind": "text",
    "hash": "a455d02330df",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/donor/DonorReport.total": {
    "en": "Total support, excluding cancelled",
    "ar": "مجموع الدعم بلا الملغى",
    "kind": "text",
    "hash": "9caa8ac85c18",
-   "file": "src/components/donor/DonorReport.tsx"
+   "file": "src/components/donor/DonorReport.copy.ts"
   },
   "components/geo/CountryPicker.country": {
    "en": "Country",
@@ -19914,7 +19914,7 @@
    "ar": "من ترعاهم",
    "kind": "text",
    "hash": "fbdc7666ef4a",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.coverage": {
    "en": "Coverage of {0}'s monthly need",
@@ -19922,56 +19922,56 @@
    "kind": "template",
    "params": 1,
    "hash": "bd44f223a252",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.emptyH": {
    "en": "No files linked to your account",
    "ar": "لا ملفات مرتبطة بحسابك",
    "kind": "text",
    "hash": "fc3654081ad1",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.emptyP": {
    "en": "The administration links your account to a file in your care after verifying guardianship. Contact the field organization that uploaded the file.",
    "ar": "تربط الإدارة حسابك بملف من تحت رعايتك بعد التحقّق من الوصاية. راجع الجهة الميدانية التي رفعت الملفّ.",
    "kind": "text",
    "hash": "69b76684410a",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.failed": {
    "en": "Your files could not be read",
    "ar": "تعذّرت قراءة ملفّاتك",
    "kind": "text",
    "hash": "8a3bf69c765f",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.failedText": {
    "en": "The files are missing right now, not empty.",
    "ar": "الملفّات غائبة الآن، وليست فارغة.",
    "kind": "text",
    "hash": "810381827868",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.filesH": {
    "en": "Files and their coverage",
    "ar": "الملفّات وتغطيتها",
    "kind": "text",
    "hash": "73cde40f4b80",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.intro": {
    "en": "Where the children in your care stand, and what is asked of you.",
    "ar": "أين وصل من ترعاهم، وما المطلوب منك.",
    "kind": "text",
    "hash": "39470976c0f0",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.langGroup": {
    "en": "Language of the child cards",
    "ar": "لغة بطاقات الأطفال",
    "kind": "text",
    "hash": "80e924f424e7",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.monthly": {
    "en": "{0} of {1} monthly",
@@ -19979,70 +19979,70 @@
    "kind": "template",
    "params": 2,
    "hash": "5ae391dd914c",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.retry": {
    "en": "Try again",
    "ar": "أعد المحاولة",
    "kind": "text",
    "hash": "b90b7e9eede9",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.status.approved": {
    "en": "Approved",
    "ar": "معتمد",
    "kind": "text",
    "hash": "4a6e365b6c64",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.status.archived": {
    "en": "Archived",
    "ar": "مؤرشف",
    "kind": "text",
    "hash": "26c68a14dffb",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.status.draft": {
    "en": "Draft",
    "ar": "مسودة",
    "kind": "text",
    "hash": "683783d92412",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.status.fully_sponsored": {
    "en": "Fully sponsored",
    "ar": "مكفول بالكامل",
    "kind": "text",
    "hash": "85cc0a887ff3",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.status.rejected": {
    "en": "Rejected",
    "ar": "مرفوض",
    "kind": "text",
    "hash": "6f3c73f28fae",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.status.submitted": {
    "en": "Awaiting review",
    "ar": "بانتظار المراجعة",
    "kind": "text",
    "hash": "4fa1637946e9",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.status.under_review": {
    "en": "Under review",
    "ar": "قيد المراجعة",
    "kind": "text",
    "hash": "a11990371e12",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.title": {
    "en": "Guardian space",
    "ar": "مساحة ولي الأمر",
    "kind": "text",
    "hash": "f9b1a010b3cc",
-   "file": "src/components/guardian/GuardianBoard.tsx"
+   "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/home/SampleJourneyPreview.chip": {
    "en": "Sample for illustration",
@@ -41276,6 +41276,13 @@
    "hash": "5a08e8adaf3b",
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
+  "routes/_authenticated/dashboard.head.pageTitle": {
+   "en": "My sponsorships",
+   "ar": "كفالاتي",
+   "kind": "text",
+   "hash": "b965001ea812",
+   "file": "src/routes/_authenticated/dashboard.tsx"
+  },
   "routes/_authenticated/dashboard.loadFailed": {
    "en": "Your sponsorships couldn't load. This is a loading problem, not an empty list.",
    "ar": "تعذّر تحميل كفالاتك. هذا خللٌ في التحميل، لا قائمةٌ فارغة.",
@@ -41309,13 +41316,6 @@
    "ar": "وحتى ذلك الحين تُستكمل الكفالة بتحويل بنكي تؤكّده الإدارة، وتُفعّل فور تأكيد الاستلام.",
    "kind": "text",
    "hash": "1b82622fd4e6",
-   "file": "src/routes/_authenticated/dashboard.tsx"
-  },
-  "routes/_authenticated/dashboard.pageTitle": {
-   "en": "My sponsorships",
-   "ar": "كفالاتي",
-   "kind": "text",
-   "hash": "b965001ea812",
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
   "routes/_authenticated/dashboard.payFailed": {
@@ -41381,14 +41381,14 @@
    "hash": "04a5b5c11bf7",
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
-  "routes/_authenticated/sponsorships.index.title": {
+  "routes/_authenticated/sponsorships.index.head.title": {
    "en": "My sponsorship",
    "ar": "كفالتي",
    "kind": "text",
    "hash": "dbb001461797",
    "file": "src/routes/_authenticated/sponsorships.$sponsorshipId.index.tsx"
   },
-  "routes/_authenticated/statements.title": {
+  "routes/_authenticated/statements.head.title": {
    "en": "Record of donations {0}",
    "ar": "سجلّ التبرّعات {0}",
    "kind": "template",
@@ -41759,21 +41759,21 @@
    "hash": "05d433670107",
    "file": "src/components/account/AccountBoard.tsx"
   },
-  "routes/ask.description": {
+  "routes/ask.head.description": {
    "en": "Questions and answers about published orphan files and sponsorship steps, with children's private information protected.",
    "ar": "أسئلة وإجابات عن ملفات الأيتام المنشورة وخطوات الكفالة، مع حماية معلومات الأطفال الخاصة.",
    "kind": "text",
    "hash": "7e601d26cca9",
    "file": "src/routes/ask.tsx"
   },
-  "routes/ask.ogDescription": {
+  "routes/ask.head.ogDescription": {
    "en": "Answers about published information and sponsorship steps for supporters.",
    "ar": "إجابات عن المعلومات المنشورة وخطوات الكفالة للداعمين.",
    "kind": "text",
    "hash": "0e9a4c32b97c",
    "file": "src/routes/ask.tsx"
   },
-  "routes/ask.section": {
+  "routes/ask.head.section": {
    "en": "Supporter assistant",
    "ar": "مساعد الداعمين",
    "kind": "text",
@@ -41799,6 +41799,13 @@
    "ar": "الدخول",
    "kind": "text",
    "hash": "7101a259dc67",
+   "file": "src/routes/auth.tsx"
+  },
+  "routes/auth.head.section": {
+   "en": "Sign in or create an account",
+   "ar": "الدخول والتسجيل",
+   "kind": "text",
+   "hash": "06664c83f8f4",
    "file": "src/routes/auth.tsx"
   },
   "routes/auth.hint": {
@@ -41827,13 +41834,6 @@
    "ar": "سياسة الخصوصية",
    "kind": "text",
    "hash": "16de809d201f",
-   "file": "src/routes/auth.tsx"
-  },
-  "routes/auth.section": {
-   "en": "Sign in or create an account",
-   "ar": "الدخول والتسجيل",
-   "kind": "text",
-   "hash": "06664c83f8f4",
    "file": "src/routes/auth.tsx"
   },
   "routes/auth.sponsoring": {
@@ -42300,14 +42300,6 @@
    "hash": "a2a22dc1ba1f",
    "file": "src/routes/developers.tsx"
   },
-  "routes/developers.description": {
-   "en": "Connecting partner platforms to {0}: authentication, endpoints and examples.",
-   "ar": "ربط المنصّات الشريكة بـ{0}: المصادقة، والنقاط، والأمثلة.",
-   "kind": "template",
-   "params": 1,
-   "hash": "8cc84e3b9eda",
-   "file": "src/routes/developers.tsx"
-  },
   "routes/developers.endpoints": {
    "en": "Endpoints",
    "ar": "النقاط",
@@ -42406,6 +42398,21 @@
    "hash": "01a69bde2b66",
    "file": "src/routes/developers.tsx"
   },
+  "routes/developers.head.description": {
+   "en": "Connecting partner platforms to {0}: authentication, endpoints and examples.",
+   "ar": "ربط المنصّات الشريكة بـ{0}: المصادقة، والنقاط، والأمثلة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "8cc84e3b9eda",
+   "file": "src/routes/developers.tsx"
+  },
+  "routes/developers.head.title": {
+   "en": "For developers",
+   "ar": "للمطوّرين",
+   "kind": "text",
+   "hash": "2b88d06e7a09",
+   "file": "src/routes/developers.tsx"
+  },
   "routes/developers.key": {
    "en": "Key (optional, never sent)",
    "ar": "المفتاح (اختياري، لا يُرسَل)",
@@ -42456,25 +42463,25 @@
    "hash": "9c5184de135f",
    "file": "src/routes/developers.tsx"
   },
-  "routes/developers.title": {
-   "en": "For developers",
-   "ar": "للمطوّرين",
-   "kind": "text",
-   "hash": "2b88d06e7a09",
-   "file": "src/routes/developers.tsx"
-  },
-  "routes/donor.title": {
+  "routes/donor.head.title": {
    "en": "Donor entity",
    "ar": "الجهة المانحة",
    "kind": "text",
    "hash": "1d8d17417fa4",
    "file": "src/routes/_authenticated/donor.$entityId.index.tsx"
   },
-  "routes/hall.description": {
+  "routes/hall.head.description": {
    "en": "The supporter's journey in 3D across the WAMY network: choose a country, support it, and see what your support does for the country, the region, the group and the child.",
    "ar": "قاعة الأثر ثلاثية الأبعاد: اختر دولةً من شبكة الندوة، وشاهد أثر عطائك على البلد والمنطقة والمجموعة والطفل.",
    "kind": "text",
    "hash": "2d8e5e6c701e",
+   "file": "src/routes/hall.tsx"
+  },
+  "routes/hall.head.title": {
+   "en": "Impact Hall",
+   "ar": "قاعة الأثر",
+   "kind": "text",
+   "hash": "555b71531ecd",
    "file": "src/routes/hall.tsx"
   },
   "routes/hall.lazy.back": {
@@ -42753,13 +42760,6 @@
    "hash": "583a4bfdf24e",
    "file": "src/routes/hall.lazy.tsx"
   },
-  "routes/hall.title": {
-   "en": "Impact Hall",
-   "ar": "قاعة الأثر",
-   "kind": "text",
-   "hash": "555b71531ecd",
-   "file": "src/routes/hall.tsx"
-  },
   "routes/how-it-works.actors.0.0": {
    "en": "Field organization",
    "ar": "الجهة الميدانية",
@@ -42850,6 +42850,13 @@
    "kind": "template",
    "params": 1,
    "hash": "ea010e1a7fb5",
+   "file": "src/routes/how-it-works.tsx"
+  },
+  "routes/how-it-works.head.title": {
+   "en": "How sponsorship works",
+   "ar": "كيف تعمل الكفالة",
+   "kind": "text",
+   "hash": "8b29dbb7f872",
    "file": "src/routes/how-it-works.tsx"
   },
   "routes/how-it-works.lead": {
@@ -43070,13 +43077,6 @@
    "hash": "dce4307a2425",
    "file": "src/routes/how-it-works.tsx"
   },
-  "routes/how-it-works.title": {
-   "en": "How sponsorship works",
-   "ar": "كيف تعمل الكفالة",
-   "kind": "text",
-   "hash": "8b29dbb7f872",
-   "file": "src/routes/how-it-works.tsx"
-  },
   "routes/how-it-works.tryIt": {
    "en": "Try the journey first",
    "ar": "جرّب الرحلة أولاً",
@@ -43266,13 +43266,6 @@
    "hash": "7262c951ba18",
    "file": "src/routes/index.tsx"
   },
-  "routes/index.description": {
-   "en": "We don't offer temporary care; we build systems that let children thrive. A file documented by a WAMY office or field partner, administrative approval, need-based monthly support whose delivery is recorded with a document, and regular impact reports.",
-   "ar": "لا نقدّم رعايةً مؤقّتة بل نبني نظم عمران: ملفٌّ يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها، واعتمادٌ إداري، وثلاثة مساراتٍ للعطاء يُسجَّل تسليمها بمستند، وتقارير أثرٍ دورية.",
-   "kind": "text",
-   "hash": "efc83c33bc07",
-   "file": "src/routes/index.tsx"
-  },
   "routes/index.dignity.0": {
    "en": "No face photo is published for a child in need unless written consent to publish has been documented.",
    "ar": "لا تُنشر صورة وجهٍ لملفٍّ في حالة الاحتياج ما لم تُوثَّق موافقة مصوّرة على النشر.",
@@ -43397,6 +43390,21 @@
    "ar": "اختر دولةً من شبكة الندوة، ثم نوع العطاء ومقداره، وشاهد الأثر يتغيّر أمامك حتى الطفل، المكان نفسه الذي على الخريطة، بمنظرٍ آخر.",
    "kind": "text",
    "hash": "cbf76e540c34",
+   "file": "src/routes/index.tsx"
+  },
+  "routes/index.head.description": {
+   "en": "We don't offer temporary care; we build systems that let children thrive. A file documented by a WAMY office or field partner, administrative approval, need-based monthly support whose delivery is recorded with a document, and regular impact reports.",
+   "ar": "لا نقدّم رعايةً مؤقّتة بل نبني نظم عمران: ملفٌّ يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها، واعتمادٌ إداري، وثلاثة مساراتٍ للعطاء يُسجَّل تسليمها بمستند، وتقارير أثرٍ دورية.",
+   "kind": "text",
+   "hash": "efc83c33bc07",
+   "file": "src/routes/index.tsx"
+  },
+  "routes/index.head.title": {
+   "en": "{0} · Carrying the orphan from the shore of loss to the shore of thriving",
+   "ar": "{0} · عبورٌ باليتيم من شطّ الفقد إلى شطّ العمران",
+   "kind": "template",
+   "params": 1,
+   "hash": "398ab2bec062",
    "file": "src/routes/index.tsx"
   },
   "routes/index.impactH": {
@@ -43765,14 +43773,6 @@
    "hash": "8d4187df7a2e",
    "file": "src/routes/index.tsx"
   },
-  "routes/index.title": {
-   "en": "{0} · Carrying the orphan from the shore of loss to the shore of thriving",
-   "ar": "{0} · عبورٌ باليتيم من شطّ الفقد إلى شطّ العمران",
-   "kind": "template",
-   "params": 1,
-   "hash": "398ab2bec062",
-   "file": "src/routes/index.tsx"
-  },
   "routes/index.tryIt": {
    "en": "Try it: no account, no charge",
    "ar": "جرّب بلا حساب ولا خصم",
@@ -44054,6 +44054,13 @@
    "hash": "156ec0159edf",
    "file": "src/routes/_authenticated/org.tsx"
   },
+  "routes/org.head.pageTitle": {
+   "en": "Field organization space",
+   "ar": "مساحة الجهة الميدانية",
+   "kind": "text",
+   "hash": "9f39294f871a",
+   "file": "src/routes/_authenticated/org.tsx"
+  },
   "routes/org.inactive": {
    "en": "Not active",
    "ar": "غير مفعّلة",
@@ -44087,13 +44094,6 @@
    "ar": "بلا مدينة",
    "kind": "text",
    "hash": "d59a431dd4d3",
-   "file": "src/routes/_authenticated/org.tsx"
-  },
-  "routes/org.pageTitle": {
-   "en": "Field organization space",
-   "ar": "مساحة الجهة الميدانية",
-   "kind": "text",
-   "hash": "9f39294f871a",
    "file": "src/routes/_authenticated/org.tsx"
   },
   "routes/org.pendingEdit": {
@@ -44251,6 +44251,13 @@
    "hash": "f25fb78513af",
    "file": "src/routes/organizations.tsx"
   },
+  "routes/organizations.head.title": {
+   "en": "WAMY's offices and field partners",
+   "ar": "مكاتب الندوة وشركاؤها الميدانيون",
+   "kind": "text",
+   "hash": "381821b907a2",
+   "file": "src/routes/organizations.tsx"
+  },
   "routes/organizations.how": {
    "en": "How sponsorship works",
    "ar": "كيف تعمل الكفالة",
@@ -44263,13 +44270,6 @@
    "ar": "كلّ ملفٍّ في المنصّة مرتبطٌ بجهةٍ ميدانية تعمل تحت مظلّة الندوة، اعتمدتها إدارة المنصّة، وهي المسؤولة عن توثيقه وتحديثه.",
    "kind": "text",
    "hash": "d014d2bb3a87",
-   "file": "src/routes/organizations.tsx"
-  },
-  "routes/organizations.title": {
-   "en": "WAMY's offices and field partners",
-   "ar": "مكاتب الندوة وشركاؤها الميدانيون",
-   "kind": "text",
-   "hash": "381821b907a2",
    "file": "src/routes/organizations.tsx"
   },
   "routes/orphans.index.active": {
@@ -44489,6 +44489,13 @@
    "hash": "ba469a59db31",
    "file": "src/routes/orphans.index.tsx"
   },
+  "routes/orphans.index.head.title": {
+   "en": "Children",
+   "ar": "دليل الأيتام",
+   "kind": "text",
+   "hash": "d765f5139550",
+   "file": "src/routes/orphans.index.tsx"
+  },
   "routes/orphans.index.inCountries.one": {
    "en": ", in {0} country.",
    "ar": "",
@@ -44685,13 +44692,6 @@
    "ar": "المرحلة الدراسية",
    "kind": "text",
    "hash": "4460d379fb71",
-   "file": "src/routes/orphans.index.tsx"
-  },
-  "routes/orphans.index.title": {
-   "en": "Children",
-   "ar": "دليل الأيتام",
-   "kind": "text",
-   "hash": "d765f5139550",
    "file": "src/routes/orphans.index.tsx"
   },
   "routes/orphans.index.tryA": {
@@ -44912,6 +44912,28 @@
    "hash": "a11fa93757ae",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
+  "routes/orphans.orphanId.head.shareTitle": {
+   "en": "A verified sponsorship file",
+   "ar": "ملفّ كفالة موثّق",
+   "kind": "text",
+   "hash": "964acf0b9d37",
+   "file": "src/routes/orphans.$orphanId.tsx"
+  },
+  "routes/orphans.orphanId.head.sponsorOf": {
+   "en": "Sponsor {0}",
+   "ar": "كفالة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "5a9ae4607615",
+   "file": "src/routes/orphans.$orphanId.tsx"
+  },
+  "routes/orphans.orphanId.head.unavailable": {
+   "en": "File unavailable",
+   "ar": "ملفّ غير متاح",
+   "kind": "text",
+   "hash": "cefdb90bbbe4",
+   "file": "src/routes/orphans.$orphanId.tsx"
+  },
   "routes/orphans.orphanId.hiddenLoc": {
    "en": "The exact location is hidden to protect the child",
    "ar": "الموقع التفصيلي محجوب حمايةً للطفل",
@@ -45113,13 +45135,6 @@
    "hash": "47a47b53a156",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
-  "routes/orphans.orphanId.shareTitle": {
-   "en": "A verified sponsorship file",
-   "ar": "ملفّ كفالة موثّق",
-   "kind": "text",
-   "hash": "964acf0b9d37",
-   "file": "src/routes/orphans.$orphanId.tsx"
-  },
   "routes/orphans.orphanId.signIn": {
    "en": "Sign in to sponsor",
    "ar": "سجّل الدخول للكفالة",
@@ -45139,14 +45154,6 @@
    "ar": "لك حساب؟ ادخل لتتابع كفالتك في «أثري»",
    "kind": "text",
    "hash": "1902017b3268",
-   "file": "src/routes/orphans.$orphanId.tsx"
-  },
-  "routes/orphans.orphanId.sponsorOf": {
-   "en": "Sponsor {0}",
-   "ar": "كفالة {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "5a9ae4607615",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
   "routes/orphans.orphanId.start": {
@@ -45178,13 +45185,6 @@
    "hash": "7e4617d04bf8",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
-  "routes/orphans.orphanId.unavailable": {
-   "en": "File unavailable",
-   "ar": "ملفّ غير متاح",
-   "kind": "text",
-   "hash": "cefdb90bbbe4",
-   "file": "src/routes/orphans.$orphanId.tsx"
-  },
   "routes/orphans.orphanId.unexpected": {
    "en": "Something unexpected went wrong",
    "ar": "حدث خطأ غير متوقع",
@@ -45213,7 +45213,7 @@
    "hash": "8bfa62105318",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
-  "routes/payment.return.title": {
+  "routes/payment.return.head.title": {
    "en": "Payment status",
    "ar": "حال الدفعة",
    "kind": "text",
@@ -45613,21 +45613,21 @@
    "hash": "8cfc1db6565e",
    "file": "src/components/account/NotificationPrefsBoard.tsx"
   },
-  "routes/sponsorships.report.pageTitle": {
+  "routes/sponsorships.report.head.pageTitle": {
    "en": "Sponsorship report",
    "ar": "تقرير الكفالة",
    "kind": "text",
    "hash": "ac9ae3bc0750",
    "file": "src/routes/_authenticated/sponsorships.$sponsorshipId.report.tsx"
   },
-  "routes/sponsorships.transfer.description": {
+  "routes/sponsorships.transfer.head.description": {
    "en": "Complete your sponsorship by bank transfer. It is activated once the administration confirms receipt.",
    "ar": "أكمل كفالتك بتحويل بنكي، وتُفعَّل فور تأكيد الإدارة استلام المبلغ.",
    "kind": "text",
    "hash": "133b13365bab",
    "file": "src/routes/_authenticated/sponsorships.$sponsorshipId.transfer.tsx"
   },
-  "routes/sponsorships.transfer.pageTitle": {
+  "routes/sponsorships.transfer.head.pageTitle": {
    "en": "Transfer instructions",
    "ar": "تعليمات التحويل",
    "kind": "text",
@@ -45811,13 +45811,6 @@
    "hash": "6660428bf8fb",
    "file": "src/routes/support.tsx"
   },
-  "routes/support.description": {
-   "en": "Choose the kind of support and where it goes: a child, a group, a region, a country, or an organization.",
-   "ar": "اختر نوع العطاء وجهته: طفلٌ بعينه، أو مجموعة، أو منطقة، أو دولة، أو مؤسسة.",
-   "kind": "text",
-   "hash": "070a7a2e4a99",
-   "file": "src/routes/support.tsx"
-  },
   "routes/support.directory": {
    "en": "children's directory",
    "ar": "دليل الأيتام",
@@ -45848,6 +45841,20 @@
    "file": "src/routes/support.tsx"
   },
   "routes/support.h1": {
+   "en": "Choose your impact",
+   "ar": "اختر أثرك",
+   "kind": "text",
+   "hash": "555091b5f6de",
+   "file": "src/routes/support.tsx"
+  },
+  "routes/support.head.description": {
+   "en": "Choose the kind of support and where it goes: a child, a group, a region, a country, or an organization.",
+   "ar": "اختر نوع العطاء وجهته: طفلٌ بعينه، أو مجموعة، أو منطقة، أو دولة، أو مؤسسة.",
+   "kind": "text",
+   "hash": "070a7a2e4a99",
+   "file": "src/routes/support.tsx"
+  },
+  "routes/support.head.section": {
    "en": "Choose your impact",
    "ar": "اختر أثرك",
    "kind": "text",
@@ -46027,13 +46034,6 @@
    "ar": "المبلغ",
    "kind": "text",
    "hash": "550cc7896881",
-   "file": "src/routes/support.tsx"
-  },
-  "routes/support.section": {
-   "en": "Choose your impact",
-   "ar": "اختر أثرك",
-   "kind": "text",
-   "hash": "555091b5f6de",
    "file": "src/routes/support.tsx"
   },
   "routes/support.signIn": {
@@ -46848,13 +46848,6 @@
    "hash": "b7e982fa8c70",
    "file": "src/routes/traits.tsx"
   },
-  "routes/traits.description": {
-   "en": "The traits built during the qualification journey, grouped by dimension, and what is observed for each trait.",
-   "ar": "السمات التي تُبنى في رحلة التأهيل، مقسّمةً على أبعادها، وما يُلاحَظ في كل سمة.",
-   "kind": "text",
-   "hash": "dfec5abe6c18",
-   "file": "src/routes/traits.tsx"
-  },
   "routes/traits.empty": {
    "en": "The model is imported from the operating platform and will appear here once it is connected.",
    "ar": "يُستورد النموذج من منصّة التشغيل، وسيظهر هنا فور ربطها.",
@@ -46862,18 +46855,25 @@
    "hash": "48e9007b0d84",
    "file": "src/routes/traits.tsx"
   },
+  "routes/traits.head.description": {
+   "en": "The traits built during the qualification journey, grouped by dimension, and what is observed for each trait.",
+   "ar": "السمات التي تُبنى في رحلة التأهيل، مقسّمةً على أبعادها، وما يُلاحَظ في كل سمة.",
+   "kind": "text",
+   "hash": "dfec5abe6c18",
+   "file": "src/routes/traits.tsx"
+  },
+  "routes/traits.head.title": {
+   "en": "Trait model",
+   "ar": "نموذج السمات",
+   "kind": "text",
+   "hash": "107dab55b891",
+   "file": "src/routes/traits.tsx"
+  },
   "routes/traits.lead": {
    "en": "What is built in the child during the qualification journey. Each dimension has its traits, and each trait has elements the supervisor observes and measures before and after the journey. This is the curriculum; an individual child's scores are seen only by those the administration authorizes.",
    "ar": "ما يُبنى في الطفل خلال رحلة التأهيل. لكل بُعدٍ سماته، ولكل سمةٍ عناصر يلاحظها المشرف ويقيسها قبل الرحلة وبعدها. هذا هو المنهج؛ أمّا درجات طفلٍ بعينه فلا يراها إلا من أذنت له الإدارة.",
    "kind": "text",
    "hash": "a8fa63489901",
-   "file": "src/routes/traits.tsx"
-  },
-  "routes/traits.title": {
-   "en": "Trait model",
-   "ar": "نموذج السمات",
-   "kind": "text",
-   "hash": "107dab55b891",
    "file": "src/routes/traits.tsx"
   },
   "routes/traits.traits.one": {
@@ -47262,7 +47262,7 @@
    "hash": "bc82b9c533fc",
    "file": "src/components/translate/TranslateBoard.tsx"
   },
-  "routes/try.account.pageTitle": {
+  "routes/try.account.head.pageTitle": {
    "en": "My account: interactive demo",
    "ar": "حسابي: عرض تفاعلي",
    "kind": "text",
@@ -47507,7 +47507,7 @@
    "hash": "8dc117307266",
    "file": "src/routes/try.admin.lazy.tsx"
   },
-  "routes/try.admin.title.title": {
+  "routes/try.admin.title.head.title": {
    "en": "Administration: interactive demo",
    "ar": "الإدارة: عرض تفاعلي",
    "kind": "text",
@@ -47570,7 +47570,7 @@
    "hash": "4387163a1d55",
    "file": "src/routes/try.admin.lazy.tsx"
   },
-  "routes/try.ask.pageTitle": {
+  "routes/try.ask.head.pageTitle": {
    "en": "Supporter assistant: interactive demo",
    "ar": "مساعد الداعمين: عرض تفاعلي",
    "kind": "text",
@@ -47735,6 +47735,14 @@
    "hash": "0a1d736ad83d",
    "file": "src/routes/try.$childId.tsx"
   },
+  "routes/try.childId.head.pageTitle": {
+   "en": "{0} · Try the platform",
+   "ar": "{0} · جرّب المنصّة",
+   "kind": "template",
+   "params": 1,
+   "hash": "107204820935",
+   "file": "src/routes/try.$childId.tsx"
+  },
   "routes/try.childId.impactCompletes": {
    "en": "You complete {0}'s monthly need",
    "ar": "أنت من يُكمل حاجة {0} الشهرية",
@@ -47787,14 +47795,6 @@
    "ar": "مرّة واحدة",
    "kind": "text",
    "hash": "242fa6d0eb16",
-   "file": "src/routes/try.$childId.tsx"
-  },
-  "routes/try.childId.pageTitle": {
-   "en": "{0} · Try the platform",
-   "ar": "{0} · جرّب المنصّة",
-   "kind": "template",
-   "params": 1,
-   "hash": "107204820935",
    "file": "src/routes/try.$childId.tsx"
   },
   "routes/try.childId.raisesTo": {
@@ -47869,7 +47869,7 @@
    "hash": "a7a6ed45c68f",
    "file": "src/routes/try.country.lazy.tsx"
   },
-  "routes/try.country.title.title": {
+  "routes/try.country.title.head.title": {
    "en": "Country team: interactive demo",
    "ar": "فريق الدولة: عرض تفاعلي",
    "kind": "text",
@@ -48143,7 +48143,7 @@
    "hash": "8ed7dcf09d0a",
    "file": "src/routes/try.cycle.lazy.tsx"
   },
-  "routes/try.cycle.title.title": {
+  "routes/try.cycle.title.head.title": {
    "en": "The full cycle",
    "ar": "الدورة الكاملة",
    "kind": "text",
@@ -48404,7 +48404,7 @@
    "hash": "bcfb8f5562db",
    "file": "src/routes/try.decider.lazy.tsx"
   },
-  "routes/try.decider.title.title": {
+  "routes/try.decider.title.head.title": {
    "en": "Decision-maker: interactive demo",
    "ar": "صاحب القرار: عرض تفاعلي",
    "kind": "text",
@@ -48476,25 +48476,18 @@
    "hash": "b056bc05a216",
    "file": "src/routes/try.decider.lazy.tsx"
   },
-  "routes/try.description": {
-   "en": "The complete sponsorship journey with sample data. No account, and nothing is charged.",
-   "ar": "تجربةٌ كاملة لرحلة الكفالة ببياناتٍ نموذجية، دون حسابٍ ودون أي خصم.",
+  "routes/try.donor.head.pageTitle": {
+   "en": "Donor entity: interactive demo",
+   "ar": "الجهة المانحة: عرض تفاعلي",
    "kind": "text",
-   "hash": "83f63327d587",
-   "file": "src/routes/try.tsx"
+   "hash": "f300ddf38eee",
+   "file": "src/routes/try.donor.$entityId.tsx"
   },
   "routes/try.donor.lead": {
    "en": "A sample entity giving in its own name: its pledge totals by currency, how they spread across targets, and what was delivered, with sample documents.",
    "ar": "جهةٌ نموذجية تدعم باسمها: مجاميع تعهّداتها بعملاتها، وتوزيعها على الأهداف، وما سُلّم منها بمستندٍ نموذجي.",
    "kind": "text",
    "hash": "cea0fdd0f2f1",
-   "file": "src/routes/try.donor.$entityId.tsx"
-  },
-  "routes/try.donor.pageTitle": {
-   "en": "Donor entity: interactive demo",
-   "ar": "الجهة المانحة: عرض تفاعلي",
-   "kind": "text",
-   "hash": "f300ddf38eee",
    "file": "src/routes/try.donor.$entityId.tsx"
   },
   "routes/try.donor.real": {
@@ -48504,7 +48497,7 @@
    "hash": "42519b4a49af",
    "file": "src/routes/try.donor.$entityId.tsx"
   },
-  "routes/try.donor.report.pageTitle": {
+  "routes/try.donor.report.head.pageTitle": {
    "en": "Impact report: interactive demo",
    "ar": "تقرير الأثر: عرض تفاعلي",
    "kind": "text",
@@ -48546,7 +48539,7 @@
    "hash": "987ff26e7296",
    "file": "src/routes/try.donor.$entityId.tsx"
   },
-  "routes/try.guardian.pageTitle": {
+  "routes/try.guardian.head.pageTitle": {
    "en": "Guardian space: interactive demo",
    "ar": "مساحة ولي الأمر: عرض تفاعلي",
    "kind": "text",
@@ -48580,6 +48573,20 @@
    "kind": "text",
    "hash": "60c4791bbe9e",
    "file": "src/routes/try.guardian.tsx"
+  },
+  "routes/try.head.description": {
+   "en": "The complete sponsorship journey with sample data. No account, and nothing is charged.",
+   "ar": "تجربةٌ كاملة لرحلة الكفالة ببياناتٍ نموذجية، دون حسابٍ ودون أي خصم.",
+   "kind": "text",
+   "hash": "83f63327d587",
+   "file": "src/routes/try.tsx"
+  },
+  "routes/try.head.section": {
+   "en": "Try the platform",
+   "ar": "جرّب المنصّة",
+   "kind": "text",
+   "hash": "8b2850eaf906",
+   "file": "src/routes/try.tsx"
   },
   "routes/try.impact.celebrateDedication": {
    "en": "Ongoing charity on behalf of {0}. May God accept it.",
@@ -48654,7 +48661,7 @@
    "hash": "39669709e58f",
    "file": "src/routes/try.impact.tsx"
   },
-  "routes/try.impact.pageTitle": {
+  "routes/try.impact.head.pageTitle": {
    "en": "My impact · Try the platform",
    "ar": "أثري · جرّب المنصّة",
    "kind": "text",
@@ -48906,7 +48913,7 @@
    "hash": "7ca1e6b5247f",
    "file": "src/routes/try.index.tsx"
   },
-  "routes/try.journey.title.title": {
+  "routes/try.journey.title.head.title": {
    "en": "The trust story, step by step",
    "ar": "قصّة الثقة خطوةً خطوة",
    "kind": "text",
@@ -49170,7 +49177,7 @@
    "hash": "3858fa2d4e65",
    "file": "src/routes/try.office.lazy.tsx"
   },
-  "routes/try.office.title.title": {
+  "routes/try.office.title.head.title": {
    "en": "Field office: interactive demo",
    "ar": "المكتب الميداني: عرض تفاعلي",
    "kind": "text",
@@ -49212,18 +49219,18 @@
    "hash": "61b85a37184e",
    "file": "src/routes/try.org.tsx"
   },
+  "routes/try.org.head.pageTitle": {
+   "en": "Field organization: interactive demo",
+   "ar": "الجهة الميدانية: عرض تفاعلي",
+   "kind": "text",
+   "hash": "e73a9e32399b",
+   "file": "src/routes/try.org.tsx"
+  },
   "routes/try.org.lead": {
    "en": "What waits for the organization: sponsor messages it reviews before they reach a child, and capability and in-kind giving directed to it.",
    "ar": "ما ينتظر الجهة: رسائل كفلاء تراجعها قبل أن تصل الطفل، وتبرّعات التأهيل والعيني الموجّهة إليها.",
    "kind": "text",
    "hash": "815c87a6b43d",
-   "file": "src/routes/try.org.tsx"
-  },
-  "routes/try.org.pageTitle": {
-   "en": "Field organization: interactive demo",
-   "ar": "الجهة الميدانية: عرض تفاعلي",
-   "kind": "text",
-   "hash": "e73a9e32399b",
    "file": "src/routes/try.org.tsx"
   },
   "routes/try.org.real": {
@@ -49324,6 +49331,13 @@
    "hash": "c5326bac512f",
    "file": "src/routes/try.pay.tsx"
   },
+  "routes/try.pay.head.pageTitle": {
+   "en": "Your gift summary · Try the platform",
+   "ar": "ملخّص عطائك · جرّب المنصّة",
+   "kind": "text",
+   "hash": "6d0d2c9bd139",
+   "file": "src/routes/try.pay.tsx"
+  },
   "routes/try.pay.monthly": {
    "en": "Monthly",
    "ar": "شهرياً",
@@ -49359,13 +49373,6 @@
    "hash": "6f70155ed7fa",
    "file": "src/routes/try.pay.tsx"
   },
-  "routes/try.pay.pageTitle": {
-   "en": "Your gift summary · Try the platform",
-   "ar": "ملخّص عطائك · جرّب المنصّة",
-   "kind": "text",
-   "hash": "6d0d2c9bd139",
-   "file": "src/routes/try.pay.tsx"
-  },
   "routes/try.pay.pay": {
    "en": "Pay {0} (simulated)",
    "ar": "ادفع {0} (محاكاة)",
@@ -49388,7 +49395,7 @@
    "hash": "e6b845ebcfba",
    "file": "src/routes/try.pay.tsx"
   },
-  "routes/try.pay.return.pageTitle": {
+  "routes/try.pay.return.head.pageTitle": {
    "en": "Payment status · Try the platform",
    "ar": "حال الدفعة · جرّب المنصّة",
    "kind": "text",
@@ -49430,14 +49437,7 @@
    "hash": "ca029db4e2cf",
    "file": "src/routes/try.pay.tsx"
   },
-  "routes/try.section": {
-   "en": "Try the platform",
-   "ar": "جرّب المنصّة",
-   "kind": "text",
-   "hash": "8b2850eaf906",
-   "file": "src/routes/try.tsx"
-  },
-  "routes/try.settings.notifications.pageTitle": {
+  "routes/try.settings.notifications.head.pageTitle": {
    "en": "Notification preferences: interactive demo",
    "ar": "تفضيلات الإشعارات: عرض تفاعلي",
    "kind": "text",
@@ -49472,6 +49472,13 @@
    "hash": "f18452bb7854",
    "file": "src/routes/try.settings.notifications.tsx"
   },
+  "routes/try.sponsorships.child.head.pageTitle": {
+   "en": "My sponsorship · Try the platform",
+   "ar": "كفالتي · جرّب المنصّة",
+   "kind": "text",
+   "hash": "d54b219c86ca",
+   "file": "src/routes/try.sponsorships.$sponsorshipId.index.tsx"
+  },
   "routes/try.sponsorships.child.lead": {
    "en": "This is how a sponsor sees their child: each month with its steps, invoice and receipt, the reports, and the qualification steps. Everything here is sample data, simulated in your browser.",
    "ar": "هكذا يرى الكافل طفله: كلّ شهرٍ بمحطّاته وفاتورته وإيصاله، والتقارير، ومحطّات التأهيل. كلّ ما هنا نموذجيٌّ ومحاكى في متصفّحك.",
@@ -49479,25 +49486,18 @@
    "hash": "a24b7aae7df0",
    "file": "src/routes/try.sponsorships.$sponsorshipId.index.tsx"
   },
-  "routes/try.sponsorships.child.pageTitle": {
-   "en": "My sponsorship · Try the platform",
-   "ar": "كفالتي · جرّب المنصّة",
+  "routes/try.sponsorships.manage.head.pageTitle": {
+   "en": "Manage sponsorship · Try the platform",
+   "ar": "إدارة الكفالة · جرّب المنصّة",
    "kind": "text",
-   "hash": "d54b219c86ca",
-   "file": "src/routes/try.sponsorships.$sponsorshipId.index.tsx"
+   "hash": "3438a30ef446",
+   "file": "src/routes/try.sponsorships.$sponsorshipId.manage.tsx"
   },
   "routes/try.sponsorships.manage.lead": {
    "en": "Pause, resume, a new amount, or end it, with a clear confirmation for each step. In the trial, all of it is simulated in your browser only.",
    "ar": "إيقافٌ مؤقّت، أو استئناف، أو مبلغٌ جديد، أو إنهاء، بتأكيدٍ واضحٍ لكلّ خطوة. في التجربة يُحاكى كلّ ذلك في متصفّحك وحده.",
    "kind": "text",
    "hash": "18190fd707d9",
-   "file": "src/routes/try.sponsorships.$sponsorshipId.manage.tsx"
-  },
-  "routes/try.sponsorships.manage.pageTitle": {
-   "en": "Manage sponsorship · Try the platform",
-   "ar": "إدارة الكفالة · جرّب المنصّة",
-   "kind": "text",
-   "hash": "3438a30ef446",
    "file": "src/routes/try.sponsorships.$sponsorshipId.manage.tsx"
   },
   "routes/try.sponsorships.manage.title": {
@@ -49507,25 +49507,25 @@
    "hash": "bb4a7e763040",
    "file": "src/routes/try.sponsorships.$sponsorshipId.manage.tsx"
   },
-  "routes/try.sponsorships.report.pageTitle": {
+  "routes/try.sponsorships.report.head.pageTitle": {
    "en": "Sponsorship report · Try the platform",
    "ar": "تقرير الكفالة · جرّب المنصّة",
    "kind": "text",
    "hash": "1e56853f40e5",
    "file": "src/routes/try.sponsorships.$sponsorshipId.report.tsx"
   },
+  "routes/try.sponsorships.transfer.head.pageTitle": {
+   "en": "Transfer instructions · Try the platform",
+   "ar": "تعليمات التحويل · جرّب المنصّة",
+   "kind": "text",
+   "hash": "38f58238b50b",
+   "file": "src/routes/try.sponsorships.$sponsorshipId.transfer.tsx"
+  },
   "routes/try.sponsorships.transfer.lead": {
    "en": "This is how a sponsor sees the bank transfer steps when payment is manual. Everything here is simulated.",
    "ar": "هكذا يرى الكافل خطوات التحويل البنكي حين يكون الدفع يدوياً. كلّها هنا محاكاة.",
    "kind": "text",
    "hash": "176d9bc3c8a9",
-   "file": "src/routes/try.sponsorships.$sponsorshipId.transfer.tsx"
-  },
-  "routes/try.sponsorships.transfer.pageTitle": {
-   "en": "Transfer instructions · Try the platform",
-   "ar": "تعليمات التحويل · جرّب المنصّة",
-   "kind": "text",
-   "hash": "38f58238b50b",
    "file": "src/routes/try.sponsorships.$sponsorshipId.transfer.tsx"
   },
   "routes/try.sponsorships.transfer.title": {
@@ -49542,7 +49542,7 @@
    "hash": "299e9135a085",
    "file": "src/routes/try.statements.$year.tsx"
   },
-  "routes/try.statements.title": {
+  "routes/try.statements.head.title": {
    "en": "Record of donations · Try the platform",
    "ar": "سجلّ التبرّعات · جرّب المنصّة",
    "kind": "text",
@@ -49737,21 +49737,21 @@
    "hash": "d24586b42771",
    "file": "src/routes/try.supervisor.lazy.tsx"
   },
-  "routes/try.supervisor.title.title": {
+  "routes/try.supervisor.title.head.title": {
    "en": "Field supervisor: interactive demo",
    "ar": "المشرف الميداني: عرض تفاعلي",
    "kind": "text",
    "hash": "58d0423b064f",
    "file": "src/routes/try.supervisor.tsx"
   },
-  "routes/try.support.pageTitle": {
+  "routes/try.support.head.pageTitle": {
    "en": "Support from the map · Try the platform",
    "ar": "ادعم من الخريطة · جرّب المنصّة",
    "kind": "text",
    "hash": "d9dc19086573",
    "file": "src/routes/try.support.tsx"
   },
-  "routes/try.translate.pageTitle": {
+  "routes/try.translate.head.pageTitle": {
    "en": "Translation review: interactive demo",
    "ar": "مراجعة الترجمة: عرض تفاعلي",
    "kind": "text",
@@ -49793,6 +49793,13 @@
    "hash": "774ea5f16582",
    "file": "src/routes/try.workspaces.tsx"
   },
+  "routes/try.workspaces.head.pageTitle": {
+   "en": "My workspaces: interactive demo",
+   "ar": "بواباتي: عرض تفاعلي",
+   "kind": "text",
+   "hash": "f3b1af36e535",
+   "file": "src/routes/try.workspaces.tsx"
+  },
   "routes/try.workspaces.lead": {
    "en": "A sample account holding several roles, each with its card, status and next step. Open any door to see its screen with sample data.",
    "ar": "حسابٌ نموذجي يحمل أدواراً عدّة، كلّ دورٍ ببطاقته وحاله وخطوته التالية. افتح أيّ بابٍ لترى شاشته ببياناتٍ نموذجية.",
@@ -49805,13 +49812,6 @@
    "ar": "تفضيلات الإشعارات",
    "kind": "text",
    "hash": "8cfc1db6565e",
-   "file": "src/routes/try.workspaces.tsx"
-  },
-  "routes/try.workspaces.pageTitle": {
-   "en": "My workspaces: interactive demo",
-   "ar": "بواباتي: عرض تفاعلي",
-   "kind": "text",
-   "hash": "f3b1af36e535",
    "file": "src/routes/try.workspaces.tsx"
   },
   "routes/try.workspaces.real": {
@@ -49870,14 +49870,6 @@
    "hash": "ea6ccdbe9a43",
    "file": "src/routes/unsubscribe.tsx"
   },
-  "routes/unsubscribe.description": {
-   "en": "Stop email from {0}.",
-   "ar": "إيقاف رسائل البريد من {0}.",
-   "kind": "template",
-   "params": 1,
-   "hash": "dd7520504410",
-   "file": "src/routes/unsubscribe.tsx"
-  },
   "routes/unsubscribe.doneH": {
    "en": "Email stopped",
    "ar": "أُوقف البريد",
@@ -49912,6 +49904,21 @@
    "ar": "حدث خطأ غير متوقّع. حاول مرّة أخرى بعد قليل.",
    "kind": "text",
    "hash": "ff06fa37b79f",
+   "file": "src/routes/unsubscribe.tsx"
+  },
+  "routes/unsubscribe.head.description": {
+   "en": "Stop email from {0}.",
+   "ar": "إيقاف رسائل البريد من {0}.",
+   "kind": "template",
+   "params": 1,
+   "hash": "dd7520504410",
+   "file": "src/routes/unsubscribe.tsx"
+  },
+  "routes/unsubscribe.head.title": {
+   "en": "Unsubscribe",
+   "ar": "إلغاء الاشتراك",
+   "kind": "text",
+   "hash": "925fe3f3145e",
    "file": "src/routes/unsubscribe.tsx"
   },
   "routes/unsubscribe.home": {
@@ -49955,13 +49962,6 @@
    "ar": "تسجيل الدخول",
    "kind": "text",
    "hash": "807695b36c98",
-   "file": "src/routes/unsubscribe.tsx"
-  },
-  "routes/unsubscribe.title": {
-   "en": "Unsubscribe",
-   "ar": "إلغاء الاشتراك",
-   "kind": "text",
-   "hash": "925fe3f3145e",
    "file": "src/routes/unsubscribe.tsx"
   },
   "routes/unsubscribe.working": {
@@ -50048,18 +50048,25 @@
    "hash": "fe12695c0817",
    "file": "src/routes/vision.cycle.tsx"
   },
+  "routes/vision.cycle.head.lead": {
+   "en": "One donation passes through all three layers: it reaches the group, its impact returns from around the orphan, the number moves, and the decision returns to the field.",
+   "ar": "عطاءٌ واحد يمرّ بالطبقات الثلاث: يصل إلى المجموعة، ويعود أثرُه من حول اليتيم، ثم يتحرّك الرقم ويعود القرار إلى الميدان.",
+   "kind": "text",
+   "hash": "8102647234de",
+   "file": "src/routes/vision.cycle.tsx"
+  },
+  "routes/vision.cycle.head.title": {
+   "en": "The orphan at the heart of the system",
+   "ar": "اليتيم في قلب المنظومة",
+   "kind": "text",
+   "hash": "8a56f3e97461",
+   "file": "src/routes/vision.cycle.tsx"
+  },
   "routes/vision.cycle.label": {
    "en": "What we aim for",
    "ar": "ما نسعى إليه",
    "kind": "text",
    "hash": "5339aaec018c",
-   "file": "src/routes/vision.cycle.tsx"
-  },
-  "routes/vision.cycle.lead": {
-   "en": "One donation passes through all three layers: it reaches the group, its impact returns from around the orphan, the number moves, and the decision returns to the field.",
-   "ar": "عطاءٌ واحد يمرّ بالطبقات الثلاث: يصل إلى المجموعة، ويعود أثرُه من حول اليتيم، ثم يتحرّك الرقم ويعود القرار إلى الميدان.",
-   "kind": "text",
-   "hash": "8102647234de",
    "file": "src/routes/vision.cycle.tsx"
   },
   "routes/vision.cycle.legendDecision": {
@@ -50218,13 +50225,6 @@
    "hash": "843491cd63b4",
    "file": "src/routes/vision.cycle.tsx"
   },
-  "routes/vision.cycle.title": {
-   "en": "The orphan at the heart of the system",
-   "ar": "اليتيم في قلب المنظومة",
-   "kind": "text",
-   "hash": "8a56f3e97461",
-   "file": "src/routes/vision.cycle.tsx"
-  },
   "routes/vision.cycle.toTirana": {
    "en": "Support for the Tirana group",
    "ar": "دعمٌ لمجموعة تيرانا",
@@ -50348,6 +50348,20 @@
    "hash": "17f6ececf873",
    "file": "src/routes/vision.decision.tsx"
   },
+  "routes/vision.decision.head.lead": {
+   "en": "WAMY's board: where we stand and where the next support should go. Aggregates only; no names, no files.",
+   "ar": "لوحة الندوة: أين نحن، وإلى أين يذهب الدعم القادم. ترى الأرقام المجمّعة وحدها، لا اسم ولا ملفّ.",
+   "kind": "text",
+   "hash": "4e12f5034a3d",
+   "file": "src/routes/vision.decision.tsx"
+  },
+  "routes/vision.decision.head.title": {
+   "en": "Vision and directions",
+   "ar": "الرؤية والتوجهات",
+   "kind": "text",
+   "hash": "b23d5d3a8f26",
+   "file": "src/routes/vision.decision.tsx"
+  },
   "routes/vision.decision.investH": {
    "en": "Where to invest",
    "ar": "أين نستثمر",
@@ -50367,13 +50381,6 @@
    "ar": "الطبقة الثالثة · القرار",
    "kind": "text",
    "hash": "855e8752a938",
-   "file": "src/routes/vision.decision.tsx"
-  },
-  "routes/vision.decision.lead": {
-   "en": "WAMY's board: where we stand and where the next support should go. Aggregates only; no names, no files.",
-   "ar": "لوحة الندوة: أين نحن، وإلى أين يذهب الدعم القادم. ترى الأرقام المجمّعة وحدها، لا اسم ولا ملفّ.",
-   "kind": "text",
-   "hash": "4e12f5034a3d",
    "file": "src/routes/vision.decision.tsx"
   },
   "routes/vision.decision.liveDonors": {
@@ -50686,13 +50693,6 @@
    "hash": "126c57d7a142",
    "file": "src/routes/vision.decision.tsx"
   },
-  "routes/vision.decision.title": {
-   "en": "Vision and directions",
-   "ar": "الرؤية والتوجهات",
-   "kind": "text",
-   "hash": "b23d5d3a8f26",
-   "file": "src/routes/vision.decision.tsx"
-  },
   "routes/vision.decision.toOps": {
    "en": "Operations",
    "ar": "التشغيل",
@@ -50850,6 +50850,20 @@
    "hash": "b10497981276",
    "file": "src/routes/vision.impact.tsx"
   },
+  "routes/vision.impact.head.lead": {
+   "en": "Impact at three scales: a child who rose a level, a group that completed qualification, and a country where qualification advances, all from measurement before and after the journey.",
+   "ar": "الأثر بثلاث درجات: طفلٌ ارتفع مستواه، ومجموعةٌ أتمّت تأهيلها، ودولةٌ يتقدّم فيها التأهيل، كلّه من القياس قبل الرحلة وبعدها.",
+   "kind": "text",
+   "hash": "f64b3c7deab6",
+   "file": "src/routes/vision.impact.tsx"
+  },
+  "routes/vision.impact.head.title": {
+   "en": "What actually changed",
+   "ar": "ما الذي تغيّر فعلاً",
+   "kind": "text",
+   "hash": "a5eeb55cf0d4",
+   "file": "src/routes/vision.impact.tsx"
+  },
   "routes/vision.impact.kidsH": {
    "en": "Stories of rising levels",
    "ar": "قصص ارتفاع المستوى",
@@ -50876,13 +50890,6 @@
    "ar": "الأثر",
    "kind": "text",
    "hash": "820b53e7f292",
-   "file": "src/routes/vision.impact.tsx"
-  },
-  "routes/vision.impact.lead": {
-   "en": "Impact at three scales: a child who rose a level, a group that completed qualification, and a country where qualification advances, all from measurement before and after the journey.",
-   "ar": "الأثر بثلاث درجات: طفلٌ ارتفع مستواه، ومجموعةٌ أتمّت تأهيلها، ودولةٌ يتقدّم فيها التأهيل، كلّه من القياس قبل الرحلة وبعدها.",
-   "kind": "text",
-   "hash": "f64b3c7deab6",
    "file": "src/routes/vision.impact.tsx"
   },
   "routes/vision.impact.level.capable": {
@@ -50957,13 +50964,6 @@
    "hash": "e64f37a0cb96",
    "file": "src/routes/vision.impact.tsx"
   },
-  "routes/vision.impact.title": {
-   "en": "What actually changed",
-   "ar": "ما الذي تغيّر فعلاً",
-   "kind": "text",
-   "hash": "a5eeb55cf0d4",
-   "file": "src/routes/vision.impact.tsx"
-  },
   "routes/vision.impact.traitsH": {
    "en": "The six traits",
    "ar": "السمات الستّ",
@@ -51006,11 +51006,18 @@
    "hash": "cc976df8ce6c",
    "file": "src/routes/vision.index.tsx"
   },
-  "routes/vision.index.lead": {
+  "routes/vision.index.head.lead": {
    "en": "A vision in three layers, the first live today: operations where the orphan is built, support where the supporter chooses an impact, and decision where the whole system is seen.",
    "ar": "رؤيةٌ من ثلاث طبقات، أولاها تعمل اليوم: التشغيل حيث يُبنى اليتيم، والدعم حيث يختار الداعم أثره، والقرار حيث تُرى المنظومة كلّها.",
    "kind": "text",
    "hash": "4ac0d9202efd",
+   "file": "src/routes/vision.index.tsx"
+  },
+  "routes/vision.index.head.title": {
+   "en": "The Vision and Directions platform",
+   "ar": "منصّة الرؤية والتوجهات",
+   "kind": "text",
+   "hash": "50d6a52bf585",
    "file": "src/routes/vision.index.tsx"
   },
   "routes/vision.index.liveH": {
@@ -51074,13 +51081,6 @@
    "ar": "رعايةٌ تبني الأهليّة",
    "kind": "text",
    "hash": "ab220f762748",
-   "file": "src/routes/vision.index.tsx"
-  },
-  "routes/vision.index.title": {
-   "en": "The Vision and Directions platform",
-   "ar": "منصّة الرؤية والتوجهات",
-   "kind": "text",
-   "hash": "50d6a52bf585",
    "file": "src/routes/vision.index.tsx"
   },
   "routes/vision.index.watch": {
@@ -51151,6 +51151,20 @@
    "ar": "رسوم البوابة",
    "kind": "text",
    "hash": "fec565739686",
+   "file": "src/routes/vision.journey.tsx"
+  },
+  "routes/vision.journey.head.lead": {
+   "en": "Pick a support track and watch its whole journey: payment and ledger, field operations, its effect on the six traits, then its place in the decision-maker's big picture; on your browser's own data.",
+   "ar": "اختر اتجاه الدعم وشاهد رحلته كاملة: الدفع والقيد، ثم التشغيل في الميدان، ثم أثره في السمات الستّ، ثم موقعه في الصورة الكلية لصاحب القرار، على بيانات متصفّحك نفسها.",
+   "kind": "text",
+   "hash": "87abcb318b2b",
+   "file": "src/routes/vision.journey.tsx"
+  },
+  "routes/vision.journey.head.title": {
+   "en": "From your support to the big picture",
+   "ar": "من دعمك إلى الصورة الكلية",
+   "kind": "text",
+   "hash": "4d19b3e77f51",
    "file": "src/routes/vision.journey.tsx"
   },
   "routes/vision.journey.invoice": {
@@ -51237,13 +51251,6 @@
    "ar": "الرحلة الكاملة",
    "kind": "text",
    "hash": "6f2d3f2fd51b",
-   "file": "src/routes/vision.journey.tsx"
-  },
-  "routes/vision.journey.lead": {
-   "en": "Pick a support track and watch its whole journey: payment and ledger, field operations, its effect on the six traits, then its place in the decision-maker's big picture; on your browser's own data.",
-   "ar": "اختر اتجاه الدعم وشاهد رحلته كاملة: الدفع والقيد، ثم التشغيل في الميدان، ثم أثره في السمات الستّ، ثم موقعه في الصورة الكلية لصاحب القرار، على بيانات متصفّحك نفسها.",
-   "kind": "text",
-   "hash": "87abcb318b2b",
    "file": "src/routes/vision.journey.tsx"
   },
   "routes/vision.journey.measure": {
@@ -51428,13 +51435,6 @@
    "ar": "نيّة الدعم",
    "kind": "text",
    "hash": "127e4848b0c3",
-   "file": "src/routes/vision.journey.tsx"
-  },
-  "routes/vision.journey.title": {
-   "en": "From your support to the big picture",
-   "ar": "من دعمك إلى الصورة الكلية",
-   "kind": "text",
-   "hash": "4d19b3e77f51",
    "file": "src/routes/vision.journey.tsx"
   },
   "routes/vision.journey.to": {
@@ -51643,6 +51643,20 @@
    "hash": "694eb838f309",
    "file": "src/routes/vision.me.tsx"
   },
+  "routes/vision.me.head.lead": {
+   "en": "A complete sandbox with no account: pick a role and its interface opens; everything you do is kept in your browser.",
+   "ar": "بيئةٌ تجريبية كاملة بلا حساب: اختر دورك فتُفتح لك واجهته، ويُحفظ كلّ ما تفعله في متصفّحك.",
+   "kind": "text",
+   "hash": "932b017994d9",
+   "file": "src/routes/vision.me.tsx"
+  },
+  "routes/vision.me.head.title": {
+   "en": "Enter by role",
+   "ar": "ادخل بدورك",
+   "kind": "text",
+   "hash": "7404da91485b",
+   "file": "src/routes/vision.me.tsx"
+  },
   "routes/vision.me.hello": {
    "en": "Welcome, {0}",
    "ar": "أهلاً، {0}",
@@ -51663,13 +51677,6 @@
    "ar": "الدخول التجريبي",
    "kind": "text",
    "hash": "1f49c5ff6b17",
-   "file": "src/routes/vision.me.tsx"
-  },
-  "routes/vision.me.lead": {
-   "en": "A complete sandbox with no account: pick a role and its interface opens; everything you do is kept in your browser.",
-   "ar": "بيئةٌ تجريبية كاملة بلا حساب: اختر دورك فتُفتح لك واجهته، ويُحفظ كلّ ما تفعله في متصفّحك.",
-   "kind": "text",
-   "hash": "932b017994d9",
    "file": "src/routes/vision.me.tsx"
   },
   "routes/vision.me.measure": {
@@ -51994,13 +52001,6 @@
    "hash": "7d69068847d9",
    "file": "src/routes/vision.me.tsx"
   },
-  "routes/vision.me.title": {
-   "en": "Enter by role",
-   "ar": "ادخل بدورك",
-   "kind": "text",
-   "hash": "7404da91485b",
-   "file": "src/routes/vision.me.tsx"
-  },
   "routes/vision.me.trait": {
    "en": "Maturity trait",
    "ar": "سمة الرشد",
@@ -52071,6 +52071,20 @@
    "hash": "c6800e45dab3",
    "file": "src/routes/vision.network.tsx"
   },
+  "routes/vision.network.head.lead": {
+   "en": "Every country with a WAMY office or documented field activity gets a sample board, which stays a sample until its operations platform is actually connected, when its real figures appear.",
+   "ar": "كلّ دولةٍ فيها مكتبٌ للندوة أو نشاطٌ ميدانيّ موثّق بلوحةٍ نموذجية، وتبقى نموذجية حتى تتّصل منصّة تشغيلها فعلاً، فتظهر أرقامها الحقيقية.",
+   "kind": "text",
+   "hash": "df6e3941969b",
+   "file": "src/routes/vision.network.tsx"
+  },
+  "routes/vision.network.head.title": {
+   "en": "WAMY offices and activity",
+   "ar": "مكاتب الندوة ونشاطها",
+   "kind": "text",
+   "hash": "586d24c7fba1",
+   "file": "src/routes/vision.network.tsx"
+  },
   "routes/vision.network.hq": {
    "en": "Headquarters",
    "ar": "المقرّ الرئيسي",
@@ -52090,13 +52104,6 @@
    "ar": "شبكة الندوة",
    "kind": "text",
    "hash": "a6e0350355f1",
-   "file": "src/routes/vision.network.tsx"
-  },
-  "routes/vision.network.lead": {
-   "en": "Every country with a WAMY office or documented field activity gets a sample board, which stays a sample until its operations platform is actually connected, when its real figures appear.",
-   "ar": "كلّ دولةٍ فيها مكتبٌ للندوة أو نشاطٌ ميدانيّ موثّق بلوحةٍ نموذجية، وتبقى نموذجية حتى تتّصل منصّة تشغيلها فعلاً، فتظهر أرقامها الحقيقية.",
-   "kind": "text",
-   "hash": "df6e3941969b",
    "file": "src/routes/vision.network.tsx"
   },
   "routes/vision.network.live": {
@@ -52210,13 +52217,6 @@
    "kind": "template",
    "params": 1,
    "hash": "ec940984768c",
-   "file": "src/routes/vision.network.tsx"
-  },
-  "routes/vision.network.title": {
-   "en": "WAMY offices and activity",
-   "ar": "مكاتب الندوة ونشاطها",
-   "kind": "text",
-   "hash": "586d24c7fba1",
    "file": "src/routes/vision.network.tsx"
   },
   "routes/vision.network.virtual": {
@@ -52374,6 +52374,20 @@
    "hash": "897853243b5c",
    "file": "src/routes/vision.operations.tsx"
   },
+  "routes/vision.operations.head.lead": {
+   "en": "The Rowad platform as it will connect to the system: the command centre, the groups, every orphan's file and the live report, all updated from the field.",
+   "ar": "منصّة الرواد كما ستتّصل بالمنظومة: مركز القيادة، والمجموعات، وملف كل يتيم، والتقرير الحي، كلّه يتحدّث من الميدان أولاً بأول.",
+   "kind": "text",
+   "hash": "85efbca30090",
+   "file": "src/routes/vision.operations.tsx"
+  },
+  "routes/vision.operations.head.title": {
+   "en": "Orphan capability",
+   "ar": "أهلية الأيتام",
+   "kind": "text",
+   "hash": "a92cbe845ad3",
+   "file": "src/routes/vision.operations.tsx"
+  },
   "routes/vision.operations.inJourney": {
    "en": "in a measured qualification journey",
    "ar": "في رحلة تأهيل مقيسة",
@@ -52386,13 +52400,6 @@
    "ar": "الطبقة الأولى · التشغيل",
    "kind": "text",
    "hash": "f10ef05600e5",
-   "file": "src/routes/vision.operations.tsx"
-  },
-  "routes/vision.operations.lead": {
-   "en": "The Rowad platform as it will connect to the system: the command centre, the groups, every orphan's file and the live report, all updated from the field.",
-   "ar": "منصّة الرواد كما ستتّصل بالمنظومة: مركز القيادة، والمجموعات، وملف كل يتيم، والتقرير الحي، كلّه يتحدّث من الميدان أولاً بأول.",
-   "kind": "text",
-   "hash": "85efbca30090",
    "file": "src/routes/vision.operations.tsx"
   },
   "routes/vision.operations.measure": {
@@ -52558,13 +52565,6 @@
    "ar": "التقرير الحي",
    "kind": "text",
    "hash": "0032212b493b",
-   "file": "src/routes/vision.operations.tsx"
-  },
-  "routes/vision.operations.title": {
-   "en": "Orphan capability",
-   "ar": "أهلية الأيتام",
-   "kind": "text",
-   "hash": "a92cbe845ad3",
    "file": "src/routes/vision.operations.tsx"
   },
   "routes/vision.operations.traitsH": {
@@ -52868,18 +52868,25 @@
    "hash": "cc7a0336fcd8",
    "file": "src/routes/vision.payments.tsx"
   },
+  "routes/vision.payments.head.lead": {
+   "en": "From the supporter's tap to the supervisor's hands in Tirana, then impact that returns. Every station writes its record; nothing is booked twice and no proof is erased.",
+   "ar": "من ضغطة الداعم إلى يد المشرف في تيرانا، ثم أثرٌ يعود. كلّ محطةٍ تكتب سجلّها، ولا يُكتب مبلغٌ مرّتين ولا يُمحى إثبات.",
+   "kind": "text",
+   "hash": "e7266d9da46c",
+   "file": "src/routes/vision.payments.tsx"
+  },
+  "routes/vision.payments.head.title": {
+   "en": "The money journey: where it lands, and how",
+   "ar": "رحلة المال: أين يصل، وكيف",
+   "kind": "text",
+   "hash": "d566df7a86e8",
+   "file": "src/routes/vision.payments.tsx"
+  },
   "routes/vision.payments.label": {
    "en": "Payment integration",
    "ar": "تكاملية الدفع",
    "kind": "text",
    "hash": "dff12a71999b",
-   "file": "src/routes/vision.payments.tsx"
-  },
-  "routes/vision.payments.lead": {
-   "en": "From the supporter's tap to the supervisor's hands in Tirana, then impact that returns. Every station writes its record; nothing is booked twice and no proof is erased.",
-   "ar": "من ضغطة الداعم إلى يد المشرف في تيرانا، ثم أثرٌ يعود. كلّ محطةٍ تكتب سجلّها، ولا يُكتب مبلغٌ مرّتين ولا يُمحى إثبات.",
-   "kind": "text",
-   "hash": "e7266d9da46c",
    "file": "src/routes/vision.payments.tsx"
   },
   "routes/vision.payments.ledgerEmpty": {
@@ -52964,13 +52971,6 @@
    "ar": "المحطّات السبع",
    "kind": "text",
    "hash": "d71209e7e5f2",
-   "file": "src/routes/vision.payments.tsx"
-  },
-  "routes/vision.payments.title": {
-   "en": "The money journey: where it lands, and how",
-   "ar": "رحلة المال: أين يصل، وكيف",
-   "kind": "text",
-   "hash": "d566df7a86e8",
    "file": "src/routes/vision.payments.tsx"
   },
   "routes/vision.payments.todayH": {
@@ -53197,7 +53197,7 @@
    "hash": "f3c603f74700",
    "file": "src/routes/vision.receipt.$id.tsx"
   },
-  "routes/workspaces.description": {
+  "routes/workspaces.head.description": {
    "en": "All your roles on {0} in one place.",
    "ar": "كل أدوارك في {0} في مكانٍ واحد.",
    "kind": "template",
@@ -53205,18 +53205,18 @@
    "hash": "259b9b0e2235",
    "file": "src/routes/_authenticated/workspaces.tsx"
   },
+  "routes/workspaces.head.title": {
+   "en": "My workspaces",
+   "ar": "بواباتي",
+   "kind": "text",
+   "hash": "95874cbc86b3",
+   "file": "src/routes/_authenticated/workspaces.tsx"
+  },
   "routes/workspaces.lead": {
    "en": "Each role you hold on the platform is its own door. Here you see only what is yours.",
    "ar": "كل دورٍ لك في المنصّة بابٌ مستقل. ترى هنا ما يحقّ لك وحده.",
    "kind": "text",
    "hash": "342392d610e4",
-   "file": "src/routes/_authenticated/workspaces.tsx"
-  },
-  "routes/workspaces.title": {
-   "en": "My workspaces",
-   "ar": "بواباتي",
-   "kind": "text",
-   "hash": "95874cbc86b3",
    "file": "src/routes/_authenticated/workspaces.tsx"
   },
   "support/cross-claim.agree": {

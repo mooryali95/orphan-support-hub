@@ -12,9 +12,19 @@ import { brandFor, pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { undash } from "@/lib/format";
 
-const COPY = defineCopy("routes/organizations", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/organizations.head", {
   ar: {
     title: "مكاتب الندوة وشركاؤها الميدانيون",
+  },
+  en: {
+    title: "WAMY's offices and field partners",
+  },
+});
+
+const COPY = defineCopy("routes/organizations", {
+  ar: {
+    ...COPY_HEAD.ar,
     lead: "كلّ ملفٍّ في المنصّة مرتبطٌ بجهةٍ ميدانية تعمل تحت مظلّة الندوة، اعتمدتها إدارة المنصّة، وهي المسؤولة عن توثيقه وتحديثه.",
     empty: "لم تعتمد إدارة المنصّة جهةً ميدانية بعد.",
     ctaTitle: "كلّ كفالةٍ هنا تمرّ عبر مكتبٍ للندوة أو شريكٍ ميداني لها",
@@ -23,7 +33,7 @@ const COPY = defineCopy("routes/organizations", {
     how: "كيف تعمل الكفالة",
   },
   en: {
-    title: "WAMY's offices and field partners",
+    ...COPY_HEAD.en,
     lead: "Every child's file on the platform is linked to a field organization working under WAMY's umbrella, reviewed and approved by the platform's administration, and responsible for documenting and updating its data.",
     empty: "The platform's administration has not approved a field organization yet.",
     ctaTitle: "Every sponsorship here passes through a WAMY office or field partner",
@@ -42,7 +52,7 @@ const orgsQuery = queryOptions({
 export const Route = createFileRoute("/organizations")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const title = pageTitle(copyOf(COPY, l).title, true, l);
+    const title = pageTitle(copyOf(COPY_HEAD, l).title, true, l);
     const description = brandFor(l).description;
     return {
       meta: [

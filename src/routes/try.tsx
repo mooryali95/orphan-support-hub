@@ -23,7 +23,7 @@ export const Route = createFileRoute("/try")({
     ]).then(() => {}),
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const c = copyOf(COPY, l);
+    const c = copyOf(COPY_HEAD, l);
     return {
       meta: [
         { title: pageTitle(c.section, true, l) },
@@ -34,7 +34,8 @@ export const Route = createFileRoute("/try")({
   },
 });
 
-const COPY = defineCopy("routes/try", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.head", {
   ar: {
     section: "جرّب المنصّة",
     description: "تجربةٌ كاملة لرحلة الكفالة ببياناتٍ نموذجية، دون حسابٍ ودون أي خصم.",
@@ -43,5 +44,14 @@ const COPY = defineCopy("routes/try", {
     section: "Try the platform",
     description:
       "The complete sponsorship journey with sample data. No account, and nothing is charged.",
+  },
+});
+
+const COPY = defineCopy("routes/try", {
+  ar: {
+    ...COPY_HEAD.ar,
+  },
+  en: {
+    ...COPY_HEAD.en,
   },
 });

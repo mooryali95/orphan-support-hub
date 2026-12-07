@@ -33,14 +33,24 @@ export const Route = createFileRoute("/try/pay")({
   }),
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    return { meta: [{ title: pageTitle(copyOf(COPY, l).pageTitle, false, l) }] };
+    return { meta: [{ title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, false, l) }] };
   },
   component: TryPay,
 });
 
-const COPY = defineCopy("routes/try.pay", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.pay.head", {
   ar: {
     pageTitle: "ملخّص عطائك · جرّب المنصّة",
+  },
+  en: {
+    pageTitle: "Your gift summary · Try the platform",
+  },
+});
+
+const COPY = defineCopy("routes/try.pay", {
+  ar: {
+    ...COPY_HEAD.ar,
     noChild: "لم يُختر طفلٌ بعد.",
     startTrial: "ابدأ التجربة",
     title: "ملخّص عطائك",
@@ -63,7 +73,7 @@ const COPY = defineCopy("routes/try.pay", {
     backTop: "رجوع إلى ملفّ الطفل",
   },
   en: {
-    pageTitle: "Your gift summary · Try the platform",
+    ...COPY_HEAD.en,
     noChild: "No child has been chosen yet.",
     startTrial: "Start the trial",
     title: "Your gift summary",

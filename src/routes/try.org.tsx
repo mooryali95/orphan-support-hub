@@ -11,9 +11,19 @@ import { useDemo } from "@/lib/demo-mode";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { registerOrgDemos, TRY_ORG_ID } from "@/lib/try-org";
 
-const COPY = defineCopy("routes/try.org", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.org.head", {
   ar: {
     pageTitle: "الجهة الميدانية: عرض تفاعلي",
+  },
+  en: {
+    pageTitle: "Field organization: interactive demo",
+  },
+});
+
+const COPY = defineCopy("routes/try.org", {
+  ar: {
+    ...COPY_HEAD.ar,
     role: "جهة ميدانية",
     title: "جهة ميدانية نموذجية",
     lead: "ما ينتظر الجهة: رسائل كفلاء تراجعها قبل أن تصل الطفل، وتبرّعات التأهيل والعيني الموجّهة إليها.",
@@ -28,7 +38,7 @@ const COPY = defineCopy("routes/try.org", {
     filePublished: "ملفّ خيالي منشور",
   },
   en: {
-    pageTitle: "Field organization: interactive demo",
+    ...COPY_HEAD.en,
     role: "Field organization",
     title: "A sample field organization",
     lead: "What waits for the organization: sponsor messages it reviews before they reach a child, and capability and in-kind giving directed to it.",
@@ -49,7 +59,7 @@ export const Route = createFileRoute("/try/org")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).pageTitle, true, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, true, l) },
         { name: "robots", content: "noindex" },
       ],
     };

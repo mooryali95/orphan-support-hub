@@ -1,3 +1,4 @@
+import { REPORT_COPY } from "./DonorReport.copy";
 import { useDemo } from "@/lib/demo-mode";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -14,61 +15,6 @@ import { formatDate, formatMoney, formatMoneyTotals, totalsByCurrency } from "@/
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { entityTypeLabel } from "@/lib/plural";
 import { getDonorDashboard, getDonorPledges, useWorkspaceLabels } from "@/lib/workspaces.functions";
-
-export const REPORT_COPY = defineCopy("components/donor/DonorReport", {
-  ar: {
-    title: "تقرير الأثر",
-    back: "العودة إلى الجهة",
-    print: "طباعة أو حفظ PDF",
-    issued: (d: string) => `صدر في ${d}`,
-    denied: "لا تملك الاطّلاع على هذه الجهة.",
-    portals: "بواباتي",
-    failed: "تعذّرت قراءة التقرير",
-    failedText: "الأرقام غائبة الآن، وليست صفراً.",
-    retry: "أعد المحاولة",
-    total: "مجموع الدعم بلا الملغى",
-    pledges: "التعهّدات",
-    delivered: "سُلّم موثّقاً",
-    deliveredSample: "سُلّم في المحاكاة",
-    byKind: "حسب النوع",
-    empty: "لا تعهّدات لهذه الجهة بعد.",
-    target: "الهدف",
-    kind: "النوع",
-    amount: "المبلغ",
-    delivery: "التسليم",
-    documented: (d: string) => `موثّق ${d}`,
-    documentedSample: (d: string) => `سُلّم في المحاكاة ${d}`,
-    pending: "لم يُسلَّم بعد",
-    noTarget: "هدف عام",
-    note: "«موثّق» يعني أن مكتب المنطقة سجّل التسليم ورفع مستنده؛ والمستند محفوظ في المنصّة ويُطلب للاطّلاع، ولا يمرّ بمراجعةٍ مستقلّة قبل وسمه. المبالغ بعملة كل تعهّد، ولا تُجمع عملتان في رقم واحد. لا يحمل هذا التقرير أسماء الأطفال الحقيقية ولا صورهم.",
-  },
-  en: {
-    title: "Impact report",
-    back: "Back to the entity",
-    print: "Print or save as PDF",
-    issued: (d: string) => `Issued on ${d}`,
-    denied: "You cannot view this entity.",
-    portals: "My portals",
-    failed: "The report could not be read",
-    failedText: "The figures are missing right now, not zero.",
-    retry: "Try again",
-    total: "Total support, excluding cancelled",
-    pledges: "Pledges",
-    delivered: "Delivered and documented",
-    deliveredSample: "Delivered in the simulation",
-    byKind: "By kind",
-    empty: "This entity has no pledges yet.",
-    target: "Target",
-    kind: "Kind",
-    amount: "Amount",
-    delivery: "Delivery",
-    documented: (d: string) => `Documented ${d}`,
-    documentedSample: (d: string) => `Delivered in the simulation ${d}`,
-    pending: "Not delivered yet",
-    noTarget: "General target",
-    note: '"Documented" means the regional office recorded the delivery and uploaded its document; the document is kept on the platform and available on request, and is not independently reviewed before it is marked. Amounts are in each pledge\'s currency, and two currencies are never added into one figure. This report carries no real child names or photos.',
-  },
-});
 
 /**
  * تقرير الأثر للجهة المانحة، لمجلس إدارتها. يُطبع أو يُحفظ PDF من المتصفّح.

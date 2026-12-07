@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { DonorReport, REPORT_COPY } from "@/components/donor/DonorReport";
+import { DonorReport } from "@/components/donor/DonorReport";
+import { REPORT_COPY } from "@/components/donor/DonorReport.copy";
 import { pageTitle } from "@/config/brand";
 import { copyOf } from "@/lib/locale";
 

@@ -11,10 +11,22 @@ import { brandFor, pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
-const COPY = defineCopy("routes/developers", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/developers.head", {
   ar: {
     title: "للمطوّرين",
     description: (n: string) => `ربط المنصّات الشريكة بـ${n}: المصادقة، والنقاط، والأمثلة.`,
+  },
+  en: {
+    title: "For developers",
+    description: (n: string) =>
+      `Connecting partner platforms to ${n}: authentication, endpoints and examples.`,
+  },
+});
+
+const COPY = defineCopy("routes/developers", {
+  ar: {
+    ...COPY_HEAD.ar,
     lead: (n: string) =>
       `اربط منصّتك بـ${n}. المفاتيح تُصدرها الإدارة بنطاقٍ محدّد، والسرّ يُعرض مرّة واحدة. حماية الطفل في القاعدة لا في البوّابة: المفتاح لا يفتح ملفّ طفل.`,
     auth: "المصادقة",
@@ -58,9 +70,7 @@ const COPY = defineCopy("routes/developers", {
     } as Record<string, string>,
   },
   en: {
-    title: "For developers",
-    description: (n: string) =>
-      `Connecting partner platforms to ${n}: authentication, endpoints and examples.`,
+    ...COPY_HEAD.en,
     lead: (n: string) =>
       `Connect your platform to ${n}. Keys are issued by the admin team with a specific scope, and the secret is shown once. Child protection lives in the database, not the gateway: a key never opens a child's file.`,
     auth: "Authentication",
@@ -108,7 +118,7 @@ const COPY = defineCopy("routes/developers", {
 export const Route = createFileRoute("/developers")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const c = copyOf(COPY, l);
+    const c = copyOf(COPY_HEAD, l);
     return {
       meta: [
         { title: pageTitle(c.title, false, l) },

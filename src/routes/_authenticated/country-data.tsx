@@ -24,7 +24,7 @@ import { useUrlFilters } from "@/components/admin/today/useUrlFilters";
 import { Button } from "@/components/ui/button";
 import { pageTitle } from "@/config/brand";
 import { useAuth } from "@/hooks/useAuth";
-import { getMyCountryAccess } from "@/lib/golden-record.functions";
+import { getMyCountryAccess } from "@/lib/country-access.functions";
 import { defineCopy, useCopy } from "@/lib/locale";
 
 // «الأطفال» للقراءة فقط بنطاق دول الفريق؛ تُحمَّل عند فتحها وحدها.

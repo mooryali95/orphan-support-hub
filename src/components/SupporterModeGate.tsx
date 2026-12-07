@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Repeat } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { MODE_COPY } from "@/components/ModeSwitcher";
+import { MODE_COPY } from "@/components/ModeSwitcher.copy";
 import { useViewMode } from "@/hooks/useViewMode";
 import { defineCopy, useCopy } from "@/lib/locale";
 import { canPledgeIn } from "@/lib/view-mode";

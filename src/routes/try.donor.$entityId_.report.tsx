@@ -8,14 +8,24 @@ import { useDemo } from "@/lib/demo-mode";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { registerDonorDemos } from "@/lib/try-workspaces";
 
-const COPY = defineCopy("routes/try.donor.report", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.donor.report.head", {
   ar: {
     pageTitle: "تقرير الأثر: عرض تفاعلي",
+  },
+  en: {
+    pageTitle: "Impact report: interactive demo",
+  },
+});
+
+const COPY = defineCopy("routes/try.donor.report", {
+  ar: {
+    ...COPY_HEAD.ar,
     sample: "بيانات نموذجية",
     simulated: "هذا تقرير جهةٍ نموذجية، والأرقام فيه محاكاة وليست نتائج حقيقية.",
   },
   en: {
-    pageTitle: "Impact report: interactive demo",
+    ...COPY_HEAD.en,
     sample: "Sample data",
     simulated: "This is a sample entity's report; its figures are simulated, not real results.",
   },
@@ -30,7 +40,7 @@ export const Route = createFileRoute("/try/donor/$entityId_/report")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).pageTitle, true, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, true, l) },
         { name: "robots", content: "noindex" },
       ],
     };

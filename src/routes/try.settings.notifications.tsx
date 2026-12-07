@@ -8,16 +8,26 @@ import { useDemo } from "@/lib/demo-mode";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { registerAccountDemos } from "@/lib/try-account";
 
-const COPY = defineCopy("routes/try.settings.notifications", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.settings.notifications.head", {
   ar: {
     pageTitle: "تفضيلات الإشعارات: عرض تفاعلي",
+  },
+  en: {
+    pageTitle: "Notification preferences: interactive demo",
+  },
+});
+
+const COPY = defineCopy("routes/try.settings.notifications", {
+  ar: {
+    ...COPY_HEAD.ar,
     role: "صاحب حساب",
     real: "يقرّر كلّ صاحب حسابٍ ما يصل بريده، وتفرض القاعدة ذلك عند كل إرسال",
     sample: "تفضيلات نموذجية",
     simulated: "التفضيلات هنا تُحفظ في هذه الصفحة وحدها، ولا يُرسل بريدٌ إلى أحد.",
   },
   en: {
-    pageTitle: "Notification preferences: interactive demo",
+    ...COPY_HEAD.en,
     role: "Account holder",
     real: "each account holder decides what reaches their inbox, and the database enforces it on every send",
     sample: "Sample preferences",
@@ -30,7 +40,7 @@ export const Route = createFileRoute("/try/settings/notifications")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).pageTitle, true, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, true, l) },
         { name: "robots", content: "noindex" },
       ],
     };

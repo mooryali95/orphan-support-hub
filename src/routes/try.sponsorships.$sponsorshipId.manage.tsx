@@ -24,7 +24,7 @@ export const Route = createFileRoute("/try/sponsorships/$sponsorshipId/manage")(
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).pageTitle, false, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, false, l) },
         { name: "robots", content: "noindex" },
       ],
     };
@@ -32,14 +32,24 @@ export const Route = createFileRoute("/try/sponsorships/$sponsorshipId/manage")(
   component: TryManagePage,
 });
 
-const COPY = defineCopy("routes/try.sponsorships.manage", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.sponsorships.manage.head", {
   ar: {
     pageTitle: "إدارة الكفالة · جرّب المنصّة",
+  },
+  en: {
+    pageTitle: "Manage sponsorship · Try the platform",
+  },
+});
+
+const COPY = defineCopy("routes/try.sponsorships.manage", {
+  ar: {
+    ...COPY_HEAD.ar,
     title: "إدارة الكفالة",
     lead: "إيقافٌ مؤقّت، أو استئناف، أو مبلغٌ جديد، أو إنهاء، بتأكيدٍ واضحٍ لكلّ خطوة. في التجربة يُحاكى كلّ ذلك في متصفّحك وحده.",
   },
   en: {
-    pageTitle: "Manage sponsorship · Try the platform",
+    ...COPY_HEAD.en,
     title: "Manage sponsorship",
     lead: "Pause, resume, a new amount, or end it, with a clear confirmation for each step. In the trial, all of it is simulated in your browser only.",
   },

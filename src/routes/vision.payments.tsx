@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/vision/payments")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const c = copyOf(COPY, l);
+    const c = copyOf(COPY_HEAD, l);
     return {
       meta: [{ title: pageTitle(c.title, false, l) }, { name: "description", content: c.lead }],
     };
@@ -42,11 +42,22 @@ export const Route = createFileRoute("/vision/payments")({
   component: PaymentsPage,
 });
 
-const COPY = defineCopy("routes/vision.payments", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/vision.payments.head", {
   ar: {
-    label: "تكاملية الدفع",
     title: "رحلة المال: أين يصل، وكيف",
     lead: "من ضغطة الداعم إلى يد المشرف في تيرانا، ثم أثرٌ يعود. كلّ محطةٍ تكتب سجلّها، ولا يُكتب مبلغٌ مرّتين ولا يُمحى إثبات.",
+  },
+  en: {
+    title: "The money journey: where it lands, and how",
+    lead: "From the supporter's tap to the supervisor's hands in Tirana, then impact that returns. Every station writes its record; nothing is booked twice and no proof is erased.",
+  },
+});
+
+const COPY = defineCopy("routes/vision.payments", {
+  ar: {
+    ...COPY_HEAD.ar,
+    label: "تكاملية الدفع",
     accountsH: "أين يستقرّ المال",
     accountsLead: "أربعة حساباتٍ فقط، ولكلٍّ دوره. المنصّة لا تحتفظ بمال: تسجّل وتطابق وتُثبت.",
     acDonor: "الداعم",
@@ -109,9 +120,8 @@ const COPY = defineCopy("routes/vision.payments", {
       "التحصيل والفواتير والصرف والإثبات تعمل الآن في هذه المنصّة، والدفع بالبطاقة ينتظر موافقة Creem. ما يأتي مع التكامل: أن يتسلّم التشغيل (الرواد) الصرف آليًا ويعيد الأثر موقَّعًا، وأن تقرأ لوحة القرار المجاميع مباشرةً.",
   },
   en: {
+    ...COPY_HEAD.en,
     label: "Payment integration",
-    title: "The money journey: where it lands, and how",
-    lead: "From the supporter's tap to the supervisor's hands in Tirana, then impact that returns. Every station writes its record; nothing is booked twice and no proof is erased.",
     accountsH: "Where the money rests",
     accountsLead:
       "Four accounts only, each with its role. The platform holds no money: it records, reconciles and proves.",

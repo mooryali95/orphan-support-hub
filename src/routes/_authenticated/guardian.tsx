@@ -1,7 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { DashboardShell } from "@/components/DashboardShell";
-import { GuardianBoard, GUARDIAN_COPY } from "@/components/guardian/GuardianBoard";
+import { GuardianBoard } from "@/components/guardian/GuardianBoard";
+import { GUARDIAN_COPY } from "@/components/guardian/GuardianBoard.copy";
 import { ImpactPanel } from "@/components/impact/ImpactPanel";
 import { OrgInbox } from "@/components/org/OrgInbox";
 import { brandFor, pageTitle } from "@/config/brand";

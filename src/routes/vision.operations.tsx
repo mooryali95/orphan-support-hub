@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/vision/operations")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const c = copyOf(COPY, l);
+    const c = copyOf(COPY_HEAD, l);
     return {
       meta: [{ title: pageTitle(c.title, false, l) }, { name: "description", content: c.lead }],
     };
@@ -29,11 +29,22 @@ export const Route = createFileRoute("/vision/operations")({
   component: OperationsPage,
 });
 
-const COPY = defineCopy("routes/vision.operations", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/vision.operations.head", {
   ar: {
-    label: "الطبقة الأولى · التشغيل",
     title: "أهلية الأيتام",
     lead: "منصّة الرواد كما ستتّصل بالمنظومة: مركز القيادة، والمجموعات، وملف كل يتيم، والتقرير الحي، كلّه يتحدّث من الميدان أولاً بأول.",
+  },
+  en: {
+    title: "Orphan capability",
+    lead: "The Rowad platform as it will connect to the system: the command centre, the groups, every orphan's file and the live report, all updated from the field.",
+  },
+});
+
+const COPY = defineCopy("routes/vision.operations", {
+  ar: {
+    ...COPY_HEAD.ar,
+    label: "الطبقة الأولى · التشغيل",
     brand: "بناء الأهلية (الرواد)",
     chip: "التشغيل",
     tabCommand: "مركز القيادة",
@@ -84,9 +95,8 @@ const COPY = defineCopy("routes/vision.operations", {
     ],
   },
   en: {
+    ...COPY_HEAD.en,
     label: "Layer one · Operations",
-    title: "Orphan capability",
-    lead: "The Rowad platform as it will connect to the system: the command centre, the groups, every orphan's file and the live report, all updated from the field.",
     brand: "Capability building (Rowad)",
     chip: "Operations",
     tabCommand: "Command centre",

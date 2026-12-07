@@ -23,7 +23,7 @@ export const Route = createFileRoute("/try/sponsorships/$sponsorshipId/transfer"
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).pageTitle, false, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, false, l) },
         { name: "robots", content: "noindex" },
       ],
     };
@@ -31,14 +31,24 @@ export const Route = createFileRoute("/try/sponsorships/$sponsorshipId/transfer"
   component: TryTransferPage,
 });
 
-const COPY = defineCopy("routes/try.sponsorships.transfer", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.sponsorships.transfer.head", {
   ar: {
     pageTitle: "تعليمات التحويل · جرّب المنصّة",
+  },
+  en: {
+    pageTitle: "Transfer instructions · Try the platform",
+  },
+});
+
+const COPY = defineCopy("routes/try.sponsorships.transfer", {
+  ar: {
+    ...COPY_HEAD.ar,
     title: "تعليمات التحويل البنكي",
     lead: "هكذا يرى الكافل خطوات التحويل البنكي حين يكون الدفع يدوياً. كلّها هنا محاكاة.",
   },
   en: {
-    pageTitle: "Transfer instructions · Try the platform",
+    ...COPY_HEAD.en,
     title: "Bank transfer instructions",
     lead: "This is how a sponsor sees the bank transfer steps when payment is manual. Everything here is simulated.",
   },
