@@ -4,13 +4,23 @@ import { AnnualStatement } from "@/components/sponsorship/AnnualStatement";
 import { pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy } from "@/lib/locale";
 
-const COPY = defineCopy("routes/try.statements", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.statements.head", {
   ar: {
     title: "سجلّ التبرّعات · جرّب المنصّة",
-    choose: "اختر طفلاً في التجربة، فيظهر عطاؤك النموذجي هنا",
   },
   en: {
     title: "Record of donations · Try the platform",
+  },
+});
+
+const COPY = defineCopy("routes/try.statements", {
+  ar: {
+    ...COPY_HEAD.ar,
+    choose: "اختر طفلاً في التجربة، فيظهر عطاؤك النموذجي هنا",
+  },
+  en: {
+    ...COPY_HEAD.en,
     choose: "Choose a child in the trial and your sample giving appears here",
   },
 });
@@ -29,7 +39,7 @@ export const Route = createFileRoute("/try/statements/$year")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).title, false, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).title, false, l) },
         { name: "robots", content: "noindex" },
       ],
     };

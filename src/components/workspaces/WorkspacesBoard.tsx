@@ -21,7 +21,7 @@ import { Label } from "@/components/ui/label";
 import { useServerFn } from "@tanstack/react-start";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
-import { getMyCountryAccess } from "@/lib/golden-record.functions";
+import { getMyCountryAccess } from "@/lib/country-access.functions";
 import { defineCopy, useCopy } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import {

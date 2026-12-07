@@ -10,7 +10,8 @@ export const cardsQuery = queryOptions({
   queryFn: () => listOrphanCards({ data: { limit: 60 } }),
 });
 
-const HEAD = defineCopy("routes/ask", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const HEAD_HEAD = defineCopy("routes/ask.head", {
   ar: {
     section: "مساعد الداعمين",
     description:
@@ -25,6 +26,15 @@ const HEAD = defineCopy("routes/ask", {
   },
 });
 
+const HEAD = defineCopy("routes/ask", {
+  ar: {
+    ...HEAD_HEAD.ar,
+  },
+  en: {
+    ...HEAD_HEAD.en,
+  },
+});
+
 // المكوّن في ask.lazy.tsx: المساعد ومكتباته يُحمَّلان عند فتح الصفحة وحدها،
 // فلا يثقلان حزمة بقية الصفحات.
 export const Route = createFileRoute("/ask")({
@@ -35,7 +45,7 @@ export const Route = createFileRoute("/ask")({
   loader: ({ context }) => context.queryClient.ensureQueryData(cardsQuery),
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const c = copyOf(HEAD, l);
+    const c = copyOf(HEAD_HEAD, l);
     const title = pageTitle(c.section, true, l);
     return {
       meta: [

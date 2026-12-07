@@ -252,10 +252,6 @@ export const resolveAlert = createServerFn({ method: "POST" })
 
 /* ── صلاحيات الدول ──────────────────────────────────────────────── */
 
-export const getMyCountryAccess = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(({ context }) => callRpc<CountryAccess>(context.supabase, "my_country_access"));
-
 export const listCountryStaff = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({ country: code2 }).parse(input))

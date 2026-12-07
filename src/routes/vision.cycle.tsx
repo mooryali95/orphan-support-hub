@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/vision/cycle")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const c = copyOf(COPY, l);
+    const c = copyOf(COPY_HEAD, l);
     return {
       meta: [{ title: pageTitle(c.title, false, l) }, { name: "description", content: c.lead }],
     };
@@ -20,11 +20,22 @@ export const Route = createFileRoute("/vision/cycle")({
   component: CyclePage,
 });
 
-const COPY = defineCopy("routes/vision.cycle", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/vision.cycle.head", {
   ar: {
-    label: "ما نسعى إليه",
     title: "اليتيم في قلب المنظومة",
     lead: "عطاءٌ واحد يمرّ بالطبقات الثلاث: يصل إلى المجموعة، ويعود أثرُه من حول اليتيم، ثم يتحرّك الرقم ويعود القرار إلى الميدان.",
+  },
+  en: {
+    title: "The orphan at the heart of the system",
+    lead: "One donation passes through all three layers: it reaches the group, its impact returns from around the orphan, the number moves, and the decision returns to the field.",
+  },
+});
+
+const COPY = defineCopy("routes/vision.cycle", {
+  ar: {
+    ...COPY_HEAD.ar,
+    label: "ما نسعى إليه",
     orphan: "اليتيم",
     ringOps: "التشغيل · المشرف والمجموعة",
     ringSupport: "الدعم · الداعم",
@@ -64,9 +75,8 @@ const COPY = defineCopy("routes/vision.cycle", {
     closing: "واليتيم في قلبها جميعاً، كلّ طبقةٍ ترى ما يحقّ لها أن تراه.",
   },
   en: {
+    ...COPY_HEAD.en,
     label: "What we aim for",
-    title: "The orphan at the heart of the system",
-    lead: "One donation passes through all three layers: it reaches the group, its impact returns from around the orphan, the number moves, and the decision returns to the field.",
     orphan: "Orphan",
     ringOps: "Operations · supervisor and group",
     ringSupport: "Support · supporter",

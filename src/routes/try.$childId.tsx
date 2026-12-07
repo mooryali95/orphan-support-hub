@@ -66,7 +66,7 @@ export const Route = createFileRoute("/try/$childId")({
         ? [
             {
               title: pageTitle(
-                copyOf(COPY, l).pageTitle(localTryChild(loaderData.child, l).name),
+                copyOf(COPY_HEAD, l).pageTitle(localTryChild(loaderData.child, l).name),
                 false,
                 l,
               ),
@@ -81,9 +81,19 @@ export const Route = createFileRoute("/try/$childId")({
 /** every trial child ID: `try-01`, `try-story`, `try-cycle-1`, `try-lk-12`… */
 const TRY_CHILD_ID = /^try-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-const COPY = defineCopy("routes/try.childId", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.childId.head", {
   ar: {
     pageTitle: (name: string) => `${name} · جرّب المنصّة`,
+  },
+  en: {
+    pageTitle: (name: string) => `${name} · Try the platform`,
+  },
+});
+
+const COPY = defineCopy("routes/try.childId", {
+  ar: {
+    ...COPY_HEAD.ar,
     impactOnce: (name: string) => `عطاءٌ لمرّة واحدة يصل ${name} بمستندٍ يثبت تسليمه`,
     impactCompletes: (name: string) => `أنت من يُكمل حاجة ${name} الشهرية`,
     impactCovers: (percent: number, name: string) => `يغطّي ${percent}% من حاجة ${name} الشهرية`,
@@ -130,7 +140,7 @@ const COPY = defineCopy("routes/try.childId", {
     barSimilar: "أطفالٌ جاهزون",
   },
   en: {
-    pageTitle: (name: string) => `${name} · Try the platform`,
+    ...COPY_HEAD.en,
     impactOnce: (name: string) => `A one-time gift that reaches ${name} with proof of delivery`,
     impactCompletes: (name: string) => `You complete ${name}'s monthly need`,
     impactCovers: (percent: number, name: string) => `Covers ${percent}% of ${name}'s monthly need`,

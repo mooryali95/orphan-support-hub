@@ -8,7 +8,8 @@ import { warmHall } from "@/lib/hall/preload";
 import { parseHallSearch } from "@/lib/hall/source";
 import { copyOf, defineCopy } from "@/lib/locale";
 
-const COPY = defineCopy("routes/hall", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/hall.head", {
   ar: {
     title: "قاعة الأثر",
     description:
@@ -18,6 +19,15 @@ const COPY = defineCopy("routes/hall", {
     title: "Impact Hall",
     description:
       "The supporter's journey in 3D across the WAMY network: choose a country, support it, and see what your support does for the country, the region, the group and the child.",
+  },
+});
+
+const COPY = defineCopy("routes/hall", {
+  ar: {
+    ...COPY_HEAD.ar,
+  },
+  en: {
+    ...COPY_HEAD.en,
   },
 });
 
@@ -38,7 +48,7 @@ export const Route = createFileRoute("/hall")({
   },
   head: ({ match }) => {
     const locale = match.context.locale ?? "ar";
-    const c = copyOf(COPY, locale);
+    const c = copyOf(COPY_HEAD, locale);
     return {
       meta: [
         { title: pageTitle(c.title, false, locale) },

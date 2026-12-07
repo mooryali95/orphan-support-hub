@@ -31,7 +31,7 @@ import type { GroupState } from "@/lib/vision-engine";
 export const Route = createFileRoute("/vision/impact")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const c = copyOf(COPY, l);
+    const c = copyOf(COPY_HEAD, l);
     return {
       meta: [{ title: pageTitle(c.title, false, l) }, { name: "description", content: c.lead }],
     };
@@ -43,11 +43,22 @@ export const Route = createFileRoute("/vision/impact")({
   ),
 });
 
-const COPY = defineCopy("routes/vision.impact", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/vision.impact.head", {
   ar: {
-    label: "الأثر",
     title: "ما الذي تغيّر فعلاً",
     lead: "الأثر بثلاث درجات: طفلٌ ارتفع مستواه، ومجموعةٌ أتمّت تأهيلها، ودولةٌ يتقدّم فيها التأهيل، كلّه من القياس قبل الرحلة وبعدها.",
+  },
+  en: {
+    title: "What actually changed",
+    lead: "Impact at three scales: a child who rose a level, a group that completed qualification, and a country where qualification advances, all from measurement before and after the journey.",
+  },
+});
+
+const COPY = defineCopy("routes/vision.impact", {
+  ar: {
+    ...COPY_HEAD.ar,
+    label: "الأثر",
     kidsUp: "طفلاً ارتفع مستواه",
     groupsDone: "مجموعةً أتمّت تأهيلها",
     qualified: "يتيمًا أتمّ رحلة التأهيل",
@@ -84,9 +95,8 @@ const COPY = defineCopy("routes/vision.impact", {
     } as Record<Level, string>,
   },
   en: {
+    ...COPY_HEAD.en,
     label: "Impact",
-    title: "What actually changed",
-    lead: "Impact at three scales: a child who rose a level, a group that completed qualification, and a country where qualification advances, all from measurement before and after the journey.",
     kidsUp: "children rose a level",
     groupsDone: "groups completed qualification",
     qualified: "orphans completed the journey",

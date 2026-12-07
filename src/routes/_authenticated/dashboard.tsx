@@ -34,9 +34,19 @@ import { ImpactStatement } from "@/components/impact/ImpactStatement";
 import { NextStepBar } from "@/components/impact/NextStepBar";
 import { myImpact } from "@/lib/my-impact";
 
-const COPY = defineCopy("routes/_authenticated/dashboard", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/_authenticated/dashboard.head", {
   ar: {
     pageTitle: "كفالاتي",
+  },
+  en: {
+    pageTitle: "My sponsorships",
+  },
+});
+
+const COPY = defineCopy("routes/_authenticated/dashboard", {
+  ar: {
+    ...COPY_HEAD.ar,
     title: "أثري",
     payFailed: "تعذّر بدء الدفع",
     unexpected: "حدث خطأ غير متوقع",
@@ -67,7 +77,7 @@ const COPY = defineCopy("routes/_authenticated/dashboard", {
     retry: "إعادة المحاولة",
   },
   en: {
-    pageTitle: "My sponsorships",
+    ...COPY_HEAD.en,
     title: "My impact",
     payFailed: "Couldn't start the payment",
     unexpected: "Something went wrong",
@@ -114,7 +124,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   },
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const title = pageTitle(copyOf(COPY, l).pageTitle, true, l);
+    const title = pageTitle(copyOf(COPY_HEAD, l).pageTitle, true, l);
     const description = brandFor(l).description;
     return {
       meta: [

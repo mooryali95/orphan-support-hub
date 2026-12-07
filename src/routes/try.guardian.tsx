@@ -8,16 +8,26 @@ import { useDemo } from "@/lib/demo-mode";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { registerGuardianDemos } from "@/lib/try-guardian";
 
-const COPY = defineCopy("routes/try.guardian", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.guardian.head", {
   ar: {
     pageTitle: "مساحة ولي الأمر: عرض تفاعلي",
+  },
+  en: {
+    pageTitle: "Guardian space: interactive demo",
+  },
+});
+
+const COPY = defineCopy("routes/try.guardian", {
+  ar: {
+    ...COPY_HEAD.ar,
     role: "ولي أمر",
     real: "يرى الوليّ من ربطته الإدارة بحسابه بعد التحقّق من الوصاية، ولا يرى من يكفلهم",
     sample: "بطاقات خيالية",
     simulated: "الأطفال هنا خياليون، والموافقات تُحفظ في هذه الصفحة وحدها ولا تصل إلى أحد.",
   },
   en: {
-    pageTitle: "Guardian space: interactive demo",
+    ...COPY_HEAD.en,
     role: "Guardian",
     real: "a guardian sees only children the admin team linked after verifying guardianship, and never who sponsors them",
     sample: "Fictional cards",
@@ -31,7 +41,7 @@ export const Route = createFileRoute("/try/guardian")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).pageTitle, true, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, true, l) },
         { name: "robots", content: "noindex" },
       ],
     };

@@ -10,9 +10,9 @@ export const NETWORK_COPY = defineCopy("components/map/NetworkLayer", {
   ar: {
     layerNetwork: "الشبكة",
     layerNeeds: "تحتاج مكتباً",
-    layerNetworkHint: "مكاتب الندوة العالمية للشباب الإسلامي ونشاطها الميداني الموثّق",
+    layerNetworkHint: "مكاتب الندوة ونشاطها الميداني الموثّق",
     layerNeedsHint: "دولٌ بلا مكتبٍ مؤكَّد مرتّبةً بحاجة الأيتام فيها",
-    networkTitle: "شبكة الندوة العالمية للشباب الإسلامي",
+    networkTitle: "شبكة الندوة",
     networkLine: (offices: string, field: string) =>
       `${offices} مكتباً بنشاطٍ موثّق من 2024 إلى 2026، ونشاطٌ ميداني في ${field} دول بلا مكتبٍ مؤكَّد.`,
     needsTitle: "أين تحتاج الندوة مكتباً؟",
@@ -81,7 +81,7 @@ export const NETWORK_COPY = defineCopy("components/map/NetworkLayer", {
     layerNeeds: "Needs an office",
     layerNetworkHint: "WAMY offices and documented field activity",
     layerNeedsHint: "Countries with no confirmed office, ranked by orphan need",
-    networkTitle: "World Assembly of Muslim Youth network",
+    networkTitle: "WAMY network",
     networkLine: (offices: string, field: string) =>
       `${offices} offices with documented activity from 2024 to 2026, plus field activity in ${field} countries with no confirmed office.`,
     needsTitle: "Where does WAMY need an office?",

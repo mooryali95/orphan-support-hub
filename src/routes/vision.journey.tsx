@@ -32,7 +32,7 @@ import {
 export const Route = createFileRoute("/vision/journey")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const c = copyOf(COPY, l);
+    const c = copyOf(COPY_HEAD, l);
     return {
       meta: [{ title: pageTitle(c.title, false, l) }, { name: "description", content: c.lead }],
     };
@@ -55,11 +55,22 @@ const DONOR = "داعم الجولة";
 const MONTHLY = 300;
 const KITS = 12;
 
-const COPY = defineCopy("routes/vision.journey", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/vision.journey.head", {
   ar: {
-    label: "الرحلة الكاملة",
     title: "من دعمك إلى الصورة الكلية",
     lead: "اختر اتجاه الدعم وشاهد رحلته كاملة: الدفع والقيد، ثم التشغيل في الميدان، ثم أثره في السمات الستّ، ثم موقعه في الصورة الكلية لصاحب القرار، على بيانات متصفّحك نفسها.",
+  },
+  en: {
+    title: "From your support to the big picture",
+    lead: "Pick a support track and watch its whole journey: payment and ledger, field operations, its effect on the six traits, then its place in the decision-maker's big picture; on your browser's own data.",
+  },
+});
+
+const COPY = defineCopy("routes/vision.journey", {
+  ar: {
+    ...COPY_HEAD.ar,
+    label: "الرحلة الكاملة",
     pick: "اختر اتجاه الدعم",
     track: {
       qualify: "التأهيل",
@@ -120,9 +131,8 @@ const COPY = defineCopy("routes/vision.journey", {
     arrow: "←",
   },
   en: {
+    ...COPY_HEAD.en,
     label: "The full journey",
-    title: "From your support to the big picture",
-    lead: "Pick a support track and watch its whole journey: payment and ledger, field operations, its effect on the six traits, then its place in the decision-maker's big picture; on your browser's own data.",
     pick: "Pick a support track",
     track: {
       qualify: "Qualification",

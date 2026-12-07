@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/vision/decision")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const c = copyOf(COPY, l);
+    const c = copyOf(COPY_HEAD, l);
     return {
       meta: [{ title: pageTitle(c.title, false, l) }, { name: "description", content: c.lead }],
     };
@@ -32,11 +32,22 @@ export const Route = createFileRoute("/vision/decision")({
   component: DecisionPage,
 });
 
-const COPY = defineCopy("routes/vision.decision", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/vision.decision.head", {
   ar: {
-    label: "الطبقة الثالثة · القرار",
     title: "الرؤية والتوجهات",
     lead: "لوحة الندوة: أين نحن، وإلى أين يذهب الدعم القادم. ترى الأرقام المجمّعة وحدها، لا اسم ولا ملفّ.",
+  },
+  en: {
+    title: "Vision and directions",
+    lead: "WAMY's board: where we stand and where the next support should go. Aggregates only; no names, no files.",
+  },
+});
+
+const COPY = defineCopy("routes/vision.decision", {
+  ar: {
+    ...COPY_HEAD.ar,
+    label: "الطبقة الثالثة · القرار",
     brand: "لوحة القرار",
     chip: "الرؤية والتوجهات",
     tabShift: "المؤشّر",
@@ -120,9 +131,8 @@ const COPY = defineCopy("routes/vision.decision", {
     },
   },
   en: {
+    ...COPY_HEAD.en,
     label: "Layer three · Decision",
-    title: "Vision and directions",
-    lead: "WAMY's board: where we stand and where the next support should go. Aggregates only; no names, no files.",
     brand: "Decision board",
     chip: "Vision and directions",
     tabShift: "Indicator",

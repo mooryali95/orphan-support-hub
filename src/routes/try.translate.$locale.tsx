@@ -8,9 +8,19 @@ import { useDemo } from "@/lib/demo-mode";
 import { copyOf, defineCopy, useCopy } from "@/lib/locale";
 import { registerTranslateDemos } from "@/lib/try-translate";
 
-const COPY = defineCopy("routes/try.translate", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.translate.head", {
   ar: {
     pageTitle: "مراجعة الترجمة: عرض تفاعلي",
+  },
+  en: {
+    pageTitle: "Translation review: interactive demo",
+  },
+});
+
+const COPY = defineCopy("routes/try.translate", {
+  ar: {
+    ...COPY_HEAD.ar,
     role: "مراجع لغة",
     real: "يعيّن مكتبُ الدولة مراجعَ كل لغة، ولا يُنشر نصٌّ إلا بعد أن يراجعه شخصٌ غير من حرّره",
     sample: "نصوص نموذجية",
@@ -18,7 +28,7 @@ const COPY = defineCopy("routes/try.translate", {
       "هذه عيّنةٌ من نصوص الواجهة. الحفظ والمراجعة والنشر تبقى في هذه الصفحة ولا تغيّر الموقع. النصوص التي حرّرتها أنت لا تستطيع مراجعتها: جرّب لترى.",
   },
   en: {
-    pageTitle: "Translation review: interactive demo",
+    ...COPY_HEAD.en,
     role: "Language reviewer",
     real: "the country office assigns each language's reviewer, and no string is published until someone other than its editor reviews it",
     sample: "Sample strings",
@@ -32,7 +42,7 @@ export const Route = createFileRoute("/try/translate/$locale")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).pageTitle, true, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, true, l) },
         { name: "robots", content: "noindex" },
       ],
     };

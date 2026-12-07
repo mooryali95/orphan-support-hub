@@ -5,14 +5,26 @@
  * مخزَّنٌ بكلّ عملةٍ وحدها، والعرض بعملة بلد الدافع يبقى لقواعد fx-display.
  */
 
-export type PublishedAmount = { currency: string; amount: number; effective_from?: string };
+/** minimum: حدٌّ أدنى وللكافل أن يزيد. fixed: المبلغ نفسه بالضبط (20261228115000). */
+export type AmountMode = "minimum" | "fixed";
+
+export type PublishedAmount = {
+  currency: string;
+  amount: number;
+  /** غيابه = minimum، كما كان قبل النمط */
+  mode?: AmountMode;
+  effective_from?: string;
+};
 export type PublishedAmounts = { scope: string | null; amounts: PublishedAmount[] };
 
 export const NO_AMOUNTS: PublishedAmounts = { scope: null, amounts: [] };
 
-export type AmountVerdict = "none" | "ok" | "below" | "currency";
+export type AmountVerdict = "none" | "ok" | "below" | "above" | "currency";
 
-/** يطابق `sponsorship_amount_check`: لا منشور، أو مقبول، أو أقلّ، أو عملةٌ لم يُنشر بها. */
+/**
+ * يطابق `sponsorship_amount_check`: لا منشور، أو مقبول، أو أقلّ، أو أكثر من مبلغٍ ثابت،
+ * أو عملةٌ لم يُنشر بها.
+ */
 export function amountVerdict(
   published: PublishedAmounts | null | undefined,
   currency: string,
@@ -22,7 +34,9 @@ export function amountVerdict(
   if (list.length === 0) return "none";
   const hit = list.find((a) => a.currency === currency.trim().toUpperCase());
   if (!hit) return "currency";
-  return Number.isFinite(amount) && amount >= hit.amount ? "ok" : "below";
+  if (!Number.isFinite(amount) || amount < hit.amount) return "below";
+  if (hit.mode === "fixed" && amount !== hit.amount) return "above";
+  return "ok";
 }
 
 /**
@@ -48,7 +62,12 @@ export function parsePublished(raw: unknown): PublishedAmounts {
   const r = raw as { scope?: unknown; amounts?: unknown };
   const amounts = Array.isArray(r.amounts)
     ? r.amounts.flatMap((a) => {
-        const x = a as { currency?: unknown; amount?: unknown; effective_from?: unknown };
+        const x = a as {
+          currency?: unknown;
+          amount?: unknown;
+          mode?: unknown;
+          effective_from?: unknown;
+        };
         const amount = Number(x.amount);
         const currency = typeof x.currency === "string" ? x.currency : "";
         if (!/^[A-Z]{3}$/.test(currency) || !Number.isFinite(amount) || amount <= 0) return [];
@@ -56,6 +75,7 @@ export function parsePublished(raw: unknown): PublishedAmounts {
           {
             currency,
             amount,
+            mode: (x.mode === "fixed" ? "fixed" : "minimum") as AmountMode,
             ...(typeof x.effective_from === "string" ? { effective_from: x.effective_from } : {}),
           },
         ];
@@ -73,6 +93,7 @@ export type AmountRow = {
   scope: string;
   currency: string;
   amount: number;
+  mode?: AmountMode;
   effective_from: string;
   status: AmountStatus;
   version: number;

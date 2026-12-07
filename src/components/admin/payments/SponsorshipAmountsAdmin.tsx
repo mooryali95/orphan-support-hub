@@ -14,6 +14,7 @@ import {
   amountActions,
   amountInputOk,
   reasonOk,
+  type AmountMode,
   type AmountRow,
   type AmountStatus,
 } from "@/lib/sponsorship-amounts";
@@ -81,6 +82,12 @@ export const COPY = defineCopy("components/admin/payments/SponsorshipAmountsAdmi
     invalid_date: "تاريخ السريان اليوم أو بعده.",
     reason_required: "اكتب السبب.",
     not_submitted: "لم تعد النسخة بانتظار الاعتماد. حدّث اللوحة.",
+    mode: "النمط",
+    m_minimum: "حدٌّ أدنى (للكافل أن يزيد)",
+    m_fixed: "مبلغٌ ثابت (المبلغ نفسه بالضبط)",
+    modeShort_minimum: "حدّ أدنى",
+    modeShort_fixed: "ثابت",
+    invalid_mode: "النمط حدٌّ أدنى أو مبلغٌ ثابت.",
   },
   en: {
     title: "Monthly sponsorship amount per child",
@@ -133,6 +140,12 @@ export const COPY = defineCopy("components/admin/payments/SponsorshipAmountsAdmi
     invalid_date: "The effective date is today or later.",
     reason_required: "Write the reason.",
     not_submitted: "The version is no longer awaiting approval. Refresh the panel.",
+    mode: "Mode",
+    m_minimum: "Minimum (the sponsor may give more)",
+    m_fixed: "Fixed (exactly this amount)",
+    modeShort_minimum: "minimum",
+    modeShort_fixed: "fixed",
+    invalid_mode: "The mode is minimum or fixed.",
   },
 });
 
@@ -214,7 +227,12 @@ function Panel() {
                   </p>
                   <p className="text-body tabular-nums" dir="ltr">
                     {live.length
-                      ? live.map((a) => `${a.amount} ${a.currency}`).join(" · ")
+                      ? live
+                          .map(
+                            (a) =>
+                              `${a.amount} ${a.currency} (${t[`modeShort_${a.mode ?? "minimum"}`]})`,
+                          )
+                          .join(" · ")
                       : viaDefault
                         ? t.viaDefault
                         : t.noLive}
@@ -267,10 +285,11 @@ function NewAmount({ t, focus, busy, run }: { t: T; focus: string[]; busy: boole
   const [amount, setAmount] = useState("");
   const [from, setFrom] = useState("");
   const [note, setNote] = useState("");
+  const [mode, setMode] = useState<AmountMode>("minimum");
   const ok = amountInputOk(amount) && /^[A-Z]{3}$/.test(currency);
   return (
     <form
-      className="border-border grid gap-3 rounded-2xl border p-3 sm:grid-cols-2 lg:grid-cols-5"
+      className="border-border grid gap-3 rounded-2xl border p-3 sm:grid-cols-2 lg:grid-cols-6"
       onSubmit={async (e) => {
         e.preventDefault();
         if (!ok) return;
@@ -282,6 +301,7 @@ function NewAmount({ t, focus, busy, run }: { t: T; focus: string[]; busy: boole
               amount: Number(amount),
               effectiveFrom: from || null,
               note: note.trim() || null,
+              mode,
             },
           }),
         );
@@ -292,7 +312,7 @@ function NewAmount({ t, focus, busy, run }: { t: T; focus: string[]; busy: boole
       }}
       data-amount-new
     >
-      <p className="text-small font-bold sm:col-span-2 lg:col-span-5">{t.add}</p>
+      <p className="text-small font-bold sm:col-span-2 lg:col-span-6">{t.add}</p>
       <label className="text-small">
         <span className="text-muted-foreground text-caption mb-1 block">{t.scope}</span>
         <select
@@ -328,6 +348,18 @@ function NewAmount({ t, focus, busy, run }: { t: T; focus: string[]; busy: boole
         />
       </label>
       <label className="text-small">
+        <span className="text-muted-foreground text-caption mb-1 block">{t.mode}</span>
+        <select
+          className="border-input bg-background min-h-11 w-full rounded-md border px-3"
+          value={mode}
+          onChange={(e) => setMode(e.target.value as AmountMode)}
+          data-amount-mode
+        >
+          <option value="minimum">{t.m_minimum}</option>
+          <option value="fixed">{t.m_fixed}</option>
+        </select>
+      </label>
+      <label className="text-small">
         <span className="text-muted-foreground text-caption mb-1 block">{t.from}</span>
         <Input
           className="min-h-11"
@@ -340,7 +372,7 @@ function NewAmount({ t, focus, busy, run }: { t: T; focus: string[]; busy: boole
         <span className="text-muted-foreground text-caption mb-1 block">{t.note}</span>
         <Input className="min-h-11" value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
-      <div className="sm:col-span-2 lg:col-span-5">
+      <div className="sm:col-span-2 lg:col-span-6">
         <Button type="submit" className="min-h-11" disabled={busy || !ok}>
           {t.save}
         </Button>
@@ -368,6 +400,7 @@ export function Version({
   const retire = useServerFn(retireAmount);
   const can = amountActions(row);
   const [amount, setAmount] = useState(String(row.amount));
+  const [mode, setMode] = useState<AmountMode>(row.mode ?? "minimum");
   const [reason, setReason] = useState("");
   const when = (d: string | null) => (d ? formatDate(d, locale) : "");
   const who = (label: string, by: string | null, at: string | null) =>
@@ -387,6 +420,9 @@ export function Version({
         <span className="text-body font-bold tabular-nums" dir="ltr">
           {row.scope} · {row.amount} {row.currency} · v{row.version}
         </span>
+        <StateChip tone={row.mode === "fixed" ? "info" : "neutral"}>
+          {t[`m_${row.mode ?? "minimum"}`]}
+        </StateChip>
         <StateChip tone={TONE[row.status]}>{t[`s_${row.status}`]}</StateChip>
         <span className="text-muted-foreground text-small">
           {t.from}: {when(row.effective_from)}
@@ -413,10 +449,23 @@ export function Version({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
               />
+              <select
+                aria-label={t.mode}
+                className="border-input bg-background min-h-11 rounded-md border px-3"
+                value={mode}
+                onChange={(e) => setMode(e.target.value as AmountMode)}
+              >
+                <option value="minimum">{t.m_minimum}</option>
+                <option value="fixed">{t.m_fixed}</option>
+              </select>
               <Button
                 variant="outline"
                 className="min-h-11"
-                disabled={busy || !amountInputOk(amount) || Number(amount) === row.amount}
+                disabled={
+                  busy ||
+                  !amountInputOk(amount) ||
+                  (Number(amount) === row.amount && mode === (row.mode ?? "minimum"))
+                }
                 onClick={() =>
                   void run(() =>
                     edit({
@@ -425,6 +474,7 @@ export function Version({
                         amount: Number(amount),
                         effectiveFrom: null,
                         note: row.note,
+                        mode,
                       },
                     }),
                   )

@@ -9,9 +9,19 @@ import { useDemo } from "@/lib/demo-mode";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { registerAccountDemos, tryAccountUser } from "@/lib/try-account";
 
-const COPY = defineCopy("routes/try.account", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.account.head", {
   ar: {
     pageTitle: "حسابي: عرض تفاعلي",
+  },
+  en: {
+    pageTitle: "My account: interactive demo",
+  },
+});
+
+const COPY = defineCopy("routes/try.account", {
+  ar: {
+    ...COPY_HEAD.ar,
     role: "صاحب حساب",
     real: "يرى كلّ صاحب حسابٍ بياناته وحده، ويُدار الدخول والبصمة في خادم المصادقة",
     sample: "حساب نموذجي",
@@ -19,7 +29,7 @@ const COPY = defineCopy("routes/try.account", {
       "هذا حسابٌ نموذجي. تعديل الاسم والبصمات يبقى في هذه الصفحة، وتسجيل الخروج يعيدك إلى بداية العرض.",
   },
   en: {
-    pageTitle: "My account: interactive demo",
+    ...COPY_HEAD.en,
     role: "Account holder",
     real: "each account holder sees only their own details, and sign-in and passkeys are managed by the auth server",
     sample: "Sample account",
@@ -33,7 +43,7 @@ export const Route = createFileRoute("/try/account")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).pageTitle, true, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, true, l) },
         { name: "robots", content: "noindex" },
       ],
     };

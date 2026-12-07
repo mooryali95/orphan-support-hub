@@ -49,7 +49,7 @@ const firstPageQuery = queryOptions({
 export const Route = createFileRoute("/orphans/")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const title = pageTitle(copyOf(COPY, l).title, true, l);
+    const title = pageTitle(copyOf(COPY_HEAD, l).title, true, l);
     const description = brandFor(l).description;
     return {
       meta: [
@@ -102,9 +102,19 @@ type Sort = "waiting" | "closest" | "newest" | "documented";
 
 const SORTS: Sort[] = ["waiting", "closest", "newest", "documented"];
 
-const COPY = defineCopy("routes/orphans.index", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/orphans.index.head", {
   ar: {
     title: "دليل الأيتام",
+  },
+  en: {
+    title: "Children",
+  },
+});
+
+const COPY = defineCopy("routes/orphans.index", {
+  ar: {
+    ...COPY_HEAD.ar,
     sorts: {
       waiting: "الأطول انتظاراً",
       closest: "الأقرب للاكتمال",
@@ -166,7 +176,7 @@ const COPY = defineCopy("routes/orphans.index", {
     pageOf: (p: number, n: number) => `صفحة ${p} من ${n}`,
   },
   en: {
-    title: "Children",
+    ...COPY_HEAD.en,
     sorts: {
       waiting: "Waiting longest",
       closest: "Closest to fully sponsored",

@@ -6,9 +6,23 @@ import { pageTitle } from "@/config/brand";
 import { copyOf, defineCopy } from "@/lib/locale";
 
 // Kept here, not imported from the board, so the route head stays out of the shared bundle.
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const HEAD_HEAD = defineCopy("routes/donor.head", {
+  ar: {
+    title: "الجهة المانحة",
+  },
+  en: {
+    title: "Donor entity",
+  },
+});
+
 const HEAD = defineCopy("routes/donor", {
-  ar: { title: "الجهة المانحة" },
-  en: { title: "Donor entity" },
+  ar: {
+    ...HEAD_HEAD.ar,
+  },
+  en: {
+    ...HEAD_HEAD.en,
+  },
 });
 
 export const Route = createFileRoute("/_authenticated/donor/$entityId/")({
@@ -16,7 +30,7 @@ export const Route = createFileRoute("/_authenticated/donor/$entityId/")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(HEAD, l).title, false, l) },
+        { title: pageTitle(copyOf(HEAD_HEAD, l).title, false, l) },
         { name: "robots", content: "noindex" },
       ],
     };

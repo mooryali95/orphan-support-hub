@@ -73,6 +73,11 @@ describe("SponsorshipAmountsAdmin version row", () => {
     expect(html).not.toContain(COPY.ar.publish);
   });
 
+  it("shows the mode the approver publishes", () => {
+    expect(render({ ...base, mode: "fixed" })).toContain(COPY.ar.m_fixed);
+    expect(render(base)).toContain(COPY.ar.m_minimum);
+  });
+
   it("a retired version offers no action", () => {
     const html = render({ ...base, status: "retired", retired_by: "c***@example.org" });
     expect(html).not.toContain("<button");

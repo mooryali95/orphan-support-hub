@@ -10,10 +10,21 @@ import { unsubscribeByToken } from "@/lib/notification-prefs.functions";
 import { brandFor, pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 
-const COPY = defineCopy("routes/unsubscribe", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/unsubscribe.head", {
   ar: {
     title: "إلغاء الاشتراك",
     description: (n: string) => `إيقاف رسائل البريد من ${n}.`,
+  },
+  en: {
+    title: "Unsubscribe",
+    description: (n: string) => `Stop email from ${n}.`,
+  },
+});
+
+const COPY = defineCopy("routes/unsubscribe", {
+  ar: {
+    ...COPY_HEAD.ar,
     doneH: "أُوقف البريد",
     doneP: (n: string) =>
       `لن تصلك رسائل بريدية من ${n} بعد الآن، ومنها إيصالات الدفع. وإشعاراتك تبقى ظاهرةً داخل المنصّة، وإيصالاتك السابقة محفوظة في حسابك.`,
@@ -35,8 +46,7 @@ const COPY = defineCopy("routes/unsubscribe", {
     back: "العودة دون تغيير",
   },
   en: {
-    title: "Unsubscribe",
-    description: (n: string) => `Stop email from ${n}.`,
+    ...COPY_HEAD.en,
     doneH: "Email stopped",
     doneP: (n: string) =>
       `You will no longer receive email from ${n}, including payment receipts. Your notifications stay visible inside the platform, and past receipts remain in your account.`,
@@ -74,7 +84,7 @@ export const Route = createFileRoute("/unsubscribe")({
     compact({ token: searchUuid(raw["token"]) }),
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const c = copyOf(COPY, l);
+    const c = copyOf(COPY_HEAD, l);
     return {
       meta: [
         { title: pageTitle(c.title, false, l) },

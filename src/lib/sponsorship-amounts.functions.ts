@@ -45,11 +45,12 @@ const date = z
   .nullable();
 const note = z.string().trim().max(500).nullable();
 const reason = z.string().trim().min(3).max(500);
+const mode = z.enum(["minimum", "fixed"]).default("minimum");
 
 export const draftAmount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) =>
-    z.object({ scope, currency, amount, effectiveFrom: date, note }).parse(input),
+    z.object({ scope, currency, amount, effectiveFrom: date, note, mode }).parse(input),
   )
   .handler(({ data, context }) =>
     callRpc<string>(context.supabase, "admin_sponsorship_amount_draft", {
@@ -58,13 +59,14 @@ export const draftAmount = createServerFn({ method: "POST" })
       _amount: data.amount,
       _effective_from: data.effectiveFrom,
       _note: data.note,
+      _mode: data.mode,
     }),
   );
 
 export const editAmount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) =>
-    z.object({ id: z.string().uuid(), amount, effectiveFrom: date, note }).parse(input),
+    z.object({ id: z.string().uuid(), amount, effectiveFrom: date, note, mode }).parse(input),
   )
   .handler(({ data, context }) =>
     callRpc<null>(context.supabase, "admin_sponsorship_amount_edit", {
@@ -72,6 +74,7 @@ export const editAmount = createServerFn({ method: "POST" })
       _amount: data.amount,
       _effective_from: data.effectiveFrom,
       _note: data.note,
+      _mode: data.mode,
     }),
   );
 

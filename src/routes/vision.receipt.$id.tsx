@@ -10,7 +10,7 @@ import {
   useVision,
   VisionStoreProvider,
 } from "@/components/vision/VisionStore";
-import { pageTitle } from "@/config/brand";
+import { brandFor, pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, intlOf, useCopy, useLocale } from "@/lib/locale";
 import type { Donation, VisionState } from "@/lib/vision-engine";
 
@@ -43,7 +43,6 @@ const COPY = defineCopy("routes/vision.receipt", {
     back: "عودة",
     print: "اطبع أو احفظ PDF",
     brand: "منصّة الرؤية والتوجهات",
-    org: "الندوة العالمية للشباب الإسلامي",
     watermark: "تجريبي: ليس إيصالاً رسمياً",
     invoice: "رقم الفاتورة",
     date: "التاريخ",
@@ -71,7 +70,6 @@ const COPY = defineCopy("routes/vision.receipt", {
     back: "Back",
     print: "Print or save as PDF",
     brand: "Vision and Directions platform",
-    org: "World Assembly of Muslim Youth",
     watermark: "Sandbox: not an official receipt",
     invoice: "Invoice",
     date: "Date",
@@ -178,7 +176,7 @@ function Receipt() {
                 <KahataynMark compact />
               </span>
               <div className="flex-1">
-                <p className="text-xs text-gold-soft">{c.org}</p>
+                <p className="text-xs text-gold-soft">{brandFor(locale).ownerName}</p>
                 <h1 className="text-xl font-bold">{c.title}</h1>
                 <p className="text-xs text-ivory/70">{c.brand}</p>
               </div>

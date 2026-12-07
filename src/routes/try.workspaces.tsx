@@ -8,9 +8,19 @@ import { useDemo } from "@/lib/demo-mode";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { registerWorkspacesDemos, TRY_DONOR_ID } from "@/lib/try-workspaces";
 
-const COPY = defineCopy("routes/try.workspaces", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.workspaces.head", {
   ar: {
     pageTitle: "بواباتي: عرض تفاعلي",
+  },
+  en: {
+    pageTitle: "My workspaces: interactive demo",
+  },
+});
+
+const COPY = defineCopy("routes/try.workspaces", {
+  ar: {
+    ...COPY_HEAD.ar,
     role: "حسابٌ بعدّة أدوار",
     title: "بواباتي",
     lead: "حسابٌ نموذجي يحمل أدواراً عدّة، كلّ دورٍ ببطاقته وحاله وخطوته التالية. افتح أيّ بابٍ لترى شاشته ببياناتٍ نموذجية.",
@@ -19,7 +29,7 @@ const COPY = defineCopy("routes/try.workspaces", {
     notifications: "تفضيلات الإشعارات",
   },
   en: {
-    pageTitle: "My workspaces: interactive demo",
+    ...COPY_HEAD.en,
     role: "An account with several roles",
     title: "My workspaces",
     lead: "A sample account holding several roles, each with its card, status and next step. Open any door to see its screen with sample data.",
@@ -34,7 +44,7 @@ export const Route = createFileRoute("/try/workspaces")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).pageTitle, true, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, true, l) },
         { name: "robots", content: "noindex" },
       ],
     };

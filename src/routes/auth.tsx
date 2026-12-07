@@ -22,9 +22,19 @@ import { loadDraft, orphanIdOfPath, type SponsorDraft } from "@/lib/sponsor-draf
 /** من التجربة إن وُجدت (`@/lib/trial-slots`) */
 const AuthNotice = trialSlots?.AuthNotice;
 
-const COPY = defineCopy("routes/auth", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/auth.head", {
   ar: {
     section: "الدخول والتسجيل",
+  },
+  en: {
+    section: "Sign in or create an account",
+  },
+});
+
+const COPY = defineCopy("routes/auth", {
+  ar: {
+    ...COPY_HEAD.ar,
     home: "الصفحة الرئيسية",
     h1: "الدخول",
     title: "أهلاً بك",
@@ -39,7 +49,7 @@ const COPY = defineCopy("routes/auth", {
       `أنت على وشك كفالة ${name} بـ${amount} شهرياً. بعد الدخول تعود إلى ملفّه بما اخترته.`,
   },
   en: {
-    section: "Sign in or create an account",
+    ...COPY_HEAD.en,
     home: "Home page",
     h1: "Sign in",
     title: "Welcome",
@@ -68,7 +78,7 @@ export const Route = createFileRoute("/auth")({
   validateSearch: searchSchema,
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const title = pageTitle(copyOf(COPY, l).section, true, l);
+    const title = pageTitle(copyOf(COPY_HEAD, l).section, true, l);
     const description = brandFor(l).description;
     return {
       meta: [

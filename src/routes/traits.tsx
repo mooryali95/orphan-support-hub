@@ -10,10 +10,22 @@ import { getTraitModel } from "@/lib/support.functions";
 import { pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, pluralOf, useCopy } from "@/lib/locale";
 
-const COPY = defineCopy("routes/traits", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/traits.head", {
   ar: {
     title: "نموذج السمات",
     description: "السمات التي تُبنى في رحلة التأهيل، مقسّمةً على أبعادها، وما يُلاحَظ في كل سمة.",
+  },
+  en: {
+    title: "Trait model",
+    description:
+      "The traits built during the qualification journey, grouped by dimension, and what is observed for each trait.",
+  },
+});
+
+const COPY = defineCopy("routes/traits", {
+  ar: {
+    ...COPY_HEAD.ar,
     lead: "ما يُبنى في الطفل خلال رحلة التأهيل. لكل بُعدٍ سماته، ولكل سمةٍ عناصر يلاحظها المشرف ويقيسها قبل الرحلة وبعدها. هذا هو المنهج؛ أمّا درجات طفلٍ بعينه فلا يراها إلا من أذنت له الإدارة.",
     dataNote: null as string | null,
     empty: "يُستورد النموذج من منصّة التشغيل، وسيظهر هنا فور ربطها.",
@@ -21,9 +33,7 @@ const COPY = defineCopy("routes/traits", {
     cta: "ادعم بناء الأهلية",
   },
   en: {
-    title: "Trait model",
-    description:
-      "The traits built during the qualification journey, grouped by dimension, and what is observed for each trait.",
+    ...COPY_HEAD.en,
     lead: "What is built in the child during the qualification journey. Each dimension has its traits, and each trait has elements the supervisor observes and measures before and after the journey. This is the curriculum; an individual child's scores are seen only by those the administration authorizes.",
     dataNote:
       "The model's content comes from the operating platform and is currently shown in its original language.",
@@ -39,8 +49,8 @@ export const Route = createFileRoute("/traits")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).title, false, l) },
-        { name: "description", content: copyOf(COPY, l).description },
+        { title: pageTitle(copyOf(COPY_HEAD, l).title, false, l) },
+        { name: "description", content: copyOf(COPY_HEAD, l).description },
       ],
     };
   },

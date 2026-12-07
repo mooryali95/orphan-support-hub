@@ -255,18 +255,22 @@ jobs:
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4173/vision && break; sleep 1; done
           node scripts/e2e-vision.mjs || { tail -40 serve.log; exit 1; }
 
-      # ميزانية ٣٨٨KB لكلّ الصفحات: تقريرٌ لا بوّابة خارج الرؤية (البوّابة في e2e-vision).
-      # لا يُرفع الحدّ؛ الصفحات المتجاوزة في docs/product/quality-backlog.ar.md (PERF-ALL).
-      - name: ميزانية كلّ الصفحات (تقرير)
-        continue-on-error: true
+      # ميزانية ٣٨٨KB لكلّ الصفحات. بوّابةٌ للصفحات المعلَّمة [gate] (GATED في
+      # scripts/page-budget.mjs: /، /support، /ask، /organizations وصفحات التجربة تحت الحدّ)،
+      # وتقريرٌ لبقيّتها. لا يُرفع الحدّ؛ المتجاوزة في docs/product/quality-backlog.ar.md (PERF-ALL).
+      - name: ميزانية الصفحات (بوّابة للمعلَّمة)
         env:
           NODE_PATH: ${{ runner.temp }}/e2e/node_modules
         run: |
+          set -o pipefail
           {
             echo '### ميزانية الصفحات (388KB gzip)'
             echo '```'
-            node scripts/page-budget.mjs 2>&1 | grep -E '^(  [·✗]|[0-9]+ of)' || true
+            status=0
+            node scripts/page-budget.mjs > page-budget.log 2>&1 || status=$?
+            grep -E '^(  [·✗]|[0-9]+ of|gate failed)' page-budget.log || true
             echo '```'
+            exit $status
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
   a11y:

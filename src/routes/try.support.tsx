@@ -28,14 +28,28 @@ export const Route = createFileRoute("/try/support")({
   },
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    return { meta: [{ title: pageTitle(copyOf(COPY, l).pageTitle, false, l) }] };
+    return { meta: [{ title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, false, l) }] };
   },
   component: TrySupport,
 });
 
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.support.head", {
+  ar: {
+    pageTitle: "ادعم من الخريطة · جرّب المنصّة",
+  },
+  en: {
+    pageTitle: "Support from the map · Try the platform",
+  },
+});
+
 const COPY = defineCopy("routes/try.support", {
-  ar: { pageTitle: "ادعم من الخريطة · جرّب المنصّة" },
-  en: { pageTitle: "Support from the map · Try the platform" },
+  ar: {
+    ...COPY_HEAD.ar,
+  },
+  en: {
+    ...COPY_HEAD.en,
+  },
 });
 
 function TrySupport() {

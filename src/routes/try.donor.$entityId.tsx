@@ -9,9 +9,19 @@ import { useDemo } from "@/lib/demo-mode";
 import { registerDonorDemos } from "@/lib/try-workspaces";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 
-const COPY = defineCopy("routes/try.donor", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.donor.head", {
   ar: {
     pageTitle: "الجهة المانحة: عرض تفاعلي",
+  },
+  en: {
+    pageTitle: "Donor entity: interactive demo",
+  },
+});
+
+const COPY = defineCopy("routes/try.donor", {
+  ar: {
+    ...COPY_HEAD.ar,
     role: "جهة مانحة",
     lead: "جهةٌ نموذجية تدعم باسمها: مجاميع تعهّداتها بعملاتها، وتوزيعها على الأهداف، وما سُلّم منها بمستندٍ نموذجي.",
     real: "يطّلع على الجهة أعضاؤها الذين قبلوا دعوة مالكها، وتُعتمد الجهة قبل أن تدعم",
@@ -19,7 +29,7 @@ const COPY = defineCopy("routes/try.donor", {
     simulated: "الأرقام هنا محاكاة، وليست نتائج جهةٍ حقيقية.",
   },
   en: {
-    pageTitle: "Donor entity: interactive demo",
+    ...COPY_HEAD.en,
     role: "Donor entity",
     lead: "A sample entity giving in its own name: its pledge totals by currency, how they spread across targets, and what was delivered, with sample documents.",
     real: "only members who accepted the owner's invitation see the entity, and it is approved before it gives",
@@ -37,7 +47,7 @@ export const Route = createFileRoute("/try/donor/$entityId")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).pageTitle, true, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, true, l) },
         { name: "robots", content: "noindex" },
       ],
     };

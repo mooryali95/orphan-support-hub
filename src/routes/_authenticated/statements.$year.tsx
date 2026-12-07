@@ -4,9 +4,23 @@ import { AnnualStatement } from "@/components/sponsorship/AnnualStatement";
 import { pageTitle } from "@/config/brand";
 import { copyOf, defineCopy } from "@/lib/locale";
 
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/_authenticated/statements.head", {
+  ar: {
+    title: (year: string) => `سجلّ التبرّعات ${year}`,
+  },
+  en: {
+    title: (year: string) => `Record of donations ${year}`,
+  },
+});
+
 const COPY = defineCopy("routes/_authenticated/statements", {
-  ar: { title: (year: string) => `سجلّ التبرّعات ${year}` },
-  en: { title: (year: string) => `Record of donations ${year}` },
+  ar: {
+    ...COPY_HEAD.ar,
+  },
+  en: {
+    ...COPY_HEAD.en,
+  },
 });
 
 /** سنةٌ ميلادية معقولة من الرابط، وإلا السنة الجارية. */
@@ -21,7 +35,7 @@ export const Route = createFileRoute("/_authenticated/statements/$year")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).title(params.year), false, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).title(params.year), false, l) },
         { name: "robots", content: "noindex" },
       ],
     };

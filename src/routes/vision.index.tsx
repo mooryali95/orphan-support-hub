@@ -17,7 +17,7 @@ const OFFICE_COUNTRIES = WAMY_PRESENCE.filter((p) => p.presence.status === "offi
 export const Route = createFileRoute("/vision/")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const c = copyOf(COPY, l);
+    const c = copyOf(COPY_HEAD, l);
     return {
       meta: [{ title: pageTitle(c.title, false, l) }, { name: "description", content: c.lead }],
     };
@@ -25,10 +25,21 @@ export const Route = createFileRoute("/vision/")({
   component: VisionHub,
 });
 
-const COPY = defineCopy("routes/vision.index", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/vision.index.head", {
   ar: {
     title: "منصّة الرؤية والتوجهات",
     lead: "رؤيةٌ من ثلاث طبقات، أولاها تعمل اليوم: التشغيل حيث يُبنى اليتيم، والدعم حيث يختار الداعم أثره، والقرار حيث تُرى المنظومة كلّها.",
+  },
+  en: {
+    title: "The Vision and Directions platform",
+    lead: "A vision in three layers, the first live today: operations where the orphan is built, support where the supporter chooses an impact, and decision where the whole system is seen.",
+  },
+});
+
+const COPY = defineCopy("routes/vision.index", {
+  ar: {
+    ...COPY_HEAD.ar,
     tagline: "رعايةٌ تبني الأهليّة",
     open: "افتح",
     sponsored: "يتيمٍ في كفالة الندوة",
@@ -46,8 +57,7 @@ const COPY = defineCopy("routes/vision.index", {
       "تبرّع هنا، ثم افتح «التشغيل» لترى المجموعة تُموَّل وتسجّل جلساتها وقياسها، و«القرار» لترى الفجوة تضيق والتوصية تتغيّر، كلّ ذلك يتزامن بين التبويبات.",
   },
   en: {
-    title: "The Vision and Directions platform",
-    lead: "A vision in three layers, the first live today: operations where the orphan is built, support where the supporter chooses an impact, and decision where the whole system is seen.",
+    ...COPY_HEAD.en,
     tagline: "Care that builds capability",
     open: "Open",
     sponsored: "orphans sponsored by WAMY",

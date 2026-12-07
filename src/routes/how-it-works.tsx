@@ -1,3 +1,4 @@
+import { OwnerEndorsementBand } from "@/components/brand/OwnerMoments";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -10,7 +11,7 @@ import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 export const Route = createFileRoute("/how-it-works")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const title = pageTitle(copyOf(COPY, l).title, true, l);
+    const title = pageTitle(copyOf(COPY_HEAD, l).title, true, l);
     const description = brandFor(l).description;
     return {
       meta: [
@@ -24,9 +25,19 @@ export const Route = createFileRoute("/how-it-works")({
   component: HowItWorks,
 });
 
-const COPY = defineCopy("routes/how-it-works", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/how-it-works.head", {
   ar: {
     title: "كيف تعمل الكفالة",
+  },
+  en: {
+    title: "How sponsorship works",
+  },
+});
+
+const COPY = defineCopy("routes/how-it-works", {
+  ar: {
+    ...COPY_HEAD.ar,
     profile: (kb: number) => `الملف التعريفي (PDF، ${kb} كيلوبايت)`,
     h1: (brand: string) => `كيف تعمل الكفالة في «${brand}»`,
     stepsH: "كيف أكفل في ثلاث خطوات",
@@ -90,7 +101,7 @@ const COPY = defineCopy("routes/how-it-works", {
     tryIt: "جرّب الرحلة أولاً",
   },
   en: {
-    title: "How sponsorship works",
+    ...COPY_HEAD.en,
     profile: (kb: number) => `Introductory profile (PDF, ${kb} KB)`,
     h1: (brand: string) => `How sponsorship works on ${brand}`,
     stepsH: "How to sponsor in three steps",
@@ -191,6 +202,7 @@ function HowItWorks() {
               {c.profile(profile.kb)}
             </a>
           </p>
+          <OwnerEndorsementBand className="mt-8 rounded-xl border" />
 
           <section data-three-steps aria-labelledby="three-steps-h" className="mt-10">
             <h2 id="three-steps-h" className="text-h2 font-bold">

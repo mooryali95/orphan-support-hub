@@ -22,7 +22,7 @@ export const Route = createFileRoute("/try/sponsorships/$sponsorshipId/report")(
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).pageTitle, false, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, false, l) },
         { name: "robots", content: "noindex" },
       ],
     };
@@ -30,9 +30,23 @@ export const Route = createFileRoute("/try/sponsorships/$sponsorshipId/report")(
   component: TryReportPage,
 });
 
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.sponsorships.report.head", {
+  ar: {
+    pageTitle: "تقرير الكفالة · جرّب المنصّة",
+  },
+  en: {
+    pageTitle: "Sponsorship report · Try the platform",
+  },
+});
+
 const COPY = defineCopy("routes/try.sponsorships.report", {
-  ar: { pageTitle: "تقرير الكفالة · جرّب المنصّة" },
-  en: { pageTitle: "Sponsorship report · Try the platform" },
+  ar: {
+    ...COPY_HEAD.ar,
+  },
+  en: {
+    ...COPY_HEAD.en,
+  },
 });
 
 function TryReportPage() {

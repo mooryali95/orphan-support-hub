@@ -24,7 +24,7 @@ export const Route = createFileRoute("/try/sponsorships/$sponsorshipId/")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).pageTitle, false, l) },
+        { title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, false, l) },
         { name: "robots", content: "noindex" },
       ],
     };
@@ -32,13 +32,23 @@ export const Route = createFileRoute("/try/sponsorships/$sponsorshipId/")({
   component: TryChildPage,
 });
 
-const COPY = defineCopy("routes/try.sponsorships.child", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.sponsorships.child.head", {
   ar: {
     pageTitle: "كفالتي · جرّب المنصّة",
-    lead: "هكذا يرى الكافل طفله: كلّ شهرٍ بمحطّاته وفاتورته وإيصاله، والتقارير، ومحطّات التأهيل. كلّ ما هنا نموذجيٌّ ومحاكى في متصفّحك.",
   },
   en: {
     pageTitle: "My sponsorship · Try the platform",
+  },
+});
+
+const COPY = defineCopy("routes/try.sponsorships.child", {
+  ar: {
+    ...COPY_HEAD.ar,
+    lead: "هكذا يرى الكافل طفله: كلّ شهرٍ بمحطّاته وفاتورته وإيصاله، والتقارير، ومحطّات التأهيل. كلّ ما هنا نموذجيٌّ ومحاكى في متصفّحك.",
+  },
+  en: {
+    ...COPY_HEAD.en,
     lead: "This is how a sponsor sees their child: each month with its steps, invoice and receipt, the reports, and the qualification steps. Everything here is sample data, simulated in your browser.",
   },
 });

@@ -23,9 +23,19 @@ import { PanelSkeleton } from "@/components/admin/PanelState";
 import { Failed, Quiet } from "@/components/admin/overview/parts";
 import { copyOf, defineCopy, useCopy } from "@/lib/locale";
 
-export const ORG_COPY = defineCopy("routes/org", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const ORG_COPY_HEAD = defineCopy("routes/org.head", {
   ar: {
     pageTitle: "مساحة الجهة الميدانية",
+  },
+  en: {
+    pageTitle: "Field organization space",
+  },
+});
+
+export const ORG_COPY = defineCopy("routes/org", {
+  ar: {
+    ...ORG_COPY_HEAD.ar,
     title: "الجهة الميدانية",
     failed: "تعذّرت قراءة مساحة الجهة",
     failedText: "الملفّات غائبة الآن، وليست فارغة.",
@@ -63,7 +73,7 @@ export const ORG_COPY = defineCopy("routes/org", {
     } as Record<string, string>,
   },
   en: {
-    pageTitle: "Field organization space",
+    ...ORG_COPY_HEAD.en,
     title: "Field organization",
     failed: "The organization space could not be read",
     failedText: "The files are missing right now, not empty.",
@@ -108,7 +118,7 @@ export const Route = createFileRoute("/_authenticated/org")({
      قبل اعتماد الإدارة. */
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const title = pageTitle(copyOf(ORG_COPY, l).pageTitle, true, l);
+    const title = pageTitle(copyOf(ORG_COPY_HEAD, l).pageTitle, true, l);
     const description = brandFor(l).description;
     return {
       meta: [

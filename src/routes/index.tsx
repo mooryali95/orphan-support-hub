@@ -1,3 +1,4 @@
+import { OwnerEndorsementBand } from "@/components/brand/OwnerMoments";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import {
@@ -35,7 +36,8 @@ import { KahataynMark } from "@/components/brand/KahataynMark";
 import { CountUp } from "@/components/motion/CountUp";
 import { useInView } from "@/lib/motion/use-in-view";
 import { type MapLayer, parseLayer } from "@/components/map/layers";
-import { WorldMap, type MapSelection } from "@/components/map/WorldMap";
+import type { MapSelection } from "@/components/map/WorldMap";
+import { LazyWorldMap } from "@/components/map/LazyWorldMap";
 import { MapActions } from "@/components/map/MapActions";
 import { useMapStats } from "@/components/map/useMapStats";
 import { geoQuery } from "@/lib/geo";
@@ -68,17 +70,30 @@ const homeQuery = queryOptions({
 /** لا ملفّ يُستثنى من الاقتراح في الصفحة الأولى */
 const NO_CHILD = "00000000-0000-0000-0000-000000000000";
 
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/index.head", {
+  ar: {
+    title: (brand: string) => `${brand} · عبورٌ باليتيم من شطّ الفقد إلى شطّ العمران`,
+    description:
+      "لا نقدّم رعايةً مؤقّتة بل نبني نظم عمران: ملفٌّ يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها، واعتمادٌ إداري، وثلاثة مساراتٍ للعطاء يُسجَّل تسليمها بمستند، وتقارير أثرٍ دورية.",
+  },
+  en: {
+    title: (brand: string) =>
+      `${brand} · Carrying the orphan from the shore of loss to the shore of thriving`,
+    description:
+      "We don't offer temporary care; we build systems that let children thrive. A file documented by a WAMY office or field partner, administrative approval, need-based monthly support whose delivery is recorded with a document, and regular impact reports.",
+  },
+});
+
 const COPY = defineCopy("routes/index", {
   ar: {
+    ...COPY_HEAD.ar,
     readyTitle: "أطفالٌ ينتظرون كافلاً",
     readyLead: "ملفّاتٌ حقيقية راجعتها الإدارة وتقبل كفالةً جديدة الآن.",
     readyEmpty:
       "لا يوجد الآن ملفٌّ جاهز يقبل كفالةً جديدة. نضيف الملفّات بعد مراجعتها، فعُد قريباً أو تصفّح الدليل.",
     readyFailed: "تعذّر عرض الأطفال الآن. الدليل كاملاً متاحٌ لك.",
     readyAll: "تصفّح كلّ الأطفال",
-    title: (brand: string) => `${brand} · عبورٌ باليتيم من شطّ الفقد إلى شطّ العمران`,
-    description:
-      "لا نقدّم رعايةً مؤقّتة بل نبني نظم عمران: ملفٌّ يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها، واعتمادٌ إداري، وثلاثة مساراتٍ للعطاء يُسجَّل تسليمها بمستند، وتقارير أثرٍ دورية.",
     ladder: [
       [
         "الدراية",
@@ -175,7 +190,7 @@ const COPY = defineCopy("routes/index", {
     proofSource:
       "مكاتب الندوة ونشاطها الميداني هنا من مصادر عامّة موثّقة (من 2024 إلى 2026) بانتظار السجلّ الرسمي، وأعداد الملفات محسوبة لحظة فتحك الصفحة.",
     mapH: "أين نعمل",
-    mapP: "شبكة الندوة العالمية للشباب الإسلامي؛ مواقع مكاتبها هنا من مصادر عامّة بانتظار السجلّ الرسمي. بدّل الطبقة لترى من ينتظر كافلاً، أو أين تحتاج الندوة مكتباً.",
+    mapP: "شبكة الندوة؛ مواقع مكاتبها هنا من مصادر عامّة بانتظار السجلّ الرسمي. بدّل الطبقة لترى من ينتظر كافلاً، أو أين تحتاج الندوة مكتباً.",
     crossingH: "شطّان ومضيق",
     childH: "اليتيم عندنا شخصٌ لا «حالة»",
     childP1:
@@ -214,16 +229,13 @@ const COPY = defineCopy("routes/index", {
       "الثقة لا تُطلب بالكلام. هذه السلسلة مفروضة في قاعدة البيانات نفسها: ما لا يجتازها لا يُنشر.",
   },
   en: {
+    ...COPY_HEAD.en,
     readyTitle: "Children waiting for a sponsor",
     readyLead: "Real files reviewed by the administration that accept a new sponsorship now.",
     readyEmpty:
       "No file is ready for a new sponsorship right now. Files are added after review, so check back soon or browse the directory.",
     readyFailed: "We couldn't show the children right now. The full directory is open to you.",
     readyAll: "Browse all children",
-    title: (brand: string) =>
-      `${brand} · Carrying the orphan from the shore of loss to the shore of thriving`,
-    description:
-      "We don't offer temporary care; we build systems that let children thrive. A file documented by a WAMY office or field partner, administrative approval, need-based monthly support whose delivery is recorded with a document, and regular impact reports.",
     ladder: [
       [
         "Awareness",
@@ -321,7 +333,7 @@ const COPY = defineCopy("routes/index", {
     proofSource:
       "WAMY's offices and field activity shown here come from cited public sources (من 2024 إلى 2026), pending the official register; file counts are calculated the moment you open this page.",
     mapH: "Where we work",
-    mapP: "The World Assembly of Muslim Youth network; office locations shown are from public sources pending the official register. Switch the layer to see who is waiting for a sponsor, or where WAMY needs an office.",
+    mapP: "The WAMY network; office locations shown are from public sources pending the official register. Switch the layer to see who is waiting for a sponsor, or where WAMY needs an office.",
     crossingH: "Two shores and a strait",
     childH: "Here, an orphan is a person, not a “case”",
     childP1:
@@ -375,7 +387,7 @@ export const Route = createFileRoute("/")({
   }),
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const c = copyOf(COPY, l);
+    const c = copyOf(COPY_HEAD, l);
     return {
       meta: [
         { title: c.title(brandFor(l).name) },
@@ -667,6 +679,9 @@ function HomePage() {
             </section>
           </div>
         </section>
+
+        {/* هوية الندوة: شريط التزكية بعد البطل (docs/design/wamy-identity.ar.md) */}
+        <OwnerEndorsementBand />
 
         {/* أطفالٌ ينتظرون: بطاقتان عامّتان حقيقيتان من الاقتراح نفسه (يحترم قبول الكفالة الجديدة)،
             في الوضع الحقيقي وحده؛ وحين لا ملفّ يقولها صراحةً لا بطاقةً نموذجية. */}
@@ -996,7 +1011,8 @@ function HomePage() {
             <p className="mt-4 max-w-2xl text-base leading-8 text-muted-foreground">{c.mapP}</p>
           </div>
           {/* أعداد المنصّة من مصدر الجغرافيا الواحد (geo_stats): هيكلٌ أثناء التحميل و«غير متاحة» عند التعذّر. */}
-          <WorldMap
+          <LazyWorldMap
+            eager={Boolean(sp.c)}
             stats={stats}
             selection={selection}
             onSelect={onSelect}

@@ -62,7 +62,9 @@ describe("site shell on phones", () => {
   it("shows the owner line, not the plate, in the small lockup below sm", () => {
     const lockup = read("src/components/brand/OwnerLockup.tsx");
     expect(lockup).toMatch(/sm && <OwnerLine compact[^>]*className="sm:hidden"/);
-    expect(lockup).toMatch(/px-2 py-1 max-sm:hidden/);
+    expect(lockup).toMatch(
+      /variant="header"\s+className=\{cn\("shrink-0", sm && "max-sm:hidden"\)\}/,
+    );
   });
 
   it("hides the menu below sm where the tab bar carries navigation", () => {

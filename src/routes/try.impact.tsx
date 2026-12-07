@@ -56,14 +56,24 @@ export const Route = createFileRoute("/try/impact")({
   }),
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    return { meta: [{ title: pageTitle(copyOf(COPY, l).pageTitle, false, l) }] };
+    return { meta: [{ title: pageTitle(copyOf(COPY_HEAD, l).pageTitle, false, l) }] };
   },
   component: TryImpact,
 });
 
-const COPY = defineCopy("routes/try.impact", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/try.impact.head", {
   ar: {
     pageTitle: "أثري · جرّب المنصّة",
+  },
+  en: {
+    pageTitle: "My impact · Try the platform",
+  },
+});
+
+const COPY = defineCopy("routes/try.impact", {
+  ar: {
+    ...COPY_HEAD.ar,
     celebrateTitle: (name: string) => `من اليوم، انتهى انتظار ${name}`,
     celebrateDedication: (name: string) => `صدقةٌ جارية عن ${name}، تقبّلها الله.`,
     celebrateText: "بدأ عطاؤك. كل شهرٍ ترى متى حُوِّل ومتى وصل بمستند، وهذه صورة أثرك الآن.",
@@ -83,7 +93,7 @@ const COPY = defineCopy("routes/try.impact", {
     },
   },
   en: {
-    pageTitle: "My impact · Try the platform",
+    ...COPY_HEAD.en,
     celebrateTitle: (name: string) => `From today, ${name} no longer waits alone`,
     celebrateDedication: (name: string) =>
       `Ongoing charity on behalf of ${name}. May God accept it.`,

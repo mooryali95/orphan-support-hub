@@ -49,7 +49,7 @@ import {
 export const Route = createFileRoute("/vision/me")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
-    const c = copyOf(COPY, l);
+    const c = copyOf(COPY_HEAD, l);
     return {
       meta: [{ title: pageTitle(c.title, false, l) }, { name: "description", content: c.lead }],
     };
@@ -57,10 +57,21 @@ export const Route = createFileRoute("/vision/me")({
   component: MePage,
 });
 
-const COPY = defineCopy("routes/vision.me", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/vision.me.head", {
   ar: {
     title: "ادخل بدورك",
     lead: "بيئةٌ تجريبية كاملة بلا حساب: اختر دورك فتُفتح لك واجهته، ويُحفظ كلّ ما تفعله في متصفّحك.",
+  },
+  en: {
+    title: "Enter by role",
+    lead: "A complete sandbox with no account: pick a role and its interface opens; everything you do is kept in your browser.",
+  },
+});
+
+const COPY = defineCopy("routes/vision.me", {
+  ar: {
+    ...COPY_HEAD.ar,
     label: "الدخول التجريبي",
     pick: "اختر دورك",
     roles: {
@@ -148,8 +159,7 @@ const COPY = defineCopy("routes/vision.me", {
     steps: ["تمويل المجموعة", "القياس القبلي", "الجلسات الست", "القياس البعدي"],
   },
   en: {
-    title: "Enter by role",
-    lead: "A complete sandbox with no account: pick a role and its interface opens; everything you do is kept in your browser.",
+    ...COPY_HEAD.en,
     label: "Demo sign-in",
     pick: "Pick your role",
     roles: {

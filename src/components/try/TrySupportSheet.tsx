@@ -344,6 +344,7 @@ export function TrySupportSheet({
         <div className="space-y-2">
           <Suspense fallback={null}>
             <PayRoutePanel
+              ownerLine={false}
               amount={amount}
               currency={currency}
               recurring={track === "monthly"}

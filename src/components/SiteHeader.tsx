@@ -104,7 +104,12 @@ export function SiteHeader() {
             aria-label={`${brand.name}: ${c.home}`}
             className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap"
           >
-            <InstitutionLockup size="sm" />
+            <InstitutionLockup
+              size="sm"
+              priority
+              kind={trial?.markChip ? "sample" : "real"}
+              sampleChip={trial?.markChip}
+            />
           </Link>
           {trial?.modePill}
           {trial?.compact && (
@@ -270,6 +275,10 @@ export function SiteHeader() {
         {user && <PendingPaymentBar />}
       </header>
       {trial?.subrow}
+      {/* the trial's fixed sample note (ownerNote slot): ownership is real, everything else a sample */}
+      {trial?.ownerNote && (
+        <div className="mx-auto max-w-6xl px-4 pt-3 print:hidden">{trial.ownerNote}</div>
+      )}
     </>
   );
 }

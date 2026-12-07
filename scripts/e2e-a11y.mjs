@@ -24,7 +24,7 @@ const BASE = baseUrl();
 // مسارات حقيقية لا تجريبية (لا /try): الواجهة العامة والدخول والرؤية والقاعة.
 const PAGES = (
   process.env.A11Y_PAGES ??
-  "/,/orphans,/how-it-works,/organizations,/legal/faq,/legal/privacy,/legal/terms,/auth,/vision,/hall"
+  "/,/orphans,/how-it-works,/support,/organizations,/legal/faq,/legal/privacy,/legal/terms,/auth,/vision,/hall"
 )
   .split(",")
   .filter(Boolean);
@@ -105,6 +105,25 @@ for (const mode of MODES)
           await settle(page);
           const h1 = await checkOneH1(page, where);
           if (h1) failures.push(h1);
+          // لوح شعار الندوة أبيض في كل مظهر (forced-color-adjust: none)، وله إطارٌ في الألوان القسرية
+          const plates = await page.evaluate(() =>
+            [...document.querySelectorAll("[data-owner-plate]")]
+              .filter((el) => el.getClientRects().length > 0)
+              .map((el) => {
+                const s = getComputedStyle(el);
+                return {
+                  bg: s.backgroundColor,
+                  outline: s.outlineStyle,
+                  adjust: s.forcedColorAdjust,
+                };
+              }),
+          );
+          for (const p of plates) {
+            if (p.bg !== "rgb(255, 255, 255)")
+              failures.push(`${where}: owner plate background ${p.bg}, not white`);
+            if (mode.name === "forced" && p.outline !== "solid")
+              failures.push(`${where}: owner plate has no CanvasText outline under forced colors`);
+          }
           await page.addScriptTag({ content: axeSrc });
           const v = await page.evaluate(
             async (skip) =>

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// ميزانية الصفحات (تقرير): JS وCSS المنزّلان مضغوطين (gzip) في أوّل زيارة لكلّ صفحة
+// ميزانية الصفحات: JS وCSS المنزّلان مضغوطين (gzip) في أوّل زيارة لكلّ صفحة
 // ثابتة في شجرة المسارات، بالقياس نفسه في e2e-vision (٣٨٨KB). لا يُرفع الحدّ أبداً.
-// صفحات الرؤية تبقى بوّابةً في e2e-vision؛ هنا تقريرٌ فقط يخرج بصفر ما لم يُطلب
-// PAGE_BUDGET_STRICT=1، ويكتب page-budget.json.
+// صفحات الرؤية بوّابةٌ في e2e-vision. وهنا بوّابةٌ للصفحات في GATED (PERF-ALL): تجاوز
+// إحداها يخرج بواحد. وبقيّة الصفحات تقريرٌ ما لم يُطلب PAGE_BUDGET_STRICT=1.
+// يكتب page-budget.json.
 //
 //   npm run build && npm run e2e:deps && NODE_PATH=.e2e/node_modules node scripts/page-budget.mjs
 import { readFileSync, writeFileSync } from "node:fs";
@@ -16,6 +17,27 @@ startWatchdog("page-budget", 20);
 const BUDGET_KB = 388;
 // استثناءاتٌ قائمة في e2e-vision: القاعة تحمّل three.js كسولاً.
 const PAGE_BUDGET_KB = { "/hall": 600, "/vision/hall": 600 };
+// بوّابة (PERF-ALL، السبرنت 8): الصفحات العامّة الأربع، وصفحات التجربة التي نزلت تحت الحدّ.
+// صفحات التجربة الأثقل تبقى تقريراً حتى تنزل، ثم تُضاف هنا (docs/product/quality-backlog.ar.md).
+export const GATED = new Set([
+  "/",
+  "/support",
+  "/ask",
+  "/organizations",
+  "/try",
+  "/try/account",
+  "/try/cycle",
+  "/try/decider",
+  "/try/guardian",
+  "/try/office",
+  "/try/org",
+  "/try/pay",
+  "/try/pay/return",
+  "/try/settings/notifications",
+  "/try/statement",
+  "/try/supervisor",
+  "/try/workspaces",
+]);
 
 const tree = readFileSync("src/routeTree.gen.ts", "utf8");
 const pages = [...new Set([...tree.matchAll(/fullPath: '([^']*)'/g)].map((m) => m[1]))]
@@ -54,9 +76,17 @@ for (const path of pages) {
   }
   const kb = Math.round((await Promise.all(sizes)).reduce((a, b) => a + b, 0) / 1024);
   const limit = PAGE_BUDGET_KB[path] ?? BUDGET_KB;
-  rows.push({ path, kb, limit, over: kb > limit, vision: /^\/(vision|hall)/.test(path), note });
+  rows.push({
+    path,
+    kb,
+    limit,
+    over: kb > limit,
+    gated: GATED.has(path),
+    vision: /^\/(vision|hall)/.test(path),
+    note,
+  });
   console.log(
-    `  ${kb > limit ? "✗" : "·"} ${path}: ${kb}KB gzip (≤ ${limit})${note ? ` — ${note}` : ""}`,
+    `  ${kb > limit ? "✗" : "·"} ${path}: ${kb}KB gzip (≤ ${limit})${GATED.has(path) ? " [gate]" : ""}${note ? ` — ${note}` : ""}`,
   );
   await ctx.close();
 }
@@ -67,5 +97,16 @@ const over = rows.filter((r) => r.over);
 console.log(
   `\n${over.length} of ${rows.length} pages over budget${over.length ? ": " + over.map((r) => `${r.path} ${r.kb}KB`).join(", ") : ""}`,
 );
+const gatedOver = over.filter((r) => r.gated);
+if (gatedOver.length) {
+  console.log(`gate failed: ${gatedOver.map((r) => `${r.path} ${r.kb}KB`).join(", ")}`);
+  process.exit(1);
+}
+// صفحةٌ في البوّابة لم تُقَس (تغيّر مسارها) تُسقط البوّابة بدل أن تمرّ صامتة.
+const missing = [...GATED].filter((p) => !rows.some((r) => r.path === p));
+if (missing.length) {
+  console.log(`gate failed: not measured ${missing.join(", ")}`);
+  process.exit(1);
+}
 if (process.env.PAGE_BUDGET_STRICT === "1" && over.length) process.exit(1);
 process.exit(0);

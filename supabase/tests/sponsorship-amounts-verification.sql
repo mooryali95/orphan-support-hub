@@ -49,7 +49,7 @@ BEGIN
   _ok := false;
   BEGIN
     SET LOCAL ROLE authenticated; PERFORM pg_temp.as_admin(1, 'aal1');
-    PERFORM public.admin_sponsorship_amount_draft('SN', 'USD', 40, NULL, NULL);
+    PERFORM public.admin_sponsorship_amount_draft('SN', 'USD', 40, NULL, NULL, 'minimum');
   EXCEPTION WHEN insufficient_privilege THEN _ok := SQLERRM = 'mfa_required';
   END;
   RESET ROLE;
@@ -71,7 +71,7 @@ BEGIN
   _ok := false;
   BEGIN
     SET LOCAL ROLE authenticated; PERFORM pg_temp.as_admin(1, 'aal2');
-    PERFORM public.admin_sponsorship_amount_draft('AL', 'USD', 40, NULL, NULL);
+    PERFORM public.admin_sponsorship_amount_draft('AL', 'USD', 40, NULL, NULL, 'minimum');
   EXCEPTION WHEN invalid_parameter_value THEN _ok := SQLERRM = 'invalid_scope';
   END;
   RESET ROLE;
@@ -79,9 +79,9 @@ BEGIN
 
   -- المشرف ١ ينشئ، والمشرف ٢ يعدّل ويرسل: لا هذا ولا ذاك يعتمد
   SET LOCAL ROLE authenticated; PERFORM pg_temp.as_admin(1, 'aal2');
-  _id := public.admin_sponsorship_amount_draft('SN', 'USD', 40, NULL, 'أوّل مبلغ');
+  _id := public.admin_sponsorship_amount_draft('SN', 'USD', 40, NULL, 'أوّل مبلغ', 'minimum');
   PERFORM pg_temp.as_admin(2, 'aal2');
-  PERFORM public.admin_sponsorship_amount_edit(_id, 45, NULL, 'تعديل');
+  PERFORM public.admin_sponsorship_amount_edit(_id, 45, NULL, 'تعديل', 'minimum');
   PERFORM public.admin_sponsorship_amount_submit(_id);
   RESET ROLE;
   FOREACH _n IN ARRAY ARRAY[1, 2] LOOP
@@ -169,12 +169,12 @@ BEGIN
 
   -- DEFAULT لدولةٍ بلا مبلغ؛ ونسخةٌ مستقبلية لا تسري قبل تاريخها
   SET LOCAL ROLE authenticated; PERFORM pg_temp.as_admin(1, 'aal2');
-  _id2 := public.admin_sponsorship_amount_draft('DEFAULT', 'USD', 35, NULL, NULL);
+  _id2 := public.admin_sponsorship_amount_draft('DEFAULT', 'USD', 35, NULL, NULL, 'minimum');
   PERFORM public.admin_sponsorship_amount_submit(_id2);
   PERFORM pg_temp.as_admin(2, 'aal2');
   PERFORM public.admin_sponsorship_amount_publish(_id2, 'افتراضي');
   PERFORM pg_temp.as_admin(1, 'aal2');
-  _id2 := public.admin_sponsorship_amount_draft('SN', 'USD', 60, current_date + 30, NULL);
+  _id2 := public.admin_sponsorship_amount_draft('SN', 'USD', 60, current_date + 30, NULL, 'minimum');
   PERFORM public.admin_sponsorship_amount_submit(_id2);
   PERFORM pg_temp.as_admin(3, 'aal2');
   PERFORM public.admin_sponsorship_amount_publish(_id2, 'زيادة لاحقة');
@@ -194,6 +194,61 @@ BEGIN
                      AND amount = 20 AND currency = 'USD') THEN
     RAISE EXCEPTION 'FAIL — السحب لم يوقف الساري أو مسّ كفالةً قائمة';
   END IF;
-  RAISE NOTICE 'PASS — مبالغ الكفالة: عينان وaal2 وسبب، تدقيقٌ للإضافة، قراءةٌ عامة للساري، حدٌّ أدنى عند البدء، والقائمة لا تتغيّر';
+  -- النمط الثابت (20261228115000): نمطٌ خاطئ مرفوض، والمسودّة تسجّل النمط، والمعتمِد يرى النمط،
+  -- والقراءة العامة تعيده، والحكم يرفض الأكثر والأقلّ، والبدء للضيف يرفض غير المبلغ نفسه.
+  _ok := false;
+  BEGIN
+    SET LOCAL ROLE authenticated; PERFORM pg_temp.as_admin(1, 'aal2');
+    PERFORM public.admin_sponsorship_amount_draft('SN', 'USD', 50, NULL, NULL, 'exact');
+  EXCEPTION WHEN invalid_parameter_value THEN _ok := SQLERRM = 'invalid_mode';
+  END;
+  RESET ROLE;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — نمطٌ غير معروف قُبل'; END IF;
+
+  SET LOCAL ROLE authenticated; PERFORM pg_temp.as_admin(1, 'aal2');
+  _id2 := public.admin_sponsorship_amount_draft('SN', 'USD', 50, NULL, NULL, 'minimum');
+  PERFORM public.admin_sponsorship_amount_edit(_id2, 50, NULL, NULL, 'fixed');
+  PERFORM public.admin_sponsorship_amount_submit(_id2);
+  PERFORM pg_temp.as_admin(3, 'aal2');
+  _j := public.admin_sponsorship_amount_overview();
+  IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(_j->'rows') r
+                  WHERE r->>'id' = _id2::text AND r->>'mode' = 'fixed' AND (r->>'can_publish')::boolean) THEN
+    RESET ROLE;
+    RAISE EXCEPTION 'FAIL — المعتمِد لا يرى النمط: %', _j->'rows';
+  END IF;
+  PERFORM public.admin_sponsorship_amount_publish(_id2, 'مبلغ ثابت');
+  RESET ROLE;
+  IF NOT EXISTS (SELECT 1 FROM public.sponsorship_amount_audit WHERE amount_id = _id2 AND action = 'edit'
+                  AND detail->>'mode' = 'fixed' AND detail->>'was_mode' = 'minimum')
+     OR NOT EXISTS (SELECT 1 FROM public.sponsorship_amount_audit WHERE amount_id = _id2 AND action = 'publish'
+                     AND detail->>'mode' = 'fixed') THEN
+    RAISE EXCEPTION 'FAIL — التدقيق لم يسجّل النمط';
+  END IF;
+  SET LOCAL ROLE anon;
+  _j := public.public_sponsorship_amount('SN');
+  RESET ROLE;
+  IF _j->>'scope' <> 'SN' OR _j->'amounts'->0->>'mode' <> 'fixed'
+     OR (_j->'amounts'->0->>'amount')::numeric <> 50 THEN
+    RAISE EXCEPTION 'FAIL — القراءة العامة لا تعيد النمط الثابت: %', _j;
+  END IF;
+  IF public.sponsorship_amount_check('SN', 'USD', 50) <> 'ok'
+     OR public.sponsorship_amount_check('SN', 'USD', 51) <> 'above'
+     OR public.sponsorship_amount_check('SN', 'USD', 49) <> 'below'
+     OR public.sponsorship_amount_check('SN', 'EUR', 50) <> 'currency' THEN
+    RAISE EXCEPTION 'FAIL — حكم المبلغ الثابت خاطئ';
+  END IF;
+  _ok := false;
+  BEGIN
+    PERFORM public.create_guest_child_support('5ac00000-0000-4000-8000-000000000001', 60, 'USD', repeat('b', 64));
+  EXCEPTION WHEN raise_exception THEN _ok := SQLERRM = 'sponsorship_amount_fixed';
+  END;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — بدء ضيفٍ بغير المبلغ الثابت'; END IF;
+  -- المنشور لا يتغيّر نمطه
+  _ok := false;
+  BEGIN UPDATE public.sponsorship_amounts SET mode = 'minimum' WHERE id = _id2;
+  EXCEPTION WHEN raise_exception THEN _ok := SQLERRM = 'sponsorship_amount_immutable';
+  END;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — نمط المنشور عُدّل'; END IF;
+  RAISE NOTICE 'PASS — مبالغ الكفالة: عينان وaal2 وسبب، تدقيقٌ للإضافة، قراءةٌ عامة للساري، حدٌّ أدنى أو مبلغٌ ثابت عند البدء، والقائمة لا تتغيّر';
 END $$;
 ROLLBACK;

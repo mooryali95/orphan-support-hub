@@ -1,3 +1,4 @@
+import { OwnerEndorsementBand } from "@/components/brand/OwnerMoments";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -84,10 +85,10 @@ export const Route = createFileRoute("/support")({
     const l = match.context.locale ?? "ar";
     return {
       meta: [
-        { title: pageTitle(copyOf(COPY, l).section, false, l) },
-        { name: "description", content: copyOf(COPY, l).description },
-        { property: "og:title", content: pageTitle(copyOf(COPY, l).section, false, l) },
-        { property: "og:description", content: copyOf(COPY, l).description },
+        { title: pageTitle(copyOf(COPY_HEAD, l).section, false, l) },
+        { name: "description", content: copyOf(COPY_HEAD, l).description },
+        { property: "og:title", content: pageTitle(copyOf(COPY_HEAD, l).section, false, l) },
+        { property: "og:description", content: copyOf(COPY_HEAD, l).description },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary" },
       ],
@@ -96,10 +97,22 @@ export const Route = createFileRoute("/support")({
   component: SupportPage,
 });
 
-const COPY = defineCopy("routes/support", {
+/** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
+const COPY_HEAD = defineCopy("routes/support.head", {
   ar: {
     section: "اختر أثرك",
     description: "اختر نوع العطاء وجهته: طفلٌ بعينه، أو مجموعة، أو منطقة، أو دولة، أو مؤسسة.",
+  },
+  en: {
+    section: "Choose your impact",
+    description:
+      "Choose the kind of support and where it goes: a child, a group, a region, a country, or an organization.",
+  },
+});
+
+const COPY = defineCopy("routes/support", {
+  ar: {
+    ...COPY_HEAD.ar,
     steps: ["من تدعم", "المبلغ", "التأكيد"],
     summary: "ملخّص دعمك",
     sumKind: "النوع",
@@ -151,9 +164,7 @@ const COPY = defineCopy("routes/support", {
     another: "اكفل يتيمًا",
   },
   en: {
-    section: "Choose your impact",
-    description:
-      "Choose the kind of support and where it goes: a child, a group, a region, a country, or an organization.",
+    ...COPY_HEAD.en,
     steps: ["Who you support", "Amount", "Confirmation"],
     summary: "Your support",
     sumKind: "Kind",
@@ -538,6 +549,7 @@ function RealSupportPage() {
           </div>
         </main>
       )}
+      {!orphan && <OwnerEndorsementBand />}
       {orphan && (
         <main
           id="main"
@@ -558,6 +570,7 @@ function RealSupportPage() {
             />
             {TRIAL_ENABLED ? t.realNote : t.realNoteLive}
           </p>
+          <OwnerEndorsementBand className="mt-6 rounded-xl border" />
 
           <ol className="mt-10 flex items-start" aria-label={t.stepsLabel}>
             {t.steps.map((label, i) => (
