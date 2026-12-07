@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7407,
+ "count": 7409,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -41385,6 +41385,20 @@
    "ar": "«اليوم» أعلاه تجمع ما ينتظرك من هذه البنود نفسها؛ وهنا ألسنتها كاملةً لكل دولة، مع الرفع والربط.",
    "kind": "text",
    "hash": "966cff5c669a",
+   "file": "src/routes/_authenticated/country-data.tsx"
+  },
+  "routes/country-data.children": {
+   "en": "Children",
+   "ar": "الأطفال",
+   "kind": "text",
+   "hash": "083c5f480b4f",
+   "file": "src/routes/_authenticated/country-data.tsx"
+  },
+  "routes/country-data.childrenNote": {
+   "en": "Your country's child files, read only. Adding and editing go through their safe paths, and each lock says why. Every view of a child file is logged.",
+   "ar": "ملفّات أطفال دولتك للقراءة فقط. الإضافة والتعديل من مساراتهما الآمنة، وسبب كلّ قفلٍ في الملف. يُسجَّل كلّ اطّلاعٍ على ملف الطفل.",
+   "kind": "text",
+   "hash": "a871f0850140",
    "file": "src/routes/_authenticated/country-data.tsx"
   },
   "routes/country-data.copied": {
