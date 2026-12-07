@@ -112,12 +112,12 @@ export function ImpactMoment({
         />
       </svg>
       <div key={`t-${m.key}`} className="mo-rise min-w-0">
-        <p className="flex items-center gap-2 text-xs font-bold text-bridge-ink">
+        <p className="flex items-center gap-2 text-caption font-bold text-bridge-ink">
           <span aria-hidden="true" className="h-px w-6 bg-bridge" />
           {c.eyebrow}
         </p>
-        <p className="mt-1 font-display text-xl font-bold leading-snug sm:text-2xl">{title}</p>
-        <p className="mt-1 text-sm leading-7 text-muted-foreground">{text}</p>
+        <p className="mt-1 font-display text-h3 font-bold leading-snug sm:text-h2">{title}</p>
+        <p className="mt-1 text-small text-muted-foreground">{text}</p>
       </div>
     </div>
   );

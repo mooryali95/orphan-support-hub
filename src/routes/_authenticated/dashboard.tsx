@@ -216,7 +216,7 @@ function DashboardPage() {
         // عاد من بوابة الدفع بلا إتمام: لا يُترك أمام لوحةٍ صامتة يتساءل هل خُصم شيء.
         <div
           role="status"
-          className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-bridge/40 bg-bridge/8 p-4 text-sm leading-7"
+          className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-bridge/40 bg-bridge/8 p-4 text-small"
         >
           <p className="min-w-0 flex-1">
             <strong>{c.cancelledLead}</strong> {c.cancelledText}
@@ -259,12 +259,12 @@ function DashboardPage() {
             payLabel={mode?.online ? c.completePayment : c.transferSteps}
           >
             {pending.length > 0 && (
-              <p className="mt-1 text-sm leading-7 text-muted-foreground">
+              <p className="mt-1 text-small text-muted-foreground">
                 {mode?.online ? c.needsOnline : c.needsTransfer}
               </p>
             )}
             {mode?.onHold && (
-              <p className="mt-2 text-sm leading-7">
+              <p className="mt-2 text-small">
                 <strong>{c.onHold}</strong> {mode.holdReason}
               </p>
             )}
@@ -273,7 +273,7 @@ function DashboardPage() {
       )}
 
       {ready && mode?.onHold && pending.length === 0 && (
-        <p className="mb-6 rounded-2xl border border-bridge/30 bg-bridge/8 p-4 text-sm leading-7 text-foreground">
+        <p className="mb-6 rounded-2xl border border-bridge/30 bg-bridge/8 p-4 text-small text-foreground">
           <strong>{c.onHold}</strong> {mode.holdReason} {c.onHoldUntil}
         </p>
       )}

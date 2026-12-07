@@ -93,16 +93,16 @@ export function ChildStanding({
       className={cn("rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-7", className)}
     >
       <div className="flex flex-wrap items-center gap-3">
-        <h3 id="child-standing" className="font-display text-2xl font-bold">
+        <h3 id="child-standing" className="font-display text-h2 font-bold">
           {c.title}
         </h3>
         {sample && (
-          <span className="rounded-full bg-bridge/10 px-3 py-1 text-xs font-bold text-bridge-ink">
+          <span className="rounded-full bg-bridge/10 px-3 py-1 text-caption font-bold text-bridge-ink">
             {c.sample}
           </span>
         )}
       </div>
-      <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">{c.lead}</p>
+      <p className="mt-2 max-w-2xl text-small text-muted-foreground">{c.lead}</p>
       <ul className="mt-3">
         {kids.map((k) => {
           const s = childStanding(k);
@@ -110,15 +110,15 @@ export function ChildStanding({
           return (
             <li key={k.id} className="border-t border-border py-5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <p className="text-lg font-bold">{k.name}</p>
-                <p className="flex items-baseline gap-2 whitespace-nowrap text-sm text-muted-foreground">
+                <p className="text-title font-bold">{k.name}</p>
+                <p className="flex items-baseline gap-2 whitespace-nowrap text-small text-muted-foreground">
                   <span>{c.without}</span>
-                  <b dir="ltr" className="font-display text-xl tabular-nums text-foreground">
+                  <b dir="ltr" className="font-display text-h3 tabular-nums text-foreground">
                     {pct(s.without)}%
                   </b>
                   <span aria-hidden="true" className="h-px w-5 self-center bg-bridge" />
                   <span>{c.withYou}</span>
-                  <b dir="ltr" className="font-display text-2xl tabular-nums text-primary">
+                  <b dir="ltr" className="font-display text-h2 tabular-nums text-primary">
                     {pct(s.withYou)}%
                   </b>
                 </p>
@@ -137,7 +137,7 @@ export function ChildStanding({
                   style={{ width: `${(s.withYou - s.without) * 100}%` }}
                 />
               </div>
-              <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
+              <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-small text-muted-foreground">
                 <span>{c.yours(formatMoney(k.amount, k.currency, locale))}</span>
                 {s.complete ? (
                   <span className="inline-flex items-center gap-1.5 font-bold text-primary">
@@ -156,7 +156,7 @@ export function ChildStanding({
           );
         })}
       </ul>
-      <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border pt-4 text-xs text-muted-foreground">
+      <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-border pt-4 text-caption text-muted-foreground">
         {[
           ["bg-bridge", c.legend[0]],
           ["bg-primary", c.legend[1]],

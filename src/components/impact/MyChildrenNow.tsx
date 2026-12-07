@@ -23,6 +23,7 @@ import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { useStatusLabel } from "@/components/sponsorship/status-copy";
 import { PanelState } from "@/components/ui/panel-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ConstellationSlot } from "@/components/impact/ConstellationSlot";
 import { KindSwitch } from "@/components/impact/KindSwitch";
 import { StepChain, type ChainStep } from "@/components/impact/SupportImpactParts";
 import { captionOf } from "@/lib/child-updates";
@@ -597,6 +598,17 @@ export function MyChildrenNow({
         </p>
       )}
       {kindCards && <div className="mt-3">{kindCards}</div>}
+
+      {/* «كوكبة أثرك»: بين بطاقات الأنواع و«سجلّ الأثر» الذي هو بديلها النصّي */}
+      {started.length > 0 && !loading && (
+        <ConstellationSlot
+          className="mt-6"
+          ledgers={ledgers.flatMap((q) => (q.data?.ledger ? [q.data.ledger] : []))}
+          qualification={support?.qualification ?? []}
+          inKind={support?.inKind ?? []}
+          sample={sample}
+        />
+      )}
 
       {started.length > 0 && (
         <section

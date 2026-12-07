@@ -513,6 +513,7 @@ function RealSupportPage() {
               supportable={supportable}
               onRetry={retryCountries}
               listFirstOnPhone
+              topControl
               className="h-[calc(100dvh-4rem)]"
               intro={{
                 title: t.mapTitle,

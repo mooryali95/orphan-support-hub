@@ -1,4 +1,4 @@
-import { createLazyFileRoute } from "@tanstack/react-router";
+import { createLazyFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { SiteHeader } from "@/components/SiteHeader";
@@ -29,6 +29,7 @@ const COPY = defineCopy("routes/contact.form", {
     setupFailed: "تعذّر تجهيز النموذج. أعد المحاولة أو حاول لاحقاً.",
     retry: "أعد المحاولة",
     mailInstead: "أو راسلنا بالبريد:",
+    faqInstead: "وإلى أن يعود النموذج، قد تجد جوابك في الأسئلة الشائعة",
     failed: "تعذّر الإرسال. تحقق من البيانات وحاول مرة أخرى.",
     consentFallback:
       "نستعمل بريدك ورسالتك للرد عليك فقط، ولا نضيفك إلى أيّ رسائل دعم أو حملات بسبب هذه الرسالة.",
@@ -57,6 +58,7 @@ const COPY = defineCopy("routes/contact.form", {
     setupFailed: "The form could not be prepared. Try again, or try later.",
     retry: "Try again",
     mailInstead: "Or email us:",
+    faqInstead: "Until the form is back, your answer may be in the FAQ",
     failed: "Sending failed. Check your details and try again.",
     consentFallback:
       "We use your email and message only to reply to you, and this message does not add you to any appeals or campaigns.",
@@ -98,6 +100,28 @@ function ContactPage() {
 
   const [attempt, setAttempt] = useState(0);
   const fallbackEmail = supportEmail();
+  // the way out when the form cannot be used: the published email, else the FAQ
+  const fallback = fallbackEmail ? (
+    <p className="text-small text-muted-foreground">
+      {c.mailInstead}{" "}
+      <a
+        href={`mailto:${fallbackEmail}`}
+        dir="ltr"
+        className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
+      >
+        {fallbackEmail}
+      </a>
+    </p>
+  ) : (
+    // no support email published yet: never a dead end, the FAQ answers most questions
+    <Link
+      to="/legal/faq"
+      data-contact-faq
+      className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
+    >
+      {c.faqInstead}
+    </Link>
+  );
   useEffect(() => {
     // خادمٌ لا يردّ لا يترك النموذج «قيد التجهيز» بلا نهاية.
     fetch("/api/comms/contact", { signal: AbortSignal.timeout(15000) })
@@ -190,23 +214,13 @@ function ContactPage() {
             >
               {c.retry}
             </Button>
-            {fallbackEmail && (
-              <p className="text-small text-muted-foreground">
-                {c.mailInstead}{" "}
-                <a
-                  href={`mailto:${fallbackEmail}`}
-                  dir="ltr"
-                  className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
-                >
-                  {fallbackEmail}
-                </a>
-              </p>
-            )}
+            {fallback}
           </div>
         ) : setup && !setup.open ? (
-          <p role="status" className="mt-6 rounded-lg border p-4">
-            {c.closed}
-          </p>
+          <div role="status" className="mt-6 space-y-3 rounded-lg border p-4">
+            <p>{c.closed}</p>
+            {fallback}
+          </div>
         ) : (
           <form onSubmit={submit} aria-busy={!setup} className="mt-6 space-y-4">
             <div className="space-y-1.5">
