@@ -63,6 +63,7 @@ import { useDemo } from "@/lib/demo-mode";
 
 // توجيه الدفع في قطعته: لا يزيد وزن غيره من الألسنة.
 // تأكيد الوصول بالإدارة (0010) في قطعته: يُحمَّل حين يُفتح لسان التحويلات.
+const ChildrenWorkspace = lazy(() => import("@/components/admin/children/ChildrenWorkspace"));
 const PendingDeliveries = lazy(() => import("@/components/admin/PendingDeliveries"));
 const GuestAdminViews = lazy(() => import("@/components/admin/guest-views/GuestAdminViews"));
 const PaymentRoutingAdmin = lazy(() => import("@/components/admin/payments/PaymentRoutingAdmin"));
@@ -141,7 +142,7 @@ const TAB_LABELS: Record<Tab, string> = {
   rec_payments: "المدفوعات",
   sponsorships: "الكفالات",
   sponsors: "الكفلاء",
-  orphans: "الأيتام",
+  orphans: "الأطفال",
   rec_orgs: "الجهات الميدانية",
   offices: "المكاتب والجهات",
   rec_offices: "سجلّ المكاتب",
@@ -446,7 +447,15 @@ function AdminPage() {
           )}
 
           {/* صفحاتٌ ببحث لا كتلةٌ بكلّ شيء (PRD-13). */}
-          {tab === "orphans" && <RecordsConsole kind="orphans" {...consoleSample} />}
+          {/* «الأطفال»: بحثٌ بالدولة والحالة والتوثيق، وملفٌّ واحد بأقفاله وسجلّ الاطّلاع عليه. */}
+          {tab === "orphans" &&
+            (isTrial() ? (
+              <RecordsConsole kind="orphans" {...consoleSample} />
+            ) : (
+              <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                <ChildrenWorkspace />
+              </Suspense>
+            ))}
           {tab === "sponsorships" && <RecordsConsole kind="sponsorships" {...consoleSample} />}
           {tab === "pledges" && <RecordsConsole kind="pledges" {...consoleSample} />}
           {tab === "rec_orgs" && <RecordsConsole kind="orgs" {...consoleSample} />}

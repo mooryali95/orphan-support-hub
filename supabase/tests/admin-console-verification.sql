@@ -97,13 +97,13 @@ BEGIN
 
   -- سجلّ الاطّلاع: من رأى التفصيل يُسجَّل مرّةً في عشر دقائق، والزائر لا يُسجَّل.
   SET LOCAL ROLE authenticated;
-  PERFORM set_config('request.jwt.claims', '{"sub":"ac100000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+  PERFORM set_config('request.jwt.claims', '{"sub":"ac100000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
   _v := public.orphan_view('ac300000-0000-4000-8000-000000000001');
   IF NOT (_v ? 'detail') THEN RAISE EXCEPTION 'FAIL — المدير لا يرى التفصيل: %', _v; END IF;
   PERFORM public.orphan_view('ac300000-0000-4000-8000-000000000001');
   _r := public.admin_records('access_log', 'AC-1');
   RESET ROLE;
-  IF (_r->>'total')::int <> 1 OR _r->'rows'->0->>'viewer' <> 'ac-admin@example.test' THEN
+  IF (_r->>'total')::int <> 1 OR _r->'rows'->0->>'viewer' <> public.mask_email('ac-admin@example.test') THEN
     RAISE EXCEPTION 'FAIL — سجلّ الاطّلاع: %', _r;
   END IF;
   SET LOCAL ROLE anon;

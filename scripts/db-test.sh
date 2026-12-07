@@ -138,6 +138,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/contact-center-journeys-verification.sql \
               supabase/tests/contact-center-analytics-rights-verification.sql \
               supabase/tests/launch-gaps-verification.sql \
+              supabase/tests/child-access-log-verification.sql \
               supabase/tests/contact-center-polish-1-verification.sql \
               supabase/tests/registered-refunds-verification.sql \
               supabase/tests/launch-attest-verification.sql \
