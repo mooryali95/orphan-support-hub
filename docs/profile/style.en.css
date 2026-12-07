@@ -1,0 +1,110 @@
+/* English edition (PROFILE_LANG=en): left-to-right overrides on top of style.css. English runs longer, so a few blocks are tightened. */
+.cv-card h1.t-display {
+  font-size: 54px;
+}
+.st-ill {
+  left: auto;
+  right: 0;
+}
+.ltr {
+  text-align: left;
+}
+.st .small {
+  font-size: 13.5px;
+}
+.trs {
+  gap: 12px;
+  margin-top: 18px;
+}
+.tr {
+  padding: 16px 22px;
+}
+.tr .body {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.qr-row {
+  margin-top: 18px;
+}
+.fq .small {
+  font-size: 13.5px;
+}
+.cv-card h1.t-display {
+  font-size: 44px;
+  line-height: 1.12;
+}
+.st:nth-child(1) {
+  margin-inline-end: 36mm !important;
+}
+.st:nth-child(2) {
+  margin-inline-end: 27mm !important;
+}
+.st:nth-child(3) {
+  margin-inline-end: 18mm !important;
+}
+.st:nth-child(4) {
+  margin-inline-end: 9mm !important;
+}
+.st .small {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.gv {
+  padding: 16px 18px;
+}
+.gv .small {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.gvs {
+  flex: none;
+}
+.gv-scene svg {
+  height: 96px;
+  width: auto;
+}
+.env {
+  margin-top: 12px;
+  padding: 12px 20px;
+}
+.env .body {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.gv-scene {
+  margin-top: 8px;
+  gap: 4px;
+}
+.gvs {
+  gap: 12px;
+}
+.gv-scene .fig {
+  height: 110px !important;
+  width: auto !important;
+}
+.cms {
+  flex: none;
+  gap: 12px;
+}
+.cm {
+  padding: 14px 18px;
+}
+.cm .small,
+.mech {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.cms + .foot-note,
+.foot-note {
+  margin-top: 12px;
+}
+.cm h3 {
+  margin-bottom: 4px;
+}
+.cm .tile {
+  transform: scale(0.85);
+}
+.cms {
+  grid-auto-rows: auto;
+  max-height: none;
+}

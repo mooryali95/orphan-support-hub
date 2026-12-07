@@ -5,7 +5,7 @@ import { LanguageSwitch } from "@/components/kit/LanguageSwitch";
 import { ThemeSwitch } from "@/components/kit/ThemeSwitch";
 import { brandFor } from "@/config/brand";
 import { useAuth } from "@/hooks/useAuth";
-import { PROFILE_PDF_HREF, PROFILE_PDF_KB } from "@/lib/profile-pdf";
+import { profilePdfFor } from "@/lib/profile-pdf";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 
 const COPY = defineCopy("components/SiteFooter", {
@@ -103,7 +103,9 @@ function FooterGroup({ title, children }: { title: string; children: ReactNode }
 /** `hadith={false}` where the page already sets the hadith in its body: once per page. */
 export function SiteFooter({ hadith = true }: { hadith?: boolean } = {}) {
   const c = useCopy(COPY);
-  const brand = brandFor(useLocale());
+  const locale = useLocale();
+  const brand = brandFor(locale);
+  const profile = profilePdfFor(locale);
   // a visitor who is not signed in sees «الدخول» (Sign in), never «لوحتي» (My dashboard)
   const { user } = useAuth();
   return (
@@ -132,11 +134,11 @@ export function SiteFooter({ hadith = true }: { hadith?: boolean } = {}) {
             <FooterLink to="/developers">{c.developers}</FooterLink>
             <li>
               <a
-                href={PROFILE_PDF_HREF}
+                href={profile.href}
                 download
                 className="inline-flex min-h-11 min-w-11 items-center rounded-md text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
               >
-                {c.profile(PROFILE_PDF_KB)}
+                {c.profile(profile.kb)}
               </a>
             </li>
           </FooterGroup>
