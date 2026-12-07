@@ -62,7 +62,7 @@ describe("هوية الندوة: المواضع الثابتة ولحظات ال
     expect(s).toMatch(/sample\s*\?\s*b\.ownerTrialNote/);
   });
 
-  it("الرأس يضع رقاقة العيّنة بجوار علامة كهاتين فقط، لا بجوار لوح الندوة", () => {
+  it("الرأس يضع رقاقة العيّنة بجوار علامة المنصّة فقط، لا بجوار لوح الندوة", () => {
     const chip = lockup.indexOf('kind === "sample" && sampleChip');
     expect(read("src/components/SiteHeader.tsx")).toContain("sampleChip={trial?.markChip}");
     expect(chip).toBeGreaterThan(lockup.indexOf("<KahataynMark"));
