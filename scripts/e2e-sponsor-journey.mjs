@@ -183,6 +183,11 @@ export function signedEvent(event, secret) {
 export async function audit(page, where, failures, warnings, axeSrc) {
   await page.evaluate(async () => {
     await document.fonts?.ready;
+    // entrance and hover transforms shrink a box for a moment; measure the settled layout
+    const finite = document
+      .getAnimations()
+      .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime ?? Infinity));
+    await Promise.all(finite.map((a) => a.finished.catch(() => undefined)));
     await new Promise((r) => requestAnimationFrame(() => r(undefined)));
   });
   const h1 = await checkOneH1(page, where);
