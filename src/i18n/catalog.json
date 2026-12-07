@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7521,
+ "count": 7528,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -22612,9 +22612,9 @@
   },
   "components/map/NetworkLayer.layerNetworkHint": {
    "en": "WAMY offices and documented field activity",
-   "ar": "مكاتب الندوة العالمية للشباب الإسلامي ونشاطها الميداني الموثّق",
+   "ar": "مكاتب الندوة ونشاطها الميداني الموثّق",
    "kind": "text",
-   "hash": "3a9a56b509f8",
+   "hash": "c74ebce8533b",
    "file": "src/components/map/network-copy.ts"
   },
   "components/map/NetworkLayer.legend": {
@@ -22655,10 +22655,10 @@
    "file": "src/components/map/network-copy.ts"
   },
   "components/map/NetworkLayer.networkTitle": {
-   "en": "World Assembly of Muslim Youth network",
-   "ar": "شبكة الندوة العالمية للشباب الإسلامي",
+   "en": "WAMY network",
+   "ar": "شبكة الندوة",
    "kind": "text",
-   "hash": "4537d4dbb369",
+   "hash": "a6e0350355f1",
    "file": "src/components/map/network-copy.ts"
   },
   "components/map/NetworkLayer.noEvidence": {
@@ -30896,6 +30896,27 @@
    "hash": "67fc27162c95",
    "file": "src/components/try/TryJourneyGuide.tsx"
   },
+  "components/try/TryOwnerNote.banner": {
+   "en": "A trial with imagined examples: the children, amounts and reports are not real",
+   "ar": "تجربة بأمثلة متخيَّلة: الأطفال والمبالغ والتقارير ليست حقيقية",
+   "kind": "text",
+   "hash": "f1c31ecaee8c",
+   "file": "src/components/try/TryOwnerNote.tsx"
+  },
+  "components/try/TryOwnerNote.chip": {
+   "en": "Sample",
+   "ar": "عيّنة",
+   "kind": "text",
+   "hash": "77c1ab3d3612",
+   "file": "src/components/try/TryOwnerNote.tsx"
+  },
+  "components/try/TryOwnerNote.receipt": {
+   "en": "Trial receipt: no amount was charged",
+   "ar": "إيصال تجريبي، لم يُحصَّل أي مبلغ",
+   "kind": "text",
+   "hash": "e838e4997887",
+   "file": "src/components/try/TryOwnerNote.tsx"
+  },
   "components/try/TryPresent.close": {
    "en": "Close presentation mode",
    "ar": "أغلق وضع العرض",
@@ -33880,6 +33901,13 @@
    "hash": "950a7fa9611f",
    "file": "src/config/brand.ts"
   },
+  "config/brand.ownerLockupPrefix": {
+   "en": "A platform of",
+   "ar": "",
+   "kind": "text",
+   "hash": "1bda67b770f1",
+   "file": "src/config/brand.ts"
+  },
   "config/brand.ownerLockupShort": {
    "en": "A WAMY platform",
    "ar": "",
@@ -33894,11 +33922,41 @@
    "hash": "94cafbb7ccbc",
    "file": "src/config/brand.ts"
   },
+  "config/brand.ownerPayLine": {
+   "en": "Your sponsorship goes to the World Assembly of Muslim Youth (WAMY), which owns this platform.",
+   "ar": "",
+   "kind": "text",
+   "hash": "592f1527e8f1",
+   "file": "src/config/brand.ts"
+  },
+  "config/brand.ownerReportLine": {
+   "en": "Reports published by WAMY's offices in {0}",
+   "ar": "",
+   "kind": "template",
+   "params": 1,
+   "hash": "b370fd4859f6",
+   "file": "src/config/brand.ts"
+  },
   "config/brand.ownerRights": {
    "en": "The platform is owned by the World Assembly of Muslim Youth (WAMY), which may authorise or license other organisations to operate it. This does not mean those organisations are accredited or audited by WAMY unless stated explicitly.",
    "ar": "",
    "kind": "text",
    "hash": "d22763fa71fa",
+   "file": "src/config/brand.ts"
+  },
+  "config/brand.ownerTrialNote": {
+   "en": "An example of what a WAMY office will show",
+   "ar": "",
+   "kind": "text",
+   "hash": "cd264b942df0",
+   "file": "src/config/brand.ts"
+  },
+  "config/brand.ownerTrustLine": {
+   "en": "May God reward you. WAMY has received your support, and this is your receipt {0}.",
+   "ar": "",
+   "kind": "template",
+   "params": 1,
+   "hash": "8a2ac8668b34",
    "file": "src/config/brand.ts"
   },
   "config/brand.slogan": {
@@ -43541,10 +43599,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.mapP": {
-   "en": "The World Assembly of Muslim Youth network; office locations shown are from public sources pending the official register. Switch the layer to see who is waiting for a sponsor, or where WAMY needs an office.",
-   "ar": "شبكة الندوة العالمية للشباب الإسلامي؛ مواقع مكاتبها هنا من مصادر عامّة بانتظار السجلّ الرسمي. بدّل الطبقة لترى من ينتظر كافلاً، أو أين تحتاج الندوة مكتباً.",
+   "en": "The WAMY network; office locations shown are from public sources pending the official register. Switch the layer to see who is waiting for a sponsor, or where WAMY needs an office.",
+   "ar": "شبكة الندوة؛ مواقع مكاتبها هنا من مصادر عامّة بانتظار السجلّ الرسمي. بدّل الطبقة لترى من ينتظر كافلاً، أو أين تحتاج الندوة مكتباً.",
    "kind": "text",
-   "hash": "0664ae28e7f2",
+   "hash": "127cab59cc81",
    "file": "src/routes/index.tsx"
   },
   "routes/index.moneyFunded": {
@@ -53132,13 +53190,6 @@
    "ar": "الصافي للميدان",
    "kind": "text",
    "hash": "9016a22d06b9",
-   "file": "src/routes/vision.receipt.$id.tsx"
-  },
-  "routes/vision.receipt.org": {
-   "en": "World Assembly of Muslim Youth",
-   "ar": "الندوة العالمية للشباب الإسلامي",
-   "kind": "text",
-   "hash": "fb269e263c29",
    "file": "src/routes/vision.receipt.$id.tsx"
   },
   "routes/vision.receipt.path": {

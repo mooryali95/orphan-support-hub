@@ -37,7 +37,6 @@ const ROLES: Record<string, BrandColor> = {
   /** الذهبيّ نصّاً على العاجيّ والأبيض: أغمق ليُقرأ (WCAG AA). */
   "gold-ink": "goldPlateInk",
   ivory: "ivory",
-  navy: "greenDeep",
   graphite: "stone",
   "gold-line": "gold",
   background: "paper",

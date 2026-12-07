@@ -1,10 +1,11 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { InstitutionLockup, OwnerLine } from "@/components/brand/OwnerLockup";
+import { OwnerFooterSignature } from "@/components/brand/OwnerLockup";
 import { LanguageSwitch } from "@/components/kit/LanguageSwitch";
 import { ThemeSwitch } from "@/components/kit/ThemeSwitch";
 import { brandFor } from "@/config/brand";
 import { useAuth } from "@/hooks/useAuth";
+import { useTrialHeader } from "@/lib/trial-slots";
 import { profilePdfFor } from "@/lib/profile-pdf";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 
@@ -108,18 +109,14 @@ export function SiteFooter({ hadith = true }: { hadith?: boolean } = {}) {
   const profile = profilePdfFor(locale);
   // a visitor who is not signed in sees «الدخول» (Sign in), never «لوحتي» (My dashboard)
   const { user } = useAuth();
+  const trialSlots = useTrialHeader();
   return (
     <footer className="relative mt-16 overflow-hidden border-t border-border bg-secondary/40 print:hidden">
       <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-4 py-12 md:py-16 lg:grid-cols-12 lg:gap-12">
         <div className="min-w-0 lg:col-span-4">
-          <div className="flex flex-wrap items-center gap-4">
-            <InstitutionLockup />
-            <OwnerLine className="basis-full text-pretty whitespace-normal" />
-          </div>
-          <p className="mt-4 max-w-md text-small text-muted-foreground text-pretty">{c.about}</p>
-          <p className="mt-3 max-w-md text-caption text-muted-foreground" data-brand-rights>
-            {brand.ownerRights}
-          </p>
+          <OwnerFooterSignature profileLabel={c.profile} sampleChip={trialSlots?.markChip}>
+            <p className="mt-3 max-w-md text-small text-muted-foreground text-pretty">{c.about}</p>
+          </OwnerFooterSignature>
         </div>
 
         <nav
@@ -132,7 +129,8 @@ export function SiteFooter({ hadith = true }: { hadith?: boolean } = {}) {
             <FooterLink to="/organizations">{c.orgs}</FooterLink>
             <FooterLink to="/traits">{c.traits}</FooterLink>
             <FooterLink to="/developers">{c.developers}</FooterLink>
-            <li>
+            {/* from md the profile link sits in the owner's signature */}
+            <li className="md:hidden">
               <a
                 href={profile.href}
                 download

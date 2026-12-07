@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useMemo } from "react";
 
+import { brandFor } from "@/config/brand";
+import { countryName } from "@/lib/countries";
 import { useDataFn, useDataKey } from "@/lib/data-port";
+import { useLocale } from "@/lib/locale";
 import { getMyReportMonths } from "@/lib/impact-reports.functions";
 
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
@@ -58,17 +61,35 @@ function Sky({ ledgers, qualification = [], inKind = [], sample, fresh, classNam
     staleTime: 10 * 60_000,
     retry: false,
   }).data?.reports;
+  const locale = useLocale();
+  const b = brandFor(locale);
+  // «تقارير منشورة من مكاتب الندوة في {البلد}»: نصٌّ لا شعار داخل الكوكبة. في التجربة لا مكتب
+  // على طفلٍ متخيَّل، بل «مثالٌ على ما سيعرضه مكتب الندوة».
+  const places = [...new Set((reports ?? []).map((r) => countryName(r.code, locale)))];
+  const reportLine =
+    places.length === 0
+      ? null
+      : sample
+        ? b.ownerTrialNote
+        : b.ownerReportLine(places.join(locale === "ar" ? "، " : ", "));
   return (
-    <Suspense fallback={null}>
-      <ImpactConstellation
-        ledgers={ledgers}
-        qualification={qualification}
-        inKind={inKind}
-        {...(reports ? { reports } : {})}
-        {...(fresh && fresh.length > 0 ? { fresh } : {})}
-        {...(sample ? { sample } : {})}
-        {...(className ? { className } : {})}
-      />
-    </Suspense>
+    <>
+      <Suspense fallback={null}>
+        <ImpactConstellation
+          ledgers={ledgers}
+          qualification={qualification}
+          inKind={inKind}
+          {...(reports ? { reports } : {})}
+          {...(fresh && fresh.length > 0 ? { fresh } : {})}
+          {...(sample ? { sample } : {})}
+          {...(className ? { className } : {})}
+        />
+      </Suspense>
+      {reportLine && (
+        <p className="mt-2 text-small text-muted-foreground text-pretty" data-owner-report-line>
+          {reportLine}
+        </p>
+      )}
+    </>
   );
 }
