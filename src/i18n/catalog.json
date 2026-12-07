@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7429,
+ "count": 7433,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -41309,6 +41309,20 @@
    "hash": "2de099433703",
    "file": "src/routes/claim.tsx"
   },
+  "routes/claim.failH": {
+   "en": "We couldn't open your receipt",
+   "ar": "تعذّر فتح الإيصال",
+   "kind": "text",
+   "hash": "d18f1465268a",
+   "file": "src/routes/claim.tsx"
+  },
+  "routes/claim.failP": {
+   "en": "We couldn't reach the server just now, and the link may still be fine. Check your connection and try again.",
+   "ar": "لم نصل إلى الخادم الآن، والرابط قد يكون سليماً. تحقّق من اتصالك ثم أعد المحاولة.",
+   "kind": "text",
+   "hash": "71574ac339ef",
+   "file": "src/routes/claim.tsx"
+  },
   "routes/claim.head.title": {
    "en": "See your impact",
    "ar": "اطّلع على أثرك",
@@ -41328,6 +41342,13 @@
    "ar": "نفتح إيصالك",
    "kind": "text",
    "hash": "d5cdd1266b08",
+   "file": "src/routes/claim.tsx"
+  },
+  "routes/claim.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
    "file": "src/routes/claim.tsx"
   },
   "routes/claim.signIn": {
@@ -45621,6 +45642,13 @@
    "hash": "6df01ded5713",
    "file": "src/routes/support_.thanks.tsx"
   },
+  "routes/support.thanks.checkAgain": {
+   "en": "Check again",
+   "ar": "تحقّق مجدّداً",
+   "kind": "text",
+   "hash": "bfe39b94a47f",
+   "file": "src/routes/support_.thanks.tsx"
+  },
   "routes/support.thanks.claimLead": {
    "en": "Field reports, your receipts, and managing your support in one place.",
    "ar": "تقارير من الميدان، وإيصالاتك، وإدارة دعمك في مكان واحد.",
@@ -45979,10 +46007,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.slow": {
-   "en": "Confirmation sometimes takes a moment. Keep this page open and refresh it shortly.",
-   "ar": "يتأخّر التأكيد أحياناً. أبقِ هذه الصفحة مفتوحة وحدّثها بعد قليل.",
+   "en": "Confirmation sometimes takes a moment. Keep this page open and check again shortly.",
+   "ar": "يتأخّر التأكيد أحياناً. أبقِ هذه الصفحة مفتوحة ثم تحقّق مجدّداً بعد قليل.",
    "kind": "text",
-   "hash": "dfb2d0b758f0",
+   "hash": "275f8ee89abc",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.thanks": {
