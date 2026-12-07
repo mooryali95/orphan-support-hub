@@ -197,6 +197,7 @@ export const startCheckout = createServerFn({ method: "POST" })
       });
       if (verdict.error) return { ok: false as const, error: "تعذّر بدء الدفع، حاول لاحقاً" };
       if (verdict.data === "below") return { ok: false as const, error: AMOUNT_BELOW_PUBLISHED };
+      if (verdict.data === "above") return { ok: false as const, error: AMOUNT_FIXED_PUBLISHED };
       if (verdict.data === "currency") {
         return { ok: false as const, error: AMOUNT_CURRENCY_UNPUBLISHED };
       }
@@ -407,12 +408,15 @@ export const NO_RECURRING_ROUTE =
 /** ما يُقال حين يخالف مبلغ الكفالة الشهرية ما نشرته الإدارة لدولة الطفل (`sponsorship_amount_check`). */
 export const AMOUNT_BELOW_PUBLISHED =
   "مبلغ الكفالة الشهرية لهذا الطفل لا يقلّ عن المبلغ المعتمد لدولته. اختر المبلغ المعتمد أو أكثر.";
+export const AMOUNT_FIXED_PUBLISHED =
+  "مبلغ الكفالة الشهرية لهذا الطفل ثابتٌ اعتمدته الإدارة لدولته، فلا يُدفع أكثر منه ولا أقلّ.";
 export const AMOUNT_CURRENCY_UNPUBLISHED =
   "لم يُعتمد مبلغ الكفالة بهذه العملة لدولة هذا الطفل. اختر عملة المبلغ المعتمد.";
 
 export function childStartError(code: string): string {
   if (code.includes("sponsorship_amount_below")) return AMOUNT_BELOW_PUBLISHED;
   if (code.includes("sponsorship_amount_currency")) return AMOUNT_CURRENCY_UNPUBLISHED;
+  if (code.includes("sponsorship_amount_fixed")) return AMOUNT_FIXED_PUBLISHED;
   if (code.includes("child_taken")) return "سبقك كافلٌ إلى هذا الطفل. اختر طفلاً آخر.";
   if (code.includes("file_under_verification"))
     return "ملفّ هذا الطفل قيد التحقّق الآن، فلا يقبل كفالةً جديدة.";

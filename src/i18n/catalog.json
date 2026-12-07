@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7513,
+ "count": 7521,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -16509,6 +16509,13 @@
    "hash": "5bb2d2ea31c1",
    "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
   },
+  "components/admin/payments/SponsorshipAmountsAdmin.invalid_mode": {
+   "en": "The mode is minimum or fixed.",
+   "ar": "النمط حدٌّ أدنى أو مبلغٌ ثابت.",
+   "kind": "text",
+   "hash": "10aac057be05",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
   "components/admin/payments/SponsorshipAmountsAdmin.invalid_scope": {
    "en": "The scope is a core country or DEFAULT.",
    "ar": "النطاق دولةٌ أساسية أو DEFAULT.",
@@ -16530,11 +16537,46 @@
    "hash": "023e34488bbd",
    "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
   },
+  "components/admin/payments/SponsorshipAmountsAdmin.m_fixed": {
+   "en": "Fixed (exactly this amount)",
+   "ar": "مبلغٌ ثابت (المبلغ نفسه بالضبط)",
+   "kind": "text",
+   "hash": "34d6638c7d74",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.m_minimum": {
+   "en": "Minimum (the sponsor may give more)",
+   "ar": "حدٌّ أدنى (للكافل أن يزيد)",
+   "kind": "text",
+   "hash": "32636050ef7a",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
   "components/admin/payments/SponsorshipAmountsAdmin.mfa_required": {
    "en": "Writing needs a session with a second factor. Turn it on in your account, then come back.",
    "ar": "الكتابة تحتاج جلسةً بعامل تحقّق ثانٍ. فعّله من حسابك ثم عد.",
    "kind": "text",
    "hash": "e14f853e2812",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.mode": {
+   "en": "Mode",
+   "ar": "النمط",
+   "kind": "text",
+   "hash": "0fff0f344793",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.modeShort_fixed": {
+   "en": "fixed",
+   "ar": "ثابت",
+   "kind": "text",
+   "hash": "e483395352d1",
+   "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
+  },
+  "components/admin/payments/SponsorshipAmountsAdmin.modeShort_minimum": {
+   "en": "minimum",
+   "ar": "حدّ أدنى",
+   "kind": "text",
+   "hash": "ccda035aadfb",
    "file": "src/components/admin/payments/SponsorshipAmountsAdmin.tsx"
   },
   "components/admin/payments/SponsorshipAmountsAdmin.noLive": {
@@ -44659,6 +44701,14 @@
    "hash": "2d48a125c27b",
    "file": "src/routes/orphans.index.tsx"
   },
+  "routes/orphans.orphanId.aboveFixed": {
+   "en": "Monthly sponsorship for this child is exactly the approved amount ({0}).",
+   "ar": "الكفالة الشهرية لهذا الطفل بالمبلغ المعتمد نفسه ({0}) لا غيره.",
+   "kind": "template",
+   "params": 1,
+   "hash": "26c28ebb69aa",
+   "file": "src/routes/orphans.$orphanId.tsx"
+  },
   "routes/orphans.orphanId.activates": {
    "en": "The sponsorship starts once payment is confirmed, and you can end it from your dashboard at any time; it stops after the last paid month.",
    "ar": "الكفالة تبدأ بعد تأكيد الدفع، ويمكنك إنهاؤها متى شئت من لوحتك فتنتهي بعد آخر شهرٍ مدفوع.",
@@ -44824,6 +44874,14 @@
    "kind": "template",
    "params": 1,
    "hash": "f4bcf561f298",
+   "file": "src/routes/orphans.$orphanId.tsx"
+  },
+  "routes/orphans.orphanId.fixedAmount": {
+   "en": "The monthly sponsorship for a child in this country is a fixed amount approved by the administration: {0}, no more and no less. You can still support the country once with any amount.",
+   "ar": "مبلغ الكفالة الشهرية لطفلٍ في هذه الدولة ثابتٌ اعتمدته الإدارة: {0}، لا أكثر ولا أقلّ. وتستطيع دعم بلده بأيّ مبلغٍ مرّةً واحدة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "7f2f4ceb641d",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
   "routes/orphans.orphanId.follow": {

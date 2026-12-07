@@ -110,6 +110,9 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     fullRest: "المتبقّي كاملاً",
     publishedAmount: (a: string) => `مبلغ الكفالة الشهرية المعتمد لطفلٍ في هذه الدولة: ${a}.`,
     usePublished: "استعمل المبلغ المعتمد",
+    fixedAmount: (a: string) =>
+      `مبلغ الكفالة الشهرية لطفلٍ في هذه الدولة ثابتٌ اعتمدته الإدارة: ${a}، لا أكثر ولا أقلّ. وتستطيع دعم بلده بأيّ مبلغٍ مرّةً واحدة.`,
+    aboveFixed: (a: string) => `الكفالة الشهرية لهذا الطفل بالمبلغ المعتمد نفسه (${a}) لا غيره.`,
     belowPublished: (a: string) =>
       `الكفالة الشهرية لهذا الطفل لا تقلّ عن المبلغ المعتمد لدولته (${a}).`,
     currencyUnpublished: (c: string) =>
@@ -197,6 +200,10 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     publishedAmount: (a: string) =>
       `The approved monthly sponsorship amount for a child in this country: ${a}.`,
     usePublished: "Use the approved amount",
+    fixedAmount: (a: string) =>
+      `The monthly sponsorship for a child in this country is a fixed amount approved by the administration: ${a}, no more and no less. You can still support the country once with any amount.`,
+    aboveFixed: (a: string) =>
+      `Monthly sponsorship for this child is exactly the approved amount (${a}).`,
     belowPublished: (a: string) =>
       `Monthly sponsorship for this child is no less than the approved amount for its country (${a}).`,
     currencyUnpublished: (c: string) =>
@@ -441,6 +448,13 @@ function OrphanDetail() {
   const [anonymous, setAnonymous] = useState(false);
   // الشهري هو الأصل، والعطاء لمرّة واحدة بابٌ أخفّ لأوّل خطوة (الخادم يقبل النوعين).
   const [cadence, setCadence] = useState<"monthly" | "one_time">("monthly");
+  /** مبلغٌ ثابت منشور بعملة الدفع الحالية: الحقل مقفلٌ عليه للكفالة الشهرية */
+  const amountLocked =
+    cadence === "monthly" && fixed?.mode === "fixed" && fixed.currency === payCurrency;
+  useEffect(() => {
+    if (amountLocked && fixed) setAmount(String(fixed.amount));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [amountLocked, fixed?.amount]);
   const [moreOpen, setMoreOpen] = useState(false);
   const [mode, setMode] = useState<"monthly" | SupportKind>("monthly");
   const [message, setMessage] = useState("");
@@ -496,7 +510,7 @@ function OrphanDetail() {
       navigate({ to: "/auth", search: { redirect: `/orphans/${orphanId}` } });
       return;
     }
-    const value = Number(amount);
+    const value = amountLocked && fixed ? fixed.amount : Number(amount);
     if (!Number.isFinite(value) || value < 5) {
       toast.error(t.badAmount);
       return;
@@ -506,6 +520,11 @@ function OrphanDetail() {
       if (verdict === "below") {
         const own = published?.amounts.find((a) => a.currency === payCurrency);
         toast.error(t.belowPublished(own ? formatMoney(own.amount, own.currency, locale) : ""));
+        return;
+      }
+      if (verdict === "above") {
+        const own = published?.amounts.find((a) => a.currency === payCurrency);
+        toast.error(t.aboveFixed(own ? formatMoney(own.amount, own.currency, locale) : ""));
         return;
       }
       if (verdict === "currency") {
@@ -798,8 +817,13 @@ function OrphanDetail() {
                     <Input
                       id="amount"
                       inputMode="numeric"
-                      value={amount}
+                      value={amountLocked && fixed ? String(fixed.amount) : amount}
+                      readOnly={amountLocked}
+                      aria-readonly={amountLocked || undefined}
+                      aria-describedby={amountLocked ? "amount-fixed" : undefined}
+                      data-amount-locked={amountLocked || undefined}
                       onChange={(e) => {
+                        if (amountLocked) return;
                         // a typed amount pins its currency: «أدفع من» no longer moves it
                         setChosenCurrency((cur) => cur ?? payCurrency);
                         touched.current = true;
@@ -807,7 +831,7 @@ function OrphanDetail() {
                       }}
                       className="mt-2"
                     />
-                    <div className="mt-2 flex flex-wrap gap-2">
+                    <div className="mt-2 flex flex-wrap gap-2" hidden={amountLocked}>
                       {presets.gap !== null && (
                         <button
                           type="button"
@@ -836,10 +860,15 @@ function OrphanDetail() {
                     </div>
                     {fixed && cadence === "monthly" && (
                       <div className="mt-3 flex flex-wrap items-center gap-2" data-published-amount>
-                        <p className="text-small text-muted-foreground">
-                          {t.publishedAmount(fixedLabel)}
+                        <p
+                          id={amountLocked ? "amount-fixed" : undefined}
+                          className="text-small text-muted-foreground"
+                        >
+                          {fixed.mode === "fixed"
+                            ? t.fixedAmount(fixedLabel)
+                            : t.publishedAmount(fixedLabel)}
                         </p>
-                        {(fixed.currency !== payCurrency || Number(amount) !== fixed.amount) && (
+                        {!amountLocked && (fixed.currency !== payCurrency || Number(amount) !== fixed.amount) && (
                           <button
                             type="button"
                             onClick={() => {
