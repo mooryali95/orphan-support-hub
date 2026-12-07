@@ -15,6 +15,7 @@ export type LaunchCheckId =
   | "payments_env"
   | "focus_routes"
   | "focus_recurring"
+  | "sponsorship_amount"
   | "fx_rates"
   | "payment_hold"
   | "email_hold"
@@ -54,6 +55,7 @@ export const RUNBOOK_STEP: Readonly<Record<LaunchCheckId, number>> = {
   payments_env: 4,
   focus_routes: 7,
   focus_recurring: 7,
+  sponsorship_amount: 25,
   fx_rates: 8,
   payment_hold: 9,
   email_hold: 9,
@@ -92,7 +94,7 @@ export const RUNBOOK_STEP: Readonly<Record<LaunchCheckId, number>> = {
  * أحدث هجرةٍ يعرفها هذا البناء (اسم آخر ملفٍّ في supabase/migrations، يثبّته
  * launch-readiness.test.ts). صفّ الخطوة 1 يقارنها بأحدث نسخةٍ مسجّلة على القاعدة.
  */
-export const LATEST_MIGRATION = "20261228113000";
+export const LATEST_MIGRATION = "20261228114000";
 
 /**
  * بنودٌ خارج الكود يُقرّ بها مشرفٌ بسببٍ مكتوب (`admin_launch_attest`، تدقيقٌ للإضافة
@@ -164,6 +166,11 @@ export type LaunchInput = {
   routes: RouteRow[] | null;
   /** رموز دول `live_focus`. */
   focus: string[] | null;
+  /**
+   * مبالغ الكفالة الشهرية السارية لكلّ نطاق (`admin_sponsorship_amount_overview().live`)؛
+   * null إن تعذّرت القراءة، وغيابها = «غير معروف».
+   */
+  sponsorshipAmounts?: Record<string, { currency: string; amount: number }[]> | null;
   fx: { base: string; quote: string; fresh: boolean }[] | null;
   localCurrencyOf: (country: string) => string | null;
   paymentsOnHold: boolean | null;
@@ -282,6 +289,16 @@ export function launchReadiness(input: LaunchInput): LaunchRow[] {
       row("focus_routes", noRoute.length ? "missing" : "ok", noRoute),
       row("focus_recurring", noRecurring.length ? "missing" : "ok", noRecurring),
     );
+  }
+
+  // مبلغ الكفالة الشهرية منشورٌ لكلّ دولةٍ أساسية (أو DEFAULT يغطّيها)؛ الصفّ يسمّي الناقص.
+  if (input.focus === null || !input.sponsorshipAmounts) {
+    rows.push(row("sponsorship_amount", "unknown"));
+  } else {
+    const live = input.sponsorshipAmounts;
+    const fallback = (live["DEFAULT"] ?? []).length > 0;
+    const missing = input.focus.filter((c) => (live[c] ?? []).length === 0 && !fallback);
+    rows.push(row("sponsorship_amount", missing.length ? "missing" : "ok", missing));
   }
 
   if (input.routes === null || input.focus === null || input.fx === null || ready === null) {

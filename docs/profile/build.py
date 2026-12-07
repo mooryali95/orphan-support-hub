@@ -356,6 +356,19 @@ pages.append(page(f"""{head("ابدأ الآن", "اكفل في ثلاث خطو�
 </div>""", 16, 4))
 
 # 17 FAQ ------------------------------------------------------------------------
+# The published monthly amount is written only when given at build time, copied from the
+# admin's published amount (public_sponsorship_amount), e.g. PROFILE_SPONSORSHIP_AMOUNT="40 USD".
+# Without it the honest wording stays: the amount is announced on each child's page.
+def amount_note():
+    v = os.environ.get("PROFILE_SPONSORSHIP_AMOUNT", "").strip()
+    m = re.fullmatch(r"(\d{1,6})\s+([A-Z]{3})", v)
+    if v and not m: sys.exit("PROFILE_SPONSORSHIP_AMOUNT must look like '40 USD'")
+    if not m:
+        return "مبلغ الكفالة يُعلن في صفحة كل طفلٍ بعملة بلدك، ويُكتب هنا بعد اعتماد المبالغ."
+    amt, cur = m.group(1), m.group(2)
+    if LANG == "en":
+        return f"The approved monthly sponsorship amount is {amt} {cur} per child; each child’s page shows it in your country’s currency where one is published."
+    return f"مبلغ الكفالة الشهرية المعتمد للطفل {amt} {cur}، وتعرضه صفحة كل طفلٍ بعملة بلدك حيث نُشر بها."
 faq = [
   ("هل الطفل حقيقي؟", "نعم. الملفّ يأتي من سجلّ الندوة، وتتحقّق منه منصّة المكتب، وتراجعه الإدارة قبل نشره. ترى مستوى التحقّق وشهره، ولا يُقبل دعمٌ جديد لملفٍّ عليه تنبيه. وكل مثالٍ للتجربة يحمل وسم «عيّنة»."),
   ("كيف يصل المال؟", "تدفع على صفحة مزوّد الدفع، ويُسجَّل كل دفعٍ بإيصالٍ برقمه. وتصل تقارير الجهة الميدانية بعد اعتماد الإدارة إلى «أثري»، ولكل صفٍّ رابط دليله."),
@@ -367,7 +380,7 @@ faq = [
 fq = "".join(f'<div class="fq"><h3 class="t-title">{q}</h3><p class="small">{a}</p></div>' for q,a in faq)
 pages.append(page(f"""{head("قبل أن تكفل", "أسئلة شائعة", 4, 171)}
 <div class="fqs">{fq}</div>
-<p class="foot-note">مبلغ الكفالة يُعلن في صفحة كل طفلٍ بعملة بلدك، ويُكتب هنا بعد اعتماد المبالغ.</p>""", 17, 4))
+<p class="foot-note">{amount_note()}</p>""", 17, 4))
 
 def contact(v, ltr=False):
     # Owner contact comes from brand.json only; empty shows the pending chip, never a made-up value.

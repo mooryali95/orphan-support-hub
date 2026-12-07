@@ -317,6 +317,10 @@ const blank = (provider: string): RouteRow => ({
 
 /** أسعار الصرف لعملة العرض: تُحمَّل عند فتح التبويب وحده. */
 const FxRatesAdmin = lazy(() => import("@/components/admin/payments/FxRatesAdmin"));
+/** مبلغ الكفالة الشهرية لكلّ دولةٍ أساسية: يُحمَّل عند فتح التبويب وحده. */
+const SponsorshipAmountsAdmin = lazy(
+  () => import("@/components/admin/payments/SponsorshipAmountsAdmin"),
+);
 
 export function PaymentRoutingAdmin() {
   const t = useCopy(COPY);
@@ -350,6 +354,9 @@ export function PaymentRoutingAdmin() {
           <Routes t={t} overview={overview} />
           <Suspense fallback={null}>
             <FxRatesAdmin />
+          </Suspense>
+          <Suspense fallback={null}>
+            <SponsorshipAmountsAdmin />
           </Suspense>
           <Audit t={t} rows={overview.audit} />
         </>

@@ -36,7 +36,7 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
       providers: { id: string; test_only: boolean; stopped: boolean; secret_refs: string[] }[];
       published: { routes: import("@/lib/payment-routes").RouteRow[] } | null;
     };
-    const [pay, fx, focus, holds, emailAuth, officers, schema, attest, jobs, mfa] =
+    const [pay, fx, focus, holds, emailAuth, officers, schema, attest, jobs, mfa, amounts] =
       await Promise.all([
         callRpc<Overview>(context.supabase, "admin_payment_overview"),
         callRpc<{
@@ -64,6 +64,10 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
         callRpc<{ without_mfa: number; grace_end: string; countries: string[] }>(
           context.supabase,
           "admin_staff_mfa_readiness",
+        ),
+        callRpc<{ live: Record<string, { currency: string; amount: number }[]> }>(
+          context.supabase,
+          "admin_sponsorship_amount_overview",
         ),
       ]);
     // brand.json directly: brand.ts pulls the locale runtime into this server function
@@ -106,6 +110,7 @@ export const getLaunchReadiness = createServerFn({ method: "GET" })
         providers,
         routes: pay.ok ? (pay.data.published?.routes ?? []) : null,
         focus: focus.error ? null : ((focus.data ?? []) as { code: string }[]).map((c) => c.code),
+        sponsorshipAmounts: amounts.ok ? (amounts.data?.live ?? null) : null,
         // صفّ المثال المزروع (seed:) لا يُحسب سعراً حقيقياً.
         fx: fx.ok ? splitFxRates(fx.data.rates).real : null,
         localCurrencyOf,

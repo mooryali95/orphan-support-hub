@@ -46,6 +46,10 @@ const ready: LaunchInput = {
   ],
   routes: [route("DEFAULT", "USD", true), route("DEFAULT", "USD")],
   focus: ["LK", "PK"],
+  sponsorshipAmounts: {
+    LK: [{ currency: "USD", amount: 40 }],
+    PK: [{ currency: "USD", amount: 35 }],
+  },
   fx: [
     { base: "USD", quote: "LKR", fresh: true },
     { base: "USD", quote: "PKR", fresh: true },
@@ -176,6 +180,17 @@ describe("launchReadiness", () => {
     expect(byId({ ...ready, paymentsEnv: "live", effectiveEnv: "test" }).payments_env.status).toBe(
       "missing",
     );
+  });
+
+  it("names core countries without a published sponsorship amount, on runbook step 25", () => {
+    const r = byId({ ...ready, sponsorshipAmounts: { LK: [{ currency: "USD", amount: 40 }] } });
+    expect(r.sponsorship_amount).toMatchObject({ status: "missing", items: ["PK"], step: 25 });
+    // a published DEFAULT covers every core country
+    expect(
+      byId({ ...ready, sponsorshipAmounts: { DEFAULT: [{ currency: "USD", amount: 30 }] } })
+        .sponsorship_amount.status,
+    ).toBe("ok");
+    expect(byId({ ...ready, sponsorshipAmounts: null }).sponsorship_amount.status).toBe("unknown");
   });
 
   it("says unknown rather than ready when reads fail", () => {

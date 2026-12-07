@@ -24,3 +24,4 @@ PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers docs/profile/go.sh
 - الخطوط من `src/assets/fonts` (IBM Plex Sans Arabic)، وشعار الندوة من `public/brand/wamy-logo.png` على لوحته الفاتحة دون تعديل، وعلامة كهاتين من `KahataynMark.tsx`.
 - لا خلفيات نسيجية أو مرشّحات نقطية: تحوّل الصفحات إلى صور وتضخّم الحجم. يبقى الملف دون 2MB.
 - بعد إعادة البناء حدّث الحجم المعروض في `src/lib/profile-pdf.ts`.
+- سطر مبلغ الكفالة في الصفحة 17 لا يُكتب إلا إن مُرِّر المبلغ المنشور في الإدارة عند البناء: `PROFILE_SPONSORSHIP_AMOUNT="40 USD" docs/profile/go.sh` (رقمٌ صحيح وعملة، كما يعيده `public_sponsorship_amount`). بلا المتغيّر تبقى الصياغة الصادقة «يُعلن في صفحة كل طفل».
