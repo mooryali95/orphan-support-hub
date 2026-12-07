@@ -92,7 +92,7 @@ export const RUNBOOK_STEP: Readonly<Record<LaunchCheckId, number>> = {
  * أحدث هجرةٍ يعرفها هذا البناء (اسم آخر ملفٍّ في supabase/migrations، يثبّته
  * launch-readiness.test.ts). صفّ الخطوة 1 يقارنها بأحدث نسخةٍ مسجّلة على القاعدة.
  */
-export const LATEST_MIGRATION = "20261228112000";
+export const LATEST_MIGRATION = "20261228113000";
 
 /**
  * بنودٌ خارج الكود يُقرّ بها مشرفٌ بسببٍ مكتوب (`admin_launch_attest`، تدقيقٌ للإضافة

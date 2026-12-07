@@ -656,6 +656,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'my_donor_invitations()',
     'my_journey_feed(integer)',
     'my_monthly_digest()',
+    'my_office_report_months()',
     'my_payer_country()',
     'my_pledges()',
     'my_review_locales()',

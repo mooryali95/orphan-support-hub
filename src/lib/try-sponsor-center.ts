@@ -15,6 +15,7 @@ import { copyOf, defineCopy, parseLocale, type Locale } from "@/lib/locale";
 import { registerDemo } from "@/lib/data-port";
 import { registerChildUpdateDemos } from "@/lib/try-child-updates";
 import { registerPreviousVisitDemo } from "@/lib/try-previous-visit";
+import { registerReportMonthsDemo } from "@/lib/try-report-months";
 import { LIFECYCLE_ERRORS } from "@/lib/sponsorship-lifecycle";
 import type { FeedItem } from "@/lib/journey.functions";
 import type { LedgerMonth, SponsorshipLedger } from "@/lib/ledger.functions";
@@ -514,6 +515,7 @@ export function registerSponsorCenterDemos() {
   registered = true;
   registerChildUpdateDemos();
   registerPreviousVisitDemo();
+  registerReportMonthsDemo();
   registerDemo("verify.public", async ({ data }: Input<{ orphanId: string }>) =>
     tryVerification(data.orphanId),
   );

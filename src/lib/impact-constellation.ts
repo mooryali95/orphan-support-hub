@@ -4,11 +4,13 @@
  * - نجمة كفالة لكلّ سجلّ كفالة (`sponsor.ledger`، يُعاد لكافله وحده)، ونقطة لكلّ شهرٍ له
  *   إيصالٌ أو مستند تسليم، وخطٌّ بين الشهور المتتالية ينقطع عند الفجوة؛
  * - نجمة تأهيل ونجمة عينية لكلّ تعهّد (`support_pledges` عبر `useMyPledgeImpact`)؛
- * - هالةٌ حين يُمرَّر تقرير مكتبٍ منشور في دولة النجمة بعد بدء الدعم.
+ * - هالةٌ حين يُمرَّر تقرير مكتبٍ منشور في دولة النجمة بعد بدء الدعم (K7، `my_office_report_months`):
+ *   المطابقة على رمز الدولة، فالاسم العربي أو المحلّي أو الرمز يُردّ إلى الرمز قبل المقارنة.
  * لا جمع للمبالغ ولا تحويل عملة: النموذج لا يحمل مبلغاً أصلاً. اسم الطفل لكافله المخوَّل
  * وحده (كفالةٌ جارية أو موقوفة أو مكتملة)، ولا صورة أبداً.
  */
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
+import type { EvidenceMonth } from "@/lib/impact-evidence";
 import type { ImpactKind } from "@/lib/impact-record";
 import type { InKindImpact, QualificationImpact } from "@/lib/support-impact";
 
@@ -47,7 +49,15 @@ export type ConstellationStar = {
   lastProven: string | null;
 };
 
-export type PublishedReport = { country: string; publishedAt: string };
+/** one published office report month in one of the sponsor's countries; nothing else */
+export type PublishedReport = {
+  /** ISO country code, the matching key */
+  code: string;
+  /** the country's names as stars may carry them (Arabic, local) */
+  names: readonly string[];
+  /** YYYY-MM the report was published */
+  month: string;
+};
 
 export type ConstellationInput = {
   /** the viewer's own sponsorship ledgers, as `sponsor.ledger` returns them */
@@ -99,13 +109,44 @@ const glowOf = (proven: number) => Math.round((0.4 + 0.6 * Math.min(1, proven / 
 
 const norm = (s: string | null | undefined) => (s ?? "").trim().toLocaleLowerCase();
 
-function hasHalo(country: string | null, since: string, reports: readonly PublishedReport[]) {
-  if (!country) return false;
-  return reports.some((r) => norm(r.country) === norm(country) && r.publishedAt >= since);
+/** every spelling a report's country goes by, normalized, → its code */
+function codeIndex(reports: readonly PublishedReport[]): Map<string, string> {
+  const idx = new Map<string, string>();
+  for (const r of reports) {
+    const code = r.code.trim().toUpperCase();
+    idx.set(norm(code), code);
+    for (const n of r.names) if (norm(n)) idx.set(norm(n), code);
+  }
+  return idx;
+}
+
+/** a star's country (a name or a code) as a code, when it can be told */
+export function countryCodeOf(
+  country: string | null,
+  idx: ReadonlyMap<string, string>,
+): string | null {
+  if (!country) return null;
+  const hit = idx.get(norm(country));
+  if (hit) return hit;
+  const raw = country.trim();
+  return /^[A-Za-z]{2}$/.test(raw) ? raw.toUpperCase() : null;
+}
+
+function hasHalo(
+  country: string | null,
+  since: string,
+  reports: readonly PublishedReport[],
+  idx: ReadonlyMap<string, string>,
+) {
+  const code = countryCodeOf(country, idx);
+  if (!code) return false;
+  const from = ym(since);
+  return reports.some((r) => r.code.trim().toUpperCase() === code && r.month >= from);
 }
 
 export function buildConstellation(input: ConstellationInput): ConstellationStar[] {
   const reports = input.reports ?? [];
+  const idx = codeIndex(reports);
   const stars: ConstellationStar[] = [];
   for (const l of input.ledgers) {
     const at = l.sponsorship.started_at ?? l.sponsorship.created_at;
@@ -126,7 +167,7 @@ export function buildConstellation(input: ConstellationInput): ConstellationStar
       months,
       runs: monthRuns(months),
       glow: glowOf(months.length),
-      halo: hasHalo(country, at, reports),
+      halo: hasHalo(country, at, reports, idx),
       href: paidReceipt ?? `/sponsorships/${l.sponsorship.id}`,
       lastProven: months.at(-1)?.month ?? null,
     });
@@ -150,7 +191,7 @@ export function buildConstellation(input: ConstellationInput): ConstellationStar
       months: [],
       runs: [],
       glow: glowOf(proven),
-      halo: hasHalo(p.place ?? (p.scope === "country" ? p.label : null), p.at, reports),
+      halo: hasHalo(p.place ?? (p.scope === "country" ? p.label : null), p.at, reports, idx),
       href: `#pledge-${p.id}`,
       lastProven: null,
     });
@@ -171,4 +212,27 @@ export function monthPosition(month: string, span: { from: string; to: string })
   const b = monthIndex(span.to);
   if (b <= a) return 0.5;
   return (monthIndex(month) - a) / (b - a);
+}
+
+/**
+ * K5: the sponsorship stars new since the last visit, from the same «جديد» snapshot «أثري» keeps
+ * (`kh-impact-seen`, evidence row id → step reached; the trial borrows `impact.previousVisit`).
+ * A star is new when none of its rows was in the snapshot, or one of its rows moved on since.
+ * No snapshot (a first visit) marks nothing; pledges have no row there and never fade.
+ */
+export function freshStarIds(
+  rows: readonly Pick<EvidenceMonth, "id" | "reached" | "issue" | "upcoming">[],
+  before: Readonly<Record<string, number>> | null | undefined,
+): string[] {
+  if (!before) return [];
+  const sid = (id: string) => id.slice(0, id.lastIndexOf(":"));
+  const known = new Set(Object.keys(before).map(sid));
+  const out = new Set<string>();
+  for (const r of rows) {
+    if (r.upcoming) continue;
+    const s = sid(r.id);
+    const moved = !r.issue && r.reached > (before[r.id] ?? 0);
+    if (!known.has(s) || moved) out.add(`s-${s}`);
+  }
+  return [...out];
 }

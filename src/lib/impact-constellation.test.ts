@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { buildConstellation, monthRuns, provenMonths, skySpan } from "@/lib/impact-constellation";
+import {
+  buildConstellation,
+  freshStarIds,
+  monthRuns,
+  provenMonths,
+  skySpan,
+} from "@/lib/impact-constellation";
 import type { LedgerMonth, SponsorshipLedger } from "@/lib/ledger.functions";
 import type { InKindImpact, QualificationImpact } from "@/lib/support-impact";
 
@@ -127,7 +133,7 @@ describe("impact constellation model", () => {
       ledgers: [ledger("active", many)],
       qualification: [],
       inKind: [],
-      reports: [{ country: "senegal", publishedAt: "2026-06-01" }],
+      reports: [{ code: "SN", names: ["السنغال", "senegal"], month: "2026-06" }],
     });
     expect(bright!.glow).toBe(1);
     expect(bright!.halo).toBe(true);
@@ -135,7 +141,7 @@ describe("impact constellation model", () => {
       ledgers: [ledger("active", [])],
       qualification: [],
       inKind: [],
-      reports: [{ country: "Senegal", publishedAt: "2025-06-01" }],
+      reports: [{ code: "SN", names: ["Senegal"], month: "2025-06" }],
     });
     expect(dim!.glow).toBe(0.4);
     expect(dim!.halo).toBe(false);
@@ -149,5 +155,35 @@ describe("impact constellation model", () => {
     });
     expect(skySpan(stars)).toEqual({ from: "2026-01", to: "2026-07" });
     expect(skySpan([])).toBeNull();
+  });
+
+  it("matches a report on the country code, whatever spelling the star carries", () => {
+    const reports = [{ code: "SN", names: ["السنغال"], month: "2026-01" }];
+    const base = ledger("active", []);
+    const as = (country: string) =>
+      buildConstellation({
+        ledgers: [{ ...base, orphan: { ...base.orphan, country } }],
+        qualification: [],
+        inKind: [],
+        reports,
+      })[0]!.halo;
+    expect(as("السنغال")).toBe(true);
+    expect(as("sn")).toBe(true);
+    expect(as("Sudan")).toBe(false);
+    expect(as("SD")).toBe(false);
+  });
+
+  it("marks a star new only against an earlier visit's snapshot", () => {
+    const rows: Parameters<typeof freshStarIds>[0] = [
+      { id: "a:2026-01", reached: 3, issue: false, upcoming: false },
+      { id: "a:2026-02", reached: 2, issue: false, upcoming: false },
+      { id: "b:2026-02", reached: 2, issue: false, upcoming: false },
+      { id: "c:2026-02", reached: 2, issue: true, upcoming: false },
+    ];
+    expect(freshStarIds(rows, null)).toEqual([]);
+    expect(freshStarIds(rows, { "a:2026-01": 3, "a:2026-02": 2, "c:2026-02": 0 })).toEqual(["s-b"]);
+    expect(
+      freshStarIds(rows, { "a:2026-01": 3, "a:2026-02": 1, "b:2026-02": 2, "c:2026-02": 0 }),
+    ).toEqual(["s-a"]);
   });
 });

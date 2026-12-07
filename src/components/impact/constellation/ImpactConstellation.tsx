@@ -17,6 +17,8 @@ import { KIND_TONE, StarGlyph, StarShape } from "./StarShape";
 export type ImpactConstellationProps = ConstellationInput & {
   /** trial data: the sky carries the «عيّنة» chip */
   sample?: boolean;
+  /** K5: star ids new since the last visit; each fades in once (600ms), never under reduced motion */
+  fresh?: readonly string[];
   className?: string;
 };
 
@@ -61,7 +63,8 @@ function useWidth() {
 /**
  * «كوكبة أثرك» (K1–K4): كلّ دعمٍ نجمة بشكله ونصّه، ونقاط شهور الكفالة المثبتة بخطٍّ ينقطع عند
  * الفجوة، وبطاقة تفتح بالضغط أو بلوحة المفاتيح. من `sm` فما فوق سماءٌ بمقاسها الحقيقي، وتحتها
- * شريطٌ زمني عمودي بأهداف 44px. لا مبالغ، ولا صورة طفل، ولا حركة (K5 لاحقاً).
+ * شريطٌ زمني عمودي بأهداف 44px. لا مبالغ ولا صورة طفل. الحركة الوحيدة (K5): النجمة الجديدة
+ * منذ آخر زيارة تظهر بتلاشٍ واحد (`star-fresh`)، ولا شيء مع تقليل الحركة.
  */
 export function ImpactConstellation({
   ledgers,
@@ -69,8 +72,10 @@ export function ImpactConstellation({
   inKind,
   reports,
   sample,
+  fresh,
   className,
 }: ImpactConstellationProps) {
+  const isFresh = (id: string) => !!fresh?.includes(id);
   const t = useCopy(CONSTELLATION_COPY);
   const locale = useLocale();
   const rtl = dirOf(locale) === "rtl";
@@ -139,7 +144,7 @@ export function ImpactConstellation({
       {/* below sm: a vertical timeline, one 44px target per star, nothing scrolls sideways */}
       <ol className="grid gap-1 px-4 pb-4 sm:hidden" aria-label={t.listLabel} data-timeline>
         {stars.map((s) => (
-          <li key={s.id}>
+          <li key={s.id} className={cn(isFresh(s.id) && "star-fresh")}>
             <button
               type="button"
               className={cn(
@@ -188,7 +193,11 @@ export function ImpactConstellation({
                 const sx = x(s.month);
                 const tone = KIND_TONE[s.kind];
                 return (
-                  <g key={s.id} className={tone}>
+                  <g
+                    key={s.id}
+                    className={cn(tone, isFresh(s.id) && "star-fresh")}
+                    data-fresh={isFresh(s.id) || undefined}
+                  >
                     {s.runs.map((run, r) =>
                       run.length > 1 ? (
                         <polyline
