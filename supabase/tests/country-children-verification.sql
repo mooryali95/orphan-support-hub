@@ -80,5 +80,5 @@ DO $$ BEGIN
   END IF;
 END $$;
 
-\echo 'country-children verification: PASS'
+DO $$ BEGIN RAISE NOTICE 'PASS — «الأطفال» لفريق الدولة: دولته وحدها، ودولةٌ أخرى not_found، والسجلّ لمشرفها بـaal2'; END $$;
 ROLLBACK;
