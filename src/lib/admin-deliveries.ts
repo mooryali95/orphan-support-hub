@@ -14,7 +14,27 @@ export type PendingDeliveryRow = {
   currency: string;
   period_start: string | null;
   created_at: string;
+  /** أيام منذ التحويل، وتجاوزه `delivery_overdue_days()` في القاعدة (O2). */
+  days_waiting: number;
+  overdue: boolean;
   proofs: DeliveryProof[];
+};
+
+/** مهلة تأكيد الوصول بالأيام؛ مرآة `delivery_overdue_days()` (مقفلةٌ باختبارها). */
+export const DELIVERY_OVERDUE_DAYS = 14;
+
+export function overdueCount(rows: Pick<PendingDeliveryRow, "overdue">[]) {
+  return rows.filter((r) => r.overdue).length;
+}
+
+/** الملخّص الأسبوعي للمالك (O1): أعدادٌ فقط، بلا طفل. */
+export type OwnerWeeklySummary = {
+  since: string;
+  new_sponsorships: number;
+  awaiting_verification: number;
+  pending_deliveries: number;
+  overdue_deliveries: number;
+  overdue_days: number;
 };
 
 export const DELIVERY_ERRORS = [

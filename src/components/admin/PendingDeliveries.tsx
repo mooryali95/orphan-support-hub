@@ -1,13 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ExternalLink, Loader2, PackageCheck } from "lucide-react";
+import { AlertTriangle, ExternalLink, Loader2, PackageCheck } from "lucide-react";
 import { useState } from "react";
 
 import { PanelState } from "@/components/admin/PanelState";
 import { Name } from "@/components/kit/Name";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { DeliveryError, PendingDeliveryRow } from "@/lib/admin-deliveries";
+import {
+  DELIVERY_OVERDUE_DAYS,
+  overdueCount,
+  type DeliveryError,
+  type PendingDeliveryRow,
+} from "@/lib/admin-deliveries";
 import { adminConfirmDelivery, listPendingDeliveries } from "@/lib/admin-deliveries.functions";
 import { formatDate, formatMoney } from "@/lib/format";
 import { defineCopy, useCopy } from "@/lib/locale";
@@ -33,6 +38,9 @@ const COPY = defineCopy("components/admin/PendingDeliveries", {
     confirm: "تأكيد الوصول",
     confirmFor: (name: string) => `تأكيد وصول دعم ${name}`,
     confirmed: "سُجّل وصول الدعم وأُبلغ الكافل.",
+    overdueCount: (n: number, days: number) =>
+      `${n} متأخّر عن مهلة ${days} يوماً، ويُنبَّه المشرفون عليه مرّة واحدة.`,
+    overdue: (d: number) => `متأخّر: ${d} يوماً منذ التحويل`,
     errors: {
       mfa_required: "تحتاج جلسةً بعامل تحقّق ثانٍ لتأكيد الوصول.",
       delivery_denied: "تأكيد الوصول للإدارة وحدها.",
@@ -57,6 +65,9 @@ const COPY = defineCopy("components/admin/PendingDeliveries", {
     confirm: "Confirm delivery",
     confirmFor: (name: string) => `Confirm delivery for ${name}`,
     confirmed: "Delivery recorded and the sponsor notified.",
+    overdueCount: (n: number, days: number) =>
+      `${n} past the ${days}-day limit; admins are alerted once for each.`,
+    overdue: (d: number) => `Overdue: ${d} days since transfer`,
     errors: {
       mfa_required: "You need a session with a second factor to confirm delivery.",
       delivery_denied: "Only admins can confirm delivery.",
@@ -78,12 +89,23 @@ export default function PendingDeliveries() {
     queryFn: () => fetchRows(),
   });
   const rows = (data?.allowed && data.rows) || [];
+  const late = overdueCount(rows);
 
   return (
     <section aria-labelledby="pending-deliveries-title">
       <h2 id="pending-deliveries-title" className="text-h3 font-bold">
         {t.title(rows.length)}
       </h2>
+      {late > 0 && (
+        <p
+          role="status"
+          data-overdue-count={late}
+          className="text-small text-destructive mt-2 flex items-center gap-2 font-semibold"
+        >
+          <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+          {t.overdueCount(late, DELIVERY_OVERDUE_DAYS)}
+        </p>
+      )}
       <div className="mt-4 space-y-3">
         {data?.mfa ? (
           <p role="status" className="text-small border-border bg-card rounded-2xl border p-4">
@@ -152,10 +174,19 @@ function DeliveryCard({ row }: { row: PendingDeliveryRow }) {
   ].filter(Boolean);
 
   return (
-    <article className="border-border bg-card rounded-2xl border p-4">
+    <article
+      data-overdue={row.overdue ? "true" : undefined}
+      className={`bg-card rounded-2xl border p-4 ${row.overdue ? "border-destructive" : "border-border"}`}
+    >
       <p className="text-title font-bold">
         <Name>{row.orphan}</Name>
       </p>
+      {row.overdue && (
+        <p className="text-caption text-destructive mt-1 inline-flex items-center gap-1 font-semibold">
+          <AlertTriangle className="size-4" aria-hidden="true" />
+          {t.overdue(row.days_waiting)}
+        </p>
+      )}
       <p className="text-caption text-muted-foreground mt-1">{facts.join(" · ")}</p>
 
       <fieldset className="mt-3">
