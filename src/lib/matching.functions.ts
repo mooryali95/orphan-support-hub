@@ -19,7 +19,7 @@ import {
 
 export const getSuggestions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ limit: z.number().int().min(1).max(48).optional() }).parse(input ?? {}),
   )
   .handler(async ({ data, context }) => {
@@ -58,7 +58,7 @@ export const getSponsorPreferences = createServerFn({ method: "GET" })
  */
 export const saveSponsorPreferences = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         monthlyBudget: z.number().min(0).max(1_000_000).nullable(),

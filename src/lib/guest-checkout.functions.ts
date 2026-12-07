@@ -117,7 +117,7 @@ export type GuestStartResult =
   | { ok: false; error: string; unavailable?: true };
 
 export const startGuestCheckout = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => startInput.parse(input))
+  .validator((input: unknown) => startInput.parse(input))
   .handler(async ({ data }): Promise<GuestStartResult> => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const request = getRequest();
@@ -285,9 +285,7 @@ export type GuestReceipt = {
 
 /** الإيصال لمن يحمل الرمز وحده: المبلغ والدولة ورقم الإيصال، بلا طفلٍ ولا بريدٍ كامل. */
 export const getGuestReceipt = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
-    tokenInput.extend({ guestId: z.string().uuid() }).parse(input),
-  )
+  .validator((input: unknown) => tokenInput.extend({ guestId: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     const { limitCurrentRequest } = await import("@/lib/rate-limit");
     const verdict = await limitCurrentRequest("search");
@@ -419,7 +417,7 @@ async function claimFlowDeps(): Promise<ClaimFlowDeps> {
  * يُعاد إلى المتصفّح ولا يُعدَّل. لبريدٍ له حساب: `sign_in_required`.
  */
 export const sendGuestClaimCode = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => tokenInput.parse(input))
+  .validator((input: unknown) => tokenInput.parse(input))
   .handler(async ({ data }) => {
     const { limitCurrentRequest } = await import("@/lib/rate-limit");
     if (!(await limitCurrentRequest("claim")).allowed) {
@@ -439,7 +437,7 @@ export const sendGuestClaimCode = createServerFn({ method: "POST" })
  * المسار وبقي داعماً عادياً (`src/lib/guest-claim-flow.ts`)؛ وإلا تُبطل فوراً.
  */
 export const verifyGuestClaimCode = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     tokenInput.extend({ code: z.string().regex(/^[0-9]{6,8}$/) }).parse(input),
   )
   .handler(async ({ data }) => {
@@ -462,7 +460,7 @@ export const verifyGuestClaimCode = createServerFn({ method: "POST" })
 
 /** الإلغاء بنقرةٍ بلا حساب، بالرمز نفسه: يوقف ما بعد الشهر الأوّل ويفكّ الحجز. */
 export const cancelGuestMonthly = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({ guestId: z.string().uuid(), token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) })
       .parse(input),

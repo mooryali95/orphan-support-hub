@@ -85,7 +85,7 @@ export const getTraitModel = createServerFn({ method: "GET" }).handler(async () 
 
 export const createPledge = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         kind: z.enum(["qualification", "in_kind"]),

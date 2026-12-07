@@ -96,7 +96,7 @@ export const getMyReviewLocales = createServerFn({ method: "GET" })
 /** كل نصوص الفهرس للغةٍ ما، مقرونةً بترجمتها وحالها. */
 export const getLocaleWork = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ locale: code }).parse(d))
+  .validator((d: unknown) => z.object({ locale: code }).parse(d))
   .handler(async ({ context, data }): Promise<Result<{ rows: WorkRow[]; total: number }>> => {
     const r = await call<
       Array<{
@@ -142,7 +142,7 @@ const items = z
 
 export const saveTranslations = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         locale: code,
@@ -176,7 +176,7 @@ const keysInput = z.object({ locale: code, keys: z.array(z.string().max(200)).mi
 
 export const reviewTranslations = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => keysInput.parse(d))
+  .validator((d: unknown) => keysInput.parse(d))
   .handler(async ({ context, data }) =>
     call<number>(context.supabase, "ui_translation_review", {
       _locale: data.locale,
@@ -186,7 +186,7 @@ export const reviewTranslations = createServerFn({ method: "POST" })
 
 export const publishTranslations = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => keysInput.parse(d))
+  .validator((d: unknown) => keysInput.parse(d))
   .handler(async ({ context, data }) =>
     call<number>(context.supabase, "ui_translation_publish", {
       _locale: data.locale,
@@ -196,7 +196,7 @@ export const publishTranslations = createServerFn({ method: "POST" })
 
 export const unpublishTranslations = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => keysInput.parse(d))
+  .validator((d: unknown) => keysInput.parse(d))
   .handler(async ({ context, data }) =>
     call<number>(context.supabase, "ui_translation_unpublish", {
       _locale: data.locale,
@@ -207,7 +207,7 @@ export const unpublishTranslations = createServerFn({ method: "POST" })
 /** تفعيل لغةٍ لدولة: الاسم والاتجاه من المتصفّح، والدولة تُضاف إلى دولها. */
 export const enableLocale = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         locale: code,
@@ -229,16 +229,14 @@ export const enableLocale = createServerFn({ method: "POST" })
 
 export const setLocaleStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
-    z.object({ locale: code, status: z.enum(["draft", "live"]) }).parse(d),
-  )
+  .validator((d: unknown) => z.object({ locale: code, status: z.enum(["draft", "live"]) }).parse(d))
   .handler(async ({ context, data }) =>
     call(context.supabase, "admin_set_locale_status", { _code: data.locale, _status: data.status }),
   );
 
 export const setLocaleReviewer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ locale: code, email: z.string().email().max(200), add: z.boolean() }).parse(d),
   )
   .handler(async ({ context, data }) =>
@@ -251,7 +249,7 @@ export const setLocaleReviewer = createServerFn({ method: "POST" })
 
 export const getLocaleReviewers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ locale: code }).parse(d))
+  .validator((d: unknown) => z.object({ locale: code }).parse(d))
   .handler(async ({ context, data }) =>
     call<Array<{ email: string; added_at: string }>>(context.supabase, "admin_locale_reviewers", {
       _code: data.locale,
@@ -266,7 +264,7 @@ const BUNDLED: Record<string, () => Promise<{ default: Record<string, string> }>
 /** استيراد المسودّة المرفقة: تدخل مسودّةً آلية، ولا تمسّ ما صحّحه إنسان. */
 export const importBundledDraft = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ locale: code }).parse(d))
+  .validator((d: unknown) => z.object({ locale: code }).parse(d))
   .handler(async ({ context, data }): Promise<Result<{ saved: number; rejected: string[] }>> => {
     const load = BUNDLED[data.locale];
     if (!load) return { ok: false, error: "لا مسودّة مرفقة لهذه اللغة." };
@@ -297,7 +295,7 @@ export const importBundledDraft = createServerFn({ method: "POST" })
 /** معاينة الموقع بلغةٍ قبل نشرها: آخر نصٍّ لكل مفتاح بأي حال، ما لم يقدم أصله. */
 export const getPreviewMessages = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ locale: code }).parse(d))
+  .validator((d: unknown) => z.object({ locale: code }).parse(d))
   .handler(async ({ context, data }): Promise<Result<Messages>> => {
     const r = await call<Array<{ key: string; text: string; source_hash: string }>>(
       context.supabase,

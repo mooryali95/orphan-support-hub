@@ -91,7 +91,7 @@ export const getMyWorkspaces = createServerFn({ method: "GET" })
 
 export const getOfficeDashboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ officeId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ officeId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const db = rpc(context.supabase);
     const dash = await db.rpc("office_dashboard", { _office: data.officeId });
@@ -134,7 +134,7 @@ export const getOfficeDashboard = createServerFn({ method: "GET" })
 
 export const saveOfficeReport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         officeId: z.string().uuid(),
@@ -169,7 +169,7 @@ export const saveOfficeReport = createServerFn({ method: "POST" })
 
 export const registerDonorEntity = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         name: z.string().trim().min(2).max(200),
@@ -190,7 +190,7 @@ export const registerDonorEntity = createServerFn({ method: "POST" })
 
 export const getDonorDashboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ entityId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ entityId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: d, error } = await rpc(context.supabase).rpc("donor_entity_dashboard", {
       _entity: data.entityId,
@@ -290,7 +290,7 @@ export const getAdminOffices = createServerFn({ method: "GET" })
 /** إنشاء مكتب — سياسة offices_admin تقصره على الإدارة. */
 export const createOffice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         name: z.string().trim().min(2).max(200),
@@ -314,7 +314,7 @@ export const createOffice = createServerFn({ method: "POST" })
 
 export const assignOfficeMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         officeId: z.string().uuid(),
@@ -336,7 +336,7 @@ export const assignOfficeMember = createServerFn({ method: "POST" })
 
 export const setDonorEntityStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({ entityId: z.string().uuid(), status: z.enum(["approved", "suspended", "pending"]) })
       .parse(input),
@@ -365,7 +365,7 @@ export type OpenPledge = {
 
 export const getOfficeOpenPledges = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ officeId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ officeId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await rpc(context.supabase).rpc("office_open_pledges", {
       _office: data.officeId,
@@ -375,7 +375,7 @@ export const getOfficeOpenPledges = createServerFn({ method: "GET" })
 
 export const recordPledgeDelivery = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         pledgeId: z.string().uuid(),
@@ -425,7 +425,7 @@ export const getMyDonorInvitations = createServerFn({ method: "GET" })
 
 export const respondDonorInvitation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ entityId: z.string().uuid(), accept: z.boolean() }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -456,7 +456,7 @@ export const DONOR_ROLE_LABELS: Record<DonorMember["role"], string> = {
 
 export const getDonorMembers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ entityId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ entityId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await rpc(context.supabase).rpc("donor_members_list", {
       _entity: data.entityId,
@@ -466,7 +466,7 @@ export const getDonorMembers = createServerFn({ method: "GET" })
 
 export const setDonorMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         entityId: z.string().uuid(),
@@ -488,7 +488,7 @@ export const setDonorMember = createServerFn({ method: "POST" })
 
 export const getDonorPledges = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ entityId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ entityId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await rpc(context.supabase).rpc("donor_entity_pledges", {
       _entity: data.entityId,
@@ -502,7 +502,7 @@ export const getDonorPledges = createServerFn({ method: "GET" })
  */
 export const updateOffice = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         id: z.string().uuid(),

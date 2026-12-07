@@ -45,7 +45,7 @@ export const listTemplates = createServerFn({ method: "POST" })
 
 export const saveTemplate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => draft.parse(i))
+  .validator((i: unknown) => draft.parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ id: string; version: number }>(context.supabase, "cc_template_save", {
       _key: data.key,
@@ -61,14 +61,14 @@ export const saveTemplate = createServerFn({ method: "POST" })
 
 export const submitTemplate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
+  .validator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ content_hash: string }>(context.supabase, "cc_template_submit", { _id: data.id }),
   );
 
 export const approveTemplate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({ id: uuid, hash: z.string().regex(/^[0-9a-f]{64}$/), ethicsAck: z.literal(true) })
       .parse(i),
@@ -83,7 +83,7 @@ export const approveTemplate = createServerFn({ method: "POST" })
 
 export const returnTemplate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z.object({ id: uuid, note: z.string().trim().min(3).max(1000) }).parse(i),
   )
   .handler(async ({ data, context }) =>

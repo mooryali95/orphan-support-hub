@@ -74,7 +74,7 @@ async function readPayOptions(
 }
 
 export const getPayOptions = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({ orphanId: z.string().uuid(), currency: z.string().regex(/^[A-Z]{3}$/) })
       .parse(input),
@@ -137,7 +137,7 @@ export function toSuggestions(rows: unknown): SuggestedOrphan[] {
  * إلا ما في البطاقة العامّة.
  */
 export const suggestReadyOrphans = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         orphanId: z.string().uuid(),
@@ -172,7 +172,7 @@ export const suggestReadyOrphans = createServerFn({ method: "GET" })
  * بمفتاح الزائر لا بمفتاح الخدمة: ما يُقرأ بلا دخول يمرّ بمنح الزائر.
  */
 export const getFundingState = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     const { data: state, error } = await withM5(publicClient()).rpc("orphan_funding_state", {
       _orphan: data.orphanId,
@@ -189,7 +189,7 @@ export const getFundingState = createServerFn({ method: "GET" })
  * لوم.
  */
 export const previewSponsorship = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ orphanId: z.string().uuid(), amount: z.number().min(0).max(100000) }).parse(input),
   )
   .handler(async ({ data }) => {
@@ -221,7 +221,7 @@ export const previewSponsorship = createServerFn({ method: "POST" })
 
 export const createSponsorship = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         orphanId: z.string().uuid(),
@@ -444,7 +444,7 @@ export const CANCEL_REASONS = {
  */
 export const cancelSponsorship = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         id: z.string().uuid(),
@@ -488,7 +488,7 @@ export const cancelSponsorship = createServerFn({ method: "POST" })
 /** إيقافٌ مؤقّت من شهرٍ إلى ثلاثة — لكفالات التحويل (UX-13). */
 export const pauseSponsorship = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ id: z.string().uuid(), months: z.number().int().min(1).max(3) }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -502,7 +502,7 @@ export const pauseSponsorship = createServerFn({ method: "POST" })
 
 export const resumeSponsorship = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { error } = await (context.supabase as unknown as Rpc).rpc("sponsor_resume_sponsorship", {
       _sponsorship: data.id,
@@ -514,7 +514,7 @@ export const resumeSponsorship = createServerFn({ method: "POST" })
 /** تعديل المبلغ الشهري — من التحويل القادم (UX-13). */
 export const changeSponsorshipAmount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ id: z.string().uuid(), amount: z.number().int().min(5).max(100000) }).parse(input),
   )
   .handler(async ({ data, context }) => {

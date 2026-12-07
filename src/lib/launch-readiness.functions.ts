@@ -163,7 +163,7 @@ export const getLaunchAttestations = createServerFn({ method: "GET" })
 /** إقرارٌ أو سحبٌ بسببٍ مكتوب (`admin_launch_attest`، تدقيقٌ للإضافة وحدها). */
 export const setLaunchAttestation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         item: z.enum(ATTEST_ITEMS),

@@ -131,7 +131,7 @@ export const METHOD_NOT_OFFERED =
 
 export const startCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => checkoutInput.parse(input))
+  .validator((input: unknown) => checkoutInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
@@ -466,7 +466,7 @@ export type GuestChildStartResult =
   | { ok: false; error: string; unavailable?: true };
 
 export const startGuestChildCheckout = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => childStartInput.parse(input))
+  .validator((input: unknown) => childStartInput.parse(input))
   .handler(async ({ data }): Promise<GuestChildStartResult> => {
     const { getRequest } = await import("@tanstack/react-start/server");
     const request = getRequest();

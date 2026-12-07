@@ -55,14 +55,14 @@ export const campaignOptions = createServerFn({ method: "POST" })
 
 export const previewCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
+  .validator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<CampaignPreview>(context.supabase, "cc_campaign_preview", { _id: data.id }),
   );
 
 export const saveCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => draft.parse(i))
+  .validator((i: unknown) => draft.parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ id: string; status: string }>(context.supabase, "cc_campaign_save", {
       _id: data.id,
@@ -81,14 +81,14 @@ export const saveCampaign = createServerFn({ method: "POST" })
 
 export const submitCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
+  .validator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ config_hash: string }>(context.supabase, "cc_campaign_submit", { _id: data.id }),
   );
 
 export const approveCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z.object({ id: uuid, hash: z.string().regex(/^[0-9a-f]{64}$/) }).parse(i),
   )
   .handler(async ({ data, context }) =>
@@ -102,7 +102,7 @@ const withNote = z.object({ id: uuid, note });
 
 export const returnCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => withNote.parse(i))
+  .validator((i: unknown) => withNote.parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ id: string; status: string }>(context.supabase, "cc_campaign_return", {
       _id: data.id,
@@ -112,7 +112,7 @@ export const returnCampaign = createServerFn({ method: "POST" })
 
 export const pauseCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => withNote.parse(i))
+  .validator((i: unknown) => withNote.parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ id: string; status: string }>(context.supabase, "cc_campaign_pause", {
       _id: data.id,
@@ -122,7 +122,7 @@ export const pauseCampaign = createServerFn({ method: "POST" })
 
 export const resumeCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => withNote.parse(i))
+  .validator((i: unknown) => withNote.parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ id: string; status: string }>(context.supabase, "cc_campaign_resume", {
       _id: data.id,
@@ -132,7 +132,7 @@ export const resumeCampaign = createServerFn({ method: "POST" })
 
 export const cancelCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => withNote.parse(i))
+  .validator((i: unknown) => withNote.parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ id: string; status: string }>(context.supabase, "cc_campaign_cancel", {
       _id: data.id,

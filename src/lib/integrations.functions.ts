@@ -33,7 +33,7 @@ export const listApprovedOrgs = createServerFn({ method: "GET" })
 
 export const issueApiClient = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         name: z.string().trim().min(2).max(120),
@@ -114,7 +114,7 @@ export const issueApiClient = createServerFn({ method: "POST" })
 
 export const revokeApiClientFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ clientId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ clientId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const db = withIntegration(context.supabase);
     const { error } = await db.rpc("revoke_api_client", { _client: data.clientId });
@@ -159,7 +159,7 @@ export const getMirrorStatus = createServerFn({ method: "GET" })
 
 export const setPlatformOrg = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({ platform: z.string().regex(/^[a-z0-9-]{2,40}$/), orgId: z.string().uuid() })
       .parse(input),

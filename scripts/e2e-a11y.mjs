@@ -11,6 +11,9 @@
 import { baseUrl } from "./build-output.mjs";
 import { axeSource, requireDeps } from "./e2e-deps.mjs";
 import { checkOneH1, ONE_H1_PAGES, roleSessions, seedSession, trialPages } from "./e2e-pages.mjs";
+import { settle as settleLoaded, startWatchdog, withTimeouts } from "./e2e-guard.mjs";
+
+startWatchdog("e2e-a11y", 25);
 
 // غياب playwright أو axe-core يُنهي الفحص برمز 2، فلا يمرّ CI دون فحص.
 const { playwright } = requireDeps(["playwright", "axe-core"]);
@@ -86,11 +89,12 @@ for (const mode of MODES)
         { name: "kh_theme", value: mode.theme, domain: host, path: "/" },
         { name: "kh_lang", value: lang, domain: host, path: "/" },
       ]);
-      const page = await ctx.newPage();
+      const page = withTimeouts(await ctx.newPage());
       for (const path of paths) {
         const where = `${mode.name} ${lang} ${role ? `${role.key} ` : ""}${path}`;
         try {
-          const res = await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
+          const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 45000 });
+          await settleLoaded(page);
           if (!res || res.status() >= 500) {
             failures.push(`${where}: HTTP ${res?.status()}`);
             continue;

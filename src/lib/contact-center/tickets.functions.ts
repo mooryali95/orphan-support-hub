@@ -41,21 +41,21 @@ const uuid = z.string().uuid();
 
 export const listTickets = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ view: z.enum(TICKET_VIEWS) }).parse(i))
+  .validator((i: unknown) => z.object({ view: z.enum(TICKET_VIEWS) }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<TicketRow[]>(context.supabase, "cc_ticket_list", { _view: data.view, _limit: 100 }),
   );
 
 export const getTicket = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
+  .validator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<TicketDetail>(context.supabase, "cc_ticket_get", { _id: data.id }),
   );
 
 export const assignTicket = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z.object({ id: uuid, assignee: z.union([uuid, z.literal("me")]).nullable() }).parse(i),
   )
   .handler(async ({ data, context }) =>
@@ -67,16 +67,14 @@ export const assignTicket = createServerFn({ method: "POST" })
 
 export const setTicketStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
-    z.object({ id: uuid, status: z.enum(SETTABLE_STATUSES) }).parse(i),
-  )
+  .validator((i: unknown) => z.object({ id: uuid, status: z.enum(SETTABLE_STATUSES) }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<null>(context.supabase, "cc_ticket_set_status", { _id: data.id, _status: data.status }),
   );
 
 export const setTicketPriority = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: uuid, priority: z.enum(PRIORITIES) }).parse(i))
+  .validator((i: unknown) => z.object({ id: uuid, priority: z.enum(PRIORITIES) }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<null>(context.supabase, "cc_ticket_set_priority", {
       _id: data.id,
@@ -86,7 +84,7 @@ export const setTicketPriority = createServerFn({ method: "POST" })
 
 export const addTicketNote = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z.object({ id: uuid, body: z.string().trim().min(1).max(2000) }).parse(i),
   )
   .handler(async ({ data, context }) =>
@@ -95,21 +93,21 @@ export const addTicketNote = createServerFn({ method: "POST" })
 
 export const mergeTicket = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ source: uuid, target: uuid }).parse(i))
+  .validator((i: unknown) => z.object({ source: uuid, target: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<null>(context.supabase, "cc_ticket_merge", { _source: data.source, _target: data.target }),
   );
 
 export const closeTicket = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: uuid, reason: z.enum(CLOSE_REASONS) }).parse(i))
+  .validator((i: unknown) => z.object({ id: uuid, reason: z.enum(CLOSE_REASONS) }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<null>(context.supabase, "cc_ticket_close", { _id: data.id, _reason: data.reason }),
   );
 
 export const escalateSafeguarding = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({
         id: uuid,
@@ -140,7 +138,7 @@ export const listSafeguardingOfficers = createServerFn({ method: "GET" })
 
 export const setSafeguardingOfficer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({ user: uuid, grant: z.boolean(), reason: z.string().trim().min(5).max(500) })
       .parse(i),
@@ -155,7 +153,7 @@ export const setSafeguardingOfficer = createServerFn({ method: "POST" })
 
 export const replyTicket = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .union([
         z.object({ id: uuid, template: z.string().regex(/^[a-z_]{3,40}$/) }),
@@ -181,7 +179,7 @@ export const replyTicket = createServerFn({ method: "POST" })
 
 export const listContactTickets = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
+  .validator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<ContactTicket[]>(context.supabase, "cc_contact_tickets", { _id: data.id }),
   );
@@ -192,7 +190,7 @@ export const listSavedReplies = createServerFn({ method: "GET" })
 
 export const saveSavedReply = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({
         id: uuid.nullable(),
@@ -218,14 +216,14 @@ export const saveSavedReply = createServerFn({ method: "POST" })
 
 export const archiveSavedReply = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
+  .validator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<null>(context.supabase, "cc_saved_reply_archive", { _id: data.id }),
   );
 
 export const flagSafeguarding = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({ id: uuid, reason: z.string().trim().min(FLAG_REASON_MIN).max(FLAG_REASON_MAX) })
       .parse(i),

@@ -14,21 +14,21 @@ const code2 = z.string().regex(/^[A-Z]{2}$/);
 
 export const getQueueCounts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ country: code2.nullable() }).parse(input))
+  .validator((input: unknown) => z.object({ country: code2.nullable() }).parse(input))
   .handler(({ data, context }) =>
     callRpc<QueueCounts>(context.supabase, "admin_queue_counts", { _country: data.country }),
   );
 
 export const getTodayStrip = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ country: code2 }).parse(input))
+  .validator((input: unknown) => z.object({ country: code2 }).parse(input))
   .handler(({ data, context }) =>
     callRpc<TodayStrip>(context.supabase, "admin_today_strip", { _country: data.country }),
   );
 
 export const adminSearch = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ q: z.string().trim().max(80) }).parse(input))
+  .validator((input: unknown) => z.object({ q: z.string().trim().max(80) }).parse(input))
   .handler(async ({ data, context }) => {
     // حدّ الخادم قبل القاعدة (N2)؛ والقاعدة تحدّ أيضاً فلا يُتجاوز بنداءٍ مباشر.
     const { limitCurrentRequest } = await import("@/lib/rate-limit");
@@ -39,7 +39,7 @@ export const adminSearch = createServerFn({ method: "GET" })
 
 export const getDecisionLog = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         orphan: z.string().uuid().nullable(),

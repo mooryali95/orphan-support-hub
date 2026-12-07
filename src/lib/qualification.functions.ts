@@ -66,7 +66,7 @@ function publicClient() {
 }
 
 export const getOrphanQualification = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     const db = withQualification(publicClient());
     const { data: rows, error } = await db.rpc("orphan_qualification", {

@@ -113,7 +113,7 @@ export type PendingDelivery = {
 
 export const getSponsorshipLedger = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ sponsorshipId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ sponsorshipId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: l, error } = await rpc(context.supabase).rpc("sponsorship_ledger", {
       _sponsorship: data.sponsorshipId,
@@ -139,7 +139,7 @@ export const getOrgInbox = createServerFn({ method: "GET" })
 
 export const moderateMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ sponsorshipId: z.string().uuid(), approve: z.boolean() }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -152,7 +152,7 @@ export const moderateMessage = createServerFn({ method: "POST" })
 
 export const confirmDelivery = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         disbursementId: z.string().uuid(),
@@ -221,7 +221,7 @@ export function monthState(
 /** يتحقّق الكافل أن إيصالاً حفظه ما زال يطابق حقائق شهره اليوم. */
 export const verifyLedgerReceipt = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         sponsorshipId: z.string().uuid(),
@@ -250,9 +250,7 @@ export const verifyLedgerReceipt = createServerFn({ method: "POST" })
 /** البحث برقم الفاتورة أو برقم المعاملة لدى المزوّد — الكافل في دفعاته، والإدارة في الكل. */
 export const lookupPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z.object({ ref: z.string().trim().min(6).max(120) }).parse(input),
-  )
+  .validator((input: unknown) => z.object({ ref: z.string().trim().min(6).max(120) }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: r, error } = await rpc(context.supabase).rpc("lookup_payment", {
       _ref: data.ref,

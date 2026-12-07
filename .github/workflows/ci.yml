@@ -17,6 +17,8 @@ jobs:
   database:
     name: RLS و سلسلة الهجرات
     runs-on: ubuntu-latest
+    # CI1: وظيفةٌ عالقة تفشل سريعاً بدل أن تؤخّر كلّ دمج.
+    timeout-minutes: 20
 
     services:
       postgres:
@@ -55,6 +57,8 @@ jobs:
   web:
     name: أنواع ووبر وتنسيق واختبارات وبناء
     runs-on: ubuntu-latest
+    # CI1: وظيفةٌ عالقة تفشل سريعاً بدل أن تؤخّر كلّ دمج.
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v4
@@ -111,6 +115,10 @@ jobs:
       - name: البناء
         run: bun run build
 
+      # SEC2: حزمة المتصفح بلا مفتاح service_role ولا اسم سرٍّ خادمي.
+      - name: فحص أسرار حزمة المتصفح
+        run: node scripts/check-client-secrets.mjs
+
       # اختبار المتصفّح (scripts/e2e-smoke.mjs) لا يُشغَّل هنا عمداً: /support
       # والرحلة تحتاج بيانات Supabase حيّة (كتالوج الدعم)، والعدّاء لا يملك
       # قاعدةً ولا يصحّ أن يضرب قاعدة الإنتاج. يُشغَّل يدوياً على نشرٍ قائم:
@@ -121,6 +129,8 @@ jobs:
   fake-pay-e2e:
     name: رحلة الدفع بالمزوّد التجريبي
     runs-on: ubuntu-latest
+    # CI1: وظيفةٌ عالقة تفشل سريعاً بدل أن تؤخّر كلّ دمج.
+    timeout-minutes: 20
 
     services:
       postgres:
@@ -165,6 +175,8 @@ jobs:
   trial-removal:
     name: حذف التجربة بأمرٍ واحد — ثم أنواع واختبارات وبناء
     runs-on: ubuntu-latest
+    # CI1: وظيفةٌ عالقة تفشل سريعاً بدل أن تؤخّر كلّ دمج.
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v4
@@ -209,6 +221,8 @@ jobs:
   vision-e2e:
     name: منصة الرؤية — المتصفّح بالأدوار الثلاثة
     runs-on: ubuntu-latest
+    # CI1: وظيفةٌ عالقة تفشل سريعاً بدل أن تؤخّر كلّ دمج.
+    timeout-minutes: 30
     # منصة الرؤية والتوجهات تعمل كلّها في متصفّح الزائر، فلا تحتاج قاعدة:
     # تُبنى، وتُخدَم كما في الإنتاج (serve-worker بالرؤوس الأمنية)، ثم تُمَرّ
     # صفحاتها ورحلات الداعم والمشرف وصاحب القرار مع فحص الوصول داخل كلّ دور.
@@ -241,9 +255,25 @@ jobs:
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4173/vision && break; sleep 1; done
           node scripts/e2e-vision.mjs || { tail -40 serve.log; exit 1; }
 
+      # ميزانية ٣٨٨KB لكلّ الصفحات: تقريرٌ لا بوّابة خارج الرؤية (البوّابة في e2e-vision).
+      # لا يُرفع الحدّ؛ الصفحات المتجاوزة في docs/product/quality-backlog.ar.md (PERF-ALL).
+      - name: ميزانية كلّ الصفحات (تقرير)
+        continue-on-error: true
+        env:
+          NODE_PATH: ${{ runner.temp }}/e2e/node_modules
+        run: |
+          {
+            echo '### ميزانية الصفحات (388KB gzip)'
+            echo '```'
+            node scripts/page-budget.mjs 2>&1 | grep -E '^(  [·✗]|[0-9]+ of)' || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
   a11y:
     name: الوصول والتباين، فاتحاً وداكناً وبتباينٍ عالٍ
     runs-on: ubuntu-latest
+    # CI1: وظيفةٌ عالقة تفشل سريعاً بدل أن تؤخّر كلّ دمج.
+    timeout-minutes: 30
     # axe-core (WCAG 2.1 A/AA) على المسارات الحقيقية الأساسية، بالعربية والإنجليزية،
     # فوق ناتج البناء كما في الإنتاج (serve-worker). يفشل على المخالفات الخطيرة.
     steps:
@@ -279,6 +309,8 @@ jobs:
   visual:
     name: لقطات الانحدار البصري، ٣٦٠ و٣٩٠ و١٢٨٠ باللغتين
     runs-on: ubuntu-latest
+    # CI1: وظيفةٌ عالقة تفشل سريعاً بدل أن تؤخّر كلّ دمج.
+    timeout-minutes: 30
     # المسارات الحقيقية الأساسية تُصوَّر على ناتج البناء وتُقارَن باللقطات المرجعية
     # في tests/visual/baselines؛ تُحدَّث عمداً بـ `npm run test:visual -- --update`.
     steps:
@@ -332,6 +364,8 @@ jobs:
   roles-e2e:
     name: شاشات الأدوار المزروعة وعزل الدول على Supabase محلي
     runs-on: ubuntu-latest
+    # CI1: وظيفةٌ عالقة تفشل سريعاً بدل أن تؤخّر كلّ دمج.
+    timeout-minutes: 45
     # قاعدة محلية بـ supabase start (Docker على العدّاء)، بلا أيّ سرٍّ خارجي:
     # المفاتيح من supabase status. scripts/role-accounts.mjs يزرع حساباً لكلّ دور
     # (admin وsupervisor وdata_entry وviewer وsponsor وغيرها) ويرفض كلّ هدفٍ غير

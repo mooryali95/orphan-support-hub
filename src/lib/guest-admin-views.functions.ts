@@ -38,7 +38,7 @@ export const getNotificationsQueue = createServerFn({ method: "GET" })
 
 export const listGuestReviewHistory = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ before: z.string().datetime({ offset: true }).optional() }).parse(input ?? {}),
   )
   .handler(async ({ data, context }) => {
@@ -69,7 +69,7 @@ export const listGuestUnclaimed = createServerFn({ method: "GET" })
 
 export const searchGuestReceipt = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ q: z.string().max(60) }).parse(input))
+  .validator((input: unknown) => z.object({ q: z.string().max(60) }).parse(input))
   .handler(async ({ data, context }) => {
     const client = context.supabase as unknown as UserRpc;
     if (!(await isAdmin(client))) throw new Error("غير مصرّح");

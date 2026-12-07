@@ -83,7 +83,7 @@ export const getNotificationPrefs = createServerFn({ method: "GET" })
 
 export const saveNotificationPrefs = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         emailEnabled: z.boolean(),
@@ -113,7 +113,7 @@ export const saveNotificationPrefs = createServerFn({ method: "POST" })
  * وتطابق هاش ما يصل هنا، فالرابط القديم والجديد يعملان معاً.
  */
 export const unsubscribeByToken = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({ token: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ token: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     // APP-10: مسارٌ بلا جلسة يقبل رمزاً — يُحدّ بالعنوان ويُغلق إن تعذّر العدّ.
     const { limitCurrentRequest, RATE_LIMITED_MESSAGE } = await import("@/lib/rate-limit");

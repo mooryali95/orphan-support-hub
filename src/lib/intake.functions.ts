@@ -225,7 +225,7 @@ const draftSchema = intakeSchema.extend({
  */
 export const saveOrphanDraft = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => draftSchema.parse(input))
+  .validator((input: unknown) => draftSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: res, error } = await rpc(context.supabase).rpc("save_orphan_draft", {
       _payload: intakePayload(data),
@@ -291,7 +291,7 @@ export type OrphanIntakeRecord = {
 /** الملفّ كما في القاعدة لجهته: يملأ النموذج للتصحيح أو يُعرض للقراءة. */
 export const getOrphanIntake = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: rec, error } = await rpc(context.supabase).rpc("get_orphan_intake", {
       _orphan: data.orphanId,
@@ -331,7 +331,7 @@ export const getIntakeOptions = createServerFn({ method: "GET" })
 
 export const submitOrphanIntake = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => intakeSchema.parse(input))
+  .validator((input: unknown) => intakeSchema.parse(input))
   .handler(async ({ data, context }) => {
     // جهة واحدة لا تُقدّم عشرين ملفاً في الساعة بشراً؛ والحدّ يمنع
     // استهلاك أرقام التسلسل ومساحة التخزين بمسودّات آلية.
@@ -369,7 +369,7 @@ export const submitOrphanIntake = createServerFn({ method: "POST" })
  */
 export const startOrphanDraft = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ orgId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ orgId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const db = withPhase2(context.supabase);
     const { data: res, error } = await db.rpc("start_orphan_draft", { _org_id: data.orgId });
@@ -412,7 +412,7 @@ export function documentStoragePath(orphanId: string, kind: string, fileName: st
 
 export const createDocumentUploadUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         orphanId: z.string().uuid(),
@@ -434,7 +434,7 @@ export const createDocumentUploadUrl = createServerFn({ method: "POST" })
 
 export const listOrphanDocuments = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const db = withPhase2(context.supabase);
     const { data: docs, error } = await db
@@ -452,7 +452,7 @@ export const listOrphanDocuments = createServerFn({ method: "GET" })
 /** توثيق وثيقة — للإدارة، ويكتب أثراً تدقيقياً في القاعدة. */
 export const verifyDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         id: z.string().uuid(),
@@ -483,7 +483,7 @@ export const verifyDocument = createServerFn({ method: "POST" })
  */
 export const setPhotoConsent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         orphanId: z.string().uuid(),

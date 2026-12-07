@@ -18,7 +18,7 @@ export const getHoldOverview = createServerFn({ method: "GET" })
 
 export const requestHoldLift = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ hold, reason }).parse(input))
+  .validator((input: unknown) => z.object({ hold, reason }).parse(input))
   .handler(({ data, context }) =>
     callRpc<{ ok: true }>(context.supabase, "admin_hold_request_lift", {
       _hold: data.hold,
@@ -28,7 +28,7 @@ export const requestHoldLift = createServerFn({ method: "POST" })
 
 export const approveHoldLift = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), reason }).parse(input))
+  .validator((input: unknown) => z.object({ id: z.string().uuid(), reason }).parse(input))
   .handler(({ data, context }) =>
     callRpc<{ ok: true }>(context.supabase, "admin_hold_approve_lift", {
       _request: data.id,
@@ -38,7 +38,7 @@ export const approveHoldLift = createServerFn({ method: "POST" })
 
 export const reapplyHold = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ hold, reason }).parse(input))
+  .validator((input: unknown) => z.object({ hold, reason }).parse(input))
   .handler(({ data, context }) =>
     callRpc<{ ok: true }>(context.supabase, "admin_hold_reapply", {
       _hold: data.hold,

@@ -56,7 +56,7 @@ export const listGuestReviews = createServerFn({ method: "GET" })
 
 export const resolveGuestReview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         guestId: z.string().uuid(),
@@ -83,7 +83,7 @@ export const resolveGuestReview = createServerFn({ method: "POST" })
  */
 export const listClaimTransfers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         beforeAt: z.string().datetime({ offset: true }).optional(),

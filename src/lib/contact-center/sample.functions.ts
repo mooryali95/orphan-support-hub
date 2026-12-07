@@ -22,14 +22,14 @@ const uuid = z.string().uuid();
 
 export const getSampleState = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
+  .validator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<SampleState>(context.supabase, "cc_contact_sample_state", { _contact: data.id }),
   );
 
 export const markSample = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z.object({ id: uuid, sample: z.boolean(), reason: z.string().max(SAMPLE_REASON_MAX) }).parse(i),
   )
   .handler(async ({ data, context }) =>

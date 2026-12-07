@@ -12,7 +12,7 @@ import { callRpc, untypedRpc } from "@/lib/rpc-call";
 const cur = z.string().regex(/^[A-Z]{3}$/);
 
 export const getFxQuote = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) => z.object({ from: cur, to: cur }).parse(input))
+  .validator((input: unknown) => z.object({ from: cur, to: cur }).parse(input))
   .handler(async ({ data }): Promise<FxQuote | null> => {
     const { publicClient } = await import("@/lib/protection.functions");
     const res = await untypedRpc(publicClient()).rpc("public_fx_quote", {
@@ -45,7 +45,7 @@ export const getFxAdmin = createServerFn({ method: "GET" })
 
 export const setFxRate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         base: cur,
@@ -70,9 +70,7 @@ export const setFxRate = createServerFn({ method: "POST" })
 
 export const setFxMaxAge = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z.object({ days: z.number().int().min(1).max(90) }).parse(input),
-  )
+  .validator((input: unknown) => z.object({ days: z.number().int().min(1).max(90) }).parse(input))
   .handler(({ data, context }) =>
     callRpc<number>(context.supabase, "admin_set_fx_max_age", { _days: data.days }),
   );

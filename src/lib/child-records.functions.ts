@@ -65,7 +65,7 @@ const code2 = z.string().regex(/^[A-Z]{2}$/);
 
 export const searchChildren = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({
         q: z.string().max(80).optional(),
@@ -93,14 +93,14 @@ export const searchChildren = createServerFn({ method: "GET" })
 
 export const getChildOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
+  .validator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(({ data, context }) =>
     callRpc<ChildOverview>(context.supabase, "admin_child_overview", { _orphan: data.id }),
   );
 
 export const getChildAccessSummary = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
+  .validator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(({ data, context }) =>
     callRpc<AccessSummary>(context.supabase, "child_access_summary", { _orphan: data.id }),
   );

@@ -6,5 +6,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
+    // CI6: نسخ العمل المؤقتة لفروعٍ أخرى لا تدخل الاختبار.
+    exclude: ["**/node_modules/**", "**/dist/**", ".claude/worktrees/**", ".output/**"],
   },
 });

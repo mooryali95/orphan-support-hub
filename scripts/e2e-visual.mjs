@@ -20,6 +20,9 @@ import { requireDeps } from "./e2e-deps.mjs";
 import { roleSessions, seedSession, trialPages, trialRoleVisits } from "./e2e-pages.mjs";
 import { STYLE_PROBE, ensureServer, unstyledReason } from "./e2e-server.mjs";
 import { baselineAction, mayWriteBaselines } from "./visual-policy.mjs";
+import { settle, startWatchdog, withTimeouts } from "./e2e-guard.mjs";
+
+startWatchdog("e2e-visual", 25);
 
 const deps = requireDeps(["playwright", "pngjs", "pixelmatch"]);
 const { chromium } = deps.playwright;
@@ -81,7 +84,7 @@ for (const lang of ["ar", "en"])
           { name: "kh_theme", value: theme, domain: host, path: "/" },
           { name: "kh_lang", value: lang, domain: host, path: "/" },
         ]);
-        const page = await ctx.newPage();
+        const page = withTimeouts(await ctx.newPage());
         let where = "";
         page.on("pageerror", (e) =>
           failures.push(`${where}: pageerror ${e.message.slice(0, 160)}`),
@@ -94,7 +97,8 @@ for (const lang of ["ar", "en"])
           where = `${theme} ${lang} ${width} ${role ? `${role.key} ` : ""}${path}`;
           const name = shotName(path, role, lang, width, theme);
           try {
-            const res = await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });
+            const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 45000 });
+            await settle(page);
             if (!res || res.status() >= 500) {
               failures.push(`${where}: HTTP ${res?.status()}`);
               continue;

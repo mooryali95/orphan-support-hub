@@ -37,7 +37,7 @@ export const getTrustTeam = createServerFn({ method: "GET" })
 
 export const getTrustDecisions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         country: code2.nullable(),
@@ -59,7 +59,7 @@ export const getTrustDecisions = createServerFn({ method: "GET" })
 
 export const getTrustWeekly = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ country: code2 }).parse(input))
+  .validator((input: unknown) => z.object({ country: code2 }).parse(input))
   .handler(({ data, context }) =>
     callRpc<TrustWeekly>(context.supabase, "admin_trust_weekly", { _country: data.country }),
   );

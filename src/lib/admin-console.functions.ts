@@ -169,7 +169,7 @@ export const PAGE_SIZE = 25;
 
 export const listRecords = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         kind: z.enum(RECORD_KINDS),
@@ -197,7 +197,7 @@ export const listRecords = createServerFn({ method: "GET" })
 
 export const transitionPledge = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         id: z.string().uuid(),

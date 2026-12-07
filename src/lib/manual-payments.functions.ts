@@ -66,7 +66,7 @@ export const listAwaitingTransfers = createServerFn({ method: "GET" })
  */
 export const confirmManualTransfer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         sponsorshipId: z.string().uuid(),

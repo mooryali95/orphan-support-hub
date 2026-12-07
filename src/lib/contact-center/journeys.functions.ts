@@ -52,7 +52,7 @@ export const listJourneys = createServerFn({ method: "POST" })
 
 export const saveJourney = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => draft.parse(i))
+  .validator((i: unknown) => draft.parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ id: string; version: number }>(context.supabase, "cc_journey_save", {
       _key: data.key,
@@ -65,14 +65,14 @@ export const saveJourney = createServerFn({ method: "POST" })
 
 export const submitJourney = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
+  .validator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<{ content_hash: string }>(context.supabase, "cc_journey_submit", { _id: data.id }),
   );
 
 export const approveJourney = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({ id: uuid, hash: z.string().regex(/^[0-9a-f]{64}$/), ethicsAck: z.literal(true) })
       .parse(i),
@@ -87,7 +87,7 @@ export const approveJourney = createServerFn({ method: "POST" })
 
 export const returnJourney = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z.object({ id: uuid, note: z.string().trim().min(3).max(1000) }).parse(i),
   )
   .handler(async ({ data, context }) =>

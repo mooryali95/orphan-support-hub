@@ -18,7 +18,7 @@ export type SecuritySwitches = {
 
 export const getSecuritySwitches = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ orphan: z.string().uuid().nullable() }).parse(i))
+  .validator((i: unknown) => z.object({ orphan: z.string().uuid().nullable() }).parse(i))
   .handler(({ data, context }) =>
     callRpc<SecuritySwitches>(context.supabase, "admin_security_switches", {
       _orphan: data.orphan,
@@ -27,7 +27,7 @@ export const getSecuritySwitches = createServerFn({ method: "GET" })
 
 export const setSsoDisabled = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ disabled: z.boolean() }).parse(i))
+  .validator((i: unknown) => z.object({ disabled: z.boolean() }).parse(i))
   .handler(({ data, context }) =>
     callRpc<{ ok: boolean; code?: string }>(context.supabase, "admin_sso_set_disabled", {
       _disabled: data.disabled,
@@ -36,7 +36,7 @@ export const setSsoDisabled = createServerFn({ method: "POST" })
 
 export const setOrphanFrozen = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({ orphan: z.string().uuid(), frozen: z.boolean(), reason: z.string().max(500) })
       .parse(i),

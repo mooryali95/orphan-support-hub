@@ -32,7 +32,7 @@ const reason = z.string().max(DSR_REASON_MAX);
 
 export const getAnalytics = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) =>
+  .validator((i: unknown) =>
     z
       .object({
         country: z
@@ -49,14 +49,14 @@ export const getAnalytics = createServerFn({ method: "POST" })
 
 export const listDsr = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: uuid }).parse(i))
+  .validator((i: unknown) => z.object({ id: uuid }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<DsrRow[]>(context.supabase, "cc_dsr_list", { _id: data.id }),
   );
 
 export const exportContactData = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: uuid, reason }).parse(i))
+  .validator((i: unknown) => z.object({ id: uuid, reason }).parse(i))
   .handler(async ({ data, context }): Promise<Out<{ exportId: string; json: string }>> => {
     // يعود نصاً جاهزاً للملف، فلا يمرّ كائن غير محدّد الشكل عبر حدود الخادم.
     const r = await rpc<{ export_id: string }>(context.supabase, "cc_dsr_export", {
@@ -72,7 +72,7 @@ export const exportContactData = createServerFn({ method: "POST" })
 
 export const eraseContact = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ id: uuid, reason, confirm: z.literal(true) }).parse(i))
+  .validator((i: unknown) => z.object({ id: uuid, reason, confirm: z.literal(true) }).parse(i))
   .handler(async ({ data, context }) =>
     rpc<EraseResult>(context.supabase, "cc_dsr_erase", {
       _id: data.id,

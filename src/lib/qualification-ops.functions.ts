@@ -41,7 +41,7 @@ const roleSchema = z.enum(["supervisor", "jurist", "guardian", "trustee", "mento
 
 export const getOrphanEnrollments = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const db = withQualificationOps(context.supabase);
     const { data: rows, error } = await db.rpc("orphan_enrollments", {
@@ -57,7 +57,7 @@ export const getOrphanEnrollments = createServerFn({ method: "GET" })
 
 export const getEnrollmentDetail = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ enrollmentId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ enrollmentId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const db = withQualificationOps(context.supabase);
     const { data: row, error } = await db.rpc("enrollment_detail", {
@@ -69,7 +69,7 @@ export const getEnrollmentDetail = createServerFn({ method: "GET" })
 
 export const assignEnrollmentRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         enrollmentId: z.string().uuid(),
@@ -98,7 +98,7 @@ export const assignEnrollmentRole = createServerFn({ method: "POST" })
 
 export const recordEnrollmentConsent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         roleId: z.string().uuid(),
@@ -119,7 +119,7 @@ export const recordEnrollmentConsent = createServerFn({ method: "POST" })
 
 export const setEnrollmentStage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         enrollmentId: z.string().uuid(),
@@ -139,7 +139,7 @@ export const setEnrollmentStage = createServerFn({ method: "POST" })
 
 export const recordTraitAssessment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         enrollmentId: z.string().uuid(),

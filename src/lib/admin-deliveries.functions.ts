@@ -80,7 +80,7 @@ export const listPendingDeliveries = createServerFn({ method: "GET" })
 
 export const adminConfirmDelivery = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         disbursementId: z.string().uuid(),

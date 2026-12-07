@@ -10,7 +10,7 @@ import { untypedRpc } from "@/lib/rpc-call";
  * تُطبَّق هجرته يعيد null فلا تظهر الشارة ولا يُقفل الزرّ.
  */
 export const getPublicVerification = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
   .handler(async ({ data }): Promise<PublicVerification | null> => {
     // بابٌ للزوّار: حدّ الطلبات نفسه الذي يحرس الواجهة البرمجية، فلا يُمسح كل معرّف.
     const { getRequest } = await import("@tanstack/react-start/server");
