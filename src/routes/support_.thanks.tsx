@@ -22,6 +22,7 @@ import {
   type GuestReceipt,
 } from "@/lib/guest-checkout.functions";
 import { refundStateOf, thanksHeadline } from "@/lib/guest-thanks-state";
+import { CLAIM_LINK_VALID_DAYS } from "@/lib/claim-validity";
 import { searchUuid } from "@/lib/search-params";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 
@@ -61,8 +62,8 @@ const COPY = defineCopy("routes/support.thanks", {
     sendCode: (to: string) => `أرسل رمز الدخول إلى ${to}`,
     noPassword: "لا حاجة لكلمة مرور.",
     later: "لاحقاً",
-    laterEmailed: (to: string) =>
-      `أرسلنا إلى ${to} رابطاً خاصّاً بإيصالك؛ افتحه من أيّ متصفّح خلال 30 يوماً لتربط دعمك.`,
+    laterEmailed: (to: string, days: number) =>
+      `أرسلنا إلى ${to} رابطاً خاصّاً بإيصالك؛ افتحه من أيّ متصفّح خلال ${days} يوماً لتربط دعمك.`,
     laterNoEmail:
       "البريد موقوفٌ الآن فلن يصلك رابط. اربط دعمك من هذه النافذة قبل إغلاقها، فالرابط لا يُحفظ إلا فيها.",
     signInTitle: (to: string) => `لـ${to} حسابٌ على المنصّة.`,
@@ -132,8 +133,8 @@ const COPY = defineCopy("routes/support.thanks", {
     sendCode: (to: string) => `Send a sign-in code to ${to}`,
     noPassword: "No password needed.",
     later: "Later",
-    laterEmailed: (to: string) =>
-      `We sent a private link to your receipt to ${to}. Open it in any browser within 30 days to link your support.`,
+    laterEmailed: (to: string, days: number) =>
+      `We sent a private link to your receipt to ${to}. Open it in any browser within ${days} days to link your support.`,
     laterNoEmail:
       "Email is paused right now, so no link will arrive. Link your support from this tab before you close it; the link is kept only here.",
     signInTitle: (to: string) => `${to} already has an account on the platform.`,
@@ -386,7 +387,7 @@ function GuestThanks() {
       <div className="text-center">
         {celebrate && <CelebrateMark className="mx-auto size-12" />}
         <h1
-          className={`mt-3 font-serif text-2xl font-bold text-balance ${celebrate ? "celebrate-text text-primary" : ""}`}
+          className={`text-h1 mt-3 font-bold text-balance ${celebrate ? "celebrate-text text-primary" : ""}`}
           data-thanks-headline={headline}
         >
           {title}
@@ -530,7 +531,7 @@ function GuestThanks() {
           className="mt-6 rounded-xl border bg-card p-5"
           data-guest-claim
         >
-          <h2 id="claim-title" className="font-serif text-lg font-bold">
+          <h2 id="claim-title" className="text-h3 font-bold">
             {monthly ? t.monthlyClaimTitle : t.claimTitle}
           </h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">{t.claimLead}</p>
@@ -682,7 +683,7 @@ function GuestThanks() {
 
       {stage === "later" && (
         <p className="mt-6 text-center text-sm leading-6 text-muted-foreground" dir="auto">
-          {receipt?.receipt_emailed ? t.laterEmailed(hint) : t.laterNoEmail}
+          {receipt?.receipt_emailed ? t.laterEmailed(hint, CLAIM_LINK_VALID_DAYS) : t.laterNoEmail}
         </p>
       )}
 
