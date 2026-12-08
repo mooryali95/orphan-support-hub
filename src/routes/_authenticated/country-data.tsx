@@ -29,6 +29,7 @@ import { defineCopy, useCopy } from "@/lib/locale";
 
 // «الأطفال» للقراءة فقط بنطاق دول الفريق؛ تُحمَّل عند فتحها وحدها.
 const ChildrenWorkspace = lazy(() => import("@/components/admin/children/ChildrenWorkspace"));
+const FundLedgerTools = lazy(() => import("@/components/admin/FundLedgerTools"));
 
 const COPY = defineCopy("routes/country-data", {
   ar: {
@@ -49,6 +50,9 @@ const COPY = defineCopy("routes/country-data", {
     untitled: "مسودّة بلا اسم",
     discardFailed: "لم تُحذف المسودّة. أعد المحاولة.",
     children: "الأطفال",
+    funds: "تخصيص الدعم",
+    fundsNote:
+      "استورد كشف المكتب مسوّداتٍ يعتمدها مشرفٌ آخر، واقرأ تقرير التخصيص لدولتك لكلّ مكتبٍ وعملة.",
     childrenNote:
       "ملفّات أطفال دولتك للقراءة فقط. الإضافة والتعديل من مساراتهما الآمنة، وسبب كلّ قفلٍ في الملف. يُسجَّل كلّ اطّلاعٍ على ملف الطفل.",
   },
@@ -70,6 +74,9 @@ const COPY = defineCopy("routes/country-data", {
     untitled: "Untitled draft",
     discardFailed: "The draft was not deleted. Try again.",
     children: "Children",
+    funds: "Support allocations",
+    fundsNote:
+      "Import an office statement as drafts for another admin to approve, and read your country's allocation report per office and currency.",
     childrenNote:
       "Your country's child files, read only. Adding and editing go through their safe paths, and each lock says why. Every view of a child file is logged.",
   },
@@ -96,6 +103,7 @@ function CountryDataPage() {
   // the country tabs show the same items as Today: they stay folded until asked for
   const [allOpen, setAllOpen] = useState(false);
   const [childrenOpen, setChildrenOpen] = useState(false);
+  const [fundOpen, setFundOpen] = useState(false);
   const [filters, setFilters] = useUrlFilters();
   const res = access.data;
 
@@ -155,6 +163,27 @@ function CountryDataPage() {
                 {childrenOpen && (
                   <Suspense fallback={<Busy />}>
                     <ChildrenWorkspace
+                      team={res.data.countries.map((x) => ({ code: x.code, role: x.role }))}
+                    />
+                  </Suspense>
+                )}
+              </div>
+            </details>
+          )}
+          {res.data.countries.some((x) => x.role !== "viewer") && (
+            <details
+              open={fundOpen}
+              onToggle={(e) => setFundOpen(e.currentTarget.open)}
+              className="rounded-2xl border border-border"
+            >
+              <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 font-bold">
+                {c.funds}
+              </summary>
+              <div className="space-y-4 border-t border-border p-4">
+                <p className="text-small leading-7 text-muted-foreground">{c.fundsNote}</p>
+                {fundOpen && (
+                  <Suspense fallback={<Busy />}>
+                    <FundLedgerTools
                       team={res.data.countries.map((x) => ({ code: x.code, role: x.role }))}
                     />
                   </Suspense>
