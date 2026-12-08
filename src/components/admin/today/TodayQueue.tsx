@@ -1,13 +1,12 @@
 import { PanelSkeleton } from "@/components/admin/PanelState";
-import { Failed, Quiet } from "@/components/admin/overview/parts";
+// the panel states themselves, not the overview's wrappers, so «اليوم» skips the overview parts
+import { PanelEmpty as Quiet, PanelFailed as Failed } from "@/components/ui/panel-state";
 import { Clock, Keyboard, Users } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 
 import { LoadMore } from "@/components/admin/data/keyset";
-import { ChildFileSheet } from "@/components/admin/data/WorkTools";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { countryName } from "@/lib/countries";
 import { useDemo } from "@/lib/demo-mode";
 import { matchesQuery, type CountryAccess } from "@/lib/golden-record";
@@ -16,8 +15,6 @@ import { dirOf, useCopy, useLocale } from "@/lib/locale";
 import { TODAY_COPY } from "./copy";
 import { TODAY_ROWS } from "@/lib/golden-record";
 
-import { CountryTodayStrip } from "./CountryTodayStrip";
-import { TodayTiles } from "./TodayTiles";
 import { cn } from "@/lib/utils";
 import {
   applyFilters,
@@ -33,8 +30,20 @@ import {
 } from "./queue";
 import { useToday } from "./useToday";
 import { FILTER_KEYS } from "./useUrlFilters";
-import { Detail, useSettle } from "./TodayDetail";
+import { useSettle } from "./settle";
 import { directSettle, Row, Select } from "./TodayRow";
+
+// اللوح الجانبي وملف الطفل يُحمَّلان حين يُفتحان، لا مع الطابور (ميزانية الصفحات).
+// each scope loads only its own summary: tiles for the administration, the strip for a country
+const TodayTiles = lazy(() => import("./TodayTiles").then((m) => ({ default: m.TodayTiles })));
+const CountryTodayStrip = lazy(() =>
+  import("./CountryTodayStrip").then((m) => ({ default: m.CountryTodayStrip })),
+);
+const Detail = lazy(() => import("./TodayDetail").then((m) => ({ default: m.Detail })));
+const DetailSheet = lazy(() => import("./TodayDetail").then((m) => ({ default: m.DetailSheet })));
+const ChildFileSheet = lazy(() =>
+  import("@/components/admin/data/WorkTools").then((m) => ({ default: m.ChildFileSheet })),
+);
 
 export type WorkTab = "alerts" | "conflicts" | "links" | "updates";
 export type FullScreen = "orphan" | "access" | "integrity";
@@ -53,6 +62,7 @@ export function TodayQueue({
   onOpenFull,
   onOpenTrust,
   queueFirstOnPhone = false,
+  onSettled,
 }: {
   access: CountryAccess;
   scope: "admin" | "country";
@@ -64,6 +74,8 @@ export function TodayQueue({
   onOpenTrust?: () => void;
   /** على الهاتف يأتي طابور القرار قبل المؤشّرات (العرض التفاعلي يطلبه). */
   queueFirstOnPhone?: boolean;
+  /** يُنادى مرّةً حين تصل الطوابير أو يتعذّر طلبها، فيعرف المضيف أنّ ما تحتها أُزيح. */
+  onSettled?: () => void;
 }) {
   const t = useCopy(TODAY_COPY);
   const locale = useLocale();
@@ -81,6 +93,9 @@ export function TodayQueue({
     failed,
     refetch,
   } = useToday(access);
+  useEffect(() => {
+    if (!pending) onSettled?.();
+  }, [pending, onSettled]);
   // عشرون صفاً في كلّ دفعة، مجموعةً عبر الطوابير؛ «عرض المزيد» يكشف ما وصل ثمّ يطلب ما بعده.
   const [rows, setRows] = useState(TODAY_ROWS);
   const [now] = useState(() => Date.now());
@@ -99,7 +114,13 @@ export function TodayQueue({
 
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState<{ item: QueueItem; reject: boolean } | null>(null);
+  // the side panel loads the first time an item opens, then stays mounted to close with its motion
+  const [openEver, setOpenEver] = useState(false);
+  if (open !== null && !openEver) setOpenEver(true);
   const [fileId, setFileId] = useState<string | null>(null);
+  // ملف الطفل يُحمَّل أوّل مرّةٍ يُفتح، ثم يبقى مركّباً كي يُغلق بحركته.
+  const [fileEver, setFileEver] = useState(false);
+  if (fileId !== null && !fileEver) setFileEver(true);
   const [help, setHelp] = useState(false);
   const [live, setLive] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
@@ -220,11 +241,15 @@ export function TodayQueue({
     >
       {scope === "admin" && onOpenTrust && (
         <div className={cn(queueFirstOnPhone && "order-last mt-8 sm:order-none sm:mt-0")}>
-          <TodayTiles items={items} onFilter={setFilters} onOpenTrust={onOpenTrust} />
+          <Suspense fallback={null}>
+            <TodayTiles items={items} onFilter={setFilters} onOpenTrust={onOpenTrust} />
+          </Suspense>
         </div>
       )}
       {scope === "country" && (
-        <CountryTodayStrip items={items} access={access} now={now} onFilter={setFilters} />
+        <Suspense fallback={null}>
+          <CountryTodayStrip items={items} access={access} now={now} onFilter={setFilters} />
+        </Suspense>
       )}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="min-w-0">
@@ -456,42 +481,51 @@ export function TodayQueue({
         {live}
       </p>
 
-      <Sheet open={open !== null} onOpenChange={(v) => !v && setOpen(null)}>
-        <SheetContent
-          side={dirOf(locale) === "rtl" ? "left" : "right"}
-          className="w-full overflow-y-auto sm:max-w-xl"
-        >
-          {open && (
-            <Detail
-              item={open.item}
-              reject={open.reject}
-              demo={demo}
-              busy={settle.isPending}
-              onSettle={(v) =>
-                settle.mutate(v, {
-                  onSuccess: (res) => void (res.ok && done(ordered.indexOf(open.item))),
-                })
-              }
-              onInboxDone={() => done(ordered.indexOf(open.item))}
-              onOpenFile={(id) => setFileId(id)}
-              onOpenCountry={(tab) => {
-                const code = open.item.country_code;
-                setOpen(null);
-                if (code) onOpenCountry(code, tab);
-              }}
-              onOpenFull={
-                onOpenFull
-                  ? (s) => {
-                      setOpen(null);
-                      onOpenFull(s);
-                    }
-                  : undefined
-              }
-            />
-          )}
-        </SheetContent>
-      </Sheet>
-      <ChildFileSheet id={fileId} onClose={() => setFileId(null)} />
+      {openEver && (
+        <Suspense fallback={null}>
+          <DetailSheet
+            open={open !== null}
+            onClose={() => setOpen(null)}
+            side={dirOf(locale) === "rtl" ? "left" : "right"}
+          >
+            {open && (
+              <Suspense fallback={<PanelSkeleton />}>
+                <Detail
+                  item={open.item}
+                  reject={open.reject}
+                  demo={demo}
+                  busy={settle.isPending}
+                  onSettle={(v) =>
+                    settle.mutate(v, {
+                      onSuccess: (res) => void (res.ok && done(ordered.indexOf(open.item))),
+                    })
+                  }
+                  onInboxDone={() => done(ordered.indexOf(open.item))}
+                  onOpenFile={(id) => setFileId(id)}
+                  onOpenCountry={(tab) => {
+                    const code = open.item.country_code;
+                    setOpen(null);
+                    if (code) onOpenCountry(code, tab);
+                  }}
+                  onOpenFull={
+                    onOpenFull
+                      ? (s) => {
+                          setOpen(null);
+                          onOpenFull(s);
+                        }
+                      : undefined
+                  }
+                />
+              </Suspense>
+            )}
+          </DetailSheet>
+        </Suspense>
+      )}
+      {fileEver && (
+        <Suspense fallback={null}>
+          <ChildFileSheet id={fileId} onClose={() => setFileId(null)} />
+        </Suspense>
+      )}
     </section>
   );
 }

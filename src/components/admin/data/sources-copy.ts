@@ -1,8 +1,10 @@
 import { defineCopy, pluralOf } from "@/lib/locale";
+import { SOURCES_LINK_COPY } from "./sources-link.copy";
 
 /** نصوص «مصادر التحقق»: الندوة رئيس، ومنصّة المكتب مؤكِّد. */
 export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
   ar: {
+    ...SOURCES_LINK_COPY.ar,
     title: "مصادر البيانات والتحقق",
     hint: "الندوة هي المصدر الرئيس، ومنصّة التشغيل التي يديرها مكتب الدولة مصدرٌ مؤكِّد. لكل حقلٍ مالكٌ يحكم ومؤكِّدٌ يكشف الفرق، والحقل الحرج لا يتغيّر إلا باعتمادك.",
     healthTitle: "صحة البيانات لكل دولة",
@@ -90,7 +92,6 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
     owner: "المالك",
     verifier: "المؤكِّد",
     nobody: "لا أحد",
-    roles: { wamy: "الندوة", office: "المكتب", platform: "المنصّة" },
     groups: {
       identity: "الهوية",
       eligibility: "الأهلية وحالة البرنامج",
@@ -103,7 +104,6 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
     uploadTitle: "رفع ملف من مصدر",
     uploadHint:
       "إلى أن تجهز الواجهة البرمجية: صدّر الملف من منصّة الندوة أو المكتب بصيغة CSV وارفعه هنا. يمرّ بالقواعد نفسها التي ستمرّ بها المزامنة الآلية.",
-    sourceRole: "المصدر",
     file: "الملف (CSV)",
     template: "نزّل القالب",
     sampleSheet: "جرّب بملفٍّ نموذجي",
@@ -277,22 +277,6 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
     useOffice: "اعتمد قيمة المكتب",
     lockedHint: "الطفل مكفول وهويته مقفلة: التعديل بطلب فكٍّ بموافقتين من شاشة الملف.",
 
-    linkTitle: "طابور الربط",
-    linkHint:
-      "سجلٌّ لم يُعرف معرّفه بعد. اربطه بملفٍّ مقترح، أو أنشئ له ملفاً (للندوة وحدها)، أو تجاهله. بعد الربط تعتمد المزامنة على المعرّف لا على الاسم.",
-    noLinks: "لا شيء بانتظار الربط.",
-    candidates: "مرشّحون",
-    noCandidates: "لا مرشّح بالاسم والميلاد.",
-    linkTo: (code: string) => `اربط بـ ${code}`,
-    create: "أنشئ ملفاً جديداً",
-    ignore: "تجاهل",
-    createAll: "أنشئ ملفات كل سجلّات الندوة بلا مرشّح",
-    createdAll: (n: number) => `أُنشئ ${n} ملف «قيد المراجعة».`,
-    createFailed: (n: number) => `تعذّر ${n} سجلّ: الاسم أو الجنس ناقص.`,
-    done: "تم",
-    yes: "نعم",
-    no: "لا",
-
     fields: {
       display_name: "الاسم",
       birth_date: "تاريخ الميلاد",
@@ -310,38 +294,9 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
       qualification_track: "مسار التأهيل",
       sponsorship: "الكفالة",
     } as Record<string, string>,
-
-    errors: {
-      failed: "تعذّر التنفيذ. لم يتغيّر شيء.",
-      admin_only: "هذا الإجراء لفريق الإدارة وحده.",
-      country_unknown: "الدولة ليست في السجلّ.",
-      source_unknown: "المنصّة ليست من منصّات هذه الدولة.",
-      mode_unknown: "وضعٌ غير معروف.",
-      office_source_inactive: "منصّة المكتب ليست في وضع الظلّ أو الفعّال لهذه الدولة.",
-      rows_invalid: "الملف فارغ أو أكبر من الحدّ.",
-      conflict_closed: "أُغلق هذا البند من قبل.",
-      value_invalid: "القيمة غير صالحة لهذا الحقل.",
-      orphan_locked: "الطفل مكفول وهويته مقفلة: التعديل بطلب فكٍّ بموافقتين.",
-      link_closed: "عولج هذا السجلّ من قبل.",
-      orphan_unknown: "الملف ليس من هذه الدولة.",
-      already_linked: "هذا الملف مربوطٌ بسجلٍّ آخر من المصدر نفسه.",
-      create_primary_only: "إنشاء الملفات من سجلّات الندوة وحدها؛ سجلّ المكتب يُربط.",
-      name_required: "السجلّ بلا اسم.",
-      gender_required: "السجلّ بلا جنسٍ صالح.",
-      note_required: "التأكيد يحتاج سبباً مكتوباً.",
-      alert_closed: "حُسم هذا التنبيه من قبل.",
-      country_forbidden: "لا صلاحية لك على هذه الدولة لهذا الإجراء.",
-      four_eyes_required: "رفعتَ هذا التغيير بنفسك: يحسمه مشرفٌ آخر أو مديرٌ آخر.",
-      mfa_required:
-        "هذا القرار يحتاج المصادقة الثنائية. فعّلها أو اكتب رمزها من «حسابي ← المصادقة الثنائية»، ثم أعد المحاولة.",
-      orphan_frozen: "جمّدت الإدارة هذا الملف: لا يتغيّر ولا يُكفل حتى يُرفع التجميد.",
-      user_not_found: "لا حساب مسجّل بهذا البريد.",
-      invite_failed: "تعذّر إرسال الدعوة. تحقّق من البريد وأعد المحاولة.",
-      role_forbidden: "لا تملك منح هذا الدور أو تعديل هذا العضو.",
-      role_unknown: "دورٌ غير معروف.",
-    } as Record<string, string>,
   },
   en: {
+    ...SOURCES_LINK_COPY.en,
     title: "Data sources and verification",
     hint: "WAMY is the primary source; the operating platform run by the country office verifies. Each field has an owner that decides and a verifier that flags differences. Critical fields change only with your approval.",
     healthTitle: "Data health by country",
@@ -416,7 +371,6 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
     owner: "Owner",
     verifier: "Verifier",
     nobody: "Nobody",
-    roles: { wamy: "WAMY", office: "Office", platform: "Platform" },
     groups: {
       identity: "Identity",
       eligibility: "Eligibility and program status",
@@ -429,7 +383,6 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
     uploadTitle: "Upload a file from a source",
     uploadHint:
       "Until the API is ready: export a CSV from the WAMY or office platform and upload it here. It goes through the same rules automatic sync will.",
-    sourceRole: "Source",
     file: "File (CSV)",
     template: "Download template",
     sampleSheet: "Try a sample file",
@@ -566,22 +519,6 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
     lockedHint:
       "The child is sponsored and their identity is locked: change it through a two-approval unlock request on the file.",
 
-    linkTitle: "Link queue",
-    linkHint:
-      "Records whose ID isn't known yet. Link to a suggested file, create one (WAMY only), or ignore. Once linked, sync relies on the ID, not the name.",
-    noLinks: "Nothing awaiting a link.",
-    candidates: "Candidates",
-    noCandidates: "No candidate by name and birth date.",
-    linkTo: (code: string) => `Link to ${code}`,
-    create: "Create a new file",
-    ignore: "Ignore",
-    createAll: "Create files for every WAMY record without a candidate",
-    createdAll: (n: number) => `${n} files created, under review.`,
-    createFailed: (n: number) => `${n} records failed: missing name or gender.`,
-    done: "Done",
-    yes: "Yes",
-    no: "No",
-
     fields: {
       display_name: "Name",
       birth_date: "Birth date",
@@ -598,40 +535,6 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
       progress_report: "Progress report",
       qualification_track: "Qualification track",
       sponsorship: "Sponsorship",
-    } as Record<string, string>,
-
-    errors: {
-      failed: "Couldn't complete. Nothing changed.",
-      admin_only: "This action is for the admin team only.",
-      country_unknown: "The country isn't in the registry.",
-      source_unknown: "That platform doesn't belong to this country.",
-      mode_unknown: "Unknown mode.",
-      office_source_inactive:
-        "The office platform isn't in shadow or active mode for this country.",
-      rows_invalid: "The file is empty or over the limit.",
-      conflict_closed: "This item was already closed.",
-      value_invalid: "The value isn't valid for this field.",
-      orphan_locked:
-        "The child is sponsored and their identity is locked: use a two-approval unlock request.",
-      link_closed: "This record was already handled.",
-      orphan_unknown: "That file isn't in this country.",
-      already_linked: "That file is already linked to another record from the same source.",
-      create_primary_only: "Files are created from WAMY records only; office records are linked.",
-      name_required: "The record has no name.",
-      gender_required: "The record has no valid gender.",
-      note_required: "Confirming needs a written reason.",
-      alert_closed: "This alert was already settled.",
-      country_forbidden: "You don't have this permission for this country.",
-      four_eyes_required:
-        "You uploaded this change yourself: another supervisor or another admin settles it.",
-      mfa_required:
-        "This decision needs two-step verification. Turn it on or enter its code in My account → Two-step verification, then try again.",
-      orphan_frozen:
-        "The admin team froze this file: it can't change or take new sponsorships until it's unfrozen.",
-      user_not_found: "No registered account with this email.",
-      invite_failed: "The invitation couldn't be sent. Check the email and try again.",
-      role_forbidden: "You can't grant this role or change this member.",
-      role_unknown: "Unknown role.",
     } as Record<string, string>,
   },
 });

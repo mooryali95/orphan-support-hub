@@ -27,11 +27,11 @@ async function rpc<T>(
   return r.ok ? { ok: true, data: r.data } : { ok: false, error: campaignError(r.error) };
 }
 
-const uuid = z.string().uuid();
-const note = z.string().max(1000);
+const uuid = /* @__PURE__ */ z.string().uuid();
+const note = /* @__PURE__ */ z.string().max(1000);
 const range = (r: readonly [number, number]) => z.number().min(r[0]).max(r[1]);
 
-const draft = z.object({
+const draft = /* @__PURE__ */ z.object({
   id: uuid.nullable(),
   nameAr: z.string().max(120),
   nameEn: z.string().max(120),
@@ -98,7 +98,7 @@ export const approveCampaign = createServerFn({ method: "POST" })
     }),
   );
 
-const withNote = z.object({ id: uuid, note });
+const withNote = /* @__PURE__ */ z.object({ id: uuid, note });
 
 export const returnCampaign = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

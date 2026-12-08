@@ -16,14 +16,14 @@ import { z } from "zod";
  * يُقرأ عند أوّل نداء ويُحفظ: Workers تملأ process.env قبل أوّل طلب.
  */
 
-const url = z
+const url = /* @__PURE__ */ z
   .string()
   .trim()
   .url()
   .refine((v) => /^https?:\/\//i.test(v), "يجب أن يبدأ بـ http(s)://");
-const text = z.string().trim().min(1);
+const text = /* @__PURE__ */ z.string().trim().min(1);
 
-const Schema = z.object({
+const Schema = /* @__PURE__ */ z.object({
   SUPABASE_URL: url,
   SUPABASE_PUBLISHABLE_KEY: text,
   SUPABASE_SERVICE_ROLE_KEY: text.optional(),

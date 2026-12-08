@@ -10,7 +10,7 @@ import { TryOwnerNote, TrySampleChip } from "@/components/try/TryOwnerNote";
 import { TryCompactBar, TryHeaderCta, TryModePill, TrySubrow } from "@/components/try/TryHeader";
 import { usePresenting } from "@/components/try/TryRoleChip";
 import { AuthDialog } from "@/components/auth/AuthDialog";
-import { TryJourneyContext, useTryJourney } from "@/components/try/TryRealInvite";
+import { TryJourneyContext, useTryJourney } from "@/components/try/try-journey-context";
 import { TrialHeaderContext } from "@/lib/trial-slots";
 import { useAuth } from "@/hooks/useAuth";
 import { defineCopy, useCopy } from "@/lib/locale";
@@ -24,7 +24,7 @@ import {
   takeResume,
   type TrialProposal,
 } from "@/lib/try-handoff";
-import { loadPledges } from "@/lib/try-support";
+import { hasStoredPledges } from "@/lib/try-pledge-store";
 
 // نسخ مركز الكافل في منفذ البيانات: تُسجَّل في المتصفّح مع الغلاف، قبل أن تُرسم صفحات «جرّب».
 // (`beforeLoad` لا يُعاد في المتصفّح عند الدخول من رابطٍ مباشر بعد رسم الخادم؛ والنداء صريح
@@ -93,15 +93,26 @@ function TryJourneyProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(false);
   const [ask, setAsk] = useState(0);
   useEffect(() => {
-    const read = () => {
-      setProposals(
-        proposalsFrom(loadGifts(), loadPledges(), (id) => tryChild(id)?.co, TRY_CURRENCY),
-      );
+    let live = true;
+    const settle = (pledges: Parameters<typeof proposalsFrom>[1]) => {
+      if (!live) return;
+      setProposals(proposalsFrom(loadGifts(), pledges, (id) => tryChild(id)?.co, TRY_CURRENCY));
       setLoaded(true);
+    };
+    // the pledge reader (and the places catalogue behind it) loads only when a pledge is stored
+    const read = () => {
+      if (!hasStoredPledges()) return settle([]);
+      void import("@/lib/try-support").then(
+        (m) => settle(m.loadPledges()),
+        () => settle([]),
+      );
     };
     read();
     window.addEventListener(TRY_EVENT, read);
-    return () => window.removeEventListener(TRY_EVENT, read);
+    return () => {
+      live = false;
+      window.removeEventListener(TRY_EVENT, read);
+    };
   }, []);
   const value = useMemo(
     () => ({

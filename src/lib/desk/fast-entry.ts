@@ -72,7 +72,7 @@ export function duplicateHints(
 }
 
 /** حقول الإدخال السريع: ما يراه الكافل على البطاقة وما يربط السجل بمصدره. */
-export const fastEntrySchema = z.object({
+export const fastEntrySchema = /* @__PURE__ */ z.object({
   displayName: z.string().trim().min(2, "name").max(80, "nameLong"),
   gender: z.enum(["male", "female"], { message: "gender" }),
   birthYear: z

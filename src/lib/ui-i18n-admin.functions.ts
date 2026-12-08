@@ -78,7 +78,7 @@ async function call<T = null>(
   return error ? { ok: false, error: explain(error.message) } : { ok: true, data: data as T };
 }
 
-const code = z.string().regex(/^[a-z]{2,3}$/);
+const code = /* @__PURE__ */ z.string().regex(/^[a-z]{2,3}$/);
 
 export const getMyReviewLocales = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -136,7 +136,7 @@ function placeholders(s: string): string {
     .join(",");
 }
 
-const items = z
+const items = /* @__PURE__ */ z
   .array(z.object({ key: z.string().max(200), text: z.string().trim().min(1).max(4000) }))
   .max(1000);
 
@@ -172,7 +172,10 @@ export const saveTranslations = createServerFn({ method: "POST" })
     return r.ok ? { ok: true, data: { saved: r.data, rejected } } : r;
   });
 
-const keysInput = z.object({ locale: code, keys: z.array(z.string().max(200)).min(1).max(1000) });
+const keysInput = /* @__PURE__ */ z.object({
+  locale: code,
+  keys: z.array(z.string().max(200)).min(1).max(1000),
+});
 
 export const reviewTranslations = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

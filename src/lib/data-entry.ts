@@ -10,6 +10,7 @@
  */
 import { normalize, resolveCountry } from "@/lib/countries";
 import { toCsv } from "@/lib/csv";
+import { latinDigits } from "@/lib/digits";
 
 /* ── الأنواع كما تعيدها دوالّ القاعدة ─────────────────────────────── */
 
@@ -229,14 +230,7 @@ export type RowIssue =
 export type RowWarning =
   "region_from_group" | "group_region_differs" | "duplicate_in_file" | "regions_not_loaded";
 
-const INDIC_DIGIT = /[\u0660-\u0669\u06F0-\u06F9]/g;
-
-/** أرقامٌ عربية هندية وفارسية ← لاتينية (تُكتب بأرقامها الموحّدة لا بحروفها). */
-export function latinDigits(text: string): string {
-  return text.replace(INDIC_DIGIT, (d) =>
-    String(d.charCodeAt(0) - (d.charCodeAt(0) >= 0x06f0 ? 0x06f0 : 0x0660)),
-  );
-}
+export { latinDigits } from "@/lib/digits";
 
 const MALE = new Set(["male", "m", "boy", "ذكر", "ولد", "صبي"].map(normalize));
 const FEMALE = new Set(["female", "f", "girl", "انثى", "أنثى", "بنت", "فتاة"].map(normalize));

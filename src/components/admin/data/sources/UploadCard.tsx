@@ -5,14 +5,8 @@ import { toast } from "sonner";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { Button } from "@/components/ui/button";
-import {
-  goldenTemplate,
-  readGoldenSheet,
-  rowIssues,
-  type CountryHealth,
-  type GoldenSheet,
-  type SourceRole,
-} from "@/lib/golden-record";
+import { type CountryHealth, type SourceRole } from "@/lib/golden-record";
+import { goldenTemplate, readGoldenSheet, rowIssues, type GoldenSheet } from "@/lib/golden-sheet";
 import { importGolden } from "@/lib/golden-record.functions";
 import { displayCode } from "@/lib/demo-label";
 import { useCopy, useLocale } from "@/lib/locale";
@@ -20,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { ACCENT, CARD } from "../shared";
 import { SOURCES_COPY } from "../sources-copy";
 import { WORK_COPY } from "../work-copy";
-import { useWorkErr } from "../WorkTools";
+import { useWorkErr } from "../work-errors";
 import { Step } from "./shared";
 
 /** the real platform ships no sample sheet: the trial registers its own under the same name */

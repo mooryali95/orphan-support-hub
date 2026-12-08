@@ -37,7 +37,13 @@ export const ENROLLMENT_ROLE_LABELS: Record<string, string> = {
 /** الأدوار التي يخصّها الإذن. */
 export const CONSENT_ROLES = ["guardian", "trustee"] as const;
 
-const roleSchema = z.enum(["supervisor", "jurist", "guardian", "trustee", "mentor"]);
+const roleSchema = /* @__PURE__ */ z.enum([
+  "supervisor",
+  "jurist",
+  "guardian",
+  "trustee",
+  "mentor",
+]);
 
 export const getOrphanEnrollments = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

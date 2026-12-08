@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { Busy, CARD, Failed, NeedsUpdate, Pill, SectionHead } from "../shared";
 import { SOURCES_COPY } from "../sources-copy";
 import { WORK_COPY } from "../work-copy";
-import { FilterBar, ROW_FOCUS, useListKeys, useWorkErr } from "../WorkTools";
+import { FilterBar, ROW_FOCUS, useListKeys, useWorkErr } from "../work-list";
 import { InTodayChip, InTodayNote, Val, OpenFile } from "./shared";
 import { LoadMore, QUEUE_PAGE, useKeysetList } from "../keyset";
 

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { MfaRequiredNotice } from "@/components/account/MfaSettings";
 import { lazy, Suspense, useState } from "react";
 import { useDataFn, useDataKey } from "@/lib/data-port";
+import { useDemo } from "@/lib/demo-mode";
 import { flagOf, localCountryName } from "@/lib/countries";
 import { canDo, type CountryAccess } from "@/lib/golden-record";
 import { getDataHealth } from "@/lib/golden-record.functions";
@@ -10,11 +10,9 @@ import { useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { Busy, CARD, Failed, NeedsUpdate, SectionHead } from "../shared";
 import { SOURCES_COPY } from "../sources-copy";
-import { ChildFileSheet } from "../WorkTools";
 import { HealthCard } from "./HealthCard";
 import { SsoSwitchCard } from "./KillSwitches";
 import { StartHere } from "./StartHere";
-import { ChildUpdatesCard } from "./ChildUpdatesCard";
 import { type Tab } from "./shared";
 
 // ألسنة الإدارة والرفع والفريق تُحمَّل حين تُفتح وحدها، فلا تثقل البوّابة لمن لا يفتحها.
@@ -29,6 +27,16 @@ const UploadCard = lazy(() => import("./UploadCard").then((m) => ({ default: m.U
 const Team = lazy(() => import("./Team").then((m) => ({ default: m.Team })));
 const ModeControl = lazy(() => import("./ModeControl").then((m) => ({ default: m.ModeControl })));
 const Matrix = lazy(() => import("./ModeControl").then((m) => ({ default: m.Matrix })));
+// لسان «التحديثات» وملف الطفل وتنبيه التحقق الثنائي يُحمَّل كلٌّ حين يلزم (ميزانية الصفحات).
+const ChildUpdatesCard = lazy(() =>
+  import("./ChildUpdatesCard").then((m) => ({ default: m.ChildUpdatesCard })),
+);
+const ChildFileSheet = lazy(() =>
+  import("../WorkTools").then((m) => ({ default: m.ChildFileSheet })),
+);
+const MfaRequiredNotice = lazy(() =>
+  import("@/components/account/MfaSettings").then((m) => ({ default: m.MfaRequiredNotice })),
+);
 
 /** دول التركيز الخمس (`countries.live_focus`): تُفتح اللوحة على أولاها لا على أوّل صفّ أبجدياً. */
 const CORE_FIRST = ["LK", "PK", "TH", "SD", "SN"] as const;
@@ -56,6 +64,8 @@ export function SourcesPanel({
   inToday?: boolean;
 }) {
   const c = useCopy(SOURCES_COPY);
+  // التنبيه لا يُعرض في التجربة (لا جلسة تُقوّى)، فلا تُحمَّل قطعته فيها.
+  const demo = useDemo();
   const locale = useLocale();
   const fetchHealth = useDataFn("golden.health", getDataHealth);
   const health = useQuery({ queryKey: useDataKey(["data-health"]), queryFn: () => fetchHealth() });
@@ -71,6 +81,9 @@ export function SourcesPanel({
     setTabIn?.(t);
   };
   const [fileId, setFileId] = useState<string | null>(null);
+  // ملف الطفل يُحمَّل أوّل مرّةٍ يُفتح، ثم يبقى مركّباً كي يُغلق بحركته.
+  const [fileEver, setFileEver] = useState(false);
+  if (fileId !== null && !fileEver) setFileEver(true);
   // عدّاد الطوابير نفسه في «اليوم»: الحسم في لسان «التحديثات» يحدّثه هنا.
   const fetchCounts = useDataFn("admin.queueCounts", getQueueCounts);
   const counts = useQuery({
@@ -135,8 +148,10 @@ export function SourcesPanel({
         }}
       />
 
-      {(access.admin || access.countries.some((x) => x.role === "supervisor")) && (
-        <MfaRequiredNotice />
+      {!demo && (access.admin || access.countries.some((x) => x.role === "supervisor")) && (
+        <Suspense fallback={null}>
+          <MfaRequiredNotice />
+        </Suspense>
       )}
       {access.admin && <SsoSwitchCard />}
 
@@ -288,7 +303,11 @@ export function SourcesPanel({
           </div>
         </section>
       )}
-      <ChildFileSheet id={fileId} onClose={() => setFileId(null)} />
+      {fileEver && (
+        <Suspense fallback={null}>
+          <ChildFileSheet id={fileId} onClose={() => setFileId(null)} />
+        </Suspense>
+      )}
     </div>
   );
 }

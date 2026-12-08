@@ -18,7 +18,7 @@ async function rpc<T>(client: unknown, fn: string, args: Record<string, unknown>
   return r.ok ? { ok: true, data: r.data } : { ok: false, error: sampleError(r.error) };
 }
 
-const uuid = z.string().uuid();
+const uuid = /* @__PURE__ */ z.string().uuid();
 
 export const getSampleState = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

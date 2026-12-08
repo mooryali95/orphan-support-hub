@@ -1,7 +1,7 @@
 import { useQueries } from "@tanstack/react-query";
 import { Clock, Hourglass, Upload } from "lucide-react";
 
-import { SampleTag } from "@/components/admin/overview/parts";
+import { StateChip } from "@/components/ui/state-chip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDemo } from "@/lib/demo-mode";
 import { getTodayStrip } from "@/lib/admin-tools.functions";
@@ -92,7 +92,7 @@ export function CountryTodayStrip({
   return (
     <div className="mb-6">
       {/* one sample label for the whole row, never a chip on every tile */}
-      {demo && <SampleTag>{t.sample}</SampleTag>}
+      {demo && <StateChip tone="sample">{t.sample}</StateChip>}
       <ul aria-label={t.label} className={cn("grid grid-cols-3 gap-2 sm:gap-3", demo && "mt-2")}>
         {tiles.map(({ label, value, Icon, tone, f }) => {
           const body = (

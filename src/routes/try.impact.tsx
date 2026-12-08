@@ -10,7 +10,6 @@ import { NearView } from "@/components/NearView";
 import { MyChildrenNow } from "@/components/impact/MyChildrenNow";
 import { TrySupportCards } from "@/components/try/TryImpactKinds";
 import { TryGiftFollowUp } from "@/components/try/TryGiftFollowUp";
-import { TryRealInvite, TryVirtualNote } from "@/components/try/TryRealInvite";
 import { Button } from "@/components/ui/button";
 import { pageTitle } from "@/config/brand";
 import type { GivingTrack } from "@/config/giving-tracks";
@@ -28,7 +27,6 @@ import {
   type TryGift,
 } from "@/lib/try-demo";
 import { registerDashboardDemos } from "@/lib/try-dashboard";
-import { registerFundDemos } from "@/lib/try-fund";
 import { tryEvidence } from "@/lib/try-evidence";
 import { trySponsorships } from "@/lib/try-sponsor-center";
 import {
@@ -59,7 +57,22 @@ const PaymentLookup = lazy(() =>
 const TryJourneyAhead = lazy(() =>
   import("@/components/try/TryJourneyAhead").then((m) => ({ default: m.TryJourneyAhead })),
 );
-const FundTrail = lazy(() => import("@/components/impact/FundTrail"));
+// the sample trail registers its demo with the panel's own chunk, near the viewport (page budget)
+// the closing invite (and the proposal lines behind it) sits last: it loads near the viewport
+const TryRealInvite = lazy(() =>
+  import("@/components/try/TryRealInvite").then((m) => ({ default: m.TryRealInvite })),
+);
+const TryVirtualNote = lazy(() =>
+  import("@/components/try/TryRealInvite").then((m) => ({ default: m.TryVirtualNote })),
+);
+const FundTrail = lazy(() =>
+  Promise.all([import("@/components/impact/FundTrail"), import("@/lib/try-fund")]).then(
+    ([m, fund]) => {
+      fund.registerFundDemos();
+      return m;
+    },
+  ),
+);
 // the empty state shows only before a first gift: its card module loads with it (page budget)
 const NoSponsorships = lazy(() =>
   import("@/components/sponsorship/ChildCard").then((m) => ({ default: m.NoSponsorships })),
@@ -141,7 +154,6 @@ function TryImpact() {
   const locale = useLocale();
   // أقسام «المزيد» في لوحة الكافل تُسجَّل نسخها صراحةً قبل الرسم (sideEffects: false).
   useState(() => registerDashboardDemos(locale));
-  useState(() => registerFundDemos());
   const c = useCopy(COPY);
   const local = (id: string) => {
     const k = tryChild(id);
@@ -344,7 +356,13 @@ function TryImpact() {
           },
         ]}
       >
-        <TryRealInvite />
+        {ready && (
+          <NearView className="min-h-40">
+            <Suspense fallback={null}>
+              <TryRealInvite />
+            </Suspense>
+          </NearView>
+        )}
       </NextStepBar>
     </>
   );

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { BRAND } from "@/config/brand";
 
-export const assistantRequestSchema = z
+export const assistantRequestSchema = /* @__PURE__ */ z
   .object({
     orphanId: z.string().uuid().optional(),
     messages: z
@@ -43,7 +43,7 @@ export const assistantRequestSchema = z
   });
 
 // Only explicitly public card fields. Never spread an orphan_view, even for admins.
-const publicCardSchema = z.object({
+const publicCardSchema = /* @__PURE__ */ z.object({
   id: z.string().uuid(),
   code: z.string(),
   display_name: z.string(),

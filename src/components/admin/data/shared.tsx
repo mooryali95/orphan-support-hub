@@ -7,7 +7,7 @@ import type { CountryRow } from "@/lib/data-entry";
 import { useCopy } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
-import { COPY } from "./copy";
+import { DATA_SHARED_COPY as COPY } from "./shared.copy";
 
 export type Area = "countries" | "regions" | "groups" | "persons" | "bulk" | "sources" | "team";
 export const AREAS: readonly Area[] = [
@@ -34,6 +34,9 @@ export const CARD =
   "rounded-2xl bg-card shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_2px_-1px_rgb(0_0_0/0.06),0_2px_4px_0_rgb(0_0_0/0.04)]";
 /** علامة الاختيار بلون الهوية من رمزه، بلا صنفٍ جديد في ورقة الأنماط. */
 export const ACCENT = { accentColor: "var(--primary)" } as const;
+/** حلقة التركيز لصفوف القوائم القابلة للتنقّل بلوحة المفاتيح. */
+export const ROW_FOCUS =
+  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 export const SELECT =
   "h-11 w-full rounded-md border border-input bg-background px-3 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
 

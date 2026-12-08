@@ -104,7 +104,7 @@ export const listOperatingCountries = createServerFn({ method: "GET" })
     }));
   });
 
-const kycSchema = z.object({
+const kycSchema = /* @__PURE__ */ z.object({
   name: z.string().trim().min(3).max(140),
   legalName: z.string().trim().min(3).max(200),
   registrationNumber: z.string().trim().min(2).max(80),

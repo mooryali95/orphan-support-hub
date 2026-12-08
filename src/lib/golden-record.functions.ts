@@ -29,16 +29,16 @@ import {
 
 export type GoldenFailure = RpcFailure;
 
-const code2 = z.string().regex(/^[A-Z]{2}$/);
-const sourceKey = z.string().regex(/^[a-z0-9-]{2,40}$/);
-const uuid = z.string().uuid();
+const code2 = /* @__PURE__ */ z.string().regex(/^[A-Z]{2}$/);
+const sourceKey = /* @__PURE__ */ z.string().regex(/^[a-z0-9-]{2,40}$/);
+const uuid = /* @__PURE__ */ z.string().uuid();
 /** مؤشّر الصفحة التالية كما يعيده البند الأخير (`cursor`)؛ تفسيره في القاعدة. */
 export const queuePage = {
-  after: z
+  after: /* @__PURE__ */ z
     .object({ k: z.number().int(), at: z.string().max(40), id: z.string().max(40) })
     .nullable()
     .optional(),
-  limit: z.number().int().min(1).max(200).optional(),
+  limit: /* @__PURE__ */ z.number().int().min(1).max(200).optional(),
 };
 
 export const getDataHealth = createServerFn({ method: "GET" })
@@ -70,7 +70,7 @@ export const setCountrySource = createServerFn({ method: "POST" })
     ),
   );
 
-const record = z.object({
+const record = /* @__PURE__ */ z.object({
   external_ref: z.string().trim().min(1).max(120),
   observed_at: z.string().max(40).optional(),
   fields: z.record(

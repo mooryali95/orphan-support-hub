@@ -5,12 +5,11 @@ import {
   bulkEligible,
   matchesQuery,
   MAX_BULK,
-  readGoldenSheet,
-  rowIssues,
   sourcesDiffer,
   topFailure,
   type ChildFileField,
 } from "./golden-record";
+import { readGoldenSheet, rowIssues } from "./golden-sheet";
 
 const SQL = readFileSync("supabase/migrations/20261127200000_country_work_center.sql", "utf8");
 

@@ -22,7 +22,7 @@ export const REPORT_STATUS_LABELS: Record<string, string> = {
 };
 
 /** الفترة بصيغة YYYY-MM — نفس ما تفرضه القاعدة. */
-const periodSchema = z
+const periodSchema = /* @__PURE__ */ z
   .string()
   .trim()
   .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "الفترة بصيغة YYYY-MM");

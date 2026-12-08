@@ -92,14 +92,14 @@ export const REJECTION_LABELS: Record<string, string> = {
   other: "سبب آخر",
 };
 
-const needSchema = z.object({
+const needSchema = /* @__PURE__ */ z.object({
   category: z.enum(NEED_CATEGORIES),
   title: z.string().trim().min(1).max(120),
   monthlyAmount: z.number().min(0).max(100000),
   notes: z.string().trim().max(400).optional(),
 });
 
-const docSchema = z.object({
+const docSchema = /* @__PURE__ */ z.object({
   kind: z.enum(DOC_KINDS),
   storagePath: z.string().trim().min(3).max(500),
   fileName: z.string().trim().max(255).optional(),
@@ -107,7 +107,7 @@ const docSchema = z.object({
   sizeBytes: z.number().int().min(0).max(20_000_000).optional(),
 });
 
-const intakeSchema = z.object({
+const intakeSchema = /* @__PURE__ */ z.object({
   orgId: z.string().uuid(),
   /** مسودّة قائمة تُملأ وتُقدَّم؛ غيابها يعني إنشاءً من الصفر. */
   orphanId: z.string().uuid().optional(),
@@ -211,7 +211,7 @@ export function intakeErrorMessage(error: { message: string }, fallback?: string
 }
 
 /** المسودّة: الحقول نفسها، والاسم قد يكون ناقصاً بعد، والملفّ موجود. */
-const draftSchema = intakeSchema.extend({
+const draftSchema = /* @__PURE__ */ intakeSchema.extend({
   orphanId: z.string().uuid(),
   displayName: z.string().trim().max(80),
   needs: z

@@ -9,13 +9,13 @@ import {
   Users,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { LazyPopover } from "@/components/ui/lazy-popover";
-import { TryJourneyRail } from "@/components/try/TryJourneyGuide";
-import { useTryJourney } from "@/components/try/TryRealInvite";
+import { importWithRetry } from "@/lib/chunk-retry";
+import { useTryJourney } from "@/components/try/try-journey-context";
 import { REAL_DOOR_TO, realDoorOf } from "@/components/try/real-door";
 import { TryRoleChip } from "@/components/try/TryRoleChip";
 import { exitDemo } from "@/lib/demo-mode";
@@ -24,13 +24,20 @@ import { listOrphanCards } from "@/lib/protection.functions";
 import { resetGifts } from "@/lib/try-demo";
 import { isSupporterPath, roleOf } from "@/lib/try-roles";
 import { resetTrialSession } from "@/lib/try-store";
-import { resetPledges } from "@/lib/try-support";
+import { resetPledges } from "@/lib/try-pledge-store";
 
 /*
  * منافذ الرأس الموحّد في الوضع التجريبي (`TrialHeaderSlots` في src/lib/trial-slots.ts):
  * حبّةٌ واحدة تعلن التجربة وتحمل أبوابها ومخرجها، وزرٌّ واحد إلى الرحلة الحقيقية، وصفٌّ ثانٍ
  * غير ملتصق لسكّة الرحلة. يملؤها غلاف التجربة (`TryShell`)، فلا يستورد الرأس الحقيقي شيئاً منها.
  */
+// سكّة الرحلة لصفحات الداعم وحدها: صفحات الأدوار تعرض الدور مكانها، فلا تحمّلها (ميزانية الصفحات).
+const TryJourneyRail = lazy(() =>
+  importWithRetry(() => import("@/components/try/TryJourneyGuide")).then((m) => ({
+    default: m.TryJourneyRail,
+  })),
+);
+
 const COPY = defineCopy("components/try/TryHeader", {
   ar: {
     pill: "تجريبي",
@@ -300,7 +307,13 @@ export function TrySubrow({ hidden }: { hidden?: boolean }) {
       className="border-b border-bridge/30 bg-background print:hidden"
     >
       <div className="mx-auto grid min-h-11 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 text-sm sm:flex sm:gap-3">
-        {role ? <TryRoleChip role={role} /> : <TryJourneyRail className="min-w-0 flex-1" />}
+        {role ? (
+          <TryRoleChip role={role} />
+        ) : (
+          <Suspense fallback={<span className="min-w-0 flex-1" />}>
+            <TryJourneyRail className="min-w-0 flex-1" />
+          </Suspense>
+        )}
         {/* on phones the one button already sits in the header row (TryCompactBar) */}
         <span className="hidden sm:contents">
           <TryHeaderCta inRow />

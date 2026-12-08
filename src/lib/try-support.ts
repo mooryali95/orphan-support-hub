@@ -10,6 +10,7 @@
  * المجاميع مجموع أجزائها دائماً: المنطقة أطفالها واحداً واحداً، والمجموعة أوّل ثمانيةٍ منهم،
  * والدولة منطقتاها؛ وطفل التجربة أوّل أطفال منطقته، فرحلته هي رحلة أوّلهم.
  */
+import { resetPledges, TRY_PLEDGES_KEY } from "@/lib/try-pledge-store";
 import { tryStore, type TryStore } from "@/lib/try-store";
 import type { MapStats } from "@/components/map/demo-stats";
 import { countryName } from "@/lib/countries";
@@ -158,7 +159,7 @@ export type TryPledge = TryTarget & {
   office?: string;
 };
 
-const KEY = "try-support:v1";
+const KEY = TRY_PLEDGES_KEY;
 
 type Store = TryStore;
 /* the browser's store, or this tab's memory when the browser denies it (see `try-store`) */
@@ -227,14 +228,7 @@ export function addPledge(
   return p;
 }
 
-export function resetPledges(store: Store | null = safe()) {
-  try {
-    store?.removeItem(KEY);
-  } catch {
-    /* nothing to clear */
-  }
-  if (typeof window !== "undefined") window.dispatchEvent(new Event(TRY_EVENT));
-}
+export { resetPledges };
 
 /* ── the simulation: what the record would hold `m` whole months after the pledge ── */
 

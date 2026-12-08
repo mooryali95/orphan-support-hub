@@ -9,10 +9,9 @@ import {
   effectiveOwner,
   FIELD_RULES,
   fieldsFrom,
-  goldenTemplate,
-  readGoldenSheet,
   verifiedShare,
 } from "./golden-record";
+import { goldenTemplate, readGoldenSheet } from "./golden-sheet";
 
 const MIGRATION = readFileSync("supabase/migrations/20261126100000_golden_record.sql", "utf8");
 const SEED = MIGRATION.slice(

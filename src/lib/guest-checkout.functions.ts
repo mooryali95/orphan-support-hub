@@ -69,7 +69,7 @@ function createError(code: string): string {
   return START_FAILED;
 }
 
-const startInput = z
+const startInput = /* @__PURE__ */ z
   .object({
     kind: z.enum(["qualification", "in_kind"]),
     targetType: z.enum(["group", "region", "country", "institution"]),
@@ -270,7 +270,7 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
     return { ok: true, checkoutUrl: session.checkoutUrl, guestId, token };
   });
 
-const tokenInput = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
+const tokenInput = /* @__PURE__ */ z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
 
 export type GuestReceipt = {
   status:

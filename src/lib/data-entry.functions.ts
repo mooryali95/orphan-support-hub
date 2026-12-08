@@ -66,9 +66,9 @@ async function call<T>(
   return error ? fail(error) : { ok: true, data: data as T };
 }
 
-const code2 = z.string().regex(/^[A-Z]{2}$/);
-const currency3 = z.string().regex(/^[A-Z]{3}$/);
-const uuid = z.string().uuid();
+const code2 = /* @__PURE__ */ z.string().regex(/^[A-Z]{2}$/);
+const currency3 = /* @__PURE__ */ z.string().regex(/^[A-Z]{3}$/);
+const uuid = /* @__PURE__ */ z.string().uuid();
 const short = (max: number) => z.string().trim().max(max);
 
 /* ── الدول ──────────────────────────────────────────────────────── */
@@ -237,7 +237,7 @@ export const previewNetworkSync = createServerFn({ method: "GET" })
     return { ok: true as const, data: preview };
   });
 
-const codes = z.array(code2).max(300);
+const codes = /* @__PURE__ */ z.array(code2).max(300);
 
 /**
  * تطبيق المطابقة — بما رآه المدير في المعاينة بالضبط. إن تغيّرت القاعدة بين
@@ -382,7 +382,7 @@ export const seedRegions = createServerFn({ method: "POST" })
 
 /* ── الأشخاص ────────────────────────────────────────────────────── */
 
-const personSchema = z.object({
+const personSchema = /* @__PURE__ */ z.object({
   display_name: short(80),
   gender: short(10),
   country: short(2),

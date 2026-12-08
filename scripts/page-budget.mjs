@@ -18,7 +18,8 @@ const BUDGET_KB = 388;
 // استثناءاتٌ قائمة في e2e-vision: القاعة تحمّل three.js كسولاً.
 const PAGE_BUDGET_KB = { "/hall": 600, "/vision/hall": 600 };
 // بوّابة (PERF-ALL، السبرنت 8): الصفحات العامّة الأربع، وصفحات التجربة التي نزلت تحت الحدّ.
-// صفحات التجربة الأثقل تبقى تقريراً حتى تنزل، ثم تُضاف هنا (docs/product/quality-backlog.ar.md).
+// صفحات التجربة كلّها نزلت تحت الحدّ (الإدارة والدولة والرحلة آخرها)؛ أيّ صفحةٍ جديدة تُضاف هنا
+// (docs/product/quality-backlog.ar.md).
 export const GATED = new Set([
   "/",
   "/support",
@@ -26,12 +27,15 @@ export const GATED = new Set([
   "/organizations",
   "/try",
   "/try/account",
+  "/try/admin",
   "/try/ask",
   "/try/cycle",
+  "/try/country",
   "/try/decider",
   "/try/guardian",
   "/try/impact",
   "/try/office",
+  "/try/journey",
   "/try/org",
   "/try/pay",
   "/try/pay/return",

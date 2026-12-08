@@ -6,7 +6,7 @@ import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useNow } from "@/hooks/useHydrated";
 import { useDemo } from "@/lib/demo-mode";
 import { useCopy } from "@/lib/locale";
-import { shareOf } from "@/lib/trust-center";
+import { shareOf } from "@/lib/verified-share";
 import { getTrustOverview } from "@/lib/trust-center.functions";
 import { cn } from "@/lib/utils";
 

@@ -4,9 +4,9 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { claimMessage, type Rpc } from "@/lib/guest-checkout.functions";
 
 /** ربط دعم الضيف بحسابٍ ببريدٍ مختلف (docs/design/claim-different-email.ar.md). يُحمَّل مع لوحته وحدها. */
-const tokenInput = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
+const tokenInput = /* @__PURE__ */ z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
 
-const crossCodeInput = tokenInput.extend({
+const crossCodeInput = /* @__PURE__ */ tokenInput.extend({
   code: z.string().regex(/^[0-9]{6}$/),
   consent: z.literal(true),
 });

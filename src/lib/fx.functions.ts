@@ -9,7 +9,7 @@ import { callRpc, untypedRpc } from "@/lib/rpc-call";
  * أسعار الصرف لعرض المبلغ بعملة بلد الكافل. القراءة العامة أحدث سعرٍ للزوج فقط
  * (`public_fx_quote`)، والكتابة للمشرف عبر دوالٍّ تفحص `is_admin()` وتكتب التدقيق.
  */
-const cur = z.string().regex(/^[A-Z]{3}$/);
+const cur = /* @__PURE__ */ z.string().regex(/^[A-Z]{3}$/);
 
 export const getFxQuote = createServerFn({ method: "GET" })
   .validator((input: unknown) => z.object({ from: cur, to: cur }).parse(input))

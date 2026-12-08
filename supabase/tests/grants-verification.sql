@@ -790,6 +790,10 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_fund_sources(text)', -- country_can read، بلا متبرّع ولا طفل
     'set_my_pledge_fund_level(uuid,text,uuid)', -- صاحب التعهّد المعلّق وحده
     'public_fund_offices(text)', -- مكاتب نشطة حقيقية: المعرّف والاسم
+    -- الاستيراد والتقرير (20261228121000): كلّها تفحص المستدعي بنفسها
+    'admin_fund_allocation_import(text,jsonb,boolean)', -- المشرف aal2 أو country_can upload، مسوّدات فقط
+    'fund_allocation_report(text)', -- المشرف aal2 أو مشرف الدولة (manage)، خلايا مخفيّة للفريق
+    'admin_fund_allocation_report_export(text)', -- المشرف aal2، مسجَّل
     'write_audit(text,text,uuid,jsonb)'
   ];
   _now TEXT[]; _extra TEXT; _gone TEXT;

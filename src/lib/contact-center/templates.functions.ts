@@ -26,9 +26,9 @@ async function rpc<T>(
   return r.ok ? { ok: true, data: r.data } : { ok: false, error: templateError(r.error) };
 }
 
-const uuid = z.string().uuid();
+const uuid = /* @__PURE__ */ z.string().uuid();
 
-const draft = z.object({
+const draft = /* @__PURE__ */ z.object({
   key: z.string().regex(/^[a-z][a-z0-9_]{2,40}$/),
   purpose: z.enum(TEMPLATE_PURPOSES),
   minLevel: z.enum(TEMPLATE_LEVELS),

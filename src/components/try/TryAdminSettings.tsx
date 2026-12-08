@@ -12,12 +12,19 @@ import { getMyReviewLocales } from "@/lib/ui-i18n-admin.functions";
 registerSettingsDemos();
 
 import { TRY_SETTINGS_COPY, type SettingsKey } from "@/components/try/TryAdminSettings.copy";
+import { TRY_SETTINGS_PANEL_COPY } from "@/components/try/TryAdminSettings.panel.copy";
+
+/** the labels the page header reads, with the panel's own copy */
+const useSettingsCopy = () => ({
+  ...useCopy(TRY_SETTINGS_COPY),
+  ...useCopy(TRY_SETTINGS_PANEL_COPY),
+});
 
 export type { SettingsKey };
 
 /** «الإعدادات» على العيّنة: المصادر واللغات للقراءة، والباقي بطاقةٌ تقول «محاكاة». */
 export function TryAdminSettings({ tab }: { tab: SettingsKey }) {
-  const t = useCopy(TRY_SETTINGS_COPY);
+  const t = useSettingsCopy();
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
@@ -42,7 +49,7 @@ export function TryAdminSettings({ tab }: { tab: SettingsKey }) {
 }
 
 function Sources() {
-  const t = useCopy(TRY_SETTINGS_COPY);
+  const t = useSettingsCopy();
   const locale = useLocale();
   const fetch = useDataFn("settings.sources", getSourcesOverview);
   const q = useQuery({
@@ -89,7 +96,7 @@ function Sources() {
 }
 
 function Locales() {
-  const t = useCopy(TRY_SETTINGS_COPY);
+  const t = useSettingsCopy();
   const locale = useLocale();
   const fetch = useDataFn("settings.locales", getMyReviewLocales);
   const q = useQuery({

@@ -7,9 +7,15 @@ import { DecisionPanel } from "@/components/admin/DecisionInbox";
 import { SOURCES_COPY } from "@/components/admin/data/sources-copy";
 import { AlertDetail } from "@/components/admin/data/sources/Alerts";
 import { V } from "@/components/admin/data/sources/shared";
-import { useWorkErr } from "@/components/admin/data/WorkTools";
+import { useWorkErr } from "@/components/admin/data/work-errors";
 import { Button } from "@/components/ui/button";
-import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { countryName } from "@/lib/countries";
 import { useDataFn, useDataKey } from "@/lib/data-port";
@@ -25,55 +31,9 @@ import { ChildUpdateReview } from "@/components/admin/data/sources/ChildUpdatesC
 
 import type { FullScreen, WorkTab } from "./TodayQueue";
 
-/* لوح القرار الجانبي في «اليوم» وحسمه المباشر. */
-type SettleInput =
-  | {
-      kind: "alert";
-      id: string;
-      status: "reviewed" | "false_positive" | "confirmed";
-      note?: string;
-    }
-  | {
-      kind: "conflict";
-      id: string;
-      choice: "accept" | "keep" | "use_wamy" | "use_office";
-    };
+import type { SettleInput } from "./settle";
 
-/** الحسم بأبواب «مصادر التحقق» نفسها: القاعدة ترفض ما لا يحقّ، والخطأ يُقرأ بلغة الواجهة. */
-export function useSettle() {
-  const qc = useQueryClient();
-  const dk = useDataKey([]);
-  const err = useWorkErr();
-  const alert = useDataFn("golden.resolveAlert", resolveAlert);
-  const conflict = useDataFn("golden.resolveConflict", resolveConflict);
-  return useMutation({
-    mutationFn: async (v: SettleInput) => {
-      const res =
-        v.kind === "alert"
-          ? await alert({
-              data: { id: v.id, status: v.status, ...(v.note ? { note: v.note } : {}) },
-            })
-          : await conflict({ data: { id: v.id, choice: v.choice } });
-      return res as { ok: boolean; error?: string };
-    },
-    onSuccess: (res) => {
-      if (!res.ok) return void toast.error(err(res.error));
-      for (const k of [
-        "golden-alerts",
-        "golden-conflicts",
-        "data-health",
-        "child-file",
-        "queue-counts",
-        "today-strip",
-        "decision-log",
-      ])
-        void qc.invalidateQueries({ queryKey: [...dk, k] });
-      for (const k of ["trust-overview", "trust-aging"])
-        void qc.invalidateQueries({ queryKey: [...dk, k] });
-    },
-  });
-}
-
+/* لوح القرار الجانبي في «اليوم». */
 export function Detail({
   item,
   reject,
@@ -360,5 +320,26 @@ export function Head({ item }: { item: QueueItem }) {
         {item.country_code ? ` · ${countryName(item.country_code, locale)}` : null}
       </SheetDescription>
     </SheetHeader>
+  );
+}
+
+/** the sheet frame loads with the detail, so the queue's first paint carries no dialog code */
+export function DetailSheet({
+  open,
+  onClose,
+  side,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  side: "left" | "right";
+  children: import("react").ReactNode;
+}) {
+  return (
+    <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
+      <SheetContent side={side} className="w-full overflow-y-auto sm:max-w-xl">
+        {children}
+      </SheetContent>
+    </Sheet>
   );
 }

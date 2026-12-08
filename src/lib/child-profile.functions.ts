@@ -24,10 +24,10 @@ import { approvalNeedsAal2 } from "@/lib/session-aal";
 const BUCKET = "child-updates";
 const SIGNED_SECONDS = 600;
 
-const section = z.enum(PROFILE_SECTIONS);
-const tags = z.array(z.string().regex(/^[a-z0-9_]{2,40}$/)).max(10);
-const reason = z.string().trim().min(3).max(500);
-const future = z.string().datetime({ offset: true }).nullable();
+const section = /* @__PURE__ */ z.enum(PROFILE_SECTIONS);
+const tags = /* @__PURE__ */ z.array(z.string().regex(/^[a-z0-9_]{2,40}$/)).max(10);
+const reason = /* @__PURE__ */ z.string().trim().min(3).max(500);
+const future = /* @__PURE__ */ z.string().datetime({ offset: true }).nullable();
 
 type RawProfile = Omit<ChildProfile, "sections"> & {
   sections: Omit<ChildProfile["sections"], "photos"> & {

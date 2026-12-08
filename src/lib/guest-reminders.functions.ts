@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Rpc } from "@/lib/guest-checkout.functions";
 
-const tokenInput = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
+const tokenInput = /* @__PURE__ */ z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
 
 async function admin(): Promise<Rpc> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

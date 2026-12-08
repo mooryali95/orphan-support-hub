@@ -79,7 +79,7 @@ describe("admin search label is role aware", () => {
   it("country staff keep their country", () =>
     expect(searchFieldLabel(t, "country")).toBe(t.fieldCountry));
   it("copy carries both labels in ar and en", () => {
-    const src = readFileSync(join(ROOT, "src/components/admin/search/AdminSearch.tsx"), "utf8");
+    const src = readFileSync(join(ROOT, "src/components/admin/search/AdminSearch.copy.ts"), "utf8");
     expect(src).toContain('fieldAll: "ابحث في كل الملفات"');
     expect(src).toContain('fieldCountry: "ابحث في ملفات دولتك"');
     expect(src).toContain('fieldAll: "Search all files"');
