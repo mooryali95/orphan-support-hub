@@ -15,6 +15,7 @@ vi.mock("@tanstack/react-start", () => ({ useServerFn: () => submit }));
 vi.mock("@tanstack/react-router", () => ({ Link: "a" }));
 vi.mock("@/lib/support.functions", () => ({ createPledge: vi.fn() }));
 vi.mock("@/lib/guest-checkout.functions", () => ({ startGuestCheckout: vi.fn() }));
+vi.mock("@/lib/fund-offices.functions", () => ({ getFundOffices: vi.fn() }));
 vi.mock("@/components/payments/PayRoutePanel", () => ({ PayRoutePanel: () => null }));
 vi.mock("@/components/auth/AuthDialog", () => ({ AuthDialog: () => null }));
 vi.mock("@/components/SupporterModeGate", () => ({

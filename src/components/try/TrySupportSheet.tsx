@@ -24,6 +24,9 @@ import { tryPledgeCurrencies, tryReachText } from "@/lib/try-reach";
 import { addPledge, tryRegionByName, type TryScope } from "@/lib/try-support";
 import { SupportSheetBody, type SheetTarget } from "@/components/support/SupportSheetBody";
 import { registerPaymentDemos } from "@/lib/try-payments";
+import { registerFundDemos, tryFundOffice } from "@/lib/try-fund";
+import type { LevelChoice } from "@/components/support/FundLevelPicker";
+import { levelOfTarget } from "@/lib/fund-levels";
 import { keepCurrency, useSheetEngine } from "@/components/support/sheet-engine";
 import { usePayerCurrency } from "@/components/sponsorship/PayCurrency";
 import { withPayerFirst } from "@/lib/try-pay-currency";
@@ -34,6 +37,9 @@ const PayRoutePanel = lazy(() =>
 );
 
 registerPaymentDemos();
+registerFundDemos();
+
+const LazyFundLevelPicker = lazy(() => import("@/components/support/FundLevelPicker"));
 const noop = () => {};
 
 const COPY = defineCopy("components/try/TrySupportSheet", {
@@ -182,6 +188,8 @@ export function TrySupportSheet({
   );
   const currency = keepCurrency(payList, chosenCurrency);
   const [done, setDone] = useState<SupportKind | null>(null);
+  // the same level picker as the real sheet, its office a labelled sample
+  const [levelChoice, setLevelChoice] = useState<LevelChoice>({ level: "country", office: null });
   // the sheet shrinks to the confirmation: bring it into view (and focus) so the page never
   // lands on the footer after «سجّل دعمي»
   const doneRef = useRef<HTMLDivElement>(null);
@@ -250,6 +258,11 @@ export function TrySupportSheet({
       co: place.co,
       amount,
       currency,
+      ...(target.scope === "country" && levelChoice.level === "wamy_general"
+        ? { level: "wamy_general" as const }
+        : target.scope === "country" && levelChoice.level === "office" && levelChoice.office
+          ? { level: "office" as const, office: levelChoice.office.name }
+          : {}),
     });
     if (saved) setDone(kind);
   }
@@ -287,6 +300,18 @@ export function TrySupportSheet({
       }}
       afterTargets={
         <>
+          {levelOfTarget(target.scope) && (
+            <Suspense fallback={null}>
+              <LazyFundLevelPicker
+                sample
+                level={levelOfTarget(target.scope)!}
+                country={place.co}
+                value={levelChoice}
+                onChange={setLevelChoice}
+                loadOffices={async (co) => [tryFundOffice(co)]}
+              />
+            </Suspense>
+          )}
           {!onRegion && onPickRegion && (
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               <span>{t.orRegion}</span>

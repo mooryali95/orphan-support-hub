@@ -16,6 +16,7 @@ import { readLastGift, saveLastGift, type LastGift } from "@/lib/last-gift";
 import { claimStorageKey } from "@/lib/claim-token";
 import { deviceId } from "@/lib/device-id";
 import { startGuestCheckout } from "@/lib/guest-checkout.functions";
+import { getFundOffices } from "@/lib/fund-offices.functions";
 import { formatMoney } from "@/lib/format";
 import { useGivingCopy, type GivingTrack } from "@/config/giving-tracks";
 import { TrackArrow } from "@/components/support/GivingTrackChoice";
@@ -32,6 +33,8 @@ import type { PayChoice } from "@/components/payments/PayRoutePanel";
 import { localDefaultAmount, localPresets } from "@/lib/local-presets";
 import { SupportSheetBody, type SheetTarget } from "@/components/support/SupportSheetBody";
 import { trialSlots } from "@/lib/trial-slots";
+import type { LevelChoice } from "@/components/support/FundLevelPicker";
+import { FUND_COPY, levelOfTarget } from "@/lib/fund-levels";
 import { keepCurrency, useSheetEngine } from "@/components/support/sheet-engine";
 
 /** من التجربة إن وُجدت (`@/lib/trial-slots`) */
@@ -40,6 +43,7 @@ const ProposalOffer = trialSlots?.ProposalOffer;
 const COPY = defineCopy("components/support/SupportSheet", {
   ar: {
     whom: "إلى من؟",
+    level: "المستوى",
     thisCountry: "هذه الدولة",
     aChild: "طفلٌ بعينه",
     toHall: "شاهد هذا المكان في قاعة الأثر",
@@ -72,6 +76,7 @@ const COPY = defineCopy("components/support/SupportSheet", {
   },
   en: {
     whom: "For whom?",
+    level: "Level",
     thisCountry: "This country",
     aChild: "One child",
     toHall: "See this place in the impact hall",
@@ -106,6 +111,9 @@ const COPY = defineCopy("components/support/SupportSheet", {
   },
 });
 
+// مستوى الدعم وجملته تُحمَّل مع الورقة كسولاً، فلا تدخل حزمة الصفحات.
+const LazyFundLevelPicker = lazy(() => import("@/components/support/FundLevelPicker"));
+
 // «أدفع من» وطرق الدفع تُحمَّل حين تظهر فقط، فلا تثقل حزمة الصفحات الأخرى.
 const LazyPayRoutePanel = lazy(() =>
   import("@/components/payments/PayRoutePanel").then((m) => ({ default: m.PayRoutePanel })),
@@ -134,9 +142,15 @@ export function SupportSheet({
 }) {
   const t = useCopy(COPY);
   const g = useGivingCopy();
+  const fc = useCopy(FUND_COPY);
   const locale = useLocale();
   const submit = useServerFn(createPledge);
   const startGuest = useServerFn(startGuestCheckout);
+  const readOffices = useServerFn(getFundOffices);
+  const loadOffices = useCallback(
+    (country: string) => readOffices({ data: { country } }),
+    [readOffices],
+  );
   /** الدفع الإلكتروني غير متاح للضيف الآن (تعليق أو تحويل يدوي): يُعرض مسار التعهّد. */
   const [guestUnavailable, setGuestUnavailable] = useState(false);
   /** طريقة الدفع التي اختارها الضيف من طرق دولته؛ null = مزوّد المنصّة الافتراضي. */
@@ -195,6 +209,26 @@ export function SupportSheet({
         previous,
     );
   }, [targets]);
+
+  // مستوى الدعم فوق هدف «دولة»: الدولة عامّة افتراضاً، أو مكتبٌ فيها، أو عامّ بتقدير الندوة.
+  const [levelChoice, setLevelChoice] = useState<LevelChoice>({ level: "country", office: null });
+  const countryLevel = target.type === "country" ? levelChoice.level : null;
+  const levelArgs =
+    countryLevel && countryLevel !== "country"
+      ? {
+          fundLevel: countryLevel,
+          ...(countryLevel === "office" && levelChoice.office
+            ? { fundOffice: levelChoice.office.id }
+            : {}),
+        }
+      : {};
+  // «مكتب» بلا مكتبٍ مختار لا يُرسل: لا يُسجَّل مستوىً لم يكتمل.
+  const levelIncomplete = countryLevel === "office" && !levelChoice.office;
+  const levelLabel = (() => {
+    const l = levelOfTarget(target.type);
+    if (!l) return null;
+    return target.type === "country" ? levelChoice.level : l;
+  })();
 
   const gap = useMemo(
     () =>
@@ -285,6 +319,7 @@ export function SupportSheet({
           note: note || undefined,
           currency,
           elapsed: Math.min(86_400, Math.round((Date.now() - openedAt) / 1000)),
+          ...levelArgs,
         },
       });
       if (res.ok) saveLastGift({ amount, currency });
@@ -309,7 +344,7 @@ export function SupportSheet({
    */
   async function payAsGuest() {
     // لا دفع بطريقةٍ لم تُعرض: بلا طريقةٍ مختارة لا يبدأ شيء.
-    if (target.type === "orphan" || !payChoice) return;
+    if (target.type === "orphan" || !payChoice || levelIncomplete) return;
     setBusy(true);
     setResult(null);
     try {
@@ -327,6 +362,7 @@ export function SupportSheet({
           payerCountry: payChoice.payerCountry,
           shownCountry: payChoice.shownCountry ?? null,
           shownQuote: payChoice.shownQuote ?? null,
+          ...levelArgs,
         },
       });
       if (!res.ok) {
@@ -361,6 +397,16 @@ export function SupportSheet({
           className="celebrate-text mt-3"
           rows={[
             [t.whom, target.label],
+            ...(levelLabel
+              ? [
+                  [
+                    t.level,
+                    levelLabel === "office" && levelChoice.office
+                      ? `${fc.level.office}: ${levelChoice.office.name}`
+                      : fc.level[levelLabel],
+                  ] as [string, string],
+                ]
+              : []),
             [
               t.kind,
               kind === "qualification" ? g.tracks.qualification.name : g.tracks.in_kind.name,
@@ -450,6 +496,19 @@ export function SupportSheet({
         const next = targets.find((y) => key(y) === x.key);
         if (next) setTarget(next);
       }}
+      afterTargets={
+        levelLabel && (
+          <Suspense fallback={null}>
+            <LazyFundLevelPicker
+              level={levelOfTarget(target.type)!}
+              country={ctx.code}
+              value={levelChoice}
+              onChange={setLevelChoice}
+              loadOffices={loadOffices}
+            />
+          </Suspense>
+        )
+      }
       track={track}
       onTrack={chooseTrack}
       trackDisabled={(k) => k === "qualification" && target.type === "institution"}
@@ -500,7 +559,7 @@ export function SupportSheet({
             <Button
               size="lg"
               className="min-h-12 w-full whitespace-normal"
-              disabled={busy}
+              disabled={busy || levelIncomplete}
               onClick={confirm}
             >
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
@@ -524,7 +583,7 @@ export function SupportSheet({
               <Button
                 size="lg"
                 className="min-h-12 w-full whitespace-normal"
-                disabled={busy || !payChoice}
+                disabled={busy || !payChoice || levelIncomplete}
                 onClick={payAsGuest}
                 data-guest-pay
               >
