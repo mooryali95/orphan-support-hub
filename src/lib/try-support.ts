@@ -153,6 +153,9 @@ export type TryPledge = TryTarget & {
   amount: number;
   currency: string;
   at: string;
+  /** the level over a country target (sample): the country, a sample office, or WAMY general */
+  level?: "country" | "office" | "wamy_general";
+  office?: string;
 };
 
 const KEY = "try-support:v1";
@@ -173,7 +176,17 @@ const clean = (v: unknown): TryPledge | null => {
   if (!TRY_KINDS.includes(kind) || !TRY_SCOPES.includes(scope) || !validTarget(t)) return null;
   if (!(amount > 0) || !Number.isFinite(amount) || !/^[A-Z]{3}$/.test(currency)) return null;
   if (typeof p["id"] !== "string" || Number.isNaN(Date.parse(at))) return null;
-  return { ...t, id: p["id"], kind, amount, currency, at };
+  const level = p["level"];
+  const office = typeof p["office"] === "string" ? p["office"].slice(0, 120) : "";
+  const lv: Pick<TryPledge, "level" | "office"> =
+    scope !== "country"
+      ? {}
+      : level === "office" && office
+        ? { level: "office", office }
+        : level === "wamy_general"
+          ? { level: "wamy_general" }
+          : {};
+  return { ...t, id: p["id"], kind, amount, currency, at, ...lv };
 };
 
 /** the stored pledges: only those whose target is in the source, one per id */

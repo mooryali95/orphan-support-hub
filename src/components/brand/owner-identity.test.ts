@@ -82,8 +82,9 @@ describe("هوية الندوة: المواضع الثابتة ولحظات ال
       expect(read("src/routes/try.pay_.return.tsx")).toContain("<TryReceiptNote");
       // the banner says only that the trial is imagined; the office line lives in «أثري»
       expect(note).not.toContain("ownerTrialNote");
-      // on phones the trial header shows the Kahatayn mark beside the owner's name
-      expect(lockup).toContain('kind === "sample" ? "h-6 sm:h-7" : "h-7 max-sm:hidden"');
+      // on phones the trial and real headers show the Kahatayn mark (h-6) beside the owner's name
+      expect(lockup).toContain('sm ? "h-6 sm:h-7" : "h-7 sm:h-8"');
+      expect(lockup).not.toContain('"h-7 max-sm:hidden"');
     },
   );
 });

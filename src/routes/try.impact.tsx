@@ -8,7 +8,6 @@ import { ImpactStatement } from "@/components/impact/ImpactStatement";
 import { NextStepBar } from "@/components/impact/NextStepBar";
 import { NearView } from "@/components/NearView";
 import { MyChildrenNow } from "@/components/impact/MyChildrenNow";
-import { NoSponsorships } from "@/components/sponsorship/ChildCard";
 import { TrySupportCards } from "@/components/try/TryImpactKinds";
 import { TryGiftFollowUp } from "@/components/try/TryGiftFollowUp";
 import { TryRealInvite, TryVirtualNote } from "@/components/try/TryRealInvite";
@@ -29,6 +28,7 @@ import {
   type TryGift,
 } from "@/lib/try-demo";
 import { registerDashboardDemos } from "@/lib/try-dashboard";
+import { registerFundDemos } from "@/lib/try-fund";
 import { tryEvidence } from "@/lib/try-evidence";
 import { trySponsorships } from "@/lib/try-sponsor-center";
 import {
@@ -58,6 +58,11 @@ const PaymentLookup = lazy(() =>
 );
 const TryJourneyAhead = lazy(() =>
   import("@/components/try/TryJourneyAhead").then((m) => ({ default: m.TryJourneyAhead })),
+);
+const FundTrail = lazy(() => import("@/components/impact/FundTrail"));
+// the empty state shows only before a first gift: its card module loads with it (page budget)
+const NoSponsorships = lazy(() =>
+  import("@/components/sponsorship/ChildCard").then((m) => ({ default: m.NoSponsorships })),
 );
 const TryShareCard = lazy(() =>
   import("@/components/try/TryShareCard").then((m) => ({ default: m.TryShareCard })),
@@ -136,6 +141,7 @@ function TryImpact() {
   const locale = useLocale();
   // أقسام «المزيد» في لوحة الكافل تُسجَّل نسخها صراحةً قبل الرسم (sideEffects: false).
   useState(() => registerDashboardDemos(locale));
+  useState(() => registerFundDemos());
   const c = useCopy(COPY);
   const local = (id: string) => {
     const k = tryChild(id);
@@ -240,7 +246,9 @@ function TryImpact() {
           one chronological record across the kinds, with its filter above it */}
       <div id="sponsorship-cards" className="mt-6 scroll-mt-24 sm:mt-8">
         {!ready ? null : list.length === 0 ? (
-          <NoSponsorships browseTo="/try" />
+          <Suspense fallback={null}>
+            <NoSponsorships browseTo="/try" />
+          </Suspense>
         ) : (
           <MyChildrenNow
             list={list}
@@ -278,6 +286,15 @@ function TryImpact() {
             <div className="mt-6 empty:hidden">
               <ActionStrip list={list} onPay={onPay} paying={null} />
             </div>
+          </Suspense>
+        </NearView>
+      )}
+
+      {/* «أين ذهب دعمك»: a labelled sample, line by line per kind, never summed */}
+      {ready && (
+        <NearView>
+          <Suspense fallback={null}>
+            <FundTrail className="mt-8" />
           </Suspense>
         </NearView>
       )}

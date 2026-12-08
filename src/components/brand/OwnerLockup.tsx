@@ -185,7 +185,11 @@ export function InstitutionLockup({
   const sm = (variant ?? (size === "sm" ? "header" : "page")) === "header";
   return (
     <span
-      className={cn("flex items-center", sm ? "gap-2 sm:gap-3" : "gap-2.5 sm:gap-3.5", className)}
+      className={cn(
+        "flex items-center",
+        sm ? "gap-2 max-[359px]:gap-1.5 sm:gap-3" : "gap-2.5 sm:gap-3.5",
+        className,
+      )}
     >
       {/* below sm the small lockup is the owner's name as text (OwnerLine), never a plate scaled
           into a cropped glyph; from sm up the full plate, gold hairline and product mark */}
@@ -218,9 +222,10 @@ export function InstitutionLockup({
         tone={onDark ? "white" : "color"}
         className={cn(
           "w-auto shrink-0",
-          // the trial header on phones: the product mark beside the owner's name, so the sample
-          // is visibly Kahatayn's; the WAMY logo is never scaled or cropped for it
-          sm ? (kind === "sample" ? "h-6 sm:h-7" : "h-7 max-sm:hidden") : "h-7 sm:h-8",
+          // phones (real and trial headers, owner approved): the product mark (h-6) beside the
+          // owner's name, so the page is visibly Kahatayn's; the WAMY logo is never scaled or
+          // cropped for it
+          sm ? "h-6 sm:h-7" : "h-7 sm:h-8",
         )}
       />
       <span

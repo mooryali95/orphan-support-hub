@@ -5,6 +5,7 @@ import { Loader2, ShieldCheck } from "lucide-react";
 
 import { CelebrateMark } from "@/components/kit/Celebrate";
 import { PledgeReceipt } from "@/components/support/PledgeReceipt";
+import { FUND_COPY, isFundLevel } from "@/lib/fund-levels";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -364,6 +365,7 @@ function GuestThanks() {
       void load();
     });
 
+  const fc = copyOf(FUND_COPY, locale);
   const monthly = receipt?.kind === "child_monthly";
   const hint = receipt?.email_hint ?? "";
   const pending = token && (!receipt || receipt.status === "pending_payment");
@@ -457,6 +459,9 @@ function GuestThanks() {
                 ]
               : []),
             [t.place, countryName(receipt.country, locale)],
+            ...(isFundLevel(receipt.fund_level)
+              ? [[fc.levelTitle, fc.level[receipt.fund_level]] as [string, string]]
+              : []),
             [
               t.kind,
               receipt.support_kind === "sponsorship"

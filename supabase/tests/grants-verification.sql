@@ -232,6 +232,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'public_checkout_options(text)', -- طرق الدفع المنشورة لدولة الكافل (بلا أسرار ولا حساب)
     'public_sponsorship_amount(text)', -- مبلغ الكفالة الشهري الساري لدولة الطفل وإلا DEFAULT (بلا كاتب ولا سجلّ)
     'public_fx_quote(text,text)', -- أحدث سعر صرفٍ للزوج فقط لعرض المقابل بعملة بلد الكافل (بلا مصدر ولا كاتب)
+    'public_fund_offices(text)', -- مكاتب الندوة النشطة الحقيقية في دولة: المعرّف والاسم لاختيار المستوى
     'public_offices_map()', -- مكاتب الندوة على الخريطة: الاسم والدولة والمدينة والفئة ووسم التجريبي (بلا أعضاء)
     'public_ui_locales()',
     'public_verification(uuid)', -- شارة الكافل: درجةٌ من ثلاث وشهر آخر تحقّق لملفٍّ منشور (بلا حقول ولا أسباب)
@@ -771,10 +772,24 @@ DECLARE _allowed TEXT[] := ARRAY[
     'child_profile_entry_add(uuid,text,text,date)', -- فريق الدولة (رفع) أو المشرف
     'child_profile_request(uuid,text,text)', -- الكافل النشط لنفسه
     'child_profile_view(uuid)', -- الأقسام الممنوحة للمستدعي وحده
+    -- قرارات المالك على ملفّ الطفل وتطابق دولة الإدخال (20261228120000)
+    'admin_child_profile_photo_settle(uuid,boolean,text)', -- العين الثانية على الصور، مشرف aal2 غير المقترح
+    'admin_child_profile_proposals(uuid)', -- اقتراحات الصور المعلّقة، مشرف aal2
+    'admin_child_profile_renew(uuid,timestamp with time zone,text)', -- تجديد المنح، مشرف aal2
+    'admin_intake_country_exception_set(uuid,text,boolean,text)', -- استثناء دولة الإدخال، مشرف aal2 بسبب
+    'child_profile_entries_list(uuid)', -- إدخالات الملفّ لفريق الدولة (country_can read، النصّ لمن يرفع)
+    'child_profile_entry_settle(uuid,boolean,text)', -- حسم الإدخال الحرج، مشرف الدولة غير كاتبه
+    'intake_country_exception_live(uuid,text)', -- يناديه intake_country (INVOKER) بجلسة الجهة
     -- مستويات الصندوق وسجلّ التخصيص (20261228118000)
     'admin_fund_allocation_record(text,uuid,text,text,uuid,uuid,text,text,text,numeric,text,date,text)',
     'admin_fund_allocation_void(uuid,text)',
-    'my_fund_allocations()', -- صرف ما دعمه المستدعي وحده
+    'my_fund_allocations()', -- صرف ما دعمه المستدعي وحده (المعتمد وحده)
+    -- أربع أعين على التخصيص وتمرير المستوى (20261228119000): كلّها تفحص المستدعي بنفسها
+    'admin_fund_allocation_approve(uuid,text)', -- مشرفٌ غير المسجِّل، aal2
+    'admin_fund_allocations_list(text)', -- المشرف وحده، بلا طفل والمسجِّل مقنّع
+    'admin_fund_sources(text)', -- country_can read، بلا متبرّع ولا طفل
+    'set_my_pledge_fund_level(uuid,text,uuid)', -- صاحب التعهّد المعلّق وحده
+    'public_fund_offices(text)', -- مكاتب نشطة حقيقية: المعرّف والاسم
     'write_audit(text,text,uuid,jsonb)'
   ];
   _now TEXT[]; _extra TEXT; _gone TEXT;

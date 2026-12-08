@@ -64,6 +64,8 @@ function createError(code: string): string {
   if (code.includes("target_not_found")) return "الهدف المختار غير متاح الآن.";
   if (code.includes("guest_child_not_supported"))
     return "كفالة طفلٍ بعينه تحتاج حساباً الآن. يمكنك دعم هذا المكان مباشرة.";
+  if (code.includes("fund_office_mismatch"))
+    return "المكتب المختار لم يعد متاحاً. اختر مستوىً آخر.";
   return START_FAILED;
 }
 
@@ -106,7 +108,12 @@ const startInput = z
       })
       .nullable()
       .optional(),
+    /** مستوى الدعم فوق هدف «دولة»: «عامّ بتقدير الندوة» متاحٌ للضيف أيضاً (قرار المالك). */
+    fundLevel: z.enum(["country", "office", "wamy_general"]).optional(),
+    fundOffice: z.string().uuid().optional(),
   })
+  .refine((v) => !v.fundLevel || v.targetType === "country", { path: ["fundLevel"] })
+  .refine((v) => (v.fundLevel === "office") === Boolean(v.fundOffice), { path: ["fundOffice"] })
   .refine((v) => v.amount <= guestAmountCap(v.currency), {
     message: "guest_amount_cap",
     path: ["amount"],
@@ -196,6 +203,22 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
       return { ok: false, error: createError(created.error?.message ?? "") };
     }
     const guestId = created.data;
+    if (data.fundLevel && data.fundLevel !== "country") {
+      // قبل الدفع وحده: المُشغِّل يفحص المكتب ودولته، والعملة بقيت عملة طريق دولة الدافع.
+      const lvl = await (
+        db as unknown as {
+          from(t: string): {
+            update(v: object): {
+              eq(c: string, v: string): PromiseLike<{ error: unknown }>;
+            };
+          };
+        }
+      )
+        .from("guest_supports")
+        .update({ fund_level: data.fundLevel, fund_office_id: data.fundOffice ?? null })
+        .eq("id", guestId);
+      if (lvl.error) return { ok: false, error: createError("fund_office_mismatch") };
+    }
     if (display.columns.display_currency) {
       await (
         db as unknown as {
@@ -281,6 +304,8 @@ export type GuestReceipt = {
   /** ما رُدّ من الدفعة بعملتها، وحال الردّ: لا شيء، أو جزئيّ، أو كامل. */
   refunded_amount?: number;
   refund_state?: "none" | "partial" | "full";
+  /** مستوى الدعم (طفل، منطقة، دولة، مكتب، عامّ بتقدير الندوة) بالتسمية نفسها قبل الدفع. */
+  fund_level?: string | null;
 };
 
 /** الإيصال لمن يحمل الرمز وحده: المبلغ والدولة ورقم الإيصال، بلا طفلٍ ولا بريدٍ كامل. */
@@ -310,7 +335,7 @@ export const getGuestReceipt = createServerFn({ method: "POST" })
       }
     )
       .from("guest_supports")
-      .select("display_currency, display_amount, display_rate, display_as_of")
+      .select("display_currency, display_amount, display_rate, display_as_of, fund_level")
       .eq("id", data.guestId)
       .maybeSingle();
     const d = (shown.data ?? null) as {
@@ -318,6 +343,7 @@ export const getGuestReceipt = createServerFn({ method: "POST" })
       display_amount: number | string | null;
       display_rate: number | string | null;
       display_as_of: string | null;
+      fund_level?: string | null;
     } | null;
     const display =
       d?.display_currency && d.display_amount != null && d.display_rate != null && d.display_as_of
@@ -341,7 +367,12 @@ export const getGuestReceipt = createServerFn({ method: "POST" })
     }
     return {
       ok: true as const,
-      receipt: { ...receipt, display, displayLine } satisfies GuestReceipt,
+      receipt: {
+        ...receipt,
+        display,
+        displayLine,
+        fund_level: d?.fund_level ?? null,
+      } satisfies GuestReceipt,
     };
   });
 

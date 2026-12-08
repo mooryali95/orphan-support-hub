@@ -9,6 +9,7 @@ vi.mock("@tanstack/react-start", () => ({ useServerFn: () => submit }));
 vi.mock("@tanstack/react-router", () => ({ Link: "a" }));
 vi.mock("@/lib/support.functions", () => ({ createPledge: vi.fn() }));
 vi.mock("@/lib/guest-checkout.functions", () => ({ startGuestCheckout: vi.fn() }));
+vi.mock("@/lib/fund-offices.functions", () => ({ getFundOffices: vi.fn() }));
 const route = vi.hoisted(() => ({
   choice: { provider: "creem", method: "card", payerCountry: null } as {
     provider: string;
