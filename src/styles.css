@@ -458,6 +458,48 @@
   }
 }
 
+/* «أثري» درجة «الدول»: نقاط يابسةٍ رمادية دقيقة، ونقطةٌ ذهبية بحجمٍ ثابت لكلّ دولة. الفاتح «فجرٌ
+   هادئ» بذهبٍ أغمق (تباين 3:1 للعناصر غير النصية)، والداكن ذهبٌ كامل؛ الألوان القسرية بألوان النظام. */
+.athari-map {
+  background: linear-gradient(180deg, var(--muted), var(--background));
+  color: var(--muted-foreground);
+}
+.athari-land {
+  opacity: 0.35;
+}
+.athari-gold {
+  color: var(--gold-ink);
+}
+.dark .athari-map {
+  background: linear-gradient(180deg, var(--card), var(--background));
+}
+.dark .athari-land {
+  opacity: 0.22;
+}
+.dark .athari-gold {
+  color: var(--gold);
+}
+@media (prefers-color-scheme: dark) {
+  .theme-auto .athari-map {
+    background: linear-gradient(180deg, var(--card), var(--background));
+  }
+  .theme-auto .athari-land {
+    opacity: 0.22;
+  }
+  .theme-auto .athari-gold {
+    color: var(--gold);
+  }
+}
+@media (forced-colors: active) {
+  .athari-map {
+    background: Canvas;
+    color: CanvasText;
+  }
+  .athari-gold {
+    color: Highlight;
+  }
+}
+
 /* ── الخارطة: نبض الدول، ظهور المناطق بالتتابع، صعود البطاقات ── */
 @keyframes map-pulse {
   0% {
