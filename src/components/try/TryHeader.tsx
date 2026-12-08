@@ -24,7 +24,7 @@ import { listOrphanCards } from "@/lib/protection.functions";
 import { resetGifts } from "@/lib/try-demo";
 import { isSupporterPath, roleOf } from "@/lib/try-roles";
 import { resetTrialSession } from "@/lib/try-store";
-import { resetPledges } from "@/lib/try-support";
+import { resetPledges } from "@/lib/try-pledge-store";
 
 /*
  * منافذ الرأس الموحّد في الوضع التجريبي (`TrialHeaderSlots` في src/lib/trial-slots.ts):

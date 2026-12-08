@@ -1,3 +1,4 @@
+import { NearView } from "@/components/NearView";
 import { createFileRoute, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -447,9 +448,12 @@ function AdminPage() {
               <Suspense fallback={<Skeleton className="h-64 w-full" />}>
                 <FundAllocationsAdmin />
               </Suspense>
-              <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-                <FundLedgerTools />
-              </Suspense>
+              {/* the ledger import and reports sit last: their chunk loads near the viewport */}
+              <NearView className="min-h-64">
+                <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                  <FundLedgerTools />
+                </Suspense>
+              </NearView>
             </div>
           )}
 
