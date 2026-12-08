@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7651,
+ "count": 7699,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1475,6 +1475,332 @@
    "kind": "text",
    "hash": "3e4cf63ea203",
    "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundLedgerTools.allOffices": {
+   "en": "No office",
+   "ar": "بلا مكتب",
+   "kind": "text",
+   "hash": "7a8908ce5139",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.bad_amount": {
+   "en": "Invalid amount",
+   "ar": "المبلغ غير صالح",
+   "kind": "text",
+   "hash": "e18b11f8b33c",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.bad_date": {
+   "en": "Invalid date",
+   "ar": "التاريخ غير صالح",
+   "kind": "text",
+   "hash": "6d68ccf3f7b5",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.bad_header": {
+   "en": "The header has an unknown column or misses one",
+   "ar": "رأس الملفّ يحمل عموداً غير معروف أو ينقصه عمود",
+   "kind": "text",
+   "hash": "a142e7ebe127",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.bad_method": {
+   "en": "Unknown method",
+   "ar": "الطريقة غير معروفة",
+   "kind": "text",
+   "hash": "a11ef8bbefd9",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.bad_ref": {
+   "en": "Invalid reference",
+   "ar": "المرجع غير صالح",
+   "kind": "text",
+   "hash": "34153cb0316e",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.bad_row": {
+   "en": "More cells than columns",
+   "ar": "عدد الخلايا أكثر من الأعمدة",
+   "kind": "text",
+   "hash": "2d36779c1deb",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.bad_text": {
+   "en": "Invalid place or description",
+   "ar": "المكان أو الوصف غير صالح",
+   "kind": "text",
+   "hash": "23cea0f2ae43",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.created": {
+   "en": "Created",
+   "ar": "أُنشئ",
+   "kind": "text",
+   "hash": "29d720fefaf7",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.currency_mismatch": {
+   "en": "Not the source's currency",
+   "ar": "العملة غير عملة المصدر",
+   "kind": "text",
+   "hash": "678553711104",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.duplicate": {
+   "en": "Duplicate",
+   "ar": "مكرّر",
+   "kind": "text",
+   "hash": "bd4447c5411d",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.empty": {
+   "en": "The file is empty",
+   "ar": "الملفّ فارغ",
+   "kind": "text",
+   "hash": "172e08e7c6b5",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.mfa_required": {
+   "en": "This action needs two-factor verification.",
+   "ar": "يلزم التحقّق بعاملين لهذا الإجراء.",
+   "kind": "text",
+   "hash": "be4acbd53703",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.not_authorised": {
+   "en": "You don't have permission for this action.",
+   "ar": "ليست لديك صلاحية هذا الإجراء.",
+   "kind": "text",
+   "hash": "be508fad50a8",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.not_found": {
+   "en": "No report is available to you here.",
+   "ar": "لا تقرير متاحاً لك هنا.",
+   "kind": "text",
+   "hash": "7607d6f74c6c",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.out_of_scope": {
+   "en": "Outside the source's scope",
+   "ar": "خارج نطاق المصدر",
+   "kind": "text",
+   "hash": "801c2a9b625b",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.over_allocated": {
+   "en": "Exceeds what the source has left",
+   "ar": "يتجاوز المتاح من المصدر",
+   "kind": "text",
+   "hash": "60f4ff46541f",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.source_ambiguous": {
+   "en": "The reference matches more than one source; use the full id",
+   "ar": "المرجع يطابق أكثر من مصدر؛ استعمل المعرّف كاملاً",
+   "kind": "text",
+   "hash": "2b91c8745843",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.source_not_live": {
+   "en": "The source is unpaid, cancelled or refunded",
+   "ar": "المصدر لم يُدفع أو أُلغي أو رُدّ",
+   "kind": "text",
+   "hash": "b4c270343b89",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.source_unknown": {
+   "en": "No source with this reference",
+   "ar": "لا مصدر بهذا المرجع",
+   "kind": "text",
+   "hash": "351e796dba9a",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.too_large": {
+   "en": "The file is too large",
+   "ar": "الملفّ أكبر من المسموح",
+   "kind": "text",
+   "hash": "eae03e29c5cf",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.too_many_rows": {
+   "en": "More than 500 rows",
+   "ar": "أكثر من 500 صفّ",
+   "kind": "text",
+   "hash": "7d6006d57ddd",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.cols.0": {
+   "en": "Country",
+   "ar": "الدولة",
+   "kind": "text",
+   "hash": "6660428bf8fb",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.cols.1": {
+   "en": "Office",
+   "ar": "المكتب",
+   "kind": "text",
+   "hash": "763556384043",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.cols.2": {
+   "en": "Received",
+   "ar": "المستلَم",
+   "kind": "text",
+   "hash": "2a13e568045b",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.cols.3": {
+   "en": "Approved",
+   "ar": "المعتمد",
+   "kind": "text",
+   "hash": "29609e1104e9",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.cols.4": {
+   "en": "Drafts",
+   "ar": "مسوّدات",
+   "kind": "text",
+   "hash": "2b60de87f35f",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.cols.5": {
+   "en": "Operating costs",
+   "ar": "تكاليف التشغيل",
+   "kind": "text",
+   "hash": "533440e2ebbb",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.commit": {
+   "en": "Create drafts",
+   "ar": "أنشئ المسوّدات",
+   "kind": "text",
+   "hash": "65e09f9d2aea",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.country": {
+   "en": "Country code",
+   "ar": "رمز الدولة",
+   "kind": "text",
+   "hash": "cd00a5a73aa0",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.created": {
+   "en": "{0} drafts created.",
+   "ar": "أُنشئت {0} مسوّدة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "d3f9843ecfb4",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.export": {
+   "en": "Export CSV",
+   "ar": "صدّر CSV",
+   "kind": "text",
+   "hash": "2a274ad28821",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.file": {
+   "en": "Statement file",
+   "ar": "ملفّ الكشف",
+   "kind": "text",
+   "hash": "972407bc5a50",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.generic": {
+   "en": "The action failed.",
+   "ar": "تعذّر الإجراء.",
+   "kind": "text",
+   "hash": "71460a0fc8a7",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.hidden": {
+   "en": "Hidden",
+   "ar": "مخفيّ",
+   "kind": "text",
+   "hash": "e8df80c44685",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.importLead": {
+   "en": "A CSV file with these columns only: {0}. The reference is a guest receipt number (G-…) or the source reference shown in the sources list. Drafts are created for another admin to approve, under the same rules: a paid source, its scope, its currency and no overrun.",
+   "ar": "ملفّ CSV بهذه الأعمدة وحدها: {0}. المرجع رقم إيصال الضيف (G-…) أو مرجع المصدر كما في قائمة المصادر. تُنشأ مسوّداتٌ يعتمدها مشرفٌ آخر، بالقواعد نفسها: مصدرٌ مدفوع، ونطاقه، وعملته، ولا تجاوز.",
+   "kind": "template",
+   "params": 1,
+   "hash": "284d2407da2c",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.importTitle": {
+   "en": "Import from an office statement",
+   "ar": "استيراد من كشف المكتب",
+   "kind": "text",
+   "hash": "010555ddccc9",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.none": {
+   "en": "Nothing here.",
+   "ar": "لا شيء هنا.",
+   "kind": "text",
+   "hash": "103565cc6dba",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.okRow": {
+   "en": "Valid",
+   "ar": "صالح",
+   "kind": "text",
+   "hash": "f531bfbb0dd1",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.preview": {
+   "en": "Preview",
+   "ar": "عاين",
+   "kind": "text",
+   "hash": "3be8e71d4c68",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.previewed": {
+   "en": "{0} of {1} rows are valid.",
+   "ar": "{0} من {1} صفّاً صالح.",
+   "kind": "template",
+   "params": 2,
+   "hash": "a4b32cee7a58",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.replay": {
+   "en": "This file was imported before; nothing new was created.",
+   "ar": "هذا الملفّ استُورد من قبل؛ لم يُنشأ شيء جديد.",
+   "kind": "text",
+   "hash": "e6fe0f3bb7b2",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.reportLead": {
+   "en": "Per country, office and currency: received, approved, drafts and operating costs. Each currency on its own, never converted or summed. Small cells are hidden for country teams.",
+   "ar": "لكلّ دولةٍ ومكتبٍ وعملة: المستلَم، والمعتمد، والمسوّدات، وتكاليف التشغيل. كلّ عملةٍ على حدة، بلا تحويلٍ ولا جمع. الخلايا الصغيرة مخفيّة لفريق الدولة.",
+   "kind": "text",
+   "hash": "a518292cce8d",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.reportTitle": {
+   "en": "Allocation report",
+   "ar": "تقرير التخصيص",
+   "kind": "text",
+   "hash": "25dbd3643747",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.row": {
+   "en": "Row {0}",
+   "ar": "الصفّ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "5ea02851ab67",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.show": {
+   "en": "Show",
+   "ar": "اعرض",
+   "kind": "text",
+   "hash": "3c9aafce15df",
+   "file": "src/components/admin/FundLedgerTools.tsx"
   },
   "components/admin/GoLiveReadiness.badgeLive": {
    "en": "Live",
@@ -43059,6 +43385,20 @@
    "ar": "لم تُحذف المسودّة. أعد المحاولة.",
    "kind": "text",
    "hash": "9ec13d55fc7c",
+   "file": "src/routes/_authenticated/country-data.tsx"
+  },
+  "routes/country-data.funds": {
+   "en": "Support allocations",
+   "ar": "تخصيص الدعم",
+   "kind": "text",
+   "hash": "5097f8f4f9d7",
+   "file": "src/routes/_authenticated/country-data.tsx"
+  },
+  "routes/country-data.fundsNote": {
+   "en": "Import an office statement as drafts for another admin to approve, and read your country's allocation report per office and currency.",
+   "ar": "استورد كشف المكتب مسوّداتٍ يعتمدها مشرفٌ آخر، واقرأ تقرير التخصيص لدولتك لكلّ مكتبٍ وعملة.",
+   "kind": "text",
+   "hash": "54c5f3405a93",
    "file": "src/routes/_authenticated/country-data.tsx"
   },
   "routes/country-data.lead": {

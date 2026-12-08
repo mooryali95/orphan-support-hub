@@ -69,6 +69,7 @@ const PendingDeliveries = lazy(() => import("@/components/admin/PendingDeliverie
 const OwnerWeeklySummary = lazy(() => import("@/components/admin/OwnerWeeklySummary"));
 const GuestAdminViews = lazy(() => import("@/components/admin/guest-views/GuestAdminViews"));
 const FundAllocationsAdmin = lazy(() => import("@/components/admin/FundAllocationsAdmin"));
+const FundLedgerTools = lazy(() => import("@/components/admin/FundLedgerTools"));
 const PaymentRoutingAdmin = lazy(() => import("@/components/admin/payments/PaymentRoutingAdmin"));
 // تقارير المكاتب في قطعتها: تُحمَّل حين يُفتح لسان المكاتب.
 const ContactCenter = lazy(() => import("@/components/admin/contact-center/ContactCenter"));
@@ -445,6 +446,9 @@ function AdminPage() {
               </Suspense>
               <Suspense fallback={<Skeleton className="h-64 w-full" />}>
                 <FundAllocationsAdmin />
+              </Suspense>
+              <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                <FundLedgerTools />
               </Suspense>
             </div>
           )}

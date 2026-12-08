@@ -2,6 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  IMPORT_MAX_BYTES,
+  parseImportCsv,
+  reportToCsv,
+  type ParseError,
+  type ReportRow,
+} from "@/lib/fund-import";
 import { FUND_METHODS, parseAllocations, type FundAllocation } from "@/lib/fund-levels";
 import { callRpc, type RpcResult } from "@/lib/rpc-call";
 import { approvalNeedsAal2 } from "@/lib/session-aal";
@@ -125,3 +132,84 @@ export const voidFundAllocation = createServerFn({ method: "POST" })
         _reason: data.reason,
       }),
   );
+
+// ── الاستيراد من كشوف المكاتب والتقرير (20261228121000) ─────────────────
+export type ImportRowResult = {
+  row: number;
+  code: string;
+  id: string | null;
+  available?: number | null;
+};
+export type ImportOutcome = {
+  batch: string | null;
+  dry: boolean;
+  replay: boolean;
+  created: number;
+  /** أخطاء الفحص في الخادم قبل القاعدة، بأرقام صفوف الملفّ. */
+  parseErrors: ParseError[];
+  /** نتائج القاعدة بأرقام صفوف الملفّ. */
+  rows: ImportRowResult[];
+};
+
+/** يفحص الكشف في الخادم ثم يمرّره للقاعدة: معاينةً (`dry`) أو مسوّداتٍ. */
+export const importFundAllocations = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) =>
+    z.object({ country, csv: z.string().max(IMPORT_MAX_BYTES), dry: z.boolean() }).parse(input),
+  )
+  .handler(async ({ data, context }): Promise<RpcResult<ImportOutcome>> => {
+    const parsed = parseImportCsv(data.csv);
+    if (!parsed.ok) return { ok: false, missing: false, error: parsed.code };
+    const bad = new Set(parsed.errors.map((e) => e.row));
+    const fileRow: number[] = [];
+    for (let n = 1; n <= parsed.rows.length + parsed.errors.length; n++)
+      if (!bad.has(n)) fileRow.push(n);
+    const base = { dry: data.dry, parseErrors: parsed.errors };
+    if (parsed.rows.length === 0)
+      return { ok: true, data: { ...base, batch: null, replay: false, created: 0, rows: [] } };
+    const res = await callRpc<{
+      batch: string;
+      replay: boolean;
+      created: number;
+      rows: ImportRowResult[];
+    }>(context.supabase, "admin_fund_allocation_import", {
+      _country: data.country,
+      _rows: parsed.rows,
+      _dry: data.dry,
+    });
+    if (!res.ok) return res;
+    return {
+      ok: true,
+      data: {
+        ...base,
+        batch: res.data.batch,
+        replay: res.data.replay,
+        created: res.data.created,
+        rows: res.data.rows.map((r) => ({ ...r, row: fileRow[r.row - 1] ?? r.row })),
+      },
+    };
+  });
+
+const reportScope = z.object({ country: country.nullable() });
+
+export const getFundReport = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => reportScope.parse(input))
+  .handler(({ data, context }) =>
+    callRpc<{ items: ReportRow[] }>(context.supabase, "fund_allocation_report", {
+      _country: data.country,
+    }),
+  );
+
+/** التصدير للمشرف وحده (aal2)، ويُسجَّل في القاعدة قبل أن يُعاد. */
+export const exportFundReport = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => reportScope.parse(input))
+  .handler(async ({ data, context }): Promise<RpcResult<string>> => {
+    const res = await callRpc<{ items: ReportRow[] }>(
+      context.supabase,
+      "admin_fund_allocation_report_export",
+      { _country: data.country },
+    );
+    return res.ok ? { ok: true, data: reportToCsv(res.data.items) } : res;
+  });
