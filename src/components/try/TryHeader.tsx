@@ -118,13 +118,11 @@ export function TryModePill() {
       <PopoverTrigger
         data-trial-pill
         aria-label={c.pillLabel}
-        className="inline-flex min-h-11 max-w-[6.5rem] min-w-0 shrink items-center truncate sm:max-w-none sm:shrink-0 gap-1.5 rounded-full border-[1.5px] border-bridge bg-bridge/10 px-2.5 text-xs font-bold text-bridge-ink hover:bg-bridge/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex min-h-11 max-w-[6.5rem] min-w-0 shrink items-center truncate sm:max-w-none sm:shrink-0 gap-1.5 max-sm:size-11 max-sm:shrink-0 max-sm:justify-center max-sm:px-0 rounded-full border-[1.5px] border-bridge bg-bridge/10 px-2.5 text-xs font-bold text-bridge-ink hover:bg-bridge/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <span
-          aria-hidden="true"
-          className="hidden size-1.5 shrink-0 rotate-45 bg-bridge sm:block"
-        />
-        <span aria-hidden="true" className="truncate">
+        <span aria-hidden="true" className="size-2 shrink-0 rotate-45 bg-bridge sm:size-1.5" />
+        {/* below sm the pill is its mark alone (the header must fit 320px); its name stays the aria-label */}
+        <span aria-hidden="true" className="truncate max-sm:hidden">
           {c.pill}
         </span>
       </PopoverTrigger>
@@ -203,7 +201,7 @@ export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
       {inRow ? (
         <>
           <span className="max-[419px]:hidden">{text}</span>
-          <span aria-hidden="true" className="min-[420px]:hidden">
+          <span aria-hidden="true" className="max-[359px]:hidden min-[420px]:hidden">
             {registered ? c.continueShort : c.startShort}
           </span>
         </>
@@ -212,14 +210,18 @@ export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
       )}
       {/* below 420px the arrow would push the word under the menu button: the word alone */}
       <ArrowLeft
-        className={inRow ? "ltr:-scale-x-100 max-[419px]:hidden" : "ltr:-scale-x-100"}
+        className={
+          inRow
+            ? "ltr:-scale-x-100 min-[360px]:max-[419px]:hidden" // under 360px: the arrow alone
+            : "ltr:-scale-x-100"
+        }
         aria-hidden="true"
       />
     </>
   );
   // في شريط الهاتف الواحد (٤٤ بكسل) الزرّ بارتفاعه كاملاً: هدف الفعل الأساسي ٤٤ بكسل
   const cls = inRow
-    ? "h-11 shrink-0 px-3 text-xs min-w-11 whitespace-nowrap max-[419px]:px-3.5 sm:hidden"
+    ? "h-11 shrink-0 px-3 text-xs min-w-11 whitespace-nowrap max-[419px]:px-3.5 max-[359px]:w-11 max-[359px]:px-0 sm:hidden"
     : "hidden min-h-11 whitespace-nowrap sm:inline-flex";
   return registered ? (
     <Button asChild size={inRow ? "sm" : "default"} className={cls}>

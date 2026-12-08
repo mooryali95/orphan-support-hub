@@ -189,7 +189,18 @@ export function InstitutionLockup({
     >
       {/* below sm the small lockup is the owner's name as text (OwnerLine), never a plate scaled
           into a cropped glyph; from sm up the full plate, gold hairline and product mark */}
-      {sm && <OwnerLine compact onDark={onDark} className="sm:hidden" />}
+      {sm && (
+        <OwnerLine
+          compact
+          onDark={onDark}
+          // the trial bar also holds the mark, the pill and its one button: on narrow phones the
+          // owner line takes two lines inside the 44px bar instead of pushing the button out
+          className={cn(
+            "sm:hidden",
+            kind === "sample" && "max-[419px]:max-w-24 max-[419px]:whitespace-normal",
+          )}
+        />
+      )}
       <OwnerLogoPlate
         variant="header"
         className={cn("shrink-0", sm && "max-sm:hidden")}
@@ -205,7 +216,12 @@ export function InstitutionLockup({
       <KahataynMark
         compact
         tone={onDark ? "white" : "color"}
-        className={cn("w-auto shrink-0", sm ? "h-7 max-sm:hidden" : "h-7 sm:h-8")}
+        className={cn(
+          "w-auto shrink-0",
+          // the trial header on phones: the product mark beside the owner's name, so the sample
+          // is visibly Kahatayn's; the WAMY logo is never scaled or cropped for it
+          sm ? (kind === "sample" ? "h-6 sm:h-7" : "h-7 max-sm:hidden") : "h-7 sm:h-8",
+        )}
       />
       <span
         className={cn(

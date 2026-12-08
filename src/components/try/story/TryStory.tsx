@@ -27,12 +27,6 @@ import {
 } from "react";
 
 import { Busy } from "@/components/admin/data/shared";
-import { Alerts } from "@/components/admin/data/sources/Alerts";
-import { Conflicts } from "@/components/admin/data/sources/ConflictsInbox";
-import { LinkQueue } from "@/components/admin/data/sources/LinkQueue";
-import { ReportForm } from "@/components/impact/ReportForm";
-import { VerificationBadge } from "@/components/orphans/VerificationBadge";
-import { ChildTimeline } from "@/components/sponsorship/ChildTimeline";
 import { Button } from "@/components/ui/button";
 import { useDemo } from "@/lib/demo-mode";
 import { formatMoney } from "@/lib/format";
@@ -68,6 +62,29 @@ import { cn } from "@/lib/utils";
 
 // مركز الثقة نفسه، يُحمَّل حين تبلغه القصّة.
 const TrustCenter = lazy(() => import("@/components/admin/trust/TrustCenter"));
+// each stage's panels load when the story reaches it (page budget, PERF-TRY)
+const Alerts = lazy(() =>
+  import("@/components/admin/data/sources/Alerts").then((m) => ({ default: m.Alerts })),
+);
+const Conflicts = lazy(() =>
+  import("@/components/admin/data/sources/ConflictsInbox").then((m) => ({
+    default: m.Conflicts,
+  })),
+);
+const LinkQueue = lazy(() =>
+  import("@/components/admin/data/sources/LinkQueue").then((m) => ({ default: m.LinkQueue })),
+);
+const ReportForm = lazy(() =>
+  import("@/components/impact/ReportForm").then((m) => ({ default: m.ReportForm })),
+);
+const VerificationBadge = lazy(() =>
+  import("@/components/orphans/VerificationBadge").then((m) => ({
+    default: m.VerificationBadge,
+  })),
+);
+const ChildTimeline = lazy(() =>
+  import("@/components/sponsorship/ChildTimeline").then((m) => ({ default: m.ChildTimeline })),
+);
 
 type Who = "wamy" | "platform" | "supervisor" | "sponsor" | "office" | "admin";
 const WHO: Who[] = ["wamy", "platform", "supervisor", "sponsor", "office", "sponsor", "admin"];
@@ -580,6 +597,14 @@ function Stepper({
 
 /** الشاشة الحقيقية للخطوة، بصلاحية صاحبها، على ملفّ القصّة وحده. */
 function Stage({ step }: { step: number }) {
+  return (
+    <Suspense fallback={<Busy />}>
+      <StageBody step={step} />
+    </Suspense>
+  );
+}
+
+function StageBody({ step }: { step: number }) {
   switch (step) {
     case 1:
       return <WamyStage />;

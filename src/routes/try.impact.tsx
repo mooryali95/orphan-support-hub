@@ -1,21 +1,17 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Info } from "lucide-react";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useNow } from "@/hooks/useHydrated";
 
-import { PaymentLookup } from "@/components/sponsorship/PaymentLookup";
 import { ImpactStatement } from "@/components/impact/ImpactStatement";
 import { NextStepBar } from "@/components/impact/NextStepBar";
+import { NearView } from "@/components/NearView";
 import { MyChildrenNow } from "@/components/impact/MyChildrenNow";
-import { ActionStrip } from "@/components/sponsorship/ActionStrip";
 import { NoSponsorships } from "@/components/sponsorship/ChildCard";
-import { CelebrateOverlay } from "@/components/kit/Celebrate";
 import { TrySupportCards } from "@/components/try/TryImpactKinds";
 import { TryGiftFollowUp } from "@/components/try/TryGiftFollowUp";
-import { TryJourneyAhead } from "@/components/try/TryJourneyAhead";
 import { TryRealInvite, TryVirtualNote } from "@/components/try/TryRealInvite";
-import { TryShareCard } from "@/components/try/TryShareCard";
 import { Button } from "@/components/ui/button";
 import { pageTitle } from "@/config/brand";
 import type { GivingTrack } from "@/config/giving-tracks";
@@ -48,6 +44,24 @@ import {
  * validation runs in the entry bundle, and must not pull the giving copy into it.
  */
 const KINDS: readonly GivingTrack[] = ["monthly", "qualification", "in_kind"];
+
+// what opens later (a celebration, a tool's panel) or sits below the cards loads when it is needed
+// (page budget, PERF-TRY)
+const CelebrateOverlay = lazy(() =>
+  import("@/components/kit/Celebrate").then((m) => ({ default: m.CelebrateOverlay })),
+);
+const ActionStrip = lazy(() =>
+  import("@/components/sponsorship/ActionStrip").then((m) => ({ default: m.ActionStrip })),
+);
+const PaymentLookup = lazy(() =>
+  import("@/components/sponsorship/PaymentLookup").then((m) => ({ default: m.PaymentLookup })),
+);
+const TryJourneyAhead = lazy(() =>
+  import("@/components/try/TryJourneyAhead").then((m) => ({ default: m.TryJourneyAhead })),
+);
+const TryShareCard = lazy(() =>
+  import("@/components/try/TryShareCard").then((m) => ({ default: m.TryShareCard })),
+);
 
 export const Route = createFileRoute("/try/impact")({
   validateSearch: (raw: Record<string, unknown>): { done?: string; kind?: GivingTrack } => ({
@@ -179,23 +193,25 @@ function TryImpact() {
   return (
     <>
       {doneChild && (
-        <CelebrateOverlay
-          grand
-          title={c.celebrateTitle(doneChild.name)}
-          text={
-            <>
-              {doneGift?.dedication && (
-                <span className="mb-2 block font-bold text-bridge-ink">
-                  {c.celebrateDedication(doneGift.dedication)}
-                </span>
-              )}
-              {c.celebrateText}
-              <TryVirtualNote className="mt-3 block text-small text-muted-foreground" />
-            </>
-          }
-          action={c.see}
-          onClose={() => void navigate({ to: "/try/impact", search: {}, replace: true })}
-        />
+        <Suspense fallback={null}>
+          <CelebrateOverlay
+            grand
+            title={c.celebrateTitle(doneChild.name)}
+            text={
+              <>
+                {doneGift?.dedication && (
+                  <span className="mb-2 block font-bold text-bridge-ink">
+                    {c.celebrateDedication(doneGift.dedication)}
+                  </span>
+                )}
+                {c.celebrateText}
+                <TryVirtualNote className="mt-3 block text-small text-muted-foreground" />
+              </>
+            }
+            action={c.see}
+            onClose={() => void navigate({ to: "/try/impact", search: {}, replace: true })}
+          />
+        </Suspense>
       )}
       {/* trust first: the statement letterhead with its one sample note, then the figures */}
       <ImpactStatement
@@ -257,9 +273,13 @@ function TryImpact() {
       </div>
 
       {ready && (
-        <div className="mt-6 empty:hidden">
-          <ActionStrip list={list} onPay={onPay} paying={null} />
-        </div>
+        <NearView>
+          <Suspense fallback={null}>
+            <div className="mt-6 empty:hidden">
+              <ActionStrip list={list} onPay={onPay} paying={null} />
+            </div>
+          </Suspense>
+        </NearView>
       )}
 
       {/* one closing bar: the door to the real journey, and the former «المزيد» as links on it */}
@@ -272,27 +292,39 @@ function TryImpact() {
                   id: "ahead",
                   label: c.fold.ahead,
                   panel: (
-                    <TryJourneyAhead
-                      gifts={gifts}
-                      impact={impact}
-                      rows={rows}
-                      ahead={ahead}
-                      onAhead={setAhead}
-                    />
+                    <Suspense fallback={null}>
+                      <TryJourneyAhead
+                        gifts={gifts}
+                        impact={impact}
+                        rows={rows}
+                        ahead={ahead}
+                        onAhead={setAhead}
+                      />
+                    </Suspense>
                   ),
                 },
                 {
                   id: "share",
                   label: c.fold.share,
                   panel: (
-                    <TryShareCard
-                      {...(gifts[0]?.dedication ? { dedication: gifts[0].dedication } : {})}
-                    />
+                    <Suspense fallback={null}>
+                      <TryShareCard
+                        {...(gifts[0]?.dedication ? { dedication: gifts[0].dedication } : {})}
+                      />
+                    </Suspense>
                   ),
                 },
               ]
             : []),
-          { id: "lookup", label: c.fold.lookup, panel: <PaymentLookup /> },
+          {
+            id: "lookup",
+            label: c.fold.lookup,
+            panel: (
+              <Suspense fallback={null}>
+                <PaymentLookup />
+              </Suspense>
+            ),
+          },
         ]}
       >
         <TryRealInvite />

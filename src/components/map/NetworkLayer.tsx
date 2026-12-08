@@ -14,6 +14,7 @@ import {
   WAMY_COUNTRIES,
   WAMY_META,
 } from "@/data/wamy-network";
+import { countryName } from "@/lib/countries";
 import { formatCount } from "@/lib/format";
 import { copyOf, type Locale, useLocale } from "@/lib/locale";
 import {
@@ -31,7 +32,7 @@ import { cn } from "@/lib/utils";
 import { onePerCountry } from "./marker-shapes";
 import type { NetworkLayer } from "./layers";
 import { KIND_ORDER, type NetworkKind } from "./network-layer";
-import { NETWORK_COPY, nameOf, useNetworkCopy } from "./network-copy";
+import { NETWORK_COPY, useNetworkCopy } from "./network-copy";
 
 type Box = [number, number, number, number];
 type Shape = { c: string; n: string; d: string; b: Box; p: [number, number] };
@@ -39,6 +40,20 @@ type Shape = { c: string; n: string; d: string; b: Box; p: [number, number] };
 const COPY = NETWORK_COPY;
 
 /* ── الرسم على الخريطة ─────────────────────────────────────────────── */
+
+/**
+ * أسماءٌ تختلف فيها بيانات ICU بين الخادم (Node) والمتصفّح فتُفسد الإماهة —
+ * تُثبَّت هنا بالإنجليزية (Node: «Palestinian Territories»، Chromium: «Palestine»).
+ */
+const EN_FIXED: Record<string, string> = { PS: "Palestine" };
+
+/** اسم الدولة بلغة الواجهة: العربية من البحث، وغيرها من Intl. */
+export const nameOf = (code: string, locale: Locale) =>
+  locale === "ar"
+    ? (NETWORK_BY_CODE.get(code)?.nameAr ?? countryName(code, "ar"))
+    : locale === "en" && EN_FIXED[code]
+      ? EN_FIXED[code]
+      : countryName(code, locale);
 
 /**
  * نقشٌ مخطَّط لدول الأولوية — لا يعتمد على اللون وحده (عمى الألوان).

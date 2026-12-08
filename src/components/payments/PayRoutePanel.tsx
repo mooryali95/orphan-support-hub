@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { brandFor } from "@/config/brand";
 import { countryName } from "@/lib/countries";
 import { useDataFn, useDataKey } from "@/lib/data-port";
+import { useDemo } from "@/lib/demo-mode";
 import { formatMoney } from "@/lib/format";
 import { displayFor, rateDay, shownQuoteOf, type ShownQuote } from "@/lib/fx-display";
 import { getFxQuote } from "@/lib/fx.functions";
@@ -98,6 +99,10 @@ export function PayRoutePanel({
 }) {
   const t = useCopy(COPY);
   const locale = useLocale();
+  // a trial session charges nothing, so the pay line never shows there, whichever sheet holds the
+  // panel (the trial sheet, or the real /support sheet inside a demo session): owner decision
+  const demo = useDemo();
+  const payLine = ownerLine && !demo;
   const fetchOptions = useDataFn("payments.options", getCheckoutOptions);
   const [explicit, setExplicit] = useState<string | null>(null);
   const [stored, setStored] = useState<string | null>(null);
@@ -283,7 +288,7 @@ export function PayRoutePanel({
         </p>
       )}
       {/* where the sponsorship goes: ownership only; the trial charges nothing, so it passes false */}
-      {ownerLine && (
+      {payLine && (
         <p className="text-small text-foreground text-pretty" data-owner-pay-line>
           {brandFor(locale).ownerPayLine}
         </p>

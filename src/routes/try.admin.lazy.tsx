@@ -1,18 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, type ComponentProps } from "react";
 import { ArrowLeft } from "lucide-react";
 
 import { AdminNav } from "@/components/admin/AdminNav";
 import type { Job } from "@/components/admin/nav";
 import { PanelSkeleton } from "@/components/admin/PanelState";
-import {
-  TRY_SETTINGS_COPY,
-  TryAdminSettings,
-  type SettingsKey,
-} from "@/components/try/TryAdminSettings";
-import { RecordsConsole } from "@/components/admin/console/RecordsConsole";
-import { CycleAdminTask } from "@/components/try/TryCycleTasks";
+import { TRY_SETTINGS_COPY, type SettingsKey } from "@/components/try/TryAdminSettings.copy";
 import { TryRoleHeader } from "@/components/try/TryRoleHeader";
 import {
   TryAdminDecisions,
@@ -24,12 +18,33 @@ import {
 import type { Tab as WorkTab } from "@/components/admin/data/sources/shared";
 import type { RecordKind } from "@/lib/admin-console.functions";
 import { defineCopy, useCopy } from "@/lib/locale";
-import { ADMIN_FNS } from "@/components/admin/overview/admin-fns";
 import type { OverviewActions } from "@/components/admin/overview/parts";
 import type { AdminTab } from "@/lib/admin-overview";
 
 // النظرة الشاملة نفسها التي تفتحها الإدارة، على العيّنة: لا شاشةٌ مقلَّدة.
-const ManagementOverview = lazy(() => import("@/components/admin/overview/ManagementOverview"));
+// with its server functions (ADMIN_FNS): only the home tab needs them (page budget, PERF-TRY)
+const ManagementOverview = lazy(() =>
+  Promise.all([
+    import("@/components/admin/overview/ManagementOverview"),
+    import("@/components/admin/overview/admin-fns"),
+  ]).then(([m, f]) => ({
+    default: (p: Omit<ComponentProps<typeof m.default>, "fns">) => (
+      <m.default {...(p as ComponentProps<typeof m.default>)} fns={f.ADMIN_FNS} />
+    ),
+  })),
+);
+// every other tab loads when it opens, so «اليوم» carries only its own queue
+const CycleAdminTask = lazy(() =>
+  import("@/components/try/TryCycleTasks").then((m) => ({ default: m.CycleAdminTask })),
+);
+const TryAdminSettings = lazy(() =>
+  import("@/components/try/TryAdminSettings").then((m) => ({ default: m.TryAdminSettings })),
+);
+const RecordsConsole = lazy(() =>
+  import("@/components/admin/console/RecordsConsole").then((m) => ({
+    default: m.RecordsConsole,
+  })),
+);
 
 /** ما يقابل لسان النظرة الشاملة من جداول العرض؛ وما لا مقابل له يبقى في النظرة. */
 const TAB_TO_RECORDS: Partial<Record<AdminTab, RecordKind>> = {
@@ -239,7 +254,9 @@ function TryAdmin() {
           {tab === "home" ? (
             <>
               <div className="mb-6">
-                <CycleAdminTask />
+                <Suspense fallback={null}>
+                  <CycleAdminTask />
+                </Suspense>
               </div>
               <Suspense fallback={<PanelSkeleton shape="cards" count={4} />}>
                 <ManagementOverview
@@ -247,7 +264,6 @@ function TryAdmin() {
                   embedded
                   noSampleBanner
                   period={undefined}
-                  fns={ADMIN_FNS}
                   actions={
                     {
                       open: (t: AdminTab) => {
@@ -317,7 +333,9 @@ function TryAdmin() {
               setTab={setWorkTab}
             />
           ) : isSettings(tab) ? (
-            <TryAdminSettings tab={tab} />
+            <Suspense fallback={<PanelSkeleton shape="cards" count={4} />}>
+              <TryAdminSettings tab={tab} />
+            </Suspense>
           ) : tab === "decisions" ? (
             <TryAdminDecisions />
           ) : tab === "trust" ? (
@@ -331,7 +349,9 @@ function TryAdmin() {
           ) : (
             <>
               <h2 className="text-2xl font-bold">{LABELS[tab]}</h2>
-              <RecordsConsole key={tab} kind={tab} sample visitor />
+              <Suspense fallback={<PanelSkeleton shape="cards" count={4} />}>
+                <RecordsConsole key={tab} kind={tab} sample visitor />
+              </Suspense>
             </>
           )}
         </div>
