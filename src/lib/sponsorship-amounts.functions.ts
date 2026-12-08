@@ -30,22 +30,22 @@ export const getAmountOverview = createServerFn({ method: "GET" })
     callRpc<AmountOverview>(context.supabase, "admin_sponsorship_amount_overview"),
   );
 
-const scope = z
+const scope = /* @__PURE__ */ z
   .string()
   .trim()
   .regex(/^(DEFAULT|[A-Z]{2})$/);
-const currency = z
+const currency = /* @__PURE__ */ z
   .string()
   .trim()
   .regex(/^[A-Z]{3}$/);
-const amount = z.number().int().min(5).max(100000);
-const date = z
+const amount = /* @__PURE__ */ z.number().int().min(5).max(100000);
+const date = /* @__PURE__ */ z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
   .nullable();
-const note = z.string().trim().max(500).nullable();
-const reason = z.string().trim().min(3).max(500);
-const mode = z.enum(["minimum", "fixed"]).default("minimum");
+const note = /* @__PURE__ */ z.string().trim().max(500).nullable();
+const reason = /* @__PURE__ */ z.string().trim().min(3).max(500);
+const mode = /* @__PURE__ */ z.enum(["minimum", "fixed"]).default("minimum");
 
 export const draftAmount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

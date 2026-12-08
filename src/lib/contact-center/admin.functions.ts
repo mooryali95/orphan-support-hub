@@ -30,7 +30,7 @@ async function rpc<T>(
   return r.ok ? { ok: true, data: r.data } : { ok: false, error: errorCode(r.error) };
 }
 
-const uuid = z.string().uuid();
+const uuid = /* @__PURE__ */ z.string().uuid();
 
 export const searchContacts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

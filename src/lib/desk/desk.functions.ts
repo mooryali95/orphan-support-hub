@@ -10,9 +10,9 @@ import { callRpc } from "@/lib/rpc-call";
  * تفحص `country_can(_country, 'import')` قبل أي قراءة. ورقم الهوية لا يُقبل هنا أصلاً.
  */
 
-const code2 = z.string().regex(/^[A-Z]{2}$/);
-const text80 = z.string().max(80);
-export const deskDraftEntry = z
+const code2 = /* @__PURE__ */ z.string().regex(/^[A-Z]{2}$/);
+const text80 = /* @__PURE__ */ z.string().max(80);
+export const deskDraftEntry = /* @__PURE__ */ z
   .object({
     displayName: text80.optional(),
     gender: text80.optional(),

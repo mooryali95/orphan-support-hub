@@ -10,7 +10,7 @@ import { callRpc } from "@/lib/rpc-call";
  * الطبقة تنقل ولا تحرس: كلّ دالّةٍ في القاعدة تفحص `is_admin()` أو `country_can`.
  */
 
-const code2 = z.string().regex(/^[A-Z]{2}$/);
+const code2 = /* @__PURE__ */ z.string().regex(/^[A-Z]{2}$/);
 
 export const getQueueCounts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

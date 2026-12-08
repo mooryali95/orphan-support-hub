@@ -9,8 +9,8 @@ import { callRpc } from "@/lib/rpc-call";
  * قفل الدفع وقفل البريد للإدارة. كلّ دالّةٍ في القاعدة تفحص `is_admin()` وتكتب
  * `platform_hold_audit`، وصاحب طلب الرفع لا يعتمده.
  */
-const hold = z.enum(["payments", "email"]);
-const reason = z.string().trim().min(5).max(500);
+const hold = /* @__PURE__ */ z.enum(["payments", "email"]);
+const reason = /* @__PURE__ */ z.string().trim().min(5).max(500);
 
 export const getHoldOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

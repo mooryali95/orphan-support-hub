@@ -29,9 +29,9 @@ async function rpc<T>(
   return r.ok ? { ok: true, data: r.data } : { ok: false, error: segmentError(r.error) };
 }
 
-const uuid = z.string().uuid();
+const uuid = /* @__PURE__ */ z.string().uuid();
 
-const condition = z.object({
+const condition = /* @__PURE__ */ z.object({
   attr: z.string().regex(/^[a-z_]{2,40}$/),
   op: z.enum(OPS),
   value: z.union([
@@ -42,7 +42,7 @@ const condition = z.object({
   ]),
 });
 
-const segmentInput = z.object({
+const segmentInput = /* @__PURE__ */ z.object({
   id: uuid.nullable(),
   name_ar: z.string().trim().min(2).max(120),
   name_en: z.string().trim().max(120),

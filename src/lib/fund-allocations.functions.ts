@@ -12,7 +12,7 @@ import { approvalNeedsAal2 } from "@/lib/session-aal";
  * هنا يُرفض الاعتماد بجلسةٍ ضعيفة قبل النداء.
  */
 
-const country = z.string().regex(/^[A-Z]{2}$/);
+const country = /* @__PURE__ */ z.string().regex(/^[A-Z]{2}$/);
 
 /** «أين ذهب دعمك»: صرف ما دعمه المستدعي وحده، المعتمد، سطراً سطراً. */
 export const getMyFundAllocations = createServerFn({ method: "GET" })
@@ -100,7 +100,10 @@ export const recordFundAllocation = createServerFn({ method: "POST" })
     }),
   );
 
-const decision = z.object({ id: z.string().uuid(), reason: z.string().trim().min(3).max(500) });
+const decision = /* @__PURE__ */ z.object({
+  id: z.string().uuid(),
+  reason: z.string().trim().min(3).max(500),
+});
 
 export const approveFundAllocation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

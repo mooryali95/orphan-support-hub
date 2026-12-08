@@ -19,7 +19,7 @@ import {
 
 export type TrustResult<T> = RpcResult<T>;
 
-const code2 = z.string().regex(/^[A-Z]{2}$/);
+const code2 = /* @__PURE__ */ z.string().regex(/^[A-Z]{2}$/);
 
 export const getTrustOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

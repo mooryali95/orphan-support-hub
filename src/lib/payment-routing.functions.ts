@@ -11,7 +11,7 @@ import { callRpc, untypedRpc } from "@/lib/rpc-call";
  * تمرّ من هنا أبداً: اللوحة ترى أسماء المتغيّرات وحالها (مضبوط أو ناقص) فقط.
  */
 
-const code2 = z
+const code2 = /* @__PURE__ */ z
   .string()
   .regex(/^[A-Za-z]{2}$/)
   .transform((s) => s.toUpperCase());
@@ -199,8 +199,8 @@ export const getPaymentAdmin = createServerFn({ method: "GET" })
     return { ok: true as const, data: { ...res.data, providers } satisfies PaymentAdminOverview };
   });
 
-const uuid = z.string().uuid();
-const routeInput = z.object({
+const uuid = /* @__PURE__ */ z.string().uuid();
+const routeInput = /* @__PURE__ */ z.object({
   provider: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
   method: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/),
   label_ar: z.string().trim().min(1).max(80),
@@ -256,8 +256,8 @@ export const copyPaymentRoutes = createServerFn({ method: "POST" })
     }),
   );
 
-const setOnly = z.object({ set: uuid });
-const withNote = z.object({ set: uuid, note: z.string().trim().max(500) });
+const setOnly = /* @__PURE__ */ z.object({ set: uuid });
+const withNote = /* @__PURE__ */ z.object({ set: uuid, note: z.string().trim().max(500) });
 
 export const submitPaymentDraft = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

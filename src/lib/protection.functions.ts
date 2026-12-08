@@ -38,7 +38,7 @@ export function publicClient() {
   });
 }
 
-const filterSchema = z.object({
+const filterSchema = /* @__PURE__ */ z.object({
   country: z.string().trim().max(80).nullish(),
   region: z.string().trim().max(80).nullish(),
   ageBand: z

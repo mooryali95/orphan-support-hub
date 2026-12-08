@@ -61,7 +61,7 @@ export type AccessSummary = {
   recent: { viewer: string | null; kind: string; at: string }[];
 };
 
-const code2 = z.string().regex(/^[A-Z]{2}$/);
+const code2 = /* @__PURE__ */ z.string().regex(/^[A-Z]{2}$/);
 
 export const searchChildren = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

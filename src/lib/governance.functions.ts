@@ -18,7 +18,7 @@ async function isAdmin(client: unknown): Promise<boolean> {
 }
 
 const refused = { ok: false as const, missing: false, error: "admin_only" };
-const slug = z.string().regex(/^[a-z_]{2,60}$/);
+const slug = /* @__PURE__ */ z.string().regex(/^[a-z_]{2,60}$/);
 
 export const previewCountrySource = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

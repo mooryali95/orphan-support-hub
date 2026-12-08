@@ -243,7 +243,7 @@ export const archiveChild = createServerFn({ method: "POST" })
     return r.ok ? { ok: true as const } : { ok: false as const, error: r.error };
   });
 
-const byId = z.object({ id: z.string().uuid() });
+const byId = /* @__PURE__ */ z.object({ id: z.string().uuid() });
 
 export const approveUnlock = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

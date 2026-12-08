@@ -37,7 +37,7 @@ async function rpc<T>(
   return r.ok ? { ok: true, data: r.data } : { ok: false, error: ticketError(r.error) };
 }
 
-const uuid = z.string().uuid();
+const uuid = /* @__PURE__ */ z.string().uuid();
 
 export const listTickets = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

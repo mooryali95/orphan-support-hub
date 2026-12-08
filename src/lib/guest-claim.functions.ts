@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { claimMessage, type Rpc } from "@/lib/guest-checkout.functions";
 
-const tokenInput = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
+const tokenInput = /* @__PURE__ */ z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) });
 
 /** الربط نفسه بجلسة المستخدم: القاعدة تحكم بالرمز والبريد المؤكَّد معاً. */
 export const claimGuestSupport = createServerFn({ method: "POST" })

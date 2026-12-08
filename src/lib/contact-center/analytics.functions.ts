@@ -27,8 +27,8 @@ async function rpc<T>(
   return r.ok ? { ok: true, data: r.data } : { ok: false, error: analyticsError(r.error) };
 }
 
-const uuid = z.string().uuid();
-const reason = z.string().max(DSR_REASON_MAX);
+const uuid = /* @__PURE__ */ z.string().uuid();
+const reason = /* @__PURE__ */ z.string().max(DSR_REASON_MAX);
 
 export const getAnalytics = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
