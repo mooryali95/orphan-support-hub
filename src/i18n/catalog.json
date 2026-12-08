@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7528,
+ "count": 7550,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -19187,6 +19187,146 @@
    "hash": "20f60f4a6091",
    "file": "src/components/brand/TrustLine.tsx"
   },
+  "components/child-profile/ChildProfilePage.approved": {
+   "en": "Approved",
+   "ar": "مقبول",
+   "kind": "text",
+   "hash": "ca0e5d22c3b1",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.birth": {
+   "en": "Date of birth",
+   "ar": "تاريخ الميلاد",
+   "kind": "text",
+   "hash": "53a5c8a52620",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.empty": {
+   "en": "Nothing recorded yet.",
+   "ar": "لا شيء مسجَّل بعد.",
+   "kind": "text",
+   "hash": "159dfa682d75",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.intro": {
+   "en": "This page shows what WAMY has allowed you to see of the child's profile. Every view is logged to protect the child.",
+   "ar": "تعرض هذه الصفحة ما أذنت لك به الندوة من ملفّ الطفل، وكلّ اطّلاعٍ يُسجَّل حمايةً للطفل.",
+   "kind": "text",
+   "hash": "c50c506c938e",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.loading": {
+   "en": "Loading the profile…",
+   "ar": "يُحمَّل الملف…",
+   "kind": "text",
+   "hash": "98382cdf764a",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.myRequests": {
+   "en": "My requests",
+   "ar": "طلباتي",
+   "kind": "text",
+   "hash": "e76c7c56d4d6",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.name": {
+   "en": "Name",
+   "ar": "الاسم",
+   "kind": "text",
+   "hash": "865c3e992933",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.nothing": {
+   "en": "No section has been granted to you yet. You can request what you would like to see.",
+   "ar": "لم يُمنح لك قسمٌ بعد. يمكنك طلب ما تودّ الاطّلاع عليه.",
+   "kind": "text",
+   "hash": "49c78089d314",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.pending": {
+   "en": "Awaiting decision",
+   "ar": "ينتظر الحسم",
+   "kind": "text",
+   "hash": "2ec81a78b6a9",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.photoAlt": {
+   "en": "A photo from the child's updates",
+   "ar": "صورة من تحديثات الطفل",
+   "kind": "text",
+   "hash": "aa0d791f5d32",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.place": {
+   "en": "Place",
+   "ar": "المكان",
+   "kind": "text",
+   "hash": "75f28274bddf",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.reason": {
+   "en": "Reason",
+   "ar": "السبب",
+   "kind": "text",
+   "hash": "7cadd7eea490",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.rejected": {
+   "en": "Declined",
+   "ar": "مرفوض",
+   "kind": "text",
+   "hash": "ea951a7d5c7d",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.requestHint": {
+   "en": "Write your reason (at least ten characters). The admins decide and let you know.",
+   "ar": "اكتب سبب طلبك (عشرة أحرف على الأقل). تحسم الإدارة الطلب وتُعلمك.",
+   "kind": "text",
+   "hash": "6a9268d89f95",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.requestTitle": {
+   "en": "Request access to a section",
+   "ar": "طلب الاطّلاع على قسم",
+   "kind": "text",
+   "hash": "8d53763c36e1",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.section": {
+   "en": "Section",
+   "ar": "القسم",
+   "kind": "text",
+   "hash": "aa7de600312d",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.send": {
+   "en": "Send request",
+   "ar": "إرسال الطلب",
+   "kind": "text",
+   "hash": "e19e2fcebbb0",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.sent": {
+   "en": "Your request was sent for an admin decision.",
+   "ar": "أُرسل طلبك، وستحسمه الإدارة.",
+   "kind": "text",
+   "hash": "26393bc4b9b8",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.stage": {
+   "en": "Stage",
+   "ar": "المرحلة",
+   "kind": "text",
+   "hash": "b9224582ac16",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.unavailable": {
+   "en": "This profile is not available to you.",
+   "ar": "هذا الملف غير متاح لك.",
+   "kind": "text",
+   "hash": "7708e41d87cc",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
   "components/desk/data-entry-desk.choose": {
    "en": "Choose",
    "ar": "اختر",
@@ -27689,6 +27829,13 @@
    "kind": "template",
    "params": 1,
    "hash": "46b57c70d127",
+   "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
+  },
+  "components/sponsorship/SponsorshipChildPage.fullProfile": {
+   "en": "Full profile and access requests",
+   "ar": "الملفّ الكامل وطلب الاطّلاع",
+   "kind": "text",
+   "hash": "ceb98041d9c3",
    "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
   },
   "components/sponsorship/SponsorshipChildPage.leadMoment": {
@@ -41262,6 +41409,13 @@
    "kind": "text",
    "hash": "b33aa03868fd",
    "file": "src/routes/__root.tsx"
+  },
+  "routes/_authenticated/children.profile.head.title": {
+   "en": "Child profile",
+   "ar": "ملفّ الطفل",
+   "kind": "text",
+   "hash": "2b33f542c0b7",
+   "file": "src/routes/_authenticated/children.$orphanId.profile.tsx"
   },
   "routes/_authenticated/dashboard.another": {
    "en": "Sponsor another child",
