@@ -8411,13 +8411,6 @@
    "hash": "7301561fa6d4",
    "file": "src/components/admin/data/copy.ts"
   },
-  "components/admin/data.chooseCountry": {
-   "en": "Choose a country",
-   "ar": "اختر الدولة",
-   "kind": "text",
-   "hash": "2298614ba4b3",
-   "file": "src/components/admin/data/copy.ts"
-  },
   "components/admin/data.chooseRegion": {
    "en": "Choose a region",
    "ar": "اختر المنطقة",
@@ -8871,111 +8864,6 @@
    "hash": "c9b1555b11cb",
    "file": "src/components/admin/data/copy.ts"
   },
-  "components/admin/data.errors.admin_only": {
-   "en": "This action is for the administration team only.",
-   "ar": "هذا الإجراء لفريق الإدارة وحده.",
-   "kind": "text",
-   "hash": "fa48d2ba6ba3",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.errors.country_exists": {
-   "en": "This country is already in the registry.",
-   "ar": "هذه الدولة موجودة في السجلّ.",
-   "kind": "text",
-   "hash": "6d1aee10e5ed",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.errors.country_unknown": {
-   "en": "The country is not in the platform registry. Add it under Countries first.",
-   "ar": "الدولة ليست في سجلّ المنصّة. أضفها من «الدول» أوّلاً.",
-   "kind": "text",
-   "hash": "ab8d103a696b",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.errors.failed": {
-   "en": "That did not go through. Nothing changed.",
-   "ar": "تعذّر التنفيذ. لم يتغيّر شيء.",
-   "kind": "text",
-   "hash": "5c8282f4310e",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.errors.group_has_members": {
-   "en": "A group with members cannot move to another country. Remove its members first.",
-   "ar": "لا تُنقل المجموعة إلى دولةٍ أخرى وفيها أعضاء. أخرِج أعضاءها أوّلاً.",
-   "kind": "text",
-   "hash": "2e0711976a7b",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.errors.group_name_required": {
-   "en": "Enter the group name (at least two characters).",
-   "ar": "اكتب اسم المجموعة (حرفان على الأقل).",
-   "kind": "text",
-   "hash": "fd623ec07206",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.errors.group_synced": {
-   "en": "This group comes from the operating platform and is edited there.",
-   "ar": "هذه المجموعة تأتي من منصّة التشغيل وتُعدَّل هناك.",
-   "kind": "text",
-   "hash": "1872792771d2",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.errors.group_unknown": {
-   "en": "The group does not exist.",
-   "ar": "المجموعة غير موجودة.",
-   "kind": "text",
-   "hash": "7ef3e958e712",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.errors.name_required": {
-   "en": "Enter the name.",
-   "ar": "اكتب الاسم.",
-   "kind": "text",
-   "hash": "23929b7e7818",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.errors.not_saved": {
-   "en": "Not saved: this account cannot write to the countries table.",
-   "ar": "لم يُحفظ: الحساب لا يملك صلاحية الكتابة على جدول الدول.",
-   "kind": "text",
-   "hash": "2637b18c8297",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.errors.preview_stale": {
-   "en": "The countries table changed since the preview. This is a fresh preview; review it, then apply.",
-   "ar": "تغيّر جدول الدول منذ المعاينة. هذه معاينةٌ جديدة؛ راجعها ثم طبّق.",
-   "kind": "text",
-   "hash": "2d57b95444a7",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.errors.region_exists": {
-   "en": "A region with this name already exists in this country.",
-   "ar": "منطقةٌ بهذا الاسم موجودة في هذه الدولة.",
-   "kind": "text",
-   "hash": "155b18211400",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.errors.region_name_required": {
-   "en": "Enter the region name.",
-   "ar": "اكتب اسم المنطقة.",
-   "kind": "text",
-   "hash": "27d019529a85",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.errors.region_unknown": {
-   "en": "The region is not one of this country's regions.",
-   "ar": "المنطقة ليست من مناطق هذه الدولة.",
-   "kind": "text",
-   "hash": "6b70738a3a7c",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.errors.rows_invalid": {
-   "en": "The batch is empty or over the limit.",
-   "ar": "الدفعة فارغة أو أكبر من الحدّ.",
-   "kind": "text",
-   "hash": "4d7241f09dbe",
-   "file": "src/components/admin/data/copy.ts"
-  },
   "components/admin/data.eyebrow": {
    "en": "Data building",
    "ar": "بناء البيانات",
@@ -9320,34 +9208,6 @@
    "ar": "، ",
    "kind": "text",
    "hash": "b07e750c1a03",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.loadFailed": {
-   "en": "This list could not be loaded. Nothing changed.",
-   "ar": "تعذّر تحميل هذه القائمة. لم يتغيّر شيء.",
-   "kind": "text",
-   "hash": "3e1bfaf607b1",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.loading": {
-   "en": "Loading",
-   "ar": "جارٍ التحميل",
-   "kind": "text",
-   "hash": "dd4242b665fb",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.needsUpdateText": {
-   "en": "This section works once the “data building” package is applied to the database (file 20261121130000). Nothing was saved, and the page is not broken.",
-   "ar": "هذه الخانة تعمل بعد تطبيق حزمة «بناء البيانات» على القاعدة (الملفّ 20261121130000). لم يُحفظ شيء، ولا خلل في الصفحة.",
-   "kind": "text",
-   "hash": "9a90d1ac13d2",
-   "file": "src/components/admin/data/copy.ts"
-  },
-  "components/admin/data.needsUpdateTitle": {
-   "en": "A database update is needed",
-   "ar": "تحتاج تحديث قاعدة البيانات",
-   "kind": "text",
-   "hash": "c52ba04beb6a",
    "file": "src/components/admin/data/copy.ts"
   },
   "components/admin/data.noRegion": {
@@ -10114,13 +9974,6 @@
    "hash": "309a165c62a2",
    "file": "src/components/admin/data/copy.ts"
   },
-  "components/admin/data.retry": {
-   "en": "Try again",
-   "ar": "أعد المحاولة",
-   "kind": "text",
-   "hash": "b90b7e9eede9",
-   "file": "src/components/admin/data/copy.ts"
-  },
   "components/admin/data.save": {
    "en": "Save",
    "ar": "حفظ",
@@ -10423,6 +10276,464 @@
    "hash": "348c2f2e13d9",
    "file": "src/components/admin/data/keyset.tsx"
   },
+  "components/admin/data/shared.chooseCountry": {
+   "en": "Choose a country",
+   "ar": "اختر الدولة",
+   "kind": "text",
+   "hash": "2298614ba4b3",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.errors.admin_only": {
+   "en": "This action is for the administration team only.",
+   "ar": "هذا الإجراء لفريق الإدارة وحده.",
+   "kind": "text",
+   "hash": "fa48d2ba6ba3",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.errors.country_exists": {
+   "en": "This country is already in the registry.",
+   "ar": "هذه الدولة موجودة في السجلّ.",
+   "kind": "text",
+   "hash": "6d1aee10e5ed",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.errors.country_unknown": {
+   "en": "The country is not in the platform registry. Add it under Countries first.",
+   "ar": "الدولة ليست في سجلّ المنصّة. أضفها من «الدول» أوّلاً.",
+   "kind": "text",
+   "hash": "ab8d103a696b",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.errors.failed": {
+   "en": "That did not go through. Nothing changed.",
+   "ar": "تعذّر التنفيذ. لم يتغيّر شيء.",
+   "kind": "text",
+   "hash": "5c8282f4310e",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.errors.group_has_members": {
+   "en": "A group with members cannot move to another country. Remove its members first.",
+   "ar": "لا تُنقل المجموعة إلى دولةٍ أخرى وفيها أعضاء. أخرِج أعضاءها أوّلاً.",
+   "kind": "text",
+   "hash": "2e0711976a7b",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.errors.group_name_required": {
+   "en": "Enter the group name (at least two characters).",
+   "ar": "اكتب اسم المجموعة (حرفان على الأقل).",
+   "kind": "text",
+   "hash": "fd623ec07206",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.errors.group_synced": {
+   "en": "This group comes from the operating platform and is edited there.",
+   "ar": "هذه المجموعة تأتي من منصّة التشغيل وتُعدَّل هناك.",
+   "kind": "text",
+   "hash": "1872792771d2",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.errors.group_unknown": {
+   "en": "The group does not exist.",
+   "ar": "المجموعة غير موجودة.",
+   "kind": "text",
+   "hash": "7ef3e958e712",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.errors.name_required": {
+   "en": "Enter the name.",
+   "ar": "اكتب الاسم.",
+   "kind": "text",
+   "hash": "23929b7e7818",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.errors.not_saved": {
+   "en": "Not saved: this account cannot write to the countries table.",
+   "ar": "لم يُحفظ: الحساب لا يملك صلاحية الكتابة على جدول الدول.",
+   "kind": "text",
+   "hash": "2637b18c8297",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.errors.preview_stale": {
+   "en": "The countries table changed since the preview. This is a fresh preview; review it, then apply.",
+   "ar": "تغيّر جدول الدول منذ المعاينة. هذه معاينةٌ جديدة؛ راجعها ثم طبّق.",
+   "kind": "text",
+   "hash": "2d57b95444a7",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.errors.region_exists": {
+   "en": "A region with this name already exists in this country.",
+   "ar": "منطقةٌ بهذا الاسم موجودة في هذه الدولة.",
+   "kind": "text",
+   "hash": "155b18211400",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.errors.region_name_required": {
+   "en": "Enter the region name.",
+   "ar": "اكتب اسم المنطقة.",
+   "kind": "text",
+   "hash": "27d019529a85",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.errors.region_unknown": {
+   "en": "The region is not one of this country's regions.",
+   "ar": "المنطقة ليست من مناطق هذه الدولة.",
+   "kind": "text",
+   "hash": "6b70738a3a7c",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.errors.rows_invalid": {
+   "en": "The batch is empty or over the limit.",
+   "ar": "الدفعة فارغة أو أكبر من الحدّ.",
+   "kind": "text",
+   "hash": "4d7241f09dbe",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.loadFailed": {
+   "en": "This list could not be loaded. Nothing changed.",
+   "ar": "تعذّر تحميل هذه القائمة. لم يتغيّر شيء.",
+   "kind": "text",
+   "hash": "3e1bfaf607b1",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.loading": {
+   "en": "Loading",
+   "ar": "جارٍ التحميل",
+   "kind": "text",
+   "hash": "dd4242b665fb",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.needsUpdateText": {
+   "en": "This section works once the “data building” package is applied to the database (file 20261121130000). Nothing was saved, and the page is not broken.",
+   "ar": "هذه الخانة تعمل بعد تطبيق حزمة «بناء البيانات» على القاعدة (الملفّ 20261121130000). لم يُحفظ شيء، ولا خلل في الصفحة.",
+   "kind": "text",
+   "hash": "9a90d1ac13d2",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.needsUpdateTitle": {
+   "en": "A database update is needed",
+   "ar": "تحتاج تحديث قاعدة البيانات",
+   "kind": "text",
+   "hash": "c52ba04beb6a",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/shared.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
+   "file": "src/components/admin/data/shared.copy.ts"
+  },
+  "components/admin/data/sources-link.candidates": {
+   "en": "Candidates",
+   "ar": "مرشّحون",
+   "kind": "text",
+   "hash": "50eb061c0695",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.create": {
+   "en": "Create a new file",
+   "ar": "أنشئ ملفاً جديداً",
+   "kind": "text",
+   "hash": "dff390ddad04",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.createAll": {
+   "en": "Create files for every WAMY record without a candidate",
+   "ar": "أنشئ ملفات كل سجلّات الندوة بلا مرشّح",
+   "kind": "text",
+   "hash": "818bf498873d",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.createFailed": {
+   "en": "{0} records failed: missing name or gender.",
+   "ar": "تعذّر {0} سجلّ: الاسم أو الجنس ناقص.",
+   "kind": "template",
+   "params": 1,
+   "hash": "83442818a583",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.createdAll": {
+   "en": "{0} files created, under review.",
+   "ar": "أُنشئ {0} ملف «قيد المراجعة».",
+   "kind": "template",
+   "params": 1,
+   "hash": "fd1c67b36f0b",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.done": {
+   "en": "Done",
+   "ar": "تم",
+   "kind": "text",
+   "hash": "626994aae676",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.admin_only": {
+   "en": "This action is for the admin team only.",
+   "ar": "هذا الإجراء لفريق الإدارة وحده.",
+   "kind": "text",
+   "hash": "cd12b3c9cbe5",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.alert_closed": {
+   "en": "This alert was already settled.",
+   "ar": "حُسم هذا التنبيه من قبل.",
+   "kind": "text",
+   "hash": "9366f5ae5c27",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.already_linked": {
+   "en": "That file is already linked to another record from the same source.",
+   "ar": "هذا الملف مربوطٌ بسجلٍّ آخر من المصدر نفسه.",
+   "kind": "text",
+   "hash": "58f23568e4ef",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.conflict_closed": {
+   "en": "This item was already closed.",
+   "ar": "أُغلق هذا البند من قبل.",
+   "kind": "text",
+   "hash": "c517db19026a",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.country_forbidden": {
+   "en": "You don't have this permission for this country.",
+   "ar": "لا صلاحية لك على هذه الدولة لهذا الإجراء.",
+   "kind": "text",
+   "hash": "4b39ce0f38a2",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.country_unknown": {
+   "en": "The country isn't in the registry.",
+   "ar": "الدولة ليست في السجلّ.",
+   "kind": "text",
+   "hash": "ad46c843eb8d",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.create_primary_only": {
+   "en": "Files are created from WAMY records only; office records are linked.",
+   "ar": "إنشاء الملفات من سجلّات الندوة وحدها؛ سجلّ المكتب يُربط.",
+   "kind": "text",
+   "hash": "3ac2b89659a3",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.failed": {
+   "en": "Couldn't complete. Nothing changed.",
+   "ar": "تعذّر التنفيذ. لم يتغيّر شيء.",
+   "kind": "text",
+   "hash": "bf58d362c147",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.four_eyes_required": {
+   "en": "You uploaded this change yourself: another supervisor or another admin settles it.",
+   "ar": "رفعتَ هذا التغيير بنفسك: يحسمه مشرفٌ آخر أو مديرٌ آخر.",
+   "kind": "text",
+   "hash": "3ceff8b38956",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.gender_required": {
+   "en": "The record has no valid gender.",
+   "ar": "السجلّ بلا جنسٍ صالح.",
+   "kind": "text",
+   "hash": "e856a229a295",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.invite_failed": {
+   "en": "The invitation couldn't be sent. Check the email and try again.",
+   "ar": "تعذّر إرسال الدعوة. تحقّق من البريد وأعد المحاولة.",
+   "kind": "text",
+   "hash": "2f30b88360eb",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.link_closed": {
+   "en": "This record was already handled.",
+   "ar": "عولج هذا السجلّ من قبل.",
+   "kind": "text",
+   "hash": "a50f62c51629",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.mfa_required": {
+   "en": "This decision needs two-step verification. Turn it on or enter its code in My account → Two-step verification, then try again.",
+   "ar": "هذا القرار يحتاج المصادقة الثنائية. فعّلها أو اكتب رمزها من «حسابي ← المصادقة الثنائية»، ثم أعد المحاولة.",
+   "kind": "text",
+   "hash": "6861e58acc0e",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.mode_unknown": {
+   "en": "Unknown mode.",
+   "ar": "وضعٌ غير معروف.",
+   "kind": "text",
+   "hash": "16fe2e870479",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.name_required": {
+   "en": "The record has no name.",
+   "ar": "السجلّ بلا اسم.",
+   "kind": "text",
+   "hash": "f646b6dee69c",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.note_required": {
+   "en": "Confirming needs a written reason.",
+   "ar": "التأكيد يحتاج سبباً مكتوباً.",
+   "kind": "text",
+   "hash": "c981b7bd7094",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.office_source_inactive": {
+   "en": "The office platform isn't in shadow or active mode for this country.",
+   "ar": "منصّة المكتب ليست في وضع الظلّ أو الفعّال لهذه الدولة.",
+   "kind": "text",
+   "hash": "62ee6ee1734d",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.orphan_frozen": {
+   "en": "The admin team froze this file: it can't change or take new sponsorships until it's unfrozen.",
+   "ar": "جمّدت الإدارة هذا الملف: لا يتغيّر ولا يُكفل حتى يُرفع التجميد.",
+   "kind": "text",
+   "hash": "befde5b8ecf9",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.orphan_locked": {
+   "en": "The child is sponsored and their identity is locked: use a two-approval unlock request.",
+   "ar": "الطفل مكفول وهويته مقفلة: التعديل بطلب فكٍّ بموافقتين.",
+   "kind": "text",
+   "hash": "8b33a03ffba4",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.orphan_unknown": {
+   "en": "That file isn't in this country.",
+   "ar": "الملف ليس من هذه الدولة.",
+   "kind": "text",
+   "hash": "4e03cbca35cb",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.role_forbidden": {
+   "en": "You can't grant this role or change this member.",
+   "ar": "لا تملك منح هذا الدور أو تعديل هذا العضو.",
+   "kind": "text",
+   "hash": "d6579e375e7f",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.role_unknown": {
+   "en": "Unknown role.",
+   "ar": "دورٌ غير معروف.",
+   "kind": "text",
+   "hash": "23ddc8a6da79",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.rows_invalid": {
+   "en": "The file is empty or over the limit.",
+   "ar": "الملف فارغ أو أكبر من الحدّ.",
+   "kind": "text",
+   "hash": "8f194f681ef0",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.source_unknown": {
+   "en": "That platform doesn't belong to this country.",
+   "ar": "المنصّة ليست من منصّات هذه الدولة.",
+   "kind": "text",
+   "hash": "e8798627a8e9",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.user_not_found": {
+   "en": "No registered account with this email.",
+   "ar": "لا حساب مسجّل بهذا البريد.",
+   "kind": "text",
+   "hash": "89da9371cb68",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.errors.value_invalid": {
+   "en": "The value isn't valid for this field.",
+   "ar": "القيمة غير صالحة لهذا الحقل.",
+   "kind": "text",
+   "hash": "d5a12f47e9bd",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.ignore": {
+   "en": "Ignore",
+   "ar": "تجاهل",
+   "kind": "text",
+   "hash": "65d0755e94b5",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.linkHint": {
+   "en": "Records whose ID isn't known yet. Link to a suggested file, create one (WAMY only), or ignore. Once linked, sync relies on the ID, not the name.",
+   "ar": "سجلٌّ لم يُعرف معرّفه بعد. اربطه بملفٍّ مقترح، أو أنشئ له ملفاً (للندوة وحدها)، أو تجاهله. بعد الربط تعتمد المزامنة على المعرّف لا على الاسم.",
+   "kind": "text",
+   "hash": "55e1003138e8",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.linkTitle": {
+   "en": "Link queue",
+   "ar": "طابور الربط",
+   "kind": "text",
+   "hash": "e7c985c148db",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.linkTo": {
+   "en": "Link to {0}",
+   "ar": "اربط بـ {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "d9abf7a04dfc",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.no": {
+   "en": "No",
+   "ar": "لا",
+   "kind": "text",
+   "hash": "b720e1c6f5d2",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.noCandidates": {
+   "en": "No candidate by name and birth date.",
+   "ar": "لا مرشّح بالاسم والميلاد.",
+   "kind": "text",
+   "hash": "d0b1f6a2e6df",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.noLinks": {
+   "en": "Nothing awaiting a link.",
+   "ar": "لا شيء بانتظار الربط.",
+   "kind": "text",
+   "hash": "771a38a2ea5f",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.roles.office": {
+   "en": "Office",
+   "ar": "المكتب",
+   "kind": "text",
+   "hash": "763556384043",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.roles.platform": {
+   "en": "Platform",
+   "ar": "المنصّة",
+   "kind": "text",
+   "hash": "b67fa0969046",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.roles.wamy": {
+   "en": "WAMY",
+   "ar": "الندوة",
+   "kind": "text",
+   "hash": "eff4fe336b96",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.sourceRole": {
+   "en": "Source",
+   "ar": "المصدر",
+   "kind": "text",
+   "hash": "055d731ad559",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
+  "components/admin/data/sources-link.yes": {
+   "en": "Yes",
+   "ar": "نعم",
+   "kind": "text",
+   "hash": "ea4f193f5078",
+   "file": "src/components/admin/data/sources-link.copy.ts"
+  },
   "components/admin/data/sources.accept": {
    "en": "Approve proposal",
    "ar": "اعتمد المقترح",
@@ -10542,13 +10853,6 @@
    "hash": "7301561fa6d4",
    "file": "src/components/admin/data/sources-copy.ts"
   },
-  "components/admin/data/sources.candidates": {
-   "en": "Candidates",
-   "ar": "مرشّحون",
-   "kind": "text",
-   "hash": "50eb061c0695",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
   "components/admin/data/sources.chooseFile": {
    "en": "Choose a CSV file",
    "ar": "اختر ملف CSV",
@@ -10619,36 +10923,6 @@
    "hash": "718d87fd213b",
    "file": "src/components/admin/data/sources-copy.ts"
   },
-  "components/admin/data/sources.create": {
-   "en": "Create a new file",
-   "ar": "أنشئ ملفاً جديداً",
-   "kind": "text",
-   "hash": "dff390ddad04",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.createAll": {
-   "en": "Create files for every WAMY record without a candidate",
-   "ar": "أنشئ ملفات كل سجلّات الندوة بلا مرشّح",
-   "kind": "text",
-   "hash": "818bf498873d",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.createFailed": {
-   "en": "{0} records failed: missing name or gender.",
-   "ar": "تعذّر {0} سجلّ: الاسم أو الجنس ناقص.",
-   "kind": "template",
-   "params": 1,
-   "hash": "83442818a583",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.createdAll": {
-   "en": "{0} files created, under review.",
-   "ar": "أُنشئ {0} ملف «قيد المراجعة».",
-   "kind": "template",
-   "params": 1,
-   "hash": "fd1c67b36f0b",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
   "components/admin/data/sources.criticalOpen.one": {
    "en": "1 critical item",
    "ar": "بندٌ حرج",
@@ -10675,195 +10949,6 @@
    "ar": "المعتمد الآن",
    "kind": "text",
    "hash": "b2a9f9fe759d",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.done": {
-   "en": "Done",
-   "ar": "تم",
-   "kind": "text",
-   "hash": "626994aae676",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.admin_only": {
-   "en": "This action is for the admin team only.",
-   "ar": "هذا الإجراء لفريق الإدارة وحده.",
-   "kind": "text",
-   "hash": "cd12b3c9cbe5",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.alert_closed": {
-   "en": "This alert was already settled.",
-   "ar": "حُسم هذا التنبيه من قبل.",
-   "kind": "text",
-   "hash": "9366f5ae5c27",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.already_linked": {
-   "en": "That file is already linked to another record from the same source.",
-   "ar": "هذا الملف مربوطٌ بسجلٍّ آخر من المصدر نفسه.",
-   "kind": "text",
-   "hash": "58f23568e4ef",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.conflict_closed": {
-   "en": "This item was already closed.",
-   "ar": "أُغلق هذا البند من قبل.",
-   "kind": "text",
-   "hash": "c517db19026a",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.country_forbidden": {
-   "en": "You don't have this permission for this country.",
-   "ar": "لا صلاحية لك على هذه الدولة لهذا الإجراء.",
-   "kind": "text",
-   "hash": "4b39ce0f38a2",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.country_unknown": {
-   "en": "The country isn't in the registry.",
-   "ar": "الدولة ليست في السجلّ.",
-   "kind": "text",
-   "hash": "ad46c843eb8d",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.create_primary_only": {
-   "en": "Files are created from WAMY records only; office records are linked.",
-   "ar": "إنشاء الملفات من سجلّات الندوة وحدها؛ سجلّ المكتب يُربط.",
-   "kind": "text",
-   "hash": "3ac2b89659a3",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.failed": {
-   "en": "Couldn't complete. Nothing changed.",
-   "ar": "تعذّر التنفيذ. لم يتغيّر شيء.",
-   "kind": "text",
-   "hash": "bf58d362c147",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.four_eyes_required": {
-   "en": "You uploaded this change yourself: another supervisor or another admin settles it.",
-   "ar": "رفعتَ هذا التغيير بنفسك: يحسمه مشرفٌ آخر أو مديرٌ آخر.",
-   "kind": "text",
-   "hash": "3ceff8b38956",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.gender_required": {
-   "en": "The record has no valid gender.",
-   "ar": "السجلّ بلا جنسٍ صالح.",
-   "kind": "text",
-   "hash": "e856a229a295",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.invite_failed": {
-   "en": "The invitation couldn't be sent. Check the email and try again.",
-   "ar": "تعذّر إرسال الدعوة. تحقّق من البريد وأعد المحاولة.",
-   "kind": "text",
-   "hash": "2f30b88360eb",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.link_closed": {
-   "en": "This record was already handled.",
-   "ar": "عولج هذا السجلّ من قبل.",
-   "kind": "text",
-   "hash": "a50f62c51629",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.mfa_required": {
-   "en": "This decision needs two-step verification. Turn it on or enter its code in My account → Two-step verification, then try again.",
-   "ar": "هذا القرار يحتاج المصادقة الثنائية. فعّلها أو اكتب رمزها من «حسابي ← المصادقة الثنائية»، ثم أعد المحاولة.",
-   "kind": "text",
-   "hash": "6861e58acc0e",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.mode_unknown": {
-   "en": "Unknown mode.",
-   "ar": "وضعٌ غير معروف.",
-   "kind": "text",
-   "hash": "16fe2e870479",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.name_required": {
-   "en": "The record has no name.",
-   "ar": "السجلّ بلا اسم.",
-   "kind": "text",
-   "hash": "f646b6dee69c",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.note_required": {
-   "en": "Confirming needs a written reason.",
-   "ar": "التأكيد يحتاج سبباً مكتوباً.",
-   "kind": "text",
-   "hash": "c981b7bd7094",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.office_source_inactive": {
-   "en": "The office platform isn't in shadow or active mode for this country.",
-   "ar": "منصّة المكتب ليست في وضع الظلّ أو الفعّال لهذه الدولة.",
-   "kind": "text",
-   "hash": "62ee6ee1734d",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.orphan_frozen": {
-   "en": "The admin team froze this file: it can't change or take new sponsorships until it's unfrozen.",
-   "ar": "جمّدت الإدارة هذا الملف: لا يتغيّر ولا يُكفل حتى يُرفع التجميد.",
-   "kind": "text",
-   "hash": "befde5b8ecf9",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.orphan_locked": {
-   "en": "The child is sponsored and their identity is locked: use a two-approval unlock request.",
-   "ar": "الطفل مكفول وهويته مقفلة: التعديل بطلب فكٍّ بموافقتين.",
-   "kind": "text",
-   "hash": "8b33a03ffba4",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.orphan_unknown": {
-   "en": "That file isn't in this country.",
-   "ar": "الملف ليس من هذه الدولة.",
-   "kind": "text",
-   "hash": "4e03cbca35cb",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.role_forbidden": {
-   "en": "You can't grant this role or change this member.",
-   "ar": "لا تملك منح هذا الدور أو تعديل هذا العضو.",
-   "kind": "text",
-   "hash": "d6579e375e7f",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.role_unknown": {
-   "en": "Unknown role.",
-   "ar": "دورٌ غير معروف.",
-   "kind": "text",
-   "hash": "23ddc8a6da79",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.rows_invalid": {
-   "en": "The file is empty or over the limit.",
-   "ar": "الملف فارغ أو أكبر من الحدّ.",
-   "kind": "text",
-   "hash": "8f194f681ef0",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.source_unknown": {
-   "en": "That platform doesn't belong to this country.",
-   "ar": "المنصّة ليست من منصّات هذه الدولة.",
-   "kind": "text",
-   "hash": "e8798627a8e9",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.user_not_found": {
-   "en": "No registered account with this email.",
-   "ar": "لا حساب مسجّل بهذا البريد.",
-   "kind": "text",
-   "hash": "89da9371cb68",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.errors.value_invalid": {
-   "en": "The value isn't valid for this field.",
-   "ar": "القيمة غير صالحة لهذا الحقل.",
-   "kind": "text",
-   "hash": "d5a12f47e9bd",
    "file": "src/components/admin/data/sources-copy.ts"
   },
   "components/admin/data/sources.falsePositive": {
@@ -11048,13 +11133,6 @@
    "hash": "08a9f249b597",
    "file": "src/components/admin/data/sources-copy.ts"
   },
-  "components/admin/data/sources.ignore": {
-   "en": "Ignore",
-   "ar": "تجاهل",
-   "kind": "text",
-   "hash": "65d0755e94b5",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
   "components/admin/data/sources.ignored": {
    "en": "Ignored columns: {0}",
    "ar": "أعمدةٌ تُتجاهل: {0}",
@@ -11128,13 +11206,6 @@
    "hash": "9e03f0e61ffa",
    "file": "src/components/admin/data/sources-copy.ts"
   },
-  "components/admin/data/sources.linkHint": {
-   "en": "Records whose ID isn't known yet. Link to a suggested file, create one (WAMY only), or ignore. Once linked, sync relies on the ID, not the name.",
-   "ar": "سجلٌّ لم يُعرف معرّفه بعد. اربطه بملفٍّ مقترح، أو أنشئ له ملفاً (للندوة وحدها)، أو تجاهله. بعد الربط تعتمد المزامنة على المعرّف لا على الاسم.",
-   "kind": "text",
-   "hash": "55e1003138e8",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
   "components/admin/data/sources.linkPending.one": {
    "en": "1 record awaiting a link",
    "ar": "سجلٌّ بانتظار الربط",
@@ -11154,21 +11225,6 @@
    "ar": "لا شيء بانتظار الربط",
    "kind": "plural",
    "hash": "93e533ba8040",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.linkTitle": {
-   "en": "Link queue",
-   "ar": "طابور الربط",
-   "kind": "text",
-   "hash": "e7c985c148db",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.linkTo": {
-   "en": "Link to {0}",
-   "ar": "اربط بـ {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "d9abf7a04dfc",
    "file": "src/components/admin/data/sources-copy.ts"
   },
   "components/admin/data/sources.lockedHint": {
@@ -11299,25 +11355,11 @@
    "hash": "65b4139602fa",
    "file": "src/components/admin/data/sources-copy.ts"
   },
-  "components/admin/data/sources.no": {
-   "en": "No",
-   "ar": "لا",
-   "kind": "text",
-   "hash": "b720e1c6f5d2",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
   "components/admin/data/sources.noAlerts": {
    "en": "No open alerts.",
    "ar": "لا تنبيهات مفتوحة.",
    "kind": "text",
    "hash": "0eb9a5cc1a75",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.noCandidates": {
-   "en": "No candidate by name and birth date.",
-   "ar": "لا مرشّح بالاسم والميلاد.",
-   "kind": "text",
-   "hash": "d0b1f6a2e6df",
    "file": "src/components/admin/data/sources-copy.ts"
   },
   "components/admin/data/sources.noConflicts": {
@@ -11339,13 +11381,6 @@
    "ar": "لم يُختر ملف",
    "kind": "text",
    "hash": "7519e4762b92",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.noLinks": {
-   "en": "Nothing awaiting a link.",
-   "ar": "لا شيء بانتظار الربط.",
-   "kind": "text",
-   "hash": "771a38a2ea5f",
    "file": "src/components/admin/data/sources-copy.ts"
   },
   "components/admin/data/sources.noManaged": {
@@ -11525,27 +11560,6 @@
    "hash": "e9d324a82d7a",
    "file": "src/components/admin/data/sources-copy.ts"
   },
-  "components/admin/data/sources.roles.office": {
-   "en": "Office",
-   "ar": "المكتب",
-   "kind": "text",
-   "hash": "763556384043",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.roles.platform": {
-   "en": "Platform",
-   "ar": "المنصّة",
-   "kind": "text",
-   "hash": "b67fa0969046",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.roles.wamy": {
-   "en": "WAMY",
-   "ar": "الندوة",
-   "kind": "text",
-   "hash": "eff4fe336b96",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
   "components/admin/data/sources.sampleSheet": {
    "en": "Try a sample file",
    "ar": "جرّب بملفٍّ نموذجي",
@@ -11670,13 +11684,6 @@
    "ar": "تعديل حرف أو حرفين",
    "kind": "text",
    "hash": "2c9dbefc3e33",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.sourceRole": {
-   "en": "Source",
-   "ar": "المصدر",
-   "kind": "text",
-   "hash": "055d731ad559",
    "file": "src/components/admin/data/sources-copy.ts"
   },
   "components/admin/data/sources.staffRoles.data_entry": {
@@ -12029,13 +12036,6 @@
    "ar": "المؤكِّد",
    "kind": "text",
    "hash": "d7d9648f3959",
-   "file": "src/components/admin/data/sources-copy.ts"
-  },
-  "components/admin/data/sources.yes": {
-   "en": "Yes",
-   "ar": "نعم",
-   "kind": "text",
-   "hash": "ea4f193f5078",
    "file": "src/components/admin/data/sources-copy.ts"
   },
   "components/admin/data/sources.yourRole": {
@@ -12424,6 +12424,41 @@
    "hash": "68df8573e0dd",
    "file": "src/components/admin/data/sources/shared.tsx"
   },
+  "components/admin/data/work-errors.errors.choice_unknown": {
+   "en": "That choice isn't allowed in bulk.",
+   "ar": "خيارٌ غير مسموح في الحسم الجماعي.",
+   "kind": "text",
+   "hash": "26973e085a61",
+   "file": "src/components/admin/data/work-errors.copy.ts"
+  },
+  "components/admin/data/work-errors.errors.critical_not_bulk": {
+   "en": "Critical item: settled on its own, by two people.",
+   "ar": "البند حرج: يُحسم وحده بعينين.",
+   "kind": "text",
+   "hash": "734096cca2de",
+   "file": "src/components/admin/data/work-errors.copy.ts"
+  },
+  "components/admin/data/work-errors.errors.not_disagreement": {
+   "en": "Not a difference between the sources.",
+   "ar": "ليس فرقاً بين المصدرين.",
+   "kind": "text",
+   "hash": "1ebf81428615",
+   "file": "src/components/admin/data/work-errors.copy.ts"
+  },
+  "components/admin/data/work-errors.errors.nothing_selected": {
+   "en": "No item selected.",
+   "ar": "لم يُحدَّد بند.",
+   "kind": "text",
+   "hash": "92f2f28e217e",
+   "file": "src/components/admin/data/work-errors.copy.ts"
+  },
+  "components/admin/data/work-errors.errors.too_many": {
+   "en": "The batch is over the limit.",
+   "ar": "الدفعة أكبر من الحدّ.",
+   "kind": "text",
+   "hash": "f3031d02a8b4",
+   "file": "src/components/admin/data/work-errors.copy.ts"
+  },
   "components/admin/data/work.allFields": {
    "en": "All fields",
    "ar": "كل الحقول",
@@ -12599,41 +12634,6 @@
    "ar": "المصدران مختلفان",
    "kind": "text",
    "hash": "b0b35b0e7ee7",
-   "file": "src/components/admin/data/work-copy.ts"
-  },
-  "components/admin/data/work.errors.choice_unknown": {
-   "en": "That choice isn't allowed in bulk.",
-   "ar": "خيارٌ غير مسموح في الحسم الجماعي.",
-   "kind": "text",
-   "hash": "26973e085a61",
-   "file": "src/components/admin/data/work-copy.ts"
-  },
-  "components/admin/data/work.errors.critical_not_bulk": {
-   "en": "Critical item: settled on its own, by two people.",
-   "ar": "البند حرج: يُحسم وحده بعينين.",
-   "kind": "text",
-   "hash": "734096cca2de",
-   "file": "src/components/admin/data/work-copy.ts"
-  },
-  "components/admin/data/work.errors.not_disagreement": {
-   "en": "Not a difference between the sources.",
-   "ar": "ليس فرقاً بين المصدرين.",
-   "kind": "text",
-   "hash": "1ebf81428615",
-   "file": "src/components/admin/data/work-copy.ts"
-  },
-  "components/admin/data/work.errors.nothing_selected": {
-   "en": "No item selected.",
-   "ar": "لم يُحدَّد بند.",
-   "kind": "text",
-   "hash": "92f2f28e217e",
-   "file": "src/components/admin/data/work-copy.ts"
-  },
-  "components/admin/data/work.errors.too_many": {
-   "en": "The batch is over the limit.",
-   "ar": "الدفعة أكبر من الحدّ.",
-   "kind": "text",
-   "hash": "f3031d02a8b4",
    "file": "src/components/admin/data/work-copy.ts"
   },
   "components/admin/data/work.fieldFilter": {
@@ -17174,112 +17174,112 @@
    "ar": "بحثٌ في ملفات دولتك",
    "kind": "text",
    "hash": "a7105be26408",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/search.failed": {
    "en": "Search failed. Try again.",
    "ar": "تعذّر البحث. أعد المحاولة.",
    "kind": "text",
    "hash": "71e1170d5dcd",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/search.fieldAll": {
    "en": "Search all files",
    "ar": "ابحث في كل الملفات",
    "kind": "text",
    "hash": "d33df9a2a270",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/search.fieldCountry": {
    "en": "Search your country's files",
    "ar": "ابحث في ملفات دولتك",
    "kind": "text",
    "hash": "8926a38bf70c",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/search.groups.child": {
    "en": "Children",
    "ar": "الأطفال",
    "kind": "text",
    "hash": "083c5f480b4f",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/search.groups.sponsor": {
    "en": "Sponsors",
    "ar": "الكفلاء",
    "kind": "text",
    "hash": "9653b0302b10",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/search.groups.sponsorship": {
    "en": "Sponsorships",
    "ar": "الكفالات",
    "kind": "text",
    "hash": "f2bed03ffd76",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/search.groups.transfer": {
    "en": "Transfers",
    "ar": "التحويلات",
    "kind": "text",
    "hash": "094bc5c509e8",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/search.hint": {
    "en": "Children, sponsors, sponsorships and transfers, within your access. Arrow keys to move, Enter to open.",
    "ar": "أطفال، وكفلاء، وكفالات، وتحويلات، بنطاق صلاحيتك. الأسهم للتنقّل وEnter للفتح.",
    "kind": "text",
    "hash": "8b370df1ffbe",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/search.limited": {
    "en": "Too many searches in a short time. Wait a minute and try again.",
    "ar": "بحثٌ كثير في وقت قصير. انتظر دقيقة ثم أعد المحاولة.",
    "kind": "text",
    "hash": "9d718a87ebc5",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/search.mfa": {
    "en": "Sponsors, sponsorships and transfers appear once this session passes two-step verification.",
    "ar": "الكفلاء والكفالات والتحويلات تظهر بعد تفعيل التحقّق بخطوتين في هذه الجلسة.",
    "kind": "text",
    "hash": "ff0da1b32633",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/search.none": {
    "en": "No results.",
    "ar": "لا نتائج.",
    "kind": "text",
    "hash": "4cba38d02915",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/search.placeholder": {
    "en": "Child code or name, sponsor email, transfer reference…",
    "ar": "رمز طفل أو اسمه، بريد كافل، مرجع تحويل…",
    "kind": "text",
    "hash": "0d80d9704c0d",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/search.ref": {
    "en": "Ref",
    "ar": "مرجع",
    "kind": "text",
    "hash": "8e6df317829b",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/search.short": {
    "en": "Type at least two characters.",
    "ar": "اكتب حرفين على الأقلّ.",
    "kind": "text",
    "hash": "80c5e86fe275",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/search.title": {
    "en": "Search administration",
    "ar": "بحثٌ في الإدارة",
    "kind": "text",
    "hash": "59e491a833df",
-   "file": "src/components/admin/search/AdminSearch.tsx"
+   "file": "src/components/admin/search/AdminSearch.copy.ts"
   },
   "components/admin/today.acceptProposed": {
    "en": "Accept proposed",

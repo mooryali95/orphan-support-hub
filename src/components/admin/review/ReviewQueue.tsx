@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { FourEyesNote } from "@/components/admin/FourEyesNote";
 import { SOURCES_COPY } from "@/components/admin/data/sources-copy";
 import { V } from "@/components/admin/data/sources/shared";
-import { useWorkErr } from "@/components/admin/data/WorkTools";
+import { useWorkErr } from "@/components/admin/data/work-errors";
 import { Button } from "@/components/ui/button";
 import { DirIcon } from "@/components/ui/dir-icon";
 import { PanelState } from "@/components/ui/panel-state";

@@ -6,11 +6,11 @@ import { showValue, type Conflict } from "@/lib/golden-record";
 import { formatDate } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
-import { SOURCES_COPY } from "../sources-copy";
+import { SOURCES_LINK_COPY } from "../sources-link.copy";
 import { WORK_COPY } from "../work-copy";
 
 export function useErr() {
-  const c = useCopy(SOURCES_COPY);
+  const c = useCopy(SOURCES_LINK_COPY);
   return (code: string | undefined) => c.errors[code ?? ""] ?? c.errors["failed"]!;
 }
 
@@ -34,7 +34,7 @@ export function Val({ children }: { children: string }) {
 
 /** قيمة تعارضٍ (نصّ، أو نعم/لا، أو غائب) معزولةً. */
 export function V({ v }: { v: Conflict["current"] }) {
-  const c = useCopy(SOURCES_COPY);
+  const c = useCopy(SOURCES_LINK_COPY);
   const t = showValue(v, c.yes, c.no, "·");
   return t === "·" ? <span className="text-muted-foreground">·</span> : <Val>{t}</Val>;
 }

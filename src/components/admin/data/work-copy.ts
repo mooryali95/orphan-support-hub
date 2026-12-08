@@ -1,8 +1,10 @@
 import { defineCopy, pluralOf } from "@/lib/locale";
+import { WORK_ERRORS_COPY } from "./work-errors.copy";
 
 /** نصوص مركز عمل الفريق: البحث، والحسم الجماعي، وملف الطفل، وخطوات الرفع. */
 export const WORK_COPY = defineCopy("components/admin/data/work", {
   ar: {
+    ...WORK_ERRORS_COPY.ar,
     search: "ابحث برمز الطفل أو اسمه",
     searchLinks: "ابحث بالاسم أو المعرّف",
     clear: "امسح البحث",
@@ -167,15 +169,9 @@ export const WORK_COPY = defineCopy("components/admin/data/work", {
       0,
       "ar",
     ),
-    errors: {
-      critical_not_bulk: "البند حرج: يُحسم وحده بعينين.",
-      not_disagreement: "ليس فرقاً بين المصدرين.",
-      too_many: "الدفعة أكبر من الحدّ.",
-      nothing_selected: "لم يُحدَّد بند.",
-      choice_unknown: "خيارٌ غير مسموح في الحسم الجماعي.",
-    } as Record<string, string>,
   },
   en: {
+    ...WORK_ERRORS_COPY.en,
     search: "Search by child code or name",
     searchLinks: "Search by name or reference",
     clear: "Clear search",
@@ -273,12 +269,5 @@ export const WORK_COPY = defineCopy("components/admin/data/work", {
       0,
       "en",
     ),
-    errors: {
-      critical_not_bulk: "Critical item: settled on its own, by two people.",
-      not_disagreement: "Not a difference between the sources.",
-      too_many: "The batch is over the limit.",
-      nothing_selected: "No item selected.",
-      choice_unknown: "That choice isn't allowed in bulk.",
-    } as Record<string, string>,
   },
 });

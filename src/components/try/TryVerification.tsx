@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 
 import { useHydrated } from "@/hooks/useHydrated";
 
@@ -198,6 +198,10 @@ export function TryCountryTeam() {
   const [role, setRole] = useState<CountryRole>("supervisor");
   const [tab, setTab] = useState<WorkTab | undefined>(undefined);
   const [filters, setFilters] = useUrlFilters();
+  // the workspace waits for the queue above it to arrive, so a short loading queue does not
+  // pull it into view on first visit (page budget); a queue link still opens it at once
+  const [queueSettled, setQueueSettled] = useState(false);
+  const settled = useCallback(() => setQueueSettled(true), []);
   const access = setVerificationActor({ country, role });
   const change = (next: { country?: string; role?: CountryRole }) => {
     if (next.country) setCountry(next.country);
@@ -257,6 +261,7 @@ export function TryCountryTeam() {
           scope="country"
           filters={filters}
           setFilters={setFilters}
+          onSettled={settled}
           onOpenCountry={(_code, t) => {
             setTab(t);
             requestAnimationFrame(() =>
@@ -267,18 +272,22 @@ export function TryCountryTeam() {
           }}
         />
         {/* below the queue: loads as it nears the screen, or at once when a queue opens it */}
-        <NearView eager={tab !== undefined} className="min-h-96">
-          <Suspense fallback={<Busy />}>
-            <CountryWorkspace
-              scope="country"
-              access={access}
-              country={country}
-              setCountry={() => {}}
-              tab={tab}
-              setTab={setTab}
-            />
-          </Suspense>
-        </NearView>
+        {queueSettled || tab !== undefined ? (
+          <NearView eager={tab !== undefined} className="min-h-96">
+            <Suspense fallback={<Busy />}>
+              <CountryWorkspace
+                scope="country"
+                access={access}
+                country={country}
+                setCountry={() => {}}
+                tab={tab}
+                setTab={setTab}
+              />
+            </Suspense>
+          </NearView>
+        ) : (
+          <div aria-busy="true" className="min-h-96 w-full" />
+        )}
       </div>
     </DemoOnly>
   );

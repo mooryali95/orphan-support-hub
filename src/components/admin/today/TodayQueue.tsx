@@ -1,11 +1,10 @@
 import { PanelSkeleton } from "@/components/admin/PanelState";
 import { Failed, Quiet } from "@/components/admin/overview/parts";
 import { Clock, Keyboard, Users } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 
 import { LoadMore } from "@/components/admin/data/keyset";
-import { ChildFileSheet } from "@/components/admin/data/WorkTools";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { countryName } from "@/lib/countries";
@@ -33,8 +32,14 @@ import {
 } from "./queue";
 import { useToday } from "./useToday";
 import { FILTER_KEYS } from "./useUrlFilters";
-import { Detail, useSettle } from "./TodayDetail";
+import { useSettle } from "./settle";
 import { directSettle, Row, Select } from "./TodayRow";
+
+// اللوح الجانبي وملف الطفل يُحمَّلان حين يُفتحان، لا مع الطابور (ميزانية الصفحات).
+const Detail = lazy(() => import("./TodayDetail").then((m) => ({ default: m.Detail })));
+const ChildFileSheet = lazy(() =>
+  import("@/components/admin/data/WorkTools").then((m) => ({ default: m.ChildFileSheet })),
+);
 
 export type WorkTab = "alerts" | "conflicts" | "links" | "updates";
 export type FullScreen = "orphan" | "access" | "integrity";
@@ -53,6 +58,7 @@ export function TodayQueue({
   onOpenFull,
   onOpenTrust,
   queueFirstOnPhone = false,
+  onSettled,
 }: {
   access: CountryAccess;
   scope: "admin" | "country";
@@ -64,6 +70,8 @@ export function TodayQueue({
   onOpenTrust?: () => void;
   /** على الهاتف يأتي طابور القرار قبل المؤشّرات (العرض التفاعلي يطلبه). */
   queueFirstOnPhone?: boolean;
+  /** يُنادى مرّةً حين تصل الطوابير أو يتعذّر طلبها، فيعرف المضيف أنّ ما تحتها أُزيح. */
+  onSettled?: () => void;
 }) {
   const t = useCopy(TODAY_COPY);
   const locale = useLocale();
@@ -81,6 +89,9 @@ export function TodayQueue({
     failed,
     refetch,
   } = useToday(access);
+  useEffect(() => {
+    if (!pending) onSettled?.();
+  }, [pending, onSettled]);
   // عشرون صفاً في كلّ دفعة، مجموعةً عبر الطوابير؛ «عرض المزيد» يكشف ما وصل ثمّ يطلب ما بعده.
   const [rows, setRows] = useState(TODAY_ROWS);
   const [now] = useState(() => Date.now());
@@ -100,6 +111,9 @@ export function TodayQueue({
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState<{ item: QueueItem; reject: boolean } | null>(null);
   const [fileId, setFileId] = useState<string | null>(null);
+  // ملف الطفل يُحمَّل أوّل مرّةٍ يُفتح، ثم يبقى مركّباً كي يُغلق بحركته.
+  const [fileEver, setFileEver] = useState(false);
+  if (fileId !== null && !fileEver) setFileEver(true);
   const [help, setHelp] = useState(false);
   const [live, setLive] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
@@ -462,36 +476,42 @@ export function TodayQueue({
           className="w-full overflow-y-auto sm:max-w-xl"
         >
           {open && (
-            <Detail
-              item={open.item}
-              reject={open.reject}
-              demo={demo}
-              busy={settle.isPending}
-              onSettle={(v) =>
-                settle.mutate(v, {
-                  onSuccess: (res) => void (res.ok && done(ordered.indexOf(open.item))),
-                })
-              }
-              onInboxDone={() => done(ordered.indexOf(open.item))}
-              onOpenFile={(id) => setFileId(id)}
-              onOpenCountry={(tab) => {
-                const code = open.item.country_code;
-                setOpen(null);
-                if (code) onOpenCountry(code, tab);
-              }}
-              onOpenFull={
-                onOpenFull
-                  ? (s) => {
-                      setOpen(null);
-                      onOpenFull(s);
-                    }
-                  : undefined
-              }
-            />
+            <Suspense fallback={<PanelSkeleton />}>
+              <Detail
+                item={open.item}
+                reject={open.reject}
+                demo={demo}
+                busy={settle.isPending}
+                onSettle={(v) =>
+                  settle.mutate(v, {
+                    onSuccess: (res) => void (res.ok && done(ordered.indexOf(open.item))),
+                  })
+                }
+                onInboxDone={() => done(ordered.indexOf(open.item))}
+                onOpenFile={(id) => setFileId(id)}
+                onOpenCountry={(tab) => {
+                  const code = open.item.country_code;
+                  setOpen(null);
+                  if (code) onOpenCountry(code, tab);
+                }}
+                onOpenFull={
+                  onOpenFull
+                    ? (s) => {
+                        setOpen(null);
+                        onOpenFull(s);
+                      }
+                    : undefined
+                }
+              />
+            </Suspense>
           )}
         </SheetContent>
       </Sheet>
-      <ChildFileSheet id={fileId} onClose={() => setFileId(null)} />
+      {fileEver && (
+        <Suspense fallback={null}>
+          <ChildFileSheet id={fileId} onClose={() => setFileId(null)} />
+        </Suspense>
+      )}
     </section>
   );
 }

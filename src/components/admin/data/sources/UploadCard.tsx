@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { ACCENT, CARD } from "../shared";
 import { SOURCES_COPY } from "../sources-copy";
 import { WORK_COPY } from "../work-copy";
-import { useWorkErr } from "../WorkTools";
+import { useWorkErr } from "../work-errors";
 import { Step } from "./shared";
 
 /** the real platform ships no sample sheet: the trial registers its own under the same name */

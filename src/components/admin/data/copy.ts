@@ -1,8 +1,10 @@
 import { defineCopy, pluralOf } from "@/lib/locale";
+import { DATA_SHARED_COPY } from "./shared.copy";
 
 /** نصوص «بناء البيانات» في لوحة الإدارة — عربيةٌ وإنجليزية بجوار مكوّناتها. */
 export const COPY = defineCopy("components/admin/data", {
   ar: {
+    ...DATA_SHARED_COPY.ar,
     eyebrow: "بناء البيانات",
     title: "ابنِ البيانات الحقيقية خطوةً خطوة",
     lead: "الدولة أوّلاً، ثم مناطقها، ثم المجموعات والأشخاص. كلّ ما يُدخَل هنا يبقى غير منشور حتى يمرّ بطابور الاعتماد.",
@@ -16,9 +18,6 @@ export const COPY = defineCopy("components/admin/data", {
       team: "فريق الإدخال",
     },
     stepsLabel: "خطوات بناء البيانات",
-    loading: "جارٍ التحميل",
-    retry: "أعد المحاولة",
-    loadFailed: "تعذّر تحميل هذه القائمة. لم يتغيّر شيء.",
     save: "حفظ",
     saving: "جارٍ الحفظ",
     cancel: "إلغاء",
@@ -31,35 +30,13 @@ export const COPY = defineCopy("components/admin/data", {
     required: "مطلوب",
     country: "الدولة",
     region: "المنطقة",
-    chooseCountry: "اختر الدولة",
     chooseRegion: "اختر المنطقة",
     noRegion: "بلا منطقة",
     listJoin: "، ",
 
-    needsUpdateTitle: "تحتاج تحديث قاعدة البيانات",
-    needsUpdateText:
-      "هذه الخانة تعمل بعد تطبيق حزمة «بناء البيانات» على القاعدة (الملفّ 20261121130000). لم يُحفظ شيء، ولا خلل في الصفحة.",
     degradedTitle: "عرضٌ جزئي حتى تُحدَّث القاعدة",
     degradedText:
       "الدول تُعرض وتُعدَّل الآن. أعداد المناطق والأطفال والمجموعات، وخانات المناطق والأشخاص والمجموعات والرفع، تعمل بعد تطبيق حزمة «بناء البيانات».",
-
-    errors: {
-      failed: "تعذّر التنفيذ. لم يتغيّر شيء.",
-      admin_only: "هذا الإجراء لفريق الإدارة وحده.",
-      not_saved: "لم يُحفظ: الحساب لا يملك صلاحية الكتابة على جدول الدول.",
-      name_required: "اكتب الاسم.",
-      country_exists: "هذه الدولة موجودة في السجلّ.",
-      country_unknown: "الدولة ليست في سجلّ المنصّة. أضفها من «الدول» أوّلاً.",
-      region_exists: "منطقةٌ بهذا الاسم موجودة في هذه الدولة.",
-      region_unknown: "المنطقة ليست من مناطق هذه الدولة.",
-      region_name_required: "اكتب اسم المنطقة.",
-      group_name_required: "اكتب اسم المجموعة (حرفان على الأقل).",
-      group_unknown: "المجموعة غير موجودة.",
-      group_synced: "هذه المجموعة تأتي من منصّة التشغيل وتُعدَّل هناك.",
-      group_has_members: "لا تُنقل المجموعة إلى دولةٍ أخرى وفيها أعضاء. أخرِج أعضاءها أوّلاً.",
-      preview_stale: "تغيّر جدول الدول منذ المعاينة. هذه معاينةٌ جديدة؛ راجعها ثم طبّق.",
-      rows_invalid: "الدفعة فارغة أو أكبر من الحدّ.",
-    },
 
     /* الدول */
     countries: {
@@ -470,6 +447,7 @@ export const COPY = defineCopy("components/admin/data", {
     },
   },
   en: {
+    ...DATA_SHARED_COPY.en,
     eyebrow: "Data building",
     title: "Build the real data, one step at a time",
     lead: "Country first, then its regions, then groups and people. Nothing entered here is published until it passes the approval queue.",
@@ -483,9 +461,6 @@ export const COPY = defineCopy("components/admin/data", {
       team: "Data-entry team",
     },
     stepsLabel: "Data-building steps",
-    loading: "Loading",
-    retry: "Try again",
-    loadFailed: "This list could not be loaded. Nothing changed.",
     save: "Save",
     saving: "Saving",
     cancel: "Cancel",
@@ -498,37 +473,13 @@ export const COPY = defineCopy("components/admin/data", {
     required: "Required",
     country: "Country",
     region: "Region",
-    chooseCountry: "Choose a country",
     chooseRegion: "Choose a region",
     noRegion: "No region",
     listJoin: ", ",
 
-    needsUpdateTitle: "A database update is needed",
-    needsUpdateText:
-      "This section works once the “data building” package is applied to the database (file 20261121130000). Nothing was saved, and the page is not broken.",
     degradedTitle: "Partial view until the database is updated",
     degradedText:
       "Countries can be viewed and edited now. Region, child and group counts, and the regions, people, groups and upload sections, work once the “data building” package is applied.",
-
-    errors: {
-      failed: "That did not go through. Nothing changed.",
-      admin_only: "This action is for the administration team only.",
-      not_saved: "Not saved: this account cannot write to the countries table.",
-      name_required: "Enter the name.",
-      country_exists: "This country is already in the registry.",
-      country_unknown: "The country is not in the platform registry. Add it under Countries first.",
-      region_exists: "A region with this name already exists in this country.",
-      region_unknown: "The region is not one of this country's regions.",
-      region_name_required: "Enter the region name.",
-      group_name_required: "Enter the group name (at least two characters).",
-      group_unknown: "The group does not exist.",
-      group_synced: "This group comes from the operating platform and is edited there.",
-      group_has_members:
-        "A group with members cannot move to another country. Remove its members first.",
-      preview_stale:
-        "The countries table changed since the preview. This is a fresh preview; review it, then apply.",
-      rows_invalid: "The batch is empty or over the limit.",
-    },
 
     countries: {
       heading: "Countries",

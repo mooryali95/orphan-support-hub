@@ -2,8 +2,7 @@ import { FourEyesNote } from "@/components/admin/FourEyesNote";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Circle, Clock, Lock } from "lucide-react";
 
-import { SELECT } from "@/components/admin/data/shared";
-import { ROW_FOCUS } from "@/components/admin/data/WorkTools";
+import { ROW_FOCUS, SELECT } from "@/components/admin/data/shared";
 import { Button } from "@/components/ui/button";
 import { countryName, flagOf } from "@/lib/countries";
 import { useDemo } from "@/lib/demo-mode";

@@ -10,9 +10,9 @@ import { displayCode } from "@/lib/demo-label";
 import { useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { Busy, CARD, Failed, NeedsUpdate, Pill, SectionHead } from "../shared";
-import { SOURCES_COPY } from "../sources-copy";
+import { SOURCES_LINK_COPY } from "../sources-link.copy";
 import { WORK_COPY } from "../work-copy";
-import { FilterBar, ROW_FOCUS, useListKeys, useWorkErr } from "../WorkTools";
+import { FilterBar, ROW_FOCUS, useListKeys, useWorkErr } from "../work-list";
 import { InTodayChip, InTodayNote, Val } from "./shared";
 import { LoadMore, QUEUE_PAGE, useKeysetList } from "../keyset";
 
@@ -29,7 +29,7 @@ export function LinkQueue({
   inToday?: boolean;
 }) {
   const canApprove = canApproveIn && !inToday;
-  const c = useCopy(SOURCES_COPY);
+  const c = useCopy(SOURCES_LINK_COPY);
   const locale = useLocale();
   const w = useCopy(WORK_COPY);
   const err = useWorkErr();
