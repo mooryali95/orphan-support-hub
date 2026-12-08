@@ -112,7 +112,8 @@ export function buildLens(input: LensInput): Lens {
   let incoherent = 0;
   for (const s of input.stars) {
     const codes = input.codes[s.id];
-    const own = normCode(codes?.country);
+    // the record's own code (starCodes), else the code the constellation already carries (countryCodeOf)
+    const own = normCode(codes ? codes.country : s.countryCode);
     const target = normCode(codes?.target);
     // a child or a region in another country than the record: never shown anywhere
     if (own && target && own !== target) {

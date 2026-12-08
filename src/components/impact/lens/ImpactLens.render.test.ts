@@ -6,9 +6,9 @@ import { describe, expect, it } from "vitest";
 import { LocaleProvider } from "@/lib/locale";
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
 
-import { ImpactConstellation } from "./ImpactConstellation";
+import { ImpactLens } from "./ImpactLens";
 
-const src = readFileSync(new URL("./ImpactConstellation.tsx", import.meta.url), "utf8");
+const src = readFileSync(new URL("./ImpactLens.tsx", import.meta.url), "utf8");
 
 const ledger = (status: string): SponsorshipLedger => ({
   sponsorship: {
@@ -24,7 +24,14 @@ const ledger = (status: string): SponsorshipLedger => ({
     message_status: "none",
     created_at: "2026-01-01T00:00:00Z",
   },
-  orphan: { id: "o1", code: "K-1", display_name: "Amina", country: "Senegal", age_band: "6-9" },
+  orphan: {
+    id: "o1",
+    code: "K-1",
+    display_name: "Amina",
+    country: "Senegal",
+    country_code: "SN",
+    age_band: "6-9",
+  },
   months: [
     {
       month: "2026-01-01",
@@ -45,7 +52,7 @@ const render = (status: string, locale = "ar", sample = false) =>
     createElement(
       LocaleProvider as never,
       { locale } as never,
-      createElement(ImpactConstellation, {
+      createElement(ImpactLens, {
         ledgers: [ledger(status)],
         qualification: [],
         inKind: [],
@@ -54,19 +61,19 @@ const render = (status: string, locale = "ar", sample = false) =>
     ),
   );
 
-describe("ImpactConstellation", () => {
+describe("ImpactLens render", () => {
   it("renders nothing without support", () => {
     expect(
       renderToStaticMarkup(
-        createElement(ImpactConstellation, { ledgers: [], qualification: [], inKind: [] }),
+        createElement(ImpactLens, { ledgers: [], qualification: [], inKind: [] }),
       ),
     ).toBe("");
   });
 
   it("renders the timeline with a text label beside each shape and no photo or amount", () => {
     const html = render("active");
-    expect(html).toContain("كوكبة أثرك");
-    expect(html).toContain("data-timeline");
+    expect(html).toContain("أثرك");
+    expect(html).toContain("data-person-list");
     expect(html).toContain('data-shape="sponsorship"');
     expect(html).toContain("كفالة");
     expect(html).toContain("min-h-11");
@@ -79,22 +86,12 @@ describe("ImpactConstellation", () => {
     expect(render("active")).toContain("Amina");
     const pending = render("pending_payment");
     expect(pending).not.toContain("Amina");
-    expect(pending).toContain("طفلٌ في Senegal");
+    expect(pending).toContain("طفلٌ في السنغال");
   });
 
   it("speaks English and marks sample data", () => {
     const html = render("active", "en", true);
-    expect(html).toContain("Your impact constellation");
+    expect(html).toContain("Your impact");
     expect(html).toContain("data-sample-chip");
-  });
-
-  it("draws the sky at its measured pixel size, keyboard navigable, text tokens only, no motion", () => {
-    expect(src).toContain("ResizeObserver");
-    expect(src).toContain("viewBox={`0 0 ${width} ${height}`}");
-    expect(src).toMatch(/tabIndex=\{i === active \? 0 : -1\}/);
-    expect(src).toContain("ArrowDown");
-    expect(src).toContain("data-focus-ring");
-    expect(src).not.toMatch(/text-\[|text-xs|font-mono|animate-|transition/);
-    expect(src).not.toMatch(/fontSize=/);
   });
 });

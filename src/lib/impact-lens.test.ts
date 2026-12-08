@@ -22,6 +22,7 @@ const star = (id: string, over: Partial<ConstellationStar> = {}): ConstellationS
   at: "2026-01-05",
   month: "2026-01",
   country: null,
+  countryCode: null,
   childName: null,
   target: null,
   months: [],
