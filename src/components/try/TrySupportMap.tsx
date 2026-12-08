@@ -1,10 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 
 import { WorldMap, type MapSelection } from "@/components/map/WorldMap";
 import { MapHallSwitch } from "@/components/support/MapHallSwitch";
-import { TrySupportSheet } from "@/components/try/TrySupportSheet";
 import { countryName } from "@/lib/countries";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import type { SupportKind } from "@/lib/support-impact";
@@ -12,6 +11,11 @@ import { tryChild } from "@/lib/try-demo";
 import { TRY_FEATURED, tryPlace } from "@/lib/try-places";
 import { TRY_SUPPORT_COUNTRIES, tryMapStats } from "@/lib/try-support";
 import { cn } from "@/lib/utils";
+
+// the support sheet loads when a place's card opens, not with the map (page budget, PERF-TRY)
+const TrySupportSheet = lazy(() =>
+  import("@/components/try/TrySupportSheet").then((m) => ({ default: m.TrySupportSheet })),
+);
 
 const COPY = defineCopy("components/try/TrySupportMap", {
   ar: {
@@ -120,12 +124,14 @@ export function TrySupportMap({
           className="h-[calc(100dvh-7rem)] max-h-[52rem] min-h-[36rem]"
           intro={{ title: c.mapTitle, text: c.mapText }}
           action={(ctx) => (
-            <TrySupportSheet
-              ctx={ctx}
-              presetKind={kind}
-              presetChild={presetChild}
-              onPickRegion={(id) => setSelection({ country: ctx.code, region: id })}
-            />
+            <Suspense fallback={null}>
+              <TrySupportSheet
+                ctx={ctx}
+                presetKind={kind}
+                presetChild={presetChild}
+                onPickRegion={(id) => setSelection({ country: ctx.code, region: id })}
+              />
+            </Suspense>
           )}
         />
       </div>

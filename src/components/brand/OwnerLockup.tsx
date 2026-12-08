@@ -205,7 +205,12 @@ export function InstitutionLockup({
       <KahataynMark
         compact
         tone={onDark ? "white" : "color"}
-        className={cn("w-auto shrink-0", sm ? "h-7 max-sm:hidden" : "h-7 sm:h-8")}
+        className={cn(
+          "w-auto shrink-0",
+          // the trial header on phones: the product mark beside the owner's name, so the sample
+          // is visibly Kahatayn's; the WAMY logo is never scaled or cropped for it
+          sm ? (kind === "sample" ? "h-6 sm:h-7" : "h-7 max-sm:hidden") : "h-7 sm:h-8",
+        )}
       />
       <span
         className={cn(

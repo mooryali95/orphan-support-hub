@@ -1,5 +1,4 @@
-import { brandFor } from "@/config/brand";
-import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { defineCopy, useCopy } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
 /*
@@ -20,10 +19,12 @@ const COPY = defineCopy("components/try/TryOwnerNote", {
   },
 });
 
-/** الشريط الثابت: نصٌّ واحد لا يتغيّر، ومعه ما يقوله مكتب الندوة مكان السجلّ المتخيَّل. */
+/**
+ * الشريط الثابت: نصٌّ واحد لا يتغيّر. «مثالٌ على ما سيعرضه مكتب الندوة» يخصّ تقرير الأثر وحده
+ * (`ConstellationSlot`)، فلا يُكرَّر هنا في الرأس.
+ */
 export function TryOwnerNote({ className }: { className?: string }) {
   const c = useCopy(COPY);
-  const b = brandFor(useLocale());
   return (
     <p
       role="note"
@@ -34,8 +35,6 @@ export function TryOwnerNote({ className }: { className?: string }) {
       )}
     >
       <span className="font-semibold text-foreground">{c.banner}</span>
-      <span className="sr-only">. </span>
-      <span className="block text-caption">{b.ownerTrialNote}</span>
     </p>
   );
 }

@@ -82,15 +82,21 @@ export default function AssistantConversation({
   orphanId,
   signedIn,
   demo,
+  firstQuestion,
+  draft = "",
 }: {
   orphanId?: string;
   signedIn: boolean;
   demo: boolean;
+  /** a suggestion pressed before the engine loaded: asked once on mount */
+  firstQuestion?: string | undefined;
+  /** what the visitor typed before the engine loaded */
+  draft?: string;
 }) {
   const c = useCopy(COPY);
   const locale = useLocale();
   const reply = useDataFn("assistant.reply", noPreparedAnswer);
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(draft);
   const [notice, setNotice] = useState("");
   const [stopped, setStopped] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -181,6 +187,13 @@ export default function AssistantConversation({
     focus();
     await sendMessage({ text: text.trim() });
   }
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current || !firstQuestion) return;
+    asked.current = true;
+    void ask(firstQuestion);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, with the first question
+  }, []);
   const last = messages.at(-1);
   const waiting =
     busy &&

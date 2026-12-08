@@ -2,9 +2,7 @@
  * نصوص طبقتي الشبكة — مساحة اسمٍ واحدة (`components/map/NetworkLayer`) تُشارَك
  * بين الخريطة وبطاقتها وقسم «قرار التوسّع».
  */
-import { countryName } from "@/lib/countries";
 import { copyOf, defineCopy, type Locale, useLocale } from "@/lib/locale";
-import { NETWORK_BY_CODE } from "@/lib/office-gap";
 
 export const NETWORK_COPY = defineCopy("components/map/NetworkLayer", {
   ar: {
@@ -151,17 +149,3 @@ export const NETWORK_COPY = defineCopy("components/map/NetworkLayer", {
 
 export const useNetworkCopy = () => copyOf(NETWORK_COPY, useLocale());
 export const networkCopy = (locale: Locale) => copyOf(NETWORK_COPY, locale);
-
-/**
- * أسماءٌ تختلف فيها بيانات ICU بين الخادم (Node) والمتصفّح فتُفسد الإماهة —
- * تُثبَّت هنا بالإنجليزية (Node: «Palestinian Territories»، Chromium: «Palestine»).
- */
-const EN_FIXED: Record<string, string> = { PS: "Palestine" };
-
-/** اسم الدولة بلغة الواجهة: العربية من البحث، وغيرها من Intl. */
-export const nameOf = (code: string, locale: Locale) =>
-  locale === "ar"
-    ? (NETWORK_BY_CODE.get(code)?.nameAr ?? countryName(code, "ar"))
-    : locale === "en" && EN_FIXED[code]
-      ? EN_FIXED[code]
-      : countryName(code, locale);

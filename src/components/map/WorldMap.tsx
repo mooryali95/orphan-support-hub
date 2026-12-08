@@ -59,17 +59,9 @@ import {
   metricText,
   rankOf,
 } from "./layers";
-import { interactiveCodes, kindCounts, networkPaint, type NetworkKind } from "./network-layer";
+import type { NetworkKind } from "./network-layer";
 import { officeRegisterQuery, withRegister } from "@/lib/office-presence";
-import {
-  ExpansionList,
-  NetworkCountryCard,
-  NetworkIntro,
-  NetworkMarkers,
-  NetworkPatterns,
-  NetworkShapes,
-  PresenceList,
-} from "./NetworkLayer";
+type NetworkKit = typeof import("./network-kit");
 import { networkCopy } from "./network-copy";
 
 /* ── البيانات ──────────────────────────────────────────────────────────── */
@@ -582,18 +574,28 @@ export function WorldMap({
     ...officeRegisterQuery,
     enabled: netLayer === "network" && !networkPaintOverride,
   });
+  // the network layers' drawing and research data load when one is first shown
+  const [kit, setKit] = useState<NetworkKit | null>(null);
+  useEffect(() => {
+    if (!netLayer || kit) return;
+    let live = true;
+    void import("./network-kit").then((m) => live && setKit(m));
+    return () => {
+      live = false;
+    };
+  }, [netLayer, kit]);
   const net = useMemo(() => {
-    if (!netLayer) return null;
+    if (!netLayer || !kit) return null;
     if (networkPaintOverride) return networkPaintOverride;
-    const base = networkPaint(netLayer, { showUnconfirmed });
+    const base = kit.networkPaint(netLayer, { showUnconfirmed });
     return netLayer === "network" ? withRegister(base, register?.offices ?? []) : base;
-  }, [netLayer, showUnconfirmed, networkPaintOverride, register]);
-  const netCounts = useMemo(() => (net ? kindCounts(net) : null), [net]);
+  }, [netLayer, kit, showUnconfirmed, networkPaintOverride, register]);
+  const netCounts = useMemo(() => (net && kit ? kit.kindCounts(net) : null), [net, kit]);
   const activeSet = useMemo(() => {
-    const set = net ? interactiveCodes(net) : new Set(Object.keys(stats));
+    const set = net && kit ? kit.interactiveCodes(net) : new Set(Object.keys(stats));
     supportable?.forEach((c) => set.add(c));
     return set;
-  }, [net, stats, supportable]);
+  }, [net, kit, stats, supportable]);
   const { data: rawWorld } = useQuery(worldQuery);
   const { data: rawRegions } = useRegions(selection.country);
   // الأسماء بلغة الواجهة: الدول من المتصفّح، والمناطق من اسمها اللاتيني في الملفّ.
@@ -1353,7 +1355,7 @@ export function WorldMap({
             }
             aria-description={bare ? undefined : c$.hint}
           >
-            {net && <NetworkPatterns />}
+            {net && kit && <kit.NetworkPatterns />}
             {/* المحيط: شبكة نقاطٍ خافتة ثابتة الحجم على الشاشة — عمقٌ وإحساسٌ بالحركة. */}
             <defs>
               <pattern
@@ -1390,8 +1392,8 @@ export function WorldMap({
                 label={(name, n) => (n ? c$.countryButton(name, n) : c$.countryOnly(name))}
                 layer={layer}
               />
-              {net && (
-                <NetworkShapes
+              {net && kit && (
+                <kit.NetworkShapes
                   countries={world.countries}
                   paint={net}
                   focus={selection.country}
@@ -1431,8 +1433,8 @@ export function WorldMap({
               ref={dotsRef}
               className={cn("transition-opacity duration-500", country && "opacity-0")}
             >
-              {net ? (
-                <NetworkMarkers
+              {net && kit ? (
+                <kit.NetworkMarkers
                   countries={world.countries}
                   paint={net}
                   interactive={!country}
@@ -1753,8 +1755,8 @@ export function WorldMap({
               key="world"
               className="map-rise pointer-events-none absolute inset-x-0 bottom-0 p-4 text-center md:p-10"
             >
-              {net && netLayer && netCounts && !intro ? (
-                <NetworkIntro layer={netLayer} counts={netCounts} admin={showUnconfirmed} />
+              {net && kit && netLayer && netCounts && !intro ? (
+                <kit.NetworkIntro layer={netLayer} counts={netCounts} admin={showUnconfirmed} />
               ) : (
                 <>
                   <p className="font-serif text-3xl font-bold text-primary md:text-5xl">
@@ -2070,8 +2072,8 @@ export function WorldMap({
                 })();
                 return net && countryCard ? (
                   countryCard(country.c)
-                ) : net ? (
-                  <NetworkCountryCard
+                ) : net && kit ? (
+                  <kit.NetworkCountryCard
                     code={country.c}
                     admin={showUnconfirmed}
                     platform={platform}
@@ -2122,14 +2124,14 @@ export function WorldMap({
                   <X className="size-4" aria-hidden="true" />
                 </button>
               </div>
-              {net ? (
+              {net && kit ? (
                 <div className="mt-3">
                   {netLayer === "needs" ? (
                     <>
                       <p className="mb-3 text-xs leading-6 text-muted-foreground">
                         {n$.decisionLead}
                       </p>
-                      <ExpansionList
+                      <kit.ExpansionList
                         dense
                         onPick={(code) => {
                           pickCountry(code);
@@ -2138,7 +2140,7 @@ export function WorldMap({
                       />
                     </>
                   ) : (
-                    <PresenceList
+                    <kit.PresenceList
                       paint={net}
                       onPick={(code) => {
                         pickCountry(code);

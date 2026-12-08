@@ -44,9 +44,11 @@ describe("هوية الندوة: المواضع الثابتة ولحظات ال
     );
   });
 
-  it("سطر الدفع في PayRoutePanel يُطفأ بـownerLine", () => {
+  it("سطر الدفع في PayRoutePanel يُطفأ بـownerLine وفي كل جلسة تجربة (useDemo)", () => {
     const p = read("src/components/payments/PayRoutePanel.tsx");
-    expect(p).toMatch(/\{ownerLine && \(\s*<p[^>]*data-owner-pay-line/);
+    expect(p).toContain("const payLine = ownerLine && !demo;");
+    expect(p).toContain("const demo = useDemo();");
+    expect(p).toMatch(/\{payLine && \(\s*<p[^>]*data-owner-pay-line/);
   });
 
   // ملفّات التجربة تُحذف بـtrial:remove، فيُتخطّى فحصها حين تغيب.
@@ -78,6 +80,10 @@ describe("هوية الندوة: المواضع الثابتة ولحظات ال
       expect(note).toContain('"تجربة بأمثلة متخيَّلة: الأطفال والمبالغ والتقارير ليست حقيقية"');
       expect(note).toContain('"إيصال تجريبي، لم يُحصَّل أي مبلغ"');
       expect(read("src/routes/try.pay_.return.tsx")).toContain("<TryReceiptNote");
+      // the banner says only that the trial is imagined; the office line lives in «أثري»
+      expect(note).not.toContain("ownerTrialNote");
+      // on phones the trial header shows the Kahatayn mark beside the owner's name
+      expect(lockup).toContain('kind === "sample" ? "h-6 sm:h-7" : "h-7 max-sm:hidden"');
     },
   );
 });

@@ -29793,21 +29793,21 @@
    "ar": "قائمة ما يلزم قبل الإطلاق تظهر هنا في المنصّة الحقيقية.",
    "kind": "text",
    "hash": "574b068c40cb",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.cards.health": {
    "en": "Service status and scheduled jobs appear here in the live platform.",
    "ar": "حالة الخدمات والمهامّ المجدولة تظهر هنا في المنصّة الحقيقية.",
    "kind": "text",
    "hash": "9723c0097cc3",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.cards.integrations": {
    "en": "Platform keys and who uses them appear here in the live platform.",
    "ar": "مفاتيح المنصّات ومن يستعملها تظهر هنا في المنصّة الحقيقية.",
    "kind": "text",
    "hash": "81420d56015f",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.counts": {
    "en": "{0} reviewed · {1} published",
@@ -29815,77 +29815,77 @@
    "kind": "template",
    "params": 2,
    "hash": "59f6422b4b06",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.draft": {
    "en": "Draft",
    "ar": "مسودّة",
    "kind": "text",
    "hash": "6f72db7bbccd",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.empty": {
    "en": "No items in the sample.",
    "ar": "لا عناصر في العيّنة.",
    "kind": "text",
    "hash": "6feffd9739ed",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.emptyNext": {
    "en": "Open Today to try settling.",
    "ar": "افتح «اليوم» لتجرّب الحسم.",
    "kind": "text",
    "hash": "4a786621ab51",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.labels.country_sources": {
    "en": "Country sources",
    "ar": "مصادر الدول",
    "kind": "text",
    "hash": "ff4692a969d5",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.labels.golive": {
    "en": "Go-live readiness",
    "ar": "جاهزية الإطلاق",
    "kind": "text",
    "hash": "fb3dfe3c4dd1",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.labels.health": {
    "en": "System health",
    "ar": "صحة النظام",
    "kind": "text",
    "hash": "fd5f92d24cb9",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.labels.integrations": {
    "en": "Integrations",
    "ar": "التكاملات",
    "kind": "text",
    "hash": "570e1bfe98b7",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.labels.languages": {
    "en": "Languages",
    "ar": "اللغات",
    "kind": "text",
    "hash": "ddccaf209127",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.live": {
    "en": "Published",
    "ar": "منشورة",
    "kind": "text",
    "hash": "93d7a4946a80",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.localesLead": {
    "en": "Languages proposed by the countries, and how much is reviewed and published.",
    "ar": "لغات الدول المقترحة، وما رُوجع منها وما نُشر.",
    "kind": "text",
    "hash": "c0ac93193747",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.mirrored": {
    "en": "{0} files mirrored",
@@ -29893,63 +29893,63 @@
    "kind": "template",
    "params": 1,
    "hash": "14e5ecefc939",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.noStatus": {
    "en": "No live status in the demo.",
    "ar": "لا حالة حيّة في العرض.",
    "kind": "text",
    "hash": "901ed911a3f6",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.readOnly": {
    "en": "Read only in the demo.",
    "ar": "للقراءة وحدها في العرض.",
    "kind": "text",
    "hash": "2ef11faf2622",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.simulated": {
    "en": "Simulated",
    "ar": "محاكاة",
    "kind": "text",
    "hash": "51f2358848e1",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.sourcesLead": {
    "en": "One office platform per country, its status and the linking steps left.",
    "ar": "منصّة مكتبٍ لكل دولة، وحالتها، وما بقي من خطوات ربطها.",
    "kind": "text",
    "hash": "4a24dadb9459",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.status.active": {
    "en": "Active",
    "ar": "مفعّلة",
    "kind": "text",
    "hash": "a27ae761242a",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.status.onboarding": {
    "en": "Onboarding",
    "ar": "قيد الإعداد",
    "kind": "text",
    "hash": "d2446606a45d",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.status.paused": {
    "en": "Paused",
    "ar": "موقوفة",
    "kind": "text",
    "hash": "1045c18429c7",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.status.trial": {
    "en": "Trial",
    "ar": "تجريبية",
    "kind": "text",
    "hash": "283caf082587",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.steps": {
    "en": "{0} of {1} steps",
@@ -29957,7 +29957,7 @@
    "kind": "template",
    "params": 2,
    "hash": "f7e1f9f7fef5",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryChildCard.age.one": {
    "en": "{0} year old",

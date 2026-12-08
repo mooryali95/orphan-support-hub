@@ -3,11 +3,8 @@ import { lazy, Suspense, useState, type ReactNode } from "react";
 
 import { useHydrated } from "@/hooks/useHydrated";
 
-import { CountryWorkspace } from "@/components/admin/countries/CountryWorkspace";
 import { Busy } from "@/components/admin/data/shared";
-import { ChildFileSheet } from "@/components/admin/data/WorkTools";
-import { DecisionTimeline } from "@/components/admin/decisions/DecisionTimeline";
-import { AuditLogViewer } from "@/components/admin/governance/AuditLogViewer";
+import { NearView } from "@/components/NearView";
 import { AdminSearch } from "@/components/admin/search/AdminSearch";
 import type { SearchHit } from "@/lib/admin-tools";
 import type { Tab as WorkTab } from "@/components/admin/data/sources/shared";
@@ -25,6 +22,25 @@ import { cn } from "@/lib/utils";
 
 // مركز الثقة نفسه في الإدارة، يُحمَّل حين يُفتح لسانه.
 const TrustCenter = lazy(() => import("@/components/admin/trust/TrustCenter"));
+// each panel loads when its tab or its place on the page needs it (page budget, PERF-TRY)
+const CountryWorkspace = lazy(() =>
+  import("@/components/admin/countries/CountryWorkspace").then((m) => ({
+    default: m.CountryWorkspace,
+  })),
+);
+const ChildFileSheet = lazy(() =>
+  import("@/components/admin/data/WorkTools").then((m) => ({ default: m.ChildFileSheet })),
+);
+const DecisionTimeline = lazy(() =>
+  import("@/components/admin/decisions/DecisionTimeline").then((m) => ({
+    default: m.DecisionTimeline,
+  })),
+);
+const AuditLogViewer = lazy(() =>
+  import("@/components/admin/governance/AuditLogViewer").then((m) => ({
+    default: m.AuditLogViewer,
+  })),
+);
 
 const COPY = defineCopy("components/try/TryVerification", {
   ar: {
@@ -106,14 +122,16 @@ export function TryAdminSources({
   const access = setVerificationActor(null);
   return (
     <DemoOnly>
-      <CountryWorkspace
-        scope="admin"
-        access={access}
-        country={country}
-        setCountry={setCountry}
-        tab={tab}
-        setTab={setTab}
-      />
+      <Suspense fallback={<Busy />}>
+        <CountryWorkspace
+          scope="admin"
+          access={access}
+          country={country}
+          setCountry={setCountry}
+          tab={tab}
+          setTab={setTab}
+        />
+      </Suspense>
     </DemoOnly>
   );
 }
@@ -135,8 +153,10 @@ export function TryAdminDecisions() {
   setVerificationActor(null);
   return (
     <DemoOnly>
-      <DecisionTimeline />
-      <AuditLogViewer />
+      <Suspense fallback={<Busy />}>
+        <DecisionTimeline />
+        <AuditLogViewer />
+      </Suspense>
     </DemoOnly>
   );
 }
@@ -157,7 +177,11 @@ export function TrySearch({
         scope={admin ? "all" : "country"}
         onPick={(h) => (h.kind === "child" ? setFileId(h.item.id) : onPick?.(h))}
       />
-      <ChildFileSheet id={fileId} onClose={() => setFileId(null)} />
+      {fileId && (
+        <Suspense fallback={null}>
+          <ChildFileSheet id={fileId} onClose={() => setFileId(null)} />
+        </Suspense>
+      )}
     </DemoOnly>
   );
 }
@@ -242,14 +266,19 @@ export function TryCountryTeam() {
             );
           }}
         />
-        <CountryWorkspace
-          scope="country"
-          access={access}
-          country={country}
-          setCountry={() => {}}
-          tab={tab}
-          setTab={setTab}
-        />
+        {/* below the queue: loads as it nears the screen, or at once when a queue opens it */}
+        <NearView eager={tab !== undefined} className="min-h-96">
+          <Suspense fallback={<Busy />}>
+            <CountryWorkspace
+              scope="country"
+              access={access}
+              country={country}
+              setCountry={() => {}}
+              tab={tab}
+              setTab={setTab}
+            />
+          </Suspense>
+        </NearView>
       </div>
     </DemoOnly>
   );

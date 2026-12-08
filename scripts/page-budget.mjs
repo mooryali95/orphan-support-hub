@@ -26,6 +26,7 @@ export const GATED = new Set([
   "/organizations",
   "/try",
   "/try/account",
+  "/try/ask",
   "/try/cycle",
   "/try/decider",
   "/try/guardian",
@@ -36,6 +37,7 @@ export const GATED = new Set([
   "/try/settings/notifications",
   "/try/statement",
   "/try/supervisor",
+  "/try/support",
   "/try/workspaces",
 ]);
 
