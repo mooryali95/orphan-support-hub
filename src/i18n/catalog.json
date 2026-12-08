@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7559,
+ "count": 7608,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -22368,6 +22368,356 @@
    "kind": "text",
    "hash": "8c8deaad437b",
    "file": "src/components/impact/constellation/copy.ts"
+  },
+  "components/impact/lens.aChild": {
+   "en": "A child in your care",
+   "ar": "طفلٌ في رعايتك",
+   "kind": "text",
+   "hash": "bb09c6c8a432",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.awaiting": {
+   "en": "Awaiting first proof of delivery",
+   "ar": "بانتظار أول مستند وصول",
+   "kind": "text",
+   "hash": "1d421c75c04c",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.cardChild": {
+   "en": "Child",
+   "ar": "الطفل",
+   "kind": "text",
+   "hash": "9b7972644282",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.cardCountry": {
+   "en": "Country",
+   "ar": "الدولة",
+   "kind": "text",
+   "hash": "6660428bf8fb",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.cardLast": {
+   "en": "Latest month",
+   "ar": "آخر شهر",
+   "kind": "text",
+   "hash": "ac3b56e41e24",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.cardSince": {
+   "en": "Started",
+   "ar": "بدأ في",
+   "kind": "text",
+   "hash": "2634fb4caa1d",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.cardType": {
+   "en": "Kind",
+   "ar": "النوع",
+   "kind": "text",
+   "hash": "9b81d0a755af",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.childIn": {
+   "en": "A child in {0}",
+   "ar": "طفلٌ في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "477f0dff9406",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.close": {
+   "en": "Close the card",
+   "ar": "إغلاق البطاقة",
+   "kind": "text",
+   "hash": "2f60039f6444",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.countryEmpty": {
+   "en": "Your giving hasn't reached a country yet. Countries you support will light up here.",
+   "ar": "لم يصل عطاؤك إلى بلدٍ بعد. ستضيء هنا الدول التي يصلها دعمك.",
+   "kind": "text",
+   "hash": "9bf14d121f2c",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.countryList": {
+   "en": "Countries your giving reached",
+   "ar": "الدول التي وصلها عطاؤك",
+   "kind": "text",
+   "hash": "c4eb1bf2b2bc",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.evidence": {
+   "en": "Open the evidence",
+   "ar": "افتح الدليل",
+   "kind": "text",
+   "hash": "50c666a95bea",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.halo": {
+   "en": "An office report was published in this country after your support",
+   "ar": "نُشر تقرير مكتب في الدولة بعد دعمك",
+   "kind": "text",
+   "hash": "a4bf61675c3e",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.kind.in_kind": {
+   "en": "In-kind",
+   "ar": "عيني",
+   "kind": "text",
+   "hash": "99be2d754fff",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.kind.qualification": {
+   "en": "Qualification",
+   "ar": "تأهيل",
+   "kind": "text",
+   "hash": "531dade812c1",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.kind.sponsorship": {
+   "en": "Sponsorship",
+   "ar": "كفالة",
+   "kind": "text",
+   "hash": "35ebddca9b6b",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.kindCount": {
+   "en": "{0}: {1}",
+   "ar": "{0}: {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "869f6c298bef",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.kindIn": {
+   "en": "{0} in {1}",
+   "ar": "{0} في {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "36114530387d",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.lastMonth": {
+   "en": "Latest month",
+   "ar": "آخر شهر",
+   "kind": "text",
+   "hash": "ac3b56e41e24",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.listLabel": {
+   "en": "Who your giving reached, in time order",
+   "ar": "من وصلهم عطاؤك بالترتيب الزمني",
+   "kind": "text",
+   "hash": "9118190510b2",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.mapFailed": {
+   "en": "Map unavailable; the list below is complete.",
+   "ar": "تعذّر تحميل الخريطة؛ القائمة أدناه كاملة.",
+   "kind": "text",
+   "hash": "0a655cffabcf",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.mapLabel.one": {
+   "en": "Map: one country",
+   "ar": "خريطة: دولة واحدة",
+   "kind": "plural",
+   "hash": "05f57f22738a",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.mapLabel.other": {
+   "en": "Map: {0} countries",
+   "ar": "خريطة: {0} دولة",
+   "kind": "plural",
+   "hash": "ba315b853b55",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.orbitLabel": {
+   "en": "Your giving: you at the centre, {0} around you",
+   "ar": "مدار عطائك: أنت في المركز، و{0} حولك",
+   "kind": "template",
+   "params": 1,
+   "hash": "9385d8f7ca9b",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.outside": {
+   "en": "Your earlier support is in countries outside the current core countries; it is all in the impact record below.",
+   "ar": "دعمك السابق في دولٍ خارج الدول الأساسية الآن، وهو كاملٌ في سجلّ الأثر أدناه.",
+   "kind": "text",
+   "hash": "699b2d2ce4b8",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.proven.one": {
+   "en": "One month proven",
+   "ar": "شهرٌ واحد مثبت",
+   "kind": "plural",
+   "hash": "12368fe23fc4",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.proven.other": {
+   "en": "{0} months proven",
+   "ar": "{0} شهر مثبت",
+   "kind": "plural",
+   "hash": "b97f688e518e",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.proven.zero": {
+   "en": "No month proven yet",
+   "ar": "لا شهر مثبتًا بعد",
+   "kind": "plural",
+   "hash": "237c39b16b6d",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.sample": {
+   "en": "Sample",
+   "ar": "عيّنة",
+   "kind": "text",
+   "hash": "77c1ab3d3612",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.showing": {
+   "en": "Now showing: {0}",
+   "ar": "تعرض الآن: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "0fa83bcf1b35",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.supportsIn": {
+   "en": "Kinds",
+   "ar": "الأنواع",
+   "kind": "text",
+   "hash": "1d8ba36a261f",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.switchLabel": {
+   "en": "View",
+   "ar": "درجة العرض",
+   "kind": "text",
+   "hash": "e74f72fdf81e",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.timeline": {
+   "en": "Month by month",
+   "ar": "شهرًا بشهر",
+   "kind": "text",
+   "hash": "69d028899163",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.timelineLabel": {
+   "en": "Timeline from {0} to {1}",
+   "ar": "الخط الزمني من {0} إلى {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "3c5baadea303",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.title": {
+   "en": "Your impact",
+   "ar": "أثرك",
+   "kind": "text",
+   "hash": "debb4d519146",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.unknownCountry": {
+   "en": "Country not specified",
+   "ar": "الدولة غير محدّدة",
+   "kind": "text",
+   "hash": "4df813008f2a",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.unplaced.one": {
+   "en": "One support has no country specified; it is in the impact record.",
+   "ar": "دعمٌ واحد دولته غير محدّدة، وهو في سجلّ الأثر.",
+   "kind": "plural",
+   "hash": "1e001433f304",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.unplaced.other": {
+   "en": "{0} supports have no country specified; they are in the impact record.",
+   "ar": "{0} وجه دعم دولته غير محدّدة، وهي في سجلّ الأثر.",
+   "kind": "plural",
+   "hash": "618004031f6e",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.view.country": {
+   "en": "Countries",
+   "ar": "الدول",
+   "kind": "text",
+   "hash": "7f0e3e766f4f",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.view.person": {
+   "en": "You",
+   "ar": "أنت",
+   "kind": "text",
+   "hash": "6900c6edad0f",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.view.whole": {
+   "en": "Whole picture",
+   "ar": "الصورة كلّها",
+   "kind": "text",
+   "hash": "85455c5a3f94",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.viewTitle.country": {
+   "en": "In which countries",
+   "ar": "في أيّ بلاد",
+   "kind": "text",
+   "hash": "11f75346091e",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.viewTitle.person": {
+   "en": "Who your giving reached",
+   "ar": "من وصلهم عطاؤك",
+   "kind": "text",
+   "hash": "dc3e9efe5115",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.viewTitle.whole": {
+   "en": "All your giving, kind by kind",
+   "ar": "عطاؤك كلّه، نوعًا نوعًا",
+   "kind": "text",
+   "hash": "1d44979a7c8d",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.wholeCount": {
+   "en": "Count",
+   "ar": "العدد",
+   "kind": "text",
+   "hash": "5f80403ca27c",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.wholeCountries": {
+   "en": "Countries",
+   "ar": "الدول",
+   "kind": "text",
+   "hash": "7f0e3e766f4f",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.wholeMonths": {
+   "en": "Proven months",
+   "ar": "الأشهر المثبتة",
+   "kind": "text",
+   "hash": "68aeae29abce",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.you": {
+   "en": "You",
+   "ar": "أنت",
+   "kind": "text",
+   "hash": "6900c6edad0f",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.youLabel": {
+   "en": "You ({0})",
+   "ar": "أنت ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "e8472a2211a1",
+   "file": "src/components/impact/lens/copy.ts"
   },
   "components/kit/LoadFailed.retry": {
    "en": "Try again",
