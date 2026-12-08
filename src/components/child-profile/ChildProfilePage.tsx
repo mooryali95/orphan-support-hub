@@ -15,7 +15,7 @@ import { formatDate } from "@/lib/format";
 import { defineCopy, useCopy } from "@/lib/locale";
 
 /**
- * ملفّ الطفل الكامل للمطّلع: ما منحته الإدارة وحده (20261228116000). القاعدة تقرّر وتسجّل كلّ
+ * ملفّ الطفل الكامل للمطّلع: ما منحته الإدارة وحده (20261228117000). القاعدة تقرّر وتسجّل كلّ
  * قراءة؛ الصور روابط موقَّعة لعشر دقائق. وما لم يُمنح يُطلب بسبب، والإدارة تحسم.
  */
 const COPY = defineCopy("components/child-profile/ChildProfilePage", {

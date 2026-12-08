@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { cleanTags, photoPaths, PROFILE_SECTIONS, profileErrorText } from "@/lib/child-profile";
 
-const sql = readFileSync("supabase/migrations/20261228116000_child_profile_access.sql", "utf8");
+const sql = readFileSync("supabase/migrations/20261228117000_child_profile_access.sql", "utf8");
 
 describe("child profile disclosure", () => {
   it("mirrors the database section list", () => {

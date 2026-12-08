@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7550,
+ "count": 7559,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -375,6 +375,13 @@
    "hash": "e0904defeb86",
    "file": "src/components/LegalPage.tsx"
   },
+  "components/LegalPage.effective": {
+   "en": "In effect from",
+   "ar": "يسري من",
+   "kind": "text",
+   "hash": "72bff9723bc9",
+   "file": "src/components/LegalPage.tsx"
+  },
   "components/LegalPage.operator": {
    "en": "This platform is owned by the {0}.",
    "ar": "مالكة هذه المنصّة: {0}.",
@@ -395,6 +402,13 @@
    "ar": "آخر تحديث",
    "kind": "text",
    "hash": "0cdb5c58d029",
+   "file": "src/components/LegalPage.tsx"
+  },
+  "components/LegalPage.version": {
+   "en": "Version",
+   "ar": "الإصدار",
+   "kind": "text",
+   "hash": "e8e1e937d8d4",
    "file": "src/components/LegalPage.tsx"
   },
   "components/ModeSwitcher.hint": {
@@ -20923,6 +20937,13 @@
    "hash": "2f1fcaf9bcad",
    "file": "src/components/impact/InKindImpactView.tsx"
   },
+  "components/impact/InKindImpactView.deliveredNoPlace": {
+   "en": "Delivered through the local office, with a document.",
+   "ar": "سُلِّم عبر المكتب المحلي بمستند.",
+   "kind": "text",
+   "hash": "48111975f89d",
+   "file": "src/components/impact/InKindImpactView.tsx"
+  },
   "components/impact/InKindImpactView.deliveredTo": {
    "en": "Delivered to {0}, with a document.",
    "ar": "سُلِّم لـ{0} بمستند.",
@@ -20992,6 +21013,21 @@
    "ar": "مرجع المستند",
    "kind": "text",
    "hash": "b8cbbf0127db",
+   "file": "src/components/impact/InKindImpactView.tsx"
+  },
+  "components/impact/InKindImpactView.sampleDelivered": {
+   "en": "An example of what shows here: delivered in {0} through the local office.",
+   "ar": "مثالٌ لما يظهر هنا: يُسلَّم في {0} عبر المكتب المحلي.",
+   "kind": "template",
+   "params": 1,
+   "hash": "1e78412c6280",
+   "file": "src/components/impact/InKindImpactView.tsx"
+  },
+  "components/impact/InKindImpactView.sampleDeliveredNoPlace": {
+   "en": "An example of what shows here: delivered through the local office.",
+   "ar": "مثالٌ لما يظهر هنا: يُسلَّم عبر المكتب المحلي.",
+   "kind": "text",
+   "hash": "5eba378d4f55",
    "file": "src/components/impact/InKindImpactView.tsx"
   },
   "components/impact/InKindImpactView.showAll.one": {
@@ -25099,17 +25135,17 @@
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.states.success.text": {
-   "en": "The payment is recorded, and the sponsorship starts this month.",
-   "ar": "سُجّلت الدفعة في سجلّنا، وتبدأ الكفالة من هذا الشهر.",
+   "en": "The payment is recorded, and the sponsorship starts this month. Its delivery will show in \"My impact\" once it is documented.",
+   "ar": "سُجّلت الدفعة في سجلّنا، وتبدأ الكفالة من هذا الشهر. وسيظهر تسليمها في «أثري» حين يُوثَّق.",
    "kind": "text",
-   "hash": "e0e94f4c5ef2",
+   "hash": "ddda31f405f8",
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.states.success.title": {
-   "en": "Your payment arrived",
-   "ar": "وصلت دفعتك",
+   "en": "We received your payment",
+   "ar": "استلمنا دفعتك",
    "kind": "text",
-   "hash": "0c2f9013dcb1",
+   "hash": "43f11e759718",
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.stopped": {
@@ -29940,21 +29976,21 @@
    "ar": "قائمة ما يلزم قبل الإطلاق تظهر هنا في المنصّة الحقيقية.",
    "kind": "text",
    "hash": "574b068c40cb",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.cards.health": {
    "en": "Service status and scheduled jobs appear here in the live platform.",
    "ar": "حالة الخدمات والمهامّ المجدولة تظهر هنا في المنصّة الحقيقية.",
    "kind": "text",
    "hash": "9723c0097cc3",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.cards.integrations": {
    "en": "Platform keys and who uses them appear here in the live platform.",
    "ar": "مفاتيح المنصّات ومن يستعملها تظهر هنا في المنصّة الحقيقية.",
    "kind": "text",
    "hash": "81420d56015f",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.counts": {
    "en": "{0} reviewed · {1} published",
@@ -29962,77 +29998,77 @@
    "kind": "template",
    "params": 2,
    "hash": "59f6422b4b06",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.draft": {
    "en": "Draft",
    "ar": "مسودّة",
    "kind": "text",
    "hash": "6f72db7bbccd",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.empty": {
    "en": "No items in the sample.",
    "ar": "لا عناصر في العيّنة.",
    "kind": "text",
    "hash": "6feffd9739ed",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.emptyNext": {
    "en": "Open Today to try settling.",
    "ar": "افتح «اليوم» لتجرّب الحسم.",
    "kind": "text",
    "hash": "4a786621ab51",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.labels.country_sources": {
    "en": "Country sources",
    "ar": "مصادر الدول",
    "kind": "text",
    "hash": "ff4692a969d5",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.labels.golive": {
    "en": "Go-live readiness",
    "ar": "جاهزية الإطلاق",
    "kind": "text",
    "hash": "fb3dfe3c4dd1",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.labels.health": {
    "en": "System health",
    "ar": "صحة النظام",
    "kind": "text",
    "hash": "fd5f92d24cb9",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.labels.integrations": {
    "en": "Integrations",
    "ar": "التكاملات",
    "kind": "text",
    "hash": "570e1bfe98b7",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.labels.languages": {
    "en": "Languages",
    "ar": "اللغات",
    "kind": "text",
    "hash": "ddccaf209127",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.live": {
    "en": "Published",
    "ar": "منشورة",
    "kind": "text",
    "hash": "93d7a4946a80",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.localesLead": {
    "en": "Languages proposed by the countries, and how much is reviewed and published.",
    "ar": "لغات الدول المقترحة، وما رُوجع منها وما نُشر.",
    "kind": "text",
    "hash": "c0ac93193747",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.mirrored": {
    "en": "{0} files mirrored",
@@ -30040,63 +30076,63 @@
    "kind": "template",
    "params": 1,
    "hash": "14e5ecefc939",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.noStatus": {
    "en": "No live status in the demo.",
    "ar": "لا حالة حيّة في العرض.",
    "kind": "text",
    "hash": "901ed911a3f6",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.readOnly": {
    "en": "Read only in the demo.",
    "ar": "للقراءة وحدها في العرض.",
    "kind": "text",
    "hash": "2ef11faf2622",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.simulated": {
    "en": "Simulated",
    "ar": "محاكاة",
    "kind": "text",
    "hash": "51f2358848e1",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.sourcesLead": {
    "en": "One office platform per country, its status and the linking steps left.",
    "ar": "منصّة مكتبٍ لكل دولة، وحالتها، وما بقي من خطوات ربطها.",
    "kind": "text",
    "hash": "4a24dadb9459",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.status.active": {
    "en": "Active",
    "ar": "مفعّلة",
    "kind": "text",
    "hash": "a27ae761242a",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.status.onboarding": {
    "en": "Onboarding",
    "ar": "قيد الإعداد",
    "kind": "text",
    "hash": "d2446606a45d",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.status.paused": {
    "en": "Paused",
    "ar": "موقوفة",
    "kind": "text",
    "hash": "1045c18429c7",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.status.trial": {
    "en": "Trial",
    "ar": "تجريبية",
    "kind": "text",
    "hash": "283caf082587",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryAdminSettings.steps": {
    "en": "{0} of {1} steps",
@@ -30104,7 +30140,7 @@
    "kind": "template",
    "params": 2,
    "hash": "f7e1f9f7fef5",
-   "file": "src/components/try/TryAdminSettings.tsx"
+   "file": "src/components/try/TryAdminSettings.copy.ts"
   },
   "components/try/TryChildCard.age.one": {
    "en": "{0} year old",
@@ -43992,6 +44028,36 @@
    "hash": "49397b431564",
    "file": "src/routes/index.tsx"
   },
+  "routes/legal.privacy.head.description": {
+   "en": "{0}'s privacy policy: the data we collect about you and about children, why we process it, who sees it, how long we keep it, your rights, and who controls the data.",
+   "ar": "سياسة خصوصية منصّة {0}: ما نجمعه من بياناتك وبيانات الأطفال، وأساس معالجته، ومن يراه، ومدّة الاحتفاظ به، وحقوقك، ومن يتحكّم بالبيانات.",
+   "kind": "template",
+   "params": 1,
+   "hash": "a8e58c5fa4a6",
+   "file": "src/routes/legal.privacy.tsx"
+  },
+  "routes/legal.privacy.head.title": {
+   "en": "Privacy policy",
+   "ar": "سياسة الخصوصية",
+   "kind": "text",
+   "hash": "20b714e39c50",
+   "file": "src/routes/legal.privacy.tsx"
+  },
+  "routes/legal.terms.head.description": {
+   "en": "{0}'s terms of use: financial sponsorship of one specific child at a monthly amount published per country, training and in-kind support, paying without an account, cancelling and refunds, and the child's privacy.",
+   "ar": "شروط استخدام منصّة {0}: الكفالة المادية لطفلٍ بعينه بمبلغٍ شهريّ معلن لكل دولة، والتأهيل والدعم العيني، والدفع دون حساب، والإلغاء والاسترداد، وخصوصية الطفل.",
+   "kind": "template",
+   "params": 1,
+   "hash": "32d32f347d9f",
+   "file": "src/routes/legal.terms.tsx"
+  },
+  "routes/legal.terms.head.title": {
+   "en": "Terms of use",
+   "ar": "شروط الاستخدام",
+   "kind": "text",
+   "hash": "798d3bd74b80",
+   "file": "src/routes/legal.terms.tsx"
+  },
   "routes/office.addMetric": {
    "en": "Indicator",
    "ar": "مؤشّر",
@@ -46851,10 +46917,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.thanks": {
-   "en": "Your support arrived. Thank you.",
-   "ar": "وصل دعمك، جزاك الله خيراً.",
+   "en": "We received your payment. Thank you.",
+   "ar": "استلمنا دفعتك، جزاك الله خيراً.",
    "kind": "text",
-   "hash": "376211dec0d2",
+   "hash": "bafaeece4f96",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.toImpact": {

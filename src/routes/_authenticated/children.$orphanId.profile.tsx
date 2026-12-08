@@ -14,7 +14,7 @@ const COPY_HEAD = defineCopy("routes/_authenticated/children.profile.head", {
   },
 });
 
-/** ملفّ الطفل الكامل لمن أذنت له الإدارة (20261228116000)؛ لا يُفهرس ولا يصل التجربة. */
+/** ملفّ الطفل الكامل لمن أذنت له الإدارة (20261228117000)؛ لا يُفهرس ولا يصل التجربة. */
 export const Route = createFileRoute("/_authenticated/children/$orphanId/profile")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
