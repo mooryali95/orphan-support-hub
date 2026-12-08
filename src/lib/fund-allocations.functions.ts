@@ -30,6 +30,8 @@ export const getMyFundAllocations = createServerFn({ method: "GET" })
   });
 
 export type AdminAllocation = FundAllocation & {
+  /** free text as recorded: admin views only, never donors (owner decision 8 Dec 2026) */
+  description: string;
   source_ref: string;
   evidence_ref: string | null;
   status: "draft" | "approved";

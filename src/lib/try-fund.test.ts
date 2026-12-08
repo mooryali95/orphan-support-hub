@@ -28,6 +28,10 @@ describe("trial fund sample", () => {
     }
     expect(rows.filter((r) => r.method === "operating_costs")).toHaveLength(1);
     expect(rows[0]!.level).toBe("wamy_general");
+    for (const r of rows) {
+      expect(r).not.toHaveProperty("description");
+      expect(r.place).toBe(r.office ?? (r.country === "SN" ? "السنغال" : "سريلانكا"));
+    }
     expect(tryFundOffice("LK").id).toBe("try-office-LK");
   });
 });

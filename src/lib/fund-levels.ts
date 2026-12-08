@@ -115,7 +115,10 @@ export const FUND_COPY = defineCopy("lib/fund-levels", {
   },
 });
 
-/** سطرٌ من «أين ذهب دعمك» كما تعيده `my_fund_allocations` (بلا طفل). */
+/**
+ * سطرٌ من «أين ذهب دعمك» كما تعيده `my_fund_allocations` (بلا طفل). لا وصف حرّ، والمكان من السجلّ
+ * (المكتب، وإلّا المنطقة، وإلّا الدولة) لا من الكشف: قرار المالك (20261228122000).
+ */
 export type FundAllocation = {
   id: string;
   source_kind: "pledge" | "guest_support" | "sponsorship";
@@ -126,7 +129,6 @@ export type FundAllocation = {
   office: string | null;
   place: string;
   method: FundMethod;
-  description: string;
   amount: number;
   currency: string;
   spent_on: string;
@@ -149,7 +151,10 @@ export function parseAllocations(raw: unknown): FundAllocation[] {
       !Number.isFinite(Number(x.amount))
     )
       return [];
-    return [{ ...(x as FundAllocation), amount: Number(x.amount) }];
+    // a stray free-text description never reaches a donor, whatever the server sent
+    const { description: _drop, ...rest } = x as FundAllocation & { description?: unknown };
+    void _drop;
+    return [{ ...rest, amount: Number(x.amount) }];
   });
 }
 

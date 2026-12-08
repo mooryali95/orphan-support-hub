@@ -14,13 +14,15 @@ INSERT INTO auth.users (id, email, raw_user_meta_data, email_confirmed_at) VALUE
   ('fd100000-0000-4000-8000-000000000002', 'fi-donor@example.test', '{}'::jsonb, now()),
   ('fd100000-0000-4000-8000-000000000003', 'fi-admin2@example.test', '{}'::jsonb, now()),
   ('fd100000-0000-4000-8000-000000000004', 'fi-staff@example.test', '{}'::jsonb, now()),
-  ('fd100000-0000-4000-8000-000000000005', 'fi-viewer@example.test', '{}'::jsonb, now());
+  ('fd100000-0000-4000-8000-000000000005', 'fi-viewer@example.test', '{}'::jsonb, now()),
+  ('fd100000-0000-4000-8000-000000000006', 'fi-entry@example.test', '{}'::jsonb, now());
 INSERT INTO public.user_roles (user_id, role) VALUES
   ('fd100000-0000-4000-8000-000000000001', 'admin'),
   ('fd100000-0000-4000-8000-000000000003', 'admin');
 INSERT INTO public.country_staff (user_id, country_code, role) VALUES
   ('fd100000-0000-4000-8000-000000000004', 'AL', 'supervisor'),
-  ('fd100000-0000-4000-8000-000000000005', 'AL', 'viewer');
+  ('fd100000-0000-4000-8000-000000000005', 'AL', 'viewer'),
+  ('fd100000-0000-4000-8000-000000000006', 'AL', 'data_entry');
 INSERT INTO public.support_pledges (id, supporter_id, kind, target_type, country_code, amount, currency, status)
 VALUES ('fd400000-0000-4000-8000-000000000001', 'fd100000-0000-4000-8000-000000000002',
         'in_kind', 'country', 'AL', 80, 'EUR', 'active'),
@@ -80,7 +82,13 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN _ok := SQLERRM = 'mfa_required';
   END;
   IF NOT _ok THEN RAISE EXCEPTION 'FAIL — مشرفٌ بجلسة aal1 استورد'; END IF;
-  RAISE NOTICE 'PASS — الاستيراد لفريق الدولة الرافع أو المشرف بجلسة aal2 وحدهما';
+  -- مدخل البيانات (country_can … upload) يستورد: قرار المالك، لأنّ الاعتماد لمشرفٍ آخر (20261228122000)
+  PERFORM pg_temp.as_user(6);
+  _j := public.admin_fund_allocation_import('AL', _rows, true);
+  IF (_j->>'ok')::boolean IS NOT TRUE OR (_j->>'dry')::boolean IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL — مدخل البيانات لم يستورد: %', _j;
+  END IF;
+  RAISE NOTICE 'PASS — الاستيراد لفريق الدولة الرافع (ومنه مدخل البيانات) أو المشرف بجلسة aal2 وحدهما';
 
   -- المعاينة: أخطاء كلّ صفّ، ولا كتابة
   PERFORM pg_temp.as_user(4);
@@ -143,13 +151,35 @@ BEGIN
   IF (SELECT count(*) FROM public.notifications WHERE entity = 'fund_allocation_first'
         AND dedupe_key = 'fund_first:pledge:fd400000-0000-4000-8000-000000000001'
         AND purpose = 'impact' AND user_id = 'fd100000-0000-4000-8000-000000000002'
-        AND link = '/dashboard' AND body LIKE '%60 EUR%مدينة أ%عينيّ%') <> 1 THEN
+        AND link = '/dashboard' AND body LIKE '%60 EUR%ألبانيا%عينيّ%'
+        AND body NOT LIKE '%مدينة أ%' AND body NOT LIKE '%بقيّة%') <> 1 THEN
     RAISE EXCEPTION 'FAIL — إشعار أوّل صرف';
   END IF;
   IF EXISTS (SELECT 1 FROM public.notifications WHERE dedupe_key LIKE 'fund_first:guest_support:%') THEN
     RAISE EXCEPTION 'FAIL — ضيفٌ غير مربوطٍ رُوسل';
   END IF;
-  RAISE NOTICE 'PASS — أوّل صرفٍ معتمدٍ يُشعر صاحب الدعم مرّةً عبر cc_enqueue، والضيف غير المربوط لا';
+  -- الضيف قبل الربط: اعتُمد صرفٌ من دعمه ولا إشعار له (قرار المالك)
+  IF NOT EXISTS (SELECT 1 FROM public.fund_allocations WHERE id = _g AND status = 'approved')
+     OR (SELECT claimed_by FROM public.guest_supports WHERE id = 'fd500000-0000-4000-8000-000000000001') IS NOT NULL
+     OR (SELECT count(*) FROM public.notifications WHERE entity = 'fund_allocation_first') <> 1 THEN
+    RAISE EXCEPTION 'FAIL — إشعارٌ لدعم ضيفٍ قبل الربط';
+  END IF;
+  RAISE NOTICE 'PASS — أوّل صرفٍ معتمدٍ يُشعر صاحب الدعم مرّةً عبر cc_enqueue بمكان السجلّ لا الكشف، والضيف غير المربوط لا';
+
+  -- المتبرّع: لا وصف حرّ، والمكان من السجلّ (الدولة هنا) لا من الكشف؛ والإدارة تبقى بما سُجّل
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(2);
+  _j := public.my_fund_allocations();
+  RESET ROLE;
+  IF jsonb_array_length(_j->'items') <> 2
+     OR EXISTS (SELECT 1 FROM jsonb_array_elements(_j->'items') i
+                 WHERE i ? 'description' OR i->>'place' <> 'ألبانيا') THEN
+    RAISE EXCEPTION 'FAIL — ما يراه المتبرّع: %', _j;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.fund_allocations WHERE id = _a AND place_label = 'مدينة أ') THEN
+    RAISE EXCEPTION 'FAIL — المكان المسجّل تغيّر';
+  END IF;
+  RAISE NOTICE 'PASS — المتبرّع يرى مكان السجلّ بلا وصفٍ حرّ، والإدارة تحتفظ بالمكان كما سُجّل';
 
   -- التقرير
   SET LOCAL ROLE authenticated;
