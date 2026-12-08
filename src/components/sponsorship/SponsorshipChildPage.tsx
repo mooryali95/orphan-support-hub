@@ -57,6 +57,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
     once: (amount: string) => `${amount} لمرّة واحدة`,
     file: (code: string) => `ملفّ ${code}`,
     noPhoto: "لم تُعرض الصورة حمايةً لخصوصية الطفل.",
+    fullProfile: "الملفّ الكامل وطلب الاطّلاع",
     underReview:
       "هذا الملفّ قيد مراجعةٍ دورية. كفالتك مستمرّة، والكفالات الجديدة متوقّفة حتى تنتهي المراجعة.",
     trustTitle: "ما تعنيه شارة الملف",
@@ -100,6 +101,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
     once: (amount: string) => `${amount} once`,
     file: (code: string) => `File ${code}`,
     noPhoto: "Photo not shared to protect the child's privacy.",
+    fullProfile: "Full profile and access requests",
     underReview:
       "This file is under routine review. Your sponsorship continues; new sponsorships are paused until review ends.",
     trustTitle: "What the file badge means",
@@ -260,6 +262,14 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
           <figcaption className="mt-1 max-w-40 text-xs leading-5 text-muted-foreground sm:max-w-24">
             {c.noPhoto}
           </figcaption>
+          {!demo && (
+            <a
+              className="mt-1 inline-block text-caption font-semibold text-primary underline"
+              href={`/children/${l.orphan.id}/profile`}
+            >
+              {c.fullProfile}
+            </a>
+          )}
         </figure>
         <div className="min-w-0 flex-1">
           <FileArrival

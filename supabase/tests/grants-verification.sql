@@ -761,6 +761,20 @@ DECLARE _allowed TEXT[] := ARRAY[
     'orphan_messages(uuid)', -- رسائل الكفلاء المعتمدة بلا أسمائهم، لمن يدير الملفّ (can_manage_orphan)
     'set_pledge_entity(uuid,uuid)', -- ربط تعهّد المستدعي بجهةٍ يملكها
     'end_enrollment_role(uuid,text)', -- إنهاء دورٍ في دائرة الطفل بفحص المستدعي (trust-accountability)
+    -- ملفّ الطفل بالإفصاح الديناميكيّ (20261228116000): كلّها تفحص المستدعي بنفسها
+    'admin_child_profile_decide(uuid,boolean,text,timestamp with time zone,text[])',
+    'admin_child_profile_grant(uuid,text,text,timestamp with time zone,text,text[])',
+    'admin_child_profile_revoke(uuid,text)',
+    'admin_child_profile_section_set(text,text,text)',
+    'admin_child_profile_state(uuid,text,text,text,boolean)',
+    'admin_viewer_tag_set(text,text,boolean,text)',
+    'child_profile_entry_add(uuid,text,text,date)', -- فريق الدولة (رفع) أو المشرف
+    'child_profile_request(uuid,text,text)', -- الكافل النشط لنفسه
+    'child_profile_view(uuid)', -- الأقسام الممنوحة للمستدعي وحده
+    -- مستويات الصندوق وسجلّ التخصيص (20261228117000)
+    'admin_fund_allocation_record(text,uuid,text,text,uuid,uuid,text,text,text,numeric,text,date,text)',
+    'admin_fund_allocation_void(uuid,text)',
+    'my_fund_allocations()', -- صرف ما دعمه المستدعي وحده
     'write_audit(text,text,uuid,jsonb)'
   ];
   _now TEXT[]; _extra TEXT; _gone TEXT;

@@ -95,6 +95,7 @@ import { Route as TrySettingsNotificationsRouteImport } from './routes/try.setti
 import { Route as TryStatementsYearRouteImport } from './routes/try.statements.$year'
 import { Route as TryTranslateLocaleRouteImport } from './routes/try.translate.$locale'
 import { Route as VisionReceiptIdRouteImport } from './routes/vision.receipt.$id'
+import { Route as AuthenticatedChildrenOrphanIdProfileRouteImport } from './routes/_authenticated/children.$orphanId.profile'
 import { Route as AuthenticatedDonorEntityIdIndexRouteImport } from './routes/_authenticated/donor.$entityId.index'
 import { Route as AuthenticatedDonorEntityIdReportRouteImport } from './routes/_authenticated/donor.$entityId.report'
 import { Route as AuthenticatedSponsorshipsSponsorshipIdIndexRouteImport } from './routes/_authenticated/sponsorships.$sponsorshipId.index'
@@ -554,6 +555,12 @@ const VisionReceiptIdRoute = VisionReceiptIdRouteImport.update({
   path: '/vision/receipt/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedChildrenOrphanIdProfileRoute =
+  AuthenticatedChildrenOrphanIdProfileRouteImport.update({
+    id: '/children/$orphanId/profile',
+    path: '/children/$orphanId/profile',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedDonorEntityIdIndexRoute =
   AuthenticatedDonorEntityIdIndexRouteImport.update({
     id: '/donor/$entityId/',
@@ -728,6 +735,7 @@ export interface FileRoutesByFullPath {
   '/try/statements/$year': typeof TryStatementsYearRoute
   '/try/translate/$locale': typeof TryTranslateLocaleRoute
   '/vision/receipt/$id': typeof VisionReceiptIdRoute
+  '/children/$orphanId/profile': typeof AuthenticatedChildrenOrphanIdProfileRoute
   '/donor/$entityId/report': typeof AuthenticatedDonorEntityIdReportRoute
   '/sponsorships/$sponsorshipId/manage': typeof AuthenticatedSponsorshipsSponsorshipIdManageRoute
   '/sponsorships/$sponsorshipId/report': typeof AuthenticatedSponsorshipsSponsorshipIdReportRoute
@@ -829,6 +837,7 @@ export interface FileRoutesByTo {
   '/try/statements/$year': typeof TryStatementsYearRoute
   '/try/translate/$locale': typeof TryTranslateLocaleRoute
   '/vision/receipt/$id': typeof VisionReceiptIdRoute
+  '/children/$orphanId/profile': typeof AuthenticatedChildrenOrphanIdProfileRoute
   '/donor/$entityId/report': typeof AuthenticatedDonorEntityIdReportRoute
   '/sponsorships/$sponsorshipId/manage': typeof AuthenticatedSponsorshipsSponsorshipIdManageRoute
   '/sponsorships/$sponsorshipId/report': typeof AuthenticatedSponsorshipsSponsorshipIdReportRoute
@@ -933,6 +942,7 @@ export interface FileRoutesById {
   '/try/statements/$year': typeof TryStatementsYearRoute
   '/try/translate/$locale': typeof TryTranslateLocaleRoute
   '/vision/receipt/$id': typeof VisionReceiptIdRoute
+  '/_authenticated/children/$orphanId/profile': typeof AuthenticatedChildrenOrphanIdProfileRoute
   '/_authenticated/donor/$entityId/report': typeof AuthenticatedDonorEntityIdReportRoute
   '/_authenticated/sponsorships/$sponsorshipId/manage': typeof AuthenticatedSponsorshipsSponsorshipIdManageRoute
   '/_authenticated/sponsorships/$sponsorshipId/report': typeof AuthenticatedSponsorshipsSponsorshipIdReportRoute
@@ -1037,6 +1047,7 @@ export interface FileRouteTypes {
     | '/try/statements/$year'
     | '/try/translate/$locale'
     | '/vision/receipt/$id'
+    | '/children/$orphanId/profile'
     | '/donor/$entityId/report'
     | '/sponsorships/$sponsorshipId/manage'
     | '/sponsorships/$sponsorshipId/report'
@@ -1138,6 +1149,7 @@ export interface FileRouteTypes {
     | '/try/statements/$year'
     | '/try/translate/$locale'
     | '/vision/receipt/$id'
+    | '/children/$orphanId/profile'
     | '/donor/$entityId/report'
     | '/sponsorships/$sponsorshipId/manage'
     | '/sponsorships/$sponsorshipId/report'
@@ -1241,6 +1253,7 @@ export interface FileRouteTypes {
     | '/try/statements/$year'
     | '/try/translate/$locale'
     | '/vision/receipt/$id'
+    | '/_authenticated/children/$orphanId/profile'
     | '/_authenticated/donor/$entityId/report'
     | '/_authenticated/sponsorships/$sponsorshipId/manage'
     | '/_authenticated/sponsorships/$sponsorshipId/report'
@@ -1917,6 +1930,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VisionReceiptIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/children/$orphanId/profile': {
+      id: '/_authenticated/children/$orphanId/profile'
+      path: '/children/$orphanId/profile'
+      fullPath: '/children/$orphanId/profile'
+      preLoaderRoute: typeof AuthenticatedChildrenOrphanIdProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/donor/$entityId/': {
       id: '/_authenticated/donor/$entityId/'
       path: '/donor/$entityId'
@@ -2040,6 +2060,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
   AuthenticatedStatementsYearRoute: typeof AuthenticatedStatementsYearRoute
   AuthenticatedTranslateLocaleRoute: typeof AuthenticatedTranslateLocaleRoute
+  AuthenticatedChildrenOrphanIdProfileRoute: typeof AuthenticatedChildrenOrphanIdProfileRoute
   AuthenticatedDonorEntityIdReportRoute: typeof AuthenticatedDonorEntityIdReportRoute
   AuthenticatedSponsorshipsSponsorshipIdManageRoute: typeof AuthenticatedSponsorshipsSponsorshipIdManageRoute
   AuthenticatedSponsorshipsSponsorshipIdReportRoute: typeof AuthenticatedSponsorshipsSponsorshipIdReportRoute
@@ -2064,6 +2085,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedSettingsNotificationsRoute,
   AuthenticatedStatementsYearRoute: AuthenticatedStatementsYearRoute,
   AuthenticatedTranslateLocaleRoute: AuthenticatedTranslateLocaleRoute,
+  AuthenticatedChildrenOrphanIdProfileRoute:
+    AuthenticatedChildrenOrphanIdProfileRoute,
   AuthenticatedDonorEntityIdReportRoute: AuthenticatedDonorEntityIdReportRoute,
   AuthenticatedSponsorshipsSponsorshipIdManageRoute:
     AuthenticatedSponsorshipsSponsorshipIdManageRoute,

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Lock as LockIcon, TriangleAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,8 @@ import {
 import { getChildFile } from "@/lib/golden-record.functions";
 import { DOC_LABELS, listOrphanDocuments } from "@/lib/intake.functions";
 import { formatDate, formatMoney, ORPHAN_STATUS_LABELS } from "@/lib/format";
+
+const ChildProfileAccess = lazy(() => import("@/components/admin/children/ChildProfileAccess"));
 
 /**
  * «الأطفال»: مساحةٌ واحدة تجمع البحث وملفّ الطفل. لا كتابة هنا: الإضافة من سجلّ WAMY
@@ -103,6 +105,8 @@ export default function ChildrenWorkspace({ team }: { team?: TeamCountry[] } = {
           </a>
         )}
       </section>
+
+      {!team && <ProfileAccessSection />}
 
       <form
         className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
@@ -212,7 +216,9 @@ export default function ChildrenWorkspace({ team }: { team?: TeamCountry[] } = {
                     {r.open_conflicts > 0 ? ` · خلافات ${r.open_conflicts}` : ""}
                   </span>
                 </button>
-                {openId === r.id && <ChildDetail id={r.id} accessLog={supervises(r.country)} />}
+                {openId === r.id && (
+                  <ChildDetail id={r.id} accessLog={supervises(r.country)} admin={!team} />
+                )}
               </li>
             ))}
           </ul>
@@ -247,7 +253,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function ChildDetail({ id, accessLog }: { id: string; accessLog: boolean }) {
+function ChildDetail({ id, accessLog, admin }: { id: string; accessLog: boolean; admin: boolean }) {
   const fetchOverview = useServerFn(getChildOverview);
   const fetchFile = useServerFn(getChildFile);
   const fetchDocs = useServerFn(listOrphanDocuments);
@@ -421,6 +427,7 @@ function ChildDetail({ id, accessLog }: { id: string; accessLog: boolean }) {
       </Section>
 
       {accessLog && <AccessPanel id={id} />}
+      {admin && <ProfileAccessSection orphanId={id} />}
     </div>
   );
 }
@@ -484,5 +491,29 @@ function AccessPanel({ id }: { id: string }) {
         </>
       )}
     </Section>
+  );
+}
+
+/** إفصاح الملفّ الكامل: يُحمَّل عند الفتح وحده، وللإدارة وحدها (aal2 في الخادم والقاعدة). */
+function ProfileAccessSection({ orphanId }: { orphanId?: string | undefined }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="rounded-3xl border border-border p-4 text-small leading-7">
+      <h3 className="text-title font-bold">
+        {orphanId ? "من يرى الملفّ الكامل" : "إفصاح ملفّ الطفل: الطلبات والمنح والوسوم"}
+      </h3>
+      <p className="text-muted-foreground">
+        المنع هو الأصل: لا يرى أحدٌ قسماً من الملفّ إلا بمنحٍ من الإدارة بسبب، ويُسحب متى شئتم.
+      </p>
+      {open ? (
+        <Suspense fallback={<p className="text-muted-foreground">يُحمَّل…</p>}>
+          <ChildProfileAccess orphanId={orphanId} />
+        </Suspense>
+      ) : (
+        <Button variant="outline" className="mt-2" onClick={() => setOpen(true)}>
+          فتح
+        </Button>
+      )}
+    </section>
   );
 }
