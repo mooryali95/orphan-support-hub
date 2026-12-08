@@ -149,6 +149,7 @@ describe("المطابقة الدورية", () => {
       "cc_metrics_tick",
       "cc_retention_sweep",
       "child_access_log_sweep",
+      "child_profile_audit_sweep",
       "delivery_overdue_alerts_tick",
     ]);
     expect(r.transitions.cancelled).toBe(1);

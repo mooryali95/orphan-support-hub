@@ -772,6 +772,14 @@ DECLARE _allowed TEXT[] := ARRAY[
     'child_profile_entry_add(uuid,text,text,date)', -- فريق الدولة (رفع) أو المشرف
     'child_profile_request(uuid,text,text)', -- الكافل النشط لنفسه
     'child_profile_view(uuid)', -- الأقسام الممنوحة للمستدعي وحده
+    -- قرارات المالك على ملفّ الطفل وتطابق دولة الإدخال (20261228120000)
+    'admin_child_profile_photo_settle(uuid,boolean,text)', -- العين الثانية على الصور، مشرف aal2 غير المقترح
+    'admin_child_profile_proposals(uuid)', -- اقتراحات الصور المعلّقة، مشرف aal2
+    'admin_child_profile_renew(uuid,timestamp with time zone,text)', -- تجديد المنح، مشرف aal2
+    'admin_intake_country_exception_set(uuid,text,boolean,text)', -- استثناء دولة الإدخال، مشرف aal2 بسبب
+    'child_profile_entries_list(uuid)', -- إدخالات الملفّ لفريق الدولة (country_can read، النصّ لمن يرفع)
+    'child_profile_entry_settle(uuid,boolean,text)', -- حسم الإدخال الحرج، مشرف الدولة غير كاتبه
+    'intake_country_exception_live(uuid,text)', -- يناديه intake_country (INVOKER) بجلسة الجهة
     -- مستويات الصندوق وسجلّ التخصيص (20261228118000)
     'admin_fund_allocation_record(text,uuid,text,text,uuid,uuid,text,text,text,numeric,text,date,text)',
     'admin_fund_allocation_void(uuid,text)',

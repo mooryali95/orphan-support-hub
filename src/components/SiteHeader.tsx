@@ -148,7 +148,13 @@ export function SiteHeader() {
                   <Link to="/workspaces">{c.portals}</Link>
                 </Button>
                 {/* the way to give stays in reach after signing in */}
-                <Button asChild className={cn("max-sm:px-3", adminWork && "max-sm:hidden")}>
+                <Button
+                  asChild
+                  className={cn(
+                    "max-sm:px-3 max-[359px]:!px-2 max-[359px]:text-small",
+                    adminWork && "max-sm:hidden",
+                  )}
+                >
                   <Link to={sponsorEntry()}>{c.sponsor}</Link>
                 </Button>
               </>
@@ -166,7 +172,7 @@ export function SiteHeader() {
                     </Button>
                   )}
                 />
-                <Button asChild className="max-sm:px-3">
+                <Button asChild className="max-sm:px-3 max-[359px]:!px-2 max-[359px]:text-small">
                   <Link to={sponsorEntry()}>{c.sponsor}</Link>
                 </Button>
               </>

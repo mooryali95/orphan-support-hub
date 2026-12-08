@@ -13,7 +13,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { LazyPopover } from "@/components/ui/lazy-popover";
 import { TryJourneyRail } from "@/components/try/TryJourneyGuide";
 import { useTryJourney } from "@/components/try/TryRealInvite";
 import { REAL_DOOR_TO, realDoorOf } from "@/components/try/real-door";
@@ -114,59 +114,62 @@ export function TryModePill() {
     toast.success(c.restarted);
   };
   return (
-    <Popover>
-      <PopoverTrigger
-        data-trial-pill
-        aria-label={c.pillLabel}
-        className="inline-flex min-h-11 max-w-[6.5rem] min-w-0 shrink items-center truncate sm:max-w-none sm:shrink-0 gap-1.5 max-sm:size-11 max-sm:shrink-0 max-sm:justify-center max-sm:px-0 rounded-full border-[1.5px] border-bridge bg-bridge/10 px-2.5 text-xs font-bold text-bridge-ink hover:bg-bridge/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <span aria-hidden="true" className="size-2 shrink-0 rotate-45 bg-bridge sm:size-1.5" />
-        {/* below sm the pill is its mark alone (the header must fit 320px); its name stays the aria-label */}
-        <span aria-hidden="true" className="truncate max-sm:hidden">
-          {c.pill}
-        </span>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        sideOffset={10}
-        className="w-[min(20rem,calc(100vw-2rem))] space-y-1 rounded-xl p-2"
-      >
-        <p className="px-3 pt-1 text-sm font-bold text-foreground">{c.title}</p>
-        <p className="px-3 pb-1 text-xs leading-6 text-muted-foreground">
-          {registered ? c.noteRegistered : c.note}
-        </p>
-        <nav aria-label={c.sections} className="border-y border-border py-1">
-          {(
-            [
-              ["/try", c.donor, HeartHandshake],
-              ["/try#try-roles", c.roles, Users],
-              ["/try/admin", c.admin, ShieldCheck],
-              ["/hall?try=1", c.hall, Building2],
-            ] as const
-          ).map(([href, label, Icon]) => (
-            <a key={href} href={href} className={ITEM}>
-              <Icon className="size-4" aria-hidden="true" />
-              {label}
-            </a>
-          ))}
-        </nav>
-        <button type="button" onClick={restart} className={ITEM}>
-          <RotateCcw className="size-4" aria-hidden="true" />
-          {c.restart}
-        </button>
+    <LazyPopover
+      content={{
+        align: "start",
+        sideOffset: 10,
+        className: "w-[min(20rem,calc(100vw-2rem))] space-y-1 rounded-xl p-2",
+      }}
+      trigger={
         <button
           type="button"
-          className={ITEM}
-          onClick={() => {
-            exitDemo();
-            window.location.assign("/");
-          }}
+          data-trial-pill
+          aria-label={c.pillLabel}
+          className="inline-flex min-h-11 max-w-[6.5rem] min-w-0 shrink items-center truncate sm:max-w-none sm:shrink-0 gap-1.5 max-sm:size-11 max-sm:shrink-0 max-sm:justify-center max-sm:px-0 rounded-full border-[1.5px] border-bridge bg-bridge/10 px-2.5 text-xs font-bold text-bridge-ink hover:bg-bridge/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <LogOut className="size-4" aria-hidden="true" />
-          {c.exit}
+          <span aria-hidden="true" className="size-2 shrink-0 rotate-45 bg-bridge sm:size-1.5" />
+          {/* below sm the pill is its mark alone (the header must fit 320px); its name stays the aria-label */}
+          <span aria-hidden="true" className="truncate max-sm:hidden">
+            {c.pill}
+          </span>
         </button>
-      </PopoverContent>
-    </Popover>
+      }
+    >
+      <p className="px-3 pt-1 text-sm font-bold text-foreground">{c.title}</p>
+      <p className="px-3 pb-1 text-xs leading-6 text-muted-foreground">
+        {registered ? c.noteRegistered : c.note}
+      </p>
+      <nav aria-label={c.sections} className="border-y border-border py-1">
+        {(
+          [
+            ["/try", c.donor, HeartHandshake],
+            ["/try#try-roles", c.roles, Users],
+            ["/try/admin", c.admin, ShieldCheck],
+            ["/hall?try=1", c.hall, Building2],
+          ] as const
+        ).map(([href, label, Icon]) => (
+          <a key={href} href={href} className={ITEM}>
+            <Icon className="size-4" aria-hidden="true" />
+            {label}
+          </a>
+        ))}
+      </nav>
+      <button type="button" onClick={restart} className={ITEM}>
+        <RotateCcw className="size-4" aria-hidden="true" />
+        {c.restart}
+      </button>
+      <button
+        type="button"
+        className={ITEM}
+        onClick={() => {
+          exitDemo();
+          window.location.assign("/");
+        }}
+      >
+        <LogOut className="size-4" aria-hidden="true" />
+        {c.exit}
+      </button>
+    </LazyPopover>
   );
 }
 
@@ -238,8 +241,15 @@ export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
   ) : (
     // the real sign in never opens straight from the demo bar: one step says it leaves the demo,
     // so «ابدأ الكفالة» and this door are never mistaken for each other
-    <Popover open={asking} onOpenChange={setAsking}>
-      <PopoverTrigger asChild>
+    <LazyPopover
+      open={asking}
+      onOpenChange={setAsking}
+      content={{
+        align: "end",
+        className: "w-[min(18rem,calc(100vw-2rem))] space-y-3",
+        ...({ "data-try-real-confirm": "" } as object),
+      }}
+      trigger={
         <Button
           type="button"
           size={inRow ? "sm" : "default"}
@@ -250,34 +260,24 @@ export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
         >
           {label}
         </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        className="w-[min(18rem,calc(100vw-2rem))] space-y-3"
-        data-try-real-confirm
-      >
-        <p className="font-bold">{c.realTitle}</p>
-        <p className="text-sm leading-6 text-muted-foreground" aria-live="polite">
-          {doorText}
-        </p>
-        <div className="flex flex-col gap-2">
-          <Button type="button" className="min-h-11" asChild data-try-real-go>
-            {/* guest first: the real door opens the real list, or «ادعم» while none is published */}
-            <Link to={REAL_DOOR_TO[door]} onClick={exitDemo} data-try-real-door={door}>
-              {doorGo}
-            </Link>
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            className="min-h-11"
-            onClick={() => setAsking(false)}
-          >
-            {c.realStay}
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
+      }
+    >
+      <p className="font-bold">{c.realTitle}</p>
+      <p className="text-sm leading-6 text-muted-foreground" aria-live="polite">
+        {doorText}
+      </p>
+      <div className="flex flex-col gap-2">
+        <Button type="button" className="min-h-11" asChild data-try-real-go>
+          {/* guest first: the real door opens the real list, or «ادعم» while none is published */}
+          <Link to={REAL_DOOR_TO[door]} onClick={exitDemo} data-try-real-door={door}>
+            {doorGo}
+          </Link>
+        </Button>
+        <Button type="button" variant="ghost" className="min-h-11" onClick={() => setAsking(false)}>
+          {c.realStay}
+        </Button>
+      </div>
+    </LazyPopover>
   );
 }
 

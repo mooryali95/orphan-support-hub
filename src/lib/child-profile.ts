@@ -107,6 +107,41 @@ export type ProfileRequestRow = {
   decision_note: string | null;
 };
 
+/** اقتراح منح صور ينتظر العين الثانية (20261228120000). */
+export type PhotoProposalRow = {
+  id: string;
+  orphan_id: string;
+  code: string;
+  viewer: string | null;
+  reason: string;
+  tags: string[];
+  request_id: string | null;
+  expires_at: string;
+  proposed_at: string;
+  mine: boolean;
+  consent: boolean;
+};
+
+/** أقسام يكتبها فريق الدولة؛ الملخّص الصحّي حرجٌ ينتظر حسم غير كاتبه. */
+export const ENTRY_SECTIONS = ["education", "activities", "health_summary"] as const;
+export type EntrySection = (typeof ENTRY_SECTIONS)[number];
+
+export type ProfileEntryRow = {
+  id: string;
+  section: EntrySection;
+  status: "published" | "pending" | "rejected";
+  date: string;
+  body: string | null;
+  mine: boolean;
+  created_at: string;
+};
+
+export type ProfileEntriesState = {
+  can_write: boolean;
+  can_settle: boolean;
+  entries: ProfileEntryRow[];
+};
+
 export type ProfileAdminState = {
   sections: { section: ProfileSection; level: DisclosureLevel }[];
   grants: ProfileGrantRow[];
@@ -127,6 +162,14 @@ const CODE_TEXT: Record<string, string> = {
   bad_tag: "الوسم أحرفٌ لاتينية صغيرة وأرقام وشرطة سفلية.",
   mfa_required: "هذا الإجراء يحتاج جلسةً بعاملٍ ثانٍ.",
   not_authorised: "هذا الإجراء للإدارة وحدها.",
+  not_sponsor: "المنح لكافلٍ نشطٍ لهذا الطفل وحده.",
+  photo_consent_required: "الصور تحتاج موافقة الوليّ الموثَّقة لهذا الطفل أوّلاً.",
+  proposal_pending: "اقتراح منح صورٍ ينتظر مشرفاً آخر.",
+  same_admin: "يعتمد اقتراح الصور مشرفٌ غير من اقترحه.",
+  same_person: "يحسم الإدخال غير كاتبه.",
+  bad_body: "النصّ من حرفٍ إلى ألفي حرف.",
+  future_date: "التاريخ في المستقبل.",
+  bad_section: "قسمٌ غير معروف.",
 };
 
 export function profileErrorText(code: string | undefined): string {
