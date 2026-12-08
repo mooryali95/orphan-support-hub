@@ -103,16 +103,16 @@ BEGIN
     NULL, 'مدينة ب', 'health', 'فحوص طبّية', 70, 'EUR', current_date, NULL);
   IF (_j->>'ok')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'FAIL — التقدير العامّ: %', _j; END IF;
 
-  -- المتبرّع يرى ما دعمه هو وحده، سطراً سطراً، بلا معرّف طفل
+  -- المسوّدة لا تظهر للمتبرّع قبل اعتماد مشرفٍ آخر (20261228119000؛ الاعتماد وظهوره في
+  -- fund-allocation-review-verification.sql)
   PERFORM pg_temp.as_user(2);
   _j := public.my_fund_allocations();
-  IF jsonb_array_length(_j->'items') <> 2
-     OR (_j->'items'->0) ? 'orphan_id' THEN
-    RAISE EXCEPTION 'FAIL — أثر المتبرّع: %', _j;
+  IF jsonb_array_length(_j->'items') <> 0 THEN
+    RAISE EXCEPTION 'FAIL — مسوّدةٌ ظهرت للمتبرّع: %', _j;
   END IF;
   PERFORM pg_temp.as_user(3);
-  IF jsonb_array_length(public.my_fund_allocations()->'items') <> 1 THEN
-    RAISE EXCEPTION 'FAIL — المتبرّع الآخر لا يرى صرفه';
+  IF jsonb_array_length(public.my_fund_allocations()->'items') <> 0 THEN
+    RAISE EXCEPTION 'FAIL — مسوّدةٌ ظهرت للمتبرّع الآخر';
   END IF;
 
   -- الإبطال بسبب، ثم يتّسع المتاح

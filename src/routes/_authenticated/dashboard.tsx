@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
@@ -114,6 +114,9 @@ const COPY = defineCopy("routes/_authenticated/dashboard", {
 
 /** من التجربة إن وُجدت (`@/lib/trial-slots`) */
 const ProposalCard = trialSlots?.ProposalCard;
+
+// «أين ذهب دعمك»: المعتمد من صرف دعم الكافل، لكلّ نوع، يُحمَّل كسولاً.
+const FundTrail = lazy(() => import("@/components/impact/FundTrail"));
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   // العودة من الدفع: ?payment=done — تُحتفى مرّةً ثم تُزال من الرابط.
@@ -353,6 +356,12 @@ function DashboardPage() {
       {/* الدعم العام: بابا التأهيل والعيني، وتعهّداته تحتهما */}
       {ready && (
         <GeneralSupportTrack hasPledges={pledgeCount > 0} showImpact={others.length === 0} />
+      )}
+
+      {ready && (
+        <Suspense fallback={null}>
+          <FundTrail className="mt-8" />
+        </Suspense>
       )}
 
       {/* 4. الفعل: شريطٌ ختاميٌّ واحد، وأدوات «المزيد» روابط ثانوية فيه */}

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7583,
+ "count": 7651,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1221,6 +1221,260 @@
    "kind": "text",
    "hash": "85a82da7ed6c",
    "file": "src/components/admin/FourEyesNote.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.amount": {
+   "en": "Amount",
+   "ar": "المبلغ",
+   "kind": "text",
+   "hash": "550cc7896881",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.approve": {
+   "en": "Approve",
+   "ar": "اعتمد",
+   "kind": "text",
+   "hash": "2db52612c0be",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.approved": {
+   "en": "Recently approved",
+   "ar": "معتمد مؤخّراً",
+   "kind": "text",
+   "hash": "7bdfc22feb24",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.by": {
+   "en": "Recorded by {0}",
+   "ar": "سجّله {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "6d6efb2b2785",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.byMe": {
+   "en": "You recorded this: another admin approves it",
+   "ar": "سجّلته أنت: يعتمده مشرفٌ آخر",
+   "kind": "text",
+   "hash": "04fc6aefdaa7",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.codes.currency_mismatch": {
+   "en": "The currency isn't the source's currency.",
+   "ar": "العملة غير عملة المصدر.",
+   "kind": "text",
+   "hash": "e73334325b68",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.codes.mfa_required": {
+   "en": "This action needs two-factor verification.",
+   "ar": "يلزم التحقّق بعاملين لهذا الإجراء.",
+   "kind": "text",
+   "hash": "be4acbd53703",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.codes.not_authorised": {
+   "en": "You don't have permission for this action.",
+   "ar": "ليست لديك صلاحية هذا الإجراء.",
+   "kind": "text",
+   "hash": "be508fad50a8",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.codes.not_found": {
+   "en": "This is no longer available.",
+   "ar": "لم يعد هذا متاحاً.",
+   "kind": "text",
+   "hash": "87bb21b67ec5",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.codes.out_of_scope": {
+   "en": "The place is outside the source's scope.",
+   "ar": "المكان خارج نطاق المصدر.",
+   "kind": "text",
+   "hash": "2245afd79c00",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.codes.over_allocated": {
+   "en": "The amount exceeds what is left of the source.",
+   "ar": "المبلغ يتجاوز المتاح من المصدر.",
+   "kind": "text",
+   "hash": "75b2be937edc",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.codes.reason_required": {
+   "en": "Write a reason of at least three characters.",
+   "ar": "اكتب سبباً من ثلاثة أحرفٍ على الأقل.",
+   "kind": "text",
+   "hash": "230812a6f4c1",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.codes.same_person": {
+   "en": "You can't approve what you recorded yourself.",
+   "ar": "لا تعتمد ما سجّلته بنفسك.",
+   "kind": "text",
+   "hash": "1f8f65aafb5c",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.codes.source_not_live": {
+   "en": "The source is unpaid, cancelled or refunded.",
+   "ar": "المصدر لم يُدفع أو أُلغي أو رُدّ.",
+   "kind": "text",
+   "hash": "77e3dee54f8c",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.country": {
+   "en": "Country code",
+   "ar": "رمز الدولة",
+   "kind": "text",
+   "hash": "cd00a5a73aa0",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.description": {
+   "en": "Description",
+   "ar": "الوصف",
+   "kind": "text",
+   "hash": "047396bbac1a",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.done": {
+   "en": "Done.",
+   "ar": "تمّ.",
+   "kind": "text",
+   "hash": "5a594f7a3b34",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.drafts": {
+   "en": "Awaiting approval",
+   "ar": "بانتظار الاعتماد",
+   "kind": "text",
+   "hash": "a26ac1601f4c",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.evidence": {
+   "en": "Evidence reference (optional)",
+   "ar": "مرجع الإثبات (اختياري)",
+   "kind": "text",
+   "hash": "6eae9d82ff2c",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.failed": {
+   "en": "It couldn't be loaded.",
+   "ar": "تعذّر التحميل.",
+   "kind": "text",
+   "hash": "0ec2591ce12f",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.generic": {
+   "en": "The action failed.",
+   "ar": "تعذّر الإجراء.",
+   "kind": "text",
+   "hash": "71460a0fc8a7",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.lead": {
+   "en": "A country team member or an admin records a spend as a draft, and a different admin approves it with a reason. Supporters see approved rows only. The amount stays in the source's currency, never converted.",
+   "ar": "فريق الدولة أو المشرف يسجّل الصرف مسوّدة، ومشرفٌ آخر يعتمده بسبب. لا يرى الداعم إلا المعتمد. المبلغ بعملة المصدر وحدها، بلا تحويل.",
+   "kind": "text",
+   "hash": "55689f007361",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.loadSources": {
+   "en": "Show paid sources",
+   "ar": "اعرض المصادر المدفوعة",
+   "kind": "text",
+   "hash": "2dbb24e4a694",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.method": {
+   "en": "Method",
+   "ar": "الطريقة",
+   "kind": "text",
+   "hash": "5dd501f44076",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.newTitle": {
+   "en": "Record a new spend",
+   "ar": "تسجيل صرفٍ جديد",
+   "kind": "text",
+   "hash": "fb974003663b",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.noSources": {
+   "en": "No paid source is available in this country.",
+   "ar": "لا مصدر مدفوعاً متاحاً في هذه الدولة.",
+   "kind": "text",
+   "hash": "f3721a9441f4",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.none": {
+   "en": "Nothing here.",
+   "ar": "لا شيء هنا.",
+   "kind": "text",
+   "hash": "103565cc6dba",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.place": {
+   "en": "Place, in plain words",
+   "ar": "المكان بكلماتٍ مفهومة",
+   "kind": "text",
+   "hash": "142c75e66a6e",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.reason": {
+   "en": "Reason",
+   "ar": "السبب",
+   "kind": "text",
+   "hash": "7cadd7eea490",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.record": {
+   "en": "Record as draft",
+   "ar": "سجّل مسوّدة",
+   "kind": "text",
+   "hash": "257d32dc67b6",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.remaining": {
+   "en": "Remaining {0}",
+   "ar": "المتبقّي {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "83236b0d1624",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.source": {
+   "en": "Source",
+   "ar": "المصدر",
+   "kind": "text",
+   "hash": "055d731ad559",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.spentOn": {
+   "en": "Spent on",
+   "ar": "تاريخ الصرف",
+   "kind": "text",
+   "hash": "81db24b9ed4a",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.title": {
+   "en": "Support allocations",
+   "ar": "تخصيص الدعم",
+   "kind": "text",
+   "hash": "5097f8f4f9d7",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.void": {
+   "en": "Void",
+   "ar": "أبطل",
+   "kind": "text",
+   "hash": "3e4cf63ea203",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
   },
   "components/admin/GoLiveReadiness.badgeLive": {
    "en": "Live",
@@ -20605,6 +20859,42 @@
    "hash": "a7dd4a602f19",
    "file": "src/components/impact/EvidenceLedger.tsx"
   },
+  "components/impact/FundTrail.in": {
+   "en": "In {0}, {1}",
+   "ar": "في {0}، {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "c0e88426ec1a",
+   "file": "src/components/impact/FundTrail.tsx"
+  },
+  "components/impact/FundTrail.lead": {
+   "en": "Every spend WAMY approved from your support, line by line in its own currency. No sums across kinds or currencies.",
+   "ar": "كلّ صرفٍ اعتمدته الندوة من دعمك، سطراً سطراً بعملته. لا جمع بين الأنواع ولا بين العملات.",
+   "kind": "text",
+   "hash": "803872cec537",
+   "file": "src/components/impact/FundTrail.tsx"
+  },
+  "components/impact/FundTrail.sample": {
+   "en": "Sample",
+   "ar": "عيّنة",
+   "kind": "text",
+   "hash": "77c1ab3d3612",
+   "file": "src/components/impact/FundTrail.tsx"
+  },
+  "components/impact/FundTrail.sampleLead": {
+   "en": "An example of what shows here once WAMY spends from your support.",
+   "ar": "مثالٌ على ما سيظهر هنا حين تصرف الندوة من دعمك.",
+   "kind": "text",
+   "hash": "a714cddc9c3c",
+   "file": "src/components/impact/FundTrail.tsx"
+  },
+  "components/impact/FundTrail.title": {
+   "en": "Where your support went",
+   "ar": "أين ذهب دعمك",
+   "kind": "text",
+   "hash": "ca4596a40e11",
+   "file": "src/components/impact/FundTrail.tsx"
+  },
   "components/impact/ImpactMoment.begunText": {
    "en": "Your first payment is recorded. Next: its transfer to the field organization, then the delivery record.",
    "ar": "قُيّدت دفعتك الأولى. التالي: تحويلها إلى الجهة الميدانية، ثم مستند التسليم.",
@@ -29868,6 +30158,13 @@
    "hash": "dfff08619ed0",
    "file": "src/components/support/SupportSheet.tsx"
   },
+  "components/support/SupportSheet.level": {
+   "en": "Level",
+   "ar": "المستوى",
+   "kind": "text",
+   "hash": "cccb63b6b634",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
   "components/support/SupportSheet.monthlyNeedsAccount": {
    "en": "Financial sponsorship is for one specific child, even without an account: choose a child waiting for a sponsor, then pay from their page once, or monthly where a monthly payment method is available in your country. Support from this sheet without an account is a one-time payment.",
    "ar": "الكفالة المادية لطفلٍ بعينه، ولو دفعت بلا حساب: اختر طفلاً ينتظر كافلاً، ثم ادفع من صفحته لمرّة واحدة، أو شهرياً حين تتاح في بلدك طريقة دفعٍ شهرية. الدعم من هذه الورقة بلا حساب دفعةٌ واحدة.",
@@ -35088,6 +35385,188 @@
    "kind": "text",
    "hash": "04f8db13caf5",
    "file": "src/lib/event-labels.ts"
+  },
+  "lib/fund-levels.explain.child": {
+   "en": "For one child you choose from the directory.",
+   "ar": "لطفلٍ بعينه تختاره من الدليل.",
+   "kind": "text",
+   "hash": "90c1d297cc0c",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.explain.country": {
+   "en": "For this country as a whole, spent inside it.",
+   "ar": "لهذه الدولة عامّة، ويُصرف داخلها.",
+   "kind": "text",
+   "hash": "78de033a1f28",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.explain.group": {
+   "en": "For a group of children in this place.",
+   "ar": "لجماعة أطفالٍ في هذا المكان.",
+   "kind": "text",
+   "hash": "82fb552b5511",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.explain.institution": {
+   "en": "For a care institution in this place, in kind.",
+   "ar": "لمؤسّسة رعايةٍ في هذا المكان، عينيّاً.",
+   "kind": "text",
+   "hash": "96cfef1f16b0",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.explain.office": {
+   "en": "For the WAMY office you choose, spent within its reach.",
+   "ar": "لمكتب الندوة الذي تختاره، ويصرفه في نطاقه.",
+   "kind": "text",
+   "hash": "0d71e3f4f236",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.explain.region": {
+   "en": "For this region only, spent inside it.",
+   "ar": "لهذه المنطقة وحدها، ويُصرف داخلها.",
+   "kind": "text",
+   "hash": "58d163e922db",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.explain.wamy_general": {
+   "en": "WAMY spends it where the need is greatest; you see the place once it is spent.",
+   "ar": "تصرفه الندوة حيث الحاجة أشدّ، وترى المكان بعد الصرف.",
+   "kind": "text",
+   "hash": "8231099656b8",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.level.child": {
+   "en": "One child",
+   "ar": "طفلٌ بعينه",
+   "kind": "text",
+   "hash": "ef713957a453",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.level.country": {
+   "en": "The country as a whole",
+   "ar": "الدولة عامّة",
+   "kind": "text",
+   "hash": "ec74cc202c8b",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.level.group": {
+   "en": "A group of children",
+   "ar": "جماعة أطفال",
+   "kind": "text",
+   "hash": "66a2cbde0023",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.level.institution": {
+   "en": "A care institution",
+   "ar": "مؤسّسة رعاية",
+   "kind": "text",
+   "hash": "d6be5b7d4be3",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.level.office": {
+   "en": "A WAMY office",
+   "ar": "مكتب الندوة",
+   "kind": "text",
+   "hash": "cc79a1bfab51",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.level.region": {
+   "en": "A region",
+   "ar": "منطقة",
+   "kind": "text",
+   "hash": "cbcc3c7383a0",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.level.wamy_general": {
+   "en": "General, at WAMY's discretion",
+   "ar": "عامّ بتقدير الندوة",
+   "kind": "text",
+   "hash": "f3b767c96fa9",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.levelTitle": {
+   "en": "Support level",
+   "ar": "مستوى الدعم",
+   "kind": "text",
+   "hash": "76bc07216b3d",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.method.cash_transfer": {
+   "en": "Cash transfer",
+   "ar": "تحويل نقديّ",
+   "kind": "text",
+   "hash": "f895742ea3dd",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.method.health": {
+   "en": "Health",
+   "ar": "صحّة",
+   "kind": "text",
+   "hash": "4b62f48edbee",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.method.in_kind": {
+   "en": "In kind",
+   "ar": "عينيّ",
+   "kind": "text",
+   "hash": "97b009dfd02c",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.method.operating_costs": {
+   "en": "Operating costs",
+   "ar": "تكاليف التشغيل",
+   "kind": "text",
+   "hash": "533440e2ebbb",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.method.other": {
+   "en": "Other",
+   "ar": "أخرى",
+   "kind": "text",
+   "hash": "4661c9aed71c",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.method.school_fees": {
+   "en": "School fees",
+   "ar": "رسوم مدرسية",
+   "kind": "text",
+   "hash": "5bc460410460",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.method.service": {
+   "en": "Service",
+   "ar": "خدمة",
+   "kind": "text",
+   "hash": "c48eafbad4dd",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.method.training": {
+   "en": "Training",
+   "ar": "تدريب",
+   "kind": "text",
+   "hash": "6d476bbb7da7",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.noOffice": {
+   "en": "No active office here yet.",
+   "ar": "لا مكتب نشطاً هنا بعد.",
+   "kind": "text",
+   "hash": "2173d7c1a719",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.pickOffice": {
+   "en": "Choose the office",
+   "ar": "اختر المكتب",
+   "kind": "text",
+   "hash": "a622e7464c27",
+   "file": "src/lib/fund-levels.ts"
+  },
+  "lib/fund-levels.sample": {
+   "en": "Sample",
+   "ar": "عيّنة",
+   "kind": "text",
+   "hash": "77c1ab3d3612",
+   "file": "src/lib/fund-levels.ts"
   },
   "lib/go-live.childrenNone": {
    "en": "No file is published yet: organizations enter them and admins approve them from the approval queue.",

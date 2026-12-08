@@ -115,6 +115,13 @@ export const createPledge = createServerFn({ method: "POST" })
           .optional(),
         /** ثوانٍ من فتح المسار حتى التسجيل — لمقياس «ادعم في دقيقتين». */
         elapsed: z.number().int().min(0).max(86_400).optional(),
+        /** مستوى الدعم فوق هدف «دولة»: الدولة، أو مكتبٌ فيها، أو عامّ بتقدير الندوة. */
+        fundLevel: z.enum(["country", "office", "wamy_general"]).optional(),
+        fundOffice: z.string().uuid().optional(),
+      })
+      .refine((v) => !v.fundLevel || v.targetType === "country", { path: ["fundLevel"] })
+      .refine((v) => (v.fundLevel === "office") === Boolean(v.fundOffice), {
+        path: ["fundOffice"],
       })
       .parse(input),
   )
@@ -130,6 +137,16 @@ export const createPledge = createServerFn({ method: "POST" })
       _elapsed: data.elapsed ?? null,
     });
     if (error) return { ok: false as const, error: pledgeError(error.message), id: null };
+    if (data.fundLevel && data.fundLevel !== "country") {
+      // التعهّد معلّقٌ بعد، فيضع صاحبه مستواه (set_my_pledge_fund_level يفحص المكتب ودولته).
+      const { callRpc } = await import("@/lib/rpc-call");
+      const set = await callRpc(context.supabase, "set_my_pledge_fund_level", {
+        _pledge: id,
+        _level: data.fundLevel,
+        _office: data.fundOffice ?? null,
+      });
+      if (!set.ok) return { ok: false as const, error: pledgeError(set.error), id: id as string };
+    }
     return { ok: true as const, error: null, id: id as string };
   });
 
@@ -148,6 +165,8 @@ export function pledgeError(code: string): string {
     return "هذه العملة غير متاحة لهذا الهدف. اختر عملةً أخرى.";
   if (code.includes("target_not_found")) return "الهدف المختار غير متاح الآن.";
   if (code.includes("auth_required")) return "سجّل الدخول لتسجيل دعمك.";
+  if (code.includes("fund_office_mismatch") || code.includes("bad_level"))
+    return "سُجّل دعمك، لكنّ المكتب المختار لم يعد متاحاً، فبقي للدولة عامّة.";
   return "تعذّر تسجيل الدعم. حاول لاحقاً.";
 }
 

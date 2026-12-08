@@ -144,6 +144,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/child-access-log-verification.sql \
               supabase/tests/child-profile-access-verification.sql \
               supabase/tests/fund-levels-verification.sql \
+              supabase/tests/fund-allocation-review-verification.sql \
               supabase/tests/country-children-verification.sql \
               supabase/tests/contact-center-polish-1-verification.sql \
               supabase/tests/registered-refunds-verification.sql \

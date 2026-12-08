@@ -29,6 +29,7 @@ import {
   type TryGift,
 } from "@/lib/try-demo";
 import { registerDashboardDemos } from "@/lib/try-dashboard";
+import { registerFundDemos } from "@/lib/try-fund";
 import { tryEvidence } from "@/lib/try-evidence";
 import { trySponsorships } from "@/lib/try-sponsor-center";
 import {
@@ -59,6 +60,7 @@ const PaymentLookup = lazy(() =>
 const TryJourneyAhead = lazy(() =>
   import("@/components/try/TryJourneyAhead").then((m) => ({ default: m.TryJourneyAhead })),
 );
+const FundTrail = lazy(() => import("@/components/impact/FundTrail"));
 const TryShareCard = lazy(() =>
   import("@/components/try/TryShareCard").then((m) => ({ default: m.TryShareCard })),
 );
@@ -136,6 +138,7 @@ function TryImpact() {
   const locale = useLocale();
   // أقسام «المزيد» في لوحة الكافل تُسجَّل نسخها صراحةً قبل الرسم (sideEffects: false).
   useState(() => registerDashboardDemos(locale));
+  useState(() => registerFundDemos());
   const c = useCopy(COPY);
   const local = (id: string) => {
     const k = tryChild(id);
@@ -278,6 +281,15 @@ function TryImpact() {
             <div className="mt-6 empty:hidden">
               <ActionStrip list={list} onPay={onPay} paying={null} />
             </div>
+          </Suspense>
+        </NearView>
+      )}
+
+      {/* «أين ذهب دعمك»: a labelled sample, line by line per kind, never summed */}
+      {ready && (
+        <NearView>
+          <Suspense fallback={null}>
+            <FundTrail className="mt-8" />
           </Suspense>
         </NearView>
       )}
