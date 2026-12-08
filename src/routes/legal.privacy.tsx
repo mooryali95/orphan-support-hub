@@ -4,15 +4,30 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { LegalPage, Section } from "@/components/LegalPage";
 import { BRAND, brandFor, pageTitle, postalAddress, privacyContact } from "@/config/brand";
 import { PROCESSORS } from "@/lib/privacy-processors";
-import { useLocale } from "@/lib/locale";
+import { copyOf, defineCopy, useLocale } from "@/lib/locale";
+
+/* the head reads its own small copy, so the page text stays out of the shared entry */
+const HEAD = defineCopy("routes/legal.privacy.head", {
+  ar: {
+    title: "سياسة الخصوصية",
+    description: (name: string) =>
+      `سياسة خصوصية منصّة ${name}: ما نجمعه من بياناتك وبيانات الأطفال، وأساس معالجته، ومن يراه، ومدّة الاحتفاظ به، وحقوقك، ومن يتحكّم بالبيانات.`,
+  },
+  en: {
+    title: "Privacy policy",
+    description: (name: string) =>
+      `${name}'s privacy policy: the data we collect about you and about children, why we process it, who sees it, how long we keep it, your rights, and who controls the data.`,
+  },
+});
 
 export const Route = createFileRoute("/legal/privacy")({
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
+    const h = copyOf(HEAD, l);
     return {
       meta: [
-        { title: pageTitle(l !== "ar" ? "Privacy policy" : "سياسة الخصوصية", true, l) },
-        { name: "description", content: brandFor(l).description },
+        { title: pageTitle(h.title, true, l) },
+        { name: "description", content: h.description(brandFor(l).name) },
       ],
     };
   },
@@ -38,7 +53,7 @@ function PrivacyAr() {
       intro="هذه المنصّة تعالج بيانات أطفال. وهي من أعلى فئات الحساسية في كل نظام لحماية البيانات، ونتعامل معها على هذا الأساس لا على أساس أنها بيانات مستخدمين عاديين."
     >
       <Controller ar />
-      <Section title="1. البيانات التي نجمعها">
+      <Section title="البيانات التي نجمعها">
         <p className="font-semibold">عن اليتيم:</p>
         <ul>
           <li>
@@ -64,7 +79,7 @@ function PrivacyAr() {
         </ul>
       </Section>
 
-      <Section title="2. أساس المعالجة">
+      <Section title="أساس المعالجة">
         <ul>
           <li>
             <strong>موافقة ولي الأمر</strong>: لبيانات اليتيم السرّية ووثائقه وصورته.
@@ -78,7 +93,7 @@ function PrivacyAr() {
         </ul>
       </Section>
 
-      <Section title="3. صورة اليتيم">
+      <Section title="صورة اليتيم">
         <p>
           الأصل هو <strong>عدم النشر</strong>. ولا تُنشر صورة إلا في إحدى حالتين:
         </p>
@@ -96,7 +111,7 @@ function PrivacyAr() {
         </p>
       </Section>
 
-      <Section title="4. من يرى ماذا">
+      <Section title="من يرى ماذا">
         <ul>
           <li>
             <strong>الزائر والكافل:</strong> البيانات العامة فقط. لا اسم كامل، لا هوية، لا وثائق، لا
@@ -114,7 +129,7 @@ function PrivacyAr() {
         </ul>
       </Section>
 
-      <Section title="5. مدّة الاحتفاظ">
+      <Section title="مدّة الاحتفاظ">
         <table>
           <thead>
             <tr>
@@ -147,7 +162,7 @@ function PrivacyAr() {
         </table>
       </Section>
 
-      <Section title="6. حقوقك">
+      <Section title="حقوقك">
         <p>
           لك أن تطلب نسخة من بياناتك، أو تصحيحها، أو حذفها، أو سحب موافقتك. ويُستثنى من الحذف ما
           يلزمنا الاحتفاظ به نظاماً، وأهمّه السجلّ المالي.
@@ -161,7 +176,7 @@ function PrivacyAr() {
         </p>
       </Section>
 
-      <Section title="7. الأمن">
+      <Section title="الأمن">
         <ul>
           <li>عزل البيانات مفروض في قاعدة البيانات نفسها لا في الواجهة.</li>
           <li>الوثائق في خزنة خاصة، تُقرأ بروابط موقّعة تنتهي بعد دقيقة.</li>
@@ -170,7 +185,7 @@ function PrivacyAr() {
         </ul>
       </Section>
 
-      <Section title="8. أطراف ثالثة">
+      <Section title="أطراف ثالثة">
         <p>جهاتٌ تعالج البيانات نيابةً عنا، وكلّ منها لما يلزم دوره فقط:</p>
         <ul>
           {PROCESSORS.map((p) => (
@@ -194,7 +209,7 @@ function PrivacyEn() {
       intro="This platform processes children's data, among the most sensitive categories in any data protection regime, and we treat it that way, not as ordinary user data."
     >
       <Controller ar={false} />
-      <Section title="1. Data we collect">
+      <Section title="Data we collect">
         <p className="font-semibold">About the orphan:</p>
         <ul>
           <li>
@@ -225,7 +240,7 @@ function PrivacyEn() {
         </ul>
       </Section>
 
-      <Section title="2. Legal basis">
+      <Section title="Legal basis">
         <ul>
           <li>
             <strong>Guardian consent</strong>: for the orphan's confidential data, documents and
@@ -240,7 +255,7 @@ function PrivacyEn() {
         </ul>
       </Section>
 
-      <Section title="3. The orphan's photo">
+      <Section title="The orphan's photo">
         <p>
           The default is <strong>not to publish</strong>. A photo is published only in one of two
           cases:
@@ -262,7 +277,7 @@ function PrivacyEn() {
         </p>
       </Section>
 
-      <Section title="4. Who sees what">
+      <Section title="Who sees what">
         <ul>
           <li>
             <strong>Visitors and sponsors:</strong> public data only. No full name, no ID, no
@@ -282,7 +297,7 @@ function PrivacyEn() {
         </ul>
       </Section>
 
-      <Section title="5. Retention">
+      <Section title="Retention">
         <table>
           <thead>
             <tr>
@@ -315,7 +330,7 @@ function PrivacyEn() {
         </table>
       </Section>
 
-      <Section title="6. Your rights">
+      <Section title="Your rights">
         <p>
           You may ask for a copy of your data, its correction or deletion, or withdraw your consent.
           Data we are legally required to keep, above all financial records, is exempt from
@@ -331,7 +346,7 @@ function PrivacyEn() {
         </p>
       </Section>
 
-      <Section title="7. Security">
+      <Section title="Security">
         <ul>
           <li>Data isolation is enforced in the database itself, not the interface.</li>
           <li>
@@ -342,7 +357,7 @@ function PrivacyEn() {
         </ul>
       </Section>
 
-      <Section title="8. Third parties">
+      <Section title="Third parties">
         <p>Processors acting on our behalf, each only for what its role needs:</p>
         <ul>
           {PROCESSORS.map((p) => (

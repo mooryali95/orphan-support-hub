@@ -18,8 +18,6 @@ describe("ConstellationSlot", () => {
     expect(record).toBeGreaterThan(slot);
     expect(page).not.toMatch(/from "@\/components\/impact\/constellation/);
     const own = readFileSync("src/components/impact/ConstellationSlot.tsx", "utf8");
-    expect(own).toMatch(
-      /lazy\(\(\) =>\s*import\("@\/components\/impact\/constellation\/ImpactConstellation"\)/,
-    );
+    expect(own).toMatch(/lazy\(\(\) =>\s*import\("@\/components\/impact\/lens\/ImpactLens"\)/);
   });
 });

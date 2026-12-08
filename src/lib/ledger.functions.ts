@@ -83,6 +83,8 @@ export type SponsorshipLedger = {
     code: string;
     display_name: string;
     country: string | null;
+    /** the child's ISO country code, from the record (20261228116000) */
+    country_code?: string | null;
     region?: string | null;
     age_band: string;
     /** ملفٌّ مثبّت: لا يُحذف ولا تتغيّر هويته إلا بطلبٍ رسمي بموافقتين. */

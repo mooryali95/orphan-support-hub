@@ -34,6 +34,8 @@ export type PledgeCard = {
   label: string;
   /** where it is, when the label alone does not say (the country of a child, group or region) */
   place: string | null;
+  /** the ISO code of the target's country, from the pledge record; never inferred from a name */
+  countryCode?: string | null;
   /** the monthly amount, in the currency it was pledged in (never converted) */
   amount: number;
   currency: string;
@@ -102,6 +104,8 @@ export type DeliveryRow = {
   documented: boolean;
   /** the document's reference, when one is shown */
   ref?: string | null;
+  /** where the delivery record itself says it was delivered; never inferred from the pledge */
+  place?: string | null;
 };
 
 export type InKindImpact = PledgeCard & { kind: "in_kind"; deliveries: DeliveryRow[] };
@@ -180,7 +184,12 @@ export const sortDeliveries = (rows: DeliveryRow[]) =>
  */
 export function deliveriesFromPledge(
   pledgeId: string,
-  rows: ReadonlyArray<{ stage: "preparing" | "delivered"; at: string; documented: boolean }>,
+  rows: ReadonlyArray<{
+    stage: "preparing" | "delivered";
+    at: string;
+    documented: boolean;
+    place?: string | null;
+  }>,
 ): DeliveryRow[] {
   const byMonth = new Map<string, DeliveryRow>();
   for (const r of rows) {
@@ -193,6 +202,7 @@ export function deliveriesFromPledge(
       month,
       stage: r.stage,
       documented: r.stage === "delivered" && r.documented,
+      ...(r.place ? { place: r.place } : {}),
     });
   }
   return sortDeliveries([...byMonth.values()]);
@@ -211,7 +221,15 @@ export type PledgeRow = {
   currency: string;
   status: "pending" | "active" | "fulfilled" | "cancelled";
   created_at: string;
-  deliveries?: Array<{ stage: "preparing" | "delivered"; at: string; documented: boolean }>;
+  /** the pledge's own country code (derived from the child when it names one) */
+  country_code?: string | null;
+  deliveries?: Array<{
+    stage: "preparing" | "delivered";
+    at: string;
+    documented: boolean;
+    /** the place on the delivery record itself, when it carries one */
+    place?: string | null;
+  }>;
 };
 
 const DAY = 86_400_000;
@@ -229,6 +247,7 @@ export function pledgeCard(p: PledgeRow, now: Date = new Date()): PledgeCard {
     scope: p.target_type,
     label: p.target ?? "",
     place: null,
+    ...(p.country_code ? { countryCode: p.country_code } : {}),
     amount: Number(p.amount) || 0,
     currency: p.currency,
     at: p.created_at,

@@ -4,20 +4,22 @@ import { lazy, Suspense, useMemo } from "react";
 import { brandFor } from "@/config/brand";
 import { countryName } from "@/lib/countries";
 import { useDataFn, useDataKey } from "@/lib/data-port";
+import { countryCodeOf } from "@/lib/impact-constellation";
 import { useLocale } from "@/lib/locale";
 import { getMyReportMonths } from "@/lib/impact-reports.functions";
+import { getFocusCountries } from "@/lib/focus-countries.functions";
 
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
 import type { InKindImpact, QualificationImpact } from "@/lib/support-impact";
 
-const ImpactConstellation = lazy(() =>
-  import("@/components/impact/constellation/ImpactConstellation").then((m) => ({
-    default: m.ImpactConstellation,
+const ImpactLens = lazy(() =>
+  import("@/components/impact/lens/ImpactLens").then((m) => ({
+    default: m.ImpactLens,
   })),
 );
 
 /**
- * موضع «كوكبة أثرك» في «أثري» (`docs/design/impact-constellation.ar.md`): بين بطاقات الأنواع
+ * موضع «كوكبة أثرك» في «أثري»، وهي الآن `ImpactLens` بدرجاته الثلاث «أنت · الدول · الصورة كلّها» (`docs/design/impact-constellation.ar.md`): بين بطاقات الأنواع
  * و«سجلّ الأثر»، فالسجلّ تحتها بديلها النصّي الكامل. تُستورد الكوكبة كسولاً هنا وحده (قطعةٌ
  * مستقلّة خارج ميزانية الصفحة)، ولا تُرسم قبل أن تصل سجلّات الكفالة، فلا هيكل ولا قفزة.
  */
@@ -40,15 +42,15 @@ export function ConstellationSlot(props: SlotProps) {
 }
 
 function Sky({ ledgers, qualification = [], inKind = [], sample, fresh, className }: SlotProps) {
-  /* K7: published office report months in the sponsor's own countries (country code + month
-     only); the trial answers with its sample through the data port. A failed read: no halo. */
+  /* K7: published office report months in the sponsor's own countries, by the records' own
+     country codes (never a name; country code + month only); the trial answers with its sample through the data port. A failed read: no halo. */
   const countries = useMemo(
     () =>
       [
         ...new Set(
           [
-            ...ledgers.map((l) => l.orphan.country),
-            ...[...qualification, ...inKind].map((p) => p.place),
+            ...ledgers.map((l) => countryCodeOf(l.orphan.country_code, l.orphan.country)),
+            ...[...qualification, ...inKind].map((p) => countryCodeOf(p.countryCode)),
           ].filter((c): c is string => !!c),
         ),
       ].sort(),
@@ -61,6 +63,15 @@ function Sky({ ledgers, qualification = [], inKind = [], sample, fresh, classNam
     staleTime: 10 * 60_000,
     retry: false,
   }).data?.reports;
+  /* live: «الدول» draws the core countries only; the trial keeps the whole network. A failed
+     read draws no dot (the list still names every country). */
+  const focus = useQuery({
+    queryKey: ["focus-countries"],
+    queryFn: () => getFocusCountries(),
+    enabled: !sample,
+    staleTime: 30 * 60_000,
+    retry: false,
+  });
   const locale = useLocale();
   const b = brandFor(locale);
   // «تقارير منشورة من مكاتب الندوة في {البلد}»: نصٌّ لا شعار داخل الكوكبة. في التجربة لا مكتب
@@ -75,7 +86,8 @@ function Sky({ ledgers, qualification = [], inKind = [], sample, fresh, classNam
   return (
     <>
       <Suspense fallback={null}>
-        <ImpactConstellation
+        <ImpactLens
+          {...(sample ? {} : { focus: focus.isError ? [] : (focus.data ?? []) })}
           ledgers={ledgers}
           qualification={qualification}
           inKind={inKind}

@@ -271,6 +271,7 @@ describe("دعم التجربة بنوعه ونطاقه", () => {
     expect(Object.keys(rows[1]!).sort()).toEqual(
       [
         "amount",
+        "country_code",
         "created_at",
         "currency",
         "deliveries",

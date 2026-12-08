@@ -54,6 +54,36 @@ if (isMain) {
         await page.goto(BASE + path, { waitUntil: "load", timeout: 30_000 });
         await settle(page);
         await page.waitForTimeout(500);
+        // «أثري» في التجربة: كلّ تسليمٍ عيّنة في دولة الطفل المكفول وحدها (لا «تيرانا» لطفلةٍ في
+        // مصر)، موسومٌ «مثال» بلا «بمستند»، وبلا تمريرٍ أفقي على 360.
+        if (path === "/try/impact") {
+          const places = await page
+            .locator("[data-delivery-place]")
+            .evaluateAll((els) => [
+              ...new Set(els.map((e) => e.getAttribute("data-delivery-place"))),
+            ]);
+          const unsampled = await page
+            .locator("[data-delivery-place]:not([data-delivery-sample])")
+            .count();
+          const text = await page.locator("main").innerText();
+          const wide = await page.evaluate(
+            () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+          );
+          if (places.length !== 1) failures.push(`${lang} ${path}: delivery places ${places}`);
+          else if (!text.includes(places[0]))
+            failures.push(`${lang} ${path}: ${places[0]} is not the sponsored child's country`);
+          if (unsampled > 0) failures.push(`${lang} ${path}: a sample delivery is not marked`);
+          if (
+            /بمستند|with a document/.test(
+              await page
+                .locator("[data-delivery-sample]")
+                .allInnerTexts()
+                .then((t) => t.join(" ")),
+            )
+          )
+            failures.push(`${lang} ${path}: a sample delivery claims a document`);
+          if (wide) failures.push(`${lang} ${path}: horizontal scroll at 360`);
+        }
       } catch (e) {
         failures.push(`${lang} ${path}: ${String(e).split("\n")[0]}`);
       }

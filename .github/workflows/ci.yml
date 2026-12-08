@@ -109,6 +109,10 @@ jobs:
       - name: التنسيق
         run: bun run format:check
 
+      # خريطة نقاط «أثري» ومراسي الدول مولَّدة من Natural Earth: لا تُعدَّل يدوياً، وتبقى تحت 15KB gzip.
+      - name: خريطة نقاط أثري مطابقة لمولّدها
+        run: node scripts/gen-athari-dots.mjs --check
+
       - name: اختبارات الوحدة
         run: bun run test
 

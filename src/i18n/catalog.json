@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7528,
+ "count": 7583,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -375,6 +375,13 @@
    "hash": "e0904defeb86",
    "file": "src/components/LegalPage.tsx"
   },
+  "components/LegalPage.effective": {
+   "en": "In effect from",
+   "ar": "يسري من",
+   "kind": "text",
+   "hash": "72bff9723bc9",
+   "file": "src/components/LegalPage.tsx"
+  },
   "components/LegalPage.operator": {
    "en": "This platform is owned by the {0}.",
    "ar": "مالكة هذه المنصّة: {0}.",
@@ -395,6 +402,13 @@
    "ar": "آخر تحديث",
    "kind": "text",
    "hash": "0cdb5c58d029",
+   "file": "src/components/LegalPage.tsx"
+  },
+  "components/LegalPage.version": {
+   "en": "Version",
+   "ar": "الإصدار",
+   "kind": "text",
+   "hash": "e8e1e937d8d4",
    "file": "src/components/LegalPage.tsx"
   },
   "components/ModeSwitcher.hint": {
@@ -19187,6 +19201,146 @@
    "hash": "20f60f4a6091",
    "file": "src/components/brand/TrustLine.tsx"
   },
+  "components/child-profile/ChildProfilePage.approved": {
+   "en": "Approved",
+   "ar": "مقبول",
+   "kind": "text",
+   "hash": "ca0e5d22c3b1",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.birth": {
+   "en": "Date of birth",
+   "ar": "تاريخ الميلاد",
+   "kind": "text",
+   "hash": "53a5c8a52620",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.empty": {
+   "en": "Nothing recorded yet.",
+   "ar": "لا شيء مسجَّل بعد.",
+   "kind": "text",
+   "hash": "159dfa682d75",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.intro": {
+   "en": "This page shows what WAMY has allowed you to see of the child's profile. Every view is logged to protect the child.",
+   "ar": "تعرض هذه الصفحة ما أذنت لك به الندوة من ملفّ الطفل، وكلّ اطّلاعٍ يُسجَّل حمايةً للطفل.",
+   "kind": "text",
+   "hash": "c50c506c938e",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.loading": {
+   "en": "Loading the profile…",
+   "ar": "يُحمَّل الملف…",
+   "kind": "text",
+   "hash": "98382cdf764a",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.myRequests": {
+   "en": "My requests",
+   "ar": "طلباتي",
+   "kind": "text",
+   "hash": "e76c7c56d4d6",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.name": {
+   "en": "Name",
+   "ar": "الاسم",
+   "kind": "text",
+   "hash": "865c3e992933",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.nothing": {
+   "en": "No section has been granted to you yet. You can request what you would like to see.",
+   "ar": "لم يُمنح لك قسمٌ بعد. يمكنك طلب ما تودّ الاطّلاع عليه.",
+   "kind": "text",
+   "hash": "49c78089d314",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.pending": {
+   "en": "Awaiting decision",
+   "ar": "ينتظر الحسم",
+   "kind": "text",
+   "hash": "2ec81a78b6a9",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.photoAlt": {
+   "en": "A photo from the child's updates",
+   "ar": "صورة من تحديثات الطفل",
+   "kind": "text",
+   "hash": "aa0d791f5d32",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.place": {
+   "en": "Place",
+   "ar": "المكان",
+   "kind": "text",
+   "hash": "75f28274bddf",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.reason": {
+   "en": "Reason",
+   "ar": "السبب",
+   "kind": "text",
+   "hash": "7cadd7eea490",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.rejected": {
+   "en": "Declined",
+   "ar": "مرفوض",
+   "kind": "text",
+   "hash": "ea951a7d5c7d",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.requestHint": {
+   "en": "Write your reason (at least ten characters). The admins decide and let you know.",
+   "ar": "اكتب سبب طلبك (عشرة أحرف على الأقل). تحسم الإدارة الطلب وتُعلمك.",
+   "kind": "text",
+   "hash": "6a9268d89f95",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.requestTitle": {
+   "en": "Request access to a section",
+   "ar": "طلب الاطّلاع على قسم",
+   "kind": "text",
+   "hash": "8d53763c36e1",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.section": {
+   "en": "Section",
+   "ar": "القسم",
+   "kind": "text",
+   "hash": "aa7de600312d",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.send": {
+   "en": "Send request",
+   "ar": "إرسال الطلب",
+   "kind": "text",
+   "hash": "e19e2fcebbb0",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.sent": {
+   "en": "Your request was sent for an admin decision.",
+   "ar": "أُرسل طلبك، وستحسمه الإدارة.",
+   "kind": "text",
+   "hash": "26393bc4b9b8",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.stage": {
+   "en": "Stage",
+   "ar": "المرحلة",
+   "kind": "text",
+   "hash": "b9224582ac16",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
+  "components/child-profile/ChildProfilePage.unavailable": {
+   "en": "This profile is not available to you.",
+   "ar": "هذا الملف غير متاح لك.",
+   "kind": "text",
+   "hash": "7708e41d87cc",
+   "file": "src/components/child-profile/ChildProfilePage.tsx"
+  },
   "components/desk/data-entry-desk.choose": {
    "en": "Choose",
    "ar": "اختر",
@@ -20783,6 +20937,13 @@
    "hash": "2f1fcaf9bcad",
    "file": "src/components/impact/InKindImpactView.tsx"
   },
+  "components/impact/InKindImpactView.deliveredNoPlace": {
+   "en": "Delivered through the local office, with a document.",
+   "ar": "سُلِّم عبر المكتب المحلي بمستند.",
+   "kind": "text",
+   "hash": "48111975f89d",
+   "file": "src/components/impact/InKindImpactView.tsx"
+  },
   "components/impact/InKindImpactView.deliveredTo": {
    "en": "Delivered to {0}, with a document.",
    "ar": "سُلِّم لـ{0} بمستند.",
@@ -20852,6 +21013,21 @@
    "ar": "مرجع المستند",
    "kind": "text",
    "hash": "b8cbbf0127db",
+   "file": "src/components/impact/InKindImpactView.tsx"
+  },
+  "components/impact/InKindImpactView.sampleDelivered": {
+   "en": "An example of what shows here: delivered in {0} through the local office.",
+   "ar": "مثالٌ لما يظهر هنا: يُسلَّم في {0} عبر المكتب المحلي.",
+   "kind": "template",
+   "params": 1,
+   "hash": "1e78412c6280",
+   "file": "src/components/impact/InKindImpactView.tsx"
+  },
+  "components/impact/InKindImpactView.sampleDeliveredNoPlace": {
+   "en": "An example of what shows here: delivered through the local office.",
+   "ar": "مثالٌ لما يظهر هنا: يُسلَّم عبر المكتب المحلي.",
+   "kind": "text",
+   "hash": "5eba378d4f55",
    "file": "src/components/impact/InKindImpactView.tsx"
   },
   "components/impact/InKindImpactView.showAll.one": {
@@ -22017,181 +22193,355 @@
    "hash": "22f98918eaaa",
    "file": "src/components/impact/SupportImpactParts.tsx"
   },
-  "components/impact/constellation.aChild": {
+  "components/impact/lens.aChild": {
    "en": "A child in your care",
    "ar": "طفلٌ في رعايتك",
    "kind": "text",
    "hash": "bb09c6c8a432",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.cardChild": {
+  "components/impact/lens.awaiting": {
+   "en": "Awaiting first proof of delivery",
+   "ar": "بانتظار أول مستند وصول",
+   "kind": "text",
+   "hash": "1d421c75c04c",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.cardChild": {
    "en": "Child",
    "ar": "الطفل",
    "kind": "text",
    "hash": "9b7972644282",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.cardCountry": {
+  "components/impact/lens.cardCountry": {
    "en": "Country",
    "ar": "الدولة",
    "kind": "text",
    "hash": "6660428bf8fb",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.cardLast": {
-   "en": "Latest proven month",
-   "ar": "آخر شهر مثبت",
+  "components/impact/lens.cardLast": {
+   "en": "Latest month",
+   "ar": "آخر شهر",
    "kind": "text",
-   "hash": "616f785e7137",
-   "file": "src/components/impact/constellation/copy.ts"
+   "hash": "ac3b56e41e24",
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.cardSince": {
+  "components/impact/lens.cardSince": {
    "en": "Started",
    "ar": "بدأ في",
    "kind": "text",
    "hash": "2634fb4caa1d",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.cardTarget": {
-   "en": "Target",
-   "ar": "الجهة",
-   "kind": "text",
-   "hash": "6e9803fbc59a",
-   "file": "src/components/impact/constellation/copy.ts"
-  },
-  "components/impact/constellation.cardType": {
+  "components/impact/lens.cardType": {
    "en": "Kind",
    "ar": "النوع",
    "kind": "text",
    "hash": "9b81d0a755af",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.childIn": {
+  "components/impact/lens.childIn": {
    "en": "A child in {0}",
    "ar": "طفلٌ في {0}",
    "kind": "template",
    "params": 1,
    "hash": "477f0dff9406",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.close": {
+  "components/impact/lens.close": {
    "en": "Close the card",
    "ar": "إغلاق البطاقة",
    "kind": "text",
    "hash": "2f60039f6444",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.evidence": {
+  "components/impact/lens.countryEmpty": {
+   "en": "Your giving hasn't reached a country yet. Countries you support will light up here.",
+   "ar": "لم يصل عطاؤك إلى بلدٍ بعد. ستضيء هنا الدول التي يصلها دعمك.",
+   "kind": "text",
+   "hash": "9bf14d121f2c",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.countryList": {
+   "en": "Countries your giving reached",
+   "ar": "الدول التي وصلها عطاؤك",
+   "kind": "text",
+   "hash": "c4eb1bf2b2bc",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.evidence": {
    "en": "Open the evidence",
    "ar": "افتح الدليل",
    "kind": "text",
    "hash": "50c666a95bea",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.gap": {
-   "en": "The line breaks where a month was not proven",
-   "ar": "انقطع الخط حيث لم يُثبت شهر",
-   "kind": "text",
-   "hash": "573539ade37a",
-   "file": "src/components/impact/constellation/copy.ts"
-  },
-  "components/impact/constellation.halo": {
+  "components/impact/lens.halo": {
    "en": "An office report was published in this country after your support",
    "ar": "نُشر تقرير مكتب في الدولة بعد دعمك",
    "kind": "text",
    "hash": "a4bf61675c3e",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.kind.in_kind": {
+  "components/impact/lens.kind.in_kind": {
    "en": "In-kind",
    "ar": "عيني",
    "kind": "text",
    "hash": "99be2d754fff",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.kind.qualification": {
+  "components/impact/lens.kind.qualification": {
    "en": "Qualification",
    "ar": "تأهيل",
    "kind": "text",
    "hash": "531dade812c1",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.kind.sponsorship": {
+  "components/impact/lens.kind.sponsorship": {
    "en": "Sponsorship",
    "ar": "كفالة",
    "kind": "text",
    "hash": "35ebddca9b6b",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.lead": {
-   "en": "Each support you gave is a star, and each month proven by a receipt or document makes it brighter.",
-   "ar": "كلّ دعمٍ قدّمته نجمة، وكلّ شهرٍ ثبت وصوله بإيصالٍ أو مستند يضيئها أكثر.",
+  "components/impact/lens.kindCount": {
+   "en": "{0}: {1}",
+   "ar": "{0}: {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "869f6c298bef",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.kindIn": {
+   "en": "{0} in {1}",
+   "ar": "{0} في {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "36114530387d",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.lastMonth": {
+   "en": "Latest month",
+   "ar": "آخر شهر",
    "kind": "text",
-   "hash": "f3217f24871e",
-   "file": "src/components/impact/constellation/copy.ts"
+   "hash": "ac3b56e41e24",
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.listLabel": {
-   "en": "The stars of your constellation in time order",
-   "ar": "نجوم كوكبتك بالترتيب الزمني",
+  "components/impact/lens.listLabel": {
+   "en": "Who your giving reached, in time order",
+   "ar": "من وصلهم عطاؤك بالترتيب الزمني",
    "kind": "text",
-   "hash": "e6dd021ef318",
-   "file": "src/components/impact/constellation/copy.ts"
+   "hash": "9118190510b2",
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.proven.one": {
+  "components/impact/lens.mapFailed": {
+   "en": "Map unavailable; the list below is complete.",
+   "ar": "تعذّر تحميل الخريطة؛ القائمة أدناه كاملة.",
+   "kind": "text",
+   "hash": "0a655cffabcf",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.mapLabel.one": {
+   "en": "Map: one country",
+   "ar": "خريطة: دولة واحدة",
+   "kind": "plural",
+   "hash": "05f57f22738a",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.mapLabel.other": {
+   "en": "Map: {0} countries",
+   "ar": "خريطة: {0} دولة",
+   "kind": "plural",
+   "hash": "ba315b853b55",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.orbitLabel": {
+   "en": "Your giving: you at the centre, {0} around you",
+   "ar": "مدار عطائك: أنت في المركز، و{0} حولك",
+   "kind": "template",
+   "params": 1,
+   "hash": "9385d8f7ca9b",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.outside": {
+   "en": "Your earlier support is in countries outside the current core countries; it is all in the impact record below.",
+   "ar": "دعمك السابق في دولٍ خارج الدول الأساسية الآن، وهو كاملٌ في سجلّ الأثر أدناه.",
+   "kind": "text",
+   "hash": "699b2d2ce4b8",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.proven.one": {
    "en": "One month proven",
    "ar": "شهرٌ واحد مثبت",
    "kind": "plural",
    "hash": "12368fe23fc4",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.proven.other": {
+  "components/impact/lens.proven.other": {
    "en": "{0} months proven",
    "ar": "{0} شهر مثبت",
    "kind": "plural",
    "hash": "b97f688e518e",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.proven.zero": {
+  "components/impact/lens.proven.zero": {
    "en": "No month proven yet",
    "ar": "لا شهر مثبتًا بعد",
    "kind": "plural",
    "hash": "237c39b16b6d",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.sample": {
+  "components/impact/lens.sample": {
    "en": "Sample",
    "ar": "عيّنة",
    "kind": "text",
    "hash": "77c1ab3d3612",
-   "file": "src/components/impact/constellation/copy.ts"
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.skyLabel": {
-   "en": "Your impact constellation: choose a star to see its card",
-   "ar": "كوكبة أثرك: اختر نجمةً لترى بطاقتها",
-   "kind": "text",
-   "hash": "5b3bd81077e4",
-   "file": "src/components/impact/constellation/copy.ts"
+  "components/impact/lens.showing": {
+   "en": "Now showing: {0}",
+   "ar": "تعرض الآن: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "0fa83bcf1b35",
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.support": {
-   "en": "Support through the platform",
-   "ar": "دعمٌ من خلال المنصّة",
+  "components/impact/lens.supportsIn": {
+   "en": "Kinds",
+   "ar": "الأنواع",
    "kind": "text",
-   "hash": "d63c1ed4f08c",
-   "file": "src/components/impact/constellation/copy.ts"
+   "hash": "1d8ba36a261f",
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.title": {
-   "en": "Your impact constellation",
-   "ar": "كوكبة أثرك",
+  "components/impact/lens.switchLabel": {
+   "en": "View",
+   "ar": "درجة العرض",
    "kind": "text",
-   "hash": "79c5c390835a",
-   "file": "src/components/impact/constellation/copy.ts"
+   "hash": "e74f72fdf81e",
+   "file": "src/components/impact/lens/copy.ts"
   },
-  "components/impact/constellation.unknownCountry": {
-   "en": "Not specified",
-   "ar": "غير محدّدة",
+  "components/impact/lens.timeline": {
+   "en": "Month by month",
+   "ar": "شهرًا بشهر",
    "kind": "text",
-   "hash": "8c8deaad437b",
-   "file": "src/components/impact/constellation/copy.ts"
+   "hash": "69d028899163",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.timelineLabel": {
+   "en": "Timeline from {0} to {1}",
+   "ar": "الخط الزمني من {0} إلى {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "3c5baadea303",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.title": {
+   "en": "Your impact",
+   "ar": "أثرك",
+   "kind": "text",
+   "hash": "debb4d519146",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.unknownCountry": {
+   "en": "Country not specified",
+   "ar": "الدولة غير محدّدة",
+   "kind": "text",
+   "hash": "4df813008f2a",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.unplaced.one": {
+   "en": "One support has no country specified; it is in the impact record.",
+   "ar": "دعمٌ واحد دولته غير محدّدة، وهو في سجلّ الأثر.",
+   "kind": "plural",
+   "hash": "1e001433f304",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.unplaced.other": {
+   "en": "{0} supports have no country specified; they are in the impact record.",
+   "ar": "{0} وجه دعم دولته غير محدّدة، وهي في سجلّ الأثر.",
+   "kind": "plural",
+   "hash": "618004031f6e",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.view.country": {
+   "en": "Countries",
+   "ar": "الدول",
+   "kind": "text",
+   "hash": "7f0e3e766f4f",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.view.person": {
+   "en": "You",
+   "ar": "أنت",
+   "kind": "text",
+   "hash": "6900c6edad0f",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.view.whole": {
+   "en": "Whole picture",
+   "ar": "الصورة كلّها",
+   "kind": "text",
+   "hash": "85455c5a3f94",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.viewTitle.country": {
+   "en": "In which countries",
+   "ar": "في أيّ بلاد",
+   "kind": "text",
+   "hash": "11f75346091e",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.viewTitle.person": {
+   "en": "Who your giving reached",
+   "ar": "من وصلهم عطاؤك",
+   "kind": "text",
+   "hash": "dc3e9efe5115",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.viewTitle.whole": {
+   "en": "All your giving, kind by kind",
+   "ar": "عطاؤك كلّه، نوعًا نوعًا",
+   "kind": "text",
+   "hash": "1d44979a7c8d",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.wholeCount": {
+   "en": "Count",
+   "ar": "العدد",
+   "kind": "text",
+   "hash": "5f80403ca27c",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.wholeCountries": {
+   "en": "Countries",
+   "ar": "الدول",
+   "kind": "text",
+   "hash": "7f0e3e766f4f",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.wholeMonths": {
+   "en": "Proven months",
+   "ar": "الأشهر المثبتة",
+   "kind": "text",
+   "hash": "68aeae29abce",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.you": {
+   "en": "You",
+   "ar": "أنت",
+   "kind": "text",
+   "hash": "6900c6edad0f",
+   "file": "src/components/impact/lens/copy.ts"
+  },
+  "components/impact/lens.youLabel": {
+   "en": "You ({0})",
+   "ar": "أنت ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "e8472a2211a1",
+   "file": "src/components/impact/lens/copy.ts"
   },
   "components/kit/LoadFailed.retry": {
    "en": "Try again",
@@ -24959,17 +25309,17 @@
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.states.success.text": {
-   "en": "The payment is recorded, and the sponsorship starts this month.",
-   "ar": "سُجّلت الدفعة في سجلّنا، وتبدأ الكفالة من هذا الشهر.",
+   "en": "The payment is recorded, and the sponsorship starts this month. Its delivery will show in \"My impact\" once it is documented.",
+   "ar": "سُجّلت الدفعة في سجلّنا، وتبدأ الكفالة من هذا الشهر. وسيظهر تسليمها في «أثري» حين يُوثَّق.",
    "kind": "text",
-   "hash": "e0e94f4c5ef2",
+   "hash": "ddda31f405f8",
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.states.success.title": {
-   "en": "Your payment arrived",
-   "ar": "وصلت دفعتك",
+   "en": "We received your payment",
+   "ar": "استلمنا دفعتك",
    "kind": "text",
-   "hash": "0c2f9013dcb1",
+   "hash": "43f11e759718",
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.stopped": {
@@ -27689,6 +28039,13 @@
    "kind": "template",
    "params": 1,
    "hash": "46b57c70d127",
+   "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
+  },
+  "components/sponsorship/SponsorshipChildPage.fullProfile": {
+   "en": "Full profile and access requests",
+   "ar": "الملفّ الكامل وطلب الاطّلاع",
+   "kind": "text",
+   "hash": "ceb98041d9c3",
    "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
   },
   "components/sponsorship/SponsorshipChildPage.leadMoment": {
@@ -41263,6 +41620,13 @@
    "hash": "b33aa03868fd",
    "file": "src/routes/__root.tsx"
   },
+  "routes/_authenticated/children.profile.head.title": {
+   "en": "Child profile",
+   "ar": "ملفّ الطفل",
+   "kind": "text",
+   "hash": "2b33f542c0b7",
+   "file": "src/routes/_authenticated/children.$orphanId.profile.tsx"
+  },
   "routes/_authenticated/dashboard.another": {
    "en": "Sponsor another child",
    "ar": "اكفل طفلًا آخر",
@@ -43837,6 +44201,36 @@
    "kind": "text",
    "hash": "49397b431564",
    "file": "src/routes/index.tsx"
+  },
+  "routes/legal.privacy.head.description": {
+   "en": "{0}'s privacy policy: the data we collect about you and about children, why we process it, who sees it, how long we keep it, your rights, and who controls the data.",
+   "ar": "سياسة خصوصية منصّة {0}: ما نجمعه من بياناتك وبيانات الأطفال، وأساس معالجته، ومن يراه، ومدّة الاحتفاظ به، وحقوقك، ومن يتحكّم بالبيانات.",
+   "kind": "template",
+   "params": 1,
+   "hash": "a8e58c5fa4a6",
+   "file": "src/routes/legal.privacy.tsx"
+  },
+  "routes/legal.privacy.head.title": {
+   "en": "Privacy policy",
+   "ar": "سياسة الخصوصية",
+   "kind": "text",
+   "hash": "20b714e39c50",
+   "file": "src/routes/legal.privacy.tsx"
+  },
+  "routes/legal.terms.head.description": {
+   "en": "{0}'s terms of use: financial sponsorship of one specific child at a monthly amount published per country, training and in-kind support, paying without an account, cancelling and refunds, and the child's privacy.",
+   "ar": "شروط استخدام منصّة {0}: الكفالة المادية لطفلٍ بعينه بمبلغٍ شهريّ معلن لكل دولة، والتأهيل والدعم العيني، والدفع دون حساب، والإلغاء والاسترداد، وخصوصية الطفل.",
+   "kind": "template",
+   "params": 1,
+   "hash": "32d32f347d9f",
+   "file": "src/routes/legal.terms.tsx"
+  },
+  "routes/legal.terms.head.title": {
+   "en": "Terms of use",
+   "ar": "شروط الاستخدام",
+   "kind": "text",
+   "hash": "798d3bd74b80",
+   "file": "src/routes/legal.terms.tsx"
   },
   "routes/office.addMetric": {
    "en": "Indicator",
@@ -46697,10 +47091,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.thanks": {
-   "en": "Your support arrived. Thank you.",
-   "ar": "وصل دعمك، جزاك الله خيراً.",
+   "en": "We received your payment. Thank you.",
+   "ar": "استلمنا دفعتك، جزاك الله خيراً.",
    "kind": "text",
-   "hash": "376211dec0d2",
+   "hash": "bafaeece4f96",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.toImpact": {

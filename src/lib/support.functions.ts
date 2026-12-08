@@ -68,7 +68,15 @@ export type MyPledge = {
   currency: string;
   status: "pending" | "active" | "fulfilled" | "cancelled";
   created_at: string;
-  deliveries?: Array<{ stage: "preparing" | "delivered"; at: string; documented: boolean }>;
+  country_code?: string | null;
+  deliveries?: Array<{
+    stage: "preparing" | "delivered";
+    at: string;
+    documented: boolean;
+    /** the delivering office's country, from the delivery record itself */
+    place?: string | null;
+    place_code?: string | null;
+  }>;
 };
 
 export const getSupportCatalog = createServerFn({ method: "GET" }).handler(async () => {
