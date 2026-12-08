@@ -36,7 +36,14 @@ const ledger = (status: string, months: LedgerMonth[], id = "sp1"): SponsorshipL
     message_status: "none",
     created_at: "2026-01-01T00:00:00Z",
   },
-  orphan: { id: "o1", code: "K-1", display_name: "Amina", country: "Senegal", age_band: "6-9" },
+  orphan: {
+    id: "o1",
+    code: "K-1",
+    display_name: "Amina",
+    country: "Senegal",
+    country_code: "SN",
+    age_band: "6-9",
+  },
   months,
   totals: { paid: 0, months_paid: 0, months_delivered: 0 },
 });
@@ -157,20 +164,37 @@ describe("impact constellation model", () => {
     expect(skySpan([])).toBeNull();
   });
 
-  it("matches a report on the country code, whatever spelling the star carries", () => {
+  it("matches a report on the record's country code only, never on a name", () => {
     const reports = [{ code: "SN", names: ["السنغال"], month: "2026-01" }];
     const base = ledger("active", []);
-    const as = (country: string) =>
+    const as = (country: string, country_code: string | null) =>
       buildConstellation({
-        ledgers: [{ ...base, orphan: { ...base.orphan, country } }],
+        ledgers: [{ ...base, orphan: { ...base.orphan, country, country_code } }],
         qualification: [],
         inKind: [],
         reports,
       })[0]!.halo;
-    expect(as("السنغال")).toBe(true);
-    expect(as("sn")).toBe(true);
-    expect(as("Sudan")).toBe(false);
-    expect(as("SD")).toBe(false);
+    expect(as("Egypt", "SN")).toBe(true);
+    expect(as("sn", null)).toBe(true);
+    // a name that reads like the report's country never decides it
+    expect(as("السنغال", null)).toBe(false);
+    expect(as("السنغال", "EG")).toBe(false);
+    expect(as("SD", null)).toBe(false);
+  });
+
+  it("puts a pledge's halo on its own country code, not on its label or place", () => {
+    const reports = [{ code: "EG", names: ["مصر"], month: "2026-06" }];
+    const pledge = (countryCode: string | null) =>
+      buildConstellation({
+        ledgers: [],
+        qualification: [],
+        inKind: [{ ...kind, place: "مصر", countryCode }],
+        reports,
+      })[0]!;
+    expect(pledge("EG").halo).toBe(true);
+    expect(pledge("EG").countryCode).toBe("EG");
+    expect(pledge(null).halo).toBe(false);
+    expect(pledge("AL").halo).toBe(false);
   });
 
   it("marks a star new only against an earlier visit's snapshot", () => {

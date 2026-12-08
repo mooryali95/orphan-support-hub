@@ -28,9 +28,9 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
     paidMonthly: (a: string) => `دُفع: ${a} شهرياً`,
     states: {
       success: {
-        title: "وصلت دفعتك",
+        title: "استلمنا دفعتك",
         label: "تمّت",
-        text: "سُجّلت الدفعة في سجلّنا، وتبدأ الكفالة من هذا الشهر.",
+        text: "سُجّلت الدفعة في سجلّنا، وتبدأ الكفالة من هذا الشهر. وسيظهر تسليمها في «أثري» حين يُوثَّق.",
         next: "اذهب إلى كفالاتي",
       },
       pending: {
@@ -69,9 +69,9 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
     paidMonthly: (a: string) => `Paid: ${a} a month`,
     states: {
       success: {
-        title: "Your payment arrived",
+        title: "We received your payment",
         label: "Completed",
-        text: "The payment is recorded, and the sponsorship starts this month.",
+        text: 'The payment is recorded, and the sponsorship starts this month. Its delivery will show in "My impact" once it is documented.',
         next: "Go to my sponsorships",
       },
       pending: {

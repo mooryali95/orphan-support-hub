@@ -34,7 +34,7 @@ const HEAD = defineCopy("routes/support.thanks.head", {
 
 const COPY = defineCopy("routes/support.thanks", {
   ar: {
-    thanks: "وصل دعمك، جزاك الله خيراً.",
+    thanks: "استلمنا دفعتك، جزاك الله خيراً.",
     headPending: "نؤكّد دفعتك",
     headNoToken: "إيصال دعمك",
     headPartial: "وصل دعمك، ورُدّ جزءٌ منه",
@@ -105,7 +105,7 @@ const COPY = defineCopy("routes/support.thanks", {
       "انتهى الحجز قبل التسجيل، فربطنا دفعتك دعماً لبلد الطفل. يمكنك اختيار طفلٍ تكفله من حسابك.",
   },
   en: {
-    thanks: "Your support arrived. Thank you.",
+    thanks: "We received your payment. Thank you.",
     headPending: "Confirming your payment",
     headNoToken: "Your support receipt",
     headPartial: "Your support arrived, and part of it was refunded",

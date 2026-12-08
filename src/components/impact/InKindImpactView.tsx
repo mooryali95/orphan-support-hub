@@ -29,6 +29,10 @@ const COPY = defineCopy("components/impact/InKindImpactView", {
     inPreparation: "المكتب المحلي يجهّزه؛ وبانتظار مستند التسليم.",
     deliveredTo: (name: string) => `سُلِّم لـ${name} بمستند.`,
     deliveredIn: (place: string) => `سُلِّم في ${place} عبر المكتب المحلي بمستند.`,
+    deliveredNoPlace: "سُلِّم عبر المكتب المحلي بمستند.",
+    sampleDelivered: (place: string) =>
+      `مثالٌ لما يظهر هنا: يُسلَّم في ${place} عبر المكتب المحلي.`,
+    sampleDeliveredNoPlace: "مثالٌ لما يظهر هنا: يُسلَّم عبر المكتب المحلي.",
     ref: "مرجع المستند",
     showAll: pluralOf(
       {
@@ -56,6 +60,10 @@ const COPY = defineCopy("components/impact/InKindImpactView", {
     deliveredTo: (name: string) => `Delivered to ${name}, with a document.`,
     deliveredIn: (place: string) =>
       `Delivered in ${place} through the local office, with a document.`,
+    deliveredNoPlace: "Delivered through the local office, with a document.",
+    sampleDelivered: (place: string) =>
+      `An example of what shows here: delivered in ${place} through the local office.`,
+    sampleDeliveredNoPlace: "An example of what shows here: delivered through the local office.",
     ref: "Document reference",
     showAll: pluralOf({ one: "Show {0} earlier month", other: "Show {0} earlier months" }),
     showLess: "Show the latest only",
@@ -66,7 +74,7 @@ const COPY = defineCopy("components/impact/InKindImpactView", {
 
 const LATEST = 3;
 
-function Pledge({ item }: { item: InKindImpact }) {
+function Pledge({ item, sample }: { item: InKindImpact; sample: boolean }) {
   const c = useCopy(COPY);
   const locale = useLocale();
   const [all, setAll] = useState(false);
@@ -112,16 +120,27 @@ function Pledge({ item }: { item: InKindImpact }) {
                     current: reached === n,
                   }))}
                 />
-                <p className="mt-3 text-small leading-6">
+                <p
+                  className="mt-3 text-small leading-6"
+                  {...(reached === 3 && r.place ? { "data-delivery-place": r.place } : {})}
+                  {...(reached === 3 && sample ? { "data-delivery-sample": "" } : {})}
+                >
                   {reached === 3
-                    ? wide
-                      ? c.deliveredIn(item.label)
-                      : c.deliveredTo(item.label)
+                    ? sample
+                      ? r.place
+                        ? c.sampleDelivered(r.place)
+                        : c.sampleDeliveredNoPlace
+                      : !wide
+                        ? c.deliveredTo(item.label)
+                        : r.place
+                          ? c.deliveredIn(r.place)
+                          : c.deliveredNoPlace
                     : reached === 2
                       ? c.inPreparation
                       : c.recorded}
                 </p>
-                {r.ref && (
+                {reached === 3 && sample && <SampleBadge className="mt-2 inline-block" />}
+                {r.ref && !sample && (
                   <p className="mt-1 flex flex-wrap gap-x-2 text-caption text-muted-foreground">
                     <span>{c.ref}</span>
                     <span dir="ltr" className="tabular-nums">
@@ -152,7 +171,8 @@ function Pledge({ item }: { item: InKindImpact }) {
 /**
  * «أثر الدعم العيني»: منظر تسليم. كل تعهّدٍ بسلسلة أشهره (سُجِّل ← يجهّزه المكتب ← سُلِّم
  * بمستند) وعدد تسليماته الموثّقة. للطفل «سُلِّم له»، وللمجموعة أو المنطقة أو الدولة «سُلِّم
- * فيها»، ولا يُدَّعى عدد مستفيدين لا تقيّده المنصّة. يُقاد بالخصائص وحدها.
+ * في» المكان المقيَّد في سجلّ التسليم نفسه وحده (لا يُستنتج من اسم التعهّد)؛ وفي التجربة يُقال
+ * «مثال» بشارة «عيّنة» ولا يُدَّعى مستند. ولا يُدَّعى عدد مستفيدين لا تقيّده المنصّة. يُقاد بالخصائص وحدها.
  */
 export function InKindImpactView({
   items,
@@ -190,7 +210,7 @@ export function InKindImpactView({
             className="mo-rise scroll-mt-24 border-t border-border py-5 last:pb-0"
             style={{ ["--i" as string]: i }}
           >
-            <Pledge item={item} />
+            <Pledge item={item} sample={sample === true} />
           </li>
         ))}
       </ul>

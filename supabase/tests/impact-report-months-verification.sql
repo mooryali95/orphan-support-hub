@@ -1,6 +1,6 @@
 -- K7 — إثبات: `my_office_report_months` يعيد للكافل نفسه، لدوله وحدها (كفالة أو تعهّد)، رمز الدولة
 -- وأسماءها وشهر نشر التقارير المنشورة فقط؛ لا مسوّدة، ولا دولة غيره، ولا عنوان ولا نصّ ولا مرفق،
--- ولا شيء للمجهول. دولة الطفل المكتوبة اسماً تُطابَق على الرمز.
+-- ولا شيء للمجهول. المطابقة على رمز دولة الطفل (`orphans.country_code`، 20261228116000) لا على اسمها.
 \set ON_ERROR_STOP on
 BEGIN;
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
@@ -12,10 +12,10 @@ INSERT INTO public.countries (code, name_ar, status) VALUES ('AL', 'ألباني
   ON CONFLICT (code) DO NOTHING;
 INSERT INTO public.care_organizations (id, owner_id, name, status)
 VALUES ('f9b00000-0000-4000-8000-00000000000a', 'f9a00000-0000-4000-8000-000000000003', 'جهة الهالة', 'approved');
-INSERT INTO public.orphans (id, code, display_name, org_id, created_by, country, region, city, gender,
+INSERT INTO public.orphans (id, code, display_name, org_id, created_by, country, country_code, region, city, gender,
                             birth_date, education_stage, monthly_need, status, approved_at)
 VALUES ('f9c00000-0000-4000-8000-000000000001', 'K7-1', 'طفل الهالة', 'f9b00000-0000-4000-8000-00000000000a',
-        'f9a00000-0000-4000-8000-000000000003', (SELECT name_ar FROM public.countries WHERE code = 'AL'),
+        'f9a00000-0000-4000-8000-000000000003', (SELECT name_ar FROM public.countries WHERE code = 'AL'), 'AL',
         'تيرانا', 'مدينة', 'male', (now() - interval '8 years')::date, 'ابتدائي', 100, 'approved', now());
 INSERT INTO public.sponsorships (sponsor_id, orphan_id, amount, currency, status, started_at)
 VALUES ('f9a00000-0000-4000-8000-000000000001', 'f9c00000-0000-4000-8000-000000000001', 50, 'USD', 'active',
@@ -43,7 +43,7 @@ BEGIN
     RAISE EXCEPTION 'FAIL — المسجَّل لا يستطيع قراءة أشهر تقارير دوله';
   END IF;
 
-  -- الكافل: دولة طفله (مكتوبةٌ اسماً) تُطابَق على AL، وشهر المنشور وحده
+  -- الكافل: رمز دولة طفله AL، وشهر المنشور وحده
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims',
     '{"sub":"f9a00000-0000-4000-8000-000000000001","role":"authenticated"}', true);
