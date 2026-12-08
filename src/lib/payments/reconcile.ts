@@ -204,6 +204,8 @@ export async function runMoneyReconcile(
   const retention = await optionalTick(db, "cc_retention_sweep");
   // سجلّ الاطّلاع على ملفّ الطفل: يُمحى بعد مدّة `data_retention_policy` (24 شهراً).
   const accessLogSweep = await optionalTick(db, "child_access_log_sweep");
+  // سجلّ ملفّ الطفل الكامل: يُمحى بعد 24 شهراً مثل سجلّ الاطّلاع (20261228120000).
+  const profileAuditSweep = await optionalTick(db, "child_profile_audit_sweep");
   // O2: تأكيد وصولٍ تجاوز `delivery_overdue_days()` ينبَّه عليه المشرفون مرّة لكل تحويل
   // عبر notify()، وفشله لا يوقف مطابقة المال.
   let overdueDeliveries: { alerted: number } | { error: string };
@@ -232,6 +234,7 @@ export async function runMoneyReconcile(
     analytics,
     retention,
     accessLogSweep,
+    profileAuditSweep,
     overdueDeliveries,
   };
 }

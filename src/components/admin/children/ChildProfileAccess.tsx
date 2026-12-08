@@ -18,8 +18,11 @@ import {
 import {
   decideChildProfileRequest,
   getChildProfileAdmin,
+  getPhotoProposals,
   grantChildProfileSection,
+  renewChildProfileGrant,
   revokeChildProfileGrant,
+  settlePhotoProposal,
   setProfileSectionLevel,
   setViewerTag,
 } from "@/lib/child-profile.functions";
@@ -54,6 +57,9 @@ export default function ChildProfileAccess({ orphanId }: { orphanId?: string | u
   const revoke = useServerFn(revokeChildProfileGrant);
   const tagFn = useServerFn(setViewerTag);
   const levelFn = useServerFn(setProfileSectionLevel);
+  const fetchProposals = useServerFn(getPhotoProposals);
+  const settle = useServerFn(settlePhotoProposal);
+  const renew = useServerFn(renewChildProfileGrant);
 
   const [tag, setTag] = useState("");
   const [viewerTag, setViewerTagFilter] = useState("");
@@ -74,6 +80,10 @@ export default function ChildProfileAccess({ orphanId }: { orphanId?: string | u
           includeInactive: inactive,
         },
       }),
+  });
+  const proposals = useQuery({
+    queryKey: ["child-profile-admin", "proposals", orphanId ?? null],
+    queryFn: () => fetchProposals({ data: { orphanId: orphanId ?? null } }),
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["child-profile-admin"] });
   const done = (r: { ok: boolean; error?: string }, ok: string) => {
@@ -154,6 +164,48 @@ export default function ChildProfileAccess({ orphanId }: { orphanId?: string | u
       )}
 
       <section className="space-y-2">
+        <h4 className="font-semibold">منح صورٍ ينتظر مشرفاً ثانياً</h4>
+        <p className="text-caption text-muted-foreground">
+          الصور بعينين: مشرفٌ يقترح وآخر يعتمد، وبعد موافقة الوليّ الموثَّقة لهذا الطفل وحده.
+        </p>
+        {!proposals.data?.ok ? (
+          <p className="text-muted-foreground">
+            {proposals.isPending ? "يُحمَّل…" : profileErrorText(proposals.data?.error)}
+          </p>
+        ) : proposals.data.data.proposals.length === 0 ? (
+          <p className="text-muted-foreground">لا اقتراحات.</p>
+        ) : (
+          <ul className="space-y-2">
+            {proposals.data.data.proposals.map((p) => (
+              <li key={p.id} className="rounded-2xl border border-border p-3">
+                <p>
+                  {p.code} · <bdi dir="ltr">{p.viewer ?? "—"}</bdi> · حتى {formatDate(p.expires_at)}
+                  {p.request_id && " · من طلب"}
+                </p>
+                <p className="text-muted-foreground">{p.reason}</p>
+                {!p.consent && (
+                  <p className="text-caption">لا موافقة وليٍّ موثَّقة الآن؛ لا يُعتمد.</p>
+                )}
+                {p.mine ? (
+                  <p className="text-caption">اقترحتَه أنت؛ يعتمده مشرفٌ آخر.</p>
+                ) : (
+                  <SettleForm
+                    canApprove={p.consent}
+                    onSettle={async (approve, why) =>
+                      done(
+                        await settle({ data: { proposalId: p.id, approve, reason: why } }),
+                        approve ? "اعتُمد منح الصور." : "رُفض الاقتراح.",
+                      )
+                    }
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="space-y-2">
         <h4 className="font-semibold">طلبات الاطّلاع</h4>
         {s.requests.length === 0 ? (
           <p className="text-muted-foreground">لا طلبات.</p>
@@ -174,7 +226,11 @@ export default function ChildProfileAccess({ orphanId }: { orphanId?: string | u
                         await decide({
                           data: { requestId: r.id, approve, note, expiresAt: expires, tags: t },
                         }),
-                        approve ? "قُبل الطلب ومُنح القسم." : "رُفض الطلب.",
+                        approve
+                          ? r.section === "photos"
+                            ? "اقتُرح منح الصور؛ يعتمده مشرفٌ آخر."
+                            : "قُبل الطلب ومُنح القسم."
+                          : "رُفض الطلب.",
                       )
                     }
                   />
@@ -203,17 +259,27 @@ export default function ChildProfileAccess({ orphanId }: { orphanId?: string | u
                 </p>
                 <p className="text-caption text-muted-foreground">
                   {g.reason} · منذ {formatDate(g.granted_at)}
-                  {g.expires_at ? ` · حتى ${formatDate(g.expires_at)}` : " · بلا انتهاء"}
+                  {g.expires_at ? ` · حتى ${formatDate(g.expires_at)}` : " · بلا انتهاء"}{" "}
                   {g.tags.length > 0 && ` · وسوم: ${g.tags.join("، ")}`}
                   {g.request_id && " · من طلب"}
                   {!g.active && " · غير سارٍ"}
                 </p>
                 {g.revoked_at == null && (
-                  <RevokeForm
-                    onRevoke={async (reason) =>
-                      done(await revoke({ data: { grantId: g.id, reason } }), "سُحب المنح.")
-                    }
-                  />
+                  <>
+                    <RenewForm
+                      onRenew={async (until, reason) =>
+                        done(
+                          await renew({ data: { grantId: g.id, until, reason } }),
+                          "جُدِّد المنح.",
+                        )
+                      }
+                    />
+                    <RevokeForm
+                      onRevoke={async (reason) =>
+                        done(await revoke({ data: { grantId: g.id, reason } }), "سُحب المنح.")
+                      }
+                    />
+                  </>
                 )}
               </li>
             ))}
@@ -235,7 +301,7 @@ export default function ChildProfileAccess({ orphanId }: { orphanId?: string | u
                   tags: t,
                 },
               }),
-              "مُنح القسم.",
+              section === "photos" ? "اقتُرح منح الصور؛ يعتمده مشرفٌ آخر." : "مُنح القسم.",
             )
           }
         />
@@ -356,7 +422,7 @@ function DecideForm({
         onChange={(e) => setNote(e.target.value)}
       />
       <Input
-        aria-label="ينتهي في (اختياري)"
+        aria-label="ينتهي في (اختياري، الافتراضي سنة)"
         type="date"
         value={expires}
         onChange={(e) => setExpires(e.target.value)}
@@ -380,6 +446,65 @@ function DecideForm({
         onClick={() => void onDecide(false, note.trim(), null, [])}
       >
         رفض
+      </Button>
+    </div>
+  );
+}
+
+function SettleForm({
+  canApprove,
+  onSettle,
+}: {
+  canApprove: boolean;
+  onSettle: (approve: boolean, reason: string) => Promise<void>;
+}) {
+  const [reason, setReason] = useState("");
+  const ok = reason.trim().length >= 3;
+  return (
+    <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+      <Input
+        aria-label="سبب الاعتماد أو الرفض"
+        placeholder="السبب"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+      />
+      <Button disabled={!ok || !canApprove} onClick={() => void onSettle(true, reason.trim())}>
+        اعتماد
+      </Button>
+      <Button variant="outline" disabled={!ok} onClick={() => void onSettle(false, reason.trim())}>
+        رفض
+      </Button>
+    </div>
+  );
+}
+
+function RenewForm({
+  onRenew,
+}: {
+  onRenew: (until: string | null, reason: string) => Promise<void>;
+}) {
+  const [until, setUntil] = useState("");
+  const [reason, setReason] = useState("");
+  return (
+    <div className="mt-2 grid gap-2 sm:grid-cols-[10rem_minmax(0,1fr)_auto]">
+      <Input
+        aria-label="يُجدَّد حتى (اختياري، الافتراضي سنة)"
+        type="date"
+        value={until}
+        onChange={(e) => setUntil(e.target.value)}
+      />
+      <Input
+        aria-label="سبب التجديد"
+        placeholder="سبب التجديد"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+      />
+      <Button
+        variant="outline"
+        disabled={reason.trim().length < 3}
+        onClick={() => void onRenew(toIso(until), reason.trim())}
+      >
+        تجديد
       </Button>
     </div>
   );
@@ -447,7 +572,7 @@ function GrantForm({
         ))}
       </select>
       <Input
-        aria-label="ينتهي في (اختياري)"
+        aria-label="ينتهي في (اختياري، الافتراضي سنة)"
         type="date"
         value={expires}
         onChange={(e) => setExpires(e.target.value)}

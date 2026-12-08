@@ -7,7 +7,7 @@ import { TryChildCard } from "@/components/try/TryChildCard";
 import { TryDirectory } from "@/components/try/TryDirectory";
 import { TryRoles } from "@/components/try/TryRoles";
 import { TryStoryEntry } from "@/components/try/story/TryStoryEntry";
-import { TryJourneyGuide } from "@/components/try/TryJourneyGuide";
+import { TryJourneyGuide } from "@/components/try/TryJourneyGuideDialog";
 import { useTryHallSearch } from "@/components/try/useTryHallSearch";
 import { GIVING_TRACKS, useGivingCopy } from "@/config/giving-tracks";
 import { defineCopy, useCopy } from "@/lib/locale";

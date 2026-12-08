@@ -8,7 +8,6 @@ import { ImpactStatement } from "@/components/impact/ImpactStatement";
 import { NextStepBar } from "@/components/impact/NextStepBar";
 import { NearView } from "@/components/NearView";
 import { MyChildrenNow } from "@/components/impact/MyChildrenNow";
-import { NoSponsorships } from "@/components/sponsorship/ChildCard";
 import { TrySupportCards } from "@/components/try/TryImpactKinds";
 import { TryGiftFollowUp } from "@/components/try/TryGiftFollowUp";
 import { TryRealInvite, TryVirtualNote } from "@/components/try/TryRealInvite";
@@ -58,6 +57,10 @@ const PaymentLookup = lazy(() =>
 );
 const TryJourneyAhead = lazy(() =>
   import("@/components/try/TryJourneyAhead").then((m) => ({ default: m.TryJourneyAhead })),
+);
+// the empty state shows only before a first gift: its card module loads with it (page budget)
+const NoSponsorships = lazy(() =>
+  import("@/components/sponsorship/ChildCard").then((m) => ({ default: m.NoSponsorships })),
 );
 const TryShareCard = lazy(() =>
   import("@/components/try/TryShareCard").then((m) => ({ default: m.TryShareCard })),
@@ -240,7 +243,9 @@ function TryImpact() {
           one chronological record across the kinds, with its filter above it */}
       <div id="sponsorship-cards" className="mt-6 scroll-mt-24 sm:mt-8">
         {!ready ? null : list.length === 0 ? (
-          <NoSponsorships browseTo="/try" />
+          <Suspense fallback={null}>
+            <NoSponsorships browseTo="/try" />
+          </Suspense>
         ) : (
           <MyChildrenNow
             list={list}

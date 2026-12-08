@@ -4,9 +4,12 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   DISCLOSURE_LEVELS,
+  ENTRY_SECTIONS,
   photoPaths,
   PROFILE_SECTIONS,
   type ChildProfile,
+  type PhotoProposalRow,
+  type ProfileEntriesState,
   type ProfileAdminState,
   type ProfileItem,
 } from "@/lib/child-profile";
@@ -216,6 +219,122 @@ export const setProfileSectionLevel = createServerFn({ method: "POST" })
       callRpc<{ ok: true }>(context.supabase, "admin_child_profile_section_set", {
         _section: data.section,
         _level: data.level,
+        _reason: data.reason,
+      }),
+  );
+
+/** قرارات المالك (20261228120000): اقتراحات الصور بعينين، والتجديد، وإدخالات فريق الدولة. */
+export const getPhotoProposals = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator((i: unknown) => z.object({ orphanId: z.string().uuid().nullable() }).parse(i))
+  .handler(
+    ({ data, context }) =>
+      approvalNeedsAal2(context.claims) ??
+      callRpc<{ proposals: PhotoProposalRow[] }>(
+        context.supabase,
+        "admin_child_profile_proposals",
+        { _orphan: data.orphanId },
+      ),
+  );
+
+export const settlePhotoProposal = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((i: unknown) =>
+    z.object({ proposalId: z.string().uuid(), approve: z.boolean(), reason }).parse(i),
+  )
+  .handler(
+    ({ data, context }) =>
+      approvalNeedsAal2(context.claims) ??
+      callRpc<{ grant_id: string | null }>(context.supabase, "admin_child_profile_photo_settle", {
+        _proposal: data.proposalId,
+        _approve: data.approve,
+        _reason: data.reason,
+      }),
+  );
+
+export const renewChildProfileGrant = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((i: unknown) =>
+    z.object({ grantId: z.string().uuid(), until: future, reason }).parse(i),
+  )
+  .handler(
+    ({ data, context }) =>
+      approvalNeedsAal2(context.claims) ??
+      callRpc<{ id: string; expires_at: string }>(context.supabase, "admin_child_profile_renew", {
+        _grant: data.grantId,
+        _until: data.until,
+        _reason: data.reason,
+      }),
+  );
+
+export const listProfileEntries = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator((i: unknown) => z.object({ orphanId: z.string().uuid() }).parse(i))
+  .handler(({ data, context }) =>
+    callRpc<ProfileEntriesState>(context.supabase, "child_profile_entries_list", {
+      _orphan: data.orphanId,
+    }),
+  );
+
+export const addProfileEntry = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((i: unknown) =>
+    z
+      .object({
+        orphanId: z.string().uuid(),
+        section: z.enum(ENTRY_SECTIONS),
+        body: z.string().trim().min(1).max(2000),
+        date: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .nullable(),
+      })
+      .parse(i),
+  )
+  .handler(({ data, context }) =>
+    callRpc<{ id: string; status: string }>(context.supabase, "child_profile_entry_add", {
+      _orphan: data.orphanId,
+      _section: data.section,
+      _body: data.body,
+      _date: data.date,
+    }),
+  );
+
+export const settleProfileEntry = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((i: unknown) =>
+    z.object({ entryId: z.string().uuid(), approve: z.boolean(), note: reason }).parse(i),
+  )
+  .handler(
+    ({ data, context }) =>
+      approvalNeedsAal2(context.claims) ??
+      callRpc<{ ok: true }>(context.supabase, "child_profile_entry_settle", {
+        _entry: data.entryId,
+        _approve: data.approve,
+        _note: data.note,
+      }),
+  );
+
+/** استثناء دولة الإدخال: جهةٌ تسجّل أطفالاً من دولةٍ غير دولتها، بسببٍ مكتوب (مشرف aal2). */
+export const setIntakeCountryException = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((i: unknown) =>
+    z
+      .object({
+        orgId: z.string().uuid(),
+        country: z.string().regex(/^[A-Z]{2}$/),
+        on: z.boolean(),
+        reason: z.string().trim().min(10).max(500),
+      })
+      .parse(i),
+  )
+  .handler(
+    ({ data, context }) =>
+      approvalNeedsAal2(context.claims) ??
+      callRpc<{ changed: boolean }>(context.supabase, "admin_intake_country_exception_set", {
+        _org: data.orgId,
+        _country: data.country,
+        _on: data.on,
         _reason: data.reason,
       }),
   );

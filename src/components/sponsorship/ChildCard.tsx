@@ -1,12 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ChevronLeft, FileText, Heart } from "lucide-react";
 
 import { MuralImage, registerFor } from "@/components/brand/MuralImage";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { Name } from "@/components/kit/Name";
-import { SimilarReadyChildren } from "@/components/orphans/SimilarReadyChildren";
 import { VerificationBadge } from "@/components/orphans/VerificationBadge";
 import { useLedger } from "@/components/sponsorship/ledger-query";
 import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorship";
@@ -35,6 +34,12 @@ import type { MySponsorship } from "@/lib/sponsorships.functions";
 import { trialRoute } from "@/lib/trial-gate";
 import { cn } from "@/lib/utils";
 
+// only the empty state shows ready children: their chunk loads with it, not with every card page
+const SimilarReadyChildren = lazy(() =>
+  import("@/components/orphans/SimilarReadyChildren").then((m) => ({
+    default: m.SimilarReadyChildren,
+  })),
+);
 const COPY = defineCopy("components/sponsorship/ChildCard", {
   ar: {
     deletedFile: "ملفّ محذوف",
@@ -402,7 +407,11 @@ export function NoSponsorships({
           </Button>
         }
       />
-      {!pendingOnly && <SimilarReadyChildren orphanId={NO_CHILD} amount={amount} lead={c.ready} />}
+      {!pendingOnly && (
+        <Suspense fallback={null}>
+          <SimilarReadyChildren orphanId={NO_CHILD} amount={amount} lead={c.ready} />
+        </Suspense>
+      )}
     </div>
   );
 }

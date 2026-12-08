@@ -201,8 +201,12 @@ const rpc = (client: unknown) => client as RpcClient;
 /** 0010: مبالغ الاحتياج بعد المراجعة تتغيّر عبر الإدارة وحدها (`need_amount_locked`). */
 export const NEED_AMOUNT_LOCKED_MESSAGE =
   "مبالغ الاحتياج مقفلةٌ بعد دخول الملفّ المراجعة أو اعتماده؛ تغييرها يمرّ عبر الإدارة.";
+/** 20261228120000: الطفل وجهته في دولةٍ واحدة، إلا باستثناءٍ تسجّله الإدارة بسبب. */
+export const INTAKE_COUNTRY_MISMATCH_MESSAGE =
+  "دولة الطفل غير دولة جهتكم؛ يُسجَّل الطفل في دولة الجهة، أو تطلبون من الإدارة استثناءً مكتوباً.";
 export function intakeErrorMessage(error: { message: string }, fallback?: string): string {
   if (error.message.includes("need_amount_locked")) return NEED_AMOUNT_LOCKED_MESSAGE;
+  if (error.message.includes("intake_country_mismatch")) return INTAKE_COUNTRY_MISMATCH_MESSAGE;
   return fallback ?? error.message;
 }
 
@@ -235,9 +239,11 @@ export const saveOrphanDraft = createServerFn({ method: "POST" })
         ok: false as const,
         error: error.message.includes("need_amount_locked")
           ? NEED_AMOUNT_LOCKED_MESSAGE
-          : error.code === "42501"
-            ? "الملفّ لم يعد قابلاً للتعديل"
-            : "تعذّر حفظ المسودّة",
+          : error.message.includes("intake_country_mismatch")
+            ? INTAKE_COUNTRY_MISMATCH_MESSAGE
+            : error.code === "42501"
+              ? "الملفّ لم يعد قابلاً للتعديل"
+              : "تعذّر حفظ المسودّة",
       };
     }
     return { ok: true as const, savedAt: (res as { saved_at: string }).saved_at };

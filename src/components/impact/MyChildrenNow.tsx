@@ -24,6 +24,7 @@ import { useStatusLabel } from "@/components/sponsorship/status-copy";
 import { PanelState } from "@/components/ui/panel-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConstellationSlot } from "@/components/impact/ConstellationSlot";
+import { NearView } from "@/components/NearView";
 import { freshStarIds } from "@/lib/impact-constellation";
 import { KindSwitch } from "@/components/impact/KindSwitch";
 import { StepChain, type ChainStep } from "@/components/impact/SupportImpactParts";
@@ -602,14 +603,17 @@ export function MyChildrenNow({
 
       {/* «كوكبة أثرك»: بين بطاقات الأنواع و«سجلّ الأثر» الذي هو بديلها النصّي */}
       {started.length > 0 && !loading && (
-        <ConstellationSlot
-          className="mt-6"
-          ledgers={ledgers.flatMap((q) => (q.data?.ledger ? [q.data.ledger] : []))}
-          qualification={support?.qualification ?? []}
-          inKind={support?.inKind ?? []}
-          sample={sample}
-          fresh={freshStarIds(rows, loading ? null : before)}
-        />
+        // below the kind cards: the constellation's chunk loads near the viewport (page budget)
+        <NearView className="min-h-80">
+          <ConstellationSlot
+            className="mt-6"
+            ledgers={ledgers.flatMap((q) => (q.data?.ledger ? [q.data.ledger] : []))}
+            qualification={support?.qualification ?? []}
+            inKind={support?.inKind ?? []}
+            sample={sample}
+            fresh={freshStarIds(rows, loading ? null : before)}
+          />
+        </NearView>
       )}
 
       {started.length > 0 && (

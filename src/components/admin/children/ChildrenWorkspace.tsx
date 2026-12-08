@@ -20,11 +20,14 @@ import {
   getChildOverview,
   searchChildren,
 } from "@/lib/child-records.functions";
+import { setIntakeCountryException } from "@/lib/child-profile.functions";
+import { profileErrorText } from "@/lib/child-profile";
 import { getChildFile } from "@/lib/golden-record.functions";
 import { DOC_LABELS, listOrphanDocuments } from "@/lib/intake.functions";
 import { formatDate, formatMoney, ORPHAN_STATUS_LABELS } from "@/lib/format";
 
 const ChildProfileAccess = lazy(() => import("@/components/admin/children/ChildProfileAccess"));
+const ChildProfileEntries = lazy(() => import("@/components/admin/children/ChildProfileEntries"));
 
 /**
  * «الأطفال»: مساحةٌ واحدة تجمع البحث وملفّ الطفل. لا كتابة هنا: الإضافة من سجلّ WAMY
@@ -107,6 +110,7 @@ export default function ChildrenWorkspace({ team }: { team?: TeamCountry[] } = {
       </section>
 
       {!team && <ProfileAccessSection />}
+      {!team && <IntakeExceptionForm />}
 
       <form
         className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
@@ -427,6 +431,7 @@ function ChildDetail({ id, accessLog, admin }: { id: string; accessLog: boolean;
       </Section>
 
       {accessLog && <AccessPanel id={id} />}
+      <ProfileEntriesSection orphanId={id} />
       {admin && <ProfileAccessSection orphanId={id} />}
     </div>
   );
@@ -494,6 +499,27 @@ function AccessPanel({ id }: { id: string }) {
   );
 }
 
+/** إدخالات الملفّ الكامل لفريق الدولة والإدارة: تُحمَّل عند الفتح وحده. */
+function ProfileEntriesSection({ orphanId }: { orphanId: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Section title="التعليم والأنشطة والملخّص الصحّي">
+      <p className="text-muted-foreground">
+        إدخالاتٌ للملفّ الكامل، لا يراها كافلٌ إلا بمنحٍ من الإدارة.
+      </p>
+      {open ? (
+        <Suspense fallback={<p className="text-muted-foreground">يُحمَّل…</p>}>
+          <ChildProfileEntries orphanId={orphanId} />
+        </Suspense>
+      ) : (
+        <Button variant="outline" className="mt-2" onClick={() => setOpen(true)}>
+          فتح الإدخالات
+        </Button>
+      )}
+    </Section>
+  );
+}
+
 /** إفصاح الملفّ الكامل: يُحمَّل عند الفتح وحده، وللإدارة وحدها (aal2 في الخادم والقاعدة). */
 function ProfileAccessSection({ orphanId }: { orphanId?: string | undefined }) {
   const [open, setOpen] = useState(false);
@@ -513,6 +539,79 @@ function ProfileAccessSection({ orphanId }: { orphanId?: string | undefined }) {
         <Button variant="outline" className="mt-2" onClick={() => setOpen(true)}>
           فتح
         </Button>
+      )}
+    </section>
+  );
+}
+
+/**
+ * الطفل وجهته في دولةٍ واحدة (20261228120000)؛ الاستثناء جهةٌ ودولة بسببٍ مكتوب، يسجّله مشرف
+ * بجلسة aal2 ويُدقَّق، ويُرفع بسبب.
+ */
+function IntakeExceptionForm() {
+  const setFn = useServerFn(setIntakeCountryException);
+  const [org, setOrg] = useState("");
+  const [country, setCountry] = useState("");
+  const [reason, setReason] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const ok =
+    /^[0-9a-f-]{36}$/i.test(org.trim()) && /^[A-Z]{2}$/.test(country) && reason.trim().length >= 10;
+  const send = async (on: boolean) => {
+    const r = await setFn({ data: { orgId: org.trim(), country, on, reason: reason.trim() } });
+    setMsg(
+      r.ok
+        ? r.data.changed
+          ? on
+            ? "سُجِّل الاستثناء."
+            : "رُفع الاستثناء."
+          : "لا تغيير."
+        : r.error === "same_country"
+          ? "هذه دولة الجهة نفسها."
+          : profileErrorText(r.error),
+    );
+  };
+  return (
+    <section className="rounded-3xl border border-border p-4 text-small leading-7">
+      <h3 className="text-title font-bold">استثناء دولة الإدخال</h3>
+      <p className="text-muted-foreground">
+        تسجّل الجهة أطفال دولتها وحدها. لجهةٍ تكفل أطفالاً من دولةٍ أخرى استثناءٌ بسببٍ مكتوب.
+      </p>
+      <div className="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_6rem]">
+        <Input
+          aria-label="معرّف الجهة"
+          dir="ltr"
+          placeholder="org id"
+          value={org}
+          onChange={(e) => setOrg(e.target.value)}
+        />
+        <Input
+          aria-label="رمز دولة الطفل"
+          dir="ltr"
+          maxLength={2}
+          placeholder="XK"
+          value={country}
+          onChange={(e) => setCountry(e.target.value.toUpperCase())}
+        />
+      </div>
+      <Input
+        className="mt-2"
+        aria-label="السبب (عشرة أحرف على الأقل)"
+        placeholder="السبب"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+      />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button disabled={!ok} onClick={() => void send(true)}>
+          تسجيل الاستثناء
+        </Button>
+        <Button variant="outline" disabled={!ok} onClick={() => void send(false)}>
+          رفعه
+        </Button>
+      </div>
+      {msg && (
+        <p role="status" className="mt-2 text-caption text-muted-foreground">
+          {msg}
+        </p>
       )}
     </section>
   );

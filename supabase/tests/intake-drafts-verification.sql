@@ -28,7 +28,60 @@ INSERT INTO public.care_organizations (id, owner_id, name, status, country_code)
 CREATE TEMP TABLE b2d_ctx (k TEXT PRIMARY KEY, v UUID);
 GRANT ALL ON b2d_ctx TO authenticated;
 
--- ١) قبل الهجرة كان الملفّ المُقدَّم بلا دولة: 'SA' و'USD'.
+-- ٠) الطفل وجهته في دولةٍ واحدة (20261228120000): طفلٌ من كوسوفو لجهةٍ في ألبانيا يُرفض
+--    حتى يسجّل مشرفٌ (aal2) استثناءً بسببٍ مكتوب، ويُسجَّل في سجلّ التدقيق.
+DO $$
+DECLARE _ok BOOLEAN := false; _j JSONB;
+BEGIN
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',
+    '{"sub":"b2d00000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+  BEGIN
+    PERFORM public.create_orphan_intake(jsonb_build_object(
+      'org_id', 'b2d10000-0000-4000-8000-000000000001', 'display_name', 'أرديت . ب',
+      'gender', 'male', 'country', 'XK', 'region', 'بيخا', 'needs', '[]'::jsonb, 'monthly_need', 0));
+  EXCEPTION WHEN sqlstate '22023' THEN _ok := SQLERRM = 'intake_country_mismatch';
+  END;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — طفلٌ من غير دولة جهته قُبل بلا استثناء'; END IF;
+  -- الجهة لا تسجّل استثناءً لنفسها، والمشرف بجلسة aal1 لا يسجّله، ولا بلا سبب.
+  _ok := false;
+  BEGIN
+    PERFORM public.admin_intake_country_exception_set('b2d10000-0000-4000-8000-000000000001', 'XK', true,
+      'الجهة تعمل على الحدود مع كوسوفو');
+  EXCEPTION WHEN insufficient_privilege THEN _ok := true;
+  END;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — الجهة سجّلت استثناءً لنفسها'; END IF;
+  _ok := false;
+  PERFORM set_config('request.jwt.claims',
+    '{"sub":"b2d00000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal1"}', true);
+  BEGIN
+    PERFORM public.admin_intake_country_exception_set('b2d10000-0000-4000-8000-000000000001', 'XK', true,
+      'الجهة تعمل على الحدود مع كوسوفو');
+  EXCEPTION WHEN insufficient_privilege THEN _ok := SQLERRM = 'mfa_required';
+  END;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — استثناءٌ بجلسة aal1'; END IF;
+  PERFORM set_config('request.jwt.claims',
+    '{"sub":"b2d00000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2"}', true);
+  _j := public.admin_intake_country_exception_set('b2d10000-0000-4000-8000-000000000001', 'XK', true, 'قصير');
+  IF _j->>'code' IS DISTINCT FROM 'reason_required' THEN RAISE EXCEPTION 'FAIL — استثناءٌ بلا سبب: %', _j; END IF;
+  _j := public.admin_intake_country_exception_set('b2d10000-0000-4000-8000-000000000001', 'XK', true,
+    'الجهة تكفل أطفالاً لاجئين من كوسوفو في مخيّمها');
+  IF (_j->>'changed')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'FAIL — الاستثناء لم يُسجَّل: %', _j; END IF;
+  RESET ROLE;
+  IF NOT EXISTS (SELECT 1 FROM public.audit_log WHERE action = 'intake.country_exception_set'
+                  AND entity_id = 'b2d10000-0000-4000-8000-000000000001') THEN
+    RAISE EXCEPTION 'FAIL — الاستثناء لم يُدقَّق';
+  END IF;
+  _ok := false;
+  BEGIN
+    DELETE FROM public.intake_country_exceptions;
+  EXCEPTION WHEN insufficient_privilege THEN _ok := true;
+  END;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — الاستثناء حُذف'; END IF;
+  RAISE NOTICE 'PASS — الإدخال: الطفل وجهته في دولةٍ واحدة إلا باستثناءٍ مكتوبٍ مدقَّق';
+END $$;
+
+-- ١) قبل الهجرة كان الملفّ المُقدَّم بلا دولة: 'SA' و'USD' (الآن عبر استثناء دولة الجهة).
 DO $$
 DECLARE _res JSONB; _o RECORD;
 BEGIN
