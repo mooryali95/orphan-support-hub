@@ -119,12 +119,8 @@ export function shareRuns(values: Array<number | null>): Array<Array<{ i: number
   return runs;
 }
 
-/** الحصّة بنسبةٍ صحيحة، و`null` لدولةٍ بلا ملفّات (لا «0٪» مضلِّلة). */
-export function shareOf(verified: number, files: number): number | null {
-  if (files <= 0) return null;
-  // أرضيّة لا تقريب: 3799 من 3800 تُقرأ 99٪ لا «كلّها».
-  return Math.floor((verified / files) * 100);
-}
+/** الحصّة بنسبةٍ صحيحة، و`null` لدولةٍ بلا ملفّات (لا «0٪» مضلِّلة)؛ في ملفٍّ خفيف يقرؤه «اليوم». */
+export { shareOf } from "@/lib/verified-share";
 
 export type TeamFlag = "no_team" | "one_supervisor" | "invited_only" | "ok";
 

@@ -5,14 +5,8 @@ import { toast } from "sonner";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { Button } from "@/components/ui/button";
-import {
-  goldenTemplate,
-  readGoldenSheet,
-  rowIssues,
-  type CountryHealth,
-  type GoldenSheet,
-  type SourceRole,
-} from "@/lib/golden-record";
+import { type CountryHealth, type SourceRole } from "@/lib/golden-record";
+import { goldenTemplate, readGoldenSheet, rowIssues, type GoldenSheet } from "@/lib/golden-sheet";
 import { importGolden } from "@/lib/golden-record.functions";
 import { displayCode } from "@/lib/demo-label";
 import { useCopy, useLocale } from "@/lib/locale";

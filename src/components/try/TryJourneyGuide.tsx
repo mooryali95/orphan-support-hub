@@ -17,7 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
-import { useTryJourney } from "@/components/try/TryRealInvite";
+import { useTryJourney } from "@/components/try/try-journey-context";
 import { useTryHallSearch } from "@/components/try/useTryHallSearch";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { localTryChild, tryChildrenByWait } from "@/lib/try-demo";

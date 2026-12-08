@@ -10,7 +10,7 @@ import { TryOwnerNote, TrySampleChip } from "@/components/try/TryOwnerNote";
 import { TryCompactBar, TryHeaderCta, TryModePill, TrySubrow } from "@/components/try/TryHeader";
 import { usePresenting } from "@/components/try/TryRoleChip";
 import { AuthDialog } from "@/components/auth/AuthDialog";
-import { TryJourneyContext, useTryJourney } from "@/components/try/TryRealInvite";
+import { TryJourneyContext, useTryJourney } from "@/components/try/try-journey-context";
 import { TrialHeaderContext } from "@/lib/trial-slots";
 import { useAuth } from "@/hooks/useAuth";
 import { defineCopy, useCopy } from "@/lib/locale";

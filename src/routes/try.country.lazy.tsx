@@ -1,7 +1,7 @@
 import { createLazyFileRoute } from "@tanstack/react-router";
 
 import { TryRoleHeader } from "@/components/try/TryRoleHeader";
-import { TryCountryTeam } from "@/components/try/TryVerification";
+import { TryCountryTeam } from "@/components/try/TryCountryTeam";
 import { defineCopy, useCopy } from "@/lib/locale";
 
 export const Route = createLazyFileRoute("/try/country")({ component: TryCountry });

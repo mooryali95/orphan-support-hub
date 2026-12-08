@@ -1,12 +1,12 @@
 import { PanelSkeleton } from "@/components/admin/PanelState";
-import { Failed, Quiet } from "@/components/admin/overview/parts";
+// the panel states themselves, not the overview's wrappers, so «اليوم» skips the overview parts
+import { PanelEmpty as Quiet, PanelFailed as Failed } from "@/components/ui/panel-state";
 import { Clock, Keyboard, Users } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 
 import { LoadMore } from "@/components/admin/data/keyset";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { countryName } from "@/lib/countries";
 import { useDemo } from "@/lib/demo-mode";
 import { matchesQuery, type CountryAccess } from "@/lib/golden-record";
@@ -15,8 +15,6 @@ import { dirOf, useCopy, useLocale } from "@/lib/locale";
 import { TODAY_COPY } from "./copy";
 import { TODAY_ROWS } from "@/lib/golden-record";
 
-import { CountryTodayStrip } from "./CountryTodayStrip";
-import { TodayTiles } from "./TodayTiles";
 import { cn } from "@/lib/utils";
 import {
   applyFilters,
@@ -36,7 +34,13 @@ import { useSettle } from "./settle";
 import { directSettle, Row, Select } from "./TodayRow";
 
 // اللوح الجانبي وملف الطفل يُحمَّلان حين يُفتحان، لا مع الطابور (ميزانية الصفحات).
+// each scope loads only its own summary: tiles for the administration, the strip for a country
+const TodayTiles = lazy(() => import("./TodayTiles").then((m) => ({ default: m.TodayTiles })));
+const CountryTodayStrip = lazy(() =>
+  import("./CountryTodayStrip").then((m) => ({ default: m.CountryTodayStrip })),
+);
 const Detail = lazy(() => import("./TodayDetail").then((m) => ({ default: m.Detail })));
+const DetailSheet = lazy(() => import("./TodayDetail").then((m) => ({ default: m.DetailSheet })));
 const ChildFileSheet = lazy(() =>
   import("@/components/admin/data/WorkTools").then((m) => ({ default: m.ChildFileSheet })),
 );
@@ -110,6 +114,9 @@ export function TodayQueue({
 
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState<{ item: QueueItem; reject: boolean } | null>(null);
+  // the side panel loads the first time an item opens, then stays mounted to close with its motion
+  const [openEver, setOpenEver] = useState(false);
+  if (open !== null && !openEver) setOpenEver(true);
   const [fileId, setFileId] = useState<string | null>(null);
   // ملف الطفل يُحمَّل أوّل مرّةٍ يُفتح، ثم يبقى مركّباً كي يُغلق بحركته.
   const [fileEver, setFileEver] = useState(false);
@@ -234,11 +241,15 @@ export function TodayQueue({
     >
       {scope === "admin" && onOpenTrust && (
         <div className={cn(queueFirstOnPhone && "order-last mt-8 sm:order-none sm:mt-0")}>
-          <TodayTiles items={items} onFilter={setFilters} onOpenTrust={onOpenTrust} />
+          <Suspense fallback={null}>
+            <TodayTiles items={items} onFilter={setFilters} onOpenTrust={onOpenTrust} />
+          </Suspense>
         </div>
       )}
       {scope === "country" && (
-        <CountryTodayStrip items={items} access={access} now={now} onFilter={setFilters} />
+        <Suspense fallback={null}>
+          <CountryTodayStrip items={items} access={access} now={now} onFilter={setFilters} />
+        </Suspense>
       )}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="min-w-0">
@@ -470,43 +481,46 @@ export function TodayQueue({
         {live}
       </p>
 
-      <Sheet open={open !== null} onOpenChange={(v) => !v && setOpen(null)}>
-        <SheetContent
-          side={dirOf(locale) === "rtl" ? "left" : "right"}
-          className="w-full overflow-y-auto sm:max-w-xl"
-        >
-          {open && (
-            <Suspense fallback={<PanelSkeleton />}>
-              <Detail
-                item={open.item}
-                reject={open.reject}
-                demo={demo}
-                busy={settle.isPending}
-                onSettle={(v) =>
-                  settle.mutate(v, {
-                    onSuccess: (res) => void (res.ok && done(ordered.indexOf(open.item))),
-                  })
-                }
-                onInboxDone={() => done(ordered.indexOf(open.item))}
-                onOpenFile={(id) => setFileId(id)}
-                onOpenCountry={(tab) => {
-                  const code = open.item.country_code;
-                  setOpen(null);
-                  if (code) onOpenCountry(code, tab);
-                }}
-                onOpenFull={
-                  onOpenFull
-                    ? (s) => {
-                        setOpen(null);
-                        onOpenFull(s);
-                      }
-                    : undefined
-                }
-              />
-            </Suspense>
-          )}
-        </SheetContent>
-      </Sheet>
+      {openEver && (
+        <Suspense fallback={null}>
+          <DetailSheet
+            open={open !== null}
+            onClose={() => setOpen(null)}
+            side={dirOf(locale) === "rtl" ? "left" : "right"}
+          >
+            {open && (
+              <Suspense fallback={<PanelSkeleton />}>
+                <Detail
+                  item={open.item}
+                  reject={open.reject}
+                  demo={demo}
+                  busy={settle.isPending}
+                  onSettle={(v) =>
+                    settle.mutate(v, {
+                      onSuccess: (res) => void (res.ok && done(ordered.indexOf(open.item))),
+                    })
+                  }
+                  onInboxDone={() => done(ordered.indexOf(open.item))}
+                  onOpenFile={(id) => setFileId(id)}
+                  onOpenCountry={(tab) => {
+                    const code = open.item.country_code;
+                    setOpen(null);
+                    if (code) onOpenCountry(code, tab);
+                  }}
+                  onOpenFull={
+                    onOpenFull
+                      ? (s) => {
+                          setOpen(null);
+                          onOpenFull(s);
+                        }
+                      : undefined
+                  }
+                />
+              </Suspense>
+            )}
+          </DetailSheet>
+        </Suspense>
+      )}
       {fileEver && (
         <Suspense fallback={null}>
           <ChildFileSheet id={fileId} onClose={() => setFileId(null)} />

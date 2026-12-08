@@ -10423,6 +10423,188 @@
    "hash": "b90b7e9eede9",
    "file": "src/components/admin/data/shared.copy.ts"
   },
+  "components/admin/data/sources-errors.errors.admin_only": {
+   "en": "This action is for the admin team only.",
+   "ar": "هذا الإجراء لفريق الإدارة وحده.",
+   "kind": "text",
+   "hash": "cd12b3c9cbe5",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.alert_closed": {
+   "en": "This alert was already settled.",
+   "ar": "حُسم هذا التنبيه من قبل.",
+   "kind": "text",
+   "hash": "9366f5ae5c27",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.already_linked": {
+   "en": "That file is already linked to another record from the same source.",
+   "ar": "هذا الملف مربوطٌ بسجلٍّ آخر من المصدر نفسه.",
+   "kind": "text",
+   "hash": "58f23568e4ef",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.conflict_closed": {
+   "en": "This item was already closed.",
+   "ar": "أُغلق هذا البند من قبل.",
+   "kind": "text",
+   "hash": "c517db19026a",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.country_forbidden": {
+   "en": "You don't have this permission for this country.",
+   "ar": "لا صلاحية لك على هذه الدولة لهذا الإجراء.",
+   "kind": "text",
+   "hash": "4b39ce0f38a2",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.country_unknown": {
+   "en": "The country isn't in the registry.",
+   "ar": "الدولة ليست في السجلّ.",
+   "kind": "text",
+   "hash": "ad46c843eb8d",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.create_primary_only": {
+   "en": "Files are created from WAMY records only; office records are linked.",
+   "ar": "إنشاء الملفات من سجلّات الندوة وحدها؛ سجلّ المكتب يُربط.",
+   "kind": "text",
+   "hash": "3ac2b89659a3",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.failed": {
+   "en": "Couldn't complete. Nothing changed.",
+   "ar": "تعذّر التنفيذ. لم يتغيّر شيء.",
+   "kind": "text",
+   "hash": "bf58d362c147",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.four_eyes_required": {
+   "en": "You uploaded this change yourself: another supervisor or another admin settles it.",
+   "ar": "رفعتَ هذا التغيير بنفسك: يحسمه مشرفٌ آخر أو مديرٌ آخر.",
+   "kind": "text",
+   "hash": "3ceff8b38956",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.gender_required": {
+   "en": "The record has no valid gender.",
+   "ar": "السجلّ بلا جنسٍ صالح.",
+   "kind": "text",
+   "hash": "e856a229a295",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.invite_failed": {
+   "en": "The invitation couldn't be sent. Check the email and try again.",
+   "ar": "تعذّر إرسال الدعوة. تحقّق من البريد وأعد المحاولة.",
+   "kind": "text",
+   "hash": "2f30b88360eb",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.link_closed": {
+   "en": "This record was already handled.",
+   "ar": "عولج هذا السجلّ من قبل.",
+   "kind": "text",
+   "hash": "a50f62c51629",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.mfa_required": {
+   "en": "This decision needs two-step verification. Turn it on or enter its code in My account → Two-step verification, then try again.",
+   "ar": "هذا القرار يحتاج المصادقة الثنائية. فعّلها أو اكتب رمزها من «حسابي ← المصادقة الثنائية»، ثم أعد المحاولة.",
+   "kind": "text",
+   "hash": "6861e58acc0e",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.mode_unknown": {
+   "en": "Unknown mode.",
+   "ar": "وضعٌ غير معروف.",
+   "kind": "text",
+   "hash": "16fe2e870479",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.name_required": {
+   "en": "The record has no name.",
+   "ar": "السجلّ بلا اسم.",
+   "kind": "text",
+   "hash": "f646b6dee69c",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.note_required": {
+   "en": "Confirming needs a written reason.",
+   "ar": "التأكيد يحتاج سبباً مكتوباً.",
+   "kind": "text",
+   "hash": "c981b7bd7094",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.office_source_inactive": {
+   "en": "The office platform isn't in shadow or active mode for this country.",
+   "ar": "منصّة المكتب ليست في وضع الظلّ أو الفعّال لهذه الدولة.",
+   "kind": "text",
+   "hash": "62ee6ee1734d",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.orphan_frozen": {
+   "en": "The admin team froze this file: it can't change or take new sponsorships until it's unfrozen.",
+   "ar": "جمّدت الإدارة هذا الملف: لا يتغيّر ولا يُكفل حتى يُرفع التجميد.",
+   "kind": "text",
+   "hash": "befde5b8ecf9",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.orphan_locked": {
+   "en": "The child is sponsored and their identity is locked: use a two-approval unlock request.",
+   "ar": "الطفل مكفول وهويته مقفلة: التعديل بطلب فكٍّ بموافقتين.",
+   "kind": "text",
+   "hash": "8b33a03ffba4",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.orphan_unknown": {
+   "en": "That file isn't in this country.",
+   "ar": "الملف ليس من هذه الدولة.",
+   "kind": "text",
+   "hash": "4e03cbca35cb",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.role_forbidden": {
+   "en": "You can't grant this role or change this member.",
+   "ar": "لا تملك منح هذا الدور أو تعديل هذا العضو.",
+   "kind": "text",
+   "hash": "d6579e375e7f",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.role_unknown": {
+   "en": "Unknown role.",
+   "ar": "دورٌ غير معروف.",
+   "kind": "text",
+   "hash": "23ddc8a6da79",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.rows_invalid": {
+   "en": "The file is empty or over the limit.",
+   "ar": "الملف فارغ أو أكبر من الحدّ.",
+   "kind": "text",
+   "hash": "8f194f681ef0",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.source_unknown": {
+   "en": "That platform doesn't belong to this country.",
+   "ar": "المنصّة ليست من منصّات هذه الدولة.",
+   "kind": "text",
+   "hash": "e8798627a8e9",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.user_not_found": {
+   "en": "No registered account with this email.",
+   "ar": "لا حساب مسجّل بهذا البريد.",
+   "kind": "text",
+   "hash": "89da9371cb68",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
+  "components/admin/data/sources-errors.errors.value_invalid": {
+   "en": "The value isn't valid for this field.",
+   "ar": "القيمة غير صالحة لهذا الحقل.",
+   "kind": "text",
+   "hash": "d5a12f47e9bd",
+   "file": "src/components/admin/data/sources-errors.copy.ts"
+  },
   "components/admin/data/sources-link.candidates": {
    "en": "Candidates",
    "ar": "مرشّحون",
@@ -10465,188 +10647,6 @@
    "ar": "تم",
    "kind": "text",
    "hash": "626994aae676",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.admin_only": {
-   "en": "This action is for the admin team only.",
-   "ar": "هذا الإجراء لفريق الإدارة وحده.",
-   "kind": "text",
-   "hash": "cd12b3c9cbe5",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.alert_closed": {
-   "en": "This alert was already settled.",
-   "ar": "حُسم هذا التنبيه من قبل.",
-   "kind": "text",
-   "hash": "9366f5ae5c27",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.already_linked": {
-   "en": "That file is already linked to another record from the same source.",
-   "ar": "هذا الملف مربوطٌ بسجلٍّ آخر من المصدر نفسه.",
-   "kind": "text",
-   "hash": "58f23568e4ef",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.conflict_closed": {
-   "en": "This item was already closed.",
-   "ar": "أُغلق هذا البند من قبل.",
-   "kind": "text",
-   "hash": "c517db19026a",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.country_forbidden": {
-   "en": "You don't have this permission for this country.",
-   "ar": "لا صلاحية لك على هذه الدولة لهذا الإجراء.",
-   "kind": "text",
-   "hash": "4b39ce0f38a2",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.country_unknown": {
-   "en": "The country isn't in the registry.",
-   "ar": "الدولة ليست في السجلّ.",
-   "kind": "text",
-   "hash": "ad46c843eb8d",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.create_primary_only": {
-   "en": "Files are created from WAMY records only; office records are linked.",
-   "ar": "إنشاء الملفات من سجلّات الندوة وحدها؛ سجلّ المكتب يُربط.",
-   "kind": "text",
-   "hash": "3ac2b89659a3",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.failed": {
-   "en": "Couldn't complete. Nothing changed.",
-   "ar": "تعذّر التنفيذ. لم يتغيّر شيء.",
-   "kind": "text",
-   "hash": "bf58d362c147",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.four_eyes_required": {
-   "en": "You uploaded this change yourself: another supervisor or another admin settles it.",
-   "ar": "رفعتَ هذا التغيير بنفسك: يحسمه مشرفٌ آخر أو مديرٌ آخر.",
-   "kind": "text",
-   "hash": "3ceff8b38956",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.gender_required": {
-   "en": "The record has no valid gender.",
-   "ar": "السجلّ بلا جنسٍ صالح.",
-   "kind": "text",
-   "hash": "e856a229a295",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.invite_failed": {
-   "en": "The invitation couldn't be sent. Check the email and try again.",
-   "ar": "تعذّر إرسال الدعوة. تحقّق من البريد وأعد المحاولة.",
-   "kind": "text",
-   "hash": "2f30b88360eb",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.link_closed": {
-   "en": "This record was already handled.",
-   "ar": "عولج هذا السجلّ من قبل.",
-   "kind": "text",
-   "hash": "a50f62c51629",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.mfa_required": {
-   "en": "This decision needs two-step verification. Turn it on or enter its code in My account → Two-step verification, then try again.",
-   "ar": "هذا القرار يحتاج المصادقة الثنائية. فعّلها أو اكتب رمزها من «حسابي ← المصادقة الثنائية»، ثم أعد المحاولة.",
-   "kind": "text",
-   "hash": "6861e58acc0e",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.mode_unknown": {
-   "en": "Unknown mode.",
-   "ar": "وضعٌ غير معروف.",
-   "kind": "text",
-   "hash": "16fe2e870479",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.name_required": {
-   "en": "The record has no name.",
-   "ar": "السجلّ بلا اسم.",
-   "kind": "text",
-   "hash": "f646b6dee69c",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.note_required": {
-   "en": "Confirming needs a written reason.",
-   "ar": "التأكيد يحتاج سبباً مكتوباً.",
-   "kind": "text",
-   "hash": "c981b7bd7094",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.office_source_inactive": {
-   "en": "The office platform isn't in shadow or active mode for this country.",
-   "ar": "منصّة المكتب ليست في وضع الظلّ أو الفعّال لهذه الدولة.",
-   "kind": "text",
-   "hash": "62ee6ee1734d",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.orphan_frozen": {
-   "en": "The admin team froze this file: it can't change or take new sponsorships until it's unfrozen.",
-   "ar": "جمّدت الإدارة هذا الملف: لا يتغيّر ولا يُكفل حتى يُرفع التجميد.",
-   "kind": "text",
-   "hash": "befde5b8ecf9",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.orphan_locked": {
-   "en": "The child is sponsored and their identity is locked: use a two-approval unlock request.",
-   "ar": "الطفل مكفول وهويته مقفلة: التعديل بطلب فكٍّ بموافقتين.",
-   "kind": "text",
-   "hash": "8b33a03ffba4",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.orphan_unknown": {
-   "en": "That file isn't in this country.",
-   "ar": "الملف ليس من هذه الدولة.",
-   "kind": "text",
-   "hash": "4e03cbca35cb",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.role_forbidden": {
-   "en": "You can't grant this role or change this member.",
-   "ar": "لا تملك منح هذا الدور أو تعديل هذا العضو.",
-   "kind": "text",
-   "hash": "d6579e375e7f",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.role_unknown": {
-   "en": "Unknown role.",
-   "ar": "دورٌ غير معروف.",
-   "kind": "text",
-   "hash": "23ddc8a6da79",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.rows_invalid": {
-   "en": "The file is empty or over the limit.",
-   "ar": "الملف فارغ أو أكبر من الحدّ.",
-   "kind": "text",
-   "hash": "8f194f681ef0",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.source_unknown": {
-   "en": "That platform doesn't belong to this country.",
-   "ar": "المنصّة ليست من منصّات هذه الدولة.",
-   "kind": "text",
-   "hash": "e8798627a8e9",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.user_not_found": {
-   "en": "No registered account with this email.",
-   "ar": "لا حساب مسجّل بهذا البريد.",
-   "kind": "text",
-   "hash": "89da9371cb68",
-   "file": "src/components/admin/data/sources-link.copy.ts"
-  },
-  "components/admin/data/sources-link.errors.value_invalid": {
-   "en": "The value isn't valid for this field.",
-   "ar": "القيمة غير صالحة لهذا الحقل.",
-   "kind": "text",
-   "hash": "d5a12f47e9bd",
    "file": "src/components/admin/data/sources-link.copy.ts"
   },
   "components/admin/data/sources-link.ignore": {
@@ -30442,55 +30442,89 @@
    "hash": "dd5c04779f10",
    "file": "src/components/try/TrialProposal.tsx"
   },
-  "components/try/TryAdminSettings.cards.golive": {
-   "en": "The checklist before launch appears here in the live platform.",
-   "ar": "قائمة ما يلزم قبل الإطلاق تظهر هنا في المنصّة الحقيقية.",
+  "components/try/TryAdminHome.cards.access_log": {
+   "en": "Who opened a child's file and when, including your own views this session",
+   "ar": "من اطّلع على ملفّ طفل ومتى، وفيه اطّلاعك أنت في هذه الجلسة",
    "kind": "text",
-   "hash": "574b068c40cb",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "hash": "684e649c5c9d",
+   "file": "src/components/try/TryAdminHome.tsx"
   },
-  "components/try/TryAdminSettings.cards.health": {
-   "en": "Service status and scheduled jobs appear here in the live platform.",
-   "ar": "حالة الخدمات والمهامّ المجدولة تظهر هنا في المنصّة الحقيقية.",
+  "components/try/TryAdminHome.cards.documents": {
+   "en": "Verify a document, or withdraw its verification with a note",
+   "ar": "وثّق مستنداً، أو اسحب توثيقه بملاحظة",
    "kind": "text",
-   "hash": "9723c0097cc3",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "hash": "7139859c219b",
+   "file": "src/components/try/TryAdminHome.tsx"
   },
-  "components/try/TryAdminSettings.cards.integrations": {
-   "en": "Platform keys and who uses them appear here in the live platform.",
-   "ar": "مفاتيح المنصّات ومن يستعملها تظهر هنا في المنصّة الحقيقية.",
+  "components/try/TryAdminHome.cards.orphans": {
+   "en": "Open a child and see the verification badge and what the file is missing",
+   "ar": "افتح طفلاً وشاهد شارة توثيقه وما ينقص ملفّه",
    "kind": "text",
-   "hash": "81420d56015f",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "hash": "3df09e1a6e70",
+   "file": "src/components/try/TryAdminHome.tsx"
   },
-  "components/try/TryAdminSettings.counts": {
-   "en": "{0} reviewed · {1} published",
-   "ar": "{0} مراجَعة · {1} منشورة",
-   "kind": "template",
-   "params": 2,
-   "hash": "59f6422b4b06",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
-  },
-  "components/try/TryAdminSettings.draft": {
-   "en": "Draft",
-   "ar": "مسودّة",
+  "components/try/TryAdminHome.cards.pledges": {
+   "en": "Activate a pledge or cancel it with a reason, and watch the counter change",
+   "ar": "فعّل تعهّداً أو ألغه بسبب، ويتغيّر العدّاد",
    "kind": "text",
-   "hash": "6f72db7bbccd",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "hash": "06bdeedd3e41",
+   "file": "src/components/try/TryAdminHome.tsx"
   },
-  "components/try/TryAdminSettings.empty": {
-   "en": "No items in the sample.",
-   "ar": "لا عناصر في العيّنة.",
+  "components/try/TryAdminHome.cards.sponsorships": {
+   "en": "Your sponsorship in the demo appears here as soon as it is made, with its payment",
+   "ar": "كفالتك في العرض تظهر هنا فور إتمامها، مع دفعتها في «المدفوعات»",
    "kind": "text",
-   "hash": "6feffd9739ed",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "hash": "1cda98a71cb6",
+   "file": "src/components/try/TryAdminHome.tsx"
   },
-  "components/try/TryAdminSettings.emptyNext": {
-   "en": "Open Today to try settling.",
-   "ar": "افتح «اليوم» لتجرّب الحسم.",
+  "components/try/TryAdminHome.cycle": {
+   "en": "open the full cycle",
+   "ar": "افتح «الدورة الكاملة»",
    "kind": "text",
-   "hash": "4a786621ab51",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "hash": "a9ff072fa513",
+   "file": "src/components/try/TryAdminHome.tsx"
+  },
+  "components/try/TryAdminHome.cycleLead": {
+   "en": "For the whole cycle, from file entry to the first monthly report:",
+   "ar": "وللدورة كاملةً من إدخال الملفّ إلى تقرير الشهر الأوّل:",
+   "kind": "text",
+   "hash": "4b6ddac28f82",
+   "file": "src/components/try/TryAdminHome.tsx"
+  },
+  "components/try/TryAdminHome.open": {
+   "en": "Open",
+   "ar": "افتح",
+   "kind": "text",
+   "hash": "3e250dfa80df",
+   "file": "src/components/try/TryAdminHome.tsx"
+  },
+  "components/try/TryAdminHome.try": {
+   "en": "What to try here",
+   "ar": "ماذا تجرّب هنا؟",
+   "kind": "text",
+   "hash": "44b68d78e93b",
+   "file": "src/components/try/TryAdminHome.tsx"
+  },
+  "components/try/TryAdminHome.verifyCards.decisions": {
+   "en": "Who settled what and when; your own settlements appear at once.",
+   "ar": "من حسم ماذا ومتى، وحسمك يظهر فيه فوراً.",
+   "kind": "text",
+   "hash": "7aa5d0ee01ed",
+   "file": "src/components/try/TryAdminHome.tsx"
+  },
+  "components/try/TryAdminHome.verifyCards.sources": {
+   "en": "Settle an alert or a conflict, upload a file and watch the counts change.",
+   "ar": "احسم تنبيهاً أو تعارضاً، وارفع ملفّاً، وشاهد العدّادات تتغيّر.",
+   "kind": "text",
+   "hash": "9179df6ac4d5",
+   "file": "src/components/try/TryAdminHome.tsx"
+  },
+  "components/try/TryAdminHome.verifyCards.trust": {
+   "en": "The health of the five countries at a glance.",
+   "ar": "صحة الدول الخمس في نظرةٍ واحدة.",
+   "kind": "text",
+   "hash": "4387163a1d55",
+   "file": "src/components/try/TryAdminHome.tsx"
   },
   "components/try/TryAdminSettings.labels.country_sources": {
    "en": "Country sources",
@@ -30527,91 +30561,141 @@
    "hash": "ddccaf209127",
    "file": "src/components/try/TryAdminSettings.copy.ts"
   },
-  "components/try/TryAdminSettings.live": {
+  "components/try/TryAdminSettings.panel.cards.golive": {
+   "en": "The checklist before launch appears here in the live platform.",
+   "ar": "قائمة ما يلزم قبل الإطلاق تظهر هنا في المنصّة الحقيقية.",
+   "kind": "text",
+   "hash": "574b068c40cb",
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
+  },
+  "components/try/TryAdminSettings.panel.cards.health": {
+   "en": "Service status and scheduled jobs appear here in the live platform.",
+   "ar": "حالة الخدمات والمهامّ المجدولة تظهر هنا في المنصّة الحقيقية.",
+   "kind": "text",
+   "hash": "9723c0097cc3",
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
+  },
+  "components/try/TryAdminSettings.panel.cards.integrations": {
+   "en": "Platform keys and who uses them appear here in the live platform.",
+   "ar": "مفاتيح المنصّات ومن يستعملها تظهر هنا في المنصّة الحقيقية.",
+   "kind": "text",
+   "hash": "81420d56015f",
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
+  },
+  "components/try/TryAdminSettings.panel.counts": {
+   "en": "{0} reviewed · {1} published",
+   "ar": "{0} مراجَعة · {1} منشورة",
+   "kind": "template",
+   "params": 2,
+   "hash": "59f6422b4b06",
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
+  },
+  "components/try/TryAdminSettings.panel.draft": {
+   "en": "Draft",
+   "ar": "مسودّة",
+   "kind": "text",
+   "hash": "6f72db7bbccd",
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
+  },
+  "components/try/TryAdminSettings.panel.empty": {
+   "en": "No items in the sample.",
+   "ar": "لا عناصر في العيّنة.",
+   "kind": "text",
+   "hash": "6feffd9739ed",
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
+  },
+  "components/try/TryAdminSettings.panel.emptyNext": {
+   "en": "Open Today to try settling.",
+   "ar": "افتح «اليوم» لتجرّب الحسم.",
+   "kind": "text",
+   "hash": "4a786621ab51",
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
+  },
+  "components/try/TryAdminSettings.panel.live": {
    "en": "Published",
    "ar": "منشورة",
    "kind": "text",
    "hash": "93d7a4946a80",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
   },
-  "components/try/TryAdminSettings.localesLead": {
+  "components/try/TryAdminSettings.panel.localesLead": {
    "en": "Languages proposed by the countries, and how much is reviewed and published.",
    "ar": "لغات الدول المقترحة، وما رُوجع منها وما نُشر.",
    "kind": "text",
    "hash": "c0ac93193747",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
   },
-  "components/try/TryAdminSettings.mirrored": {
+  "components/try/TryAdminSettings.panel.mirrored": {
    "en": "{0} files mirrored",
    "ar": "{0} ملفّاً منسوخاً",
    "kind": "template",
    "params": 1,
    "hash": "14e5ecefc939",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
   },
-  "components/try/TryAdminSettings.noStatus": {
+  "components/try/TryAdminSettings.panel.noStatus": {
    "en": "No live status in the demo.",
    "ar": "لا حالة حيّة في العرض.",
    "kind": "text",
    "hash": "901ed911a3f6",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
   },
-  "components/try/TryAdminSettings.readOnly": {
+  "components/try/TryAdminSettings.panel.readOnly": {
    "en": "Read only in the demo.",
    "ar": "للقراءة وحدها في العرض.",
    "kind": "text",
    "hash": "2ef11faf2622",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
   },
-  "components/try/TryAdminSettings.simulated": {
+  "components/try/TryAdminSettings.panel.simulated": {
    "en": "Simulated",
    "ar": "محاكاة",
    "kind": "text",
    "hash": "51f2358848e1",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
   },
-  "components/try/TryAdminSettings.sourcesLead": {
+  "components/try/TryAdminSettings.panel.sourcesLead": {
    "en": "One office platform per country, its status and the linking steps left.",
    "ar": "منصّة مكتبٍ لكل دولة، وحالتها، وما بقي من خطوات ربطها.",
    "kind": "text",
    "hash": "4a24dadb9459",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
   },
-  "components/try/TryAdminSettings.status.active": {
+  "components/try/TryAdminSettings.panel.status.active": {
    "en": "Active",
    "ar": "مفعّلة",
    "kind": "text",
    "hash": "a27ae761242a",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
   },
-  "components/try/TryAdminSettings.status.onboarding": {
+  "components/try/TryAdminSettings.panel.status.onboarding": {
    "en": "Onboarding",
    "ar": "قيد الإعداد",
    "kind": "text",
    "hash": "d2446606a45d",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
   },
-  "components/try/TryAdminSettings.status.paused": {
+  "components/try/TryAdminSettings.panel.status.paused": {
    "en": "Paused",
    "ar": "موقوفة",
    "kind": "text",
    "hash": "1045c18429c7",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
   },
-  "components/try/TryAdminSettings.status.trial": {
+  "components/try/TryAdminSettings.panel.status.trial": {
    "en": "Trial",
    "ar": "تجريبية",
    "kind": "text",
    "hash": "283caf082587",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
   },
-  "components/try/TryAdminSettings.steps": {
+  "components/try/TryAdminSettings.panel.steps": {
    "en": "{0} of {1} steps",
    "ar": "{0} من {1} خطوات",
    "kind": "template",
    "params": 2,
    "hash": "f7e1f9f7fef5",
-   "file": "src/components/try/TryAdminSettings.copy.ts"
+   "file": "src/components/try/TryAdminSettings.panel.copy.ts"
   },
   "components/try/TryChildCard.age.one": {
    "en": "{0} year old",
@@ -32503,56 +32587,56 @@
    "ar": "الدولة",
    "kind": "text",
    "hash": "6660428bf8fb",
-   "file": "src/components/try/TryVerification.tsx"
+   "file": "src/components/try/TryCountryTeam.tsx"
   },
   "components/try/TryVerification.roleHint.data_entry": {
    "en": "Uploads the country's files and reads the alerts, but cannot settle.",
    "ar": "يرفع ملفّات الدولة ويقرأ التنبيهات، ولا يحسم.",
    "kind": "text",
    "hash": "9c032b32fe0d",
-   "file": "src/components/try/TryVerification.tsx"
+   "file": "src/components/try/TryCountryTeam.tsx"
   },
   "components/try/TryVerification.roleHint.supervisor": {
    "en": "Settles, uploads and manages the team, except changes they uploaded, which someone else settles.",
    "ar": "يحسم ويرفع ويدير فريقه، إلا ما رفعه بنفسه، فيحسمه غيره.",
    "kind": "text",
    "hash": "bdeaf56e6fb1",
-   "file": "src/components/try/TryVerification.tsx"
+   "file": "src/components/try/TryCountryTeam.tsx"
   },
   "components/try/TryVerification.roleHint.viewer": {
    "en": "Reads data health and the queues; cannot upload or settle.",
    "ar": "يقرأ صحة البيانات وطوابيرها، ولا يرفع ولا يحسم.",
    "kind": "text",
    "hash": "6db0cf953a1f",
-   "file": "src/components/try/TryVerification.tsx"
+   "file": "src/components/try/TryCountryTeam.tsx"
   },
   "components/try/TryVerification.roleLabel": {
    "en": "Enter as",
    "ar": "ادخل بدور",
    "kind": "text",
    "hash": "5c9de2968da5",
-   "file": "src/components/try/TryVerification.tsx"
+   "file": "src/components/try/TryCountryTeam.tsx"
   },
   "components/try/TryVerification.roles.data_entry": {
    "en": "Data entry",
    "ar": "مدخل بيانات",
    "kind": "text",
    "hash": "7bd738023f51",
-   "file": "src/components/try/TryVerification.tsx"
+   "file": "src/components/try/TryCountryTeam.tsx"
   },
   "components/try/TryVerification.roles.supervisor": {
    "en": "Country supervisor",
    "ar": "مشرف الدولة",
    "kind": "text",
    "hash": "43aa65c2a8ed",
-   "file": "src/components/try/TryVerification.tsx"
+   "file": "src/components/try/TryCountryTeam.tsx"
   },
   "components/try/TryVerification.roles.viewer": {
    "en": "Viewer",
    "ar": "مطّلع",
    "kind": "text",
    "hash": "e9d324a82d7a",
-   "file": "src/components/try/TryVerification.tsx"
+   "file": "src/components/try/TryCountryTeam.tsx"
   },
   "components/try/story/TryStory.audience.admin": {
    "en": "You start as the administration: what happened to the file, in the trust center. Then the story loops back to show how it got there.",
@@ -48228,55 +48312,6 @@
    "hash": "5230402e25be",
    "file": "src/routes/try.account.tsx"
   },
-  "routes/try.admin.cards.access_log": {
-   "en": "Who opened a child's file and when, including your own views this session",
-   "ar": "من اطّلع على ملفّ طفل ومتى، وفيه اطّلاعك أنت في هذه الجلسة",
-   "kind": "text",
-   "hash": "684e649c5c9d",
-   "file": "src/routes/try.admin.lazy.tsx"
-  },
-  "routes/try.admin.cards.documents": {
-   "en": "Verify a document, or withdraw its verification with a note",
-   "ar": "وثّق مستنداً، أو اسحب توثيقه بملاحظة",
-   "kind": "text",
-   "hash": "7139859c219b",
-   "file": "src/routes/try.admin.lazy.tsx"
-  },
-  "routes/try.admin.cards.orphans": {
-   "en": "Open a child and see the verification badge and what the file is missing",
-   "ar": "افتح طفلاً وشاهد شارة توثيقه وما ينقص ملفّه",
-   "kind": "text",
-   "hash": "3df09e1a6e70",
-   "file": "src/routes/try.admin.lazy.tsx"
-  },
-  "routes/try.admin.cards.pledges": {
-   "en": "Activate a pledge or cancel it with a reason, and watch the counter change",
-   "ar": "فعّل تعهّداً أو ألغه بسبب، ويتغيّر العدّاد",
-   "kind": "text",
-   "hash": "06bdeedd3e41",
-   "file": "src/routes/try.admin.lazy.tsx"
-  },
-  "routes/try.admin.cards.sponsorships": {
-   "en": "Your sponsorship in the demo appears here as soon as it is made, with its payment",
-   "ar": "كفالتك في العرض تظهر هنا فور إتمامها، مع دفعتها في «المدفوعات»",
-   "kind": "text",
-   "hash": "1cda98a71cb6",
-   "file": "src/routes/try.admin.lazy.tsx"
-  },
-  "routes/try.admin.cycle": {
-   "en": "open the full cycle",
-   "ar": "افتح «الدورة الكاملة»",
-   "kind": "text",
-   "hash": "a9ff072fa513",
-   "file": "src/routes/try.admin.lazy.tsx"
-  },
-  "routes/try.admin.cycleLead": {
-   "en": "For the whole cycle, from file entry to the first monthly report:",
-   "ar": "وللدورة كاملةً من إدخال الملفّ إلى تقرير الشهر الأوّل:",
-   "kind": "text",
-   "hash": "4b6ddac28f82",
-   "file": "src/routes/try.admin.lazy.tsx"
-  },
   "routes/try.admin.home": {
    "en": "Start here",
    "ar": "ابدأ من هنا",
@@ -48352,13 +48387,6 @@
    "ar": "جداول الإدارة نفسها على بياناتٍ نموذجية، وما فعلته في جلستك يظهر فيها مظلَّلاً.",
    "kind": "text",
    "hash": "d340ee76e9bf",
-   "file": "src/routes/try.admin.lazy.tsx"
-  },
-  "routes/try.admin.open": {
-   "en": "Open",
-   "ar": "افتح",
-   "kind": "text",
-   "hash": "3e250dfa80df",
    "file": "src/routes/try.admin.lazy.tsx"
   },
   "routes/try.admin.real": {
@@ -48452,13 +48480,6 @@
    "hash": "aa35bf9780f1",
    "file": "src/routes/try.admin.lazy.tsx"
   },
-  "routes/try.admin.try": {
-   "en": "What to try here",
-   "ar": "ماذا تجرّب هنا؟",
-   "kind": "text",
-   "hash": "44b68d78e93b",
-   "file": "src/routes/try.admin.lazy.tsx"
-  },
   "routes/try.admin.verify.decisions": {
    "en": "Decision log",
    "ar": "سجلّ القرارات",
@@ -48478,27 +48499,6 @@
    "ar": "مركز الثقة",
    "kind": "text",
    "hash": "1214c4f2cb38",
-   "file": "src/routes/try.admin.lazy.tsx"
-  },
-  "routes/try.admin.verifyCards.decisions": {
-   "en": "Who settled what and when; your own settlements appear at once.",
-   "ar": "من حسم ماذا ومتى، وحسمك يظهر فيه فوراً.",
-   "kind": "text",
-   "hash": "7aa5d0ee01ed",
-   "file": "src/routes/try.admin.lazy.tsx"
-  },
-  "routes/try.admin.verifyCards.sources": {
-   "en": "Settle an alert or a conflict, upload a file and watch the counts change.",
-   "ar": "احسم تنبيهاً أو تعارضاً، وارفع ملفّاً، وشاهد العدّادات تتغيّر.",
-   "kind": "text",
-   "hash": "9179df6ac4d5",
-   "file": "src/routes/try.admin.lazy.tsx"
-  },
-  "routes/try.admin.verifyCards.trust": {
-   "en": "The health of the five countries at a glance.",
-   "ar": "صحة الدول الخمس في نظرةٍ واحدة.",
-   "kind": "text",
-   "hash": "4387163a1d55",
    "file": "src/routes/try.admin.lazy.tsx"
   },
   "routes/try.ask.head.pageTitle": {

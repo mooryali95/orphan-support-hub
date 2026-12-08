@@ -9,7 +9,13 @@ import { AlertDetail } from "@/components/admin/data/sources/Alerts";
 import { V } from "@/components/admin/data/sources/shared";
 import { useWorkErr } from "@/components/admin/data/work-errors";
 import { Button } from "@/components/ui/button";
-import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { countryName } from "@/lib/countries";
 import { useDataFn, useDataKey } from "@/lib/data-port";
@@ -314,5 +320,26 @@ export function Head({ item }: { item: QueueItem }) {
         {item.country_code ? ` · ${countryName(item.country_code, locale)}` : null}
       </SheetDescription>
     </SheetHeader>
+  );
+}
+
+/** the sheet frame loads with the detail, so the queue's first paint carries no dialog code */
+export function DetailSheet({
+  open,
+  onClose,
+  side,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  side: "left" | "right";
+  children: import("react").ReactNode;
+}) {
+  return (
+    <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
+      <SheetContent side={side} className="w-full overflow-y-auto sm:max-w-xl">
+        {children}
+      </SheetContent>
+    </Sheet>
   );
 }

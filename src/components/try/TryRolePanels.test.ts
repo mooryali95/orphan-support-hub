@@ -16,7 +16,7 @@ describe("trial role panels", () => {
     expect(src("components/try/TryVerification.tsx")).not.toContain("TrySampleNotice");
     expect(src("components/try/TryAdminSettings.tsx")).not.toContain("TrySampleNotice");
     // the embedded overview leaves its banner to the page header
-    expect(src("routes/try.admin.lazy.tsx")).toContain("noSampleBanner");
+    expect(src("components/try/TryAdminHome.tsx")).toContain("noSampleBanner");
     expect(src("components/admin/overview/ManagementOverview.tsx")).toContain(
       "sample && !noSampleBanner",
     );
@@ -35,7 +35,7 @@ describe("trial role panels", () => {
     expect(tiles.match(/bg-destructive/g)).toHaveLength(1);
     expect(tiles).toMatch(/age: "overdue" \}\),\s*\/\/[^\n]*\n\s*tone: "bg-destructive"/);
     const strip = src("components/admin/today/CountryTodayStrip.tsx");
-    expect(strip.match(/<SampleTag>/g)).toHaveLength(1);
+    expect(strip.match(/<StateChip tone="sample">/g)).toHaveLength(1);
     expect(strip.match(/text-destructive/g)).toHaveLength(1);
     expect(strip).toMatch(/label: t\.overdue,[\s\S]{0,80}tone: "text-destructive"/);
   });
