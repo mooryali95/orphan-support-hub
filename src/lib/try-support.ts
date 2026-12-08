@@ -31,7 +31,15 @@ import {
   type SupportKind,
   type TraitMovement,
 } from "@/lib/support-impact";
-import { localTryChild, TRY_CURRENCY, TRY_EVENT, tryChild, type TryGift } from "@/lib/try-demo";
+import {
+  loadGifts,
+  localTryChild,
+  TRY_CURRENCY,
+  TRY_EVENT,
+  tryChild,
+  tryChildrenByWait,
+  type TryGift,
+} from "@/lib/try-demo";
 import {
   placeChildren,
   TRY_PLACES,
@@ -348,7 +356,13 @@ export function tryMyPledges(pledges: TryPledge[], now: Date, locale: Locale = "
     const deliveries: NonNullable<PledgeRow["deliveries"]> = [];
     if (p.kind === "in_kind") {
       for (let i = 0; i < months; i += 1) {
-        deliveries.push({ stage: "delivered", at: `${addMonths(start, i)}-28`, documented: true });
+        deliveries.push({
+          stage: "delivered",
+          at: `${addMonths(start, i)}-28`,
+          documented: true,
+          // the sample delivery record names the pledge's own country, never another
+          place: countryName(p.co, locale),
+        });
       }
       if (months > 0) {
         deliveries.push({
@@ -367,6 +381,7 @@ export function tryMyPledges(pledges: TryPledge[], now: Date, locale: Locale = "
       currency: p.currency,
       status: "active",
       created_at: p.at,
+      country_code: p.co,
       ...(p.kind === "in_kind" ? { deliveries } : {}),
     };
   });
@@ -375,7 +390,7 @@ export function tryMyPledges(pledges: TryPledge[], now: Date, locale: Locale = "
 /** the pledge row's card with what the trial also knows: the country and the DEMO- code */
 const withPlace = <T extends PledgeCard>(card: T, p: TryPledge, locale: Locale): T => {
   const { place, code } = targetLabel(p, locale);
-  return { ...card, place, ...(code ? { code } : {}) };
+  return { ...card, place, countryCode: p.co, ...(code ? { code } : {}) };
 };
 
 /** the trial's qualification pledges as the development view reads them, as of `now` */
@@ -521,16 +536,20 @@ const PLEDGE_SEED_DAYS = 120;
 
 /**
  * a first visit to «أثري» with no pledge opens on one sample qualification pledge (a child) and
- * one sample in-kind pledge (a region), so the three kinds of giving all show. Sample only: DEMO-
- * ids, the trial's fictional catalogue, and never seeded again once cleared or replaced.
+ * one sample in-kind pledge (a region), so the three kinds of giving all show. Both stand in the
+ * country of the sponsored child (the first gift, else the child the sample gift would take), so
+ * a child in Egypt never shows a delivery in Tirana. Sample only: DEMO- ids, the trial's fictional
+ * catalogue, and never seeded again once cleared or replaced.
  */
 export function seedSamplePledges(store: Store | null = safe(), now: Date = new Date()): boolean {
   try {
     if (!store || store.getItem(PLEDGES_SEEDED) || loadPledges(store).length > 0) return false;
-    const place = TRY_PLACES[0];
-    const region = place?.regions[0];
+    const gift = loadGifts(store)[0];
+    const sponsored = (gift ? tryChild(gift.childId) : undefined) ?? tryChildrenByWait()[0];
+    const place = sponsored ? tryPlace(sponsored.co) : undefined;
+    const region = sponsored ? tryRegionOfChild(sponsored) : undefined;
     const child = place && region ? tryChildIn(place.co, region.hall) : undefined;
-    if (!place || !region || !child) return false;
+    if (!place || !region || !child || child.co !== sponsored?.co) return false;
     const at = new Date(now.getTime() - PLEDGE_SEED_DAYS * 86_400_000).toISOString();
     const seeds = [
       { id: "DEMO-PLG-SAMPLE-Q", kind: "qualification", scope: "orphan", target: child.id },

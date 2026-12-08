@@ -4,6 +4,7 @@ import { lazy, Suspense, useMemo } from "react";
 import { brandFor } from "@/config/brand";
 import { countryName } from "@/lib/countries";
 import { useDataFn, useDataKey } from "@/lib/data-port";
+import { countryCodeOf } from "@/lib/impact-constellation";
 import { useLocale } from "@/lib/locale";
 import { getMyReportMonths } from "@/lib/impact-reports.functions";
 
@@ -40,15 +41,15 @@ export function ConstellationSlot(props: SlotProps) {
 }
 
 function Sky({ ledgers, qualification = [], inKind = [], sample, fresh, className }: SlotProps) {
-  /* K7: published office report months in the sponsor's own countries (country code + month
-     only); the trial answers with its sample through the data port. A failed read: no halo. */
+  /* K7: published office report months in the sponsor's own countries, by the records' own
+     country codes (never a name; country code + month only); the trial answers with its sample through the data port. A failed read: no halo. */
   const countries = useMemo(
     () =>
       [
         ...new Set(
           [
-            ...ledgers.map((l) => l.orphan.country),
-            ...[...qualification, ...inKind].map((p) => p.place),
+            ...ledgers.map((l) => countryCodeOf(l.orphan.country_code, l.orphan.country)),
+            ...[...qualification, ...inKind].map((p) => countryCodeOf(p.countryCode)),
           ].filter((c): c is string => !!c),
         ),
       ].sort(),

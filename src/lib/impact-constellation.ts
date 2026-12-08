@@ -5,7 +5,7 @@
  *   إيصالٌ أو مستند تسليم، وخطٌّ بين الشهور المتتالية ينقطع عند الفجوة؛
  * - نجمة تأهيل ونجمة عينية لكلّ تعهّد (`support_pledges` عبر `useMyPledgeImpact`)؛
  * - هالةٌ حين يُمرَّر تقرير مكتبٍ منشور في دولة النجمة بعد بدء الدعم (K7، `my_office_report_months`):
- *   المطابقة على رمز الدولة، فالاسم العربي أو المحلّي أو الرمز يُردّ إلى الرمز قبل المقارنة.
+ *   المطابقة على رمز الدولة وحده (رمز الطفل من سجلّه، ورمز التعهّد من سجلّه)، لا على الاسم.
  * لا جمع للمبالغ ولا تحويل عملة: النموذج لا يحمل مبلغاً أصلاً. اسم الطفل لكافله المخوَّل
  * وحده (كفالةٌ جارية أو موقوفة أو مكتملة)، ولا صورة أبداً.
  */
@@ -31,6 +31,8 @@ export type ConstellationStar = {
   /** YYYY-MM the support began */
   month: string;
   country: string | null;
+  /** the ISO code of the star's country, from the record itself; the only key a halo matches on */
+  countryCode: string | null;
   /** the child's display name: only for the authorized sponsor of that child */
   childName: string | null;
   /** a place or group target of a pledge; never a child's name */
@@ -107,38 +109,23 @@ export function monthRuns(months: readonly MonthDot[]): MonthDot[][] {
 
 const glowOf = (proven: number) => Math.round((0.4 + 0.6 * Math.min(1, proven / 12)) * 100) / 100;
 
-const norm = (s: string | null | undefined) => (s ?? "").trim().toLocaleLowerCase();
+const CODE = /^[A-Za-z]{2}$/;
 
-/** every spelling a report's country goes by, normalized, → its code */
-function codeIndex(reports: readonly PublishedReport[]): Map<string, string> {
-  const idx = new Map<string, string>();
-  for (const r of reports) {
-    const code = r.code.trim().toUpperCase();
-    idx.set(norm(code), code);
-    for (const n of r.names) if (norm(n)) idx.set(norm(n), code);
-  }
-  return idx;
-}
-
-/** a star's country (a name or a code) as a code, when it can be told */
+/**
+ * a star's country code: the record's own code, else the stored country when it is itself a
+ * two-letter code. Names are never turned into codes, so a spelling never decides a country.
+ */
 export function countryCodeOf(
-  country: string | null,
-  idx: ReadonlyMap<string, string>,
+  code: string | null | undefined,
+  country?: string | null,
 ): string | null {
-  if (!country) return null;
-  const hit = idx.get(norm(country));
-  if (hit) return hit;
-  const raw = country.trim();
-  return /^[A-Za-z]{2}$/.test(raw) ? raw.toUpperCase() : null;
+  const c = (code ?? "").trim();
+  if (CODE.test(c)) return c.toUpperCase();
+  const raw = (country ?? "").trim();
+  return CODE.test(raw) ? raw.toUpperCase() : null;
 }
 
-function hasHalo(
-  country: string | null,
-  since: string,
-  reports: readonly PublishedReport[],
-  idx: ReadonlyMap<string, string>,
-) {
-  const code = countryCodeOf(country, idx);
+function hasHalo(code: string | null, since: string, reports: readonly PublishedReport[]) {
   if (!code) return false;
   const from = ym(since);
   return reports.some((r) => r.code.trim().toUpperCase() === code && r.month >= from);
@@ -146,12 +133,12 @@ function hasHalo(
 
 export function buildConstellation(input: ConstellationInput): ConstellationStar[] {
   const reports = input.reports ?? [];
-  const idx = codeIndex(reports);
   const stars: ConstellationStar[] = [];
   for (const l of input.ledgers) {
     const at = l.sponsorship.started_at ?? l.sponsorship.created_at;
     const months = provenMonths(l);
     const country = l.orphan.country ?? null;
+    const countryCode = countryCodeOf(l.orphan.country_code, country);
     const paidReceipt = [...l.months]
       .reverse()
       .flatMap((m) => m.payments ?? [])
@@ -162,12 +149,13 @@ export function buildConstellation(input: ConstellationInput): ConstellationStar
       at,
       month: ym(at),
       country,
+      countryCode,
       childName: AUTHORIZED.has(l.sponsorship.status) ? l.orphan.display_name : null,
       target: null,
       months,
       runs: monthRuns(months),
       glow: glowOf(months.length),
-      halo: hasHalo(country, at, reports, idx),
+      halo: hasHalo(countryCode, at, reports),
       href: paidReceipt ?? `/sponsorships/${l.sponsorship.id}`,
       lastProven: months.at(-1)?.month ?? null,
     });
@@ -179,19 +167,21 @@ export function buildConstellation(input: ConstellationInput): ConstellationStar
         ? (p as InKindImpact).deliveries.filter((d) => d.stage === "delivered" && d.documented)
             .length
         : 0;
+    const countryCode = countryCodeOf(p.countryCode);
     stars.push({
       id: `${p.kind === "in_kind" ? "k" : "q"}-${p.id}`,
       kind: p.kind,
       at: p.at,
       month: ym(p.at),
       country: p.place ?? (p.scope === "country" ? p.label : null),
+      countryCode,
       childName: null,
       // a pledge to one child names that child: never shown here
       target: p.scope === "orphan" ? null : p.label,
       months: [],
       runs: [],
       glow: glowOf(proven),
-      halo: hasHalo(p.place ?? (p.scope === "country" ? p.label : null), p.at, reports, idx),
+      halo: hasHalo(countryCode, p.at, reports),
       href: `#pledge-${p.id}`,
       lastProven: null,
     });

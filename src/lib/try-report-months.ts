@@ -10,10 +10,11 @@ export function sampleReportMonths(
   countries: readonly string[],
   now: Date = new Date(),
 ): PublishedReport[] {
-  const first = countries.find((c) => c.trim().length > 0);
+  // the stars' own country codes: the sample report sits in the first of them, by code
+  const first = countries.map((c) => c.trim().toUpperCase()).find((c) => /^[A-Z]{2}$/.test(c));
   if (!first) return [];
   const month = now.toISOString().slice(0, 7);
-  return [{ code: `TRY-${first.trim()}`, names: [first.trim()], month }];
+  return [{ code: first, names: [], month }];
 }
 
 let registered = false;

@@ -188,7 +188,8 @@ export function InstitutionLockup({
       className={cn("flex items-center", sm ? "gap-2 sm:gap-3" : "gap-2.5 sm:gap-3.5", className)}
     >
       {/* below sm the small lockup is the owner's name as text (OwnerLine), never a plate scaled
-          into a cropped glyph; from sm up the full plate, gold hairline and product mark */}
+          into a cropped glyph, with the Kahatayn mark (h-6) beside it (owner approved); from sm up
+          the full plate, gold hairline and product mark */}
       {sm && <OwnerLine compact onDark={onDark} className="sm:hidden" />}
       <OwnerLogoPlate
         variant="header"
@@ -205,7 +206,7 @@ export function InstitutionLockup({
       <KahataynMark
         compact
         tone={onDark ? "white" : "color"}
-        className={cn("w-auto shrink-0", sm ? "h-7 max-sm:hidden" : "h-7 sm:h-8")}
+        className={cn("w-auto shrink-0", sm ? "h-6 sm:h-7" : "h-7 sm:h-8")}
       />
       <span
         className={cn(
