@@ -89,10 +89,12 @@ export default function FundTrail({ className }: { className?: string }) {
                     >
                       {fc.method[r.method]}
                     </span>
-                    {c.in(r.office ?? r.place, countryName(r.country, locale))}
+                    {r.place === countryName(r.country, "ar")
+                      ? countryName(r.country, locale)
+                      : c.in(r.place, countryName(r.country, locale))}
                   </p>
                   <p className="text-caption text-muted-foreground">
-                    {fc.level[r.level]} · {r.description} · {formatDate(r.spent_on, locale)}
+                    {fc.level[r.level]} · {formatDate(r.spent_on, locale)}
                   </p>
                 </div>
                 <p className="text-body font-bold tabular-nums">

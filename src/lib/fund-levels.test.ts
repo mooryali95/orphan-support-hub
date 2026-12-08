@@ -20,7 +20,6 @@ const row = (o: Partial<FundAllocation>): FundAllocation => ({
   office: null,
   place: "Kandy",
   method: "in_kind",
-  description: "bags",
   amount: 10,
   currency: "EUR",
   spent_on: "2026-12-01",
@@ -55,6 +54,8 @@ describe("fund levels", () => {
     expect(items).toHaveLength(1);
     expect(items[0]!.amount).toBe(12.5);
     expect(parseAllocations(null)).toEqual([]);
+    const leaked = parseAllocations({ items: [{ ...row({}), description: "free text" }] });
+    expect(leaked[0]).not.toHaveProperty("description");
   });
 
   it("groups per kind, row by row, never summing or converting", () => {

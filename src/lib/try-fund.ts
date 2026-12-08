@@ -22,7 +22,8 @@ const METHOD: Record<string, FundMethod> = {
 /**
  * one sample allocation per trial pledge (the newest five), in the pledge's own currency and
  * country, at most half its amount, plus a labelled operating-costs line for the first: never a
- * sum and never a conversion
+ * sum and never a conversion. Like the live view, no free-text description and the place is the
+ * record's (office, else country), never a statement's free text
  */
 export function sampleAllocations(pledges: readonly TryPledge[]): FundAllocation[] {
   return pledges.slice(0, 5).flatMap((p, i) => {
@@ -40,9 +41,8 @@ export function sampleAllocations(pledges: readonly TryPledge[]): FundAllocation
       {
         ...base,
         id: `try-alloc-${p.id}`,
-        place: p.office ?? countryName(p.co, "ar"),
+        place: base.office ?? countryName(p.co, "ar"),
         method: METHOD[p.kind] ?? "other",
-        description: p.kind === "in_kind" ? "حقائب مدرسية" : "جلسات تأهيل",
         amount: Math.max(1, Math.round(p.amount / 2)),
       },
     ];
@@ -52,7 +52,6 @@ export function sampleAllocations(pledges: readonly TryPledge[]): FundAllocation
         id: `try-alloc-${p.id}-ops`,
         place: countryName(p.co, "ar"),
         method: "operating_costs",
-        description: "حصّة تكاليف التشغيل",
         amount: Math.max(1, Math.round(p.amount / 20)),
       });
     return rows;
