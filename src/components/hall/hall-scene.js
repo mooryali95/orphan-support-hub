@@ -55,6 +55,7 @@ import {
   SYNC_EVENT,
 } from "@/lib/hall/engine-bridge";
 import { hallDirectory } from "@/lib/hall/source";
+import { hallPanelCurrency, hallPayCurrencies, hallPresets } from "@/lib/hall/pay-currency";
 import { rankPriorities } from "@/lib/office-gap";
 import { buildArchitecture } from "./architecture.js";
 import { createEmblem } from "./mark3d.js";
@@ -79,6 +80,7 @@ export function mountHall(
     mark = null,
     onStage = null,
     onBack = null,
+    payer = null, // () => the payer's currency (`usePayerCurrency`), or null while unknown
   },
 ) {
   const $ = (s, r = root) => r.querySelector(s);
@@ -222,6 +224,7 @@ export function mountHall(
     // the trial: the kind of giving as the platform names it, and the currency the pledge is typed in
     kind: kind === "monthly" || kind === "in_kind" ? kind : "qualification",
     currency: null,
+    curPinned: null, // a currency the visitor picked or typed an amount under
     city: "tirana",
     history: [],
     last: null,
@@ -274,7 +277,7 @@ export function mountHall(
       if (!CITY_CACHE[CO.code]) CITY_CACHE[CO.code] = trialColumns(CO);
       CITIES = CITY_CACHE[CO.code];
       S.city = CITIES[0].id; // the region the trial child and group stand in
-      S.currency = t.currencies[0]; // each country opens on its own currency, as the support map does
+      S.curPinned = null; // each country opens on the payer's currency, as the support sheet does
       return;
     }
     if (isEngine()) {
@@ -1120,7 +1123,7 @@ export function mountHall(
           i ? "rgba(246,239,226,.8)" : "#f6efe2",
           600,
         );
-        text(ctx, e.money, 80 + 520, y, 28, "rgba(246,239,226,.55)", 500, BODY, "right");
+        text(ctx, e.money, 80 + 520, y, 28, "rgba(246,239,226,.78)", 500, BODY, "right");
       });
       text(ctx, T.screen.open, w - 80, h - 60, 36, "#e2c896", 700);
       tex.needsUpdate = true;
@@ -1154,7 +1157,7 @@ export function mountHall(
     Object.keys(TRACKS).forEach((t, i) => {
       const x = w - 80 - i * 400,
         v = by(t);
-      text(ctx, Sc.by[t](fmt(v)), x, 430, 34, v ? "#cdae76" : "rgba(246,239,226,.35)", 700);
+      text(ctx, Sc.by[t](fmt(v)), x, 430, 34, v ? "#cdae76" : "rgba(246,239,226,.6)", 700);
     });
     ctx.strokeStyle = "rgba(205,174,118,.38)";
     ctx.beginPath();
@@ -1166,7 +1169,7 @@ export function mountHall(
       .forEach((r, i) => {
         const y = 540 + i * 82;
         text(ctx, r.title, w - 80, y, 36, i ? "rgba(246,239,226,.8)" : "#f6efe2", 600);
-        text(ctx, r.line, 80 + 520, y, 28, "rgba(246,239,226,.55)", 500, BODY, "right");
+        text(ctx, r.line, 80 + 520, y, 28, "rgba(246,239,226,.78)", 500, BODY, "right");
       });
     text(ctx, Sc.open, w - 80, h - 60, 36, "#e2c896", 700);
     tex.needsUpdate = true;
@@ -3613,7 +3616,15 @@ export function mountHall(
       t = trialCo(),
       kid = trialKid(c),
       U = T.support;
-    if (!t.currencies.includes(S.currency)) S.currency = t.currencies[0];
+    /* the currency follows the payer's country (`usePayerCurrency`), never the child's: theirs
+       first with its local presets, the file's currency as an explicit choice (no conversion) */
+    const curs = hallPayCurrencies(t.currencies, payer?.() ?? null);
+    const cur = hallPanelCurrency(curs, S.curPinned);
+    const presets = hallPresets(cur, demo.amounts.presets);
+    if (cur !== S.currency) {
+      S.currency = cur;
+      if (!S.curPinned) S.amount = presets[Math.floor(presets.length / 2)];
+    }
     S.track = demo.track[S.kind];
     const money = () => demo.money(S.amount, S.currency);
     let body, cta;
@@ -3635,8 +3646,8 @@ export function mountHall(
     } else {
       body = `<div class="sect">${U.amount}</div>
     <div class="amount"><span class="num" id="amtOut">${money()}</span></div>
-    <div class="presets">${demo.amounts.presets.map((v) => `<button type="button" data-amt="${v}" aria-pressed="${v === S.amount}"><span class="num">${demo.money(v, S.currency)}</span></button>`).join("")}<input id="amt" type="number" inputmode="numeric" min="${demo.amounts.min}" max="${demo.amounts.max}" value="${S.amount}" aria-label="${U.other}"></div>
-    ${t.currencies.length > 1 ? `<div class="sect">${U.currency}</div><div class="presets" role="group" aria-label="${U.currency}">${t.currencies.map((cur) => `<button type="button" data-cur="${cur}" aria-pressed="${cur === S.currency}">${demo.currencyName(cur)}</button>`).join("")}</div>` : ""}`;
+    <div class="presets">${presets.map((v) => `<button type="button" data-amt="${v}" aria-pressed="${v === S.amount}"><span class="num">${demo.money(v, S.currency)}</span></button>`).join("")}<input id="amt" type="number" inputmode="numeric" min="${demo.amounts.min}" max="${demo.amounts.max}" value="${S.amount}" aria-label="${U.other}"></div>
+    ${curs.length > 1 ? `<div class="sect">${U.currency}</div><div class="presets" role="group" aria-label="${U.currency}">${curs.map((cur) => `<button type="button" data-cur="${cur}" aria-pressed="${cur === S.currency}">${demo.currencyName(cur)}</button>`).join("")}</div>` : ""}`;
       cta = `<button class="cta" type="button" id="pay">${U.confirm(money())}</button>`;
     }
     showPanel(
@@ -3666,7 +3677,7 @@ export function mountHall(
       );
       panel.querySelectorAll("[data-cur]").forEach((b) =>
         b.addEventListener("click", () => {
-          S.currency = b.dataset.cur;
+          S.curPinned = b.dataset.cur;
           trialSupport();
         }),
       );
@@ -3676,6 +3687,7 @@ export function mountHall(
       const amt = $("#amt");
       // the amount is typed freely and recorded as typed: no unit price, no conversion
       const setAmount = (v) => {
+        S.curPinned = S.currency; // a typed amount pins its currency, as on the sheet
         S.amount = Math.min(demo.amounts.max, Math.max(demo.amounts.min, Math.floor(v) || 1));
         $("#amtOut").textContent = money();
         $("#pay").textContent = U.confirm(money());
