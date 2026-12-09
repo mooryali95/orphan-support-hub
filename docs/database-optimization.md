@@ -4,13 +4,13 @@
 
 Recorded window: 25 November 2026 00:00 UTC to 8 December 2026 11:20:22 UTC. The final day is partial; records can lag activity. Figures are requested credits, not recorded deductions or cash paid.
 
-| Resource | Quantity | Requested credits |
-| --- | --- | --- |
-| Pico compute | 52.34 instance-hours | 4.052120932 |
-| Worker days | 75 worker-days | 0.750000000 |
-| Worker requests | 1,012 requests | 0.001518000 |
-| Network egress | 0.075825402 GB | 0.034121481 |
-| Build and plan activity | Unknown quantity | 10.300000000 |
+| Resource                | Quantity             | Requested credits |
+| ----------------------- | -------------------- | ----------------- |
+| Pico compute            | 52.34 instance-hours | 4.052120932       |
+| Worker days             | 75 worker-days       | 0.750000000       |
+| Worker requests         | 1,012 requests       | 0.001518000       |
+| Network egress          | 0.075825402 GB       | 0.034121481       |
+| Build and plan activity | Unknown quantity     | 10.300000000      |
 
 Returned running categories total 4.837760413 requested credits. Storage usage was not returned: this does not establish zero usage. Current Pico quote: 0.0774192 credits per active instance-hour.
 
