@@ -1,5 +1,11 @@
 # Monitoring fixes
 
+## Database cost and performance review
+
+- [x] Measure project running credits, database health, busiest queries, indexes and scheduled jobs.
+- [x] Reduce duplicate anonymous directory reads without changing freshness or access rules.
+- [x] Verify query plans and request reduction; document savings limits and next measurements.
+
 ## Supporter questions assistant
 
 - [x] Add a single-session AI Gateway assistant grounded only in public child cards and published sponsorship guidance.
