@@ -16,6 +16,37 @@ describe("hall: the scene waits for intent", () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  it("a soft sign counts only near the way in; a press always counts", () => {
+    const target = new EventTarget();
+    const run = vi.fn();
+    let close = false;
+    onFirstIntent(target, run, () => close);
+    target.dispatchEvent(new Event("pointermove"));
+    target.dispatchEvent(new Event("focusin"));
+    expect(run).not.toHaveBeenCalled();
+    close = true;
+    target.dispatchEvent(new Event("pointermove"));
+    expect(run).toHaveBeenCalledTimes(1);
+    const other = vi.fn();
+    onFirstIntent(target, other, () => false);
+    target.dispatchEvent(new Event("pointerdown"));
+    expect(other).toHaveBeenCalledTimes(1);
+  });
+
+  it("panels move by transform only, within 200ms, and the scene rests when still", () => {
+    const scene = read("src/components/hall/hall-scene.js");
+    expect(scene).not.toMatch(/blur\(/);
+    expect(scene).toMatch(/const PANEL_S = 0\.2;/);
+    const reveal = /function reveal\([\s\S]*?\n {2}\}/.exec(scene)?.[0] ?? "";
+    expect(reveal).not.toMatch(/autoAlpha|opacity|filter/);
+    expect(scene).toMatch(/real - woke > \(form \? FORM_QUIET : IDLE_QUIET\)/);
+    expect(scene).toMatch(/on\(document, "visibilitychange"/);
+    expect(scene).toMatch(/dustMat\.uniforms\.uTime\.value = RM \? 0 : time/);
+    // the heavy extras are their own chunks
+    expect(scene).toMatch(/import\("\.\/sound\.js"\)/);
+    expect(scene).toMatch(/import\("\.\/mark3d\.js"\)/);
+  });
+
   it("never runs after it is stopped", () => {
     const target = new EventTarget();
     const run = vi.fn();

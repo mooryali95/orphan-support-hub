@@ -466,9 +466,8 @@
     inset 0 0 40px rgba(232, 216, 178, 0.06);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  transition:
-    opacity 0.5s ease,
-    transform 0.5s ease;
+  /* panels move by transform only, within 200ms: their words never fade (AGENTS, hall) */
+  transition: transform 0.2s ease;
 }
 #impact[hidden] {
   display: none !important;
@@ -1479,9 +1478,7 @@
 }
 #panel,
 #impact {
-  transition:
-    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.4s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .hall.focus #panel {
   transform: translateX(calc(100% + 32px));

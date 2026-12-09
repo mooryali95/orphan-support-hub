@@ -328,9 +328,16 @@ function HallPage() {
           setState("ready");
         })
         .catch(() => setState("unsupported"));
-    const stopIntent = onFirstIntent(window, () => {
-      if (!cancelled) void start();
-    });
+    // the scene is fetched when the gate is about to be used: a press, a key, or a pointer or
+    // focus on the gate's buttons and the header's chips (`@/lib/hall/intent`)
+    const stopIntent = onFirstIntent(
+      window,
+      () => {
+        if (!cancelled) void start();
+      },
+      (e) =>
+        e.target instanceof Element && !!e.target.closest(".gate-actions, #hud button, #hud a"),
+    );
     return () => {
       cancelled = true;
       stopIntent();

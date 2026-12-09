@@ -15,10 +15,23 @@ export const INTENT_EVENTS = [
   "wheel",
 ] as const;
 
-export function onFirstIntent(target: EventTarget, run: () => void): () => void {
+/** the soft signs (a pointer passing, a focus, a wheel) that count only near the gate's buttons */
+const SOFT = new Set<string>(["pointermove", "focusin", "wheel"]);
+
+/**
+ * `near`, when given, decides whether a soft sign is close enough to the way in (the gate's
+ * buttons) to be intent: a pointer drifting over the poster does not fetch three.js, a pointer
+ * reaching for «ادخل» or a focus on it does. A press, a touch or a key always counts.
+ */
+export function onFirstIntent(
+  target: EventTarget,
+  run: () => void,
+  near?: (e: Event) => boolean,
+): () => void {
   let done = false;
-  const fire = () => {
+  const fire = (e?: Event) => {
     if (done) return;
+    if (near && e && SOFT.has(e.type) && !near(e)) return;
     done = true;
     stop();
     run();
