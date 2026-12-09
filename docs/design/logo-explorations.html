@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تطوير علامة كهاتين</title>
+<style>
+  :root { --ink:#2A1A1E; --muted:#6E5E62; --paper:#FCFAF8; --line:#E8DFD8; --logo:#6B1F30; --gold:#A88443; --dark:#1A0C11; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family:"IBM Plex Sans Arabic",system-ui,sans-serif; line-height:1.7; }
+  main { max-width:1100px; margin:0 auto; padding:40px 16px 64px; }
+  h1 { font-size:28px; margin:0 0 6px; }
+  .lead { color:var(--muted); margin:0 0 32px; max-width:70ch; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:20px; }
+  .card { border:1px solid var(--line); border-radius:16px; padding:20px; background:#fff; }
+  .card.rec { border-color:var(--gold); box-shadow:0 0 0 2px #A8844333; }
+  .tag { display:inline-block; font-size:13px; padding:2px 10px; border-radius:99px; background:#F3ECE3; color:#7A5E2C; margin-bottom:8px; }
+  h2 { font-size:20px; margin:0 0 4px; }
+  p { margin:0 0 14px; color:var(--muted); font-size:15px; }
+  .row { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+  .big { width:150px; height:140px; }
+  .sm { width:32px; height:30px; } .xs { width:16px; height:15px; }
+  .darkbox { background:var(--dark); border-radius:12px; padding:10px; display:flex; gap:12px; align-items:center; }
+  .lockup { display:flex; align-items:center; gap:8px; font-weight:700; color:var(--logo); font-size:18px; margin-top:10px; }
+  .lockup svg { width:30px; height:28px; }
+  ul { margin:0; padding-inline-start:18px; font-size:14px; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>تطوير علامة كهاتين: أربعة خيارات</h1>
+  <p class="lead">كلها تحفظ ما يعرفه الناس: القرص النبيذي والهلال الذهبي والميل نفسه، وتغيّر الإصبعين فقط. كل خيار معروض كبيراً، ثم 32 و16 بكسل، وعلى الخلفية الداكنة، وبجانب الاسم.</p>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <clipPath id="disc"><circle cx="0" cy="0" r="100"/></clipPath>
+      <path id="crescent" d="M88.04 -57.21 94.54 -67.22C98.6 -61.51 102.15 -55.42 105.13 -49.02C113.01 -32.12 116.7 -13.57 115.89 5.06C115.08 23.69 109.78 41.85 100.46 58L90.93 52.5C99.37 37.88 104.16 21.44 104.9 4.58C105.64 -12.28 102.3 -29.08 95.16 -44.37C93.09 -48.83 90.71 -53.12 88.04 -57.21Z"/>
+      <!-- 0 الحالي: شقّان مستقيمان بنهايات حادّة -->
+      <g id="m0"><circle r="100" fill="var(--logo)"/><g clip-path="url(#disc)" fill="var(--paper)"><path d="M-23.23 26H-4.15L63.11 -77.57 70 -110 49.92 -86.65Z"/><path d="M29.75 -6H48.82L82.05 -57.16 90 -100 71.35 -70.06Z"/></g><use href="#crescent" fill="var(--gold)"/></g>
+      <!-- 1 أنامل: الشقّان نفسهما بأطراف مقوّسة -->
+      <g id="m1"><circle r="100" fill="var(--logo)"/><g clip-path="url(#disc)" stroke="var(--paper)" stroke-width="19" stroke-linecap="round" fill="none"><path d="M-13 18 L62 -98"/><path d="M39 -12 L86 -84"/></g><use href="#crescent" fill="var(--gold)"/></g>
+      <!-- 2 تلاصق: إصبعان ينحنيان نحو بعضهما ويكادان يتلامسان عند الأطراف -->
+      <g id="m2"><circle r="100" fill="var(--logo)"/><g stroke="var(--paper)" stroke-width="18" stroke-linecap="round" fill="none"><path d="M-34 44 C-20 10 2 -30 30 -62"/><path d="M6 52 C18 20 34 -12 50 -44"/></g><use href="#crescent" fill="var(--gold)"/></g>
+      <!-- 3 كافلٌ ويتيم: إصبع طويل وإصبع أقصر، مكتملان داخل القرص بأطراف مستديرة -->
+      <g id="m3"><circle r="100" fill="var(--logo)"/><g stroke="var(--paper)" stroke-width="20" stroke-linecap="round" fill="none"><path d="M-30 46 L24 -50"/><path d="M8 52 L48 -18"/></g><use href="#crescent" fill="var(--gold)"/></g>
+      <!-- 4 إحاطة: إصبع قائم، والثاني قوسٌ يحتضنه من جانبه -->
+      <g id="m4"><circle r="100" fill="var(--logo)"/><g stroke="var(--paper)" stroke-width="17" stroke-linecap="round" fill="none"><path d="M-20 44 L26 -46"/><path d="M14 58 C44 48 62 14 56 -30"/></g><use href="#crescent" fill="var(--gold)"/></g>
+    </defs>
+  </svg>
+
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+const opts = [
+  ["m0","الحالي","العلامة اليوم","شقّان مستقيمان يقطعان القرص حتى الحافة، بأطراف حادّة.",["مرجع المقارنة"]],
+  ["m1","الخيار 1: أنامل","فكرتك مباشرة","الشقّان كما هما، لكن طرفاهما مقوّسان كأطراف الأصابع. أقلّ تغيير وأكثر دفئاً.",["يحفظ التعرّف الحالي كاملاً","يبقى قريباً من «//» الهوية","الفرق يضعف تحت 24 بكسل"]],
+  ["m2","الخيار 2: تلاصق","المعنى الأقوى","إصبعان ينحنيان نحو بعضهما ويكادان يتلامسان عند الأطراف: «هكذا» في الحديث.",["أوضح دلالة على القُرب","أكثر حياةً وحركة","أبعد عن «//» فيحتاج تحديث الفاصل"]],
+  ["m3","الخيار 3: كافلٌ ويتيم","توصيتي","إصبع أطول وإصبع أقصر، مكتملان داخل القرص بأطراف مستديرة. الطويل الكافل والقصير اليتيم.",["أوضح خيار على 16 بكسل","قصة تُروى في جملة","يبقى من عائلة «//» نفسها"]],
+  ["m4","الخيار 4: إحاطة","الأكثر رمزية","إصبع قائم، والثاني قوسٌ يحتضنه من جانبه: الرعاية لا المجاورة فقط.",["يعبّر عن الكفالة لا التشابه","مميّز بين علامات الخير","أصعب قراءةً كإصبعين"]],
+];
+const svg = (id, cls) => `<svg class="${cls}" viewBox="-102 -102 220 204" aria-hidden="true"><use href="#${id}"/></svg>`;
+document.getElementById("grid").innerHTML = opts.map(([id,name,tag,desc,notes]) => `
+  <article class="card${id==="m3"?" rec":""}">
+    <span class="tag">${tag}</span><h2>${name}</h2><p>${desc}</p>
+    <div class="row">${svg(id,"big")}<div>${svg(id,"sm")} ${svg(id,"xs")}</div>
+      <div class="darkbox" style="--paper:#1A0C11;--logo:#F1E6DF">${svg(id,"sm")}${svg(id,"xs")}</div></div>
+    <div class="lockup">${svg(id,"")}<span>كهاتين</span></div>
+    <ul style="margin-top:10px">${notes.map(n=>`<li>${n}</li>`).join("")}</ul>
+  </article>`).join("");
+</script>
+</body>
+</html>
