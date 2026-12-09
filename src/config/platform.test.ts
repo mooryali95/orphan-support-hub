@@ -20,6 +20,6 @@ describe("وضع المنصّة", () => {
     expect(isTrial("trial", false)).toBe(false);
     expect(sponsorEntry("trial", false)).toBe("/orphans");
     expect(showTrialLink("live", true, false)).toBe(false);
-    expect(hallEntryHref(false)).toBe("/hall");
+    expect(hallEntryHref(false)).toBe("/hall?live=1");
   });
 });

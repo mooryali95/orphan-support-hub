@@ -78,21 +78,18 @@ export type HallSource = {
 };
 
 /**
- * the one demo/real switch of the hall. The hall follows its source, never the platform-wide
- * mode: `?try=1` (the trial pages' own links) opens the trial hall; `?me=1`, the dashboard's own
- * link, opens the donor's hall on their real sponsorships; `?live=1` opens the concept hall on
- * the real directory's counts; a bare link is the trial. Everything the page does differently between the three follows from `mode`.
+ * the one demo/real switch of the hall. `?try=1` (the trial pages' own links) opens the trial
+ * hall; `?me=1`, the dashboard's own link, opens the donor's hall on their real sponsorships;
+ * `?live=1` or a bare link opens the live hall on the real directory's counts. A session already
+ * in demo mode (entered only from /try, `@/lib/demo-mode`) always gets the trial hall: no donor's
+ * real sponsorships and no directory counts reach a demo session, whatever the link says. The
+ * hall itself never enters demo mode, so a real visitor is never carried into the trial.
  */
 export function hallSource(
   search: HallSearch,
   opts: { demo?: boolean; trial?: boolean } = {},
 ): HallSource {
-  // a bare /hall is the trial: labelled, and the same catalogue the trial pages read. The concept
-  // hall, whose figures are sample beside one real count, opens only when a link asks for it.
-  // A visitor in demo mode (`@/lib/demo-mode`) always gets the trial hall: no donor's real
-  // sponsorships and no directory counts reach a demo session, whatever the link says.
-  const asked =
-    search.try === 1 ? "trial" : search.me === 1 ? "donor" : search.live === 1 ? "live" : "trial";
+  const asked = search.try === 1 ? "trial" : search.me === 1 ? "donor" : "live";
   // without the trial's files (`@/lib/trial-gate`) there is no trial hall: what would open it opens
   // the live hall, so links left in old pages and bookmarks still land somewhere real
   const trial = opts.trial ?? TRIAL_ENABLED;

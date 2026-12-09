@@ -210,7 +210,7 @@ export function MyImpactHero({
 
           <div className="mt-7 flex flex-wrap gap-3">
             <Button asChild size="lg">
-              <Link to="/hall" search={hallSearch ?? {}} preload="intent">
+              <Link to="/hall" search={hallSearch ?? { live: 1 }} preload="intent">
                 {c.immersive}
               </Link>
             </Button>

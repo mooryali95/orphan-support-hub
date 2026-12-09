@@ -425,7 +425,7 @@ export function SupportSheet({
           </Button>
         </div>
         <a
-          href={`/hall?c=${ctx.code}`}
+          href={`/hall?live=1&c=${ctx.code}`}
           data-to-hall
           className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
         >

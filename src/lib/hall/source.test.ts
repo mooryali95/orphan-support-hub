@@ -56,12 +56,38 @@ const importsOf = (path: string) =>
   );
 
 describe("مفتاح التجربة/الحقيقي: موضعٌ واحد", () => {
-  it("التجربة بـ?try=1 وحدها، وإلا فالحقيقي؛ و«أثري» من الوضع نفسه", () => {
-    expect(hallSource({ try: 1 }, T)).toMatchObject({ mode: "trial", mine: "/try/impact" });
+  it("كلّ تركيبةٍ من try وme وlive، والوضع التجريبي، ووجود التجربة", () => {
+    const cases: [Parameters<typeof hallSource>[0], boolean, boolean, string][] = [];
+    const want = (s: { try?: 1; me?: 1; live?: 1 }, demo: boolean, trial: boolean) => {
+      const asked = s.try ? "trial" : s.me ? "donor" : "live";
+      const wanted = demo ? "trial" : asked;
+      return wanted === "trial" && !trial ? "live" : wanted;
+    };
+    for (const t of [0, 1] as const)
+      for (const m of [0, 1] as const)
+        for (const l of [0, 1] as const)
+          for (const demo of [false, true])
+            for (const trial of [false, true]) {
+              const s = {
+                ...(t ? { try: 1 as const } : {}),
+                ...(m ? { me: 1 as const } : {}),
+                ...(l ? { live: 1 as const } : {}),
+              };
+              cases.push([s, demo, trial, want(s, demo, trial)]);
+            }
+    expect(cases).toHaveLength(32);
+    for (const [s, demo, trial, mode] of cases)
+      expect(hallSource(s, { demo, trial }).mode, JSON.stringify({ s, demo, trial })).toBe(mode);
+  });
+
+  it("رابطٌ عارٍ خارج وضع التجربة يفتح القاعة الحيّة، لا التجربة", () => {
+    expect(hallSource({}, T)).toMatchObject({ mode: "live", mine: "/dashboard" });
+    expect(hallSource({ c: "LK" }, { demo: false, trial: true }).mode).toBe("live");
     expect(hallSource({ live: 1 })).toMatchObject({ mode: "live", mine: "/dashboard" });
-    // الرابط العامّ بلا معرّف يفتح التجربة الموسومة، لا القاعة التصوّرية
-    expect(hallSource({}, T)).toMatchObject({ mode: "trial", mine: "/try/impact" });
-    // زائرٌ في الوضع التجريبي يرى قاعة التجربة وحدها، ولو طلب الرابط الحقيقي أو أثر الداعم
+    expect(hallSource({ try: 1 }, T)).toMatchObject({ mode: "trial", mine: "/try/impact" });
+    expect(hallSource({ me: 1 }, T)).toMatchObject({ mode: "donor", mine: "/dashboard" });
+    // a session already in demo mode (from /try) keeps the trial hall, whatever the link says
+    expect(hallSource({}, { demo: true, trial: true }).mode).toBe("trial");
     expect(hallSource({ live: 1 }, { demo: true, trial: true })).toMatchObject({ mode: "trial" });
     expect(hallSource({ me: 1 }, { demo: true, trial: true })).toMatchObject({ mode: "trial" });
     expect(parseHallSearch({ live: "1" })).toEqual({ live: 1 });
@@ -73,6 +99,10 @@ describe("مفتاح التجربة/الحقيقي: موضعٌ واحد", () => 
     expect(hallSource({ try: 1 }, off)).toMatchObject({ mode: "live", mine: "/dashboard" });
     expect(hallSource({ live: 1 }, { demo: true, trial: false }).mode).toBe("live");
     expect(hallSource({ me: 1 }, off).mode).toBe("donor");
+  });
+
+  it("القاعة لا تُدخل الجلسة في وضع التجربة؛ وحدها صفحات /try تفعل", () => {
+    expect(read("src/routes/hall.lazy.tsx")).not.toMatch(/\benterDemo\b/);
   });
 
   it("لا ملفّ في القاعة يقرأ وضع المنصّة، والصفحة تأخذ قرارها من source.ts", () => {

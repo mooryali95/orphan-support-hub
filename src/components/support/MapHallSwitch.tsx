@@ -48,7 +48,7 @@ export function MapHallSwitch({
     setHere(window.location.pathname + window.location.search);
   }, [country, kind]);
   const q = new URLSearchParams();
-  if (trial) q.set("try", "1");
+  q.set(trial ? "try" : "live", "1");
   if (country && /^[A-Z]{2}$/.test(country)) q.set("c", country);
   if (kind) q.set("kind", kind);
   if (here) q.set("from", here);
