@@ -9,6 +9,7 @@ import { brandFor } from "@/config/brand";
 import { KahataynMark } from "@/components/brand/KahataynMark";
 import { GIVING_TRACKS, givingCopy } from "@/config/giving-tracks";
 import { HallPoster } from "@/components/hall/HallPoster";
+import { usePayerCurrency } from "@/components/sponsorship/PayCurrency";
 import { NETWORK, NETWORK_SITES } from "@/data/vision-network";
 import { geoQuery } from "@/lib/geo";
 import { hallEntryOf, onPop, onStage, type HallStep } from "@/lib/hall/history";
@@ -142,6 +143,11 @@ const CRITICAL_CSS =
 
 function HallPage() {
   const ref = useRef<HTMLDivElement>(null);
+  /* the support panel's currency follows the payer's country, as every sheet does: read at
+     render time by the scene, so a late answer never remounts the hall */
+  const payer = usePayerCurrency();
+  const payerRef = useRef<string | null>(null);
+  payerRef.current = payer.currency;
   const search = Route.useSearch();
   const appLocale = useLocale();
   const queryClient = useQueryClient();
@@ -265,6 +271,7 @@ function HallPage() {
               if (stack.length) router.history.back();
             },
             brand: brand.name,
+            payer: () => payerRef.current,
             i18n: hallLocale(locale),
             text: liveHall ? liveHall.hallLive(locale) : null,
             /* the gate's emblem in 3D, built from the platform mark's own approved paths

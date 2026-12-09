@@ -56,6 +56,8 @@ export function mountHall(
       lightAt?: { x: number; y: number; r: number };
       colors: { body: string; metal: string; light: string };
     } | null;
+    /** the payer's currency as the sheets read it (`usePayerCurrency`), null while unknown */
+    payer?: (() => string | null) | null;
     /** every stage the visitor reaches (the film reports only where it stopped) */
     onStage?: ((stage: HallStage) => void) | null;
     /** Escape, deeper than the hall floor: the page takes one step back in the history */
