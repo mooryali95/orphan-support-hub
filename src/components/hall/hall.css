@@ -7,8 +7,18 @@
   --champagne: #e8d8b2; /* pale champagne: thin lines and small accents only, always flat */
   --champagne-soft: rgba(232, 216, 178, 0.18);
   --ivory: #f6efe2;
-  --mist: rgba(246, 239, 226, 0.66);
-  --glass: rgba(52, 14, 24, 0.72);
+  --mist: rgba(
+    246,
+    239,
+    226,
+    0.8
+  ); /* small text on glass: at least 4.5:1 even over a bright scene */
+  --glass: rgba(
+    52,
+    14,
+    24,
+    0.86
+  ); /* dense enough that text contrast never rests on the scene behind */
   --line: rgba(232, 216, 178, 0.26);
   --good: #9bc59d;
   --display: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
@@ -466,9 +476,8 @@
     inset 0 0 40px rgba(232, 216, 178, 0.06);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  transition:
-    opacity 0.5s ease,
-    transform 0.5s ease;
+  /* panels move by transform only, within 200ms: their words never fade (AGENTS, hall) */
+  transition: transform 0.2s ease;
 }
 #impact[hidden] {
   display: none !important;
@@ -675,7 +684,7 @@
   padding: 3px 9px;
   border-radius: 999px;
   white-space: nowrap;
-  background: rgba(24, 7, 12, 0.66);
+  background: rgba(24, 7, 12, 0.86);
   border: 1px solid var(--line);
   color: var(--ivory);
   transition: opacity 0.3s;
@@ -852,7 +861,7 @@
 
 /* ── v3: one glass, one champagne, one rhythm ── */
 .hall {
-  --glass: rgba(52, 14, 24, 0.74);
+  --glass: rgba(52, 14, 24, 0.86);
   --champagne: #f3e3b5;
   --hair: linear-gradient(
     160deg,
@@ -978,7 +987,7 @@
   font-family: var(--display);
   font-size: 24px;
   font-weight: 500;
-  color: rgba(246, 239, 226, 0.55);
+  color: var(--mist);
   text-decoration: line-through;
   text-decoration-color: rgba(232, 216, 178, 0.45);
   text-decoration-thickness: 1px;
@@ -1035,7 +1044,7 @@
   padding: 2px 8px;
 }
 .lbl.g.unconfirmed {
-  color: rgba(246, 239, 226, 0.6);
+  color: var(--mist);
   border-style: dashed;
 }
 .lbl.g.hq {
@@ -1193,7 +1202,7 @@
 }
 .st.unconfirmed {
   border-style: dashed;
-  color: rgba(246, 239, 226, 0.7);
+  color: var(--mist);
   border-color: rgba(246, 239, 226, 0.3);
 }
 .st.field {
@@ -1479,9 +1488,7 @@
 }
 #panel,
 #impact {
-  transition:
-    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.4s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .hall.focus #panel {
   transform: translateX(calc(100% + 32px));

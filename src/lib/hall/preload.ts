@@ -7,6 +7,7 @@
  * Browser only: the server never loads the scene. And only a browser that can draw it: one
  * without WebGL 2 is shown the page's plain notice and would never use the chunks (`./webgl`).
  */
+import { isDemoSession } from "@/lib/demo-mode";
 import { hallSource, type HallSearch } from "@/lib/hall/source";
 import { hasWebGL2 } from "@/lib/hall/webgl";
 import { trialSlots } from "@/lib/trial-slots";
@@ -24,5 +25,12 @@ export function warmHall(search: HallSearch): void {
   if (typeof window === "undefined" || !hasWebGL2()) return;
   warmed = true;
   void loadHallScene().catch(() => {});
-  if (hallSource(search).mode === "trial") void loadHallTrial().catch(() => {});
+  // a session already in the trial (from /try) opens the trial hall on a bare link too
+  let demo = false;
+  try {
+    demo = isDemoSession();
+  } catch {
+    /* no location or storage: not a demo session */
+  }
+  if (hallSource(search, { demo }).mode === "trial") void loadHallTrial().catch(() => {});
 }

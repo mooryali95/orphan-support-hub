@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import CameraControls from "camera-controls";
+import { N8AOPostPass } from "n8ao";
 import * as tween from "./tween.js";
 import {
   EffectComposer,
@@ -27,7 +28,6 @@ import {
   ShaderPass,
   CopyMaterial,
 } from "postprocessing";
-import { N8AOPostPass } from "n8ao";
 
 import { LAND_DOTS } from "@/data/hall-geo";
 import {
@@ -55,10 +55,9 @@ import {
   SYNC_EVENT,
 } from "@/lib/hall/engine-bridge";
 import { hallDirectory } from "@/lib/hall/source";
+import { hallPanelCurrency, hallPayCurrencies, hallPresets } from "@/lib/hall/pay-currency";
 import { rankPriorities } from "@/lib/office-gap";
 import { buildArchitecture } from "./architecture.js";
-import { createEmblem } from "./mark3d.js";
-import { createSound } from "./sound.js";
 
 const DISPLAY = "IBM Plex Sans Arabic",
   BODY = "IBM Plex Sans Arabic";
@@ -79,6 +78,7 @@ export function mountHall(
     mark = null,
     onStage = null,
     onBack = null,
+    payer = null, // () => the payer's currency (`usePayerCurrency`), or null while unknown
   },
 ) {
   const $ = (s, r = root) => r.querySelector(s);
@@ -222,6 +222,7 @@ export function mountHall(
     // the trial: the kind of giving as the platform names it, and the currency the pledge is typed in
     kind: kind === "monthly" || kind === "in_kind" ? kind : "qualification",
     currency: null,
+    curPinned: null, // a currency the visitor picked or typed an amount under
     city: "tirana",
     history: [],
     last: null,
@@ -274,7 +275,7 @@ export function mountHall(
       if (!CITY_CACHE[CO.code]) CITY_CACHE[CO.code] = trialColumns(CO);
       CITIES = CITY_CACHE[CO.code];
       S.city = CITIES[0].id; // the region the trial child and group stand in
-      S.currency = t.currencies[0]; // each country opens on its own currency, as the support map does
+      S.curPinned = null; // each country opens on the payer's currency, as the support sheet does
       return;
     }
     if (isEngine()) {
@@ -370,7 +371,9 @@ export function mountHall(
 
   const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
   composer.addPass(new RenderPass(scene, camera));
-  /* contact depth: ambient occlusion where columns meet the land and beads sit on it */
+  /* contact depth: ambient occlusion where columns meet the land and beads sit on it (full tier
+     only). n8ao stays in the scene's chunk: a dynamic import of it splits three.js into a shared
+     chunk and reshuffles the shared entry of every page (+9KB gzip each, page budget). */
   const ao = LOW ? null : new N8AOPostPass(scene, camera, innerWidth, innerHeight);
   if (ao) {
     Object.assign(ao.configuration, {
@@ -689,7 +692,8 @@ export function mountHall(
   scene.add(doorGlow);
 
   // dust in the lamplight (shader: soft round motes that twinkle)
-  const DN = LOW ? 500 : 1200,
+  // fewer motes on the light tier (a phone, a coarse pointer on a small screen); still under reduced motion
+  const DN = LOW ? 240 : 1200,
     dp = new Float32Array(DN * 3),
     ds = new Float32Array(DN);
   for (let i = 0; i < DN; i++) {
@@ -1120,7 +1124,7 @@ export function mountHall(
           i ? "rgba(246,239,226,.8)" : "#f6efe2",
           600,
         );
-        text(ctx, e.money, 80 + 520, y, 28, "rgba(246,239,226,.55)", 500, BODY, "right");
+        text(ctx, e.money, 80 + 520, y, 28, "rgba(246,239,226,.78)", 500, BODY, "right");
       });
       text(ctx, T.screen.open, w - 80, h - 60, 36, "#e2c896", 700);
       tex.needsUpdate = true;
@@ -1154,7 +1158,7 @@ export function mountHall(
     Object.keys(TRACKS).forEach((t, i) => {
       const x = w - 80 - i * 400,
         v = by(t);
-      text(ctx, Sc.by[t](fmt(v)), x, 430, 34, v ? "#cdae76" : "rgba(246,239,226,.35)", 700);
+      text(ctx, Sc.by[t](fmt(v)), x, 430, 34, v ? "#cdae76" : "rgba(246,239,226,.6)", 700);
     });
     ctx.strokeStyle = "rgba(205,174,118,.38)";
     ctx.beginPath();
@@ -1166,7 +1170,7 @@ export function mountHall(
       .forEach((r, i) => {
         const y = 540 + i * 82;
         text(ctx, r.title, w - 80, y, 36, i ? "rgba(246,239,226,.8)" : "#f6efe2", 600);
-        text(ctx, r.line, 80 + 520, y, 28, "rgba(246,239,226,.55)", 500, BODY, "right");
+        text(ctx, r.line, 80 + 520, y, 28, "rgba(246,239,226,.78)", 500, BODY, "right");
       });
     text(ctx, Sc.open, w - 80, h - 60, 36, "#e2c896", 700);
     tex.needsUpdate = true;
@@ -2369,21 +2373,15 @@ export function mountHall(
       });
     });
   }
+  /* a panel's content rises into place: transform only, at most 200ms, so its words are sharp
+     and at full contrast from the first frame, never faded or blurred while they move */
+  const PANEL_S = 0.2;
   function reveal(root, delay = 0) {
     const items = root.querySelectorAll(":scope > *");
     tween.fromTo(
       items,
-      { autoAlpha: 0, y: 18, filter: "blur(6px)" },
-      {
-        autoAlpha: 1,
-        y: 0,
-        filter: "blur(0px)",
-        duration: 0.75,
-        stagger: 0.06,
-        ease: "power3.out",
-        delay,
-        clearProps: "filter",
-      },
+      { y: 8 },
+      { y: 0, duration: PANEL_S, ease: "power2.out", delay, clearProps: "transform" },
     );
   }
   let swapping = false,
@@ -2410,41 +2408,20 @@ export function mountHall(
       if (first)
         tween.fromTo(
           panel,
-          {
-            autoAlpha: 0,
-            x: PHONE() ? 0 : 40,
-            y: PHONE() ? 40 : 0,
-            clipPath: "inset(0 0 100% 0 round 28px)",
-          },
-          {
-            autoAlpha: 1,
-            x: 0,
-            y: 0,
-            clipPath: "inset(0 0 0% 0 round 28px)",
-            duration: 0.9,
-            ease: "expo.out",
-          },
+          { x: PHONE() ? 0 : 24, y: PHONE() ? 24 : 0 },
+          { x: 0, y: 0, duration: PANEL_S, ease: "power2.out", clearProps: "transform" },
         );
-      reveal(panel, first ? 0.2 : 0);
+      else reveal(panel, 0);
       countUp(panel);
       placeImpact();
     };
-    if (first) swap();
-    else
-      tween.to(panel.children, {
-        autoAlpha: 0,
-        y: -10,
-        duration: 0.25,
-        stagger: 0.02,
-        ease: "power2.in",
-        onComplete: swap,
-      });
+    // the new content replaces the old at once: no fade-out of the words before it
+    swap();
   }
   function hidePanel() {
     tween.to(panel, {
-      autoAlpha: 0,
       y: 20,
-      duration: 0.5,
+      duration: PANEL_S,
       ease: "power2.in",
       onComplete: () => {
         panel.classList.remove("on");
@@ -2490,17 +2467,23 @@ export function mountHall(
      The flat SVG paints first and stays the mark on the light tier and wherever the emblem
      cannot be drawn; it is also what opens as the door, so entry hands back to it. ── */
   const markEl = $("#gate .mark");
-  const emblem =
-    mark && markEl && !LOW
-      ? createEmblem({ renderer, art: mark, environment: scene.environment, still: RM })
-      : null;
+  /* the 3D emblem is its own chunk (`./mark3d.js`), fetched only when a mark is given */
+  let emblem = null;
   const emblemAt = { x: 0, y: 0, on: false, drawn: -1 };
   function sizeEmblem() {
     if (!emblem) return;
     emblem.setSize(markEl.offsetWidth * (1 + emblem.pad * 2), renderer.getPixelRatio());
     if (emblemAt.on && RM) emblem.render(0);
   }
-  if (emblem) {
+  if (mark && markEl && !LOW)
+    import("./mark3d.js")
+      .then(({ createEmblem }) => {
+        if (disposed || S.stage !== "gate") return;
+        emblem = createEmblem({ renderer, art: mark, environment: scene.environment, still: RM });
+        attachEmblem();
+      })
+      .catch(() => {});
+  function attachEmblem() {
     emblem.canvas.className = "mark-3d";
     emblem.canvas.setAttribute("aria-hidden", "true");
     emblem.canvas.style.setProperty("--pad", String(emblem.pad));
@@ -2530,7 +2513,16 @@ export function mountHall(
   tween.to(doorGlow, { intensity: 40, duration: 2.4, ease: "sine.inOut", yoyo: true, repeat: -1 });
 
   /* ── Direction: authored camera paths, optional sound, film mode ── */
-  const sound = createSound();
+  /* sound is off until asked for: its synthesiser (`./sound.js`) is fetched on the first press */
+  let synth = null;
+  const sound = {
+    async toggle() {
+      synth ??= (await import("./sound.js")).createSound();
+      return disposed ? false : synth.toggle();
+    },
+    cue: (name) => synth?.cue(name),
+    dispose: () => synth?.dispose(),
+  };
   const focusBtn = $("#focusBtn");
   on(focusBtn, "click", () => {
     const v = root.classList.toggle("focus");
@@ -2593,26 +2585,11 @@ export function mountHall(
   const caption = (t) => {
     const c = $("#caption");
     if (!c) return;
-    if (!t) return tween.to(c, { autoAlpha: 0, duration: 0.5 });
-    tween.to(c, {
-      autoAlpha: 0,
-      duration: 0.25,
-      onComplete: () => {
-        c.textContent = t;
-        tween.fromTo(
-          c,
-          { autoAlpha: 0, y: 10, filter: "blur(6px)" },
-          {
-            autoAlpha: 1,
-            y: 0,
-            filter: "blur(0px)",
-            duration: 0.9,
-            ease: "expo.out",
-            clearProps: "filter",
-          },
-        );
-      },
-    });
+    // the film's caption: the words change at once and rise into place (transform only)
+    if (!t) return tween.set(c, { autoAlpha: 0 });
+    c.textContent = t;
+    tween.set(c, { autoAlpha: 1 });
+    tween.fromTo(c, { y: 10 }, { y: 0, duration: PANEL_S, ease: "power2.out" });
   };
   let filmRun = 0; // a stopped film never resumes: a later run cannot wake an earlier loop
   function stopFilm() {
@@ -3549,6 +3526,8 @@ export function mountHall(
   /** the country the visitor came from on the pages, when this hall shows and can enter it */
   function startCountry() {
     const co = start && byCode(start);
+    // the live hall lands only on a core country: any other code opens with nothing selected
+    if (co && focusCodes && !demo && !donor && !FOCUS.has(co.code)) return null;
     return co && shown(co) && (!demo || trialCo(co.code)) ? co : null;
   }
   /** arriving from a country's page lands on that country: once, and any touch cancels it */
@@ -3611,7 +3590,15 @@ export function mountHall(
       t = trialCo(),
       kid = trialKid(c),
       U = T.support;
-    if (!t.currencies.includes(S.currency)) S.currency = t.currencies[0];
+    /* the currency follows the payer's country (`usePayerCurrency`), never the child's: theirs
+       first with its local presets, the file's currency as an explicit choice (no conversion) */
+    const curs = hallPayCurrencies(t.currencies, payer?.() ?? null);
+    const cur = hallPanelCurrency(curs, S.curPinned);
+    const presets = hallPresets(cur, demo.amounts.presets);
+    if (cur !== S.currency) {
+      S.currency = cur;
+      if (!S.curPinned) S.amount = presets[Math.floor(presets.length / 2)];
+    }
     S.track = demo.track[S.kind];
     const money = () => demo.money(S.amount, S.currency);
     let body, cta;
@@ -3633,8 +3620,8 @@ export function mountHall(
     } else {
       body = `<div class="sect">${U.amount}</div>
     <div class="amount"><span class="num" id="amtOut">${money()}</span></div>
-    <div class="presets">${demo.amounts.presets.map((v) => `<button type="button" data-amt="${v}" aria-pressed="${v === S.amount}"><span class="num">${demo.money(v, S.currency)}</span></button>`).join("")}<input id="amt" type="number" inputmode="numeric" min="${demo.amounts.min}" max="${demo.amounts.max}" value="${S.amount}" aria-label="${U.other}"></div>
-    ${t.currencies.length > 1 ? `<div class="sect">${U.currency}</div><div class="presets" role="group" aria-label="${U.currency}">${t.currencies.map((cur) => `<button type="button" data-cur="${cur}" aria-pressed="${cur === S.currency}">${demo.currencyName(cur)}</button>`).join("")}</div>` : ""}`;
+    <div class="presets">${presets.map((v) => `<button type="button" data-amt="${v}" aria-pressed="${v === S.amount}"><span class="num">${demo.money(v, S.currency)}</span></button>`).join("")}<input id="amt" type="number" inputmode="numeric" min="${demo.amounts.min}" max="${demo.amounts.max}" value="${S.amount}" aria-label="${U.other}"></div>
+    ${curs.length > 1 ? `<div class="sect">${U.currency}</div><div class="presets" role="group" aria-label="${U.currency}">${curs.map((cur) => `<button type="button" data-cur="${cur}" aria-pressed="${cur === S.currency}">${demo.currencyName(cur)}</button>`).join("")}</div>` : ""}`;
       cta = `<button class="cta" type="button" id="pay">${U.confirm(money())}</button>`;
     }
     showPanel(
@@ -3664,7 +3651,7 @@ export function mountHall(
       );
       panel.querySelectorAll("[data-cur]").forEach((b) =>
         b.addEventListener("click", () => {
-          S.currency = b.dataset.cur;
+          S.curPinned = b.dataset.cur;
           trialSupport();
         }),
       );
@@ -3674,6 +3661,7 @@ export function mountHall(
       const amt = $("#amt");
       // the amount is typed freely and recorded as typed: no unit price, no conversion
       const setAmount = (v) => {
+        S.curPinned = S.currency; // a typed amount pins its currency, as on the sheet
         S.amount = Math.min(demo.amounts.max, Math.max(demo.amounts.min, Math.floor(v) || 1));
         $("#amtOut").textContent = money();
         $("#pay").textContent = U.confirm(money());
@@ -5115,6 +5103,20 @@ export function mountHall(
     GATE_EVERY = 1;
   let gateShut = true,
     gateDrawn = -1;
+  /* a still hall is not redrawn every frame either: while a form is open in the panel (the
+     support sheet) and the visitor has not touched anything for a moment, or after a long idle
+     anywhere, nothing drifts (the motes, the rings, the light rays hold): the held picture is
+     drawn once and not again. Any touch, key, pointer move or resize wakes it at once. */
+  const FORM_QUIET = 2,
+    IDLE_QUIET = 20;
+  const formOpen = () =>
+    panel.classList.contains("on") && !!panel.querySelector("form, input, select, textarea");
+  let woke = 0;
+  let anim = 0; // the scene's own clock: it stands still while the hall is still
+  let held = false; // the still picture has been drawn
+  for (const type of ["pointerdown", "pointermove", "keydown", "input", "wheel", "touchstart"])
+    on(root, type, () => (idle = 0), { passive: true });
+  on(window, "resize", () => (idle = 0));
   on(window, "resize", resize);
   resize();
   // THREE.Clock is deprecated from r183 (it warns on construction); Timer keeps the same delta and elapsed
@@ -5218,18 +5220,22 @@ export function mountHall(
     const dt = Math.min(window.__DTCAP || 0.05, clock.getDelta()),
       real = clock.getElapsed(),
       // the settled backdrop behind the gate holds one moment: nothing in it drifts or jumps
-      backdrop = gateShut && S.stage === "gate" && real > GATE_SETTLE,
-      time = backdrop ? GATE_SETTLE : real;
+      backdrop = gateShut && S.stage === "gate" && real > GATE_SETTLE;
     if (!window.__HALL_TEST) adapt(dt);
+    // stillness counts on the wall clock (a slow device's capped frame steps would stretch it)
+    if (idle === 0) woke = real;
     idle += dt;
+    const form = formOpen();
     if (
       controls.enabled &&
       !RM &&
+      !form &&
       idle > 4 &&
+      idle < IDLE_QUIET &&
       ["country", "support", "impact", "big"].includes(S.stage)
     )
       controls.rotate(dt * 0.05, 0, true);
-    controls.update(dt);
+    const moving = controls.update(dt);
     if (curAt.on && cur) {
       const k = RM ? 1 : 1 - Math.exp(-dt * 9);
       curAt.x += (curAt.tx - curAt.x) * k;
@@ -5242,7 +5248,23 @@ export function mountHall(
       view.y += (view.ty - view.y) * k;
       camera.setViewOffset(innerWidth, innerHeight, view.x, view.y, innerWidth, innerHeight);
     }
-    dustMat.uniforms.uTime.value = time;
+    const quiet =
+      !backdrop &&
+      !moving &&
+      !FILM &&
+      !window.__HALL_TEST &&
+      Math.abs(view.x - view.tx) + Math.abs(view.y - view.ty) <= 0.5 &&
+      real - woke > (form ? FORM_QUIET : IDLE_QUIET);
+    if (!quiet) anim += dt;
+    const time = backdrop ? GATE_SETTLE : anim;
+    if (!quiet) held = false;
+    else if (held) {
+      if (meter) tickMeter();
+      raf = requestAnimationFrame(frame);
+      return;
+    }
+    // the motes hold still under reduced motion
+    dustMat.uniforms.uTime.value = RM ? 0 : time;
     arch.update(time);
     rays.material.uniforms.uTime.value = time;
     screens.forEach((s) => {
@@ -5375,6 +5397,7 @@ export function mountHall(
     }
     if (!backdrop || gateDrawn < 0 || real - gateDrawn >= GATE_EVERY) {
       gateDrawn = real;
+      held = quiet;
       if (counted) renderer.info.reset();
       composer.render(dt);
       if (counted) {

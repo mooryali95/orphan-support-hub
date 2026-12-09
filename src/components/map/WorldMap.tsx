@@ -2085,7 +2085,7 @@ export function WorldMap({
               {/* الخريطة والقاعة منظرٌ واحد: الدولة نفسها في قاعة الأثر ثلاثية الأبعاد. */}
               {!bare && (
                 <a
-                  href={`/hall?c=${country.c}`}
+                  href={demo ? `/hall?try=1&c=${country.c}` : `/hall?live=1&c=${country.c}`}
                   data-to-hall
                   className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline"
                 >

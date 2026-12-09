@@ -96,7 +96,7 @@ describe("التسخين نفسه", () => {
 
     forgetWebGL2();
     browser("ok");
-    warmHall({});
+    warmHall({ try: 1 });
     await vi.waitFor(() => expect(scene).toHaveBeenCalledTimes(1));
     await vi.waitFor(() => expect(trial).toHaveBeenCalledTimes(1));
     vi.doUnmock("@/components/hall/hall-scene.js");

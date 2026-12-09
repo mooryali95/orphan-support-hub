@@ -48,6 +48,10 @@ async function audit(page, where, failures, warnings) {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   if (overflow > 1) failures.push(`${where}: horizontal page scroll of ${overflow}px`);
+  // axe reads targets where they sit now: after a scroll to the bottom, footer links pass under the
+  // sticky header and read as obscured (target-size), which depends on the scroll offset, not the
+  // page. Measure from the top like the other walks.
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.addScriptTag({ content: axeSrc });
   const v = await page.evaluate(async () =>
     (

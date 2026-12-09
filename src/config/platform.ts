@@ -37,4 +37,4 @@ export const showTrialLink = (
 ) => trial && !isTrial(mode, trial) && keep;
 
 /** رابط القاعة العامّ: قاعة التجربة ما دامت التجربة، وإلا القاعة الحيّة */
-export const hallEntryHref = (trial = TRIAL_ENABLED) => (trial ? "/hall?try=1" : "/hall");
+export const hallEntryHref = (trial = TRIAL_ENABLED) => (trial ? "/hall?try=1" : "/hall?live=1");

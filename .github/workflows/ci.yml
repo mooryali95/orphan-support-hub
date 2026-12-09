@@ -258,6 +258,7 @@ jobs:
           node scripts/serve-worker.mjs > serve.log 2>&1 &
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4173/vision && break; sleep 1; done
           node scripts/e2e-vision.mjs || { tail -40 serve.log; exit 1; }
+          node scripts/e2e-hall-real.mjs || { tail -40 serve.log; exit 1; }
 
       # ميزانية ٣٨٨KB لكلّ الصفحات. بوّابةٌ للصفحات المعلَّمة [gate] (GATED في
       # scripts/page-budget.mjs: /، /support، /ask، /organizations وصفحات التجربة تحت الحدّ)،

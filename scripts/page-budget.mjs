@@ -15,8 +15,9 @@ import { settle, startWatchdog, withTimeouts } from "./e2e-guard.mjs";
 startWatchdog("page-budget", 20);
 
 const BUDGET_KB = 388;
-// استثناءاتٌ قائمة في e2e-vision: القاعة تحمّل three.js كسولاً.
-const PAGE_BUDGET_KB = { "/hall": 600, "/vision/hall": 600 };
+// استثناءٌ قائم في e2e-vision للرابط القديم. أمّا /hall فبوّابةٌ بالميزانية العامّة: صفحتها الأولى
+// ملصقٌ ثابت، وthree.js والمشهد لا يُحمَّلان إلّا عند نيّة الدخول.
+const PAGE_BUDGET_KB = { "/vision/hall": 600 };
 // بوّابة (PERF-ALL، السبرنت 8): الصفحات العامّة الأربع، وصفحات التجربة التي نزلت تحت الحدّ.
 // صفحات التجربة كلّها نزلت تحت الحدّ (الإدارة والدولة والرحلة آخرها)؛ أيّ صفحةٍ جديدة تُضاف هنا
 // (docs/product/quality-backlog.ar.md).
@@ -25,6 +26,7 @@ export const GATED = new Set([
   "/support",
   "/ask",
   "/organizations",
+  "/hall",
   "/try",
   "/try/account",
   "/try/admin",

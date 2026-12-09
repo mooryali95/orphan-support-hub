@@ -9,6 +9,7 @@ import { brandFor } from "@/config/brand";
 import { KahataynMark } from "@/components/brand/KahataynMark";
 import { GIVING_TRACKS, givingCopy } from "@/config/giving-tracks";
 import { HallPoster } from "@/components/hall/HallPoster";
+import { usePayerCurrency } from "@/components/sponsorship/PayCurrency";
 import { NETWORK, NETWORK_SITES } from "@/data/vision-network";
 import { geoQuery } from "@/lib/geo";
 import { hallEntryOf, onPop, onStage, type HallStep } from "@/lib/hall/history";
@@ -19,7 +20,7 @@ import { onFirstIntent } from "@/lib/hall/intent";
 import { loadHallScene, loadHallTrial } from "@/lib/hall/preload";
 import { hasWebGL2 } from "@/lib/hall/webgl";
 import { hallLanguage, hallLiveRows, hallSource } from "@/lib/hall/source";
-import { enterDemo, useDemo } from "@/lib/demo-mode";
+import { useDemo } from "@/lib/demo-mode";
 import { officeRegisterQuery, withRegister } from "@/lib/office-presence";
 import { formatCount } from "@/lib/format";
 import { copyOf, defineCopy, dirOf, useLocale } from "@/lib/locale";
@@ -142,6 +143,11 @@ const CRITICAL_CSS =
 
 function HallPage() {
   const ref = useRef<HTMLDivElement>(null);
+  /* the support panel's currency follows the payer's country, as every sheet does: read at
+     render time by the scene, so a late answer never remounts the hall */
+  const payer = usePayerCurrency();
+  const payerRef = useRef<string | null>(null);
+  payerRef.current = payer.currency;
   const search = Route.useSearch();
   const appLocale = useLocale();
   const queryClient = useQueryClient();
@@ -151,10 +157,7 @@ function HallPage() {
   const demo = useDemo();
   const source = hallSource(search, { demo });
   const trying = source.mode === "trial";
-  // قاعة التجربة جزءٌ من الوضع التجريبي: من خرج منها إلى صفحةٍ أخرى يرى شريطه ومخرجه.
-  useEffect(() => {
-    if (trying) enterDemo();
-  }, [trying]);
+  // القاعة لا تُدخل الجلسة في وضع التجربة أبداً: وحدها صفحات /try تفعل ذلك.
   // القاعة وضعٌ غامر بملء الشاشة، ولوحاتها تحمل شارة العيّنة: شريط التجربة يختفي ما دامت مفتوحة.
   useEffect(() => {
     document.documentElement.classList.add("hall-open");
@@ -268,6 +271,7 @@ function HallPage() {
               if (stack.length) router.history.back();
             },
             brand: brand.name,
+            payer: () => payerRef.current,
             i18n: hallLocale(locale),
             text: liveHall ? liveHall.hallLive(locale) : null,
             /* the gate's emblem in 3D, built from the platform mark's own approved paths
@@ -331,9 +335,16 @@ function HallPage() {
           setState("ready");
         })
         .catch(() => setState("unsupported"));
-    const stopIntent = onFirstIntent(window, () => {
-      if (!cancelled) void start();
-    });
+    // the scene is fetched when the gate is about to be used: a press, a key, or a pointer or
+    // focus on the gate's buttons and the header's chips (`@/lib/hall/intent`)
+    const stopIntent = onFirstIntent(
+      window,
+      () => {
+        if (!cancelled) void start();
+      },
+      (e) =>
+        e.target instanceof Element && !!e.target.closest(".gate-actions, #hud button, #hud a"),
+    );
     return () => {
       cancelled = true;
       stopIntent();
