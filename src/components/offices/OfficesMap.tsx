@@ -110,7 +110,7 @@ export function OfficesMap() {
       <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
         {c.lead}{" "}
         <a
-          href="/hall"
+          href="/hall?live=1"
           data-to-hall
           className="inline-flex min-h-6 items-center font-bold text-primary underline-offset-4 hover:underline"
         >

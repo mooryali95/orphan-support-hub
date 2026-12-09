@@ -3549,6 +3549,8 @@ export function mountHall(
   /** the country the visitor came from on the pages, when this hall shows and can enter it */
   function startCountry() {
     const co = start && byCode(start);
+    // the live hall lands only on a core country: any other code opens with nothing selected
+    if (co && focusCodes && !demo && !donor && !FOCUS.has(co.code)) return null;
     return co && shown(co) && (!demo || trialCo(co.code)) ? co : null;
   }
   /** arriving from a country's page lands on that country: once, and any touch cancels it */

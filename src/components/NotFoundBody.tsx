@@ -39,7 +39,7 @@ export default function NotFoundBody() {
         <Link to="/" className={PRIMARY}>
           {c.home}
         </Link>
-        <Link to="/hall" className={SECONDARY}>
+        <Link to="/hall" search={{ live: 1 }} className={SECONDARY}>
           {c.hall}
         </Link>
         {TRIAL_ENABLED ? (

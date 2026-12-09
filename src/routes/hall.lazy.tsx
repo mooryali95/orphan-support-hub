@@ -19,7 +19,7 @@ import { onFirstIntent } from "@/lib/hall/intent";
 import { loadHallScene, loadHallTrial } from "@/lib/hall/preload";
 import { hasWebGL2 } from "@/lib/hall/webgl";
 import { hallLanguage, hallLiveRows, hallSource } from "@/lib/hall/source";
-import { enterDemo, useDemo } from "@/lib/demo-mode";
+import { useDemo } from "@/lib/demo-mode";
 import { officeRegisterQuery, withRegister } from "@/lib/office-presence";
 import { formatCount } from "@/lib/format";
 import { copyOf, defineCopy, dirOf, useLocale } from "@/lib/locale";
@@ -151,10 +151,7 @@ function HallPage() {
   const demo = useDemo();
   const source = hallSource(search, { demo });
   const trying = source.mode === "trial";
-  // قاعة التجربة جزءٌ من الوضع التجريبي: من خرج منها إلى صفحةٍ أخرى يرى شريطه ومخرجه.
-  useEffect(() => {
-    if (trying) enterDemo();
-  }, [trying]);
+  // القاعة لا تُدخل الجلسة في وضع التجربة أبداً: وحدها صفحات /try تفعل ذلك.
   // القاعة وضعٌ غامر بملء الشاشة، ولوحاتها تحمل شارة العيّنة: شريط التجربة يختفي ما دامت مفتوحة.
   useEffect(() => {
     document.documentElement.classList.add("hall-open");
