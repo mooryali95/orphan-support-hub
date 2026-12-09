@@ -1,8 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
+import { cachedPublic } from "@/lib/public-cache";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
-export const listPublicOrganizations = createServerFn({ method: "GET" }).handler(async () => {
+// Share only overlapping anonymous reads; retain no result and preserve immediate updates.
+export const listPublicOrganizations = createServerFn({ method: "GET" }).handler(() =>
+  cachedPublic("public-organizations", 0, loadPublicOrganizations, () => false),
+);
+
+async function loadPublicOrganizations() {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
   const supabase = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -26,7 +32,7 @@ export const listPublicOrganizations = createServerFn({ method: "GET" }).handler
 
   if (error) return { organizations: [], error: error.message };
   return { organizations: data ?? [], error: null as string | null };
-});
+}
 
 export const OFFICE_CATEGORIES = [
   "multi_program",
@@ -53,7 +59,11 @@ export type PublicOffice = {
 };
 
 /** سجلّ مكاتب الندوة على الخريطة — من القاعدة، فيُعدَّل ويُضاف ويُوقف من الإدارة. */
-export const listOfficesMap = createServerFn({ method: "GET" }).handler(async () => {
+export const listOfficesMap = createServerFn({ method: "GET" }).handler(() =>
+  cachedPublic("public-offices-map", 0, loadOfficesMap, () => false),
+);
+
+async function loadOfficesMap() {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
   const supabase = createClient(process.env["SUPABASE_URL"]!, key, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -75,4 +85,4 @@ export const listOfficesMap = createServerFn({ method: "GET" }).handler(async ()
   ).rpc("public_offices_map");
   if (error) return { offices: [] as PublicOffice[], error: error.message };
   return { offices: (data ?? []) as PublicOffice[], error: null as string | null };
-});
+}
