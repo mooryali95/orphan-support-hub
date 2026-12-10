@@ -3,7 +3,8 @@
  * مجمّعة بالدولة، ومساحة الدولة عدد أطفالها المنتظرين. حسابٌ خالص بلا متصفّح ولا خادم، فيُختبر
  * وحده (`try-board.test.ts`). لا اسم ولا صورة ولا مدينة: المعرّف والحالة ومدّة الانتظار فقط.
  */
-import type { TryChild } from "@/lib/try-demo";
+import { continentOf } from "@/lib/countries";
+import { gapOf, type TryChild } from "@/lib/try-demo";
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Weighted = { id: string; value: number };
@@ -82,72 +83,102 @@ export type BoardTile = {
   id: string;
   state: BoardState;
   waitingDays: number;
+  /** what remains of the child's monthly need, in the trial currency: the tile's area */
+  value: number;
   mark?: BoardMark;
 };
 
-export type BoardGroup = {
-  /** country code, or `other` for the merged small countries */
+export type BoardCountry = {
   id: string;
-  codes: string[];
   tiles: BoardTile[];
+  value: number;
   waiting: number;
   partial: number;
 };
 
-/** أقلّ من هذا العدد من الأطفال المنتظرين تُضمّ الدولة إلى «أخرى». */
-export const BOARD_MIN_GROUP = 5;
-export const OTHER = "other";
+export type BoardRegionId = "mena" | "africa" | "asia" | "europe" | "americas" | "oceania";
+
+export type BoardRegion = {
+  id: BoardRegionId;
+  countries: BoardCountry[];
+  value: number;
+  children: number;
+};
+
+/** الشرق الأوسط وشمال أفريقيا: يُفصل عن قارّتيه كما تعرضه الندوة. */
+const MENA = new Set("DZ BH EG IQ JO KW LB LY MA MR OM PS QA SA SD SY TN AE YE IR".split(" "));
+
+/** إقليم اللوحة لرمز الدولة؛ ما لا قارّة له يُضمّ إلى آسيا فلا يضيع طفل. */
+export function boardRegionOf(code: string): BoardRegionId {
+  const co = code.toUpperCase();
+  if (MENA.has(co)) return "mena";
+  switch (continentOf(co)) {
+    case "AF":
+      return "africa";
+    case "EU":
+      return "europe";
+    case "NA":
+    case "SA":
+      return "americas";
+    case "OC":
+      return "oceania";
+    default:
+      return "asia";
+  }
+}
 
 type BoardChild = Pick<TryChild, "id" | "co" | "need" | "funded" | "waitingDays">;
 
 /** من ينتظر: لم تكتمل حاجته الشهرية. */
-export const isWaiting = (c: BoardChild) => c.funded < c.need;
+export const isWaiting = (c: BoardChild) => gapOf(c) > 0;
 
-/** يبني مجموعات اللوحة: منتظرون فقط، مكرّرٌ بالمعرّف يُحذف، وصغار الدول في «أخرى». */
-export function buildBoard(children: readonly BoardChild[]): BoardGroup[] {
+const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/**
+ * يبني شجرة اللوحة: إقليم ← دولة ← طفل. مساحة المربّع ما بقي من حاجة الطفل (عملة التجربة
+ * الواحدة، بلا تحويل)، ومساحة الدولة والإقليم مجموع مربّعاتها. منتظرون فقط، والمكرّر يُحذف.
+ */
+export function buildBoard(children: readonly BoardChild[]): BoardRegion[] {
   const seen = new Set<string>();
   const byCo = new Map<string, BoardChild[]>();
   for (const c of children) {
     if (seen.has(c.id) || !isWaiting(c)) continue;
     seen.add(c.id);
-    const list = byCo.get(c.co) ?? [];
-    list.push(c);
-    byCo.set(c.co, list);
+    byCo.set(c.co, [...(byCo.get(c.co) ?? []), c]);
   }
-  const groups: { id: string; codes: string[]; kids: BoardChild[] }[] = [];
-  const other: { id: string; codes: string[]; kids: BoardChild[] } = {
-    id: OTHER,
-    codes: [],
-    kids: [],
-  };
-  for (const [co, kids] of [...byCo].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
-    if (kids.length < BOARD_MIN_GROUP) {
-      other.codes.push(co);
-      other.kids.push(...kids);
-    } else groups.push({ id: co, codes: [co], kids });
-  }
-  // الأكثر انتظاراً أوّلاً، و«أخرى» آخراً
-  groups.sort((a, b) => b.kids.length - a.kids.length || (a.id < b.id ? -1 : 1));
-  if (other.kids.length) groups.push(other);
-  return groups.map((g) => {
-    const kids = [...g.kids].sort(
-      (a, b) => b.waitingDays - a.waitingDays || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-    );
+  const regions = new Map<BoardRegionId, BoardCountry[]>();
+  for (const [co, list] of byCo) {
+    const kids = [...list].sort((a, b) => b.waitingDays - a.waitingDays || byId(a, b));
     const longest = kids[0]?.id;
     const newest = kids.length > 1 ? kids.at(-1)?.id : undefined;
     const tiles: BoardTile[] = kids.map((c) => ({
       id: c.id,
       state: c.funded > 0 ? "partial" : "waiting",
       waitingDays: c.waitingDays,
+      value: gapOf(c),
       ...(c.id === longest ? { mark: "longest" as const } : {}),
       ...(c.id === newest ? { mark: "newest" as const } : {}),
     }));
-    return {
-      id: g.id,
-      codes: g.codes,
+    const country: BoardCountry = {
+      id: co,
       tiles,
+      value: tiles.reduce((s, t) => s + t.value, 0),
       waiting: tiles.filter((t) => t.state === "waiting").length,
       partial: tiles.filter((t) => t.state === "partial").length,
     };
-  });
+    const r = boardRegionOf(co);
+    regions.set(r, [...(regions.get(r) ?? []), country]);
+  }
+  return [...regions]
+    .map(([id, countries]) => ({
+      id,
+      countries: countries.sort((a, b) => b.value - a.value || byId(a, b)),
+      value: countries.reduce((s, c) => s + c.value, 0),
+      children: countries.reduce((s, c) => s + c.tiles.length, 0),
+    }))
+    .sort((a, b) => b.value - a.value || byId(a, b));
 }
+
+/** هل يتّسع المستطيل لاسمٍ كامل بخطّ text-caption (نحو 8px للحرف)؟ لا قصّ بنقاط أبداً. */
+export const fitsLabel = (name: string, r: Pick<Rect, "w" | "h">, minH = 40) =>
+  r.w >= name.length * 8 + 16 && r.h >= minH;

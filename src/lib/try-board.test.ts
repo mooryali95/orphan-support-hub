@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BOARD_MIN_GROUP, buildBoard, OTHER, squarify } from "@/lib/try-board";
+import { boardRegionOf, buildBoard, fitsLabel, squarify } from "@/lib/try-board";
 
 const box = { x: 0, y: 0, w: 600, h: 400 };
 const area = (r: { w: number; h: number }) => r.w * r.h;
@@ -63,24 +63,39 @@ describe("buildBoard", () => {
     waitingDays,
   });
 
-  it("keeps only waiting children and merges small countries into other", () => {
-    const big = Array.from({ length: BOARD_MIN_GROUP }, (_, i) =>
-      kid(`a${i}`, "SN", i % 2 ? 30 : 0, 10 + i),
-    );
-    const groups = buildBoard([
-      ...big,
+  it("groups waiting children by region then country, sized by remaining need", () => {
+    const regions = buildBoard([
+      kid("s1", "SN", 0, 10),
+      kid("s2", "SN", 40, 30),
+      kid("s3", "SN", 90, 20),
       kid("full", "SN", 100, 400),
-      kid("x1", "AL", 0, 5),
-      kid("x2", "EG", 20, 50),
-      kid("a0", "SN", 0, 10),
+      kid("e1", "EG", 20, 50),
+      kid("a1", "AL", 0, 5),
+      kid("s1", "SN", 0, 10),
     ]);
-    expect(groups.map((g) => g.id)).toEqual(["SN", OTHER]);
-    const sn = groups[0]!;
-    expect(sn.tiles).toHaveLength(BOARD_MIN_GROUP);
-    expect(sn.waiting + sn.partial).toBe(BOARD_MIN_GROUP);
-    expect(sn.tiles[0]).toMatchObject({ id: "a4", mark: "longest" });
-    expect(sn.tiles.at(-1)).toMatchObject({ id: "a0", mark: "newest" });
-    expect(groups[1]?.codes).toEqual(["AL", "EG"]);
+    expect(regions.map((r) => r.id)).toEqual(["africa", "europe", "mena"]);
+    const sn = regions[0]!.countries[0]!;
+    expect(sn.value).toBe(100 + 60 + 10);
+    expect(sn.tiles.map((t) => [t.id, t.mark])).toEqual([
+      ["s2", "longest"],
+      ["s3", undefined],
+      ["s1", "newest"],
+    ]);
+    expect(sn.partial).toBe(2);
+    expect(regions[2]!.value).toBe(80);
+    expect(regions[0]!.children).toBe(3);
+  });
+
+  it("maps codes to regions", () => {
+    expect(boardRegionOf("eg")).toBe("mena");
+    expect(boardRegionOf("BR")).toBe("americas");
+    expect(boardRegionOf("PK")).toBe("asia");
+  });
+
+  it("fits a label only when the full name fits", () => {
+    expect(fitsLabel("Senegal", { w: 80, h: 50 })).toBe(true);
+    expect(fitsLabel("Antigua and Barbuda", { w: 80, h: 50 })).toBe(false);
+    expect(fitsLabel("Senegal", { w: 200, h: 20 })).toBe(false);
   });
 
   it("handles empty input", () => {
