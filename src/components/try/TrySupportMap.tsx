@@ -28,6 +28,7 @@ const COPY = defineCopy("components/try/TrySupportMap", {
     mapText:
       "كلّ دولةٍ على الخريطة تُدخَل وتُدعَم في التجربة: في كلٍّ منها منطقتان ومجموعةٌ وطفل، كلّها نموذجية.",
     toImpact: "انتقل إلى «أثري»",
+    whoWaits: (co: string) => `من ينتظر هنا؟ ${co} على لوحة الانتظار`,
   },
   en: {
     eyebrow: "Try the platform",
@@ -39,6 +40,7 @@ const COPY = defineCopy("components/try/TrySupportMap", {
     mapText:
       "Every country on the map can be entered and supported in the trial: each has two regions, a group and a child, all fictional.",
     toImpact: "Go to “My impact”",
+    whoWaits: (co: string) => `Who is waiting here? ${co} on the waiting board`,
   },
 });
 
@@ -113,6 +115,23 @@ export function TrySupportMap({
 
       {/* منظران لمكانٍ واحد: الدولة المختارة ونوع العطاء ينتقلان إلى القاعة، ومنها يعود إلى هنا */}
       <MapHallSwitch className="mt-6" country={selection.country} kind={kind} trial />
+      {/* the same place on the waiting board, at the country's level (`waiting-board.ar.md` 4.2) */}
+      {selection.country && (
+        <Link
+          to="/try/board"
+          search={{
+            c: selection.country,
+            ...(selection.region ? { r: selection.region } : {}),
+            ...(kind ? { kind } : {}),
+            z: 2,
+          }}
+          data-map-to-board={selection.country}
+          className="mt-2 inline-flex min-h-11 items-center gap-2 text-small font-bold text-primary underline-offset-4 hover:underline"
+        >
+          {c.whoWaits(countryName(selection.country, locale))}
+          <ArrowLeft className="size-4 ltr:-scale-x-100" aria-hidden="true" />
+        </Link>
+      )}
       <div className="-mx-4 mt-3 overflow-hidden border-y border-border sm:mx-0 sm:rounded-3xl sm:border">
         <WorldMap
           stats={stats}

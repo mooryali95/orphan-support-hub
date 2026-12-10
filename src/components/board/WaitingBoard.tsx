@@ -2,9 +2,12 @@ import { GraduationCap, HeartHandshake, Package, type LucideIcon } from "lucide-
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { BOARD_COPY } from "@/components/board/board.copy";
+import { BOARD_LINKS_COPY } from "@/components/board/board-links.copy";
+import { BoardSentence } from "@/components/board/BoardSentence";
 import { GIVING_TRACKS, type GivingTrack } from "@/config/giving-tracks";
 import { LENS_APPLIES, LENS_STEPS, RAMP_FROM, RAMP_TO, type Lens } from "@/lib/board/lenses";
-import { UNIT_OF, type BoardData, type BoardTile } from "@/lib/board/model";
+import type { BoardSearch } from "@/lib/board/link-state";
+import { coveredBy, UNIT_OF, type BoardData, type BoardTile } from "@/lib/board/model";
 import { countryName } from "@/lib/countries";
 import { demoOnly } from "@/lib/data-port";
 import { useCopy, useLocale } from "@/lib/locale";
@@ -83,17 +86,57 @@ function Swatch({
 export function WaitingBoard({
   sample,
   tileHref,
+  search = {},
+  onSearch,
+  hallHref,
+  mapHref,
 }: {
   /** the trial's «عيّنة» chip beside the title and each figure */
   sample?: ReactNode;
   tileHref: (tile: BoardTile) => string;
+  /** the shared state in the link (`link-state`): place, kind, lens, level, open tile */
+  search?: BoardSearch;
+  onSearch?: (next: BoardSearch) => void;
+  /** the hall and the map on the chosen country, each naming its own mode */
+  hallHref?: (s: BoardSearch) => string;
+  mapHref?: (s: BoardSearch) => string;
 }) {
   const t = useCopy(BOARD_COPY);
+  const l$ = useCopy(BOARD_LINKS_COPY);
   const locale = useLocale();
   const [data, setData] = useState<BoardData | null>(null);
   const [failed, setFailed] = useState(false);
-  const [choice, setChoice] = useState<Choice>("all");
-  const [lens, setLens] = useState<Lens>("kind");
+  // kind and lens live in the link when the page keeps one, else here
+  const [ownChoice, setOwnChoice] = useState<Choice>(search.kind ?? "all");
+  const [ownLens, setOwnLens] = useState<Lens>(search.lens ?? "kind");
+  const choice: Choice = onSearch ? (search.kind ?? "all") : ownChoice;
+  const lens: Lens = onSearch ? (search.lens ?? "kind") : ownLens;
+  const setChoice = (k: Choice) => {
+    setOwnChoice(k);
+    const { kind: _k, sel: _s, ...rest } = search;
+    onSearch?.({ ...rest, ...(k === "all" ? {} : { kind: k }) });
+  };
+  const setLens = (l: Lens) => {
+    setOwnLens(l);
+    const { lens: _l, ...rest } = search;
+    onSearch?.({ ...rest, ...(l === "kind" ? {} : { lens: l }) });
+  };
+  const onView = useCallback(
+    (v: { c?: string; z?: 0 | 1 | 2 | 3; sel?: string }) => {
+      if (!onSearch) return;
+      const { c: _c, r, z: _z, sel: _s, ...rest } = search;
+      onSearch({ ...rest, ...v, ...(v.c && v.c === search.c && r ? { r } : {}) });
+    },
+    [onSearch, search],
+  );
+  const [pledge, setPledge] = useState<{ amount: number | null; currency: string | null }>({
+    amount: null,
+    currency: null,
+  });
+  const onAmount = useCallback(
+    (amount: number | null, currency: string | null) => setPledge({ amount, currency }),
+    [],
+  );
   const [box, setBox] = useState({ phone: false, vh: 800 });
   const n = (v: number) => v.toLocaleString(locale, { numberingSystem: "latn" });
 
@@ -117,6 +160,18 @@ export function WaitingBoard({
   const model = data?.model;
   const shown = useMemo(() => (choice === "all" ? GIVING_TRACKS : [choice]), [choice]);
   const doors = useMemo(() => (model ? shown.map((k) => model.kinds[k]) : []), [model, shown]);
+  const cover = useMemo(
+    () => coveredBy(doors, pledge.amount, pledge.currency),
+    [doors, pledge.amount, pledge.currency],
+  );
+  const focus = useMemo(
+    () => ({
+      ...(search.c ? { c: search.c } : {}),
+      ...(search.z !== undefined ? { z: search.z } : {}),
+      ...(search.sel ? { sel: search.sel } : {}),
+    }),
+    [search.c, search.z, search.sel],
+  );
   const what = (kind: GivingTrack, count: number) => t.unit[UNIT_OF[kind]](n(count));
   const regionName = (id: keyof typeof t.regions) => t.regions[id];
   const coName = (co: string) => countryName(co, locale);
@@ -203,6 +258,57 @@ export function WaitingBoard({
           </button>
         );
       })}
+    </div>
+  );
+
+  // the personal sentence: what the amount covers, in its own currency only, said plainly
+  const sentenceNote =
+    pledge.amount === null
+      ? null
+      : !pledge.currency
+        ? l$.noPayer
+        : cover.currencies.size > 0 && !cover.currencies.has(pledge.currency)
+          ? l$.noCurrency(pledge.currency, [...cover.currencies].join("، "))
+          : cover.ids.size > 0
+            ? l$.framed(n(cover.ids.size))
+            : cover.currencies.size > 0
+              ? l$.framedNone
+              : null;
+  const sentence = (
+    <div className="space-y-2">
+      <BoardSentence kind={choice} kinds={t.kinds} onKind={setChoice} onAmount={onAmount} />
+      <p aria-live="polite" className="min-h-6 text-small text-muted-foreground" data-board-framed>
+        {sentenceNote}
+      </p>
+    </div>
+  );
+
+  // the country the link or the reader chose: its hall and its map, each naming its mode
+  const place = search.c ? coName(search.c) : null;
+  const placeBar = place && (hallHref || mapHref) && (
+    <div
+      data-board-place={search.c}
+      className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-border bg-card px-4 py-2"
+    >
+      <p className="text-body font-bold">{l$.countryOf(place)}</p>
+      {hallHref && (
+        <a
+          href={hallHref(search)}
+          data-board-to-hall
+          className="inline-flex min-h-11 items-center text-small font-bold text-primary underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+        >
+          {l$.toHall(place)}
+        </a>
+      )}
+      {mapHref && (
+        <a
+          href={mapHref(search)}
+          data-board-to-map
+          className="inline-flex min-h-11 items-center text-small font-bold text-primary underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+        >
+          {l$.toMap(place)}
+        </a>
+      )}
     </div>
   );
 
@@ -310,8 +416,10 @@ export function WaitingBoard({
   return (
     <div data-board className="space-y-5">
       {hero}
+      {sentence}
       {kindSwitch}
       {legend}
+      {placeBar}
       <div className="w-full min-w-0">
         {failed ? (
           <div className="rounded-2xl border border-border p-6 text-small">
@@ -338,6 +446,9 @@ export function WaitingBoard({
               names={data.names}
               sessions={data.groupSessions ?? 6}
               tileHref={tileHref}
+              framed={cover.ids}
+              focus={focus}
+              onView={onView}
             />
           </Suspense>
         )}

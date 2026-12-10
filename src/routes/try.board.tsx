@@ -1,8 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 
 import { TryWaitingBoard } from "@/components/try/board/TryWaitingBoard";
 import { pageTitle } from "@/config/brand";
+import { parseBoardSearch, type BoardSearch } from "@/lib/board/link-state";
 import { copyOf, defineCopy, useCopy } from "@/lib/locale";
 
 /** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
@@ -17,6 +18,9 @@ const COPY = defineCopy("routes/try.board", {
 });
 
 export const Route = createFileRoute("/try/board")({
+  // the shared state in the link (`docs/design/waiting-board.ar.md` 4.1); `sel` in the trial only
+  validateSearch: (raw: Record<string, unknown>): BoardSearch =>
+    parseBoardSearch(raw, { sel: true }),
   head: ({ match }) => {
     const l = match.context.locale ?? "ar";
     return {
@@ -31,6 +35,8 @@ export const Route = createFileRoute("/try/board")({
 
 function TryBoard() {
   const c = useCopy(COPY);
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/try/board" });
   return (
     <div className="min-w-0">
       <Link
@@ -41,7 +47,10 @@ function TryBoard() {
         {c.back}
       </Link>
       <h1 className="mt-4 mb-5 text-h1 font-bold">{c.title}</h1>
-      <TryWaitingBoard />
+      <TryWaitingBoard
+        search={search}
+        onSearch={(next) => void navigate({ search: next, replace: true, resetScroll: false })}
+      />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7825,
+ "count": 7846,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -19723,6 +19723,144 @@
    "hash": "0825bb9028ca",
    "file": "src/components/auth/GivingOnceLine.tsx"
   },
+  "components/board/BoardSentence.amountLabel": {
+   "en": "Monthly amount",
+   "ar": "المبلغ الشهري",
+   "kind": "text",
+   "hash": "f5510e98a9d5",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.anywhere": {
+   "en": "another country",
+   "ar": "بلدٍ آخر",
+   "kind": "text",
+   "hash": "95745798a14e",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.canGive": {
+   "en": "and I can give",
+   "ar": "وأستطيع",
+   "kind": "text",
+   "hash": "216c586e818e",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.change": {
+   "en": "Change",
+   "ar": "تغيير",
+   "kind": "text",
+   "hash": "55e5c79e8bd0",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.clear": {
+   "en": "The whole board",
+   "ar": "اللوحة كلّها",
+   "kind": "text",
+   "hash": "c4137d38ad81",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.countryOf": {
+   "en": "You are looking at {0}",
+   "ar": "أنت تنظر إلى {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "02fcb671709e",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.framed": {
+   "en": "{0} tiles fit your amount and carry a frame. The rest stay as they are.",
+   "ar": "{0} من المربّعات يتّسع لها مبلغك، وعليها إطار. الباقي كما هو.",
+   "kind": "template",
+   "params": 1,
+   "hash": "69d3e8dc5b7e",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.framedNone": {
+   "en": "No tile fits this amount in its currency yet.",
+   "ar": "لا مربّع يتّسع له هذا المبلغ بعملته بعد.",
+   "kind": "text",
+   "hash": "32246901c3fe",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.fromAccount": {
+   "en": "from your account",
+   "ar": "من حسابك",
+   "kind": "text",
+   "hash": "7ce7cdccc961",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.fromEdge": {
+   "en": "from your location",
+   "ar": "من موقعك",
+   "kind": "text",
+   "hash": "6e86850ec126",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.monthly": {
+   "en": "a month",
+   "ar": "شهرياً",
+   "kind": "text",
+   "hash": "cfc615157bb6",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.noCurrency": {
+   "en": "No amount is published in your currency ({0}), so nothing is framed. The sample amounts are in {1}, and we never convert between currencies.",
+   "ar": "لا مبلغ منشوراً بعملتك ({0})، فلا إبراز. مبالغ العيّنة بـ {1}، ولا نحوّل بين العملات.",
+   "kind": "template",
+   "params": 2,
+   "hash": "d75e01e6eddf",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.noPayer": {
+   "en": "Choose your country so your amount has a currency.",
+   "ar": "اختر بلدك ليُعرف مبلغك بعملته.",
+   "kind": "text",
+   "hash": "eb9a147a4a4b",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.payFrom": {
+   "en": "I pay from",
+   "ar": "أدفع من",
+   "kind": "text",
+   "hash": "ba7a71a65b77",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.sentenceLabel": {
+   "en": "Your sentence (optional)",
+   "ar": "جملتك (اختيارية)",
+   "kind": "text",
+   "hash": "ce87b65efc09",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.toHall": {
+   "en": "What has support done in {0}?",
+   "ar": "ماذا صنع الدعم في {0}؟",
+   "kind": "template",
+   "params": 1,
+   "hash": "63f1b9fb738d",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.toMap": {
+   "en": "{0} on the map",
+   "ar": "{0} على الخريطة",
+   "kind": "template",
+   "params": 1,
+   "hash": "87af98e5d878",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.want": {
+   "en": "I want to support",
+   "ar": "أريد أن أدعم",
+   "kind": "text",
+   "hash": "b2a8d148a9a9",
+   "file": "src/components/board/board-links.copy.ts"
+  },
+  "components/board/BoardSentence.wantAll": {
+   "en": "every kind",
+   "ar": "كلّ الأنواع",
+   "kind": "text",
+   "hash": "f568a128ee60",
+   "file": "src/components/board/board-links.copy.ts"
+  },
   "components/board/WaitingBoard.act.in_kind": {
    "en": "Give in kind",
    "ar": "تبرّع عيناً",
@@ -33581,6 +33719,14 @@
    "ar": "انتقل إلى «أثري»",
    "kind": "text",
    "hash": "70da750e5256",
+   "file": "src/components/try/TrySupportMap.tsx"
+  },
+  "components/try/TrySupportMap.whoWaits": {
+   "en": "Who is waiting here? {0} on the waiting board",
+   "ar": "من ينتظر هنا؟ {0} على لوحة الانتظار",
+   "kind": "template",
+   "params": 1,
+   "hash": "ad5a4139584f",
    "file": "src/components/try/TrySupportMap.tsx"
   },
   "components/try/TrySupportSheet.aChild": {
@@ -50868,6 +51014,13 @@
    "ar": "أثري",
    "kind": "text",
    "hash": "7f977bf767b5",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.toBoard": {
+   "en": "Back to the waiting board",
+   "ar": "عد إلى لوحة الانتظار",
+   "kind": "text",
+   "hash": "47fcfd6031b4",
    "file": "src/routes/try.impact.tsx"
   },
   "routes/try.index.board": {

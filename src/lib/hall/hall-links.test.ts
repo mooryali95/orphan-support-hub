@@ -3,7 +3,7 @@
  * رابطٌ عارٍ زائرَ الرحلة الحقيقية إلى التجربة إن تغيّر الافتراض يوماً. ملفّات التجربة
  * (trial.manifest.json) خارج هذا الحارس: روابطها تحمل try=1 من `useTryHallSearch` أو نصّاً.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -67,6 +67,19 @@ describe("روابط القاعة من الصفحات الحقيقية تحمل 
     expect(read("src/components/support/MapHallSwitch.tsx")).toContain(
       'q.set(trial ? "try" : "live", "1")',
     );
+  });
+
+  it("روابط «لوحة الانتظار» إلى القاعة تسمّي وضعها (try=1 في التجربة، live=1 في الحقيقيّ)", () => {
+    expect(SOURCES).toContain("src/lib/board/link-state.ts");
+    expect(SOURCES).toContain("src/components/board/WaitingBoard.tsx");
+    const board = read("src/lib/board/link-state.ts");
+    expect(board).toContain("`/hall?try=1&${rest}`");
+    expect(board).toContain("`/hall?live=1&${rest}`");
+    // the shared board takes its hall link from the page, which names its own mode
+    expect(read("src/components/board/WaitingBoard.tsx")).not.toMatch(/["'`]\/hall/);
+    // the trial's board names try=1 (gone with the trial, `trial:remove`)
+    const tryBoard = "src/components/try/board/TryWaitingBoard.tsx";
+    if (existsSync(join(ROOT, tryBoard))) expect(read(tryBoard)).toContain("trial: true");
   });
 
   it("المسح يرى الروابط المعروفة ويستثني ملفّات التجربة", () => {

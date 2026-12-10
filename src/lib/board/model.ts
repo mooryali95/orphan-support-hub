@@ -41,6 +41,11 @@ export type BoardTile = {
   of?: number;
   nextSession?: number;
   item?: NeedItem;
+  /**
+   * the monthly amount that covers this tile, in its own currency: the personal sentence frames
+   * the tiles it fits (same currency only, never converted); never drawn as area
+   */
+  cover?: { amount: number; currency: string };
   /** a broad age band and a school stage only, never an exact age */
   facets: BoardFacets;
 };
@@ -144,3 +149,28 @@ export const UNIT_OF: Record<GivingTrack, BoardUnit> = {
   qualification: "seat",
   in_kind: "item",
 };
+
+/** the tiles a monthly amount in `currency` covers: same currency only, no conversion */
+export function coveredBy(
+  doors: readonly BoardDoor[],
+  amount: number | null,
+  currency: string | null,
+): { ids: Set<string>; currencies: Set<string> } {
+  const ids = new Set<string>();
+  const currencies = new Set<string>();
+  for (const d of doors)
+    for (const r of d.regions)
+      for (const c of r.countries)
+        for (const t of c.tiles) {
+          if (!t.cover) continue;
+          currencies.add(t.cover.currency);
+          if (
+            amount !== null &&
+            amount > 0 &&
+            currency === t.cover.currency &&
+            t.cover.amount <= amount
+          )
+            ids.add(t.id);
+        }
+  return { ids, currencies };
+}

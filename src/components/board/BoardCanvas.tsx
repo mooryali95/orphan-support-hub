@@ -107,7 +107,15 @@ type Props = {
   names: Record<string, string>;
   sessions: number;
   tileHref: (tile: BoardTile) => string;
+  /** tiles the personal sentence's amount covers (a 2px frame) */
+  framed?: ReadonlySet<string>;
+  /** where to land from the link (`link-state`): a country, its region, a level, an open tile */
+  focus?: BoardFocus;
+  /** where the reader went by a deliberate move (enter, leave, home, a tile's card) */
+  onView?: (view: BoardFocus) => void;
 };
+
+export type BoardFocus = { c?: string; z?: 0 | 1 | 2 | 3; sel?: string };
 
 /**
  * محرّك «لوحة الانتظار» (`docs/design/waiting-board.ar.md` 6 و7 و8 و10): لوحة رسمٍ واحدة،
@@ -116,6 +124,7 @@ type Props = {
  */
 export default function BoardCanvas(props: Props) {
   const { doors, vertical, phone, height, lens, onLens, names, sessions, tileHref } = props;
+  const { framed, focus, onView } = props;
   const t = useCopy(BOARD_COPY);
   const locale = useLocale();
   const navigate = useNavigate();
@@ -304,10 +313,10 @@ export default function BoardCanvas(props: Props) {
         ].filter(Boolean);
       },
     };
-    drawScene(ctx, scene, c, vw, vh, lens, palette, text);
+    drawScene(ctx, scene, c, vw, vh, lens, palette, { ...text, ...(framed ? { framed } : {}) });
     // names, captions and lens are read through closures each frame
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [palette, vw, vh, scene, lens, rtl, locale, names, sessions]);
+  }, [palette, vw, vh, scene, lens, rtl, locale, names, sessions, framed]);
 
   const requestDraw = useCallback(() => {
     if (frame.current) return;
@@ -357,6 +366,44 @@ export default function BoardCanvas(props: Props) {
     },
     [draw, reduced, view],
   );
+
+  // the link's place: the camera starts from the whole board and comes down to it (480ms, a
+  // jump under reduced motion); an open tile in the link opens its card. Once per layout.
+  const landed = useRef("");
+  const landKey = (f: BoardFocus) => `${vw}x${vh}:${scene.nodes.length}:${f.c}:${f.z}:${f.sel}`;
+  /** a move the reader made is already where the link will say: no second landing */
+  const report = (f: BoardFocus) => {
+    landed.current = landKey(f);
+    onView?.(f);
+  };
+  useEffect(() => {
+    if (vw <= 0 || !focus || (!focus.c && !focus.sel)) return;
+    const key = landKey(focus);
+    if (landed.current === key) return;
+    landed.current = key;
+    const tile = focus.sel ? scene.nodes.find((k) => k.tile && k.id === focus.sel) : undefined;
+    const country = tile
+      ? scene.nodes[tile.parent]
+      : scene.nodes.find((k) => k.depth === 2 && k.id === focus.c);
+    if (!country) return;
+    const target = focus.z === 1 && !tile ? scene.nodes[country.parent]! : country;
+    moveTo(fitRect(target, view), () => {
+      if (tile) setCard(scene.nodes.indexOf(tile));
+    });
+    setSay(`${nodeLabel(tile ?? target)}.`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene, vw, vh, focus?.c, focus?.z, focus?.sel]);
+
+  /** where a node puts the reader, in the link's terms */
+  const viewOf = (node: SceneNode | undefined): BoardFocus => {
+    if (!node || node.depth === 0) return node ? { z: 0 } : {};
+    if (node.depth === 1) {
+      const first = scene.nodes[node.children[0]!];
+      return node.children.length === 1 && first ? { c: first.id, z: 1 } : { z: 1 };
+    }
+    if (node.depth === 2) return { c: node.id, z: 2 };
+    return { c: node.tile!.co, z: 3, sel: node.id };
+  };
 
   // the accessible overlay: the deepest visible level whose items are big enough to press
   const items = useMemo(() => {
@@ -414,6 +461,7 @@ export default function BoardCanvas(props: Props) {
   }, [items]);
 
   const enter = (node: SceneNode, viaKeys: boolean) => {
+    report(viewOf(node));
     if (node.tile) {
       setCard(scene.nodes.indexOf(node));
       return;
@@ -425,11 +473,13 @@ export default function BoardCanvas(props: Props) {
     const parent = scene.nodes[node.parent];
     const up = parent ? scene.nodes[parent.parent] : undefined;
     pending.current = { key: parent && parent.depth > 0 ? parent.key : node.key, child: false };
+    report(up && up.depth > 0 ? viewOf(up) : {});
     moveTo(up && up.depth > 0 ? fitRect(up, view) : HOME);
   };
   const zoomBy = (f: number) => moveTo(zoomAt(cam.current, f, vw / 2, vh / 2, view));
   const home = () => {
     pending.current = null;
+    report({});
     moveTo(HOME);
     setSay(`${t.home}. ${t.levelOf(n(1))}`);
   };
@@ -592,6 +642,7 @@ export default function BoardCanvas(props: Props) {
   const closeCard = () => {
     const key = cardNode?.key;
     setCard(null);
+    if (cardNode) report(viewOf(scene.nodes[cardNode.parent]));
     if (key)
       requestAnimationFrame(() =>
         overlay.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus(),

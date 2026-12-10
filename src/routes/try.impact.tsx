@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Info } from "lucide-react";
+import { ArrowRight, Info } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useNow } from "@/hooks/useHydrated";
@@ -110,6 +110,7 @@ const COPY = defineCopy("routes/try.impact", {
     celebrateDedication: (name: string) => `صدقةٌ جارية عن ${name}، تقبّلها الله.`,
     celebrateText: "بدأ عطاؤك. كل شهرٍ ترى متى حُوِّل ومتى وصل بمستند، وهذه صورة أثرك الآن.",
     see: "شاهد أثرك",
+    toBoard: "عد إلى لوحة الانتظار",
     title: "أثري",
     payDemo: "الدفع في التجربة محاكاة، فلا يُفتح بابٌ للدفع ولا يُحصَّل شيء.",
     dedication: (name: string) => `صدقةٌ جارية عن ${name}`,
@@ -132,6 +133,7 @@ const COPY = defineCopy("routes/try.impact", {
     celebrateText:
       "Your giving has begun. Each month you will see when it was transferred and when it was delivered, with a receipt. This is your impact today.",
     see: "See your impact",
+    toBoard: "Back to the waiting board",
     title: "My impact",
     payDemo: "Payment in the trial is simulated, so no checkout opens and nothing is charged.",
     dedication: (name: string) => `Ongoing charity on behalf of ${name}`,
@@ -155,6 +157,15 @@ function TryImpact() {
   // أقسام «المزيد» في لوحة الكافل تُسجَّل نسخها صراحةً قبل الرسم (sideEffects: false).
   useState(() => registerDashboardDemos(locale));
   const c = useCopy(COPY);
+  // «عد إلى اللوحة» on the country last looked at there (the browser's session, after mount)
+  const [boardHref, setBoardHref] = useState("/try/board");
+  useEffect(() => {
+    let live = true;
+    void import("@/lib/try-board-place").then((m) => live && setBoardHref(m.boardReturnHref()));
+    return () => {
+      live = false;
+    };
+  }, []);
   const local = (id: string) => {
     const k = tryChild(id);
     return k ? localTryChild(k, locale) : undefined;
@@ -253,6 +264,15 @@ function TryImpact() {
           </Link>
         )}
       />
+
+      <a
+        href={boardHref}
+        data-impact-to-board
+        className="mt-4 inline-flex min-h-11 items-center gap-2 text-small font-bold text-primary underline-offset-4 hover:underline"
+      >
+        <ArrowRight aria-hidden="true" className="size-4 ltr:-scale-x-100" />
+        {c.toBoard}
+      </a>
 
       {/* one first section: the children, then a card for each other kind the visitor has; then
           one chronological record across the kinds, with its filter above it */}
