@@ -86,6 +86,9 @@
   --color-gold: var(--gold);
   --color-gold-soft: var(--gold-soft);
   --color-gold-ink: var(--gold-ink);
+  --color-kind-monthly: var(--kind-monthly);
+  --color-kind-qualification: var(--kind-qualification);
+  --color-kind-in-kind: var(--kind-in-kind);
   --color-ivory: var(--ivory);
   /* one family for headings and body, Arabic and Latin (src/lib/fonts.ts). `display` and
      `serif` stay as names only so existing classes keep working; they are the same face. */
@@ -133,6 +136,11 @@
     var(--primary),
     color-mix(in oklab, var(--primary) 86%, var(--foreground))
   );
+
+  /* لون كلّ باب عطاء، ثابتٌ عبر الأسطح (waiting-board 4.3): مشتقّ من ألوان الهوية فيتبع الثيم. */
+  --kind-monthly: var(--success);
+  --kind-qualification: var(--info);
+  --kind-in-kind: var(--gold);
 
   /* الألوان كلّها في src/config/brand.json — تُحقن من src/config/brand-colors.ts.
      هنا ما ليس لوناً فقط. */

@@ -1,10 +1,28 @@
 /**
- * «لوحة الانتظار» في التجربة وحدها: كلّ طفلٍ نموذجيّ ينتظر كافلاً مربّعٌ واحد، والمربّعات
- * مجمّعة بالدولة، ومساحة الدولة عدد أطفالها المنتظرين. حسابٌ خالص بلا متصفّح ولا خادم، فيُختبر
- * وحده (`try-board.test.ts`). لا اسم ولا صورة ولا مدينة: المعرّف والحالة ومدّة الانتظار فقط.
+ * «لوحة الانتظار» في التجربة وحدها، المرحلة أ: ثلاثة أبوابٍ لا تتشارك وحدة ولا مساحة
+ * (`docs/design/waiting-board.ar.md` 3.1 و3.2). كفالة: كلّ طفلٍ مربّعٌ مساحته 1. تأهيل: كلّ
+ * مجموعةٍ مربّعٌ مساحته مقاعدها غير الممولة. عيني: كلّ حاجةٍ مربّعٌ مساحته وحداتها الناقصة حتى
+ * سقفٍ ثابت. المساحة عددٌ لا مال، والنموذج لا يحمل رقماً يجمع بين الأبواب. حسابٌ خالص يُختبر
+ * وحده (`try-board.test.ts`). لا اسم ولا صورة ولا مدينة.
  */
 import { continentOf } from "@/lib/countries";
+import type { GivingTrack } from "@/config/giving-tracks";
+import type { BoardGroup } from "@/lib/try-board-groups";
+import type { BoardNeed, NeedItem } from "@/lib/try-board-needs";
 import { gapOf, type TryChild } from "@/lib/try-demo";
+
+/** the owner's cap: a need draws at most 40 units; its full figure stays in the text */
+export const NEED_AREA_CAP = 40;
+
+/** a small fixed hash (FNV-1a), so the sample board draws the same on every load */
+export function seedOf(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Weighted = { id: string; value: number };
@@ -78,21 +96,34 @@ export function squarify<T extends Weighted>(items: readonly T[], box: Rect): Pl
 
 export type BoardState = "waiting" | "partial";
 export type BoardMark = "newest" | "longest";
+export type BoardUnit = "child" | "seat" | "item";
 
 export type BoardTile = {
   id: string;
+  kind: GivingTrack;
+  co: string;
+  /** the trial region (`TryRegion.id`) for groups and needs */
+  region?: string;
+  /** waiting: nothing funded yet; partial: some of it is */
   state: BoardState;
-  waitingDays: number;
-  /** what remains of the child's monthly need, in the trial currency: the tile's area */
+  /** the full count this tile stands for, in its door's unit (1 child, seats, items) */
+  count: number;
+  /** the tile's area: 1 per child, the seats, or the items up to `NEED_AREA_CAP` */
   value: number;
+  waitingDays?: number;
   mark?: BoardMark;
+  /** groups: seats of a full group and the next session; needs: the item and what was asked */
+  of?: number;
+  nextSession?: number;
+  item?: NeedItem;
 };
 
 export type BoardCountry = {
   id: string;
   tiles: BoardTile[];
   value: number;
-  waiting: number;
+  /** the door's unit counted in this country */
+  count: number;
   partial: number;
 };
 
@@ -102,8 +133,21 @@ export type BoardRegion = {
   id: BoardRegionId;
   countries: BoardCountry[];
   value: number;
-  children: number;
+  count: number;
 };
+
+export type BoardDoor = {
+  kind: GivingTrack;
+  unit: BoardUnit;
+  /** the door's own total in its own unit; never added to another door's */
+  total: number;
+  /** tiles on the door: children, groups or needs */
+  tiles: number;
+  regions: BoardRegion[];
+};
+
+/** three doors side by side; deliberately no figure across them */
+export type BoardModel = { kinds: Record<GivingTrack, BoardDoor> };
 
 /** الشرق الأوسط وشمال أفريقيا: يُفصل عن قارّتيه كما تعرضه الندوة. */
 const MENA = new Set("DZ BH EG IQ JO KW LB LY MA MR OM PS QA SA SD SY TN AE YE IR".split(" "));
@@ -134,37 +178,18 @@ export const isWaiting = (c: BoardChild) => gapOf(c) > 0;
 
 const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-/**
- * يبني شجرة اللوحة: إقليم ← دولة ← طفل. مساحة المربّع ما بقي من حاجة الطفل (عملة التجربة
- * الواحدة، بلا تحويل)، ومساحة الدولة والإقليم مجموع مربّعاتها. منتظرون فقط، والمكرّر يُحذف.
- */
-export function buildBoard(children: readonly BoardChild[]): BoardRegion[] {
-  const seen = new Set<string>();
-  const byCo = new Map<string, BoardChild[]>();
-  for (const c of children) {
-    if (seen.has(c.id) || !isWaiting(c)) continue;
-    seen.add(c.id);
-    byCo.set(c.co, [...(byCo.get(c.co) ?? []), c]);
-  }
+/** groups tiles by region then country; sizes are the sum of the tiles' areas within one door */
+function arrange(tiles: readonly BoardTile[]): BoardRegion[] {
+  const byCo = new Map<string, BoardTile[]>();
+  for (const t of tiles) byCo.set(t.co, [...(byCo.get(t.co) ?? []), t]);
   const regions = new Map<BoardRegionId, BoardCountry[]>();
   for (const [co, list] of byCo) {
-    const kids = [...list].sort((a, b) => b.waitingDays - a.waitingDays || byId(a, b));
-    const longest = kids[0]?.id;
-    const newest = kids.length > 1 ? kids.at(-1)?.id : undefined;
-    const tiles: BoardTile[] = kids.map((c) => ({
-      id: c.id,
-      state: c.funded > 0 ? "partial" : "waiting",
-      waitingDays: c.waitingDays,
-      value: gapOf(c),
-      ...(c.id === longest ? { mark: "longest" as const } : {}),
-      ...(c.id === newest ? { mark: "newest" as const } : {}),
-    }));
     const country: BoardCountry = {
       id: co,
-      tiles,
-      value: tiles.reduce((s, t) => s + t.value, 0),
-      waiting: tiles.filter((t) => t.state === "waiting").length,
-      partial: tiles.filter((t) => t.state === "partial").length,
+      tiles: list,
+      value: list.reduce((s, t) => s + t.value, 0),
+      count: list.reduce((s, t) => s + t.count, 0),
+      partial: list.filter((t) => t.state === "partial").length,
     };
     const r = boardRegionOf(co);
     regions.set(r, [...(regions.get(r) ?? []), country]);
@@ -174,9 +199,105 @@ export function buildBoard(children: readonly BoardChild[]): BoardRegion[] {
       id,
       countries: countries.sort((a, b) => b.value - a.value || byId(a, b)),
       value: countries.reduce((s, c) => s + c.value, 0),
-      children: countries.reduce((s, c) => s + c.tiles.length, 0),
+      count: countries.reduce((s, c) => s + c.count, 0),
     }))
     .sort((a, b) => b.value - a.value || byId(a, b));
+}
+
+/**
+ * باب الكفالة: إقليم ← دولة ← طفل. كلّ طفلٍ منتظرٍ مربّعٌ مساحته 1، مهما بقي من حاجته؛
+ * المبلغ ليس مساحة. منتظرون فقط، والمكرّر يُحذف. الأطول انتظاراً والأحدث في كلّ دولة معلَّمان.
+ */
+export function buildBoard(children: readonly BoardChild[]): BoardRegion[] {
+  const seen = new Set<string>();
+  const byCo = new Map<string, BoardChild[]>();
+  for (const c of children) {
+    if (seen.has(c.id) || !isWaiting(c)) continue;
+    seen.add(c.id);
+    byCo.set(c.co, [...(byCo.get(c.co) ?? []), c]);
+  }
+  const tiles: BoardTile[] = [];
+  for (const list of byCo.values()) {
+    const kids = [...list].sort((a, b) => b.waitingDays - a.waitingDays || byId(a, b));
+    const longest = kids[0]?.id;
+    const newest = kids.length > 1 ? kids.at(-1)?.id : undefined;
+    for (const c of kids)
+      tiles.push({
+        id: c.id,
+        kind: "monthly",
+        co: c.co,
+        state: c.funded > 0 ? "partial" : "waiting",
+        count: 1,
+        value: 1,
+        waitingDays: c.waitingDays,
+        ...(c.id === longest ? { mark: "longest" as const } : {}),
+        ...(c.id === newest ? { mark: "newest" as const } : {}),
+      });
+  }
+  return arrange(tiles);
+}
+
+/** باب التأهيل: كلّ مجموعةٍ فيها مقعدٌ غير ممول مربّعٌ مساحته مقاعدها الفارغة. */
+export function buildGroupDoor(groups: readonly BoardGroup[], size: number): BoardRegion[] {
+  return arrange(
+    groups
+      .filter((g) => g.seats > 0)
+      .map((g) => ({
+        id: g.id,
+        kind: "qualification" as const,
+        co: g.co,
+        region: g.region,
+        state: g.seats < size ? ("partial" as const) : ("waiting" as const),
+        count: g.seats,
+        value: g.seats,
+        of: size,
+        nextSession: g.nextSession,
+        waitingDays: g.waitingDays,
+      })),
+  );
+}
+
+/** باب العيني: كلّ حاجةٍ مربّعٌ مساحته الوحدات الناقصة حتى `NEED_AREA_CAP`، والرقم الكامل في `count`. */
+export function buildNeedDoor(needs: readonly BoardNeed[]): BoardRegion[] {
+  return arrange(
+    needs
+      .filter((n) => n.missing > 0)
+      .map((n) => ({
+        id: n.id,
+        kind: "in_kind" as const,
+        co: n.co,
+        region: n.region,
+        state: n.missing < n.of ? ("partial" as const) : ("waiting" as const),
+        count: n.missing,
+        value: Math.min(n.missing, NEED_AREA_CAP),
+        of: n.of,
+        item: n.item,
+      })),
+  );
+}
+
+const door = (kind: GivingTrack, unit: BoardUnit, regions: BoardRegion[]): BoardDoor => ({
+  kind,
+  unit,
+  total: regions.reduce((s, r) => s + r.count, 0),
+  tiles: regions.reduce((s, r) => s + r.countries.reduce((a, c) => a + c.tiles.length, 0), 0),
+  regions,
+});
+
+/** النموذج الكامل: ثلاثة أبوابٍ بوحداتها، ولا مجموع بينها. */
+export function buildBoardModel(input: {
+  children: readonly BoardChild[];
+  groups: readonly BoardGroup[];
+  groupSize: number;
+  needs: readonly BoardNeed[];
+}): BoardModel {
+  return {
+    kinds: {
+      qualification: door("qualification", "seat", buildGroupDoor(input.groups, input.groupSize)),
+      monthly: door("monthly", "child", buildBoard(input.children)),
+      in_kind: door("in_kind", "item", buildNeedDoor(input.needs)),
+    },
+  };
 }
 
 /** هل يتّسع المستطيل لاسمٍ كامل بخطّ text-caption (نحو 8px للحرف)؟ لا قصّ بنقاط أبداً. */
