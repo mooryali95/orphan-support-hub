@@ -29,6 +29,7 @@ const COPY = defineCopy("routes/try.index", {
     order: "الترتيب نفسه في الدليل الحقيقي: الأطول انتظاراً أوّلاً.",
     everywhere: "وفي كلّ دولةٍ على خريطة الدعم طفلٌ ومجموعةٌ ومنطقتان",
     fromMap: "ابدأ من الخريطة ثلاثية الأبعاد",
+    board: "لوحة الانتظار",
     cycleEyebrow: "العرض التفاعلي",
     cycleTitle: "الدورة الكاملة: من الجهة الميدانية إلى أثر الداعم",
     cycleText:
@@ -73,6 +74,7 @@ const COPY = defineCopy("routes/try.index", {
     order: "The same order as the real directory: longest wait first.",
     everywhere: "And every country on the support map has a child, a group and two regions",
     fromMap: "Start from the 3D map",
+    board: "Waiting board",
     cycleEyebrow: "Interactive demo",
     cycleTitle: "The full cycle: from care organization to the supporter's impact",
     cycleText:
@@ -175,6 +177,12 @@ function TryHome() {
               className="inline-flex min-h-11 items-center gap-2 rounded-full border border-input px-5 text-sm font-bold text-foreground transition-colors hover:border-primary/50 hover:bg-secondary/60"
             >
               {c.fromMap}
+            </Link>
+            <Link
+              to="/try/board"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-input px-5 text-sm font-bold text-foreground transition-colors hover:border-primary/50 hover:bg-secondary/60"
+            >
+              {c.board}
             </Link>
             <Link
               to="/try/impact"
