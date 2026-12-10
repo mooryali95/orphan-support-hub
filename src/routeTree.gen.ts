@@ -48,6 +48,7 @@ import { Route as TryChildIdRouteImport } from './routes/try.$childId'
 import { Route as TryAccountRouteImport } from './routes/try.account'
 import { Route as TryAdminRouteImport } from './routes/try.admin'
 import { Route as TryAskRouteImport } from './routes/try.ask'
+import { Route as TryBoardRouteImport } from './routes/try.board'
 import { Route as TryCountryRouteImport } from './routes/try.country'
 import { Route as TryCycleRouteImport } from './routes/try.cycle'
 import { Route as TryDeciderRouteImport } from './routes/try.decider'
@@ -305,6 +306,11 @@ const TryAdminRoute = TryAdminRouteImport.update({
 const TryAskRoute = TryAskRouteImport.update({
   id: '/ask',
   path: '/ask',
+  getParentRoute: () => TryRoute,
+} as any)
+const TryBoardRoute = TryBoardRouteImport.update({
+  id: '/board',
+  path: '/board',
   getParentRoute: () => TryRoute,
 } as any)
 const TryCountryRoute = TryCountryRouteImport.update({
@@ -686,6 +692,7 @@ export interface FileRoutesByFullPath {
   '/try/account': typeof TryAccountRoute
   '/try/admin': typeof TryAdminRoute
   '/try/ask': typeof TryAskRoute
+  '/try/board': typeof TryBoardRoute
   '/try/country': typeof TryCountryRoute
   '/try/cycle': typeof TryCycleRoute
   '/try/decider': typeof TryDeciderRoute
@@ -788,6 +795,7 @@ export interface FileRoutesByTo {
   '/try/account': typeof TryAccountRoute
   '/try/admin': typeof TryAdminRoute
   '/try/ask': typeof TryAskRoute
+  '/try/board': typeof TryBoardRoute
   '/try/country': typeof TryCountryRoute
   '/try/cycle': typeof TryCycleRoute
   '/try/decider': typeof TryDeciderRoute
@@ -893,6 +901,7 @@ export interface FileRoutesById {
   '/try/account': typeof TryAccountRoute
   '/try/admin': typeof TryAdminRoute
   '/try/ask': typeof TryAskRoute
+  '/try/board': typeof TryBoardRoute
   '/try/country': typeof TryCountryRoute
   '/try/cycle': typeof TryCycleRoute
   '/try/decider': typeof TryDeciderRoute
@@ -998,6 +1007,7 @@ export interface FileRouteTypes {
     | '/try/account'
     | '/try/admin'
     | '/try/ask'
+    | '/try/board'
     | '/try/country'
     | '/try/cycle'
     | '/try/decider'
@@ -1100,6 +1110,7 @@ export interface FileRouteTypes {
     | '/try/account'
     | '/try/admin'
     | '/try/ask'
+    | '/try/board'
     | '/try/country'
     | '/try/cycle'
     | '/try/decider'
@@ -1204,6 +1215,7 @@ export interface FileRouteTypes {
     | '/try/account'
     | '/try/admin'
     | '/try/ask'
+    | '/try/board'
     | '/try/country'
     | '/try/cycle'
     | '/try/decider'
@@ -1599,6 +1611,13 @@ declare module '@tanstack/react-router' {
       path: '/ask'
       fullPath: '/try/ask'
       preLoaderRoute: typeof TryAskRouteImport
+      parentRoute: typeof TryRoute
+    }
+    '/try/board': {
+      id: '/try/board'
+      path: '/board'
+      fullPath: '/try/board'
+      preLoaderRoute: typeof TryBoardRouteImport
       parentRoute: typeof TryRoute
     }
     '/try/country': {
@@ -2107,6 +2126,7 @@ interface TryRouteChildren {
   TryAccountRoute: typeof TryAccountRoute
   TryAdminRoute: typeof TryAdminRoute
   TryAskRoute: typeof TryAskRoute
+  TryBoardRoute: typeof TryBoardRoute
   TryCountryRoute: typeof TryCountryRoute
   TryCycleRoute: typeof TryCycleRoute
   TryDeciderRoute: typeof TryDeciderRoute
@@ -2138,6 +2158,7 @@ const TryRouteChildren: TryRouteChildren = {
   TryAccountRoute: TryAccountRoute,
   TryAdminRoute: TryAdminRoute,
   TryAskRoute: TryAskRoute,
+  TryBoardRoute: TryBoardRoute,
   TryCountryRoute: TryCountryRoute,
   TryCycleRoute: TryCycleRoute,
   TryDeciderRoute: TryDeciderRoute,

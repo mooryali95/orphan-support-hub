@@ -30,6 +30,7 @@ export const GATED = new Set([
   "/try",
   "/try/account",
   "/try/admin",
+  "/try/board",
   "/try/ask",
   "/try/cycle",
   "/try/country",
