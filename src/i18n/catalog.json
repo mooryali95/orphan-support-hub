@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7752,
+ "count": 7825,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -19723,6 +19723,888 @@
    "hash": "0825bb9028ca",
    "file": "src/components/auth/GivingOnceLine.tsx"
   },
+  "components/board/WaitingBoard.act.in_kind": {
+   "en": "Give in kind",
+   "ar": "تبرّع عيناً",
+   "kind": "text",
+   "hash": "854313d1ee12",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.act.monthly": {
+   "en": "Sponsor monthly",
+   "ar": "اكفله شهرياً",
+   "kind": "text",
+   "hash": "b5ab67ff549a",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.act.qualification": {
+   "en": "Fund a seat",
+   "ar": "موّل مقعداً",
+   "kind": "text",
+   "hash": "b0e16c6ecf8a",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.ageLine": {
+   "en": "Age {0}",
+   "ar": "العمر {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "51528bbe8e4e",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.all": {
+   "en": "All",
+   "ar": "الكلّ",
+   "kind": "text",
+   "hash": "5d0d43bf584a",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.age.0": {
+   "en": "0 to 5",
+   "ar": "0 إلى 5",
+   "kind": "text",
+   "hash": "e77c09d8917c",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.age.1": {
+   "en": "6 to 9",
+   "ar": "6 إلى 9",
+   "kind": "text",
+   "hash": "011192b45501",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.age.2": {
+   "en": "10 to 13",
+   "ar": "10 إلى 13",
+   "kind": "text",
+   "hash": "e95647a703ed",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.age.3": {
+   "en": "14 to 17",
+   "ar": "14 إلى 17",
+   "kind": "text",
+   "hash": "a25224d00f66",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.gap.0": {
+   "en": "1 to 25%",
+   "ar": "1 إلى 25٪",
+   "kind": "text",
+   "hash": "d70066a773f4",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.gap.1": {
+   "en": "26 to 50%",
+   "ar": "26 إلى 50٪",
+   "kind": "text",
+   "hash": "1d012fecc4f1",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.gap.2": {
+   "en": "51 to 75%",
+   "ar": "51 إلى 75٪",
+   "kind": "text",
+   "hash": "62eaaafd6ca0",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.gap.3": {
+   "en": "76 to 100%",
+   "ar": "76 إلى 100٪",
+   "kind": "text",
+   "hash": "33a3b5873c65",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.level.0": {
+   "en": "Child",
+   "ar": "طفل",
+   "kind": "text",
+   "hash": "c7e5009260a6",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.level.1": {
+   "en": "Group",
+   "ar": "مجموعة",
+   "kind": "text",
+   "hash": "818f522f6932",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.level.2": {
+   "en": "Institution",
+   "ar": "مؤسسة",
+   "kind": "text",
+   "hash": "e86d8c656831",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.level.3": {
+   "en": "Region",
+   "ar": "منطقة",
+   "kind": "text",
+   "hash": "12ee65f56020",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.level.4": {
+   "en": "Country",
+   "ar": "دولة",
+   "kind": "text",
+   "hash": "cb59569a8d20",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.level.5": {
+   "en": "Office",
+   "ar": "مكتب",
+   "kind": "text",
+   "hash": "c5b9ba2cc23b",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.level.6": {
+   "en": "WAMY as a whole",
+   "ar": "الندوة عامّة",
+   "kind": "text",
+   "hash": "449223f7ae43",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.stage.0": {
+   "en": "Primary or not started",
+   "ar": "ابتدائيّ أو لم تبدأ",
+   "kind": "text",
+   "hash": "a68e297a2f24",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.stage.1": {
+   "en": "Middle or between measures",
+   "ar": "متوسّط أو بين القياسين",
+   "kind": "text",
+   "hash": "364896eadb84",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.stage.2": {
+   "en": "Secondary or before the last measure",
+   "ar": "ثانويّ أو قبل القياس الأخير",
+   "kind": "text",
+   "hash": "ef19b15177b3",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.wait.0": {
+   "en": "Under 30 days",
+   "ar": "أقلّ من 30 يوماً",
+   "kind": "text",
+   "hash": "b1a5db738817",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.wait.1": {
+   "en": "30 to 89 days",
+   "ar": "30 إلى 89 يوماً",
+   "kind": "text",
+   "hash": "c6520424299e",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.wait.2": {
+   "en": "90 to 179 days",
+   "ar": "90 إلى 179 يوماً",
+   "kind": "text",
+   "hash": "6cfbc16daccc",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.wait.3": {
+   "en": "180 to 364 days",
+   "ar": "180 إلى 364 يوماً",
+   "kind": "text",
+   "hash": "5cf3e6c093e2",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.bands.wait.4": {
+   "en": "A year or more",
+   "ar": "سنة فأكثر",
+   "kind": "text",
+   "hash": "9cca15975af9",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.board": {
+   "en": "Waiting board, use the arrow keys to move",
+   "ar": "لوحة الانتظار، استعمل الأسهم للتنقّل",
+   "kind": "text",
+   "hash": "6cf68e7192b3",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.childSince": {
+   "en": "Waiting for {0} days",
+   "ar": "ينتظر منذ {0} يوماً",
+   "kind": "template",
+   "params": 1,
+   "hash": "529d67be2ba2",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.childStages.0": {
+   "en": "Primary",
+   "ar": "ابتدائيّ",
+   "kind": "text",
+   "hash": "b236d9824387",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.childStages.1": {
+   "en": "Middle",
+   "ar": "متوسّط",
+   "kind": "text",
+   "hash": "65db5130f67a",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.childStages.2": {
+   "en": "Secondary",
+   "ar": "ثانويّ",
+   "kind": "text",
+   "hash": "41c7ba49ba32",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.childTitle": {
+   "en": "A child waiting for a sponsor in {0}",
+   "ar": "طفلٌ ينتظر كافلاً في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "496831a4fe6c",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.close": {
+   "en": "Close",
+   "ar": "إغلاق",
+   "kind": "text",
+   "hash": "bb0cef8044c3",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.colours": {
+   "en": "Colours",
+   "ar": "الألوان",
+   "kind": "text",
+   "hash": "7cbc9e54deae",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.country": {
+   "en": "{0}: {1}",
+   "ar": "{0}: {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "869f6c298bef",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.countryCol": {
+   "en": "Country",
+   "ar": "الدولة",
+   "kind": "text",
+   "hash": "6660428bf8fb",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.doorLine.in_kind": {
+   "en": "{0} items waiting",
+   "ar": "{0} قطعة تنتظر",
+   "kind": "template",
+   "params": 1,
+   "hash": "cb5e13746d71",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.doorLine.monthly": {
+   "en": "{0} children waiting for a sponsor",
+   "ar": "{0} طفلاً ينتظرون كافلاً",
+   "kind": "template",
+   "params": 1,
+   "hash": "1f563c71f8f9",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.doorLine.qualification": {
+   "en": "{0} groups with {1} seats",
+   "ar": "{0} مجموعة فيها {1} مقعداً",
+   "kind": "template",
+   "params": 2,
+   "hash": "8597ea58122a",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.empty": {
+   "en": "Nothing is waiting in this door right now.",
+   "ar": "لا شيء ينتظر في هذا الباب الآن.",
+   "kind": "text",
+   "hash": "a6d42f21c965",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.failed": {
+   "en": "The board could not load. The table below works once it does.",
+   "ar": "تعذّر تحميل اللوحة. الجدول أدناه حين يعود.",
+   "kind": "text",
+   "hash": "7f780dce0c8a",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.gapLine": {
+   "en": "What remains of the monthly need: {0}",
+   "ar": "ما بقي من حاجته الشهرية: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "ecda5b843fb9",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.groupStages.0": {
+   "en": "Not started",
+   "ar": "لم تبدأ",
+   "kind": "text",
+   "hash": "2a346ae00717",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.groupStages.1": {
+   "en": "Between the measures",
+   "ar": "بين القياسين",
+   "kind": "text",
+   "hash": "6b1c1c192bfc",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.groupStages.2": {
+   "en": "Before the last measure",
+   "ar": "قبل القياس الأخير",
+   "kind": "text",
+   "hash": "638f92bbcbb6",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.groupTitle": {
+   "en": "Qualification group in {0}: {1} of {2} seats waiting",
+   "ar": "مجموعة تأهيل في {0}: {1} مقاعد من {2} تنتظر",
+   "kind": "template",
+   "params": 3,
+   "hash": "b0dd669e2000",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.heroTitle": {
+   "en": "What is waiting for support now",
+   "ar": "ما ينتظر الدعم الآن",
+   "kind": "text",
+   "hash": "9eb566aeaa02",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.home": {
+   "en": "Whole board",
+   "ar": "كلّ اللوحة",
+   "kind": "text",
+   "hash": "db51eacb5a0f",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.how": {
+   "en": "How do I read it?",
+   "ar": "كيف أقرأها؟",
+   "kind": "text",
+   "hash": "5af12fb26d94",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.howLines.0": {
+   "en": "Each tile is one thing: a child, a qualification group or an in-kind need.",
+   "ar": "كلّ مربّع واحد: طفل، أو مجموعة تأهيل، أو حاجة عينية.",
+   "kind": "text",
+   "hash": "5167a63ca6e3",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.howLines.1": {
+   "en": "Size is a count, and is never compared across the three doors.",
+   "ar": "الحجم عدد، ولا يقارَن بين الأبواب الثلاثة.",
+   "kind": "text",
+   "hash": "4df1492a2a2c",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.howLines.2": {
+   "en": "Colour changes with the lens; the card at the bottom says what it means.",
+   "ar": "اللون يتغيّر بالعدسة، والمعنى في البطاقة أسفل الشاشة.",
+   "kind": "text",
+   "hash": "e29aa586b7c6",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.howLines.3": {
+   "en": "Come closer to see more, and press a tile to open it.",
+   "ar": "اقترب لترى أكثر، واضغط مربّعاً لتفتحه.",
+   "kind": "text",
+   "hash": "cc33d0e245d7",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.howLines.4": {
+   "en": "In the trial everything is an imagined sample.",
+   "ar": "في التجربة كلّ شيء عيّنة متخيَّلة.",
+   "kind": "text",
+   "hash": "2fd44be05553",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.items.bags": {
+   "en": "School bags",
+   "ar": "حقائب مدرسية",
+   "kind": "text",
+   "hash": "f0e27148122b",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.items.clothes": {
+   "en": "Clothing",
+   "ar": "كسوة",
+   "kind": "text",
+   "hash": "a1ba373d336c",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.items.devices": {
+   "en": "Learning devices",
+   "ar": "أجهزة تعليمية",
+   "kind": "text",
+   "hash": "3f7387e014cc",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.itemsOf": {
+   "en": "{0} {1}",
+   "ar": "{0} {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "5688a2cadb73",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.keys": {
+   "en": "Arrows move, Enter comes closer or opens, Escape steps back, Home shows the whole board.",
+   "ar": "الأسهم تتنقّل، Enter يقترب أو يفتح، Escape يبتعد، Home يعيد اللوحة كلّها.",
+   "kind": "text",
+   "hash": "e3537c8a0771",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.kindCol": {
+   "en": "Kind",
+   "ar": "النوع",
+   "kind": "text",
+   "hash": "9b81d0a755af",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.kinds.in_kind": {
+   "en": "In kind",
+   "ar": "عيني",
+   "kind": "text",
+   "hash": "fb119966aa50",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.kinds.monthly": {
+   "en": "Sponsorship",
+   "ar": "كفالة",
+   "kind": "text",
+   "hash": "35ebddca9b6b",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.kinds.qualification": {
+   "en": "Qualification",
+   "ar": "تأهيل",
+   "kind": "text",
+   "hash": "531dade812c1",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.kindsLabel": {
+   "en": "Kind of support",
+   "ar": "نوع الدعم",
+   "kind": "text",
+   "hash": "dfff08619ed0",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.legend": {
+   "en": "Each tile is a child, a group or a need. Size is a count, not money, and is never compared across doors. Colours by: {0}",
+   "ar": "كلّ مربّع طفلٌ أو مجموعةٌ أو حاجة. الحجم عددٌ لا مال، ولا يُقارَن بين الأبواب. الألوان حسب: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "eb7e5ec3ae8b",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.lensLabel": {
+   "en": "Colours by",
+   "ar": "الألوان حسب",
+   "kind": "text",
+   "hash": "02fedb53aacc",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.lensLines.age": {
+   "en": "Broad age bands, never an exact age",
+   "ar": "فئات عمرٍ عريضة، لا عمر دقيق",
+   "kind": "text",
+   "hash": "ef3c6712490c",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.lensLines.gap": {
+   "en": "Deeper lacks more, as a share, not an amount",
+   "ar": "الأعمق ينقصه أكثر، نسبةً لا مبلغاً",
+   "kind": "text",
+   "hash": "4ba237a4d2e3",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.lensLines.kind": {
+   "en": "Each door has its colour; areas are not compared across doors",
+   "ar": "لكلّ بابٍ لونه، ولا تُقارَن المساحة بين الأبواب",
+   "kind": "text",
+   "hash": "0c987425ff70",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.lensLines.level": {
+   "en": "From one child to WAMY as a whole",
+   "ar": "من طفلٍ بعينه إلى الندوة عامّة",
+   "kind": "text",
+   "hash": "17d6aab1a4b7",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.lensLines.stage": {
+   "en": "Where the child or group stands today",
+   "ar": "أين يقف الطفل أو المجموعة اليوم",
+   "kind": "text",
+   "hash": "4b3ebe789fe9",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.lensLines.wait": {
+   "en": "Deeper has waited longer",
+   "ar": "الأعمق ينتظر منذ مدّة أطول",
+   "kind": "text",
+   "hash": "5b651c27e611",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.lensValue": {
+   "en": "{0}: {1}",
+   "ar": "{0}: {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "869f6c298bef",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.lenses.age": {
+   "en": "Age",
+   "ar": "العمر",
+   "kind": "text",
+   "hash": "6e01f05b7521",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.lenses.gap": {
+   "en": "What remains",
+   "ar": "ما بقي",
+   "kind": "text",
+   "hash": "421bfcc4daba",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.lenses.kind": {
+   "en": "Kind of support",
+   "ar": "نوع الدعم",
+   "kind": "text",
+   "hash": "dfff08619ed0",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.lenses.level": {
+   "en": "Who it goes to",
+   "ar": "لمن يذهب الدعم",
+   "kind": "text",
+   "hash": "3fafe2c87f7f",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.lenses.stage": {
+   "en": "Stage",
+   "ar": "المرحلة",
+   "kind": "text",
+   "hash": "b9224582ac16",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.lenses.wait": {
+   "en": "Time waiting",
+   "ar": "مدّة الانتظار",
+   "kind": "text",
+   "hash": "f0e07f0d6994",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.levelOf": {
+   "en": "Level {0} of 4",
+   "ar": "المستوى {0} من 4",
+   "kind": "template",
+   "params": 1,
+   "hash": "564e19b5a007",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.loading": {
+   "en": "Loading the board…",
+   "ar": "تُحمَّل اللوحة…",
+   "kind": "text",
+   "hash": "e96eb9ef0262",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.longest": {
+   "en": "Waiting the longest",
+   "ar": "ينتظر منذ أطول مدة",
+   "kind": "text",
+   "hash": "a6809de9dd51",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.more": {
+   "en": "More",
+   "ar": "المزيد",
+   "kind": "text",
+   "hash": "63c7d77f4e0c",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.needLine": {
+   "en": "The {0} office prepares them and documents delivery with photos",
+   "ar": "يجهّزها مكتب {0} ويوثّق التسليم بالصور",
+   "kind": "template",
+   "params": 1,
+   "hash": "f5c326122717",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.needTitle": {
+   "en": "{0} in {1}: {2} of {3} waiting",
+   "ar": "{0} في {1}: {2} من {3} تنتظر",
+   "kind": "template",
+   "params": 4,
+   "hash": "5ab949afc511",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.newest": {
+   "en": "Joined recently",
+   "ar": "انضمّ حديثاً",
+   "kind": "text",
+   "hash": "fc9f177d2954",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.notApplicable": {
+   "en": "This lens does not cover it",
+   "ar": "لا تخصّه هذه العدسة",
+   "kind": "text",
+   "hash": "50ab1dcb985d",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.note": {
+   "en": "Imagined sample children, groups and needs: not real figures.",
+   "ar": "أطفالٌ ومجموعاتٌ وحاجاتٌ نموذجية متخيَّلة، لا أرقام حقيقية.",
+   "kind": "text",
+   "hash": "83bc78c46cab",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.openCard": {
+   "en": "Open the card",
+   "ar": "افتح البطاقة",
+   "kind": "text",
+   "hash": "8ab3f6f7f3f4",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.partial": {
+   "en": "Partly funded",
+   "ar": "مموَّل جزئياً",
+   "kind": "text",
+   "hash": "d907b241c600",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.partialCol": {
+   "en": "Partly funded",
+   "ar": "مموَّل جزئياً",
+   "kind": "text",
+   "hash": "d907b241c600",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.partialOf": {
+   "en": "{0} of them partly funded",
+   "ar": "منها {0} مموَّلة جزئياً",
+   "kind": "template",
+   "params": 1,
+   "hash": "b4ec22d339e7",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.patterns": {
+   "en": "Patterns with colours",
+   "ar": "نقوش مع الألوان",
+   "kind": "text",
+   "hash": "def6fbc80c39",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.region": {
+   "en": "{0}: {1} in {2} countries",
+   "ar": "{0}: {1} في {2} دولة",
+   "kind": "template",
+   "params": 3,
+   "hash": "33d41abb063f",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.regionCol": {
+   "en": "Region",
+   "ar": "الإقليم",
+   "kind": "text",
+   "hash": "2b3fd3ffd02e",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.regions.africa": {
+   "en": "Africa",
+   "ar": "أفريقيا",
+   "kind": "text",
+   "hash": "b3ab452dbc03",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.regions.americas": {
+   "en": "The Americas",
+   "ar": "الأمريكتان",
+   "kind": "text",
+   "hash": "95fb2d5121c7",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.regions.asia": {
+   "en": "Asia",
+   "ar": "آسيا",
+   "kind": "text",
+   "hash": "cb1b6ab25cdc",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.regions.europe": {
+   "en": "Europe",
+   "ar": "أوروبا",
+   "kind": "text",
+   "hash": "e999b374fcd7",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.regions.mena": {
+   "en": "Middle East and North Africa",
+   "ar": "الشرق الأوسط وشمال أفريقيا",
+   "kind": "text",
+   "hash": "e0560bb20ce5",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.regions.oceania": {
+   "en": "Oceania",
+   "ar": "أوقيانوسيا",
+   "kind": "text",
+   "hash": "43732031c211",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.seatsOf": {
+   "en": "{0} of {1} seats",
+   "ar": "{0} مقاعد من {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "a0383b5fa11c",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.sessionsLine": {
+   "en": "{0} sessions between two measures, next: session {1}",
+   "ar": "{0} جلسات بين قياسين، التالية: الجلسة {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "0cef5cd31b78",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.stageLine": {
+   "en": "Stage: {0}",
+   "ar": "المرحلة: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "891b81536f60",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.tableTitle": {
+   "en": "The board as a table",
+   "ar": "اللوحة جدولاً",
+   "kind": "text",
+   "hash": "48d4b946685a",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.tileChild": {
+   "en": "A child, {0}, waiting for {1} days, {2}",
+   "ar": "طفلٌ {0}، ينتظر منذ {1} يوماً، {2}",
+   "kind": "template",
+   "params": 3,
+   "hash": "354a6255193c",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.tileGroup": {
+   "en": "{0}: {1} of {2} seats waiting, {3}",
+   "ar": "{0}: {1} مقاعد من {2} تنتظر، {3}",
+   "kind": "template",
+   "params": 4,
+   "hash": "5fd5ac8c5aed",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.tileNeed": {
+   "en": "{0} in {1}: {2} of {3} waiting, {4}",
+   "ar": "{0} في {1}: {2} من {3} تنتظر، {4}",
+   "kind": "template",
+   "params": 5,
+   "hash": "4db277fe626f",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.unit.child": {
+   "en": "{0} children",
+   "ar": "{0} طفلاً",
+   "kind": "template",
+   "params": 1,
+   "hash": "9f545f9a501e",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.unit.item": {
+   "en": "{0} items",
+   "ar": "{0} قطعة",
+   "kind": "template",
+   "params": 1,
+   "hash": "a25b827993af",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.unit.seat": {
+   "en": "{0} seats",
+   "ar": "{0} مقعداً",
+   "kind": "template",
+   "params": 1,
+   "hash": "e78f2525dd27",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.unitLine.in_kind": {
+   "en": "in-kind items waiting",
+   "ar": "قطعة عينية تنتظر",
+   "kind": "text",
+   "hash": "86be41115977",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.unitLine.monthly": {
+   "en": "children waiting for a sponsor",
+   "ar": "طفلاً ينتظرون كافلاً",
+   "kind": "text",
+   "hash": "66019eba4ef6",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.unitLine.qualification": {
+   "en": "seats in {0} qualification groups",
+   "ar": "مقعداً في {0} مجموعة تأهيل",
+   "kind": "template",
+   "params": 1,
+   "hash": "c89e68d55f4b",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.waitedDays": {
+   "en": "Waiting {0} days",
+   "ar": "ينتظر {0} يوماً",
+   "kind": "template",
+   "params": 1,
+   "hash": "3bfcabde232d",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.waitingAny": {
+   "en": "Nothing funded yet",
+   "ar": "لم يُموَّل بعد",
+   "kind": "text",
+   "hash": "12773c7597e5",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.waitingCol": {
+   "en": "Waiting",
+   "ar": "ينتظر",
+   "kind": "text",
+   "hash": "3bf4d58e3abf",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.zoomIn": {
+   "en": "Zoom in",
+   "ar": "قرّب",
+   "kind": "text",
+   "hash": "1fcfbf36b1fb",
+   "file": "src/components/board/board.copy.ts"
+  },
+  "components/board/WaitingBoard.zoomOut": {
+   "en": "Zoom out",
+   "ar": "بعّد",
+   "kind": "text",
+   "hash": "a91aa64b0087",
+   "file": "src/components/board/board.copy.ts"
+  },
   "components/brand/CrossingProgress.label": {
    "en": "Share of the monthly need covered",
    "ar": "نسبة تغطية الاحتياج الشهري",
@@ -32963,362 +33845,6 @@
    "kind": "text",
    "hash": "e9d324a82d7a",
    "file": "src/components/try/TryCountryTeam.tsx"
-  },
-  "components/try/board/TryWaitingBoard.all": {
-   "en": "All",
-   "ar": "الكلّ",
-   "kind": "text",
-   "hash": "5d0d43bf584a",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.allRegions": {
-   "en": "All regions",
-   "ar": "كلّ الأقاليم",
-   "kind": "text",
-   "hash": "850d0a91c293",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.back": {
-   "en": "Back",
-   "ar": "رجوع",
-   "kind": "text",
-   "hash": "af5a3761b8f5",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.country": {
-   "en": "{0}: {1}. Open the country",
-   "ar": "{0}: {1}. افتح الدولة",
-   "kind": "template",
-   "params": 2,
-   "hash": "706753876e0b",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.countryCol": {
-   "en": "Country",
-   "ar": "الدولة",
-   "kind": "text",
-   "hash": "6660428bf8fb",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.doorLine.in_kind": {
-   "en": "{0} items waiting",
-   "ar": "{0} قطعة تنتظر",
-   "kind": "template",
-   "params": 1,
-   "hash": "cb5e13746d71",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.doorLine.monthly": {
-   "en": "{0} children waiting for a sponsor",
-   "ar": "{0} طفلاً ينتظرون كافلاً",
-   "kind": "template",
-   "params": 1,
-   "hash": "1f563c71f8f9",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.doorLine.qualification": {
-   "en": "{0} groups with {1} seats",
-   "ar": "{0} مجموعة فيها {1} مقعداً",
-   "kind": "template",
-   "params": 2,
-   "hash": "8597ea58122a",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.empty": {
-   "en": "Nothing is waiting in this door right now.",
-   "ar": "لا شيء ينتظر في هذا الباب الآن.",
-   "kind": "text",
-   "hash": "a6d42f21c965",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.group": {
-   "en": "{0}: {1} of {2} seats waiting, next session {3} of {4}. Support qualification",
-   "ar": "{0}: {1} مقاعد من {2} تنتظر، الجلسة التالية {3} من {4}. ادعم التأهيل",
-   "kind": "template",
-   "params": 5,
-   "hash": "e2d6f3c25a8d",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.heroTitle": {
-   "en": "What is waiting for support now",
-   "ar": "ما ينتظر الدعم الآن",
-   "kind": "text",
-   "hash": "9eb566aeaa02",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.howOpen": {
-   "en": "Press a region to zoom in, then a country, then a tile to open it.",
-   "ar": "اضغط إقليماً لتكبيره، ثم دولة، ثم مربّعاً لفتحه.",
-   "kind": "text",
-   "hash": "88174e4519e0",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.items.bags": {
-   "en": "School bags",
-   "ar": "حقائب مدرسية",
-   "kind": "text",
-   "hash": "f0e27148122b",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.items.clothes": {
-   "en": "Clothing",
-   "ar": "كسوة",
-   "kind": "text",
-   "hash": "a1ba373d336c",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.items.devices": {
-   "en": "Learning devices",
-   "ar": "أجهزة تعليمية",
-   "kind": "text",
-   "hash": "3f7387e014cc",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.kindCol": {
-   "en": "Kind",
-   "ar": "النوع",
-   "kind": "text",
-   "hash": "9b81d0a755af",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.kinds.in_kind": {
-   "en": "In kind",
-   "ar": "عيني",
-   "kind": "text",
-   "hash": "fb119966aa50",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.kinds.monthly": {
-   "en": "Sponsorship",
-   "ar": "كفالة",
-   "kind": "text",
-   "hash": "35ebddca9b6b",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.kinds.qualification": {
-   "en": "Qualification",
-   "ar": "تأهيل",
-   "kind": "text",
-   "hash": "531dade812c1",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.kindsLabel": {
-   "en": "Kind of support",
-   "ar": "نوع الدعم",
-   "kind": "text",
-   "hash": "dfff08619ed0",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.legend": {
-   "en": "Each tile is a child, a group or a need. Size is a count, not money, and is never compared across doors. Colours by: kind of support.",
-   "ar": "كلّ مربّع طفلٌ أو مجموعةٌ أو حاجة. الحجم عددٌ لا مال، ولا يُقارَن بين الأبواب. الألوان حسب: نوع الدعم.",
-   "kind": "text",
-   "hash": "f983829e884e",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.loading": {
-   "en": "Loading the board…",
-   "ar": "تُحمَّل اللوحة…",
-   "kind": "text",
-   "hash": "e96eb9ef0262",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.longest": {
-   "en": "Waiting the longest",
-   "ar": "ينتظر منذ أطول مدة",
-   "kind": "text",
-   "hash": "a6809de9dd51",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.need": {
-   "en": "{0} in {1}: {2} of {3} waiting. Give in kind",
-   "ar": "{0} في {1}: {2} من {3} تنتظر. تبرّع عيناً",
-   "kind": "template",
-   "params": 4,
-   "hash": "a65c75d1ce0f",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.newest": {
-   "en": "Joined recently",
-   "ar": "انضمّ حديثاً",
-   "kind": "text",
-   "hash": "fc9f177d2954",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.note": {
-   "en": "Imagined sample children, groups and needs: not real figures.",
-   "ar": "أطفالٌ ومجموعاتٌ وحاجاتٌ نموذجية متخيَّلة، لا أرقام حقيقية.",
-   "kind": "text",
-   "hash": "83bc78c46cab",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.partial": {
-   "en": "Partly funded",
-   "ar": "مموَّل جزئياً",
-   "kind": "text",
-   "hash": "d907b241c600",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.partialCol": {
-   "en": "Partly funded",
-   "ar": "مموَّل جزئياً",
-   "kind": "text",
-   "hash": "d907b241c600",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.region": {
-   "en": "{0}: {1} in {2} countries. Open the region",
-   "ar": "{0}: {1} في {2} دولة. افتح الإقليم",
-   "kind": "template",
-   "params": 3,
-   "hash": "cdb8128895ed",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.regionCol": {
-   "en": "Region",
-   "ar": "الإقليم",
-   "kind": "text",
-   "hash": "2b3fd3ffd02e",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.regions.africa": {
-   "en": "Africa",
-   "ar": "أفريقيا",
-   "kind": "text",
-   "hash": "b3ab452dbc03",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.regions.americas": {
-   "en": "The Americas",
-   "ar": "الأمريكتان",
-   "kind": "text",
-   "hash": "95fb2d5121c7",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.regions.asia": {
-   "en": "Asia",
-   "ar": "آسيا",
-   "kind": "text",
-   "hash": "cb1b6ab25cdc",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.regions.europe": {
-   "en": "Europe",
-   "ar": "أوروبا",
-   "kind": "text",
-   "hash": "e999b374fcd7",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.regions.mena": {
-   "en": "Middle East and North Africa",
-   "ar": "الشرق الأوسط وشمال أفريقيا",
-   "kind": "text",
-   "hash": "e0560bb20ce5",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.regions.oceania": {
-   "en": "Oceania",
-   "ar": "أوقيانوسيا",
-   "kind": "text",
-   "hash": "43732031c211",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.tableTitle": {
-   "en": "The board as a table",
-   "ar": "اللوحة جدولاً",
-   "kind": "text",
-   "hash": "48d4b946685a",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.tile": {
-   "en": "{0}, waiting for {1} days. Open the file",
-   "ar": "{0}، ينتظر منذ {1} يوماً. افتح الملفّ",
-   "kind": "template",
-   "params": 2,
-   "hash": "614ef04f3981",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.tileMarked": {
-   "en": "{0}, waiting for {1} days, {2}. Open the file",
-   "ar": "{0}، ينتظر منذ {1} يوماً، {2}. افتح الملفّ",
-   "kind": "template",
-   "params": 3,
-   "hash": "0e7acf91311c",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.tiles": {
-   "en": "Tiles in this country",
-   "ar": "المربّعات في هذه الدولة",
-   "kind": "text",
-   "hash": "0961d4ab5ecc",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.unit.child": {
-   "en": "{0} children",
-   "ar": "{0} طفلاً",
-   "kind": "template",
-   "params": 1,
-   "hash": "9f545f9a501e",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.unit.item": {
-   "en": "{0} items",
-   "ar": "{0} قطعة",
-   "kind": "template",
-   "params": 1,
-   "hash": "a25b827993af",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.unit.seat": {
-   "en": "{0} seats",
-   "ar": "{0} مقعداً",
-   "kind": "template",
-   "params": 1,
-   "hash": "e78f2525dd27",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.unitLine.in_kind": {
-   "en": "in-kind items waiting",
-   "ar": "قطعة عينية تنتظر",
-   "kind": "text",
-   "hash": "86be41115977",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.unitLine.monthly": {
-   "en": "children waiting for a sponsor",
-   "ar": "طفلاً ينتظرون كافلاً",
-   "kind": "text",
-   "hash": "66019eba4ef6",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.unitLine.qualification": {
-   "en": "seats in {0} qualification groups",
-   "ar": "مقعداً في {0} مجموعة تأهيل",
-   "kind": "template",
-   "params": 1,
-   "hash": "c89e68d55f4b",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.waiting": {
-   "en": "Waiting for a sponsor",
-   "ar": "ينتظر كافلاً",
-   "kind": "text",
-   "hash": "d881e3628d47",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.waitingAny": {
-   "en": "Nothing funded yet",
-   "ar": "لم يُموَّل بعد",
-   "kind": "text",
-   "hash": "12773c7597e5",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.waitingCol": {
-   "en": "Waiting",
-   "ar": "ينتظر",
-   "kind": "text",
-   "hash": "3bf4d58e3abf",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
   "components/try/story/TryStory.audience.admin": {
    "en": "You start as the administration: what happened to the file, in the trust center. Then the story loops back to show how it got there.",

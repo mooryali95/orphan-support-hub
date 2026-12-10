@@ -72,6 +72,7 @@ describe("buildBoard", () => {
     id,
     co,
     need: 100,
+    age: 9,
     funded,
     waitingDays,
   });
@@ -179,7 +180,9 @@ describe("board model (phase A: three doors)", () => {
 describe("board copy (no sum across doors, no urgency)", () => {
   it("never states a figure that adds the doors together", async () => {
     const { readFileSync } = await import("node:fs");
-    const src = readFileSync("src/components/try/board/TryWaitingBoard.tsx", "utf8");
+    const src =
+      readFileSync("src/components/board/WaitingBoard.tsx", "utf8") +
+      readFileSync("src/components/board/board.copy.ts", "utf8");
     expect(src).not.toMatch(/طفلاً ومقعداً|children, seats and|grandTotal|allTotal/);
     expect(src).not.toMatch(/آخر فرصة|عاجل|سارع|last chance|hurry|urgent/i);
   });
