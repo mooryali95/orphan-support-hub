@@ -81,3 +81,21 @@ describe("trial country invariant", () => {
     expect(text).not.toContain(countryName("AL", "ar"));
   });
 });
+
+describe("trial board country invariant", () => {
+  it("puts every sample group and need in its own country's places", async () => {
+    const { TRY_PLACES } = await import("./try-places");
+    const { boardGroups } = await import("./try-board-groups");
+    const { boardNeeds } = await import("./try-board-needs");
+    const regionsOf = new Map(TRY_PLACES.map((p) => [p.co, new Set(p.regions.map((r) => r.id))]));
+    const groups = boardGroups(TRY_PLACES);
+    const needs = boardNeeds(TRY_PLACES);
+    expect(groups.length).toBeGreaterThan(0);
+    expect(needs.length).toBeGreaterThan(0);
+    for (const g of groups) {
+      expect(g.id).toBe(`DEMO-GRP-${g.co}`);
+      expect(regionsOf.get(g.co)?.has(g.region)).toBe(true);
+    }
+    for (const n of needs) expect(regionsOf.get(n.co)?.has(n.region)).toBe(true);
+  });
+});

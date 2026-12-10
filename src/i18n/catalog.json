@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7736,
+ "count": 7752,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -32965,17 +32965,17 @@
    "file": "src/components/try/TryCountryTeam.tsx"
   },
   "components/try/board/TryWaitingBoard.all": {
+   "en": "All",
+   "ar": "الكلّ",
+   "kind": "text",
+   "hash": "5d0d43bf584a",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.allRegions": {
    "en": "All regions",
    "ar": "كلّ الأقاليم",
    "kind": "text",
    "hash": "850d0a91c293",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.area": {
-   "en": "Area: what remains of the child's monthly need",
-   "ar": "المساحة: ما بقي من حاجة الطفل الشهرية",
-   "kind": "text",
-   "hash": "87747a5ce408",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
   "components/try/board/TryWaitingBoard.back": {
@@ -32985,34 +32985,12 @@
    "hash": "af5a3761b8f5",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
-  "components/try/board/TryWaitingBoard.children": {
-   "en": "Children in this country",
-   "ar": "الأطفال في هذه الدولة",
-   "kind": "text",
-   "hash": "b05f4d47c933",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.colour": {
-   "en": "Colour: the region",
-   "ar": "اللون: الإقليم",
-   "kind": "text",
-   "hash": "14e39d7c78a3",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
-  "components/try/board/TryWaitingBoard.count": {
-   "en": "{0} waiting",
-   "ar": "{0} ينتظرون",
-   "kind": "template",
-   "params": 1,
-   "hash": "4ef7e08021bd",
-   "file": "src/components/try/board/TryWaitingBoard.tsx"
-  },
   "components/try/board/TryWaitingBoard.country": {
-   "en": "{0}: {1} waiting, {2} of them partly sponsored. Open the country",
-   "ar": "{0}: {1} ينتظرون، منهم {2} مكفولون جزئياً. افتح الدولة",
+   "en": "{0}: {1}. Open the country",
+   "ar": "{0}: {1}. افتح الدولة",
    "kind": "template",
-   "params": 3,
-   "hash": "19f80713f559",
+   "params": 2,
+   "hash": "706753876e0b",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
   "components/try/board/TryWaitingBoard.countryCol": {
@@ -33022,41 +33000,120 @@
    "hash": "6660428bf8fb",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
+  "components/try/board/TryWaitingBoard.doorLine.in_kind": {
+   "en": "{0} items waiting",
+   "ar": "{0} قطعة تنتظر",
+   "kind": "template",
+   "params": 1,
+   "hash": "cb5e13746d71",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.doorLine.monthly": {
+   "en": "{0} children waiting for a sponsor",
+   "ar": "{0} طفلاً ينتظرون كافلاً",
+   "kind": "template",
+   "params": 1,
+   "hash": "1f563c71f8f9",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.doorLine.qualification": {
+   "en": "{0} groups with {1} seats",
+   "ar": "{0} مجموعة فيها {1} مقعداً",
+   "kind": "template",
+   "params": 2,
+   "hash": "8597ea58122a",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
   "components/try/board/TryWaitingBoard.empty": {
-   "en": "No sample children are waiting right now.",
-   "ar": "لا أطفال نموذجيين ينتظرون الآن.",
+   "en": "Nothing is waiting in this door right now.",
+   "ar": "لا شيء ينتظر في هذا الباب الآن.",
    "kind": "text",
-   "hash": "aa415a13d54b",
+   "hash": "a6d42f21c965",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.group": {
+   "en": "{0}: {1} of {2} seats waiting, next session {3} of {4}. Support qualification",
+   "ar": "{0}: {1} مقاعد من {2} تنتظر، الجلسة التالية {3} من {4}. ادعم التأهيل",
+   "kind": "template",
+   "params": 5,
+   "hash": "e2d6f3c25a8d",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.heroTitle": {
+   "en": "What is waiting for support now",
+   "ar": "ما ينتظر الدعم الآن",
+   "kind": "text",
+   "hash": "9eb566aeaa02",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
   "components/try/board/TryWaitingBoard.howOpen": {
-   "en": "Press a region to zoom in, then a country, then a tile to open the child's file.",
-   "ar": "اضغط إقليماً لتكبيره، ثم دولةً، ثم مربّعاً لفتح ملفّ الطفل.",
+   "en": "Press a region to zoom in, then a country, then a tile to open it.",
+   "ar": "اضغط إقليماً لتكبيره، ثم دولة، ثم مربّعاً لفتحه.",
    "kind": "text",
-   "hash": "ac291569d54f",
+   "hash": "88174e4519e0",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
-  "components/try/board/TryWaitingBoard.howTitle": {
-   "en": "How to read it",
-   "ar": "كيف تقرأ اللوحة",
+  "components/try/board/TryWaitingBoard.items.bags": {
+   "en": "School bags",
+   "ar": "حقائب مدرسية",
    "kind": "text",
-   "hash": "787858f8ec4e",
+   "hash": "f0e27148122b",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
-  "components/try/board/TryWaitingBoard.kids": {
-   "en": "{0} children",
-   "ar": "{0} طفلاً",
-   "kind": "template",
-   "params": 1,
-   "hash": "9f545f9a501e",
+  "components/try/board/TryWaitingBoard.items.clothes": {
+   "en": "Clothing",
+   "ar": "كسوة",
+   "kind": "text",
+   "hash": "a1ba373d336c",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
-  "components/try/board/TryWaitingBoard.lead": {
-   "en": "{0} sample children waiting for a sponsor, grouped by region and then country. Each child is one tile.",
-   "ar": "{0} طفلاً نموذجياً ينتظرون كافلاً، مجمّعين بالإقليم ثم بالدولة، وكلّ طفلٍ مربّعٌ واحد.",
-   "kind": "template",
-   "params": 1,
-   "hash": "bffb35a4b8b9",
+  "components/try/board/TryWaitingBoard.items.devices": {
+   "en": "Learning devices",
+   "ar": "أجهزة تعليمية",
+   "kind": "text",
+   "hash": "3f7387e014cc",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.kindCol": {
+   "en": "Kind",
+   "ar": "النوع",
+   "kind": "text",
+   "hash": "9b81d0a755af",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.kinds.in_kind": {
+   "en": "In kind",
+   "ar": "عيني",
+   "kind": "text",
+   "hash": "fb119966aa50",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.kinds.monthly": {
+   "en": "Sponsorship",
+   "ar": "كفالة",
+   "kind": "text",
+   "hash": "35ebddca9b6b",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.kinds.qualification": {
+   "en": "Qualification",
+   "ar": "تأهيل",
+   "kind": "text",
+   "hash": "531dade812c1",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.kindsLabel": {
+   "en": "Kind of support",
+   "ar": "نوع الدعم",
+   "kind": "text",
+   "hash": "dfff08619ed0",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.legend": {
+   "en": "Each tile is a child, a group or a need. Size is a count, not money, and is never compared across doors. Colours by: kind of support.",
+   "ar": "كلّ مربّع طفلٌ أو مجموعةٌ أو حاجة. الحجم عددٌ لا مال، ولا يُقارَن بين الأبواب. الألوان حسب: نوع الدعم.",
+   "kind": "text",
+   "hash": "f983829e884e",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
   "components/try/board/TryWaitingBoard.loading": {
@@ -33073,6 +33130,14 @@
    "hash": "a6809de9dd51",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
+  "components/try/board/TryWaitingBoard.need": {
+   "en": "{0} in {1}: {2} of {3} waiting. Give in kind",
+   "ar": "{0} في {1}: {2} من {3} تنتظر. تبرّع عيناً",
+   "kind": "template",
+   "params": 4,
+   "hash": "a65c75d1ce0f",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
   "components/try/board/TryWaitingBoard.newest": {
    "en": "Joined recently",
    "ar": "انضمّ حديثاً",
@@ -33081,32 +33146,32 @@
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
   "components/try/board/TryWaitingBoard.note": {
-   "en": "Imagined sample children: not real children and not real figures.",
-   "ar": "أطفالٌ نموذجيون متخيَّلون، لا أطفال حقيقيون ولا أرقام حقيقية.",
+   "en": "Imagined sample children, groups and needs: not real figures.",
+   "ar": "أطفالٌ ومجموعاتٌ وحاجاتٌ نموذجية متخيَّلة، لا أرقام حقيقية.",
    "kind": "text",
-   "hash": "75a36ff4de75",
+   "hash": "83bc78c46cab",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
   "components/try/board/TryWaitingBoard.partial": {
-   "en": "Partly sponsored (striped)",
-   "ar": "مكفول جزئياً (مخطّط)",
+   "en": "Partly funded",
+   "ar": "مموَّل جزئياً",
    "kind": "text",
-   "hash": "201573e2332b",
+   "hash": "d907b241c600",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
   "components/try/board/TryWaitingBoard.partialCol": {
-   "en": "Partly sponsored",
-   "ar": "مكفول جزئياً",
+   "en": "Partly funded",
+   "ar": "مموَّل جزئياً",
    "kind": "text",
-   "hash": "8068e19e7798",
+   "hash": "d907b241c600",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
   "components/try/board/TryWaitingBoard.region": {
-   "en": "{0}: {1} children waiting in {2} countries. Open the region",
-   "ar": "{0}: {1} طفلاً ينتظرون في {2} دولة. افتح الإقليم",
+   "en": "{0}: {1} in {2} countries. Open the region",
+   "ar": "{0}: {1} في {2} دولة. افتح الإقليم",
    "kind": "template",
    "params": 3,
-   "hash": "c17302a8410a",
+   "hash": "cdb8128895ed",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
   "components/try/board/TryWaitingBoard.regionCol": {
@@ -33181,11 +33246,57 @@
    "hash": "0e7acf91311c",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
-  "components/try/board/TryWaitingBoard.total": {
-   "en": "Total",
-   "ar": "المجموع",
+  "components/try/board/TryWaitingBoard.tiles": {
+   "en": "Tiles in this country",
+   "ar": "المربّعات في هذه الدولة",
    "kind": "text",
-   "hash": "07c4cce67f21",
+   "hash": "0961d4ab5ecc",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.unit.child": {
+   "en": "{0} children",
+   "ar": "{0} طفلاً",
+   "kind": "template",
+   "params": 1,
+   "hash": "9f545f9a501e",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.unit.item": {
+   "en": "{0} items",
+   "ar": "{0} قطعة",
+   "kind": "template",
+   "params": 1,
+   "hash": "a25b827993af",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.unit.seat": {
+   "en": "{0} seats",
+   "ar": "{0} مقعداً",
+   "kind": "template",
+   "params": 1,
+   "hash": "e78f2525dd27",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.unitLine.in_kind": {
+   "en": "in-kind items waiting",
+   "ar": "قطعة عينية تنتظر",
+   "kind": "text",
+   "hash": "86be41115977",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.unitLine.monthly": {
+   "en": "children waiting for a sponsor",
+   "ar": "طفلاً ينتظرون كافلاً",
+   "kind": "text",
+   "hash": "66019eba4ef6",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
+  "components/try/board/TryWaitingBoard.unitLine.qualification": {
+   "en": "seats in {0} qualification groups",
+   "ar": "مقعداً في {0} مجموعة تأهيل",
+   "kind": "template",
+   "params": 1,
+   "hash": "c89e68d55f4b",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
   "components/try/board/TryWaitingBoard.waiting": {
@@ -33195,11 +33306,18 @@
    "hash": "d881e3628d47",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
+  "components/try/board/TryWaitingBoard.waitingAny": {
+   "en": "Nothing funded yet",
+   "ar": "لم يُموَّل بعد",
+   "kind": "text",
+   "hash": "12773c7597e5",
+   "file": "src/components/try/board/TryWaitingBoard.tsx"
+  },
   "components/try/board/TryWaitingBoard.waitingCol": {
    "en": "Waiting",
-   "ar": "ينتظر كافلاً",
+   "ar": "ينتظر",
    "kind": "text",
-   "hash": "248da3602b5d",
+   "hash": "3bf4d58e3abf",
    "file": "src/components/try/board/TryWaitingBoard.tsx"
   },
   "components/try/story/TryStory.audience.admin": {

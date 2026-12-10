@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { boardRegionOf, buildBoard, fitsLabel, squarify } from "@/lib/try-board";
+import { GIVING_TRACKS } from "@/config/giving-tracks";
+import {
+  boardRegionOf,
+  buildBoard,
+  buildBoardModel,
+  fitsLabel,
+  NEED_AREA_CAP,
+  squarify,
+} from "@/lib/try-board";
+import { boardGroups } from "@/lib/try-board-groups";
+import { boardNeeds } from "@/lib/try-board-needs";
+import { TRY_CHILDREN } from "@/lib/try-demo";
+import { TRY_GROUP_SIZE, TRY_PLACES } from "@/lib/try-places";
+import { WORLD_CHILDREN, WORLD_EXTRA_CHILDREN } from "@/lib/try-world";
 
 const box = { x: 0, y: 0, w: 600, h: 400 };
 const area = (r: { w: number; h: number }) => r.w * r.h;
@@ -63,7 +76,7 @@ describe("buildBoard", () => {
     waitingDays,
   });
 
-  it("groups waiting children by region then country, sized by remaining need", () => {
+  it("groups waiting children by region then country, one equal tile each", () => {
     const regions = buildBoard([
       kid("s1", "SN", 0, 10),
       kid("s2", "SN", 40, 30),
@@ -75,15 +88,16 @@ describe("buildBoard", () => {
     ]);
     expect(regions.map((r) => r.id)).toEqual(["africa", "europe", "mena"]);
     const sn = regions[0]!.countries[0]!;
-    expect(sn.value).toBe(100 + 60 + 10);
+    expect(sn.value).toBe(3);
+    expect(sn.tiles.every((t) => t.value === 1)).toBe(true);
     expect(sn.tiles.map((t) => [t.id, t.mark])).toEqual([
       ["s2", "longest"],
       ["s3", undefined],
       ["s1", "newest"],
     ]);
     expect(sn.partial).toBe(2);
-    expect(regions[2]!.value).toBe(80);
-    expect(regions[0]!.children).toBe(3);
+    expect(regions[2]!.value).toBe(1);
+    expect(regions[0]!.count).toBe(3);
   });
 
   it("maps codes to regions", () => {
@@ -100,5 +114,73 @@ describe("buildBoard", () => {
 
   it("handles empty input", () => {
     expect(buildBoard([])).toEqual([]);
+  });
+});
+
+describe("board model (phase A: three doors)", () => {
+  const children = [...TRY_CHILDREN, ...WORLD_CHILDREN, ...WORLD_EXTRA_CHILDREN];
+  const model = buildBoardModel({
+    children,
+    groups: boardGroups(TRY_PLACES),
+    groupSize: TRY_GROUP_SIZE,
+    needs: boardNeeds(TRY_PLACES),
+  });
+  const tiles = (k: (typeof GIVING_TRACKS)[number]) =>
+    model.kinds[k].regions.flatMap((r) => r.countries.flatMap((c) => c.tiles));
+
+  it("gives every waiting child the same area, whatever remains of the need", () => {
+    const kids = tiles("monthly");
+    expect(kids.length).toBeGreaterThan(100);
+    expect(new Set(kids.map((t) => t.value))).toEqual(new Set([1]));
+    const placed = squarify(
+      kids.map((k) => ({ id: k.id, value: k.value })),
+      { x: 0, y: 0, w: 900, h: 700 },
+    );
+    const first = placed[0]!.w * placed[0]!.h;
+    for (const r of placed) expect(r.w * r.h).toBeCloseTo(first, 6);
+  });
+
+  it("holds three doors with their own units and no figure across them", () => {
+    expect(Object.keys(model)).toEqual(["kinds"]);
+    expect(Object.keys(model.kinds).sort()).toEqual([...GIVING_TRACKS].sort());
+    expect(model.kinds.monthly.unit).toBe("child");
+    expect(model.kinds.qualification.unit).toBe("seat");
+    expect(model.kinds.in_kind.unit).toBe("item");
+    for (const k of GIVING_TRACKS) {
+      const door = model.kinds[k];
+      expect(door.tiles).toBeGreaterThan(0);
+      expect(door.total).toBe(tiles(k).reduce((s, t) => s + t.count, 0));
+      for (const t of tiles(k)) expect(t.kind).toBe(k);
+      expect(Object.keys(door).sort()).toEqual(["kind", "regions", "tiles", "total", "unit"]);
+    }
+  });
+
+  it("sizes a group by its unfunded seats and hides full groups", () => {
+    for (const t of tiles("qualification")) {
+      expect(t.value).toBe(t.count);
+      expect(t.count).toBeGreaterThan(0);
+      expect(t.count).toBeLessThanOrEqual(TRY_GROUP_SIZE);
+    }
+    expect(tiles("qualification").length).toBeLessThan(TRY_PLACES.length);
+  });
+
+  it("caps a need's area and keeps its full figure", () => {
+    const needs = tiles("in_kind");
+    for (const t of needs) expect(t.value).toBe(Math.min(t.count, NEED_AREA_CAP));
+    expect(needs.some((t) => t.count > NEED_AREA_CAP)).toBe(true);
+  });
+
+  it("draws the same board on every load", () => {
+    expect(boardGroups(TRY_PLACES)).toEqual(boardGroups(TRY_PLACES));
+    expect(boardNeeds(TRY_PLACES)).toEqual(boardNeeds(TRY_PLACES));
+  });
+});
+
+describe("board copy (no sum across doors, no urgency)", () => {
+  it("never states a figure that adds the doors together", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/components/try/board/TryWaitingBoard.tsx", "utf8");
+    expect(src).not.toMatch(/طفلاً ومقعداً|children, seats and|grandTotal|allTotal/);
+    expect(src).not.toMatch(/آخر فرصة|عاجل|سارع|last chance|hurry|urgent/i);
   });
 });

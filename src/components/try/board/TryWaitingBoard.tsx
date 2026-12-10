@@ -1,36 +1,57 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Hourglass, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowRight, GraduationCap, HeartHandshake, Package, type LucideIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { TrySampleChip } from "@/components/try/TryOwnerNote";
+import { GIVING_TRACKS, type GivingTrack } from "@/config/giving-tracks";
 import { countryName } from "@/lib/countries";
-import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { defineCopy, useCopy, useLocale, type Locale } from "@/lib/locale";
 import {
-  buildBoard,
+  buildBoardModel,
   fitsLabel,
   squarify,
   type BoardCountry,
+  type BoardDoor,
+  type BoardModel,
   type BoardRegion,
   type BoardRegionId,
   type BoardTile,
   type Rect,
 } from "@/lib/try-board";
-import { TRY_CHILDREN, type TryChild } from "@/lib/try-demo";
+import type { NeedItem } from "@/lib/try-board-needs";
+import { TRY_CHILDREN } from "@/lib/try-demo";
 import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/try/board/TryWaitingBoard", {
   ar: {
-    note: "أطفالٌ نموذجيون متخيَّلون، لا أطفال حقيقيون ولا أرقام حقيقية.",
-    lead: (n: string) =>
-      `${n} طفلاً نموذجياً ينتظرون كافلاً، مجمّعين بالإقليم ثم بالدولة، وكلّ طفلٍ مربّعٌ واحد.`,
-    howTitle: "كيف تقرأ اللوحة",
-    area: "المساحة: ما بقي من حاجة الطفل الشهرية",
-    colour: "اللون: الإقليم",
+    note: "أطفالٌ ومجموعاتٌ وحاجاتٌ نموذجية متخيَّلة، لا أرقام حقيقية.",
+    heroTitle: "ما ينتظر الدعم الآن",
+    legend:
+      "كلّ مربّع طفلٌ أو مجموعةٌ أو حاجة. الحجم عددٌ لا مال، ولا يُقارَن بين الأبواب. الألوان حسب: نوع الدعم.",
     waiting: "ينتظر كافلاً",
-    partial: "مكفول جزئياً (مخطّط)",
+    waitingAny: "لم يُموَّل بعد",
+    partial: "مموَّل جزئياً",
     newest: "انضمّ حديثاً",
     longest: "ينتظر منذ أطول مدة",
-    howOpen: "اضغط إقليماً لتكبيره، ثم دولةً، ثم مربّعاً لفتح ملفّ الطفل.",
+    howOpen: "اضغط إقليماً لتكبيره، ثم دولة، ثم مربّعاً لفتحه.",
+    kindsLabel: "نوع الدعم",
+    all: "الكلّ",
+    kinds: { monthly: "كفالة", qualification: "تأهيل", in_kind: "عيني" },
+    unitLine: {
+      monthly: "طفلاً ينتظرون كافلاً",
+      qualification: (g: string) => `مقعداً في ${g} مجموعة تأهيل`,
+      in_kind: "قطعة عينية تنتظر",
+    },
+    doorLine: {
+      monthly: (n: string) => `${n} طفلاً ينتظرون كافلاً`,
+      qualification: (g: string, s: string) => `${g} مجموعة فيها ${s} مقعداً`,
+      in_kind: (n: string) => `${n} قطعة تنتظر`,
+    },
+    unit: {
+      child: (n: string) => `${n} طفلاً`,
+      seat: (n: string) => `${n} مقعداً`,
+      item: (n: string) => `${n} قطعة`,
+    },
     regions: {
       mena: "الشرق الأوسط وشمال أفريقيا",
       africa: "أفريقيا",
@@ -39,39 +60,58 @@ const COPY = defineCopy("components/try/board/TryWaitingBoard", {
       americas: "الأمريكتان",
       oceania: "أوقيانوسيا",
     },
-    kids: (n: string) => `${n} طفلاً`,
-    count: (n: string) => `${n} ينتظرون`,
-    region: (name: string, n: string, c: string) =>
-      `${name}: ${n} طفلاً ينتظرون في ${c} دولة. افتح الإقليم`,
-    country: (name: string, n: string, p: string) =>
-      `${name}: ${n} ينتظرون، منهم ${p} مكفولون جزئياً. افتح الدولة`,
+    items: { bags: "حقائب مدرسية", clothes: "كسوة", devices: "أجهزة تعليمية" },
+    region: (name: string, what: string, c: string) =>
+      `${name}: ${what} في ${c} دولة. افتح الإقليم`,
+    country: (name: string, what: string) => `${name}: ${what}. افتح الدولة`,
     tile: (state: string, days: string) => `${state}، ينتظر منذ ${days} يوماً. افتح الملفّ`,
     tileMarked: (state: string, days: string, mark: string) =>
       `${state}، ينتظر منذ ${days} يوماً، ${mark}. افتح الملفّ`,
+    group: (name: string, s: string, of: string, next: string, sessions: string) =>
+      `${name}: ${s} مقاعد من ${of} تنتظر، الجلسة التالية ${next} من ${sessions}. ادعم التأهيل`,
+    need: (item: string, place: string, n: string, of: string) =>
+      `${item} في ${place}: ${n} من ${of} تنتظر. تبرّع عيناً`,
     back: "رجوع",
-    all: "كلّ الأقاليم",
+    allRegions: "كلّ الأقاليم",
     tableTitle: "اللوحة جدولاً",
+    kindCol: "النوع",
     countryCol: "الدولة",
     regionCol: "الإقليم",
-    waitingCol: "ينتظر كافلاً",
-    partialCol: "مكفول جزئياً",
-    total: "المجموع",
-    empty: "لا أطفال نموذجيين ينتظرون الآن.",
+    waitingCol: "ينتظر",
+    partialCol: "مموَّل جزئياً",
+    empty: "لا شيء ينتظر في هذا الباب الآن.",
     loading: "تُحمَّل اللوحة…",
-    children: "الأطفال في هذه الدولة",
+    tiles: "المربّعات في هذه الدولة",
   },
   en: {
-    note: "Imagined sample children: not real children and not real figures.",
-    lead: (n: string) =>
-      `${n} sample children waiting for a sponsor, grouped by region and then country. Each child is one tile.`,
-    howTitle: "How to read it",
-    area: "Area: what remains of the child's monthly need",
-    colour: "Colour: the region",
+    note: "Imagined sample children, groups and needs: not real figures.",
+    heroTitle: "What is waiting for support now",
+    legend:
+      "Each tile is a child, a group or a need. Size is a count, not money, and is never compared across doors. Colours by: kind of support.",
     waiting: "Waiting for a sponsor",
-    partial: "Partly sponsored (striped)",
+    waitingAny: "Nothing funded yet",
+    partial: "Partly funded",
     newest: "Joined recently",
     longest: "Waiting the longest",
-    howOpen: "Press a region to zoom in, then a country, then a tile to open the child's file.",
+    howOpen: "Press a region to zoom in, then a country, then a tile to open it.",
+    kindsLabel: "Kind of support",
+    all: "All",
+    kinds: { monthly: "Sponsorship", qualification: "Qualification", in_kind: "In kind" },
+    unitLine: {
+      monthly: "children waiting for a sponsor",
+      qualification: (g: string) => `seats in ${g} qualification groups`,
+      in_kind: "in-kind items waiting",
+    },
+    doorLine: {
+      monthly: (n: string) => `${n} children waiting for a sponsor`,
+      qualification: (g: string, s: string) => `${g} groups with ${s} seats`,
+      in_kind: (n: string) => `${n} items waiting`,
+    },
+    unit: {
+      child: (n: string) => `${n} children`,
+      seat: (n: string) => `${n} seats`,
+      item: (n: string) => `${n} items`,
+    },
     regions: {
       mena: "Middle East and North Africa",
       africa: "Africa",
@@ -80,76 +120,75 @@ const COPY = defineCopy("components/try/board/TryWaitingBoard", {
       americas: "The Americas",
       oceania: "Oceania",
     },
-    kids: (n: string) => `${n} children`,
-    count: (n: string) => `${n} waiting`,
-    region: (name: string, n: string, c: string) =>
-      `${name}: ${n} children waiting in ${c} countries. Open the region`,
-    country: (name: string, n: string, p: string) =>
-      `${name}: ${n} waiting, ${p} of them partly sponsored. Open the country`,
+    items: { bags: "School bags", clothes: "Clothing", devices: "Learning devices" },
+    region: (name: string, what: string, c: string) =>
+      `${name}: ${what} in ${c} countries. Open the region`,
+    country: (name: string, what: string) => `${name}: ${what}. Open the country`,
     tile: (state: string, days: string) => `${state}, waiting for ${days} days. Open the file`,
     tileMarked: (state: string, days: string, mark: string) =>
       `${state}, waiting for ${days} days, ${mark}. Open the file`,
+    group: (name: string, s: string, of: string, next: string, sessions: string) =>
+      `${name}: ${s} of ${of} seats waiting, next session ${next} of ${sessions}. Support qualification`,
+    need: (item: string, place: string, n: string, of: string) =>
+      `${item} in ${place}: ${n} of ${of} waiting. Give in kind`,
     back: "Back",
-    all: "All regions",
+    allRegions: "All regions",
     tableTitle: "The board as a table",
+    kindCol: "Kind",
     countryCol: "Country",
     regionCol: "Region",
     waitingCol: "Waiting",
-    partialCol: "Partly sponsored",
-    total: "Total",
-    empty: "No sample children are waiting right now.",
+    partialCol: "Partly funded",
+    empty: "Nothing is waiting in this door right now.",
     loading: "Loading the board…",
-    children: "Children in this country",
+    tiles: "Tiles in this country",
   },
 });
 
-/** one calm product colour per region; the same utilities follow the light and dark themes */
-const REGION_FILL: Record<BoardRegionId, string> = {
-  mena: "fill-primary",
-  africa: "fill-gold",
-  asia: "fill-gold-ink",
-  europe: "fill-info",
-  americas: "fill-success",
-  oceania: "fill-graphite",
+/** one colour per door, the same token on every surface (`--kind-*` in styles.css) */
+const KIND_FILL: Record<GivingTrack, string> = {
+  monthly: "fill-kind-monthly",
+  qualification: "fill-kind-qualification",
+  in_kind: "fill-kind-in-kind",
 };
-const REGION_BG: Record<BoardRegionId, string> = {
-  mena: "bg-primary",
-  africa: "bg-gold",
-  asia: "bg-gold-ink",
-  europe: "bg-info",
-  americas: "bg-success",
-  oceania: "bg-graphite",
+const KIND_TEXT: Record<GivingTrack, string> = {
+  monthly: "text-kind-monthly",
+  qualification: "text-kind-qualification",
+  in_kind: "text-kind-in-kind",
+};
+const KIND_BG: Record<GivingTrack, string> = {
+  monthly: "bg-kind-monthly",
+  qualification: "bg-kind-qualification",
+  in_kind: "bg-kind-in-kind",
+};
+const KIND_ICON: Record<GivingTrack, LucideIcon> = {
+  monthly: HeartHandshake,
+  qualification: GraduationCap,
+  in_kind: Package,
+};
+const UNIT_OF: Record<GivingTrack, "child" | "seat" | "item"> = {
+  monthly: "child",
+  qualification: "seat",
+  in_kind: "item",
 };
 
-const PATTERN = "try-board-hatch";
-const REGION_BAND = 34;
-const COUNTRY_BAND = 22;
-const PAD = 2;
+const REGION_BAND = 26;
+const COUNTRY_BAND = 20;
 
+type Choice = "all" | GivingTrack;
 type Focus = { region?: BoardRegionId; country?: string };
+type Places = typeof import("@/lib/try-places");
 
-function TileShape({ r, tile, fill }: { r: Rect; tile: BoardTile; fill: string }) {
-  const w = Math.max(0, r.w - 1);
-  const h = Math.max(0, r.h - 1);
-  const icon = Math.min(14, w - 4, h - 4);
-  return (
-    <>
-      <rect x={r.x} y={r.y} width={w} height={h} rx={1.5} className={fill} />
-      {tile.state === "partial" && (
-        <rect x={r.x} y={r.y} width={w} height={h} rx={1.5} fill={`url(#${PATTERN})`} />
-      )}
-      {tile.mark && icon >= 8 && (
-        <g className="text-background">
-          {tile.mark === "newest" ? (
-            <Sparkles x={r.x + 2} y={r.y + 2} width={icon} height={icon} strokeWidth={2.5} />
-          ) : (
-            <Hourglass x={r.x + 2} y={r.y + 2} width={icon} height={icon} strokeWidth={2.5} />
-          )}
-        </g>
-      )}
-    </>
-  );
-}
+type TileBox = BoardTile & Rect;
+type CountryBox = BoardCountry & Rect & { label: boolean; tiles2: TileBox[] };
+type RegionBox = BoardRegion & Rect & { label: boolean; boxes: CountryBox[] };
+
+const inset = (r: Rect, pad: number, top = 0): Rect => ({
+  x: r.x + pad,
+  y: r.y + pad + top,
+  w: Math.max(0, r.w - pad * 2),
+  h: Math.max(0, r.h - pad * 2 - top),
+});
 
 function useBox<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -167,22 +206,129 @@ function useBox<T extends HTMLElement>() {
   return [ref, box] as const;
 }
 
-const inset = (r: Rect, top: number): Rect => ({
-  x: r.x + PAD,
-  y: r.y + PAD + top,
-  w: Math.max(0, r.w - PAD * 2),
-  h: Math.max(0, r.h - PAD * 2 - top),
-});
+/** a tile: tint for its door, lighter when partly funded, and small marks that never stand alone */
+function TileShape({ r, tile }: { r: TileBox; tile: BoardTile }) {
+  const w = Math.max(0, r.w - 1);
+  const h = Math.max(0, r.h - 1);
+  const room = Math.min(w, h) >= 12;
+  return (
+    <>
+      <rect
+        x={r.x}
+        y={r.y}
+        width={w}
+        height={h}
+        rx={Math.min(2, w / 4, h / 4)}
+        className={KIND_FILL[tile.kind]}
+        fillOpacity={tile.state === "partial" ? 0.42 : 0.88}
+      />
+      {room && tile.state === "partial" && (
+        <circle cx={r.x + w - 4} cy={r.y + h - 4} r={1.75} className="fill-foreground/70" />
+      )}
+      {room && tile.mark === "newest" && (
+        <circle
+          cx={r.x + 5}
+          cy={r.y + 5}
+          r={2.5}
+          fill="none"
+          strokeWidth={1.25}
+          className="stroke-foreground"
+        />
+      )}
+      {room && tile.mark === "longest" && (
+        <line
+          x1={r.x + w - 8}
+          y1={r.y + 8}
+          x2={r.x + w - 3}
+          y2={r.y + 3}
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          className="stroke-foreground"
+        />
+      )}
+    </>
+  );
+}
+
+/** the same marks, drawn for the one-line key */
+function KeyMark({
+  kind,
+  mark,
+}: {
+  kind: "waiting" | "partial" | "plain";
+  mark?: BoardTile["mark"];
+}) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 14 14" className="size-3.5 shrink-0">
+      <rect
+        width="14"
+        height="14"
+        rx="2"
+        className="fill-muted-foreground"
+        fillOpacity={kind === "partial" ? 0.35 : kind === "waiting" ? 0.8 : 0.18}
+      />
+      {kind === "partial" && <circle cx="10" cy="10" r="1.75" className="fill-foreground/70" />}
+      {mark === "newest" && (
+        <circle
+          cx="5"
+          cy="5"
+          r="2.5"
+          fill="none"
+          strokeWidth="1.25"
+          className="stroke-foreground"
+        />
+      )}
+      {mark === "longest" && (
+        <line
+          x1="6"
+          y1="8"
+          x2="11"
+          y2="3"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          className="stroke-foreground"
+        />
+      )}
+    </svg>
+  );
+}
+
+function layoutDoor(
+  door: BoardDoor,
+  box: Rect,
+  focus: Focus,
+  regionTitle: (r: BoardRegion) => string,
+  coName: (co: string) => string,
+): RegionBox[] {
+  if (box.w <= 0) return [];
+  const fRegion = door.regions.find((r) => r.id === focus.region);
+  const fCountry = fRegion?.countries.find((c) => c.id === focus.country);
+  const shown = fRegion ? [fRegion] : door.regions;
+  return squarify(shown, box).map((r) => {
+    const label = !fCountry && fitsLabel(regionTitle(r), r, 60);
+    const countries = fCountry ? [fCountry] : r.countries;
+    const boxes = squarify(countries, inset(r, 2, label ? REGION_BAND : 0)).map((c) => {
+      const cLabel = !fCountry && !!fRegion && fitsLabel(coName(c.id), c, 44);
+      return {
+        ...c,
+        label: cLabel,
+        tiles2: squarify(c.tiles, inset(c, 1.5, cLabel ? COUNTRY_BAND : 0)),
+      };
+    });
+    return { ...r, label, boxes };
+  });
+}
 
 /**
- * «لوحة الانتظار»: أطفال التجربة النموذجيون المنتظرون على شاشةٍ واحدة، إقليمٌ ← دولةٌ ← طفل.
- * لا اسم ولا صورة ولا مدينة على المربّع، ولا رقم مبلغ، ولا كلمة استعجال.
+ * «لوحة الانتظار» (المرحلة أ): ثلاثة أبوابٍ متساوية، تأهيل وكفالة وعيني، لكلّ بابٍ وحدته
+ * ومساحته، ولا رقم يجمع بينها. لا اسم ولا صورة ولا مدينة على المربّع، ولا مبلغ، ولا كلمة استعجال.
  */
 export function TryWaitingBoard() {
   const t = useCopy(COPY);
   const locale = useLocale();
   const navigate = useNavigate();
-  const [kids, setKids] = useState<TryChild[] | null>(null);
+  const [data, setData] = useState<{ model: BoardModel; places: Places } | null>(null);
+  const [choice, setChoice] = useState<Choice>("all");
   const [focus, setFocus] = useState<Focus>({});
   const [phone, setPhone] = useState(false);
   const [ref, { w: width, vh }] = useBox<HTMLDivElement>();
@@ -190,9 +336,23 @@ export function TryWaitingBoard() {
 
   useEffect(() => {
     let live = true;
-    // أطفال الدول المولَّدون يُحمَّلون عند الحاجة، كما في دليل التجربة
-    void import("@/lib/try-world").then((m) => {
-      if (live) setKids([...TRY_CHILDREN, ...m.WORLD_CHILDREN, ...m.WORLD_EXTRA_CHILDREN]);
+    // the generated countries, groups and needs load on demand, as in the trial directory
+    void Promise.all([
+      import("@/lib/try-world"),
+      import("@/lib/try-places"),
+      import("@/lib/try-board-groups"),
+      import("@/lib/try-board-needs"),
+    ]).then(([w, places, g, needs]) => {
+      if (!live) return;
+      setData({
+        places,
+        model: buildBoardModel({
+          children: [...TRY_CHILDREN, ...w.WORLD_CHILDREN, ...w.WORLD_EXTRA_CHILDREN],
+          groups: g.boardGroups(places.TRY_PLACES),
+          groupSize: places.TRY_GROUP_SIZE,
+          needs: needs.boardNeeds(places.TRY_PLACES),
+        }),
+      });
     });
     return () => {
       live = false;
@@ -207,119 +367,357 @@ export function TryWaitingBoard() {
     return () => mq.removeEventListener?.("change", apply);
   }, []);
 
-  const regions = useMemo(() => (kids ? buildBoard(kids) : []), [kids]);
-  const total = regions.reduce((s, r) => s + r.children, 0);
-  const regionName = (id: BoardRegionId) => t.regions[id];
+  const model = data?.model;
   const coName = (co: string) => countryName(co, locale);
-  const fRegion = regions.find((r) => r.id === focus.region);
-  const fCountry = fRegion?.countries.find((c) => c.id === focus.country);
-  const open = (id: string) => void navigate({ to: "/try/$childId", params: { childId: id } });
-  const tileLabel = (tile: BoardTile) => {
-    const state = tile.state === "waiting" ? t.waiting : t.partial;
-    return tile.mark
-      ? t.tileMarked(state, n(tile.waitingDays), t[tile.mark])
-      : t.tile(state, n(tile.waitingDays));
+  const regionName = (id: BoardRegionId) => t.regions[id];
+  const placeName = (id: string) => data?.places.tryRegionName(id, locale) ?? id;
+  const what = (kind: GivingTrack, count: number) => t.unit[UNIT_OF[kind]](n(count));
+  const pick = (c: Choice, f: Focus = {}) => {
+    setChoice(c);
+    setFocus(f);
   };
 
-  // the whole board in about one viewport at desktop width
-  const height = Math.round(Math.max(360, Math.min(vh * 0.8, 760)));
-  const full: Rect = { x: 0, y: 0, w: width, h: height };
-
-  type CountryBox = BoardCountry & Rect & { region: BoardRegionId; tiles2: (BoardTile & Rect)[] };
-  type RegionBox = BoardRegion & Rect & { boxes: CountryBox[] };
-  const layout = useMemo<RegionBox[]>(() => {
-    if (width <= 0) return [];
-    const shown = fRegion ? [fRegion] : regions;
-    return squarify(shown, full).map((r) => {
-      const countries = fCountry ? [fCountry] : r.countries;
-      const boxes = squarify(countries, inset(r, REGION_BAND)).map((c) => {
-        const band = !fCountry && fitsLabel(coName(c.id), c, 44) ? COUNTRY_BAND : 0;
-        return {
-          ...c,
-          region: r.id,
-          tiles2: squarify(c.tiles, inset(c, band)),
-        };
+  const tileLabel = (tile: BoardTile, l: Locale) => {
+    if (tile.kind === "qualification")
+      return t.group(
+        data?.places.tryGroupName(tile.id, l) ?? tile.id,
+        n(tile.count),
+        n(tile.of ?? 0),
+        n(tile.nextSession ?? 1),
+        n(data?.places.TRY_SESSIONS ?? 6),
+      );
+    if (tile.kind === "in_kind")
+      return t.need(
+        t.items[tile.item as NeedItem],
+        `${placeName(tile.region ?? "")}، ${coName(tile.co)}`,
+        n(tile.count),
+        n(tile.of ?? 0),
+      );
+    const state = tile.state === "waiting" ? t.waiting : t.partial;
+    const days = n(tile.waitingDays ?? 0);
+    return tile.mark ? t.tileMarked(state, days, t[tile.mark]) : t.tile(state, days);
+  };
+  const tileHref = (tile: BoardTile) =>
+    tile.kind === "monthly"
+      ? `/try/${tile.id}`
+      : tile.kind === "qualification"
+        ? `/try/support?c=${tile.co}&kind=qualification`
+        : `/try/support?c=${tile.co}&r=${encodeURIComponent(tile.region ?? "")}&kind=in_kind`;
+  const openTile = (tile: BoardTile) => {
+    if (tile.kind === "monthly")
+      void navigate({ to: "/try/$childId", params: { childId: tile.id } });
+    else
+      void navigate({
+        to: "/try/support",
+        search: {
+          c: tile.co,
+          kind: tile.kind,
+          ...(tile.kind === "in_kind" && tile.region ? { r: tile.region } : {}),
+        },
       });
-      return { ...r, boxes };
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [regions, fRegion, fCountry, width, height, locale]);
+  };
 
-  const legend = (
-    <section aria-labelledby="board-how" className="rounded-2xl border border-border bg-card p-4">
-      <h2 id="board-how" className="text-title font-bold">
-        {t.howTitle}
-      </h2>
-      <p className="mt-2 text-small font-semibold">{t.area}</p>
-      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-small">
-        <li className="flex items-center gap-2">
-          <span aria-hidden="true" className="size-4 rounded-sm bg-muted-foreground" />
-          {t.waiting}
-        </li>
-        <li className="flex items-center gap-2">
-          <svg aria-hidden="true" className="size-4 rounded-sm" viewBox="0 0 16 16">
-            <rect width="16" height="16" className="fill-muted-foreground" />
-            <rect width="16" height="16" fill={`url(#${PATTERN})`} />
-          </svg>
-          {t.partial}
-        </li>
-        <li className="flex items-center gap-2">
-          <Sparkles aria-hidden="true" className="size-4 text-foreground" />
-          {t.newest}
-        </li>
-        <li className="flex items-center gap-2">
-          <Hourglass aria-hidden="true" className="size-4 text-foreground" />
-          {t.longest}
-        </li>
-      </ul>
-      <p className="mt-3 text-small font-semibold">{t.colour}</p>
-      <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-small">
-        {regions.map((r) => (
-          <li key={r.id} className="flex items-center gap-2">
-            <span aria-hidden="true" className={cn("size-4 rounded-sm", REGION_BG[r.id])} />
-            {regionName(r.id)}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 text-small text-muted-foreground">{t.howOpen}</p>
+  const gap = phone ? 0 : 17;
+  const colW = choice === "all" && !phone ? Math.floor((width - gap * 2) / 3) : width;
+  const height = phone
+    ? choice === "all"
+      ? 280
+      : Math.max(320, Math.round(vh - 220))
+    : Math.round(Math.max(420, Math.min(vh * 0.72, 720)));
+
+  const doors = useMemo(
+    () =>
+      !model
+        ? []
+        : choice === "all"
+          ? GIVING_TRACKS.map((k) => model.kinds[k])
+          : [model.kinds[choice]],
+    [model, choice],
+  );
+
+  const doorHeadline = (door: BoardDoor) =>
+    door.kind === "qualification"
+      ? t.doorLine.qualification(n(door.tiles), n(door.total))
+      : t.doorLine[door.kind](n(door.total));
+
+  const hero = (
+    <section
+      aria-labelledby="board-hero"
+      className="rounded-2xl bg-linear-to-b from-info/10 to-background px-4 pt-6 pb-4 sm:px-6"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 id="board-hero" className="text-h2 font-bold">
+          {t.heroTitle}
+        </h2>
+        <TrySampleChip />
+      </div>
+      {!model ? (
+        <div role="status" className="mt-4 h-16 animate-pulse rounded-xl bg-secondary/60">
+          <span className="sr-only">{t.loading}</span>
+        </div>
+      ) : (
+        <ul className="mt-4 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:gap-x-10">
+          {(choice === "all" ? GIVING_TRACKS : [choice]).map((k) => {
+            const door = model.kinds[k];
+            const Icon = KIND_ICON[k];
+            const unit =
+              k === "qualification" ? t.unitLine.qualification(n(door.tiles)) : t.unitLine[k];
+            return (
+              <li key={k} className="flex min-w-0 items-start gap-3">
+                <Icon aria-hidden="true" className={cn("mt-2 size-6 shrink-0", KIND_TEXT[k])} />
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2">
+                    <span
+                      className={cn(
+                        "font-bold tabular-nums",
+                        choice === "all" ? "text-h1" : "text-display",
+                      )}
+                    >
+                      {n(door.total)}
+                    </span>
+                    <TrySampleChip />
+                  </p>
+                  <p className="text-small text-muted-foreground">{unit}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="mt-4 text-small text-muted-foreground">{t.note}</p>
     </section>
   );
 
-  const table = (
+  const legend = (
+    <div className="space-y-2">
+      <p className="text-small">{t.legend}</p>
+      <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-small text-muted-foreground">
+        {(choice === "all" ? GIVING_TRACKS : [choice]).map((k) => (
+          <li key={k} className="flex items-center gap-1.5">
+            <span aria-hidden="true" className={cn("size-3 rounded-sm", KIND_BG[k])} />
+            {t.kinds[k]}
+          </li>
+        ))}
+        <li className="flex items-center gap-1.5">
+          <KeyMark kind="waiting" />
+          {t.waitingAny}
+        </li>
+        <li className="flex items-center gap-1.5">
+          <KeyMark kind="partial" />
+          {t.partial}
+        </li>
+        <li className="flex items-center gap-1.5">
+          <KeyMark kind="plain" mark="newest" />
+          {t.newest}
+        </li>
+        <li className="flex items-center gap-1.5">
+          <KeyMark kind="plain" mark="longest" />
+          {t.longest}
+        </li>
+      </ul>
+      <p className="text-small text-muted-foreground">{t.howOpen}</p>
+    </div>
+  );
+
+  const kindSwitch = (
+    <div role="group" aria-label={t.kindsLabel} className="flex flex-wrap gap-2">
+      {(["all", "monthly", "qualification", "in_kind"] as const).map((k) => {
+        const on = k === choice;
+        const Icon = k === "all" ? null : KIND_ICON[k];
+        return (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={on}
+            onClick={() => pick(k)}
+            className={cn(
+              "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-small font-bold transition-colors focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none",
+              on
+                ? "border-foreground bg-foreground text-background"
+                : "border-input bg-card hover:border-primary/50",
+            )}
+          >
+            {Icon && (
+              <Icon
+                aria-hidden="true"
+                className={cn("size-4", !on && KIND_TEXT[k as GivingTrack])}
+              />
+            )}
+            {k === "all" ? t.all : t.kinds[k]}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const single = choice !== "all" ? model?.kinds[choice] : undefined;
+  const fRegion = single?.regions.find((r) => r.id === focus.region);
+  const fCountry = fRegion?.countries.find((c) => c.id === focus.country);
+  const back = () => setFocus(focus.country && focus.region ? { region: focus.region } : {});
+  const crumbs = single && fRegion && (
+    <div className="flex flex-wrap items-center gap-3" aria-live="polite">
+      <button
+        type="button"
+        onClick={back}
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-input px-4 text-small font-bold hover:border-primary/50 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <ArrowRight aria-hidden="true" className="size-4 ltr:-scale-x-100" />
+        {fCountry ? regionName(fRegion.id) : t.allRegions}
+      </button>
+      <h3 className="text-h3 font-bold">
+        {fCountry
+          ? `${coName(fCountry.id)} · ${what(single.kind, fCountry.count)}`
+          : `${regionName(fRegion.id)} · ${what(single.kind, fRegion.count)}`}
+      </h3>
+    </div>
+  );
+
+  const doorView = (door: BoardDoor, w: number) => {
+    const f = choice === "all" ? {} : focus;
+    const regionTitle = (r: BoardRegion) => `${regionName(r.id)} ${n(r.count)}`;
+    const layout = layoutDoor(door, { x: 0, y: 0, w, h: height }, f, regionTitle, coName);
+    const atCountry = !!f.country && layout.some((r) => r.boxes.some((c) => c.id === f.country));
+    const Icon = KIND_ICON[door.kind];
+    return (
+      <section
+        key={door.kind}
+        aria-label={t.kinds[door.kind]}
+        className="min-w-0"
+        style={{ width: w }}
+      >
+        <h3 className="mb-2 flex items-center gap-2 text-title font-bold">
+          <Icon aria-hidden="true" className={cn("size-5 shrink-0", KIND_TEXT[door.kind])} />
+          <span className="min-w-0">
+            {t.kinds[door.kind]}{" "}
+            <span className="text-small font-normal text-muted-foreground">
+              {doorHeadline(door)}
+            </span>
+          </span>
+        </h3>
+        {door.regions.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border p-8 text-center text-small text-muted-foreground">
+            {t.empty}
+          </p>
+        ) : (
+          <div className="relative" style={{ height }}>
+            <svg
+              width={w}
+              height={height}
+              viewBox={`0 0 ${w} ${height}`}
+              className="absolute inset-0"
+              role={atCountry ? "group" : undefined}
+              aria-label={atCountry ? t.tiles : undefined}
+              aria-hidden={atCountry ? undefined : true}
+            >
+              {layout.map((r) =>
+                r.boxes.map((c) =>
+                  c.tiles2.map((tile) =>
+                    atCountry ? (
+                      <a
+                        key={tile.id}
+                        href={tileHref(tile)}
+                        aria-label={tileLabel(tile, locale)}
+                        className="outline-none [&:focus-visible>rect:first-child]:stroke-ring [&:focus-visible>rect:first-child]:stroke-[3]"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          openTile(tile);
+                        }}
+                      >
+                        <TileShape r={tile} tile={tile} />
+                      </a>
+                    ) : (
+                      <TileShape key={tile.id} r={tile} tile={tile} />
+                    ),
+                  ),
+                ),
+              )}
+            </svg>
+            {layout.map((r) => (
+              <div key={r.id}>
+                {r.label && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute flex items-baseline gap-1.5 px-1 text-small font-bold whitespace-nowrap"
+                    style={{ left: r.x, top: r.y, width: r.w, height: REGION_BAND }}
+                  >
+                    {regionName(r.id)}
+                    <span className="font-normal text-muted-foreground tabular-nums">
+                      {n(r.count)}
+                    </span>
+                  </span>
+                )}
+                {!f.region && (
+                  <button
+                    type="button"
+                    onClick={() => pick(door.kind, { region: r.id })}
+                    aria-label={t.region(
+                      regionName(r.id),
+                      what(door.kind, r.count),
+                      n(r.countries.length),
+                    )}
+                    title={regionName(r.id)}
+                    className="absolute rounded-md outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring"
+                    style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+                  />
+                )}
+                {f.region &&
+                  !atCountry &&
+                  r.boxes.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setFocus({ region: r.id, country: c.id })}
+                      aria-label={t.country(coName(c.id), what(door.kind, c.count))}
+                      title={coName(c.id)}
+                      className="absolute flex items-start rounded-sm text-start outline-none hover:bg-foreground/10 focus-visible:ring-[3px] focus-visible:ring-ring"
+                      style={{ left: c.x, top: c.y, width: c.w, height: c.h }}
+                    >
+                      {c.label && (
+                        <span className="block px-1.5 text-caption font-semibold whitespace-nowrap">
+                          {coName(c.id)}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    );
+  };
+
+  const table = model && (
     <details className="rounded-2xl border border-border bg-card p-4">
       <summary className="min-h-11 cursor-pointer content-center text-body font-bold">
         {t.tableTitle}
       </summary>
-      <div className="mt-3 max-h-96 overflow-y-auto">
+      <div className="mt-3 max-h-96 overflow-auto">
         <table className="w-full text-small">
           <thead>
             <tr className="text-muted-foreground">
-              <th scope="col" className="py-1 text-start font-semibold">
-                {t.countryCol}
-              </th>
-              <th scope="col" className="py-1 text-start font-semibold">
-                {t.regionCol}
-              </th>
-              <th scope="col" className="py-1 text-start font-semibold">
-                {t.waitingCol}
-              </th>
-              <th scope="col" className="py-1 text-start font-semibold">
-                {t.partialCol}
-              </th>
+              {[t.kindCol, t.countryCol, t.regionCol, t.waitingCol, t.partialCol].map((h) => (
+                <th key={h} scope="col" className="px-1 py-1 text-start font-semibold">
+                  {h}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody className="tabular-nums">
-            {regions.flatMap((r) =>
-              r.countries.map((c) => (
-                <tr key={c.id} className="border-t border-border">
-                  <th scope="row" className="py-1.5 text-start font-semibold">
-                    {coName(c.id)}
-                  </th>
-                  <td>{regionName(r.id)}</td>
-                  <td>{n(c.tiles.length)}</td>
-                  <td>{n(c.partial)}</td>
-                </tr>
-              )),
+            {(choice === "all" ? GIVING_TRACKS : [choice]).flatMap((k) =>
+              model.kinds[k].regions.flatMap((r) =>
+                r.countries.map((c) => (
+                  <tr key={`${k}:${c.id}`} className="border-t border-border">
+                    <td className="px-1 py-1.5">{t.kinds[k]}</td>
+                    <th scope="row" className="px-1 py-1.5 text-start font-semibold">
+                      {coName(c.id)}
+                    </th>
+                    <td className="px-1">{regionName(r.id)}</td>
+                    <td className="px-1">{what(k, c.count)}</td>
+                    <td className="px-1">{n(c.partial)}</td>
+                  </tr>
+                )),
+              ),
             )}
           </tbody>
         </table>
@@ -327,280 +725,33 @@ export function TryWaitingBoard() {
     </details>
   );
 
-  const back = () =>
-    setFocus(focus.country && focus.region && !phone ? { region: focus.region } : {});
-  const crumbs = (focus.region || focus.country) && (
-    <div className="flex flex-wrap items-center gap-3" aria-live="polite">
-      <button
-        type="button"
-        onClick={back}
-        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-input px-4 text-small font-bold hover:border-primary/50"
-      >
-        <ArrowRight aria-hidden="true" className="size-4 ltr:-scale-x-100" />
-        {focus.country && !phone ? regionName(focus.region!) : t.all}
-      </button>
-      <h2 className="text-h3 font-bold">
-        {fCountry
-          ? `${coName(fCountry.id)} · ${t.count(n(fCountry.tiles.length))}`
-          : fRegion
-            ? `${regionName(fRegion.id)} · ${t.kids(n(fRegion.children))}`
-            : null}
-      </h2>
-    </div>
-  );
-
-  const tileLink = (tile: BoardTile, className: string, children: ReactNode) => (
-    <a
-      key={tile.id}
-      href={`/try/${tile.id}`}
-      aria-label={tileLabel(tile)}
-      className={className}
-      onClick={(e) => {
-        e.preventDefault();
-        open(tile.id);
-      }}
-    >
-      {children}
-    </a>
-  );
-
-  const phoneView = fCountry ? (
-    <ul aria-label={t.children} className="flex flex-wrap gap-1.5">
-      {fCountry.tiles.map((tile) => (
-        <li key={tile.id}>
-          {tileLink(
-            tile,
-            cn(
-              "relative flex size-11 items-center justify-center overflow-hidden rounded-md text-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-              REGION_BG[focus.region!],
-            ),
-            <>
-              {tile.state === "partial" && (
-                <svg aria-hidden="true" className="absolute inset-0 size-full">
-                  <rect width="100%" height="100%" fill={`url(#${PATTERN})`} />
-                </svg>
-              )}
-              {tile.mark === "newest" && (
-                <Sparkles aria-hidden="true" className="relative size-4" />
-              )}
-              {tile.mark === "longest" && (
-                <Hourglass aria-hidden="true" className="relative size-4" />
-              )}
-            </>,
-          )}
-        </li>
-      ))}
-    </ul>
-  ) : (
-    <div className="space-y-6">
-      {(fRegion ? [fRegion] : regions).map((r) => {
-        const max = Math.max(...r.countries.map((c) => c.value));
-        return (
-          <section key={r.id} aria-label={regionName(r.id)}>
-            <h3 className="flex items-center gap-2 text-title font-bold">
-              <span aria-hidden="true" className={cn("size-3 rounded-sm", REGION_BG[r.id])} />
-              {regionName(r.id)}
-              <span className="text-small font-normal text-muted-foreground">
-                {t.kids(n(r.children))}
-              </span>
-            </h3>
-            <ul className="mt-2 space-y-1">
-              {r.countries.map((c) => (
-                <li key={c.id}>
-                  <button
-                    type="button"
-                    onClick={() => setFocus({ region: r.id, country: c.id })}
-                    aria-label={t.country(coName(c.id), n(c.tiles.length), n(c.partial))}
-                    className="block min-h-11 w-full rounded-lg px-1 py-1.5 text-start hover:bg-secondary/60 focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <span className="flex items-baseline justify-between gap-2 text-small">
-                      <span className="min-w-0 font-bold break-words">{coName(c.id)}</span>
-                      <span className="shrink-0 tabular-nums text-muted-foreground">
-                        {t.count(n(c.tiles.length))}
-                      </span>
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={cn("mt-1 block h-2.5 rounded-full", REGION_BG[r.id])}
-                      style={{ width: `${Math.max(4, (c.value / max) * 100)}%` }}
-                    />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
-  );
-
-  const desktopView = (
-    <div className="relative" style={{ height }}>
-      <svg
-        width={width}
-        height={height}
-        viewBox={`0 0 ${width} ${height}`}
-        className="absolute inset-0"
-        role={fCountry ? "group" : undefined}
-        aria-label={fCountry ? t.children : undefined}
-        aria-hidden={fCountry ? undefined : true}
-      >
-        {layout.map((r) => (
-          <g key={r.id}>
-            <rect
-              x={r.x + 1}
-              y={r.y + 1}
-              width={Math.max(0, r.w - 2)}
-              height={Math.max(0, r.h - 2)}
-              rx={10}
-              className="fill-card stroke-border"
-            />
-            {r.boxes.map((c) => (
-              <g key={c.id}>
-                <rect
-                  x={c.x}
-                  y={c.y}
-                  width={Math.max(0, c.w - 1)}
-                  height={Math.max(0, c.h - 1)}
-                  rx={3}
-                  className="fill-secondary"
-                />
-                {c.tiles2.map((tile) =>
-                  fCountry ? (
-                    tileLink(
-                      tile,
-                      "outline-none [&:focus-visible>rect:first-child]:stroke-ring [&:focus-visible>rect:first-child]:stroke-[3]",
-                      <TileShape r={tile} tile={tile} fill={REGION_FILL[r.id]} />,
-                    )
-                  ) : (
-                    <TileShape key={tile.id} r={tile} tile={tile} fill={REGION_FILL[r.id]} />
-                  ),
-                )}
-              </g>
-            ))}
-          </g>
-        ))}
-      </svg>
-      {layout.map((r) => (
-        <div key={r.id}>
-          {fRegion ? (
-            <span
-              className="pointer-events-none absolute flex items-center gap-2 px-2 text-title font-bold"
-              style={{ left: r.x, top: r.y + 4, width: r.w }}
-            >
-              <span aria-hidden="true" className={cn("size-3 rounded-sm", REGION_BG[r.id])} />
-              {regionName(r.id)}
-              <span className="text-small font-normal text-muted-foreground">
-                {t.kids(n(r.children))}
-              </span>
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setFocus({ region: r.id })}
-              aria-label={t.region(regionName(r.id), n(r.children), n(r.countries.length))}
-              title={regionName(r.id)}
-              className="absolute flex items-start gap-2 rounded-xl px-2 pt-1 text-start text-title font-bold outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring"
-              style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
-            >
-              <span
-                aria-hidden="true"
-                className={cn("mt-2 size-3 shrink-0 rounded-sm", REGION_BG[r.id])}
-              />
-              <span className="min-w-0">
-                {regionName(r.id)}{" "}
-                <span className="text-small font-normal text-muted-foreground">
-                  {t.kids(n(r.children))}
-                </span>
-              </span>
-            </button>
-          )}
-          {fRegion &&
-            !fCountry &&
-            r.boxes.map((c) => {
-              const name = coName(c.id);
-              const label = fitsLabel(name, c, 44);
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setFocus({ region: r.id, country: c.id })}
-                  aria-label={t.country(name, n(c.tiles.length), n(c.partial))}
-                  title={name}
-                  className="absolute flex items-start rounded-sm text-start outline-none hover:bg-foreground/10 focus-visible:ring-[3px] focus-visible:ring-ring"
-                  style={{ left: c.x, top: c.y, width: c.w, height: c.h }}
-                >
-                  {label && (
-                    <span className="block px-1.5 text-caption font-semibold whitespace-nowrap">
-                      {name}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          {!fRegion &&
-            r.boxes.map(
-              (c) =>
-                fitsLabel(coName(c.id), c, 44) && (
-                  <span
-                    key={c.id}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute px-1.5 text-caption font-semibold whitespace-nowrap"
-                    style={{ left: c.x, top: c.y }}
-                  >
-                    {coName(c.id)}
-                  </span>
-                ),
-            )}
-        </div>
-      ))}
-    </div>
-  );
-
   return (
     <div className="space-y-5">
-      {/* the hatch pattern lives once, for the key and the board alike */}
-      <svg aria-hidden="true" width="0" height="0" className="absolute">
-        <defs>
-          <pattern
-            id={PATTERN}
-            width="6"
-            height="6"
-            patternUnits="userSpaceOnUse"
-            patternTransform="rotate(45)"
-          >
-            <rect width="2.5" height="6" className="fill-background/70" />
-          </pattern>
-        </defs>
-      </svg>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <TrySampleChip />
-        <p role="note" className="text-small text-muted-foreground">
-          {t.note}
-        </p>
-      </div>
-      {kids && <p className="text-body text-muted-foreground">{t.lead(n(total))}</p>}
+      {hero}
+      {kindSwitch}
       {legend}
       {crumbs}
-
       <div ref={ref} className="w-full min-w-0">
-        {!kids ? (
+        {!model ? (
           <div role="status" className="h-80 animate-pulse rounded-2xl bg-secondary">
             <span className="sr-only">{t.loading}</span>
           </div>
-        ) : regions.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-border p-8 text-center text-small text-muted-foreground">
-            {t.empty}
-          </p>
-        ) : phone ? (
-          phoneView
-        ) : (
-          desktopView
+        ) : width <= 0 ? null : (
+          <div
+            className={cn("flex", phone || choice !== "all" ? "flex-col gap-6" : "items-stretch")}
+          >
+            {doors.map((door, i) => (
+              <div key={door.kind} className={cn("flex", phone ? "flex-col" : "")}>
+                {i > 0 && !phone && choice === "all" && (
+                  <span aria-hidden="true" className="mx-2 w-px self-stretch bg-gold-line" />
+                )}
+                {doorView(door, colW)}
+              </div>
+            ))}
+          </div>
         )}
       </div>
-
-      {kids && regions.length > 0 && table}
+      {table}
     </div>
   );
 }
