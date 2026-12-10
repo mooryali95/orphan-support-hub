@@ -1510,3 +1510,44 @@ html.try-present {
     outline-offset: 1px;
   }
 }
+
+/* «لوحة الانتظار»: مفتاح العدسة. النقش يظهر مع اللون تحت الألوان القسرية والتباين العالي، أو
+   حين يختار القارئ «نقوش مع الألوان»؛ الحالات حدودٌ (متّصلة أو متقطّعة) لا لونٌ وحده. */
+.board-swatch {
+  color: var(--foreground);
+}
+.board-swatch-edge {
+  stroke: var(--border);
+}
+.board-hatch {
+  display: none;
+}
+[data-board-patterns="on"] .board-hatch {
+  display: inline;
+}
+@media (prefers-contrast: more) {
+  .board-hatch {
+    display: inline;
+  }
+  .board-swatch-edge {
+    stroke: var(--foreground);
+  }
+}
+@media (forced-colors: active) {
+  .board-swatch {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+  .board-swatch rect:not(.board-swatch-edge) {
+    fill: Canvas !important;
+  }
+  .board-swatch circle[fill="currentColor"] {
+    fill: CanvasText !important;
+  }
+  .board-hatch {
+    display: inline;
+  }
+  .board-swatch-edge {
+    stroke: CanvasText;
+  }
+}
