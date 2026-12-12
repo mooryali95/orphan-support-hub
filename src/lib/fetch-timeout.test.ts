@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { limitedReadFetch, timedFetch, withTimeout } from "./fetch-timeout";
+import { limitedFetch, limitedReadFetch, timedFetch, withTimeout } from "./fetch-timeout";
 
 /** خادمٌ لا يجيب أبداً: يحترم الإلغاء فقط، كما يفعل `fetch` الحقيقي. */
 const silent: typeof fetch = (_input, init) =>
@@ -27,11 +27,23 @@ describe("حدّ الخادم الزمنيّ", () => {
     expect(base).toHaveBeenCalledTimes(1);
   });
 
-  it("كتابةٌ قُطعت: خطؤها يصل كما هو ولا تُرسل مرّتين", async () => {
-    const base = vi.fn(silent);
-    const f = timedFetch(base as typeof fetch, 50);
-    await expect(f("https://db.example/rpc/x", { method: "POST", body: "{}" })).rejects.toThrow();
-    expect(base).toHaveBeenCalledTimes(1);
+  it("الكتابة لا تُقطع ولا تُعاد على أيّ عميل", async () => {
+    const real = globalThis.fetch;
+    const calls: (AbortSignal | null | undefined)[] = [];
+    globalThis.fetch = (async (_i: RequestInfo | URL, init?: RequestInit) => {
+      calls.push(init?.signal);
+      await new Promise((r) => setTimeout(r, 30));
+      return new Response("{}", { status: 201 });
+    }) as typeof fetch;
+    try {
+      for (const method of ["POST", "PATCH", "DELETE"]) {
+        const res = await limitedFetch("https://db.example/rest/v1/x", { method, body: "{}" });
+        expect(res.status).toBe(201);
+      }
+    } finally {
+      globalThis.fetch = real;
+    }
+    expect(calls).toEqual([undefined, undefined, undefined]);
   });
 
   it("إلغاء المستدعي يمرّ إلى الطلب", async () => {
@@ -47,9 +59,13 @@ describe("حدّ الخادم الزمنيّ", () => {
     expect(v).toBe(-1);
     expect(Date.now() - t0).toBeLessThan(1000);
     expect(await withTimeout(Promise.resolve(7), () => -1, 50)).toBe(7);
+    const boom = () => {
+      throw new Error("late");
+    };
+    await expect(withTimeout(new Promise<number>(() => {}), boom, 50)).rejects.toThrow("late");
   });
 
-  it("عميل مفتاح الخدمة: لا يقطع إلا القراءة", async () => {
+  it("كلا العميلين: لا يُقطع إلا GET/HEAD", async () => {
     const real = globalThis.fetch;
     const seen: (AbortSignal | null | undefined)[] = [];
     globalThis.fetch = (async (_i: RequestInfo | URL, init?: RequestInit) => {

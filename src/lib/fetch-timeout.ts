@@ -2,8 +2,7 @@
  * حدٌّ زمنيّ واحد لطلبات الخادم (قاعدة البيانات والمصادقة): خادمٌ لا يجيب لا يُعلّق الصفحة.
  *
  * - كلّ طلبٍ يُقطع بعد `SERVER_READ_TIMEOUT_MS` (6 ثوانٍ)، فيعود العميل بخطأٍ واضح بدل الانتظار.
- * - القراءة (GET/HEAD) والكتابة سواء في الحدّ؛ لكنّ هذا الغلاف لا يعيد أيّ طلبٍ أبداً ولا يبدّل
- *   ردّاً: كتابةٌ قُطعت قد تكون نجحت في الخادم، فيصل خطؤها كما هو ولا تُرسل مرّتين.
+ * - الحدّ للقراءة (GET/HEAD) وحدها؛ الكتابة لا تُقطع ولا تُعاد، ولا يُبدَّل أيّ ردّ.
  * - `withTimeout` للمسارات التي تنتظر وعداً كاملاً (عدّة طلبات): يعود بالبديل عند الحدّ.
  */
 export const SERVER_READ_TIMEOUT_MS = 6000;
@@ -55,7 +54,13 @@ export function withTimeout<T>(
   ms: number = SERVER_READ_TIMEOUT_MS,
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => resolve(fallback()), ms);
+    const timer = setTimeout(() => {
+      try {
+        resolve(fallback());
+      } catch (e) {
+        reject(e);
+      }
+    }, ms);
     Promise.resolve(work).then(
       (v) => {
         clearTimeout(timer);
@@ -69,17 +74,20 @@ export function withTimeout<T>(
   });
 }
 
-/** `fetch` محدود بالحدّ الواحد، يُمرَّر خياراً `global.fetch` لعملاء Supabase. */
-export const limitedFetch: typeof fetch = timedFetch();
+const timedDefault: typeof fetch = timedFetch();
 
 /**
- * لعميل مفتاح الخدمة: القراءة (GET/HEAD) محدودة، أمّا الكتابة والدوالّ فلا تُقطع، لأنّ مهامّ
- * المطابقة والدفع تجري دوالّ طويلة، وقطعُ كتابةٍ قد نجحت يُخفي أثرها.
+ * `fetch` لعملاء Supabase (`global.fetch`): القراءة (GET/HEAD) وحدها محدودة بالحدّ. الكتابة
+ * والدوالّ (POST/PATCH/DELETE) لا تُقطع أبداً: كتابةٌ قُطعت قد تكون نجحت في الخادم، فيعيدها
+ * الزائر فتتكرّر الكفالة أو الدفعة. والمسارات العامّة التي تقرأ بدالّة تحدّها بـ`withTimeout`.
  */
-export const limitedReadFetch: typeof fetch = (input, init) => {
+export const limitedFetch: typeof fetch = (input, init) => {
   const method = (
     init?.method ??
     (typeof Request !== "undefined" && input instanceof Request ? input.method : "GET")
   ).toUpperCase();
-  return method === "GET" || method === "HEAD" ? limitedFetch(input, init) : fetch(input, init);
+  return method === "GET" || method === "HEAD" ? timedDefault(input, init) : fetch(input, init);
 };
+
+/** الاسم الذي يستعمله عميل مفتاح الخدمة؛ القاعدة نفسها. */
+export const limitedReadFetch: typeof fetch = limitedFetch;
