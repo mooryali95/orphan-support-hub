@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7846,
+ "count": 7847,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -26298,6 +26298,13 @@
    "ar": "تصفّح دليل الأيتام",
    "kind": "text",
    "hash": "ee7cd98f6197",
+   "file": "src/components/orphan/OrphanUnavailable.tsx"
+  },
+  "components/orphan/OrphanUnavailable.failedTitle": {
+   "en": "A child's file",
+   "ar": "ملفّ طفل",
+   "kind": "text",
+   "hash": "9aca69f6d33b",
    "file": "src/components/orphan/OrphanUnavailable.tsx"
   },
   "components/orphan/OrphanUnavailable.home": {

@@ -1,3 +1,4 @@
+import { limitedFetch } from "@/lib/fetch-timeout";
 import { createServerFn } from "@tanstack/react-start";
 import { cachedPublic } from "@/lib/public-cache";
 import { createClient } from "@supabase/supabase-js";
@@ -16,7 +17,7 @@ function publicClient() {
           h.delete("Authorization");
         }
         h.set("apikey", key);
-        return fetch(input, { ...init, headers: h });
+        return limitedFetch(input, { ...init, headers: h });
       },
     },
   });
@@ -36,11 +37,13 @@ export const getPublicOrphan = createServerFn({ method: "GET" })
   .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     const supabase = publicClient();
-    const { data: view } = await withProtection(supabase).rpc("orphan_view", {
+    const { data: view, error } = await withProtection(supabase).rpc("orphan_view", {
       _orphan: data.id,
     });
+    // تعذّر الخادم ليس «ملفّاً غير متاح»: يُقال إنّ التحميل تعذّر، ومعه إعادة المحاولة.
+    if (error) return { orphan: null, org: null, failed: true as boolean };
     const orphan = (view ?? null) as OrphanView | null;
-    if (!orphan) return { orphan: null, org: null };
+    if (!orphan) return { orphan: null, org: null, failed: false as boolean };
 
     const { data: org } = orphan.org_id
       ? await supabase
@@ -53,7 +56,7 @@ export const getPublicOrphan = createServerFn({ method: "GET" })
     // في حشدٍ صغير تدلّ مدينة الجهة على الطفل: تُحذف من الردّ نفسه لا
     // من العرض فقط، فما يصل المتصفّح قد قُرئ.
     const safeOrg = org && orphan.cohort_small ? { ...org, city: null, region: null } : org;
-    return { orphan, org: safeOrg ?? null };
+    return { orphan, org: safeOrg ?? null, failed: false as boolean };
   });
 
 export type PlatformStats = {

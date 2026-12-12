@@ -49,3 +49,8 @@ export function serverAuthMethods(): Promise<AuthMethods | null> {
   })();
   return asked;
 }
+
+/** تبويب الجوال لا يظهر إلا إن أكّد الخادم أنّ الدخول بالجوال مفعّل؛ المجهول والمتعذّر لا يظهرانه. */
+export function phoneTabOn(methods: AuthMethods | null | undefined): boolean {
+  return methods?.phone === true;
+}
