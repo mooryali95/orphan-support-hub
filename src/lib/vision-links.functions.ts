@@ -3,6 +3,7 @@
  * إن لم تصل الدالّة القاعدةَ بعد، أو تعذّرت القراءة، فكلّ الدول افتراضية:
  * لا نُظهر «حقيقياً» إلا ما ثبت.
  */
+import { limitedFetch } from "@/lib/fetch-timeout";
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 
@@ -48,7 +49,7 @@ export const getOperatingLinks = createServerFn({ method: "GET" }).handler(
               h.delete("Authorization");
             }
             h.set("apikey", key);
-            return fetch(input, { ...init, headers: h });
+            return limitedFetch(input, { ...init, headers: h });
           },
         },
       });

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Lock } from "lucide-react";
+import { ArrowLeft, GraduationCap, Lock } from "lucide-react";
 
 import {
   ImpactFigure,
@@ -303,6 +303,7 @@ export function QualificationImpactView({
       className={cn("rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-7", className)}
     >
       <div className="flex flex-wrap items-center gap-3">
+        <GraduationCap aria-hidden="true" className="size-6 shrink-0 text-kind-qualification" />
         <h3 id="qualification-impact" className="text-h3 font-bold">
           {c.title}
         </h3>

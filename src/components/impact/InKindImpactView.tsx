@@ -1,3 +1,4 @@
+import { Package } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -195,6 +196,7 @@ export function InKindImpactView({
       className={cn("rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-7", className)}
     >
       <div className="flex flex-wrap items-center gap-3">
+        <Package aria-hidden="true" className="size-6 shrink-0 text-kind-in-kind" />
         <h3 id="in-kind-impact" className="text-h3 font-bold">
           {c.title}
         </h3>

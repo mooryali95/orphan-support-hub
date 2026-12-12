@@ -242,19 +242,13 @@ for (const lang of LANGS)
       try {
         await page.goto(`${BASE}/admin?tab=report`, { waitUntil: "load", timeout: 60000 });
         await settle(page, "h1");
+        // h1 يظهر وهو يحمّل (DashboardShell)، والرابط إلى «التحويلات» لا يظهر إلا بعد أن تصل
+        // «ملخّص الأسبوع» (OwnerWeeklySummary)، أي بعد نجاح نظرة الإدارة وملخّصها. ننتظره قبل
+        // إفشال الخادم، وإلا سبق الإفشالُ نظرةَ الإدارة فتفشل الصفحة كلّها لا اللوحة.
+        const link = page.locator('a[href*="tab=transfers"]').first();
+        await link.waitFor({ state: "attached", timeout: 30000 });
         await failServer(page);
-        const moved = await page.evaluate(() => {
-          const a = document.querySelector('a[href*="tab=transfers"]');
-          if (a instanceof HTMLElement) a.click();
-          return !!a;
-        });
-        if (!moved) {
-          await page.unroute("**/_serverFn/**");
-          await page.goto(`${BASE}/admin?tab=transfers`, { waitUntil: "load" });
-          await settle(page, "h1");
-          await failServer(page);
-          await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-        }
+        await link.evaluate((a) => a instanceof HTMLElement && a.click());
         const said = await page
           .locator("[data-fund-allocations] [role=alert]")
           .first()
