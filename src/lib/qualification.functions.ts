@@ -1,3 +1,4 @@
+import { limitedFetch } from "@/lib/fetch-timeout";
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -59,7 +60,7 @@ function publicClient() {
           h.delete("Authorization");
         }
         h.set("apikey", key);
-        return fetch(input, { ...init, headers: h });
+        return limitedFetch(input, { ...init, headers: h });
       },
     },
   });

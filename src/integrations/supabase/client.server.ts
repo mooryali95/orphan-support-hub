@@ -2,6 +2,7 @@
 // Server-side Supabase client with service role key - bypasses RLS.
 // Use this for admin operations in server functions and server routes only.
 // For user-authenticated queries (with RLS), use the auth middleware instead.
+import { limitedReadFetch } from "@/lib/fetch-timeout";
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
@@ -25,7 +26,7 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
     }
 
     headers.set('apikey', supabaseKey);
-    return fetch(input, { ...init, headers });
+    return limitedReadFetch(input, { ...init, headers });
   };
 }
 
