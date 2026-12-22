@@ -36,6 +36,24 @@ export function Cash({
   );
 }
 
+/** بريدٌ مقنّع ينكسر عند @ لا في وسط الكلمة. */
+export function Mail({ value }: { value: string }) {
+  const at = value.indexOf("@");
+  return (
+    <bdi dir="ltr" className="break-words">
+      {at > 0 ? (
+        <>
+          {value.slice(0, at)}
+          <wbr />
+          {value.slice(at)}
+        </>
+      ) : (
+        value
+      )}
+    </bdi>
+  );
+}
+
 /** ما حدث، ثم ما يُفعل. يُقرأ فور ظهوره. */
 export function RefusalNote({ refused, id }: { refused: Refused | null; id?: string }) {
   const t = useCopy(TRANSFER_CODES_COPY);

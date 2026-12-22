@@ -14,7 +14,12 @@ import { refusalText, TRANSFER_CODES_COPY } from "@/components/admin/transfers/c
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { Cash, DoneNote, Field, Fold, RefusalNote } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
-import { refusedBy, usePrintDoc, useSend } from "@/components/admin/transfers/use-transfer";
+import {
+  focusSoon,
+  refusedBy,
+  usePrintDoc,
+  useSend,
+} from "@/components/admin/transfers/use-transfer";
 import { Name } from "@/components/kit/Name";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import {
@@ -655,13 +660,12 @@ export function BatchDetail({
     void client.invalidateQueries({ queryKey: ["transfers"] });
     setNote(text);
     // الصفّ المؤكَّد يخرج من مجموعته: التالي يأخذ التركيز، فلا يضيع مكان من يؤكّد عشرين.
-    requestAnimationFrame(() => {
-      const row = opts?.row
-        ? box.current?.querySelector<HTMLElement>('[data-lines="mine"] [data-open-slip]')
-        : null;
-      if (row) row.focus();
-      else next.current?.focus();
-    });
+    focusSoon(
+      () =>
+        (opts?.row
+          ? box.current?.querySelector<HTMLElement>('[data-lines="mine"] [data-open-slip]')
+          : null) ?? next.current,
+    );
   };
 
   const back = (

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
-import { Field, RefusalNote, Said } from "@/components/admin/transfers/parts";
+import { Field, Mail, RefusalNote, Said } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import { refusedBy, SELECT, useSaid, useSend } from "@/components/admin/transfers/use-transfer";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
@@ -42,9 +42,7 @@ function People({ people }: { people: SettingPerson[] | null }) {
     <ul>
       {(people ?? []).map((p) => (
         <li key={p.id}>
-          <bdi dir="ltr" className="break-all">
-            {p.email}
-          </bdi>
+          <Mail value={p.email} />
           {!p.factor && <b className="text-destructive"> · {c.noFactor}</b>}
         </li>
       ))}
@@ -177,9 +175,7 @@ function Form({
                     }
                   />
                   <span className="min-w-0">
-                    <bdi dir="ltr" className="break-all">
-                      {p.email}
-                    </bdi>{" "}
+                    <Mail value={p.email} />{" "}
                     <span className="text-muted-foreground">
                       {c.role[p.role]}
                       {elsewhere && ` · ${c.takenIn}`}
@@ -334,7 +330,8 @@ export function TransferSettings({ country }: { country: string }) {
   const res = q.data;
   const done = (text: string) => {
     setForm(false);
-    say(text, client.invalidateQueries({ queryKey: ["transfers"] }));
+    void client.invalidateQueries({ queryKey: ["transfers"] });
+    say(text);
   };
   if (q.isPending) return <PanelSkeleton />;
   if (!res?.ok)

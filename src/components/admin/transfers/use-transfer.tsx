@@ -44,38 +44,46 @@ export function useSend() {
 }
 
 /**
- * الجواب يصل قبل أن تُرسم الشاشة به بإطارٍ أو أكثر، ويطول ذلك على هاتفٍ بطيء: يُعاد البحث عن العنصر
- * حتى يظهر، ثم يأخذ التركيز مرّةً واحدة.
+ * الجواب يصل قبل أن تُرسم الشاشة به: مهلةٌ صفر تمرّ بعد رسم القراءة الجديدة، ثم يُبحث عن العنصر إطاراً
+ * بعد إطار حتى يظهر، فيأخذ التركيز مرّةً واحدة ويبقى أمام العين.
  */
 export function focusSoon(
   find: () => HTMLElement | null | undefined,
   block: ScrollLogicalPosition = "nearest",
-  frames = 90,
 ) {
-  requestAnimationFrame(() => {
-    const el = find();
-    if (!el) return frames > 0 ? focusSoon(find, block, frames - 1) : undefined;
-    el.focus({ preventScroll: true });
-    el.scrollIntoView({ block });
-  });
+  const look = (frames: number) =>
+    requestAnimationFrame(() => {
+      const el = find();
+      if (!el) return void (frames > 0 && look(frames - 1));
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ block });
+      keepInView(el);
+    });
+  setTimeout(() => look(90));
 }
 
-/** يبقى ما أخذ التركيز أمام العين حين يطول ما فوقه بعد قراءةٍ جديدة. */
-function keepInView(el: HTMLElement | null, frames = 40) {
-  if (!el || frames === 0 || document.activeElement !== el) return;
-  const { top, bottom } = el.getBoundingClientRect();
-  if (top < 0 || bottom > window.innerHeight) el.scrollIntoView({ block: "center" });
-  requestAnimationFrame(() => keepInView(el, frames - 1));
+/** القراءة الجديدة تُطيل ما فوقه بعد لحظات: يُعاد إلى العين، حتى يلمس الشخص الشاشة أو تمضي عشر ثوانٍ. */
+function keepInView(el: HTMLElement) {
+  const end = new AbortController();
+  const stop = () => end.abort();
+  const watch = new ResizeObserver(() => {
+    if (document.activeElement !== el) return stop();
+    el.scrollIntoView({ block: "nearest" });
+  });
+  end.signal.addEventListener("abort", () => watch.disconnect(), { once: true });
+  for (const type of ["wheel", "touchstart", "pointerdown", "keydown"])
+    window.addEventListener(type, stop, { signal: end.signal, passive: true });
+  setTimeout(stop, 10_000);
+  watch.observe(document.body);
 }
 
 /** «تمّ»: تُكتب في مكانها ويأخذها التركيز، لأن الزرّ المضغوط زال. */
 export function useSaid() {
   const [note, setNote] = useState("");
   const box = useRef<HTMLDivElement>(null);
-  const say = (text: string, after?: Promise<void> | void) => {
+  const say = (text: string) => {
     setNote(text);
     focusSoon(() => box.current, "center");
-    void after?.then(() => keepInView(box.current));
   };
   return { note, setNote, box, say };
 }

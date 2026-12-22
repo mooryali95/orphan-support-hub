@@ -6,7 +6,7 @@ import { TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { Cash, DoneNote, Field, Fold, RefusalNote } from "@/components/admin/transfers/parts";
 import { TEAM_TRANSFERS_COPY } from "@/components/admin/transfers/TeamTransfers.copy";
-import { refusedBy, SELECT, useSend } from "@/components/admin/transfers/use-transfer";
+import { focusSoon, refusedBy, SELECT, useSend } from "@/components/admin/transfers/use-transfer";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { Button } from "@/components/ui/button";
 import { DirIcon } from "@/components/ui/dir-icon";
@@ -376,10 +376,7 @@ function Board({
   const canImport = board.admin || board.orgs.some((o) => o.can_import);
   const show = (p: Panel) => {
     setPanel((v) => ({ ...v, [p]: true }));
-    requestAnimationFrame(() => {
-      refs[p].current?.focus();
-      refs[p].current?.scrollIntoView({ block: "start" });
-    });
+    focusSoon(() => refs[p].current, "start");
   };
   const fold = (p: Panel) => ({
     open: panel[p] === true,

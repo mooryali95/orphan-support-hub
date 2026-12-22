@@ -169,6 +169,28 @@ async function run(browser, base, names, { lang, vp }) {
     if (arabic !== (lang === "ar")) bad(where, `${code} speaks the other language: ${text}`);
     if ((await box.getAttribute("role")) !== "alert") bad(where, `${code} is silent to a reader`);
   }
+  /** ورقةٌ تُطبع: نصّها، ولا اسم طفلٍ فيها، والتركيز يعود إلى زرّها. */
+  async function printed(p, button, name) {
+    await p.evaluate(() => {
+      window.__paper = "";
+      window.print = () => {
+        window.__paper = document.querySelector(".print-doc")?.textContent ?? "";
+      };
+    });
+    await p.locator(button).click();
+    await p.waitForFunction(() => window.__paper);
+    const text = await p.evaluate(() => window.__paper);
+    if (SHOTS) {
+      await p.emulateMedia({ media: "print" });
+      await p.screenshot({ path: `${SHOTS}/${lang}${vp.width}-${name}.png` });
+      await p.emulateMedia({ media: "screen" });
+    }
+    await p.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+    for (const k of world.children)
+      if (text.includes(k.name)) bad(name, `the paper names a child: ${k.name}`);
+    await focused(p, `${name} printed`, button);
+    return text;
+  }
   const batch = (p, status) => p.locator(`[data-transfer-batch=${status}]`).waitFor();
   const next = (p, action) => p.locator(`[data-transfer-next=${action}]`).waitFor();
   const reason = async (p, hook, text, nth = 0) => {
@@ -286,32 +308,10 @@ async function run(browser, base, names, { lang, vp }) {
   await batch(p, "authorised");
   await focused(p, "authorised", "#transfer-next");
   await at(p, "at the bank");
-  await p.evaluate(() => {
-    window.print = () => {
-      window.__paper = document.querySelector(".print-doc")?.textContent ?? "";
-      window.dispatchEvent(new Event("afterprint"));
-    };
-  });
-  await p.locator("[data-print-bank]").click();
-  await p.waitForFunction(() => window.__paper);
-  const paper = await p.evaluate(() => window.__paper);
-  for (const k of world.children)
-    if (paper.includes(k.name)) bad("bank list", `the paper names a child: ${k.name}`);
+  const list = await printed(p, "[data-print-bank]", "bank-list");
   for (const l of world.batch.lines)
-    if (!paper.includes(`LK-${1040 + l.kid.n}`)) bad("bank list", `line ${l.line_no} is missing`);
-  if (!paper.includes("250.00")) bad("bank list", "the total is missing");
-  await focused(p, "printed", "[data-print-bank]");
-  if (SHOTS) {
-    await p.evaluate(() => {
-      window.print = () => {};
-    });
-    await p.locator("[data-print-bank]").click();
-    await p.locator("[data-bank-list]").waitFor({ state: "attached" });
-    await p.emulateMedia({ media: "print" });
-    await p.screenshot({ path: `${SHOTS}/${lang}${vp.width}-bank-list.png`, fullPage: true });
-    await p.emulateMedia({ media: "screen" });
-    await p.evaluate(() => window.dispatchEvent(new Event("afterprint")));
-  }
+    if (!list.includes(`LK-${1040 + l.kid.n}`)) bad("bank list", `line ${l.line_no} is missing`);
+  if (!list.includes("250.00")) bad("bank list", "the total is missing");
 
   // ٦) التسجيل: المبلغ كما في إشعار البنك.
   const record = p.locator("[data-record-form]");
@@ -358,6 +358,10 @@ async function run(browser, base, names, { lang, vp }) {
       "base64",
     ),
   };
+  const slips = await printed(p, "[data-print-slips]", "slips");
+  if (slips.includes("LK-")) bad("slips", "a slip carries a file code");
+  if (slips.split("TB-000042").length - 1 !== world.batch.lines.length)
+    bad("slips", "not one slip for each child still waiting");
   const row = (n) => p.locator(`[data-org-row="${n}"]`);
   await row(1).locator("[data-save-handover]").click();
   await focused(p, "no photo yet", "[data-handover-form] button");

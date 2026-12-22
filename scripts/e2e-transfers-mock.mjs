@@ -771,15 +771,15 @@ export async function openAs(browser, { base, names, world, who, lang, viewport 
       : r.fulfill({ json: { result: said, context: {} } });
   });
   if (lang === "en")
-    await ctx.route(/\/assets\/route-[\w-]+\.js/, async (r) => {
-      const res = await r.fetch();
-      const body = await res.text();
+    await ctx.route(/\/assets\/route-[\w-]+\.js/, (r) => {
+      const file = new URL(r.request().url()).pathname;
+      const body = readFileSync(`.output/public${file}`, "utf8");
       const lifted = body
         .replace(/locale:([`"'])ar\1,children/, "locale:$1en$1,children")
         .replace(/dir:([`"'])rtl\1,lang:([`"'])ar\2/, "dir:$1ltr$1,lang:$2en$2");
       if (/pendingComponent|locale:/.test(body) && lifted === body)
         throw new Error("e2e-transfers: غلاف العربية في _authenticated تغيّر شكله");
-      return r.fulfill({ response: res, body: lifted });
+      return r.fulfill({ contentType: "text/javascript", body: lifted });
     });
   return ctx;
 }

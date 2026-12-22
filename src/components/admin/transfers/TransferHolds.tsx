@@ -69,7 +69,10 @@ export function TransferHolds({ country, orgs }: { country: string; orgs: Transf
     queryFn: () => getTransferHolds({ data: { country } }),
   });
   const res = q.data;
-  const done = (text: string) => say(text, client.invalidateQueries({ queryKey: ["transfers"] }));
+  const done = (text: string) => {
+    void client.invalidateQueries({ queryKey: ["transfers"] });
+    say(text);
+  };
   if (q.isPending) return <PanelSkeleton />;
   if (!res?.ok)
     return (

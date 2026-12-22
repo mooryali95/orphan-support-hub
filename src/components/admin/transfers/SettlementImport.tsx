@@ -76,10 +76,10 @@ export function SettlementImport({
   const [file, setFile] = useState<{ name: string; csv: string } | null>(null);
   const [out, setOut] = useState<SettlementOutcome | null>(null);
   const { note, setNote, box, say } = useSaid();
-  const done = (text: string, after?: Promise<void> | void) => {
+  const done = (text: string) => {
     setOut(null);
     setFile(null);
-    say(text, after);
+    say(text);
   };
 
   async function pick(f: File | undefined) {
@@ -186,7 +186,11 @@ export function SettlementImport({
               data-save-csv
               onClick={() =>
                 void send(() => importSettlement({ data: { csv: file.csv, dry: false } })).then(
-                  (saved) => saved && done(c.saved(saved.created), onSaved()),
+                  (saved) => {
+                    if (!saved) return;
+                    void onSaved();
+                    done(c.saved(saved.created));
+                  },
                 )
               }
             >

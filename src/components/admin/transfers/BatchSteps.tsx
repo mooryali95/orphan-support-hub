@@ -2,6 +2,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { TRANSFERS_COPY, type TransfersCopy } from "@/components/admin/transfers/copy";
+import { Mail } from "@/components/admin/transfers/parts";
 import { formatDate } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import { batchSteps, type BatchScreen, type StepView } from "@/lib/transfers";
@@ -15,7 +16,7 @@ function who(s: StepView, c: TransfersCopy) {
   if (s.state !== "done") return null;
   if (s.mine) return c.by.you;
   if (s.step === "received" || s.step === "handed") return c.by.org;
-  return s.who ? <bdi dir="ltr">{s.who}</bdi> : c.by.staff;
+  return s.who ? <Mail value={s.who} /> : c.by.staff;
 }
 
 function Marker({ s, n }: { s: StepView; n: number }) {
