@@ -117,7 +117,7 @@ const COPY = defineCopy("routes/vision.payments", {
     ],
     todayH: "اليوم، وبعد التكامل",
     todayLead:
-      "التحصيل والفواتير والصرف والإثبات تعمل الآن في هذه المنصّة، والدفع بالبطاقة ينتظر موافقة Creem. ما يأتي مع التكامل: أن يتسلّم التشغيل (الرواد) الصرف آليًا ويعيد الأثر موقَّعًا، وأن تقرأ لوحة القرار المجاميع مباشرةً.",
+      "التحصيل والفواتير وحفظ الإثبات مبنيّة في هذه المنصّة، والدفع بالبطاقة ينتظر موافقة Creem، وتسجيل الصرف من شاشةٍ هو الخطوة التالية. ما يأتي مع التكامل: أن يتسلّم التشغيل (الرواد) الصرف آليًا ويعيد الأثر موقَّعًا، وأن تقرأ لوحة القرار المجاميع مباشرةً.",
   },
   en: {
     ...COPY_HEAD.en,
@@ -191,7 +191,7 @@ const COPY = defineCopy("routes/vision.payments", {
     ],
     todayH: "Today, and after the integration",
     todayLead:
-      "Collection, invoices, disbursement and proof run in this platform now; card payment awaits Creem's approval. What comes with the integration: operations (Rowad) receives disbursements automatically and returns signed impact, and the decision board reads aggregates directly.",
+      "Collection, invoices and proof storage are built in this platform; card payment awaits Creem's approval, and recording disbursements from a screen is the next step. What comes with the integration: operations (Rowad) receives disbursements automatically and returns signed impact, and the decision board reads aggregates directly.",
   },
 });
 
