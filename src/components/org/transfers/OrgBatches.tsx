@@ -3,7 +3,13 @@ import { ChevronDown, Circle, CircleAlert, CircleCheck, Clock, Printer } from "l
 import { useEffect, useRef, useState } from "react";
 
 import { DoneNote, Field, RefusalNote } from "@/components/admin/transfers/parts";
-import { refusedBy, SELECT, usePrintDoc, useSend } from "@/components/admin/transfers/use-transfer";
+import {
+  focusSoon,
+  refusedBy,
+  SELECT,
+  usePrintDoc,
+  useSend,
+} from "@/components/admin/transfers/use-transfer";
 import { Name } from "@/components/kit/Name";
 import { ORG_TRANSFERS_COPY } from "@/components/org/transfers/copy";
 import { HandoverForm } from "@/components/org/transfers/HandoverForm";
@@ -318,13 +324,13 @@ function Batch({
 
   const go = (id: string | null) => {
     setOpen(id);
-    requestAnimationFrame(() => {
-      const el = id
-        ? box.current?.querySelector<HTMLElement>(`[data-row-toggle="${id}"]`)
-        : box.current?.querySelector<HTMLElement>("[data-progress]");
-      el?.focus({ preventScroll: true });
-      el?.scrollIntoView({ block: "start" });
-    });
+    focusSoon(
+      () =>
+        box.current?.querySelector<HTMLElement>(
+          id ? `[data-row-toggle="${id}"]` : "[data-progress]",
+        ),
+      "start",
+    );
   };
   const after = async (text: string, row?: string) => {
     setNote("");

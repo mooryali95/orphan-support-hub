@@ -123,7 +123,12 @@ async function run(browser, base, names, { lang, vp }) {
       shots += 1;
       const file = `${SHOTS}/${lang}${vp.width}-${String(shots).padStart(2, "0")}-${where.replace(/\W+/g, "-")}.png`;
       if (await p.locator("[role=alertdialog]").count()) await p.screenshot({ path: file });
-      else await p.locator(SCREEN).first().screenshot({ path: file, animations: "disabled" });
+      else
+        await p.locator(SCREEN).first().screenshot({
+          path: file,
+          animations: "disabled",
+          style: ":where(.sticky, .fixed) { visibility: hidden !important }",
+        });
     }
   }
 
@@ -296,6 +301,17 @@ async function run(browser, base, names, { lang, vp }) {
     if (!paper.includes(`LK-${1040 + l.kid.n}`)) bad("bank list", `line ${l.line_no} is missing`);
   if (!paper.includes("250.00")) bad("bank list", "the total is missing");
   await focused(p, "printed", "[data-print-bank]");
+  if (SHOTS) {
+    await p.evaluate(() => {
+      window.print = () => {};
+    });
+    await p.locator("[data-print-bank]").click();
+    await p.locator("[data-bank-list]").waitFor({ state: "attached" });
+    await p.emulateMedia({ media: "print" });
+    await p.screenshot({ path: `${SHOTS}/${lang}${vp.width}-bank-list.png`, fullPage: true });
+    await p.emulateMedia({ media: "screen" });
+    await p.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  }
 
   // ٦) التسجيل: المبلغ كما في إشعار البنك.
   const record = p.locator("[data-record-form]");
@@ -490,13 +506,19 @@ async function codes() {
 const server = await ensureServer();
 const names = serverFnNames();
 const browser = await chromium.launch();
-for (const one of PLAN) {
+// لكلّ مشيٍ عالمه وجلساته، فتمشي اثنتان معاً.
+const queue = [...PLAN];
+const walk = async () => {
+  const one = queue.shift();
+  if (!one) return;
   const t = Date.now();
   await run(browser, server.base, names, one).catch((e) =>
     failures.push(`${one.lang} ${one.vp.width}: ${String(e.stack ?? e).slice(0, 700)}`),
   );
   console.log(`  ${one.lang} ${one.vp.width}: ${Math.round((Date.now() - t) / 1000)}s`);
-}
+  return walk();
+};
+await Promise.all([walk(), walk()]);
 await browser.close();
 server.stop?.();
 if (failures.length) {
