@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { GIFT_RELATIONS } from "@/lib/gift-dedication";
 import { guestAmountCap } from "@/lib/guest-cap";
 import { refuse, type Refusal } from "@/lib/start-refusals";
 
@@ -431,6 +432,8 @@ const childStartInput = /* @__PURE__ */ z
       })
       .nullable()
       .optional(),
+    /** «هذا العطاء عن والدتي»: صلةٌ بلا اسم، تُحفظ قبل الدفع وتصحبه إلى الحساب بعد المطالبة. */
+    dedication: z.enum(GIFT_RELATIONS).nullable().optional(),
   })
   .refine((v) => v.amount <= guestAmountCap(v.currency), {
     message: "guest_amount_cap",
@@ -517,6 +520,8 @@ export const startGuestChildCheckout = createServerFn({ method: "POST" })
       return { ok: false, ...childStartRefusal(created.error?.message ?? "") };
     }
     const guestId = created.data;
+    const { saveGuestDedication } = await import("@/lib/gift-dedication.server");
+    await saveGuestDedication(db, guestId, data.dedication);
     if (display.columns.display_currency) {
       await (
         db as unknown as {

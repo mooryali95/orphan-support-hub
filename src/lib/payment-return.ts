@@ -1,3 +1,5 @@
+import type { GiftRelation } from "@/lib/gift-dedication";
+
 /**
  * حال العودة من بوابة الدفع كما تُعرض للكافل: أربع حالات لا غير.
  *
@@ -18,6 +20,8 @@ export type PaymentReturn = {
   displayLine?: { ar: string; en: string } | null;
   /** once or every month, when known: the wording follows it (a one-off gift starts nothing) */
   cadence?: "monthly" | "one_time" | null;
+  /** عمّن أُعطيت هذه الكفالة، كما اختار صاحبها: صلةٌ بلا اسم. */
+  dedication?: GiftRelation | null;
 };
 
 /** جلسة دفعٍ لم تكتمل خلال يومٍ تُعدّ منتهية: البوابة لا تقبلها بعده. */

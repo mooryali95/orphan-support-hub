@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { parseDedications, relationOf } from "@/lib/gift-dedication";
 import { paymentReturnState, type PaymentReturn } from "@/lib/payment-return";
 
 /**
@@ -69,6 +70,10 @@ export const getMyPaymentReturn = createServerFn({ method: "GET" })
       .limit(1)
       .maybeSingle();
 
+    // بجلسة الكافل نفسه؛ تعذّرها يسكت عنها ولا يمسّ حال الدفعة.
+    const { callRpc } = await import("@/lib/rpc-call");
+    const mine = await callRpc<unknown>(supabase, "my_gift_dedications");
+
     return {
       state: paymentReturnState(row ?? null),
       childName: (sponsorship.orphans as { display_name?: string } | null)?.display_name ?? null,
@@ -76,5 +81,8 @@ export const getMyPaymentReturn = createServerFn({ method: "GET" })
       currency: row?.currency ?? null,
       reference: row ? String(row.id).slice(0, 8).toUpperCase() : null,
       displayLine: await displayLineOf(row),
+      dedication: mine.ok
+        ? relationOf(parseDedications(mine.data), "sponsorship", sponsorship.id)
+        : null,
     };
   });
