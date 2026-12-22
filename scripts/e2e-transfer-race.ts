@@ -4,7 +4,7 @@
  *   DATABASE_URL=postgres://… npx tsx scripts/e2e-transfer-race.ts
  *
  * الاختبارات في SQL جلسةٌ واحدة، فلا ترى سباقاً. هنا يبدأ الثاني والأوّل لم يُثبَّت بعد: تجهيزان
- * معاً، وتجهيزٌ مع تخصيصٍ في سجلّ الدعم، واعتمادٌ مع ردّ دفعة. كلٌّ ينتهي بنجاحٍ واحد ورفضٍ
+ * معاً، وتجهيزٌ مع تخصيصٍ في سجلّ الدعم، واعتمادٌ مع ردّ دفعة، وخصمٌ مع ردّه. كلٌّ ينتهي بنجاحٍ واحد ورفضٍ
  * واضح، أو بتصحيحٍ مسجَّل، بلا تجمّدٍ متبادل. يعمل على نسخةٍ من القاعدة ينشئها ويحذفها، لأنّ
  * الاتّصالين لا يريان إلا المثبَّت.
  */
@@ -250,6 +250,47 @@ async function main() {
         throw new Error(`FAIL — ${cur}: ${JSON.stringify([said, row])}`);
     }
     check(true, "ثلاث جولاتٍ بلا ترتيب: لا ردٌّ يمرّ بلا أثر");
+
+    console.log("▸ خصمٌ وردّه في لحظةٍ واحدة");
+    const kept = await paid(8, "HKD");
+    const [{ sid } = {}] =
+      await setup`select sponsorship_id as sid from public.sponsorship_payments where id = ${kept}`;
+    await setup.begin(async (tx) => {
+      await tx.unsafe("set local session_replication_role = replica");
+      await tx`update public.sponsorships set status = 'active' where id = ${sid}`;
+    });
+    const charge = (ref: string) => async (tx: Tx) => {
+      await tx`select public.record_provider_charge(${sid}, 'fake', ${`evt-${ref}`}, ${ref}, null, null, 40, 'HKD', now())`;
+      return { ok: true } as Answer;
+    };
+    const back = (ref: string) => async (tx: Tx) => {
+      const [x] = await tx`select public.mark_provider_payment(${sid}, 'fake', ${ref}, null,
+                             'refunded', 15, ${`evt-back-${ref}`}, ${`ref-${ref}`}, 'HKD') as r`;
+      return { ok: true, ...(x!["r"] as object) } as Answer;
+    };
+    const state = async (ref: string) => {
+      const [x] = await setup`
+        select p.status, p.refunded_amount::float8 as back,
+               (select count(*)::int from public.money_issues m
+                 where m.provider_payment_id = p.provider_payment_id and m.status = 'open') as open
+          from public.sponsorship_payments p where p.provider_payment_id = ${ref}`;
+      return JSON.stringify(x);
+    };
+    const settled = '{"status":"paid","back":15,"open":0}';
+    const [, returned] = await overlap(charge("race-c1"), back("race-c1"));
+    check(returned["outcome"] === "partial", "الخصم أوّلاً: ردُّه ينتظره ثم يقع عليه", returned);
+    check((await state("race-c1")) === settled, "ولا بند مفتوحاً", await state("race-c1"));
+    await overlap(back("race-c2"), charge("race-c2"));
+    check(
+      (await state("race-c2")) === settled,
+      "الردّ أوّلاً: خصمُه يطبّقه",
+      await state("race-c2"),
+    );
+    for (const ref of ["race-c3", "race-c4", "race-c5"]) {
+      await together(charge(ref), back(ref));
+      if ((await state(ref)) !== settled) throw new Error(`FAIL — ${ref}: ${await state(ref)}`);
+    }
+    check(true, "ثلاث جولاتٍ بلا ترتيب: الردّ على خصمه دائماً");
   } finally {
     await Promise.all([setup, left, right].map((c) => c.end({ timeout: 2 })));
   }

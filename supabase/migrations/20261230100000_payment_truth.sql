@@ -1028,12 +1028,18 @@ BEGIN
   -- المرجع هو الدفعة، أيّاً كان اشتراك الكفالة اليوم. وجلسة الدفع تُسأل بعده، ولا تُعطي ردّاً
   -- له مرجعٌ آخر لدفعتها الأولى: الجلسة واحدة والشهور كثيرة.
   IF NULLIF(_payment_ref, '') IS NOT NULL THEN
-    SELECT * INTO _p FROM public.sponsorship_payments
-     WHERE provider_payment_id = _payment_ref
-       AND (provider = _provider OR sponsorship_id = _sponsorship)
-     ORDER BY (sponsorship_id IS NOT DISTINCT FROM _sponsorship) DESC,
-              (status IN ('paid', 'refunded', 'disputed')) DESC, created_at
-     LIMIT 1 FOR UPDATE;
+    FOR _try IN 1..2 LOOP
+      SELECT * INTO _p FROM public.sponsorship_payments
+       WHERE provider_payment_id = _payment_ref
+         AND (provider = _provider OR sponsorship_id = _sponsorship)
+       ORDER BY (sponsorship_id IS NOT DISTINCT FROM _sponsorship) DESC,
+                (status IN ('paid', 'refunded', 'disputed')) DESC, created_at
+       LIMIT 1 FOR UPDATE;
+      EXIT WHEN _p.id IS NOT NULL;
+      -- لا دفعة: قد يكون خصمها يُقيَّد الآن (إعادة الإرسال بعد عطلٍ تأتي بهما معاً). ننتظره على قفل
+      -- الكفالة ثم نسأل ثانيةً، فإمّا نراها وإمّا يرى هو البند الذي نتركه.
+      PERFORM 1 FROM public.sponsorships WHERE id = _sponsorship FOR UPDATE;
+    END LOOP;
   END IF;
   IF _p.id IS NULL AND NULLIF(_checkout_id, '') IS NOT NULL THEN
     SELECT * INTO _p FROM public.sponsorship_payments
