@@ -65,7 +65,6 @@ import { useDemo } from "@/lib/demo-mode";
 // توجيه الدفع في قطعته: لا يزيد وزن غيره من الألسنة.
 // تأكيد الوصول بالإدارة (0010) في قطعته: يُحمَّل حين يُفتح لسان التحويلات.
 const ChildrenWorkspace = lazy(() => import("@/components/admin/children/ChildrenWorkspace"));
-const PendingDeliveries = lazy(() => import("@/components/admin/PendingDeliveries"));
 // ملخّص المالك الأسبوعي (O1) في قطعته: يُحمَّل حين يُفتح لسان التقرير.
 const OwnerWeeklySummary = lazy(() => import("@/components/admin/OwnerWeeklySummary"));
 const GuestAdminViews = lazy(() => import("@/components/admin/guest-views/GuestAdminViews"));
@@ -438,9 +437,6 @@ function AdminPage() {
           {tab === "transfers" && (
             <div className="mt-8 space-y-10">
               <AwaitingTransfers />
-              <Suspense fallback={<Skeleton className="h-40 w-full" />}>
-                <PendingDeliveries />
-              </Suspense>
               <GuestReviewPanel />
               <Suspense fallback={<Skeleton className="h-64 w-full" />}>
                 <GuestAdminViews />

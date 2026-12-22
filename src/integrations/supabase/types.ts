@@ -4013,10 +4013,6 @@ export type Database = {
           safe: boolean
         }[]
       }
-      confirm_disbursement_delivery: {
-        Args: { _disbursement: string; _note?: string; _proof_path: string }
-        Returns: undefined
-      }
       confirm_manual_transfer: {
         Args: {
           _accept_mismatch?: boolean
@@ -4366,10 +4362,6 @@ export type Database = {
       ops_record_run: { Args: Record<PropertyKey, never>; Returns: Json }
       org_incoming_pledges: { Args: { _org: string }; Returns: Json }
       org_orphans: { Args: Record<PropertyKey, never>; Returns: Json }
-      org_pending_deliveries: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
       orphan_enrollments: { Args: { _orphan: string }; Returns: Json }
       orphan_filter_options: { Args: Record<PropertyKey, never>; Returns: Json }
       orphan_funding_state: { Args: { _orphan: string }; Returns: Json }

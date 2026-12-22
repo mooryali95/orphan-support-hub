@@ -15,6 +15,7 @@
 
 \set ON_ERROR_STOP on
 BEGIN;
+\ir fixtures/transfer-fixture.sql
 
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
   ('dbb00000-0000-4000-8000-000000000001', 'tb-admin@example.test', '{}'::jsonb),
@@ -101,10 +102,8 @@ VALUES ('dbb60000-0000-4000-8000-000000000001', 'dbb30000-0000-4000-8000-0000000
         'dbb20000-0000-4000-8000-00000000000a', '2026-10', 'نصٌّ راجعته الإدارة',
         'انتقل إلى الصفّ الخامس', 'approved', 'dbb00000-0000-4000-8000-000000000002', now());
 
-INSERT INTO public.disbursements (id, org_id, orphan_id, amount, currency, period_start, status)
-VALUES ('dbb70000-0000-4000-8000-000000000001', 'dbb20000-0000-4000-8000-00000000000a',
-        'dbb30000-0000-4000-8000-000000000003', 40, 'USD', date_trunc('month', now())::date,
-        'transferred');
+SELECT pg_temp.tf_sent(pg_temp.tf_paid('dbb30000-0000-4000-8000-000000000003', 40, 'USD', current_date),
+                       'transferred', current_date, 'dbb70000-0000-4000-8000-000000000001');
 
 
 -- =====================================================================
@@ -647,7 +646,7 @@ END $$;
 -- GAP-03 — تفعيل الكفالة وتسجيل الصرف من الإدارة يتركان أثراً
 -- =====================================================================
 DO $$
-DECLARE _s UUID; _d UUID;
+DECLARE _s UUID; _d UUID; _ok BOOLEAN; _sql TEXT;
 BEGIN
   INSERT INTO public.sponsorships (sponsor_id, orphan_id, amount, currency, status)
   VALUES ('dbb00000-0000-4000-8000-000000000006', 'dbb30000-0000-4000-8000-000000000001',
@@ -658,12 +657,19 @@ BEGIN
   PERFORM set_config('request.jwt.claims',
     '{"sub":"dbb00000-0000-4000-8000-000000000001","role":"authenticated"}', true);
   UPDATE public.sponsorships SET status = 'active' WHERE id = _s;
-  INSERT INTO public.disbursements (org_id, orphan_id, amount, currency, status)
-  VALUES ('dbb20000-0000-4000-8000-00000000000a', 'dbb30000-0000-4000-8000-000000000001',
-          10, 'USD', 'transferred')
-  RETURNING id INTO _d;
-  UPDATE public.disbursements SET amount = 99 WHERE id = _d;
+  -- المدير نفسه لا يكتب الصرف ولا يقرؤه من العميل: تكتبه دوالّ التحويل وحدها.
+  FOREACH _sql IN ARRAY ARRAY[
+    'INSERT INTO public.disbursements (org_id, orphan_id, amount, currency, status) VALUES (''dbb20000-0000-4000-8000-00000000000a'', ''dbb30000-0000-4000-8000-000000000001'', 10, ''USD'', ''transferred'')',
+    'UPDATE public.disbursements SET amount = 99', 'DELETE FROM public.disbursements',
+    'SELECT 1 FROM public.disbursements'] LOOP
+    _ok := false;
+    BEGIN EXECUTE _sql; EXCEPTION WHEN insufficient_privilege THEN _ok := true; END;
+    IF NOT _ok THEN RESET ROLE; RAISE EXCEPTION 'FAIL — GAP-03: المدير وصل صفوف الصرف من العميل: %', _sql; END IF;
+  END LOOP;
   RESET ROLE;
+  -- وما تكتبه الدوالّ (بصفة المالك وبهويّة الفاعل) يترك أثره إنشاءً وتعديلاً.
+  _d := pg_temp.tf_sent(pg_temp.tf_paid('dbb30000-0000-4000-8000-000000000001', 10, 'USD', current_date));
+  UPDATE public.disbursements SET amount = 99 WHERE id = _d;
 
   IF NOT EXISTS (SELECT 1 FROM public.audit_log
                   WHERE action = 'sponsorship.status_changed' AND entity_id = _s
@@ -687,56 +693,39 @@ END $$;
 -- DB-05 — الإثبات ملفٌّ موجود، والموثَّق لا يُستبدل ولا يُحذف
 -- =====================================================================
 DO $$
-DECLARE _ok BOOLEAN := false; _st TEXT;
+DECLARE _d CONSTANT UUID := 'dbb70000-0000-4000-8000-000000000001'; _ok BOOLEAN := false; _n INTEGER; _who TEXT;
+        _slip UUID := gen_random_uuid(); _path TEXT := _d || '/' || _slip || '-slip.jpg';
 BEGIN
+  -- لا «وصل» بلا إيصالٍ وتسليمٍ ومؤكِّد: القاعدة نفسها ترفضه، لا الشاشة.
   BEGIN
-    SET LOCAL ROLE authenticated;
-    PERFORM set_config('request.jwt.claims',
-      '{"sub":"dbb00000-0000-4000-8000-000000000001","role":"authenticated"}', true);
-    PERFORM public.confirm_disbursement_delivery('dbb70000-0000-4000-8000-000000000001',
-              'dbb30000-0000-4000-8000-000000000003/does-not-exist.pdf', NULL);
-    RESET ROLE;
-  EXCEPTION WHEN no_data_found THEN RESET ROLE; _ok := true;
+    UPDATE public.disbursements SET status = 'delivered', delivered_at = now(), delivery_proof_path = 'x' WHERE id = _d;
+  EXCEPTION WHEN check_violation THEN _ok := true;
   END;
-  SELECT status INTO _st FROM public.disbursements WHERE id = 'dbb70000-0000-4000-8000-000000000001';
-  IF NOT _ok OR _st <> 'transferred' THEN
-    RAISE EXCEPTION 'FAIL — DB-05: وصولٌ «موثَّق» بملفٍّ غير موجود (status=%)', _st;
-  END IF;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — DB-05: وصولٌ «موثَّق» بلا تسليمٍ ولا إيصال'; END IF;
 
-  INSERT INTO storage.objects (bucket_id, name, metadata)
-  VALUES ('orphan-documents', 'dbb30000-0000-4000-8000-000000000003/delivery.pdf', '{"eTag":"d1"}');
-  SET LOCAL ROLE authenticated;
-  PERFORM set_config('request.jwt.claims',
-    '{"sub":"dbb00000-0000-4000-8000-000000000002","role":"authenticated"}', true);
-  -- 0010: جهة الرعاية المالكة لا تؤكّد الوصول؛ الإدارة وحدها.
-  BEGIN
-    PERFORM public.confirm_disbursement_delivery('dbb70000-0000-4000-8000-000000000001',
-              'dbb30000-0000-4000-8000-000000000003/delivery.pdf', NULL);
-    RAISE EXCEPTION 'FAIL — 0010: جهة الرعاية أكّدت الوصول بنفسها';
-  EXCEPTION WHEN insufficient_privilege THEN
-    IF SQLERRM <> 'delivery_denied' THEN RAISE; END IF;
-  END;
-  PERFORM set_config('request.jwt.claims',
-    '{"sub":"dbb00000-0000-4000-8000-000000000001","role":"authenticated"}', true);
-  PERFORM public.confirm_disbursement_delivery('dbb70000-0000-4000-8000-000000000001',
-            'dbb30000-0000-4000-8000-000000000003/delivery.pdf', NULL);
-  PERFORM set_config('request.jwt.claims',
-    '{"sub":"dbb00000-0000-4000-8000-000000000002","role":"authenticated"}', true);
-  -- ثم تحاول محوه أو استبداله.
-  DELETE FROM storage.objects
-   WHERE bucket_id = 'orphan-documents'
-     AND name = 'dbb30000-0000-4000-8000-000000000003/delivery.pdf';
-  UPDATE storage.objects SET metadata = '{"eTag":"swapped"}'
-   WHERE bucket_id = 'orphan-documents'
-     AND name = 'dbb30000-0000-4000-8000-000000000003/delivery.pdf';
-  RESET ROLE;
-  IF (SELECT metadata->>'eTag' FROM storage.objects
-       WHERE name = 'dbb30000-0000-4000-8000-000000000003/delivery.pdf') IS DISTINCT FROM 'd1'
-     OR (SELECT delivery_proof_etag FROM public.disbursements
-          WHERE id = 'dbb70000-0000-4000-8000-000000000001') IS DISTINCT FROM 'd1' THEN
-    RAISE EXCEPTION 'FAIL — DB-05: إثبات الوصول حُذف أو استُبدل بعد التأكيد';
+  -- والإيصال في خزنته لا يصله من العميل أحد: لا الجهة التي رفعته ولا المدير ولا الكافل.
+  INSERT INTO storage.objects (bucket_id, name, metadata) VALUES ('transfer-slips', _path, '{"eTag":"d1"}');
+  FOREACH _who IN ARRAY ARRAY['dbb00000-0000-4000-8000-000000000001', 'dbb00000-0000-4000-8000-000000000002',
+                              'dbb00000-0000-4000-8000-000000000006'] LOOP
+    SET LOCAL ROLE authenticated;
+    PERFORM set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated","aal":"aal2"}', _who), true);
+    SELECT count(*) INTO _n FROM storage.objects WHERE bucket_id = 'transfer-slips';
+    IF _n <> 0 THEN RESET ROLE; RAISE EXCEPTION 'FAIL — DB-05: % قرأ إيصالاً من الخزنة مباشرةً', _who; END IF;
+    DELETE FROM storage.objects WHERE bucket_id = 'transfer-slips';
+    UPDATE storage.objects SET metadata = '{"eTag":"swapped"}' WHERE bucket_id = 'transfer-slips';
+    _ok := false;
+    BEGIN
+      INSERT INTO storage.objects (bucket_id, name) VALUES ('transfer-slips', _d || '/' || gen_random_uuid() || '-slip.jpg');
+    EXCEPTION WHEN insufficient_privilege THEN _ok := true;
+    END;
+    RESET ROLE;
+    IF NOT _ok THEN RAISE EXCEPTION 'FAIL — DB-05: % رفع في خزنة الإيصالات بلا رابطٍ من الخادم', _who; END IF;
+  END LOOP;
+  IF (SELECT metadata->>'eTag' FROM storage.objects WHERE bucket_id = 'transfer-slips' AND name = _path)
+       IS DISTINCT FROM 'd1' THEN
+    RAISE EXCEPTION 'FAIL — DB-05: إيصال الوصول حُذف أو استُبدل من العميل';
   END IF;
-  RAISE NOTICE 'PASS — DB-05: الإثبات يجب أن يكون موجوداً، ويُجمَّد بعد التأكيد مع بصمته';
+  RAISE NOTICE 'PASS — DB-05: لا وصول بلا إيصالٍ ومؤكِّد، والإيصال لا يُقرأ ولا يُمسّ من أيّ عميل';
 END $$;
 
 DO $$

@@ -1,0 +1,766 @@
+-- تحويل جهة الرعاية دفعةً دفعة — القرّاء: كلٌّ يقرأ صفّ كفالته ودفعته.
+-- Readers matched by sponsorship and payment, never by child and month.
+--
+--  * قبل اليوم كان كافلان لطفلٍ واحد يريان تسليم بعضهما؛ الآن لكلٍّ صفّه.
+--  * ما دامت الدولة لم تُفتح لا يُقال لكافلٍ شيءٌ عن تحويل: «none» لكلّ دفعة، والمدير
+--    يرى الحقيقة في شاشة التحويل لا في سجلّ الكافل.
+--  * لا حقل يقول للكافل إنّ دفعةً محجوزة أو مستبعدة أو عادت.
+--  * إيصالات الأشهر الصادرة قبل اليوم تبقى ببصمتها.
+
+DROP FUNCTION public.org_pending_deliveries();
+DROP FUNCTION public.admin_pending_deliveries();
+DROP FUNCTION public.confirm_disbursement_delivery(UUID, TEXT, TEXT);
+
+CREATE INDEX IF NOT EXISTS idx_guest_supports_sponsorship ON public.guest_supports (sponsorship_id)
+  WHERE sponsorship_id IS NOT NULL;
+
+-- يوم الرياض: التواريخ يكتبها ناسٌ هناك، ويوم UTC يتأخّر عنهم ثلاث ساعات.
+CREATE FUNCTION public.transfer_today() RETURNS date LANGUAGE sql STABLE SET search_path = public AS $$
+  SELECT (now() AT TIME ZONE 'Asia/Riyadh')::date
+$$;
+
+-- تُفتح الدولة للكافلين حين يُغلق فيها شهرٌ بعد سؤال الأسر. لا إغلاق بعدُ، فلا فتح.
+CREATE FUNCTION public.transfer_country_open(_country TEXT) RETURNS boolean
+LANGUAGE sql STABLE SET search_path = public AS $$ SELECT false AND _country IS NOT NULL $$;
+
+-- فيها جهةٌ لها أشخاصٌ وسياسة رسومٍ معتمدة.
+CREATE FUNCTION public.pilot_country_ready(_country TEXT) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.transfer_settings t WHERE t.country_code = _country AND t.status = 'active')
+$$;
+
+CREATE FUNCTION public.owns_sponsorship(_sponsorship UUID) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.sponsorships s WHERE s.id = _sponsorship AND s.sponsor_id = auth.uid())
+$$;
+
+-- أوّل شهرٍ دُفع بلا حساب ثم رُبط بكفالة: لا صفّ له في sponsorship_payments.
+CREATE FUNCTION public.claimed_first_month(_sponsorship UUID) RETURNS SETOF public.guest_supports
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT g.* FROM public.guest_supports g
+   WHERE g.sponsorship_id = _sponsorship AND g.kind = 'child_monthly'
+     AND g.status IN ('claimed', 'refunded', 'disputed')
+     AND g.paid_at IS NOT NULL AND g.paid_amount IS NOT NULL AND g.paid_currency IS NOT NULL
+   ORDER BY g.paid_at LIMIT 1
+$$;
+
+-- كلّ مالٍ دُفع لطفلٍ بعينه، دفعةً دفعة، بشهره هو. منه يُبنى التحويل والتنبيه والتغطية.
+CREATE FUNCTION public.transfer_sources(_country TEXT DEFAULT NULL, _org UUID DEFAULT NULL, _sponsorship UUID DEFAULT NULL)
+RETURNS TABLE (kind TEXT, source_id UUID, sponsorship_id UUID, orphan_id UUID, org_id UUID, country_code TEXT,
+               month DATE, paid_on DATE, paid NUMERIC, refunded NUMERIC, currency TEXT, state TEXT)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT q.kind, q.source_id, q.sponsorship_id, o.id, o.org_id, o.country_code,
+         date_trunc('month', q.month_day)::date, q.paid_on, q.paid,
+         CASE WHEN q.state = 'refunded' THEN q.paid ELSE LEAST(q.refunded, q.paid) END, upper(btrim(q.currency)),
+         CASE WHEN q.state = 'refunded' OR q.refunded >= q.paid THEN 'refunded' ELSE q.state END
+    FROM (
+      SELECT 'payment'::text AS kind, p.id AS source_id, p.sponsorship_id, s.orphan_id,
+             COALESCE(p.period_start, p.paid_at::date, p.created_at::date) AS month_day,
+             COALESCE(p.paid_at, p.created_at)::date AS paid_on,
+             p.amount AS paid, p.refunded_amount AS refunded, p.currency, p.status::text AS state
+        FROM public.sponsorship_payments p JOIN public.sponsorships s ON s.id = p.sponsorship_id
+       WHERE p.status IN ('paid', 'refunded', 'disputed') AND p.amount > 0
+         AND (_sponsorship IS NULL OR p.sponsorship_id = _sponsorship)
+      UNION ALL
+      SELECT 'guest_support', g.id, g.sponsorship_id, s.orphan_id, g.paid_at::date, g.paid_at::date,
+             g.paid_amount, g.refunded_amount, g.paid_currency,
+             CASE g.status WHEN 'claimed' THEN 'paid' ELSE g.status END
+        FROM public.guest_supports g JOIN public.sponsorships s ON s.id = g.sponsorship_id
+       WHERE g.kind = 'child_monthly' AND g.status IN ('claimed', 'refunded', 'disputed')
+         AND g.paid_at IS NOT NULL AND g.paid_amount > 0 AND g.paid_currency IS NOT NULL
+         AND (_sponsorship IS NULL OR g.sponsorship_id = _sponsorship)
+    ) q JOIN public.orphans o ON o.id = q.orphan_id
+   WHERE (_country IS NULL OR o.country_code = _country) AND (_org IS NULL OR o.org_id = _org)
+$$;
+
+-- دفعاتٌ مضت مهلتها ولم تدخل تحويلاً: محجوزةً كانت أو بلا إثباتٍ أو في جهةٍ بلا إعداد.
+-- ما قبل شهر البدء الذي أقرّه مديران سُوّي خارج النظام، فلا يُعدّ هنا.
+CREATE FUNCTION public.transfer_unbatched(_country TEXT DEFAULT NULL)
+RETURNS TABLE (kind TEXT, source_id UUID, country_code TEXT, paid_on DATE, days INTEGER)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT x.kind, x.source_id, x.country_code, x.paid_on, COALESCE(t.unbatched_days, c.days, 35)
+    FROM public.transfer_sources(_country) x
+    LEFT JOIN public.transfer_settings t
+      ON t.country_code = x.country_code AND t.org_id = x.org_id AND t.status = 'active'
+    LEFT JOIN (SELECT a.country_code, min(a.unbatched_days) AS days FROM public.transfer_settings a
+                WHERE a.status = 'active' GROUP BY 1) c ON c.country_code = x.country_code
+   WHERE x.state = 'paid'
+     AND (t.start_month IS NULL OR x.month >= t.start_month)
+     AND x.paid_on < public.transfer_today() - COALESCE(t.unbatched_days, c.days, 35)
+     AND NOT EXISTS (SELECT 1 FROM public.transfer_batch_lines l
+                      WHERE l.released_at IS NULL
+                        AND ((x.kind = 'payment' AND l.payment_id = x.source_id)
+                          OR (x.kind = 'guest_support' AND l.guest_support_id = x.source_id)))
+$$;
+
+-- حال دفعةٍ بعينها كما يراها دافعها. لا صفّ = لم يُقل عنها شيء بعد.
+CREATE FUNCTION public.payment_transfer(_payment UUID, _guest UUID)
+RETURNS TABLE (state TEXT, sent_on DATE, delivered_on DATE)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE d.status WHEN 'delivered' THEN 'delivered' ELSE 'sent' END, d.transferred_on,
+         CASE d.status WHEN 'delivered' THEN d.handed_on END
+    FROM public.disbursements d JOIN public.transfer_batches b ON b.id = d.batch_id
+   WHERE (d.payment_id = _payment OR d.guest_support_id = _guest)
+     AND d.status <> 'returned' AND public.transfer_country_open(b.country_code)
+$$;
+
+-- الشهر «وصل» حين يصل كلّ ما دُفع فيه وما زال مدفوعاً، دفعةً دفعة لا عدداً بعدد.
+CREATE FUNCTION public.sponsorship_month_transfer(_sponsorship UUID, _month DATE)
+RETURNS TABLE (status TEXT, delivered_at TIMESTAMPTZ)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  WITH own AS (
+    SELECT d.payment_id, d.guest_support_id, d.status, d.handed_on
+      FROM public.disbursements d JOIN public.transfer_batches b ON b.id = d.batch_id
+     WHERE d.sponsorship_id = _sponsorship AND d.period_start = _month AND d.status <> 'returned'
+       AND public.transfer_country_open(b.country_code)),
+  due AS (
+    SELECT count(*) FILTER (WHERE NOT EXISTS (
+             SELECT 1 FROM own w WHERE w.status = 'delivered' AND w.handed_on IS NOT NULL
+                AND x.source_id = CASE x.kind WHEN 'payment' THEN w.payment_id ELSE w.guest_support_id END)) AS missing
+      FROM public.transfer_sources(NULL, NULL, _sponsorship) x
+     WHERE x.month = _month AND x.state = 'paid')
+  SELECT v.s, CASE WHEN v.s = 'delivered' THEN v.d::timestamptz END
+    FROM (SELECT CASE WHEN bool_and(own.status = 'delivered') AND (SELECT missing FROM due) = 0
+                      THEN 'delivered' ELSE 'transferred' END AS s, max(own.handed_on) AS d
+            FROM own HAVING count(*) > 0) v
+$$;
+
+-- حدثٌ يخصّ كفالةً بعينها يقرؤه صاحبها، لا كلّ من يكفل الطفل.
+DROP POLICY IF EXISTS timeline_read ON public.timeline_events;
+CREATE POLICY timeline_read ON public.timeline_events FOR SELECT TO authenticated
+  USING (public.is_admin() OR public.can_manage_orphan(orphan_id)
+         OR (public.sponsors_orphan(orphan_id)
+             AND (sponsorship_id IS NULL OR public.owns_sponsorship(sponsorship_id))));
+
+CREATE OR REPLACE FUNCTION public.month_payments(_sponsorship uuid, _month text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+           'invoice_no', p.invoice_no, 'provider', p.provider,
+           'provider_payment_id', p.provider_payment_id,
+           'amount', p.amount, 'currency', p.currency, 'status', p.status, 'paid_at', p.paid_at,
+           'receipt_url', p.receipt_url,
+           'transfer', COALESCE(t.state, 'none'), 'sent_on', t.sent_on, 'delivered_on', t.delivered_on)
+           ORDER BY p.paid_at NULLS LAST, p.created_at), '[]'::jsonb)
+    FROM (
+      SELECT x.id AS payment_id, NULL::uuid AS guest_support_id, x.invoice_no, x.provider, x.provider_payment_id,
+             x.amount, x.currency, x.status::text AS status, x.paid_at, x.receipt_url, x.created_at
+        FROM public.sponsorship_payments x
+       WHERE x.sponsorship_id = _sponsorship AND x.invoice_no IS NOT NULL
+         AND to_char(COALESCE(x.period_start, x.paid_at::date), 'YYYY-MM') = _month
+      UNION ALL
+      -- أوّل شهرٍ دفعه ضيفاً قبل أن يربط كفالته بحسابه: رقم إيصاله G بدل رقم الفاتورة.
+      SELECT NULL, g.id, g.receipt_no, g.provider, g.provider_payment_id,
+             g.paid_amount, g.paid_currency, CASE g.status WHEN 'claimed' THEN 'paid' ELSE g.status END,
+             g.paid_at, NULL, g.created_at
+        FROM public.claimed_first_month(_sponsorship) g
+       WHERE to_char(g.paid_at::date, 'YYYY-MM') = _month
+    ) p LEFT JOIN LATERAL public.payment_transfer(p.payment_id, p.guest_support_id) t ON true;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.month_payment_refs(_sponsorship uuid, _month text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT COALESCE(string_agg(concat_ws(':', p.invoice_no, COALESCE(p.provider, ''),
+                    COALESCE(p.provider_payment_id, ''), trim(to_char(p.amount, 'FM999999990.00')), p.status),
+                  ',' ORDER BY p.invoice_no), '')
+    FROM (
+      SELECT x.invoice_no, x.provider, x.provider_payment_id, x.amount, x.status::text AS status
+        FROM public.sponsorship_payments x
+       WHERE x.sponsorship_id = _sponsorship AND x.invoice_no IS NOT NULL
+         AND to_char(COALESCE(x.period_start, x.paid_at::date), 'YYYY-MM') = _month
+      UNION ALL
+      SELECT g.receipt_no, g.provider, g.provider_payment_id, g.paid_amount,
+             CASE g.status WHEN 'claimed' THEN 'paid' ELSE g.status END
+        FROM public.claimed_first_month(_sponsorship) g
+       WHERE to_char(g.paid_at::date, 'YYYY-MM') = _month
+    ) p;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.sponsorship_ledger(_sponsorship uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _s public.sponsorships; _o public.orphans; _months JSONB; _from DATE; _to DATE;
+        _g public.guest_supports; _gm DATE;
+BEGIN
+  SELECT * INTO _s FROM public.sponsorships WHERE id = _sponsorship;
+  IF _s.id IS NULL OR NOT (_s.sponsor_id = auth.uid() OR public.is_admin()) THEN
+    RAISE EXCEPTION 'ledger_denied' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO _o FROM public.orphans WHERE id = _s.orphan_id;
+
+  _from := date_trunc('month', COALESCE(_s.started_at, _s.created_at))::date;
+  -- أوّل شهرٍ دُفع ضيفاً يُحسب مدفوعاً في شهره، كما هو في إيصاله.
+  SELECT * INTO _g FROM public.claimed_first_month(_s.id);
+  _gm := date_trunc('month', _g.paid_at)::date;
+  _from := LEAST(_from, _gm);
+  _to := CASE WHEN _s.status IN ('cancelled', 'completed')
+              THEN date_trunc('month', COALESCE(_s.ended_at, now()))::date
+              ELSE (date_trunc('month', now()) + interval '1 month')::date END;
+
+  SELECT COALESCE(jsonb_agg(row_to_json(m)::jsonb || jsonb_build_object(
+           'payments', public.month_payments(_s.id, m.month),
+           'receipt', CASE WHEN m.upcoming OR (m.paid = 0 AND m.delivery_status IS NULL) THEN NULL
+                           ELSE public.ledger_receipt_v2(_s.id, m.month, m.paid, m.payment_status,
+                                                         m.delivery_status, m.delivered_at,
+                                                         public.month_payment_refs(_s.id, m.month)) END)
+         ORDER BY m.month DESC), '[]'::jsonb) INTO _months
+    FROM (
+      SELECT to_char(g.m, 'YYYY-MM') AS month,
+             g.m > date_trunc('month', now()) AS upcoming,
+             _s.amount AS due,
+             (SELECT COALESCE(sum(p.amount), 0) FROM public.sponsorship_payments p
+               WHERE p.sponsorship_id = _s.id AND p.status = 'paid'
+                 AND date_trunc('month', COALESCE(p.period_start, p.paid_at::date)) = g.m)
+               + CASE WHEN g.m = _gm AND _g.status = 'claimed' THEN _g.paid_amount ELSE 0 END AS paid,
+             (SELECT q.status FROM (
+                SELECT p.status::text AS status, p.created_at FROM public.sponsorship_payments p
+                 WHERE p.sponsorship_id = _s.id
+                   AND date_trunc('month', COALESCE(p.period_start, p.paid_at::date, p.created_at::date)) = g.m
+                UNION ALL
+                SELECT CASE _g.status WHEN 'claimed' THEN 'paid' ELSE _g.status END, _g.created_at WHERE g.m = _gm) q
+               ORDER BY (q.status = 'paid') DESC, q.created_at DESC LIMIT 1) AS payment_status,
+             -- الإرسال والوصول من صفّ هذه الكفالة وحدها، لا من صفٍّ يخصّ كافلاً آخر للطفل نفسه.
+             t.status AS delivery_status, t.delivered_at
+        FROM generate_series(_from, _to, interval '1 month') AS g(m)
+        LEFT JOIN LATERAL public.sponsorship_month_transfer(_s.id, g.m::date) t ON true
+    ) m;
+
+  RETURN jsonb_build_object(
+    'country_open', public.transfer_country_open(_o.country_code),
+    'sponsorship', jsonb_build_object(
+      'id', _s.id, 'amount', _s.amount, 'currency', _s.currency, 'status', _s.status,
+      'type', _s.type, 'started_at', _s.started_at, 'next_charge_at', _s.next_charge_at,
+      'is_anonymous', _s.is_anonymous, 'message', _s.message, 'message_status', _s.message_status,
+      'created_at', _s.created_at),
+    'orphan', jsonb_build_object('id', _o.id, 'code', _o.code, 'display_name', _o.display_name,
+      'country', _o.country,
+      'country_code', _o.country_code,
+      -- الحشد الصغير يُحجب كما في البطاقة؛ والكافل الحاليّ يراه كما يرى الملفّ.
+      'region', CASE WHEN public.can_view_orphan_detail(_o.id) OR public.cohort_is_safe(_o.id)
+                     THEN _o.region END,
+      'age_band', public.age_band_of(_o.birth_date),
+      'locked', public.orphan_is_locked(_o.id)),
+    'months', _months,
+    'totals', jsonb_build_object(
+      'paid', (SELECT COALESCE(sum(amount), 0) FROM public.sponsorship_payments
+                WHERE sponsorship_id = _s.id AND status = 'paid')
+              + CASE WHEN _g.status = 'claimed' THEN _g.paid_amount ELSE 0 END,
+      'months_paid', (SELECT count(*) FROM jsonb_array_elements(_months) x WHERE (x->>'paid')::numeric > 0),
+      'months_delivered', (SELECT count(*) FROM jsonb_array_elements(_months) x
+                            WHERE x->>'delivery_status' = 'delivered')));
+END $function$
+;
+
+CREATE OR REPLACE FUNCTION public.lookup_payment(_ref text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _p public.sponsorship_payments; _month TEXT; _t RECORD; _l JSONB; _m JSONB; _anchor TEXT; _q TEXT := btrim(COALESCE(_ref, ''));
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'auth_required' USING ERRCODE = '42501'; END IF;
+  IF length(_q) < 6 THEN RETURN jsonb_build_object('found', false); END IF;
+  SELECT * INTO _p FROM public.sponsorship_payments p
+   WHERE p.invoice_no IS NOT NULL
+     AND (upper(p.invoice_no) = upper(_q) OR p.provider_payment_id = _q OR p.provider_ref = _q)
+     AND (p.sponsor_id = auth.uid() OR public.is_admin())
+   ORDER BY p.paid_at DESC LIMIT 1;
+  IF _p.id IS NULL THEN RETURN jsonb_build_object('found', false); END IF;
+  _month := to_char(COALESCE(_p.period_start, _p.paid_at::date), 'YYYY-MM');
+  _l := public.sponsorship_ledger(_p.sponsorship_id);
+  SELECT x INTO _m FROM jsonb_array_elements(_l->'months') x WHERE x->>'month' = _month;
+  -- حال هذه الدفعة نفسها، لا حال الشهر: قد يكون فيه دفعتان وصلت إحداهما.
+  SELECT * INTO _t FROM public.payment_transfer(_p.id, NULL);
+  SELECT l.hash INTO _anchor FROM public.integrity_log l
+   WHERE l.kind = 'payment_invoiced' AND l.detail->>'invoice' = _p.invoice_no ORDER BY l.id LIMIT 1;
+  RETURN jsonb_build_object('found', true,
+    'invoice_no', _p.invoice_no, 'provider', _p.provider, 'provider_payment_id', _p.provider_payment_id,
+    'amount', _p.amount, 'currency', _p.currency, 'status', _p.status, 'paid_at', _p.paid_at,
+    'sponsorship_id', _p.sponsorship_id, 'month', _month,
+    'orphan', _l->'orphan'->>'display_name', 'orphan_code', _l->'orphan'->>'code',
+    'month_receipt', _m->>'receipt', 'delivery_status', CASE _t.state WHEN 'delivered' THEN 'delivered' WHEN 'sent' THEN 'transferred' END,
+    'anchor', left(_anchor, 16));
+END $function$
+;
+
+CREATE OR REPLACE FUNCTION public.my_journey_feed(_limit integer DEFAULT 40)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _uid UUID := auth.uid();
+BEGIN
+  IF _uid IS NULL THEN RAISE EXCEPTION 'auth_required' USING ERRCODE = '42501'; END IF;
+  RETURN COALESCE((
+    SELECT jsonb_agg(row_to_json(f)::jsonb ORDER BY f.at DESC)
+      FROM (
+        -- ما كُتب في الخطّ الزمني لمن يكفلهم — بالمهلة نفسها التي تحكم الملفّ
+        SELECT 'timeline' AS kind, t.event_type AS type, t.created_at AS at,
+               o.display_name AS orphan, o.id AS orphan_id, t.detail AS text
+          FROM public.timeline_events t
+          JOIN public.orphans o ON o.id = t.orphan_id
+         WHERE public.sponsors_orphan(t.orphan_id)
+           AND (t.sponsorship_id IS NULL OR public.owns_sponsorship(t.sponsorship_id))
+        UNION ALL
+        -- مراحل تسليم تعهّداته
+        SELECT 'pledge', 'pledge.' || d.stage, d.created_at,
+               NULL, NULL,
+               CASE p.kind WHEN 'in_kind' THEN 'تبرع عيني' ELSE 'تبرع تأهيل' END
+          FROM public.pledge_deliveries d
+          JOIN public.support_pledges p ON p.id = d.pledge_id
+         WHERE p.supporter_id = _uid
+        UNION ALL
+        -- الجلسات المقبولة — حيث له نطاق «الرحلة»
+        SELECT 'unit', 'unit.accepted', u.decided_at, o.display_name, o.id, pu.title
+          FROM public.enrollment_units u
+          JOIN public.program_enrollments e ON e.id = u.enrollment_id
+          JOIN public.program_units pu ON pu.id = u.unit_id
+          JOIN public.orphans o ON o.id = e.orphan_id
+         WHERE u.status = 'accepted' AND u.decided_at IS NOT NULL
+           AND public.has_orphan_scope(o.id, 'journey')
+        UNION ALL
+        -- قياسات السمات — حيث له نطاق «السمات»؛ بلا ملاحظة المشرف
+        SELECT 'trait', 'trait.measured', s.observed_at, o.display_name, o.id, t.name_ar
+          FROM public.orphan_trait_scores s
+          JOIN public.trait_definitions t ON t.id = s.trait_id
+          JOIN public.orphans o ON o.id = s.orphan_id
+         WHERE s.deleted_at IS NULL AND public.has_orphan_scope(o.id, 'traits')
+         ORDER BY 3 DESC
+         LIMIT LEAST(GREATEST(COALESCE(_limit, 40), 1), 200)
+      ) f), '[]'::jsonb);
+END $function$
+;
+
+CREATE OR REPLACE FUNCTION public.admin_overview()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _out JSONB; _orphans JSONB; _sponsors JSONB;
+BEGIN
+  IF NOT public.is_admin() OR COALESCE(auth.jwt()->>'aal', '') <> 'aal2' THEN
+    RAISE EXCEPTION 'admin_overview: not authorised' USING ERRCODE = '42501';
+  END IF;
+
+  _orphans := public.admin_list('orphans', NULL, 100, 0);
+  _sponsors := public.admin_list('sponsors', NULL, 100, 0);
+
+  SELECT jsonb_build_object(
+    'currency', (SELECT currency FROM public.platform_settings WHERE id),
+
+    'orphans', (
+      SELECT jsonb_build_object(
+        'total', count(*),
+        'published', count(*) FILTER (WHERE status IN ('approved','fully_sponsored')),
+        'fully_sponsored', count(*) FILTER (WHERE status = 'fully_sponsored'),
+        'awaiting_review', count(*) FILTER (WHERE status IN ('submitted','under_review')),
+        'monthly_need', COALESCE(SUM(monthly_need) FILTER (WHERE status IN ('approved','fully_sponsored')), 0),
+        'monthly_funded', COALESCE(SUM(funded_monthly) FILTER (WHERE status IN ('approved','fully_sponsored')), 0),
+        'monthly_gap', GREATEST(COALESCE(SUM(monthly_need - funded_monthly)
+                        FILTER (WHERE status = 'approved'), 0), 0)
+      ) FROM public.orphans
+    ),
+
+    'organizations', (
+      SELECT jsonb_build_object(
+        'total', count(*),
+        'approved', count(*) FILTER (WHERE status = 'approved'),
+        'pending', count(*) FILTER (WHERE status = 'pending')
+      ) FROM public.care_organizations
+    ),
+
+    'sponsors', (
+      SELECT jsonb_build_object(
+        'total', count(DISTINCT sponsor_id),
+        'with_active', count(DISTINCT sponsor_id) FILTER (WHERE status = 'active'),
+        'sponsorships', count(*),
+        'active', count(*) FILTER (WHERE status = 'active'),
+        'awaiting_payment', count(*) FILTER (WHERE status = 'pending_payment'),
+        'monthly_committed', COALESCE(SUM(amount) FILTER (WHERE status = 'active'), 0)
+      ) FROM public.sponsorships
+    ),
+
+    'money', (
+      SELECT jsonb_build_object(
+        'collected', COALESCE((SELECT SUM(amount) FROM public.sponsorship_payments WHERE status = 'paid'), 0),
+        'fees', COALESCE((SELECT SUM(fee_amount) FROM public.sponsorship_payments WHERE status = 'paid'), 0),
+        'pending', COALESCE((SELECT SUM(amount) FROM public.sponsorship_payments WHERE status = 'pending'), 0),
+        'failed', COALESCE((SELECT SUM(amount) FROM public.sponsorship_payments WHERE status = 'failed'), 0),
+        'disputed', COALESCE((SELECT SUM(amount) FROM public.sponsorship_payments WHERE status = 'disputed'), 0),
+        -- ما أُرسل ولم يعد. والرصيد من دفعات الحسابات وحدها في الطرفين: أوّل شهر الضيف
+        -- ليس في المحصَّل أعلاه، فلا يُطرح إرساله منه.
+        'disbursed', COALESCE((SELECT SUM(amount) FROM public.disbursements WHERE status <> 'returned'), 0),
+        'balance', COALESCE((SELECT SUM(amount) FROM public.sponsorship_payments WHERE status = 'paid'), 0)
+                 - COALESCE((SELECT SUM(amount) FROM public.disbursements
+                              WHERE status <> 'returned' AND payment_id IS NOT NULL), 0)
+      )
+    ),
+
+    -- لكلّ عملةٍ مجاميعها (PRD-14 / UX-07). الحقول أعلاه باقيةٌ لمن يقرؤها،
+    -- والواجهة لا تعرض إلا هذه.
+    'orphans_by_currency', (
+      SELECT COALESCE(jsonb_agg(jsonb_build_object(
+               'currency', q.currency, 'monthly_need', q.need, 'monthly_funded', q.funded,
+               'monthly_gap', q.gap) ORDER BY q.currency), '[]'::jsonb)
+        FROM (SELECT currency,
+                     COALESCE(SUM(monthly_need), 0) AS need,
+                     COALESCE(SUM(funded_monthly), 0) AS funded,
+                     GREATEST(COALESCE(SUM(monthly_need - funded_monthly) FILTER (WHERE status = 'approved'), 0), 0) AS gap
+                FROM public.orphans WHERE status IN ('approved', 'fully_sponsored')
+               GROUP BY currency) q
+    ),
+    'committed_by_currency', (
+      SELECT COALESCE(jsonb_agg(jsonb_build_object('currency', q.currency, 'amount', q.amount)
+                                ORDER BY q.currency), '[]'::jsonb)
+        FROM (SELECT currency, SUM(amount) AS amount FROM public.sponsorships
+               WHERE status = 'active' GROUP BY currency) q
+    ),
+    'money_by_currency', (
+      SELECT COALESCE(jsonb_agg(jsonb_build_object(
+               'currency', c.currency,
+               'collected', COALESCE(p.collected, 0), 'fees', COALESCE(p.fees, 0),
+               'pending', COALESCE(p.pending, 0), 'failed', COALESCE(p.failed, 0),
+               'disputed', COALESCE(p.disputed, 0), 'disbursed', COALESCE(d.disbursed, 0),
+               'balance', COALESCE(p.collected, 0) - COALESCE(d.from_payments, 0)) ORDER BY c.currency), '[]'::jsonb)
+        FROM (SELECT currency FROM public.sponsorship_payments
+              UNION SELECT currency FROM public.disbursements) c
+        LEFT JOIN (SELECT currency,
+                          SUM(amount) FILTER (WHERE status = 'paid') AS collected,
+                          SUM(fee_amount) FILTER (WHERE status = 'paid') AS fees,
+                          SUM(amount) FILTER (WHERE status = 'pending') AS pending,
+                          SUM(amount) FILTER (WHERE status = 'failed') AS failed,
+                          SUM(amount) FILTER (WHERE status = 'disputed') AS disputed
+                     FROM public.sponsorship_payments GROUP BY currency) p ON p.currency = c.currency
+        LEFT JOIN (SELECT currency, SUM(amount) AS disbursed,
+                          SUM(amount) FILTER (WHERE payment_id IS NOT NULL) AS from_payments
+                     FROM public.disbursements WHERE status <> 'returned'
+                    GROUP BY currency) d ON d.currency = c.currency
+    ),
+
+    'orphan_rows', _orphans->'rows',
+    'orphan_rows_total', (_orphans->>'total')::integer,
+    'sponsor_rows', _sponsors->'rows',
+    'sponsor_rows_total', (_sponsors->>'total')::integer,
+
+    'pending_orphans', (
+      SELECT COALESCE(jsonb_agg(jsonb_build_object(
+        'id', id, 'code', code, 'name', display_name, 'city', city,
+        'region', region, 'need', monthly_need, 'currency', currency, 'status', status,
+        'created_at', created_at
+      ) ORDER BY created_at), '[]'::jsonb)
+      FROM (SELECT * FROM public.orphans WHERE status IN ('submitted','under_review')
+             ORDER BY created_at LIMIT 200) q
+    ),
+
+    'pending_orgs', (
+      SELECT COALESCE(jsonb_agg(jsonb_build_object(
+        'id', id, 'name', name, 'city', city, 'region', region,
+        'license', license_number, 'email', contact_email, 'created_at', created_at
+      ) ORDER BY created_at), '[]'::jsonb)
+      FROM (SELECT * FROM public.care_organizations WHERE status = 'pending'
+             ORDER BY created_at LIMIT 200) q
+    )
+  ) INTO _out;
+
+  RETURN _out;
+END; $function$
+;
+
+CREATE OR REPLACE FUNCTION public.admin_support_summary(_months integer DEFAULT 12)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  _m     INTEGER := LEAST(GREATEST(COALESCE(_months, 12), 1), 24);
+  _u     TEXT := public.unified_currency();
+  _min   INTEGER := public.cohort_min();
+  _now   TIMESTAMPTZ := now();
+  _first DATE := (date_trunc('month', _now AT TIME ZONE 'UTC')
+                  - make_interval(months => _m - 1))::date;
+  _new_days  CONSTANT INTEGER := 30;
+  _grace     CONSTANT INTEGER := 14;
+  _kinds JSONB; _trend JSONB; _money JSONB; _rates JSONB;
+  _donors JSONB; _due JSONB; _country JSONB;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'admin_support_summary: not authorised' USING ERRCODE = '42501';
+  END IF;
+
+  -- ── الدعم بنوعه وحالته وعملته ──────────────────────────────────────
+  WITH cells AS (
+    SELECT 'sponsorship'::text AS kind, s.status::text AS status,
+           upper(btrim(s.currency)) AS currency, count(*) AS n, SUM(s.amount) AS amount
+      FROM public.sponsorships s GROUP BY 2, 3
+    UNION ALL
+    SELECT p.kind, p.status, upper(btrim(p.currency)), count(*), SUM(p.amount)
+      FROM public.support_pledges p GROUP BY 1, 2, 3
+  )
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+           'kind', c.kind, 'status', c.status, 'currency', c.currency,
+           'count', c.n, 'amount', c.amount,
+           'unified', (SELECT CASE WHEN f.inverse THEN round(c.amount / f.rate, 2)
+                                   ELSE round(c.amount * f.rate, 2) END
+                         FROM public.admin_fx_firm(c.currency, _u) f))
+           ORDER BY c.kind, c.status, c.currency), '[]'::jsonb)
+    INTO _kinds FROM cells c;
+
+  -- ── السلسلة الشهرية ────────────────────────────────────────────────
+  WITH cells AS (
+    SELECT 'sponsorship'::text AS kind,
+           to_char(COALESCE(sp.paid_at, sp.created_at) AT TIME ZONE 'UTC', 'YYYY-MM') AS month,
+           upper(btrim(sp.currency)) AS currency, count(*) AS n, SUM(sp.amount) AS amount
+      FROM public.sponsorship_payments sp
+     WHERE sp.status = 'paid'
+       AND (COALESCE(sp.paid_at, sp.created_at) AT TIME ZONE 'UTC') >= _first
+     GROUP BY 2, 3
+    UNION ALL
+    SELECT p.kind, to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM'),
+           upper(btrim(p.currency)), count(*), SUM(p.amount)
+      FROM public.support_pledges p
+     WHERE p.status IN ('active', 'fulfilled')
+       AND (p.created_at AT TIME ZONE 'UTC') >= _first
+     GROUP BY 1, 2, 3
+  )
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+           'kind', c.kind, 'month', c.month, 'currency', c.currency,
+           'count', c.n, 'amount', c.amount,
+           'unified', (SELECT CASE WHEN f.inverse THEN round(c.amount / f.rate, 2)
+                                   ELSE round(c.amount * f.rate, 2) END
+                         FROM public.admin_fx_firm(c.currency, _u) f))
+           ORDER BY c.month, c.kind, c.currency), '[]'::jsonb)
+    INTO _trend FROM cells c;
+
+  -- ── المال بعملاته ومعادله المعتمد ──────────────────────────────────
+  WITH cells AS (
+    SELECT 'committed'::text AS measure, upper(btrim(currency)) AS currency, SUM(amount) AS amount
+      FROM public.sponsorships WHERE status = 'active' GROUP BY 2
+    UNION ALL
+    SELECT CASE status WHEN 'paid' THEN 'collected' ELSE 'pending' END,
+           upper(btrim(currency)), SUM(amount)
+      FROM public.sponsorship_payments WHERE status IN ('paid', 'pending') GROUP BY 1, 2
+    UNION ALL
+    SELECT 'disbursed', upper(btrim(currency)), SUM(amount)
+      FROM public.disbursements WHERE status <> 'returned' GROUP BY 2
+  )
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+           'measure', c.measure, 'currency', c.currency, 'amount', c.amount,
+           'unified', (SELECT CASE WHEN f.inverse THEN round(c.amount / f.rate, 2)
+                                   ELSE round(c.amount * f.rate, 2) END
+                         FROM public.admin_fx_firm(c.currency, _u) f))
+           ORDER BY c.measure, c.currency), '[]'::jsonb)
+    INTO _money FROM cells c;
+
+  -- ── الأسعار المعتمدة لكلّ عملةٍ مستعملة ─────────────────────────────
+  WITH used AS (
+    SELECT upper(btrim(currency)) AS currency FROM public.sponsorships
+    UNION SELECT upper(btrim(currency)) FROM public.sponsorship_payments
+    UNION SELECT upper(btrim(currency)) FROM public.support_pledges
+    UNION SELECT upper(btrim(currency)) FROM public.disbursements
+  )
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+           'currency', u.currency, 'firm', f.rate IS NOT NULL,
+           'rate', f.rate, 'inverse', f.inverse, 'as_of', f.as_of, 'source', f.source)
+           ORDER BY u.currency), '[]'::jsonb)
+    INTO _rates
+    FROM used u LEFT JOIN LATERAL public.admin_fx_firm(u.currency, _u) f ON true
+   WHERE u.currency IS DISTINCT FROM _u;
+
+  -- ── الداعمون ───────────────────────────────────────────────────────
+  WITH live AS (
+    SELECT s.sponsor_id, s.status, s.type,
+           CASE WHEN s.status = 'pending_payment' THEN s.created_at
+                ELSE COALESCE(s.next_charge_at,
+                              (SELECT max(sp.paid_at) FROM public.sponsorship_payments sp
+                                WHERE sp.sponsorship_id = s.id AND sp.status = 'paid')
+                                + interval '1 month',
+                              COALESCE(s.started_at, s.created_at) + interval '1 month') END AS due_at
+      FROM public.sponsorships s
+     WHERE s.status IN ('pending_payment', 'active', 'paused')
+  ),
+  per AS (
+    SELECT s.sponsor_id, min(s.created_at) AS since,
+           bool_or(s.status = 'active') AS active
+      FROM public.sponsorships s GROUP BY 1
+  )
+  SELECT jsonb_build_object(
+           'total', count(*),
+           'active', count(*) FILTER (WHERE p.active),
+           'new', count(*) FILTER (WHERE p.since >= _now - make_interval(days => _new_days)),
+           'at_risk', count(*) FILTER (WHERE EXISTS (
+                        SELECT 1 FROM live l WHERE l.sponsor_id = p.sponsor_id
+                           AND (l.status = 'paused'
+                                OR (l.status = 'active' AND l.type <> 'one_time'
+                                    AND l.due_at < _now - make_interval(days => _grace))))),
+           'lapsed', count(*) FILTER (WHERE NOT EXISTS (
+                        SELECT 1 FROM live l WHERE l.sponsor_id = p.sponsor_id)
+                      AND EXISTS (SELECT 1 FROM public.sponsorship_payments sp
+                                   WHERE sp.sponsor_id = p.sponsor_id AND sp.status = 'paid')),
+           'rule', jsonb_build_object('new_days', _new_days, 'grace_days', _grace))
+    INTO _donors FROM per p;
+
+  -- ── المستحقّات بتاريخها ────────────────────────────────────────────
+  WITH live AS (
+    SELECT s.status,
+           upper(btrim(COALESCE(s.charge_currency, s.currency))) AS currency,
+           COALESCE(s.charge_amount, s.amount) AS amount,
+           CASE WHEN s.status = 'pending_payment' THEN s.created_at
+                ELSE COALESCE(s.next_charge_at,
+                              (SELECT max(sp.paid_at) FROM public.sponsorship_payments sp
+                                WHERE sp.sponsorship_id = s.id AND sp.status = 'paid')
+                                + interval '1 month',
+                              COALESCE(s.started_at, s.created_at) + interval '1 month') END AS due_at
+      FROM public.sponsorships s
+     WHERE s.status = 'pending_payment' OR (s.status = 'active' AND s.type <> 'one_time')
+  ),
+  cells AS (
+    SELECT CASE WHEN l.status = 'pending_payment' THEN 'first'
+                WHEN l.due_at < _now THEN 'overdue'
+                WHEN l.due_at < _now + interval '7 days' THEN 'week'
+                ELSE 'month' END AS bucket,
+           l.currency, count(*) AS n, SUM(l.amount) AS amount, min(l.due_at) AS oldest
+      FROM live l
+     WHERE l.status = 'pending_payment' OR l.due_at < _now + interval '30 days'
+     GROUP BY 1, 2
+  )
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+           'bucket', c.bucket, 'currency', c.currency, 'count', c.n, 'amount', c.amount,
+           'oldest', c.oldest,
+           'unified', (SELECT CASE WHEN f.inverse THEN round(c.amount / f.rate, 2)
+                                   ELSE round(c.amount * f.rate, 2) END
+                         FROM public.admin_fx_firm(c.currency, _u) f))
+           ORDER BY c.bucket, c.currency), '[]'::jsonb)
+    INTO _due FROM cells c;
+
+  -- ── التأهيل والعيني بدولة الوجهة — بحدّ الحشد ──────────────────────
+  WITH open AS (
+    SELECT upper(btrim(p.country_code)) AS cc, upper(btrim(p.currency)) AS currency,
+           p.amount, p.orphan_id
+      FROM public.support_pledges p
+     WHERE p.status IN ('pending', 'active', 'fulfilled')
+  ),
+  pub AS (
+    SELECT upper(btrim(o.country)) AS cc, count(*) AS n
+      FROM public.orphans o WHERE o.status IN ('approved', 'fully_sponsored') GROUP BY 1
+  ),
+  flag AS (
+    SELECT g.cc, g.n,
+           (COALESCE(pub.n, 0) BETWEEN 1 AND _min - 1) OR (g.kids BETWEEN 1 AND _min - 1) AS small
+      FROM (SELECT cc, count(*) AS n, count(DISTINCT orphan_id) AS kids FROM open GROUP BY 1) g
+      LEFT JOIN pub ON pub.cc = g.cc
+  )
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+           'country', f.cc, 'small', f.small,
+           'count', CASE WHEN f.small THEN NULL ELSE f.n END,
+           'amounts', CASE WHEN f.small THEN NULL ELSE (
+               SELECT jsonb_agg(jsonb_build_object('currency', q.currency, 'amount', q.amount)
+                                ORDER BY q.currency)
+                 FROM (SELECT currency, SUM(amount) AS amount FROM open o2
+                        WHERE o2.cc = f.cc GROUP BY 1) q) END)
+           ORDER BY f.small, f.n DESC, f.cc), '[]'::jsonb)
+    INTO _country FROM flag f;
+
+  RETURN jsonb_build_object(
+    'version', 1,
+    'generated_at', _now,
+    'unified', _u,
+    'cohort_min', _min,
+    'months', (SELECT jsonb_agg(to_char(d, 'YYYY-MM') ORDER BY d)
+                 FROM generate_series(_first::timestamp,
+                                      date_trunc('month', _now AT TIME ZONE 'UTC'),
+                                      interval '1 month') d),
+    'kinds', _kinds, 'trend', _trend, 'money', _money, 'rates', _rates,
+    'donors', _donors, 'due', _due, 'by_country', _country);
+END $function$
+;
+
+CREATE OR REPLACE FUNCTION public.admin_weekly_summary()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _since TIMESTAMPTZ := now() - interval '7 days';
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.is_admin() THEN
+    RAISE EXCEPTION 'admin_weekly_summary: not authorised' USING ERRCODE = '42501';
+  END IF;
+  IF COALESCE(auth.jwt()->>'aal', '') <> 'aal2' THEN
+    RAISE EXCEPTION 'mfa_required' USING ERRCODE = '42501';
+  END IF;
+  RETURN jsonb_build_object(
+    'since', _since,
+    'new_sponsorships', (SELECT count(*) FROM public.sponsorships s
+                          WHERE COALESCE(s.started_at, s.created_at) >= _since
+                            AND s.status NOT IN ('pending_payment')),
+    'awaiting_verification', (SELECT count(*) FROM public.orphans o
+                               WHERE o.status IN ('submitted', 'under_review')),
+    -- العدّ بالتحويل لا بالطفل، والتأخّر من يوم التحويل في البنك.
+    'pending_transfers', (SELECT count(*) FROM public.transfer_batches b
+                           WHERE EXISTS (SELECT 1 FROM public.disbursements d
+                                          WHERE d.batch_id = b.id AND d.status = 'transferred')),
+    'overdue_transfers', (SELECT count(*) FROM public.transfer_batches b
+                           WHERE b.transferred_on < public.transfer_today() - public.delivery_overdue_days()
+                             AND EXISTS (SELECT 1 FROM public.disbursements d
+                                          WHERE d.batch_id = b.id AND d.status = 'transferred')),
+    'unbatched_payments', (SELECT count(*) FROM public.transfer_unbatched()),
+    'overdue_days', public.delivery_overdue_days());
+END $function$
+;
+
+CREATE OR REPLACE FUNCTION public.delivery_overdue_alerts_tick(_limit integer DEFAULT 200)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _b RECORD; _admin UUID; _n INTEGER := 0;
+BEGIN
+  -- تنبيهٌ لكلّ تحويلٍ لا لكلّ طفل، يُحسب من يوم خروجه من البنك.
+  FOR _b IN
+    SELECT b.id, b.batch_no, public.transfer_today() - b.transferred_on AS days,
+           count(*) FILTER (WHERE d.status = 'transferred') AS waiting, count(*) AS total
+      FROM public.transfer_batches b JOIN public.disbursements d ON d.batch_id = b.id
+     WHERE b.transferred_on < public.transfer_today() - public.delivery_overdue_days()
+       AND NOT EXISTS (SELECT 1 FROM public.notifications n
+                        WHERE n.entity = 'transfer_batch_overdue' AND n.entity_id = b.id)
+     GROUP BY b.id
+    HAVING count(*) FILTER (WHERE d.status = 'transferred') > 0
+     ORDER BY b.transferred_on
+     LIMIT GREATEST(1, LEAST(COALESCE(_limit, 200), 500))
+  LOOP
+    FOR _admin IN SELECT DISTINCT user_id FROM public.user_roles WHERE role = 'admin' LOOP
+      PERFORM public.notify(_admin, 'other', 'تأكيد وصولٍ متأخّر',
+        format('التحويل %s مضى عليه %s يوماً، ولم يُؤكَّد بعد وصول %s من %s (المهلة %s).',
+               _b.batch_no, _b.days, _b.waiting, _b.total, public.delivery_overdue_days()),
+        '/admin?tab=transfers', 'transfer_batch_overdue', _b.id);
+    END LOOP;
+    _n := _n + 1;
+  END LOOP;
+  RETURN _n;
+END $function$
+;
+
+REVOKE ALL ON FUNCTION public.transfer_today(), public.transfer_country_open(TEXT), public.pilot_country_ready(TEXT),
+              public.claimed_first_month(UUID), public.transfer_sources(TEXT, UUID, UUID),
+              public.transfer_unbatched(TEXT), public.payment_transfer(UUID, UUID),
+              public.sponsorship_month_transfer(UUID, DATE), public.owns_sponsorship(UUID)
+  FROM PUBLIC, anon, authenticated;
+-- تقرؤها سياسة الخطّ الزمني بصفة السائل، وتجيبه عن كفالته هو وحده.
+GRANT EXECUTE ON FUNCTION public.owns_sponsorship(UUID) TO authenticated;
