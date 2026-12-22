@@ -89,6 +89,7 @@ export async function drainOutbox(deps: OutboxDeps, limit = 25): Promise<DrainSu
           siteName: deps.siteName,
           siteUrl: base,
           kind: row.kind,
+          entity: row.entity ?? undefined,
           title: row.title,
           body: row.body ?? undefined,
           link: link ?? undefined,

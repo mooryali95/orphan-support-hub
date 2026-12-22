@@ -1,6 +1,9 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { authEmailLocale, EMAIL_COPY, emailLocale } from "./copy";
+import { NotificationEmail } from "./notification";
 
 describe("email locale", () => {
   it("reads the recipient locale, Arabic by default", () => {
@@ -23,5 +26,27 @@ describe("email locale", () => {
     expect(Object.keys(EMAIL_COPY.en.kinds).sort()).toEqual(
       Object.keys(EMAIL_COPY.ar.kinds).sort(),
     );
+  });
+
+  // the label and the button must match what the notice says: a sponsorship that ended has no
+  // payment to fix, and a declined charge is not a payment to make from the email
+  it("labels a payment notice by its event, not only by its kind", () => {
+    const html = (kind: string, entity?: string) =>
+      renderToStaticMarkup(
+        createElement(NotificationEmail, {
+          siteName: "Site",
+          siteUrl: "https://app.example",
+          kind,
+          entity,
+          title: "عنوان",
+          link: "/dashboard",
+        }),
+      );
+    expect(html("payment_failed", "sponsorship")).toContain("لم يكتمل الدفع");
+    expect(html("payment_failed", "sponsorship")).toContain("افتح «أثري»");
+    expect(html("payment_failed", "sponsorship_ended")).toContain("انتهت كفالتك");
+    expect(html("payment_failed", "sponsorship_ended")).not.toContain("لم يكتمل الدفع");
+    expect(html("other", "sponsorship_provider_ended")).toContain("انتهت كفالتك");
+    expect(html("other")).not.toContain("انتهت كفالتك");
   });
 });

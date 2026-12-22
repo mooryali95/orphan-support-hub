@@ -1,18 +1,27 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { authEmailFrameFor } from "@/lib/email-templates/auth-locale.server";
 import { withEmailLang } from "@/lib/email-templates/copy";
 import { drainOutbox, type OutboxDeps } from "@/lib/email-outbox.server";
-import { localizeNotification } from "@/lib/notification-text";
+import { localizeNotification, NOTIFICATION_TEXT_COPY } from "@/lib/notification-text";
 
-const ar = { kind: "payment_failed", title: "تعثّرت دفعة", body: "راجع وسيلة الدفع" };
+const ar = {
+  kind: "payment_failed",
+  entity: "sponsorship",
+  title: "لم يكتمل دفع كفالتك هذا الشهر",
+  body: "رفض البنك خصم 50 $. افتح «أثري» وحدّث بطاقتك. وقد تُعاد المحاولة من تلقاء نفسها.",
+};
 
 describe("notification text per recipient locale", () => {
   it("keeps Arabic for Arabic readers and gives English readers English text by kind", () => {
     expect(localizeNotification(ar, "ar")).toEqual(ar);
     const en = localizeNotification(ar, "en");
-    expect(en.title).toBe("A payment did not go through");
-    expect(en.body).not.toMatch(/[؀-ۿ]/);
+    expect(en.title).toBe("This month's payment did not go through");
+    expect(en.body).toBe(
+      "Your bank declined $50. Open My impact and update your card. The charge may also be tried again on its own.",
+    );
   });
 
   it("falls back to a generic English notice and keeps text already written in English", () => {
@@ -21,6 +30,50 @@ describe("notification text per recipient locale", () => {
     );
     const written = { kind: "welcome", title: "Welcome", body: "Hello" };
     expect(localizeNotification(written, "en")).toEqual(written);
+  });
+
+  it("two events of one kind read as two different notices, in English as in Arabic", () => {
+    const ended = localizeNotification(
+      {
+        kind: "payment_failed",
+        entity: "sponsorship_ended",
+        title: "توقّفت كفالتك لأن الدفع لم يكتمل",
+        body: "لم ينجح الخصم بعد عدة محاولات، فانتهت الكفالة ولن يُخصم منك شيء بعدها.",
+      },
+      "en",
+    );
+    expect(ended.title).toBe("Your sponsorship stopped because the payment did not go through");
+    expect(ended.body).toContain("nothing more will be charged");
+    expect(ended.body).not.toContain("update your card");
+  });
+
+  it("the amount is the one the donor's notice names, and no amount leaves no gap", () => {
+    const en = (body: string) => localizeNotification({ ...ar, body }, "en").body!;
+    expect(en("رفض البنك خصم 12.50 €. افتح «أثري».")).toContain("declined €12.50.");
+    expect(en("رفض البنك خصم 180 AED. افتح «أثري».")).toContain("declined 180 AED.");
+    expect(en("راجع وسيلة الدفع")).toContain("declined the charge.");
+    for (const text of Object.values(NOTIFICATION_TEXT_COPY.en.kinds)) {
+      expect(text.title).not.toContain("{amount}");
+      if (text.body.includes("{amount}")) expect(text.bare).toBeTruthy();
+      expect(text.bare ?? "").not.toContain("{");
+    }
+  });
+
+  // what the database writes for a payment, and what the English reader gets, are kept in step here
+  it("every payment notice the migration writes has its own English text", () => {
+    const sql = readFileSync("supabase/migrations/20261230100000_payment_truth.sql", "utf8");
+    const written = [
+      ...sql.matchAll(/notify\(_s\.sponsor_id, '(\w+)',[\s\S]*?'\/dashboard', '(\w+)'/g),
+    ].map((m) => `${m[1]}:${m[2]}`);
+    expect([...new Set(written)].sort()).toEqual([
+      "other:sponsorship_provider_ended",
+      "payment_failed:sponsorship",
+      "payment_failed:sponsorship_ended",
+      "payment_failed:sponsorship_unstarted",
+      "payment_succeeded:sponsorship",
+      "sponsorship_started:sponsorship",
+    ]);
+    for (const key of written) expect(NOTIFICATION_TEXT_COPY.en.kinds[key]).toBeTruthy();
   });
 
   it("sends English content, not only an English frame, to English recipients", async () => {
@@ -58,7 +111,8 @@ describe("notification text per recipient locale", () => {
       siteName: "Site",
     };
     await drainOutbox(deps);
-    expect(sent[0]?.["title"]).toBe("A payment did not go through");
+    expect(sent[0]?.["title"]).toBe("This month's payment did not go through");
+    expect(sent[0]?.["body"]).toContain("$50");
     expect(sent[1]?.["title"]).toBe(ar.title);
   });
 });

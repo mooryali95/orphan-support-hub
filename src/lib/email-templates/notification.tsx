@@ -19,6 +19,8 @@ export type NotificationEmailProps = {
   siteName: string;
   siteUrl: string;
   kind: string;
+  /** لأيّ حدثٍ من نوعه: «تعثّر الدفع» و«انتهت لأنه تعثّر» نوعٌ واحد وزرّان مختلفان */
+  entity?: string | undefined;
   title: string;
   body?: string;
   /** مسار داخل المنصّة (`/dashboard`)، يُحوَّل إلى رابط مطلق هنا. */
@@ -33,6 +35,7 @@ export const NotificationEmail = ({
   siteName,
   siteUrl,
   kind,
+  entity,
   title,
   body,
   link,
@@ -41,7 +44,7 @@ export const NotificationEmail = ({
 }: NotificationEmailProps) => {
   const lang = emailLocale(locale);
   const kinds = emailCopy(lang).kinds;
-  const [eyebrow, cta] = kinds[kind] ?? kinds["other"]!;
+  const [eyebrow, cta] = kinds[`${kind}:${entity ?? ""}`] ?? kinds[kind] ?? kinds["other"]!;
   const frame = { eyebrow: eyebrow!, cta: cta! };
   // الرابط في القاعدة مسارٌ نسبي؛ والبريد يُقرأ خارج المنصّة.
   const href = resolveEmailLink(siteUrl, link);

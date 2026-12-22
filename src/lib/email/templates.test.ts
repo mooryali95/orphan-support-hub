@@ -78,12 +78,13 @@ describe("renderNotificationEmail", () => {
     expect(mail.text).toContain(BRAND.ownerLine);
   });
 
-  // نصّ الدفعة الفاشلة يجب ألّا يُفزع: المزوّد يُعيد المحاولة تلقائياً.
+  // كانت تقول «لا إجراء مطلوب منك» و«سنُعلمك»: والبطاقة المنتهية لا تنجح وحدها، ولم يكن يُعلَم.
   it("يضيف سطر سياق حسب نوع الحدث", () => {
     const failed = renderNotificationEmail({ ...base, kind: "payment_failed" });
-    expect(failed.html).toContain("لا إجراء مطلوب منك الآن");
+    expect(failed.html).toContain("تغيير البطاقة يتم في صفحة مزوّد الدفع الآمنة، ولا نرى رقمها.");
+    expect(failed.html).not.toMatch(/لا إجراء مطلوب|سنُعلمك/);
     const other = renderNotificationEmail({ ...base, kind: "other" });
-    expect(other.html).not.toContain("لا إجراء مطلوب منك الآن");
+    expect(other.html).not.toContain("تغيير البطاقة");
   });
 
   it("يختار نصّ الزرّ حسب نوع الحدث", () => {

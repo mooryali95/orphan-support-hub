@@ -161,7 +161,7 @@ export const listNotifications = createServerFn({ method: "GET" })
     const db = withPhase4(context.supabase);
     const { data: rows, error } = await db
       .from("notifications")
-      .select("id, kind, title, body, link, read_at, created_at")
+      .select("id, kind, title, body, link, entity, read_at, created_at")
       .order("created_at", { ascending: false })
       .limit(30);
 
