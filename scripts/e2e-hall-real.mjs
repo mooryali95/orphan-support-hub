@@ -2,12 +2,15 @@
 // الرحلة الحقيقية لا تنزلق إلى التجربة عبر القاعة: من الصفحة الأولى وصفحة الدعم والخريطة، كلّ
 // رابطٍ إلى القاعة يحمل وضعه صراحةً؛ والقاعة الحيّة (live=1 أو رابطٌ عارٍ) لا تحمل وسم التجربة؛
 // ولا تُدخل القاعة الجلسة في وضع التجربة، فالرجوع إلى الصفحات الحقيقية بلا شريط التجربة.
+// ثم الصفحات الحقيقية نفسها: الرأس في كلّ عرض، وصفحات الحساب، و/support (scripts/e2e-real-pages.mjs).
 //
 //   npx vite build && (node scripts/serve-worker.mjs &) && node scripts/e2e-hall-real.mjs
 //   BASE_URL=http://127.0.0.1:5173 node scripts/e2e-hall-real.mjs
 import { baseUrl } from "./build-output.mjs";
+import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { settle, startWatchdog, withTimeouts } from "./e2e-guard.mjs";
+import { failures as pageFailures, realPages } from "./e2e-real-pages.mjs";
 
 startWatchdog("e2e-hall-real", 8);
 
@@ -77,16 +80,23 @@ for (const path of ["/hall?live=1&c=LK&from=%2Fsupport", "/hall?c=YE&from=%2Fsup
   ok(`${path}: live hall, and back on /support with no trial`);
 }
 
-// the trial still opens its own hall by its explicit link, without flipping the session
-await page.goto(BASE + "/hall?try=1", { waitUntil: "load" });
-await page.waitForSelector(".hall", { timeout: 30_000 });
-await page.waitForTimeout(600);
-if (!(await page.locator("[data-hall-trial]").count())) fail("/hall?try=1", "no trial hall");
-if (await demoOn(page)) fail("/hall?try=1", "the hall entered demo mode");
-await page.goto(BASE + "/", { waitUntil: "load" });
-await settle(page);
-await realClean(page, "/ after the trial hall");
-ok("/hall?try=1: trial hall, and the real home stays real afterwards");
+// the trial still opens its own hall by its explicit link, without flipping the session; once the
+// trial is removed (scripts/remove-trial.mjs) there is no such hall
+if (existsSync(new URL("../src/routes/try.tsx", import.meta.url))) {
+  await page.goto(BASE + "/hall?try=1", { waitUntil: "load" });
+  await page.waitForSelector(".hall", { timeout: 30_000 });
+  await page.waitForTimeout(600);
+  if (!(await page.locator("[data-hall-trial]").count())) fail("/hall?try=1", "no trial hall");
+  if (await demoOn(page)) fail("/hall?try=1", "the hall entered demo mode");
+  await page.goto(BASE + "/", { waitUntil: "load" });
+  await settle(page);
+  await realClean(page, "/ after the trial hall");
+  ok("/hall?try=1: trial hall, and the real home stays real afterwards");
+}
+await ctx.close();
+
+await realPages(browser);
+failures.push(...pageFailures);
 
 await browser.close();
 if (failures.length) {
