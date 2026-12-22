@@ -3992,6 +3992,7 @@ export type Database = {
         Returns: {
           attempts: number
           body: string
+          entity: string
           id: string
           kind: Database["public"]["Enums"]["notification_kind"]
           link: string
@@ -4495,6 +4496,7 @@ export type Database = {
       record_provider_failure: {
         Args: {
           _amount: number
+          _at?: string
           _checkout_id: string
           _currency: string
           _event_id: string
@@ -4502,11 +4504,18 @@ export type Database = {
           _provider: string
           _reason: string
           _sponsorship: string
+          _subscription_id?: string
         }
         Returns: Json
       }
       record_provider_subscription_state: {
-        Args: { _sponsorship: string; _state: string; _subscription_id: string }
+        Args: {
+          _at?: string
+          _effective?: string
+          _sponsorship: string
+          _state: string
+          _subscription_id: string
+        }
         Returns: Json
       }
       record_trait_assessment: {

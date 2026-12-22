@@ -45,6 +45,10 @@ export type PaymentEventKind =
   | "subscription.charged"
   | "subscription.cancelled"
   | "subscription.paused"
+  /** عاد الاشتراك جارياً لدى المزوّد (بعد إيقافٍ أو تعثّرٍ أو تراجعٍ عن إلغاء). */
+  | "subscription.resumed"
+  /** أُلغي من صفحة المزوّد وينتهي آخر المدّة المدفوعة (`effectiveAt`). */
+  | "subscription.ending"
   /** حدث معروف للمزوّد لا فعل له عندنا: يُسجَّل ويُعتمَد استلامه. */
   | "unknown";
 
@@ -64,6 +68,11 @@ export type PaymentEvent = {
    * يُربط به رقم الفاتورة عندنا، ويُطابَق به الردّ والمنازعة.
    */
   providerPaymentId: string | null;
+  /**
+   * مرجعٌ ثانٍ للمعاملة نفسها (معرّف الطلب): دفعاتٌ قديمة قُيّدت به، فيُطابَق به ما لا
+   * يُعثر عليه بمعرّف المعاملة (`provider_payment_ref`). لا يُقيَّد به جديد.
+   */
+  providerPaymentAlias?: string | null;
   providerSubscriptionId: string | null;
   amount: number | null;
   currency: string | null;
@@ -72,6 +81,30 @@ export type PaymentEvent = {
   failureReason: string | null;
   /** التوقيت كما يذكره المزوّد، أو null فيُستخدم وقت الاستقبال. */
   occurredAt: string | null;
+  /** حال الاشتراك لدى المزوّد كما يذكرها الحدث، بمفردات `sponsorship_billing`. */
+  providerSubscriptionStatus?: string | null;
+  /** متى يسري الإنهاء (`subscription.ending`). */
+  effectiveAt?: string | null;
+  /** موعد الخصم التالي كما يذكره المزوّد. */
+  nextChargeAt?: string | null;
+};
+
+/** أحوال الاشتراك التي تُحفظ (قيد `sponsorship_billing.provider_status`). */
+export const SUBSCRIPTION_STATUSES = [
+  "active",
+  "trialing",
+  "past_due",
+  "unpaid",
+  "paused",
+  "scheduled_cancel",
+  "canceled",
+  "expired",
+] as const;
+
+export type SubscriptionSnapshot = {
+  status: string;
+  customerId: string | null;
+  nextChargeAt: string | null;
 };
 
 /** وضع الحساب لدى المزوّد: مفاتيح الاختبار ومفاتيح المال الحقيقي منفصلة دائماً. */
@@ -87,6 +120,10 @@ export type ProviderCapabilities = {
   testOnly: boolean;
   /** أسماء متغيّرات البيئة التي يحتاجها، لا قيمها: تعرضها اللوحة «مضبوط» أو «ناقص». */
   secretNames: readonly string[];
+  /** للمزوّد صفحةٌ يغيّر فيها الكافل بطاقته بنفسه (`billingPortalLink`). */
+  portal: boolean;
+  /** يوقف المزوّد الخصم التالي ويستأنفه (`pauseSubscription` و`resumeSubscription`). */
+  pause: boolean;
 };
 
 export interface PaymentProvider {
@@ -126,6 +163,24 @@ export interface PaymentProvider {
    * (إلغاء الكافل)، و`immediate` = الآن (خروج الطفل، أو تحصيلٌ بعد الانتهاء).
    */
   cancelSubscription(providerSubscriptionId: string, mode?: CancelMode): Promise<void>;
+
+  /**
+   * رابطٌ قصير العمر لصفحة المزوّد التي تُغيَّر فيها البطاقة. يُطلب عند كلّ ضغطة، ولا
+   * يُحفظ ولا يُسجَّل، ولا يعود إلا لصاحب الكفالة. مطلوبٌ حين تكون `portal` صحيحة.
+   */
+  billingPortalLink?(input: {
+    customerId: string;
+    subscriptionId: string;
+  }): Promise<{ url: string }>;
+
+  /** حال الاشتراك من المزوّد مباشرةً، حين لا نعرف عميله. */
+  subscriptionSnapshot?(providerSubscriptionId: string): Promise<SubscriptionSnapshot>;
+
+  /** يوقف الخصم التالي بلا إلغاء. مطلوبٌ حين تكون `pause` صحيحة. */
+  pauseSubscription?(providerSubscriptionId: string): Promise<void>;
+
+  /** يعيد الخصم بعد الإيقاف. مطلوبٌ حين تكون `pause` صحيحة. */
+  resumeSubscription?(providerSubscriptionId: string): Promise<void>;
 }
 
 export type CheckoutCustomer = {

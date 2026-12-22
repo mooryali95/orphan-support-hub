@@ -265,13 +265,23 @@ describe("handlePaymentWebhook", () => {
     });
 
     it("حالة اشتراك الضيف تُسجَّل، والردّ يحمل مرجع الدفعة", async () => {
-      const paused = fakeProvider({ ...guest, kind: "subscription.paused" });
+      const paused = fakeProvider({
+        ...guest,
+        kind: "subscription.paused",
+        occurredAt: "2027-01-05T10:00:00.000Z",
+      });
       const p = fakeDb();
       await handlePaymentWebhook(raw, new Headers(), paused.provider, p.db);
       expect(p.rpcs).toEqual([
         {
           fn: "guest_subscription_event",
-          args: { _guest: "g-1", _state: "paused", _subscription_id: null },
+          args: {
+            _guest: "g-1",
+            _state: "paused",
+            _subscription_id: null,
+            _at: "2027-01-05T10:00:00.000Z",
+            _effective: null,
+          },
         },
       ]);
       const cancelled = fakeProvider({ ...guest, kind: "subscription.cancelled" });
@@ -284,7 +294,7 @@ describe("handlePaymentWebhook", () => {
       expect(r.rpcs[0]!.args["_payment_ref"]).toBe("ord_1");
     });
 
-    it("الردّ والمنازعة يمرّان بـ mark_guest_payment، والفشل بلا أثر", async () => {
+    it("الردّ والمنازعة يمرّان بـ mark_guest_payment، وفشلٌ قبل المطالبة بلا أثر", async () => {
       for (const [kind, status] of [
         ["payment.refunded", "refunded"],
         ["payment.disputed", "disputed"],
@@ -302,9 +312,221 @@ describe("handlePaymentWebhook", () => {
         args: { _status: "refunded", _amount: 7.5 },
       });
       const { provider } = fakeProvider({ ...guest, kind: "payment.failed" });
+      const { db, rpcs } = fakeDb({ rpc: () => ({ data: null, error: null }) });
+      expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(200);
+      // يُسأل من صاحبه وحسب: لا سطر ولا إشعار ما لم تكن له كفالة.
+      expect(rpcs.map((r) => r.fn)).toEqual(["guest_event_route"]);
+    });
+
+    it("بعد المطالبة فشلُ الشهر يُقيَّد على الكفالة", async () => {
+      const { provider } = fakeProvider({
+        ...guest,
+        kind: "payment.failed",
+        providerSubscriptionId: "sub_1",
+        providerCustomerId: "cus_1",
+        providerSubscriptionStatus: "past_due",
+        failureReason: "card_declined",
+      });
+      const { db, rpcs } = fakeDb({
+        rpc: (fn) => ({
+          data: fn === "guest_event_route" ? "s-9" : { outcome: "recorded" },
+          error: null,
+        }),
+      });
+      expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(200);
+      expect(rpcs.map((r) => r.fn)).toEqual([
+        "guest_event_route",
+        "record_provider_failure",
+        "billing_state_apply",
+      ]);
+      expect(rpcs[1]!.args).toMatchObject({ _sponsorship: "s-9", _reason: "card_declined" });
+      expect(rpcs[2]!.args).toMatchObject({ _sponsorship: "s-9", _status: "past_due" });
+    });
+
+    // A3.12: كان كلّ حدثٍ من هذين يُجاب 500 فيعيده المزوّد إلى ما لا نهاية.
+    it("«جارٍ» و«ينتهي لاحقاً»: قبل المطالبة تُسجَّل الحال، وبعدها تتبع الكفالة", async () => {
+      for (const [kind, state] of [
+        ["subscription.resumed", "active"],
+        ["subscription.ending", "scheduled_cancel"],
+      ] as const) {
+        const event = {
+          ...guest,
+          kind,
+          providerSubscriptionId: "sub_1",
+          providerCustomerId: "cus_1",
+          effectiveAt: "2027-02-05T10:00:00.000Z",
+        };
+        const before = fakeDb({
+          rpc: () => ({ data: { outcome: "applied", state }, error: null }),
+        });
+        const a = await handlePaymentWebhook(
+          raw,
+          new Headers(),
+          fakeProvider(event).provider,
+          before.db,
+        );
+        expect(a.status).toBe(200);
+        expect(before.rpcs.map((r) => r.fn)).toEqual(["guest_subscription_event"]);
+        expect(before.rpcs[0]!.args).toMatchObject({
+          _state: state,
+          _effective: "2027-02-05T10:00:00.000Z",
+        });
+        const after = fakeDb({
+          rpc: (fn) => ({
+            data:
+              fn === "guest_subscription_event"
+                ? { outcome: "routed", sponsorship_id: "s-9" }
+                : null,
+            error: null,
+          }),
+        });
+        const b = await handlePaymentWebhook(
+          raw,
+          new Headers(),
+          fakeProvider(event).provider,
+          after.db,
+        );
+        expect(b.status).toBe(200);
+        expect(after.rpcs.map((r) => r.fn)).toEqual([
+          "guest_subscription_event",
+          "billing_state_apply",
+        ]);
+        expect(after.rpcs[1]!.args).toMatchObject({ _sponsorship: "s-9", _customer: "cus_1" });
+      }
+    });
+  });
+
+  describe("مرجع الدفعة وصاحبها", () => {
+    it("حدثُ مالٍ بمعرّفين: المرجع يُسأل عنه مرّةً ثم يُقيَّد به", async () => {
+      const { provider } = fakeProvider({
+        kind: "payment.refunded",
+        providerPaymentId: "tran_1",
+        providerPaymentAlias: "ord_1",
+        refundedAmount: 40,
+      });
+      const { db, rpcs } = fakeDb({
+        rpc: (fn) => ({ data: fn === "provider_payment_ref" ? "ord_1" : {}, error: null }),
+      });
+      expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(200);
+      expect(rpcs.map((r) => r.fn)).toEqual(["provider_payment_ref", "mark_provider_payment"]);
+      expect(rpcs[0]!.args).toEqual({ _provider: "creem", _ref: "tran_1", _alias: "ord_1" });
+      expect(rpcs[1]!.args["_payment_ref"]).toBe("ord_1");
+    });
+
+    it("تعذّر السؤال عن المرجع يُرجع 500 قبل أيّ قيد", async () => {
+      const { provider } = fakeProvider({
+        providerPaymentId: "tran_1",
+        providerPaymentAlias: "ord_1",
+      });
+      const { db, rpcs } = fakeDb({ rpc: () => ({ data: null, error: { message: "down" } }) });
+      expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(500);
+      expect(rpcs.map((r) => r.fn)).toEqual(["provider_payment_ref"]);
+    });
+
+    it("حدثٌ بلا مرجعنا يُعرف صاحبه من اشتراكه أو دفعته", async () => {
+      for (const [found, fn] of [
+        [{ sponsorship_id: "s-7", guest_support_id: null }, "record_provider_failure"],
+        [{ sponsorship_id: null, guest_support_id: "g-7" }, "guest_event_route"],
+      ] as const) {
+        const { provider } = fakeProvider({ kind: "payment.failed", sponsorshipId: null });
+        const { db, rpcs } = fakeDb({
+          rpc: (name) => ({ data: name === "provider_event_target" ? found : null, error: null }),
+        });
+        expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(200);
+        expect(rpcs.map((r) => r.fn)).toEqual(["provider_event_target", fn]);
+      }
+    });
+
+    it("مالٌ بلا صاحبٍ يُرجع 500 ليعود، وخبرُ حالٍ بلا صاحبٍ لا يُعاد", async () => {
+      const nobody = () => fakeDb({ rpc: () => ({ data: null, error: null }) });
+      const money = fakeProvider({ sponsorshipId: null });
+      expect(
+        (await handlePaymentWebhook(raw, new Headers(), money.provider, nobody().db)).status,
+      ).toBe(500);
+      for (const kind of ["subscription.resumed", "subscription.ending"] as const) {
+        const { provider } = fakeProvider({ kind, sponsorshipId: null });
+        const { db, rpcs } = nobody();
+        expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(200);
+        expect(rpcs.map((r) => r.fn)).toEqual(["provider_event_target"]);
+      }
+    });
+  });
+
+  describe("حال الاشتراك بعد الحدث", () => {
+    const known = {
+      providerCustomerId: "cus_1",
+      providerSubscriptionStatus: "active" as const,
+      nextChargeAt: "2027-02-05T10:00:00.000Z",
+      occurredAt: "2027-01-05T10:00:00.000Z",
+    };
+
+    it("العميل والحال وموعد الخصم التالي تُحفظ بعد القيد", async () => {
+      const { provider } = fakeProvider(known);
       const { db, rpcs } = fakeDb();
       expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(200);
-      expect(rpcs).toHaveLength(0);
+      expect(rpcs.map((r) => r.fn)).toEqual(["record_provider_charge", "billing_state_apply"]);
+      expect(rpcs[1]!.args).toEqual({
+        _sponsorship: "sp-1",
+        _provider: "creem",
+        _customer: "cus_1",
+        _status: "active",
+        _next_charge: "2027-02-05T10:00:00.000Z",
+        _at: "2027-01-05T10:00:00.000Z",
+        _subscription_id: "sub_1",
+      });
+    });
+
+    it("تحصيلٌ مرفوض لا يكتب حالاً لكفالةٍ انتهت", async () => {
+      const { provider } = fakeProvider(known);
+      const { db, rpcs } = fakeDb({
+        rpc: (fn) => ({
+          data: fn === "record_provider_charge" ? { outcome: "refused" } : null,
+          error: null,
+        }),
+      });
+      await handlePaymentWebhook(raw, new Headers(), provider, db);
+      expect(rpcs.map((r) => r.fn)).toEqual(["record_provider_charge"]);
+    });
+
+    it("كلّ حدث اشتراكٍ يصل بحاله ووقته وموعد نهايته", async () => {
+      for (const [kind, state] of [
+        ["subscription.cancelled", "cancelled"],
+        ["subscription.paused", "paused"],
+        ["subscription.resumed", "resumed"],
+        ["subscription.ending", "ending"],
+      ] as const) {
+        const { provider } = fakeProvider({
+          kind,
+          occurredAt: known.occurredAt,
+          effectiveAt: "2027-02-05T10:00:00.000Z",
+        });
+        const { db, rpcs } = fakeDb();
+        expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(200);
+        expect(rpcs[0]).toEqual({
+          fn: "record_provider_subscription_state",
+          args: {
+            _sponsorship: "sp-1",
+            _state: state,
+            _subscription_id: "sub_1",
+            _at: known.occurredAt,
+            _effective: "2027-02-05T10:00:00.000Z",
+          },
+        });
+      }
+    });
+
+    it("رقم العميل لا يظهر في سجلّ الخادم حتى حين يفشل الحفظ", async () => {
+      const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { provider } = fakeProvider(known);
+      const { db, updates } = fakeDb({
+        rpc: (fn) =>
+          fn === "billing_state_apply"
+            ? { data: null, error: { message: "down" } }
+            : { data: { outcome: "recorded" }, error: null },
+      });
+      expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(500);
+      expect(JSON.stringify([spy.mock.calls, updates])).not.toContain("cus_1");
+      spy.mockRestore();
     });
   });
 });

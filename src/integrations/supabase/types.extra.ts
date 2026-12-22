@@ -490,6 +490,8 @@ export type ClaimedEmail = {
    * (`guest_receipt_mail_token`) فلا يُحفظ صريحاً في أيّ جدول.
    */
   guest_support_id?: string | null;
+  /** لأيّ حدثٍ هذا الإشعار: النوع وحده لا يميّز «تعثّر الدفع» من «انتهت لأنه تعثّر». */
+  entity?: string | null;
 };
 
 export type DatabaseWithOutbox = Omit<DatabaseWithPrefs, "public"> & {

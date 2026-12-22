@@ -784,6 +784,9 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_fund_allocation_record(text,uuid,text,text,uuid,uuid,text,text,text,numeric,text,date,text)',
     'admin_fund_allocation_void(uuid,text)',
     'my_fund_allocations()', -- صرف ما دعمه المستدعي وحده (المعتمد وحده)
+    -- صدق الدفعة والبطاقة المتعثّرة (20261230100000)
+    'my_giving_state()', -- كفالات المستدعي وحده: المعرّف والشهر المتعثّر، بلا رقم عميلٍ ولا اسم طفل
+    'admin_doubled_first_charges()', -- مشرفٌ بمستوى aal2، قراءةٌ لا تصحّح شيئاً
     -- أربع أعين على التخصيص وتمرير المستوى (20261228119000): كلّها تفحص المستدعي بنفسها
     'admin_fund_allocation_approve(uuid,text)', -- مشرفٌ غير المسجِّل، aal2
     'admin_fund_allocations_list(text)', -- المشرف وحده، بلا طفل والمسجِّل مقنّع

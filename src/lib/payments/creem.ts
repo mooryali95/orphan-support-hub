@@ -10,6 +10,8 @@ import {
   type PaymentEvent,
   type PaymentEventKind,
   type PaymentProvider,
+  SUBSCRIPTION_STATUSES,
+  type SubscriptionSnapshot,
 } from "./types";
 
 /**
@@ -89,8 +91,9 @@ const SIGNATURE_HEADER = "creem-signature";
 /**
  * خريطة أحداث Creem إلى مفردات المنصّة.
  *
- * الأحداث الثلاثة عشر التي يرسلها Creem ليست كلها مالية: منها ما يصف
- * انتقالاً في دورة حياة الاشتراك فقط. وما لا يقابله فعل هنا يُترك خارج
+ * الأحداث التي يرسلها Creem ليست كلها مالية: منها ما يصف انتقالاً في دورة
+ * حياة الاشتراك فقط. `subscription.active` ليس دفعة (الدفع `subscription.paid`)،
+ * بل خبرٌ أن الاشتراك جارٍ. وما لا يقابله فعل هنا يُترك خارج
  * الخريطة عمداً فيصير `unknown`، ويُسجَّل ويُعتمَد استلامه دون تطبيق —
  * لا يُرفض. فرفضه يعني إعادة إرسال لا تنتهي من المزوّد.
  */
@@ -102,6 +105,8 @@ const EVENT_KIND: Record<string, PaymentEventKind> = {
   "subscription.unpaid": "payment.failed",
   "subscription.past_due": "payment.failed",
   "subscription.paused": "subscription.paused",
+  "subscription.active": "subscription.resumed",
+  "subscription.scheduled_cancel": "subscription.ending",
   "refund.created": "payment.refunded",
   "dispute.created": "payment.disputed",
 };
@@ -131,6 +136,40 @@ function customerOf(value: unknown): { id: string | null; email: string | null }
 /** Creem يتعامل بالسنتات؛ القاعدة تخزّن بالوحدة الكبرى. */
 function fromCents(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value / 100 : null;
+}
+
+/** تاريخ Creem نصٌّ ISO؛ ما لا يُقرأ يُعدّ غائباً بدل أن يُفشل الحدث. */
+function isoOf(value: unknown): string | null {
+  if (typeof value !== "string" || !value) return null;
+  const at = new Date(value);
+  return Number.isNaN(at.getTime()) ? null : at.toISOString();
+}
+
+function statusOf(value: unknown): string | null {
+  return typeof value === "string" && (SUBSCRIPTION_STATUSES as readonly string[]).includes(value)
+    ? value
+    : null;
+}
+
+/** الخصم التالي: موعده الصريح، وإلا آخر الدورة الحالية. */
+function nextChargeOf(subscription: Json | null): string | null {
+  return (
+    isoOf(subscription?.["next_transaction_date"]) ??
+    isoOf(subscription?.["current_period_end_date"])
+  );
+}
+
+/** لا يُفتح للكافل إلا رابطٌ آمن على نطاق Creem نفسه. */
+function portalUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    const own = host === "creem.io" || host.endsWith(".creem.io");
+    return url.protocol === "https:" && own && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
 }
 
 async function call(path: string, init: RequestInit): Promise<Json> {
@@ -163,6 +202,8 @@ export const creemProvider: PaymentProvider = {
       recurring: "native",
       testOnly: false,
       secretNames: [ENV.apiKey, ENV.webhookSecret, ENV.productMonthly, ENV.productOnetime],
+      portal: true,
+      pause: true,
     };
   },
 
@@ -262,10 +303,10 @@ export const creemProvider: PaymentProvider = {
 
     const payload = obj(root["object"]) ?? {};
     const subscription = obj(payload["subscription"]);
-    // المعاملة: «order» في إتمام الدفع، و«last_transaction» في التجديد،
-    // و«transaction» في الردّ والمنازعة.
-    const order =
-      obj(payload["order"]) ?? obj(payload["last_transaction"]) ?? obj(payload["transaction"]);
+    // المال: «transaction» في الردّ والمنازعة، و«order» في إتمام الدفع،
+    // و«last_transaction» في التجديد.
+    const transaction = obj(payload["transaction"]) ?? obj(payload["last_transaction"]);
+    const order = obj(payload["order"]) ?? transaction;
 
     // `metadata` تكون على الحمولة نفسها في أحداث الاشتراك، وعلى جلسة
     // الدفع في checkout.completed.
@@ -279,9 +320,23 @@ export const creemProvider: PaymentProvider = {
 
     // في أحداث الاشتراك تكون الحمولة هي الاشتراك ذاته؛ وفي إتمام الدفع
     // يكون الاشتراك حقلاً بداخلها.
-    const providerSubscriptionId = type.startsWith("subscription.")
+    const isSubscription = type.startsWith("subscription.");
+    const providerSubscriptionId = isSubscription
       ? (idOf(payload["id"]) ?? null)
       : idOf(payload["subscription"]);
+
+    // مرجعٌ واحد لكلّ دفعة: معرّف المعاملة (tran_) في كلّ حدثٍ يحملها، فإتمامُ الدفع
+    // والتجديدُ عن الخصم نفسه يحملان المرجع نفسه. ومعرّف الطلب (ord_) اسمٌ ثانٍ لها،
+    // تُطابَق به الدفعات التي قُيّدت قبل ذلك.
+    const transactionId =
+      idOf(payload["transaction"]) ??
+      idOf(payload["last_transaction"]) ??
+      idOf(obj(payload["order"])?.["transaction"]);
+    const orderId = idOf(payload["order"]) ?? idOf(transaction?.["order"]);
+    // أحداث الحال (إيقاف، إنهاء، تعثّر) تعيد أحياناً آخر دفعةٍ نجحت: ليست مال هذا الحدث،
+    // فلا يؤخذ منها مبلغٌ ولا مرجع.
+    const ownsMoney =
+      !isSubscription || type === "subscription.paid" || transaction?.["status"] !== "paid";
 
     const createdAt = root["created_at"];
     const guestSupportId =
@@ -297,12 +352,15 @@ export const creemProvider: PaymentProvider = {
       guestSupportId,
       payerEmail: customer?.email ?? null,
       providerCustomerId: customer?.id ?? null,
-      providerCheckoutId: type === "checkout.completed" ? idOf(payload["id"]) : idOf(order?.["id"]),
-      providerPaymentId:
-        idOf(order?.["id"]) ?? idOf(payload["transaction"]) ?? idOf(payload["order"]),
+      // جلسة الدفع حين يذكرها الحدث وحدها: التجديد لا جلسة له، فلا يُعطى مرجعاً غيرها.
+      providerCheckoutId:
+        type === "checkout.completed" ? idOf(payload["id"]) : idOf(payload["checkout"]),
+      providerPaymentId: ownsMoney ? (transactionId ?? orderId) : null,
+      providerPaymentAlias: ownsMoney && transactionId ? orderId : null,
       providerSubscriptionId,
-      amount: fromCents(order?.["amount"]),
-      currency: typeof order?.["currency"] === "string" ? (order["currency"] as string) : null,
+      amount: ownsMoney ? fromCents(order?.["amount"]) : null,
+      currency:
+        ownsMoney && typeof order?.["currency"] === "string" ? (order["currency"] as string) : null,
       // الردّ الجزئيّ لا يُلغي الدعم: مبلغ الردّ نفسه لا مبلغ المعاملة.
       refundedAmount: kind === "payment.refunded" ? fromCents(payload["refund_amount"]) : null,
       failureReason:
@@ -310,6 +368,16 @@ export const creemProvider: PaymentProvider = {
           ? (payload["status"] as string)
           : null,
       occurredAt: typeof createdAt === "number" ? new Date(createdAt).toISOString() : null,
+      // الردّ والمنازعة يحملان الاشتراك أيضاً، لكنهما ليسا خبراً عن حاله.
+      // واسم الحدث أصدق من حقله: `subscription.expired` الموثَّق يحمل status = active.
+      providerSubscriptionStatus: isSubscription
+        ? (statusOf(type.slice("subscription.".length)) ?? statusOf(payload["status"]))
+        : type === "checkout.completed"
+          ? statusOf(subscription?.["status"])
+          : null,
+      effectiveAt:
+        kind === "subscription.ending" ? isoOf(payload["current_period_end_date"]) : null,
+      nextChargeAt: isSubscription ? nextChargeOf(payload) : null,
     };
   },
 
@@ -346,5 +414,42 @@ export const creemProvider: PaymentProvider = {
       }
       throw error;
     }
+  },
+
+  /** رابط صفحة العميل على هذا الاشتراك. لا يُسجَّل ولا يُذكر في خطأ. */
+  async billingPortalLink({ customerId, subscriptionId }) {
+    const res = await call("/v1/customers/billing", {
+      method: "POST",
+      body: JSON.stringify({ customer_id: customerId, subscription_id: subscriptionId }),
+    });
+    const url = portalUrl(res["customer_portal_link"]);
+    if (!url) throw new Error("Creem لم يُعِد رابط صفحةٍ على نطاقه");
+    return { url };
+  },
+
+  async subscriptionSnapshot(providerSubscriptionId: string): Promise<SubscriptionSnapshot> {
+    const res = await call(
+      `/v1/subscriptions?subscription_id=${encodeURIComponent(providerSubscriptionId)}`,
+      { method: "GET" },
+    );
+    const status = statusOf(res["status"]);
+    if (!status) throw new Error("Creem لم يُعِد حال الاشتراك");
+    return {
+      status,
+      customerId: customerOf(res["customer"])?.id ?? null,
+      nextChargeAt: nextChargeOf(res),
+    };
+  },
+
+  async pauseSubscription(providerSubscriptionId: string) {
+    await call(`/v1/subscriptions/${encodeURIComponent(providerSubscriptionId)}/pause`, {
+      method: "POST",
+    });
+  },
+
+  async resumeSubscription(providerSubscriptionId: string) {
+    await call(`/v1/subscriptions/${encodeURIComponent(providerSubscriptionId)}/resume`, {
+      method: "POST",
+    });
   },
 };

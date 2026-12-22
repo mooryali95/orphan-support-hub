@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { creemProvider } from "./creem";
+import documented from "./fixtures/creem-events.json";
 import { CurrencyNotSupportedError } from "./types";
 
 const SECRET = "whsec_test_secret";
@@ -14,6 +15,13 @@ function headers(signature: string | null) {
   const h = new Headers();
   if (signature !== null) h.set("creem-signature", signature);
   return h;
+}
+
+/** الحمولة كما وثّقها Creem حرفياً (docs.creem.io/code/webhooks)، ومرجعنا في metadata. */
+function parsed(type: keyof typeof documented, metadata?: Record<string, string>) {
+  const event = structuredClone(documented[type]) as { object: Record<string, unknown> };
+  if (metadata) event.object["metadata"] = metadata;
+  return creemProvider.parseEvent(JSON.stringify(event));
 }
 
 beforeEach(() => {
@@ -65,30 +73,96 @@ describe("verifyWebhook", () => {
 
 describe("parseEvent", () => {
   it("يقرأ إتمام الدفع ويستخرج مرجع الكفالة والمبلغ", () => {
-    const event = creemProvider.parseEvent(
-      JSON.stringify({
-        id: "evt_checkout_1",
-        eventType: "checkout.completed",
-        created_at: 1750000000000,
-        object: {
-          id: "ch_1",
-          subscription: { id: "sub_1" },
-          order: { id: "ord_1", amount: 8000, currency: "USD" },
-          metadata: { sponsorship_id: "sp-uuid-1" },
-        },
-      }),
-    );
-
-    expect(event.providerEventId).toBe("evt_checkout_1");
+    const event = parsed("checkout.completed", { sponsorship_id: "sp-uuid-1" });
+    expect(event.providerEventId).toBe("evt_5WHHcZPv7VS0YUsberIuOz");
     expect(event.kind).toBe("payment.succeeded");
     expect(event.sponsorshipId).toBe("sp-uuid-1");
-    expect(event.providerSubscriptionId).toBe("sub_1");
-    // رقم المعاملة الحقيقي (الطلب) لا رقم جلسة الدفع.
-    expect(event.providerPaymentId).toBe("ord_1");
-    expect(event.providerCheckoutId).toBe("ch_1");
+    expect(event.providerSubscriptionId).toBe("sub_6pC2lNB6joCRQIZ1aMrTpi");
+    expect(event.providerCustomerId).toBe("cust_1OcIK1GEuVvXZwD19tjq2z");
+    expect(event.providerCheckoutId).toBe("ch_4l0N34kxo16AhRKUHFUuXr");
     // السنتات تتحوّل إلى الوحدة الكبرى كما تخزّنها القاعدة.
-    expect(event.amount).toBe(80);
-    expect(event.currency).toBe("USD");
+    expect(event.amount).toBe(10);
+    expect(event.currency).toBe("EUR");
+    expect(event.occurredAt).toBe("2024-10-12T11:58:47.412Z");
+  });
+
+  // Creem يخبر عن الخصم الأوّل مرّتين: إتمامُ الدفع والتجديد. ومعهما الردّ والمنازعة،
+  // فكلّها تعود إلى معرّف المعاملة نفسه، ومعرّف الطلب اسمٌ ثانٍ يُطابَق به القديم.
+  it("مرجعٌ واحد لكلّ دفعة في الأحداث الأربعة الموثَّقة", () => {
+    const tran = "tran_5yMaWzAl3jxuGJMCOrYWwk";
+    const ord = "ord_4aDwWXjMLpes4Kj4XqNnUA";
+    for (const type of ["checkout.completed", "subscription.paid", "refund.created"] as const) {
+      expect(parsed(type), type).toMatchObject({
+        providerPaymentId: tran,
+        providerPaymentAlias: ord,
+      });
+    }
+    expect(parsed("dispute.created")).toMatchObject({
+      providerPaymentId: "tran_4Dk8CxWFdceRUQgMFhCCXX",
+      providerPaymentAlias: "ord_57bf8042UmG8fFypxZrfnj",
+    });
+  });
+
+  it("الردّ والمنازعة يذكران جلسة الدفع والعميل والاشتراك، ولا يُعدّان خبراً عن حاله", () => {
+    expect(parsed("refund.created")).toMatchObject({
+      kind: "payment.refunded",
+      providerCheckoutId: "ch_4l0N34kxo16AhRKUHFUuXr",
+      providerSubscriptionId: "sub_6pC2lNB6joCRQIZ1aMrTpi",
+      providerCustomerId: "cust_1OcIK1GEuVvXZwD19tjq2z",
+      providerSubscriptionStatus: null,
+      refundedAmount: 12.1,
+    });
+    expect(parsed("dispute.created")).toMatchObject({
+      kind: "payment.disputed",
+      providerSubscriptionStatus: null,
+    });
+  });
+
+  it("التجديد لا جلسة دفعٍ له، ويحمل موعد الخصم التالي", () => {
+    expect(parsed("subscription.paid", { sponsorship_id: "sp-uuid-1" })).toMatchObject({
+      kind: "subscription.charged",
+      sponsorshipId: "sp-uuid-1",
+      providerSubscriptionId: "sub_6pC2lNB6joCRQIZ1aMrTpi",
+      providerCheckoutId: null,
+      providerSubscriptionStatus: "active",
+      nextChargeAt: "2024-11-12T11:58:38.000Z",
+      amount: 10,
+    });
+  });
+
+  // أحداث الحال تعيد آخر دفعةٍ نجحت: أخذُ مرجعها يخلط فشلاً أو إلغاءً بدفعةٍ مدفوعة.
+  it("أحداث الحال لا تحمل مالاً ولا مرجع دفعة، ولكلٍّ فعله وحاله", () => {
+    for (const [type, kind, status] of [
+      ["subscription.active", "subscription.resumed", "active"],
+      ["subscription.past_due", "payment.failed", "past_due"],
+      ["subscription.unpaid", "payment.failed", "unpaid"],
+      ["subscription.paused", "subscription.paused", "paused"],
+      ["subscription.scheduled_cancel", "subscription.ending", "scheduled_cancel"],
+      ["subscription.canceled", "subscription.cancelled", "canceled"],
+      ["subscription.expired", "subscription.cancelled", "expired"],
+    ] as const) {
+      const event = parsed(type);
+      expect(event, type).toMatchObject({
+        kind,
+        providerSubscriptionStatus: status,
+        providerPaymentId: null,
+        providerPaymentAlias: null,
+        amount: null,
+        currency: null,
+      });
+      expect(event.providerSubscriptionId, type).toMatch(/^sub_/);
+      expect(event.providerCustomerId, type).toMatch(/^cust_/);
+      expect(event.nextChargeAt, type).toMatch(/^20\d\d-/);
+    }
+    expect(parsed("subscription.scheduled_cancel").effectiveAt).toBe("2024-11-12T11:58:38.000Z");
+    expect(parsed("subscription.past_due").effectiveAt).toBeNull();
+  });
+
+  it("إلغاء Creem من صفحته يصل بلا مرجع كفالة: الحدث يُقرأ والاشتراك يبقى مرجعه", () => {
+    const event = parsed("subscription.active");
+    expect(event.sponsorshipId).toBeNull();
+    expect(event.guestSupportId).toBeNull();
+    expect(event.providerSubscriptionId).toBe("sub_21lfZb67szyvMiXnm6SVi0");
   });
 
   it("يقرأ دعم الضيف وبريد الدافع من المزوّد", () => {
@@ -121,27 +195,7 @@ describe("parseEvent", () => {
     expect(event.guestSupportId).toBeNull();
   });
 
-  it("يقرأ تحصيل الاشتراك الشهري", () => {
-    const event = creemProvider.parseEvent(
-      JSON.stringify({
-        id: "evt_paid_1",
-        eventType: "subscription.paid",
-        created_at: 1750000000000,
-        object: {
-          id: "sub_1",
-          metadata: { sponsorship_id: "sp-uuid-1" },
-          last_transaction: { id: "ord_2", amount: 8000, currency: "USD" },
-        },
-      }),
-    );
-
-    expect(event.kind).toBe("subscription.charged");
-    expect(event.providerSubscriptionId).toBe("sub_1");
-    expect(event.providerPaymentId).toBe("ord_2");
-    expect(event.amount).toBe(80);
-  });
-
-  // Creem يرسل ثلاثة عشر نوعاً؛ ما لا فعل له عندنا يجب ألّا يُرمى به
+  // Creem يرسل أنواعاً أكثر مما يلزمنا؛ ما لا فعل له عندنا يجب ألّا يُرمى به
   // استثناء، وإلا أعاد المزوّد إرساله بلا نهاية.
   it("يُرجع unknown لنوع لا فعل له بدل أن يفشل", () => {
     const event = creemProvider.parseEvent(
@@ -162,23 +216,31 @@ describe("parseEvent", () => {
     expect(refund.kind).toBe("payment.refunded");
   });
 
-  it("الردّ والمنازعة يحملان رقم المعاملة الأصلية", () => {
+  it("المعاملة تُقرأ معرّفاً نصّياً أو كائناً، وبلا معاملةٍ يبقى الطلب مرجعاً", () => {
     const refund = creemProvider.parseEvent(
       JSON.stringify({
         id: "e3",
         eventType: "refund.created",
-        object: { id: "ref_1", transaction: { id: "ord_9" } },
+        object: { id: "ref_1", transaction: { id: "tran_9", order: "ord_9" } },
       }),
     );
     const dispute = creemProvider.parseEvent(
       JSON.stringify({
         id: "e4",
         eventType: "dispute.created",
-        object: { id: "dsp_1", transaction: "ord_8" },
+        object: { id: "dsp_1", transaction: "tran_8", order: "ord_8" },
       }),
     );
-    expect(refund.providerPaymentId).toBe("ord_9");
-    expect(dispute.providerPaymentId).toBe("ord_8");
+    const bare = creemProvider.parseEvent(
+      JSON.stringify({
+        id: "e7",
+        eventType: "checkout.completed",
+        object: { id: "ch_7", order: { id: "ord_7", amount: 500, currency: "USD" } },
+      }),
+    );
+    expect(refund).toMatchObject({ providerPaymentId: "tran_9", providerPaymentAlias: "ord_9" });
+    expect(dispute).toMatchObject({ providerPaymentId: "tran_8", providerPaymentAlias: "ord_8" });
+    expect(bare).toMatchObject({ providerPaymentId: "ord_7", providerPaymentAlias: null });
   });
 
   it("الردّ يحمل مبلغه نفسه (الجزئيّ لا يُلغي)، وبلا مبلغٍ يبقى null", () => {
@@ -364,6 +426,89 @@ describe("cancelSubscription", () => {
   it("خطأ المزوّد الآخر يُرفع ليُعاد لاحقاً", async () => {
     stubCancel(503, "unavailable");
     await expect(creemProvider.cancelSubscription("sub_4")).rejects.toThrow(/503/);
+  });
+});
+
+describe("صفحة البطاقة والإيقاف", () => {
+  function stub(answer: unknown, status = 200) {
+    const calls: Array<{ url: string; method: string; body: unknown }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        calls.push({
+          url: String(url),
+          method: String(init.method),
+          body: init.body ? JSON.parse(String(init.body)) : null,
+        });
+        return new Response(JSON.stringify(answer), { status });
+      }),
+    );
+    return calls;
+  }
+  const ask = () =>
+    creemProvider.billingPortalLink!({ customerId: "cust_1", subscriptionId: "sub_1" });
+
+  it("يطلب رابط اشتراكٍ بعينه ويعيده", async () => {
+    const calls = stub({
+      customer_portal_link: "https://creem.io/my-orders/login/abc",
+      expires_at: "2026-12-30T00:00:00.000Z",
+    });
+    await expect(ask()).resolves.toEqual({ url: "https://creem.io/my-orders/login/abc" });
+    expect(calls).toEqual([
+      {
+        url: "https://test-api.creem.io/v1/customers/billing",
+        method: "POST",
+        body: { customer_id: "cust_1", subscription_id: "sub_1" },
+      },
+    ]);
+  });
+
+  it("رابطٌ على نطاقٍ آخر أو بلا تشفير يُرفض، ولا يُذكر في الخطأ", async () => {
+    for (const link of [
+      "https://creem.io.evil.test/x",
+      "https://evilcreem.io/x",
+      "http://creem.io/x",
+      "https://user:pw@creem.io/x",
+      "javascript:alert(1)",
+      "",
+      null,
+    ]) {
+      stub({ customer_portal_link: link });
+      const error = await ask().then(
+        () => null,
+        (e: Error) => e,
+      );
+      expect(error, String(link)).toBeInstanceOf(Error);
+      if (link) expect(error!.message).not.toContain(link);
+    }
+    stub({ customer_portal_link: "https://www.creem.io/portal/x" });
+    await expect(ask()).resolves.toEqual({ url: "https://www.creem.io/portal/x" });
+  });
+
+  it("حال الاشتراك من المزوّد: العميل والموعد التالي", async () => {
+    const calls = stub(documented["subscription.paid"].object);
+    await expect(creemProvider.subscriptionSnapshot!("sub_1")).resolves.toEqual({
+      status: "active",
+      customerId: "cust_1OcIK1GEuVvXZwD19tjq2z",
+      nextChargeAt: "2024-11-12T11:58:38.000Z",
+    });
+    expect(calls[0]).toMatchObject({
+      url: "https://test-api.creem.io/v1/subscriptions?subscription_id=sub_1",
+      method: "GET",
+    });
+  });
+
+  it("الإيقاف والاستئناف بلا إلغاء، وخطأ المزوّد يُرفع", async () => {
+    const calls = stub({});
+    await creemProvider.pauseSubscription!("sub_1");
+    await creemProvider.resumeSubscription!("sub_1");
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      "POST https://test-api.creem.io/v1/subscriptions/sub_1/pause",
+      "POST https://test-api.creem.io/v1/subscriptions/sub_1/resume",
+    ]);
+    stub({ message: "down" }, 503);
+    await expect(creemProvider.pauseSubscription!("sub_1")).rejects.toThrow(/503/);
+    await expect(creemProvider.resumeSubscription!("sub_1")).rejects.toThrow(/503/);
   });
 });
 
