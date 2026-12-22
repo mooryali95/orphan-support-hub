@@ -254,7 +254,8 @@
   z-index: 4;
   left: 50%;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
-  transform: translateX(-50%);
+  /* its own property: the scene's tween writes `transform`, in pixels of the words before these */
+  translate: -50% 0;
   background: var(--glass);
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -1053,8 +1054,7 @@
 }
 
 /* ── v5: world map, country card ── */
-.lbl.g:not(.off),
-.lbl.city:not(.off) {
+.lbl.g:not(.off) {
   pointer-events: auto;
   cursor: pointer;
 }
@@ -1411,7 +1411,11 @@
   color: #fff4d6;
   background: rgba(232, 216, 178, 0.12);
 }
-/* film mode: letterbox bars and a centred caption */
+/* film mode: letterbox bars. The one at the top is the hall's own bar; the one at the foot belongs
+   to the caption alone, and every glass ends above it, so no words are ever laid over others. */
+.hall {
+  --film-foot: calc(env(safe-area-inset-bottom, 0px) + 104px);
+}
 .hall::before,
 .hall::after {
   content: "";
@@ -1430,24 +1434,27 @@
 .hall::after {
   bottom: 0;
 }
-.hall.film::before,
+.hall.film::before {
+  height: var(--hud-h);
+}
 .hall.film::after {
-  height: 9vh;
+  height: var(--film-foot);
 }
 .hall #caption {
   position: absolute;
   z-index: 8;
-  left: 50%;
-  bottom: calc(9vh + 18px);
-  transform: translateX(-50%);
-  width: min(900px, calc(100% - 32px));
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--film-foot);
+  display: grid;
+  align-content: center;
   margin: 0;
+  padding: 0 max(16px, calc(50% - 450px)) env(safe-area-inset-bottom, 0px);
   text-align: center;
   font-family: var(--display);
-  font-size: clamp(20px, 2.6vw, 32px);
-  line-height: 1.6;
+  font-size: clamp(17px, 2vw, 26px);
+  line-height: 1.5;
   color: #f8ecd0;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1455,6 +1462,25 @@
 .hall.film #panel,
 .hall.film #impact {
   opacity: 0.92;
+  bottom: calc(var(--film-foot) + 8px);
+}
+.hall.film #impact {
+  max-height: min(58vh, calc(100% - var(--hud-h) - var(--film-foot) - 12px));
+}
+@media (min-width: 761px) {
+  .hall.film #timeline {
+    bottom: calc(var(--film-foot) + 8px);
+  }
+}
+@media (max-width: 760px) {
+  .hall.film #panel {
+    max-height: 42%;
+  }
+}
+@media (max-height: 500px) and (min-width: 761px) {
+  .hall {
+    --film-foot: calc(env(safe-area-inset-bottom, 0px) + 60px);
+  }
 }
 .hall.film #hallNav,
 .hall.film #hint {
@@ -1483,16 +1509,19 @@
 
 /* ── v4: quiet luxury — narrower glass, a colour key, a focus mode ── */
 .hall {
+  /* the side panel's width: what stands beside it (the impact glass, the time rail, the floor's
+     bar, the hint) measures its own room by it */
+  --panel-w: min(372px, 31vw);
   --mist: rgba(246, 239, 226, 0.8);
   --t-qualify: #cdae76;
   --t-sponsor: #5cc9a4;
   --t-kiswa: #eef0f7;
 }
 #panel {
-  width: min(372px, 31vw);
+  width: var(--panel-w);
 }
 #impact {
-  width: min(500px, calc(100vw - min(372px, 31vw) - 64px));
+  width: min(500px, calc(100vw - var(--panel-w) - 64px));
   max-height: min(58vh, calc(100% - 120px));
 }
 #panel,
@@ -1530,7 +1559,9 @@
   visibility: hidden;
   transition: opacity 0.5s ease;
 }
-.hall.in-country #legend:not(:empty) {
+/* `key-out`: a phone's sheet, or the impact glass on a low screen, leaves the key no room (`fitKey`
+   in hall-scene.js), and the panel says its figures */
+.hall.in-country:not(.key-out) #legend:not(:empty) {
   opacity: 1;
   visibility: visible;
 }
@@ -1605,8 +1636,8 @@
   .hall.in-country #hint {
     top: calc(var(--hud-h) + 4px);
     bottom: auto;
-    left: calc(50% - min(372px, 31vw) / 2 + 80px);
-    max-width: calc(100vw - min(372px, 31vw) - 300px);
+    left: calc(50% - var(--panel-w) / 2 + 80px);
+    max-width: calc(100vw - var(--panel-w) - 300px);
     white-space: normal;
     text-align: center;
   }
@@ -2014,7 +2045,7 @@
   z-index: 5;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
   left: max(16px, env(safe-area-inset-left, 0px));
-  right: calc(min(372px, 31vw) + 40px);
+  right: calc(var(--panel-w) + 40px);
   max-width: 640px;
   margin-inline-start: auto;
   display: flex;
@@ -2113,13 +2144,6 @@
   .tl-track {
     order: 1;
     flex: 1 0 100%;
-  }
-}
-/* short phones: between the rail and the panel there is no room for the key, whose figures the
-   panel says */
-@media (max-width: 760px) and (max-height: 640px) {
-  .hall.at-country #legend {
-    display: none;
   }
 }
 
@@ -2490,11 +2514,11 @@
 /* with a screen opened beside it, the floor's bar stands in the space the panel leaves */
 @media (min-width: 761px) {
   .hall.in-hall:has(#panel.on) #hallNav {
-    left: calc((100vw - min(372px, 31vw) - 16px) / 2);
+    left: calc((100vw - var(--panel-w) - 16px) / 2);
     flex-wrap: wrap;
     justify-content: center;
     width: max-content;
-    max-width: calc(100vw - min(372px, 31vw) - 48px);
+    max-width: calc(100vw - var(--panel-w) - 48px);
     border-radius: 28px;
   }
 }
@@ -2809,11 +2833,25 @@
 /* ── short screens (a phone held sideways): one line of bar, a wider sheet, the screens' nav at
    the foot of the screen instead of over the main screen and its instruction ── */
 @media (max-height: 500px) and (min-width: 761px) {
+  .hall {
+    --panel-w: min(372px, 44vw);
+  }
   .hall.in-hall #hint {
     display: none;
   }
+  .hall #hint {
+    left: calc((100vw - var(--panel-w) - 16px) / 2);
+    max-width: calc(100vw - var(--panel-w) - 48px);
+    white-space: normal;
+    text-align: center;
+  }
   .hall.in-hall #hallNav {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  }
+  /* beside an open screen its two buttons fall to a second row: no rule before them there */
+  .hall.in-hall:has(#panel.on) .hall-do {
+    padding: 0;
+    border: 0;
   }
   .hall #hud {
     padding-block: calc(env(safe-area-inset-top, 0px) + 6px) 6px;
@@ -2822,15 +2860,28 @@
     --panel-pad: 16px;
     top: calc(var(--hud-h) + 2px);
     bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
-    width: min(372px, 44vw);
     padding: 16px;
     border-radius: 18px;
   }
   .hall #panel h2 {
     font-size: 22px;
   }
+  /* the time rail beside it: a phone's measures, so the year's slider keeps its width */
+  .hall #timeline {
+    right: calc(var(--panel-w) + 28px);
+    gap: 10px;
+    padding: 6px 12px;
+  }
+  .hall #timeline .chip {
+    padding-inline: 10px;
+    font-size: var(--text-caption);
+  }
+  .hall #tlOut {
+    min-width: 64px;
+    font-size: 15px;
+  }
   .hall #impact {
-    width: calc(100vw - min(372px, 44vw) - 44px);
+    width: calc(100vw - var(--panel-w) - 44px);
     max-height: calc(100% - 72px);
     bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
     padding: 14px 16px;
@@ -2933,6 +2984,9 @@
 .hall .hall-menu-list {
   display: contents;
 }
+.hall .hall-menu-shade {
+  display: none;
+}
 /* a chip lays its words out in a row: the note after «إلى أثري» keeps its space */
 .hall .chip.exit {
   gap: 0.3em;
@@ -2956,7 +3010,15 @@
     display: block;
     position: relative;
   }
+  /* under the open sheet and its button, over everything else: it takes the press that closes */
+  .hall .hall-menu-shade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    touch-action: none;
+  }
   .hall .hall-menu-btn {
+    position: relative;
     justify-content: center;
     width: 44px;
     min-height: 44px;
@@ -3136,7 +3198,8 @@ html:not(.dark):not(.theme-auto) .hall:not([data-night]) #gate > div {
   border: 1px solid rgba(42, 18, 24, 0.1);
 }
 html:not(.dark):not(.theme-auto) .hall:not([data-night]) #gate .eyebrow,
-html:not(.dark):not(.theme-auto) .hall:not([data-night]) .src {
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) .src,
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) .brand-mark {
   color: var(--gold-ink, #7e5a1e);
   border-color: var(--gold-ink, #7e5a1e);
 }
@@ -3316,7 +3379,8 @@ html:not(.dark):not(.theme-auto) .hall:not([data-night]) .chip.exit {
     border: 1px solid rgba(42, 18, 24, 0.1);
   }
   html.theme-auto .hall:not([data-night]) #gate .eyebrow,
-  html.theme-auto .hall:not([data-night]) .src {
+  html.theme-auto .hall:not([data-night]) .src,
+  html.theme-auto .hall:not([data-night]) .brand-mark {
     color: var(--gold-ink, #7e5a1e);
     border-color: var(--gold-ink, #7e5a1e);
   }

@@ -8,7 +8,8 @@ import { Menu, X } from "lucide-react";
  *
  * It opens by touch and keyboard, and closes on Escape, on a press outside, when the focus moves
  * on past it, and once one of its controls is used. Escape and a used control give the focus back
- * to the button; that Escape is the menu's alone, so the hall does not also take a step back.
+ * to the button. That Escape and that press are the menu's alone: the hall takes no step back, and
+ * the shade under the sheet keeps the press (its click too) from the scene behind it.
  */
 export function HallMenu({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -17,7 +18,7 @@ export function HallMenu({ label, children }: { label: string; children: ReactNo
 
   useEffect(() => {
     if (!open) return;
-    const outside = (e: Event) => {
+    const onFocus = (e: FocusEvent) => {
       if (e.target instanceof Node && !box.current?.contains(e.target)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -26,18 +27,19 @@ export function HallMenu({ label, children }: { label: string; children: ReactNo
       setOpen(false);
       button.current?.focus();
     };
-    document.addEventListener("pointerdown", outside, true);
-    document.addEventListener("focusin", outside);
+    document.addEventListener("focusin", onFocus);
     document.addEventListener("keydown", onKey, true);
     return () => {
-      document.removeEventListener("pointerdown", outside, true);
-      document.removeEventListener("focusin", outside);
+      document.removeEventListener("focusin", onFocus);
       document.removeEventListener("keydown", onKey, true);
     };
   }, [open]);
 
   return (
     <div ref={box} className="hall-menu">
+      {open && (
+        <div className="hall-menu-shade" aria-hidden="true" onClick={() => setOpen(false)} />
+      )}
       <button
         ref={button}
         type="button"

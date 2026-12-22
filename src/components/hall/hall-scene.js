@@ -1527,13 +1527,8 @@ export function mountHall(
           .set(o.g.position.x, o.g.position.y + H(o.c.need) * o.rise + 0.4, o.g.position.z)
           .applyMatrix4(country.matrixWorld),
       () => country.visible && S.stage !== "big" && S.stage !== "world" && o.rise > 0.9,
-      "city",
     );
     o.label.city = c.id;
-    // a touch on a region's name opens that region, never a column standing behind the name
-    o.label.el.addEventListener("click", () => {
-      if (["country", "support"].includes(S.stage)) selectCity(c.id);
-    });
     return o;
   }
   function layoutPillar(o) {
@@ -2215,20 +2210,35 @@ export function mountHall(
   /** the country's dot under the pointer, on the side of the globe that faces the visitor */
   const dotAt = (e) =>
     hit(e, [globeCore, ...gDots.filter((d) => shown(d.c)).map((d) => d.m)])?.object.userData.code;
-  /** the country under a touch that landed on a name: the pill it is on. A name's touch area is
-      wider than its pill, so between two names it is the dot there, else the nearest name. */
-  function countryAt(e, code) {
-    let near = Infinity;
+  /** of the names that are up, the nearest to the pointer and how far its pill is (0: on it);
+      `kind` is what they name, a country (`globe`) or a region (`city`) */
+  function nearestName(e, kind) {
+    let near = Infinity,
+      name = null;
     for (const l of labels) {
-      if (!l.globe || !l.on) continue;
+      if (!l[kind] || !l.on) continue;
       const r = l.el.getBoundingClientRect(),
         away = Math.hypot(
           Math.max(r.left - e.clientX, 0, e.clientX - r.right),
           Math.max(r.top - e.clientY, 0, e.clientY - r.bottom),
         );
-      if (away < near) [near, code] = [away, l.globe.code];
+      if (away < near) [near, name] = [away, l[kind]];
     }
-    return (near > 0 && dotAt(e)) || code;
+    return [near, name];
+  }
+  /** the country under a touch that landed on a name: the pill it is on. A name's touch area is
+      wider than its pill, so between two names it is the dot there, else the nearest name. */
+  function countryAt(e, code) {
+    const [near, c] = nearestName(e, "globe");
+    return (near > 0 && dotAt(e)) || (c?.code ?? code);
+  }
+  /** the region under the pointer: the name it is on, never a column standing behind that name;
+      else the column, else a name a finger just missed. The names themselves leave the pointer to
+      the canvas, so a drag that starts on one still turns the country. */
+  function cityAt(e) {
+    const [near, id] = nearestName(e, "city");
+    if (!near) return id;
+    return hit(e, pillarMeshes())?.object.userData.city ?? (near < 10 ? id : undefined);
   }
   on(canvas, "pointerdown", (e) => (down = { x: e.clientX, y: e.clientY }));
   on(canvas, "pointerup", (e) => {
@@ -2257,14 +2267,14 @@ export function mountHall(
       if (code) return selectCountry(code);
     }
     if (["country", "support"].includes(S.stage)) {
-      const h = hit(e, pillarMeshes());
-      if (h) selectCity(h.object.userData.city);
+      const id = cityAt(e);
+      if (id) selectCity(id);
     }
   });
   on(canvas, "pointermove", (e) => {
     let on = false;
     if (S.stage === "hall") on = !!hit(e, [scrMap.mesh, scrImpact.mesh, scrTracks.mesh, globeCore]);
-    else if (["country", "support"].includes(S.stage)) on = !!hit(e, pillarMeshes());
+    else if (["country", "support"].includes(S.stage)) on = !!cityAt(e);
     hoverScr = S.stage === "hall" && on ? 1 : 0;
     cur.classList.toggle("on", on);
     canvas.style.cursor = on
@@ -2278,9 +2288,13 @@ export function mountHall(
   const panel = $("#panel"),
     impact = $("#impact");
   const view = { x: 0, y: 0, tx: 0, ty: 0 };
+  /** whether the panel (or the impact glass) stands over the scene now, by itself */
+  const glassOpen = (el) =>
+    !root.classList.contains("focus") &&
+    (el === panel ? panel.classList.contains("on") : !impact.hidden && impact.parentNode === root);
   function frameView() {
-    const open = panel.classList.contains("on") && !root.classList.contains("focus");
-    view.ty = PHONE() && open ? panel.offsetHeight / 2 : 0;
+    fitKey();
+    view.ty = PHONE() && glassOpen(panel) ? panel.offsetHeight / 2 : 0;
     if (PHONE()) {
       view.tx = 0;
       return;
@@ -2313,13 +2327,23 @@ export function mountHall(
     railB = rail.offsetHeight;
     root.style.setProperty("--hud-h", `${hudB}px`);
     root.style.setProperty("--tl-h", `${railB}px`);
+    fitKey();
   });
-  for (const el of [hud, rail]) sized.observe(el, { box: "border-box" });
+  for (const el of [hud, rail, legend, panel, impact]) sized.observe(el, { box: "border-box" });
   listeners.push(() => sized.disconnect());
   /** the lowest edge names stop at: the bar, and the time rail under it on a phone's country stage */
   const ceiling = () => (PHONE() && S.stage === "country" ? hudB + railB : hudB);
+  /* the key stands over the panel's sheet on a phone, over the impact glass on a wide screen. Where
+     that glass would cover a row of it, it steps out whole. Read from the layout, not from the
+     picture, so a glass still on its way up counts where it will stand. */
+  let keyOut = false;
+  function fitKey() {
+    const glass = PHONE() ? panel : impact;
+    keyOut = glassOpen(glass) && legend.offsetTop + legend.offsetHeight + 4 > glass.offsetTop;
+    root.classList.toggle("key-out", keyOut);
+  }
   const legendBox = () => {
-    if (!root.classList.contains("in-country") || !legend) return null;
+    if (!root.classList.contains("in-country") || keyOut) return null;
     const now = performance.now();
     if (now - legendAt > 500) {
       legendRect = legend.getBoundingClientRect();

@@ -112,9 +112,12 @@ describe("hall text contrast over the scene", () => {
       const card = over(rgba(light.get("#gate > div background")!), ground);
       const chip = over(rgba(light.get(".chip background")!), ground);
       const ink = rgba(light.get("--ivory")!).c;
-      const gold = rgba(/#[0-9a-f]{6}/i.exec(light.get(".src color")!)![0]).c;
       for (const bg of [ground, card, chip]) expect(ratio(ink, bg)).toBeGreaterThanOrEqual(4.5);
-      for (const bg of [ground, card]) expect(ratio(gold, bg)).toBeGreaterThanOrEqual(4.5);
+      // the sample chip, and the donor's chip that says the figures are real (`/hall?me=1`)
+      for (const part of [".src", ".brand-mark"]) {
+        const gold = rgba(/#[0-9a-f]{6}/i.exec(light.get(`${part} color`)!)![0]).c;
+        for (const bg of [ground, card]) expect(ratio(gold, bg), part).toBeGreaterThanOrEqual(4.5);
+      }
     });
 
   it("night: champagne accents clear 4.5:1 on the glass", () => {
@@ -149,7 +152,7 @@ describe("the site's theme stops at the gate", () => {
     const parts = [...lightGate(STORED).keys()].map((k) => k.replace(/ ?[\w-]+$/, ""));
     expect([...new Set(parts)].sort()).toEqual(
       ["", "#gate", "#gate .eyebrow", "#gate > div", "#gate::before", "#hud"]
-        .concat([".chip", ".chip.exit", ".cta", ".ghost", ".src"])
+        .concat([".brand-mark", ".chip", ".chip.exit", ".cta", ".ghost", ".src"])
         .sort(),
     );
   });
@@ -171,6 +174,9 @@ describe("the site's theme stops at the gate", () => {
     const mark = enter.indexOf('root.dataset.night = ""');
     expect(mark).toBeGreaterThan(0);
     expect(mark).toBeLessThan(enter.indexOf("tween."));
+    // the notice of a lost picture is the night hall's too, even over a light gate
+    const lost = scene.slice(scene.indexOf('"webglcontextlost"'));
+    expect(lost.slice(0, lost.indexOf("\n  });"))).toContain('root.dataset.night = ""');
     // and nothing in the scene or the page takes the mark back or reads the theme by itself
     expect(scene).not.toMatch(/delete root\.dataset\.night|removeAttribute\("data-night"\)/);
     expect(scene).not.toMatch(/prefers-color-scheme|theme-auto|classList\.contains\("dark"\)/);
