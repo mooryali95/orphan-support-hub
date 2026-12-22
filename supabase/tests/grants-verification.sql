@@ -475,7 +475,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_office_reports(text,integer)',
     'admin_offices_overview()',
     'admin_ops_job_ages()',
-    'admin_orphan_freeze(uuid,text)',
+    'admin_orphan_freeze(uuid,text,text)', -- المدير يجمّد برمز سبب؛ والحقيقة لمسؤول الحماية وحده
     'admin_orphan_unfreeze(uuid)',
     'admin_overview()',
     'admin_payment_draft_discard(uuid)',
@@ -799,6 +799,9 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_fund_allocation_import(text,jsonb,boolean)', -- المشرف aal2 أو country_can upload، مسوّدات فقط
     'fund_allocation_report(text)', -- المشرف aal2 أو مشرف الدولة (manage)، خلايا مخفيّة للفريق
     'admin_fund_allocation_report_export(text)', -- المشرف aal2، مسجَّل
+    -- الحماية والإشعارات (20261230120000)
+    'my_sponsorship_exit_reason(uuid)', -- سبب خروج الطفل لصاحب الكفالة وحده، رمزاً
+    'orphan_currency_locked(uuid)', -- يناديه المُشغِّل INVOKER guard_orphan_currency؛ لا يُجيب إلا من يدير الملف
     'write_audit(text,text,uuid,jsonb)'
   ];
   _now TEXT[]; _extra TEXT; _gone TEXT;

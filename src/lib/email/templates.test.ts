@@ -78,13 +78,15 @@ describe("renderNotificationEmail", () => {
     expect(mail.text).toContain(BRAND.ownerLine);
   });
 
-  // كانت تقول «لا إجراء مطلوب منك» و«سنُعلمك»: والبطاقة المنتهية لا تنجح وحدها، ولم يكن يُعلَم.
-  it("يضيف سطر سياق حسب نوع الحدث", () => {
+  // الدفعة المتعثّرة: أين تُغيَّر البطاقة ومن يراها، بلا وعدٍ بمحاولةٍ أو رسالةٍ لاحقة.
+  it("يضيف سطر سياق حسب نوع الحدث، ولا يعد برسالةٍ ولا تقرير", () => {
+    const line = "تغيير البطاقة يتم في صفحة مزوّد الدفع الآمنة، ولا نرى رقمها.";
     const failed = renderNotificationEmail({ ...base, kind: "payment_failed" });
-    expect(failed.html).toContain("تغيير البطاقة يتم في صفحة مزوّد الدفع الآمنة، ولا نرى رقمها.");
-    expect(failed.html).not.toMatch(/لا إجراء مطلوب|سنُعلمك/);
-    const other = renderNotificationEmail({ ...base, kind: "other" });
-    expect(other.html).not.toContain("تغيير البطاقة");
+    expect(failed.html).toContain(line);
+    expect(failed.html).not.toMatch(/لا إجراء مطلوب منك|سنُعلمك/);
+    expect(renderNotificationEmail({ ...base, kind: "other" }).html).not.toContain(line);
+    for (const kind of ["sponsorship_started", "pledge_preparing"])
+      expect(renderNotificationEmail({ ...base, kind }).html).not.toMatch(/ستصلك|تصلك|الدورية/);
   });
 
   it("يختار نصّ الزرّ حسب نوع الحدث", () => {
@@ -110,7 +112,8 @@ describe("رسالة الشهر", () => {
   });
   it("الشهر الهادئ يقول ذلك ولا يُرسل أصفاراً", () => {
     const m = renderMonthlyDigest("a@b.c", zero, "https://x.test");
-    expect(m.text).toContain("لم يُسجَّل جديد");
+    expect(m.text).toContain("لم يُسجَّل جديد هذا الشهر. ما يُسجَّل تجده في أثري.");
+    expect(m.text).not.toMatch(/سنكتب|نكتب لك/);
   });
   it("تجمع بقواعد العربية ولا تفترض جنس القارئ", () => {
     const m = renderMonthlyDigest(

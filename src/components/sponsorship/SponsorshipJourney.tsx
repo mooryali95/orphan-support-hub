@@ -48,7 +48,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     lead: "كلّ ما حدث في كفالتك، شهراً بشهر، الأحدث أولاً.",
     empty: "تبدأ الرحلة مع أوّل دفعة: يظهر هنا كلّ شهرٍ بمحطّاته وإيصاله.",
     steps: {
-      scheduled: "دُفع وجُدول",
+      scheduled: "دُفع",
       transferred: "حُوِّل للجهة الميدانية",
       delivered: "وصل الطفل بمستند",
     } as Record<PackageStep, string>,
@@ -59,7 +59,11 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     showOlder: (n: number) => `عرض الأشهر الأقدم (${n})`,
     hideOlder: "إخفاء الأشهر الأقدم",
     delivered: (date: string) => `وصل ${date} بمستند استلام`,
-    waitingFor: (step: string) => `بانتظار: ${step}`,
+    waitingFor: {
+      scheduled: "لم يُسجَّل دفعه بعد",
+      transferred: "دُفع، ولم يُسجَّل تحويله بعد",
+      delivered: "حُوِّل، ولم يُسجَّل وصوله بعد",
+    } as Record<PackageStep, string>,
     notPaid: "لم يُدفع هذا الشهر",
     pay: {
       paid: "مدفوع",
@@ -111,7 +115,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     empty:
       "The journey starts with the first payment: each month appears here with its steps and receipt.",
     steps: {
-      scheduled: "Paid and scheduled",
+      scheduled: "Paid",
       transferred: "Sent to the field organization",
       delivered: "Delivered with a document",
     } as Record<PackageStep, string>,
@@ -122,7 +126,11 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     showOlder: (n: number) => `Show older months (${n})`,
     hideOlder: "Hide older months",
     delivered: (date: string) => `Delivered ${date} with a receipt document`,
-    waitingFor: (step: string) => `Waiting for: ${step}`,
+    waitingFor: {
+      scheduled: "No payment recorded yet",
+      transferred: "Paid. No transfer recorded yet",
+      delivered: "Sent. No delivery recorded yet",
+    } as Record<PackageStep, string>,
     notPaid: "Not paid this month",
     pay: {
       paid: "Paid",
@@ -451,7 +459,7 @@ function MonthNode({
         : line.reached === null
           ? c.notPaid
           : next
-            ? c.waitingFor(c.steps[next])
+            ? c.waitingFor[next]
             : "";
 
   return (

@@ -19,7 +19,7 @@ const COPY = defineCopy("components/support/MyJourney", {
     title: "رحلتي",
     description: "كل ما صنعه دعمك: تقارير، ووصول، وجلسات، وقياسات، الأحدث أولاً.",
     preview: "معاينة رسالة الشهر",
-    previewHint: "هكذا ستصلك رسالة الشهر",
+    previewHint: "شكل رسالة الشهر",
     close: "إغلاق",
     emptyTitle: "رحلتك تبدأ مع أول دعم",
     emptyText: "حين يُنشر تقرير أو تصل كفالة أو يجتاز من تدعمه جلسة، يظهر هنا.",
@@ -31,7 +31,7 @@ const COPY = defineCopy("components/support/MyJourney", {
     description:
       "Everything your support has made happen: reports, deliveries, sessions and measurements; newest first.",
     preview: "Preview the monthly letter",
-    previewHint: "This is how your monthly letter will arrive",
+    previewHint: "What a monthly letter looks like",
     close: "Close",
     emptyTitle: "Your journey begins with your first support",
     emptyText:

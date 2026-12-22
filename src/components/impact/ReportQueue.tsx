@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { listPendingReports, reviewProgressReport } from "@/lib/impact.functions";
+import { decisionErrorText } from "@/lib/note-names-child";
 import { openPrivateFile } from "@/hooks/usePrivateFile";
 import { formatDate } from "@/lib/format";
 
@@ -41,7 +42,7 @@ export function ReportQueue({ onDone }: { onDone: () => void }) {
       data: { id, decision, ...(text ? { note: text } : {}) },
     });
     if (!res.ok) {
-      toast.error(res.error);
+      toast.error(decisionErrorText(res.error, res.error));
       return;
     }
     toast.success(decision === "approved" ? "نُشر التقرير وأُشعِر الكفلاء" : "أُعيد التقرير للجهة");

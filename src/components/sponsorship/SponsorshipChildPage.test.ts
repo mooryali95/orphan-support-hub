@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
+import type { MySponsorship } from "@/lib/sponsorships.functions";
 
 // the page outside a router and a server: links become anchors, server functions are inert
 vi.mock("@tanstack/react-router", () => ({
@@ -74,14 +75,15 @@ const ledger: SponsorshipLedger = {
   totals: { paid: 100, months_paid: 2, months_delivered: 1 },
 };
 
-function render() {
+type Mine = Partial<MySponsorship>;
+function render(level = "under_review", mine: Mine[] = [], exitReason: string | null = null) {
   const qc = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
   qc.setQueryData(["ledger", ID], { ok: true, ledger });
   // a verification row carrying admin-only fields, as a careless projection might
   qc.setQueryData(["public-verification", ORPHAN], {
-    level: "under_review",
+    level,
     accepts: false,
     verified_month: null,
     reason: SECRET_REASON,
@@ -93,7 +95,8 @@ function render() {
     ["sponsor-qualification", ORPHAN],
     JSON.stringify({ allowed: true, programs: [], growth: [] }),
   );
-  qc.setQueryData(["my-sponsorships"], { sponsorships: [], error: null });
+  qc.setQueryData(["my-sponsorships"], { sponsorships: mine, error: null });
+  qc.setQueryData(["child-exit-reason", ID], { reason: exitReason });
   return renderToStaticMarkup(
     createElement(
       QueryClientProvider,
@@ -103,13 +106,42 @@ function render() {
   );
 }
 
+const ended: Mine = {
+  id: ID,
+  amount: 50,
+  currency: "EUR",
+  type: "monthly",
+  status: "completed",
+  end_reason: "child_exit",
+  ended_at: "2026-11-20T00:00:00Z",
+  cancel_effective_at: null,
+  orphan: null,
+};
+
+describe("كفالةٌ انتهت بخروج الطفل", () => {
+  it("gives the reason on this page only when the database gives it, and no charge after it", () => {
+    const html = render("two_sources", [ended], "returned_to_family");
+    expect(html).toContain("انتهت هذه الكفالة");
+    expect(html).toContain("عاد الطفل إلى رعاية أسرته.");
+    expect(html).toContain("لن يُخصم منك شيء بعدها.");
+    expect(html.indexOf("انتهت هذه الكفالة")).toBeLessThan(html.indexOf("الدفعة القادمة"));
+    const unread = render("two_sources", [ended]);
+    expect(unread).toContain("انتهت هذه الكفالة");
+    expect(unread).not.toContain("عاد الطفل إلى رعاية أسرته.");
+    expect(render("two_sources", [{ ...ended, end_reason: "admin" }])).not.toContain(
+      "انتهت هذه الكفالة",
+    );
+  });
+});
+
 describe("صفحة الطفل وملفٌّ قيد المراجعة", () => {
   const html = render();
 
-  it("says only the generic review copy, and the sponsorship continues", () => {
-    expect(html).toContain("هذا الملفّ قيد مراجعةٍ دورية");
-    expect(html).toContain("كفالتك مستمرّة");
+  it("says the file is under review, and nothing about the sponsorship continuing", () => {
+    expect(html).toContain("ملفّ الطفل قيد المراجعة لدينا.");
+    expect(html).not.toMatch(/مستمرّة|تستمرّ|دورية|الكفالات الجديدة متوقّفة/);
     expect(html).toContain("قيد التحقق");
+    expect(render("two_sources")).not.toContain("ملفّ الطفل قيد المراجعة لدينا.");
   });
 
   it("shows no alert reason, field value or who raised it", () => {

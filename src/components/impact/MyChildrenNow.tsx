@@ -61,7 +61,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
     delivered: (month: string) => `وصلت كفالة ${month} إليه بمستند تسليم.`,
     transferred: (month: string) =>
       `حُوِّلت كفالة ${month} إلى الجهة الميدانية، وننتظر مستند التسليم.`,
-    paid: (month: string) => `دُفعت كفالة ${month}، وتحويلها إلى الجهة الميدانية مجدول.`,
+    paid: (month: string) => `دُفعت كفالة ${month}، ولم يُسجَّل تحويلها بعد.`,
     issue: (month: string) => `تعذّر تحصيل كفالة ${month}؛ تجد الإجراء في أعلى الصفحة.`,
     starting: "بدأت كفالتك، وأوّل شهرٍ مدفوع يظهر هنا حين يُقيَّد.",
     pending: "تنتظر إتمام الدفع لتبدأ.",
@@ -72,7 +72,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
       string
     >,
     steps: ["دُفع", "حُوِّل", "وصل"],
-    scheduled: "مجدول",
+    scheduled: "ليس بعد",
     stepsLabel: "مراحل الشهر",
     more: pluralOf(
       {
@@ -149,7 +149,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
     delivered: (month: string) => `${month}'s support reached them with a delivery document.`,
     transferred: (month: string) =>
       `${month}'s support was sent to the field organization; the delivery document is awaited.`,
-    paid: (month: string) => `${month} is paid, and its transfer to the field is scheduled.`,
+    paid: (month: string) => `${month} is paid. No transfer is recorded yet.`,
     issue: (month: string) =>
       `${month} could not be collected; the action is at the top of the page.`,
     starting: "Your sponsorship has begun; the first paid month shows here once recorded.",
@@ -161,7 +161,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
       string
     >,
     steps: ["Paid", "Sent", "Delivered"],
-    scheduled: "Scheduled",
+    scheduled: "Not yet",
     stepsLabel: "Stages of the month",
     more: pluralOf({
       one: "And the rest of your children: one more",

@@ -23,9 +23,11 @@ import {
 import { setIntakeCountryException } from "@/lib/child-profile.functions";
 import { profileErrorText } from "@/lib/child-profile";
 import { getChildFile } from "@/lib/golden-record.functions";
+import { STATUS_COPY } from "@/components/sponsorship/status-copy";
 import { DOC_LABELS, listOrphanDocuments } from "@/lib/intake.functions";
 import { formatDate, formatMoney, ORPHAN_STATUS_LABELS } from "@/lib/format";
 
+const SPONSORSHIP_STATUS: Record<string, string> = STATUS_COPY.ar;
 const ChildProfileAccess = lazy(() => import("@/components/admin/children/ChildProfileAccess"));
 const ChildProfileEntries = lazy(() => import("@/components/admin/children/ChildProfileEntries"));
 
@@ -348,7 +350,7 @@ function ChildDetail({ id, accessLog, admin }: { id: string; accessLog: boolean;
           {Object.keys(o.sponsorships).length === 0
             ? "لا كفالات"
             : Object.entries(o.sponsorships)
-                .map(([k, v]) => `${k} ${v}`)
+                .map(([k, v]) => `${SPONSORSHIP_STATUS[k] ?? "أخرى"} ${v}`)
                 .join(" · ")}
         </p>
       </Section>

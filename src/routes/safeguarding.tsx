@@ -25,11 +25,11 @@ const COPY = defineCopy("routes/safeguarding", {
   ar: {
     title: "الإبلاغ عن قلقٍ يخصّ حماية طفل",
     intro:
-      "إن رأيت أو سمعت ما يقلقك على سلامة طفلٍ مرتبطٍ بالمنصّة أو بجهةٍ ميدانية فيها، فأخبرنا هنا. لا يلزمك حساب، ولا يقرأ البلاغ إلا فريق الإدارة.",
+      "إن رأيت أو سمعت ما يقلقك على سلامة طفلٍ مرتبطٍ بالمنصّة أو بجهةٍ ميدانية فيها، فأخبرنا هنا. لا يلزمك حساب، ولا يقرأ البلاغ إلا مسؤولو حماية الطفل.",
     emergency: "إن كان الطفل في خطرٍ الآن، فاتّصل بالطوارئ أو الشرطة في بلدك أوّلاً، ثم أبلغنا.",
     officerHeading: "مسؤول حماية الطفل",
     officerPending:
-      "لم تُسمِّ الندوة مسؤول حماية الطفل بعد. والبلاغات تصل إلى فريق الإدارة حتى يُسمّى.",
+      "لم تُعلن الندوة اسم مسؤول حماية الطفل بعد. يُحفظ بلاغك له وحده، وإن لم يكن مسؤولٌ مفعّلاً أُخبرت الإدارة أنّ بلاغاً ينتظر، ولا يظهر لها نصّه.",
     officerNamed: "يتلقّى البلاغات ويتابعها:",
     responseHeading: "متى نردّ",
     fallbackHeading: "إن تعذّر النموذج",
@@ -42,10 +42,11 @@ const COPY = defineCopy("routes/safeguarding", {
     childRef: "رمز ملفّ الطفل أو رابط صفحته (اختياري)",
     name: "اسمك (اختياري)",
     contact: "بريدك أو هاتفك لنعود إليك (اختياري)",
-    anonymous: "يمكنك الإبلاغ دون ذكر اسمك. لكنّ وسيلة التواصل تساعدنا على المتابعة.",
+    anonymous:
+      "يمكنك الإبلاغ دون ذكر اسمك، ووسيلة التواصل تساعدنا على المتابعة. وإن كنت داخلاً بحسابك ظهر حسابك لمسؤول الحماية.",
     submit: "أرسل البلاغ",
     sending: "جارٍ الإرسال",
-    sent: "وصل بلاغك. شكراً لك، وسيراجعه فريق الإدارة.",
+    sent: "وصل بلاغك إلى طابور حماية الطفل، ولا يقرؤه إلا مسؤولوه. شكراً لك.",
     another: "بلاغ آخر",
     tooShort: "اكتب وصفاً أطول قليلاً حتى نفهم ما حدث.",
     rateLimited: "وصلت بلاغاتٌ كثيرة الآن. حاول بعد قليل.",
@@ -54,12 +55,12 @@ const COPY = defineCopy("routes/safeguarding", {
   en: {
     title: "Report a child protection concern",
     intro:
-      "If you have seen or heard something that worries you about the safety of a child connected to the platform or one of its field organisations, tell us here. No account is needed, and only the admin team reads reports.",
+      "If you have seen or heard something that worries you about the safety of a child connected to the platform or one of its field organisations, tell us here. No account is needed, and only child protection officers read reports.",
     emergency:
       "If a child is in danger right now, call the emergency services or police in your country first, then tell us.",
     officerHeading: "Safeguarding officer",
     officerPending:
-      "WAMY has not named its safeguarding officer yet. Until it does, reports go to the admin team.",
+      "WAMY has not announced its safeguarding officer yet. Your report is kept for the officer alone. If no officer is active, the admin team is told that a report is waiting, without its text.",
     officerNamed: "Receives and follows up reports:",
     responseHeading: "When we respond",
     fallbackHeading: "If the form does not work",
@@ -74,10 +75,10 @@ const COPY = defineCopy("routes/safeguarding", {
     name: "Your name (optional)",
     contact: "Your email or phone so we can reply (optional)",
     anonymous:
-      "You may report without giving your name, but a way to reach you helps us follow up.",
+      "You may report without giving your name, and a way to reach you helps us follow up. If you are signed in, the officer sees your account.",
     submit: "Send report",
     sending: "Sending",
-    sent: "Your report has arrived. Thank you; the admin team will review it.",
+    sent: "Your report is in the child protection queue, and only its officers read it. Thank you.",
     another: "Another report",
     tooShort: "Please write a little more so we can understand what happened.",
     rateLimited: "Many reports arrived just now. Please try again shortly.",

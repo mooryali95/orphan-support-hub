@@ -20,7 +20,7 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
       conflict: "متعارض",
       stale: "متقادم",
       legacy: "سابق للطبقة",
-      flagged: "موسوم بتنبيه",
+      flagged: "قيد المراجعة",
     },
     trustHint: {
       verified: "المصدران متفقان، أو الندوة وحدها حين لا منصّة تشغيل.",
@@ -28,7 +28,7 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
       conflict: "فيه بندٌ مفتوح: يُجمَّد على آخر نسخةٍ معتمدة.",
       stale: "لا تحديث منذ المدة المحددة.",
       legacy: "ملفٌّ أُدخل قبل هذه الطبقة ولم يصله استيراد.",
-      flagged: "تنبيهٌ حرج مفتوح أو تلاعبٌ مؤكَّد: لا كفالة جديدة.",
+      flagged: "الملفّ قيد المراجعة: لا كفالة جديدة حتى تنتهي.",
     },
     criticalOpen: pluralOf(
       {
@@ -312,7 +312,7 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
       conflict: "Conflict",
       stale: "Stale",
       legacy: "Pre-dates this layer",
-      flagged: "Flagged by an alert",
+      flagged: "Under review",
     },
     trustHint: {
       verified: "Both sources agree, or WAMY alone when there is no operating platform.",
@@ -320,7 +320,7 @@ export const SOURCES_COPY = defineCopy("components/admin/data/sources", {
       conflict: "Has an open item: held at the last approved version.",
       stale: "No update within the set period.",
       legacy: "Entered before this layer and not yet imported.",
-      flagged: "Open critical alert or confirmed tampering: no new sponsorship.",
+      flagged: "The file is under review: no new sponsorship until it ends.",
     },
     criticalOpen: pluralOf(
       { zero: "No critical items", one: "1 critical item", other: "{0} critical items" },

@@ -30,7 +30,7 @@ const COPY = defineCopy("lib/event-labels", {
       "orphan.submitted": "رُفع الملفّ للمراجعة",
       "orphan.approved": "اعتُمد الملفّ ونُشر",
       "orphan.rejected": "أُعيد الملفّ للتصحيح",
-      "report.submitted": "رُفع تقرير دوري",
+      "report.submitted": "رُفع تقرير",
       "report.published": "نُشر تقرير أثر",
       "report.rejected": "أُعيد التقرير للتصحيح",
       "sponsorship.started": "بدأت الكفالة",
