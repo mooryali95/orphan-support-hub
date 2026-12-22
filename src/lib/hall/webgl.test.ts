@@ -163,12 +163,12 @@ describe("ملصق القاعة الثابت: إطارٌ أوّل حقيقيّ،
     );
   });
 
-  it("القاعة عالمٌ داكنٌ واحد بالتصميم: الجذر يعلن color-scheme (A11)", () => {
+  it("القاعة بعد الدخول عالمٌ ليليٌّ واحد، والبوّابة وحدها تتبع السمة: الجذر يعلن color-scheme (A11)", () => {
     const page = read("src/routes/hall.lazy.tsx");
     const css = read("src/components/hall/hall.css");
-    expect(page).toContain("one dark world by design");
+    expect(page).toContain("The hall itself is one night world, whatever the visitor's theme");
     expect(page).toMatch(/\.hall\{[^}]*color-scheme:dark\}/);
-    expect(css).toContain("Single dark world by design");
+    expect(css).toContain("One night world");
     expect(css).toMatch(/\.hall \{[^}]*color-scheme: dark;/);
   });
 });

@@ -2,12 +2,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createLazyFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 
 import { OwnerLine, OwnerLogoPlate, WamyLogo } from "@/components/brand/OwnerLockup";
 import { LanguageSwitch } from "@/components/kit/LanguageSwitch";
 import { brandFor } from "@/config/brand";
 import { KahataynMark } from "@/components/brand/KahataynMark";
 import { GIVING_TRACKS, givingCopy } from "@/config/giving-tracks";
+import { HallMenu } from "@/components/hall/HallMenu";
 import { HallPoster } from "@/components/hall/HallPoster";
 import { usePayerCurrency } from "@/components/sponsorship/PayCurrency";
 import { NETWORK, NETWORK_SITES } from "@/data/vision-network";
@@ -45,6 +47,7 @@ const COPY = defineCopy("routes/hall.lazy", {
     stepsLabel: "مراحل الرحلة",
     steps: { world: "العالم", country: "الدولة", support: "الدعم", impact: "الأثر" },
     links: "روابط",
+    menu: "القائمة",
     home: "الصفحة الرئيسية",
     back: "عودة",
     mine: "إلى أثري",
@@ -85,6 +88,7 @@ const COPY = defineCopy("routes/hall.lazy", {
     stepsLabel: "Stages of the journey",
     steps: { world: "World", country: "Country", support: "Support", impact: "Impact" },
     links: "Links",
+    menu: "Menu",
     home: "Home page",
     back: "Back",
     mine: "My impact",
@@ -123,15 +127,16 @@ const COPY = defineCopy("routes/hall.lazy", {
 /**
  * hall.css is a stylesheet link of the route's head (`routes/hall.tsx`), so it normally lands
  * before the first paint. Should it be late (a slow or failed request), the hall still holds its
- * final box (a fixed, dark full screen) and keeps its children unpainted, so the unstyled gate
- * never shows in the page flow and nothing moves when the styles land. hall.css switches the
- * children on by setting --hall-css.
+ * final box (a fixed full screen on the night ground) and keeps its children unpainted, so the
+ * unstyled gate never shows in the page flow and nothing moves when the styles land. hall.css
+ * switches the children on by setting --hall-css.
  */
 /*
- * The hall is one dark world by design, whatever the visitor's theme: its scene, poster and
- * panels are drawn for the night ground and never switch, so the root declares
- * `color-scheme: dark` here (and in hall.css) and the browser's own controls and scrollbars
- * match it from the first paint (audit A11). The site's light and dark themes resume outside it.
+ * The hall itself is one night world, whatever the visitor's theme: its scene, panels, names and
+ * key are drawn for the night ground and never switch, so the root declares `color-scheme: dark`
+ * here (and in hall.css) and the browser's own controls and scrollbars match it (audit A11). Only
+ * the gate follows the site's theme: hall.css turns it light, native controls included, until the
+ * scene marks the hall as entered (`data-night`).
  */
 const CRITICAL_CSS =
   ".hall{position:fixed;inset:0;z-index:60;overflow:hidden;background:#18070c;color-scheme:dark}" +
@@ -388,6 +393,8 @@ function HallPage() {
             </span>
             <span aria-hidden="true" className="hall-home-rule" />
             <KahataynMark compact tone="current" className="hall-platform-logo" />
+            {/* a phone's bar carries the owner as text: the logo is never drawn under 28px */}
+            <OwnerLine compact onDark className="hall-owner-line" />
           </Link>
           <span className="brand-name">{brand.name}</span>
           <span className="brand-sep">·</span>
@@ -420,17 +427,11 @@ function HallPage() {
           )}
         </ol>
         <nav className="exits" aria-label={c.links}>
-          <button id="focusBtn" type="button" className="chip" aria-pressed="false">
-            {hc.focus.off}
-          </button>
-          <button id="soundBtn" type="button" className="chip" aria-pressed="false">
-            {hc.sound.off}
-          </button>
           {/* العودة إلى الصفحة التي جاء منها الزائر، ببحثها كما تركه (ما اختاره يبقى مختاراً) */}
           {source.back && (
             <a
               href={source.back}
-              className="chip"
+              className="chip hall-back"
               data-hall-back
               onClick={(e) => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -438,14 +439,23 @@ function HallPage() {
                 router.history.push(source.back!);
               }}
             >
-              {c.back}
+              <ArrowLeft className="rtl:-scale-x-100" aria-hidden="true" />
+              <span className="hall-back-word">{c.back}</span>
             </a>
           )}
-          <LanguageSwitch className="chip hall-lang" />
-          <Link to={source.mine} className="chip exit">
-            {c.mine}
-            {trying && <span className="exit-note"> {c.mineTrial}</span>}
-          </Link>
+          <HallMenu label={c.menu}>
+            <button id="focusBtn" type="button" className="chip" aria-pressed="false">
+              {hc.focus.off}
+            </button>
+            <button id="soundBtn" type="button" className="chip" aria-pressed="false">
+              {hc.sound.off}
+            </button>
+            <LanguageSwitch className="chip hall-lang" />
+            <Link to={source.mine} className="chip exit">
+              {c.mine}
+              {trying && <span className="exit-note"> {c.mineTrial}</span>}
+            </Link>
+          </HallMenu>
         </nav>
       </header>
 
@@ -616,8 +626,19 @@ function HallPage() {
         <button type="button" data-d="1" aria-label={c.next}>
           ›
         </button>
+        {/* what a touch on the globe or on a screen does, for a keyboard and a screen reader too:
+            the scene names the second button after the screen in view (`hallView`) */}
+        <span className="hall-do">
+          <button id="hallPick" type="button">
+            {donor ? hc.donor.title : hc.network.pick}
+          </button>
+          <button id="hallOpen" type="button" hidden>
+            {hc.open.screen}
+          </button>
+        </span>
       </nav>
-      <aside id="panel" aria-live="polite" />
+      {/* not a live region: each stage gives its heading the focus, and a choice keeps it */}
+      <aside id="panel" />
       <section id="impact" hidden aria-live="polite" aria-label={c.legend} />
       <div id="veil" />
       <div id="cursor" aria-hidden="true" />
