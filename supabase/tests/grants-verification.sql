@@ -662,6 +662,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'my_comm_prefs()',
     'my_country_access()',
     'my_donor_invitations()',
+    'my_gift_dedications()',
     'my_journey_feed(integer)',
     'my_monthly_digest()',
     'my_office_report_months()',
@@ -729,6 +730,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'save_orphan_profile_section(uuid,text,jsonb,text)',
     'set_enrollment_stage(uuid,text)',
     'set_my_comm_prefs(text,boolean,integer)',
+    'set_my_gift_dedication(text,uuid,text)', -- صاحب الكفالة أو التعهّد وحده
     'set_my_payer_country(text)',
     'sponsor_cancel_sponsorship(uuid,text,text)',
     'sponsor_change_amount(uuid,numeric)',
