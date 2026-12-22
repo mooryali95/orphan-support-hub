@@ -151,7 +151,7 @@ export function Fold({
     <details
       open={open}
       onToggle={(e) => onOpen(e.currentTarget.open)}
-      className="group/fold rounded-2xl border border-border bg-background"
+      className="rounded-2xl border border-border bg-background"
       data-transfer-fold={hook}
     >
       <summary
@@ -161,7 +161,10 @@ export function Fold({
         <span className="min-w-0">{title}</span>
         <ChevronDown
           aria-hidden="true"
-          className="size-5 shrink-0 text-muted-foreground transition-transform duration-(--dur-2) group-open/fold:rotate-180"
+          className={cn(
+            "size-5 shrink-0 text-muted-foreground transition-transform duration-(--dur-2)",
+            open && "rotate-180",
+          )}
         />
       </summary>
       {open && <div className="border-t border-border p-4">{children()}</div>}

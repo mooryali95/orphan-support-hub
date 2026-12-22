@@ -14,10 +14,11 @@ export function HandoverSlips({ batch, rows }: { batch: OrgBatch; rows: OrgRow[]
   const locale = useLocale();
   return (
     <div data-handover-slips>
-      {rows.map((r) => (
+      {rows.map((r, i) => (
         <section
           key={r.id}
-          className="break-after-page space-y-8 p-4 text-body text-foreground last:break-after-auto"
+          className="space-y-8 p-4 text-body text-foreground"
+          style={{ breakAfter: i < rows.length - 1 ? "page" : "auto" }}
         >
           <header className="flex items-start justify-between gap-4 border-b-2 border-foreground pb-4">
             <h1 className="text-h2 font-bold">{t.title}</h1>

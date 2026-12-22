@@ -247,7 +247,7 @@ function Row({
           aria-expanded={open}
           onClick={onToggle}
           data-row-toggle={row.id}
-          className="flex min-h-14 w-full scroll-mt-28 items-start gap-3 rounded-2xl p-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="flex min-h-14 w-full scroll-mt-24 items-start gap-3 rounded-2xl p-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           {head}
           <ChevronDown
@@ -360,7 +360,7 @@ function Batch({
         <div className="space-y-2">
           <h4 className="text-title font-bold">{c.step2}</h4>
           {b.received_on ? (
-            <div data-progress tabIndex={-1} className="scroll-mt-28 focus-visible:outline-none">
+            <div data-progress tabIndex={-1} className="scroll-mt-24 focus-visible:outline-none">
               <p className="text-small">
                 <b>
                   {c.progress(formatCount(progress.done, locale), formatCount(progress.of, locale))}

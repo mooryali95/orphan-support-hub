@@ -90,7 +90,7 @@ function Sums({ screen }: { screen: BatchScreen }) {
         {s.heldCount > 0 && s.heldKnown && line(c.sum.held(s.heldCount), s.held, true)}
         {s.refunded > 0 && line(c.sum.refunded, s.refunded, true)}
         {s.fee > 0 && line(c.sum.fee, s.fee, true)}
-        <div className="mt-1 flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-2 text-title font-bold">
+        <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-foreground pt-2 text-title font-bold">
           <dt>{c.sum.total}</dt>
           <dd data-total>
             <Cash amount={s.total} currency={currency} />
@@ -193,7 +193,7 @@ function RecordForm({ screen, onDone }: { screen: BatchScreen; onDone: Settled }
   ];
   return (
     <div className="mt-4 space-y-5">
-      <div className="rounded-2xl bg-muted/60 p-4 text-small">
+      <div className="rounded-2xl bg-muted/50 p-4 text-small">
         <p className="font-bold">{c.bankTitle}</p>
         <dl className="mt-2 grid gap-3 sm:grid-cols-3">
           {facts.map(([k, v]) => (
@@ -669,7 +669,13 @@ export function BatchDetail({
   };
 
   const back = (
-    <Button type="button" variant="ghost" className="-ms-3" onClick={onBack} data-transfer-back>
+    <Button
+      type="button"
+      variant="link"
+      className="min-w-11 px-0"
+      onClick={onBack}
+      data-transfer-back
+    >
       <DirIcon sense="back" kind="arrow" aria-hidden="true" />
       {c.back}
     </Button>

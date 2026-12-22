@@ -97,7 +97,7 @@ export function BatchSteps({ screen }: { screen: BatchScreen }) {
             />
           ))}
         </div>
-        <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="group/st">
+        <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-small focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
             <span>
               {now ? (
@@ -113,7 +113,7 @@ export function BatchSteps({ screen }: { screen: BatchScreen }) {
               {now && c.stepsAll}
               <ChevronDown
                 aria-hidden="true"
-                className="size-4 transition-transform group-open/st:rotate-180"
+                className={cn("size-4 transition-transform", open && "rotate-180")}
               />
             </span>
           </summary>

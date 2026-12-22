@@ -32,7 +32,7 @@ const payments = pluralOf(
 
 export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
   ar: {
-    lead: "كلّ كفالةٍ دُفعت تُرسل إلى جهة طفلها بأربع خطوات: شخصٌ يجهّز القائمة، وثانٍ يعتمدها ويحوّل من البنك، ثم تسلّم الجهة كلّ أسرة بإيصال، وثالثٌ يؤكّد الوصول.",
+    lead: "كلّ كفالةٍ دُفعت تُرسل إلى جهة طفلها: شخصٌ يجهّز القائمة، وثانٍ يعتمدها ويحوّل من البنك، ثم تسلّم الجهة كلّ أسرة بإيصال، وثالثٌ يؤكّد الوصول.",
     country: "الدولة",
     loadFailed: "تعذّرت قراءة التحويلات. ما تراه غائب لا صفر.",
     retry: "أعد المحاولة",
@@ -477,7 +477,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     liftOfficer: "يرفعه مسؤول الحماية.",
   },
   en: {
-    lead: "Every paid sponsorship is sent to its child's organization in four steps: one person prepares the list, a second authorises it and makes the bank transfer, the organization hands over to each family with a slip, and a third person confirms.",
+    lead: "Every paid sponsorship is sent to its child's organization: one person prepares the list, a second authorises it and makes the bank transfer, the organization hands over to each family with a slip, and a third person confirms.",
     country: "Country",
     loadFailed: "The transfers could not be read. The figures are missing, not zero.",
     retry: "Try again",

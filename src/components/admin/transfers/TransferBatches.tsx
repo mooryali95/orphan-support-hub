@@ -252,7 +252,7 @@ function OrgCard({
             ) : org.can_prepare ? (
               <div className="flex flex-wrap items-end gap-3">
                 {months.length > 1 && (
-                  <Field label={c.upTo} className="w-full sm:w-52">
+                  <Field label={c.upTo} className="w-full sm:w-56">
                     {(p) => (
                       <select
                         {...p}

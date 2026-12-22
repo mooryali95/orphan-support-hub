@@ -21,6 +21,7 @@ import {
   type TransferSetting,
   type TransferSettingsView,
 } from "@/lib/transfers.functions";
+import { cn } from "@/lib/utils";
 
 /**
  * إعداد التحويل لدولة: الجهة، ومن يتحمّل الرسوم، والأشخاص بأدوارهم الثلاثة. يقترحه مشرف ويفعّله آخر.
@@ -163,7 +164,10 @@ function Form({
               return (
                 <label
                   key={p.id}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 has-disabled:cursor-default has-disabled:text-muted-foreground"
+                  className={cn(
+                    "flex min-h-11 items-center gap-3",
+                    elsewhere ? "cursor-default text-muted-foreground" : "cursor-pointer",
+                  )}
                 >
                   <input
                     type="checkbox"

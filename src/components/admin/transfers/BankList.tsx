@@ -41,7 +41,7 @@ export function BankList({ screen, authorisedBy }: { screen: BatchScreen; author
           </div>
         ))}
       </dl>
-      <p className="border-y-2 border-foreground py-3 text-title font-bold">
+      <p className="border-y border-foreground py-3 text-title font-bold">
         {p.total}: <bdi dir="ltr">{bankMoney(b.total ?? 0, b.currency)}</bdi>
       </p>
       <table className="w-full border-collapse">

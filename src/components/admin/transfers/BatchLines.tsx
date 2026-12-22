@@ -188,7 +188,7 @@ function Slip({
         <img
           src={slip.url}
           alt={c.slipOf(line.child)}
-          className="max-h-[70vh] w-auto max-w-full rounded-xl border border-border bg-background"
+          className="max-h-[60vh] w-auto max-w-full rounded-xl border border-border bg-background"
           onLoad={() => setSeen(true)}
           onError={() => setBroken(true)}
         />
