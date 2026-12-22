@@ -980,16 +980,19 @@ function OrphanDetail() {
 
                   <ImpactLine
                     text={
-                      cadence === "one_time"
-                        ? t.impactOnce(isolate(orphan.display_name))
-                        : credited >= remaining && remaining > 0
-                          ? t.impactFull(isolate(orphan.display_name))
-                          : credited > 0 && need > 0
-                            ? t.impactPart(
-                                Math.min(100, Math.round((credited / need) * 100)),
-                                isolate(orphan.display_name),
-                              )
-                            : null
+                      // لا وعد بأثر مبلغٍ لا يُدفع الآن
+                      notOpen
+                        ? null
+                        : cadence === "one_time"
+                          ? t.impactOnce(isolate(orphan.display_name))
+                          : credited >= remaining && remaining > 0
+                            ? t.impactFull(isolate(orphan.display_name))
+                            : credited > 0 && need > 0
+                              ? t.impactPart(
+                                  Math.min(100, Math.round((credited / need) * 100)),
+                                  isolate(orphan.display_name),
+                                )
+                              : null
                     }
                   />
 
