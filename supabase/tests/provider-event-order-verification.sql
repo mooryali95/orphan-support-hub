@@ -462,4 +462,24 @@ BEGIN
   RAISE NOTICE 'PASS — من خُصم بعملته: شهرُه لا يضيع ولا يُقيَّد بغير مكانه';
 END $$;
 
+-- ١٣) السجلّ يقول الخصم التالي كما يقوله المزوّد، ويسكت حيث لا خصم
+DO $$
+DECLARE _s UUID := pg_temp.live(20, now() - interval '3 days'); _next TIMESTAMPTZ := date_trunc('second', now() + interval '27 days');
+BEGIN
+  PERFORM public.billing_state_apply(_s, 'creem', 'cus_o_20', 'active', _next, now());
+  PERFORM pg_temp.act_as(1);
+  IF (public.sponsorship_ledger(_s)->'sponsorship'->>'next_charge_at')::timestamptz IS DISTINCT FROM _next THEN
+    RAISE EXCEPTION 'FAIL — الخصم التالي في السجلّ: %', public.sponsorship_ledger(_s)->'sponsorship';
+  END IF;
+  PERFORM public.billing_state_apply(_s, 'creem', NULL, 'past_due', _next, now());
+  IF public.sponsorship_ledger(_s)->'sponsorship'->>'next_charge_at' IS NOT NULL THEN RAISE EXCEPTION 'FAIL — «الدفعة القادمة» وبطاقته متعثّرة'; END IF;
+  PERFORM public.billing_state_apply(_s, 'creem', NULL, 'active', _next, now());
+  PERFORM pg_temp.state(_s, 'ending', now(), _next);
+  IF public.sponsorship_ledger(_s)->'sponsorship'->>'next_charge_at' IS NOT NULL THEN RAISE EXCEPTION 'FAIL — «الدفعة القادمة» لكفالةٍ تنتهي'; END IF;
+  -- وموعدٌ مضى لا يُقال
+  UPDATE public.sponsorship_billing SET next_charge_on = now() - interval '1 day' WHERE sponsorship_id = _s;
+  UPDATE public.sponsorships SET cancel_effective_at = NULL, cancel_requested_at = NULL WHERE id = _s;
+  IF public.sponsorship_ledger(_s)->'sponsorship'->>'next_charge_at' IS NOT NULL THEN RAISE EXCEPTION 'FAIL — «الدفعة القادمة» في يومٍ مضى'; END IF;
+  RAISE NOTICE 'PASS — السجلّ والخصم التالي';
+END $$;
 ROLLBACK;

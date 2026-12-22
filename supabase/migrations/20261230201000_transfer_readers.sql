@@ -246,7 +246,14 @@ BEGIN
     'country_open', public.transfer_country_open(_o.country_code),
     'sponsorship', jsonb_build_object(
       'id', _s.id, 'amount', _s.amount, 'currency', _s.currency, 'status', _s.status,
-      'type', _s.type, 'started_at', _s.started_at, 'next_charge_at', _s.next_charge_at,
+      'type', _s.type, 'started_at', _s.started_at,
+      -- الخصم التالي من حيث يُعرف (sponsorship_next_charge)، لا من عمود الكفالة الذي لا يكتبه المزوّد:
+      -- لاشتراكٍ جارٍ لم يُنهَ ولم يتعثّر، ولموعدٍ لم يمضِ.
+      'next_charge_at', (SELECT n FROM public.sponsorship_next_charge(_s.id) n
+                          WHERE n > now() AND _s.status = 'active' AND _s.cancel_effective_at IS NULL
+                            AND _s.provider_subscription_id IS NOT NULL
+                            AND NOT EXISTS (SELECT 1 FROM public.sponsorship_billing b
+                              WHERE b.sponsorship_id = _s.id AND b.provider_status IN ('past_due', 'unpaid'))),
       'is_anonymous', _s.is_anonymous, 'message', _s.message, 'message_status', _s.message_status,
       'created_at', _s.created_at),
     'orphan', jsonb_build_object('id', _o.id, 'code', _o.code, 'display_name', _o.display_name,
