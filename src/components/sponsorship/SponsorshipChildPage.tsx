@@ -14,11 +14,13 @@ import { usePublicVerification } from "@/components/orphans/public-verification"
 import { VerificationBadge } from "@/components/orphans/VerificationBadge";
 import { OrphanProfilePanel } from "@/components/profile/OrphanProfilePanel";
 import { ChildUpdates } from "@/components/sponsorship/ChildUpdates";
+import { usePastDue } from "@/components/sponsorship/giving-state";
 import { useLedger } from "@/components/sponsorship/ledger-query";
 import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorship";
 import { QualificationJourney } from "@/components/sponsorship/QualificationJourney";
 import { useStatusLabel } from "@/components/sponsorship/status-copy";
 import { SponsorshipJourney } from "@/components/sponsorship/SponsorshipJourney";
+import { PastDueNotice } from "@/components/sponsorship/UpdateCardButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -177,6 +179,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
   const s: MySponsorship | undefined = list?.sponsorships.find((x) => x.id === sponsorshipId);
   const { data: verification } = usePublicVerification(orphanId ?? "");
 
+  const pastDueMonth = usePastDue()[sponsorshipId] ?? null;
   const pay = useDataFn("sponsor.pay", startCheckout);
   const [paying, setPaying] = useState(false);
   const [payChoice, setPayChoice] = useState<PayChoice | null>(null);
@@ -300,6 +303,14 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         )}
       </header>
 
+      {pastDueMonth && (
+        <PastDueNotice
+          sponsorshipId={sponsorshipId}
+          name={l.orphan.display_name}
+          month={pastDueMonth}
+        />
+      )}
+
       {/* ملفّ الكفالة يبدأ بالطفل: آخر لحظةٍ معتمدة، ثم الدفعة القادمة، ثم السجلّ */}
       <nav aria-label={c.leadNav} className="grid gap-3 sm:grid-cols-3">
         <a href="#child-updates" className={tile}>
@@ -393,8 +404,9 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         ledger={l}
         reports={reports}
         learned={learnedByMonth(qualification)}
-        onPay={onPay}
+        onPay={sp.status === "pending_payment" ? onPay : undefined}
         paying={paying || (s?.status === "pending_payment" && !demo && !payPanel.loaded)}
+        pastDueMonth={pastDueMonth}
       />
 
       {/* تحديثات الطفل المعتمدة: صورٌ ومقاطع وملاحظات، شهراً شهراً */}

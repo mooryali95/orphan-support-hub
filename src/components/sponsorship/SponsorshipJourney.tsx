@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { hijriLabel, monthLabel } from "@/components/sponsorship/sponsor-format";
+import { UpdateCardButton } from "@/components/sponsorship/UpdateCardButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDataFn } from "@/lib/data-port";
@@ -67,7 +68,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
       refunded: "رُدّ المبلغ",
       disputed: "قيد منازعة",
     } as Record<NonNullable<LedgerMonth["payment_status"]>, string>,
-    failedHint: "لم يصل دفع هذا الشهر. أكمله الآن ليُحوَّل للطفل في دورته.",
+    failedHint: "لم يكتمل دفع هذا الشهر، ولم يُخصم منك شيء عنه.",
     disputedHint: "فُتحت منازعةٌ على هذا الدفع لدى مزوّد الدفع، ويبقى الشهر معلّقاً حتى تُحسم.",
     refundedHint: "رُدّ مبلغ هذا الشهر إليك، فلا يُحسب في سجلّ تبرّعاتك.",
     payNow: "ادفع الآن",
@@ -130,8 +131,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
       refunded: "Refunded",
       disputed: "Disputed",
     } as Record<NonNullable<LedgerMonth["payment_status"]>, string>,
-    failedHint:
-      "This month's payment did not arrive. Complete it now so it reaches the child this cycle.",
+    failedHint: "This month's payment did not go through, and nothing was charged for it.",
     disputedHint:
       "A dispute is open on this payment with the payment provider; the month stays on hold until it is settled.",
     refundedHint:
@@ -235,15 +235,18 @@ export function SponsorshipJourney({
   learned = {},
   onPay,
   paying = false,
+  pastDueMonth = null,
   now,
 }: {
   ledger: SponsorshipLedger;
   reports?: JourneyReport[];
   /** الجلسات التي اجتازها الطفل في كلّ شهر — من رحلة التأهيل. */
   learned?: Record<string, string[]>;
-  /** «ادفع الآن» لشهرٍ تعذّر دفعه */
-  onPay?: () => void;
+  /** «ادفع الآن» لكفالةٍ لم تبدأ بعد؛ وما بدأ خصمُه تلقائيّ لا يُدفع من هنا */
+  onPay?: (() => void) | undefined;
   paying?: boolean;
+  /** الشهر الذي ما زال متعثّراً لدى المزوّد: «حدّث بطاقتك» فيه وحده */
+  pastDueMonth?: string | null;
   now?: Date;
 }) {
   const c = useCopy(COPY);
@@ -268,7 +271,9 @@ export function SponsorshipJourney({
             <section
               key={g.month}
               id={gi === RECENT ? "journey-older" : undefined}
-              className={cn(gi >= RECENT && !showOlder && "max-md:hidden")}
+              className={cn(
+                gi >= RECENT && !showOlder && g.month !== pastDueMonth && "max-md:hidden",
+              )}
               aria-labelledby={`m-${g.month}`}
             >
               <h3
@@ -287,9 +292,10 @@ export function SponsorshipJourney({
                     e={e}
                     ledger={ledger}
                     currency={s.currency}
-                    defaultOpen={gi === 0}
+                    defaultOpen={gi === 0 || g.month === pastDueMonth}
                     onPay={onPay}
                     paying={paying}
+                    pastDue={g.month === pastDueMonth}
                     locale={locale}
                   />
                 ))}
@@ -333,6 +339,7 @@ function EventRow({
   defaultOpen,
   onPay,
   paying,
+  pastDue,
   locale,
 }: {
   e: JourneyEvent;
@@ -341,6 +348,7 @@ function EventRow({
   defaultOpen: boolean;
   onPay: (() => void) | undefined;
   paying: boolean;
+  pastDue: boolean;
   locale: Locale;
 }) {
   const c = useCopy(COPY);
@@ -353,6 +361,7 @@ function EventRow({
         defaultOpen={defaultOpen}
         onPay={onPay}
         paying={paying}
+        pastDue={pastDue}
       />
     );
   const card =
@@ -415,6 +424,7 @@ function MonthNode({
   defaultOpen,
   onPay,
   paying,
+  pastDue,
 }: {
   m: LedgerMonth;
   currency: string;
@@ -422,10 +432,13 @@ function MonthNode({
   defaultOpen: boolean;
   onPay: (() => void) | undefined;
   paying: boolean;
+  pastDue: boolean;
 }) {
   const c = useCopy(COPY);
   const locale = useLocale();
-  const [open, setOpen] = useState(defaultOpen);
+  // حال البطاقة تصل بعد الرسم الأوّل: الشهر المتعثّر يُفتح حين تصل، وما اختاره القارئ يبقى
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const open = chosen ?? defaultOpen;
   const line = packageLine(m);
   const next = PACKAGE_STEPS.find((s) => !stepReached(line, s));
   const status = m.payment_status;
@@ -445,7 +458,7 @@ function MonthNode({
     <li className="rounded-2xl bg-card shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setChosen(!open)}
         aria-expanded={open}
         className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-start"
       >
@@ -501,11 +514,15 @@ function MonthNode({
           {line.issue === "failed" && (
             <div className="mt-4 rounded-xl bg-destructive/8 p-3 text-sm leading-7">
               <p>{c.failedHint}</p>
-              {onPay && (
-                <Button className="mt-2 min-h-11" onClick={onPay} disabled={paying}>
-                  {paying && <Loader2 className="size-4 animate-spin" />}
-                  {c.payNow}
-                </Button>
+              {pastDue ? (
+                <UpdateCardButton sponsorshipId={sponsorshipId} className="mt-2" />
+              ) : (
+                onPay && (
+                  <Button className="mt-2 min-h-11" onClick={onPay} disabled={paying}>
+                    {paying && <Loader2 className="size-4 animate-spin" />}
+                    {c.payNow}
+                  </Button>
+                )
               )}
             </div>
           )}

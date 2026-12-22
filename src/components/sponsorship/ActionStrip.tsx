@@ -3,9 +3,11 @@ import type { ReactNode } from "react";
 import { CalendarClock, CreditCard, Loader2, TriangleAlert } from "lucide-react";
 
 import { Name } from "@/components/kit/Name";
+import { usePastDue } from "@/components/sponsorship/giving-state";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorship";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
+import { UpdateCardButton, usePastDueText } from "@/components/sponsorship/UpdateCardButton";
 import { Button } from "@/components/ui/button";
 import { useDemo } from "@/lib/demo-mode";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -19,7 +21,6 @@ const COPY = defineCopy("components/sponsorship/ActionStrip", {
   ar: {
     title: "يحتاج إجراءك",
     pending: (amount: string) => `تنتظر الدفع لتبدأ · ${amount}`,
-    failed: (month: string) => `تعذّر دفع ${month}`,
     disputed: (month: string) => `دفع ${month} قيد منازعة لدى مزوّد الدفع`,
     resumes: (date: string) => `موقوفة بطلبك، وتُستأنف في ${date}`,
     payNow: "ادفع الآن",
@@ -30,7 +31,6 @@ const COPY = defineCopy("components/sponsorship/ActionStrip", {
   en: {
     title: "Needs your action",
     pending: (amount: string) => `Waiting for payment to start · ${amount}`,
-    failed: (month: string) => `Payment for ${month} failed`,
     disputed: (month: string) => `Payment for ${month} is disputed with the payment provider`,
     resumes: (date: string) => `Paused at your request; resumes on ${date}`,
     payNow: "Pay now",
@@ -44,8 +44,8 @@ const COPY = defineCopy("components/sponsorship/ActionStrip", {
 const STRIP_LEDGERS = 6;
 
 /**
- * شريط ما يحتاج الكافل، سطرٌ لكلّ أمر: دفعٌ معلّق، أو شهرٌ تعذّر دفعه أو نوزع فيه، أو إيقافٌ
- * يُستأنف قريباً. يغيب كلّه إن لم يكن شيء: لا «كلّ شيء بخير» يزاحم الطفل.
+ * شريط ما يحتاج الكافل، سطرٌ لكلّ أمر: دفعٌ معلّق («ادفع الآن»)، أو شهرٌ لم يكتمل دفعه
+ * («حدّث بطاقتك»)، أو نوزع فيه، أو إيقافٌ يُستأنف قريباً. يغيب كلّه إن لم يكن شيء: لا «كلّ شيء بخير» يزاحم الطفل.
  * يقرأ السجلّات من الذاكرة التي ملأتها البطاقات، فلا يزيد طلباً.
  */
 export function ActionStrip({
@@ -76,7 +76,9 @@ export function ActionStrip({
     const d = results[i]?.data;
     if (d?.ok && d.ledger) ledgers[id] = d.ledger;
   });
-  const items = actionItems(list, ledgers);
+  const pastDue = usePastDue(list.some((s) => s.status === "active" || s.status === "paused"));
+  const pastDueText = usePastDueText();
+  const items = actionItems(list, ledgers, pastDue);
   if (items.length === 0) return null;
   const byId = new Map(list.map((s) => [s.id, s]));
   const page = (id: string) =>
@@ -91,10 +93,11 @@ export function ActionStrip({
   const line = (it: ActionItem, s: MySponsorship) => {
     if (it.kind === "pending") return c.pending(formatMoney(s.amount, s.currency, locale));
     if (it.kind === "resumes") return c.resumes(formatDate(it.on, locale));
-    return it.kind === "failed"
-      ? c.failed(monthLabel(it.month, locale))
-      : c.disputed(monthLabel(it.month, locale));
+    if (it.kind === "failed") return pastDueText("", it.month).text;
+    return c.disputed(monthLabel(it.month, locale));
   };
+  const heading = (it: ActionItem, name: string) =>
+    it.kind === "failed" ? pastDueText(name, it.month).title : name;
 
   return (
     <section
@@ -125,21 +128,24 @@ export function ActionStrip({
                 aria-hidden="true"
               />
               <p className="min-w-0 flex-1 basis-48 text-small">
-                <Name className="font-bold">{s.orphan?.display_name ?? c.deletedFile}</Name>
+                <Name className="font-bold">
+                  {heading(it, s.orphan?.display_name ?? c.deletedFile)}
+                </Name>
                 <span className="block text-muted-foreground">{line(it, s)}</span>
               </p>
-              {it.kind === "pending" || it.kind === "failed" ? (
+              {it.kind === "failed" && <UpdateCardButton sponsorshipId={s.id} />}
+              {it.kind === "pending" && (
                 <Button className="min-h-11" onClick={() => onPay(s.id)} disabled={paying === s.id}>
                   {paying === s.id && <Loader2 className="size-4 animate-spin" />}
-                  {it.kind === "pending" && payLabel ? payLabel : c.payNow}
+                  {payLabel ?? c.payNow}
                 </Button>
-              ) : null}
+              )}
               {it.kind === "pending" && <ManageSponsorshipLink s={s} />}
               {it.kind === "resumes" ? (
                 <Button asChild variant="outline" className="min-h-11">
                   <Link {...manage(s.id)}>{c.resumeNow}</Link>
                 </Button>
-              ) : it.kind !== "pending" ? (
+              ) : it.kind === "disputed" ? (
                 <Button asChild variant="outline" className="min-h-11">
                   <Link {...page(s.id)}>{c.open}</Link>
                 </Button>

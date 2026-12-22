@@ -571,6 +571,17 @@ export function registerSponsorCenterDemos() {
     ok: false as const,
     error: copyOf(COPY, uiLocale()).payDemo,
   }));
+  // لا شهر متعثّراً في التجربة ولا بطاقة: لا يُعرض «حدّث بطاقتك»، ولا يُسأل عنه الخادم.
+  registerDemo("gifts.state", async () => ({
+    ok: true as const,
+    sponsorships: trySponsorships(uiLocale())
+      .filter((s) => s.status === "active" || s.status === "paused")
+      .map((s) => ({ id: s.id, past_due_month: null })),
+  }));
+  registerDemo("billing.portal", async () => ({
+    ok: false as const,
+    reason: "no_card_page" as const,
+  }));
   // a fresh visitor opening a sponsorship or statement link directly sees the sample gift
   registerDemo("sponsor.manage.list", async () => {
     seedSampleGift();

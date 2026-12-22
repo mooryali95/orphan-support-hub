@@ -1,0 +1,43 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+
+import { getMyGivingState } from "@/lib/billing.functions";
+import { useDataFn, useDataKey } from "@/lib/data-port";
+
+/**
+ * حال عطاء صاحب الجلسة: الشهر المتعثّر لكلّ كفالة ما دام المزوّد يقول إنه لم يُدفع، لا كلّ
+ * شهرٍ فشل يوماً في السجلّ. تُقرأ من جديد كلّما عاد إلى الصفحة: من يحدّث بطاقته يعود بزرّ
+ * الرجوع، والصفحة تعود من ذاكرة المتصفّح كما تركها (`pageshow`).
+ */
+export function usePastDue(enabled = true): Readonly<Record<string, string>> {
+  const load = useDataFn("gifts.state", getMyGivingState);
+  const client = useQueryClient();
+  const { data, refetch } = useQuery({
+    queryKey: useDataKey(["giving-state"]),
+    queryFn: () => load(),
+    enabled,
+    // مع visibilitychange دائماً، ولو كانت القراءة قبل دقيقة
+    refetchOnWindowFocus: "always",
+  });
+  useEffect(() => {
+    if (!enabled) return;
+    const back = (e: PageTransitionEvent) => {
+      if (e.persisted) void refetch();
+    };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, [enabled, refetch]);
+
+  const due: Record<string, string> = {};
+  for (const s of data?.sponsorships ?? []) if (s.past_due_month) due[s.id] = s.past_due_month;
+
+  // دُفع ما كان متعثّراً: سجلّ الشهر في الذاكرة لم يعد صحيحاً.
+  const count = Object.keys(due).length;
+  const before = useRef(count);
+  useEffect(() => {
+    if (count < before.current)
+      void client.invalidateQueries({ predicate: (q) => q.queryKey.includes("ledger") });
+    before.current = count;
+  }, [count, client]);
+  return due;
+}

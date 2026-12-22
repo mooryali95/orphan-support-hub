@@ -178,7 +178,7 @@ describe("packageLine — خطّ الطرد", () => {
 describe("actionItems — شريط الإجراء", () => {
   const now = new Date("2026-03-01T00:00:00Z");
   it("is empty when nothing needs the sponsor", () => {
-    expect(actionItems([sp({ id: "a" })], {}, now)).toEqual([]);
+    expect(actionItems([sp({ id: "a" })], {}, {}, now)).toEqual([]);
   });
   it("lists pending payments, failed months and pauses that end soon; never ended ones", () => {
     const items = actionItems(
@@ -193,12 +193,32 @@ describe("actionItems — شريط الإجراء", () => {
         f: ledger("f", [month({ month: "2026-02", payment_status: "failed" })]),
         x: ledger("x", [month({ month: "2026-02", payment_status: "failed" })]),
       },
+      { f: "2026-02", x: "2026-02", z: null },
       now,
     );
     expect(items).toEqual([
       { kind: "pending", sponsorshipId: "p" },
       { kind: "failed", sponsorshipId: "f", month: "2026-02" },
       { kind: "resumes", sponsorshipId: "z", on: "2026-03-10T00:00:00Z" },
+    ]);
+  });
+  it("a failed month nobody owes any more asks for nothing; the one still owed asks once", () => {
+    const list = [sp({ id: "f" })];
+    const books = {
+      f: ledger("f", [
+        month({ month: "2026-02", payment_status: "failed" }),
+        month({ month: "2025-11", payment_status: "failed" }),
+      ]),
+    };
+    expect(actionItems(list, books, {}, now)).toEqual([]);
+    expect(actionItems(list, books, { f: "2026-02" }, now)).toEqual([
+      { kind: "failed", sponsorshipId: "f", month: "2026-02" },
+    ]);
+  });
+  it("a disputed month still comes from the ledger", () => {
+    const books = { f: ledger("f", [month({ month: "2026-01", payment_status: "disputed" })]) };
+    expect(actionItems([sp({ id: "f" })], books, {}, now)).toEqual([
+      { kind: "disputed", sponsorshipId: "f", month: "2026-01" },
     ]);
   });
 });

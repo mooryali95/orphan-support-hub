@@ -62,12 +62,14 @@ export type ActionItem =
 export const RESUME_SOON_DAYS = 14;
 
 /**
- * سطرٌ لكلّ ما ينتظر الكافل، ولا شيء إن لم ينتظر شيء. الشهر المتعثّر من آخر
- * سجلٍّ معروف، والمنتهية لا تطلب شيئاً.
+ * سطرٌ لكلّ ما ينتظر الكافل، ولا شيء إن لم ينتظر شيء. الشهر المتعثّر من `my_giving_state`
+ * (`pastDue`: الكفالة ← الشهر): شهرٌ فشل ثم مضى لا يُطلب من أحدٍ شيءٌ فيه، ولو بقي في السجلّ
+ * متعثّراً. والمنازعة من السجلّ، والمنتهية لا تطلب شيئاً.
  */
 export function actionItems(
   list: readonly MySponsorship[],
   ledgers: Readonly<Record<string, SponsorshipLedger | undefined>>,
+  pastDue: Readonly<Record<string, string | null | undefined>>,
   now: Date = new Date(),
 ): ActionItem[] {
   const out: ActionItem[] = [];
@@ -77,11 +79,11 @@ export function actionItems(
       continue;
     }
     if (s.status === "cancelled" || s.status === "completed") continue;
-    const l = ledgers[s.id];
-    for (const m of l?.months ?? []) {
-      if (m.upcoming) continue;
-      const issue = packageLine(m).issue;
-      if (issue) out.push({ kind: issue, sponsorshipId: s.id, month: m.month });
+    const owed = pastDue[s.id];
+    if (owed) out.push({ kind: "failed", sponsorshipId: s.id, month: owed });
+    for (const m of ledgers[s.id]?.months ?? []) {
+      if (!m.upcoming && packageLine(m).issue === "disputed")
+        out.push({ kind: "disputed", sponsorshipId: s.id, month: m.month });
     }
     if (s.status === "paused" && s.paused_until) {
       const days = (new Date(s.paused_until).getTime() - now.getTime()) / 86_400_000;
