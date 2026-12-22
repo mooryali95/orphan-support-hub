@@ -662,6 +662,11 @@ export function WorldMap({
       setListOpen(true);
     }
   }, [listFirstOnPhone, bare, selection.country]);
+  // a place chosen any way (the map, the search, the arrows) closes the list, so it never covers
+  // that place's card; the button still opens it over the card when the visitor asks
+  useEffect(() => {
+    if (selection.country) setListOpen(false);
+  }, [selection.country, selection.region]);
   // «اكتشف»: جولةٌ تطير بين الدول وحدها حتى يلمس الزائر شيئاً.
   const [touring, setTouring] = useState(false);
   const touringNow = useRef(touring);
@@ -1681,8 +1686,9 @@ export function WorldMap({
             ref={topBar}
             className={cn(
               "map-top pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 p-3 md:gap-3 md:p-6",
-              // the floating switch owns the top centre on phones: the map's own row starts under it
-              topControl && "max-sm:pt-16",
+              // the floating switch owns the top centre on phones and tablets: the map's own row
+              // starts under it, so a long place name never meets it («!» wins over `md:p-6`)
+              topControl && "max-lg:pt-18!",
             )}
           >
             <nav aria-label={c$.breadcrumb} className="pointer-events-auto">
@@ -2208,7 +2214,7 @@ export function WorldMap({
               aria-label={c$.listLabel}
               className={cn(
                 "map-rise absolute inset-y-3 end-3 z-30 w-[min(22rem,calc(100%-1.5rem))] overflow-y-auto rounded-3xl bg-card/95 p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_12px_32px_-8px_rgb(0_0_0/0.18)] backdrop-blur",
-                topControl && "max-sm:top-16",
+                topControl && "max-lg:top-18",
               )}
             >
               <div className="flex items-center justify-between">

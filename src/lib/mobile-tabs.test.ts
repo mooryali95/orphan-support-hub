@@ -50,6 +50,9 @@ describe("mobile tab bar", () => {
     expect(activeTab(tabs, "/hall")).toBeNull();
     expect(showsTabBar("/try/admin")).toBe(false);
     expect(showsTabBar("/auth")).toBe(false);
+    // the hall covers the whole screen: a bar behind it would only be reached by Tab, unseen
+    expect(showsTabBar("/hall")).toBe(false);
+    expect(showsTabBar("/halls")).toBe(true);
     expect(showsTabBar("/tryouts")).toBe(true);
     expect(showsTabBar("/orphans")).toBe(true);
   });
