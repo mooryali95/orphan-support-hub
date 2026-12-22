@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 
 import { brandFor } from "@/config/brand";
 import { countryName } from "@/lib/countries";
@@ -172,13 +172,15 @@ export function PayRoutePanel({
   const manual = loaded && all.some((o) => o.provider === "manual");
   const currencies = useMemo(() => data?.currencies ?? [], [data?.currencies]);
   const suggested = data?.suggestedCurrency ?? null;
-  useEffect(() => {
+  // ما تبني عليه الصفحة فعلها يُبلَّغ قبل الرسم: وإلا لبث زرّ الدفع لحظةً بالمبلغ الجديد وطريقة
+  // المبلغ السابق. والثلاثة معاً، فلا تُرى حالٌ بلا عملاتها.
+  useLayoutEffect(() => {
     if (data) onCurrencies?.(currencies, suggested);
   }, [data, currencies, suggested, onCurrencies]);
   const otherCurrencies = currencies.filter((c) => c !== currency);
 
   const country = data?.country ?? null;
-  useEffect(
+  useLayoutEffect(
     () => onState?.({ loaded, online, manual, failed, country, currency, retry }),
     [loaded, online, manual, failed, country, currency, retry, onState],
   );
@@ -198,7 +200,7 @@ export function PayRoutePanel({
   const sqId = shownQuote?.rateId ?? null;
   const sqAmount = shownQuote?.amount ?? null;
   const sqCurrency = shownQuote?.currency ?? null;
-  useEffect(
+  useLayoutEffect(
     () =>
       onMethod(
         selProvider && selMethod

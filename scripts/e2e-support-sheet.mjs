@@ -305,14 +305,17 @@ async function run(browser, { lang, width, height, still: calm, more }) {
     await page.mouse.up();
     await unchanged("a mouse drag over the name");
 
-    // an amount the form does not take: its error is seen, and the act waits for the field
-    await page.locator(AMOUNT).fill("5000000");
-    const error = page.locator(`${CARD} fieldset [role=alert]`);
-    await error.waitFor({ state: "visible" });
-    if (!(await seen(error))) fail("the amount's error is covered");
-    if (await page.locator(ACT).isEnabled()) fail("the act runs for another amount than the field");
-    await page.locator(AMOUNT).fill("175");
-    if (!(await page.locator(ACT).isEnabled())) fail("the act still waits after the correction");
+    // an amount the form does not take, where the card is shortest: its error is seen, and the act
+    // waits for the field
+    if (phone || height < 800) {
+      await page.locator(AMOUNT).fill("5000000");
+      const error = page.locator(`${CARD} fieldset [role=alert]`);
+      await error.waitFor({ state: "visible" });
+      if (!(await seen(error))) fail("the amount's error is covered");
+      if (await page.locator(ACT).isEnabled()) fail("the act runs for another amount than typed");
+      await page.locator(AMOUNT).fill("175");
+      if (!(await page.locator(ACT).isEnabled())) fail("the act still waits once corrected");
+    }
 
     // 4 · the browser's own bar showing or hiding resizes the map: the form stays as typed
     if (phone) {
@@ -503,9 +506,19 @@ async function real(browser) {
     const [was, amounts] = [await height(), page.locator(`${CARD} button[aria-pressed]`)];
     let answer;
     held = new Promise((ok) => (answer = ok));
-    await amounts.filter({ hasText: "100" }).click();
-    await page.locator(`${CARD} [data-pay-route][aria-busy=true]`).waitFor({ state: "attached" });
-    if (await act.isEnabled()) fail("the act does not wait for the new amount's methods");
+    // read before the browser runs any other task: the act never shows the new amount enabled
+    // with the last amount's method, not even for a moment
+    const now = await amounts.filter({ hasText: "100" }).evaluate(async (chip) => {
+      const card = chip.closest("aside.map-card");
+      chip.click();
+      for (let i = 0; i < 20; i++) await null;
+      return {
+        reading: card.querySelector("[data-pay-route]").getAttribute("aria-busy"),
+        act: card.querySelector("[data-guest-pay]").disabled,
+      };
+    });
+    if (now.reading !== "true" || !now.act)
+      fail(`the act does not wait for the new amount's methods: ${JSON.stringify(now)}`);
     if ((await height()) !== was) fail(`reading moved the form: ${was} → ${await height()}px`);
     answer();
     await pay.waitFor({ state: "attached" });
