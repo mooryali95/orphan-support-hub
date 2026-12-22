@@ -126,13 +126,16 @@ async function run(browser, base, names, { lang, vp }) {
           !el.contains(root) &&
           !root.contains(el),
       );
-      for (const el of bars) el.style.visibility = "hidden";
+      // للشريط انتقالٌ على كلّ خصائصه: يُنزع، وإلا بقي ظاهراً لإطارٍ يقرأ فيه axe الصفحة.
+      for (const el of bars) el.style.cssText += ";transition:none;visibility:hidden";
+      const seen = bars.filter((el) => getComputedStyle(el).visibility !== "hidden").length;
+      if (seen) return [`the site bars are still over the screen (${seen})`];
       const res = await window.axe.run(root, {
         resultTypes: ["violations"],
         runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
         preload: false,
       });
-      for (const el of bars) el.style.visibility = "";
+      for (const el of bars) el.style.transition = el.style.visibility = "";
       return res.violations
         .filter((x) => x.impact === "serious" || x.impact === "critical")
         .map((x) =>
