@@ -5,6 +5,9 @@
 // الزائر. وسبب الرفض يُرى فوق الفعل من أوّل النموذج، والمستوى العامّ لا يُنسب إلى دولة، وعلى تكبير
 // 400٪ يبقى الحقل المركَّز ظاهراً كلّه، والبطاقة المطويّة لا يغطّي فعلها اسم المكان مهما طال.
 // ومبلغٌ لا يُقبل يُرى خطؤه والفعل ينتظر.
+// وعلى اللوح بالإنجليزية: مبدّل القاعة لا يغطّي مسار الخريطة، والرفض بلغة الزائر، ومكاتب تعذّرت
+// قراءتها لا يُقال إنّها معدومة، وتركيز لوحة المفاتيح يبقى في البطاقة بعد كلّ فعل.
+// ورأس الموقع والتجربة لا يفيض ولا يُبتر في أيّ عرض، باللغتين، لزائرٍ ومسجَّل.
 // وصفحة /support الحقيقية بدوالّ خادمٍ مقلَّدة في المتصفّح (بلا قاعدة ولا دفع): زائرٌ بلا طريق
 // دفع، وEscape في نافذة الدخول، ودولةٌ لم يُفتح تحصيلها، ونوعٌ مجهول في الرابط، وثبات لوحة الدفع.
 //
@@ -13,7 +16,9 @@
 //
 // ملفّ تجربة: مدرجٌ في trial.manifest.json ويُحذف مع التجربة.
 import { baseUrl } from "./build-output.mjs";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { sessionStorageKey } from "./role-accounts.mjs";
 import { settle, startWatchdog, withTimeouts } from "./e2e-guard.mjs";
 
 startWatchdog("e2e-support-sheet", 4);
@@ -561,11 +566,209 @@ async function longName(browser) {
   if (failures.length === before) console.log(`✓ ${where}`);
 }
 
+/**
+ * a tablet in English: the switch to the hall has a row of its own over the longest name, a refusal
+ * is said in the visitor's language, offices that could not be read are not «none», and the keyboard
+ * never falls out of the form after an act.
+ */
+async function english(browser) {
+  const where = "en 768x1024 /support";
+  const fail = failer(where);
+  const before = failures.length;
+  const { ctx, page } = await open(browser, { lang: "en", width: 768, height: 1024, calm: true });
+  let pays = 0;
+  let answerPay;
+  const refusal = {
+    ok: false,
+    unavailable: true,
+    code: "collection_held",
+    error: "التحصيل متوقّف مؤقتاً.",
+  };
+  await page.route("**/_serverFn/**", async (r) => {
+    const url = decodeURIComponent(r.request().url());
+    const json = (result) => r.fulfill({ json: { result, context: {} } });
+    if (r.request().method() === "POST") {
+      pays++;
+      await new Promise((ok) => (answerPay = ok));
+      return json(refusal);
+    }
+    if (url.includes('"recurring"'))
+      return json({
+        ...NO_ROUTES,
+        featured: [CARD_ROUTE],
+        others: [],
+        currencies: ["USD"],
+        suggestedCurrency: null,
+      });
+    if (!url.includes("payload=")) return json({ ok: true, available: true, ...answers });
+    // the offices of the country: the read fails
+    if (/"PK"/.test(url)) return r.abort();
+    return r.continue();
+  });
+  const inCard = () =>
+    page.evaluate((sel) => !!document.activeElement?.closest(sel), CARD).catch(() => false);
+  try {
+    await page.goto(`${BASE}/support?c=CF`, { waitUntil: "load" });
+    await page.locator(".map-top").waitFor({ state: "visible" });
+    await still(page);
+    const covered = await page.locator(".map-top").evaluate((top) => {
+      const box = (el) => el.getBoundingClientRect();
+      const bar = [...top.querySelectorAll("nav, button")].map(box);
+      const link = document.querySelector("[data-view-switch]");
+      const sw = link && box(link);
+      return !sw || bar.some((b) => b.top < sw.bottom && b.bottom > sw.top);
+    });
+    if (covered) fail("the switch to the hall covers the map's path or its search");
+
+    await page.goto(`${BASE}/support?c=PK`, { waitUntil: "load" });
+    const pay = page.locator(`${CARD} [data-guest-pay]:not([disabled])`);
+    await pay.waitFor({ state: "attached" });
+    await still(page);
+
+    // offices that could not be read: said so, with a way to read them again
+    await page.locator(`${CARD} [data-level="office"]`).click();
+    const again = page.locator(`${CARD} [data-offices-retry]`);
+    await again.waitFor({ state: "visible" });
+    const said = await page.locator(`${CARD} [data-sheet-body]`).innerText();
+    if (/no active office/i.test(said)) fail("offices that failed to load are said to be none");
+    await page.locator(`${CARD} [data-level="country"]`).click();
+
+    // the act keeps the focus while it runs, and a second press starts nothing
+    await pay.focus();
+    await page.keyboard.press("Enter");
+    await page.locator(`${CARD} [data-guest-pay][aria-disabled=true]`).waitFor();
+    await page.keyboard.press("Enter");
+    if (
+      !(await page
+        .locator(`${CARD} [data-guest-pay]`)
+        .evaluate((el) => el === document.activeElement))
+    )
+      fail(`while it runs the focus is on ${await focused(page)}`);
+    answerPay();
+    const alert = page.locator(`${CARD} [role=alert]`).first();
+    await alert.waitFor({ state: "visible" });
+    if (pays !== 1) fail(`two presses started ${pays} payments`);
+    const text = await alert.innerText();
+    if (/[\u0600-\u06ff]/.test(text) || !/\w{4}/.test(text)) fail(`the refusal says «${text}»`);
+    if (!(await inCard())) fail(`after the refusal the focus is on ${await focused(page)}`);
+
+    // «support again» in the trial returns to the form with the focus in it
+    await openCard(page, "PK", NAMES.en.PK);
+    await page.locator(ACT).focus();
+    await page.keyboard.press("Enter");
+    const more = page.locator(`${CARD} [data-again]`);
+    await more.waitFor({ state: "visible" });
+    await more.focus();
+    await page.keyboard.press("Enter");
+    await page.locator(ACT).waitFor({ state: "attached" });
+    if (!(await inCard())) fail(`after «support again» the focus is on ${await focused(page)}`);
+  } catch (e) {
+    fail(String(e).split("\n")[0]);
+  }
+  await ctx.close();
+  if (failures.length === before) console.log(`✓ ${where}, a guest`);
+}
+
+/** a visitor with a session of this build's own project; its server is answered here, never asked */
+async function signIn(ctx) {
+  const url =
+    process.env.VITE_SUPABASE_URL ??
+    readFileSync(".env", "utf8").match(/^VITE_SUPABASE_URL=["']?([^\s"']+)/m)[1];
+  const user = {
+    id: "11111111-1111-4111-8111-111111111111",
+    aud: "authenticated",
+    role: "authenticated",
+    email: "visitor@example.org",
+    app_metadata: {},
+    user_metadata: {},
+  };
+  const exp = Math.floor(Date.now() / 1000) + 36_000;
+  const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const token = `${part({ alg: "HS256", typ: "JWT" })}.${part({ sub: user.id, exp })}.e2e`;
+  await ctx.addInitScript(
+    ([k, v]) => localStorage.setItem(k, v),
+    [
+      sessionStorageKey(url),
+      JSON.stringify({
+        access_token: token,
+        refresh_token: "e2e",
+        token_type: "bearer",
+        expires_in: 36_000,
+        expires_at: exp,
+        user,
+      }),
+    ],
+  );
+  await ctx.route("**/auth/v1/user*", (r) => r.fulfill({ json: user }));
+  await ctx.route("**/rest/v1/user_roles*", (r) => r.fulfill({ json: [] }));
+}
+
+/** the header fits every width: nothing scrolls sideways, is cut or stands over its neighbour */
+async function header(browser, lang, signedIn) {
+  const where = `${lang} header, signed ${signedIn ? "in" : "out"}`;
+  const fail = failer(where);
+  const before = failures.length;
+  const { ctx, page } = await open(browser, { lang, width: 1280, height: 900, calm: true });
+  try {
+    if (signedIn) await signIn(ctx);
+    for (const path of ["/legal/faq", "/try"]) {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(`${BASE}${path}`, { waitUntil: "load" });
+      await settle(page);
+      if (signedIn)
+        await page
+          .locator(
+            path === "/try"
+              ? '[data-header-bar] [data-try-real="continue"]'
+              : '[data-header-bar] [aria-controls="notification-panel"]',
+          )
+          .first()
+          .waitFor({ state: "attached" });
+      for (const width of [320, 360, 390, 683, 768, 820, 1024, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.waitForTimeout(120);
+        const bad = await page.evaluate(() => {
+          const page = document.documentElement;
+          const bar = document.querySelector("[data-header-bar]");
+          const out = [];
+          if (page.scrollWidth > page.clientWidth)
+            out.push(`page +${page.scrollWidth - page.clientWidth}`);
+          for (const row of [bar, bar.querySelector("[data-trial-compact]")])
+            if (row && row.scrollWidth > row.clientWidth)
+              out.push(`row +${row.scrollWidth - row.clientWidth}`);
+          const seen = [...bar.querySelectorAll("a, button")]
+            .map((el) => [
+              el.getAttribute("aria-label") ?? el.textContent.trim(),
+              el.getBoundingClientRect(),
+            ])
+            .filter(([, b]) => b.width > 0);
+          // the bar's own side padding (px-4) stays clear, so the ends line up with the page
+          const box = bar.getBoundingClientRect();
+          seen.forEach(([name, b], i) => {
+            if (b.left < box.left + 15 || b.right > box.right - 15)
+              out.push(`${name} past the edge`);
+            if (b.width < 43.5 || b.height < 43.5) out.push(`${name} is ${b.width}x${b.height}`);
+            for (const [other, o] of seen.slice(i + 1))
+              if (b.left < o.right - 1 && o.left < b.right - 1) out.push(`${name} over ${other}`);
+          });
+          return out;
+        });
+        if (bad.length) fail(`${path} at ${width}: ${bad.join(", ")}`);
+      }
+    }
+  } catch (e) {
+    fail(String(e).split("\n")[0]);
+  }
+  await ctx.close();
+  if (failures.length === before) console.log(`✓ ${where}`);
+}
+
 const browser = await chromium.launch();
 // two at a time: most of a run is the camera's own flight, and every wait is for a condition
 const queue = [
   ...RUNS.map((r) => () => run(browser, r)),
-  ...[real, zoomed, longName].map((f) => () => f(browser)),
+  ...[real, english, zoomed, longName].map((f) => () => f(browser)),
+  ...["ar", "en"].flatMap((lang) => [false, true].map((on) => () => header(browser, lang, on))),
 ];
 const lane = async () => {
   for (let job = queue.shift(); job; job = queue.shift()) await job();
