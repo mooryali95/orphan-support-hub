@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { brandFor } from "@/config/brand";
 import { countryName } from "@/lib/countries";
@@ -28,6 +28,8 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
     chargeOnly: (charge: string, c: string) =>
       `يُخصم ${charge} بعملة ${c}. لا نعرض مقابله بعملة بلدك لأن سعر الصرف غير محدَّث، وقد يضيف بنكك رسوم تحويل.`,
     none: "لا طريقة دفعٍ إلكتروني متاحة لهذا المبلغ والعملة الآن.",
+    failed: "تعذّر تحميل طرق الدفع.",
+    retry: "أعد المحاولة",
     methods: "طريقة الدفع",
     alsoIn: "طرقٌ أخرى تحصّل بعملةٍ غير عملة تعهّدك. اختر عملتها لتراها:",
     switchTo: (c: string) => `الدفع بـ${c}`,
@@ -46,6 +48,8 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
     chargeOnly: (charge: string, c: string) =>
       `You are charged ${charge} in ${c}. We do not show it in your currency because the exchange rate is not current. Your bank may add transfer fees.`,
     none: "No online payment method is available for this amount and currency right now.",
+    failed: "Payment methods could not be loaded.",
+    retry: "Try again",
     methods: "Payment method",
     alsoIn: "Other methods charge in a different currency. Pick that currency to see them:",
     switchTo: (c: string) => `Pay in ${c}`,
@@ -81,22 +85,28 @@ export function PayRoutePanel({
   audience = "guest",
   ownerLine = true,
   charging = true,
+  explained = false,
 }: {
   /** «تذهب كفالتك إلى الندوة…»: التجربة لا تحصّل شيئاً فتمرّر false */
   ownerLine?: boolean;
   /** الورقة في مسار التعهّد: لا يُخصم شيء، فلا يُقال «يُحصَّل». */
   charging?: boolean;
+  /** الورقة تقول فوق فعلها لِمَ لا طريقة هنا، فلا تكرّره اللوحة. */
+  explained?: boolean;
   /**
    * حال اللوحة بعد التحميل: هل فيها إلكتروني أو يدوي. الصفحة تنتظرها قبل تفعيل الدفع.
-   * `failed`: تعذّرت القراءة نفسها بعد إعادة المحاولة، فلا تنتظر الصفحة ما لن يصل.
-   * `country`: الدولة المعروضة في «أدفع من»، ولو لم تكن لها طريقة.
+   * `failed`: تعذّرت القراءة نفسها بعد إعادة المحاولة، فلا تنتظر الصفحة ما لن يصل؛ و`retry`
+   * تعيدها. `country`: الدولة المعروضة في «أدفع من»، ولو لم تكن لها طريقة. `currency`: العملة
+   * التي سُئل عنها.
    */
   onState?: (state: {
     loaded: boolean;
     online: boolean;
     manual: boolean;
-    failed?: boolean;
-    country?: string | null;
+    failed: boolean;
+    country: string | null;
+    currency: string;
+    retry: () => void;
   }) => void;
   /** صاحب الحساب يرى التحويل اليدوي إن نُشر لدولته؛ الضيف لا يراه. */
   audience?: "guest" | "account";
@@ -123,7 +133,12 @@ export function PayRoutePanel({
   useEffect(() => setStored(readStoredPayerCountry()), []);
 
   const key = useDataKey(["pay-options", audience, explicit, stored, amount, currency, recurring]);
-  const { data, isError: failed } = useQuery({
+  const {
+    data,
+    isError: failed,
+    isPlaceholderData: rereading,
+    refetch,
+  } = useQuery({
     queryKey: key,
     queryFn: () =>
       fetchOptions({
@@ -131,7 +146,13 @@ export function PayRoutePanel({
       }),
     staleTime: 60_000,
     enabled: amount > 0,
+    // محاولةٌ ثانية ثم يُقال إنّها تعذّرت: الفعل ينتظر، فلا يطول انتظاره بلا سبب
+    retry: 1,
+    // طرق المبلغ السابق تبقى مكانها ريثما تُقرأ طرق الجديد، ولا يُختار منها شيءٌ له
+    placeholderData: keepPreviousData,
   });
+  const loaded = Boolean(data) && !rereading;
+  const retry = useCallback(() => void refetch(), [refetch]);
 
   const all: CheckoutOption[] = useMemo(
     () => [...(data?.featured ?? []), ...(data?.others ?? [])],
@@ -140,16 +161,15 @@ export function PayRoutePanel({
   const [chosen, setChosen] = useState<string | null>(null);
   const selected = all.find((o) => `${o.provider}:${o.method}` === chosen) ?? all[0] ?? null;
   const payerCountry = explicit ?? stored;
-  const selProvider = selected?.provider ?? null;
-  const selMethod = selected?.method ?? null;
+  const selProvider = loaded ? (selected?.provider ?? null) : null;
+  const selMethod = loaded ? (selected?.method ?? null) : null;
   const { data: currencyTable } = useQuery({
     queryKey: ["local-currency-table"],
     queryFn: loadLocalCurrency,
     staleTime: Infinity,
   });
-  const online = all.some((o) => o.provider !== "manual");
-  const manual = all.some((o) => o.provider === "manual");
-  const loaded = Boolean(data);
+  const online = loaded && all.some((o) => o.provider !== "manual");
+  const manual = loaded && all.some((o) => o.provider === "manual");
   const currencies = useMemo(() => data?.currencies ?? [], [data?.currencies]);
   const suggested = data?.suggestedCurrency ?? null;
   useEffect(() => {
@@ -159,9 +179,11 @@ export function PayRoutePanel({
 
   const country = data?.country ?? null;
   useEffect(
-    () => onState?.({ loaded, online, manual, failed, country }),
-    [loaded, online, manual, failed, country, onState],
+    () => onState?.({ loaded, online, manual, failed, country, currency, retry }),
+    [loaded, online, manual, failed, country, currency, retry, onState],
   );
+  // الاسم يتبع اختيار الكافل فوراً، ولو كانت طرق دولته لا تزال تُقرأ
+  const named = loaded ? country : (payerCountry ?? country);
   const local = currencyTable?.localCurrencyOf(country) ?? null;
   const fetchQuote = useDataFn("payments.fx", getFxQuote);
   const needsQuote = Boolean(local && local !== currency);
@@ -213,7 +235,7 @@ export function PayRoutePanel({
   );
 
   return (
-    <div className="space-y-2" data-pay-route>
+    <div className="space-y-2" data-pay-route aria-busy={rereading}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-muted-foreground">{t.payFrom}:</span>
         {editing ? (
@@ -243,8 +265,8 @@ export function PayRoutePanel({
           </select>
         ) : (
           <>
-            <span className="font-bold">{country ? countryName(country, locale) : t.anywhere}</span>
-            {country && (data?.source === "edge" || data?.source === "account") && (
+            <span className="font-bold">{named ? countryName(named, locale) : t.anywhere}</span>
+            {country === named && (data?.source === "edge" || data?.source === "account") && (
               <span className="text-muted-foreground text-xs" data-payer-source={data.source}>
                 ({data.source === "edge" ? t.fromEdge : t.fromAccount})
               </span>
@@ -259,7 +281,21 @@ export function PayRoutePanel({
           </>
         )}
       </div>
-      {data && all.length === 0 && <p className="text-muted-foreground text-xs">{t.none}</p>}
+      {!explained && failed && !data && (
+        <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
+          <span role="status">{t.failed}</span>
+          <button
+            type="button"
+            className="text-primary inline-flex min-h-11 items-center font-bold underline-offset-4 hover:underline"
+            onClick={retry}
+          >
+            {t.retry}
+          </button>
+        </p>
+      )}
+      {!explained && data && all.length === 0 && (
+        <p className="text-muted-foreground text-xs">{t.none}</p>
+      )}
       {data && data.featured.length > 0 && (
         <fieldset className="space-y-2">
           <legend className="text-muted-foreground mb-1 text-xs">{t.best}</legend>
@@ -289,7 +325,7 @@ export function PayRoutePanel({
           </div>
         </div>
       )}
-      {charging && amount > 0 && (
+      {charging && selected && amount > 0 && (
         <p className="text-muted-foreground text-xs leading-5" data-fx-line={shown.kind}>
           {shown.kind === "approx"
             ? t.approx(
