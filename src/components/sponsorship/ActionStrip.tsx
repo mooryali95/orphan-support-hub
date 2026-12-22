@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { CalendarClock, CreditCard, Loader2, TriangleAlert } from "lucide-react";
 
 import { Name } from "@/components/kit/Name";
@@ -7,7 +7,6 @@ import { usePastDue, usePastDueText } from "@/components/sponsorship/giving-stat
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorship";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
-import { UpdateCardButton } from "@/components/sponsorship/UpdateCardButton";
 import { Button } from "@/components/ui/button";
 import { useDemo } from "@/lib/demo-mode";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -16,6 +15,13 @@ import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { actionItems, newestFirst, type ActionItem } from "@/lib/sponsor-center";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
 import { trialRoute } from "@/lib/trial-gate";
+
+/** لمن تعثّر شهره وحده: لا يُحمَّل مع «أثري» لغيره */
+const UpdateCardButton = lazy(() =>
+  import("@/components/sponsorship/UpdateCardButton").then((m) => ({
+    default: m.UpdateCardButton,
+  })),
+);
 
 const COPY = defineCopy("components/sponsorship/ActionStrip", {
   ar: {
@@ -133,7 +139,11 @@ export function ActionStrip({
                 </Name>
                 <span className="block text-muted-foreground">{line(it, s)}</span>
               </p>
-              {it.kind === "failed" && <UpdateCardButton sponsorshipId={s.id} />}
+              {it.kind === "failed" && (
+                <Suspense fallback={<span className="h-11" />}>
+                  <UpdateCardButton sponsorshipId={s.id} />
+                </Suspense>
+              )}
               {it.kind === "pending" && (
                 <Button className="min-h-11" onClick={() => onPay(s.id)} disabled={paying === s.id}>
                   {paying === s.id && <Loader2 className="size-4 animate-spin" />}

@@ -3,7 +3,7 @@
  * الرحلة. الزرّ «حدّث بطاقتك» لما زال متعثّراً لدى المزوّد وحده، و«ادفع الآن» لكفالةٍ لم تبدأ.
  */
 import { createElement, type ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
@@ -85,10 +85,13 @@ function client(status: Status, pastDue: string | null) {
   return qc;
 }
 
-const html = (qc: QueryClient, node: ReactNode) =>
-  renderToStaticMarkup(createElement(QueryClientProvider, { client: qc }, node))
-    .replace(/<[^>]+>/g, " ")
+/** النصّ بعد أن تصل الأجزاء المؤجّلة (زرّ البطاقة لا يُحمَّل إلا لمن تعثّر شهره) */
+async function html(qc: QueryClient, node: ReactNode) {
+  const { prelude } = await prerender(createElement(QueryClientProvider, { client: qc }, node));
+  return (await new Response(prelude).text())
+    .replace(/<script[\s\S]*?<\/script>|<[^>]+>/g, " ")
     .replace(/[⁦-⁩]/g, "");
+}
 const page = (status: Status, pastDue: string | null) =>
   html(client(status, pastDue), createElement(SponsorshipChildPage, { sponsorshipId: ID }));
 const strip = (status: Status, pastDue: string | null) =>
@@ -116,16 +119,16 @@ const TITLE = "لم يكتمل دفع كفالة سلمى عن ديسمبر 2026
 const CARD = "حدّث بطاقتك في صفحة الدفع الآمنة، وتعود كفالتك كما كانت.";
 
 describe("the month still owed", () => {
-  it("«أثري» names the month and offers the card page, never «pay now»", () => {
-    const text = strip("active", "2026-12");
+  it("«أثري» names the month and offers the card page, never «pay now»", async () => {
+    const text = await strip("active", "2026-12");
     expect(text).toContain(TITLE);
     expect(text).toContain(CARD);
     expect(count(text.replace(CARD, ""), "حدّث بطاقتك")).toBe(1);
     expect(text).not.toContain("ادفع الآن");
   });
 
-  it("the sponsorship page says it above the child, and again on that month alone", () => {
-    const text = page("active", "2026-12");
+  it("the sponsorship page says it above the child, and again on that month alone", async () => {
+    const text = await page("active", "2026-12");
     expect(text.indexOf(TITLE)).toBeGreaterThanOrEqual(0);
     expect(text.indexOf(TITLE)).toBeLessThan(text.indexOf("لم تُعرض الصورة"));
     expect(count(text.replace(CARD, ""), "حدّث بطاقتك")).toBe(2);
@@ -134,19 +137,19 @@ describe("the month still owed", () => {
 });
 
 describe("a failed month nobody owes", () => {
-  it("«أثري» asks for nothing", () => {
-    expect(strip("active", null).trim()).toBe("");
+  it("«أثري» asks for nothing", async () => {
+    expect((await strip("active", null)).trim()).toBe("");
   });
-  it("the page keeps the month in the record with no button", () => {
-    const text = page("active", null);
+  it("the page keeps the month in the record with no button", async () => {
+    const text = await page("active", null);
     expect(text).toContain("لم يكتمل دفع هذا الشهر، ولم يُخصم منك شيء عنه.");
     expect(text).not.toMatch(/حدّث بطاقتك|ادفع الآن/);
   });
 });
 
-it("a sponsorship that never started still offers to pay", () => {
-  expect(strip("pending_payment", null)).toContain("ادفع الآن");
-  const text = page("pending_payment", null);
+it("a sponsorship that never started still offers to pay", async () => {
+  expect(await strip("pending_payment", null)).toContain("ادفع الآن");
+  const text = await page("pending_payment", null);
   expect(text).toContain("ادفع الآن");
   expect(text).not.toContain("حدّث بطاقتك");
 });
