@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BRAND } from "@/config/brand";
+import { mfaGateState, type MfaGateState } from "@/lib/admin-mfa";
 
 /**
  * بوابة المصادقة الثنائية للإدارة.
@@ -14,12 +15,7 @@ import { BRAND } from "@/config/brand";
  * هذه البوابة تجربة استخدام؛ الحارس الحقيقي في القاعدة: `is_admin()` يرفض
  * جلسة aal1 لأي مدير فعّل عاملاً موثّقاً (هجرة admin_mfa).
  */
-type State =
-  | { kind: "loading" }
-  | { kind: "ok" }
-  | { kind: "enroll"; factorId: string; qr: string; secret: string }
-  | { kind: "verify"; factorId: string }
-  | { kind: "error"; message: string };
+type State = { kind: "loading" } | MfaGateState;
 
 export function AdminMfaGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -28,33 +24,7 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
   const [err, setErr] = useState<string | null>(null);
 
   const check = useCallback(async () => {
-    const { data: aal, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (error) return setState({ kind: "error", message: error.message });
-    if (aal.currentLevel === "aal2") return setState({ kind: "ok" });
-
-    const { data: factors } = await supabase.auth.mfa.listFactors();
-    const verified = factors?.totp.find(
-      (f: { id: string; status: string }) => f.status === "verified",
-    );
-    if (verified) return setState({ kind: "verify", factorId: verified.id });
-
-    // عوامل معلّقة من محاولة سابقة لم تكتمل: تُزال كي لا يتعطّل التسجيل.
-    for (const f of factors?.all ?? []) {
-      if (f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
-    }
-    const { data: enrolled, error: enrollErr } = await supabase.auth.mfa.enroll({
-      factorType: "totp",
-      friendlyName: `${BRAND.name} — الإدارة`,
-    });
-    if (enrollErr || !enrolled) {
-      return setState({ kind: "error", message: enrollErr?.message ?? "تعذّر بدء التفعيل" });
-    }
-    setState({
-      kind: "enroll",
-      factorId: enrolled.id,
-      qr: enrolled.totp.qr_code,
-      secret: enrolled.totp.secret,
-    });
+    setState(await mfaGateState(supabase.auth.mfa, `${BRAND.name} — الإدارة`));
   }, []);
 
   useEffect(() => {
