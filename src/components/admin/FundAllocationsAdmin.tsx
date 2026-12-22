@@ -51,6 +51,7 @@ const COPY = defineCopy("components/admin/FundAllocationsAdmin", {
       mfa_required: "يلزم التحقّق بعاملين لهذا الإجراء.",
       same_person: "لا تعتمد ما سجّلته بنفسك.",
       over_allocated: "المبلغ يتجاوز المتاح من المصدر.",
+      source_in_transfer: "هذه الدفعة في تحويلٍ إلى جهة الرعاية، فلا تُخصَّص هنا.",
       source_not_live: "المصدر لم يُدفع أو أُلغي أو رُدّ.",
       source_moved: "انتقل مصدر هذه المسوّدة إلى سجلّ دفعه. أبطلها ثم سجّلها من ذلك المصدر.",
       currency_mismatch: "العملة غير عملة المصدر.",
@@ -92,6 +93,8 @@ const COPY = defineCopy("components/admin/FundAllocationsAdmin", {
       mfa_required: "This action needs two-factor verification.",
       same_person: "You can't approve what you recorded yourself.",
       over_allocated: "The amount exceeds what is left of the source.",
+      source_in_transfer:
+        "This payment is in a transfer to the care organisation, so it can't be allocated here.",
       source_not_live: "The source is unpaid, cancelled or refunded.",
       source_moved:
         "This draft's source is now its payment record. Void it, then record it from that source.",
