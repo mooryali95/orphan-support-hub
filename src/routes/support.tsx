@@ -45,6 +45,7 @@ import {
 } from "@/lib/support.functions";
 import { pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
+import { refusalText } from "@/lib/refusal-text";
 import { OfferingNote } from "@/components/kit/OfferingNote";
 import { WorldMap, type MapSelection } from "@/components/map/WorldMap";
 import { geoQuery } from "@/lib/geo";
@@ -487,7 +488,7 @@ function RealSupportPage() {
               id: res.id ?? undefined,
               at: new Date(),
             }
-          : { ok: false, text: res.error ?? t.failed },
+          : { ok: false, text: (await refusalText(res, locale)) ?? t.failed },
       );
     } catch {
       setResult({ ok: false, text: t.failed });

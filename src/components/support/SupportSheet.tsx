@@ -28,6 +28,7 @@ import { deviceId } from "@/lib/device-id";
 import { startAccountCheckout, startGuestCheckout } from "@/lib/guest-checkout.functions";
 import { getFundOffices } from "@/lib/fund-offices.functions";
 import { formatMoney } from "@/lib/format";
+import { refusalText } from "@/lib/refusal-text";
 import { GUEST_AMOUNT_MIN } from "@/lib/guest-cap";
 import { useGivingCopy, type GivingTrack } from "@/config/giving-tracks";
 import { TrackArrow } from "@/components/support/GivingTrackChoice";
@@ -48,6 +49,7 @@ import { trialSlots } from "@/lib/trial-slots";
 import type { LevelChoice } from "@/components/support/FundLevelPicker";
 import { FUND_COPY, levelOfTarget } from "@/lib/fund-levels";
 import { keepCurrency, useSheetEngine } from "@/components/support/sheet-engine";
+import { cn } from "@/lib/utils";
 
 /** من التجربة إن وُجدت (`@/lib/trial-slots`) */
 const ProposalOffer = trialSlots?.ProposalOffer;
@@ -100,6 +102,7 @@ const COPY = defineCopy("components/support/SupportSheet", {
     retry: "أعد المحاولة",
     pickOffice: "اختر المكتب الذي يذهب إليه دعمك.",
     noOffice: "لا مكتب نشطاً هنا بعد. اختر مستوىً آخر.",
+    officesFailed: "تعذّر تحميل المكاتب. أعد المحاولة، أو اختر مستوىً آخر.",
     thanks: "شكراً لك",
     pledged: "سُجّل دعمك. سنُعلمك حين يُفتح التحصيل، وتتابعه من «بواباتي».",
     pledgedOnly: "سُجّل دعمك تعهّداً، ولم يُخصم منك شيء. تتابعه من «بواباتي».",
@@ -155,6 +158,7 @@ const COPY = defineCopy("components/support/SupportSheet", {
     retry: "Try again",
     pickOffice: "Choose the office your support goes to.",
     noOffice: "No active office here yet. Choose another level.",
+    officesFailed: "The offices could not be loaded. Try again, or choose another level.",
     thanks: "Thank you",
     pledged:
       "Your support is recorded. We'll let you know when collection opens; follow it from “My portals”.",
@@ -173,6 +177,13 @@ const LazyFundLevelPicker = lazy(() => import("@/components/support/FundLevelPic
 const LazyPayRoutePanel = lazy(() =>
   import("@/components/payments/PayRoutePanel").then((m) => ({ default: m.PayRoutePanel })),
 );
+
+/**
+ * الفعل المنشغل يبقى عليه تركيز لوحة المفاتيح: `aria-disabled` بمظهر المعطّل نفسه، والدالّة ترفض
+ * الضغطة الثانية. و`disabled` لما لا يُضغط أصلاً (مبلغٌ لا يُقبل، أو لا طريقة).
+ */
+const WHILE_BUSY =
+  "aria-disabled:pointer-events-none aria-disabled:bg-none aria-disabled:bg-muted aria-disabled:text-muted-foreground aria-disabled:shadow-none";
 
 type PanelStateHandler = NonNullable<ComponentProps<typeof PayRoutePanel>["onState"]>;
 
@@ -209,13 +220,18 @@ export function SupportSheet({
   const startGuest = useServerFn(startGuestCheckout);
   const startAccount = useServerFn(startAccountCheckout);
   const readOffices = useServerFn(getFundOffices);
-  /** لا مكتب نشطاً في هذه الدولة: يقوله الفعل بدل أن يطلب اختيار مكتب */
-  const [noOffice, setNoOffice] = useState(false);
+  /** لا مكتب نشطاً في هذه الدولة، أو تعذّرت قراءة مكاتبها: يقوله الفعل بدل أن يطلب اختيار مكتب */
+  const [offices, setOffices] = useState<"noOffice" | "officesFailed" | null>(null);
   const loadOffices = useCallback(
     async (country: string) => {
-      const list = await readOffices({ data: { country } });
-      setNoOffice(!list.length);
-      return list;
+      try {
+        const list = await readOffices({ data: { country } });
+        setOffices(list.length ? null : "noOffice");
+        return list;
+      } catch (e) {
+        setOffices("officesFailed");
+        throw e;
+      }
     },
     [readOffices],
   );
@@ -430,6 +446,14 @@ export function SupportSheet({
   const usedProposal = useRef<string | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  // «أعد محاولة الدفع» يرحل بضغطته: ينتقل تركيزه إلى الفعل الذي أعاده، لا إلى أوّل الصفحة.
+  const actRef = useRef<HTMLButtonElement>(null);
+  const [payAgains, setPayAgains] = useState(0);
+  useEffect(() => {
+    if (payAgains) actRef.current?.focus();
+  }, [payAgains]);
+  /** «دعمٌ آخر» أعاد النموذج: يبدأ التركيز من أوّل اختيارٍ فيه */
+  const [again, setAgain] = useState(false);
   // العودة بزرّ الرجوع من صفحة المزوّد تعيد الصفحة كما تُركت، وفعلها منشغلٌ بدفعٍ انتهى أمره.
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -475,6 +499,7 @@ export function SupportSheet({
   }, [recorded]);
 
   async function confirm() {
+    if (busy) return;
     setBusy(true);
     try {
       const res = await submit({
@@ -502,7 +527,7 @@ export function SupportSheet({
               id: res.id ?? undefined,
               at: new Date(),
             }
-          : { ok: false, text: res.error ?? t.failed },
+          : { ok: false, text: (await refusalText(res, locale)) ?? t.failed },
       );
     } catch {
       // now also runs straight after the in-place sign-in: a failure must show, not freeze the button
@@ -519,7 +544,7 @@ export function SupportSheet({
    */
   async function payNow() {
     // لا دفع بطريقةٍ لم تُعرض: بلا طريقةٍ مختارة لا يبدأ شيء.
-    if (target.type === "orphan" || !payChoice || levelIncomplete) return;
+    if (busy || target.type === "orphan" || !payChoice || levelIncomplete) return;
     if (amount < GUEST_AMOUNT_MIN) {
       setResult({ ok: false, text: t.belowMin(formatMoney(GUEST_AMOUNT_MIN, currency, locale)) });
       return;
@@ -545,8 +570,9 @@ export function SupportSheet({
         },
       });
       if (!res.ok) {
+        const text = (await refusalText(res, locale)) ?? t.failed;
         setRefused(res.unavailable ? choiceKey : null);
-        setResult({ ok: false, text: res.error, stands: res.unavailable === true });
+        setResult({ ok: false, text, stands: res.unavailable === true });
         setBusy(false);
         return;
       }
@@ -601,7 +627,15 @@ export function SupportSheet({
           <Button asChild size="sm">
             <Link to="/workspaces">{t.portals}</Link>
           </Button>
-          <Button size="sm" variant="outline" onClick={() => setResult(null)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setAgain(true);
+              setResult(null);
+            }}
+            data-again
+          >
             {t.another}
           </Button>
         </div>
@@ -659,9 +693,7 @@ export function SupportSheet({
           ? "amountOut"
           : "noMethod"
     : levelIncomplete
-      ? noOffice
-        ? "noOffice"
-        : "pickOffice"
+      ? (offices ?? "pickOffice")
       : payable && panel.settled && !panel.read
         ? "routesFailed"
         : payable && panel.settled && paysInOther && !payChoice
@@ -711,6 +743,7 @@ export function SupportSheet({
 
   return (
     <SupportSheetBody
+      startFocus={again}
       lead={
         /* من الوضع التجريبي، لهذه الدولة وحدها: لا يُطبَّق إلا بضغطة، فتُعدّ تعديلاً من الزائر */
         ProposalOffer && (
@@ -851,8 +884,10 @@ export function SupportSheet({
         ) : pledging ? (
           <Button
             size="lg"
-            className="h-auto min-h-12 w-full py-2 whitespace-normal"
-            disabled={blocked || busy || (payable && panel.loading) || levelIncomplete}
+            ref={actRef}
+            className={cn("h-auto min-h-12 w-full py-2 whitespace-normal", WHILE_BUSY)}
+            disabled={blocked || (payable && panel.loading) || levelIncomplete}
+            aria-disabled={busy || undefined}
             onClick={confirm}
             data-pledge
           >
@@ -868,8 +903,10 @@ export function SupportSheet({
         ) : (
           <Button
             size="lg"
-            className="h-auto min-h-12 w-full py-2 whitespace-normal"
-            disabled={blocked || busy || !payChoice || levelIncomplete}
+            ref={actRef}
+            className={cn("h-auto min-h-12 w-full py-2 whitespace-normal", WHILE_BUSY)}
+            disabled={blocked || !payChoice || levelIncomplete}
+            aria-disabled={busy || undefined}
             onClick={payNow}
             data-guest-pay={signedIn ? undefined : true}
             data-account-pay={signedIn ? true : undefined}
@@ -895,6 +932,7 @@ export function SupportSheet({
                 onClick={() => {
                   setRefused(null);
                   setResult(null);
+                  setPayAgains((n) => n + 1);
                 }}
                 className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
                 data-pay-again

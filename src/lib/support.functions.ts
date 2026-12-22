@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { publicClient } from "@/lib/protection.functions";
+import { refuse, type Refusal } from "@/lib/start-refusals";
 
 /**
  * مسار الدعم ونموذج السمات.
@@ -152,7 +153,7 @@ export const createPledge = createServerFn({ method: "POST" })
       _elapsed: data.elapsed ?? null,
       ...(data.payerCountry ? { _payer_country: data.payerCountry } : {}),
     });
-    if (error) return { ok: false as const, error: pledgeError(error.message), id: null };
+    if (error) return { ok: false as const, ...pledgeRefusal(error.message), id: null };
     if (data.fundLevel && data.fundLevel !== "country") {
       // التعهّد معلّقٌ بعد، فيضع صاحبه مستواه (set_my_pledge_fund_level يفحص المكتب ودولته).
       const { callRpc } = await import("@/lib/rpc-call");
@@ -161,7 +162,7 @@ export const createPledge = createServerFn({ method: "POST" })
         _level: data.fundLevel,
         _office: data.fundOffice ?? null,
       });
-      if (!set.ok) return { ok: false as const, error: pledgeError(set.error), id: id as string };
+      if (!set.ok) return { ok: false as const, ...pledgeRefusal(set.error), id: id as string };
     }
     return { ok: true as const, error: null, id: id as string };
   });
@@ -174,18 +175,18 @@ export const getMyPledges = createServerFn({ method: "GET" })
     return { ok: true as const, pledges: (data ?? []) as MyPledge[] };
   });
 
-/** رسائل القاعدة رموزٌ تقنية؛ الداعم يحتاج جملةً يفهمها. */
-export function pledgeError(code: string): string {
-  if (code.includes("country_not_active")) return "الدعم في هذه الدولة لم يُفتح بعد.";
+/** رسائل القاعدة رموزٌ تقنية؛ الداعم يحتاج جملةً يفهمها، بلغته (`start-refusals.ts`). */
+export function pledgeRefusal(code: string): Refusal {
+  if (code.includes("country_not_active")) return refuse("country_not_open");
   // «لا دالّة بهذه الوسائط»: قاعدةٌ لم تصلها هجرة `_payer_country` بعد، وهو لا يُرسل إلا مع
   // عملة بلد الداعم؛ والجواب نفسه: عملة الهدف متاحة.
   if (code.includes("currency_not_payable") || code.includes("Could not find the function"))
-    return "هذه العملة غير متاحة لهذا الهدف. اختر عملةً أخرى.";
-  if (code.includes("target_not_found")) return "الهدف المختار غير متاح الآن.";
-  if (code.includes("auth_required")) return "سجّل الدخول لتسجيل دعمك.";
+    return refuse("currency_not_payable");
+  if (code.includes("target_not_found")) return refuse("target_not_found");
+  if (code.includes("auth_required")) return refuse("pledge_sign_in");
   if (code.includes("fund_office_mismatch") || code.includes("bad_level"))
-    return "سُجّل دعمك، لكنّ المكتب المختار لم يعد متاحاً، فبقي للدولة عامّة.";
-  return "تعذّر تسجيل الدعم. حاول لاحقاً.";
+    return refuse("pledge_office_gone");
+  return refuse("pledge_failed");
 }
 
 export const KIND_INFO: Record<SupportKind, { label: string; text: string }> = {

@@ -513,6 +513,29 @@ describe("who pays and who pledges", () => {
     expect(noteOf(none)).toBe("No active office here yet. Choose another level.");
   });
 
+  it("offices that could not be read are said so with a retry, never «no office here»", async () => {
+    submit.mockRejectedValue(new Error("network"));
+    const sheet = await open();
+    await pickCountry(sheet);
+    await press(sheet, "data-level", "office");
+    expect(noteOf(sheet)).toMatch(/^The offices could not be loaded\./);
+    expect(textOfAll(sheet)).toContain("This country's offices could not be loaded.");
+    expect(textOfAll(sheet)).not.toContain("No active office");
+    expect(one(sheet, "data-guest-pay")!.props["disabled"]).toBe(true);
+    // while it is read again the retry stays, and a second press asks once
+    let answer!: (list: unknown) => void;
+    submit.mockReset();
+    submit.mockReturnValue(new Promise((ok) => (answer = ok)) as never);
+    await press(sheet, "data-offices-retry");
+    expect(one(sheet, "data-offices-retry")!.props["aria-disabled"]).toBe(true);
+    await press(sheet, "data-offices-retry");
+    expect(submit).toHaveBeenCalledTimes(1);
+    await act(async () => answer([{ id: "o1", name: "Tirana office" }]));
+    expect(one(sheet, "data-offices-retry")).toBeUndefined();
+    expect(noteOf(sheet)).toBe("Choose the office your support goes to.");
+    expect(sheet.root.findAllByType("option")).toHaveLength(2);
+  });
+
   it("the act never runs for another number than the field shows", async () => {
     const sheet = await open();
     const type = (value: string) =>
@@ -599,13 +622,51 @@ describe("who pays and who pledges", () => {
       token: "T",
     } as never);
     const sheet = await open();
+    const pay = () => one(sheet, "data-guest-pay")!.props;
     await press(sheet, "data-guest-pay");
-    expect(one(sheet, "data-guest-pay")!.props["disabled"]).toBe(true);
+    // busy, not disabled: the keyboard keeps its focus on it, and a second press does nothing
+    expect([pay()["aria-disabled"], pay()["disabled"]]).toEqual([true, false]);
+    await press(sheet, "data-guest-pay");
+    expect(submit).toHaveBeenCalledTimes(1);
     // an ordinary load says nothing about the payment that is under way
     await act(async () => on["pageshow"]!({ persisted: false }));
-    expect(one(sheet, "data-guest-pay")!.props["disabled"]).toBe(true);
+    expect(pay()["aria-disabled"]).toBe(true);
     await act(async () => on["pageshow"]!({ persisted: true }));
-    expect(one(sheet, "data-guest-pay")!.props["disabled"]).toBe(false);
+    expect(pay()["aria-disabled"]).toBeUndefined();
+    await press(sheet, "data-guest-pay");
+    expect(submit).toHaveBeenCalledTimes(2);
+  });
+
+  it("a control that leaves with its own press hands its focus on", async () => {
+    const theAct = { focus: vi.fn() };
+    const first = { focus: vi.fn() };
+    let sheet!: ReactTestRenderer;
+    account.mockResolvedValue({ ok: false, unavailable: true, error: "on hold" });
+    await act(async () => {
+      sheet = create(createElement(SupportSheet, { ...props, signedIn: true }), {
+        createNodeMock: (el) => {
+          const p = el.props as Record<string, unknown>;
+          if (p["data-pledge"] !== undefined || p["data-account-pay"] !== undefined) return theAct;
+          if (p["data-sheet-body"] === undefined) return null;
+          return {
+            querySelector: (sel: string) => (sel === '[aria-pressed="true"]' ? first : null),
+          };
+        },
+      });
+    });
+    mounted.push(sheet);
+    // «Try paying again» leaves with the refusal: the focus goes to the act it brought back
+    await press(sheet, "data-account-pay");
+    expect(theAct.focus).not.toHaveBeenCalled();
+    await press(sheet, "data-pay-again");
+    expect(one(sheet, "data-account-pay")).toBeDefined();
+    expect(theAct.focus).toHaveBeenCalledTimes(1);
+    // «Support again» leaves with the thanks: the focus goes to the form's first choice
+    await press(sheet, "data-account-pay");
+    await press(sheet, "data-pledge");
+    expect(first.focus).not.toHaveBeenCalled();
+    await press(sheet, "data-again");
+    expect(first.focus).toHaveBeenCalledTimes(1);
   });
 
   it("an amount below the online minimum gets a clear answer, for a donor and a guest", async () => {

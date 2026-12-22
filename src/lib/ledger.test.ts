@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { monthState, type LedgerMonth } from "./ledger.functions";
-import { pledgeError } from "./support.functions";
+import { pledgeRefusal } from "./support.functions";
 
 const base: LedgerMonth = {
   month: "2026-10",
@@ -36,8 +36,8 @@ describe("حالة شهر الكفالة", () => {
 
 describe("رسائل أخطاء الدعم", () => {
   it("تترجم رموز القاعدة إلى جملٍ مفهومة", () => {
-    expect(pledgeError("country_not_active")).toContain("لم يُفتح");
-    expect(pledgeError("target_not_found")).toContain("غير متاح");
-    expect(pledgeError("something else")).toContain("تعذّر");
+    expect(pledgeRefusal("country_not_active").error).toContain("لم يُفتح");
+    expect(pledgeRefusal("target_not_found").error).toContain("غير متاح");
+    expect(pledgeRefusal("something else").error).toContain("تعذّر");
   });
 });

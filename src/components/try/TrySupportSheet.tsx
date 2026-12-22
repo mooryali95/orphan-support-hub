@@ -192,6 +192,8 @@ export function TrySupportSheet({
   );
   const currency = keepCurrency(payList, chosenCurrency);
   const [done, setDone] = useState<SupportKind | null>(null);
+  // «دعمٌ آخر» leaves with the thanks: the reopened form takes the keyboard focus
+  const [again, setAgain] = useState(false);
   // the same level picker as the real sheet, its office a labelled sample
   const [levelChoice, setLevelChoice] = useState<LevelChoice>({ level: "country", office: null });
   // the sheet shrinks to the confirmation: bring it into view (and focus) so the page never
@@ -229,7 +231,14 @@ export function TrySupportSheet({
               <ArrowLeft className="ltr:-scale-x-100" aria-hidden="true" />
             </Link>
           </Button>
-          <Button variant="outline" onClick={() => setDone(null)}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setAgain(true);
+              setDone(null);
+            }}
+            data-again
+          >
             {t.another}
           </Button>
         </div>
@@ -311,6 +320,7 @@ export function TrySupportSheet({
 
   return (
     <SupportSheetBody
+      startFocus={again}
       targets={sheetTargets}
       target={sheetTargets.find((x) => x.key === key(target)) ?? sheetTargets[0]!}
       onTarget={(x) => {

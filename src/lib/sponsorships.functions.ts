@@ -13,6 +13,7 @@ import { publicClient } from "@/lib/protection.functions";
 import { lifecycleError } from "@/lib/sponsorship-lifecycle";
 import { onlyFocus } from "@/lib/focus-filter";
 import { untypedRpc } from "@/lib/rpc-call";
+import { refuse } from "@/lib/start-refusals";
 
 /**
  * عملات الدفع لملفٍّ منشور: عملة حاجته، ثم عملة تشغيل دولته والعملة الموحّدة
@@ -251,9 +252,11 @@ export const createSponsorship = createServerFn({ method: "POST" })
       .eq("id", data.orphanId)
       .maybeSingle();
 
-    if (orphanError) return { ok: false as const, error: orphanError.message };
+    if (orphanError) {
+      return { ok: false as const, ...refuse("sponsorship_failed"), error: orphanError.message };
+    }
     if (!orphan || !["approved", "fully_sponsored"].includes(orphan.status)) {
-      return { ok: false as const, error: "الملفّ غير متاح للكفالة حالياً" };
+      return { ok: false as const, ...refuse("file_unavailable") };
     }
 
     // عملة دفعٍ غير عملة الحاجة: يُتحقَّق أنها ممّا يُدفع به لهذا الطفل، ويُحسب
@@ -268,14 +271,11 @@ export const createSponsorship = createServerFn({ method: "POST" })
       const options = await readPayOptions(supabase, data.orphanId, orphan.currency);
       const quote = quoteFor(options, data.amount, payCurrency);
       if (!quote) {
-        return {
-          ok: false as const,
-          error: `الدفع بعملة ${payCurrency} غير متاح لهذا الملفّ الآن. اختر عملة الملفّ (${orphan.currency}).`,
-        };
+        return { ok: false as const, ...refuse("file_currency", payCurrency, orphan.currency) };
       }
       // الاشتراك الشهري لدى المزوّد وحداتٌ كاملة من عملة الدفع.
       if (data.type === "monthly" && !Number.isInteger(data.amount)) {
-        return { ok: false as const, error: "الكفالة الشهرية بمبلغٍ صحيح بلا كسور" };
+        return { ok: false as const, ...refuse("whole_amount") };
       }
       credited = quote.credited.amount;
       tolerance = unitInNeed(options, payCurrency);
@@ -304,7 +304,7 @@ export const createSponsorship = createServerFn({ method: "POST" })
           gap,
           excess: credited - gap,
           suggestions: toSuggestions(alts),
-          error: "المبلغ يتجاوز المتبقّي لهذا الملفّ",
+          ...refuse("over_the_gap"),
         };
       }
     }
@@ -332,20 +332,14 @@ export const createSponsorship = createServerFn({ method: "POST" })
     if (error) {
       // شرط الثقة (block_sponsorship_unverified): الملف موسوم أو متعارض أو ينتظر تأكيد المكتب.
       if (/file_under_verification/.test(error.message)) {
-        return {
-          ok: false as const,
-          error: "هذا الملف قيد التحقق الآن، فلا يستقبل كفالةً جديدة حتى تكتمل مراجعته.",
-        };
+        return { ok: false as const, ...refuse("file_under_verification") };
       }
       if (payCurrency && /currency_not_payable|charge_currency|charge_amount/.test(error.message)) {
-        return {
-          ok: false as const,
-          error: `الدفع بعملة ${payCurrency} غير متاح لهذا الملفّ الآن. اختر عملة الملفّ (${orphan.currency}).`,
-        };
+        return { ok: false as const, ...refuse("file_currency", payCurrency, orphan.currency) };
       }
-      return { ok: false as const, error: error.message };
+      return { ok: false as const, ...refuse("sponsorship_failed"), error: error.message };
     }
-    if (!created) return { ok: false as const, error: "تعذّر تسجيل الكفالة، حاول لاحقاً" };
+    if (!created) return { ok: false as const, ...refuse("sponsorship_failed") };
 
     // سجلّ المدفوعات يُكتب من webhook بوابة الدفع عبر service_role حصراً،
     // فلا يستطيع العميل تلفيق قيد بحالة "paid". قيد الدفعة يُنشأ في المرحلة 3

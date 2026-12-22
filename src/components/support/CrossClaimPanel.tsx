@@ -5,7 +5,8 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { beginCrossClaim, confirmCrossClaimFn } from "@/lib/guest-claim-cross.functions";
-import { defineCopy, useCopy } from "@/lib/locale";
+import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { refusalText } from "@/lib/refusal-text";
 
 const COPY = defineCopy("support/cross-claim", {
   ar: {
@@ -46,6 +47,7 @@ export function CrossClaimPanel({
   onLinked: (code: string) => void;
 }) {
   const t = useCopy(COPY);
+  const locale = useLocale();
   const begin = useServerFn(beginCrossClaim);
   const confirm = useServerFn(confirmCrossClaimFn);
   const [hints, setHints] = useState<{ payer: string; account: string } | null>(null);
@@ -74,7 +76,7 @@ export function CrossClaimPanel({
   const send = () =>
     run(async () => {
       const res = await begin({ data: { token } });
-      if (!res.ok) return setError(res.error);
+      if (!res.ok) return setError((await refusalText(res, locale)) ?? t.failed);
       setHints({ payer: res.emailHint ?? "", account: res.accountHint ?? "" });
     });
 
@@ -82,7 +84,7 @@ export function CrossClaimPanel({
     run(async () => {
       if (!agree) return;
       const res = await confirm({ data: { token, code, consent: true } });
-      if (!res.ok) return setError(res.error);
+      if (!res.ok) return setError((await refusalText(res, locale)) ?? t.failed);
       onLinked(res.code);
     });
 

@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { claimStorageKey } from "@/lib/claim-token";
 import { deviceId } from "@/lib/device-id";
 import { startGuestChildCheckout } from "@/lib/payments.functions";
-import { defineCopy, useCopy } from "@/lib/locale";
+import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { refusalText } from "@/lib/refusal-text";
 
 const COPY = defineCopy("components/support/GuestChildMonthly", {
   ar: {
@@ -45,6 +46,7 @@ export function GuestChildMonthly({
   ) => ReactNode;
 }) {
   const t = useCopy(COPY);
+  const locale = useLocale();
   const start = useServerFn(startGuestChildCheckout);
   const [choice, setChoice] = useState<PayChoice | null>(null);
   const [routes, setRoutes] = useState({ loaded: false, online: false, manual: false });
@@ -71,7 +73,7 @@ export function GuestChildMonthly({
         },
       });
       if (!res.ok) {
-        setError(res.error);
+        setError((await refusalText(res, locale)) ?? t.failed);
         setBusy(false);
         return;
       }
