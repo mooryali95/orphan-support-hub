@@ -4,7 +4,7 @@
 --   مسار الضيف وحدّه كما هما؛ مبلغٌ مخالف إلى المراجعة بلا ربط؛ الإعادة مرّةً واحدة؛ الردّ
 --   والمنازعة بعد الربط، وخبر الردّ لصاحب الحساب؛ حسابٌ حُذف أو ربطٌ تعذّر يبقى مدفوعاً
 --   صالحاً للمطالبة؛ لا عميل يكتب `started_by` ولا يستدعي الدوالّ الداخلية؛ والمال الواحد
---   مصدرٌ واحد، والمكتب يسلّم ما بقي منه.
+--   مصدرٌ واحد، والمكتب يسلّم ما بقي منه وما خُصّ به وحده؛ ومحو صاحب الحساب لا يمسّ صاحب البطاقة.
 -- =====================================================================
 \set ON_ERROR_STOP on
 BEGIN;
@@ -532,6 +532,244 @@ BEGIN
     RAISE EXCEPTION 'FAIL — دولة الداعم لم تُحفظ على تعهّده أو توقيعٌ مكرّر';
   END IF;
   RAISE NOTICE 'PASS — التعهّد البديل بعملة طريقة دولته وحدها، والنداء القديم كما هو';
+END $$;
+
+-- مستوى الصندوق عند التسليم: ما خُصّ به مكتبٌ له وحده، و«عامّ بتقدير الندوة» للمشرف لا لأيّ مكتب.
+DO $$
+DECLARE
+  _cur TEXT := public.unified_currency(); _donor UUID := 'ac100000-0000-4000-8000-000000000001';
+  _o1 UUID := 'ac500000-0000-4000-8000-000000000001'; _o2 UUID := 'ac500000-0000-4000-8000-000000000002';
+  _g UUID; _office UUID; _wide UUID; _old UUID; _before JSONB; _after JSONB; _j JSONB; _q JSONB; _x UUID;
+BEGIN
+  -- مكتبٌ ثانٍ في الدولة نفسها، له نطاق منطقة: التخصيص له يبلغه ولو كان هدفه الدولة
+  INSERT INTO public.offices (id, name, country_code, region, active) VALUES (_o2, 'مكتب كاندي', 'LK', 'كاندي', true);
+  INSERT INTO public.office_members (office_id, user_id, role) VALUES (_o2, 'ac100000-0000-4000-8000-000000000002', 'manager');
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(5);
+  _before := public.office_dashboard(_o1);
+  -- والتعهّد الذي لم يُدفع بالقاعدة نفسها
+  PERFORM pg_temp.as_user(1);
+  _old := public.create_support_pledge('in_kind', 'country', 'LK', 15, 'LK', NULL, _cur);
+  PERFORM public.set_my_pledge_fund_level(_old, 'office', _o2);
+  RESET ROLE;
+  _g := public.create_guest_support('in_kind', 'country', 'LK', 80, _cur, 'LK', pg_temp.tok('o2'), NULL, NULL, NULL, _donor);
+  UPDATE public.guest_supports SET fund_level = 'office', fund_office_id = _o2 WHERE id = _g;
+  PERFORM public.record_guest_payment(_g, 'creem', 'ch_o2', 'ord_o2', 'cus', NULL, 'ac-donor@example.test', 80, _cur, now());
+  _office := (SELECT pledge_id FROM public.guest_supports WHERE id = _g);
+  _g := public.create_guest_support('in_kind', 'country', 'LK', 60, _cur, 'LK', pg_temp.tok('wide'), NULL, NULL, NULL, _donor);
+  UPDATE public.guest_supports SET fund_level = 'wamy_general' WHERE id = _g;
+  PERFORM public.record_guest_payment(_g, 'creem', 'ch_wide', 'ord_wide', 'cus', NULL, 'ac-donor@example.test', 60, _cur, now());
+  _wide := (SELECT pledge_id FROM public.guest_supports WHERE id = _g);
+
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(5);
+  _j := public.office_open_pledges(_o1);
+  _after := public.office_dashboard(_o1);
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(_j) x WHERE x->>'id' IN (_old::text, _office::text, _wide::text))
+     OR _after->'pledges' IS DISTINCT FROM _before->'pledges' THEN
+    RAISE EXCEPTION 'FAIL — مكتبٌ يرى ما خُصّ به غيره أو ما هو بتقدير الندوة: % %', _j, _after->'pledges';
+  END IF;
+  FOREACH _x IN ARRAY ARRAY[_old, _office, _wide] LOOP
+    BEGIN
+      PERFORM public.record_pledge_delivery(_x, _o1, 'delivered', _o1::text || '/x.jpg');
+      RAISE EXCEPTION 'FAIL — مكتبٌ سلّم ما ليس له';
+    EXCEPTION WHEN insufficient_privilege THEN IF SQLERRM <> 'delivery_denied' THEN RAISE; END IF;
+    END;
+  END LOOP;
+  PERFORM pg_temp.as_user(2);
+  _q := public.office_open_pledges(_o2);
+  _after := public.office_dashboard(_o2);
+  IF (SELECT count(*) FROM jsonb_array_elements(_q) x
+       WHERE x->>'id' IN (_old::text, _office::text) AND x->>'level' = 'office') <> 2 OR jsonb_array_length(_q) <> 2
+     OR (_after->'pledges'->'in_kind'->>'amount')::numeric <> 95 THEN
+    RAISE EXCEPTION 'FAIL — المكتب المختار لا يرى ما خُصّ به: % %', _q, _after->'pledges';
+  END IF;
+  PERFORM public.record_pledge_delivery(_office, _o2, 'delivered', _o2::text || '/x.jpg');
+  -- المشرف وحده يرى «عامّ بتقدير الندوة» موسوماً بمستواه، ويسلّمه بمستند
+  PERFORM pg_temp.as_user(7);
+  _q := public.office_open_pledges(_o1);
+  PERFORM public.record_pledge_delivery(_wide, _o1, 'delivered', _o1::text || '/y.jpg');
+  RESET ROLE;
+  IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(_q) x WHERE x->>'id' = _wide::text AND x->>'level' = 'wamy_general')
+     OR public.pledge_paid_undelivered(_wide) OR public.pledge_paid_undelivered(_office) THEN
+    RAISE EXCEPTION 'FAIL — المشرف لا يسلّم العامّ موسوماً: %', _q;
+  END IF;
+  RAISE NOTICE 'PASS — ما خُصّ به مكتبٌ له وحده، و«عامّ بتقدير الندوة» يسلّمه المشرف لا أيّ مكتب';
+END $$;
+
+-- دفعةٌ من حسابٍ لم تُربط (مبلغٌ مخالف): خبر ردّها لصاحب الحساب، لا إلى بريد البطاقة.
+DO $$
+DECLARE _donor UUID := 'ac100000-0000-4000-8000-000000000001'; _g UUID; _part TEXT; _all TEXT;
+BEGIN
+  _g := pg_temp.pay('mis2', 1, 50, 45, 'wife@example.test');
+  PERFORM public.mark_guest_payment(_g, 'refunded', 10);
+  PERFORM public.mark_guest_payment(_g, 'refunded', NULL);
+  SELECT max(body) FILTER (WHERE title LIKE 'رُدّ جزءٌ%'), max(body) FILTER (WHERE title LIKE 'رُدّت%')
+    INTO _part, _all FROM public.notifications WHERE entity_id = _g;
+  IF (SELECT status || '/' || (claimed_by IS NULL)::text FROM public.guest_supports WHERE id = _g) <> 'refunded/true'
+     OR (SELECT count(*) FROM public.notifications WHERE entity_id = _g) <> 2
+     OR EXISTS (SELECT 1 FROM public.notifications
+                 WHERE entity_id = _g AND (user_id IS DISTINCT FROM _donor OR recipient_email IS NOT NULL))
+     OR _part NOT LIKE '%10.00%' OR _part LIKE '%دعماً قائماً%' OR _all NOT LIKE '%45.00%' THEN
+    RAISE EXCEPTION 'FAIL — ردّ دفعةٍ من حسابٍ تنتظر المراجعة: %',
+      (SELECT jsonb_agg(to_jsonb(n)) FROM public.notifications n WHERE n.entity_id = _g);
+  END IF;
+  RAISE NOTICE 'PASS — ردّ دفعةٍ مخالفة من حساب، جزئيّاً وكاملاً، خبرٌ لصاحب الحساب وحده';
+END $$;
+
+-- منازعةٌ سبقت حدث النجاح ثم كُسبت: الدفعة تُربط بمن بدأها، بإيصالٍ واحد.
+DO $$
+DECLARE _cur TEXT := public.unified_currency(); _donor UUID := 'ac100000-0000-4000-8000-000000000001'; _g UUID; _r JSONB;
+BEGIN
+  _g := pg_temp.pay('won', 1, 40, NULL, NULL);
+  PERFORM public.mark_guest_payment(_g, 'disputed', NULL);
+  PERFORM public.record_guest_payment(_g, 'creem', 'ch_won', 'ord_won', 'cus', NULL, 'wife@example.test', 40, _cur, now());
+  _r := public.mark_guest_payment(_g, 'dispute_won', NULL);
+  IF _r->>'status' <> 'claimed'
+     OR (SELECT g.status || '/' || g.claim_channel || '/' || (g.claimed_by = _donor)::text || '/' || p.status
+           FROM public.guest_supports g JOIN public.support_pledges p ON p.id = g.pledge_id WHERE g.id = _g)
+        IS DISTINCT FROM 'claimed/account/true/fulfilled'
+     OR (SELECT count(*) FROM public.notifications WHERE entity_id = _g) <> 1
+     OR NOT EXISTS (SELECT 1 FROM public.notifications
+                     WHERE entity_id = _g AND user_id = _donor AND kind = 'payment_succeeded') THEN
+    RAISE EXCEPTION 'FAIL — منازعةٌ كُسبت بلا ربطٍ ولا إيصال: % %', _r,
+      (SELECT to_jsonb(g) FROM public.guest_supports g WHERE g.id = _g);
+  END IF;
+  RAISE NOTICE 'PASS — منازعةٌ سبقت النجاح ثم كُسبت: تُربط بالحساب بإيصالٍ واحد';
+END $$;
+
+-- ردٌّ جزئيّ والدفعة منازَعة: لا يُقال لصاحبها إنّ الباقي دعمٌ قائم، والتعهّد أُلغي.
+DO $$
+DECLARE _g UUID; _body TEXT;
+BEGIN
+  _g := pg_temp.pay('dispart', 1, 50, 50, 'ac-donor@example.test');
+  PERFORM public.mark_guest_payment(_g, 'disputed', NULL);
+  PERFORM public.mark_guest_payment(_g, 'refunded', 10);
+  SELECT body INTO _body FROM public.notifications WHERE entity_id = _g AND kind = 'other';
+  IF (SELECT g.status || '/' || p.status FROM public.guest_supports g
+        JOIN public.support_pledges p ON p.id = g.pledge_id WHERE g.id = _g) <> 'disputed/cancelled'
+     OR _body IS NULL OR _body NOT LIKE '%10.00%' OR _body LIKE '%دعماً قائماً%' OR _body LIKE '%40.00%' THEN
+    RAISE EXCEPTION 'FAIL — ردٌّ جزئيّ على دفعةٍ منازَعة: %', _body;
+  END IF;
+  RAISE NOTICE 'PASS — ردٌّ جزئيّ والدفعة منازَعة: يُقال ما رُدّ وحده';
+END $$;
+
+-- مسوّدةٌ على التعهّد المرآة قبل هذه الهجرة: يُقال إنّ مصدرها انتقل، و«أوّل صرف» يُعلَن مرّةً واحدة.
+DO $$
+DECLARE _cur TEXT := public.unified_currency(); _g UUID; _p UUID; _draft UUID; _first UUID; _r JSONB; _dead UUID;
+BEGIN
+  _g := pg_temp.pay('moved', 1, 50, 50, 'ac-donor@example.test');
+  _p := (SELECT pledge_id FROM public.guest_supports WHERE id = _g);
+  INSERT INTO public.fund_allocations (source_kind, source_id, fund_level, country_code, place_label, method,
+    description, amount, currency, spent_on, recorded_by)
+  SELECT 'pledge', _p, 'country', 'LK', 'كولومبو', 'in_kind', 'مصروفٌ سابق', a, _cur, current_date,
+         'ac100000-0000-4000-8000-000000000008'
+    FROM unnest(ARRAY[25, 10]) a;
+  SELECT id INTO _first FROM public.fund_allocations WHERE source_id = _p AND amount = 25;
+  SELECT id INTO _draft FROM public.fund_allocations WHERE source_id = _p AND amount = 10;
+  -- كما كان يُعتمد قبل الهجرة
+  UPDATE public.fund_allocations SET status = 'approved', approved_by = 'ac100000-0000-4000-8000-000000000007',
+         approved_at = now(), approve_reason = 'مطابق' WHERE id = _first;
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(7);
+  _r := public.admin_fund_allocation_approve(_draft, 'مطابق');
+  IF _r->>'code' IS DISTINCT FROM 'source_moved' THEN RAISE EXCEPTION 'FAIL — مسوّدةٌ انتقل مصدرها: %', _r; END IF;
+  PERFORM public.admin_fund_allocation_void(_draft, 'يُعاد على سجلّ الدفع');
+  _r := public.admin_fund_allocation_record('guest_support', _g, 'LK', NULL, NULL, NULL, 'كولومبو', 'in_kind',
+                                            'مصروفٌ معاد', 11, _cur, current_date);
+  PERFORM pg_temp.as_user(8);
+  _r := public.admin_fund_allocation_approve((_r->>'id')::uuid, 'مطابق');
+  RESET ROLE;
+  IF NOT (_r->>'ok')::boolean
+     OR (SELECT count(*) FROM public.notifications WHERE dedupe_key IN ('fund_first:pledge:' || _p, 'fund_first:guest_support:' || _g)) <> 1 THEN
+    RAISE EXCEPTION 'FAIL — «أوّل صرف» أُعلن مرّتين: % %', _r,
+      (SELECT jsonb_agg(n.dedupe_key) FROM public.notifications n WHERE n.dedupe_key LIKE 'fund_first:%');
+  END IF;
+  -- ودفعةٌ رُدّت: مصدرها غير قائمٍ فعلاً، ويُقال كذلك
+  INSERT INTO public.fund_allocations (source_kind, source_id, fund_level, country_code, place_label, method,
+    description, amount, currency, spent_on, recorded_by)
+  VALUES ('pledge', _p, 'country', 'LK', 'كولومبو', 'in_kind', 'مصروفٌ سابق', 5, _cur, current_date,
+          'ac100000-0000-4000-8000-000000000008') RETURNING id INTO _dead;
+  PERFORM public.mark_guest_payment(_g, 'refunded', NULL);
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(7);
+  _r := public.admin_fund_allocation_approve(_dead, 'مطابق');
+  RESET ROLE;
+  IF _r->>'code' IS DISTINCT FROM 'source_not_live' THEN RAISE EXCEPTION 'FAIL — مصدرٌ رُدّ: %', _r; END IF;
+  RAISE NOTICE 'PASS — مسوّدةٌ سابقة تقول إنّ مصدرها انتقل، و«أوّل صرف» يُعلَن مرّةً واحدة';
+END $$;
+
+-- مقاييس الضيوف: دفعةٌ من حسابٍ عطاءٌ لا دفعة ضيف.
+DO $$
+DECLARE _day DATE := public.cc_local_day(now()); _a JSONB; _b JSONB; _c JSONB;
+BEGIN
+  CREATE FUNCTION pg_temp.metrics(_d DATE) RETURNS JSONB LANGUAGE plpgsql AS $f$
+    BEGIN
+      PERFORM public.cc_metrics_rollup(_d);
+      RETURN (SELECT jsonb_object_agg(k, COALESCE((SELECT sum(value) FROM public.cc_daily_metrics
+                       WHERE day = _d AND country = 'LK' AND metric = k), 0))
+                FROM unnest(ARRAY['guests_paid', 'guests_claimed', 'gifts_count']) k);
+    END $f$;
+  _a := pg_temp.metrics(_day);
+  PERFORM pg_temp.pay('met', 1, 80, 80, 'ac-donor@example.test');
+  _b := pg_temp.metrics(_day);
+  PERFORM pg_temp.pay('metguest', NULL, 20, 20, 'ac-guest@example.test');
+  PERFORM pg_temp.as_user(6);
+  PERFORM public.claim_guest_support(pg_temp.tok('metguest'));
+  _c := pg_temp.metrics(_day);
+  IF (_b->>'guests_paid')::numeric <> (_a->>'guests_paid')::numeric OR (_b->>'guests_claimed')::numeric <> (_a->>'guests_claimed')::numeric
+     OR (_b->>'gifts_count')::numeric <> (_a->>'gifts_count')::numeric + 1
+     OR (_c->>'guests_paid')::numeric <> (_b->>'guests_paid')::numeric + 1
+     OR (_c->>'guests_claimed')::numeric <> (_b->>'guests_claimed')::numeric + 1 THEN
+    RAISE EXCEPTION 'FAIL — مقاييس الضيوف تعدّ أصحاب الحسابات: % % %', _a, _b, _c;
+  END IF;
+  RAISE NOTICE 'PASS — مقاييس الضيوف للضيوف وحدهم، والعطاء يعدّ الجميع';
+END $$;
+
+-- المحو: بريد البطاقة لصاحبه لا لصاحب الحساب. محو أيّهما لا يوقف بريد الآخر، ويزيل بريده هو.
+DO $$
+DECLARE
+  _why TEXT := 'طلب محو من صاحب البيانات'; _r JSONB; _g UUID; _own UUID; _n UUID;
+  _card TEXT := 'ac-other@example.test'; _holder UUID; _erased UUID; _donor UUID;
+BEGIN
+  INSERT INTO auth.users (id, email, email_confirmed_at)
+  VALUES ('ac100000-0000-4000-8000-000000000009', 'ac-erase@example.test', now());
+  _holder := public.cc_member_contact('ac100000-0000-4000-8000-000000000002');
+  _erased := public.cc_member_contact('ac100000-0000-4000-8000-000000000009');
+  _donor := public.cc_member_contact('ac100000-0000-4000-8000-000000000001');
+  _g := pg_temp.pay('er1', 9, 30, 30, _card);
+  _own := pg_temp.pay('er2', 9, 30, 30, 'ac-erase@example.test');
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(7);
+  _r := public.cc_dsr_erase(_erased, _why, true);
+  RESET ROLE;
+  IF (_r->>'suppressed')::int <> 1 OR public.cc_hard_suppressed(public.cc_email_hash(_card))
+     OR NOT public.cc_hard_suppressed(public.cc_email_hash('ac-erase@example.test'))
+     OR public.comm_can_send(_holder, 'email', 'transactional') <> 'ok'
+     OR EXISTS (SELECT 1 FROM public.guest_supports WHERE id IN (_g, _own) AND payer_email IS NOT NULL) THEN
+    RAISE EXCEPTION 'FAIL — محو صاحب الحساب أوقف بريد صاحب البطاقة: % %', _r,
+      public.comm_can_send(_holder, 'email', 'transactional');
+  END IF;
+  -- وصاحب البطاقة يبقى يصله إيصال دفعته هو
+  _g := pg_temp.pay('er3', NULL, 20, 20, _card);
+  SELECT id INTO _n FROM public.notifications WHERE entity_id = _g AND recipient_email = _card AND email_state = 'pending';
+  IF _n IS NULL THEN RAISE EXCEPTION 'FAIL — إيصال صاحب البطاقة أُوقف بمحو غيره'; END IF;
+
+  -- والعكس: محو صاحب البطاقة يزيل بريده من دفعةٍ في جهة صاحب الحساب، ويبقى المال وصاحبه
+  _g := pg_temp.pay('er4', 1, 30, 30, _card);
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(7);
+  _r := public.cc_dsr_erase(_holder, _why, true);
+  RESET ROLE;
+  IF EXISTS (SELECT 1 FROM public.guest_supports WHERE public.cc_email_hash(payer_email) = public.cc_email_hash(_card))
+     OR (SELECT status || '/' || paid_amount || '/' || (receipt_no IS NOT NULL)::text || '/' || claimed_by
+           FROM public.guest_supports WHERE id = _g)
+        <> 'claimed/30.00/true/ac100000-0000-4000-8000-000000000001'
+     OR (SELECT contact_id FROM public.cc_identity_links WHERE type = 'guest_support' AND value = _g::text) <> _donor
+     OR public.comm_can_send(_donor, 'email', 'transactional') <> 'ok' THEN
+    RAISE EXCEPTION 'FAIL — بريد صاحب البطاقة بقي بعد محوه: %', _r;
+  END IF;
+  RAISE NOTICE 'PASS — محو صاحب الحساب لا يوقف بريد صاحب البطاقة، ومحو صاحب البطاقة يزيل بريده أينما حُفظ';
 END $$;
 
 DO $$ BEGIN RAISE NOTICE '── جميع فحوص دفع الدعم من حساب اجتازت ──'; END $$;

@@ -257,25 +257,31 @@ REVOKE ALL ON FUNCTION public.pledge_refunded(UUID) FROM PUBLIC, anon, authentic
 GRANT EXECUTE ON FUNCTION public.pledge_refunded(UUID) TO service_role;
 
 -- إشعار الردّ لمن دفع من حسابه: إلى حسابه لا إلى بريد البطاقة (قد يكون لغيره)، وفي المنصّة ولو
--- كان البريد معلّقاً، مرّةً لكلّ حدث ردّ كإشعار الكفالة المسجّلة (20261228104000). ‏`false` لدعم
--- الضيف وما طُولب به بالرمز، ولحسابٍ حُذف حذفاً ليّناً: يبقى بريد الدافع كما كان.
+-- كان البريد معلّقاً، مرّةً لكلّ حدث ردّ كإشعار الكفالة المسجّلة (20261228104000). ومن دفع من حسابه
+-- ولم يُربط بعد (مبلغٌ مخالف في المراجعة) يُخبَر حسابه الذي بدأ به. ‏`false` لدعم الضيف وما طُولب به
+-- بالرمز، ولحسابٍ حُذف حذفاً ليّناً: يبقى بريد الدافع كما كان.
 CREATE FUNCTION public.account_refund_notice(_g public.guest_supports, _was NUMERIC)
 RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE _full BOOLEAN := _g.status = 'refunded'; _cur TEXT := COALESCE(_g.paid_currency, _g.currency);
+  _uid UUID := CASE WHEN _g.claim_channel = 'account' THEN _g.claimed_by
+                    WHEN _g.claimed_by IS NULL THEN _g.started_by END;
 BEGIN
-  IF _g.claim_channel IS DISTINCT FROM 'account' OR NOT EXISTS (
-       SELECT 1 FROM auth.users u WHERE u.id = _g.claimed_by AND u.deleted_at IS NULL) THEN
+  IF _uid IS NULL OR NOT EXISTS (
+       SELECT 1 FROM auth.users u WHERE u.id = _uid AND u.deleted_at IS NULL) THEN
     RETURN false;
   END IF;
   PERFORM public.notify(
-    _g.claimed_by, 'other',
+    _uid, 'other',
     CASE WHEN _full THEN 'رُدّت دفعتك كاملة' ELSE 'رُدّ جزءٌ من دفعتك' END,
     'المبلغ المردود: ' || to_char(_g.refunded_amount - CASE WHEN _full THEN 0 ELSE _was END, 'FM999999990.00')
       || ' ' || _cur || '، إيصال ' || COALESCE(_g.receipt_no, '') || '. '
-      || CASE WHEN _full THEN 'انتهى هذا الدعم ولن نحصّل عنه شيئاً.'
-              ELSE 'يبقى ' || to_char(COALESCE(_g.paid_amount, _g.amount) - _g.refunded_amount, 'FM999999990.00')
-                   || ' ' || _cur || ' دعماً قائماً.' END
-      || ' يعود المبلغ إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.',
+      -- والباقي «دعمٌ قائم» حين يكون كذلك: لا لدفعةٍ منازَعة أو تنتظر المراجعة.
+      || CASE WHEN _full THEN 'انتهى هذا الدعم ولن نحصّل عنه شيئاً. '
+              WHEN _g.status IN ('claimed', 'paid') THEN
+                'يبقى ' || to_char(COALESCE(_g.paid_amount, _g.amount) - _g.refunded_amount, 'FM999999990.00')
+                   || ' ' || _cur || ' دعماً قائماً. '
+              ELSE '' END
+      || 'يعود المبلغ إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.',
     '/dashboard', 'guest_support', _g.id);
   RETURN true;
 END $fn$;
@@ -301,14 +307,17 @@ BEGIN
      $a$WHERE p.status IN ('pending', 'active') AND$a$,
      $b$WHERE (p.status IN ('pending', 'active') OR public.pledge_paid_undelivered(p.id)) AND$b$),
     (3, 'public.office_open_pledges(uuid)',
-     $a$'amount', p.amount,$a$, $b$'amount', p.amount - public.pledge_refunded(p.id),$b$),
+     $a$'amount', p.amount,$a$, $b$'amount', p.amount - public.pledge_refunded(p.id), 'level', p.fund_level,$b$),
     (4, 'public.record_pledge_delivery(uuid,uuid,text,text,text)',
      $a$IF _p.status NOT IN ('active', 'pending') THEN$a$,
      $b$IF _p.status NOT IN ('active', 'pending') AND NOT public.pledge_paid_undelivered(_pledge) THEN$b$),
     (5, 'public.office_dashboard(uuid)', $a$sum(p.amount)$a$, $b$sum(p.amount - public.pledge_refunded(p.id))$b$),
     (6, 'public.office_dashboard(uuid)',
-     $a$WHERE p.status IN ('pending', 'active') AND p.country_code$a$,
-     $b$WHERE (p.status IN ('pending', 'active') OR public.pledge_paid_undelivered(p.id)) AND p.country_code$b$),
+     $a$WHERE p.status IN ('pending', 'active') AND p.country_code = _o.country_code
+           AND (_o.region IS NULL
+                OR COALESCE(p.region, g.region, og.region, c.region) = _o.region)$a$,
+     $b$WHERE (p.status IN ('pending', 'active') OR public.pledge_paid_undelivered(p.id))
+           AND public.pledge_in_office(p.id, _office) AND p.fund_level IS DISTINCT FROM 'wamy_general'$b$),
     (7, 'public.org_incoming_pledges(uuid)',
      $a$'amount', p.amount,$a$, $b$'amount', p.amount - public.pledge_refunded(p.id),$b$),
     -- الردّ: لمن دفع من حسابه إشعارٌ في حسابه، ولغيره بريد الدافع بشروطه كما كان.
@@ -361,7 +370,62 @@ BEGIN
      $b$SELECT code, name_ar, status = 'active' AS payable FROM public.countries$b$),
     (18, 'public.support_catalog(text)',
      $a$jsonb_build_object('code', code, 'name', name_ar)$a$,
-     $b$jsonb_build_object('code', code, 'name', name_ar, 'payable', payable)$b$)
+     $b$jsonb_build_object('code', code, 'name', name_ar, 'payable', payable)$b$),
+    -- ما خُصّ به مكتبٌ لذلك المكتب وحده (ولو كان له نطاق منطقة)، و«عامّ بتقدير الندوة» دولته للتسوية
+    -- وحدها: يسلّمه المشرف لا أيّ مكتب. تقرؤه الطابور والتسليم ولوحة المكتب.
+    (19, 'public.pledge_in_office(uuid,uuid)',
+     $a$AND (f.region IS NULL OR COALESCE(p.region, g.region, og.region, c.region, o.region) = f.region)$a$,
+     $b$AND CASE p.fund_level WHEN 'office' THEN p.fund_office_id = f.id
+                WHEN 'wamy_general' THEN public.is_admin()
+                ELSE f.region IS NULL OR COALESCE(p.region, g.region, og.region, c.region, o.region) = f.region END$b$),
+    -- منازعةٌ سبقت النجاح ثم كُسبت: الدفعة صارت مدفوعةً الآن، فتُربط بمن بدأها وإيصالها في حسابه.
+    (20, 'public.mark_guest_payment_base(uuid,text,numeric)',
+     $a$       WHERE guest_support_id = _guest AND expires_at > now();$a$,
+     $b$       WHERE guest_support_id = _guest AND expires_at > now();
+      IF public.guest_link_started_account(_guest) THEN _back := 'claimed'; END IF;$b$),
+    -- الصرف تحت نوع الدعم كما يراه صاحبه: نوع تعهّده المربوط (حجزٌ انقضى صار تأهيلاً لبلده).
+    (21, 'public.my_fund_allocations()',
+     $a$SELECT 'guest_support', g.id, g.support_kind FROM$a$,
+     $b$SELECT 'guest_support', g.id, COALESCE((SELECT m.kind FROM public.support_pledges m
+                                                   WHERE m.id = g.pledge_id), g.support_kind) FROM$b$),
+    -- مسوّدةٌ سُجّلت على التعهّد المرآة قبل هذه الهجرة: مصدرها انتقل إلى سجلّ دفعه، لا أنّه لم يُدفع.
+    (22, 'public.admin_fund_allocation_approve(uuid,text)',
+     $a$RETURN jsonb_build_object('ok', false, 'code', 'source_not_live');$a$,
+     $b$RETURN jsonb_build_object('ok', false, 'code', CASE WHEN _a.source_kind = 'pledge' AND EXISTS (
+        SELECT 1 FROM public.guest_supports m WHERE m.pledge_id = _a.source_id AND m.status IN ('paid', 'claimed'))
+      THEN 'source_moved' ELSE 'source_not_live' END);$b$),
+    -- وأوّل صرفٍ أُعلن منه قبل الانتقال هو الأوّل: لا إشعار «أوّل» ثانٍ للمال نفسه.
+    (23, 'public.fund_allocation_notify_first()',
+     $a$  IF _contact IS NULL THEN RETURN NEW; END IF;$a$,
+     $b$  IF _contact IS NULL OR (NEW.source_kind = 'guest_support' AND EXISTS (
+       SELECT 1 FROM public.notifications n JOIN public.guest_supports g ON g.id = NEW.source_id
+        WHERE n.contact_id = _contact AND n.dedupe_key = 'fund_first:pledge:' || g.pledge_id)) THEN
+    RETURN NEW;
+  END IF;$b$),
+    -- بريد بطاقة من دفع من حسابه لم يثبت أنّه له: محو صاحب الحساب لا يوقف بريد غيره.
+    (24, 'public.cc_contact_hashes(uuid)',
+     $a$WHERE l.contact_id = _id) x$a$,
+     $b$WHERE l.contact_id = _id AND g.claim_channel IS DISTINCT FROM 'account') x$b$),
+    -- ومحو صاحب البريد يزيله من كلّ دفعةٍ حملته، ولو كانت في جهة غيره.
+    (25, 'public.cc_dsr_erase(uuid,text,boolean)',
+     $a$    FROM public.cc_identity_links l
+   WHERE l.type = 'guest_support' AND l.value = g.id::text AND l.contact_id = _id
+     AND (g.payer_email IS NOT NULL OR g.payer_phone_e164 IS NOT NULL);$a$,
+     $b$   WHERE (g.payer_email IS NOT NULL OR g.payer_phone_e164 IS NOT NULL)
+     AND (public.cc_email_hash(g.payer_email) = ANY (_hashes)
+          OR EXISTS (SELECT 1 FROM public.cc_identity_links l
+                      WHERE l.type = 'guest_support' AND l.value = g.id::text AND l.contact_id = _id));$b$),
+    -- مقاييس الضيوف للضيوف: من دفع من حسابه ليس ضيفاً، ومبلغه باقٍ في العطاء (gifts).
+    (26, 'public.cc_metrics_rollup(date)',
+     $a$'guests_paid', NULL, 1 FROM public.guest_supports g
+     WHERE $a$,
+     $b$'guests_paid', NULL, 1 FROM public.guest_supports g
+     WHERE g.started_by IS NULL AND $b$),
+    (27, 'public.cc_metrics_rollup(date)',
+     $a$'guests_claimed', NULL, 1 FROM public.guest_supports g
+     WHERE $a$,
+     $b$'guests_claimed', NULL, 1 FROM public.guest_supports g
+     WHERE g.started_by IS NULL AND $b$)
   ) v(n, fn, old, new) ORDER BY n
   LOOP
     _def := pg_get_functiondef(_r.fn::regprocedure);

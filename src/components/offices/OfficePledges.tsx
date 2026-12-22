@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDate, formatMoney } from "@/lib/format";
+import { FUND_COPY } from "@/lib/fund-levels";
 import {
   getOfficeOpenPledges,
   recordPledgeDelivery,
@@ -80,6 +81,7 @@ function Row({ p, officeId, canWrite }: { p: OpenPledge; officeId: string; canWr
   const t = useCopy(COPY);
   const locale = useLocale();
   const labels = useWorkspaceLabels();
+  const levels = useCopy(FUND_COPY).level;
   const record = useServerFn(recordPledgeDelivery);
   const qc = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
@@ -119,7 +121,10 @@ function Row({ p, officeId, canWrite }: { p: OpenPledge; officeId: string; canWr
         <p className="font-semibold">
           {p.target ?? labels.target[p.target_type]}{" "}
           <span className="text-xs text-muted-foreground">
-            · {labels.kind[p.kind]} · {labels.target[p.target_type]}
+            · {labels.kind[p.kind]} ·{" "}
+            {p.level === "office" || p.level === "wamy_general"
+              ? levels[p.level]
+              : labels.target[p.target_type]}
           </span>
         </p>
         <p className="text-xs text-muted-foreground">

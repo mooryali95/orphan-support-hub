@@ -63,6 +63,9 @@ const COPY = defineCopy("components/support/SupportSheet", {
     note: "ملاحظة (اختياري)",
     confirm: (a: string, place: string) => `سجّل دعمي ${forPlaceAr(place)} بمبلغ ${a}`,
     confirmGeneral: (a: string) => `سجّل دعمي بمبلغ ${a}، عامّ بتقدير الندوة`,
+    insteadOfPay: (a: string, place: string) =>
+      `سجّل تعهّداً شهرياً ${forPlaceAr(place)} بمبلغ ${a}`,
+    insteadOfPayGeneral: (a: string) => `سجّل تعهّداً شهرياً بمبلغ ${a}، عامّ بتقدير الندوة`,
     payNow: (a: string, place: string) => `ادعم ${place} بمبلغ ${a}`,
     payGeneral: (a: string) => `ادعم بمبلغ ${a}، عامّ بتقدير الندوة`,
     noAccount: "لا حاجة لحساب. ستصلك رسالة إيصال، ويمكنك التسجيل بعدها لترى أثرك.",
@@ -104,6 +107,8 @@ const COPY = defineCopy("components/support/SupportSheet", {
     note: "Note (optional)",
     confirm: (a: string, place: string) => `Record my support of ${a} for ${place}`,
     confirmGeneral: (a: string) => `Record my support of ${a}, at WAMY's discretion`,
+    insteadOfPay: (a: string, place: string) => `Record a monthly pledge of ${a} for ${place}`,
+    insteadOfPayGeneral: (a: string) => `Record a monthly pledge of ${a}, at WAMY's discretion`,
     payNow: (a: string, place: string) => `Support ${place} with ${a}`,
     payGeneral: (a: string) => `Support with ${a}, at WAMY's discretion`,
     noAccount:
@@ -323,6 +328,8 @@ export function SupportSheet({
   const payable = catalog?.countries.find((c) => c.code === ctx.code)?.payable !== false;
   const pledging =
     signedIn && (!payable || unavailable || (panel.settled && !panel.online && !paysInOther));
+  // تعهّدٌ حلّ محلّ دفعةٍ واحدة كانت معروضة: المبلغ نفسه صار شهرياً، فيقوله الزرّ.
+  const insteadOfPay = pledging && (unavailable || routeCur.list.length > 0);
   // الوعد بفتح التحصيل حين لا طريق منشوراً، كما قرأت الصفحة واللوحة معاً؛ وما عداه بلا وعد.
   const notOpenYet =
     routes === "closed" && panel.read && routeCur.list.length === 0 && !unavailable;
@@ -688,7 +695,13 @@ export function SupportSheet({
             data-pledge
           >
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-            {general ? t.confirmGeneral(money) : t.confirm(money, place)}
+            {insteadOfPay
+              ? general
+                ? t.insteadOfPayGeneral(money)
+                : t.insteadOfPay(money, place)
+              : general
+                ? t.confirmGeneral(money)
+                : t.confirm(money, place)}
           </Button>
         ) : (
           <Button
