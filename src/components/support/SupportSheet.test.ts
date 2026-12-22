@@ -443,7 +443,10 @@ describe("who pays and who pledges", () => {
       "on hold",
     );
     expect(one(sheet, "data-account-pay")).toBeUndefined();
-    expect(one(sheet, "data-pledge")).toBeDefined();
+    // they chose one payment: the same number is now monthly, and the button says so
+    expect(textOf(one(sheet, "data-pledge"))).toBe(
+      "Record a monthly pledge of €73 for Institution",
+    );
     // and they can try paying again, for a passing fault
     await act(async () => {
       one(sheet, "data-pay-again")!.props["onClick"]();
@@ -451,6 +454,16 @@ describe("who pays and who pledges", () => {
     expect(one(sheet, "data-account-pay")!.props["disabled"]).toBe(false);
     expect(one(sheet, "data-pledge")).toBeUndefined();
     expect(sheet.root.findAll((n) => n.props["role"] === "alert")).toHaveLength(0);
+  });
+
+  it("a pledge that replaces an offered payment for this amount says it is monthly too", async () => {
+    route.choice = null;
+    route.state = { loaded: true, online: false, manual: false };
+    route.currencies = { list: ["EUR"], suggested: null };
+    const sheet = await open({ signedIn: true });
+    expect(textOf(one(sheet, "data-pledge"))).toBe(
+      "Record a monthly pledge of €73 for Institution",
+    );
   });
 
   it("a start that breaks without an answer leaves the donor the pledge; the guest keeps paying", async () => {

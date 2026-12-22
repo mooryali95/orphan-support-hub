@@ -25,6 +25,7 @@ const COPY = defineCopy("components/support/MyPledges", {
     paidWaiting: "مدفوع، ينتظر التجهيز",
     refundedAll: "رُدّت الدفعة",
     refunded: (back: string, left: string) => `رُدّ منها ${back}، ويبقى ${left} دعماً`,
+    refundedPart: (back: string) => `رُدّ منها ${back}`,
     delivered: "وصل · موثّق",
     preparing: "قيد التجهيز",
     targets: {
@@ -50,6 +51,7 @@ const COPY = defineCopy("components/support/MyPledges", {
     paidWaiting: "Paid, waiting for preparation",
     refundedAll: "Refunded",
     refunded: (back: string, left: string) => `${back} refunded, ${left} stays as support`,
+    refundedPart: (back: string) => `${back} refunded`,
     delivered: "Delivered · documented",
     preparing: "Being prepared",
     targets: {
@@ -121,10 +123,13 @@ export function MyPledges() {
                 </span>
                 {refundedOf(p) > 0 && refundedOf(p) < Number(p.amount) && (
                   <span className="block text-xs text-muted-foreground" data-refunded>
-                    {c.refunded(
-                      formatMoney(refundedOf(p), p.currency, locale),
-                      formatMoney(Number(p.amount) - refundedOf(p), p.currency, locale),
-                    )}
+                    {/* دعمٌ أُلغي (دفعةٌ منازَعة): لا يُقال إنّ باقيه دعمٌ قائم */}
+                    {p.status === "cancelled"
+                      ? c.refundedPart(formatMoney(refundedOf(p), p.currency, locale))
+                      : c.refunded(
+                          formatMoney(refundedOf(p), p.currency, locale),
+                          formatMoney(Number(p.amount) - refundedOf(p), p.currency, locale),
+                        )}
                   </span>
                 )}
               </span>

@@ -103,6 +103,19 @@ describe("a one-off payment is called one-off", () => {
     expect(all).not.toContain("أُلغي");
   });
 
+  it("a disputed payment refunded in part is cancelled, and nothing is said to stay", async () => {
+    pledges.list = [{ ...paid, status: "cancelled", refunded_amount: 10 }];
+    lang.now = "ar";
+    const ar = await textOf(createElement(MyPledges));
+    expect(ar).toContain("أُلغي");
+    expect(ar).toMatch(/رُدّ منها 10\s?\$/);
+    expect(ar).not.toContain("ويبقى");
+    lang.now = "en";
+    const en = await textOf(createElement(MyPledges));
+    expect(en).toContain("$10 refunded");
+    expect(en).not.toContain("stays as support");
+  });
+
   it("a monthly pledge keeps its own wording", async () => {
     lang.now = "ar";
     const { once: _once, paid_at: _paid, ...monthly } = paid;
