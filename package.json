@@ -144,7 +144,7 @@
     "tsx": "^4.23.15",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
-    "vite": "8.1.6",
+    "vite": "8.1.7",
     "vitest": "^4.1.11",
     "world-atlas": "2.0.2"
   }
