@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
 import { Check, ExternalLink, Inbox, Loader2, X } from "lucide-react";
 
@@ -38,6 +38,29 @@ import {
 } from "@/lib/inbox.functions";
 import { listAccessRequests } from "@/lib/protection.functions";
 import { setDonorEntityStatus } from "@/lib/workspaces.functions";
+
+/** لبند «كفالة محتجزة منذ أكثر من شهر» وحده */
+const ChargeHoldDecision = lazy(() =>
+  import("@/components/admin/decisions/ChargeHoldDecision").then((m) => ({
+    default: m.ChargeHoldDecision,
+  })),
+);
+
+/** ما يفعله المدير في كلّ بندٍ ماليّ، بنوعه. وما لا يُذكر هنا: ما وصل بعد النهاية أو خالف المتّفق عليه. */
+const MONEY_ISSUE_HELP: Record<string, string> = {
+  payment_disputed:
+    "المنازعة أنهت الكفالة وأوقفت الاشتراك لدى المزوّد. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها؛ وإلا فأغلق البند بما فُعل.",
+  payment_refunded:
+    "رُدّت الدفعة كاملة وصدر إشعار دائن للكافل. الكفالة باقية: إن كان الردّ إنهاءً فأنهِها من الكفالات، ثم أغلق البند بما فُعل.",
+  refund_due:
+    "رُدّ هذا المبلغ من لوحة مزوّد الدفع. يُغلق البند وحده حين يصل خبر الرد من المزوّد، ولا يدخل المبلغ أي تحويل قبل ذلك.",
+  charge_stop_failed:
+    "طلبنا إيقاف الخصم ثلاث مرات ولم يتوقّف، وتُعاد المحاولة كل ساعة. أوقف الاشتراك من لوحة المزوّد (إيقاف لا إلغاء)، ويُغلق البند وحده حين يتوقّف.",
+  charge_resume_failed:
+    "طلب الكافل متابعة كفالته ولم يعد الخصم. أعد الاشتراك من لوحة المزوّد، ويُغلق البند وحده حين يعود.",
+};
+/** تُغلق بوصول خبر الردّ وحده: إغلاقها بملاحظة يُنسي مالاً وُعد صاحبه بردّه. */
+const CLOSES_ITSELF = new Set(["refund_due"]);
 
 /**
  * صندوق القرارات: كل ما ينتظر الإدارة في قائمةٍ واحدة، والقرار في لوحٍ
@@ -383,7 +406,7 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
   const resolve = useServerFn(resolveMoneyIssue);
   const disputeWon = useServerFn(markDisputeWon);
   const issueKind = useServerFn(getMoneyIssueKind);
-  const { data: kind } = useQuery({
+  const { data: kind, isPending } = useQuery({
     queryKey: ["money-issue-kind", item.id],
     queryFn: () => issueKind({ data: { id: item.id } }),
   });
@@ -401,39 +424,52 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
     await qc.invalidateQueries({ queryKey: ["decision-inbox"] });
     onDone();
   };
+  // قبل أن يُعرف نوعه لا يُعرض زرٌّ قد لا يصحّ له.
+  if (isPending || kind === "charge_held_month")
+    return (
+      <div className="mt-6 space-y-4">
+        <p className="rounded-xl bg-secondary/60 p-3 text-sm leading-7">{item.subtitle}</p>
+        {!isPending && (
+          <Suspense fallback={null}>
+            <ChargeHoldDecision issueId={item.id} onDone={onDone} />
+          </Suspense>
+        )}
+      </div>
+    );
   return (
     <div className="mt-6 space-y-4">
       <p className="rounded-xl bg-secondary/60 p-3 text-sm leading-7">{item.subtitle}</p>
       <p className="text-xs leading-6 text-muted-foreground">
-        {kind === "payment_disputed"
-          ? "المنازعة أنهت الكفالة وأوقفت الاشتراك لدى المزوّد. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها؛ وإلا فأغلق البند بما فُعل."
-          : kind === "payment_refunded"
-            ? "رُدّت الدفعة كاملة وصدر إشعار دائن للكافل. الكفالة باقية: إن كان الردّ إنهاءً فأنهِها من الكفالات، ثم أغلق البند بما فُعل."
-            : "التحصيل بعد انتهاء الكفالة لم يُقيَّد ولم يُعِد الكفالة؛ ردّه من لوحة المزوّد يُغلق البند تلقائياً حين يصل حدث الردّ. والإلغاء لدى المزوّد يُعاد كل ساعة، فإن تعذّر ثلاثاً فألغِه من لوحته."}
+        {MONEY_ISSUE_HELP[kind ?? ""] ??
+          "التحصيل بعد انتهاء الكفالة لم يُقيَّد ولم يُعِد الكفالة؛ ردّه من لوحة المزوّد يُغلق البند تلقائياً حين يصل حدث الردّ. والإلغاء لدى المزوّد يُعاد كل ساعة، فإن تعذّر ثلاثاً فألغِه من لوحته."}
       </p>
-      <Textarea
-        rows={2}
-        aria-label="ما فُعل"
-        placeholder="ما فُعل (إلزامي)، مثلاً: رُدّ المبلغ من لوحة المزوّد"
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-      />
-      <div className="flex flex-wrap gap-2">
-        {kind === "payment_disputed" && (
-          <Button disabled={busy || note.trim().length < 3} onClick={() => act(true)}>
-            {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-            كسبنا المنازعة
-          </Button>
-        )}
-        <Button
-          variant={kind === "payment_disputed" ? "outline" : "default"}
-          disabled={busy || note.trim().length < 3}
-          onClick={() => act(false)}
-        >
-          {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-          أُغلق: عولج
-        </Button>
-      </div>
+      {!CLOSES_ITSELF.has(kind ?? "") && (
+        <>
+          <Textarea
+            rows={2}
+            aria-label="ما فُعل"
+            placeholder="ما فُعل (إلزامي)، مثلاً: رُدّ المبلغ من لوحة المزوّد"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <div className="flex flex-wrap gap-2">
+            {kind === "payment_disputed" && (
+              <Button disabled={busy || note.trim().length < 3} onClick={() => act(true)}>
+                {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+                كسبنا المنازعة
+              </Button>
+            )}
+            <Button
+              variant={kind === "payment_disputed" ? "outline" : "default"}
+              disabled={busy || note.trim().length < 3}
+              onClick={() => act(false)}
+            >
+              {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+              أُغلق: عولج
+            </Button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
