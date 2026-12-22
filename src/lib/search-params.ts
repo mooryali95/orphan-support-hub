@@ -31,6 +31,18 @@ export function searchPositive(v: unknown, max: number): number | undefined {
   return Number.isFinite(n) && n > 0 && n <= max ? n : undefined;
 }
 
+/**
+ * كـ`compact`، والمفتاح الذي رُفضت قيمته يبقى فارغاً لا محذوفاً: الموجّه يدمج الناتج فوق الرابط
+ * كما كُتب، فما حُذف يعود إلى الصفحة بقيمته المرفوضة. والفارغ لا يُكتب في الرابط.
+ */
+export function compactOver<T extends Record<string, unknown>>(
+  raw: Record<string, unknown>,
+  o: T,
+): Partial<T> {
+  for (const k of Object.keys(o)) if (o[k] === undefined && !(k in raw)) delete o[k];
+  return o;
+}
+
 /** يحذف المفاتيح الفارغة فيبقى الرابط نظيفاً كما كان مع `.optional()`. */
 export function compact<T extends Record<string, unknown>>(
   o: T,
