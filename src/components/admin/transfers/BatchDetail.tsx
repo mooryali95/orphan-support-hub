@@ -1,0 +1,727 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Printer } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+
+import { BankList } from "@/components/admin/transfers/BankList";
+import {
+  BatchLines,
+  Excluded,
+  ReturnForm,
+  type Settled,
+} from "@/components/admin/transfers/BatchLines";
+import { BatchSteps } from "@/components/admin/transfers/BatchSteps";
+import { refusalText, TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
+import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
+import {
+  Cash,
+  DoneNote,
+  Field,
+  Fold,
+  ReasonStep,
+  RefusalNote,
+} from "@/components/admin/transfers/parts";
+import { refusedBy, usePrintDoc, useSend } from "@/components/admin/transfers/use-transfer";
+import { Name } from "@/components/kit/Name";
+import { monthLabel } from "@/components/sponsorship/sponsor-format";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { DirIcon } from "@/components/ui/dir-icon";
+import { Input } from "@/components/ui/input";
+import { PanelSkeleton } from "@/components/ui/panel-state";
+import { StateChip } from "@/components/ui/state-chip";
+import { formatDate, formatMoneyExact, isolate } from "@/lib/format";
+import { useCopy, useLocale } from "@/lib/locale";
+import {
+  bankMoney,
+  batchSums,
+  nextAction,
+  readMoney,
+  riyadhToday,
+  type BatchScreen,
+  type NextAction,
+} from "@/lib/transfers";
+import {
+  authoriseTransfer,
+  decideTransferReturn,
+  getTransferBatch,
+  prepareTransfer,
+  recordTransfer,
+  stepTransferBack,
+  submitTransfer,
+  type StepBack,
+} from "@/lib/transfers.functions";
+import { cn } from "@/lib/utils";
+
+/**
+ * تحويلٌ واحد من أوّله إلى آخره: أين وصل ومن عمل كلّ خطوة، والخطوة التالية وحدها في بطاقةٍ ظاهرة،
+ * والأرقام كيف تجتمع، والقائمة. كلّ ما سواها تحت «خيارات أخرى».
+ */
+
+/** المدفوع ناقص المحجوز والمردود والرسوم، والمجموع تحت خطّ. */
+function Sums({ screen }: { screen: BatchScreen }) {
+  const c = useCopy(TRANSFERS_COPY);
+  const locale = useLocale();
+  const s = batchSums(screen);
+  const { currency } = screen.batch;
+  const line = (label: ReactNode, amount: number, minus = false) => (
+    <div className="flex items-baseline justify-between gap-4 py-1.5">
+      <dt className="min-w-0">{label}</dt>
+      <dd className="tabular-nums">
+        <bdi dir="ltr">
+          {minus && "− "}
+          <Cash amount={amount} currency={currency} />
+        </bdi>
+      </dd>
+    </div>
+  );
+  return (
+    <section className="rounded-2xl border border-border p-4 text-small" data-transfer-sums>
+      <h4 className="text-title font-bold">{c.sumsTitle}</h4>
+      <dl className="mt-2 max-w-md">
+        {line(c.sum.paid, s.paid)}
+        {s.heldCount > 0 && s.heldKnown && line(c.sum.held(s.heldCount), s.held, true)}
+        {s.refunded > 0 && line(c.sum.refunded, s.refunded, true)}
+        {s.fee > 0 && line(c.sum.fee, s.fee, true)}
+        <div className="mt-1 flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-2 text-title font-bold">
+          <dt>{c.sum.total}</dt>
+          <dd data-total>
+            <Cash amount={s.total} currency={currency} />
+          </dd>
+        </div>
+      </dl>
+      {s.heldCount > 0 && !s.heldKnown && (
+        <p className="mt-2 text-muted-foreground">{c.sum.heldNoMoney(s.heldCount)}</p>
+      )}
+      {s.feeBorne > 0 && (
+        <p className="mt-2 leading-7 text-muted-foreground">
+          {c.sum.feeBorne(formatMoneyExact(s.feeBorne, currency, locale))}
+        </p>
+      )}
+      {!s.adds && (
+        <p role="alert" className="mt-3 font-bold text-destructive">
+          {c.sumsBroken}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** بعد التحويل: ما خرج، وما وصل حساب الجهة، وما بقي عندها. */
+function AtOrg({ screen }: { screen: BatchScreen }) {
+  const c = useCopy(TRANSFERS_COPY);
+  const locale = useLocale();
+  const { batch: b, account } = screen;
+  const cur = b.received_currency ?? b.currency;
+  const facts: [string, ReactNode][] = [
+    [
+      c.after.sent,
+      <>
+        <Cash amount={b.total ?? 0} currency={b.currency} />
+        {b.transferred_on && (
+          <span className="text-muted-foreground"> · {formatDate(b.transferred_on, locale)}</span>
+        )}
+      </>,
+    ],
+    [
+      c.after.received,
+      b.received_on && b.received_amount !== null ? (
+        <>
+          <Cash amount={b.received_amount} currency={cur} />
+          <span className="text-muted-foreground"> · {formatDate(b.received_on, locale)}</span>
+        </>
+      ) : (
+        c.after.none
+      ),
+    ],
+  ];
+  if (b.received_on && account?.undistributed != null)
+    facts.push([c.after.left, <Cash amount={account.undistributed} currency={cur} />]);
+  if (account?.waiting)
+    facts.push([c.after.waiting, <Cash amount={account.waiting} currency={cur} />]);
+  if (b.bank_ref) facts.push([c.print.ref, <bdi dir="ltr">{b.bank_ref}</bdi>]);
+  return (
+    <section className="rounded-2xl border border-border p-4 text-small">
+      <h4 className="text-title font-bold">{c.after.title}</h4>
+      <dl className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {facts.map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-muted-foreground">{k}</dt>
+            <dd className="mt-0.5 font-semibold">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {screen.corrections.length > 0 && (
+        <div className="mt-4">
+          <p className="font-semibold">{c.corrections}</p>
+          <ul>
+            {screen.corrections.map((x) => (
+              <li key={x.line_no}>
+                {c.correction(x.line_no, formatMoneyExact(x.amount, b.currency, locale))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** بعد الاعتماد: ما يُكتب في البنك، ثم ما في إشعاره. */
+function RecordForm({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
+  const c = useCopy(TRANSFERS_COPY);
+  const locale = useLocale();
+  const { busy, refused, send, setRefused } = useSend();
+  const paper = usePrintDoc();
+  const today = riyadhToday();
+  const [ref, setRef] = useState("");
+  const [sum, setSum] = useState("");
+  const [day, setDay] = useState(today);
+  const b = screen.batch;
+  const who = screen.steps.find((s) => s.step === "authorised");
+  const facts: [string, string][] = [
+    [c.print.to, b.org],
+    ...(b.bank_account_ref ? [[c.account_ref, b.bank_account_ref] as [string, string]] : []),
+    [c.sum.total, bankMoney(b.total ?? 0, b.currency)],
+  ];
+  return (
+    <div className="mt-4 space-y-5">
+      <div className="rounded-2xl bg-muted/60 p-4 text-small">
+        <p className="font-bold">{c.bankTitle}</p>
+        <dl className="mt-2 grid gap-3 sm:grid-cols-3">
+          {facts.map(([k, v]) => (
+            <div key={k}>
+              <dt className="text-muted-foreground">{k}</dt>
+              <dd className="text-body font-bold">
+                <bdi>{v}</bdi>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            data-print-bank
+            onClick={() =>
+              paper.print(<BankList screen={screen} authorisedBy={who?.who ?? c.by.staff} />)
+            }
+          >
+            <Printer aria-hidden="true" />
+            {c.printList}
+          </Button>
+          <span className="text-caption text-muted-foreground">{c.printNote}</span>
+        </div>
+        {paper.doc}
+      </div>
+      <form
+        className="space-y-4"
+        data-record-form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const amount = readMoney(sum);
+          if (!amount) return setRefused({ code: "bad_amount", more: {} });
+          void send(() =>
+            recordTransfer({ data: { id: b.id, bankRef: ref, amount, on: day } }),
+          ).then((done) => done && onDone(c.next.record.done));
+        }}
+      >
+        <div className="grid gap-4 md:grid-cols-3">
+          <Field label={c.bankRef}>
+            {(p) => (
+              <Input
+                {...p}
+                className="mt-1"
+                dir="ltr"
+                autoComplete="off"
+                maxLength={120}
+                value={ref}
+                onChange={(e) => setRef(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field
+            label={c.bankAmount(b.currency)}
+            hint={c.recordTotal(formatMoneyExact(b.total ?? 0, b.currency, locale))}
+          >
+            {(p) => (
+              <Input
+                {...p}
+                className="mt-1"
+                dir="ltr"
+                inputMode="decimal"
+                autoComplete="off"
+                value={sum}
+                onChange={(e) => setSum(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label={c.bankDay}>
+            {(p) => (
+              <Input
+                {...p}
+                type="date"
+                className="mt-1"
+                max={today}
+                value={day}
+                onChange={(e) => setDay(e.target.value)}
+              />
+            )}
+          </Field>
+        </div>
+        <RefusalNote refused={refused} />
+        <Button type="submit" size="lg" disabled={busy} className="w-full sm:w-auto">
+          {busy ? c.wait : c.next.record.button}
+        </Button>
+      </form>
+    </div>
+  );
+}
+
+/** المال العائد الذي سجّله غيره: وصل أو لم يصل، ومعه ما رآه في كشف البنك. */
+function Returns({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
+  const c = useCopy(TRANSFERS_COPY);
+  const locale = useLocale();
+  const yes = useSend();
+  const no = useSend();
+  const can = screen.can.confirm && !screen.why.confirm;
+  if (screen.returns.length === 0) return null;
+  const decide = (id: string, confirm: boolean, s: typeof yes) => async (reason: string) => {
+    const done = await s.send(() => decideTransferReturn({ data: { id, confirm, reason } }));
+    if (done) await onDone(confirm ? c.returnDecided.confirmed : c.returnDecided.refused);
+    return done !== null;
+  };
+  return (
+    <section className="space-y-3" data-transfer-returns>
+      <h4 className="text-title font-bold">{c.returnsTitle}</h4>
+      <ul className="space-y-3">
+        {screen.returns.map((r) => (
+          <li key={r.id} className="space-y-3 rounded-2xl border border-border p-4 text-small">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <p className="leading-7">
+                <b>
+                  <Cash amount={r.amount} currency={r.currency} />
+                </b>{" "}
+                {r.line_no === null ? c.returnRest : c.returnLine(r.line_no)}
+                <span className="block text-muted-foreground">
+                  {formatDate(r.returned_on, locale)} · <bdi dir="ltr">{r.bank_ref}</bdi> ·{" "}
+                  <bdi>{r.reason}</bdi>
+                </span>
+              </p>
+              <StateChip
+                className="text-caption"
+                tone={
+                  r.state === "proposed"
+                    ? "warning"
+                    : r.state === "confirmed"
+                      ? "success"
+                      : "neutral"
+                }
+              >
+                {c.returnState[r.state]}
+              </StateChip>
+            </div>
+            {r.state === "proposed" && r.mine && (
+              <p className="text-muted-foreground">{c.returnMine}</p>
+            )}
+            {r.state === "proposed" && !r.mine && can && (
+              <div className="flex flex-wrap gap-2">
+                <ReasonStep
+                  button={c.returnYes}
+                  yes={c.returnYes}
+                  label={c.returnWhy}
+                  busy={yes.busy}
+                  refused={yes.refused}
+                  hook="return-yes"
+                  onSend={decide(r.id, true, yes)}
+                />
+                <ReasonStep
+                  button={c.returnNo}
+                  yes={c.returnNo}
+                  label={c.returnWhy}
+                  busy={no.busy}
+                  refused={no.refused}
+                  hook="return-no"
+                  onSend={decide(r.id, false, no)}
+                />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const WAITS: Partial<Record<NextAction, "prepare" | "approve" | "confirm">> = {
+  wait_submit: "prepare",
+  settings_changed: "prepare",
+  wait_authorise: "approve",
+  wait_record: "approve",
+  wait_remainder: "approve",
+  wait_confirm: "confirm",
+  wait_return: "confirm",
+};
+
+function NextCard({
+  screen,
+  headingRef,
+  onDone,
+  onOpen,
+}: {
+  screen: BatchScreen;
+  headingRef: React.RefObject<HTMLHeadingElement | null>;
+  onDone: Settled;
+  onOpen: (id: string, note: string) => void;
+}) {
+  const c = useCopy(TRANSFERS_COPY);
+  const codes = useCopy(TRANSFER_CODES_COPY);
+  const locale = useLocale();
+  const { busy, refused, send } = useSend();
+  const [ask, setAsk] = useState(false);
+  const b = screen.batch;
+  const next = nextAction(screen);
+  const text: { title: string; text: string } = c.next[next.action];
+  const hash = b.hash ?? "";
+  const total = formatMoneyExact(b.total ?? 0, b.currency, locale);
+  const waits = WAITS[next.action];
+  const names = waits && screen.named ? screen.named[waits] : [];
+  // «لست من المسمّين» لا يُقال لمن يقرأ فقط: يكفيه من ينتظره التحويل.
+  const why =
+    next.why && next.why !== "not_named" && next.why !== "settings_changed"
+      ? refusalText(codes, next.why)
+      : null;
+  const act = next.action;
+  const mine = [
+    "refresh",
+    "submit",
+    "send_back",
+    "authorise",
+    "record",
+    "confirm",
+    "decide_return",
+    "remainder",
+  ].includes(act);
+  return (
+    <section
+      aria-labelledby="transfer-next"
+      data-transfer-next={act}
+      className={cn(
+        "rounded-3xl border p-5 sm:p-6",
+        mine ? "border-2 border-primary/50 bg-primary/5" : "border-border",
+      )}
+    >
+      {mine && <p className="text-caption font-semibold text-primary">{c.nextTitle}</p>}
+      <h4
+        id="transfer-next"
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-h3 font-bold focus-visible:outline-none"
+      >
+        {text.title}
+      </h4>
+      {text.text && <p className="mt-2 max-w-3xl text-body leading-8">{text.text}</p>}
+      {next.count !== undefined && (
+        <p className="mt-1 text-body font-semibold">
+          {act === "refresh" || act === "send_back"
+            ? c.changedCount(next.count)
+            : act === "confirm" || act === "wait_confirm"
+              ? c.waitCount(next.count)
+              : act === "wait_handover"
+                ? c.leftCount(next.count)
+                : null}
+        </p>
+      )}
+      {act === "remainder" && screen.account && b.received_currency && (
+        <p className="mt-1 text-title font-bold">
+          <Cash
+            amount={(screen.account.undistributed ?? 0) - (screen.account.waiting ?? 0)}
+            currency={b.received_currency}
+          />
+        </p>
+      )}
+      {why && (
+        <p className="mt-2 max-w-3xl text-small leading-7">
+          {why.what} {why.next}
+        </p>
+      )}
+      {waits && act !== "settings_changed" && (
+        <p className="mt-2 text-small text-muted-foreground">
+          {names.length > 0 ? (
+            <>
+              {c.waitFor[waits]}: <bdi dir="ltr">{names.join(" · ")}</bdi>
+            </>
+          ) : (
+            c.waitTeam
+          )}
+        </p>
+      )}
+
+      <div className="mt-4 space-y-3 empty:hidden">
+        <RefusalNote refused={refused} />
+        {act === "refresh" && (
+          <Button
+            size="lg"
+            disabled={busy}
+            className="w-full sm:w-auto"
+            onClick={() =>
+              void send(() =>
+                prepareTransfer({
+                  data: { country: b.country, org: b.org_id, currency: b.currency, month: b.month },
+                }),
+              ).then((done) => {
+                if (!done) return;
+                return done.batch && done.batch !== b.id
+                  ? onOpen(done.batch, c.next.refresh.done)
+                  : onDone(c.next.refresh.done);
+              })
+            }
+          >
+            {busy ? c.wait : c.next.refresh.button}
+          </Button>
+        )}
+        {act === "submit" && (
+          <Button
+            size="lg"
+            disabled={busy}
+            className="w-full sm:w-auto"
+            onClick={() =>
+              void send(() => submitTransfer({ data: { id: b.id, hash } })).then(
+                (done) => done && onDone(c.next.submit.done),
+              )
+            }
+          >
+            {busy ? c.wait : c.next.submit.button}
+          </Button>
+        )}
+        {act === "authorise" && (
+          <Button size="lg" className="w-full sm:w-auto" onClick={() => setAsk(true)}>
+            {c.next.authorise.button}
+          </Button>
+        )}
+      </div>
+      {act === "record" && <RecordForm screen={screen} onDone={onDone} />}
+      {act === "remainder" && (
+        <div className="mt-4">
+          <ReturnForm
+            target={{ batch: b.id }}
+            currency={b.received_currency ?? b.currency}
+            amount={0}
+            onDone={onDone}
+          />
+        </div>
+      )}
+
+      <AlertDialog open={ask} onOpenChange={(v) => !busy && setAsk(v)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-h3 leading-9">
+              {c.askTitle(isolate(total), isolate(b.org))}
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <ol className="list-decimal space-y-2 ps-5 text-body leading-8 text-foreground">
+                <li className="font-bold">{c.askLocks}</li>
+                <li>{c.askThen}</li>
+                <li>{c.askLast}</li>
+              </ol>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <RefusalNote refused={refused} />
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>{c.askNo}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={busy}
+              className="h-auto min-h-11 whitespace-normal"
+              onClick={(e) => {
+                e.preventDefault(); // لا يُغلق قبل جواب الخادم، فالرفض يُقرأ هنا
+                void send(() => authoriseTransfer({ data: { id: b.id, hash } })).then((done) => {
+                  if (!done) return;
+                  setAsk(false);
+                  return onDone(c.next.authorise.done);
+                });
+              }}
+            >
+              {busy ? c.wait : c.askYes}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
+  );
+}
+
+/** إعادةٌ وإلغاءٌ و«لم يُحوَّل»: كلٌّ بسببٍ مكتوب، وتحت طيّةٍ لأنها ليست الطريق المعتاد. */
+function OtherSteps({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
+  const c = useCopy(TRANSFERS_COPY);
+  const { busy, refused, send } = useSend();
+  const act = nextAction(screen).action;
+  const [open, setOpen] = useState(act === "send_back" || act === "settings_changed");
+  const { can } = screen;
+  const steps: StepBack[] = [
+    ...(can.return ? (["return"] as const) : []),
+    ...(can.not_sent ? (["not_sent"] as const) : []),
+    ...(can.cancel ? (["cancel"] as const) : []),
+  ];
+  if (steps.length === 0) return null;
+  return (
+    <Fold title={c.more} open={open} onOpen={setOpen} hook="more">
+      {() => (
+        <div className="flex flex-wrap gap-2">
+          {steps.map((to) => (
+            <ReasonStep
+              key={to}
+              button={c.backStep[to].button}
+              lead={c.backStep[to].lead}
+              yes={c.backStep[to].yes}
+              danger={to === "cancel"}
+              busy={busy}
+              refused={refused}
+              hook={to}
+              onSend={async (reason) => {
+                const done = await send(() =>
+                  stepTransferBack({ data: { id: screen.batch.id, to, reason } }),
+                );
+                if (done) await onDone(c.backStep[to].done);
+                return done !== null;
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </Fold>
+  );
+}
+
+export function BatchDetail({
+  id,
+  first,
+  onBack,
+  onOpen,
+}: {
+  id: string;
+  /** ما تمّ قبل فتحها («جُهّز التحويل…»)، يُعلن مرّةً هنا. */
+  first?: string | undefined;
+  onBack: () => void;
+  onOpen: (id: string, note: string) => void;
+}) {
+  const c = useCopy(TRANSFERS_COPY);
+  const locale = useLocale();
+  const client = useQueryClient();
+  const q = useQuery({
+    queryKey: ["transfer-batch", id],
+    queryFn: () => getTransferBatch({ data: { id } }),
+    staleTime: 0,
+  });
+  const [note, setNote] = useState(first ?? "");
+  const title = useRef<HTMLHeadingElement>(null);
+  const next = useRef<HTMLHeadingElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const res = q.data;
+  const ready = res?.ok === true;
+  useEffect(() => {
+    if (ready) title.current?.focus();
+  }, [ready]);
+
+  const settled: Settled = async (text, opts) => {
+    setNote("");
+    await q.refetch();
+    void client.invalidateQueries({ queryKey: ["transfers"] });
+    setNote(text);
+    // الصفّ المؤكَّد يخرج من مجموعته: التالي يأخذ التركيز، فلا يضيع مكان من يؤكّد عشرين.
+    requestAnimationFrame(() => {
+      const row = opts?.row
+        ? box.current?.querySelector<HTMLElement>('[data-lines="mine"] [data-open-slip]')
+        : null;
+      if (row) row.focus();
+      else next.current?.focus();
+    });
+  };
+
+  const back = (
+    <Button type="button" variant="ghost" className="-ms-3" onClick={onBack} data-transfer-back>
+      <DirIcon sense="back" kind="arrow" aria-hidden="true" />
+      {c.back}
+    </Button>
+  );
+  if (q.isPending)
+    return (
+      <div className="space-y-4">
+        {back}
+        <PanelSkeleton shape="block" />
+      </div>
+    );
+  if (!res?.ok)
+    return (
+      <div className="space-y-4">
+        {back}
+        <RefusalNote refused={res ? refusedBy(res) : { code: "failed", more: {} }} />
+        <Button variant="outline" onClick={() => void q.refetch()}>
+          {c.retry}
+        </Button>
+      </div>
+    );
+  const screen = res.data;
+  const b = screen.batch;
+  const sent = b.status === "recorded";
+  return (
+    <div ref={box} className="space-y-6" data-transfer-batch={b.status}>
+      <header>
+        {back}
+        <h3
+          ref={title}
+          tabIndex={-1}
+          className="mt-1 text-h2 font-bold leading-snug focus-visible:outline-none"
+        >
+          {c.batchTitle(monthLabel(b.month, locale), isolate(b.org))}
+        </h3>
+        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted-foreground">
+          <bdi dir="ltr">{b.batch_no}</bdi>
+          <span>{c.lines(screen.lines.length)}</span>
+          <Cash
+            amount={b.total ?? 0}
+            currency={b.currency}
+            className="text-body font-bold text-foreground"
+          />
+          <StateChip
+            className="text-caption"
+            tone={b.closed_at ? "success" : b.status === "cancelled" ? "neutral" : "info"}
+          >
+            {b.closed_at ? c.closed : c.status[b.status]}
+          </StateChip>
+        </p>
+      </header>
+      <BatchSteps screen={screen} />
+      <DoneNote>{note}</DoneNote>
+      <NextCard screen={screen} headingRef={next} onDone={settled} onOpen={onOpen} />
+      {b.cancel_reason && (
+        <p className="text-small">
+          {c.reason}: <Name>{b.cancel_reason}</Name>
+        </p>
+      )}
+      <OtherSteps screen={screen} onDone={settled} />
+      <Returns screen={screen} onDone={settled} />
+      {sent ? (
+        <>
+          <AtOrg screen={screen} />
+          <BatchLines screen={screen} onDone={settled} />
+          <Sums screen={screen} />
+          <Excluded screen={screen} />
+        </>
+      ) : (
+        <>
+          <Sums screen={screen} />
+          <Excluded screen={screen} />
+          <BatchLines screen={screen} onDone={settled} />
+        </>
+      )}
+    </div>
+  );
+}

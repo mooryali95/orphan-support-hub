@@ -388,9 +388,10 @@ export type StepView = {
   of?: number;
 };
 
-/** صفٌّ لا ينتظر الجهة: سُلّم، أو قالت لِمَ لم يُسلَّم، أو عاد ماله. */
-const handled = (r: { status: RowStatus; handed_on: string | null; problem: unknown }) =>
-  r.status !== "transferred" || r.handed_on !== null || r.problem !== null;
+/** صفٌّ لا ينتظر الجهة: سُلّم كاملاً، أو قالت لِمَ لم يُسلَّم، أو عاد ماله. */
+const handled = (r: LineRow) =>
+  !(r.status !== "delivered" && r.short) &&
+  (r.status !== "transferred" || r.handed_on !== null || r.problem !== null);
 
 /** سطر الخطوات السبع: ما تمّ ومن عمله ومتى، وواحدةٌ فقط هي «الآن». */
 export function batchSteps(s: BatchScreen): StepView[] {
@@ -444,11 +445,13 @@ export type NextAction =
 /** `why`: لِمَ لا يعمل القارئ هذه الخطوة بنفسه، حين تنتظر غيره. */
 export type Next = { action: NextAction; count?: number; why?: TransferCode | null };
 
-/** صفٌّ ينتظر المؤكِّد: سُلّم بإيصال، أو قالت الجهة لِمَ لم يُسلَّم. */
+/** صفٌّ ينتظر المؤكِّد: سُلّم كاملاً بإيصال، أو قالت الجهة لِمَ لم يُسلَّم. الناقص تكمله الجهة أولاً. */
 export const awaitsConfirm = (r: LineRow) =>
   !r.return_pending &&
-  ((r.status === "transferred" && (r.handed_on !== null || r.problem !== null)) ||
-    (r.status === "waiting_family" && r.handed_on !== null));
+  ((r.status === "transferred" && r.problem !== null) ||
+    ((r.status === "transferred" || r.status === "waiting_family") &&
+      r.handed_on !== null &&
+      !r.short));
 
 /** خطوةٌ واحدة في كلّ لحظة: ما يعمله القارئ الآن، أو من ينتظره التحويل. */
 export function nextAction(s: BatchScreen): Next {

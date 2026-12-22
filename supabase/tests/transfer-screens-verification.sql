@@ -60,6 +60,9 @@ BEGIN
   IF pg_temp.turn('approver') || pg_temp.turn('confirmer') <> '' THEN RAISE EXCEPTION 'FAIL — لا شيء للمؤكِّد قبل التسليم'; END IF;
   PERFORM pg_temp.want('وصل', 'owner', format('org_batch_received(%L, %L, 150, %L)', _b, public.transfer_today(), 'USD'), 'ok');
   _d := pg_temp.row_for(_b, 1); _p := pg_temp.upload(_d);
+  -- أقلّ من المستحقّ: تكمله الجهة، ولا يُدعى المؤكِّد إلى صفٍّ لن يُقبل تأكيده.
+  PERFORM pg_temp.want('سُلّم أقلّ', 'owner', pg_temp.hand(_d, 40, _p), 'ok');
+  IF pg_temp.turn('confirmer') <> '' THEN RAISE EXCEPTION 'FAIL — الناقص ليس للمؤكِّد: %', pg_temp.turn('confirmer'); END IF;
   PERFORM pg_temp.want('سُلّم', 'owner', pg_temp.hand(_d, 50, _p), 'ok');
   PERFORM pg_temp.want('تعذّر', 'owner', format('org_mark_handover(%L, NULL, NULL, NULL, NULL, %L)', pg_temp.row_for(_b, 2), 'family_unreachable'), 'ok');
   IF pg_temp.turn('confirmer') <> 'confirm:2' OR pg_temp.turn('approver') <> '' THEN RAISE EXCEPTION 'FAIL — صفّان للمؤكِّد: %', pg_temp.turn('confirmer'); END IF;

@@ -1,0 +1,534 @@
+import { useEffect, useRef, useState } from "react";
+
+import { TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
+import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
+import { HoldForm, type HoldTarget } from "@/components/admin/transfers/HoldForm";
+import { Cash, Field, ReasonStep, RefusalNote } from "@/components/admin/transfers/parts";
+import { useSend } from "@/components/admin/transfers/use-transfer";
+import { Name } from "@/components/kit/Name";
+import { monthLabel } from "@/components/sponsorship/sponsor-format";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { StateChip, type ChipTone } from "@/components/ui/state-chip";
+import { formatCount, formatDate, formatMoneyExact } from "@/lib/format";
+import { useCopy, useLocale } from "@/lib/locale";
+import {
+  awaitsConfirm,
+  readMoney,
+  riyadhToday,
+  type BatchLine,
+  type BatchScreen,
+} from "@/lib/transfers";
+import {
+  acceptFamilyWait,
+  confirmTransferDelivery,
+  openTransferSlip,
+  proposeTransferReturn,
+} from "@/lib/transfers.functions";
+
+/** تمّت خطوةٌ على صفّ: تُقرأ الشاشة من جديد، ويُعلن ما تمّ، وينتقل التركيز إلى الصفّ التالي. */
+export type Settled = (text: string, opts?: { row?: string }) => Promise<void>;
+const PAGE = 20;
+
+/** سُجّل أن المال عاد: يومه ورقمه في كشف البنك، ومبلغه حين يكون نصيب طفل. */
+export function ReturnForm({
+  target,
+  currency,
+  amount,
+  onDone,
+}: {
+  target: { row: string } | { batch: string };
+  currency: string;
+  amount: number;
+  onDone: Settled;
+}) {
+  const c = useCopy(TRANSFERS_COPY);
+  const { busy, refused, send, setRefused } = useSend();
+  const today = riyadhToday();
+  const [day, setDay] = useState(today);
+  const [ref, setRef] = useState("");
+  const [sum, setSum] = useState(String(amount));
+  const one = "row" in target;
+  return (
+    <ReasonStep
+      button={c.recordReturn}
+      lead={c.recordReturnLead}
+      yes={c.recordReturn}
+      busy={busy}
+      refused={refused}
+      hook="return"
+      onSend={async (reason) => {
+        const typed = one ? readMoney(sum) : null;
+        if (one && !typed) {
+          setRefused({ code: "bad_amount", more: {} });
+          return false;
+        }
+        const done = await send(() =>
+          proposeTransferReturn({
+            data:
+              one && typed
+                ? { row: target.row, amount: typed, on: day, bankRef: ref, reason }
+                : {
+                    batch: (target as { batch: string }).batch,
+                    on: day,
+                    bankRef: ref,
+                    reason,
+                  },
+          }),
+        );
+        if (done) await onDone(c.returnSaved);
+        return done !== null;
+      }}
+    >
+      <div className="grid gap-3 sm:grid-cols-3">
+        {one && (
+          <Field label={c.returnAmount(currency)}>
+            {(p) => (
+              <Input
+                {...p}
+                className="mt-1"
+                inputMode="decimal"
+                dir="ltr"
+                value={sum}
+                onChange={(e) => setSum(e.target.value)}
+              />
+            )}
+          </Field>
+        )}
+        <Field label={c.returnDay}>
+          {(p) => (
+            <Input
+              {...p}
+              type="date"
+              className="mt-1"
+              max={today}
+              value={day}
+              onChange={(e) => setDay(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label={c.returnRef}>
+          {(p) => (
+            <Input
+              {...p}
+              className="mt-1"
+              dir="ltr"
+              autoComplete="off"
+              maxLength={120}
+              value={ref}
+              onChange={(e) => setRef(e.target.value)}
+            />
+          )}
+        </Field>
+      </div>
+    </ReasonStep>
+  );
+}
+
+/** الإيصال تحت صفّه: صورةٌ تُقرأ هنا، أو ملفٌّ في نافذة. التأكيد لا يظهر قبل أن يُرى. */
+function Slip({
+  line,
+  onDone,
+  onClose,
+}: {
+  line: BatchLine;
+  onDone: Settled;
+  onClose: () => void;
+}) {
+  const c = useCopy(TRANSFERS_COPY);
+  const locale = useLocale();
+  const row = line.row;
+  const open = useSend();
+  const confirm = useSend();
+  const [slip, setSlip] = useState<{ url: string; pdf: boolean } | null>(null);
+  const [seen, setSeen] = useState(false);
+  const [broken, setBroken] = useState(false);
+  const asked = useRef(false);
+  const load = () =>
+    void open
+      .send(() => openTransferSlip({ data: { row: row?.id ?? "" } }))
+      .then((s) => {
+        setBroken(false);
+        if (s) setSlip(s);
+      });
+  useEffect(() => {
+    if (asked.current) return; // كلّ فتحٍ مسجَّل، فلا يُفتح مرّتين
+    asked.current = true;
+    load();
+  });
+  if (!row) return null;
+  return (
+    <div className="space-y-3 rounded-2xl border border-border bg-muted/40 p-4" data-slip>
+      <p className="text-small font-bold">
+        {c.slipOf(line.child)}
+        {row.handed_on && row.handed_amount !== null && row.handed_currency && (
+          <span className="block font-normal">
+            {c.handedOn(
+              formatDate(row.handed_on, locale),
+              formatMoneyExact(row.handed_amount, row.handed_currency, locale),
+            )}
+            {row.due !== null && (
+              <>
+                {" · "}
+                {c.dueIs(formatMoneyExact(row.due, row.handed_currency, locale))}
+              </>
+            )}
+          </span>
+        )}
+      </p>
+      {open.busy && <p className="text-small text-muted-foreground">{c.wait}</p>}
+      <RefusalNote refused={open.refused} />
+      {slip && !slip.pdf && !broken && (
+        <img
+          src={slip.url}
+          alt={c.slipOf(line.child)}
+          className="max-h-[70vh] w-auto max-w-full rounded-xl border border-border bg-background"
+          onLoad={() => setSeen(true)}
+          onError={() => setBroken(true)}
+        />
+      )}
+      {broken && (
+        <p role="alert" className="text-small leading-7">
+          {c.slipFailed}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {slip && (
+          <Button asChild variant="outline" className="h-auto min-h-11 whitespace-normal">
+            <a
+              href={slip.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setSeen(true)}
+            >
+              {slip.pdf ? c.slipPdf : c.slipFull}
+            </a>
+          </Button>
+        )}
+        {(broken || open.refused) && (
+          <Button type="button" variant="outline" onClick={load}>
+            {c.retry}
+          </Button>
+        )}
+      </div>
+      <RefusalNote refused={confirm.refused} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          disabled={!seen || confirm.busy}
+          data-confirm
+          onClick={() =>
+            void confirm
+              .send(() => confirmTransferDelivery({ data: { row: row.id } }))
+              .then((done) => {
+                if (!done) return;
+                const text = c.confirmed(line.child);
+                return onDone(done.closed ? `${text} ${c.allClosed}` : text, { row: row.id });
+              })
+          }
+        >
+          {confirm.busy ? c.wait : seen ? c.confirm : c.confirmFirst}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onClose}>
+          {c.closeSlip}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function stateOf(line: BatchLine): {
+  key:
+    "todo" | "handed" | "problem" | "delivered" | "waiting_family" | "returned" | "return_pending";
+  tone: ChipTone;
+} | null {
+  const r = line.row;
+  if (!r) return null;
+  if (r.status === "delivered") return { key: "delivered", tone: "success" };
+  if (r.status === "returned") return { key: "returned", tone: "neutral" };
+  if (r.return_pending) return { key: "return_pending", tone: "warning" };
+  if (r.handed_on) return { key: "handed", tone: "info" };
+  if (r.status === "waiting_family") return { key: "waiting_family", tone: "warning" };
+  if (r.problem) return { key: "problem", tone: "danger" };
+  return { key: "todo", tone: "neutral" };
+}
+
+function LineItem({
+  line,
+  screen,
+  onDone,
+}: {
+  line: BatchLine;
+  screen: BatchScreen;
+  onDone: Settled;
+}) {
+  const c = useCopy(TRANSFERS_COPY);
+  const locale = useLocale();
+  const [slip, setSlip] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const wait = useSend();
+  const { batch: b, can } = screen;
+  const ref = screen.refs[line.id];
+  const r = line.row;
+  const state = stateOf(line);
+  const canConfirm = can.confirm && !screen.why.confirm;
+  const mine = r !== null && canConfirm && awaitsConfirm(r);
+  const canReturn =
+    r !== null &&
+    can.propose_return &&
+    (r.status === "transferred" || r.status === "waiting_family") &&
+    r.handed_on === null &&
+    !r.return_pending;
+  const before = b.status === "draft" || b.status === "submitted";
+  const holds: HoldTarget[] = [];
+  if (before && ref?.orphan)
+    holds.push({ scope: "child", id: ref.orphan, text: c.holdChild(line.child) });
+  if (before && ref?.payment)
+    holds.push({ scope: "payment", id: ref.payment, text: c.holdPayment });
+  if (before && ref?.guest) holds.push({ scope: "guest", id: ref.guest, text: c.holdPayment });
+
+  const odd = line.refunded > 0 || line.resent || (b.fee_policy === "deducted" && line.fee > 0);
+  return (
+    <li
+      className="space-y-3 rounded-2xl border border-border p-4"
+      data-transfer-line={line.line_no}
+      data-row={r?.id}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <p className="text-body font-bold">
+            <Name>{line.child}</Name>
+          </p>
+          <p className="text-caption leading-6 text-muted-foreground">
+            {c.line(formatCount(line.line_no, locale))}
+            {" · "}
+            {monthLabel(line.month, locale)}
+            {ref?.code && (
+              <>
+                {" · "}
+                <bdi dir="ltr">{ref.code}</bdi>
+              </>
+            )}
+          </p>
+        </div>
+        <div className="text-end">
+          <Cash amount={line.sent} currency={b.currency} className="text-body font-bold" />
+          {state && (
+            <span className="mt-1 block">
+              <StateChip tone={state.tone} className="text-caption">
+                {c.rowState[state.key]}
+              </StateChip>
+            </span>
+          )}
+        </div>
+      </div>
+
+      {odd && (
+        <p className="text-caption leading-6 text-muted-foreground">
+          {c.paid} <Cash amount={line.paid} currency={b.currency} />
+          {line.refunded > 0 && (
+            <>
+              {" · "}
+              {c.refunded} <Cash amount={line.refunded} currency={b.currency} />
+            </>
+          )}
+          {b.fee_policy === "deducted" && line.fee > 0 && (
+            <>
+              {" · "}
+              {c.fee} <Cash amount={line.fee} currency={b.currency} />
+            </>
+          )}
+          {line.resent && <span className="block">{c.resent}</span>}
+        </p>
+      )}
+
+      {r?.handed_on && r.handed_amount !== null && r.handed_currency && !slip && (
+        <p className="text-small leading-7">
+          {c.handedOn(
+            formatDate(r.handed_on, locale),
+            formatMoneyExact(r.handed_amount, r.handed_currency, locale),
+          )}
+          {r.short && r.due !== null && r.status !== "delivered" && (
+            <span className="block font-semibold">
+              {c.dueIs(formatMoneyExact(r.due, r.handed_currency, locale))}. {c.shortBy}
+            </span>
+          )}
+        </p>
+      )}
+      {r?.problem && r.status !== "delivered" && r.status !== "returned" && (
+        <p className="text-small leading-7">
+          {c.problem[r.problem]}
+          {r.waiting_reason && (
+            <span className="block text-muted-foreground">
+              <bdi>{r.waiting_reason}</bdi>
+            </span>
+          )}
+        </p>
+      )}
+
+      {slip ? (
+        <Slip
+          line={line}
+          onDone={onDone}
+          onClose={() => {
+            setSlip(false);
+            queueMicrotask(() => button.current?.focus());
+          }}
+        />
+      ) : (
+        <div className="flex flex-wrap gap-2 empty:hidden">
+          {r?.slip && (mine || can.confirm) && r.status !== "returned" && (
+            <Button
+              ref={button}
+              type="button"
+              variant={mine ? "default" : "outline"}
+              data-open-slip
+              onClick={() => setSlip(true)}
+            >
+              {c.openSlip}
+            </Button>
+          )}
+          {mine && r?.problem && !r.handed_on && r.problem !== "child_left" && (
+            <ReasonStep
+              button={c.acceptWait}
+              lead={c.acceptWaitLead}
+              yes={c.acceptWait}
+              busy={wait.busy}
+              refused={wait.refused}
+              hook="wait"
+              onSend={async (reason) => {
+                const done = await wait.send(() =>
+                  acceptFamilyWait({ data: { row: r.id, reason } }),
+                );
+                if (done) await onDone(c.waited(line.child), { row: r.id });
+                return done !== null;
+              }}
+            />
+          )}
+          {canReturn && r && (
+            <ReturnForm
+              target={{ row: r.id }}
+              currency={r.due !== null && b.received_currency ? b.received_currency : b.currency}
+              amount={r.due ?? line.sent}
+              onDone={onDone}
+            />
+          )}
+          {holds.length > 0 && (
+            <HoldForm
+              button={c.hold}
+              targets={holds}
+              onDone={(n) => onDone(n > 0 ? c.heldSent(n) : c.held)}
+            />
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function List({ lines, ...rest }: { lines: BatchLine[]; screen: BatchScreen; onDone: Settled }) {
+  const c = useCopy(TRANSFERS_COPY);
+  const locale = useLocale();
+  const [all, setAll] = useState(false);
+  const shown = all ? lines : lines.slice(0, PAGE);
+  return (
+    <>
+      <ul className="space-y-3">
+        {shown.map((l) => (
+          <LineItem key={l.id} line={l} {...rest} />
+        ))}
+      </ul>
+      {!all && lines.length > PAGE && (
+        <Button type="button" variant="outline" onClick={() => setAll(true)}>
+          {c.showAll(formatCount(lines.length, locale))}
+        </Button>
+      )}
+    </>
+  );
+}
+
+/**
+ * سطور القائمة. من يؤكّد يرى أوّلاً ما ينتظره، فإذا أكّد صفّاً خرج من مجموعته وحلّ التالي محلّه؛
+ * وغيره يرى القائمة واحدةً بترتيبها.
+ */
+export function BatchLines({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
+  const c = useCopy(TRANSFERS_COPY);
+  const canConfirm = screen.can.confirm && !screen.why.confirm;
+  const mine = canConfirm ? screen.lines.filter((l) => l.row && awaitsConfirm(l.row)) : [];
+  const rest = screen.lines.filter((l) => !mine.includes(l));
+  if (screen.lines.length === 0) return null;
+  return (
+    <div className="space-y-6">
+      {mine.length > 0 && (
+        <section className="space-y-3" data-lines="mine">
+          <h4 className="text-title font-bold">{c.toConfirm(mine.length)}</h4>
+          <List lines={mine} screen={screen} onDone={onDone} />
+        </section>
+      )}
+      {rest.length > 0 && (
+        <section className="space-y-3" data-lines="rest">
+          <h4 className="text-title font-bold">
+            {mine.length > 0 ? c.others(rest.length) : c.linesTitle(rest.length)}
+          </h4>
+          <List lines={rest} screen={screen} onDone={onDone} />
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** ما بقي خارج القائمة: للمدير بسببه، ولفريق الدولة اسمه وشهره. */
+export function Excluded({ screen }: { screen: BatchScreen }) {
+  const c = useCopy(TRANSFERS_COPY);
+  const codes = useCopy(TRANSFER_CODES_COPY);
+  const locale = useLocale();
+  const [open, setOpen] = useState(screen.excluded.length <= 5);
+  if (screen.excluded.length === 0) return null;
+  const known = screen.excluded.some((e) => e.code);
+  return (
+    <section data-transfer-excluded>
+      <details
+        open={open}
+        onToggle={(e) => setOpen(e.currentTarget.open)}
+        className="rounded-2xl border border-border p-4"
+      >
+        <summary className="flex min-h-11 cursor-pointer items-center text-body font-bold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+          {c.excludedTitle(screen.excluded.length)}
+        </summary>
+        {open && (
+          <>
+            {!known && <p className="mt-2 text-small text-muted-foreground">{c.excludedTeam}</p>}
+            <ul className="mt-2 divide-y divide-border">
+              {screen.excluded.map((e, i) => (
+                <li key={i} className="py-3 text-small leading-7">
+                  <span className="flex flex-wrap justify-between gap-x-4">
+                    <span>
+                      <b>
+                        <Name>{e.child}</Name>
+                      </b>{" "}
+                      <span className="text-muted-foreground">{monthLabel(e.month, locale)}</span>
+                    </span>
+                    {typeof e.paid === "number" && (
+                      <Cash amount={e.paid} currency={screen.batch.currency} />
+                    )}
+                  </span>
+                  {e.code && (
+                    <span className="block">
+                      {codes.hold[e.code] ?? codes.hold.review}
+                      {e.note && (
+                        <span className="text-muted-foreground">
+                          {" · "}
+                          <bdi>{e.note}</bdi>
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </details>
+    </section>
+  );
+}

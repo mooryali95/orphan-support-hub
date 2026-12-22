@@ -75,10 +75,11 @@ BEGIN
                    WHEN 'recorded' THEN CASE WHEN r.n > 0 AND public.transfer_turn_code(b, 'confirm') IS NULL THEN 'confirm' END
                  END AS turn
             FROM public.transfer_batches b JOIN public.care_organizations c ON c.id = b.org_id
-            -- صفٌّ سلّمته الجهة أو قالت لِمَ لم يُسلَّم، ومالٌ عائدٌ اقترحه غيره.
+            -- صفٌّ سلّمته الجهة كاملاً أو قالت لِمَ لم يُسلَّم، ومالٌ عائدٌ اقترحه غيره. الناقص تكمله الجهة أولاً.
             CROSS JOIN LATERAL (SELECT (SELECT count(*) FROM public.disbursements d WHERE d.batch_id = b.id AND
-                     (d.status = 'transferred' AND (d.handed_on IS NOT NULL OR d.handover_problem IS NOT NULL)
-                       OR d.status = 'waiting_family' AND d.handed_on IS NOT NULL)
+                     (d.status = 'transferred' AND d.handover_problem IS NOT NULL
+                       OR d.status IN ('transferred', 'waiting_family') AND d.handed_amount >= public.transfer_line_due(
+                            b.received_currency, b.currency, b.received_amount, d.amount, b.total))
                      AND NOT EXISTS (SELECT 1 FROM public.transfer_returns x WHERE x.disbursement_id = d.id AND x.state = 'proposed'))
                    + (SELECT count(*) FROM public.transfer_returns x WHERE x.batch_id = b.id AND x.state = 'proposed'
                        AND x.proposed_by <> auth.uid()) AS n) r

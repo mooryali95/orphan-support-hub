@@ -214,6 +214,15 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
       { action: "confirm", count: 2 },
     ],
     [
+      "سُلّم أقلّ من المستحقّ: تكمله الجهة، فلا يُدعى المؤكِّد",
+      {
+        batch: { ...recorded, received_on: "2026-12-04" },
+        can: { confirm: true },
+        lines: [line(1, { row: row({ handed_on: "2026-12-05", handed_amount: 40, short: true }) })],
+      },
+      { action: "wait_handover", count: 1 },
+    ],
+    [
       "مالٌ عائد اقترحه غيره يسبق الصفوف",
       {
         batch: recorded,
