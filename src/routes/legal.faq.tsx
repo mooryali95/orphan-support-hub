@@ -97,8 +97,8 @@ function FaqAr() {
           <Link to="/safeguarding" className="py-3">
             صفحة الإبلاغ عن قلقٍ يخصّ حماية طفل
           </Link>
-          ، بحسابٍ أو بدونه. ولا يقرأ البلاغ إلا فريق الإدارة. وإن كان الطفل في خطرٍ الآن فاتّصل
-          بالطوارئ في بلدك أوّلاً.
+          ، بحسابٍ أو بدونه. ولا يقرأ البلاغ إلا مسؤولو حماية الطفل. وإن كان الطفل في خطرٍ الآن
+          فاتّصل بالطوارئ في بلدك أوّلاً.
         </p>
       </Section>
 
@@ -232,8 +232,8 @@ function FaqEn() {
           <Link to="/safeguarding" className="py-3">
             child protection concern page
           </Link>
-          , with or without an account. Only the admin team reads reports. If a child is in danger
-          right now, call the emergency services in your country first.
+          , with or without an account. Only child protection officers read reports. If a child is
+          in danger right now, call the emergency services in your country first.
         </p>
       </Section>
 
