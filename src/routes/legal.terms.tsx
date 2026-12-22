@@ -90,7 +90,10 @@ function TermsAr() {
           والملزِم هو المبلغ بعملة التحصيل.
         </p>
         <p>
-          وتصلك <strong>تقارير أثر دورية</strong> عمّا سُلِّم فعلاً، بعد مراجعتها.
+          وما يُعتمد من <strong>تقارير الأثر</strong> عمّا سُلِّم فعلاً يظهر في «أثري» بعد مراجعته.
+        </p>
+        <p data-reports-status="pending">
+          <strong>قيد الاعتماد القانوني:</strong> سطر التقارير أعلاه مسودةٌ حتى تعتمده الندوة.
         </p>
       </Section>
 
@@ -286,8 +289,12 @@ function TermsEn() {
           stated rate and date; the binding amount is the one in the charge currency.
         </p>
         <p>
-          You receive <strong>regular impact reports</strong> on what was actually delivered, after
-          they are reviewed.
+          Approved <strong>impact reports</strong> on what was actually delivered show in “My
+          impact” after they are reviewed.
+        </p>
+        <p data-reports-status="pending">
+          <strong>Pending legal approval:</strong> the line on reports above is a draft until WAMY
+          approves it.
         </p>
       </Section>
 

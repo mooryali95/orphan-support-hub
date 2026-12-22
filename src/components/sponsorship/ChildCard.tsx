@@ -53,17 +53,16 @@ const COPY = defineCopy("components/sponsorship/ChildCard", {
     endsOn: (date: string) => `تنتهي في ${date} بعد آخر شهرٍ مدفوع.`,
     pausedUntil: (date: string) => `موقوفة بطلبك، وتُستأنف في ${date}.`,
     providerPaused: "أوقف مزوّد الدفع التحصيل مؤقّتاً.",
-    childExit: (date: string) => `انتهت في ${date} لأن الطفل أتمّ البرنامج أو غادره.`,
+    childExit: (date: string) => `انتهت في ${date}. التفاصيل في صفحة الكفالة.`,
     ended: (date: string) =>
       `انتهت في ${date}. جزاك الله خيراً على ما قدّمت؛ سجلّها وإيصالاتها باقيةٌ هنا.`,
     nextTitle: "ما الذي يحدث بعد ذلك",
     nextSteps: [
-      "يُدفع الشهر ويُجدول تحويله للجهة الميدانية.",
-      "تُحوَّل الكفالة للجهة الميدانية في بلد الطفل.",
-      "تصل الطفلَ، وترفع الجهة مستند الاستلام.",
+      "يُدفع الشهر ويُسجَّل في كفالتك.",
+      "حين تُحوَّل الكفالة للجهة الميدانية في بلد الطفل يظهر تحويلها هنا.",
+      "وحين تصل الطفلَ ترفع الجهة مستند الاستلام.",
     ],
-    nextTiming:
-      "يصلك أوّل تقريرٍ عادةً بعد دورة المراجعة القادمة للمكتب. لا نعدك بتاريخٍ لا تعطيه البيانات.",
+    nextTiming: "يظهر هنا كلّ تقريرٍ بعد أن تعتمده الإدارة. لا نعدك بتاريخٍ لا تعطيه البيانات.",
     filters: {
       all: "الكلّ",
       active: "جارية",
@@ -86,18 +85,17 @@ const COPY = defineCopy("components/sponsorship/ChildCard", {
     endsOn: (date: string) => `Ends on ${date} after the last paid month.`,
     pausedUntil: (date: string) => `Paused at your request; resumes on ${date}.`,
     providerPaused: "The payment provider has paused collection for now.",
-    childExit: (date: string) =>
-      `Ended on ${date} because the child completed or left the programme.`,
+    childExit: (date: string) => `Ended on ${date}. The details are on the sponsorship page.`,
     ended: (date: string) =>
       `Ended on ${date}. Thank you for what you gave; its history and receipts stay here.`,
     nextTitle: "What happens next",
     nextSteps: [
-      "The month is paid and its transfer is scheduled.",
-      "The sponsorship is sent to the field organization in the child's country.",
-      "It reaches the child, and the organization uploads the receipt document.",
+      "The month is paid and recorded in your sponsorship.",
+      "When it is sent to the field organization in the child's country, the transfer shows here.",
+      "When it reaches the child, the organization uploads the receipt document.",
     ],
     nextTiming:
-      "Your first report usually arrives after the office's next review cycle. We don't promise a date the data doesn't give.",
+      "Each report appears here once the administration approves it. We don't promise a date the data doesn't give.",
     filters: {
       all: "All",
       active: "Active",

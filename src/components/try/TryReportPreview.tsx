@@ -15,24 +15,23 @@ import { TRY_CURRENCY, type TryChild } from "@/lib/try-demo";
 const COPY = defineCopy("components/try/TryReportPreview", {
   ar: {
     transferTitle: "حُوِّل عطاؤك إلى الجهة الميدانية",
-    transferText: (amount: string) => `${amount} في الأسبوع الأول من الشهر، برقم تحويلٍ تراه.`,
+    transferText: (amount: string) => `${amount}، برقم تحويلٍ تراه.`,
     deliveredTitle: (name: string) => `سُلِّم لـ${name} بمستند`,
     deliveredText: "إيصال استلامٍ موقَّع من وليّ الأمر، مرفوعٌ في ملفّ الكفالة.",
     spentTitle: "فيمَ صُرف",
     spentText: (covers: string) => `${covers}.`,
     noteTitle: "كلمة المشرف",
     noteText: (name: string) => `«${name} مواظبٌ هذا الشهر، وتحسّن حضوره وتحصيله.»`,
-    trigger: "هذا ما يصلك كل شهر",
-    triggerHint: "شاهد نموذج التقرير الشهري قبل أن تبدأ",
+    trigger: "شاهد نموذج تقرير معتمد",
+    triggerHint: "ما يحمله التقرير حين تعتمده الإدارة",
     title: "تقرير الشهر",
     sample: "نموذج",
-    description: (name: string) => `كفالة ${name} · يصلك مثله كل شهر في «أثري» وعلى بريدك.`,
+    description: (name: string) => `كفالة ${name} · مثالٌ على تقريرٍ يُنشر في «أثري» بعد اعتماده.`,
     footnote: "نموذجٌ للتوضيح. في المنصّة الحقيقية يحمل التقرير تواريخه ومستنداته الفعلية.",
   },
   en: {
     transferTitle: "Your gift was transferred to the field organization",
-    transferText: (amount: string) =>
-      `${amount} in the first week of the month, with a transfer reference you can see.`,
+    transferText: (amount: string) => `${amount}, with a transfer reference you can see.`,
     deliveredTitle: (name: string) => `Delivered to ${name}, with a receipt`,
     deliveredText: "A receipt signed by the guardian, filed in the sponsorship record.",
     spentTitle: "How it was spent",
@@ -40,19 +39,19 @@ const COPY = defineCopy("components/try/TryReportPreview", {
     noteTitle: "A note from the supervisor",
     noteText: (name: string) =>
       `“${name} attended regularly this month, and both attendance and results improved.”`,
-    trigger: "What you receive each month",
-    triggerHint: "See a sample monthly report before you begin",
+    trigger: "See a sample approved report",
+    triggerHint: "What a report carries once the administration approves it",
     title: "Monthly report",
     sample: "Sample",
     description: (name: string) =>
-      `${name}'s sponsorship · one like this reaches you each month in “My impact” and by email.`,
+      `${name}'s sponsorship · an example of a report published in “My impact” once approved.`,
     footnote:
       "An illustrative sample. On the live platform, the report carries its actual dates and documents.",
   },
 });
 
 /**
- * «هذا ما يصلك كل شهر»: نموذجُ التقرير الشهري قبل الدفع، ليعرف الداعم ما سيراه بعده. نموذجٌ
+ * نموذجُ تقريرٍ معتمد قبل الدفع، ليعرف الداعم ما يحمله. لا يعد بموعدٍ ولا ببريد. نموذجٌ
  * افتراضي صريح، بلا تواريخ حقيقية ولا مستندٍ حقيقي.
  */
 export function TryReportPreview({ child, amount }: { child: TryChild; amount: number }) {

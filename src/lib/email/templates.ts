@@ -165,10 +165,9 @@ function ctaLabel(kind: string): string {
 /** سطر يُضاف حسب نوع الحدث — يمنع رسالة جافّة بلا سياق. */
 function kindNote(kind: string): string {
   const note: Record<string, string> = {
-    payment_failed:
-      "لا إجراء مطلوب منك الآن؛ يُعيد مزوّد الدفع المحاولة تلقائياً. سنُعلمك إن تعذّر ذلك.",
-    sponsorship_started: "ستصلك تقارير الأثر الدورية عن التعليم والصحة والمعيشة.",
-    pledge_preparing: "يجهّز المكتب تبرّعك الآن، وتصلك رسالة حين يُسلَّم بمستنده.",
+    payment_failed: "تغيير البطاقة يتم في صفحة مزوّد الدفع الآمنة، ولا نرى رقمها.",
+    sponsorship_started: "تتابع كفالتك وما يُعتمد عنها من تقارير في «أثري».",
+    pledge_preparing: "يجهّز المكتب تبرّعك الآن. حين يُسلَّم يظهر مستنده في «أثري».",
     pledge_delivered: "مستند التسليم محفوظ في لوحتك، تحت «أثر تعهّداتك».",
     report_published: "التقرير معتمد من الإدارة بعد مراجعة ما رفعته الجهة الميدانية.",
     welcome: "كل ملفّ معروض توثّقه جهة ميدانية تعمل تحت مظلّة الندوة، وتعتمده الإدارة قبل نشره.",
@@ -229,7 +228,7 @@ export function renderMonthlyDigest(
     d.traits > 0 && `سُجّل لسماتهم ${arCount(d.traits, MEASURES)} جديد.`,
     d.reports > 0 && `نُشر عن أثر كفالتك ${arCount(d.reports, REPORTS)}.`,
   ].filter((l): l is string => Boolean(l));
-  const body = lines.length ? lines : ["لم يُسجَّل جديدٌ هذا الشهر — سنكتب لك حين يحدث."];
+  const body = lines.length ? lines : ["لم يُسجَّل جديد هذا الشهر. ما يُسجَّل تجده في أثري."];
   const url = `${baseUrl.replace(/\/$/, "")}/dashboard`;
   const cta = { label: "افتح «رحلتي»", url };
   const heading = "رسالة الشهر";

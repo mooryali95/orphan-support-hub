@@ -47,7 +47,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     lead: "كلّ ما حدث في كفالتك، شهراً بشهر، الأحدث أولاً.",
     empty: "تبدأ الرحلة مع أوّل دفعة: يظهر هنا كلّ شهرٍ بمحطّاته وإيصاله.",
     steps: {
-      scheduled: "دُفع وجُدول",
+      scheduled: "دُفع",
       transferred: "حُوِّل للجهة الميدانية",
       delivered: "وصل الطفل بمستند",
     } as Record<PackageStep, string>,
@@ -58,7 +58,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     showOlder: (n: number) => `عرض الأشهر الأقدم (${n})`,
     hideOlder: "إخفاء الأشهر الأقدم",
     delivered: (date: string) => `وصل ${date} بمستند استلام`,
-    waitingFor: (step: string) => `بانتظار: ${step}`,
+    waitingFor: (step: string) => `لم يُسجَّل بعد: ${step}`,
     notPaid: "لم يُدفع هذا الشهر",
     pay: {
       paid: "مدفوع",
@@ -67,7 +67,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
       refunded: "رُدّ المبلغ",
       disputed: "قيد منازعة",
     } as Record<NonNullable<LedgerMonth["payment_status"]>, string>,
-    failedHint: "لم يصل دفع هذا الشهر. أكمله الآن ليُحوَّل للطفل في دورته.",
+    failedHint: "لم يصل دفع هذا الشهر. يمكنك إكماله من هنا.",
     disputedHint: "فُتحت منازعةٌ على هذا الدفع لدى مزوّد الدفع، ويبقى الشهر معلّقاً حتى تُحسم.",
     refundedHint: "رُدّ مبلغ هذا الشهر إليك، فلا يُحسب في سجلّ تبرّعاتك.",
     payNow: "ادفع الآن",
@@ -110,7 +110,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     empty:
       "The journey starts with the first payment: each month appears here with its steps and receipt.",
     steps: {
-      scheduled: "Paid and scheduled",
+      scheduled: "Paid",
       transferred: "Sent to the field organization",
       delivered: "Delivered with a document",
     } as Record<PackageStep, string>,
@@ -121,7 +121,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     showOlder: (n: number) => `Show older months (${n})`,
     hideOlder: "Hide older months",
     delivered: (date: string) => `Delivered ${date} with a receipt document`,
-    waitingFor: (step: string) => `Waiting for: ${step}`,
+    waitingFor: (step: string) => `Not recorded yet: ${step}`,
     notPaid: "Not paid this month",
     pay: {
       paid: "Paid",
@@ -130,8 +130,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
       refunded: "Refunded",
       disputed: "Disputed",
     } as Record<NonNullable<LedgerMonth["payment_status"]>, string>,
-    failedHint:
-      "This month's payment did not arrive. Complete it now so it reaches the child this cycle.",
+    failedHint: "This month's payment did not arrive. You can complete it here.",
     disputedHint:
       "A dispute is open on this payment with the payment provider; the month stays on hold until it is settled.",
     refundedHint:

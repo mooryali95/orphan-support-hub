@@ -25,8 +25,7 @@ const COPY = defineCopy("components/impact/ImpactPanel", {
     openFailed: "تعذّر فتح الوثيقة",
     loading: "جارٍ تحميل الأثر…",
     reports: "تقارير الأثر",
-    noReports:
-      "لم يصدر تقرير بعد. تُصدر الجهة الميدانية تقريراً دورياً، ولا يظهر لك إلا بعد اعتماد الإدارة له.",
+    noReports: "لم يصدر تقرير بعد. ما تكتبه الجهة الميدانية يظهر لك بعد أن تعتمده الإدارة.",
     approved: "معتمد",
     published: (date: string) => `نُشر ${date}`,
     education: "التعليم",
@@ -41,7 +40,7 @@ const COPY = defineCopy("components/impact/ImpactPanel", {
     loading: "Loading impact…",
     reports: "Impact reports",
     noReports:
-      "No report yet. The field organization issues a periodic report, and you see it only after the administration approves it.",
+      "No report yet. What the field organization writes appears here after the administration approves it.",
     approved: "Approved",
     published: (date: string) => `Published ${date}`,
     education: "Education",

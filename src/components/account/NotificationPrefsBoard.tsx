@@ -57,7 +57,7 @@ export const NOTIFICATION_PREFS_COPY = defineCopy("routes/settings.notifications
     kinds: {
       report_published: {
         label: "Impact reports",
-        hint: "When a periodic report is published for a file you sponsor",
+        hint: "When a report is published for a file you sponsor",
       },
       payment_succeeded: {
         label: "Payment receipts",

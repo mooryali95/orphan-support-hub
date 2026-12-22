@@ -11,7 +11,7 @@ import { localTryChild, tryChild } from "@/lib/try-demo";
 const COPY = defineCopy("lib/try-ask", {
   ar: {
     start:
-      "تبدأ الكفالة من دليل الأيتام: اختر ملفّاً منشوراً، ثم المبلغ الشهري، ثم سجّل الدخول وادفع. بعد أوّل دفعة تصلك تقارير الأثر من المكتب المتابع. [خطوات الكفالة](/how-it-works)",
+      "تبدأ الكفالة من دليل الأيتام: اختر ملفّاً منشوراً، ثم المبلغ الشهري، ثم سجّل الدخول وادفع. وما يُعتمد من تقارير المكتب المتابع يظهر في «أثري». [خطوات الكفالة](/how-it-works)",
     pause:
       "نعم. من صفحة الكفالة في حسابك تختار الإيقاف المؤقّت أو الإنهاء، ويُخبَر المكتب المتابع ليبحث للطفل عن كافلٍ آخر. لا يُخصم شيءٌ بعد الإيقاف.",
     privacy:
@@ -23,7 +23,7 @@ const COPY = defineCopy("lib/try-ask", {
   },
   en: {
     start:
-      "A sponsorship starts in the orphan directory: pick a published file, choose the monthly amount, then sign in and pay. After the first payment, impact reports arrive from the office that follows the child. [Sponsorship steps](/how-it-works)",
+      "A sponsorship starts in the orphan directory: pick a published file, choose the monthly amount, then sign in and pay. Reports from the office that follows the child appear in “My impact” once approved. [Sponsorship steps](/how-it-works)",
     pause:
       "Yes. From the sponsorship page in your account you can pause or end it, and the following office is told so it can look for another sponsor. Nothing is charged after you pause.",
     privacy:
