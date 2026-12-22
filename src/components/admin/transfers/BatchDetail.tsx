@@ -149,8 +149,12 @@ function AtOrg({ screen }: { screen: BatchScreen }) {
   if (bounced > 0) facts.push([c.after.bounced, <Cash amount={bounced} currency={b.currency} />]);
   if (account?.before_gap)
     facts.push([c.after.gap, <Cash amount={account.before_gap} currency={b.currency} />]);
-  if (b.received_on && account?.undistributed != null)
-    facts.push([c.after.left, <Cash amount={account.undistributed} currency={cur} />]);
+  // المحفوظ لأسرٍ لم يُوصل إليها يُقال وحده، فلا يُعدّ مرّتين.
+  if (b.received_on && account?.undistributed != null) {
+    const left = (account.undistributed * 100 - (account.waiting ?? 0) * 100) / 100;
+    if (left !== 0 || !account.waiting)
+      facts.push([c.after.left, <Cash amount={left} currency={cur} />]);
+  }
   if (account?.waiting)
     facts.push([c.after.waiting, <Cash amount={account.waiting} currency={cur} />]);
   if (b.bank_ref) facts.push([c.print.ref, <bdi dir="ltr">{b.bank_ref}</bdi>]);
@@ -600,9 +604,15 @@ function NextCard({
                 : null}
         </p>
       )}
-      {act === "closed" && waiting > 0 && (
-        <p className="mt-1 max-w-3xl text-body leading-8 font-semibold">
-          {c.waitingFamily(waiting)}.
+      {act === "closed" && (
+        <p className="max-w-3xl text-body leading-8">
+          {waiting > 0 ? (
+            <>
+              <b>{c.waitingFamily(waiting)}.</b> {c.closedKept}
+            </>
+          ) : (
+            c.closedRest
+          )}
         </p>
       )}
       {gap && (

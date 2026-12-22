@@ -198,7 +198,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
         done: "سُجّل التحويل، وظهرت القائمة للجهة الميدانية.",
       },
       record_for: {
-        title: "سجّل التحويل بدل من اعتمده",
+        title: "سجّل التحويل عمّن اعتمده",
         text: "من اعتمد هذه القائمة لم يعد يستطيع تسجيلها. انظر أولاً في كشف البنك: إن خرج المال فسجّل ما في إشعاره، ولا تحوّله مرّةً ثانية.",
       },
       recheck: {
@@ -264,13 +264,15 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
         title: "تغيّر إعداد التحويل",
         text: "جُهّزت هذه القائمة بإعدادٍ قديم، فتُلغى ثم تُجهَّز من جديد بالإعداد الحالي.",
       },
-      closed: { title: "اكتمل هذا التحويل", text: "كلّ ما وصل الجهة محسوب. لا شيء بعده." },
+      closed: { title: "اكتمل هذا التحويل", text: "كلّ ما وصل الجهة محسوب." },
       cancelled: {
         title: "أُلغيت هذه القائمة",
         text: "لم يخرج مالٌ منها، وعادت دفعاتها جاهزةً لتحويلٍ جديد.",
       },
     },
     waitFor: { prepare: "من يجهّز", approve: "من يعتمد", confirm: "من يؤكّد" },
+    closedRest: "لا شيء بعده.",
+    closedKept: "حين تسجّل الجهة تسليمه يُفتح التحويل ليُؤكَّد إيصاله.",
     waitTeam: "يعملها أحد المسمّين في إعداد التحويل.",
     waitCount: (n: number) => `${children(n)} بانتظار التأكيد.`,
     leftCount: (n: number) => `بقي ${children(n)}.`,
@@ -320,6 +322,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       button: "الباقي لن يعود",
       lead: (amount: string) =>
         `يُسجَّل نقصٌ قدره ${amount} تتحمّله الندوة. يوافق عليه شخصٌ آخر، ثم تصير دفعة الطفل جاهزةً لتُرسل من جديد.`,
+      part: (amount: string) =>
+        `والباقي (${amount}) نقص قبل أن يصل الجهة، ويحسمه قبول المبلغ الذي وصلها، لا هذه الخطوة.`,
       yes: "سجّل النقص",
       reason: "لماذا لن يعود الباقي؟",
       saved: "سُجّل النقص، وينتظر موافقة شخصٍ آخر.",
@@ -806,7 +810,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       },
       closed: {
         title: "This transfer is complete",
-        text: "Everything the organization received is accounted for. Nothing is left to do.",
+        text: "Everything the organization received is accounted for.",
       },
       cancelled: {
         title: "This list was cancelled",
@@ -814,6 +818,9 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       },
     },
     waitFor: { prepare: "Who prepares", approve: "Who authorises", confirm: "Who confirms" },
+    closedRest: "Nothing is left to do.",
+    closedKept:
+      "When the organization records the handover, the transfer opens again to confirm the slip.",
     waitTeam: "One of the people named in the transfer settings does this.",
     waitCount: pluralOf({
       one: "{0} child waiting for confirmation.",
@@ -868,6 +875,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       button: "The rest will not come back",
       lead: (amount: string) =>
         `This records a shortfall of ${amount} that WAMY bears. Another person agrees to it, then the child's payment is ready to be sent again.`,
+      part: (amount: string) =>
+        `The other ${amount} was lost before it reached the organization. Accepting the amount that arrived settles it, not this step.`,
       yes: "Record the shortfall",
       reason: "Why will the rest not come back?",
       saved: "The shortfall is recorded and waits for another person to agree.",

@@ -510,6 +510,7 @@ export class World {
             currency: "USD",
           });
         if (this.gone && (d.reason ?? "").trim().length < 5) return no("reason_required");
+        if (b.status === "submitted") settle("authorised"); // قيل إنه لم يُرسل، وكان قد خرج
         b.status = "recorded";
         b.transferred_on = d.on;
         b.bank_ref = d.bankRef;
@@ -665,6 +666,10 @@ export class World {
           });
           return ok({ ok: true, problem: d.problem });
         }
+        if (d.currency !== b.received_currency) return no("bad_currency");
+        const m = this.balance();
+        if (m.undistributed - m.waiting + (r.handed_amount ?? 0) < Number(d.amount))
+          if (r.status !== "waiting_family") return no("over_received");
         if (!this.uploads.get(d.path)) return no("slip_missing");
         Object.assign(r, {
           handed_on: d.on,

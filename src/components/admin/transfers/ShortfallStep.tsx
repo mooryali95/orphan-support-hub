@@ -42,7 +42,13 @@ export function ShortfallStep({
         <ReasonStep
           quiet={quiet}
           button={c.shortfall.button}
-          lead={c.shortfall.lead(money(Math.min(missing, gap.amount)))}
+          lead={[
+            c.shortfall.lead(money(Math.min(missing, gap.amount))),
+            missing > gap.amount &&
+              c.shortfall.part(money((missing * 100 - gap.amount * 100) / 100)),
+          ]
+            .filter(Boolean)
+            .join(" ")}
           yes={c.shortfall.yes}
           label={c.shortfall.reason}
           busy={busy}

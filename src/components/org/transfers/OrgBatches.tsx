@@ -301,7 +301,9 @@ function Row({
               )}
             </p>
           )}
+          {/* صُحّح ما وصل: يتغيّر المستحقّ وعملته، فلا يبقى في الحقل مبلغٌ قديم. */}
           <HandoverForm
+            key={`${cur}:${row.due}`}
             row={row}
             currency={cur}
             receivedOn={b.received_on ?? ""}
