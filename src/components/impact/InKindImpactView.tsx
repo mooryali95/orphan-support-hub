@@ -25,8 +25,10 @@ const COPY = defineCopy("components/impact/InKindImpactView", {
     documented: ["تسليماتٌ موثّقة", "كلٌّ بمستند"],
     preparing: ["قيد التجهيز", "لدى المكتب المحلي"],
     steps: ["سُجِّل التعهّد", "يجهّزه المكتب", "سُلِّم بمستند"],
+    paidStep: "وصلت الدفعة",
     chain: (done: number) => `${done} من 3 خطوات اكتملت هذا الشهر`,
     recorded: "سُجّل تعهّدك؛ والتالي أن يبدأ المكتب المحلي تجهيزه.",
+    paid: "مدفوع، ينتظر التجهيز لدى المكتب المحلي.",
     inPreparation: "المكتب المحلي يجهّزه؛ وبانتظار مستند التسليم.",
     deliveredTo: (name: string) => `سُلِّم لـ${name} بمستند.`,
     deliveredIn: (place: string) => `سُلِّم في ${place} عبر المكتب المحلي بمستند.`,
@@ -55,8 +57,10 @@ const COPY = defineCopy("components/impact/InKindImpactView", {
     documented: ["Documented deliveries", "each with a document"],
     preparing: ["In preparation", "at the local office"],
     steps: ["Pledge recorded", "Office preparing", "Delivered, documented"],
+    paidStep: "Payment received",
     chain: (done: number) => `${done} of 3 steps complete this month`,
     recorded: "Your pledge is recorded; next, the local office starts preparing it.",
+    paid: "Paid, waiting for preparation at the local office.",
     inPreparation: "The local office is preparing it; the delivery document is awaited.",
     deliveredTo: (name: string) => `Delivered to ${name}, with a document.`,
     deliveredIn: (place: string) =>
@@ -116,7 +120,7 @@ function Pledge({ item, sample }: { item: InKindImpact; sample: boolean }) {
                 <StepChain
                   label={c.chain(reached)}
                   steps={c.steps.map((label, n) => ({
-                    label,
+                    label: n === 0 && item.once ? c.paidStep : label,
                     done: reached > n,
                     current: reached === n,
                   }))}
@@ -138,7 +142,9 @@ function Pledge({ item, sample }: { item: InKindImpact; sample: boolean }) {
                           : c.deliveredNoPlace
                     : reached === 2
                       ? c.inPreparation
-                      : c.recorded}
+                      : item.once
+                        ? c.paid
+                        : c.recorded}
                 </p>
                 {reached === 3 && sample && <SampleBadge className="mt-2 inline-block" />}
                 {r.ref && !sample && (

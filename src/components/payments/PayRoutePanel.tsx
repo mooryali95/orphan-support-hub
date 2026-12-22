@@ -80,11 +80,24 @@ export function PayRoutePanel({
   onState,
   audience = "guest",
   ownerLine = true,
+  charging = true,
 }: {
   /** «تذهب كفالتك إلى الندوة…»: التجربة لا تحصّل شيئاً فتمرّر false */
   ownerLine?: boolean;
-  /** حال اللوحة بعد التحميل: هل فيها إلكتروني أو يدوي. الصفحة تنتظرها قبل تفعيل الدفع. */
-  onState?: (state: { loaded: boolean; online: boolean; manual: boolean }) => void;
+  /** الورقة في مسار التعهّد: لا يُخصم شيء، فلا يُقال «يُحصَّل». */
+  charging?: boolean;
+  /**
+   * حال اللوحة بعد التحميل: هل فيها إلكتروني أو يدوي. الصفحة تنتظرها قبل تفعيل الدفع.
+   * `failed`: تعذّرت القراءة نفسها بعد إعادة المحاولة، فلا تنتظر الصفحة ما لن يصل.
+   * `country`: الدولة المعروضة في «أدفع من»، ولو لم تكن لها طريقة.
+   */
+  onState?: (state: {
+    loaded: boolean;
+    online: boolean;
+    manual: boolean;
+    failed?: boolean;
+    country?: string | null;
+  }) => void;
   /** صاحب الحساب يرى التحويل اليدوي إن نُشر لدولته؛ الضيف لا يراه. */
   audience?: "guest" | "account";
   amount: number;
@@ -110,7 +123,7 @@ export function PayRoutePanel({
   useEffect(() => setStored(readStoredPayerCountry()), []);
 
   const key = useDataKey(["pay-options", audience, explicit, stored, amount, currency, recurring]);
-  const { data } = useQuery({
+  const { data, isError: failed } = useQuery({
     queryKey: key,
     queryFn: () =>
       fetchOptions({
@@ -137,7 +150,6 @@ export function PayRoutePanel({
   const online = all.some((o) => o.provider !== "manual");
   const manual = all.some((o) => o.provider === "manual");
   const loaded = Boolean(data);
-  useEffect(() => onState?.({ loaded, online, manual }), [loaded, online, manual, onState]);
   const currencies = useMemo(() => data?.currencies ?? [], [data?.currencies]);
   const suggested = data?.suggestedCurrency ?? null;
   useEffect(() => {
@@ -146,6 +158,10 @@ export function PayRoutePanel({
   const otherCurrencies = currencies.filter((c) => c !== currency);
 
   const country = data?.country ?? null;
+  useEffect(
+    () => onState?.({ loaded, online, manual, failed, country }),
+    [loaded, online, manual, failed, country, onState],
+  );
   const local = currencyTable?.localCurrencyOf(country) ?? null;
   const fetchQuote = useDataFn("payments.fx", getFxQuote);
   const needsQuote = Boolean(local && local !== currency);
@@ -273,7 +289,7 @@ export function PayRoutePanel({
           </div>
         </div>
       )}
-      {amount > 0 && (
+      {charging && amount > 0 && (
         <p className="text-muted-foreground text-xs leading-5" data-fx-line={shown.kind}>
           {shown.kind === "approx"
             ? t.approx(

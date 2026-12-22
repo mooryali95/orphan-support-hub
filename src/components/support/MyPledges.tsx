@@ -22,6 +22,7 @@ const COPY = defineCopy("components/support/MyPledges", {
       fulfilled: "اكتمل",
       cancelled: "أُلغي",
     } satisfies Record<MyPledge["status"], string>,
+    paidWaiting: "مدفوع، ينتظر التجهيز",
     delivered: "وصل · موثّق",
     preparing: "قيد التجهيز",
     targets: {
@@ -44,6 +45,7 @@ const COPY = defineCopy("components/support/MyPledges", {
       fulfilled: "Fulfilled",
       cancelled: "Cancelled",
     },
+    paidWaiting: "Paid, waiting for preparation",
     delivered: "Delivered · documented",
     preparing: "Being prepared",
     targets: {
@@ -57,11 +59,15 @@ const COPY = defineCopy("components/support/MyPledges", {
 });
 type Copy = (typeof COPY)["ar"];
 
-/** المرحلة الأحدث من مسار التسليم إن بدأ، وإلا حالة التعهّد. */
+/**
+ * المرحلة الأحدث من مسار التسليم إن بدأ، وإلا حالة التعهّد. والمدفوع مرّةً مكتمل السداد لا
+ * التسليم: ينتظر التجهيز حتى يُسجَّل تسليمه.
+ */
 function stageLabel(p: MyPledge, c: Copy): string {
   const last = p.deliveries?.[p.deliveries.length - 1];
   if (last?.stage === "delivered") return c.delivered;
   if (last?.stage === "preparing") return c.preparing;
+  if (p.once && p.status === "fulfilled") return c.paidWaiting;
   return c.status[p.status];
 }
 

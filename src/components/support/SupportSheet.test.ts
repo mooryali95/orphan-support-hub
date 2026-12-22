@@ -1,14 +1,24 @@
 import { createElement } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapStats } from "@/components/map/demo-stats";
 import { SupportSheet } from "./SupportSheet";
 
-const { submit } = vi.hoisted(() => ({ submit: vi.fn(async () => ({ ok: true })) }));
-vi.mock("@tanstack/react-start", () => ({ useServerFn: () => submit }));
+const { submit, account, fns } = vi.hoisted(() => ({
+  submit: vi.fn(async (_: unknown) => ({ ok: true })),
+  account: vi.fn(async (_: unknown) => ({ ok: false, error: "x" }) as unknown),
+  fns: { account: Symbol("startAccountCheckout") },
+}));
+// the signed-in payment has its own server function; the pledge and the guest share one spy
+vi.mock("@tanstack/react-start", () => ({
+  useServerFn: (fn: unknown) => (fn === fns.account ? account : submit),
+}));
 vi.mock("@tanstack/react-router", () => ({ Link: "a" }));
 vi.mock("@/lib/support.functions", () => ({ createPledge: vi.fn() }));
-vi.mock("@/lib/guest-checkout.functions", () => ({ startGuestCheckout: vi.fn() }));
+vi.mock("@/lib/guest-checkout.functions", () => ({
+  startGuestCheckout: vi.fn(),
+  startAccountCheckout: fns.account,
+}));
 vi.mock("@/lib/fund-offices.functions", () => ({ getFundOffices: vi.fn() }));
 const route = vi.hoisted(() => ({
   choice: { provider: "creem", method: "card", payerCountry: null } as {
@@ -16,12 +26,39 @@ const route = vi.hoisted(() => ({
     method: string;
     payerCountry: string | null;
   } | null,
+  // what the panel reports: still loading, or loaded with or without an online method
+  state: { loaded: true, online: true, manual: false } as {
+    loaded: boolean;
+    online: boolean;
+    manual: boolean;
+    failed?: boolean;
+    country?: string | null;
+  },
+  currencies: { list: [] as string[], suggested: null as string | null },
+  // whether the sheet lets the panel say «you are charged»
+  charging: undefined as boolean | undefined,
 }));
 vi.mock("@/components/payments/PayRoutePanel", async () => {
   const { useEffect } = await import("react");
   return {
-    PayRoutePanel: ({ onMethod }: { onMethod: (c: typeof route.choice) => void }) => {
+    PayRoutePanel: ({
+      charging,
+      onMethod,
+      onState,
+      onCurrencies,
+    }: {
+      charging?: boolean;
+      onMethod: (c: typeof route.choice) => void;
+      onState?: (s: typeof route.state) => void;
+      onCurrencies?: (list: string[], suggested: string | null) => void;
+    }) => {
+      route.charging = charging;
       useEffect(() => onMethod(route.choice), [onMethod]);
+      useEffect(() => onState?.(route.state), [onState]);
+      useEffect(
+        () => onCurrencies?.(route.currencies.list, route.currencies.suggested),
+        [onCurrencies],
+      );
       return null;
     },
   };
@@ -29,6 +66,7 @@ vi.mock("@/components/payments/PayRoutePanel", async () => {
 vi.mock("@/components/auth/AuthDialog", () => ({ AuthDialog: () => null }));
 vi.mock("@/components/SupporterModeGate", () => ({
   SupporterModeGate: ({ children }: { children: unknown }) => children,
+  useMayPledge: () => true,
 }));
 vi.mock("@/components/kit/Celebrate", () => ({ CelebrateMark: () => null }));
 vi.mock("@/lib/locale", () => ({
@@ -67,10 +105,34 @@ const props = {
   openedAt: 0,
 };
 
-async function chosenSheet() {
+const CARD = { provider: "creem", method: "card", payerCountry: null };
+beforeEach(() => {
+  submit.mockReset();
+  submit.mockResolvedValue({ ok: true });
+  account.mockReset();
+  account.mockResolvedValue({ ok: false, error: "x" });
+  route.choice = CARD;
+  route.state = { loaded: true, online: true, manual: false };
+  route.currencies = { list: [], suggested: null };
+});
+/** no online method published for the payer's country */
+const noRoute = () => {
+  route.choice = null;
+  route.state = { loaded: true, online: false, manual: false };
+};
+const one = (sheet: ReactTestRenderer, attr: string) =>
+  sheet.root.findAll((n) => n.type === "button" && n.props[attr] !== undefined)[0];
+const textOf = (n: { children: unknown[] } | undefined): string =>
+  (n?.children ?? [])
+    .map((c) => (typeof c === "string" ? c : textOf(c as { children: unknown[] })))
+    .join("")
+    .replace(/[\u2066-\u2069]/g, "");
+const textOfAll = (sheet: ReactTestRenderer) => textOf(sheet.root as never);
+
+async function chosenSheet(more: Partial<Parameters<typeof SupportSheet>[0]> = {}) {
   let renderer: ReactTestRenderer | undefined;
   await act(async () => {
-    renderer = create(createElement(SupportSheet, props));
+    renderer = create(createElement(SupportSheet, { ...props, ...more }));
   });
   if (!renderer) throw new Error("Sheet did not mount");
   const sheet = renderer;
@@ -109,7 +171,7 @@ describe("support choices survive same-place renders", () => {
   });
 
   it("keeps 73 after sign-in and an equivalent stats refresh, and submits the chosen recipient", async () => {
-    submit.mockClear();
+    noRoute();
     const sheet = await chosenSheet();
     await act(async () => {
       sheet.update(
@@ -142,7 +204,6 @@ describe("support choices survive same-place renders", () => {
   });
 
   it("a guest pays first with the chosen recipient and amount, never blocked by sign-in", async () => {
-    submit.mockReset();
     submit.mockResolvedValue({ ok: false, unavailable: true, error: "on hold" } as never);
     const sheet = await chosenSheet();
     const pay = sheet.root.findAll((n) => n.props["data-guest-pay"] === true)[0];
@@ -170,7 +231,6 @@ describe("support choices survive same-place renders", () => {
   });
 
   it("a guest cannot pay without a shown method: no fallback to another provider", async () => {
-    submit.mockReset();
     route.choice = null;
     const sheet = await chosenSheet();
     const pay = sheet.root.findAll((n) => n.props["data-guest-pay"] === true)[0];
@@ -179,9 +239,162 @@ describe("support choices survive same-place renders", () => {
       pay!.props["onClick"]();
     });
     expect(submit).not.toHaveBeenCalled();
-    route.choice = { provider: "creem", method: "card", payerCountry: null };
     await act(async () => {
       sheet.unmount();
+    });
+  });
+});
+
+describe("who pays and who pledges", () => {
+  const mounted: ReactTestRenderer[] = [];
+  const open = async (more: Partial<Parameters<typeof SupportSheet>[0]> = {}) => {
+    const sheet = await chosenSheet(more);
+    mounted.push(sheet);
+    return sheet;
+  };
+  const pickCountry = async (sheet: ReactTestRenderer) =>
+    act(async () => {
+      sheet.root
+        .findAll((n) => n.type === "button" && n.props["data-scope"] === "country")[0]!
+        .props["onClick"]();
+    });
+  afterEach(async () => {
+    await act(async () => {
+      for (const s of mounted.splice(0)) s.unmount();
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it("a guest pays once, and the button names the place", async () => {
+    const sheet = await open();
+    expect(textOf(one(sheet, "data-guest-pay"))).toBe("Support Institution with €73");
+    expect(textOfAll(sheet)).toContain("Amount, one payment");
+    expect(textOfAll(sheet)).not.toContain("Monthly amount");
+    expect(one(sheet, "data-pledge")).toBeUndefined();
+    // the note is saved with a pledge only, so a payer is not asked for one
+    expect(sheet.root.findAllByType("textarea")).toHaveLength(0);
+    await pickCountry(sheet);
+    expect(textOf(one(sheet, "data-guest-pay"))).toBe("Support Albania with €73");
+  });
+
+  it("a signed-in donor pays the same way, through the account's own server function", async () => {
+    const assign = vi.fn();
+    const setItem = vi.fn();
+    vi.stubGlobal("window", {
+      sessionStorage: { setItem },
+      localStorage: { getItem: () => null, setItem: vi.fn() },
+      location: { assign },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    account.mockResolvedValue({
+      ok: true,
+      checkoutUrl: "https://pay.test/x",
+      guestId: "g1",
+      token: "T",
+    });
+    const sheet = await open({ signedIn: true });
+    expect(one(sheet, "data-guest-pay")).toBeUndefined();
+    expect(one(sheet, "data-pledge")).toBeUndefined();
+    const pay = one(sheet, "data-account-pay");
+    expect(textOf(pay)).toBe("Support Institution with €73");
+    expect(textOfAll(sheet)).toContain("Amount, one payment");
+    expect(route.charging).toBe(true);
+    expect(sheet.root.findAllByType("textarea")).toHaveLength(0);
+    await act(async () => {
+      pay!.props["onClick"]();
+    });
+    expect(account).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        targetType: "institution",
+        target: "institution-1",
+        amount: 73,
+        provider: "creem",
+        method: "card",
+      }),
+    });
+    // the account is the session's: the browser never names it
+    expect(Object.keys((account.mock.calls[0]![0] as { data: object }).data)).not.toContain(
+      "account",
+    );
+    expect(submit).not.toHaveBeenCalled();
+    expect(setItem).toHaveBeenCalledWith(expect.stringContaining("g1"), "T");
+    expect(assign).toHaveBeenCalledWith("https://pay.test/x");
+  });
+
+  it("a signed-in donor with no published method records a pledge, as today", async () => {
+    noRoute();
+    const sheet = await open({ signedIn: true });
+    expect(one(sheet, "data-account-pay")).toBeUndefined();
+    const pledge = one(sheet, "data-pledge");
+    expect(textOf(pledge)).toBe("Record my support of €73 for Institution");
+    expect(textOfAll(sheet)).toContain("Monthly amount");
+    expect(textOfAll(sheet)).toContain("nothing is charged until online collection opens");
+    // so the panel does not say «you are charged» beside it
+    expect(route.charging).toBe(false);
+    expect(sheet.root.findAllByType("textarea")).toHaveLength(1);
+    await act(async () => {
+      pledge!.props["onClick"]();
+    });
+    expect(account).not.toHaveBeenCalled();
+    expect(submit).toHaveBeenCalledWith({
+      data: expect.objectContaining({ target: "institution-1", amount: 73 }),
+    });
+  });
+
+  it("while the methods load the pay button waits disabled: the pledge never flashes", async () => {
+    route.choice = null;
+    route.state = { loaded: false, online: false, manual: false };
+    const sheet = await open({ signedIn: true });
+    expect(one(sheet, "data-pledge")).toBeUndefined();
+    expect(one(sheet, "data-account-pay")!.props["disabled"]).toBe(true);
+  });
+
+  it("methods that cannot be read leave the pledge open rather than a dead button", async () => {
+    route.choice = null;
+    route.state = { loaded: false, online: false, manual: false, failed: true };
+    const sheet = await open({ signedIn: true });
+    expect(one(sheet, "data-pledge")!.props["disabled"]).toBe(false);
+  });
+
+  it("a method that charges in another currency keeps the pay button, for the panel's switch", async () => {
+    noRoute();
+    route.currencies = { list: ["GBP"], suggested: null };
+    const sheet = await open({ signedIn: true });
+    expect(one(sheet, "data-pledge")).toBeUndefined();
+    expect(one(sheet, "data-account-pay")!.props["disabled"]).toBe(true);
+  });
+
+  it("when the server says payment is unavailable, the donor can pledge at once", async () => {
+    account.mockResolvedValue({ ok: false, unavailable: true, error: "on hold" });
+    const sheet = await open({ signedIn: true });
+    await act(async () => {
+      one(sheet, "data-account-pay")!.props["onClick"]();
+    });
+    expect(sheet.root.findAll((n) => n.props["role"] === "alert")[0]?.children).toContain(
+      "on hold",
+    );
+    expect(one(sheet, "data-account-pay")).toBeUndefined();
+    expect(one(sheet, "data-pledge")).toBeDefined();
+  });
+
+  it("the payer's own currency applies to the signed-in donor too, and to a pledge in it", async () => {
+    route.choice = null;
+    route.state = { loaded: true, online: false, manual: false, country: "GB" };
+    route.currencies = { list: ["GBP"], suggested: "GBP" };
+    let renderer: ReactTestRenderer | undefined;
+    await act(async () => {
+      renderer = create(createElement(SupportSheet, { ...props, signedIn: true }));
+    });
+    mounted.push(renderer!);
+    const pledge = one(renderer!, "data-pledge");
+    expect(textOf(pledge)).toMatch(/£\d+ for Albania/);
+    await act(async () => {
+      pledge!.props["onClick"]();
+    });
+    // the database accepts a route's currency only when it knows the payer's country
+    expect(submit).toHaveBeenCalledWith({
+      data: expect.objectContaining({ currency: "GBP", payerCountry: "GB" }),
     });
   });
 });

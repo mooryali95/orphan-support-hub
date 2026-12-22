@@ -82,6 +82,7 @@ const COPY = defineCopy("routes/support.thanks", {
     security: (brand: string) => `رُبط دعمك بحساب على ${brand}. إن لم تكن أنت فتواصل معنا.`,
     toImpact: "شاهد أثرك",
     alreadyLinked: "رُبط هذا الدعم بحساب.",
+    mine: "حُفظ دعمك في حسابك، وتتابع تجهيزه وتسليمه من «أثري».",
     refunded: "رُدّت هذه الدفعة.",
     cancelled: "لم تكتمل هذه الدفعة.",
     disputed: "هذه الدفعة قيد المراجعة لدى مزوّد الدفع.",
@@ -155,6 +156,7 @@ const COPY = defineCopy("routes/support.thanks", {
       `Your support was linked to an account on ${brand}. If this wasn't you, contact us.`,
     toImpact: "See your impact",
     alreadyLinked: "This support is linked to an account.",
+    mine: "Your support is saved in your account. Follow its preparation and delivery in “My impact”.",
     refunded: "This payment was refunded.",
     cancelled: "This payment wasn't completed.",
     disputed: "This payment is under review with the payment provider.",
@@ -234,7 +236,8 @@ const CrossClaimPanel = lazy(() =>
 /**
  * صفحة الشكر للدفع بلا حساب. الدفع لا يُعدّ مكتملاً بالعودة إلى هنا بل
  * بإشعار المزوّد، فإن سبقته الصفحة انتظرت دقيقةً تسأل. وما يُعرض: المبلغ
- * والوجهة ورقم الإيصال، بلا اسم طفلٍ ولا بريدٍ كامل.
+ * والوجهة ورقم الإيصال، بلا اسم طفلٍ ولا بريدٍ كامل. ومن دفع من حسابه تصل دفعته مربوطةً
+ * به (`by_account`): إيصالٌ و«شاهد أثرك»، بلا مطالبة ولا تسجيل.
  */
 function GuestThanks() {
   const { g: guestId } = Route.useSearch();
@@ -515,7 +518,18 @@ function GuestThanks() {
         </div>
       )}
       {cancelStage === "done" && <StatusLine text={t.cancelledMonthly} />}
-      {receipt?.status === "claimed" && stage !== "linked" && <StatusLine text={t.alreadyLinked} />}
+      {/* paid from an account: the payment linked itself, so there is nothing to claim or explain */}
+      {receipt?.status === "claimed" && stage !== "linked" && receipt.by_account && (
+        <div className="mt-6 text-center" data-thanks-account>
+          <p className="text-sm leading-6 text-muted-foreground">{t.mine}</p>
+          <Button asChild size="lg" className="mt-3 w-full">
+            <Link to="/dashboard">{t.toImpact}</Link>
+          </Button>
+        </div>
+      )}
+      {receipt?.status === "claimed" && stage !== "linked" && !receipt.by_account && (
+        <StatusLine text={t.alreadyLinked} />
+      )}
 
       {stage === "linked" && (
         <section className="mt-6 rounded-xl border bg-card p-5 text-center" aria-live="polite">

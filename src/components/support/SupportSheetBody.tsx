@@ -72,6 +72,7 @@ export function SupportSheetBody({
   payList,
   currency,
   onCurrency,
+  amountTitle,
   amountLegend,
   amounts,
   amount,
@@ -103,6 +104,8 @@ export function SupportSheetBody({
   payList: readonly Payable[];
   currency: string;
   onCurrency: (c: string) => void;
+  /** what the amount is when it is not monthly (a one-off payment) */
+  amountTitle?: string | undefined;
   amountLegend?: ReactNode;
   amounts: SheetAmount[];
   amount: number;
@@ -159,7 +162,7 @@ export function SupportSheetBody({
 
           <fieldset className="min-w-0">
             <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">
-              {t.amount}
+              {amountTitle ?? t.amount}
               {amountLegend}
             </legend>
             <div className="flex flex-wrap items-center gap-1.5">

@@ -36,10 +36,12 @@ export type PledgeCard = {
   place: string | null;
   /** the ISO code of the target's country, from the pledge record; never inferred from a name */
   countryCode?: string | null;
-  /** the monthly amount, in the currency it was pledged in (never converted) */
+  /** the amount in the currency it was pledged or paid in (never converted): a month's, or the whole of a one-off payment (`once`) */
   amount: number;
   currency: string;
-  /** when the pledge was recorded */
+  /** one payment, already received: nothing recurs and nothing more is charged */
+  once?: boolean;
+  /** when the pledge was recorded, or a one-off payment received */
   at: string;
   /** whole months since then (30.44-day months, as `monthsBetween`) */
   months: number;
@@ -221,6 +223,9 @@ export type PledgeRow = {
   currency: string;
   status: "pending" | "active" | "fulfilled" | "cancelled";
   created_at: string;
+  /** a one-off payment linked to this account (guest or signed in), and when it was received */
+  once?: boolean;
+  paid_at?: string | null;
   /** the pledge's own country code (derived from the child when it names one) */
   country_code?: string | null;
   deliveries?: Array<{
@@ -241,6 +246,7 @@ const wholeMonths = (from: string, to: Date) => {
 
 /** the card every view opens with, from the pledge row alone */
 export function pledgeCard(p: PledgeRow, now: Date = new Date()): PledgeCard {
+  const at = (p.once && p.paid_at) || p.created_at;
   return {
     id: p.id,
     kind: p.kind,
@@ -250,24 +256,26 @@ export function pledgeCard(p: PledgeRow, now: Date = new Date()): PledgeCard {
     ...(p.country_code ? { countryCode: p.country_code } : {}),
     amount: Number(p.amount) || 0,
     currency: p.currency,
-    at: p.created_at,
-    months: wholeMonths(p.created_at, now),
+    ...(p.once ? { once: true } : {}),
+    at,
+    months: wholeMonths(at, now),
   };
 }
 
 /**
  * the delivery view of the donor's in-kind pledges, from `my_pledges()` rows. A pledge with no
- * delivery row yet shows one month, «سُجِّل»: recorded and waiting for the office. Cancelled
- * pledges are left out.
+ * delivery row yet shows one month, «سُجِّل»: recorded (or paid, for a one-off payment) and
+ * waiting for the office. Cancelled pledges are left out.
  */
 export function inKindFromPledges(rows: PledgeRow[], now: Date = new Date()): InKindImpact[] {
   return rows
     .filter((p) => p.kind === "in_kind" && p.status !== "cancelled")
     .map((p): InKindImpact => {
       const deliveries = deliveriesFromPledge(p.id, p.deliveries ?? []);
-      const month = p.created_at.slice(0, 7);
+      const card = pledgeCard(p, now);
+      const month = card.at.slice(0, 7);
       return {
-        ...pledgeCard(p, now),
+        ...card,
         kind: "in_kind",
         deliveries: deliveries.length
           ? deliveries

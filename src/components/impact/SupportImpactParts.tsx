@@ -2,7 +2,7 @@ import { Check, FileText } from "lucide-react";
 
 import { displayCode, isDemoCode } from "@/lib/demo-label";
 import { formatDate, formatMoney } from "@/lib/format";
-import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
+import { defineCopy, intlOf, pluralOf, useCopy, useLocale, type Locale } from "@/lib/locale";
 import type { PledgeCard, SupportScope } from "@/lib/support-impact";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +17,8 @@ const COPY = defineCopy("components/impact/SupportImpactParts", {
       institution: "مؤسسة",
     } satisfies Record<SupportScope, string>,
     monthly: (amount: string) => `${amount} كل شهر`,
+    once: (amount: string) => `${amount} دفعة واحدة`,
+    on: (date: string) => `في ${date}`,
     since: (date: string) => `منذ ${date}`,
     justBegan: "بدأ للتوّ",
     months: pluralOf(
@@ -41,11 +43,21 @@ const COPY = defineCopy("components/impact/SupportImpactParts", {
       institution: "An organization",
     } satisfies Record<SupportScope, string>,
     monthly: (amount: string) => `${amount} a month`,
+    once: (amount: string) => `${amount}, one payment`,
+    on: (date: string) => `on ${date}`,
     since: (date: string) => `Since ${date}`,
     justBegan: "Just begun",
     months: pluralOf({ one: "{0} month", other: "{0} months" }),
   },
 });
+
+/** «5 أكتوبر 2026»: the day in words, for a payment that happened once */
+function longDate(iso: string, locale: Locale) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? iso
+    : new Intl.DateTimeFormat(intlOf(locale), { dateStyle: "long" }).format(d);
+}
 
 /** the champagne «بيانات نموذجية» mark the trial puts on every figure it invents */
 export function SampleBadge({ className }: { className?: string }) {
@@ -63,8 +75,9 @@ export function SampleBadge({ className }: { className?: string }) {
 }
 
 /**
- * رأس بطاقة التعهّد: لمن هو (الاسم ونطاقه ومكانه)، وكم كل شهر، ومنذ متى. بلا صورةٍ ولا
- * موضعٍ دقيق: الاسم المعروض والدولة وحدهما.
+ * رأس بطاقة التعهّد: لمن هو (الاسم ونطاقه ومكانه)، وكم كل شهر، ومنذ متى. والمدفوع مرّةً
+ * يُقرأ «50 $ دفعة واحدة في 5 أكتوبر 2026»، لا شهرياً. بلا صورةٍ ولا موضعٍ دقيق: الاسم
+ * المعروض والدولة وحدهما.
  */
 export function PledgeHead({ item }: { item: PledgeCard }) {
   const c = useCopy(COPY);
@@ -90,12 +103,21 @@ export function PledgeHead({ item }: { item: PledgeCard }) {
             ))}
         </p>
       </div>
-      <p className="text-small leading-6 text-muted-foreground sm:text-end">
+      <p
+        className="text-small leading-6 text-muted-foreground sm:text-end"
+        {...(item.once ? { "data-once": "" } : {})}
+      >
         <b className="block text-title tabular-nums text-foreground">
-          {c.monthly(formatMoney(item.amount, item.currency, locale))}
+          {(item.once ? c.once : c.monthly)(formatMoney(item.amount, item.currency, locale))}{" "}
         </b>
-        {c.since(formatDate(item.at, locale))} ·{" "}
-        {item.months === 0 ? c.justBegan : c.months(item.months)}
+        {item.once ? (
+          c.on(longDate(item.at, locale))
+        ) : (
+          <>
+            {c.since(formatDate(item.at, locale))} ·{" "}
+            {item.months === 0 ? c.justBegan : c.months(item.months)}
+          </>
+        )}
       </p>
     </div>
   );

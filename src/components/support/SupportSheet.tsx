@@ -10,12 +10,13 @@ import type { MapActionContext } from "@/components/map/WorldMap";
 import type { MapStats } from "@/components/map/demo-stats";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { normalize } from "@/lib/countries";
+import { countryName, normalize } from "@/lib/countries";
 import { payableOptions } from "@/lib/currency";
 import { readLastGift, saveLastGift, type LastGift } from "@/lib/last-gift";
+import { forPlaceAr } from "@/lib/for-place";
 import { claimStorageKey } from "@/lib/claim-token";
 import { deviceId } from "@/lib/device-id";
-import { startGuestCheckout } from "@/lib/guest-checkout.functions";
+import { startAccountCheckout, startGuestCheckout } from "@/lib/guest-checkout.functions";
 import { getFundOffices } from "@/lib/fund-offices.functions";
 import { formatMoney } from "@/lib/format";
 import { useGivingCopy, type GivingTrack } from "@/config/giving-tracks";
@@ -53,14 +54,18 @@ const COPY = defineCopy("components/support/SupportSheet", {
     children: (n: number) => `${n} طفل`,
     kind: "نوع الدعم",
     amount: "المبلغ الشهري",
+    amountOnce: "المبلغ، دفعة واحدة",
     fromGap: (g: string) => `الحاجة غير المغطّاة هنا ${g}`,
     rest: "سدّ المتبقّي",
     other: "مبلغ آخر",
     note: "ملاحظة (اختياري)",
-    confirm: (a: string) => `سجّل دعمي بمبلغ ${a}`,
-    payNow: (a: string) => `ادعم الآن بمبلغ ${a}`,
+    confirm: (a: string, place: string) => `سجّل دعمي ${forPlaceAr(place)} بمبلغ ${a}`,
+    confirmGeneral: (a: string) => `سجّل دعمي بمبلغ ${a}، عامّ بتقدير الندوة`,
+    payNow: (a: string, place: string) => `ادعم ${place} بمبلغ ${a}`,
+    payGeneral: (a: string) => `ادعم بمبلغ ${a}، عامّ بتقدير الندوة`,
     noAccount: "لا حاجة لحساب. ستصلك رسالة إيصال، ويمكنك التسجيل بعدها لترى أثرك.",
     once: "دفعةٌ واحدة عبر صفحة دفعٍ آمنة.",
+    onceMine: "تظهر في «أثري» حين تتأكّد.",
     monthlyNeedsAccount:
       "الكفالة المادية لطفلٍ بعينه، ولو دفعت بلا حساب: اختر طفلاً ينتظر كافلاً، ثم ادفع من صفحته لمرّة واحدة، أو شهرياً حين تتاح في بلدك طريقة دفعٍ شهرية. الدعم من هذه الورقة بلا حساب دفعةٌ واحدة.",
     haveAccount: "لديك حساب؟ ادخل ليُضاف دعمك إلى سجلّك",
@@ -86,15 +91,19 @@ const COPY = defineCopy("components/support/SupportSheet", {
     children: pluralOf({ one: "{0} child", other: "{0} children" }),
     kind: "Kind of support",
     amount: "Monthly amount",
+    amountOnce: "Amount, one payment",
     fromGap: (g: string) => `The uncovered need here is ${g}`,
     rest: "Cover the remaining need",
     other: "Other amount",
     note: "Note (optional)",
-    confirm: (a: string) => `Record my support of ${a}`,
-    payNow: (a: string) => `Support now with ${a}`,
+    confirm: (a: string, place: string) => `Record my support of ${a} for ${place}`,
+    confirmGeneral: (a: string) => `Record my support of ${a}, at WAMY's discretion`,
+    payNow: (a: string, place: string) => `Support ${place} with ${a}`,
+    payGeneral: (a: string) => `Support with ${a}, at WAMY's discretion`,
     noAccount:
       "No account needed. You'll get a receipt by email, and you can sign up afterwards to see your impact.",
     once: "A one-time payment on a secure checkout page.",
+    onceMine: "It shows in “My impact” once it is confirmed.",
     monthlyNeedsAccount:
       "Financial sponsorship is for one specific child, even without an account: choose a child waiting for a sponsor, then pay from their page once, or monthly where a monthly payment method is available in your country. Support from this sheet without an account is a one-time payment.",
     haveAccount: "Have an account? Sign in to add this support to your record",
@@ -147,16 +156,39 @@ export function SupportSheet({
   const mayPledge = useMayPledge();
   const submit = useServerFn(createPledge);
   const startGuest = useServerFn(startGuestCheckout);
+  const startAccount = useServerFn(startAccountCheckout);
   const readOffices = useServerFn(getFundOffices);
   const loadOffices = useCallback(
     (country: string) => readOffices({ data: { country } }),
     [readOffices],
   );
-  /** الدفع الإلكتروني غير متاح للضيف الآن (تعليق أو تحويل يدوي): يُعرض مسار التعهّد. */
-  const [guestUnavailable, setGuestUnavailable] = useState(false);
-  /** طريقة الدفع التي اختارها الضيف من طرق دولته؛ null = مزوّد المنصّة الافتراضي. */
+  /**
+   * ردّ الخادم أنّ الدفع الإلكتروني غير متاح الآن (تعليقٌ أو طريقةٌ رُفعت): يُعرض مسار التعهّد،
+   * لهذه الطريقة والدولة والعملة وحدها، فتبديل أيٍّ منها يعيد زرّ الدفع.
+   */
+  const [refused, setRefused] = useState<string | null>(null);
+  /** طريقة الدفع التي اختارها الداعم من طرق دولته؛ null = لا طريقة، فلا دفع. */
   const [payChoice, setPayChoice] = useState<PayChoice | null>(null);
-  // عملات الطرق المنشورة لدولة الكافل (الضيف وحده يرى طرق الدفع)، وعملة بلده إن وُجدت.
+  /**
+   * حال لوحة الدفع لصاحب الحساب. قبل أوّل تحميل يبقى الزرّ زرّ دفعٍ معطّلاً، فلا يومض زرّ
+   * التعهّد؛ وبعده تبقى آخر حالٍ معروفة ريثما تُقرأ طرق مبلغٍ جديد، فلا يتبدّل الزرّ مع كلّ رقم.
+   */
+  const [panel, setPanel] = useState<{
+    settled: boolean;
+    loading: boolean;
+    online: boolean;
+    country: string | null;
+  }>({ settled: false, loading: true, online: false, country: null });
+  const onPanelState = useCallback(
+    (s: { loaded: boolean; online: boolean; failed?: boolean; country?: string | null }) =>
+      setPanel((prev) =>
+        s.loaded || s.failed
+          ? { settled: true, loading: false, online: s.online, country: s.country ?? null }
+          : { ...prev, loading: true },
+      ),
+    [],
+  );
+  // عملات الطرق المنشورة لدولة الكافل (للضيف ولصاحب الحساب)، وعملة بلده إن وُجدت.
   const [routeCur, setRouteCur] = useState<{ list: string[]; suggested: string | null }>({
     list: [],
     suggested: null,
@@ -247,20 +279,27 @@ export function SupportSheet({
   // ومع طرق الدفع: عملة بلد الكافل وعملات طرق دولته تُضاف خياراً صريحاً، لا تحويلاً.
   const payList = useMemo(() => {
     const base = payableOptions(ctx.code, gap?.currency);
-    if (signedIn) return base;
     const extra = routeCur.list
       .filter((c) => !base.some((b) => b.currency === c))
       .map((c) => ({ currency: c, kind: "payer" as const }));
     return [...base, ...extra];
-  }, [ctx.code, gap?.currency, signedIn, routeCur.list]);
+  }, [ctx.code, gap?.currency, routeCur.list]);
   const [chosenCurrency, setChosenCurrency] = useState<string | null>(null);
   // عملة بلد الكافل افتراضاً إن حصّلت بها طريقةٌ منشورة لدولته، ما لم يختر عملةً أو يكتب مبلغاً.
-  const autoCurrency =
-    !signedIn && !amountTouched && routeCur.suggested ? routeCur.suggested : null;
+  const autoCurrency = !amountTouched && routeCur.suggested ? routeCur.suggested : null;
   const currency = keepCurrency(payList, chosenCurrency ?? autoCurrency);
-  const payerCurrency =
-    payList.find((p) => p.currency === currency)?.kind === "payer" ||
-    currency === routeCur.suggested;
+  // صاحب الحساب يدفع كالضيف ما دامت لدولته طريقةٌ إلكترونية منشورة، ولو بعملةٍ أخرى تعرضها
+  // اللوحة بضغطة. والتعهّد حين لا طريقة لهذا المبلغ والعملة، أو تعذّرت قراءتها، أو ردّ الخادم بذلك.
+  const paysInOther = routeCur.list.length > 0 && !routeCur.list.includes(currency);
+  const choiceKey = payChoice
+    ? [payChoice.provider, payChoice.method, payChoice.shownCountry, currency].join(":")
+    : null;
+  // بلا طريقةٍ مختارة لحظة قراءة مبلغٍ جديد يبقى الردّ قائماً، فلا يومض زرّ الدفع.
+  const unavailable = refused !== null && (choiceKey === null || choiceKey === refused);
+  const pledging = signedIn && (unavailable || (panel.settled && !panel.online && !paysInOther));
+  /** عملةٌ جاءت من طرق دولة الداعم، لا من عملة الهدف ولا الموحّدة */
+  const payerOnly = payList.find((p) => p.currency === currency)?.kind === "payer";
+  const payerCurrency = payerOnly || currency === routeCur.suggested;
   const localSet = payerCurrency ? localPresets(currency) : null;
   // مبالغ فرد (UX-11): 25/50/100 و«سدّ المتبقّي» — لا كسور فجوةٍ جماعية.
   // «سدّ المتبقّي» بعملة الفجوة وحدها: لا يُعرض رقمها بعملةٍ أخرى بلا تحويل.
@@ -319,6 +358,8 @@ export function SupportSheet({
           country: ctx.code,
           note: note || undefined,
           currency,
+          // عملة طريقةٍ منشورة لدولة الداعم وحدها: القاعدة تقبلها حين تعرف دولته.
+          ...(payerOnly && panel.country ? { payerCountry: panel.country } : {}),
           elapsed: Math.min(86_400, Math.round((Date.now() - openedAt) / 1000)),
           ...levelArgs,
         },
@@ -339,17 +380,17 @@ export function SupportSheet({
   }
 
   /**
-   * الضيف يدفع أوّلاً بلا تسجيل: إلى صفحة المزوّد مباشرةً، وهي تجمع البريد.
-   * رمز المطالبة يبقى في هذا المتصفّح (تخزين الجلسة) حتى صفحة الشكر، فلا يمرّ
-   * بالمزوّد ولا برابط العودة.
+   * الدفع أوّلاً: الضيف بلا تسجيل، وصاحب الحساب بجلسته (تُربط الدفعة به لحظة تأكيدها)، وكلاهما
+   * إلى صفحة المزوّد مباشرةً. رمز الإيصال يبقى في هذا المتصفّح (تخزين الجلسة) حتى صفحة
+   * الشكر، فلا يمرّ بالمزوّد ولا برابط العودة.
    */
-  async function payAsGuest() {
+  async function payNow() {
     // لا دفع بطريقةٍ لم تُعرض: بلا طريقةٍ مختارة لا يبدأ شيء.
     if (target.type === "orphan" || !payChoice || levelIncomplete) return;
     setBusy(true);
     setResult(null);
     try {
-      const res = await startGuest({
+      const res = await (signedIn ? startAccount : startGuest)({
         data: {
           kind,
           targetType: target.type,
@@ -367,7 +408,7 @@ export function SupportSheet({
         },
       });
       if (!res.ok) {
-        setGuestUnavailable(Boolean(res.unavailable));
+        setRefused(res.unavailable ? choiceKey : null);
         setResult({ ok: false, text: res.error });
         setBusy(false);
         return;
@@ -457,6 +498,17 @@ export function SupportSheet({
     </Button>
   );
   const whom = target.type === "orphan" ? (ctx.regionName ?? t.thisCountry) : target.label;
+  // الزرّ يسمّي الوجهة: المنطقة أو المجموعة أو المؤسّسة أو المكتب باسمه، وإلا الدولة.
+  const general = levelLabel === "wamy_general";
+  const place =
+    target.type === "region"
+      ? (ctx.regionName ?? target.value)
+      : target.type === "group" || target.type === "institution"
+        ? target.label
+        : levelLabel === "office" && levelChoice.office
+          ? levelChoice.office.name
+          : countryName(ctx.code, locale);
+  const money = formatMoney(amount, currency, locale);
 
   const key = (x: Target) => `${x.type}:${x.value}`;
   const sheetTargets: SheetTarget[] = targets.map((x) => ({
@@ -530,6 +582,7 @@ export function SupportSheet({
       payList={payList}
       currency={currency}
       onCurrency={setChosenCurrency}
+      amountTitle={pledging ? undefined : t.amountOnce}
       amountLegend={
         gap && (
           <span className="ms-1 text-muted-foreground/80">
@@ -544,29 +597,35 @@ export function SupportSheet({
         chooseAmount(v);
       }}
       extra={
-        <details className="text-sm">
-          <summary className="cursor-pointer text-xs text-muted-foreground">{t.note}</summary>
-          <Textarea
-            rows={2}
-            className="mt-2"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </details>
+        // الملاحظة تُحفظ مع التعهّد وحده، فلا تُعرض لمن يدفع.
+        pledging && (
+          <details className="text-sm">
+            <summary className="cursor-pointer text-xs text-muted-foreground">{t.note}</summary>
+            <Textarea
+              rows={2}
+              className="mt-2"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </details>
+        )
       }
       confirm={
         !mayPledge ? (
           <SupporterModeGate>{null}</SupporterModeGate>
-        ) : signedIn ? null : (
-          // pay first, never blocked by sign-in: the provider collects the email
+        ) : (
+          // pay first, never blocked by sign-in: the provider collects the email. The same panel
+          // serves the signed-in donor: one payment, online only (`audience="guest"`: no manual)
           <Suspense fallback={null}>
             <LazyPayRoutePanel
               amount={amount}
               currency={currency}
-              // الضيف يدفع مرّةً واحدة فقط، كما يتحقّق الخادم (`recurring: false`).
+              // دفعةٌ واحدة فقط، كما يتحقّق الخادم (`recurring: false`).
               recurring={false}
               audience="guest"
+              charging={!pledging}
               onMethod={setPayChoice}
+              onState={onPanelState}
               onCurrencies={onRouteCurrencies}
               onCurrency={setChosenCurrency}
             />
@@ -574,32 +633,38 @@ export function SupportSheet({
         )
       }
       cta={
-        !mayPledge ? null : signedIn ? (
+        !mayPledge ? null : pledging ? (
           <Button
             size="lg"
-            className="min-h-12 w-full whitespace-normal"
-            disabled={busy || levelIncomplete}
+            className="h-auto min-h-12 w-full py-2 whitespace-normal"
+            disabled={busy || panel.loading || levelIncomplete}
             onClick={confirm}
+            data-pledge
           >
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-            {t.confirm(formatMoney(amount, currency, locale))}
+            {general ? t.confirmGeneral(money) : t.confirm(money, place)}
           </Button>
         ) : (
           <Button
             size="lg"
-            className="min-h-12 w-full whitespace-normal"
+            className="h-auto min-h-12 w-full py-2 whitespace-normal"
             disabled={busy || !payChoice || levelIncomplete}
-            onClick={payAsGuest}
-            data-guest-pay
+            onClick={payNow}
+            data-guest-pay={signedIn ? undefined : true}
+            data-account-pay={signedIn ? true : undefined}
           >
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-            {t.payNow(formatMoney(amount, currency, locale))}
+            {general ? t.payGeneral(money) : t.payNow(money, place)}
           </Button>
         )
       }
       footnote={
-        signedIn ? (
+        pledging ? (
           <p className="text-xs leading-5 text-muted-foreground">{t.pledgeNote}</p>
+        ) : signedIn ? (
+          <p className="text-xs leading-5 text-muted-foreground">
+            {t.once} {t.onceMine}
+          </p>
         ) : (
           <div className="space-y-2">
             <p className="text-xs leading-5 text-muted-foreground">
@@ -614,7 +679,7 @@ export function SupportSheet({
                   onClick={open}
                   className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
                 >
-                  {guestUnavailable ? t.pledgeInstead : t.haveAccount}
+                  {unavailable ? t.pledgeInstead : t.haveAccount}
                 </button>
               )}
             />

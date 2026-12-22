@@ -68,6 +68,9 @@ export type MyPledge = {
   currency: string;
   status: "pending" | "active" | "fulfilled" | "cancelled";
   created_at: string;
+  /** دفعةٌ واحدة وصلت وارتبطت بالحساب (ضيفاً أو من الحساب)، لا تعهّدٌ شهري. */
+  once?: boolean;
+  paid_at?: string | null;
   country_code?: string | null;
   deliveries?: Array<{
     stage: "preparing" | "delivered";
@@ -118,6 +121,11 @@ export const createPledge = createServerFn({ method: "POST" })
         /** مستوى الدعم فوق هدف «دولة»: الدولة، أو مكتبٌ فيها، أو عامّ بتقدير الندوة. */
         fundLevel: z.enum(["country", "office", "wamy_general"]).optional(),
         fundOffice: z.string().uuid().optional(),
+        /** دولة «أدفع من»، حين تكون العملة عملة طريقةٍ منشورة لها: القاعدة تتحقّق منها. */
+        payerCountry: z
+          .string()
+          .regex(/^[A-Z]{2}$/)
+          .optional(),
       })
       .refine((v) => !v.fundLevel || v.targetType === "country", { path: ["fundLevel"] })
       .refine((v) => (v.fundLevel === "office") === Boolean(v.fundOffice), {
@@ -135,6 +143,7 @@ export const createPledge = createServerFn({ method: "POST" })
       _note: data.note || null,
       _currency: data.currency ?? "EUR",
       _elapsed: data.elapsed ?? null,
+      ...(data.payerCountry ? { _payer_country: data.payerCountry } : {}),
     });
     if (error) return { ok: false as const, error: pledgeError(error.message), id: null };
     if (data.fundLevel && data.fundLevel !== "country") {
