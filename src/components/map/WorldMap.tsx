@@ -1346,6 +1346,32 @@ export function WorldMap({
     if (back?.isConnected) back.focus({ preventScroll: true });
   }, [cardOpen]);
 
+  // أين كان التركيز حين بدأ الطيران، وهل لمس الزائر شيئاً منذئذ: من نقل تركيزه بنفسه إلى
+  // شيءٍ آخر (فتح القائمة، أو مضى بـTab) لا يُنتزع منه حين تهبط البطاقة.
+  const flightFocus = useRef<{ from: Element | null; acted: boolean }>({
+    from: null,
+    acted: false,
+  });
+  useEffect(() => {
+    const f = { from: document.activeElement, acted: false };
+    flightFocus.current = f;
+    if (!place) return;
+    const act = () => {
+      f.acted = true;
+    };
+    window.addEventListener("keydown", act, true);
+    window.addEventListener("pointerdown", act, true);
+    return () => {
+      window.removeEventListener("keydown", act, true);
+      window.removeEventListener("pointerdown", act, true);
+    };
+  }, [place]);
+  const movedOn = () => {
+    const { from, acted } = flightFocus.current;
+    const now = document.activeElement;
+    return acted && !!now && now !== document.body && now !== from;
+  };
+
   // ظهور البطاقة (بعد الطيران، لا لحظة الاختيار) يركّز عنوانها، أو زرّ «السابق»/«التالي» الذي
   // جاء بها. ولا يُنتزع التركيز من زرّ الجولة ولا من حقلٍ يُكتب فيه، ودخول الدولة بالأسهم
   // يبقى على مسار المناطق أدناه.
@@ -1357,6 +1383,7 @@ export function WorldMap({
     if (touringNow.current || document.activeElement?.matches("input, textarea, select")) return;
     if (viaKeyboard.current && !selection.region) return;
     viaKeyboard.current = false;
+    if (movedOn()) return;
     const to = by === 1 ? nextBtn : by === -1 ? prevBtn : cardTitle;
     (to.current ?? cardTitle.current)?.focus({ preventScroll: true });
     // المنطقة تُقرأ مع بطاقتها: هي جزءٌ من `cardShown`.
@@ -1368,6 +1395,7 @@ export function WorldMap({
   useEffect(() => {
     if (!revealedNow || !viaKeyboard.current || selection.region) return;
     viaKeyboard.current = false;
+    if (movedOn()) return;
     const top = rankedRegions[0]?.r.id;
     if (!top || !focusShape("region", top)) cardTitle.current?.focus({ preventScroll: true });
   }, [revealedNow, rankedRegions, selection.region]);
@@ -1986,6 +2014,11 @@ export function WorldMap({
                   if (!e.target.matches("a:focus-visible, button:focus-visible")) return;
                   if (collapsed && !e.target.closest("[data-sheet-cta]")) toggleSheet(false);
                   e.target.scrollIntoView({ block: "nearest", inline: "nearest" });
+                }}
+                // ما يقوله الفعل بعد ضغطه (شكرٌ أو سبب رفض) داخل الورقة: المطويّة تُفتح له.
+                onClick={(e) => {
+                  if (collapsed && (e.target as Element).closest("[data-sheet-cta] button"))
+                    toggleSheet(false);
                 }}
                 className="min-h-0 overflow-y-auto overscroll-contain px-5"
               >

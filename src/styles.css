@@ -585,8 +585,12 @@
   scroll-padding-block: 0.75rem;
   scrollbar-width: thin;
 }
+/* `--act-h` ارتفاع الفعل كما قيس (SupportSheetBody): الحقل المركَّز لا يختبئ خلفه. */
 .map-sheet [data-sheet-scroll]:has([data-sheet-cta]) {
-  scroll-padding-bottom: 7rem;
+  scroll-padding-bottom: calc(var(--act-h, 6rem) + 0.75rem);
+}
+.map-sheet [data-sheet-scroll]:has([data-sheet-body] > [role="alert"]) {
+  scroll-padding-bottom: calc(var(--act-h, 6rem) + 4.5rem);
 }
 .map-sheet [data-sheet-cta] {
   position: sticky;
@@ -594,6 +598,23 @@
   z-index: 1;
   margin-inline: -1.25rem;
   padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--border);
+  background: var(--card);
+}
+/* سبب الرفض يقف فوق الفعل الذي رُفض مهما كان موضع التمرير، ومن أيّ فتحةٍ جاء: الفعل ظاهرٌ دائماً
+   فيُضغط من أوّل النموذج، وما يُكتب بعده تحت الطيّ لا يُرى. */
+.map-sheet [data-sheet-cta],
+.map-sheet [data-sheet-cta] ~ :not([role="alert"]) {
+  order: 1;
+}
+.map-sheet [data-sheet-body]:has(> [data-sheet-cta]) > [role="alert"] {
+  position: sticky;
+  bottom: calc(var(--act-h, 4.5rem) - 1px);
+  z-index: 1;
+  /* ظاهرٌ وهو ملتصق: لا يتحرّك النموذج ليُريه (هامش التمرير أعلاه للحقول لا له). */
+  scroll-margin-bottom: -5rem;
+  margin-inline: -1.25rem;
+  padding: 0.625rem 1.25rem;
   border-top: 1px solid var(--border);
   background: var(--card);
 }
@@ -610,6 +631,7 @@
     max-height: 5.75rem;
   }
   .map-sheet[data-form][data-collapsed] [data-sheet-scroll]:has([data-sheet-cta]) {
+    max-height: var(--act-h, 5.75rem);
     visibility: hidden;
     transition:
       max-height 320ms var(--ease-out),
@@ -652,6 +674,36 @@
     --sheet-bottom: 1.5rem;
     --sheet-top: calc(var(--map-top, 6.25rem) - 1.25rem);
     --sheet-max: calc(100% - var(--sheet-top) - var(--sheet-bottom));
+  }
+}
+/* البطاقة كلّها تتمرّر، ورأسها معها: على الهاتف بلا ورقة دعم (بطاقةٌ متواضعة)، وعلى شاشةٍ قصيرةٍ
+   جداً (تكبير المتصفّح 400٪) حيث يبتلع الرأس والفعل الثابتان مكان النموذج. */
+@media (width < 48rem), (height < 22rem) {
+  .map-sheet:not([data-form]) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 0.75rem;
+  }
+  .map-sheet:not([data-form]) [data-sheet-scroll] {
+    flex: none;
+    overflow: visible;
+  }
+}
+@media (height < 22rem) {
+  .map-sheet[data-form]:not([data-collapsed]) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 0.75rem;
+  }
+  .map-sheet[data-form]:not([data-collapsed]) [data-sheet-scroll] {
+    flex: none;
+    max-height: none;
+    overflow: visible;
+  }
+  .map-sheet[data-form]:not([data-collapsed]) [data-sheet-cta],
+  .map-sheet[data-form]:not([data-collapsed]) [data-sheet-body] > [role="alert"] {
+    position: static;
+    scroll-margin-bottom: 0;
   }
 }
 @media (forced-colors: active) {

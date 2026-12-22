@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // بطاقة الدعم على الخريطة (/try/support؟c=PK، بيانات التجربة بلا قاعدة): البطاقة داخل الخريطة في
 // كلّ مقاس، واسم المكان والإغلاق والفعل تُلمس في أوّل التمرير وآخره، والسحب الأفقيّ لا يبدّل
-// المكان ولا المبلغ، و«التالي» يبدّله ويستعيد تركيزه، والتركيز على العنوان بعد الطيران.
+// المكان ولا المبلغ، و«التالي» يبدّله ويستعيد تركيزه، والتركيز على العنوان بعد الطيران ما لم ينقله
+// الزائر. وسبب الرفض يُرى فوق الفعل من أوّل النموذج، والمستوى العامّ لا يُنسب إلى دولة، وعلى تكبير
+// 400٪ يبقى الحقل المركَّز ظاهراً كلّه، والبطاقة المطويّة لا يغطّي فعلها اسم المكان مهما طال.
 //
 //   npx vite build && (node scripts/serve-worker.mjs &) && node scripts/e2e-support-sheet.mjs
 //   BASE_URL=http://127.0.0.1:5173 node scripts/e2e-support-sheet.mjs
@@ -18,7 +20,7 @@ const BASE = baseUrl();
 
 /** the English run also asks for reduced motion: no flight there, and the same promises */
 const RUNS = [
-  { lang: "ar", width: 1366, height: 768 },
+  { lang: "ar", width: 1366, height: 768, more: true },
   { lang: "ar", width: 1440, height: 900 },
   { lang: "ar", width: 1280, height: 800 },
   { lang: "ar", width: 390, height: 844 },
@@ -26,8 +28,8 @@ const RUNS = [
   { lang: "en", width: 1366, height: 768, still: true },
 ];
 const NAMES = {
-  ar: { PK: "باكستان", EG: "مصر", next: "التالي" },
-  en: { PK: "Pakistan", EG: "Egypt", next: "Next" },
+  ar: { PK: "باكستان", EG: "مصر", next: "التالي", list: "قائمة", general: "بتقدير الندوة" },
+  en: { PK: "Pakistan", EG: "Egypt", next: "Next", list: "List", general: "at WAMY's discretion" },
 };
 const CARD = "aside.map-card";
 const AMOUNT = `${CARD} input[type=number]`;
@@ -36,6 +38,10 @@ const SCROLL = `${CARD} [data-sheet-scroll]`;
 const DRAG = 160;
 
 const failures = [];
+const failer = (where) => (what) => {
+  failures.push(`${where}: ${what}`);
+  console.error(`✗ ${where}: ${what}`);
+};
 
 /** the card stands still: its entrance and any smooth scroll of the page are over */
 const still = (page) =>
@@ -84,6 +90,14 @@ const unreachable = (page) =>
     [CARD, ACT],
   );
 
+/** how much of the place's name the act covers (px); the name may take three lines */
+const nameUnderAct = (page) =>
+  page.evaluate((card) => {
+    const name = document.querySelector(`${card} h2`).getBoundingClientRect();
+    const act = document.querySelector(`${card} [data-sheet-cta]`).getBoundingClientRect();
+    return Math.max(0, Math.round(name.bottom - act.top));
+  }, CARD);
+
 const scrollTo = (page, where) =>
   page.evaluate(
     ([sel, end]) => {
@@ -91,6 +105,28 @@ const scrollTo = (page, where) =>
       s.scrollTo({ top: end ? s.scrollHeight : 0, behavior: "instant" });
     },
     [SCROLL, where === "end"],
+  );
+
+/**
+ * the trial never refuses, so a refusal is written where the real sheet writes it: a direct child
+ * of the form, after the act or before it. True when it can be seen without scrolling to it.
+ */
+const refusalSeen = (page, slot) =>
+  page.evaluate(
+    ([card, at]) => {
+      const body = document.querySelector(`${card} [data-sheet-body]`);
+      const p = document.createElement("p");
+      p.setAttribute("role", "alert");
+      p.textContent = "e2e";
+      if (at === "after") body.append(p);
+      else body.insertBefore(p, body.querySelector("[data-sheet-cta]"));
+      const r = p.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      const act = body.querySelector("[data-sheet-cta]").getBoundingClientRect();
+      p.remove();
+      return hit === p && r.bottom <= act.top + 1.5;
+    },
+    [CARD, slot],
   );
 
 const focused = (page) =>
@@ -136,15 +172,20 @@ async function touchDrag(page, ctx, phone, at) {
   );
 }
 
-async function run(browser, { lang, width, height, still: calm }) {
-  const where = `${lang} ${width}x${height}`;
-  const n = NAMES[lang];
+/** the card of `co`, settled, with the whole map section scrolled to its end */
+async function openCard(page, co, name) {
+  await page.goto(`${BASE}/try/support?c=${co}`, { waitUntil: "load" });
+  await settle(page);
+  await page.locator(`${CARD} h2`, { hasText: name }).waitFor({ state: "visible" });
+  await page.locator(ACT).waitFor({ state: "attached" });
+  await page
+    .locator(CARD)
+    .evaluate((el) => el.closest("section").scrollIntoView({ block: "end", behavior: "instant" }));
+  await still(page);
+}
+
+async function open(browser, { lang, width, height, calm }) {
   const phone = width < 768;
-  const before = failures.length;
-  const fail = (what) => {
-    failures.push(`${where}: ${what}`);
-    console.error(`✗ ${where}: ${what}`);
-  };
   const ctx = await browser.newContext({
     viewport: { width, height },
     locale: lang,
@@ -153,20 +194,20 @@ async function run(browser, { lang, width, height, still: calm }) {
     reducedMotion: calm ? "reduce" : "no-preference",
   });
   await ctx.addCookies([{ name: "kh_lang", value: lang, url: BASE }]);
-  const page = withTimeouts(await ctx.newPage());
+  return { ctx, page: withTimeouts(await ctx.newPage()) };
+}
+
+async function run(browser, { lang, width, height, still: calm, more }) {
+  const where = `${lang} ${width}x${height}`;
+  const n = NAMES[lang];
+  const phone = width < 768;
+  const before = failures.length;
+  const fail = failer(where);
+  const { ctx, page } = await open(browser, { lang, width, height, calm });
   const cardFor = (name) =>
     page.locator(`${CARD} h2`, { hasText: name }).waitFor({ state: "visible", timeout: 15_000 });
   try {
-    await page.goto(`${BASE}/try/support?c=PK`, { waitUntil: "load" });
-    await settle(page);
-    await cardFor(n.PK);
-    await page.locator(ACT).waitFor({ state: "visible" });
-    await page
-      .locator(CARD)
-      .evaluate((el) =>
-        el.closest("section").scrollIntoView({ block: "end", behavior: "instant" }),
-      );
-    await still(page);
+    await openCard(page, "PK", n.PK);
 
     // 1 · the card stays inside the map, under its path on a computer
     const box = await page.locator(CARD).evaluate((el) => {
@@ -200,6 +241,21 @@ async function run(browser, { lang, width, height, still: calm }) {
       await scrollTo(page, end);
       const lost = await unreachable(page);
       if (lost.length) fail(`at the ${end} of the scroll, not reachable: ${lost.join(", ")}`);
+      for (const slot of ["before", "after"])
+        if (!(await refusalSeen(page, slot)))
+          fail(`at the ${end} of the scroll, a refusal ${slot} the act is not seen above it`);
+    }
+
+    // the level WAMY spends at its discretion is not said to go to the country on the map
+    if (!phone) {
+      const level = (l) => page.locator(`${CARD} [data-level="${l}"]`).click();
+      await level("wamy_general");
+      const act = await page.locator(ACT).innerText();
+      if (!act.includes(n.general) || act.includes(n.PK)) fail(`the general act says «${act}»`);
+      if (await page.locator(`${CARD} [data-try-reach]`).count())
+        fail("the general support is still shown joining the country's fund");
+      await level("country");
+      await scrollTo(page, "top");
     }
 
     // 3 · a horizontal drag changes nothing, and in the field it selects the number
@@ -257,6 +313,8 @@ async function run(browser, { lang, width, height, still: calm }) {
       if (folded > 0.45) fail(`the folded sheet still covers ${Math.round(folded * 100)}%`);
       const lost = await unreachable(page);
       if (lost.length) fail(`folded, not reachable: ${lost.join(", ")}`);
+      const under = await nameUnderAct(page);
+      if (under > 0) fail(`folded, the act covers ${under}px of the name`);
       await handle.click();
       await still(page);
       await unchanged("folding and opening");
@@ -286,6 +344,69 @@ async function run(browser, { lang, width, height, still: calm }) {
     if (lost.length) fail(`after choosing by name, out of view: ${lost.join(", ")}`);
     if (!(await page.locator(ACT).innerText()).includes(n.EG))
       fail("the act does not name the new place");
+
+    // 8 · whoever moves on during the flight keeps the focus: the card does not pull it back
+    if (more) {
+      const list = page.getByRole("button", { name: n.list }).first();
+      await page.getByRole("button", { name: n.next, exact: true }).click();
+      await page.waitForFunction((sel) => !document.querySelector(sel), CARD);
+      await list.click();
+      const at = await focused(page);
+      await page.locator(ACT).waitFor({ state: "attached" });
+      await still(page);
+      if ((await focused(page)) !== at)
+        fail(`the landing moved the focus from ${at} to ${await focused(page)}`);
+    }
+  } catch (e) {
+    fail(String(e).split("\n")[0]);
+  }
+  await ctx.close();
+  if (failures.length === before) console.log(`✓ ${where}`);
+}
+
+/** 1280x1024 at 400%: the head and the act leave the focused field all of its height */
+async function zoomed(browser) {
+  const where = "ar 320x256";
+  const fail = failer(where);
+  const before = failures.length;
+  const { ctx, page } = await open(browser, { lang: "ar", width: 320, height: 256, calm: true });
+  try {
+    await openCard(page, "PK", NAMES.ar.PK);
+    await page.locator(AMOUNT).focus();
+    await still(page);
+    const seen = await page.locator(AMOUNT).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const x = r.x + r.width / 2;
+      return [r.top + 1.5, r.top + r.height / 2, r.bottom - 1.5].map(
+        (y) => document.elementFromPoint(x, y) === el,
+      );
+    });
+    if (seen.includes(false))
+      fail(`the focused amount is partly hidden (top, middle, bottom seen: ${seen.join(", ")})`);
+  } catch (e) {
+    fail(String(e).split("\n")[0]);
+  }
+  await ctx.close();
+  if (failures.length === before) console.log(`✓ ${where}, zoomed`);
+}
+
+/** the longest name on the narrowest phone: three lines of name and three of act, folded */
+async function longName(browser) {
+  const where = "en 360x640 Central African Republic";
+  const fail = failer(where);
+  const before = failures.length;
+  const { ctx, page } = await open(browser, { lang: "en", width: 360, height: 640, calm: true });
+  try {
+    await openCard(page, "CF", "Central African Republic");
+    await page.locator(`${CARD} > button[aria-expanded]`).click();
+    await still(page);
+    const under = await nameUnderAct(page);
+    if (under > 0) fail(`folded, the act covers ${under}px of the name`);
+    // what the act answers is inside the sheet: pressing it unfolds the sheet
+    await page.locator(ACT).click();
+    await page.locator(`${CARD} [data-try-done]`).waitFor({ state: "visible" });
+    if (await page.locator(`${CARD}[data-collapsed]`).count())
+      fail("the act was pressed on the folded sheet and its answer stayed folded");
   } catch (e) {
     fail(String(e).split("\n")[0]);
   }
@@ -294,7 +415,15 @@ async function run(browser, { lang, width, height, still: calm }) {
 }
 
 const browser = await chromium.launch();
-for (const r of RUNS) await run(browser, r);
+// two at a time: most of a run is the camera's own flight, and every wait is for a condition
+const queue = [
+  ...RUNS.map((r) => () => run(browser, r)),
+  ...[zoomed, longName].map((f) => () => f(browser)),
+];
+const lane = async () => {
+  for (let job = queue.shift(); job; job = queue.shift()) await job();
+};
+await Promise.all([lane(), lane()]);
 await browser.close();
 if (failures.length) {
   console.error(`\n${failures.length} failure(s)`);

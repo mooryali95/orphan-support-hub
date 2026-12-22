@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { PayCurrencyChoice } from "@/components/sponsorship/PayCurrency";
 import {
@@ -39,6 +39,18 @@ export type SheetTarget = {
   /** يوسم به الزرّ كما في الاختبارات القائمة */
   scope?: string;
 };
+
+/**
+ * ارتفاع الفعل كما هو (سطرٌ أو ثلاثة، بحسب اسم المكان) على بطاقة الخريطة: منه موضع سبب الرفض
+ * فوقه، وهامش تركيز الحقول، وارتفاع البطاقة المطويّة (`--act-h` في styles.css).
+ */
+function actHeight(el: HTMLDivElement | null) {
+  const card = el?.closest<HTMLElement>(".map-sheet");
+  if (!el || !card) return;
+  const ro = new ResizeObserver(() => card.style.setProperty("--act-h", `${el.offsetHeight}px`));
+  ro.observe(el);
+  return () => ro.disconnect();
+}
 
 export type SheetAmount = { key: string; label: string; sub?: string | null; value: number };
 
@@ -119,10 +131,20 @@ export function SupportSheetBody({
 }) {
   const t = useCopy(COPY);
   const max = amountMax ?? 100_000;
+  // الفعل ظاهرٌ دائماً فيُضغط من أيّ موضع: سبب الرفض يُرى لحظة ظهوره (وفي البطاقة يلتصق فوق
+  // الفعل، styles.css)، ولا يبقى مكتوباً حيث لا يُنظر.
+  const body = useRef<HTMLDivElement>(null);
+  const told = useRef<Element | null>(null);
+  useEffect(() => {
+    const alert = body.current?.querySelector(':scope > [role="alert"]') ?? null;
+    if (alert && alert !== told.current) alert.scrollIntoView({ block: "nearest" });
+    told.current = alert;
+  });
   return (
     // عمودٌ بعرض البطاقة: صفّ «إلى من؟» يتمرّر داخلها ولا يمدّها. وعمودٌ مرن لا شبكة:
     // زرّ التأكيد يلتصق بأسفل البطاقة، والالتصاق داخل خليّة شبكةٍ لا يتجاوز خليّتها.
-    <div className="ui-enter flex flex-col gap-3 *:min-w-0">
+    // و`role="alert"` ابنٌ مباشرٌ له في أيّ فتحةٍ جاء.
+    <div ref={body} data-sheet-body className="ui-enter flex flex-col gap-3 *:min-w-0">
       {lead}
       <fieldset className="min-w-0">
         <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">{t.whom}</legend>
@@ -185,6 +207,7 @@ export function SupportSheetBody({
           {cta && (
             // اسم المكان قد يطول: الزرّ يتّسع لسطرين بدل أن يضيق بهما
             <div
+              ref={actHeight}
               data-sheet-cta
               className="[&>button]:h-auto [&>button]:px-4 [&>button]:py-2 [&>button]:leading-6"
             >
