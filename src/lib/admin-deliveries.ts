@@ -15,5 +15,7 @@ export type OwnerWeeklySummary = {
   overdue_transfers: number;
   /** دفعاتٌ مضت مهلتها ولم تدخل تحويلاً. */
   unbatched_payments: number;
+  /** أنصبةٌ تنتظر أسرها عند الجهات الميدانية، ولو أُغلق تحويلها. */
+  waiting_family: number;
   overdue_days: number;
 };

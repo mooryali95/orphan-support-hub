@@ -45,6 +45,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
 $$;
 
 -- كلّ مالٍ دُفع لطفلٍ بعينه، دفعةً دفعة، بشهره هو. منه يُبنى التحويل والتنبيه والتغطية.
+-- شهر الضيف يومُ الرياض: من دفع الواحدة صباحاً أوّلَ الشهر دفع لهذا الشهر لا لما قبله.
 CREATE FUNCTION public.transfer_sources(_country TEXT DEFAULT NULL, _org UUID DEFAULT NULL, _sponsorship UUID DEFAULT NULL)
 RETURNS TABLE (kind TEXT, source_id UUID, sponsorship_id UUID, orphan_id UUID, org_id UUID, country_code TEXT,
                month DATE, paid_on DATE, paid NUMERIC, refunded NUMERIC, currency TEXT, state TEXT)
@@ -56,13 +57,13 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     FROM (
       SELECT 'payment'::text AS kind, p.id AS source_id, p.sponsorship_id, s.orphan_id,
              COALESCE(p.period_start, p.paid_at::date, p.created_at::date) AS month_day,
-             COALESCE(p.paid_at, p.created_at)::date AS paid_on,
+             public.cc_local_day(COALESCE(p.paid_at, p.created_at)) AS paid_on,
              p.amount AS paid, p.refunded_amount AS refunded, p.currency, p.status::text AS state
         FROM public.sponsorship_payments p JOIN public.sponsorships s ON s.id = p.sponsorship_id
        WHERE p.status IN ('paid', 'refunded', 'disputed') AND p.amount > 0
          AND (_sponsorship IS NULL OR p.sponsorship_id = _sponsorship)
       UNION ALL
-      SELECT 'guest_support', g.id, g.sponsorship_id, s.orphan_id, g.paid_at::date, g.paid_at::date,
+      SELECT 'guest_support', g.id, g.sponsorship_id, s.orphan_id, public.cc_local_day(g.paid_at), public.cc_local_day(g.paid_at),
              g.paid_amount, g.refunded_amount, g.paid_currency,
              CASE g.status WHEN 'claimed' THEN 'paid' ELSE g.status END
         FROM public.guest_supports g JOIN public.sponsorships s ON s.id = g.sponsorship_id
@@ -73,8 +74,33 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
    WHERE (_country IS NULL OR o.country_code = _country) AND (_org IS NULL OR o.org_id = _org)
 $$;
 
+-- هل أُنفقت هذه الدفعة من سجلّ الدعم؟ NULL = لا. و`in_fund` = أُنفق صافيها كلّه بتخصيصٍ معتمد.
+-- و`part_in_fund` = خُصّص بعضها أو ما زال مسوّدة: لا تُرسل كاملةً، ولا تُنسى.
+-- وتخصيص الكفالة لا يسمّي دفعة، فيُحسب من أقدم دفعاتها التي لم تُرسل: لا يُنفق ريالٌ مرّتين.
+CREATE FUNCTION public.transfer_fund_state(_kind TEXT, _source UUID) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  WITH s AS (
+    SELECT 'sponsorship'::text AS kind, p.sponsorship_id AS id, NULL::uuid AS pledge, p.amount - COALESCE(p.refunded_amount, 0) AS net,
+           (SELECT COALESCE(sum(e.amount - COALESCE(e.refunded_amount, 0)), 0) FROM public.sponsorship_payments e
+             WHERE e.sponsorship_id = p.sponsorship_id AND e.status::text = 'paid' AND e.currency = p.currency
+               AND (COALESCE(e.paid_at, e.created_at), e.id) < (COALESCE(p.paid_at, p.created_at), p.id)
+               AND NOT EXISTS (SELECT 1 FROM public.transfer_batch_lines l WHERE l.payment_id = e.id AND l.released_at IS NULL)) AS earlier
+      FROM public.sponsorship_payments p JOIN public.sponsorships c ON c.id = p.sponsorship_id AND c.currency = p.currency
+     WHERE _kind = 'payment' AND p.id = _source
+    UNION ALL
+    SELECT 'guest_support', g.id, g.pledge_id, g.paid_amount - g.refunded_amount, 0
+      FROM public.guest_supports g WHERE _kind = 'guest_support' AND g.id = _source),
+  a AS (
+    SELECT s.net, s.earlier, COALESCE(sum(f.amount), 0) AS live, COALESCE(sum(f.amount) FILTER (WHERE f.status = 'approved'), 0) AS approved
+      FROM s LEFT JOIN public.fund_allocations f ON f.voided_at IS NULL
+       AND ((f.source_kind = s.kind AND f.source_id = s.id) OR (f.source_kind = 'pledge' AND f.source_id = s.pledge))
+     GROUP BY s.net, s.earlier)
+  SELECT CASE WHEN live <= earlier THEN NULL WHEN approved - earlier >= net THEN 'in_fund' ELSE 'part_in_fund' END FROM a
+$$;
+
 -- دفعاتٌ مضت مهلتها ولم تدخل تحويلاً: محجوزةً كانت أو بلا إثباتٍ أو في جهةٍ بلا إعداد.
--- ما قبل شهر البدء الذي أقرّه مديران سُوّي خارج النظام، فلا يُعدّ هنا.
+-- ما قبل شهر البدء الذي أقرّه مديران سُوّي خارج النظام، فلا يُعدّ هنا. وما دُفع بعد قرارهما يُعدّ ولو كان
+-- شهره قبل البدء: لم يكن موجوداً حين قرّرا، فلم يُسوَّ في أيّ مكان.
 CREATE FUNCTION public.transfer_unbatched(_country TEXT DEFAULT NULL)
 RETURNS TABLE (kind TEXT, source_id UUID, country_code TEXT, paid_on DATE, days INTEGER)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
@@ -85,17 +111,20 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     LEFT JOIN (SELECT a.country_code, min(a.unbatched_days) AS days FROM public.transfer_settings a
                 WHERE a.status = 'active' GROUP BY 1) c ON c.country_code = x.country_code
    WHERE x.state = 'paid'
-     AND (t.start_month IS NULL OR x.month >= t.start_month)
+     AND (t.start_month IS NULL OR x.month >= t.start_month OR x.paid_on >= public.cc_local_day(t.decided_at))
      AND x.paid_on < public.transfer_today() - COALESCE(t.unbatched_days, c.days, 35)
-     -- تحويلٌ لم يُسجَّل بعد لم يُرسل شيئاً: مسوّدةٌ منسيّة لا تُخفي دفعةً تنتظر.
+     -- تحويلٌ لم يُسجَّل بعد لم يُرسل شيئاً: مسوّدةٌ منسيّة لا تُخفي دفعةً تنتظر. وما عاد لم يصل.
      AND NOT EXISTS (SELECT 1 FROM public.transfer_batch_lines l JOIN public.transfer_batches b ON b.id = l.batch_id
+                       JOIN public.disbursements d ON d.id = l.disbursement_id AND d.status <> 'returned'
                       WHERE l.released_at IS NULL AND b.status = 'recorded'
                         AND ((x.kind = 'payment' AND l.payment_id = x.source_id)
                           OR (x.kind = 'guest_support' AND l.guest_support_id = x.source_id)))
-     -- وشهرُ ضيفٍ خُصّص في سجلّ الدعم أُنفق من هناك.
-     AND (x.kind <> 'guest_support' OR NOT EXISTS (SELECT 1 FROM public.fund_allocations f LEFT JOIN public.guest_supports g ON g.id = x.source_id
-           WHERE f.voided_at IS NULL AND ((f.source_kind = 'guest_support' AND f.source_id = x.source_id)
-              OR (f.source_kind = 'pledge' AND f.source_id = g.pledge_id))))
+     -- ما أُنفق كلّه من سجلّ الدعم انتهى. وبعضُه أو مسوّدتُه لا تُسكت التنبيه.
+     AND public.transfer_fund_state(x.kind, x.source_id) IS DISTINCT FROM 'in_fund'
+     -- وما أكل الرسمُ كلّ ما بقي منه بعد الردّ لا يُرسل أبداً، فلا يُنتظر.
+     AND x.paid - x.refunded - CASE WHEN t.fee_policy = 'deducted' THEN COALESCE((SELECT z.fee FROM public.payment_settlements z
+           WHERE z.voided_at IS NULL AND ((x.kind = 'payment' AND z.payment_id = x.source_id)
+              OR (x.kind = 'guest_support' AND z.guest_support_id = x.source_id))), 0) ELSE 0 END > 0
 $$;
 
 -- حال دفعةٍ بعينها كما يراها دافعها. لا صفّ = لم يُقل عنها شيء بعد.
@@ -162,7 +191,7 @@ AS $function$
              g.paid_amount, g.paid_currency, CASE g.status WHEN 'claimed' THEN 'paid' ELSE g.status END,
              g.paid_at, NULL, g.created_at
         FROM public.claimed_first_month(_sponsorship) g
-       WHERE to_char(g.paid_at::date, 'YYYY-MM') = _month
+       WHERE to_char(public.cc_local_day(g.paid_at), 'YYYY-MM') = _month
     ) p LEFT JOIN LATERAL public.payment_transfer(p.payment_id, p.guest_support_id) t ON true;
 $function$
 ;
@@ -185,7 +214,7 @@ AS $function$
       SELECT g.receipt_no, g.provider, g.provider_payment_id, g.paid_amount,
              CASE g.status WHEN 'claimed' THEN 'paid' ELSE g.status END
         FROM public.claimed_first_month(_sponsorship) g
-       WHERE to_char(g.paid_at::date, 'YYYY-MM') = _month
+       WHERE to_char(public.cc_local_day(g.paid_at), 'YYYY-MM') = _month
     ) p;
 $function$
 ;
@@ -725,9 +754,14 @@ BEGIN
                              AND EXISTS (SELECT 1 FROM public.disbursements d
                                           WHERE d.batch_id = b.id AND d.status = 'transferred')),
     'unbatched_payments', (SELECT count(*) FROM public.transfer_unbatched()),
+    -- نصيبُ أسرةٍ لم يُوصل إليها: مالٌ عند الجهة ولو أُغلق تحويله.
+    'waiting_family', (SELECT count(*) FROM public.disbursements d WHERE d.status = 'waiting_family'),
     'overdue_days', public.delivery_overdue_days());
 END $function$
 ;
+
+-- كم يوماً ينتظر نصيبُ أسرةٍ لم يُوصل إليها قبل أن يُذكَّر به.
+CREATE FUNCTION public.family_wait_days() RETURNS integer LANGUAGE sql IMMUTABLE SET search_path = public AS $$ SELECT 30 $$;
 
 CREATE OR REPLACE FUNCTION public.delivery_overdue_alerts_tick(_limit integer DEFAULT 200)
  RETURNS integer
@@ -758,14 +792,32 @@ BEGIN
     END LOOP;
     _n := _n + 1;
   END LOOP;
+  -- ونصيبُ أسرةٍ لم يُوصل إليها لا يُنسى حين يُغلق تحويله: تذكيرٌ بالعدد كلّ مدّة، حتى يُسلَّم أو يعود.
+  FOR _b IN
+    SELECT b.id, b.batch_no, count(*) AS waiting
+      FROM public.transfer_batches b JOIN public.disbursements d ON d.batch_id = b.id AND d.status = 'waiting_family'
+     WHERE d.waiting_at < now() - make_interval(days => public.family_wait_days())
+       AND NOT EXISTS (SELECT 1 FROM public.notifications n WHERE n.entity = 'transfer_family_waiting' AND n.entity_id = b.id
+                        AND n.created_at > now() - make_interval(days => public.family_wait_days()))
+     GROUP BY b.id ORDER BY min(d.waiting_at)
+     LIMIT GREATEST(1, LEAST(COALESCE(_limit, 200), 500))
+  LOOP
+    FOR _admin IN SELECT DISTINCT user_id FROM public.user_roles WHERE role = 'admin' LOOP
+      PERFORM public.notify(_admin, 'other', 'مبالغ تنتظر أسرها',
+        format('في التحويل %s مبالغ لم تصل إلى أسرها بعد، وعددها %s. مضى عليها عند الجهة الميدانية أكثر من %s يوماً.',
+               _b.batch_no, _b.waiting, public.family_wait_days()),
+        '/admin?tab=transfers', 'transfer_family_waiting', _b.id);
+    END LOOP;
+    _n := _n + 1;
+  END LOOP;
   RETURN _n;
 END $function$
 ;
 
 REVOKE ALL ON FUNCTION public.transfer_today(), public.transfer_country_open(TEXT), public.pilot_country_ready(TEXT),
-              public.claimed_first_month(UUID), public.transfer_sources(TEXT, UUID, UUID),
+              public.claimed_first_month(UUID), public.transfer_sources(TEXT, UUID, UUID), public.transfer_fund_state(TEXT, UUID),
               public.transfer_unbatched(TEXT), public.payment_transfer(UUID, UUID),
-              public.sponsorship_month_transfer(UUID, DATE), public.owns_sponsorship(UUID)
+              public.sponsorship_month_transfer(UUID, DATE), public.owns_sponsorship(UUID), public.family_wait_days()
   FROM PUBLIC, anon, authenticated;
 -- تقرؤها سياسة الخطّ الزمني بصفة السائل، وتجيبه عن كفالته هو وحده.
 GRANT EXECUTE ON FUNCTION public.owns_sponsorship(UUID) TO authenticated;

@@ -4,7 +4,8 @@
  *   DATABASE_URL=postgres://… npx tsx scripts/e2e-transfer-race.ts
  *
  * الاختبارات في SQL جلسةٌ واحدة، فلا ترى سباقاً. هنا يبدأ الثاني والأوّل لم يُثبَّت بعد: تجهيزان
- * معاً، وتجهيزٌ مع تخصيصٍ في سجلّ الدعم، واعتمادٌ مع ردّ دفعة. كلٌّ ينتهي بنجاحٍ واحد ورفضٍ
+ * معاً، وتخصيصٌ في سجلّ الدعم مع تفعيل الجهة وتجهيز شهرها، واعتمادٌ مع ردّ دفعة، وكشفان
+ * من مزوّد الدفع للدفعة نفسها. كلٌّ ينتهي بنجاحٍ واحد ورفضٍ
  * واضح، أو بتصحيحٍ مسجَّل، بلا تجمّدٍ متبادل. يعمل على نسخةٍ من القاعدة ينشئها ويحذفها، لأنّ
  * الاتّصالين لا يريان إلا المثبَّت.
  */
@@ -83,6 +84,48 @@ async function main() {
         "25",
         cur,
         today,
+      ]);
+    /** لا إعداد فعّالاً للجهة: عندها فقط يُخصَّص شهرُ طفلها من سجلّ الدعم. */
+    const retire = () =>
+      setup`update public.transfer_settings set status = 'retired' where status = 'active'`;
+    /** مديرٌ يقترح وآخر يفعّل، ثم يُجهَّز الشهر، في معاملةٍ واحدة. */
+    const activateAndPrepare = async (tx: Tx, cur: string): Promise<Answer> => {
+      const one = (n: string) => `{${people.get(n)}}`;
+      const s = await as(tx, "proposer", "admin_transfer_setting_propose", [
+        "LK",
+        org,
+        "wamy_bears",
+        "مستفيد 7781",
+        month,
+        one("preparer"),
+        one("approver"),
+        one("confirmer"),
+        35,
+        "إعدادٌ لاختبار السباق",
+      ]);
+      const d = await as(tx, "decider", "admin_transfer_setting_decide", [
+        s["id"],
+        true,
+        "راجعت الأسماء والحساب",
+      ]);
+      if (!d.ok) throw new Error(`لم يُفعَّل: ${JSON.stringify([s, d])}`);
+      return prepare(tx, "preparer", cur);
+    };
+    const settle = (tx: Tx, invoice: string, payout: string) =>
+      as(tx, "finance", "transfer_settlement_import", [
+        [
+          {
+            payment_ref: invoice,
+            currency: "TRY",
+            gross: "40.00",
+            fee: "1.00",
+            net: "39.00",
+            settled_on: today,
+            payout_ref: payout,
+          },
+        ] as unknown,
+        "a".repeat(64),
+        false,
       ]);
     const refund = async (tx: Tx, payment: string): Promise<Answer> => {
       const [p] = await tx`select sponsorship_id, provider_payment_id, amount
@@ -190,11 +233,12 @@ async function main() {
     }
     check(true, "أربع جولاتٍ بلا ترتيب: تحويلٌ واحد في كلّ جولة");
 
-    console.log("▸ تجهيزٌ وتخصيصٌ في سجلّ الدعم");
+    console.log("▸ تخصيصٌ في سجلّ الدعم وتفعيلٌ وتجهيز");
     const g1 = await guest(2, "EUR");
+    await retire();
     const [a1, q1] = await overlap(
       (tx) => allocate(tx, g1, "EUR"),
-      (tx) => prepare(tx, "preparer", "EUR"),
+      (tx) => activateAndPrepare(tx, "EUR"),
     );
     check(a1.ok && q1.code === "nothing_ready", "ما خُصّص لا يدخل تحويلاً", [a1, q1]);
     const g2 = await guest(3, "GBP");
@@ -205,8 +249,9 @@ async function main() {
     check(q2.ok && a2.code === "source_in_transfer", "وما في تحويلٍ لا يُخصَّص", [q2, a2]);
     for (const cur of ["CHF", "SEK", "NOK"]) {
       const g = await guest(4, cur);
+      await retire();
       const [q, a] = await together(
-        (tx) => prepare(tx, "preparer", cur),
+        (tx) => activateAndPrepare(tx, cur),
         (tx) => allocate(tx, g, cur),
       );
       const fair = q.ok
@@ -215,6 +260,35 @@ async function main() {
       if (!fair) throw new Error(`FAIL — ${cur}: ${JSON.stringify([q, a])}`);
     }
     check(true, "ثلاث جولاتٍ بلا ترتيب: المال في سجلٍّ واحد");
+
+    console.log("▸ كشفان من مزوّد الدفع للدفعة نفسها");
+    const unsettled = async (child: number) => {
+      const [x] = await setup`select pg_temp.tf_paid(pg_temp.child(${child}), 40, 'TRY',
+                                ${month!}::date + 4, null, 'fake') as id`;
+      const [p] =
+        await setup`select invoice_no from public.sponsorship_payments where id = ${x!["id"]}`;
+      return p!["invoice_no"] as string;
+    };
+    const row = (a: Answer) => (a["rows"] as { code: string }[])[0]!.code;
+    const n1 = await unsettled(7);
+    const [e1, e2] = await overlap(
+      (tx) => settle(tx, n1, "PO-1"),
+      (tx) => settle(tx, n1, "PO-1"),
+    );
+    check(row(e1) === "created" && row(e2) === "duplicate", "الكشف نفسه مرّتين: إثباتٌ واحد", [
+      e1,
+      e2,
+    ]);
+    const n2 = await unsettled(7);
+    const [e3, e4] = await overlap(
+      (tx) => settle(tx, n2, "PO-1"),
+      (tx) => settle(tx, n2, "PO-2"),
+    );
+    check(
+      row(e3) === "created" && row(e4) === "already_settled",
+      "وكشفٌ مختلفٌ يُقال إنها مُثبتة",
+      [e3, e4],
+    );
 
     console.log("▸ اعتمادٌ وردّ دفعة");
     const r1 = await paid(5, "AUD");

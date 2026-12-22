@@ -29,23 +29,19 @@ $$;
 -- الشخص الثالث: مسمّى للتأكيد، ولم يُعدّ ولم يعتمد ولم يسجّل للجهة ولم يُدخل كشف المزوّد لأحد أسطر التحويل.
 CREATE FUNCTION public.transfer_confirmer_code(_batch UUID, _disbursement UUID) RETURNS text
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
-DECLARE _b public.transfer_batches; _code TEXT; _uid UUID := auth.uid();
+DECLARE _b public.transfer_batches; _code TEXT;
 BEGIN
   SELECT * INTO _b FROM public.transfer_batches WHERE id = _batch;
   _code := public.transfer_step_code(public.transfer_active_setting(_b.org_id, _b.country_code), 'confirm');
   IF _code IS NOT NULL THEN RETURN _code; END IF;
-  IF _uid = ANY (_b.editors) OR _uid = _b.authorised_by OR _uid IS NOT DISTINCT FROM _b.received_by
-     OR EXISTS (SELECT 1 FROM public.disbursements d WHERE d.batch_id = _batch AND d.handed_by = _uid)
-     OR EXISTS (SELECT 1 FROM public.transfer_batch_lines l JOIN public.payment_settlements z ON z.id = l.settlement_id
-                 WHERE l.batch_id = _batch AND z.evidence = 'provider' AND z.recorded_by = _uid) THEN RETURN 'same_person'; END IF;
-  RETURN NULL;
+  RETURN CASE WHEN public.transfer_took_part(_batch) THEN 'same_person' END;
 END $$;
 
--- صفّ الجهة صاحبة الجلسة وحدها، وتحويلها مسجَّل.
+-- صفّ الجهة صاحبة الجلسة وحدها، وتحويلها مسجَّل. ومن سُحب اعتماده يُتمّ تسليم ما وصله: المال عنده.
 CREATE FUNCTION public.transfer_my_org_batch(_batch UUID) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT EXISTS (SELECT 1 FROM public.transfer_batches b JOIN public.care_organizations c ON c.id = b.org_id
-                  WHERE b.id = _batch AND b.status = 'recorded' AND c.status = 'approved' AND c.owner_id = auth.uid())
+                  WHERE b.id = _batch AND b.status = 'recorded' AND c.owner_id = auth.uid())
 $$;
 
 CREATE FUNCTION public.transfer_money_ok(_amount NUMERIC) RETURNS boolean
@@ -59,15 +55,20 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
       OR EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.state <> 'refused' AND lower(btrim(r.bank_ref)) = lower(btrim(_ref)))
 $$;
 
--- يُغلق التحويل حين لا صفّ معلَّق وما وصل الجهة محسوبٌ كلّه: سُلّم، أو عاد، أو ينتظر أسرته.
+-- يُغلق التحويل حين لا صفّ معلَّق وما وصل الجهة محسوبٌ كلّه: سُلّم، أو عاد، أو ينتظر أسرته. ويُفتح ثانيةً إن اختلّ
+-- حسابه بعد الإغلاق: أسرةٌ كانت تنتظر سُلّم لها بعضُ نصيبها، أو عاد بعضُه.
+-- ولا يعود سطرُ طفلٍ مرشّحاً حتى يُحسب نصيبه كلّه: عاد، أو قُبل نقصه، أو استقرّ التحويل كلّه.
 CREATE FUNCTION public.transfer_close_check(_batch UUID) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE _cc TEXT;
+DECLARE _cc TEXT; _ok BOOLEAN := COALESCE((SELECT x.settled FROM public.transfer_batch_balance(_batch) x), false);
 BEGIN
-  IF NOT COALESCE((SELECT x.settled FROM public.transfer_batch_balance(_batch) x), false) THEN RETURN false; END IF;
-  UPDATE public.transfer_batches SET closed_at = now() WHERE id = _batch AND closed_at IS NULL RETURNING country_code INTO _cc;
-  IF FOUND THEN PERFORM public.transfer_log('batch_closed', 'batch', _batch, _cc); END IF;
-  RETURN true;
+  UPDATE public.transfer_batches SET closed_at = CASE WHEN _ok THEN now() END
+   WHERE id = _batch AND (closed_at IS NULL) = _ok RETURNING country_code INTO _cc;
+  IF FOUND THEN PERFORM public.transfer_log(CASE WHEN _ok THEN 'batch_closed' ELSE 'batch_reopened' END, 'batch', _batch, _cc); END IF;
+  UPDATE public.transfer_batch_lines l SET released_at = now(), release_reason = 'returned'
+   WHERE l.batch_id = _batch AND l.released_at IS NULL AND (public.transfer_row_missing(l.disbursement_id) <= 0
+      OR (_ok AND EXISTS (SELECT 1 FROM public.disbursements d WHERE d.id = l.disbursement_id AND d.status = 'returned')));
+  RETURN _ok;
 END $$;
 
 -- ═══════════════════════════════════════════════════════════════
@@ -77,16 +78,19 @@ CREATE FUNCTION public.org_transfer_batches() RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 DECLARE _org UUID;
 BEGIN
-  SELECT c.id INTO _org FROM public.care_organizations c WHERE c.owner_id = auth.uid() AND c.status = 'approved';
+  SELECT c.id INTO _org FROM public.care_organizations c WHERE c.owner_id = auth.uid() AND (c.status = 'approved'
+     OR EXISTS (SELECT 1 FROM public.transfer_batches b WHERE b.org_id = c.id AND b.status = 'recorded'));
   IF _org IS NULL THEN RETURN public.transfer_no('not_found'); END IF;
   -- لا رسم ولا تصحيح ولا كافل: ما تحتاجه الجهة لتسليم المال.
   RETURN jsonb_build_object('ok', true, 'batches', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', b.id, 'batch_no', b.batch_no,
       'month', to_char(b.month, 'YYYY-MM'), 'transferred_on', b.transferred_on, 'total', b.total, 'currency', b.currency,
       'received_on', b.received_on, 'received_amount', b.received_amount, 'received_currency', b.received_currency,
+      -- أكثر ما قد يصلها بعملة التحويل: المُرسل ناقصاً ما أعاده البنك قبل أن يصلها.
+      'expected', public.transfer_effective_total(b.id),
       'undistributed', x.undistributed, 'closed', b.closed_at IS NOT NULL,
       'rows', (SELECT jsonb_agg(jsonb_build_object('id', d.id, 'line_no', l.line_no, 'child', o.display_name,
           'month', to_char(l.month, 'YYYY-MM'), 'amount', l.sent_amount,
-          'due', public.transfer_line_due(b.received_currency, b.currency, b.received_amount, l.sent_amount, b.total),
+          'due', public.transfer_row_due(d.id),
           'status', d.status, 'handed_on', d.handed_on, 'handed_amount', d.handed_amount, 'handed_currency', d.handed_currency,
           'slip', d.slip_path IS NOT NULL, 'problem', d.handover_problem,
           'return_pending', EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.disbursement_id = d.id AND r.state = 'proposed'))
@@ -105,26 +109,39 @@ END $$;
 
 CREATE FUNCTION public.org_batch_received(_batch UUID, _received_on DATE, _amount NUMERIC, _currency TEXT) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE _b public.transfer_batches;
+DECLARE _b public.transfer_batches; _total NUMERIC; _same BOOLEAN; _fx NUMERIC; _fx_on DATE;
 BEGIN
   IF auth.uid() IS NULL OR NOT public.transfer_my_org_batch(_batch) THEN RETURN public.transfer_no('not_found'); END IF;
   _b := public.transfer_batch_lock(_batch);
+  -- مالٌ يُقال إنه عاد قبل أن يصل: يُحسم أوّلاً، فمنه يُعرف كم كان في الطريق.
+  IF EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.batch_id = _batch AND r.before_receipt AND r.state = 'proposed') THEN
+    RETURN public.transfer_no('return_pending'); END IF;
+  _total := public.transfer_effective_total(_batch);
   IF _received_on IS NULL OR _received_on < _b.transferred_on OR _received_on > public.transfer_today() THEN
     RETURN public.transfer_no('bad_date'); END IF;
   IF COALESCE(_currency, '') !~ '^[A-Z]{3}$' THEN RETURN public.transfer_no('bad_currency'); END IF;
-  -- بالعملة نفسها لا يصل أكثر مما أُرسل.
-  IF NOT public.transfer_money_ok(_amount) OR (_currency = _b.currency AND _amount > _b.total) THEN RETURN public.transfer_no('bad_amount'); END IF;
+  -- بالعملة نفسها لا يصل أكثر مما أُرسل ولم يعد.
+  IF NOT public.transfer_money_ok(_amount) OR (_currency = _b.currency AND _amount > _total) THEN RETURN public.transfer_no('bad_amount'); END IF;
   -- بعد أوّل تسليمٍ أو مالٍ عائد: لا يُخفَض ما وصل ولا تتغيّر عملته، فالمستحقّ لكلّ طفلٍ محسوبٌ منه. الزيادة وحدها.
-  IF _b.closed_at IS NOT NULL OR (_b.received_on IS NOT NULL
+  IF _b.closed_at IS NOT NULL OR _total <= 0 OR (_b.received_on IS NOT NULL
        AND (_currency <> _b.received_currency OR _amount < _b.received_amount)
-       AND (EXISTS (SELECT 1 FROM public.disbursements d WHERE d.batch_id = _batch AND (d.handed_on IS NOT NULL OR d.status <> 'transferred'))
-            OR EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.batch_id = _batch AND r.state <> 'refused'))) THEN
+       AND (EXISTS (SELECT 1 FROM public.disbursements d WHERE d.batch_id = _batch
+                     AND (d.handed_on IS NOT NULL OR d.status IN ('delivered', 'waiting_family')))
+            OR EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.batch_id = _batch AND r.state <> 'refused' AND NOT r.before_receipt))) THEN
     RETURN public.transfer_no('locked');
   END IF;
+  -- بعملةٍ أخرى: يُحفظ سعر المنصّة يوم سُجّل. وسعرُ المثال المزروع ليس سعراً. ومبلغٌ تغيّر يُسقط قبولاً سبقه.
+  _same := _amount IS NOT DISTINCT FROM _b.received_amount AND _currency IS NOT DISTINCT FROM _b.received_currency;
+  IF _currency <> _b.currency THEN
+    SELECT (q->>'rate')::numeric, (q->>'as_of')::date INTO _fx, _fx_on FROM public.public_fx_quote(_b.currency, _currency) q
+      JOIN public.fx_rates x ON x.id = (q->>'id')::uuid AND NOT public.fx_source_is_seed(x.source);
+  END IF;
   UPDATE public.transfer_batches SET received_on = _received_on, received_amount = _amount, received_currency = _currency,
-         received_by = auth.uid(), received_at = now() WHERE id = _batch;
+         received_by = auth.uid(), received_at = now(), received_fx = _fx, received_fx_on = _fx_on,
+         received_ok_by = CASE WHEN _same THEN received_ok_by END, received_ok_at = CASE WHEN _same THEN received_ok_at END,
+         received_ok_reason = CASE WHEN _same THEN received_ok_reason END WHERE id = _batch;
   PERFORM public.transfer_log('received', 'batch', _batch, _b.country_code, NULL, jsonb_build_object('on', _received_on,
-    'amount', _amount, 'currency', _currency, 'before', _b.received_amount));
+    'amount', _amount, 'currency', _currency, 'before', _b.received_amount, 'platform_rate', _fx, 'state', public.transfer_received_state(_batch)));
   PERFORM public.transfer_close_check(_batch);
   RETURN jsonb_build_object('ok', true);
 END $$;
@@ -180,6 +197,7 @@ BEGIN
              || '، السطر ' || _line.line_no || '.', auth.uid() FROM public.cc_conversations c WHERE c.id = _cv;
       PERFORM public.transfer_log('child_left_ticket', 'line', _line.id, _b.country_code);
     END IF;
+    PERFORM public.transfer_close_check(_b.id);
     RETURN jsonb_build_object('ok', true, 'problem', _problem);
   END IF;
 
@@ -188,8 +206,9 @@ BEGIN
   IF _currency IS DISTINCT FROM _b.received_currency THEN RETURN public.transfer_no('bad_currency'); END IF;
   -- مجموع ما سُلّم وما عاد وما ينتظر أسرته لا يتجاوز ما وصل.
   SELECT COALESCE(sum(CASE WHEN d.handed_on IS NOT NULL THEN d.handed_amount WHEN d.status = 'waiting_family'
-           THEN public.transfer_line_due(_b.received_currency, _b.currency, _b.received_amount, d.amount, _b.total) END), 0)
-         + (SELECT COALESCE(sum(r.amount), 0) FROM public.transfer_returns r WHERE r.batch_id = _b.id AND r.state <> 'refused')
+           THEN public.transfer_row_due(d.id) END), 0)
+         + (SELECT COALESCE(sum(r.amount), 0) FROM public.transfer_returns r
+             WHERE r.batch_id = _b.id AND r.state <> 'refused' AND NOT r.before_receipt)
     INTO _used FROM public.disbursements d WHERE d.batch_id = _b.id AND d.id <> _disbursement;
   IF _used + _amount > _b.received_amount THEN RETURN public.transfer_no('over_received'); END IF;
   -- الإيصال: مسارٌ صدر لهذا الصفّ، وملفٌّ موجود، ولم يُستعمل لطفلٍ آخر.
@@ -211,8 +230,9 @@ BEGIN
    WHERE id = _disbursement;
   PERFORM public.transfer_log('handover', 'line', _line.id, _b.country_code, NULL, jsonb_build_object('on', _handed_on,
     'amount', _amount, 'currency', _currency, 'before', _d.handed_amount));
-  RETURN jsonb_build_object('ok', true, 'short', _amount < public.transfer_line_due(_b.received_currency, _b.currency,
-                                                                                  _b.received_amount, _d.amount, _b.total));
+  -- أسرةٌ كانت تنتظر في تحويلٍ أُغلق: يُفتح حتى يُؤكَّد ما سُلّم لها.
+  PERFORM public.transfer_close_check(_b.id);
+  RETURN jsonb_build_object('ok', true, 'short', _amount < public.transfer_row_due(_disbursement));
 END $$;
 
 -- ═══════════════════════════════════════════════════════════════
@@ -253,9 +273,11 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.disbursement_id = _disbursement AND r.state = 'proposed') THEN
     RETURN public.transfer_no('return_pending'); END IF;
   IF _d.handed_on IS NULL THEN RETURN public.transfer_no('handover_missing'); END IF;
-  IF _d.handed_amount < public.transfer_line_due(_b.received_currency, _b.currency, _b.received_amount, _d.amount, _b.total) THEN
+  -- المستحقّ محسوبٌ ممّا قالت الجهة إنه وصلها: لا يُؤكَّد عليه تسليمٌ قبل أن يُصدَّق.
+  IF public.transfer_received_state(_b.id) = 'unverified' THEN RETURN public.transfer_no('received_unverified'); END IF;
+  IF _d.handed_amount < public.transfer_row_due(_disbursement) THEN
     RETURN public.transfer_no('short_handover', jsonb_build_object('handed', _d.handed_amount, 'currency', _d.handed_currency,
-      'due', public.transfer_line_due(_b.received_currency, _b.currency, _b.received_amount, _d.amount, _b.total)));
+      'due', public.transfer_row_due(_disbursement)));
   END IF;
   SELECT o.id, NULLIF(btrim(COALESCE(o.metadata->>'eTag', ''), '" '), '') INTO _obj, _etag
     FROM storage.objects o WHERE o.bucket_id = 'transfer-slips' AND o.name = _d.slip_path;
@@ -266,6 +288,25 @@ BEGIN
    WHERE id = _disbursement;
   PERFORM public.transfer_log('confirm', 'line', (SELECT id FROM public.transfer_batch_lines WHERE disbursement_id = _disbursement), _b.country_code);
   RETURN jsonb_build_object('ok', true, 'status', 'delivered', 'closed', public.transfer_close_check(_d.batch_id));
+END $$;
+
+-- وصل بعملةٍ أخرى بسعرٍ بعيدٍ عن سعر المنصّة، أو لا سعر لها عندها، أو وصل بعملته أقلّ ممّا أُرسل: يقبله بسببٍ مديرٌ لم
+-- يشارك في التحويل، بعد أن يرى إشعار البنك. قبله لا يُغلق التحويل، ولا يُؤكَّد على مبلغٍ بعملةٍ أخرى تسليمٌ ولا عائد.
+CREATE FUNCTION public.transfer_received_accept(_batch UUID, _reason TEXT) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _b public.transfer_batches;
+BEGIN
+  PERFORM public.transfer_need_admin();
+  _b := public.transfer_batch_lock(_batch);
+  IF _b.id IS NULL THEN RETURN public.transfer_no('not_found'); END IF;
+  IF public.transfer_owns_org(_b.org_id) THEN RETURN public.transfer_no('person_is_org'); END IF;
+  IF COALESCE(public.transfer_received_state(_batch), 'none') NOT IN ('unverified', 'short') THEN RETURN public.transfer_no('bad_state'); END IF;
+  IF public.transfer_took_part(_batch) THEN RETURN public.transfer_no('same_person'); END IF;
+  IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
+  UPDATE public.transfer_batches SET received_ok_by = auth.uid(), received_ok_at = now(), received_ok_reason = btrim(_reason) WHERE id = _batch;
+  PERFORM public.transfer_log('received_accept', 'batch', _batch, _b.country_code, btrim(_reason), jsonb_build_object(
+    'amount', _b.received_amount, 'currency', _b.received_currency, 'platform_rate', _b.received_fx));
+  RETURN jsonb_build_object('ok', true, 'closed', public.transfer_close_check(_batch));
 END $$;
 
 -- أسرةٌ لم يُوصل إليها: يقبل المؤكِّد ما سجّلته الجهة بسببٍ مكتوب. ليست «وصلت»، ولا توقف التحويل كلّه.
@@ -283,7 +324,7 @@ BEGIN
   IF _d.handed_on IS NOT NULL THEN RETURN public.transfer_no('handover_marked'); END IF;
   IF _d.handover_problem IS NULL THEN RETURN public.transfer_no('problem_missing'); END IF;
   IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
-  UPDATE public.disbursements SET status = 'waiting_family', waiting_by = auth.uid(), waiting_reason = btrim(_reason) WHERE id = _disbursement;
+  UPDATE public.disbursements SET status = 'waiting_family', waiting_by = auth.uid(), waiting_at = now(), waiting_reason = btrim(_reason) WHERE id = _disbursement;
   _cc := (SELECT country_code FROM public.transfer_batches WHERE id = _d.batch_id);
   PERFORM public.transfer_log('family_wait', 'line', (SELECT id FROM public.transfer_batch_lines WHERE disbursement_id = _disbursement), _cc, btrim(_reason));
   RETURN jsonb_build_object('ok', true, 'status', 'waiting_family', 'closed', public.transfer_close_check(_d.batch_id));
@@ -292,6 +333,7 @@ END $$;
 -- ═══════════════════════════════════════════════════════════════
 -- 4) المال العائد: يقترحه المعتمِد، ويؤكّد وصوله إلى البنك من لم يشارك
 -- ═══════════════════════════════════════════════════════════════
+-- ما عاد أقلّ من النصيب لا يُعيد الدفعة مرشّحة: يعود باقيه، أو يُقبل نقصه بسببٍ وشخصين (`transfer_shortfall_propose`).
 CREATE FUNCTION public.transfer_return_code(_b public.transfer_batches, _returned_on DATE, _bank_ref TEXT, _reason TEXT) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT CASE WHEN _returned_on IS NULL OR _returned_on < _b.transferred_on OR _returned_on > public.transfer_today() THEN 'bad_date'
@@ -315,21 +357,48 @@ BEGIN
   IF _d.handed_on IS NOT NULL THEN RETURN public.transfer_no('handover_marked'); END IF;
   IF EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.disbursement_id = _disbursement AND r.state = 'proposed') THEN
     RETURN public.transfer_no('return_pending'); END IF;
-  IF NOT public.transfer_money_ok(_amount) OR _amount > COALESCE(public.transfer_line_due(_b.received_currency, _b.currency,
-       _b.received_amount, _d.amount, _b.total), _d.amount) THEN RETURN public.transfer_no('bad_amount'); END IF;
+  IF NOT public.transfer_money_ok(_amount) OR _amount > COALESCE(public.transfer_row_due(_disbursement), _d.amount) THEN RETURN public.transfer_no('bad_amount'); END IF;
   _code := public.transfer_return_code(_b, _returned_on, _bank_ref, _reason);
   IF _code IS NOT NULL THEN RETURN public.transfer_no(_code); END IF;
-  INSERT INTO public.transfer_returns (batch_id, disbursement_id, amount, currency, returned_on, bank_ref, reason, proposed_by)
-  VALUES (_b.id, _disbursement, _amount, COALESCE(_b.received_currency, _b.currency), _returned_on, btrim(_bank_ref), btrim(_reason), auth.uid())
+  INSERT INTO public.transfer_returns (batch_id, disbursement_id, before_receipt, amount, currency, returned_on, bank_ref, reason, proposed_by)
+  VALUES (_b.id, _disbursement, _b.received_on IS NULL, _amount, COALESCE(_b.received_currency, _b.currency), _returned_on, btrim(_bank_ref), btrim(_reason), auth.uid())
   RETURNING id INTO _id;
   PERFORM public.transfer_log('return_propose', 'return', _id, _b.country_code, btrim(_reason), jsonb_build_object('batch', _b.batch_no, 'amount', _amount));
   RETURN jsonb_build_object('ok', true, 'id', _id);
 END $$;
 
--- باقي ما وصل الجهة بعد أن استقرّ كلّ صفّ: يحسبه الخادم ولا يكتبه أحد.
+-- عاد نصيب طفلٍ ناقصاً ولن يعود باقيه (رسم بنكٍ مثلاً): يحسب الخادم النقص، ويقترحه المعتمِد بسبب، ويقرّه من لم يشارك
+-- بـ`transfer_return_decide`. عندها تتحمّله الندوة، وتعود دفعة الطفل مرشّحةً كاملة.
+CREATE FUNCTION public.transfer_shortfall_propose(_disbursement UUID, _reason TEXT) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _d public.disbursements; _b public.transfer_batches; _code TEXT; _id UUID; _x RECORD; _r public.transfer_returns; _n NUMERIC;
+BEGIN
+  PERFORM public.transfer_need_admin();
+  _d := public.transfer_row_lock(_disbursement);
+  IF _d.id IS NULL THEN RETURN public.transfer_no('not_found'); END IF;
+  SELECT * INTO _b FROM public.transfer_batches WHERE id = _d.batch_id;
+  _code := public.transfer_step_code(public.transfer_active_setting(_b.org_id, _b.country_code), 'approve');
+  IF _code IS NOT NULL THEN RETURN public.transfer_no(_code); END IF;
+  _n := public.transfer_row_missing(_disbursement);
+  IF _n IS NULL THEN RETURN public.transfer_no('bad_state'); END IF;
+  IF EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.batch_id = _b.id AND r.state = 'proposed'
+              AND (r.disbursement_id = _disbursement OR r.disbursement_id IS NULL)) THEN RETURN public.transfer_no('return_pending'); END IF;
+  SELECT * INTO _r FROM public.transfer_returns r WHERE r.disbursement_id = _disbursement AND r.kind = 'return' AND r.state = 'confirmed';
+  -- لا يُقبل نقصٌ أكثر مما ينقص الحساب نفسه: قد يكون باقيه عاد مع غيره.
+  SELECT * INTO _x FROM public.transfer_batch_balance(_b.id);
+  _n := LEAST(_n, CASE WHEN _r.before_receipt THEN _x.before_gap ELSE _x.undistributed - _x.waiting END);
+  IF _n <= 0 THEN RETURN public.transfer_no('nothing_left'); END IF;
+  IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
+  INSERT INTO public.transfer_returns (batch_id, disbursement_id, kind, before_receipt, amount, currency, returned_on, reason, proposed_by)
+  VALUES (_b.id, _disbursement, 'shortfall', _r.before_receipt, _n, _r.currency, public.transfer_today(), btrim(_reason), auth.uid()) RETURNING id INTO _id;
+  PERFORM public.transfer_log('shortfall_propose', 'return', _id, _b.country_code, btrim(_reason), jsonb_build_object('batch', _b.batch_no, 'amount', _n));
+  RETURN jsonb_build_object('ok', true, 'id', _id, 'amount', _n, 'currency', _r.currency);
+END $$;
+
+-- باقي ما وصل الجهة بعد أن استقرّ كلّ صفّ، ثم باقي ما أعاده البنك قبل أن يصلها: يحسبه الخادم ولا يكتبه أحد.
 CREATE FUNCTION public.transfer_remainder_propose(_batch UUID, _returned_on DATE, _bank_ref TEXT, _reason TEXT) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE _b public.transfer_batches; _code TEXT; _id UUID; _x RECORD;
+DECLARE _b public.transfer_batches; _code TEXT; _id UUID; _x RECORD; _n NUMERIC; _before BOOLEAN; _cur TEXT;
 BEGIN
   PERFORM public.transfer_need_admin();
   _b := public.transfer_batch_lock(_batch);
@@ -340,19 +409,22 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.batch_id = _batch AND r.state = 'proposed') THEN RETURN public.transfer_no('return_pending'); END IF;
   SELECT * INTO _x FROM public.transfer_batch_balance(_batch);
   IF _x.open_rows > 0 THEN RETURN public.transfer_no('rows_open', jsonb_build_object('count', _x.open_rows)); END IF;
-  IF COALESCE(_x.undistributed - _x.waiting, 0) <= 0 THEN RETURN public.transfer_no('nothing_left'); END IF;
+  _n := COALESCE(_x.undistributed - _x.waiting, 0); _before := _n <= 0;
+  IF _before THEN _n := _x.before_gap; END IF;
+  _cur := CASE WHEN _before THEN _b.currency ELSE _b.received_currency END;
+  IF COALESCE(_n, 0) <= 0 THEN RETURN public.transfer_no('nothing_left'); END IF;
   _code := public.transfer_return_code(_b, _returned_on, _bank_ref, _reason);
   IF _code IS NOT NULL THEN RETURN public.transfer_no(_code); END IF;
-  INSERT INTO public.transfer_returns (batch_id, amount, currency, returned_on, bank_ref, reason, proposed_by)
-  VALUES (_batch, _x.undistributed - _x.waiting, _b.received_currency, _returned_on, btrim(_bank_ref), btrim(_reason), auth.uid()) RETURNING id INTO _id;
+  INSERT INTO public.transfer_returns (batch_id, before_receipt, amount, currency, returned_on, bank_ref, reason, proposed_by)
+  VALUES (_batch, _before, _n, _cur, _returned_on, btrim(_bank_ref), btrim(_reason), auth.uid()) RETURNING id INTO _id;
   PERFORM public.transfer_log('return_propose', 'return', _id, _b.country_code, btrim(_reason),
-    jsonb_build_object('batch', _b.batch_no, 'amount', _x.undistributed - _x.waiting, 'remainder', true));
-  RETURN jsonb_build_object('ok', true, 'id', _id, 'amount', _x.undistributed - _x.waiting, 'currency', _b.received_currency);
+    jsonb_build_object('batch', _b.batch_no, 'amount', _n, 'remainder', true));
+  RETURN jsonb_build_object('ok', true, 'id', _id, 'amount', _n, 'currency', _cur);
 END $$;
 
 CREATE FUNCTION public.transfer_return_decide(_return UUID, _confirm BOOLEAN, _reason TEXT) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE _r public.transfer_returns; _b public.transfer_batches; _code TEXT;
+DECLARE _r public.transfer_returns; _b public.transfer_batches; _code TEXT; _closed BOOLEAN := false;
 BEGIN
   IF NOT public.transfer_batch_visible((SELECT batch_id FROM public.transfer_returns WHERE id = _return)) THEN RETURN public.transfer_no('not_found'); END IF;
   _b := public.transfer_batch_lock((SELECT batch_id FROM public.transfer_returns WHERE id = _return));
@@ -362,16 +434,21 @@ BEGIN
   IF _code IS NOT NULL THEN RETURN public.transfer_no(_code); END IF;
   IF _r.state <> 'proposed' THEN RETURN public.transfer_no('bad_state'); END IF;
   IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
+  IF _confirm IS TRUE AND NOT _r.before_receipt AND public.transfer_received_state(_b.id) = 'unverified' THEN
+    RETURN public.transfer_no('received_unverified'); END IF;
   UPDATE public.transfer_returns SET state = CASE WHEN _confirm IS TRUE THEN 'confirmed' ELSE 'refused' END,
          decided_by = auth.uid(), decided_at = now(), decide_reason = btrim(_reason) WHERE id = _return;
-  IF _confirm IS TRUE AND _r.disbursement_id IS NOT NULL THEN
-    UPDATE public.disbursements SET status = 'returned', returned_on = _r.returned_on, returned_ref = _r.bank_ref WHERE id = _r.disbursement_id;
-    -- الآن فقط تعود الدفعة مرشّحة، وعلى سطرها القادم «أُرسلت من قبل وعادت».
-    UPDATE public.transfer_batch_lines SET released_at = now(), release_reason = 'returned' WHERE disbursement_id = _r.disbursement_id;
+  IF _confirm IS TRUE THEN
+    IF _r.kind = 'return' AND _r.disbursement_id IS NOT NULL THEN
+      UPDATE public.disbursements SET status = 'returned', returned_on = _r.returned_on, returned_ref = _r.bank_ref WHERE id = _r.disbursement_id;
+    END IF;
+    -- هنا فقط تعود الدفعة مرشّحة إن حُسب نصيبها كلّه، وعلى سطرها القادم «أُرسلت من قبل وعادت».
+    _closed := public.transfer_close_check(_b.id);
   END IF;
   PERFORM public.transfer_log(CASE WHEN _confirm IS TRUE THEN 'return_confirm' ELSE 'return_refuse' END, 'return', _return, _b.country_code, btrim(_reason));
   RETURN jsonb_build_object('ok', true, 'state', CASE WHEN _confirm IS TRUE THEN 'confirmed' ELSE 'refused' END,
-                            'closed', _confirm IS TRUE AND public.transfer_close_check(_b.id));
+                            'closed', _closed, 'released', _confirm IS TRUE AND EXISTS (SELECT 1 FROM public.transfer_batch_lines l
+                              WHERE l.disbursement_id = _r.disbursement_id AND l.released_at IS NOT NULL));
 END $$;
 
 -- ═══════════════════════════════════════════════════════════════
@@ -385,10 +462,12 @@ REVOKE ALL ON FUNCTION
   public.org_mark_handover(UUID, DATE, NUMERIC, TEXT, TEXT, TEXT), public.transfer_slip_open(UUID),
   public.transfer_confirm_delivery(UUID, TEXT), public.transfer_family_wait(UUID, TEXT),
   public.transfer_return_propose(UUID, DATE, TEXT, NUMERIC, TEXT), public.transfer_remainder_propose(UUID, DATE, TEXT, TEXT),
+  public.transfer_received_accept(UUID, TEXT), public.transfer_shortfall_propose(UUID, TEXT),
   public.transfer_return_decide(UUID, BOOLEAN, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION
   public.org_transfer_batches(), public.org_batch_received(UUID, DATE, NUMERIC, TEXT), public.org_slip_upload_path(UUID, TEXT),
   public.org_mark_handover(UUID, DATE, NUMERIC, TEXT, TEXT, TEXT), public.transfer_slip_open(UUID),
   public.transfer_confirm_delivery(UUID, TEXT), public.transfer_family_wait(UUID, TEXT),
   public.transfer_return_propose(UUID, DATE, TEXT, NUMERIC, TEXT), public.transfer_remainder_propose(UUID, DATE, TEXT, TEXT),
+  public.transfer_received_accept(UUID, TEXT), public.transfer_shortfall_propose(UUID, TEXT),
   public.transfer_return_decide(UUID, BOOLEAN, TEXT) TO authenticated;

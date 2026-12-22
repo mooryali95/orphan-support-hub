@@ -9,9 +9,8 @@ CREATE FUNCTION pg_temp.v(_k TEXT) RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT
 
 -- TA-01 الدفعات المنتظرة.
 DO $$
-DECLARE _t DATE := public.transfer_today(); _admins INT := (SELECT count(DISTINCT user_id) FROM public.user_roles WHERE role = 'admin'); _n INT; _b TEXT; _p UUID;
+DECLARE _j JSONB; _t DATE := public.transfer_today(); _admins INT := (SELECT count(DISTINCT user_id) FROM public.user_roles WHERE role = 'admin'); _n INT; _b TEXT; _p UUID;
 BEGIN
-  PERFORM pg_temp.open_a();
   INSERT INTO tb VALUES ('late', pg_temp.tf_paid(pg_temp.child(1), 40, 'USD', _t - 36, NULL, 'fake')),
     ('edge', pg_temp.tf_paid(pg_temp.child(2), 40, 'USD', _t - 35, NULL, 'fake')),
     ('back', pg_temp.tf_paid(pg_temp.child(3), 40, 'USD', _t - 60, NULL, 'fake')),
@@ -19,8 +18,11 @@ BEGIN
     ('fund', pg_temp.tf_claimed_guest(pg_temp.child(5), 25, 'USD', _t - 40, pg_temp.who('sponsor'))),
     ('pk', pg_temp.tf_paid(pg_temp.child(9), 40, 'USD', _t - 50, NULL, 'fake'));
   PERFORM pg_temp.payment_now(pg_temp.v('back'), 'refunded', 40);
-  PERFORM pg_temp.want('تخصيص شهر ضيف', 'finance', format('admin_fund_allocation_record(%L, %L, %L, NULL, NULL, NULL, %L, %L, %L, 25, %L, %L)',
-    'guest_support', pg_temp.v('fund'), 'LK', 'كولومبو', 'other', 'وصفٌ للاختبار', 'USD', _t), 'ok');
+  -- أُنفق كلّه من سجلّ الدعم باعتماد مديرين قبل أن يكون للجهة إعداد: ليس منتظراً. وبعد الإعداد لا يُخصَّص منه جديد.
+  _j := pg_temp.as_user('finance', format('admin_fund_allocation_record(%L, %L, %L, NULL, NULL, NULL, %L, %L, %L, 25, %L, %L)',
+    'guest_support', pg_temp.v('fund'), 'LK', 'كولومبو', 'other', 'وصفٌ للاختبار', 'USD', _t));
+  PERFORM pg_temp.want('اعتماد تخصيص شهر ضيف', 'plain', format('admin_fund_allocation_approve(%L, %L)', _j->>'id', 'صُرف في كولومبو'), 'ok');
+  PERFORM pg_temp.open_a();
   -- محجوزةٌ بقرارٍ وفي مسوّدة: تُعدّ منتظرة، بلا سبب.
   PERFORM pg_temp.as_user('officer', format('admin_transfer_exclusion_set(%L, %L, %L, %L)', 'payment', pg_temp.v('late'), 'safeguarding', 'ملاحظةٌ للمسؤول'));
   PERFORM pg_temp.settle(pg_temp.v('g'), 1);
@@ -30,7 +32,7 @@ BEGIN
   PERFORM pg_temp.want('مدير', 'plain', 'transfer_unbatched_alerts_tick(10)', 'no_grant');
   IF public.transfer_unbatched_alerts_tick(200) <> 2 THEN RAISE EXCEPTION 'FAIL — دولتان تنتظران'; END IF;
   SELECT count(*), min(body) INTO _n, _b FROM public.notifications WHERE entity = 'transfer_unbatched' AND body LIKE '%سريلانكا%';
-  IF _n <> _admins OR _b <> 'عدد الدفعات المنتظرة في سريلانكا: 2. مضى على دفعها أكثر من 35 يوماً ولم تُرسل إلى جهة الرعاية.' THEN RAISE EXCEPTION 'FAIL — التنبيه (% من %): %', _n, _admins, _b; END IF;
+  IF _n <> _admins OR _b <> 'عدد الدفعات المنتظرة في سريلانكا: 2. مضى على دفعها أكثر من 35 يوماً ولم تُرسل إلى الجهة الميدانية.' THEN RAISE EXCEPTION 'FAIL — التنبيه (% من %): %', _n, _admins, _b; END IF;
   IF (SELECT count(*) FROM public.notifications WHERE entity = 'transfer_unbatched' AND body LIKE '%باكستان: 1.%') <> _admins THEN RAISE EXCEPTION 'FAIL — دولةٌ بلا إعداد لم يُنبَّه عليها'; END IF;
   -- لا يتكرّر على ما نُبّه عليه، ويعود حين تتأخّر دفعةٌ جديدة.
   IF public.transfer_unbatched_alerts_tick(200) <> 0 THEN RAISE EXCEPTION 'FAIL — التنبيه تكرّر'; END IF;

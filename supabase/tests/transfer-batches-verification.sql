@@ -349,12 +349,16 @@ DECLARE _g UUID; _j JSONB; _al UUID; _t TEXT;
 BEGIN
   IF pg_temp.as_user('finance', pg_temp.fund('guest_support', pg_temp.v('g6')))->>'code' <> 'source_in_transfer' THEN RAISE EXCEPTION 'FAIL — خُصّص شهر طفلٍ أُرسل'; END IF;
   _g := pg_temp.tf_claimed_guest(pg_temp.child(5), 25, 'USD', pg_temp.last_month() + 8, pg_temp.who('sponsor2')); PERFORM pg_temp.settle(_g, 1);
+  -- لجهة الطفل إعدادٌ فعّال: شهره المربوط بكفالته يُرسل من هنا، فلا يُعرض للتخصيص ولا يُخصَّص، ولو لم يدخل تحويلاً بعد.
   SELECT string_agg(tb.k, ',') INTO _t FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_fund_sources(''LK'')')->'items') x
     JOIN (SELECT k, id FROM tb UNION ALL SELECT 'new', _g) tb ON tb.id = (x->>'id')::uuid;
-  IF _t IS DISTINCT FROM 'new' THEN RAISE EXCEPTION 'FAIL — مصادر التخصيص ليست ما لم يُرسل وحده: %', _t; END IF;
-  _j := pg_temp.as_user('finance', pg_temp.fund('guest_support', _g)); _al := (_j->>'id')::uuid;
-  IF _al IS NULL THEN RAISE EXCEPTION 'FAIL — تخصيص شهرٍ لم يُرسل: %', _j; END IF;
-  IF (SELECT verdict FROM public.transfer_candidates('LK', NULL, 'USD', NULL) WHERE source_id = _g) <> 'in_fund' THEN RAISE EXCEPTION 'FAIL — مالٌ مخصَّصٌ جاهزٌ للإرسال'; END IF;
+  IF _t IS NOT NULL THEN RAISE EXCEPTION 'FAIL — شهرُ طفلٍ يُرسل عُرض للتخصيص: %', _t; END IF;
+  PERFORM pg_temp.want('تخصيص شهرٍ يُرسل', 'finance', pg_temp.fund('guest_support', _g), 'source_in_transfer');
+  IF (SELECT verdict FROM public.transfer_candidates('LK', NULL, 'USD', NULL) WHERE source_id = _g) <> 'ok' THEN RAISE EXCEPTION 'FAIL — شهرٌ لم يُخصَّص ليس جاهزاً'; END IF;
+  -- مسوّدةُ تخصيصٍ من قبل الإعداد: بعضه خُصّص، فلا يُرسل كاملاً، ولا يُقال إنه أُنفق.
+  INSERT INTO public.fund_allocations (source_kind, source_id, fund_level, country_code, orphan_id, place_label, method, description, amount, currency, spent_on, recorded_by)
+  VALUES ('guest_support', _g, 'child', 'LK', pg_temp.child(5), 'كولومبو', 'other', 'تخصيصٌ قبل الإعداد', 5, 'USD', public.transfer_today(), pg_temp.who('finance')) RETURNING id INTO _al;
+  IF (SELECT verdict FROM public.transfer_candidates('LK', NULL, 'USD', NULL) WHERE source_id = _g) <> 'part_in_fund' THEN RAISE EXCEPTION 'FAIL — مالٌ مخصَّصٌ جاهزٌ للإرسال'; END IF;
   _j := pg_temp.as_user('preparer', pg_temp.prep());
   IF (_j->>'lines')::int <> 1 THEN RAISE EXCEPTION 'FAIL — المخصَّص دخل التحويل: %', _j; END IF;
   PERFORM pg_temp.want('إلغاء التخصيص', 'finance', format('admin_fund_allocation_void(%L, %L)', _al, 'أُلغي للاختبار'), 'ok');
