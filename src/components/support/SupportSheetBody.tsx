@@ -263,7 +263,12 @@ function OtherAmount({
         inputMode="numeric"
         min={1}
         max={max}
-        className={cn("h-11 w-28 rounded-full tabular-nums", error && "border-destructive")}
+        className={cn(
+          "h-11 w-28 rounded-full tabular-nums",
+          // بلا سهمي المتصفّح: ضغطةٌ أو سحبةٌ على طرف الحقل كانت تبدّل المبلغ بلا قصد
+          "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+          error && "border-destructive",
+        )}
         value={draft ?? amount}
         onChange={(e) => {
           // الصالح يصل إلى النموذج فوراً؛ وغيره يبقى في الحقل مع سببه.

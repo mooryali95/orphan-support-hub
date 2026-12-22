@@ -285,6 +285,14 @@ async function run(browser, { lang, width, height, still: calm, more }) {
     const typed = (await state(page)).amount;
     if (typed !== "60") fail(`the drag did not select the amount: typing 60 gave ${typed}`);
     await page.locator(AMOUNT).fill("175");
+    // the browser's own steppers sat at the field's end: a press held there changed the amount
+    for (const x of [field.x + 18, field.x + field.width - 18]) {
+      await page.mouse.move(x, at.y + 6);
+      await page.mouse.down();
+      await page.waitForTimeout(700);
+      await page.mouse.up();
+    }
+    await unchanged("a press held at either end of the amount");
     await touchDrag(page, ctx, phone, at);
     await unchanged("a touch drag over the amount");
     const name = await page.locator(`${CARD} h2`).boundingBox();
