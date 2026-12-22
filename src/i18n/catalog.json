@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7887,
+ "count": 7888,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -31199,6 +31199,13 @@
    "ar": "اكفله شهرياً بلا حساب",
    "kind": "text",
    "hash": "a7d917eb0c10",
+   "file": "src/components/support/GuestChildMonthly.tsx"
+  },
+  "components/support/GuestChildMonthly.unsent": {
+   "en": "A message and staying anonymous need an account, and are not sent when you pay without one. To keep them, sign in first with the button below.",
+   "ar": "الرسالة وإخفاء الاسم يحتاجان حساباً، ولا يُرسلان مع الدفع بلا حساب. ليُحفظا، سجّل الدخول أوّلاً من الزرّ أسفله.",
+   "kind": "text",
+   "hash": "3abd49c0f5b6",
    "file": "src/components/support/GuestChildMonthly.tsx"
   },
   "components/support/MapHallSwitch.hall": {

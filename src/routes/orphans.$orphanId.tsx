@@ -1008,6 +1008,7 @@ function OrphanDetail() {
                         orphanId={orphanId}
                         amount={Number(amount) || 0}
                         currency={payCurrency}
+                        unsent={message.trim() !== "" || anonymous}
                         panel={(onMethod, onState) => (
                           <Suspense fallback={null}>
                             <LazyPayRoutePanel

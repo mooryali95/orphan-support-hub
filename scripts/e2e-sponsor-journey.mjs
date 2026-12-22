@@ -550,7 +550,14 @@ async function main(env = process.env) {
       const checked = await more.locator("[role=radio][aria-checked=true]").innerText();
       if (!/شهري|Monthly/i.test(checked))
         failures.push(`${where}: the default cadence is not monthly (${checked})`);
+      // a guest payment carries no message: whoever writes one is told before paying
+      const unsent = monthly.locator("[data-guest-unsent]");
+      if (await unsent.count()) failures.push(`${where}: the unsent message note shows unasked`);
+      await more.locator("#message").fill("…");
+      await unsent.waitFor({ state: "visible", timeout: 10000 });
       await audit(page, `${where} (more options)`, failures, warnings, axeSrc);
+      await more.locator("#message").fill("");
+      await unsent.waitFor({ state: "detached", timeout: 10000 });
       await more.locator("summary").click();
     });
 

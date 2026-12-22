@@ -11,6 +11,15 @@ describe("guest first: browsing and giving never wait for a sign in", () => {
     expect(read("../components/support/GuestChildMonthly.tsx")).not.toContain('variant="outline"');
   });
 
+  it("a guest who wrote a message or asked to stay anonymous is told it is not sent, before paying", () => {
+    expect(read("./orphans.$orphanId.tsx")).toContain(
+      'unsent={message.trim() !== "" || anonymous}',
+    );
+    const src = read("../components/support/GuestChildMonthly.tsx");
+    expect(src.indexOf("data-guest-unsent")).toBeGreaterThan(0);
+    expect(src.indexOf("data-guest-unsent")).toBeLessThan(src.indexOf("{t.start}"));
+  });
+
   it("supporting a place from the map links to the guest sheet for everyone", () => {
     const src = read("../components/map/MapActions.tsx");
     expect(src).not.toContain("AuthDialog");
