@@ -3,7 +3,8 @@ import { useId, useRef, useState } from "react";
 
 import { TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
-import { DoneNote, ReasonStep, RefusalNote } from "@/components/admin/transfers/parts";
+import { DoneNote, RefusalNote } from "@/components/admin/transfers/parts";
+import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import { useSend } from "@/components/admin/transfers/use-transfer";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatMoneyExact, isolate } from "@/lib/format";

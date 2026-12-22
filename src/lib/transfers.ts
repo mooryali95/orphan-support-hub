@@ -593,6 +593,13 @@ export function orgRowState(r: OrgRow): OrgRowState {
   return "todo";
 }
 
+/** بعد حفظ صفّ: التالي الذي ينقصه شيء، بعده ثم من أوّل القائمة. الصفّ نفسه لا يعود فوراً. */
+export function nextOrgRow(rows: OrgRow[], after: string): string | null {
+  const at = rows.findIndex((r) => r.id === after);
+  const order = [...rows.slice(at + 1), ...rows.slice(0, Math.max(at, 0))];
+  return order.find((r) => ["todo", "short"].includes(orgRowState(r)))?.id ?? null;
+}
+
 export type OrgProgress = {
   done: number;
   of: number;

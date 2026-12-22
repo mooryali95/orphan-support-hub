@@ -13,12 +13,15 @@ export type Refusal = {
 };
 
 type Codes = {
+  /** زرّ «يلزم التحقّق بخطوتين». */
+  account: string;
   errors: Record<TransferCode, Refusal>;
   hold: Record<HoldCode, string>;
   row: Record<SettlementRowCode, Refusal>;
 };
 
 const ar: Codes = {
+  account: "افتح حسابي",
   errors: {
     mfa_required: {
       what: "يلزم التحقّق بخطوتين لهذه الخطوة.",
@@ -334,6 +337,7 @@ const ar: Codes = {
 };
 
 const en: Codes = {
+  account: "Open my account",
   errors: {
     mfa_required: {
       what: "This step needs two factor sign in.",

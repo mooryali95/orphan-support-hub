@@ -7,6 +7,7 @@ import {
   batchSums,
   checkSlip,
   nextAction,
+  nextOrgRow,
   orgProgress,
   orgRowState,
   readMoney,
@@ -395,5 +396,9 @@ describe("صفّ الطفل عند الجهة", () => {
       r({ id: "c" }),
     ];
     expect(orgProgress({ rows })).toEqual({ done: 1, of: 3, left: 2, nextId: "b" });
+    // حُفظ «ب» ناقصاً: التالي «ج» لا «ب» نفسه؛ وبعد «ج» يعود إلى «ب».
+    expect(nextOrgRow(rows, "b")).toBe("c");
+    expect(nextOrgRow(rows, "c")).toBe("b");
+    expect(nextOrgRow([r({ id: "a" })], "a")).toBeNull();
   });
 });

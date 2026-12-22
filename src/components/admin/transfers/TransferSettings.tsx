@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
-import { DoneNote, Field, ReasonStep, RefusalNote } from "@/components/admin/transfers/parts";
+import { DoneNote, Field, RefusalNote } from "@/components/admin/transfers/parts";
+import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import { refusedBy, SELECT, useSend } from "@/components/admin/transfers/use-transfer";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { Button } from "@/components/ui/button";

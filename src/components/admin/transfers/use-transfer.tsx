@@ -57,9 +57,14 @@ export function usePrintDoc(): { print: (doc: ReactNode) => void; doc: ReactNode
       from.current?.focus();
     };
     window.addEventListener("afterprint", done, { once: true });
-    const id = window.setTimeout(() => window.print(), 50);
+    let live = true;
+    // الشعار يُنتظر حتى يُقرأ، فلا تخرج الورقة ومكانه فارغ.
+    const images = [...document.querySelectorAll<HTMLImageElement>(".print-doc img")];
+    void Promise.all(images.map((i) => i.decode().catch(() => undefined))).then(() => {
+      if (live) window.print();
+    });
     return () => {
-      window.clearTimeout(id);
+      live = false;
       window.removeEventListener("afterprint", done);
     };
   }, [doc]);

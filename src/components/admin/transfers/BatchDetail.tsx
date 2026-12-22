@@ -12,14 +12,8 @@ import {
 import { BatchSteps } from "@/components/admin/transfers/BatchSteps";
 import { refusalText, TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
-import {
-  Cash,
-  DoneNote,
-  Field,
-  Fold,
-  ReasonStep,
-  RefusalNote,
-} from "@/components/admin/transfers/parts";
+import { Cash, DoneNote, Field, Fold, RefusalNote } from "@/components/admin/transfers/parts";
+import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import { refusedBy, usePrintDoc, useSend } from "@/components/admin/transfers/use-transfer";
 import { Name } from "@/components/kit/Name";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";

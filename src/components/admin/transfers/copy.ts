@@ -38,7 +38,6 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     loadFailed: "تعذّرت قراءة التحويلات. ما تراه غائب لا صفر.",
     retry: "أعد المحاولة",
     notReady: "شاشات التحويل تحتاج تحديث القاعدة أولاً (الخطوة 1 في دليل الإطلاق).",
-    account: "افتح حسابي",
     noCountry: "لا دولة لك فيها دورٌ في التحويل. يضيفك مشرف الدولة إلى فريقها.",
     back: "كلّ التحويلات",
     cancelForm: "تراجع",
@@ -493,7 +492,6 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     loadFailed: "The transfers could not be read. The figures are missing, not zero.",
     retry: "Try again",
     notReady: "The transfer screens need the database update first (step 1 of the launch runbook).",
-    account: "Open my account",
     noCountry:
       "You have no transfer role in any country. A country supervisor adds you to the team.",
     back: "All transfers",

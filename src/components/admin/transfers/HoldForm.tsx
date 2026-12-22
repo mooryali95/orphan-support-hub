@@ -2,7 +2,8 @@ import { useState } from "react";
 
 import { TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
-import { Field, ReasonStep } from "@/components/admin/transfers/parts";
+import { Field } from "@/components/admin/transfers/parts";
+import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import { SELECT, useSend } from "@/components/admin/transfers/use-transfer";
 import { useCopy } from "@/lib/locale";
 import { HOLD_REASONS, type HoldReason } from "@/lib/transfers";
