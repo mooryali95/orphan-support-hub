@@ -19,7 +19,7 @@ BEGIN
   LOOP
     FOR _admin IN SELECT DISTINCT user_id FROM public.user_roles WHERE role = 'admin' LOOP
       PERFORM public.notify(_admin, 'other', 'دفعاتٌ لم تُرسل بعد',
-        format('عدد الدفعات المنتظرة في %s: %s. مضى على دفعها أكثر من %s يوماً ولم تُرسل إلى جهة الرعاية.', _c.name_ar, _c.waiting, _c.days),
+        format('عدد الدفعات المنتظرة في %s: %s. مضى على دفعها أكثر من %s يوماً ولم تُرسل إلى الجهة الميدانية.', _c.name_ar, _c.waiting, _c.days),
         '/admin?tab=transfers', 'transfer_unbatched', NULL);
     END LOOP;
     INSERT INTO public.transfer_audit (action, entity, entity_id, country_code)
