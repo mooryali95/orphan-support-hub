@@ -32,6 +32,18 @@ describe("safeguarding officer", () => {
   });
 });
 
+describe("safeguarding form", () => {
+  it("cannot be sent by the browser before the page is alive, and says it is getting ready", () => {
+    const src = read("src/routes/safeguarding.tsx");
+    const form = src.slice(src.indexOf("<form"), src.indexOf("</form>"));
+    expect(src).toContain("const ready = useHydrated();");
+    expect(form).toContain("<fieldset disabled={!ready}");
+    expect(form.indexOf("<fieldset")).toBeLessThan(form.indexOf("<Textarea"));
+    expect(form.indexOf("</fieldset>")).toBeGreaterThan(form.indexOf('type="submit"'));
+    expect(src.match(/loading: "/g)).toHaveLength(2);
+  });
+});
+
 describe("safeguarding links", () => {
   it("footer and FAQ link to the page", () => {
     expect(read("src/components/SiteFooter.tsx")).toContain('to="/safeguarding"');

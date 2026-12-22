@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useHydrated } from "@/hooks/useHydrated";
 import { BRAND, brandFor, pageTitle, safeguardingOfficer } from "@/config/brand";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,6 +47,7 @@ const COPY = defineCopy("routes/safeguarding", {
       "يمكنك الإبلاغ دون ذكر اسمك، ووسيلة التواصل تساعدنا على المتابعة. وإن كنت داخلاً بحسابك ظهر حسابك لمسؤول الحماية.",
     submit: "أرسل البلاغ",
     sending: "جارٍ الإرسال",
+    loading: "جارٍ تجهيز النموذج",
     sent: "وصل بلاغك إلى طابور حماية الطفل، ولا يقرؤه إلا مسؤولوه. شكراً لك.",
     another: "بلاغ آخر",
     tooShort: "اكتب وصفاً أطول قليلاً حتى نفهم ما حدث.",
@@ -78,6 +80,7 @@ const COPY = defineCopy("routes/safeguarding", {
       "You may report without giving your name, and a way to reach you helps us follow up. If you are signed in, the officer sees your account.",
     submit: "Send report",
     sending: "Sending",
+    loading: "Preparing the form",
     sent: "Your report is in the child protection queue, and only its officers read it. Thank you.",
     another: "Another report",
     tooShort: "Please write a little more so we can understand what happened.",
@@ -115,6 +118,7 @@ function Safeguarding() {
   const c = useCopy(COPY);
   useLocale();
   const officer = safeguardingOfficer();
+  const ready = useHydrated();
   const [concern, setConcern] = useState("");
   const [childRef, setChildRef] = useState("");
   const [name, setName] = useState("");
@@ -234,67 +238,70 @@ function Safeguarding() {
             </Button>
           </div>
         ) : (
-          <form className="mt-8 space-y-5" onSubmit={onSubmit} noValidate>
-            <div className="space-y-2">
-              <Label htmlFor="sg-concern">{c.concern}</Label>
-              <Textarea
-                id="sg-concern"
-                required
-                rows={6}
-                maxLength={CONCERN_MAX}
-                value={concern}
-                onChange={(e) => setConcern(e.target.value)}
-                aria-describedby="sg-concern-hint"
-              />
-              <p id="sg-concern-hint" className="text-xs text-muted-foreground">
-                {c.concernHint}
-              </p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="sg-child">{c.childRef}</Label>
-              <Input
-                id="sg-child"
-                maxLength={200}
-                value={childRef}
-                onChange={(e) => setChildRef(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="sg-name">{c.name}</Label>
-              <Input
-                id="sg-name"
-                maxLength={200}
-                autoComplete="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="sg-contact">{c.contact}</Label>
-              <Input
-                id="sg-contact"
-                maxLength={200}
-                dir="ltr"
-                value={contact}
-                onChange={(e) => setContact(e.target.value)}
-              />
-              <p className="text-xs text-muted-foreground">{c.anonymous}</p>
-            </div>
-            {error ? (
-              <p className="text-sm font-semibold text-destructive" role="alert">
-                {error}
-              </p>
-            ) : null}
-            <Button type="submit" disabled={state === "sending"} className="min-h-11">
-              {state === "sending" ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                  {c.sending}
-                </>
-              ) : (
-                c.submit
-              )}
-            </Button>
+          <form onSubmit={onSubmit} noValidate>
+            {/* قبل أن تحيا الصفحة يرسل المتصفّح النموذج بنفسه، فيعيد تحميلها ويضيع البلاغ بلا كلمة */}
+            <fieldset disabled={!ready} aria-busy={!ready} className="mt-8 min-w-0 space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="sg-concern">{c.concern}</Label>
+                <Textarea
+                  id="sg-concern"
+                  required
+                  rows={6}
+                  maxLength={CONCERN_MAX}
+                  value={concern}
+                  onChange={(e) => setConcern(e.target.value)}
+                  aria-describedby="sg-concern-hint"
+                />
+                <p id="sg-concern-hint" className="text-xs text-muted-foreground">
+                  {c.concernHint}
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="sg-child">{c.childRef}</Label>
+                <Input
+                  id="sg-child"
+                  maxLength={200}
+                  value={childRef}
+                  onChange={(e) => setChildRef(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="sg-name">{c.name}</Label>
+                <Input
+                  id="sg-name"
+                  maxLength={200}
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="sg-contact">{c.contact}</Label>
+                <Input
+                  id="sg-contact"
+                  maxLength={200}
+                  dir="ltr"
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">{c.anonymous}</p>
+              </div>
+              {error ? (
+                <p className="text-sm font-semibold text-destructive" role="alert">
+                  {error}
+                </p>
+              ) : null}
+              <Button type="submit" disabled={state === "sending"} className="min-h-11">
+                {state === "sending" || !ready ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    {ready ? c.sending : c.loading}
+                  </>
+                ) : (
+                  c.submit
+                )}
+              </Button>
+            </fieldset>
           </form>
         )}
       </main>
