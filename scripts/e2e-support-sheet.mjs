@@ -5,6 +5,8 @@
 //
 //   npx vite build && (node scripts/serve-worker.mjs &) && node scripts/e2e-support-sheet.mjs
 //   BASE_URL=http://127.0.0.1:5173 node scripts/e2e-support-sheet.mjs
+//
+// ملفّ تجربة: مدرجٌ في trial.manifest.json ويُحذف مع التجربة.
 import { baseUrl } from "./build-output.mjs";
 import { createRequire } from "node:module";
 import { settle, startWatchdog, withTimeouts } from "./e2e-guard.mjs";
@@ -180,6 +182,7 @@ async function run(browser, { lang, width, height, still: calm }) {
         overPath: p.bottom - c.top,
         ofScreen: c.height / window.innerHeight,
         room: (a.top - s.top) / c.height,
+        sideways: scroll.scrollWidth - scroll.clientWidth,
       };
     });
     if (!box) throw new Error("the card has no inner scroll, or no act of its own");
@@ -190,6 +193,7 @@ async function run(browser, { lang, width, height, still: calm }) {
       fail(`the sheet opens at ${Math.round(box.ofScreen * 100)}% of the screen`);
     if (box.room < 0.45)
       fail(`the form between the name and the act has ${Math.round(box.room * 100)}% of the card`);
+    if (box.sideways > 0) fail(`the card scrolls sideways by ${box.sideways}px`);
 
     // 2 · name, close and act are reachable at both ends of the inner scroll
     for (const end of ["top", "end"]) {

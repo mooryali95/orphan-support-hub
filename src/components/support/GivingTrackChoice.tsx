@@ -61,7 +61,7 @@ export function GivingTrackChoice({
   return (
     <fieldset className="min-w-0">
       <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">{t.legend}</legend>
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
         {SHEET_TRACKS.map((k) => (
           <button
             key={k}
