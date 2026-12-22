@@ -488,7 +488,8 @@ export function MyChildrenNow({
     return c.steps.map((label, k) => ({
       label,
       done: k < reached,
-      current: k === reached,
+      // «حُوِّل» لا يُرسم خطوةً جارية قبل أن يُقيَّد: لا يُقال للكافل إنّ تحويلاً قادم
+      current: k === reached && k !== 1,
       at: k < reached && dates[k] ? shortDate(dates[k]!, locale) : null,
       doc: k === 2 && k < reached,
     }));

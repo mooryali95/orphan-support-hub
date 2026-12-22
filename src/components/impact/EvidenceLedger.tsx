@@ -215,6 +215,8 @@ export function EvidenceLedger({
                   <ol aria-label={c.chain(r.issue ? 0 : r.reached)} className="flex items-start">
                     {c.steps.map((step, n) => {
                       const done = !r.issue && r.reached > n;
+                      // a transfer nobody recorded is not a step under way
+                      const now = !r.issue && r.reached === n && n !== 1;
                       return (
                         <li key={step} className="relative min-w-0 flex-1">
                           {n > 0 && (
@@ -232,7 +234,7 @@ export function EvidenceLedger({
                               "relative z-10 mx-auto grid size-6 place-items-center rounded-full",
                               done
                                 ? "bg-primary text-primary-foreground"
-                                : !r.issue && r.reached === n
+                                : now
                                   ? "border border-bridge bg-card"
                                   : "border border-border bg-card",
                             )}
@@ -240,10 +242,7 @@ export function EvidenceLedger({
                             {done ? (
                               <Check className="size-3.5" />
                             ) : (
-                              !r.issue &&
-                              r.reached === n && (
-                                <span className="size-1.5 rounded-full bg-bridge" />
-                              )
+                              now && <span className="size-1.5 rounded-full bg-bridge" />
                             )}
                           </span>
                           <span
