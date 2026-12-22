@@ -126,7 +126,7 @@ export function SupportSheetBody({
       {lead}
       <fieldset className="min-w-0">
         <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">{t.whom}</legend>
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        <div className="-mx-1 -mt-1 flex scroll-px-1 gap-1.5 overflow-x-auto p-1 [scrollbar-width:none]">
           {targets.map((x) => (
             <button
               key={x.key}
@@ -182,7 +182,15 @@ export function SupportSheetBody({
           {reach}
           {extra}
           {confirm}
-          {cta && <div data-sheet-cta>{cta}</div>}
+          {cta && (
+            // اسم المكان قد يطول: الزرّ يتّسع لسطرين بدل أن يضيق بهما
+            <div
+              data-sheet-cta
+              className="[&>button]:h-auto [&>button]:px-4 [&>button]:py-2 [&>button]:leading-6"
+            >
+              {cta}
+            </div>
+          )}
           {footnote}
         </>
       )}

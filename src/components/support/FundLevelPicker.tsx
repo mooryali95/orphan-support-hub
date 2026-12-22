@@ -60,7 +60,7 @@ export default function FundLevelPicker({
         <div
           role="group"
           aria-label={c.levelTitle}
-          className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+          className="-mx-1 -mt-1 flex scroll-px-1 gap-1.5 overflow-x-auto p-1 [scrollbar-width:none]"
         >
           {COUNTRY_LEVELS.map((l) => (
             <button
