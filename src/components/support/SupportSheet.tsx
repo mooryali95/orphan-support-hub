@@ -625,9 +625,7 @@ export function SupportSheet({
       amountTitle={pledging ? undefined : t.amountOnce}
       amountLegend={
         gap && (
-          <span className="ms-1 text-muted-foreground/80">
-            ({t.fromGap(formatMoney(gap.gap, gap.currency, locale))})
-          </span>
+          <span className="ms-1">({t.fromGap(formatMoney(gap.gap, gap.currency, locale))})</span>
         )
       }
       amounts={suggested}

@@ -10,7 +10,7 @@ import type { GivingTrack } from "@/config/giving-tracks";
 import { TrackArrow } from "@/components/support/GivingTrackChoice";
 import { formatMoney } from "@/lib/format";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
-import { lam } from "@/lib/arabic-lam";
+import { forPlaceAr } from "@/lib/for-place";
 import { countryName } from "@/lib/countries";
 import { INDIVIDUAL_AMOUNTS } from "@/lib/support-amounts";
 import type { SupportKind } from "@/lib/support-impact";
@@ -65,7 +65,7 @@ const COPY = defineCopy("components/try/TrySupportSheet", {
     kind: "نوع الدعم",
     amount: "المبلغ الشهري",
     other: "مبلغ آخر",
-    confirm: (who: string, a: string) => `سجّل دعمي ${lam(who)} بمبلغ ${a} (محاكاة)`,
+    confirm: (who: string, a: string) => `سجّل دعمي ${forPlaceAr(who)} بمبلغ ${a} (محاكاة)`,
     confirmGeneral: (a: string) => `سجّل دعمي بمبلغ ${a}، عامّ بتقدير الندوة (محاكاة)`,
     note: "محاكاة: يُحفظ في متصفّحك وحده، ولا يُرسل شيء ولا يُخصم.",
     sampleRegions: (a: string, b: string) =>

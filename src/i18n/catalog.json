@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7847,
+ "count": 7870,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -22616,6 +22616,20 @@
    "hash": "a1b4de14b504",
    "file": "src/components/impact/InKindImpactView.tsx"
   },
+  "components/impact/InKindImpactView.paid": {
+   "en": "Paid, waiting for preparation at the local office.",
+   "ar": "مدفوع، ينتظر التجهيز لدى المكتب المحلي.",
+   "kind": "text",
+   "hash": "ee87a61f1d56",
+   "file": "src/components/impact/InKindImpactView.tsx"
+  },
+  "components/impact/InKindImpactView.paidStep": {
+   "en": "Payment received",
+   "ar": "وصلت الدفعة",
+   "kind": "text",
+   "hash": "82a012b62ed5",
+   "file": "src/components/impact/InKindImpactView.tsx"
+  },
   "components/impact/InKindImpactView.preparing.0": {
    "en": "In preparation",
    "ar": "قيد التجهيز",
@@ -22848,6 +22862,13 @@
    "kind": "template",
    "params": 1,
    "hash": "aac120fe6db6",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.kPaid": {
+   "en": "Paid, waiting for preparation",
+   "ar": "مدفوع، ينتظر التجهيز",
+   "kind": "text",
+   "hash": "b3bb933a40a1",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.kind.in_kind": {
@@ -23777,6 +23798,30 @@
    "ar": "{0} شهر",
    "kind": "plural",
    "hash": "3509a8f952e2",
+   "file": "src/components/impact/SupportImpactParts.tsx"
+  },
+  "components/impact/SupportImpactParts.on": {
+   "en": "on {0}",
+   "ar": "في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "06f343f6c783",
+   "file": "src/components/impact/SupportImpactParts.tsx"
+  },
+  "components/impact/SupportImpactParts.once": {
+   "en": "{0}, one payment",
+   "ar": "{0} دفعة واحدة",
+   "kind": "template",
+   "params": 1,
+   "hash": "3877cd644899",
+   "file": "src/components/impact/SupportImpactParts.tsx"
+  },
+  "components/impact/SupportImpactParts.refunded": {
+   "en": "{0} refunded, {1} stays as support",
+   "ar": "رُدّ منها {0}، ويبقى {1} دعماً",
+   "kind": "template",
+   "params": 2,
+   "hash": "3fe46b798424",
    "file": "src/components/impact/SupportImpactParts.tsx"
   },
   "components/impact/SupportImpactParts.sample": {
@@ -31055,10 +31100,10 @@
    "file": "src/components/support/FollowedChildren.tsx"
   },
   "components/support/GeneralSupportTrack.lead": {
-   "en": "Giving not tied to one child: for a region, a country or an organization. It is recorded as a pledge, and nothing is charged until collection opens.",
-   "ar": "عطاءٌ لا يرتبط بطفلٍ بعينه: لمنطقة أو دولة أو مؤسسة، يُسجَّل تعهّدًا ولا يُخصم شيء حتى يُفتح التحصيل.",
+   "en": "Giving not tied to one child: for a region, a country or an organization. You pay it once when a payment method is open for your country; otherwise it is recorded as a pledge and nothing is charged.",
+   "ar": "عطاءٌ لا يرتبط بطفلٍ بعينه: لمنطقة أو دولة أو مؤسسة. تدفعه دفعةً واحدة حين تتاح طريقة دفعٍ لدولتك، وإلا يُسجَّل تعهّدًا ولا يُخصم شيء.",
    "kind": "text",
-   "hash": "0bffc8dbe40f",
+   "hash": "652b246a8437",
    "file": "src/components/support/GeneralSupportTrack.tsx"
   },
   "components/support/GeneralSupportTrack.title": {
@@ -31276,11 +31321,33 @@
    "hash": "5936950745e7",
    "file": "src/components/support/MyPledges.tsx"
   },
+  "components/support/MyPledges.paidWaiting": {
+   "en": "Paid, waiting for preparation",
+   "ar": "مدفوع، ينتظر التجهيز",
+   "kind": "text",
+   "hash": "b3bb933a40a1",
+   "file": "src/components/support/MyPledges.tsx"
+  },
   "components/support/MyPledges.preparing": {
    "en": "Being prepared",
    "ar": "قيد التجهيز",
    "kind": "text",
    "hash": "7f74cb3ba811",
+   "file": "src/components/support/MyPledges.tsx"
+  },
+  "components/support/MyPledges.refunded": {
+   "en": "{0} refunded, {1} stays as support",
+   "ar": "رُدّ منها {0}، ويبقى {1} دعماً",
+   "kind": "template",
+   "params": 2,
+   "hash": "3fe46b798424",
+   "file": "src/components/support/MyPledges.tsx"
+  },
+  "components/support/MyPledges.refundedAll": {
+   "en": "Refunded",
+   "ar": "رُدّت الدفعة",
+   "kind": "text",
+   "hash": "3ab6a1e862f3",
    "file": "src/components/support/MyPledges.tsx"
   },
   "components/support/MyPledges.status.active": {
@@ -31439,11 +31506,26 @@
    "hash": "f5510e98a9d5",
    "file": "src/components/support/SupportSheet.tsx"
   },
+  "components/support/SupportSheet.amountOnce": {
+   "en": "Amount, one payment",
+   "ar": "المبلغ، دفعة واحدة",
+   "kind": "text",
+   "hash": "bc42fe897850",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
   "components/support/SupportSheet.another": {
    "en": "Support again",
    "ar": "دعمٌ آخر",
    "kind": "text",
    "hash": "df8f9e297ae2",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
+  "components/support/SupportSheet.belowMin": {
+   "en": "Online payment starts at {0}. Raise the amount and try again.",
+   "ar": "أقلّ مبلغٍ للدفع الإلكتروني {0}. زد المبلغ ثم أعد المحاولة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "ceb88bf9cbb0",
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.children.one": {
@@ -31461,11 +31543,19 @@
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.confirm": {
-   "en": "Record my support of {0}",
-   "ar": "سجّل دعمي بمبلغ {0}",
+   "en": "Record my support of {0} for {1}",
+   "ar": "",
+   "kind": "template",
+   "params": 2,
+   "hash": "49875082b9cf",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
+  "components/support/SupportSheet.confirmGeneral": {
+   "en": "Record my support of {0}, at WAMY's discretion",
+   "ar": "سجّل دعمي بمبلغ {0}، عامّ بتقدير الندوة",
    "kind": "template",
    "params": 1,
-   "hash": "67592795ec1d",
+   "hash": "9831e2e93eed",
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.failed": {
@@ -31546,6 +31636,13 @@
    "hash": "00b27970b58b",
    "file": "src/components/support/SupportSheet.tsx"
   },
+  "components/support/SupportSheet.onceMine": {
+   "en": "It shows in “My impact” once it is confirmed.",
+   "ar": "تظهر في «أثري» حين تتأكّد.",
+   "kind": "text",
+   "hash": "43d171f296d6",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
   "components/support/SupportSheet.other": {
    "en": "Other amount",
    "ar": "مبلغ آخر",
@@ -31553,12 +31650,27 @@
    "hash": "b59a152ed5ff",
    "file": "src/components/support/SupportSheet.tsx"
   },
-  "components/support/SupportSheet.payNow": {
-   "en": "Support now with {0}",
-   "ar": "ادعم الآن بمبلغ {0}",
+  "components/support/SupportSheet.payAgain": {
+   "en": "Try paying again",
+   "ar": "أعد محاولة الدفع",
+   "kind": "text",
+   "hash": "893f74b1e97e",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
+  "components/support/SupportSheet.payGeneral": {
+   "en": "Support with {0}, at WAMY's discretion",
+   "ar": "ادعم بمبلغ {0}، عامّ بتقدير الندوة",
    "kind": "template",
    "params": 1,
-   "hash": "77731d42bbb0",
+   "hash": "166a752f69f7",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
+  "components/support/SupportSheet.payNow": {
+   "en": "Support {1} with {0}",
+   "ar": "ادعم {1} بمبلغ {0}",
+   "kind": "template",
+   "params": 2,
+   "hash": "9bf0b480ff93",
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.pledgeInstead": {
@@ -31575,11 +31687,25 @@
    "hash": "096d76debdc3",
    "file": "src/components/support/SupportSheet.tsx"
   },
+  "components/support/SupportSheet.pledgeNoteOnly": {
+   "en": "Recorded as a pledge; nothing is charged.",
+   "ar": "يُسجَّل تعهّداً، ولا يُخصم منك شيء.",
+   "kind": "text",
+   "hash": "84118568d9c1",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
   "components/support/SupportSheet.pledged": {
    "en": "Your support is recorded. We'll let you know when collection opens; follow it from “My portals”.",
    "ar": "سُجّل دعمك. سنُعلمك حين يُفتح التحصيل، وتتابعه من «بواباتي».",
    "kind": "text",
    "hash": "58de354847c7",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
+  "components/support/SupportSheet.pledgedOnly": {
+   "en": "Your support is recorded as a pledge, and nothing was charged. Follow it from “My portals”.",
+   "ar": "سُجّل دعمك تعهّداً، ولم يُخصم منك شيء. تتابعه من «بواباتي».",
+   "kind": "text",
+   "hash": "df3f32d4fd3a",
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.portals": {
@@ -33772,11 +33898,19 @@
    "file": "src/components/try/TrySupportSheet.tsx"
   },
   "components/try/TrySupportSheet.confirm": {
-   "en": "Record my support of {0} (simulated)",
-   "ar": "سجّل دعمي بمبلغ {0} (محاكاة)",
+   "en": "Record my support of {1} for {0} (simulated)",
+   "ar": "",
+   "kind": "template",
+   "params": 2,
+   "hash": "d4d68fc9a55d",
+   "file": "src/components/try/TrySupportSheet.tsx"
+  },
+  "components/try/TrySupportSheet.confirmGeneral": {
+   "en": "Record my support of {0}, at WAMY's discretion (simulated)",
+   "ar": "سجّل دعمي بمبلغ {0}، عامّ بتقدير الندوة (محاكاة)",
    "kind": "template",
    "params": 1,
-   "hash": "14a4621b30b8",
+   "hash": "dd6f7dad4419",
    "file": "src/components/try/TrySupportSheet.tsx"
   },
   "components/try/TrySupportSheet.done.in_kind": {
@@ -36370,10 +36504,10 @@
    "file": "src/lib/email-templates/copy.ts"
   },
   "email/templates.kinds.payment_succeeded.1": {
-   "en": "View the sponsorship",
-   "ar": "عرض الكفالة",
+   "en": "See your impact",
+   "ar": "شاهد أثرك",
    "kind": "text",
-   "hash": "917f032aa363",
+   "hash": "fb3772575ce9",
    "file": "src/lib/email-templates/copy.ts"
   },
   "email/templates.kinds.pledge_delivered.0": {
@@ -37504,6 +37638,14 @@
    "hash": "a36317517e08",
    "file": "src/lib/hall/copy.ts"
   },
+  "lib/hall/copy.network.picked": {
+   "en": "You chose {0}. Its card is at the top of the panel, and you enter it from there.",
+   "ar": "اخترت {0}. بطاقتها في أعلى اللوحة، ومنها تدخلها.",
+   "kind": "template",
+   "params": 1,
+   "hash": "d8b76950b947",
+   "file": "src/lib/hall/copy.ts"
+  },
   "lib/hall/copy.network.sites": {
    "en": "Headquarters in Riyadh, plus {0} WAMY office and field sites",
    "ar": "المقرّ في الرياض، ومعه {0} موقعاً بين مكاتب الندوة ونشاطها الميداني",
@@ -37524,6 +37666,21 @@
    "ar": "المس الكرة أو هذه الشاشة لتختار دولتك على خريطة العالم",
    "kind": "text",
    "hash": "1e66a937f37d",
+   "file": "src/lib/hall/copy.ts"
+  },
+  "lib/hall/copy.open.country": {
+   "en": "Return to {0}",
+   "ar": "عُد إلى {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "b1b18c48180a",
+   "file": "src/lib/hall/copy.ts"
+  },
+  "lib/hall/copy.open.screen": {
+   "en": "Open the screen",
+   "ar": "افتح الشاشة",
+   "kind": "text",
+   "hash": "a8f16c1b6b6d",
    "file": "src/lib/hall/copy.ts"
   },
   "lib/hall/copy.perf.high": {
@@ -44928,6 +45085,13 @@
    "hash": "15c3cf1e269e",
    "file": "src/routes/hall.lazy.tsx"
   },
+  "routes/hall.lazy.menu": {
+   "en": "Menu",
+   "ar": "القائمة",
+   "kind": "text",
+   "hash": "41131c6f1123",
+   "file": "src/routes/hall.lazy.tsx"
+  },
   "routes/hall.lazy.mine": {
    "en": "My impact",
    "ar": "إلى أثري",
@@ -48875,6 +49039,13 @@
    "ar": "بعملة بلدك",
    "kind": "text",
    "hash": "0b312294ea8c",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.mine": {
+   "en": "Your support is saved in your account. Follow its preparation and delivery in “My impact”.",
+   "ar": "حُفظ دعمك في حسابك، وتتابع تجهيزه وتسليمه من «أثري».",
+   "kind": "text",
+   "hash": "abd199f5dee5",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.monthlyClaimTitle": {
