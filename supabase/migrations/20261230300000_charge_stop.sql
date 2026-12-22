@@ -244,6 +244,30 @@ CREATE TRIGGER trg_refund_due_issue_follows AFTER UPDATE OF lifted_at ON public.
   EXECUTE FUNCTION public.refund_due_issue_follows();
 CREATE INDEX idx_money_issues_refund_due ON public.money_issues ((detail->>'source_id')) WHERE kind = 'refund_due' AND status = 'open';
 
+-- نازع صاحبها الدفعة لدى بنكه: عاد إليه المال من هناك، فلا يُطلب ردّه مرّةً ثانية. ويبقى الوعد والحجز،
+-- فإن كسبنا المنازعة عاد البند بما بقي.
+CREATE FUNCTION public.refund_due_follows_dispute() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NEW.status::text = 'disputed' THEN
+    UPDATE public.money_issues SET status = 'resolved', resolved_at = now(), resolved_by = NULL,
+           resolution_note = 'نازع صاحبها الدفعة لدى بنكه: لا تُرد مرّةً ثانية. يعود البند إن كسبنا المنازعة'
+     WHERE kind = 'refund_due' AND status = 'open' AND detail->>'source_id' = NEW.id::text;
+  ELSIF EXISTS (SELECT 1 FROM public.transfer_exclusions e WHERE e.reason = 'refund_due' AND e.lifted_at IS NULL
+                 AND NEW.id IN (e.payment_id, e.guest_support_id)) THEN
+    UPDATE public.money_issues SET status = 'open', resolved_at = NULL, resolution_note = NULL,
+           amount = COALESCE((to_jsonb(NEW)->>'paid_amount')::numeric, NEW.amount) - NEW.refunded_amount
+     WHERE kind = 'refund_due' AND detail->>'source_id' = NEW.id::text;
+  END IF;
+  RETURN NULL;
+END $$;
+CREATE TRIGGER trg_refund_due_dispute AFTER UPDATE OF status ON public.sponsorship_payments
+  FOR EACH ROW WHEN (NEW.status IS DISTINCT FROM OLD.status AND 'disputed' IN (OLD.status, NEW.status) AND NEW.status <> 'refunded')
+  EXECUTE FUNCTION public.refund_due_follows_dispute();
+CREATE TRIGGER trg_refund_due_dispute AFTER UPDATE OF status ON public.guest_supports
+  FOR EACH ROW WHEN (NEW.status IS DISTINCT FROM OLD.status AND 'disputed' IN (OLD.status, NEW.status) AND NEW.status <> 'refunded')
+  EXECUTE FUNCTION public.refund_due_follows_dispute();
+
 -- خصمٌ وقع بعد أن طلبنا الإيقاف: قُيّد، ويُردّ، ويُقال لصاحبه سطرٌ صادق بلا سبب، ويُطلب الإيقاف ثانيةً.
 CREATE FUNCTION public.charge_stop_mistake(_sponsorship UUID, _payment UUID) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -488,14 +512,27 @@ END $$;
 -- ═══════════════════════════════════════════════════════════════
 -- ٧) قرار المدير بعد شهر
 -- ═══════════════════════════════════════════════════════════════
--- ما يحتاجه القرار: منذ متى، وما الذي يُردّ. لا سبب الحجز ولا اسم الكافل.
+-- ما زال في الكفالة ما يُقرَّر فيه؟ فراغٌ إن كان، وإلا فلماذا لا. البند قد يسبق الدور إلى الشاشة بساعة.
+CREATE FUNCTION public.charge_hold_moot(_sponsorship UUID) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE WHEN h.at IS NULL THEN 'hold_lifted' WHEN h.at >= now() - interval '1 month' THEN 'held_less'
+              WHEN NOT EXISTS (SELECT 1 FROM public.sponsorship_unsent(_sponsorship)) THEN 'nothing_held' END
+    FROM (SELECT public.sponsorship_held_since(_sponsorship) AS at) h
+$$;
+
+-- ما يحتاجه القرار: منذ متى، وما الذي يُردّ. لا سبب الحجز ولا اسم الكافل. وصاحب الجهة لا يقرّر في مالها.
 CREATE FUNCTION public.admin_charge_hold_context(_issue UUID) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
-DECLARE _id UUID;
+DECLARE _id UUID; _org UUID; _moot TEXT;
 BEGIN
   PERFORM public.transfer_need_admin();
-  SELECT m.sponsorship_id INTO _id FROM public.money_issues m WHERE m.id = _issue AND m.kind = 'charge_held_month' AND m.status = 'open';
+  SELECT m.sponsorship_id, o.org_id INTO _id, _org FROM public.money_issues m
+    JOIN public.sponsorships s ON s.id = m.sponsorship_id JOIN public.orphans o ON o.id = s.orphan_id
+   WHERE m.id = _issue AND m.kind = 'charge_held_month' AND m.status = 'open';
   IF _id IS NULL THEN RETURN public.transfer_no('not_found'); END IF;
+  IF public.transfer_owns_org(_org) THEN RETURN public.transfer_no('person_is_org'); END IF;
+  _moot := public.charge_hold_moot(_id);
+  IF _moot IS NOT NULL THEN RETURN public.transfer_no(_moot); END IF;
   RETURN jsonb_build_object('ok', true, 'since', public.sponsorship_held_since(_id)::date,
     'payments', COALESCE((SELECT jsonb_agg(jsonb_build_object('month', to_char(u.month, 'YYYY-MM'), 'amount', u.amount,
         'currency', u.currency, 'in_open_batch', u.in_open_batch) ORDER BY u.month, u.source_id)
@@ -504,13 +541,14 @@ END $$;
 
 CREATE FUNCTION public.admin_charge_hold_decide(_issue UUID, _decision TEXT, _note TEXT) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE _id UUID; _s public.sponsorships; _org UUID; _u RECORD;
+DECLARE _id UUID; _s public.sponsorships; _org UUID; _u RECORD; _moot TEXT;
 BEGIN
   PERFORM public.transfer_need_admin();
   SELECT m.sponsorship_id, o.org_id INTO _id, _org FROM public.money_issues m
     JOIN public.sponsorships s ON s.id = m.sponsorship_id JOIN public.orphans o ON o.id = s.orphan_id
    WHERE m.id = _issue AND m.kind = 'charge_held_month' AND m.status = 'open';
   IF _id IS NULL THEN RETURN public.transfer_no('not_found'); END IF;
+  IF public.transfer_owns_org(_org) THEN RETURN public.transfer_no('person_is_org'); END IF;
   IF NOT public.transfer_reason_ok(_note) THEN RETURN public.transfer_no('note_required'); END IF;
   IF _decision IS NULL OR _decision NOT IN ('wait', 'refund') THEN RETURN public.transfer_no('bad_decision'); END IF;
 
@@ -519,6 +557,13 @@ BEGIN
   SELECT * INTO _s FROM public.sponsorships WHERE id = _id FOR UPDATE;
   PERFORM 1 FROM public.sponsorship_payments WHERE sponsorship_id = _id AND status = 'paid' ORDER BY id FOR UPDATE;
   PERFORM 1 FROM public.guest_supports WHERE sponsorship_id = _id ORDER BY id FOR UPDATE;
+  -- رُفع الحجز أو خرج المال قبل الدور التالي: لا قرار، ويُغلق البند هنا. وإلا أُنهيت كفالةٌ سليمة.
+  _moot := public.charge_hold_moot(_id);
+  IF _moot IS NOT NULL THEN
+    UPDATE public.money_issues SET status = 'resolved', resolved_at = now(), resolution_note = 'لم يعد فيها مالٌ محتجز منذ شهر'
+     WHERE id = _issue AND status = 'open';
+    RETURN public.transfer_no(_moot);
+  END IF;
   IF _decision = 'refund' AND EXISTS (SELECT 1 FROM public.sponsorship_unsent(_id) u WHERE u.in_open_batch) THEN
     RETURN public.transfer_no('in_open_batch');
   END IF;
@@ -535,7 +580,10 @@ BEGIN
   IF _s.status NOT IN ('cancelled', 'completed') THEN
     UPDATE public.sponsorships
        SET status = 'completed', ended_at = now(), end_reason = 'admin', paused_until = NULL, next_charge_at = NULL,
-           provider_cancel_state = 'pending', provider_cancel_mode = 'immediate', provider_cancel_attempts = 0, provider_cancel_error = NULL
+           -- ما لا اشتراكَ له لدى مزوّد (تحويلٌ بنكي) لا شيء يُلغى فيه.
+           provider_cancel_state = CASE WHEN provider_subscription_id IS NOT NULL THEN 'pending' ELSE provider_cancel_state END,
+           provider_cancel_mode = CASE WHEN provider_subscription_id IS NOT NULL THEN 'immediate' ELSE provider_cancel_mode END,
+           provider_cancel_attempts = 0, provider_cancel_error = NULL
      WHERE id = _id;
     PERFORM public.close_pending_payments(_id, 'sponsorship_cancelled');
   END IF;
@@ -569,13 +617,122 @@ BEGIN
     jsonb_build_object('kind', _i.kind, 'sponsorship', _i.sponsorship_id, 'note', _n));
 END $$;
 
+-- ── ما دُفع بتحويلٍ بنكي يُردّ باليد: مديرٌ يسجّل ما خرج من البنك، ومديرٌ آخر يؤكّده في الكشف. عندها وحده
+-- تُكتب الدفعة مردودة، فيصدر إشعارها ويُخبر صاحبها ويُغلق البند، كما يفعل حدث المزوّد.
+CREATE TABLE public.bank_refunds (
+  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  payment_id     UUID NOT NULL REFERENCES public.sponsorship_payments(id) ON DELETE RESTRICT,
+  amount         NUMERIC(12,2) NOT NULL CHECK (amount > 0),
+  currency       TEXT NOT NULL,
+  returned_on    DATE NOT NULL,
+  bank_reference TEXT NOT NULL CHECK (length(bank_reference) BETWEEN 3 AND 100),
+  note           TEXT NOT NULL,
+  status         TEXT NOT NULL DEFAULT 'recorded' CHECK (status IN ('recorded', 'confirmed', 'rejected')),
+  recorded_by    UUID NOT NULL,
+  recorded_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_by     UUID CHECK (decided_by <> recorded_by),
+  decided_at     TIMESTAMPTZ,
+  decision_note  TEXT,
+  CHECK ((status = 'recorded') = (decided_by IS NULL))
+);
+CREATE UNIQUE INDEX ux_bank_refunds_payment ON public.bank_refunds (payment_id) WHERE status <> 'rejected';
+CREATE UNIQUE INDEX ux_bank_refunds_reference ON public.bank_refunds (lower(bank_reference)) WHERE status <> 'rejected';
+ALTER TABLE public.bank_refunds ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.bank_refunds FROM PUBLIC, anon, authenticated;
+
+-- الدفعة التي ينتظر بندُها ردّاً باليد، أو رمزُ الرفض. تُقفل الكفالة ثم الدفعة.
+CREATE FUNCTION public.bank_refund_target(_issue UUID, OUT refusal jsonb, OUT payment public.sponsorship_payments)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _id UUID; _s UUID; _org UUID;
+BEGIN
+  PERFORM public.transfer_need_admin();
+  SELECT p.id, p.sponsorship_id, o.org_id INTO _id, _s, _org FROM public.money_issues m
+    JOIN public.sponsorship_payments p ON p.id::text = m.detail->>'source_id' AND m.detail->>'source' = 'payment'
+    JOIN public.sponsorships s ON s.id = p.sponsorship_id JOIN public.orphans o ON o.id = s.orphan_id
+   WHERE m.id = _issue AND m.kind = 'refund_due' AND m.status = 'open' AND m.provider = 'manual';
+  IF _id IS NULL THEN refusal := public.transfer_no('not_found'); RETURN; END IF;
+  IF public.transfer_owns_org(_org) THEN refusal := public.transfer_no('person_is_org'); RETURN; END IF;
+  PERFORM 1 FROM public.sponsorships WHERE id = _s FOR UPDATE;
+  SELECT * INTO payment FROM public.sponsorship_payments WHERE id = _id FOR UPDATE;
+END $$;
+
+CREATE FUNCTION public.admin_bank_refund_context(_issue UUID) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _t RECORD; _p public.sponsorship_payments;
+BEGIN
+  SELECT * INTO _t FROM public.bank_refund_target(_issue);
+  IF _t.refusal IS NOT NULL THEN RETURN _t.refusal; END IF;
+  _p := _t.payment;
+  RETURN jsonb_build_object('ok', true, 'amount', _p.amount - _p.refunded_amount, 'currency', _p.currency,
+    'paid_reference', _p.provider_ref, 'paid_on', public.cc_local_day(_p.paid_at),
+    'recorded', (SELECT jsonb_build_object('returned_on', b.returned_on, 'reference', b.bank_reference, 'note', b.note,
+                        'mine', b.recorded_by = auth.uid())
+                   FROM public.bank_refunds b WHERE b.payment_id = _p.id AND b.status = 'recorded'));
+END $$;
+
+CREATE FUNCTION public.admin_bank_refund_record(_issue UUID, _returned_on DATE, _reference TEXT, _note TEXT) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _t RECORD; _p public.sponsorship_payments; _ref TEXT := btrim(COALESCE(_reference, '')); _id UUID;
+BEGIN
+  SELECT * INTO _t FROM public.bank_refund_target(_issue);
+  IF _t.refusal IS NOT NULL THEN RETURN _t.refusal; END IF;
+  _p := _t.payment;
+  IF NOT public.transfer_reason_ok(_note) THEN RETURN public.transfer_no('note_required'); END IF;
+  IF length(_ref) NOT BETWEEN 3 AND 100 THEN RETURN public.transfer_no('bad_reference'); END IF;
+  IF _returned_on IS NULL OR _returned_on > public.transfer_today() OR _returned_on < public.cc_local_day(_p.paid_at) THEN
+    RETURN public.transfer_no('bad_date');
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.bank_refunds WHERE payment_id = _p.id AND status = 'recorded') THEN
+    RETURN public.transfer_no('already_recorded');
+  END IF;
+  -- مرجع التحويل الذي وصل ليس مرجع الذي خرج، ومرجعٌ واحد لا يردّ دفعتين.
+  IF lower(_ref) = lower(btrim(COALESCE(_p.provider_ref, '')))
+     OR EXISTS (SELECT 1 FROM public.bank_refunds WHERE lower(bank_reference) = lower(_ref) AND status <> 'rejected') THEN
+    RETURN public.transfer_no('reference_used');
+  END IF;
+  INSERT INTO public.bank_refunds (payment_id, amount, currency, returned_on, bank_reference, note, recorded_by)
+  VALUES (_p.id, _p.amount - _p.refunded_amount, _p.currency, _returned_on, _ref, btrim(_note), auth.uid()) RETURNING id INTO _id;
+  PERFORM public.write_audit('bank_refund.record', 'money_issue', _issue,
+    jsonb_build_object('bank_refund', _id, 'payment', _p.id, 'reference', _ref, 'note', btrim(_note)));
+  RETURN jsonb_build_object('ok', true);
+END $$;
+
+CREATE FUNCTION public.admin_bank_refund_decide(_issue UUID, _confirm BOOLEAN, _note TEXT) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _t RECORD; _p public.sponsorship_payments; _b public.bank_refunds; _cn TEXT;
+BEGIN
+  SELECT * INTO _t FROM public.bank_refund_target(_issue);
+  IF _t.refusal IS NOT NULL THEN RETURN _t.refusal; END IF;
+  _p := _t.payment;
+  SELECT * INTO _b FROM public.bank_refunds WHERE payment_id = _p.id AND status = 'recorded' FOR UPDATE;
+  IF NOT FOUND THEN RETURN public.transfer_no('not_recorded'); END IF;
+  IF _b.recorded_by = auth.uid() THEN RETURN public.transfer_no('same_person'); END IF;
+  IF NOT public.transfer_reason_ok(_note) THEN RETURN public.transfer_no('note_required'); END IF;
+  IF _confirm IS NULL THEN RETURN public.transfer_no('bad_decision'); END IF;
+  UPDATE public.bank_refunds SET status = CASE WHEN _confirm THEN 'confirmed' ELSE 'rejected' END,
+         decided_by = auth.uid(), decided_at = now(), decision_note = btrim(_note) WHERE id = _b.id;
+  IF _confirm THEN
+    _cn := public.sponsorship_credit_note_no();
+    INSERT INTO public.sponsorship_refund_events
+      (kind, payment_id, sponsorship_id, sponsor_id, provider, payment_ref, provider_event_id, amount, currency, credit_note_no, recorded_by, note)
+    VALUES ('refund', _p.id, _p.sponsorship_id, _p.sponsor_id, 'manual', _b.bank_reference, 'bank_refund:' || _b.id,
+            _b.amount, _b.currency, _cn, _b.recorded_by, _b.note);
+    UPDATE public.sponsorship_payments SET refunded_amount = amount, status = 'refunded' WHERE id = _p.id;
+  END IF;
+  PERFORM public.write_audit('bank_refund.' || CASE WHEN _confirm THEN 'confirm' ELSE 'reject' END, 'money_issue', _issue,
+    jsonb_build_object('bank_refund', _b.id, 'payment', _p.id, 'note', btrim(_note)));
+  RETURN jsonb_build_object('ok', true);
+END $$;
+
 -- عناوين البنود الجديدة في صندوق القرارات. تُضاف في مكانها، ويسقط الإصدار إن تغيّر النصّ الذي تُضاف إليه.
 DO $do$
 DECLARE _def TEXT := pg_get_functiondef('public.admin_decision_inbox()'::regprocedure);
         _else TEXT := $t$ELSE 'تعذّر إلغاء الاشتراك لدى المزوّد · أُلغِه من لوحته'$t$;
 BEGIN
   IF position(_else IN _def) = 0 THEN RAISE EXCEPTION 'admin_decision_inbox changed: add the charge stop labels by hand'; END IF;
-  EXECUTE replace(_def, _else, $t$WHEN 'refund_due' THEN 'مبلغ يجب رده عند مزوّد الدفع · '
+  EXECUTE replace(_def, _else, $t$WHEN 'refund_due' THEN CASE WHEN m.provider <> 'manual' THEN 'مبلغ يجب رده عند مزوّد الدفع · '
+                   WHEN EXISTS (SELECT 1 FROM public.bank_refunds b WHERE b.payment_id::text = m.detail->>'source_id' AND b.status = 'recorded')
+                   THEN 'رد بتحويل بنكي ينتظر تأكيد مديرٍ آخر · ' ELSE 'مبلغ يجب رده بتحويل بنكي · ' END
                    || COALESCE(m.amount::text || ' ' || m.currency, '') || COALESCE(' · شهر ' || (m.detail->>'month'), '')
                    || COALESCE(' · ' || m.provider_payment_id, '')
                  WHEN 'charge_held_month' THEN 'كفالة محتجزة منذ أكثر من شهر · انتظروا، أو ردّوا ما لم يُرسل وأنهوها'
@@ -638,6 +795,12 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
                     WHERE s.orphan_id = _orphan AND s.sponsor_id = auth.uid() AND public.sponsorship_runs(s.id))), '[]'::jsonb));
 $$;
 
+-- وتصله أخبار طفله كما كانت: التقرير المنشور لمن أوقفنا خصمه كغيره.
+CREATE OR REPLACE FUNCTION public.cc_journey_sponsorship_live(_s UUID) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.sponsorships s WHERE s.id = _s AND s.ended_at IS NULL) AND public.sponsorship_runs(_s)
+$$;
+
 -- ═══════════════════════════════════════════════════════════════
 -- ٩) الصلاحيات
 -- ═══════════════════════════════════════════════════════════════
@@ -649,7 +812,11 @@ REVOKE ALL ON FUNCTION public.transfer_charge_stop_days(), public.sponsorship_he
   public.charge_pauses_due(INTEGER, UUID[]), public.mark_charge_pause_result(UUID, TEXT, TEXT, TEXT),
   public.charge_resume_begin(UUID, UUID), public.admin_charge_hold_context(UUID),
   public.admin_charge_hold_decide(UUID, TEXT, TEXT), public.transfer_charge_stop_log(), public.charge_stop_follows_end(),
-  public.refund_due_issue_follows(), public.refund_due_amount_follows() FROM PUBLIC, anon, authenticated;
+  public.refund_due_issue_follows(), public.refund_due_amount_follows(), public.refund_due_follows_dispute(),
+  public.charge_hold_moot(UUID), public.bank_refund_target(UUID), public.admin_bank_refund_context(UUID),
+  public.admin_bank_refund_record(UUID, DATE, TEXT, TEXT), public.admin_bank_refund_decide(UUID, BOOLEAN, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.transfer_charge_stop_tick(INTEGER), public.charge_held_month_tick(), public.charge_pauses_due(INTEGER, UUID[]),
   public.mark_charge_pause_result(UUID, TEXT, TEXT, TEXT), public.charge_resume_begin(UUID, UUID) TO service_role;
-GRANT EXECUTE ON FUNCTION public.admin_charge_hold_context(UUID), public.admin_charge_hold_decide(UUID, TEXT, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_charge_hold_context(UUID), public.admin_charge_hold_decide(UUID, TEXT, TEXT),
+  public.admin_bank_refund_context(UUID), public.admin_bank_refund_record(UUID, DATE, TEXT, TEXT),
+  public.admin_bank_refund_decide(UUID, BOOLEAN, TEXT) TO authenticated;

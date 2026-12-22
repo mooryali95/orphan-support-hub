@@ -394,6 +394,7 @@ BEGIN
   _batch := (_j->>'batch')::uuid;
   PERFORM pg_temp.must(_batch IS NOT NULL, 'العتاد: لم يُجهَّز تحويل: ' || _j::text);
   PERFORM pg_temp.freeze(1);
+  UPDATE public.orphan_freezes SET frozen_at = now() - interval '32 days' WHERE orphan_id = pg_temp.child(1);
   _call := format('admin_charge_hold_decide(%L, %L, %L)', _again, 'refund', 'طال الانتظار فنردّ');
   PERFORM pg_temp.must(pg_temp.as_user('plain', format('admin_charge_hold_context(%L)', _again))->'payments'->0->>'in_open_batch' = 'true', 'لا يعرف أنّ المبلغ في تحويلٍ مفتوح');
   PERFORM pg_temp.want('في تحويلٍ مفتوح', 'plain', _call, 'in_open_batch');
@@ -602,6 +603,197 @@ BEGIN
   _t := clock_timestamp(); _r := public.charge_held_month_tick();
   PERFORM pg_temp.must((_r->>'raised')::int = 300 AND clock_timestamp() - _t < interval '2 seconds', 'دور الشهر: ' || _r::text || ' في ' || (clock_timestamp() - _t));
   RAISE NOTICE 'PASS — CS-22: الدور دون ثانيتين بعشرة آلاف كفالة';
+END $$;
+ROLLBACK TO t;
+-- كفالةٌ محتجزة منذ `_held` ولها بندٌ مفتوح. `_bank` بتحويلٍ بنكي أكّدته الإدارة: لا اشتراك لدى مزوّد.
+CREATE FUNCTION pg_temp.month_held(_n INTEGER, _bank BOOLEAN DEFAULT false, _held INTERVAL DEFAULT '35 days') RETURNS uuid LANGUAGE plpgsql AS $$
+DECLARE _s UUID;
+BEGIN
+  IF _bank THEN
+    SET LOCAL session_replication_role = replica;
+    INSERT INTO public.sponsorships (sponsor_id, orphan_id, amount, currency, status, provider, started_at)
+    VALUES (pg_temp.who('sponsor'), pg_temp.child(_n), 50, 'USD', 'active', 'manual', now() - interval '40 days') RETURNING id INTO _s;
+    INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, provider_ref, paid_at, period_start, invoice_no)
+    VALUES (_s, pg_temp.who('sponsor'), 50, 'USD', 'paid', 'manual', 'BANK-IN-' || _n, now() - interval '40 days',
+            date_trunc('month', now() - interval '40 days')::date, 'BANK-' || _n);
+    SET LOCAL session_replication_role = origin;
+  ELSE
+    _s := pg_temp.sp(_n, interval '40 days');
+  END IF;
+  PERFORM pg_temp.freeze(_n);
+  UPDATE public.orphan_freezes SET frozen_at = now() - _held WHERE orphan_id = pg_temp.child(_n);
+  PERFORM pg_temp.hour('ok');
+  PERFORM pg_temp.must(pg_temp.issues(_s, 'charge_held_month') = 1, 'العتاد: لا بند');
+  RETURN _s;
+END $$;
+CREATE FUNCTION pg_temp.issue(_s UUID, _kind TEXT) RETURNS uuid LANGUAGE sql AS $$
+  SELECT id FROM public.money_issues WHERE sponsorship_id = _s AND kind = _kind ORDER BY (status = 'open') DESC, created_at DESC LIMIT 1 $$;
+CREATE FUNCTION pg_temp.paid_of(_s UUID) RETURNS uuid LANGUAGE sql AS $$ SELECT id FROM public.sponsorship_payments WHERE sponsorship_id = _s $$;
+SAVEPOINT t;
+
+-- CS-23 رُفع الحجز، أو خرج المال، أو بدأ حجزٌ جديد، والبند ما زال مفتوحاً حتى الدور التالي: لا قرار، ولا تنتهي
+-- كفالةٌ سليمة ولا يُوعد صاحبها بردٍّ، ويُغلق البند.
+DO $$
+DECLARE _r RECORD; _s UUID; _i UUID;
+BEGIN
+  FOR _r IN SELECT * FROM (VALUES
+      (1, 'hold_lifted', $q$SELECT pg_temp.thaw(1)$q$),
+      (2, 'nothing_held', $q$SELECT pg_temp.tf_sent(pg_temp.paid_of(%L))$q$),
+      (3, 'held_less', $q$SELECT pg_temp.thaw(3), pg_temp.freeze(3)$q$)) v(n, code, run) LOOP
+    _s := pg_temp.month_held(_r.n); _i := pg_temp.issue(_s, 'charge_held_month');
+    EXECUTE CASE WHEN _r.n = 2 THEN format(_r.run, _s) ELSE _r.run END;
+    PERFORM pg_temp.want('سياق ' || _r.code, 'plain', format('admin_charge_hold_context(%L)', _i), _r.code);
+    PERFORM pg_temp.want('ردٌّ والحال ' || _r.code, 'plain', format('admin_charge_hold_decide(%L, %L, %L)', _i, 'refund', 'طال الانتظار فنردّ'), _r.code);
+    PERFORM pg_temp.must((SELECT end_reason IS NULL AND ended_at IS NULL AND provider_cancel_state IS NULL FROM public.sponsorships WHERE id = _s),
+      'أُنهيت كفالةٌ والحال ' || _r.code);
+    PERFORM pg_temp.must(pg_temp.issues(_s, 'refund_due') = 0 AND pg_temp.issues(_s, 'charge_held_month') = 0
+      AND NOT EXISTS (SELECT 1 FROM public.transfer_exclusions WHERE payment_id = pg_temp.paid_of(_s)), 'وعدٌ بردٍّ أو بندٌ باقٍ والحال ' || _r.code);
+    PERFORM pg_temp.must(pg_temp.told(_s) NOT LIKE '%sponsorship_hold_refund%', 'قيل له إنّها انتهت');
+  END LOOP;
+  RAISE NOTICE 'PASS — CS-23: قرارٌ على حجزٍ لم يعد قائماً يُرفض ولا يُنهي شيئاً';
+END $$;
+ROLLBACK TO t;
+
+-- CS-24 كفالةٌ بتحويلٍ بنكي: لا إلغاء يُطلب من مزوّد، والردّ باليد يسجّله مديرٌ ويؤكّده آخر، ثم يقع ما يقع بعد
+-- حدث المزوّد: دفعةٌ مردودة، وإشعار دائنٍ واحد، وخبرٌ لصاحبها، والبند والوعد يُغلقان.
+DO $$
+DECLARE _s UUID := pg_temp.month_held(1, true); _i UUID := pg_temp.issue(_s, 'charge_held_month'); _p UUID := pg_temp.paid_of(_s);
+        _j JSONB; _rec TEXT; _dec TEXT; _day DATE := public.transfer_today() - 1; _card UUID;
+BEGIN
+  PERFORM pg_temp.want('نردّ وننهي', 'plain', format('admin_charge_hold_decide(%L, %L, %L)', _i, 'refund', 'طال الانتظار فنردّ'), 'ok');
+  PERFORM pg_temp.must((SELECT status = 'completed' AND provider_cancel_state IS NULL AND provider_cancel_mode IS NULL FROM public.sponsorships WHERE id = _s),
+    'طُلب إلغاء اشتراكٍ لا وجود له');
+  _i := pg_temp.issue(_s, 'refund_due');
+  PERFORM pg_temp.must((SELECT provider = 'manual' AND amount = 50 FROM public.money_issues WHERE id = _i), 'لا بندَ ردٍّ بنكيّ');
+  PERFORM pg_temp.must(pg_temp.as_user('plain', 'admin_decision_inbox()')::text LIKE '%مبلغ يجب رده بتحويل بنكي%', 'البند لا يقول إنّه تحويلٌ بنكي');
+  _rec := 'admin_bank_refund_record(%L, %L, %L, %L)'; _dec := 'admin_bank_refund_decide(%L, %L, %L)';
+  PERFORM pg_temp.want('زائر', 'anon', format('admin_bank_refund_context(%L)', _i), 'no_grant');
+  PERFORM pg_temp.want('مشرف', 'supervisor', format(_rec, _i, _day, 'OUT-1', 'رُدّ من حساب الندوة'), 'not_authorised');
+  PERFORM pg_temp.want('جلسةٌ ضعيفة', 'plain', format(_dec, _i, true, 'رأيته في الكشف'), 'mfa_required', 'aal1');
+  PERFORM pg_temp.want('بندٌ آخر', 'plain', format(_rec, gen_random_uuid(), _day, 'OUT-1', 'رُدّ من حساب الندوة'), 'not_found');
+  PERFORM pg_temp.want('بلا سبب', 'plain', format(_rec, _i, _day, 'OUT-1', ''), 'note_required');
+  PERFORM pg_temp.want('بلا مرجع', 'plain', format(_rec, _i, _day, ' ', 'رُدّ من حساب الندوة'), 'bad_reference');
+  PERFORM pg_temp.want('غداً', 'plain', format(_rec, _i, public.transfer_today() + 1, 'OUT-1', 'رُدّ من حساب الندوة'), 'bad_date');
+  PERFORM pg_temp.want('قبل أن يُدفع', 'plain', format(_rec, _i, _day - 90, 'OUT-1', 'رُدّ من حساب الندوة'), 'bad_date');
+  PERFORM pg_temp.want('مرجع ما وصل', 'plain', format(_rec, _i, _day, 'bank-in-1', 'رُدّ من حساب الندوة'), 'reference_used');
+  PERFORM pg_temp.want('تأكيدُ ما لم يُسجَّل', 'finance', format(_dec, _i, true, 'رأيته في الكشف'), 'not_recorded');
+  PERFORM pg_temp.want('يُسجَّل', 'plain', format(_rec, _i, _day, 'OUT-1', 'رُدّ من حساب الندوة'), 'ok');
+  PERFORM pg_temp.want('يُسجَّل ثانيةً', 'finance', format(_rec, _i, _day, 'OUT-2', 'رُدّ من حساب الندوة'), 'already_recorded');
+  PERFORM pg_temp.must((SELECT status = 'paid' FROM public.sponsorship_payments WHERE id = _p) AND pg_temp.told(_p) = '', 'التسجيل وحده غيّر الدفعة');
+  PERFORM pg_temp.must(pg_temp.as_user('plain', 'admin_decision_inbox()')::text LIKE '%ينتظر تأكيد مديرٍ آخر%', 'الصندوق لا يقول إنّه ينتظر مديراً آخر');
+  _j := pg_temp.as_user('plain', format('admin_bank_refund_context(%L)', _i));
+  PERFORM pg_temp.must((_j->>'amount')::numeric = 50 AND _j->'recorded'->>'reference' = 'OUT-1' AND (_j->'recorded'->>'mine')::boolean, 'السياق: ' || _j::text);
+  PERFORM pg_temp.want('من سجّله يؤكّده', 'plain', format(_dec, _i, true, 'رأيته في الكشف'), 'same_person');
+  PERFORM pg_temp.want('ليس في الكشف', 'finance', format(_dec, _i, false, 'ليس في كشف الحساب'), 'ok');
+  PERFORM pg_temp.must(pg_temp.issues(_s, 'refund_due') = 1 AND (SELECT status = 'paid' FROM public.sponsorship_payments WHERE id = _p), 'الرفض أغلق البند');
+  PERFORM pg_temp.want('يُسجَّل بمرجعه بعد الرفض', 'plain', format(_rec, _i, _day, 'OUT-1', 'رُدّ من حساب الندوة'), 'ok');
+  PERFORM pg_temp.want('مديرٌ آخر يؤكّد', 'finance', format(_dec, _i, true, 'رأيته في الكشف'), 'ok');
+  PERFORM pg_temp.must((SELECT status = 'refunded' AND refunded_amount = 50 FROM public.sponsorship_payments WHERE id = _p)
+    AND (SELECT count(*) = 1 AND min(credit_note_no) LIKE 'CN-%' AND min(payment_ref) = 'OUT-1' FROM public.sponsorship_refund_events WHERE payment_id = _p),
+    'الدفعة ليست مردودةً بإشعار دائنٍ واحد');
+  PERFORM pg_temp.must(pg_temp.issues(_s, 'refund_due') = 0 AND NOT EXISTS (SELECT 1 FROM public.transfer_exclusions WHERE payment_id = _p AND lifted_at IS NULL), 'البند أو الوعد باقٍ');
+  PERFORM pg_temp.must(pg_temp.told(_p) = 'sponsorship_payment' AND (SELECT count(*) = 4 FROM public.audit_log WHERE action LIKE 'bank_refund.%'), 'الخبر أو الأثر ناقص');
+  PERFORM pg_temp.want('بعد إغلاقه', 'finance', format(_dec, _i, true, 'رأيته في الكشف'), 'not_found');
+  -- مرجعٌ واحد لا يردّ دفعتين، وما دُفع ببطاقة لا يُردّ من هذا الباب.
+  _s := pg_temp.month_held(2, true);
+  PERFORM pg_temp.want('نردّ الثانية', 'plain', format('admin_charge_hold_decide(%L, %L, %L)', pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+  PERFORM pg_temp.want('المرجع نفسه', 'plain', format(_rec, pg_temp.issue(_s, 'refund_due'), _day, ' out-1 ', 'رُدّ من حساب الندوة'), 'reference_used');
+  _card := pg_temp.month_held(3);
+  PERFORM pg_temp.want('نردّ البطاقة', 'plain', format('admin_charge_hold_decide(%L, %L, %L)', pg_temp.issue(_card, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+  PERFORM pg_temp.want('بطاقةٌ من باب البنك', 'plain', format(_rec, pg_temp.issue(_card, 'refund_due'), _day, 'OUT-3', 'رُدّ من حساب الندوة'), 'not_found');
+  PERFORM pg_temp.must((SELECT provider_cancel_state = 'pending' FROM public.sponsorships WHERE id = _card), 'اشتراك البطاقة لا يُلغى');
+  RAISE NOTICE 'PASS — CS-24: التحويل البنكي يُردّ باليد بمديرين، ويُقيَّد كأيّ ردّ';
+END $$;
+ROLLBACK TO t;
+
+-- CS-25 مديرٌ يملك الجهة لا يقرّر في مالها: لا القرار بعد شهر، ولا الردّ البنكي تسجيلاً وتأكيداً.
+DO $$
+DECLARE _s UUID := pg_temp.month_held(1, true); _i UUID := pg_temp.issue(_s, 'charge_held_month');
+BEGIN
+  INSERT INTO public.user_roles (user_id, role) VALUES (pg_temp.who('owner'), 'admin') ON CONFLICT DO NOTHING;
+  PERFORM pg_temp.want('سياق', 'owner', format('admin_charge_hold_context(%L)', _i), 'person_is_org');
+  PERFORM pg_temp.want('ننتظر', 'owner', format('admin_charge_hold_decide(%L, %L, %L)', _i, 'wait', 'ننتظر جواب الجهة'), 'person_is_org');
+  PERFORM pg_temp.want('نردّ', 'owner', format('admin_charge_hold_decide(%L, %L, %L)', _i, 'refund', 'طال الانتظار فنردّ'), 'person_is_org');
+  PERFORM pg_temp.want('غيره', 'plain', format('admin_charge_hold_decide(%L, %L, %L)', _i, 'refund', 'طال الانتظار فنردّ'), 'ok');
+  _i := pg_temp.issue(_s, 'refund_due');
+  PERFORM pg_temp.want('يسجّل', 'owner', format('admin_bank_refund_record(%L, %L, %L, %L)', _i, public.transfer_today(), 'OUT-9', 'رُدّ من حساب الندوة'), 'person_is_org');
+  PERFORM pg_temp.want('يسجّل غيره', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L)', _i, public.transfer_today(), 'OUT-9', 'رُدّ من حساب الندوة'), 'ok');
+  PERFORM pg_temp.want('يؤكّد', 'owner', format('admin_bank_refund_decide(%L, %L, %L)', _i, true, 'رأيته في الكشف'), 'person_is_org');
+  RAISE NOTICE 'PASS — CS-25: صاحب الجهة لا يقرّر في مالها';
+END $$;
+ROLLBACK TO t;
+
+-- CS-26 وعدٌ بردٍّ نازعه صاحبه لدى بنكه: لا يُطلب من الإدارة ردّه ثانيةً، ولا يُرسل، ويعود البند بما بقي إن كسبناها.
+DO $$
+DECLARE _s UUID := pg_temp.month_held(1); _p UUID := pg_temp.paid_of(_s); _g UUID; _r RECORD;
+BEGIN
+  SET LOCAL session_replication_role = replica;
+  _g := pg_temp.tf_claimed_guest(pg_temp.child(1), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+  UPDATE public.guest_supports SET sponsorship_id = _s WHERE id = _g;
+  SET LOCAL session_replication_role = origin;
+  PERFORM pg_temp.want('نردّ وننهي', 'plain', format('admin_charge_hold_decide(%L, %L, %L)', pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+  PERFORM pg_temp.must(pg_temp.issues(_s, 'refund_due') = 2, 'العتاد: ليس بندين');
+  PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-1', NULL, 'refunded', 20, 'evt-part', 'ref-part', 'USD');
+  PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-1', NULL, 'disputed', NULL, 'evt-d', NULL, 'USD');
+  PERFORM public.mark_guest_payment(_g, 'disputed', NULL, (SELECT provider_payment_id FROM public.guest_supports WHERE id = _g), 'evt-g', NULL, 'USD');
+  PERFORM pg_temp.must(pg_temp.issues(_s, 'refund_due') = 0, 'يُطلب ردُّ ما استعاده صاحبه من بنكه');
+  PERFORM pg_temp.must((SELECT count(*) = 2 FROM public.transfer_exclusions WHERE reason = 'refund_due' AND lifted_at IS NULL
+    AND (payment_id = _p OR guest_support_id = _g)), 'زال الحجز مع النزاع');
+  PERFORM pg_temp.want('كسبناها', 'finance', format('admin_sponsorship_dispute_won(%L, %L)', _p, 'حُسمت المنازعة لنا'), 'ok');
+  PERFORM pg_temp.want('وكسبنا الضيف', 'finance', format('admin_guest_review_resolve(%L, %L, %L)', _g, 'dispute_won', 'حُسمت المنازعة لنا'), 'ok');
+  PERFORM pg_temp.must((SELECT array_agg(amount ORDER BY amount) = ARRAY[30.00, 50.00] FROM public.money_issues WHERE sponsorship_id = _s AND kind = 'refund_due' AND status = 'open'),
+    'لم يعد البند بما بقي: ' || (SELECT COALESCE(string_agg(kind || ' ' || status || ' ' || amount, ', '), 'لا شيء') FROM public.money_issues WHERE sponsorship_id = _s));
+  RAISE NOTICE 'PASS — CS-26: النزاع يُغلق بند الردّ ويحفظ الوعد';
+END $$;
+ROLLBACK TO t;
+
+-- CS-27 ردُّ شهر الضيف الذي وعدنا به لا يعود إلى صفّ المراجعة: قراره سابق. وما لم نَعِد به يعود.
+DO $$
+DECLARE _r RECORD; _g UUID; _s UUID;
+BEGIN
+  FOR _r IN SELECT * FROM (VALUES (1, true, false), (2, false, false), (3, true, true)) v(n, promised, queued) LOOP
+    _g := pg_temp.tf_claimed_guest(pg_temp.child(_r.n), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+    SELECT sponsorship_id INTO _s FROM public.guest_supports WHERE id = _g;
+    SET LOCAL session_replication_role = replica;
+    UPDATE public.guest_supports SET reviewed_at = CASE WHEN NOT _r.queued THEN now() END, review_reason = CASE WHEN _r.queued THEN 'amount_mismatch' END WHERE id = _g;
+    SET LOCAL session_replication_role = origin;
+    IF _r.promised THEN
+      INSERT INTO public.transfer_exclusions (guest_support_id, reason, note, created_by) VALUES (_g, 'refund_due', 'يُردّ هذا المبلغ إلى صاحبه', pg_temp.who('plain'));
+    END IF;
+    PERFORM public.mark_guest_payment(_g, 'refunded', 50, (SELECT provider_payment_id FROM public.guest_supports WHERE id = _g), 'evt-' || _r.n, NULL, 'USD');
+    PERFORM pg_temp.must((SELECT status = 'refunded' FROM public.guest_supports WHERE id = _g), 'العتاد: لم يُردّ');
+    PERFORM pg_temp.must((pg_temp.as_user('plain', 'admin_guest_review_queue()')::text LIKE '%' || _g || '%') = (NOT _r.promised OR _r.queued),
+      CASE WHEN _r.queued THEN 'ضاع ما كان ينتظر المراجعة' WHEN _r.promised THEN 'ردٌّ وعدنا به عاد إلى المراجعة' ELSE 'ردٌّ لم نَعِد به لا يُراجع' END);
+  END LOOP;
+  PERFORM pg_temp.must((SELECT count(*) = 3 FROM public.guest_refund_events), 'ضاع سجلّ الردّ');
+  RAISE NOTICE 'PASS — CS-27: ردٌّ قرّرناه لا يُسأل عنه مرّتين';
+END $$;
+ROLLBACK TO t;
+
+-- CS-28 تعديل سبب التجميد لا يعيد عدّ الشهر.
+DO $$
+DECLARE _s UUID := pg_temp.sp(1, interval '40 days'); _j JSONB; _since TIMESTAMPTZ := now() - interval '29 days';
+BEGIN
+  PERFORM pg_temp.want('يُجمَّد', 'officer', format('admin_orphan_freeze(%L, %L, %L)', pg_temp.child(1), 'مراجعةٌ للأوراق', 'documents'), 'ok');
+  UPDATE public.orphan_freezes SET frozen_at = _since;
+  PERFORM pg_temp.want('يُعدَّل سببه', 'officer', format('admin_orphan_freeze(%L, %L, %L)', pg_temp.child(1), 'مراجعةٌ أوسع للأوراق', 'documents'), 'ok');
+  PERFORM pg_temp.must((SELECT reason = 'مراجعةٌ أوسع للأوراق' AND frozen_at = _since FROM public.orphan_freezes WHERE orphan_id = pg_temp.child(1))
+    AND public.sponsorship_held_since(_s) = _since, 'عاد العدّ من اليوم');
+  RAISE NOTICE 'PASS — CS-28: بدء التجميد لا يتغيّر بتعديل سببه';
+END $$;
+ROLLBACK TO t;
+
+-- CS-29 من أوقفنا خصمه تصله أخبار طفله في الرحلات كما كانت. ومن أوقفها هو أو انتهت كفالته لا.
+DO $$
+DECLARE _s UUID := pg_temp.stopped(1); _own UUID := pg_temp.sp(2, interval '20 days');
+BEGIN
+  PERFORM pg_temp.must(pg_temp.status(_s) = 'paused' AND public.cc_journey_sponsorship_live(_s), 'أوقفنا خصمه فانقطعت عنه أخبار طفله');
+  PERFORM pg_temp.must(public.cc_journey_sponsorship_live(_own), 'العتاد: الجارية لا تُعدّ');
+  UPDATE public.sponsorships SET status = 'paused' WHERE id = _own;
+  PERFORM pg_temp.must(NOT public.cc_journey_sponsorship_live(_own), 'من أوقفها بنفسه يُكتب إليه');
+  UPDATE public.sponsorships SET status = 'cancelled', ended_at = now() WHERE id = _s;
+  PERFORM pg_temp.must(NOT public.cc_journey_sponsorship_live(_s), 'يُكتب إلى من انتهت كفالته');
+  RAISE NOTICE 'PASS — CS-29: إيقافنا نحن لا يقطع أخبار الطفل';
 END $$;
 ROLLBACK TO t;
 ROLLBACK;

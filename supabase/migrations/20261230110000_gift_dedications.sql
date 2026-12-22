@@ -316,8 +316,13 @@ BEGIN
   GET DIAGNOSTICS _gifts = ROW_COUNT;
 
   -- بريد الدافع يزول، والمبلغ والعملة والتاريخ ورقم الإيصال تبقى للسجل المالي.
-  UPDATE public.guest_supports g SET payer_email = NULL, payer_phone_e164 = NULL, updated_at = now()
-   WHERE (g.payer_email IS NOT NULL OR g.payer_phone_e164 IS NOT NULL)
+  -- ومعه رقم عميله لدى المزوّد؛ ولا يعيدهما خبرٌ لاحق (`billing_state_apply`).
+  UPDATE public.sponsorship_billing b SET customer_id = NULL, customer_email_hash = NULL, updated_at = now()
+   WHERE (b.customer_id IS NOT NULL OR b.customer_email_hash IS NOT NULL)
+     AND (b.customer_email_hash = ANY (_hashes)
+          OR EXISTS (SELECT 1 FROM public.sponsorships s WHERE s.id = b.sponsorship_id AND s.sponsor_id = _c.user_id));
+  UPDATE public.guest_supports g SET payer_email = NULL, payer_phone_e164 = NULL, provider_customer_id = NULL, updated_at = now()
+   WHERE (g.payer_email IS NOT NULL OR g.payer_phone_e164 IS NOT NULL OR g.provider_customer_id IS NOT NULL)
      AND (public.cc_email_hash(g.payer_email) = ANY (_hashes)
           OR EXISTS (SELECT 1 FROM public.cc_identity_links l
                       WHERE l.type = 'guest_support' AND l.value = g.id::text AND l.contact_id = _id));

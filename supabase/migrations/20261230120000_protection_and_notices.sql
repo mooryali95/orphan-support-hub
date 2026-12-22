@@ -519,6 +519,16 @@ BEGIN
   RETURN NULL;
 END; $fn$;
 
+-- ملفٌّ موثّق لا يقبل كفالةً جديدة لا يكون كذلك إلا لحجز ماله: يقرؤه غير الإدارة كما يقرأ الملف
+-- المجمّد، فلا يُعرف أيّهما.
+CREATE FUNCTION public.golden_trust_shown(_orphan uuid, _admin boolean)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT CASE WHEN _admin OR t->>'state' NOT IN ('verified', 'legacy', 'stale') OR public.golden_accepts_new_support(_orphan)
+              THEN t ELSE t || '{"state": "flagged"}'::jsonb END
+    FROM (SELECT public.golden_trust(_orphan) AS t) x
+$fn$;
+REVOKE ALL ON FUNCTION public.golden_trust_shown(uuid, boolean) FROM PUBLIC, anon, authenticated;
+
 -- فريق الدولة يقرأ الجارية والموقوفة رقماً واحداً؛ والإدارة تقرأ كلّ حالةٍ باسمها.
 CREATE OR REPLACE FUNCTION public.admin_child_overview(_orphan uuid)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
@@ -535,7 +545,7 @@ BEGIN
     'need', _o.monthly_need, 'funded', _o.funded_monthly,
     'org', (SELECT c.name FROM public.care_organizations c WHERE c.id = _o.org_id),
     'verification', public.public_verification(_o.id),
-    'trust', public.golden_trust(_o.id)->>'state',
+    'trust', public.golden_trust_shown(_o.id, _admin)->>'state',
     'accepts', public.golden_accepts_new_support(_o.id),
     'documents', public.orphan_verification(_o.id),
     'needs', COALESCE((SELECT jsonb_agg(jsonb_build_object(
@@ -555,6 +565,18 @@ BEGIN
              ORDER BY created_at DESC LIMIT 30) u), '[]'::jsonb));
 END $fn$;
 
+-- خصمٌ وقع بالخطأ (20261230300000) إشعارُه إشعار مالٍ كإشعار كلّ شهر: غرضُه غرضُه، ومن ليس مديراً يقرأ
+-- سطره في «سجلّ الجهة» كسطر شهرٍ عاديّ، ولو كان صاحبه كتم بريد الدفعات. ويصله هو بنصّه.
+CREATE FUNCTION public.cc_message_line(n public.notifications)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT CASE WHEN n.entity IS DISTINCT FROM 'sponsorship_charge_mistake' OR public.is_admin()
+    THEN jsonb_build_object('kind', n.kind, 'state', n.email_state, 'reason', n.email_skip_reason)
+    WHEN EXISTS (SELECT 1 FROM public.notification_prefs p WHERE p.user_id = n.user_id AND 'payment_succeeded' = ANY (p.muted_kinds))
+    THEN '{"kind": "payment_succeeded", "state": "skipped", "reason": "kind_muted"}'::jsonb
+    ELSE jsonb_build_object('kind', 'payment_succeeded', 'state', n.email_state, 'reason', n.email_skip_reason) END
+$fn$;
+REVOKE ALL ON FUNCTION public.cc_message_line(public.notifications) FROM PUBLIC, anon, authenticated;
+
 -- وفي مركز التواصل كذلك: عدد الشرائح (`cc_segment_facts` أعلاه)، ومرحلة الجهة، ومستوى من يستلم. والجهة
 -- تقرأ «ليسوا في هذا التحويل» من `org_transfer_batches` بالقاعدة نفسها (20261230203000).
 DO $patch$
@@ -564,7 +586,18 @@ BEGIN
     ('public.cc_refresh(uuid)', $a$WHERE s.sponsor_id = _c.user_id AND s.status = 'active')$a$,
                                 $b$WHERE s.sponsor_id = _c.user_id AND s.status IN ('active', 'paused'))$b$),
     ('public.cc_recipient_level(uuid)', $a$WHERE s.sponsor_id = _c.user_id AND s.status = 'active')$a$,
-                                        $b$WHERE s.sponsor_id = _c.user_id AND s.status IN ('active', 'paused'))$b$)
+                                        $b$WHERE s.sponsor_id = _c.user_id AND s.status IN ('active', 'paused'))$b$),
+    -- أخوات `admin_child_overview`: القائمة ومرشّحها وعدّها، وملفّ الطفل، وعدد كلّ حالٍ في الدولة.
+    ('public.admin_children_search(text, text, text, text, integer, integer)',
+      $a$public.golden_trust(o.id)$a$, $b$public.golden_trust_shown(o.id, (SELECT public.is_admin()))$b$),
+    ('public.country_child_file(uuid)', $a$public.golden_trust(_o.id)$a$, $b$public.golden_trust_shown(_o.id, public.is_admin())$b$),
+    ('public.admin_data_health()', $a$public.golden_trust(o.id)$a$, $b$public.golden_trust_shown(o.id, (SELECT public.is_admin()))$b$),
+    ('public.cc_default_purpose(notification_kind, text, text, uuid)', $a$WHEN _guest_mail = 'refund' THEN$a$,
+      $b$WHEN _guest_mail = 'refund' OR _entity = 'sponsorship_charge_mistake' THEN$b$),
+    ('public.cc_contact_timeline(uuid, integer)', $a$n.channel, 'kind', n.kind,
+                 'state', n.email_state, 'reason', n.email_skip_reason,$a$, $b$n.channel,$b$),
+    ('public.cc_contact_timeline(uuid, integer)', $a$n.entity = 'cc_reply' THEN n.title END) AS item$a$,
+      $b$n.entity = 'cc_reply' THEN n.title END) || public.cc_message_line(n) AS item$b$)
   ) v(fn, old, new)
   LOOP
     _def := pg_get_functiondef(_r.fn::regprocedure);
@@ -615,8 +648,8 @@ BEGIN
   INSERT INTO public.orphan_freezes AS z (orphan_id, reason, reason_code, frozen_by)
   VALUES (_orphan, _note, _code, auth.uid())
   ON CONFLICT (orphan_id) DO UPDATE
-     SET reason = EXCLUDED.reason, reason_code = EXCLUDED.reason_code,
-         frozen_by = EXCLUDED.frozen_by, frozen_at = now()
+     -- `frozen_at` بدء التجميد لا آخر تعديلٍ لسببه: به يُعدّ الشهر الذي يقرّر بعده مدير. ووقت التعديل في السجلّ.
+     SET reason = EXCLUDED.reason, reason_code = EXCLUDED.reason_code, frozen_by = EXCLUDED.frozen_by
    WHERE z.reason_code = 'documents' OR _officer;
   IF NOT FOUND THEN RETURN jsonb_build_object('ok', false, 'code', 'already_frozen'); END IF;
   -- السبب بحقيقته في سجلّ الحماية وحده؛ وفي السجلّ الذي تقرؤه الإدارة ما يظهر لها.

@@ -172,6 +172,11 @@ BEGIN
   SELECT id INTO _p FROM public.sponsorship_payments WHERE sponsorship_id = _s;
   FOR _who IN SELECT * FROM (VALUES (3, 'aal1', 'صاحب الجهة'), (4, 'aal1', 'الوليّ'), (5, 'aal2', 'مشرف الدولة'),
                                     (6, 'aal1', 'مُدخل البيانات'), (7, 'aal1', 'المطّلع')) v(n, aal, label) LOOP
+    -- وعند آخرهم كتم الكافل بريد الدفعات: يصله خبر الخطأ، ويقرأ المطّلع سطراً مكتوماً كسابقه.
+    IF _who.n = 7 THEN
+      INSERT INTO public.notification_prefs (user_id, muted_kinds) VALUES (pg_temp.u(2), '{payment_succeeded}')
+      ON CONFLICT (user_id) DO UPDATE SET muted_kinds = EXCLUDED.muted_kinds;
+    END IF;
     _one := pg_temp.reads(pg_temp.u(_who.n), _who.aal);
     _two := pg_temp.reads(pg_temp.u(_who.n), _who.aal);
     IF _who.n = 3 AND (_one->>'org_transfer_batches() <- ') NOT LIKE '%"not_in": [%نورة%' THEN
@@ -221,6 +226,46 @@ BEGIN
   IF _seen IS DISTINCT FROM 'active 1' THEN RAISE EXCEPTION 'FAIL — جهة التواصل تقول إنّ كفالته توقّفت: %', _seen; END IF;
   UPDATE public.sponsorships SET status = 'active' WHERE id = _s;
   RAISE NOTICE 'PASS — جهة التواصل والشرائح تعدّ الموقوفة جارية';
+END $$;
+
+-- ٤) وحجزُ مال الطفل أو جهته يقرؤه غيرُ الإدارة كما يقرأ ملفّاً مجمّداً: القائمة ومرشّحاها وعدّها، والملف، وعدد كلّ
+-- حالٍ في الدولة. «موثّق» و«لا يقبل كفالة» معاً لا يجتمعان لغير الحجز.
+-- إلا قائمة رفع أخبار الأطفال (`child_update_children`): التجميد يمنع الرفع والحجز لا يمنعه، فخبر الطفل يبقى
+-- يصل كافله. هناك يُقرأ المحتجز كغير المحتجز.
+DO $$
+DECLARE _who RECORD; _one jsonb; _two jsonb; _plain jsonb; _held jsonb; _diff TEXT; _kind TEXT; _news TEXT := 'child_update_children(text,text) <- ''SD''';
+        _child UUID := 'c1a20000-0000-4000-8000-000000000001'; _org UUID := 'c1a10000-0000-4000-8000-000000000001';
+BEGIN
+  INSERT INTO public.orphan_field_observations (orphan_id, field, role, value, observed_at, source)
+  SELECT id, 'display_name', 'wamy', to_jsonb(display_name), now(), 'wamy' FROM public.orphans WHERE org_id = _org;
+  IF public.golden_trust(_child)->>'state' <> 'verified' THEN RAISE EXCEPTION 'العتاد: ليس موثّقاً: %', public.golden_trust(_child); END IF;
+  FOR _who IN SELECT * FROM (VALUES (3, 'aal1', 'صاحب الجهة'), (4, 'aal1', 'الوليّ'), (5, 'aal2', 'مشرف الدولة'),
+                                    (6, 'aal1', 'مُدخل البيانات'), (7, 'aal1', 'المطّلع')) v(n, aal, label) LOOP
+    _plain := pg_temp.reads(pg_temp.u(_who.n), _who.aal);
+    -- المشرف أوسعهم قراءةً: له الحجزان، ولكلّ واحدٍ غيره حجز.
+    FOREACH _kind IN ARRAY CASE _who.n WHEN 5 THEN ARRAY['الطفل', 'الجهة'] WHEN 4 THEN ARRAY['الطفل'] WHEN 6 THEN ARRAY['الطفل'] ELSE ARRAY['الجهة'] END LOOP
+      BEGIN
+        INSERT INTO public.orphan_freezes (orphan_id, reason, reason_code, frozen_by)
+        SELECT id, 'سببٌ لا يُعرض', 'documents', pg_temp.u(1) FROM public.orphans WHERE id = _child OR (_kind = 'الجهة' AND org_id = _org);
+        _one := pg_temp.reads(pg_temp.u(_who.n), _who.aal); _two := pg_temp.reads(pg_temp.u(_who.n), _who.aal);
+        RAISE EXCEPTION USING ERRCODE = 'ZZ005', MESSAGE = 'undo';
+      EXCEPTION WHEN SQLSTATE 'ZZ005' THEN NULL; END;
+      BEGIN
+        INSERT INTO public.transfer_exclusions (orphan_id, org_id, reason, note, created_by)
+        VALUES (CASE _kind WHEN 'الطفل' THEN _child END, CASE _kind WHEN 'الجهة' THEN _org END, 'amount', 'سببٌ لا يُعرض', pg_temp.u(1));
+        _held := pg_temp.reads(pg_temp.u(_who.n), _who.aal);
+        RAISE EXCEPTION USING ERRCODE = 'ZZ005', MESSAGE = 'undo';
+      EXCEPTION WHEN SQLSTATE 'ZZ005' THEN NULL; END;
+      _diff := pg_temp.reads_differ(_one - _news, _two, _held - _news);
+      IF _diff IS NOT NULL THEN RAISE EXCEPTION E'FAIL — % يعرف أنّ مال % محتجز من:\n%', _who.label, _kind, _diff; END IF;
+      IF _held->_news IS DISTINCT FROM _plain->_news THEN RAISE EXCEPTION 'FAIL — % يعرف الحجز من قائمة رفع الأخبار: %', _who.label, _held->_news; END IF;
+      IF _who.n IN (5, 6, 7) AND ((_held->>format('admin_child_overview(uuid) <- %L::uuid', _child)) NOT LIKE '%"trust": "flagged"%'
+           OR (_plain->>format('admin_child_overview(uuid) <- %L::uuid', _child)) NOT LIKE '%"trust": "verified"%') THEN
+        RAISE EXCEPTION 'FAIL — العتاد لا يُظهر الحال التي نقارنها';
+      END IF;
+    END LOOP;
+    RAISE NOTICE 'PASS — % يقرأ المال المحتجز كملفٍّ مجمّد', _who.label;
+  END LOOP;
 END $$;
 
 -- قفل العملة كان يقرأ الكفالات بصلاحية صاحب الملف: بقي قائماً بعد إغلاقها دونه.

@@ -211,12 +211,18 @@ DECLARE
   _s public.sponsorships%ROWTYPE;
   _t TIMESTAMPTZ := COALESCE(_at, now());
   _cus TEXT := NULLIF(left(btrim(COALESCE(_customer, '')), 200), '');
+  _email TEXT := public.cc_email_hash(_customer_email);
 BEGIN
   SELECT * INTO _s FROM public.sponsorships WHERE id = _sponsorship FOR UPDATE;
   IF NOT FOUND OR NULLIF(_provider, '') IS NULL THEN RETURN; END IF;
   -- اشتراكٌ سابق للكفالة نفسها لا يصف حالها اليوم.
   IF _subscription_id IS DISTINCT FROM _s.provider_subscription_id
      AND _subscription_id IS NOT NULL AND _s.provider_subscription_id IS NOT NULL THEN RETURN; END IF;
+  -- من مُحيت بياناته (`cc_dsr_erase`) لا يعيدها خبرٌ لاحق من المزوّد.
+  IF EXISTS (SELECT 1 FROM public.cc_contacts c WHERE c.user_id = _s.sponsor_id AND c.erased_at IS NOT NULL)
+     OR EXISTS (SELECT 1 FROM public.cc_suppressions x WHERE x.address_hash = _email AND x.reason = 'erasure') THEN
+    _cus := NULL; _email := NULL;
+  END IF;
 
   INSERT INTO public.sponsorship_billing (sponsorship_id, provider) VALUES (_sponsorship, _provider)
   ON CONFLICT (sponsorship_id) DO NOTHING;
@@ -224,7 +230,7 @@ BEGIN
      SET provider = _provider,
          customer_id = COALESCE(_cus, b.customer_id),
          -- عميلٌ آخر بلا بريد: بريد السابق لا يصفه.
-         customer_email_hash = COALESCE(public.cc_email_hash(_customer_email),
+         customer_email_hash = COALESCE(_email,
            CASE WHEN _cus IS NULL OR b.customer_id IS NULL OR _cus = b.customer_id THEN b.customer_email_hash END),
          updated_at = now()
    WHERE b.sponsorship_id = _sponsorship;
@@ -1041,21 +1047,24 @@ BEGIN
     RETURN jsonb_build_object('payments', 0, 'issues_resolved', 0, 'outcome', 'replayed');
   END IF;
 
+  -- الكفالة تُقفل أوّلاً ثم دفعتها، كما يفعل الخصم وقرار الإدارة: ترتيبٌ واحد فلا يتعانق اثنان. ومن
+  -- لم نجد دفعته قد يكون خصمها يُقيَّد الآن (إعادة الإرسال بعد عطلٍ تأتي بهما معاً): ننتظره على القفل
+  -- نفسه ثم نسأل، فإمّا نراها وإمّا يرى هو البند الذي نتركه.
+  PERFORM 1 FROM public.sponsorships WHERE id = COALESCE(
+    (SELECT sponsorship_id FROM public.sponsorship_payments
+      WHERE provider_payment_id = NULLIF(_payment_ref, '') AND (provider = _provider OR sponsorship_id = _sponsorship)
+      ORDER BY (sponsorship_id IS NOT DISTINCT FROM _sponsorship) DESC,
+               (status IN ('paid', 'refunded', 'disputed')) DESC, created_at LIMIT 1), _sponsorship) FOR UPDATE;
+
   -- المرجع هو الدفعة، أيّاً كان اشتراك الكفالة اليوم. وجلسة الدفع تُسأل بعده، ولا تُعطي ردّاً
   -- له مرجعٌ آخر لدفعتها الأولى: الجلسة واحدة والشهور كثيرة.
   IF NULLIF(_payment_ref, '') IS NOT NULL THEN
-    FOR _try IN 1..2 LOOP
-      SELECT * INTO _p FROM public.sponsorship_payments
-       WHERE provider_payment_id = _payment_ref
-         AND (provider = _provider OR sponsorship_id = _sponsorship)
-       ORDER BY (sponsorship_id IS NOT DISTINCT FROM _sponsorship) DESC,
-                (status IN ('paid', 'refunded', 'disputed')) DESC, created_at
-       LIMIT 1 FOR UPDATE;
-      EXIT WHEN _p.id IS NOT NULL;
-      -- لا دفعة: قد يكون خصمها يُقيَّد الآن (إعادة الإرسال بعد عطلٍ تأتي بهما معاً). ننتظره على قفل
-      -- الكفالة ثم نسأل ثانيةً، فإمّا نراها وإمّا يرى هو البند الذي نتركه.
-      PERFORM 1 FROM public.sponsorships WHERE id = _sponsorship FOR UPDATE;
-    END LOOP;
+    SELECT * INTO _p FROM public.sponsorship_payments
+     WHERE provider_payment_id = _payment_ref
+       AND (provider = _provider OR sponsorship_id = _sponsorship)
+     ORDER BY (sponsorship_id IS NOT DISTINCT FROM _sponsorship) DESC,
+              (status IN ('paid', 'refunded', 'disputed')) DESC, created_at
+     LIMIT 1 FOR UPDATE;
   END IF;
   IF _p.id IS NULL AND NULLIF(_checkout_id, '') IS NOT NULL THEN
     SELECT * INTO _p FROM public.sponsorship_payments
@@ -1220,6 +1229,17 @@ REVOKE ALL ON FUNCTION public.mark_provider_payment(UUID, TEXT, TEXT, TEXT, TEXT
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.mark_provider_payment(UUID, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TEXT) TO service_role;
 
+-- الترتيب نفسه في كسب المنازعة: الكفالة ثم دفعتها.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.admin_sponsorship_dispute_won(uuid, text)'::regprocedure);
+        _at TEXT := $a$  SELECT * INTO _p FROM public.sponsorship_payments WHERE id = _payment FOR UPDATE;$a$;
+BEGIN
+  IF length(_def) - length(replace(_def, _at, '')) <> length(_at) THEN RAISE EXCEPTION 'patch failed: admin_sponsorship_dispute_won'; END IF;
+  EXECUTE replace(_def, _at, $b$  PERFORM 1 FROM public.sponsorships
+    WHERE id = (SELECT sponsorship_id FROM public.sponsorship_payments WHERE id = _payment) FOR UPDATE;
+$b$ || _at);
+END $patch$;
+
 -- الدفعة التي لا تُعرف تُرفع للإدارة: لا تُنسب إلى الشهر الأوّل ولا تُنهي كفالةً بالظنّ.
 DROP FUNCTION public.mark_guest_payment(UUID, TEXT, NUMERIC, TEXT, TEXT);
 CREATE FUNCTION public.mark_guest_payment(
@@ -1233,8 +1253,11 @@ DECLARE
   _rid TEXT := NULLIF(btrim(COALESCE(_refund_id, '')), '');
   _key TEXT := COALESCE(_rid, 'evt:' || _ev);
   _cur TEXT := CASE WHEN _status = 'refunded' AND _amount IS NOT NULL THEN NULLIF(upper(btrim(COALESCE(_currency, ''))), '') END;
+  _quiet BOOLEAN := false; _by UUID;
 BEGIN
   IF _status IN ('refunded', 'disputed') THEN
+    -- الكفالة ثم الدعم، كما في كلّ مكان.
+    PERFORM 1 FROM public.sponsorships WHERE id = (SELECT sponsorship_id FROM public.guest_supports WHERE id = _guest) FOR UPDATE;
     SELECT * INTO _g FROM public.guest_supports WHERE id = _guest;
     -- دفعةٌ أخرى غير دفعة الدعم: شهرٌ لاحق على الكفالة، أو خصمٌ لم يُقبل. وبلا مرجعٍ وللكفالة
     -- شهورٌ مدفوعة: لا يُعرف أيّها.
@@ -1270,8 +1293,18 @@ BEGIN
         VALUES (COALESCE(_g.provider, 'unknown'), _status, _key, _guest, _g.sponsorship_id);
       END IF;
     END IF;
+    -- ردٌّ وعدنا به نحن قرارُه سابق: لا يُسأل عنه مديرٌ ثانٍ. وما كان ينتظر مراجعةً لسببٍ آخر يبقى ينتظرها.
+    IF _status = 'refunded' THEN
+      SELECT true, e.created_by INTO _quiet, _by FROM public.transfer_exclusions e
+       WHERE e.guest_support_id = _guest AND e.reason = 'refund_due' AND e.lifted_at IS NULL;
+      _quiet := COALESCE(_quiet, false) AND NOT (_g.reviewed_at IS NULL AND (_g.review_reason IS NOT NULL OR _g.refunded_amount > 0
+        OR _g.status <> 'claimed' OR (_g.sub_stop_state IS NOT DISTINCT FROM 'pending' AND _g.sub_stop_attempts >= 3)));
+    END IF;
   END IF;
   _r := public.mark_guest_payment_base(_guest, _status, _amount);
+  IF _quiet THEN
+    UPDATE public.guest_supports SET reviewed_at = now(), reviewed_by = _by, review_note = 'ردٌّ قرّرته الإدارة من قبل' WHERE id = _guest;
+  END IF;
   SELECT * INTO _g FROM public.guest_supports WHERE id = _guest FOR UPDATE;
   IF FOUND AND _g.kind = 'child_monthly' AND _g.sponsorship_id IS NOT NULL
      AND _g.status IN ('refunded', 'disputed') THEN
@@ -1284,8 +1317,8 @@ BEGIN
                                        ELSE provider_cancel_mode END
      WHERE id = _g.sponsorship_id AND status IN ('pending_payment', 'active', 'paused');
     UPDATE public.guest_supports
-       SET reserved_until = NULL, reviewed_at = NULL,
-           review_reason = COALESCE(review_reason, 'first_payment_' || _status || '_after_claim')
+       SET reserved_until = NULL, reviewed_at = CASE WHEN _quiet THEN reviewed_at END,
+           review_reason = CASE WHEN _quiet THEN review_reason ELSE COALESCE(review_reason, 'first_payment_' || _status || '_after_claim') END
      WHERE id = _guest;
     RETURN COALESCE(_r, '{}'::jsonb) || jsonb_build_object('sponsorship_ended', _g.sponsorship_id);
   END IF;
@@ -1307,6 +1340,8 @@ BEGIN
   IF _state IS NULL OR _state NOT IN ('active', 'past_due', 'paused', 'scheduled_cancel', 'canceled') THEN
     RAISE EXCEPTION 'invalid_state';
   END IF;
+  -- الكفالة ثم الدعم، كما في كلّ مكان.
+  PERFORM 1 FROM public.sponsorships WHERE id = (SELECT sponsorship_id FROM public.guest_supports WHERE id = _guest) FOR UPDATE;
   SELECT * INTO _g FROM public.guest_supports WHERE id = _guest FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'guest_not_found'; END IF;
   IF _g.kind <> 'child_monthly' THEN RETURN jsonb_build_object('outcome', 'ignored'); END IF;
