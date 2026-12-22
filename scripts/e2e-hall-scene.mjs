@@ -2,11 +2,11 @@
 // قاعة الأثر كما يراها الزائر فعلاً: المشهد الحقيقي برسمٍ برمجي (SwiftShader)، لا غلافه وحده.
 // يفشل على: خطأ صفحة؛ تباين نصّ دون 4.5 (3 للكبير) مقيسٍ على بكسلات اللقطة لا على متغيّرات CSS؛
 // فرق لونٍ بين جهازٍ فاتح وداكن بعد الدخول؛ رأسٍ منضغط أو مغطٍّ لشريط الزمن؛ اسم دولةٍ تفتح لمسته
-// دولةً أخرى؛ وطريق لوحة المفاتيح وحدها من الباب إلى دولةٍ والعودة خطوةً خطوة.
+// دولةً أخرى؛ لوحٍ أو تعليقٍ يغطّي ما تحته؛ وطريق لوحة المفاتيح وحدها من الباب إلى دولةٍ والعودة.
 //
 //   npm run build && (node scripts/serve-worker.mjs &) && node scripts/e2e-hall-scene.mjs
 //   BASE_URL=http://127.0.0.1:5173 node scripts/e2e-hall-scene.mjs
-//   ONLY=phone,desktop,keyboard,live node scripts/e2e-hall-scene.mjs
+//   ONLY=phone,live,gate,desktop,keyboard node scripts/e2e-hall-scene.mjs
 import { createRequire } from "node:module";
 import { inflateSync } from "node:zlib";
 import { baseUrl } from "./build-output.mjs";
@@ -73,6 +73,9 @@ const lum = ([r, g, b]) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * 
 /** every text the visitor can see now, with its own colour, and which part of the hall it is */
 function texts() {
   const PARTS = {
+    gate: "#gate *",
+    notice: ".gl-lost *",
+    caption: "#caption",
     title: "#panel h2",
     legend: "#legend *",
     timeline: "#timeline *",
@@ -89,8 +92,7 @@ function texts() {
   const walk = document.createTreeWalker(document.querySelector(".hall"), NodeFilter.SHOW_TEXT);
   for (let node = walk.nextNode(); node; node = walk.nextNode()) {
     const el = node.parentElement;
-    if (!node.data.trim() || el.closest("style, #gate, option, .sr-only, .skip, .hall-skip"))
-      continue;
+    if (!node.data.trim() || el.closest("style, option, .sr-only, .skip, .hall-skip")) continue;
     const css = getComputedStyle(el);
     if (css.visibility !== "visible" || el.closest(":disabled")) continue;
     let alpha = 1;
@@ -137,7 +139,7 @@ const withSheet = (page, rules, on) =>
   );
 // every part answers the hit test while it is measured, so a covered text is told from a seen one
 const TOUCH =
-  ".hall #legend, .hall #hint, .hall .lbl:not(.off) { pointer-events: auto !important }";
+  ".hall #legend, .hall #hint, .hall #caption, .hall .lbl:not(.off) { pointer-events: auto !important }";
 const BARE =
   ".hall, .hall * { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; transition: none !important }";
 
@@ -230,7 +232,7 @@ async function sameEverywhere(page, where, opened) {
   );
 }
 
-/* ── the bar and the time rail ───────────────────────────────────────────────────────────── */
+/* ── the bar, the time rail, the key and the floor's buttons ───────────────────────────────────────────────────────────── */
 
 const barReport = (touch) => {
   const box = (el) => el?.getBoundingClientRect();
@@ -282,8 +284,22 @@ const barReport = (touch) => {
   if (document.documentElement.scrollWidth > innerWidth) bad.push("the page scrolls sideways");
   return [...new Set(bad)].join("; ");
 };
+/** the time rail takes the hand, the key is whole (or out of the way), the floor's buttons stand clear */
 const railReport = () => {
   const bad = [];
+  const key = document.getElementById("legend"),
+    glass = document.querySelector("#panel.on");
+  if (key && glass && getComputedStyle(key).visibility === "visible") {
+    const k = key.getBoundingClientRect(),
+      g = glass.getBoundingClientRect(),
+      rail = document.getElementById("timeline").getBoundingClientRect();
+    for (const [name, o] of [
+      ["the panel", g],
+      ["the time rail", rail],
+    ])
+      if (k.left < o.right && k.right > o.left && k.top < o.bottom && k.bottom > o.top)
+        bad.push(`${name} covers the key (${Math.round(k.top)}..${Math.round(k.bottom)})`);
+  }
   const top = (el, x, y) => {
     const at = document.elementFromPoint(x, y);
     return at === el || el.contains(at) ? null : at?.id || at?.className || "nothing";
@@ -298,6 +314,29 @@ const railReport = () => {
     }
   }
   return bad.join("; ");
+};
+
+/** the floor's bar with a screen open beside it: each of its buttons can be pressed */
+const floorReport = () =>
+  [...document.querySelectorAll("#hallNav button")]
+    .map((b) => [b.textContent.trim(), b.getBoundingClientRect()])
+    .filter(([, r]) => r.width)
+    .filter(([, r]) =>
+      [r.left + 4, r.right - 4].some(
+        (x) => !document.elementFromPoint(x, (r.top + r.bottom) / 2)?.closest("#hallNav button"),
+      ),
+    )
+    .map(([name]) => `«${name}» is covered`)
+    .join("; ");
+/** the film's caption stands on its own band: nothing readable of the hall reaches under it */
+const filmReport = () => {
+  const band = document.getElementById("caption").getBoundingClientRect();
+  return ["#panel", "#impact:not([hidden])", "#legend", "#timeline"]
+    .map((s) => [s, document.querySelector(s)])
+    .filter(([, el]) => el && getComputedStyle(el).visibility === "visible")
+    .filter(([, el]) => el.getBoundingClientRect().bottom > band.top)
+    .map(([s]) => `${s} runs under the caption`)
+    .join("; ");
 };
 
 /* ── moving through the hall ─────────────────────────────────────────────────────────────── */
@@ -375,7 +414,7 @@ async function enter(page, press) {
     look();
   });
   const taken = () =>
-    document.getElementById("enter").getAttribute("aria-busy") === "true" ||
+    !!document.querySelector(".gate-actions [aria-busy=true]") ||
     document.querySelector(".hall").dataset.night !== undefined;
   for (let i = 0; i < 40 && !(await page.evaluate(taken)); i++) {
     await press();
@@ -403,6 +442,11 @@ const names = (sel) => {
     };
   });
 };
+/** the names that are not up and would still take a touch, on whichever stage this is */
+async function unseen(page, where) {
+  const ghosts = (await page.evaluate(names, ".lbl")).filter((n) => n.ghost);
+  check(`${where}: no unseen name takes a touch`, ghosts.length && `${ghosts.length} do`);
+}
 const chosen = () =>
   document.querySelector("#panel [data-co][aria-pressed=true]")?.textContent.trim() ?? "";
 /** touches `count` names, each once the globe has come to rest after the one before it */
@@ -412,8 +456,6 @@ async function touchNames(page, where, press, count) {
   while (done.size < count) {
     await still(page);
     const list = await page.evaluate(names, ".lbl.g");
-    const ghosts = list.filter((n) => n.ghost);
-    if (ghosts.length) bad.push(`${ghosts.length} unseen names take the touch`);
     const n = list.find((n) => n.up && !done.has(n.text));
     if (!n) {
       bad.push(`only ${done.size} names to touch`);
@@ -445,8 +487,10 @@ async function walk(browser, { width, height, touch, scheme }) {
     await contrast(page, `${name} ${at}`, need);
     await sameEverywhere(page, `${name} ${at}`, scheme);
     check(`${name} ${at}: the bar is whole`, await page.evaluate(barReport, touch));
+    await unseen(page, `${name} ${at}`);
   };
 
+  await contrast(page, `${name} gate`, ["header", "gate"]);
   const bar = await enter(page, () => use("#enter").catch(() => {}));
   const turns = bar.length - 1;
   check(
@@ -479,29 +523,48 @@ async function walk(browser, { width, height, touch, scheme }) {
   await panelHas(page, "ul.cities");
   await measure("country", ["title", "text", "legend", "timeline"]);
   check(`${name} country: the year can be touched`, await page.evaluate(railReport));
-  if (touch) {
-    for (const [w, h] of [
-      [320, 568],
-      [360, 740],
-      [412, 915],
-      [430, 932],
-    ]) {
-      await page.setViewportSize({ width: w, height: h });
-      await still(page);
-      const bad = [await page.evaluate(barReport, true), await page.evaluate(railReport)];
-      check(
-        `${name} country at ${w}: the bar is whole, the year can be touched`,
-        bad.filter(Boolean).join("; "),
-      );
-    }
-    await page.setViewportSize({ width, height });
-  } else {
-    // inside a country too: a region's name opens that region
-    const other = (await page.evaluate(names, ".lbl.city")).find(
-      (n) => n.up && !n.text.startsWith("كولومبو"),
+  // the last two of a phone: the heights a browser's own bars leave; then a phone held sideways
+  for (const [w, h] of touch
+    ? [
+        [320, 568],
+        [412, 915],
+        [430, 932],
+        [360, 664],
+        [375, 667],
+      ]
+    : [[844, 390]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await still(page);
+    const bad = [await page.evaluate(barReport, touch), await page.evaluate(railReport)];
+    check(
+      `${name} country at ${w}×${h}: the bar and the key are whole, the year can be touched`,
+      bad.filter(Boolean).join("; "),
     );
-    if (!other) fail(`${name} country`, "no second region's name to touch");
+  }
+  await page.setViewportSize({ width, height });
+  if (!touch) {
+    // inside a country too: a region's name opens that region, and a drag from it turns the country
+    await still(page);
+    const second = async () =>
+      (await page.evaluate(names, ".lbl:not(.g)")).find(
+        (n) => n.up && !n.text.startsWith("كولومبو"),
+      );
+    const from = await second();
+    if (from) {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(from.x + 90, from.y, { steps: 5 });
+      await page.mouse.up();
+      await still(page);
+    }
+    const other = await second();
+    if (!from || !other) fail(`${name} country`, "no second region's name to touch");
     else {
+      const turned = Math.hypot(other.x - from.x, other.y - from.y);
+      check(
+        `${name} country: a drag that starts on a name turns it`,
+        turned < 12 && `it moved ${Math.round(turned)}px`,
+      );
       await press(other.x, other.y);
       const region = other.text.split("·")[0].trim();
       await page
@@ -525,8 +588,9 @@ async function walk(browser, { width, height, touch, scheme }) {
   await page.context().close();
 }
 
+const stands = () => document.querySelector(".hall").dataset.stage;
 /** the bar's one menu: by touch, by keyboard, closed by Escape (alone) and by a press outside */
-async function menu(page, name) {
+async function menu(page, where) {
   const bad = [];
   const isOpen = () => page.locator(".hall-menu-btn[aria-expanded=true]").count();
   const items = () =>
@@ -543,9 +607,19 @@ async function menu(page, name) {
   const list = await items();
   // the figure view, the language and «أثري»
   if (list.length !== 3 || list.includes(false)) bad.push(`its controls: ${JSON.stringify(list)}`);
-  await contrast(page, `${name} the menu`, ["header"]);
-  await page.touchscreen.tap(200, 300);
+  await contrast(page, `${where} the menu`, ["header"]);
+  // a press outside closes it and does nothing else, even on a country's name
+  const was = [await page.evaluate(stands), await page.evaluate(chosen)].join();
+  const sheet = await page.locator("#hallMenu").boundingBox();
+  const name = (await page.evaluate(names, ".lbl.g")).find(
+    (n) => n.up && n.y > sheet.y + sheet.height + 30,
+  );
+  if (!name) bad.push("no name to press outside the menu");
+  else await page.touchscreen.tap(name.x, name.y);
+  await page.waitForTimeout(300); // what the press would have opened behind it
   if (await isOpen()) bad.push("a press outside leaves it open");
+  const now = [await page.evaluate(stands), await page.evaluate(chosen)].join();
+  if (now !== was) bad.push(`a press outside also acted on the hall: ${was} → ${now}`);
   await page.focus(".hall-menu-btn");
   await page.keyboard.press("Enter");
   if (!(await isOpen())) bad.push("Enter does not open it");
@@ -556,9 +630,8 @@ async function menu(page, name) {
   if (await isOpen()) bad.push("Escape leaves it open");
   if (!(await page.evaluate(() => document.activeElement.matches(".hall-menu-btn"))))
     bad.push("Escape loses the focus");
-  if ((await page.evaluate(() => document.querySelector(".hall").dataset.stage)) !== "world")
-    bad.push("Escape also left the world");
-  check(`${name}: the bar's menu by touch and keyboard`, bad.join("; "));
+  if ((await page.evaluate(stands)) !== "world") bad.push("Escape also left the world");
+  check(`${where}: the bar's menu by touch and keyboard`, bad.join("; "));
 }
 
 /** the door to a country with a keyboard alone, and back one stage at a time */
@@ -583,7 +656,7 @@ async function keyboard(browser) {
     fail(where, `Tab never reaches ${want} (it stands on ${await at()})`);
     return false;
   };
-  const stands = async (want, when) => {
+  const focusOn = async (want, when) => {
     await page
       .waitForFunction(
         (w) =>
@@ -599,44 +672,50 @@ async function keyboard(browser) {
 
   await tabTo("#enter");
   await enter(page, () => page.keyboard.press("Enter"));
-  await stands("#hallPick", "in the hall");
+  await focusOn("#hallPick", "in the hall");
   // a screen of the hall floor: opened, read, and closed on the button that opened it
   await page.focus("#hallNav [data-v='2']");
   await page.keyboard.press("Enter");
   if (await tabTo("#hallOpen")) {
     await page.keyboard.press("Enter");
-    await stands("h2", "with the kinds of support open");
+    await focusOn("h2", "with the kinds of support open");
+    // the same floor on a phone held sideways, whose panel is wider: its bar stands beside it
+    await page.setViewportSize({ width: 844, height: 390 });
+    await still(page);
+    check(`${where}: the floor's bar beside a screen, sideways`, await page.evaluate(floorReport));
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.keyboard.press("Escape");
-    await stands("#hallOpen", "with that screen closed");
+    await focusOn("#hallOpen", "with that screen closed");
   }
   await page.keyboard.press("Shift+Tab");
-  await stands("#hallPick", "one Tab back");
+  await focusOn("#hallPick", "one Tab back");
   await page.keyboard.press("Enter");
   await stage(page, "world");
-  await stands("h2", "in the world");
+  await focusOn("h2", "in the world");
   if (await tabTo("co:LK")) {
     await page.keyboard.press("Enter");
     await panelHas(page, "[data-co=LK][aria-pressed=true]");
-    await stands("[data-co=LK]", "with a country chosen");
+    await focusOn("[data-co=LK]", "with a country chosen");
   }
   await page.keyboard.press("Shift+Tab");
   await page.focus("#panel h2");
   if (await tabTo("#enterCo")) await page.keyboard.press("Enter");
   await stage(page, "country");
-  await stands("h2", "in the country");
+  await focusOn("h2", "in the country");
   // one stage back for each: Escape, then the browser's own Back
   await page.keyboard.press("Escape");
   await stage(page, "world");
-  await stands("h2", "back in the world");
+  await focusOn("h2", "back in the world");
   await page.waitForTimeout(400); // the browser's own history entry settles
   await page.goBack();
   await stage(page, "hall");
-  await stands("#hallPick", "back in the hall");
+  await focusOn("#hallPick", "back in the hall");
   if (!page.url().includes("/hall")) fail(where, "Back left the hall");
   await page.context().close();
 }
 
-/** the live hall: the same bar and the same readable night, whether or not the directory answers */
+/** the live hall, by its film: the caption on its own band, then the same bar and the same readable
+    night, whether or not the directory answers */
 async function live(browser) {
   const { page, name } = await open(browser, "/hall?live=1", {
     width: 390,
@@ -645,53 +724,95 @@ async function live(browser) {
     scheme: "dark",
     still: true,
   });
-  await enter(page, () => page.tap("#enter").catch(() => {}));
-  await still(page);
-  check(`${name} hall: the bar is whole`, await page.evaluate(barReport, true));
-  await contrast(page, `${name} hall`, ["header", "button"]);
-  await page.tap("#hallPick");
+  await enter(page, () => page.tap("#film").catch(() => {}));
   await stage(page, "world");
   await panelHas(page, "h2");
-  await still(page);
-  check(`${name} world: the bar is whole`, await page.evaluate(barReport, true));
-  await contrast(page, `${name} world`, ["header", "title", "text"]);
+  check(`${name} film: nothing under the caption`, await page.evaluate(filmReport));
+  await contrast(page, `${name} film`, ["caption"]);
+  // Escape ends the film where it stands, and from there it is one stage back
+  await page.keyboard.press("Escape");
+  if (await page.evaluate(() => document.querySelector(".hall").classList.contains("film")))
+    fail(`${name} film`, "Escape does not end it");
+  const measure = async (at, need) => {
+    for (let i = 0; i < 8 && (await page.evaluate(stands)) !== at; i++) {
+      await page.keyboard.press("Escape");
+      await stage(page, at).catch(() => {});
+    }
+    await still(page);
+    check(`${name} ${at}: the bar is whole`, await page.evaluate(barReport, true));
+    await contrast(page, `${name} ${at}`, need);
+  };
+  await measure("world", ["header", "title", "text"]);
   await sameEverywhere(page, `${name} world`, "dark");
+  await measure("hall", ["header", "button"]);
   await page.context().close();
 }
 
-const browser = await chromium.launch({
-  args: [
-    "--use-gl=angle",
-    "--use-angle=swiftshader",
-    "--enable-unsafe-swiftshader",
-    "--ignore-gpu-blocklist",
-  ],
-});
+/** the light gate of the donor's own hall, whose chip says the figures are real; and the notice of
+    a lost picture, which is the night hall's even there */
+async function gate(browser) {
+  const { page, name } = await open(browser, "/hall?me=1", {
+    width: 390,
+    height: 844,
+    touch: true,
+    scheme: "light",
+    still: true,
+  });
+  const where = `${name.replace("trial", "donor")} gate`;
+  await page.waitForSelector(".brand-mark", { timeout: STAGE_MS });
+  await contrast(page, where, ["header", "gate"]);
+  // the scene is fetched on the first sign of use; its picture is then taken away
+  for (let i = 0; i < 40; i++) {
+    if (await page.evaluate(() => document.querySelector(".hall").dataset.state === "ready")) break;
+    await page.focus(i % 2 ? "#enter" : ".hall-menu-btn");
+    await page.waitForTimeout(500);
+  }
+  await page.evaluate(() =>
+    document
+      .getElementById("gl")
+      .getContext("webgl2")
+      .getExtension("WEBGL_lose_context")
+      .loseContext(),
+  );
+  await page.waitForSelector(".gl-lost:not([hidden])", { timeout: STAGE_MS });
+  await contrast(page, `${where}, the picture lost`, ["notice"]);
+  await page.context().close();
+}
+
 const only = process.env.ONLY?.split(",");
 const started = Date.now();
 /* each device theme opens the hall itself once on each size, and every stage is then read under
-   the other theme too; two lanes, so four cores draw two halls */
+   the other theme too. Three lanes with a browser each: one browser draws all its pages in one
+   process, one after the other. */
 const lanes = [
+  [["phone", (b) => walk(b, { width: 390, height: 844, touch: true, scheme: "light" })]],
+  [["desktop", (b) => walk(b, { width: 1280, height: 800, touch: false, scheme: "dark" })]],
   [
-    ["phone", () => walk(browser, { width: 390, height: 844, touch: true, scheme: "light" })],
-    ["live", () => live(browser)],
-  ],
-  [
-    ["desktop", () => walk(browser, { width: 1280, height: 800, touch: false, scheme: "dark" })],
-    ["keyboard", () => keyboard(browser)],
+    ["keyboard", keyboard],
+    ["live", live],
+    ["gate", gate],
   ],
 ];
 await Promise.all(
   lanes.map(async (lane) => {
-    for (const [name, run] of lane) {
-      if (only && !only.includes(name)) continue;
+    const mine = lane.filter(([name]) => !only || only.includes(name));
+    if (!mine.length) return;
+    const browser = await chromium.launch({
+      args: [
+        "--use-gl=angle",
+        "--use-angle=swiftshader",
+        "--enable-unsafe-swiftshader",
+        "--ignore-gpu-blocklist",
+      ],
+    });
+    for (const [name, run] of mine) {
       const t = Date.now();
-      await run().catch((e) => fail(name, String(e).split("\n").slice(0, 3).join(" ")));
+      await run(browser).catch((e) => fail(name, String(e).split("\n").slice(0, 3).join(" ")));
       console.log(`— ${name}: ${((Date.now() - t) / 1000).toFixed(0)}s`);
     }
+    await browser.close();
   }),
 );
-await browser.close();
 console.log(`\n${((Date.now() - started) / 1000).toFixed(0)}s`);
 if (failures.length) {
   console.error(`${failures.length} failure(s)`);
