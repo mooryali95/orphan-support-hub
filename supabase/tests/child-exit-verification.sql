@@ -113,22 +113,44 @@ BEGIN
     RAISE EXCEPTION 'FAIL — التمويل بقي على طفلٍ خرج (%)', _o.funded_monthly;
   END IF;
 
-  -- الإشعار الأول فوراً، بالسبب ودون مطالبةٍ بدفع.
+  -- الإشعار الأول فوراً: بلا اسم الطفل وبلا سبب خروجه، والتفاصيل في صفحة الكفالة.
   IF NOT EXISTS (SELECT 1 FROM public.notifications
-                  WHERE user_id = 'b3f00000-0000-4000-8000-000000000004'
-                    AND entity_id = _a.id AND title LIKE '%انتهت كفالتك%' AND body LIKE '%أتمّ مرحلته%') THEN
-    RAISE EXCEPTION 'FAIL — GAP-05: الكافل لم يُبلَّغ بالخروج وسببه';
+                  WHERE user_id = 'b3f00000-0000-4000-8000-000000000004' AND entity_id = _a.id
+                    AND title = 'انتهت كفالتك'
+                    AND body = 'انتهت كفالة طفل تكفله، ولن يُخصم منك شيء بعدها. التفاصيل في صفحة الكفالة.'
+                    AND link = '/sponsorships/' || _a.id) THEN
+    RAISE EXCEPTION 'FAIL — GAP-05: الكافل لم يُبلَّغ بالخروج بالنصّ المعتمد';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.notifications
-                  WHERE user_id = 'b3f00000-0000-4000-8000-000000000005' AND entity_id = _b.id) THEN
+                  WHERE user_id = 'b3f00000-0000-4000-8000-000000000005' AND entity_id = _b.id
+                    AND title = 'أُغلق طلب كفالتك' AND body LIKE '%لن يُطلب منك أيّ دفع%') THEN
     RAISE EXCEPTION 'FAIL — GAP-05: صاحب الطلب المعلّق لم يُبلَّغ';
   END IF;
+  IF EXISTS (SELECT 1 FROM public.notifications n
+              WHERE n.entity_id IN (_a.id, _b.id)
+                AND (n.title || ' ' || n.body) ~ 'الخارج|أتمّ مرحلته|تخرّج|الثانوية') THEN
+    RAISE EXCEPTION 'FAIL — GAP-05: الإشعار يحمل اسم الطفل أو سبب خروجه';
+  END IF;
+  -- السبب على صفحة الكافل وحده: صاحبها يقرؤه رمزاً، وغيره لا يقرأ شيئاً.
+  PERFORM set_config('request.jwt.claims',
+    '{"sub":"b3f00000-0000-4000-8000-000000000004","role":"authenticated","aal":"aal1"}', true);
+  SET LOCAL ROLE authenticated;
+  IF public.my_sponsorship_exit_reason(_a.id) IS DISTINCT FROM 'graduated'
+     OR public.my_sponsorship_exit_reason(_b.id) IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL — GAP-05: سبب الخروج لا يقرؤه صاحب الكفالة، أو يقرؤه غيره';
+  END IF;
+  PERFORM set_config('request.jwt.claims',
+    '{"sub":"b3f00000-0000-4000-8000-000000000006","role":"authenticated","aal":"aal1"}', true);
+  IF public.my_sponsorship_exit_reason(_a.id) IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL — GAP-05: الجهة تقرأ سبب الخروج من كفالة غيرها';
+  END IF;
+  RESET ROLE;
   -- الإشعار الثاني مجدول لا فوري.
   IF NOT EXISTS (SELECT 1 FROM public.sponsor_exit_followups
                   WHERE sponsorship_id = _a.id AND sent_at IS NULL AND due_at > now()) THEN
     RAISE EXCEPTION 'FAIL — GAP-05: الإشعار الثاني لم يُجدول';
   END IF;
-  RAISE NOTICE 'PASS — GAP-05: الخروج يُنهي الكفالات بسببه، ويطلب إلغاء الاشتراك فوراً، ويُبلغ الكافل';
+  RAISE NOTICE 'PASS — GAP-05: الخروج يُنهي الكفالات بسببه، ويطلب إلغاء الاشتراك فوراً، ويُبلغ الكافل بلا اسمٍ ولا سبب';
 END $$;
 
 -- الإدارة ترى الخروج في صندوق القرارات.

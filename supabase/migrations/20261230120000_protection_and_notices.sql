@@ -1,0 +1,1057 @@
+-- =====================================================================
+-- الحماية والإشعارات
+--   ١) بلاغ صفحة الحماية يفتح تذكرةً في طابور مسؤولي الحماية، ويُخبَر من يستطيع فتحه.
+--   ٢) الجهة والوليّ لا يقرآن صفوف الكفالات؛ والإيقاف لا يترك أثراً يقرآنه.
+--   ٣) للتجميد رمز سبب: «مراجعة» و«حماية» سواءٌ عند المدير، وحقيقتهما للمسؤول وحده.
+--   ٤) لا إشعار يحمل اسم طفل: لا في عنوانه ولا نصّه ولا بريده.
+-- =====================================================================
+
+-- ── ١) بلاغات الحماية ────────────────────────────────────────────────
+
+-- تنبيه بلا مضمون: للمسؤولين المفعّلين، فإن لم يكن أحدٌ فللإدارة كلّها أنّ بلاغاً ينتظر.
+CREATE FUNCTION public.safeguarding_alert() RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _u UUID; _n INTEGER := 0; _officers BOOLEAN;
+BEGIN
+  SELECT EXISTS (SELECT 1 FROM public.cc_safeguarding_officers o
+                  JOIN public.user_roles r ON r.user_id = o.user_id AND r.role = 'admin'
+                 WHERE o.revoked_at IS NULL) INTO _officers;
+  FOR _u IN
+    SELECT DISTINCT r.user_id FROM public.user_roles r
+     WHERE r.role = 'admin'
+       AND (NOT _officers OR EXISTS (SELECT 1 FROM public.cc_safeguarding_officers o
+                                      WHERE o.user_id = r.user_id AND o.revoked_at IS NULL))
+       -- تنبيهٌ واحد لم يُقرأ في الساعة يكفي؛ ومن قرأه يُخبَر بما يصل بعده.
+       AND NOT EXISTS (SELECT 1 FROM public.notifications n
+                        WHERE n.user_id = r.user_id AND n.entity = 'safeguarding_report'
+                          AND n.read_at IS NULL AND n.created_at > now() - INTERVAL '1 hour')
+  LOOP
+    PERFORM public.notify(_u, 'other',
+      CASE WHEN _officers THEN 'بلاغ حماية ينتظر قراءتك' ELSE 'بلاغ حماية ينتظر مسؤولاً' END,
+      CASE WHEN _officers THEN 'وصل بلاغ إلى طابور حماية الطفل. افتحه من «التواصل».'
+           ELSE 'وصل بلاغ حماية ولا مسؤول مفعّلاً لحماية الطفل، فلا يقرؤه أحد الآن. سمّوا مسؤولاً من «التواصل».' END,
+      '/admin?tab=contacts', 'safeguarding_report', NULL);
+    _n := _n + 1;
+  END LOOP;
+  RETURN _n;
+END $fn$;
+REVOKE ALL ON FUNCTION public.safeguarding_alert() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.safeguarding_alert() TO service_role;
+
+-- كلّ تذكرة حماية تُنبِّه من أيّ بابٍ دخلت: هذه الصفحة، أو «تواصل معنا»، أو تحويلٌ من طابورٍ آخر.
+CREATE FUNCTION public.cc_ticket_safeguarding_alert() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.category = NEW.category THEN RETURN NULL; END IF;
+  -- التذكرة أولى من إشعارها: خللٌ في الإشعار لا يُسقط البلاغ.
+  BEGIN
+    PERFORM public.safeguarding_alert();
+  EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'safeguarding_alert failed: %', SQLSTATE;
+  END;
+  RETURN NULL;
+END $fn$;
+REVOKE ALL ON FUNCTION public.cc_ticket_safeguarding_alert() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER cc_tickets_safeguarding_alert AFTER INSERT OR UPDATE OF category ON public.cc_tickets
+  FOR EACH ROW WHEN (NEW.category = 'safeguarding') EXECUTE FUNCTION public.cc_ticket_safeguarding_alert();
+
+-- باب طابور الحماية لما يُكتب داخل القاعدة: تذكرةٌ عاجلة مقيّدة ورسالتها، والتنبيه من المُشغِّل.
+-- بلا جهة تواصل تُفتح جهةٌ مجهولة، لأنّ المحادثة لا تقوم بغير جهة.
+CREATE FUNCTION public.safeguarding_ticket_open(
+  _body text, _subject text, _contact uuid DEFAULT NULL, _country text DEFAULT NULL,
+  _at timestamptz DEFAULT now())
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _cv UUID; _t UUID;
+BEGIN
+  IF length(btrim(COALESCE(_body, ''))) = 0 THEN
+    RAISE EXCEPTION 'bad_input' USING ERRCODE = '22023';
+  END IF;
+  IF _contact IS NULL THEN
+    INSERT INTO public.cc_contacts (kind, source) VALUES ('lead', 'contact_form') RETURNING id INTO _contact;
+  END IF;
+  _cv := public.cc_conversation_open(_contact, 'form', 'safeguarding', _country, _subject);
+  INSERT INTO public.cc_messages (conversation_id, contact_id, direction, channel, body, sender_verified, at)
+  VALUES (_cv, _contact, 'in', 'form', left(btrim(_body), 20000), false, _at);
+  SELECT id INTO _t FROM public.cc_tickets WHERE conversation_id = _cv;
+  IF _at < now() THEN
+    UPDATE public.cc_conversations SET created_at = _at, last_message_at = _at WHERE id = _cv;
+    UPDATE public.cc_tickets SET created_at = _at WHERE id = _t;
+  END IF;
+  RETURN _t;
+END $fn$;
+REVOKE ALL ON FUNCTION public.safeguarding_ticket_open(text, text, uuid, text, timestamptz)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.safeguarding_ticket_open(text, text, uuid, text, timestamptz) TO service_role;
+
+-- نصّ بلاغ الصفحة وجهة صاحبه: حسابه، ثم بريده، ثم جهةٌ مجهولة.
+CREATE FUNCTION public.safeguarding_report_ticket(
+  _concern text, _child_ref text, _reporter_name text, _reporter_contact text,
+  _reporter uuid, _at timestamptz)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _contact UUID; _body TEXT;
+BEGIN
+  BEGIN
+    _contact := public.cc_member_contact(_reporter);
+    IF _contact IS NULL AND _reporter_contact ~ '^[^\s@]+@[^\s@]+\.[^\s@]+$' THEN
+      _contact := public.cc_contact_for_address(_reporter_contact, 'contact_form', NULL);
+    END IF;
+  EXCEPTION WHEN OTHERS THEN
+    -- البلاغ أولى من نسبته: يُفتح بجهةٍ مجهولة، ووسيلة التواصل مكتوبةٌ في نصّه.
+    _contact := NULL;
+  END;
+  _body := btrim(_concern)
+    || COALESCE(E'\n\nرمز الملفّ أو رابطه: ' || _child_ref, '')
+    || COALESCE(E'\n\nاسم المبلِّغ: ' || _reporter_name, '')
+    || COALESCE(E'\n\nوسيلة التواصل: ' || _reporter_contact, '');
+  RETURN public.safeguarding_ticket_open(_body, 'بلاغ من صفحة حماية الطفل', _contact, NULL, _at);
+END $fn$;
+REVOKE ALL ON FUNCTION public.safeguarding_report_ticket(text, text, text, text, uuid, timestamptz)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.safeguarding_report_ticket(text, text, text, text, uuid, timestamptz) TO service_role;
+
+-- نصّ البلاغ في تذكرته وحدها؛ والجدول القديم يبقى سجلّ وصولٍ يشير إليها.
+ALTER TABLE public.safeguarding_reports
+  ALTER COLUMN concern DROP NOT NULL,
+  ADD COLUMN ticket_id uuid UNIQUE REFERENCES public.cc_tickets(id);
+
+-- ما كُتب قبل اليوم يُنقل مرّةً بتاريخ وصوله، ولا يبقى نصّه في مكانين.
+DO $$
+DECLARE _r RECORD;
+BEGIN
+  FOR _r IN SELECT * FROM public.safeguarding_reports WHERE ticket_id IS NULL ORDER BY created_at LOOP
+    UPDATE public.safeguarding_reports
+       SET ticket_id = public.safeguarding_report_ticket(
+             _r.concern, _r.child_ref, _r.reporter_name, _r.reporter_contact, _r.reporter_id, _r.created_at),
+           concern = NULL, child_ref = NULL, reporter_name = NULL, reporter_contact = NULL
+     WHERE id = _r.id;
+  END LOOP;
+END $$;
+
+ALTER TABLE public.safeguarding_reports
+  ADD CONSTRAINT safeguarding_reports_reaches_queue CHECK (ticket_id IS NOT NULL);
+
+DROP POLICY IF EXISTS "safeguarding_reports_admin_read" ON public.safeguarding_reports;
+CREATE POLICY "safeguarding_reports_officer_read" ON public.safeguarding_reports
+  FOR SELECT TO authenticated USING ((select public.cc_is_safeguarding_officer()));
+
+CREATE OR REPLACE FUNCTION public.submit_safeguarding_report(
+  _concern text, _child_ref text, _reporter_name text, _reporter_contact text)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $fn$
+DECLARE _id uuid; _uid uuid := auth.uid();
+BEGIN
+  _concern := btrim(coalesce(_concern, ''));
+  IF char_length(_concern) < 20 OR char_length(_concern) > 5000 THEN
+    RAISE EXCEPTION 'concern_length' USING ERRCODE = '22023';
+  END IF;
+  -- حدٌّ بسيط للإغراق: عشرون بلاغاً في الساعة على مستوى المنصّة لكلّ حساب، ومئتان إجمالاً
+  IF (SELECT count(*) FROM public.safeguarding_reports
+       WHERE created_at > now() - interval '1 hour') >= 200
+     OR (_uid IS NOT NULL AND (SELECT count(*) FROM public.safeguarding_reports
+       WHERE reporter_id = _uid AND created_at > now() - interval '1 hour') >= 20) THEN
+    RAISE EXCEPTION 'rate_limited' USING ERRCODE = 'P0001';
+  END IF;
+  INSERT INTO public.safeguarding_reports (reporter_id, ticket_id)
+  VALUES (_uid, public.safeguarding_report_ticket(_concern,
+          nullif(left(btrim(coalesce(_child_ref, '')), 200), ''),
+          nullif(left(btrim(coalesce(_reporter_name, '')), 200), ''),
+          nullif(left(btrim(coalesce(_reporter_contact, '')), 200), ''),
+          _uid, now()))
+  RETURNING id INTO _id;
+  RETURN _id;
+END $fn$;
+
+-- الجاهزية تعدّ من يستطيع القراءة فعلاً: مسؤولٌ نُزع عنه دور الإدارة لا يفتح الطابور.
+CREATE OR REPLACE FUNCTION public.admin_safeguarding_officer_ready()
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501'; END IF;
+  RETURN (SELECT jsonb_build_object(
+      'active', count(*),
+      'named', COALESCE(jsonb_agg(public.mask_email(u.email) ORDER BY o.granted_at), '[]'::jsonb))
+    FROM public.cc_safeguarding_officers o
+    JOIN auth.users u ON u.id = o.user_id
+   WHERE o.revoked_at IS NULL
+     AND EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id = o.user_id AND r.role = 'admin'));
+END $fn$;
+
+-- ── ٢) صفوف الكفالات للكافل والإدارة وحدهما ──────────────────────────
+-- لا شاشة للجهة ولا للوليّ تقرأ هذا الجدول: قوائمهما من `org_orphans`
+-- و`guardian_children_overview`، وفيهما مجموعٌ لا يفرّق بين جاريةٍ وموقوفة.
+
+DROP POLICY IF EXISTS "sponsorships_read" ON public.sponsorships;
+CREATE POLICY "sponsorships_read" ON public.sponsorships
+  FOR SELECT TO authenticated
+  USING (sponsor_id = (select auth.uid()) OR (select public.is_admin()));
+
+-- قفل العملة كان يقرأ الكفالات بصلاحية صاحب الملف؛ وقد أُغلقت دونه، فيسأل القاعدة نعم أو لا.
+-- ولا تُجيب إلا من يدير الملف، ولا تفرّق بين حالات الكفالة القائمة.
+CREATE FUNCTION public.orphan_currency_locked(_orphan uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT public.can_manage_orphan(_orphan) AND EXISTS (
+    SELECT 1 FROM public.sponsorships s
+     WHERE s.orphan_id = _orphan AND s.status IN ('pending_payment', 'active', 'paused'))
+$fn$;
+REVOKE ALL ON FUNCTION public.orphan_currency_locked(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.orphan_currency_locked(uuid) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.guard_orphan_currency()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $fn$
+BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.currency IS NOT DISTINCT FROM OLD.currency THEN
+    RETURN NEW;
+  END IF;
+  NEW.currency := upper(btrim(COALESCE(NEW.currency, '')));
+  IF NEW.currency !~ '^[A-Z]{3}$' THEN
+    RAISE EXCEPTION 'orphan: currency must be a three-letter code' USING ERRCODE = '23514';
+  END IF;
+  IF TG_OP = 'UPDATE' AND NEW.currency IS DISTINCT FROM OLD.currency
+     AND current_user IN ('authenticated', 'anon') AND NOT public.is_admin()
+     AND (OLD.status IN ('approved', 'fully_sponsored') OR public.orphan_currency_locked(OLD.id)) THEN
+    RAISE EXCEPTION 'orphan: the currency is fixed once the file is published'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $fn$;
+
+-- الإيقاف لا يغيّر المموَّل ولا الحالة، فلا يُكتب الصفّ: وإلا تحرّك `updated_at` الذي تقرؤه الجهة.
+CREATE OR REPLACE FUNCTION public.recalc_orphan_funding()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _orphan UUID; _sum NUMERIC(12,2);
+BEGIN
+  _orphan := COALESCE(NEW.orphan_id, OLD.orphan_id);
+  SELECT COALESCE(SUM(amount),0) INTO _sum FROM public.sponsorships
+    WHERE orphan_id = _orphan AND type IN ('monthly','partial') AND status IN ('active','paused');
+  UPDATE public.orphans o SET funded_monthly = _sum, status = n.status
+    FROM (SELECT x.id, CASE WHEN x.status IN ('approved','fully_sponsored')
+                 THEN (CASE WHEN x.monthly_need > 0 AND _sum >= x.monthly_need
+                            THEN 'fully_sponsored' ELSE 'approved' END)::public.orphan_status
+                 ELSE x.status END AS status
+            FROM public.orphans x WHERE x.id = _orphan) n
+   WHERE o.id = n.id AND (o.funded_monthly, o.status) IS DISTINCT FROM (_sum, n.status);
+  RETURN NULL;
+END; $fn$;
+
+-- فريق الدولة يقرأ الجارية والموقوفة رقماً واحداً؛ والإدارة تقرأ كلّ حالةٍ باسمها.
+CREATE OR REPLACE FUNCTION public.admin_child_overview(_orphan uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _o public.orphans; _admin BOOLEAN := public.is_admin();
+BEGIN
+  SELECT * INTO _o FROM public.orphans WHERE id = _orphan;
+  IF _o.id IS NULL OR NOT public.country_can(_o.country_code, 'read') THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'not_found');
+  END IF;
+  RETURN jsonb_build_object(
+    'ok', true, 'id', _o.id, 'code', _o.code, 'name', _o.display_name,
+    'country', _o.country_code, 'status', _o.status,
+    'currency', COALESCE(_o.currency, (SELECT p.currency FROM public.platform_settings p LIMIT 1)),
+    'need', _o.monthly_need, 'funded', _o.funded_monthly,
+    'org', (SELECT c.name FROM public.care_organizations c WHERE c.id = _o.org_id),
+    'verification', public.public_verification(_o.id),
+    'trust', public.golden_trust(_o.id)->>'state',
+    'accepts', public.golden_accepts_new_support(_o.id),
+    'documents', public.orphan_verification(_o.id),
+    'needs', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+        'category', n.category, 'title', n.title, 'amount', n.monthly_amount) ORDER BY n.created_at)
+      FROM public.orphan_needs n WHERE n.orphan_id = _o.id), '[]'::jsonb),
+    'sponsorships', COALESCE((SELECT jsonb_object_agg(status, n)
+      FROM (SELECT CASE WHEN s.status = 'paused' AND NOT _admin THEN 'active'
+                        ELSE s.status::text END AS status, count(*) n
+              FROM public.sponsorships s
+             WHERE s.orphan_id = _o.id GROUP BY 1) x), '{}'::jsonb),
+    'open_conflicts', (SELECT count(*) FROM public.data_conflicts d
+                        WHERE d.orphan_id = _o.id AND d.status = 'open'),
+    'updates', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+        'id', u.id, 'kind', u.kind, 'status', u.status, 'caption', u.caption_ar,
+        'created_at', u.created_at, 'reviewed_at', u.reviewed_at) ORDER BY u.created_at DESC)
+      FROM (SELECT * FROM public.child_updates WHERE orphan_id = _o.id
+             ORDER BY created_at DESC LIMIT 30) u), '[]'::jsonb));
+END $fn$;
+
+-- ── ٣) سبب التجميد ───────────────────────────────────────────────────
+-- ما جُمّد قبل اليوم «مراجعة»: لا نعرف سببه، فلا يُكشف نصّه إلا للمسؤول.
+
+ALTER TABLE public.orphan_freezes
+  ADD COLUMN reason_code text NOT NULL DEFAULT 'review'
+    CHECK (reason_code IN ('review', 'documents', 'safeguarding'));
+
+DROP POLICY IF EXISTS "orphan_freezes_admin" ON public.orphan_freezes;
+CREATE POLICY "orphan_freezes_officer_read" ON public.orphan_freezes
+  FOR SELECT TO authenticated USING ((select public.cc_is_safeguarding_officer()));
+
+-- سجلّ السلامة متسلسل البصمات فلا تُعدَّل صفوفه: نصّ التجميد القديم فيه لا يقرؤه إلا المسؤول.
+DROP POLICY IF EXISTS "il_admin" ON public.integrity_log;
+CREATE POLICY "il_admin" ON public.integrity_log
+  FOR SELECT TO authenticated
+  USING ((select public.is_admin())
+     AND (NOT (kind = 'sec_orphan_frozen' AND detail ? 'reason')
+          OR (select public.cc_is_safeguarding_officer())));
+
+ALTER TABLE public.cc_safeguarding_audit DROP CONSTRAINT cc_safeguarding_audit_action_check;
+ALTER TABLE public.cc_safeguarding_audit ADD CONSTRAINT cc_safeguarding_audit_action_check
+  CHECK (action IN ('grant', 'revoke', 'view', 'escalate', 'close', 'flag', 'freeze', 'unfreeze'));
+
+DROP FUNCTION public.admin_orphan_freeze(uuid, text);
+CREATE FUNCTION public.admin_orphan_freeze(_orphan uuid, _reason text, _code text DEFAULT 'review')
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _officer BOOLEAN := public.cc_is_safeguarding_officer(); _note TEXT := btrim(COALESCE(_reason, ''));
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  IF _code IS NULL OR _code NOT IN ('review', 'documents', 'safeguarding') THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'bad_code');
+  END IF;
+  IF _note = '' OR length(_note) > 500 THEN RETURN jsonb_build_object('ok', false, 'code', 'note_required'); END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.orphans WHERE id = _orphan) THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'orphan_unknown');
+  END IF;
+  -- مراجعةٌ أو حماية لا يبدّلها غير المسؤول؛ والجواب واحدٌ فيهما، فلا يُعرف أيّهما.
+  INSERT INTO public.orphan_freezes AS z (orphan_id, reason, reason_code, frozen_by)
+  VALUES (_orphan, _note, _code, auth.uid())
+  ON CONFLICT (orphan_id) DO UPDATE
+     SET reason = EXCLUDED.reason, reason_code = EXCLUDED.reason_code,
+         frozen_by = EXCLUDED.frozen_by, frozen_at = now()
+   WHERE z.reason_code = 'documents' OR _officer;
+  IF NOT FOUND THEN RETURN jsonb_build_object('ok', false, 'code', 'already_frozen'); END IF;
+  -- السبب بحقيقته في سجلّ الحماية وحده؛ وفي السجلّ الذي تقرؤه الإدارة ما يظهر لها.
+  INSERT INTO public.cc_safeguarding_audit (actor, action, subject, reason)
+  VALUES (auth.uid(), 'freeze', _orphan, _code || ': ' || _note);
+  PERFORM public.security_event('orphan_frozen', jsonb_build_object('code',
+    CASE _code WHEN 'documents' THEN 'documents' ELSE 'review' END), _orphan);
+  RETURN jsonb_build_object('ok', true);
+END $fn$;
+REVOKE ALL ON FUNCTION public.admin_orphan_freeze(uuid, text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_orphan_freeze(uuid, text, text) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.admin_orphan_unfreeze(_orphan uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _code TEXT;
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  -- الرفع قرارٌ يعيد المال إلى الملف: بعاملٍ ثانٍ كبقية القرارات.
+  IF public.approver_needs_mfa(NULL) THEN
+    RETURN public.mfa_refusal('orphan_unfreeze', _orphan, '{}'::jsonb);
+  END IF;
+  SELECT reason_code INTO _code FROM public.orphan_freezes WHERE orphan_id = _orphan FOR UPDATE;
+  IF _code IS NULL THEN RETURN jsonb_build_object('ok', false, 'code', 'not_frozen'); END IF;
+  -- المدير لا يعرف أمراجعةٌ هي أم حماية، فلا يرفع أيّاً منهما بلا مسؤول.
+  IF _code <> 'documents' AND NOT public.cc_is_safeguarding_officer() THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'officer_only');
+  END IF;
+  DELETE FROM public.orphan_freezes WHERE orphan_id = _orphan;
+  INSERT INTO public.cc_safeguarding_audit (actor, action, subject, reason)
+  VALUES (auth.uid(), 'unfreeze', _orphan, _code);
+  PERFORM public.security_event('orphan_unfrozen', '{}'::jsonb, _orphan);
+  RETURN jsonb_build_object('ok', true);
+END $fn$;
+
+CREATE OR REPLACE FUNCTION public.admin_security_switches(_orphan uuid DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _officer BOOLEAN := public.cc_is_safeguarding_officer();
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  RETURN jsonb_build_object('ok', true, 'sso_disabled', public.sso_disabled(),
+    'frozen', (SELECT jsonb_build_object(
+                 'code', CASE WHEN _officer OR z.reason_code = 'documents' THEN z.reason_code ELSE 'review' END,
+                 'reason', CASE WHEN _officer OR z.reason_code = 'documents' THEN z.reason END,
+                 'at', z.frozen_at,
+                 'can_lift', _officer OR z.reason_code = 'documents')
+                 FROM public.orphan_freezes z WHERE z.orphan_id = _orphan));
+END $fn$;
+-- سجلّ القرارات: نصّ التجميد القديم للمسؤول وحده.
+CREATE OR REPLACE FUNCTION public.admin_decision_log(_orphan uuid DEFAULT NULL::uuid, _kind text DEFAULT NULL::text, _before_at timestamp with time zone DEFAULT NULL::timestamp with time zone, _before_id text DEFAULT NULL::text, _limit integer DEFAULT 30)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _n INTEGER := LEAST(GREATEST(COALESCE(_limit, 30), 1), 100); _rows JSONB;
+        _officer BOOLEAN := public.cc_is_safeguarding_officer();
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  IF _kind IS NOT NULL AND _kind NOT IN ('decisions', 'security') THEN
+    RAISE EXCEPTION 'kind_unknown' USING ERRCODE = '22023';
+  END IF;
+  WITH ev AS (
+    (SELECT l.id::text AS id, 'audit' AS src, l.created_at AS at, l.actor_id AS actor, l.action,
+            CASE WHEN l.entity = 'orphans' THEN l.entity_id END AS orphan_id,
+            l.meta->>'field' AS field, l.meta->'was' AS was, l.meta->'value' AS val,
+            -- ما يُفهم به القرار؛ الملاحظة الحرّة لا تُعاد.
+            jsonb_strip_nulls(jsonb_build_object(
+              'choice', l.meta->>'choice', 'signal', l.meta->>'signal', 'severity', l.meta->>'severity',
+              'status', l.meta->>'status', 'decision', l.meta->>'decision', 'from', l.meta->>'from',
+              'to', l.meta->>'to', 'role', l.meta->>'role', 'records', l.meta->'records',
+              'country', l.meta->>'country')) AS detail
+       FROM public.audit_log l
+      WHERE COALESCE(_kind, 'decisions') = 'decisions'
+        AND (_orphan IS NULL OR (l.entity = 'orphans' AND l.entity_id = _orphan))
+        AND (_before_at IS NULL OR (l.created_at, l.id::text) < (_before_at, _before_id))
+      ORDER BY l.created_at DESC, l.id DESC LIMIT _n + 1)
+    UNION ALL
+    -- «أُبقيت القيمة»: الحسم بـkeep لا يكتب سطر تدقيق، فيُقرأ من التعارض نفسه.
+    (SELECT d.id::text, 'conflict', d.resolved_at, d.resolved_by, 'golden_conflict_keep', d.orphan_id,
+            d.field, d.current_value, COALESCE(d.proposed_value, d.office_value, d.wamy_value), '{}'::jsonb
+       FROM public.data_conflicts d
+      WHERE d.resolution = 'kept' AND d.resolved_at IS NOT NULL
+        AND COALESCE(_kind, 'decisions') = 'decisions'
+        AND (_orphan IS NULL OR d.orphan_id = _orphan)
+        AND (_before_at IS NULL OR (d.resolved_at, d.id::text) < (_before_at, _before_id))
+      ORDER BY d.resolved_at DESC, d.id DESC LIMIT _n + 1)
+    UNION ALL
+    (SELECT 'i' || lpad(g.id::text, 19, '0'), 'security', g.at, g.actor, g.kind, g.orphan_id, NULL, NULL, NULL,
+            jsonb_strip_nulls(jsonb_build_object('action', g.detail->>'action', 'code', g.detail->>'code',
+                                                 'reason', CASE WHEN g.kind <> 'sec_orphan_frozen' OR _officer
+                                                                  THEN g.detail->>'reason' END)) AS detail
+       FROM public.integrity_log g
+      WHERE g.kind LIKE 'sec\_%' AND COALESCE(_kind, 'security') = 'security'
+        AND (_orphan IS NULL OR g.orphan_id = _orphan)
+        AND (_before_at IS NULL OR (g.at, 'i' || lpad(g.id::text, 19, '0')) < (_before_at, _before_id))
+      ORDER BY g.at DESC, g.id DESC LIMIT _n + 1)
+  ), page AS (
+    SELECT ev.*, COALESCE(NULLIF(btrim(p.full_name), ''), u.email) AS actor_name,
+           o.code AS code, o.country_code AS country
+      FROM ev
+      LEFT JOIN public.profiles p ON p.id = ev.actor
+      LEFT JOIN auth.users u ON u.id = ev.actor
+      LEFT JOIN public.orphans o ON o.id = ev.orphan_id
+     ORDER BY ev.at DESC, ev.id DESC
+     LIMIT _n + 1)
+  SELECT jsonb_agg(jsonb_build_object(
+           'id', id, 'src', src, 'at', at, 'actor', actor_name, 'action', action, 'orphan_id', orphan_id,
+           'code', code, 'country', COALESCE(country, detail->>'country'), 'field', field,
+           'from', was, 'to', val, 'detail', detail) ORDER BY at DESC, id DESC)
+    INTO _rows FROM page;
+  _rows := COALESCE(_rows, '[]'::jsonb);
+  RETURN jsonb_build_object(
+    'rows', CASE WHEN jsonb_array_length(_rows) > _n THEN _rows - _n ELSE _rows END,
+    'has_more', jsonb_array_length(_rows) > _n);
+END $function$;
+
+-- ── ٤) إشعاراتٌ بلا اسم طفل ───────────────────────────────────────────
+-- الكافل يصل إلى صفحة كفالته، والجهة والإدارة إلى رمز الملفّ. والاسم خلف الدخول وحده.
+
+-- هل يذكر النصّ الطفل؟ اسمه المعروض أو الكامل أو المقترح، كاملاً أو بأوّله، ولو لصق به حرف جرّ.
+CREATE FUNCTION public.text_names_child(_text text, _orphan uuid) RETURNS boolean
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _t TEXT := replace(public.golden_canon(_text), 'عبد ', 'عبد'); _name TEXT; _w TEXT[]; _part TEXT;
+BEGIN
+  IF _t IS NULL THEN RETURN false; END IF;
+  FOR _name IN
+    SELECT replace(public.golden_canon(n), 'عبد ', 'عبد') FROM (
+      SELECT o.display_name AS n FROM public.orphans o WHERE o.id = _orphan
+      UNION SELECT p.full_name FROM public.orphan_private p WHERE p.orphan_id = _orphan
+      UNION SELECT e.changes->>'display_name' FROM public.orphan_pending_edits e WHERE e.orphan_id = _orphan) x
+  LOOP
+    CONTINUE WHEN _name IS NULL;
+    _w := string_to_array(_name, ' ');
+    -- «أبو بكر» اسمٌ واحد: أوّله وحده كلمةٌ عامّة. و«عبد الله» و«عبدالله» كتابتان لاسم.
+    _part := CASE WHEN _w[1] IN ('ابو', 'ام', 'ابن', 'بن', 'بنت') AND _w[2] IS NOT NULL
+                  THEN _w[1] || ' ' || _w[2] ELSE _w[1] END;
+    IF _t ~ ('(^|[^[:alnum:]])[ولبفك]{0,2}('
+             || regexp_replace(_name, '([^[:alnum:] ])', '\\\1', 'g') || '|'
+             || regexp_replace(_part, '([^[:alnum:] ])', '\\\1', 'g') || ')($|[^[:alnum:]])') THEN
+      RETURN true;
+    END IF;
+  END LOOP;
+  RETURN false;
+END $fn$;
+REVOKE ALL ON FUNCTION public.text_names_child(text, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.text_names_child(text, uuid) TO service_role;
+
+CREATE FUNCTION public.sponsorship_file_code(_sponsorship uuid) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT o.code FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
+   WHERE s.id = _sponsorship
+$fn$;
+REVOKE ALL ON FUNCTION public.sponsorship_file_code(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.sponsorship_file_code(uuid) TO service_role;
+
+-- سبب خروج الطفل على صفحة الكفالة لصاحبها وحده، ورمزاً لا نصّاً: الصفحة تكتبه بلغته.
+CREATE FUNCTION public.my_sponsorship_exit_reason(_sponsorship uuid) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT o.exit_reason FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
+   WHERE s.id = _sponsorship AND s.sponsor_id = auth.uid() AND s.end_reason = 'child_exit'
+$fn$;
+REVOKE ALL ON FUNCTION public.my_sponsorship_exit_reason(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.my_sponsorship_exit_reason(uuid) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.end_sponsorships_on_child_exit()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  _s        RECORD;
+  _ended    INTEGER := 0;
+  _live     INTEGER := 0;
+  _delay    INTERVAL := CASE WHEN NEW.exit_reason = 'deceased' THEN interval '14 days' ELSE interval '3 days' END;
+BEGIN
+  FOR _s IN SELECT * FROM public.sponsorships
+             WHERE orphan_id = NEW.id AND status IN ('pending_payment', 'active', 'paused')
+             FOR UPDATE LOOP
+    UPDATE public.sponsorships
+       SET status = CASE WHEN _s.status = 'pending_payment' THEN 'cancelled'::public.sponsorship_status
+                         ELSE 'completed'::public.sponsorship_status END,
+           ended_at = now(), end_reason = 'child_exit', paused_until = NULL,
+           provider_cancel_state = CASE WHEN _s.provider_subscription_id IS NOT NULL THEN 'pending'
+                                        ELSE provider_cancel_state END,
+           provider_cancel_mode = CASE WHEN _s.provider_subscription_id IS NOT NULL THEN 'immediate'
+                                       ELSE provider_cancel_mode END
+     WHERE id = _s.id;
+    PERFORM public.close_pending_payments(_s.id, 'child_exit');
+    _ended := _ended + 1;
+
+    IF _s.status = 'pending_payment' THEN
+      PERFORM public.notify(_s.sponsor_id, 'other',
+        'أُغلق طلب كفالتك',
+        'أُغلق طلب كفالة لم تكتمل، ولن يُطلب منك أيّ دفع. التفاصيل في صفحة الكفالة.',
+        '/sponsorships/' || _s.id, 'sponsorship', _s.id);
+    ELSE
+      _live := _live + 1;
+      PERFORM public.notify(_s.sponsor_id, 'other',
+        'انتهت كفالتك',
+        'انتهت كفالة طفل تكفله، ولن يُخصم منك شيء بعدها. التفاصيل في صفحة الكفالة.',
+        '/sponsorships/' || _s.id, 'sponsorship', _s.id);
+      INSERT INTO public.sponsor_exit_followups (sponsorship_id, sponsor_id, orphan_id, amount, currency, due_at)
+      VALUES (_s.id, _s.sponsor_id, NEW.id, _s.amount, _s.currency, now() + _delay)
+      ON CONFLICT (sponsorship_id) DO NOTHING;
+    END IF;
+  END LOOP;
+
+  IF _ended > 0 THEN
+    INSERT INTO public.money_issues (kind, orphan_id, detail)
+    VALUES ('child_exit', NEW.id, jsonb_build_object('reason', NEW.exit_reason, 'note', NEW.exit_note,
+                                                     'ended', _ended, 'live', _live));
+  END IF;
+  PERFORM public.log_integrity('child_exit', NEW.id,
+    jsonb_build_object('reason', NEW.exit_reason, 'sponsorships_ended', _ended));
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.send_due_exit_followups()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _j UUID; _f RECORD; _c RECORD; _n INTEGER := 0; _e UUID; _contact UUID; _res JSONB;
+        _title TEXT; _body TEXT; _link TEXT; _entity TEXT; _eid UUID;
+BEGIN
+  SELECT id INTO _j FROM public.cc_journeys WHERE key = 'exit_followup' AND status = 'approved';
+
+  INSERT INTO public.cc_journey_enrollments (journey_key, journey_id, entity, entity_id, sponsorship_id, next_at)
+  SELECT 'exit_followup', _j, 'sponsorship', f.sponsorship_id, f.sponsorship_id, f.due_at
+    FROM public.sponsor_exit_followups f
+   WHERE f.sent_at IS NULL
+  ON CONFLICT (journey_key, entity, entity_id, contact_id) DO NOTHING;
+
+  FOR _f IN SELECT * FROM public.sponsor_exit_followups
+             WHERE sent_at IS NULL AND due_at <= now()
+             ORDER BY due_at FOR UPDATE SKIP LOCKED LOOP
+    SELECT id INTO _e FROM public.cc_journey_enrollments
+     WHERE journey_key = 'exit_followup' AND entity = 'sponsorship' AND entity_id = _f.sponsorship_id;
+
+    SELECT s.id, s.gap, s.currency INTO _c
+      FROM public.suggest_orphans_for_amount(_f.amount, _f.orphan_id, 10) s
+     WHERE s.currency = _f.currency
+       AND NOT EXISTS (SELECT 1 FROM public.sponsorships x
+                        WHERE x.orphan_id = s.id AND x.sponsor_id = _f.sponsor_id
+                          AND x.status IN ('pending_payment', 'active', 'paused'))
+     LIMIT 1;
+
+    IF _c.id IS NOT NULL THEN
+      _title := 'طفل ينتظر كافلاً';
+      _body := 'إن أردت أن يستمرّ عطاؤك، ففي الدليل طفل ينتظر من يكفله، والمتبقّي من احتياجه الشهري '
+               || trim(to_char(_c.gap, 'FM999999990.##')) || ' ' || _c.currency
+               || '. لا التزام عليك، واختر متى شئت.';
+      _link := '/orphans/' || _c.id; _entity := 'orphan'; _eid := _c.id;
+    ELSE
+      _title := 'أطفال ينتظرون كافلاً';
+      _body := 'إن أردت أن يستمرّ عطاؤك، ففي الدليل ملفات معتمدة تنتظر. لا التزام عليك، واختر متى شئت.';
+      _link := '/orphans'; _entity := NULL; _eid := NULL;
+    END IF;
+
+    _contact := public.cc_member_contact(_f.sponsor_id);
+    _res := NULL;
+    IF _contact IS NOT NULL THEN
+      BEGIN
+        _res := public.cc_enqueue(_contact, 'service', 'other', _title, _body, _link, _entity, _eid,
+                                  'email', 'anonymous', NULL, 'journey:exit_followup:' || _f.sponsorship_id);
+      EXCEPTION WHEN SQLSTATE 'P0002' OR SQLSTATE '22023' OR SQLSTATE '42501' THEN
+        _res := jsonb_build_object('state', 'refused', 'reason', SQLERRM);
+      END;
+    END IF;
+
+    UPDATE public.sponsor_exit_followups SET sent_at = now(), suggested_orphan = _c.id
+     WHERE sponsorship_id = _f.sponsorship_id;
+    IF _e IS NOT NULL THEN
+      UPDATE public.cc_journey_enrollments
+         SET contact_id = COALESCE(_contact, contact_id), step = 1, last_step = 'suggest', updated_at = now()
+       WHERE id = _e;
+      PERFORM public.cc_journey_event(_e, 'step', 'suggest',
+        COALESCE(_res->>'state', 'no_contact'), NULLIF(_res->>'id', '')::uuid);
+      PERFORM public.cc_journey_end(_e,
+        CASE WHEN _res ? 'id' THEN 'completed' ELSE 'exited' END,
+        CASE WHEN _res ? 'id' THEN 'done' WHEN _res IS NULL THEN 'no_contact' ELSE 'refused' END);
+    END IF;
+    _n := _n + 1;
+    _c := NULL; _e := NULL;
+  END LOOP;
+  RETURN _n;
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.apply_due_sponsorship_transitions()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _r RECORD; _cancelled INTEGER := 0; _resumed INTEGER := 0;
+BEGIN
+  FOR _r IN SELECT id, sponsor_id, cancel_effective_at FROM public.sponsorships
+             WHERE status IN ('active', 'paused') AND cancel_effective_at IS NOT NULL
+               AND cancel_effective_at <= now()
+             FOR UPDATE SKIP LOCKED LOOP
+    UPDATE public.sponsorships
+       SET status = 'cancelled', ended_at = _r.cancel_effective_at,
+           end_reason = COALESCE(end_reason, 'sponsor_cancelled'), paused_until = NULL
+     WHERE id = _r.id;
+    PERFORM public.close_pending_payments(_r.id, 'sponsorship_cancelled');
+    PERFORM public.notify(_r.sponsor_id, 'other',
+      'انتهت كفالتك',
+      'انتهت الكفالة كما طلبت بعد آخر شهر مدفوع، ولن يُخصم منك شيء بعدها. شكراً لما قدّمت.',
+      '/sponsorships/' || _r.id, 'sponsorship', _r.id);
+    _cancelled := _cancelled + 1;
+  END LOOP;
+
+  FOR _r IN SELECT id, sponsor_id FROM public.sponsorships
+             WHERE status = 'paused' AND paused_until IS NOT NULL AND paused_until <= now()
+             FOR UPDATE SKIP LOCKED LOOP
+    UPDATE public.sponsorships SET status = 'active', paused_until = NULL WHERE id = _r.id;
+    PERFORM public.notify(_r.sponsor_id, 'other',
+      'استُؤنفت كفالتك',
+      'انتهت مدّة الإيقاف المؤقّت، وعادت الكفالة جارية.',
+      '/sponsorships/' || _r.id, 'sponsorship', _r.id);
+    _resumed := _resumed + 1;
+  END LOOP;
+
+  RETURN jsonb_build_object('cancelled', _cancelled, 'resumed', _resumed);
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.sponsor_pause_sponsorship(_sponsorship uuid, _months integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _s public.sponsorships%ROWTYPE; _until TIMESTAMPTZ;
+BEGIN
+  IF _months IS NULL OR _months < 1 OR _months > 3 THEN
+    RAISE EXCEPTION 'sponsor_pause: between one and three months' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO _s FROM public.sponsorships
+   WHERE id = _sponsorship AND sponsor_id = auth.uid() FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'sponsor_pause: no such sponsorship' USING ERRCODE = 'P0002';
+  END IF;
+  IF _s.status <> 'active' OR _s.cancel_effective_at IS NOT NULL THEN
+    RAISE EXCEPTION 'sponsor_pause: only an ongoing sponsorship can pause (%)', _s.status
+      USING ERRCODE = '55000';
+  END IF;
+  IF _s.provider_subscription_id IS NOT NULL THEN
+    RAISE EXCEPTION 'sponsor_pause: card subscriptions cannot be paused yet'
+      USING ERRCODE = '0A000';
+  END IF;
+
+  -- الإيقاف يبدأ بعد ما دُفع: الشهر المدفوع يصل الطفلَ كاملاً.
+  _until := GREATEST(now(), COALESCE(public.sponsorship_paid_through(_sponsorship), now()))
+            + make_interval(months => _months);
+  UPDATE public.sponsorships SET status = 'paused', paused_until = _until WHERE id = _sponsorship;
+
+  PERFORM public.write_audit('sponsorship.paused', 'sponsorship', _sponsorship,
+    jsonb_build_object('months', _months, 'until', _until));
+  PERFORM public.notify_sponsorship_watchers(_sponsorship,
+    'كفالة الملفّ ' || public.sponsorship_file_code(_sponsorship) || ' موقوفة مؤقّتاً',
+    'أوقف الكافل كفالته مؤقّتاً، وتُستأنف تلقائياً في '
+      || to_char(_until AT TIME ZONE 'UTC', 'YYYY-MM-DD') || '.');
+  RETURN jsonb_build_object('status', 'paused', 'paused_until', _until);
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.sponsor_resume_sponsorship(_sponsorship uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _s public.sponsorships%ROWTYPE;
+BEGIN
+  SELECT * INTO _s FROM public.sponsorships
+   WHERE id = _sponsorship AND sponsor_id = auth.uid() FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'sponsor_resume: no such sponsorship' USING ERRCODE = 'P0002';
+  END IF;
+  -- إيقاف المزوّد (paused_until فارغ) لا يُرفع من هنا.
+  IF _s.status <> 'paused' OR _s.paused_until IS NULL THEN
+    RAISE EXCEPTION 'sponsor_resume: not paused by the sponsor' USING ERRCODE = '55000';
+  END IF;
+  UPDATE public.sponsorships SET status = 'active', paused_until = NULL WHERE id = _sponsorship;
+  PERFORM public.write_audit('sponsorship.resumed', 'sponsorship', _sponsorship,
+    jsonb_build_object('by', 'sponsor'));
+  PERFORM public.notify_sponsorship_watchers(_sponsorship,
+    'استُؤنفت كفالة الملفّ ' || public.sponsorship_file_code(_sponsorship),
+    'رفع الكافل الإيقاف المؤقّت.');
+  RETURN jsonb_build_object('status', 'active');
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.sponsor_cancel_sponsorship(_sponsorship uuid, _reason text DEFAULT NULL::text, _note text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  _s         public.sponsorships%ROWTYPE;
+  _effective TIMESTAMPTZ;
+  _immediate BOOLEAN;
+  _provider  BOOLEAN;
+  _note_c    TEXT := NULLIF(btrim(COALESCE(_note, '')), '');
+BEGIN
+  IF _reason IS NOT NULL AND _reason NOT IN ('financial', 'another_child', 'dissatisfied', 'temporary', 'other') THEN
+    RAISE EXCEPTION 'sponsor_cancel: unknown reason %', _reason USING ERRCODE = '22023';
+  END IF;
+  IF length(COALESCE(_note_c, '')) > 500 THEN
+    RAISE EXCEPTION 'sponsor_cancel: note too long' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO _s FROM public.sponsorships
+   WHERE id = _sponsorship AND sponsor_id = auth.uid() FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'sponsor_cancel: no such sponsorship' USING ERRCODE = 'P0002';
+  END IF;
+  IF _s.status IN ('cancelled', 'completed') THEN
+    RAISE EXCEPTION 'sponsor_cancel: already ended' USING ERRCODE = '55000';
+  END IF;
+  IF _s.cancel_effective_at IS NOT NULL THEN
+    RAISE EXCEPTION 'sponsor_cancel: already scheduled' USING ERRCODE = '55000';
+  END IF;
+
+  _provider := _s.provider_subscription_id IS NOT NULL;
+
+  IF _s.status = 'pending_payment' THEN
+    _immediate := true;
+    _effective := now();
+  ELSE
+    _effective := GREATEST(now(), COALESCE(public.sponsorship_paid_through(_sponsorship), now()));
+    _immediate := _effective <= now();
+  END IF;
+
+  UPDATE public.sponsorships
+     SET cancel_requested_at = now(), cancel_effective_at = _effective,
+         cancel_reason = _reason, cancel_note = _note_c,
+         status = CASE WHEN _immediate THEN 'cancelled'::public.sponsorship_status ELSE status END,
+         ended_at = CASE WHEN _immediate THEN now() ELSE ended_at END,
+         end_reason = CASE WHEN _immediate THEN 'sponsor_cancelled' ELSE end_reason END,
+         paused_until = CASE WHEN _immediate THEN NULL ELSE paused_until END,
+         provider_cancel_state = CASE WHEN _provider THEN 'pending' ELSE provider_cancel_state END,
+         provider_cancel_mode = CASE WHEN _provider THEN
+                                  (CASE WHEN _immediate THEN 'immediate' ELSE 'scheduled' END)
+                                ELSE provider_cancel_mode END
+   WHERE id = _sponsorship;
+
+  IF _immediate THEN
+    PERFORM public.close_pending_payments(_sponsorship, 'sponsorship_cancelled');
+  END IF;
+
+  PERFORM public.write_audit('sponsorship.cancel_requested', 'sponsorship', _sponsorship,
+    jsonb_build_object('reason', _reason, 'note', _note_c, 'effective_at', _effective,
+                       'immediate', _immediate, 'provider_cancel', _provider,
+                       'from', _s.status));
+
+  IF _s.status <> 'pending_payment' THEN
+    PERFORM public.notify_sponsorship_watchers(_sponsorship,
+      'كافل أنهى كفالة الملفّ ' || public.sponsorship_file_code(_sponsorship),
+      'تنتهي الكفالة في ' || to_char(_effective AT TIME ZONE 'UTC', 'YYYY-MM-DD')
+        || ' بعد آخر شهرٍ مدفوع. ' || COALESCE('السبب: ' || (CASE _reason
+             WHEN 'financial' THEN 'ظرفٌ مالي' WHEN 'another_child' THEN 'كفالة طفلٍ آخر'
+             WHEN 'dissatisfied' THEN 'عدم رضا' WHEN 'temporary' THEN 'توقّفٌ مؤقّت'
+             WHEN 'other' THEN 'آخر' END) || '.', ''));
+    PERFORM public.notify(_s.sponsor_id, 'other',
+      'سُجّل إنهاء كفالتك',
+      'تبقى الكفالة جاريةً حتى ' || to_char(_effective AT TIME ZONE 'UTC', 'YYYY-MM-DD')
+        || ' ثم تنتهي، ولا يُخصم منك شيء بعدها.',
+      '/sponsorships/' || _sponsorship, 'sponsorship', _sponsorship);
+  END IF;
+
+  RETURN jsonb_build_object('status', CASE WHEN _immediate THEN 'cancelled' ELSE _s.status::text END,
+                            'effective_at', _effective, 'immediate', _immediate,
+                            'provider_cancel', _provider);
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.sponsor_change_amount(_sponsorship uuid, _amount numeric)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _s public.sponsorships%ROWTYPE; _min NUMERIC; _max NUMERIC;
+BEGIN
+  SELECT min_sponsorship, max_sponsorship INTO _min, _max FROM public.platform_settings WHERE id;
+  IF _amount IS NULL OR _amount < COALESCE(_min, 5) OR _amount > COALESCE(_max, 100000)
+     OR _amount <> round(_amount, 2) THEN
+    RAISE EXCEPTION 'sponsor_change_amount: amount out of range' USING ERRCODE = '22023';
+  END IF;
+  SELECT * INTO _s FROM public.sponsorships
+   WHERE id = _sponsorship AND sponsor_id = auth.uid() FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'sponsor_change_amount: no such sponsorship' USING ERRCODE = 'P0002';
+  END IF;
+  IF _s.status NOT IN ('pending_payment', 'active', 'paused') OR _s.cancel_effective_at IS NOT NULL THEN
+    RAISE EXCEPTION 'sponsor_change_amount: sponsorship is ending' USING ERRCODE = '55000';
+  END IF;
+  IF _s.provider_subscription_id IS NOT NULL THEN
+    RAISE EXCEPTION 'sponsor_change_amount: card subscriptions cannot change amount yet'
+      USING ERRCODE = '0A000';
+  END IF;
+  -- شروط التحصيل بعملةٍ أخرى مثبّتة عند الإنشاء (charge_amount بسعرٍ محفوظ):
+  -- تغيير المقيَّد وحده يفصله عن المحصَّل، فيُرفض وتُنشأ كفالةٌ بمبلغٍ جديد.
+  IF _s.charge_currency IS NOT NULL OR _s.charge_amount IS NOT NULL THEN
+    RAISE EXCEPTION 'sponsor_change_amount: charge terms are fixed in another currency'
+      USING ERRCODE = '55000';
+  END IF;
+  IF _amount = _s.amount THEN
+    RETURN jsonb_build_object('amount', _amount, 'changed', false);
+  END IF;
+
+  UPDATE public.sponsorships SET amount = _amount WHERE id = _sponsorship;
+  -- التحويل المنتظَر يُنتظر بالمبلغ الجديد.
+  UPDATE public.sponsorship_payments SET amount = _amount
+   WHERE sponsorship_id = _sponsorship AND status = 'pending'
+     AND COALESCE(provider, 'manual') = 'manual';
+
+  PERFORM public.write_audit('sponsorship.amount_changed', 'sponsorship', _sponsorship,
+    jsonb_build_object('from', _s.amount, 'to', _amount, 'currency', _s.currency));
+  IF _s.status <> 'pending_payment' THEN
+    PERFORM public.notify_sponsorship_watchers(_sponsorship,
+      'تغيّر مبلغ كفالة الملفّ ' || public.sponsorship_file_code(_sponsorship),
+      'من ' || _s.amount || ' إلى ' || _amount || ' ' || _s.currency || ' شهرياً، من الدفعة القادمة.');
+  END IF;
+  RETURN jsonb_build_object('amount', _amount, 'changed', true);
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.review_orphan(_id uuid, _decision text, _code rejection_code DEFAULT NULL::rejection_code, _reason text DEFAULT NULL::text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _prev public.orphan_status; _owner UUID; _code_no TEXT; _missing TEXT[]; _funded BOOLEAN;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'review_orphan: not authorised' USING ERRCODE = '42501';
+  END IF;
+  IF _decision NOT IN ('approved', 'rejected', 'under_review') THEN
+    RAISE EXCEPTION 'review_orphan: unknown decision %', _decision USING ERRCODE = '22023';
+  END IF;
+  IF _decision = 'rejected' AND _code IS NULL THEN
+    RAISE EXCEPTION 'review_orphan: rejection requires a structured code' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT status, code, (monthly_need > 0 AND funded_monthly >= monthly_need)
+    INTO _prev, _code_no, _funded
+    FROM public.orphans WHERE id = _id;
+  IF _prev IS NULL THEN
+    RAISE EXCEPTION 'review_orphan: no orphan %', _id USING ERRCODE = 'P0002';
+  END IF;
+
+  IF _decision = 'approved' THEN
+    _missing := public.orphan_missing_publication_docs(_id);
+    IF cardinality(_missing) > 0 THEN
+      RAISE EXCEPTION 'review_orphan: documents not verified (%)', array_to_string(_missing, ', ')
+        USING ERRCODE = 'check_violation',
+              HINT = 'وثّق شهادة الوفاة وإثبات الوصاية قبل الاعتماد.';
+    END IF;
+  END IF;
+
+  /* والطفل الذي اكتمل تمويله وأُعيد للمراجعة بعد تعديلٍ يعود «مكفولاً
+     بالكامل» لا «معتمَداً» — دالّة التمويل لا تمسّ حالةً خارج النشر. */
+  UPDATE public.orphans SET
+    status = CASE WHEN _decision = 'approved' AND COALESCE(_funded, false)
+                  THEN 'fully_sponsored'::public.orphan_status
+                  ELSE _decision::public.orphan_status END,
+    approved_at = CASE WHEN _decision = 'approved' THEN now() ELSE NULL END,
+    rejection_code = CASE WHEN _decision = 'rejected' THEN _code ELSE NULL END,
+    rejection_reason = CASE WHEN _decision = 'rejected' THEN _reason ELSE NULL END,
+    reviewed_by = auth.uid(),
+    reviewed_at = now(),
+    updated_at = now()
+  WHERE id = _id;
+
+  SELECT co.owner_id INTO _owner
+    FROM public.orphans o JOIN public.care_organizations co ON co.id = o.org_id
+   WHERE o.id = _id;
+
+  IF _decision = 'approved' THEN
+    PERFORM public.write_timeline(_id, 'orphan.approved', NULL);
+    PERFORM public.notify(_owner, 'orphan_approved',
+      'اعتُمد الملفّ ' || _code_no,
+      'صار الملف منشوراً وقابلاً للكفالة.', '/org', 'orphan', _id);
+  ELSIF _decision = 'rejected' THEN
+    PERFORM public.write_timeline(_id, 'orphan.rejected', _code::text);
+    PERFORM public.notify(_owner, 'orphan_rejected',
+      'أُعيد الملفّ ' || _code_no,
+      -- السبب مكتوبٌ في مساحة الجهة؛ وإن سمّى الطفل لم يخرج في إشعار.
+      CASE WHEN NULLIF(btrim(_reason), '') IS NULL OR public.text_names_child(_reason, _id)
+           THEN 'السبب مكتوب في مساحة الجهة.' ELSE _reason END,
+      '/org', 'orphan', _id);
+  END IF;
+
+  PERFORM public.write_audit('orphan.' || _decision, 'orphan', _id,
+    jsonb_build_object('from', _prev, 'to', _decision, 'code', _code, 'reason', _reason));
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.review_orphan_edit(_orphan uuid, _decision text, _note text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _p public.orphan_pending_edits; _apply JSONB := '{}'; _needs INTEGER;
+        _consent public.photo_consent_state; _owner UUID; _code TEXT;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'نشر التعديل قرارٌ للإدارة وحدها' USING ERRCODE = '42501';
+  END IF;
+  IF _decision NOT IN ('approved', 'rejected') THEN
+    RAISE EXCEPTION 'القرار إمّا قبولٌ أو رفض' USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- الملاحظة تُرسل إلى الجهة إشعاراً وبريداً، ولا مكان آخر تُقرأ فيه: فتُكتب بلا اسم الطفل.
+  IF public.text_names_child(_note, _orphan) THEN
+    RAISE EXCEPTION 'note_names_child' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO _p FROM public.orphan_pending_edits WHERE orphan_id = _orphan FOR UPDATE;
+  SELECT count(*) INTO _needs FROM public.orphan_needs
+   WHERE orphan_id = _orphan AND NOT text_reviewed;
+  IF _p.orphan_id IS NULL AND _needs = 0 THEN
+    RAISE EXCEPTION 'لا تعديلَ ينتظر في هذا الملفّ' USING ERRCODE = 'no_data_found';
+  END IF;
+
+  SELECT o.photo_consent, o.code, c.owner_id INTO _consent, _code, _owner
+    FROM public.orphans o LEFT JOIN public.care_organizations c ON c.id = o.org_id
+   WHERE o.id = _orphan;
+
+  IF _decision = 'approved' THEN
+    _apply := COALESCE(_p.changes, '{}'::jsonb);
+    -- صورةٌ سُحبت موافقتها بعد أن أُمسكت لا تُنشر.
+    IF _apply ? 'photo_url' AND _consent NOT IN ('granted', 'face_hidden') THEN
+      _apply := _apply - 'photo_url';
+    END IF;
+    IF _apply <> '{}'::jsonb THEN
+      UPDATE public.orphans o SET
+        display_name = r.display_name, story = r.story, city = r.city, region = r.region,
+        country = r.country, birth_date = r.birth_date, gender = r.gender,
+        education_stage = r.education_stage, photo_url = r.photo_url, updated_at = now()
+        FROM (SELECT (jsonb_populate_record(x, _apply)).*
+                FROM public.orphans x WHERE x.id = _orphan) r
+       WHERE o.id = _orphan;
+    END IF;
+    UPDATE public.orphan_needs SET text_reviewed = true
+     WHERE orphan_id = _orphan AND NOT text_reviewed;
+  ELSE
+    -- النصّ المرفوض لا يُنشر: يبقى البند بفئته ومبلغه وعنوانٍ محايد.
+    UPDATE public.orphan_needs SET title = 'بند', notes = NULL, text_reviewed = true
+     WHERE orphan_id = _orphan AND NOT text_reviewed;
+  END IF;
+
+  DELETE FROM public.orphan_pending_edits WHERE orphan_id = _orphan;
+
+  PERFORM public.write_audit('orphan.edit_' || _decision, 'orphan', _orphan,
+    jsonb_build_object('fields', (SELECT jsonb_agg(k ORDER BY k)
+                                    FROM jsonb_object_keys(COALESCE(_p.changes, '{}'::jsonb)) k),
+                       'applied', (SELECT jsonb_agg(k ORDER BY k) FROM jsonb_object_keys(_apply) k),
+                       'needs', _needs, 'note', NULLIF(btrim(COALESCE(_note, '')), '')));
+  IF _owner IS NOT NULL THEN
+    PERFORM public.notify(_owner, 'other',
+      CASE WHEN _decision = 'approved' THEN 'نُشر تعديل الملفّ ' ELSE 'لم يُنشر تعديل الملفّ ' END
+        || COALESCE(_code, ''),
+      COALESCE(NULLIF(btrim(COALESCE(_note, '')), ''),
+               CASE WHEN _decision = 'approved' THEN 'راجعت الإدارة التعديل ونشرته.'
+                    ELSE 'راجعت الإدارة التعديل ولم تنشره، وبقي الملفّ كما كان.' END),
+      '/org', 'orphan', _orphan);
+  END IF;
+
+  RETURN jsonb_build_object('decision', _decision, 'applied',
+    (SELECT COALESCE(jsonb_agg(k ORDER BY k), '[]'::jsonb) FROM jsonb_object_keys(_apply) k),
+    'needs', _needs);
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.review_progress_report(_id uuid, _decision text, _note text DEFAULT NULL::text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  _orphan UUID; _period TEXT; _month TEXT; _sponsor UUID; _org_owner UUID;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'review_progress_report: not authorised' USING ERRCODE = '42501';
+  END IF;
+  IF _decision NOT IN ('approved', 'rejected') THEN
+    RAISE EXCEPTION 'review_progress_report: unknown decision %', _decision USING ERRCODE = '22023';
+  END IF;
+  IF _decision = 'rejected' AND COALESCE(_note, '') = '' THEN
+    RAISE EXCEPTION 'review_progress_report: rejection requires a note' USING ERRCODE = '22023';
+  END IF;
+
+  UPDATE public.progress_reports SET
+    status = _decision::public.report_status,
+    review_note = _note,
+    reviewed_by = auth.uid(),
+    reviewed_at = now(),
+    published_at = CASE WHEN _decision = 'approved' THEN now() ELSE NULL END,
+    updated_at = now()
+  WHERE id = _id
+  RETURNING orphan_id, period INTO _orphan, _period;
+
+  IF _orphan IS NULL THEN
+    RAISE EXCEPTION 'review_progress_report: no report %', _id USING ERRCODE = 'P0002';
+  END IF;
+
+  IF _decision = 'rejected' AND public.text_names_child(_note, _orphan) THEN
+    RAISE EXCEPTION 'note_names_child' USING ERRCODE = '22023';
+  END IF;
+  -- الفترة نصٌّ تكتبه الجهة: لا تدخل الإشعار إلا شهراً مكتوباً كما تكتبه الشاشة.
+  _month := CASE WHEN _period ~ '^\d{4}-(0[1-9]|1[0-2])$' THEN ' ' || _period ELSE '' END;
+
+  IF _decision = 'approved' THEN
+    PERFORM public.write_timeline(_orphan, 'report.published', _period);
+    FOR _sponsor IN SELECT public.orphan_sponsor_ids(_orphan) LOOP
+      PERFORM public.notify(
+        _sponsor, 'report_published',
+        'تقرير جديد عن طفل تكفله',
+        'نُشر تقرير' || _month || '. تقرؤه في صفحة الكفالة.',
+        COALESCE('/sponsorships/' || (SELECT s.id FROM public.sponsorships s
+                   WHERE s.orphan_id = _orphan AND s.sponsor_id = _sponsor
+                   ORDER BY (s.status IN ('active', 'paused')) DESC, s.created_at DESC LIMIT 1), '/dashboard'), 'progress_report', _id);
+    END LOOP;
+  ELSE
+    PERFORM public.write_timeline(_orphan, 'report.rejected', _period);
+    SELECT co.owner_id INTO _org_owner
+      FROM public.orphans o JOIN public.care_organizations co ON co.id = o.org_id
+     WHERE o.id = _orphan;
+    PERFORM public.notify(
+      _org_owner, 'report_rejected',
+      'أُعيد تقرير' || _month,
+      COALESCE(_note, 'يُرجى المراجعة وإعادة الإرسال.'),
+      '/org', 'progress_report', _id);
+  END IF;
+
+  PERFORM public.write_audit('report.' || _decision, 'progress_report', _id,
+    jsonb_build_object('orphan_id', _orphan, 'period', _period, 'note', _note));
+END $function$;
+
+-- لا ينادي هذه أحدٌ بعد اليوم. تبقى لأنّ `types.ts` المولَّد يذكرها؛ والمسح في
+-- `notices-no-child-name-verification.sql` يردّ كلّ إشعارٍ يعود إليها.
+COMMENT ON FUNCTION public.sponsorship_child_name(uuid) IS
+  'غير مستعملة: لا يدخل اسم طفلٍ إشعاراً. للجهة والإدارة sponsorship_file_code.';
