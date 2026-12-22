@@ -1,18 +1,15 @@
 import { CreditCard, Loader2, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { monthLabel } from "@/components/sponsorship/sponsor-format";
+import { usePastDueText } from "@/components/sponsorship/giving-state";
 import { Button } from "@/components/ui/button";
 import { openBillingPortal } from "@/lib/billing.functions";
 import { useDataFn } from "@/lib/data-port";
-import { isolate } from "@/lib/format";
-import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { defineCopy, useCopy } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/sponsorship/UpdateCardButton", {
   ar: {
-    title: (name: string, month: string) => `لم يكتمل دفع كفالة ${name} عن ${month}`,
-    text: "رفض البنك الخصم. حدّث بطاقتك في صفحة الدفع الآمنة، وتعود كفالتك كما كانت.",
     button: "حدّث بطاقتك",
     opening: "نفتح صفحة الدفع الآمنة",
     justOpened: "إن حدّثت بطاقتك للتو فقد يستغرق ظهور الدفع بضع دقائق.",
@@ -24,8 +21,6 @@ const COPY = defineCopy("components/sponsorship/UpdateCardButton", {
     contact: "راسلنا",
   },
   en: {
-    title: (name: string, month: string) => `${month}'s payment for ${name} did not go through`,
-    text: "Your bank declined the charge. Update your card on the secure payment page and your sponsorship carries on as before.",
     button: "Update your card",
     opening: "Opening the secure payment page",
     justOpened: "If you just updated your card, the payment may take a few minutes to show.",
@@ -39,16 +34,6 @@ const COPY = defineCopy("components/sponsorship/UpdateCardButton", {
 });
 
 type Refused = keyof (typeof COPY)["ar"]["refused"];
-
-/** عنوان الشهر المتعثّر وشرحه، بلفظٍ واحد في كلّ موضع. */
-export function usePastDueText() {
-  const c = useCopy(COPY);
-  const locale = useLocale();
-  return (name: string, month: string) => ({
-    title: c.title(isolate(name), monthLabel(month, locale)),
-    text: c.text,
-  });
-}
 
 /** فُتحت الصفحة من هذا المتصفّح قبل ربع ساعة أو أقلّ. */
 const RECENT_MS = 15 * 60_000;

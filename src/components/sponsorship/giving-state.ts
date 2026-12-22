@@ -1,8 +1,32 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
+import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { getMyGivingState } from "@/lib/billing.functions";
 import { useDataFn, useDataKey } from "@/lib/data-port";
+import { isolate } from "@/lib/format";
+import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+
+const COPY = defineCopy("components/sponsorship/giving-state", {
+  ar: {
+    title: (name: string, month: string) => `لم يكتمل دفع كفالة ${name} عن ${month}`,
+    text: "رفض البنك الخصم. حدّث بطاقتك في صفحة الدفع الآمنة، وتعود كفالتك كما كانت.",
+  },
+  en: {
+    title: (name: string, month: string) => `${month}'s payment for ${name} did not go through`,
+    text: "Your bank declined the charge. Update your card on the secure payment page and your sponsorship carries on as before.",
+  },
+});
+
+/** عنوان الشهر المتعثّر وشرحه، بلفظٍ واحد في كلّ موضع. */
+export function usePastDueText() {
+  const c = useCopy(COPY);
+  const locale = useLocale();
+  return (name: string, month: string) => ({
+    title: c.title(isolate(name), monthLabel(month, locale)),
+    text: c.text,
+  });
+}
 
 /**
  * حال عطاء صاحب الجلسة: الشهر المتعثّر لكلّ كفالة ما دام المزوّد يقول إنه لم يُدفع، لا كلّ

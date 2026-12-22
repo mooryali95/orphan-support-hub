@@ -7,12 +7,22 @@
  * تُلغى في آخرها، فلا يبقى أثر. المسار هو الذي يسلكه الإنتاج: جلسة دفعٍ من
  * `fakeProvider`، ثم حدثٌ موقَّع بـ`PAYMENTS_FAKE_SECRET` يمرّ بـ`handlePaymentWebhook`
  * نفسه إلى دوالّ القاعدة. يغطّي: دعم الضيف لمرّةٍ واحدة (دفع، إيصال، مطالبة، ردّ)،
- * والدعم نفسه من حسابٍ مسجَّل (دفعٌ ببريدٍ آخر يُربط به لحظته، إيصالٌ واحد، ردّ)، وكفالة طفلٍ شهرية للضيف (دفع، مطالبة، تحصيلٌ لاحق، ردٌّ جزئيّ معاد، منازعة وكسبها، إلغاء).
+ * والدعم نفسه من حسابٍ مسجَّل (دفعٌ ببريدٍ آخر يُربط به لحظته، إيصالٌ واحد، ردّ)، وكفالة طفلٍ شهرية للضيف (دفع، مطالبة، تحصيلٌ لاحق، ردٌّ جزئيّ معاد، منازعة وكسبها، إلغاء)،
+ * وبطاقةٌ تعثّرت لكافلٍ مسجَّل: فشلٌ يُقال مرّةً، وصفحة بطاقةٍ من `openCardPage` نفسها، واسترجاعٌ
+ * يملأ الشهر المتعثّر، وإلغاءٌ من صفحة المزوّد.
  */
 import { createHash, randomUUID } from "node:crypto";
 import postgres from "postgres";
 
-import { FAKE_SECRET_ENV, fakeProvider, signFakePayload } from "../src/lib/payments/providers/fake";
+import { openCardPage } from "../src/lib/card-page.server";
+import {
+  failNext,
+  FAKE_SECRET_ENV,
+  fakeCalls,
+  fakeProvider,
+  resetFake,
+  signFakePayload,
+} from "../src/lib/payments/providers/fake";
 import { handlePaymentWebhook, type WebhookDb } from "../src/lib/payments/webhook-handler";
 import { beginCrossProof, confirmCrossClaim } from "../src/lib/guest-claim-flow";
 
@@ -300,22 +310,74 @@ async function monthlyChild(tx: Tx) {
     receipt,
   );
 
+  // ألغى اشتراكه في صفحة المزوّد ثم تراجع قبل أن يربط دعمه: خبران لا يفكّان الحجز.
+  const beforeClaim = async (n: string, kind: string) => {
+    const res = await deliver(tx, { ...base, id: `evt_${guest}_${n}`, kind });
+    return res.status === 200 && (await guestRow(tx, guest))["subscription_status"];
+  };
+  check(
+    (await beforeClaim("b1", "subscription.ending")) === "scheduled_cancel",
+    "إلغاءٌ مجدول قبل المطالبة يُقيَّد",
+  );
+  check(
+    (await must<boolean>(tx, "guest_child_free", { _orphan: orphan })) === false,
+    "ولا يفكّ حجز شهرٍ مدفوع",
+  );
+  check(
+    (await beforeClaim("b2", "subscription.resumed")) === "active",
+    "والتراجع عنه يعيد الاشتراك جارياً",
+  );
+
   const claimed = await claimAs(tx, uid, hash(token));
   check(claimed["code"] === "claimed_child", "المطالبة في المهلة تنشئ الكفالة", claimed);
   const sponsorship = claimed["sponsorship_id"] as string;
   const [sp] = await tx`select status, amount from public.sponsorships where id = ${sponsorship}`;
   check(sp!["status"] === "active" && Number(sp!["amount"]) === 25, "الكفالة فعّالة بما دُفع", sp);
 
+  // الخبران نفساهما بعد المطالبة للكفالة، ثم شهرٌ يتعثّر ويُسترجع: كلّها بمرجع الضيف وحده.
+  const ending = async () => {
+    const [x] = await tx`select status, cancel_requested_at is not null as asked
+                           from public.sponsorships where id = ${sponsorship}`;
+    return x as { status: string; asked: boolean };
+  };
+  await deliver(tx, { ...base, id: `evt_${guest}_c1`, kind: "subscription.ending" });
+  const planned = await ending();
+  check(planned.status === "active" && planned.asked, "الإلغاء المجدول يصل الكفالة", planned);
+  await deliver(tx, { ...base, id: `evt_${guest}_c2`, kind: "subscription.resumed" });
+  check(!(await ending()).asked, "والتراجع عنه يصلها");
+
+  const nextMonth = (hours: number) =>
+    new Date(Date.now() + (32 * 24 + hours) * 3_600_000).toISOString();
+  const failed = await deliver(tx, {
+    ...base,
+    id: `evt_${guest}_f1`,
+    kind: "payment.failed",
+    subscription_status: "past_due",
+    customer_id: "cus_e2e_claimed",
+    occurred_at: nextMonth(0),
+  });
+  check(failed.status === 200, "تعثّر الشهر الثاني بعد المطالبة يُقيَّد", failed);
+  const [owed] = await tx`select to_char(past_due_month, 'YYYY-MM') as m
+                            from public.sponsorship_billing where sponsorship_id = ${sponsorship}`;
+  check(Boolean(owed?.["m"]), "والكفالة تعرف شهرها المتعثّر", owed);
+
   const later = await deliver(tx, {
     ...base,
     id: `evt_${guest}_2`,
     kind: "subscription.charged",
     payment_id: `pay_${guest}_2`,
+    occurred_at: nextMonth(5),
   });
   check(later.status === 200, "التحصيل اللاحق يمرّ", later);
-  const [paidRows] =
-    await tx`select count(*)::int as n from public.sponsorship_payments where sponsorship_id = ${sponsorship}`;
-  check(paidRows!["n"] >= 1, "التحصيل اللاحق يُقيَّد على الكفالة", paidRows);
+  const [paidRow] =
+    await tx`select count(*) over ()::int as n, to_char(period_start, 'YYYY-MM') as m
+                               from public.sponsorship_payments
+                              where sponsorship_id = ${sponsorship} and status = 'paid'`;
+  check(
+    paidRow!["n"] === 1 && paidRow!["m"] === owed!["m"],
+    "التحصيل اللاحق يُقيَّد على الكفالة، ويملأ الشهر الذي تعثّر",
+    paidRow,
+  );
 
   // ردٌّ جزئيّ على تحصيلٍ بعد المطالبة يذهب إلى الكفالة، وإعادته لا تضيف المبلغ.
   const partialEvent = {
@@ -371,6 +433,145 @@ async function monthlyChild(tx: Tx) {
   check(cancel.status === 200, "حدث الإلغاء يمرّ", cancel);
   const [spAfter] = await tx`select status from public.sponsorships where id = ${sponsorship}`;
   check(spAfter!["status"] !== "active", "الإلغاء يتبع الكفالة", spAfter);
+}
+
+/** كافلٌ مسجَّل تعثّرت بطاقته: من الخبر إلى صفحة البطاقة إلى الاسترجاع إلى إلغائه من الصفحة نفسها. */
+async function failedCard(tx: Tx) {
+  console.log("▸ بطاقةٌ تعثّرت لكافلٍ مسجَّل");
+  const uid = randomUUID();
+  const stranger = randomUUID();
+  const orphan = randomUUID();
+  const sponsorship = randomUUID();
+  await tx`insert into auth.users (id, email, email_confirmed_at) values
+             (${uid}, 'e2e-sponsor@example.test', now()),
+             (${stranger}, 'e2e-stranger@example.test', now())`;
+  await tx`insert into public.orphans (id, code, display_name, monthly_need, currency, status, approved_at, country, country_code)
+           values (${orphan}, 'E2E-2', 'اسمٌ لا يُذكر', 100, 'USD', 'approved', now(), 'SN', 'SN')`;
+  await tx`insert into public.sponsorships (id, orphan_id, sponsor_id, amount, currency, status, provider)
+           values (${sponsorship}, ${orphan}, ${uid}, 50, 'USD', 'pending_payment', 'fake')`;
+  const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+  const base = {
+    sponsorship_id: sponsorship,
+    subscription_id: "fake_sub_card",
+    amount: 50,
+    currency: "USD",
+  };
+  const send = async (n: string, event: Record<string, unknown>) =>
+    check(
+      (await deliver(tx, { ...base, id: `evt_card_${n}`, ...event })).status === 200,
+      `الحدث ${n} يمرّ بالمعالج`,
+    );
+  const rows = async () =>
+    (await tx`select status, currency, to_char(period_start, 'YYYY-MM') as month
+                from public.sponsorship_payments where sponsorship_id = ${sponsorship}
+               order by created_at, id`) as unknown as Record<string, unknown>[];
+  const notices = async (kind: string) =>
+    (await tx`select title, body, entity from public.notifications
+               where user_id = ${uid} and kind = ${kind}`) as unknown as Record<string, unknown>[];
+  const pastDue = async () => {
+    await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: uid, role: "authenticated" })}, true)`;
+    await tx.unsafe("set local role authenticated");
+    const [x] = await tx`select public.my_giving_state() as r`;
+    await tx.unsafe("reset role");
+    const state = x!["r"] as { sponsorships: { id: string; past_due_month: string | null }[] };
+    return state.sponsorships.find((s) => s.id === sponsorship)?.past_due_month;
+  };
+  const cardPage = (userId: string) =>
+    openCardPage(
+      {
+        rpc: (fn, args) => rpc(tx, fn, args),
+        allowed: async () => true,
+        provider: async (id) => (id === "fake" ? fakeProvider : null),
+        onError: () => {},
+      },
+      { userId, sponsorshipId: sponsorship },
+    );
+  await tx`update public.platform_settings set payments_on_hold = false where id`;
+  resetFake();
+
+  await send("1", {
+    kind: "payment.succeeded",
+    payment_id: "pay_card_1",
+    occurred_at: daysAgo(40),
+  });
+  check((await pastDue()) === null, "شهرٌ مدفوع: لا شيء متعثّراً");
+
+  await send("2", {
+    kind: "payment.failed",
+    payment_id: "pay_card_2",
+    subscription_status: "past_due",
+    occurred_at: daysAgo(4),
+  });
+  const month = await pastDue();
+  check(typeof month === "string", "التعثّر يظهر لصاحب الكفالة", month);
+  await send("3", {
+    kind: "payment.failed",
+    payment_id: "pay_card_3",
+    subscription_status: "past_due",
+    occurred_at: daysAgo(2),
+  });
+  const told = await notices("payment_failed");
+  check(
+    (await rows()).filter((r) => r["status"] === "failed").length === 1 && told.length === 1,
+    "محاولتان لخصمٍ واحد: سطرٌ وإشعارٌ واحد",
+    told,
+  );
+  check(
+    String(told[0]!["body"]).includes("50 $") && !JSON.stringify(told).includes("اسمٌ لا يُذكر"),
+    "الإشعار بالمبلغ وبلا اسم الطفل",
+    told,
+  );
+
+  check(
+    JSON.stringify(await cardPage(stranger)) === '{"ok":false,"reason":"not_found"}',
+    "كفالة غيره لا تفتح له صفحة",
+  );
+  check(fakeCalls.length === 0, "ولا يُسأل المزوّد عنها");
+  failNext("portal");
+  check(
+    JSON.stringify(await cardPage(uid)) === '{"ok":false,"reason":"try_later"}',
+    "عطل المزوّد يقول «بعد قليل»",
+  );
+  const page = await cardPage(uid);
+  check(page.ok && page.url.startsWith("https://"), "صفحة البطاقة تُفتح لصاحبها");
+  const [customer] = await tx`select customer_id from public.sponsorship_billing
+                               where sponsorship_id = ${sponsorship}`;
+  check(Boolean(customer?.["customer_id"]), "وعميلٌ لم يكن معروفاً يُسأل عنه المزوّد ويُحفظ");
+  const audit = await tx`select * from public.audit_log
+                          where action = 'billing.portal_opened' and entity_id::text = ${sponsorship}`;
+  check(
+    audit.length === 1 && !/fake_cus|https/.test(JSON.stringify(audit)),
+    "أثرٌ واحد لما سُلّم، بلا رابطٍ ولا رقم عميل",
+    audit,
+  );
+
+  await send("4", {
+    kind: "subscription.charged",
+    payment_id: "pay_card_4",
+    subscription_status: "active",
+    occurred_at: daysAgo(1),
+  });
+  const after = await rows();
+  const paidMonths = after.filter((r) => r["status"] === "paid").map((r) => r["month"]);
+  check(
+    after.length === 3 && paidMonths.length === 2 && paidMonths.includes(month),
+    "ما استُرجع يملأ الشهر الذي تعثّر",
+    after,
+  );
+  check((await pastDue()) === null, "ولا شيء متعثّراً بعده");
+
+  await send("5", { kind: "subscription.cancelled" });
+  await send("6", { kind: "subscription.cancelled" });
+  const ended = await notices("other");
+  check(
+    ended.length === 1 && ended[0]!["entity"] === "sponsorship_provider_ended",
+    "إلغاؤه من صفحة المزوّد يُقال له مرّةً واحدة",
+    ended,
+  );
+  check(
+    JSON.stringify(await cardPage(uid)) === '{"ok":false,"reason":"not_found"}',
+    "ولا صفحة بطاقةٍ لكفالةٍ انتهت",
+  );
 }
 
 /** دعمٌ دُفع ببريد العمل ثم رُبط بحسابٍ بالبريد الشخصيّ عبر `guest-claim-flow` نفسه. */
@@ -596,6 +797,7 @@ try {
       await tx`update public.countries set status = 'active' where code = 'LK'`;
       await oneOff(tx);
       await monthlyChild(tx);
+      await failedCard(tx);
       await crossEmail(tx);
       await accountPay(tx);
       throw new Rollback();

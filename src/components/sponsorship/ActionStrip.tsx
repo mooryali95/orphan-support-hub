@@ -3,11 +3,11 @@ import type { ReactNode } from "react";
 import { CalendarClock, CreditCard, Loader2, TriangleAlert } from "lucide-react";
 
 import { Name } from "@/components/kit/Name";
-import { usePastDue } from "@/components/sponsorship/giving-state";
+import { usePastDue, usePastDueText } from "@/components/sponsorship/giving-state";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorship";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
-import { UpdateCardButton, usePastDueText } from "@/components/sponsorship/UpdateCardButton";
+import { UpdateCardButton } from "@/components/sponsorship/UpdateCardButton";
 import { Button } from "@/components/ui/button";
 import { useDemo } from "@/lib/demo-mode";
 import { formatDate, formatMoney } from "@/lib/format";
