@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { Loader2, ShieldCheck } from "lucide-react";
 
 import { CelebrateMark } from "@/components/kit/Celebrate";
+import { DedicationLine } from "@/components/support/DedicationLine";
 import { PledgeReceipt } from "@/components/support/PledgeReceipt";
 import { FUND_COPY, isFundLevel } from "@/lib/fund-levels";
 import { cn } from "@/lib/utils";
@@ -497,6 +498,13 @@ function GuestThanks() {
         />
       )}
 
+      {/* only while the gift stands: never beside a refund in full, a review or a dispute */}
+      {(celebrate || headline === "partially_refunded") && (
+        <DedicationLine
+          relation={receipt?.dedication}
+          className="mt-4 text-center text-muted-foreground"
+        />
+      )}
       {refund === "full" && <StatusLine text={t.refunded} />}
       {refund === "partial" && <StatusLine text={t.partialNote} />}
       {receipt?.status === "cancelled" && <StatusLine text={t.cancelled} />}

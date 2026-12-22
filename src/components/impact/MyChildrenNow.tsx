@@ -321,8 +321,8 @@ export function MyChildrenNow({
   kindCards?: ReactNode;
   /** the record's filter on arrival (a `?kind=` link) */
   initialKind?: KindFilter;
-  /** a line folded into a child's card, under its link (the trial's dedication and follow up) */
-  below?: (childId: string) => ReactNode;
+  /** what sits under a child's card, outside its link: whose behalf the gift is on, a follow up */
+  below?: (childId: string, sponsorshipId: string) => ReactNode;
   /** trial: the page's one sample banner says so; no chip repeats here */
   sample?: boolean;
   className?: string;
@@ -540,12 +540,16 @@ export function MyChildrenNow({
         {shown.slice(0, all ? shown.length : HERO_CHILDREN).map((s, i) => {
           const o = s.orphan!;
           return (
-            <li key={s.id} className="reveal" style={{ animationDelay: `${i * 60}ms` }}>
+            <li
+              key={s.id}
+              className="reveal flex flex-col"
+              style={{ animationDelay: `${i * 60}ms` }}
+            >
               <Link
                 {...journeyLink(s.id, demo)}
                 className={cn(
                   surface,
-                  "group flex h-full flex-col gap-4 p-4 transition-[transform,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99] motion-reduce:transform-none sm:p-5",
+                  "group flex flex-1 flex-col gap-4 p-4 transition-[transform,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99] motion-reduce:transform-none sm:p-5",
                   single && "sm:flex-row sm:items-start sm:gap-5",
                 )}
               >
@@ -585,7 +589,7 @@ export function MyChildrenNow({
                   </span>
                 </span>
               </Link>
-              {below?.(o.id)}
+              {below?.(o.id, s.id)}
             </li>
           );
         })}
