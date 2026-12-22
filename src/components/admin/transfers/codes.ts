@@ -41,15 +41,15 @@ const ar: Codes = {
     },
     same_person: {
       what: "شاركت في خطوةٍ سابقة من هذا التحويل.",
-      next: "يكمل هذه الخطوة شخصٌ آخر من المسمّين. هذا الفصل يحمي المال ويحميك.",
+      next: "يكمل هذه الخطوة شخصٌ آخر لم يشارك. هذا الفصل يحمي المال ويحميك.",
     },
     same_admin: {
       what: "أنت من اقترح هذا الإعداد.",
       next: "يفعّله أو يرفضه مشرفٌ آخر.",
     },
     person_is_org: {
-      what: "أحد المسمّين هو صاحب حساب الجهة الميدانية نفسها.",
-      next: "اختر شخصاً لا صلة له بالجهة التي تستلم المال.",
+      what: "صاحب حساب الجهة الميدانية لا يعمل خطوةً في مالها.",
+      next: "يعملها شخصٌ لا صلة له بالجهة التي تستلم المال.",
     },
     other_approver: {
       what: "اعتمد هذا التحويل مشرفٌ آخر.",
@@ -119,6 +119,20 @@ const ar: Codes = {
       ),
       next: "ألغِ هذه التخصيصات أولاً، فلا يُحسب المال مرّتين.",
     },
+    unsent_before_start: {
+      what: pluralOf(
+        {
+          one: "بقيت دفعةٌ واحدة قبل شهر البداية الجديد لم تُرسل بعد.",
+          two: "بقيت دفعتان قبل شهر البداية الجديد لم تُرسلا بعد.",
+          few: "بقيت {0} دفعات قبل شهر البداية الجديد لم تُرسل بعد.",
+          many: "بقيت {0} دفعةً قبل شهر البداية الجديد لم تُرسل بعد.",
+          other: "بقيت {0} دفعة قبل شهر البداية الجديد لم تُرسل بعد.",
+        },
+        0,
+        "ar",
+      ),
+      next: "أرسلها بالإعداد القائم أولاً، أو ارفض هذا الاقتراح واقترح شهراً يشملها.",
+    },
     bad_file: {
       what: "تعذّرت قراءة الملفّ.",
       next: "نزّل الكشف من مزوّد الدفع من جديد واحفظه بصيغة CSV.",
@@ -143,6 +157,10 @@ const ar: Codes = {
     transfer_not_configured: {
       what: "لا إعداد تحويلٍ فعّالاً لهذه الجهة.",
       next: "يقترحه مشرفٌ ويفعّله آخر من «إعداد التحويل».",
+    },
+    org_not_approved: {
+      what: "هذه الجهة ليست معتمدةً الآن، فلا يُرسل إليها مالٌ جديد.",
+      next: "راجع اعتمادها في «الجهات». ما وصلها من قبل يُسلَّم ويُؤكَّد كالمعتاد.",
     },
     settings_changed: {
       what: "تغيّر إعداد التحويل بعد أن جُهّز.",
@@ -255,9 +273,13 @@ const ar: Codes = {
       what: (_n, handed, due) => `سُلّم ${handed} والمستحقّ ${due}.`,
       next: "اطلب من الجهة تسليم الباقي وتعديل التسجيل بإيصالٍ جديد، ثم أكّد.",
     },
+    received_unverified: {
+      what: "المبلغ الذي وصل الجهة لم يُقبل بعد: سعره بعيدٌ عن سعر المنصّة، أو لا سعر لعملته عندنا.",
+      next: "يقبله مشرفٌ لم يشارك في هذا التحويل بعد أن يرى إشعار البنك، ثم أعد هذه الخطوة.",
+    },
     return_pending: {
-      what: "لهذا الطفل مالٌ عائد ينتظر التأكيد.",
-      next: "يؤكّد المؤكِّد وصوله إلى البنك أو يرفضه، ثم أكمل.",
+      what: "في هذا التحويل مالٌ قيل إنه عاد، ولم يُحسم بعد.",
+      next: "يؤكّده أو يرفضه من يؤكّد الوصول في الإدارة، ثم تُكمَل هذه الخطوة.",
     },
     handover_marked: {
       what: "سجّلت الجهة أن المبلغ سُلّم لهذا الطفل.",
@@ -282,8 +304,8 @@ const ar: Codes = {
       next: "أكمل صفوفهم أولاً، ثم سجّل ما بقي من المبلغ.",
     },
     nothing_left: {
-      what: "لا باقي عند الجهة من هذا التحويل.",
-      next: "لا شيء يُسجَّل هنا.",
+      what: "لا باقي في حساب هذا التحويل.",
+      next: "إن وصل الجهةَ أقلّ ممّا أُرسل فقبول المبلغ الواصل هو ما يحسمه، لا هذه الخطوة.",
     },
     failed: { what: "تعذّر الإجراء، ولم يُحفظ شيء.", next: "أعد المحاولة. ما كتبته باقٍ." },
   },
@@ -297,7 +319,11 @@ const ar: Codes = {
     refund_due: "وُعد صاحبها بردّها",
     child_frozen: "ملفّ الطفل مجمّد",
     child_left: "غادر الطفل الجهة",
-    in_fund: "خُصّصت في سجلّ الدعم",
+    in_fund: "صُرفت كلّها من سجلّ الدعم",
+    part_in_fund: "صُرف بعضها من سجلّ الدعم، أو عليها صرفٌ لم يُعتمد بعد",
+    org_not_approved: "جهة الطفل ليست معتمدةً الآن",
+    before_start: "لشهرٍ قبل بداية إعداد التحويل",
+    return_short: "عادت ناقصةً ولم يُحسم ما ينقصها",
     not_settled: "لم يصل مالها من مزوّد الدفع بعد",
     nothing_left: "لا يبقى منها شيء بعد الردّ والرسوم",
     no_setting: "لا إعداد تحويلٍ لجهتها",
@@ -320,6 +346,10 @@ const ar: Codes = {
     },
     source_not_paid: { what: "الدفعة لم تكتمل عندنا", next: "راجعها في «الدفعات» قبل تسجيلها." },
     manual_payment: { what: "تحويلٌ بنكيّ لا بطاقة", next: "إثباته من مطابقة البنك، لا من هنا." },
+    person_is_org: {
+      what: "دفعةٌ لطفلٍ في جهةٍ أنت صاحب حسابها",
+      next: "يرفع هذا الصفّ شخصٌ لا صلة له بالجهة.",
+    },
     currency_mismatch: { what: "العملة غير عملة الدفعة", next: "صحّح عمود currency." },
     bad_amount: {
       what: "أحد المبالغ غير مقروء",
@@ -357,15 +387,15 @@ const en: Codes = {
     },
     same_person: {
       what: "You took part in an earlier step of this transfer.",
-      next: "Another named person completes this one. The split protects the money, and you.",
+      next: "Someone who took no part completes this one. The split protects the money, and you.",
     },
     same_admin: {
       what: "You proposed these settings.",
       next: "Another admin activates or refuses them.",
     },
     person_is_org: {
-      what: "One of the named people owns the field organization's account.",
-      next: "Choose someone with no link to the organization that receives the money.",
+      what: "The owner of the field organization's account takes no step in its money.",
+      next: "Someone with no link to the organization that receives the money does this.",
     },
     other_approver: {
       what: "Another admin authorised this transfer.",
@@ -431,6 +461,13 @@ const en: Codes = {
       }),
       next: "Void them first, so no money is counted twice.",
     },
+    unsent_before_start: {
+      what: pluralOf({
+        one: "{0} payment from before the new start month has not been sent yet.",
+        other: "{0} payments from before the new start month have not been sent yet.",
+      }),
+      next: "Send them with the current settings first, or refuse this proposal and propose a start month that includes them.",
+    },
     bad_file: {
       what: "The file could not be read.",
       next: "Download the statement from the payment provider again and save it as CSV.",
@@ -458,6 +495,10 @@ const en: Codes = {
     transfer_not_configured: {
       what: "This organization has no active transfer settings.",
       next: "One admin proposes them and another activates them, under Transfer settings.",
+    },
+    org_not_approved: {
+      what: "This organization is not approved now, so no new money goes to it.",
+      next: "Check its approval under Organizations. What reached it before is handed over and confirmed as usual.",
     },
     settings_changed: {
       what: "The transfer settings changed after this was prepared.",
@@ -569,9 +610,13 @@ const en: Codes = {
       what: (_n, handed, due) => `${handed} was handed over and ${due} is due.`,
       next: "Ask the organization to hand over the rest and record it again with a new slip. Then confirm.",
     },
+    received_unverified: {
+      what: "The amount that reached the organization is not accepted yet: its rate is far from the platform rate, or we hold no rate for its currency.",
+      next: "An admin who took no part in this transfer accepts it after seeing the bank advice. Then repeat this step.",
+    },
     return_pending: {
-      what: "Money coming back for this child is waiting for confirmation.",
-      next: "The confirmer accepts or refuses it first. Then continue.",
+      what: "This transfer has returned money that nobody has settled yet.",
+      next: "The person who confirms receipt in the administration confirms or refuses it. Then this step continues.",
     },
     handover_marked: {
       what: "The organization recorded that this child's amount was handed over.",
@@ -589,8 +634,8 @@ const en: Codes = {
       next: "Complete their rows first, then record what is left of the amount.",
     },
     nothing_left: {
-      what: "Nothing from this transfer is left with the organization.",
-      next: "There is nothing to record here.",
+      what: "Nothing is left in this transfer's account.",
+      next: "If less reached the organization than was sent, accepting the arrived amount settles it, not this step.",
     },
     failed: {
       what: "That did not work, and nothing was saved.",
@@ -607,7 +652,11 @@ const en: Codes = {
     refund_due: "A refund was promised",
     child_frozen: "The child's file is frozen",
     child_left: "The child has left the organization",
-    in_fund: "Allocated in the fund ledger",
+    in_fund: "Fully spent from the fund ledger",
+    part_in_fund: "Partly spent from the fund ledger, or a spending draft is not approved yet",
+    org_not_approved: "The child's organization is not approved now",
+    before_start: "For a month before the transfer settings start",
+    return_short: "Came back short, and the missing part is not settled",
     not_settled: "The payment provider has not paid it out yet",
     nothing_left: "Nothing is left after the refund and fee",
     no_setting: "Its organization has no transfer settings",
@@ -638,6 +687,10 @@ const en: Codes = {
     manual_payment: {
       what: "A bank transfer, not a card payment",
       next: "Its proof comes from the bank matching, not from here.",
+    },
+    person_is_org: {
+      what: "A payment for a child in an organization whose account you own",
+      next: "Someone with no link to the organization uploads this row.",
     },
     currency_mismatch: {
       what: "Not the currency of the payment",

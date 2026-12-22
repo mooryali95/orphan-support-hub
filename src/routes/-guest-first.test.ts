@@ -44,7 +44,7 @@ describe("guest first: browsing and giving never wait for a sign in", () => {
   });
 
   it("the sign in sheet scrolls inside itself so every option stays above the keyboard", () => {
-    const src = read("../components/auth/AuthDialog.tsx");
+    const src = read("../components/auth/AuthSheet.tsx");
     expect(src).toContain("overflow-y-auto");
     expect(src).toContain("max-h-[calc(100dvh-2rem)]");
     expect(src).toContain("max-sm:top-4");

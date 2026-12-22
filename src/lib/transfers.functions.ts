@@ -203,15 +203,38 @@ export const authoriseTransfer = createServerFn({ method: "POST" })
     strongCall<Done>(context, "transfer_batch_authorise", { _batch: data.id, _hash: data.hash }),
   );
 
+/** `reason` حين يسجّله مسمّى غيرُ من اعتمده (`can.record_reason`)، والقاعدة تطلبه عندها. */
 export const recordTransfer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator(parse(z.object({ id, bankRef: z.string().trim().max(200), amount: money, on: day })))
+  .validator(
+    parse(
+      z.object({
+        id,
+        bankRef: z.string().trim().max(200),
+        amount: money,
+        on: day,
+        reason: reason.optional(),
+      }),
+    ),
+  )
   .handler(({ data, context }) =>
     strongCall<Done & { rows: number; corrections: number }>(context, "transfer_batch_record", {
       _batch: data.id,
       _bank_ref: data.bankRef,
       _bank_amount: data.amount,
       _transferred_on: data.on,
+      ...(data.reason === undefined ? {} : { _reason: data.reason }),
+    }),
+  );
+
+/** وصل الجهةَ أقلّ ممّا أُرسل، أو بعملةٍ أخرى على غير سعر المنصّة: يقبله بسببٍ مشرفٌ لم يشارك. */
+export const acceptTransferReceived = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(parse(z.object({ id, reason })))
+  .handler(({ data, context }) =>
+    strongCall<Done & { closed: boolean }>(context, "transfer_received_accept", {
+      _batch: data.id,
+      _reason: data.reason,
     }),
   );
 
@@ -579,13 +602,26 @@ export const proposeTransferReturn = createServerFn({ method: "POST" })
         }),
   );
 
+/** عاد نصيب طفلٍ ناقصاً ولن يعود باقيه: المبلغ تحسبه القاعدة، ويقرّه شخصٌ آخر بـ`decideTransferReturn`. */
+export const proposeTransferShortfall = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(parse(z.object({ row: id, reason })))
+  .handler(({ data, context }) =>
+    strongCall<Done & { id: string; amount: number; currency: string }>(
+      context,
+      "transfer_shortfall_propose",
+      { _disbursement: data.row, _reason: data.reason },
+    ),
+  );
+
 export const decideTransferReturn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(parse(z.object({ id, confirm: z.boolean(), reason })))
   .handler(({ data, context }) =>
-    strongCall<Done & { state: string; closed: boolean }>(context, "transfer_return_decide", {
-      _return: data.id,
-      _confirm: data.confirm,
-      _reason: data.reason,
-    }),
+    // `released`: حُسب نصيب الطفل كلّه، فعادت دفعته جاهزةً لتحويلٍ جديد.
+    strongCall<Done & { state: string; closed: boolean; released: boolean }>(
+      context,
+      "transfer_return_decide",
+      { _return: data.id, _confirm: data.confirm, _reason: data.reason },
+    ),
   );

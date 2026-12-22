@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // شاشات التحويل كلّها بأشخاصها، على خادمٍ وهميّ (e2e-transfers-mock.mjs) بلا قاعدة: الإعداد
 // واعتماده، وكشف مزوّد الدفع، والقائمة وحجز سطرٍ منها وإعادتها، والاعتماد ثم التسجيل، ثم الجهة على
-// هاتفها، والتأكيد، والمال العائد بخطوتين، حتى يُغلق التحويل.
+// هاتفها، والتأكيد، والمال العائد بخطوتين، حتى يُغلق التحويل. وفي الطريق ما يتعثّر عادةً: مسمّى يسجّل
+// عمّن اعتمد، و«لم يُرسل» بعد الاعتماد، ومبلغٌ وصل على غير سعر المنصّة ثم ناقصاً، ونصيبٌ عاد ناقصاً.
 //
 // في كلّ محطّة: لا تمرير جانبيّ، وعنوانٌ واحد للصفحة، وهدف لمسٍ ٤٤ على الأقلّ، ولا نصّ دون ١٣،
 // وaxe بلا مخالفةٍ خطيرة في الشاشة. وبعد كلّ خطوةٍ يبقى التركيز في الشاشة ظاهراً لا في أوّل
@@ -83,9 +84,20 @@ async function run(browser, base, names, { lang, vp }) {
       const fold = p.locator("[data-team-transfers]");
       await fold.waitFor();
       // مطويّةٌ إلا حين تنتظره خطوة: تُفتح وحدها.
-      if (world.turns(who).data.length > 0)
+      const door = p.locator("[data-transfer-door]");
+      if (world.turns(who).data.length > 0) {
         await p.locator("[data-team-transfers][open]").waitFor();
-      else await fold.locator("> summary").click();
+        // القسم أسفل صفحةٍ طويلة: يدلّ عليه بابٌ في أوّلها، ويفتحه ولو طُوي.
+        await door.waitFor();
+        await fold.locator("> summary").click();
+        await door.click();
+        await p.locator("[data-team-transfers][open]").waitFor();
+        if (!(await fold.locator("> summary").evaluate((x) => x === document.activeElement)))
+          bad(who, "the door to the waiting step does not land on its section");
+      } else {
+        if (await door.count()) bad(who, "a door to a step that is not waiting");
+        await fold.locator("> summary").click();
+      }
     }
     await p.locator(SCREEN).first().waitFor();
     await p
@@ -107,11 +119,21 @@ async function run(browser, base, names, { lang, vp }) {
     if (!(await p.evaluate(() => "axe" in window))) await p.evaluate(AXE);
     const v = await p.evaluate(async (sel) => {
       const root = document.querySelector("[role=alertdialog]") ?? document.querySelector(sel);
+      // شريط الموقع الثابت يغطّي طرف حقلٍ حيث وقف التمرير صدفةً: يُخفى ما هو خارج الشاشة المقيسة وحده.
+      const bars = [...document.querySelectorAll("body *")].filter(
+        (el) =>
+          /fixed|sticky/.test(getComputedStyle(el).position) &&
+          !el.contains(root) &&
+          !root.contains(el),
+      );
+      // لا بإخفاء الظهور: لكلّ زرٍّ فيه انتقالٌ على خصائصه، فيبقى لإطارٍ يقرأ فيه axe الصفحة.
+      for (const el of bars) el.style.display = "none";
       const res = await window.axe.run(root, {
         resultTypes: ["violations"],
         runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
         preload: false,
       });
+      for (const el of bars) el.style.display = "";
       return res.violations
         .filter((x) => x.impact === "serious" || x.impact === "critical")
         .map((x) =>
@@ -268,6 +290,10 @@ async function run(browser, base, names, { lang, vp }) {
   await p.locator("[data-transfer-next=submit] button").click();
   await batch(p, "submitted");
   await focused(p, "submitted", "#transfer-next");
+  // المعتمد يفتح لوحته لا لسان التحويلات: يجد خطوته في أوّل «اليوم».
+  await pages.approver.goto(`${base}/admin`, { waitUntil: "load" });
+  await pages.approver.locator("[data-transfer-door]").click();
+  await pages.approver.locator("[data-transfer-turns] button").waitFor();
   p = await as("approver");
   await p.locator("[data-transfer-turns] button").click();
   await next(p, "authorise");
@@ -313,16 +339,44 @@ async function run(browser, base, names, { lang, vp }) {
     if (!list.includes(`LK-${1040 + l.kid.n}`)) bad("bank list", `line ${l.line_no} is missing`);
   if (!list.includes("250.00")) bad("bank list", "the total is missing");
 
-  // ٦) التسجيل: المبلغ كما في إشعار البنك.
+  // ٦) التسجيل. من اعتمد لم يعد مشرفاً: يسجّله مسمّى آخر، ولا بدّ أن يقول لماذا.
+  world.gone = true;
+  p = await as("second");
+  await p.locator("[data-transfer-turns] button").click();
+  await next(p, "record_for");
+  if (await p.locator("[data-print-bank]").count())
+    bad("record for another", "it tells them to make the bank transfer again");
   const record = p.locator("[data-record-form]");
-  const typed = record.locator("input:not([type=date])");
+  await at(p, "record for another");
+  await record.locator("input:not([type=date])").nth(0).fill("FT2612345");
+  await record.locator("input:not([type=date])").nth(1).fill("250");
+  await record.locator("button[type=submit]").click();
+  await refusal(p, "record for another, no reason", "reason_required");
+  // وقال إن المال لم يخرج: يُسأل من اعتمد قبل أن يُعتمد ثانيةً.
+  world.gone = false;
+  p = await as("second");
+  await p.locator("[data-open-batch]").first().click();
+  await p.locator("[data-transfer-fold=more] > summary").click();
+  f = await reason(p, "not_sent", say("لم يظهر في كشف البنك", "not on the bank statement"));
+  await f.locator("button[type=submit]").click();
+  await batch(p, "submitted");
+  await focused(p, "said not sent", "#transfer-next");
+  p = await as("approver");
+  await p.locator("[data-transfer-turns] button").click();
+  await next(p, "recheck");
+  await at(p, "did the money leave");
+  if (!(await p.locator("[data-authorise-again]").count()))
+    bad("did the money leave", "there is no way to authorise again");
+  await p.locator("[data-money-left]").click();
+  await focused(p, "the money left", "[data-record-form] input");
+  const typed = p.locator("[data-record-form] input:not([type=date])");
   await typed.nth(0).fill("FT2612345");
   await typed.nth(1).fill("240");
-  await record.locator("button[type=submit]").click();
+  await p.locator("[data-record-form] button[type=submit]").click();
   await refusal(p, "record another amount", "amount_mismatch");
   await at(p, "amount differs");
   await typed.nth(1).fill("250");
-  await record.locator("button[type=submit]").click();
+  await p.locator("[data-record-form] button[type=submit]").click();
   await batch(p, "recorded");
   await focused(p, "recorded", "#transfer-next");
   await at(p, "recorded");
@@ -330,14 +384,54 @@ async function run(browser, base, names, { lang, vp }) {
   // ٧) الجهة على هاتفها: ما وصل، ثم أسرةً أسرة، والصفّ التالي يُفتح وحده.
   p = await as("owner");
   await at(p, "org, money on its way");
-  const got = p.locator("[data-received-form]");
+  // قائمة الأوضاع تُحمَّل مع أوّل ضغطة: تفتح بها، ويعود التركيز إلى زرّها.
+  const modes = p.locator("[aria-haspopup=menu]:visible").first();
+  await modes.press("Enter");
+  await p.locator("[role=menuitem]").first().waitFor();
+  if (!(await p.evaluate(() => !!document.activeElement?.closest("[role=menu]"))))
+    bad("mode menu", "it opens without taking the focus");
+  await p.keyboard.press("Escape");
+  await p.locator("[role=menu]").waitFor({ state: "detached" });
+  await p
+    .waitForFunction(() => document.activeElement?.matches("[aria-haspopup=menu]"), null, {
+      timeout: 3000,
+    })
+    .catch(() => bad("mode menu", "focus is not back on its button"));
+  const got_ = (page) => page.locator("[data-received-form]");
+  const got = got_(p);
   await got.locator("input[inputmode=decimal]").fill("2500");
   await got.locator("button[type=submit]").click();
   await refusal(p, "received more than sent", "bad_amount");
-  await got.locator("input[inputmode=decimal]").fill("245");
+  // كتبت مبلغاً بعملتها على غير سعر المنصّة: ٢٤٠ لكلّ دولار بدل ٣٠٠.
+  await got.locator("input[inputmode=decimal]").fill("60000");
+  await got.locator("select").selectOption("LKR");
   await got.locator("button[type=submit]").click();
   await p.locator("[data-received]").waitFor();
   await focused(p, "received saved", "[data-row-toggle]");
+  p = await as("second");
+  await p.locator("[data-transfer-turns] button").click();
+  await next(p, "accept");
+  await p.locator("[data-arrived=unverified]").waitFor();
+  const rates = await p.locator("[data-arrived]").innerText();
+  for (const x of ["250.00", "60,000", "240.00", "300.00", "75,000"])
+    if (!rates.includes(x)) bad("arrived at another rate", `${x} is not on the screen: ${rates}`);
+  await at(p, "arrived at another rate");
+  f = await reason(p, "accept", say("نعم", "ok"));
+  await f.locator("button[type=submit]").click();
+  await refusal(p, "accept with a short reason", "reason_required");
+  p = await as("confirmer");
+  await p.locator("[data-open-batch]").first().click();
+  await next(p, "wait_accept");
+  await at(p, "confirmer waits for the amount");
+  // تصحّحه الجهة من الإشعار: وصل بعملة التحويل نفسها، وناقصاً خمسة.
+  p = await as("owner");
+  await p.locator("[data-edit-received]").click();
+  await got_(p).locator("select").selectOption("USD");
+  await got_(p).locator("input[inputmode=decimal]").fill("245");
+  await got_(p).locator("button[type=submit]").click();
+  await p.locator("[data-less]").waitFor();
+  await focused(p, "received corrected", "[data-row-toggle]");
+  await at(p, "org, less arrived");
   const photo = {
     name: "slip.jpg",
     mimeType: "image/jpeg",
@@ -391,7 +485,7 @@ async function run(browser, base, names, { lang, vp }) {
   await hand(2, "sent");
   await hand(3, "short", "40");
   await at(p, "org, a short one");
-  await hand(3, "sent", "49");
+  await hand(3, "sent", "50");
   for (const [n, i] of [
     [4, 0],
     [5, 1],
@@ -416,10 +510,10 @@ async function run(browser, base, names, { lang, vp }) {
   await p.locator("[data-transfer-turns] button").click();
   await next(p, "confirm");
   await at(p, "to confirm");
-  // وصل ٢٤٥ من ٢٥٠: ما يُقارن به الإيصال نصيب الطفل ممّا وصل، لا ما أُرسل.
+  // وصل ٢٤٥ من ٢٥٠ بالعملة نفسها: لكلّ طفلٍ نصيبه كاملاً، والنقص لا يُوزَّع عليهم.
   const share = await p.locator('[data-transfer-line="1"]').innerText();
-  if (!/^[^\n]*\n+[^\n]*49\.00/.test(share))
-    bad("to confirm", `the line does not lead with 49.00: ${share}`);
+  if (!/^[^\n]*\n+[^\n]*50\.00/.test(share))
+    bad("to confirm", `the line does not lead with 50.00: ${share}`);
   for (let i = 0; i < 3; i++) {
     await p.locator("[data-lines=mine] [data-open-slip]").first().click();
     await p.locator("[data-confirm]:not([disabled])").waitFor();
@@ -445,6 +539,7 @@ async function run(browser, base, names, { lang, vp }) {
   await at(p, "money came back");
   await back.locator("button[type=submit]").click();
   await refusal(p, "return with no bank number", "bad_bank_ref");
+  await back.locator("input").nth(0).fill("40");
   await back.locator("input").nth(2).fill("RT-77");
   await back.locator("input").last().fill(say("خرج الطفل من الدار", "the child left the home"));
   await back.locator("button[type=submit]").click();
@@ -462,8 +557,49 @@ async function run(browser, base, names, { lang, vp }) {
   await f.waitFor({ state: "detached" });
   await focused(p, "return confirmed");
 
-  // ١٠) عادت الأسرة: تُسلَّم متأخّرة، ويُؤكَّد، فيُغلق التحويل.
+  // ١٠) عاد أربعون من خمسين: لن يعود الباقي، فيقترح نقصه من سجّله، ويقرّره غيره.
+  p = await as("approver");
+  await p.locator("[data-transfer-turns] button").click();
+  await next(p, "shortfall");
+  const short = await p.locator('[data-short-line="5"]').innerText();
+  for (const x of ["40.00", "50.00", "10.00"])
+    if (!short.includes(x)) bad("came back short", `${x} is not on the screen: ${short}`);
+  await at(p, "came back short");
+  f = await reason(p, "shortfall", say("أخذ البنك رسماً", "the bank took a charge"));
+  await at(p, "the rest will not come back");
+  await f.locator("button[type=submit]").click();
+  await f.waitFor({ state: "detached" });
+  await focused(p, "shortfall proposed");
+  p = await as("confirmer");
+  await p.locator("[data-transfer-turns] button").click();
+  await next(p, "decide_shortfall");
+  await at(p, "a shortfall to decide");
+  f = await reason(p, "return-yes", say("الرسم ظاهرٌ في الإشعار", "the charge is on the advice"));
+  await f.locator("button[type=submit]").click();
+  await f.waitFor({ state: "detached" });
+  await focused(p, "shortfall agreed");
+  if (world.batch.closed) bad("shortfall agreed", "it closed before the amount was accepted");
+
+  // ١١) ما وصل الجهة ناقصٌ خمسة: يقبله من لم يشارك، فيكتمل، ويبقى نصيب أسرةٍ محفوظاً.
+  p = await as("second");
+  await p.locator("[data-transfer-turns] button").click();
+  await next(p, "accept");
+  await p.locator("[data-arrived=short]").waitFor();
+  await at(p, "less arrived than was sent");
+  f = await reason(p, "accept", say("الإشعار يقول 245", "the advice says 245"));
+  await f.locator("button[type=submit]").click();
+  await next(p, "closed");
+  await focused(p, "amount accepted", "#transfer-next");
+  await p.locator("[data-accepted]").waitFor();
+  await at(p, "closed, a family waits");
+  await p.locator("[data-transfer-back]").click();
+  await p.locator("[data-waiting-family]").waitFor();
+  await at(p, "transfers, a family waits");
+
+  // ١٢) عادت الأسرة: تُسلَّم متأخّرة ولو اكتمل التحويل، ويُؤكَّد، فيُغلق من جديد.
   p = await as("owner");
+  await p.locator("[data-kept]").waitFor();
+  await at(p, "org, a family still waits");
   await hand(4, "sent");
   p = await as("confirmer");
   await p.locator("[data-transfer-turns] button").click();

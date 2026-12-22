@@ -61,6 +61,8 @@ describe("الجلسة الضعيفة تُردّ قبل النداء", () => {
     ["authoriseTransfer", { id: ID, hash: "h" }],
     ["recordTransfer", { id: ID, bankRef: "REF", amount: "950.00", on: "2026-12-02" }],
     ["stepTransferBack", { id: ID, to: "not_sent", reason: "سبب" }],
+    ["acceptTransferReceived", { id: ID, reason: "سبب" }],
+    ["proposeTransferShortfall", { row: ID, reason: "سبب" }],
     ["voidSettlement", { id: ID, reason: "سبب" }],
     ["decideTransferSetting", { id: ID, activate: true, reason: "سبب" }],
     ["setTransferHold", { scope: "child", id: ID, reason: "review", note: "ملاحظة" }],
@@ -106,6 +108,31 @@ describe("الرفض يصل بما معه", () => {
       _bank_ref: "REF-1",
       _bank_amount: "950.00",
       _transferred_on: "2026-12-02",
+    });
+  });
+
+  it("من يسجّل عن غيره يصل سببه، ولا يُرسل فارغاً عمّن اعتمد بنفسه", async () => {
+    says({ ok: true, status: "recorded", rows: 1, corrections: 0 });
+    const base = { id: ID, bankRef: "REF-1", amount: "950.00", on: "2026-12-02" };
+    await run(F.recordTransfer, { ...base, reason: " زالت صفة من اعتمده " });
+    expect(m.rpc.mock.lastCall?.[1]).toMatchObject({ _reason: "زالت صفة من اعتمده" });
+    await run(F.recordTransfer, base);
+    expect(m.rpc.mock.lastCall?.[1]).not.toHaveProperty("_reason");
+  });
+
+  it("النقص بلا مبلغٍ من الشاشة: القاعدة وحدها تحسبه", async () => {
+    says({ ok: true, id: OTHER, amount: 5, currency: "USD" });
+    const res = await run(F.proposeTransferShortfall, { row: ID, amount: "99", reason: "رسم" });
+    expect(m.rpc).toHaveBeenCalledWith("transfer_shortfall_propose", {
+      _disbursement: ID,
+      _reason: "رسم",
+    });
+    expect(res).toMatchObject({ ok: true, data: { amount: 5 } });
+    says({ ok: true, closed: true });
+    await run(F.acceptTransferReceived, { id: ID, reason: "رأيت الإشعار" });
+    expect(m.rpc).toHaveBeenLastCalledWith("transfer_received_accept", {
+      _batch: ID,
+      _reason: "رأيت الإشعار",
     });
   });
 

@@ -22,6 +22,10 @@ import { type Tab as WorkTab } from "@/components/admin/data/sources/shared";
 import { TodayQueue } from "@/components/admin/today/TodayQueue";
 import { useUrlFilters } from "@/components/admin/today/useUrlFilters";
 import { Button } from "@/components/ui/button";
+import {
+  TransferTurnsDoor,
+  useTransferTurns,
+} from "@/components/admin/transfers/TransferTurnsDoor";
 import { pageTitle } from "@/config/brand";
 import { useAuth } from "@/hooks/useAuth";
 import { getMyCountryAccess } from "@/lib/country-access.functions";
@@ -108,6 +112,15 @@ function CountryDataPage() {
   const [fundOpen, setFundOpen] = useState(false);
   const [filters, setFilters] = useUrlFilters();
   const res = access.data;
+  const turns = useTransferTurns();
+  /** يفتح قسم التحويل ولو طواه القارئ، ويضعه على عنوانه. */
+  const toTransfers = () => {
+    const box = document.querySelector<HTMLDetailsElement>("[data-team-transfers]");
+    if (!box) return;
+    box.open = true;
+    box.scrollIntoView({ block: "start" });
+    box.querySelector("summary")?.focus({ preventScroll: true });
+  };
 
   return (
     <DashboardShell title={c.title} description={c.lead}>
@@ -124,6 +137,9 @@ function CountryDataPage() {
       ) : (
         // «اليوم» بنطاق دول الفريق، ثم درج الدولة نفسه الذي تفتحه الإدارة.
         <div className="space-y-12">
+          {res.data.countries.some((x) => x.role !== "viewer") && (
+            <TransferTurnsDoor count={turns} onOpen={toTransfers} />
+          )}
           {/* البحث بنطاق دول الفريق: أطفالها وحدهم (`admin_search` يحرس بـcountry_can). */}
           {res.data.countries
             .filter((x) => x.role === "data_entry")

@@ -34,6 +34,12 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     saved1: "حُفظ. سجّلوا الآن التسليم أسرةً أسرة.",
     arrived: (amount: string, day: string) => `وصل ${amount} في ${day}`,
     edit: "صحّح",
+    bounced: (back: string, expected: string) =>
+      `أعاد البنك ${back} قبل أن يصلكم، فأكثر ما ينتظركم ${expected}.`,
+    less: (missing: string) => `نقص ${missing} في الطريق إليكم، والإدارة تراجعه.`,
+    lessDo:
+      "سلّموا كلّ أسرةٍ نصيبها كاملاً، ولا تنقصوا من نصيب أحد. ومن لم يكفه المبلغ فسجّلوا «تعذّر التسليم» ثم «سببٌ آخر»، وتتواصل معكم الإدارة.",
+    restCame: "وصل الباقي؟ صحّحوا المبلغ",
     cancel: "تراجع",
 
     step2: "التسليم للأسر",
@@ -48,7 +54,7 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     due: (amount: string) => `المستحقّ ${amount}`,
 
     state: {
-      todo: "ينقصه التسجيل",
+      todo: "لم يُسجَّل بعد",
       short: "سُجّل أقلّ من المستحقّ",
       sent: "سُجّل",
       problem: "تعذّر التسليم",
@@ -94,6 +100,18 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
 
     leftover: (amount: string) =>
       `بقي عندكم ${amount} من هذا التحويل. تواصلوا مع الإدارة لإعادته إلى حساب الندوة.`,
+    kept: pluralOf(
+      {
+        one: "اكتمل هذا التحويل، وبقي عندكم نصيب طفلٍ واحد حتى تصلوا إلى أسرته.",
+        two: "اكتمل هذا التحويل، وبقي عندكم نصيب طفلين حتى تصلوا إلى أسرتيهما.",
+        few: "اكتمل هذا التحويل، وبقي عندكم نصيب {0} أطفال حتى تصلوا إلى أسرهم.",
+        many: "اكتمل هذا التحويل، وبقي عندكم نصيب {0} طفلاً حتى تصلوا إلى أسرهم.",
+        other: "اكتمل هذا التحويل، وبقي عندكم نصيب {0} طفل حتى تصلوا إلى أسرهم.",
+      },
+      0,
+      "ar",
+    ),
+    keptDo: "حين تصلون إليها سجّلوا التسليم بإيصاله كالمعتاد. وإن لم تصلوا فأخبروا الإدارة.",
     notIn: "ليسوا في هذا التحويل",
     notInLead: "أطفالٌ مكفولون عندكم لم تدخل لهم دفعةٌ في هذا التحويل. لا شيء عليكم.",
 
@@ -128,6 +146,13 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     saved1: "Saved. Now record the handover family by family.",
     arrived: (amount: string, day: string) => `${amount} arrived on ${day}`,
     edit: "Correct it",
+    bounced: (back: string, expected: string) =>
+      `The bank returned ${back} before it reached you, so ${expected} is the most that can arrive.`,
+    less: (missing: string) =>
+      `${missing} was lost on the way to you, and the administration is looking into it.`,
+    lessDo:
+      "Give each family its full amount, and take nothing from anyone's share. For a family the money does not cover, choose “Could not hand it over”, then “Another reason”. The administration contacts you.",
+    restCame: "Did the rest arrive? Correct the amount",
     cancel: "Go back",
 
     step2: "Handover to the families",
@@ -143,7 +168,7 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     due: (amount: string) => `${amount} due`,
 
     state: {
-      todo: "Not recorded",
+      todo: "Not recorded yet",
       short: "Recorded below the amount due",
       sent: "Recorded",
       problem: "Not handed over",
@@ -191,6 +216,13 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
 
     leftover: (amount: string) =>
       `${amount} of this transfer is left with you. Contact the administration to return it to WAMY's account.`,
+    kept: pluralOf({
+      one: "This transfer is complete, and the amount for {0} child stays with you until you reach the family.",
+      other:
+        "This transfer is complete, and the amounts for {0} children stay with you until you reach their families.",
+    }),
+    keptDo:
+      "When you reach them, record the handover with its slip as usual. If you cannot, tell the administration.",
     notIn: "Not in this transfer",
     notInLead:
       "Sponsored children with you who have no payment in this transfer. Nothing for you to do.",

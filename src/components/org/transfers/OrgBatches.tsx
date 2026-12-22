@@ -23,7 +23,9 @@ import { formatCount, formatDate, formatMoneyExact, isolate } from "@/lib/format
 import { useCopy, useLocale } from "@/lib/locale";
 import {
   nextOrgRow,
+  orgKept,
   orgLeftover,
+  orgMissing,
   orgProgress,
   orgRowState,
   readMoney,
@@ -40,7 +42,8 @@ import { cn } from "@/lib/utils";
  * وحده، فيُفتح التالي الذي ينقصه شيء ويأخذ التركيز. من عاد بعد ساعةٍ وجد مكانه: الناقص يُفتح أوّلاً.
  */
 const MARK: Record<OrgRowState, { icon: typeof Clock; tone: string }> = {
-  todo: { icon: CircleAlert, tone: "text-destructive" },
+  // ما لم يحن دوره ليس خطأً: الأحمر لما سُجّل ناقصاً وحده
+  todo: { icon: Circle, tone: "text-muted-foreground" },
   short: { icon: CircleAlert, tone: "text-destructive" },
   sent: { icon: CircleCheck, tone: "text-primary" },
   confirmed: { icon: CircleCheck, tone: "text-primary" },
@@ -81,28 +84,42 @@ function Received({
     .sort(
       (x, y) => Number(y === b.currency || y === local) - Number(x === b.currency || x === local),
     );
-  // بعد أوّل تسليمٍ لا يتغيّر ما وصل: المستحقّ لكلّ طفلٍ محسوبٌ منه.
+  // بعد أوّل تسليمٍ لا يتغيّر ما وصل: المستحقّ لكلّ طفلٍ محسوبٌ منه. إلا أن يصل ما نقص منه فيزيد.
   const settled = b.rows.some((r) => r.handed_on !== null || r.status !== "transferred");
+  const missing = b.closed ? 0 : orgMissing(b);
+  const money = (n: number) => formatMoneyExact(n, b.currency, locale);
 
   if (b.received_on && b.received_amount !== null && !edit)
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2" data-received>
-        <p className="flex items-center gap-2 text-body font-semibold">
-          <CircleCheck aria-hidden="true" className="size-5 shrink-0 text-primary" />
-          {c.arrived(
-            formatMoneyExact(b.received_amount, b.received_currency ?? b.currency, locale),
-            formatDate(b.received_on, locale),
+      <div data-received>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="flex items-center gap-2 text-body font-semibold">
+            <CircleCheck aria-hidden="true" className="size-5 shrink-0 text-primary" />
+            {c.arrived(
+              formatMoneyExact(b.received_amount, b.received_currency ?? b.currency, locale),
+              formatDate(b.received_on, locale),
+            )}
+          </p>
+          {!b.closed && (!settled || missing > 0) && (
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto min-h-11 min-w-11 px-0 whitespace-normal underline"
+              data-edit-received
+              onClick={() => setEdit(true)}
+            >
+              {settled ? c.restCame : c.edit}
+            </Button>
           )}
-        </p>
-        {!settled && (
-          <Button
-            type="button"
-            variant="link"
-            className="min-w-11 px-0 underline"
-            onClick={() => setEdit(true)}
+        </div>
+        {missing > 0 && (
+          <p
+            className="mt-2 rounded-2xl border border-warning/50 bg-warning/10 p-4 text-small leading-7"
+            data-less
           >
-            {c.edit}
-          </Button>
+            <b className="block">{c.less(money(missing))}</b>
+            {c.lessDo}
+          </p>
         )}
       </div>
     );
@@ -127,6 +144,11 @@ function Received({
       <div>
         <p className="text-title font-bold">{c.step1}</p>
         <p className="mt-1 leading-7">{c.step1Lead}</p>
+        {b.expected < b.total && (
+          <p className="mt-1 leading-7 font-semibold">
+            {c.bounced(money((b.total * 100 - b.expected * 100) / 100), money(b.expected))}
+          </p>
+        )}
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label={c.amount}>
@@ -202,14 +224,13 @@ function Row({
   const c = useCopy(ORG_TRANSFERS_COPY);
   const locale = useLocale();
   const state = orgRowState(row);
-  // قبل تسجيل ما وصل لا ينقص أحداً شيء: علامةٌ محايدة بلا كلمة «ينقصه».
+  // قبل تسجيل ما وصل لا يُنتظر من أحدٍ شيء: علامةٌ بلا كلمة.
   const early = b.received_on === null && state === "todo";
-  const { icon: Icon, tone } = early
-    ? { icon: Circle, tone: "text-muted-foreground" }
-    : MARK[state];
+  const { icon: Icon, tone } = MARK[state];
   const cur = b.received_currency ?? b.currency;
   const due = formatMoneyExact(row.due ?? row.amount, row.due === null ? b.currency : cur, locale);
-  const usable = b.received_on !== null && !b.closed && CAN_RECORD.includes(state);
+  const usable =
+    b.received_on !== null && (b.closed ? state === "waiting" : CAN_RECORD.includes(state));
   const head = (
     <>
       <Icon aria-hidden="true" className={cn("mt-0.5 size-5 shrink-0", tone)} />
@@ -279,7 +300,9 @@ function Row({
               )}
             </p>
           )}
+          {/* صُحّح ما وصل: يتغيّر المستحقّ وعملته، فلا يبقى في الحقل مبلغٌ قديم. */}
           <HandoverForm
+            key={`${cur}:${row.due}`}
             row={row}
             currency={cur}
             receivedOn={b.received_on ?? ""}
@@ -321,6 +344,8 @@ function Batch({
     ["todo", "short", "problem", "waiting"].includes(orgRowState(r)),
   );
   const next = b.rows.find((r) => r.id === progress.nextId);
+  // اكتمل وبقي نصيب أسرةٍ لم يُوصل إليها: تُعرض صفوفها وحدها.
+  const rows = b.closed ? orgKept(b) : b.rows;
 
   const go = (id: string | null) => {
     setOpen(id);
@@ -359,7 +384,14 @@ function Batch({
       <section className="space-y-4">
         <div className="space-y-2">
           <h4 className="text-title font-bold">{c.step2}</h4>
-          {b.received_on ? (
+          {b.closed ? (
+            <div data-progress tabIndex={-1} className="scroll-mt-24 focus-visible:outline-none">
+              <p className="text-small leading-7" data-kept>
+                <b className="block">{c.kept(rows.length)}</b>
+                {c.keptDo}
+              </p>
+            </div>
+          ) : b.received_on ? (
             <div data-progress tabIndex={-1} className="scroll-mt-24 focus-visible:outline-none">
               <p className="text-small">
                 <b>
@@ -375,9 +407,7 @@ function Batch({
                   style={{ width: `${progress.of ? (progress.done / progress.of) * 100 : 0}%` }}
                 />
               </div>
-              {progress.left === 0 && !b.closed && (
-                <p className="mt-3 text-small leading-7">{c.allDone}</p>
-              )}
+              {progress.left === 0 && <p className="mt-3 text-small leading-7">{c.allDone}</p>}
             </div>
           ) : (
             <p className="text-small leading-7">{c.first}</p>
@@ -394,7 +424,7 @@ function Batch({
               {c.next(isolate(next.child))}
             </Button>
           )}
-          {toPrint.length > 0 && !b.closed && (
+          {toPrint.length > 0 && (
             <Button
               type="button"
               variant="outline"
@@ -406,14 +436,14 @@ function Batch({
               {c.print}
             </Button>
           )}
-          {toPrint.length > 0 && !b.closed && (
+          {toPrint.length > 0 && (
             <span className="text-caption text-muted-foreground">{c.printNote}</span>
           )}
         </div>
         {paper.doc}
         <DoneNote>{note}</DoneNote>
         <ul className="space-y-2">
-          {b.rows.map((r) => (
+          {rows.map((r) => (
             <Row
               key={r.id}
               row={r}
@@ -473,8 +503,10 @@ export default function OrgBatches({ country }: { country?: string | undefined }
     return r.data?.ok ? r.data.data.batches : [];
   };
   const batches = res?.ok ? res.data.batches : [];
-  const live = batches.filter((b) => !b.closed);
-  const done = batches.filter((b) => b.closed);
+  // ما ينتظر عملاً أوّلاً، ثم ما اكتمل وبقي منه نصيب أسرة.
+  const kept = (b: OrgBatch) => b.closed && orgKept(b).length > 0;
+  const live = [...batches.filter((b) => !b.closed), ...batches.filter(kept)];
+  const done = batches.filter((b) => b.closed && !kept(b));
   const first = live.find((b) => !b.received_on || orgProgress(b).left > 0);
   return (
     <>

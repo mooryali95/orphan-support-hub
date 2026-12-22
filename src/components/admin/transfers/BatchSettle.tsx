@@ -1,0 +1,128 @@
+import type { ReactNode } from "react";
+
+import { ReturnForm, type Settled } from "@/components/admin/transfers/BatchLines";
+import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
+import { Cash } from "@/components/admin/transfers/parts";
+import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
+import { ShortfallStep } from "@/components/admin/transfers/ShortfallStep";
+import { useSend } from "@/components/admin/transfers/use-transfer";
+import { Name } from "@/components/kit/Name";
+import { formatRate } from "@/lib/currency";
+import { formatDate, formatMoneyExact } from "@/lib/format";
+import { useCopy, useLocale } from "@/lib/locale";
+import { gapOf, shortRows, type BatchScreen } from "@/lib/transfers";
+import { acceptTransferReceived } from "@/lib/transfers.functions";
+
+/** ما لا يُغلق التحويل من نفسه: مبلغٌ وصل ناقصاً أو على غير سعره، ونصيبُ طفلٍ عاد ناقصاً. */
+
+/**
+ * ما أُرسل وما وصل، والسعران معاً حين تختلف العملة، ثم القبول بسبب. من لا يقبله يرى الأرقام نفسها ومن ينتظر.
+ */
+export function ArrivedCheck({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
+  const c = useCopy(TRANSFERS_COPY);
+  const locale = useLocale();
+  const { busy, refused, send } = useSend();
+  const b = screen.batch;
+  const a = c.arrived;
+  const cur = b.received_currency ?? b.currency;
+  const sent = screen.expected ?? b.total ?? 0;
+  const got = b.received_amount ?? 0;
+  const far = b.received_state === "unverified";
+  const rate = (n: number) => formatRate({ from: b.currency, to: cur, rate: n }, locale);
+  const facts: [string, ReactNode][] = [
+    [a.sent, <Cash amount={sent} currency={b.currency} />],
+    [a.got, <Cash amount={got} currency={cur} />],
+  ];
+  if (!far)
+    facts.push([a.missing, <Cash amount={(sent * 100 - got * 100) / 100} currency={cur} />]);
+  else {
+    if (b.received_rate !== null) facts.push([a.rate, rate(b.received_rate)]);
+    facts.push([
+      a.platform,
+      b.platform_rate === null ? (
+        a.noPlatform
+      ) : (
+        <>
+          {rate(b.platform_rate)}
+          {b.platform_rate_on && (
+            <span className="font-normal text-muted-foreground">
+              {" "}
+              {a.platformOn(formatDate(b.platform_rate_on, locale))}
+            </span>
+          )}
+        </>
+      ),
+    ]);
+    if (b.platform_rate !== null)
+      facts.push([a.would, <Cash amount={sent * b.platform_rate} currency={cur} />]);
+  }
+  const mine = screen.can.accept_received;
+  return (
+    <div className="mt-2 space-y-4" data-arrived={b.received_state}>
+      <p className="max-w-3xl text-body leading-8">
+        {!far ? a.short : b.platform_rate === null ? a.noRate : a.unverified}
+      </p>
+      <dl className="grid gap-4 rounded-2xl bg-muted/50 p-4 text-small sm:grid-cols-2 lg:grid-cols-3">
+        {facts.map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-muted-foreground">{k}</dt>
+            <dd className="mt-0.5 text-body font-bold">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {mine && <p className="max-w-3xl text-small leading-7">{a.check}</p>}
+      <p className="max-w-3xl text-small leading-7 text-muted-foreground">
+        {mine ? a.whyYou : a.whyOther}
+      </p>
+      {mine && (
+        <ReasonStep
+          main
+          button={a.button}
+          lead={far ? a.leadRate : a.lead}
+          yes={a.yes}
+          label={a.reason}
+          busy={busy}
+          refused={refused}
+          hook="accept"
+          onSend={async (reason) => {
+            const done = await send(() => acceptTransferReceived({ data: { id: b.id, reason } }));
+            if (done) await onDone(done.closed ? `${a.done} ${c.allClosed}` : a.done);
+            return done !== null;
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** نصيب طفلٍ عاد ناقصاً: يعود باقيه، أو يُسجَّل أنه لن يعود ويقرّره غير من سجّله. */
+export function ShortfallCard({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
+  const c = useCopy(TRANSFERS_COPY);
+  const locale = useLocale();
+  const gap = gapOf(screen);
+  return (
+    <div className="mt-4 space-y-4">
+      <ul className="space-y-4">
+        {shortRows(screen).map((l) => (
+          <li key={l.id} className="space-y-2" data-short-line={l.line_no}>
+            <p className="text-body font-bold">
+              <Name>{l.child}</Name>
+              <span className="font-normal text-muted-foreground"> · {c.line(l.line_no)}</span>
+            </p>
+            <ShortfallStep line={l} screen={screen} onDone={onDone} />
+          </li>
+        ))}
+      </ul>
+      {gap && (
+        <ReturnForm
+          target={{ batch: screen.batch.id }}
+          currency={gap.currency}
+          amount={0}
+          button={c.restBack}
+          lead={c.recordRestLead(formatMoneyExact(gap.amount, gap.currency, locale))}
+          onDone={onDone}
+        />
+      )}
+    </div>
+  );
+}

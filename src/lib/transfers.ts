@@ -32,6 +32,7 @@ export const TRANSFER_CODES = [
   "person_without_mfa",
   "no_safeguarding_officer",
   "fund_allocations_exist",
+  "unsent_before_start",
   // كشف المزوّد
   "bad_file",
   "bad_rows",
@@ -41,6 +42,7 @@ export const TRANSFER_CODES = [
   "in_batch",
   // التحويل
   "transfer_not_configured",
+  "org_not_approved",
   "settings_changed",
   "bad_currency",
   "bad_month",
@@ -73,6 +75,7 @@ export const TRANSFER_CODES = [
   "slip_changed",
   "handover_missing",
   "short_handover",
+  "received_unverified",
   "return_pending",
   "handover_marked",
   "problem_missing",
@@ -95,6 +98,10 @@ export const HOLD_CODES = [
   "child_frozen",
   "child_left",
   "in_fund",
+  "part_in_fund",
+  "org_not_approved",
+  "before_start",
+  "return_short",
   "not_settled",
   "nothing_left",
   "no_setting",
@@ -111,6 +118,7 @@ export const SETTLEMENT_ROW_CODES = [
   "source_ambiguous",
   "source_not_paid",
   "manual_payment",
+  "person_is_org",
   "currency_mismatch",
   "bad_amount",
   "gross_mismatch",
@@ -149,6 +157,8 @@ export type BatchSummary = {
   total: number | null;
   lines: number;
   waiting: number;
+  /** أسرٌ لم يُوصل إليها: نصيبها عند الجهة ولو اكتمل التحويل. */
+  waiting_family: number;
   delivered: number;
   transferred_on: string | null;
   days: number | null;
@@ -172,7 +182,10 @@ export type TransferBoard = {
   coverage: Coverage[];
   no_setting: number | null;
 };
-export type TurnKind = "submit" | "authorise" | "record" | "confirm";
+/** الخطوات الأربع التي تقول القاعدة لِمَ لا يعملها القارئ. */
+export type WhyKey = "submit" | "authorise" | "record" | "confirm";
+/** ومعها: قيل إنه لم يُرسل، ومبلغٌ وصل ينتظر من يقبله، ومالٌ ناقصٌ في الحساب. */
+export type TurnKind = WhyKey | "recheck" | "accept" | "gap";
 export type Turn = {
   id: string;
   batch_no: string;
@@ -197,6 +210,8 @@ export type LineRow = {
   waiting_reason: string | null;
   slip: boolean;
   returned_on: string | null;
+  /** عاد بعضُ نصيبه: ما لم يُحسب بعد. `null` لصفٍّ لم يعد، ولما أُقفلت قصّته. */
+  missing: number | null;
   return_pending: boolean;
 };
 export type BatchLine = {
@@ -221,11 +236,13 @@ export type ExcludedLine = {
 };
 export type TransferReturn = {
   id: string;
+  /** `shortfall` نقصٌ لن يعود، فلا رقم له في البنك. */
+  kind: "return" | "shortfall";
   line_no: number | null;
   amount: number;
   currency: string;
   returned_on: string;
-  bank_ref: string;
+  bank_ref: string | null;
   reason: string;
   state: "proposed" | "confirmed" | "refused";
   mine: boolean;
@@ -238,11 +255,20 @@ export type BatchCan = Record<
   | "return"
   | "authorise"
   | "record"
+  | "record_reason"
   | "not_sent"
   | "propose_return"
+  | "accept_received"
   | "confirm",
   boolean
 >;
+/**
+ * ما يقوله المبلغ الواصل: `short` بعملة التحويل وأقلّ منه، و`unverified` بعملةٍ أخرى بعيدٌ عن سعر المنصّة أو لا سعر
+ * لها، و`accepted` قبله مشرفٌ لم يشارك.
+ */
+export type ReceivedState = "ok" | "accepted" | "unverified" | "short";
+/** من قال ومتى ولماذا، للمشرف وحده. */
+export type Said = { at: string; mine: boolean; who: string | null; reason: string | null };
 export type BatchScreen = {
   batch: {
     id: string;
@@ -261,6 +287,11 @@ export type BatchScreen = {
     received_on: string | null;
     received_amount: number | null;
     received_currency: string | null;
+    received_state: ReceivedState | null;
+    /** كم وصل لكلّ واحدٍ من عملة التحويل، وكم كان سعر المنصّة يوم سُجّل. */
+    received_rate: number | null;
+    platform_rate: number | null;
+    platform_rate_on: string | null;
     closed_at: string | null;
     bank_account_ref?: string;
     bank_ref?: string | null;
@@ -272,6 +303,8 @@ export type BatchScreen = {
     undistributed: number | null;
     waiting: number | null;
     open_rows: number | null;
+    /** أعاده البنك قبل أن يصل الجهة ولم يظهر كلّه في حسابنا، بعملة التحويل. */
+    before_gap: number | null;
   } | null;
   returns: TransferReturn[];
   ready_left_out: number;
@@ -279,7 +312,11 @@ export type BatchScreen = {
   corrections: { line_no: number; amount: number }[];
   can: BatchCan;
   steps: { step: StepKey; at: string; mine: boolean; who?: string | null }[];
-  why: Record<TurnKind, TransferCode | null>;
+  why: Record<WhyKey, TransferCode | null>;
+  /** أكثر ما قد يصل الجهة بعملة التحويل. */
+  expected: number | null;
+  not_sent: Said | null;
+  accepted: Said | null;
   named: { prepare: string[]; approve: string[]; confirm: string[] } | null;
   refs: Record<
     string,
@@ -312,6 +349,8 @@ export type OrgBatch = {
   received_on: string | null;
   received_amount: number | null;
   received_currency: string | null;
+  /** المُرسل ناقصاً ما أعاده البنك قبل أن يصل الجهة. */
+  expected: number;
   undistributed: number | null;
   closed: boolean;
   rows: OrgRow[];
@@ -427,17 +466,24 @@ export type NextAction =
   | "submit"
   | "send_back" // تغيّرت بعد الإرسال: تُعاد إلى من جهّزها
   | "authorise"
+  | "recheck" // اعتمدها، ثم قال غيره إن المال لم يخرج
   | "record"
+  | "record_for" // من اعتمدها لم يعد يستطيع، فيسجّله مسمّى غيره بسبب
   | "confirm"
   | "decide_return"
+  | "decide_shortfall"
+  | "accept" // وصل ناقصاً أو على غير سعره
+  | "shortfall" // عاد نصيب طفلٍ ناقصاً
   | "remainder" // بقي مالٌ عند الجهة بعد أن استقرّ كلّ صفّ
   | "wait_submit"
   | "wait_authorise"
   | "wait_record"
   | "wait_received"
+  | "wait_accept"
   | "wait_handover"
   | "wait_confirm"
   | "wait_return"
+  | "wait_shortfall"
   | "wait_remainder"
   | "settings_changed"
   | "closed"
@@ -445,17 +491,36 @@ export type NextAction =
 /** `why`: لِمَ لا يعمل القارئ هذه الخطوة بنفسه، حين تنتظر غيره. */
 export type Next = { action: NextAction; count?: number; why?: TransferCode | null };
 
+/** ما وصل على غير سعره لا يُؤكَّد عليه تسليمٌ ولا عائد حتى يُقبل. */
+const unverified = (s: Pick<BatchScreen, "batch">) => s.batch.received_state === "unverified";
+
 /** صفٌّ ينتظر المؤكِّد: سُلّم كاملاً بإيصال، أو قالت الجهة لِمَ لم يُسلَّم. الناقص تكمله الجهة أولاً. */
-export const awaitsConfirm = (r: LineRow) =>
+export const awaitsConfirm = (r: LineRow, s: Pick<BatchScreen, "batch">) =>
   !r.return_pending &&
-  ((r.status === "transferred" && r.problem !== null) ||
+  ((r.status === "transferred" && r.problem !== null && r.handed_on === null) ||
     ((r.status === "transferred" || r.status === "waiting_family") &&
       r.handed_on !== null &&
-      !r.short));
+      !r.short &&
+      !unverified(s)));
+
+/** ما ينقص حساب التحويل بعد أن استقرّ كلّ صفّ: ما عند الجهة ولا صاحب له، ثم ما أعاده البنك ناقصاً. */
+export function gapOf(s: Pick<BatchScreen, "batch" | "account">): {
+  amount: number;
+  currency: string;
+} | null {
+  const left = cents(s.account?.undistributed) - cents(s.account?.waiting);
+  if (left > 0 && s.batch.received_currency)
+    return { amount: left / 100, currency: s.batch.received_currency };
+  const before = cents(s.account?.before_gap);
+  return before > 0 ? { amount: before / 100, currency: s.batch.currency } : null;
+}
+/** صفوفٌ عاد نصيبها ناقصاً ولم يُقترح لنقصها شيء. */
+export const shortRows = (s: Pick<BatchScreen, "lines">) =>
+  s.lines.filter((l) => l.row && cents(l.row.missing) > 0 && !l.row.return_pending);
 
 /** خطوةٌ واحدة في كلّ لحظة: ما يعمله القارئ الآن، أو من ينتظره التحويل. */
 export function nextAction(s: BatchScreen): Next {
-  const { status } = s.batch;
+  const { status, received_state: arrived } = s.batch;
   if (status === "cancelled") return { action: "cancelled" };
   if (status === "draft") {
     if (s.why.submit === "settings_changed") return { action: "settings_changed" };
@@ -465,30 +530,48 @@ export function nextAction(s: BatchScreen): Next {
     return { action: "submit" };
   }
   if (status === "submitted") {
+    // المال الذي خرج أولى بالسؤال من أيّ تغيّرٍ بعده.
+    if (s.can.record) return { action: "recheck" };
     if (s.why.authorise === "settings_changed") return { action: "settings_changed" };
     if (s.changed > 0 && s.can.return) return { action: "send_back", count: s.changed };
     if (s.can.authorise && !s.why.authorise) return { action: "authorise" };
     return { action: "wait_authorise", why: s.why.authorise };
   }
-  if (status === "authorised")
-    return s.can.record ? { action: "record" } : { action: "wait_record", why: s.why.record };
-  if (s.batch.closed_at) return { action: "closed" };
+  if (status === "authorised") {
+    if (!s.can.record) return { action: "wait_record", why: s.why.record };
+    return { action: s.can.record_reason ? "record_for" : "record" };
+  }
 
   const rows = s.lines.flatMap((l) => (l.row ? [l.row] : []));
   const pending = s.returns.filter((r) => r.state === "proposed");
+  // نصيبُ أسرةٍ كانت تنتظر قد يعود بعد أن اكتمل التحويل، فلا يُقال «اكتمل» وقرارٌ عليه ينتظر.
+  if (s.batch.closed_at && pending.length === 0) return { action: "closed" };
   const canConfirm = s.can.confirm && !s.why.confirm;
-  const decide = pending.filter((r) => !r.mine).length;
-  if (canConfirm && decide > 0) return { action: "decide_return", count: decide };
-  const ready = rows.filter(awaitsConfirm).length;
-  if (ready > 0)
-    return canConfirm
-      ? { action: "confirm", count: ready }
-      : { action: "wait_confirm", count: ready, why: s.why.confirm };
-  if (pending.length > 0) return { action: "wait_return", count: pending.length };
-  if (!s.batch.received_on) return { action: "wait_received" };
+  // ما عاد بعملة التحويل عاد قبل أن يصل الجهة، فلا علاقة له بسعر ما وصلها.
+  const decide = pending.filter(
+    (r) => !r.mine && (!unverified(s) || r.currency === s.batch.currency),
+  );
+  const onlyShort = (list: TransferReturn[]) => list.every((r) => r.kind === "shortfall");
+  if (canConfirm && decide.length > 0)
+    return {
+      action: onlyShort(decide) ? "decide_shortfall" : "decide_return",
+      count: decide.length,
+    };
+  const ready = rows.filter((r) => awaitsConfirm(r, s)).length;
+  if (ready > 0 && canConfirm) return { action: "confirm", count: ready };
+  if (s.can.accept_received) return { action: "accept" };
+  if (arrived === "unverified") return { action: "wait_accept" };
+  if (ready > 0) return { action: "wait_confirm", count: ready, why: s.why.confirm };
+  if (pending.length > 0)
+    return { action: onlyShort(pending) ? "wait_shortfall" : "wait_return", count: pending.length };
+  const open = rows.some((r) => r.status === "transferred");
+  if (!s.batch.received_on && open) return { action: "wait_received" };
   const left = rows.filter((r) => !handled(r)).length;
   if (left > 0) return { action: "wait_handover", count: left };
-  return s.can.propose_return ? { action: "remainder" } : { action: "wait_remainder" };
+  if (gapOf(s) === null && arrived === "short") return { action: "wait_accept" };
+  if (!s.can.propose_return) return { action: "wait_remainder" };
+  const missing = shortRows(s).length;
+  return missing > 0 ? { action: "shortfall", count: missing } : { action: "remainder" };
 }
 
 /* ── ما يلزم قبل أوّل تحويل ─────────────────────────────────────────── */
@@ -616,6 +699,18 @@ export function orgProgress(b: Pick<OrgBatch, "rows">): OrgProgress {
     nextId: need[0]?.id ?? null,
   };
 }
+
+/** نقص في الطريق إلى الجهة بعملة التحويل نفسها. بعملةٍ أخرى لا يُطرح مبلغٌ من مبلغ. */
+export const orgMissing = (
+  b: Pick<OrgBatch, "received_amount" | "received_currency" | "currency" | "expected">,
+): number =>
+  b.received_amount !== null && b.received_currency === b.currency
+    ? Math.max(cents(b.expected) - cents(b.received_amount), 0) / 100
+    : 0;
+
+/** أسرٌ لم يُوصل إليها: نصيبها عند الجهة، ويُسجَّل تسليمه ولو اكتمل التحويل. */
+export const orgKept = (b: Pick<OrgBatch, "rows">) =>
+  b.rows.filter((r) => orgRowState(r) === "waiting");
 
 /** ما بقي عند الجهة ولا صاحب له: نصيب أسرةٍ لم تُسلَّم بعد محفوظٌ لها، فلا يُطلب إعادته. */
 export function orgLeftover(b: Pick<OrgBatch, "rows" | "undistributed">): number {

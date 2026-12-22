@@ -30,6 +30,18 @@ const payments = pluralOf(
   "ar",
 );
 
+const waitingFamily = pluralOf(
+  {
+    one: "نصيب طفلٍ واحد محفوظٌ عند الجهة حتى تصل إلى أسرته",
+    two: "نصيب طفلين محفوظٌ عند الجهة حتى تصل إلى أسرتيهما",
+    few: "نصيب {0} أطفال محفوظٌ عند الجهة حتى تصل إلى أسرهم",
+    many: "نصيب {0} طفلاً محفوظٌ عند الجهة حتى تصل إلى أسرهم",
+    other: "نصيب {0} طفل محفوظٌ عند الجهة حتى تصل إلى أسرهم",
+  },
+  0,
+  "ar",
+);
+
 export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
   ar: {
     lead: "كلّ كفالةٍ دُفعت تُرسل إلى جهة طفلها: شخصٌ يجهّز القائمة، وثانٍ يعتمدها ويحوّل من البنك، ثم تسلّم الجهة كلّ أسرة بإيصال، وثالثٌ يؤكّد الوصول.",
@@ -51,6 +63,9 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       authorise: "راجع القائمة واعتمدها",
       record: "حوّل من البنك ثم سجّل التحويل",
       confirm: "افتح الإيصالات وأكّد الوصول",
+      recheck: "قيل إن المال لم يخرج: انظر في كشف البنك وقرّر",
+      accept: "راجع المبلغ الذي وصل الجهة، ثم اقبله",
+      gap: "عاد من المال أقلّ ممّا يجب: احسب الباقي",
     },
 
     // ما يلزم أولاً
@@ -107,6 +122,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     lines: children,
     payments,
     confirmedOf: (n: number, of: number) => `أُكّد وصول ${n} من ${of}`,
+    waitingFamily,
     dayCount: pluralOf(
       {
         zero: "حُوّل اليوم",
@@ -181,6 +197,22 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
         button: "سجّل التحويل",
         done: "سُجّل التحويل، وظهرت القائمة للجهة الميدانية.",
       },
+      record_for: {
+        title: "سجّل التحويل عمّن اعتمده",
+        text: "من اعتمد هذه القائمة لم يعد يستطيع تسجيلها. انظر أولاً في كشف البنك: إن خرج المال فسجّل ما في إشعاره، ولا تحوّله مرّةً ثانية.",
+      },
+      recheck: {
+        title: "هل خرج المال من البنك؟",
+        text: "اعتمدتَ هذه القائمة، ثم سُجّل أن المال لم يخرج. انظر في كشف البنك قبل أن تختار، فلا يخرج المال مرّتين.",
+      },
+      accept: {
+        title: "راجع المبلغ الذي وصل الجهة، ثم اقبله",
+        text: "",
+      },
+      shortfall: {
+        title: "عاد نصيب طفلٍ ناقصاً",
+        text: "لا تُرسل دفعة الطفل من جديد حتى يُحسب نصيبه كلّه. إن عاد الباقي إلى حساب الندوة فسجّله، وإن كان لن يعود (رسم بنكٍ مثلاً) فسجّله نقصاً تتحمّله الندوة.",
+      },
       confirm: {
         title: "افتح كلّ إيصال، ثم أكّد وصوله",
         text: "اقرأ في الصورة المبلغ والتاريخ والتوقيع. لا يُؤكَّد طفلٌ قبل فتح إيصاله، ولا زرّ يؤكّد الكلّ.",
@@ -189,9 +221,13 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
         title: "مالٌ عاد من الجهة، يلزم تأكيدك",
         text: "انظر في كشف البنك: هل وصل المبلغ بهذا الرقم؟ أكّده إن وصل، وارفضه إن لم يصل.",
       },
+      decide_shortfall: {
+        title: "نقصٌ لن يعود، يلزمه قرارك",
+        text: "عاد نصيب طفلٍ ناقصاً، وقال غيرك إن الباقي لن يعود. موافقتك تعني أن الندوة تتحمّله، ولذلك يقرّره شخصٌ غير من اقترحه.",
+      },
       remainder: {
-        title: "بقي مالٌ عند الجهة",
-        text: "استقرّ كلّ صفّ وبقي من المبلغ شيء. إن أعادته الجهة إلى حساب الندوة فسجّل عودته ليُغلق التحويل.",
+        title: "بقي من المبلغ شيءٌ لم يُحسب",
+        text: "سُجّل كلّ طفل، وبقي هذا المبلغ. حين تراه في كشف البنك عائداً إلى حساب الندوة سجّله هنا، فيُغلق التحويل.",
       },
       wait_submit: { title: "تنتظر من يرسلها للاعتماد", text: "" },
       wait_authorise: { title: "تنتظر الاعتماد", text: "" },
@@ -212,25 +248,87 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
         title: "مالٌ عائد ينتظر التأكيد",
         text: "يؤكّده شخصٌ غير من سجّله.",
       },
+      wait_shortfall: {
+        title: "نقصٌ لن يعود، ينتظر القرار",
+        text: "يقرّره شخصٌ غير من اقترحه.",
+      },
       wait_remainder: {
-        title: "بقي مالٌ عند الجهة",
-        text: "يسجّل أحد المعتمِدين عودته حين يصل، فيُغلق التحويل.",
+        title: "بقي من المبلغ شيءٌ لم يُحسب",
+        text: "يسجّل أحد المعتمِدين عودته حين يصل إلى حساب الندوة، أو يسجّله نقصاً لن يعود.",
+      },
+      wait_accept: {
+        title: "ينتظر من يقبل المبلغ الذي وصل الجهة",
+        text: "",
       },
       settings_changed: {
         title: "تغيّر إعداد التحويل",
         text: "جُهّزت هذه القائمة بإعدادٍ قديم، فتُلغى ثم تُجهَّز من جديد بالإعداد الحالي.",
       },
-      closed: { title: "اكتمل هذا التحويل", text: "كلّ ما وصل الجهة محسوب. لا شيء بعده." },
+      closed: { title: "اكتمل هذا التحويل", text: "كلّ ما وصل الجهة محسوب." },
       cancelled: {
         title: "أُلغيت هذه القائمة",
         text: "لم يخرج مالٌ منها، وعادت دفعاتها جاهزةً لتحويلٍ جديد.",
       },
     },
     waitFor: { prepare: "من يجهّز", approve: "من يعتمد", confirm: "من يؤكّد" },
+    closedRest: "لا شيء بعده.",
+    closedKept: "حين تسجّل الجهة تسليمه يُفتح التحويل ليُؤكَّد إيصاله.",
     waitTeam: "يعملها أحد المسمّين في إعداد التحويل.",
     waitCount: (n: number) => `${children(n)} بانتظار التأكيد.`,
     leftCount: (n: number) => `بقي ${children(n)}.`,
     changedCount: (n: number) => `ما تغيّر: ${payments(n)}.`,
+
+    // المبلغ الواصل
+    arrived: {
+      short: "وصل الجهةَ أقلّ ممّا أُرسل إليها، ولا يُغلق التحويل حتى يُقبل هذا الفرق.",
+      unverified:
+        "وصل المبلغ بعملةٍ أخرى بسعرٍ بعيدٍ عن سعر المنصّة. ومنه يُحسب نصيب كلّ طفل، فلا يُؤكَّد تسليمٌ حتى يُقبل.",
+      noRate:
+        "وصل المبلغ بعملةٍ لا سعر لها عندنا. ومنه يُحسب نصيب كلّ طفل، فلا يُؤكَّد تسليمٌ حتى يُقبل.",
+      sent: "أُرسل إلى الجهة",
+      got: "سجّلت الجهة أنه وصل",
+      missing: "الفرق",
+      rate: "السعر الذي وصل به",
+      platform: "سعر المنصّة",
+      platformOn: (day: string) => `يوم ${day}`,
+      noPlatform: "لا سعر عندنا لهذه العملة",
+      would: "وبسعر المنصّة كان يصل",
+      check:
+        "اطلب من الجهة إشعار البنك وقارنه بهذه الأرقام. إن لم يطابقها فلا تقبل، واطلب من الجهة أن تصحّح ما سجّلته في صفحتها.",
+      whyYou: "يُطلب هذا منك لأنك لم تشارك في هذا التحويل: من أرسل المال لا يقبل وحده ما نقص منه.",
+      whyOther:
+        "يقبله مشرفٌ في الإدارة لم يشارك في هذا التحويل، بعد أن يرى إشعار البنك: من أرسل المال لا يقبل وحده ما نقص منه.",
+      button: "طابقتُ الإشعار، أقبل المبلغ",
+      lead: "تتحمّل الندوة هذا الفرق، ولا يُنقص من نصيب طفل.",
+      leadRate: "يُحسب نصيب كلّ طفلٍ من المبلغ الذي وصل، ثم تُؤكَّد الإيصالات عليه.",
+      yes: "اقبل المبلغ",
+      reason: "ماذا رأيت في إشعار البنك؟",
+      done: "قُبل المبلغ الذي وصل الجهة.",
+      by: "قبِله",
+    },
+    // قيل إن المال لم يخرج
+    notSentBy: (who: string, day: string) => `سجّل ${who} في ${day} أن المال لم يخرج`,
+    recheckYes: "نعم، خرج المال",
+    recheckNo: "لم يخرج، أعتمدها من جديد",
+    recheckChanged: "إن لم يخرج فأعد القائمة إلى من جهّزها: تغيّر بعض دفعاتها، فلا تُعتمد كما هي.",
+    recordForWhy: "لماذا تسجّله أنت؟",
+    recordForHint: (who: string) =>
+      `يُطلب السبب لأن من اعتمدها غيرك (${who}). اكتب ماذا رأيت في كشف البنك.`,
+    recordForNot: "وإن لم يخرج المال من البنك:",
+    // نقص نصيب طفل
+    cameShort: (back: string, of: string, missing: string) =>
+      `عاد ${back} من ${of}، وينقصه ${missing}.`,
+    shortfall: {
+      button: "الباقي لن يعود",
+      lead: (amount: string) =>
+        `يُسجَّل نقصٌ قدره ${amount} تتحمّله الندوة. يوافق عليه شخصٌ آخر، ثم تصير دفعة الطفل جاهزةً لتُرسل من جديد.`,
+      part: (amount: string) =>
+        `والباقي (${amount}) نقص قبل أن يصل الجهة، ويحسمه قبول المبلغ الذي وصلها، لا هذه الخطوة.`,
+      yes: "سجّل النقص",
+      reason: "لماذا لن يعود الباقي؟",
+      saved: "سُجّل النقص، وينتظر موافقة شخصٍ آخر.",
+    },
+    restBack: "عاد الباقي إلى الحساب",
 
     // الاعتماد: السؤال الأخير
     askTitle: (total: string, org: string) => `تعتمد إرسال ${total} إلى ${org}؟`,
@@ -266,6 +364,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       left: "لم يُسلَّم بعد",
       waiting: "محفوظٌ لأسرٍ لم يُوصل إليها",
       none: "لم تسجّل الوصول بعد",
+      bounced: "أعاده البنك قبل أن يصلها",
+      gap: "أعاده البنك ولم يُحسب في حساب الندوة",
     },
     corrections: "رُدّ بعد التحويل، وتتحمّله الندوة",
     correction: (line: number, amount: string) => `السطر ${line}: ${amount}`,
@@ -314,26 +414,45 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     slipFailed: "تعذّر عرض الصورة. افتحها في نافذةٍ جديدة أو أعد المحاولة.",
     confirm: "أكّد الوصول",
     confirmFirst: "افتح الإيصال أولاً",
+    confirmLater: "يُؤكَّد هذا الإيصال بعد أن يُقبل المبلغ الذي وصل الجهة.",
     confirmed: (child: string) => `أُكّد وصول نصيب ${child}.`,
     allClosed: "اكتمل التحويل كلّه.",
     acceptWait: "اقبل الانتظار",
     acceptWaitLead: "يبقى نصيب الطفل محفوظاً عند الجهة حتى تصل إلى أسرته. لا يُقال لكافله إنه وصل.",
     waited: (child: string) => `حُفظ نصيب ${child} حتى تصل الجهة إلى أسرته.`,
     recordReturn: "سجّل أن المال عاد",
-    recordReturnLead: "بعد أن تراه في كشف البنك. يؤكّده شخصٌ آخر، ثم تصير الدفعة جاهزةً من جديد.",
+    recordReturnLead:
+      "بعد أن تراه في كشف البنك، وبالمبلغ الذي وصل فعلاً. يؤكّده شخصٌ آخر. وإن عاد النصيب كاملاً صارت الدفعة جاهزةً لتُرسل من جديد.",
+    recordRestLead: (amount: string) =>
+      `سجّله بعد أن ترى ${amount} في كشف البنك عائداً إلى حساب الندوة. يؤكّده شخصٌ آخر.`,
     returnSaved: "سُجّل المال العائد، وينتظر أن يؤكّده شخصٌ آخر.",
     returnDay: "يوم وصوله إلى حساب الندوة",
     returnRef: "رقم التحويل في كشف البنك",
     returnAmount: (cur: string) => `المبلغ (${cur})`,
     returnsTitle: "مالٌ عاد من الجهة",
+    returnsShort: "مالٌ عاد من الجهة، ونقصٌ لن يعود",
     returnLine: (n: number) => `نصيب السطر ${n}`,
+    returnGap: (n: number) => `لن تعود من نصيب السطر ${n}`,
     returnRest: "باقي المبلغ",
     returnState: { proposed: "ينتظر التأكيد", confirmed: "تأكّد وصوله", refused: "رُفض" },
-    returnMine: "سجّلته أنت، ويؤكّده غيرك.",
+    shortState: { proposed: "ينتظر القرار", confirmed: "تتحمّله الندوة", refused: "رُفض" },
+    returnMine: "سجّلته أنت، ويقرّره غيرك.",
+    returnLater: "يُؤكَّد بعد أن يُقبل المبلغ الذي وصل الجهة، فمنه يُحسب نصيب الطفل.",
     returnWhy: "ماذا رأيت في كشف البنك؟",
     returnYes: "وصل، أكّده",
     returnNo: "لم يصل، ارفضه",
-    returnDecided: { confirmed: "تأكّد وصول المال العائد.", refused: "رُفض. لم يصل المال." },
+    returnDecided: {
+      confirmed: "تأكّد وصول المال العائد.",
+      partly: "تأكّد وصول هذا المبلغ. وما زال ينقص نصيبَ الطفل شيءٌ يسجّله أحد المعتمِدين.",
+      refused: "رُفض. لم يصل المال.",
+    },
+    shortWhy: "لماذا هذا قرارك؟",
+    shortYes: "أوافق، تتحمّله الندوة",
+    shortNo: "لا أوافق، يُطلب الباقي",
+    shortDecided: {
+      confirmed: "ووفق على النقص، وتتحمّله الندوة.",
+      refused: "رُفض النقص. يُطلب باقي المال من الجهة أو من البنك.",
+    },
 
     // خطواتٌ بسبب
     reason: "السبب",
@@ -496,6 +615,9 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       authorise: "Check the list and authorise it",
       record: "Make the bank transfer, then record it",
       confirm: "Open the slips and confirm receipt",
+      recheck: "Someone said the money did not leave: check the bank and decide",
+      accept: "Check the amount that reached the organization, then accept it",
+      gap: "Less money came back than it should: account for the rest",
     },
 
     setupTitle: "What is needed before the first transfer",
@@ -557,6 +679,11 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     lines: pluralOf({ one: "{0} child", other: "{0} children" }),
     payments: pluralOf({ one: "{0} payment", other: "{0} payments" }),
     confirmedOf: (n: number, of: number) => `${n} of ${of} confirmed`,
+    waitingFamily: pluralOf({
+      one: "The amount for {0} child stays with the organization until the family is reached",
+      other:
+        "The amounts for {0} children stay with the organization until their families are reached",
+    }),
     dayCount: pluralOf({ zero: "sent today", one: "{0} day ago", other: "{0} days ago" }),
     status: {
       draft: "Draft",
@@ -614,6 +741,22 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
         button: "Record the transfer",
         done: "Recorded. The field organization can see the list now.",
       },
+      record_for: {
+        title: "Record the transfer for the person who authorised it",
+        text: "The person who authorised this list can no longer record it. Look at the bank statement first: if the money left, enter what the advice says and do not send it a second time.",
+      },
+      recheck: {
+        title: "Did the money leave the bank?",
+        text: "You authorised this list, then it was recorded that the money did not leave. Look at the bank statement before you choose, so the money does not leave twice.",
+      },
+      accept: {
+        title: "Check the amount that reached the organization, then accept it",
+        text: "",
+      },
+      shortfall: {
+        title: "A child's amount came back short",
+        text: "The child's payment is not sent again until the whole amount is accounted for. If the rest came back to WAMY's account, record it. If it never will (a bank charge, for example), record it as a shortfall that WAMY bears.",
+      },
       confirm: {
         title: "Open each slip, then confirm receipt",
         text: "Read the amount, the date and the signature in the photo. No child is confirmed before their slip is opened, and there is no button that confirms them all.",
@@ -622,9 +765,13 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
         title: "Money came back, and needs your confirmation",
         text: "Look at the bank statement: did this amount arrive under this reference? Confirm it if it did, refuse it if it did not.",
       },
+      decide_shortfall: {
+        title: "Money that will not come back needs your decision",
+        text: "A child's amount came back short, and someone recorded that the rest will not come back. Agreeing means WAMY bears it, so a person other than the one who proposed it decides.",
+      },
       remainder: {
-        title: "Money is left with the organization",
-        text: "Every row is settled and part of the amount is left. If the organization returned it to WAMY's account, record it here and the transfer closes.",
+        title: "Part of the amount is not accounted for",
+        text: "Every child is recorded and this amount is left. When you see it back in WAMY's account on the bank statement, record it here and the transfer closes.",
       },
       wait_submit: { title: "Waiting to be submitted for approval", text: "" },
       wait_authorise: { title: "Waiting for approval", text: "" },
@@ -645,9 +792,17 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
         title: "Returned money is waiting for confirmation",
         text: "Someone other than the person who recorded it confirms it.",
       },
+      wait_shortfall: {
+        title: "Money that will not come back is waiting for a decision",
+        text: "A person other than the one who proposed it decides.",
+      },
       wait_remainder: {
-        title: "Money is left with the organization",
-        text: "One of the approvers records its return when it arrives, and the transfer closes.",
+        title: "Part of the amount is not accounted for",
+        text: "One of the approvers records its return when it reaches WAMY's account, or records that it will not come back.",
+      },
+      wait_accept: {
+        title: "Waiting for someone to accept the amount that reached the organization",
+        text: "",
       },
       settings_changed: {
         title: "The transfer settings changed",
@@ -655,7 +810,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       },
       closed: {
         title: "This transfer is complete",
-        text: "Everything the organization received is accounted for. Nothing is left to do.",
+        text: "Everything the organization received is accounted for.",
       },
       cancelled: {
         title: "This list was cancelled",
@@ -663,6 +818,9 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       },
     },
     waitFor: { prepare: "Who prepares", approve: "Who authorises", confirm: "Who confirms" },
+    closedRest: "Nothing is left to do.",
+    closedKept:
+      "When the organization records the handover, the transfer opens again to confirm the slip.",
     waitTeam: "One of the people named in the transfer settings does this.",
     waitCount: pluralOf({
       one: "{0} child waiting for confirmation.",
@@ -670,6 +828,60 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     }),
     leftCount: pluralOf({ one: "{0} child left.", other: "{0} children left." }),
     changedCount: pluralOf({ one: "{0} payment changed.", other: "{0} payments changed." }),
+
+    arrived: {
+      short:
+        "Less reached the organization than was sent. The transfer does not close until this difference is accepted.",
+      unverified:
+        "The amount arrived in another currency, at a rate far from the platform rate. Each child's share is counted from it, so no handover is confirmed until it is accepted.",
+      noRate:
+        "The amount arrived in a currency we hold no rate for. Each child's share is counted from it, so no handover is confirmed until it is accepted.",
+      sent: "Sent to the organization",
+      got: "The organization recorded",
+      missing: "The difference",
+      rate: "The rate it arrived at",
+      platform: "The platform rate",
+      platformOn: (day: string) => `on ${day}`,
+      noPlatform: "We hold no rate for this currency",
+      would: "At the platform rate this would be",
+      check:
+        "Ask the organization for the bank advice and compare it with these figures. If they do not match, do not accept: ask the organization to correct what it recorded on its page.",
+      whyYou:
+        "You are asked because you took no part in this transfer: whoever sent the money does not accept its loss alone.",
+      whyOther:
+        "An admin who took no part in this transfer accepts it after seeing the bank advice: whoever sent the money does not accept its loss alone.",
+      button: "It matches the advice, accept the amount",
+      lead: "WAMY bears this difference. No child's share is reduced.",
+      leadRate:
+        "Each child's share is counted from the amount that arrived, and the slips are confirmed against it.",
+      yes: "Accept the amount",
+      reason: "What did you see on the bank advice?",
+      done: "The amount that reached the organization is accepted.",
+      by: "Accepted by",
+    },
+    notSentBy: (who: string, day: string) =>
+      `${who} recorded on ${day} that the money did not leave`,
+    recheckYes: "Yes, the money left",
+    recheckNo: "It did not leave, authorise again",
+    recheckChanged:
+      "If it did not leave, return the list to the person who prepared it: some of its payments changed, so it cannot be authorised as it is.",
+    recordForWhy: "Why are you recording it?",
+    recordForHint: (who: string) =>
+      `A reason is asked because someone else authorised it (${who}). Write what you saw on the bank statement.`,
+    recordForNot: "And if the money did not leave the bank:",
+    cameShort: (back: string, of: string, missing: string) =>
+      `${back} of ${of} came back, and ${missing} is missing.`,
+    shortfall: {
+      button: "The rest will not come back",
+      lead: (amount: string) =>
+        `This records a shortfall of ${amount} that WAMY bears. Another person agrees to it, then the child's payment is ready to be sent again.`,
+      part: (amount: string) =>
+        `The other ${amount} was lost before it reached the organization. Accepting the amount that arrived settles it, not this step.`,
+      yes: "Record the shortfall",
+      reason: "Why will the rest not come back?",
+      saved: "The shortfall is recorded and waits for another person to agree.",
+    },
+    restBack: "The rest came back to the account",
 
     askTitle: (total: string, org: string) => `Authorise sending ${total} to ${org}?`,
     askLocks: "From now on the list is locked: no edits and no cancelling.",
@@ -711,6 +923,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       left: "Not handed over yet",
       waiting: "Kept for families not reached",
       none: "Arrival not recorded yet",
+      bounced: "Returned by the bank before it arrived",
+      gap: "Returned by the bank and not seen in WAMY's account",
     },
     corrections: "Refunded after sending, borne by WAMY",
     correction: (line: number, amount: string) => `Line ${line}: ${amount}`,
@@ -766,6 +980,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     slipFailed: "The photo could not be shown. Open it in a new window or try again.",
     confirm: "Confirm receipt",
     confirmFirst: "Open the slip first",
+    confirmLater:
+      "This slip is confirmed once the amount that reached the organization is accepted.",
     confirmed: (child: string) => `Receipt confirmed for ${child}.`,
     allClosed: "The whole transfer is complete.",
     acceptWait: "Accept the wait",
@@ -774,26 +990,42 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     waited: (child: string) => `The amount for ${child} is kept until the family is reached.`,
     recordReturn: "Record that the money came back",
     recordReturnLead:
-      "Only once you see it on the bank statement. Another person confirms it, then the payment is ready again.",
+      "Only once you see it on the bank statement, with the amount that really arrived. Another person confirms it. If the whole amount came back, the payment is ready to be sent again.",
+    recordRestLead: (amount: string) =>
+      `Record it once you see ${amount} back in WAMY's account on the bank statement. Another person confirms it.`,
     returnSaved: "The returned money is recorded and waits for another person to confirm it.",
     returnDay: "Day it reached WAMY's account",
     returnRef: "Reference on the bank statement",
     returnAmount: (cur: string) => `Amount (${cur})`,
     returnsTitle: "Money returned by the organization",
+    returnsShort: "Money returned by the organization, and money that will not come back",
     returnLine: (n: number) => `Amount of line ${n}`,
+    returnGap: (n: number) => `of line ${n} will not come back`,
     returnRest: "The rest of the amount",
     returnState: {
       proposed: "To be confirmed",
       confirmed: "Arrival confirmed",
       refused: "Refused",
     },
-    returnMine: "You recorded it, so someone else confirms it.",
+    shortState: { proposed: "To be decided", confirmed: "WAMY bears it", refused: "Refused" },
+    returnMine: "You recorded it, so someone else decides.",
+    returnLater:
+      "Confirmed once the amount that reached the organization is accepted, because the child's share is counted from it.",
     returnWhy: "What did you see on the bank statement?",
     returnYes: "It arrived, confirm it",
     returnNo: "It did not arrive, refuse it",
     returnDecided: {
       confirmed: "The returned money is confirmed.",
+      partly:
+        "This amount is confirmed. Part of the child's amount is still missing, and one of the approvers records it.",
       refused: "Refused. The money did not arrive.",
+    },
+    shortWhy: "Why is this your decision?",
+    shortYes: "I agree, WAMY bears it",
+    shortNo: "I do not agree, ask for the rest",
+    shortDecided: {
+      confirmed: "The shortfall is agreed, and WAMY bears it.",
+      refused: "The shortfall is refused. The rest is asked from the organization or the bank.",
     },
 
     reason: "Reason",

@@ -76,6 +76,8 @@ describe("رموز التحويل", () => {
       "transfer_return_code",
       "transfer_confirmer_code",
       "transfer_turn_code",
+      "transfer_recorder_code",
+      "transfer_undo_code",
     ]) {
       const at = sql.indexOf(`FUNCTION public.${fn}(`);
       expect(at, fn).toBeGreaterThan(0);
@@ -84,6 +86,40 @@ describe("رموز التحويل", () => {
     }
     expect(found.size).toBeGreaterThan(40);
     expect([...found].filter((c) => !(TRANSFER_CODES as readonly string[]).includes(c))).toEqual(
+      [],
+    );
+  });
+
+  // سببٌ بلا كلمةٍ يُعدّ في «ليست جاهزة» ولا يُقال، فيبقى عددٌ بلا تفسير.
+  it("كلّ حكمٍ على دفعةٍ خارج التحويل، وكلّ جوابٍ عن صفٍّ في الكشف، له كلمته", () => {
+    const at = (file: string, from: string, to: string) => {
+      const sql = readFileSync(`supabase/migrations/${file}`, "utf8");
+      const a = sql.indexOf(from);
+      expect(a, from).toBeGreaterThan(0);
+      return sql.slice(a, sql.indexOf(to, a));
+    };
+    const words = (sql: string, re: RegExp) => [...sql.matchAll(re)].map((m) => m[1] ?? "");
+    const batches = "20261230202000_transfer_batches.sql";
+    const verdicts = new Set([
+      ...words(at(batches, "FUNCTION public.transfer_candidates(", "$$;"), /THEN '([a-z_]+)'/g),
+      ...words(
+        at("20261230201000_transfer_readers.sql", "FUNCTION public.transfer_fund_state(", "$$;"),
+        /(?:THEN|ELSE) '([a-z_]+)'/g,
+      ),
+      ...words(
+        at(batches, "FUNCTION public.transfer_batches_list(", "$$;"),
+        /THEN '([a-z_]+)' END AS code/g,
+      ),
+    ]);
+    verdicts.delete("held"); // يُعرض سبب الحجز نفسه
+    expect(verdicts).toContain("return_short");
+    expect([...verdicts].filter((v) => !(HOLD_CODES as readonly string[]).includes(v))).toEqual([]);
+    const rows = words(
+      at(batches, "FUNCTION public.transfer_settlement_import(", "END $$;"),
+      /_code := '([a-z_]+)'/g,
+    );
+    expect(rows).toContain("person_is_org");
+    expect(rows.filter((c) => !(SETTLEMENT_ROW_CODES as readonly string[]).includes(c))).toEqual(
       [],
     );
   });

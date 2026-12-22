@@ -75,9 +75,9 @@ const FundTrail = lazy(() =>
     },
   ),
 );
-// the empty state shows only before a first gift: its card module loads with it (page budget)
+// the empty state shows only before a first gift: it loads then (page budget)
 const NoSponsorships = lazy(() =>
-  import("@/components/sponsorship/ChildCard").then((m) => ({ default: m.NoSponsorships })),
+  import("@/components/sponsorship/NoSponsorships").then((m) => ({ default: m.NoSponsorships })),
 );
 // only what the visitor recorded in another role this session: nothing to load on a first visit
 const TryGiftFollowUp = lazy(() =>

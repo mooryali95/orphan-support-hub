@@ -45,6 +45,10 @@ import { kindMatches } from "@/components/admin/today/queue";
 import { TodayQueue } from "@/components/admin/today/TodayQueue";
 import { useUrlFilters } from "@/components/admin/today/useUrlFilters";
 import { useToday } from "@/components/admin/today/useToday";
+import {
+  TransferTurnsDoor,
+  useTransferTurns,
+} from "@/components/admin/transfers/TransferTurnsDoor";
 import { IntegrityPanel } from "@/components/integrity/IntegrityPanel";
 import { SourcesPanel } from "@/components/integrity/SourcesPanel";
 import { LocalesPanel } from "@/components/i18n/LocalesPanel";
@@ -231,6 +235,7 @@ function AdminPage() {
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [fileId, setFileId] = useState<string | null>(null);
   const today = useToday(ADMIN_ACCESS);
+  const turns = useTransferTurns();
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin-overview"],
@@ -297,7 +302,7 @@ function AdminPage() {
   // العدّاد على «اليوم» و«المال» وحدهما: ما يُعمل عليه، لا ضجيج شاراتٍ في كل مكان.
   const COUNTS: Partial<Record<Tab, number>> = {
     today: today.total,
-    transfers: today.items.filter((i) => kindMatches("money", i.kind)).length,
+    transfers: today.items.filter((i) => kindMatches("money", i.kind)).length + turns,
   };
   const country = typeof search["country"] === "string" ? search["country"] : "";
   const workTab = isWorkTab(search["ctab"]) ? search["ctab"] : undefined;
@@ -340,6 +345,7 @@ function AdminPage() {
 
           {tab === "today" && (
             <div className="mt-6 space-y-10">
+              <TransferTurnsDoor count={turns} onOpen={() => setTab("transfers")} />
               <TodayQueue
                 access={ADMIN_ACCESS}
                 scope="admin"

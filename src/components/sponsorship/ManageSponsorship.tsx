@@ -160,25 +160,6 @@ function sponsorshipActions(s: MySponsorship) {
   return { ended, pause, resume, amount, cancel };
 }
 
-export function ManageSponsorshipLink({ s }: { s: MySponsorship }) {
-  const c = useCopy(COPY);
-  const demo = useDemo();
-  if (sponsorshipActions(s).ended) return null;
-  return (
-    <Button asChild size="sm" variant="outline" className="min-h-11">
-      <Link
-        // في التجربة شاشة الإدارة نفسها تحت «جرّب»، على كفالات الجلسة.
-        {...(demo
-          ? { to: trialRoute(`/try/sponsorships/${encodeURIComponent(s.id)}/manage`) }
-          : { to: "/sponsorships/$sponsorshipId/manage", params: { sponsorshipId: s.id } })}
-      >
-        <SlidersHorizontal className="size-4" strokeWidth={1.75} aria-hidden="true" />
-        {c.manage}
-      </Link>
-    </Button>
-  );
-}
-
 export function ManageSponsorship({ sponsorshipId }: { sponsorshipId: string }) {
   const c = useCopy(COPY);
   const demo = useDemo();
