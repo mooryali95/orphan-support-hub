@@ -20,7 +20,7 @@ BEGIN
     ('pk', pg_temp.tf_paid(pg_temp.child(9), 40, 'USD', _t - 50, NULL, 'fake'));
   PERFORM pg_temp.payment_now(pg_temp.v('back'), 'refunded', 40);
   PERFORM pg_temp.want('تخصيص شهر ضيف', 'finance', format('admin_fund_allocation_record(%L, %L, %L, NULL, NULL, NULL, %L, %L, %L, 25, %L, %L)',
-    'guest_support', pg_temp.v('fund'), 'LK', 'كولومبو', 'other', 'وصفٌ للاختبار', 'USD', _t), 'ok');
+    'guest_support', pg_temp.v('fund'), 'LK', 'كولومبو', 'other', 'وصفٌ للاختبار', 'USD', current_date), 'ok');
   -- محجوزةٌ بقرارٍ وفي مسوّدة: تُعدّ منتظرة، بلا سبب.
   PERFORM pg_temp.as_user('officer', format('admin_transfer_exclusion_set(%L, %L, %L, %L)', 'payment', pg_temp.v('late'), 'safeguarding', 'ملاحظةٌ للمسؤول'));
   PERFORM pg_temp.settle(pg_temp.v('g'), 1);
