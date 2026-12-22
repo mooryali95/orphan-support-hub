@@ -10,12 +10,15 @@
  * والدعم نفسه من حسابٍ مسجَّل (دفعٌ ببريدٍ آخر يُربط به لحظته، إيصالٌ واحد، ردّ)، وكفالة طفلٍ شهرية للضيف (دفع، مطالبة، تحصيلٌ لاحق، ردٌّ جزئيّ معاد، منازعة وكسبها، إلغاء)،
  * وبطاقةٌ تعثّرت لكافلٍ مسجَّل: فشلٌ يُقال مرّةً، وصفحة بطاقةٍ من `openCardPage` نفسها، واسترجاعٌ
  * يملأ الشهر المتعثّر، وإلغاءٌ من صفحة المزوّد.
+ * وخصمٌ أوقفته المنصّة: ملفٌّ يُجمّد فيتوقّف الخصم لدى المزوّد، ثم يُرفع التجميد فيبقى متوقّفاً
+ * حتى يضغط صاحبه «تابع الكفالة».
  */
 import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
 
 import { openCardPage } from "../src/lib/card-page.server";
+import { resumeCharge } from "../src/lib/charge-resume.server";
 import {
   failNext,
   FAKE_SECRET_ENV,
@@ -25,6 +28,7 @@ import {
   setFakeCustomerEmail,
   signFakePayload,
 } from "../src/lib/payments/providers/fake";
+import { runMoneyReconcile, type ReconcileDb } from "../src/lib/payments/reconcile";
 import { handlePaymentWebhook, type WebhookDb } from "../src/lib/payments/webhook-handler";
 import { beginCrossProof, confirmCrossClaim } from "../src/lib/guest-claim-flow";
 
@@ -605,6 +609,193 @@ async function failedCard(tx: Tx) {
   );
 }
 
+/** نافذة `ReconcileDb`: الدالّة التي تعيد صفوفاً تصل مصفوفةً، كما تصل من PostgREST. */
+function reconcileDb(tx: Tx): ReconcileDb {
+  return {
+    rpc: async (fn, args = {}) => {
+      const [set] = await tx`select proretset from pg_proc
+                              where proname = ${fn} and pronamespace = 'public'::regnamespace`;
+      if (!set?.["proretset"]) return rpc(tx, fn, args);
+      const keys = Object.keys(args);
+      const list = keys.map((k, i) => `${k} => $${i + 1}`).join(", ");
+      const [x] = await tx.unsafe(
+        `select coalesce(jsonb_agg(d), '[]') as r from public.${fn}(${list}) d`,
+        keys.map((k) => String(args[k])),
+      );
+      return { data: x!["r"] as unknown, error: null };
+    },
+  };
+}
+
+/** ملفٌّ جُمّد وخصمُه بعد يومين: يتوقّف لدى المزوّد، ولا يعود برفع التجميد بل بضغطة صاحبه وحده. */
+async function stoppedCharge(tx: Tx) {
+  console.log("▸ خصمٌ أوقفته المنصّة");
+  const uid = randomUUID();
+  const stranger = randomUUID();
+  const admin = randomUUID();
+  const orphan = randomUUID();
+  const sponsorship = randomUUID();
+  await tx`insert into auth.users (id, email, email_confirmed_at) values
+             (${uid}, 'stop-sponsor@example.test', now()),
+             (${stranger}, 'stop-stranger@example.test', now()),
+             (${admin}, 'stop-admin@example.test', now())`;
+  await tx`insert into public.user_roles (user_id, role) values (${admin}, 'admin')`;
+  await tx`insert into public.orphans (id, code, display_name, monthly_need, currency, status, approved_at, country, country_code)
+           values (${orphan}, 'E2E-3', 'اسمٌ لا يُذكر هنا', 100, 'USD', 'approved', now(), 'SN', 'SN')`;
+  await tx`insert into public.sponsorships (id, orphan_id, sponsor_id, amount, currency, status, provider)
+           values (${sponsorship}, ${orphan}, ${uid}, 50, 'USD', 'pending_payment', 'fake')`;
+  await tx`update public.platform_settings set payments_on_hold = false where id`;
+  resetFake();
+  const day = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
+  const send = async (n: string, event: Record<string, unknown>) => {
+    const res = await deliver(tx, {
+      id: `evt_stop_${n}`,
+      sponsorship_id: sponsorship,
+      subscription_id: "fake_sub_stop",
+      amount: 50,
+      currency: "USD",
+      ...event,
+    });
+    check(res.status === 200, `الحدث ${n} يمرّ بالمعالج`, res);
+  };
+  /** نداءٌ بجلسة صاحبه، بعاملٍ ثانٍ للمدير */
+  const asUser = async (user: string, aal: string, call: string) => {
+    const claims = JSON.stringify({ sub: user, role: "authenticated", aal });
+    await tx`select set_config('request.jwt.claims', ${claims}, true)`;
+    await tx.unsafe("set local role authenticated");
+    const [x] = await tx.unsafe(`select ${call} as r`);
+    await tx.unsafe("reset role");
+    return x!["r"] as Record<string, unknown>;
+  };
+  const state = async () => {
+    const giving = (await asUser(uid, "aal1", "public.my_giving_state()")) as unknown as {
+      sponsorships: { id: string; charge: string }[];
+    };
+    const [s] = await tx`select status from public.sponsorships where id = ${sponsorship}`;
+    return `${s!["status"]} ${giving.sponsorships.find((x) => x.id === sponsorship)?.charge}`;
+  };
+  const asked = (action: string) => fakeCalls.filter((c) => c.action === action).length;
+  const reconcile = () => runMoneyReconcile(reconcileDb(tx), fakeProvider);
+  const press = async (userId: string) =>
+    JSON.stringify(
+      await resumeCharge(
+        {
+          rpc: (fn, args) => rpc(tx, fn, args),
+          allowed: async () => true,
+          provider: async (id) => (id === "fake" ? fakeProvider : null),
+          onError: () => {},
+        },
+        { userId, sponsorshipId: sponsorship },
+      ),
+    );
+  const refused = (reason: string) => JSON.stringify({ ok: false, reason });
+  const notices = async () =>
+    (await tx`select title, body, entity from public.notifications
+               where user_id = ${uid} order by created_at, id`) as unknown as Record<
+      string,
+      unknown
+    >[];
+
+  await send("1", {
+    kind: "payment.succeeded",
+    payment_id: "pay_stop_1",
+    occurred_at: day(-28),
+    next_charge_at: day(2),
+    subscription_status: "active",
+  });
+  await reconcile();
+  check(
+    (await state()) === "active on" && fakeCalls.length === 0,
+    "كفالةٌ جارية لا يمسّها الإيقاف",
+  );
+
+  const frozen = await asUser(
+    admin,
+    "aal2",
+    `public.admin_orphan_freeze('${orphan}', 'سببٌ داخلي لا يُذكر', 'documents')`,
+  );
+  check(frozen["ok"] === true, "جُمّد الملف", frozen);
+  const before = (await notices()).length;
+  failNext("pause");
+  await reconcile();
+  check(
+    (await state()) === "active on" && asked("pause") === 1,
+    "رفض المزوّد: لم يُقل للكافل إنه توقّف",
+  );
+  await reconcile();
+  check(
+    (await state()) === "paused stopped" && asked("pause") === 2,
+    "أُعيد الطلب فتوقّف الخصم لدى المزوّد",
+    fakeCalls,
+  );
+  await send("2", { kind: "subscription.paused", subscription_status: "paused" });
+  await reconcile();
+  check(
+    (await state()) === "paused stopped" && asked("pause") === 2 && asked("cancel") === 0,
+    "ولا يُطلب مرّتين، ولا يُلغى اشتراك",
+  );
+  check((await notices()).length === before, "ولا إشعار بالإيقاف", await notices());
+  check(
+    (await press(uid)) === refused("not_released") && asked("resume") === 0,
+    "ضغطةٌ والملف مجمّد لا تصل المزوّد",
+  );
+
+  const open = await asUser(admin, "aal2", `public.admin_orphan_unfreeze('${orphan}')`);
+  check(open["ok"] === true, "رُفع التجميد", open);
+  await reconcile();
+  await reconcile();
+  check(
+    (await state()) === "paused released" && asked("resume") === 0,
+    "ما زال متوقّفاً: لا يعود من تلقاء نفسه",
+    fakeCalls,
+  );
+  check(
+    (await press(stranger)) === refused("not_released") && asked("resume") === 0,
+    "وضغطةُ غيره لا تعيده",
+  );
+
+  failNext("resume");
+  check(
+    (await press(uid)) === refused("busy") && (await state()) === "paused released",
+    "جواب المزوّد لم يصل: لا يُقال «عادت»",
+  );
+  check(
+    (await press(uid)) === refused("busy") && asked("resume") === 1,
+    "وضغطتان في دقيقةٍ طلبٌ واحد",
+  );
+  // الوقت ثابتٌ داخل المعاملة: دقيقتان مضتا.
+  await tx`update public.transfer_charge_stops set resume_asked_at = now() - interval '2 minutes'
+            where sponsorship_id = ${sponsorship}`;
+  check((await press(uid)) === '{"ok":true}', "ضغط صاحبها «تابع الكفالة»");
+  check((await state()) === "active on" && asked("resume") === 2, "فعاد الخصم لدى المزوّد");
+  await send("3", { kind: "subscription.resumed", subscription_status: "active" });
+  await send("4", {
+    kind: "subscription.charged",
+    payment_id: "pay_stop_2",
+    subscription_status: "active",
+    occurred_at: day(0),
+  });
+  await reconcile();
+  const [due] = await tx`select count(*)::int as n from public.transfer_exclusions e
+                           join public.sponsorship_payments p on p.id = e.payment_id
+                          where p.sponsorship_id = ${sponsorship}`;
+  check(
+    (await state()) === "active on" && asked("pause") === 2 && due!["n"] === 0,
+    "والخصم بعد ضغطته شهرٌ كغيره، لا مبلغٌ يُردّ",
+    due,
+  );
+  const told = await notices();
+  check(
+    told.length === before + 1 && told.every((n) => n["entity"] !== "sponsorship_charge_mistake"),
+    "وله إيصاله وحده",
+    told,
+  );
+  check(
+    !/اسمٌ لا يُذكر هنا|سببٌ داخلي/.test(JSON.stringify(told)),
+    "ولا اسم طفلٍ ولا سبب في شيءٍ وصله",
+  );
+}
+
 /** دعمٌ دُفع ببريد العمل ثم رُبط بحسابٍ بالبريد الشخصيّ عبر `guest-claim-flow` نفسه. */
 async function crossEmail(tx: Tx) {
   console.log("▸ الربط ببريدٍ مختلف");
@@ -829,6 +1020,7 @@ try {
       await oneOff(tx);
       await monthlyChild(tx);
       await failedCard(tx);
+      await stoppedCharge(tx);
       await crossEmail(tx);
       await accountPay(tx);
       throw new Rollback();
