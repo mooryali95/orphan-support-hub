@@ -5281,6 +5281,7 @@ export function mountHall(
     for (const el of root.children) if (el !== lostEl) el.inert = true;
     stopFilm();
     tween.killAll();
+    if (soundBtn.getAttribute("aria-pressed") === "true") void sound.toggle(); // its button is covered
     const exit = $(".exits .exit");
     lostEl.innerHTML = `<div><h2>${HC.lost.title}</h2><p>${HC.lost.body}</p><div class="row"><button class="cta" type="button">${HC.lost.reload}</button>${exit ? `<a class="ghost" href="${exit.getAttribute("href")}">${HC.lost.mine}</a>` : ""}</div></div>`;
     lostEl.querySelector("button").addEventListener("click", () => location.reload());
