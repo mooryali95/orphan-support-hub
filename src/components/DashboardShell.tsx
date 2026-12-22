@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/SiteHeader";
+import { ThemeSwitch } from "@/components/kit/ThemeSwitch";
 import { supabase } from "@/integrations/supabase/client";
 import { wipeBrowserUserData } from "@/lib/client-state";
 import { useAuth } from "@/hooks/useAuth";
@@ -142,6 +143,8 @@ export function DashboardShell({
                 {user?.email}
               </p>
               <ModeSwitcher />
+              {/* no footer here: from lg to xl neither the header's bar nor its menu carries it */}
+              <ThemeSwitch className="hidden lg:max-xl:inline-grid" />
               <Button variant="ghost" size="sm" className="min-h-11" onClick={signOut}>
                 <LogOut className="size-4" aria-hidden="true" />
                 {t.signOut}

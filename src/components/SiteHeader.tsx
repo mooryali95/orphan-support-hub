@@ -42,6 +42,12 @@ const COPY = defineCopy("components/SiteHeader", {
   },
 });
 
+/** the open menu's links and buttons that show at this width, in order: what Tab can reach */
+const shownIn = (menu: HTMLElement | null) =>
+  [...(menu?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])") ?? [])].filter(
+    (el) => el.getClientRects().length > 0,
+  );
+
 export function SiteHeader() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
@@ -124,7 +130,7 @@ export function SiteHeader() {
               priority
               kind={trial?.markChip ? "sample" : "real"}
               sampleChip={trial?.markChip}
-              mayWrap={!trial}
+              wrap={trial ? undefined : crowded ? "bell" : "cta"}
             />
           </Link>
           {trial?.modePill}
@@ -162,7 +168,8 @@ export function SiteHeader() {
           </nav>
 
           <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
-            {/* narrower, the appearance is in the menu and the footer, and the language is its icon */}
+            {/* narrower, the appearance is in the menu, the footer and the account pages' own row
+                (DashboardShell), and the language is its icon */}
             <ThemeSwitch className="hidden xl:inline-grid" />
             <LanguageSwitch compact className="hidden md:inline-flex" />
             {/* the bell is the real account's: it waits outside the trial with the real journey */}
@@ -214,10 +221,7 @@ export function SiteHeader() {
                 if (!open) return;
                 if (e.key === "Escape") setOpen(false);
                 if (e.key === "Tab" && e.shiftKey) {
-                  const items = menu.current?.querySelectorAll<HTMLElement>(
-                    "a[href], button:not([disabled])",
-                  );
-                  const last = items?.[items.length - 1];
+                  const last = shownIn(menu.current).at(-1);
                   if (last) {
                     e.preventDefault();
                     last.focus();
@@ -250,10 +254,7 @@ export function SiteHeader() {
               return;
             }
             if (e.key !== "Tab" || !menu.current || !menuButton.current) return;
-            const items = [
-              menuButton.current,
-              ...menu.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"),
-            ];
+            const items = [menuButton.current, ...shownIn(menu.current)];
             const at = items.indexOf(document.activeElement as HTMLElement);
             const next = e.shiftKey ? at - 1 : at + 1;
             if (next < 0 || next >= items.length) {

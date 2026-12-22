@@ -205,17 +205,15 @@ export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
   const doorGo =
     door === "children" ? c.realGo : door === "launching" ? c.realGoLaunching : c.realGoUnknown;
   const text = registered ? c.continue : c.start;
-  // in the phone bar below 420px the full label does not fit: a short visible word («ابدأ») keeps
-  // the button from reading as "back", the full label stays its accessible name and tooltip
+  // in the phone bar the full label does not fit beside the owner's line, the pill and the menu
+  // button, and a cut one reads as nothing: a short visible word on every phone width, and the full
+  // label stays its accessible name and tooltip
   const label = (
     <>
       {inRow ? (
-        <>
-          <span className="max-[419px]:hidden">{text}</span>
-          <span aria-hidden="true" className="max-[359px]:hidden min-[420px]:hidden">
-            {registered ? c.continueShort : c.startShort}
-          </span>
-        </>
+        <span aria-hidden="true" className="max-[359px]:hidden">
+          {registered ? c.continueShort : c.startShort}
+        </span>
       ) : (
         // beside the chip, the pill and the menu button the full label fits from `lg`: before it a
         // short visible word, and the full label stays the accessible name
