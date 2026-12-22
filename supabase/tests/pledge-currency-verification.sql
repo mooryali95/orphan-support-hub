@@ -40,7 +40,7 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS — عملةٌ غير صالحة تُرفض';
 
-  IF has_function_privilege('anon', 'public.create_support_pledge(text,text,text,numeric,text,text,text,integer)', 'EXECUTE') THEN
+  IF has_function_privilege('anon', 'public.create_support_pledge(text,text,text,numeric,text,text,text,integer,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'FAIL — anon يستطيع تسجيل تعهّد';
   END IF;
   IF EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace

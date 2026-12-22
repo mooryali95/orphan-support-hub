@@ -628,7 +628,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'country_staff_set(text,text,text)',
     'create_api_client(text,uuid,text[],text,text,text,text)',
     'create_api_client(text,uuid,text[],text,text,text,text,text)',
-    'create_support_pledge(text,text,text,numeric,text,text,text,integer)',
+    'create_support_pledge(text,text,text,numeric,text,text,text,integer,text)',
     'decide_enrollment_role(uuid,text,integer,text)',
     'decide_orphan_access(uuid,text,text[],text,integer)',
     'desk_draft_delete(text,uuid)',

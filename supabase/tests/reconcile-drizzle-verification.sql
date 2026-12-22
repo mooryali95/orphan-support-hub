@@ -30,7 +30,7 @@ BEGIN
     ON CONFLICT (code) DO UPDATE SET in_network = true, status = 'planned';
   _cat := public.support_catalog(NULL);
   IF NOT (_cat->'countries') @> '[{"code":"ZZ"}]' THEN RAISE EXCEPTION 'FAIL — دولة الشبكة غائبة عن الكتالوج'; END IF;
-  IF pg_get_functiondef('public.create_support_pledge(text,text,text,numeric,text,text,text,integer)'::regprocedure)
+  IF pg_get_functiondef('public.create_support_pledge(text,text,text,numeric,text,text,text,integer,text)'::regprocedure)
        NOT LIKE '%in_network%' THEN
     RAISE EXCEPTION 'FAIL — التعهّد لا يقبل دولة الشبكة';
   END IF;
