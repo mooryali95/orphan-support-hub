@@ -791,6 +791,25 @@ RETURNS numeric LANGUAGE sql IMMUTABLE SET search_path = public AS $$
               ELSE floor(_received * _sent / _total * 100) / 100 END
 $$;
 
+-- حساب الجهة: ما وصلها ناقصاً ما سُلّم وما عاد مؤكَّداً. و`waiting` نصيب أسرٍ لم يُوصل إليها.
+-- تحويلٌ بعملتين تُقرَّب أنصبته إلى أسفل، فيبقى أقلّ من سنتٍ لكلّ سطر.
+CREATE FUNCTION public.transfer_batch_balance(_batch UUID)
+RETURNS TABLE (undistributed NUMERIC, waiting NUMERIC, open_rows INTEGER, settled BOOLEAN)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT q.received - q.handed - q.back, q.waiting, q.open_rows,
+         q.open_rows = 0 AND CASE WHEN q.received IS NULL THEN q.kept = 0
+           ELSE abs(q.received - q.handed - q.back - q.waiting) <= CASE WHEN q.other THEN 0.01 * q.n ELSE 0 END END
+    FROM (SELECT b.received_amount AS received, b.received_currency IS DISTINCT FROM b.currency AS other, count(d.id) AS n,
+                 COALESCE(sum(d.handed_amount), 0) AS handed,
+                 (SELECT COALESCE(sum(r.amount), 0) FROM public.transfer_returns r WHERE r.batch_id = b.id AND r.state = 'confirmed') AS back,
+                 COALESCE(sum(public.transfer_line_due(b.received_currency, b.currency, b.received_amount, d.amount, b.total))
+                          FILTER (WHERE d.status = 'waiting_family' AND d.handed_on IS NULL), 0) AS waiting,
+                 (count(*) FILTER (WHERE d.status = 'transferred'))::int AS open_rows,
+                 count(*) FILTER (WHERE d.status <> 'returned') AS kept
+            FROM public.transfer_batches b JOIN public.disbursements d ON d.batch_id = b.id
+           WHERE b.id = _batch GROUP BY b.id) q
+$$;
+
 CREATE FUNCTION public.transfer_verdict_label(_verdict TEXT, _hold TEXT, _officer BOOLEAN) RETURNS text
 LANGUAGE sql IMMUTABLE SET search_path = public AS $$
   SELECT CASE _verdict WHEN 'held' THEN public.transfer_hold_label(_hold, _officer) ELSE _verdict END
@@ -883,6 +902,15 @@ BEGIN
            ELSE '{}'::jsonb END ORDER BY o.display_name, c.month)
       FROM public.transfer_candidates(_b.country_code, _b.org_id, _b.currency, _b.month) c JOIN public.orphans o ON o.id = c.orphan_id
      WHERE c.verdict NOT IN ('ok', 'before_start')), '[]'::jsonb) ELSE '[]'::jsonb END,
+    'account', (SELECT jsonb_build_object('undistributed', x.undistributed, 'waiting', x.waiting, 'open_rows', x.open_rows)
+                  FROM public.transfer_batch_balance(_batch) x),
+    'returns', CASE WHEN _admin OR public.transfer_step_code((SELECT id FROM public.transfer_settings WHERE org_id = _b.org_id
+                       AND country_code = _b.country_code AND status = 'active'), 'confirm') IS NULL THEN COALESCE((
+        SELECT jsonb_agg(jsonb_build_object('id', r.id, 'line_no', l.line_no, 'amount', r.amount, 'currency', r.currency,
+                 'returned_on', r.returned_on, 'bank_ref', r.bank_ref, 'reason', r.reason, 'state', r.state, 'mine', r.proposed_by = _me)
+               ORDER BY r.proposed_at)
+          FROM public.transfer_returns r LEFT JOIN public.transfer_batch_lines l ON l.disbursement_id = r.disbursement_id
+         WHERE r.batch_id = _batch), '[]'::jsonb) ELSE '[]'::jsonb END,
     'ready_left_out', CASE WHEN _open THEN (SELECT count(*) FROM public.transfer_candidates(_b.country_code, _b.org_id, _b.currency, _b.month) c
                                              WHERE c.verdict = 'ok') ELSE 0 END,
     'changed', CASE WHEN _b.status IN ('draft', 'submitted') THEN public.transfer_batch_changed(_batch) ELSE 0 END,
@@ -1375,7 +1403,7 @@ REVOKE ALL ON FUNCTION
   public.transfer_lock_sources(UUID[], UUID[]), public.transfer_batch_lock(UUID), public.transfer_batch_visible(UUID),
   public.transfer_batch_changed(UUID), public.transfer_corrections(UUID), public.transfer_hold_label(TEXT, BOOLEAN),
   public.transfer_refund_settled(), public.transfer_line_due(TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC),
-  public.transfer_verdict_label(TEXT, TEXT, BOOLEAN),
+  public.transfer_verdict_label(TEXT, TEXT, BOOLEAN), public.transfer_batch_balance(UUID),
   public.admin_transfer_setting_propose(TEXT, UUID, TEXT, TEXT, DATE, UUID[], UUID[], UUID[], INTEGER, TEXT),
   public.admin_transfer_setting_decide(UUID, BOOLEAN, TEXT), public.admin_transfer_settings(),
   public.transfer_settlement_import(JSONB, TEXT, BOOLEAN), public.admin_transfer_settlement_void(UUID, TEXT),
