@@ -30,7 +30,7 @@ BEGIN
   PERFORM pg_temp.want('مدير', 'plain', 'transfer_unbatched_alerts_tick(10)', 'no_grant');
   IF public.transfer_unbatched_alerts_tick(200) <> 2 THEN RAISE EXCEPTION 'FAIL — دولتان تنتظران'; END IF;
   SELECT count(*), min(body) INTO _n, _b FROM public.notifications WHERE entity = 'transfer_unbatched' AND body LIKE '%سريلانكا%';
-  IF _n <> _admins OR _b <> 'عدد الدفعات المنتظرة في سريلانكا: 2. مضى على دفعها أكثر من 35 يوماً ولم تُرسل إلى جهة الرعاية.' THEN RAISE EXCEPTION 'FAIL — التنبيه (% من %): %', _n, _admins, _b; END IF;
+  IF _n <> _admins OR _b <> 'عدد الدفعات المنتظرة في سريلانكا: 2. مضى على دفعها أكثر من 35 يوماً ولم تُرسل إلى الجهة الميدانية.' THEN RAISE EXCEPTION 'FAIL — التنبيه (% من %): %', _n, _admins, _b; END IF;
   IF (SELECT count(*) FROM public.notifications WHERE entity = 'transfer_unbatched' AND body LIKE '%باكستان: 1.%') <> _admins THEN RAISE EXCEPTION 'FAIL — دولةٌ بلا إعداد لم يُنبَّه عليها'; END IF;
   -- لا يتكرّر على ما نُبّه عليه، ويعود حين تتأخّر دفعةٌ جديدة.
   IF public.transfer_unbatched_alerts_tick(200) <> 0 THEN RAISE EXCEPTION 'FAIL — التنبيه تكرّر'; END IF;

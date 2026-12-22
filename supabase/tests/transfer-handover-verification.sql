@@ -184,7 +184,7 @@ BEGIN
   -- لم يعد الطفل عندنا: بلاغٌ لمسؤول الحماية فوراً، مرّةً واحدة، بلا اسمه.
   FOR _n IN 1..2 LOOP PERFORM pg_temp.want('غادر الطفل', 'owner', format('org_mark_handover(%L, NULL, NULL, NULL, NULL, %L)', pg_temp.v('d4'), 'child_left'), 'ok'); END LOOP;
   SELECT count(*) INTO _n FROM public.cc_tickets t JOIN public.cc_conversations c ON c.id = t.conversation_id
-   WHERE c.category = 'safeguarding' AND t.priority = 'urgent' AND c.country = 'LK' AND c.subject = 'لم يعد الطفل لدى جهة الرعاية';
+   WHERE c.category = 'safeguarding' AND t.priority = 'urgent' AND c.country = 'LK' AND c.subject = 'لم يعد الطفل لدى الجهة الميدانية';
   IF _n <> 1 OR EXISTS (SELECT 1 FROM public.cc_messages m JOIN public.cc_conversations c ON c.id = m.conversation_id
        WHERE c.category = 'safeguarding' AND (m.body LIKE '%طفل 4%' OR m.body NOT LIKE '%TB-%')) THEN RAISE EXCEPTION 'FAIL — بلاغ المغادرة (%)', _n; END IF;
   RAISE NOTICE 'PASS — TH-05: الغائب حالةٌ معلنة ونصيبه محفوظ، والمغادرة بلاغٌ فوريّ بلا اسم';
