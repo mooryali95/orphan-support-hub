@@ -16,7 +16,7 @@ const COPY = defineCopy("components/impact/ImpactMoment", {
     deliveredTextSample: (child: string, month: string) =>
       `${month}: تسليم دفعتك لكفالة ${child} هنا محاكاة، ولم يُدفع شيء.`,
     begunTitle: (child: string) => `بدأ عطاؤك لكفالة ${child}`,
-    begunText: "قُيّدت دفعتك الأولى. التالي: تحويلها إلى الجهة الميدانية، ثم مستند التسليم.",
+    begunText: "قُيّدت دفعتك الأولى، وهي محفوظةٌ في سجلّك أدناه.",
   },
   en: {
     eyebrow: "Entered in your record",
@@ -30,8 +30,7 @@ const COPY = defineCopy("components/impact/ImpactMoment", {
     deliveredTextSample: (child: string, month: string) =>
       `${month}: the delivery of your payment for ${child}'s sponsorship is simulated here; nothing was paid.`,
     begunTitle: (child: string) => `Your giving for ${child}'s sponsorship has begun`,
-    begunText:
-      "Your first payment is recorded. Next: its transfer to the field organization, then the delivery record.",
+    begunText: "Your first payment is recorded and kept in your record below.",
   },
 });
 

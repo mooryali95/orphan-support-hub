@@ -53,6 +53,9 @@ const AR = [
   /([^ا-ي]|^)[يت](صل|سلم)(ه|ها|هم)? شهريا/,
   /كل شهر[^.؟!:]* [يت](صل|سلم)(ه|ها|هم)? /,
   /تسليم شهري/,
+  // ولا «التالي تحويلها»: لا يُقال لمتبرّعٍ إنّ تحويلاً قادم، ولو بلا موعد
+  /التالي:? تحويل/,
+  /تكتمل سلسلته/,
   /فيصل الطفل كاملا/,
   /يعود إليك (تقرير|تسليم)/,
   /بين يديك كل شهر/,
@@ -80,6 +83,8 @@ const EN = [
   /\b(?:reach\w*|deliver\w*|receives?)\b[^.]* (?:each|every) month\b|^receives each month$/i,
   /\bmonthly (?:delivery|proof of delivery)\b/i,
   /\bso the child receives it\b/i,
+  /\bnext[:,] its transfer\b/i,
+  /\bchain completes in front of you\b/i,
   /\bsends? you an?\b|\byou get back\b/i,
   /\bconfirmed within minutes\b|\busually takes a few minutes\b/i,
   /\bwill open soon\b/i,

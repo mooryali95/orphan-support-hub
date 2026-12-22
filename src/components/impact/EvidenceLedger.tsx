@@ -28,7 +28,7 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     chain: (done: number) => `اكتمل ${done} من 3 في سلسلة الشهر`,
     state: [
       "بانتظار دفعة هذا الشهر",
-      "قُيّدت دفعتك، والتالي تحويلها إلى الجهة الميدانية",
+      "قُيّدت دفعتك، ولم يُسجَّل تحويلها بعد",
       "حُوِّلت إلى الجهة الميدانية، وبانتظار مستند التسليم",
       "سُلِّمت بمستند",
     ],
@@ -52,7 +52,7 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     showLess: "اعرض الأحدث فقط",
     emptyTitle: "سجلّك يبدأ مع أوّل دفعة",
     emptyText:
-      "حين تُقيَّد دفعتك الأولى يظهر شهرها هنا، ثم تكتمل سلسلته أمامك: التحويل، فمستند التسليم.",
+      "حين تُقيَّد دفعتك الأولى يظهر شهرها هنا. ولا يُعدّ تحويلٌ ولا تسليمٌ إلا بعد أن يُقيَّد.",
     nextTitle: "القادم",
     nextDocument: (month: string) =>
       `مستند تسليم ${month} يُضاف إلى هذا السجلّ حين تؤكّد الجهة الميدانية الوصول.`,
@@ -69,7 +69,7 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     chain: (done: number) => `${done} of 3 steps complete this month`,
     state: [
       "Awaiting this month's payment",
-      "Your payment is recorded; next, its transfer to the field organization",
+      "Your payment is recorded; no transfer is recorded yet",
       "Transferred to the field organization; awaiting the delivery record",
       "Delivered, with a document",
     ],
@@ -83,7 +83,7 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     showLess: "Show the latest only",
     emptyTitle: "Your record begins with the first payment",
     emptyText:
-      "Once your first payment is recorded, its month appears here, and its chain completes in front of you: the transfer, then the delivery record.",
+      "Once your first payment is recorded, its month appears here. A transfer or a delivery is counted only after it is recorded.",
     nextTitle: "Coming next",
     nextDocument: (month: string) =>
       `The delivery record for ${month} is added here once the field organization confirms receipt.`,
