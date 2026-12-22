@@ -39,7 +39,15 @@ describe("APP-10: تحديد المعدّل", () => {
 
   it("تعذّر العدّ يُغلق المسارات الحسّاسة ويُبقي البحث مفتوحاً", async () => {
     rpc.mockResolvedValue({ data: null, error: { message: "db down" } });
-    for (const b of ["auth", "checkout", "api", "api_client", "cron", "intake"] as const) {
+    for (const b of [
+      "auth",
+      "checkout",
+      "api",
+      "api_client",
+      "cron",
+      "intake",
+      "portal",
+    ] as const) {
       expect(FAIL_CLOSED.has(b)).toBe(true);
       expect((await hitRateLimit(b, "a:x")).allowed).toBe(false);
     }

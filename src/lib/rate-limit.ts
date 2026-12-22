@@ -19,7 +19,8 @@ export type Bucket =
   | "sso"
   | "guest_checkout"
   | "claim"
-  | "claim_account";
+  | "claim_account"
+  | "portal";
 
 /** حدود محافظة: تُوقف الآلة ولا تُزعج الإنسان. */
 const LIMITS: Record<Bucket, { limit: number; windowSeconds: number }> = {
@@ -47,6 +48,8 @@ const LIMITS: Record<Bucket, { limit: number; windowSeconds: number }> = {
   claim: { limit: 10, windowSeconds: 3600 },
   // محاولات الربط لكلّ حساب في اليوم.
   claim_account: { limit: 20, windowSeconds: 86_400 },
+  // صفحة البطاقة لدى المزوّد: كلّ ضغطةٍ تطلب رابطاً جديداً منه.
+  portal: { limit: 10, windowSeconds: 300 },
 };
 
 /**
@@ -66,6 +69,7 @@ export const FAIL_CLOSED: ReadonlySet<Bucket> = new Set<Bucket>([
   "guest_checkout",
   "claim",
   "claim_account",
+  "portal",
 ]);
 
 /**
