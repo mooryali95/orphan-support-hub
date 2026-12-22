@@ -32,6 +32,12 @@ export const HALL_COPY = defineCopy("lib/hall/copy", {
       touch: "المس الكرة أو هذه الشاشة لتختار دولتك على خريطة العالم",
       pick: "اختر دولة",
       pickLine: "المس دولةً على الكرة أو من القائمة، فتظهر صورتها وحالها هنا، ثم تدخلها.",
+      picked: (name: string) => `اخترت ${name}. بطاقتها في أعلى اللوحة، ومنها تدخلها.`,
+    },
+    /* the hall floor's second button: it opens the screen in view, as a touch on the screen does */
+    open: {
+      screen: "افتح الشاشة",
+      country: (name: string) => `عُد إلى ${name}`,
     },
     hint: {
       hall: "المس الكرة لتفتح خريطة العالم وتختار دولتك",
@@ -132,6 +138,12 @@ export const HALL_COPY = defineCopy("lib/hall/copy", {
       pick: "Choose a country",
       pickLine:
         "Tap a country on the globe or in the list to see its outline and how it stands, then enter it.",
+      picked: (name: string) =>
+        `You chose ${name}. Its card is at the top of the panel, and you enter it from there.`,
+    },
+    open: {
+      screen: "Open the screen",
+      country: (name: string) => `Return to ${name}`,
     },
     hint: {
       hall: "Tap the globe to open the world map and choose your country",

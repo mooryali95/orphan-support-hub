@@ -1527,8 +1527,13 @@ export function mountHall(
           .set(o.g.position.x, o.g.position.y + H(o.c.need) * o.rise + 0.4, o.g.position.z)
           .applyMatrix4(country.matrixWorld),
       () => country.visible && S.stage !== "big" && S.stage !== "world" && o.rise > 0.9,
+      "city",
     );
     o.label.city = c.id;
+    // a touch on a region's name opens that region, never a column standing behind the name
+    o.label.el.addEventListener("click", () => {
+      if (["country", "support"].includes(S.stage)) selectCity(c.id);
+    });
     return o;
   }
   function layoutPillar(o) {
@@ -2068,11 +2073,18 @@ export function mountHall(
     labels = [];
   function addLabel(getPos, when, cls = "") {
     const el = document.createElement("div");
-    el.className = "lbl " + cls;
+    el.className = `lbl off ${cls}`;
     labelBox.appendChild(el);
-    const l = { el, getPos, when };
+    const l = { el, getPos, when, on: false };
     labels.push(l);
     return l;
+  }
+  /* the one switch of a name, whatever takes it down (behind the globe, under the bar or the key,
+     crowded out, another stage): a name that is not up is neither seen nor touched (`.lbl.off`) */
+  function raise(l, up) {
+    if (l.on === up) return;
+    l.on = up;
+    l.el.classList.toggle("off", !up);
   }
   const v3 = new THREE.Vector3(),
     tv = new THREE.Vector3();
@@ -2093,7 +2105,7 @@ export function mountHall(
     // one name for a country everywhere: the globe reads what the lists and the pages read
     l.el.textContent = coName(c);
     l.globe = c;
-    on(l.el, "click", () => S.stage === "world" && selectCountry(c.code));
+    on(l.el, "click", (e) => S.stage === "world" && selectCountry(countryAt(e, c.code)));
   });
   let TOP3 = new Set();
   let ordered = null,
@@ -2200,6 +2212,24 @@ export function mountHall(
     return ray.intersectObjects(objs, false)[0];
   }
   const pillarMeshes = () => pillars.flatMap((o) => [o.glass, o.fill]);
+  /** the country's dot under the pointer, on the side of the globe that faces the visitor */
+  const dotAt = (e) =>
+    hit(e, [globeCore, ...gDots.filter((d) => shown(d.c)).map((d) => d.m)])?.object.userData.code;
+  /** the country under a touch that landed on a name: the pill it is on. A name's touch area is
+      wider than its pill, so between two names it is the dot there, else the nearest name. */
+  function countryAt(e, code) {
+    let near = Infinity;
+    for (const l of labels) {
+      if (!l.globe || !l.on) continue;
+      const r = l.el.getBoundingClientRect(),
+        away = Math.hypot(
+          Math.max(r.left - e.clientX, 0, e.clientX - r.right),
+          Math.max(r.top - e.clientY, 0, e.clientY - r.bottom),
+        );
+      if (away < near) [near, code] = [away, l.globe.code];
+    }
+    return (near > 0 && dotAt(e)) || code;
+  }
   on(canvas, "pointerdown", (e) => (down = { x: e.clientX, y: e.clientY }));
   on(canvas, "pointerup", (e) => {
     if (down && S.stage === "hall") {
@@ -2217,22 +2247,14 @@ export function mountHall(
     }
     down = null;
     if (S.stage === "hall") {
-      // the donor's hall has one place to read: every screen opens their impact on the world
-      if (donor) {
-        if (hit(e, [scrImpact.mesh, scrTracks.mesh, globeCore, scrMap.mesh])) enterWorld();
-        return;
-      }
-      if (hit(e, [scrImpact.mesh])) return openImpactLog();
-      if (hit(e, [scrTracks.mesh])) return openTracks();
+      if (hit(e, [scrImpact.mesh])) return openScreen(0);
+      if (hit(e, [scrTracks.mesh])) return openScreen(2);
       if (hit(e, [globeCore])) return enterWorld();
-      if (hit(e, [scrMap.mesh])) return PICKED ? enterCountry() : enterWorld();
+      if (hit(e, [scrMap.mesh])) return openScreen(1);
     }
     if (S.stage === "world") {
-      const h = hit(
-        e,
-        gDots.filter((d) => shown(d.c)).map((d) => d.m),
-      );
-      if (h) return selectCountry(h.object.userData.code);
+      const code = dotAt(e);
+      if (code) return selectCountry(code);
     }
     if (["country", "support"].includes(S.stage)) {
       const h = hit(e, pillarMeshes());
@@ -2280,18 +2302,22 @@ export function mountHall(
   let idle = 0;
   let legendRect = null,
     legendAt = 0;
-  const hud = $("#hud");
+  /* the bar's and the time rail's real heights, as they change (a width, a language, a stage):
+     hall.css stands the rail, the key and the panel under them, and the names stop at them */
+  const hud = $("#hud"),
+    rail = $("#timeline");
   let hudB = 56,
-    hudAt = -1e9;
-  /* the bar's lower edge (it is shorter on phones), re-measured now and then */
-  const hudBottom = () => {
-    const now = performance.now();
-    if (hud && now - hudAt > 1000) {
-      hudB = hud.offsetHeight || 56;
-      hudAt = now;
-    }
-    return hudB;
-  };
+    railB = 0;
+  const sized = new ResizeObserver(() => {
+    hudB = hud.offsetHeight;
+    railB = rail.offsetHeight;
+    root.style.setProperty("--hud-h", `${hudB}px`);
+    root.style.setProperty("--tl-h", `${railB}px`);
+  });
+  for (const el of [hud, rail]) sized.observe(el, { box: "border-box" });
+  listeners.push(() => sized.disconnect());
+  /** the lowest edge names stop at: the bar, and the time rail under it on a phone's country stage */
+  const ceiling = () => (PHONE() && S.stage === "country" ? hudB + railB : hudB);
   const legendBox = () => {
     if (!root.classList.contains("in-country") || !legend) return null;
     const now = performance.now();
@@ -2360,6 +2386,11 @@ export function mountHall(
       { autoAlpha: 1, y: 0, duration: 0.7, ease: "power3.out", delay: 0.2 },
     );
   }
+  /** one line for a screen reader (the page's polite live region) */
+  function say(t) {
+    const live = $("#srLive");
+    if (live) live.textContent = t;
+  }
   function countUp(root) {
     root.querySelectorAll("[data-count]").forEach((el) => {
       const end = +el.dataset.count,
@@ -2391,10 +2422,53 @@ export function mountHall(
     if (swapping) readyQueue.push(fn);
     else requestAnimationFrame(() => fn());
   }
+  /* ── Focus follows the journey ──
+     A keyboard and a screen reader stand where the eye does. A panel opened for a new stage (or
+     for another screen of the hall floor) takes the focus on its heading; the same panel written
+     again, because an option was chosen in it, gives the focus back to that very control, whose
+     node is new. Focus that is elsewhere is left alone, and the film walks by itself. */
+  const OPTIONS = ["co", "off", "layer", "city", "kind", "track", "cur", "amt", "h"];
+  /** a selector that finds the panel's focused control again in the panel's next markup */
+  function heldControl() {
+    const el = document.activeElement;
+    if (!el || !panel.contains(el) || impact.contains(el)) return null;
+    if (el.id) return `#${el.id}`;
+    if (el.tagName === "A") return `a[href="${CSS.escape(el.getAttribute("href"))}"]`;
+    const key = OPTIONS.find((k) => el.dataset[k] !== undefined);
+    return key ? `[data-${key}="${CSS.escape(el.dataset[key])}"]` : "h2";
+  }
+  /* the panel is hidden until this very moment (its `visibility` turns on the next frame), and a
+     hidden element takes no focus: asked again until it does */
+  function take(el, opts, tries = 8) {
+    el.focus(opts);
+    if (document.activeElement === el || !tries || disposed) return;
+    requestAnimationFrame(() => el.isConnected && take(el, opts, tries - 1));
+  }
+  let openedFor = ""; // the stage (and on the hall floor the screen) the panel was last opened for
+  function placeFocus(first, held, byKeys) {
+    const head = panel.querySelector("h2");
+    if (!head) return;
+    head.tabIndex = -1;
+    const key = S.stage === "hall" ? head.textContent : S.stage,
+      fresh = first || key !== openedFor;
+    openedFor = key;
+    if (FILM) return;
+    if (fresh) take(head, { preventScroll: true });
+    // a pointer's choice leaves the panel at its top, where the choice shows; a key's stays in view
+    else if (held) take(panel.querySelector(held) ?? head, { preventScroll: !byKeys });
+  }
+  /** the hall floor has no panel: the focus stands on the way on, or on the button whose screen
+      was just closed */
+  function focusFloor(closed = false) {
+    const open = $("#hallOpen");
+    if (!FILM) (closed && open && !open.hidden ? open : $("#hallPick"))?.focus();
+  }
   function showPanel(html, dir) {
     // every hall's panels read in the interface language
     panel.dir = dir ?? DIR;
-    const first = !panel.classList.contains("on");
+    const first = !panel.classList.contains("on"),
+      held = heldControl(),
+      byKeys = !!held && document.activeElement.matches(":focus-visible");
     swapping = true;
     readyQueue = [];
     const swap = () => {
@@ -2414,11 +2488,13 @@ export function mountHall(
       else reveal(panel, 0);
       countUp(panel);
       placeImpact();
+      placeFocus(first, held, byKeys);
     };
     // the new content replaces the old at once: no fade-out of the words before it
     swap();
   }
   function hidePanel() {
+    if (S.stage === "hall" && panel.contains(document.activeElement)) focusFloor(true);
     tween.to(panel, {
       y: 20,
       duration: PANEL_S,
@@ -2600,6 +2676,9 @@ export function mountHall(
     caption("");
     tellStage();
     if (demo) trialRefresh(); // the film wrote nothing: back to what the stores really hold
+    // the film moved no focus: the visitor who stopped it starts from where it stands
+    if (S.stage === "hall" && !panel.classList.contains("on")) focusFloor();
+    else panel.querySelector("h2")?.focus({ preventScroll: true });
   }
   on(
     root,
@@ -2667,6 +2746,7 @@ export function mountHall(
   function enterHall() {
     if (S.stage !== "gate") return;
     gateShut = false; // the door is opening: the hall behind it draws every frame again
+    root.dataset.night = ""; // the site's theme ends at the gate: from here on, one night hall
     sound.cue("door");
     const tl = tween.timeline();
     const end = hallPose(1);
@@ -2766,6 +2846,7 @@ export function mountHall(
         controls.smoothTime = 0.55;
         setStage("hall");
         hallView(1, false);
+        focusFloor();
         if (demo?.focus && !FILM) {
           replayStep(0.8, demoFocus);
           return;
@@ -2964,6 +3045,8 @@ export function mountHall(
       true,
     );
     renderWorld();
+    // the panel no longer reads itself out whole: one line says what the choice opened, and where
+    if (!FILM) say(donor ? D.card(coName()) : HC.network.picked(coName()));
   }
   function drawShape(cv, co) {
     const x = cv.getContext("2d"),
@@ -3118,7 +3201,6 @@ export function mountHall(
         b.addEventListener("click", () => {
           OFF = b.dataset.off;
           donorWorld();
-          panel.querySelector(`[data-off="${OFF}"]`)?.focus();
         }),
       );
       $("#toHall")?.addEventListener("click", backToHall);
@@ -3875,10 +3957,9 @@ export function mountHall(
   function arrive(p, o, c) {
     sound.cue(p.track);
     renderLegend();
-    const say = p.say ?? manyT(SAY[p.track], p.kids); // the trial says it in the catalogue's words
-    hint(say);
-    const live = $("#srLive");
-    if (live) live.textContent = say;
+    const said = p.say ?? manyT(SAY[p.track], p.kids); // the trial says it in the catalogue's words
+    hint(said);
+    say(said);
     if (p.track === "qualify") {
       const b0 = o.baseH,
         b1 = H(c.qualified);
@@ -4857,6 +4938,7 @@ export function mountHall(
       if (disposed || S.stage !== left) return;
       setStage("hall");
       hallView(donor || (demo ? TRIAL.history : S.history).length ? 0 : 1);
+      focusFloor();
       hint(PHONE() ? "" : HC.hint.screens);
     }, 1500);
   }
@@ -4936,10 +5018,27 @@ export function mountHall(
     root
       .querySelectorAll("#hallNav [data-v]")
       .forEach((b) => b.setAttribute("aria-current", +b.dataset.v === hallAt ? "true" : "false"));
+    const open = $("#hallOpen");
+    if (!open) return;
+    // the map with nothing chosen opens the world, as «اختر دولة» beside it does: one button then
+    open.hidden = donor || (hallAt === 1 && !PICKED);
+    open.innerHTML =
+      hallAt === 1
+        ? HC.open.country(coName())
+        : `${HC.open.screen}<span class="sr-only">: ${$(`#hallNav [data-v="${hallAt}"]`).textContent}</span>`;
+  }
+  /** opens a screen of the hall floor: the impact record, the map (the country already chosen, or
+      the world to choose one) or the kinds of support. The donor's hall has one place to read:
+      every screen of it opens their impact on the world. */
+  function openScreen(at) {
+    if (donor || (at === 1 && !PICKED)) return enterWorld();
+    return [openImpactLog, enterCountry, openTracks][at]();
   }
   on($("#hallNav"), "click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.id === "hallPick") return enterWorld();
+    if (b.id === "hallOpen") return openScreen(hallAt);
     sound.cue("tick");
     if (b.dataset.v) hallView(+b.dataset.v);
     else hallView(hallAt + +b.dataset.d);
@@ -5151,6 +5250,7 @@ export function mountHall(
     lostEl.innerHTML = `<div><h2>${HC.lost.title}</h2><p>${HC.lost.body}</p><div class="row"><button class="cta" type="button">${HC.lost.reload}</button>${exit ? `<a class="ghost" href="${exit.getAttribute("href")}">${HC.lost.mine}</a>` : ""}</div></div>`;
     lostEl.querySelector("button").addEventListener("click", () => location.reload());
     lostEl.hidden = false;
+    root.dataset.night = ""; // the notice is the night hall's, even over a light gate
     root.classList.add("gl-is-lost");
     lostEl.querySelector("button").focus();
   });
@@ -5417,14 +5517,12 @@ export function mountHall(
         const kept = !l.globe || l.on || (PICKED && l.globe === CO);
         if (kept === (pass === 1)) continue;
         if (!l.when()) {
-          l.el.style.opacity = 0;
-          l.on = false;
+          raise(l, false);
           continue;
         }
         const p = vLbl.copy(l.getPos()).project(camera);
         if (p.z > 1) {
-          l.el.style.opacity = 0;
-          l.on = false;
+          raise(l, false);
           continue;
         }
         const sy = ((1 - p.y) / 2) * innerHeight,
@@ -5432,11 +5530,10 @@ export function mountHall(
         // names never slide under the bar or the colour key
         const lr = legendBox();
         if (
-          sy < hudBottom() + 30 ||
+          sy < ceiling() + 30 ||
           (lr && sx > lr.left - 8 && sx < lr.right + 70 && sy < lr.bottom + 34)
         ) {
-          l.el.style.opacity = 0;
-          l.on = false;
+          raise(l, false);
           continue;
         }
         // declutter: in the country only the chosen city and the three widest gaps keep a name
@@ -5455,16 +5552,14 @@ export function mountHall(
             y0 = sy - 25 - (pad - 3),
             y1 = sy + 1 + (pad - 3);
           const hitLabel = placed.some((r) => x0 < r[1] && x1 > r[0] && y0 < r[3] && y1 > r[2]);
-          l.el.style.pointerEvents = hitLabel ? "none" : "";
-          l.on = !hitLabel;
           if (hitLabel) {
-            l.el.style.opacity = 0;
+            raise(l, false);
             continue;
           }
           placed.push([sx - w / 2 - 3, sx + w / 2 + 3, sy - 25, sy + 1]);
         }
-        l.el.style.opacity = quiet ? 0 : 1;
         l.el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;
+        raise(l, !quiet);
       }
     raf = requestAnimationFrame(frame);
   }

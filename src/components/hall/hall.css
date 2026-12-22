@@ -1,5 +1,7 @@
 /* قاعة الأثر — كلّ القواعد داخل .hall فلا تتسرّب إلى بقية الموقع. */
-/* Layout: full-bleed WebGL hall; glass side panel (bottom sheet on phones); one impact screen. Single dark world by design. */
+/* Layout: full-bleed WebGL hall; glass side panel (bottom sheet on phones); one impact screen.
+   One night world on every device: only the gate follows the site's theme (see «The gate follows
+   the site theme» below). */
 .hall {
   --night: #18070c; /* hall darkness */
   --wine: #6b1f30; /* platform wine */
@@ -24,6 +26,10 @@
   --display: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
   --body: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
   color-scheme: dark;
+  /* the bar's and the time rail's real heights: written by the scene as they change
+     (hall-scene.js, ResizeObserver); these are the first frame's figures */
+  --hud-h: calc(env(safe-area-inset-top, 0px) + 72px);
+  --tl-h: 90px;
   /* the styles are here: the children the page kept unpainted until now may show (hall.lazy.tsx) */
   --hall-css: visible;
 }
@@ -60,8 +66,18 @@
 .hall button:focus-visible,
 .hall input:focus-visible,
 .hall select:focus-visible {
-  outline: 2px solid var(--champagne);
+  outline: 2px solid var(--hall-focus, var(--champagne));
   outline-offset: 2px;
+}
+/* a panel's heading takes the focus after each stage change: it shows to a keyboard, never to a
+   touch */
+.hall #panel h2:focus {
+  outline: none;
+}
+.hall #panel h2:focus-visible {
+  outline: 2px solid var(--champagne);
+  outline-offset: 4px;
+  border-radius: 6px;
 }
 .num {
   font-variant-numeric: tabular-nums;
@@ -79,8 +95,8 @@
   align-items: center;
   gap: 16px;
   justify-content: space-between;
-  padding: calc(env(safe-area-inset-top, 0px) + 14px) max(16px, env(safe-area-inset-right, 0px))
-    14px max(16px, env(safe-area-inset-left, 0px));
+  padding: calc(env(safe-area-inset-top, 0px) + 11px) max(16px, env(safe-area-inset-right, 0px))
+    11px max(16px, env(safe-area-inset-left, 0px));
   background: linear-gradient(to bottom, rgba(24, 7, 12, 0.85), transparent);
   pointer-events: none;
 }
@@ -262,7 +278,7 @@
 #panel {
   position: fixed;
   z-index: 6;
-  top: calc(env(safe-area-inset-top, 0px) + 76px);
+  top: calc(var(--hud-h) + 4px);
   right: max(16px, env(safe-area-inset-right, 0px));
   bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
   width: min(400px, 36vw);
@@ -689,6 +705,12 @@
   color: var(--ivory);
   transition: opacity 0.3s;
 }
+/* a name that is not up (behind the globe, under the bar, crowded out, another stage) is neither
+   seen nor touched: it stays where it last stood, so it must never take the pointer there */
+.lbl.off {
+  opacity: 0;
+  pointer-events: none;
+}
 .lbl.hot {
   border-color: var(--champagne);
   color: var(--champagne);
@@ -710,12 +732,6 @@
 }
 
 @media (max-width: 760px) {
-  #steps li:not(.on) {
-    display: none;
-  }
-  .chip {
-    display: none;
-  }
   #panel {
     top: auto;
     left: max(12px, env(safe-area-inset-left, 0px));
@@ -1037,9 +1053,12 @@
 }
 
 /* ── v5: world map, country card ── */
-.lbl.g {
+.lbl.g:not(.off),
+.lbl.city:not(.off) {
   pointer-events: auto;
   cursor: pointer;
+}
+.lbl.g {
   font-size: var(--text-caption);
   padding: 2px 8px;
 }
@@ -1157,7 +1176,7 @@
     grid-template-columns: 1fr;
   }
   #hallNav {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
   }
   #hallNav button {
     padding: 0 10px;
@@ -1323,16 +1342,6 @@
 .hall .exits {
   display: flex;
   gap: 6px;
-}
-@media (max-width: 760px) {
-  .hall .exits .chip:first-child {
-    display: none;
-  }
-}
-@media (max-width: 760px) {
-  .hall .exits .chip:last-child {
-    display: inline-flex;
-  }
 }
 
 .hall .loader {
@@ -1506,7 +1515,7 @@
 #legend {
   position: fixed;
   z-index: 5;
-  top: calc(env(safe-area-inset-top, 0px) + 84px);
+  top: calc(var(--hud-h) + 12px);
   left: max(16px, env(safe-area-inset-left, 0px));
   min-width: 170px;
   padding: 12px 14px;
@@ -1578,7 +1587,6 @@
 }
 @media (max-width: 760px) {
   #legend {
-    top: calc(env(safe-area-inset-top, 0px) + 64px);
     left: 12px;
     min-width: 0;
     padding: 8px 10px;
@@ -1591,14 +1599,11 @@
   .hall.focus #panel {
     transform: translateY(calc(100% + 32px));
   }
-  .hall #focusBtn {
-    display: inline-flex;
-  }
 }
 /* inside a country the bottom belongs to the impact glass: guidance moves under the steps */
 @media (min-width: 761px) {
   .hall.in-country #hint {
-    top: calc(env(safe-area-inset-top, 0px) + 76px);
+    top: calc(var(--hud-h) + 4px);
     bottom: auto;
     left: calc(50% - min(372px, 31vw) / 2 + 80px);
     max-width: calc(100vw - min(372px, 31vw) - 300px);
@@ -2053,6 +2058,7 @@
   justify-content: space-between;
   font-size: var(--text-caption);
   color: var(--mist);
+  white-space: nowrap;
 }
 #tlOut {
   flex: none;
@@ -2077,7 +2083,7 @@
 }
 @media (max-width: 760px) {
   #timeline {
-    top: calc(env(safe-area-inset-top, 0px) + 64px);
+    top: calc(var(--hud-h) + 2px);
     bottom: auto;
     left: 12px;
     right: 12px;
@@ -2086,16 +2092,34 @@
     border-radius: 18px;
   }
   .hall.at-country #legend {
-    top: calc(env(safe-area-inset-top, 0px) + 146px);
+    top: calc(var(--hud-h) + var(--tl-h) + 6px);
   }
   #timeline .chip {
-    display: inline-flex;
     padding-inline: 10px;
     font-size: var(--text-caption);
   }
   #tlOut {
     min-width: 64px;
     font-size: 15px;
+  }
+}
+/* the narrowest phones: the year's slider takes a line of its own, as wide as the rail */
+@media (max-width: 389px) {
+  #timeline {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 0;
+  }
+  .tl-track {
+    order: 1;
+    flex: 1 0 100%;
+  }
+}
+/* short phones: between the rail and the panel there is no room for the key, whose figures the
+   panel says */
+@media (max-width: 760px) and (max-height: 640px) {
+  .hall.at-country #legend {
+    display: none;
   }
 }
 
@@ -2164,6 +2188,7 @@
   border-color: rgba(255, 255, 255, 0.28);
   background: rgba(58, 15, 26, 0.55);
   min-height: 32px;
+  display: inline-flex;
   align-items: center;
   text-decoration: none;
 }
@@ -2303,68 +2328,57 @@
   pointer-events: none;
 }
 
-/* ── v7 phones: one clean bar; what does not fit is hidden, never stacked on the scene ── */
-@media (max-width: 760px) {
-  .hall #hud {
-    gap: 8px;
-    padding: calc(env(safe-area-inset-top, 0px) + 8px) max(12px, env(safe-area-inset-right, 0px))
-      8px max(12px, env(safe-area-inset-left, 0px));
-    min-height: calc(env(safe-area-inset-top, 0px) + 52px);
-    flex-wrap: nowrap;
-    background: linear-gradient(to bottom, rgba(36, 9, 16, 0.96) 70%, rgba(36, 9, 16, 0));
-  }
-  /* the bar names the hall; the platform's name returns on wider screens */
-  .hall .brand {
-    font-size: 17px;
-    flex: 0 1 auto;
-    overflow: hidden;
-  }
+/* the bar stays one line on a laptop: the product mark beside the plate already names «كهاتين» */
+@media (max-width: 1359px) {
   .hall .brand-name,
   .hall .brand-sep {
     display: none;
   }
-  .hall .brand-hall {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    line-height: 1.25;
+}
+/* ── phones and tablets: one row that never collapses. Every part keeps its own width
+   (`flex: none`): the owner, the product mark, the sample chip on one line, the stage in view, the
+   way back, and one menu button that holds the rest (`HallMenu`). ── */
+@media (max-width: 1199px) {
+  .hall .brand {
+    flex: none;
+    flex-wrap: nowrap;
+    align-items: center;
   }
-  /* the mark reads in full beside the bar's buttons: it takes the room they leave and wraps
-     to two balanced lines instead of being cut at the column's edge */
   .hall .brand-mark {
-    min-width: 0;
-    white-space: normal;
-    text-wrap: balance;
-    overflow-wrap: break-word;
-    font-size: var(--text-caption);
-    line-height: 1.35;
+    flex: none;
+    white-space: nowrap;
+    margin-inline-end: 0;
   }
   .hall #steps {
     flex: none;
   }
-  .hall #steps li {
-    padding: 5px 11px;
+  .hall #steps li:not(.on) {
+    display: none;
   }
   .hall .exits {
     flex: none;
-    gap: 6px;
     margin-inline-start: auto;
   }
-  .hall .exits .chip {
-    display: none;
-    font-size: var(--text-caption);
-    padding: 0 12px;
-    min-height: 36px;
+}
+/* ── v7 phones: the owner's name stands in the row as text, and the way back as an arrow ── */
+@media (max-width: 760px) {
+  .hall {
+    --hud-h: calc(env(safe-area-inset-top, 0px) + 60px);
   }
-  .hall .exits #focusBtn,
-  .hall .exits .chip.exit {
-    display: inline-flex;
+  .hall #hud {
+    gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) max(12px, env(safe-area-inset-right, 0px))
+      8px max(12px, env(safe-area-inset-left, 0px));
+    background: linear-gradient(to bottom, rgba(36, 9, 16, 0.96) 70%, rgba(36, 9, 16, 0));
   }
-  .hall[data-stage="gate"] .exits #focusBtn,
-  .hall[data-stage="hall"] .exits #focusBtn {
-    display: none;
+  .hall .brand {
+    font-size: 17px;
   }
-  .hall .exit-note {
-    display: none;
+  .hall .brand-mark {
+    line-height: 1.35;
+  }
+  .hall #steps li {
+    padding: 5px 11px;
   }
   .hall.focus #panel {
     transform: translateY(calc(100% + 32px)) !important;
@@ -2394,14 +2408,36 @@
   .hall .gate-actions {
     margin-top: 16px;
   }
-  .hall #timeline {
-    top: calc(env(safe-area-inset-top, 0px) + 58px);
-  }
   .hall #legend {
-    top: calc(env(safe-area-inset-top, 0px) + 58px);
+    top: calc(var(--hud-h) + 2px);
   }
-  .hall.at-country #legend {
-    top: calc(env(safe-area-inset-top, 0px) + 138px);
+}
+/* what gives its place first, in this order: the hall's name and the owner's one line (two lines
+   then), the stage (the panel's title names it), and the air between the parts */
+@media (max-width: 599px) {
+  .hall .brand-hall {
+    display: none;
+  }
+  .hall .hall-owner-line {
+    max-width: 4.75rem;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+@media (max-width: 429px) {
+  .hall #steps {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .hall #hud {
+    gap: 4px;
+    padding-inline: max(10px, env(safe-area-inset-right, 0px))
+      max(10px, env(safe-area-inset-left, 0px));
+  }
+  .hall .brand,
+  .hall .exits {
+    gap: 4px;
   }
 }
 @media (max-width: 760px) and (max-height: 720px) {
@@ -2424,23 +2460,67 @@
     min-height: 46px;
   }
 }
-/* the narrowest phones: the hall's name gives its place to the mark of what the hall shows,
-   which stays readable (the page's title still names the hall) */
-@media (max-width: 360px) {
-  .hall .brand-hall {
-    display: none;
-  }
-}
 .hall #hallNav button {
   white-space: nowrap;
+}
+/* the hall floor's two buttons: «اختر دولة» opens the world, the other opens the screen in view.
+   What a touch on the globe or on a screen does, for a keyboard and a screen reader too. */
+.hall .hall-do {
+  display: flex;
+  gap: 6px;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--line);
+}
+.hall #hallNav .hall-do button {
+  color: var(--ivory);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+}
+.hall #hallNav .hall-do button[hidden] {
+  display: none;
+}
+.hall #hallNav .hall-do #hallPick {
+  background: var(--white);
+  border-color: var(--white);
+  color: var(--wine-logo);
+  font-weight: 700;
 }
 .hall .row.pin {
   background: linear-gradient(to top, rgba(58, 15, 26, 0.98) 70%, rgba(58, 15, 26, 0));
 }
+/* with a screen opened beside it, the floor's bar stands in the space the panel leaves */
+@media (min-width: 761px) {
+  .hall.in-hall:has(#panel.on) #hallNav {
+    left: calc((100vw - min(372px, 31vw) - 16px) / 2);
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    max-width: calc(100vw - min(372px, 31vw) - 48px);
+    border-radius: 28px;
+  }
+}
+/* the narrowest phones: the three screens stand in one row by their names, with no arrows */
+@media (max-width: 389px) {
+  .hall #hallNav button[data-d] {
+    display: none;
+  }
+}
 @media (max-width: 760px) {
   .hall #hallNav {
-    gap: 2px;
+    gap: 6px 2px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
     max-width: calc(100vw - 24px);
+    border-radius: 28px;
+  }
+  .hall .hall-do {
+    flex: 1 0 100%;
+    padding: 6px 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  .hall #hallNav .hall-do button {
+    flex: 1 1 0;
   }
   .hall #hallNav button {
     font-size: 13px;
@@ -2451,12 +2531,15 @@
   }
 }
 
-/* short phones: the hall's nav sat over the globe. The hint steps aside and the nav takes its
-   place at the bottom edge, so the globe the visitor must touch stays clear. */
-@media (max-width: 760px) and (max-height: 720px) {
+/* phones: the hall's nav stands at the bottom edge, where the hint was: its «اختر دولة» says what
+   the hint said. Short phones: closer to the edge, so the globe the visitor must touch stays
+   clear. */
+@media (max-width: 760px) {
   .hall.in-hall #hint {
     display: none;
   }
+}
+@media (max-width: 760px) and (max-height: 720px) {
   .hall.in-hall #hallNav {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
   }
@@ -2726,22 +2809,18 @@
 /* ── short screens (a phone held sideways): one line of bar, a wider sheet, the screens' nav at
    the foot of the screen instead of over the main screen and its instruction ── */
 @media (max-height: 500px) and (min-width: 761px) {
-  .hall .brand-name,
-  .hall .brand-sep {
-    display: none;
-  }
-  .hall #steps li:not(.on) {
-    display: none;
-  }
   .hall.in-hall #hint {
     display: none;
   }
   .hall.in-hall #hallNav {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
   }
+  .hall #hud {
+    padding-block: calc(env(safe-area-inset-top, 0px) + 6px) 6px;
+  }
   .hall #panel {
     --panel-pad: 16px;
-    top: calc(env(safe-area-inset-top, 0px) + 62px);
+    top: calc(var(--hud-h) + 2px);
     bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
     width: min(372px, 44vw);
     padding: 16px;
@@ -2823,15 +2902,17 @@
 }
 .hall .hall-owner-plate {
   display: inline-flex;
-  padding: 3px 6px;
+  flex: none;
+  padding: 10px;
   border-radius: 6px;
   background: #ffffff;
   border: 1px solid rgba(201, 161, 96, 0.3);
 }
 .hall .hall-owner-plate img {
   display: block;
-  height: 22px;
+  height: 28px;
   width: auto;
+  max-width: none;
 }
 .hall .hall-home-rule {
   width: 1px;
@@ -2842,16 +2923,108 @@
   height: auto;
   color: var(--ivory);
 }
-@media (max-width: 760px) {
-  .hall .hall-owner-plate img {
-    height: 18px;
-  }
-  .hall .exits .chip.hall-lang {
-    display: inline-flex;
+/* wide screens: the bar's controls stand in one line. Below 1200px the same controls are a sheet
+   under the menu button (`HallMenu`), one 44px row each. Phones: the owner's name as text beside
+   the product mark in place of the plate (never a logo scaled under 28px). */
+.hall .hall-owner-line {
+  color: var(--ivory);
+}
+.hall .hall-menu,
+.hall .hall-menu-list {
+  display: contents;
+}
+/* a chip lays its words out in a row: the note after «إلى أثري» keeps its space */
+.hall .chip.exit {
+  gap: 0.3em;
+}
+.hall .hall-back svg,
+.hall .hall-menu-btn svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+@media (min-width: 1200px) {
+  .hall .hall-menu-btn {
+    display: none;
   }
 }
-@media (max-width: 400px) {
-  .hall .brand-hall {
+@media (max-width: 1199px) {
+  .hall .hall-back {
+    min-height: 44px;
+  }
+  .hall .hall-menu {
+    display: block;
+    position: relative;
+  }
+  .hall .hall-menu-btn {
+    justify-content: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .hall .hall-menu-list {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    inset-inline-end: 0;
+    min-width: 13rem;
+    gap: 4px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--hall-sheet, rgb(58, 15, 26));
+    box-shadow: 0 18px 40px rgba(12, 3, 6, 0.55);
+  }
+  .hall .hall-menu-list[data-open] {
+    display: grid;
+  }
+  .hall .hall-menu-list .chip {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    border-color: transparent;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  .hall .hall-menu-list .chip:not(.exit) {
+    background: transparent;
+  }
+}
+@media (min-width: 761px) {
+  .hall .hall-owner-line,
+  .hall .hall-back svg {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .hall .hall-owner-plate,
+  .hall .hall-home-rule {
+    display: none;
+  }
+  .hall .hall-home {
+    gap: 6px;
+  }
+  .hall .hall-platform-logo {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
+  }
+  .hall .hall-back {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+  .hall .hall-back-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* no sound button on a phone's bar, as before */
+  .hall #soundBtn {
     display: none;
   }
 }
@@ -2932,48 +3105,83 @@
   border-style: dashed;
 }
 
-/* the hall follows the site theme: light when the site is light (no `.dark` on the root), and with no
-   stored choice (`.theme-auto`) the system's colour scheme, as on every other page (block below) */
-html:not(.dark):not(.theme-auto) .hall {
+/* ══ The gate follows the site theme ═══════════════════════════════════════════════════════════
+   Light when the site is light (no `.dark` on the root) and, with no stored choice (`.theme-auto`),
+   when the system asks for light (the second copy, below); dark otherwise. Past the gate there is
+   one hall, the night one above, on every device: its scene, panels, names and key are drawn for a
+   dark ground. The page stands at the gate until the scene writes `data-night` on the root, at the
+   press on «ادخل القاعة» (so the bar turns once, with the lights) or when the 3D context is lost
+   (hall-scene.js). Every rule that reads the theme therefore carries `.hall:not([data-night])`,
+   which hall-contrast.test.ts holds it to. Without WebGL the scene never mounts: the page stays at
+   the gate, in the site's theme. */
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) {
   --night: #f7f2ea;
   --ivory: #2a1218;
   --white: #2a1218;
-  --mist: rgba(42, 18, 24, 0.78);
-  --glass: rgba(255, 252, 247, 0.94);
   --line: rgba(42, 18, 24, 0.16);
+  --hall-sheet: #fffcf7;
+  --hall-focus: #6b1f30;
   color-scheme: light;
   background: var(--night);
   color: var(--ivory);
 }
-html:not(.dark):not(.theme-auto) .hall #gate {
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) #gate {
+  background: none;
+}
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) #gate::before {
+  opacity: 1;
+}
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) #gate > div {
+  background: rgba(255, 252, 247, 0.94);
+  border: 1px solid rgba(42, 18, 24, 0.1);
+}
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) #gate .eyebrow,
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) .src {
+  color: var(--gold-ink, #7e5a1e);
+  border-color: var(--gold-ink, #7e5a1e);
+}
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) #hud {
+  background: linear-gradient(to bottom, rgba(247, 242, 234, 0.95), rgba(247, 242, 234, 0));
+}
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) .cta {
+  background: #6b1f30;
+  color: #ffffff;
+  box-shadow: 0 10px 30px rgba(42, 18, 24, 0.18);
+}
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) .ghost,
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) .chip {
+  color: var(--ivory);
+  border-color: rgba(42, 18, 24, 0.3);
+}
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) .chip {
+  background: rgba(255, 252, 247, 0.7);
+}
+/* the light gate's veil is its own layer, so at the press the lights go down (one fade to the
+   night ground under it) instead of the screen cutting from light to dark in one frame */
+.hall #gate::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
   background: radial-gradient(
     circle at 50% 42%,
     rgba(247, 242, 234, 0.5),
     rgba(247, 242, 234, 0.9) 46%,
     rgba(247, 242, 234, 0.97) 75%
   );
+  opacity: 0;
+  pointer-events: none;
 }
-html:not(.dark):not(.theme-auto) .hall #gate > div {
-  background: rgba(255, 252, 247, 0.94);
-  border: 1px solid rgba(42, 18, 24, 0.1);
+.hall[data-night] #gate::before,
+.hall[data-night] #gate > div {
+  transition:
+    opacity 0.45s ease,
+    background-color 0.45s ease;
 }
-html:not(.dark):not(.theme-auto) .hall #gate .eyebrow,
-html:not(.dark):not(.theme-auto) .hall .src {
-  color: var(--gold-ink, #7e5a1e);
-  border-color: var(--gold-ink, #7e5a1e);
-}
-html:not(.dark):not(.theme-auto) .hall #hud {
-  background: linear-gradient(to bottom, rgba(247, 242, 234, 0.95), rgba(247, 242, 234, 0));
-}
-html:not(.dark):not(.theme-auto) .hall .cta {
-  background: #6b1f30;
-  color: #ffffff;
-  box-shadow: 0 10px 30px rgba(42, 18, 24, 0.18);
-}
-html:not(.dark):not(.theme-auto) .hall .ghost,
-html:not(.dark):not(.theme-auto) .hall .chip {
-  color: var(--ivory);
-  border-color: rgba(42, 18, 24, 0.3);
+@media (prefers-reduced-motion: reduce) {
+  .hall[data-night] #gate::before {
+    transition: none;
+  }
 }
 
 /* ══ round 4 ═══════════════════════════════════════════════════════════════════════════════
@@ -3009,12 +3217,12 @@ html:not(.dark):not(.theme-auto) .hall .chip {
 .hall #gate .gate-owner-line * {
   color: var(--hall-owner-ink, var(--ivory));
 }
-html:not(.dark):not(.theme-auto) .hall {
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) {
   --hall-owner-ink: #2a1218;
   --hall-pill-ink: #ffffff;
   --hall-pill-bg: #6b1f30;
 }
-html:not(.dark):not(.theme-auto) .hall .chip.exit {
+html:not(.dark):not(.theme-auto) .hall:not([data-night]) .chip.exit {
   background: var(--hall-pill-bg);
   border-color: var(--hall-pill-bg);
   color: var(--hall-pill-ink);
@@ -3029,10 +3237,10 @@ html:not(.dark):not(.theme-auto) .hall .chip.exit {
   }
 }
 @media (prefers-contrast: more) {
-  html:not(.dark):not(.theme-auto) .hall {
+  html:not(.dark):not(.theme-auto) .hall:not([data-night]) {
     --hall-owner-ink: #000000;
   }
-  html.dark .hall {
+  html.dark .hall:not([data-night]) {
     --hall-owner-ink: #ffffff;
   }
 }
@@ -3080,63 +3288,62 @@ html:not(.dark):not(.theme-auto) .hall .chip.exit {
   padding: 6px 0;
 }
 
-/* no stored theme (`.theme-auto`): the light hall only where the system asks for light; a dark
-   system keeps the night hall, as the rest of the site turns dark */
+/* the same light gate with no stored theme (`.theme-auto`), only where the system asks for light;
+   a dark system keeps the night gate, as the rest of the site turns dark */
 @media (prefers-color-scheme: light) {
-  html.theme-auto .hall {
+  html.theme-auto .hall:not([data-night]) {
     --night: #f7f2ea;
     --ivory: #2a1218;
     --white: #2a1218;
-    --mist: rgba(42, 18, 24, 0.78);
-    --glass: rgba(255, 252, 247, 0.94);
     --line: rgba(42, 18, 24, 0.16);
+    --hall-sheet: #fffcf7;
+    --hall-focus: #6b1f30;
+    --hall-owner-ink: #2a1218;
+    --hall-pill-ink: #ffffff;
+    --hall-pill-bg: #6b1f30;
     color-scheme: light;
     background: var(--night);
     color: var(--ivory);
   }
-  html.theme-auto .hall #gate {
-    background: radial-gradient(
-      circle at 50% 42%,
-      rgba(247, 242, 234, 0.5),
-      rgba(247, 242, 234, 0.9) 46%,
-      rgba(247, 242, 234, 0.97) 75%
-    );
+  html.theme-auto .hall:not([data-night]) #gate {
+    background: none;
   }
-  html.theme-auto .hall #gate > div {
+  html.theme-auto .hall:not([data-night]) #gate::before {
+    opacity: 1;
+  }
+  html.theme-auto .hall:not([data-night]) #gate > div {
     background: rgba(255, 252, 247, 0.94);
     border: 1px solid rgba(42, 18, 24, 0.1);
   }
-  html.theme-auto .hall #gate .eyebrow,
-  html.theme-auto .hall .src {
+  html.theme-auto .hall:not([data-night]) #gate .eyebrow,
+  html.theme-auto .hall:not([data-night]) .src {
     color: var(--gold-ink, #7e5a1e);
     border-color: var(--gold-ink, #7e5a1e);
   }
-  html.theme-auto .hall #hud {
+  html.theme-auto .hall:not([data-night]) #hud {
     background: linear-gradient(to bottom, rgba(247, 242, 234, 0.95), rgba(247, 242, 234, 0));
   }
-  html.theme-auto .hall .cta {
+  html.theme-auto .hall:not([data-night]) .cta {
     background: #6b1f30;
     color: #ffffff;
     box-shadow: 0 10px 30px rgba(42, 18, 24, 0.18);
   }
-  html.theme-auto .hall .ghost,
-  html.theme-auto .hall .chip {
+  html.theme-auto .hall:not([data-night]) .ghost,
+  html.theme-auto .hall:not([data-night]) .chip {
     color: var(--ivory);
     border-color: rgba(42, 18, 24, 0.3);
   }
-  html.theme-auto .hall {
-    --hall-owner-ink: #2a1218;
-    --hall-pill-ink: #ffffff;
-    --hall-pill-bg: #6b1f30;
+  html.theme-auto .hall:not([data-night]) .chip {
+    background: rgba(255, 252, 247, 0.7);
   }
-  html.theme-auto .hall .chip.exit {
+  html.theme-auto .hall:not([data-night]) .chip.exit {
     background: var(--hall-pill-bg);
     border-color: var(--hall-pill-bg);
     color: var(--hall-pill-ink);
   }
 }
 @media (prefers-contrast: more) and (prefers-color-scheme: light) {
-  html.theme-auto .hall {
+  html.theme-auto .hall:not([data-night]) {
     --hall-owner-ink: #000000;
   }
 }
@@ -3197,9 +3404,9 @@ html:not(.dark):not(.theme-auto) .hall .chip.exit {
   }
 }
 
-/* one WAMY logo per view: while the gate's title lockup shows it (640px and up), the bar keeps
-   only the product mark and its link home; the bar's plate returns once the gate is gone */
-@media (min-width: 640px) {
+/* one WAMY logo per view: while the gate's title lockup shows it, the bar keeps only the product
+   mark and its link home; the bar's plate returns once the gate is gone */
+@media (min-width: 761px) {
   .hall[data-stage="gate"] .hall-owner-plate,
   .hall[data-stage="gate"] .hall-home-rule {
     display: none;
