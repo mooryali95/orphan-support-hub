@@ -100,7 +100,8 @@ BEGIN
     -- البلاغ أولى من نسبته: يُفتح بجهةٍ مجهولة، ووسيلة التواصل مكتوبةٌ في نصّه.
     _contact := NULL;
   END;
-  _body := btrim(_concern)
+  -- صفٌّ قديم كُتب قبل أن يُقَصّ الفراغ قد يكون بلا نصّ: يُنقل ويُقال ذلك، ولا يوقف النقل كلّه.
+  _body := COALESCE(NULLIF(btrim(_concern, E' \t\r\n'), ''), 'بلاغٌ بلا نصّ.')
     || COALESCE(E'\n\nرمز الملفّ أو رابطه: ' || _child_ref, '')
     || COALESCE(E'\n\nاسم المبلِّغ: ' || _reporter_name, '')
     || COALESCE(E'\n\nوسيلة التواصل: ' || _reporter_contact, '');

@@ -6,6 +6,7 @@
 -- ٢) جهةٌ لا تُعرف إلا ببلاغها «غير موجودة» في كلّ دالّةٍ تأخذ معرّفها.
 -- ٣) المحو يبقي البلاغ، وجوابه جوابُ من لا بلاغ له، ويُخبَر المسؤولون؛ والمحو قرارهم وحدهم.
 -- ٤) لا كنس يمسّ بلاغاً ولا عنوان صاحبه.
+-- ٥) صفٌّ قديم بلا نصّ يُنقل ولا يوقف الهجرة.
 \set ON_ERROR_STOP on
 BEGIN;
 \ir fixtures/reads.sql
@@ -344,5 +345,18 @@ BEGIN
     RAISE EXCEPTION 'FAIL — جدول الاحتفاظ لا يقول إنّ البلاغات بلا مدّة'; END IF;
   PERFORM set_config('role', 'postgres', true);
   RAISE NOTICE 'PASS — لا كنس يمسّ بلاغاً، والجدول يقول ذلك في سطرٍ واحد';
+END $$;
+
+-- ٥) النقل: صفٌّ قديم بلا نصّ (قبله القيد القديم وفيه فراغٌ وحده) يُنقل بتاريخه وما فيه، ولا يوقف الهجرة.
+DO $$
+DECLARE _t UUID; _at TIMESTAMPTZ := now() - interval '30 days'; _b TEXT;
+BEGIN
+  FOREACH _b IN ARRAY ARRAY[repeat(' ', 25), repeat(E'\n\t', 15)] LOOP
+    _t := public.safeguarding_report_ticket(_b, 'PT-9', NULL, NULL, NULL, _at);
+    IF pg_temp.text_of(_t) NOT LIKE '%بلاغٌ بلا نصّ.%PT-9%'
+       OR NOT EXISTS (SELECT 1 FROM public.cc_tickets WHERE id = _t AND created_at = _at AND category = 'safeguarding') THEN
+      RAISE EXCEPTION 'FAIL — صفٌّ قديم بلا نصّ لم يُنقل كما هو: %', pg_temp.text_of(_t); END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS — صفٌّ قديم بلا نصّ يصل الطابور ولا يوقف النقل';
 END $$;
 ROLLBACK;
