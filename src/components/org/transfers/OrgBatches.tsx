@@ -42,7 +42,8 @@ import { cn } from "@/lib/utils";
  * وحده، فيُفتح التالي الذي ينقصه شيء ويأخذ التركيز. من عاد بعد ساعةٍ وجد مكانه: الناقص يُفتح أوّلاً.
  */
 const MARK: Record<OrgRowState, { icon: typeof Clock; tone: string }> = {
-  todo: { icon: CircleAlert, tone: "text-destructive" },
+  // ما لم يحن دوره ليس خطأً: الأحمر لما سُجّل ناقصاً وحده
+  todo: { icon: Circle, tone: "text-muted-foreground" },
   short: { icon: CircleAlert, tone: "text-destructive" },
   sent: { icon: CircleCheck, tone: "text-primary" },
   confirmed: { icon: CircleCheck, tone: "text-primary" },
@@ -223,11 +224,9 @@ function Row({
   const c = useCopy(ORG_TRANSFERS_COPY);
   const locale = useLocale();
   const state = orgRowState(row);
-  // قبل تسجيل ما وصل لا ينقص أحداً شيء: علامةٌ محايدة بلا كلمة «ينقصه».
+  // قبل تسجيل ما وصل لا يُنتظر من أحدٍ شيء: علامةٌ بلا كلمة.
   const early = b.received_on === null && state === "todo";
-  const { icon: Icon, tone } = early
-    ? { icon: Circle, tone: "text-muted-foreground" }
-    : MARK[state];
+  const { icon: Icon, tone } = MARK[state];
   const cur = b.received_currency ?? b.currency;
   const due = formatMoneyExact(row.due ?? row.amount, row.due === null ? b.currency : cur, locale);
   const usable =

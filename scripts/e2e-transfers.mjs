@@ -84,9 +84,20 @@ async function run(browser, base, names, { lang, vp }) {
       const fold = p.locator("[data-team-transfers]");
       await fold.waitFor();
       // مطويّةٌ إلا حين تنتظره خطوة: تُفتح وحدها.
-      if (world.turns(who).data.length > 0)
+      const door = p.locator("[data-transfer-door]");
+      if (world.turns(who).data.length > 0) {
         await p.locator("[data-team-transfers][open]").waitFor();
-      else await fold.locator("> summary").click();
+        // القسم أسفل صفحةٍ طويلة: يدلّ عليه بابٌ في أوّلها، ويفتحه ولو طُوي.
+        await door.waitFor();
+        await fold.locator("> summary").click();
+        await door.click();
+        await p.locator("[data-team-transfers][open]").waitFor();
+        if (!(await fold.locator("> summary").evaluate((x) => x === document.activeElement)))
+          bad(who, "the door to the waiting step does not land on its section");
+      } else {
+        if (await door.count()) bad(who, "a door to a step that is not waiting");
+        await fold.locator("> summary").click();
+      }
     }
     await p.locator(SCREEN).first().waitFor();
     await p
@@ -108,11 +119,20 @@ async function run(browser, base, names, { lang, vp }) {
     if (!(await p.evaluate(() => "axe" in window))) await p.evaluate(AXE);
     const v = await p.evaluate(async (sel) => {
       const root = document.querySelector("[role=alertdialog]") ?? document.querySelector(sel);
+      // شريط الموقع الثابت يغطّي طرف حقلٍ حيث وقف التمرير صدفةً: يُخفى ما هو خارج الشاشة المقيسة وحده.
+      const bars = [...document.querySelectorAll("body *")].filter(
+        (el) =>
+          /fixed|sticky/.test(getComputedStyle(el).position) &&
+          !el.contains(root) &&
+          !root.contains(el),
+      );
+      for (const el of bars) el.style.visibility = "hidden";
       const res = await window.axe.run(root, {
         resultTypes: ["violations"],
         runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
         preload: false,
       });
+      for (const el of bars) el.style.visibility = "";
       return res.violations
         .filter((x) => x.impact === "serious" || x.impact === "critical")
         .map((x) =>
@@ -269,6 +289,10 @@ async function run(browser, base, names, { lang, vp }) {
   await p.locator("[data-transfer-next=submit] button").click();
   await batch(p, "submitted");
   await focused(p, "submitted", "#transfer-next");
+  // المعتمد يفتح لوحته لا لسان التحويلات: يجد خطوته في أوّل «اليوم».
+  await pages.approver.goto(`${base}/admin`, { waitUntil: "load" });
+  await pages.approver.locator("[data-transfer-door]").click();
+  await pages.approver.locator("[data-transfer-turns] button").waitFor();
   p = await as("approver");
   await p.locator("[data-transfer-turns] button").click();
   await next(p, "authorise");

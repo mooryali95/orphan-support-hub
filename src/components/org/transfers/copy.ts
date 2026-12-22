@@ -54,7 +54,7 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     due: (amount: string) => `المستحقّ ${amount}`,
 
     state: {
-      todo: "ينقصه التسجيل",
+      todo: "لم يُسجَّل بعد",
       short: "سُجّل أقلّ من المستحقّ",
       sent: "سُجّل",
       problem: "تعذّر التسليم",
@@ -151,7 +151,7 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     less: (missing: string) =>
       `${missing} was lost on the way to you, and the administration is looking into it.`,
     lessDo:
-      "Give each family its full amount, and take nothing from anyone's share. For a family the money does not cover, record that it could not be handed over, then Another reason, and the administration contacts you.",
+      "Give each family its full amount, and take nothing from anyone's share. For a family the money does not cover, choose “Could not hand it over”, then “Another reason”. The administration contacts you.",
     restCame: "Did the rest arrive? Correct the amount",
     cancel: "Go back",
 
@@ -168,7 +168,7 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     due: (amount: string) => `${amount} due`,
 
     state: {
-      todo: "Not recorded",
+      todo: "Not recorded yet",
       short: "Recorded below the amount due",
       sent: "Recorded",
       problem: "Not handed over",
