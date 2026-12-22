@@ -100,6 +100,7 @@ export function SupportSheetBody({
   cta,
   footnote,
   after,
+  startFocus = false,
 }: {
   lead?: ReactNode;
   targets: SheetTarget[];
@@ -140,6 +141,8 @@ export function SupportSheetBody({
   cta?: ReactNode | ((blocked: boolean) => ReactNode);
   footnote?: ReactNode;
   after?: ReactNode;
+  /** the form came back by a press that left with the thanks: the focus starts at its first choice */
+  startFocus?: boolean;
 }) {
   const t = useCopy(COPY);
   const max = amountMax ?? 100_000;
@@ -147,6 +150,12 @@ export function SupportSheetBody({
   // الفعل، styles.css)، ولا يبقى مكتوباً حيث لا يُنظر.
   const body = useRef<HTMLDivElement>(null);
   const told = useRef<Element | null>(null);
+  const focusFirst = useRef(startFocus);
+  useEffect(() => {
+    if (!focusFirst.current) return;
+    focusFirst.current = false;
+    body.current?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
+  }, []);
   useEffect(() => {
     const alert = body.current?.querySelector(':scope > [role="alert"]') ?? null;
     if (alert && alert !== told.current) alert.scrollIntoView({ block: "nearest" });

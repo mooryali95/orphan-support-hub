@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { childStartError, NO_RECURRING_ROUTE } from "./payments.functions";
+import { childStartRefusal } from "./payments.functions";
+import { refuse } from "./start-refusals";
+
+const NO_RECURRING_ROUTE = refuse("no_recurring_route").error;
 
 describe("كفالة الضيف الشهرية: رسائل البدء", () => {
   it("تشرح كلّ رفضٍ بالعربية بلا شرطات ولا اسم طفل", () => {
@@ -14,7 +17,7 @@ describe("كفالة الضيف الشهرية: رسائل البدء", () => {
       "target_not_found",
       "anything_else",
     ];
-    const texts = codes.map(childStartError);
+    const texts = codes.map((code) => childStartRefusal(code).error);
     expect(new Set(texts).size).toBe(codes.length);
     for (const text of [...texts, NO_RECURRING_ROUTE]) {
       expect(text).toMatch(/[؀-ۿ]/);
@@ -36,7 +39,7 @@ describe("كفالة الضيف الشهرية: إغلاقٌ آمن عند تع�
     const at = src.indexOf('logServerError("guest_child_checkout.attach"');
     expect(at).toBeGreaterThan(0);
     const after = src.slice(at, at + 400);
-    expect(after).toMatch(/return \{ ok: false, error: GUEST_CHILD_START_FAILED \}/);
+    expect(after).toMatch(/return \{ ok: false, \.\.\.refuse\("start_failed"\) \}/);
     expect(after.indexOf("return { ok: false")).toBeLessThan(after.indexOf("checkoutUrl"));
   });
 });

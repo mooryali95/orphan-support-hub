@@ -7,14 +7,24 @@ import { cn } from "@/lib/utils";
 // القائمة لا تلزم إلا بأكثر من لغتين: تُحمَّل حينها، ولا تدخل حزمة كلّ صفحة.
 const LanguageMenu = lazy(() => import("./LanguageMenu"));
 
+/** العلامة وحدها تحت `xl`، واسم اللغة يبقى لقارئ الشاشة وتلميحاً للفأرة. */
+const ICON_ONLY = { button: "max-xl:justify-center max-xl:px-0", name: "max-xl:sr-only" };
+
 const BASE =
   "inline-flex h-11 min-w-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
 
 /**
  * زرّ اللغة. بلغتين: زرٌّ واحد باسم الأخرى بلغتها («English» / «العربية»)
- * فيعرفه من لا يقرأ الحالية. وبأكثر: قائمةٌ كل لغةٍ فيها باسمها بلغتها.
+ * فيعرفه من لا يقرأ الحالية. وبأكثر: قائمةٌ كل لغةٍ فيها باسمها بلغتها. `compact` لشريطٍ لا يتّسع
+ * للاسم تحت `xl` (رأس الموقع).
  */
-export function LanguageSwitch({ className }: { className?: string }) {
+export function LanguageSwitch({
+  className,
+  compact = false,
+}: {
+  className?: string;
+  compact?: boolean;
+}) {
   const locale = useLocale();
   const all = useAvailableLocales();
 
@@ -25,10 +35,11 @@ export function LanguageSwitch({ className }: { className?: string }) {
         type="button"
         onClick={() => switchLocale(next.code)}
         lang={next.code}
-        className={cn(BASE, className)}
+        title={compact ? next.name : undefined}
+        className={cn(BASE, compact && ICON_ONLY.button, className)}
       >
         <Languages className="size-4" aria-hidden="true" />
-        {next.name}
+        {compact ? <span className={ICON_ONLY.name}>{next.name}</span> : next.name}
       </button>
     );
   }
@@ -37,13 +48,17 @@ export function LanguageSwitch({ className }: { className?: string }) {
   return (
     <Suspense
       fallback={
-        <span className={cn(BASE, className)} lang={current.code}>
+        <span className={cn(BASE, compact && ICON_ONLY.button, className)} lang={current.code}>
           <Languages className="size-4" aria-hidden="true" />
-          {current.name}
+          <span className={cn(compact && ICON_ONLY.name)}>{current.name}</span>
         </span>
       }
     >
-      <LanguageMenu className={className} base={BASE} />
+      <LanguageMenu
+        className={cn(compact && ICON_ONLY.button, className)}
+        nameClassName={compact ? ICON_ONLY.name : undefined}
+        base={BASE}
+      />
     </Suspense>
   );
 }

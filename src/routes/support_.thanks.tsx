@@ -27,6 +27,7 @@ import { refundStateOf, thanksHeadline } from "@/lib/guest-thanks-state";
 import { CLAIM_LINK_VALID_DAYS } from "@/lib/claim-validity";
 import { searchUuid } from "@/lib/search-params";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { refusalText } from "@/lib/refusal-text";
 
 const HEAD = defineCopy("routes/support.thanks.head", {
   ar: { title: "وصل دعمك" },
@@ -325,7 +326,7 @@ function GuestThanks() {
       const res = await claim({ data: { token } });
       if (!res.ok) {
         if (res.code === "email_mismatch") setMismatch(true);
-        return setError(res.error);
+        return setError((await refusalText(res, locale)) ?? t.failed);
       }
       forgetToken(guestId);
       setLinkedCode(res.code);
@@ -338,7 +339,7 @@ function GuestThanks() {
       if (!token) return;
       const res = await sendCode({ data: { token } });
       if (!res.ok && res.code === "sign_in_required") return setStage("signin");
-      if (!res.ok) return setError(res.error);
+      if (!res.ok) return setError((await refusalText(res, locale)) ?? t.failed);
       setStage("code");
     });
 
@@ -347,12 +348,12 @@ function GuestThanks() {
       if (!token || !guestId) return;
       const res = await verifyCode({ data: { token, code: code.trim() } });
       if (!res.ok && res.code === "sign_in_required") return setStage("signin");
-      if (!res.ok) return setError(res.error);
+      if (!res.ok) return setError((await refusalText(res, locale)) ?? t.failed);
       const { supabase } = await import("@/integrations/supabase/client");
       const { error: sessionError } = await supabase.auth.setSession(res.session);
       if (sessionError) return setError(t.failed);
       const linked = await claim({ data: { token } });
-      if (!linked.ok) return setError(linked.error);
+      if (!linked.ok) return setError((await refusalText(linked, locale)) ?? t.failed);
       forgetToken(guestId);
       setLinkedCode(linked.code);
       setStage("linked");

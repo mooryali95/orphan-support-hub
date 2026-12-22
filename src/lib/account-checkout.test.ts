@@ -17,6 +17,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@tanstack/react-start", () => ({
+  createIsomorphicFn: () => ({ server: () => ({ client: () => async () => "ar" }) }),
   createServerFn: () => {
     const b = {
       middleware: () => b,

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { ClaimFlowDeps } from "@/lib/guest-claim-flow";
 import { GUEST_AMOUNT_MIN, GUEST_CAP_DEFAULT, guestAmountCap } from "@/lib/guest-cap";
+import { arabicOf, refuse, type Refusal, type RefusalCode } from "@/lib/start-refusals";
 
 /**
  * الدعم بلا حساب: «ادعم الآن، ثم سجّل لترى أثرك».
@@ -52,27 +53,17 @@ async function publicAuthClient() {
 /** حدّ مبلغ الضيف بالدولار؛ الحدّ بكلّ عملة في `guestAmountCap` (يطابق `guest_amount_cap(text)`). */
 export const GUEST_AMOUNT_CAP = GUEST_CAP_DEFAULT;
 
-const RATE_LIMITED = "محاولات كثيرة في وقت قصير. أعد المحاولة بعد قليل.";
-const START_FAILED = "تعذّر بدء الدفع، حاول لاحقاً.";
-const COUNTRY_NOT_OPEN = "الدعم في هذه الدولة لم يُفتح بعد.";
-const ACCOUNT_COUNTRY_NOT_OPEN =
-  "الدفع لهذه الدولة لم يُفتح بعد. يمكنك تسجيل دعمك تعهّداً، ولا يُخصم منك شيء.";
-const METHOD_UNAVAILABLE =
-  "طريقة الدفع هذه لم تعد متاحة لبلدك بهذا المبلغ والعملة. اختر طريقةً معروضة أو سجّل دعمك تعهّداً بحسابك.";
+/** رمز القاعدة ← سبب الرفض؛ وما لا يُعرف عطلٌ عندنا. الجمل كلّها في `start-refusals.ts`. */
+const CREATE_REFUSALS: ReadonlyArray<readonly [string, RefusalCode]> = [
+  ["guest_amount_cap", "guest_amount_cap"],
+  ["country_not_active", "country_not_open"],
+  ["currency_not_payable", "currency_not_payable"],
+  ["target_not_found", "target_not_found"],
+  ["guest_child_not_supported", "guest_child_not_supported"],
+];
 
-function createError(code: string): string {
-  if (code.includes("guest_amount_cap"))
-    return "المبلغ فوق حدّ الدفع بلا حساب لهذه العملة. للمبالغ الأكبر ادخل بحسابك.";
-  if (code.includes("country_not_active")) return COUNTRY_NOT_OPEN;
-  if (code.includes("currency_not_payable"))
-    return "هذه العملة غير متاحة لهذا الهدف. اختر عملةً أخرى.";
-  if (code.includes("target_not_found")) return "الهدف المختار غير متاح الآن.";
-  if (code.includes("guest_child_not_supported"))
-    return "كفالة طفلٍ بعينه تحتاج حساباً الآن. يمكنك دعم هذا المكان مباشرة.";
-  if (code.includes("fund_office_mismatch"))
-    return "المكتب المختار لم يعد متاحاً. اختر مستوىً آخر.";
-  return START_FAILED;
-}
+const createRefusal = (message: string): RefusalCode =>
+  CREATE_REFUSALS.find(([code]) => message.includes(code))?.[1] ?? "start_failed";
 
 /** دالّةٌ لا ثابت: ما لا يستدعيه المتصفّح يُسقطه الحزم، فلا تحمل /support مكتبة التحقّق. */
 const startShape = () =>
@@ -139,7 +130,7 @@ const accountStartInput = /* @__PURE__ */ startShape()
 
 export type GuestStartResult =
   | { ok: true; checkoutUrl: string; guestId: string; token: string }
-  | { ok: false; error: string; unavailable?: true };
+  | ({ ok: false; unavailable?: true } & Refusal);
 
 /**
  * بدء دفعة الدعم، للضيف ولصاحب الحساب معاً: الطريقة من المنشور وحده، والحجب، والمقابل
@@ -177,24 +168,16 @@ async function startSupportCheckout(
   });
   const provider = routed.ok ? providerById(routed.option.provider) : null;
   if (!routed.ok || !provider || provider.id === "manual") {
-    return { ok: false, error: METHOD_UNAVAILABLE, unavailable: true };
+    return { ok: false, ...refuse("method_unavailable"), unavailable: true };
   }
   if (!provider.supportsCurrency?.(data.currency, false)) {
-    return {
-      ok: false,
-      error: `الدفع الإلكتروني لا يقبل ${data.currency} بعد. اختر عملةً أخرى.`,
-      ...pledgeInstead,
-    };
+    return { ok: false, ...refuse("currency_refused", data.currency), ...pledgeInstead };
   }
 
   const hold = await db.rpc("payment_hold_state");
   const held = (hold.data as { payments_on_hold?: boolean } | null)?.payments_on_hold ?? true;
   if (hold.error || held) {
-    return {
-      ok: false,
-      unavailable: true,
-      error: "التحصيل الإلكتروني موقوف مؤقتاً. يمكنك تسجيل دعمك تعهّداً بحسابك.",
-    };
+    return { ok: false, unavailable: true, ...refuse("on_hold") };
   }
 
   // المقابل بعملة بلد الكافل كما عُرض له: يُتحقَّق قبل إنشاء أيّ شيء، فإن تغيّر السعر
@@ -206,7 +189,7 @@ async function startSupportCheckout(
     data.currency,
     data.shownQuote,
   );
-  if (!display.ok) return { ok: false, error: display.error };
+  if (!display.ok) return { ok: false, ...display.refusal };
 
   const { generateClaimToken, hashClaimToken } = await import("@/lib/claim-token");
   const token = generateClaimToken();
@@ -228,14 +211,14 @@ async function startSupportCheckout(
     ...(account ? { _account: account } : {}),
   });
   if (created.error || typeof created.data !== "string") {
-    const error = createError(created.error?.message ?? "");
-    if (account && error === COUNTRY_NOT_OPEN) {
-      return { ok: false, error: ACCOUNT_COUNTRY_NOT_OPEN, unavailable: true };
+    const code = createRefusal(created.error?.message ?? "");
+    if (account && code === "country_not_open") {
+      return { ok: false, ...refuse("country_pledge_only"), unavailable: true };
     }
-    if (error !== START_FAILED) return { ok: false, error };
+    if (code !== "start_failed") return { ok: false, ...refuse(code) };
     const { logServerError } = await import("@/lib/server-log");
     logServerError("guest_checkout.create", created.error?.message ?? "no id", {});
-    return { ok: false, error, ...pledgeInstead };
+    return { ok: false, ...refuse(code), ...pledgeInstead };
   }
   const guestId = created.data;
   if (data.fundLevel && data.fundLevel !== "country") {
@@ -252,7 +235,7 @@ async function startSupportCheckout(
       .from("guest_supports")
       .update({ fund_level: data.fundLevel, fund_office_id: data.fundOffice ?? null })
       .eq("id", guestId);
-    if (lvl.error) return { ok: false, error: createError("fund_office_mismatch") };
+    if (lvl.error) return { ok: false, ...refuse("office_unavailable") };
   }
   if (display.columns.display_currency) {
     await (
@@ -284,15 +267,11 @@ async function startSupportCheckout(
     });
   } catch (cause) {
     if (cause instanceof CurrencyNotSupportedError) {
-      return {
-        ok: false,
-        error: `الدفع الإلكتروني لا يقبل ${data.currency} بعد.`,
-        ...pledgeInstead,
-      };
+      return { ok: false, ...refuse("currency_refused", data.currency), ...pledgeInstead };
     }
     const { logServerError } = await import("@/lib/server-log");
     logServerError("guest_checkout.create", cause, {});
-    return { ok: false, error: START_FAILED, ...pledgeInstead };
+    return { ok: false, ...refuse("start_failed"), ...pledgeInstead };
   }
 
   const attached = await db.rpc("attach_guest_checkout", {
@@ -316,7 +295,7 @@ export const startGuestCheckout = createServerFn({ method: "POST" })
     const request = getRequest();
     const { guestIdentities, hitAll } = await import("@/lib/rate-limit");
     const verdict = await hitAll("guest_checkout", await guestIdentities(request, data.device));
-    if (!verdict.allowed) return { ok: false, error: RATE_LIMITED };
+    if (!verdict.allowed) return { ok: false, ...refuse("rate_limited") };
     return startSupportCheckout(data, request, null);
   });
 
@@ -330,7 +309,7 @@ export const startAccountCheckout = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<GuestStartResult> => {
     const { hitRateLimit } = await import("@/lib/rate-limit");
     if (!(await hitRateLimit("checkout", `u:${context.userId}`)).allowed) {
-      return { ok: false, error: RATE_LIMITED };
+      return { ok: false, ...refuse("rate_limited") };
     }
     const { getRequest } = await import("@tanstack/react-start/server");
     return startSupportCheckout(data, getRequest(), context.userId);
@@ -444,32 +423,9 @@ export const getGuestReceipt = createServerFn({ method: "POST" })
     };
   });
 
-const CLAIM_MESSAGES: Record<string, string> = {
-  invalid: "هذا الرابط غير صالح.",
-  refunded: "رُدّ مبلغ هذا الدعم كاملاً، فلا شيء يُربط بحسابك. شكراً لك.",
-  used: "رُبط هذا الدعم بحسابٍ من قبل.",
-  expired: "انتهت صلاحية هذا الرابط.",
-  locked: "أُقفل هذا الرابط بعد محاولاتٍ كثيرة. تواصل معنا.",
-  not_paid: "لم يتأكّد الدفع بعد. أعد المحاولة بعد قليل.",
-  email_mismatch: "هذا الدعم مسجّل ببريدٍ آخر. ادخل بالبريد الذي دفعت به.",
-  email_unconfirmed: "أكّد بريدك أوّلاً ثم أعد المحاولة.",
-  sign_in_required: "لهذا البريد حسابٌ على المنصّة. ادخل إليه أوّلاً ثم اربط دعمك.",
-  bad_code: "الرمز غير صحيح أو انتهت صلاحيته.",
-  send_failed: "تعذّر إرسال الرمز. حاول بعد قليل.",
-  verify_unavailable: "تعذّر التحقّق من الرمز الآن. حاول بعد قليل؛ لم تُحسب عليك محاولة.",
-  rate_limited: RATE_LIMITED,
-  elevated_account:
-    "حسابات الإدارة وفرق الدول لا تستقبل دعماً دُفع ببريدٍ آخر. ادخل بالبريد الذي دفعت به، أو بحساب داعمٍ منفصل.",
-  same_email: "هذا الحساب ببريد الدفع نفسه، فاربط دعمك مباشرة.",
-  account_limited: "بلغ هذا الحساب حدّ الربط ببريدٍ آخر اليوم. حاول غداً.",
-  proof_required: "اطلب رمز التحقّق إلى بريد الدفع أوّلاً.",
-  consent_required: "أكّد الموافقة على الربط أوّلاً.",
-  bad_format: "الرمز ستّة أرقام.",
-  mfa_required: "فعّلت التحقّق الثنائي لحسابك، فأكمله عند الدخول ثم أعد المحاولة.",
-};
-
+/** النصّ العربي لرمز المطالبة؛ الصفحة تعرض جملته بلغة الزائر (`refusalText`). */
 export function claimMessage(code: string): string {
-  return CLAIM_MESSAGES[code] ?? "تعذّر الربط. حاول لاحقاً.";
+  return arabicOf(code, "claim_failed");
 }
 
 async function claimFlowDeps(): Promise<ClaimFlowDeps> {

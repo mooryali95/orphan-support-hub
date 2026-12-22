@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7888,
+ "count": 7954,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -31120,6 +31120,20 @@
    "hash": "8dc6721e14dd",
    "file": "src/components/support/FollowedChildren.tsx"
   },
+  "components/support/FundLevelPicker.failed": {
+   "en": "This country's offices could not be loaded.",
+   "ar": "تعذّر تحميل مكاتب هذه الدولة.",
+   "kind": "text",
+   "hash": "ace9002894a3",
+   "file": "src/components/support/FundLevelPicker.tsx"
+  },
+  "components/support/FundLevelPicker.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
+   "file": "src/components/support/FundLevelPicker.tsx"
+  },
   "components/support/GeneralSupportTrack.lead": {
    "en": "Giving not tied to one child: for a region, a country or an organization. You pay it once when a payment method is open for your country; otherwise it is recorded as a pledge and nothing is charged.",
    "ar": "عطاءٌ لا يرتبط بطفلٍ بعينه: لمنطقة أو دولة أو مؤسسة. تدفعه دفعةً واحدة حين تتاح طريقة دفعٍ لدولتك، وإلا يُسجَّل تعهّدًا ولا يُخصم شيء.",
@@ -31707,6 +31721,13 @@
    "ar": "ملاحظة (اختياري)",
    "kind": "text",
    "hash": "ea4c13d492dc",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
+  "components/support/SupportSheet.officesFailed": {
+   "en": "The offices could not be loaded. Try again, or choose another level.",
+   "ar": "تعذّر تحميل المكاتب. أعد المحاولة، أو اختر مستوىً آخر.",
+   "kind": "text",
+   "hash": "f6b2eac63e84",
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.once": {
@@ -42197,6 +42218,452 @@
    "kind": "text",
    "hash": "2015e213cac6",
    "file": "src/lib/copy/review-labels.ts"
+  },
+  "lib/start-refusals.account_limited": {
+   "en": "This account reached today's limit for linking support paid with another email. Try again tomorrow.",
+   "ar": "بلغ هذا الحساب حدّ الربط ببريدٍ آخر اليوم. حاول غداً.",
+   "kind": "text",
+   "hash": "306725b18403",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.amount_below": {
+   "en": "The monthly sponsorship of this child is no less than the amount approved for their country. Choose the approved amount or more.",
+   "ar": "مبلغ الكفالة الشهرية لهذا الطفل لا يقلّ عن المبلغ المعتمد لدولته. اختر المبلغ المعتمد أو أكثر.",
+   "kind": "text",
+   "hash": "41e71ee5cb82",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.amount_currency": {
+   "en": "No sponsorship amount is approved in this currency for this child's country. Choose the currency of the approved amount.",
+   "ar": "لم يُعتمد مبلغ الكفالة بهذه العملة لدولة هذا الطفل. اختر عملة المبلغ المعتمد.",
+   "kind": "text",
+   "hash": "8d0e219bcabf",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.amount_fixed": {
+   "en": "The monthly sponsorship of this child is a fixed amount approved for their country, so no more and no less is paid.",
+   "ar": "مبلغ الكفالة الشهرية لهذا الطفل ثابتٌ اعتمدته الإدارة لدولته، فلا يُدفع أكثر منه ولا أقلّ.",
+   "kind": "text",
+   "hash": "ec9d3c65e7cc",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.bad_code": {
+   "en": "The code is wrong or has expired.",
+   "ar": "الرمز غير صحيح أو انتهت صلاحيته.",
+   "kind": "text",
+   "hash": "aead75bef478",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.bad_format": {
+   "en": "The code is six digits.",
+   "ar": "الرمز ستّة أرقام.",
+   "kind": "text",
+   "hash": "ff3b17136545",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.child_amount_cap": {
+   "en": "For larger amounts, sign in to your account.",
+   "ar": "للمبالغ الأكبر ادخل بحسابك.",
+   "kind": "text",
+   "hash": "2438148bdb8c",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.child_amount_low": {
+   "en": "Enter a whole monthly amount of 5 or more.",
+   "ar": "اكتب مبلغاً شهرياً صحيحاً من 5 فأكثر.",
+   "kind": "text",
+   "hash": "9cb22f05b456",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.child_country_not_open": {
+   "en": "Sponsorship in this country has not opened yet.",
+   "ar": "الكفالة في هذه الدولة لم تُفتح بعد.",
+   "kind": "text",
+   "hash": "7c8f1f9d1861",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.child_currency": {
+   "en": "This currency is not available for this child. Choose another currency.",
+   "ar": "هذه العملة غير متاحة لهذا الطفل. اختر عملةً أخرى.",
+   "kind": "text",
+   "hash": "409e09aca43f",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.child_not_found": {
+   "en": "This child is not available for sponsorship right now.",
+   "ar": "هذا الطفل غير متاحٍ للكفالة الآن.",
+   "kind": "text",
+   "hash": "80a9fc99a70c",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.child_on_hold": {
+   "en": "Online collection is paused for now. You can sign up to sponsor the child with your account.",
+   "ar": "التحصيل الإلكتروني موقوف مؤقتاً. يمكنك التسجيل لتكفل الطفل بحسابك.",
+   "kind": "text",
+   "hash": "20f759de8f97",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.child_taken": {
+   "en": "Another sponsor reached this child first. Choose another child.",
+   "ar": "سبقك كافلٌ إلى هذا الطفل. اختر طفلاً آخر.",
+   "kind": "text",
+   "hash": "4eb82415d9cd",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.child_under_verification": {
+   "en": "This child's file is being verified now, so it takes no new sponsorship.",
+   "ar": "ملفّ هذا الطفل قيد التحقّق الآن، فلا يقبل كفالةً جديدة.",
+   "kind": "text",
+   "hash": "b5f84d45890f",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.claim_failed": {
+   "en": "The support could not be linked. Try again later.",
+   "ar": "تعذّر الربط. حاول لاحقاً.",
+   "kind": "text",
+   "hash": "c2e8fdf841fe",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.collection_held": {
+   "en": "Online collection is paused for now.",
+   "ar": "التحصيل الإلكتروني موقوف مؤقتاً بانتظار اكتمال التحقّق من مزوّد الدفع.",
+   "kind": "text",
+   "hash": "4da08626d0f3",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.consent_required": {
+   "en": "First confirm that you agree to link this support.",
+   "ar": "أكّد الموافقة على الربط أوّلاً.",
+   "kind": "text",
+   "hash": "9753ab52878f",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.country_not_open": {
+   "en": "Support in this country has not opened yet.",
+   "ar": "الدعم في هذه الدولة لم يُفتح بعد.",
+   "kind": "text",
+   "hash": "480964829845",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.country_pledge_only": {
+   "en": "Payment for this country has not opened yet. You can record your support as a pledge, and nothing is charged.",
+   "ar": "الدفع لهذه الدولة لم يُفتح بعد. يمكنك تسجيل دعمك تعهّداً، ولا يُخصم منك شيء.",
+   "kind": "text",
+   "hash": "e2195e97ee8b",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.currency_not_payable": {
+   "en": "This currency is not available for this recipient. Choose another currency.",
+   "ar": "هذه العملة غير متاحة لهذا الهدف. اختر عملةً أخرى.",
+   "kind": "text",
+   "hash": "eba6dfabdaa6",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.currency_refused": {
+   "en": "Online payment does not take {0} yet. Choose another currency.",
+   "ar": "الدفع الإلكتروني لا يقبل {0} بعد. اختر عملةً أخرى.",
+   "kind": "template",
+   "params": 1,
+   "hash": "5dc0ead0a2b5",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.elevated_account": {
+   "en": "Admin and country team accounts do not take support paid with another email. Sign in with the email you paid with, or with a separate supporter account.",
+   "ar": "حسابات الإدارة وفرق الدول لا تستقبل دعماً دُفع ببريدٍ آخر. ادخل بالبريد الذي دفعت به، أو بحساب داعمٍ منفصل.",
+   "kind": "text",
+   "hash": "10b501a2321d",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.email_mismatch": {
+   "en": "This support is recorded under another email. Sign in with the email you paid with.",
+   "ar": "هذا الدعم مسجّل ببريدٍ آخر. ادخل بالبريد الذي دفعت به.",
+   "kind": "text",
+   "hash": "d2a111d36694",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.email_unconfirmed": {
+   "en": "Confirm your email first, then try again.",
+   "ar": "أكّد بريدك أوّلاً ثم أعد المحاولة.",
+   "kind": "text",
+   "hash": "b7523ef325e6",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.expired": {
+   "en": "This link has expired.",
+   "ar": "انتهت صلاحية هذا الرابط.",
+   "kind": "text",
+   "hash": "2c9e10c2a7dd",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.file_currency": {
+   "en": "Paying in {0} is not available for this file right now. Choose the file's currency ({1}).",
+   "ar": "الدفع بعملة {0} غير متاح لهذا الملفّ الآن. اختر عملة الملفّ ({1}).",
+   "kind": "template",
+   "params": 2,
+   "hash": "2127d40c6e42",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.file_unavailable": {
+   "en": "This file is not open for sponsorship right now.",
+   "ar": "الملفّ غير متاح للكفالة حالياً",
+   "kind": "text",
+   "hash": "29bd968bc5e5",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.file_under_verification": {
+   "en": "This file is being verified now, so it takes no new sponsorship until the review is complete.",
+   "ar": "هذا الملف قيد التحقق الآن، فلا يستقبل كفالةً جديدة حتى تكتمل مراجعته.",
+   "kind": "text",
+   "hash": "b2be07fd24e5",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.fx_changed": {
+   "en": "The exchange rate has changed since we showed you the equivalent. It is now ≈ {0} {1} (rate of {2}). Check the amount, then press pay again; nothing was charged.",
+   "ar": "تغيّر سعر الصرف منذ عرضنا لك المقابل. صار المقابل ≈ {0} {1} (سعر {2}). راجع المبلغ ثم اضغط الدفع من جديد؛ لم يُخصم شيء.",
+   "kind": "template",
+   "params": 3,
+   "hash": "9d18a21fd486",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.fx_expired": {
+   "en": "The exchange rate we showed you is no longer valid, so we show no equivalent in your country's currency now. Check the amount in the charge currency, then press pay again; nothing was charged.",
+   "ar": "لم يعد سعر الصرف الذي عرضناه لك صالحاً، فلا نعرض مقابلاً بعملة بلدك الآن. راجع المبلغ بعملة الخصم ثم اضغط الدفع من جديد؛ لم يُخصم شيء.",
+   "kind": "text",
+   "hash": "c7623acf1989",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.guest_amount_cap": {
+   "en": "This amount is over the limit for paying without an account in this currency. For larger amounts, sign in to your account.",
+   "ar": "المبلغ فوق حدّ الدفع بلا حساب لهذه العملة. للمبالغ الأكبر ادخل بحسابك.",
+   "kind": "text",
+   "hash": "14f230be7f94",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.guest_child_not_supported": {
+   "en": "Sponsoring one specific child needs an account right now. You can support this place directly.",
+   "ar": "كفالة طفلٍ بعينه تحتاج حساباً الآن. يمكنك دعم هذا المكان مباشرة.",
+   "kind": "text",
+   "hash": "d84a05fb5a53",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.invalid": {
+   "en": "This link is not valid.",
+   "ar": "هذا الرابط غير صالح.",
+   "kind": "text",
+   "hash": "b31a8b57ed44",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.locked": {
+   "en": "This link was locked after many attempts. Contact us.",
+   "ar": "أُقفل هذا الرابط بعد محاولاتٍ كثيرة. تواصل معنا.",
+   "kind": "text",
+   "hash": "a2edb1a47382",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.manual_other_currency": {
+   "en": "This sponsorship was recorded for card payment in {0}, and online payment is not available right now. Cancel it and start one in the file's currency ({1}).",
+   "ar": "هذه الكفالة سُجّلت للدفع بالبطاقة بعملة {0}، والدفع الإلكتروني غير متاح الآن. ألغِها وابدأ كفالةً بعملة الملفّ ({1}).",
+   "kind": "template",
+   "params": 2,
+   "hash": "c117797d9abf",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.method_not_offered": {
+   "en": "The payment method you chose is not available right now for your country at this amount and currency. Choose another method, or try again later.",
+   "ar": "طريقة الدفع التي اخترتها غير متاحة الآن لبلدك بهذا المبلغ والعملة. اختر طريقةً أخرى أو أعد المحاولة لاحقاً.",
+   "kind": "text",
+   "hash": "d12074d87379",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.method_unavailable": {
+   "en": "This payment method is no longer available for your country at this amount and currency. Choose a method shown here, or record your support as a pledge with your account.",
+   "ar": "طريقة الدفع هذه لم تعد متاحة لبلدك بهذا المبلغ والعملة. اختر طريقةً معروضة أو سجّل دعمك تعهّداً بحسابك.",
+   "kind": "text",
+   "hash": "f0c5b1fdc01f",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.mfa_required": {
+   "en": "Your account uses two-factor sign in. Complete it when you sign in, then try again.",
+   "ar": "فعّلت التحقّق الثنائي لحسابك، فأكمله عند الدخول ثم أعد المحاولة.",
+   "kind": "text",
+   "hash": "47a283619578",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.no_recurring_route": {
+   "en": "Monthly sponsorship without an account is not available for your country right now. You can support the child's country once, or sign up to sponsor the child monthly.",
+   "ar": "الكفالة الشهرية بلا حساب غير متاحة لبلدك الآن. يمكنك دعم بلد الطفل مرّةً واحدة، أو التسجيل لتكفله شهرياً.",
+   "kind": "text",
+   "hash": "fca97bfbca29",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.not_paid": {
+   "en": "The payment is not confirmed yet. Try again in a little while.",
+   "ar": "لم يتأكّد الدفع بعد. أعد المحاولة بعد قليل.",
+   "kind": "text",
+   "hash": "c5e6ae430881",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.office_unavailable": {
+   "en": "The office you chose is no longer available. Choose another level.",
+   "ar": "المكتب المختار لم يعد متاحاً. اختر مستوىً آخر.",
+   "kind": "text",
+   "hash": "c704c99692a4",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.on_hold": {
+   "en": "Online collection is paused for now. You can record your support as a pledge with your account.",
+   "ar": "التحصيل الإلكتروني موقوف مؤقتاً. يمكنك تسجيل دعمك تعهّداً بحسابك.",
+   "kind": "text",
+   "hash": "1b8f7fc8180e",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.over_the_gap": {
+   "en": "The amount is more than what remains for this file.",
+   "ar": "المبلغ يتجاوز المتبقّي لهذا الملفّ",
+   "kind": "text",
+   "hash": "29bd61e7c83e",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.pledge_failed": {
+   "en": "Your support could not be recorded. Try again later.",
+   "ar": "تعذّر تسجيل الدعم. حاول لاحقاً.",
+   "kind": "text",
+   "hash": "ce373236b531",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.pledge_office_gone": {
+   "en": "Your support is recorded, but the office you chose is no longer available, so it stays with the country as a whole.",
+   "ar": "سُجّل دعمك، لكنّ المكتب المختار لم يعد متاحاً، فبقي للدولة عامّة.",
+   "kind": "text",
+   "hash": "a5fd968d7004",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.pledge_sign_in": {
+   "en": "Sign in to record your support.",
+   "ar": "سجّل الدخول لتسجيل دعمك.",
+   "kind": "text",
+   "hash": "8ea9f9404c16",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.proof_required": {
+   "en": "First ask for a code to the email you paid with.",
+   "ar": "اطلب رمز التحقّق إلى بريد الدفع أوّلاً.",
+   "kind": "text",
+   "hash": "9d36e829a333",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.rate_limited": {
+   "en": "Too many attempts in a short time. Try again in a little while.",
+   "ar": "محاولات كثيرة في وقت قصير. أعد المحاولة بعد قليل.",
+   "kind": "text",
+   "hash": "73022c1b0da3",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.refunded": {
+   "en": "This support was fully refunded, so there is nothing to link to your account. Thank you.",
+   "ar": "رُدّ مبلغ هذا الدعم كاملاً، فلا شيء يُربط بحسابك. شكراً لك.",
+   "kind": "text",
+   "hash": "831c239d8cd4",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.same_email": {
+   "en": "This account has the same email you paid with, so link your support directly.",
+   "ar": "هذا الحساب ببريد الدفع نفسه، فاربط دعمك مباشرة.",
+   "kind": "text",
+   "hash": "e0db2dc6666d",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.send_failed": {
+   "en": "The code could not be sent. Try again in a little while.",
+   "ar": "تعذّر إرسال الرمز. حاول بعد قليل.",
+   "kind": "text",
+   "hash": "df93b87a7e8a",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.sign_in_required": {
+   "en": "This email has an account on the platform. Sign in to it first, then link your support.",
+   "ar": "لهذا البريد حسابٌ على المنصّة. ادخل إليه أوّلاً ثم اربط دعمك.",
+   "kind": "text",
+   "hash": "3a406097fc5d",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.sponsorship_amount_range": {
+   "en": "The sponsorship amount is outside the allowed limits.",
+   "ar": "مبلغ الكفالة خارج الحدود المسموح بها",
+   "kind": "text",
+   "hash": "4c4ca83b389e",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.sponsorship_currency": {
+   "en": "Online payment does not take this sponsorship's currency ({0}) yet. You can complete it by bank transfer.",
+   "ar": "الدفع الإلكتروني لا يقبل عملة هذه الكفالة ({0}) بعد. يمكنك إكمالها بتحويلٍ بنكي.",
+   "kind": "template",
+   "params": 1,
+   "hash": "8b153b95fa55",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.sponsorship_ended": {
+   "en": "This sponsorship has ended.",
+   "ar": "هذه الكفالة منتهية",
+   "kind": "text",
+   "hash": "4b70a93602e4",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.sponsorship_failed": {
+   "en": "The sponsorship could not be recorded. Try again later.",
+   "ar": "تعذّر تسجيل الكفالة، حاول لاحقاً",
+   "kind": "text",
+   "hash": "fff43a6a252c",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.sponsorship_not_due": {
+   "en": "This sponsorship is not waiting for a payment.",
+   "ar": "هذه الكفالة لا تنتظر دفعاً",
+   "kind": "text",
+   "hash": "caa81abed880",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.sponsorship_not_found": {
+   "en": "No sponsorship was found with this reference.",
+   "ar": "لا توجد كفالة بهذا المعرّف",
+   "kind": "text",
+   "hash": "de795ae8e5b6",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.start_failed": {
+   "en": "The payment could not be started. Try again later.",
+   "ar": "تعذّر بدء الدفع، حاول لاحقاً.",
+   "kind": "text",
+   "hash": "97cdf34daa98",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.target_not_found": {
+   "en": "The recipient you chose is not available right now.",
+   "ar": "الهدف المختار غير متاح الآن.",
+   "kind": "text",
+   "hash": "58fec5406773",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.used": {
+   "en": "This support was already linked to an account.",
+   "ar": "رُبط هذا الدعم بحسابٍ من قبل.",
+   "kind": "text",
+   "hash": "4b6fa8b83864",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.verify_unavailable": {
+   "en": "The code could not be checked right now. Try again in a little while; this was not counted as an attempt.",
+   "ar": "تعذّر التحقّق من الرمز الآن. حاول بعد قليل؛ لم تُحسب عليك محاولة.",
+   "kind": "text",
+   "hash": "192f766d72bc",
+   "file": "src/lib/start-refusals.ts"
+  },
+  "lib/start-refusals.whole_amount": {
+   "en": "A monthly sponsorship is a whole amount with no decimals.",
+   "ar": "الكفالة الشهرية بمبلغٍ صحيح بلا كسور",
+   "kind": "text",
+   "hash": "ae77eb90391e",
+   "file": "src/lib/start-refusals.ts"
   },
   "lib/try-ask.child": {
    "en": "From the public card of file {1}: {0} in {2}, {3}. The monthly sponsorship covers {4}. That is all that is published; the rest of the file is protected.",

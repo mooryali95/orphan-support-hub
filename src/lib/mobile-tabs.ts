@@ -62,9 +62,12 @@ export function tabsForRoles(roles: readonly AppRole[], signedIn: boolean): Mobi
   }
 }
 
-/** الشريط يختفي في التجربة (لها تنقّلها) وفي شاشتي الدخول. */
+/**
+ * الشريط يختفي في التجربة (لها تنقّلها) وفي شاشتي الدخول، وفي قاعة الأثر: تملأ الشاشة فوقه،
+ * فلا يصل إليه مفتاح Tab وهو مغطّى.
+ */
 export function showsTabBar(pathname: string): boolean {
-  return !/^\/(try|auth|sso)(\/|$)/.test(pathname);
+  return !/^\/(try|auth|sso|hall)(\/|$)/.test(pathname);
 }
 
 /** التبويب النشط: أطول مسارٍ يطابق بداية العنوان. */

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { guestAmountCap } from "@/lib/guest-cap";
+import { refuse, type Refusal } from "@/lib/start-refusals";
 
 /**
  * بدء الدفع.
@@ -27,9 +28,7 @@ async function readHold(supabase: unknown) {
   // تعذّرت القراءة: يُفترض التعليق. الفشل إلى الجانب الآمن.
   return {
     onHold: data?.payments_on_hold ?? true,
-    reason:
-      data?.payments_hold_reason ??
-      "التحصيل الإلكتروني موقوف مؤقتاً بانتظار اكتمال التحقّق من مزوّد الدفع.",
+    reason: data?.payments_hold_reason ?? refuse("collection_held").error,
   };
 }
 
@@ -125,10 +124,6 @@ const checkoutInput = /* @__PURE__ */ z.object({
     .optional(),
 });
 
-/** ما يقوله الخادم حين لا تُتاح الطريقة المختارة: يُعرض للكافل كما هو. */
-export const METHOD_NOT_OFFERED =
-  "طريقة الدفع التي اخترتها غير متاحة الآن لبلدك بهذا المبلغ والعملة. اختر طريقةً أخرى أو أعد المحاولة لاحقاً.";
-
 export const startCheckout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => checkoutInput.parse(input))
@@ -143,16 +138,14 @@ export const startCheckout = createServerFn({ method: "POST" })
       .eq("sponsor_id", userId)
       .maybeSingle();
 
-    if (error) return { ok: false as const, error: error.message };
-    if (!sponsorship) return { ok: false as const, error: "لا توجد كفالة بهذا المعرّف" };
+    if (error) return { ok: false as const, ...refuse("start_failed"), error: error.message };
+    if (!sponsorship) return { ok: false as const, ...refuse("sponsorship_not_found") };
     // الدفع يبدأ الكفالة؛ المنتهية والجارية لا تنتظر جلسة دفع.
     if (sponsorship.status !== "pending_payment") {
+      const ended = sponsorship.status === "cancelled" || sponsorship.status === "completed";
       return {
         ok: false as const,
-        error:
-          sponsorship.status === "cancelled" || sponsorship.status === "completed"
-            ? "هذه الكفالة منتهية"
-            : "هذه الكفالة لا تنتظر دفعاً",
+        ...refuse(ended ? "sponsorship_ended" : "sponsorship_not_due"),
       };
     }
 
@@ -161,7 +154,7 @@ export const startCheckout = createServerFn({ method: "POST" })
     const { hitRateLimit } = await import("@/lib/rate-limit");
     const verdict = await hitRateLimit("checkout", `u:${userId}`);
     if (!verdict.allowed) {
-      return { ok: false as const, error: "محاولات كثيرة في وقت قصير. أعد المحاولة بعد قليل." };
+      return { ok: false as const, ...refuse("rate_limited") };
     }
 
     const { paymentProvider, providerById, CurrencyNotSupportedError, loadStoppedProviders } =
@@ -173,7 +166,7 @@ export const startCheckout = createServerFn({ method: "POST" })
     // ما يُحصَّل: المتّفق عليه بعملة الدفع إن اختار الكافل غير عملة الحاجة
     // (`charge_*`)، وإلا مبلغ الكفالة بعملتها كما كان.
     const read = await readChargeTerms(supabase, sponsorship.id);
-    if (!read.ok) return { ok: false as const, error: "تعذّر بدء الدفع، حاول لاحقاً" };
+    if (!read.ok) return { ok: false as const, ...refuse("start_failed") };
     const terms = read.terms;
     const charge = terms ?? {
       amount: Number(sponsorship.amount),
@@ -181,7 +174,7 @@ export const startCheckout = createServerFn({ method: "POST" })
     };
     // الحدود يفرضها الخادم: مبلغٌ خارجها لا يبلغ المزوّد مهما كان مصدره.
     if (!Number.isFinite(charge.amount) || charge.amount < 5 || charge.amount > 100000) {
-      return { ok: false as const, error: "مبلغ الكفالة خارج الحدود المسموح بها" };
+      return { ok: false as const, ...refuse("sponsorship_amount_range") };
     }
 
     // كفالةٌ شهرية لطفل لا تقلّ عن المبلغ الذي نشرته الإدارة لدولته بعملة التحصيل، ولا
@@ -195,11 +188,11 @@ export const startCheckout = createServerFn({ method: "POST" })
         _currency: charge.currency,
         _amount: charge.amount,
       });
-      if (verdict.error) return { ok: false as const, error: "تعذّر بدء الدفع، حاول لاحقاً" };
-      if (verdict.data === "below") return { ok: false as const, error: AMOUNT_BELOW_PUBLISHED };
-      if (verdict.data === "above") return { ok: false as const, error: AMOUNT_FIXED_PUBLISHED };
+      if (verdict.error) return { ok: false as const, ...refuse("start_failed") };
+      if (verdict.data === "below") return { ok: false as const, ...refuse("amount_below") };
+      if (verdict.data === "above") return { ok: false as const, ...refuse("amount_fixed") };
       if (verdict.data === "currency") {
-        return { ok: false as const, error: AMOUNT_CURRENCY_UNPUBLISHED };
+        return { ok: false as const, ...refuse("amount_currency") };
       }
     }
 
@@ -229,7 +222,7 @@ export const startCheckout = createServerFn({ method: "POST" })
     let payerSource: string | null = null;
     const unavailable = {
       ok: false as const,
-      error: METHOD_NOT_OFFERED,
+      ...refuse("method_not_offered"),
       unavailable: true as const,
     };
 
@@ -260,7 +253,7 @@ export const startCheckout = createServerFn({ method: "POST" })
     if (terms && provider.id === "manual") {
       return {
         ok: false as const,
-        error: `هذه الكفالة سُجّلت للدفع بالبطاقة بعملة ${terms.currency}، والدفع الإلكتروني غير متاح الآن. ألغِها وابدأ كفالةً بعملة الملفّ (${sponsorship.currency}).`,
+        ...refuse("manual_other_currency", terms.currency, sponsorship.currency),
       };
     }
 
@@ -270,7 +263,12 @@ export const startCheckout = createServerFn({ method: "POST" })
     if (provider.id !== "manual") {
       const hold = await readHold(supabase);
       if (hold.onHold) {
-        return { ok: false as const, error: hold.reason, onHold: true as const };
+        return {
+          ok: false as const,
+          ...refuse("collection_held"),
+          error: hold.reason,
+          onHold: true as const,
+        };
       }
     }
 
@@ -279,7 +277,7 @@ export const startCheckout = createServerFn({ method: "POST" })
     const display = await (
       await import("@/lib/fx-snapshot.server")
     ).displaySnapshotFor(payerCode, charge.amount, charge.currency, data.shownQuote);
-    if (!display.ok) return { ok: false as const, error: display.error, fxChanged: true as const };
+    if (!display.ok) return { ok: false as const, ...display.refusal, fxChanged: true as const };
 
     const { withPayments } = await import("@/integrations/supabase/types.extra");
     const admin = withPayments(supabaseAdmin);
@@ -300,7 +298,7 @@ export const startCheckout = createServerFn({ method: "POST" })
       .maybeSingle();
     if (existingError) {
       console.error("[payments] تعذّر قراءة الجلسة القائمة", existingError.message);
-      return { ok: false as const, error: "تعذّر بدء الدفع، حاول لاحقاً" };
+      return { ok: false as const, ...refuse("start_failed") };
     }
     if (existing?.checkout_url) {
       return {
@@ -332,14 +330,11 @@ export const startCheckout = createServerFn({ method: "POST" })
     } catch (cause) {
       if (cause instanceof CurrencyNotSupportedError) {
         // APP-04: لا تُحصَّل كفالةٌ باليورو على منتجٍ بالدولار.
-        return {
-          ok: false as const,
-          error: `الدفع الإلكتروني لا يقبل عملة هذه الكفالة (${charge.currency}) بعد. يمكنك إكمالها بتحويلٍ بنكي.`,
-        };
+        return { ok: false as const, ...refuse("sponsorship_currency", charge.currency) };
       }
       const message = cause instanceof Error ? cause.message : String(cause);
       console.error("[payments] تعذّر إنشاء جلسة الدفع", message);
-      return { ok: false as const, error: "تعذّر بدء الدفع، حاول لاحقاً" };
+      return { ok: false as const, ...refuse("start_failed") };
     }
 
     // قيد الدفعة المعلّقة يُكتب بـservice_role: سجلّ المدفوعات ممنوع على
@@ -368,7 +363,7 @@ export const startCheckout = createServerFn({ method: "POST" })
     // 23505 يعني أن جلسة هذا الشهر أُنشئت سابقاً — نُكمل إلى نفس الرابط.
     if (paymentError && paymentError.code !== "23505") {
       console.error("[payments] تعذّر تسجيل الدفعة المعلّقة", paymentError);
-      return { ok: false as const, error: "تعذّر بدء الدفع، حاول لاحقاً" };
+      return { ok: false as const, ...refuse("start_failed") };
     }
 
     return {
@@ -391,42 +386,19 @@ async function guestAdmin(): Promise<GuestRpc> {
   return supabaseAdmin as unknown as GuestRpc;
 }
 
-const GUEST_CHILD_START_FAILED = "تعذّر بدء الدفع، حاول لاحقاً.";
-
-/**
- * كفالة طفلٍ شهرية بلا حساب، الدفع أولاً (docs/design/guest-monthly-child.ar.md).
- *
- * البدء يفحص ولا يحجز: الطفل يُحجز عند أوّل دفعةٍ مؤكَّدة في الـwebhook
- * (`record_guest_payment`). الطريقة تُقبل فقط إن كانت منشورةً لدولة الدافع وتدعم
- * التكرار؛ لا تحويل يدوي للضيف ولا تراجع إلى مسارٍ آخر، والمبلغ لا يُحوَّل.
- * لا يعود إلى المتصفّح معرّف الطفل ولا اسمه: البلد يكفي حتى المطالبة.
- */
-
-export const NO_RECURRING_ROUTE =
-  "الكفالة الشهرية بلا حساب غير متاحة لبلدك الآن. يمكنك دعم بلد الطفل مرّةً واحدة، أو التسجيل لتكفله شهرياً.";
-
-/** ما يُقال حين يخالف مبلغ الكفالة الشهرية ما نشرته الإدارة لدولة الطفل (`sponsorship_amount_check`). */
-export const AMOUNT_BELOW_PUBLISHED =
-  "مبلغ الكفالة الشهرية لهذا الطفل لا يقلّ عن المبلغ المعتمد لدولته. اختر المبلغ المعتمد أو أكثر.";
-export const AMOUNT_FIXED_PUBLISHED =
-  "مبلغ الكفالة الشهرية لهذا الطفل ثابتٌ اعتمدته الإدارة لدولته، فلا يُدفع أكثر منه ولا أقلّ.";
-export const AMOUNT_CURRENCY_UNPUBLISHED =
-  "لم يُعتمد مبلغ الكفالة بهذه العملة لدولة هذا الطفل. اختر عملة المبلغ المعتمد.";
-
-export function childStartError(code: string): string {
-  if (code.includes("sponsorship_amount_below")) return AMOUNT_BELOW_PUBLISHED;
-  if (code.includes("sponsorship_amount_currency")) return AMOUNT_CURRENCY_UNPUBLISHED;
-  if (code.includes("sponsorship_amount_fixed")) return AMOUNT_FIXED_PUBLISHED;
-  if (code.includes("child_taken")) return "سبقك كافلٌ إلى هذا الطفل. اختر طفلاً آخر.";
-  if (code.includes("file_under_verification"))
-    return "ملفّ هذا الطفل قيد التحقّق الآن، فلا يقبل كفالةً جديدة.";
-  if (code.includes("guest_amount_cap")) return "للمبالغ الأكبر ادخل بحسابك.";
-  if (code.includes("amount_out_of_range")) return "اكتب مبلغاً شهرياً صحيحاً من 5 فأكثر.";
-  if (code.includes("currency_not_payable"))
-    return "هذه العملة غير متاحة لهذا الطفل. اختر عملةً أخرى.";
-  if (code.includes("country_not_active")) return "الكفالة في هذه الدولة لم تُفتح بعد.";
-  if (code.includes("target_not_found")) return "هذا الطفل غير متاحٍ للكفالة الآن.";
-  return GUEST_CHILD_START_FAILED;
+/** رمز القاعدة ← سبب الرفض بجملته؛ ومنها مبلغ الكفالة المنشور (`sponsorship_amount_check`). */
+export function childStartRefusal(code: string): Refusal {
+  if (code.includes("sponsorship_amount_below")) return refuse("amount_below");
+  if (code.includes("sponsorship_amount_currency")) return refuse("amount_currency");
+  if (code.includes("sponsorship_amount_fixed")) return refuse("amount_fixed");
+  if (code.includes("child_taken")) return refuse("child_taken");
+  if (code.includes("file_under_verification")) return refuse("child_under_verification");
+  if (code.includes("guest_amount_cap")) return refuse("child_amount_cap");
+  if (code.includes("amount_out_of_range")) return refuse("child_amount_low");
+  if (code.includes("currency_not_payable")) return refuse("child_currency");
+  if (code.includes("country_not_active")) return refuse("child_country_not_open");
+  if (code.includes("target_not_found")) return refuse("child_not_found");
+  return refuse("start_failed");
 }
 
 const childStartInput = /* @__PURE__ */ z
@@ -467,8 +439,16 @@ const childStartInput = /* @__PURE__ */ z
 
 export type GuestChildStartResult =
   | { ok: true; checkoutUrl: string; guestId: string; token: string }
-  | { ok: false; error: string; unavailable?: true };
+  | ({ ok: false; unavailable?: true } & Refusal);
 
+/**
+ * كفالة طفلٍ شهرية بلا حساب، الدفع أولاً (docs/design/guest-monthly-child.ar.md).
+ *
+ * البدء يفحص ولا يحجز: الطفل يُحجز عند أوّل دفعةٍ مؤكَّدة في الـwebhook
+ * (`record_guest_payment`). الطريقة تُقبل فقط إن كانت منشورةً لدولة الدافع وتدعم
+ * التكرار؛ لا تحويل يدوي للضيف ولا تراجع إلى مسارٍ آخر، والمبلغ لا يُحوَّل.
+ * لا يعود إلى المتصفّح معرّف الطفل ولا اسمه: البلد يكفي حتى المطالبة.
+ */
 export const startGuestChildCheckout = createServerFn({ method: "POST" })
   .validator((input: unknown) => childStartInput.parse(input))
   .handler(async ({ data }): Promise<GuestChildStartResult> => {
@@ -477,7 +457,7 @@ export const startGuestChildCheckout = createServerFn({ method: "POST" })
     const { guestIdentities, hitAll, identityOf } = await import("@/lib/rate-limit");
     const verdict = await hitAll("guest_checkout", await guestIdentities(request, data.device));
     if (!verdict.allowed) {
-      return { ok: false, error: "محاولات كثيرة في وقت قصير. أعد المحاولة بعد قليل." };
+      return { ok: false, ...refuse("rate_limited") };
     }
 
     const { providerById, loadStoppedProviders } = await import("@/lib/payments");
@@ -504,17 +484,13 @@ export const startGuestChildCheckout = createServerFn({ method: "POST" })
       !provider.supportsRecurring() ||
       !provider.supportsCurrency?.(data.currency, true)
     ) {
-      return { ok: false, error: NO_RECURRING_ROUTE, unavailable: true };
+      return { ok: false, ...refuse("no_recurring_route"), unavailable: true };
     }
 
     const hold = await db.rpc("payment_hold_state");
     const held = (hold.data as { payments_on_hold?: boolean } | null)?.payments_on_hold ?? true;
     if (hold.error || held) {
-      return {
-        ok: false,
-        unavailable: true,
-        error: "التحصيل الإلكتروني موقوف مؤقتاً. يمكنك التسجيل لتكفل الطفل بحسابك.",
-      };
+      return { ok: false, unavailable: true, ...refuse("child_on_hold") };
     }
 
     const { displaySnapshotFor } = await import("@/lib/fx-snapshot.server");
@@ -524,7 +500,7 @@ export const startGuestChildCheckout = createServerFn({ method: "POST" })
       data.currency,
       data.shownQuote,
     );
-    if (!display.ok) return { ok: false, error: display.error };
+    if (!display.ok) return { ok: false, ...display.refusal };
 
     const { generateClaimToken, hashClaimToken } = await import("@/lib/claim-token");
     const token = generateClaimToken();
@@ -538,7 +514,7 @@ export const startGuestChildCheckout = createServerFn({ method: "POST" })
       _payer_country_source: routed.source,
     });
     if (created.error || typeof created.data !== "string") {
-      return { ok: false, error: childStartError(created.error?.message ?? "") };
+      return { ok: false, ...childStartRefusal(created.error?.message ?? "") };
     }
     const guestId = created.data;
     if (display.columns.display_currency) {
@@ -572,7 +548,7 @@ export const startGuestChildCheckout = createServerFn({ method: "POST" })
     } catch (cause) {
       const { logServerError } = await import("@/lib/server-log");
       logServerError("guest_child_checkout.create", cause, {});
-      return { ok: false, error: GUEST_CHILD_START_FAILED };
+      return { ok: false, ...refuse("start_failed") };
     }
 
     const attached = await db.rpc("attach_guest_checkout", {
@@ -586,7 +562,7 @@ export const startGuestChildCheckout = createServerFn({ method: "POST" })
       const { logServerError } = await import("@/lib/server-log");
       logServerError("guest_child_checkout.attach", attached.error.message, {});
       // بلا مزوّدٍ ومسارٍ مخزّنين على الدعم لا نسلّم رابط الدفع: إغلاقٌ آمن.
-      return { ok: false, error: GUEST_CHILD_START_FAILED };
+      return { ok: false, ...refuse("start_failed") };
     }
     return { ok: true, checkoutUrl: session.checkoutUrl, guestId, token };
   });

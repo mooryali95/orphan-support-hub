@@ -1,4 +1,5 @@
 import type { DisplaySnapshot, FxQuote, ShownQuote } from "@/lib/fx-display";
+import { refuse, type Refusal } from "@/lib/start-refusals";
 
 export type DisplayColumns = {
   display_currency?: string;
@@ -9,13 +10,13 @@ export type DisplayColumns = {
 
 export type DisplaySnapshotResult =
   | { ok: true; columns: DisplayColumns }
-  | { ok: false; error: string; fresh: DisplaySnapshot | null };
+  | { ok: false; refusal: Refusal; fresh: DisplaySnapshot | null };
 
-/** رسالة الرفض حين تغيّر السعر بعد العرض: يُعرض الرقم الجديد قبل أيّ خصم. */
-export function fxChangedMessage(fresh: DisplaySnapshot | null): string {
+/** الرفض حين تغيّر السعر بعد العرض: يُعرض الرقم الجديد قبل أيّ خصم. */
+export function fxChanged(fresh: DisplaySnapshot | null): Refusal {
   return fresh
-    ? `تغيّر سعر الصرف منذ عرضنا لك المقابل. صار المقابل ≈ ${fresh.amount} ${fresh.currency} (سعر ${fresh.asOf}). راجع المبلغ ثم اضغط الدفع من جديد؛ لم يُخصم شيء.`
-    : "لم يعد سعر الصرف الذي عرضناه لك صالحاً، فلا نعرض مقابلاً بعملة بلدك الآن. راجع المبلغ بعملة الخصم ثم اضغط الدفع من جديد؛ لم يُخصم شيء.";
+    ? refuse("fx_changed", String(fresh.amount), fresh.currency, fresh.asOf)
+    : refuse("fx_expired");
 }
 
 /**
@@ -61,7 +62,7 @@ export async function displaySnapshotFor(
     shownRow,
     current,
   });
-  if (!v.ok) return { ok: false, error: fxChangedMessage(v.fresh), fresh: v.fresh };
+  if (!v.ok) return { ok: false, refusal: fxChanged(v.fresh), fresh: v.fresh };
   if (!v.snapshot) return { ok: true, columns: {} };
   return {
     ok: true,

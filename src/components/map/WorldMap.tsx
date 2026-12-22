@@ -258,6 +258,8 @@ const LAYER_FILL: Record<MapLayer, string> = {
   network: "fill-primary",
   needs: "fill-office-gap",
 };
+/** the narrowest map (px) that holds the list (22rem) beside the place's card (24rem) */
+const LIST_BESIDE_CARD = 772;
 /** طبقتا الشبكة لا تقرآن أعداد المنصّة: الدول تحتها أرضٌ محايدة. */
 const NO_STATS: MapStats = {};
 
@@ -591,6 +593,8 @@ export function WorldMap({
     const base = kit.networkPaint(netLayer, { showUnconfirmed });
     return netLayer === "network" ? withRegister(base, register?.offices ?? []) : base;
   }, [netLayer, kit, showUnconfirmed, networkPaintOverride, register]);
+  /** the top row says the figures failed: a layer of the platform's own numbers, unread */
+  const noFigures = source === "unavailable" && !net;
   const netCounts = useMemo(() => (net && kit ? kit.kindCounts(net) : null), [net, kit]);
   const activeSet = useMemo(() => {
     const set = net && kit ? kit.interactiveCodes(net) : new Set(Object.keys(stats));
@@ -662,6 +666,13 @@ export function WorldMap({
       setListOpen(true);
     }
   }, [listFirstOnPhone, bare, selection.country]);
+  // a place chosen any way (the map, the search, the arrows) closes the list where it would cover
+  // that place's card; the button still opens it over the card when the visitor asks. In a wider map
+  // the two stand side by side and the list stays.
+  useEffect(() => {
+    if (selection.country && (wrapRef.current?.clientWidth ?? 0) < LIST_BESIDE_CARD)
+      setListOpen(false);
+  }, [selection.country, selection.region]);
   // «اكتشف»: جولةٌ تطير بين الدول وحدها حتى يلمس الزائر شيئاً.
   const [touring, setTouring] = useState(false);
   const touringNow = useRef(touring);
@@ -1408,7 +1419,8 @@ export function WorldMap({
     const ro = new ResizeObserver(() =>
       el.parentElement?.style.setProperty("--map-top", `${el.offsetHeight}px`),
     );
-    ro.observe(el);
+    // the padding too: the bar steps under the floating switch without its own row changing
+    ro.observe(el, { box: "border-box" });
     return () => ro.disconnect();
   }, [bare]);
 
@@ -1681,8 +1693,10 @@ export function WorldMap({
             ref={topBar}
             className={cn(
               "map-top pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 p-3 md:gap-3 md:p-6",
-              // the floating switch owns the top centre on phones: the map's own row starts under it
-              topControl && "max-sm:pt-16",
+              // the floating switch owns the top centre on phones and tablets, and up to `xl` beside
+              // the notice that the figures failed: the map's own row starts under it, so a long
+              // place name never meets it («!» wins over `md:p-6`)
+              topControl && (noFigures ? "max-xl:pt-18!" : "max-lg:pt-18!"),
             )}
           >
             <nav aria-label={c$.breadcrumb} className="pointer-events-auto">
@@ -1793,7 +1807,7 @@ export function WorldMap({
                   {c$.demo}
                 </span>
               )}
-              {source === "unavailable" && !net && (
+              {noFigures && (
                 <span
                   role="status"
                   className="rounded-full bg-card/85 px-3 py-1 text-xs font-semibold text-muted-foreground shadow-sm backdrop-blur"
@@ -2208,7 +2222,7 @@ export function WorldMap({
               aria-label={c$.listLabel}
               className={cn(
                 "map-rise absolute inset-y-3 end-3 z-30 w-[min(22rem,calc(100%-1.5rem))] overflow-y-auto rounded-3xl bg-card/95 p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_12px_32px_-8px_rgb(0_0_0/0.18)] backdrop-blur",
-                topControl && "max-sm:top-16",
+                topControl && "max-lg:top-18",
               )}
             >
               <div className="flex items-center justify-between">

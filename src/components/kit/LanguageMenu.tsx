@@ -12,9 +12,11 @@ import { cn } from "@/lib/utils";
 /** قائمة اللغات حين تزيد على اثنتين — في قطعتها، فلا تحمل كلّ صفحةٍ مكتبة القوائم. */
 export default function LanguageMenu({
   className,
+  nameClassName,
   base,
 }: {
   className?: string | undefined;
+  nameClassName?: string | undefined;
   base: string;
 }) {
   const locale = useLocale();
@@ -24,7 +26,9 @@ export default function LanguageMenu({
     <DropdownMenu>
       <DropdownMenuTrigger className={cn(base, className)} aria-label="Language / اللغة">
         <Languages className="size-4" aria-hidden="true" />
-        <span lang={current.code}>{current.name}</span>
+        <span lang={current.code} className={nameClassName}>
+          {current.name}
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {all.map((l) => (
