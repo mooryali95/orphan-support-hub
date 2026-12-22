@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8488,
+ "count": 8567,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -13699,6 +13699,240 @@
    "hash": "bef9adb4db84",
    "file": "src/components/admin/decisions/copy.ts"
   },
+  "components/admin/decisions/BankRefundDecision.came": {
+   "en": "It arrived on {0} with reference {1}.",
+   "ar": "وصل في {0}، ومرجعه {1}.",
+   "kind": "template",
+   "params": 2,
+   "hash": "755baecfd909",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.check": {
+   "en": "Open the bank statement, check the amount, the reference and the payee, then confirm.",
+   "ar": "افتح كشف الحساب، وتأكّد من المبلغ والمرجع والمستفيد، ثم أكّد.",
+   "kind": "text",
+   "hash": "0bfdef1ed849",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.confirm": {
+   "en": "I confirm it left",
+   "ar": "أؤكّد أنه خرج",
+   "kind": "text",
+   "hash": "882ed1de35c3",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.confirmed": {
+   "en": "The refund is recorded and the item closed",
+   "ar": "سُجّل الرد وأُغلق البند",
+   "kind": "text",
+   "hash": "bbb1aec7e52d",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.date": {
+   "en": "Date the amount left the bank",
+   "ar": "تاريخ خروج المبلغ من البنك",
+   "kind": "text",
+   "hash": "d44c725c7816",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.errors.already_recorded": {
+   "en": "Another admin recorded it before you. Refresh the page to confirm it.",
+   "ar": "سجّله مدير قبلك. حدّث الصفحة لتؤكّده.",
+   "kind": "text",
+   "hash": "3de1ba8f5822",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.errors.bad_date": {
+   "en": "The date is between the day the payment arrived and today.",
+   "ar": "التاريخ بين يوم وصول الدفعة واليوم.",
+   "kind": "text",
+   "hash": "e0e9233e2681",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.errors.bad_decision": {
+   "en": "Choose: it left, or not on the statement.",
+   "ar": "اختر: خرج، أو ليس في الكشف.",
+   "kind": "text",
+   "hash": "123eb455c7e5",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.errors.bad_reference": {
+   "en": "Write the transfer reference in 3 to 100 characters.",
+   "ar": "اكتب مرجع التحويل من 3 أحرف إلى 100.",
+   "kind": "text",
+   "hash": "79b48d64db6b",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.errors.mfa_required": {
+   "en": "This needs two-factor sign in. Turn it on and come back.",
+   "ar": "يحتاج هذا التحقّق بخطوتين. فعّله ثم عد.",
+   "kind": "text",
+   "hash": "34e900fadac6",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.errors.not_authorised": {
+   "en": "Only an admin can do this, after two-factor sign in.",
+   "ar": "هذا للإدارة وحدها، بعد التحقّق بخطوتين.",
+   "kind": "text",
+   "hash": "0eff2cbcae63",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.errors.not_found": {
+   "en": "This item is closed.",
+   "ar": "أُغلق هذا البند.",
+   "kind": "text",
+   "hash": "567849a944f4",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.errors.not_recorded": {
+   "en": "The amount is not recorded as sent yet.",
+   "ar": "لم يُسجّل خروج المبلغ بعد.",
+   "kind": "text",
+   "hash": "f02f15fbb7d8",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.errors.note_required": {
+   "en": "Write a note of 5 to 500 characters.",
+   "ar": "اكتب ملاحظة من 5 أحرف إلى 500.",
+   "kind": "text",
+   "hash": "cdf897f4a62a",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.errors.person_is_org": {
+   "en": "You own the field organisation of this child. Another admin does this.",
+   "ar": "أنت صاحب حساب الجهة الميدانية لهذا الطفل. يعمل هذا مدير آخر.",
+   "kind": "text",
+   "hash": "c1a53d9e6a26",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.errors.reference_used": {
+   "en": "This reference belongs to another transfer. Write the one that left.",
+   "ar": "هذا مرجع تحويل آخر. اكتب مرجع التحويل الذي خرج.",
+   "kind": "text",
+   "hash": "74f99f332295",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.errors.same_person": {
+   "en": "You recorded it, so another admin confirms it.",
+   "ar": "أنت من سجّله، فيؤكّده مدير آخر.",
+   "kind": "text",
+   "hash": "dd21e6d53bec",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.explain": {
+   "en": "Send the amount from the bank first, then record its reference here. Another admin confirms it from the bank statement. The refund is then recorded, the sponsor is told and the item closes.",
+   "ar": "حوّل المبلغ من البنك أولًا، ثم سجّل مرجعه هنا. يؤكّده مدير آخر من كشف الحساب، فيُسجّل الرد ويصل الكافل خبره ويُغلق البند.",
+   "kind": "text",
+   "hash": "113479495bd7",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.failed": {
+   "en": "This could not be done. Try again.",
+   "ar": "تعذّر التنفيذ. حاول من جديد.",
+   "kind": "text",
+   "hash": "1783d5d80520",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.loadFailed": {
+   "en": "The item could not load.",
+   "ar": "تعذّر تحميل البند.",
+   "kind": "text",
+   "hash": "dd11cf5fa1ed",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.note": {
+   "en": "Note",
+   "ar": "ملاحظة",
+   "kind": "text",
+   "hash": "d9f75af1e0b0",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.noteHint": {
+   "en": "5 to 500 characters, seen by admins only.",
+   "ar": "من 5 أحرف إلى 500، ويراها المديرون وحدهم.",
+   "kind": "text",
+   "hash": "68c6791c3dd0",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.owed": {
+   "en": "{0} goes back to the sponsor by bank transfer.",
+   "ar": "يُرد {0} إلى الكافل بتحويل بنكي.",
+   "kind": "template",
+   "params": 1,
+   "hash": "725d5f6ea932",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.record": {
+   "en": "Record the refund",
+   "ar": "سجّل الرد",
+   "kind": "text",
+   "hash": "513d2c3e4c50",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.recorded": {
+   "en": "The amount is recorded as leaving the bank on {0} with reference {1}.",
+   "ar": "سُجّل أن المبلغ خرج من البنك في {0}، ومرجعه {1}.",
+   "kind": "template",
+   "params": 2,
+   "hash": "1d1ed112bd98",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.reference": {
+   "en": "Transfer reference",
+   "ar": "مرجع التحويل",
+   "kind": "text",
+   "hash": "69e622bcbaac",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.reject": {
+   "en": "Not on the statement",
+   "ar": "ليس في الكشف",
+   "kind": "text",
+   "hash": "8d80b741232a",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.rejected": {
+   "en": "The record was cancelled and the item stays open",
+   "ar": "أُلغي التسجيل، والبند ما زال مفتوحًا",
+   "kind": "text",
+   "hash": "02f765a33009",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.saved": {
+   "en": "Recorded, waiting for another admin",
+   "ar": "سُجّل، وينتظر مديرًا آخر",
+   "kind": "text",
+   "hash": "f678d64ce803",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.waiting": {
+   "en": "You recorded it. Another admin confirms it from the bank statement.",
+   "ar": "سجّلته أنت. يؤكّده مدير آخر من كشف الحساب.",
+   "kind": "text",
+   "hash": "4e127d95bb3b",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.errors.bad_decision": {
+   "en": "Choose: wait, or refund and end.",
+   "ar": "اختر: ننتظر، أو نرد المبلغ وننهي الكفالة.",
+   "kind": "text",
+   "hash": "e0169bbd1f57",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.errors.held_less": {
+   "en": "This sponsorship has been held for less than a month. There is nothing to decide yet. The question returns if the hold completes a month.",
+   "ar": "حجز هذه الكفالة أقل من شهر. لا قرار الآن، ويعود السؤال إن أكمل شهرًا.",
+   "kind": "text",
+   "hash": "d5e57e4bb350",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.errors.hold_lifted": {
+   "en": "The hold on this sponsorship was lifted, so there is nothing to decide. It goes on as it is and the item closes by itself.",
+   "ar": "رُفع الحجز عن هذه الكفالة، فلا قرار مطلوب. تكمل كما هي ويُغلق البند وحده.",
+   "kind": "text",
+   "hash": "b72908bc40b4",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
   "components/admin/decisions/ChargeHoldDecision.errors.in_open_batch": {
    "en": "Part of this amount is in an open transfer. Cancel or return it first.",
    "ar": "بعض هذا المبلغ في تحويل مفتوح. ألغِ التحويل أو أعده أولًا.",
@@ -13734,11 +13968,25 @@
    "hash": "c1d1099af437",
    "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
   },
-  "components/admin/decisions/ChargeHoldDecision.explain": {
-   "en": "Waiting leaves everything as it is, and the question returns after a month if the hold remains. Refunding ends the sponsorship, cancels its subscription at the provider and opens an item for each amount to refund on the provider's dashboard. The sponsor is told, with no reason.",
-   "ar": "الانتظار يترك كلّ شيء كما هو، ويعود السؤال بعد شهر إن بقي الحجز. والرد ينهي الكفالة ويلغي اشتراكها عند مزوّد الدفع، ويفتح بندًا لكلّ مبلغ يجب رده من لوحة المزوّد، ويُكتب ذلك للكافل بلا سبب.",
+  "components/admin/decisions/ChargeHoldDecision.errors.nothing_held": {
+   "en": "This sponsorship no longer has an amount waiting to be sent. There is nothing to decide and the item closes by itself.",
+   "ar": "لم يعد في هذه الكفالة مبلغ ينتظر الإرسال. لا قرار مطلوب، ويُغلق البند وحده.",
    "kind": "text",
-   "hash": "12b4c5361df6",
+   "hash": "c2b9c134cb63",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.errors.person_is_org": {
+   "en": "You own the field organisation of this child. Another admin decides this money.",
+   "ar": "أنت صاحب حساب الجهة الميدانية لهذا الطفل. يقرّر في هذا المال مدير آخر.",
+   "kind": "text",
+   "hash": "e3be2a956850",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.explain": {
+   "en": "Waiting leaves everything as it is, and the question returns after a month if the hold remains. Refunding ends the sponsorship, cancels its subscription at the provider if it has one, and opens an item for each amount to return: on the provider's dashboard, or by bank transfer for what came by bank transfer. The sponsor is told, with no reason.",
+   "ar": "الانتظار يترك كلّ شيء كما هو، ويعود السؤال بعد شهر إن بقي الحجز. والرد ينهي الكفالة، ويلغي اشتراكها عند مزوّد الدفع إن كان لها اشتراك، ويفتح بندًا لكلّ مبلغ يجب رده: من لوحة المزوّد، أو بتحويل بنكي لما وصل بتحويل. ويُكتب ذلك للكافل بلا سبب.",
+   "kind": "text",
+   "hash": "6c231b16b8d4",
    "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
   },
   "components/admin/decisions/ChargeHoldDecision.failed": {
@@ -18717,6 +18965,20 @@
    "hash": "84a22845128a",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.after.bounced": {
+   "en": "Returned by the bank before it arrived",
+   "ar": "أعاده البنك قبل أن يصلها",
+   "kind": "text",
+   "hash": "8e4fe3c62ed8",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.after.gap": {
+   "en": "Returned by the bank and not seen in WAMY's account",
+   "ar": "أعاده البنك ولم يُحسب في حساب الندوة",
+   "kind": "text",
+   "hash": "d670e2e443bb",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.after.left": {
    "en": "Not handed over yet",
    "ar": "لم يُسلَّم بعد",
@@ -18779,6 +19041,154 @@
    "ar": "كلّ الصفوف",
    "kind": "text",
    "hash": "6f838fd96bcf",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.button": {
+   "en": "It matches the advice, accept the amount",
+   "ar": "طابقتُ الإشعار، أقبل المبلغ",
+   "kind": "text",
+   "hash": "6b6d12473b44",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.by": {
+   "en": "Accepted by",
+   "ar": "قبِله",
+   "kind": "text",
+   "hash": "7b0316f096e9",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.check": {
+   "en": "Ask the organization for the bank advice and compare it with these figures. If they do not match, do not accept: ask the organization to correct what it recorded on its page.",
+   "ar": "اطلب من الجهة إشعار البنك وقارنه بهذه الأرقام. إن لم يطابقها فلا تقبل، واطلب من الجهة أن تصحّح ما سجّلته في صفحتها.",
+   "kind": "text",
+   "hash": "665e37f3279f",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.done": {
+   "en": "The amount that reached the organization is accepted.",
+   "ar": "قُبل المبلغ الذي وصل الجهة.",
+   "kind": "text",
+   "hash": "fce0632d5ffb",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.got": {
+   "en": "The organization recorded",
+   "ar": "سجّلت الجهة أنه وصل",
+   "kind": "text",
+   "hash": "06bbeeb9f27c",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.lead": {
+   "en": "WAMY bears this difference. No child's share is reduced.",
+   "ar": "تتحمّل الندوة هذا الفرق، ولا يُنقص من نصيب طفل.",
+   "kind": "text",
+   "hash": "df80ba44b769",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.leadRate": {
+   "en": "Each child's share is counted from the amount that arrived, and the slips are confirmed against it.",
+   "ar": "يُحسب نصيب كلّ طفلٍ من المبلغ الذي وصل، ثم تُؤكَّد الإيصالات عليه.",
+   "kind": "text",
+   "hash": "291aaf6fa417",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.missing": {
+   "en": "The difference",
+   "ar": "الفرق",
+   "kind": "text",
+   "hash": "03914de930c7",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.noPlatform": {
+   "en": "We hold no rate for this currency",
+   "ar": "لا سعر عندنا لهذه العملة",
+   "kind": "text",
+   "hash": "6647defedfc6",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.noRate": {
+   "en": "The amount arrived in a currency we hold no rate for. Each child's share is counted from it, so no handover is confirmed until it is accepted.",
+   "ar": "وصل المبلغ بعملةٍ لا سعر لها عندنا. ومنه يُحسب نصيب كلّ طفل، فلا يُؤكَّد تسليمٌ حتى يُقبل.",
+   "kind": "text",
+   "hash": "a6a7ce69e17d",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.platform": {
+   "en": "The platform rate",
+   "ar": "سعر المنصّة",
+   "kind": "text",
+   "hash": "8e1e8e260721",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.platformOn": {
+   "en": "on {0}",
+   "ar": "يوم {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "11dacf01e457",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.rate": {
+   "en": "The rate it arrived at",
+   "ar": "السعر الذي وصل به",
+   "kind": "text",
+   "hash": "b9e049c98919",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.reason": {
+   "en": "What did you see on the bank advice?",
+   "ar": "ماذا رأيت في إشعار البنك؟",
+   "kind": "text",
+   "hash": "170823da1508",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.sent": {
+   "en": "Sent to the organization",
+   "ar": "أُرسل إلى الجهة",
+   "kind": "text",
+   "hash": "f2f705489a43",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.short": {
+   "en": "Less reached the organization than was sent. The transfer does not close until this difference is accepted.",
+   "ar": "وصل الجهةَ أقلّ ممّا أُرسل إليها، ولا يُغلق التحويل حتى يُقبل هذا الفرق.",
+   "kind": "text",
+   "hash": "ce800d68ec65",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.unverified": {
+   "en": "The amount arrived in another currency, at a rate far from the platform rate. Each child's share is counted from it, so no handover is confirmed until it is accepted.",
+   "ar": "وصل المبلغ بعملةٍ أخرى بسعرٍ بعيدٍ عن سعر المنصّة. ومنه يُحسب نصيب كلّ طفل، فلا يُؤكَّد تسليمٌ حتى يُقبل.",
+   "kind": "text",
+   "hash": "7519b74828b0",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.whyOther": {
+   "en": "An admin who took no part in this transfer accepts it after seeing the bank advice: whoever sent the money does not accept its loss alone.",
+   "ar": "يقبله مشرفٌ في الإدارة لم يشارك في هذا التحويل، بعد أن يرى إشعار البنك: من أرسل المال لا يقبل وحده ما نقص منه.",
+   "kind": "text",
+   "hash": "7fb1ac21d26a",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.whyYou": {
+   "en": "You are asked because you took no part in this transfer: whoever sent the money does not accept its loss alone.",
+   "ar": "يُطلب هذا منك لأنك لم تشارك في هذا التحويل: من أرسل المال لا يقبل وحده ما نقص منه.",
+   "kind": "text",
+   "hash": "2e315081d2b1",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.would": {
+   "en": "At the platform rate this would be",
+   "ar": "وبسعر المنصّة كان يصل",
+   "kind": "text",
+   "hash": "37acfb8d6997",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.yes": {
+   "en": "Accept the amount",
+   "ar": "اقبل المبلغ",
+   "kind": "text",
+   "hash": "e3cd6e87f2c6",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.askLast": {
@@ -18988,6 +19398,14 @@
    "hash": "6900c6edad0f",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.cameShort": {
+   "en": "{0} of {1} came back, and {2} is missing.",
+   "ar": "عاد {0} من {1}، وينقصه {2}.",
+   "kind": "template",
+   "params": 3,
+   "hash": "6644c02006a8",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.cancelForm": {
    "en": "Go back",
    "ar": "تراجع",
@@ -19059,6 +19477,20 @@
    "hash": "f24e3cc41ad9",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.closedKept": {
+   "en": "When the organization records the handover, the transfer opens again to confirm the slip.",
+   "ar": "حين تسجّل الجهة تسليمه يُفتح التحويل ليُؤكَّد إيصاله.",
+   "kind": "text",
+   "hash": "78669e7f7764",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.closedRest": {
+   "en": "Nothing is left to do.",
+   "ar": "لا شيء بعده.",
+   "kind": "text",
+   "hash": "57c4f14276d0",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.commit.one": {
    "en": "Save {0} proof",
    "ar": "",
@@ -19085,6 +19517,13 @@
    "ar": "افتح الإيصال أولاً",
    "kind": "text",
    "hash": "e6a773418969",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.confirmLater": {
+   "en": "This slip is confirmed once the amount that reached the organization is accepted.",
+   "ar": "يُؤكَّد هذا الإيصال بعد أن يُقبل المبلغ الذي وصل الجهة.",
+   "kind": "text",
+   "hash": "67203b973bdd",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.confirmed": {
@@ -19537,6 +19976,20 @@
    "hash": "7b774498f5db",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.next.accept.text": {
+   "en": "",
+   "ar": "",
+   "kind": "text",
+   "hash": "5ba93c9db0cf",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.next.accept.title": {
+   "en": "Check the amount that reached the organization, then accept it",
+   "ar": "راجع المبلغ الذي وصل الجهة، ثم اقبله",
+   "kind": "text",
+   "hash": "a5b6fc89031c",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.next.authorise.button": {
    "en": "Authorise the list",
    "ar": "اعتمد القائمة",
@@ -19580,10 +20033,10 @@
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.closed.text": {
-   "en": "Everything the organization received is accounted for. Nothing is left to do.",
-   "ar": "كلّ ما وصل الجهة محسوب. لا شيء بعده.",
+   "en": "Everything the organization received is accounted for.",
+   "ar": "كلّ ما وصل الجهة محسوب.",
    "kind": "text",
-   "hash": "b2425ed3d803",
+   "hash": "1df7d7478613",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.closed.title": {
@@ -19621,6 +20074,34 @@
    "hash": "807c0ee4c4ef",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.next.decide_shortfall.text": {
+   "en": "A child's amount came back short, and someone recorded that the rest will not come back. Agreeing means WAMY bears it, so a person other than the one who proposed it decides.",
+   "ar": "عاد نصيب طفلٍ ناقصاً، وقال غيرك إن الباقي لن يعود. موافقتك تعني أن الندوة تتحمّله، ولذلك يقرّره شخصٌ غير من اقترحه.",
+   "kind": "text",
+   "hash": "9ff79988f48e",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.next.decide_shortfall.title": {
+   "en": "Money that will not come back needs your decision",
+   "ar": "نقصٌ لن يعود، يلزمه قرارك",
+   "kind": "text",
+   "hash": "7b6b0e9d3b4a",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.next.recheck.text": {
+   "en": "You authorised this list, then it was recorded that the money did not leave. Look at the bank statement before you choose, so the money does not leave twice.",
+   "ar": "اعتمدتَ هذه القائمة، ثم سُجّل أن المال لم يخرج. انظر في كشف البنك قبل أن تختار، فلا يخرج المال مرّتين.",
+   "kind": "text",
+   "hash": "c34068d17c9d",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.next.recheck.title": {
+   "en": "Did the money leave the bank?",
+   "ar": "هل خرج المال من البنك؟",
+   "kind": "text",
+   "hash": "cfa0ae606001",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.next.record.button": {
    "en": "Record the transfer",
    "ar": "سجّل التحويل",
@@ -19647,6 +20128,20 @@
    "ar": "حوّل من البنك، ثم سجّل ما في إشعاره",
    "kind": "text",
    "hash": "71ab1e56838b",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.next.record_for.text": {
+   "en": "The person who authorised this list can no longer record it. Look at the bank statement first: if the money left, enter what the advice says and do not send it a second time.",
+   "ar": "من اعتمد هذه القائمة لم يعد يستطيع تسجيلها. انظر أولاً في كشف البنك: إن خرج المال فسجّل ما في إشعاره، ولا تحوّله مرّةً ثانية.",
+   "kind": "text",
+   "hash": "c6631d8fc3d0",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.next.record_for.title": {
+   "en": "Record the transfer for the person who authorised it",
+   "ar": "سجّل التحويل عمّن اعتمده",
+   "kind": "text",
+   "hash": "9f823a51bc7b",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.refresh.button": {
@@ -19678,17 +20173,17 @@
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.remainder.text": {
-   "en": "Every row is settled and part of the amount is left. If the organization returned it to WAMY's account, record it here and the transfer closes.",
-   "ar": "استقرّ كلّ صفّ وبقي من المبلغ شيء. إن أعادته الجهة إلى حساب الندوة فسجّل عودته ليُغلق التحويل.",
+   "en": "Every child is recorded and this amount is left. When you see it back in WAMY's account on the bank statement, record it here and the transfer closes.",
+   "ar": "سُجّل كلّ طفل، وبقي هذا المبلغ. حين تراه في كشف البنك عائداً إلى حساب الندوة سجّله هنا، فيُغلق التحويل.",
    "kind": "text",
-   "hash": "373d0730eb9a",
+   "hash": "164f9d2acc18",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.remainder.title": {
-   "en": "Money is left with the organization",
-   "ar": "بقي مالٌ عند الجهة",
+   "en": "Part of the amount is not accounted for",
+   "ar": "بقي من المبلغ شيءٌ لم يُحسب",
    "kind": "text",
-   "hash": "1698829a52c9",
+   "hash": "bc10348c55f7",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.send_back.text": {
@@ -19719,6 +20214,20 @@
    "hash": "61e7cd9d913d",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.next.shortfall.text": {
+   "en": "The child's payment is not sent again until the whole amount is accounted for. If the rest came back to WAMY's account, record it. If it never will (a bank charge, for example), record it as a shortfall that WAMY bears.",
+   "ar": "لا تُرسل دفعة الطفل من جديد حتى يُحسب نصيبه كلّه. إن عاد الباقي إلى حساب الندوة فسجّله، وإن كان لن يعود (رسم بنكٍ مثلاً) فسجّله نقصاً تتحمّله الندوة.",
+   "kind": "text",
+   "hash": "e74ce90b1081",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.next.shortfall.title": {
+   "en": "A child's amount came back short",
+   "ar": "عاد نصيب طفلٍ ناقصاً",
+   "kind": "text",
+   "hash": "28adc843a124",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.next.submit.button": {
    "en": "Submit for approval",
    "ar": "أرسل للاعتماد",
@@ -19745,6 +20254,20 @@
    "ar": "راجع القائمة ثم أرسلها للاعتماد",
    "kind": "text",
    "hash": "39fc84326aec",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.next.wait_accept.text": {
+   "en": "",
+   "ar": "",
+   "kind": "text",
+   "hash": "5ba93c9db0cf",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.next.wait_accept.title": {
+   "en": "Waiting for someone to accept the amount that reached the organization",
+   "ar": "ينتظر من يقبل المبلغ الذي وصل الجهة",
+   "kind": "text",
+   "hash": "ce2918eaeb1c",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.wait_authorise.text": {
@@ -19818,17 +20341,17 @@
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.wait_remainder.text": {
-   "en": "One of the approvers records its return when it arrives, and the transfer closes.",
-   "ar": "يسجّل أحد المعتمِدين عودته حين يصل، فيُغلق التحويل.",
+   "en": "One of the approvers records its return when it reaches WAMY's account, or records that it will not come back.",
+   "ar": "يسجّل أحد المعتمِدين عودته حين يصل إلى حساب الندوة، أو يسجّله نقصاً لن يعود.",
    "kind": "text",
-   "hash": "df85dc2574ef",
+   "hash": "f010e96dacc8",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.wait_remainder.title": {
-   "en": "Money is left with the organization",
-   "ar": "بقي مالٌ عند الجهة",
+   "en": "Part of the amount is not accounted for",
+   "ar": "بقي من المبلغ شيءٌ لم يُحسب",
    "kind": "text",
-   "hash": "1698829a52c9",
+   "hash": "bc10348c55f7",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.wait_return.text": {
@@ -19843,6 +20366,20 @@
    "ar": "مالٌ عائد ينتظر التأكيد",
    "kind": "text",
    "hash": "40e273f9e1b3",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.next.wait_shortfall.text": {
+   "en": "A person other than the one who proposed it decides.",
+   "ar": "يقرّره شخصٌ غير من اقترحه.",
+   "kind": "text",
+   "hash": "bda12236e63b",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.next.wait_shortfall.title": {
+   "en": "Money that will not come back is waiting for a decision",
+   "ar": "نقصٌ لن يعود، ينتظر القرار",
+   "kind": "text",
+   "hash": "e077649b8cd3",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.next.wait_submit.text": {
@@ -19934,6 +20471,14 @@
    "ar": "شاشات التحويل تحتاج تحديث القاعدة أولاً (الخطوة 1 في دليل الإطلاق).",
    "kind": "text",
    "hash": "791e0a45f52c",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.notSentBy": {
+   "en": "{0} recorded on {1} that the money did not leave",
+   "ar": "سجّل {0} في {1} أن المال لم يخرج",
+   "kind": "template",
+   "params": 2,
+   "hash": "59a8bb194d2d",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.nothingReady": {
@@ -20284,6 +20829,57 @@
    "hash": "4723ac611469",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.recheckChanged": {
+   "en": "If it did not leave, return the list to the person who prepared it: some of its payments changed, so it cannot be authorised as it is.",
+   "ar": "إن لم يخرج فأعد القائمة إلى من جهّزها: تغيّر بعض دفعاتها، فلا تُعتمد كما هي.",
+   "kind": "text",
+   "hash": "534d45c392cb",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.recheckNo": {
+   "en": "It did not leave, authorise again",
+   "ar": "لم يخرج، أعتمدها من جديد",
+   "kind": "text",
+   "hash": "cf56695bf8fd",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.recheckYes": {
+   "en": "Yes, the money left",
+   "ar": "نعم، خرج المال",
+   "kind": "text",
+   "hash": "870e4e0a109a",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.recordForHint": {
+   "en": "A reason is asked because someone else authorised it ({0}). Write what you saw on the bank statement.",
+   "ar": "يُطلب السبب لأن من اعتمدها غيرك ({0}). اكتب ماذا رأيت في كشف البنك.",
+   "kind": "template",
+   "params": 1,
+   "hash": "2ee9b0147ae3",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.recordForNot": {
+   "en": "And if the money did not leave the bank:",
+   "ar": "وإن لم يخرج المال من البنك:",
+   "kind": "text",
+   "hash": "a70c23625218",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.recordForWhy": {
+   "en": "Why are you recording it?",
+   "ar": "لماذا تسجّله أنت؟",
+   "kind": "text",
+   "hash": "cf486629f0bd",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.recordRestLead": {
+   "en": "Record it once you see {0} back in WAMY's account on the bank statement. Another person confirms it.",
+   "ar": "سجّله بعد أن ترى {0} في كشف البنك عائداً إلى حساب الندوة. يؤكّده شخصٌ آخر.",
+   "kind": "template",
+   "params": 1,
+   "hash": "e26da803f274",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.recordReturn": {
    "en": "Record that the money came back",
    "ar": "سجّل أن المال عاد",
@@ -20292,10 +20888,10 @@
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.recordReturnLead": {
-   "en": "Only once you see it on the bank statement. Another person confirms it, then the payment is ready again.",
-   "ar": "بعد أن تراه في كشف البنك. يؤكّده شخصٌ آخر، ثم تصير الدفعة جاهزةً من جديد.",
+   "en": "Only once you see it on the bank statement, with the amount that really arrived. Another person confirms it. If the whole amount came back, the payment is ready to be sent again.",
+   "ar": "بعد أن تراه في كشف البنك، وبالمبلغ الذي وصل فعلاً. يؤكّده شخصٌ آخر. وإن عاد النصيب كاملاً صارت الدفعة جاهزةً لتُرسل من جديد.",
    "kind": "text",
-   "hash": "d0e4646fef81",
+   "hash": "85ef8e65c3e6",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.recordTotal": {
@@ -20341,6 +20937,13 @@
    "hash": "1732d545e776",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.restBack": {
+   "en": "The rest came back to the account",
+   "ar": "عاد الباقي إلى الحساب",
+   "kind": "text",
+   "hash": "f07eb86893e9",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.retry": {
    "en": "Try again",
    "ar": "أعد المحاولة",
@@ -20370,11 +20973,33 @@
    "hash": "9c38e5cd9791",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.returnDecided.partly": {
+   "en": "This amount is confirmed. Part of the child's amount is still missing, and one of the approvers records it.",
+   "ar": "تأكّد وصول هذا المبلغ. وما زال ينقص نصيبَ الطفل شيءٌ يسجّله أحد المعتمِدين.",
+   "kind": "text",
+   "hash": "b2d047da7f3d",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.returnDecided.refused": {
    "en": "Refused. The money did not arrive.",
    "ar": "رُفض. لم يصل المال.",
    "kind": "text",
    "hash": "4f63b4d54d23",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.returnGap": {
+   "en": "of line {0} will not come back",
+   "ar": "لن تعود من نصيب السطر {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "132222a7d524",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.returnLater": {
+   "en": "Confirmed once the amount that reached the organization is accepted, because the child's share is counted from it.",
+   "ar": "يُؤكَّد بعد أن يُقبل المبلغ الذي وصل الجهة، فمنه يُحسب نصيب الطفل.",
+   "kind": "text",
+   "hash": "6a5d3b828d3c",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.returnLine": {
@@ -20386,10 +21011,10 @@
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.returnMine": {
-   "en": "You recorded it, so someone else confirms it.",
-   "ar": "سجّلته أنت، ويؤكّده غيرك.",
+   "en": "You recorded it, so someone else decides.",
+   "ar": "سجّلته أنت، ويقرّره غيرك.",
    "kind": "text",
-   "hash": "fb80fe9bc146",
+   "hash": "b6f626fc82bc",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.returnNo": {
@@ -20453,6 +21078,13 @@
    "ar": "وصل، أكّده",
    "kind": "text",
    "hash": "b8c71a045afe",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.returnsShort": {
+   "en": "Money returned by the organization, and money that will not come back",
+   "ar": "مالٌ عاد من الجهة، ونقصٌ لن يعود",
+   "kind": "text",
+   "hash": "00a4dacbebf1",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.returnsTitle": {
@@ -20707,6 +21339,106 @@
    "ar": "سُلّم أقلّ من المستحقّ. اطلب من الجهة إكماله.",
    "kind": "text",
    "hash": "951c308f3064",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.shortDecided.confirmed": {
+   "en": "The shortfall is agreed, and WAMY bears it.",
+   "ar": "ووفق على النقص، وتتحمّله الندوة.",
+   "kind": "text",
+   "hash": "4a3bb524de0a",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.shortDecided.refused": {
+   "en": "The shortfall is refused. The rest is asked from the organization or the bank.",
+   "ar": "رُفض النقص. يُطلب باقي المال من الجهة أو من البنك.",
+   "kind": "text",
+   "hash": "49cc8fb96913",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.shortNo": {
+   "en": "I do not agree, ask for the rest",
+   "ar": "لا أوافق، يُطلب الباقي",
+   "kind": "text",
+   "hash": "5364be2adf70",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.shortState.confirmed": {
+   "en": "WAMY bears it",
+   "ar": "تتحمّله الندوة",
+   "kind": "text",
+   "hash": "4e639b0ee87e",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.shortState.proposed": {
+   "en": "To be decided",
+   "ar": "ينتظر القرار",
+   "kind": "text",
+   "hash": "b1f27bfc83fc",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.shortState.refused": {
+   "en": "Refused",
+   "ar": "رُفض",
+   "kind": "text",
+   "hash": "fab48c52c673",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.shortWhy": {
+   "en": "Why is this your decision?",
+   "ar": "لماذا هذا قرارك؟",
+   "kind": "text",
+   "hash": "804817239b28",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.shortYes": {
+   "en": "I agree, WAMY bears it",
+   "ar": "أوافق، تتحمّله الندوة",
+   "kind": "text",
+   "hash": "324c44c93295",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.shortfall.button": {
+   "en": "The rest will not come back",
+   "ar": "الباقي لن يعود",
+   "kind": "text",
+   "hash": "378075ad31e1",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.shortfall.lead": {
+   "en": "This records a shortfall of {0} that WAMY bears. Another person agrees to it, then the child's payment is ready to be sent again.",
+   "ar": "يُسجَّل نقصٌ قدره {0} تتحمّله الندوة. يوافق عليه شخصٌ آخر، ثم تصير دفعة الطفل جاهزةً لتُرسل من جديد.",
+   "kind": "template",
+   "params": 1,
+   "hash": "3156dff2b29d",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.shortfall.part": {
+   "en": "The other {0} was lost before it reached the organization. Accepting the amount that arrived settles it, not this step.",
+   "ar": "والباقي ({0}) نقص قبل أن يصل الجهة، ويحسمه قبول المبلغ الذي وصلها، لا هذه الخطوة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "7fd2597505cd",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.shortfall.reason": {
+   "en": "Why will the rest not come back?",
+   "ar": "لماذا لن يعود الباقي؟",
+   "kind": "text",
+   "hash": "0a90216eaad5",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.shortfall.saved": {
+   "en": "The shortfall is recorded and waits for another person to agree.",
+   "ar": "سُجّل النقص، وينتظر موافقة شخصٍ آخر.",
+   "kind": "text",
+   "hash": "7ea41fea362c",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.shortfall.yes": {
+   "en": "Record the shortfall",
+   "ar": "سجّل النقص",
+   "kind": "text",
+   "hash": "1249f65b84bf",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.showAll": {
@@ -20986,6 +21718,13 @@
    "hash": "fc372978d536",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.turn.accept": {
+   "en": "Check the amount that reached the organization, then accept it",
+   "ar": "راجع المبلغ الذي وصل الجهة، ثم اقبله",
+   "kind": "text",
+   "hash": "a5b6fc89031c",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.turn.authorise": {
    "en": "Check the list and authorise it",
    "ar": "راجع القائمة واعتمدها",
@@ -20998,6 +21737,20 @@
    "ar": "افتح الإيصالات وأكّد الوصول",
    "kind": "text",
    "hash": "7ead4c7c7f6c",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.turn.gap": {
+   "en": "Less money came back than it should: account for the rest",
+   "ar": "عاد من المال أقلّ ممّا يجب: احسب الباقي",
+   "kind": "text",
+   "hash": "40157e4b8b40",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.turn.recheck": {
+   "en": "Someone said the money did not leave: check the bank and decide",
+   "ar": "قيل إن المال لم يخرج: انظر في كشف البنك وقرّر",
+   "kind": "text",
+   "hash": "49a913cdf02c",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.turn.record": {
@@ -21118,6 +21871,20 @@
    "kind": "template",
    "params": 1,
    "hash": "b6d4f7711ffa",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.waitingFamily.one": {
+   "en": "The amount for {0} child stays with the organization until the family is reached",
+   "ar": "",
+   "kind": "plural",
+   "hash": "5e776f05aa13",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.waitingFamily.other": {
+   "en": "The amounts for {0} children stay with the organization until their families are reached",
+   "ar": "",
+   "kind": "plural",
+   "hash": "13801e7c6058",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.who.approvers.hint": {
@@ -29034,6 +29801,14 @@
    "hash": "31f20b7ab1d1",
    "file": "src/components/org/transfers/copy.ts"
   },
+  "components/org/transfers/copy.bounced": {
+   "en": "The bank returned {0} before it reached you, so {1} is the most that can arrive.",
+   "ar": "أعاد البنك {0} قبل أن يصلكم، فأكثر ما ينتظركم {1}.",
+   "kind": "template",
+   "params": 2,
+   "hash": "85b07c15e1fa",
+   "file": "src/components/org/transfers/copy.ts"
+  },
   "components/org/transfers/copy.cancel": {
    "en": "Go back",
    "ar": "تراجع",
@@ -29129,6 +29904,27 @@
    "hash": "bc7160a9e16f",
    "file": "src/components/org/transfers/copy.ts"
   },
+  "components/org/transfers/copy.kept.one": {
+   "en": "This transfer is complete, and the amount for {0} child stays with you until you reach the family.",
+   "ar": "اكتمل هذا التحويل، وبقي عندكم نصيب طفلٍ واحد حتى تصلوا إلى أسرته.",
+   "kind": "plural",
+   "hash": "973ea584326a",
+   "file": "src/components/org/transfers/copy.ts"
+  },
+  "components/org/transfers/copy.kept.other": {
+   "en": "This transfer is complete, and the amounts for {0} children stay with you until you reach their families.",
+   "ar": "اكتمل هذا التحويل، وبقي عندكم نصيب {0} طفل حتى تصلوا إلى أسرهم.",
+   "kind": "plural",
+   "hash": "348185b16bd0",
+   "file": "src/components/org/transfers/copy.ts"
+  },
+  "components/org/transfers/copy.keptDo": {
+   "en": "When you reach them, record the handover with its slip as usual. If you cannot, tell the administration.",
+   "ar": "حين تصلون إليها سجّلوا التسليم بإيصاله كالمعتاد. وإن لم تصلوا فأخبروا الإدارة.",
+   "kind": "text",
+   "hash": "a4f6323f575e",
+   "file": "src/components/org/transfers/copy.ts"
+  },
   "components/org/transfers/copy.left.one": {
    "en": "{0} child left",
    "ar": "",
@@ -29149,6 +29945,21 @@
    "kind": "template",
    "params": 1,
    "hash": "8e52f9eaa48e",
+   "file": "src/components/org/transfers/copy.ts"
+  },
+  "components/org/transfers/copy.less": {
+   "en": "{0} was lost on the way to you, and the administration is looking into it.",
+   "ar": "نقص {0} في الطريق إليكم، والإدارة تراجعه.",
+   "kind": "template",
+   "params": 1,
+   "hash": "3dc1166ef24c",
+   "file": "src/components/org/transfers/copy.ts"
+  },
+  "components/org/transfers/copy.lessDo": {
+   "en": "Give each family its full amount, and take nothing from anyone's share. For a family the money does not cover, choose “Could not hand it over”, then “Another reason”. The administration contacts you.",
+   "ar": "سلّموا كلّ أسرةٍ نصيبها كاملاً، ولا تنقصوا من نصيب أحد. ومن لم يكفه المبلغ فسجّلوا «تعذّر التسليم» ثم «سببٌ آخر»، وتتواصل معكم الإدارة.",
+   "kind": "text",
+   "hash": "606629a9107b",
    "file": "src/components/org/transfers/copy.ts"
   },
   "components/org/transfers/copy.line": {
@@ -29292,6 +30103,13 @@
    "kind": "template",
    "params": 2,
    "hash": "767b058a3718",
+   "file": "src/components/org/transfers/copy.ts"
+  },
+  "components/org/transfers/copy.restCame": {
+   "en": "Did the rest arrive? Correct the amount",
+   "ar": "وصل الباقي؟ صحّحوا المبلغ",
+   "kind": "text",
+   "hash": "6bdf501dcd1e",
    "file": "src/components/org/transfers/copy.ts"
   },
   "components/org/transfers/copy.retry": {
@@ -29496,10 +30314,10 @@
    "file": "src/components/org/transfers/copy.ts"
   },
   "components/org/transfers/copy.state.todo": {
-   "en": "Not recorded",
-   "ar": "ينقصه التسجيل",
+   "en": "Not recorded yet",
+   "ar": "لم يُسجَّل بعد",
    "kind": "text",
-   "hash": "d18cfc87c371",
+   "hash": "779b55a71293",
    "file": "src/components/org/transfers/copy.ts"
   },
   "components/org/transfers/copy.state.waiting": {
@@ -31692,182 +32510,6 @@
    "hash": "476dcf150194",
    "file": "src/components/sponsorship/ChargeStop.tsx"
   },
-  "components/sponsorship/ChildCard.childExit": {
-   "en": "Ended on {0}. The details are on the sponsorship page.",
-   "ar": "انتهت في {0}. التفاصيل في صفحة الكفالة.",
-   "kind": "template",
-   "params": 1,
-   "hash": "d120de5e8bfb",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.deletedFile": {
-   "en": "Deleted file",
-   "ar": "ملفّ محذوف",
-   "kind": "text",
-   "hash": "a8132602acb6",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.ended": {
-   "en": "Ended on {0}. Thank you for what you gave; its history and receipts stay here.",
-   "ar": "انتهت في {0}. جزاك الله خيراً على ما قدّمت؛ سجلّها وإيصالاتها باقيةٌ هنا.",
-   "kind": "template",
-   "params": 1,
-   "hash": "019cefc6198b",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.endsOn": {
-   "en": "Ends on {0} after the last paid month.",
-   "ar": "تنتهي في {0} بعد آخر شهرٍ مدفوع.",
-   "kind": "template",
-   "params": 1,
-   "hash": "ef2a8426be86",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.filterLabel": {
-   "en": "Show sponsorships",
-   "ar": "عرض الكفالات",
-   "kind": "text",
-   "hash": "22a9f2d4db88",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.filters.active": {
-   "en": "Active",
-   "ar": "جارية",
-   "kind": "text",
-   "hash": "24a2533f0beb",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.filters.all": {
-   "en": "All",
-   "ar": "الكلّ",
-   "kind": "text",
-   "hash": "5d0d43bf584a",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.filters.ended": {
-   "en": "Ended",
-   "ar": "منتهية",
-   "kind": "text",
-   "hash": "92dd7da9fdf2",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.filters.paused": {
-   "en": "Paused",
-   "ar": "موقوفة",
-   "kind": "text",
-   "hash": "1045c18429c7",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.follow": {
-   "en": "Follow the journey",
-   "ar": "تابع الرحلة",
-   "kind": "text",
-   "hash": "2ba70da689cb",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.history": {
-   "en": "History and receipts",
-   "ar": "السجلّ والإيصالات",
-   "kind": "text",
-   "hash": "5719ca00de25",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.latestReport": {
-   "en": "Latest report: {0} · {1}",
-   "ar": "آخر تقرير: {0} · {1}",
-   "kind": "template",
-   "params": 2,
-   "hash": "0f189accb9ed",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.monthly": {
-   "en": "{0} monthly",
-   "ar": "{0} شهرياً",
-   "kind": "template",
-   "params": 1,
-   "hash": "4b69960f0957",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.nextSteps.0": {
-   "en": "The month is paid and recorded in your sponsorship.",
-   "ar": "يُدفع الشهر ويُسجَّل في كفالتك.",
-   "kind": "text",
-   "hash": "834ac378f515",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.nextSteps.1": {
-   "en": "When it is sent to the field organization in the child's country, the transfer shows here.",
-   "ar": "حين تُحوَّل الكفالة للجهة الميدانية في بلد الطفل يظهر تحويلها هنا.",
-   "kind": "text",
-   "hash": "205f71796b88",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.nextSteps.2": {
-   "en": "When it reaches the child, the organization uploads the receipt document.",
-   "ar": "وحين تصل الطفلَ ترفع الجهة مستند الاستلام.",
-   "kind": "text",
-   "hash": "3c1421beacfd",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.nextTiming": {
-   "en": "Each report appears here once the administration approves it. We don't promise a date the data doesn't give.",
-   "ar": "يظهر هنا كلّ تقريرٍ بعد أن تعتمده الإدارة. لا نعدك بتاريخٍ لا تعطيه البيانات.",
-   "kind": "text",
-   "hash": "2f782f4b3e22",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.nextTitle": {
-   "en": "What happens next",
-   "ar": "ما الذي يحدث بعد ذلك",
-   "kind": "text",
-   "hash": "be66e4800311",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.noMonth": {
-   "en": "No paid month has started yet.",
-   "ar": "لم يبدأ شهرٌ مدفوع بعد.",
-   "kind": "text",
-   "hash": "d55f85fb1b4f",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.noReport": {
-   "en": "No report approved yet.",
-   "ar": "لم يُعتمد تقريرٌ بعد.",
-   "kind": "text",
-   "hash": "3cf54a6ec45e",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.none": {
-   "en": "No sponsorships in this view.",
-   "ar": "لا كفالات في هذا العرض.",
-   "kind": "text",
-   "hash": "5e8e55625a24",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.once": {
-   "en": "{0} once",
-   "ar": "{0} لمرّة واحدة",
-   "kind": "template",
-   "params": 1,
-   "hash": "b25fb590302e",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.open": {
-   "en": "Open {0}'s journey",
-   "ar": "افتح رحلة {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "f53a2c04a55f",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
-  "components/sponsorship/ChildCard.pausedUntil": {
-   "en": "Paused at your request; resumes on {0}.",
-   "ar": "موقوفة بطلبك، وتُستأنف في {0}.",
-   "kind": "template",
-   "params": 1,
-   "hash": "510e084ea3af",
-   "file": "src/components/sponsorship/ChildCard.tsx"
-  },
   "components/sponsorship/ChildExitNote.charge": {
    "en": "You will not be charged again.",
    "ar": "لن يُخصم منك شيء بعدها.",
@@ -32472,141 +33114,54 @@
    "hash": "162320c80ba0",
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
   },
-  "components/sponsorship/MonthlyLetter.body": {
-   "en": "Your sponsorship of {0} for this month, {1}, is recorded, and this is its letter as the platform recorded it.",
-   "ar": "قُيّدت كفالتك لهذا الشهر لـ{0} بمبلغ {1}، وهذه رسالتها كما سجّلتها المنصّة.",
-   "kind": "template",
-   "params": 2,
-   "hash": "f31a2c532da7",
-   "file": "src/components/sponsorship/MonthlyLetter.tsx"
-  },
-  "components/sponsorship/MonthlyLetter.delivered": {
-   "en": "Delivered with a documented record on {0}.",
-   "ar": "سُلّمت بمستندٍ موثّق في {0}.",
-   "kind": "template",
-   "params": 1,
-   "hash": "fdb39d41d59d",
-   "file": "src/components/sponsorship/MonthlyLetter.tsx"
-  },
-  "components/sponsorship/MonthlyLetter.empty": {
-   "en": "Nothing to write for this month yet.",
-   "ar": "لا شيء يُكتب لهذا الشهر بعد.",
+  "components/sponsorship/ManageSponsorshipLink.manage": {
+   "en": "Manage sponsorship",
+   "ar": "إدارة الكفالة",
    "kind": "text",
-   "hash": "6d45da555683",
-   "file": "src/components/sponsorship/MonthlyLetter.tsx"
-  },
-  "components/sponsorship/MonthlyLetter.greeting": {
-   "en": "Dear sponsor,",
-   "ar": "أيها الكافل الكريم،",
-   "kind": "text",
-   "hash": "10815ac40f37",
-   "file": "src/components/sponsorship/MonthlyLetter.tsx"
-  },
-  "components/sponsorship/MonthlyLetter.pending": {
-   "en": "The delivery is not documented yet. This letter is complete once the document is uploaded.",
-   "ar": "لم يُوثّق التسليم بعد. تكتمل هذه الرسالة حين يُرفع المستند.",
-   "kind": "text",
-   "hash": "c0cfb7a66a65",
-   "file": "src/components/sponsorship/MonthlyLetter.tsx"
-  },
-  "components/sponsorship/MonthlyLetter.print": {
-   "en": "Print or save as PDF",
-   "ar": "طباعة أو حفظ PDF",
-   "kind": "text",
-   "hash": "f9ad934d6aba",
-   "file": "src/components/sponsorship/MonthlyLetter.tsx"
-  },
-  "components/sponsorship/MonthlyLetter.privacy": {
-   "en": "The letter carries no photo or location of the child; those stay behind the access gate.",
-   "ar": "لا تحمل الرسالة صورة الطفل ولا موقعه؛ تبقى خلف بوابة الاطّلاع.",
-   "kind": "text",
-   "hash": "b7bd8630e26a",
-   "file": "src/components/sponsorship/MonthlyLetter.tsx"
-  },
-  "components/sponsorship/MonthlyLetter.receipt": {
-   "en": "Receipt fingerprint",
-   "ar": "بصمة الإيصال",
-   "kind": "text",
-   "hash": "2800ec1f66fc",
-   "file": "src/components/sponsorship/MonthlyLetter.tsx"
-  },
-  "components/sponsorship/MonthlyLetter.sample": {
-   "en": "Sample data · simulated",
-   "ar": "بيانات نموذجية · محاكاة",
-   "kind": "text",
-   "hash": "a586395ffeff",
-   "file": "src/components/sponsorship/MonthlyLetter.tsx"
-  },
-  "components/sponsorship/MonthlyLetter.sampleNote": {
-   "en": "A sample letter from the trial: nothing was paid, and it is not an official document.",
-   "ar": "رسالةٌ نموذجية من التجربة: لم يُدفع شيء، وليست مستنداً رسمياً.",
-   "kind": "text",
-   "hash": "71c223ed0c3c",
-   "file": "src/components/sponsorship/MonthlyLetter.tsx"
-  },
-  "components/sponsorship/MonthlyLetter.seal": {
-   "en": "Verified on the platform by its rules, not an outside audit.",
-   "ar": "موثّق على المنصّة وفق قواعدها، لا تدقيقٌ خارجي.",
-   "kind": "text",
-   "hash": "e82e930e719c",
-   "file": "src/components/sponsorship/MonthlyLetter.tsx"
-  },
-  "components/sponsorship/MonthlyLetter.title": {
-   "en": "Letter for {0}",
-   "ar": "رسالة {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "06b28ea18ac0",
-   "file": "src/components/sponsorship/MonthlyLetter.tsx"
-  },
-  "components/sponsorship/MonthlyLetter.watermark": {
-   "en": "A simulated sample for the trial, not an official document",
-   "ar": "عيّنةٌ محاكاة للتجربة، ليست مستنداً رسمياً",
-   "kind": "text",
-   "hash": "077742135d9a",
-   "file": "src/components/sponsorship/MonthlyLetter.tsx"
+   "hash": "bb4a7e763040",
+   "file": "src/components/sponsorship/ManageSponsorshipLink.tsx"
   },
   "components/sponsorship/NoSponsorships.browse": {
    "en": "Browse files",
    "ar": "تصفّح الملفات",
    "kind": "text",
    "hash": "d26d70e932c0",
-   "file": "src/components/sponsorship/ChildCard.tsx"
+   "file": "src/components/sponsorship/NoSponsorships.tsx"
   },
   "components/sponsorship/NoSponsorships.pendingText": {
    "en": "Once the payment under “Needs your action” is confirmed, the sponsorship appears here with its steps and impact.",
    "ar": "حين يُؤكَّد دفع الكفالة في «يحتاج إجراءك» تظهر هنا بخطّها وأثرها.",
    "kind": "text",
    "hash": "5cb773c523ea",
-   "file": "src/components/sponsorship/ChildCard.tsx"
+   "file": "src/components/sponsorship/NoSponsorships.tsx"
   },
   "components/sponsorship/NoSponsorships.pendingTitle": {
    "en": "No ongoing sponsorship yet",
    "ar": "لا كفالة جارية بعد",
    "kind": "text",
    "hash": "ee4735ecbc41",
-   "file": "src/components/sponsorship/ChildCard.tsx"
+   "file": "src/components/sponsorship/NoSponsorships.tsx"
   },
   "components/sponsorship/NoSponsorships.ready": {
    "en": "Verified files that accept a new sponsorship now.",
    "ar": "ملفّاتٌ موثّقة تقبل كفالةً جديدة الآن.",
    "kind": "text",
    "hash": "1e5708cdbc94",
-   "file": "src/components/sponsorship/ChildCard.tsx"
+   "file": "src/components/sponsorship/NoSponsorships.tsx"
   },
   "components/sponsorship/NoSponsorships.text": {
    "en": "Choose a verified file and start your first sponsorship, or support a group or a region.",
    "ar": "اختر ملفاً موثّقاً وابدأ كفالتك الأولى، أو ادعم مجموعةً أو منطقة.",
    "kind": "text",
    "hash": "0d199b036976",
-   "file": "src/components/sponsorship/ChildCard.tsx"
+   "file": "src/components/sponsorship/NoSponsorships.tsx"
   },
   "components/sponsorship/NoSponsorships.title": {
    "en": "You haven't started a sponsorship yet",
    "ar": "لم تبدأ أيّ كفالة بعد",
    "kind": "text",
    "hash": "a5ecb6ad76ec",
-   "file": "src/components/sponsorship/ChildCard.tsx"
+   "file": "src/components/sponsorship/NoSponsorships.tsx"
   },
   "components/sponsorship/PayCurrency.charged": {
    "en": "You are charged",
