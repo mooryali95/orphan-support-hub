@@ -4,6 +4,9 @@
 // المكان ولا المبلغ، و«التالي» يبدّله ويستعيد تركيزه، والتركيز على العنوان بعد الطيران ما لم ينقله
 // الزائر. وسبب الرفض يُرى فوق الفعل من أوّل النموذج، والمستوى العامّ لا يُنسب إلى دولة، وعلى تكبير
 // 400٪ يبقى الحقل المركَّز ظاهراً كلّه، والبطاقة المطويّة لا يغطّي فعلها اسم المكان مهما طال.
+// ومبلغٌ لا يُقبل يُرى خطؤه والفعل ينتظر.
+// وصفحة /support الحقيقية بدوالّ خادمٍ مقلَّدة في المتصفّح (بلا قاعدة ولا دفع): زائرٌ بلا طريق
+// دفع، وEscape في نافذة الدخول، ودولةٌ لم يُفتح تحصيلها، ونوعٌ مجهول في الرابط، وثبات لوحة الدفع.
 //
 //   npx vite build && (node scripts/serve-worker.mjs &) && node scripts/e2e-support-sheet.mjs
 //   BASE_URL=http://127.0.0.1:5173 node scripts/e2e-support-sheet.mjs
@@ -302,6 +305,15 @@ async function run(browser, { lang, width, height, still: calm, more }) {
     await page.mouse.up();
     await unchanged("a mouse drag over the name");
 
+    // an amount the form does not take: its error is seen, and the act waits for the field
+    await page.locator(AMOUNT).fill("5000000");
+    const error = page.locator(`${CARD} fieldset [role=alert]`);
+    await error.waitFor({ state: "visible" });
+    if (!(await seen(error))) fail("the amount's error is covered");
+    if (await page.locator(ACT).isEnabled()) fail("the act runs for another amount than the field");
+    await page.locator(AMOUNT).fill("175");
+    if (!(await page.locator(ACT).isEnabled())) fail("the act still waits after the correction");
+
     // 4 · the browser's own bar showing or hiding resizes the map: the form stays as typed
     if (phone) {
       for (const h of [height - 56, height]) {
@@ -398,6 +410,120 @@ async function zoomed(browser) {
   if (failures.length === before) console.log(`✓ ${where}, zoomed`);
 }
 
+/** what is under the pointer at the element's own centre: itself, or something over it */
+const seen = (locator) =>
+  locator.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return hit !== null && (el === hit || el.contains(hit));
+  });
+
+/** the real page's server functions, answered here: no database and no provider is ever asked */
+const NO_ROUTES = { country: null, source: "default", version: null, scope: "DEFAULT" };
+const answers = {
+  countries: ["PK", "CF"].map((country) => ({
+    country,
+    total: 40,
+    sponsored: 10,
+    small: false,
+    gap: 2000,
+    currency: "USD",
+    delivered: 5,
+    regions: [],
+  })),
+  catalog: {
+    countries: [
+      { code: "PK", name: "PK", payable: true },
+      { code: "CF", name: "CF", payable: false },
+    ],
+    regions: [],
+    groups: [],
+    institutions: [],
+  },
+};
+const CARD_ROUTE = { provider: "creem", method: "card", label_ar: "بطاقة", label_en: "Card" };
+
+/** a guest on the real page: what every visitor meets until payment routes are published */
+async function real(browser) {
+  const where = "ar 390x844 /support";
+  const fail = failer(where);
+  const before = failures.length;
+  const { ctx, page } = await open(browser, { lang: "ar", width: 390, height: 844, calm: true });
+  let featured = [];
+  // while this is set, the methods' answer is held until the check has looked at the form
+  let held = null;
+  await page.route("**/_serverFn/**", async (r) => {
+    const url = decodeURIComponent(r.request().url());
+    const json = (result) => r.fulfill({ json: { result, context: {} } });
+    if (url.includes('"recurring"')) {
+      await held;
+      const currencies = featured.length ? ["USD"] : [];
+      return json({ ...NO_ROUTES, featured, others: [], currencies, suggestedCurrency: null });
+    }
+    if (!url.includes("payload=")) return json({ ok: true, available: true, ...answers });
+    return r.continue();
+  });
+  const note = page.locator(`${CARD} [data-act-note]`);
+  const act = page.locator(`${CARD} [data-sheet-cta] > button`);
+  const visit = async (query) => {
+    await page.goto(`${BASE}/support?${query}`, { waitUntil: "load" });
+    await act.waitFor({ state: "attached" });
+    await still(page);
+  };
+  const promise = async (what) => {
+    const said = await page.locator(`${CARD} [data-sheet-body]`).innerText();
+    if (/يُحصَّل|رسالة إيصال/.test(said)) fail(`${what}: the card promises a charge or a receipt`);
+  };
+  try {
+    // an unknown kind in the address is dropped, and the page stands
+    await visit("c=PK&kind=monthly");
+    await note.waitFor({ state: "visible" });
+    if (!(await seen(note))) fail("with no route, the reason above the act is covered");
+    if (!(await act.isEnabled()) || !(await act.getAttribute("data-guest-pledge")))
+      fail(`with no route, the act is «${await act.innerText()}»`);
+    await promise("with no route");
+
+    // Escape closes the sign in alone: the place and the amount stay
+    await page.locator(`${CARD} button[aria-pressed]`, { hasText: "100" }).click();
+    await act.click();
+    const dialog = page.locator("[data-auth-dialog]");
+    await dialog.waitFor({ state: "visible" });
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    const kept = await state(page);
+    if (kept.amount !== "100" || !kept.url.includes("c=PK"))
+      fail(`Escape in the sign in left ${kept.amount} at ${kept.url}`);
+
+    // a new amount is read with the last methods still in place: nothing in the form moves
+    featured = [CARD_ROUTE];
+    await visit("c=PK");
+    const pay = page.locator(`${CARD} [data-guest-pay]:not([disabled])`);
+    await pay.waitFor({ state: "attached" });
+    const height = () => page.locator(SCROLL).evaluate((el) => el.scrollHeight);
+    const [was, amounts] = [await height(), page.locator(`${CARD} button[aria-pressed]`)];
+    let answer;
+    held = new Promise((ok) => (answer = ok));
+    await amounts.filter({ hasText: "100" }).click();
+    await page.locator(`${CARD} [data-pay-route][aria-busy=true]`).waitFor({ state: "attached" });
+    if (await act.isEnabled()) fail("the act does not wait for the new amount's methods");
+    if ((await height()) !== was) fail(`reading moved the form: ${was} → ${await height()}px`);
+    answer();
+    await pay.waitFor({ state: "attached" });
+
+    // a country whose collection is not open: no pay panel, and the pledge instead
+    await visit("c=CF");
+    await page.locator(`${CARD} [data-guest-pledge]`).waitFor({ state: "visible" });
+    if (!(await seen(note))) fail("in a planned country, the reason above the act is covered");
+    if (await page.locator(`${CARD} [data-pay-route]`).count())
+      fail("a planned country shows the pay panel");
+    await promise("in a planned country");
+  } catch (e) {
+    fail(String(e).split("\n")[0]);
+  }
+  await ctx.close();
+  if (failures.length === before) console.log(`✓ ${where}, a guest`);
+}
+
 /** the longest name on the narrowest phone: three lines of name and three of act, folded */
 async function longName(browser) {
   const where = "en 360x640 Central African Republic";
@@ -426,7 +552,7 @@ const browser = await chromium.launch();
 // two at a time: most of a run is the camera's own flight, and every wait is for a condition
 const queue = [
   ...RUNS.map((r) => () => run(browser, r)),
-  ...[zoomed, longName].map((f) => () => f(browser)),
+  ...[real, zoomed, longName].map((f) => () => f(browser)),
 ];
 const lane = async () => {
   for (let job = queue.shift(); job; job = queue.shift()) await job();
