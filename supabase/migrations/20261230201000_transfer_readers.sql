@@ -234,14 +234,16 @@ BEGIN
   END IF;
   SELECT * INTO _o FROM public.orphans WHERE id = _s.orphan_id;
 
-  _from := date_trunc('month', COALESCE(_s.started_at, _s.created_at))::date;
+  _from := date_trunc('month', public.cc_local_day(COALESCE(_s.started_at, _s.created_at)))::date;
   -- أوّل شهرٍ دُفع ضيفاً يُحسب مدفوعاً في شهره، كما هو في إيصاله.
   SELECT * INTO _g FROM public.claimed_first_month(_s.id);
-  _gm := date_trunc('month', _g.paid_at)::date;
-  _from := LEAST(_from, _gm);
+  _gm := date_trunc('month', public.cc_local_day(_g.paid_at))::date;
+  -- ودفعةٌ بلا شهرٍ مكتوب صدر إيصالها قبل هذه الهجرة بيوم UTC: يبقى شهرها ورقمه، ولا تسقط من أوّل السجلّ.
+  _from := LEAST(_from, _gm, (SELECT date_trunc('month', min(p.paid_at::date))::date FROM public.sponsorship_payments p
+                               WHERE p.sponsorship_id = _s.id AND p.period_start IS NULL AND p.status = 'paid'));
   _to := CASE WHEN _s.status IN ('cancelled', 'completed')
-              THEN date_trunc('month', COALESCE(_s.ended_at, now()))::date
-              ELSE (date_trunc('month', now()) + interval '1 month')::date END;
+              THEN date_trunc('month', public.cc_local_day(COALESCE(_s.ended_at, now())))::date
+              ELSE (date_trunc('month', public.transfer_today()) + interval '1 month')::date END;
 
   SELECT COALESCE(jsonb_agg(row_to_json(m)::jsonb || jsonb_build_object(
            'payments', public.month_payments(_s.id, m.month),
@@ -252,7 +254,7 @@ BEGIN
          ORDER BY m.month DESC), '[]'::jsonb) INTO _months
     FROM (
       SELECT to_char(g.m, 'YYYY-MM') AS month,
-             g.m > date_trunc('month', now()) AS upcoming,
+             g.m > date_trunc('month', public.transfer_today()) AS upcoming,
              _s.amount AS due,
              (SELECT COALESCE(sum(p.amount), 0) FROM public.sponsorship_payments p
                WHERE p.sponsorship_id = _s.id AND p.status = 'paid'
@@ -275,7 +277,14 @@ BEGIN
     'country_open', public.transfer_country_open(_o.country_code),
     'sponsorship', jsonb_build_object(
       'id', _s.id, 'amount', _s.amount, 'currency', _s.currency, 'status', _s.status,
-      'type', _s.type, 'started_at', _s.started_at, 'next_charge_at', _s.next_charge_at,
+      'type', _s.type, 'started_at', _s.started_at,
+      -- الخصم التالي من حيث يُعرف (sponsorship_next_charge)، لا من عمود الكفالة الذي لا يكتبه المزوّد:
+      -- لاشتراكٍ جارٍ لم يُنهَ ولم يتعثّر، ولموعدٍ لم يمضِ.
+      'next_charge_at', (SELECT n FROM public.sponsorship_next_charge(_s.id) n
+                          WHERE n > now() AND _s.status = 'active' AND _s.cancel_effective_at IS NULL
+                            AND _s.provider_subscription_id IS NOT NULL
+                            AND NOT EXISTS (SELECT 1 FROM public.sponsorship_billing b
+                              WHERE b.sponsorship_id = _s.id AND b.provider_status IN ('past_due', 'unpaid'))),
       'is_anonymous', _s.is_anonymous, 'message', _s.message, 'message_status', _s.message_status,
       'created_at', _s.created_at),
     'orphan', jsonb_build_object('id', _o.id, 'code', _o.code, 'display_name', _o.display_name,

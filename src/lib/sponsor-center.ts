@@ -56,7 +56,8 @@ export function stepReached(line: Pick<PackageLine, "reached">, step: PackageSte
 export type ActionItem =
   | { kind: "pending"; sponsorshipId: string }
   | { kind: "failed" | "disputed"; sponsorshipId: string; month: string }
-  | { kind: "resumes"; sponsorshipId: string; on: string };
+  | { kind: "resumes"; sponsorshipId: string; on: string }
+  | { kind: "released"; sponsorshipId: string };
 
 /** الإيقاف الذي يُستأنف خلال هذه المدّة يظهر في الشريط. */
 export const RESUME_SOON_DAYS = 14;
@@ -64,13 +65,15 @@ export const RESUME_SOON_DAYS = 14;
 /**
  * سطرٌ لكلّ ما ينتظر الكافل، ولا شيء إن لم ينتظر شيء. الشهر المتعثّر من `my_giving_state`
  * (`pastDue`: الكفالة ← الشهر): شهرٌ فشل ثم مضى لا يُطلب من أحدٍ شيءٌ فيه، ولو بقي في السجلّ
- * متعثّراً. والمنازعة من السجلّ، والمنتهية لا تطلب شيئاً.
+ * متعثّراً. والمنازعة من السجلّ، والمنتهية لا تطلب شيئاً. وكفالةٌ أوقفنا خصمها لا تطلب شيئاً حتى
+ * تصير متابعتها بيده (`charge`: ‏released).
  */
 export function actionItems(
   list: readonly MySponsorship[],
   ledgers: Readonly<Record<string, SponsorshipLedger | undefined>>,
   pastDue: Readonly<Record<string, string | null | undefined>>,
   now: Date = new Date(),
+  charge: Readonly<Record<string, string | undefined>> = {},
 ): ActionItem[] {
   const out: ActionItem[] = [];
   for (const s of list) {
@@ -85,6 +88,8 @@ export function actionItems(
       if (!m.upcoming && packageLine(m).issue === "disputed")
         out.push({ kind: "disputed", sponsorshipId: s.id, month: m.month });
     }
+    if (s.status === "paused" && charge[s.id] === "released")
+      out.push({ kind: "released", sponsorshipId: s.id });
     if (s.status === "paused" && s.paused_until) {
       const days = (new Date(s.paused_until).getTime() - now.getTime()) / 86_400_000;
       if (days >= 0 && days <= RESUME_SOON_DAYS)

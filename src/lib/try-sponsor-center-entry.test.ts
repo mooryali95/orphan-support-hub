@@ -25,6 +25,7 @@ describe("مركز الكافل في التجربة عند الدخول المب
       "sponsor.pay",
       "gifts.state",
       "billing.portal",
+      "billing.resume",
       "verify.public",
       "sponsor.childUpdates",
     ])

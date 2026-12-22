@@ -18,6 +18,8 @@ const COPY = defineCopy("components/sponsorship/UpdateCardButton", {
       try_later: "تعذّر فتح الصفحة الآن. حاول بعد قليل.",
       rate_limited: "فتحت الصفحة مرات كثيرة. انتظر خمس دقائق ثم حاول.",
       no_card_page: "لا تتيح وسيلة دفعك تغيير البطاقة من هنا. راسلنا لنساعدك.",
+      other_email:
+        "دُفعت هذه الكفالة ببريد آخر. افتح رسالة مزوّد الدفع في ذلك البريد لتحديث البطاقة، أو راسلنا.",
     },
     contact: "راسلنا",
   },
@@ -29,6 +31,8 @@ const COPY = defineCopy("components/sponsorship/UpdateCardButton", {
       try_later: "The page could not be opened now. Try again shortly.",
       rate_limited: "You opened the page many times. Wait five minutes and try again.",
       no_card_page: "Your payment method has no card page here. Write to us and we will help.",
+      other_email:
+        "This sponsorship was paid with another email. Open the payment provider's message in that inbox to update the card, or write to us.",
     },
     contact: "Contact us",
   },
@@ -123,7 +127,7 @@ export function UpdateCardButton({
         {refused ? (
           <>
             <p className="mt-2 text-foreground">{c.refused[refused]}</p>
-            {refused === "no_card_page" && (
+            {(refused === "no_card_page" || refused === "other_email") && (
               <Button asChild variant="outline" className="mt-2">
                 <a href="/contact">{c.contact}</a>
               </Button>

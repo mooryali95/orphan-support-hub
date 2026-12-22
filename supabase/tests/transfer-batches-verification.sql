@@ -10,10 +10,10 @@ GRANT ALL ON tb TO PUBLIC;
 CREATE FUNCTION pg_temp.v(_k TEXT) RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT id FROM pg_temp.tb WHERE k = _k $$;
 CREATE FUNCTION pg_temp.prep(_cur TEXT DEFAULT 'USD', _m DATE DEFAULT NULL) RETURNS text LANGUAGE sql STABLE AS $$
   SELECT format('transfer_batch_prepare(%L, %L, %L, %L)', 'LK', pg_temp.org_a(), _cur, COALESCE(_m, pg_temp.last_month())) $$;
--- يوم التخصيص يُقاس بـcurrent_date في الدالّة، لا بيوم الرياض: بين التاسعة مساءً ومنتصف الليل (UTC) يفترقان.
+-- يوم التخصيص يوم الرياض كالتحويل: بين التاسعة مساءً ومنتصف الليل (UTC) يفترقان.
 CREATE FUNCTION pg_temp.fund(_kind TEXT, _id UUID) RETURNS text LANGUAGE sql STABLE AS $$
   SELECT format('admin_fund_allocation_record(%L, %L, %L, NULL, NULL, NULL, %L, %L, %L, 5, %L, %L)',
-    _kind, _id, 'LK', 'كولومبو', 'other', 'وصفٌ للاختبار', 'USD', current_date) $$;
+    _kind, _id, 'LK', 'كولومبو', 'other', 'وصفٌ للاختبار', 'USD', public.transfer_today()) $$;
 
 SELECT pg_temp.open_a('wamy_bears', pg_temp.last_month());
 -- ثماني دفعاتٍ لأحكامٍ مختلفة، ودعم ضيفٍ رُبط، ودفعةٌ بعملةٍ أخرى، ودفعة دولةٍ بلا إعداد.

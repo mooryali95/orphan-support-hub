@@ -573,12 +573,17 @@ export function registerSponsorCenterDemos() {
     ok: false as const,
     error: copyOf(COPY, uiLocale()).payDemo,
   }));
-  // لا شهر متعثّراً في التجربة ولا بطاقة: لا يُعرض «حدّث بطاقتك»، ولا يُسأل عنه الخادم.
+  // لا شهر متعثّراً في التجربة ولا خصم أوقفناه ولا بطاقة: لا يُعرض «حدّث بطاقتك» ولا «تابع
+  // الكفالة»، ولا يُسأل الخادم عن شيءٍ منها.
   registerDemo("gifts.state", async () => ({
     ok: true as const,
     sponsorships: trySponsorships(uiLocale())
       .filter((s) => s.status === "active" || s.status === "paused")
-      .map((s) => ({ id: s.id, past_due_month: null })),
+      .map((s) => ({ id: s.id, past_due_month: null, charge: "on" as const })),
+  }));
+  registerDemo("billing.resume", async () => ({
+    ok: false as const,
+    reason: "not_released" as const,
   }));
   registerDemo("billing.portal", async () => ({
     ok: false as const,

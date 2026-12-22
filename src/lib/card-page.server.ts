@@ -7,7 +7,13 @@ import type { PaymentProvider } from "@/lib/payments/types";
  * رقم العميل والرابط لا يُسجَّلان ولا يُكتبان في الأثر، والرابط يعود مرّةً واحدة لصاحبه.
  */
 
-export type CardPageRefusal = "rate_limited" | "not_found" | "try_later" | "no_card_page";
+export type CardPageRefusal =
+  | "rate_limited"
+  | "not_found"
+  | "try_later"
+  | "no_card_page"
+  /** دُفعت الكفالة ببريدٍ غير بريد الحساب: صفحتها تعرض مشتريات ذلك البريد، فلا تُفتح من هنا. */
+  | "other_email";
 export type CardPageResult = { ok: true; url: string } | { ok: false; reason: CardPageRefusal };
 
 type Rpc = (
@@ -25,7 +31,13 @@ export type CardPageDeps = {
   onError: (step: string) => void;
 };
 
-type PortalRef = { provider: string; customer_id: string | null; subscription_id: string };
+type PortalRef = {
+  provider: string;
+  subscription_id: string;
+  /** أبريدُ العميل لدى المزوّد بريدُ الحساب؟ ولا رقم عميلٍ إلا مع `self`. */
+  payer: "self" | "other" | "unknown";
+  customer_id: string | null;
+};
 
 export async function openCardPage(
   deps: CardPageDeps,
@@ -34,17 +46,17 @@ export async function openCardPage(
   const no = (reason: CardPageRefusal): CardPageResult => ({ ok: false, reason });
   if (!(await deps.allowed())) return no("rate_limited");
 
-  const found = await deps.rpc("billing_portal_ref", {
-    _sponsorship: who.sponsorshipId,
-    _user: who.userId,
-  });
+  const read = () =>
+    deps.rpc("billing_portal_ref", { _sponsorship: who.sponsorshipId, _user: who.userId });
+  const found = await read();
   if (found.error) {
     deps.onError("billing_portal_ref");
     return no("try_later");
   }
-  const ref = found.data as PortalRef | null;
+  let ref = found.data as PortalRef | null;
   // كفالةُ غيره كالتي لا وجود لها.
   if (!ref) return no("not_found");
+  if (ref.payer === "other") return no("other_email");
 
   // دفعُ شهرٍ متعثّر تحصيلٌ أيضاً: تعليق التحصيل والإيقاف الطارئ يسبقانه، وما تعذّرت قراءته معلّق.
   const hold = await deps.rpc("payment_hold_state");
@@ -54,26 +66,31 @@ export async function openCardPage(
   if (!provider.billingPortalLink) return no("no_card_page");
 
   try {
-    let customerId = ref.customer_id;
-    if (!customerId && provider.subscriptionSnapshot) {
+    // لا نعرف عميله أو بريده: يُسأل المزوّد، وتحكم القاعدة من جديد أهو صاحب الحساب.
+    if (ref.payer !== "self" && provider.subscriptionSnapshot) {
       const now = await provider.subscriptionSnapshot(ref.subscription_id);
-      customerId = now.customerId;
       const saved = await deps.rpc("billing_state_apply", {
         _sponsorship: who.sponsorshipId,
         _provider: ref.provider,
-        _customer: customerId,
+        _customer: now.customerId,
         _status: now.status,
         _next_charge: now.nextChargeAt,
         _at: new Date().toISOString(),
         _subscription_id: ref.subscription_id,
+        _customer_email: now.customerEmail,
       });
-      // العميل معروفٌ الآن وإن تعذّر حفظه: الضغطة التالية تسأل عنه من جديد.
-      if (saved.error) deps.onError("billing_state_apply");
+      const again = saved.error ? saved : await read();
+      if (again.error) {
+        deps.onError(saved.error ? "billing_state_apply" : "billing_portal_ref");
+        return no("try_later");
+      }
+      ref = (again.data as PortalRef | null) ?? ref;
+      if (ref.payer === "other") return no("other_email");
     }
-    if (!customerId) return no("no_card_page");
+    if (ref.payer !== "self" || !ref.customer_id) return no("no_card_page");
 
     const { url } = await provider.billingPortalLink({
-      customerId,
+      customerId: ref.customer_id,
       subscriptionId: ref.subscription_id,
     });
     // لا رابط بلا أثر: ما تعذّرت كتابته لا يُسلَّم.

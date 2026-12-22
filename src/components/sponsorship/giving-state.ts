@@ -33,10 +33,10 @@ export function usePastDueText() {
  * شهرٍ فشل يوماً في السجلّ. تُقرأ من جديد كلّما عاد إلى الصفحة: من يحدّث بطاقته يعود بزرّ
  * الرجوع، والصفحة تعود من ذاكرة المتصفّح كما تركها (`pageshow`).
  */
-export function usePastDue(enabled = true): Readonly<Record<string, string>> {
+function useGiving(enabled: boolean) {
   const load = useDataFn("gifts.state", getMyGivingState);
   const client = useQueryClient();
-  const { data, refetch } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: useDataKey(["giving-state"]),
     queryFn: () => load(),
     enabled,
@@ -51,9 +51,14 @@ export function usePastDue(enabled = true): Readonly<Record<string, string>> {
     window.addEventListener("pageshow", back);
     return () => window.removeEventListener("pageshow", back);
   }, [enabled, refetch]);
+  return { list: data?.sponsorships, isError, client };
+}
 
+/** الكفالة ← شهرها المتعثّر، لما زال متعثّراً وحده. */
+export function usePastDue(enabled = true): Readonly<Record<string, string>> {
+  const { list, client } = useGiving(enabled);
   const due: Record<string, string> = {};
-  for (const s of data?.sponsorships ?? []) if (s.past_due_month) due[s.id] = s.past_due_month;
+  for (const s of list ?? []) if (s.past_due_month) due[s.id] = s.past_due_month;
 
   // دُفع ما كان متعثّراً: سجلّ الشهر في الذاكرة لم يعد صحيحاً.
   const count = Object.keys(due).length;
@@ -64,4 +69,18 @@ export function usePastDue(enabled = true): Readonly<Record<string, string>> {
     before.current = count;
   }, [count, client]);
   return due;
+}
+
+/**
+ * الكفالات التي أوقفنا خصمها، أو زال ما أوقفه وصارت متابعتها بيد صاحبها. `null` قبل أن تُعرف،
+ * وما لا يُذكر هنا لم نوقفه نحن.
+ */
+export function useChargeStates(
+  enabled = true,
+): Readonly<Record<string, "stopped" | "released">> | null {
+  const { list, isError } = useGiving(enabled);
+  if (!list && !isError) return null;
+  const out: Record<string, "stopped" | "released"> = {};
+  for (const s of list ?? []) if (s.charge && s.charge !== "on") out[s.id] = s.charge;
+  return out;
 }

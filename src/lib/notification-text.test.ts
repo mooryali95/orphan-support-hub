@@ -52,6 +52,18 @@ describe("notification text per recipient locale", () => {
     expect(en("رفض البنك خصم 12.50 €. افتح «أثري».")).toContain("declined €12.50.");
     expect(en("رفض البنك خصم 180 AED. افتح «أثري».")).toContain("declined 180 AED.");
     expect(en("راجع وسيلة الدفع")).toContain("declined the charge.");
+    const mistake = localizeNotification(
+      {
+        kind: "other",
+        entity: "sponsorship_charge_mistake",
+        title: "خُصم من بطاقتك بالخطأ",
+        body: "خُصم 50 $ من بطاقتك لكفالتك، وكان ينبغي ألا يُخصم. سنرده إليك، ولا شيء مطلوب منك.",
+      },
+      "en",
+    );
+    expect(mistake.body).toBe(
+      "$50 was taken from your card for your sponsorship, and it should not have been. We will return it to you, and nothing is needed from you.",
+    );
     for (const text of Object.values(NOTIFICATION_TEXT_COPY.en.kinds)) {
       expect(text.title).not.toContain("{amount}");
       if (text.body.includes("{amount}")) expect(text.bare).toBeTruthy();
@@ -73,7 +85,14 @@ describe("notification text per recipient locale", () => {
       "payment_succeeded:sponsorship",
       "sponsorship_started:sponsorship",
     ]);
-    for (const key of written) expect(NOTIFICATION_TEXT_COPY.en.kinds[key]).toBeTruthy();
+    // إيقاف الخصم: سطر الخصم الخطأ، وسطر الردّ بعد قرار المدير.
+    const stop = readFileSync("supabase/migrations/20261230300000_charge_stop.sql", "utf8");
+    const stopped = [
+      ...stop.matchAll(/notify\(_\w\.sponsor_id, '(\w+)',[\s\S]*?\|\| _\w+, '(\w+)'/g),
+    ].map((m) => `${m[1]}:${m[2]}`);
+    expect(stopped).toEqual(["other:sponsorship_charge_mistake", "other:sponsorship_hold_refund"]);
+    for (const key of [...written, ...stopped])
+      expect(NOTIFICATION_TEXT_COPY.en.kinds[key]).toBeTruthy();
   });
 
   it("sends English content, not only an English frame, to English recipients", async () => {

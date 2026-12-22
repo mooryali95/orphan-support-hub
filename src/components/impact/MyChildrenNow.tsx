@@ -13,14 +13,14 @@ import {
   Receipt,
   type LucideIcon,
 } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 
 import { MuralImage, registerFor } from "@/components/brand/MuralImage";
 import { Name } from "@/components/kit/Name";
 import { VerificationBadge } from "@/components/orphans/VerificationBadge";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
-import { useStatusLabel } from "@/components/sponsorship/status-copy";
+import { pausedOpenly, useStatusLabel } from "@/components/sponsorship/status-copy";
 import { PanelState } from "@/components/ui/panel-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConstellationSlot } from "@/components/impact/ConstellationSlot";
@@ -53,6 +53,11 @@ import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
 import { trialRoute } from "@/lib/trial-gate";
 import { cn } from "@/lib/utils";
+
+/** لكفالةٍ موقوفة بلا موعد وحدها: ما أوقف خصمها، بدل «موقوفة» مجرّدة */
+const ChargeStopLine = lazy(() =>
+  import("@/components/sponsorship/ChargeStop").then((m) => ({ default: m.ChargeStopLine })),
+);
 
 const COPY = defineCopy("components/impact/MyChildrenNow", {
   ar: {
@@ -570,8 +575,14 @@ export function MyChildrenNow({
                   {loading && s.status === "active" ? (
                     <Skeleton className="h-10 w-full" />
                   ) : (
-                    <span className="block rounded-xl bg-secondary/60 px-3 py-2 text-small text-pretty">
-                      {sentence(s)}
+                    <span className="block rounded-xl bg-secondary/60 px-3 py-2 text-small text-pretty empty:hidden">
+                      {pausedOpenly(s) ? (
+                        <Suspense fallback={null}>
+                          <ChargeStopLine sponsorshipId={s.id} />
+                        </Suspense>
+                      ) : (
+                        sentence(s)
+                      )}
                     </span>
                   )}
                   {s.status === "active" && (

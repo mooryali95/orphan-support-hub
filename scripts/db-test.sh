@@ -62,6 +62,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/transfer-alerts-verification.sql \
               supabase/tests/transfer-review-verification.sql \
               supabase/tests/transfer-screens-verification.sql \
+              supabase/tests/transfer-charge-stop-verification.sql \
               supabase/tests/owner-summary-verification.sql \
               supabase/tests/sponsorship-amounts-verification.sql \
               supabase/tests/impact-report-months-verification.sql \
@@ -166,6 +167,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/country-consistency-verification.sql \
               supabase/tests/provider-payment-refs-verification.sql \
               supabase/tests/sponsorship-billing-verification.sql \
+              supabase/tests/provider-event-order-verification.sql \
               supabase/tests/gift-dedications-verification.sql \
               supabase/tests/quiet-holds-verification.sql \
               supabase/tests/protection-traces-verification.sql \

@@ -1270,7 +1270,7 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'code', 'currency_mismatch');
   END IF;
   IF _amount IS NULL OR _amount <= 0 THEN RETURN jsonb_build_object('ok', false, 'code', 'bad_amount'); END IF;
-  IF _spent_on IS NULL OR _spent_on > current_date THEN
+  IF _spent_on IS NULL OR _spent_on > public.transfer_today() THEN
     RETURN jsonb_build_object('ok', false, 'code', 'bad_date');
   END IF;
   -- طفل المصدر يُؤخذ من المصدر نفسه، فلا تحتاج الواجهة معرّف طفل.

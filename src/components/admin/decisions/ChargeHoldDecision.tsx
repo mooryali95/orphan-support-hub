@@ -1,0 +1,197 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Loader2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { monthLabel } from "@/components/sponsorship/sponsor-format";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { decideChargeHold, getChargeHold } from "@/lib/charge-hold.functions";
+import { formatDate, formatMoney } from "@/lib/format";
+import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+
+const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
+  ar: {
+    since: (date: string) => `مال هذه الكفالة محتجز منذ ${date}.`,
+    unsent: "دُفع ولم يُرسل:",
+    nothing: "لا دفعة تنتظر الإرسال في هذه الكفالة.",
+    inBatch: "في تحويل مفتوح",
+    explain:
+      "الانتظار يترك كلّ شيء كما هو، ويعود السؤال بعد شهر إن بقي الحجز. والرد ينهي الكفالة ويلغي اشتراكها عند مزوّد الدفع، ويفتح بندًا لكلّ مبلغ يجب رده من لوحة المزوّد، ويُكتب ذلك للكافل بلا سبب.",
+    note: "سبب القرار",
+    noteHint: "من 5 أحرف إلى 500، ويراه المديرون وحدهم.",
+    wait: "ننتظر",
+    refund: "نرد المبلغ وننهي الكفالة",
+    sure: "ستنتهي الكفالة الآن ولا تعود. أتؤكّد؟",
+    yes: "نعم، أنهِها وردّ المبلغ",
+    no: "تراجع",
+    waited: "سُجّل الانتظار",
+    refunded: "انتهت الكفالة، وفُتحت بنود الرد",
+    failed: "تعذّر التنفيذ. حاول من جديد.",
+    loadFailed: "تعذّر تحميل البند.",
+    errors: {
+      in_open_batch: "بعض هذا المبلغ في تحويل مفتوح. ألغِ التحويل أو أعده أولًا.",
+      mfa_required: "يحتاج هذا القرار التحقّق بخطوتين. فعّله ثم عد.",
+      not_authorised: "القرار للإدارة وحدها، بعد التحقّق بخطوتين.",
+      note_required: "اكتب سبب القرار من 5 أحرف إلى 500.",
+      not_found: "حُسم هذا البند أو أُغلق.",
+    } as Record<string, string>,
+  },
+  en: {
+    since: (date: string) => `The money of this sponsorship has been held since ${date}.`,
+    unsent: "Paid and not sent:",
+    nothing: "No payment of this sponsorship is waiting to be sent.",
+    inBatch: "In an open transfer",
+    explain:
+      "Waiting leaves everything as it is, and the question returns after a month if the hold remains. Refunding ends the sponsorship, cancels its subscription at the provider and opens an item for each amount to refund on the provider's dashboard. The sponsor is told, with no reason.",
+    note: "Reason for the decision",
+    noteHint: "5 to 500 characters, seen by admins only.",
+    wait: "Wait",
+    refund: "Refund and end",
+    sure: "The sponsorship ends now and does not come back. Are you sure?",
+    yes: "Yes, end it and refund",
+    no: "Go back",
+    waited: "Recorded: we wait",
+    refunded: "The sponsorship ended and the refund items are open",
+    failed: "This could not be done. Try again.",
+    loadFailed: "The item could not load.",
+    errors: {
+      in_open_batch: "Part of this amount is in an open transfer. Cancel or return it first.",
+      mfa_required: "This decision needs two-factor sign in. Turn it on and come back.",
+      not_authorised: "Only an admin can decide this, after two-factor sign in.",
+      note_required: "Write the reason in 5 to 500 characters.",
+      not_found: "This item was already settled or closed.",
+    } as Record<string, string>,
+  },
+});
+
+/** قرار الكفالة المحتجزة: ننتظر، أو نردّ وننهي بتأكيدٍ ثانٍ. لا يُذكر سبب الحجز ولا يُسأل عنه. */
+export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDone: () => void }) {
+  const c = useCopy(COPY);
+  const locale = useLocale();
+  const load = useServerFn(getChargeHold);
+  const decide = useServerFn(decideChargeHold);
+  const client = useQueryClient();
+  const { data, isPending } = useQuery({
+    queryKey: ["charge-hold", issueId],
+    queryFn: () => load({ data: { id: issueId } }),
+  });
+  const [note, setNote] = useState("");
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  if (isPending) return <Skeleton className="h-40 rounded-xl" />;
+  if (!data?.ok)
+    return (
+      <p role="alert" className="text-small">
+        {c.errors[data?.error ?? ""] ?? c.loadFailed}
+      </p>
+    );
+  const { since, payments } = data.data;
+  const blocked = payments.some((p) => p.in_open_batch);
+
+  async function act(decision: "wait" | "refund") {
+    if (busy) return;
+    if (note.trim().length < 5) return setProblem(c.errors["note_required"]!);
+    setBusy(true);
+    setProblem(null);
+    const res = await decide({ data: { id: issueId, decision, note: note.trim() } }).catch(
+      () => null,
+    );
+    setBusy(false);
+    if (!res?.ok) return setProblem(c.errors[res?.error ?? ""] ?? c.failed);
+    toast.success(decision === "wait" ? c.waited : c.refunded);
+    await client.invalidateQueries({ queryKey: ["decision-inbox"] });
+    onDone();
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-2 rounded-xl border border-border p-4 text-small leading-7">
+        {since && <p>{c.since(formatDate(since, locale))}</p>}
+        {payments.length === 0 ? (
+          <p>{c.nothing}</p>
+        ) : (
+          <>
+            <p className="font-semibold">{c.unsent}</p>
+            <ul className="space-y-1">
+              {payments.map((p, i) => (
+                <li key={i} className="flex flex-wrap items-baseline gap-x-3 tabular-nums">
+                  <span>{monthLabel(p.month, locale)}</span>
+                  <span className="font-semibold">{formatMoney(p.amount, p.currency, locale)}</span>
+                  {p.in_open_batch && <span className="text-bridge-ink">{c.inBatch}</span>}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+      <p className="text-small leading-7 text-muted-foreground">{c.explain}</p>
+      <div>
+        <Label htmlFor="charge-hold-note">{c.note}</Label>
+        <Textarea
+          id="charge-hold-note"
+          rows={2}
+          maxLength={500}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          aria-describedby="charge-hold-hint"
+          className="mt-1.5"
+        />
+        <p id="charge-hold-hint" className="mt-1 text-caption text-muted-foreground">
+          {c.noteHint}
+        </p>
+      </div>
+      <div role="alert" className="text-small text-destructive empty:hidden">
+        {problem ?? (blocked ? c.errors["in_open_batch"] : null)}
+      </div>
+      {sure ? (
+        <div className="space-y-3 rounded-xl bg-bridge/8 p-4">
+          <p className="text-small font-semibold">{c.sure}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="destructive"
+              className="min-h-11"
+              disabled={busy}
+              onClick={() => void act("refund")}
+            >
+              {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+              {c.yes}
+            </Button>
+            <Button
+              autoFocus
+              variant="outline"
+              className="min-h-11"
+              disabled={busy}
+              onClick={() => setSure(false)}
+            >
+              {c.no}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button className="min-h-11" disabled={busy} onClick={() => void act("wait")}>
+            {c.wait}
+          </Button>
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={busy || blocked}
+            onClick={() => {
+              if (note.trim().length < 5) return setProblem(c.errors["note_required"]!);
+              setProblem(null);
+              setSure(true);
+            }}
+          >
+            {c.refund}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

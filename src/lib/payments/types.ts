@@ -22,6 +22,8 @@ export type CheckoutRequest = Money & {
   idempotencyKey: string;
   /** شهرية متكرّرة أم دفعة واحدة. */
   recurring: boolean;
+  /** بريد الحساب المؤكَّد لمن سجّل دخوله: يُملأ به نموذج المزوّد، فيبقى العميل صاحبَ الحساب. */
+  customerEmail?: string | undefined;
   description: string;
   returnUrl: string;
   cancelUrl: string;
@@ -76,8 +78,20 @@ export type PaymentEvent = {
   providerSubscriptionId: string | null;
   amount: number | null;
   currency: string | null;
+  /**
+   * ما خُصم من الدافع بعملته هو، حين تختلف عن عملة المنتج: `amount` عندها مبلغ المنتج
+   * المتّفق عليه، ويُرفع هذا الرقم للمراجعة ولا يُقيَّد.
+   */
+  payerAmount?: number | null;
+  payerCurrency?: string | null;
+  /** بداية المدّة التي دفعها الخصم، أو المستحقّة في الفشل: شهرُه شهرُها لا شهر وصوله. */
+  periodStart?: string | null;
   /** مبلغ الردّ في `payment.refunded` (الوحدة الكبرى)؛ null = غير معروف فيُعدّ كاملاً. */
   refundedAmount?: number | null;
+  /** عملة `refundedAmount`: ما لم تكن عملة الدفعة رُفع الردّ للإدارة ولم يُطبَّق. */
+  refundedCurrency?: string | null;
+  /** معرّف الردّ أو المنازعة نفسه: إعادة الإرسال بيد المزوّد تحمل معرّف حدثٍ جديداً له. */
+  providerRefundId?: string | null;
   failureReason: string | null;
   /** التوقيت كما يذكره المزوّد، أو null فيُستخدم وقت الاستقبال. */
   occurredAt: string | null;
@@ -104,6 +118,8 @@ export const SUBSCRIPTION_STATUSES = [
 export type SubscriptionSnapshot = {
   status: string;
   customerId: string | null;
+  /** بريد العميل لدى المزوّد: صفحة البطاقة لا تُفتح إلا إن كان بريد الحساب. */
+  customerEmail: string | null;
   nextChargeAt: string | null;
 };
 

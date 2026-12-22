@@ -221,6 +221,14 @@ describe("actionItems — شريط الإجراء", () => {
       { kind: "disputed", sponsorshipId: "f", month: "2026-01" },
     ]);
   });
+
+  it("asks for a stopped charge only once it is the donor's to continue", () => {
+    const list = [sp({ id: "p", status: "paused" }), sp({ id: "a" })];
+    expect(actionItems(list, {}, {}, now, { p: "stopped" })).toEqual([]);
+    expect(actionItems(list, {}, {}, now, { p: "released", a: "released" })).toEqual([
+      { kind: "released", sponsorshipId: "p" },
+    ]);
+  });
 });
 
 describe("childMilestones and journeyByMonth", () => {

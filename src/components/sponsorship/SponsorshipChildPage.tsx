@@ -19,7 +19,7 @@ import { usePastDue } from "@/components/sponsorship/giving-state";
 import { useLedger } from "@/components/sponsorship/ledger-query";
 import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorship";
 import { QualificationJourney } from "@/components/sponsorship/QualificationJourney";
-import { useStatusLabel } from "@/components/sponsorship/status-copy";
+import { pausedOpenly, useStatusLabel } from "@/components/sponsorship/status-copy";
 import { SponsorshipJourney } from "@/components/sponsorship/SponsorshipJourney";
 import { PastDueNotice } from "@/components/sponsorship/UpdateCardButton";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +49,11 @@ import { cn } from "@/lib/utils";
 /** طرق دولة الكافل: تُحمَّل حين تنتظر الكفالة دفعاً وحده. */
 const LazyPayRoutePanel = lazy(() =>
   import("@/components/payments/PayRoutePanel").then((m) => ({ default: m.PayRoutePanel })),
+);
+
+/** لكفالةٍ موقوفة بلا موعد وحدها */
+const ChargeStopNotice = lazy(() =>
+  import("@/components/sponsorship/ChargeStop").then((m) => ({ default: m.ChargeStopNotice })),
 );
 
 const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
@@ -259,6 +264,16 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
           name={l.orphan.display_name}
           month={pastDueMonth}
         />
+      )}
+
+      {s && pausedOpenly(s) && (
+        <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
+          <ChargeStopNotice
+            sponsorshipId={sponsorshipId}
+            name={l.orphan.display_name}
+            amount={money}
+          />
+        </Suspense>
       )}
 
       {/* 1. الرأس */}

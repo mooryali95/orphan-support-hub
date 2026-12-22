@@ -81,6 +81,15 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
         title: "Your sponsorship has ended",
         body: "Your subscription was cancelled on the payment page, so the sponsorship has ended and nothing more will be charged. You can start again whenever you like.",
       },
+      "other:sponsorship_charge_mistake": {
+        title: "Your card was charged by mistake",
+        body: "{amount} was taken from your card for your sponsorship, and it should not have been. We will return it to you, and nothing is needed from you.",
+        bare: "Your card was charged for your sponsorship, and it should not have been. We will return the money to you, and nothing is needed from you.",
+      },
+      "other:sponsorship_hold_refund": {
+        title: "We will return what was not sent from your sponsorship",
+        body: "Your sponsorship has ended and nothing more will be charged. What you paid and was not sent will be returned to you, and nothing is needed from you.",
+      },
       report_published: {
         title: "A new impact report is published",
         body: "A report on a file you support is ready to read on the platform.",

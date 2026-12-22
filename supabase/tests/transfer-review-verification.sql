@@ -329,7 +329,7 @@ ROLLBACK TO tr;
 DO $$
 DECLARE _b UUID; _d UUID; _j JSONB; _t DATE := public.transfer_today(); _r TEXT; _acc TEXT;
 BEGIN
-  PERFORM pg_temp.as_user('decider', format('admin_set_fx_rate(%L, %L, 300, %L, %L)', 'USD', 'LKR', _t, 'نشرة البنك المركزي'));
+  PERFORM pg_temp.as_user('decider', format('admin_set_fx_rate(%L, %L, 300, %L, %L)', 'USD', 'LKR', LEAST(_t, current_date), 'نشرة البنك المركزي'));
   PERFORM pg_temp.open_a(); PERFORM pg_temp.pay(1, 100); PERFORM pg_temp.pay(2, 100);
   _b := pg_temp.send('REF-TR4'); _d := pg_temp.row_for(_b, 1);
   -- قالت الجهة إنّ مئتي دولار وصلت ألف روبية: السعر خمسٌ لا ثلاثمئة.
@@ -360,11 +360,11 @@ DECLARE _b UUID; _d UUID; _j JSONB; _t DATE := public.transfer_today(); _x TEXT;
 BEGIN
   PERFORM pg_temp.open_a(); PERFORM pg_temp.pay(1, 100); _b := pg_temp.send('REF-TR4B'); _d := pg_temp.row_for(_b, 1);
   PERFORM pg_temp.raw('DELETE FROM public.fx_rates WHERE base = ''USD'' AND quote = ''LKR''');
-  INSERT INTO public.fx_rates (base, quote, rate, as_of, source, indicative) VALUES ('USD', 'LKR', 300, _t - 1, 'seed:indicative', true);
+  INSERT INTO public.fx_rates (base, quote, rate, as_of, source, indicative) VALUES ('USD', 'LKR', 300, _t - 2, 'seed:indicative', true);
   PERFORM pg_temp.want('والسعر مزروع', 'owner', format('org_batch_received(%L, %L, 29000, %L)', _b, _t, 'LKR'), 'ok');
   _x := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'batch'->>'received_state'; PERFORM pg_temp.is('المزروع ليس سعراً', _x, 'unverified');
   PERFORM pg_temp.want('قُبل', 'plain', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك'), 'ok');
-  PERFORM pg_temp.as_user('decider', format('admin_set_fx_rate(%L, %L, 300, %L, %L)', 'USD', 'LKR', _t, 'نشرة البنك المركزي'));
+  PERFORM pg_temp.as_user('decider', format('admin_set_fx_rate(%L, %L, 300, %L, %L)', 'USD', 'LKR', LEAST(_t, current_date), 'نشرة البنك المركزي'));
   PERFORM pg_temp.want('صُحّح إلى قليل', 'owner', format('org_batch_received(%L, %L, 26000, %L)', _b, _t, 'LKR'), 'ok');
   _x := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'batch'->>'received_state'; PERFORM pg_temp.is('والقبول كان لغيره', _x, 'unverified');
   PERFORM pg_temp.want('ثم إلى ما وصل', 'owner', format('org_batch_received(%L, %L, 27500, %L)', _b, _t, 'LKR'), 'ok');
@@ -389,7 +389,7 @@ ROLLBACK TO tr;
 DO $$
 DECLARE _p2 UUID; _b UUID; _d1 UUID; _d2 UUID; _j JSONB; _t DATE := public.transfer_today(); _id UUID; _rec TEXT;
 BEGIN
-  PERFORM pg_temp.as_user('decider', format('admin_set_fx_rate(%L, %L, 300, %L, %L)', 'USD', 'LKR', _t, 'نشرة البنك المركزي'));
+  PERFORM pg_temp.as_user('decider', format('admin_set_fx_rate(%L, %L, 300, %L, %L)', 'USD', 'LKR', LEAST(_t, current_date), 'نشرة البنك المركزي'));
   PERFORM pg_temp.open_a(); PERFORM pg_temp.pay(1, 100); _p2 := pg_temp.pay(2, 100);
   _b := pg_temp.send('REF-TR5'); _d1 := pg_temp.row_for(_b, 1); _d2 := pg_temp.row_for(_b, 2);
   _j := pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 100, %L)', _d2, _t, 'BACK-TR5', 'ردّه البنك')); _id := (_j->>'id')::uuid;

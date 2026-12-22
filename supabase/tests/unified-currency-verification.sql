@@ -258,8 +258,12 @@ END $$;
 
 DO $$
 BEGIN
-  IF has_function_privilege('anon', 'public.record_provider_charge(uuid,text,text,text,text,text,numeric,text,timestamptz)', 'EXECUTE')
-     OR has_function_privilege('authenticated', 'public.record_provider_charge(uuid,text,text,text,text,text,numeric,text,timestamptz)', 'EXECUTE') THEN
+  -- بالاسم لا بالتوقيع: توقيعٌ قديم يبقى بجانب الجديد بابٌ ثانٍ، ونداءٌ ملتبس.
+  IF (SELECT count(*) FILTER (WHERE NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+                                AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
+                                AND has_function_privilege('service_role', p.oid, 'EXECUTE')) || '/' || count(*)
+        FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
+         AND p.proname IN ('record_provider_charge', 'record_provider_failure', 'mark_provider_payment', 'mark_guest_payment')) <> '4/4' THEN
     RAISE EXCEPTION 'FAIL — قيد التحصيل متاحٌ لغير مفتاح الخدمة';
   END IF;
   IF has_table_privilege('authenticated', 'public.fx_rates', 'SELECT')

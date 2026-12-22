@@ -5,8 +5,10 @@
 -- تحصيلها: كلّ جدولٍ يملكون قراءته، وكلّ دالّةٍ تُنادى بلا مُعامل أو بمعرّف الطفل أو
 -- كفالته أو جهته أو دولته أو شريحته أو جهة تواصل كافله (`fixtures/reads.sql`).
 -- ٢) المدير العادي يقرأ الحروف نفسها لملفٍّ جُمّد للمراجعة وملفٍّ جُمّد لحماية طفل.
+-- ٣) وإيقاف الخصم (20261230300000) في كلّ أطواره بدوالّه نفسها، ومنها قائمة «من ليس في التحويل».
 \set ON_ERROR_STOP on
 BEGIN;
+\ir fixtures/transfer-fixture.sql
 
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
   ('c1a00000-0000-4000-8000-000000000001', 'sp-admin@example.test', '{}'::jsonb),
@@ -39,6 +41,8 @@ INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, cur
                                          provider_payment_id, paid_at)
 VALUES ('c1a30000-0000-4000-8000-000000000001', 'c1a00000-0000-4000-8000-000000000002',
         80, 'EUR', 'paid', 'creem', 'ord_spv_1', now() - interval '20 days');
+-- تحويلٌ مسجَّل للجهة ليس فيه هذا الطفل: اسمه في قائمة «من ليس في التحويل»، قبل الإيقاف وبعده.
+SELECT pg_temp.tf_sent(pg_temp.tf_paid('c1a20000-0000-4000-8000-000000000002', 60, 'EUR', current_date - 20)) IS NOT NULL AS sent;
 -- مُشغِّل `updated_at` يكتب وقت المعاملة، وهو واحدٌ فيها: تاريخٌ أقدم يكشف أيّ كتابةٍ على الصفّ.
 ALTER TABLE public.orphans DISABLE TRIGGER USER;
 UPDATE public.orphans SET updated_at = now() - interval '40 days'
@@ -151,6 +155,72 @@ BEGIN
     RAISE EXCEPTION 'FAIL — الإدارة لا ترى الموقوفة باسمها';
   END IF;
   RAISE NOTICE 'PASS — الكافل والإدارة وحدهما يريان الإيقاف';
+END $$;
+
+-- إيقافٌ بدوالّه: طُلب، ورفضه المزوّد، وأُوقف، وخُصم بالخطأ، ورُفع الحجز، ثم تابع الكافل. ستّة أطوارٍ لا يعرف
+-- واحداً منها غيرُ الكافل والإدارة. الحجز على الدفعة: حجزُ الطفل كلّه يقرؤه فريق الدولة بحقّ. وبعد
+-- الخصم الخطأ يُقارَن بكفالةٍ جارية خُصم شهرها: فريق الدولة يعدّ دفعاته أيّاً كان مآلها.
+CREATE FUNCTION pg_temp.answer(_result TEXT) RETURNS void LANGUAGE sql AS $$
+  SELECT public.mark_charge_pause_result(d.stop_id, 'pause', _result, 'HTTP 503') FROM public.charge_pauses_due() d $$;
+DO $$
+DECLARE _who RECORD; _step RECORD; _one jsonb; _two jsonb; _paid jsonb; _now jsonb; _diff TEXT; _s UUID := 'c1a30000-0000-4000-8000-000000000001';
+        _p UUID; _seen TEXT; _states TEXT := ''; _c UUID;
+        _charge TEXT := format('SELECT public.record_provider_charge(%L, ''creem'', ''ev_q'', ''ord_q'', NULL, ''sub_spv_1'', 80, ''EUR'', now())', _s);
+BEGIN
+  UPDATE public.sponsorships SET status = 'active' WHERE id = _s;
+  INSERT INTO public.sponsorship_billing (sponsorship_id, provider, next_charge_on) VALUES (_s, 'creem', now() + interval '1 day');
+  SELECT id INTO _p FROM public.sponsorship_payments WHERE sponsorship_id = _s;
+  FOR _who IN SELECT * FROM (VALUES (3, 'aal1', 'صاحب الجهة'), (4, 'aal1', 'الوليّ'), (5, 'aal2', 'مشرف الدولة'),
+                                    (6, 'aal1', 'مُدخل البيانات'), (7, 'aal1', 'المطّلع')) v(n, aal, label) LOOP
+    _one := pg_temp.reads(pg_temp.u(_who.n), _who.aal);
+    _two := pg_temp.reads(pg_temp.u(_who.n), _who.aal);
+    IF _who.n = 3 AND (_one->>'org_transfer_batches() <- ') NOT LIKE '%"not_in": [%نورة%' THEN
+      RAISE EXCEPTION 'FAIL — المقارنة لا تقرأ قائمة «من ليس في التحويل»: %', _one->>'org_transfer_batches() <- ';
+    END IF;
+    BEGIN
+      EXECUTE _charge;
+      _paid := pg_temp.reads(pg_temp.u(_who.n), _who.aal);
+      RAISE EXCEPTION USING ERRCODE = 'ZZ004', MESSAGE = 'undo';
+    EXCEPTION WHEN SQLSTATE 'ZZ004' THEN NULL;
+    END;
+    BEGIN
+      INSERT INTO public.transfer_exclusions (payment_id, reason, note, created_by) VALUES (_p, 'amount', 'سببٌ لا يُعرض', 'c1a00000-0000-4000-8000-000000000001');
+      FOR _step IN SELECT * FROM (VALUES
+          (1, 'طُلب', 'SELECT public.transfer_charge_stop_tick()'),
+          (2, 'رُفض ثلاثاً', 'SELECT pg_temp.answer(''error''), pg_temp.answer(''error''), pg_temp.answer(''error'')'),
+          (3, 'أُوقف', 'SELECT pg_temp.answer(''ok'')'),
+          (4, 'خُصم بالخطأ', _charge),
+          (5, 'رُفع الحجز', format('WITH x AS (UPDATE public.transfer_exclusions SET lifted_at = now(), lift_reason = ''انتهى'' WHERE payment_id = %L RETURNING 1) SELECT pg_temp.answer(''ok''), count(*) FROM x', _p)),
+          (6, 'تابع الكافل', format('SELECT public.transfer_charge_stop_tick(), public.charge_resume_begin(%L, ''c1a00000-0000-4000-8000-000000000002''), '
+             || 'public.mark_charge_pause_result((SELECT id FROM public.transfer_charge_stops WHERE sponsorship_id = %L), ''resume'', ''ok'')', _s, _s))) v(n, label, run) ORDER BY n LOOP
+        EXECUTE _step.run;
+        SELECT _states || state || ' ' INTO _states FROM public.transfer_charge_stops WHERE sponsorship_id = _s AND _who.n = 3;
+        _now := pg_temp.reads(pg_temp.u(_who.n), _who.aal);
+        IF _step.n = 4 THEN _two := _two || (SELECT jsonb_object_agg(k, _paid->k) FROM jsonb_object_keys(_one) k WHERE _one->k = _two->k); _one := _paid; END IF;
+        SELECT string_agg(k || E'\n    قبل: ' || left(COALESCE(_one->>k, 'NULL'), 300)
+                            || E'\n    بعد: ' || left(COALESCE(_now->>k, 'NULL'), 300), E'\n') INTO _diff
+          FROM jsonb_object_keys(_one) k WHERE _one->k = _two->k AND _now->k IS DISTINCT FROM _one->k;
+        IF _diff IS NOT NULL THEN
+          RAISE EXCEPTION E'FAIL — % يعرف أنّ الخصم «%» من:\n%', _who.label, _step.label, _diff;
+        END IF;
+      END LOOP;
+      RAISE EXCEPTION USING ERRCODE = 'ZZ004', MESSAGE = 'undo';
+    EXCEPTION WHEN SQLSTATE 'ZZ004' THEN NULL;
+    END;
+    RAISE NOTICE 'PASS — % لا يلاحظ إيقاف الخصم في طورٍ من أطواره', _who.label;
+  END LOOP;
+  IF _states <> 'stopping stopping stopped stopping stopped restarted ' THEN
+    RAISE EXCEPTION 'FAIL — المقارنة لم تمرّ بالأطوار: %', _states;
+  END IF;
+  -- وجهة التواصل التي يقرؤها فريق دولته: «كافلٌ جارٍ» وإن أُعيد حسابها والكفالة موقوفة.
+  SELECT id INTO _c FROM public.cc_contacts WHERE user_id = 'c1a00000-0000-4000-8000-000000000002';
+  UPDATE public.sponsorships SET status = 'paused', paused_until = NULL WHERE id = _s;
+  PERFORM public.cc_refresh(_c);
+  SELECT lifecycle || ' ' || (SELECT active_sponsorships FROM public.cc_segment_facts WHERE contact_id = _c) INTO _seen
+    FROM public.cc_contacts WHERE id = _c;
+  IF _seen IS DISTINCT FROM 'active 1' THEN RAISE EXCEPTION 'FAIL — جهة التواصل تقول إنّ كفالته توقّفت: %', _seen; END IF;
+  UPDATE public.sponsorships SET status = 'active' WHERE id = _s;
+  RAISE NOTICE 'PASS — جهة التواصل والشرائح تعدّ الموقوفة جارية';
 END $$;
 
 -- قفل العملة كان يقرأ الكفالات بصلاحية صاحب الملف: بقي قائماً بعد إغلاقها دونه.

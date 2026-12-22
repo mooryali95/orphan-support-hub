@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   processGuestSubscriptionStops,
   processProviderCancellations,
+  runChargePauses,
   runMoneyReconcile,
   type ReconcileDb,
 } from "./reconcile";
@@ -66,6 +67,72 @@ describe("إيقاف اشتراك الضيف قبل التحصيل الثاني"
     expect(calls.filter((c) => c.fn === "mark_guest_subscription_stop")).toEqual([
       { fn: "mark_guest_subscription_stop", args: { _guest: "g1", _ok: true, _error: null } },
     ]);
+  });
+});
+
+describe("إيقاف الخصم لدى المزوّد", () => {
+  const rows = [
+    { stop_id: "t1", provider: "creem", provider_subscription_id: "sub_1" },
+    { stop_id: "t2", provider: "creem", provider_subscription_id: "sub_2" },
+    { stop_id: "t3", provider: "other", provider_subscription_id: "sub_3" },
+  ];
+  const pauseDb = (fail?: string) => {
+    const calls: Array<{ fn: string; args?: Record<string, unknown> }> = [];
+    const d: ReconcileDb = {
+      rpc: async (fn, args) => {
+        calls.push({ fn, ...(args ? { args } : {}) });
+        if (fn === fail) return { data: null, error: { message: "boom" } };
+        if (fn === "charge_pauses_due") return { data: rows, error: null };
+        if (fn === "apply_due_sponsorship_transitions")
+          return { data: { cancelled: 0, resumed: 0 }, error: null };
+        return { data: fn === "provider_cancellations_due" ? [] : 0, error: null };
+      },
+    };
+    const marks = () => calls.filter((c) => c.fn === "mark_charge_pause_result").map((c) => c.args);
+    return { d, calls, marks };
+  };
+
+  it("يوقف كلّ اشتراكٍ مرّة، ورفضُ واحدٍ لا يوقف غيره، ولا يلمس مزوّداً آخر ولا يلغي شيئاً", async () => {
+    const { p, cancel } = provider();
+    const pause = vi.fn(async (_id: string) => {});
+    pause.mockRejectedValueOnce(new Error("Creem 503"));
+    const { d, marks } = pauseDb();
+    const r = await runChargePauses(d, { ...p, pauseSubscription: pause });
+    expect(pause.mock.calls.map((c) => c[0])).toEqual(["sub_1", "sub_2"]);
+    expect(marks()).toEqual([
+      { _stop: "t1", _action: "pause", _result: "error", _error: "Creem 503" },
+      { _stop: "t2", _action: "pause", _result: "ok", _error: null },
+    ]);
+    expect(cancel).not.toHaveBeenCalled();
+    expect(r).toEqual({ done: 1, failed: 1, skipped: 1 });
+  });
+
+  it("مزوّدٌ لا يعرف الإيقاف يصل الإدارة، ولا يُلغى اشتراكه", async () => {
+    const { p, cancel } = provider();
+    const { d, marks } = pauseDb();
+    const r = await runChargePauses(d, p);
+    expect(marks()[0]).toEqual({
+      _stop: "t1",
+      _action: "pause",
+      _result: "unsupported",
+      _error: null,
+    });
+    expect(cancel).not.toHaveBeenCalled();
+    expect(r).toEqual({ done: 0, failed: 2, skipped: 1 });
+  });
+
+  it("تعذّرُ الطابور أو دورته لا يوقف مطابقة المال", async () => {
+    const { p } = provider();
+    for (const fn of ["charge_pauses_due", "mark_charge_pause_result"]) {
+      const { d, calls } = pauseDb(fn);
+      const r = await runMoneyReconcile(d, p);
+      expect(r.chargePauses).toEqual({ error: `${fn}: boom` });
+      expect(calls.some((c) => c.fn === "provider_cancellations_due")).toBe(true);
+    }
+    const { d } = pauseDb("transfer_charge_stop_tick");
+    const r = await runMoneyReconcile(d, p);
+    expect(r.chargeStops).toEqual({ error: "transfer_charge_stop_tick: boom" });
+    expect(r.chargePauses).toEqual({ done: 0, failed: 2, skipped: 1 });
   });
 });
 
@@ -141,6 +208,8 @@ describe("المطابقة الدورية", () => {
       "apply_due_sponsorship_transitions",
       "expire_stale_checkouts",
       "expire_guest_checkouts",
+      "transfer_charge_stop_tick",
+      "charge_pauses_due",
       "provider_cancellations_due",
       "cc_journeys_tick",
       "guest_subscription_stops_due",

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { CircleSlash, Loader2, Pause, Play, SlidersHorizontal } from "lucide-react";
 
@@ -16,13 +16,17 @@ import {
   resumeSponsorship,
   type MySponsorship,
 } from "@/lib/sponsorships.functions";
-import { useStatusLabel } from "@/components/sponsorship/status-copy";
+import { pausedOpenly, useStatusLabel } from "@/components/sponsorship/status-copy";
 import { formatDate, formatMoney, isolate } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { trialRoute } from "@/lib/trial-gate";
 import { cn } from "@/lib/utils";
+
+const ChargeStopNotice = lazy(() =>
+  import("@/components/sponsorship/ChargeStop").then((m) => ({ default: m.ChargeStopNotice })),
+);
 
 const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
   ar: {
@@ -34,7 +38,6 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     once: (amount: string) => `${amount} لمرّة واحدة`,
     since: (date: string) => `منذ ${date}`,
     pausedUntil: (date: string) => `موقوفة بطلبك حتى ${date}، ثم تُستأنف تلقائياً.`,
-    providerPaused: "أوقف مزوّد الدفع التحصيل مؤقّتاً؛ يُرفع الإيقاف من جهته.",
     endsOn: (date: string) => `تنتهي في ${date} بعد آخر شهرٍ مدفوع، ولا يُحصَّل منك شيءٌ بعدها.`,
     ended: "انتهت هذه الكفالة، فلا شيء فيها يُغيَّر. يبقى سجلّها وأثرها في صفحتها.",
     details: "رحلة الطفل والإيصالات",
@@ -64,6 +67,7 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
       title: "إنهاء الكفالة",
       what: "لا تنتهي فوراً: تبقى جاريةً حتى آخر شهرٍ دفعته، ثم تنتهي بلا أيّ تحصيلٍ بعدها.",
       whatPending: "لم يُدفع شيءٌ بعد، فيُلغى الطلب فوراً ولا يُطلب منك تحويل.",
+      whatStopped: "لن يُخصم منك شيء بعدها، ويبقى سجلّها وإيصالاتها في صفحتها.",
       action: "أنهِ الكفالة",
       actionPending: "ألغِ الطلب",
     },
@@ -72,7 +76,6 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
       ending: "سُجّل إنهاء هذه الكفالة، فلا تُغيَّر بعد الآن.",
       notActive: "متاحٌ للكفالة الجارية وحدها.",
       notPaused: "الكفالة ليست موقوفةً بطلبك.",
-      providerPaused: "الإيقاف من مزوّد الدفع، فلا يُرفع من هنا.",
     },
     unavailable: "غير متاح الآن",
     notFound: "لم نجد هذه الكفالة في حسابك.",
@@ -90,7 +93,6 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     since: (date: string) => `since ${date}`,
     pausedUntil: (date: string) =>
       `Paused at your request until ${date}, then it resumes on its own.`,
-    providerPaused: "The payment provider paused collection; it is lifted on their side.",
     endsOn: (date: string) =>
       `Ends on ${date} after the last paid month. Nothing is collected after that.`,
     ended:
@@ -123,6 +125,7 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
       what: "It doesn't end at once: it stays ongoing until the last month you paid, then ends with nothing collected after.",
       whatPending:
         "Nothing has been paid yet, so the request is cancelled now and no transfer is asked of you.",
+      whatStopped: "Nothing more will be charged, and its record and receipts stay on its page.",
       action: "End sponsorship",
       actionPending: "Cancel request",
     },
@@ -131,7 +134,6 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
       ending: "This sponsorship is already set to end, so it no longer changes.",
       notActive: "Available for an ongoing sponsorship only.",
       notPaused: "This sponsorship isn't paused at your request.",
-      providerPaused: "The payment provider paused it, so it can't be lifted here.",
     },
     unavailable: "Not available now",
     notFound: "We couldn't find this sponsorship in your account.",
@@ -152,8 +154,7 @@ function sponsorshipActions(s: MySponsorship) {
     s.status === "active" || s.status === "paused" || s.status === "pending_payment";
   type Why = keyof typeof COPY.ar.why | null;
   const pause: Why = ending ? "ending" : card ? "card" : s.status !== "active" ? "notActive" : null;
-  const resume: Why =
-    s.status !== "paused" ? "notPaused" : !s.paused_until ? "providerPaused" : null;
+  const resume: Why = s.status !== "paused" ? "notPaused" : null;
   const amount: Why = ending ? "ending" : card ? "card" : !changeable ? "notActive" : null;
   const cancel: Why = ending ? "ending" : !changeable ? "notActive" : null;
   return { ended, pause, resume, amount, cancel };
@@ -252,11 +253,11 @@ function ManageBody({ s }: { s: MySponsorship }) {
     ? c.endsOn(formatDate(s.cancel_effective_at, locale))
     : s.status === "paused" && s.paused_until
       ? c.pausedUntil(formatDate(s.paused_until, locale))
-      : s.status === "paused"
-        ? c.providerPaused
-        : a.ended
-          ? c.ended
-          : null;
+      : a.ended
+        ? c.ended
+        : null;
+  // الموقوفة بلا موعد لا تُستأنف بزرّ الإيقاف المؤقّت: حالها وزرّها في `ChargeStopNotice`.
+  const open = pausedOpenly(s);
 
   return (
     <div className="space-y-8">
@@ -313,10 +314,16 @@ function ManageBody({ s }: { s: MySponsorship }) {
         </div>
       </header>
 
+      {open && (
+        <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
+          <ChargeStopNotice sponsorshipId={s.id} name={name} amount={money} />
+        </Suspense>
+      )}
+
       {!a.ended && (
         <section aria-label={c.manage} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {/* الاستئناف أوّلاً حين تكون موقوفة بطلبه: هو الفعل الأقرب لحاله */}
-          {s.status === "paused" && (
+          {s.status === "paused" && !open && (
             <ActionCard
               icon={<Play className="size-4" strokeWidth={1.75} />}
               title={c.resume.title}
@@ -350,7 +357,7 @@ function ManageBody({ s }: { s: MySponsorship }) {
           <ActionCard
             icon={<CircleSlash className="size-4" strokeWidth={1.75} />}
             title={c.cancel.title}
-            what={pending ? c.cancel.whatPending : c.cancel.what}
+            what={pending ? c.cancel.whatPending : open ? c.cancel.whatStopped : c.cancel.what}
             action={pending ? c.cancel.actionPending : c.cancel.action}
             blocked={a.cancel && c.why[a.cancel]}
             unavailable={c.unavailable}
