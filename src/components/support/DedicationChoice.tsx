@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 const COPY = defineCopy("components/support/DedicationChoice", {
   ar: {
     legend: "عمّن هذا العطاء؟",
+    folded: "عمّن هذا العطاء؟",
     optional: "(اختياري)",
     me: "عنّي",
     mother: "عن والدتي",
@@ -17,6 +18,8 @@ const COPY = defineCopy("components/support/DedicationChoice", {
   },
   en: {
     legend: "On whose behalf is this gift?",
+    // short enough to share one line with the answer on a phone
+    folded: "On whose behalf?",
     optional: "(optional)",
     me: "From me",
     mother: "For my mother",
@@ -91,7 +94,7 @@ export default function DedicationChoice({
     >
       <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 rounded-xl px-3 py-1.5 text-small text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
         <span>
-          {t.legend} {t.optional}
+          {t.folded} {t.optional}
         </span>
         <span className="ms-auto inline-flex items-center gap-1.5">
           <span data-dedication-value className={cn(value && "font-semibold text-foreground")}>

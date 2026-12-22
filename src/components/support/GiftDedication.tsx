@@ -61,7 +61,13 @@ export function GiftDedication({
           />
         </Suspense>
       ) : (
-        <div className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-x-2 text-muted-foreground",
+            // under a child's card: in line with the card's own text
+            source === "sponsorship" && "px-3",
+          )}
+        >
           <DedicationLine relation={relation} />
           <button
             ref={door}
