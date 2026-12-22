@@ -59,6 +59,8 @@ const AR = [
   // والمبلغ الجديد يسري من دفعته القادمة: «التحويل القادم» يُقرأ كأنّ تحويلنا قادم
   /يسري من التحويل/,
   /بمتابعة شهرية/,
+  // ولا يُسمّى المدفوع واصلاً: الكوكبة تعدّ ما دُفع أيضاً، ولا «بانتظار» مستندٍ لم يَعِد به أحد
+  /وصله(م|ا) عطاؤك|بانتظار أول مستند/,
   /فيصل الطفل كاملا/,
   /يعود إليك (تقرير|تسليم)/,
   /بين يديك كل شهر/,
@@ -90,6 +92,7 @@ const EN = [
   /\bchain completes in front of you\b/i,
   /\bappl(?:y|ies) from the next transfer\b/i,
   /\bwith monthly follow-up\b/i,
+  /\byour giving reached\b|\bawaiting first proof\b/i,
   /\bsends? you an?\b|\byou get back\b/i,
   /\bconfirmed within minutes\b|\busually takes a few minutes\b/i,
   /\bwill open soon\b/i,
