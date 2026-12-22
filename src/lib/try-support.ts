@@ -14,6 +14,7 @@ import { resetPledges, TRY_PLEDGES_KEY } from "@/lib/try-pledge-store";
 import { tryStore, type TryStore } from "@/lib/try-store";
 import type { MapStats } from "@/components/map/demo-stats";
 import { countryName } from "@/lib/countries";
+import { giftRelation, type GiftRelation } from "@/lib/gift-dedication";
 import { addMonths } from "@/lib/impact-evidence";
 import type { Locale } from "@/lib/locale";
 import { monthsBetween } from "@/lib/my-impact";
@@ -157,6 +158,8 @@ export type TryPledge = TryTarget & {
   /** the level over a country target (sample): the country, a sample office, or WAMY general */
   level?: "country" | "office" | "wamy_general";
   office?: string;
+  /** on whose behalf it is given: a relation, never a name */
+  dedication?: GiftRelation;
 };
 
 const KEY = TRY_PLEDGES_KEY;
@@ -187,7 +190,17 @@ const clean = (v: unknown): TryPledge | null => {
         : level === "wamy_general"
           ? { level: "wamy_general" }
           : {};
-  return { ...t, id: p["id"], kind, amount, currency, at, ...lv };
+  const dedication = giftRelation(p["dedication"]);
+  return {
+    ...t,
+    id: p["id"],
+    kind,
+    amount,
+    currency,
+    at,
+    ...lv,
+    ...(dedication ? { dedication } : {}),
+  };
 };
 
 /** the stored pledges: only those whose target is in the source, one per id */

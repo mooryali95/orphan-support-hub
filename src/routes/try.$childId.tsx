@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
-import { Clock, Gift, MapPin, ShieldCheck } from "lucide-react";
+import { Clock, MapPin, ShieldCheck } from "lucide-react";
 import { displayCode } from "@/lib/demo-label";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
@@ -18,6 +18,7 @@ import {
 } from "@/components/sponsorship/PayCurrency";
 import { KafalaPromise } from "@/components/KafalaPromise";
 import { ChildTrackTabs } from "@/components/support/ChildTrackTabs";
+import { DedicationSlot } from "@/components/support/DedicationSlot";
 import { TrySupportSheet } from "@/components/try/TrySupportSheet";
 import { TryReportPreview } from "@/components/try/TryReportPreview";
 import { Button } from "@/components/ui/button";
@@ -27,10 +28,10 @@ import { pageTitle } from "@/config/brand";
 import type { GivingTrack } from "@/config/giving-tracks";
 import { currencyName } from "@/lib/currency";
 import { formatMoney } from "@/lib/format";
+import type { GiftRelation } from "@/lib/gift-dedication";
 import { copyOf, defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import { amountAfterSwitch, presetKeyOf, presetsIn, quoteFor } from "@/lib/pay-options";
 import {
-  cleanDedication,
   coverageAfter,
   gapOf,
   localTryChild,
@@ -126,9 +127,6 @@ const COPY = defineCopy("routes/try.childId", {
     amount: (currency: string) => `المبلغ (${currency})`,
     fullRest: "المتبقّي كاملاً",
     leftToComplete: (amount: string) => `بقي ${amount} لتكتمل الحاجة: أكمِلها`,
-    dedicate: "اجعلها صدقةً جارية عن غيرك",
-    dedicateWhom: "عمّن؟ (والدٌ، قريبٌ، من تحبّ)",
-    dedicatePlaceholder: "والدي رحمه الله",
     supportNow: "ادعم الآن",
     start: "ابدأ الكفالة",
     minAmount: (min: string) => `أقلّ مبلغٍ ${min}.`,
@@ -164,9 +162,6 @@ const COPY = defineCopy("routes/try.childId", {
     amount: (currency: string) => `Amount (${currency})`,
     fullRest: "Full remainder",
     leftToComplete: (amount: string) => `${amount} more completes the need. Give the full amount`,
-    dedicate: "Give it as ongoing charity on behalf of someone",
-    dedicateWhom: "On whose behalf? (a parent, a relative, a loved one)",
-    dedicatePlaceholder: "My late father",
     supportNow: "Give now",
     start: "Start sponsorship",
     minAmount: (min: string) => `The minimum amount is ${min}.`,
@@ -249,8 +244,7 @@ function TryChildPage({ data }: { data: TryChild }) {
       ),
     );
   }, [payCurrency, chosenCurrency, payOptions, child.need, gap]);
-  const [gifting, setGifting] = useState(false);
-  const [dedication, setDedication] = useState("");
+  const [dedication, setDedication] = useState<GiftRelation | null>(null);
   /* the bar answers the amount as it is typed: where the child's need stands after this gift */
   const after = valid ? coverageAfter(child, credited, cadence) : pct;
   const completes = cadence === "monthly" && gap > 0 && credited >= gap;
@@ -277,8 +271,9 @@ function TryChildPage({ data }: { data: TryChild }) {
         amount: value,
         cadence,
         ...(payCurrency !== payOptions.needCurrency ? { cur: payCurrency } : {}),
-        ...(gifting && cleanDedication(dedication) ? { for: cleanDedication(dedication) } : {}),
       },
+      // on whose behalf travels in the navigation state, never in the address bar
+      ...(dedication ? { state: { tryDedication: dedication } } : {}),
     });
   }
   /* مجموعة اختيارٍ واحد: السهمان ينقلان الاختيار والتركيز معاً كما في أزرار الراديو */
@@ -502,37 +497,8 @@ function TryChildPage({ data }: { data: TryChild }) {
                 </button>
               )}
 
-              {/* صدقةٌ جارية عن غيره: اسمٌ يكتبه الداعم، يظهر في أثره وبطاقته، ولا يغيّر شيئاً في الكفالة */}
-              <div className="mt-4 rounded-xl border border-border p-3">
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-bold">
-                  <input
-                    type="checkbox"
-                    checked={gifting}
-                    onChange={(e) => setGifting(e.target.checked)}
-                    className="size-5 accent-[var(--primary)]"
-                  />
-                  <Gift className="size-4 text-muted-foreground" aria-hidden="true" />
-                  {c.dedicate}
-                </label>
-                {gifting && (
-                  <div className="mt-2">
-                    <Label htmlFor="try-dedication" className="text-xs text-muted-foreground">
-                      {c.dedicateWhom}
-                    </Label>
-                    <Input
-                      id="try-dedication"
-                      name="dedication"
-                      autoComplete="off"
-                      enterKeyHint="go"
-                      value={dedication}
-                      maxLength={40}
-                      onChange={(e) => setDedication(e.target.value)}
-                      placeholder={c.dedicatePlaceholder}
-                      className="mt-1"
-                    />
-                  </div>
-                )}
-              </div>
+              {/* the real child page's own choice: optional, folded, and it changes nothing else */}
+              <DedicationSlot value={dedication} onChange={setDedication} className="mt-4" />
 
               <KafalaPromise className="mt-5" />
               <Button

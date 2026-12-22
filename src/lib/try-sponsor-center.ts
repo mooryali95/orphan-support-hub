@@ -14,6 +14,7 @@ import type { ProgressReportView } from "@/lib/impact.functions";
 import { copyOf, defineCopy, parseLocale, type Locale } from "@/lib/locale";
 import { registerDemo } from "@/lib/data-port";
 import { registerChildUpdateDemos } from "@/lib/try-child-updates";
+import { registerGiftDedicationDemos } from "@/lib/try-gift-dedication";
 import { registerPreviousVisitDemo } from "@/lib/try-previous-visit";
 import { registerReportMonthsDemo } from "@/lib/try-report-months";
 import { LIFECYCLE_ERRORS } from "@/lib/sponsorship-lifecycle";
@@ -515,6 +516,7 @@ export function registerSponsorCenterDemos() {
   if (registered) return;
   registered = true;
   registerChildUpdateDemos();
+  registerGiftDedicationDemos();
   registerPreviousVisitDemo();
   registerReportMonthsDemo();
   registerDemo("verify.public", async ({ data }: Input<{ orphanId: string }>) =>

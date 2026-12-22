@@ -1,24 +1,25 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, CreditCard, Loader2, Lock } from "lucide-react";
 import { displayCode } from "@/lib/demo-label";
 import { useEffect, useRef, useState } from "react";
 
 import { FxNote } from "@/components/sponsorship/PayCurrency";
+import { DedicationLine } from "@/components/support/DedicationLine";
 import { Button } from "@/components/ui/button";
 import { formatMoneyExact } from "@/lib/currency";
 import { formatMoney } from "@/lib/format";
+import { giftRelation, type GiftRelation } from "@/lib/gift-dedication";
 import { KafalaPromise } from "@/components/KafalaPromise";
 import { pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { canPayIn, quoteFor } from "@/lib/pay-options";
-import { addGift, cleanDedication, localTryChild, TRY_CURRENCY, tryChild } from "@/lib/try-demo";
+import { addGift, localTryChild, TRY_CURRENCY, tryChild } from "@/lib/try-demo";
 import { tryPayOptionsFor } from "@/lib/try-sample-fx";
 
 type Search = {
   child: string;
   amount: number;
   cadence: "monthly" | "one_time";
-  for?: string | undefined;
   /** عملة الدفع إن اختار الداعم غير عملة الملفّ؛ وما ليس ممّا يُدفع به للطفل يُهمل عند العرض. */
   cur?: string | undefined;
 };
@@ -28,7 +29,6 @@ export const Route = createFileRoute("/try/pay")({
     child: typeof raw["child"] === "string" ? raw["child"] : "",
     amount: Math.max(5, Math.min(100_000, Number(raw["amount"]) || 0)),
     cadence: raw["cadence"] === "one_time" ? "one_time" : "monthly",
-    ...(cleanDedication(raw["for"]) ? { for: cleanDedication(raw["for"]) } : {}),
     ...(typeof raw["cur"] === "string" && /^[A-Z]{3}$/.test(raw["cur"]) ? { cur: raw["cur"] } : {}),
   }),
   head: ({ match }) => {
@@ -58,7 +58,6 @@ const COPY = defineCopy("routes/try.pay", {
     type: "النوع",
     monthlyKind: "كفالة شهرية",
     oneTimeKind: "عطاءٌ لمرّة واحدة",
-    dedication: "صدقةٌ جارية عن",
     fee: "رسوم بوابة الدفع (تقريبية)",
     monthly: "شهرياً",
     amount: "المبلغ",
@@ -81,7 +80,6 @@ const COPY = defineCopy("routes/try.pay", {
     type: "Type",
     monthlyKind: "Monthly sponsorship",
     oneTimeKind: "One-time gift",
-    dedication: "Ongoing charity on behalf of",
     fee: "Payment gateway fee (approximate)",
     monthly: "Monthly",
     amount: "Amount",
@@ -103,12 +101,18 @@ const COPY = defineCopy("routes/try.pay", {
  * المتصفّح وحده ثم ينتقل إلى «أثري» التجربة.
  */
 function TryPay() {
-  const { child: id, amount, cadence, for: dedication, cur } = Route.useSearch();
+  const { child: id, amount, cadence, cur } = Route.useSearch();
   const locale = useLocale();
   const c = useCopy(COPY);
   const data = tryChild(id);
   const child = data ? localTryChild(data, locale) : undefined;
   const navigate = useNavigate();
+  // on whose behalf: from the navigation state after mount, so never in the address or the server's draw
+  const router = useRouter();
+  const [dedication, setDedication] = useState<GiftRelation | null>(null);
+  useEffect(() => {
+    setDedication(giftRelation(router.state.location.state.tryDedication));
+  }, [router]);
   const [busy, setBusy] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   // من غادر الصفحة قبل انتهاء «التأكيد» لا يُسجَّل له عطاءٌ ولا يُنقل من حيث ذهب.
@@ -187,12 +191,6 @@ function TryPay() {
             <dt className="text-muted-foreground">{c.type}</dt>
             <dd className="font-bold">{cadence === "monthly" ? c.monthlyKind : c.oneTimeKind}</dd>
           </div>
-          {dedication && (
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted-foreground">{c.dedication}</dt>
-              <dd className="font-bold">{dedication}</dd>
-            </div>
-          )}
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">{c.fee}</dt>
             <dd className="tabular-nums">{formatMoneyExact(fee, payCurrency, locale)}</dd>
@@ -204,6 +202,7 @@ function TryPay() {
             </dd>
           </div>
         </dl>
+        <DedicationLine relation={dedication} className="mt-4 font-semibold" />
         <FxNote quote={quote} childName={child.name} className="mt-4" />
         <p className="mt-4 text-xs leading-6 text-muted-foreground">
           {cadence === "monthly" ? c.renews : c.once}

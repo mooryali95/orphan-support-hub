@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import { SupportKindCards } from "@/components/impact/SupportKindCards";
+import { DedicationLine } from "@/components/support/DedicationLine";
 import { TryTimeBar } from "@/components/try/TryTimeBar";
 import { Button } from "@/components/ui/button";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
@@ -87,6 +88,10 @@ export function TrySupportCards({
               >
                 <b className="block text-small text-foreground">{r.head}</b>
                 <span className="text-muted-foreground">{r.line}</span>
+                <DedicationLine
+                  relation={pledges.find((p) => p.id === r.id)?.dedication}
+                  className="text-caption"
+                />
               </li>
             ))}
           </ul>

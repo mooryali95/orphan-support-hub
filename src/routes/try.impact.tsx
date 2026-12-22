@@ -15,6 +15,7 @@ import { pageTitle } from "@/config/brand";
 import type { GivingTrack } from "@/config/giving-tracks";
 import { kindSummary, type KindFilter } from "@/lib/impact-record";
 import { myImpact } from "@/lib/my-impact";
+import { dedicationLine } from "@/lib/gift-dedication";
 import { copyOf, defineCopy, dirOf, useCopy, useLocale } from "@/lib/locale";
 import { trialRoute } from "@/lib/trial-gate";
 import {
@@ -77,6 +78,7 @@ const FundTrail = lazy(() =>
 const NoSponsorships = lazy(() =>
   import("@/components/sponsorship/ChildCard").then((m) => ({ default: m.NoSponsorships })),
 );
+const GiftDedication = lazy(() => import("@/components/support/GiftDedication"));
 const TryShareCard = lazy(() =>
   import("@/components/try/TryShareCard").then((m) => ({ default: m.TryShareCard })),
 );
@@ -107,13 +109,11 @@ const COPY = defineCopy("routes/try.impact", {
   ar: {
     ...COPY_HEAD.ar,
     celebrateTitle: (name: string) => `من اليوم، انتهى انتظار ${name}`,
-    celebrateDedication: (name: string) => `صدقةٌ جارية عن ${name}، تقبّلها الله.`,
     celebrateText: "بدأ عطاؤك. كل شهرٍ ترى متى حُوِّل ومتى وصل بمستند، وهذه صورة أثرك الآن.",
     see: "شاهد أثرك",
     toBoard: "عد إلى لوحة الانتظار",
     title: "أثري",
     payDemo: "الدفع في التجربة محاكاة، فلا يُفتح بابٌ للدفع ولا يُحصَّل شيء.",
-    dedication: (name: string) => `صدقةٌ جارية عن ${name}`,
     sampleBanner:
       "وضع التجربة: بياناتٌ نموذجية تُحاكى في متصفّحك، فلا طفل حقيقي ولا دفعٌ ولا تسليمٌ حقيقي.",
     fold: {
@@ -128,15 +128,12 @@ const COPY = defineCopy("routes/try.impact", {
   en: {
     ...COPY_HEAD.en,
     celebrateTitle: (name: string) => `From today, ${name} no longer waits alone`,
-    celebrateDedication: (name: string) =>
-      `Ongoing charity on behalf of ${name}. May God accept it.`,
     celebrateText:
       "Your giving has begun. Each month you will see when it was transferred and when it was delivered, with a receipt. This is your impact today.",
     see: "See your impact",
     toBoard: "Back to the waiting board",
     title: "My impact",
     payDemo: "Payment in the trial is simulated, so no checkout opens and nothing is charged.",
-    dedication: (name: string) => `Ongoing charity on behalf of ${name}`,
     sampleBanner:
       "Trial mode: sample data simulated in your browser, with no real child, payment or delivery.",
     fold: {
@@ -229,8 +226,11 @@ function TryImpact() {
             text={
               <>
                 {doneGift?.dedication && (
-                  <span className="mb-2 block font-bold text-bridge-ink">
-                    {c.celebrateDedication(doneGift.dedication)}
+                  <span
+                    className="mb-2 block font-bold text-bridge-ink"
+                    data-celebrate-dedication={doneGift.dedication}
+                  >
+                    {dedicationLine(doneGift.dedication, locale)}
                   </span>
                 )}
                 {c.celebrateText}
@@ -299,15 +299,14 @@ function TryImpact() {
                 />
               ) : undefined
             }
-            below={(childId) => {
-              const g = (gifts ?? []).find((x) => x.childId === childId && x.dedication);
-              return g ? (
-                <p className="mt-2 rounded-xl bg-card px-4 py-3 text-caption font-bold text-bridge-ink">
-                  {c.dedication(g.dedication!)}
-                  <TryGiftFollowUp childId={g.childId} />
-                </p>
-              ) : null;
-            }}
+            below={(childId, id) => (
+              <div className="mt-1 px-1">
+                <Suspense fallback={null}>
+                  <GiftDedication source="sponsorship" id={id} />
+                </Suspense>
+                <TryGiftFollowUp childId={childId} />
+              </div>
+            )}
           />
         )}
       </div>
@@ -357,9 +356,7 @@ function TryImpact() {
                   label: c.fold.share,
                   panel: (
                     <Suspense fallback={null}>
-                      <TryShareCard
-                        {...(gifts[0]?.dedication ? { dedication: gifts[0].dedication } : {})}
-                      />
+                      <TryShareCard />
                     </Suspense>
                   ),
                 },
