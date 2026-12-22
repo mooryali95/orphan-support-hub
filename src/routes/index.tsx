@@ -27,7 +27,7 @@ import type { PlatformStats } from "@/lib/orphans.functions";
 import { SimilarReadyChildren } from "@/components/orphans/SimilarReadyChildren";
 import { SampleJourneyPreview } from "@/components/home/SampleJourneyPreview";
 import { TrustLine } from "@/components/brand/TrustLine";
-import { hallEntryHref, isTrial, showTrialLink } from "@/config/platform";
+import { hallEntryHref, isTrial, showTrialLink, SPONSOR_ENTRY } from "@/config/platform";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
 import { enterDemo } from "@/lib/demo-mode";
 import { brandFor } from "@/config/brand";
@@ -549,7 +549,7 @@ function HomePage() {
                   {/* the one primary act is sponsoring a real child; the trial stays a secondary door
                       (behind TRIAL_ENABLED through trialRoute, so trial removal drops it) */}
                   <Button asChild size="lg">
-                    <Link to="/orphans" data-hero-action>
+                    <Link to={SPONSOR_ENTRY} data-hero-action>
                       {c.sponsor}
                       <ArrowLeft className="size-4 ltr:-scale-x-100" />
                     </Link>

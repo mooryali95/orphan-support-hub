@@ -366,25 +366,25 @@ export function TrySupportSheet({
         )
       }
       confirm={
-        <div className="space-y-2">
-          <Suspense fallback={null}>
-            <PayRoutePanel
-              ownerLine={false}
-              amount={amount}
-              currency={currency}
-              recurring={track === "monthly"}
-              onMethod={noop}
-            />
-          </Suspense>
-          <Button
-            size="lg"
-            className="min-h-12 w-full whitespace-normal"
-            data-try-confirm
-            onClick={confirm}
-          >
-            {t.confirm(formatMoney(amount, currency, locale))}
-          </Button>
-        </div>
+        <Suspense fallback={null}>
+          <PayRoutePanel
+            ownerLine={false}
+            amount={amount}
+            currency={currency}
+            recurring={track === "monthly"}
+            onMethod={noop}
+          />
+        </Suspense>
+      }
+      cta={
+        <Button
+          size="lg"
+          className="min-h-12 w-full whitespace-normal"
+          data-try-confirm
+          onClick={confirm}
+        >
+          {t.confirm(formatMoney(amount, currency, locale))}
+        </Button>
       }
       footnote={<p className="text-xs leading-5 text-muted-foreground">{t.note}</p>}
       after={

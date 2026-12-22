@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { sponsorEntry } from "@/config/platform";
+import { SPONSOR_ENTRY } from "@/config/platform";
 import { Button } from "@/components/ui/button";
 import { InstitutionLockup } from "@/components/brand/OwnerLockup";
 import { useAuth } from "@/hooks/useAuth";
@@ -155,7 +155,7 @@ export function SiteHeader() {
                     adminWork && "max-sm:hidden",
                   )}
                 >
-                  <Link to={sponsorEntry()}>{c.sponsor}</Link>
+                  <Link to={SPONSOR_ENTRY}>{c.sponsor}</Link>
                 </Button>
               </>
             ) : (
@@ -173,7 +173,7 @@ export function SiteHeader() {
                   )}
                 />
                 <Button asChild className="max-sm:px-3 max-[359px]:!px-2 max-[359px]:text-small">
-                  <Link to={sponsorEntry()}>{c.sponsor}</Link>
+                  <Link to={SPONSOR_ENTRY}>{c.sponsor}</Link>
                 </Button>
               </>
             )}

@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Loader2 } from "lucide-react";
 
 import { AuthDialog } from "@/components/auth/AuthDialog";
-import { SupporterModeGate } from "@/components/SupporterModeGate";
+import { SupporterModeGate, useMayPledge } from "@/components/SupporterModeGate";
 import { CelebrateMark } from "@/components/kit/Celebrate";
 import type { MapActionContext } from "@/components/map/WorldMap";
 import type { MapStats } from "@/components/map/demo-stats";
@@ -144,6 +144,7 @@ export function SupportSheet({
   const g = useGivingCopy();
   const fc = useCopy(FUND_COPY);
   const locale = useLocale();
+  const mayPledge = useMayPledge();
   const submit = useServerFn(createPledge);
   const startGuest = useServerFn(startGuestCheckout);
   const readOffices = useServerFn(getFundOffices);
@@ -554,64 +555,71 @@ export function SupportSheet({
         </details>
       }
       confirm={
-        <SupporterModeGate>
-          {signedIn ? (
-            <Button
-              size="lg"
-              className="min-h-12 w-full whitespace-normal"
-              disabled={busy || levelIncomplete}
-              onClick={confirm}
-            >
-              {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-              {t.confirm(formatMoney(amount, currency, locale))}
-            </Button>
-          ) : (
-            // pay first, never blocked by sign-in: the provider collects the email
-            <div className="space-y-2">
-              <Suspense fallback={null}>
-                <LazyPayRoutePanel
-                  amount={amount}
-                  currency={currency}
-                  // الضيف يدفع مرّةً واحدة فقط، كما يتحقّق الخادم (`recurring: false`).
-                  recurring={false}
-                  audience="guest"
-                  onMethod={setPayChoice}
-                  onCurrencies={onRouteCurrencies}
-                  onCurrency={setChosenCurrency}
-                />
-              </Suspense>
-              <Button
-                size="lg"
-                className="min-h-12 w-full whitespace-normal"
-                disabled={busy || !payChoice || levelIncomplete}
-                onClick={payAsGuest}
-                data-guest-pay
-              >
-                {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-                {t.payNow(formatMoney(amount, currency, locale))}
-              </Button>
-              <p className="text-xs leading-5 text-muted-foreground">
-                {t.noAccount} {t.once}
-              </p>
-              <AuthDialog
-                title={t.haveAccountTitle}
-                hint={t.haveAccountHint}
-                trigger={(open) => (
-                  <button
-                    type="button"
-                    onClick={open}
-                    className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
-                  >
-                    {guestUnavailable ? t.pledgeInstead : t.haveAccount}
-                  </button>
-                )}
-              />
-            </div>
-          )}
-        </SupporterModeGate>
+        !mayPledge ? (
+          <SupporterModeGate>{null}</SupporterModeGate>
+        ) : signedIn ? null : (
+          // pay first, never blocked by sign-in: the provider collects the email
+          <Suspense fallback={null}>
+            <LazyPayRoutePanel
+              amount={amount}
+              currency={currency}
+              // الضيف يدفع مرّةً واحدة فقط، كما يتحقّق الخادم (`recurring: false`).
+              recurring={false}
+              audience="guest"
+              onMethod={setPayChoice}
+              onCurrencies={onRouteCurrencies}
+              onCurrency={setChosenCurrency}
+            />
+          </Suspense>
+        )
+      }
+      cta={
+        !mayPledge ? null : signedIn ? (
+          <Button
+            size="lg"
+            className="min-h-12 w-full whitespace-normal"
+            disabled={busy || levelIncomplete}
+            onClick={confirm}
+          >
+            {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+            {t.confirm(formatMoney(amount, currency, locale))}
+          </Button>
+        ) : (
+          <Button
+            size="lg"
+            className="min-h-12 w-full whitespace-normal"
+            disabled={busy || !payChoice || levelIncomplete}
+            onClick={payAsGuest}
+            data-guest-pay
+          >
+            {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+            {t.payNow(formatMoney(amount, currency, locale))}
+          </Button>
+        )
       }
       footnote={
-        signedIn && <p className="text-xs leading-5 text-muted-foreground">{t.pledgeNote}</p>
+        signedIn ? (
+          <p className="text-xs leading-5 text-muted-foreground">{t.pledgeNote}</p>
+        ) : (
+          <div className="space-y-2">
+            <p className="text-xs leading-5 text-muted-foreground">
+              {t.noAccount} {t.once}
+            </p>
+            <AuthDialog
+              title={t.haveAccountTitle}
+              hint={t.haveAccountHint}
+              trigger={(open) => (
+                <button
+                  type="button"
+                  onClick={open}
+                  className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
+                >
+                  {guestUnavailable ? t.pledgeInstead : t.haveAccount}
+                </button>
+              )}
+            />
+          </div>
+        )
       }
       after={
         result &&

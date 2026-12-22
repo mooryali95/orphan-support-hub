@@ -80,6 +80,7 @@ export function SupportSheetBody({
   reach,
   extra,
   confirm,
+  cta,
   footnote,
   after,
 }: {
@@ -109,15 +110,19 @@ export function SupportSheetBody({
   amountMax?: number;
   reach?: ReactNode;
   extra?: ReactNode;
-  confirm: ReactNode;
+  /** what precedes the act: the pay panel, or the note that replaces it */
+  confirm?: ReactNode;
+  /** the one act of the sheet: inside the map card it stays in view while the sheet scrolls */
+  cta?: ReactNode;
   footnote?: ReactNode;
   after?: ReactNode;
 }) {
   const t = useCopy(COPY);
   const max = amountMax ?? 100_000;
   return (
-    // عمودٌ بعرض البطاقة: صفّ «إلى من؟» يتمرّر داخلها ولا يمدّها.
-    <div className="ui-enter grid grid-cols-[minmax(0,1fr)] gap-3">
+    // عمودٌ بعرض البطاقة: صفّ «إلى من؟» يتمرّر داخلها ولا يمدّها. وعمودٌ مرن لا شبكة:
+    // زرّ التأكيد يلتصق بأسفل البطاقة، والالتصاق داخل خليّة شبكةٍ لا يتجاوز خليّتها.
+    <div className="ui-enter flex flex-col gap-3 *:min-w-0">
       {lead}
       <fieldset className="min-w-0">
         <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">{t.whom}</legend>
@@ -177,6 +182,7 @@ export function SupportSheetBody({
           {reach}
           {extra}
           {confirm}
+          {cta && <div data-sheet-cta>{cta}</div>}
           {footnote}
         </>
       )}

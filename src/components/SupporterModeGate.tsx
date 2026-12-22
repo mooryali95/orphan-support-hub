@@ -20,6 +20,12 @@ const COPY = defineCopy("components/SupporterModeGate", {
   },
 });
 
+/** هل يُسجَّل الدعم الشخصي من هذا الوضع؟ لمن يعرض الزرّ خارج البوّابة. */
+export function useMayPledge(): boolean {
+  const { mode, signedIn } = useViewMode();
+  return !signedIn || canPledgeIn(mode);
+}
+
 /**
  * زرّ الدعم في وضع الداعم وحده. الزائر بلا حساب والداعم يريان الزرّ كما هو؛
  * المدير (وكلّ وضعٍ آخر) يرى سطراً يشرح، وزرّ تبديلٍ يبقيه في الصفحة نفسها.
