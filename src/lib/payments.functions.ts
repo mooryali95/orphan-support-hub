@@ -164,6 +164,13 @@ export const startCheckout = createServerFn({ method: "POST" })
     // الإيقاف الطارئ يُفرض هنا لا في الواجهة: مزوّدٌ موقوف لا يبدأ جلسةً جديدة.
     const stopped = await loadStoppedProviders(supabaseAdmin as never);
 
+    // لا نقبض لطفلٍ مالاً لا نستطيع إرساله إلى جهته؛ والتحويل اليدوي مثل البطاقة.
+    if (sponsorship.orphan_id) {
+      const { childSupportRefusal } = await import("@/lib/payments/support-open");
+      const closed = await childSupportRefusal(supabaseAdmin, sponsorship.orphan_id);
+      if (closed) return { ok: false as const, ...closed };
+    }
+
     // ما يُحصَّل: المتّفق عليه بعملة الدفع إن اختار الكافل غير عملة الحاجة
     // (`charge_*`)، وإلا مبلغ الكفالة بعملتها كما كان.
     const read = await readChargeTerms(supabase, sponsorship.id);
@@ -392,6 +399,7 @@ export function childStartRefusal(code: string): Refusal {
   if (code.includes("sponsorship_amount_below")) return refuse("amount_below");
   if (code.includes("sponsorship_amount_currency")) return refuse("amount_currency");
   if (code.includes("sponsorship_amount_fixed")) return refuse("amount_fixed");
+  if (code.includes("country_not_ready")) return refuse("country_not_ready");
   if (code.includes("child_taken")) return refuse("child_taken");
   if (code.includes("file_under_verification")) return refuse("child_under_verification");
   if (code.includes("guest_amount_cap")) return refuse("child_amount_cap");

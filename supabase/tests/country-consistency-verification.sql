@@ -3,6 +3,7 @@
 -- و`my_office_report_months` يطابق على الرمز، و`my_pledges` يحمل مكان التسليم من سجلّه.
 \set ON_ERROR_STOP on
 BEGIN;
+\ir fixtures/transfer-fixture.sql
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
   ('cc100000-0000-4000-8000-000000000001', 'cc-sponsor@example.test', '{}'::jsonb),
   ('cc100000-0000-4000-8000-000000000002', 'cc-org@example.test', '{"role":"care_org"}'::jsonb),
@@ -86,7 +87,7 @@ BEGIN
   BEGIN
     INSERT INTO public.disbursements (org_id, orphan_id, amount, currency)
     VALUES ('cc200000-0000-4000-8000-00000000000a', 'cc300000-0000-4000-8000-000000000001', 10, 'USD');
-  EXCEPTION WHEN check_violation THEN _ok := true;
+  EXCEPTION WHEN check_violation THEN _ok := SQLERRM = 'country_mismatch';
   END;
   IF NOT _ok THEN RAISE EXCEPTION 'FAIL — صرفٌ بين جهةٍ وطفلٍ من دولتين قُبل'; END IF;
   RAISE NOTICE 'PASS — الصرف بين جهةٍ وطفلٍ من دولتين يُرفض';
@@ -142,8 +143,7 @@ BEGIN
   RAISE NOTICE 'PASS — السجلّ يحمل رمز الدولة، والمساعدات غير ممنوحة';
 
   -- ١٠) والصرف بين جهةٍ وطفلٍ من دولةٍ واحدة يمرّ
-  INSERT INTO public.disbursements (org_id, orphan_id, amount, currency)
-  VALUES ('cc200000-0000-4000-8000-00000000000e', 'cc300000-0000-4000-8000-000000000001', 10, 'USD');
+  PERFORM pg_temp.tf_sent(pg_temp.tf_paid('cc300000-0000-4000-8000-000000000001', 10, 'USD', current_date - 3));
   RAISE NOTICE 'PASS — الصرف بين جهةٍ وطفلٍ من دولةٍ واحدة يمرّ';
 END $$;
 ROLLBACK;

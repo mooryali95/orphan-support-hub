@@ -12,6 +12,7 @@
  * يملأ الشهر المتعثّر، وإلغاءٌ من صفحة المزوّد.
  */
 import { createHash, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import postgres from "postgres";
 
 import { openCardPage } from "../src/lib/card-page.server";
@@ -257,14 +258,28 @@ async function monthlyChild(tx: Tx) {
   await tx`insert into public.orphans (id, code, display_name, monthly_need, currency, status, approved_at, country, country_code)
            values (${orphan}, 'E2E-1', 'اسمٌ للاختبار', 100, 'USD', 'approved', now(), 'SN', 'SN')`;
   const token = randomUUID();
-  const guest = await must<string>(tx, "create_guest_child_support", {
+  const ask = {
     _orphan: orphan,
     _amount: 25,
     _currency: "USD",
     _token_hash: hash(token),
     _payer_country: "SN",
     _payer_country_source: "explicit",
-  });
+  };
+  const closed = await rpc(tx, "create_guest_child_support", ask);
+  check(
+    closed.error?.message === "country_not_ready",
+    "بلا إعداد تحويلٍ لجهة الطفل لا يبدأ التحصيل",
+    closed,
+  );
+  await tx.unsafe(
+    readFileSync(
+      new URL("../supabase/tests/fixtures/transfer-fixture.sql", import.meta.url),
+      "utf8",
+    ),
+  );
+  await tx`select pg_temp.tf_open('SN')`;
+  const guest = await must<string>(tx, "create_guest_child_support", ask);
   const session = await fakeProvider.createCheckout({
     guestSupportId: guest,
     idempotencyKey: guest,

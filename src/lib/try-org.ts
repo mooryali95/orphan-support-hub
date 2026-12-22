@@ -55,14 +55,10 @@ export function registerOrgDemos(locale: Locale = "ar") {
     },
   ];
 
-  // لا تسليمات معلّقة في العرض: تأكيد الوصول يرفع مستنداً، ولا رفع من التجربة.
-  registerDemo("org.inbox", async () => ({ ok: true, messages, deliveries: [] }));
+  registerDemo("org.inbox", async () => ({ ok: true, messages }));
   registerDemo("org.moderate", async ({ data }: { data: { sponsorshipId: string } }) => {
     messages = messages.filter((m) => m.sponsorship_id !== data.sponsorshipId);
     return { ok: true };
   });
   registerDemo("org.incomingPledges", async () => ({ ok: true, pledges }));
-  // لا تسليم في العرض، فلا رفع: النسختان ترفضان بلا نداءٍ للخادم إن وصلهما شيء.
-  registerDemo("org.signUpload", async () => ({ ok: false }));
-  registerDemo("org.confirmDelivery", async () => ({ ok: false }));
 }

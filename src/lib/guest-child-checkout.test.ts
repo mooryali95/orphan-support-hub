@@ -14,6 +14,7 @@ describe("كفالة الضيف الشهرية: رسائل البدء", () => {
       "amount_out_of_range",
       "currency_not_payable",
       "country_not_active",
+      "country_not_ready",
       "target_not_found",
       "anything_else",
     ];

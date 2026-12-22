@@ -6,6 +6,7 @@
 -- =====================================================================
 \set ON_ERROR_STOP on
 BEGIN;
+\ir fixtures/transfer-fixture.sql
 
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
   ('ae100000-0000-4000-8000-000000000002', 'geo-layers@example.test', '{"role":"care_org"}'::jsonb);
@@ -27,14 +28,11 @@ SELECT 'GL-' || g, 'طفل ' || g, 'ae200000-0000-4000-8000-000000000002', 'ae10
   ) v(g, r, need, funded, cur);
 
 -- تسليمٌ موثّق خلال ٩٠ يوماً لخمسةٍ من تيرانا، وقديمٌ لسادس، وبلا إثباتٍ (محوَّل) لسابع.
-INSERT INTO public.disbursements (org_id, orphan_id, amount, status, delivered_at, delivery_proof_path)
-SELECT 'ae200000-0000-4000-8000-000000000002', o.id, 50, 'delivered', now() - interval '10 days', 'proof/' || o.code
+SELECT pg_temp.tf_sent(pg_temp.tf_paid(o.id, 50, 'USD', current_date - 12), 'delivered', current_date - 10)
   FROM public.orphans o WHERE o.code IN ('GL-1','GL-2','GL-3','GL-4','GL-5');
-INSERT INTO public.disbursements (org_id, orphan_id, amount, status, delivered_at, delivery_proof_path)
-SELECT 'ae200000-0000-4000-8000-000000000002', o.id, 50, 'delivered', now() - interval '200 days', 'proof/' || o.code
+SELECT pg_temp.tf_sent(pg_temp.tf_paid(o.id, 50, 'USD', current_date - 202), 'delivered', current_date - 200)
   FROM public.orphans o WHERE o.code = 'GL-6';
-INSERT INTO public.disbursements (org_id, orphan_id, amount, status)
-SELECT 'ae200000-0000-4000-8000-000000000002', o.id, 50, 'transferred'
+SELECT pg_temp.tf_sent(pg_temp.tf_paid(o.id, 50, 'USD', current_date - 12))
   FROM public.orphans o WHERE o.code = 'GL-7';
 
 DO $$

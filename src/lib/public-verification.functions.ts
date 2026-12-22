@@ -23,3 +23,21 @@ export const getPublicVerification = createServerFn({ method: "GET" })
     if (error || !res) return null;
     return res as PublicVerification;
   });
+
+/**
+ * هل يُحصَّل لهذا الطفل الآن (`transfer_support_open`): ملفّه يقبل، ولبلده وجهته إعداد تحويلٍ فعّال.
+ * null = لم يُعرف، فلا يُقفل شيءٌ في الصفحة ويبقى الخادم هو الذي يرفض عند بدء الدفع.
+ */
+export const getChildSupportOpen = createServerFn({ method: "GET" })
+  .validator((input: unknown) => z.object({ orphanId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }): Promise<boolean | null> => {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { guardApiRate } = await import("@/lib/integrations/client");
+    const req = getRequest();
+    if (req && (await guardApiRate(req))) return null;
+    const { publicClient } = await import("@/lib/protection.functions");
+    const { data: open, error } = await untypedRpc(publicClient()).rpc("transfer_support_open", {
+      _orphan: data.orphanId,
+    });
+    return error || typeof open !== "boolean" ? null : open;
+  });

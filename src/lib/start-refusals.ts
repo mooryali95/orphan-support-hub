@@ -48,6 +48,8 @@ const COPY = defineCopy("lib/start-refusals", {
     child_currency: "هذه العملة غير متاحة لهذا الطفل. اختر عملةً أخرى.",
     child_country_not_open: "الكفالة في هذه الدولة لم تُفتح بعد.",
     child_not_found: "هذا الطفل غير متاحٍ للكفالة الآن.",
+    // لا إعداد تحويلٍ فعّال لبلد الطفل وجهته (`transfer_support_open`): لا نقبض ما لا نرسله
+    country_not_ready: "لم يُفتح التحصيل لهذا البلد بعد.",
 
     // مبلغ الكفالة الشهرية كما نشرته الإدارة لدولة الطفل (`sponsorship_amount_check`)
     amount_below:
@@ -146,6 +148,7 @@ const COPY = defineCopy("lib/start-refusals", {
     child_currency: "This currency is not available for this child. Choose another currency.",
     child_country_not_open: "Sponsorship in this country has not opened yet.",
     child_not_found: "This child is not available for sponsorship right now.",
+    country_not_ready: "Payments are not open for this country yet.",
 
     amount_below:
       "The monthly sponsorship of this child is no less than the amount approved for their country. Choose the approved amount or more.",

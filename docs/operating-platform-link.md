@@ -162,7 +162,7 @@ Content-Type: application/json
 | **الجلسات** (المنجز/المجموع)                         | `program_units`, `enrollment_units`     | المشرف هنا: `record_unit_progress` (`src/lib/supervisor.functions.ts:180`)                 | **لا**       |
 | قياس التأهيل (baseline/final)                        | `trait_assessments`                     | هنا: `record_trait_assessment` (`qualification-ops.functions.ts:155`)                      | **لا**       |
 | التقارير الشهرية                                     | `progress_reports`, `office_reports`    | الجهة هنا `submit_progress_report` ثم مراجعة الإدارة (`src/lib/impact.functions.ts:47,78`) | **لا**       |
-| التسليم (دُفع ← حُوِّل ← سُلِّم)                     | `sponsorship_ledger` / `disbursements`  | الإدارة والجهة هنا: `confirm_disbursement_delivery` (`src/lib/ledger.functions.ts:165`)    | **لا**       |
+| التسليم (دُفع ← حُوِّل ← سُلِّم)                     | `transfer_batches` / `disbursements`    | تحويلات جهات الرعاية هنا: `transfer_confirm_delivery` بعد إيصال الجهة وتأكيد شخصٍ ثالث     | **لا**       |
 | حالة التمويل                                         | `orphans` (حاجة/مموَّل)، `sponsorships` | هذه المنصّة وحدها (المال لا يراه التشغيل)                                                  | لا، عمداً    |
 
 `docs/integration/kahatayn-rowad.ar.md:15` ينصّ على أنّ الالتحاق والجلسات وتقدّم الرحلة ملكٌ لمنصّة

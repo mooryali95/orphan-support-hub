@@ -151,6 +151,8 @@ describe("المطابقة الدورية", () => {
       "child_access_log_sweep",
       "child_profile_audit_sweep",
       "delivery_overdue_alerts_tick",
+      "transfer_unbatched_alerts_tick",
+      "transfer_notes_sweep",
     ]);
     expect(r.transitions.cancelled).toBe(1);
   });
@@ -214,6 +216,24 @@ describe("المطابقة الدورية", () => {
     expect(r.analytics).toEqual({ error: "cc_metrics_tick: boom" });
     expect(r.retention).toEqual({ error: "cc_retention_sweep: boom" });
     expect(r.overdueDeliveries).toEqual({ alerted: 0 });
+  });
+
+  it("فشل تنبيه الدفعات المنتظرة أو كنس نصوص الحجز لا يوقف مطابقة المال", async () => {
+    const { p } = provider();
+    const d: ReconcileDb = {
+      rpc: async (fn) => {
+        if (fn === "transfer_unbatched_alerts_tick" || fn === "transfer_notes_sweep")
+          return { data: null, error: { message: "boom" } };
+        if (fn === "apply_due_sponsorship_transitions")
+          return { data: { cancelled: 0, resumed: 0 }, error: null };
+        if (fn === "provider_cancellations_due") return { data: [], error: null };
+        return { data: 3, error: null };
+      },
+    };
+    const r = await runMoneyReconcile(d, p);
+    expect(r.unbatchedPayments).toEqual({ error: "transfer_unbatched_alerts_tick: boom" });
+    expect(r.transferNotesSweep).toEqual({ error: "transfer_notes_sweep: boom" });
+    expect(r.overdueDeliveries).toEqual({ alerted: 3 });
   });
 
   it("يقرأ عدّ التذكيرات والإشعار الثاني من نداء الرحلات الواحد", async () => {

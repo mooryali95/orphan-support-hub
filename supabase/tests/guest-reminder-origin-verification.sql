@@ -1,6 +1,7 @@
 -- تذكيرٌ واحد لكل دعم ضيفٍ في التشغيل الواحد، والتحصيلات اللاحقة تحمل أصل الكفالة — إثبات
 \set ON_ERROR_STOP on
 BEGIN;
+\ir fixtures/transfer-fixture.sql
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
   ('a9a00000-0000-4000-8000-000000000001', 'sp1@example.test', now()),
   ('a9a00000-0000-4000-8000-000000000002', 'sp2@example.test', now()),
@@ -13,6 +14,7 @@ INSERT INTO public.orphans (id, code, display_name, monthly_need, currency, stat
   ('a9c00000-0000-4000-8000-000000000001', 'RO-1', 'طفل أوّل', 100, 'USD', 'approved', now(), 'SN', 'SN'),
   ('a9c00000-0000-4000-8000-000000000002', 'RO-2', 'طفل ثانٍ', 100, 'USD', 'approved', now(), 'SN', 'SN'),
   ('a9c00000-0000-4000-8000-000000000003', 'RO-3', 'طفل ثالث', 100, 'USD', 'approved', now(), 'SN', 'SN');
+SELECT pg_temp.tf_open('SN');
 
 DO $$
 DECLARE

@@ -16,6 +16,7 @@
 
 \set ON_ERROR_STOP on
 BEGIN;
+\ir fixtures/transfer-fixture.sql
 
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
   ('a5a00000-0000-4000-8000-000000000001', 'sum-admin@example.test', '{}'::jsonb),
@@ -69,9 +70,12 @@ VALUES
   -- خارج نافذة السلسلة (أقدم من 12 شهراً): لا يدخلها، ويدخل المحصَّل.
   ('a5d00000-0000-4000-8000-000000000003', 'a5a00000-0000-4000-8000-000000000004', 30, 'EUR', 'paid', now() - interval '500 days', now() - interval '500 days');
 
-INSERT INTO public.disbursements (org_id, orphan_id, amount, currency, period_start, period_end, created_by)
-VALUES ('a5b00000-0000-4000-8000-00000000000a', 'a5c00000-0000-4000-8000-000000000001', 60, 'EUR',
-        CURRENT_DATE - 30, CURRENT_DATE, 'a5a00000-0000-4000-8000-000000000001');
+-- أُرسلت دفعتا المنتظم (50 و50)، وعادت الثانية: المصروف 50 لا 100.
+SET LOCAL session_replication_role = origin;
+SELECT pg_temp.tf_sent(p.id, CASE WHEN p.paid_at > now() - interval '30 days' THEN 'transferred' ELSE 'returned' END,
+                       CURRENT_DATE - 1)
+  FROM public.sponsorship_payments p WHERE p.sponsorship_id = 'a5d00000-0000-4000-8000-000000000001';
+SET LOCAL session_replication_role = replica;
 
 INSERT INTO public.support_pledges (supporter_id, kind, target_type, orphan_id, country_code, amount, currency, status, created_at)
 VALUES
@@ -226,7 +230,7 @@ BEGIN
   END IF;
   SELECT x INTO _c FROM jsonb_array_elements(_r->'money') x
    WHERE x->>'measure' = 'disbursed' AND x->>'currency' = 'EUR';
-  IF (_c->>'amount')::numeric <> 60 THEN RAISE EXCEPTION 'FAIL — المصروف: %', _c; END IF;
+  IF (_c->>'amount')::numeric <> 50 THEN RAISE EXCEPTION 'FAIL — المصروف (ما أُرسل ولم يعد): %', _c; END IF;
   SELECT x INTO _c FROM jsonb_array_elements(_r->'money') x
    WHERE x->>'measure' = 'pending' AND x->>'currency' = 'USD';
   IF (_c->>'amount')::numeric <> 20 THEN RAISE EXCEPTION 'FAIL — المنتظر: %', _c; END IF;

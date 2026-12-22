@@ -16,6 +16,8 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
  * ويستدعي بعدها `retention_purge`: كنس الجداول التشغيلية المؤقّتة بمُدد
  * `retention_purge_config` (معطّلةٌ حتى الاعتماد القانوني)، ويسجّل أعداده في
  * `retention_purge_runs`؛ وتعثّره يقلب النبض فشلاً.
+ *
+ * وقبله صور إيصالات التسليم في `transfer-slips` (`@/lib/transfer-slips-retention`)، وتعثّرها كذلك.
  */
 async function guard(request: Request): Promise<Response | null> {
   const { hitRateLimit, identityOf, tooManyRequests } = await import("@/lib/rate-limit");
@@ -44,6 +46,16 @@ export const Route = createFileRoute("/api/child-updates/retention")({
             archiveDaysFrom(process.env["CHILD_UPDATES_ARCHIVE_DAYS"]),
           );
           logServerEvent("info", "child_updates.retention.run", { summary });
+          // فشلها لا يوقف كنس الجداول بعدها، ويقلب النبض.
+          let slipsOk = false;
+          try {
+            const { runTransferSlipsRetention } = await import("@/lib/transfer-slips-retention");
+            const slips = await runTransferSlipsRetention(supabaseAdmin as unknown as Db);
+            slipsOk = slips.failed === 0;
+            logServerEvent("info", "transfer_slips.retention.run", { slips });
+          } catch (cause) {
+            logServerError("transfer_slips.retention.failed", cause);
+          }
           const purge = await (
             supabaseAdmin as unknown as {
               rpc: (
@@ -53,9 +65,15 @@ export const Route = createFileRoute("/api/child-updates/retention")({
           ).rpc("retention_purge");
           if (purge.error) logServerError("retention.purge.failed", purge.error);
           else logServerEvent("info", "retention.purge.run", { purge: purge.data });
-          pingHeartbeat("HEARTBEAT_URL_RETENTION", summary.storageFailed === 0 && !purge.error);
-          await recordJobRun("retention", summary.storageFailed === 0 && !purge.error);
-          return Response.json({ ok: true, ...summary, purge_ok: !purge.error });
+          const good = summary.storageFailed === 0 && slipsOk && !purge.error;
+          pingHeartbeat("HEARTBEAT_URL_RETENTION", good);
+          await recordJobRun("retention", good);
+          return Response.json({
+            ok: true,
+            ...summary,
+            slips_ok: slipsOk,
+            purge_ok: !purge.error,
+          });
         } catch (error) {
           const ref = logServerError("child_updates.retention.failed", error);
           pingHeartbeat("HEARTBEAT_URL_RETENTION", false);

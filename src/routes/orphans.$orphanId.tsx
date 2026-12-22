@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { VerificationBadge } from "@/components/orphans/VerificationBadge";
 import { usePublicVerification } from "@/components/orphans/public-verification";
+import { getChildSupportOpen } from "@/lib/public-verification.functions";
 import { SimilarReadyChildren } from "@/components/orphans/SimilarReadyChildren";
 import { SIMILAR_READY_ID, useSimilarReady } from "@/components/orphans/similar-ready";
 import { Input } from "@/components/ui/input";
@@ -162,6 +163,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     support: (n: string) => `ادعم ${n}`,
     barVerifying: "قيد التحقق: لا يقبل كفالةً جديدة الآن",
     barSimilar: "أطفالٌ جاهزون",
+    notOpen: "لم يُفتح التحصيل لهذا البلد بعد.",
   },
   en: {
     ...COPY_HEAD.en,
@@ -253,6 +255,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     support: (n: string) => `Support ${n}`,
     barVerifying: "Under verification: not taking new sponsorships yet",
     barSimilar: "Children ready now",
+    notOpen: "Payments are not open for this country yet.",
   },
 });
 
@@ -355,6 +358,14 @@ function OrphanDetail() {
   // شرط الثقة: ملفٌّ قيد التحقق لا يقبل كفالةً جديدة (الحارس في القاعدة؛ هنا يُشرح بدل أن يفشل).
   const { data: verification } = usePublicVerification(orphanId);
   const verifying = verification?.accepts === false;
+  // ولا كفالة حيث لا يصل المال إلى جهة الطفل: يُقال قبل الزرّ، والخادم يرفضه عند البدء.
+  const fetchOpen = useServerFn(getChildSupportOpen);
+  const { data: supportOpen } = useQuery({
+    queryKey: ["child-support-open", orphanId],
+    queryFn: () => fetchOpen({ data: { orphanId } }),
+    staleTime: 5 * 60_000,
+  });
+  const notOpen = supportOpen === false && !verifying;
   const pay = useServerFn(startCheckout);
   /** طريقة الدفع التي اختارها صاحب الحساب من طرق دولته؛ الخادم يعيد التحقّق منها. */
   const [payChoice, setPayChoice] = useState<PayChoice | null>(null);
@@ -977,16 +988,19 @@ function OrphanDetail() {
 
                   <ImpactLine
                     text={
-                      cadence === "one_time"
-                        ? t.impactOnce(isolate(orphan.display_name))
-                        : credited >= remaining && remaining > 0
-                          ? t.impactFull(isolate(orphan.display_name))
-                          : credited > 0 && need > 0
-                            ? t.impactPart(
-                                Math.min(100, Math.round((credited / need) * 100)),
-                                isolate(orphan.display_name),
-                              )
-                            : null
+                      // لا وعد بأثر مبلغٍ لا يُدفع الآن
+                      notOpen
+                        ? null
+                        : cadence === "one_time"
+                          ? t.impactOnce(isolate(orphan.display_name))
+                          : credited >= remaining && remaining > 0
+                            ? t.impactFull(isolate(orphan.display_name))
+                            : credited > 0 && need > 0
+                              ? t.impactPart(
+                                  Math.min(100, Math.round((credited / need) * 100)),
+                                  isolate(orphan.display_name),
+                                )
+                              : null
                     }
                   />
 
@@ -1012,7 +1026,7 @@ function OrphanDetail() {
                   )}
 
                   {/* الضيف يكفل شهرياً بلا حساب: الشهر الأوّل أولاً، ولا تحصيل ثانٍ قبل تسجيله. */}
-                  {!user && cadence === "monthly" && (
+                  {!user && cadence === "monthly" && !notOpen && (
                     <SupporterModeGate>
                       <GuestChildMonthly
                         orphanId={orphanId}
@@ -1035,8 +1049,18 @@ function OrphanDetail() {
                       />
                     </SupporterModeGate>
                   )}
+                  {notOpen && (
+                    <p
+                      id="support-not-open"
+                      role="status"
+                      data-support-not-open
+                      className="rounded-xl border border-border bg-secondary/60 px-3 py-2 text-sm leading-7"
+                    >
+                      {t.notOpen}
+                    </p>
+                  )}
                   <SupporterModeGate>
-                    {user && (
+                    {user && !notOpen && (
                       <div className="mb-3">
                         <Suspense fallback={null}>
                           <LazyPayRoutePanel
@@ -1050,12 +1074,13 @@ function OrphanDetail() {
                         </Suspense>
                       </div>
                     )}
-                    {user ? (
+                    {user || notOpen ? (
                       <Button
                         className="w-full"
                         size="lg"
                         onClick={() => void onSponsor()}
-                        disabled={pending || verifying || !payPanel.loaded}
+                        disabled={pending || verifying || notOpen || !payPanel.loaded}
+                        aria-describedby={notOpen ? "support-not-open" : undefined}
                       >
                         {pending && <Loader2 className="size-4 animate-spin" />}
                         {cadence === "one_time" ? t.startOnce : t.start}
@@ -1160,10 +1185,10 @@ function OrphanDetail() {
         subject={orphan.id}
         className={cn("sticky", ABOVE_TAB_BAR)}
         label={t.support(isolate(orphan.display_name))}
-        verifying={verifying}
-        verifyingText={t.barVerifying}
+        verifying={verifying || notOpen}
+        verifyingText={notOpen ? t.notOpen : t.barVerifying}
         similarLabel={t.barSimilar}
-        hasSimilar={hasSimilar}
+        hasSimilar={hasSimilar && !notOpen}
         lead={
           <>
             <p className="text-xs text-muted-foreground">{t.remainingMonthly}</p>

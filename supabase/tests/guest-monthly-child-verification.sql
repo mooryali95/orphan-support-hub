@@ -1,6 +1,7 @@
 -- المرحلة ٤: كفالة طفلٍ شهرية للضيف، الدفع أولاً — إثبات
 \set ON_ERROR_STOP on
 BEGIN;
+\ir fixtures/transfer-fixture.sql
 -- دوالّ pg_temp المساعدة يستدعيها authenticated؛ الصلاحيات الافتراضية لا تمنح PUBLIC منذ 20261228102000.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
@@ -21,6 +22,7 @@ INSERT INTO public.orphans (id, code, display_name, monthly_need, currency, stat
   ('a8c00000-0000-4000-8000-000000000005', 'GM-5', 'اسمٌ سرّيّ خامس', 100, 'USD', 'approved', now(), 'SN', 'SN'),
   ('a8c00000-0000-4000-8000-000000000006', 'GM-6', 'اسمٌ سرّيّ سادس', 100, 'USD', 'approved', now(), 'SN', 'SN'),
   ('a8c00000-0000-4000-8000-000000000007', 'GM-7', 'اسمٌ سرّيّ سابع', 100, 'USD', 'approved', now(), 'SN', 'SN');
+SELECT pg_temp.tf_open('SN');
 
 CREATE OR REPLACE FUNCTION pg_temp.claim_as(_uid TEXT, _h TEXT) RETURNS JSONB LANGUAGE plpgsql AS $$
 DECLARE _r JSONB;

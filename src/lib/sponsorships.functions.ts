@@ -262,6 +262,17 @@ export const createSponsorship = createServerFn({ method: "POST" })
       return { ok: false as const, ...refuse("file_unavailable") };
     }
 
+    // بلدٌ لم يُفتح تحصيله: لا كفالة معلّقة تنتظر دفعاً مرفوضاً. وملفٌّ مغلق يقول قوله مُشغّل الإدراج.
+    // وقراءةٌ تعذّرت لا تمنع هنا: بدء الدفع يعيد السؤال نفسه ويُغلق.
+    const asker = untypedRpc(supabase);
+    const open = await asker.rpc("transfer_support_open", { _orphan: data.orphanId });
+    if (open.data === false) {
+      const file = await asker.rpc("public_verification", { _orphan: data.orphanId });
+      if ((file.data as { accepts?: boolean } | null)?.accepts !== false) {
+        return { ok: false as const, ...refuse("country_not_ready") };
+      }
+    }
+
     // عملة دفعٍ غير عملة الحاجة: يُتحقَّق أنها ممّا يُدفع به لهذا الطفل، ويُحسب
     // ما يُقيَّد لحاجته بالسعر المخزَّن. القاعدة تعيد الحساب نفسه عند الإدراج
     // (مُشغّل الإنشاء)، فالرقم هنا للمقارنة بالمتبقّي لا للحفظ.

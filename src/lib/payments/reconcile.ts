@@ -154,6 +154,18 @@ async function optionalTick(
   }
 }
 
+/** تنبيهٌ للمشرفين عبر notify() يعيد عدد ما نبّه عليه؛ فشله لا يوقف مطابقة المال. */
+async function alertTick(
+  db: ReconcileDb,
+  fn: string,
+): Promise<{ alerted: number } | { error: string }> {
+  try {
+    return { alerted: Number(await call(db, fn, { _limit: 200 })) };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : `${fn} failed` };
+  }
+}
+
 export async function runMoneyReconcile(
   db: ReconcileDb,
   provider: PaymentProvider,
@@ -208,16 +220,11 @@ export async function runMoneyReconcile(
   const profileAuditSweep = await optionalTick(db, "child_profile_audit_sweep");
   // O2: تأكيد وصولٍ تجاوز `delivery_overdue_days()` ينبَّه عليه المشرفون مرّة لكل تحويل
   // عبر notify()، وفشله لا يوقف مطابقة المال.
-  let overdueDeliveries: { alerted: number } | { error: string };
-  try {
-    overdueDeliveries = {
-      alerted: Number(await call(db, "delivery_overdue_alerts_tick", { _limit: 200 })),
-    };
-  } catch (e) {
-    overdueDeliveries = {
-      error: e instanceof Error ? e.message : "delivery_overdue_alerts_tick failed",
-    };
-  }
+  const overdueDeliveries = await alertTick(db, "delivery_overdue_alerts_tick");
+  // دفعةٌ مضت مهلتها ولم تُرسل إلى جهة الرعاية: تنبيهٌ واحد لكلّ دولة (20261230204000).
+  const unbatchedPayments = await alertTick(db, "transfer_unbatched_alerts_tick");
+  // نصّا حجز التحويل يُمحيان بعد 12 شهراً من رفعه، ويبقى رمزه ويوماه.
+  const transferNotesSweep = await optionalTick(db, "transfer_notes_sweep");
   return {
     transitions,
     followups,
@@ -236,5 +243,7 @@ export async function runMoneyReconcile(
     accessLogSweep,
     profileAuditSweep,
     overdueDeliveries,
+    unbatchedPayments,
+    transferNotesSweep,
   };
 }

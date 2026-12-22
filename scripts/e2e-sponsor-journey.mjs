@@ -19,7 +19,8 @@
 //
 // الزرع للقاعدة المحلية وحدها (assertLocalTarget): يرفع قفل الدفع، ويفعّل الدول
 // الأساسية، ويضيف طريق دفعٍ تجريبياً (env = 'test'، المزوّد fake الذي لا يقبل live)
-// إلى النسخة المنشورة، ويزرع أطفالاً معتمدين في سريلانكا. لا مفتاح حيّ في أيّ خطوة.
+// إلى النسخة المنشورة، ويزرع أطفالاً معتمدين في سريلانكا لجهةٍ لها إعداد تحويلٍ فعّال (ويحتاج
+// حسابات الأدوار: npm run seed:roles). لا مفتاح حيّ في أيّ خطوة.
 import { createHmac } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -44,6 +45,9 @@ export const JOURNEY_CHILDREN = [
   { id: "e2e00000-0000-4000-8000-000000000003", code: "E2E-J3", name: "مريم" },
 ];
 export const JOURNEY_COUNTRY = "LK";
+/** جهةٌ مزروعة لأطفال الرحلة: لا تحصيل لطفلٍ بلا جهةٍ لها إعداد تحويلٍ فعّال (transfer_support_open). */
+export const JOURNEY_ORG = "e2e00000-0000-4000-a000-000000000001";
+const JOURNEY_SETTING = "e2e00000-0000-4000-b000-000000000001";
 export const JOURNEY_EMAIL = "journey-guest@e2e.invalid";
 export const VIEWPORT = { width: 390, height: 844 };
 export const MIN_TAP = 44;
@@ -239,6 +243,48 @@ export async function seedJourney(env = process.env) {
   );
   await rest(url, key, "/rest/v1/payment_providers?id=eq.fake", json("PATCH", { stopped: false }));
 
+  // بلا إعداد تحويلٍ فعّال لجهة الطفل يرفض الخادم البدء. الأسماء من حسابات الأدوار المزروعة قبلها.
+  const listed = await rest(url, key, "/auth/v1/admin/users?per_page=1000");
+  const uid = (role) => {
+    const email = ROLE_ACCOUNTS.find((a) => a.key === role).email;
+    const id = listed?.users?.find((u) => u.email === email)?.id;
+    if (!id) throw new Error(`لا حساب ${email}: شغّل scripts/role-accounts.mjs --seed أوّلاً`);
+    return id;
+  };
+  await rest(
+    url,
+    key,
+    "/rest/v1/care_organizations?on_conflict=id",
+    json("POST", {
+      id: JOURNEY_ORG,
+      name: "دارٌ للاختبار",
+      status: "approved",
+      country_code: JOURNEY_COUNTRY,
+    }),
+  );
+  // الإعداد الفعّال لا يُعدَّل بعد إنشائه، فإعادة الزرع تتركه كما هو.
+  await rest(url, key, "/rest/v1/transfer_settings?on_conflict=id", {
+    ...json("POST", {
+      id: JOURNEY_SETTING,
+      country_code: JOURNEY_COUNTRY,
+      org_id: JOURNEY_ORG,
+      fee_policy: "wamy_bears",
+      bank_account_ref: "E2E-0001",
+      start_month: "2026-01-01",
+      unbatched_days: 35,
+      preparers: [uid("lk_data_entry")],
+      approvers: [uid("admin")],
+      confirmers: [uid("lk_supervisor")],
+      status: "active",
+      proposed_by: uid("lk_supervisor"),
+      reason: "إعدادٌ مزروع لرحلة الكافل",
+      decided_by: uid("admin"),
+      decided_at: new Date().toISOString(),
+      decide_reason: "إعدادٌ مزروع لرحلة الكافل",
+    }),
+    headers: { prefer: "resolution=ignore-duplicates,return=minimal" },
+  });
+
   // الطفل محجوزٌ بعد دفعة الجولة السابقة: يُحرَّر في القاعدة المحلية فتُعاد الجولة.
   const ids = JOURNEY_CHILDREN.map((c) => c.id).join(",");
   await rest(
@@ -265,6 +311,7 @@ export async function seedJourney(env = process.env) {
         currency: "USD",
         status: "under_review",
         country: JOURNEY_COUNTRY,
+        org_id: JOURNEY_ORG,
       })),
     ),
   );
