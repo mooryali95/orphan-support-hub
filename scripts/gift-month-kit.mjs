@@ -132,6 +132,14 @@ export async function seedMonth(cfg, sql, note) {
     "platform_settings.payments_on_hold = false",
     "the hold is lifted by two admins on the go live screen, outside this path",
   );
+  await sql`update public.transfer_exclusions e
+               set lifted_by = ${people.adminB.id}, lifted_at = now(), lift_reason = 'بروفةٌ سابقة انتهت'
+              from public.orphans o
+             where o.id = e.orphan_id and o.code like 'GM-%' and e.lifted_at is null`;
+  note(
+    "transfer_exclusions: holds left by an earlier rehearsal that stopped half way are lifted",
+    "only children this script made (code GM-); this run's own hold is placed and lifted on the screen",
+  );
   await sql`update public.countries set status = 'active' where live_focus`;
   await sql`insert into public.payment_routes (set_id, scope, priority, provider_id, method_code, label_ar,
               label_en, currency, recurring, enabled, env)
@@ -210,12 +218,32 @@ export async function device(browser, base, { size, address, state } = {}) {
   return { ctx, page };
 }
 
+/** الصفحة هدأت: لا طلب معلّق (أو مضت ثوانٍ لأنّ شيئاً يُسأل دوريّاً)، ونصّها لم يعد يتغيّر. */
+export async function still(page) {
+  await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => {});
+  await page.evaluate(async () => {
+    const text = () => (document.querySelector("main") ?? document.body).textContent;
+    let last = text();
+    let same = 0;
+    for (let i = 0; i < 40 && same < 4; i++) {
+      await new Promise((r) => setTimeout(r, 150));
+      const now = text();
+      same = now === last ? same + 1 : 0;
+      last = now;
+    }
+  });
+}
+
 /** الدخول كما يفعله صاحبه: بريده، ثم الرمز الذي وصله. */
 export async function signInByMail(cfg, base, page, email, redirect) {
   await page.goto(`${base}/auth?redirect=${encodeURIComponent(redirect)}`);
   const box = page.locator('input[type="email"]').first();
   await box.waitFor();
-  await page.waitForLoadState("networkidle").catch(() => {});
+  // قبل أن تحيا الصفحة يرسل المتصفّح النموذج بنفسه ويعيد تحميلها
+  await box.evaluate(async (el) => {
+    while (!Object.keys(el).some((k) => k.startsWith("__reactProps")))
+      await new Promise((r) => setTimeout(r, 50));
+  });
   const since = Date.now();
   await box.fill(email);
   await page.locator('form button[type="submit"]').first().click();

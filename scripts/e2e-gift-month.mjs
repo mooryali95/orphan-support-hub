@@ -37,6 +37,7 @@ import {
   reconcile,
   seedMonth,
   signInByMail,
+  still,
 } from "./gift-month-kit.mjs";
 
 /** عالم البروفة: متصفّحٌ واحد، وجهازٌ لكلّ شخص، وقراءة القاعدة، وسجلّ ما ثبت وما لم يثبت. */
@@ -134,6 +135,10 @@ async function adminEnters(w, key) {
   return gated;
 }
 
+/** من لا عامل ثانياً له: بريده ورمزه، على هاتفه. */
+const signInAs = async (w, key, to) =>
+  signInByMail(w.cfg, w.base, await w.on(key, PHONE), w.s.people[key].email, to);
+
 /** عضو فريق: يدخل ببريده، ويفعّل عامله الثاني من حسابه. */
 async function teamEnters(w, key) {
   const page = await w.on(key);
@@ -194,7 +199,7 @@ async function teamTransfers(w, key) {
   const fold = page.locator("[data-team-transfers]");
   await fold.waitFor();
   const board = page.locator("[data-transfer-board]");
-  await page.waitForLoadState("networkidle").catch(() => {});
+  await still(page);
   if (!(await fold.evaluate((d) => d.open))) await fold.locator("> summary").click();
   await board.waitFor();
   return page;
@@ -220,7 +225,7 @@ const asksDb = (page, fn, args) =>
     async ([fn, args]) => {
       const { supabase } = await import(/* @vite-ignore */ "/src/integrations/supabase/client.ts");
       const { data, error } = await supabase.rpc(fn, args);
-      return error ? error.message : data?.ok ? "ok" : (data?.code ?? data?.error ?? "refused");
+      return error ? error.message : data?.ok === false ? (data.code ?? "refused") : "ok";
     },
     [fn, args],
   );
@@ -285,6 +290,58 @@ const batchRow = async (w, nth = 0) =>
   )[nth];
 const firstBatch = (w) => batchRow(w, 0);
 
+/** نصّ الصفحة بلا ما يُستثنى: لمقارنة ما يراه الشخص قبل أمرٍ وبعده. */
+async function pageText(page, skip = []) {
+  await still(page);
+  return page.locator("main").evaluate((main, skip) => {
+    const copy = main.cloneNode(true);
+    for (const x of skip) for (const el of copy.querySelectorAll(x)) el.remove();
+    return copy.textContent
+      .replace(/[\u2066-\u2069\u200e\u200f]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }, skip);
+}
+/** الجمل التي قد يُفهم منها سببٌ لإيقاف الخصم. تُقارن بصفحة طفلٍ آخر لم يُحجز شهره. */
+const hints = async (page) => {
+  await still(page);
+  const text = (await page.locator("main").innerText()).replace(/[\u2066-\u2069\u200e\u200f]/g, "");
+  return text
+    .split("\n")
+    .map((x) => x.trim())
+    .filter((x) => /حماي|بلاغ|محجوز|حجز|مراجع|يُراجَع|تحقيق|سلامة/.test(x));
+};
+const plain = (text) => text.replace(/[\u2066-\u2069\u200e\u200f\u064b-\u0652\u0670]/g, "");
+/** جملةٌ تعد متبرّعاً بتحويلٍ أو تسليمٍ أو تقريرٍ قادم، لا التي تقول ما قُيّد وما لم يُقيَّد. */
+const COMING = [
+  /(التالي|القادم|المقبل|قريبا|لاحقا)[^.؟!]{0,30}(تحويل|تسليم|تقرير|مستند)/,
+  /(التحويل|التسليم|التقرير|المستند) (القادم|التالي|المقبل)/,
+  /(بانتظار|ننتظر|ينتظر) (ال)?(تحويل|تسليم|تقرير|مستند)/,
+  /(^| )(سوف |سي|سن|ست)(حول|سلم|صل|رسل|نشر|كتب)/,
+  /(تحويل|تسليم|تقرير|تقارير)[^.؟!]{0,40}(كل شهر|شهريا|خلال [^.]{0,20}(يوم|أيام|أسبوع)|في موعده|مجدول)/,
+  /(كل شهر|شهرية?ا?) [^.؟!]{0,20}(تقرير|تقارير)/,
+  /\bnext\b[^.?!]{0,30}\b(transfer|delivery|report|document)/i,
+  /\bawaiting (the |its |your )?(transfer|delivery|report|document)/i,
+  /\bwill (soon )?(be )?(sent|transferred|delivered|reach|arrive|receive|get a|get the)\b/i,
+  /\b(transfer|delivery|report)s?\b[^.?!]{0,40}\b(soon|scheduled|expected|on (its|the) way|every month|each month|within \d+)/i,
+  /\bmonthly (follow-up|reports?|updates?|delivery)\b/i,
+];
+const promises = (line) => COMING.some((r) => r.test(plain(line)));
+
+/** ما يقرؤه صاحب الجهة وفريق الدولة خارج قسم التحويل نفسه. */
+const quietScreens = async (w) => {
+  const org = await w.on("org", PHONE);
+  await org.goto(`${w.base}/org`);
+  await org.locator('[data-org-transfers][data-transfer-state="ready"]').waitFor();
+  const team = await w.on("confirmer");
+  await team.goto(`${w.base}/country-data`);
+  await team.locator("[data-team-transfers]").waitFor();
+  return {
+    org: await pageText(org, ["[data-org-transfers]"]),
+    team: await pageText(team, ["[data-team-transfers]"]),
+  };
+};
+
 export const STEPS = [
   {
     name: "seed",
@@ -301,6 +358,10 @@ export const STEPS = [
         adminEnters(w, "adminA"),
         adminEnters(w, "adminB"),
         adminEnters(w, "approver"),
+        // ومعهم من لا ينتظر أحداً: كلٌّ على جهازه
+        teamEnters(w, "preparer"),
+        signInAs(w, "sponsor", "/dashboard"),
+        signInAs(w, "org", "/org"),
       ]);
       w.check(
         "an admin meets the second factor before the panel",
@@ -420,7 +481,12 @@ export const STEPS = [
       );
       w.row("and the setting stays proposed", await readSetting(), { status: "proposed" });
 
-      await Promise.all(["preparer", "confirmer"].map((k) => teamEnters(w, k)));
+      await Promise.all([
+        teamEnters(w, "confirmer"),
+        // ومشرف دولةٍ أخرى، ومتبرّعةٌ لا شأن لها بهذا المسار: لما يُمنع لاحقاً
+        teamEnters(w, "otherTeam"),
+        signInAs(w, "stranger", "/dashboard"),
+      ]);
       await theirs.locator('[data-reason-form="activate"] button[type="submit"]').click();
       await theirs.locator('[data-setting="active"]', { hasText: w.s.org.name }).waitFor();
       w.row("admin B activated it in the database", await readSetting(), {
@@ -547,7 +613,6 @@ export const STEPS = [
     async run(w) {
       const page = await w.on("sponsor", PHONE);
       await fakeProviderSite(page);
-      await signInByMail(w.cfg, w.base, page, w.s.people.sponsor.email, "/dashboard");
       w.s.kids = {};
       for (const [key, event] of [
         ["renewal", { occurred_at: `${lastMonth()}-20T09:00:00.000Z` }],
@@ -618,7 +683,7 @@ export const STEPS = [
       await page.goto(`${w.base}/dashboard`);
       const update = page.getByRole("button", { name: "حدّث بطاقتك" });
       await update.first().waitFor();
-      await page.waitForLoadState("networkidle").catch(() => {});
+      await still(page);
       w.check("one button «حدّث بطاقتك» on the whole page", (await update.count()) === 1, {
         count: await update.count(),
       });
@@ -658,7 +723,7 @@ export const STEPS = [
       });
       await page.goto(`${w.base}/dashboard`);
       await page.getByText(w.s.children.renewal.name).first().waitFor();
-      await page.waitForLoadState("networkidle").catch(() => {});
+      await still(page);
       w.check("the button is gone once the month is paid", (await update.count()) === 0);
       const after = await months();
       w.check(
@@ -724,6 +789,7 @@ export const STEPS = [
     name: "3b. prepare, a child on hold, submit",
     async run(w) {
       const { people, children, org } = w.s;
+      w.s.quiet = await quietScreens(w);
       const dina = await teamTransfers(w, "preparer");
       const card = dina.locator(`[data-transfer-org="${org.id}"]`);
       await card.locator("[data-prepare]").click();
@@ -765,7 +831,7 @@ export const STEPS = [
         .or(dina.locator("[data-team-transfers] > summary"))
         .first()
         .waitFor();
-      await dina.waitForLoadState("networkidle").catch(() => {});
+      await still(dina);
       if (!(await fold.evaluate((d) => d.open))) await fold.locator("> summary").click();
       await openBatch(dina, draft.batch_no);
       await next(dina, "refresh").getByRole("button").first().click();
@@ -870,7 +936,7 @@ export const STEPS = [
     async run(w) {
       const { people, children, batch } = w.s;
       const page = await w.on("org", PHONE);
-      await signInByMail(w.cfg, w.base, page, people.org.email, "/org");
+      await page.goto(`${w.base}/org`);
       const box = page.locator(`[data-org-batch="${batch.no}"]`);
       await box.waitFor();
       const head = await said(box.locator("header"));
@@ -924,6 +990,7 @@ export const STEPS = [
         shown.push(await said(item.locator("[data-row-toggle]")));
         if (i === 1) {
           await handover.locator("[data-camera]").setInputFiles(await slipPhoto(page, w.s.slip));
+          await handover.locator("img").waitFor();
           await handover.locator('input[inputmode="decimal"]').fill(String(r.due));
           await handover.locator("[data-save-handover]").click();
           const no = handover.locator("[data-refusal]");
@@ -975,6 +1042,543 @@ export const STEPS = [
       );
       w.s.slips = slips.map((s) => ({ row: s.id, path: s.slip_path }));
       await w.shot(page, "5-organisation-phone");
+    },
+  },
+  {
+    name: "3e. who must not see, a refund after the transfer, and the confirmation",
+    async run(w) {
+      const { people, children, batch, rows, slips, kids } = w.s;
+      const hash = (await firstBatch(w)).lines_hash;
+
+      // مشرف دولةٍ أخرى بعامله الثاني: الرفض عن الدولة لا عن الجلسة.
+      const hani = await w.on("otherTeam");
+      await hani.goto(`${w.base}/country-data`);
+      await hani.locator("[data-team-transfers]").waitFor();
+      await still(hani);
+      const his = await said(hani.locator("main"));
+      w.check(
+        "a team member of another country sees no batch, organisation or child of this one",
+        ![batch.no, w.s.org.name, ...rows.map((r) => r.child)].some((x) => his.includes(x)),
+      );
+      const other = {
+        read: await asks(hani, "getTransferBatch", { id: batch.id }),
+        board: await asks(hani, "getTransferBoard", { country: COUNTRY }),
+        slip: await asks(hani, "openTransferSlip", { row: rows[0].id }),
+        confirm: await asks(hani, "confirmTransferDelivery", { row: rows[0].id }),
+        authorise: await asks(hani, "authoriseTransfer", { id: batch.id, hash }),
+      };
+      w.check(
+        "and the server answers him as if it did not exist",
+        ["read", "board", "slip", "confirm"].every((k) => other[k] === "not_found") &&
+          other.authorise === "not_authorised",
+        other,
+      );
+
+      const iman = await w.on("stranger");
+      const direct = await iman.evaluate(
+        async ({ path, row }) => {
+          const { supabase } = await import(
+            /* @vite-ignore */ "/src/integrations/supabase/client.ts"
+          );
+          const { data: who } = await supabase.auth.getUser();
+          const bucket = supabase.storage.from("transfer-slips");
+          const [file, link, list, open, table] = await Promise.all([
+            bucket.download(path),
+            bucket.createSignedUrl(path, 60),
+            bucket.list(row),
+            fetch(bucket.getPublicUrl(path).data.publicUrl),
+            supabase.from("disbursements").select("id, slip_path").eq("id", row),
+          ]);
+          return {
+            signedIn: Boolean(who.user),
+            file: Boolean(file.data),
+            link: Boolean(link.data?.signedUrl),
+            list: list.data?.length ?? 0,
+            open: open.status,
+            table: table.data?.length ?? 0,
+          };
+        },
+        { path: slips[0].path, row: slips[0].row },
+      );
+      w.check(
+        "a signed in stranger cannot download, sign, list or open a slip, nor read its row",
+        direct.signedIn &&
+          !direct.file &&
+          !direct.link &&
+          direct.list === 0 &&
+          direct.open >= 400 &&
+          direct.table === 0,
+        direct,
+      );
+
+      const refund = kids.refund;
+      await providerEvent(w.cfg, w.base, {
+        id: `evt_${refund.sponsorship}_refund`,
+        kind: "payment.refunded",
+        sponsorship_id: refund.sponsorship,
+        subscription_id: `sub_${refund.sponsorship}`,
+        payment_id: `pay_${refund.sponsorship}_1`,
+        refund_id: `re_${refund.sponsorship}`,
+        amount: refund.amount,
+        currency: "USD",
+        refunded_amount: refund.amount,
+        refunded_currency: "USD",
+      });
+      const [money] = await w.sql`
+        select p.status, p.refunded_amount::float, d.status as handed
+          from public.sponsorship_payments p join public.disbursements d on d.payment_id = p.id
+         where p.sponsorship_id = ${refund.sponsorship}`;
+      w.row("the refund lands on a month whose money already left", money, {
+        status: "refunded",
+        refunded_amount: refund.amount,
+        handed: "transferred",
+      });
+
+      // المشرف الذي يؤكّد: جهازٌ جديد دخله بالبريد وحده.
+      const emad = await w.on("confirmer-new-device");
+      await signInByMail(w.cfg, w.base, emad, people.confirmer.email, "/country-data");
+      await emad.locator("[data-team-transfers]").waitFor();
+      const weak = {
+        batch: await asks(emad, "getTransferBatch", { id: batch.id }),
+        slip: await asks(emad, "openTransferSlip", { row: rows[0].id }),
+        confirm: await asks(emad, "confirmTransferDelivery", { row: rows[0].id }),
+        direct: await asksDb(emad, "transfer_confirm_delivery", {
+          _disbursement: rows[0].id,
+          _note: null,
+        }),
+      };
+      w.check(
+        "the same supervisor without his second factor is refused everywhere",
+        Object.values(weak).every((x) => x === "mfa_required"),
+        weak,
+      );
+      await w.forget("confirmer-new-device");
+
+      const page = await teamTransfers(w, "confirmer");
+      const turns = page.locator("[data-transfer-turns] button");
+      await turns.first().waitFor();
+      await turns.filter({ hasText: batch.no }).click();
+      await next(page, "confirm").waitFor();
+      const celia = await adminTransfers(w, "approver");
+      await openBatch(celia, batch.no);
+      const screen = await said(celia.locator("[data-transfer-batch]"));
+      const line = rows.find((r) => r.child === children.refund.name).line_no;
+      const note = screen.match(/رُدّ بعد التحويل.{0,60}/)?.[0];
+      w.check(
+        "the administration reads the refund after the transfer, on its line, with its sum",
+        note?.startsWith(`رُدّ بعد التحويل، وتتحمّله الندوة السطر ${line}: 35.00 $`),
+        note ?? screen.slice(0, 400),
+      );
+      const before = await firstBatch(w);
+      w.check(
+        "and the sum that was sent has not moved, on screen or in SQL",
+        (await totalOn(page)) === 205 && before.total === 205 && before.sum === 205,
+        before,
+      );
+      const mine = page.locator('[data-lines="mine"]');
+      const links = [];
+      for (let left = rows.length; left > 0; left -= 1) {
+        const item = mine.locator("[data-transfer-line]").first();
+        const row = await item.getAttribute("data-row");
+        await item.locator("[data-open-slip]").click();
+        const picture = item.locator("[data-slip] img");
+        await picture.waitFor();
+        links.push(await picture.getAttribute("src"));
+        if (left === rows.length) await w.shot(page, "6-confirmer-opens-a-slip");
+        await item.locator("[data-confirm]:not([disabled])").click();
+        await page
+          .locator(`[data-lines="mine"] [data-row="${row}"]`)
+          .waitFor({ state: "detached" });
+      }
+      w.check(
+        "every slip was opened through its own signed link",
+        new Set(links).size === rows.length &&
+          links.every((x) => x.includes("/object/sign/transfer-slips/") && x.includes("token=")),
+      );
+      await next(page, "closed").waitFor();
+      const [seen] = await w.sql`
+        select count(*)::int as opened, count(distinct a.actor)::int as people from public.transfer_audit a
+         where a.action = 'slip_open' and a.entity_id in
+               (select id from public.transfer_batch_lines where batch_id = ${batch.id})`;
+      w.row("each opening is logged once, by one person", seen, { opened: 4, people: 1 });
+      const closed = await firstBatch(w);
+      w.row("the batch is closed with every month delivered", closed, {
+        delivered: 4,
+        rows: 4,
+        sum: 205,
+      });
+      w.check("its closing day is stored", closed.closed_at !== null);
+      await w.shot(page, "7-batch-closed");
+      const org = await w.on("org", PHONE);
+      await org.goto(`${w.base}/org`);
+      const done = org.locator("[data-org-transfers] details", { hasText: "تحويلاتٌ اكتملت" });
+      await done.locator("summary").click();
+      const own = await said(done.locator("li", { hasText: batch.no }));
+      w.check(
+        "the organisation reads it as completed, with the same sum",
+        own.includes("205"),
+        own,
+      );
+    },
+  },
+  {
+    name: "5a. the held child: the charge stops, and nobody is told why",
+    async run(w) {
+      const { children, kids, people } = w.s;
+      const child = children.held;
+      const { sponsorship, amount } = kids.held;
+      const stop = async () =>
+        (
+          await w.sql`select t.state, s.status, t.stopped_at, t.released_at
+                        from public.transfer_charge_stops t join public.sponsorships s on s.id = t.sponsorship_id
+                       where s.id = ${sponsorship}`
+        )[0];
+      const told = async () =>
+        w.sql`select kind, title, body from public.notifications
+               where user_id = ${people.sponsor.id} order by created_at`;
+      const noticesBefore = (await told()).length;
+
+      const run = await reconcile(w.cfg, w.base);
+      w.check(
+        "the reconcile route asked the provider to stop one charge, and it did",
+        run.chargePauses?.done >= 1 &&
+          run.chargePauses.failed === 0 &&
+          run.chargePauses.skipped === 0,
+        { chargeStops: run.chargeStops, chargePauses: run.chargePauses },
+      );
+      w.row("the stop is in the database, and the sponsorship is paused", await stop(), {
+        state: "stopped",
+        status: "paused",
+      });
+      await providerEvent(w.cfg, w.base, {
+        id: `evt_${sponsorship}_paused`,
+        kind: "subscription.paused",
+        sponsorship_id: sponsorship,
+        subscription_id: `sub_${sponsorship}`,
+        amount,
+        currency: "USD",
+        subscription_status: "paused",
+      });
+
+      const page = await w.on("sponsor", PHONE);
+      await page.goto(`${w.base}/sponsorships/${kids.renewal.sponsorship}`);
+      await page.locator("main").getByText(children.renewal.name).first().waitFor();
+      const usual = await hints(page);
+      await page.goto(`${w.base}/sponsorships/${sponsorship}`);
+      const words = "أوقفنا الخصم الشهري لهذه الكفالة";
+      const notice = page.locator("section", { has: page.getByRole("heading", { name: words }) });
+      await notice.last().waitFor();
+      const text = await said(notice.last());
+      w.check(
+        "the sponsor reads that nothing is charged and nothing is needed",
+        text.includes("لن يُخصم منك شيء إلا إن وافقت هنا، ولا شيء مطلوب منك الآن."),
+        text,
+      );
+      const held = await hints(page);
+      const cause = held.filter((x) => !usual.includes(x));
+      w.check(
+        "and no cause: nothing about protection or review that another child's page does not say",
+        cause.length === 0,
+        cause,
+      );
+      w.check(
+        "and no button to continue while the hold stands",
+        (await page.getByRole("button", { name: "تابع الكفالة" }).count()) === 0,
+      );
+      await w.shot(page, "8-charge-stopped-phone");
+      w.check("no message was sent about it", (await told()).length === noticesBefore);
+
+      const quiet = await quietScreens(w);
+      w.check("the organisation's page reads word for word as before", quiet.org === w.s.quiet.org);
+      w.check("and so does the country team's page", quiet.team === w.s.quiet.team);
+      const orgWords = await said((await w.on("org", PHONE)).locator("main"));
+      const team = await teamTransfers(w, "confirmer");
+      const teamWords = await said(team.locator("[data-team-transfers]"));
+      w.check(
+        "and neither reads the word hold, report or protection in their transfers",
+        !/حماية الطفل ·|بلاغ|محجوز|موقوف/.test(orgWords) &&
+          !/حماية|بلاغ|محجوز|موقوف/.test(teamWords),
+        teamWords.match(/.{0,40}(حماية|بلاغ|محجوز|موقوف).{0,40}/)?.[0],
+      );
+
+      const badr = await adminTransfers(w, "adminB");
+      const holds = await openFold(badr, "holds");
+      const item = holds.locator('[data-hold="child"]', { hasText: child.name }).first();
+      await withReason(item, "lift", "انتهت المتابعة ولا مانع من الإرسال");
+      await item.waitFor({ state: "detached" });
+      const [hold] = await w.sql`
+        select lifted_by from public.transfer_exclusions where orphan_id = ${child.id}`;
+      w.row("the officer lifted the hold", hold, { lifted_by: people.adminB.id });
+      const again = await reconcile(w.cfg, w.base);
+      w.check(
+        "the next reconcile asks the provider for nothing",
+        again.chargePauses?.done === 0,
+        again.chargePauses,
+      );
+      w.row("the charge does not return by itself", await stop(), {
+        state: "released",
+        status: "paused",
+      });
+
+      await page.goto(`${w.base}/dashboard`);
+      const strip = page.locator('section[aria-labelledby="action-strip"]');
+      await strip.getByRole("button", { name: "تابع الكفالة" }).click();
+      const ask = page.getByRole("dialog");
+      const terms = await said(ask);
+      w.check(
+        "before she agrees she reads the sum and that the card may be charged now",
+        terms.includes("45") && terms.includes("قد تُخصم بطاقتك الآن"),
+        terms,
+      );
+      await ask.getByRole("button", { name: "نعم، تابعها" }).click();
+      await page.getByText("عادت كفالتك جارية").waitFor();
+      w.row("she continued it herself", await stop(), { state: "restarted", status: "active" });
+      await providerEvent(w.cfg, w.base, {
+        id: `evt_${sponsorship}_resumed`,
+        kind: "subscription.resumed",
+        sponsorship_id: sponsorship,
+        subscription_id: `sub_${sponsorship}`,
+        amount,
+        currency: "USD",
+        subscription_status: "active",
+        next_charge_at: inDays(30),
+      });
+      await strip.waitFor({ state: "detached" }).catch(() => {});
+      w.check("nothing is left for her to do", (await strip.count()) === 0);
+    },
+  },
+  {
+    name: "5b. her month goes in the next transfer, and an unverified sum closes nothing",
+    async run(w) {
+      const { children, org } = w.s;
+      const dina = await teamTransfers(w, "preparer");
+      await dina.locator(`[data-transfer-org="${org.id}"] [data-prepare]`).click();
+      await next(dina, "submit").getByRole("button").first().click();
+      await next(dina, "wait_authorise").waitFor();
+      const second = await batchRow(w, 1);
+      w.row("the second batch holds her month alone", second, { lines: 1, total: 45, sum: 45 });
+
+      const celia = await adminTransfers(w, "approver");
+      await openBatch(celia, second.batch_no);
+      await next(celia, "authorise").getByRole("button").first().click();
+      await celia.getByRole("alertdialog").getByRole("button").last().click();
+      const record = celia.locator("[data-record-form]");
+      await record.locator("input").nth(0).fill(`TRF-${w.s.run}-2`);
+      await record.locator("input").nth(1).fill("45");
+      await record.locator('button[type="submit"]').click();
+      await next(celia, "wait_received").waitFor();
+
+      const page = await w.on("org", PHONE);
+      await page.goto(`${w.base}/org`);
+      const box = page.locator(`[data-org-batch="${second.batch_no}"]`);
+      const form = box.locator("[data-received-form]");
+      await form.locator("select").selectOption("XOF");
+      await form.locator('input[inputmode="decimal"]').fill("27000");
+      await form.locator('button[type="submit"]').click();
+      await box.locator("[data-received]").waitFor();
+      const [state] = await w.sql`select public.transfer_received_state(${second.id}) as state`;
+      w.row("27,000 francs with no rate to check them by is stored as unverified", state, {
+        state: "unverified",
+      });
+      const row = box.locator("[data-org-row]");
+      const handover = row.locator("[data-handover-form]");
+      if (!(await handover.isVisible())) await row.locator("[data-row-toggle]").click();
+      await handover
+        .locator("[data-camera]")
+        .setInputFiles(await slipPhoto(page, `${children.held.name}|27000 XOF|${second.batch_no}`));
+      await handover.locator("img").waitFor();
+      await handover.locator('input[inputmode="decimal"]').fill("27000");
+      await handover.locator("[data-save-handover]").click();
+      await box.locator('[data-org-row][data-state="sent"]').waitFor();
+
+      const emad = await teamTransfers(w, "confirmer");
+      await emad.locator("[data-transfer-turns] button", { hasText: second.batch_no }).click();
+      const line = emad.locator('[data-lines="mine"] [data-transfer-line]');
+      await line.locator("[data-open-slip]").click();
+      await line.locator("[data-confirm]:not([disabled])").click();
+      const no = line.locator("[data-refusal]");
+      await no.waitFor();
+      w.check(
+        "the confirmer cannot confirm against a sum nobody has verified",
+        (await no.getAttribute("data-refusal")) === "received_unverified",
+        { code: await no.getAttribute("data-refusal"), text: await said(no) },
+      );
+      const left = await batchRow(w, 1);
+      w.row("and the batch stays open", left, { delivered: 0, rows: 1, closed_at: null });
+    },
+  },
+  {
+    name: "6. a protection report, and who can see it",
+    async run(w) {
+      const mark = `قلقٌ ${w.s.run}`;
+      const contact = `witness.${w.s.run}@e2e.invalid`;
+      const tabs = [
+        "today",
+        "decisions",
+        "report",
+        "transfers",
+        "orphans",
+        "rec_orgs",
+        "contacts",
+        "health",
+        "golive",
+      ];
+      const read = async (page, tab) => {
+        await page.goto(`${w.base}/admin?tab=${tab}`);
+        await page.locator("main h1, main h2").first().waitFor();
+        return pageText(page);
+      };
+      const tickets = async () =>
+        w.sql`select t.id, t.priority, c.category, c.restricted from public.cc_tickets t
+                join public.cc_conversations c on c.id = t.conversation_id
+               where c.category = 'safeguarding' order by t.created_at desc`;
+      const before = {
+        n: (await tickets()).length,
+        contacts: await read(await w.on("approver"), "contacts"),
+      };
+
+      // هاتفٌ لم تصله شيفرة الصفحة بعد: النموذج لا يقبل شيئاً يضيع
+      const slow = await w.browser.newContext({ viewport: PHONE, javaScriptEnabled: false });
+      const early = await slow.newPage();
+      await early.goto(`${w.base}/safeguarding`);
+      w.check(
+        "before the page is alive the report form takes no words that would be lost",
+        (await early.locator("#sg-concern").isDisabled()) &&
+          (await early.locator('main form button[type="submit"]').isDisabled()),
+      );
+      await slow.close();
+      const page = await w.on("visitor", PHONE);
+      await page.goto(`${w.base}/safeguarding`);
+      await page.locator("#sg-concern").fill(`${mark}: رأيت ما يقلقني على طفل في الجهة الميدانية.`);
+      await page.locator("#sg-child").fill(w.s.children.held.name);
+      await page.locator("#sg-contact").fill(contact);
+      await page.getByRole("button", { name: "أرسل البلاغ" }).click();
+      const answer = page.locator('main [role="status"]');
+      await answer.waitFor();
+      w.check(
+        "the reporter reads where it went and who reads it",
+        (await said(answer)).startsWith("وصل بلاغك إلى طابور حماية الطفل، ولا يقرؤه إلا مسؤولوه."),
+        await said(answer),
+      );
+      const after = await tickets();
+      w.check("one ticket is stored", after.length === before.n + 1);
+      w.row("restricted and urgent", after[0], {
+        category: "safeguarding",
+        restricted: true,
+        priority: "urgent",
+      });
+
+      const badr = await w.on("adminB");
+      await badr.goto(`${w.base}/admin?tab=contacts`);
+      const queue = badr.locator("[data-ticket-queue]");
+      await queue.getByRole("group").first().getByRole("button", { name: "حماية الطفل" }).click();
+      const mine = queue.locator(`[data-ticket="${after[0].id}"]`);
+      await mine.getByRole("button").click();
+      const view = queue.locator(`[data-ticket-view="${after[0].id}"]`);
+      await view.getByText(mark).waitFor();
+      w.check(
+        "the officer opens it and reads the concern",
+        (await asksDb(badr, "cc_ticket_get", { _id: after[0].id })) === "ok",
+      );
+
+      const celia = await w.on("approver");
+      const texts = {};
+      const queueOf = [...tabs];
+      const lane = async (page) => {
+        for (let tab = queueOf.shift(); tab; tab = queueOf.shift())
+          texts[tab] = await read(page, tab);
+      };
+      const more = await Promise.all([1, 2].map(async () => celia.context().newPage()));
+      await Promise.all([celia, ...more].map(lane));
+      await Promise.all(more.map((p) => p.close()));
+      w.check(
+        "an ordinary admin's contact page is the same as before the report",
+        texts.contacts === before.contacts,
+      );
+      const seen = tabs.filter((t) =>
+        [mark, contact, after[0].id].some((x) => texts[t].includes(x)),
+      );
+      w.check(`an ordinary admin finds it on none of her ${tabs.length} pages`, !seen.length, seen);
+      w.check(
+        "and the server does not give it to her",
+        (await asksDb(celia, "cc_ticket_get", { _id: after[0].id })) !== "ok",
+      );
+      const emad = await teamTransfers(w, "confirmer");
+      const team = await pageText(emad);
+      w.check(
+        "the country supervisor finds nothing on his page",
+        !team.includes(mark) && !team.includes(contact),
+      );
+      w.check(
+        "and the server does not give it to him",
+        (await asksDb(emad, "cc_ticket_get", { _id: after[0].id })) !== "ok",
+      );
+    },
+  },
+  {
+    name: "7. nothing a donor reads says that a transfer or a report is coming",
+    async run(w) {
+      const { kids, guest, people, children } = w.s;
+      const y = today().slice(0, 4);
+      const read = [
+        ["sponsor", "/dashboard"],
+        ...["renewal", "held", "refund"].map((k) => [
+          "sponsor",
+          `/sponsorships/${kids[k].sponsorship}`,
+        ]),
+        ["sponsor", `/sponsorships/${kids.held.sponsorship}/manage`],
+        ["sponsor", `/statements/${y}`],
+        ["sponsor", `/orphans/${children.renewal.id}`],
+        ["sponsor", "/account"],
+        ["visitor", "/dashboard"],
+        ["visitor", `/sponsorships/${guest.sponsorship}`],
+        ["visitor", `/sponsorships/${guest.sponsorship}/manage`],
+        ["visitor", `/support/thanks?g=${guest.id}`],
+        ["visitor", "/support"],
+      ].flatMap(([key, path]) => [
+        { key, path, lang: "ar" },
+        // ما خلف الدخول بالعربية وحدها (LocaleProvider في _authenticated)
+        ...(/^\/(orphans|support)/.test(path) ? [{ key, path, lang: "en" }] : []),
+      ]);
+      const total = read.length;
+      const said = [];
+      let lines = 0;
+      const lane = async (key) => {
+        const page = await (await w.on(key, PHONE)).context().newPage();
+        for (;;) {
+          const i = read.findIndex((r) => r.key === key);
+          if (i < 0) break;
+          const [{ path, lang }] = read.splice(i, 1);
+          await page.goto(`${w.base}${path}${path.includes("?") ? "&" : "?"}lang=${lang}`);
+          await page.locator("main").first().waitFor();
+          await still(page);
+          await page
+            .locator("details")
+            .evaluateAll((all) => all.forEach((d) => d.setAttribute("open", "")));
+          const text = await page.locator("body").innerText();
+          for (const line of plain(text).split("\n")) {
+            lines += 1;
+            if (promises(line)) said.push(`${path} (${lang}): ${line.trim().slice(0, 160)}`);
+          }
+        }
+        await page.close();
+      };
+      await Promise.all(["sponsor", "sponsor", "visitor", "visitor"].map(lane));
+      w.check(
+        `none of the ${total} screens she and the guest open says so, in Arabic or English`,
+        lines > 500 && said.length === 0,
+        { lines, said },
+      );
+      const sent = await w.sql`
+        select title, body from public.notifications
+         where user_id in ${w.sql([people.sponsor.id, people.mariama.id])}
+            or entity_id = ${guest.id}`;
+      const bad = sent.filter((n) => promises(`${n.title}. ${n.body ?? ""}`));
+      w.check(
+        `none of the ${sent.length} messages written to them says so`,
+        sent.length >= 5 && bad.length === 0,
+        bad,
+      );
     },
   },
 ];
