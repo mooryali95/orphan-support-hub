@@ -33,6 +33,7 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
       "سُلِّمت بمستند",
     ],
     issue: "تعذّرت دفعة هذا الشهر",
+    refunded: "رُدّت إليك دفعة هذا الشهر",
     deliveredOn: (date: string) => `سُلِّمت بمستند في ${date}`,
     receipt: "مرجع الإيصال",
     report: "من تقرير الشهر",
@@ -74,6 +75,7 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
       "Delivered, with a document",
     ],
     issue: "This month's payment did not go through",
+    refunded: "This month's payment was refunded to you",
     deliveredOn: (date: string) => `Delivered, with a document, on ${date}`,
     receipt: "Receipt reference",
     report: "From the month's report",
@@ -258,7 +260,9 @@ export function EvidenceLedger({
                   </ol>
                   <p className="mt-3 text-small leading-6 text-foreground">
                     {r.issue
-                      ? c.issue
+                      ? r.refunded
+                        ? c.refunded
+                        : c.issue
                       : r.reached === 3 && r.deliveredAt
                         ? c.deliveredOn(formatDate(r.deliveredAt, locale))
                         : c.state[r.reached]}
