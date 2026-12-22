@@ -187,6 +187,104 @@ async function withReason(scope, hook, reason) {
   await form.locator('button[type="submit"]').click();
 }
 
+/** لوحة التحويلات عند فريق الدولة، في «بيانات الدولة». */
+async function teamTransfers(w, key) {
+  const page = await w.on(key);
+  await page.goto(`${w.base}/country-data`);
+  const fold = page.locator("[data-team-transfers]");
+  await fold.waitFor();
+  const board = page.locator("[data-transfer-board]");
+  await page.waitForLoadState("networkidle").catch(() => {});
+  if (!(await fold.evaluate((d) => d.open))) await fold.locator("> summary").click();
+  await board.waitFor();
+  return page;
+}
+
+/** دالّة خادمٍ حقيقية تُنادى من صفحة صاحبها وبجلسته: ما يفعله من لا يعرض له الزرّ. */
+const asks = (page, name, data) =>
+  page.evaluate(
+    async ([name, data]) => {
+      const m = await import(/* @vite-ignore */ "/src/lib/transfers.functions.ts");
+      try {
+        const r = await m[name]({ data });
+        return r.ok ? "ok" : (r.error ?? r.code ?? "refused");
+      } catch (e) {
+        return `threw ${e.message}`;
+      }
+    },
+    [name, data],
+  );
+/** دالّة قاعدةٍ تُنادى بجلسة صاحبها مباشرةً، بلا خادم التطبيق. */
+const asksDb = (page, fn, args) =>
+  page.evaluate(
+    async ([fn, args]) => {
+      const { supabase } = await import(/* @vite-ignore */ "/src/integrations/supabase/client.ts");
+      const { data, error } = await supabase.rpc(fn, args);
+      return error ? error.message : data?.ok ? "ok" : (data?.code ?? data?.error ?? "refused");
+    },
+    [fn, args],
+  );
+
+/** المبلغ المكتوب في عنصر، رقماً. */
+const amountIn = async (locator) =>
+  Number((await said(locator)).replace(/[^\d.]/g, "").replace(/\.$/, ""));
+
+/** كشف المزوّد: يُختار فيُراجع، وتُعاد الشاشة قبل الحفظ. */
+async function pickStatement(page, rows) {
+  const fold = await openFold(page, "import");
+  const box = fold.locator("[data-settlement-import]");
+  const csv = ["payment_ref,currency,gross,fee,net,settled_on,payout_ref", ...rows].join("\n");
+  await box.locator('input[type="file"]').setInputFiles({
+    name: "settlement.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(`${csv}\n`),
+  });
+  await box.locator("[data-checked]").waitFor();
+  return box;
+}
+const statementRow = (ref, gross, fee) =>
+  `${ref},USD,${gross.toFixed(2)},${fee.toFixed(2)},${(gross - fee).toFixed(2)},${today()},po_${ref.slice(-6)}`;
+
+/** صورة إيصالٍ مختلفة لكلّ طفل، كما تخرج من هاتف. */
+const slipPhoto = async (page, text) => {
+  const data = await page.evaluate((text) => {
+    const c = document.createElement("canvas");
+    c.width = 900;
+    c.height = 1200;
+    const g = c.getContext("2d");
+    g.fillStyle = "#f7f3ea";
+    g.fillRect(0, 0, 900, 1200);
+    g.fillStyle = "#222";
+    g.font = "600 54px sans-serif";
+    g.textAlign = "center";
+    text.split("|").forEach((line, i) => g.fillText(line, 450, 260 + i * 120));
+    return c.toDataURL("image/jpeg", 0.85).split(",")[1];
+  }, text);
+  return { name: "slip.jpg", mimeType: "image/jpeg", buffer: Buffer.from(data, "base64") };
+};
+
+const next = (page, act) => page.locator(`[data-transfer-next="${act}"]`);
+const totalOn = (page) => amountIn(page.locator("[data-transfer-sums] [data-total]"));
+/** التحويل من قائمة التحويلات في اللوحة. */
+async function openBatch(page, no) {
+  await page.locator(`[data-open-batch="${no}"]`).click();
+  await page.locator("[data-transfer-batch]").waitFor();
+}
+/** أوّل تحويلٍ للجهة كما في القاعدة، ومجموعه محسوباً من أسطره. */
+const batchRow = async (w, nth = 0) =>
+  (
+    await w.sql`
+      select b.id, b.batch_no, b.status, b.total::float, b.prepared_by, b.authorised_by, b.bank_ref, b.closed_at,
+             b.received_amount::float, b.received_currency, b.lines_hash,
+             (select count(*)::int from public.transfer_batch_lines l where l.batch_id = b.id) as lines,
+             (select sum(sent_amount)::float from public.transfer_batch_lines l where l.batch_id = b.id) as sum,
+             (select count(*)::int from public.disbursements d where d.batch_id = b.id) as rows,
+             (select count(*)::int from public.disbursements d where d.batch_id = b.id
+                 and d.status = 'delivered') as delivered
+        from public.transfer_batches b where b.org_id = ${w.s.org.id} order by b.created_at`
+  )[nth];
+const firstBatch = (w) => batchRow(w, 0);
+
 export const STEPS = [
   {
     name: "seed",
@@ -263,6 +361,7 @@ export const STEPS = [
       for (const [group, first] of [
         ["preparers", "d•••"],
         ["approvers", "c•••"],
+        ["approvers", "b•••"],
         ["confirmers", "e•••"],
       ]) {
         const person = form.locator(`[data-group="${group}"] label`, { hasText: first });
@@ -286,7 +385,8 @@ export const STEPS = [
       const readSetting = async () =>
         (
           await w.sql`select id, status, country_code, fee_policy, bank_account_ref, proposed_by, decided_by,
-                             preparers::text[], approvers::text[], confirmers::text[], start_month::text
+                             preparers::text[], confirmers::text[],
+                             (select array_agg(a::text order by a::text) from unnest(approvers) a) as approvers, start_month::text
                         from public.transfer_settings where org_id = ${w.s.org.id}`
         )[0];
       const row = await readSetting();
@@ -298,8 +398,8 @@ export const STEPS = [
         proposed_by: p.adminA.id,
         decided_by: null,
         preparers: [p.preparer.id],
-        approvers: [p.approver.id],
         confirmers: [p.confirmer.id],
+        approvers: [p.approver.id, p.adminB.id].sort(),
         start_month: `${lastMonth()}-01`,
       });
 
@@ -567,6 +667,314 @@ export const STEPS = [
           [`${lastMonth()} paid ${amount}`, `${thisMonth()} paid ${amount}`].join(),
         after,
       );
+    },
+  },
+  {
+    name: "3a. the provider's statement, previewed then saved",
+    async run(w) {
+      const { kids, guest } = w.s;
+      const page = await teamTransfers(w, "preparer");
+      const rows = [
+        statementRow(`pay_${guest.id}_1`, 50, 1.75),
+        statementRow(`pay_${kids.renewal.sponsorship}_1`, 60, 2.1),
+        statementRow(`pay_${kids.renewal.sponsorship}_3`, 60, 2.1),
+        statementRow(`pay_${kids.held.sponsorship}_1`, 45, 1.6),
+        statementRow(`pay_nobody_${w.s.run}`, 25, 1),
+      ];
+      const proofs = async () =>
+        w.sql`select z.gross::float, z.fee::float, z.recorded_by from public.payment_settlements z
+               left join public.sponsorship_payments p on p.id = z.payment_id
+               left join public.sponsorships s on s.id = p.sponsorship_id
+               left join public.guest_supports g on g.id = z.guest_support_id
+               join public.orphans o on o.id = coalesce(s.orphan_id, g.orphan_id)
+              where o.org_id = ${w.s.org.id} order by z.gross`;
+      const box = await pickStatement(page, rows);
+      w.check(
+        "the preview counts four good rows of five",
+        (await box.locator("[data-checked]").getAttribute("data-checked")) === "4",
+        await said(box.locator("[data-checked]")),
+      );
+      w.check(
+        "and names the one it does not know",
+        (await box.locator("[data-settlement-row]").count()) === 1 &&
+          (await box.locator('[data-settlement-row="source_unknown"]').count()) === 1,
+      );
+      w.check("a preview stores nothing", (await proofs()).length === 0);
+      await box.locator("[data-save-csv]").click();
+      await box.locator("[data-save-csv]").waitFor({ state: "detached" });
+      const saved = await proofs();
+      w.check(
+        "saving stores the four, written by the preparer",
+        saved.length === 4 && saved.every((r) => r.recorded_by === w.s.people.preparer.id),
+        saved,
+      );
+      const celia = await adminTransfers(w, "approver");
+      const hers = await pickStatement(celia, [
+        statementRow(`pay_${kids.refund.sponsorship}_1`, 35, 1.2),
+      ]);
+      await hers.locator("[data-save-csv]").click();
+      await hers.locator("[data-save-csv]").waitFor({ state: "detached" });
+      w.check(
+        "a fifth row is written by the approver herself",
+        (await proofs()).filter((r) => r.recorded_by === w.s.people.approver.id).length === 1,
+      );
+    },
+  },
+  {
+    name: "3b. prepare, a child on hold, submit",
+    async run(w) {
+      const { people, children, org } = w.s;
+      const dina = await teamTransfers(w, "preparer");
+      const card = dina.locator(`[data-transfer-org="${org.id}"]`);
+      await card.locator("[data-prepare]").click();
+      await next(dina, "submit").waitFor();
+      const draft = await firstBatch(w);
+      w.row("the draft holds five paid months", draft, {
+        status: "draft",
+        lines: 5,
+        total: 250,
+        sum: 250,
+        prepared_by: people.preparer.id,
+      });
+      const read = await totalOn(dina);
+      w.check("the preparer reads the same sum", read === draft.sum, read);
+      w.s.batch = { id: draft.id, no: draft.batch_no };
+
+      const badr = await adminTransfers(w, "adminB");
+      await openBatch(badr, draft.batch_no);
+      const line = badr.locator("[data-transfer-line]", { hasText: children.held.name });
+      await line.locator('[data-reason-step="hold"]').click();
+      const hold = line.locator('[data-reason-form="hold"]');
+      await hold.locator("select").last().selectOption("safeguarding");
+      await hold.locator("input, textarea").last().fill("بلاغ حماية قيد المتابعة");
+      await hold.locator('button[type="submit"]').click();
+      await hold.waitFor({ state: "detached" });
+      const [held] = await w.sql`
+        select reason, created_by, lifted_at from public.transfer_exclusions
+         where orphan_id = ${children.held.id}`;
+      w.row("the protection hold is stored, by the officer", held, {
+        reason: "safeguarding",
+        created_by: people.adminB.id,
+        lifted_at: null,
+      });
+
+      await dina.reload();
+      const fold = dina.locator("[data-team-transfers]");
+      await dina
+        .locator("[data-transfer-board]")
+        .or(dina.locator("[data-team-transfers] > summary"))
+        .first()
+        .waitFor();
+      await dina.waitForLoadState("networkidle").catch(() => {});
+      if (!(await fold.evaluate((d) => d.open))) await fold.locator("> summary").click();
+      await openBatch(dina, draft.batch_no);
+      await next(dina, "refresh").getByRole("button").first().click();
+      await next(dina, "submit").waitFor();
+      const without = await firstBatch(w);
+      w.row("after the refresh the held month is out", without, { lines: 4, total: 205, sum: 205 });
+      const names = await said(dina.locator('[data-lines="rest"]'));
+      w.check("and out of the list on screen", !names.includes(children.held.name));
+      const seen = await said(dina.locator("[data-transfer-batch]"));
+      w.check(
+        "the preparer reads that a month stays out, and no cause",
+        seen.includes(children.held.name) && !/حماية|بلاغ|محجوز|حجز/.test(seen),
+        seen.match(/.{0,60}(حماية|بلاغ|محجوز|حجز).{0,60}/)?.[0],
+      );
+      const now = await totalOn(dina);
+      w.check("the sum she submits is the sum in SQL", now === without.sum, now);
+      await next(dina, "submit").getByRole("button").first().click();
+      await next(dina, "wait_authorise").waitFor();
+      w.row("submitted", await firstBatch(w), { status: "submitted", total: 205 });
+      await w.shot(dina, "4-preparer-submitted");
+    },
+  },
+  {
+    name: "3c. two approvers: one is refused, the other authorises and records",
+    async run(w) {
+      const { people, children, batch } = w.s;
+      const hash = (await firstBatch(w)).lines_hash;
+      const dina = await w.on("preparer");
+      w.check(
+        "the preparer cannot authorise what she prepared",
+        (await asks(dina, "authoriseTransfer", { id: batch.id, hash })) === "not_authorised",
+      );
+
+      const celia = await adminTransfers(w, "approver");
+      await openBatch(celia, batch.no);
+      await next(celia, "wait_authorise").waitFor();
+      const why = await said(next(celia, "wait_authorise"));
+      w.check(
+        "the approver who wrote a statement row reads why she must not authorise",
+        why.includes("شاركت في خطوةٍ سابقة من هذا التحويل"),
+        why,
+      );
+      const plain = await said(celia.locator("[data-transfer-excluded]"));
+      w.check(
+        "an admin who is not the officer reads «review», never protection",
+        plain.includes(children.held.name) && !plain.includes("حماية"),
+        plain,
+      );
+      w.check(
+        "and the server refuses her as well",
+        (await asks(celia, "authoriseTransfer", { id: batch.id, hash })) === "same_person",
+      );
+      w.row("nothing moved", await firstBatch(w), { status: "submitted", authorised_by: null });
+
+      const badr = await adminTransfers(w, "adminB");
+      await openBatch(badr, batch.no);
+      const sum = await totalOn(badr);
+      await next(badr, "authorise").getByRole("button").first().click();
+      const ask = badr.getByRole("alertdialog");
+      const title = await said(ask.getByRole("heading"));
+      w.check(
+        "the last question names the sum and the organisation",
+        title.includes("205") && title.includes(w.s.org.name),
+        title,
+      );
+      await ask.getByRole("button").last().click();
+      const record = badr.locator("[data-record-form]");
+      await record.waitFor();
+      w.row("authorised by the second approver", await firstBatch(w), {
+        status: "authorised",
+        authorised_by: people.adminB.id,
+        total: sum,
+      });
+      w.check(
+        "the other approver cannot record it",
+        (await asks(celia, "recordTransfer", {
+          id: batch.id,
+          bankRef: `TRF-${w.s.run}`,
+          amount: "205",
+          on: today(),
+        })) === "other_approver",
+      );
+      await record.locator("input").nth(0).fill(`TRF-${w.s.run}`);
+      await record.locator("input").nth(1).fill("200");
+      await record.locator('button[type="submit"]').click();
+      await record.locator("[data-refusal]").waitFor();
+      w.check("a bank amount that is not the total is refused", true);
+      w.row("and nothing is recorded", await firstBatch(w), { status: "authorised", rows: 0 });
+      await record.locator("input").nth(1).fill("205");
+      await record.locator('button[type="submit"]').click();
+      await next(badr, "wait_received").waitFor();
+      w.row("the bank transfer is recorded, one row for each month", await firstBatch(w), {
+        status: "recorded",
+        bank_ref: `TRF-${w.s.run}`,
+        rows: 4,
+        total: 205,
+      });
+    },
+  },
+  {
+    name: "3d. the organisation, on a phone",
+    async run(w) {
+      const { people, children, batch } = w.s;
+      const page = await w.on("org", PHONE);
+      await signInByMail(w.cfg, w.base, page, people.org.email, "/org");
+      const box = page.locator(`[data-org-batch="${batch.no}"]`);
+      await box.waitFor();
+      const head = await said(box.locator("header"));
+      w.check("the organisation reads the sum that was sent", head.includes("205"), head);
+      const all = await said(page.locator("main"));
+      w.check("and nothing about a hold or a cause", !/حماية الطفل قيد|بلاغ حماية|محجوز/.test(all));
+
+      const hash = (await firstBatch(w)).lines_hash;
+      const [first] =
+        await w.sql`select id from public.disbursements where batch_id = ${batch.id} limit 1`;
+      const refusals = {
+        authorise: await asksDb(page, "transfer_batch_authorise", {
+          _batch: batch.id,
+          _hash: hash,
+        }),
+        confirm: await asksDb(page, "transfer_confirm_delivery", {
+          _disbursement: first.id,
+          _note: null,
+        }),
+        server: await asks(page, "confirmTransferDelivery", { row: first.id }),
+      };
+      w.check(
+        "the organisation owner can neither authorise nor confirm her own money",
+        Object.values(refusals).every((r) =>
+          ["not_authorised", "not_found", "person_is_org", "mfa_required"].includes(r),
+        ),
+        refusals,
+      );
+
+      const form = box.locator("[data-received-form]");
+      await form.locator('input[inputmode="decimal"]').fill("205");
+      await form.locator('button[type="submit"]').click();
+      await box.locator("[data-received]").waitFor();
+      w.row("what arrived is in the database", await firstBatch(w), {
+        received_amount: 205,
+        received_currency: "USD",
+      });
+
+      const rows = await w.sql`
+        select l.line_no, d.id, o.display_name as child, l.month::text, l.sent_amount::float as due
+          from public.disbursements d join public.transfer_batch_lines l on l.disbursement_id = d.id
+          join public.orphans o on o.id = d.orphan_id where d.batch_id = ${batch.id} order by l.line_no`;
+      w.s.rows = rows;
+      const shown = [];
+      let reused = null;
+      for (const [i, r] of rows.entries()) {
+        const item = box.locator(`[data-org-row="${r.line_no}"]`);
+        const handover = item.locator("[data-handover-form]");
+        if (!(await handover.isVisible())) await item.locator("[data-row-toggle]").click();
+        await handover.waitFor();
+        shown.push(await said(item.locator("[data-row-toggle]")));
+        if (i === 1) {
+          await handover.locator("[data-camera]").setInputFiles(await slipPhoto(page, w.s.slip));
+          await handover.locator('input[inputmode="decimal"]').fill(String(r.due));
+          await handover.locator("[data-save-handover]").click();
+          const no = handover.locator("[data-refusal]");
+          await no.waitFor();
+          reused = await no.getAttribute("data-refusal");
+          w.check("the photo of another child's slip is refused", reused === "slip_reused", {
+            reused,
+            text: await said(no),
+          });
+          await w.shot(page, "5-organisation-slip-reused-phone");
+        }
+        const photo = `${r.child}|${r.month.slice(0, 7)}|${r.due} USD|${batch.no} / ${r.line_no}`;
+        if (i === 0) w.s.slip = photo;
+        await handover.locator("[data-camera]").setInputFiles(await slipPhoto(page, photo));
+        await handover.locator("img").waitFor();
+        await handover.locator('input[inputmode="decimal"]').fill(String(r.due));
+        await handover.locator("[data-save-handover]").click();
+        await box.locator(`[data-org-row="${r.line_no}"][data-state="sent"]`).waitFor();
+      }
+      const due = shown.map((t) =>
+        Number(
+          t
+            .match(/(\d+(?:\.\d+)?) \$|\$ ?(\d+(?:\.\d+)?)/)
+            ?.slice(1)
+            .find(Boolean),
+        ),
+      );
+      w.check(
+        "the shares on the phone add up to the sum in SQL",
+        due.reduce((a, b) => a + b, 0) === 205,
+        shown,
+      );
+      const slips = await w.sql`
+        select d.id, d.slip_path, d.handed_amount::float as handed, o.id as object, o.metadata->>'mimetype' as type
+          from public.disbursements d left join storage.objects o
+            on o.bucket_id = 'transfer-slips' and o.name = d.slip_path
+         where d.batch_id = ${batch.id}`;
+      w.check(
+        "four slips are real files in storage, each under its own row",
+        slips.length === 4 &&
+          slips.every(
+            (s) => s.object && s.type === "image/jpeg" && s.slip_path.startsWith(`${s.id}/`),
+          ),
+        slips,
+      );
+      w.check(
+        "the handed amounts equal what was sent",
+        slips.reduce((a, s) => a + s.handed, 0) === 205,
+      );
+      w.s.slips = slips.map((s) => ({ row: s.id, path: s.slip_path }));
+      await w.shot(page, "5-organisation-phone");
     },
   },
 ];
