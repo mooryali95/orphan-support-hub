@@ -106,7 +106,7 @@ const ARABIC = /[؀-ۿ]/;
 
 /** «50 $» في النصّ العربي هو $50 في الإنجليزي، و«50 AED» يبقى كما هو. */
 function amountIn(body: string): string | null {
-  const m = /(\d+(?:\.\d{2})?) (\$|€|[A-Z]{3})(?![A-Za-z])/.exec(body);
+  const m = /(\d+(?:\.\d{2})?) (\p{Sc}|[A-Z]{3})(?![A-Za-z])/u.exec(body);
   if (!m) return null;
   return m[2]!.length === 1 ? `${m[2]}${m[1]}` : `${m[1]} ${m[2]}`;
 }

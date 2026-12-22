@@ -254,6 +254,15 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
 
   return (
     <div className="space-y-8">
+      {/* ما ينتظره يسبق الملفّ: على الجوال كان الزرّ تحت الطيّة */}
+      {pastDueMonth && (
+        <PastDueNotice
+          sponsorshipId={sponsorshipId}
+          name={l.orphan.display_name}
+          month={pastDueMonth}
+        />
+      )}
+
       {/* 1. الرأس */}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <figure className="shrink-0">
@@ -302,14 +311,6 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
           </div>
         )}
       </header>
-
-      {pastDueMonth && (
-        <PastDueNotice
-          sponsorshipId={sponsorshipId}
-          name={l.orphan.display_name}
-          month={pastDueMonth}
-        />
-      )}
 
       {/* ملفّ الكفالة يبدأ بالطفل: آخر لحظةٍ معتمدة، ثم الدفعة القادمة، ثم السجلّ */}
       <nav aria-label={c.leadNav} className="grid gap-3 sm:grid-cols-3">

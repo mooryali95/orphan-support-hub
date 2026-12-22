@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { CreditCard, Loader2, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -60,6 +61,7 @@ export function UpdateCardButton({
 }) {
   const c = useCopy(COPY);
   const open = useDataFn("billing.portal", openBillingPortal);
+  const client = useQueryClient();
   const [opening, setOpening] = useState(false);
   const [refused, setRefused] = useState<Refused | null>(null);
   const [justOpened, setJustOpened] = useState(false);
@@ -91,7 +93,9 @@ export function UpdateCardButton({
         window.location.assign(res.url);
         return;
       }
-      // كفالةٌ تغيّرت حالها منذ رُسمت الصفحة كعطلٍ عابر: القراءة التالية تُظهر حالها.
+      // كفالةٌ تغيّرت حالها منذ رُسمت الصفحة: تُقرأ حالها من جديد، فيغيب الزرّ إن لم يبقَ شيء.
+      if (res.reason === "not_found")
+        void client.invalidateQueries({ predicate: (q) => q.queryKey.includes("giving-state") });
       setRefused(res.reason === "not_found" ? "try_later" : res.reason);
     } catch {
       setRefused("try_later");
@@ -117,17 +121,14 @@ export function UpdateCardButton({
       </Button>
       <div role="status" className="text-small text-muted-foreground">
         {refused ? (
-          <p className="mt-2 text-foreground">
-            {c.refused[refused]}{" "}
+          <>
+            <p className="mt-2 text-foreground">{c.refused[refused]}</p>
             {refused === "no_card_page" && (
-              <a
-                href="/contact"
-                className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
-              >
-                {c.contact}
-              </a>
+              <Button asChild variant="outline" className="mt-2">
+                <a href="/contact">{c.contact}</a>
+              </Button>
             )}
-          </p>
+          </>
         ) : justOpened && !opening ? (
           <p className="mt-2">{c.justOpened}</p>
         ) : null}
