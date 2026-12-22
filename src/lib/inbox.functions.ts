@@ -74,17 +74,23 @@ export const resolveMoneyIssue = createServerFn({ method: "POST" })
     return error ? { ok: false as const, error: error.message } : { ok: true as const };
   });
 
-/** نوع البند المالي، ليعرض الصندوق ما يخصّه (كسب منازعةٍ مثلاً). الإدارة وحدها تقرأ البنود. */
+/**
+ * نوع البند المالي، ليعرض الصندوق ما يخصّه (كسب منازعةٍ مثلاً). الإدارة وحدها تقرأ البنود.
+ * ومبلغٌ يجب ردّه وقد وصل بتحويلٍ بنكي نوعٌ وحده: لا لوحةَ مزوّدٍ يُردّ منها.
+ */
 export const getMoneyIssueKind = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase
       .from("money_issues")
-      .select("kind")
+      .select("kind, provider")
       .eq("id", data.id)
       .maybeSingle();
-    return error || !row ? null : (row.kind as string);
+    if (error || !row) return null;
+    return row.kind === "refund_due" && row.provider === "manual"
+      ? "bank_refund_due"
+      : (row.kind as string);
   });
 
 /**

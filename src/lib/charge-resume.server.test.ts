@@ -108,6 +108,19 @@ describe("«تابع الكفالة»", () => {
     expect(marked).toEqual([
       { _stop: "t1", _action: "resume", _result: "error", _error: "HTTP 503" },
     ]);
+    // نُفّذ وضاع جوابه: حال الاشتراك تقولها، فيُقال له عادت.
+    marked = [];
+    const active = {
+      ...lost,
+      subscriptionSnapshot: async () => ({
+        status: "active",
+        customerId: null,
+        customerEmail: null,
+        nextChargeAt: null,
+      }),
+    };
+    expect(await resumeCharge(deps({ provider: active }), WHO)).toEqual({ ok: true });
+    expect(marked).toEqual([{ _stop: "t1", _action: "resume", _result: "ok", _error: null }]);
     expect(errors).toEqual(["provider"]);
     expect(await resumeCharge(deps({ markError: true }), WHO)).toEqual({
       ok: false,

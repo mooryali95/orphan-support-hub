@@ -45,6 +45,13 @@ const ChargeHoldDecision = lazy(() =>
   })),
 );
 
+/** لمبلغٍ يجب ردّه وقد وصل بتحويلٍ بنكي */
+const BankRefundDecision = lazy(() =>
+  import("@/components/admin/decisions/BankRefundDecision").then((m) => ({
+    default: m.BankRefundDecision,
+  })),
+);
+
 /** ما يفعله المدير في كلّ بندٍ ماليّ، بنوعه. وما لا يُذكر هنا: ما وصل بعد النهاية أو خالف المتّفق عليه. */
 const MONEY_ISSUE_HELP: Record<string, string> = {
   payment_disputed:
@@ -54,7 +61,7 @@ const MONEY_ISSUE_HELP: Record<string, string> = {
   refund_due:
     "رُدّ هذا المبلغ من لوحة مزوّد الدفع. يُغلق البند وحده حين يصل خبر الرد من المزوّد، ولا يدخل المبلغ أي تحويل قبل ذلك.",
   charge_stop_failed:
-    "طلبنا إيقاف الخصم ثلاث مرات ولم يتوقّف، وتُعاد المحاولة كل ساعة. أوقف الاشتراك من لوحة المزوّد (إيقاف لا إلغاء)، ويُغلق البند وحده حين يتوقّف.",
+    "طلبنا إيقاف الخصم ولم يؤكّد المزوّد أنه توقّف، ويُعاد السؤال كل ساعة. أوقف الاشتراك من لوحة المزوّد (إيقاف لا إلغاء)، ويُغلق البند وحده حين يتوقّف.",
   charge_resume_failed:
     "طلب الكافل متابعة كفالته ولم يعد الخصم. أعد الاشتراك من لوحة المزوّد، ويُغلق البند وحده حين يعود.",
 };
@@ -428,13 +435,17 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
     onDone();
   };
   // قبل أن يُعرف نوعه لا يُعرض زرٌّ قد لا يصحّ له.
-  if (isPending || kind === "charge_held_month")
+  if (isPending || kind === "charge_held_month" || kind === "bank_refund_due")
     return (
       <div className="mt-6 space-y-4">
         <p className="rounded-xl bg-secondary/60 p-3 text-sm leading-7">{item.subtitle}</p>
         {!isPending && (
           <Suspense fallback={null}>
-            <ChargeHoldDecision issueId={item.id} onDone={onDone} />
+            {kind === "bank_refund_due" ? (
+              <BankRefundDecision issueId={item.id} onDone={onDone} />
+            ) : (
+              <ChargeHoldDecision issueId={item.id} onDone={onDone} />
+            )}
           </Suspense>
         )}
       </div>

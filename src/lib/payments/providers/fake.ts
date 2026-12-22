@@ -40,6 +40,8 @@ const KINDS: readonly PaymentEventKind[] = [
 export type FakeAction = "portal" | "pause" | "resume" | "cancel";
 export const fakeCalls: { action: FakeAction; subscriptionId: string }[] = [];
 const failures = new Map<FakeAction, number>();
+const lost = new Map<FakeAction, number>();
+const paused = new Set<string>();
 const customerEmails = new Map<string, string>();
 
 /** البريد الذي كتبه الدافع في صفحة المزوّد التجريبي لهذا الاشتراك. */
@@ -52,10 +54,17 @@ export function failNext(action: FakeAction, times = 1): void {
   failures.set(action, times);
 }
 
+/** الطلبات التالية من هذا النوع تُنفَّذ ويضيع جوابها، كانقطاعٍ بعد الأثر. */
+export function loseNextAnswer(action: FakeAction, times = 1): void {
+  lost.set(action, times);
+}
+
 /** يعيد المزوّد التجريبي إلى حاله الأولى بين الاختبارات. */
 export function resetFake(): void {
   fakeCalls.length = 0;
   failures.clear();
+  lost.clear();
+  paused.clear();
   customerEmails.clear();
 }
 
@@ -65,6 +74,13 @@ function act(action: FakeAction, subscriptionId: string): void {
   if (left > 0) {
     failures.set(action, left - 1);
     throw new Error(`fake: ${action} أُفشل عمداً`);
+  }
+  if (action === "pause") paused.add(subscriptionId);
+  if (action === "resume") paused.delete(subscriptionId);
+  const gone = lost.get(action) ?? 0;
+  if (gone > 0) {
+    lost.set(action, gone - 1);
+    throw new Error(`fake: ضاع جواب ${action}`);
   }
 }
 
@@ -179,7 +195,7 @@ export const fakeProvider: PaymentProvider = {
 
   async subscriptionSnapshot(providerSubscriptionId: string) {
     return {
-      status: "active",
+      status: paused.has(providerSubscriptionId) ? "paused" : "active",
       customerId: `fake_cus_${providerSubscriptionId}`,
       customerEmail: customerEmails.get(providerSubscriptionId) ?? null,
       nextChargeAt: null,

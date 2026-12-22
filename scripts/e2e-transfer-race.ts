@@ -5,8 +5,8 @@
  *
  * الاختبارات في SQL جلسةٌ واحدة، فلا ترى سباقاً. هنا يبدأ الثاني والأوّل لم يُثبَّت بعد: تجهيزان
  * معاً، وتخصيصٌ في سجلّ الدعم مع تفعيل الجهة وتجهيز شهرها، واعتمادٌ مع ردّ دفعة، وكشفان من
- * مزوّد الدفع للدفعة نفسها، وخصمٌ مع ردّه. كلٌّ ينتهي بنجاحٍ واحد ورفضٍ
- * واضح، أو بتصحيحٍ مسجَّل، بلا تجمّدٍ متبادل. يعمل على نسخةٍ من القاعدة ينشئها ويحذفها، لأنّ
+ * مزوّد الدفع للدفعة نفسها، وخصمٌ مع ردّه، وقرارُ الشهر مع خبر المزوّد عن الدفعة. كلٌّ ينتهي بنجاحٍ واحد
+ * ورفضٍ واضح، أو بتصحيحٍ مسجَّل، بلا تجمّدٍ متبادل. يعمل على نسخةٍ من القاعدة ينشئها ويحذفها، لأنّ
  * الاتّصالين لا يريان إلا المثبَّت.
  */
 import { randomBytes } from "node:crypto";
@@ -39,6 +39,7 @@ async function main() {
   const setup = postgres(at(copy), quiet);
   const left = postgres(at(copy), quiet);
   const right = postgres(at(copy), quiet);
+  const gate = postgres(at(copy), quiet);
   const fixture = (name: string) =>
     readFileSync(new URL(`../supabase/tests/fixtures/${name}`, import.meta.url), "utf8");
   try {
@@ -51,6 +52,16 @@ async function main() {
     const [{ org, month, today } = {}] =
       await setup`select pg_temp.org_a() org, pg_temp.last_month()::text as month, public.transfer_today()::text today`;
     const [{ pid } = {}] = await right`select pg_backend_pid() pid`;
+    const [{ pid: leftPid } = {}] = await left`select pg_backend_pid() pid`;
+    const waits = async (backend: unknown, what: string) => {
+      for (let i = 0; ; i += 1) {
+        const [w] =
+          await keeper`select 1 as waits from pg_stat_activity where pid = ${backend as number} and wait_event_type = 'Lock'`;
+        if (w) return;
+        if (i > 200) throw new Error(`FAIL — ${what}`);
+        await new Promise((r) => setTimeout(r, 25));
+      }
+    };
 
     /** نداءٌ بصفة شخصٍ وجلسةٍ بعاملٍ ثانٍ، داخل معاملة. */
     const as = async (tx: Tx, name: string, fn: string, args: unknown[]): Promise<Answer> => {
@@ -147,13 +158,7 @@ async function main() {
         const answer = await first(tx);
         other = right.begin(second) as Promise<Answer>;
         other.catch(() => {});
-        for (let i = 0; ; i += 1) {
-          const [w] =
-            await keeper`select 1 as waits from pg_stat_activity where pid = ${pid!} and wait_event_type = 'Lock'`;
-          if (w) break;
-          if (i > 200) throw new Error("FAIL — الثاني لم ينتظر الأوّل: لا قفل مشتركاً بينهما");
-          await new Promise((r) => setTimeout(r, 25));
-        }
+        await waits(pid, "الثاني لم ينتظر الأوّل: لا قفل مشتركاً بينهما");
         return answer;
       });
       return [mine as Answer, await other!];
@@ -365,8 +370,111 @@ async function main() {
       if ((await state(ref)) !== settled) throw new Error(`FAIL — ${ref}: ${await state(ref)}`);
     }
     check(true, "ثلاث جولاتٍ بلا ترتيب: الردّ على خصمه دائماً");
+
+    console.log("▸ قرارُ الشهر وخبرُ المزوّد");
+    /** كفالةٌ محتجزة منذ شهر: دفعةٌ ببطاقة، وشهرٌ أوّل دفعه صاحبها بلا حساب، وبندٌ ينتظر مديراً. */
+    const monthHeld = async (cur: string) => {
+      const p = await paid(1, cur);
+      const g = await guest(1, cur);
+      const [{ s } = {}] =
+        await setup`select sponsorship_id as s from public.sponsorship_payments where id = ${p}`;
+      await setup.begin(async (tx) => {
+        await tx.unsafe("set local session_replication_role = replica");
+        await tx`update public.sponsorships set status = 'active', provider = 'fake', provider_subscription_id = ${`sub-${cur}`} where id = ${s}`;
+        await tx`update public.guest_supports set sponsorship_id = ${s}, subscription_status = 'active', provider_subscription_id = ${`sub-${cur}`} where id = ${g}`;
+        await tx`insert into public.orphan_freezes (orphan_id, reason, reason_code, frozen_by, frozen_at)
+                 values (pg_temp.child(1), 'سببٌ لا يُعرض', 'review', pg_temp.who('officer'), now() - interval '35 days') on conflict do nothing`;
+      });
+      await setup`select public.charge_held_month_tick()`;
+      const [{ issue } = {}] = await setup`select id as issue from public.money_issues
+        where sponsorship_id = ${s} and kind = 'charge_held_month' and status = 'open'`;
+      if (!issue) throw new Error(`العتاد: لا بند لكفالة ${cur}`);
+      return { p, g, s: s as string, issue: issue as string };
+    };
+    type Held = Awaited<ReturnType<typeof monthHeld>>;
+    const decide = (h: Held) => (tx: Tx) =>
+      as(tx, "plain", "admin_charge_hold_decide", [h.issue, "refund", "طال الانتظار فنردّ"]);
+    const payRef = (tx: Tx, h: Held) =>
+      tx`select provider_payment_id as r from public.sponsorship_payments where id = ${h.p}`;
+    const events: [string, string, (h: Held) => (tx: Tx) => Promise<unknown>][] = [
+      [
+        "PLN",
+        "نزاعُ دفعة",
+        (h) => async (tx) =>
+          tx`select public.mark_provider_payment(${h.s}, 'fake', ${(await payRef(tx, h))[0]!["r"]}, null, 'disputed', null, ${`evt-d-${h.p}`})`,
+      ],
+      [
+        "CZK",
+        "ردُّ دفعة",
+        (h) => async (tx) =>
+          tx`select public.mark_provider_payment(${h.s}, 'fake', ${(await payRef(tx, h))[0]!["r"]}, null, 'refunded', 40, ${`evt-r-${h.p}`})`,
+      ],
+      [
+        "HUF",
+        "نزاعُ شهر الضيف",
+        (h) => (tx) => tx`select public.mark_guest_payment(${h.g}, 'disputed')`,
+      ],
+      [
+        "RON",
+        "ردُّ شهر الضيف",
+        (h) => (tx) => tx`select public.mark_guest_payment(${h.g}, 'refunded', 25)`,
+      ],
+      [
+        "BGN",
+        "خبرُ اشتراكه القديم",
+        (h) => (tx) => tx`select public.guest_subscription_event(${h.g}, 'canceled')`,
+      ],
+    ];
+    const told =
+      (run: (tx: Tx) => Promise<unknown>) =>
+      async (tx: Tx): Promise<Answer> => {
+        await run(tx);
+        return { ok: true };
+      };
+    /** كلاهما ينتظر الكفالة نفسها، ثم تُفتح: من أمسك دفعةً قبلها يتعانق مع القرار هنا دائماً. */
+    const gated = async (
+      s: string,
+      a: (tx: Tx) => Promise<Answer>,
+      b: (tx: Tx) => Promise<Answer>,
+    ) => {
+      const both: Promise<Answer>[] = [];
+      await gate.begin(async (tx) => {
+        await tx`select 1 from public.sponsorships where id = ${s} for update`;
+        both.push(left.begin(a) as Promise<Answer>);
+        both[0]!.catch(() => {});
+        await waits(leftPid, "القرار لم ينتظر قفل الكفالة");
+        both.push(right.begin(b) as Promise<Answer>);
+        both[1]!.catch(() => {});
+        await waits(pid, "الخبر لم ينتظر قفل الكفالة");
+      });
+      return Promise.all(both);
+    };
+    for (const [cur, name, run] of events) {
+      const h = await monthHeld(cur);
+      const [d] = await gated(h.s, decide(h), told(run(h)));
+      const [{ promised } = {}] =
+        await setup`select count(*)::int as promised from public.transfer_exclusions
+        where reason = 'refund_due' and (payment_id = ${h.p} or guest_support_id = ${h.g})`;
+      check(d!.ok && promised === 2, `${name} والقرار معاً: كلاهما يمضي`, [d, promised]);
+      for (let i = 0; i < 2; i += 1) {
+        const r = await monthHeld(cur);
+        const [said] = await together(decide(r), told(run(r)));
+        if (!said.ok) throw new Error(`FAIL — ${name}: ${JSON.stringify(said)}`);
+      }
+    }
+    check(true, "عشر جولاتٍ بلا ترتيب: لا تجمّد متبادلاً");
+    const won = await monthHeld("ISK");
+    await setup.begin((tx) => events[0]![2](won)(tx));
+    const settledBoth = await gated(won.s, decide(won), (tx) =>
+      as(tx, "finance", "admin_sponsorship_dispute_won", [won.p, "حُسمت المنازعة لنا"]),
+    );
+    check(
+      settledBoth.every((x) => x.ok),
+      "وكسبُ منازعةٍ والقرار معاً: كلاهما يمضي",
+      settledBoth,
+    );
   } finally {
-    await Promise.all([setup, left, right].map((c) => c.end({ timeout: 2 })));
+    await Promise.all([setup, left, right, gate].map((c) => c.end({ timeout: 2 })));
   }
 }
 

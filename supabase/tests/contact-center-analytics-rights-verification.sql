@@ -201,12 +201,41 @@ BEGIN
   INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
     ('cc430000-0000-4000-8000-000000000009', 'cc43-member@example.test', now());
   SELECT id INTO _member FROM public.cc_contacts WHERE user_id = 'cc430000-0000-4000-8000-000000000009';
+  -- وله كفالةٌ يعرفه مزوّد الدفع فيها برقمٍ وبصمة بريد، ودعم ضيفٍ برقم عميله.
+  SET LOCAL session_replication_role = replica;
+  INSERT INTO public.sponsorships (id, sponsor_id, orphan_id, amount, currency, status, provider, provider_subscription_id)
+  VALUES ('cc430000-0000-4000-8000-0000000000b1', 'cc430000-0000-4000-8000-000000000009', gen_random_uuid(), 50, 'USD', 'active', 'fake', 'sub-cc43');
+  UPDATE public.guest_supports SET provider_customer_id = 'cus-guest' WHERE id = (SELECT v FROM pg_temp.ids WHERE k = 'g1');
+  UPDATE public.cc_identity_links SET contact_id = _member WHERE type = 'guest_support' AND value = (SELECT v::text FROM pg_temp.ids WHERE k = 'g1');
+  SET LOCAL session_replication_role = origin;
+  PERFORM public.billing_state_apply('cc430000-0000-4000-8000-0000000000b1', 'fake', 'cus-1', 'active', now() + interval '9 days', now(), 'sub-cc43', 'cc43-card@example.test');
+  IF (SELECT customer_id IS NULL OR customer_email_hash IS NULL FROM public.sponsorship_billing WHERE sponsorship_id = 'cc430000-0000-4000-8000-0000000000b1') THEN
+    RAISE EXCEPTION 'العتاد: لا رقم عميل'; END IF;
   SET LOCAL ROLE authenticated;
   PERFORM pg_temp.as_user('cc430000-0000-4000-8000-000000000001');
   _r := public.cc_dsr_erase(_member, 'طلب محو من عضو مسجّل', true);
   RESET ROLE;
   IF (_r->>'account_email_retained')::boolean IS NOT TRUE THEN
     RAISE EXCEPTION 'FAIL — محو العضو لا يبلّغ عن بريد الحساب الباقي: %', _r;
+  END IF;
+  IF (SELECT customer_id IS NOT NULL OR customer_email_hash IS NOT NULL OR next_charge_on IS NULL
+        FROM public.sponsorship_billing WHERE sponsorship_id = 'cc430000-0000-4000-8000-0000000000b1') THEN
+    RAISE EXCEPTION 'FAIL — رقم عميله لدى المزوّد باقٍ بعد المحو، أو مُحي موعد خصمه';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.guest_supports WHERE provider_customer_id = 'cus-guest') THEN
+    RAISE EXCEPTION 'FAIL — رقم عميل دعمه بلا حساب باقٍ بعد المحو';
+  END IF;
+  -- وخبرٌ لاحق من المزوّد يحدّث الحال ولا يعيد الهوية، ولو كان البريدُ الممحوّ على كفالة غيره.
+  PERFORM public.billing_state_apply('cc430000-0000-4000-8000-0000000000b1', 'fake', 'cus-1', 'past_due', NULL, now() + interval '1 minute', 'sub-cc43', 'cc43-card@example.test');
+  SET LOCAL session_replication_role = replica;
+  INSERT INTO public.sponsorships (id, sponsor_id, orphan_id, amount, currency, status, provider, provider_subscription_id)
+  VALUES ('cc430000-0000-4000-8000-0000000000b2', 'cc430000-0000-4000-8000-000000000001', gen_random_uuid(), 50, 'USD', 'active', 'fake', 'sub-cc43-2');
+  SET LOCAL session_replication_role = origin;
+  PERFORM public.billing_state_apply('cc430000-0000-4000-8000-0000000000b2', 'fake', 'cus-2', 'active', NULL, now(), 'sub-cc43-2', 'erase.me@example.test');
+  IF EXISTS (SELECT 1 FROM public.sponsorship_billing WHERE sponsorship_id::text LIKE 'cc430000%'
+              AND (customer_id IS NOT NULL OR customer_email_hash IS NOT NULL))
+     OR (SELECT provider_status FROM public.sponsorship_billing WHERE sponsorship_id = 'cc430000-0000-4000-8000-0000000000b1') <> 'past_due' THEN
+    RAISE EXCEPTION 'FAIL — عاد رقم العميل بعد المحو، أو ضاع حال الاشتراك';
   END IF;
   RAISE NOTICE 'PASS — المعلّق لا يخرج بعد المحو، وبريد حساب العضو يُبلَّغ عنه لحذف الحساب';
 END $$;

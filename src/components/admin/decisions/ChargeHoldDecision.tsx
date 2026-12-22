@@ -20,7 +20,7 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     nothing: "لا دفعة تنتظر الإرسال في هذه الكفالة.",
     inBatch: "في تحويل مفتوح",
     explain:
-      "الانتظار يترك كلّ شيء كما هو، ويعود السؤال بعد شهر إن بقي الحجز. والرد ينهي الكفالة ويلغي اشتراكها عند مزوّد الدفع، ويفتح بندًا لكلّ مبلغ يجب رده من لوحة المزوّد، ويُكتب ذلك للكافل بلا سبب.",
+      "الانتظار يترك كلّ شيء كما هو، ويعود السؤال بعد شهر إن بقي الحجز. والرد ينهي الكفالة، ويلغي اشتراكها عند مزوّد الدفع إن كان لها اشتراك، ويفتح بندًا لكلّ مبلغ يجب رده: من لوحة المزوّد، أو بتحويل بنكي لما وصل بتحويل. ويُكتب ذلك للكافل بلا سبب.",
     note: "سبب القرار",
     noteHint: "من 5 أحرف إلى 500، ويراه المديرون وحدهم.",
     wait: "ننتظر",
@@ -38,6 +38,11 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
       not_authorised: "القرار للإدارة وحدها، بعد التحقّق بخطوتين.",
       note_required: "اكتب سبب القرار من 5 أحرف إلى 500.",
       not_found: "حُسم هذا البند أو أُغلق.",
+      bad_decision: "اختر: ننتظر، أو نرد المبلغ وننهي الكفالة.",
+      person_is_org: "أنت صاحب حساب الجهة الميدانية لهذا الطفل. يقرّر في هذا المال مدير آخر.",
+      hold_lifted: "رُفع الحجز عن هذه الكفالة، فلا قرار مطلوب. تكمل كما هي ويُغلق البند وحده.",
+      nothing_held: "لم يعد في هذه الكفالة مبلغ ينتظر الإرسال. لا قرار مطلوب، ويُغلق البند وحده.",
+      held_less: "حجز هذه الكفالة أقل من شهر. لا قرار الآن، ويعود السؤال إن أكمل شهرًا.",
     } as Record<string, string>,
   },
   en: {
@@ -46,7 +51,7 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     nothing: "No payment of this sponsorship is waiting to be sent.",
     inBatch: "In an open transfer",
     explain:
-      "Waiting leaves everything as it is, and the question returns after a month if the hold remains. Refunding ends the sponsorship, cancels its subscription at the provider and opens an item for each amount to refund on the provider's dashboard. The sponsor is told, with no reason.",
+      "Waiting leaves everything as it is, and the question returns after a month if the hold remains. Refunding ends the sponsorship, cancels its subscription at the provider if it has one, and opens an item for each amount to return: on the provider's dashboard, or by bank transfer for what came by bank transfer. The sponsor is told, with no reason.",
     note: "Reason for the decision",
     noteHint: "5 to 500 characters, seen by admins only.",
     wait: "Wait",
@@ -64,9 +69,21 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
       not_authorised: "Only an admin can decide this, after two-factor sign in.",
       note_required: "Write the reason in 5 to 500 characters.",
       not_found: "This item was already settled or closed.",
+      bad_decision: "Choose: wait, or refund and end.",
+      person_is_org:
+        "You own the field organisation of this child. Another admin decides this money.",
+      hold_lifted:
+        "The hold on this sponsorship was lifted, so there is nothing to decide. It goes on as it is and the item closes by itself.",
+      nothing_held:
+        "This sponsorship no longer has an amount waiting to be sent. There is nothing to decide and the item closes by itself.",
+      held_less:
+        "This sponsorship has been held for less than a month. There is nothing to decide yet. The question returns if the hold completes a month.",
     } as Record<string, string>,
   },
 });
+
+/** تغيّر حالها قبل القرار: لا زرّ يُعرض، والصندوق يُقرأ من جديد لأنّ القاعدة أغلقت البند. */
+const MOOT = new Set(["hold_lifted", "nothing_held", "held_less", "not_found"]);
 
 /** قرار الكفالة المحتجزة: ننتظر، أو نردّ وننهي بتأكيدٍ ثانٍ. لا يُذكر سبب الحجز ولا يُسأل عنه. */
 export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDone: () => void }) {
@@ -83,12 +100,13 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [moot, setMoot] = useState<string | null>(null);
 
   if (isPending) return <Skeleton className="h-40 rounded-xl" />;
-  if (!data?.ok)
+  if (moot || !data?.ok)
     return (
-      <p role="alert" className="text-small">
-        {c.errors[data?.error ?? ""] ?? c.loadFailed}
+      <p role="alert" className="text-small leading-7">
+        {c.errors[moot ?? (data?.ok ? "" : (data?.error ?? ""))] ?? c.loadFailed}
       </p>
     );
   const { since, payments } = data.data;
@@ -103,6 +121,10 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
       () => null,
     );
     setBusy(false);
+    if (!res?.ok && MOOT.has(res?.error ?? "")) {
+      setMoot(res!.error);
+      return void client.invalidateQueries({ queryKey: ["decision-inbox"] });
+    }
     if (!res?.ok) return setProblem(c.errors[res?.error ?? ""] ?? c.failed);
     toast.success(decision === "wait" ? c.waited : c.refunded);
     await client.invalidateQueries({ queryKey: ["decision-inbox"] });
