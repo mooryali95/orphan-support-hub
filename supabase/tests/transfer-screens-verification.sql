@@ -153,6 +153,7 @@ BEGIN
   PERFORM pg_temp.is('ويُدعى مديرٌ لم يشارك، لا من اعتمد ولا الجهة ولا الفريق', concat_ws('/', pg_temp.turn('plain'), pg_temp.turn('approver'), pg_temp.turn('preparer'), pg_temp.turn('owner')), 'accept:0///');
   PERFORM pg_temp.want('قُبل', 'plain', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك'), 'ok');
   PERFORM pg_temp.is('ثم يُدعى المؤكِّد', concat_ws('/', pg_temp.turn('confirmer'), pg_temp.turn('plain')), 'confirm:2/');
+  PERFORM pg_temp.is('وما كان في الطريق ناقصٌ ما أعاده البنك', (pg_temp.screen('confirmer', _b)->>'expected')::numeric::text, '200.00');
   _j := pg_temp.screen('approver', _b)->'accepted';
   PERFORM pg_temp.is('ومن قبله ولِمَ، مخفى البريد', (_j->>'reason') || '/' || (_j->>'who' = public.mask_email('tw-plain@example.test')) || '/' || (_j->>'at' IS NOT NULL), 'رأيت إشعار البنك/true/true');
   PERFORM pg_temp.is('وللمدير وحده', pg_temp.screen('confirmer', _b)->>'accepted', NULL);

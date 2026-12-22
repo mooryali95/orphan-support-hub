@@ -2,13 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import {
   addMoney,
+  awaitsConfirm,
   bankMoney,
   batchSteps,
   batchSums,
   checkSlip,
+  gapOf,
   nextAction,
   nextOrgRow,
+  orgKept,
   orgLeftover,
+  orgMissing,
   orgProgress,
   orgRowState,
   readMoney,
@@ -22,6 +26,7 @@ import {
   type LineRow,
   type OrgRow,
   type TransferBoard,
+  type TransferReturn,
 } from "@/lib/transfers";
 
 /** ما تعرضه الشاشة من القاعدة: خطوةٌ واحدة في كلّ لحظة، وأرقامٌ تجتمع. */
@@ -32,8 +37,10 @@ const NO: BatchCan = {
   return: false,
   authorise: false,
   record: false,
+  record_reason: false,
   not_sent: false,
   propose_return: false,
+  accept_received: false,
   confirm: false,
 };
 const row = (over: Partial<LineRow> = {}): LineRow => ({
@@ -48,7 +55,21 @@ const row = (over: Partial<LineRow> = {}): LineRow => ({
   waiting_reason: null,
   slip: false,
   returned_on: null,
+  missing: null,
   return_pending: false,
+  ...over,
+});
+const back = (over: Partial<TransferReturn> = {}): TransferReturn => ({
+  id: "r1",
+  kind: "return",
+  line_no: 1,
+  amount: 50,
+  currency: "USD",
+  returned_on: "2026-12-06",
+  bank_ref: "R",
+  reason: "غادر الطفل",
+  state: "proposed",
+  mine: false,
   ...over,
 });
 const line = (n: number, over: Partial<BatchLine> = {}): BatchLine => ({
@@ -90,6 +111,10 @@ const screen = (
       received_on: null,
       received_amount: null,
       received_currency: null,
+      received_state: null,
+      received_rate: null,
+      platform_rate: null,
+      platform_rate_on: null,
       closed_at: null,
       ...batch,
     },
@@ -105,6 +130,9 @@ const screen = (
     why: { submit: null, authorise: null, record: null, confirm: null, ...why },
     named: null,
     refs: {},
+    expected: null,
+    not_sent: null,
+    accepted: null,
     ...rest,
   };
 };
@@ -230,19 +258,7 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
         batch: recorded,
         can: { confirm: true },
         lines: [line(1, { row: row({ return_pending: true }) })],
-        returns: [
-          {
-            id: "r1",
-            line_no: 1,
-            amount: 50,
-            currency: "USD",
-            returned_on: "2026-12-06",
-            bank_ref: "R",
-            reason: "غادر الطفل",
-            state: "proposed" as const,
-            mine: false,
-          },
-        ],
+        returns: [back()],
       },
       { action: "decide_return", count: 1 },
     ],
@@ -259,6 +275,133 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
     ["أُلغي", { batch: { status: "cancelled" } }, { action: "cancelled" }],
   ] as const)("%s", (_name, over, want) => {
     expect(nextAction(screen(over as unknown as Parameters<typeof screen>[0]))).toMatchObject(want);
+  });
+
+  // المبلغ الواصل: `unverified` بعملةٍ أخرى على غير سعر المنصّة، و`short` بعملته وأقلّ ممّا أُرسل.
+  const far = {
+    ...recorded,
+    received_on: "2026-12-04",
+    received_currency: "LKR",
+    received_state: "unverified",
+  } as const;
+  const less = { ...far, received_currency: "USD", received_state: "short" } as const;
+  const handed = row({ handed_on: "2026-12-05", handed_amount: 500 });
+  const settled = [line(1, { row: row({ status: "delivered" }) })];
+  const money = (undistributed: number, before_gap = 0) => ({
+    undistributed,
+    waiting: 0,
+    open_rows: 0,
+    before_gap,
+  });
+  it.each([
+    [
+      "وصل على غير سعره: يقبله من لم يشارك",
+      { batch: far, can: { accept_received: true }, lines: [line(1, { row: handed })] },
+      { action: "accept" },
+    ],
+    [
+      "والمؤكِّد لا يُدعى إلى ما سيُرفض",
+      { batch: far, can: { confirm: true }, lines: [line(1, { row: handed })] },
+      { action: "wait_accept" },
+    ],
+    [
+      "لكنّ أسرةً تعذّر الوصول إليها يُحسم انتظارها",
+      {
+        batch: far,
+        can: { confirm: true },
+        lines: [line(1, { row: row({ problem: "family_unreachable" }) })],
+      },
+      { action: "confirm", count: 1 },
+    ],
+    [
+      "وعائدٌ محسوبٌ من المبلغ نفسه ينتظر قبوله",
+      { batch: far, can: { confirm: true }, returns: [back({ currency: "LKR" })] },
+      { action: "wait_accept" },
+    ],
+    [
+      "وما عاد قبل أن يصل الجهة لا ينتظره",
+      { batch: far, can: { confirm: true }, returns: [back()] },
+      { action: "decide_return", count: 1 },
+    ],
+    [
+      "وصل ناقصاً بعملته: يُؤكَّد ما سُلّم كاملاً",
+      { batch: less, can: { confirm: true }, lines: [line(1, { row: handed })] },
+      { action: "confirm", count: 1 },
+    ],
+    [
+      "ثم لا يُغلق حتى يُقبل",
+      { batch: less, can: { propose_return: true }, lines: settled, account: money(0) },
+      { action: "wait_accept" },
+    ],
+    [
+      "عاد نصيبٌ ناقصاً: يُقترح نقصه",
+      {
+        batch: { ...recorded, received_on: "2026-12-04", received_currency: "USD" },
+        can: { propose_return: true },
+        lines: [line(1, { row: row({ status: "returned", missing: 5 }) })],
+        account: money(5),
+      },
+      { action: "shortfall", count: 1 },
+    ],
+    [
+      "عاد كلّه ناقصاً قبل أن يصل: لا يُنتظر وصولٌ لن يأتي",
+      {
+        batch: recorded,
+        can: { propose_return: true },
+        lines: [line(1, { row: row({ status: "returned", missing: 99 }) })],
+        account: money(0, 99),
+      },
+      { action: "shortfall", count: 1 },
+    ],
+    [
+      "نقصٌ اقترحه غيره",
+      {
+        batch: recorded,
+        can: { confirm: true },
+        returns: [back({ kind: "shortfall", bank_ref: null, amount: 5 })],
+      },
+      { action: "decide_shortfall", count: 1 },
+    ],
+    [
+      "واكتمل ثم اقتُرح أن نصيب أسرةٍ عاد: قرارٌ لا «اكتمل»",
+      {
+        batch: { ...recorded, closed_at: "2026-12-09T00:00:00Z" },
+        can: { confirm: true },
+        returns: [back()],
+      },
+      { action: "decide_return", count: 1 },
+    ],
+    [
+      "اعتمدها ثم قيل إنها لم تُرسل: يُسأل قبل أيّ شيء",
+      {
+        batch: { status: "submitted" },
+        can: { record: true, authorise: true, return: true },
+        changed: 1,
+      },
+      { action: "recheck" },
+    ],
+    [
+      "يسجّلها مسمّى غير من اعتمد",
+      { batch: { status: "authorised" }, can: { record: true, record_reason: true } },
+      { action: "record_for" },
+    ],
+  ] as const)("%s", (_name, over, want) => {
+    expect(nextAction(screen(over as unknown as Parameters<typeof screen>[0]))).toMatchObject(want);
+  });
+
+  it("ما ينقص الحساب: ما عند الجهة بعملته، ثم ما أعاده البنك بعملة التحويل", () => {
+    const at = (over: object) => screen(over as Parameters<typeof screen>[0]);
+    expect(gapOf(at({ batch: far, account: { ...money(120, 9), waiting: 20 } }))).toEqual({
+      amount: 100,
+      currency: "LKR",
+    });
+    expect(gapOf(at({ batch: far, account: { ...money(20, 9), waiting: 20 } }))).toEqual({
+      amount: 9,
+      currency: "USD",
+    });
+    expect(gapOf(at({ batch: far, account: money(0) }))).toBeNull();
+    expect(awaitsConfirm(handed, at({ batch: far }))).toBe(false);
+    expect(awaitsConfirm(handed, at({ batch: { ...far, received_state: "accepted" } }))).toBe(true);
   });
 
   it("سطر الخطوات: ما تمّ، وواحدةٌ «الآن»، وعدّ التسليم والتأكيد", () => {
@@ -409,5 +552,18 @@ describe("صفّ الطفل عند الجهة", () => {
     expect(orgLeftover({ rows: [done, kept, wait], undistributed: 100 })).toBe(0);
     expect(orgLeftover({ rows: [done, kept, wait], undistributed: 100.02 })).toBe(0.02);
     expect(orgLeftover({ rows: [done], undistributed: null })).toBe(0);
+    // ولا يبقى ظاهراً بعد أن يكتمل التحويل إلا ما قُبل انتظاره.
+    expect(orgKept({ rows: [done, kept, wait] })).toEqual([wait]);
+  });
+
+  it("ما نقص في الطريق يُقال بعملة التحويل وحدها", () => {
+    const at = (received_amount: number | null, received_currency: string | null, expected = 250) =>
+      orgMissing({ received_amount, received_currency, currency: "USD", expected });
+    expect(at(245.1, "USD")).toBe(4.9);
+    expect(at(250, "USD")).toBe(0);
+    // أعاد البنك خمسين قبل أن يصل: لا ينقص شيء ممّا كان منتظراً.
+    expect(at(200, "USD", 200)).toBe(0);
+    expect(at(60000, "LKR")).toBe(0);
+    expect(at(null, null)).toBe(0);
   });
 });

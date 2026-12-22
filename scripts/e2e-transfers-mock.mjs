@@ -10,6 +10,8 @@ const TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).form
 const MONTH = TODAY.slice(0, 7);
 export const today = TODAY;
 export const ORG = "00000000-0000-4000-8000-0000000000a1";
+/** سعر المنصّة: روبيّةٌ لكلّ دولار. */
+export const FX = 300;
 const BATCH = "00000000-0000-4000-8000-0000000000b1";
 const uuid = (kind, n) => `00000000-0000-4000-8000-${kind}${String(n).padStart(10, "0")}`;
 const NAMES = {
@@ -74,6 +76,8 @@ export class World {
     this.returns = [];
     this.uploads = new Map();
     this.calls = [];
+    /** من اعتمد لم يعد مشرفاً: يسجّل عنه مسمّى آخر. */
+    this.gone = false;
     /** رفضٌ يُزرع لدالّةٍ مرّةً واحدة: { fn: result } */
     this.refuse = {};
     if (stage !== "officer" && stage !== "settings") this.addSetting("active");
@@ -182,6 +186,7 @@ export class World {
       total: this.total(),
       lines: b.lines.length,
       waiting: rows.filter((r) => r.status === "transferred").length,
+      waiting_family: rows.filter((r) => r.status === "waiting_family" && !r.handed_on).length,
       delivered: rows.filter((r) => r.status === "delivered").length,
       transferred_on: b.transferred_on,
       days: b.transferred_on ? 0 : null,
@@ -208,6 +213,9 @@ export class World {
       received_on: null,
       received_amount: null,
       received_currency: null,
+      accepted: null,
+      not_sent: null,
+      first: null,
       closed: false,
       lines: ready.map((k, i) => ({ id: uuid("11", k.n), line_no: i + 1, kid: k, row: null })),
     };
@@ -217,6 +225,52 @@ export class World {
       lines: ready.length,
       total: this.total(),
     });
+  }
+
+  /** كما تحكم `transfer_received_state`. */
+  arrived() {
+    const b = this.batch;
+    if (!b.received_on) return null;
+    if (b.accepted) return "accepted";
+    if (b.received_currency === "USD") return b.received_amount < this.total() ? "short" : "ok";
+    return Math.abs(b.received_amount / (this.total() * FX) - 1) <= 0.1 ? "ok" : "unverified";
+  }
+
+  /** بعملة التحويل: النصيب كما أُرسل، ولو وصل المجموع ناقصاً. وبغيرها: نصيبه ممّا وصل. */
+  due() {
+    const b = this.batch;
+    if (!b.received_on) return null;
+    return b.received_currency === "USD"
+      ? 50
+      : Math.floor((b.received_amount / b.lines.length) * 100) / 100;
+  }
+
+  /** ما لم يُحسب من نصيبٍ عاد. */
+  missing(l) {
+    if (l.row?.status !== "returned" || l.released) return null;
+    const back = this.returns
+      .filter((r) => r.row === l.row.id && r.state === "confirmed")
+      .reduce((a, r) => a + r.amount, 0);
+    return (this.due() ?? 50) - back;
+  }
+
+  /** حساب التحويل كما تحسبه `transfer_batch_balance`. */
+  balance() {
+    const b = this.batch;
+    const rows = b.lines.map((l) => l.row).filter(Boolean);
+    const sum = (xs) => xs.reduce((a, x) => a + x, 0);
+    const back = sum(this.returns.filter((r) => r.state === "confirmed").map((r) => r.amount));
+    const waiting = rows.filter((r) => r.status === "waiting_family" && !r.handed_on);
+    return {
+      undistributed: b.received_on
+        ? b.received_amount - sum(rows.map((r) => r.handed_amount ?? 0)) - back
+        : null,
+      waiting: waiting.length * (this.due() ?? 0),
+      open_rows: rows.filter(
+        (r) => r.status === "transferred" || (r.status === "waiting_family" && r.handed_on),
+      ).length,
+      before_gap: 0,
+    };
   }
 
   screen(who) {
@@ -237,17 +291,24 @@ export class World {
         record: "authorised",
         confirm: "recorded",
       };
+      if (step === "record" && is("submitted") && b.first === who && b.not_sent) return null;
       if (!is(at[step])) return "bad_state";
+      if (step === "record" && this.gone)
+        return who === "second" ? null : who === "approver" ? "not_authorised" : "other_approver";
       return need[step] === who ? null : "not_named";
     };
-    const given = b.lines.reduce((a, l) => a + (l.row?.handed_amount ?? 0), 0);
-    const back = this.returns
-      .filter((r) => r.state === "confirmed")
-      .reduce((a, r) => a + r.amount, 0);
-    const open = b.lines.filter((l) => l.row?.status === "transferred").length;
-    const waiting = b.lines
-      .filter((l) => l.row?.status === "waiting_family" && !l.row.handed_on)
-      .reduce((a, l) => a + l.row.due, 0);
+    const arrived = this.arrived();
+    const far = b.received_on !== null && b.received_currency !== "USD";
+    const said = (x) =>
+      x && admin
+        ? {
+            at: `${TODAY}T10:00:00Z`,
+            mine: x.by === who,
+            who: masked(x.by),
+            reason: x.reason,
+          }
+        : null;
+    const waits = b.lines.some((l) => l.row?.status === "waiting_family");
     return ok({
       batch: {
         id: BATCH,
@@ -266,6 +327,10 @@ export class World {
         received_on: b.received_on,
         received_amount: b.received_amount,
         received_currency: b.received_currency,
+        received_state: arrived,
+        received_rate: far ? b.received_amount / this.total() : null,
+        platform_rate: far ? FX : null,
+        platform_rate_on: far ? TODAY : null,
         closed_at: b.closed ? `${TODAY}T12:00:00Z` : null,
         ...(admin ? { bank_account_ref: "Rahma ****4821", bank_ref: b.bank_ref } : {}),
       },
@@ -279,7 +344,7 @@ export class World {
         fee: 1.5,
         sent: 50,
         resent: false,
-        row: l.row,
+        row: l.row && { ...l.row, due: this.due(), missing: this.missing(l) },
       })),
       excluded: this.children
         .filter((k) => !b.lines.some((l) => l.kid === k))
@@ -295,13 +360,7 @@ export class World {
               }
             : {}),
         })),
-      account: b.received_on
-        ? {
-            undistributed: b.received_amount - given - back,
-            waiting,
-            open_rows: open,
-          }
-        : { undistributed: null, waiting: null, open_rows: open },
+      account: this.balance(),
       returns: this.returns.map((r) => ({ ...r, mine: r.by === who })),
       ready_left_out: 0,
       changed: b.changed,
@@ -312,9 +371,11 @@ export class World {
         cancel: is("draft") && who === "entry",
         return: is("submitted") && who === "approver",
         authorise: is("submitted") && who === "approver",
-        record: is("authorised") && who === "approver",
+        record: why("record") === null,
+        record_reason: is("authorised") && this.gone && who === "second",
         not_sent: is("authorised") && who === "second",
-        propose_return: is("recorded") && !b.closed && who === "approver",
+        propose_return: is("recorded") && (!b.closed || waits) && who === "approver",
+        accept_received: ["short", "unverified"].includes(arrived) && who === "second",
         confirm: is("recorded") && who === "confirmer",
       },
       steps: b.steps.map(([step, by], i) => ({
@@ -331,6 +392,9 @@ export class World {
             confirm: [masked("confirmer")],
           }
         : null,
+      expected: is("recorded") ? this.total() : null,
+      not_sent: is("submitted") || is("authorised") ? said(b.not_sent) : null,
+      accepted: said(b.accepted),
       refs: Object.fromEntries(
         b.lines.map((l) => [
           l.id,
@@ -347,25 +411,32 @@ export class World {
 
   turns(who) {
     const b = this.batch;
-    if (!b || b.closed) return ok([]);
+    if (!b || (b.closed && !this.returns.some((r) => r.state === "proposed"))) return ok([]);
+    const far = this.arrived() === "unverified";
     const rows = b.lines.map((l) => l.row).filter(Boolean);
     const count =
       rows.filter(
         (r) =>
           !r.return_pending &&
+          !(far && r.handed_on) &&
           ((r.status === "transferred" && r.problem) ||
             (["transferred", "waiting_family"].includes(r.status) && r.handed_on && !r.short)),
       ).length + this.returns.filter((r) => r.state === "proposed" && r.by !== who).length;
-    const turn =
-      b.status === "draft" && who === "entry"
-        ? "submit"
-        : b.status === "submitted" && who === "approver"
-          ? "authorise"
-          : b.status === "authorised" && who === "approver"
-            ? "record"
-            : b.status === "recorded" && who === "confirmer" && count > 0
-              ? "confirm"
-              : null;
+    const pending = this.returns.some((r) => r.state === "proposed");
+    const money = b.status === "recorded" ? this.balance() : null;
+    const at = {
+      draft: { entry: "submit" },
+      submitted: { approver: b.first === "approver" && b.not_sent ? "recheck" : "authorise" },
+      authorised: this.gone ? { second: "record" } : { approver: "record" },
+      recorded: {
+        ...(count > 0 ? { confirmer: "confirm" } : {}),
+        ...(["short", "unverified"].includes(this.arrived()) ? { second: "accept" } : {}),
+        ...(money?.open_rows === 0 && !pending && !far && money.undistributed > money.waiting
+          ? { approver: "gap" }
+          : {}),
+      },
+    };
+    const turn = at[b.status]?.[who] ?? null;
     if (!turn) return ok([]);
     return ok([
       {
@@ -388,12 +459,13 @@ export class World {
 
   closeCheck() {
     const b = this.batch;
-    const s = this.screen("approver").data;
+    const m = this.balance();
     b.closed =
-      s.account.open_rows === 0 &&
-      s.account.undistributed - s.account.waiting <= 0 &&
-      !this.returns.some((r) => r.state === "proposed") &&
-      !b.lines.some((l) => l.row.status === "waiting_family");
+      m.open_rows === 0 &&
+      Math.abs(m.undistributed - m.waiting) <= 0 &&
+      ["ok", "accepted"].includes(this.arrived());
+    for (const l of b.lines)
+      if (l.row.status === "returned" && (b.closed || this.missing(l) <= 0)) l.released = true;
     return b.closed;
   }
 
@@ -426,6 +498,7 @@ export class World {
       case "authoriseTransfer":
         if (d.hash !== b.hash) return no("stale_view");
         b.status = "authorised";
+        b.first ??= who;
         settle("authorised");
         return ok({ ok: true });
       case "recordTransfer":
@@ -436,6 +509,7 @@ export class World {
             total: this.total(),
             currency: "USD",
           });
+        if (this.gone && (d.reason ?? "").trim().length < 5) return no("reason_required");
         b.status = "recorded";
         b.transferred_on = d.on;
         b.bank_ref = d.bankRef;
@@ -447,7 +521,6 @@ export class World {
             handed_on: null,
             handed_amount: null,
             handed_currency: null,
-            due: null,
             short: null,
             problem: null,
             waiting_reason: null,
@@ -460,6 +533,7 @@ export class World {
         if (d.reason.length < (d.to === "not_sent" ? 10 : 5)) return no("reason_required");
         b.status = d.to === "return" ? "draft" : d.to === "cancel" ? "cancelled" : "submitted";
         b.steps = b.steps.slice(0, d.to === "not_sent" ? 2 : 1);
+        b.not_sent = d.to === "not_sent" ? { by: who, reason: d.reason } : null;
         return ok({ ok: true });
       case "importSettlement": {
         const [head = "", ...rows] = d.csv.trim().split(/\r?\n/);
@@ -534,7 +608,8 @@ export class World {
                     received_on: b.received_on,
                     received_amount: b.received_amount,
                     received_currency: b.received_currency,
-                    undistributed: this.screen("approver").data.account.undistributed,
+                    expected: this.total(),
+                    undistributed: this.balance().undistributed,
                     closed: b.closed,
                     rows: b.lines.map((l) => ({
                       id: l.row.id,
@@ -542,7 +617,7 @@ export class World {
                       child: l.kid.name,
                       month: MONTH,
                       amount: 50,
-                      due: l.row.due,
+                      due: this.due(),
                       status: l.row.status,
                       handed_on: l.row.handed_on,
                       handed_amount: l.row.handed_amount,
@@ -566,10 +641,14 @@ export class World {
         b.received_on = d.on;
         b.received_amount = Number(d.amount);
         b.received_currency = d.currency;
-        settle("received");
-        for (const l of b.lines)
-          l.row.due = Math.floor((b.received_amount / b.lines.length) * 100) / 100;
+        b.accepted = null;
+        if (!b.steps.some(([s]) => s === "received")) settle("received");
         return ok({ ok: true });
+      case "acceptTransferReceived":
+        if (!["short", "unverified"].includes(this.arrived())) return no("bad_state");
+        if (d.reason.length < 5) return no("reason_required");
+        b.accepted = { by: who, reason: d.reason };
+        return ok({ ok: true, closed: this.closeCheck() });
       case "createSlipUpload": {
         const path = `${d.row}/slip-${this.uploads.size + 1}.jpg`;
         this.uploads.set(path, false);
@@ -591,15 +670,18 @@ export class World {
           handed_on: d.on,
           handed_amount: Number(d.amount),
           handed_currency: d.currency,
-          short: Number(d.amount) < r.due,
+          short: Number(d.amount) < this.due(),
           problem: null,
           slip: true,
         });
+        this.closeCheck();
         return ok({ ok: true, short: r.short });
       }
       case "openTransferSlip":
         return ok({ url: SLIP, pdf: false });
       case "confirmTransferDelivery":
+        if (this.arrived() === "unverified") return no("received_unverified");
+        if (this.row(d.row).short) return no("short_handover");
         this.row(d.row).status = "delivered";
         return ok({ ok: true, status: "delivered", closed: this.closeCheck() });
       case "acceptFamilyWait":
@@ -613,9 +695,10 @@ export class World {
         if (line) line.row.return_pending = true;
         this.returns.push({
           id: uuid("66", this.returns.length + 1),
+          kind: "return",
           line_no: line?.line_no ?? null,
           amount: Number(d.amount ?? 0),
-          currency: "USD",
+          currency: b.received_currency ?? "USD",
           returned_on: d.on,
           bank_ref: d.bankRef,
           reason: d.reason,
@@ -624,6 +707,28 @@ export class World {
           row: d.row,
         });
         return ok({ ok: true, id: "r" });
+      }
+      case "proposeTransferShortfall": {
+        if (d.reason.length < 5) return no("reason_required");
+        const line = b.lines.find((l) => l.row.id === d.row);
+        const m = this.balance();
+        const amount = Math.min(this.missing(line), m.undistributed - m.waiting);
+        if (!(amount > 0)) return no("nothing_left");
+        line.row.return_pending = true;
+        this.returns.push({
+          id: uuid("66", this.returns.length + 1),
+          kind: "shortfall",
+          line_no: line.line_no,
+          amount,
+          currency: b.received_currency,
+          returned_on: TODAY,
+          bank_ref: null,
+          reason: d.reason,
+          state: "proposed",
+          by: who,
+          row: d.row,
+        });
+        return ok({ ok: true, id: "r", amount, currency: b.received_currency });
       }
       case "decideTransferReturn": {
         if (d.reason.length < 5) return no("reason_required");
@@ -634,7 +739,9 @@ export class World {
           row.return_pending = false;
           if (d.confirm) row.status = "returned";
         }
-        return ok({ ok: true, state: r.state, closed: this.closeCheck() });
+        const closed = this.closeCheck();
+        const released = b.lines.find((l) => l.row.id === r.row)?.released === true;
+        return ok({ ok: true, state: r.state, closed, released: d.confirm && released });
       }
       default:
         return undefined;

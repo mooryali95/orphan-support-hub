@@ -332,6 +332,11 @@ function Batches({ rows, onOpen }: { rows: BatchSummary[]; onOpen: (o: Opened) =
                     ` · ${c.confirmedOf(b.delivered, b.lines)}`}
                   {b.days !== null && !b.closed && ` · ${c.dayCount(b.days)}`}
                 </span>
+                {b.waiting_family > 0 && (
+                  <span className="block text-small leading-7" data-waiting-family>
+                    {c.waitingFamily(b.waiting_family)}
+                  </span>
+                )}
               </span>
               <span className="flex items-center gap-3">
                 <StateChip className="text-caption" tone={b.closed ? "success" : TONE[b.status]}>

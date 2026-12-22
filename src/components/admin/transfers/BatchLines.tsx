@@ -5,6 +5,7 @@ import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { HoldForm, type HoldTarget } from "@/components/admin/transfers/HoldForm";
 import { Cash, Field, RefusalNote } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
+import { ShortfallStep } from "@/components/admin/transfers/ShortfallStep";
 import { useSend } from "@/components/admin/transfers/use-transfer";
 import { Name } from "@/components/kit/Name";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
@@ -16,6 +17,7 @@ import { useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import {
   awaitsConfirm,
+  nextAction,
   readMoney,
   riyadhToday,
   type BatchLine,
@@ -37,12 +39,16 @@ export function ReturnForm({
   target,
   currency,
   amount,
+  button,
+  lead,
   quiet = false,
   onDone,
 }: {
   target: { row: string } | { batch: string };
   currency: string;
   amount: number;
+  button?: string;
+  lead?: string;
   /** في كلّ صفّ: رابطٌ هادئ، فلا تتكرّر عشرون زرّاً بحجم الخطوة التالية. */
   quiet?: boolean;
   onDone: Settled;
@@ -57,8 +63,8 @@ export function ReturnForm({
   return (
     <ReasonStep
       quiet={quiet}
-      button={c.recordReturn}
-      lead={c.recordReturnLead}
+      button={button ?? c.recordReturn}
+      lead={lead ?? c.recordReturnLead}
       yes={c.recordReturn}
       busy={busy}
       refused={refused}
@@ -131,13 +137,19 @@ export function ReturnForm({
   );
 }
 
-/** الإيصال تحت صفّه: صورةٌ تُقرأ هنا، أو ملفٌّ في نافذة. التأكيد لا يظهر قبل أن يُرى. */
+/**
+ * الإيصال تحت صفّه: صورةٌ تُقرأ هنا، أو ملفٌّ في نافذة. التأكيد لا يظهر قبل أن يُرى، ولا على صفٍّ أُكّد أو ينقصه
+ * شيء: يُقال ما ينقصه.
+ */
 function Slip({
   line,
+  can,
   onDone,
   onClose,
 }: {
   line: BatchLine;
+  /** ينتظر تأكيد القارئ الآن. */
+  can: boolean;
   onDone: Settled;
   onClose: () => void;
 }) {
@@ -218,23 +230,28 @@ function Slip({
         )}
       </div>
       <RefusalNote refused={confirm.refused} />
+      {!can && row.status !== "delivered" && (
+        <p className="text-small leading-7">{row.short ? c.shortBy : c.confirmLater}</p>
+      )}
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          disabled={!seen || confirm.busy}
-          data-confirm
-          onClick={() =>
-            void confirm
-              .send(() => confirmTransferDelivery({ data: { row: row.id } }))
-              .then((done) => {
-                if (!done) return;
-                const text = c.confirmed(line.child);
-                return onDone(done.closed ? `${text} ${c.allClosed}` : text, { row: row.id });
-              })
-          }
-        >
-          {confirm.busy ? c.wait : seen ? c.confirm : c.confirmFirst}
-        </Button>
+        {can && (
+          <Button
+            type="button"
+            disabled={!seen || confirm.busy}
+            data-confirm
+            onClick={() =>
+              void confirm
+                .send(() => confirmTransferDelivery({ data: { row: row.id } }))
+                .then((done) => {
+                  if (!done) return;
+                  const text = c.confirmed(line.child);
+                  return onDone(done.closed ? `${text} ${c.allClosed}` : text, { row: row.id });
+                })
+            }
+          >
+            {confirm.busy ? c.wait : seen ? c.confirm : c.confirmFirst}
+          </Button>
+        )}
         <Button type="button" variant="ghost" onClick={onClose}>
           {c.closeSlip}
         </Button>
@@ -278,7 +295,7 @@ function LineItem({
   const r = line.row;
   const state = stateOf(line);
   const canConfirm = can.confirm && !screen.why.confirm;
-  const mine = r !== null && canConfirm && awaitsConfirm(r);
+  const mine = r !== null && canConfirm && awaitsConfirm(r, screen);
   const canReturn =
     r !== null &&
     can.propose_return &&
@@ -375,9 +392,15 @@ function LineItem({
         </p>
       )}
 
+      {/* حين تكون الخطوة التالية نفسها تكون في بطاقتها. */}
+      {nextAction(screen).action !== "shortfall" && (
+        <ShortfallStep quiet line={line} screen={screen} onDone={onDone} />
+      )}
+
       {slip ? (
         <Slip
           line={line}
+          can={mine}
           onDone={onDone}
           onClose={() => {
             setSlip(false);
@@ -470,7 +493,7 @@ function List({ lines, ...rest }: { lines: BatchLine[]; screen: BatchScreen; onD
 export function BatchLines({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
   const c = useCopy(TRANSFERS_COPY);
   const canConfirm = screen.can.confirm && !screen.why.confirm;
-  const mine = canConfirm ? screen.lines.filter((l) => l.row && awaitsConfirm(l.row)) : [];
+  const mine = canConfirm ? screen.lines.filter((l) => l.row && awaitsConfirm(l.row, screen)) : [];
   const rest = screen.lines.filter((l) => !mine.includes(l));
   if (screen.lines.length === 0) return null;
   return (

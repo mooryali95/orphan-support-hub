@@ -286,7 +286,7 @@ export function approxMoney(amount: number, currency: string, locale = "ar"): st
 }
 
 /** «1 USD = 0.9259 EUR» — السعر كما طُبّق، بأربع خاناتٍ تكفي للمراجعة. */
-export function formatRate(fx: AppliedRate, locale = "ar"): string {
+export function formatRate(fx: Pick<AppliedRate, "from" | "to" | "rate">, locale = "ar"): string {
   const n = new Intl.NumberFormat(tag(locale), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 4,

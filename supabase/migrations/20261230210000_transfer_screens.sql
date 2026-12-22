@@ -57,6 +57,8 @@ BEGIN
              WHERE s.at IS NOT NULL),
     'not_sent', CASE WHEN _no.action = 'not_sent' THEN jsonb_build_object('at', _no.at, 'mine', _no.actor = _me,
         'who', public.transfer_person(_no.actor)->>'email', 'reason', _no.reason) END,
+    -- أكثر ما قد يصل الجهة: المُرسل ناقصاً ما أعاده البنك قبل أن يصلها.
+    'expected', CASE WHEN _b.status = 'recorded' THEN public.transfer_effective_total(_batch) END,
     'accepted', CASE WHEN _admin AND _b.received_ok_at IS NOT NULL THEN jsonb_build_object('at', _b.received_ok_at, 'mine', _b.received_ok_by = _me,
         'who', public.transfer_person(_b.received_ok_by)->>'email', 'reason', _b.received_ok_reason) END,
     'why', jsonb_build_object('submit', public.transfer_turn_code(_b, 'submit'), 'authorise', public.transfer_turn_code(_b, 'authorise'),
