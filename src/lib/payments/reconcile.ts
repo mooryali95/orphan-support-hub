@@ -37,6 +37,14 @@ type DueCancellation = {
   mode: CancelMode;
 };
 
+/**
+ * من يُنادى لاشتراك: من بدأ عنده (`subscriptionProvider` في المسارات)، أو مزوّدٌ بعينه، ولا يُنادى
+ * إذن لاشتراك غيره. `null`: لا أسرار له هنا، فيبقى الطلب منتظراً.
+ */
+export type ProviderSource = PaymentProvider | ((id: string | null) => PaymentProvider | null);
+const providerOf = (from: ProviderSource, id: string | null) =>
+  typeof from === "function" ? from(id) : !id || id === from.id ? from : null;
+
 async function call(db: ReconcileDb, fn: string, args?: Record<string, unknown>) {
   const { data, error } = await db.rpc(fn, args);
   if (error) throw new Error(`${fn}: ${error.message}`);
@@ -45,7 +53,7 @@ async function call(db: ReconcileDb, fn: string, args?: Record<string, unknown>)
 
 export async function processProviderCancellations(
   db: ReconcileDb,
-  provider: PaymentProvider,
+  providers: ProviderSource,
   onlySponsorship?: string,
 ) {
   const due = ((await call(db, "provider_cancellations_due", { _limit: 100 })) ??
@@ -55,8 +63,9 @@ export async function processProviderCancellations(
   let skipped = 0;
   for (const row of due) {
     if (onlySponsorship && row.sponsorship_id !== onlySponsorship) continue;
-    // اشتراكٌ لدى مزوّدٍ غير المضبوط الآن لا يُلغى بمفتاحٍ آخر: يبقى منتظراً.
-    if (row.provider && row.provider !== provider.id) {
+    // لا يُلغى اشتراكٌ بمفتاح مزوّدٍ آخر: يبقى منتظراً.
+    const provider = providerOf(providers, row.provider);
+    if (!provider) {
       skipped += 1;
       continue;
     }
@@ -85,13 +94,14 @@ type DuePause = { stop_id: string; provider: string; provider_subscription_id: s
  * ما طُلب إيقاف خصمه يُوقف لدى المزوّد، وتُسجَّل نتيجته. الرفض يُعاد في الدور التالي، والثالث
  * بندٌ للإدارة؛ ومزوّدٌ لا يوقف بندٌ من أوّل مرّة. لا يُلغى اشتراكٌ هنا أبداً.
  */
-export async function runChargePauses(db: ReconcileDb, provider: PaymentProvider) {
+export async function runChargePauses(db: ReconcileDb, providers: ProviderSource) {
   const raw = await call(db, "charge_pauses_due", { _limit: 50 });
   let done = 0;
   let failed = 0;
   let skipped = 0;
   for (const row of (Array.isArray(raw) ? raw : []) as DuePause[]) {
-    if (row.provider !== provider.id) {
+    const provider = providerOf(providers, row.provider);
+    if (!provider) {
       skipped += 1;
       continue;
     }
@@ -125,14 +135,15 @@ type DueGuestStop = {
 };
 
 /** اشتراكات ضيوفٍ لم يطالبوا حتى المهلة، أو أُلغيت بالرمز: تُلغى لدى المزوّد فوراً. */
-export async function processGuestSubscriptionStops(db: ReconcileDb, provider: PaymentProvider) {
+export async function processGuestSubscriptionStops(db: ReconcileDb, providers: ProviderSource) {
   const raw = await call(db, "guest_subscription_stops_due", { _limit: 100 });
   const due = (Array.isArray(raw) ? raw : []) as DueGuestStop[];
   let done = 0;
   let failed = 0;
   let skipped = 0;
   for (const row of due) {
-    if (row.provider && row.provider !== provider.id) {
+    const provider = providerOf(providers, row.provider);
+    if (!provider) {
       skipped += 1;
       continue;
     }
@@ -209,7 +220,7 @@ async function alertTick(
 
 export async function runMoneyReconcile(
   db: ReconcileDb,
-  provider: PaymentProvider,
+  providers: ProviderSource,
   options: ReconcileOptions = {},
 ) {
   const transitions = (await call(db, "apply_due_sponsorship_transitions")) as {
@@ -219,10 +230,10 @@ export async function runMoneyReconcile(
   const expired = Number(await call(db, "expire_stale_checkouts", { _older_than: "24 hours" }));
   const guestExpired = Number(await call(db, "expire_guest_checkouts", { _older_than: "2 days" }));
   const chargeStops = await optionalTick(db, "transfer_charge_stop_tick");
-  const chargePauses = await runChargePauses(db, provider).catch((e: unknown) => ({
+  const chargePauses = await runChargePauses(db, providers).catch((e: unknown) => ({
     error: e instanceof Error ? e.message : "charge_pauses failed",
   }));
-  const cancellations = await processProviderCancellations(db, provider);
+  const cancellations = await processProviderCancellations(db, providers);
   const guestUsers = options.deleteAuthUser
     ? await cleanupStaleGuestClaimUsers(db, options.deleteAuthUser)
     : { removed: 0, failed: 0 };
@@ -239,7 +250,7 @@ export async function runMoneyReconcile(
   const followups = Number(journeys?.followups ?? 0);
   const guestReminders = Number(reminders?.reminders ?? 0);
   const guestMonthlyReminders = Number(reminders?.monthly ?? 0);
-  const guestStops = await processGuestSubscriptionStops(db, provider);
+  const guestStops = await processGuestSubscriptionStops(db, providers);
   // كفالةٌ موقوفة لم تُستأنف حتى نهاية الحجز: تنتهي ويعود الطفل متاحاً.
   const guestResumesReleased = Number(
     await call(db, "guest_release_lapsed_resumes", { _limit: 100 }),

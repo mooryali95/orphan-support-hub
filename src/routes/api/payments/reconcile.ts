@@ -29,7 +29,7 @@ export const Route = createFileRoute("/api/payments/reconcile")({
         if (denied) return denied;
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { paymentProvider } = await import("@/lib/payments");
+        const { subscriptionProvider } = await import("@/lib/payments");
         const { runMoneyReconcile } = await import("@/lib/payments/reconcile");
         const { logServerError, logServerEvent } = await import("@/lib/server-log");
         const { pingHeartbeat } = await import("@/lib/heartbeat.server");
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/api/payments/reconcile")({
         try {
           const summary = await runMoneyReconcile(
             supabaseAdmin as unknown as Db,
-            paymentProvider(),
+            subscriptionProvider,
             {
               deleteAuthUser: async (id) => {
                 const { error } = await supabaseAdmin.auth.admin.deleteUser(id);
