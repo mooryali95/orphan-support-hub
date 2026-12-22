@@ -62,6 +62,16 @@ export function SiteHeader() {
   const trial = isTrialPath(pathname) ? slots : null;
   const tabBar = showsTabBar(pathname);
   const adminWork = isAdminWorkPath(pathname);
+  // the real account's bell, and the sponsor button beside it
+  const crowded = Boolean(user && !trial);
+  // the links stand in the bar only where all of it fits beside them: from `lg`; in the trial from
+  // `xl`, since its chip, pill and door take their room, and never beside the longer door of a
+  // signed in visitor. Everywhere else the menu button carries them, so no width scrolls sideways.
+  const [navAt, menuAt] = !trial
+    ? ["lg:flex", "lg:hidden"]
+    : user
+      ? ["", ""]
+      : ["xl:flex", "xl:hidden"];
   // ارتفاع الرأس الملتصق الفعلي (يزيد بشريط الدفع المنتظر أو القائمة المفتوحة) في `--header-h`:
   // يلتصق تحته ما يلتصق (ألسنة الرؤية)، ومنه `scroll-padding-top` فلا يختفي العنصر المركَّز تحته.
   const ref = useRef<HTMLElement>(null);
@@ -95,38 +105,55 @@ export function SiteHeader() {
         <div
           data-header-bar
           className={cn(
-            "mx-auto flex max-w-6xl items-center gap-2 px-4 sm:h-16 sm:gap-4",
+            "mx-auto flex max-w-6xl items-center gap-2 px-4 sm:h-16 md:gap-4",
             trial?.compact ? "h-11" : "h-16",
           )}
         >
           <Link
             to="/"
             aria-label={`${brand.name}: ${c.home}`}
-            className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap"
+            className={cn(
+              "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap",
+              // a narrow phone, or one holding the bell too: the owner's line takes two lines when
+              // one does not fit beside the sponsor button, and is never cut
+              !trial && "max-sm:min-w-0 max-sm:shrink",
+            )}
           >
             <InstitutionLockup
               size="sm"
               priority
               kind={trial?.markChip ? "sample" : "real"}
               sampleChip={trial?.markChip}
+              mayWrap={!trial}
             />
           </Link>
           {trial?.modePill}
           {trial?.compact && (
             <div
               data-trial-compact
-              className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden sm:hidden"
+              className="flex min-w-0 flex-1 items-center justify-end gap-2 overflow-hidden sm:hidden"
             >
               {trial.compact}
             </div>
           )}
 
-          <nav aria-label={c.mainNav} className="hidden flex-1 items-center gap-1 ps-2 lg:flex">
+          <nav
+            aria-label={c.mainNav}
+            className={cn(
+              "hidden flex-1 items-center gap-1",
+              trial ? "ltr:gap-0 rtl:ps-2" : "xl:ps-2",
+              navAt,
+            )}
+          >
             {NAV.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
-                className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                className={cn(
+                  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 text-sm font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground",
+                  // beside the trial's chip and pill the longer left to right labels stay close
+                  trial ? "rtl:px-3" : "xl:px-3",
+                )}
                 activeProps={{ className: "bg-secondary text-foreground" }}
               >
                 {item.label}
@@ -135,16 +162,18 @@ export function SiteHeader() {
           </nav>
 
           <div className="ms-auto flex items-center gap-1.5 sm:gap-2">
-            <ThemeSwitch className="hidden sm:inline-grid" />
-            <LanguageSwitch className="hidden sm:inline-flex" />
-            {user && <NotificationBell />}
+            {/* narrower, the appearance is in the menu and the footer, and the language is its icon */}
+            <ThemeSwitch className="hidden xl:inline-grid" />
+            <LanguageSwitch compact className="hidden md:inline-flex" />
+            {/* the bell is the real account's: it waits outside the trial with the real journey */}
+            {crowded && <NotificationBell />}
             {trial ? (
               // داخل التجربة زرٌّ واحد إلى الرحلة الحقيقية، لا «اكفل يتيمًا» ولا «تسجيل الدخول»
               // بجوار دفعٍ محاكى، فلا يلتبس على المتبرّع أيّ المال حقيقي.
               trial.cta
             ) : user ? (
               <>
-                <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+                <Button asChild variant="ghost" size="sm" className="hidden h-11 md:inline-flex">
                   <Link to="/workspaces">{c.portals}</Link>
                 </Button>
                 {/* the way to give stays in reach after signing in */}
@@ -199,7 +228,8 @@ export function SiteHeader() {
               aria-expanded={open}
               aria-controls="site-mobile-nav"
               className={cn(
-                "inline-flex size-11 items-center justify-center rounded-lg border border-border lg:hidden",
+                "inline-flex size-11 items-center justify-center rounded-lg border border-border",
+                menuAt,
                 // phone with the bottom tab bar: the bar carries navigation, so the 360px header
                 // holds the owner line and one primary action only
                 tabBar && "max-sm:hidden",
@@ -232,7 +262,8 @@ export function SiteHeader() {
             }
           }}
           className={cn(
-            "border-t border-border/70 lg:hidden",
+            "border-t border-border/70",
+            menuAt,
             open ? "block" : "hidden",
             tabBar && "max-sm:hidden",
           )}
@@ -248,8 +279,18 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
-            <div className="flex items-center gap-1 sm:hidden">
-              <LanguageSwitch className="justify-start" />
+            {crowded && (
+              <Link
+                to="/workspaces"
+                onClick={() => setOpen(false)}
+                className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground md:hidden"
+              >
+                {c.portals}
+              </Link>
+            )}
+            {/* what the bar does not show at this width */}
+            <div className="flex items-center gap-1 xl:hidden">
+              <LanguageSwitch className="justify-start md:hidden" />
               <ThemeSwitch withLabel />
             </div>
             {!user && !trial && (

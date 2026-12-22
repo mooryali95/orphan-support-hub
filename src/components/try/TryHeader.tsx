@@ -25,6 +25,7 @@ import { resetGifts } from "@/lib/try-demo";
 import { isSupporterPath, roleOf } from "@/lib/try-roles";
 import { resetTrialSession } from "@/lib/try-store";
 import { resetPledges } from "@/lib/try-pledge-store";
+import { cn } from "@/lib/utils";
 
 /*
  * منافذ الرأس الموحّد في الوضع التجريبي (`TrialHeaderSlots` في src/lib/trial-slots.ts):
@@ -216,7 +217,14 @@ export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
           </span>
         </>
       ) : (
-        text
+        // beside the chip, the pill and the menu button the full label fits from `lg`: before it a
+        // short visible word, and the full label stays the accessible name
+        <>
+          <span className="max-lg:sr-only">{text}</span>
+          <span aria-hidden="true" className="lg:hidden">
+            {registered ? c.continueShort : c.startShort}
+          </span>
+        </>
       )}
       {/* below 420px the arrow would push the word under the menu button: the word alone */}
       <ArrowLeft
@@ -232,9 +240,14 @@ export function TryHeaderCta({ inRow = false }: { inRow?: boolean }) {
   // في شريط الهاتف الواحد (٤٤ بكسل) الزرّ بارتفاعه كاملاً: هدف الفعل الأساسي ٤٤ بكسل
   const cls = inRow
     ? "h-11 shrink-0 px-3 text-xs min-w-11 whitespace-nowrap max-[419px]:px-3.5 max-[359px]:w-11 max-[359px]:px-0 sm:hidden"
-    : "hidden min-h-11 whitespace-nowrap sm:inline-flex";
+    : "hidden min-h-11 whitespace-nowrap max-md:px-4 sm:inline-flex";
   return registered ? (
-    <Button asChild size={inRow ? "sm" : "default"} className={cls}>
+    // the longer word of a registered visitor («Continue») keeps its whole pill at 360
+    <Button
+      asChild
+      size={inRow ? "sm" : "default"}
+      className={cn(cls, inRow && "max-[419px]:px-3")}
+    >
       <Link
         to="/dashboard"
         data-try-real="continue"
@@ -334,7 +347,6 @@ export function TryCompactBar(_props: { hidden?: boolean }) {
       <span className="sr-only" data-trial-state>
         {c.state}
       </span>
-      <span className="min-w-0 flex-1" aria-hidden="true" />
       <TryHeaderCta inRow />
     </>
   );

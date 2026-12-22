@@ -171,6 +171,7 @@ export function InstitutionLockup({
   sampleChip,
   priority,
   onDark = false,
+  mayWrap = false,
 }: {
   className?: string;
   size?: "sm" | "md";
@@ -180,6 +181,8 @@ export function InstitutionLockup({
   sampleChip?: ReactNode;
   priority?: boolean;
   onDark?: boolean;
+  /** beside other controls on a phone: the owner's line may take two lines, only when one does not fit */
+  mayWrap?: boolean;
 }) {
   const b = brandFor(useLocale());
   const sm = (variant ?? (size === "sm" ? "header" : "page")) === "header";
@@ -202,6 +205,7 @@ export function InstitutionLockup({
           className={cn(
             "sm:hidden",
             kind === "sample" && "max-[419px]:max-w-24 max-[419px]:whitespace-normal",
+            mayWrap && "whitespace-normal",
           )}
         />
       )}

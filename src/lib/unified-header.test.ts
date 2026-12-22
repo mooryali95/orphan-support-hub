@@ -59,6 +59,18 @@ describe("unified header", () => {
     expect(read("src/components/try/TryHeader.tsx")).not.toMatch(/اكفل يتيمًا|تسجيل الدخول/);
   });
 
+  it("keeps in the menu what the bar has no room for, and the bell on the real side alone", () => {
+    // the widths themselves are measured in scripts/e2e-support-sheet.mjs (header)
+    expect(header).toMatch(/const crowded = Boolean\(user && !trial\)/);
+    expect(header).toMatch(/\{crowded && <NotificationBell \/>\}/);
+    const menu = header.slice(header.indexOf('id="site-mobile-nav"'));
+    expect(menu).toMatch(/\{crowded && \(\s*<Link\s+to="\/workspaces"[\s\S]*?md:hidden/);
+    // each control leaves the menu exactly where the bar takes it up
+    expect(header).toContain('<ThemeSwitch className="hidden xl:inline-grid" />');
+    expect(header).toContain('<LanguageSwitch compact className="hidden md:inline-flex" />');
+    expect(menu).toMatch(/xl:hidden">\s*<LanguageSwitch className="justify-start md:hidden" \/>/);
+  });
+
   it("SiteHeader imports no trial file", () => {
     const specs = [...header.matchAll(/from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']/g)].map(
       (m) => m[1] ?? m[2],
