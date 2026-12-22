@@ -41,20 +41,29 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { MobileTabBar } from "@/components/mobile/MobileTabBar";
 import { KahataynMark } from "@/components/brand/KahataynMark";
 import { isRootOnlyMatch, pageTitle } from "@/lib/not-found";
+import { withTimeout } from "@/lib/fetch-timeout";
 import { isNoindexRoute, pageUrlTags, readSiteOrigin } from "@/lib/site-meta";
 
 // في المتصفّح: حال اللغة مرّةً للجلسة، لا نداءً مع كل تنقّل.
 const uiOnClient = new Map<string, UiState>();
+let uiDownUntil = 0;
 async function loadUi(wanted: Locale): Promise<UiState> {
   const hit = typeof window !== "undefined" ? uiOnClient.get(wanted) : undefined;
   if (hit) return hit;
+  const fallback: UiState = { locale: wanted === "ar" ? "ar" : "en", locales: [], messages: null };
+  // خادمٌ تعذّر قبل قليل: لا ينتظره كلّ طلب حتى الحدّ، بل يُسأل ثانيةً بعد نصف دقيقة.
+  if (Date.now() < uiDownUntil) return fallback;
   try {
-    const ui = await getUiState({ data: { locale: wanted } });
+    // قراءة اللغات دالّةٌ (POST) لا يحدّها `limitedFetch`: الحدّ هنا كي لا تتعلّق كلّ صفحة.
+    const ui = await withTimeout(getUiState({ data: { locale: wanted } }), () => {
+      throw new Error("ui timeout");
+    });
     if (typeof window !== "undefined") uiOnClient.set(wanted, ui);
     return ui;
   } catch {
     // تعذّر الخادم: العربية والإنجليزية في الكود تكفيان، وغيرهما يرجع للإنجليزية.
-    return { locale: wanted === "ar" ? "ar" : "en", locales: [], messages: null };
+    uiDownUntil = Date.now() + 30_000;
+    return fallback;
   }
 }
 

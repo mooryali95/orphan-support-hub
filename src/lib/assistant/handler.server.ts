@@ -1,3 +1,4 @@
+import { limitedFetch } from "@/lib/fetch-timeout";
 import { createClient } from "@supabase/supabase-js";
 import { convertToModelMessages, type UIMessage } from "ai";
 import type { Database } from "@/integrations/supabase/types";
@@ -29,7 +30,7 @@ export async function handleAssistant(request: Request, reset = false): Promise<
           if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`)
             h.delete("Authorization");
           h.set("apikey", key);
-          return fetch(input, { ...init, headers: h });
+          return limitedFetch(input, { ...init, headers: h });
         },
       },
     });

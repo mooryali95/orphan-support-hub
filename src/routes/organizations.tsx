@@ -11,6 +11,7 @@ import { listPublicOrganizations } from "@/lib/organizations.functions";
 import { brandFor, pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { undash } from "@/lib/format";
+import { withTimeout } from "@/lib/fetch-timeout";
 
 /** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
 const COPY_HEAD = defineCopy("routes/organizations.head", {
@@ -46,7 +47,12 @@ const COPY = defineCopy("routes/organizations", {
 
 const orgsQuery = queryOptions({
   queryKey: ["organizations", "public"],
-  queryFn: () => listPublicOrganizations(),
+  // خادمٌ لا يجيب لا يعلّق الصفحة: عند الحدّ تُرسم «تعذّر» مع إعادة المحاولة.
+  queryFn: () =>
+    withTimeout(listPublicOrganizations(), () => ({
+      organizations: [],
+      error: "timeout" as string | null,
+    })),
 });
 
 export const Route = createFileRoute("/organizations")({
@@ -68,7 +74,7 @@ export const Route = createFileRoute("/organizations")({
 });
 
 function OrganizationsPage() {
-  const { data } = useSuspenseQuery(orgsQuery);
+  const { data, refetch, isFetching } = useSuspenseQuery(orgsQuery);
   const c = useCopy(COPY);
   const locale = useLocale();
 
@@ -85,7 +91,7 @@ function OrganizationsPage() {
 
           {data.error ? (
             // تعذّر الجلب ليس «لا جهات»: القول بأن لا جهة معتمدة يطعن في المنصّة بلا سبب.
-            <LoadFailed className="mt-10" />
+            <LoadFailed className="mt-10" busy={isFetching} onRetry={() => void refetch()} />
           ) : data.organizations.length === 0 ? (
             <EmptyState className="mt-10" title={c.empty} />
           ) : (

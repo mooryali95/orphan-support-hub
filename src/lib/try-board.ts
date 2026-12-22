@@ -7,7 +7,7 @@
  */
 import type { BoardGroup } from "@/lib/try-board-groups";
 import type { BoardNeed } from "@/lib/try-board-needs";
-import { gapOf, type TryChild } from "@/lib/try-demo";
+import { gapOf, TRY_CURRENCY, type TryChild } from "@/lib/try-demo";
 
 /** the owner's cap: a need draws at most 40 units; its full figure stays in the text */
 export const NEED_AREA_CAP = 40;
@@ -81,6 +81,8 @@ export function buildBoard(children: readonly BoardChild[]): BoardRegion[] {
         count: 1,
         value: 1,
         waitingDays: c.waitingDays,
+        // what is still missing this month, in the need's own currency (never converted)
+        cover: { amount: gapOf(c), currency: TRY_CURRENCY },
         facets: {
           wait: waitBand(c.waitingDays),
           gap: gapBand(c.need > 0 ? gapOf(c) / c.need : 0),

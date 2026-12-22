@@ -1,10 +1,13 @@
 import type { ImpactKind } from "@/lib/impact-record";
 
-/** the product colour of each kind, through currentColor; the shape and its label carry the meaning */
+/**
+ * the kind's colour, shared with the waiting board and «أثري»'s kind cards (`--kind-*` in
+ * styles.css, `waiting-board.ar.md` 4.3), through currentColor; the shape and label carry meaning
+ */
 export const KIND_TONE: Record<ImpactKind, string> = {
-  sponsorship: "text-primary",
-  qualification: "text-info",
-  in_kind: "text-success",
+  sponsorship: "text-kind-monthly",
+  qualification: "text-kind-qualification",
+  in_kind: "text-kind-in-kind",
 };
 
 /**

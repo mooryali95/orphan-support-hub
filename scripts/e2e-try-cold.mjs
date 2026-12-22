@@ -84,6 +84,30 @@ if (isMain) {
             failures.push(`${lang} ${path}: a sample delivery claims a document`);
           if (wide) failures.push(`${lang} ${path}: horizontal scroll at 360`);
         }
+        // «لوحة الانتظار» والخريطة والقاعة منظورٌ واحد (waiting-board.ar.md 4): الخريطة تفتح
+        // اللوحة على الدولة نفسها، واللوحة تفتح القاعة بـ try=1 على الدولة وتعود إليها كما كانت.
+        if (path === "/try/support") {
+          await page.goto(BASE + "/try/support?c=SN", { waitUntil: "load", timeout: 30_000 });
+          await settle(page);
+          await page.locator("[data-map-to-board]").click();
+          await page.waitForURL(/\/try\/board\?/, { timeout: 15_000 });
+          await page.waitForSelector("[data-board-place]", { timeout: 15_000 });
+          const place = await page.locator("[data-board-place]").getAttribute("data-board-place");
+          const hall = await page.locator("[data-board-to-hall]").getAttribute("href");
+          const map = await page.locator("[data-board-to-map]").getAttribute("href");
+          if (place !== "SN") failures.push(`${lang} map→board landed on ${place}`);
+          if (!/^\/hall\?try=1&c=SN&.*from=%2Ftry%2Fboard%3Fc%3DSN/.test(hall ?? ""))
+            failures.push(`${lang} board→hall link ${hall}`);
+          if (!/^\/try\/support\?c=SN/.test(map ?? "")) failures.push(`${lang} board→map ${map}`);
+          if (!/[?&]c=SN/.test(page.url()))
+            failures.push(`${lang} board link lost c: ${page.url()}`);
+          await page.goto(BASE + "/try/impact", { waitUntil: "load", timeout: 30_000 });
+          await settle(page);
+          await page.waitForTimeout(500);
+          const back = await page.locator("[data-impact-to-board]").getAttribute("href");
+          if (!/^\/try\/board\?c=SN/.test(back ?? ""))
+            failures.push(`${lang} «أثري» → board link ${back}`);
+        }
       } catch (e) {
         failures.push(`${lang} ${path}: ${String(e).split("\n")[0]}`);
       }

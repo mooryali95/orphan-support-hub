@@ -1,3 +1,4 @@
+import { limitedFetch } from "@/lib/fetch-timeout";
 import { createServerFn } from "@tanstack/react-start";
 import { cachedPublic } from "@/lib/public-cache";
 import { createClient } from "@supabase/supabase-js";
@@ -19,7 +20,7 @@ async function loadPublicOrganizations() {
           h.delete("Authorization");
         }
         h.set("apikey", key);
-        return fetch(input, { ...init, headers: h });
+        return limitedFetch(input, { ...init, headers: h });
       },
     },
   });
@@ -74,7 +75,7 @@ async function loadOfficesMap() {
           h.delete("Authorization");
         }
         h.set("apikey", key);
-        return fetch(input, { ...init, headers: h });
+        return limitedFetch(input, { ...init, headers: h });
       },
     },
   });

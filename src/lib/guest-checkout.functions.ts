@@ -1,3 +1,4 @@
+import { limitedFetch } from "@/lib/fetch-timeout";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { ClaimFlowDeps } from "@/lib/guest-claim-flow";
@@ -40,7 +41,7 @@ async function publicAuthClient() {
           h.delete("Authorization");
         }
         h.set("apikey", key);
-        return fetch(input, { ...init, headers: h });
+        return limitedFetch(input, { ...init, headers: h });
       },
     },
   });

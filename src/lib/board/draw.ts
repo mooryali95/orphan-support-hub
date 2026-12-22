@@ -47,6 +47,8 @@ export type DrawText = {
   font: string;
   rtl: boolean;
   locale: "ar" | "en";
+  /** tiles the personal sentence picks out: a 2px frame, nothing else dimmed */
+  framed?: ReadonlySet<string>;
 };
 
 type Ctx = Pick<
@@ -185,6 +187,12 @@ export function drawScene(
     ctx.fillStyle = fillOf(node, lens, pal);
     ctx.fillRect(x, y, w, h);
     drawn++;
+    if (side >= 4 && dt.framed?.has(tile.id)) {
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([]);
+      ctx.strokeRect(x + 1, y + 1, Math.max(0, w - 2), Math.max(0, h - 2));
+    }
     if (side < 6) continue;
     if (pattern) {
       const p = patternOf(tile, lens);

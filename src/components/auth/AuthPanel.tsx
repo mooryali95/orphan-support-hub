@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
 import { lovable } from "@/integrations/lovable";
-import { serverAuthMethods, type AuthMethods } from "@/lib/auth-methods";
+import { phoneTabOn, serverAuthMethods, type AuthMethods } from "@/lib/auth-methods";
 import { supabase } from "@/integrations/supabase/client";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
@@ -196,8 +196,8 @@ export function AuthPanel({
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
-  /* لا تُعرض طريقةٌ لا تعمل: الجوال يظهر حين يقول الخادم إنّ مزوّد الرسائل مفعّل. قبل الجواب
-     (`undefined`) لا يظهر، وإن تعذّر السؤال (`null`) يبقى كما كان ويشرح الخطأ إن وقع. */
+  /* لا تُعرض طريقةٌ لا تعمل: الجوال يظهر حين يقول الخادم إنّ مزوّد الرسائل مفعّل وحده؛
+     قبل الجواب أو إن تعذّر السؤال لا يظهر، والبريد هو الافتراضيّ. */
   const [methods, setMethods] = useState<AuthMethods | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
@@ -206,7 +206,7 @@ export function AuthPanel({
       live = false;
     };
   }, []);
-  const phoneOn = methods === null || methods?.phone === true;
+  const phoneOn = phoneTabOn(methods);
 
   // مهلة إعادة الإرسال: لا يُغرَق البريد ولا يُستنفد حدّ الرسائل.
   useEffect(() => {

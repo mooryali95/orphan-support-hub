@@ -37,7 +37,9 @@ describe("board type floor", () => {
     }
   });
   it("puts no name, photo or amount on a tile and no urgency in the copy", () => {
-    const copy = readFileSync("src/components/board/board.copy.ts", "utf8");
+    const copy = ["board.copy.ts", "board-links.copy.ts"]
+      .map((f) => readFileSync(`src/components/board/${f}`, "utf8"))
+      .join("\n");
     expect(copy).not.toMatch(/آخر فرصة|عاجل|سارع|ينفد|last chance|hurry|urgent|running out/i);
     const draw = readFileSync("src/lib/board/draw.ts", "utf8");
     expect(draw).not.toMatch(/\.name\b|photo|amount|tile\.need|\.funded/);

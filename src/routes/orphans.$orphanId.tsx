@@ -43,6 +43,7 @@ import { AccessGate } from "@/components/protection/AccessGate";
 import { getOrphanViewAuthed } from "@/lib/protection.functions";
 import { OrphanProfilePanel } from "@/components/profile/OrphanProfilePanel";
 import { OrphanUnavailable } from "@/components/orphan/OrphanUnavailable";
+import { withTimeout } from "@/lib/fetch-timeout";
 import { ScopedSections } from "@/components/orphan/ScopedSections";
 import { TrustSignals } from "@/components/orphan/TrustSignals";
 import { ChildPublicHeader, SponsorCtaPanel } from "@/components/orphan/ChildPublicSections";
@@ -255,7 +256,13 @@ const COPY = defineCopy("routes/orphans.orphanId", {
 const orphanQuery = (orphanId: string) =>
   queryOptions({
     queryKey: ["orphan", orphanId],
-    queryFn: () => getPublicOrphan({ data: { id: orphanId } }),
+    // خادمٌ لا يجيب لا يعلّق الصفحة: عند الحدّ تُرسم «تعذّر» مع إعادة المحاولة.
+    queryFn: () =>
+      withTimeout(getPublicOrphan({ data: { id: orphanId } }), () => ({
+        orphan: null,
+        org: null,
+        failed: true as boolean,
+      })),
   });
 
 // «أدفع من» وطرق الدفع تُحمَّل حين تظهر فقط، فلا تثقل حزمة الصفحات الأخرى.
@@ -314,8 +321,13 @@ export const Route = createFileRoute("/orphans/$orphanId")({
 
 function OrphanRoute() {
   const { orphanId } = Route.useParams();
-  const { data } = useSuspenseQuery(orphanQuery(orphanId));
-  return data.orphan ? <OrphanDetail /> : <OrphanUnavailable />;
+  const { data, refetch, isFetching } = useSuspenseQuery(orphanQuery(orphanId));
+  if (data.orphan) return <OrphanDetail />;
+  return data.failed ? (
+    <OrphanUnavailable failed busy={isFetching} onRetry={() => void refetch()} />
+  ) : (
+    <OrphanUnavailable />
+  );
 }
 
 function OrphanDetail() {
