@@ -4262,9 +4262,13 @@ export type Database = {
       }
       mark_provider_payment: {
         Args: {
+          _amount?: number
           _checkout_id: string
+          _currency?: string
+          _event_id?: string
           _payment_ref: string
           _provider: string
+          _refund_id?: string
           _sponsorship: string
           _status: string
         }
@@ -4478,7 +4482,10 @@ export type Database = {
           _currency: string
           _event_id: string
           _paid_at: string
+          _payer_amount?: number
+          _payer_currency?: string
           _payment_ref: string
+          _period?: string
           _provider: string
           _sponsorship: string
           _subscription_id: string
@@ -4493,6 +4500,7 @@ export type Database = {
           _currency: string
           _event_id: string
           _payment_ref: string
+          _period?: string
           _provider: string
           _reason: string
           _sponsorship: string

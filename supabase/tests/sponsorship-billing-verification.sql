@@ -331,8 +331,12 @@ BEGIN
               AND column_name ~ 'customer') THEN
     RAISE EXCEPTION 'FAIL — رقم العميل على صفٍّ تقرؤه الجهة';
   END IF;
+  -- بريد العميل لم يُعرف بعد: لا يُعطى رقمه. وبعد أن يُعرف أنه بريد الحساب يُعطى لصاحبها وحده.
   _ref := public.billing_portal_ref(_s, 'b1a00000-0000-4000-8000-000000000001');
-  IF _ref <> '{"provider":"creem","customer_id":"cus_1","subscription_id":"sub_01"}'::jsonb THEN RAISE EXCEPTION 'FAIL — مرجع صاحبها: %', _ref; END IF;
+  IF _ref <> '{"provider":"creem","payer":"unknown","customer_id":null,"subscription_id":"sub_01"}'::jsonb THEN RAISE EXCEPTION 'FAIL — مرجعٌ قبل أن يُعرف الدافع: %', _ref; END IF;
+  PERFORM public.billing_state_apply(_s, 'creem', 'cus_1', NULL, NULL, now(), 'sub_01', 'bill-1@example.test');
+  _ref := public.billing_portal_ref(_s, 'b1a00000-0000-4000-8000-000000000001');
+  IF _ref <> '{"provider":"creem","payer":"self","customer_id":"cus_1","subscription_id":"sub_01"}'::jsonb THEN RAISE EXCEPTION 'FAIL — مرجع صاحبها: %', _ref; END IF;
   IF public.billing_portal_ref(_s, 'b1a00000-0000-4000-8000-000000000002') IS NOT NULL
      OR public.billing_portal_ref(_s, NULL) IS NOT NULL
      OR public.billing_portal_ref('b1d00000-0000-4000-8000-000000000008', 'b1a00000-0000-4000-8000-000000000001') IS NOT NULL THEN

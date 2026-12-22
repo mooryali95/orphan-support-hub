@@ -171,6 +171,9 @@ async function withKnownRef(
       _provider: provider.id,
       _ref: event.providerPaymentId,
       _alias: event.providerPaymentAlias,
+      // المرجع الثاني يُقبل للمدّة نفسها: تجديدٌ يحمل طلب الشهر الأوّل شهرٌ جديد لا إعادة.
+      _period:
+        event.periodStart ?? (event.kind === "subscription.charged" ? event.occurredAt : null),
     }),
     "provider_payment_ref",
   );
@@ -221,6 +224,7 @@ async function applyBilling(
       _next_charge: event.nextChargeAt ?? null,
       _at: at(event),
       _subscription_id: event.providerSubscriptionId,
+      _customer_email: event.payerEmail ?? null,
     }),
     "billing_state_apply",
   );
@@ -295,6 +299,9 @@ async function applySponsorshipEvent(
           _amount: event.amount,
           _currency: event.currency,
           _paid_at: event.occurredAt,
+          _period: event.periodStart ?? null,
+          _payer_amount: event.payerAmount ?? null,
+          _payer_currency: event.payerCurrency ?? null,
         }),
         "record_provider_charge",
       ) as ChargeOutcome | null;
@@ -320,6 +327,7 @@ async function applySponsorshipEvent(
           _reason: event.failureReason,
           _at: at(event),
           _subscription_id: event.providerSubscriptionId,
+          _period: event.periodStart ?? null,
         }),
         "record_provider_failure",
       );
@@ -336,8 +344,10 @@ async function applySponsorshipEvent(
           _status: event.kind === "payment.refunded" ? "refunded" : "disputed",
           // ردٌّ جزئيّ يُسجَّل بمبلغه؛ بلا مبلغ يُعدّ كاملاً.
           _amount: event.kind === "payment.refunded" ? (event.refundedAmount ?? null) : null,
-          // مفتاح السجلّ: إعادة الحدث نفسه لا تضيف المبلغ مرّتين.
+          // مفتاح السجلّ: لا الحدث نفسه ولا الردّ نفسه بحدثٍ جديد يضيف المبلغ مرّتين.
           _event_id: event.providerEventId,
+          _refund_id: event.providerRefundId ?? null,
+          _currency: event.kind === "payment.refunded" ? (event.refundedCurrency ?? null) : null,
         }),
         "mark_provider_payment",
       );
@@ -429,6 +439,8 @@ async function applyGuestEvent(
           // ردّ تحصيلٍ بعد المطالبة يذهب إلى الكفالة؛ الدفعة الأولى تبقى على الإيصال.
           _payment_ref: event.providerPaymentId,
           _event_id: event.providerEventId,
+          _refund_id: event.providerRefundId ?? null,
+          _currency: event.kind === "payment.refunded" ? (event.refundedCurrency ?? null) : null,
         }),
         "mark_guest_payment",
       );

@@ -7,6 +7,8 @@
 --    الشهر الذي تعثّر، لا الشهر الذي وصل فيه.
 -- ٣) عميل المزوّد وحال اشتراكه في جدولٍ خاصّ: صفّ الكفالة تقرؤه جهة الرعاية ووليّ الأمر.
 -- ٤) إنهاءٌ عند المزوّد يعرفه الكافل مرّةً واحدة، وكفالةُ من دفع بلا حساب مثلُ غيرها.
+-- ٥) الأحداث تصل متأخّرةً ومعكوسةً ومكرّرةً بمعرّفٍ جديد: الشهر من مدّة المزوّد لا من وقت الوصول،
+--    والحال للأحدث وقتاً، والردّ بمعرّفه هو لا بمعرّف حدثه.
 -- شهر الدفعات الجديدة شهرُ الرياض ويُكتب معها (period_start). الدفعات القديمة لا يُعاد
 -- تأريخها، فيبقى رقم التحقّق في كلّ إيصالٍ صدر. ولا تمسّ هذه الهجرة صفّ مالٍ قائماً.
 -- =====================================================================
@@ -16,6 +18,7 @@ CREATE TABLE public.sponsorship_billing (
   sponsorship_id        UUID PRIMARY KEY REFERENCES public.sponsorships(id) ON DELETE CASCADE,
   provider              TEXT NOT NULL,
   customer_id           TEXT CHECK (length(customer_id) BETWEEN 1 AND 200),
+  customer_email_hash   TEXT CHECK (customer_email_hash ~ '^[0-9a-f]{64}$'),
   provider_status       TEXT CHECK (provider_status IN ('active', 'trialing', 'past_due', 'unpaid',
                                                         'paused', 'scheduled_cancel', 'canceled', 'expired')),
   provider_status_at    TIMESTAMPTZ,
@@ -24,6 +27,7 @@ CREATE TABLE public.sponsorship_billing (
   past_due_since        TIMESTAMPTZ,
   past_due_month        DATE CHECK (extract(day FROM past_due_month) = 1),
   past_due_count        SMALLINT NOT NULL DEFAULT 0 CHECK (past_due_count >= 0),
+  paid_period_start     TIMESTAMPTZ,
   next_charge_on        TIMESTAMPTZ,
   updated_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT sponsorship_billing_past_due_whole
@@ -34,26 +38,34 @@ COMMENT ON TABLE public.sponsorship_billing IS
 COMMENT ON COLUMN public.sponsorship_billing.provider_status_at IS 'وقت آخر حدثٍ حدّد الحال: الأقدم منه لا يغيّره.';
 COMMENT ON COLUMN public.sponsorship_billing.provider_status_since IS 'منذ متى والحال على ما هي: اشتراكٌ جارٍ منذ أسبوعٍ خصمُه شهرٌ جديد لا استرجاع.';
 COMMENT ON COLUMN public.sponsorship_billing.provider_ending_at IS 'يُكتب حين يُلغى الاشتراك من صفحة المزوّد لا من عندنا.';
+COMMENT ON COLUMN public.sponsorship_billing.customer_email_hash IS 'بريد العميل لدى المزوّد مجزّأً: صفحة البطاقة تعرض مشتريات ذلك البريد كلّها، فلا تُفتح إلا لصاحبه.';
+COMMENT ON COLUMN public.sponsorship_billing.paid_period_start IS 'بداية آخر مدّةٍ دُفعت كما يقولها المزوّد: فشلٌ عن مدّةٍ لا تتجاوزها خبرٌ قديم.';
 COMMENT ON COLUMN public.sponsorship_billing.past_due_month IS 'أوّل يومٍ من الشهر الذي تعثّر دفعه؛ فارغٌ متى لم يبقَ شيءٌ متعثّر.';
 ALTER TABLE public.sponsorship_billing ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.sponsorship_billing FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.sponsorship_billing TO service_role;
 
--- العميل مما سُجّل من أحداث المزوّد، ومن الدعم الذي نشأت عنه الكفالة. بلا حالٍ: لا نعرفها.
-INSERT INTO public.sponsorship_billing (sponsorship_id, provider, customer_id)
-SELECT s.id, s.provider, COALESCE(NULLIF(left(btrim(e.customer), 200), ''), NULLIF(left(btrim(g.provider_customer_id), 200), ''))
+-- العميل وبريده مجزّأً مما سُجّل من أحداث المزوّد، وإلا من الدعم الذي نشأت عنه الكفالة. والحال
+-- تملؤها sponsorship_billing_backfill أدناه.
+INSERT INTO public.sponsorship_billing (sponsorship_id, provider, customer_id, customer_email_hash)
+SELECT s.id, s.provider, COALESCE(e.customer, g.customer),
+       CASE WHEN e.customer IS NULL OR e.customer = g.customer THEN COALESCE(e.email, g.email) ELSE e.email END
   FROM public.sponsorships s
-  LEFT JOIN public.guest_supports g
-    ON g.sponsorship_id = s.id AND g.provider = s.provider
-   AND g.provider_subscription_id = s.provider_subscription_id
   LEFT JOIN LATERAL (
-    SELECT CASE jsonb_typeof(x.payload #> '{object,customer}')
-             WHEN 'string' THEN x.payload #>> '{object,customer}'
-             WHEN 'object' THEN x.payload #>> '{object,customer,id}' END AS customer
+    SELECT NULLIF(left(btrim(x.provider_customer_id), 200), '') AS customer, public.cc_email_hash(x.payer_email) AS email
+      FROM public.guest_supports x
+     WHERE x.sponsorship_id = s.id AND x.provider = s.provider
+       AND x.provider_subscription_id = s.provider_subscription_id
+     ORDER BY x.paid_at DESC NULLS LAST LIMIT 1) g ON true
+  LEFT JOIN LATERAL (
+    SELECT NULLIF(left(btrim(CASE jsonb_typeof(x.payload #> '{object,customer}')
+                               WHEN 'string' THEN x.payload #>> '{object,customer}'
+                               ELSE x.payload #>> '{object,customer,id}' END), 200), '') AS customer,
+           public.cc_email_hash(x.payload #>> '{object,customer,email}') AS email
       FROM public.payment_events x
      WHERE x.provider = s.provider AND x.sponsorship_id = s.id
        AND jsonb_typeof(x.payload #> '{object,customer}') IN ('string', 'object')
-     ORDER BY x.created_at DESC LIMIT 1) e ON true
+     ORDER BY (jsonb_typeof(x.payload #> '{object,customer}') = 'object') DESC, x.created_at DESC LIMIT 1) e ON true
  WHERE s.provider_subscription_id IS NOT NULL AND s.provider IS NOT NULL
 ON CONFLICT (sponsorship_id) DO NOTHING;
 
@@ -62,33 +74,65 @@ ALTER TABLE public.guest_supports DROP CONSTRAINT IF EXISTS guest_supports_subsc
 ALTER TABLE public.guest_supports ADD CONSTRAINT guest_supports_subscription_status_check
   CHECK (subscription_status IS NULL
          OR subscription_status IN ('active', 'past_due', 'paused', 'scheduled_cancel', 'canceled'));
+ALTER TABLE public.guest_supports ADD COLUMN subscription_status_at TIMESTAMPTZ;
+COMMENT ON COLUMN public.guest_supports.subscription_status_at IS 'وقت آخر حدثٍ حدّد حال الاشتراك: الأقدم منه لا يغيّرها.';
+
+-- ردٌّ أو منازعةٌ طُبّقا: إعادة الإرسال بيد المزوّد تحمل معرّف حدثٍ جديداً للردّ نفسه، فالمفتاح
+-- معرّف الردّ. ومتى غاب فمعرّف الحدث (`evt:`).
+CREATE TABLE public.provider_refund_keys (
+  provider         TEXT NOT NULL,
+  kind             TEXT NOT NULL CHECK (kind IN ('refunded', 'disputed')),
+  refund_key       TEXT NOT NULL CHECK (length(refund_key) BETWEEN 1 AND 300),
+  sponsorship_id   UUID REFERENCES public.sponsorships(id) ON DELETE SET NULL,
+  guest_support_id UUID REFERENCES public.guest_supports(id) ON DELETE SET NULL,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (provider, kind, refund_key)
+);
+COMMENT ON TABLE public.provider_refund_keys IS
+  'ردودٌ ومنازعاتٌ طُبّقت، بمعرّفها لدى المزوّد. بلا سياسةٍ ولا منحٍ لمتصفّح: للخادم وحده.';
+ALTER TABLE public.provider_refund_keys ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.provider_refund_keys FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT ON public.provider_refund_keys TO service_role;
+-- وما طُبّق قبل هذا الإصدار لا يُطبَّق ثانيةً إن أُعيد إرساله.
+INSERT INTO public.provider_refund_keys (provider, kind, refund_key, sponsorship_id, guest_support_id)
+SELECT e.provider, CASE e.event_type WHEN 'payment.refunded' THEN 'refunded' ELSE 'disputed' END,
+       e.payload #>> '{object,id}', e.sponsorship_id, e.guest_support_id
+  FROM public.payment_events e
+ WHERE e.event_type IN ('payment.refunded', 'payment.disputed') AND e.processed_at IS NOT NULL
+   AND e.payload #>> '{object,object}' IN ('refund', 'dispute')
+   AND length(e.payload #>> '{object,id}') BETWEEN 1 AND 300
+ON CONFLICT DO NOTHING;
 
 -- ٢) المراجع -------------------------------------------------------------
 
 -- مرجع الدفعة كما قُيّد عندنا: المعاملة، وإلا الطلب الذي قُيّدت به قبل هذا الإصدار، وإلا المعاملة.
-CREATE FUNCTION public.provider_payment_ref(_provider TEXT, _ref TEXT, _alias TEXT)
+-- والطلب يُقبل للمدّة نفسها وحدها: لا تقول وثائق المزوّد إن كان التجديد يحمل طلب الشهر الأوّل، فلو
+-- حمله لعُدّ شهرٌ جديد إعادةً لشهرٍ قديم وضاع. والدفعة تقع عند بداية مدّتها، أو بعدها إن استُرجعت.
+CREATE FUNCTION public.provider_payment_ref(_provider TEXT, _ref TEXT, _alias TEXT, _period TIMESTAMPTZ DEFAULT NULL)
 RETURNS TEXT LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
   WITH held AS (
-    SELECT p.provider_payment_id AS ref FROM public.sponsorship_payments p
+    SELECT p.provider_payment_id AS ref, COALESCE(p.paid_at, p.created_at) AS at FROM public.sponsorship_payments p
      WHERE p.provider = _provider AND p.provider_payment_id IN (_ref, _alias)
        AND p.status IN ('paid', 'refunded', 'disputed')
     UNION ALL
-    SELECT g.provider_payment_id FROM public.guest_supports g
+    SELECT g.provider_payment_id, COALESCE(g.paid_at, g.created_at) FROM public.guest_supports g
      WHERE g.provider = _provider AND g.provider_payment_id IN (_ref, _alias)
     UNION ALL
     -- تحصيلٌ رُفض فلم يُقيَّد: مرجعه بنده، وردّه يُقفله.
-    SELECT m.provider_payment_id FROM public.money_issues m
+    SELECT m.provider_payment_id, m.created_at FROM public.money_issues m
      WHERE m.provider = _provider AND m.provider_payment_id IN (_ref, _alias)
        AND m.kind IN ('charge_after_end', 'currency_mismatch')
   )
   SELECT CASE
     WHEN NULLIF(_ref, '') IS NULL THEN NULLIF(_alias, '')
     WHEN EXISTS (SELECT 1 FROM held WHERE ref = _ref) THEN _ref
-    WHEN EXISTS (SELECT 1 FROM held WHERE ref = _alias) THEN _alias
+    WHEN EXISTS (SELECT 1 FROM held WHERE ref = _alias
+                  AND (_period IS NULL OR at BETWEEN _period - interval '10 days' AND _period + interval '25 days'))
+      THEN _alias
     ELSE _ref END;
 $fn$;
-REVOKE ALL ON FUNCTION public.provider_payment_ref(TEXT, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.provider_payment_ref(TEXT, TEXT, TEXT) TO service_role;
+REVOKE ALL ON FUNCTION public.provider_payment_ref(TEXT, TEXT, TEXT, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.provider_payment_ref(TEXT, TEXT, TEXT, TIMESTAMPTZ) TO service_role;
 
 -- صاحب حدثٍ وصل بلا مرجعنا (المزوّد لا يعيد metadata في كلّ حدث): بالدفعة، ثم بالاشتراك.
 CREATE FUNCTION public.provider_event_target(
@@ -161,11 +205,12 @@ GRANT EXECUTE ON FUNCTION public.sponsorship_charge_stopped(UUID) TO service_rol
 -- التعثّر: قد يسبق الخصمَ الذي أعاده، فيضيع الشهر الذي يملؤه.
 CREATE FUNCTION public.billing_state_apply(
   _sponsorship UUID, _provider TEXT, _customer TEXT, _status TEXT, _next_charge TIMESTAMPTZ,
-  _at TIMESTAMPTZ, _subscription_id TEXT DEFAULT NULL)
+  _at TIMESTAMPTZ, _subscription_id TEXT DEFAULT NULL, _customer_email TEXT DEFAULT NULL)
 RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE
   _s public.sponsorships%ROWTYPE;
   _t TIMESTAMPTZ := COALESCE(_at, now());
+  _cus TEXT := NULLIF(left(btrim(COALESCE(_customer, '')), 200), '');
 BEGIN
   SELECT * INTO _s FROM public.sponsorships WHERE id = _sponsorship FOR UPDATE;
   IF NOT FOUND OR NULLIF(_provider, '') IS NULL THEN RETURN; END IF;
@@ -177,7 +222,10 @@ BEGIN
   ON CONFLICT (sponsorship_id) DO NOTHING;
   UPDATE public.sponsorship_billing b
      SET provider = _provider,
-         customer_id = COALESCE(NULLIF(left(btrim(COALESCE(_customer, '')), 200), ''), b.customer_id),
+         customer_id = COALESCE(_cus, b.customer_id),
+         -- عميلٌ آخر بلا بريد: بريد السابق لا يصفه.
+         customer_email_hash = COALESCE(public.cc_email_hash(_customer_email),
+           CASE WHEN _cus IS NULL OR b.customer_id IS NULL OR _cus = b.customer_id THEN b.customer_email_hash END),
          updated_at = now()
    WHERE b.sponsorship_id = _sponsorship;
   UPDATE public.sponsorship_billing b
@@ -190,22 +238,90 @@ BEGIN
    WHERE b.sponsorship_id = _sponsorship AND _status IS NOT NULL
      AND (b.provider_status_at IS NULL OR _t >= b.provider_status_at);
 END $fn$;
-REVOKE ALL ON FUNCTION public.billing_state_apply(UUID, TEXT, TEXT, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT)
+REVOKE ALL ON FUNCTION public.billing_state_apply(UUID, TEXT, TEXT, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, TEXT)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.billing_state_apply(UUID, TEXT, TEXT, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT)
+GRANT EXECUTE ON FUNCTION public.billing_state_apply(UUID, TEXT, TEXT, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT, TEXT)
   TO service_role;
 
+-- تجديدٌ تعثّر قبل هذا الإصدار: آخر ما أخبر به المزوّد عن الاشتراك «متعثّر» ولم يُدفع بعده شيء، فيُعرض
+-- الشهر وزرّ البطاقة لصاحبه من يوم الإصدار، لا من فشلٍ تالٍ. لا يكتب على حالٍ معروفة، فإعادته بلا أثر.
+CREATE FUNCTION public.sponsorship_billing_backfill()
+RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _n INTEGER;
+BEGIN
+  WITH ev AS (
+    SELECT s.id, substr(e.payload->>'eventType', 14) AS status, t.at,
+           public.provider_owed_from((e.payload #>> '{object,current_period_start_date}')::timestamptz,
+                                     (e.payload #>> '{object,current_period_end_date}')::timestamptz, t.at) AS owed
+      FROM public.sponsorship_billing b
+      JOIN public.sponsorships s ON s.id = b.sponsorship_id AND s.status IN ('active', 'paused')
+      JOIN public.payment_events e ON e.provider = s.provider
+       AND e.payload #>> '{object,id}' = s.provider_subscription_id
+      CROSS JOIN LATERAL (
+        SELECT CASE WHEN jsonb_typeof(e.payload->'created_at') = 'number'
+                    THEN to_timestamp((e.payload->>'created_at')::numeric / 1000) ELSE e.created_at END AS at) t
+     WHERE b.provider_status IS NULL
+       AND e.payload->>'eventType' IN ('subscription.active', 'subscription.paid', 'subscription.past_due',
+             'subscription.unpaid', 'subscription.paused', 'subscription.scheduled_cancel', 'subscription.canceled')
+  ), latest AS (
+    SELECT DISTINCT ON (ev.id) ev.* FROM ev ORDER BY ev.id, ev.at DESC
+  ), owing AS (
+    SELECT l.id, l.status, l.at,
+           (SELECT min(x.at) FROM ev x WHERE x.id = l.id AND x.status IN ('past_due', 'unpaid')
+             AND x.at > COALESCE((SELECT max(y.at) FROM ev y WHERE y.id = l.id AND y.status NOT IN ('past_due', 'unpaid')),
+                                 '-infinity')) AS since,
+           date_trunc('month', public.cc_local_day(COALESCE(l.owed, l.at))::timestamp)::date AS month
+      FROM latest l WHERE l.status IN ('past_due', 'unpaid')
+  )
+  UPDATE public.sponsorship_billing b
+     SET provider_status = o.status, provider_status_at = o.at, provider_status_since = o.since,
+         past_due_since = o.since, past_due_month = o.month, past_due_count = 1, updated_at = now()
+    FROM owing o
+   WHERE b.sponsorship_id = o.id
+     AND NOT EXISTS (SELECT 1 FROM public.sponsorship_payments p
+                      WHERE p.sponsorship_id = o.id AND p.status = 'paid' AND p.paid_at >= o.since);
+  GET DIAGNOSTICS _n = ROW_COUNT;
+  RETURN _n;
+END $fn$;
+
+-- المدّة المستحقّة في خبر تعثّر: المزوّد يرسل المدّة السابقة (فآخرها بداية المستحقّة)، أو المستحقّة
+-- نفسها إن كان قد دخلها.
+CREATE FUNCTION public.provider_owed_from(_start TIMESTAMPTZ, _end TIMESTAMPTZ, _at TIMESTAMPTZ)
+RETURNS TIMESTAMPTZ LANGUAGE sql IMMUTABLE SET search_path = public AS $fn$
+  SELECT CASE WHEN _end <= _at THEN _end ELSE _start END;
+$fn$;
+REVOKE ALL ON FUNCTION public.sponsorship_billing_backfill() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.provider_owed_from(TIMESTAMPTZ, TIMESTAMPTZ, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.sponsorship_billing_backfill() TO service_role;
+GRANT EXECUTE ON FUNCTION public.provider_owed_from(TIMESTAMPTZ, TIMESTAMPTZ, TIMESTAMPTZ) TO service_role;
+SELECT public.sponsorship_billing_backfill();
+
 -- ما يحتاجه الخادم ليطلب صفحة البطاقة: لصاحب الكفالة وحده، وغيرُه جوابُه جوابُ ما لا وجود له.
+-- وصفحة المزوّد تعرض مشتريات بريد العميل كلّها وتُلغيها، والدافع يكتب البريد الذي يشاء: فلا يُعطى
+-- رقم العميل إلا إن كان بريده بريدَ الحساب المؤكَّد، ولا حساب آخر يحمل العميل نفسه.
 CREATE FUNCTION public.billing_portal_ref(_sponsorship UUID, _user UUID)
 RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
-  SELECT jsonb_build_object('provider', s.provider, 'customer_id', b.customer_id,
-                            'subscription_id', s.provider_subscription_id)
+  SELECT jsonb_build_object('provider', s.provider, 'subscription_id', s.provider_subscription_id,
+                            'payer', w.payer, 'customer_id', CASE w.payer WHEN 'self' THEN b.customer_id END)
     FROM public.sponsorships s
     LEFT JOIN public.sponsorship_billing b ON b.sponsorship_id = s.id AND b.provider = s.provider
+    CROSS JOIN LATERAL (SELECT CASE
+      WHEN b.customer_id IS NULL OR b.customer_email_hash IS NULL THEN 'unknown'
+      WHEN NOT EXISTS (SELECT 1 FROM auth.users u WHERE u.id = _user AND u.email_confirmed_at IS NOT NULL
+                        AND public.cc_email_hash(u.email) = b.customer_email_hash)
+        OR EXISTS (SELECT 1 FROM public.sponsorship_billing x JOIN public.sponsorships y ON y.id = x.sponsorship_id
+                    WHERE x.provider = b.provider AND x.customer_id = b.customer_id AND y.sponsor_id <> _user)
+        OR EXISTS (SELECT 1 FROM public.guest_supports g
+                    WHERE g.provider = b.provider AND g.provider_customer_id = b.customer_id AND g.claimed_by <> _user)
+        THEN 'other'
+      ELSE 'self' END AS payer) w
    WHERE s.id = _sponsorship AND s.sponsor_id = _user AND _user IS NOT NULL
      AND s.status IN ('active', 'paused')
      AND s.provider IS NOT NULL AND s.provider_subscription_id IS NOT NULL;
 $fn$;
+CREATE INDEX idx_sponsorship_billing_customer ON public.sponsorship_billing (provider, customer_id) WHERE customer_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_guest_supports_provider_customer
+  ON public.guest_supports (provider, provider_customer_id) WHERE provider_customer_id IS NOT NULL;
 REVOKE ALL ON FUNCTION public.billing_portal_ref(UUID, UUID) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.billing_portal_ref(UUID, UUID) TO service_role;
 
@@ -261,6 +377,33 @@ RETURNS TIMESTAMPTZ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = publi
 $fn$;
 REVOKE ALL ON FUNCTION public.sponsorship_next_charge(UUID) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.sponsorship_next_charge(UUID) TO service_role;
+
+-- الشهور التي دُفعت كما يعدّها السجلّ، ومنها شهر من دفع بلا حساب.
+CREATE FUNCTION public.sponsorship_paid_months(_sponsorship UUID)
+RETURNS SETOF DATE LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT date_trunc('month', COALESCE(p.period_start, p.paid_at::date))::date FROM public.sponsorship_payments p
+   WHERE p.sponsorship_id = _sponsorship AND p.status IN ('paid', 'refunded', 'disputed') AND p.paid_at IS NOT NULL
+  UNION
+  SELECT date_trunc('month', g.paid_at)::date FROM public.guest_supports g
+   WHERE g.sponsorship_id = _sponsorship AND g.paid_at IS NOT NULL;
+$fn$;
+REVOKE ALL ON FUNCTION public.sponsorship_paid_months(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.sponsorship_paid_months(UUID) TO service_role;
+
+-- شهرُ مدّةٍ يقولها المزوّد: شهر بدايتها في الرياض. ومن يُخصم منه آخر الشهر قد يبدأ شهران له في
+-- شهرٍ واحد (٢٨ فبراير ليلاً أوّلُ مارس في الرياض، ثم ٣٠ مارس): المدّة الثانية للشهر التالي.
+CREATE FUNCTION public.sponsorship_period_month(_sponsorship UUID, _period TIMESTAMPTZ, _last_paid TIMESTAMPTZ)
+RETURNS DATE LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  WITH d AS (
+    SELECT public.cc_local_day(_period) AS day, date_trunc('month', public.cc_local_day(_period)::timestamp)::date AS month)
+  SELECT CASE WHEN extract(day FROM d.day + 3) <= 3 AND _period > _last_paid + interval '20 days'
+                AND d.month IN (SELECT public.sponsorship_paid_months(_sponsorship))
+                AND (d.month + interval '1 month')::date NOT IN (SELECT public.sponsorship_paid_months(_sponsorship))
+              THEN (d.month + interval '1 month')::date ELSE d.month END
+    FROM d;
+$fn$;
+REVOKE ALL ON FUNCTION public.sponsorship_period_month(UUID, TIMESTAMPTZ, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.sponsorship_period_month(UUID, TIMESTAMPTZ, TIMESTAMPTZ) TO service_role;
 
 -- ٥) الإشعارات ------------------------------------------------------------
 
@@ -318,18 +461,19 @@ END $fn$;
 
 -- ٦) التجديد المتعثّر --------------------------------------------------------
 
--- حدثُ فشلٍ لكلّ محاولة، وسطرٌ واحد وإشعارٌ واحد لكلّ مدّة. التوقيع القديم يُحذف أوّلاً:
--- توقيعان بوسائط افتراضية يجعلان النداء ملتبساً.
+-- حدثُ فشلٍ لكلّ محاولة، وسطرٌ واحد وإشعارٌ واحد لكلّ مدّة. `_period` المدّة المستحقّة كما يقولها
+-- المزوّد: بها يُعرف أن الشهر دُفع وإن أُعيد إرسال خبر تعثّره بعد أسبوعين بمعرّفٍ ووقتٍ جديدين.
+-- التوقيع القديم يُحذف أوّلاً: توقيعان بوسائط افتراضية يجعلان النداء ملتبساً.
 DROP FUNCTION public.record_provider_failure(UUID, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT);
 CREATE FUNCTION public.record_provider_failure(
   _sponsorship UUID, _provider TEXT, _event_id TEXT, _payment_ref TEXT, _checkout_id TEXT,
   _amount NUMERIC, _currency TEXT, _reason TEXT,
-  _at TIMESTAMPTZ DEFAULT now(), _subscription_id TEXT DEFAULT NULL)
+  _at TIMESTAMPTZ DEFAULT now(), _subscription_id TEXT DEFAULT NULL, _period TIMESTAMPTZ DEFAULT NULL)
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE
   _s public.sponsorships%ROWTYPE; _b public.sponsorship_billing%ROWTYPE;
   _t TIMESTAMPTZ := COALESCE(_at, now());
-  _last TIMESTAMPTZ; _month DATE; _payment UUID; _amt NUMERIC; _cur TEXT;
+  _last TIMESTAMPTZ; _month DATE; _paid DATE; _again BOOLEAN; _payment UUID; _amt NUMERIC; _cur TEXT;
 BEGIN
   SELECT * INTO _s FROM public.sponsorships WHERE id = _sponsorship FOR UPDATE;
   IF NOT FOUND THEN
@@ -347,23 +491,36 @@ BEGIN
      AND _subscription_id <> _s.provider_subscription_id THEN
     RETURN jsonb_build_object('outcome', 'ignored', 'reason', 'other_subscription');
   END IF;
-  -- فشلٌ أقدم من آخر ما دُفع وصل متأخّراً: دُفع بعده.
-  SELECT GREATEST(
-    (SELECT max(p.paid_at) FROM public.sponsorship_payments p
-      WHERE p.sponsorship_id = _s.id AND p.status IN ('paid', 'refunded', 'disputed')),
-    (SELECT max(g.paid_at) FROM public.guest_supports g WHERE g.sponsorship_id = _s.id)) INTO _last;
-  IF _t <= _last THEN RETURN jsonb_build_object('outcome', 'stale'); END IF;
-
   SELECT * INTO _b FROM public.sponsorship_billing WHERE sponsorship_id = _s.id FOR UPDATE;
-  -- المدّة نفسها: محاولةٌ أخرى للخصم المتعثّر. وليست هي إن مرّ شهرٌ على التعثّر، أو عاد
-  -- الاشتراك جارياً منذ أسبوع: ذاك خصمٌ جديد له سطره وإشعاره.
-  IF _b.past_due_since IS NOT NULL
-     AND _t < _b.past_due_since + interval '1 month' - interval '2 days'
-     AND NOT (_b.provider_status = 'active' AND _b.provider_status_since <= _t - interval '7 days') THEN
+  _month := public.sponsorship_period_month(_s.id, COALESCE(_period, _t), _b.paid_period_start);
+  SELECT max(m) INTO _paid FROM public.sponsorship_paid_months(_s.id) m;
+  IF _period IS NOT NULL THEN
+    -- مدّةٌ دُفعت، هي أو ما بعدها: خبرٌ قديم. ومدّةٌ سُجّل تعثّرها: محاولةٌ أخرى لها.
+    IF _period <= _b.paid_period_start + interval '5 days' OR _month <= _paid THEN
+      RETURN jsonb_build_object('outcome', 'stale');
+    END IF;
+    _again := _s.status <> 'pending_payment' AND (_month = _b.past_due_month OR EXISTS (
+      SELECT 1 FROM public.sponsorship_payments p WHERE p.sponsorship_id = _s.id AND p.status = 'failed'
+         AND date_trunc('month', COALESCE(p.period_start, public.cc_local_day(p.created_at)))::date = _month));
+  ELSE
+    -- بلا مدّة: فشلٌ أقدم من آخر ما دُفع وصل متأخّراً، أو لشهرٍ دُفع.
+    SELECT GREATEST(
+      (SELECT max(p.paid_at) FROM public.sponsorship_payments p
+        WHERE p.sponsorship_id = _s.id AND p.status IN ('paid', 'refunded', 'disputed')),
+      (SELECT max(g.paid_at) FROM public.guest_supports g WHERE g.sponsorship_id = _s.id)) INTO _last;
+    IF _t <= _last OR _month <= _paid THEN RETURN jsonb_build_object('outcome', 'stale'); END IF;
+    -- المدّة نفسها: محاولةٌ أخرى للخصم المتعثّر. وليست هي إن مرّ شهرٌ على التعثّر، أو عاد
+    -- الاشتراك جارياً منذ أسبوع: ذاك خصمٌ جديد له سطره وإشعاره.
+    _again := _b.past_due_since IS NOT NULL
+      AND _t < _b.past_due_since + interval '1 month' - interval '2 days'
+      AND NOT (_b.provider_status = 'active' AND _b.provider_status_since <= _t - interval '7 days');
+    _month := CASE WHEN _again THEN _b.past_due_month ELSE _month END;
+  END IF;
+  IF _again THEN
     UPDATE public.sponsorship_billing
        SET past_due_count = LEAST(past_due_count + 1, 32000), updated_at = now()
      WHERE sponsorship_id = _s.id;
-    RETURN jsonb_build_object('outcome', 'repeated', 'past_due_month', to_char(_b.past_due_month, 'YYYY-MM'));
+    RETURN jsonb_build_object('outcome', 'repeated', 'past_due_month', to_char(_month, 'YYYY-MM'));
   END IF;
 
   -- ما كان سيُخصم: مبلغ الحدث، وإلا المتّفق على تحصيله بعملته لا مبلغ الحاجة.
@@ -371,7 +528,6 @@ BEGIN
   _cur := CASE WHEN _amount IS NOT NULL AND NULLIF(btrim(COALESCE(_currency, '')), '') IS NOT NULL
                  THEN upper(btrim(_currency))
                ELSE COALESCE(_s.charge_currency, _s.currency) END;
-  _month := date_trunc('month', public.cc_local_day(_t)::timestamp)::date;
   INSERT INTO public.sponsorship_payments
     (sponsorship_id, sponsor_id, amount, currency, status, provider, provider_ref,
      provider_payment_id, provider_event_id, failure_reason, period_start)
@@ -387,8 +543,11 @@ BEGIN
     VALUES (_s.id, _provider, 'past_due', _t, _t, _t, _month, 1)
     ON CONFLICT (sponsorship_id) DO UPDATE
       SET provider = EXCLUDED.provider,
-          past_due_since = EXCLUDED.past_due_since, past_due_month = EXCLUDED.past_due_month,
-          past_due_count = 1, updated_at = now(),
+          -- شهران متعثّران وصل خبر أقدمهما آخراً: المعروض أحدثهما.
+          past_due_since = CASE WHEN b.past_due_month > EXCLUDED.past_due_month THEN b.past_due_since ELSE EXCLUDED.past_due_since END,
+          past_due_month = GREATEST(b.past_due_month, EXCLUDED.past_due_month),
+          past_due_count = CASE WHEN b.past_due_month > EXCLUDED.past_due_month THEN b.past_due_count ELSE 1 END,
+          updated_at = now(),
           provider_status = CASE WHEN b.provider_status_at > _t THEN b.provider_status ELSE 'past_due' END,
           provider_status_since = CASE WHEN b.provider_status_at > _t THEN b.provider_status_since
                                        WHEN b.provider_status = 'past_due' THEN b.provider_status_since
@@ -399,13 +558,18 @@ BEGIN
   RETURN jsonb_build_object('outcome', 'recorded', 'payment_id', _payment,
     'past_due_month', CASE WHEN _s.status <> 'pending_payment' THEN to_char(_month, 'YYYY-MM') END);
 END $fn$;
-REVOKE ALL ON FUNCTION public.record_provider_failure(UUID, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TIMESTAMPTZ, TEXT)
+REVOKE ALL ON FUNCTION public.record_provider_failure(UUID, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TIMESTAMPTZ, TEXT, TIMESTAMPTZ)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.record_provider_failure(UUID, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TIMESTAMPTZ, TEXT)
+GRANT EXECUTE ON FUNCTION public.record_provider_failure(UUID, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TIMESTAMPTZ, TEXT, TIMESTAMPTZ)
   TO service_role;
 
 -- ٧) التحصيل -----------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.record_provider_charge(_sponsorship uuid, _provider text, _event_id text, _payment_ref text, _checkout_id text, _subscription_id text, _amount numeric, _currency text, _paid_at timestamp with time zone)
+
+-- `_period` بداية المدّة التي دفعها الخصم: شهرُه شهرُها، لا شهر وصوله. و`_payer_amount` ما خُصم من
+-- الدافع بعملته حين تختلف عن عملة المنتج: يُقيَّد المبلغ بعملة المنتج، ويُرفع الرقم الآخر للمراجعة.
+DROP FUNCTION public.record_provider_charge(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TIMESTAMPTZ);
+CREATE FUNCTION public.record_provider_charge(_sponsorship uuid, _provider text, _event_id text, _payment_ref text, _checkout_id text, _subscription_id text, _amount numeric, _currency text, _paid_at timestamp with time zone,
+  _period timestamp with time zone DEFAULT NULL, _payer_amount numeric DEFAULT NULL, _payer_currency text DEFAULT NULL)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -427,7 +591,8 @@ DECLARE
   _exp_amt NUMERIC(12,2);
   _cred    NUMERIC(12,2);
   _b       public.sponsorship_billing%ROWTYPE;
-  _month   DATE := date_trunc('month', public.cc_local_day(COALESCE(_paid_at, now()))::timestamp)::date;
+  _month   DATE;
+  _owed    DATE;
   _settled BOOLEAN := false;
   _held    BOOLEAN;
 BEGIN
@@ -461,6 +626,26 @@ BEGIN
   IF _cur = '' THEN _cur := _exp_cur; END IF;
   _sub := COALESCE(_subscription_id, _s.provider_subscription_id);
 
+  -- شهر الدفعة شهر المدّة التي يقول المزوّد إنها لها: استرجاعُ شهرين تعثّرا يملأ كلّاً في مكانه.
+  SELECT * INTO _b FROM public.sponsorship_billing WHERE sponsorship_id = _s.id FOR UPDATE;
+  _month := public.sponsorship_period_month(_s.id, COALESCE(_period, _at), _b.paid_period_start);
+  IF _period IS NOT NULL THEN
+    _settled := _month >= _b.past_due_month;
+  ELSIF _b.past_due_since IS NOT NULL AND _at >= _b.past_due_since THEN
+    -- بلا مدّة: استرجاعٌ يملأ أقدم شهرٍ تعثّر بعد آخر ما دُفع. واشتراكٌ عاد جارياً منذ أكثر من أسبوعٍ
+    -- بلا خصم: خصمُه التالي شهرٌ جديد، والمتعثّر انقضى بلا دفع. وشهرٌ دُفع لا يُملأ ثانيةً.
+    _settled := true;
+    IF NOT (_b.provider_status = 'active' AND _b.provider_status_since < _at - interval '7 days') THEN
+      SELECT min(f.m) INTO _owed
+        FROM (SELECT date_trunc('month', p.period_start)::date AS m FROM public.sponsorship_payments p
+               WHERE p.sponsorship_id = _s.id AND p.status = 'failed'
+              UNION SELECT _b.past_due_month) f
+       WHERE f.m > COALESCE((SELECT max(x) FROM public.sponsorship_paid_months(_s.id) x), '-infinity');
+      _month := COALESCE(_owed, _month);
+      _settled := _owed IS NULL OR _owed >= _b.past_due_month;
+    END IF;
+  END IF;
+
   -- التحصيل على كفالةٍ منتهية أو بعملةٍ مخالفة لا يُقيَّد: يُرفع للإدارة.
   IF public.sponsorship_ended_at(_s, _at) THEN
     _kind := 'charge_after_end';
@@ -474,6 +659,7 @@ BEGIN
     VALUES (_kind, _s.id, _s.orphan_id, _amt, _cur, _provider, _ref, _event_id,
             jsonb_build_object('sponsorship_status', _s.status, 'expected_currency', _exp_cur,
                                'expected_amount', _exp_amt, 'subscription', _sub,
+                               'month', to_char(_month, 'YYYY-MM'), 'charged_at', _at,
                                'action', CASE _kind WHEN 'charge_after_end'
                                            THEN 'refund' ELSE 'refund_or_reconcile' END))
     RETURNING id INTO _issue;
@@ -501,6 +687,7 @@ BEGIN
     PERFORM public.write_audit('payment.refused', 'sponsorship', _s.id,
       jsonb_build_object('reason', _kind, 'provider', _provider, 'payment_ref', _ref,
                          'amount', _amt, 'currency', _cur, 'issue', _issue));
+    PERFORM public.apply_early_refunds(_s.id, _provider, _ref);
     RETURN jsonb_build_object('outcome', 'refused', 'reason', _kind, 'issue_id', _issue,
                               'cancel_subscription', CASE WHEN _kind = 'charge_after_end' THEN _sub END);
   END IF;
@@ -513,16 +700,6 @@ BEGIN
   _cred := CASE WHEN _s.charge_currency IS NULL THEN _amt
                 WHEN _amt = _s.charge_amount THEN _s.amount
                 ELSE trunc(_amt * _s.amount / _s.charge_amount, 2) END;
-
-  -- شهر الدفعة: شهر خصمها في الرياض، إلا أن تكون استرجاعاً لشهرٍ تعثّر فتملؤه هو. واشتراكٌ عاد
-  -- جارياً منذ أكثر من أسبوعٍ بلا خصم: خصمُه التالي شهرٌ جديد، والمتعثّر انقضى بلا دفع.
-  SELECT * INTO _b FROM public.sponsorship_billing WHERE sponsorship_id = _s.id FOR UPDATE;
-  IF _b.past_due_since IS NOT NULL AND _at >= _b.past_due_since THEN
-    _settled := true;
-    IF NOT (_b.provider_status = 'active' AND _b.provider_status_since < _at - interval '7 days') THEN
-      _month := _b.past_due_month;
-    END IF;
-  END IF;
 
   -- الدفعة المعلّقة التي أنشأتها جلسة الدفع نفسها تصير هي المدفوعة.
   IF _checkout_id IS NOT NULL THEN
@@ -557,24 +734,31 @@ BEGIN
     RETURNING id INTO _payment;
   END IF;
 
-  -- مبلغٌ غير المتّفق عليه يُقيَّد كما وصل، ويُرفع للمراجعة.
-  IF _amt <> _exp_amt THEN
+  -- مبلغٌ غير المتّفق عليه يُقيَّد كما وصل، ويُرفع للمراجعة. ومثله ما خُصم بعملة الدافع: الشهر مدفوع،
+  -- ويطابق المشرف الرقمين في لوحة المزوّد.
+  _payer_currency := NULLIF(upper(btrim(COALESCE(_payer_currency, ''))), _cur);
+  IF _amt <> _exp_amt OR NULLIF(_payer_currency, '') IS NOT NULL THEN
     INSERT INTO public.money_issues (kind, sponsorship_id, orphan_id, amount, currency, provider,
                                      provider_payment_id, provider_event_id, detail)
-    VALUES ('amount_mismatch', _s.id, _s.orphan_id, _amt, _cur, _provider, _ref, _event_id,
-            jsonb_build_object('expected_amount', _exp_amt, 'payment_id', _payment))
+    VALUES ('amount_mismatch', _s.id, _s.orphan_id,
+            CASE WHEN NULLIF(_payer_currency, '') IS NOT NULL THEN _payer_amount ELSE _amt END,
+            COALESCE(NULLIF(_payer_currency, ''), _cur), _provider, _ref, _event_id,
+            jsonb_build_object('expected_amount', _exp_amt, 'expected_currency', _exp_cur, 'payment_id', _payment,
+                               'recorded_amount', _amt, 'recorded_currency', _cur,
+                               'reason', CASE WHEN NULLIF(_payer_currency, '') IS NOT NULL THEN 'payer_currency' ELSE 'amount' END))
     ON CONFLICT DO NOTHING;
   END IF;
 
   IF _sub IS NOT NULL THEN
     INSERT INTO public.sponsorship_billing AS b
-      (sponsorship_id, provider, provider_status, provider_status_at, provider_status_since)
-    VALUES (_s.id, _provider, 'active', _at, _at)
+      (sponsorship_id, provider, provider_status, provider_status_at, provider_status_since, paid_period_start)
+    VALUES (_s.id, _provider, 'active', _at, _at, _period)
     ON CONFLICT (sponsorship_id) DO UPDATE
       SET provider = EXCLUDED.provider, updated_at = now(),
           past_due_since = CASE WHEN _settled THEN NULL ELSE b.past_due_since END,
           past_due_month = CASE WHEN _settled THEN NULL ELSE b.past_due_month END,
           past_due_count = CASE WHEN _settled THEN 0 ELSE b.past_due_count END,
+          paid_period_start = GREATEST(b.paid_period_start, _period),
           -- الموعد الذي حلّ استُهلك: التالي يقوله المزوّد، وإلا يُحسب من هذه الدفعة.
           next_charge_on = CASE WHEN b.next_charge_on <= _at + interval '1 day' THEN NULL ELSE b.next_charge_on END,
           provider_status = CASE WHEN b.provider_status_at > _at THEN b.provider_status ELSE 'active' END,
@@ -595,9 +779,14 @@ BEGIN
    WHERE id = _s.id;
 
   IF NOT _held THEN PERFORM public.announce_payment(_s.id, true, _amt, _cur); END IF;
+  PERFORM public.apply_early_refunds(_s.id, _provider, _ref);
   RETURN jsonb_build_object('outcome', 'recorded', 'payment_id', _payment,
                             'month', to_char(_month, 'YYYY-MM'), 'held', _held);
 END $fn$;
+REVOKE ALL ON FUNCTION public.record_provider_charge(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, NUMERIC, TEXT)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_provider_charge(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, NUMERIC, TEXT)
+  TO service_role;
 
 -- ٨) حال الاشتراك كما يخبر به المزوّد ------------------------------------------------
 
@@ -625,6 +814,11 @@ BEGIN
                               'reason', 'other_subscription');
   END IF;
   SELECT * INTO _b FROM public.sponsorship_billing WHERE sponsorship_id = _s.id FOR UPDATE;
+  -- يعيد المزوّد الإرسال بعد نصف دقيقةٍ وبعد ستّ ساعات: ضغطتان بينهما دقائق تصلان معكوستين. الأقدم
+  -- لا يغيّر شيئاً، والإنهاء وحده نهائيٌّ متى وصل.
+  IF _state <> 'cancelled' AND _t < _b.provider_status_at THEN
+    RETURN jsonb_build_object('from', _s.status, 'to', _s.status, 'outcome', 'ignored', 'reason', 'stale');
+  END IF;
 
   IF _state = 'cancelled' THEN
     UPDATE public.sponsorships
@@ -709,6 +903,12 @@ BEGIN
      WHERE id = _sponsorship AND status = 'paused' AND paused_until IS NULL
        AND provider_subscription_id IS NOT NULL AND NOT public.sponsorship_charge_stopped(id);
   END IF;
+  -- وقتُ هذه الحال يُكتب في المعاملة نفسها، فلا يسبقها إليه حدثٌ أقدم يُطبَّق معها.
+  IF _state <> 'cancelled' THEN
+    PERFORM public.billing_state_apply(_sponsorship, _s.provider, NULL,
+      CASE _state WHEN 'paused' THEN 'paused' WHEN 'ending' THEN 'scheduled_cancel' ELSE 'active' END,
+      NULL, _t, _subscription_id);
+  END IF;
   RETURN jsonb_build_object('from', _s.status,
     'to', (SELECT status FROM public.sponsorships WHERE id = _sponsorship));
 END $fn$;
@@ -719,7 +919,85 @@ GRANT EXECUTE ON FUNCTION public.record_provider_subscription_state(UUID, TEXT, 
 
 -- ٩) الردّ والمنازعة: الدفعة بمرجعها أوّلاً ---------------------------------------------
 
-CREATE OR REPLACE FUNCTION public.mark_provider_payment(_sponsorship uuid, _provider text, _payment_ref text, _checkout_id text, _status text, _amount numeric DEFAULT NULL::numeric, _event_id text DEFAULT NULL::text)
+-- ردٌّ أو منازعةٌ لا يُعرف كيف يُطبَّقان الآن (الدفعة لم تصل بعد، أو العملة عملة الدافع): بندٌ واحد
+-- لكلّ دفعة يحمل كلّ ما وصل عنها، فلا يضيع ردٌّ ثانٍ، ولا يُعدّ الواحد مرّتين. وما وصل بعد أن
+-- أُقفل البند يفتحه.
+CREATE FUNCTION public.hold_unmatched_money(
+  _kind TEXT, _sponsorship UUID, _provider TEXT, _ref TEXT, _event_id TEXT, _refund_id TEXT,
+  _amount NUMERIC, _currency TEXT, _detail JSONB)
+RETURNS UUID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE
+  _m public.money_issues%ROWTYPE; _seen JSONB;
+  _one JSONB := jsonb_strip_nulls(jsonb_build_object('refund_id', _refund_id, 'event_id', _event_id,
+                                                     'amount', _amount, 'currency', _currency));
+BEGIN
+  INSERT INTO public.money_issues (kind, sponsorship_id, amount, currency, provider, provider_payment_id, provider_event_id, detail)
+  VALUES (_kind, (SELECT id FROM public.sponsorships WHERE id = _sponsorship), _amount, _currency, _provider, _ref, _event_id,
+          _detail || jsonb_build_object('events', jsonb_build_array(_one)))
+  ON CONFLICT (provider, provider_payment_id, kind) WHERE provider_payment_id IS NOT NULL DO NOTHING
+  RETURNING * INTO _m;
+  IF _m.id IS NOT NULL THEN RETURN _m.id; END IF;
+
+  SELECT * INTO _m FROM public.money_issues
+   WHERE provider = _provider AND provider_payment_id = _ref AND kind = _kind FOR UPDATE;
+  _seen := public.money_issue_events(_m);
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(_seen) x
+              WHERE x->>'refund_id' = _refund_id OR x->>'event_id' = _event_id) THEN RETURN _m.id; END IF;
+  UPDATE public.money_issues
+     SET detail = detail || _detail || jsonb_build_object('events', _seen || _one),
+         amount = CASE WHEN amount IS NULL OR _amount IS NULL OR currency IS DISTINCT FROM _currency THEN amount
+                       ELSE amount + _amount END,
+         status = 'open', resolved_at = NULL, resolved_by = NULL, resolution_note = NULL
+   WHERE id = _m.id;
+  RETURN _m.id;
+END $fn$;
+
+-- ما يحمله البند من أحداث؛ وبندٌ سابق لهذا الإصدار حدثُه في أعمدته.
+CREATE FUNCTION public.money_issue_events(_m public.money_issues)
+RETURNS JSONB LANGUAGE sql IMMUTABLE SET search_path = public AS $fn$
+  SELECT COALESCE(_m.detail->'events', jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
+    'event_id', _m.provider_event_id, 'amount', _m.amount, 'currency', _m.currency))));
+$fn$;
+
+-- خصمٌ وصل بعد ردّه أو منازعته: يُطبَّق عليه ما انتظره، ويُقفل بنده. وما بقي بلا تطبيق (عملة الدافع)
+-- يبقى بنده مفتوحاً.
+CREATE FUNCTION public.apply_early_refunds(_sponsorship UUID, _provider TEXT, _ref TEXT)
+RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _m public.money_issues%ROWTYPE; _x JSONB; _r JSONB; _done BOOLEAN; _n INTEGER := 0;
+BEGIN
+  IF _ref IS NULL THEN RETURN 0; END IF;
+  FOR _m IN SELECT * FROM public.money_issues
+             WHERE provider = _provider AND provider_payment_id = _ref AND status = 'open'
+               AND kind IN ('refund_unmatched', 'dispute_unmatched') ORDER BY created_at FOR UPDATE LOOP
+    _done := true;
+    FOR _x IN SELECT * FROM jsonb_array_elements(public.money_issue_events(_m)) LOOP
+      _r := public.mark_provider_payment(_sponsorship, _provider, _ref, NULL,
+              CASE _m.kind WHEN 'refund_unmatched' THEN 'refunded' ELSE 'disputed' END,
+              CASE _m.kind WHEN 'refund_unmatched' THEN (_x->>'amount')::numeric END,
+              _x->>'event_id', _x->>'refund_id', _x->>'currency');
+      _done := _done AND _r->>'outcome' NOT IN ('unmatched', 'needs_review');
+    END LOOP;
+    IF _done THEN
+      UPDATE public.money_issues
+         SET status = 'resolved', resolved_at = now(), resolution_note = 'وصلت الدفعة التي يخصّها فطُبّق عليها'
+       WHERE id = _m.id;
+      _n := _n + 1;
+    END IF;
+  END LOOP;
+  RETURN _n;
+END $fn$;
+REVOKE ALL ON FUNCTION public.hold_unmatched_money(TEXT, UUID, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, JSONB) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.money_issue_events(public.money_issues) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.apply_early_refunds(UUID, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.hold_unmatched_money(TEXT, UUID, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, JSONB) TO service_role;
+GRANT EXECUTE ON FUNCTION public.money_issue_events(public.money_issues) TO service_role;
+GRANT EXECUTE ON FUNCTION public.apply_early_refunds(UUID, TEXT, TEXT) TO service_role;
+
+-- `_refund_id` معرّف الردّ أو المنازعة نفسه: إعادة الإرسال بيد المزوّد حدثٌ جديد للردّ نفسه.
+-- و`_currency` عملة `_amount`: ما لم تكن عملة الدفعة فلا يُطبَّق ولا يُبلَّغ به الكافل، بل يُرفع.
+DROP FUNCTION public.mark_provider_payment(UUID, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT);
+CREATE FUNCTION public.mark_provider_payment(_sponsorship uuid, _provider text, _payment_ref text, _checkout_id text, _status text, _amount numeric DEFAULT NULL::numeric, _event_id text DEFAULT NULL::text,
+  _refund_id text DEFAULT NULL, _currency text DEFAULT NULL)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -728,8 +1006,10 @@ AS $fn$
 DECLARE _p public.sponsorship_payments%ROWTYPE; _issues INTEGER := 0; _full BOOLEAN := false;
         _total NUMERIC; _back NUMERIC; _cn TEXT; _issue_amount NUMERIC; _sum NUMERIC;
         _ev TEXT := NULLIF(btrim(COALESCE(_event_id, '')), '');
+        _rid TEXT := NULLIF(btrim(COALESCE(_refund_id, '')), '');
+        _cur TEXT := CASE WHEN _amount IS NOT NULL THEN NULLIF(upper(btrim(COALESCE(_currency, ''))), '') END;
         _ref TEXT := COALESCE(NULLIF(_payment_ref, ''), NULLIF(_checkout_id, ''));
-        _ended INTEGER := 0;
+        _ended INTEGER := 0; _issue_cur TEXT;
 BEGIN
   IF _status NOT IN ('refunded', 'disputed', 'dispute_won') THEN
     RAISE EXCEPTION 'mark_provider_payment: unknown status %', _status USING ERRCODE = '22023';
@@ -737,9 +1017,11 @@ BEGIN
   IF _amount IS NOT NULL AND _amount <= 0 THEN
     RAISE EXCEPTION 'mark_provider_payment: invalid amount' USING ERRCODE = '22023';
   END IF;
-  -- الحدث نفسه مرّةً واحدة: إعادة الإرسال لا تضيف مبلغاً ولا بنداً.
-  IF _ev IS NOT NULL AND EXISTS (SELECT 1 FROM public.sponsorship_refund_events
-                                  WHERE provider = _provider AND provider_event_id = _ev) THEN
+  -- الحدث نفسه، والردّ نفسه بحدثٍ آخر، مرّةً واحدة: إعادة الإرسال لا تضيف مبلغاً ولا بنداً.
+  IF (_ev IS NOT NULL AND EXISTS (SELECT 1 FROM public.sponsorship_refund_events
+                                   WHERE provider = _provider AND provider_event_id = _ev))
+     OR (_rid IS NOT NULL AND EXISTS (SELECT 1 FROM public.provider_refund_keys
+                                       WHERE provider = _provider AND kind = _status AND refund_key = _rid)) THEN
     RETURN jsonb_build_object('payments', 0, 'issues_resolved', 0, 'outcome', 'replayed');
   END IF;
 
@@ -767,12 +1049,20 @@ BEGIN
     END IF;
     -- تحصيلٌ رُفض فلم يُقيَّد (بندٌ مفتوح): ردوده تُقارن بمبلغ البند.
     IF _status = 'refunded' AND NULLIF(_payment_ref, '') IS NOT NULL THEN
-      SELECT amount INTO _issue_amount FROM public.money_issues
+      SELECT amount, currency INTO _issue_amount, _issue_cur FROM public.money_issues
        WHERE provider = _provider AND provider_payment_id = _payment_ref
          AND kind IN ('charge_after_end', 'currency_mismatch') AND status = 'open'
        ORDER BY created_at LIMIT 1 FOR UPDATE;
-      IF FOUND THEN
+      IF FOUND AND _cur <> _issue_cur THEN
+        PERFORM public.hold_unmatched_money('refund_unmatched', _sponsorship, _provider, _ref, _ev, _rid, _amount, _cur,
+          jsonb_build_object('payment_ref', _payment_ref, 'reason', 'foreign_currency'));
+        RETURN jsonb_build_object('payments', 0, 'issues_resolved', 0, 'outcome', 'needs_review', 'reason', 'foreign_currency');
+      ELSIF FOUND THEN
         _cn := public.sponsorship_credit_note_no();
+        IF _rid IS NOT NULL THEN
+          INSERT INTO public.provider_refund_keys (provider, kind, refund_key, sponsorship_id)
+          VALUES (_provider, _status, _rid, (SELECT id FROM public.sponsorships WHERE id = _sponsorship));
+        END IF;
         INSERT INTO public.sponsorship_refund_events
           (kind, sponsorship_id, sponsor_id, provider, payment_ref, provider_event_id, amount, credit_note_no)
         VALUES ('refund', (SELECT id FROM public.sponsorships WHERE id = _sponsorship),
@@ -794,11 +1084,11 @@ BEGIN
           'outcome', 'issue_partial', 'refunded_amount', _sum, 'credit_note_no', _cn);
       END IF;
     END IF;
-    INSERT INTO public.money_issues (kind, sponsorship_id, amount, provider, provider_payment_id, provider_event_id, detail)
-    VALUES (CASE WHEN _status = 'refunded' THEN 'refund_unmatched' ELSE 'dispute_unmatched' END,
-            (SELECT id FROM public.sponsorships WHERE id = _sponsorship), _amount, _provider, _ref, _ev,
-            jsonb_build_object('payment_ref', _payment_ref, 'checkout_id', _checkout_id))
-    ON CONFLICT (provider, provider_payment_id, kind) WHERE provider_payment_id IS NOT NULL DO NOTHING;
+    -- لا دفعة بهذا المرجع عندنا بعد: يُحفظ، ويُطبَّق حين تصل (apply_early_refunds).
+    PERFORM public.hold_unmatched_money(
+      CASE WHEN _status = 'refunded' THEN 'refund_unmatched' ELSE 'dispute_unmatched' END,
+      _sponsorship, _provider, _ref, _ev, _rid, _amount, _cur,
+      jsonb_build_object('payment_ref', _payment_ref, 'checkout_id', _checkout_id));
     RETURN jsonb_build_object('payments', 0, 'issues_resolved', 0, 'outcome', 'unmatched');
   END IF;
 
@@ -823,6 +1113,10 @@ BEGIN
   IF _status = 'disputed' THEN
     IF _p.status IN ('disputed', 'refunded') THEN
       RETURN jsonb_build_object('payments', 0, 'issues_resolved', 0, 'outcome', 'ignored');
+    END IF;
+    IF _rid IS NOT NULL THEN
+      INSERT INTO public.provider_refund_keys (provider, kind, refund_key, sponsorship_id)
+      VALUES (_provider, _status, _rid, _p.sponsorship_id);
     END IF;
     UPDATE public.sponsorship_payments SET status = 'disputed', status_before_dispute = _p.status
      WHERE id = _p.id;
@@ -851,6 +1145,16 @@ BEGIN
   -- refunded
   IF _p.status = 'refunded' THEN
     RETURN jsonb_build_object('payments', 0, 'issues_resolved', 0, 'outcome', 'ignored');
+  END IF;
+  -- رقمٌ بعملة الدافع لا يُقارن بالدفعة ولا يُكتب بعملتها.
+  IF _cur <> upper(_p.currency) THEN
+    PERFORM public.hold_unmatched_money('refund_unmatched', _p.sponsorship_id, _provider, _ref, _ev, _rid, _amount, _cur,
+      jsonb_build_object('payment_ref', _payment_ref, 'payment_id', _p.id, 'reason', 'foreign_currency'));
+    RETURN jsonb_build_object('payments', 0, 'issues_resolved', 0, 'outcome', 'needs_review', 'reason', 'foreign_currency');
+  END IF;
+  IF _rid IS NOT NULL THEN
+    INSERT INTO public.provider_refund_keys (provider, kind, refund_key, sponsorship_id)
+    VALUES (_provider, _status, _rid, _p.sponsorship_id);
   END IF;
   _total := LEAST(_p.amount, _p.refunded_amount + COALESCE(_amount, _p.amount));
   _full := _amount IS NULL OR _total >= _p.amount;
@@ -888,13 +1192,23 @@ BEGIN
     'credit_note_no', _cn);
 END $fn$;
 
+REVOKE ALL ON FUNCTION public.mark_provider_payment(UUID, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TEXT)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.mark_provider_payment(UUID, TEXT, TEXT, TEXT, TEXT, NUMERIC, TEXT, TEXT, TEXT) TO service_role;
+
 -- الدفعة التي لا تُعرف تُرفع للإدارة: لا تُنسب إلى الشهر الأوّل ولا تُنهي كفالةً بالظنّ.
-CREATE OR REPLACE FUNCTION public.mark_guest_payment(
-  _guest UUID, _status TEXT, _amount NUMERIC DEFAULT NULL, _payment_ref TEXT DEFAULT NULL, _event_id TEXT DEFAULT NULL)
+DROP FUNCTION public.mark_guest_payment(UUID, TEXT, NUMERIC, TEXT, TEXT);
+CREATE FUNCTION public.mark_guest_payment(
+  _guest UUID, _status TEXT, _amount NUMERIC DEFAULT NULL, _payment_ref TEXT DEFAULT NULL, _event_id TEXT DEFAULT NULL,
+  _refund_id TEXT DEFAULT NULL, _currency TEXT DEFAULT NULL)
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE
   _g public.guest_supports; _r JSONB;
   _ref TEXT := NULLIF(btrim(COALESCE(_payment_ref, '')), '');
+  _ev  TEXT := NULLIF(btrim(COALESCE(_event_id, '')), '');
+  _rid TEXT := NULLIF(btrim(COALESCE(_refund_id, '')), '');
+  _key TEXT := COALESCE(_rid, 'evt:' || _ev);
+  _cur TEXT := CASE WHEN _status = 'refunded' AND _amount IS NOT NULL THEN NULLIF(upper(btrim(COALESCE(_currency, ''))), '') END;
 BEGIN
   IF _status IN ('refunded', 'disputed') THEN
     SELECT * INTO _g FROM public.guest_supports WHERE id = _guest;
@@ -904,16 +1218,33 @@ BEGIN
          OR (_ref IS NULL AND EXISTS (SELECT 1 FROM public.sponsorship_payments p
               WHERE p.sponsorship_id = _g.sponsorship_id AND p.status IN ('paid', 'disputed')))) THEN
       _r := public.mark_provider_payment(_g.sponsorship_id, _g.provider, _ref, NULL, _status,
-              CASE WHEN _status = 'refunded' THEN _amount END, _event_id);
+              CASE WHEN _status = 'refunded' THEN _amount END, _event_id, _rid, _currency);
       IF _r->>'outcome' = 'unmatched' THEN
         UPDATE public.money_issues SET detail = detail || jsonb_build_object('guest_support_id', _guest)
          WHERE provider = _g.provider AND status = 'open'
            AND kind = CASE _status WHEN 'refunded' THEN 'refund_unmatched' ELSE 'dispute_unmatched' END
            AND provider_payment_id IS NOT DISTINCT FROM _ref
-           AND provider_event_id IS NOT DISTINCT FROM NULLIF(btrim(COALESCE(_event_id, '')), '');
+           AND (_ref IS NOT NULL OR provider_event_id IS NOT DISTINCT FROM _ev);
         RETURN jsonb_build_object('outcome', 'unmatched', 'payment', _r);
       END IF;
       RETURN jsonb_build_object('outcome', 'routed', 'sponsorship_id', _g.sponsorship_id, 'payment', _r);
+    END IF;
+    -- دفعة الدعم نفسها: الردّ مرّةً واحدة وبعملتها. وإلا صار ردُّ نصفها مرّتين ردّاً كاملاً يُنهي الكفالة.
+    IF _g.id IS NOT NULL AND _g.status <> 'refunded' THEN
+      IF _key IS NOT NULL AND EXISTS (SELECT 1 FROM public.provider_refund_keys k
+           WHERE k.provider IN (_g.provider, 'unknown') AND k.kind = _status AND k.refund_key = _key) THEN
+        RETURN jsonb_build_object('outcome', 'replayed', 'status', _g.status);
+      END IF;
+      IF _cur <> upper(COALESCE(_g.paid_currency, _g.currency)) THEN
+        PERFORM public.hold_unmatched_money('refund_unmatched', _g.sponsorship_id, COALESCE(_g.provider, 'unknown'),
+          COALESCE(_ref, _g.provider_payment_id), _ev, _rid, _amount, _cur,
+          jsonb_build_object('payment_ref', _ref, 'guest_support_id', _guest, 'reason', 'foreign_currency'));
+        RETURN jsonb_build_object('outcome', 'needs_review', 'reason', 'foreign_currency', 'status', _g.status);
+      END IF;
+      IF _key IS NOT NULL THEN
+        INSERT INTO public.provider_refund_keys (provider, kind, refund_key, guest_support_id, sponsorship_id)
+        VALUES (COALESCE(_g.provider, 'unknown'), _status, _key, _guest, _g.sponsorship_id);
+      END IF;
     END IF;
   END IF;
   _r := public.mark_guest_payment_base(_guest, _status, _amount);
@@ -937,6 +1268,9 @@ BEGIN
   RETURN _r;
 END $fn$;
 
+REVOKE ALL ON FUNCTION public.mark_guest_payment(UUID, TEXT, NUMERIC, TEXT, TEXT, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.mark_guest_payment(UUID, TEXT, NUMERIC, TEXT, TEXT, TEXT, TEXT) TO service_role;
+
 -- ١٠) اشتراك من دفع بلا حساب ----------------------------------------------------------
 
 DROP FUNCTION public.guest_subscription_event(UUID, TEXT, TEXT);
@@ -944,7 +1278,7 @@ CREATE FUNCTION public.guest_subscription_event(
   _guest UUID, _state TEXT, _subscription_id TEXT DEFAULT NULL,
   _at TIMESTAMPTZ DEFAULT now(), _effective TIMESTAMPTZ DEFAULT NULL)
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _g public.guest_supports;
+DECLARE _g public.guest_supports; _t TIMESTAMPTZ := COALESCE(_at, now()); _stale BOOLEAN;
 BEGIN
   IF _state IS NULL OR _state NOT IN ('active', 'past_due', 'paused', 'scheduled_cancel', 'canceled') THEN
     RAISE EXCEPTION 'invalid_state';
@@ -952,6 +1286,8 @@ BEGIN
   SELECT * INTO _g FROM public.guest_supports WHERE id = _guest FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'guest_not_found'; END IF;
   IF _g.kind <> 'child_monthly' THEN RETURN jsonb_build_object('outcome', 'ignored'); END IF;
+  -- حدثٌ أقدم من آخر ما عرفناه وصل متأخّراً: لا يغيّر شيئاً، إلا الإنهاء فهو نهائيّ.
+  _stale := _state <> 'canceled' AND _t < COALESCE(_g.subscription_status_at, _g.paid_at);
   -- بعد المطالبة: حالة الاشتراك للكفالة بقواعدها العادية.
   IF _g.status = 'claimed' AND public.guest_event_route(_guest) IS NOT NULL THEN
     IF _state <> 'past_due' THEN
@@ -960,23 +1296,26 @@ BEGIN
                     WHEN 'active' THEN 'resumed' ELSE 'paused' END,
         COALESCE(_subscription_id, _g.provider_subscription_id), _at, _effective);
     END IF;
-    UPDATE public.guest_supports SET subscription_status = _state, updated_at = now() WHERE id = _guest;
+    UPDATE public.guest_supports SET subscription_status = _state, subscription_status_at = _t, updated_at = now()
+     WHERE id = _guest AND NOT COALESCE(_stale, false);
     RETURN jsonb_build_object('outcome', 'routed', 'sponsorship_id', _g.sponsorship_id);
   END IF;
+  IF _stale THEN RETURN jsonb_build_object('outcome', 'ignored', 'reason', 'stale', 'state', _g.subscription_status); END IF;
   -- «جارٍ» و«ينتهي لاحقاً» خبران لا يحييان اشتراكاً انتهى، ولا يسبقان تأكيد الدفع.
   IF _state IN ('active', 'scheduled_cancel')
      AND (_g.paid_at IS NULL OR _g.subscription_status = 'canceled') THEN
     RETURN jsonb_build_object('outcome', 'ignored', 'state', _g.subscription_status);
   END IF;
   UPDATE public.guest_supports
-     SET subscription_status = _state,
+     SET subscription_status = _state, subscription_status_at = GREATEST(subscription_status_at, _t),
          sub_stop_state = CASE WHEN _state IN ('paused', 'canceled') AND sub_stop_state = 'pending' THEN 'done'
                                -- أوقفناه ثم عاد جارياً: لا خصم ثانٍ بلا مطالبة، فيُطلب إيقافه من جديد.
                                WHEN _state = 'active' AND sub_stop_state = 'done' THEN 'pending'
                                ELSE sub_stop_state END,
          -- إلغاءٌ لدى المزوّد قبل المطالبة يفكّ الحجز كما يفكّه إلغاء الضيف. والإلغاء المجدول لا
-         -- يفكّه: الشهر المدفوع لم ينتهِ، وله أن يربطه.
-         reserved_until = CASE WHEN _state = 'canceled' AND claimed_by IS NULL THEN NULL
+         -- يفكّه: الشهر المدفوع لم ينتهِ، وله أن يربطه. وإلغاءٌ طلبناه نحن عند مهلة المطالبة لا يفكّه
+         -- كذلك: الحجز باقٍ إلى اليوم التاسع والثلاثين، ومن ألغى من عندنا فكّه بنفسه (guest_cancel_monthly).
+         reserved_until = CASE WHEN _state = 'canceled' AND claimed_by IS NULL AND sub_stop_state IS NULL THEN NULL
                                ELSE reserved_until END,
          -- تعثّرٌ قبل المطالبة لا يقع (لا تحصيل ثانٍ)؛ إن وصل فإلى الطابور.
          reviewed_at = CASE WHEN _state = 'past_due' THEN NULL ELSE reviewed_at END,
@@ -1080,9 +1419,11 @@ BEGIN
   PERFORM set_config('kahatayn.paid_guest_claim', '', true);
   IF _active AND _g.provider_subscription_id IS NOT NULL THEN
     INSERT INTO public.sponsorship_billing
-      (sponsorship_id, provider, customer_id, provider_status, provider_status_at, provider_status_since, next_charge_on)
-    VALUES (_sp, _g.provider, NULLIF(left(btrim(COALESCE(_g.provider_customer_id, '')), 200), ''), 'active',
-            _g.paid_at, _g.paid_at, COALESCE(_g.next_charge_at, _g.paid_at + interval '1 month'))
+      (sponsorship_id, provider, customer_id, customer_email_hash, provider_status, provider_status_at,
+       provider_status_since, next_charge_on, paid_period_start)
+    VALUES (_sp, _g.provider, NULLIF(left(btrim(COALESCE(_g.provider_customer_id, '')), 200), ''),
+            public.cc_email_hash(_g.payer_email), 'active', GREATEST(_g.subscription_status_at, _g.paid_at),
+            GREATEST(_g.subscription_status_at, _g.paid_at), COALESCE(_g.next_charge_at, _g.paid_at + interval '1 month'), _g.paid_at)
     ON CONFLICT (sponsorship_id) DO NOTHING;
     -- بلا فاعل: الكافل لا يُكشف في سجلّ الطفل.
     INSERT INTO public.timeline_events (orphan_id, actor_id, event_type) VALUES (_g.orphan_id, NULL, 'sponsorship.started');

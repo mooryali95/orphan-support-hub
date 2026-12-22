@@ -22,6 +22,7 @@ import {
   fakeCalls,
   fakeProvider,
   resetFake,
+  setFakeCustomerEmail,
   signFakePayload,
 } from "../src/lib/payments/providers/fake";
 import { handlePaymentWebhook, type WebhookDb } from "../src/lib/payments/webhook-handler";
@@ -542,6 +543,21 @@ async function failedCard(tx: Tx) {
     "كفالة غيره لا تفتح له صفحة",
   );
   check(fakeCalls.length === 0, "ولا يُسأل المزوّد عنها");
+  // صفحة المزوّد تعرض مشتريات بريد الدافع كلّها: لا تُفتح لمن دفع ببريدٍ آخر.
+  check(
+    JSON.stringify(await cardPage(uid)) === '{"ok":false,"reason":"no_card_page"}',
+    "دافعٌ لا يُعرف بريده: لا صفحة",
+  );
+  setFakeCustomerEmail("fake_sub_card", "someone-else@example.test");
+  check(
+    JSON.stringify(await cardPage(uid)) === '{"ok":false,"reason":"other_email"}',
+    "دافعٌ ببريدٍ آخر: لا صفحة، ويُقال له لماذا",
+  );
+  check(!fakeCalls.some((c) => c.action === "portal"), "ولم يُطلب من المزوّد رابطٌ لأيٍّ منهما");
+  // عميلٌ أُنشئ ببريد الحساب، كما يُنشأ من صفحة الدفع التي تحمل بريده.
+  await tx`update public.sponsorship_billing set customer_id = null, customer_email_hash = null
+            where sponsorship_id = ${sponsorship}`;
+  setFakeCustomerEmail("fake_sub_card", "e2e-sponsor@example.test");
   failNext("portal");
   check(
     JSON.stringify(await cardPage(uid)) === '{"ok":false,"reason":"try_later"}',

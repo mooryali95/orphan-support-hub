@@ -409,8 +409,62 @@ describe("handlePaymentWebhook", () => {
       });
       expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(200);
       expect(rpcs.map((r) => r.fn)).toEqual(["provider_payment_ref", "mark_provider_payment"]);
-      expect(rpcs[0]!.args).toEqual({ _provider: "creem", _ref: "tran_1", _alias: "ord_1" });
+      expect(rpcs[0]!.args).toEqual({
+        _provider: "creem",
+        _ref: "tran_1",
+        _alias: "ord_1",
+        _period: null,
+      });
       expect(rpcs[1]!.args["_payment_ref"]).toBe("ord_1");
+    });
+
+    it("المدّة تصحب السؤال عن المرجع، وتجديدٌ بلا مدّةٍ يُسأل بوقته", async () => {
+      const at = "2026-11-05T10:00:00.000Z";
+      const start = "2026-11-04T10:00:00.000Z";
+      for (const [event, period] of [
+        [{ periodStart: start, occurredAt: at }, start],
+        [{ occurredAt: at }, at],
+        [{ kind: "payment.refunded", occurredAt: at }, null],
+      ] as const) {
+        const { provider } = fakeProvider({
+          providerPaymentId: "tran_1",
+          providerPaymentAlias: "ord_1",
+          ...event,
+        });
+        const { db, rpcs } = fakeDb();
+        await handlePaymentWebhook(raw, new Headers(), provider, db);
+        expect(rpcs[0]!.args["_period"]).toBe(period);
+      }
+    });
+
+    it("المدّة وعملة الدافع ومعرّف الردّ وعملته تبلغ القاعدة", async () => {
+      const send = async (event: Partial<PaymentEvent>) => {
+        const { db, rpcs } = fakeDb({ rpc: () => ({ data: {}, error: null }) });
+        const { provider } = fakeProvider(event);
+        expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(200);
+        return rpcs[0]!;
+      };
+      const periodStart = "2026-11-05T10:00:00.000Z";
+      expect(await send({ periodStart, payerAmount: 189.85, payerCurrency: "PLN" })).toMatchObject({
+        fn: "record_provider_charge",
+        args: { _period: periodStart, _payer_amount: 189.85, _payer_currency: "PLN" },
+      });
+      expect(await send({ kind: "payment.failed", periodStart })).toMatchObject({
+        fn: "record_provider_failure",
+        args: { _period: periodStart },
+      });
+      const refund = {
+        kind: "payment.refunded",
+        refundedAmount: 20,
+        refundedCurrency: "USD",
+        providerRefundId: "ref_1",
+      } as const;
+      const args = { _amount: 20, _currency: "USD", _refund_id: "ref_1", _event_id: "evt_1" };
+      expect(await send(refund)).toMatchObject({ fn: "mark_provider_payment", args });
+      expect(await send({ ...refund, sponsorshipId: null, guestSupportId: "g-1" })).toMatchObject({
+        fn: "mark_guest_payment",
+        args,
+      });
     });
 
     it("تعذّر السؤال عن المرجع يُرجع 500 قبل أيّ قيد", async () => {
@@ -458,6 +512,7 @@ describe("handlePaymentWebhook", () => {
       providerSubscriptionStatus: "active" as const,
       nextChargeAt: "2027-02-05T10:00:00.000Z",
       occurredAt: "2027-01-05T10:00:00.000Z",
+      payerEmail: "payer@example.test",
     };
 
     it("العميل والحال وموعد الخصم التالي تُحفظ بعد القيد", async () => {
@@ -473,6 +528,7 @@ describe("handlePaymentWebhook", () => {
         _next_charge: "2027-02-05T10:00:00.000Z",
         _at: "2027-01-05T10:00:00.000Z",
         _subscription_id: "sub_1",
+        _customer_email: "payer@example.test",
       });
     });
 

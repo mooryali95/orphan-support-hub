@@ -164,6 +164,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/country-consistency-verification.sql \
               supabase/tests/provider-payment-refs-verification.sql \
               supabase/tests/sponsorship-billing-verification.sql \
+              supabase/tests/provider-event-order-verification.sql \
               supabase/tests/gift-dedications-verification.sql \
               supabase/tests/quiet-holds-verification.sql \
               supabase/tests/notices-no-child-name-verification.sql; do

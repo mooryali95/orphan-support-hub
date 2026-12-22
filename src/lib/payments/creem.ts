@@ -93,7 +93,9 @@ const SIGNATURE_HEADER = "creem-signature";
  *
  * الأحداث التي يرسلها Creem ليست كلها مالية: منها ما يصف انتقالاً في دورة
  * حياة الاشتراك فقط. `subscription.active` ليس دفعة (الدفع `subscription.paid`)،
- * بل خبرٌ أن الاشتراك جارٍ. وما لا يقابله فعل هنا يُترك خارج
+ * بل خبرٌ أن الاشتراك جارٍ. و`subscription.expired` ليس إلغاءً: خبرٌ يوميّ أن المدّة
+ * انتهت بلا دفع والمزوّد ما زال يحاول، ولا يُنهي الاشتراك إلا `canceled` (انظر
+ * `kindOf`). وما لا يقابله فعل هنا يُترك خارج
  * الخريطة عمداً فيصير `unknown`، ويُسجَّل ويُعتمَد استلامه دون تطبيق —
  * لا يُرفض. فرفضه يعني إعادة إرسال لا تنتهي من المزوّد.
  */
@@ -101,7 +103,6 @@ const EVENT_KIND: Record<string, PaymentEventKind> = {
   "checkout.completed": "payment.succeeded",
   "subscription.paid": "subscription.charged",
   "subscription.canceled": "subscription.cancelled",
-  "subscription.expired": "subscription.cancelled",
   "subscription.unpaid": "payment.failed",
   "subscription.past_due": "payment.failed",
   "subscription.paused": "subscription.paused",
@@ -145,6 +146,21 @@ function isoOf(value: unknown): string | null {
   return Number.isNaN(at.getTime()) ? null : at.toISOString();
 }
 
+/** لحظةٌ بالمللي ثانية (حقول المعاملة) أو نصٌّ ISO (حقول الاشتراك والطلب). */
+function momentOf(value: unknown): string | null {
+  return typeof value === "number" && Number.isFinite(value)
+    ? new Date(value).toISOString()
+    : isoOf(value);
+}
+
+function currencyOf(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim().toUpperCase() : null;
+}
+
+function positive(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
 function statusOf(value: unknown): string | null {
   return typeof value === "string" && (SUBSCRIPTION_STATUSES as readonly string[]).includes(value)
     ? value
@@ -157,6 +173,128 @@ function nextChargeOf(subscription: Json | null): string | null {
     isoOf(subscription?.["next_transaction_date"]) ??
     isoOf(subscription?.["current_period_end_date"])
   );
+}
+
+/**
+ * نوع الحدث. اسمُه يقول ما وقع، وحقلُ `status` حالُ الاشتراك في الحمولة: إن تناقضا في خبر حالٍ
+ * فالخبر قديم (إعادة إرسالٍ بيد المزوّد تحمل معرّفاً ووقتاً جديدين)، فلا يُطبَّق على حالٍ أحدث منه.
+ * و`sentAt` وقت الإرسال حين لا تقول الحمولة متى تغيّر الاشتراك؛ وإلا فالقاعدة تحكم بوقت التغيير.
+ */
+function kindOf(type: string, payload: Json, sentAt: string | null): PaymentEventKind {
+  const status = statusOf(payload["status"]);
+  if (type === "subscription.expired") {
+    return status === "canceled" ? "subscription.cancelled" : "unknown";
+  }
+  const kind = EVENT_KIND[type] ?? "unknown";
+  if (
+    kind === "subscription.paused" ||
+    kind === "subscription.resumed" ||
+    kind === "subscription.ending"
+  ) {
+    const said = type.slice("subscription.".length);
+    if (status && status !== said && !(said === "active" && status === "trialing")) {
+      return "unknown";
+    }
+    // «جارٍ» ومدّتُه انتهت قبل أن يُرسَل: لقطةٌ من زمنٍ مضى، فلا تُخفي شهراً تعثّر بعدها.
+    const end = isoOf(payload["current_period_end_date"]);
+    if (kind === "subscription.resumed" && end && sentAt && end <= sentAt) return "unknown";
+  }
+  return kind;
+}
+
+/**
+ * متى تغيّر الاشتراك. إعادة الإرسال بيد المزوّد تحمل `created_at` جديداً، و`updated_at` على الاشتراك
+ * يبقى وقتَ التغيير: يُعتمد ما دام داخل المدّة الجارية وقبل الإرسال، وإلا null فوقتُ الإرسال.
+ */
+function changedAtOf(subscription: Json, sentAt: string | null): string | null {
+  const updated = isoOf(subscription["updated_at"]);
+  const start = isoOf(subscription["current_period_start_date"]);
+  if (!sentAt || !updated || !start || updated > sentAt) return null;
+  return Date.parse(updated) >= Date.parse(start) - 86_400_000 ? updated : null;
+}
+
+/**
+ * بداية المدّة: ما دفعه الخصم (المعاملة، وإلا الاشتراك)، أو ما استحقّ في الفشل. وفي التعثّر يُبقي
+ * المزوّد المدّة السابقة، فآخرُها بدايةُ المستحقّة، إلا أن يكون قد دخلها (`provider_owed_from`).
+ */
+function periodOf(
+  kind: PaymentEventKind,
+  payload: Json,
+  subscription: Json | null,
+  transaction: Json | null,
+  at: string | null,
+): string | null {
+  const paid = momentOf(transaction?.["period_start"]);
+  switch (kind) {
+    case "subscription.charged":
+      return paid ?? isoOf(payload["current_period_start_date"]);
+    case "payment.succeeded":
+      return subscription
+        ? (isoOf(subscription["current_period_start_date"]) ??
+            isoOf(obj(payload["order"])?.["created_at"]))
+        : null;
+    case "payment.failed": {
+      const end = isoOf(payload["current_period_end_date"]);
+      return end && at && end <= at ? end : isoOf(payload["current_period_start_date"]);
+    }
+    case "payment.refunded":
+    case "payment.disputed":
+      return paid ?? momentOf(transaction?.["created_at"]);
+    default:
+      return null;
+  }
+}
+
+/**
+ * مبلغ الردّ بعملة الدفعة. `refund_amount` بعملة الردّ، ولا تُقارَن إلا بـ`amount_paid` في
+ * المعاملة: فمن دفع بعملته أُخذت حصّةُ ما رُدّ من المدفوع، وطُبّقت على مبلغ الطلب. وما لا
+ * يُحسب يبقى بعملته، فترفعه القاعدة للإدارة ولا تكتبه بعملةٍ ليست له.
+ */
+function refundOf(
+  payload: Json,
+  order: Json | null,
+  transaction: Json | null,
+): { amount: number | null; currency: string | null } {
+  const back = payload["refund_amount"];
+  if (typeof back !== "number" || !Number.isFinite(back)) return { amount: null, currency: null };
+  const own = currencyOf(payload["refund_currency"]);
+  const charged = currencyOf(order?.["currency"]);
+  if (!own || !charged || own === charged) return { amount: back / 100, currency: charged ?? own };
+  const total = positive(order?.["amount"]);
+  const paid =
+    currencyOf(order?.["fx_currency"]) === own
+      ? positive(order?.["fx_amount_paid"])
+      : currencyOf(transaction?.["currency"]) === own
+        ? positive(transaction?.["amount_paid"])
+        : null;
+  if (!total || !paid || back > paid) return { amount: back / 100, currency: own };
+  // آخر الردود الجزئيّة يُكمل المبلغ: لا يبقى فرقُ تقريبٍ يُبقي دفعةً رُدّت كلّها «مدفوعة».
+  const all = back === paid || (positive(transaction?.["refunded_amount"]) ?? 0) >= paid;
+  const cents = all ? total : Math.max(1, Math.round((back / paid) * total));
+  return { amount: cents / 100, currency: charged };
+}
+
+/**
+ * مال التجديد. لا تقول وثائق Creem بأيّ عملةٍ تأتي معاملةُ من دفع بعملته: فإن خالفت عملةَ
+ * المنتج قُيّد الشهر بسعر المنتج في وحداته، وذُكر ما خُصم من الدافع ليُراجَع.
+ */
+function renewalMoney(
+  payload: Json,
+  transaction: Json | null,
+): Pick<PaymentEvent, "amount" | "currency" | "payerAmount" | "payerCurrency"> | null {
+  const product = obj(payload["product"]);
+  const items = payload["items"];
+  const units = positive(Array.isArray(items) ? obj(items[0])?.["units"] : null);
+  const price = positive(product?.["price"]);
+  const charged = currencyOf(product?.["currency"]);
+  const paid = currencyOf(transaction?.["currency"]);
+  if (!charged || !paid || charged === paid || !price || !units) return null;
+  return {
+    amount: (price * units) / 100,
+    currency: charged,
+    payerAmount: fromCents(transaction?.["amount_paid"]) ?? fromCents(transaction?.["amount"]),
+    payerCurrency: paid,
+  };
 }
 
 /** لا يُفتح للكافل إلا رابطٌ آمن على نطاق Creem نفسه. */
@@ -237,6 +375,7 @@ export const creemProvider: PaymentProvider = {
         : { sponsorship_id: req.sponsorshipId },
     };
     if (!req.guestSupportId && !req.sponsorshipId) throw new Error("جلسة دفعٍ بلا مرجع");
+    if (req.customerEmail) body["customer"] = { email: req.customerEmail };
 
     if (req.recurring) {
       const product = productFor("MONTHLY", req.currency);
@@ -299,9 +438,12 @@ export const creemProvider: PaymentProvider = {
     // المزوّد يرسل `eventType` بالسنام لا `event_type`، خلافاً لبقية
     // حقوله المنخفضة الشرطة (`created_at`). هذا مثبَّت في أنواع الحزمة.
     const type = String(root["eventType"] ?? "");
-    const kind = EVENT_KIND[type] ?? "unknown";
-
     const payload = obj(root["object"]) ?? {};
+    const isSubscription = type.startsWith("subscription.");
+    const sentAt = momentOf(root["created_at"]);
+    const changedAt = isSubscription ? changedAtOf(payload, sentAt) : null;
+    const occurredAt = changedAt ?? sentAt;
+    const kind = kindOf(type, payload, changedAt ? null : sentAt);
     const subscription = obj(payload["subscription"]);
     // المال: «transaction» في الردّ والمنازعة، و«order» في إتمام الدفع،
     // و«last_transaction» في التجديد.
@@ -320,7 +462,6 @@ export const creemProvider: PaymentProvider = {
 
     // في أحداث الاشتراك تكون الحمولة هي الاشتراك ذاته؛ وفي إتمام الدفع
     // يكون الاشتراك حقلاً بداخلها.
-    const isSubscription = type.startsWith("subscription.");
     const providerSubscriptionId = isSubscription
       ? (idOf(payload["id"]) ?? null)
       : idOf(payload["subscription"]);
@@ -338,7 +479,8 @@ export const creemProvider: PaymentProvider = {
     const ownsMoney =
       !isSubscription || type === "subscription.paid" || transaction?.["status"] !== "paid";
 
-    const createdAt = root["created_at"];
+    const renewal = type === "subscription.paid" ? renewalMoney(payload, transaction) : null;
+    const refund = kind === "payment.refunded" ? refundOf(payload, order, transaction) : null;
     const guestSupportId =
       metadata["kind"] === "guest" && typeof metadata["guest_support_id"] === "string"
         ? (metadata["guest_support_id"] as string)
@@ -361,13 +503,18 @@ export const creemProvider: PaymentProvider = {
       amount: ownsMoney ? fromCents(order?.["amount"]) : null,
       currency:
         ownsMoney && typeof order?.["currency"] === "string" ? (order["currency"] as string) : null,
+      ...renewal,
+      periodStart: periodOf(kind, payload, subscription, transaction, occurredAt),
       // الردّ الجزئيّ لا يُلغي الدعم: مبلغ الردّ نفسه لا مبلغ المعاملة.
-      refundedAmount: kind === "payment.refunded" ? fromCents(payload["refund_amount"]) : null,
+      refundedAmount: refund?.amount ?? null,
+      refundedCurrency: refund?.currency ?? null,
+      providerRefundId:
+        kind === "payment.refunded" || kind === "payment.disputed" ? idOf(payload["id"]) : null,
       failureReason:
         typeof payload["status"] === "string" && kind === "payment.failed"
           ? (payload["status"] as string)
           : null,
-      occurredAt: typeof createdAt === "number" ? new Date(createdAt).toISOString() : null,
+      occurredAt,
       // الردّ والمنازعة يحملان الاشتراك أيضاً، لكنهما ليسا خبراً عن حاله.
       // واسم الحدث أصدق من حقله: `subscription.expired` الموثَّق يحمل status = active.
       providerSubscriptionStatus: isSubscription
@@ -437,6 +584,7 @@ export const creemProvider: PaymentProvider = {
     return {
       status,
       customerId: customerOf(res["customer"])?.id ?? null,
+      customerEmail: customerOf(res["customer"])?.email ?? null,
       nextChargeAt: nextChargeOf(res),
     };
   },

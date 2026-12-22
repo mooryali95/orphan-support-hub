@@ -24,6 +24,18 @@ function parsed(type: keyof typeof documented, metadata?: Record<string, string>
   return creemProvider.parseEvent(JSON.stringify(event));
 }
 
+/** الحمولة الموثَّقة بحقولٍ مغيَّرة على الاشتراك أو الردّ، وعلى الحدث نفسه. */
+function altered(
+  type: keyof typeof documented,
+  object: Record<string, unknown>,
+  root: Record<string, unknown> = {},
+) {
+  const event = structuredClone(documented[type]) as { object: Record<string, unknown> };
+  return creemProvider.parseEvent(
+    JSON.stringify({ ...event, ...root, object: { ...event.object, ...object } }),
+  );
+}
+
 beforeEach(() => {
   process.env["CREEM_API_KEY"] = "creem_test_key";
   process.env["CREEM_WEBHOOK_SECRET"] = SECRET;
@@ -139,7 +151,8 @@ describe("parseEvent", () => {
       ["subscription.paused", "subscription.paused", "paused"],
       ["subscription.scheduled_cancel", "subscription.ending", "scheduled_cancel"],
       ["subscription.canceled", "subscription.cancelled", "canceled"],
-      ["subscription.expired", "subscription.cancelled", "expired"],
+      // خبرٌ يوميّ أن المدّة انتهت بلا دفع والمحاولات باقية: لا يُنهي كفالة.
+      ["subscription.expired", "unknown", "expired"],
     ] as const) {
       const event = parsed(type);
       expect(event, type).toMatchObject({
@@ -156,6 +169,166 @@ describe("parseEvent", () => {
     }
     expect(parsed("subscription.scheduled_cancel").effectiveAt).toBe("2024-11-12T11:58:38.000Z");
     expect(parsed("subscription.past_due").effectiveAt).toBeNull();
+  });
+
+  it("«انتهت المدّة» لا يُنهي الاشتراك ما لم تقل حاله «أُلغي»", () => {
+    const expired = (status: string) => altered("subscription.expired", { status }).kind;
+    for (const status of ["active", "past_due", "unpaid", "expired", "paused"]) {
+      expect(expired(status), status).toBe("unknown");
+    }
+    expect(expired("canceled")).toBe("subscription.cancelled");
+  });
+
+  // إعادة الإرسال بيد المزوّد حدثٌ جديد بوقتٍ جديد، وحمولتُه من يومها.
+  it("خبرُ حالٍ تناقضه حمولته لا يُطبَّق، ووقتُه وقتُ التغيير لا وقتُ الإرسال", () => {
+    for (const [type, status] of [
+      ["subscription.scheduled_cancel", "active"],
+      ["subscription.scheduled_cancel", "canceled"],
+      ["subscription.paused", "active"],
+      ["subscription.active", "scheduled_cancel"],
+      ["subscription.active", "past_due"],
+    ] as const) {
+      expect(altered(type, { status }).kind, `${type} ${status}`).toBe("unknown");
+    }
+    expect(altered("subscription.active", { status: "trialing" }).kind).toBe(
+      "subscription.resumed",
+    );
+    const object = {
+      current_period_start_date: "2026-12-05T10:00:00.000Z",
+      current_period_end_date: "2027-01-05T10:00:00.000Z",
+    };
+    const resent = { created_at: Date.parse("2026-12-20T09:00:00Z") };
+    expect(
+      altered(
+        "subscription.scheduled_cancel",
+        { ...object, updated_at: "2026-12-10T12:00:00.000Z" },
+        resent,
+      ).occurredAt,
+    ).toBe("2026-12-10T12:00:00.000Z");
+    // وقتٌ خارج المدّة، أو بعد الإرسال، أو غائب: وقت الإرسال.
+    for (const updated_at of ["2025-12-10T12:00:00.000Z", "2026-12-21T00:00:00.000Z", null]) {
+      expect(
+        altered("subscription.scheduled_cancel", { ...object, updated_at }, resent).occurredAt,
+        String(updated_at),
+      ).toBe("2026-12-20T09:00:00.000Z");
+    }
+    // «جارٍ» بمدّةٍ انتهت قبل إرساله ولا يقول متى تغيّر: لقطةٌ قديمة.
+    const over = { created_at: Date.parse("2027-01-06T09:00:00Z") };
+    expect(altered("subscription.active", { ...object, updated_at: null }, over).kind).toBe(
+      "unknown",
+    );
+    expect(
+      altered("subscription.active", { ...object, updated_at: "2027-01-06T08:59:00.000Z" }, over),
+    ).toMatchObject({ kind: "subscription.resumed", occurredAt: "2027-01-06T08:59:00.000Z" });
+  });
+
+  it("كلّ خصمٍ وفشلٍ وردٍّ يقول المدّة التي هو لها", () => {
+    // التجديد: مدّة المعاملة، وإلا مدّة الاشتراك. ولا يهمّ متى وصل.
+    expect(parsed("subscription.paid").periodStart).toBe("2024-10-12T11:58:38.000Z");
+    const late = { created_at: Date.parse("2024-12-03T09:00:00Z") };
+    const paid = documented["subscription.paid"].object;
+    expect(
+      altered(
+        "subscription.paid",
+        {
+          last_transaction: {
+            ...paid.last_transaction,
+            period_start: Date.parse("2024-11-28T10:00:00Z"),
+          },
+        },
+        late,
+      ).periodStart,
+    ).toBe("2024-11-28T10:00:00.000Z");
+    expect(parsed("checkout.completed").periodStart).toMatch(/^2024-10-12T/);
+    // التعثّر: يُبقي المزوّد المدّة السابقة فآخرُها أوّلُ المستحقّة، أو يدخل المستحقّة.
+    const failed = (start: string, end: string, at: string) =>
+      altered(
+        "subscription.past_due",
+        { current_period_start_date: start, current_period_end_date: end, updated_at: at },
+        { created_at: Date.parse(at) + 1000 },
+      ).periodStart;
+    const [oct, nov, dec] = ["2026-10-05", "2026-11-05", "2026-12-05"].map(
+      (d) => `${d}T10:00:00.000Z`,
+    ) as [string, string, string];
+    expect(failed(oct, nov, "2026-11-05T10:01:00.000Z")).toBe(nov);
+    expect(failed(nov, dec, "2026-11-05T10:01:00.000Z")).toBe(nov);
+    expect(parsed("refund.created").periodStart).toMatch(/^2024-10-12T/);
+    expect(parsed("subscription.paused").periodStart).toBeNull();
+  });
+
+  it("الردّ والمنازعة يحملان معرّفهما: به لا بمعرّف الحدث يُعرف المكرّر", () => {
+    expect(parsed("refund.created").providerRefundId).toBe(documented["refund.created"].object.id);
+    expect(parsed("dispute.created").providerRefundId).toBe(
+      documented["dispute.created"].object.id,
+    );
+    expect(parsed("subscription.paid").providerRefundId).toBeNull();
+  });
+
+  it("ردٌّ بعملة الدافع يُقاس بحصّته من المدفوع ويُكتب بعملة الدفعة", () => {
+    const refund = (cents: number, currency: string, paid: object, order: object = {}) => {
+      const o = documented["refund.created"].object;
+      return altered("refund.created", {
+        refund_amount: cents,
+        refund_currency: currency,
+        transaction: { ...o.transaction, refunded_amount: null, ...paid },
+        order: { ...o.order, amount: 5000, currency: "USD", ...order },
+      });
+    };
+    const pln = { amount: 18985, amount_paid: 18985, currency: "PLN" };
+    expect(refund(6000, "PLN", pln)).toMatchObject({
+      refundedAmount: 15.8,
+      refundedCurrency: "USD",
+    });
+    // كامل: لا يُعدّ جزئيّاً لأن الرقم أصغر، ولا يضيع فرق التقريب في آخر الردود.
+    const gbp = { amount: 3950, amount_paid: 3950, currency: "GBP" };
+    expect(refund(3950, "GBP", gbp)).toMatchObject({ refundedAmount: 50, refundedCurrency: "USD" });
+    expect(refund(1000, "GBP", { ...gbp, refunded_amount: 3950 }).refundedAmount).toBe(50);
+    // المدفوع بعملته على الطلب حين تأتي المعاملة بعملة المنتج.
+    expect(
+      refund(
+        6000,
+        "PLN",
+        { amount: 5000, amount_paid: 5000, currency: "USD" },
+        { fx_currency: "PLN", fx_amount_paid: 18985 },
+      ),
+    ).toMatchObject({ refundedAmount: 15.8, refundedCurrency: "USD" });
+    // لا يُحسب: يبقى بعملته لتراجعه الإدارة، ولا يُكتب بعملةٍ ليست له.
+    for (const paid of [
+      { ...pln, amount_paid: null },
+      { ...pln, currency: "EUR" },
+    ]) {
+      expect(refund(6000, "PLN", paid)).toMatchObject({
+        refundedAmount: 60,
+        refundedCurrency: "PLN",
+      });
+    }
+    expect(refund(6000, "USD", { amount: 5000, amount_paid: 6050, currency: "USD" })).toMatchObject(
+      { refundedAmount: 60, refundedCurrency: "USD" },
+    );
+  });
+
+  it("تجديدٌ خُصم بعملة الدافع يُقيَّد بسعر المنتج، ويُذكر ما خُصم", () => {
+    const paid = documented["subscription.paid"].object;
+    const last_transaction = {
+      ...paid.last_transaction,
+      amount: 18985,
+      amount_paid: 18985,
+      currency: "PLN",
+    };
+    const product = { ...paid.product, price: 100, currency: "USD" };
+    const items = [{ ...paid.items[0], units: 50 }];
+    expect(altered("subscription.paid", { last_transaction, product, items })).toMatchObject({
+      amount: 50,
+      currency: "USD",
+      payerAmount: 189.85,
+      payerCurrency: "PLN",
+    });
+    // بلا سعرٍ أو وحدات لا تخمين: الرقم كما وصل، والقاعدة ترفعه.
+    expect(altered("subscription.paid", { last_transaction, product, items: [] })).toMatchObject({
+      amount: 189.85,
+      currency: "PLN",
+    });
+    expect(parsed("subscription.paid").payerCurrency ?? null).toBeNull();
   });
 
   it("إلغاء Creem من صفحته يصل بلا مرجع كفالة: الحدث يُقرأ والاشتراك يبقى مرجعه", () => {
@@ -294,6 +467,15 @@ describe("createCheckout", () => {
     expect(calls[0]!.body["units"]).toBe(80);
     expect(calls[0]!.body).not.toHaveProperty("custom_price");
     expect(calls[0]!.body["metadata"]).toEqual({ sponsorship_id: "sp-1" });
+  });
+
+  it("بريد الحساب المؤكَّد يملأ نموذج المزوّد، وبلا بريدٍ لا يُرسل حقله", async () => {
+    const calls = stubFetch();
+    const req = { ...base, amount: 50, recurring: true };
+    await creemProvider.createCheckout({ ...req, customerEmail: "a@example.test" });
+    await creemProvider.createCheckout(req);
+    expect(calls[0]!.body["customer"]).toEqual({ email: "a@example.test" });
+    expect(calls[1]!.body).not.toHaveProperty("customer");
   });
 
   it("دعم الضيف يحمل مرجعه ونوعه في metadata لا كفالة", async () => {
@@ -490,6 +672,7 @@ describe("صفحة البطاقة والإيقاف", () => {
     await expect(creemProvider.subscriptionSnapshot!("sub_1")).resolves.toEqual({
       status: "active",
       customerId: "cust_1OcIK1GEuVvXZwD19tjq2z",
+      customerEmail: documented["subscription.paid"].object.customer.email.toLowerCase(),
       nextChargeAt: "2024-11-12T11:58:38.000Z",
     });
     expect(calls[0]).toMatchObject({

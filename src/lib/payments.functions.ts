@@ -323,6 +323,9 @@ export const startCheckout = createServerFn({ method: "POST" })
     const orphanName =
       (sponsorship.orphans as { display_name?: string } | null)?.display_name ?? "يتيم";
 
+    const { confirmedEmailOf } = await import("@/lib/confirmed-email.server");
+    const customerEmail =
+      provider.id === "manual" ? undefined : await confirmedEmailOf(supabaseAdmin, userId);
     let session;
     try {
       session = await provider.createCheckout({
@@ -331,6 +334,7 @@ export const startCheckout = createServerFn({ method: "POST" })
         currency: charge.currency,
         recurring: sponsorship.type === "monthly" && provider.supportsRecurring(),
         idempotencyKey,
+        ...(customerEmail ? { customerEmail } : {}),
         description: `كفالة ${orphanName} — ${charge.currency} ${charge.amount}`,
         returnUrl: `${origin}/payment/return?s=${sponsorship.id}`,
         cancelUrl: `${origin}/dashboard?payment=cancelled`,

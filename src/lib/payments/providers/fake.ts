@@ -40,6 +40,12 @@ const KINDS: readonly PaymentEventKind[] = [
 export type FakeAction = "portal" | "pause" | "resume" | "cancel";
 export const fakeCalls: { action: FakeAction; subscriptionId: string }[] = [];
 const failures = new Map<FakeAction, number>();
+const customerEmails = new Map<string, string>();
+
+/** البريد الذي كتبه الدافع في صفحة المزوّد التجريبي لهذا الاشتراك. */
+export function setFakeCustomerEmail(subscriptionId: string, email: string): void {
+  customerEmails.set(subscriptionId, email);
+}
 
 /** يُفشل الطلبات التالية من هذا النوع بعددها، ليُختبر مسار إعادة المحاولة. */
 export function failNext(action: FakeAction, times = 1): void {
@@ -50,6 +56,7 @@ export function failNext(action: FakeAction, times = 1): void {
 export function resetFake(): void {
   fakeCalls.length = 0;
   failures.clear();
+  customerEmails.clear();
 }
 
 function act(action: FakeAction, subscriptionId: string): void {
@@ -147,7 +154,12 @@ export const fakeProvider: PaymentProvider = {
       providerSubscriptionId: str(e["subscription_id"]),
       amount: num(e["amount"]),
       currency: str(e["currency"]),
+      payerAmount: num(e["payer_amount"]),
+      payerCurrency: str(e["payer_currency"]),
+      periodStart: str(e["period_start"]),
       refundedAmount: num(e["refunded_amount"]),
+      refundedCurrency: str(e["refunded_currency"]),
+      providerRefundId: str(e["refund_id"]),
       failureReason: str(e["failure_reason"]),
       occurredAt: str(e["occurred_at"]),
       providerSubscriptionStatus: str(e["subscription_status"]),
@@ -169,6 +181,7 @@ export const fakeProvider: PaymentProvider = {
     return {
       status: "active",
       customerId: `fake_cus_${providerSubscriptionId}`,
+      customerEmail: customerEmails.get(providerSubscriptionId) ?? null,
       nextChargeAt: null,
     };
   },

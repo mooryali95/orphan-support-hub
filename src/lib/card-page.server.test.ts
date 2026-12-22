@@ -11,11 +11,16 @@ import type { PaymentProvider } from "./payments/types";
 
 const WHO = { userId: "u1", sponsorshipId: "11111111-0000-4000-8000-000000000001" };
 const LINK = "https://creem.io/my-orders/login/s3cret";
-const REF = { provider: "creem", customer_id: "cust_1", subscription_id: "sub_1" };
+const REF = { provider: "creem", payer: "self", customer_id: "cust_1", subscription_id: "sub_1" };
+const UNKNOWN = { ...REF, payer: "unknown", customer_id: null };
+const OTHER = { ...REF, payer: "other", customer_id: null };
 
 type Over = {
   allowed?: boolean;
   ref?: unknown;
+  /** ما تجيبه القاعدة بعد أن يُسأل المزوّد عن العميل */
+  refAfter?: unknown;
+  saveError?: string;
   refError?: string;
   hold?: unknown;
   holdError?: string;
@@ -35,7 +40,12 @@ function provider(over: Partial<PaymentProvider> = {}): PaymentProvider {
     billingPortalLink: async () => (calls.push("link"), { url: LINK }),
     subscriptionSnapshot: async () => (
       calls.push("snapshot"),
-      { status: "active", customerId: "cust_2", nextChargeAt: "2027-01-10T00:00:00Z" }
+      {
+        status: "active",
+        customerId: "cust_2",
+        customerEmail: "payer@example.test",
+        nextChargeAt: "2027-01-10T00:00:00Z",
+      }
     ),
     ...over,
   } as PaymentProvider;
@@ -48,10 +58,14 @@ function deps(over: Over = {}): CardPageDeps {
     provider: async () => (over.provider === undefined ? provider() : over.provider),
     onError: (step) => errors.push(step),
     rpc: async (fn, a) => {
+      const asked = calls.includes(fn);
       calls.push(fn);
       args[fn] = a;
-      if (fn === "billing_portal_ref")
-        return { data: over.ref === undefined ? REF : over.ref, error: err(over.refError) };
+      if (fn === "billing_portal_ref") {
+        const ref = asked && over.refAfter !== undefined ? over.refAfter : over.ref;
+        return { data: ref === undefined ? REF : ref, error: err(over.refError) };
+      }
+      if (fn === "billing_state_apply") return { data: null, error: err(over.saveError) };
       if (fn === "payment_hold_state")
         return {
           data: over.hold === undefined ? { payments_on_hold: false } : over.hold,
@@ -108,23 +122,62 @@ describe("openCardPage — refusals, in the order they are asked", () => {
     });
   });
 
+  // صفحة المزوّد تعرض مشتريات بريد العميل كلّها: من دفع ببريد غيره لا يدخلها.
+  it("a payer who is not the account gets no link, and the provider is asked for nothing", async () => {
+    expect(await openCardPage(deps({ ref: OTHER }), WHO)).toEqual({
+      ok: false,
+      reason: "other_email",
+    });
+    expect(calls).toEqual(["billing_portal_ref"]);
+    calls = [];
+    expect(await openCardPage(deps({ ref: UNKNOWN, refAfter: OTHER }), WHO)).toEqual({
+      ok: false,
+      reason: "other_email",
+    });
+    expect(calls).not.toContain("link");
+  });
+
+  it("a payer still unknown after asking has no page, whatever customer the provider named", async () => {
+    expect(await openCardPage(deps({ ref: UNKNOWN }), WHO)).toEqual({
+      ok: false,
+      reason: "no_card_page",
+    });
+    calls = [];
+    expect(await openCardPage(deps({ ref: UNKNOWN, refAfter: REF, saveError: "x" }), WHO)).toEqual({
+      ok: false,
+      reason: "try_later",
+    });
+    expect(calls).not.toContain("link");
+  });
+
   it("an unknown customer is asked for once, saved, and used; none at all has no page", async () => {
-    const ref = { ...REF, customer_id: null };
+    const ref = UNKNOWN;
+    const refAfter = { ...REF, customer_id: "cust_2" };
     let used = "";
     const asks = provider({
       billingPortalLink: async (a) => ((used = a.customerId), { url: LINK }),
     });
-    expect(await openCardPage(deps({ ref, provider: asks }), WHO)).toEqual({ ok: true, url: LINK });
+    expect(await openCardPage(deps({ ref, refAfter, provider: asks }), WHO)).toEqual({
+      ok: true,
+      url: LINK,
+    });
     expect(used).toBe("cust_2");
+    expect(calls.filter((c) => c === "snapshot")).toHaveLength(1);
     expect(args["billing_state_apply"]).toMatchObject({
       _sponsorship: WHO.sponsorshipId,
       _customer: "cust_2",
+      _customer_email: "payer@example.test",
       _status: "active",
       _next_charge: "2027-01-10T00:00:00Z",
       _subscription_id: "sub_1",
     });
     const none = provider({
-      subscriptionSnapshot: async () => ({ status: "x", customerId: null, nextChargeAt: null }),
+      subscriptionSnapshot: async () => ({
+        status: "x",
+        customerId: null,
+        customerEmail: null,
+        nextChargeAt: null,
+      }),
     });
     expect(await openCardPage(deps({ ref, provider: none }), WHO)).toEqual({
       ok: false,
