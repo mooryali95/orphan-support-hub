@@ -62,7 +62,7 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     },
     cancel: {
       title: "إنهاء الكفالة",
-      what: "لا تنتهي فوراً: تبقى جاريةً حتى آخر شهرٍ دفعته فيصل الطفلَ كاملاً، ثم تنتهي بلا أيّ تحصيلٍ بعدها.",
+      what: "لا تنتهي فوراً: تبقى جاريةً حتى آخر شهرٍ دفعته، ثم تنتهي بلا أيّ تحصيلٍ بعدها.",
       whatPending: "لم يُدفع شيءٌ بعد، فيُلغى الطلب فوراً ولا يُطلب منك تحويل.",
       action: "أنهِ الكفالة",
       actionPending: "ألغِ الطلب",
@@ -120,7 +120,7 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     },
     cancel: {
       title: "End sponsorship",
-      what: "It doesn't end at once: it stays ongoing until the last month you paid, so the child receives it in full, then ends with nothing collected after.",
+      what: "It doesn't end at once: it stays ongoing until the last month you paid, then ends with nothing collected after.",
       whatPending:
         "Nothing has been paid yet, so the request is cancelled now and no transfer is asked of you.",
       action: "End sponsorship",

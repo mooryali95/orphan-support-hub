@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useState } from "react";
-import { Award, FileText, Gauge, Mail, Package, PackageCheck, Sparkles } from "lucide-react";
+import { Award, FileText, Gauge, Package, PackageCheck, Sparkles } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { toast } from "sonner";
 
 import { EmptyState } from "@/components/kit/EmptyState";
 import { PageSection } from "@/components/kit/PageSection";
@@ -18,8 +19,9 @@ const COPY = defineCopy("components/support/MyJourney", {
   ar: {
     title: "رحلتي",
     description: "كل ما صنعه دعمك: تقارير، ووصول، وجلسات، وقياسات، الأحدث أولاً.",
-    preview: "معاينة رسالة الشهر",
-    previewHint: "شكل رسالة الشهر",
+    preview: "ملخّص آخر ثلاثين يوماً",
+    previewHint: "ما سُجِّل في آخر ثلاثين يوماً",
+    previewFailed: "تعذّر تحميل الملخّص. حاول بعد قليل.",
     close: "إغلاق",
     emptyTitle: "رحلتك تبدأ مع أول دعم",
     emptyText: "حين يُنشر تقرير أو تصل كفالة أو يجتاز من تدعمه جلسة، يظهر هنا.",
@@ -30,8 +32,9 @@ const COPY = defineCopy("components/support/MyJourney", {
     title: "My journey",
     description:
       "Everything your support has made happen: reports, deliveries, sessions and measurements; newest first.",
-    preview: "Preview the monthly letter",
-    previewHint: "What a monthly letter looks like",
+    preview: "Your last thirty days",
+    previewHint: "What was recorded in the last thirty days",
+    previewFailed: "The summary could not load. Try again shortly.",
     close: "Close",
     emptyTitle: "Your journey begins with your first support",
     emptyText:
@@ -52,7 +55,7 @@ const ICONS: Record<string, { icon: LucideIcon; tone: TimelineItem["tone"] }> = 
 
 /**
  * «رحلتي» — كل ما صنعه دعمك في خطٍّ واحد، الأحدث أولاً.
- * ومعاينة «رسالة الشهر» كما ستصل حين يُفتح البريد.
+ * وملخّص آخر ثلاثين يوماً حين يطلبه: يُعرض هنا ولا يُرسل.
  */
 export function MyJourney({ limit = 5, className = "" }: { limit?: number; className?: string }) {
   const fetchFeed = useDataFn("sponsor.journeyFeed", getMyJourneyFeed);
@@ -88,11 +91,12 @@ export function MyJourney({ limit = 5, className = "" }: { limit?: number; class
           size="sm"
           variant="outline"
           onClick={async () => {
-            const res = await fetchPreview();
-            setPreview(res.ok ? res.html : null);
+            const res = await fetchPreview({ data: { locale } }).catch(() => null);
+            setPreview(res?.ok ? res.html : null);
+            if (!res?.ok) toast.error(c.previewFailed);
           }}
         >
-          <Mail className="size-4" /> {c.preview}
+          <FileText className="size-4" aria-hidden="true" /> {c.preview}
         </Button>
       }
       className={className}

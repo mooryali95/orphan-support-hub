@@ -43,7 +43,7 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
       },
       sponsorship_started: {
         title: "Your sponsorship has started",
-        body: "Thank you. Open the platform to follow what reaches the child.",
+        body: "Thank you. Each payment is recorded in My impact, and its transfer and delivery show there once recorded.",
       },
       "sponsorship_started:sponsorship": {
         title: "Your sponsorship has started",
@@ -95,7 +95,7 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
       },
       pledge_delivered: {
         title: "Your support was delivered",
-        body: "The office delivered your support with a verified document. Open it on the platform.",
+        body: "The office delivered your support and recorded a document for it. Open it on the platform.",
       },
     } as Record<string, Text>,
     other: { title: "New notice", body: "Open the platform to read the details." },

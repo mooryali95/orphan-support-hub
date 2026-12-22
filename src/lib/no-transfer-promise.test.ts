@@ -46,6 +46,20 @@ const AR = [
   /دورية|دوريا(?!ل)/,
   /تقرير(ا)? دوري|التقرير الدوري/,
   /عادة بعد/,
+  // متى حُوِّل ومتى وصل: لا شهر موعودٌ بتحويلٍ ولا تسليم، بل بما يُقيَّد حين يُقيَّد
+  /متى (دفع|حول|سلم|وصل)/,
+  /ترى كل شهر|كل شهر ترى/,
+  /([^ا-ي]|^)[وف]?[يت](صل|سلم)(ه|ها|هم)? [^.؟!]*(كل شهر|شهريا)/,
+  /([^ا-ي]|^)[يت](صل|سلم)(ه|ها|هم)? شهريا/,
+  /كل شهر[^.؟!:]* [يت](صل|سلم)(ه|ها|هم)? /,
+  /تسليم شهري/,
+  /فيصل الطفل كاملا/,
+  /يعود إليك (تقرير|تسليم)/,
+  /بين يديك كل شهر/,
+  /(يتأكد|يحدث هذا عادة) خلال دقائق/,
+  // ولا فتحُ تحصيلٍ ولا تواصلٌ لا يقوم به شيء
+  /حين يفتح التحصيل، و|سيفتح قريبا/,
+  /سنتواصل معك/,
 ];
 const EN = [
   /\bscheduled\b/i,
@@ -59,6 +73,17 @@ const EN = [
   /\busually (?:arrives?|comes?)\b/i,
   /\b(?:reaches|will reach) you\b/i,
   /\bkeep you (?:informed|posted)\b/i,
+  /\b(?:each|every) month,? you\b|\bwith you (?:each|every) month\b/i,
+  /\bwhen (?:it|(?:your|the) \w+) (?:was|were) (?:sent|paid|transferred|delivered)\b/i,
+  /\bwhen it reached\b/i,
+  /\b(?:each|every) month (?:reach|deliver)/i,
+  /\b(?:reach\w*|deliver\w*|receives?)\b[^.]* (?:each|every) month\b|^receives each month$/i,
+  /\bmonthly (?:delivery|proof of delivery)\b/i,
+  /\bso the child receives it\b/i,
+  /\bsends? you an?\b|\byou get back\b/i,
+  /\bconfirmed within minutes\b|\busually takes a few minutes\b/i,
+  /\bwill open soon\b/i,
+  /\bwe(?:'ll| will) contact you\b/i,
 ];
 /** «جُدول» بحركتها فعلٌ، وبلا حركةٍ اسمُ الجدول؛ فتُفحص قبل نزع الحركات. */
 const RAW = [/جُدول/];
@@ -70,7 +95,6 @@ const RAW = [/جُدول/];
 const CODE = "رمز الدخول يُرسل لحظة الطلب";
 const RECEIPT = "إيصال الدفع يُرسل مع كلّ دفعة";
 const NEGATED = "ينفي الوصول ولا يعد به";
-const OPENING = "لا يُعرض إلا حين لا طريقة دفعٍ منشورة (`routesStateOf`)";
 const PREFS = "عنوان تفضيلات الإشعارات";
 const ALLOWED: readonly (readonly [file: string, part: string, why: string])[] = [
   ["src/components/account/AccountBoard.tsx", "ما يصلك، ومتى", PREFS],
@@ -88,10 +112,6 @@ const ALLOWED: readonly (readonly [file: string, part: string, why: string])[] =
   ],
   ["src/components/support/SupportSheet.tsx", "ستصلك رسالة إيصال", RECEIPT],
   ["src/components/support/SupportSheet.tsx", "You'll get a receipt by email", RECEIPT],
-  ["src/components/support/SupportSheet.tsx", "سنُعلمك حين يُفتح التحصيل", OPENING],
-  ["src/components/support/SupportSheet.tsx", "We'll let you know when collection opens", OPENING],
-  ["src/routes/support.tsx", "سنُعلمك حين يُفتح التحصيل", OPENING],
-  ["src/routes/support.tsx", "We'll let you know when payment collection opens", OPENING],
   ["src/routes/support_.thanks.tsx", "فلن يصلك رابط", NEGATED],
   ["src/routes/support_.thanks.tsx", "لم يصلك البريد؟", NEGATED],
   ["src/routes/unsubscribe.tsx", "لن تصلك رسائل بريدية", NEGATED],

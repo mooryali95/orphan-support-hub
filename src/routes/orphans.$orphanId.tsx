@@ -153,12 +153,12 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     moreOptions: "خيارات أخرى",
     impactFull: (name: string) => `يُكمل حاجة ${name} الشهرية كاملةً`,
     impactPart: (pct: number, name: string) => `يغطّي ${pct}% من حاجة ${name} الشهرية`,
-    impactOnce: (name: string) => `عطاءٌ لمرّة واحدة يصل ${name} بمستندٍ يثبت تسليمه`,
+    impactOnce: (name: string) => `عطاءٌ لمرّة واحدة لـ${name}، ويظهر تسليمه في «أثري» حين يُسجَّل`,
     restored: "استعدنا ما اخترته قبل الدخول: المبلغ ورسالتك.",
     activates:
       "الكفالة تبدأ بعد تأكيد الدفع، ويمكنك إنهاؤها متى شئت من لوحتك فتنتهي بعد آخر شهرٍ مدفوع.",
     continueTo: (k: string, n: string) => `تابع: ${k} لـ${n}`,
-    follow: "تتابعه من «بواباتي» بتقارير المكتب وصوره.",
+    follow: "تتابعه من «أثري»: ما يُسجَّل من تجهيزه وتسليمه يظهر هناك.",
     remainingMonthly: "المتبقّي شهرياً",
     support: (n: string) => `ادعم ${n}`,
     barVerifying: "قيد التحقق: لا يقبل كفالةً جديدة الآن",
@@ -245,12 +245,14 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     moreOptions: "Other options",
     impactFull: (name: string) => `Covers ${name}'s full monthly need`,
     impactPart: (pct: number, name: string) => `Covers ${pct}% of ${name}'s monthly need`,
-    impactOnce: (name: string) => `A one-time gift that reaches ${name} with a delivery receipt`,
+    impactOnce: (name: string) =>
+      `A one-time gift for ${name}. Its delivery shows in “My impact” once recorded`,
     restored: "We kept what you chose before signing in: the amount and your message.",
     activates:
       "The sponsorship starts once payment is confirmed, and you can end it from your dashboard at any time; it stops after the last paid month.",
     continueTo: (k: string, n: string) => `Continue: ${k} for ${n}`,
-    follow: "You follow it from “My portals” through the office's reports and photos.",
+    follow:
+      "Follow it in “My impact”: what is recorded of its preparation and delivery shows there.",
     remainingMonthly: "Still needed monthly",
     support: (n: string) => `Support ${n}`,
     barVerifying: "Under verification: not taking new sponsorships yet",

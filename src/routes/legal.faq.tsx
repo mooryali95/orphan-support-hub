@@ -110,9 +110,9 @@ function FaqAr() {
       <Section title="هل أستطيع الإلغاء؟">
         <p>
           نعم، في أي وقت من لوحتك، بلا رسوم ولا مساءلة، والكفالة الشهرية بلا حساب تُلغى من رابط
-          إيصالها. ولا تنتهي فوراً: تبقى جاريةً حتى آخر الشهر الذي دفعته فيصل الطفلَ كاملاً، ثم
-          تنتهي ولا يُحصَّل منك شيءٌ بعدها. وإن كان الظرف مؤقّتاً فكفالة التحويل البنكي تُوقَف شهراً
-          إلى ثلاثة، أو يُخفَّض مبلغها.
+          إيصالها. ولا تنتهي فوراً: تبقى جاريةً حتى آخر الشهر الذي دفعته، ثم تنتهي ولا يُحصَّل منك
+          شيءٌ بعدها. وإن كان الظرف مؤقّتاً فكفالة التحويل البنكي تُوقَف شهراً إلى ثلاثة، أو يُخفَّض
+          مبلغها.
         </p>
       </Section>
 
@@ -250,9 +250,9 @@ function FaqEn() {
         <p>
           Yes, at any time from your dashboard, with no fees and no questions; a monthly sponsorship
           paid without an account is cancelled from its receipt link. It does not stop instantly: it
-          runs to the end of the month you already paid, so the child receives it in full, and
-          nothing is charged after that. If the pause is temporary, a bank-transfer sponsorship can
-          be paused for one to three months or have its amount lowered.
+          runs to the end of the month you already paid, and nothing is charged after that. If the
+          pause is temporary, a bank-transfer sponsorship can be paused for one to three months or
+          have its amount lowered.
         </p>
       </Section>
 

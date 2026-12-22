@@ -113,7 +113,7 @@ const COPY = defineCopy("routes/try.impact", {
   ar: {
     ...COPY_HEAD.ar,
     celebrateTitle: (name: string) => `من اليوم، انتهى انتظار ${name}`,
-    celebrateText: "بدأ عطاؤك. كل شهرٍ ترى متى حُوِّل ومتى وصل بمستند، وهذه صورة أثرك الآن.",
+    celebrateText: "بدأ عطاؤك. حين يُقيَّد تحويل دفعتك أو تسليمها يظهر هنا، وهذه صورة أثرك الآن.",
     see: "شاهد أثرك",
     toBoard: "عد إلى لوحة الانتظار",
     title: "أثري",
@@ -133,7 +133,7 @@ const COPY = defineCopy("routes/try.impact", {
     ...COPY_HEAD.en,
     celebrateTitle: (name: string) => `From today, ${name} no longer waits alone`,
     celebrateText:
-      "Your giving has begun. Each month you will see when it was transferred and when it was delivered, with a receipt. This is your impact today.",
+      "Your giving has begun. When the transfer or delivery of your payment is recorded, it shows here. This is your impact today.",
     see: "See your impact",
     toBoard: "Back to the waiting board",
     title: "My impact",

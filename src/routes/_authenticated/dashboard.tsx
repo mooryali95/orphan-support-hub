@@ -52,9 +52,9 @@ const COPY = defineCopy("routes/_authenticated/dashboard", {
     title: "أثري",
     payFailed: "تعذّر بدء الدفع",
     unexpected: "حدث خطأ غير متوقع",
-    celebrateTitle: "بدأت كفالتك",
+    celebrateTitle: "شكراً لك",
     celebrateText:
-      "وصل دفعك، ويتأكّد خلال دقائق. ثم ترى كل شهرٍ في «كفالاتي»: متى حُوِّل المبلغ للجهة، ومتى وصل الطفلَ بمستند، وما تغيّر في رحلته.",
+      "حين تتأكّد دفعتك تُسجَّل في كفالتك ومعها إيصالها. وحين يُقيَّد تحويلها أو تسليمها يظهر هنا.",
     celebrateAction: "إلى كفالاتي",
     cancelledLead: "لم يكتمل الدفع، ولم يُخصم شيء.",
     cancelledText: "كفالتك محفوظة تنتظر الدفع في «يحتاج إجراءك» أدناه، وتكملها متى شئت.",
@@ -83,9 +83,9 @@ const COPY = defineCopy("routes/_authenticated/dashboard", {
     title: "My impact",
     payFailed: "Couldn't start the payment",
     unexpected: "Something went wrong",
-    celebrateTitle: "Your sponsorship has begun",
+    celebrateTitle: "Thank you",
     celebrateText:
-      'Your payment arrived and will be confirmed within minutes. Then each month you\'ll see in "My sponsorships" when the amount was sent to the field organization, when it reached the child with a document, and what changed in their journey.',
+      "Once your payment is confirmed, it is recorded in your sponsorship with its receipt. When its transfer or delivery is recorded, it shows here.",
     celebrateAction: "Go to my sponsorships",
     cancelledLead: "The payment wasn't completed, and nothing was charged.",
     cancelledText:

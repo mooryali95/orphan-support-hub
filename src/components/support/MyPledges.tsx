@@ -18,7 +18,7 @@ const COPY = defineCopy("components/support/MyPledges", {
     emptyTitle: "لم تسجّل دعماً بعد",
     emptyText: "اختر يتيمًا أو مجموعة أو منطقة أو دولة أو مؤسسة، تأهيلاً أو عيناً.",
     status: {
-      pending: "بانتظار فتح التحصيل",
+      pending: "تعهّدٌ لم يُدفع",
       active: "نشط",
       fulfilled: "اكتمل",
       cancelled: "أُلغي",
@@ -44,7 +44,7 @@ const COPY = defineCopy("components/support/MyPledges", {
     emptyText:
       "Choose a child, a group, a region, a country or an organization, for capability building or in kind.",
     status: {
-      pending: "Waiting for payments to open",
+      pending: "Pledge, not paid",
       active: "Active",
       fulfilled: "Fulfilled",
       cancelled: "Cancelled",
