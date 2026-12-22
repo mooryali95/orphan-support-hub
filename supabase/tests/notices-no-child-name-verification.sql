@@ -191,13 +191,27 @@ CREATE FUNCTION pg_temp.naming_notifiers() RETURNS SETOF TEXT LANGUAGE sql AS $$
 $$;
 DO $$
 DECLARE _bad TEXT;
-  -- دوالّ يملكها مساران آخران ويُنظّفانها في هجرتيهما: الدفع (20261230100000) والتحويل (20261230200000).
-  -- يُحذف هذا الاستثناء بعد دمجهما، ويبقى الفحص على الجميع.
-  _others CONSTANT TEXT[] := ARRAY['announce_payment', 'record_provider_failure', 'mark_provider_payment',
-    'claim_guest_support', 'claim_guest_support_cross', 'confirm_disbursement_delivery', 'delivery_overdue_alerts_tick'];
+  -- `announce_payment` وحدها ما زالت تحمل الاسم و«ستصلك تقارير الأثر دورياً»، ويملكها مسار الدفع
+  -- (20261230100000). يُحذف هذا الاستثناء بعد دمجه. وبقيّة دوالّ الدفع والتحويل لا تقرأ اسماً اليوم،
+  -- فلا تُستثنى: إن قرأته نسخةٌ جديدة منها كُشفت.
+  _others CONSTANT TEXT[] := ARRAY['announce_payment'];
 BEGIN
   SELECT string_agg(f, ', ') INTO _bad FROM pg_temp.naming_notifiers() f WHERE f <> ALL (_others);
   IF _bad IS NOT NULL THEN RAISE EXCEPTION 'FAIL — دالّةٌ تُشعر وتقرأ اسم طفل: %', _bad; END IF;
+  -- ولا تأخذه من دالّةٍ أخرى. المستثنى: حارسٌ يعيد نعم أو لا، واقتراحٌ يؤخذ منه المعرّف والمبلغ (أُثبت أعلاه).
+  SELECT string_agg(n.proname || ' من ' || h.proname, ', ') INTO _bad
+    FROM pg_proc n JOIN pg_proc h ON h.pronamespace = n.pronamespace AND h.proname <> n.proname
+   WHERE n.pronamespace = 'public'::regnamespace AND n.proname <> ALL (_others)
+     AND n.prosrc ~* '\m(notify|cc_enqueue|notify_sponsorship_watchers)\s*\(|insert\s+into\s+public\.notifications'
+     AND h.prosrc ~* 'display_name|full_name' AND n.prosrc ~ ('\m' || h.proname || '\s*\(')
+     AND h.proname NOT IN ('text_names_child', 'suggest_orphans_for_amount');
+  IF _bad IS NOT NULL THEN RAISE EXCEPTION 'FAIL — دالّةٌ تُشعر وتأخذ اسم طفل: %', _bad; END IF;
+  -- ولا إشعار يعد بتحويلٍ ولا تقريرٍ ولا رسالةٍ لا يرسلها شيء (وقرينه في الواجهة no-transfer-promise.test.ts)
+  SELECT string_agg(p.proname, ', ') INTO _bad FROM pg_proc p
+   WHERE p.pronamespace = 'public'::regnamespace AND p.prokind = 'f' AND p.proname <> ALL (_others)
+     AND p.prosrc ~* '\m(notify|cc_enqueue|notify_sponsorship_watchers)\s*\(|insert\s+into\s+public\.notifications'
+     AND translate(p.prosrc, 'ًٌٍَُِّْ', '') ~ '[يت]صلك|دورية|دوريا|سنعلمك|سنكتب|نكتب لك|نخبرك|مجدول|خلال أيام';
+  IF _bad IS NOT NULL THEN RAISE EXCEPTION 'FAIL — إشعارٌ يعد بما لا يحدث: %', _bad; END IF;
   -- والمسح يرى: دالّةٌ تفعلها تُكشف
   EXECUTE $f$CREATE FUNCTION public.nn_probe(_o uuid) RETURNS uuid LANGUAGE sql AS
     'SELECT public.notify(NULL, ''other'', ''خبر عن '' || display_name) FROM public.orphans WHERE id = _o'$f$;
