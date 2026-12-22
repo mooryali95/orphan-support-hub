@@ -314,6 +314,8 @@ BEGIN
     PERFORM pg_temp.is('عاد خمسةٌ من مئة', (_j->>'ok') || '/' || (_j->>'closed'), 'true/false');
   END LOOP;
   PERFORM pg_temp.is('ولا يُرسل أيٌّ منهما ثانيةً', COALESCE(pg_temp.verdict(_p), pg_temp.verdict(_p2)), NULL);
+  -- ولا نقصَ يُقبل من نصيب طفلٍ: الناقص لم يصل الجهة أصلاً، فيُحسم في المبلغ الواصل.
+  PERFORM pg_temp.want('نقصٌ ليس في حسابها', 'approver', format('transfer_shortfall_propose(%L, %L)', pg_temp.row_for(_b, 1), 'ضاع في الطريق'), 'nothing_left');
   _acc := format('transfer_received_accept(%L, %L)', _b, 'البنك المراسل أخذ الباقي، وإشعاره عندي');
   PERFORM pg_temp.is('ويظهر لمن يحسمه', pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'batch'->>'received_state', 'short');
   PERFORM pg_temp.want('من اعتمده', 'approver', _acc, 'same_person');
@@ -371,6 +373,14 @@ BEGIN
   PERFORM pg_temp.want('سُلّم', 'owner', pg_temp.hand(_d, 27500, pg_temp.upload(_d), 'LKR'), 'ok');
   _j := pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _d));
   PERFORM pg_temp.is('ويُغلق', (_j->>'ok') || '/' || (_j->>'closed'), 'true/true');
+  -- ولا يُغلق على مبلغٍ لم يُصدَّق ولو كان كلّ من فيه ينتظر أسرته.
+  PERFORM pg_temp.pay(2, 100); _b := pg_temp.send('REF-TR4C'); _d := pg_temp.row_for(_b, 2);
+  PERFORM pg_temp.want('وصل قليل', 'owner', format('org_batch_received(%L, %L, 900, %L)', _b, _t, 'LKR'), 'ok');
+  PERFORM pg_temp.want('لم تُوجد الأسرة', 'owner', format('org_mark_handover(%L, NULL, NULL, NULL, NULL, %L)', _d, 'family_unreachable'), 'ok');
+  _j := pg_temp.as_user('confirmer', format('transfer_family_wait(%L, %L)', _d, 'سافرت الأسرة'));
+  PERFORM pg_temp.is('ينتظر ولا يُغلق', (_j->>'status') || '/' || (_j->>'closed'), 'waiting_family/false');
+  _j := pg_temp.as_user('plain', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك'));
+  PERFORM pg_temp.is('ثم يُغلق بقبوله', _j->>'closed', 'true');
   RAISE NOTICE 'PASS — TR-04ب: ما وافق السعر يمضي وحده، والقبول لمبلغٍ بعينه';
 END $$;
 ROLLBACK TO tr;
@@ -502,6 +512,8 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE = 'TR007';
   EXCEPTION WHEN SQLSTATE 'TR007' THEN NULL; END;
   PERFORM pg_temp.want('والثاني يسجّل بيومه الأوّل', 'approver2', format('transfer_batch_record(%L, %L, 100, %L)', _b, 'WIRE-A', _t - 2), 'ok');
+  PERFORM pg_temp.want('وصل ناقصاً', 'owner', format('org_batch_received(%L, %L, 90, %L)', _b, _t, 'USD'), 'ok');
+  PERFORM pg_temp.want('ومن اعتمد أوّلاً ليس محايداً', 'approver', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك'), 'same_person');
   RAISE NOTICE 'PASS — TR-07ب: اعتمادٌ ثانٍ لا يغيّر يوم خروج المال';
 END $$;
 ROLLBACK TO tr;
@@ -519,10 +531,16 @@ BEGIN
   PERFORM pg_temp.is('يُعرض للمعتمِد الآخر مع حقل السبب', concat_ws('/', _j->>'record', _j->>'record_reason'), 'true/true');
   PERFORM pg_temp.want('ولا مديرٌ غير مسمّى', 'plain', format(_rec, _b, 'WIRE-1', _t - 2, 'المعتمِد غادر'), 'not_named');
   PERFORM pg_temp.want('ولا بلا سبب', 'approver2', format('transfer_batch_record(%L, %L, 100, %L)', _b, 'WIRE-1', _t - 2), 'reason_required');
+  -- ومن جهّزه لا يسجّله، ولو سُمّي معتمِداً بعده.
+  PERFORM pg_temp.raw(format('UPDATE public.transfer_batches SET editors = editors || %L::uuid WHERE id = %L', pg_temp.who('approver2'), _b));
+  PERFORM pg_temp.want('من جهّزه', 'approver2', format(_rec, _b, 'WIRE-1', _t - 2, 'المعتمِد غادر'), 'same_person');
+  PERFORM pg_temp.raw(format('UPDATE public.transfer_batches SET editors = array_remove(editors, %L::uuid) WHERE id = %L', pg_temp.who('approver2'), _b));
   PERFORM pg_temp.want('معتمِدٌ مسمّى آخر بسبب', 'approver2', format(_rec, _b, 'WIRE-1', _t - 2, 'المعتمِد غادر والتحويل في الكشف'), 'ok');
   PERFORM pg_temp.is('عن غيره في السجلّ', (SELECT (detail->>'for' = pg_temp.who('approver')::text)::text || '/' || reason FROM public.transfer_audit WHERE action = 'record' AND entity_id = _b), 'true/المعتمِد غادر والتحويل في الكشف');
   -- ومن سجّل ليس ثالثاً: لا يؤكّد ولا يقبل المبلغ الواصل.
   PERFORM pg_temp.is('ولا يؤكّد', pg_temp.as_user('approver2', format('transfer_batch_get(%L)', _b))->'can'->>'confirm', 'false');
+  PERFORM pg_temp.want('وصل ناقصاً', 'owner', format('org_batch_received(%L, %L, 90, %L)', _b, _t, 'USD'), 'ok');
+  PERFORM pg_temp.want('ولا يقبله', 'approver2', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك'), 'same_person');
   RAISE NOTICE 'PASS — TR-07ج: تحويلٌ غاب من اعتمده يُسجَّل بسببٍ باسم غيره';
 END $$;
 ROLLBACK TO tr;
