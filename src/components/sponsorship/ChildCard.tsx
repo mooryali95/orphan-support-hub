@@ -28,6 +28,7 @@ import {
   filterOf,
   isFirstMonth,
   newestFirst,
+  pausedOpenly,
   type ChildFilter,
 } from "@/lib/sponsor-center";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
@@ -39,6 +40,10 @@ const SimilarReadyChildren = lazy(() =>
   import("@/components/orphans/SimilarReadyChildren").then((m) => ({
     default: m.SimilarReadyChildren,
   })),
+);
+/** لكفالةٍ موقوفة بلا موعد وحدها: أوقفنا خصمها نحن، أو أُوقفت عند مزوّد الدفع */
+const ChargeStopLine = lazy(() =>
+  import("@/components/sponsorship/ChargeStop").then((m) => ({ default: m.ChargeStopLine })),
 );
 const COPY = defineCopy("components/sponsorship/ChildCard", {
   ar: {
@@ -52,7 +57,6 @@ const COPY = defineCopy("components/sponsorship/ChildCard", {
     noReport: "لم يُعتمد تقريرٌ بعد.",
     endsOn: (date: string) => `تنتهي في ${date} بعد آخر شهرٍ مدفوع.`,
     pausedUntil: (date: string) => `موقوفة بطلبك، وتُستأنف في ${date}.`,
-    providerPaused: "أوقف مزوّد الدفع التحصيل مؤقّتاً.",
     childExit: (date: string) => `انتهت في ${date}. التفاصيل في صفحة الكفالة.`,
     ended: (date: string) =>
       `انتهت في ${date}. جزاك الله خيراً على ما قدّمت؛ سجلّها وإيصالاتها باقيةٌ هنا.`,
@@ -84,7 +88,6 @@ const COPY = defineCopy("components/sponsorship/ChildCard", {
     noReport: "No report approved yet.",
     endsOn: (date: string) => `Ends on ${date} after the last paid month.`,
     pausedUntil: (date: string) => `Paused at your request; resumes on ${date}.`,
-    providerPaused: "The payment provider has paused collection for now.",
     childExit: (date: string) => `Ended on ${date}. The details are on the sponsorship page.`,
     ended: (date: string) =>
       `Ended on ${date}. Thank you for what you gave; its history and receipts stay here.`,
@@ -142,8 +145,7 @@ function lifecycle(s: MySponsorship, c: (typeof COPY)["ar"], locale: string): st
   const d = (v: string | null | undefined) => formatDate(v, locale);
   if (s.cancel_effective_at && (s.status === "active" || s.status === "paused"))
     return c.endsOn(d(s.cancel_effective_at));
-  if (s.status === "paused")
-    return s.paused_until ? c.pausedUntil(d(s.paused_until)) : c.providerPaused;
+  if (s.status === "paused") return s.paused_until ? c.pausedUntil(d(s.paused_until)) : null;
   if (s.status === "completed" && s.end_reason === "child_exit") return c.childExit(d(s.ended_at));
   if (s.status === "cancelled" || s.status === "completed")
     return c.ended(d(s.ended_at ?? s.cancel_effective_at));
@@ -259,6 +261,11 @@ export function ChildCard({
         {packageBlock && <div className="mt-4">{packageBlock}</div>}
 
         {note && <p className="mt-3 text-small leading-7 text-bridge-ink">{note}</p>}
+        {pausedOpenly(s) && (
+          <Suspense fallback={null}>
+            <ChargeStopLine sponsorshipId={s.id} />
+          </Suspense>
+        )}
 
         {started && orphan && reports.isSuccess && (
           <p className="mt-3 flex items-start gap-1.5 text-small leading-6 text-muted-foreground">

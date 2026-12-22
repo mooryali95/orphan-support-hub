@@ -40,7 +40,7 @@ import {
   learnedByMonth,
   type SponsorQualification,
 } from "@/lib/scopes.functions";
-import { deliveredShare } from "@/lib/sponsor-center";
+import { deliveredShare, pausedOpenly } from "@/lib/sponsor-center";
 import { sponsorFileLead } from "@/lib/sponsor-file";
 import { listMySponsorships, type MySponsorship } from "@/lib/sponsorships.functions";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";
@@ -49,6 +49,11 @@ import { cn } from "@/lib/utils";
 /** طرق دولة الكافل: تُحمَّل حين تنتظر الكفالة دفعاً وحده. */
 const LazyPayRoutePanel = lazy(() =>
   import("@/components/payments/PayRoutePanel").then((m) => ({ default: m.PayRoutePanel })),
+);
+
+/** لكفالةٍ موقوفة بلا موعد وحدها */
+const ChargeStopNotice = lazy(() =>
+  import("@/components/sponsorship/ChargeStop").then((m) => ({ default: m.ChargeStopNotice })),
 );
 
 const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
@@ -259,6 +264,16 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
           name={l.orphan.display_name}
           month={pastDueMonth}
         />
+      )}
+
+      {s && pausedOpenly(s) && (
+        <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
+          <ChargeStopNotice
+            sponsorshipId={sponsorshipId}
+            name={l.orphan.display_name}
+            amount={money}
+          />
+        </Suspense>
       )}
 
       {/* 1. الرأس */}

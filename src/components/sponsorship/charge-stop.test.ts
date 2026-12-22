@@ -1,0 +1,186 @@
+/**
+ * خصمٌ أوقفته المنصّة، على شاشات صاحبه: يُقال كما هو بلا سبب، والزرّ حين تصير المتابعة بيده وحده،
+ * ولا يُنسب إلى مزوّد الدفع ما فعلناه نحن.
+ */
+import { createElement, type ReactNode } from "react";
+import { prerender } from "react-dom/static";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { describe, expect, it, vi } from "vitest";
+
+import type { ChargeState } from "@/lib/billing.functions";
+import type { MySponsorship } from "@/lib/sponsorships.functions";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children: ReactNode }) => createElement("a", null, children),
+}));
+vi.mock("@tanstack/react-start", () => ({
+  useServerFn: (fn: unknown) => fn,
+  createServerFn: () => {
+    const chain: Record<string, unknown> = {};
+    chain["middleware"] = () => chain;
+    chain["validator"] = () => chain;
+    chain["handler"] = () => async () => null;
+    return chain;
+  },
+  createIsomorphicFn: () => ({
+    client: () => ({ server: () => () => "ar" }),
+    server: () => ({ client: () => () => "ar" }),
+  }),
+}));
+vi.mock("@/components/profile/OrphanProfilePanel", () => ({ OrphanProfilePanel: () => null }));
+vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
+
+const { SponsorshipChildPage } = await import("./SponsorshipChildPage");
+const { ActionStrip } = await import("./ActionStrip");
+const { ChildCard } = await import("./ChildCard");
+const { ManageSponsorship } = await import("./ManageSponsorship");
+
+const ID = "11111111-1111-4111-8111-111111111111";
+const ORPHAN = "22222222-2222-4222-8222-222222222222";
+
+const sponsorship = (over: Partial<MySponsorship> = {}) =>
+  ({
+    id: ID,
+    amount: 50,
+    currency: "USD",
+    type: "monthly",
+    status: "paused",
+    created_at: "2026-09-01T00:00:00Z",
+    started_at: "2026-09-02T00:00:00Z",
+    paused_until: null,
+    cancel_effective_at: null,
+    provider_subscription_id: "sub_1",
+    orphan: { id: ORPHAN, display_name: "سلمى", code: "C-7", monthly_need: 50, funded_monthly: 50 },
+    ...over,
+  }) as MySponsorship;
+
+type Case = { charge?: ChargeState; known?: boolean; s?: MySponsorship };
+
+async function html(node: ReactNode, { charge = "on", known = true, s = sponsorship() }: Case) {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  qc.setQueryData(["ledger", ID], {
+    ok: true,
+    ledger: {
+      sponsorship: {
+        id: ID,
+        amount: 50,
+        currency: "USD",
+        status: s.status,
+        type: "monthly",
+        started_at: s.started_at,
+        next_charge_at: null,
+        is_anonymous: false,
+        message: null,
+        message_status: "none",
+        created_at: s.created_at,
+      },
+      orphan: { id: ORPHAN, code: "C-7", display_name: "سلمى", country: "SN", age_band: "6-9" },
+      months: [],
+      totals: { paid: 0, months_paid: 0, months_delivered: 0 },
+    },
+  });
+  if (known)
+    qc.setQueryData(["giving-state"], {
+      ok: true,
+      sponsorships: [{ id: ID, past_due_month: null, charge }],
+    });
+  qc.setQueryData(["reports", ORPHAN], { ok: true, reports: [] });
+  qc.setQueryData(
+    ["sponsor-qualification", ORPHAN],
+    JSON.stringify({ allowed: true, programs: [], growth: [] }),
+  );
+  qc.setQueryData(["my-sponsorships"], { sponsorships: [s], error: null });
+  const { prelude } = await prerender(createElement(QueryClientProvider, { client: qc }, node));
+  return (await new Response(prelude).text())
+    .replace(/<script[\s\S]*?<\/script>|<[^>]+>/g, " ")
+    .replace(/[⁦-⁩]/g, "")
+    .replace(/\s+/g, " ");
+}
+const strip = (c: Case) =>
+  html(
+    createElement(ActionStrip, { list: [c.s ?? sponsorship()], onPay: () => {}, paying: null }),
+    c,
+  );
+const SCREENS: Record<string, (c: Case) => Promise<string>> = {
+  card: (c) => html(createElement(ChildCard, { s: c.s ?? sponsorship() }), c),
+  page: (c) => html(createElement(SponsorshipChildPage, { sponsorshipId: ID }), c),
+  manage: (c) => html(createElement(ManageSponsorship, { sponsorshipId: ID }), c),
+};
+
+const STOPPED = "أوقفنا الخصم الشهري لهذه الكفالة";
+const RELEASED = "يمكنك الآن متابعة هذه الكفالة";
+const NEUTRAL = "هذه الكفالة موقوفة الآن";
+const PRESS = "تابع الكفالة";
+/** الجملة نفسها تذكر الزرّ باسمه بين قوسين: تُعدّ الأزرار بعدها */
+const buttons = (text: string) => text.replaceAll(`«${PRESS}»`, "").split(PRESS).length - 1;
+
+describe("خصمٌ أوقفناه نحن", () => {
+  for (const [name, screen] of Object.entries(SCREENS))
+    it(`${name}: يقول إننا أوقفناه، بلا زرٍّ ولا سبب ولا ذكرٍ للمزوّد`, async () => {
+      const text = await screen({ charge: "stopped" });
+      expect(text).toContain(STOPPED);
+      expect(text).toContain("لا شيء مطلوب منك الآن");
+      expect(buttons(text)).toBe(0);
+      expect(text).not.toMatch(
+        /أوقف مزوّد الدفع|الإيقاف من مزوّد|يُرفع الإيقاف|تجميد|مراجعة أمنية/,
+      );
+    });
+
+  it("«يحتاج إجراءك» لا يطلب منه شيئاً", async () => {
+    expect((await strip({ charge: "stopped" })).trim()).toBe("");
+  });
+
+  it("إنهاؤها لا يعده بشهرٍ يصل الطفل", async () => {
+    const text = await SCREENS["manage"]!({ charge: "stopped" });
+    expect(text).toContain("لن يُخصم منك شيء بعدها");
+    expect(text).not.toContain("فيصل الطفلَ كاملاً");
+    expect(text).not.toContain("استأنف");
+  });
+});
+
+describe("صارت المتابعة بيده", () => {
+  it("«أثري» يعرض زرّاً واحداً، والبطاقة تقولها بلا زرّ", async () => {
+    const text = await strip({ charge: "released" });
+    expect(text).toContain("سلمى");
+    expect(text).toContain(RELEASED);
+    expect(buttons(text)).toBe(1);
+    const card = await SCREENS["card"]!({ charge: "released" });
+    expect(card).toContain(RELEASED);
+    expect(buttons(card)).toBe(0);
+  });
+  it("وصفحتا الكفالة وإدارتها زرّاً واحداً في كلٍّ منهما", async () => {
+    for (const k of ["page", "manage"])
+      expect(buttons(await SCREENS[k]!({ charge: "released" }))).toBe(1);
+  });
+});
+
+describe("ما لم نوقفه نحن", () => {
+  it("موقوفةٌ عند المزوّد: لا يُنسب إلينا ولا يُعرض زرّ، وقبل أن تُعرف حالها لا يُقال شيء", async () => {
+    for (const [name, screen] of Object.entries(SCREENS)) {
+      const text = await screen({ charge: "on" });
+      expect(text, name).toContain(NEUTRAL);
+      expect(text, name).not.toContain(STOPPED);
+      expect(buttons(text), name).toBe(0);
+      expect(await screen({ known: false }), name).not.toMatch(
+        new RegExp(`${NEUTRAL}|${STOPPED}|${RELEASED}`),
+      );
+    }
+  });
+  it("إيقافٌ بطلبه، أو كفالةٌ جارية أو في طريقها إلى النهاية: كما كانت", async () => {
+    const until = "2027-06-01T00:00:00Z";
+    for (const over of [
+      { status: "active" as const },
+      { paused_until: until },
+      { cancel_effective_at: until },
+    ])
+      for (const [name, screen] of Object.entries(SCREENS))
+        expect(await screen({ charge: "on", s: sponsorship(over) }), name).not.toMatch(
+          new RegExp(`${NEUTRAL}|${STOPPED}|${RELEASED}`),
+        );
+    expect(await SCREENS["manage"]!({ s: sponsorship({ paused_until: until }) })).toContain(
+      "استأنف",
+    );
+  });
+});

@@ -3,7 +3,7 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { CalendarClock, CreditCard, Loader2, TriangleAlert } from "lucide-react";
 
 import { Name } from "@/components/kit/Name";
-import { usePastDue, usePastDueText } from "@/components/sponsorship/giving-state";
+import { useChargeStates, usePastDue, usePastDueText } from "@/components/sponsorship/giving-state";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorship";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
@@ -21,6 +21,11 @@ const UpdateCardButton = lazy(() =>
   import("@/components/sponsorship/UpdateCardButton").then((m) => ({
     default: m.UpdateCardButton,
   })),
+);
+
+/** لمن أوقفنا خصمه ثم زال ما أوقفه */
+const ContinueItem = lazy(() =>
+  import("@/components/sponsorship/ChargeStop").then((m) => ({ default: m.ContinueItem })),
 );
 
 const COPY = defineCopy("components/sponsorship/ActionStrip", {
@@ -82,9 +87,11 @@ export function ActionStrip({
     const d = results[i]?.data;
     if (d?.ok && d.ledger) ledgers[id] = d.ledger;
   });
-  const pastDue = usePastDue(list.some((s) => s.status === "active" || s.status === "paused"));
+  const running = list.some((s) => s.status === "active" || s.status === "paused");
+  const pastDue = usePastDue(running);
+  const charge = useChargeStates(running) ?? {};
   const pastDueText = usePastDueText();
-  const items = actionItems(list, ledgers, pastDue);
+  const items = actionItems(list, ledgers, pastDue, new Date(), charge);
   if (items.length === 0) return null;
   const byId = new Map(list.map((s) => [s.id, s]));
   const page = (id: string) =>
@@ -96,7 +103,7 @@ export function ActionStrip({
       ? { to: trialRoute(`/try/sponsorships/${encodeURIComponent(id)}/manage`) }
       : { to: "/sponsorships/$sponsorshipId/manage" as const, params: { sponsorshipId: id } };
 
-  const line = (it: ActionItem, s: MySponsorship) => {
+  const line = (it: Exclude<ActionItem, { kind: "released" }>, s: MySponsorship) => {
     if (it.kind === "pending") return c.pending(formatMoney(s.amount, s.currency, locale));
     if (it.kind === "resumes") return c.resumes(formatDate(it.on, locale));
     if (it.kind === "failed") return pastDueText("", it.month).text;
@@ -118,7 +125,7 @@ export function ActionStrip({
         {items.map((it) => {
           const s = byId.get(it.sponsorshipId)!;
           const Icon =
-            it.kind === "resumes"
+            it.kind === "resumes" || it.kind === "released"
               ? CalendarClock
               : it.kind === "pending"
                 ? CreditCard
@@ -133,12 +140,22 @@ export function ActionStrip({
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              <p className="min-w-0 flex-1 basis-48 text-small">
-                <Name className="font-bold">
-                  {heading(it, s.orphan?.display_name ?? c.deletedFile)}
-                </Name>
-                <span className="block text-muted-foreground">{line(it, s)}</span>
-              </p>
+              {it.kind === "released" ? (
+                <Suspense fallback={<span className="h-11" />}>
+                  <ContinueItem
+                    sponsorshipId={s.id}
+                    name={s.orphan?.display_name ?? c.deletedFile}
+                    amount={formatMoney(s.amount, s.currency, locale)}
+                  />
+                </Suspense>
+              ) : (
+                <p className="min-w-0 flex-1 basis-48 text-small">
+                  <Name className="font-bold">
+                    {heading(it, s.orphan?.display_name ?? c.deletedFile)}
+                  </Name>
+                  <span className="block text-muted-foreground">{line(it, s)}</span>
+                </p>
+              )}
               {it.kind === "failed" && (
                 <Suspense fallback={<span className="h-11" />}>
                   <UpdateCardButton sponsorshipId={s.id} />
