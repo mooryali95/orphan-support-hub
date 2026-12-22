@@ -62,6 +62,8 @@ export type TicketRow = {
   merged_into: string | null;
   close_reason: string | null;
   breach: Breach;
+  /** طلب صاحب البلاغ محو بياناته، والنصّ باقٍ ينتظر مسؤول الحماية (20261230120000). */
+  erasure_waiting: boolean;
 };
 
 export type TicketMessage = {
@@ -122,6 +124,9 @@ export const TICKET_ERRORS = [
   "bad_template",
   "bad_body",
   "reply_cap",
+  "mfa_required",
+  "no_erasure_request",
+  "close_first",
 ] as const;
 export type TicketError = (typeof TICKET_ERRORS)[number] | "failed";
 

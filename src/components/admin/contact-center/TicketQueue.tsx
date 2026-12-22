@@ -46,6 +46,7 @@ import {
   setSafeguardingOfficer,
   setTicketPriority,
   setTicketStatus,
+  settleErasure,
 } from "@/lib/contact-center/tickets.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 
@@ -123,6 +124,14 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
     flagReason: "السبب (عشرة أحرف على الأقل)",
     flagBtn: "ارفعها إلى الحماية",
     flagged: "رُفعت إلى طابور الحماية، وصارت لضابط الحماية وحده.",
+    erasure: "طلب محو ينتظر قرارك",
+    erasureLead:
+      "طلب صاحب هذا البلاغ محو بياناته، ومُحي ما سواه. نص البلاغ باقٍ حتى تقرر: يبقى ما دام الطفل يحتاج إليه، أو يُمحى نصه وعنوانه بعد إغلاق التذكرة ولا يُستعاد.",
+    erasureReason: "سبب القرار (عشرة أحرف على الأقل)",
+    erasureKeep: "أبقِ البلاغ",
+    erasurePurge: "امحُ نص البلاغ",
+    erasureSure: "أفهم أن محو النص نهائي",
+    erasureCloseFirst: "المحو يُتاح بعد إغلاق التذكرة.",
     officers: "ضباط حماية الطفل",
     officersLead:
       "علامة على حساب مدير، يمنحها مدير آخر بسبب مكتوب، وكل منح وسحب وعرض مدقَّق. فرق الدول لا ترى طابور الحماية أبداً.",
@@ -161,6 +170,9 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
       bad_reason: "اكتب سبباً من عشرة أحرف على الأقل.",
       not_self: "لا تمنح العلامة لنفسك.",
       not_admin: "العلامة لحساب مدير فقط.",
+      mfa_required: "هذا القرار يلزمه الدخول بخطوتين.",
+      no_erasure_request: "حُسم هذا الطلب من قبل.",
+      close_first: "أغلق التذكرة أولاً، ثم امحُ نصها.",
       failed: "تعذّر الطلب.",
     } as Partial<Record<TicketError, string>>,
   },
@@ -237,6 +249,14 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
     flagReason: "Reason (at least ten characters)",
     flagBtn: "Move to safeguarding",
     flagged: "Moved to the safeguarding queue; only safeguarding officers can see it now.",
+    erasure: "An erasure request awaits your decision",
+    erasureLead:
+      "The person who sent this report asked for their data to be erased, and everything else was removed. The report text stays until you decide: keep it while the child still needs it, or remove its text and subject for good once the ticket is closed.",
+    erasureReason: "Reason for the decision (at least ten characters)",
+    erasureKeep: "Keep the report",
+    erasurePurge: "Remove the report text",
+    erasureSure: "I understand removing the text is final",
+    erasureCloseFirst: "Removal is available once the ticket is closed.",
     officers: "Safeguarding officers",
     officersLead:
       "A flag on an admin account, granted by another admin with a written reason; every grant, revoke and view is audited. Country teams never see the safeguarding queue.",
@@ -276,6 +296,9 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
       bad_reason: "Write a reason of at least ten characters.",
       not_self: "You cannot grant the flag to yourself.",
       not_admin: "The flag is for admin accounts only.",
+      mfa_required: "This decision needs two factor sign in.",
+      no_erasure_request: "This request was already settled.",
+      close_first: "Close the ticket first, then remove its text.",
       failed: "The request failed.",
     } as Partial<Record<TicketError, string>>,
   },
@@ -438,6 +461,11 @@ export default function TicketQueue() {
                         ? (t.reasons[r.close_reason ?? ""] ?? r.status)
                         : `${d.kind === "first_response" ? t.firstResponse : t.resolution}: ${fmt(d.at)}`}
                     </span>
+                    {r.erasure_waiting && (
+                      <span className="rounded-full border border-border px-2 py-0.5 text-xs font-bold">
+                        {t.erasure}
+                      </span>
+                    )}
                     {isBreached(r.breach) && (
                       <span className="rounded-full border border-destructive px-2 py-0.5 text-xs text-destructive">
                         {t.breached}
@@ -491,6 +519,7 @@ function TicketView({
     close: useServerFn(closeTicket),
     escalate: useServerFn(escalateSafeguarding),
     flag: useServerFn(flagSafeguarding),
+    erasure: useServerFn(settleErasure),
   };
   const key = ["cc-ticket", id];
   const q = useQuery({ queryKey: key, queryFn: () => get({ data: { id } }) });
@@ -602,6 +631,15 @@ function TicketView({
             ))}
           </ul>
         </div>
+      )}
+
+      {d.erasure_waiting && (
+        <ErasureDecision
+          t={t}
+          busy={busy}
+          closed={d.status === "resolved"}
+          onDecide={(purge, reason) => void act(() => fns.erasure({ data: { id, purge, reason } }))}
+        />
       )}
 
       {canFlagSafeguarding(d) && (
@@ -824,6 +862,66 @@ function TicketView({
         </div>
       )}
     </div>
+  );
+}
+
+/** قرار مسؤول الحماية في طلب محو: يُبقي البلاغ، أو يمحو نصّه بعد إغلاقه. وكلاهما بسبب. */
+function ErasureDecision({
+  t,
+  busy,
+  closed,
+  onDecide,
+}: {
+  t: T;
+  busy: boolean;
+  closed: boolean;
+  onDecide: (purge: boolean, reason: string) => void;
+}) {
+  const [why, setWhy] = useState("");
+  const [sure, setSure] = useState(false);
+  const ready = !busy && flagReasonOk(why);
+  return (
+    <fieldset className="mt-6 space-y-3 rounded-xl border border-border p-4" data-erasure-decision>
+      <legend className="px-1 text-sm font-bold">{t.erasure}</legend>
+      <p className="max-w-prose text-sm leading-6 text-muted-foreground">{t.erasureLead}</p>
+      <label className="block text-sm">
+        {t.erasureReason}
+        <Textarea
+          className="mt-1"
+          value={why}
+          maxLength={FLAG_REASON_MAX}
+          onChange={(e) => setWhy(e.target.value)}
+        />
+      </label>
+      {closed ? (
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />
+          {t.erasureSure}
+        </label>
+      ) : (
+        <p className="text-sm">{t.erasureCloseFirst}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          className="min-h-11"
+          disabled={!ready}
+          onClick={() => onDecide(false, why)}
+        >
+          {t.erasureKeep}
+        </Button>
+        <Button
+          size="sm"
+          variant="destructive"
+          className="min-h-11"
+          disabled={!ready || !closed || !sure}
+          onClick={() => onDecide(true, why)}
+        >
+          {t.erasurePurge}
+        </Button>
+      </div>
+    </fieldset>
   );
 }
 

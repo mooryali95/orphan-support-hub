@@ -20,6 +20,10 @@ export const MAX_ATTEMPTS = 5;
 /** ما مضى على حجزه أكثر منها يُعاد للطابور — إنقاذاً من مُصرِّف مات. */
 export const LEASE_SECONDS = 300;
 
+/**
+ * الأعداد بلا بريد بلاغات الحماية: الخلاصة تُكتب في `dispatch_runs` ويقرؤها كلّ مدير،
+ * وعددٌ زاد ساعةَ بلاغٍ يقول إنّ بلاغاً وصل. ما تعثّر منه يراه مسؤول الحماية في طابور الإشعارات.
+ */
 export type DrainSummary = {
   claimed: number;
   sent: number;
@@ -51,6 +55,9 @@ export type OutboxDeps = {
   onError?: (event: string, error: unknown) => void;
 };
 
+/** يطابق `notification_protected` في القاعدة (20261230120000). */
+const isProtection = (row: ClaimedEmail) => row.entity?.startsWith("safeguarding") === true;
+
 const EMPTY: DrainSummary = { claimed: 0, sent: 0, suppressed: 0, failed: 0, halted: null };
 
 export async function drainOutbox(deps: OutboxDeps, limit = 25): Promise<DrainSummary> {
@@ -71,6 +78,7 @@ export async function drainOutbox(deps: OutboxDeps, limit = 25): Promise<DrainSu
 
   const claimed = (rows ?? []) as ClaimedEmail[];
   const sentIds: string[] = [];
+  let sent = 0;
   let suppressed = 0;
   let failed = 0;
 
@@ -79,6 +87,7 @@ export async function drainOutbox(deps: OutboxDeps, limit = 25): Promise<DrainSu
   for (const claimedRow of claimed) {
     // المحتوى بلغة المستلم كالغلاف: القاعدة تكتبه بالعربية، فيُعرض للإنجليزي نصّ نوعه بلغته.
     const row = localizeNotification(claimedRow, claimedRow.locale ?? "ar");
+    const counts = isProtection(claimedRow) ? 0 : 1;
     try {
       const link = await guestReceiptLink(deps, claimedRow, row.link);
       const guestStop = await guestStopUrl(deps, claimedRow, base);
@@ -106,13 +115,14 @@ export async function drainOutbox(deps: OutboxDeps, limit = 25): Promise<DrainSu
       );
       if (res.sent) {
         sentIds.push(row.id);
+        sent += counts;
       } else {
         // مستلمٌ مرفوض عند المزوّد ليس فشلاً يُعاد: إعادته إهدار.
         await deps.rpc("mark_email_suppressed", { _id: row.id });
-        suppressed += 1;
+        suppressed += counts;
       }
     } catch (err) {
-      failed += 1;
+      failed += counts;
       deps.onError?.("email.send_failed", err);
       await deps.rpc("mark_email_failed", {
         _id: row.id,
@@ -124,7 +134,13 @@ export async function drainOutbox(deps: OutboxDeps, limit = 25): Promise<DrainSu
 
   if (sentIds.length > 0) await deps.rpc("mark_email_sent", { _ids: sentIds });
 
-  return { claimed: claimed.length, sent: sentIds.length, suppressed, failed, halted: null };
+  return {
+    claimed: claimed.filter((r) => !isProtection(r)).length,
+    sent,
+    suppressed,
+    failed,
+    halted: null,
+  };
 }
 
 /**

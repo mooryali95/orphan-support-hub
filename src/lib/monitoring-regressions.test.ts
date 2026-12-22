@@ -79,17 +79,26 @@ function adminContext(admin: boolean) {
 
 describe("Global notification queue monitoring", () => {
   it("counts pending and failed emails across all recipients, not only the admin", async () => {
-    const queue = [
+    const queue: { user: string; state: string; entity?: string }[] = [
       { user: "admin", state: "pending" },
       { user: "sponsor-1", state: "pending" },
       { user: "sponsor-2", state: "failed" },
+      // بريدُ بلاغ حماية: لا يُعدّ، فالعدد وحده يقول إنّ بلاغاً وصل.
+      { user: "officer", state: "pending", entity: "safeguarding_report" },
+      { user: "reporter", state: "failed", entity: "safeguarding_ticket" },
     ];
     mocks.adminFrom.mockReturnValue({
       select: () => ({
-        eq: async (_column: string, state: string) => ({
-          count: queue.filter((row) => row.state === state).length,
-          error: null,
-        }),
+        eq: (_column: string, state: string) => {
+          const rows = queue.filter((row) => row.state === state);
+          return Object.assign(Promise.resolve({ count: rows.length, error: null }), {
+            or: async (filter: string) => {
+              expect(filter).toBe("entity.is.null,entity.not.like.safeguarding%");
+              const kept = rows.filter((row) => !row.entity?.startsWith("safeguarding"));
+              return { count: kept.length, error: null };
+            },
+          });
+        },
       }),
     });
     const result = await invoke(getDispatchHealth, adminContext(true));
@@ -108,7 +117,9 @@ describe("Global notification queue monitoring", () => {
   it("does not report a failed queue count as a healthy zero", async () => {
     mocks.adminFrom.mockReturnValue({
       select: () => ({
-        eq: async () => ({ count: null, error: { message: "database unavailable" } }),
+        eq: () => ({
+          or: async () => ({ count: null, error: { message: "database unavailable" } }),
+        }),
       }),
     });
     await expect(invoke(getDispatchHealth, adminContext(true))).rejects.toThrow();

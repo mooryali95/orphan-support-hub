@@ -33,6 +33,9 @@ export type DispatchHealth = {
   alerts: string[];
 };
 
+/** يطابق `notification_protected` في القاعدة (20261230120000). */
+const NOT_PROTECTION_MAIL = "entity.is.null,entity.not.like.safeguarding%";
+
 export const getDispatchHealth = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -59,14 +62,15 @@ export const getDispatchHealth = createServerFn({ method: "GET" })
     const schema = await checkDispatchSchema(supabaseAdmin);
 
     const notes = withPhase4(supabaseAdmin);
-    const { count: pending, error: pendingError } = await notes
-      .from("notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("email_state", "pending");
-    const { count: failedQueue, error: failedError } = await notes
-      .from("notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("email_state", "failed");
+    // بريد بلاغات الحماية لا يُعدّ هنا: العدد وحده يقول لغير مسؤولها إنّ بلاغاً وصل.
+    const queued = (state: "pending" | "failed") =>
+      notes
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("email_state", state)
+        .or(NOT_PROTECTION_MAIL);
+    const { count: pending, error: pendingError } = await queued("pending");
+    const { count: failedQueue, error: failedError } = await queued("failed");
 
     // لا تُعرض أخطاء العدّ كأصفار توحي بأن الطابور سليم.
     if (pendingError || failedError || pending === null || failedQueue === null) {
