@@ -56,6 +56,8 @@ const AR = [
   // ولا «التالي تحويلها»: لا يُقال لمتبرّعٍ إنّ تحويلاً قادم، ولو بلا موعد
   /التالي:? تحويل/,
   /تكتمل سلسلته/,
+  // والمبلغ الجديد يسري من دفعته القادمة: «التحويل القادم» يُقرأ كأنّ تحويلنا قادم
+  /يسري من التحويل/,
   /فيصل الطفل كاملا/,
   /يعود إليك (تقرير|تسليم)/,
   /بين يديك كل شهر/,
@@ -85,6 +87,7 @@ const EN = [
   /\bso the child receives it\b/i,
   /\bnext[:,] its transfer\b/i,
   /\bchain completes in front of you\b/i,
+  /\bappl(?:y|ies) from the next transfer\b/i,
   /\bsends? you an?\b|\byou get back\b/i,
   /\bconfirmed within minutes\b|\busually takes a few minutes\b/i,
   /\bwill open soon\b/i,
