@@ -3,11 +3,18 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { CardPageResult } from "@/lib/card-page.server";
+import type { ChargeResumeResult } from "@/lib/charge-resume.server";
 import { callRpc } from "@/lib/rpc-call";
+
+/**
+ * الخصم الشهري كما هو عندنا: `stopped` أوقفناه نحن ولن يُخصم شيء، و`released` زال ما أوقفه
+ * وينتظر ضغطة صاحبه، و`on` ما عدا ذلك.
+ */
+export type ChargeState = "on" | "stopped" | "released";
 
 /** حال عطاء صاحب الجلسة (`my_giving_state`): الشهر المتعثّر ما دام المزوّد يقول إنه لم يُدفع. */
 export type GivingState = {
-  sponsorships: { id: string; past_due_month: string | null }[];
+  sponsorships: { id: string; past_due_month: string | null; charge?: ChargeState }[];
 };
 
 export const getMyGivingState = createServerFn({ method: "GET" })
@@ -28,24 +35,25 @@ export const openBillingPortal = createServerFn({ method: "POST" })
   .validator((input: unknown) => z.object({ sponsorshipId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }): Promise<CardPageResult> => {
     const { openCardPage } = await import("@/lib/card-page.server");
-    const { hitRateLimit } = await import("@/lib/rate-limit");
-    const { loadStoppedProviders, providerById } = await import("@/lib/payments");
-    const { isProviderReady, paymentEnv } = await import("@/lib/payments/registry");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { logServerError } = await import("@/lib/server-log");
-    const { untypedRpc } = await import("@/lib/rpc-call");
-    const db = untypedRpc(supabaseAdmin);
-    return openCardPage(
-      {
-        rpc: (fn, args) => db.rpc(fn, args),
-        allowed: async () => (await hitRateLimit("portal", `u:${context.userId}`)).allowed,
-        provider: async (id) =>
-          isProviderReady(id, paymentEnv(), await loadStoppedProviders(db as never))
-            ? providerById(id)
-            : null,
-        onError: (step) =>
-          logServerError("billing.portal_failed", step, { sponsorship: data.sponsorshipId }),
-      },
-      { userId: context.userId, sponsorshipId: data.sponsorshipId },
-    );
+    const { providerDeps } = await import("@/lib/provider-deps.server");
+    return openCardPage(providerDeps(context.userId, "billing.portal_failed", data.sponsorshipId), {
+      userId: context.userId,
+      sponsorshipId: data.sponsorshipId,
+    });
+  });
+
+/**
+ * «تابع الكفالة»: يعيد خصماً أوقفناه، بضغطة صاحبه وحده. قد تُخصم البطاقة الآن، والشاشة تقولها
+ * قبل الضغطة (`ChargeStopNotice`).
+ */
+export const resumeMyCharge = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ sponsorshipId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }): Promise<ChargeResumeResult> => {
+    const { resumeCharge } = await import("@/lib/charge-resume.server");
+    const { providerDeps } = await import("@/lib/provider-deps.server");
+    return resumeCharge(providerDeps(context.userId, "billing.resume_failed", data.sponsorshipId), {
+      userId: context.userId,
+      sponsorshipId: data.sponsorshipId,
+    });
   });

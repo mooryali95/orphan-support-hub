@@ -11,6 +11,8 @@ import type { CancelMode, PaymentProvider } from "./types";
  *     في الآخر، وفشل أيّهما لا يوقف مطابقة المال.
  *   • تأكيد وصولٍ تجاوز `delivery_overdue_days()` (O2): تنبيهٌ للمشرفين مرّة لكل تحويل عبر notify().
  *   • جلسات الدفع الإلكتروني المهجورة تنقضي ويتحرّر مفتاحها (APP-07).
+ *   • كفالةٌ مالها محتجز يُوقف خصمها التالي لدى المزوّد قبل ثلاثة أيام، ولا يعيده إلا صاحبها
+ *     (`transfer_charge_stop_tick` ثم `runChargePauses`)، وفشله لا يوقف مطابقة المال.
  *   • ما ينتظر إلغاءً لدى المزوّد يُلغى، وتُسجَّل نتيجته؛ والفاشل يُعاد في
  *     الدورة التالية، وبعد ثلاث محاولات يصير بنداً في صندوق القرارات.
  *   • حساباتٌ غير مؤكَّدة أنشأها إرسال رمز الدخول لدعم الضيف ولم يُكمل صاحبها
@@ -72,6 +74,45 @@ export async function processProviderCancellations(
       _error: message,
     });
     if (ok) done += 1;
+    else failed += 1;
+  }
+  return { done, failed, skipped };
+}
+
+type DuePause = { stop_id: string; provider: string; provider_subscription_id: string };
+
+/**
+ * ما طُلب إيقاف خصمه يُوقف لدى المزوّد، وتُسجَّل نتيجته. الرفض يُعاد في الدور التالي، والثالث
+ * بندٌ للإدارة؛ ومزوّدٌ لا يوقف بندٌ من أوّل مرّة. لا يُلغى اشتراكٌ هنا أبداً.
+ */
+export async function runChargePauses(db: ReconcileDb, provider: PaymentProvider) {
+  const raw = await call(db, "charge_pauses_due", { _limit: 50 });
+  let done = 0;
+  let failed = 0;
+  let skipped = 0;
+  for (const row of (Array.isArray(raw) ? raw : []) as DuePause[]) {
+    if (row.provider !== provider.id) {
+      skipped += 1;
+      continue;
+    }
+    let result: "ok" | "error" | "unsupported" = "unsupported";
+    let message: string | null = null;
+    if (provider.pauseSubscription) {
+      try {
+        await provider.pauseSubscription(row.provider_subscription_id);
+        result = "ok";
+      } catch (error) {
+        result = "error";
+        message = error instanceof Error ? error.message : String(error);
+      }
+    }
+    await call(db, "mark_charge_pause_result", {
+      _stop: row.stop_id,
+      _action: "pause",
+      _result: result,
+      _error: message,
+    });
+    if (result === "ok") done += 1;
     else failed += 1;
   }
   return { done, failed, skipped };
@@ -177,6 +218,10 @@ export async function runMoneyReconcile(
   };
   const expired = Number(await call(db, "expire_stale_checkouts", { _older_than: "24 hours" }));
   const guestExpired = Number(await call(db, "expire_guest_checkouts", { _older_than: "2 days" }));
+  const chargeStops = await optionalTick(db, "transfer_charge_stop_tick");
+  const chargePauses = await runChargePauses(db, provider).catch((e: unknown) => ({
+    error: e instanceof Error ? e.message : "charge_pauses failed",
+  }));
   const cancellations = await processProviderCancellations(db, provider);
   const guestUsers = options.deleteAuthUser
     ? await cleanupStaleGuestClaimUsers(db, options.deleteAuthUser)
@@ -235,6 +280,8 @@ export async function runMoneyReconcile(
     guestMonthlyReminders,
     guestStops,
     guestResumesReleased,
+    chargeStops,
+    chargePauses,
     cancellations,
     guestUsers,
     campaigns,
