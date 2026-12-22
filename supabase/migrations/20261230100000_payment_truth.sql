@@ -595,6 +595,7 @@ DECLARE
   _month   DATE;
   _owed    DATE;
   _settled BOOLEAN := false;
+  _stop    TEXT;
   _held    BOOLEAN;
 BEGIN
   SELECT * INTO _s FROM public.sponsorships WHERE id = _sponsorship FOR UPDATE;
@@ -768,11 +769,14 @@ BEGIN
           provider_status_at = GREATEST(b.provider_status_at, _at);
   END IF;
 
-  -- خصمٌ أوقفناه ووصل مع ذلك: يُقيَّد وتبقى الكفالة على حالها، ويُردّ ولا يُبشَّر به كشهرٍ عاديّ.
-  _held := public.sponsorship_charge_stopped(_s.id);
-  IF _held THEN PERFORM public.charge_stop_mistake(_s.id, _payment); ELSE PERFORM public.charge_stop_resumed(_s.id); END IF;
+  -- يُحكم بوقت الخصم لا بوقت وصول خبره (20261230300000). ما وقع بعد أن طلبنا الإيقاف يُقيَّد ويُردّ
+  -- ولا يُبشَّر به كشهرٍ عاديّ. وما وقع قبله شهرٌ عاديّ، والإيقاف والكفالة على حالهما.
+  _stop := public.charge_stop_verdict(_s.id, _at);
+  _held := COALESCE(_stop = 'mistake', false);
+  IF _held THEN PERFORM public.charge_stop_mistake(_s.id, _payment);
+  ELSIF _stop = 'consented' THEN PERFORM public.charge_stop_resumed(_s.id); END IF;
   UPDATE public.sponsorships
-     SET status = CASE WHEN _held THEN _s.status ELSE 'active' END,
+     SET status = CASE WHEN _stop IN ('mistake', 'before') THEN _s.status ELSE 'active' END,
          provider = _provider,
          provider_subscription_id = COALESCE(_subscription_id, provider_subscription_id),
          started_at = COALESCE(started_at, _at), paused_until = NULL,

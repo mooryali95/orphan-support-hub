@@ -1,10 +1,12 @@
 import type { CardPageDeps } from "@/lib/card-page.server";
+import { askCharge } from "@/lib/payments/charge-answer";
 
 /**
  * «تابع الكفالة»: صاحب الكفالة وحده يعيد خصماً أوقفناه، بعد أن رُفع ما احتجز ماله.
  *
  * القاعدة تحكم أوّلاً (`charge_resume_begin`: قفل الكفالة، موقوفة، لم يُطلب إنهاؤها، ولا مال
- * محتجز) وتحفظ موافقته قبل طلب المزوّد: خصمٌ يصل بعد ضغطته صحيحٌ ولو ضاع جواب المزوّد.
+ * محتجز) وتحفظ موافقته قبل طلب المزوّد: خصمٌ يصل بعد ضغطته صحيحٌ ولو ضاع جواب المزوّد. وإن ضاع
+ * الجواب سُئل المزوّد عن حال الاشتراك، ثم يعيد الدور السؤال كلّ ساعة حتى يُعرف.
  */
 
 export type ChargeResumeRefusal =
@@ -52,18 +54,8 @@ export async function resumeCharge(
   const provider = await deps.provider(stop.provider ?? "");
   // إيقافٌ طارئ أو سرٌّ ناقص: لا يُطلب شيء، وتبقى الكفالة كما هي حتى يضغط من جديد.
   if (!provider) return no("try_later");
-  let result: "ok" | "error" | "unsupported" = "unsupported";
-  let message: string | null = null;
-  if (provider.resumeSubscription) {
-    try {
-      await provider.resumeSubscription(stop.subscription_id ?? "");
-      result = "ok";
-    } catch (error) {
-      result = "error";
-      message = error instanceof Error ? error.message : String(error);
-      deps.onError("provider");
-    }
-  }
+  const { result, message } = await askCharge(provider, stop.subscription_id ?? "", "resume");
+  if (result === "error") deps.onError("provider");
   const marked = await deps.rpc("mark_charge_pause_result", {
     _stop: stop.stop,
     _action: "resume",

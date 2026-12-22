@@ -1,3 +1,4 @@
+import { askCharge, readCharge, type ChargeAnswer } from "./charge-answer";
 import type { CancelMode, PaymentProvider } from "./types";
 
 /**
@@ -12,7 +13,8 @@ import type { CancelMode, PaymentProvider } from "./types";
  *   • تأكيد وصولٍ تجاوز `delivery_overdue_days()` (O2): تنبيهٌ للمشرفين مرّة لكل تحويل عبر notify().
  *   • جلسات الدفع الإلكتروني المهجورة تنقضي ويتحرّر مفتاحها (APP-07).
  *   • كفالةٌ مالها محتجز يُوقف خصمها التالي لدى المزوّد قبل ثلاثة أيام، ولا يعيده إلا صاحبها
- *     (`transfer_charge_stop_tick` ثم `runChargePauses`)، وفشله لا يوقف مطابقة المال.
+ *     (`transfer_charge_stop_tick` ثم `runChargePauses`)، وفشله لا يوقف مطابقة المال. وما احتُجز
+ *     أكثر من شهر بندٌ لمدير (`charge_held_month_tick`)، في نداءٍ وحده.
  *   • ما ينتظر إلغاءً لدى المزوّد يُلغى، وتُسجَّل نتيجته؛ والفاشل يُعاد في
  *     الدورة التالية، وبعد ثلاث محاولات يصير بنداً في صندوق القرارات.
  *   • حساباتٌ غير مؤكَّدة أنشأها إرسال رمز الدخول لدعم الضيف ولم يُكمل صاحبها
@@ -79,43 +81,65 @@ export async function processProviderCancellations(
   return { done, failed, skipped };
 }
 
-type DuePause = { stop_id: string; provider: string; provider_subscription_id: string };
+type DuePause = {
+  stop_id: string;
+  provider: string;
+  provider_subscription_id: string;
+  /** `pause` يُطلب الإيقاف، و`check_…` يُسأل عن طلبٍ سبق ولم يُعرف جوابه. */
+  action: "pause" | "check_pause" | "check_resume";
+};
+
+/** دفعات الدور الواحد: 200 اشتراك على الأكثر، ولا تبدأ دفعةٌ بعد عشرين ثانية. */
+const PAUSE_BATCH = 50;
+const PAUSE_BATCHES = 4;
+const PAUSE_BUDGET_MS = 20_000;
 
 /**
- * ما طُلب إيقاف خصمه يُوقف لدى المزوّد، وتُسجَّل نتيجته. الرفض يُعاد في الدور التالي، والثالث
- * بندٌ للإدارة؛ ومزوّدٌ لا يوقف بندٌ من أوّل مرّة. لا يُلغى اشتراكٌ هنا أبداً.
+ * ما طُلب إيقاف خصمه يُوقف لدى المزوّد، الأقرب خصماً أوّلاً، وتُسجَّل نتيجته. وطلبٌ ضاع جوابه يُسأل
+ * عنه حتى يُعرف. الرفض يُعاد في الدور التالي، والثالث بندٌ للإدارة؛ ومزوّدٌ لا يوقف، أو غير المضبوط
+ * الآن، بندٌ من أوّل مرّة. لا يُلغى اشتراكٌ هنا أبداً.
  */
 export async function runChargePauses(db: ReconcileDb, provider: PaymentProvider) {
-  const raw = await call(db, "charge_pauses_due", { _limit: 50 });
+  const started = Date.now();
+  const seen: string[] = [];
   let done = 0;
   let failed = 0;
-  let skipped = 0;
-  for (const row of (Array.isArray(raw) ? raw : []) as DuePause[]) {
-    if (row.provider !== provider.id) {
-      skipped += 1;
-      continue;
+  for (let n = 0; n < PAUSE_BATCHES && Date.now() - started < PAUSE_BUDGET_MS; n += 1) {
+    const raw = await call(db, "charge_pauses_due", { _limit: PAUSE_BATCH, _skip: seen });
+    const rows = (Array.isArray(raw) ? raw : []) as DuePause[];
+    for (const row of rows) {
+      seen.push(row.stop_id);
+      const wanted = row.action === "check_resume" ? "resume" : "pause";
+      const answer = await answerOf(provider, row, wanted);
+      await call(db, "mark_charge_pause_result", {
+        _stop: row.stop_id,
+        _action: wanted,
+        _result: answer.result,
+        _error: answer.message,
+      });
+      if (answer.result === "ok" || answer.result === "unchanged") done += 1;
+      else failed += 1;
     }
-    let result: "ok" | "error" | "unsupported" = "unsupported";
-    let message: string | null = null;
-    if (provider.pauseSubscription) {
-      try {
-        await provider.pauseSubscription(row.provider_subscription_id);
-        result = "ok";
-      } catch (error) {
-        result = "error";
-        message = error instanceof Error ? error.message : String(error);
-      }
-    }
-    await call(db, "mark_charge_pause_result", {
-      _stop: row.stop_id,
-      _action: "pause",
-      _result: result,
-      _error: message,
-    });
-    if (result === "ok") done += 1;
-    else failed += 1;
+    if (rows.length < PAUSE_BATCH) break;
   }
-  return { done, failed, skipped };
+  return { done, failed };
+}
+
+async function answerOf(
+  provider: PaymentProvider,
+  row: DuePause,
+  wanted: "pause" | "resume",
+): Promise<ChargeAnswer> {
+  const id = row.provider_subscription_id;
+  // اشتراكٌ لدى مزوّدٍ غير المضبوط الآن لا يُوقف بمفتاحٍ آخر، وبطاقته ما زالت تُخصم: يعرف به مدير.
+  if (row.provider !== provider.id)
+    return {
+      result: row.action === "pause" ? "unsupported" : "error",
+      message: `المزوّد ${row.provider} غير مضبوط الآن`,
+    };
+  return row.action === "pause"
+    ? askCharge(provider, id, wanted)
+    : readCharge(provider, id, wanted);
 }
 
 type DueGuestStop = {
@@ -222,6 +246,7 @@ export async function runMoneyReconcile(
   const chargePauses = await runChargePauses(db, provider).catch((e: unknown) => ({
     error: e instanceof Error ? e.message : "charge_pauses failed",
   }));
+  const heldMonth = await optionalTick(db, "charge_held_month_tick");
   const cancellations = await processProviderCancellations(db, provider);
   const guestUsers = options.deleteAuthUser
     ? await cleanupStaleGuestClaimUsers(db, options.deleteAuthUser)
@@ -282,6 +307,7 @@ export async function runMoneyReconcile(
     guestResumesReleased,
     chargeStops,
     chargePauses,
+    heldMonth,
     cancellations,
     guestUsers,
     campaigns,

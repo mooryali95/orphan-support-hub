@@ -24,6 +24,7 @@ import {
   FAKE_SECRET_ENV,
   fakeCalls,
   fakeProvider,
+  loseNextAnswer,
   resetFake,
   setFakeCustomerEmail,
   signFakePayload,
@@ -620,7 +621,7 @@ function reconcileDb(tx: Tx): ReconcileDb {
       const list = keys.map((k, i) => `${k} => $${i + 1}`).join(", ");
       const [x] = await tx.unsafe(
         `select coalesce(jsonb_agg(d), '[]') as r from public.${fn}(${list}) d`,
-        keys.map((k) => String(args[k])),
+        keys.map((k) => (Array.isArray(args[k]) ? `{${args[k].join(",")}}` : String(args[k]))),
       );
       return { data: x!["r"] as unknown, error: null };
     },
@@ -793,6 +794,46 @@ async function stoppedCharge(tx: Tx) {
   check(
     !/اسمٌ لا يُذكر هنا|سببٌ داخلي/.test(JSON.stringify(told)),
     "ولا اسم طفلٍ ولا سبب في شيءٍ وصله",
+  );
+
+  // جوابٌ يضيع بعد أن نُفّذ الطلب، وخصمٌ سبق الإيقاف ويصل خبره بعده.
+  await tx`update public.sponsorship_billing set next_charge_on = now() + interval '1 day'
+            where sponsorship_id = ${sponsorship}`;
+  await asUser(
+    admin,
+    "aal2",
+    `public.admin_orphan_freeze('${orphan}', 'سببٌ داخلي لا يُذكر', 'documents')`,
+  );
+  loseNextAnswer("pause");
+  await reconcile();
+  check(
+    (await state()) === "paused stopped" && asked("pause") === 3,
+    "نُفّذ الإيقاف وضاع جوابه: تُقرأ حاله من المزوّد، فلا يُنسى اشتراكٌ موقوف",
+  );
+  await send("5", {
+    kind: "subscription.charged",
+    payment_id: "pay_stop_3",
+    subscription_status: "active",
+    occurred_at: day(-0.1),
+  });
+  const [late] = await tx`select count(*)::int as n from public.transfer_exclusions e
+                            join public.sponsorship_payments p on p.id = e.payment_id
+                           where p.sponsorship_id = ${sponsorship}`;
+  const last = await notices();
+  check(
+    (await state()) === "paused stopped" &&
+      late!["n"] === 0 &&
+      last.length === told.length + 1 &&
+      last.every((n) => n["entity"] !== "sponsorship_charge_mistake"),
+    "وخصمٌ سبق الإيقاف شهرٌ عاديّ: لا اعتذار، ولا ردّ، ولا يعود به الخصم",
+    last,
+  );
+  await asUser(admin, "aal2", `public.admin_orphan_unfreeze('${orphan}')`);
+  await reconcile();
+  loseNextAnswer("resume");
+  check(
+    (await press(uid)) === '{"ok":true}' && (await state()) === "active on",
+    "وعاد الخصم وضاع جوابه: يُقال «عادت» لأن المزوّد يقولها",
   );
 }
 

@@ -29,7 +29,7 @@ CREATE FUNCTION pg_temp.stop(_s UUID) RETURNS public.transfer_charge_stops LANGU
 CREATE FUNCTION pg_temp.hour(_answer TEXT DEFAULT NULL, _error TEXT DEFAULT NULL) RETURNS integer LANGUAGE plpgsql AS $$
 DECLARE _r RECORD; _n INTEGER := 0;
 BEGIN
-  PERFORM public.transfer_charge_stop_tick();
+  PERFORM public.transfer_charge_stop_tick(); PERFORM public.charge_held_month_tick();
   IF _answer IS NULL THEN RETURN 0; END IF;
   FOR _r IN SELECT * FROM public.charge_pauses_due() LOOP
     PERFORM public.mark_charge_pause_result(_r.stop_id, 'pause', _answer, _error);
@@ -272,17 +272,44 @@ BEGIN
 END $$;
 ROLLBACK TO t;
 
--- CS-11 رُفع الحجز بعد خروج الطلب وقبل جوابه، فأوقف المزوّد: يعود بضغطته، لا وحده.
+-- CS-11 طلبٌ خرج ورُفع الحجز قبل جوابه: لا يُغلق صفّه حتى يُعرف أتوقّف أم لا، ولا يُطلب إيقافٌ ثانٍ. إن
+-- توقّف عاد بضغطة صاحبه، وإن لم يتوقّف أُغلق، وما لا يُعرف بعد ثلاثٍ يصل الإدارة ويبقى مفتوحاً.
 DO $$
-DECLARE _s UUID := pg_temp.sp(1, interval '29 days'); _id UUID;
+DECLARE _s UUID; _n INTEGER; _d RECORD;
 BEGIN
-  PERFORM pg_temp.freeze(1); PERFORM pg_temp.hour();
-  SELECT stop_id INTO _id FROM public.charge_pauses_due();
-  PERFORM pg_temp.thaw(1); PERFORM pg_temp.hour();
-  PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'ended', 'طلبٌ لم يُجب بقي قائماً بلا حجز');
-  PERFORM public.mark_charge_pause_result(_id, 'pause', 'ok');
-  PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'released' AND pg_temp.charge(_s) = 'released', 'اشتراكٌ أوقفناه لا يعرفه أحد');
-  RAISE NOTICE 'PASS — CS-11: جوابٌ متأخّر لا يترك اشتراكاً موقوفاً بلا باب';
+  FOR _n IN 1..3 LOOP
+    _s := pg_temp.sp(_n, interval '29 days');
+    PERFORM pg_temp.freeze(_n); PERFORM pg_temp.hour();
+    SELECT * INTO _d FROM public.charge_pauses_due();
+    PERFORM pg_temp.must(_d.action = 'pause', 'لم يُطلب إيقافه');
+    PERFORM public.mark_charge_pause_result(_d.stop_id, 'pause', 'error', 'timeout');
+    PERFORM pg_temp.thaw(_n); PERFORM pg_temp.hour(); PERFORM pg_temp.hour();
+    PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'stopping' AND pg_temp.charge(_s) = 'on', 'أُغلق طلبٌ لا نعرف أنُفّذ أم لا');
+    SELECT * INTO _d FROM public.charge_pauses_due();
+    PERFORM pg_temp.must(_d.action = 'check_pause', 'طُلب إيقافٌ والمال غير محتجز، أو لم يُسأل عنه: ' || COALESCE(_d.action, 'لا شيء'));
+    IF _n = 1 THEN
+      PERFORM public.mark_charge_pause_result(_d.stop_id, 'pause', 'ok');
+      PERFORM pg_temp.hour();
+      PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'released' AND pg_temp.charge(_s) = 'released' AND pg_temp.status(_s) = 'paused', 'اشتراكٌ أوقفناه لا يعرفه أحد');
+    ELSIF _n = 2 THEN
+      PERFORM public.mark_charge_pause_result(_d.stop_id, 'pause', 'unchanged');
+      PERFORM pg_temp.hour();
+      PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'ended' AND pg_temp.charge(_s) = 'on' AND pg_temp.status(_s) = 'active', 'بقي مفتوحاً وقد عُرف أنه لم يتوقّف');
+      -- حدثٌ وصل بعد إغلاقه: توقّف فعلاً، فيعود بضغطته.
+      PERFORM public.record_provider_subscription_state(_s, 'paused', 'sub-2', now() + interval '1 minute');
+      PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'released' AND pg_temp.charge(_s) = 'released', 'حدثٌ متأخّر ترك اشتراكاً موقوفاً بلا باب');
+    ELSE
+      PERFORM public.mark_charge_pause_result(_d.stop_id, 'pause', 'error', 'HTTP 503');
+      PERFORM public.mark_charge_pause_result(_d.stop_id, 'pause', 'error', 'HTTP 503');
+      PERFORM pg_temp.hour();
+      PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'stopping' AND pg_temp.issues(_s, 'charge_stop_failed') = 1, 'المجهول أُغلق أو لم يصل الإدارة');
+      -- مزوّدٌ غير مضبوط الآن لا يمحو ما لا نعرفه.
+      PERFORM public.mark_charge_pause_result(_d.stop_id, 'pause', 'unsupported');
+      PERFORM pg_temp.hour();
+      PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'stopping', 'أُغلق المجهول بتبدّل المزوّد');
+    END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS — CS-11: طلبٌ لم يُعرف جوابه لا يُغلق ولا يُنسى';
 END $$;
 ROLLBACK TO t;
 
@@ -444,4 +471,137 @@ BEGIN
     FROM public.transfer_audit WHERE entity = 'charge_stop'), 'السجلّ ناقصٌ أو يقول السبب');
   RAISE NOTICE 'PASS — CS-17: الإيقاف خلف الخادم وحده';
 END $$;
+ROLLBACK TO t;
+
+-- CS-18 خصمٌ وقع قبل أن نطلب الإيقاف ووصل خبره بعده: شهرٌ عاديّ يُقيَّد ويُقال كغيره، ولا يُعاد مالٌ ولا
+-- يُعتذر عن خطأ، ولا يتغيّر حال الإيقاف في أيّ طورٍ كان.
+DO $$
+DECLARE _s UUID; _r JSONB; _n INTEGER; _want TEXT; _st TEXT;
+BEGIN
+  FOR _n IN 1..4 LOOP
+    _s := pg_temp.sp(_n, interval '29 days');
+    PERFORM pg_temp.freeze(_n);
+    PERFORM pg_temp.hour(CASE WHEN _n > 1 THEN 'ok' END);
+    IF _n > 2 THEN PERFORM pg_temp.thaw(_n); PERFORM pg_temp.hour(); END IF;
+    IF _n = 4 THEN PERFORM public.charge_resume_begin(_s, pg_temp.who('sponsor')); END IF;
+    _want := (ARRAY['stopping', 'stopped', 'released', 'released'])[_n]; _st := pg_temp.status(_s);
+    PERFORM pg_temp.must((pg_temp.stop(_s)).state = _want, 'العتاد: ' || (pg_temp.stop(_s)).state);
+    _r := public.record_provider_charge(_s, 'fake', 'ev-old-' || _n, 'pay-old-' || _n, NULL, 'sub-' || _n, 50, 'USD', now() - interval '1 hour');
+    PERFORM pg_temp.must(_r->>'outcome' = 'recorded' AND NOT (_r->>'held')::boolean, 'خصمٌ سبق الإيقاف عُدّ خطأ: ' || _r::text);
+    PERFORM pg_temp.must(pg_temp.issues(_s, 'refund_due') = 0 AND NOT EXISTS (SELECT 1 FROM public.transfer_exclusions WHERE payment_id = (_r->>'payment_id')::uuid),
+      'وُعد بردّ شهرٍ عاديّ');
+    PERFORM pg_temp.must(pg_temp.told(_s) = 'sponsorship', 'قيل له غيرُ ما يُقال لكلّ شهر: ' || pg_temp.told(_s));
+    PERFORM pg_temp.must((pg_temp.stop(_s)).state = _want AND pg_temp.status(_s) = _st, _want || ' صار ' || (pg_temp.stop(_s)).state || ' والكفالة ' || pg_temp.status(_s));
+  END LOOP;
+  RAISE NOTICE 'PASS — CS-18: يُحكم بوقت الخصم لا بوقت خبره';
+END $$;
+ROLLBACK TO t;
+
+-- CS-19 حدث الإيقاف يؤكّد ولو سبق طلبنا. وصفٌّ يقول المزوّد إنّه موقوف يُعرض على صاحبه حين يُرفع الحجز،
+-- لا يبقى يطلب إيقافاً تمّ.
+DO $$
+DECLARE _s UUID := pg_temp.sp(1, interval '29 days'); _r JSONB;
+BEGIN
+  PERFORM pg_temp.freeze(1); PERFORM pg_temp.hour();
+  PERFORM pg_temp.must((pg_temp.stop(_s)).asked_at IS NULL, 'العتاد: طُلب');
+  PERFORM public.record_provider_subscription_state(_s, 'paused', 'sub-1', now());
+  PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'stopped' AND pg_temp.charge(_s) = 'stopped', 'حدث المزوّد ضاع لأننا لم نطلب بعد');
+  -- خُصم بعد الطلب وقبل أن يتوقّف لدى المزوّد، ووصل خبره آخراً: خطأٌ يُردّ، وصفُّه يقول «يُطلب» والمزوّد موقوف.
+  PERFORM public.record_provider_subscription_state(_s, 'paused', 'sub-1', now() + interval '1 minute');
+  _r := public.record_provider_charge(_s, 'fake', 'ev-2', 'pay-2', NULL, 'sub-1', 50, 'USD', now());
+  PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'stopping', 'العتاد: ' || (pg_temp.stop(_s)).state);
+  PERFORM pg_temp.thaw(1); PERFORM pg_temp.hour();
+  PERFORM pg_temp.must((_r->>'held')::boolean AND (pg_temp.stop(_s)).state = 'released' AND pg_temp.charge(_s) = 'released'
+    AND NOT EXISTS (SELECT 1 FROM public.charge_pauses_due()), 'موقوفٌ لدى المزوّد ولا يستطيع صاحبه أن يتابع: ' || (pg_temp.stop(_s)).state);
+  PERFORM pg_temp.must((public.charge_resume_begin(_s, pg_temp.who('sponsor'))->>'ok')::boolean, 'رُفضت ضغطته');
+  RAISE NOTICE 'PASS — CS-19: ما أوقفه المزوّد لا يبقى بلا باب';
+END $$;
+ROLLBACK TO t;
+
+-- CS-20 ضغط «تابع» وضاع الجواب. عاد الحجز: يُطلب الإيقاف من جديد، ولا يُفترض أنّه موقوف. ولم يعد: يُسأل
+-- المزوّد حتى يُعرف.
+DO $$
+DECLARE _s UUID; _r JSONB; _d RECORD; _n INTEGER;
+BEGIN
+  FOR _n IN 1..3 LOOP
+    _s := pg_temp.stopped(_n);
+    PERFORM pg_temp.thaw(_n); PERFORM pg_temp.hour();
+    _r := public.charge_resume_begin(_s, pg_temp.who('sponsor'));
+    PERFORM public.mark_charge_pause_result((_r->>'stop')::uuid, 'resume', 'error', 'timeout');
+    -- لا يُسبق جوابٌ ما زال منتظراً.
+    PERFORM pg_temp.must(NOT EXISTS (SELECT 1 FROM public.charge_pauses_due()), 'سُئل المزوّد وضغطته في الطريق');
+    UPDATE public.transfer_charge_stops SET resume_asked_at = now() - interval '5 minutes' WHERE id = (_r->>'stop')::uuid;
+    IF _n = 1 THEN
+      PERFORM pg_temp.freeze(_n); PERFORM pg_temp.hour();
+      PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'stopping' AND (pg_temp.stop(_s)).resume_asked_at IS NULL, 'قيل موقوفٌ وقد يكون عاد: ' || (pg_temp.stop(_s)).state);
+      -- ما خُصم بموافقته قبل الطلب الجديد شهرٌ عاديّ، وما بعده خطأ.
+      PERFORM pg_temp.must(public.charge_stop_verdict(_s, now()) = 'before', 'خصمٌ وافق عليه عُدّ خطأ');
+      SELECT * INTO _d FROM public.charge_pauses_due();
+      PERFORM pg_temp.must(_d.action = 'pause' AND public.charge_stop_verdict(_s, now()) = 'mistake', 'لم يُطلب إيقافه من جديد');
+      PERFORM public.mark_charge_pause_result(_d.stop_id, 'pause', 'ok');
+      PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'stopped' AND pg_temp.charge(_s) = 'stopped', 'لم يُؤكَّد');
+    ELSE
+      SELECT * INTO _d FROM public.charge_pauses_due();
+      PERFORM pg_temp.must(_d.action = 'check_resume', 'ضغطةٌ ضاع جوابها لا يُسأل عنها');
+      PERFORM public.mark_charge_pause_result(_d.stop_id, 'resume', CASE _n WHEN 2 THEN 'ok' ELSE 'unchanged' END);
+      IF _n = 2 THEN
+        PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'restarted' AND pg_temp.status(_s) = 'active' AND pg_temp.charge(_s) = 'on', 'عاد لدى المزوّد ولم تعد عندنا');
+      ELSE
+        PERFORM pg_temp.must((pg_temp.stop(_s)).state = 'released' AND NOT EXISTS (SELECT 1 FROM public.charge_pauses_due()), 'سُئل ثانيةً عن أمرٍ عُرف');
+        PERFORM pg_temp.must((public.charge_resume_begin(_s, pg_temp.who('sponsor'))->>'ok')::boolean, 'لا يستطيع أن يضغط من جديد');
+      END IF;
+    END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS — CS-20: ضغطةٌ ضاع جوابها لا تترك بطاقةً تُخصم وصاحبها يقرأ «موقوف»';
+END $$;
+ROLLBACK TO t;
+
+-- CS-21 الأقرب خصماً أوّلاً، والمجهول موعدُه قبله، وما له بندٌ عند الإدارة آخراً، ولا يُسأل عن صفٍّ مرّتين في دور.
+DO $$
+DECLARE _far UUID := pg_temp.sp(1, interval '28 days'); _near UUID := pg_temp.sp(2, interval '30 days'); _mid UUID := pg_temp.sp(3, interval '29 days'); _seen UUID[]; _one UUID;
+BEGIN
+  PERFORM pg_temp.freeze(1); PERFORM pg_temp.freeze(2); PERFORM pg_temp.freeze(3);
+  PERFORM public.transfer_charge_stop_tick(1);
+  PERFORM pg_temp.must((pg_temp.stop(_near)).state = 'stopping' AND (SELECT count(*) = 1 FROM public.transfer_charge_stops), 'لم يبدأ بالأقرب خصماً');
+  PERFORM pg_temp.hour();
+  SELECT array_agg(d.stop_id) INTO _seen FROM public.charge_pauses_due(1) d;
+  SELECT d.stop_id INTO _one FROM public.charge_pauses_due(1, _seen) d;
+  _seen := _seen || _one;
+  SELECT d.stop_id INTO _one FROM public.charge_pauses_due(1, _seen) d;
+  _seen := _seen || _one;
+  PERFORM pg_temp.must((SELECT array_agg(t.sponsorship_id ORDER BY array_position(_seen, t.id)) FROM public.transfer_charge_stops t) = ARRAY[_near, _mid, _far], 'الترتيب ليس بموعد الخصم');
+  PERFORM pg_temp.must(NOT EXISTS (SELECT 1 FROM public.charge_pauses_due(50, _seen)), 'سُئل عن صفٍّ مرّتين في الدور');
+  PERFORM public.mark_charge_pause_result((pg_temp.stop(_near)).id, 'pause', 'unsupported', 'المزوّد غير مضبوط');
+  SELECT d.stop_id INTO _one FROM public.charge_pauses_due(1) d;
+  PERFORM pg_temp.must(_one = (pg_temp.stop(_mid)).id AND pg_temp.issues(_near, 'charge_stop_failed') = 1, 'ما وصل الإدارة يسبق غيره');
+  RAISE NOTICE 'PASS — CS-21: الأقرب خصماً أوّلاً';
+END $$;
+ROLLBACK TO t;
+
+-- CS-22 عشرة آلاف كفالة وثلاثمئةٌ محتجزة: كلّ نداءٍ من نداءَي الدور دون ثانيتين.
+DO $$
+DECLARE _org UUID := pg_temp.org_a(); _t TIMESTAMPTZ; _r JSONB;
+BEGIN
+  SET LOCAL session_replication_role = replica;
+  INSERT INTO auth.users (id, email) SELECT md5('u' || i)::uuid, 'many' || i || '@example.test' FROM generate_series(1, 10000) i;
+  INSERT INTO public.orphans (id, code, display_name, org_id, country, country_code, monthly_need, currency, status, approved_at)
+  SELECT md5('o' || i)::uuid, 'MANY-' || i, 'طفل', _org, 'LK', 'LK', 200, 'USD', 'approved', now() FROM generate_series(1, 10000) i;
+  INSERT INTO public.sponsorships (id, sponsor_id, orphan_id, amount, currency, status, provider, provider_subscription_id)
+  SELECT md5('s' || i)::uuid, md5('u' || i)::uuid, md5('o' || i)::uuid, 50, 'USD', 'active', 'fake', 'sub-many-' || i FROM generate_series(1, 10000) i;
+  INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, provider_payment_id, paid_at, period_start, invoice_no)
+  SELECT md5('s' || i)::uuid, md5('u' || i)::uuid, 50, 'USD', 'paid', 'fake', 'many-' || i || '-' || m, now() - make_interval(months => m),
+         date_trunc('month', now() - make_interval(months => m))::date, 'MANY-' || i || '-' || m FROM generate_series(1, 10000) i, generate_series(1, 4) m;
+  INSERT INTO public.sponsorship_billing (sponsorship_id, provider, provider_status, provider_status_at, next_charge_on)
+  SELECT md5('s' || i)::uuid, 'fake', 'active', now(), now() + make_interval(days => i % 30, hours => 1) FROM generate_series(1, 10000) i;
+  INSERT INTO public.orphan_freezes (orphan_id, reason, reason_code, frozen_by, frozen_at)
+  SELECT md5('o' || i)::uuid, 'سببٌ لا يُعرض', 'review', pg_temp.who('officer'), now() - interval '40 days' FROM generate_series(1, 300) i;
+  SET LOCAL session_replication_role = origin;
+  ANALYZE public.sponsorships; ANALYZE public.sponsorship_payments; ANALYZE public.orphans; ANALYZE public.sponsorship_billing; ANALYZE public.orphan_freezes;
+  _t := clock_timestamp(); _r := public.transfer_charge_stop_tick();
+  PERFORM pg_temp.must((_r->>'asked')::int = 30 AND clock_timestamp() - _t < interval '2 seconds', 'دور الإيقاف: ' || _r::text || ' في ' || (clock_timestamp() - _t));
+  _t := clock_timestamp(); _r := public.charge_held_month_tick();
+  PERFORM pg_temp.must((_r->>'raised')::int = 300 AND clock_timestamp() - _t < interval '2 seconds', 'دور الشهر: ' || _r::text || ' في ' || (clock_timestamp() - _t));
+  RAISE NOTICE 'PASS — CS-22: الدور دون ثانيتين بعشرة آلاف كفالة';
+END $$;
+ROLLBACK TO t;
 ROLLBACK;
