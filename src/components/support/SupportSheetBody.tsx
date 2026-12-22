@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 
 import { PayCurrencyChoice } from "@/components/sponsorship/PayCurrency";
 import {
@@ -19,6 +19,7 @@ const COPY = defineCopy("components/support/SupportSheetBody", {
     other: "مبلغ آخر",
     tooLow: "اكتب مبلغاً من 1 فأكثر.",
     tooHigh: (max: string) => `الحدّ الأعلى لمرّةٍ واحدة ${max}.`,
+    fixAmount: "صحّح المبلغ المكتوب أولاً.",
   },
   en: {
     whom: "For whom?",
@@ -26,6 +27,7 @@ const COPY = defineCopy("components/support/SupportSheetBody", {
     other: "Other amount",
     tooLow: "Enter an amount of 1 or more.",
     tooHigh: (max: string) => `The most for one pledge is ${max}.`,
+    fixAmount: "Correct the amount you typed first.",
   },
 });
 
@@ -45,12 +47,13 @@ export type SheetTarget = {
  * فوقه، وهامش تركيز الحقول، وارتفاع البطاقة المطويّة (`--act-h` في styles.css).
  */
 function actHeight(el: HTMLDivElement | null) {
-  const card = el?.closest<HTMLElement>(".map-sheet");
-  if (!el || !card) return;
-  const ro = new ResizeObserver(() => card.style.setProperty("--act-h", `${el.offsetHeight}px`));
+  if (!el?.closest(".map-sheet")) return;
+  const ro = new ResizeObserver(() => measureAct(el));
   ro.observe(el);
   return () => ro.disconnect();
 }
+const measureAct = (el: HTMLElement) =>
+  el.closest<HTMLElement>(".map-sheet")?.style.setProperty("--act-h", `${el.offsetHeight}px`);
 
 export type SheetAmount = { key: string; label: string; sub?: string | null; value: number };
 
@@ -93,6 +96,7 @@ export function SupportSheetBody({
   reach,
   extra,
   confirm,
+  ctaNote,
   cta,
   footnote,
   after,
@@ -127,8 +131,13 @@ export function SupportSheetBody({
   extra?: ReactNode;
   /** what precedes the act: the pay panel, or the note that replaces it */
   confirm?: ReactNode;
-  /** the one act of the sheet: inside the map card it stays in view while the sheet scrolls */
-  cta?: ReactNode;
+  /** why the act waits, or what it is instead of a payment: said right above it, in view with it */
+  ctaNote?: ReactNode;
+  /**
+   * the one act of the sheet: inside the map card it stays in view while the sheet scrolls.
+   * `blocked`: the amount field holds a number the form did not take, so the act does not run
+   */
+  cta?: ReactNode | ((blocked: boolean) => ReactNode);
   footnote?: ReactNode;
   after?: ReactNode;
 }) {
@@ -143,6 +152,26 @@ export function SupportSheetBody({
     if (alert && alert !== told.current) alert.scrollIntoView({ block: "nearest" });
     told.current = alert;
   });
+  // مسودّةٌ غير صالحة تخصّ المبلغ الذي كُتبت فوقه، وأيّ مبلغٍ مقترح يطويها ولو كان هو المختار.
+  const [typed, setTyped] = useState<{ raw: string; over: number } | null>(null);
+  const draft = typed && typed.over === amount ? typed.raw : null;
+  const n = draft === null ? amount : Math.floor(Number(draft));
+  const amountError =
+    draft === null
+      ? null
+      : !Number.isFinite(n) || n < 1
+        ? t.tooLow
+        : n > max
+          ? t.tooHigh(max.toLocaleString("en"))
+          : null;
+  // خطأ الحقل يُرى فوق الفعل لحظة ظهوره: الفعل زاد سطراً، فيُقاس قبل التمرير إلى الخطأ.
+  const amountErrorAt = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!amountError) return;
+    const act = body.current?.querySelector<HTMLElement>("[data-sheet-cta]");
+    if (act) measureAct(act);
+    amountErrorAt.current?.scrollIntoView({ block: "nearest" });
+  }, [amountError]);
   return (
     // عمودٌ بعرض البطاقة: صفّ «إلى من؟» يتمرّر داخلها ولا يمدّها. وعمودٌ مرن لا شبكة:
     // زرّ التأكيد يلتصق بأسفل البطاقة، والالتصاق داخل خليّة شبكةٍ لا يتجاوز خليّتها.
@@ -193,14 +222,25 @@ export function SupportSheetBody({
                   key={a.key}
                   type="button"
                   aria-pressed={amount === a.value}
-                  onClick={() => onAmount(a.value)}
+                  onClick={() => {
+                    setTyped(null);
+                    onAmount(a.value);
+                  }}
                   className={cn(sheetChip(amount === a.value), "tabular-nums")}
                 >
                   {a.label}
                   {a.sub && <span className="text-xs opacity-80">{a.sub}</span>}
                 </button>
               ))}
-              <OtherAmount amount={amount} max={max} onAmount={onAmount} />
+              <OtherAmount
+                amount={amount}
+                max={max}
+                draft={draft}
+                error={amountError}
+                errorRef={amountErrorAt}
+                onDraft={(raw) => setTyped(raw === null ? null : { raw, over: amount })}
+                onAmount={onAmount}
+              />
             </div>
           </fieldset>
 
@@ -214,7 +254,15 @@ export function SupportSheetBody({
               data-sheet-cta
               className="[&>button]:h-auto [&>button]:px-4 [&>button]:py-2 [&>button]:leading-6"
             >
-              {cta}
+              {(amountError || ctaNote) && (
+                <div
+                  data-act-note
+                  className="mb-2 text-small leading-6 text-pretty text-muted-foreground"
+                >
+                  {amountError ? <p role="status">{t.fixAmount}</p> : ctaNote}
+                </div>
+              )}
+              {typeof cta === "function" ? cta(amountError !== null) : cta}
             </div>
           )}
           {footnote}
@@ -232,27 +280,23 @@ export function SupportSheetBody({
 function OtherAmount({
   amount,
   max,
+  draft,
+  error,
+  errorRef,
+  onDraft,
   onAmount,
 }: {
   amount: number;
   max: number;
+  /** what is typed and not taken by the form, with its error: the sheet's act reads them too */
+  draft: string | null;
+  error: string | null;
+  errorRef: Ref<HTMLSpanElement>;
+  onDraft: (raw: string | null) => void;
   onAmount: (value: number) => void;
 }) {
   const t = useCopy(COPY);
-  // مسودّةٌ غير صالحة تخصّ المبلغ الذي كُتبت فوقه: اختيار مبلغٍ مقترح يطويها.
-  const [typed, setTyped] = useState<{ raw: string; over: number } | null>(null);
-  const draft = typed && typed.over === amount ? typed.raw : null;
-  const setDraft = (raw: string | null) => setTyped(raw === null ? null : { raw, over: amount });
   const id = useId();
-  const n = draft === null ? amount : Math.floor(Number(draft));
-  const error =
-    draft === null
-      ? null
-      : !Number.isFinite(n) || n < 1
-        ? t.tooLow
-        : n > max
-          ? t.tooHigh(max.toLocaleString("en"))
-          : null;
   return (
     <span className="inline-flex flex-col gap-1">
       <Input
@@ -275,16 +319,16 @@ function OtherAmount({
           const raw = e.target.value;
           const v = Math.floor(Number(raw));
           if (raw !== "" && Number.isFinite(v) && v >= 1 && v <= max) {
-            setDraft(null);
+            onDraft(null);
             onAmount(v);
-          } else setDraft(raw);
+          } else onDraft(raw);
         }}
         onBlur={() => {
-          if (!error) setDraft(null);
+          if (!error) onDraft(null);
         }}
       />
       {error && (
-        <span id={id} role="alert" className="text-xs text-destructive">
+        <span ref={errorRef} id={id} role="alert" className="text-xs text-destructive">
           {error}
         </span>
       )}

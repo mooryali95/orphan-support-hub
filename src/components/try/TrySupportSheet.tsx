@@ -395,16 +395,17 @@ export function TrySupportSheet({
           />
         </Suspense>
       }
-      cta={
+      cta={(blocked) => (
         <Button
           size="lg"
           className="min-h-12 w-full whitespace-normal"
           data-try-confirm
+          disabled={blocked}
           onClick={confirm}
         >
           {general ? t.confirmGeneral(money) : t.confirm(whom, money)}
         </Button>
-      }
+      )}
       footnote={<p className="text-xs leading-5 text-muted-foreground">{t.note}</p>}
       after={
         track !== "monthly" &&

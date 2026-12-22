@@ -35,26 +35,37 @@ const route = vi.hoisted(() => ({
     country?: string | null;
   },
   currencies: { list: [] as string[], suggested: null as string | null },
-  // whether the sheet lets the panel say «you are charged»
+  // whether the sheet lets the panel say «you are charged», and whether the sheet says why not
   charging: undefined as boolean | undefined,
+  explained: undefined as boolean | undefined,
+  retry: vi.fn(),
+  signIn: vi.fn(),
 }));
 vi.mock("@/components/payments/PayRoutePanel", async () => {
   const { useEffect } = await import("react");
   return {
     PayRoutePanel: ({
       charging,
+      explained,
+      currency,
       onMethod,
       onState,
       onCurrencies,
     }: {
       charging?: boolean;
+      explained?: boolean;
+      currency: string;
       onMethod: (c: typeof route.choice) => void;
-      onState?: (s: typeof route.state) => void;
+      onState?: (s: typeof route.state & { currency: string; retry: () => void }) => void;
       onCurrencies?: (list: string[], suggested: string | null) => void;
     }) => {
       route.charging = charging;
-      useEffect(() => onMethod(route.choice), [onMethod]);
-      useEffect(() => onState?.(route.state), [onState]);
+      route.explained = explained;
+      useEffect(() => onMethod(route.choice), [onMethod, currency]);
+      useEffect(
+        () => onState?.({ ...route.state, currency, retry: route.retry }),
+        [onState, currency],
+      );
       useEffect(
         () => onCurrencies?.(route.currencies.list, route.currencies.suggested),
         [onCurrencies],
@@ -63,7 +74,9 @@ vi.mock("@/components/payments/PayRoutePanel", async () => {
     },
   };
 });
-vi.mock("@/components/auth/AuthDialog", () => ({ AuthDialog: () => null }));
+vi.mock("@/components/auth/AuthDialog", () => ({
+  AuthDialog: ({ trigger }: { trigger: (open: () => void) => unknown }) => trigger(route.signIn),
+}));
 vi.mock("@/components/SupporterModeGate", () => ({
   SupporterModeGate: ({ children }: { children: unknown }) => children,
   useMayPledge: () => true,
@@ -114,6 +127,9 @@ beforeEach(() => {
   route.choice = CARD;
   route.state = { loaded: true, online: true, manual: false };
   route.currencies = { list: [], suggested: null };
+  route.explained = undefined;
+  route.retry.mockReset();
+  route.signIn.mockReset();
 });
 /** no online method published for the payer's country */
 const noRoute = () => {
@@ -128,6 +144,20 @@ const textOf = (n: { children: unknown[] } | undefined): string =>
     .join("")
     .replace(/[\u2066-\u2069]/g, "");
 const textOfAll = (sheet: ReactTestRenderer) => textOf(sheet.root as never);
+/** what is said right above the act, and stays in view with it */
+const noteOf = (sheet: ReactTestRenderer) =>
+  textOf(sheet.root.findAll((n) => n.props["data-act-note"] !== undefined)[0] as never);
+const press = (sheet: ReactTestRenderer, attr: string, value?: string) =>
+  act(async () => {
+    sheet.root
+      .findAll(
+        (n) =>
+          n.type === "button" &&
+          n.props[attr] !== undefined &&
+          (value === undefined || n.props[attr] === value),
+      )[0]!
+      .props["onClick"]();
+  });
 
 async function chosenSheet(more: Partial<Parameters<typeof SupportSheet>[0]> = {}) {
   let renderer: ReactTestRenderer | undefined;
@@ -385,9 +415,197 @@ describe("who pays and who pledges", () => {
     expect(submit).toHaveBeenCalledWith({
       data: expect.objectContaining({ target: "institution-1", amount: 73 }),
     });
-    // the guest's road is as it was
+    // the server refuses a guest's payment there every time: the act is the sign in to pledge
+    route.charging = undefined;
     const guest = await open({ catalog });
-    expect(one(guest, "data-guest-pay")).toBeDefined();
+    expect(one(guest, "data-guest-pay")).toBeUndefined();
+    expect(route.charging).toBeUndefined();
+    expect(noteOf(guest)).toBe(
+      "Collection has not opened in this country yet, and nothing is charged now.",
+    );
+    await press(guest, "data-guest-pledge");
+    expect(route.signIn).toHaveBeenCalledTimes(1);
+    expect(textOfAll(guest)).not.toMatch(/receipt|one-time payment/);
+  });
+
+  it("a guest with no published method is offered the pledge, and told no charge or receipt", async () => {
+    noRoute();
+    const sheet = await open({ routes: "closed" });
+    expect(one(sheet, "data-guest-pay")).toBeUndefined();
+    expect(noteOf(sheet)).toBe("Online collection has not opened yet, and nothing is charged now.");
+    const pledge = one(sheet, "data-guest-pledge");
+    expect(textOf(pledge)).toBe("Record your support as a pledge with your account");
+    expect(pledge!.props["disabled"]).toBe(false);
+    // what they sign in to record is monthly, and the amount says so before they do
+    expect(textOfAll(sheet)).toContain("Monthly amount");
+    expect(textOfAll(sheet)).not.toMatch(/receipt|one-time payment|one payment/);
+    expect([route.explained, submit.mock.calls.length]).toEqual([true, 0]);
+    // the page read a published route, or could not read: nothing is said about opening
+    const other = await open({ routes: "unknown" });
+    expect(noteOf(other)).toBe(
+      "No online payment method is available for this amount and currency right now.",
+    );
+    // a method in this currency exists, for other amounts
+    route.currencies = { list: ["EUR"], suggested: null };
+    expect(noteOf(await open())).toMatch(/do not take this amount right now\. Change it to pay/);
+  });
+
+  it("a method in another currency only: the switch stands above the act, for guest and donor", async () => {
+    route.currencies = { list: ["GBP"], suggested: null };
+    for (const signedIn of [false, true]) {
+      noRoute();
+      const sheet = await open({ signedIn });
+      const pay = signedIn ? "data-account-pay" : "data-guest-pay";
+      expect(one(sheet, pay)!.props["disabled"]).toBe(true);
+      expect(noteOf(sheet)).toMatch(/^Payment here is in another currency/);
+      route.choice = CARD;
+      route.state = { loaded: true, online: true, manual: false };
+      await press(sheet, "data-pay-in");
+      expect(textOf(one(sheet, pay))).toBe("Support Institution with £73");
+      expect(one(sheet, pay)!.props["disabled"]).toBe(false);
+      expect(noteOf(sheet)).toBe("");
+    }
+  });
+
+  it("the way to a published currency is read before anything says there is none", async () => {
+    noRoute();
+    route.currencies = { list: ["GBP"], suggested: null };
+    const sheet = await open();
+    // the panel has not answered for the new currency yet
+    route.state = { loaded: false, online: false, manual: false };
+    await press(sheet, "data-pay-in");
+    expect(one(sheet, "data-guest-pledge")).toBeUndefined();
+    expect(one(sheet, "data-guest-pay")!.props["disabled"]).toBe(true);
+  });
+
+  it("a failed read is said above the act with a retry, and promises the guest no receipt", async () => {
+    route.choice = null;
+    route.state = { loaded: false, online: false, manual: false, failed: true };
+    const guest = await open();
+    expect(one(guest, "data-guest-pay")!.props["disabled"]).toBe(true);
+    expect(noteOf(guest)).toMatch(/^Payment methods could not be loaded\./);
+    expect(textOfAll(guest)).not.toContain("receipt");
+    expect(textOfAll(guest)).toContain("Record your support as a pledge with your account");
+    await press(guest, "data-routes-retry");
+    expect(route.retry).toHaveBeenCalledTimes(1);
+    // the donor's pledge stays open, with the same way back to paying
+    const donor = await open({ signedIn: true });
+    expect(one(donor, "data-pledge")!.props["disabled"]).toBe(false);
+    expect(one(donor, "data-routes-retry")).toBeDefined();
+  });
+
+  it("the office level waits for an office, and says so above the act", async () => {
+    submit.mockResolvedValue([{ id: "o1", name: "Tirana office" }] as never);
+    const sheet = await open();
+    await pickCountry(sheet);
+    await press(sheet, "data-level", "office");
+    expect(one(sheet, "data-guest-pay")!.props["disabled"]).toBe(true);
+    expect(noteOf(sheet)).toBe("Choose the office your support goes to.");
+    await act(async () => {
+      sheet.root.findByType("select").props["onChange"]({ target: { value: "o1" } });
+    });
+    expect(textOf(one(sheet, "data-guest-pay"))).toBe("Support Tirana office with €73");
+    expect(noteOf(sheet)).toBe("");
+    submit.mockResolvedValue([] as never);
+    const none = await open();
+    await pickCountry(none);
+    await press(none, "data-level", "office");
+    expect(noteOf(none)).toBe("No active office here yet. Choose another level.");
+  });
+
+  it("the act never runs for another number than the field shows", async () => {
+    const sheet = await open();
+    const type = (value: string) =>
+      act(async () => {
+        sheet.root.findByType("input").props["onChange"]({ target: { value } });
+      });
+    for (const wrong of ["0", "", "5000000"]) {
+      await type(wrong);
+      expect(sheet.root.findByType("input").props["value"]).toBe(wrong);
+      expect(one(sheet, "data-guest-pay")!.props["disabled"]).toBe(true);
+      expect(noteOf(sheet)).toBe("Correct the amount you typed first.");
+    }
+    expect(submit).not.toHaveBeenCalled();
+    await type("50");
+    await type("0");
+    // the suggested amount already chosen takes the field back too
+    await act(async () => {
+      sheet.root
+        .findAll((n) => n.type === "button" && textOf(n as never) === "€50")[0]!
+        .props["onClick"]();
+    });
+    expect(sheet.root.findByType("input").props["value"]).toBe(50);
+    expect(one(sheet, "data-guest-pay")!.props["disabled"]).toBe(false);
+    expect(noteOf(sheet)).toBe("");
+  });
+
+  it("a refusal leaves when what it answered changes", async () => {
+    const alerts = (s: ReactTestRenderer) =>
+      s.root.findAll((n) => n.type === "p" && n.props["role"] === "alert").length;
+    submit.mockResolvedValue({ ok: false, error: "This target is not open now." } as never);
+    const sheet = await open();
+    const change: Array<() => Promise<void>> = [
+      () =>
+        act(async () => {
+          sheet.root.findByType("input").props["onChange"]({ target: { value: "60" } });
+        }),
+      () => pickCountry(sheet),
+      () => press(sheet, "data-level", "wamy_general"),
+    ];
+    for (const next of change) {
+      await press(sheet, "data-guest-pay");
+      expect(alerts(sheet)).toBe(1);
+      await next();
+      expect(alerts(sheet)).toBe(0);
+    }
+  });
+
+  it("a recorded pledge brings its thanks into view and focus", async () => {
+    noRoute();
+    const pane = { scrollTo: vi.fn() };
+    const thanks = {
+      closest: (sel: string) => (sel === "[data-sheet-scroll]" ? pane : null),
+      scrollIntoView: vi.fn(),
+      focus: vi.fn(),
+    };
+    let sheet!: ReactTestRenderer;
+    await act(async () => {
+      sheet = create(createElement(SupportSheet, { ...props, signedIn: true }), {
+        createNodeMock: (el) =>
+          (el.props as Record<string, unknown>)["data-pledge-done"] !== undefined ? thanks : null,
+      });
+    });
+    mounted.push(sheet);
+    expect(thanks.focus).not.toHaveBeenCalled();
+    await press(sheet, "data-pledge");
+    expect(pane.scrollTo).toHaveBeenCalledWith({ top: 0 });
+    expect(thanks.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(thanks.focus).toHaveBeenCalledTimes(1);
+  });
+
+  it("a page brought back by the browser's Back does not keep its act busy", async () => {
+    const on: Record<string, (e: { persisted: boolean }) => void> = {};
+    vi.stubGlobal("window", {
+      sessionStorage: { setItem: vi.fn() },
+      localStorage: { getItem: () => null, setItem: vi.fn() },
+      location: { assign: vi.fn() },
+      addEventListener: (type: string, fn: (typeof on)[string]) => (on[type] = fn),
+      removeEventListener: vi.fn(),
+    });
+    submit.mockResolvedValue({
+      ok: true,
+      checkoutUrl: "https://pay.test/x",
+      guestId: "g1",
+      token: "T",
+    } as never);
+    const sheet = await open();
+    await press(sheet, "data-guest-pay");
+    expect(one(sheet, "data-guest-pay")!.props["disabled"]).toBe(true);
+    // an ordinary load says nothing about the payment that is under way
+    await act(async () => on["pageshow"]!({ persisted: false }));
+    expect(one(sheet, "data-guest-pay")!.props["disabled"]).toBe(true);
+    await act(async () => on["pageshow"]!({ persisted: true }));
+    expect(one(sheet, "data-guest-pay")!.props["disabled"]).toBe(false);
   });
 
   it("an amount below the online minimum gets a clear answer, for a donor and a guest", async () => {
@@ -447,6 +665,12 @@ describe("who pays and who pledges", () => {
     expect(textOf(one(sheet, "data-pledge"))).toBe(
       "Record a monthly pledge of €73 for Institution",
     );
+    // another amount does not lift the hold: the reason stays with the pledge it explains
+    await act(async () => {
+      sheet.root.findByType("input").props["onChange"]({ target: { value: "60" } });
+    });
+    expect(sheet.root.findAll((n) => n.props["role"] === "alert")).toHaveLength(1);
+    expect(textOf(one(sheet, "data-pledge"))).toMatch(/monthly pledge of €60/);
     // and they can try paying again, for a passing fault
     await act(async () => {
       one(sheet, "data-pay-again")!.props["onClick"]();
