@@ -20802,10 +20802,10 @@
    "file": "src/components/brand/SurplusBadge.tsx"
   },
   "components/brand/TrustLine.line": {
-   "en": "No file is published before a WAMY office checks it, and your gift is delivered with a document you can see.",
-   "ar": "لا يُنشر ملف قبل أن يتحقّق منه مكتب الندوة، ويُسلَّم عطاؤك بمستندٍ تراه.",
+   "en": "No file is published before a WAMY office checks it, and your gift is delivered with a document the administration keeps.",
+   "ar": "لا يُنشر ملف قبل أن يتحقّق منه مكتب الندوة، ويُسلَّم عطاؤك بمستندٍ تحفظه الإدارة.",
    "kind": "text",
-   "hash": "20f60f4a6091",
+   "hash": "1834bb7daa44",
    "file": "src/components/brand/TrustLine.tsx"
   },
   "components/child-profile/ChildProfilePage.approved": {
@@ -21855,10 +21855,10 @@
    "file": "src/components/home/SampleJourneyPreview.tsx"
   },
   "components/home/SampleJourneyPreview.steps.2.1": {
-   "en": "Each delivery is recorded with a document you can see",
-   "ar": "كلّ تسليمٍ يُسجَّل بمستندٍ تراه",
+   "en": "Each delivery is recorded with a document the administration keeps",
+   "ar": "كلّ تسليمٍ يُسجَّل بمستندٍ تحفظه الإدارة",
    "kind": "text",
-   "hash": "30562185a116",
+   "hash": "7c758c2c70de",
    "file": "src/components/home/SampleJourneyPreview.tsx"
   },
   "components/home/SampleJourneyPreview.title": {
@@ -45823,10 +45823,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.crossing.1.1": {
-   "en": "This is where the platform works. WAMY's offices and field partners document the file, the administration approves it, then a monthly sponsorship is spent on the child's stated needs, and each delivery is recorded with a document you can see.",
-   "ar": "هنا تعمل المنصّة. مكاتب الندوة وشركاؤها الميدانيون يوثّقون الملفّ، والإدارة تعتمده، ثم كفالة شهرية تُصرَف على احتياج الطفل المعلَن، ويُسجَّل تسليمها بمستندٍ تراه.",
+   "en": "This is where the platform works. WAMY's offices and field partners document the file, the administration approves it, then a monthly sponsorship is spent on the child's stated needs, and each delivery is recorded with a document the administration keeps.",
+   "ar": "هنا تعمل المنصّة. مكاتب الندوة وشركاؤها الميدانيون يوثّقون الملفّ، والإدارة تعتمده، ثم كفالة شهرية تُصرَف على احتياج الطفل المعلَن، ويُسجَّل تسليمها بمستندٍ تحفظه الإدارة.",
    "kind": "text",
-   "hash": "8fe7d064c7e6",
+   "hash": "8294202e9166",
    "file": "src/routes/index.tsx"
   },
   "routes/index.crossing.2.0": {
@@ -46069,10 +46069,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.impactP": {
-   "en": "Each delivery is recorded with a document you can see, and regular impact reports on education, health and living conditions are reviewed by the administration before they reach you.",
-   "ar": "كل دفعةٍ يُسجَّل تسليمها بمستندٍ تراه، وتقارير أثرٍ دورية عن التعليم والصحة والمعيشة تراجعها الإدارة قبل أن تصلك.",
+   "en": "Each delivery is recorded with a document the administration keeps, and regular impact reports on education, health and living conditions are reviewed by the administration before they reach you.",
+   "ar": "كل دفعةٍ يُسجَّل تسليمها بمستندٍ تحفظه الإدارة، وتقارير أثرٍ دورية عن التعليم والصحة والمعيشة تراجعها الإدارة قبل أن تصلك.",
    "kind": "text",
-   "hash": "a57df9fb0335",
+   "hash": "c1099a5f2824",
    "file": "src/routes/index.tsx"
   },
   "routes/index.ladder.0.0": {

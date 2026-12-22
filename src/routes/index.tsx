@@ -123,7 +123,7 @@ const COPY = defineCopy("routes/index", {
       ],
       [
         "المضيق",
-        "هنا تعمل المنصّة. مكاتب الندوة وشركاؤها الميدانيون يوثّقون الملفّ، والإدارة تعتمده، ثم كفالة شهرية تُصرَف على احتياج الطفل المعلَن، ويُسجَّل تسليمها بمستندٍ تراه.",
+        "هنا تعمل المنصّة. مكاتب الندوة وشركاؤها الميدانيون يوثّقون الملفّ، والإدارة تعتمده، ثم كفالة شهرية تُصرَف على احتياج الطفل المعلَن، ويُسجَّل تسليمها بمستندٍ تحفظه الإدارة.",
       ],
       [
         "شطّ العمران",
@@ -177,7 +177,7 @@ const COPY = defineCopy("routes/index", {
     moneyNeed: "الاحتياج الشهري الكلي",
     impactH: "ما يعود إليك",
     impactP:
-      "كل دفعةٍ يُسجَّل تسليمها بمستندٍ تراه، وتقارير أثرٍ دورية عن التعليم والصحة والمعيشة تراجعها الإدارة قبل أن تصلك.",
+      "كل دفعةٍ يُسجَّل تسليمها بمستندٍ تحفظه الإدارة، وتقارير أثرٍ دورية عن التعليم والصحة والمعيشة تراجعها الإدارة قبل أن تصلك.",
     closeH: "من هنا جاء الاسم",
     startReal: "ابدأ من ملفٍّ حقيقي",
     partners: "مكاتب الندوة وشركاؤها الميدانيون",
@@ -265,7 +265,7 @@ const COPY = defineCopy("routes/index", {
       ],
       [
         "The strait",
-        "This is where the platform works. WAMY's offices and field partners document the file, the administration approves it, then a monthly sponsorship is spent on the child's stated needs, and each delivery is recorded with a document you can see.",
+        "This is where the platform works. WAMY's offices and field partners document the file, the administration approves it, then a monthly sponsorship is spent on the child's stated needs, and each delivery is recorded with a document the administration keeps.",
       ],
       [
         "The shore of thriving",
@@ -320,7 +320,7 @@ const COPY = defineCopy("routes/index", {
     moneyNeed: "Total monthly need",
     impactH: "What comes back to you",
     impactP:
-      "Each delivery is recorded with a document you can see, and regular impact reports on education, health and living conditions are reviewed by the administration before they reach you.",
+      "Each delivery is recorded with a document the administration keeps, and regular impact reports on education, health and living conditions are reviewed by the administration before they reach you.",
     closeH: "Where the name comes from",
     startReal: "Start with a real file",
     partners: "WAMY's offices and field partners",

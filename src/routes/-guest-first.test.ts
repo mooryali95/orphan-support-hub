@@ -34,6 +34,18 @@ describe("guest first: browsing and giving never wait for a sign in", () => {
 });
 
 describe("home and FAQ", () => {
+  // the delivery document holds a guardian's signature: no donor screen opens it
+  it("no public page promises the donor a look at the delivery document", () => {
+    for (const p of [
+      "./index.tsx",
+      "../components/brand/TrustLine.tsx",
+      "../components/home/SampleJourneyPreview.tsx",
+    ]) {
+      expect(read(p)).not.toMatch(/بمستندٍ تراه|document you can see/);
+      expect(read(p)).toContain("بمستندٍ تحفظه الإدارة");
+    }
+  });
+
   it("home shows up to two real ready children in real mode only, with honest empty and failed states", () => {
     const src = read("./index.tsx");
     expect(src).toMatch(/!isTrial\(\) && \([\s\S]*data-home-ready[\s\S]*limit=\{2\}/);
