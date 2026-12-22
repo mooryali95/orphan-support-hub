@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7954,
+ "count": 7991,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -149,6 +149,69 @@
    "hash": "b532f22fea21",
    "file": "src/components/account/MfaSettings.tsx"
   },
+  "admin/kill-switches.code": {
+   "en": "Reason",
+   "ar": "السبب",
+   "kind": "text",
+   "hash": "7cadd7eea490",
+   "file": "src/components/admin/data/sources/KillSwitches.tsx"
+  },
+  "admin/kill-switches.codes.documents": {
+   "en": "Missing documents",
+   "ar": "وثائق ناقصة",
+   "kind": "text",
+   "hash": "06fbcfc54a2d",
+   "file": "src/components/admin/data/sources/KillSwitches.tsx"
+  },
+  "admin/kill-switches.codes.review": {
+   "en": "Under review",
+   "ar": "قيد المراجعة",
+   "kind": "text",
+   "hash": "a11990371e12",
+   "file": "src/components/admin/data/sources/KillSwitches.tsx"
+  },
+  "admin/kill-switches.codes.safeguarding": {
+   "en": "Child protection",
+   "ar": "حماية الطفل",
+   "kind": "text",
+   "hash": "ad2a3db19eeb",
+   "file": "src/components/admin/data/sources/KillSwitches.tsx"
+  },
+  "admin/kill-switches.errors.already_frozen": {
+   "en": "This file is already under review. Nothing changed.",
+   "ar": "هذا الملفّ قيد المراجعة من قبل. لم يتغيّر شيء.",
+   "kind": "text",
+   "hash": "1399f02a3c70",
+   "file": "src/components/admin/data/sources/KillSwitches.tsx"
+  },
+  "admin/kill-switches.errors.bad_code": {
+   "en": "Choose a reason from the list.",
+   "ar": "اختر سبباً من القائمة.",
+   "kind": "text",
+   "hash": "a3c5182db8a9",
+   "file": "src/components/admin/data/sources/KillSwitches.tsx"
+  },
+  "admin/kill-switches.errors.not_frozen": {
+   "en": "The hold was already lifted.",
+   "ar": "رُفع الإيقاف من قبل.",
+   "kind": "text",
+   "hash": "9891cfdbbd88",
+   "file": "src/components/admin/data/sources/KillSwitches.tsx"
+  },
+  "admin/kill-switches.errors.note_required": {
+   "en": "Write a note, up to 500 characters.",
+   "ar": "اكتب ملاحظة، حتى 500 حرف.",
+   "kind": "text",
+   "hash": "e0809b9e7d17",
+   "file": "src/components/admin/data/sources/KillSwitches.tsx"
+  },
+  "admin/kill-switches.errors.officer_only": {
+   "en": "A safeguarding officer lifts this hold.",
+   "ar": "يرفع هذا الإيقاف مسؤول حماية الطفل.",
+   "kind": "text",
+   "hash": "a259f105a963",
+   "file": "src/components/admin/data/sources/KillSwitches.tsx"
+  },
   "admin/kill-switches.freeze": {
    "en": "Freeze file",
    "ar": "جمّد الملف",
@@ -170,18 +233,18 @@
    "hash": "eaf2d1974044",
    "file": "src/components/admin/data/sources/KillSwitches.tsx"
   },
-  "admin/kill-switches.frozenNow": {
-   "en": "Frozen. Reason:",
-   "ar": "مجمَّد. السبب:",
+  "admin/kill-switches.note": {
+   "en": "Note",
+   "ar": "ملاحظة",
    "kind": "text",
-   "hash": "cd745b4d505d",
+   "hash": "d9f75af1e0b0",
    "file": "src/components/admin/data/sources/KillSwitches.tsx"
   },
-  "admin/kill-switches.reason": {
-   "en": "Reason for freezing",
-   "ar": "سبب التجميد",
+  "admin/kill-switches.officerLifts": {
+   "en": "A safeguarding officer lifts this hold.",
+   "ar": "يرفع هذا الإيقاف مسؤول حماية الطفل.",
    "kind": "text",
-   "hash": "51f897817a2b",
+   "hash": "a259f105a963",
    "file": "src/components/admin/data/sources/KillSwitches.tsx"
   },
   "admin/kill-switches.saved": {
@@ -224,6 +287,13 @@
    "ar": "ارفع التجميد",
    "kind": "text",
    "hash": "45723cbdc83c",
+   "file": "src/components/admin/data/sources/KillSwitches.tsx"
+  },
+  "admin/kill-switches.whoLifts": {
+   "en": "The admin team lifts a missing documents hold; a safeguarding officer lifts others.",
+   "ar": "الوثائق الناقصة ترفعها الإدارة، وما سواها يرفعه مسؤول حماية الطفل.",
+   "kind": "text",
+   "hash": "5da27a782947",
    "file": "src/components/admin/data/sources/KillSwitches.tsx"
   },
   "components/DashboardShell.account": {
@@ -1314,6 +1384,13 @@
    "hash": "1f8f65aafb5c",
    "file": "src/components/admin/FundAllocationsAdmin.tsx"
   },
+  "components/admin/FundAllocationsAdmin.codes.source_in_transfer": {
+   "en": "This payment is in a transfer to the care organisation, so it can't be allocated here.",
+   "ar": "هذه الدفعة في تحويلٍ إلى جهة الرعاية، فلا تُخصَّص هنا.",
+   "kind": "text",
+   "hash": "d2806188d014",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
   "components/admin/FundAllocationsAdmin.codes.source_moved": {
    "en": "This draft's source is now its payment record. Void it, then record it from that source.",
    "ar": "انتقل مصدر هذه المسوّدة إلى سجلّ دفعه. أبطلها ثم سجّلها من ذلك المصدر.",
@@ -1607,6 +1684,13 @@
    "ar": "المرجع يطابق أكثر من مصدر؛ استعمل المعرّف كاملاً",
    "kind": "text",
    "hash": "2b91c8745843",
+   "file": "src/components/admin/FundLedgerTools.tsx"
+  },
+  "components/admin/FundLedgerTools.codes.source_in_transfer": {
+   "en": "The payment is in a transfer to the care organisation",
+   "ar": "الدفعة في تحويلٍ إلى جهة الرعاية",
+   "kind": "text",
+   "hash": "88b3642f3800",
    "file": "src/components/admin/FundLedgerTools.tsx"
   },
   "components/admin/FundLedgerTools.codes.source_not_live": {
@@ -2522,6 +2606,13 @@
    "hash": "a56710269340",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
+  "components/admin/LaunchReadiness.no_transfer_setting": {
+   "en": "No country has an active transfer setting yet",
+   "ar": "لم يُفعَّل إعداد التحويل لأيّ دولة بعد",
+   "kind": "text",
+   "hash": "cde90056899c",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
   "components/admin/LaunchReadiness.official_sources": {
    "en": "Official sources for Sri Lanka and Pakistan (attested)",
    "ar": "المصادر الرسمية لسريلانكا وباكستان (إقرار)",
@@ -2640,6 +2731,41 @@
    "ar": "ما بقي قبل الإطلاق",
    "kind": "text",
    "hash": "0c47264d31d5",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.transfer_fee_policy": {
+   "en": "Fee policy for transfers to the care organisation",
+   "ar": "سياسة رسوم التحويل إلى جهة الرعاية",
+   "kind": "text",
+   "hash": "72c68435829b",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.transfer_people": {
+   "en": "Who prepares the transfer to the care organisation, who approves it and who confirms it arrived, three different people",
+   "ar": "من يجهّز تحويل جهة الرعاية ومن يعتمده ومن يؤكّد وصوله، ثلاثة مختلفون",
+   "kind": "text",
+   "hash": "cb3cbdae9fda",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.transfer_steps.approver": {
+   "en": "approver",
+   "ar": "المعتمِد",
+   "kind": "text",
+   "hash": "428f91ac10bc",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.transfer_steps.confirmer": {
+   "en": "confirmer",
+   "ar": "المؤكِّد",
+   "kind": "text",
+   "hash": "6f2f65aae85b",
+   "file": "src/components/admin/LaunchReadiness.tsx"
+  },
+  "components/admin/LaunchReadiness.transfer_steps.preparer": {
+   "en": "preparer",
+   "ar": "المجهِّز",
+   "kind": "text",
+   "hash": "a99acf6986d6",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.unknown": {
@@ -2814,11 +2940,11 @@
    "file": "src/components/admin/OwnerWeeklySummary.tsx"
   },
   "components/admin/OwnerWeeklySummary.pending": {
-   "en": "of {0} transfers awaiting confirmation",
-   "ar": "من {0} تحويلاً ينتظر التأكيد",
+   "en": "All transfers awaiting confirmation: {0}",
+   "ar": "تحويلاتٌ تنتظر التأكيد كلّها: {0}",
    "kind": "template",
    "params": 1,
-   "hash": "77401ea3ac9f",
+   "hash": "fba6c323b1ff",
    "file": "src/components/admin/OwnerWeeklySummary.tsx"
   },
   "components/admin/OwnerWeeklySummary.since": {
@@ -2843,173 +2969,20 @@
    "hash": "6d2d53935002",
    "file": "src/components/admin/OwnerWeeklySummary.tsx"
   },
+  "components/admin/OwnerWeeklySummary.unbatched": {
+   "en": "Payments past their time and not sent yet: {0}",
+   "ar": "دفعاتٌ مضت مهلتها ولم تُرسل بعد: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "e896c5d80082",
+   "file": "src/components/admin/OwnerWeeklySummary.tsx"
+  },
   "components/admin/OwnerWeeklySummary.verification": {
    "en": "Files awaiting verification",
    "ar": "ملفّاتٌ تنتظر التحقّق",
    "kind": "text",
    "hash": "49822ef71e8a",
    "file": "src/components/admin/OwnerWeeklySummary.tsx"
-  },
-  "components/admin/PendingDeliveries.confirm": {
-   "en": "Confirm delivery",
-   "ar": "تأكيد الوصول",
-   "kind": "text",
-   "hash": "621aed5294d1",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.confirmFor": {
-   "en": "Confirm delivery for {0}",
-   "ar": "تأكيد وصول دعم {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "eddfc955a296",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.confirmed": {
-   "en": "Delivery recorded and the sponsor notified.",
-   "ar": "سُجّل وصول الدعم وأُبلغ الكافل.",
-   "kind": "text",
-   "hash": "47bd4b9d4b24",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.empty": {
-   "en": "No transfers are waiting for delivery confirmation.",
-   "ar": "لا تحويلات تنتظر تأكيد الوصول.",
-   "kind": "text",
-   "hash": "f3ec1025fef3",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.errors.delivery_denied": {
-   "en": "Only admins can confirm delivery.",
-   "ar": "تأكيد الوصول للإدارة وحدها.",
-   "kind": "text",
-   "hash": "f89e38beb285",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.errors.failed": {
-   "en": "Could not confirm. Try again.",
-   "ar": "تعذّر التأكيد، حاول مرّة أخرى.",
-   "kind": "text",
-   "hash": "e1b9688c28e5",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.errors.mfa_required": {
-   "en": "You need a session with a second factor to confirm delivery.",
-   "ar": "تحتاج جلسةً بعامل تحقّق ثانٍ لتأكيد الوصول.",
-   "kind": "text",
-   "hash": "148ef4fe9b3f",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.errors.proof_missing": {
-   "en": "The document is not in storage. Ask the organisation to upload it again.",
-   "ar": "المستند غير موجود في الخزنة. اطلب من الجهة رفعه من جديد.",
-   "kind": "text",
-   "hash": "90e99c0d500c",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.errors.proof_outside_orphan": {
-   "en": "The document is not in this child's folder, so it cannot be used.",
-   "ar": "المستند ليس في مجلّد هذا الطفل، فلا يُقبل.",
-   "kind": "text",
-   "hash": "9ba4cc90083a",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.errors.proof_required": {
-   "en": "Choose the delivery proof first.",
-   "ar": "اختر مستند الوصول أولاً.",
-   "kind": "text",
-   "hash": "5089f79717d5",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.mfa": {
-   "en": "Confirming delivery needs a session with a second factor. Turn it on in your account, then come back.",
-   "ar": "تأكيد الوصول يحتاج جلسةً بعامل تحقّق ثانٍ. فعّله من حسابك ثم عد.",
-   "kind": "text",
-   "hash": "dcfa1664179e",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.next": {
-   "en": "When a field organisation uploads delivery proof, it appears here for you to review and confirm.",
-   "ar": "حين ترفع الجهة الميدانية مستند وصول الدعم يظهر هنا لتراجعه وتؤكّده.",
-   "kind": "text",
-   "hash": "88b15effded5",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.noLink": {
-   "en": "Link could not be signed",
-   "ar": "تعذّر توقيع الرابط",
-   "kind": "text",
-   "hash": "33e9a3f39553",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.noProof": {
-   "en": "The organisation has not uploaded delivery proof yet.",
-   "ar": "لم ترفع الجهة مستند الوصول بعد.",
-   "kind": "text",
-   "hash": "ca4486015203",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.note": {
-   "en": "Note (optional)",
-   "ar": "ملاحظة (اختياري)",
-   "kind": "text",
-   "hash": "ea4c13d492dc",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.overdue": {
-   "en": "Overdue: {0} days since transfer",
-   "ar": "متأخّر: {0} يوماً منذ التحويل",
-   "kind": "template",
-   "params": 1,
-   "hash": "54c341b8f5aa",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.overdueCount": {
-   "en": "{0} past the {1}-day limit; admins are alerted once for each.",
-   "ar": "{0} متأخّر عن مهلة {1} يوماً، ويُنبَّه المشرفون عليه مرّة واحدة.",
-   "kind": "template",
-   "params": 2,
-   "hash": "e6925cd4f9c2",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.period": {
-   "en": "for {0}",
-   "ar": "عن {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "db9e55aaf8d5",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.proof": {
-   "en": "Delivery proof",
-   "ar": "مستند الوصول",
-   "kind": "text",
-   "hash": "2d11bf9e1a61",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.sent": {
-   "en": "transferred {0}",
-   "ar": "حُوّل {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "e66767813b8d",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.title": {
-   "en": "Deliveries awaiting admin confirmation ({0})",
-   "ar": "وصولٌ بانتظار تأكيد الإدارة ({0})",
-   "kind": "template",
-   "params": 1,
-   "hash": "b7871465e881",
-   "file": "src/components/admin/PendingDeliveries.tsx"
-  },
-  "components/admin/PendingDeliveries.uploaded": {
-   "en": "uploaded {0}",
-   "ar": "رُفع {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "4e1e1d73670f",
-   "file": "src/components/admin/PendingDeliveries.tsx"
   },
   "components/admin/PlatformHolds.action_approve_lift": {
    "en": "Lift approved",
@@ -10876,10 +10849,10 @@
    "file": "src/components/admin/data/sources-errors.copy.ts"
   },
   "components/admin/data/sources-errors.errors.orphan_frozen": {
-   "en": "The admin team froze this file: it can't change or take new sponsorships until it's unfrozen.",
-   "ar": "جمّدت الإدارة هذا الملف: لا يتغيّر ولا يُكفل حتى يُرفع التجميد.",
+   "en": "This file is not taking updates now. Nothing changed.",
+   "ar": "هذا الملفّ لا يستقبل خبراً الآن. لم يتغيّر شيء.",
    "kind": "text",
-   "hash": "befde5b8ecf9",
+   "hash": "3c1112e52f59",
    "file": "src/components/admin/data/sources-errors.copy.ts"
   },
   "components/admin/data/sources-errors.errors.orphan_locked": {
@@ -12231,10 +12204,10 @@
    "file": "src/components/admin/data/sources-copy.ts"
   },
   "components/admin/data/sources.trust.flagged": {
-   "en": "Flagged by an alert",
-   "ar": "موسوم بتنبيه",
+   "en": "Under review",
+   "ar": "قيد المراجعة",
    "kind": "text",
-   "hash": "7aaba69676df",
+   "hash": "a11990371e12",
    "file": "src/components/admin/data/sources-copy.ts"
   },
   "components/admin/data/sources.trust.legacy": {
@@ -12273,10 +12246,10 @@
    "file": "src/components/admin/data/sources-copy.ts"
   },
   "components/admin/data/sources.trustHint.flagged": {
-   "en": "Open critical alert or confirmed tampering: no new sponsorship.",
-   "ar": "تنبيهٌ حرج مفتوح أو تلاعبٌ مؤكَّد: لا كفالة جديدة.",
+   "en": "The file is under review: no new sponsorship until it ends.",
+   "ar": "الملفّ قيد المراجعة: لا كفالة جديدة حتى تنتهي.",
    "kind": "text",
-   "hash": "37080624fbfd",
+   "hash": "cca6c042bf0c",
    "file": "src/components/admin/data/sources-copy.ts"
   },
   "components/admin/data/sources.trustHint.legacy": {
@@ -12534,10 +12507,10 @@
    "file": "src/components/admin/data/sources/ChildUpdatesCard.tsx"
   },
   "components/admin/data/sources/ChildUpdatesCard.errors.orphan_frozen": {
-   "en": "The file is frozen: no updates for now.",
-   "ar": "الملفّ مجمَّد: لا تحديث له الآن.",
+   "en": "This file is not taking updates now.",
+   "ar": "هذا الملفّ لا يستقبل خبراً الآن.",
    "kind": "text",
-   "hash": "ce4bd6077b7e",
+   "hash": "89fdbcae434f",
    "file": "src/components/admin/data/sources/ChildUpdatesCard.tsx"
   },
   "components/admin/data/sources/ChildUpdatesCard.errors.path_invalid": {
@@ -12597,17 +12570,17 @@
    "file": "src/components/admin/data/sources/ChildUpdatesCard.tsx"
   },
   "components/admin/data/sources/ChildUpdatesCard.frozen": {
-   "en": "Frozen",
-   "ar": "مجمَّد",
+   "en": "Not taking updates now",
+   "ar": "لا يستقبل خبراً الآن",
    "kind": "text",
-   "hash": "f74a36189e8f",
+   "hash": "567bda357604",
    "file": "src/components/admin/data/sources/ChildUpdatesCard.tsx"
   },
   "components/admin/data/sources/ChildUpdatesCard.frozenNote": {
-   "en": "The file is frozen: no update is approved until the freeze is lifted.",
-   "ar": "الملفّ مجمَّد: لا يُعتمد له تحديث حتى يُرفع التجميد.",
+   "en": "This file is not taking updates now, so none can be approved.",
+   "ar": "لا يستقبل خبراً الآن، فلا يُعتمد له تحديث.",
    "kind": "text",
-   "hash": "c3262e2e601b",
+   "hash": "ba00d0e268d1",
    "file": "src/components/admin/data/sources/ChildUpdatesCard.tsx"
   },
   "components/admin/data/sources/ChildUpdatesCard.kinds.note": {
@@ -22359,10 +22332,10 @@
    "file": "src/components/impact/ImpactPanel.tsx"
   },
   "components/impact/ImpactPanel.noReports": {
-   "en": "No report yet. The field organization issues a periodic report, and you see it only after the administration approves it.",
-   "ar": "لم يصدر تقرير بعد. تُصدر الجهة الميدانية تقريراً دورياً، ولا يظهر لك إلا بعد اعتماد الإدارة له.",
+   "en": "No report yet. What the field organization writes appears here after the administration approves it.",
+   "ar": "لم يصدر تقرير بعد. ما تكتبه الجهة الميدانية يظهر لك بعد أن تعتمده الإدارة.",
    "kind": "text",
-   "hash": "ad653ef184e7",
+   "hash": "8a9295fee629",
    "file": "src/components/impact/ImpactPanel.tsx"
   },
   "components/impact/ImpactPanel.openFailed": {
@@ -22964,11 +22937,11 @@
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.paid": {
-   "en": "{0} is paid, and its transfer to the field is scheduled.",
-   "ar": "دُفعت كفالة {0}، وتحويلها إلى الجهة الميدانية مجدول.",
+   "en": "{0} is paid. No transfer is recorded yet.",
+   "ar": "دُفعت كفالة {0}، ولم يُسجَّل تحويلها بعد.",
    "kind": "template",
    "params": 1,
-   "hash": "6bf77ec966d7",
+   "hash": "b67807b5e63b",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.pending": {
@@ -23071,10 +23044,10 @@
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.scheduled": {
-   "en": "Scheduled",
-   "ar": "مجدول",
+   "en": "Not yet",
+   "ar": "ليس بعد",
    "kind": "text",
-   "hash": "85e4a3d1736d",
+   "hash": "451739e2ae2a",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.sessions": {
@@ -26117,13 +26090,6 @@
    "hash": "417fa143a137",
    "file": "src/components/org/OrgFileNotes.tsx"
   },
-  "components/org/OrgInbox.adminOnly": {
-   "en": "Only the administration confirms arrival now: the document is saved in the child's file, and the administration confirms after reviewing it.",
-   "ar": "تأكيد الوصول صار للإدارة وحدها: حُفظ المستند في ملفّ الطفل، وتؤكّد الإدارة الوصول بعد مراجعته.",
-   "kind": "text",
-   "hash": "c57c2d093964",
-   "file": "src/components/org/OrgInbox.tsx"
-  },
   "components/org/OrgInbox.approve": {
    "en": "Approve",
    "ar": "اعتماد",
@@ -26139,41 +26105,6 @@
    "hash": "c4d4b7b46be1",
    "file": "src/components/org/OrgInbox.tsx"
   },
-  "components/org/OrgInbox.confirm": {
-   "en": "Confirm arrival",
-   "ar": "تأكيد الوصول",
-   "kind": "text",
-   "hash": "1ac11fa8010f",
-   "file": "src/components/org/OrgInbox.tsx"
-  },
-  "components/org/OrgInbox.confirmFailed": {
-   "en": "The confirmation could not be saved",
-   "ar": "تعذّر التأكيد",
-   "kind": "text",
-   "hash": "434ca894e7e4",
-   "file": "src/components/org/OrgInbox.tsx"
-  },
-  "components/org/OrgInbox.confirmed": {
-   "en": "Arrival confirmed, and the sponsor was told",
-   "ar": "أُكّد الوصول، وأُبلغ الكافل",
-   "kind": "text",
-   "hash": "f1b04d74e6c5",
-   "file": "src/components/org/OrgInbox.tsx"
-  },
-  "components/org/OrgInbox.deliveriesH": {
-   "en": "Confirm this month's support arrived",
-   "ar": "تأكيد وصول دعم الشهر",
-   "kind": "text",
-   "hash": "2ea26bf83745",
-   "file": "src/components/org/OrgInbox.tsx"
-  },
-  "components/org/OrgInbox.deliveriesP": {
-   "en": "Upload a receipt or a photo of the handover. It is kept in the child's private file and the sponsor never sees it; they see that it is documented.",
-   "ar": "ارفع إيصالاً أو صورة استلام. تُحفظ في ملفّ الطفل الخاص ولا يراها الكافل؛ يرى أنها موثّقة.",
-   "kind": "text",
-   "hash": "131a4c1b4430",
-   "file": "src/components/org/OrgInbox.tsx"
-  },
   "components/org/OrgInbox.failed": {
    "en": "What is waiting for you could not be read",
    "ar": "تعذّرت قراءة ما ينتظرك",
@@ -26182,10 +26113,10 @@
    "file": "src/components/org/OrgInbox.tsx"
   },
   "components/org/OrgInbox.failedText": {
-   "en": "Messages or confirmations may be waiting that do not show right now.",
-   "ar": "قد تنتظرك رسائل أو تأكيدات لا تظهر الآن.",
+   "en": "Messages may be waiting that do not show right now.",
+   "ar": "قد تنتظرك رسائل لا تظهر الآن.",
    "kind": "text",
-   "hash": "401238b06a97",
+   "hash": "ddd399c9c5e6",
    "file": "src/components/org/OrgInbox.tsx"
   },
   "components/org/OrgInbox.messagesH": {
@@ -26209,42 +26140,6 @@
    "hash": "9fa40c568b32",
    "file": "src/components/org/OrgInbox.tsx"
   },
-  "components/org/OrgInbox.note": {
-   "en": "Note",
-   "ar": "ملاحظة",
-   "kind": "text",
-   "hash": "d9f75af1e0b0",
-   "file": "src/components/org/OrgInbox.tsx"
-  },
-  "components/org/OrgInbox.notePh": {
-   "en": "Note (optional)",
-   "ar": "ملاحظة (اختياري)",
-   "kind": "text",
-   "hash": "ea4c13d492dc",
-   "file": "src/components/org/OrgInbox.tsx"
-  },
-  "components/org/OrgInbox.proof": {
-   "en": "Receipt document",
-   "ar": "مستند الاستلام",
-   "kind": "text",
-   "hash": "7541568ca53e",
-   "file": "src/components/org/OrgInbox.tsx"
-  },
-  "components/org/OrgInbox.proofFor": {
-   "en": "Receipt document for {0}",
-   "ar": "مستند استلام {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "8a9a08413e93",
-   "file": "src/components/org/OrgInbox.tsx"
-  },
-  "components/org/OrgInbox.putFailed": {
-   "en": "The document could not be uploaded",
-   "ar": "تعذّر رفع المستند",
-   "kind": "text",
-   "hash": "632bce9c1388",
-   "file": "src/components/org/OrgInbox.tsx"
-  },
   "components/org/OrgInbox.reject": {
    "en": "Reject",
    "ar": "رفض",
@@ -26265,21 +26160,6 @@
    "ar": "أعد المحاولة",
    "kind": "text",
    "hash": "b90b7e9eede9",
-   "file": "src/components/org/OrgInbox.tsx"
-  },
-  "components/org/OrgInbox.sent": {
-   "en": "Transferred {0}",
-   "ar": "حُوِّل {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "be20d23f10bd",
-   "file": "src/components/org/OrgInbox.tsx"
-  },
-  "components/org/OrgInbox.signFailed": {
-   "en": "The upload could not be prepared",
-   "ar": "تعذّر تجهيز الرفع",
-   "kind": "text",
-   "hash": "d6867aa69142",
    "file": "src/components/org/OrgInbox.tsx"
   },
   "components/org/OrgInbox.title": {
@@ -28100,14 +27980,6 @@
    "hash": "849b287f152d",
    "file": "src/components/sponsorship/ActionStrip.tsx"
   },
-  "components/sponsorship/ActionStrip.failed": {
-   "en": "Payment for {0} failed",
-   "ar": "تعذّر دفع {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "4f13e1438147",
-   "file": "src/components/sponsorship/ActionStrip.tsx"
-  },
   "components/sponsorship/ActionStrip.open": {
    "en": "Open the month",
    "ar": "افتح الشهر",
@@ -28367,11 +28239,11 @@
    "file": "src/components/sponsorship/AnnualStatement.tsx"
   },
   "components/sponsorship/ChildCard.childExit": {
-   "en": "Ended on {0} because the child completed or left the programme.",
-   "ar": "انتهت في {0} لأن الطفل أتمّ البرنامج أو غادره.",
+   "en": "Ended on {0}. The details are on the sponsorship page.",
+   "ar": "انتهت في {0}. التفاصيل في صفحة الكفالة.",
    "kind": "template",
    "params": 1,
-   "hash": "d2805b024f6f",
+   "hash": "d120de5e8bfb",
    "file": "src/components/sponsorship/ChildCard.tsx"
   },
   "components/sponsorship/ChildCard.deletedFile": {
@@ -28463,31 +28335,31 @@
    "file": "src/components/sponsorship/ChildCard.tsx"
   },
   "components/sponsorship/ChildCard.nextSteps.0": {
-   "en": "The month is paid and its transfer is scheduled.",
-   "ar": "يُدفع الشهر ويُجدول تحويله للجهة الميدانية.",
+   "en": "The month is paid and recorded in your sponsorship.",
+   "ar": "يُدفع الشهر ويُسجَّل في كفالتك.",
    "kind": "text",
-   "hash": "c55dde924b2d",
+   "hash": "834ac378f515",
    "file": "src/components/sponsorship/ChildCard.tsx"
   },
   "components/sponsorship/ChildCard.nextSteps.1": {
-   "en": "The sponsorship is sent to the field organization in the child's country.",
-   "ar": "تُحوَّل الكفالة للجهة الميدانية في بلد الطفل.",
+   "en": "When it is sent to the field organization in the child's country, the transfer shows here.",
+   "ar": "حين تُحوَّل الكفالة للجهة الميدانية في بلد الطفل يظهر تحويلها هنا.",
    "kind": "text",
-   "hash": "525b1cf0e422",
+   "hash": "205f71796b88",
    "file": "src/components/sponsorship/ChildCard.tsx"
   },
   "components/sponsorship/ChildCard.nextSteps.2": {
-   "en": "It reaches the child, and the organization uploads the receipt document.",
-   "ar": "تصل الطفلَ، وترفع الجهة مستند الاستلام.",
+   "en": "When it reaches the child, the organization uploads the receipt document.",
+   "ar": "وحين تصل الطفلَ ترفع الجهة مستند الاستلام.",
    "kind": "text",
-   "hash": "208f5c90d0c1",
+   "hash": "3c1421beacfd",
    "file": "src/components/sponsorship/ChildCard.tsx"
   },
   "components/sponsorship/ChildCard.nextTiming": {
-   "en": "Your first report usually arrives after the office's next review cycle. We don't promise a date the data doesn't give.",
-   "ar": "يصلك أوّل تقريرٍ عادةً بعد دورة المراجعة القادمة للمكتب. لا نعدك بتاريخٍ لا تعطيه البيانات.",
+   "en": "Each report appears here once the administration approves it. We don't promise a date the data doesn't give.",
+   "ar": "يظهر هنا كلّ تقريرٍ بعد أن تعتمده الإدارة. لا نعدك بتاريخٍ لا تعطيه البيانات.",
    "kind": "text",
-   "hash": "6c3e63e525c5",
+   "hash": "2f782f4b3e22",
    "file": "src/components/sponsorship/ChildCard.tsx"
   },
   "components/sponsorship/ChildCard.nextTitle": {
@@ -28549,6 +28421,62 @@
    "hash": "4388ef969d9b",
    "file": "src/components/sponsorship/ChildCard.tsx"
   },
+  "components/sponsorship/ChildExitNote.charge": {
+   "en": "You will not be charged again.",
+   "ar": "لن يُخصم منك شيء بعدها.",
+   "kind": "text",
+   "hash": "93da0456cf7b",
+   "file": "src/components/sponsorship/ChildExitNote.tsx"
+  },
+  "components/sponsorship/ChildExitNote.reasons.aged_out": {
+   "en": "The child reached the age at which the program ends.",
+   "ar": "بلغ الطفل السنّ التي ينتهي عندها البرنامج.",
+   "kind": "text",
+   "hash": "14854b6e7e7f",
+   "file": "src/components/sponsorship/ChildExitNote.tsx"
+  },
+  "components/sponsorship/ChildExitNote.reasons.deceased": {
+   "en": "With deep sorrow, the child has passed away.",
+   "ar": "ببالغ الحزن، توفّي الطفل رحمه الله.",
+   "kind": "text",
+   "hash": "aa4d097e0b2d",
+   "file": "src/components/sponsorship/ChildExitNote.tsx"
+  },
+  "components/sponsorship/ChildExitNote.reasons.graduated": {
+   "en": "The child completed their stage and graduated from the program.",
+   "ar": "أتمّ الطفل مرحلته وتخرّج من البرنامج.",
+   "kind": "text",
+   "hash": "3b7dde700486",
+   "file": "src/components/sponsorship/ChildExitNote.tsx"
+  },
+  "components/sponsorship/ChildExitNote.reasons.other": {
+   "en": "The child's care in the program has ended.",
+   "ar": "انتهت رعاية الطفل في البرنامج.",
+   "kind": "text",
+   "hash": "56b67864003c",
+   "file": "src/components/sponsorship/ChildExitNote.tsx"
+  },
+  "components/sponsorship/ChildExitNote.reasons.returned_to_family": {
+   "en": "The child returned to their family's care.",
+   "ar": "عاد الطفل إلى رعاية أسرته.",
+   "kind": "text",
+   "hash": "6a08ac73d9b8",
+   "file": "src/components/sponsorship/ChildExitNote.tsx"
+  },
+  "components/sponsorship/ChildExitNote.reasons.transferred": {
+   "en": "The child moved to another organization's care.",
+   "ar": "انتقل الطفل إلى رعاية جهةٍ أخرى.",
+   "kind": "text",
+   "hash": "830d669dfcd7",
+   "file": "src/components/sponsorship/ChildExitNote.tsx"
+  },
+  "components/sponsorship/ChildExitNote.title": {
+   "en": "This sponsorship has ended",
+   "ar": "انتهت هذه الكفالة",
+   "kind": "text",
+   "hash": "9fd67adca695",
+   "file": "src/components/sponsorship/ChildExitNote.tsx"
+  },
   "components/sponsorship/ChildTimeline.label": {
    "en": "Latest in {0}'s journey",
    "ar": "آخر ما في رحلة {0}",
@@ -28573,9 +28501,9 @@
   },
   "components/sponsorship/ChildTimeline.noReport": {
    "en": "No report approved yet. It appears here once the administration approves it.",
-   "ar": "لم يُعتمد تقريرٌ بعد. يصلك هنا حين تعتمده الإدارة.",
+   "ar": "لم يُعتمد تقريرٌ بعد. يظهر هنا حين تعتمده الإدارة.",
    "kind": "text",
-   "hash": "e23dabd055f1",
+   "hash": "ccce6917bc4d",
    "file": "src/components/sponsorship/ChildTimeline.tsx"
   },
   "components/sponsorship/ChildTimeline.noTrack": {
@@ -28687,10 +28615,10 @@
    "file": "src/components/sponsorship/ChildTimeline.tsx"
   },
   "components/sponsorship/ChildUpdates.empty": {
-   "en": "No update yet. What the country team sends reaches you once it is reviewed.",
-   "ar": "لم يصل تحديثٌ بعد. يصلك ما يرسله فريق الدولة بعد مراجعته.",
+   "en": "No update yet. What is approved appears here.",
+   "ar": "لم يصل تحديثٌ بعد. ما يُعتمد يظهر هنا.",
    "kind": "text",
-   "hash": "56fe30f2bf01",
+   "hash": "ffa50ed88575",
    "file": "src/components/sponsorship/ChildUpdates.tsx"
   },
   "components/sponsorship/ChildUpdates.failed": {
@@ -28708,10 +28636,10 @@
    "file": "src/components/sponsorship/ChildUpdates.tsx"
   },
   "components/sponsorship/ChildUpdates.lead": {
-   "en": "Photos, short clips and notes sent by the country team with the guardian's consent, reviewed before they reach you.",
-   "ar": "صورٌ ومقاطع قصيرة وملاحظات يرسلها فريق الدولة بموافقة الوليّ، وتُراجَع قبل أن تصلك.",
+   "en": "Photos, short clips and notes sent by the country team with the guardian's consent, reviewed before they appear here.",
+   "ar": "صورٌ ومقاطع قصيرة وملاحظات يرسلها فريق الدولة بموافقة الوليّ، وتُراجَع قبل أن تظهر هنا.",
    "kind": "text",
-   "hash": "ba19c4923e46",
+   "hash": "62a18b316df8",
    "file": "src/components/sponsorship/ChildUpdates.tsx"
   },
   "components/sponsorship/ChildUpdates.next": {
@@ -29135,10 +29063,10 @@
    "file": "src/components/sponsorship/MonthlyLetter.tsx"
   },
   "components/sponsorship/MonthlyLetter.pending": {
-   "en": "The delivery is not documented yet; the full letter follows once the document is uploaded.",
-   "ar": "لم يُوثّق التسليم بعد، وستصلك الرسالة كاملةً حين يُرفع المستند.",
+   "en": "The delivery is not documented yet. This letter is complete once the document is uploaded.",
+   "ar": "لم يُوثّق التسليم بعد. تكتمل هذه الرسالة حين يُرفع المستند.",
    "kind": "text",
-   "hash": "c91b92245579",
+   "hash": "c0cfb7a66a65",
    "file": "src/components/sponsorship/MonthlyLetter.tsx"
   },
   "components/sponsorship/MonthlyLetter.print": {
@@ -29322,10 +29250,10 @@
    "file": "src/components/sponsorship/PaymentLookup.tsx"
   },
   "components/sponsorship/PaymentLookup.awaitingTransfer": {
-   "en": "Waiting to be sent to the field organization",
-   "ar": "بانتظار التحويل للجهة",
+   "en": "No transfer recorded yet",
+   "ar": "لم يُسجَّل تحويلها بعد",
    "kind": "text",
-   "hash": "352030829f2b",
+   "hash": "de444835ab99",
    "file": "src/components/sponsorship/PaymentLookup.tsx"
   },
   "components/sponsorship/PaymentLookup.chain": {
@@ -29343,10 +29271,10 @@
    "file": "src/components/sponsorship/PaymentLookup.tsx"
   },
   "components/sponsorship/PaymentLookup.delivery.scheduled": {
-   "en": "Scheduled for transfer",
-   "ar": "مجدولة للتحويل",
+   "en": "No transfer recorded yet",
+   "ar": "لم يُسجَّل تحويلها بعد",
    "kind": "text",
-   "hash": "2807dbbf52d9",
+   "hash": "de444835ab99",
    "file": "src/components/sponsorship/PaymentLookup.tsx"
   },
   "components/sponsorship/PaymentLookup.delivery.transferred": {
@@ -29765,10 +29693,10 @@
    "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
   },
   "components/sponsorship/SponsorshipChildPage.leadMomentNone": {
-   "en": "No approved report yet. The first moment reaches you once the office approves it.",
-   "ar": "لا تقرير معتمدًا بعد. تصلك أوّل لحظة حين يعتمدها المكتب.",
+   "en": "No approved report yet. What is approved shows here.",
+   "ar": "لا تقرير معتمداً بعد. ما يُعتمد يظهر هنا.",
    "kind": "text",
-   "hash": "1566fb76ae76",
+   "hash": "c599d60cea8c",
    "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
   },
   "components/sponsorship/SponsorshipChildPage.leadMomentOf": {
@@ -29794,10 +29722,10 @@
    "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
   },
   "components/sponsorship/SponsorshipChildPage.leadNextNone": {
-   "en": "No payment scheduled.",
-   "ar": "لا دفعة مجدولة.",
+   "en": "No date for a next payment.",
+   "ar": "لا موعد للدفعة القادمة.",
    "kind": "text",
-   "hash": "5b167044c6eb",
+   "hash": "500b8f4393f7",
    "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
   },
   "components/sponsorship/SponsorshipChildPage.leadStatement": {
@@ -29953,10 +29881,10 @@
    "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
   },
   "components/sponsorship/SponsorshipChildPage.underReview": {
-   "en": "This file is under routine review. Your sponsorship continues; new sponsorships are paused until review ends.",
-   "ar": "هذا الملفّ قيد مراجعةٍ دورية. كفالتك مستمرّة، والكفالات الجديدة متوقّفة حتى تنتهي المراجعة.",
+   "en": "We are reviewing this child's file.",
+   "ar": "ملفّ الطفل قيد المراجعة لدينا.",
    "kind": "text",
-   "hash": "9a4daed21c47",
+   "hash": "2f10c317a37f",
    "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
   },
   "components/sponsorship/SponsorshipControls.amountForm.changed": {
@@ -30358,10 +30286,10 @@
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.failedHint": {
-   "en": "This month's payment did not arrive. Complete it now so it reaches the child this cycle.",
-   "ar": "لم يصل دفع هذا الشهر. أكمله الآن ليُحوَّل للطفل في دورته.",
+   "en": "This month's payment did not go through, and nothing was charged for it.",
+   "ar": "لم يكتمل دفع هذا الشهر، ولم يُخصم منك شيء عنه.",
    "kind": "text",
-   "hash": "89fddcf278f0",
+   "hash": "87d555b9cb78",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.firstDelivered": {
@@ -30557,10 +30485,10 @@
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.steps.scheduled": {
-   "en": "Paid and scheduled",
-   "ar": "دُفع وجُدول",
+   "en": "Paid",
+   "ar": "دُفع",
    "kind": "text",
-   "hash": "542ea1bf04fb",
+   "hash": "4c5c783156d4",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.steps.transferred": {
@@ -30620,12 +30548,25 @@
    "hash": "485d93cb3b77",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
-  "components/sponsorship/SponsorshipJourney.waitingFor": {
-   "en": "Waiting for: {0}",
-   "ar": "بانتظار: {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "32e747073e7d",
+  "components/sponsorship/SponsorshipJourney.waitingFor.delivered": {
+   "en": "Sent. No delivery recorded yet",
+   "ar": "حُوِّل، ولم يُسجَّل وصوله بعد",
+   "kind": "text",
+   "hash": "beb3bfe01071",
+   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
+  },
+  "components/sponsorship/SponsorshipJourney.waitingFor.scheduled": {
+   "en": "No payment recorded yet",
+   "ar": "لم يُسجَّل دفعه بعد",
+   "kind": "text",
+   "hash": "c065cb54bf2f",
+   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
+  },
+  "components/sponsorship/SponsorshipJourney.waitingFor.transferred": {
+   "en": "Paid. No transfer recorded yet",
+   "ar": "دُفع، ولم يُسجَّل تحويله بعد",
+   "kind": "text",
+   "hash": "ed3aa6000376",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipReport.back": {
@@ -30835,10 +30776,10 @@
    "file": "src/components/sponsorship/TransferInstructions.tsx"
   },
   "components/sponsorship/TransferInstructions.bankNote": {
-   "en": "The bank account details are sent with your confirmation message if you have not received them yet. For any question, write to the address above.",
-   "ar": "بيانات الحساب البنكي تُرسل إليك مع رسالة التأكيد إن لم تكن قد استلمتها بعد. لأي استفسار تواصل معنا على البريد أعلاه.",
+   "en": "If you do not have the bank account details, ask the WAMY office you deal with.",
+   "ar": "إن لم تكن لديك بيانات الحساب البنكي فاطلبها من مكتب الندوة الذي تتعامل معه.",
    "kind": "text",
-   "hash": "f1997e1f1261",
+   "hash": "cf2f13466315",
    "file": "src/components/sponsorship/TransferInstructions.tsx"
   },
   "components/sponsorship/TransferInstructions.details": {
@@ -30935,10 +30876,10 @@
    "file": "src/components/sponsorship/TransferInstructions.tsx"
   },
   "components/sponsorship/TransferInstructions.step4": {
-   "en": "The administration confirms receipt, your sponsorship is activated, you are notified, and impact reports begin.",
-   "ar": "تؤكّد الإدارة الاستلام، فتُفعَّل كفالتك ويصلك إشعار، وتبدأ تقارير الأثر.",
+   "en": "Once the administration confirms receipt, your sponsorship is activated and shows in “My impact”.",
+   "ar": "حين تؤكّد الإدارة الاستلام تُفعَّل كفالتك، وتراها في «أثري».",
    "kind": "text",
-   "hash": "e5263f89bda3",
+   "hash": "20debcad8ca3",
    "file": "src/components/sponsorship/TransferInstructions.tsx"
   },
   "components/sponsorship/TransferInstructions.steps": {
@@ -30992,6 +30933,70 @@
    "hash": "f4cfc98fe706",
    "file": "src/components/sponsorship/TransferInstructions.tsx"
   },
+  "components/sponsorship/UpdateCardButton.button": {
+   "en": "Update your card",
+   "ar": "حدّث بطاقتك",
+   "kind": "text",
+   "hash": "2ee41ba7fcbd",
+   "file": "src/components/sponsorship/UpdateCardButton.tsx"
+  },
+  "components/sponsorship/UpdateCardButton.contact": {
+   "en": "Contact us",
+   "ar": "راسلنا",
+   "kind": "text",
+   "hash": "64001445dc1f",
+   "file": "src/components/sponsorship/UpdateCardButton.tsx"
+  },
+  "components/sponsorship/UpdateCardButton.justOpened": {
+   "en": "If you just updated your card, the payment may take a few minutes to show.",
+   "ar": "إن حدّثت بطاقتك للتو فقد يستغرق ظهور الدفع بضع دقائق.",
+   "kind": "text",
+   "hash": "3dfd41341e4f",
+   "file": "src/components/sponsorship/UpdateCardButton.tsx"
+  },
+  "components/sponsorship/UpdateCardButton.opening": {
+   "en": "Opening the secure payment page",
+   "ar": "نفتح صفحة الدفع الآمنة",
+   "kind": "text",
+   "hash": "5ded9362ed41",
+   "file": "src/components/sponsorship/UpdateCardButton.tsx"
+  },
+  "components/sponsorship/UpdateCardButton.refused.no_card_page": {
+   "en": "Your payment method has no card page here. Write to us and we will help.",
+   "ar": "لا تتيح وسيلة دفعك تغيير البطاقة من هنا. راسلنا لنساعدك.",
+   "kind": "text",
+   "hash": "8506bfc72770",
+   "file": "src/components/sponsorship/UpdateCardButton.tsx"
+  },
+  "components/sponsorship/UpdateCardButton.refused.rate_limited": {
+   "en": "You opened the page many times. Wait five minutes and try again.",
+   "ar": "فتحت الصفحة مرات كثيرة. انتظر خمس دقائق ثم حاول.",
+   "kind": "text",
+   "hash": "bc9d490f6d5b",
+   "file": "src/components/sponsorship/UpdateCardButton.tsx"
+  },
+  "components/sponsorship/UpdateCardButton.refused.try_later": {
+   "en": "The page could not be opened now. Try again shortly.",
+   "ar": "تعذّر فتح الصفحة الآن. حاول بعد قليل.",
+   "kind": "text",
+   "hash": "bd752af8b1d5",
+   "file": "src/components/sponsorship/UpdateCardButton.tsx"
+  },
+  "components/sponsorship/giving-state.text": {
+   "en": "Your bank declined the charge. Update your card on the secure payment page and your sponsorship carries on as before.",
+   "ar": "رفض البنك الخصم. حدّث بطاقتك في صفحة الدفع الآمنة، وتعود كفالتك كما كانت.",
+   "kind": "text",
+   "hash": "7b138419f69a",
+   "file": "src/components/sponsorship/giving-state.ts"
+  },
+  "components/sponsorship/giving-state.title": {
+   "en": "{1}'s payment for {0} did not go through",
+   "ar": "لم يكتمل دفع كفالة {0} عن {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "2d86f75b4876",
+   "file": "src/components/sponsorship/giving-state.ts"
+  },
   "components/sponsorship/status.active": {
    "en": "Active",
    "ar": "نشطة",
@@ -31033,6 +31038,97 @@
    "kind": "text",
    "hash": "d7957b6987ce",
    "file": "src/components/support/ChildTrackTabs.tsx"
+  },
+  "components/support/DedicationChoice.dear": {
+   "en": "For someone dear",
+   "ar": "عن شخص عزيز",
+   "kind": "text",
+   "hash": "d60fc5db6cb1",
+   "file": "src/components/support/DedicationChoice.tsx"
+  },
+  "components/support/DedicationChoice.father": {
+   "en": "For my father",
+   "ar": "عن والدي",
+   "kind": "text",
+   "hash": "7ac3208f4e4f",
+   "file": "src/components/support/DedicationChoice.tsx"
+  },
+  "components/support/DedicationChoice.folded": {
+   "en": "On whose behalf?",
+   "ar": "عمّن هذا العطاء؟",
+   "kind": "text",
+   "hash": "9d719ac26bbc",
+   "file": "src/components/support/DedicationChoice.tsx"
+  },
+  "components/support/DedicationChoice.help": {
+   "en": "Only you see it, on your receipt and in My impact. We never send it to the child's family or the office.",
+   "ar": "يظهر لك وحدك، في إيصالك وفي «أثري». لا نرسله إلى أسرة الطفل ولا إلى المكتب.",
+   "kind": "text",
+   "hash": "7a659cf6516d",
+   "file": "src/components/support/DedicationChoice.tsx"
+  },
+  "components/support/DedicationChoice.legend": {
+   "en": "On whose behalf is this gift?",
+   "ar": "عمّن هذا العطاء؟",
+   "kind": "text",
+   "hash": "7b34082900e7",
+   "file": "src/components/support/DedicationChoice.tsx"
+  },
+  "components/support/DedicationChoice.me": {
+   "en": "From me",
+   "ar": "عنّي",
+   "kind": "text",
+   "hash": "e94fd0369c7d",
+   "file": "src/components/support/DedicationChoice.tsx"
+  },
+  "components/support/DedicationChoice.mother": {
+   "en": "For my mother",
+   "ar": "عن والدتي",
+   "kind": "text",
+   "hash": "043519a0edae",
+   "file": "src/components/support/DedicationChoice.tsx"
+  },
+  "components/support/DedicationChoice.optional": {
+   "en": "(optional)",
+   "ar": "(اختياري)",
+   "kind": "text",
+   "hash": "0bc8166835cf",
+   "file": "src/components/support/DedicationChoice.tsx"
+  },
+  "components/support/DedicationEditor.cancel": {
+   "en": "Cancel",
+   "ar": "إلغاء",
+   "kind": "text",
+   "hash": "7301561fa6d4",
+   "file": "src/components/support/DedicationEditor.tsx"
+  },
+  "components/support/DedicationEditor.failed": {
+   "en": "Your choice was not saved. Try again.",
+   "ar": "لم يُحفظ اختيارك. أعد المحاولة.",
+   "kind": "text",
+   "hash": "fbdb47a604ab",
+   "file": "src/components/support/DedicationEditor.tsx"
+  },
+  "components/support/DedicationEditor.save": {
+   "en": "Save",
+   "ar": "احفظ",
+   "kind": "text",
+   "hash": "b61aac0442f5",
+   "file": "src/components/support/DedicationEditor.tsx"
+  },
+  "components/support/DedicationEditor.saving": {
+   "en": "Saving…",
+   "ar": "يُحفظ…",
+   "kind": "text",
+   "hash": "f42bcf68cb9a",
+   "file": "src/components/support/DedicationEditor.tsx"
+  },
+  "components/support/DedicationLine.lost": {
+   "en": "Your answer to “On whose behalf is this gift?” was not saved. You can add it from My impact.",
+   "ar": "لم تُحفظ إجابتك عن «عمّن هذا العطاء؟». يمكنك إضافتها من «أثري».",
+   "kind": "text",
+   "hash": "28003108587b",
+   "file": "src/components/support/DedicationLine.tsx"
   },
   "components/support/Follow.follow": {
    "en": "Follow",
@@ -31147,6 +31243,34 @@
    "kind": "text",
    "hash": "eee5e4e687b6",
    "file": "src/components/support/GeneralSupportTrack.tsx"
+  },
+  "components/support/GiftDedication.add": {
+   "en": "Add: on whose behalf",
+   "ar": "أضف: هذا العطاء عن…",
+   "kind": "text",
+   "hash": "f439dd78c06d",
+   "file": "src/components/support/GiftDedication.tsx"
+  },
+  "components/support/GiftDedication.edit": {
+   "en": "Edit",
+   "ar": "عدّل",
+   "kind": "text",
+   "hash": "1be37def8429",
+   "file": "src/components/support/GiftDedication.tsx"
+  },
+  "components/support/GiftDedication.editLabel": {
+   "en": "Edit on whose behalf this gift is",
+   "ar": "عدّل عمّن هذا العطاء",
+   "kind": "text",
+   "hash": "f04e9f1b5ec8",
+   "file": "src/components/support/GiftDedication.tsx"
+  },
+  "components/support/GiftDedication.saved": {
+   "en": "Your choice is saved.",
+   "ar": "حُفظ اختيارك.",
+   "kind": "text",
+   "hash": "367cb59ca75f",
+   "file": "src/components/support/GiftDedication.tsx"
   },
   "components/support/GivingTrackChoice.childPick": {
    "en": "Support one child in {0}: choose them from the directory, then support them from their page in all three ways.",
@@ -31293,10 +31417,10 @@
    "file": "src/components/support/MyJourney.tsx"
   },
   "components/support/MyJourney.previewHint": {
-   "en": "This is how your monthly letter will arrive",
-   "ar": "هكذا ستصلك رسالة الشهر",
+   "en": "What a monthly letter looks like",
+   "ar": "شكل رسالة الشهر",
    "kind": "text",
-   "hash": "689ad34dec67",
+   "hash": "ef8c672896bb",
    "file": "src/components/support/MyJourney.tsx"
   },
   "components/support/MyJourney.showAll": {
@@ -33518,11 +33642,11 @@
    "file": "src/components/try/TryReportPreview.tsx"
   },
   "components/try/TryReportPreview.description": {
-   "en": "{0}'s sponsorship · one like this reaches you each month in “My impact” and by email.",
-   "ar": "كفالة {0} · يصلك مثله كل شهر في «أثري» وعلى بريدك.",
+   "en": "{0}'s sponsorship · an example of a report published in “My impact” once approved.",
+   "ar": "كفالة {0} · مثالٌ على تقريرٍ يُنشر في «أثري» بعد اعتماده.",
    "kind": "template",
    "params": 1,
-   "hash": "c7b6f4f1d629",
+   "hash": "548ec5fd49b9",
    "file": "src/components/try/TryReportPreview.tsx"
   },
   "components/try/TryReportPreview.footnote": {
@@ -33577,11 +33701,11 @@
    "file": "src/components/try/TryReportPreview.tsx"
   },
   "components/try/TryReportPreview.transferText": {
-   "en": "{0} in the first week of the month, with a transfer reference you can see.",
-   "ar": "{0} في الأسبوع الأول من الشهر، برقم تحويلٍ تراه.",
+   "en": "{0}, with a transfer reference you can see.",
+   "ar": "{0}، برقم تحويلٍ تراه.",
    "kind": "template",
    "params": 1,
-   "hash": "5b48ff207d58",
+   "hash": "cd22bddcfd71",
    "file": "src/components/try/TryReportPreview.tsx"
   },
   "components/try/TryReportPreview.transferTitle": {
@@ -33592,17 +33716,17 @@
    "file": "src/components/try/TryReportPreview.tsx"
   },
   "components/try/TryReportPreview.trigger": {
-   "en": "What you receive each month",
-   "ar": "هذا ما يصلك كل شهر",
+   "en": "See a sample approved report",
+   "ar": "شاهد نموذج تقرير معتمد",
    "kind": "text",
-   "hash": "ffd0de83bf0c",
+   "hash": "d964aa3fe7ef",
    "file": "src/components/try/TryReportPreview.tsx"
   },
   "components/try/TryReportPreview.triggerHint": {
-   "en": "See a sample monthly report before you begin",
-   "ar": "شاهد نموذج التقرير الشهري قبل أن تبدأ",
+   "en": "What a report carries once the administration approves it",
+   "ar": "ما يحمله التقرير حين تعتمده الإدارة",
    "kind": "text",
-   "hash": "2a35ab384a99",
+   "hash": "9021e7f68af2",
    "file": "src/components/try/TryReportPreview.tsx"
   },
   "components/try/TryRoleChip.all": {
@@ -33848,13 +33972,6 @@
    "ar": "نُسخ نصّ الدعوة ورابطها",
    "kind": "text",
    "hash": "7d3c302ea7f7",
-   "file": "src/components/try/TryShareCard.tsx"
-  },
-  "components/try/TryShareCard.dedication": {
-   "en": "Ongoing charity on behalf of",
-   "ar": "صدقةٌ جارية عن",
-   "kind": "text",
-   "hash": "e066d9480a61",
    "file": "src/components/try/TryShareCard.tsx"
   },
   "components/try/TryShareCard.lead": {
@@ -36264,11 +36381,11 @@
    "file": "src/components/workspaces/WorkspacesBoard.tsx"
   },
   "config/brand.description": {
-   "en": "Sponsor an orphan with a file documented by WAMY's offices and field partners. {0} connects you with a real child through a transparent monthly sponsorship and regular impact reports.",
+   "en": "Sponsor an orphan with a file documented by WAMY's offices and field partners. {0} connects you with a real child through a transparent monthly sponsorship and approved impact reports.",
    "ar": "",
    "kind": "template",
    "params": 1,
-   "hash": "b1b4f80434d3",
+   "hash": "222d00256f3f",
    "file": "src/config/brand.ts"
   },
   "config/brand.ownerLine": {
@@ -36633,18 +36750,46 @@
    "hash": "54091d1ed082",
    "file": "src/lib/email-templates/copy.ts"
   },
-  "email/templates.kinds.payment_failed.0": {
-   "en": "A payment failed",
-   "ar": "تعثّرت دفعة",
+  "email/templates.kinds.other:sponsorship_provider_ended.0": {
+   "en": "Your sponsorship ended",
+   "ar": "انتهت كفالتك",
    "kind": "text",
-   "hash": "2311d535f11d",
+   "hash": "1f69c1a1b1c3",
+   "file": "src/lib/email-templates/copy.ts"
+  },
+  "email/templates.kinds.other:sponsorship_provider_ended.1": {
+   "en": "Open My impact",
+   "ar": "افتح «أثري»",
+   "kind": "text",
+   "hash": "d81784eb0d0f",
+   "file": "src/lib/email-templates/copy.ts"
+  },
+  "email/templates.kinds.payment_failed.0": {
+   "en": "Payment not completed",
+   "ar": "لم يكتمل الدفع",
+   "kind": "text",
+   "hash": "5b9b6cd9dc22",
    "file": "src/lib/email-templates/copy.ts"
   },
   "email/templates.kinds.payment_failed.1": {
-   "en": "Fix the payment",
-   "ar": "معالجة الدفع",
+   "en": "Open My impact",
+   "ar": "افتح «أثري»",
    "kind": "text",
-   "hash": "d57760e2378e",
+   "hash": "d81784eb0d0f",
+   "file": "src/lib/email-templates/copy.ts"
+  },
+  "email/templates.kinds.payment_failed:sponsorship_ended.0": {
+   "en": "Your sponsorship ended",
+   "ar": "انتهت كفالتك",
+   "kind": "text",
+   "hash": "1f69c1a1b1c3",
+   "file": "src/lib/email-templates/copy.ts"
+  },
+  "email/templates.kinds.payment_failed:sponsorship_ended.1": {
+   "en": "Open My impact",
+   "ar": "افتح «أثري»",
+   "kind": "text",
+   "hash": "d81784eb0d0f",
    "file": "src/lib/email-templates/copy.ts"
   },
   "email/templates.kinds.payment_succeeded.0": {
@@ -37090,9 +37235,9 @@
   },
   "lib/event-labels.labels.report.submitted": {
    "en": "Progress report submitted",
-   "ar": "رُفع تقرير دوري",
+   "ar": "رُفع تقرير",
    "kind": "text",
-   "hash": "dc4ab2274ca8",
+   "hash": "305ab3c87594",
    "file": "src/lib/event-labels.ts"
   },
   "lib/event-labels.labels.sponsorship.started": {
@@ -37297,6 +37442,27 @@
    "kind": "text",
    "hash": "77c1ab3d3612",
    "file": "src/lib/fund-levels.ts"
+  },
+  "lib/gift-dedication.dear": {
+   "en": "Given on behalf of someone dear to you",
+   "ar": "هذا العطاء عن شخص عزيز عليك",
+   "kind": "text",
+   "hash": "b47bf9373bdc",
+   "file": "src/lib/gift-dedication.ts"
+  },
+  "lib/gift-dedication.father": {
+   "en": "Given on behalf of your father",
+   "ar": "هذا العطاء عن والدك",
+   "kind": "text",
+   "hash": "f81afc3d240d",
+   "file": "src/lib/gift-dedication.ts"
+  },
+  "lib/gift-dedication.mother": {
+   "en": "Given on behalf of your mother",
+   "ar": "هذا العطاء عن والدتك",
+   "kind": "text",
+   "hash": "0563364cd42c",
+   "file": "src/lib/gift-dedication.ts"
   },
   "lib/go-live.childrenNone": {
    "en": "No file is published yet: organizations enter them and admins approve them from the approval queue.",
@@ -42345,6 +42511,13 @@
    "hash": "480964829845",
    "file": "src/lib/start-refusals.ts"
   },
+  "lib/start-refusals.country_not_ready": {
+   "en": "Payments are not open for this country yet.",
+   "ar": "لم يُفتح التحصيل لهذا البلد بعد.",
+   "kind": "text",
+   "hash": "dab0eb7b9310",
+   "file": "src/lib/start-refusals.ts"
+  },
   "lib/start-refusals.country_pledge_only": {
    "en": "Payment for this country has not opened yet. You can record your support as a pledge, and nothing is charged.",
    "ar": "الدفع لهذه الدولة لم يُفتح بعد. يمكنك تسجيل دعمك تعهّداً، ولا يُخصم منك شيء.",
@@ -42695,10 +42868,10 @@
    "file": "src/lib/try-ask.ts"
   },
   "lib/try-ask.start": {
-   "en": "A sponsorship starts in the orphan directory: pick a published file, choose the monthly amount, then sign in and pay. After the first payment, impact reports arrive from the office that follows the child. [Sponsorship steps](/how-it-works)",
-   "ar": "تبدأ الكفالة من دليل الأيتام: اختر ملفّاً منشوراً، ثم المبلغ الشهري، ثم سجّل الدخول وادفع. بعد أوّل دفعة تصلك تقارير الأثر من المكتب المتابع. [خطوات الكفالة](/how-it-works)",
+   "en": "A sponsorship starts in the orphan directory: pick a published file, choose the monthly amount, then sign in and pay. Reports from the office that follows the child appear in “My impact” once approved. [Sponsorship steps](/how-it-works)",
+   "ar": "تبدأ الكفالة من دليل الأيتام: اختر ملفّاً منشوراً، ثم المبلغ الشهري، ثم سجّل الدخول وادفع. وما يُعتمد من تقارير المكتب المتابع يظهر في «أثري». [خطوات الكفالة](/how-it-works)",
    "kind": "text",
-   "hash": "826c02aabf0b",
+   "hash": "82eab1c5cb15",
    "file": "src/lib/try-ask.ts"
   },
   "lib/try-demo.children.try-01.covers": {
@@ -44116,11 +44289,25 @@
    "hash": "f357f207b64f",
    "file": "src/lib/notification-text.ts"
   },
-  "notifications/kinds.kinds.payment_failed.body": {
-   "en": "Please check your payment method soon, or your sponsorship may end.",
+  "notifications/kinds.kinds.other:sponsorship_provider_ended.body": {
+   "en": "Your subscription was cancelled on the payment page, so the sponsorship has ended and nothing more will be charged. You can start again whenever you like.",
    "ar": "",
    "kind": "text",
-   "hash": "8b9de26b40be",
+   "hash": "609a7f1d4991",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_provider_ended.title": {
+   "en": "Your sponsorship has ended",
+   "ar": "",
+   "kind": "text",
+   "hash": "69527626abbd",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_failed.body": {
+   "en": "Your bank declined the charge. Open My impact to see what is needed.",
+   "ar": "",
+   "kind": "text",
+   "hash": "2c9c3d98581a",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_failed.title": {
@@ -44128,6 +44315,62 @@
    "ar": "",
    "kind": "text",
    "hash": "f9407ee0acb8",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_failed:sponsorship.bare": {
+   "en": "Your bank declined the charge. Open My impact and update your card. The charge may also be tried again on its own.",
+   "ar": "",
+   "kind": "text",
+   "hash": "97abc483f5a7",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_failed:sponsorship.body": {
+   "en": "Your bank declined {amount}. Open My impact and update your card. The charge may also be tried again on its own.",
+   "ar": "",
+   "kind": "text",
+   "hash": "ffc5d873a02f",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_failed:sponsorship.title": {
+   "en": "This month's payment did not go through",
+   "ar": "",
+   "kind": "text",
+   "hash": "156d30da81e6",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_failed:sponsorship_ended.body": {
+   "en": "The charge failed several times, so the sponsorship has ended and nothing more will be charged. You can start again whenever you like.",
+   "ar": "",
+   "kind": "text",
+   "hash": "a8d1d4e1dc49",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_failed:sponsorship_ended.title": {
+   "en": "Your sponsorship stopped because the payment did not go through",
+   "ar": "",
+   "kind": "text",
+   "hash": "9b634c78e43d",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_failed:sponsorship_unstarted.bare": {
+   "en": "Your bank declined the charge, and the sponsorship has not started yet. You can try again from My impact.",
+   "ar": "",
+   "kind": "text",
+   "hash": "594aea7e2136",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_failed:sponsorship_unstarted.body": {
+   "en": "Your bank declined {amount}, and the sponsorship has not started yet. You can try again from My impact.",
+   "ar": "",
+   "kind": "text",
+   "hash": "9cfe6418cb20",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_failed:sponsorship_unstarted.title": {
+   "en": "The payment for your sponsorship did not go through",
+   "ar": "",
+   "kind": "text",
+   "hash": "f3cda890a9b7",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_succeeded.body": {
@@ -44142,6 +44385,27 @@
    "ar": "",
    "kind": "text",
    "hash": "858f5bee2ce3",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_succeeded:sponsorship.bare": {
+   "en": "The payment for your sponsorship arrived. Its receipt is in My impact.",
+   "ar": "",
+   "kind": "text",
+   "hash": "a7b9c075e87c",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_succeeded:sponsorship.body": {
+   "en": "{amount} arrived for your sponsorship. Its receipt is in My impact.",
+   "ar": "",
+   "kind": "text",
+   "hash": "4177c44d2a2a",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_succeeded:sponsorship.title": {
+   "en": "Your monthly payment arrived",
+   "ar": "",
+   "kind": "text",
+   "hash": "d1320d73d8b0",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.pledge_delivered.body": {
@@ -44208,6 +44472,27 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.sponsorship_started.title": {
+   "en": "Your sponsorship has started",
+   "ar": "",
+   "kind": "text",
+   "hash": "36638d63ce6c",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.sponsorship_started:sponsorship.bare": {
+   "en": "Your first payment arrived. Its receipt is in My impact.",
+   "ar": "",
+   "kind": "text",
+   "hash": "8b015cf33b44",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.sponsorship_started:sponsorship.body": {
+   "en": "Your first payment arrived: {amount}. Its receipt is in My impact.",
+   "ar": "",
+   "kind": "text",
+   "hash": "7ccd82e16d83",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.sponsorship_started:sponsorship.title": {
    "en": "Your sponsorship has started",
    "ar": "",
    "kind": "text",
@@ -45890,9 +46175,9 @@
   },
   "routes/how-it-works.actors.0.1": {
    "en": "A WAMY office or field partner registers on the platform, is reviewed and approved by the administration, then uploads children's files with their documents and keeps their data up to date.",
-   "ar": "مكتبٌ للندوة أو شريكٌ ميداني لها يسجّل في المنصّة، فتراجعه الإدارة وتعتمده، ثم يرفع ملفات الأيتام مع المستندات ويحدّث بياناتهم دورياً.",
+   "ar": "مكتبٌ للندوة أو شريكٌ ميداني لها يسجّل في المنصّة، فتراجعه الإدارة وتعتمده، ثم يرفع ملفات الأيتام مع المستندات ويحدّث بياناتهم.",
    "kind": "text",
-   "hash": "fe220a0d4595",
+   "hash": "d98616d3cec5",
    "file": "src/routes/how-it-works.tsx"
   },
   "routes/how-it-works.actors.1.0": {
@@ -46361,9 +46646,9 @@
   },
   "routes/index.custody.3.0": {
    "en": "Impact published regularly",
-   "ar": "أثرٌ يُنشر دورياً",
+   "ar": "أثرٌ يُنشر بعد مراجعته",
    "kind": "text",
-   "hash": "18a24cd84100",
+   "hash": "d311a7cceddb",
    "file": "src/routes/index.tsx"
   },
   "routes/index.custody.3.1": {
@@ -46514,10 +46799,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.head.description": {
-   "en": "We don't offer temporary care; we build systems that let children thrive. A file documented by a WAMY office or field partner, administrative approval, need-based monthly support whose delivery is recorded with a document, and regular impact reports.",
-   "ar": "لا نقدّم رعايةً مؤقّتة بل نبني نظم عمران: ملفٌّ يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها، واعتمادٌ إداري، وثلاثة مساراتٍ للعطاء يُسجَّل تسليمها بمستند، وتقارير أثرٍ دورية.",
+   "en": "We don't offer temporary care; we build systems that let children thrive. A file documented by a WAMY office or field partner, administrative approval, need-based monthly support whose delivery is recorded with a document, and approved impact reports.",
+   "ar": "لا نقدّم رعايةً مؤقّتة بل نبني نظم عمران: ملفٌّ يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها، واعتمادٌ إداري، وثلاثة مساراتٍ للعطاء يُسجَّل تسليمها بمستند، وتقارير أثرٍ معتمدة.",
    "kind": "text",
-   "hash": "efc83c33bc07",
+   "hash": "b073797c579e",
    "file": "src/routes/index.tsx"
   },
   "routes/index.head.title": {
@@ -46536,10 +46821,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.impactP": {
-   "en": "Each delivery is recorded with a document the administration keeps, and regular impact reports on education, health and living conditions are reviewed by the administration before they reach you.",
-   "ar": "كل دفعةٍ يُسجَّل تسليمها بمستندٍ تحفظه الإدارة، وتقارير أثرٍ دورية عن التعليم والصحة والمعيشة تراجعها الإدارة قبل أن تصلك.",
+   "en": "Each delivery is recorded with a document the administration keeps, and impact reports on education, health and living conditions are reviewed by the administration before they are published to you.",
+   "ar": "كل دفعةٍ يُسجَّل تسليمها بمستندٍ تحفظه الإدارة، وتقارير الأثر عن التعليم والصحة والمعيشة تراجعها الإدارة قبل نشرها لك.",
    "kind": "text",
-   "hash": "c1099a5f2824",
+   "hash": "bd43e9b71b2d",
    "file": "src/routes/index.tsx"
   },
   "routes/index.ladder.0.0": {
@@ -46620,10 +46905,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.ladder.3.2": {
-   "en": "Regular impact reports on education, health and living conditions, until the orphan becomes an active force in their community.",
-   "ar": "تقارير أثر دورية عن التعليم والصحة والمعيشة، حتى يصبح اليتيم قوة فاعلة في مجتمعه.",
+   "en": "Approved impact reports on education, health and living conditions, until the orphan becomes an active force in their community.",
+   "ar": "تقارير أثر معتمدة عن التعليم والصحة والمعيشة، حتى يصبح اليتيم قوة فاعلة في مجتمعه.",
    "kind": "text",
-   "hash": "3257a74107b7",
+   "hash": "6c1038ee427b",
    "file": "src/routes/index.tsx"
   },
   "routes/index.ladderH": {
@@ -48235,6 +48520,13 @@
    "hash": "0449250457f2",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
+  "routes/orphans.orphanId.notOpen": {
+   "en": "Payments are not open for this country yet.",
+   "ar": "لم يُفتح التحصيل لهذا البلد بعد.",
+   "kind": "text",
+   "hash": "dab0eb7b9310",
+   "file": "src/routes/orphans.$orphanId.tsx"
+  },
   "routes/orphans.orphanId.once": {
    "en": "One time",
    "ar": "مرّة واحدة",
@@ -48372,10 +48664,10 @@
    "file": "src/routes/_authenticated/payment.return.tsx"
   },
   "routes/safeguarding.anonymous": {
-   "en": "You may report without giving your name, but a way to reach you helps us follow up.",
-   "ar": "يمكنك الإبلاغ دون ذكر اسمك. لكنّ وسيلة التواصل تساعدنا على المتابعة.",
+   "en": "You may report without giving your name, and a way to reach you helps us follow up. If you are signed in, the officer sees your account.",
+   "ar": "يمكنك الإبلاغ دون ذكر اسمك، ووسيلة التواصل تساعدنا على المتابعة. وإن كنت داخلاً بحسابك ظهر حسابك لمسؤول الحماية.",
    "kind": "text",
-   "hash": "5cdd556b9087",
+   "hash": "b7e87eec34b9",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.another": {
@@ -48456,10 +48748,10 @@
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.intro": {
-   "en": "If you have seen or heard something that worries you about the safety of a child connected to the platform or one of its field organisations, tell us here. No account is needed, and only the admin team reads reports.",
-   "ar": "إن رأيت أو سمعت ما يقلقك على سلامة طفلٍ مرتبطٍ بالمنصّة أو بجهةٍ ميدانية فيها، فأخبرنا هنا. لا يلزمك حساب، ولا يقرأ البلاغ إلا فريق الإدارة.",
+   "en": "If you have seen or heard something that worries you about the safety of a child connected to the platform or one of its field organisations, tell us here. No account is needed, and only child protection officers read reports.",
+   "ar": "إن رأيت أو سمعت ما يقلقك على سلامة طفلٍ مرتبطٍ بالمنصّة أو بجهةٍ ميدانية فيها، فأخبرنا هنا. لا يلزمك حساب، ولا يقرأ البلاغ إلا مسؤولو حماية الطفل.",
    "kind": "text",
-   "hash": "df05ab68f4de",
+   "hash": "49217746eebc",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.name": {
@@ -48484,10 +48776,10 @@
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.officerPending": {
-   "en": "WAMY has not named its safeguarding officer yet. Until it does, reports go to the admin team.",
-   "ar": "لم تُسمِّ الندوة مسؤول حماية الطفل بعد. والبلاغات تصل إلى فريق الإدارة حتى يُسمّى.",
+   "en": "WAMY has not announced its safeguarding officer yet. Your report is kept for the officer alone. If no officer is active, the admin team is told that a report is waiting, without its text.",
+   "ar": "لم تُعلن الندوة اسم مسؤول حماية الطفل بعد. يُحفظ بلاغك له وحده، وإن لم يكن مسؤولٌ مفعّلاً أُخبرت الإدارة أنّ بلاغاً ينتظر، ولا يظهر لها نصّه.",
    "kind": "text",
-   "hash": "a1548950aff1",
+   "hash": "b381859fe53f",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.offices": {
@@ -48526,10 +48818,10 @@
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.sent": {
-   "en": "Your report has arrived. Thank you; the admin team will review it.",
-   "ar": "وصل بلاغك. شكراً لك، وسيراجعه فريق الإدارة.",
+   "en": "Your report is in the child protection queue, and only its officers read it. Thank you.",
+   "ar": "وصل بلاغك إلى طابور حماية الطفل، ولا يقرؤه إلا مسؤولوه. شكراً لك.",
    "kind": "text",
-   "hash": "86fb93cddc3c",
+   "hash": "aef360238209",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.submit": {
@@ -48667,10 +48959,10 @@
    "file": "src/components/account/NotificationPrefsBoard.tsx"
   },
   "routes/settings.notifications.kinds.report_published.hint": {
-   "en": "When a periodic report is published for a file you sponsor",
+   "en": "When a report is published for a file you sponsor",
    "ar": "",
    "kind": "text",
-   "hash": "3f2aa63ee047",
+   "hash": "cb78a0ed6100",
    "file": "src/components/account/NotificationPrefsBoard.tsx"
   },
   "routes/settings.notifications.kinds.report_published.label": {
@@ -49646,10 +49938,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.monthlyClaimTitle": {
-   "en": "Sign up now to meet who you sponsor and get their reports",
-   "ar": "سجّل الآن لتتعرّف على من تكفله وتصلك تقاريره",
+   "en": "Sign up now to meet who you sponsor and follow the sponsorship",
+   "ar": "سجّل الآن لتتعرّف على من تكفله وتتابع كفالته",
    "kind": "text",
-   "hash": "ca704f8c6b27",
+   "hash": "d554f9c0fc46",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.monthlyKind": {
@@ -50795,27 +51087,6 @@
    "hash": "fe909cfa6b04",
    "file": "src/routes/try.$childId.tsx"
   },
-  "routes/try.childId.dedicate": {
-   "en": "Give it as ongoing charity on behalf of someone",
-   "ar": "اجعلها صدقةً جارية عن غيرك",
-   "kind": "text",
-   "hash": "fa6432dd0619",
-   "file": "src/routes/try.$childId.tsx"
-  },
-  "routes/try.childId.dedicatePlaceholder": {
-   "en": "My late father",
-   "ar": "والدي رحمه الله",
-   "kind": "text",
-   "hash": "52cbe162343d",
-   "file": "src/routes/try.$childId.tsx"
-  },
-  "routes/try.childId.dedicateWhom": {
-   "en": "On whose behalf? (a parent, a relative, a loved one)",
-   "ar": "عمّن؟ (والدٌ، قريبٌ، من تحبّ)",
-   "kind": "text",
-   "hash": "fffda8e58b56",
-   "file": "src/routes/try.$childId.tsx"
-  },
   "routes/try.childId.fullRest": {
    "en": "Full remainder",
    "ar": "المتبقّي كاملاً",
@@ -51683,14 +51954,6 @@
    "hash": "8b2850eaf906",
    "file": "src/routes/try.tsx"
   },
-  "routes/try.impact.celebrateDedication": {
-   "en": "Ongoing charity on behalf of {0}. May God accept it.",
-   "ar": "صدقةٌ جارية عن {0}، تقبّلها الله.",
-   "kind": "template",
-   "params": 1,
-   "hash": "02e897cf0b23",
-   "file": "src/routes/try.impact.tsx"
-  },
   "routes/try.impact.celebrateText": {
    "en": "Your giving has begun. Each month you will see when it was transferred and when it was delivered, with a receipt. This is your impact today.",
    "ar": "بدأ عطاؤك. كل شهرٍ ترى متى حُوِّل ومتى وصل بمستند، وهذه صورة أثرك الآن.",
@@ -51704,14 +51967,6 @@
    "kind": "template",
    "params": 1,
    "hash": "a193aef51253",
-   "file": "src/routes/try.impact.tsx"
-  },
-  "routes/try.impact.dedication": {
-   "en": "Ongoing charity on behalf of {0}",
-   "ar": "صدقةٌ جارية عن {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "c47bae0ad1cc",
    "file": "src/routes/try.impact.tsx"
   },
   "routes/try.impact.fold.ahead": {
@@ -52424,13 +52679,6 @@
    "ar": "يُؤكَّد الدفع…",
    "kind": "text",
    "hash": "3cb3e4c04710",
-   "file": "src/routes/try.pay.tsx"
-  },
-  "routes/try.pay.dedication": {
-   "en": "Ongoing charity on behalf of",
-   "ar": "صدقةٌ جارية عن",
-   "kind": "text",
-   "hash": "e066d9480a61",
    "file": "src/routes/try.pay.tsx"
   },
   "routes/try.pay.fee": {
@@ -56265,10 +56513,10 @@
    "file": "src/routes/vision.receipt.$id.tsx"
   },
   "routes/vision.receipt.thanks": {
-   "en": "Thank you. The impact of your support reaches you from operations.",
-   "ar": "جزاك الله خيراً. أثر دعمك يصلك من منصّة التشغيل.",
+   "en": "Thank you. What is recorded of your support appears in operations.",
+   "ar": "جزاك الله خيراً. ما يُسجَّل من أثر دعمك يظهر في منصّة التشغيل.",
    "kind": "text",
-   "hash": "c8f8aaea7e17",
+   "hash": "0f100e9acd10",
    "file": "src/routes/vision.receipt.$id.tsx"
   },
   "routes/vision.receipt.title": {

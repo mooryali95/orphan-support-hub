@@ -2,6 +2,7 @@
 -- المزوّد يخبر عن الخصم الأوّل مرّتين، ويسمّي الردَّ والمنازعة بالمعاملة وبالطلب معاً.
 \set ON_ERROR_STOP on
 BEGIN;
+\ir fixtures/transfer-fixture.sql
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
 UPDATE public.countries SET status = 'active' WHERE code = 'SN';
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
@@ -12,6 +13,8 @@ INSERT INTO public.user_roles (user_id, role) VALUES ('b2a00000-0000-4000-8000-0
 INSERT INTO public.orphans (id, code, display_name, monthly_need, currency, status, approved_at, country, country_code)
 SELECT ('b2c00000-0000-4000-8000-00000000000' || n)::uuid, 'REF-' || n, 'اسمٌ سرّيّ ' || n, 300, 'USD', 'approved', now(), 'SN', 'SN'
   FROM generate_series(1, 6) n;
+-- المال الجديد لا يُؤخذ إلا حيث يمكن إرساله: للبلد جهةٌ وإعدادٌ معتمد.
+SELECT pg_temp.tf_open('SN');
 
 -- كفالةٌ تنتظر دفعتها الأولى، بسطرها المعلّق كما يكتبه بدء الدفع.
 CREATE FUNCTION pg_temp.pending(_n INT) RETURNS UUID LANGUAGE plpgsql AS $$

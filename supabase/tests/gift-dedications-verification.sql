@@ -7,6 +7,7 @@
 -- =====================================================================
 \set ON_ERROR_STOP on
 BEGIN;
+\ir fixtures/transfer-fixture.sql
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
 UPDATE public.countries SET status = 'active' WHERE code = 'LK';
 UPDATE public.platform_settings SET email_on_hold = false WHERE id;
@@ -28,6 +29,8 @@ INSERT INTO public.office_members (office_id, user_id, role)
 VALUES ('9d500000-0000-4000-8000-000000000001', '9d100000-0000-4000-8000-000000000008', 'manager');
 INSERT INTO public.care_organizations (id, owner_id, name, status, country_code)
 VALUES ('9d200000-0000-4000-8000-000000000001', '9d100000-0000-4000-8000-000000000003', 'جهة الاختبار', 'approved', 'LK');
+-- المال الجديد لا يُؤخذ إلا حيث يمكن إرساله: لجهة الاختبار إعدادٌ معتمد.
+SELECT pg_temp.tf_setting('9d200000-0000-4000-8000-000000000001');
 INSERT INTO public.orphans (id, code, display_name, org_id, created_by, guardian_id, monthly_need, currency, status, approved_at, country, country_code) VALUES
   ('9d300000-0000-4000-8000-000000000001', 'GDD-1', 'طفلٌ أوّل', '9d200000-0000-4000-8000-000000000001',
    '9d100000-0000-4000-8000-000000000003', '9d100000-0000-4000-8000-000000000004', 100, 'USD', 'approved', now(), 'LK', 'LK'),
@@ -162,9 +165,9 @@ BEGIN
     BEGIN PERFORM 1 FROM public.gift_dedications; _err := 'none';
     EXCEPTION WHEN insufficient_privilege THEN _err := 'ok'; END;
     IF _err <> 'ok' THEN RAISE EXCEPTION 'FAIL — المستخدم % قرأ الجدول', _n; END IF;
-    -- مالك الجهة والوليّ والمدير يقرؤون صفّ الكفالة نفسه، ولا يحمل صلةً ولا أثرها
+    -- المدير وحده يقرأ صفّ الكفالة من غير صاحبها، ولا يحمل صلةً ولا أثرها؛ والجهة والوليّ لا يقرآنه أصلاً
     SELECT count(*) INTO _seen FROM public.sponsorships s WHERE s.id = _s;
-    IF _n IN (3, 6) AND _seen <> 1 THEN RAISE EXCEPTION 'FAIL — الفحص لا يقيس: % لا يقرأ الكفالة', _n; END IF;
+    IF _seen <> (_n = 6)::int THEN RAISE EXCEPTION 'FAIL — المستخدم % يرى من صفّ الكفالة: %', _n, _seen; END IF;
     IF EXISTS (SELECT 1 FROM public.sponsorships s
                 WHERE s.id = _s AND to_jsonb(s)::text ~ '(dedication|mother|father|"dear")') THEN
       RAISE EXCEPTION 'FAIL — صفّ الكفالة يحمل الصلة للمستخدم %', _n;

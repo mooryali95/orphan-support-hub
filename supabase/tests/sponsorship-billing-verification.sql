@@ -1,6 +1,7 @@
 -- البطاقة المتعثّرة وحال الاشتراك (20261230100000) — إثبات
 \set ON_ERROR_STOP on
 BEGIN;
+\ir fixtures/transfer-fixture.sql
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
 UPDATE public.countries SET status = 'active' WHERE code = 'SN';
 UPDATE public.platform_settings SET email_on_hold = false WHERE id;
@@ -16,6 +17,8 @@ INSERT INTO public.orphans (id, code, display_name, monthly_need, currency, stat
 SELECT ('b1c00000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'BIL-' || n, 'اسمٌ سرّيّ ' || n, 300, 'EUR',
        'approved', now(), 'SN', 'SN', 'b1b00000-0000-4000-8000-000000000001', 'b1a00000-0000-4000-8000-000000000004'
   FROM generate_series(1, 20) n;
+-- المال الجديد لا يُؤخذ إلا حيث يمكن إرساله: لجهة الاختبار إعدادٌ معتمد.
+SELECT pg_temp.tf_setting('b1b00000-0000-4000-8000-000000000001', 'SN');
 
 -- دفعةٌ قديمة في الساعات الثلاث الأخيرة من الشهر (UTC)، أوّل فاتورةٍ في سنتها: رقم إيصالها ثابت.
 INSERT INTO public.orphans (id, code, display_name, monthly_need, currency, status, approved_at)
