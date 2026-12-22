@@ -193,7 +193,7 @@ GRANT EXECUTE ON FUNCTION public.admin_doubled_first_charges() TO authenticated,
 
 -- ٣) حال الاشتراك ---------------------------------------------------------
 
--- أوقف الخصم عندنا والمال محتجز؟ لا شيء يوقفه بعد؛ تعيد كتابتَها هجرةُ إيقاف الخصم.
+-- أوقفنا خصمها ولم يطلب صاحبها عودته؟ لا شيء يوقفه هنا بعد؛ تعيد كتابتَها 20261230300000.
 CREATE FUNCTION public.sponsorship_charge_stopped(_sponsorship UUID)
 RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
   SELECT false AND _sponsorship IS NOT NULL;
@@ -554,7 +554,8 @@ BEGIN
                                        ELSE _t END,
           provider_status_at = GREATEST(b.provider_status_at, _t);
   END IF;
-  PERFORM public.announce_payment(_s.id, false, _amt, _cur);
+  -- خصمٌ أوقفناه وتعثّر: لا يُطلب من صاحبه تحديث بطاقته لشهرٍ لا نريده.
+  IF NOT public.sponsorship_charge_stopped(_s.id) THEN PERFORM public.announce_payment(_s.id, false, _amt, _cur); END IF;
   RETURN jsonb_build_object('outcome', 'recorded', 'payment_id', _payment,
     'past_due_month', CASE WHEN _s.status <> 'pending_payment' THEN to_char(_month, 'YYYY-MM') END);
 END $fn$;
@@ -767,10 +768,11 @@ BEGIN
           provider_status_at = GREATEST(b.provider_status_at, _at);
   END IF;
 
-  -- خصمٌ أوقفناه ووصل مع ذلك: يُقيَّد، وتبقى الكفالة موقوفة، ولا يُبشَّر به كشهرٍ عاديّ.
+  -- خصمٌ أوقفناه ووصل مع ذلك: يُقيَّد وتبقى الكفالة على حالها، ويُردّ ولا يُبشَّر به كشهرٍ عاديّ.
   _held := public.sponsorship_charge_stopped(_s.id);
+  IF _held THEN PERFORM public.charge_stop_mistake(_s.id, _payment); ELSE PERFORM public.charge_stop_resumed(_s.id); END IF;
   UPDATE public.sponsorships
-     SET status = CASE WHEN _held THEN 'paused' ELSE 'active' END::public.sponsorship_status,
+     SET status = CASE WHEN _held THEN _s.status ELSE 'active' END,
          provider = _provider,
          provider_subscription_id = COALESCE(_subscription_id, provider_subscription_id),
          started_at = COALESCE(started_at, _at), paused_until = NULL,
@@ -820,6 +822,14 @@ BEGIN
     RETURN jsonb_build_object('from', _s.status, 'to', _s.status, 'outcome', 'ignored', 'reason', 'stale');
   END IF;
 
+  -- أنهاها صاحبها وخصمُها موقوفٌ عندنا: يُلغى اشتراكها فوراً، وتبقى له إلى آخر ما دفع كما قيل له.
+  IF _state = 'cancelled' AND _s.status IN ('active', 'paused')
+     AND _s.provider_cancel_mode = 'immediate' AND _s.cancel_effective_at > now() THEN
+    UPDATE public.sponsorships SET provider_cancel_state = 'done', provider_cancel_error = NULL WHERE id = _sponsorship;
+    PERFORM public.billing_state_apply(_sponsorship, _s.provider, NULL, 'canceled', NULL, _t, _subscription_id);
+    RETURN jsonb_build_object('from', _s.status, 'to', _s.status);
+  END IF;
+
   IF _state = 'cancelled' THEN
     UPDATE public.sponsorships
        SET status = CASE WHEN status IN ('cancelled', 'completed') THEN status
@@ -859,6 +869,7 @@ BEGIN
     END IF;
 
   ELSIF _state = 'paused' THEN
+    PERFORM public.charge_stop_confirmed(_sponsorship);
     UPDATE public.sponsorships SET status = 'paused'
      WHERE id = _sponsorship AND status = 'active';
 
@@ -899,6 +910,7 @@ BEGIN
        WHERE id = _sponsorship;
     END IF;
     -- إيقافٌ من المزوّد يرفعه المزوّد؛ وما أوقفه الكافل بأجلٍ أو أوقفناه نحن لا يرفعه هذا الخبر.
+    PERFORM public.charge_stop_resumed(_sponsorship);
     UPDATE public.sponsorships SET status = 'active'
      WHERE id = _sponsorship AND status = 'paused' AND paused_until IS NULL
        AND provider_subscription_id IS NOT NULL AND NOT public.sponsorship_charge_stopped(id);
@@ -1184,8 +1196,10 @@ BEGIN
     GET DIAGNOSTICS _issues = ROW_COUNT;
   END IF;
   -- ردٌّ كامل لا يُنهي الكفالة وحده (قد يكون تحصيلاً مكرّراً): يقرّر المشرف.
+  -- وردٌّ وعدنا به نحن قرارُه سابق، فلا يُسأل عنه ثانيةً.
   IF _full AND EXISTS (SELECT 1 FROM public.sponsorships
-                        WHERE id = _p.sponsorship_id AND status IN ('pending_payment', 'active', 'paused')) THEN
+                        WHERE id = _p.sponsorship_id AND status IN ('pending_payment', 'active', 'paused'))
+     AND NOT EXISTS (SELECT 1 FROM public.transfer_exclusions WHERE payment_id = _p.id AND reason = 'refund_due') THEN
     INSERT INTO public.money_issues (kind, sponsorship_id, amount, currency, provider, provider_payment_id, provider_event_id, detail)
     VALUES ('payment_refunded', _p.sponsorship_id, _p.amount, _p.currency, _p.provider,
             COALESCE(_p.provider_payment_id, _p.provider_ref), _ev,

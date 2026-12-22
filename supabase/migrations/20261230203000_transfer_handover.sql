@@ -93,9 +93,9 @@ BEGIN
           ORDER BY l.line_no)
         FROM public.transfer_batch_lines l JOIN public.disbursements d ON d.id = l.disbursement_id
         JOIN public.orphans o ON o.id = l.orphan_id WHERE l.batch_id = b.id),
-      -- الاسم وحده: من لم يدفع كافله، ومن حُجز، ومن لم يصل ماله من المزوّد، سواء.
+      -- الاسم وحده: من لم يدفع كافله، ومن حُجز أو أُوقف خصمه، ومن لم يصل ماله من المزوّد، سواء.
       'not_in', COALESCE((SELECT jsonb_agg(q.display_name ORDER BY q.display_name) FROM (
-          SELECT DISTINCT o.id, o.display_name FROM public.orphans o JOIN public.sponsorships s ON s.orphan_id = o.id AND s.status = 'active'
+          SELECT DISTINCT o.id, o.display_name FROM public.orphans o JOIN public.sponsorships s ON s.orphan_id = o.id AND s.status IN ('active', 'paused')
            WHERE o.org_id = b.org_id AND NOT EXISTS (SELECT 1 FROM public.transfer_batch_lines l
                                                       WHERE l.batch_id = b.id AND l.orphan_id = o.id)) q), '[]'::jsonb))
       ORDER BY b.transferred_on DESC, b.batch_no DESC)

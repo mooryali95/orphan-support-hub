@@ -706,6 +706,8 @@ DECLARE _allowed TEXT[] := ARRAY[
     'transfer_batch_not_sent(uuid,text)',
     'admin_transfer_exclusion_set(text,uuid,text,text)',
     'admin_transfer_exclusion_lift(uuid,text)',
+    'admin_charge_hold_context(uuid)', -- مشرفٌ بمستوى aal2: ما دُفع ولم يُرسل، بلا سببٍ ولا كافل (20261230300000)
+    'admin_charge_hold_decide(uuid,text,text)', -- مشرفٌ بمستوى aal2 وملاحظة
     'admin_transfer_exclusions(text)',
     'transfer_batches_list(text)',
     'transfer_batch_get(uuid)',

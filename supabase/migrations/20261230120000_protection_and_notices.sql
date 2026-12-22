@@ -753,7 +753,9 @@ BEGIN
          paused_until = CASE WHEN _immediate THEN NULL ELSE paused_until END,
          provider_cancel_state = CASE WHEN _provider THEN 'pending' ELSE provider_cancel_state END,
          provider_cancel_mode = CASE WHEN _provider THEN
-                                  (CASE WHEN _immediate THEN 'immediate' ELSE 'scheduled' END)
+                                  -- خصمٌ أوقفناه نحن لا آخرَ مدّةٍ له عند المزوّد: يُلغى اشتراكه الآن.
+                                  (CASE WHEN _immediate OR (_s.status = 'paused' AND public.sponsorship_stop_live(_sponsorship))
+                                        THEN 'immediate' ELSE 'scheduled' END)
                                 ELSE provider_cancel_mode END
    WHERE id = _sponsorship;
 
