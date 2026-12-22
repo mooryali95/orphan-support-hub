@@ -110,7 +110,7 @@ export type SupportRecordRow = KindRow & {
         held: number;
         planned: number;
       }
-    | { kind: "in_kind"; reached: 1 | 2 | 3; ref: string | null }
+    | { kind: "in_kind"; reached: 1 | 2 | 3; ref: string | null; once?: boolean }
   );
 
 const MONTH_MS = 30.44 * 86_400_000;
@@ -159,6 +159,7 @@ export function supportRecord(
       label: item.label,
       reached: deliveryReached(r),
       ref: r.ref ?? null,
+      ...(item.once ? { once: true } : {}),
     })),
   );
   return [...q, ...d];

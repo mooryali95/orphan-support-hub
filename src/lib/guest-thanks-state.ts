@@ -12,7 +12,7 @@ export type ThanksHeadline =
   | "cancelled"
   | "claimed";
 
-type ReceiptLike = Pick<GuestReceipt, "status" | "refund_state" | "refunded_amount">;
+type ReceiptLike = Pick<GuestReceipt, "status" | "refund_state" | "refunded_amount" | "by_account">;
 
 /** حال الردّ: من الخادم إن أرسله، وإلا من الحالة والمبلغ المردود. */
 export function refundStateOf(r: ReceiptLike): "none" | "partial" | "full" {
@@ -43,7 +43,9 @@ export function thanksHeadline(
     case "cancelled":
       return "cancelled";
     case "claimed":
-      return refund === "partial" ? "partially_refunded" : "claimed";
+      if (refund === "partial") return "partially_refunded";
+      // دُفع من حسابٍ فرُبط من نفسه لحظة الدفع: هو لصاحبه دفعةٌ وصلت، لا دعمٌ طُولب به.
+      return receipt.by_account ? "paid" : "claimed";
     default:
       return refund === "partial" ? "partially_refunded" : "paid";
   }

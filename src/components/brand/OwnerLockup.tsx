@@ -158,6 +158,13 @@ export function OwnerName({ large = false }: { large?: boolean }) {
 }
 
 /**
+ * the owner's English line in two lines on a phone, beside the sponsor button (`cta`) or the bell too
+ * (`bell`): under the width where it stops fitting it is as wide as its own words, so the mark stays
+ * beside it. The Arabic line fits whole at 320.
+ */
+const WRAP = { cta: "max-[323px]:max-w-18", bell: "max-[397px]:max-w-18" } as const;
+
+/**
  * العلامة المؤسسية: شعار الندوة أولاً (المالك)، ثم خطٌّ شعريّ ذهبيّ في وسط فراغٍ متساوٍ، ثم علامة
  * كهاتين اسماً للمنتَج. الترتيب نفسه في كل مكان. `variant="header"` (أو `size="sm"`) لرأس الصفحة:
  * ما دون sm يظهر اسم المالك نصّاً، فلا يُصغَّر الشعار بنصّيه إلى ما لا يُقرأ. `kind="sample"` في
@@ -171,6 +178,7 @@ export function InstitutionLockup({
   sampleChip,
   priority,
   onDark = false,
+  wrap,
 }: {
   className?: string;
   size?: "sm" | "md";
@@ -180,8 +188,11 @@ export function InstitutionLockup({
   sampleChip?: ReactNode;
   priority?: boolean;
   onDark?: boolean;
+  /** beside other controls on a phone: the owner's line may take two lines, only when one does not fit */
+  wrap?: keyof typeof WRAP | undefined;
 }) {
-  const b = brandFor(useLocale());
+  const locale = useLocale();
+  const b = brandFor(locale);
   const sm = (variant ?? (size === "sm" ? "header" : "page")) === "header";
   return (
     <span
@@ -202,6 +213,7 @@ export function InstitutionLockup({
           className={cn(
             "sm:hidden",
             kind === "sample" && "max-[419px]:max-w-24 max-[419px]:whitespace-normal",
+            wrap && cn("whitespace-normal", locale !== "ar" && WRAP[wrap]),
           )}
         />
       )}

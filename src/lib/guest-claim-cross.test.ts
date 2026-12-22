@@ -116,9 +116,8 @@ describe("cross claim hardening", () => {
   });
 
   it("has a message for mfa_required", async () => {
-    const src = await import("node:fs").then((fs) =>
-      fs.readFileSync(new URL("./guest-checkout.functions.ts", import.meta.url), "utf8"),
-    );
-    expect(src).toMatch(/mfa_required:/);
+    const { claimMessage } = await import("./guest-checkout.functions");
+    expect(claimMessage("mfa_required")).toContain("التحقّق الثنائي");
+    expect(claimMessage("failed")).toBe("تعذّر الربط. حاول لاحقاً.");
   });
 });

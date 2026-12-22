@@ -25,11 +25,18 @@ describe("mobile journey sprint 1", () => {
     expect(map).toContain("listCountries.map((c) => ({");
     expect(map).not.toContain("activeCountries.map((c) => ({\n                        key: c.c");
     expect(map).toContain("data-map-list-empty");
-    // the list sits above the map/hall switch, so its heading is never covered on phones
-    expect(map).toContain(`topControl && "max-sm:top-16"`);
-    expect(map).toContain(`topControl && "max-sm:pt-16"`);
+    // the switch has its own row on phones and tablets: neither the list's heading nor the path
+    // and search are ever under it, however long the country's name is
+    expect(map).toContain(`topControl && "max-lg:top-18"`);
+    // and up to xl beside the notice that the figures failed, which reaches the top centre there
+    expect(map).toContain(`topControl && (noFigures ? "max-xl:pt-18!" : "max-lg:pt-18!")`);
     expect(map).toContain("absolute inset-y-3 end-3 z-30");
     expect(read("routes/support.tsx")).toMatch(/listFirstOnPhone\s+topControl/);
+    // a place chosen on the map or by search closes the list where it would cover the card, and
+    // nowhere else: measured on both sides in scripts/e2e-real-pages.mjs
+    expect(map).toMatch(
+      /if \(selection\.country && \(wrapRef\.current\?\.clientWidth \?\? 0\) < LIST_BESIDE_CARD\)\s+setListOpen\(false\);\s+\}, \[selection\.country, selection\.region\]\)/,
+    );
   });
 
   it("M4: the audited targets are at least 44px", () => {

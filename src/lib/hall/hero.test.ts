@@ -59,10 +59,10 @@ describe("واجهة القاعة: الإطار الأوّل ثابت وواضح
     expect(FINISH).toMatch(/\.gate-owner-line \{[^}]*text-align: center/);
   });
 
-  it("القاعة تتبع سمة الموقع، والنصّ الذهبي بالحبر المعتمد لا بالشمبانيا", () => {
-    expect(FINISH).toContain("html:not(.dark):not(.theme-auto) .hall {");
+  it("البوّابة وحدها تتبع سمة الموقع، والنصّ الذهبي بالحبر المعتمد لا بالشمبانيا", () => {
+    expect(FINISH).toContain("html:not(.dark):not(.theme-auto) .hall:not([data-night]) {");
     expect(FINISH).toMatch(
-      /@media \(prefers-color-scheme: light\) \{\s*html\.theme-auto \.hall \{/,
+      /@media \(prefers-color-scheme: light\) \{\s*html\.theme-auto \.hall:not\(\[data-night\]\) \{/,
     );
     expect(FINISH).toContain("var(--gold-ink");
     expect(FINISH).toMatch(/\.gate-net \{\s*color: var\(--ivory\) !important;/);

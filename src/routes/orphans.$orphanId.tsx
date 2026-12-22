@@ -53,6 +53,7 @@ import { ABOVE_TAB_BAR } from "@/lib/mobile-tabs";
 import { brandFor, pageTitle } from "@/config/brand";
 import { CHILD_PAGE_ROBOTS } from "@/lib/security-headers";
 import { copyOf, defineCopy, placeLabel, useCopy, useLocale } from "@/lib/locale";
+import { refusalText } from "@/lib/refusal-text";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/sponsor-draft";
 import { trialSlots } from "@/lib/trial-slots";
 import { resolveCountry } from "@/lib/countries";
@@ -577,7 +578,7 @@ function OrphanDetail() {
           });
           return;
         }
-        toast.error(res.error ?? t.createFailed);
+        toast.error((await refusalText(res, locale)) ?? t.createFailed);
         return;
       }
       setExcessOffer(null);
@@ -602,7 +603,8 @@ function OrphanDetail() {
           return;
         }
         // لا تحويل صامت إلى طريقةٍ أخرى: يُقال السبب، والكفالة تنتظر الدفع في «أثري».
-        toast.error(checkout.error);
+        const why = await refusalText(checkout, locale);
+        if (why) toast.error(why);
       } catch {
         /* falls through to «أثري», where the payment waits at the top */
       }
@@ -1008,6 +1010,7 @@ function OrphanDetail() {
                         orphanId={orphanId}
                         amount={Number(amount) || 0}
                         currency={payCurrency}
+                        unsent={message.trim() !== "" || anonymous}
                         panel={(onMethod, onState) => (
                           <Suspense fallback={null}>
                             <LazyPayRoutePanel

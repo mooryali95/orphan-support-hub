@@ -4,10 +4,10 @@ import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/brand/TrustLine", {
   ar: {
-    line: "لا يُنشر ملف قبل أن يتحقّق منه مكتب الندوة، ويُسلَّم عطاؤك بمستندٍ تراه.",
+    line: "لا يُنشر ملف قبل أن يتحقّق منه مكتب الندوة، ويُسلَّم عطاؤك بمستندٍ تحفظه الإدارة.",
   },
   en: {
-    line: "No file is published before a WAMY office checks it, and your gift is delivered with a document you can see.",
+    line: "No file is published before a WAMY office checks it, and your gift is delivered with a document the administration keeps.",
   },
 });
 

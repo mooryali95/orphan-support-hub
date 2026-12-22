@@ -191,9 +191,9 @@ export function SiteFooter({ hadith = true }: { hadith?: boolean } = {}) {
               {c.rights}
             </p>
           </div>
-          {/* phone: the header holds one action only, so language and appearance sit here */}
+          {/* where the header has no room for them, language and appearance sit here */}
           <div
-            className="flex items-center gap-1 sm:hidden"
+            className="flex items-center gap-1 xl:hidden"
             data-phone-prefs
             role="group"
             aria-label={c.prefs}

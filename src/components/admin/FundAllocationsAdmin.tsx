@@ -52,6 +52,7 @@ const COPY = defineCopy("components/admin/FundAllocationsAdmin", {
       same_person: "لا تعتمد ما سجّلته بنفسك.",
       over_allocated: "المبلغ يتجاوز المتاح من المصدر.",
       source_not_live: "المصدر لم يُدفع أو أُلغي أو رُدّ.",
+      source_moved: "انتقل مصدر هذه المسوّدة إلى سجلّ دفعه. أبطلها ثم سجّلها من ذلك المصدر.",
       currency_mismatch: "العملة غير عملة المصدر.",
       out_of_scope: "المكان خارج نطاق المصدر.",
       reason_required: "اكتب سبباً من ثلاثة أحرفٍ على الأقل.",
@@ -92,6 +93,8 @@ const COPY = defineCopy("components/admin/FundAllocationsAdmin", {
       same_person: "You can't approve what you recorded yourself.",
       over_allocated: "The amount exceeds what is left of the source.",
       source_not_live: "The source is unpaid, cancelled or refunded.",
+      source_moved:
+        "This draft's source is now its payment record. Void it, then record it from that source.",
       currency_mismatch: "The currency isn't the source's currency.",
       out_of_scope: "The place is outside the source's scope.",
       reason_required: "Write a reason of at least three characters.",

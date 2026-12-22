@@ -195,6 +195,28 @@ BEGIN
   IF (SELECT sub_stop_state FROM public.guest_supports WHERE id = _gd) <> 'pending' THEN
     RAISE EXCEPTION 'FAIL — اشتراكٌ قائم بعد ربطٍ عامّ';
   END IF;
+  -- وماله يُصرف لبلد الطفل كما قيل لصاحبه، لا لذلك الطفل، ومن مصدرٍ واحد
+  _r := public.fund_source_scope('guest_support', _gd);
+  IF _r->>'level' <> 'country' OR _r->>'orphan' IS NOT NULL OR NOT (_r->>'live')::boolean
+     OR (public.fund_source_scope('pledge', (SELECT pledge_id FROM public.guest_supports WHERE id = _gd))
+           ->>'live')::boolean THEN
+    RAISE EXCEPTION 'FAIL — نطاق صرف الدعم العامّ بعد فكّ الحجز: %', _r;
+  END IF;
+  -- و«أين ذهب دعمك» يضعه تحت نوع تعهّده (تأهيل)، لا تحت الكفالة المادية
+  INSERT INTO public.fund_allocations (source_kind, source_id, fund_level, country_code, place_label, method,
+    description, amount, currency, spent_on, recorded_by, status, approved_by, approved_at)
+  SELECT 'guest_support', _gd, 'country', g.country_code, 'مكان الصرف', 'training', 'صرفٌ للاختبار', 5, 'USD',
+         current_date, 'a8a00000-0000-4000-8000-000000000001', 'approved', 'a8a00000-0000-4000-8000-000000000002', now()
+    FROM public.guest_supports g WHERE g.id = _gd;
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub', 'a8a00000-0000-4000-8000-000000000004', 'role', 'authenticated')::text, true);
+  _r := jsonb_build_object('spent', public.my_fund_allocations()->'items', 'mine', public.my_pledges());
+  PERFORM set_config('request.jwt.claims', '', true);
+  IF jsonb_array_length(_r->'spent') <> 1
+     OR _r->'spent'->0->>'support_kind' IS DISTINCT FROM _r->'mine'->0->>'kind'
+     OR _r->'spent'->0->>'support_kind' <> 'qualification' THEN
+    RAISE EXCEPTION 'FAIL — الصرف تحت غير نوع الدعم: %', _r;
+  END IF;
   -- المطالبة سبقت المطابقة: الإيقاف المعلّق يُنفَّذ رغم المطالبة
   IF NOT EXISTS (SELECT 1 FROM public.guest_subscription_stops_due(50) d WHERE d.guest_support_id = _gd) THEN
     RAISE EXCEPTION 'FAIL — إيقافٌ معلّق سقط بعد المطالبة';

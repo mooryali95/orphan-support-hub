@@ -21,6 +21,15 @@ describe("thanksHeadline", () => {
       "partially_refunded",
     );
   });
+  it("a payment made from an account arrives already linked and reads as paid", () => {
+    expect(thanksHeadline("t", { status: "claimed" })).toBe("claimed");
+    expect(thanksHeadline("t", { status: "claimed", by_account: true })).toBe("paid");
+    expect(
+      thanksHeadline("t", { status: "claimed", by_account: true, refund_state: "partial" }),
+    ).toBe("partially_refunded");
+    expect(thanksHeadline("t", { status: "refunded", by_account: true })).toBe("refunded");
+    expect(thanksHeadline("t", { status: "needs_review", by_account: false })).toBe("needs_review");
+  });
   it("never celebrates a payment under review", () => {
     expect(thanksHeadline("t", { status: "needs_review" })).toBe("needs_review");
     expect(thanksHeadline("t", { status: "disputed" })).toBe("disputed");

@@ -18,6 +18,8 @@
     "test:e2e": "node scripts/e2e-smoke.mjs",
     "test:e2e:vision": "node scripts/e2e-vision.mjs",
     "test:e2e:hall-real": "node scripts/e2e-hall-real.mjs",
+    "test:e2e:hall-scene": "node scripts/e2e-hall-scene.mjs",
+    "test:e2e:support-sheet": "node scripts/e2e-support-sheet.mjs",
     "test:a11y": "node scripts/e2e-a11y.mjs",
     "test:e2e:contact": "node scripts/e2e-contact-center.mjs",
     "test:e2e:fund": "node scripts/e2e-fund.mjs",
@@ -142,7 +144,7 @@
     "tsx": "^4.23.15",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
-    "vite": "8.1.6",
+    "vite": "8.1.7",
     "vitest": "^4.1.11",
     "world-atlas": "2.0.2"
   }

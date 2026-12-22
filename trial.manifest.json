@@ -7,7 +7,8 @@
     "src/lib/hall/trial*.ts",
     "src/components/try/**",
     "scripts/gen-try-world.mjs",
-    "scripts/e2e-try-cold.mjs"
+    "scripts/e2e-try-cold.mjs",
+    "scripts/e2e-support-sheet.mjs"
   ],
   "config": {
     "file": "src/config/platform.ts",

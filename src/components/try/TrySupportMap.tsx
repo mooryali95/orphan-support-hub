@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 
 import { WorldMap, type MapSelection } from "@/components/map/WorldMap";
 import { MapHallSwitch } from "@/components/support/MapHallSwitch";
@@ -71,6 +71,15 @@ export function TrySupportMap({
     };
   });
   const presetChild = child && tryChild(child) ? child : undefined;
+  // the chips stand above the map: a choice from them brings the whole map into view, so the
+  // flight and the card it opens are seen, not left below the fold
+  const mapRef = useRef<HTMLDivElement>(null);
+  const [jumps, setJumps] = useState(0);
+  useEffect(() => {
+    if (!jumps) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    mapRef.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+  }, [jumps]);
 
   return (
     <>
@@ -97,7 +106,10 @@ export function TrySupportMap({
                 type="button"
                 aria-pressed={on}
                 data-jump={p.co}
-                onClick={() => setSelection({ country: p.co, region: null })}
+                onClick={() => {
+                  setSelection({ country: p.co, region: null });
+                  setJumps((n) => n + 1);
+                }}
                 className={cn(
                   "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-bold transition-colors",
                   on
@@ -132,7 +144,10 @@ export function TrySupportMap({
           <ArrowLeft className="size-4 ltr:-scale-x-100" aria-hidden="true" />
         </Link>
       )}
-      <div className="-mx-4 mt-3 overflow-hidden border-y border-border sm:mx-0 sm:rounded-3xl sm:border">
+      <div
+        ref={mapRef}
+        className="-mx-4 mt-3 overflow-hidden border-y border-border sm:mx-0 sm:rounded-3xl sm:border"
+      >
         <WorldMap
           stats={stats}
           demo

@@ -135,6 +135,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
       2: "يجهّزه المكتب المحلي",
       3: "سُلِّم بمستند",
     } as Record<1 | 2 | 3, string>,
+    kPaid: "مدفوع، ينتظر التجهيز",
     ref: "مرجع المستند",
     proofKind: {
       sponsorship: "افتح سجلّ المال",
@@ -214,6 +215,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
       2: "Being prepared by the local office",
       3: "Delivered with a document",
     } as Record<1 | 2 | 3, string>,
+    kPaid: "Paid, waiting for preparation",
     ref: "Document reference",
     proofKind: {
       sponsorship: "Open the money record",
@@ -726,7 +728,9 @@ export function MyChildrenNow({
           ]
             .filter(Boolean)
             .join(" · ")
-        : c.kState[x.reached];
+        : x.once && x.reached === 1
+          ? c.kPaid
+          : c.kState[x.reached];
     return (
       <li key={x.id} data-impact-kind={x.kind}>
         <a

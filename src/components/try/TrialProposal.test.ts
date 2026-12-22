@@ -14,12 +14,29 @@ const { submit } = vi.hoisted(() => ({ submit: vi.fn(async () => ({ ok: true }))
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => submit }));
 vi.mock("@tanstack/react-router", () => ({ Link: "a" }));
 vi.mock("@/lib/support.functions", () => ({ createPledge: vi.fn() }));
-vi.mock("@/lib/guest-checkout.functions", () => ({ startGuestCheckout: vi.fn() }));
+vi.mock("@/lib/guest-checkout.functions", () => ({
+  startGuestCheckout: vi.fn(),
+  startAccountCheckout: vi.fn(),
+}));
 vi.mock("@/lib/fund-offices.functions", () => ({ getFundOffices: vi.fn() }));
-vi.mock("@/components/payments/PayRoutePanel", () => ({ PayRoutePanel: () => null }));
+// no online method published: the signed-in donor records a pledge
+vi.mock("@/components/payments/PayRoutePanel", async () => {
+  const { useEffect } = await import("react");
+  return {
+    PayRoutePanel: ({
+      onState,
+    }: {
+      onState: (s: { loaded: boolean; online: boolean; manual: boolean }) => void;
+    }) => {
+      useEffect(() => onState({ loaded: true, online: false, manual: false }), [onState]);
+      return null;
+    },
+  };
+});
 vi.mock("@/components/auth/AuthDialog", () => ({ AuthDialog: () => null }));
 vi.mock("@/components/SupporterModeGate", () => ({
   SupporterModeGate: ({ children }: { children: unknown }) => children,
+  useMayPledge: () => true,
 }));
 vi.mock("@/components/kit/Celebrate", () => ({ CelebrateMark: () => null }));
 vi.mock("@/lib/locale", () => ({

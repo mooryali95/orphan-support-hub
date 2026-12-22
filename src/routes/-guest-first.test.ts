@@ -11,6 +11,15 @@ describe("guest first: browsing and giving never wait for a sign in", () => {
     expect(read("../components/support/GuestChildMonthly.tsx")).not.toContain('variant="outline"');
   });
 
+  it("a guest who wrote a message or asked to stay anonymous is told it is not sent, before paying", () => {
+    expect(read("./orphans.$orphanId.tsx")).toContain(
+      'unsent={message.trim() !== "" || anonymous}',
+    );
+    const src = read("../components/support/GuestChildMonthly.tsx");
+    expect(src.indexOf("data-guest-unsent")).toBeGreaterThan(0);
+    expect(src.indexOf("data-guest-unsent")).toBeLessThan(src.indexOf("{t.start}"));
+  });
+
   it("supporting a place from the map links to the guest sheet for everyone", () => {
     const src = read("../components/map/MapActions.tsx");
     expect(src).not.toContain("AuthDialog");
@@ -25,6 +34,18 @@ describe("guest first: browsing and giving never wait for a sign in", () => {
 });
 
 describe("home and FAQ", () => {
+  // the delivery document holds a guardian's signature: no donor screen opens it
+  it("no public page promises the donor a look at the delivery document", () => {
+    for (const p of [
+      "./index.tsx",
+      "../components/brand/TrustLine.tsx",
+      "../components/home/SampleJourneyPreview.tsx",
+    ]) {
+      expect(read(p)).not.toMatch(/بمستندٍ تراه|document you can see/);
+      expect(read(p)).toContain("بمستندٍ تحفظه الإدارة");
+    }
+  });
+
   it("home shows up to two real ready children in real mode only, with honest empty and failed states", () => {
     const src = read("./index.tsx");
     expect(src).toMatch(/!isTrial\(\) && \([\s\S]*data-home-ready[\s\S]*limit=\{2\}/);

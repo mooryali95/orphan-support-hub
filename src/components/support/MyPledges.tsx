@@ -22,6 +22,10 @@ const COPY = defineCopy("components/support/MyPledges", {
       fulfilled: "اكتمل",
       cancelled: "أُلغي",
     } satisfies Record<MyPledge["status"], string>,
+    paidWaiting: "مدفوع، ينتظر التجهيز",
+    refundedAll: "رُدّت الدفعة",
+    refunded: (back: string, left: string) => `رُدّ منها ${back}، ويبقى ${left} دعماً`,
+    refundedPart: (back: string) => `رُدّ منها ${back}`,
     delivered: "وصل · موثّق",
     preparing: "قيد التجهيز",
     targets: {
@@ -44,6 +48,10 @@ const COPY = defineCopy("components/support/MyPledges", {
       fulfilled: "Fulfilled",
       cancelled: "Cancelled",
     },
+    paidWaiting: "Paid, waiting for preparation",
+    refundedAll: "Refunded",
+    refunded: (back: string, left: string) => `${back} refunded, ${left} stays as support`,
+    refundedPart: (back: string) => `${back} refunded`,
     delivered: "Delivered · documented",
     preparing: "Being prepared",
     targets: {
@@ -57,11 +65,19 @@ const COPY = defineCopy("components/support/MyPledges", {
 });
 type Copy = (typeof COPY)["ar"];
 
-/** المرحلة الأحدث من مسار التسليم إن بدأ، وإلا حالة التعهّد. */
+/** ما رُدّ من دفعةٍ واحدة: لا شيء، أو جزءٌ يُقال مع ما بقي، أو كلّها فتقولها الحالة. */
+const refundedOf = (p: MyPledge) => Number(p.refunded_amount ?? 0);
+
+/**
+ * المرحلة الأحدث من مسار التسليم إن بدأ، وإلا حالة التعهّد. والمدفوع مرّةً مكتمل السداد لا
+ * التسليم: ينتظر التجهيز حتى يُسجَّل تسليمه.
+ */
 function stageLabel(p: MyPledge, c: Copy): string {
+  if (p.status === "cancelled" && refundedOf(p) >= Number(p.amount)) return c.refundedAll;
   const last = p.deliveries?.[p.deliveries.length - 1];
   if (last?.stage === "delivered") return c.delivered;
   if (last?.stage === "preparing") return c.preparing;
+  if (p.once && p.status === "fulfilled") return c.paidWaiting;
   return c.status[p.status];
 }
 
@@ -105,6 +121,17 @@ export function MyPledges() {
                 >
                   {p.id.slice(0, 8).toUpperCase()}
                 </span>
+                {refundedOf(p) > 0 && refundedOf(p) < Number(p.amount) && (
+                  <span className="block text-xs text-muted-foreground" data-refunded>
+                    {/* دعمٌ أُلغي (دفعةٌ منازَعة): لا يُقال إنّ باقيه دعمٌ قائم */}
+                    {p.status === "cancelled"
+                      ? c.refundedPart(formatMoney(refundedOf(p), p.currency, locale))
+                      : c.refunded(
+                          formatMoney(refundedOf(p), p.currency, locale),
+                          formatMoney(Number(p.amount) - refundedOf(p), p.currency, locale),
+                        )}
+                  </span>
+                )}
               </span>
               <span className="flex items-center gap-2">
                 <span className="font-semibold tabular-nums">

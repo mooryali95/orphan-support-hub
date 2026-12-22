@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import {
-  compact,
+  compactOver,
   searchMatch,
   searchOneOf,
   searchPositive,
@@ -45,6 +45,7 @@ import {
 } from "@/lib/support.functions";
 import { pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
+import { refusalText } from "@/lib/refusal-text";
 import { OfferingNote } from "@/components/kit/OfferingNote";
 import { WorldMap, type MapSelection } from "@/components/map/WorldMap";
 import { geoQuery } from "@/lib/geo";
@@ -57,17 +58,17 @@ import { useDemo } from "@/lib/demo-mode";
 import { trialSlots } from "@/lib/trial-slots";
 
 type SupportSearch = {
-  orphan?: string;
-  name?: string;
-  kind?: "qualification" | "in_kind";
-  c?: string;
-  r?: string;
-  gap?: number;
-  cur?: string;
+  orphan?: string | undefined;
+  name?: string | undefined;
+  kind?: "qualification" | "in_kind" | undefined;
+  c?: string | undefined;
+  r?: string | undefined;
+  gap?: number | undefined;
+  cur?: string | undefined;
 };
 
 const search = (raw: Record<string, unknown>): SupportSearch =>
-  compact({
+  compactOver(raw, {
     orphan: searchUuid(raw["orphan"]),
     name: searchString(raw["name"], 120),
     kind: searchOneOf(raw["kind"], ["qualification", "in_kind"] as const),
@@ -487,7 +488,7 @@ function RealSupportPage() {
               id: res.id ?? undefined,
               at: new Date(),
             }
-          : { ok: false, text: res.error ?? t.failed },
+          : { ok: false, text: (await refusalText(res, locale)) ?? t.failed },
       );
     } catch {
       setResult({ ok: false, text: t.failed });
@@ -539,6 +540,7 @@ function RealSupportPage() {
                   signedIn={!!user}
                   presetKind={presetKind}
                   openedAt={openedAt.current}
+                  routes={routes}
                 />
               )}
             />

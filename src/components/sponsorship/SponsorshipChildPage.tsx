@@ -29,6 +29,7 @@ import { listReports } from "@/lib/impact.functions";
 import { momentsFor } from "@/lib/moments";
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { refusalText } from "@/lib/refusal-text";
 import type { PayChoice } from "@/components/payments/PayRoutePanel";
 import { startCheckout } from "@/lib/payments.functions";
 import {
@@ -194,7 +195,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
           storedCountry: (await import("@/lib/payer-country")).readStoredPayerCountry(),
         },
       });
-      if (!res.ok) return void toast.error(res.error ?? c.payFailed);
+      if (!res.ok) return void toast.error((await refusalText(res, locale)) ?? c.payFailed);
       window.location.href = res.checkoutUrl;
     } catch {
       toast.error(c.payFailed);

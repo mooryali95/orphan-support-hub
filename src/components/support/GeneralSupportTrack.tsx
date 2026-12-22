@@ -10,17 +10,17 @@ import { cn } from "@/lib/utils";
 const COPY = defineCopy("components/support/GeneralSupportTrack", {
   ar: {
     title: "الدعم العام",
-    lead: "عطاءٌ لا يرتبط بطفلٍ بعينه: لمنطقة أو دولة أو مؤسسة، يُسجَّل تعهّدًا ولا يُخصم شيء حتى يُفتح التحصيل.",
+    lead: "عطاءٌ لا يرتبط بطفلٍ بعينه: لمنطقة أو دولة أو مؤسسة. تدفعه دفعةً واحدة حين تتاح طريقة دفعٍ لدولتك، وإلا يُسجَّل تعهّدًا ولا يُخصم شيء.",
   },
   en: {
     title: "General support",
-    lead: "Giving not tied to one child: for a region, a country or an organization. It is recorded as a pledge, and nothing is charged until collection opens.",
+    lead: "Giving not tied to one child: for a region, a country or an organization. You pay it once when a payment method is open for your country; otherwise it is recorded as a pledge and nothing is charged.",
   },
 });
 
 /**
  * مسار الدعم العام داخل «أثري»: الكافل نفسه، لا دورٌ آخر. بابا التأهيل والعيني دائمًا،
- * وتعهّداته وأثرها تحتهما إن وُجدت. لا دفع هنا: التعهّد ينتظر قرار المالية.
+ * وتعهّداته وأثرها تحتهما إن وُجدت. لا دفع هنا: الدفع في ورقة الدعم نفسها.
  */
 export function GeneralSupportTrack({
   hasPledges,

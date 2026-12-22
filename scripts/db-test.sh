@@ -121,6 +121,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/guest-monthly-child-verification.sql \
               supabase/tests/guest-claim-cross-verification.sql \
               supabase/tests/guest-refund-notice-verification.sql \
+              supabase/tests/account-support-checkout-verification.sql \
               supabase/tests/payment-routing-verification.sql \
               supabase/tests/payment-routing-enforcement-verification.sql \
               supabase/tests/payer-display-currency-verification.sql \

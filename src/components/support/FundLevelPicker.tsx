@@ -1,8 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { COUNTRY_LEVELS, FUND_COPY, type CountryLevel, type FundLevel } from "@/lib/fund-levels";
-import { useCopy } from "@/lib/locale";
+import { defineCopy, useCopy } from "@/lib/locale";
 import { cn } from "@/lib/utils";
+
+const COPY = defineCopy("components/support/FundLevelPicker", {
+  ar: { failed: "تعذّر تحميل مكاتب هذه الدولة.", retry: "أعد المحاولة" },
+  en: { failed: "This country's offices could not be loaded.", retry: "Try again" },
+});
 
 export type FundOffice = { id: string; name: string };
 export type LevelChoice = { level: CountryLevel; office: FundOffice | null };
@@ -39,28 +44,50 @@ export default function FundLevelPicker({
   sample?: boolean;
 }) {
   const c = useCopy(FUND_COPY);
+  const t = useCopy(COPY);
   const [offices, setOffices] = useState<FundOffice[] | null>(null);
+  // a read that failed is not «no office here»: it is said as it is, with a way to read again
+  const [failed, setFailed] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const wantOffices = level === "country" && value.level === "office";
   useEffect(() => {
     if (!wantOffices || offices) return;
     let live = true;
+    setReading(true);
     loadOffices(country)
-      .then((list) => live && setOffices(Array.isArray(list) ? list : []))
-      .catch(() => live && setOffices([]));
+      .then((list) => {
+        if (!live) return;
+        setFailed(false);
+        setOffices(Array.isArray(list) ? list : []);
+      })
+      .catch(() => live && setFailed(true))
+      .finally(() => live && setReading(false));
     return () => {
       live = false;
     };
-  }, [wantOffices, offices, loadOffices, country]);
-  useEffect(() => setOffices(null), [country]);
+  }, [wantOffices, offices, loadOffices, country, attempt]);
+  useEffect(() => {
+    setOffices(null);
+    setFailed(false);
+  }, [country]);
+  // the retry leaves once the offices are read: the focus it held goes to the list, else the level
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!attempt || !offices || !el) return;
+    if (el.ownerDocument.activeElement !== el.ownerDocument.body) return;
+    (el.querySelector("select") ?? el.querySelector<HTMLElement>('[aria-pressed="true"]'))?.focus();
+  }, [attempt, offices]);
 
   const shown: FundLevel = level === "country" ? value.level : level;
   return (
-    <div className="mt-2 space-y-1.5" data-fund-level={shown}>
+    <div ref={box} className="mt-2 space-y-1.5" data-fund-level={shown}>
       {level === "country" && (
         <div
           role="group"
           aria-label={c.levelTitle}
-          className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+          className="-mx-1 -mt-1 flex scroll-px-1 gap-1.5 overflow-x-auto p-1 [scrollbar-width:none]"
         >
           {COUNTRY_LEVELS.map((l) => (
             <button
@@ -85,7 +112,25 @@ export default function FundLevelPicker({
         {c.explain[shown]}
       </p>
       {wantOffices &&
-        (offices === null ? null : offices.length === 0 ? (
+        (offices === null ? (
+          failed && (
+            <div className="flex flex-wrap items-center gap-x-3 text-small">
+              <p role="status" className="text-muted-foreground">
+                {t.failed}
+              </p>
+              <button
+                type="button"
+                // it stays in place while reading, so the keyboard keeps its focus on it
+                aria-disabled={reading || undefined}
+                onClick={() => !reading && setAttempt((n) => n + 1)}
+                className="inline-flex min-h-11 items-center font-bold text-primary underline-offset-4 hover:underline aria-disabled:opacity-50"
+                data-offices-retry
+              >
+                {t.retry}
+              </button>
+            </div>
+          )
+        ) : offices.length === 0 ? (
           <p className="text-caption text-muted-foreground" role="status">
             {c.noOffice}
           </p>

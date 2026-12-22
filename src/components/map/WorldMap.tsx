@@ -7,6 +7,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from "react";
@@ -257,6 +258,8 @@ const LAYER_FILL: Record<MapLayer, string> = {
   network: "fill-primary",
   needs: "fill-office-gap",
 };
+/** the narrowest map (px) that holds the list (22rem) beside the place's card (24rem) */
+const LIST_BESIDE_CARD = 772;
 /** طبقتا الشبكة لا تقرآن أعداد المنصّة: الدول تحتها أرضٌ محايدة. */
 const NO_STATS: MapStats = {};
 
@@ -590,6 +593,8 @@ export function WorldMap({
     const base = kit.networkPaint(netLayer, { showUnconfirmed });
     return netLayer === "network" ? withRegister(base, register?.offices ?? []) : base;
   }, [netLayer, kit, showUnconfirmed, networkPaintOverride, register]);
+  /** the top row says the figures failed: a layer of the platform's own numbers, unread */
+  const noFigures = source === "unavailable" && !net;
   const netCounts = useMemo(() => (net && kit ? kit.kindCounts(net) : null), [net, kit]);
   const activeSet = useMemo(() => {
     const set = net && kit ? kit.interactiveCodes(net) : new Set(Object.keys(stats));
@@ -643,7 +648,6 @@ export function WorldMap({
   const [settled, setSettled] = useState(true);
   // على الهاتف البطاقة ورقةٌ سفلية تُطوى لتظهر الخريطة كاملةً، وتعود مع كل اختيارٍ جديد.
   const [collapsed, setCollapsed] = useState(false);
-  useEffect(() => setCollapsed(false), [selection.country, selection.region]);
   // طيّ الورقة يحرّك الكاميرا قليلاً لإعادة التوسيط — بلا إخفاء البطاقة ولا رحلةٍ كاملة.
   const sheetOnly = useRef(false);
   const toggleSheet = useCallback((next?: boolean) => {
@@ -662,8 +666,22 @@ export function WorldMap({
       setListOpen(true);
     }
   }, [listFirstOnPhone, bare, selection.country]);
+  // a place chosen any way (the map, the search, the arrows) closes the list where it would cover
+  // that place's card; the button still opens it over the card when the visitor asks. In a wider map
+  // the two stand side by side and the list stays.
+  useEffect(() => {
+    if (selection.country && (wrapRef.current?.clientWidth ?? 0) < LIST_BESIDE_CARD)
+      setListOpen(false);
+  }, [selection.country, selection.region]);
   // «اكتشف»: جولةٌ تطير بين الدول وحدها حتى يلمس الزائر شيئاً.
   const [touring, setTouring] = useState(false);
+  const touringNow = useRef(touring);
+  touringNow.current = touring;
+  // ورقة الدعم تملأ الهاتف: في الجولة تأتي مطويّةً فتُرى الخريطة وزرّ إيقافها.
+  useEffect(() => {
+    sheetOnly.current = false;
+    setCollapsed(cardCompact && touringNow.current);
+  }, [selection.country, selection.region, cardCompact]);
   // مؤشّر الطبقة المنزلق: يُقاس من الزرّ المختار بعد كل تغيير.
   const layerRef = useRef<HTMLDivElement>(null);
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
@@ -671,7 +689,6 @@ export function WorldMap({
     const btn = layerRef.current?.querySelector<HTMLElement>('button[aria-pressed="true"]');
     setPill(btn ? { left: btn.offsetLeft, width: btn.offsetWidth } : null);
   }, [layer, size.w, locale]);
-  const swipe = useRef<{ x: number; y: number } | null>(null);
   // آخر رقمٍ عُرض في البطاقة: الرقم التالي يتدحرج منه.
   const countMemo = useRef(0);
   // الزائر حرّك الخريطة بيده: الإطار صار إطاره لا إطار الهدف، ويظهر «إعادة الضبط».
@@ -701,6 +718,19 @@ export function WorldMap({
   const region = regions.find((r) => r.id === selection.region) ?? null;
   const cStat = selection.country ? stats[selection.country] : undefined;
   const rStat = region ? statFor(region, cStat) : undefined;
+  // المكان المختار، وما هبطت عليه الكاميرا: البطاقة لا تظهر إلا حين يتطابقان، فلا تومض بطاقة
+  // المكان الجديد قبل أن يبدأ الطيران إليه.
+  const place = country ? `${country.c}-${region?.id ?? ""}` : null;
+  const placeNow = useRef(place);
+  placeNow.current = place;
+  const [landed, setLanded] = useState<string | null>(null);
+  const land = useCallback(() => {
+    setSettled(true);
+    setLanded(placeNow.current);
+  }, []);
+  const cardShown = settled && landed === place ? place : null;
+  // البطاقة الظاهرة الآن، ولا شيء أثناء الطيران.
+  const cardOf = useRef<string | null>(null);
 
   /** النقاط النابضة تبقى بحجمها على الشاشة مهما كبّرنا. */
   const paint = useCallback((v: View) => {
@@ -745,12 +775,15 @@ export function WorldMap({
     const inset = {
       top: 72,
       side: country && wide ? 424 : 0,
-      // الورقة السفلية: ٤٢٪ من الشاشة مفتوحةً (وتتمرّر داخلياً)، و٩ rem مطويّة.
+      // الورقة السفلية: ٤٢٪ من الشاشة مفتوحةً (وتتمرّر داخلياً)، و٩ rem مطويّة. وورقة الدعم
+      // تملأ الهاتف مفتوحةً، فالمكان يتوسّط ما يظهر حين تُطوى (فوق شريط التبويبات).
       bottom:
         country && !wide
-          ? collapsed
-            ? 156
-            : Math.round(size.h * 0.42) + 12
+          ? cardCompact
+            ? 252
+            : collapsed
+              ? 156
+              : Math.round(size.h * 0.42) + 12
           : !country
             ? net && !intro && !wide
               ? 300
@@ -776,7 +809,7 @@ export function WorldMap({
     const unit = v.w / aw;
     // في RTL البطاقة على اليمين (البداية): نمدّ الإطار يميناً بعرضها.
     return { x: v.x, y: v.y - inset.top * unit, w: size.w * unit, h: size.h * unit };
-  }, [world, country, region, size, activeSet, collapsed, net, intro]);
+  }, [world, country, region, size, activeSet, collapsed, cardCompact, net, intro]);
 
   /* ── الإيماءات: قرصةٌ وسحبٌ وعجلة ──
    * تُحدَّث `view.current` مباشرةً بلا إعادة رسم React — الطبقات لا تتبع
@@ -808,10 +841,10 @@ export function WorldMap({
       gestureIdle.current = window.setTimeout(() => sec?.removeAttribute("data-gesturing"), 160);
       paint(v);
       setManual(true);
-      setSettled(true);
+      land();
       setDrifted(!sameView(v, targetRef.current));
     },
-    [world, outer, target, paint],
+    [world, outer, target, paint, land],
   );
   /**
    * حركةٌ قصيرة بنابض (الأزرار، النقر المزدوج، لوحة المفاتيح): الكاميرا
@@ -827,7 +860,7 @@ export function WorldMap({
       const to = clampView(next, world, outer, minW);
       const from = view.current;
       setManual(true);
-      setSettled(true);
+      land();
       setTip(null);
       if (reduce) {
         view.current = to;
@@ -859,7 +892,7 @@ export function WorldMap({
         cancelFlight.current = null;
       };
     },
-    [world, outer, target, paint, reduce],
+    [world, outer, target, paint, reduce, land],
   );
   const zoomBy = useCallback(
     (factor: number, at?: Point) => {
@@ -1013,6 +1046,7 @@ export function WorldMap({
   }, [bare, applyManual, size]);
 
   targetRef.current = target;
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
   // الطيران إلى الهدف — والتلميح يُطفأ: ما تحت المؤشّر تغيّر.
   useEffect(() => {
     setTip(null);
@@ -1020,11 +1054,16 @@ export function WorldMap({
     setDrifted(false);
     if (!target) return;
     const from = view.current;
-    if (!from || reduce) {
+    // المكان نفسه وبطاقته ظاهرة، وتغيّر المقاس وحده (شريط عنوان المتصفّح يختفي، أو الهاتف
+    // يُدار): يُضبط الإطار في مكانه بلا طيران، فلا تُغلق البطاقة ولا يضيع ما كُتب فيها.
+    const stay = !!place && cardOf.current === place && !sheetOnly.current;
+    if (!from || reduce || stay) {
+      sheetOnly.current = false;
       view.current = target;
       paint(target);
-      setSettled(true);
+      land();
       setShownFor(selectedCountryRef.current);
+      redraw();
       return;
     }
     const f = flight(from, target);
@@ -1045,7 +1084,7 @@ export function WorldMap({
       if (t < 1) raf = requestAnimationFrame(tick);
       else {
         svgRef.current?.closest("section")?.removeAttribute("data-flying");
-        setSettled(true);
+        land();
         setShownFor(selectedCountryRef.current);
       }
     };
@@ -1057,7 +1096,7 @@ export function WorldMap({
     };
     cancelFlight.current = stop;
     return stop;
-  }, [target, paint, reduce]);
+  }, [target, place, paint, reduce, land]);
 
   // «إعادة الضبط»: عودةٌ بطيرانٍ إلى إطار الهدف الحالي.
   const resetView = useCallback(() => {
@@ -1090,10 +1129,10 @@ export function WorldMap({
     if (view.current) paint(view.current);
   });
 
-  // Escape يرجع خطوة.
+  // Escape يرجع خطوة، ما لم تأخذه نافذةٌ فوق الخريطة (الدخول من بطاقة الدولة): تُغلق هي وحدها.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       setTouring(false);
       if (selection.region) onSelect({ country: selection.country, region: null });
       else if (selection.country) onSelect({ country: null, region: null });
@@ -1131,7 +1170,11 @@ export function WorldMap({
    * الأسهم تنتقل إلى أقرب دولةٍ (أو منطقة) في اتّجاهها بالمراكز المسقَطة،
    * وEnter/Space تدخل. فتكون الخريطة هي المسار لا القائمة البديلة وحدها. */
   const focusShape = (attr: "country" | "region", id: string) => {
-    svgRef.current?.querySelector<SVGPathElement>(`[data-${attr}="${CSS.escape(id)}"]`)?.focus();
+    const shape = svgRef.current?.querySelector<SVGPathElement>(
+      `[data-${attr}="${CSS.escape(id)}"]`,
+    );
+    shape?.focus();
+    return !!shape;
   };
   const onCountryKey = useCallback(
     (e: React.KeyboardEvent<SVGPathElement>, code: string) => {
@@ -1228,6 +1271,10 @@ export function WorldMap({
     return () => window.clearTimeout(id);
   }, [touring, settled, selection.country, tourCodes, onSelect]);
 
+  // «السابق» و«التالي» يغيبان مع البطاقة أثناء الطيران: يعود التركيز إلى الزرّ نفسه بعده.
+  const stepped = useRef<1 | -1 | null>(null);
+  const prevBtn = useRef<HTMLButtonElement>(null);
+  const nextBtn = useRef<HTMLButtonElement>(null);
   /** الدولة (أو المنطقة) المجاورة في الترتيب نفسه الذي تعرضه القائمة. */
   const stepPlace = useCallback(
     (d: 1 | -1) => {
@@ -1236,6 +1283,7 @@ export function WorldMap({
       const i = list.indexOf(cur);
       if (list.length < 2) return;
       const next = list[(Math.max(0, i) + d + list.length) % list.length]!;
+      stepped.current = d;
       if (selection.region) pickRegion(next);
       else pickCountry(next);
     },
@@ -1291,8 +1339,7 @@ export function WorldMap({
   // المجموع من الدول التي يُكشف عددها؛ الصغيرة تُذكر دون رقمها.
   const totals = { total: Object.values(stats).reduce((a, s) => a + (s.total ?? 0), 0) };
 
-  // فتح البطاقة يركّز عنوانها، وإغلاقها يعيد التركيز إلى ما فتحها؛ إلا دخول
-  // الدولة بالأسهم فيبقى على مسار المناطق أدناه.
+  // إغلاق البطاقة يعيد التركيز إلى ما فتحها.
   const cardTitle = useRef<HTMLHeadingElement>(null);
   const cardTrigger = useRef<HTMLElement | null>(null);
   const cardOpen = !!selection.country;
@@ -1303,7 +1350,6 @@ export function WorldMap({
         if (!cardTitle.current?.closest(".map-card")?.contains(active))
           cardTrigger.current = active as HTMLElement;
       }
-      if (!viaKeyboard.current) cardTitle.current?.focus({ preventScroll: true });
       return;
     }
     const back = cardTrigger.current;
@@ -1311,14 +1357,72 @@ export function WorldMap({
     if (back?.isConnected) back.focus({ preventScroll: true });
   }, [cardOpen]);
 
-  // دخلنا دولةً بلوحة المفاتيح: حين تستقرّ وتظهر مناطقها يُركَّز أكبرها.
-  const revealedNow = !!country && shownFor === country.c && regions.length > 0 && settled;
+  // أين كان التركيز حين بدأ الطيران، وهل لمس الزائر شيئاً منذئذ: من نقل تركيزه بنفسه إلى
+  // شيءٍ آخر (فتح القائمة، أو مضى بـTab) لا يُنتزع منه حين تهبط البطاقة.
+  const flightFocus = useRef<{ from: Element | null; acted: boolean }>({
+    from: null,
+    acted: false,
+  });
+  useEffect(() => {
+    const f = { from: document.activeElement, acted: false };
+    flightFocus.current = f;
+    if (!place) return;
+    const act = () => {
+      f.acted = true;
+    };
+    window.addEventListener("keydown", act, true);
+    window.addEventListener("pointerdown", act, true);
+    return () => {
+      window.removeEventListener("keydown", act, true);
+      window.removeEventListener("pointerdown", act, true);
+    };
+  }, [place]);
+  const movedOn = () => {
+    const { from, acted } = flightFocus.current;
+    const now = document.activeElement;
+    return acted && !!now && now !== document.body && now !== from;
+  };
+
+  // ظهور البطاقة (بعد الطيران، لا لحظة الاختيار) يركّز عنوانها، أو زرّ «السابق»/«التالي» الذي
+  // جاء بها. ولا يُنتزع التركيز من زرّ الجولة ولا من حقلٍ يُكتب فيه، ودخول الدولة بالأسهم
+  // يبقى على مسار المناطق أدناه.
+  useEffect(() => {
+    cardOf.current = cardShown;
+    if (!cardShown) return;
+    const by = stepped.current;
+    stepped.current = null;
+    if (touringNow.current || document.activeElement?.matches("input, textarea, select")) return;
+    if (viaKeyboard.current && !selection.region) return;
+    viaKeyboard.current = false;
+    if (movedOn()) return;
+    const to = by === 1 ? nextBtn : by === -1 ? prevBtn : cardTitle;
+    (to.current ?? cardTitle.current)?.focus({ preventScroll: true });
+    // المنطقة تُقرأ مع بطاقتها: هي جزءٌ من `cardShown`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardShown]);
+
+  // دخلنا دولةً بلوحة المفاتيح: حين تستقرّ وتظهر مناطقها يُركَّز أكبرها، وإلا فعنوان بطاقتها.
+  const revealedNow = !!country && shownFor === country.c && !!rawRegions && settled;
   useEffect(() => {
     if (!revealedNow || !viaKeyboard.current || selection.region) return;
     viaKeyboard.current = false;
+    if (movedOn()) return;
     const top = rankedRegions[0]?.r.id;
-    if (top) focusShape("region", top);
+    if (!top || !focusShape("region", top)) cardTitle.current?.focus({ preventScroll: true });
   }, [revealedNow, rankedRegions, selection.region]);
+
+  // ارتفاع الشريط العلوي كما هو (يلتفّ على الشاشة الضيّقة): البطاقة على الحاسوب تبدأ تحته.
+  const topBar = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = topBar.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() =>
+      el.parentElement?.style.setProperty("--map-top", `${el.offsetHeight}px`),
+    );
+    // the padding too: the bar steps under the floating switch without its own row changing
+    ro.observe(el, { box: "border-box" });
+    return () => ro.disconnect();
+  }, [bare]);
 
   return (
     <section
@@ -1586,10 +1690,13 @@ export function WorldMap({
 
           {/* ── الطبقة العلوية: المسار، والعنوان، والبطاقات ── */}
           <div
+            ref={topBar}
             className={cn(
-              "pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 p-3 md:gap-3 md:p-6",
-              // the floating switch owns the top centre on phones: the map's own row starts under it
-              topControl && "max-sm:pt-16",
+              "map-top pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 p-3 md:gap-3 md:p-6",
+              // the floating switch owns the top centre on phones and tablets, and up to `xl` beside
+              // the notice that the figures failed: the map's own row starts under it, so a long
+              // place name never meets it («!» wins over `md:p-6`)
+              topControl && (noFigures ? "max-xl:pt-18!" : "max-lg:pt-18!"),
             )}
           >
             <nav aria-label={c$.breadcrumb} className="pointer-events-auto">
@@ -1700,7 +1807,7 @@ export function WorldMap({
                   {c$.demo}
                 </span>
               )}
-              {source === "unavailable" && !net && (
+              {noFigures && (
                 <span
                   role="status"
                   className="rounded-full bg-card/85 px-3 py-1 text-xs font-semibold text-muted-foreground shadow-sm backdrop-blur"
@@ -1808,30 +1915,19 @@ export function WorldMap({
           )}
 
           {/* الدولة أو المنطقة: بطاقةٌ في أسفل البداية. */}
-          {country && settled && (
+          {country && cardShown && (
             <aside
-              key={`${country.c}-${region?.id ?? ""}`}
+              key={cardShown}
               aria-live="polite"
               data-collapsed={collapsed || undefined}
-              // سحبٌ أفقيّ على البطاقة ينتقل إلى الجار: في العربية يميناً للتالي.
-              onPointerDown={(e) => {
-                swipe.current = { x: e.clientX, y: e.clientY };
-              }}
-              onPointerUp={(e) => {
-                const s0 = swipe.current;
-                swipe.current = null;
-                if (!s0) return;
-                const dx = e.clientX - s0.x;
-                const dy = e.clientY - s0.y;
-                if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 2) return;
-                stepPlace(dx > 0 === (locale === "ar") ? 1 : -1);
-              }}
-              style={{ touchAction: "pan-y" }}
+              data-form={cardCompact || undefined}
+              // لمس البطاقة يوقف الجولة: لا يتبدّل المكان تحت يد من يكتب مبلغاً.
+              onPointerDown={() => setTouring(false)}
+              onFocus={() => setTouring(false)}
               className={cn(
-                "map-card map-sheet absolute inset-x-3 bottom-3 overflow-y-auto overscroll-contain rounded-3xl bg-card/95 p-5 pt-3 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_12px_32px_-8px_rgb(0_0_0/0.18)] backdrop-blur md:inset-x-auto md:start-6 md:bottom-6 md:w-96 md:pt-5",
-                // بطاقة الشبكة أطول (ثلاث كتل): تتمرّر داخلها على الحاسوب أيضاً.
-                net ? "md:top-20 md:overflow-y-auto" : "md:overflow-visible",
-                collapsed ? "max-h-36" : "max-h-[42dvh] md:max-h-none",
+                "map-card map-sheet absolute inset-x-3 flex flex-col overflow-hidden rounded-3xl bg-card pt-3 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_12px_32px_-8px_rgb(0_0_0/0.18)] md:inset-x-auto md:start-6 md:w-96 md:pt-5",
+                // بطاقة الشبكة أطول (ثلاث كتل): تملأ ما تحت المسار دائماً.
+                net && "md:top-(--sheet-top)",
               )}
             >
               {/* مقبض الورقة (هاتف): اضغط أو اسحب لأسفل لطيّها فترى الخريطة. */}
@@ -1855,11 +1951,11 @@ export function WorldMap({
                   window.addEventListener("pointermove", onMove);
                   window.addEventListener("pointerup", done);
                 }}
-                className="mx-auto mb-2 block h-6 w-16 touch-none rounded-full md:hidden"
+                className="mx-auto mb-2 block h-6 w-16 shrink-0 touch-none rounded-full md:hidden"
               >
                 <span className="mx-auto block h-1.5 w-10 rounded-full bg-border" />
               </button>
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-5 pb-3">
                 <div className="min-w-0">
                   <p className="flex items-center gap-1 text-xs text-muted-foreground">
                     <MapPin className="size-3.5" aria-hidden="true" />
@@ -1877,6 +1973,7 @@ export function WorldMap({
                   {siblingsCount > 1 && (
                     <>
                       <button
+                        ref={prevBtn}
                         type="button"
                         aria-label={c$.prev}
                         title={c$.prev}
@@ -1886,6 +1983,7 @@ export function WorldMap({
                         <ChevronRight className="size-4 ltr:-scale-x-100" aria-hidden="true" />
                       </button>
                       <button
+                        ref={nextBtn}
                         type="button"
                         aria-label={c$.next}
                         title={c$.next}
@@ -1921,177 +2019,199 @@ export function WorldMap({
                 />
               )}
 
-              {(() => {
-                // في طبقتي الشبكة تصير أعداد المنصّة الكتلة الثالثة بحجمٍ مختصر.
-                const compact = cardCompact || !!net;
-                const platform = (() => {
-                  const s = region ? rStat : cStat;
-                  // بلا أرقامٍ بعد (تحميل أو تعذّر): لا يُقال «لا ملفّات هنا» وهو غير معروف.
-                  if (!s) {
-                    const note = (
-                      <p className="mt-4 text-sm leading-7 text-muted-foreground">
-                        {source === "loading"
-                          ? c$.loading
-                          : source === "unavailable"
-                            ? c$.unavailableHere
-                            : c$.none}
-                      </p>
-                    );
-                    // بلا ملفّات أطفال: يبقى دعم المكان نفسه متاحاً في دول الشبكة.
-                    if (!action || !supportable?.has(country.c)) return note;
-                    return (
-                      <>
-                        {note}
-                        <div className="mt-3">
-                          {action({
-                            code: country.c,
-                            countryValue: null,
-                            regionValue: null,
-                            regionName: region?.n ?? null,
-                          })}
-                        </div>
-                      </>
-                    );
-                  }
-                  // التقسيم يأتي من القاعدة محجوباً إن صغر أحد شقّيه.
-                  const split = s.total != null && s.sponsored != null;
-                  const need = split ? s.total! - s.sponsored! : null;
-                  const pct = split ? Math.round((s.sponsored! / Math.max(1, s.total!)) * 100) : 0;
-                  const small = s.small || s.total == null;
-                  return (
-                    <>
-                      <p className={cn("flex items-baseline gap-2", compact ? "mt-1" : "mt-4")}>
-                        <span
-                          className={cn(
-                            "font-bold text-primary",
-                            compact ? "text-3xl" : "text-5xl",
-                          )}
-                        >
-                          {small ? (
-                            shown(null, locale)
-                          ) : (
-                            <CountUp to={s.total!} reduce={reduce} memo={countMemo} />
-                          )}
-                        </span>
-                        <span className="text-sm text-muted-foreground">{c$.verified}</span>
-                      </p>
-                      {split && !compact && (
+              {/* المحتوى وحده يتمرّر: الرأس فوقه ثابت، وفعل ورقة الدعم يلتصق بأسفله (styles.css). */}
+              <div
+                data-sheet-scroll
+                // بلوحة المفاتيح: المحتوى المطويّ يُفتح لمن دخله، والشريحة في صفٍّ يتمرّر أفقياً
+                // تظهر كاملةً مع إطار تركيزها.
+                onFocus={(e) => {
+                  if (!e.target.matches("a:focus-visible, button:focus-visible")) return;
+                  if (collapsed && !e.target.closest("[data-sheet-cta]")) toggleSheet(false);
+                  e.target.scrollIntoView({ block: "nearest", inline: "nearest" });
+                }}
+                // ما يقوله الفعل بعد ضغطه (شكرٌ أو سبب رفض) داخل الورقة: المطويّة تُفتح له.
+                onClick={(e) => {
+                  if (collapsed && (e.target as Element).closest("[data-sheet-cta] button"))
+                    toggleSheet(false);
+                }}
+                className="min-h-0 overflow-y-auto overscroll-contain px-5"
+              >
+                <div className="pt-1 pb-5">
+                  {(() => {
+                    // في طبقتي الشبكة تصير أعداد المنصّة الكتلة الثالثة بحجمٍ مختصر.
+                    const compact = cardCompact || !!net;
+                    const platform = (() => {
+                      const s = region ? rStat : cStat;
+                      // بلا أرقامٍ بعد (تحميل أو تعذّر): لا يُقال «لا ملفّات هنا» وهو غير معروف.
+                      if (!s) {
+                        const note = (
+                          <p className="mt-4 text-sm leading-7 text-muted-foreground">
+                            {source === "loading"
+                              ? c$.loading
+                              : source === "unavailable"
+                                ? c$.unavailableHere
+                                : c$.none}
+                          </p>
+                        );
+                        // بلا ملفّات أطفال: يبقى دعم المكان نفسه متاحاً في دول الشبكة.
+                        if (!action || !supportable?.has(country.c)) return note;
+                        return (
+                          <>
+                            {note}
+                            <div className="mt-3">
+                              {action({
+                                code: country.c,
+                                countryValue: null,
+                                regionValue: null,
+                                regionName: region?.n ?? null,
+                              })}
+                            </div>
+                          </>
+                        );
+                      }
+                      // التقسيم يأتي من القاعدة محجوباً إن صغر أحد شقّيه.
+                      const split = s.total != null && s.sponsored != null;
+                      const need = split ? s.total! - s.sponsored! : null;
+                      const pct = split
+                        ? Math.round((s.sponsored! / Math.max(1, s.total!)) * 100)
+                        : 0;
+                      const small = s.small || s.total == null;
+                      return (
                         <>
-                          <div
-                            className="mt-4 h-2 overflow-hidden rounded-full bg-secondary"
-                            role="img"
-                            aria-label={c$.pctSponsored(pct)}
-                          >
-                            <div
-                              className="map-grow h-full rounded-full bg-primary"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                          <dl className="mt-2 flex justify-between text-sm">
-                            <div className="flex gap-1">
-                              <dt className="text-muted-foreground">{c$.sponsored}</dt>
-                              <dd className="font-semibold tabular-nums">
-                                {shown(s.sponsored, locale)}
-                              </dd>
-                            </div>
-                            <div className="flex gap-1">
-                              <dt className="text-muted-foreground">{c$.waiting}</dt>
-                              <dd className="font-semibold tabular-nums text-bridge-ink">
-                                {shown(need, locale)}
-                              </dd>
-                            </div>
-                          </dl>
-                        </>
-                      )}
-                      {!compact && layer === "gap" && s.gap != null && (
-                        <p className="mt-3 flex items-baseline justify-between gap-2 text-sm">
-                          <span className="text-muted-foreground">{c$.gap}</span>
-                          <span className="font-semibold tabular-nums text-shore-need">
-                            {formatMoney(s.gap, s.currency ?? "USD", locale)}
-                          </span>
-                        </p>
-                      )}
-                      {!compact && layer === "impact" && s.delivered != null && (
-                        <p className="mt-3 flex items-baseline justify-between gap-2 text-sm">
-                          <span className="text-muted-foreground">{c$.delivered}</span>
-                          <span className="font-semibold tabular-nums">
-                            {shown(s.delivered, locale)}
-                          </span>
-                        </p>
-                      )}
-                      {(small || !split) && !compact && (
-                        <p className="mt-2 text-xs leading-6 text-muted-foreground">
-                          {c$.cohort(COHORT_MIN)}
-                        </p>
-                      )}
-                      {action ? (
-                        <div className={compact ? "mt-3" : "mt-5"}>
-                          {action({
-                            code: country.c,
-                            countryValue: cStat?.value ?? null,
-                            regionValue: rStat?.value ?? null,
-                            regionName: region?.n ?? null,
-                          })}
-                        </div>
-                      ) : (
-                        <Button asChild size="lg" className="mt-5 w-full">
-                          <Link
-                            to="/orphans"
-                            search={{
-                              // قيم القاعدة نفسها — فالدليل يجد ما وجدته الخريطة.
-                              country: cStat?.value ?? country.c,
-                              ...(region && rStat ? { region: rStat.value } : {}),
-                              funding: "open",
-                            }}
-                          >
-                            {c$.browse}
-                            <ArrowLeft className="ltr:-scale-x-100" aria-hidden="true" />
-                          </Link>
-                        </Button>
-                      )}
-                      {!region && !compact && rankedRegions.length > 0 && (
-                        <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={c$.regions}>
-                          {rankedRegions.slice(0, 6).map(({ r, s: rs }) => (
-                            <li key={r.id}>
-                              <button
-                                type="button"
-                                onClick={() => pickRegion(r.id)}
-                                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-secondary px-3 text-xs transition-[background-color,transform] hover:bg-accent active:scale-[0.97]"
+                          <p className={cn("flex items-baseline gap-2", compact ? "mt-1" : "mt-4")}>
+                            <span
+                              className={cn(
+                                "font-bold text-primary",
+                                compact ? "text-3xl" : "text-5xl",
+                              )}
+                            >
+                              {small ? (
+                                shown(null, locale)
+                              ) : (
+                                <CountUp to={s.total!} reduce={reduce} memo={countMemo} />
+                              )}
+                            </span>
+                            <span className="text-sm text-muted-foreground">{c$.verified}</span>
+                          </p>
+                          {split && !compact && (
+                            <>
+                              <div
+                                className="mt-4 h-2 overflow-hidden rounded-full bg-secondary"
+                                role="img"
+                                aria-label={c$.pctSponsored(pct)}
                               >
-                                {r.n}
-                                <span className="tabular-nums text-muted-foreground">
-                                  {metricText(layer, rs, locale, shown(null, locale))}
-                                </span>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </>
-                  );
-                })();
-                return net && countryCard ? (
-                  countryCard(country.c)
-                ) : net && kit ? (
-                  <kit.NetworkCountryCard
-                    code={country.c}
-                    admin={showUnconfirmed}
-                    platform={platform}
-                  />
-                ) : (
-                  platform
-                );
-              })()}
-              {/* الخريطة والقاعة منظرٌ واحد: الدولة نفسها في قاعة الأثر ثلاثية الأبعاد. */}
-              {!bare && (
-                <a
-                  href={demo ? `/hall?try=1&c=${country.c}` : `/hall?live=1&c=${country.c}`}
-                  data-to-hall
-                  className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline"
-                >
-                  {c$.toHall}
-                </a>
-              )}
+                                <div
+                                  className="map-grow h-full rounded-full bg-primary"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                              <dl className="mt-2 flex justify-between text-sm">
+                                <div className="flex gap-1">
+                                  <dt className="text-muted-foreground">{c$.sponsored}</dt>
+                                  <dd className="font-semibold tabular-nums">
+                                    {shown(s.sponsored, locale)}
+                                  </dd>
+                                </div>
+                                <div className="flex gap-1">
+                                  <dt className="text-muted-foreground">{c$.waiting}</dt>
+                                  <dd className="font-semibold tabular-nums text-bridge-ink">
+                                    {shown(need, locale)}
+                                  </dd>
+                                </div>
+                              </dl>
+                            </>
+                          )}
+                          {!compact && layer === "gap" && s.gap != null && (
+                            <p className="mt-3 flex items-baseline justify-between gap-2 text-sm">
+                              <span className="text-muted-foreground">{c$.gap}</span>
+                              <span className="font-semibold tabular-nums text-shore-need">
+                                {formatMoney(s.gap, s.currency ?? "USD", locale)}
+                              </span>
+                            </p>
+                          )}
+                          {!compact && layer === "impact" && s.delivered != null && (
+                            <p className="mt-3 flex items-baseline justify-between gap-2 text-sm">
+                              <span className="text-muted-foreground">{c$.delivered}</span>
+                              <span className="font-semibold tabular-nums">
+                                {shown(s.delivered, locale)}
+                              </span>
+                            </p>
+                          )}
+                          {(small || !split) && !compact && (
+                            <p className="mt-2 text-xs leading-6 text-muted-foreground">
+                              {c$.cohort(COHORT_MIN)}
+                            </p>
+                          )}
+                          {action ? (
+                            <div className={compact ? "mt-3" : "mt-5"}>
+                              {action({
+                                code: country.c,
+                                countryValue: cStat?.value ?? null,
+                                regionValue: rStat?.value ?? null,
+                                regionName: region?.n ?? null,
+                              })}
+                            </div>
+                          ) : (
+                            <Button asChild size="lg" className="mt-5 w-full">
+                              <Link
+                                to="/orphans"
+                                search={{
+                                  // قيم القاعدة نفسها — فالدليل يجد ما وجدته الخريطة.
+                                  country: cStat?.value ?? country.c,
+                                  ...(region && rStat ? { region: rStat.value } : {}),
+                                  funding: "open",
+                                }}
+                              >
+                                {c$.browse}
+                                <ArrowLeft className="ltr:-scale-x-100" aria-hidden="true" />
+                              </Link>
+                            </Button>
+                          )}
+                          {!region && !compact && rankedRegions.length > 0 && (
+                            <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={c$.regions}>
+                              {rankedRegions.slice(0, 6).map(({ r, s: rs }) => (
+                                <li key={r.id}>
+                                  <button
+                                    type="button"
+                                    onClick={() => pickRegion(r.id)}
+                                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-secondary px-3 text-xs transition-[background-color,transform] hover:bg-accent active:scale-[0.97]"
+                                  >
+                                    {r.n}
+                                    <span className="tabular-nums text-muted-foreground">
+                                      {metricText(layer, rs, locale, shown(null, locale))}
+                                    </span>
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </>
+                      );
+                    })();
+                    return net && countryCard ? (
+                      countryCard(country.c)
+                    ) : net && kit ? (
+                      <kit.NetworkCountryCard
+                        code={country.c}
+                        admin={showUnconfirmed}
+                        platform={platform}
+                      />
+                    ) : (
+                      platform
+                    );
+                  })()}
+                  {/* الخريطة والقاعة منظرٌ واحد: الدولة نفسها في قاعة الأثر ثلاثية الأبعاد. */}
+                  {!bare && (
+                    <a
+                      href={demo ? `/hall?try=1&c=${country.c}` : `/hall?live=1&c=${country.c}`}
+                      data-to-hall
+                      className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline"
+                    >
+                      {c$.toHall}
+                    </a>
+                  )}
+                </div>
+              </div>
             </aside>
           )}
 
@@ -2102,7 +2222,7 @@ export function WorldMap({
               aria-label={c$.listLabel}
               className={cn(
                 "map-rise absolute inset-y-3 end-3 z-30 w-[min(22rem,calc(100%-1.5rem))] overflow-y-auto rounded-3xl bg-card/95 p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_12px_32px_-8px_rgb(0_0_0/0.18)] backdrop-blur",
-                topControl && "max-sm:top-16",
+                topControl && "max-lg:top-18",
               )}
             >
               <div className="flex items-center justify-between">

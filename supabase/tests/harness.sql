@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS auth.users (
   raw_user_meta_data JSONB DEFAULT '{}'::jsonb,
   -- كما في Supabase: فارغٌ لحسابٍ دُعي ولم يدخل بعد.
   last_sign_in_at TIMESTAMPTZ,
+  -- كما في Supabase: الحذف الليّن يُبقي الصفّ ويملأ هذا.
+  deleted_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

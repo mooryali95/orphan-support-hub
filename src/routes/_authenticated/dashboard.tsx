@@ -22,6 +22,7 @@ import { startCheckout, getPaymentMode } from "@/lib/payments.functions";
 import { formatMoneyTotals, totalsByCurrency } from "@/lib/format";
 import { brandFor, pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { refusalText } from "@/lib/refusal-text";
 import { useDataFn } from "@/lib/data-port";
 import { CelebrateOverlay } from "@/components/kit/Celebrate";
 import { PaymentLookup } from "@/components/sponsorship/PaymentLookup";
@@ -186,7 +187,7 @@ function DashboardPage() {
         },
       });
       if (!res.ok) {
-        toast.error(res.error ?? c.payFailed);
+        toast.error((await refusalText(res, locale)) ?? c.payFailed);
         return;
       }
       // التحويل اليدوي صفحة داخلية، وبوابة الدفع عنوان خارجي.

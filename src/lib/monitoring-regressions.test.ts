@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ adminFrom: vi.fn(), schema: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({
+  createIsomorphicFn: () => ({ server: () => ({ client: () => async () => "ar" }) }),
   createServerFn: () => {
     const builder = {
       middleware: () => builder,

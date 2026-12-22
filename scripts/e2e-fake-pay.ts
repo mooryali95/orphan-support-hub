@@ -7,7 +7,7 @@
  * تُلغى في آخرها، فلا يبقى أثر. المسار هو الذي يسلكه الإنتاج: جلسة دفعٍ من
  * `fakeProvider`، ثم حدثٌ موقَّع بـ`PAYMENTS_FAKE_SECRET` يمرّ بـ`handlePaymentWebhook`
  * نفسه إلى دوالّ القاعدة. يغطّي: دعم الضيف لمرّةٍ واحدة (دفع، إيصال، مطالبة، ردّ)،
- * وكفالة طفلٍ شهرية للضيف (دفع، مطالبة، تحصيلٌ لاحق، ردٌّ جزئيّ معاد، منازعة وكسبها، إلغاء).
+ * والدعم نفسه من حسابٍ مسجَّل (دفعٌ ببريدٍ آخر يُربط به لحظته، إيصالٌ واحد، ردّ)، وكفالة طفلٍ شهرية للضيف (دفع، مطالبة، تحصيلٌ لاحق، ردٌّ جزئيّ معاد، منازعة وكسبها، إلغاء).
  */
 import { createHash, randomUUID } from "node:crypto";
 import postgres from "postgres";
@@ -455,6 +455,138 @@ async function crossEmail(tx: Tx) {
   check(n!["n"] === 1, "سجلّ الربط العابر", n);
 }
 
+/** صاحب حسابٍ يدفع كما يدفع الضيف: الربط لحظة الدفع بمن بدأه، ولو دفع ببريدٍ آخر. */
+async function accountPay(tx: Tx) {
+  console.log("▸ دعمٌ من حسابٍ مسجَّل");
+  const uid = randomUUID();
+  await tx`insert into auth.users (id, email, email_confirmed_at) values (${uid}, 'e2e-account@example.test', now())`;
+  const token = randomUUID();
+  const guest = await must<string>(tx, "create_guest_support", {
+    _support_kind: "in_kind",
+    _target_type: "country",
+    _target: "LK",
+    _amount: 50,
+    _currency: "USD",
+    _country: "LK",
+    _token_hash: hash(token),
+    _ip_hash: null,
+    _payer_country: "LK",
+    _payer_country_source: "explicit",
+    _account: uid,
+  });
+  const session = await fakeProvider.createCheckout({
+    guestSupportId: guest,
+    idempotencyKey: guest,
+    recurring: false,
+    amount: 50,
+    currency: "USD",
+    description: "e2e",
+    returnUrl: "https://example.test/support/thanks",
+    cancelUrl: "https://example.test/support",
+  } as Parameters<typeof fakeProvider.createCheckout>[0]);
+  const paid = {
+    id: `evt_${guest}_1`,
+    kind: "payment.succeeded",
+    guest_support_id: guest,
+    checkout_id: session.providerCheckoutId,
+    payment_id: `pay_${guest}_1`,
+    email: "e2e-other-card@example.test",
+    amount: 50,
+    currency: "USD",
+  };
+  const first = await deliver(tx, paid);
+  check(first.status === 200, "دفعة الحساب تمرّ بالمعالج نفسه", first);
+  check((await deliver(tx, paid)).body === "already processed", "إعادتها بلا أثر");
+  const [g] = await tx`select status, claimed_by, claim_channel, pledge_id
+                         from public.guest_supports where id = ${guest}`;
+  check(
+    g!["status"] === "claimed" && g!["claimed_by"] === uid && g!["claim_channel"] === "account",
+    "الدعم مربوطٌ بمن بدأه، والبريد غير بريده",
+    g,
+  );
+
+  const receipt = await must<Record<string, unknown>>(tx, "public_guest_receipt", {
+    _guest: guest,
+    _token_hash: hash(token),
+  });
+  check(
+    receipt["by_account"] === true &&
+      receipt["claimable"] === false &&
+      receipt["email_hint"] === null &&
+      Number(receipt["amount"]) === 50 &&
+      Boolean(receipt["receipt_no"]),
+    "صفحة الشكر: إيصالٌ بلا مطالبة ولا بريد",
+    receipt,
+  );
+  const mails = await tx`select user_id, kind, guest_mail from public.notifications
+                          where entity = 'guest_support' and entity_id = ${guest}`;
+  check(
+    mails.length === 1 && mails[0]!["user_id"] === uid && mails[0]!["guest_mail"] === null,
+    "إيصالٌ واحد لصاحب الحساب، ولا دعوة مطالبة إلى بريد البطاقة",
+    mails,
+  );
+
+  await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: uid, role: "authenticated" })}, true)`;
+  await tx.unsafe("set local role authenticated");
+  const [mine] = await tx`select public.my_pledges() as r`;
+  await tx.unsafe("reset role");
+  const rows = mine!["r"] as Record<string, unknown>[];
+  check(
+    rows.length === 1 && rows[0]!["once"] === true && Number(rows[0]!["amount"]) === 50,
+    "«أثري» تراه دفعةً واحدة لا شهرية",
+    rows,
+  );
+
+  const refunds = async () =>
+    (await tx`select user_id, recipient_email, body from public.notifications
+               where entity = 'guest_support' and entity_id = ${guest} and kind = 'other'
+               order by created_at, id`) as unknown as Record<string, unknown>[];
+  const part = await deliver(tx, {
+    id: `evt_${guest}_part`,
+    kind: "payment.refunded",
+    guest_support_id: guest,
+    payment_id: paid.payment_id,
+    refunded_amount: 20,
+    amount: 50,
+    currency: "USD",
+  });
+  const partNotice = await refunds();
+  check(
+    part.status === 200 &&
+      partNotice.length === 1 &&
+      partNotice[0]!["user_id"] === uid &&
+      partNotice[0]!["recipient_email"] === null &&
+      String(partNotice[0]!["body"]).includes("20.00") &&
+      String(partNotice[0]!["body"]).includes("30.00"),
+    "الردّ الجزئي يصل صاحب الحساب لا بريد البطاقة",
+    partNotice,
+  );
+
+  const refund = await deliver(tx, {
+    id: `evt_${guest}_2`,
+    kind: "payment.refunded",
+    guest_support_id: guest,
+    payment_id: paid.payment_id,
+    refunded_amount: 30,
+    amount: 50,
+    currency: "USD",
+  });
+  check(refund.status === 200, "ردّ دفعة الحساب يمرّ", refund);
+  const [after] = await tx`select g.status, p.status as pledge from public.guest_supports g
+                             join public.support_pledges p on p.id = g.pledge_id where g.id = ${guest}`;
+  check(
+    after!["status"] === "refunded" && after!["pledge"] === "cancelled",
+    "الردّ الكامل يُلغي التعهّد المرتبط",
+    after,
+  );
+  const allNotices = await refunds();
+  check(
+    allNotices.length === 2 && allNotices.every((n) => n["user_id"] === uid),
+    "وخبره إشعارٌ ثانٍ في الحساب وحده",
+    allNotices,
+  );
+}
+
 class Rollback extends Error {}
 
 try {
@@ -465,6 +597,7 @@ try {
       await oneOff(tx);
       await monthlyChild(tx);
       await crossEmail(tx);
+      await accountPay(tx);
       throw new Rollback();
     })
     .catch((e: unknown) => {

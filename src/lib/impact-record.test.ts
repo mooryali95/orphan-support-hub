@@ -116,6 +116,11 @@ describe("supportRecord", () => {
     expect(q?.month).toBe("2026-10");
     const k = out.filter((r) => r.kind === "in_kind");
     expect(k.map((r) => (r.kind === "in_kind" ? r.reached : 0))).toEqual([3, 2]);
+    expect(k.some((r) => "once" in r)).toBe(false);
+  });
+  it("marks a one-off payment's rows, so the record says paid and not pledged", () => {
+    const out = supportRecord([], [{ ...inKind(["recorded"]), once: true }]);
+    expect(out[0]).toMatchObject({ kind: "in_kind", reached: 1, once: true });
   });
 });
 

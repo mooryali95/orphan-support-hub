@@ -10,7 +10,7 @@ const COPY = defineCopy("components/home/SampleJourneyPreview", {
     steps: [
       ["توثيق الملف", "مكتبٌ للندوة يوثّق الملف والإدارة تعتمده"],
       ["كفالةٌ شهرية", "تُصرف على حاجات الطفل المعلنة"],
-      ["مستند التسليم", "كلّ تسليمٍ يُسجَّل بمستندٍ تراه"],
+      ["مستند التسليم", "كلّ تسليمٍ يُسجَّل بمستندٍ تحفظه الإدارة"],
     ],
     note: "بياناتٌ تجريبية غير قابلة للدفع، وليست طفلاً حقيقياً.",
   },
@@ -20,7 +20,7 @@ const COPY = defineCopy("components/home/SampleJourneyPreview", {
     steps: [
       ["File documented", "A WAMY office documents it and the administration approves"],
       ["Monthly sponsorship", "Spent on the child's stated needs"],
-      ["Delivery document", "Each delivery is recorded with a document you can see"],
+      ["Delivery document", "Each delivery is recorded with a document the administration keeps"],
     ],
     note: "Sample data, not payable, and not a real child.",
   },

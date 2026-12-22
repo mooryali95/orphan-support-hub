@@ -123,6 +123,18 @@ describe("أثر الدعم بحسب نوعه", () => {
     expect(fresh!.deliveries).toEqual([
       { id: "p1:2026-10", month: "2026-10", stage: "recorded", documented: false },
     ]);
+    // دفعةٌ واحدة: تاريخها يوم وصلت، لا يوم رُبطت، ولا تُعدّ أشهراً متكرّرة
+    const paid = pledgeCard({ ...row, once: true, paid_at: "2026-10-05T09:00:00Z" }, now);
+    expect(paid).toMatchObject({ once: true, at: "2026-10-05T09:00:00Z", amount: 50 });
+    expect(pledgeCard(row, now).once).toBeUndefined();
+    const [waiting] = inKindFromPledges(
+      [{ ...row, status: "fulfilled", once: true, paid_at: "2026-09-30T09:00:00Z" }],
+      now,
+    );
+    expect(waiting).toMatchObject({ once: true });
+    expect(waiting!.deliveries).toEqual([
+      { id: "p1:2026-09", month: "2026-09", stage: "recorded", documented: false },
+    ]);
     const list = inKindFromPledges(
       [
         { ...row, deliveries: [{ stage: "delivered", at: "2026-11-03", documented: true }] },

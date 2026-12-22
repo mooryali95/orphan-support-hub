@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   compact,
+  compactOver,
   searchMatch,
   searchOneOf,
   searchPositive,
@@ -31,5 +32,17 @@ describe("search params", () => {
   it("drops undefined keys", () => {
     expect(compact({ a: 1, b: undefined })).toEqual({ a: 1 });
     expect("b" in compact({ a: 1, b: undefined })).toBe(false);
+  });
+
+  it("a refused value does not come back when the router merges the reader over the raw link", () => {
+    const raw = { kind: "monthly", c: "PK" };
+    const read = compactOver(raw, {
+      kind: searchOneOf(raw.kind, ["qualification", "in_kind"] as const),
+      c: searchMatch(raw.c, /^[A-Z]{2}$/),
+      r: searchString(undefined, 120),
+    });
+    expect({ ...raw, ...read }).toEqual({ kind: undefined, c: "PK" });
+    // a key the link never had stays out of it
+    expect("r" in read).toBe(false);
   });
 });

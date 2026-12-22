@@ -101,8 +101,10 @@ export const getCheckoutOptions = createServerFn({ method: "GET" })
         : await untypedRpc(publicClient()).rpc("public_checkout_options", {
             _country: payer.code,
           });
+    // قراءةٌ تعذّرت ليست «لا طريقة»: تُرمى، فتقول الورقة ذلك وتعيدها، ولا يُقال «لم يُفتح بعد»
+    if (res.error) throw new Error("checkout_options_unread");
     const body = (res.data ?? {}) as { version?: number | null; methods?: RouteRow[] };
-    const routes = res.error || !Array.isArray(body.methods) ? [] : body.methods;
+    const routes = Array.isArray(body.methods) ? body.methods : [];
     const out = resolveCheckoutOptions({
       routes,
       country: payer.code,

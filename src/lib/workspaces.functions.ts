@@ -356,6 +356,8 @@ export type OpenPledge = {
   kind: "qualification" | "in_kind";
   target_type: string;
   target: string | null;
+  /** المستوى الذي اختاره الداعم (`fund_level`): لمكتبٍ بعينه، أو عامّ يسلّمه المشرف */
+  level?: string | null;
   amount: number;
   currency: string;
   status: string;
