@@ -104,9 +104,10 @@ CREATE UNIQUE INDEX uq_settlement_guest ON public.payment_settlements (guest_sup
 
 CREATE FUNCTION public.payment_settlements_guard() RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
+  -- `net` محسوبٌ من عمودين، ولا قيمة له بعدُ في مشغّلٍ قبل الكتابة.
   IF TG_OP = 'DELETE' OR OLD.voided_at IS NOT NULL OR NEW.voided_at IS NULL
-     OR (to_jsonb(NEW) - ARRAY['voided_at', 'voided_by', 'void_reason'])
-        IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['voided_at', 'voided_by', 'void_reason']) THEN
+     OR (to_jsonb(NEW) - ARRAY['voided_at', 'voided_by', 'void_reason', 'net'])
+        IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['voided_at', 'voided_by', 'void_reason', 'net']) THEN
     RAISE EXCEPTION 'payment_settlements_immutable' USING ERRCODE = '42501';
   END IF;
   RETURN NEW;

@@ -40,7 +40,8 @@ BEGIN
 END $$;
 
 -- كفالةٌ ودفعتها المدفوعة لطفل، بلا إخطارٍ ولا أثرٍ على المجاميع المحسوبة بالمشغّلات.
-CREATE FUNCTION pg_temp.tf_paid(_orphan UUID, _amount NUMERIC, _currency TEXT, _paid_on DATE, _sponsor UUID DEFAULT NULL)
+CREATE FUNCTION pg_temp.tf_paid(_orphan UUID, _amount NUMERIC, _currency TEXT, _paid_on DATE, _sponsor UUID DEFAULT NULL,
+                                _provider TEXT DEFAULT 'manual')
 RETURNS uuid LANGUAGE plpgsql AS $$
 DECLARE _u UUID := COALESCE(_sponsor, pg_temp.tf_user('tf-sp-' || gen_random_uuid() || '@example.test', false, false));
         _s UUID; _p UUID; _old TEXT := current_setting('session_replication_role');
@@ -48,8 +49,9 @@ BEGIN
   PERFORM set_config('session_replication_role', 'replica', true);
   INSERT INTO public.sponsorships (sponsor_id, orphan_id, amount, currency, status, started_at)
   VALUES (_u, _orphan, _amount, _currency, 'completed', _paid_on) RETURNING id INTO _s;
-  INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, paid_at, period_start, invoice_no)
-  VALUES (_s, _u, _amount, _currency, 'paid', 'manual', _paid_on, date_trunc('month', _paid_on)::date,
+  INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, provider_payment_id,
+                                           paid_at, period_start, invoice_no)
+  VALUES (_s, _u, _amount, _currency, 'paid', _provider, CASE WHEN _provider <> 'manual' THEN 'pp-' || _s END, _paid_on, date_trunc('month', _paid_on)::date,
           'TF-' || gen_random_uuid()) RETURNING id INTO _p;
   PERFORM set_config('session_replication_role', _old, true);
   RETURN _p;
@@ -120,4 +122,15 @@ BEGIN
   RETURNING id INTO _g;
   PERFORM set_config('session_replication_role', _old, true);
   RETURN _g;
+END $$;
+
+-- دولةٌ تقبل كفالةً جديدة: جهةٌ معتمدة لها إعداد تحويلٍ فعّال، وإليها أطفال الدولة الذين بلا جهة.
+CREATE FUNCTION pg_temp.tf_open(_country TEXT) RETURNS uuid LANGUAGE plpgsql AS $$
+DECLARE _org UUID := gen_random_uuid();
+BEGIN
+  INSERT INTO public.care_organizations (id, owner_id, name, status, country_code)
+  VALUES (_org, pg_temp.tf_user('tf-owner-' || _org || '@example.test', false, false), 'جهةٌ ذات إعداد', 'approved', _country);
+  PERFORM pg_temp.tf_setting(_org, _country);
+  UPDATE public.orphans SET org_id = _org WHERE country_code = _country AND org_id IS NULL;
+  RETURN _org;
 END $$;

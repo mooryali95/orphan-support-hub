@@ -243,6 +243,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'submit_safeguarding_report(text,text,text,text)', -- بلاغ حماية طفل: كتابةٌ فقط، تُعيد المعرّف وحده
     'support_catalog(text)',
     'trait_model(text)',
+    'transfer_support_open(uuid)', -- هل يُقبل مالٌ جديد لهذا الطفل حيث يُرسَل: نعم أو لا بلا سبب
     -- دوالّ مُشغّلات: لا تُستدعى إلا مُشغّلاً، فالتنفيذ المباشر يُرفض
     'anchor_invoice()',
     'block_sponsorship_in_emergency()',
@@ -689,6 +690,25 @@ DECLARE _allowed TEXT[] := ARRAY[
     'orphan_view(uuid)',
     'owns_org(uuid)',
     'owns_sponsorship(uuid)',
+    -- تحويل جهات الرعاية (20261230202000): كلٌّ يفحص الاسم والدور والعامل الثاني بنفسه
+    'admin_transfer_setting_propose(text,uuid,text,text,date,uuid[],uuid[],uuid[],integer,text)',
+    'admin_transfer_setting_decide(uuid,boolean,text)',
+    'admin_transfer_settings()',
+    'transfer_settlement_import(jsonb,text,boolean)',
+    'admin_transfer_settlement_void(uuid,text)',
+    'transfer_batch_prepare(text,uuid,text,date)',
+    'transfer_batch_submit(uuid,text)',
+    'transfer_batch_return(uuid,text)',
+    'transfer_batch_cancel(uuid,text)',
+    'transfer_batch_authorise(uuid,text)',
+    'transfer_batch_record(uuid,text,numeric,date)',
+    'transfer_batch_not_sent(uuid,text)',
+    'admin_transfer_exclusion_set(text,uuid,text,text)',
+    'admin_transfer_exclusion_lift(uuid,text)',
+    'admin_transfer_exclusions(text)',
+    'transfer_batches_list(text)',
+    'transfer_batch_get(uuid)',
+    'transfer_support_open(uuid)',
     'owns_org_folder(text)',
     'payment_hold_state()',
     'post_access_message(uuid,text)',
