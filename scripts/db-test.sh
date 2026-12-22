@@ -61,6 +61,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/transfer-handover-verification.sql \
               supabase/tests/transfer-alerts-verification.sql \
               supabase/tests/transfer-review-verification.sql \
+              supabase/tests/transfer-screens-verification.sql \
               supabase/tests/owner-summary-verification.sql \
               supabase/tests/sponsorship-amounts-verification.sql \
               supabase/tests/impact-report-months-verification.sql \

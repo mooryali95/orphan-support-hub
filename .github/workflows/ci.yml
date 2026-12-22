@@ -263,6 +263,9 @@ jobs:
           # يُحذف معها (trial.manifest.json)، فيُتخطّى حين يغيب.
           node scripts/e2e-hall-scene.mjs || { tail -40 serve.log; exit 1; }
           [ ! -f scripts/e2e-support-sheet.mjs ] || node scripts/e2e-support-sheet.mjs || { tail -40 serve.log; exit 1; }
+          # التحويل البنكي بأشخاصه كلّهم على خادمٍ وهميّ، ثم وزن بوّابات ما بعد الدخول بالجلسات نفسها.
+          node scripts/e2e-transfers.mjs || { tail -40 serve.log; exit 1; }
+          node scripts/signed-budget.mjs || { tail -40 serve.log; exit 1; }
 
       # ميزانية ٣٨٨KB لكلّ الصفحات. بوّابةٌ للصفحات المعلَّمة [gate] (GATED في
       # scripts/page-budget.mjs: /، /support، /ask، /organizations وصفحات التجربة تحت الحدّ)،

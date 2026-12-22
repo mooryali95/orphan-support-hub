@@ -29,6 +29,8 @@ import { defineCopy, useCopy } from "@/lib/locale";
 
 // «الأطفال» للقراءة فقط بنطاق دول الفريق؛ تُحمَّل عند فتحها وحدها.
 const ChildrenWorkspace = lazy(() => import("@/components/admin/children/ChildrenWorkspace"));
+// التحويلات: غلافٌ خفيف يعرف هل تنتظر القارئ خطوة، والشاشة نفسها حين تُفتح.
+const TeamTransfers = lazy(() => import("@/components/admin/transfers/TeamTransfers"));
 const FundLedgerTools = lazy(() => import("@/components/admin/FundLedgerTools"));
 
 const COPY = defineCopy("routes/country-data", {
@@ -169,6 +171,15 @@ function CountryDataPage() {
                 )}
               </div>
             </details>
+          )}
+          {res.data.countries.some((x) => x.role !== "viewer") && (
+            <Suspense fallback={<div className="min-h-12 rounded-2xl border border-border" />}>
+              <TeamTransfers
+                team={res.data.countries
+                  .filter((x) => x.role !== "viewer")
+                  .map((x) => ({ code: x.code, role: x.role }))}
+              />
+            </Suspense>
           )}
           {res.data.countries.some((x) => x.role !== "viewer") && (
             <details

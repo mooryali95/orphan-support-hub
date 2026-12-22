@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
 import { Eye, FileText, GraduationCap, PencilLine, Plus, UserRound } from "lucide-react";
 import { OrgInbox } from "@/components/org/OrgInbox";
@@ -22,6 +22,9 @@ import { brandFor, pageTitle } from "@/config/brand";
 import { PanelSkeleton } from "@/components/admin/PanelState";
 import { Failed, Quiet } from "@/components/admin/overview/parts";
 import { copyOf, defineCopy, useCopy } from "@/lib/locale";
+
+// تحويلات الكفالات في قطعتها: لا تزيد وزن الصفحة قبل أن تُرسم.
+const OrgTransfers = lazy(() => import("@/components/org/OrgTransfers"));
 
 /** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
 const ORG_COPY_HEAD = defineCopy("routes/org.head", {
@@ -214,6 +217,11 @@ function OrgPage() {
   return (
     <DashboardShell title={org.name} description={c.lead}>
       <OrgInbox />
+      {org.status === "approved" && (
+        <Suspense fallback={<PanelSkeleton shape="block" />}>
+          <OrgTransfers country={kyc?.kyc?.country_code} />
+        </Suspense>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <Badge variant={org.status === "approved" ? "default" : "secondary"}>
           {org.status === "approved"

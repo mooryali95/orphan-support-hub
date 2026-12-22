@@ -724,6 +724,11 @@ DECLARE _allowed TEXT[] := ARRAY[
     'transfer_shortfall_propose(uuid,text)',
     'admin_transfer_readiness()',
     'transfer_support_open(uuid)',
+    -- قراءات شاشات التحويل (20261230210000)
+    'transfer_batch_screen(uuid)',
+    'transfer_turns()',
+    'admin_transfer_settlements(text[])',
+    'org_transfer_screen()',
     'owns_org_folder(text)',
     'payment_hold_state()',
     'post_access_message(uuid,text)',

@@ -48,8 +48,8 @@ async function main() {
     const people = new Map(
       (await setup`select name, id from tw_people`).map((r) => [r["name"], r["id"]]),
     );
-    const [{ org, month, today } = {}] =
-      await setup`select pg_temp.org_a() org, pg_temp.last_month()::text as month, public.transfer_today()::text today`;
+    const [{ org, month, today, spent } = {}] =
+      await setup`select pg_temp.org_a() org, pg_temp.last_month()::text as month, public.transfer_today()::text today, current_date::text spent`;
     const [{ pid } = {}] = await right`select pg_backend_pid() pid`;
 
     /** نداءٌ بصفة شخصٍ وجلسةٍ بعاملٍ ثانٍ، داخل معاملة. */
@@ -83,7 +83,7 @@ async function main() {
         "وصفٌ للاختبار",
         "25",
         cur,
-        today,
+        spent, // دفتر الدعم يقيس اليوم بـcurrent_date، لا بيوم الرياض
       ]);
     /** لا إعداد فعّالاً للجهة: عندها فقط يُخصَّص شهرُ طفلها من سجلّ الدعم. */
     const retire = () =>

@@ -67,6 +67,8 @@ import { useDemo } from "@/lib/demo-mode";
 const ChildrenWorkspace = lazy(() => import("@/components/admin/children/ChildrenWorkspace"));
 // ملخّص المالك الأسبوعي (O1) في قطعته: يُحمَّل حين يُفتح لسان التقرير.
 const OwnerWeeklySummary = lazy(() => import("@/components/admin/OwnerWeeklySummary"));
+// تحويل الكفالات إلى الجهات الميدانية في قطعته: يُحمَّل حين يُفتح لسان التحويلات.
+const TransferBatches = lazy(() => import("@/components/admin/transfers/TransferBatches"));
 const GuestAdminViews = lazy(() => import("@/components/admin/guest-views/GuestAdminViews"));
 const FundAllocationsAdmin = lazy(() => import("@/components/admin/FundAllocationsAdmin"));
 const FundLedgerTools = lazy(() => import("@/components/admin/FundLedgerTools"));
@@ -140,7 +142,7 @@ const TAB_LABELS: Record<Tab, string> = {
   decisions: "سجلّ القرارات",
   data: "بناء البيانات",
   report: "التقرير الشامل",
-  transfers: "تحويلاتٌ تنتظر المطابقة",
+  transfers: "التحويلات",
   payments: "توجيه الدفع",
   pledges: "التعهّدات",
   rec_payments: "المدفوعات",
@@ -436,6 +438,9 @@ function AdminPage() {
 
           {tab === "transfers" && (
             <div className="mt-8 space-y-10">
+              <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                <TransferBatches />
+              </Suspense>
               <AwaitingTransfers />
               <GuestReviewPanel />
               <Suspense fallback={<Skeleton className="h-64 w-full" />}>
