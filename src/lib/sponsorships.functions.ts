@@ -421,6 +421,21 @@ type Rpc = {
   ) => PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
 };
 
+/**
+ * سبب خروج الطفل لكفالةٍ انتهت به، لصاحبها وحده (`my_sponsorship_exit_reason`).
+ * رمزٌ من القائمة أو `null`؛ الجملة تكتبها الشاشة بلغتها، والخطأ لا يُخفي أنها انتهت.
+ */
+export const getChildExitReason = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ sponsorshipId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: reason } = await (context.supabase as unknown as Rpc).rpc(
+      "my_sponsorship_exit_reason",
+      { _sponsorship: data.sponsorshipId },
+    );
+    return { reason: typeof reason === "string" ? reason : null };
+  });
+
 export const CANCEL_REASONS = {
   financial: "ظرفٌ مالي",
   another_child: "أريد كفالة طفلٍ آخر",

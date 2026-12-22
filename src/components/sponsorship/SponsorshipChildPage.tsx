@@ -13,6 +13,7 @@ import { FileArrival } from "@/components/motion/FileArrival";
 import { usePublicVerification } from "@/components/orphans/public-verification";
 import { VerificationBadge } from "@/components/orphans/VerificationBadge";
 import { OrphanProfilePanel } from "@/components/profile/OrphanProfilePanel";
+import { ChildExitNote } from "@/components/sponsorship/ChildExitNote";
 import { ChildUpdates } from "@/components/sponsorship/ChildUpdates";
 import { useLedger } from "@/components/sponsorship/ledger-query";
 import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorship";
@@ -59,8 +60,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
     file: (code: string) => `ملفّ ${code}`,
     noPhoto: "لم تُعرض الصورة حمايةً لخصوصية الطفل.",
     fullProfile: "الملفّ الكامل وطلب الاطّلاع",
-    underReview:
-      "هذا الملفّ قيد مراجعةٍ دورية. كفالتك مستمرّة، والكفالات الجديدة متوقّفة حتى تنتهي المراجعة.",
+    underReview: "ملفّ الطفل قيد المراجعة لدينا.",
     trustTitle: "ما تعنيه شارة الملف",
     trust: {
       two_sources: "موثّق من مصدرين: طابقت المنصّة بيانات الملف بين الندوة ومكتبها في الدولة.",
@@ -87,9 +87,9 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
     leadNav: "ملخّص الكفالة",
     leadMoment: "آخر لحظةٍ معتمدة",
     leadMomentOf: (period: string) => `تقرير ${period}`,
-    leadMomentNone: "لا تقرير معتمدًا بعد. تصلك أوّل لحظة حين يعتمدها المكتب.",
+    leadMomentNone: "لا تقرير معتمداً بعد. ما يُعتمد يظهر هنا.",
     leadNext: "الدفعة القادمة",
-    leadNextNone: "لا دفعة مجدولة.",
+    leadNextNone: "لا موعد للدفعة القادمة.",
     leadStatement: (year: number) => `سجلّ ${year}`,
     leadStatementHint: "كلّ ما دفعته هذه السنة",
   },
@@ -103,8 +103,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
     file: (code: string) => `File ${code}`,
     noPhoto: "Photo not shared to protect the child's privacy.",
     fullProfile: "Full profile and access requests",
-    underReview:
-      "This file is under routine review. Your sponsorship continues; new sponsorships are paused until review ends.",
+    underReview: "We are reviewing this child's file.",
     trustTitle: "What the file badge means",
     trust: {
       two_sources:
@@ -132,10 +131,9 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
     leadNav: "Sponsorship summary",
     leadMoment: "Latest approved moment",
     leadMomentOf: (period: string) => `Report for ${period}`,
-    leadMomentNone:
-      "No approved report yet. The first moment reaches you once the office approves it.",
+    leadMomentNone: "No approved report yet. What is approved shows here.",
     leadNext: "Next payment",
-    leadNextNone: "No payment scheduled.",
+    leadNextNone: "No date for a next payment.",
     leadStatement: (year: number) => `Record for ${year}`,
     leadStatementHint: "Everything you paid this year",
   },
@@ -338,6 +336,8 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
           </span>
         </Link>
       </nav>
+
+      {!demo && s?.end_reason === "child_exit" && <ChildExitNote sponsorshipId={sponsorshipId} />}
 
       {verification?.level === "under_review" && (
         <p
