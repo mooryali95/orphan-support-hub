@@ -180,10 +180,11 @@ const LazyPayRoutePanel = lazy(() =>
 
 /**
  * الفعل المنشغل يبقى عليه تركيز لوحة المفاتيح: `aria-disabled` بمظهر المعطّل نفسه، والدالّة ترفض
- * الضغطة الثانية. و`disabled` لما لا يُضغط أصلاً (مبلغٌ لا يُقبل، أو لا طريقة).
+ * الضغطة الثانية. ويبقى الفأر يلمسه، وإلا نفذت الضغطة الثانية إلى ما خلفه وأخذت التركيز معها.
+ * و`disabled` لما لا يُضغط أصلاً (مبلغٌ لا يُقبل، أو لا طريقة).
  */
 const WHILE_BUSY =
-  "aria-disabled:pointer-events-none aria-disabled:bg-none aria-disabled:bg-muted aria-disabled:text-muted-foreground aria-disabled:shadow-none";
+  "aria-disabled:cursor-not-allowed aria-disabled:translate-y-0 aria-disabled:scale-100 aria-disabled:bg-none aria-disabled:bg-muted aria-disabled:text-muted-foreground aria-disabled:shadow-none";
 
 type PanelStateHandler = NonNullable<ComponentProps<typeof PayRoutePanel>["onState"]>;
 

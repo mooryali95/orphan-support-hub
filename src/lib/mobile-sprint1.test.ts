@@ -28,12 +28,14 @@ describe("mobile journey sprint 1", () => {
     // the switch has its own row on phones and tablets: neither the list's heading nor the path
     // and search are ever under it, however long the country's name is
     expect(map).toContain(`topControl && "max-lg:top-18"`);
-    expect(map).toContain(`topControl && "max-lg:pt-18!"`);
+    // and up to xl beside the notice that the figures failed, which reaches the top centre there
+    expect(map).toContain(`topControl && (noFigures ? "max-xl:pt-18!" : "max-lg:pt-18!")`);
     expect(map).toContain("absolute inset-y-3 end-3 z-30");
     expect(read("routes/support.tsx")).toMatch(/listFirstOnPhone\s+topControl/);
-    // a place chosen on the map or by search closes the list, so its card is never covered
+    // a place chosen on the map or by search closes the list where it would cover the card, and
+    // nowhere else: measured on both sides in scripts/e2e-real-pages.mjs
     expect(map).toMatch(
-      /if \(selection\.country\) setListOpen\(false\);\s+\}, \[selection\.country, selection\.region\]\)/,
+      /if \(selection\.country && \(wrapRef\.current\?\.clientWidth \?\? 0\) < LIST_BESIDE_CARD\)\s+setListOpen\(false\);\s+\}, \[selection\.country, selection\.region\]\)/,
     );
   });
 
