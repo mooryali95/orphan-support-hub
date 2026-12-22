@@ -1118,10 +1118,10 @@ export function WorldMap({
     if (view.current) paint(view.current);
   });
 
-  // Escape يرجع خطوة.
+  // Escape يرجع خطوة، ما لم تأخذه نافذةٌ فوق الخريطة (الدخول من بطاقة الدولة): تُغلق هي وحدها.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       setTouring(false);
       if (selection.region) onSelect({ country: selection.country, region: null });
       else if (selection.country) onSelect({ country: null, region: null });
