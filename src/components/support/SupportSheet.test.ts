@@ -373,11 +373,15 @@ describe("who pays and who pledges", () => {
     expect(submit).toHaveBeenCalledWith({
       data: expect.objectContaining({ target: "institution-1", amount: 73 }),
     });
-    expect(textOfAll(sheet)).toContain("We'll let you know when collection opens");
+    expect(textOfAll(sheet)).toContain(
+      "Payments are not open yet. Please come back to this page later.",
+    );
+    // nothing sends a message when collection opens, so nothing says it will
+    expect(textOfAll(sheet)).not.toMatch(/let you know|will open soon/);
   });
 
   it("collection is promised only when no route is published: any other pledge promises nothing", async () => {
-    const promise = /collection opens|We'll let you know/;
+    const promise = /collection opens|let you know|not open yet|come back to this page/;
     const pledgeIn = async (more: Partial<Parameters<typeof SupportSheet>[0]>) => {
       const sheet = await open({ signedIn: true, ...more });
       expect(textOfAll(sheet)).toContain("Recorded as a pledge; nothing is charged.");

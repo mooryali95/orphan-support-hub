@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { listPendingReports, reviewProgressReport } from "@/lib/impact.functions";
-import { decisionErrorText } from "@/lib/note-names-child";
 import { openPrivateFile } from "@/hooks/usePrivateFile";
 import { formatDate } from "@/lib/format";
 
@@ -42,7 +41,7 @@ export function ReportQueue({ onDone }: { onDone: () => void }) {
       data: { id, decision, ...(text ? { note: text } : {}) },
     });
     if (!res.ok) {
-      toast.error(decisionErrorText(res.error, res.error));
+      toast.error(res.error);
       return;
     }
     toast.success(decision === "approved" ? "نُشر التقرير وأُشعِر الكفلاء" : "أُعيد التقرير للجهة");
@@ -135,7 +134,7 @@ export function ReportQueue({ onDone }: { onDone: () => void }) {
                 {rejecting === r.id && (
                   <div className="border-border mt-3 space-y-2 rounded-lg border border-dashed p-3">
                     <Label htmlFor={`note-${r.id}`} className="text-xs">
-                      ما الذي يُصحَّح؟ — تقرؤه الجهة
+                      ما الذي يُصحَّح؟ تقرؤه الجهة في مساحتها.
                     </Label>
                     {/* الملاحظة إلزامية في القاعدة: إعادة بلا سبب تُعيد
                         التقرير كما هو، فتدور المراجعة بلا نهاية. */}

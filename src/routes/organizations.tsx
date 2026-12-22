@@ -29,7 +29,8 @@ const COPY = defineCopy("routes/organizations", {
     lead: "كلّ ملفٍّ في المنصّة مرتبطٌ بجهةٍ ميدانية تعمل تحت مظلّة الندوة، اعتمدتها إدارة المنصّة، وهي المسؤولة عن توثيقه وتحديثه.",
     empty: "لم تعتمد إدارة المنصّة جهةً ميدانية بعد.",
     ctaTitle: "كلّ كفالةٍ هنا تمرّ عبر مكتبٍ للندوة أو شريكٍ ميداني لها",
-    ctaText: "تصل كفالتك الطفلَ عبر جهته، ويعود إليك تسليمها بمستندٍ وتقريرِ أثر.",
+    ctaText:
+      "تصل كفالتك الطفلَ عبر جهته. لكلّ تسليمٍ يُسجَّل مستندُه، ويظهر لك كلّ تقريرٍ معتمد في «أثري».",
     cta: "اكفل يتيمًا",
     how: "كيف تعمل الكفالة",
   },
@@ -39,7 +40,7 @@ const COPY = defineCopy("routes/organizations", {
     empty: "The platform's administration has not approved a field organization yet.",
     ctaTitle: "Every sponsorship here passes through a WAMY office or field partner",
     ctaText:
-      "Your sponsorship reaches the child through their organization, and you get back a delivery document and an impact report.",
+      "Your sponsorship reaches the child through their organization. Each delivery on record has its document, and each approved report shows in “My impact”.",
     cta: "Sponsor a child",
     how: "How sponsorship works",
   },

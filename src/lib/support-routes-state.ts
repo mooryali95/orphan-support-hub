@@ -1,8 +1,8 @@
 /**
  * Is payment collection open for this supporter? Read from the published
- * checkout routes (getCheckoutOptions). «سيُفتح قريباً» and «سنُعلمك حين يُفتح
- * التحصيل» are said only when no published route exists; an unknown answer
- * (loading or a failed read) promises nothing either way.
+ * checkout routes (getCheckoutOptions). «لم يُفتح التحصيل بعد. عُد إلى هذه الصفحة
+ * لاحقًا.» is said only when no published route exists; nothing promises a date or
+ * a message, and an unknown answer (loading or a failed read) says neither.
  */
 export type RoutesState = "open" | "closed" | "unknown";
 

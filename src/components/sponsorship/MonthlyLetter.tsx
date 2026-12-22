@@ -17,7 +17,7 @@ const COPY = defineCopy("components/sponsorship/MonthlyLetter", {
     title: (month: string) => `رسالة ${month}`,
     greeting: "أيها الكافل الكريم،",
     body: (child: string, amount: string) =>
-      `وصلت كفالتك لهذا الشهر لـ${child} بمبلغ ${amount}، وهذه رسالتها من المكتب الميداني.`,
+      `قُيّدت كفالتك لهذا الشهر لـ${child} بمبلغ ${amount}، وهذه رسالتها كما سجّلتها المنصّة.`,
     delivered: (d: string) => `سُلّمت بمستندٍ موثّق في ${d}.`,
     pending: "لم يُوثّق التسليم بعد. تكتمل هذه الرسالة حين يُرفع المستند.",
     receipt: "بصمة الإيصال",
@@ -33,7 +33,7 @@ const COPY = defineCopy("components/sponsorship/MonthlyLetter", {
     title: (month: string) => `Letter for ${month}`,
     greeting: "Dear sponsor,",
     body: (child: string, amount: string) =>
-      `Your sponsorship of ${child} for this month, ${amount}, has arrived, and this is its letter from the field office.`,
+      `Your sponsorship of ${child} for this month, ${amount}, is recorded, and this is its letter as the platform recorded it.`,
     delivered: (d: string) => `Delivered with a documented record on ${d}.`,
     pending:
       "The delivery is not documented yet. This letter is complete once the document is uploaded.",

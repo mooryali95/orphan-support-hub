@@ -28,7 +28,8 @@ export const GIVING_COPY = defineCopy("config/giving-tracks", {
       },
       monthly: {
         name: "كفالة مادية",
-        promise: "مبلغٌ ثابت كل شهر لطفلٍ بعينه، ترى في جدولٍ واحد متى دُفع ومتى وصله موثّقاً.",
+        promise:
+          "مبلغٌ ثابت كل شهر لطفلٍ بعينه. يُسجَّل كل شهرٍ مدفوع، ويظهر تحويله وتسليمه حين يُقيَّدان.",
         cta: "اختر من الدليل",
       },
       in_kind: {
@@ -51,7 +52,7 @@ export const GIVING_COPY = defineCopy("config/giving-tracks", {
       monthly: {
         name: "Financial sponsorship",
         promise:
-          "A fixed amount each month for one child. One table shows when it was paid and when it reached them, with a document.",
+          "A fixed amount each month for one child. Every paid month is recorded, and its transfer and delivery show once they are recorded.",
         cta: "Choose from the directory",
       },
       in_kind: {

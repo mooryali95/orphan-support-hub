@@ -126,6 +126,25 @@ export const escalateSafeguarding = createServerFn({ method: "POST" })
     }),
   );
 
+export const settleErasure = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((i: unknown) =>
+    z
+      .object({
+        id: uuid,
+        purge: z.boolean(),
+        reason: z.string().trim().min(FLAG_REASON_MIN).max(FLAG_REASON_MAX),
+      })
+      .parse(i),
+  )
+  .handler(async ({ data, context }) =>
+    rpc<null>(context.supabase, "cc_safeguarding_erasure_settle", {
+      _ticket: data.id,
+      _purge: data.purge,
+      _reason: data.reason,
+    }),
+  );
+
 export const amSafeguardingOfficer = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => rpc<boolean>(context.supabase, "cc_is_safeguarding_officer"));

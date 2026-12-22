@@ -1,6 +1,8 @@
 import type { OutgoingEmail } from "./types";
-import { BRAND } from "@/config/brand";
+import { BRAND, brandFor } from "@/config/brand";
 import { COLORS } from "@/config/brand-colors";
+import { formatMoneyExact } from "@/lib/format";
+import { dirOf, type Locale } from "@/lib/locale";
 import { arCount, SESSIONS, type ArForms } from "@/lib/plural";
 
 const TIMES: ArForms = {
@@ -60,19 +62,26 @@ const BORDER = COLORS.light.line;
 const PAPER = COLORS.light.paper;
 const TEXT = COLORS.light.ink;
 
-function shell(heading: string, bodyHtml: string, cta?: { label: string; url: string }) {
+function shell(
+  heading: string,
+  bodyHtml: string,
+  cta?: { label: string; url: string },
+  { locale = "ar" as Locale, note = `وصلتك هذه الرسالة لأن لديك حساباً في ${BRAND.name}.` } = {},
+) {
+  const brand = brandFor(locale);
+  const dir = dirOf(locale);
   return `<!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<html lang="${locale}" dir="${dir}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body dir="rtl" style="margin:0;padding:0;background:${PAPER};font-family:Tahoma,Arial,sans-serif;">
-<table dir="rtl" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAPER};padding:24px 12px;">
+<body dir="${dir}" style="margin:0;padding:0;background:${PAPER};font-family:Tahoma,Arial,sans-serif;">
+<table dir="${dir}" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAPER};padding:24px 12px;">
 <tr><td align="center">
-  <table dir="rtl" role="presentation" width="100%" cellpadding="0" cellspacing="0"
+  <table dir="${dir}" role="presentation" width="100%" cellpadding="0" cellspacing="0"
          style="max-width:560px;background:#ffffff;border:1px solid ${BORDER};border-radius:14px;overflow:hidden;">
     <tr><td style="height:4px;background:${BLUE};font-size:0;line-height:0;">&nbsp;</td></tr>
     <tr><td style="padding:24px 24px 8px;">
-      <div style="font-size:20px;font-weight:bold;color:${NAVY};">${BRAND.name}</div>
-      <div style="font-size:12px;color:${MUTED};margin-top:2px;">${BRAND.tagline}</div>
+      <div style="font-size:20px;font-weight:bold;color:${NAVY};">${brand.name}</div>
+      <div style="font-size:12px;color:${MUTED};margin-top:2px;">${brand.tagline}</div>
     </td></tr>
     <tr><td style="padding:8px 24px 0;">
       <h1 style="margin:0;font-size:18px;color:${NAVY};">${heading}</h1>
@@ -89,22 +98,28 @@ function shell(heading: string, bodyHtml: string, cta?: { label: string; url: st
         : ""
     }
     <tr><td style="padding:20px 24px 24px;font-size:11px;line-height:20px;color:${MUTED};border-top:1px solid ${BORDER};margin-top:16px;">
-      وصلتك هذه الرسالة لأن لديك حساباً في ${BRAND.name}.<br>
-      ${BRAND.ownerLine}
+      ${note}<br>
+      ${brand.ownerLine}
     </td></tr>
   </table>
 </td></tr></table>
 </body></html>`;
 }
 
-function plain(heading: string, lines: string[], cta?: { label: string; url: string }) {
+function plain(
+  heading: string,
+  lines: string[],
+  cta?: { label: string; url: string },
+  locale: Locale = "ar",
+) {
+  const brand = brandFor(locale);
   return [
-    `${BRAND.name} — ${heading}`,
+    `${brand.name} — ${heading}`,
     "",
     ...lines,
     ...(cta ? ["", `${cta.label}: ${cta.url}`] : []),
     "",
-    BRAND.ownerLine,
+    brand.ownerLine,
   ].join("\n");
 }
 
@@ -189,7 +204,8 @@ function stripTags(s: string): string {
 }
 
 export type MonthlyDigest = {
-  paid: number;
+  /** ما دفعه في الثلاثين يوماً، كلّ عملةٍ وحدها وبعد ما رُدّ: لا جمع بين عملتين ولا تحويل */
+  gave: readonly { amount: number; currency: string }[];
   delivered_months: number;
   reports: number;
   units: number;
@@ -197,49 +213,86 @@ export type MonthlyDigest = {
   pledges_delivered: number;
 };
 
+/** ما دفعه الكافل بكلّ عملةٍ وحدها، بعد ما رُدّ إليه: عملتان لا تُجمعان في رقم. */
+export function gaveByCurrency(
+  rows: readonly {
+    amount: number | string;
+    refunded_amount: number | string | null;
+    currency: string;
+  }[],
+): MonthlyDigest["gave"] {
+  const by = new Map<string, number>();
+  for (const r of rows) {
+    const kept = Number(r.amount) - Number(r.refunded_amount ?? 0);
+    by.set(r.currency, (by.get(r.currency) ?? 0) + kept);
+  }
+  return [...by].map(([currency, amount]) => ({ currency, amount })).filter((g) => g.amount > 0);
+}
+
+const en = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
+
 /**
- * «رسالة الشهر» — ملخّصٌ واحد بدل إشعاراتٍ متفرّقة.
+ * ملخّص آخر ثلاثين يوماً، يُقرأ في «رحلتي» وحدها: لا شيء يرسله بالبريد، وهو يقول ذلك.
  *
- * تُبنى من `my_monthly_digest` ولا تذكر إلا ما حدث فعلاً؛ والسطر الذي
- * قيمته صفر لا يُكتب، فلا تصل رسالةٌ ممتلئة بالأصفار.
+ * تُبنى من `my_monthly_digest` ودفعات الكافل، ولا تذكر إلا ما حدث فعلاً؛ والسطر الذي
+ * قيمته صفر لا يُكتب.
  */
 export function renderMonthlyDigest(
   to: string,
   d: MonthlyDigest,
   baseUrl: string,
-  currency = "EUR",
+  locale: Locale = "ar",
 ): OutgoingEmail {
-  const money = new Intl.NumberFormat("ar-u-nu-latn", {
-    style: "currency",
-    currency,
-    currencyDisplay: "narrowSymbol",
-    maximumFractionDigits: 0,
-  })
-    .format(d.paid)
-    .replace("US$", "$");
+  const ar = locale === "ar";
+  const gave = d.gave
+    .filter((g) => g.amount > 0)
+    .map((g) => formatMoneyExact(g.amount, g.currency, locale));
   // صياغةٌ لا تفترض جنس القارئ، وجمعٌ بقواعد العربية لا «${n} جلسة» دائماً.
   const lines = [
-    d.paid > 0 && `وصلت منك هذا الشهر ${money} للكفالة ودعم التأهيل.`,
+    gave.length > 0 &&
+      (ar
+        ? `دفعت لكفالاتك ${gave.join("، و")}.`
+        : `You paid ${gave.join(" and ")} for your sponsorships.`),
     d.delivered_months > 0 &&
-      `وصلت الكفالة إلى الطفل ${arCount(d.delivered_months, TIMES)} موثّقةً بمستند.`,
+      (ar
+        ? `وصلت الكفالة إلى الطفل ${arCount(d.delivered_months, TIMES)} موثّقةً بمستند.`
+        : `Sponsorship reached the child ${en(d.delivered_months, "once", "times")}, with a document.`),
     d.pledges_delivered > 0 &&
-      `سُلّم من تعهّداتك العينية أو التأهيلية: ${arCount(d.pledges_delivered, PLEDGES)}.`,
-    d.units > 0 && `اجتاز من تكفلهم ${arCount(d.units, SESSIONS)} في رحلة التأهيل.`,
-    d.traits > 0 && `سُجّل لسماتهم ${arCount(d.traits, MEASURES)} جديد.`,
-    d.reports > 0 && `نُشر عن أثر كفالتك ${arCount(d.reports, REPORTS)}.`,
+      (ar
+        ? `سُلّم من تعهّداتك العينية أو التأهيلية: ${arCount(d.pledges_delivered, PLEDGES)}.`
+        : `Of your in-kind or qualification pledges, ${en(d.pledges_delivered, "one was", "were")} delivered.`),
+    d.units > 0 &&
+      (ar
+        ? `اجتاز من تكفلهم ${arCount(d.units, SESSIONS)} في رحلة التأهيل.`
+        : `The children you sponsor passed ${en(d.units, "one session", "sessions")} in their qualification.`),
+    d.traits > 0 &&
+      (ar
+        ? `سُجّل لسماتهم ${arCount(d.traits, MEASURES)} جديد.`
+        : `${en(d.traits, "One new trait measurement was", "new trait measurements were")} recorded.`),
+    d.reports > 0 &&
+      (ar
+        ? `نُشر عن أثر كفالتك ${arCount(d.reports, REPORTS)}.`
+        : `${en(d.reports, "One report was", "reports were")} published about your sponsorship.`),
   ].filter((l): l is string => Boolean(l));
-  const body = lines.length ? lines : ["لم يُسجَّل جديد هذا الشهر. ما يُسجَّل تجده في أثري."];
+  const quiet = ar
+    ? "لم يُسجَّل جديد في هذه المدّة. ما يُسجَّل تجده في أثري."
+    : "Nothing new was recorded in this time. What is recorded shows in My impact.";
+  const body = lines.length ? lines : [quiet];
   const url = `${baseUrl.replace(/\/$/, "")}/dashboard`;
-  const cta = { label: "افتح «رحلتي»", url };
-  const heading = "رسالة الشهر";
+  const cta = { label: ar ? "افتح «رحلتي»" : "Open My journey", url };
+  const heading = ar ? "ملخّص آخر ثلاثين يوماً" : "Your last thirty days";
+  const note = ar
+    ? "يُعرض هذا الملخّص هنا حين تفتحه، ولا يُرسل بالبريد."
+    : "This summary shows here when you open it. It is not sent by email.";
   return {
     to,
-    subject: `${heading} — ${BRAND.name}`,
-    text: plain(heading, body, cta),
+    subject: `${heading} — ${brandFor(locale).name}`,
+    text: plain(heading, body, cta, locale),
     html: shell(
       heading,
       body.map((l) => `<p style="margin:0 0 10px;">${escapeHtml(l)}</p>`).join(""),
       cta,
+      { locale, note },
     ),
   };
 }

@@ -474,7 +474,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
       kid: (region: string) => `طفل التجربة في ${region}`,
       gap: (money: string) => `يتبقّى ${money} شهرياً`,
       sponsor: (name: string) => `اكفل ${name}`,
-      mine: "في كفالتك · تصله كلّ شهرٍ بمستند",
+      mine: "في كفالتك كلّ شهر",
       once: "قدّمت له عطاءً مرّةً واحدة",
       impact: "أثري",
       journey: (held: string, planned: string) => `رحلة تأهيله: ${held} من ${planned} جلسة`,
@@ -520,7 +520,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
       mTitle: (name: string, money: string) => `لو كفلت ${name} بـ ${money} شهرياً`,
       mCover: (a: string, b: string) => `تغطية حاجته الشهرية: ${a}% ← ${b}%`,
       mCoverSub: "حاجته بعملة ملفّه، بلا تحويل",
-      mMonthly: "تصله كلّ شهرٍ بمستند",
+      mMonthly: "ولكلّ تسليمٍ يُسجَّل مستندُه",
       mIn: (region: string) => `يقف في ${region}`,
       mInSub: "فانوسٌ ينضمّ إلى مدار عمودها",
     },
@@ -555,14 +555,14 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
       qChild: (code: string) => `اسمٌ مستعار ورمزه ${code}. رحلته رحلة أوّل أطفال المنطقة.`,
       kCountry: "يُعدّ هنا ما وُثِّق تسليمه في الدولة، لا عدد الأطفال.",
       kRegion: "لم يوثَّق تسليمٌ بعد. يجهّزه المكتب المحلي أوّلاً، ثم يسلّمه بمستند.",
-      mCountry: "كفالةٌ شهرية جديدة تصل بمستند كلّ شهر.",
+      mCountry: "كفالةٌ شهرية جديدة، ولكلّ تسليمٍ يُسجَّل مستندُه.",
       mRegion: "أطفال التجربة في المنطقة ممّن تكفلهم أنت.",
       mChild: (code: string) => `اسمٌ مستعار ورمزه ${code}. حاجته بعملة ملفّه.`,
       coverage: "تغطية حاجته الشهرية",
       sessions: "جلسات الرحلة",
       next: {
         qualification: "في «أثري» ترى التأهيل يتقدّم شهراً بشهر: الجلسات، والقياس قبلها وبعدها.",
-        monthly: "في «أثري» ترى كلّ شهرٍ متى حُوِّل عطاؤك ومتى وصل بمستند.",
+        monthly: "في «أثري» يُسجَّل كلّ شهرٍ مدفوع، ويظهر تحويله وتسليمه حين يُقيَّدان.",
         in_kind: "في «أثري» ترى تعهّدك يُجهَّز ثم يُسلَّم بمستنده.",
       },
       slider: "وهنا في القاعة: عُد إلى الدولة وحرّك شريط الزمن لترى الأعداد نفسها تتقدّم.",
@@ -694,7 +694,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
       kid: (region: string) => `The trial child in ${region}`,
       gap: (money: string) => `${money} a month still open`,
       sponsor: (name: string) => `Sponsor ${name}`,
-      mine: "Sponsored by you · delivered each month with a receipt",
+      mine: "Sponsored by you, monthly",
       once: "You gave them a one-time gift",
       impact: "My impact",
       journey: (held: string, planned: string) =>
@@ -748,7 +748,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
       mTitle: (name: string, money: string) => `If you sponsored ${name} with ${money} a month`,
       mCover: (a: string, b: string) => `Monthly need covered: ${a}% → ${b}%`,
       mCoverSub: "The need is in the file's currency, with no conversion",
-      mMonthly: "Delivered each month with a receipt",
+      mMonthly: "Each delivery on record has its document",
       mIn: (region: string) => `Stands in ${region}`,
       mInSub: "A lantern joins the orbit of its column",
     },
@@ -787,7 +787,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
       kCountry: "What is counted here is deliveries documented in the country, not children.",
       kRegion:
         "No delivery is documented yet. The local office prepares it first, then delivers it with a document.",
-      mCountry: "A new monthly sponsorship, delivered with a receipt each month.",
+      mCountry: "A new monthly sponsorship, and each delivery on record has its document.",
       mRegion: "The region's trial children that you sponsor.",
       mChild: (code: string) =>
         `A pseudonym, with the code ${code}. The need is in the file's currency.`,
@@ -797,7 +797,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
         qualification:
           "“My impact” shows the qualification advancing month by month: the sessions, and the measurement before and after.",
         monthly:
-          "“My impact” shows, each month, when your gift was transferred and when it was delivered with a receipt.",
+          "“My impact” records every paid month, and its transfer and delivery show once they are recorded.",
         in_kind: "“My impact” shows your pledge being prepared, then delivered with its document.",
       },
       slider:

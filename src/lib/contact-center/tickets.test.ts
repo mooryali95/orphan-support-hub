@@ -110,3 +110,23 @@ describe("safeguarding flag", () => {
     expect(sql).toMatch(/cc_ticket_flag_safeguarding[\s\S]*cc_ticket_scoped\(_id, 'read'\)/);
   });
 });
+
+describe("erasure decision on a safeguarding ticket", () => {
+  it("knows and explains every refusal of the database, in both languages", () => {
+    const sql = readFileSync(
+      "supabase/migrations/20261230120000_protection_and_notices.sql",
+      "utf8",
+    );
+    const fn = /FUNCTION public\.cc_safeguarding_erasure_settle[\s\S]*?END \$fn\$/.exec(sql)![0];
+    const codes = [...fn.matchAll(/RAISE EXCEPTION '([a-z_]+)'/g)].map((m) => m[1]!);
+    expect(new Set(codes)).toEqual(
+      new Set(["not_found", "mfa_required", "bad_reason", "no_erasure_request", "close_first"]),
+    );
+    expect(fn).toContain(`NOT BETWEEN ${FLAG_REASON_MIN} AND ${FLAG_REASON_MAX}`);
+    const ui = readFileSync("src/components/admin/contact-center/TicketQueue.tsx", "utf8");
+    for (const code of codes) {
+      expect(ticketError(code), code).toBe(code);
+      expect(ui.match(new RegExp(`^ {6}${code}: ?$|^ {6}${code}: "`, "gm")), code).toHaveLength(2);
+    }
+  });
+});

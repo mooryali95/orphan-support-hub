@@ -12,11 +12,11 @@ const COPY = defineCopy("components/kit/MomentCard", {
   ar: {
     first_sponsorship: (child: string) => `بدأت كفالتك لـ${child}`,
     firstText: "قُيّدت دفعتك الأولى في سجلّك. التالي تحويلها إلى المكتب الميداني ثم مستند التسليم.",
-    monthly_letter: (child: string) => `وصلت رسالة هذا الشهر عن ${child}`,
+    monthly_letter: (child: string) => `وصلت كفالة هذا الشهر إلى ${child}`,
     letterText: (month: string) =>
-      `${month}: سُلّمت كفالة الشهر بمستندٍ موثّق، والرسالة جاهزة للقراءة والطباعة.`,
+      `${month}: سُلّمت كفالة الشهر بمستند، وتفصيلها في «رحلة الكفالة» أدناه.`,
     letterTextSample: (month: string) =>
-      `${month}: تسليم كفالة الشهر هنا محاكاة، والرسالة النموذجية جاهزة للقراءة والطباعة.`,
+      `${month}: تسليم كفالة الشهر هنا محاكاة، وتفصيله في «رحلة الكفالة» أدناه.`,
     anniversaryOne: (child: string) => `سنةٌ كاملة مع ${child}`,
     anniversaryMany: (child: string, years: number) => `${years} سنوات مع ${child}`,
     anniversaryText: "شكراً على وفائك. كشفك السنوي جاهز بكلّ شهرٍ وتسليمه.",
@@ -26,11 +26,11 @@ const COPY = defineCopy("components/kit/MomentCard", {
     first_sponsorship: (child: string) => `Your sponsorship of ${child} has begun`,
     firstText:
       "Your first payment is in your record. Next: its transfer to the field office, then the delivery document.",
-    monthly_letter: (child: string) => `This month's letter about ${child} has arrived`,
+    monthly_letter: (child: string) => `This month's sponsorship reached ${child}`,
     letterText: (month: string) =>
-      `${month}: this month's sponsorship was delivered with a document, and the letter is ready to read and print.`,
+      `${month}: this month's sponsorship was delivered with a document. The details are in the sponsorship journey below.`,
     letterTextSample: (month: string) =>
-      `${month}: this month's delivery is simulated here, and the sample letter is ready to read and print.`,
+      `${month}: this month's delivery is simulated here. The details are in the sponsorship journey below.`,
     anniversaryOne: (child: string) => `A full year with ${child}`,
     anniversaryMany: (child: string, years: number) => `${years} years with ${child}`,
     anniversaryText:

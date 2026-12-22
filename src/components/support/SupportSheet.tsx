@@ -107,7 +107,7 @@ const COPY = defineCopy("components/support/SupportSheet", {
     noOffice: "لا مكتب نشطاً هنا بعد. اختر مستوىً آخر.",
     officesFailed: "تعذّر تحميل المكاتب. أعد المحاولة، أو اختر مستوىً آخر.",
     thanks: "شكراً لك",
-    pledged: "سُجّل دعمك. سنُعلمك حين يُفتح التحصيل، وتتابعه من «بواباتي».",
+    pledged: "سُجّل دعمك، وتتابعه من «بواباتي». لم يُفتح التحصيل بعد. عُد إلى هذه الصفحة لاحقًا.",
     pledgedOnly: "سُجّل دعمك تعهّداً، ولم يُخصم منك شيء. تتابعه من «بواباتي».",
     portals: "بواباتي",
     another: "دعمٌ آخر",
@@ -164,7 +164,7 @@ const COPY = defineCopy("components/support/SupportSheet", {
     officesFailed: "The offices could not be loaded. Try again, or choose another level.",
     thanks: "Thank you",
     pledged:
-      "Your support is recorded. We'll let you know when collection opens; follow it from “My portals”.",
+      "Your support is recorded. Follow it from “My portals”. Payments are not open yet. Please come back to this page later.",
     pledgedOnly:
       "Your support is recorded as a pledge, and nothing was charged. Follow it from “My portals”.",
     portals: "My portals",

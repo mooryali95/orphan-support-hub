@@ -37,7 +37,7 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
       pending: {
         title: "دفعتك قيد التأكيد",
         label: "قيد التأكيد",
-        text: "وصلنا خبر البوابة ولم يصل تأكيدها بعد. يحدث هذا عادةً خلال دقائق، ونحدّث الحال هنا تلقائياً.",
+        text: "عدت من صفحة الدفع ولم يصلنا تأكيدها بعد. نحدّث الحال هنا تلقائياً، ولك أن تحدّثها بنفسك.",
         next: "اذهب إلى كفالاتي",
       },
       failed: {
@@ -78,7 +78,7 @@ const COPY = defineCopy("components/payment/PaymentReturnView", {
       pending: {
         title: "Your payment is being confirmed",
         label: "Being confirmed",
-        text: "The gateway sent you back but its confirmation has not reached us yet. This usually takes a few minutes, and the status here refreshes on its own.",
+        text: "You are back from the payment page and its confirmation has not reached us yet. The status here refreshes on its own, and you can refresh it yourself.",
         next: "Go to my sponsorships",
       },
       failed: {

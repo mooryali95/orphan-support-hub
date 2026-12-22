@@ -1,6 +1,7 @@
 -- =====================================================================
 -- الحماية والإشعارات
---   ١) بلاغ صفحة الحماية يفتح تذكرةً في طابور مسؤولي الحماية، ويُخبَر من يستطيع فتحه.
+--   ١) بلاغ صفحة الحماية يفتح تذكرةً في طابور مسؤولي الحماية، ويُخبَر من يستطيع فتحه. ولا يعرف
+--      غيرهم أنّه وصل، ولا يمحو نصّه محوُ بياناتٍ ولا كنس.
 --   ٢) الجهة والوليّ لا يقرآن صفوف الكفالات؛ والإيقاف لا يترك أثراً يقرآنه.
 --   ٣) للتجميد رمز سبب: «مراجعة» و«حماية» سواءٌ عند المدير، وحقيقتهما للمسؤول وحده.
 --   ٤) لا إشعار يحمل اسم طفل: لا في عنوانه ولا نصّه ولا بريده.
@@ -99,7 +100,8 @@ BEGIN
     -- البلاغ أولى من نسبته: يُفتح بجهةٍ مجهولة، ووسيلة التواصل مكتوبةٌ في نصّه.
     _contact := NULL;
   END;
-  _body := btrim(_concern)
+  -- صفٌّ قديم كُتب قبل أن يُقَصّ الفراغ قد يكون بلا نصّ: يُنقل ويُقال ذلك، ولا يوقف النقل كلّه.
+  _body := COALESCE(NULLIF(btrim(_concern, E' \t\r\n'), ''), 'بلاغٌ بلا نصّ.')
     || COALESCE(E'\n\nرمز الملفّ أو رابطه: ' || _child_ref, '')
     || COALESCE(E'\n\nاسم المبلِّغ: ' || _reporter_name, '')
     || COALESCE(E'\n\nوسيلة التواصل: ' || _reporter_contact, '');
@@ -173,6 +175,292 @@ BEGIN
    WHERE o.revoked_at IS NULL
      AND EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id = o.user_id AND r.role = 'admin'));
 END $fn$;
+
+-- ── ١ب) البلاغ لا يُعرف ممّا حوله ────────────────────────────────────
+-- المدير الذي ليس مسؤول حماية لا يقرأ البلاغ، ولا يعرف من رقمٍ أو جهةٍ أو رسالةٍ أنّه وصل.
+
+-- جهةٌ لا يعرفها أحدٌ إلا ببلاغها: زائرٌ لا حساب له ولا عطاء ولا رسالة أخرى.
+CREATE FUNCTION public.cc_contact_protected(_contact uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT EXISTS (
+    SELECT 1 FROM public.cc_contacts c
+     WHERE c.id = _contact AND c.user_id IS NULL AND c.source IN ('contact_form', 'inbound_email')
+       AND EXISTS (SELECT 1 FROM public.cc_conversations v WHERE v.contact_id = c.id AND v.restricted)
+       AND NOT EXISTS (SELECT 1 FROM public.cc_conversations v WHERE v.contact_id = c.id AND NOT v.restricted)
+       AND NOT EXISTS (SELECT 1 FROM public.cc_identity_links l WHERE l.contact_id = c.id)
+       AND NOT EXISTS (SELECT 1 FROM public.cc_contacts m WHERE m.merged_into = c.id))
+$fn$;
+REVOKE ALL ON FUNCTION public.cc_contact_protected(uuid) FROM PUBLIC, anon, authenticated;
+
+CREATE FUNCTION public.cc_contact_visible(_contact uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT NOT public.cc_contact_protected(_contact) OR public.cc_is_safeguarding_officer()
+$fn$;
+REVOKE ALL ON FUNCTION public.cc_contact_visible(uuid) FROM PUBLIC, anon, authenticated;
+
+-- إشعارات الحماية كلّها بكيانٍ يبدأ بـsafeguarding: التنبيه، وردّ المسؤول، وطلب المحو.
+CREATE FUNCTION public.notification_protected(_entity text) RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path = public AS $fn$
+  SELECT COALESCE(_entity, '') LIKE 'safeguarding%'
+$fn$;
+REVOKE ALL ON FUNCTION public.notification_protected(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.notification_protected(text) TO service_role;
+
+UPDATE public.notifications n SET entity = 'safeguarding_ticket'
+  FROM public.cc_tickets t
+ WHERE n.entity = 'cc_ticket' AND t.id = n.entity_id AND t.category = 'safeguarding';
+
+-- الشرائح: جهة البلاغ لا تُعدّ في شيء. والموقوفة كالجارية، فلا يعرف فريق الدولة الإيقاف من عدد (وانظر ٢).
+CREATE OR REPLACE VIEW public.cc_segment_facts AS
+SELECT c.id AS contact_id, c.country, c.payer_country, c.kind, c.lifecycle, c.locale,
+  COALESCE((SELECT count(*) FROM public.sponsorships s
+             WHERE c.user_id IS NOT NULL AND s.sponsor_id = c.user_id AND s.status IN ('active', 'paused')), 0)::integer
+    AS active_sponsorships,
+  EXISTS (SELECT 1 FROM public.guest_supports g
+            JOIN public.cc_identity_links l ON l.type = 'guest_support' AND l.value = g.id::text
+           WHERE l.contact_id = c.id AND g.claimed_at IS NOT NULL) AS claimed,
+  EXISTS (SELECT 1 FROM public.guest_supports g
+            JOIN public.cc_identity_links l ON l.type = 'guest_support' AND l.value = g.id::text
+           WHERE l.contact_id = c.id AND (COALESCE(g.refunded_amount, 0) > 0 OR g.status = 'refunded')) AS has_refund,
+  (SELECT CURRENT_DATE - max(x.at)::date FROM (
+      SELECT g.paid_at AS at FROM public.guest_supports g
+        JOIN public.cc_identity_links l ON l.type = 'guest_support' AND l.value = g.id::text
+       WHERE l.contact_id = c.id AND g.paid_at IS NOT NULL
+      UNION ALL
+      SELECT p.created_at FROM public.support_pledges p
+        JOIN public.cc_identity_links l ON l.type = 'support_pledge' AND l.value = p.id::text
+       WHERE l.contact_id = c.id AND p.status = 'active') x) AS days_since_gift
+  FROM public.cc_contacts c
+ WHERE c.merged_into IS NULL AND c.erased_at IS NULL AND NOT public.cc_contact_protected(c.id);
+
+-- ما يُمحى من بلاغ: لا مدّة له حتى تعتمدها الجهة القانونية، ولا يمحوه غير مسؤول الحماية.
+INSERT INTO public.data_retention_policy (entity, basis, retain_months, note) VALUES
+  ('cc_conversations.safeguarding', 'vital_interest', NULL,
+   'بلاغات حماية الطفل: نصّ البلاغ ورسائله وعنوان صاحبه لا يُحذف شيءٌ منها آلياً. لا مدّة لها حتى تعتمدها الجهة القانونية، ولا يمحو النصّ إلا مسؤول الحماية بسببٍ مكتوب بعد طلب محو.')
+ON CONFLICT (entity) DO UPDATE SET basis = EXCLUDED.basis, retain_months = EXCLUDED.retain_months,
+  note = EXCLUDED.note, updated_at = now();
+
+ALTER TABLE public.cc_safeguarding_audit DROP CONSTRAINT cc_safeguarding_audit_action_check;
+ALTER TABLE public.cc_safeguarding_audit ADD CONSTRAINT cc_safeguarding_audit_action_check
+  CHECK (action IN ('grant', 'revoke', 'view', 'escalate', 'close', 'flag', 'freeze', 'unfreeze',
+                    'erasure_wait', 'erasure_keep', 'erasure_purge'));
+
+-- نصّ المحادثة المقيّدة لا يمسحه مسارٌ ولا كنسٌ ولا محو: وحدها دالّة المسؤول ترفع العلم لمعاملتها.
+CREATE FUNCTION public.cc_safeguarding_text_guard() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  IF current_setting('cc.safeguarding_purge', true) = 'on' THEN
+    RETURN CASE TG_OP WHEN 'DELETE' THEN OLD ELSE NEW END;
+  END IF;
+  IF TG_TABLE_NAME = 'cc_messages' THEN
+    IF EXISTS (SELECT 1 FROM public.cc_conversations v WHERE v.id = OLD.conversation_id AND v.restricted) THEN
+      RAISE EXCEPTION 'safeguarding_text' USING ERRCODE = '42501';
+    END IF;
+  ELSIF OLD.restricted THEN
+    RAISE EXCEPTION 'safeguarding_text' USING ERRCODE = '42501';
+  END IF;
+  RETURN CASE TG_OP WHEN 'DELETE' THEN OLD ELSE NEW END;
+END $fn$;
+REVOKE ALL ON FUNCTION public.cc_safeguarding_text_guard() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER cc_messages_safeguarding_text
+  BEFORE DELETE OR UPDATE OF body, body_purged_at, attachment_names, conversation_id ON public.cc_messages
+  FOR EACH ROW EXECUTE FUNCTION public.cc_safeguarding_text_guard();
+CREATE TRIGGER cc_conversations_safeguarding_text
+  BEFORE DELETE OR UPDATE OF subject ON public.cc_conversations
+  FOR EACH ROW EXECUTE FUNCTION public.cc_safeguarding_text_guard();
+
+CREATE FUNCTION public.cc_safeguarding_erasure_waiting(_ticket uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT COALESCE((SELECT a.action = 'erasure_wait' FROM public.cc_safeguarding_audit a
+                    WHERE a.ticket = _ticket AND a.action LIKE 'erasure%' ORDER BY a.id DESC LIMIT 1), false)
+$fn$;
+REVOKE ALL ON FUNCTION public.cc_safeguarding_erasure_waiting(uuid) FROM PUBLIC, anon, authenticated;
+
+-- محو جهةٍ لها بلاغ (`cc_dsr_erase`): يبقى البلاغ كما هو، ويُكتب فيه أنّ المحو طُلب وعنوانُ صاحبه قبل
+-- أن يزول، ويُخبَر المسؤولون. والمدير الذي محا يقرأ الجواب نفسه الذي يقرؤه لجهةٍ بلا بلاغ؛ فإن لم
+-- يكن مسؤولٌ مفعّل لم يُخبَر غيره، ويبقى الطلب على التذكرة لمن يُسمّى بعده.
+CREATE FUNCTION public.cc_safeguarding_erasure_wait(_contact uuid) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _r RECORD; _u UUID; _found BOOLEAN := false; _email TEXT := public.cc_contact_email(_contact);
+BEGIN
+  FOR _r IN SELECT t.id, t.conversation_id FROM public.cc_tickets t
+              JOIN public.cc_conversations v ON v.id = t.conversation_id
+             WHERE v.contact_id = _contact AND v.restricted LOOP
+    _found := true;
+    INSERT INTO public.cc_messages (conversation_id, contact_id, direction, channel, body)
+    VALUES (_r.conversation_id, _contact, 'note', 'internal',
+      'طلب صاحب هذا البلاغ محو بياناته، ومُحي ما سواه. نصّ البلاغ باقٍ ينتظر قرار مسؤول الحماية.'
+        || COALESCE(E'\nعنوانه قبل المحو: ' || _email, ''));
+    INSERT INTO public.cc_safeguarding_audit (actor, action, ticket) VALUES (auth.uid(), 'erasure_wait', _r.id);
+  END LOOP;
+  IF NOT _found THEN RETURN; END IF;
+  FOR _u IN SELECT o.user_id FROM public.cc_safeguarding_officers o
+              JOIN public.user_roles r ON r.user_id = o.user_id AND r.role = 'admin'
+             WHERE o.revoked_at IS NULL LOOP
+    -- الطلب مكتوبٌ على التذكرة: خللٌ في الإشعار لا يُسقط المحو، ولا يكشف لمن محا أنّ بلاغاً وراءه.
+    BEGIN
+      PERFORM public.notify(_u, 'other', 'طلب محوٍ ينتظر قرارك',
+        'طلب صاحب بلاغ حماية محو بياناته، ونصّ البلاغ باقٍ. افتحه من «التواصل».',
+        '/admin?tab=contacts', 'safeguarding_erasure', NULL);
+    EXCEPTION WHEN OTHERS THEN
+      RAISE WARNING 'safeguarding_erasure notice failed: %', SQLSTATE;
+    END;
+  END LOOP;
+END $fn$;
+REVOKE ALL ON FUNCTION public.cc_safeguarding_erasure_wait(uuid) FROM PUBLIC, anon, authenticated;
+
+-- قرار المسؤول في طلب المحو: يمحو نصّ البلاغ بعد إغلاقه (وإغلاقه يلزمه تصعيدٌ مكتوب)، أو يُبقيه. وكلاهما بسبب.
+CREATE FUNCTION public.cc_safeguarding_erasure_settle(_ticket uuid, _purge boolean, _reason text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _t public.cc_tickets := public.cc_ticket_scoped(_ticket, 'act');
+BEGIN
+  IF _t.category <> 'safeguarding' THEN RAISE EXCEPTION 'not_found' USING ERRCODE = 'P0002'; END IF;
+  IF NOT public.session_strong() THEN RAISE EXCEPTION 'mfa_required' USING ERRCODE = '42501'; END IF;
+  IF _purge IS NULL OR length(btrim(COALESCE(_reason, ''))) NOT BETWEEN 10 AND 500 THEN
+    RAISE EXCEPTION 'bad_reason' USING ERRCODE = '22023';
+  END IF;
+  PERFORM 1 FROM public.cc_tickets WHERE id = _ticket FOR UPDATE;
+  IF NOT public.cc_safeguarding_erasure_waiting(_ticket) THEN
+    RAISE EXCEPTION 'no_erasure_request' USING ERRCODE = '22023';
+  END IF;
+  IF _purge THEN
+    IF (SELECT status FROM public.cc_tickets WHERE id = _ticket) <> 'resolved' THEN
+      RAISE EXCEPTION 'close_first' USING ERRCODE = '22023';
+    END IF;
+    PERFORM set_config('cc.safeguarding_purge', 'on', true);
+    UPDATE public.cc_messages SET body = public.cc_purged_text(), body_purged_at = now(), attachment_names = '{}'
+     WHERE conversation_id = _t.conversation_id AND body_purged_at IS NULL;
+    UPDATE public.cc_conversations SET subject = NULL WHERE id = _t.conversation_id;
+    PERFORM set_config('cc.safeguarding_purge', 'off', true);
+  END IF;
+  INSERT INTO public.cc_safeguarding_audit (actor, action, ticket, reason)
+  VALUES (auth.uid(), CASE WHEN _purge THEN 'erasure_purge' ELSE 'erasure_keep' END, _ticket, btrim(_reason));
+END $fn$;
+REVOKE ALL ON FUNCTION public.cc_safeguarding_erasure_settle(uuid, boolean, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.cc_safeguarding_erasure_settle(uuid, boolean, text) TO authenticated;
+
+-- تعديلاتٌ بسطرٍ على دوالّ قائمة (الجسم الحيّ عبر pg_get_functiondef، كما في 20261229100000):
+-- تبقى صلاحياتها، وما لا يطابق مرّةً واحدة بالضبط يوقف الهجرة.
+DO $patch$
+DECLARE _r RECORD; _def TEXT;
+BEGIN
+  FOR _r IN SELECT * FROM (VALUES
+    -- جهة البلاغ «غير موجودة» لغير المسؤول، بالجواب نفسه الذي يقرؤه لمعرّفٍ لا جهة له.
+    (1, 'public.cc_scoped(uuid,text)',
+     'IF NOT FOUND OR auth.uid() IS NULL', 'IF NOT FOUND OR auth.uid() IS NULL OR NOT public.cc_contact_visible(_id)'),
+    (2, 'public.cc_contact_get(uuid)',
+     'IF NOT FOUND OR auth.uid() IS NULL', 'IF NOT FOUND OR auth.uid() IS NULL OR NOT public.cc_contact_visible(_id)'),
+    (3, 'public.cc_contact_search(text,text,text,integer)',
+     'AND c.merged_into IS NULL AND c.erased_at IS NULL',
+     'AND c.merged_into IS NULL AND c.erased_at IS NULL AND public.cc_contact_visible(c.id)'),
+    (4, 'public.cc_contact_consent(uuid)',
+     'FROM public.cc_contacts WHERE id = _contact;',
+     'FROM public.cc_contacts WHERE id = _contact AND public.cc_contact_visible(id);'),
+    (5, 'public.cc_consent_set(uuid,text,text,integer,text,text)',
+     'FROM public.cc_contacts WHERE id = _contact;',
+     'FROM public.cc_contacts WHERE id = _contact AND public.cc_contact_visible(id);'),
+    (6, 'public.cc_contact_sample_state(uuid)',
+     'WHERE c.id = _contact;', 'WHERE c.id = _contact AND public.cc_contact_visible(c.id);'),
+    (7, 'public.cc_contact_mark_sample(uuid,boolean,text)',
+     'WHERE id = _contact;', 'WHERE id = _contact AND public.cc_contact_visible(id);'),
+    (8, 'public.cc_dsr_check(uuid,text)',
+     'IF NOT FOUND OR _c.merged_into IS NOT NULL', 'IF NOT FOUND OR _c.merged_into IS NOT NULL OR NOT public.cc_contact_visible(_id)'),
+    (9, 'public.cc_dsr_list(uuid)',
+     'WHERE r.contact_id = _id)', 'WHERE r.contact_id = _id AND public.cc_contact_visible(_id))'),
+    (10, 'public.cc_merge_propose(uuid,uuid,text)',
+     'AND merged_into IS NULL AND erased_at IS NULL)',
+     'AND merged_into IS NULL AND erased_at IS NULL AND public.cc_contact_visible(id))'),
+    (11, 'public.cc_merge_decide(uuid,boolean)',
+     $a$IF NOT FOUND OR _p.state <> 'proposed'$a$,
+     $b$IF NOT FOUND OR _p.state <> 'proposed' OR NOT public.cc_contact_visible(_p.from_contact)
+     OR NOT public.cc_contact_visible(_p.into_contact)$b$),
+    (12, 'public.cc_merge_proposals_open()',
+     $a$WHERE p.state IN ('proposed','approved')$a$,
+     $b$WHERE p.state IN ('proposed','approved')
+       AND public.cc_contact_visible(p.from_contact) AND public.cc_contact_visible(p.into_contact)$b$),
+    -- عددٌ يزيد واحداً يوم البلاغ يقوله.
+    (13, 'public.cc_metrics_rollup(date)',
+     'c.created_at < _to AND c.merged_into IS NULL',
+     'c.created_at < _to AND c.merged_into IS NULL AND NOT public.cc_contact_protected(c.id)'),
+    (14, 'public.cc_analytics(text,integer)',
+     'WHERE country IS NULL AND merged_into IS NULL AND erased_at IS NULL)',
+     'WHERE country IS NULL AND merged_into IS NULL AND erased_at IS NULL AND NOT public.cc_contact_protected(id))'),
+    -- وحين يكتب صاحب البلاغ رسالةً عادية تبدأ جهته يومها، فلا يدلّ تاريخها على ما سبقها.
+    (15, 'public.cc_contact_for_address(text,text,text)',
+     $a$  RETURN _id;$a$,
+     $b$  IF public.cc_contact_protected(_id) THEN
+    UPDATE public.cc_contacts SET created_at = now(), source = _source,
+           locale = CASE WHEN _locale IN ('ar', 'en') THEN _locale ELSE locale END WHERE id = _id;
+  END IF;
+  RETURN _id;$b$),
+    -- رسائل الحماية: لا تُعدّ في طابورٍ ولا في سجلّ جهةٍ إلا للمسؤول.
+    (16, 'public.cc_ticket_reply(uuid,text,text)',
+     $a$NULL, 'cc_ticket', _t.id,$a$,
+     $b$NULL, CASE WHEN _t.category = 'safeguarding' THEN 'safeguarding_ticket' ELSE 'cc_ticket' END, _t.id,$b$),
+    (17, 'public.cc_contact_timeline(uuid,integer)',
+     'WHERE n.contact_id IN (SELECT public.cc_family(_c.id))',
+     $b$WHERE n.contact_id IN (SELECT public.cc_family(_c.id))
+           AND (NOT public.notification_protected(n.entity) OR public.cc_is_safeguarding_officer())$b$),
+    (18, 'public.admin_notifications_queue()',
+     'DECLARE _held BOOLEAN;', 'DECLARE _held BOOLEAN; _officer BOOLEAN := public.cc_is_safeguarding_officer();'),
+    (19, 'public.admin_notifications_queue()',
+     'count(*) AS c FROM public.notifications GROUP BY 1',
+     'count(*) AS c FROM public.notifications
+         WHERE _officer OR NOT public.notification_protected(entity) GROUP BY 1'),
+    (20, 'public.admin_notifications_queue()',
+     $a$(SELECT count(*) FROM public.notifications WHERE email_state = 'pending')$a$,
+     $b$(SELECT count(*) FROM public.notifications WHERE email_state = 'pending'
+                          AND (_officer OR NOT public.notification_protected(entity)))$b$),
+    (21, 'public.admin_notifications_queue()',
+     $a$(SELECT min(created_at) FROM public.notifications WHERE email_state = 'pending')$a$,
+     $b$(SELECT min(created_at) FROM public.notifications WHERE email_state = 'pending'
+                          AND (_officer OR NOT public.notification_protected(entity)))$b$),
+    (22, 'public.admin_notifications_queue()',
+     $a$(SELECT * FROM public.notifications WHERE email_state = 'failed'$a$,
+     $b$(SELECT * FROM public.notifications WHERE email_state = 'failed'
+               AND (_officer OR NOT public.notification_protected(entity))$b$),
+    (23, 'public.system_health()',
+     $a$FROM public.notifications WHERE email_state = 'pending')$a$,
+     $b$FROM public.notifications
+                   WHERE email_state = 'pending' AND NOT public.notification_protected(entity))$b$),
+    (24, 'public.system_health()',
+     $a$FROM public.notifications WHERE email_state = 'failed')$a$,
+     $b$FROM public.notifications
+                  WHERE email_state = 'failed' AND NOT public.notification_protected(entity))$b$),
+    (25, 'public.system_health()',
+     $a$WHERE email_state = 'sent' AND email_sent_at$a$,
+     $b$WHERE email_state = 'sent' AND NOT public.notification_protected(entity) AND email_sent_at$b$),
+    (26, 'public._ops_checks()',
+     $a$WHERE email_state = 'failed' AND created_at$a$,
+     $b$WHERE email_state = 'failed' AND NOT public.notification_protected(entity) AND created_at$b$),
+    -- الكنس لا يمسّ محادثةً مقيّدة، ولا تعدّها الجودة «تجاوزت مدّتها».
+    (27, 'public.cc_body_due(uuid)',
+     'SELECT m.body_purged_at IS NULL AND (',
+     $b$SELECT m.body_purged_at IS NULL
+     AND NOT EXISTS (SELECT 1 FROM public.cc_conversations r WHERE r.id = m.conversation_id AND r.restricted)
+     AND ($b$),
+    -- المسؤول يرى أنّ طلب محوٍ ينتظره، ولو أُغلقت التذكرة قبل شهور.
+    (28, 'public.cc_ticket_list(text,integer)',
+     $a$'breach', public.cc_ticket_breach(t)) AS row,$a$,
+     $b$'breach', public.cc_ticket_breach(t),
+      'erasure_waiting', t.category = 'safeguarding' AND public.cc_safeguarding_erasure_waiting(t.id)) AS row,$b$),
+    (29, 'public.cc_ticket_list(text,integer)',
+     $a$OR t.resolved_at > now() - INTERVAL '30 days' END$a$,
+     $b$OR t.resolved_at > now() - INTERVAL '30 days'
+                  OR public.cc_safeguarding_erasure_waiting(t.id) END$b$),
+    (30, 'public.cc_ticket_get(uuid)',
+     $a$'can_act', _can_act,$a$,
+     $b$'can_act', _can_act,
+    'erasure_waiting', _t.category = 'safeguarding' AND public.cc_safeguarding_erasure_waiting(_id),$b$)
+  ) v(n, fn, old, new) ORDER BY n
+  LOOP
+    _def := pg_get_functiondef(_r.fn::regprocedure);
+    IF length(_def) - length(replace(_def, _r.old, '')) <> length(_r.old) THEN
+      RAISE EXCEPTION 'patch failed: % (%)', _r.fn, _r.n;
+    END IF;
+    EXECUTE replace(_def, _r.old, _r.new);
+  END LOOP;
+END $patch$;
 
 -- ── ٢) صفوف الكفالات للكافل والإدارة وحدهما ──────────────────────────
 -- لا شاشة للجهة ولا للوليّ تقرأ هذا الجدول: قوائمهما من `org_orphans`
@@ -267,6 +555,30 @@ BEGIN
              ORDER BY created_at DESC LIMIT 30) u), '[]'::jsonb));
 END $fn$;
 
+-- وفي مركز التواصل كذلك: عدد الشرائح (`cc_segment_facts` أعلاه)، ومرحلة الجهة، ومستوى من يستلم. والجهة
+-- تقرأ «ليسوا في هذا التحويل» من `org_transfer_batches` بالقاعدة نفسها (20261230203000).
+DO $patch$
+DECLARE _r RECORD; _def TEXT;
+BEGIN
+  FOR _r IN SELECT * FROM (VALUES
+    ('public.cc_refresh(uuid)', $a$WHERE s.sponsor_id = _c.user_id AND s.status = 'active')$a$,
+                                $b$WHERE s.sponsor_id = _c.user_id AND s.status IN ('active', 'paused'))$b$),
+    ('public.cc_recipient_level(uuid)', $a$WHERE s.sponsor_id = _c.user_id AND s.status = 'active')$a$,
+                                        $b$WHERE s.sponsor_id = _c.user_id AND s.status IN ('active', 'paused'))$b$)
+  ) v(fn, old, new)
+  LOOP
+    _def := pg_get_functiondef(_r.fn::regprocedure);
+    IF length(_def) - length(replace(_def, _r.old, '')) <> length(_r.old) THEN
+      RAISE EXCEPTION 'patch failed: %', _r.fn;
+    END IF;
+    EXECUTE replace(_def, _r.old, _r.new);
+  END LOOP;
+END $patch$;
+DO $$ BEGIN
+  PERFORM public.cc_refresh(c.id) FROM public.cc_contacts c
+   WHERE EXISTS (SELECT 1 FROM public.sponsorships s WHERE s.sponsor_id = c.user_id AND s.status = 'paused');
+END $$;
+
 -- ── ٣) سبب التجميد ───────────────────────────────────────────────────
 -- ما جُمّد قبل اليوم «مراجعة»: لا نعرف سببه، فلا يُكشف نصّه إلا للمسؤول.
 
@@ -285,10 +597,6 @@ CREATE POLICY "il_admin" ON public.integrity_log
   USING ((select public.is_admin())
      AND (NOT (kind = 'sec_orphan_frozen' AND detail ? 'reason')
           OR (select public.cc_is_safeguarding_officer())));
-
-ALTER TABLE public.cc_safeguarding_audit DROP CONSTRAINT cc_safeguarding_audit_action_check;
-ALTER TABLE public.cc_safeguarding_audit ADD CONSTRAINT cc_safeguarding_audit_action_check
-  CHECK (action IN ('grant', 'revoke', 'view', 'escalate', 'close', 'flag', 'freeze', 'unfreeze'));
 
 DROP FUNCTION public.admin_orphan_freeze(uuid, text);
 CREATE FUNCTION public.admin_orphan_freeze(_orphan uuid, _reason text, _code text DEFAULT 'review')
@@ -427,34 +735,45 @@ END $function$;
 
 -- ── ٤) إشعاراتٌ بلا اسم طفل ───────────────────────────────────────────
 -- الكافل يصل إلى صفحة كفالته، والجهة والإدارة إلى رمز الملفّ. والاسم خلف الدخول وحده.
+-- وما يكتبه المراجع بيده لا يخرج في إشعارٍ أبداً، ولا يُفحص بحثاً عن اسم: لا فاحص يعرف كلّ كتابةٍ لاسم.
+-- يقول الإشعار إنّ السبب في مساحة الجهة، وتجده هناك عند الملفّ نفسه (`org_orphans.review_notes`).
 
--- هل يذكر النصّ الطفل؟ اسمه المعروض أو الكامل أو المقترح، كاملاً أو بأوّله، ولو لصق به حرف جرّ.
-CREATE FUNCTION public.text_names_child(_text text, _orphan uuid) RETURNS boolean
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _t TEXT := replace(public.golden_canon(_text), 'عبد ', 'عبد'); _name TEXT; _w TEXT[]; _part TEXT;
-BEGIN
-  IF _t IS NULL THEN RETURN false; END IF;
-  FOR _name IN
-    SELECT replace(public.golden_canon(n), 'عبد ', 'عبد') FROM (
-      SELECT o.display_name AS n FROM public.orphans o WHERE o.id = _orphan
-      UNION SELECT p.full_name FROM public.orphan_private p WHERE p.orphan_id = _orphan
-      UNION SELECT e.changes->>'display_name' FROM public.orphan_pending_edits e WHERE e.orphan_id = _orphan) x
-  LOOP
-    CONTINUE WHEN _name IS NULL;
-    _w := string_to_array(_name, ' ');
-    -- «أبو بكر» اسمٌ واحد: أوّله وحده كلمةٌ عامّة. و«عبد الله» و«عبدالله» كتابتان لاسم.
-    _part := CASE WHEN _w[1] IN ('ابو', 'ام', 'ابن', 'بن', 'بنت') AND _w[2] IS NOT NULL
-                  THEN _w[1] || ' ' || _w[2] ELSE _w[1] END;
-    IF _t ~ ('(^|[^[:alnum:]])[ولبفك]{0,2}('
-             || regexp_replace(_name, '([^[:alnum:] ])', '\\\1', 'g') || '|'
-             || regexp_replace(_part, '([^[:alnum:] ])', '\\\1', 'g') || ')($|[^[:alnum:]])') THEN
-      RETURN true;
-    END IF;
-  END LOOP;
-  RETURN false;
-END $fn$;
-REVOKE ALL ON FUNCTION public.text_names_child(text, uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.text_names_child(text, uuid) TO service_role;
+-- ملاحظات الإدارة على الملفّ لجهته وحدها: كلّ تقريرٍ أُعيد وما زال ينتظر التصحيح، وآخر تعديلٍ حُسم بملاحظة.
+CREATE OR REPLACE FUNCTION public.org_orphans()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+    'id', o.id, 'code', o.code, 'display_name', o.display_name,
+    'city', o.city, 'country', o.country, 'region', o.region,
+    'status', o.status, 'monthly_need', o.monthly_need,
+    'funded_monthly', o.funded_monthly, 'currency', o.currency,
+    'created_at', o.created_at, 'rejection_code', o.rejection_code,
+    'rejection_reason', o.rejection_reason, 'photo_consent', o.photo_consent,
+    'pending_fields', COALESCE((SELECT jsonb_agg(k ORDER BY k)
+                                  FROM public.orphan_pending_edits pe,
+                                       jsonb_object_keys(pe.changes) k
+                                 WHERE pe.orphan_id = o.id), '[]'::jsonb),
+    'needs_pending_review', (SELECT count(*) FROM public.orphan_needs n
+                              WHERE n.orphan_id = o.id AND NOT n.text_reviewed),
+    'review_notes', (SELECT COALESCE(jsonb_agg(x.note ORDER BY x.at DESC), '[]'::jsonb) FROM (
+        SELECT r.reviewed_at AS at, jsonb_build_object('kind', 'report_returned', 'period', r.period,
+                                                       'note', r.review_note, 'at', r.reviewed_at) AS note
+          FROM public.progress_reports r
+         WHERE r.orphan_id = o.id AND r.status = 'rejected' AND btrim(r.review_note) <> ''
+        UNION ALL
+        (SELECT a.created_at, jsonb_build_object('kind', replace(a.action, 'orphan.', ''),
+                                                 'note', a.meta->>'note', 'at', a.created_at)
+           FROM public.audit_log a
+          WHERE a.entity_id = o.id AND a.entity = 'orphan'
+            AND a.action IN ('orphan.edit_approved', 'orphan.edit_rejected') AND a.meta->>'note' IS NOT NULL
+          ORDER BY a.created_at DESC LIMIT 1)) x)
+  ) ORDER BY o.created_at DESC), '[]'::jsonb)
+  FROM public.orphans o
+  WHERE auth.uid() IS NOT NULL AND public.owns_org(o.org_id);
+$function$;
 
 CREATE FUNCTION public.sponsorship_file_code(_sponsorship uuid) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
@@ -898,9 +1217,7 @@ BEGIN
     PERFORM public.write_timeline(_id, 'orphan.rejected', _code::text);
     PERFORM public.notify(_owner, 'orphan_rejected',
       'أُعيد الملفّ ' || _code_no,
-      -- السبب مكتوبٌ في مساحة الجهة؛ وإن سمّى الطفل لم يخرج في إشعار.
-      CASE WHEN NULLIF(btrim(_reason), '') IS NULL OR public.text_names_child(_reason, _id)
-           THEN 'السبب مكتوب في مساحة الجهة.' ELSE _reason END,
+      'السبب مكتوب في مساحة الجهة.',
       '/org', 'orphan', _id);
   END IF;
 
@@ -916,17 +1233,13 @@ CREATE OR REPLACE FUNCTION public.review_orphan_edit(_orphan uuid, _decision tex
 AS $function$
 DECLARE _p public.orphan_pending_edits; _apply JSONB := '{}'; _needs INTEGER;
         _consent public.photo_consent_state; _owner UUID; _code TEXT;
+        _written CONSTANT BOOLEAN := btrim(COALESCE(_note, '')) <> '';
 BEGIN
   IF NOT public.is_admin() THEN
     RAISE EXCEPTION 'نشر التعديل قرارٌ للإدارة وحدها' USING ERRCODE = '42501';
   END IF;
   IF _decision NOT IN ('approved', 'rejected') THEN
     RAISE EXCEPTION 'القرار إمّا قبولٌ أو رفض' USING ERRCODE = 'check_violation';
-  END IF;
-
-  -- الملاحظة تُرسل إلى الجهة إشعاراً وبريداً، ولا مكان آخر تُقرأ فيه: فتُكتب بلا اسم الطفل.
-  IF public.text_names_child(_note, _orphan) THEN
-    RAISE EXCEPTION 'note_names_child' USING ERRCODE = '22023';
   END IF;
 
   SELECT * INTO _p FROM public.orphan_pending_edits WHERE orphan_id = _orphan FOR UPDATE;
@@ -974,9 +1287,9 @@ BEGIN
     PERFORM public.notify(_owner, 'other',
       CASE WHEN _decision = 'approved' THEN 'نُشر تعديل الملفّ ' ELSE 'لم يُنشر تعديل الملفّ ' END
         || COALESCE(_code, ''),
-      COALESCE(NULLIF(btrim(COALESCE(_note, '')), ''),
-               CASE WHEN _decision = 'approved' THEN 'راجعت الإدارة التعديل ونشرته.'
-                    ELSE 'راجعت الإدارة التعديل ولم تنشره، وبقي الملفّ كما كان.' END),
+      CASE WHEN _decision = 'approved' THEN 'راجعت الإدارة التعديل ونشرته.'
+           ELSE 'راجعت الإدارة التعديل ولم تنشره، وبقي الملفّ كما كان.' END
+        || CASE WHEN _written THEN ' وملاحظتها مكتوبة في مساحة الجهة.' ELSE '' END,
       '/org', 'orphan', _orphan);
   END IF;
 
@@ -1000,7 +1313,7 @@ BEGIN
   IF _decision NOT IN ('approved', 'rejected') THEN
     RAISE EXCEPTION 'review_progress_report: unknown decision %', _decision USING ERRCODE = '22023';
   END IF;
-  IF _decision = 'rejected' AND COALESCE(_note, '') = '' THEN
+  IF _decision = 'rejected' AND btrim(COALESCE(_note, '')) = '' THEN
     RAISE EXCEPTION 'review_progress_report: rejection requires a note' USING ERRCODE = '22023';
   END IF;
 
@@ -1018,9 +1331,6 @@ BEGIN
     RAISE EXCEPTION 'review_progress_report: no report %', _id USING ERRCODE = 'P0002';
   END IF;
 
-  IF _decision = 'rejected' AND public.text_names_child(_note, _orphan) THEN
-    RAISE EXCEPTION 'note_names_child' USING ERRCODE = '22023';
-  END IF;
   -- الفترة نصٌّ تكتبه الجهة: لا تدخل الإشعار إلا شهراً مكتوباً كما تكتبه الشاشة.
   _month := CASE WHEN _period ~ '^\d{4}-(0[1-9]|1[0-2])$' THEN ' ' || _period ELSE '' END;
 
@@ -1043,13 +1353,25 @@ BEGIN
     PERFORM public.notify(
       _org_owner, 'report_rejected',
       'أُعيد تقرير' || _month,
-      COALESCE(_note, 'يُرجى المراجعة وإعادة الإرسال.'),
+      'السبب مكتوب في مساحة الجهة.',
       '/org', 'progress_report', _id);
   END IF;
 
   PERFORM public.write_audit('report.' || _decision, 'progress_report', _id,
     jsonb_build_object('orphan_id', _orphan, 'period', _period, 'note', _note));
 END $function$;
+
+-- وقرار الجهة نفسها كذلك: سبب الردّ أو الإيقاف قد يذكر طفلاً، وصفحتها تعرضه من سجلّ تحقّقها.
+DO $patch$
+DECLARE _fn CONSTANT regprocedure := 'public.review_organization(uuid,text,text)'; _def TEXT := pg_get_functiondef(_fn);
+        _old CONSTANT TEXT := $a$ELSE COALESCE(_reason, 'يُرجى التواصل مع الإدارة.') END,$a$;
+BEGIN
+  IF (length(_def) - length(replace(_def, _old, ''))) <> length(_old) THEN
+    RAISE EXCEPTION '%: السطر المقصود لم يوجد مرّةً واحدة', _fn;
+  END IF;
+  EXECUTE replace(_def, _old, $b$WHEN EXISTS (SELECT 1 FROM public.care_org_kyc WHERE org_id = _id)
+           THEN 'السبب مكتوب في مساحة الجهة.' ELSE 'يُرجى التواصل مع الإدارة.' END,$b$);
+END $patch$;
 
 -- لا ينادي هذه أحدٌ بعد اليوم. تبقى لأنّ `types.ts` المولَّد يذكرها؛ والمسح في
 -- `notices-no-child-name-verification.sql` يردّ كلّ إشعارٍ يعود إليها.
