@@ -34,7 +34,8 @@ const COPY = defineCopy("components/admin/OwnerWeeklySummary", {
     overdue: (days: number) => `Overdue delivery confirmations (over ${days} days)`,
     pending: (n: number) => `All transfers awaiting confirmation: ${n}`,
     unbatched: (n: number) => `Payments past their time and not sent yet: ${n}`,
-    waiting: (n: number) => `Amounts held by field organisations for families not reached yet: ${n}`,
+    waiting: (n: number) =>
+      `Amounts held by field organisations for families not reached yet: ${n}`,
     openTransfers: "Open transfers",
     mfa: "The summary needs a session with a second factor. Turn it on in your account, then come back.",
     empty: "No summary is available right now.",
