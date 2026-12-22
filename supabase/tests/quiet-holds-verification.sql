@@ -64,14 +64,17 @@ INSERT INTO public.sponsorships (sponsor_id, orphan_id, amount, currency, status
 SELECT ('c1a00000-0000-4000-8000-0000000000' || n)::uuid, ('c1a20000-0000-4000-8000-0000000000' || n)::uuid,
        80, 'EUR', 'active', now() - interval '20 days' FROM generate_series(11, 14) n;
 ALTER TABLE public.support_pledges DISABLE TRIGGER trg_guard_pledge_currency;
-INSERT INTO public.support_pledges (supporter_id, kind, target_type, country_code, amount, currency, status)
-SELECT s.sponsor_id, 'qualification', 'country', 'SD', 30, 'EUR', 'fulfilled' FROM public.sponsorships s
+-- أقدم من المعاملة، ككلّ خبرٍ قبلها: وقتٌ واحد لسطرين في «سجلّ الجهة» يجعل ترتيبهما بالصدفة.
+INSERT INTO public.support_pledges (supporter_id, kind, target_type, country_code, amount, currency, status, created_at)
+SELECT s.sponsor_id, 'qualification', 'country', 'SD', 30, 'EUR', 'fulfilled', now() - interval '3 days' FROM public.sponsorships s
  WHERE s.sponsor_id::text LIKE 'c1a00000%';
 ALTER TABLE public.support_pledges ENABLE TRIGGER trg_guard_pledge_currency;
 INSERT INTO public.cc_segments (id, name_ar, purpose, rules, country_scope, min_level, owner)
 VALUES ('c1a40000-0000-4000-8000-000000000001', 'كفلاء جارون', 'service',
         '{"match":"all","conditions":[{"attr":"active_sponsorships","op":"gte","value":1}]}', ARRAY['SD'], 'anonymous',
         'c1a00000-0000-4000-8000-000000000005');
+UPDATE public.notifications n SET created_at = now() - make_interval(days => 5, mins => x.i::int)
+  FROM (SELECT id, row_number() OVER (ORDER BY kind, id) AS i FROM public.notifications) x WHERE x.id = n.id;
 UPDATE public.platform_settings SET email_on_hold = false WHERE id;
 -- وتحويلٌ مسجَّل ليس فيه «نورة»: اسمها في «ليسوا في هذا التحويل»، ولا يختفي بالإيقاف.
 SET LOCAL session_replication_role = replica;
