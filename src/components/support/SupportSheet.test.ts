@@ -324,7 +324,7 @@ describe("who pays and who pledges", () => {
 
   it("a signed-in donor with no published method records a pledge, as today", async () => {
     noRoute();
-    const sheet = await open({ signedIn: true });
+    const sheet = await open({ signedIn: true, routes: "closed" });
     expect(one(sheet, "data-account-pay")).toBeUndefined();
     const pledge = one(sheet, "data-pledge");
     expect(textOf(pledge)).toBe("Record my support of €73 for Institution");
@@ -340,6 +340,74 @@ describe("who pays and who pledges", () => {
     expect(submit).toHaveBeenCalledWith({
       data: expect.objectContaining({ target: "institution-1", amount: 73 }),
     });
+    expect(textOfAll(sheet)).toContain("We'll let you know when collection opens");
+  });
+
+  it("collection is promised only when no route is published: any other pledge promises nothing", async () => {
+    const promise = /collection opens|We'll let you know/;
+    const pledgeIn = async (more: Partial<Parameters<typeof SupportSheet>[0]>) => {
+      const sheet = await open({ signedIn: true, ...more });
+      expect(textOfAll(sheet)).toContain("Recorded as a pledge; nothing is charged.");
+      expect(textOfAll(sheet)).not.toMatch(promise);
+      await act(async () => {
+        one(sheet, "data-pledge")!.props["onClick"]();
+      });
+      expect(textOfAll(sheet)).toContain("nothing was charged");
+      expect(textOfAll(sheet)).not.toMatch(promise);
+    };
+    // the page read a published route (a manual one, say), or could not read
+    noRoute();
+    await pledgeIn({ routes: "open" });
+    await pledgeIn({ routes: "unknown" });
+    // a route in this currency exists, but not for this amount
+    route.currencies = { list: ["EUR"], suggested: null };
+    await pledgeIn({ routes: "closed" });
+    // the panel's own read failed
+    route.currencies = { list: [], suggested: null };
+    route.state = { loaded: false, online: false, manual: false, failed: true };
+    await pledgeIn({ routes: "closed" });
+  });
+
+  it("a country whose collection is not open yet offers the pledge at once, with no pay panel", async () => {
+    const catalog = {
+      ...props.catalog,
+      countries: [{ code: "AL", name: "Albania", payable: false }],
+    };
+    route.charging = undefined;
+    const sheet = await open({ signedIn: true, catalog });
+    expect(one(sheet, "data-account-pay")).toBeUndefined();
+    expect(one(sheet, "data-pledge")!.props["disabled"]).toBe(false);
+    expect(route.charging).toBeUndefined();
+    await act(async () => {
+      one(sheet, "data-pledge")!.props["onClick"]();
+    });
+    expect(account).not.toHaveBeenCalled();
+    expect(submit).toHaveBeenCalledWith({
+      data: expect.objectContaining({ target: "institution-1", amount: 73 }),
+    });
+    // the guest's road is as it was
+    const guest = await open({ catalog });
+    expect(one(guest, "data-guest-pay")).toBeDefined();
+  });
+
+  it("an amount below the online minimum gets a clear answer, for a donor and a guest", async () => {
+    for (const signedIn of [true, false]) {
+      submit.mockClear();
+      const sheet = await open({ signedIn });
+      await act(async () => {
+        sheet.root.findByType("input").props["onChange"]({ target: { value: "3" } });
+      });
+      const attr = signedIn ? "data-account-pay" : "data-guest-pay";
+      await act(async () => {
+        one(sheet, attr)!.props["onClick"]();
+      });
+      expect(textOf(sheet.root.findAll((n) => n.props["role"] === "alert")[0] as never)).toBe(
+        "Online payment starts at €5. Raise the amount and try again.",
+      );
+      expect(one(sheet, attr)).toBeDefined();
+      expect(account).not.toHaveBeenCalled();
+      expect(submit).not.toHaveBeenCalled();
+    }
   });
 
   it("while the methods load the pay button waits disabled: the pledge never flashes", async () => {
@@ -376,6 +444,29 @@ describe("who pays and who pledges", () => {
     );
     expect(one(sheet, "data-account-pay")).toBeUndefined();
     expect(one(sheet, "data-pledge")).toBeDefined();
+    // and they can try paying again, for a passing fault
+    await act(async () => {
+      one(sheet, "data-pay-again")!.props["onClick"]();
+    });
+    expect(one(sheet, "data-account-pay")!.props["disabled"]).toBe(false);
+    expect(one(sheet, "data-pledge")).toBeUndefined();
+    expect(sheet.root.findAll((n) => n.props["role"] === "alert")).toHaveLength(0);
+  });
+
+  it("a start that breaks without an answer leaves the donor the pledge; the guest keeps paying", async () => {
+    account.mockRejectedValue(new Error("network"));
+    const sheet = await open({ signedIn: true });
+    await act(async () => {
+      one(sheet, "data-account-pay")!.props["onClick"]();
+    });
+    expect(one(sheet, "data-pledge")!.props["disabled"]).toBe(false);
+    expect(one(sheet, "data-pay-again")).toBeDefined();
+    submit.mockRejectedValue(new Error("network"));
+    const guest = await open();
+    await act(async () => {
+      one(guest, "data-guest-pay")!.props["onClick"]();
+    });
+    expect(one(guest, "data-guest-pay")!.props["disabled"]).toBe(false);
   });
 
   it("the payer's own currency applies to the signed-in donor too, and to a pledge in it", async () => {

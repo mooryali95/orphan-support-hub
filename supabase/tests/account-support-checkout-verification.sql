@@ -2,8 +2,9 @@
 -- دفع الدعم من حسابٍ مسجَّل (20261229100000) — إثبات:
 --   يُربط بمن بدأه لحظة الدفع ولو دفع ببريدٍ آخر، بإيصالٍ واحد بلا دعوة مطالبة؛ لا يراه غيره؛
 --   مسار الضيف وحدّه كما هما؛ مبلغٌ مخالف إلى المراجعة بلا ربط؛ الإعادة مرّةً واحدة؛ الردّ
---   والمنازعة بعد الربط؛ حسابٌ حُذف أو ربطٌ تعذّر يبقى مدفوعاً صالحاً للمطالبة؛ لا عميل يكتب
---   `started_by` ولا يستدعي الدالّتين الداخليّتين؛ والمال الواحد مصدرٌ واحد، والمكتب يسلّمه.
+--   والمنازعة بعد الربط، وخبر الردّ لصاحب الحساب؛ حسابٌ حُذف أو ربطٌ تعذّر يبقى مدفوعاً
+--   صالحاً للمطالبة؛ لا عميل يكتب `started_by` ولا يستدعي الدوالّ الداخلية؛ والمال الواحد
+--   مصدرٌ واحد، والمكتب يسلّم ما بقي منه.
 -- =====================================================================
 \set ON_ERROR_STOP on
 BEGIN;
@@ -197,6 +198,23 @@ BEGIN
      OR (public.fund_source_scope('guest_support', _g)->>'available')::numeric <> 30 THEN
     RAISE EXCEPTION 'FAIL — الردّ الجزئيّ بعد الربط';
   END IF;
+  -- خبر الردّ لصاحب الحساب وحده: لا بريد إلى بطاقةٍ قد تكون لغيره، و«أثري» يقول ما رُدّ
+  SELECT count(*) INTO _n FROM public.notifications WHERE entity_id = _g AND kind = 'other';
+  IF _n <> 1 OR NOT EXISTS (
+       SELECT 1 FROM public.notifications
+        WHERE entity_id = _g AND kind = 'other' AND user_id = _donor AND recipient_email IS NULL
+          AND link = '/dashboard' AND email_state = 'pending' AND body LIKE '%20.00%' AND body LIKE '%30.00%'
+          AND body LIKE '%' || _row.receipt_no || '%' AND body !~ '[—–-] ' AND body NOT ILIKE '%@%') THEN
+    RAISE EXCEPTION 'FAIL — إشعار الردّ الجزئيّ: %',
+      (SELECT jsonb_agg(to_jsonb(n)) FROM public.notifications n WHERE n.entity_id = _g);
+  END IF;
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(1);
+  _j := public.my_pledges();
+  RESET ROLE;
+  IF (_j->0->>'refunded_amount')::numeric <> 20 OR (_j->0->>'amount')::numeric <> 50 THEN
+    RAISE EXCEPTION 'FAIL — my_pledges لا يقول ما رُدّ: %', _j;
+  END IF;
   PERFORM public.mark_guest_payment(_g, 'disputed', NULL);
   IF (SELECT g.status || '/' || p.status FROM public.guest_supports g
         JOIN public.support_pledges p ON p.id = g.pledge_id WHERE g.id = _g) <> 'disputed/cancelled' THEN
@@ -207,14 +225,97 @@ BEGIN
         JOIN public.support_pledges p ON p.id = g.pledge_id WHERE g.id = _g) <> 'claimed/fulfilled' THEN
     RAISE EXCEPTION 'FAIL — كسب المنازعة لم يُعد الدعم';
   END IF;
+  -- الردّ الكامل والبريد معلّق: يبقى الإشعار في المنصّة، ومرّةً واحدة
+  UPDATE public.platform_settings SET email_on_hold = true WHERE id;
   PERFORM public.mark_guest_payment(_g, 'refunded', NULL);
+  PERFORM public.mark_guest_payment(_g, 'refunded', NULL);
+  UPDATE public.platform_settings SET email_on_hold = false WHERE id;
   _j := public.public_guest_receipt(_g, pg_temp.tok('a'));
   IF (SELECT g.status || '/' || p.status FROM public.guest_supports g
         JOIN public.support_pledges p ON p.id = g.pledge_id WHERE g.id = _g) <> 'refunded/cancelled'
      OR _j->>'refund_state' <> 'full' OR (_j->>'refunded_amount')::numeric <> 50 THEN
     RAISE EXCEPTION 'FAIL — الردّ الكامل بعد الربط: %', _j;
   END IF;
+  SELECT count(*) INTO _n FROM public.notifications WHERE entity_id = _g AND kind = 'other';
+  IF _n <> 2 OR EXISTS (SELECT 1 FROM public.notifications WHERE entity_id = _g AND user_id IS DISTINCT FROM _donor)
+     OR (SELECT count(*) FROM public.notifications
+          WHERE entity_id = _g AND kind = 'other' AND email_state = 'skipped' AND body LIKE '%50.00%') <> 1 THEN
+    RAISE EXCEPTION 'FAIL — إشعار الردّ الكامل: %',
+      (SELECT jsonb_agg(to_jsonb(n)) FROM public.notifications n WHERE n.entity_id = _g);
+  END IF;
   RAISE NOTICE 'PASS — الردّ الجزئيّ والمنازعة والردّ الكامل بعد الربط كما لدعمٍ رُبط بمطالبة';
+  RAISE NOTICE 'PASS — كلّ ردٍّ إشعارٌ واحد لصاحب الحساب، ولو البريد معلّق، ولا شيء إلى بريد البطاقة';
+END $$;
+
+-- ما بعد الردّ والصرف السابق: المكتب والمؤسّسة يجهّزان ما بقي، والمال الواحد لا يُصرف مرّتين.
+DO $$
+DECLARE
+  _cur TEXT := public.unified_currency(); _donor UUID := 'ac100000-0000-4000-8000-000000000001';
+  _office UUID := 'ac500000-0000-4000-8000-000000000001'; _org UUID := 'ac200000-0000-4000-8000-000000000001';
+  _g UUID; _o UUID; _p UUID; _j JSONB; _r JSONB; _a UUID;
+BEGIN
+  INSERT INTO public.care_organizations (id, owner_id, name, status, country_code)
+  VALUES (_org, 'ac100000-0000-4000-8000-000000000006', 'مؤسّسة الاختبار', 'approved', 'LK');
+  _g := pg_temp.pay('net', 1, 50, 50, 'ac-donor@example.test');
+  _o := public.create_guest_support('in_kind', 'institution', _org::text, 40, _cur, 'LK', pg_temp.tok('org'),
+                                    NULL, NULL, NULL, _donor);
+  PERFORM public.attach_guest_checkout(_o, 'creem', 'ch_org');
+  PERFORM public.record_guest_payment(_o, 'creem', 'ch_org', 'ord_org', 'cus', NULL, 'ac-donor@example.test', 40, _cur, now());
+  PERFORM public.mark_guest_payment(_g, 'refunded', 20);
+  PERFORM public.mark_guest_payment(_o, 'refunded', 15);
+  _p := (SELECT pledge_id FROM public.guest_supports WHERE id = _g);
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(5);
+  _j := public.office_open_pledges(_office);
+  _r := public.office_dashboard(_office);
+  PERFORM pg_temp.as_user(6);
+  _j := jsonb_build_object('office', _j, 'org', public.org_incoming_pledges(_org));
+  RESET ROLE;
+  IF (SELECT (x->>'amount')::numeric FROM jsonb_array_elements(_j->'office') x WHERE x->>'id' = _p::text) <> 30
+     OR (_r->'pledges'->'in_kind'->>'amount')::numeric <> 55
+     OR (_j->'org'->0->>'amount')::numeric <> 25 THEN
+    RAISE EXCEPTION 'FAIL — الجهة تجهّز أكثر ممّا بقي: % %', _j, _r->'pledges';
+  END IF;
+  RAISE NOTICE 'PASS — طابور المكتب ولوحته والمؤسّسة بما بقي بعد الردّ';
+
+  -- مصروفٌ سُجّل على التعهّد المرآة قبل هذه الهجرة: يُطرح من سجلّ دفعه، وإبطاله يعيده
+  INSERT INTO public.fund_allocations (source_kind, source_id, fund_level, country_code, place_label, method,
+    description, amount, currency, spent_on, recorded_by)
+  VALUES ('pledge', _p, 'country', 'LK', 'كولومبو', 'in_kind', 'مصروفٌ سابق', 25, _cur, current_date, _donor)
+  RETURNING id INTO _a;
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(7);
+  _j := public.admin_fund_sources('LK');
+  _r := public.admin_fund_allocation_record('guest_support', _g, 'LK', NULL, NULL, NULL, 'كولومبو', 'in_kind',
+                                            'مصروفٌ ثانٍ', 6, _cur, current_date);
+  IF (SELECT (x->>'remaining')::numeric FROM jsonb_array_elements(_j->'items') x WHERE x->>'id' = _g::text) <> 5
+     OR _r->>'code' IS DISTINCT FROM 'over_allocated' THEN
+    RAISE EXCEPTION 'FAIL — المال الواحد صُرف مرّتين: % %', _j, _r;
+  END IF;
+  PERFORM public.admin_fund_allocation_void(_a, 'يُعاد على سجلّ الدفع');
+  _r := public.admin_fund_allocation_record('guest_support', _g, 'LK', NULL, NULL, NULL, 'كولومبو', 'in_kind',
+                                            'مصروفٌ ثانٍ', 30, _cur, current_date);
+  RESET ROLE;
+  IF NOT (_r->>'ok')::boolean THEN RAISE EXCEPTION 'FAIL — إبطال المصروف السابق لم يُعد المتاح: %', _r; END IF;
+  RAISE NOTICE 'PASS — ما صُرف من التعهّد المرآة محسوبٌ على سجلّ دفعه';
+
+  -- دولةٌ لم يُفتح تحصيلها: الكتالوج يقول ذلك، والدفع يُرفض، والتعهّد باقٍ كما كان
+  _j := public.support_catalog();
+  IF NOT (SELECT (x->>'payable')::boolean FROM jsonb_array_elements(_j->'countries') x WHERE x->>'code' = 'LK')
+     OR (SELECT (x->>'payable')::boolean FROM jsonb_array_elements(_j->'countries') x WHERE x->>'code' = 'EG') THEN
+    RAISE EXCEPTION 'FAIL — الكتالوج لا يفرّق ما يُحصَّل له';
+  END IF;
+  BEGIN
+    PERFORM public.create_guest_support('in_kind', 'country', 'EG', 50, _cur, 'EG', pg_temp.tok('eg'),
+                                        NULL, NULL, NULL, _donor);
+    RAISE EXCEPTION 'FAIL — دفعٌ لدولةٍ لم تُفتح';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'country_not_active' THEN RAISE; END IF;
+  END;
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(1);
+  PERFORM public.create_support_pledge('in_kind', 'country', 'EG', 50, 'EG', NULL, _cur);
+  RESET ROLE;
+  RAISE NOTICE 'PASS — دولةٌ مخطّطة: تعهّدٌ لا دفع، والكتالوج يقول ذلك قبل الضغط';
 END $$;
 
 DO $$
@@ -245,6 +346,11 @@ BEGIN
   END IF;
   IF (public.public_guest_receipt(_g, pg_temp.tok('guest'))->>'by_account')::boolean THEN
     RAISE EXCEPTION 'FAIL — مطالبة الضيف حُسبت دفعاً من حساب';
+  END IF;
+  PERFORM public.mark_guest_payment(_g, 'refunded', 5);
+  IF (SELECT count(*) FROM public.notifications WHERE entity_id = _g AND guest_mail = 'refund'
+         AND recipient_email = 'ac-guest@example.test' AND user_id IS NULL) <> 1 THEN
+    RAISE EXCEPTION 'FAIL — بريد ردّ الضيف تغيّر';
   END IF;
   RAISE NOTICE 'PASS — مسار الضيف ومطالبته كما هما';
 
@@ -326,6 +432,17 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS — حسابٌ حُذف قبل الدفع: مدفوعٌ وصالحٌ للمطالبة بالرمز';
 
+  -- وحسابٌ حُذف ليّناً بعد الربط: خبر الردّ إلى بريد الدافع، لا إلى حسابٍ لا يُدخَل إليه
+  UPDATE auth.users SET deleted_at = NULL WHERE id = 'ac100000-0000-4000-8000-000000000004';
+  _g := pg_temp.pay('softlinked', 4, 30, 30, 'ac-soft@example.test');
+  UPDATE auth.users SET deleted_at = now() WHERE id = 'ac100000-0000-4000-8000-000000000004';
+  PERFORM public.mark_guest_payment(_g, 'refunded', 10);
+  IF (SELECT claim_channel FROM public.guest_supports WHERE id = _g) <> 'account'
+     OR (SELECT string_agg(recipient_email, ',') FROM public.notifications WHERE entity_id = _g AND kind = 'other')
+        IS DISTINCT FROM 'ac-soft@example.test' THEN
+    RAISE EXCEPTION 'FAIL — ردٌّ لحسابٍ محذوف لم يُخبر أحداً';
+  END IF;
+
   -- عطلٌ في الربط نفسه: كتلة الاستثناء تُبقي الدفع والرمز
   CREATE FUNCTION pg_temp.boom() RETURNS trigger LANGUAGE plpgsql AS $b$
     BEGIN RAISE EXCEPTION 'boom'; END $b$;
@@ -360,7 +477,9 @@ BEGIN
          NULL, 'ac100000-0000-4000-8000-000000000002')$q$,
       $q$SELECT public.guest_support_link(gen_random_uuid(), 'ac100000-0000-4000-8000-000000000002', 'account')$q$,
       $q$SELECT public.guest_link_started_account(gen_random_uuid())$q$,
-      $q$SELECT public.pledge_paid_undelivered(gen_random_uuid())$q$] LOOP
+      $q$SELECT public.pledge_paid_undelivered(gen_random_uuid())$q$,
+      $q$SELECT public.pledge_refunded(gen_random_uuid())$q$,
+      $q$SELECT public.account_refund_notice(NULL::public.guest_supports, 0)$q$] LOOP
       _ok := false;
       BEGIN
         EXECUTE format('SET LOCAL ROLE %I', _role);
@@ -373,6 +492,7 @@ BEGIN
   END LOOP;
   IF has_function_privilege('service_role', 'public.guest_support_link(uuid,uuid,text)', 'EXECUTE')
      OR has_function_privilege('service_role', 'public.guest_link_started_account(uuid)', 'EXECUTE')
+     OR has_function_privilege('service_role', 'public.account_refund_notice(public.guest_supports,numeric)', 'EXECUTE')
      OR (SELECT count(*) FROM pg_proc WHERE proname = 'create_guest_support') <> 1 THEN
     RAISE EXCEPTION 'FAIL — صلاحيات الدوالّ الداخلية أو توقيعٌ مكرّر';
   END IF;

@@ -24,7 +24,12 @@ export type SupportKind = "qualification" | "in_kind";
 export type TargetType = "orphan" | "group" | "region" | "country" | "institution";
 
 export type SupportCatalog = {
-  countries: Array<{ code: string; name: string }>;
+  countries: Array<{
+    code: string;
+    name: string;
+    /** يُحصَّل لها الآن (مفعّلة)؛ `false` لدولة شبكةٍ مخطّطة تقبل التعهّد وحده. */
+    payable?: boolean;
+  }>;
   regions: Array<{ country: string; name: string }>;
   groups: Array<{
     id: string;
@@ -71,6 +76,8 @@ export type MyPledge = {
   /** دفعةٌ واحدة وصلت وارتبطت بالحساب (ضيفاً أو من الحساب)، لا تعهّدٌ شهري. */
   once?: boolean;
   paid_at?: string | null;
+  /** ما رُدّ من تلك الدفعة بعملتها. */
+  refunded_amount?: number;
   country_code?: string | null;
   deliveries?: Array<{
     stage: "preparing" | "delivered";
@@ -170,7 +177,9 @@ export const getMyPledges = createServerFn({ method: "GET" })
 /** رسائل القاعدة رموزٌ تقنية؛ الداعم يحتاج جملةً يفهمها. */
 export function pledgeError(code: string): string {
   if (code.includes("country_not_active")) return "الدعم في هذه الدولة لم يُفتح بعد.";
-  if (code.includes("currency_not_payable"))
+  // «لا دالّة بهذه الوسائط»: قاعدةٌ لم تصلها هجرة `_payer_country` بعد، وهو لا يُرسل إلا مع
+  // عملة بلد الداعم؛ والجواب نفسه: عملة الهدف متاحة.
+  if (code.includes("currency_not_payable") || code.includes("Could not find the function"))
     return "هذه العملة غير متاحة لهذا الهدف. اختر عملةً أخرى.";
   if (code.includes("target_not_found")) return "الهدف المختار غير متاح الآن.";
   if (code.includes("auth_required")) return "سجّل الدخول لتسجيل دعمك.";

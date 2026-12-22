@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { ClaimFlowDeps } from "@/lib/guest-claim-flow";
-import { GUEST_CAP_DEFAULT, guestAmountCap } from "@/lib/guest-cap";
+import { GUEST_AMOUNT_MIN, GUEST_CAP_DEFAULT, guestAmountCap } from "@/lib/guest-cap";
 
 /**
  * الدعم بلا حساب: «ادعم الآن، ثم سجّل لترى أثرك».
@@ -51,17 +51,19 @@ async function publicAuthClient() {
 
 /** حدّ مبلغ الضيف بالدولار؛ الحدّ بكلّ عملة في `guestAmountCap` (يطابق `guest_amount_cap(text)`). */
 export const GUEST_AMOUNT_CAP = GUEST_CAP_DEFAULT;
-export const GUEST_AMOUNT_MIN = 5;
 
 const RATE_LIMITED = "محاولات كثيرة في وقت قصير. أعد المحاولة بعد قليل.";
 const START_FAILED = "تعذّر بدء الدفع، حاول لاحقاً.";
+const COUNTRY_NOT_OPEN = "الدعم في هذه الدولة لم يُفتح بعد.";
+const ACCOUNT_COUNTRY_NOT_OPEN =
+  "الدفع لهذه الدولة لم يُفتح بعد. يمكنك تسجيل دعمك تعهّداً، ولا يُخصم منك شيء.";
 const METHOD_UNAVAILABLE =
   "طريقة الدفع هذه لم تعد متاحة لبلدك بهذا المبلغ والعملة. اختر طريقةً معروضة أو سجّل دعمك تعهّداً بحسابك.";
 
 function createError(code: string): string {
   if (code.includes("guest_amount_cap"))
     return "المبلغ فوق حدّ الدفع بلا حساب لهذه العملة. للمبالغ الأكبر ادخل بحسابك.";
-  if (code.includes("country_not_active")) return "الدعم في هذه الدولة لم يُفتح بعد.";
+  if (code.includes("country_not_active")) return COUNTRY_NOT_OPEN;
   if (code.includes("currency_not_payable"))
     return "هذه العملة غير متاحة لهذا الهدف. اختر عملةً أخرى.";
   if (code.includes("target_not_found")) return "الهدف المختار غير متاح الآن.";
@@ -142,6 +144,10 @@ export type GuestStartResult =
 /**
  * بدء دفعة الدعم، للضيف ولصاحب الحساب معاً: الطريقة من المنشور وحده، والحجب، والمقابل
  * المعروض، ثم سجلّ الدعم وجلسة المزوّد. `account` من جلسةٍ تحقّق منها الخادم أو null.
+ *
+ * صاحب الحساب لا يُترك بين زرّين لا يعملان: ما لا يُصلحه بتغيير اختياره (دولةٌ لم يُفتح
+ * تحصيلها، أو عطلٌ عندنا أو عند المزوّد، أو قاعدةٌ لم تصلها هجرة هذا المسار بعد) يعود
+ * `unavailable`، فتعرض الورقة التعهّد فوراً. والضيف لا تعهّد له، فجوابه كما كان.
  */
 async function startSupportCheckout(
   data: StartData,
@@ -150,6 +156,7 @@ async function startSupportCheckout(
 ): Promise<GuestStartResult> {
   const { CurrencyNotSupportedError, providerById, loadStoppedProviders } =
     await import("@/lib/payments");
+  const pledgeInstead = account ? ({ unavailable: true } as const) : {};
   const db = await admin();
   // الطريقة تُقبل فقط إن كانت بين الطرق المنشورة لدولة الكافل الآن، بهذه العملة
   // وهذا المبلغ، لدفعةٍ واحدة، بمحوّلٍ جاهز غير موقوف. التحويل اليدوي لا يُعرض في هذه
@@ -176,6 +183,7 @@ async function startSupportCheckout(
     return {
       ok: false,
       error: `الدفع الإلكتروني لا يقبل ${data.currency} بعد. اختر عملةً أخرى.`,
+      ...pledgeInstead,
     };
   }
 
@@ -220,7 +228,14 @@ async function startSupportCheckout(
     ...(account ? { _account: account } : {}),
   });
   if (created.error || typeof created.data !== "string") {
-    return { ok: false, error: createError(created.error?.message ?? "") };
+    const error = createError(created.error?.message ?? "");
+    if (account && error === COUNTRY_NOT_OPEN) {
+      return { ok: false, error: ACCOUNT_COUNTRY_NOT_OPEN, unavailable: true };
+    }
+    if (error !== START_FAILED) return { ok: false, error };
+    const { logServerError } = await import("@/lib/server-log");
+    logServerError("guest_checkout.create", created.error?.message ?? "no id", {});
+    return { ok: false, error, ...pledgeInstead };
   }
   const guestId = created.data;
   if (data.fundLevel && data.fundLevel !== "country") {
@@ -269,11 +284,15 @@ async function startSupportCheckout(
     });
   } catch (cause) {
     if (cause instanceof CurrencyNotSupportedError) {
-      return { ok: false, error: `الدفع الإلكتروني لا يقبل ${data.currency} بعد.` };
+      return {
+        ok: false,
+        error: `الدفع الإلكتروني لا يقبل ${data.currency} بعد.`,
+        ...pledgeInstead,
+      };
     }
     const { logServerError } = await import("@/lib/server-log");
     logServerError("guest_checkout.create", cause, {});
-    return { ok: false, error: START_FAILED };
+    return { ok: false, error: START_FAILED, ...pledgeInstead };
   }
 
   const attached = await db.rpc("attach_guest_checkout", {

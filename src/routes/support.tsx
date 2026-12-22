@@ -539,6 +539,7 @@ function RealSupportPage() {
                   signedIn={!!user}
                   presetKind={presetKind}
                   openedAt={openedAt.current}
+                  routes={routes}
                 />
               )}
             />

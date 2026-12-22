@@ -58,7 +58,7 @@ async function textOf(node: Parameters<typeof create>[0]) {
         : n && typeof n === "object"
           ? walk((n as { children: unknown }).children)
           : "";
-  const out = walk(r!.toJSON()).replace(/[\u2066-\u2069]/g, "");
+  const out = walk(r!.toJSON()).replace(/[\u200e\u200f\u2066-\u2069]/g, "");
   await act(async () => r!.unmount());
   return out;
 }
@@ -82,6 +82,25 @@ describe("a one-off payment is called one-off", () => {
     expect(en).toMatch(/\$50, one payment on October 5, 2026/);
     expect(en).not.toContain("a month");
     expect(en).toContain("Paid, waiting for preparation");
+  });
+
+  it("a refund is said with what stays, and a full refund is not «cancelled»", async () => {
+    const part = { ...paid, refunded_amount: 20 };
+    pledges.list = [part];
+    lang.now = "ar";
+    expect(await view(part)).toMatch(/50\s?\$ دفعة واحدة.*رُدّ منها 20\s?\$، ويبقى 30\s?\$ دعماً/);
+    expect(await textOf(createElement(MyPledges))).toMatch(
+      /رُدّ منها 20\s?\$، ويبقى 30\s?\$ دعماً/,
+    );
+    lang.now = "en";
+    expect(await view(part)).toContain("$20 refunded, $30 stays as support");
+    expect(await textOf(createElement(MyPledges))).toContain("$20 refunded, $30 stays as support");
+    lang.now = "ar";
+    expect(await view({ ...paid, refunded_amount: 0 })).not.toContain("رُدّ");
+    pledges.list = [{ ...paid, status: "cancelled", refunded_amount: 50 }];
+    const all = await textOf(createElement(MyPledges));
+    expect(all).toContain("رُدّت الدفعة");
+    expect(all).not.toContain("أُلغي");
   });
 
   it("a monthly pledge keeps its own wording", async () => {

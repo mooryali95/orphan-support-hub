@@ -19,6 +19,7 @@ import { deviceId } from "@/lib/device-id";
 import { startAccountCheckout, startGuestCheckout } from "@/lib/guest-checkout.functions";
 import { getFundOffices } from "@/lib/fund-offices.functions";
 import { formatMoney } from "@/lib/format";
+import { GUEST_AMOUNT_MIN } from "@/lib/guest-cap";
 import { useGivingCopy, type GivingTrack } from "@/config/giving-tracks";
 import { TrackArrow } from "@/components/support/GivingTrackChoice";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
@@ -31,6 +32,7 @@ import {
 } from "@/lib/support.functions";
 import { PledgeReceipt } from "@/components/support/PledgeReceipt";
 import type { PayChoice } from "@/components/payments/PayRoutePanel";
+import type { RoutesState } from "@/lib/support-routes-state";
 import { localDefaultAmount, localPresets } from "@/lib/local-presets";
 import { SupportSheetBody, type SheetTarget } from "@/components/support/SupportSheetBody";
 import { trialSlots } from "@/lib/trial-slots";
@@ -73,8 +75,12 @@ const COPY = defineCopy("components/support/SupportSheet", {
     haveAccountHint: "تبقى هنا، ويبقى المبلغ الذي اخترته.",
     pledgeInstead: "سجّل دعمك تعهّداً بحسابك",
     pledgeNote: "يُسجَّل تعهّداً، ولا يُخصم شيء حتى يُفتح التحصيل الإلكتروني.",
+    pledgeNoteOnly: "يُسجَّل تعهّداً، ولا يُخصم منك شيء.",
+    payAgain: "أعد محاولة الدفع",
+    belowMin: (m: string) => `أقلّ مبلغٍ للدفع الإلكتروني ${m}. زد المبلغ ثم أعد المحاولة.`,
     thanks: "شكراً لك",
     pledged: "سُجّل دعمك. سنُعلمك حين يُفتح التحصيل، وتتابعه من «بواباتي».",
+    pledgedOnly: "سُجّل دعمك تعهّداً، ولم يُخصم منك شيء. تتابعه من «بواباتي».",
     portals: "بواباتي",
     another: "دعمٌ آخر",
     failed: "تعذّر التسجيل.",
@@ -111,9 +117,14 @@ const COPY = defineCopy("components/support/SupportSheet", {
     haveAccountHint: "You stay here, and the amount you chose stays too.",
     pledgeInstead: "Record your support as a pledge with your account",
     pledgeNote: "Recorded as a pledge; nothing is charged until online collection opens.",
+    pledgeNoteOnly: "Recorded as a pledge; nothing is charged.",
+    payAgain: "Try paying again",
+    belowMin: (m: string) => `Online payment starts at ${m}. Raise the amount and try again.`,
     thanks: "Thank you",
     pledged:
       "Your support is recorded. We'll let you know when collection opens; follow it from “My portals”.",
+    pledgedOnly:
+      "Your support is recorded as a pledge, and nothing was charged. Follow it from “My portals”.",
     portals: "My portals",
     another: "Support again",
     failed: "It couldn't be recorded.",
@@ -141,6 +152,7 @@ export function SupportSheet({
   signedIn,
   presetKind,
   openedAt,
+  routes = "unknown",
 }: {
   ctx: MapActionContext;
   catalog: SupportCatalog | null;
@@ -148,6 +160,8 @@ export function SupportSheet({
   signedIn: boolean;
   presetKind?: SupportKind | undefined;
   openedAt: number;
+  /** هل التحصيل مفتوح كما قرأته الصفحة (`routesStateOf`): الوعد بفتحه لحالٍ مغلقةٍ مؤكَّدة وحدها */
+  routes?: RoutesState;
 }) {
   const t = useCopy(COPY);
   const g = useGivingCopy();
@@ -163,8 +177,9 @@ export function SupportSheet({
     [readOffices],
   );
   /**
-   * ردّ الخادم أنّ الدفع الإلكتروني غير متاح الآن (تعليقٌ أو طريقةٌ رُفعت): يُعرض مسار التعهّد،
-   * لهذه الطريقة والدولة والعملة وحدها، فتبديل أيٍّ منها يعيد زرّ الدفع.
+   * ردّ الخادم أنّ الدفع الإلكتروني غير متاح الآن (تعليقٌ أو طريقةٌ رُفعت أو عطل): يُعرض مسار
+   * التعهّد، لهذه الطريقة والدولة والعملة وحدها، فتبديل أيٍّ منها، أو «أعد محاولة الدفع»،
+   * يعيد زرّ الدفع.
    */
   const [refused, setRefused] = useState<string | null>(null);
   /** طريقة الدفع التي اختارها الداعم من طرق دولته؛ null = لا طريقة، فلا دفع. */
@@ -177,13 +192,21 @@ export function SupportSheet({
     settled: boolean;
     loading: boolean;
     online: boolean;
+    /** قُرئت الطرق فعلاً، لا أنّ قراءتها تعذّرت */
+    read: boolean;
     country: string | null;
-  }>({ settled: false, loading: true, online: false, country: null });
+  }>({ settled: false, loading: true, online: false, read: false, country: null });
   const onPanelState = useCallback(
     (s: { loaded: boolean; online: boolean; failed?: boolean; country?: string | null }) =>
       setPanel((prev) =>
         s.loaded || s.failed
-          ? { settled: true, loading: false, online: s.online, country: s.country ?? null }
+          ? {
+              settled: true,
+              loading: false,
+              online: s.online,
+              read: s.loaded,
+              country: s.country ?? null,
+            }
           : { ...prev, loading: true },
       ),
     [],
@@ -296,7 +319,13 @@ export function SupportSheet({
     : null;
   // بلا طريقةٍ مختارة لحظة قراءة مبلغٍ جديد يبقى الردّ قائماً، فلا يومض زرّ الدفع.
   const unavailable = refused !== null && (choiceKey === null || choiceKey === refused);
-  const pledging = signedIn && (unavailable || (panel.settled && !panel.online && !paysInOther));
+  // دولة شبكةٍ لم يُفتح تحصيلها: تعهّد صاحب الحساب كما كان، بلا لوحة دفعٍ يرفضها الخادم.
+  const payable = catalog?.countries.find((c) => c.code === ctx.code)?.payable !== false;
+  const pledging =
+    signedIn && (!payable || unavailable || (panel.settled && !panel.online && !paysInOther));
+  // الوعد بفتح التحصيل حين لا طريق منشوراً، كما قرأت الصفحة واللوحة معاً؛ وما عداه بلا وعد.
+  const notOpenYet =
+    routes === "closed" && panel.read && routeCur.list.length === 0 && !unavailable;
   /** عملةٌ جاءت من طرق دولة الداعم، لا من عملة الهدف ولا الموحّدة */
   const payerOnly = payList.find((p) => p.currency === currency)?.kind === "payer";
   const payerCurrency = payerOnly || currency === routeCur.suggested;
@@ -368,7 +397,12 @@ export function SupportSheet({
       if (res.ok && usedProposal.current) trialSlots?.dismissProposal(usedProposal.current);
       setResult(
         res.ok
-          ? { ok: true, text: t.pledged, id: res.id ?? undefined, at: new Date() }
+          ? {
+              ok: true,
+              text: notOpenYet ? t.pledged : t.pledgedOnly,
+              id: res.id ?? undefined,
+              at: new Date(),
+            }
           : { ok: false, text: res.error ?? t.failed },
       );
     } catch {
@@ -387,6 +421,10 @@ export function SupportSheet({
   async function payNow() {
     // لا دفع بطريقةٍ لم تُعرض: بلا طريقةٍ مختارة لا يبدأ شيء.
     if (target.type === "orphan" || !payChoice || levelIncomplete) return;
+    if (amount < GUEST_AMOUNT_MIN) {
+      setResult({ ok: false, text: t.belowMin(formatMoney(GUEST_AMOUNT_MIN, currency, locale)) });
+      return;
+    }
     setBusy(true);
     setResult(null);
     try {
@@ -421,6 +459,8 @@ export function SupportSheet({
       saveLastGift({ amount, currency });
       window.location.assign(res.checkoutUrl);
     } catch {
+      // عطلٌ لا جواب له: يُفتح لصاحب الحساب تعهّده، ومعه إعادة المحاولة
+      if (signedIn) setRefused(choiceKey);
       setResult({ ok: false, text: t.failed });
       setBusy(false);
     }
@@ -611,33 +651,41 @@ export function SupportSheet({
         )
       }
       confirm={
-        !mayPledge ? (
-          <SupporterModeGate>{null}</SupporterModeGate>
-        ) : (
-          // pay first, never blocked by sign-in: the provider collects the email. The same panel
-          // serves the signed-in donor: one payment, online only (`audience="guest"`: no manual)
-          <Suspense fallback={null}>
-            <LazyPayRoutePanel
-              amount={amount}
-              currency={currency}
-              // دفعةٌ واحدة فقط، كما يتحقّق الخادم (`recurring: false`).
-              recurring={false}
-              audience="guest"
-              charging={!pledging}
-              onMethod={setPayChoice}
-              onState={onPanelState}
-              onCurrencies={onRouteCurrencies}
-              onCurrency={setChosenCurrency}
-            />
-          </Suspense>
-        )
+        <>
+          {!mayPledge ? (
+            <SupporterModeGate>{null}</SupporterModeGate>
+          ) : signedIn && !payable ? null : (
+            // pay first, never blocked by sign-in: the provider collects the email. The same panel
+            // serves the signed-in donor: one payment, online only (`audience="guest"`: no manual)
+            <Suspense fallback={null}>
+              <LazyPayRoutePanel
+                amount={amount}
+                currency={currency}
+                // دفعةٌ واحدة فقط، كما يتحقّق الخادم (`recurring: false`).
+                recurring={false}
+                audience="guest"
+                charging={!pledging}
+                onMethod={setPayChoice}
+                onState={onPanelState}
+                onCurrencies={onRouteCurrencies}
+                onCurrency={setChosenCurrency}
+              />
+            </Suspense>
+          )}
+          {/* سبب الرفض فوق الزرّ لا تحته: على الهاتف يُطوى ما تحته، والزرّ قد تغيّر */}
+          {result && !result.ok && (
+            <p role="alert" className="text-sm text-destructive">
+              {result.text}
+            </p>
+          )}
+        </>
       }
       cta={
         !mayPledge ? null : pledging ? (
           <Button
             size="lg"
             className="h-auto min-h-12 w-full py-2 whitespace-normal"
-            disabled={busy || panel.loading || levelIncomplete}
+            disabled={busy || (payable && panel.loading) || levelIncomplete}
             onClick={confirm}
             data-pledge
           >
@@ -660,7 +708,24 @@ export function SupportSheet({
       }
       footnote={
         pledging ? (
-          <p className="text-xs leading-5 text-muted-foreground">{t.pledgeNote}</p>
+          <div>
+            <p className="text-xs leading-5 text-muted-foreground">
+              {notOpenYet ? t.pledgeNote : t.pledgeNoteOnly}
+            </p>
+            {payable && unavailable && payChoice && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRefused(null);
+                  setResult(null);
+                }}
+                className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
+                data-pay-again
+              >
+                {t.payAgain}
+              </button>
+            )}
+          </div>
         ) : signedIn ? (
           <p className="text-xs leading-5 text-muted-foreground">
             {t.once} {t.onceMine}
@@ -684,14 +749,6 @@ export function SupportSheet({
               )}
             />
           </div>
-        )
-      }
-      after={
-        result &&
-        !result.ok && (
-          <p role="alert" className="text-sm text-destructive">
-            {result.text}
-          </p>
         )
       }
     />

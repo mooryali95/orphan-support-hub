@@ -248,6 +248,40 @@ $fn$;
 REVOKE ALL ON FUNCTION public.pledge_paid_undelivered(UUID) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.pledge_paid_undelivered(UUID) TO service_role;
 
+-- ما رُدّ من دفعة التعهّد المربوط (صفر لغيره): من يجهّزه أو يستقبله يرى ما بقي لا ما دُفع.
+CREATE FUNCTION public.pledge_refunded(_pledge UUID)
+RETURNS NUMERIC LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT COALESCE((SELECT sum(g.refunded_amount) FROM public.guest_supports g WHERE g.pledge_id = _pledge), 0)
+$fn$;
+REVOKE ALL ON FUNCTION public.pledge_refunded(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.pledge_refunded(UUID) TO service_role;
+
+-- إشعار الردّ لمن دفع من حسابه: إلى حسابه لا إلى بريد البطاقة (قد يكون لغيره)، وفي المنصّة ولو
+-- كان البريد معلّقاً، مرّةً لكلّ حدث ردّ كإشعار الكفالة المسجّلة (20261228104000). ‏`false` لدعم
+-- الضيف وما طُولب به بالرمز، ولحسابٍ حُذف حذفاً ليّناً: يبقى بريد الدافع كما كان.
+CREATE FUNCTION public.account_refund_notice(_g public.guest_supports, _was NUMERIC)
+RETURNS BOOLEAN LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _full BOOLEAN := _g.status = 'refunded'; _cur TEXT := COALESCE(_g.paid_currency, _g.currency);
+BEGIN
+  IF _g.claim_channel IS DISTINCT FROM 'account' OR NOT EXISTS (
+       SELECT 1 FROM auth.users u WHERE u.id = _g.claimed_by AND u.deleted_at IS NULL) THEN
+    RETURN false;
+  END IF;
+  PERFORM public.notify(
+    _g.claimed_by, 'other',
+    CASE WHEN _full THEN 'رُدّت دفعتك كاملة' ELSE 'رُدّ جزءٌ من دفعتك' END,
+    'المبلغ المردود: ' || to_char(_g.refunded_amount - CASE WHEN _full THEN 0 ELSE _was END, 'FM999999990.00')
+      || ' ' || _cur || '، إيصال ' || COALESCE(_g.receipt_no, '') || '. '
+      || CASE WHEN _full THEN 'انتهى هذا الدعم ولن نحصّل عنه شيئاً.'
+              ELSE 'يبقى ' || to_char(COALESCE(_g.paid_amount, _g.amount) - _g.refunded_amount, 'FM999999990.00')
+                   || ' ' || _cur || ' دعماً قائماً.' END
+      || ' يعود المبلغ إلى الوسيلة التي دُفع بها، بحسب مزوّد الدفع والمصرف.',
+    '/dashboard', 'guest_support', _g.id);
+  RETURN true;
+END $fn$;
+REVOKE ALL ON FUNCTION public.account_refund_notice(public.guest_supports, NUMERIC)
+  FROM PUBLIC, anon, authenticated, service_role;
+
 -- 6) تعديلاتٌ بسطرٍ على دوالّ قائمة (الجسم الحيّ عبر pg_get_functiondef، كما في
 -- 20261228109000): تبقى صلاحياتها، وما لا يطابق مرّةً واحدة بالضبط يوقف الهجرة.
 DO $patch$
@@ -266,33 +300,68 @@ BEGIN
     (2, 'public.office_open_pledges(uuid)',
      $a$WHERE p.status IN ('pending', 'active') AND$a$,
      $b$WHERE (p.status IN ('pending', 'active') OR public.pledge_paid_undelivered(p.id)) AND$b$),
-    (3, 'public.record_pledge_delivery(uuid,uuid,text,text,text)',
+    (3, 'public.office_open_pledges(uuid)',
+     $a$'amount', p.amount,$a$, $b$'amount', p.amount - public.pledge_refunded(p.id),$b$),
+    (4, 'public.record_pledge_delivery(uuid,uuid,text,text,text)',
      $a$IF _p.status NOT IN ('active', 'pending') THEN$a$,
      $b$IF _p.status NOT IN ('active', 'pending') AND NOT public.pledge_paid_undelivered(_pledge) THEN$b$),
-    (4, 'public.office_dashboard(uuid)',
+    (5, 'public.office_dashboard(uuid)', $a$sum(p.amount)$a$, $b$sum(p.amount - public.pledge_refunded(p.id))$b$),
+    (6, 'public.office_dashboard(uuid)',
      $a$WHERE p.status IN ('pending', 'active') AND p.country_code$a$,
      $b$WHERE (p.status IN ('pending', 'active') OR public.pledge_paid_undelivered(p.id)) AND p.country_code$b$),
+    (7, 'public.org_incoming_pledges(uuid)',
+     $a$'amount', p.amount,$a$, $b$'amount', p.amount - public.pledge_refunded(p.id),$b$),
+    -- الردّ: لمن دفع من حسابه إشعارٌ في حسابه، ولغيره بريد الدافع بشروطه كما كان.
+    (8, 'public.guest_refund_notice()',
+     $a$  IF NEW.paid_at IS NULL OR NEW.payer_email IS NULL THEN RETURN NEW; END IF;$a$,
+     $b$  IF NEW.paid_at IS NULL THEN RETURN NEW; END IF;
+  IF public.account_refund_notice(NEW, OLD.refunded_amount) THEN RETURN NEW; END IF;
+  IF NEW.payer_email IS NULL THEN RETURN NEW; END IF;$b$),
     -- الدعم المدفوع المربوط صفّان لمالٍ واحد: مصدره سجلّ الدفع (المبلغ ناقص المردود)، لا
     -- التعهّد المرآة، فلا يُحسب مرّتين ولا يُصرف مرّتين.
-    (5, 'public.admin_fund_sources(text)',
+    (9, 'public.admin_fund_sources(text)',
      $a$WHERE p.country_code = _country AND p.status IN ('active', 'fulfilled')$a$,
      $b$WHERE p.country_code = _country AND p.status IN ('active', 'fulfilled')
                AND NOT EXISTS (SELECT 1 FROM public.guest_supports m WHERE m.pledge_id = p.id)$b$),
-    (6, 'public.fund_allocation_report(text)',
+    (10, 'public.fund_allocation_report(text)',
      $a$FROM public.support_pledges p WHERE p.status IN ('active', 'fulfilled')$a$,
      $b$FROM public.support_pledges p WHERE p.status IN ('active', 'fulfilled')
              AND NOT EXISTS (SELECT 1 FROM public.guest_supports m WHERE m.pledge_id = p.id)$b$),
-    (7, 'public.fund_source_scope(text,uuid)',
+    (11, 'public.fund_source_scope(text,uuid)',
      $a$'available', p.amount, 'live', p.status IN ('active', 'fulfilled'))$a$,
      $b$'available', p.amount, 'live', p.status IN ('active', 'fulfilled')
                AND NOT EXISTS (SELECT 1 FROM public.guest_supports m WHERE m.pledge_id = p.id))$b$),
+    -- وما صُرف من التعهّد المرآة قبل هذه الهجرة محسوبٌ على سجلّ دفعه، فلا يُصرف المال ثانيةً.
+    (12, 'public.fund_source_scope(text,uuid)',
+     $a$'available', g.amount - g.refunded_amount,$a$,
+     $b$'available', g.amount - g.refunded_amount - COALESCE((SELECT sum(a.amount)
+               FROM public.fund_allocations a WHERE a.source_kind = 'pledge' AND a.source_id = g.pledge_id
+                AND a.voided_at IS NULL), 0),$b$),
+    -- حجزُ طفلٍ انقضى فصار دعماً لبلده (claimed_general): نطاقه نطاق تعهّده كما قيل لصاحبه، لا الطفل.
+    (13, 'public.fund_source_scope(text,uuid)',
+     $a$'level', COALESCE(g.fund_level, public.fund_level_of_target(g.target_type)),$a$,
+     $b$'level', COALESCE(p.fund_level, g.fund_level, public.fund_level_of_target(g.target_type)),$b$),
+    (14, 'public.fund_source_scope(text,uuid)',
+     $a$'orphan', g.orphan_id,$a$, $b$'orphan', CASE WHEN p.id IS NULL THEN g.orphan_id END,$b$),
+    (15, 'public.fund_source_scope(text,uuid)',
+     $a$FROM public.guest_supports g WHERE g.id = _id;$a$,
+     $b$FROM public.guest_supports g
+      LEFT JOIN public.support_pledges p ON p.id = g.pledge_id AND g.kind = 'child_monthly'
+     WHERE g.id = _id;$b$),
     -- مرجع التعهّد المرآة في كشف المكتب يعود إلى سجلّ دفعه.
-    (8, 'public.fund_import_resolve(text)',
+    (16, 'public.fund_import_resolve(text)',
      $a$  RETURN _hits->0;$a$,
      $b$  RETURN COALESCE((SELECT jsonb_build_object('kind', 'guest_support', 'id', m.id)
                      FROM public.guest_supports m
                     WHERE _hits->0->>'kind' = 'pledge' AND m.pledge_id = (_hits->0->>'id')::uuid
-                    ORDER BY m.created_at LIMIT 1), _hits->0);$b$)
+                    ORDER BY m.created_at LIMIT 1), _hits->0);$b$),
+    -- الكتالوج يقول أيّ دولةٍ يُحصَّل لها الآن، فلا تعرض الورقة دفعاً يُرفض بعد الضغط.
+    (17, 'public.support_catalog(text)',
+     $a$SELECT code, name_ar FROM public.countries$a$,
+     $b$SELECT code, name_ar, status = 'active' AS payable FROM public.countries$b$),
+    (18, 'public.support_catalog(text)',
+     $a$jsonb_build_object('code', code, 'name', name_ar)$a$,
+     $b$jsonb_build_object('code', code, 'name', name_ar, 'payable', payable)$b$)
   ) v(n, fn, old, new) ORDER BY n
   LOOP
     _def := pg_get_functiondef(_r.fn::regprocedure);
@@ -332,7 +401,7 @@ END $fn$;
 REVOKE ALL ON FUNCTION public.public_guest_receipt(UUID, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.public_guest_receipt(UUID, TEXT) TO service_role;
 
--- 8) تعهّداتي: ما جاء من دفعةٍ واحدة يقول ذلك وتاريخَ دفعه، فلا يُعرض «كلّ شهر».
+-- 8) تعهّداتي: ما جاء من دفعةٍ واحدة يقول ذلك وتاريخَ دفعه وما رُدّ منه، فلا يُعرض «كلّ شهر».
 CREATE OR REPLACE FUNCTION public.my_pledges()
 RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
@@ -340,6 +409,7 @@ RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
            'currency', p.currency, 'status', p.status, 'created_at', p.created_at,
            'country_code', p.country_code,
            'once', once.guest_id IS NOT NULL, 'paid_at', once.paid_at,
+           'refunded_amount', COALESCE(once.refunded_amount, 0),
            'target', CASE p.target_type
                        WHEN 'orphan' THEN (SELECT display_name FROM public.orphans WHERE id = p.orphan_id)
                        WHEN 'group' THEN (SELECT name FROM public.mirror_groups WHERE id = p.group_id)
@@ -358,7 +428,7 @@ RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
                             WHERE d.pledge_id = p.id), '[]'::jsonb))
          ORDER BY p.created_at DESC), '[]'::jsonb)
     FROM public.support_pledges p
-    LEFT JOIN LATERAL (SELECT g.id AS guest_id, g.paid_at FROM public.guest_supports g
+    LEFT JOIN LATERAL (SELECT g.id AS guest_id, g.paid_at, g.refunded_amount FROM public.guest_supports g
                         WHERE g.pledge_id = p.id ORDER BY g.created_at LIMIT 1) once ON true
    WHERE p.supporter_id = auth.uid();
 $fn$;

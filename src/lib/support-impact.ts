@@ -41,6 +41,8 @@ export type PledgeCard = {
   currency: string;
   /** one payment, already received: nothing recurs and nothing more is charged */
   once?: boolean;
+  /** what was refunded of a one-off payment, in its currency; absent when nothing was */
+  refunded?: number;
   /** when the pledge was recorded, or a one-off payment received */
   at: string;
   /** whole months since then (30.44-day months, as `monthsBetween`) */
@@ -226,6 +228,8 @@ export type PledgeRow = {
   /** a one-off payment linked to this account (guest or signed in), and when it was received */
   once?: boolean;
   paid_at?: string | null;
+  /** what was refunded of that payment, in its currency */
+  refunded_amount?: number;
   /** the pledge's own country code (derived from the child when it names one) */
   country_code?: string | null;
   deliveries?: Array<{
@@ -257,6 +261,7 @@ export function pledgeCard(p: PledgeRow, now: Date = new Date()): PledgeCard {
     amount: Number(p.amount) || 0,
     currency: p.currency,
     ...(p.once ? { once: true } : {}),
+    ...(Number(p.refunded_amount) > 0 ? { refunded: Number(p.refunded_amount) } : {}),
     at,
     months: wholeMonths(at, now),
   };

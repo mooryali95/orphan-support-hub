@@ -5,6 +5,9 @@
  */
 export const GUEST_CAP_DEFAULT = 1000;
 
+/** أقلّ مبلغٍ يُدفع إلكترونياً من ورقة الدعم، للضيف ولصاحب الحساب. */
+export const GUEST_AMOUNT_MIN = 5;
+
 export const GUEST_CAPS: Readonly<Record<string, number>> = {
   USD: 1000,
   EUR: 1000,

@@ -19,6 +19,7 @@ const COPY = defineCopy("components/impact/SupportImpactParts", {
     monthly: (amount: string) => `${amount} كل شهر`,
     once: (amount: string) => `${amount} دفعة واحدة`,
     on: (date: string) => `في ${date}`,
+    refunded: (back: string, left: string) => `رُدّ منها ${back}، ويبقى ${left} دعماً`,
     since: (date: string) => `منذ ${date}`,
     justBegan: "بدأ للتوّ",
     months: pluralOf(
@@ -45,6 +46,7 @@ const COPY = defineCopy("components/impact/SupportImpactParts", {
     monthly: (amount: string) => `${amount} a month`,
     once: (amount: string) => `${amount}, one payment`,
     on: (date: string) => `on ${date}`,
+    refunded: (back: string, left: string) => `${back} refunded, ${left} stays as support`,
     since: (date: string) => `Since ${date}`,
     justBegan: "Just begun",
     months: pluralOf({ one: "{0} month", other: "{0} months" }),
@@ -76,7 +78,7 @@ export function SampleBadge({ className }: { className?: string }) {
 
 /**
  * رأس بطاقة التعهّد: لمن هو (الاسم ونطاقه ومكانه)، وكم كل شهر، ومنذ متى. والمدفوع مرّةً
- * يُقرأ «50 $ دفعة واحدة في 5 أكتوبر 2026»، لا شهرياً. بلا صورةٍ ولا موضعٍ دقيق: الاسم
+ * يُقرأ «50 $ دفعة واحدة في 5 أكتوبر 2026»، لا شهرياً، وما رُدّ منه يُقال مع ما بقي. بلا صورةٍ ولا موضعٍ دقيق: الاسم
  * المعروض والدولة وحدهما.
  */
 export function PledgeHead({ item }: { item: PledgeCard }) {
@@ -117,6 +119,14 @@ export function PledgeHead({ item }: { item: PledgeCard }) {
             {c.since(formatDate(item.at, locale))} ·{" "}
             {item.months === 0 ? c.justBegan : c.months(item.months)}
           </>
+        )}
+        {item.refunded && (
+          <span className="block" data-refunded="">
+            {c.refunded(
+              formatMoney(item.refunded, item.currency, locale),
+              formatMoney(Math.max(item.amount - item.refunded, 0), item.currency, locale),
+            )}
+          </span>
         )}
       </p>
     </div>

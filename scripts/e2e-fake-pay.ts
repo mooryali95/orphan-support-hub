@@ -537,12 +537,37 @@ async function accountPay(tx: Tx) {
     rows,
   );
 
+  const refunds = async () =>
+    (await tx`select user_id, recipient_email, body from public.notifications
+               where entity = 'guest_support' and entity_id = ${guest} and kind = 'other'
+               order by created_at, id`) as unknown as Record<string, unknown>[];
+  const part = await deliver(tx, {
+    id: `evt_${guest}_part`,
+    kind: "payment.refunded",
+    guest_support_id: guest,
+    payment_id: paid.payment_id,
+    refunded_amount: 20,
+    amount: 50,
+    currency: "USD",
+  });
+  const partNotice = await refunds();
+  check(
+    part.status === 200 &&
+      partNotice.length === 1 &&
+      partNotice[0]!["user_id"] === uid &&
+      partNotice[0]!["recipient_email"] === null &&
+      String(partNotice[0]!["body"]).includes("20.00") &&
+      String(partNotice[0]!["body"]).includes("30.00"),
+    "الردّ الجزئي يصل صاحب الحساب لا بريد البطاقة",
+    partNotice,
+  );
+
   const refund = await deliver(tx, {
     id: `evt_${guest}_2`,
     kind: "payment.refunded",
     guest_support_id: guest,
     payment_id: paid.payment_id,
-    refunded_amount: 50,
+    refunded_amount: 30,
     amount: 50,
     currency: "USD",
   });
@@ -553,6 +578,12 @@ async function accountPay(tx: Tx) {
     after!["status"] === "refunded" && after!["pledge"] === "cancelled",
     "الردّ الكامل يُلغي التعهّد المرتبط",
     after,
+  );
+  const allNotices = await refunds();
+  check(
+    allNotices.length === 2 && allNotices.every((n) => n["user_id"] === uid),
+    "وخبره إشعارٌ ثانٍ في الحساب وحده",
+    allNotices,
   );
 }
 
