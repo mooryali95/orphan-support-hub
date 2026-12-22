@@ -44,6 +44,26 @@ export function useSend() {
 }
 
 /**
+ * «تمّ»: تُكتب في مكانها ويأخذها التركيز لأن الزرّ المضغوط زال، ثم يُعاد إليها النظر حين تُقرأ الشاشة من
+ * جديد فيطول ما فوقها.
+ */
+export function useSaid() {
+  const [note, setNote] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  const say = (text: string, after?: Promise<void> | void) => {
+    setNote(text);
+    requestAnimationFrame(() => box.current?.focus());
+    void after?.then(() =>
+      requestAnimationFrame(() => {
+        if (document.activeElement === box.current)
+          box.current?.scrollIntoView({ block: "center" });
+      }),
+    );
+  };
+  return { note, setNote, box, say };
+}
+
+/**
  * يطبع ورقةً لا تظهر على الشاشة (`.print-doc` في styles/print.css): تُرسم، ثم يُفتح مربّع الطباعة،
  * ثم تُزال، ويعود التركيز إلى الزرّ.
  */

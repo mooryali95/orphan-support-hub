@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
 
-import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
+import { TEAM_TRANSFERS_COPY } from "@/components/admin/transfers/TeamTransfers.copy";
 import { PanelSkeleton } from "@/components/ui/panel-state";
 import { StateChip } from "@/components/ui/state-chip";
 import { useDemo } from "@/lib/demo-mode";
@@ -15,7 +15,7 @@ const TransferBatches = lazy(() => import("@/components/admin/transfers/Transfer
  * عددها. من لا دور له في التحويل يراها مطويّةً بلا عدد.
  */
 export default function TeamTransfers({ team }: { team: { code: string; role: string }[] }) {
-  const c = useCopy(TRANSFERS_COPY);
+  const c = useCopy(TEAM_TRANSFERS_COPY);
   const demo = useDemo();
   const [open, setOpen] = useState<boolean | null>(null);
   const turns = useQuery({

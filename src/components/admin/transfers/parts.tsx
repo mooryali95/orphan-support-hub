@@ -1,6 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, CircleAlert, CircleCheck } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from "react";
 
 import { refusalText, TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
 import type { Refused } from "@/components/admin/transfers/use-transfer";
@@ -70,6 +78,13 @@ export function DoneNote({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+/** `DoneNote` يأخذ التركيز (`useSaid`). */
+export const Said = ({ box, children }: { box: Ref<HTMLDivElement>; children: ReactNode }) => (
+  <div ref={box} tabIndex={-1} className="focus-visible:outline-none">
+    <DoneNote>{children}</DoneNote>
+  </div>
+);
 
 export function Field({
   label,

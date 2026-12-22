@@ -1,14 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
-import { BatchDetail } from "@/components/admin/transfers/BatchDetail";
 import { TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { Cash, DoneNote, Field, Fold, RefusalNote } from "@/components/admin/transfers/parts";
-import { SettlementImport } from "@/components/admin/transfers/SettlementImport";
-import { TransferHolds } from "@/components/admin/transfers/TransferHolds";
-import { TransferSettings } from "@/components/admin/transfers/TransferSettings";
+import { TEAM_TRANSFERS_COPY } from "@/components/admin/transfers/TeamTransfers.copy";
 import { refusedBy, SELECT, useSend } from "@/components/admin/transfers/use-transfer";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { Button } from "@/components/ui/button";
@@ -36,6 +33,27 @@ import {
 import { getTransferBoard, getTransferTurns, prepareTransfer } from "@/lib/transfers.functions";
 import { cn } from "@/lib/utils";
 
+// ما لا يُرى عند الفتح في قطعه: التحويل الواحد، واللوحات الثلاث المطويّة.
+const BatchDetail = lazy(() =>
+  import("@/components/admin/transfers/BatchDetail").then((m) => ({ default: m.BatchDetail })),
+);
+const SettlementImport = lazy(() =>
+  import("@/components/admin/transfers/SettlementImport").then((m) => ({
+    default: m.SettlementImport,
+  })),
+);
+const TransferHolds = lazy(() =>
+  import("@/components/admin/transfers/TransferHolds").then((m) => ({ default: m.TransferHolds })),
+);
+const TransferSettings = lazy(() =>
+  import("@/components/admin/transfers/TransferSettings").then((m) => ({
+    default: m.TransferSettings,
+  })),
+);
+const Later = ({ children }: { children: ReactNode }) => (
+  <Suspense fallback={<PanelSkeleton shape="block" />}>{children}</Suspense>
+);
+
 /**
  * تحويل الكفالات إلى الجهات الميدانية: ما ينتظر القارئ أوّلاً عبر دوله كلّها، ثم دولةٌ واحدة: ما يلزم
  * قبل أوّل تحويل، وجهاتها وما جهز لكلٍّ منها، وتحويلاتها. الإدارة تفتحها من «التحويلات»، وفريق الدولة من
@@ -56,7 +74,6 @@ const TONE: Record<BatchSummary["status"], ChipTone> = {
 function Turns({ turns, onOpen }: { turns: Turn[]; onOpen: (t: Turn) => void }) {
   const c = useCopy(TRANSFERS_COPY);
   const locale = useLocale();
-  if (turns.length === 0) return <p className="text-small text-muted-foreground">{c.turnsNone}</p>;
   return (
     <section data-transfer-turns>
       <h3 className="text-title font-bold">{c.turnsTitle}</h3>
@@ -192,15 +209,13 @@ function OrgCard({
         const why = HOLD_CODES.filter((k) => (x.out_by_code?.[k] ?? 0) > 0);
         return (
           <div key={x.currency} className="space-y-3" data-coverage={x.currency}>
+            <p className="text-caption text-muted-foreground">{c.inCurrency(x.currency)}</p>
             <dl className="grid grid-cols-2 gap-3 text-small sm:grid-cols-4">
               {facts.map(([k, n]) => (
                 <div key={k}>
                   <dt className="text-muted-foreground">{k}</dt>
-                  <dd className={cn("text-title", n > 0 && "font-bold")}>
-                    {formatCount(n, locale)}{" "}
-                    <span className="text-caption font-normal text-muted-foreground">
-                      {x.currency}
-                    </span>
+                  <dd className={cn("text-body", n > 0 ? "font-bold" : "text-muted-foreground")}>
+                    {c.payments(n)}
                   </dd>
                 </div>
               ))}
@@ -229,7 +244,11 @@ function OrgCard({
                 {c.openBatch(doing.batch_no)}
               </Button>
             ) : x.ready === 0 ? (
-              x.out > 0 && <p className="text-small text-muted-foreground">{c.nothingReady}</p>
+              x.out > 0 && (
+                <p className="text-small text-muted-foreground">
+                  {org.can_import ? c.nothingReady : c.nothingReadyTeam}
+                </p>
+              )
             ) : org.can_prepare ? (
               <div className="flex flex-wrap items-end gap-3">
                 {months.length > 1 && (
@@ -403,16 +422,28 @@ function Board({
       <div className="space-y-3">
         {canImport && (
           <Fold title={c.importTitle} {...fold("import")}>
-            {() => <SettlementImport admin={board.admin} onSaved={onChanged} />}
+            {() => (
+              <Later>
+                <SettlementImport admin={board.admin} onSaved={onChanged} />
+              </Later>
+            )}
           </Fold>
         )}
         {board.admin && (
           <>
             <Fold title={c.settingsTitle} {...fold("settings")}>
-              {() => <TransferSettings country={board.country} />}
+              {() => (
+                <Later>
+                  <TransferSettings country={board.country} />
+                </Later>
+              )}
             </Fold>
             <Fold title={c.holdsTitle} {...fold("holds")}>
-              {() => <TransferHolds country={board.country} orgs={board.orgs} />}
+              {() => (
+                <Later>
+                  <TransferHolds country={board.country} orgs={board.orgs} />
+                </Later>
+              )}
             </Fold>
           </>
         )}
@@ -423,6 +454,7 @@ function Board({
 
 function Screen({ team }: { team?: Team | undefined }) {
   const c = useCopy(TRANSFERS_COPY);
+  const head = useCopy(TEAM_TRANSFERS_COPY);
   const locale = useLocale();
   const client = useQueryClient();
   const [opened, setOpened] = useState<Opened | null>(null);
@@ -453,6 +485,15 @@ function Screen({ team }: { team?: Team | undefined }) {
     wasOpen.current = opened !== null;
   }, [opened]);
 
+  // «لا خطوة تنتظرك» لا تُقال ومعها دفعاتٌ جاهزة ليجهّزها القارئ، أو إعدادٌ لم يكتمل.
+  const now = board.data?.ok ? board.data.data : null;
+  const idle =
+    now !== null &&
+    !setupNeeds(now.board, now.setup) &&
+    !now.board.orgs.some(
+      (o) => o.can_prepare && now.board.coverage.some((x) => x.org_id === o.org_id && x.ready > 0),
+    );
+
   const weak = [turns.data, board.data].find((r) => r && !r.ok);
   const reload = () => client.invalidateQueries({ queryKey: ["transfers"] }).then(() => {});
   return (
@@ -465,15 +506,18 @@ function Screen({ team }: { team?: Team | undefined }) {
       {opened ? (
         <>
           <h2 id="transfers-title" className="sr-only">
-            {c.title}
+            {head.title}
           </h2>
-          <BatchDetail
-            key={opened.id}
-            id={opened.id}
-            first={opened.note}
-            onBack={() => setOpened(null)}
-            onOpen={(id, note) => setOpened({ id, note })}
-          />
+          <Later>
+            {" "}
+            <BatchDetail
+              key={opened.id}
+              id={opened.id}
+              first={opened.note}
+              onBack={() => setOpened(null)}
+              onOpen={(id, note) => setOpened({ id, note })}
+            />
+          </Later>
         </>
       ) : (
         <>
@@ -484,7 +528,7 @@ function Screen({ team }: { team?: Team | undefined }) {
               tabIndex={-1}
               className="text-h2 font-bold focus-visible:outline-none"
             >
-              {c.title}
+              {head.title}
             </h2>
             <p className="mt-2 max-w-3xl text-small leading-7 text-muted-foreground">{c.lead}</p>
           </header>
@@ -520,8 +564,10 @@ function Screen({ team }: { team?: Team | undefined }) {
             <>
               {turns.isPending ? (
                 <PanelSkeleton count={1} />
-              ) : (
+              ) : waiting.length > 0 ? (
                 <Turns turns={waiting} onOpen={(t) => setOpened({ id: t.id })} />
+              ) : (
+                idle && <p className="text-small text-muted-foreground">{c.turnsNone}</p>
               )}
               {codes.length > 1 && (
                 <Field label={c.country} className="max-w-xs">

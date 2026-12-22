@@ -17,9 +17,6 @@ const kids = pluralOf(
 
 export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
   ar: {
-    title: "تحويلات الكفالات إليكم",
-    lead: "سجّلوا ما وصل إلى حسابكم، ثم ما سُلّم لكلّ أسرة مع صورة إيصالها الموقّع. لكلّ طفلٍ إيصاله وحده.",
-    empty: "لا تحويل مسجّلاً لكم حتى الآن. يظهر هنا فور أن تحوّله الندوة من البنك.",
     loadFailed: "تعذّرت قراءة التحويلات. ما تراه غائب لا صفر.",
     retry: "أعد المحاولة",
     wait: "لحظة…",
@@ -52,7 +49,7 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
 
     state: {
       todo: "ينقصه التسجيل",
-      short: "ناقص",
+      short: "سُجّل أقلّ من المستحقّ",
       sent: "سُجّل",
       problem: "تعذّر التسليم",
       confirmed: "أُكّد الوصول",
@@ -113,10 +110,6 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     },
   },
   en: {
-    title: "Sponsorship transfers to you",
-    lead: "Record what reached your account, then what each family received with a photo of its signed slip. Each child has a slip of their own.",
-    empty:
-      "No transfer is recorded for you yet. It appears here as soon as WAMY sends it from the bank.",
     loadFailed: "The transfers could not be read. The figures are missing, not zero.",
     retry: "Try again",
     wait: "One moment…",
@@ -151,7 +144,7 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
 
     state: {
       todo: "Not recorded",
-      short: "Incomplete",
+      short: "Recorded below the amount due",
       sent: "Recorded",
       problem: "Not handed over",
       confirmed: "Receipt confirmed",

@@ -245,9 +245,18 @@ describe("حدود الشيفرة", () => {
   it("شاشات التحويل تُحمَّل كسولةً وحدها", () => {
     const eager = src.filter(({ f, text }) => {
       if (/components\/(admin\/transfers|org)\//.test(f)) return false;
-      return /^import .*(TransferBatches|OrgTransfers)["']/m.test(text);
+      return /^import .*(TransferBatches|OrgTransfers|OrgBatches|BatchDetail)["']/m.test(text);
     });
     expect(eager.map((x) => x.f)).toEqual([]);
+  });
+  it("الغلافان في «بيانات الدولة» وصفحة الجهة لا يحملان نصوص الشاشة ولا رموزها", () => {
+    for (const f of [
+      "src/components/admin/transfers/TeamTransfers.tsx",
+      "src/components/org/OrgTransfers.tsx",
+    ])
+      expect(readFileSync(f, "utf8")).not.toMatch(
+        /^import .*transfers\/(copy|codes|parts|use-transfer|TransferBatches|OrgBatches)["']/m,
+      );
   });
 
   it("عميل الخدمة يُحمَّل داخل الدالّة لا في رأس الملفّ", () => {

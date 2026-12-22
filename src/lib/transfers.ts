@@ -616,3 +616,11 @@ export function orgProgress(b: Pick<OrgBatch, "rows">): OrgProgress {
     nextId: need[0]?.id ?? null,
   };
 }
+
+/** ما بقي عند الجهة ولا صاحب له: نصيب أسرةٍ لم تُسلَّم بعد محفوظٌ لها، فلا يُطلب إعادته. */
+export function orgLeftover(b: Pick<OrgBatch, "rows" | "undistributed">): number {
+  const kept = b.rows
+    .filter((r) => r.handed_on === null && ["transferred", "waiting_family"].includes(r.status))
+    .reduce((a, r) => a + cents(r.due), 0);
+  return Math.max(cents(b.undistributed) - kept, 0) / 100;
+}

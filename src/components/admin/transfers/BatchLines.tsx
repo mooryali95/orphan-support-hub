@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { StateChip, type ChipTone } from "@/components/ui/state-chip";
 import { formatCount, formatDate, formatMoneyExact } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
+import { cn } from "@/lib/utils";
 import {
   awaitsConfirm,
   readMoney,
@@ -36,11 +37,14 @@ export function ReturnForm({
   target,
   currency,
   amount,
+  quiet = false,
   onDone,
 }: {
   target: { row: string } | { batch: string };
   currency: string;
   amount: number;
+  /** في كلّ صفّ: رابطٌ هادئ، فلا تتكرّر عشرون زرّاً بحجم الخطوة التالية. */
+  quiet?: boolean;
   onDone: Settled;
 }) {
   const c = useCopy(TRANSFERS_COPY);
@@ -52,6 +56,7 @@ export function ReturnForm({
   const one = "row" in target;
   return (
     <ReasonStep
+      quiet={quiet}
       button={c.recordReturn}
       lead={c.recordReturnLead}
       yes={c.recordReturn}
@@ -288,18 +293,20 @@ function LineItem({
     holds.push({ scope: "payment", id: ref.payment, text: c.holdPayment });
   if (before && ref?.guest) holds.push({ scope: "guest", id: ref.guest, text: c.holdPayment });
 
+  // بعد وصول المال: نصيب الطفل ممّا وصل هو ما يُقارن به إيصاله، لا ما خرج من البنك.
+  const share =
+    r && r.due !== null && b.received_currency
+      ? { amount: r.due, currency: b.received_currency }
+      : { amount: line.sent, currency: b.currency };
   const odd = line.refunded > 0 || line.resent || (b.fee_policy === "deducted" && line.fee > 0);
   return (
-    <li
-      className="space-y-3 rounded-2xl border border-border p-4"
-      data-transfer-line={line.line_no}
-      data-row={r?.id}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <p className="text-body font-bold">
-            <Name>{line.child}</Name>
-          </p>
+    <li className="flex flex-col gap-3 p-4" data-transfer-line={line.line_no} data-row={r?.id}>
+      <div>
+        <p className="flex items-baseline justify-between gap-4 text-body font-bold">
+          <Name>{line.child}</Name>
+          <Cash {...share} />
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <p className="text-caption leading-6 text-muted-foreground">
             {c.line(formatCount(line.line_no, locale))}
             {" · "}
@@ -310,16 +317,17 @@ function LineItem({
                 <bdi dir="ltr">{ref.code}</bdi>
               </>
             )}
+            {share.amount !== line.sent && (
+              <>
+                {" · "}
+                {c.sentPart(formatMoneyExact(line.sent, b.currency, locale))}
+              </>
+            )}
           </p>
-        </div>
-        <div className="text-end">
-          <Cash amount={line.sent} currency={b.currency} className="text-body font-bold" />
           {state && (
-            <span className="mt-1 block">
-              <StateChip tone={state.tone} className="text-caption">
-                {c.rowState[state.key]}
-              </StateChip>
-            </span>
+            <StateChip tone={state.tone} className="text-caption">
+              {c.rowState[state.key]}
+            </StateChip>
           )}
         </div>
       </div>
@@ -377,7 +385,12 @@ function LineItem({
           }}
         />
       ) : (
-        <div className="flex flex-wrap gap-2 empty:hidden">
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-x-4 gap-y-1 empty:hidden",
+            !mine && "-my-2",
+          )}
+        >
           {r?.slip && (mine || can.confirm) && r.status !== "returned" && (
             <Button
               ref={button}
@@ -408,6 +421,7 @@ function LineItem({
           )}
           {canReturn && r && (
             <ReturnForm
+              quiet
               target={{ row: r.id }}
               currency={r.due !== null && b.received_currency ? b.received_currency : b.currency}
               amount={r.due ?? line.sent}
@@ -416,6 +430,7 @@ function LineItem({
           )}
           {holds.length > 0 && (
             <HoldForm
+              quiet
               button={c.hold}
               targets={holds}
               onDone={(n) => onDone(n > 0 ? c.heldSent(n) : c.held)}
@@ -434,7 +449,7 @@ function List({ lines, ...rest }: { lines: BatchLine[]; screen: BatchScreen; onD
   const shown = all ? lines : lines.slice(0, PAGE);
   return (
     <>
-      <ul className="space-y-3">
+      <ul className="divide-y divide-border rounded-2xl border border-border">
         {shown.map((l) => (
           <LineItem key={l.id} line={l} {...rest} />
         ))}

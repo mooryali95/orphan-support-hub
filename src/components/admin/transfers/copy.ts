@@ -32,7 +32,6 @@ const payments = pluralOf(
 
 export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
   ar: {
-    title: "تحويل الكفالات إلى الجهات الميدانية",
     lead: "كلّ كفالةٍ دُفعت تُرسل إلى جهة طفلها بأربع خطوات: شخصٌ يجهّز القائمة، وثانٍ يعتمدها ويحوّل من البنك، ثم تسلّم الجهة كلّ أسرة بإيصال، وثالثٌ يؤكّد الوصول.",
     country: "الدولة",
     loadFailed: "تعذّرت قراءة التحويلات. ما تراه غائب لا صفر.",
@@ -46,17 +45,6 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
 
     // ما ينتظر القارئ
     turnsTitle: "ينتظرك الآن",
-    turnsCount: pluralOf(
-      {
-        one: "خطوةٌ تنتظرك",
-        two: "خطوتان تنتظرانك",
-        few: "{0} خطوات تنتظرك",
-        many: "{0} خطوةً تنتظرك",
-        other: "{0} خطوة تنتظرك",
-      },
-      0,
-      "ar",
-    ),
     turnsNone: "لا خطوة تنتظرك الآن.",
     turn: {
       submit: "راجع القائمة وأرسلها للاعتماد",
@@ -105,12 +93,14 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     upTo: "ما دُفع حتى نهاية",
     prepare: "جهّز التحويل",
     prepareNote: (n: number) => `${payments(n)} في قائمةٍ واحدة تراجعها قبل أن ترسلها.`,
+    inCurrency: (cur: string) => `بعملة ${cur}`,
     prepareOther: "يجهّزها أحد المسمّين في إعداد التحويل.",
     nothingReady: "لا دفعة جاهزة الآن. ارفع كشف مزوّد الدفع الأحدث لتظهر هنا.",
+    nothingReadyTeam: "لا دفعة جاهزة الآن.",
     openBatch: (no: string) => `افتح التحويل ${no}`,
     prepared: (no: string) => `جُهّز التحويل ${no}. راجعه ثم أرسله للاعتماد.`,
     noSetting: (n: number) =>
-      `${payments(n)} لأطفالٍ لا إعداد تحويلٍ لجهتهم. لن تُرسل قبل إعدادها.`,
+      `لأطفالٍ لا إعداد تحويلٍ لجهتهم: ${payments(n)}. لا يُرسل منها شيء قبل إعدادها.`,
     batchesTitle: "التحويلات",
     noBatches: "لا تحويل في هذه الدولة حتى الآن.",
     batchOf: (month: string, org: string) => `${month}، ${org}`,
@@ -228,7 +218,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       },
       settings_changed: {
         title: "تغيّر إعداد التحويل",
-        text: "جُهّزت هذه القائمة بإعدادٍ قديم. ألغِها من «خيارات أخرى» وجهّزها من جديد.",
+        text: "جُهّزت هذه القائمة بإعدادٍ قديم، فتُلغى ثم تُجهَّز من جديد بالإعداد الحالي.",
       },
       closed: { title: "اكتمل هذا التحويل", text: "كلّ ما وصل الجهة محسوب. لا شيء بعده." },
       cancelled: {
@@ -240,7 +230,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     waitTeam: "يعملها أحد المسمّين في إعداد التحويل.",
     waitCount: (n: number) => `${children(n)} بانتظار التأكيد.`,
     leftCount: (n: number) => `بقي ${children(n)}.`,
-    changedCount: (n: number) => `${payments(n)} تغيّرت.`,
+    changedCount: (n: number) => `ما تغيّر: ${payments(n)}.`,
 
     // الاعتماد: السؤال الأخير
     askTitle: (total: string, org: string) => `تعتمد إرسال ${total} إلى ${org}؟`,
@@ -262,7 +252,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     sum: {
       paid: "ما دفعه الكافلون",
       held: (n: number) => `بقي خارج القائمة (${payments(n)})`,
-      heldNoMoney: (n: number) => `${payments(n)} بقيت خارج القائمة، ولا تدخل في هذا المجموع.`,
+      heldNoMoney: (n: number) => `لا يشمل هذا المجموع ما بقي خارج القائمة (${payments(n)}).`,
       refunded: "رُدّ إلى أصحابه",
       fee: "رسوم مزوّد الدفع",
       feeBorne: (fee: string) => `رسوم مزوّد الدفع ${fee} تتحمّلها الندوة، فلا تُخصم من الأطفال.`,
@@ -313,6 +303,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       other: "سببٌ آخر، اسأل الجهة عنه",
     },
     handedOn: (day: string, amount: string) => `سُلّم ${amount} في ${day}`,
+    sentPart: (amount: string) => `أُرسل ${amount}`,
     dueIs: (due: string) => `المستحقّ ${due}`,
     shortBy: "سُلّم أقلّ من المستحقّ. اطلب من الجهة إكماله.",
     openSlip: "افتح الإيصال",
@@ -402,8 +393,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     checked: (ok: number, all: number) => `${ok} من ${all} صفّاً جاهزٌ للحفظ. لم يُحفظ شيء بعد.`,
     checkedNone: "لا صفّ جديداً في هذا الملفّ. لا يلزم حفظه.",
     checkedBad: "لا صفّ جاهزاً للحفظ. صحّح ما يلي في الملفّ ثم اختره من جديد.",
-    commit: (n: number) => `احفظ ${n} من الإثباتات`,
-    saved: (n: number) => `حُفظ ${n} من الإثباتات. الدفعات التي تخصّها جاهزةٌ للتحويل.`,
+    commit: (n: number) => `احفظ الصفوف الجاهزة (${n})`,
+    saved: (n: number) => `حُفظ. ${payments(n)} صار مالها مُثبتاً، وتظهر الآن مع الجاهز للتحويل.`,
     rowNo: (n: number) => `الصفّ ${n}`,
     allRows: "كلّ الصفوف",
     old: (net: string, day: string, ref: string) => `المسجّل: صافٍ ${net} في ${day}، إيداع ${ref}.`,
@@ -486,7 +477,6 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     liftOfficer: "يرفعه مسؤول الحماية.",
   },
   en: {
-    title: "Sponsorship transfers to field organizations",
     lead: "Every paid sponsorship is sent to its child's organization in four steps: one person prepares the list, a second authorises it and makes the bank transfer, the organization hands over to each family with a slip, and a third person confirms.",
     country: "Country",
     loadFailed: "The transfers could not be read. The figures are missing, not zero.",
@@ -500,10 +490,6 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     showAll: (n: number | string) => `Show all (${n})`,
 
     turnsTitle: "Waiting for you now",
-    turnsCount: pluralOf({
-      one: "{0} step waiting for you",
-      other: "{0} steps waiting for you",
-    }),
     turnsNone: "No step is waiting for you now.",
     turn: {
       submit: "Check the list and submit it for approval",
@@ -553,7 +539,9 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       one: "{0} payment in one list, which you check before you submit it.",
       other: "{0} payments in one list, which you check before you submit it.",
     }),
+    inCurrency: (cur: string) => `In ${cur}`,
     prepareOther: "One of the people named in the transfer settings prepares it.",
+    nothingReadyTeam: "No payment is ready now.",
     nothingReady:
       "No payment is ready now. Upload the latest provider statement and they appear here.",
     openBatch: (no: string) => `Open transfer ${no}`,
@@ -663,7 +651,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       },
       settings_changed: {
         title: "The transfer settings changed",
-        text: "This list was prepared with old settings. Cancel it under Other options and prepare it again.",
+        text: "This list was prepared with old settings. It is cancelled, then prepared again with the current ones.",
       },
       closed: {
         title: "This transfer is complete",
@@ -767,6 +755,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       other: "Another reason. Ask the organization",
     },
     handedOn: (day: string, amount: string) => `${amount} handed over on ${day}`,
+    sentPart: (amount: string) => `${amount} sent`,
     dueIs: (due: string) => `${due} due`,
     shortBy: "Less than the amount due was handed over. Ask the organization to complete it.",
     openSlip: "Open the slip",

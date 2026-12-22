@@ -8,6 +8,7 @@ import {
   checkSlip,
   nextAction,
   nextOrgRow,
+  orgLeftover,
   orgProgress,
   orgRowState,
   readMoney,
@@ -400,5 +401,13 @@ describe("صفّ الطفل عند الجهة", () => {
     expect(nextOrgRow(rows, "b")).toBe("c");
     expect(nextOrgRow(rows, "c")).toBe("b");
     expect(nextOrgRow([r({ id: "a" })], "a")).toBeNull();
+  });
+  it("لا يطلب إعادة ما حُفظ لأسرةٍ لم يُوصل إليها، ويقول ما لا صاحب له", () => {
+    const kept = r({ id: "b", problem: "family_unreachable" });
+    const wait = r({ id: "c", status: "waiting_family", problem: "family_unreachable" });
+    const done = r({ id: "a", status: "delivered", handed_on: "2027-01-04", handed_amount: 50 });
+    expect(orgLeftover({ rows: [done, kept, wait], undistributed: 100 })).toBe(0);
+    expect(orgLeftover({ rows: [done, kept, wait], undistributed: 100.02 })).toBe(0.02);
+    expect(orgLeftover({ rows: [done], undistributed: null })).toBe(0);
   });
 });

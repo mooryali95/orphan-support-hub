@@ -19,12 +19,14 @@ export function HoldForm({
   button,
   targets,
   officer = true,
+  quiet = false,
   onDone,
 }: {
   button: string;
   targets: HoldTarget[];
   /** حين نعرف أن القارئ ليس مسؤول الحماية لا نعرض عليه سبباً يُرفض. */
   officer?: boolean;
+  quiet?: boolean;
   onDone: (alreadySent: number) => void | Promise<void>;
 }) {
   const c = useCopy(TRANSFERS_COPY);
@@ -36,6 +38,7 @@ export function HoldForm({
   if (!target) return null;
   return (
     <ReasonStep
+      quiet={quiet}
       button={button}
       yes={c.holdYes}
       label={c.holdNote}

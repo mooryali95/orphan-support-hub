@@ -1,12 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
 
 import { TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { HoldForm } from "@/components/admin/transfers/HoldForm";
-import { DoneNote, RefusalNote } from "@/components/admin/transfers/parts";
+import { RefusalNote, Said } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
-import { refusedBy, useSend } from "@/components/admin/transfers/use-transfer";
+import { refusedBy, useSaid, useSend } from "@/components/admin/transfers/use-transfer";
 import { Button } from "@/components/ui/button";
 import { PanelSkeleton } from "@/components/ui/panel-state";
 import { formatDate } from "@/lib/format";
@@ -64,18 +63,13 @@ function Hold({ h, onDone }: { h: HoldItem; onDone: (text: string) => void }) {
 export function TransferHolds({ country, orgs }: { country: string; orgs: TransferOrg[] }) {
   const c = useCopy(TRANSFERS_COPY);
   const client = useQueryClient();
-  const box = useRef<HTMLDivElement>(null);
-  const [note, setNote] = useState("");
+  const { note, box, say } = useSaid();
   const q = useQuery({
     queryKey: ["transfers", "holds", country],
     queryFn: () => getTransferHolds({ data: { country } }),
   });
   const res = q.data;
-  const done = (text: string) => {
-    setNote(text);
-    void client.invalidateQueries({ queryKey: ["transfers"] });
-    requestAnimationFrame(() => box.current?.focus());
-  };
+  const done = (text: string) => say(text, client.invalidateQueries({ queryKey: ["transfers"] }));
   if (q.isPending) return <PanelSkeleton />;
   if (!res?.ok)
     return (
@@ -89,9 +83,7 @@ export function TransferHolds({ country, orgs }: { country: string; orgs: Transf
   return (
     <div className="space-y-4 text-small" data-transfer-holds>
       <p className="max-w-3xl leading-7">{c.holdsLead}</p>
-      <div ref={box} tabIndex={-1} className="focus-visible:outline-none">
-        <DoneNote>{note}</DoneNote>
-      </div>
+      <Said box={box}>{note}</Said>
       {res.data.items.length === 0 && <p className="font-semibold">{c.holdsNone}</p>}
       <ul className="space-y-3">
         {res.data.items.map((h) => (

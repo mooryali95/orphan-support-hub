@@ -6,10 +6,11 @@ import type { Refused } from "@/components/admin/transfers/use-transfer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCopy } from "@/lib/locale";
+import { cn } from "@/lib/utils";
 
 /**
  * خطوةٌ يلزمها سببٌ مكتوب: زرٌّ يفتح مكانه حقلاً واحداً. التركيز يدخل الحقل عند الفتح، ويعود
- * إلى الزرّ عند التراجع.
+ * إلى الزرّ عند التراجع. وحين تتمّ الخطوة قد يزول الزرّ معها، فينقل التركيزَ من أرسلها.
  */
 export function ReasonStep({
   button,
@@ -18,6 +19,7 @@ export function ReasonStep({
   label,
   hint,
   danger = false,
+  quiet = false,
   busy,
   refused,
   onSend,
@@ -30,6 +32,8 @@ export function ReasonStep({
   label?: string;
   hint?: string;
   danger?: boolean;
+  /** خطوةٌ نادرة تتكرّر في كلّ صفّ: رابطٌ هادئ بمساحة لمس الزرّ. */
+  quiet?: boolean;
   busy: boolean;
   refused: Refused | null;
   /** يعيد true حين تمّت الخطوة. */
@@ -42,19 +46,22 @@ export function ReasonStep({
   const [reason, setReason] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
-  const was = useRef(false);
+  const back = useRef(false);
   useEffect(() => {
     if (open) field.current?.focus();
-    else if (was.current) trigger.current?.focus();
-    was.current = open;
+    else if (back.current) trigger.current?.focus();
+    back.current = false;
   }, [open]);
   if (!open)
     return (
       <Button
         ref={trigger}
         type="button"
-        variant="outline"
-        className="h-auto min-h-11 whitespace-normal"
+        variant={quiet ? "link" : "outline"}
+        className={cn(
+          "h-auto min-h-11 whitespace-normal",
+          quiet && "min-w-11 justify-start px-0 text-muted-foreground underline",
+        )}
         data-reason-step={hook}
         onClick={() => setOpen(true)}
       >
@@ -91,7 +98,14 @@ export function ReasonStep({
         <Button type="submit" disabled={busy} variant={danger ? "destructive" : "default"}>
           {busy ? c.wait : yes}
         </Button>
-        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            back.current = true;
+            setOpen(false);
+          }}
+        >
           {c.cancelForm}
         </Button>
       </div>

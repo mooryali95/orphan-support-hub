@@ -1,0 +1,785 @@
+// خادمٌ وهميّ لشاشات التحويل: يجيب دوالّ الخادم بالأشكال والرموز التي تعيدها القاعدة
+// (20261230202000 و203000 و210000)، ويحفظ ما يفعله كلّ شخص، فيمشي السكربت تحويلاً كاملاً بأشخاصه
+// بلا قاعدة. الحقيقة نفسها مختبرةٌ في supabase/tests/transfer-*.sql؛ وهنا الشاشة وحدها.
+import { readdirSync, readFileSync } from "node:fs";
+import { fromJSON } from "seroval";
+
+import { sessionStorageKey } from "./role-accounts.mjs";
+
+const TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
+const MONTH = TODAY.slice(0, 7);
+export const today = TODAY;
+export const ORG = "00000000-0000-4000-8000-0000000000a1";
+const BATCH = "00000000-0000-4000-8000-0000000000b1";
+const uuid = (kind, n) => `00000000-0000-4000-8000-${kind}${String(n).padStart(10, "0")}`;
+const NAMES = {
+  ar: ["أمينة س", "بلال ر", "حفصة م", "داود ن", "رقيّة ف", "زيد ع", "سارة ك", "شعيب ل"],
+  en: ["Amina S", "Bilal R", "Hafsa M", "Dawud N", "Ruqayya F", "Zaid A", "Sara K", "Shuaib L"],
+};
+export const PEOPLE = {
+  entry: { email: "entry@example.org", role: "data_entry" },
+  approver: { email: "approver@example.org", role: "admin" },
+  second: { email: "second@example.org", role: "admin" },
+  confirmer: { email: "confirmer@example.org", role: "supervisor" },
+  owner: { email: "owner@example.org", role: "care_org" },
+};
+export const personId = (name) => uuid("99", Object.keys(PEOPLE).indexOf(name) + 1);
+const masked = (name) => PEOPLE[name].email.replace(/^(..).*@/, "$1***@");
+
+/** معرّف دالّة الخادم في العنوان بصمةٌ يصدرها البناء: تُقرأ أسماؤها من ناتجه. */
+export function serverFnNames(root = process.cwd()) {
+  const dir = `${root}/.output/server/_ssr/`;
+  const names = new Map();
+  for (const f of readdirSync(dir).filter((x) => /^server-.*\.mjs$/.test(x)))
+    for (const m of readFileSync(dir + f, "utf8").matchAll(
+      /"([0-9a-f]{64})": \{\s*functionName: "(\w+)_createServerFn_handler"/g,
+    ))
+      names.set(m[1], m[2]);
+  if (!names.size) throw new Error("e2e-transfers: لا أسماء دوالٍّ في ناتج البناء");
+  return names;
+}
+
+/** ما أرسلته الشاشة: `{ data }` مرمَّزاً بـseroval، في العنوان (GET) أو الجسم (POST). */
+export function inputOf(request) {
+  const raw = request.postData() ?? new URL(request.url()).searchParams.get("payload");
+  if (!raw) return undefined;
+  try {
+    return fromJSON(JSON.parse(raw))?.data;
+  } catch {
+    return undefined;
+  }
+}
+
+const ok = (data) => ({ ok: true, data });
+export const no = (error, more = {}) => ({ ok: false, missing: false, error, more });
+
+/** مضيف القاعدة كما في `.env`: سياسة المحتوى في الناتج لا تأذن بغيره، فيُختبر معها الرفع والقراءة. */
+const HOST = readFileSync(".env", "utf8").match(/^VITE_SUPABASE_URL=["']?([^\s"']+)/m)?.[1];
+const UPLOAD = `${HOST}/storage/v1/object/upload/sign/transfer-slips/`;
+const SLIP = `${HOST}/storage/v1/object/sign/transfer-slips/slip.svg`;
+const slipArt = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="960" viewBox="0 0 720 960"><rect width="720" height="960" fill="#f4efe4"/><rect x="60" y="60" width="600" height="840" fill="#fffdf8" stroke="#b9ae97"/><g stroke="#8d8370" stroke-width="3"><path d="M120 320h480M120 430h480M120 540h480M120 760h300"/></g><path d="M130 742c40-70 60 10 90-30s40-40 60 0 40 20 70-20" fill="none" stroke="#23314f" stroke-width="5"/><text x="120" y="200" font-size="44" font-family="sans-serif" fill="#23314f">Slip</text><text x="120" y="305" font-size="34" font-family="sans-serif" fill="#23314f">50.00 USD</text><text x="120" y="415" font-size="34" font-family="sans-serif" fill="#23314f">${TODAY}</text></svg>`;
+
+export class World {
+  constructor({ lang = "ar", kids = 6, stage = "ready" } = {}) {
+    this.lang = lang;
+    this.org = lang === "ar" ? "دار الرحمة للأيتام" : "Rahma Children's Home";
+    this.officer = stage !== "officer";
+    this.settings = [];
+    this.children = Array.from({ length: kids }, (_, i) => ({
+      n: i + 1,
+      name: NAMES[lang][i % 8] + (i >= 8 ? ` ${Math.floor(i / 8) + 1}` : ""),
+      settled: false,
+    }));
+    this.batch = null;
+    this.returns = [];
+    this.uploads = new Map();
+    this.calls = [];
+    /** رفضٌ يُزرع لدالّةٍ مرّةً واحدة: { fn: result } */
+    this.refuse = {};
+    if (stage !== "officer" && stage !== "settings") this.addSetting("active");
+    if (stage === "ready") for (const k of this.children) k.settled = k.n !== kids;
+  }
+
+  addSetting(status, data) {
+    const who = (names) => names.map((n) => ({ id: personId(n), email: masked(n), factor: true }));
+    this.settings.push({
+      id: uuid("55", this.settings.length + 1),
+      country: "LK",
+      org_id: ORG,
+      org: this.org,
+      fee_policy: data?.feePolicy ?? "wamy_bears",
+      bank_account_ref: data?.accountRef ?? "Rahma ****4821",
+      start_month: `${data?.startMonth ?? MONTH}`,
+      unbatched_days: data?.days ?? 35,
+      status,
+      preparers: who(["entry"]),
+      approvers: who(["approver"]),
+      confirmers: who(["confirmer"]),
+      proposed_by: masked("second"),
+      proposed_at: `${TODAY}T08:00:00Z`,
+      reason: data?.reason ?? "first setup for this country",
+      decided_by: null,
+      decided_at: null,
+      decide_reason: null,
+      mine: false,
+      by: data ? "approver" : "second",
+    });
+  }
+
+  get active() {
+    return this.settings.some((s) => s.status === "active");
+  }
+
+  board(who) {
+    const admin = PEOPLE[who].role === "admin";
+    const b = this.batch;
+    const inBatch = b && b.status !== "cancelled" ? b.lines.length : 0;
+    const ready = this.children.filter((k) => k.settled && !this.held(k)).length - inBatch;
+    const out = this.children.length - ready - inBatch;
+    const sent = b?.status === "recorded" ? inBatch : 0;
+    return ok({
+      board: {
+        country: "LK",
+        admin,
+        orgs: this.active
+          ? [
+              {
+                org_id: ORG,
+                org: this.org,
+                fee_policy: "wamy_bears",
+                start_month: MONTH,
+                can_prepare: who === "entry",
+                can_import: admin || who === "entry",
+              },
+            ]
+          : [],
+        batches: b ? [this.summary()] : [],
+        coverage: this.active
+          ? [
+              {
+                org_id: ORG,
+                currency: "USD",
+                sent,
+                open: inBatch - sent,
+                ready,
+                out,
+                ...(admin && out ? { out_by_code: this.whyOut() } : {}),
+              },
+            ]
+          : [],
+        no_setting: admin ? 0 : null,
+      },
+      setup: admin
+        ? {
+            officer: this.officer,
+            settings: this.settings.map((s) => ({ country: "LK", status: s.status })),
+          }
+        : { officer: null, settings: null },
+    });
+  }
+
+  held(kid) {
+    return kid.hold !== undefined;
+  }
+
+  whyOut() {
+    const review = this.children.filter((k) => k.hold).length;
+    const not_settled = this.children.filter((k) => !k.settled && !k.hold).length;
+    return { ...(review ? { review } : {}), ...(not_settled ? { not_settled } : {}) };
+  }
+
+  summary() {
+    const b = this.batch;
+    const rows = b.lines.map((l) => l.row).filter(Boolean);
+    return {
+      id: BATCH,
+      batch_no: "TB-000042",
+      org_id: ORG,
+      org: this.org,
+      currency: "USD",
+      month: MONTH,
+      status: b.status,
+      total: this.total(),
+      lines: b.lines.length,
+      waiting: rows.filter((r) => r.status === "transferred").length,
+      delivered: rows.filter((r) => r.status === "delivered").length,
+      transferred_on: b.transferred_on,
+      days: b.transferred_on ? 0 : null,
+      received: b.received_on !== null,
+      closed: b.closed,
+    };
+  }
+
+  total() {
+    return this.batch.lines.length * 50;
+  }
+
+  prepare(who) {
+    if (who !== "entry") return no("not_named");
+    const ready = this.children.filter((k) => k.settled && !this.held(k));
+    if (!ready.length) return no("nothing_ready");
+    this.batch = {
+      status: "draft",
+      steps: [["prepared", who]],
+      hash: `h${this.calls.length}`,
+      changed: 0,
+      transferred_on: null,
+      bank_ref: null,
+      received_on: null,
+      received_amount: null,
+      received_currency: null,
+      closed: false,
+      lines: ready.map((k, i) => ({ id: uuid("11", k.n), line_no: i + 1, kid: k, row: null })),
+    };
+    return ok({
+      batch: BATCH,
+      batch_no: "TB-000042",
+      lines: ready.length,
+      total: this.total(),
+    });
+  }
+
+  screen(who) {
+    const b = this.batch;
+    if (!b) return no("not_found");
+    const admin = PEOPLE[who].role === "admin";
+    const is = (s) => b.status === s;
+    const why = (step) => {
+      const need = {
+        submit: "entry",
+        authorise: "approver",
+        record: "approver",
+        confirm: "confirmer",
+      };
+      const at = {
+        submit: "draft",
+        authorise: "submitted",
+        record: "authorised",
+        confirm: "recorded",
+      };
+      if (!is(at[step])) return "bad_state";
+      return need[step] === who ? null : "not_named";
+    };
+    const given = b.lines.reduce((a, l) => a + (l.row?.handed_amount ?? 0), 0);
+    const back = this.returns
+      .filter((r) => r.state === "confirmed")
+      .reduce((a, r) => a + r.amount, 0);
+    const open = b.lines.filter((l) => l.row?.status === "transferred").length;
+    const waiting = b.lines
+      .filter((l) => l.row?.status === "waiting_family" && !l.row.handed_on)
+      .reduce((a, l) => a + l.row.due, 0);
+    return ok({
+      batch: {
+        id: BATCH,
+        batch_no: "TB-000042",
+        country: "LK",
+        org_id: ORG,
+        org: this.org,
+        currency: "USD",
+        month: MONTH,
+        status: b.status,
+        total: this.total(),
+        fee_total: b.lines.length * 1.5,
+        fee_policy: "wamy_bears",
+        hash: b.hash,
+        transferred_on: b.transferred_on,
+        received_on: b.received_on,
+        received_amount: b.received_amount,
+        received_currency: b.received_currency,
+        closed_at: b.closed ? `${TODAY}T12:00:00Z` : null,
+        ...(admin ? { bank_account_ref: "Rahma ****4821", bank_ref: b.bank_ref } : {}),
+      },
+      lines: b.lines.map((l) => ({
+        id: l.id,
+        line_no: l.line_no,
+        child: l.kid.name,
+        month: MONTH,
+        paid: 50,
+        refunded: 0,
+        fee: 1.5,
+        sent: 50,
+        resent: false,
+        row: l.row,
+      })),
+      excluded: this.children
+        .filter((k) => !b.lines.some((l) => l.kid === k))
+        .map((k) => ({
+          child: k.name,
+          month: MONTH,
+          ...(admin
+            ? {
+                paid: 50,
+                refunded: 0,
+                code: k.hold ? "review" : "not_settled",
+                note: k.hold ?? null,
+              }
+            : {}),
+        })),
+      account: b.received_on
+        ? {
+            undistributed: b.received_amount - given - back,
+            waiting,
+            open_rows: open,
+          }
+        : { undistributed: null, waiting: null, open_rows: open },
+      returns: this.returns.map((r) => ({ ...r, mine: r.by === who })),
+      ready_left_out: 0,
+      changed: b.changed,
+      corrections: [],
+      can: {
+        prepare: is("draft") && who === "entry",
+        submit: is("draft") && who === "entry",
+        cancel: is("draft") && who === "entry",
+        return: is("submitted") && who === "approver",
+        authorise: is("submitted") && who === "approver",
+        record: is("authorised") && who === "approver",
+        not_sent: is("authorised") && who === "second",
+        propose_return: is("recorded") && !b.closed && who === "approver",
+        confirm: is("recorded") && who === "confirmer",
+      },
+      steps: b.steps.map(([step, by], i) => ({
+        step,
+        at: `${TODAY}T0${i + 5}:00:00Z`,
+        mine: by === who,
+        ...(admin && step !== "received" ? { who: masked(by) } : {}),
+      })),
+      why: Object.fromEntries(["submit", "authorise", "record", "confirm"].map((s) => [s, why(s)])),
+      named: admin
+        ? {
+            prepare: [masked("entry")],
+            approve: [masked("approver")],
+            confirm: [masked("confirmer")],
+          }
+        : null,
+      refs: Object.fromEntries(
+        b.lines.map((l) => [
+          l.id,
+          {
+            code: `LK-${1040 + l.kid.n}`,
+            ...(admin
+              ? { orphan: uuid("22", l.kid.n), payment: uuid("33", l.kid.n), guest: null }
+              : {}),
+          },
+        ]),
+      ),
+    });
+  }
+
+  turns(who) {
+    const b = this.batch;
+    if (!b || b.closed) return ok([]);
+    const rows = b.lines.map((l) => l.row).filter(Boolean);
+    const count =
+      rows.filter(
+        (r) =>
+          !r.return_pending &&
+          ((r.status === "transferred" && r.problem) ||
+            (["transferred", "waiting_family"].includes(r.status) && r.handed_on && !r.short)),
+      ).length + this.returns.filter((r) => r.state === "proposed" && r.by !== who).length;
+    const turn =
+      b.status === "draft" && who === "entry"
+        ? "submit"
+        : b.status === "submitted" && who === "approver"
+          ? "authorise"
+          : b.status === "authorised" && who === "approver"
+            ? "record"
+            : b.status === "recorded" && who === "confirmer" && count > 0
+              ? "confirm"
+              : null;
+    if (!turn) return ok([]);
+    return ok([
+      {
+        id: BATCH,
+        batch_no: "TB-000042",
+        country: "LK",
+        org: this.org,
+        currency: "USD",
+        month: MONTH,
+        total: this.total(),
+        turn,
+        count,
+      },
+    ]);
+  }
+
+  row(id) {
+    return this.batch?.lines.find((l) => l.row?.id === id)?.row;
+  }
+
+  closeCheck() {
+    const b = this.batch;
+    const s = this.screen("approver").data;
+    b.closed =
+      s.account.open_rows === 0 &&
+      s.account.undistributed - s.account.waiting <= 0 &&
+      !this.returns.some((r) => r.state === "proposed") &&
+      !b.lines.some((l) => l.row.status === "waiting_family");
+    return b.closed;
+  }
+
+  /** يجيب دالّةً لشخص. `undefined` تعني: ليست من دوالّ التحويل. */
+  answer(fn, who, d) {
+    this.calls.push([fn, who, d]);
+    const planted = this.refuse[fn];
+    if (planted) {
+      delete this.refuse[fn];
+      return planted;
+    }
+    const b = this.batch;
+    const settle = (step) => b.steps.push([step, who]);
+    switch (fn) {
+      case "getFocusCountries":
+        return ["LK", "PK", "TH", "SD", "SN"];
+      case "getTransferTurns":
+        return this.turns(who);
+      case "getTransferBoard":
+        return this.board(who);
+      case "getTransferBatch":
+        return this.screen(who);
+      case "prepareTransfer":
+        return this.prepare(who);
+      case "submitTransfer":
+        if (b.changed) return no("line_changed", { count: b.changed });
+        b.status = "submitted";
+        settle("submitted");
+        return ok({ ok: true });
+      case "authoriseTransfer":
+        if (d.hash !== b.hash) return no("stale_view");
+        b.status = "authorised";
+        settle("authorised");
+        return ok({ ok: true });
+      case "recordTransfer":
+        if (d.bankRef.length < 3) return no("bad_bank_ref");
+        if (Number(d.amount) !== this.total())
+          return no("amount_mismatch", {
+            bank_amount: Number(d.amount),
+            total: this.total(),
+            currency: "USD",
+          });
+        b.status = "recorded";
+        b.transferred_on = d.on;
+        b.bank_ref = d.bankRef;
+        settle("recorded");
+        for (const l of b.lines)
+          l.row = {
+            id: uuid("44", l.kid.n),
+            status: "transferred",
+            handed_on: null,
+            handed_amount: null,
+            handed_currency: null,
+            due: null,
+            short: null,
+            problem: null,
+            waiting_reason: null,
+            slip: false,
+            returned_on: null,
+            return_pending: false,
+          };
+        return ok({ ok: true });
+      case "stepTransferBack":
+        if (d.reason.length < (d.to === "not_sent" ? 10 : 5)) return no("reason_required");
+        b.status = d.to === "return" ? "draft" : d.to === "cancel" ? "cancelled" : "submitted";
+        b.steps = b.steps.slice(0, d.to === "not_sent" ? 2 : 1);
+        return ok({ ok: true });
+      case "importSettlement": {
+        const [head = "", ...rows] = d.csv.trim().split(/\r?\n/);
+        if (head !== "payment_ref,currency,gross,fee,net,settled_on,payout_ref")
+          return no("bad_columns");
+        const out = rows.map((r, i) => {
+          const ref = r.split(",")[0];
+          const kid = this.children[i];
+          const code = ref.startsWith("x")
+            ? "gross_mismatch"
+            : kid?.settled
+              ? "duplicate"
+              : "created";
+          if (code === "created" && !d.dry && kid) kid.settled = true;
+          return { row: i + 1, ref, code };
+        });
+        return ok({
+          dry: d.dry,
+          created: out.filter((r) => r.code === "created").length,
+          rows: out,
+        });
+      }
+      case "getTransferSettings":
+        return ok({
+          officer: this.officer,
+          settings: this.settings.map(({ by, ...s }) => ({ ...s, mine: by === who })),
+          orgs: [{ id: ORG, name: this.org, country: "LK" }],
+          people: ["entry", "approver", "second", "confirmer"].map((n) => ({
+            id: personId(n),
+            email: masked(n),
+            factor: n !== "second",
+            role: PEOPLE[n].role,
+            country: PEOPLE[n].role === "admin" ? null : "LK",
+          })),
+        });
+      case "proposeTransferSetting":
+        if (d.reason.length < 10) return no("reason_required");
+        if (!d.preparers.length || !d.approvers.length || !d.confirmers.length)
+          return no("bad_people");
+        this.addSetting("proposed", d);
+        return ok({ ok: true, id: "x" });
+      case "decideTransferSetting": {
+        if (d.reason.length < 10) return no("reason_required");
+        const s = this.settings.find((x) => x.id === d.id);
+        s.status = d.activate ? "active" : "refused";
+        s.decide_reason = d.reason;
+        return ok({ ok: true });
+      }
+      case "setTransferHold": {
+        if (d.note.length < 5) return no("note_required");
+        const line = b?.lines.find((l) => uuid("22", l.kid.n) === d.id);
+        if (line) {
+          line.kid.hold = d.note;
+          if (b.status === "draft" || b.status === "submitted") b.changed += 1;
+        }
+        return ok({ ok: true, id: "h", already_sent: 0 });
+      }
+      case "getTransferHolds":
+        return ok({ officer: false, items: [] });
+      case "getOrgTransfers":
+        return ok({
+          batches:
+            b?.status === "recorded"
+              ? [
+                  {
+                    id: BATCH,
+                    batch_no: "TB-000042",
+                    month: MONTH,
+                    transferred_on: b.transferred_on,
+                    total: this.total(),
+                    currency: "USD",
+                    received_on: b.received_on,
+                    received_amount: b.received_amount,
+                    received_currency: b.received_currency,
+                    undistributed: this.screen("approver").data.account.undistributed,
+                    closed: b.closed,
+                    rows: b.lines.map((l) => ({
+                      id: l.row.id,
+                      line_no: l.line_no,
+                      child: l.kid.name,
+                      month: MONTH,
+                      amount: 50,
+                      due: l.row.due,
+                      status: l.row.status,
+                      handed_on: l.row.handed_on,
+                      handed_amount: l.row.handed_amount,
+                      handed_currency: l.row.handed_currency,
+                      slip: l.row.slip,
+                      problem: l.row.problem,
+                      return_pending: l.row.return_pending,
+                    })),
+                    not_in: this.children
+                      .filter((k) => !b.lines.some((l) => l.kid === k))
+                      .map((k) => k.name),
+                  },
+                ]
+              : [],
+          codes: Object.fromEntries(
+            (b?.lines ?? []).filter((l) => l.row).map((l) => [l.row.id, `LK-${1040 + l.kid.n}`]),
+          ),
+        });
+      case "recordOrgReceived":
+        if (d.currency === "USD" && Number(d.amount) > this.total()) return no("bad_amount");
+        b.received_on = d.on;
+        b.received_amount = Number(d.amount);
+        b.received_currency = d.currency;
+        settle("received");
+        for (const l of b.lines)
+          l.row.due = Math.floor((b.received_amount / b.lines.length) * 100) / 100;
+        return ok({ ok: true });
+      case "createSlipUpload": {
+        const path = `${d.row}/slip-${this.uploads.size + 1}.jpg`;
+        this.uploads.set(path, false);
+        return ok({ path, signedUrl: UPLOAD + path });
+      }
+      case "markHandover": {
+        const r = this.row(d.row);
+        if (d.problem) {
+          Object.assign(r, {
+            problem: d.problem,
+            handed_on: null,
+            handed_amount: null,
+            slip: false,
+          });
+          return ok({ ok: true, problem: d.problem });
+        }
+        if (!this.uploads.get(d.path)) return no("slip_missing");
+        Object.assign(r, {
+          handed_on: d.on,
+          handed_amount: Number(d.amount),
+          handed_currency: d.currency,
+          short: Number(d.amount) < r.due,
+          problem: null,
+          slip: true,
+        });
+        return ok({ ok: true, short: r.short });
+      }
+      case "openTransferSlip":
+        return ok({ url: SLIP, pdf: false });
+      case "confirmTransferDelivery":
+        this.row(d.row).status = "delivered";
+        return ok({ ok: true, status: "delivered", closed: this.closeCheck() });
+      case "acceptFamilyWait":
+        if (d.reason.length < 5) return no("reason_required");
+        Object.assign(this.row(d.row), { status: "waiting_family", waiting_reason: d.reason });
+        return ok({ ok: true, status: "waiting_family", closed: this.closeCheck() });
+      case "proposeTransferReturn": {
+        if (d.bankRef.length < 3) return no("bad_bank_ref");
+        if (d.reason.length < 5) return no("reason_required");
+        const line = b.lines.find((l) => l.row.id === d.row);
+        if (line) line.row.return_pending = true;
+        this.returns.push({
+          id: uuid("66", this.returns.length + 1),
+          line_no: line?.line_no ?? null,
+          amount: Number(d.amount ?? 0),
+          currency: "USD",
+          returned_on: d.on,
+          bank_ref: d.bankRef,
+          reason: d.reason,
+          state: "proposed",
+          by: who,
+          row: d.row,
+        });
+        return ok({ ok: true, id: "r" });
+      }
+      case "decideTransferReturn": {
+        if (d.reason.length < 5) return no("reason_required");
+        const r = this.returns.find((x) => x.id === d.id);
+        r.state = d.confirm ? "confirmed" : "refused";
+        const row = this.row(r.row);
+        if (row) {
+          row.return_pending = false;
+          if (d.confirm) row.status = "returned";
+        }
+        return ok({ ok: true, state: r.state, closed: this.closeCheck() });
+      }
+      default:
+        return undefined;
+    }
+  }
+}
+
+/** ما تحتاجه الصفحات حول الشاشة، ولا يختبره هذا السكربت. */
+function around(fn, who, world) {
+  const { role } = PEOPLE[who];
+  if (fn === "getAdminOverview") return { allowed: true, overview: overviewSample };
+  if (fn === "getMyCountryAccess")
+    return ok({
+      admin: false,
+      countries: role === "admin" ? [] : [{ code: "LK", name_ar: "سريلانكا", role }],
+    });
+  if (fn === "getMyOrgWorkspace")
+    return {
+      org: { id: ORG, name: world.org, city: "Colombo", region: null, status: "approved" },
+      orphans: [],
+    };
+  if (fn === "getMyOrgKyc")
+    return {
+      org_id: ORG,
+      status: "approved",
+      kyc: { country_code: "LK" },
+      documents: [],
+      missing: [],
+    };
+  if (fn === "getOrgInbox") return { ok: true, messages: [] };
+  return undefined;
+}
+const overviewSample = {
+  money: { fees: 0, failed: 0, balance: 0, pending: 0, disputed: 0, collected: 0, disbursed: 0 },
+  orphans: {
+    total: 0,
+    published: 0,
+    monthly_gap: 0,
+    monthly_need: 0,
+    monthly_funded: 0,
+    awaiting_review: 0,
+    fully_sponsored: 0,
+  },
+  currency: "USD",
+  sponsors: {
+    total: 0,
+    active: 0,
+    with_active: 0,
+    sponsorships: 0,
+    awaiting_payment: 0,
+    monthly_committed: 0,
+  },
+  orphan_rows: [],
+  pending_orgs: [],
+  sponsor_rows: [],
+  organizations: { total: 0, pending: 0, approved: 0 },
+  pending_orphans: [],
+  money_by_currency: [],
+  orphan_rows_total: 0,
+  sponsor_rows_total: 0,
+  orphans_by_currency: [],
+  committed_by_currency: [],
+};
+
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "*",
+  "access-control-allow-methods": "*",
+};
+
+/**
+ * يفتح متصفّحاً لشخص: جلسةٌ مزروعة (aal2)، وخادمٌ يجيبه `world`، ولا طلبٌ يخرج من هذا الجهاز.
+ * بوّابات الفريق تُرسم بالعربية للجميع اليوم (`_authenticated/route.tsx`)؛ فلمشي الإنجليزية يُرفع هذا
+ * الغلاف في ناتج البناء نفسه، ويسقط الاختبار إن تغيّر شكله ولم يعد يُرفع.
+ */
+export async function openAs(browser, { base, names, world, who, lang, viewport }) {
+  const phone = viewport.width < 768;
+  const ctx = await browser.newContext({
+    viewport,
+    locale: lang,
+    reducedMotion: "reduce",
+    hasTouch: phone,
+    isMobile: phone,
+    deviceScaleFactor: phone ? 2 : 1,
+  });
+  await ctx.addCookies([{ name: "kh_lang", value: lang, url: base }]);
+  const user = {
+    id: personId(who),
+    aud: "authenticated",
+    role: "authenticated",
+    email: PEOPLE[who].email,
+    app_metadata: {},
+    user_metadata: {},
+  };
+  const exp = Math.floor(Date.now() / 1000) + 36000;
+  const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const token = `${part({ alg: "HS256", typ: "JWT" })}.${part({ sub: user.id, exp, aal: "aal2" })}.e2e`;
+  await ctx.addInitScript(
+    ([k, v]) => localStorage.setItem(k, v),
+    [
+      sessionStorageKey(HOST),
+      JSON.stringify({
+        access_token: token,
+        refresh_token: "e2e",
+        token_type: "bearer",
+        expires_in: 36000,
+        expires_at: exp,
+        user,
+      }),
+    ],
+  );
+  await ctx.route(
+    (u) => u.hostname !== "127.0.0.1",
+    (r) => {
+      const url = r.request().url();
+      if (url.startsWith(UPLOAD)) {
+        if (r.request().method() === "PUT")
+          world.uploads.set(decodeURIComponent(url.slice(UPLOAD.length)), true);
+        return r.fulfill({ status: 200, headers: CORS, body: "{}" });
+      }
+      if (url === SLIP)
+        return r.fulfill({ contentType: "image/svg+xml", body: slipArt, headers: CORS });
+      if (/auth\/v1\/user/.test(url)) return r.fulfill({ json: user, headers: CORS });
+      if (/user_roles/.test(url))
+        return r.fulfill({ json: [{ role: PEOPLE[who].role }], headers: CORS });
+      return r.fulfill({ json: [], headers: CORS });
+    },
+  );
+  await ctx.route("**/_serverFn/**", (r) => {
+    const fn = names.get(new URL(r.request().url()).pathname.split("/").pop());
+    const said = world.answer(fn, who, inputOf(r.request())) ?? around(fn, who, world);
+    return said === undefined
+      ? r.fulfill({ status: 500, body: "{}" })
+      : r.fulfill({ json: { result: said, context: {} } });
+  });
+  if (lang === "en")
+    await ctx.route(/\/assets\/route-[\w-]+\.js/, async (r) => {
+      const res = await r.fetch();
+      const body = await res.text();
+      const lifted = body
+        .replace(/locale:([`"'])ar\1,children/, "locale:$1en$1,children")
+        .replace(/dir:([`"'])rtl\1,lang:([`"'])ar\2/, "dir:$1ltr$1,lang:$2en$2");
+      if (/pendingComponent|locale:/.test(body) && lifted === body)
+        throw new Error("e2e-transfers: غلاف العربية في _authenticated تغيّر شكله");
+      return r.fulfill({ response: res, body: lifted });
+    });
+  return ctx;
+}

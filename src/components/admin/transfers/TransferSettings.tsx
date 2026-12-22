@@ -2,9 +2,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
-import { DoneNote, Field, RefusalNote } from "@/components/admin/transfers/parts";
+import { Field, RefusalNote, Said } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
-import { refusedBy, SELECT, useSend } from "@/components/admin/transfers/use-transfer";
+import { refusedBy, SELECT, useSaid, useSend } from "@/components/admin/transfers/use-transfer";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,8 +41,10 @@ function People({ people }: { people: SettingPerson[] | null }) {
   return (
     <ul>
       {(people ?? []).map((p) => (
-        <li key={p.id} className="break-all">
-          <bdi dir="ltr">{p.email}</bdi>
+        <li key={p.id}>
+          <bdi dir="ltr" className="break-all">
+            {p.email}
+          </bdi>
           {!p.factor && <b className="text-destructive"> · {c.noFactor}</b>}
         </li>
       ))}
@@ -174,8 +176,10 @@ function Form({
                       setPicked((v) => ({ ...v, [p.id]: e.target.checked ? g : undefined }))
                     }
                   />
-                  <span className="min-w-0 break-all">
-                    <bdi dir="ltr">{p.email}</bdi>{" "}
+                  <span className="min-w-0">
+                    <bdi dir="ltr" className="break-all">
+                      {p.email}
+                    </bdi>{" "}
                     <span className="text-muted-foreground">
                       {c.role[p.role]}
                       {elsewhere && ` · ${c.takenIn}`}
@@ -326,14 +330,11 @@ export function TransferSettings({ country }: { country: string }) {
     queryFn: () => getTransferSettings(),
   });
   const [form, setForm] = useState(false);
-  const [note, setNote] = useState("");
-  const noteRef = useRef<HTMLDivElement>(null);
+  const { note, box, say } = useSaid();
   const res = q.data;
   const done = (text: string) => {
     setForm(false);
-    setNote(text);
-    void client.invalidateQueries({ queryKey: ["transfers"] });
-    requestAnimationFrame(() => noteRef.current?.focus());
+    say(text, client.invalidateQueries({ queryKey: ["transfers"] }));
   };
   if (q.isPending) return <PanelSkeleton />;
   if (!res?.ok)
@@ -351,9 +352,7 @@ export function TransferSettings({ country }: { country: string }) {
   return (
     <div className="space-y-4 text-small" data-transfer-settings>
       <p className="max-w-3xl leading-7">{c.settingsLead}</p>
-      <div ref={noteRef} tabIndex={-1} className="focus-visible:outline-none">
-        <DoneNote>{note}</DoneNote>
-      </div>
+      <Said box={box}>{note}</Said>
       {live.length === 0 && !form && <p className="font-semibold">{c.noSettings}</p>}
       <ul className="space-y-3">
         {live.map((s) => (

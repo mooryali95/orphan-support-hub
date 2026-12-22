@@ -502,6 +502,11 @@ function NextCard({
           </Button>
         )}
       </div>
+      {fixing(screen).length > 0 && (
+        <div className="mt-4">
+          <StepsBack steps={fixing(screen)} screen={screen} onDone={onDone} />
+        </div>
+      )}
       {act === "record" && <RecordForm screen={screen} onDone={onDone} />}
       {act === "remainder" && (
         <div className="mt-4">
@@ -521,7 +526,7 @@ function NextCard({
               {c.askTitle(isolate(total), isolate(b.org))}
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
-              <ol className="list-decimal space-y-2 ps-5 text-body leading-8 text-foreground">
+              <ol className="list-decimal space-y-2 ps-6 text-start text-body leading-8 text-foreground">
                 <li className="font-bold">{c.askLocks}</li>
                 <li>{c.askThen}</li>
                 <li>{c.askLast}</li>
@@ -552,44 +557,60 @@ function NextCard({
   );
 }
 
-/** إعادةٌ وإلغاءٌ و«لم يُحوَّل»: كلٌّ بسببٍ مكتوب، وتحت طيّةٍ لأنها ليست الطريق المعتاد. */
-function OtherSteps({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
+const backSteps = ({ can }: BatchScreen): StepBack[] => [
+  ...(can.return ? (["return"] as const) : []),
+  ...(can.not_sent ? (["not_sent"] as const) : []),
+  ...(can.cancel ? (["cancel"] as const) : []),
+];
+/** حين تكون العودة هي الخطوة التالية نفسها يكون زرّها في بطاقتها، لا تحت «خيارات أخرى». */
+const fixing = (s: BatchScreen): StepBack[] =>
+  ["send_back", "settings_changed"].includes(nextAction(s).action) ? backSteps(s) : [];
+
+/** إعادةٌ وإلغاءٌ و«لم يُحوَّل»: كلٌّ بسببٍ مكتوب. */
+function StepsBack({
+  steps,
+  screen,
+  onDone,
+}: {
+  steps: StepBack[];
+  screen: BatchScreen;
+  onDone: Settled;
+}) {
   const c = useCopy(TRANSFERS_COPY);
   const { busy, refused, send } = useSend();
-  const act = nextAction(screen).action;
-  const [open, setOpen] = useState(act === "send_back" || act === "settings_changed");
-  const { can } = screen;
-  const steps: StepBack[] = [
-    ...(can.return ? (["return"] as const) : []),
-    ...(can.not_sent ? (["not_sent"] as const) : []),
-    ...(can.cancel ? (["cancel"] as const) : []),
-  ];
-  if (steps.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {steps.map((to) => (
+        <ReasonStep
+          key={to}
+          button={c.backStep[to].button}
+          lead={c.backStep[to].lead}
+          yes={c.backStep[to].yes}
+          danger={to === "cancel"}
+          busy={busy}
+          refused={refused}
+          hook={to}
+          onSend={async (reason) => {
+            const done = await send(() =>
+              stepTransferBack({ data: { id: screen.batch.id, to, reason } }),
+            );
+            if (done) await onDone(c.backStep[to].done);
+            return done !== null;
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function OtherSteps({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
+  const c = useCopy(TRANSFERS_COPY);
+  const [open, setOpen] = useState(false);
+  const steps = backSteps(screen);
+  if (steps.length === 0 || fixing(screen).length > 0) return null;
   return (
     <Fold title={c.more} open={open} onOpen={setOpen} hook="more">
-      {() => (
-        <div className="flex flex-wrap gap-2">
-          {steps.map((to) => (
-            <ReasonStep
-              key={to}
-              button={c.backStep[to].button}
-              lead={c.backStep[to].lead}
-              yes={c.backStep[to].yes}
-              danger={to === "cancel"}
-              busy={busy}
-              refused={refused}
-              hook={to}
-              onSend={async (reason) => {
-                const done = await send(() =>
-                  stepTransferBack({ data: { id: screen.batch.id, to, reason } }),
-                );
-                if (done) await onDone(c.backStep[to].done);
-                return done !== null;
-              }}
-            />
-          ))}
-        </div>
-      )}
+      {() => <StepsBack steps={steps} screen={screen} onDone={onDone} />}
     </Fold>
   );
 }
@@ -665,6 +686,7 @@ export function BatchDetail({
   const screen = res.data;
   const b = screen.batch;
   const sent = b.status === "recorded";
+  const confirming = nextAction(screen).action === "confirm";
   return (
     <div ref={box} className="space-y-6" data-transfer-batch={b.status}>
       <header>
@@ -703,9 +725,11 @@ export function BatchDetail({
       <OtherSteps screen={screen} onDone={settled} />
       <Returns screen={screen} onDone={settled} />
       {sent ? (
+        // من يؤكّد يجد الإيصالات تحت خطوته مباشرة، ثم الحساب.
         <>
-          <AtOrg screen={screen} />
+          {!confirming && <AtOrg screen={screen} />}
           <BatchLines screen={screen} onDone={settled} />
+          {confirming && <AtOrg screen={screen} />}
           <Sums screen={screen} />
           <Excluded screen={screen} />
         </>

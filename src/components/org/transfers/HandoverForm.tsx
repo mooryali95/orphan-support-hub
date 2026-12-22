@@ -214,7 +214,7 @@ export function HandoverForm({
           <img
             src={shot.url}
             alt={c.photoAlt}
-            className="max-h-56 w-auto max-w-full rounded-xl border border-border"
+            className="max-h-36 w-auto max-w-full rounded-xl border border-border"
           />
         )}
         {missing && (

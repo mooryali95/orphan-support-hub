@@ -142,7 +142,7 @@ const TAB_LABELS: Record<Tab, string> = {
   decisions: "سجلّ القرارات",
   data: "بناء البيانات",
   report: "التقرير الشامل",
-  transfers: "تحويلاتٌ تنتظر المطابقة",
+  transfers: "التحويلات",
   payments: "توجيه الدفع",
   pledges: "التعهّدات",
   rec_payments: "المدفوعات",

@@ -3,9 +3,9 @@ import { useId, useRef, useState } from "react";
 
 import { TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
-import { DoneNote, RefusalNote } from "@/components/admin/transfers/parts";
+import { RefusalNote, Said } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
-import { useSend } from "@/components/admin/transfers/use-transfer";
+import { useSaid, useSend } from "@/components/admin/transfers/use-transfer";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatMoneyExact, isolate } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
@@ -75,7 +75,12 @@ export function SettlementImport({
   const { busy, refused, send, setRefused } = useSend();
   const [file, setFile] = useState<{ name: string; csv: string } | null>(null);
   const [out, setOut] = useState<SettlementOutcome | null>(null);
-  const [note, setNote] = useState("");
+  const { note, setNote, box, say } = useSaid();
+  const done = (text: string, after?: Promise<void> | void) => {
+    setOut(null);
+    setFile(null);
+    say(text, after);
+  };
 
   async function pick(f: File | undefined) {
     if (!f) return;
@@ -135,7 +140,7 @@ export function SettlementImport({
       </div>
       <div role="status">{busy && !out && <p>{c.checking}</p>}</div>
       <RefusalNote refused={refused} />
-      <DoneNote>{note}</DoneNote>
+      <Said box={box}>{note}</Said>
       {out && (
         <div className="space-y-4 rounded-2xl border border-border p-4">
           <p role="status" className="text-body font-bold" data-checked={out.created}>
@@ -159,14 +164,7 @@ export function SettlementImport({
                     </p>
                     {r.old &&
                       (admin ? (
-                        <Old
-                          old={r.old}
-                          onVoid={() => {
-                            setOut(null);
-                            setFile(null);
-                            setNote(c.voided);
-                          }}
-                        />
+                        <Old old={r.old} onVoid={() => done(c.voided)} />
                       ) : (
                         <p className="text-muted-foreground">{c.oldAdmin}</p>
                       ))}
@@ -184,13 +182,7 @@ export function SettlementImport({
               data-save-csv
               onClick={() =>
                 void send(() => importSettlement({ data: { csv: file.csv, dry: false } })).then(
-                  async (done) => {
-                    if (!done) return;
-                    setOut(null);
-                    setFile(null);
-                    setNote(c.saved(done.created));
-                    await onSaved();
-                  },
+                  (saved) => saved && done(c.saved(saved.created), onSaved()),
                 )
               }
             >
