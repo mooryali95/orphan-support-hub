@@ -718,6 +718,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'transfer_return_propose(uuid,date,text,numeric,text)',
     'transfer_remainder_propose(uuid,date,text,text)',
     'transfer_return_decide(uuid,boolean,text)',
+    'admin_transfer_readiness()',
     'transfer_support_open(uuid)',
     'owns_org_folder(text)',
     'payment_hold_state()',

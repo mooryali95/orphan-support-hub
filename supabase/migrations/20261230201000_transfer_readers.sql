@@ -87,10 +87,15 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
    WHERE x.state = 'paid'
      AND (t.start_month IS NULL OR x.month >= t.start_month)
      AND x.paid_on < public.transfer_today() - COALESCE(t.unbatched_days, c.days, 35)
-     AND NOT EXISTS (SELECT 1 FROM public.transfer_batch_lines l
-                      WHERE l.released_at IS NULL
+     -- تحويلٌ لم يُسجَّل بعد لم يُرسل شيئاً: مسوّدةٌ منسيّة لا تُخفي دفعةً تنتظر.
+     AND NOT EXISTS (SELECT 1 FROM public.transfer_batch_lines l JOIN public.transfer_batches b ON b.id = l.batch_id
+                      WHERE l.released_at IS NULL AND b.status = 'recorded'
                         AND ((x.kind = 'payment' AND l.payment_id = x.source_id)
                           OR (x.kind = 'guest_support' AND l.guest_support_id = x.source_id)))
+     -- وشهرُ ضيفٍ خُصّص في سجلّ الدعم أُنفق من هناك.
+     AND (x.kind <> 'guest_support' OR NOT EXISTS (SELECT 1 FROM public.fund_allocations f LEFT JOIN public.guest_supports g ON g.id = x.source_id
+           WHERE f.voided_at IS NULL AND ((f.source_kind = 'guest_support' AND f.source_id = x.source_id)
+              OR (f.source_kind = 'pledge' AND f.source_id = g.pledge_id))))
 $$;
 
 -- حال دفعةٍ بعينها كما يراها دافعها. لا صفّ = لم يُقل عنها شيء بعد.

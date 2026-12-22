@@ -86,7 +86,7 @@ BEGIN
         <> 'not_settled,refunded,disputed,child_left,child_frozen' THEN RAISE EXCEPTION 'FAIL — المستبعد: %', _g; END IF;
   -- فريق الدولة يرى الأسماء لا الأسباب ولا الحساب ولا مرجع البنك، ولا أحد يرى الكافل.
   _g := pg_temp.as_user('entry', format('transfer_batch_get(%L)', pg_temp.v('b')));
-  IF (_g->'excluded')::text ~ 'code|note|paid' OR _g->'batch' ? 'bank_account_ref' OR _g::text ~ '7781|tw-|sponsor|@'
+  IF (_g->'excluded')::text ~ 'code|note|paid' OR _g->'batch' ? 'bank_account_ref' OR _g::text ~ 'مستفيد|tw-|sponsor|@'
      OR jsonb_array_length(_g->'excluded') <> 5 THEN RAISE EXCEPTION 'FAIL — فريق الدولة رأى أكثر من حقّه: %', _g; END IF;
   IF (_g->'can')::text ~ 'true' THEN RAISE EXCEPTION 'FAIL — مُدخلٌ غير مسمّى عُرضت عليه خطوة: %', _g->'can'; END IF;
   RAISE NOTICE 'PASS — TB-02: التجهيز للمسمّى وحده، وصفر دفعةٍ جاهزةٍ خارجه بلا سبب';
@@ -332,7 +332,8 @@ BEGIN
   PERFORM pg_temp.want('لا يُجهَّز', 'preparer', pg_temp.prep(), 'nothing_ready');
   PERFORM pg_temp.payment_now(_p, 'paid', 10);
   IF NOT EXISTS (SELECT 1 FROM public.transfer_exclusions WHERE payment_id = _p AND lifted_at IS NULL) THEN RAISE EXCEPTION 'FAIL — ردٌّ جزئيّ رفع الوعد'; END IF;
-  PERFORM pg_temp.payment_now(_p, 'refunded', 40);
+  -- ردٌّ كامل بلا مبلغٍ في حدث المزوّد: الحالة وحدها تكفي.
+  PERFORM pg_temp.payment_now(_p, 'refunded');
   IF EXISTS (SELECT 1 FROM public.transfer_exclusions WHERE payment_id = _p AND lifted_at IS NULL) THEN RAISE EXCEPTION 'FAIL — الردّ الكامل لم يرفع الوعد'; END IF;
   _p := pg_temp.tf_paid(pg_temp.child(1), 40, 'USD', pg_temp.last_month() + 7, NULL, 'fake'); PERFORM pg_temp.settle(_p);
   INSERT INTO public.transfer_exclusions (payment_id, reason, note) VALUES (_p, 'refund_due', 'انتهت الكفالة ويُردّ المبلغ') RETURNING id INTO _rev;

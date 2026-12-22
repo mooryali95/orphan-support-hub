@@ -418,7 +418,7 @@ CREATE TABLE public.transfer_audit (
   at           TIMESTAMPTZ NOT NULL DEFAULT now(),
   actor        UUID,
   action       TEXT NOT NULL,
-  entity       TEXT NOT NULL CHECK (entity IN ('setting', 'settlement', 'batch', 'line', 'return', 'exclusion',
+  entity       TEXT NOT NULL CHECK (entity IN ('setting', 'settlement', 'payment', 'batch', 'line', 'return', 'exclusion',
                                                'charge_stop', 'country')),
   entity_id    UUID,
   country_code TEXT,
