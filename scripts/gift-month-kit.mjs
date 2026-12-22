@@ -1,0 +1,268 @@
+// عُدّة بروفة «عطاؤك حتى يصل» (scripts/e2e-gift-month.mjs): الأشخاص، والزرع، والدخول الحقيقيّ
+// برمز البريد ثم رمز التطبيق، وقراءة القاعدة. للقاعدة المحلية وحدها.
+//
+// Kit of the gift month rehearsal: the people, the seeded facts, the real sign in (emailed code,
+// then the authenticator code) and the database reads. Local database only.
+import { createHmac, randomUUID } from "node:crypto";
+import postgres from "postgres";
+
+import { assertLocalTarget, rolePassword, totp } from "./role-accounts.mjs";
+import { withTimeouts } from "./e2e-guard.mjs";
+
+export const COUNTRY = "SN";
+export const OTHER_COUNTRY = "PK";
+const LOCAL_DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+const LOCAL_MAIL = "http://127.0.0.1:54324";
+
+/**
+ * أحرفٌ أولى مختلفة: شاشات التحويل تعرض البريد مقنّعاً بحرفه الأوّل وحده. `run` حسابٌ جديد لكلّ
+ * تشغيل، لأن شاشته لا تخلو ممّا تركه التشغيل السابق.
+ */
+export const PEOPLE = {
+  adminA: { at: "amal.gift", role: "admin" },
+  adminB: { at: "badr.gift", role: "admin" },
+  approver: { at: "celia.gift", role: "admin" },
+  preparer: { at: "dina.gift", role: "sponsor", staff: [COUNTRY, "data_entry"] },
+  confirmer: { at: "emad.gift", role: "sponsor", staff: [COUNTRY, "supervisor"] },
+  otherTeam: { at: "hani.gift", role: "sponsor", staff: [OTHER_COUNTRY, "supervisor"] },
+  stranger: { at: "iman.gift", role: "sponsor" },
+  org: { at: "fatou", role: "care_org", run: true },
+  sponsor: { at: "ghada", role: "sponsor", run: true },
+};
+
+export const PHONE = { width: 390, height: 844 };
+export const DESK = { width: 1280, height: 900 };
+
+/** ما كُتب في القاعدة مباشرةً أو أُرسل حدثاً موقَّعاً، بسببه: يُطبع في آخر البروفة. */
+export function ledger() {
+  const facts = [];
+  return {
+    facts,
+    note(what, why) {
+      if (!facts.some((f) => f.what === what)) facts.push({ what, why });
+    },
+  };
+}
+
+export function config(env = process.env) {
+  const need = (k) => {
+    if (!env[k]) throw new Error(`e2e-gift-month: ${k} is required`);
+    return env[k];
+  };
+  const url = need("SUPABASE_URL");
+  const db = env.DATABASE_URL || LOCAL_DB;
+  const mail = env.E2E_MAIL_URL || LOCAL_MAIL;
+  for (const target of [url, db, mail]) assertLocalTarget(target, env);
+  return {
+    url,
+    db,
+    mail,
+    anon: need("SUPABASE_PUBLISHABLE_KEY"),
+    service: need("SUPABASE_SERVICE_ROLE_KEY"),
+    fakeSecret: need("PAYMENTS_FAKE_SECRET"),
+    cronSecret: need("LOVABLE_CRON_SECRET"),
+    password: rolePassword(env),
+  };
+}
+
+export const openDb = (cfg) => postgres(cfg.db, { max: 2, onnotice: () => {} });
+
+const authHeaders = (cfg) => ({
+  apikey: cfg.service,
+  authorization: `Bearer ${cfg.service}`,
+  "content-type": "application/json",
+});
+
+async function adminCall(cfg, method, path, body) {
+  const res = await fetch(`${cfg.url}/auth/v1/admin${path}`, {
+    method,
+    headers: authHeaders(cfg),
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`auth admin ${path}: ${res.status} ${text.slice(0, 160)}`);
+  return text ? JSON.parse(text) : null;
+}
+
+/** حسابٌ حقيقيّ بدوره، وعوامله القديمة محذوفة فيسجّل عامله أمام الشاشة من جديد. */
+async function seedPerson(cfg, sql, key, run) {
+  const p = PEOPLE[key];
+  const email = `${p.at}${p.run ? `.${run}` : ""}@e2e.invalid`;
+  let [user] = await sql`select id from auth.users where email = ${email}`;
+  if (!user)
+    user = await adminCall(cfg, "POST", "/users", {
+      email,
+      password: cfg.password,
+      email_confirm: true,
+      user_metadata: { full_name: `بروفة ${key}`, role: p.role },
+      app_metadata: { admin_test_account: true },
+    });
+  const id = user.id;
+  await sql`delete from auth.mfa_factors where user_id = ${id}`;
+  await sql`insert into public.user_roles (user_id, role) values (${id}, ${p.role}) on conflict do nothing`;
+  if (p.staff)
+    await sql`insert into public.country_staff (country_code, user_id, role)
+              values (${p.staff[0]}, ${id}, ${p.staff[1]}) on conflict do nothing`;
+  await sql`insert into public.admin_test_accounts (user_id, email, full_name, created_by)
+            values (${id}, ${email}, ${`بروفة ${key}`}, ${id}) on conflict do nothing`;
+  return { key, id, email };
+}
+
+/** أطفال البروفة: ضيفٌ عن والدته، وكفالةٌ يتعثّر تجديدها، وطفلٌ يُحجز، وشهرٌ يُردّ بعد التحويل. */
+export const CHILDREN = [
+  { key: "mother", name: "أمينة", need: 50 },
+  { key: "renewal", name: "عثمان", need: 60 },
+  { key: "held", name: "خديجة", need: 45 },
+  { key: "refund", name: "إبراهيم", need: 35 },
+];
+
+/** ما لا شاشة له في هذا المسار، أو له شاشةٌ خارجه: يُكتب في القاعدة المحلية ويُسجَّل سببه. */
+export async function seedMonth(cfg, sql, note) {
+  const run = Date.now().toString(36);
+  const people = {};
+  for (const key of Object.keys(PEOPLE)) people[key] = await seedPerson(cfg, sql, key, run);
+  note(
+    "auth.users, user_roles, country_staff: nine people with their roles",
+    "accounts and roles come from the admin screens outside this path",
+  );
+  await sql`update public.cc_safeguarding_officers set revoked_at = now()
+             where user_id = ${people.adminB.id} and revoked_at is null`;
+  await sql`update public.platform_settings set payments_on_hold = false, payments_hold_reason = null where id`;
+  note(
+    "platform_settings.payments_on_hold = false",
+    "the hold is lifted by two admins on the go live screen, outside this path",
+  );
+  await sql`update public.countries set status = 'active' where live_focus`;
+  await sql`insert into public.payment_routes (set_id, scope, priority, provider_id, method_code, label_ar,
+              label_en, currency, recurring, enabled, env)
+            select id, 'DEFAULT', 40, 'fake', 'card', 'بطاقة (تجريبي)', 'Card (sandbox)', 'USD', true, true, 'test'
+              from public.payment_route_sets where status = 'published' limit 1
+            on conflict (set_id, scope, priority) do nothing`;
+  await sql`update public.payment_providers set stopped = false where id = 'fake'`;
+  note(
+    "payment_routes: one test route for the fake provider on the published set",
+    "the routing screen publishes live routes; the fake provider is test only by design",
+  );
+
+  const org = { id: randomUUID(), name: `دار الرجاء ${run}` };
+  await sql`insert into public.care_organizations (id, name, status, country_code, owner_id)
+            values (${org.id}, ${org.name}, 'approved', ${COUNTRY}, ${people.org.id})`;
+  const children = {};
+  for (const [i, c] of CHILDREN.entries()) {
+    const id = randomUUID();
+    children[c.key] = { id, name: c.name, need: c.need, code: `GM-${run}-${i + 1}`.toUpperCase() };
+    await sql`insert into public.orphans (id, code, display_name, gender, monthly_need, funded_monthly, currency,
+                status, country, org_id)
+              values (${id}, ${children[c.key].code}, ${c.name}, ${i % 2 ? "male" : "female"}, ${c.need}, 0, 'USD',
+                'under_review', ${COUNTRY}, ${org.id})`;
+    for (const kind of ["death_certificate", "guardianship_proof"])
+      await sql`insert into public.orphan_documents (orphan_id, kind, doc_type, storage_path, file_name, verified, verified_at)
+                values (${id}, ${kind}, ${kind}, ${`${id}/${kind}.pdf`}, ${`${kind}.pdf`}, true, now())`;
+    await sql`update public.orphans set status = 'approved', approved_at = now() - interval '3 days' where id = ${id}`;
+  }
+  note(
+    "care_organizations, orphans, orphan_documents: one approved organisation and four approved children",
+    "registration and approval have their own screens and tests, outside this path",
+  );
+  return { run, people, org, children };
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** آخر رمزٍ من ستّة أرقام وصل هذا البريد بعد لحظةٍ ما، من صندوق البريد المحلي. */
+export async function mailCode(cfg, email, since) {
+  for (let i = 0; i < 40; i++) {
+    const res = await fetch(
+      `${cfg.mail}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`,
+    ).catch(() => null);
+    if (!res) break;
+    const { messages = [] } = await res.json();
+    const hit = messages.find((m) => Date.parse(m.Created) >= since - 1500);
+    if (hit) {
+      const full = await (await fetch(`${cfg.mail}/api/v1/message/${hit.ID}`)).json();
+      const code = /\b(\d{6})\b/.exec(full.Text ?? "")?.[1];
+      if (code) return code;
+    }
+    await sleep(250);
+  }
+  // عدّاءٌ بلا صندوق بريد: الرمز نفسه يصدره خادم المصادقة بمفتاح الخدمة المحلي.
+  const link = await adminCall(cfg, "POST", "/generate_link", { type: "magiclink", email });
+  if (!link?.email_otp) throw new Error(`no sign in code for ${email}`);
+  return link.email_otp;
+}
+
+/** صفحةٌ بسياقٍ مستقلّ: جهاز شخصٍ واحد، بعنوانه كما تكتبه الحافة. */
+export async function device(browser, base, { size, address, state } = {}) {
+  const ctx = await browser.newContext({
+    viewport: size ?? DESK,
+    locale: "ar",
+    isMobile: size === PHONE,
+    hasTouch: size === PHONE,
+    reducedMotion: "reduce",
+    ...(state ? { storageState: state } : {}),
+    ...(address ? { extraHTTPHeaders: { "cf-connecting-ip": address } } : {}),
+  });
+  await ctx.addCookies([
+    { name: "kh_lang", value: "ar", domain: new URL(base).hostname, path: "/" },
+  ]);
+  const page = withTimeouts(await ctx.newPage());
+  page.on("pageerror", (e) => console.log(`    [page error] ${String(e.message).slice(0, 200)}`));
+  return { ctx, page };
+}
+
+/** الدخول كما يفعله صاحبه: بريده، ثم الرمز الذي وصله. */
+export async function signInByMail(cfg, base, page, email, redirect) {
+  await page.goto(`${base}/auth?redirect=${encodeURIComponent(redirect)}`);
+  const box = page.locator('input[type="email"]').first();
+  await box.waitFor();
+  await page.waitForLoadState("networkidle").catch(() => {});
+  const since = Date.now();
+  await box.fill(email);
+  await page.locator('form button[type="submit"]').first().click();
+  const otp = page.locator('input[autocomplete="one-time-code"]').first();
+  await otp.waitFor();
+  await otp.pressSequentially(await mailCode(cfg, email, since));
+  await page.waitForURL((u) => u.pathname !== "/auth");
+}
+
+/** العامل الثاني كما تطلبه الشاشة: المفتاح المعروض يُدخل في «التطبيق»، ثم رمزه. */
+export async function enrolSecondFactor(page, { start, input }) {
+  if (start) await page.getByRole("button", { name: start }).click();
+  const secret = (await page.locator("p.select-all").first().innerText()).trim();
+  await page.locator(input).fill(totp(secret));
+  await page.locator(input).press("Enter");
+  return secret;
+}
+
+/** يدخل رمز التطبيق في جلسةٍ جديدة لصاحب العامل نفسه. */
+export async function answerSecondFactor(page, input, secret) {
+  await page.locator(input).fill(totp(secret));
+  await page.locator(input).press("Enter");
+}
+
+/** حدثٌ موقَّع من المزوّد التجريبي إلى مسار الـwebhook الحقيقي. */
+export async function providerEvent(cfg, base, event) {
+  const raw = JSON.stringify({ occurred_at: new Date().toISOString(), ...event });
+  const res = await fetch(`${base}/api/payments/webhook/fake/test`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-fake-signature": createHmac("sha256", cfg.fakeSecret).update(raw).digest("hex"),
+    },
+    body: raw,
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`webhook ${event.kind}: ${res.status} ${text.slice(0, 200)}`);
+  return text;
+}
+
+/** المجدول كما يناديه المضيف كلّ ساعة. */
+export async function reconcile(cfg, base) {
+  const res = await fetch(`${base}/api/payments/reconcile`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${cfg.cronSecret}` },
+  });
+  const body = await res.json();
+  if (!res.ok || !body.ok) throw new Error(`reconcile: ${res.status} ${JSON.stringify(body)}`);
+  return body;
+}
