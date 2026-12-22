@@ -20,6 +20,7 @@ export function ReasonStep({
   hint,
   danger = false,
   quiet = false,
+  main = false,
   busy,
   refused,
   onSend,
@@ -34,6 +35,8 @@ export function ReasonStep({
   danger?: boolean;
   /** خطوةٌ نادرة تتكرّر في كلّ صفّ: رابطٌ هادئ بمساحة لمس الزرّ. */
   quiet?: boolean;
+  /** هي الخطوة التالية نفسها. */
+  main?: boolean;
   busy: boolean;
   refused: Refused | null;
   /** يعيد true حين تمّت الخطوة. */
@@ -57,7 +60,7 @@ export function ReasonStep({
       <Button
         ref={trigger}
         type="button"
-        variant={quiet ? "link" : "outline"}
+        variant={quiet ? "link" : main ? "default" : "outline"}
         className={cn(
           "h-auto min-h-11 whitespace-normal",
           quiet && "min-w-11 justify-start px-0 text-muted-foreground underline",

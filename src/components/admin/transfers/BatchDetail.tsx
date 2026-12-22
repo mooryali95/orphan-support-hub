@@ -504,7 +504,7 @@ function NextCard({
       </div>
       {fixing(screen).length > 0 && (
         <div className="mt-4">
-          <StepsBack steps={fixing(screen)} screen={screen} onDone={onDone} />
+          <StepsBack main steps={fixing(screen)} screen={screen} onDone={onDone} />
         </div>
       )}
       {act === "record" && <RecordForm screen={screen} onDone={onDone} />}
@@ -569,10 +569,13 @@ const fixing = (s: BatchScreen): StepBack[] =>
 /** إعادةٌ وإلغاءٌ و«لم يُحوَّل»: كلٌّ بسببٍ مكتوب. */
 function StepsBack({
   steps,
+  main = false,
   screen,
   onDone,
 }: {
   steps: StepBack[];
+  /** حين تكون هي الخطوة التالية: زرٌّ ممتلئ لا إطار. */
+  main?: boolean;
   screen: BatchScreen;
   onDone: Settled;
 }) {
@@ -583,6 +586,7 @@ function StepsBack({
       {steps.map((to) => (
         <ReasonStep
           key={to}
+          main={main}
           button={c.backStep[to].button}
           lead={c.backStep[to].lead}
           yes={c.backStep[to].yes}

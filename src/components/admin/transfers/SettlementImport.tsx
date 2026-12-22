@@ -160,7 +160,11 @@ export function SettlementImport({
                       <b>{c.rowNo(r.row)}</b> <bdi dir="ltr">{r.ref}</bdi>
                     </p>
                     <p>
-                      {typeof t.what === "function" ? t.what(1, "", "") : t.what} {t.next}
+                      {String(typeof t.what === "function" ? t.what(1, "", "") : t.what).replace(
+                        /\.?$/,
+                        ".",
+                      )}{" "}
+                      {t.next}
                     </p>
                     {r.old &&
                       (admin ? (

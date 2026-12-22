@@ -89,7 +89,12 @@ function Received({
           )}
         </p>
         {!settled && (
-          <Button type="button" variant="ghost" onClick={() => setEdit(true)}>
+          <Button
+            type="button"
+            variant="link"
+            className="min-w-11 px-0 underline"
+            onClick={() => setEdit(true)}
+          >
             {c.edit}
           </Button>
         )}
