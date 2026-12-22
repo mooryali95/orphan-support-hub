@@ -2440,13 +2440,6 @@ export function mountHall(
       { y: 0, duration: PANEL_S, ease: "power2.out", delay, clearProps: "transform" },
     );
   }
-  let swapping = false,
-    readyQueue = [];
-  /* run fn once the panel holds the newest content (a fixed delay raced the swap on slower phones) */
-  function onPanel(fn) {
-    if (swapping) readyQueue.push(fn);
-    else requestAnimationFrame(() => fn());
-  }
   /* ── Focus follows the journey ──
      A keyboard and a screen reader stand where the eye does. A panel opened for a new stage (or
      for another screen of the hall floor) takes the focus on its heading; the same panel written
@@ -2488,35 +2481,29 @@ export function mountHall(
     const open = $("#hallOpen");
     if (!FILM) (closed && open && !open.hidden ? open : $("#hallPick"))?.focus();
   }
+  /* the controls of the panel just written answer from the task that wrote them: wired a frame
+     later, a press on a slow phone (or a held Enter) met a button that did nothing yet */
+  const onPanel = (wire) => wire();
   function showPanel(html, dir) {
     // every hall's panels read in the interface language
     panel.dir = dir ?? DIR;
     const first = !panel.classList.contains("on"),
       held = heldControl(),
       byKeys = !!held && document.activeElement.matches(":focus-visible");
-    swapping = true;
-    readyQueue = [];
-    const swap = () => {
-      panel.innerHTML = html;
-      panel.scrollTop = 0;
-      panel.classList.add("on");
-      swapping = false;
-      const q = readyQueue;
-      readyQueue = [];
-      q.forEach((f) => f());
-      if (first)
-        tween.fromTo(
-          panel,
-          { x: PHONE() ? 0 : 24, y: PHONE() ? 24 : 0 },
-          { x: 0, y: 0, duration: PANEL_S, ease: "power2.out", clearProps: "transform" },
-        );
-      else reveal(panel, 0);
-      countUp(panel);
-      placeImpact();
-      placeFocus(first, held, byKeys);
-    };
     // the new content replaces the old at once: no fade-out of the words before it
-    swap();
+    panel.innerHTML = html;
+    panel.scrollTop = 0;
+    panel.classList.add("on");
+    if (first)
+      tween.fromTo(
+        panel,
+        { x: PHONE() ? 0 : 24, y: PHONE() ? 24 : 0 },
+        { x: 0, y: 0, duration: PANEL_S, ease: "power2.out", clearProps: "transform" },
+      );
+    else reveal(panel, 0);
+    countUp(panel);
+    placeImpact();
+    placeFocus(first, held, byKeys);
   }
   function hidePanel() {
     if (S.stage === "hall" && panel.contains(document.activeElement)) focusFloor(true);

@@ -164,11 +164,28 @@ async function contrast(page, where, need) {
     bad.length && bad.slice(0, 8).join(" | "),
   );
 }
+/** the colours have arrived and the page has painted what it holds: a slow machine draws a frame in
+    seconds, and until then a reading sees half a transition or a picture from before the change */
+const painted = (page) =>
+  page.evaluate(async () => {
+    const frame = () => new Promise(requestAnimationFrame);
+    await frame();
+    await Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a instanceof CSSTransition)
+        .map((a) => a.finished),
+    );
+    await frame();
+    await frame();
+  });
 /** one reading: every text that stood still through it, with its ratio */
 async function readContrast(page) {
   await withSheet(page, TOUCH, true);
+  await painted(page);
   const before = await page.evaluate(texts);
   await withSheet(page, BARE, true);
+  await painted(page);
   const img = pixels(await page.screenshot());
   await withSheet(page, BARE, false);
   // a word that moved meanwhile was not over the pixels read for it
@@ -409,7 +426,7 @@ const stage = (page, s) =>
   });
 const panelHas = (page, sel) =>
   page.waitForSelector(`#panel.on ${sel}`, { state: "attached", timeout: STAGE_MS });
-/** the picture stands: the names, the panel and the bar are where they were a moment ago */
+/** the picture stands: the names, the panel and the bar are where they were some frames ago */
 async function still(page) {
   const places = () => {
     // a hand on the hall: untouched for four seconds, its camera would begin to drift
@@ -424,11 +441,11 @@ async function still(page) {
   };
   let was = "",
     same = 0;
-  for (const until = Date.now() + 12_000; Date.now() < until && same < 2;) {
+  for (const until = Date.now() + STAGE_MS / 2; Date.now() < until && same < 2;) {
     const now = await page.evaluate(places);
     same = now === was ? same + 1 : 0;
     was = now;
-    if (same < 2) await page.waitForTimeout(180);
+    if (same < 2) await Promise.all([painted(page), page.waitForTimeout(180)]);
   }
 }
 /** a press on the gate, again until the page has taken it (before hydration it is lost) */
@@ -563,8 +580,16 @@ async function walk(browser, { width, height, touch, scheme }) {
   await still(page);
   await contrast(page, `${name} a country chosen`, ["title", "text", "label", "button"]);
 
-  await use("#panel [data-co=LK]");
-  await use("#enterCo");
+  if (touch) {
+    // both presses before the next frame, as on a phone that draws slowly: neither is lost
+    await page.evaluate(() => {
+      document.querySelector("#panel [data-co=LK]").click();
+      document.querySelector("#enterCo").click();
+    });
+  } else {
+    await use("#panel [data-co=LK]");
+    await use("#enterCo");
+  }
   await stage(page, "country");
   await panelHas(page, "ul.cities");
   await measure("country", ["title", "text", "legend", "timeline"]);
@@ -799,13 +824,14 @@ async function live(browser) {
   if (await page.evaluate(() => document.querySelector(".hall").classList.contains("film")))
     fail(`${name} film`, "Escape does not end it");
   const measure = async (at, need) => {
+    // the film walks on its own clock: stopped deeper than the world, its one entry leads back to
+    // the hall floor, and the world is one press from there
     for (let i = 0, was; i < 8 && (was = await page.evaluate(stands)) !== at; i++) {
-      await page.keyboard.press("Escape");
-      await page
-        .waitForFunction((w) => document.querySelector(".hall").dataset.stage !== w, was, {
-          timeout: STAGE_MS,
-        })
-        .catch(() => {});
+      if (was === "hall") await page.tap("#hallPick");
+      else await page.keyboard.press("Escape");
+      await page.waitForFunction((w) => document.querySelector(".hall").dataset.stage !== w, was, {
+        timeout: STAGE_MS,
+      });
     }
     await still(page);
     check(`${name} ${at}: the bar is whole`, await page.evaluate(barReport, true));
@@ -1001,6 +1027,8 @@ await Promise.all(
     for (const [name, run] of mine) {
       const t = Date.now();
       await run(browser).catch((e) => fail(name, String(e).split("\n").slice(0, 3).join(" ")));
+      // a walk that stopped half way leaves no page behind to draw under the next one
+      await Promise.all(browser.contexts().map((c) => c.close()));
       console.log(`— ${name}: ${((Date.now() - t) / 1000).toFixed(0)}s`);
     }
     await browser.close();
