@@ -19,6 +19,9 @@ import { payableOptions } from "@/lib/currency";
 import { getCheckoutOptions } from "@/lib/payment-routing.functions";
 import { routesStateOf } from "@/lib/support-routes-state";
 import { formatMoney } from "@/lib/format";
+import type { GiftRelation } from "@/lib/gift-dedication";
+import { DedicationLine } from "@/components/support/DedicationLine";
+import { DedicationSlot } from "@/components/support/DedicationSlot";
 import { PledgeReceipt } from "@/components/support/PledgeReceipt";
 import { SupporterModeGate } from "@/components/SupporterModeGate";
 import { DEFAULT_LAYER } from "@/components/map/layers";
@@ -309,12 +312,15 @@ function RealSupportPage() {
   const [target, setTarget] = useState<string>(orphan ?? "");
   const [amount, setAmount] = useState<number>(() => defaultIndividualAmount(null));
   const [note, setNote] = useState("");
+  const [dedication, setDedication] = useState<GiftRelation | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{
     ok: boolean;
     text: string;
     id?: string;
     at?: Date;
+    /** ما حُفظ من «عمّن هذا العطاء؟»، أو أنّه اختير ولم يُحفظ */
+    dedication?: GiftRelation | "lost" | null;
   } | null>(null);
 
   const catalog = data?.catalog ?? null;
@@ -473,6 +479,7 @@ function RealSupportPage() {
           note: note || undefined,
           currency,
           elapsed: Math.min(86_400, Math.round((Date.now() - openedAt.current) / 1000)),
+          ...(dedication ? { dedication } : {}),
         },
       });
       setResult(
@@ -487,6 +494,7 @@ function RealSupportPage() {
                     : t.pledgedUnknown,
               id: res.id ?? undefined,
               at: new Date(),
+              dedication: dedication && ((res.dedication ?? null) || "lost"),
             }
           : { ok: false, text: (await refusalText(res, locale)) ?? t.failed },
       );
@@ -641,6 +649,7 @@ function RealSupportPage() {
               <p className="celebrate-text mx-auto mt-2 max-w-sm text-sm leading-7 text-muted-foreground">
                 {result.text}
               </p>
+              <DedicationLine relation={result.dedication} className="celebrate-text mt-1" />
               <PledgeReceipt
                 rows={summaryRows}
                 id={result.id}
@@ -796,6 +805,11 @@ function RealSupportPage() {
                         onChange={(e) => setNote(e.target.value)}
                       />
                     </div>
+                    <DedicationSlot
+                      value={dedication}
+                      onChange={setDedication}
+                      className="mt-4 max-w-md"
+                    />
                     <div className="mt-6">
                       <SupporterModeGate>
                         {user ? (

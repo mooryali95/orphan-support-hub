@@ -1,3 +1,5 @@
+import { giftRelation, type GiftRelation } from "@/lib/gift-dedication";
+
 /**
  * ما اختاره الزائر قبل أن يُطلب منه الدخول (UX-09): المبلغ، ورسالته للطفل،
  * وإخفاء اسمه. كان يضيع عند الدخول فيعود إلى الصفحة ليجد المبلغ الافتراضي
@@ -18,6 +20,8 @@ export type SponsorDraft = {
   amount: string;
   message: string;
   anonymous: boolean;
+  /** «عمّن هذا العطاء؟»: صلةٌ بلا اسم، أو null «عنّي». */
+  dedication: GiftRelation | null;
   currency: string;
   /** شهرية أم لمرّة واحدة: ما اختاره الزائر لا يتبدّل بعودته من الدخول. */
   cadence: "monthly" | "one_time";
@@ -43,6 +47,7 @@ export function parseDraft(
       amount,
       message: String(d.message ?? "").slice(0, 1000),
       anonymous: d.anonymous === true,
+      dedication: giftRelation(d.dedication),
       currency: /^[A-Z]{3}$/.test(String(d.currency)) ? String(d.currency) : "EUR",
       // مسودّةٌ أقدم من هذا الحقل كانت شهرية دائماً (الافتراضي في النموذج).
       cadence: d.cadence === "one_time" ? "one_time" : "monthly",

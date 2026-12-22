@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { withM5 } from "@/integrations/supabase/types.extra";
+import { GIFT_RELATIONS } from "@/lib/gift-dedication";
 import {
   needOnly,
   parsePayOptions,
@@ -240,6 +241,8 @@ export const createSponsorship = createServerFn({ method: "POST" })
           .string()
           .regex(/^[A-Z]{3}$/)
           .optional(),
+        /** «هذا العطاء عن والدتي»: صلةٌ بلا اسم في جدولها وحدها، لا على صفّ الكفالة. */
+        dedication: z.enum(GIFT_RELATIONS).nullable().optional(),
       })
       .parse(input),
   )
@@ -344,6 +347,8 @@ export const createSponsorship = createServerFn({ method: "POST" })
     // سجلّ المدفوعات يُكتب من webhook بوابة الدفع عبر service_role حصراً،
     // فلا يستطيع العميل تلفيق قيد بحالة "paid". قيد الدفعة يُنشأ في المرحلة 3
     // مع نيّة الدفع لدى المزوّد.
+    const { saveMyDedication } = await import("@/lib/gift-dedication.server");
+    await saveMyDedication(supabase, "sponsorship", created.id, data.dedication);
     return { ok: true as const, sponsorshipId: created.id };
   });
 

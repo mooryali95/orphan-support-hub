@@ -6,6 +6,7 @@ import type { PayChoice } from "@/components/payments/PayRoutePanel";
 import { Button } from "@/components/ui/button";
 import { claimStorageKey } from "@/lib/claim-token";
 import { deviceId } from "@/lib/device-id";
+import type { GiftRelation } from "@/lib/gift-dedication";
 import { startGuestChildCheckout } from "@/lib/payments.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { refusalText } from "@/lib/refusal-text";
@@ -39,6 +40,7 @@ export function GuestChildMonthly({
   amount,
   currency,
   unsent = false,
+  dedication = null,
   panel,
 }: {
   orphanId: string;
@@ -46,6 +48,8 @@ export function GuestChildMonthly({
   currency: string;
   /** كتب الزائر رسالةً أو طلب إخفاء اسمه: لا يسافران مع هذا الدفع، فيُقال له قبل أن يدفع. */
   unsent?: boolean;
+  /** «عمّن هذا العطاء؟» كما اختير في الصفحة: يسافر مع هذا الدفع، وبعد المطالبة إلى الحساب */
+  dedication?: GiftRelation | null;
   /** لوحة الطرق للضيف، شهرياً: تستدعي `onMethod` و`onState`. */
   panel: (
     onMethod: (choice: PayChoice | null) => void,
@@ -77,6 +81,7 @@ export function GuestChildMonthly({
           payerCountry: choice.payerCountry,
           shownCountry: choice.shownCountry ?? null,
           shownQuote: choice.shownQuote ?? null,
+          ...(dedication ? { dedication } : {}),
         },
       });
       if (!res.ok) {

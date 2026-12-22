@@ -31,6 +31,7 @@ import { startCheckout } from "@/lib/payments.functions";
 import { getSponsorshipAmount } from "@/lib/sponsorship-amounts.functions";
 import { amountVerdict, suggestedAmount } from "@/lib/sponsorship-amounts";
 import { AuthDialog } from "@/components/auth/AuthDialog";
+import { DedicationSlot } from "@/components/support/DedicationSlot";
 import { GuestChildMonthly } from "@/components/support/GuestChildMonthly";
 import { SupporterModeGate } from "@/components/SupporterModeGate";
 import { ExcessSuggestion } from "@/components/ExcessSuggestion";
@@ -54,6 +55,7 @@ import { brandFor, pageTitle } from "@/config/brand";
 import { CHILD_PAGE_ROBOTS } from "@/lib/security-headers";
 import { copyOf, defineCopy, placeLabel, useCopy, useLocale } from "@/lib/locale";
 import { refusalText } from "@/lib/refusal-text";
+import type { GiftRelation } from "@/lib/gift-dedication";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/sponsor-draft";
 import { trialSlots } from "@/lib/trial-slots";
 import { resolveCountry } from "@/lib/countries";
@@ -481,6 +483,8 @@ function OrphanDetail() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [mode, setMode] = useState<"monthly" | SupportKind>("monthly");
   const [message, setMessage] = useState("");
+  /** «عمّن هذا العطاء؟»: null = «عنّي». واحدٌ للضيف ولصاحب الحساب، ويبقى عبر الدخول. */
+  const [dedication, setDedication] = useState<GiftRelation | null>(null);
   // ما اختير من الخيارات المطويّة (مسوّدةٌ مستعادة أو مقترح) يبقى ظاهراً، فلا يُخفى اختيارٌ فعّال
   useEffect(() => {
     if (cadence === "one_time" || message || anonymous) setMoreOpen(true);
@@ -501,6 +505,7 @@ function OrphanDetail() {
     setChosenCurrency(draft.currency);
     setMessage(draft.message);
     setAnonymous(draft.anonymous);
+    setDedication(draft.dedication);
     // one-time stays one-time: the type of gift is part of what the visitor chose
     setCadence(draft.cadence);
     setMode("monthly");
@@ -527,6 +532,7 @@ function OrphanDetail() {
         amount,
         message,
         anonymous,
+        dedication,
         currency: payCurrency,
         cadence,
       });
@@ -565,6 +571,7 @@ function OrphanDetail() {
           isAnonymous: anonymous,
           message: message.trim() || undefined,
           confirmExcess,
+          ...(dedication ? { dedication } : {}),
           ...(payCurrency !== orphan.currency ? { currency: payCurrency } : {}),
         },
       });
@@ -966,6 +973,7 @@ function OrphanDetail() {
                       </label>
                     </div>
                   </details>
+                  <DedicationSlot value={dedication} onChange={setDedication} />
 
                   <ImpactLine
                     text={
@@ -1011,6 +1019,7 @@ function OrphanDetail() {
                         amount={Number(amount) || 0}
                         currency={payCurrency}
                         unsent={message.trim() !== "" || anonymous}
+                        dedication={dedication}
                         panel={(onMethod, onState) => (
                           <Suspense fallback={null}>
                             <LazyPayRoutePanel
@@ -1074,6 +1083,7 @@ function OrphanDetail() {
                                 amount,
                                 message,
                                 anonymous,
+                                dedication,
                                 currency: payCurrency,
                                 cadence,
                               });

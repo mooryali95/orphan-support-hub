@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { ClaimFlowDeps } from "@/lib/guest-claim-flow";
+import { GIFT_RELATIONS, type GiftRelation } from "@/lib/gift-dedication";
 import { GUEST_AMOUNT_MIN, GUEST_CAP_DEFAULT, guestAmountCap } from "@/lib/guest-cap";
 import { arabicOf, refuse, type Refusal, type RefusalCode } from "@/lib/start-refusals";
 
@@ -108,6 +109,8 @@ const startShape = () =>
     /** مستوى الدعم فوق هدف «دولة»: «عامّ بتقدير الندوة» متاحٌ للضيف أيضاً (قرار المالك). */
     fundLevel: z.enum(["country", "office", "wamy_general"]).optional(),
     fundOffice: z.string().uuid().optional(),
+    /** «هذا العطاء عن والدتي»: صلةٌ بلا اسم، تُحفظ قبل الدفع وتصحبه إلى الحساب. */
+    dedication: z.enum(GIFT_RELATIONS).nullable().optional(),
   });
 
 type StartData = z.infer<ReturnType<typeof startShape>>;
@@ -237,6 +240,8 @@ async function startSupportCheckout(
       .eq("id", guestId);
     if (lvl.error) return { ok: false, ...refuse("office_unavailable") };
   }
+  const { saveGuestDedication } = await import("@/lib/gift-dedication.server");
+  await saveGuestDedication(db, guestId, data.dedication);
   if (display.columns.display_currency) {
     await (
       db as unknown as {
@@ -353,6 +358,8 @@ export type GuestReceipt = {
   fund_level?: string | null;
   /** دُفع من حسابٍ مسجَّل ورُبط به من نفسه: لا مطالبة ولا دعوة تسجيل. */
   by_account?: boolean;
+  /** عمّن أُعطي، كما اختاره قبل الدفع: صلةٌ بلا اسم، أو لا شيء («عنّي»). */
+  dedication?: GiftRelation | null;
 };
 
 /** الإيصال لمن يحمل الرمز وحده: المبلغ والدولة ورقم الإيصال، بلا طفلٍ ولا بريدٍ كامل. */

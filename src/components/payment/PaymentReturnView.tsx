@@ -4,6 +4,7 @@ import { CircleAlert, CircleCheck, Clock, Hourglass, Loader2, RefreshCw } from "
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { SampleBadge } from "@/components/impact/SupportImpactParts";
+import { DedicationLine } from "@/components/support/DedicationLine";
 import { Button } from "@/components/ui/button";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { formatMoney } from "@/lib/format";
@@ -225,6 +226,7 @@ export function PaymentReturnView({
                     : formatMoney(d.amount, d.currency, locale)}
             </p>
           )}
+          {d.state === "success" && <DedicationLine relation={d.dedication} />}
           {d.displayLine && (
             <p className="text-muted-foreground" data-fx-receipt>
               {locale === "ar" ? d.displayLine.ar : d.displayLine.en}

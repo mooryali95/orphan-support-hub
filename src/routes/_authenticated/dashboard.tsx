@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 import { GeneralSupportTrack } from "@/components/support/GeneralSupportTrack";
+import { GiftDedication } from "@/components/support/GiftDedication";
 import { useMyPledgeImpact } from "@/components/support/MyPledgeImpact";
 import { SupportKindCards } from "@/components/impact/SupportKindCards";
 import { kindSummary } from "@/lib/impact-record";
@@ -331,6 +332,7 @@ function DashboardPage() {
                 <SupportKindCards qualification={support.qualification} inKind={support.inKind} />
               ) : undefined
             }
+            below={(_, id) => <GiftDedication source="sponsorship" id={id} className="mt-1 px-1" />}
           />
         )}
       </div>

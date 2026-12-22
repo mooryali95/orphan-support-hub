@@ -44,7 +44,10 @@ import { PledgeReceipt } from "@/components/support/PledgeReceipt";
 import type { PayChoice, PayRoutePanel } from "@/components/payments/PayRoutePanel";
 import type { RoutesState } from "@/lib/support-routes-state";
 import { localDefaultAmount, localPresets } from "@/lib/local-presets";
+import { DedicationLine } from "@/components/support/DedicationLine";
+import { DedicationSlot } from "@/components/support/DedicationSlot";
 import { SupportSheetBody, type SheetTarget } from "@/components/support/SupportSheetBody";
+import type { GiftRelation } from "@/lib/gift-dedication";
 import { trialSlots } from "@/lib/trial-slots";
 import type { LevelChoice } from "@/components/support/FundLevelPicker";
 import { FUND_COPY, levelOfTarget } from "@/lib/fund-levels";
@@ -446,6 +449,8 @@ export function SupportSheet({
   /* مقترح الوضع التجريبي الذي ضغط الزائر «استعمله»: يُخفى حين يُسجَّل التعهّد الحقيقي فعلاً */
   const usedProposal = useRef<string | null>(null);
   const [note, setNote] = useState("");
+  /** «عمّن هذا العطاء؟»: null = «عنّي»، فلا يُرسل شيء */
+  const [dedication, setDedication] = useState<GiftRelation | null>(null);
   const [busy, setBusy] = useState(false);
   // «أعد محاولة الدفع» يرحل بضغطته: ينتقل تركيزه إلى الفعل الذي أعاده، لا إلى أوّل الصفحة.
   const actRef = useRef<HTMLButtonElement>(null);
@@ -469,6 +474,8 @@ export function SupportSheet({
     text: string;
     id?: string;
     at?: Date;
+    /** ما حُفظ من «عمّن هذا العطاء؟»، أو أنّه اختير ولم يُحفظ */
+    dedication?: GiftRelation | "lost" | null;
     /** لا يُصلحه تغيير الاختيار (تعليقٌ أو عطل): يبقى ما بقي التعهّد مكان الدفع */
     stands?: boolean;
   } | null>(null);
@@ -516,6 +523,7 @@ export function SupportSheet({
           ...(payerOnly && panel.country ? { payerCountry: panel.country } : {}),
           elapsed: Math.min(86_400, Math.round((Date.now() - openedAt) / 1000)),
           ...levelArgs,
+          ...(dedication ? { dedication } : {}),
         },
       });
       if (res.ok) saveLastGift({ amount, currency });
@@ -527,6 +535,7 @@ export function SupportSheet({
               text: notOpenYet ? t.pledged : t.pledgedOnly,
               id: res.id ?? undefined,
               at: new Date(),
+              dedication: dedication && ((res.dedication ?? null) || "lost"),
             }
           : { ok: false, text: (await refusalText(res, locale)) ?? t.failed },
       );
@@ -568,6 +577,7 @@ export function SupportSheet({
           shownCountry: payChoice.shownCountry ?? null,
           shownQuote: payChoice.shownQuote ?? null,
           ...levelArgs,
+          ...(dedication ? { dedication } : {}),
         },
       });
       if (!res.ok) {
@@ -600,6 +610,7 @@ export function SupportSheet({
           {t.thanks}
         </p>
         <p className="celebrate-text mt-1 text-sm leading-6 text-muted-foreground">{result.text}</p>
+        <DedicationLine relation={result.dedication} className="celebrate-text mt-1" />
         <PledgeReceipt
           compact
           className="celebrate-text mt-3"
@@ -634,6 +645,8 @@ export function SupportSheet({
             onClick={() => {
               setAgain(true);
               setResult(null);
+              // تخصّ العطاء الذي سُجّل وحده، فلا تنتقل بصمتٍ إلى غيره
+              setDedication(null);
             }}
             data-again
           >
@@ -819,18 +832,25 @@ export function SupportSheet({
         chooseAmount(v);
       }}
       extra={
-        // الملاحظة تُحفظ مع التعهّد وحده، فلا تُعرض لمن يدفع.
-        pledging && (
-          <details className="text-sm">
-            <summary className="cursor-pointer text-xs text-muted-foreground">{t.note}</summary>
-            <Textarea
-              rows={2}
-              className="mt-2"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </details>
-        )
+        <>
+          {/* لا يُسأل عمّا لا يُرسل الآن: من يدخل ليسجّل تعهّداً يختاره بعد دخوله، ومن لم تُقرأ له
+              طرق الدفع لا يُذكر له إيصال */}
+          {mayPledge && !guestPledges && (pledging || why !== "routesFailed") && (
+            <DedicationSlot value={dedication} onChange={setDedication} />
+          )}
+          {/* الملاحظة تُحفظ مع التعهّد وحده، فلا تُعرض لمن يدفع. */}
+          {pledging && (
+            <details className="text-sm">
+              <summary className="cursor-pointer text-xs text-muted-foreground">{t.note}</summary>
+              <Textarea
+                rows={2}
+                className="mt-2"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </details>
+          )}
+        </>
       }
       confirm={
         <>
