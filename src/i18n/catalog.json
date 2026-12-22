@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8567,
+ "count": 8570,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -722,10 +722,10 @@
    "file": "src/components/OrphanCard.tsx"
   },
   "components/SiteFooter.about": {
-   "en": "A platform that connects sponsors with orphans through files documented by WAMY's offices and field partners, with monthly follow-up and transparent impact reports.",
-   "ar": "منصّةٌ تصل الداعم باليتيم عبر ملفّاتٍ توثّقها مكاتب الندوة وشركاؤها الميدانيون، بمتابعةٍ شهرية وتقارير أثرٍ موثّقة.",
+   "en": "A platform that connects sponsors with orphans through files documented by WAMY's offices and field partners.",
+   "ar": "منصّةٌ تصل الداعم باليتيم عبر ملفّاتٍ توثّقها مكاتب الندوة وشركاؤها الميدانيون.",
    "kind": "text",
-   "hash": "56b67b5acbee",
+   "hash": "d69a6fa40c1a",
    "file": "src/components/SiteFooter.tsx"
   },
   "components/SiteFooter.account": {
@@ -25509,10 +25509,10 @@
    "file": "src/components/impact/EvidenceLedger.tsx"
   },
   "components/impact/EvidenceLedger.emptyText": {
-   "en": "Once your first payment is recorded, its month appears here, and its chain completes in front of you: the transfer, then the delivery record.",
-   "ar": "حين تُقيَّد دفعتك الأولى يظهر شهرها هنا، ثم تكتمل سلسلته أمامك: التحويل، فمستند التسليم.",
+   "en": "Once your first payment is recorded, its month appears here. A transfer or a delivery is counted only after it is recorded.",
+   "ar": "حين تُقيَّد دفعتك الأولى يظهر شهرها هنا. ولا يُعدّ تحويلٌ ولا تسليمٌ إلا بعد أن يُقيَّد.",
    "kind": "text",
-   "hash": "ebfc46c4382c",
+   "hash": "12127d068606",
    "file": "src/components/impact/EvidenceLedger.tsx"
   },
   "components/impact/EvidenceLedger.emptyTitle": {
@@ -25595,6 +25595,13 @@
    "hash": "0d8d9eb6df4a",
    "file": "src/components/impact/EvidenceLedger.tsx"
   },
+  "components/impact/EvidenceLedger.refunded": {
+   "en": "This month's payment was refunded to you",
+   "ar": "رُدّت إليك دفعة هذا الشهر",
+   "kind": "text",
+   "hash": "526eb9b6ef32",
+   "file": "src/components/impact/EvidenceLedger.tsx"
+  },
   "components/impact/EvidenceLedger.report": {
    "en": "From the month's report",
    "ar": "من تقرير الشهر",
@@ -25652,10 +25659,10 @@
    "file": "src/components/impact/EvidenceLedger.tsx"
   },
   "components/impact/EvidenceLedger.state.1": {
-   "en": "Your payment is recorded; next, its transfer to the field organization",
-   "ar": "قُيّدت دفعتك، والتالي تحويلها إلى الجهة الميدانية",
+   "en": "Your payment is recorded; no transfer is recorded yet",
+   "ar": "قُيّدت دفعتك، ولم يُسجَّل تحويلها بعد",
    "kind": "text",
-   "hash": "cfde9f6769b0",
+   "hash": "0fe6596602aa",
    "file": "src/components/impact/EvidenceLedger.tsx"
   },
   "components/impact/EvidenceLedger.state.2": {
@@ -25737,10 +25744,10 @@
    "file": "src/components/impact/FundTrail.tsx"
   },
   "components/impact/ImpactMoment.begunText": {
-   "en": "Your first payment is recorded. Next: its transfer to the field organization, then the delivery record.",
-   "ar": "قُيّدت دفعتك الأولى. التالي: تحويلها إلى الجهة الميدانية، ثم مستند التسليم.",
+   "en": "Your first payment is recorded and kept in your record below.",
+   "ar": "قُيّدت دفعتك الأولى، وهي محفوظةٌ في سجلّك أدناه.",
    "kind": "text",
-   "hash": "d000ba15a353",
+   "hash": "192ecc72e918",
    "file": "src/components/impact/ImpactMoment.tsx"
   },
   "components/impact/ImpactMoment.begunTitle": {
@@ -26548,6 +26555,14 @@
    "ar": "مرجع المستند",
    "kind": "text",
    "hash": "b8cbbf0127db",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.refunded": {
+   "en": "Your {0} payment was refunded to you.",
+   "ar": "رُدّت إليك دفعة {0}.",
+   "kind": "template",
+   "params": 1,
+   "hash": "f34e7de3454a",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.report": {
@@ -27377,10 +27392,10 @@
    "file": "src/components/impact/lens/copy.ts"
   },
   "components/impact/lens.awaiting": {
-   "en": "Awaiting first proof of delivery",
-   "ar": "بانتظار أول مستند وصول",
+   "en": "No month recorded yet",
+   "ar": "لا شهر مقيَّداً بعد",
    "kind": "text",
-   "hash": "1d421c75c04c",
+   "hash": "1fb5f5d0f228",
    "file": "src/components/impact/lens/copy.ts"
   },
   "components/impact/lens.cardChild": {
@@ -27434,17 +27449,17 @@
    "file": "src/components/impact/lens/copy.ts"
   },
   "components/impact/lens.countryEmpty": {
-   "en": "Your giving hasn't reached a country yet. Countries you support will light up here.",
-   "ar": "لم يصل عطاؤك إلى بلدٍ بعد. ستضيء هنا الدول التي يصلها دعمك.",
+   "en": "No country in your record yet. Countries you support light up here.",
+   "ar": "لا دولة في سجلّك بعد. تضيء هنا الدول التي تدعمها.",
    "kind": "text",
-   "hash": "9bf14d121f2c",
+   "hash": "6d64be1f6357",
    "file": "src/components/impact/lens/copy.ts"
   },
   "components/impact/lens.countryList": {
-   "en": "Countries your giving reached",
-   "ar": "الدول التي وصلها عطاؤك",
+   "en": "Countries you support",
+   "ar": "الدول التي تدعمها",
    "kind": "text",
-   "hash": "c4eb1bf2b2bc",
+   "hash": "58c4e47828d1",
    "file": "src/components/impact/lens/copy.ts"
   },
   "components/impact/lens.evidence": {
@@ -27506,10 +27521,10 @@
    "file": "src/components/impact/lens/copy.ts"
   },
   "components/impact/lens.listLabel": {
-   "en": "Who your giving reached, in time order",
-   "ar": "من وصلهم عطاؤك بالترتيب الزمني",
+   "en": "Who you support, in time order",
+   "ar": "من تدعمهم بالترتيب الزمني",
    "kind": "text",
-   "hash": "9118190510b2",
+   "hash": "572225e87851",
    "file": "src/components/impact/lens/copy.ts"
   },
   "components/impact/lens.mapFailed": {
@@ -27670,10 +27685,10 @@
    "file": "src/components/impact/lens/copy.ts"
   },
   "components/impact/lens.viewTitle.person": {
-   "en": "Who your giving reached",
-   "ar": "من وصلهم عطاؤك",
+   "en": "Who you support",
+   "ar": "من تدعمهم",
    "kind": "text",
-   "hash": "dc3e9efe5115",
+   "hash": "f5543399eb77",
    "file": "src/components/impact/lens/copy.ts"
   },
   "components/impact/lens.viewTitle.whole": {
@@ -27764,10 +27779,10 @@
    "file": "src/components/kit/MomentCard.tsx"
   },
   "components/kit/MomentCard.firstText": {
-   "en": "Your first payment is in your record. Next: its transfer to the field office, then the delivery document.",
-   "ar": "قُيّدت دفعتك الأولى في سجلّك. التالي تحويلها إلى المكتب الميداني ثم مستند التسليم.",
+   "en": "Your first payment is in your record. The details are in the sponsorship journey below.",
+   "ar": "قُيّدت دفعتك الأولى في سجلّك، وتفصيلها في «رحلة الكفالة» أدناه.",
    "kind": "text",
-   "hash": "da49fc0fe0fb",
+   "hash": "c553d12141d9",
    "file": "src/components/kit/MomentCard.tsx"
   },
   "components/kit/MomentCard.first_sponsorship": {
@@ -32834,10 +32849,10 @@
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
   },
   "components/sponsorship/ManageSponsorship.amount.what": {
-   "en": "The new amount applies from the next transfer; what was already paid doesn't change.",
-   "ar": "المبلغ الجديد يسري من التحويل القادم، وما دُفع قبله لا يتغيّر.",
+   "en": "The new amount applies from the next payment; what was already paid doesn't change.",
+   "ar": "المبلغ الجديد يسري من الدفعة القادمة، وما دُفع قبله لا يتغيّر.",
    "kind": "text",
-   "hash": "099ec82fe1cd",
+   "hash": "ffd85949a41e",
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
   },
   "components/sponsorship/ManageSponsorship.back": {
@@ -33883,10 +33898,10 @@
    "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
   },
   "components/sponsorship/SponsorshipControls.amountForm.changed": {
-   "en": "Amount changed: it applies from the next transfer",
-   "ar": "تغيّر المبلغ: يسري من التحويل القادم",
+   "en": "Amount changed: it applies from the next payment",
+   "ar": "تغيّر المبلغ: يسري من الدفعة القادمة",
    "kind": "text",
-   "hash": "65effab75f4d",
+   "hash": "8902cbdf04e6",
    "file": "src/components/sponsorship/SponsorshipControls.tsx"
   },
   "components/sponsorship/SponsorshipControls.amountForm.coverage": {
@@ -33913,11 +33928,11 @@
    "file": "src/components/sponsorship/SponsorshipControls.tsx"
   },
   "components/sponsorship/SponsorshipControls.amountForm.lead": {
-   "en": "The current amount is {0} a month. The new amount applies from the next transfer; what was paid before stays the same. The field organization is told about the change.",
-   "ar": "المبلغ الحالي {0} شهرياً. الجديد يسري من التحويل القادم، وما دُفع قبله لا يتغيّر. تعلم الجهة الميدانية بالتعديل.",
+   "en": "The current amount is {0} a month. The new amount applies from the next payment; what was paid before stays the same. The field organization is told about the change.",
+   "ar": "المبلغ الحالي {0} شهرياً. الجديد يسري من الدفعة القادمة، وما دُفع قبله لا يتغيّر. تعلم الجهة الميدانية بالتعديل.",
    "kind": "template",
    "params": 1,
-   "hash": "fff348b5986e",
+   "hash": "ed8af7c88c87",
    "file": "src/components/sponsorship/SponsorshipControls.tsx"
   },
   "components/sponsorship/SponsorshipControls.amountForm.submit": {
@@ -52839,6 +52854,13 @@
    "ar": "إن رأيت أو سمعت ما يقلقك على سلامة طفلٍ مرتبطٍ بالمنصّة أو بجهةٍ ميدانية فيها، فأخبرنا هنا. لا يلزمك حساب، ولا يقرأ البلاغ إلا مسؤولو حماية الطفل.",
    "kind": "text",
    "hash": "49217746eebc",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.loading": {
+   "en": "Preparing the form",
+   "ar": "جارٍ تجهيز النموذج",
+   "kind": "text",
+   "hash": "2eeed0b6a278",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.name": {

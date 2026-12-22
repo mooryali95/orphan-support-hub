@@ -494,12 +494,12 @@ export const cancelSponsorship = createServerFn({ method: "POST" })
     if (r.provider_cancel) {
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { paymentProvider } = await import("@/lib/payments");
+        const { subscriptionProvider } = await import("@/lib/payments");
         const { processProviderCancellations } = await import("@/lib/payments/reconcile");
         type Db = Parameters<typeof processProviderCancellations>[0];
         await processProviderCancellations(
           supabaseAdmin as unknown as Db,
-          paymentProvider(),
+          subscriptionProvider,
           data.id,
         );
       } catch (cause) {

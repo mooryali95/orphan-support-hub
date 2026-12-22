@@ -78,10 +78,10 @@ const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
       resumesOn: (date: string) => `تُستأنف في ${date}.`,
     },
     amountForm: {
-      changed: "تغيّر المبلغ: يسري من التحويل القادم",
+      changed: "تغيّر المبلغ: يسري من الدفعة القادمة",
       title: (name: string) => `تعديل مبلغ كفالة ${name}`,
       lead: (money: string) =>
-        `المبلغ الحالي ${money} شهرياً. الجديد يسري من التحويل القادم، وما دُفع قبله لا يتغيّر. تعلم الجهة الميدانية بالتعديل.`,
+        `المبلغ الحالي ${money} شهرياً. الجديد يسري من الدفعة القادمة، وما دُفع قبله لا يتغيّر. تعلم الجهة الميدانية بالتعديل.`,
       label: (currency: string) => `المبلغ الشهري الجديد (${currency})`,
       invalid: "مبلغٌ صحيح من 5 فأكثر.",
       submit: "احفظ المبلغ",
@@ -139,10 +139,10 @@ const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
       resumesOn: (date: string) => `Resumes on ${date}.`,
     },
     amountForm: {
-      changed: "Amount changed: it applies from the next transfer",
+      changed: "Amount changed: it applies from the next payment",
       title: (name: string) => `Change the amount for ${name}`,
       lead: (money: string) =>
-        `The current amount is ${money} a month. The new amount applies from the next transfer; what was paid before stays the same. The field organization is told about the change.`,
+        `The current amount is ${money} a month. The new amount applies from the next payment; what was paid before stays the same. The field organization is told about the change.`,
       label: (currency: string) => `New monthly amount (${currency})`,
       invalid: "Enter a whole amount of 5 or more.",
       submit: "Save amount",

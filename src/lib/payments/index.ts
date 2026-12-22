@@ -1,5 +1,5 @@
 import { manualProvider } from "./manual";
-import { isProviderReady, providerById, registeredProviders } from "./registry";
+import { isProviderReady, paymentEnv, providerById, registeredProviders } from "./registry";
 import type { PaymentProvider } from "./types";
 
 export * from "./types";
@@ -16,6 +16,15 @@ export function paymentProvider(stopped?: ReadonlySet<string>): PaymentProvider 
   if (chosen === "creem" && isProviderReady("creem", "live", stopped))
     return providerById("creem") ?? manualProvider;
   return manualProvider;
+}
+
+/**
+ * من يوقف اشتراكاً أو يلغيه: من بدأ عنده، والطريق المنشور هو ما اختاره لا `PAYMENT_PROVIDER`.
+ * الإيقاف الطارئ لا يمنعه: يمنع خصماً جديداً، ولا يمنع إيقاف خصم. و`null` حين لا أسرار له هنا.
+ */
+export function subscriptionProvider(id: string | null): PaymentProvider | null {
+  if (!id) return paymentProvider();
+  return isProviderReady(id, paymentEnv()) ? providerById(id) : null;
 }
 
 /**

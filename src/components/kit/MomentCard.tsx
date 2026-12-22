@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 const COPY = defineCopy("components/kit/MomentCard", {
   ar: {
     first_sponsorship: (child: string) => `بدأت كفالتك لـ${child}`,
-    firstText: "قُيّدت دفعتك الأولى في سجلّك. التالي تحويلها إلى المكتب الميداني ثم مستند التسليم.",
+    firstText: "قُيّدت دفعتك الأولى في سجلّك، وتفصيلها في «رحلة الكفالة» أدناه.",
     monthly_letter: (child: string) => `وصلت كفالة هذا الشهر إلى ${child}`,
     letterText: (month: string) =>
       `${month}: سُلّمت كفالة الشهر بمستند، وتفصيلها في «رحلة الكفالة» أدناه.`,
@@ -25,7 +25,7 @@ const COPY = defineCopy("components/kit/MomentCard", {
   en: {
     first_sponsorship: (child: string) => `Your sponsorship of ${child} has begun`,
     firstText:
-      "Your first payment is in your record. Next: its transfer to the field office, then the delivery document.",
+      "Your first payment is in your record. The details are in the sponsorship journey below.",
     monthly_letter: (child: string) => `This month's sponsorship reached ${child}`,
     letterText: (month: string) =>
       `${month}: this month's sponsorship was delivered with a document. The details are in the sponsorship journey below.`,

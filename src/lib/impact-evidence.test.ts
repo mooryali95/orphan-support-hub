@@ -5,6 +5,7 @@ import {
   evidenceFromLedger,
   evidenceTotals,
   monthLabel,
+  monthNow,
   sortEvidence,
   type EvidenceMonth,
 } from "./impact-evidence";
@@ -120,5 +121,39 @@ describe("سجلّ الأثر الموثّق", () => {
     expect(monthLabel("2026-11", "en")).toBe("November 2026");
     expect(monthLabel("2026-11", "ar")).toMatch(/2026/);
     expect(monthLabel("2026-11", "ar")).not.toMatch(/[٠-٩]/);
+  });
+});
+
+describe("شهر الطفل على بطاقته", () => {
+  const paid = month({ month: "2026-11-01", delivery_status: null, delivered_at: null });
+  const next = month({ month: "2027-01-01", upcoming: true, paid: 0, payment_status: null });
+  const seen = (m: LedgerMonth) => monthNow(evidenceFromLedger(ledger([paid, m, next])), "s1");
+  const none = { month: "2026-12-01", paid: 0, delivery_status: null, delivered_at: null };
+
+  it("شهرٌ تعذّر دفعه يُقال إنّه تعذّر، ولا يُقال إنّ الكفالة بدأت الآن", () => {
+    expect(seen(month({ ...none, payment_status: "failed" }))).toMatchObject({
+      month: "2026-12",
+      issue: true,
+      refunded: false,
+    });
+  });
+
+  it("وشهرٌ رُدّ مبلغه رُدّ، ولم يتعذّر", () => {
+    expect(seen(month({ ...none, payment_status: "refunded" }))).toMatchObject({
+      month: "2026-12",
+      refunded: true,
+    });
+  });
+
+  it("وقبل موعد خصم الشهر يبقى الحديث عن آخر شهرٍ دُفع", () => {
+    expect(seen(month({ ...none, payment_status: null }))).toMatchObject({
+      month: "2026-11",
+      reached: 1,
+    });
+  });
+
+  it("ولا شهر مدفوعاً بعد: كفالةٌ تبدأ", () => {
+    const rows = evidenceFromLedger(ledger([month({ ...none, payment_status: null }), next]));
+    expect(monthNow(rows, "s1")).toMatchObject({ month: "2026-12", reached: 0 });
   });
 });

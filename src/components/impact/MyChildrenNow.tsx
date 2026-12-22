@@ -34,7 +34,12 @@ import { demoOnly, useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { listReports } from "@/lib/impact.functions";
 import { formatMoney, fundingPercent } from "@/lib/format";
-import { evidenceFromLedger, sortEvidence, type EvidenceMonth } from "@/lib/impact-evidence";
+import {
+  evidenceFromLedger,
+  monthNow,
+  sortEvidence,
+  type EvidenceMonth,
+} from "@/lib/impact-evidence";
 import {
   countKinds,
   pickRecord,
@@ -68,6 +73,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
       `حُوِّلت كفالة ${month} إلى الجهة الميدانية، وننتظر مستند التسليم.`,
     paid: (month: string) => `دُفعت كفالة ${month}، ولم يُسجَّل تحويلها بعد.`,
     issue: (month: string) => `تعذّر تحصيل كفالة ${month}؛ تجد الإجراء في أعلى الصفحة.`,
+    refunded: (month: string) => `رُدّت إليك دفعة ${month}.`,
     starting: "بدأت كفالتك، وأوّل شهرٍ مدفوع يظهر هنا حين يُقيَّد.",
     pending: "تنتظر إتمام الدفع لتبدأ.",
     open: (name: string) => `رحلة ${name}`,
@@ -157,6 +163,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
     paid: (month: string) => `${month} is paid. No transfer is recorded yet.`,
     issue: (month: string) =>
       `${month} could not be collected; the action is at the top of the page.`,
+    refunded: (month: string) => `Your ${month} payment was refunded to you.`,
     starting: "Your sponsorship has begun; the first paid month shows here once recorded.",
     pending: "Waiting for payment to begin.",
     open: (name: string) => `${name}'s journey`,
@@ -461,18 +468,13 @@ export function MyChildrenNow({
       r.kind === "sponsorship" && r.sponsorshipId ? [r.sponsorshipId] : [],
     )[0] ?? started[0]?.id;
 
-  function latestOf(s: MySponsorship): EvidenceMonth | undefined {
-    return past
-      .filter((r) => r.sponsorshipId === s.id)
-      .sort((a, b) => a.month.localeCompare(b.month))
-      .at(-1);
-  }
   function sentence(s: MySponsorship): string {
     if (s.status === "pending_payment") return c.pending;
     if (s.status !== "active") return statusLabel(s.status);
-    const mine = latestOf(s);
+    const mine = monthNow(rows, s.id);
+    if (mine?.refunded) return c.refunded(month(mine.month));
+    if (mine?.issue) return c.issue(month(mine.month));
     if (!mine || mine.reached === 0) return c.starting;
-    if (mine.issue) return c.issue(month(mine.month));
     return mine.reached === 3
       ? c.delivered(month(mine.month))
       : mine.reached === 2
@@ -480,13 +482,14 @@ export function MyChildrenNow({
         : c.paid(month(mine.month));
   }
   function stepsOf(s: MySponsorship): ChainStep[] {
-    const mine = latestOf(s);
+    const mine = monthNow(rows, s.id);
     const reached = mine && !mine.issue ? mine.reached : 0;
     const dates = [mine?.paidAt, null, mine?.deliveredAt];
     return c.steps.map((label, k) => ({
       label,
       done: k < reached,
-      current: k === reached,
+      // «حُوِّل» لا يُرسم خطوةً جارية قبل أن يُقيَّد: لا يُقال للكافل إنّ تحويلاً قادم
+      current: k === reached && k !== 1,
       at: k < reached && dates[k] ? shortDate(dates[k]!, locale) : null,
       doc: k === 2 && k < reached,
     }));

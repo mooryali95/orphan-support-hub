@@ -60,7 +60,7 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     },
     amount: {
       title: "تعديل المبلغ",
-      what: "المبلغ الجديد يسري من التحويل القادم، وما دُفع قبله لا يتغيّر.",
+      what: "المبلغ الجديد يسري من الدفعة القادمة، وما دُفع قبله لا يتغيّر.",
       action: "عدّل المبلغ",
     },
     cancel: {
@@ -117,7 +117,7 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     },
     amount: {
       title: "Change amount",
-      what: "The new amount applies from the next transfer; what was already paid doesn't change.",
+      what: "The new amount applies from the next payment; what was already paid doesn't change.",
       action: "Change amount",
     },
     cancel: {

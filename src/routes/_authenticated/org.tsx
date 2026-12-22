@@ -219,7 +219,8 @@ function OrgPage() {
       <OrgInbox />
       {org.status === "approved" && (
         <Suspense fallback={<PanelSkeleton shape="block" />}>
-          <OrgTransfers country={kyc?.kyc?.country_code} />
+          {/* دولة الجهة نفسها: من اعتُمدت قبل بيانات التحقّق لا صفّ لها هناك، فتغيب عملة حسابها */}
+          <OrgTransfers country={org.country_code ?? kyc?.kyc?.country_code} />
         </Suspense>
       )}
       <div className="flex flex-wrap items-center gap-3">

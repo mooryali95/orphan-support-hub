@@ -25,6 +25,7 @@
     "test:e2e:fund": "node scripts/e2e-fund.mjs",
     "test:e2e:transfers": "node scripts/e2e-transfers.mjs",
     "test:e2e:journey": "node scripts/e2e-sponsor-journey.mjs",
+    "test:e2e:gift-month": "node scripts/e2e-gift-month.mjs",
     "test:visual": "node scripts/e2e-visual.mjs",
     "check:client-secrets": "node scripts/check-client-secrets.mjs",
     "budget:pages": "node scripts/page-budget.mjs",

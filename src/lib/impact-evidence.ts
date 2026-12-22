@@ -22,6 +22,8 @@ export type EvidenceMonth = {
   upcoming: boolean;
   /** the payment failed, was refunded or is disputed */
   issue?: boolean;
+  /** …and of those, the money went back to the donor: nothing failed and nothing is asked */
+  refunded?: boolean;
   deliveredAt?: string | null;
   /** when the month's first payment settled, if the ledger carries it */
   paidAt?: string | null;
@@ -70,12 +72,27 @@ export function evidenceFromLedger(l: SponsorshipLedger): EvidenceMonth[] {
         m.payment_status === "failed" ||
         m.payment_status === "refunded" ||
         m.payment_status === "disputed",
+      refunded: m.payment_status === "refunded",
       deliveredAt: m.delivered_at,
       paidAt: m.payments?.find((p) => p.status === "paid" && p.paid_at)?.paid_at ?? null,
       receipt: m.receipt ?? null,
       sponsorshipId: l.sponsorship.id,
     };
   });
+}
+
+/**
+ * the month a child's card speaks about: the newest with a recorded fact, a payment or a failed
+ * one. The days before this month's charge are not a sponsorship that has just begun.
+ */
+export function monthNow(
+  rows: readonly EvidenceMonth[],
+  sponsorshipId: string,
+): EvidenceMonth | undefined {
+  const mine = rows
+    .filter((r) => r.sponsorshipId === sponsorshipId && !r.upcoming)
+    .sort((a, b) => a.month.localeCompare(b.month));
+  return mine.filter((r) => r.reached > 0 || r.issue).at(-1) ?? mine.at(-1);
 }
 
 /** newest month first; within a month, the furthest along first, then by name */
