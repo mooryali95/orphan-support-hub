@@ -41,11 +41,11 @@ BEGIN
   RETURN NULL;
 END $$;
 
--- صفّ الجهة صاحبة الجلسة وحدها، وتحويلها مسجَّل.
+-- صفّ الجهة صاحبة الجلسة وحدها، وتحويلها مسجَّل. ومن سُحب اعتماده يُتمّ تسليم ما وصله: المال عنده.
 CREATE FUNCTION public.transfer_my_org_batch(_batch UUID) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT EXISTS (SELECT 1 FROM public.transfer_batches b JOIN public.care_organizations c ON c.id = b.org_id
-                  WHERE b.id = _batch AND b.status = 'recorded' AND c.status = 'approved' AND c.owner_id = auth.uid())
+                  WHERE b.id = _batch AND b.status = 'recorded' AND c.owner_id = auth.uid())
 $$;
 
 CREATE FUNCTION public.transfer_money_ok(_amount NUMERIC) RETURNS boolean
@@ -77,7 +77,8 @@ CREATE FUNCTION public.org_transfer_batches() RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 DECLARE _org UUID;
 BEGIN
-  SELECT c.id INTO _org FROM public.care_organizations c WHERE c.owner_id = auth.uid() AND c.status = 'approved';
+  SELECT c.id INTO _org FROM public.care_organizations c WHERE c.owner_id = auth.uid() AND (c.status = 'approved'
+     OR EXISTS (SELECT 1 FROM public.transfer_batches b WHERE b.org_id = c.id AND b.status = 'recorded'));
   IF _org IS NULL THEN RETURN public.transfer_no('not_found'); END IF;
   -- لا رسم ولا تصحيح ولا كافل: ما تحتاجه الجهة لتسليم المال.
   RETURN jsonb_build_object('ok', true, 'batches', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', b.id, 'batch_no', b.batch_no,

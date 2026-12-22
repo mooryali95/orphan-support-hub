@@ -4,6 +4,14 @@
 -- ═══════════════════════════════════════════════════════════════
 -- 1) دفعاتٌ مضت مهلتها ولم تُرسل
 -- ═══════════════════════════════════════════════════════════════
+-- نُبّه على هذه الدفعة منذ آخر مرّةٍ عادت؟ ما أُرسل ثم عاد ثم نُسي يُنبَّه عليه من جديد.
+CREATE FUNCTION public.transfer_unbatched_told(_source UUID) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.transfer_audit a WHERE a.action = 'unbatched_alert' AND a.entity_id = _source
+    AND a.at >= COALESCE((SELECT max(r.decided_at) FROM public.transfer_returns r JOIN public.disbursements d ON d.id = r.disbursement_id
+                           WHERE r.state = 'confirmed' AND _source IN (d.payment_id, d.guest_support_id)), '-infinity'))
+$$;
+
 -- تنبيهٌ واحد لكلّ دولةٍ ولكلّ مشرف في التشغيل، حين تتجاوز المهلةَ دفعةٌ لم يُنبَّه عليها. العدد كلّ المنتظر
 -- في الدولة، والمحجوز منه، بلا سبب. ودولةٌ بلا إعدادٍ مشمولة بمهلة 35 يوماً: هي التي لا يراها أحد.
 CREATE FUNCTION public.transfer_unbatched_alerts_tick(_limit INTEGER DEFAULT 200) RETURNS integer
@@ -14,7 +22,7 @@ BEGIN
     SELECT u.country_code, k.name_ar, count(*) AS waiting, min(u.days) AS days
       FROM public.transfer_unbatched() u JOIN public.countries k ON k.code = u.country_code
      GROUP BY u.country_code, k.name_ar
-    HAVING bool_or(NOT EXISTS (SELECT 1 FROM public.transfer_audit a WHERE a.action = 'unbatched_alert' AND a.entity_id = u.source_id))
+    HAVING bool_or(NOT public.transfer_unbatched_told(u.source_id))
      ORDER BY u.country_code LIMIT GREATEST(1, LEAST(COALESCE(_limit, 200), 500))
   LOOP
     FOR _admin IN SELECT DISTINCT user_id FROM public.user_roles WHERE role = 'admin' LOOP
@@ -24,7 +32,7 @@ BEGIN
     END LOOP;
     INSERT INTO public.transfer_audit (action, entity, entity_id, country_code)
     SELECT 'unbatched_alert', 'payment', u.source_id, _c.country_code FROM public.transfer_unbatched(_c.country_code) u
-     WHERE NOT EXISTS (SELECT 1 FROM public.transfer_audit a WHERE a.action = 'unbatched_alert' AND a.entity_id = u.source_id);
+     WHERE NOT public.transfer_unbatched_told(u.source_id);
     _n := _n + 1;
   END LOOP;
   RETURN _n;
@@ -95,7 +103,7 @@ BEGIN
       ORDER BY t.country_code, t.id) FROM public.transfer_settings t WHERE t.status = 'active'), '[]'::jsonb));
 END $$;
 
-REVOKE ALL ON FUNCTION public.transfer_unbatched_alerts_tick(INTEGER), public.transfer_slips_due(INTEGER),
+REVOKE ALL ON FUNCTION public.transfer_unbatched_told(UUID), public.transfer_unbatched_alerts_tick(INTEGER), public.transfer_slips_due(INTEGER),
   public.transfer_slips_done(TEXT[]), public.transfer_notes_sweep(), public.admin_transfer_readiness() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.transfer_unbatched_alerts_tick(INTEGER), public.transfer_slips_due(INTEGER),
   public.transfer_slips_done(TEXT[]), public.transfer_notes_sweep() TO service_role;
