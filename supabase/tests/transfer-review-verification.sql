@@ -302,6 +302,27 @@ BEGIN
 END $$;
 ROLLBACK TO tr;
 
+-- TR-03ج قالت الجهة إنّ عشرةً وصلتها من مئتين، وأعادتها: لا يُغلق التحويل على ما ضاع حتى يقبله مديرٌ لم يشارك.
+DO $$
+DECLARE _p UUID; _p2 UUID; _b UUID; _j JSONB; _t DATE := public.transfer_today(); _n INT; _acc TEXT; _d UUID;
+BEGIN
+  PERFORM pg_temp.open_a(); _p := pg_temp.pay(1, 100); _p2 := pg_temp.pay(2, 100); _b := pg_temp.send('REF-TR3C');
+  PERFORM pg_temp.want('وصل عشرة', 'owner', format('org_batch_received(%L, %L, 10, %L)', _b, _t, 'USD'), 'ok');
+  FOR _n IN 1..2 LOOP
+    _j := pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 5, %L)', pg_temp.row_for(_b, _n), _t, 'BACK-TR3C-' || _n, 'لم تُوجد الأسرة'));
+    _j := pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'رأيته في الحساب'));
+    PERFORM pg_temp.is('عاد خمسةٌ من مئة', (_j->>'ok') || '/' || (_j->>'closed'), 'true/false');
+  END LOOP;
+  PERFORM pg_temp.is('ولا يُرسل أيٌّ منهما ثانيةً', COALESCE(pg_temp.verdict(_p), pg_temp.verdict(_p2)), NULL);
+  _acc := format('transfer_received_accept(%L, %L)', _b, 'البنك المراسل أخذ الباقي، وإشعاره عندي');
+  PERFORM pg_temp.is('ويظهر لمن يحسمه', pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'batch'->>'received_state', 'short');
+  PERFORM pg_temp.want('من اعتمده', 'approver', _acc, 'same_person');
+  _j := pg_temp.as_user('plain', _acc);
+  PERFORM pg_temp.is('قُبل فأُغلق', (_j->>'closed') || '/' || pg_temp.verdict(_p) || '/' || pg_temp.verdict(_p2), 'true/ok/ok');
+  RAISE NOTICE 'PASS — TR-03ج: ما نقص ممّا أُرسل لا يضيع بلا من يقبله';
+END $$;
+ROLLBACK TO tr;
+
 -- TR-04 المبلغ الواصل بعملةٍ أخرى: يُقارن بسعر المنصّة، وما بعُد عنه لا يُؤكَّد عليه شيءٌ حتى يقبله مديرٌ لم يشارك.
 DO $$
 DECLARE _b UUID; _d UUID; _j JSONB; _t DATE := public.transfer_today(); _r TEXT; _acc TEXT;

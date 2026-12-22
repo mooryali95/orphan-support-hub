@@ -290,8 +290,8 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'status', 'delivered', 'closed', public.transfer_close_check(_d.batch_id));
 END $$;
 
--- وصل بعملةٍ أخرى بسعرٍ بعيدٍ عن سعر المنصّة، أو لا سعر لها عندها: يقبله بسببٍ مديرٌ لم يشارك في التحويل، بعد أن
--- يرى إشعار البنك. قبله لا يُؤكَّد تسليمٌ ولا مالٌ عائد من عند الجهة، ولا يُغلق التحويل.
+-- وصل بعملةٍ أخرى بسعرٍ بعيدٍ عن سعر المنصّة، أو لا سعر لها عندها، أو وصل بعملته أقلّ ممّا أُرسل: يقبله بسببٍ مديرٌ لم
+-- يشارك في التحويل، بعد أن يرى إشعار البنك. قبله لا يُغلق التحويل، ولا يُؤكَّد على مبلغٍ بعملةٍ أخرى تسليمٌ ولا عائد.
 CREATE FUNCTION public.transfer_received_accept(_batch UUID, _reason TEXT) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _b public.transfer_batches;
@@ -300,7 +300,7 @@ BEGIN
   _b := public.transfer_batch_lock(_batch);
   IF _b.id IS NULL THEN RETURN public.transfer_no('not_found'); END IF;
   IF public.transfer_owns_org(_b.org_id) THEN RETURN public.transfer_no('person_is_org'); END IF;
-  IF public.transfer_received_state(_batch) IS DISTINCT FROM 'unverified' THEN RETURN public.transfer_no('bad_state'); END IF;
+  IF COALESCE(public.transfer_received_state(_batch), 'none') NOT IN ('unverified', 'short') THEN RETURN public.transfer_no('bad_state'); END IF;
   IF public.transfer_took_part(_batch) THEN RETURN public.transfer_no('same_person'); END IF;
   IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
   UPDATE public.transfer_batches SET received_ok_by = auth.uid(), received_ok_at = now(), received_ok_reason = btrim(_reason) WHERE id = _batch;

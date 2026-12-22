@@ -902,12 +902,13 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
            WHERE r.disbursement_id = d.id AND r.kind = 'return' AND r.before_receipt AND r.state = 'confirmed')
 $$;
 
--- هل يُصدَّق ما قالت الجهة إنه وصلها؟ بعملة التحويل: نعم، فالمستحقّ هو المُرسل نفسه. وبعملةٍ أخرى: إن وافق
--- سعرَ المنصّة يوم سُجّل بفرقٍ لا يجاوز 10%، وإلا فحتى يقبله مديرٌ لم يشارك. فارغٌ قبل التسجيل.
+-- هل يُصدَّق ما قالت الجهة إنه وصلها؟ بعملةٍ أخرى: إن وافق سعرَ المنصّة يوم سُجّل بفرقٍ لا يجاوز 10%، وإلا فهو
+-- `unverified` لا يُؤكَّد عليه شيء. وبعملة التحويل: المستحقّ لكلّ طفلٍ هو المُرسل نفسه، فيُؤكَّد ما سُلّم كاملاً، لكنّ
+-- ما وصل ناقصاً `short` لا يُغلق عليه التحويل. وكلاهما يقبله مديرٌ لم يشارك بسبب. فارغٌ قبل التسجيل.
 CREATE FUNCTION public.transfer_received_state(_batch UUID) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT CASE WHEN b.received_on IS NULL THEN NULL WHEN b.received_currency = b.currency THEN 'ok'
-              WHEN b.received_ok_at IS NOT NULL THEN 'accepted'
+  SELECT CASE WHEN b.received_on IS NULL THEN NULL WHEN b.received_ok_at IS NOT NULL THEN 'accepted'
+              WHEN b.received_currency = b.currency THEN CASE WHEN b.received_amount < public.transfer_effective_total(b.id) THEN 'short' ELSE 'ok' END
               WHEN abs(b.received_amount / (public.transfer_effective_total(b.id) * b.received_fx) - 1) <= 0.10 THEN 'ok'
               ELSE 'unverified' END
     FROM public.transfer_batches b WHERE b.id = _batch
@@ -922,7 +923,7 @@ RETURNS TABLE (undistributed NUMERIC, waiting NUMERIC, open_rows INTEGER, before
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT q.received - q.handed - q.back, q.waiting, q.open_rows, q.bounced - q.back_before,
          q.open_rows = 0 AND q.bounced <= q.back_before AND CASE WHEN q.received IS NULL THEN q.kept = 0
-           ELSE public.transfer_received_state(_batch) <> 'unverified'
+           ELSE public.transfer_received_state(_batch) NOT IN ('unverified', 'short')
             AND abs(q.received - q.handed - q.back - q.waiting) <= CASE WHEN q.other THEN 0.01 * q.n ELSE 0 END END
     FROM (SELECT b.received_amount AS received, b.received_currency IS DISTINCT FROM b.currency AS other, count(d.id) AS n,
                  b.total - public.transfer_effective_total(b.id) AS bounced,
@@ -1089,7 +1090,7 @@ BEGIN
                           WHERE d.batch_id = _batch AND d.status = 'waiting_family')) AND public.transfer_step_code(
                    (SELECT id FROM public.transfer_settings WHERE org_id = _b.org_id AND country_code = _b.country_code AND status = 'active'),
                    'approve') IS NULL,
-      'accept_received', _admin AND public.transfer_received_state(_batch) = 'unverified' AND NOT public.transfer_took_part(_batch),
+      'accept_received', _admin AND public.transfer_received_state(_batch) IN ('unverified', 'short') AND NOT public.transfer_took_part(_batch),
       'confirm', _b.status = 'recorded' AND NOT public.transfer_took_part(_batch) AND public.transfer_step_code(
                    (SELECT id FROM public.transfer_settings WHERE org_id = _b.org_id AND country_code = _b.country_code AND status = 'active'),
                    'confirm') IS NULL));
