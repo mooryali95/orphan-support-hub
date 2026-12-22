@@ -1386,9 +1386,9 @@
   },
   "components/admin/FundAllocationsAdmin.codes.source_in_transfer": {
    "en": "This payment is in a transfer to the care organisation, so it can't be allocated here.",
-   "ar": "هذه الدفعة في تحويلٍ إلى جهة الرعاية، فلا تُخصَّص هنا.",
+   "ar": "هذه الدفعة في تحويلٍ إلى الجهة الميدانية، فلا تُخصَّص هنا.",
    "kind": "text",
-   "hash": "d2806188d014",
+   "hash": "1a0fd8effaf6",
    "file": "src/components/admin/FundAllocationsAdmin.tsx"
   },
   "components/admin/FundAllocationsAdmin.codes.source_moved": {
@@ -1688,9 +1688,9 @@
   },
   "components/admin/FundLedgerTools.codes.source_in_transfer": {
    "en": "The payment is in a transfer to the care organisation",
-   "ar": "الدفعة في تحويلٍ إلى جهة الرعاية",
+   "ar": "الدفعة في تحويلٍ إلى الجهة الميدانية",
    "kind": "text",
-   "hash": "88b3642f3800",
+   "hash": "b9ea8162277c",
    "file": "src/components/admin/FundLedgerTools.tsx"
   },
   "components/admin/FundLedgerTools.codes.source_not_live": {
@@ -2735,16 +2735,16 @@
   },
   "components/admin/LaunchReadiness.transfer_fee_policy": {
    "en": "Fee policy for transfers to the care organisation",
-   "ar": "سياسة رسوم التحويل إلى جهة الرعاية",
+   "ar": "سياسة رسوم التحويل إلى الجهة الميدانية",
    "kind": "text",
-   "hash": "72c68435829b",
+   "hash": "370df8f618a2",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.transfer_people": {
    "en": "Who prepares the transfer to the care organisation, who approves it and who confirms it arrived, three different people",
-   "ar": "من يجهّز تحويل جهة الرعاية ومن يعتمده ومن يؤكّد وصوله، ثلاثة مختلفون",
+   "ar": "من يجهّز تحويل الجهة الميدانية ومن يعتمده ومن يؤكّد وصوله، ثلاثة مختلفون",
    "kind": "text",
-   "hash": "cb3cbdae9fda",
+   "hash": "a3091a2bbe78",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.transfer_steps.approver": {

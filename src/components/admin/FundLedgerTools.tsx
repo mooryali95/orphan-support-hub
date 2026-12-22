@@ -57,7 +57,7 @@ const COPY = defineCopy("components/admin/FundLedgerTools", {
       currency_mismatch: "العملة غير عملة المصدر",
       out_of_scope: "خارج نطاق المصدر",
       over_allocated: "يتجاوز المتاح من المصدر",
-      source_in_transfer: "الدفعة في تحويلٍ إلى جهة الرعاية",
+      source_in_transfer: "الدفعة في تحويلٍ إلى الجهة الميدانية",
       bad_header: "رأس الملفّ يحمل عموداً غير معروف أو ينقصه عمود",
       empty: "الملفّ فارغ",
       too_large: "الملفّ أكبر من المسموح",

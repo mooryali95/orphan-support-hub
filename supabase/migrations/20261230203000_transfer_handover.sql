@@ -174,9 +174,9 @@ BEGIN
          WHERE a.action = 'child_left_ticket' AND a.entity_id = _line.id) THEN
       -- لمسؤول الحماية وحده، وفوراً. بلا اسم الطفل: رقم التحويل والسطر يكفيان من يفتحه.
       _cv := public.cc_conversation_open(public.cc_member_contact(auth.uid()), 'form', 'safeguarding', _b.country_code,
-                                         'لم يعد الطفل لدى جهة الرعاية');
+                                         'لم يعد الطفل لدى الجهة الميدانية');
       INSERT INTO public.cc_messages (conversation_id, contact_id, direction, channel, body, author)
-      SELECT _cv, c.contact_id, 'note', 'internal', 'سجّلت جهة الرعاية أن الطفل لم يعد عندها. التحويل ' || _b.batch_no
+      SELECT _cv, c.contact_id, 'note', 'internal', 'سجّلت الجهة الميدانية أن الطفل لم يعد عندها. التحويل ' || _b.batch_no
              || '، السطر ' || _line.line_no || '.', auth.uid() FROM public.cc_conversations c WHERE c.id = _cv;
       PERFORM public.transfer_log('child_left_ticket', 'line', _line.id, _b.country_code);
     END IF;

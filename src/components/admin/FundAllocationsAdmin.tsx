@@ -51,7 +51,7 @@ const COPY = defineCopy("components/admin/FundAllocationsAdmin", {
       mfa_required: "يلزم التحقّق بعاملين لهذا الإجراء.",
       same_person: "لا تعتمد ما سجّلته بنفسك.",
       over_allocated: "المبلغ يتجاوز المتاح من المصدر.",
-      source_in_transfer: "هذه الدفعة في تحويلٍ إلى جهة الرعاية، فلا تُخصَّص هنا.",
+      source_in_transfer: "هذه الدفعة في تحويلٍ إلى الجهة الميدانية، فلا تُخصَّص هنا.",
       source_not_live: "المصدر لم يُدفع أو أُلغي أو رُدّ.",
       source_moved: "انتقل مصدر هذه المسوّدة إلى سجلّ دفعه. أبطلها ثم سجّلها من ذلك المصدر.",
       currency_mismatch: "العملة غير عملة المصدر.",
