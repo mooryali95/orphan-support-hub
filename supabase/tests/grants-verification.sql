@@ -584,6 +584,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'cc_note_add(uuid,text)',
     'cc_reply_send(uuid,text)',
     'cc_safeguarding_escalate(uuid,text,text,text)',
+    'cc_safeguarding_erasure_settle(uuid,boolean,text)',
     'cc_saved_reply_archive(uuid)',
     'cc_saved_reply_list()',
     'cc_saved_reply_save(uuid,text,text,text,text)',

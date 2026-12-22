@@ -166,6 +166,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/sponsorship-billing-verification.sql \
               supabase/tests/gift-dedications-verification.sql \
               supabase/tests/quiet-holds-verification.sql \
+              supabase/tests/protection-traces-verification.sql \
               supabase/tests/notices-no-child-name-verification.sql; do
   echo "▸ $(basename "$suite")"
   # ROLLBACK في نهاية كل مجموعة، فلا تتسرّب حالة بينها.

@@ -224,7 +224,8 @@ BEGIN
     'notifications', (SELECT COALESCE(jsonb_agg(jsonb_build_object('purpose', n.purpose,
         'channel', n.channel, 'created_at', n.created_at) ORDER BY n.created_at), '[]'::jsonb)
         FROM public.notifications n
-       WHERE n.contact_id = _id OR (_c.user_id IS NOT NULL AND n.user_id = _c.user_id)),
+       WHERE (n.contact_id = _id OR (_c.user_id IS NOT NULL AND n.user_id = _c.user_id))
+         AND NOT public.notification_protected(n.entity)),
     'guest_supports', (SELECT COALESCE(jsonb_agg(jsonb_build_object('receipt_no', g.receipt_no,
         'kind', g.kind, 'country', g.country_code, 'status', g.status, 'amount', g.paid_amount,
         'currency', g.paid_currency, 'refunded_amount', g.refunded_amount, 'paid_at', g.paid_at,
@@ -291,11 +292,15 @@ BEGIN
     VALUES (_h, 'email', 'all', 'erasure', 'admin') ON CONFLICT DO NOTHING;
   END LOOP;
 
-  UPDATE public.cc_messages SET body = public.cc_purged_text(), body_purged_at = now(),
+  -- بلاغ الحماية لا يمحوه إلا مسؤوله (20261230120000): يبقى نصّه ويُخبَر أنّ طلباً ينتظره،
+  -- ولا يُذكر هنا بعددٍ ولا كلمة، فالجواب هو جواب جهةٍ لا بلاغ لها.
+  PERFORM public.cc_safeguarding_erasure_wait(_id);
+  UPDATE public.cc_messages m SET body = public.cc_purged_text(), body_purged_at = now(),
          attachment_names = '{}'
-   WHERE contact_id = _id AND body_purged_at IS NULL;
+    FROM public.cc_conversations v
+   WHERE v.id = m.conversation_id AND NOT v.restricted AND m.contact_id = _id AND m.body_purged_at IS NULL;
   GET DIAGNOSTICS _msgs = ROW_COUNT;
-  UPDATE public.cc_conversations SET subject = NULL WHERE contact_id = _id;
+  UPDATE public.cc_conversations SET subject = NULL WHERE contact_id = _id AND NOT restricted;
 
   PERFORM set_config('cc.erasure', 'on', true);
   UPDATE public.cc_notes SET body = public.cc_purged_text()
@@ -321,7 +326,7 @@ BEGIN
   -- ما لم يُرسل بعد تتخطاه بوابة الإرسال (الجهة ممحوّة)، وما مضى يفقد عنوانه النصي.
   SELECT count(*) INTO _pending FROM public.notifications n
    WHERE (n.contact_id = _id OR (_c.user_id IS NOT NULL AND n.user_id = _c.user_id))
-     AND n.email_state = 'pending';
+     AND n.email_state = 'pending' AND NOT public.notification_protected(n.entity);
   UPDATE public.notifications n SET recipient_email = NULL
    WHERE (n.contact_id = _id OR (_c.user_id IS NOT NULL AND n.user_id = _c.user_id))
      AND n.recipient_email IS NOT NULL AND n.email_state IS DISTINCT FROM 'pending';
@@ -376,7 +381,9 @@ BEGIN
      AND NOT EXISTS (SELECT 1 FROM public.cc_conversations v WHERE v.contact_id = c.id
                       AND v.last_message_at >= now() - make_interval(days => public.cc_retention_days('lead_address_idle')))
      AND NOT EXISTS (SELECT 1 FROM public.cc_tickets t JOIN public.cc_conversations v ON v.id = t.conversation_id
-                      WHERE v.contact_id = c.id AND t.status NOT IN ('resolved','spam'));
+                      WHERE v.contact_id = c.id AND t.status NOT IN ('resolved','spam'))
+     -- عنوان صاحب بلاغ الحماية جزءٌ من بلاغه: لا يُحذف آلياً.
+     AND NOT EXISTS (SELECT 1 FROM public.cc_conversations v WHERE v.contact_id = c.id AND v.restricted);
   GET DIAGNOSTICS _leads = ROW_COUNT;
 
   DELETE FROM public.cc_intake_attempts
