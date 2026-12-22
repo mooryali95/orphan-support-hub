@@ -298,6 +298,9 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         )}
       </header>
 
+      {/* النهاية بخروج الطفل تُقال أوّلاً، قبل أي كلامٍ عن دفعةٍ أو تقرير */}
+      {!demo && s?.end_reason === "child_exit" && <ChildExitNote sponsorshipId={sponsorshipId} />}
+
       {/* ملفّ الكفالة يبدأ بالطفل: آخر لحظةٍ معتمدة، ثم الدفعة القادمة، ثم السجلّ */}
       <nav aria-label={c.leadNav} className="grid gap-3 sm:grid-cols-3">
         <a href="#child-updates" className={tile}>
@@ -336,8 +339,6 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
           </span>
         </Link>
       </nav>
-
-      {!demo && s?.end_reason === "child_exit" && <ChildExitNote sponsorshipId={sponsorshipId} />}
 
       {verification?.level === "under_review" && (
         <p

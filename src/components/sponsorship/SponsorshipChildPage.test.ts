@@ -124,6 +124,7 @@ describe("كفالةٌ انتهت بخروج الطفل", () => {
     expect(html).toContain("انتهت هذه الكفالة");
     expect(html).toContain("عاد الطفل إلى رعاية أسرته.");
     expect(html).toContain("لن يُخصم منك شيء بعدها.");
+    expect(html.indexOf("انتهت هذه الكفالة")).toBeLessThan(html.indexOf("الدفعة القادمة"));
     const unread = render("two_sources", [ended]);
     expect(unread).toContain("انتهت هذه الكفالة");
     expect(unread).not.toContain("عاد الطفل إلى رعاية أسرته.");

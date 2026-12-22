@@ -58,7 +58,11 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     showOlder: (n: number) => `عرض الأشهر الأقدم (${n})`,
     hideOlder: "إخفاء الأشهر الأقدم",
     delivered: (date: string) => `وصل ${date} بمستند استلام`,
-    waitingFor: (step: string) => `لم يُسجَّل بعد: ${step}`,
+    waitingFor: {
+      scheduled: "لم يُسجَّل دفعه بعد",
+      transferred: "دُفع، ولم يُسجَّل تحويله بعد",
+      delivered: "حُوِّل، ولم يُسجَّل وصوله بعد",
+    } as Record<PackageStep, string>,
     notPaid: "لم يُدفع هذا الشهر",
     pay: {
       paid: "مدفوع",
@@ -121,7 +125,11 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     showOlder: (n: number) => `Show older months (${n})`,
     hideOlder: "Hide older months",
     delivered: (date: string) => `Delivered ${date} with a receipt document`,
-    waitingFor: (step: string) => `Not recorded yet: ${step}`,
+    waitingFor: {
+      scheduled: "No payment recorded yet",
+      transferred: "Paid. No transfer recorded yet",
+      delivered: "Sent. No delivery recorded yet",
+    } as Record<PackageStep, string>,
     notPaid: "Not paid this month",
     pay: {
       paid: "Paid",
@@ -437,7 +445,7 @@ function MonthNode({
         : line.reached === null
           ? c.notPaid
           : next
-            ? c.waitingFor(c.steps[next])
+            ? c.waitingFor[next]
             : "";
 
   return (
