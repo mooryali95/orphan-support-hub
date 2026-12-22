@@ -21,6 +21,7 @@ const COPY = defineCopy("components/admin/OwnerWeeklySummary", {
     overdue: (days: number) => `تأكيد وصولٍ متأخّر (أكثر من ${days} يوماً)`,
     pending: (n: number) => `تحويلاتٌ تنتظر التأكيد كلّها: ${n}`,
     unbatched: (n: number) => `دفعاتٌ مضت مهلتها ولم تُرسل بعد: ${n}`,
+    waiting: (n: number) => `مبالغ عند الجهات الميدانية تنتظر أسرها: ${n}`,
     openTransfers: "افتح التحويلات",
     mfa: "الملخّص يحتاج جلسةً بعامل تحقّق ثانٍ. فعّله من حسابك ثم عد.",
     empty: "لا ملخّص متاح الآن.",
@@ -33,6 +34,7 @@ const COPY = defineCopy("components/admin/OwnerWeeklySummary", {
     overdue: (days: number) => `Overdue delivery confirmations (over ${days} days)`,
     pending: (n: number) => `All transfers awaiting confirmation: ${n}`,
     unbatched: (n: number) => `Payments past their time and not sent yet: ${n}`,
+    waiting: (n: number) => `Amounts held by field organisations for families not reached yet: ${n}`,
     openTransfers: "Open transfers",
     mfa: "The summary needs a session with a second factor. Turn it on in your account, then come back.",
     empty: "No summary is available right now.",
@@ -89,6 +91,9 @@ export default function OwnerWeeklySummary() {
             >
               {t.unbatched(s.unbatched_payments)}
             </p>
+            {s.waiting_family > 0 && (
+              <p className="text-caption text-muted-foreground">{t.waiting(s.waiting_family)}</p>
+            )}
             <Link
               to="/admin"
               search={{ tab: "transfers" }}

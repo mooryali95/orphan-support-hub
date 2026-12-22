@@ -754,9 +754,14 @@ BEGIN
                              AND EXISTS (SELECT 1 FROM public.disbursements d
                                           WHERE d.batch_id = b.id AND d.status = 'transferred')),
     'unbatched_payments', (SELECT count(*) FROM public.transfer_unbatched()),
+    -- نصيبُ أسرةٍ لم يُوصل إليها: مالٌ عند الجهة ولو أُغلق تحويله.
+    'waiting_family', (SELECT count(*) FROM public.disbursements d WHERE d.status = 'waiting_family'),
     'overdue_days', public.delivery_overdue_days());
 END $function$
 ;
+
+-- كم يوماً ينتظر نصيبُ أسرةٍ لم يُوصل إليها قبل أن يُذكَّر به.
+CREATE FUNCTION public.family_wait_days() RETURNS integer LANGUAGE sql IMMUTABLE SET search_path = public AS $$ SELECT 30 $$;
 
 CREATE OR REPLACE FUNCTION public.delivery_overdue_alerts_tick(_limit integer DEFAULT 200)
  RETURNS integer
@@ -787,6 +792,24 @@ BEGIN
     END LOOP;
     _n := _n + 1;
   END LOOP;
+  -- ونصيبُ أسرةٍ لم يُوصل إليها لا يُنسى حين يُغلق تحويله: تذكيرٌ بالعدد كلّ مدّة، حتى يُسلَّم أو يعود.
+  FOR _b IN
+    SELECT b.id, b.batch_no, count(*) AS waiting
+      FROM public.transfer_batches b JOIN public.disbursements d ON d.batch_id = b.id AND d.status = 'waiting_family'
+     WHERE d.waiting_at < now() - make_interval(days => public.family_wait_days())
+       AND NOT EXISTS (SELECT 1 FROM public.notifications n WHERE n.entity = 'transfer_family_waiting' AND n.entity_id = b.id
+                        AND n.created_at > now() - make_interval(days => public.family_wait_days()))
+     GROUP BY b.id ORDER BY min(d.waiting_at)
+     LIMIT GREATEST(1, LEAST(COALESCE(_limit, 200), 500))
+  LOOP
+    FOR _admin IN SELECT DISTINCT user_id FROM public.user_roles WHERE role = 'admin' LOOP
+      PERFORM public.notify(_admin, 'other', 'مبالغ تنتظر أسرها',
+        format('في التحويل %s مبالغ لم تصل إلى أسرها بعد، وعددها %s. مضى عليها عند الجهة الميدانية أكثر من %s يوماً.',
+               _b.batch_no, _b.waiting, public.family_wait_days()),
+        '/admin?tab=transfers', 'transfer_family_waiting', _b.id);
+    END LOOP;
+    _n := _n + 1;
+  END LOOP;
   RETURN _n;
 END $function$
 ;
@@ -794,7 +817,7 @@ END $function$
 REVOKE ALL ON FUNCTION public.transfer_today(), public.transfer_country_open(TEXT), public.pilot_country_ready(TEXT),
               public.claimed_first_month(UUID), public.transfer_sources(TEXT, UUID, UUID), public.transfer_fund_state(TEXT, UUID),
               public.transfer_unbatched(TEXT), public.payment_transfer(UUID, UUID),
-              public.sponsorship_month_transfer(UUID, DATE), public.owns_sponsorship(UUID)
+              public.sponsorship_month_transfer(UUID, DATE), public.owns_sponsorship(UUID), public.family_wait_days()
   FROM PUBLIC, anon, authenticated;
 -- تقرؤها سياسة الخطّ الزمني بصفة السائل، وتجيبه عن كفالته هو وحده.
 GRANT EXECUTE ON FUNCTION public.owns_sponsorship(UUID) TO authenticated;

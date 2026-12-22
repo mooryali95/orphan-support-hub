@@ -172,6 +172,12 @@ CREATE TABLE public.transfer_batches (
   received_currency TEXT CHECK (received_currency ~ '^[A-Z]{3}$'),
   received_by       UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
   received_at       TIMESTAMPTZ,
+  -- وصل بعملةٍ أخرى: سعر المنصّة يوم سُجّل (فارغٌ = لا سعر)، ومن قبِل المبلغ حين لا يوافقه السعر.
+  received_fx        NUMERIC(20,10) CHECK (received_fx > 0),
+  received_fx_on     DATE,
+  received_ok_by     UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
+  received_ok_at     TIMESTAMPTZ,
+  received_ok_reason TEXT CHECK (received_ok_reason IS NULL OR length(btrim(received_ok_reason)) BETWEEN 5 AND 500),
   closed_at         TIMESTAMPTZ,
   cancelled_by      UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
   cancelled_at      TIMESTAMPTZ,
@@ -188,6 +194,9 @@ CREATE TABLE public.transfer_batches (
   CONSTRAINT ck_transfer_batch_received CHECK (
     num_nonnulls(received_on, received_amount, received_currency, received_by, received_at) IN (0, 5)
     AND (received_on IS NULL OR status = 'recorded')),
+  CONSTRAINT ck_transfer_batch_received_ok CHECK (
+    num_nonnulls(received_ok_by, received_ok_at, received_ok_reason) IN (0, 3)
+    AND (received_ok_by IS NULL OR (received_by IS NOT NULL AND received_ok_by <> received_by))),
   CONSTRAINT ck_transfer_batch_closed CHECK (closed_at IS NULL OR status = 'recorded'),
   CONSTRAINT ck_transfer_batch_cancelled CHECK ((status = 'cancelled') = (cancelled_by IS NOT NULL))
 );
@@ -268,6 +277,7 @@ ALTER TABLE public.disbursements
   ADD COLUMN handover_problem TEXT CHECK (handover_problem IN ('family_unreachable', 'child_left', 'other')),
   ADD COLUMN problem_at       TIMESTAMPTZ,
   ADD COLUMN waiting_by       UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
+  ADD COLUMN waiting_at       TIMESTAMPTZ,
   ADD COLUMN waiting_reason   TEXT CHECK (waiting_reason IS NULL OR length(btrim(waiting_reason)) BETWEEN 5 AND 500),
   ADD COLUMN slip_path        TEXT,
   ADD COLUMN slip_object      UUID,
@@ -313,10 +323,14 @@ CREATE TABLE public.transfer_returns (
   batch_id        UUID NOT NULL REFERENCES public.transfer_batches(id) ON DELETE RESTRICT,
   -- فارغٌ حين يعود باقي المبلغ الذي لم يُسلَّم، لا نصيب طفل.
   disbursement_id UUID REFERENCES public.disbursements(id) ON DELETE RESTRICT,
+  -- `shortfall`: ما لم يعد من نصيب طفلٍ عاد ناقصاً (رسم بنكٍ مثلاً)، تتحمّله الندوة بسببٍ وشخصين. لا مرجع له.
+  kind            TEXT NOT NULL DEFAULT 'return' CHECK (kind IN ('return', 'shortfall')),
+  -- عاد قبل أن تسجّل الجهة ما وصلها: لم يصلها قطّ، فلا يُحسب ممّا عندها، ومبلغه بعملة التحويل.
+  before_receipt  BOOLEAN NOT NULL DEFAULT false,
   amount          NUMERIC(16,2) NOT NULL CHECK (amount > 0),
   currency        TEXT NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
   returned_on     DATE NOT NULL,
-  bank_ref        TEXT NOT NULL CHECK (length(btrim(bank_ref)) BETWEEN 3 AND 120),
+  bank_ref        TEXT CHECK (length(btrim(bank_ref)) BETWEEN 3 AND 120),
   reason          TEXT NOT NULL CHECK (length(btrim(reason)) BETWEEN 5 AND 500),
   state           TEXT NOT NULL DEFAULT 'proposed' CHECK (state IN ('proposed', 'confirmed', 'refused')),
   proposed_by     UUID NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
@@ -324,12 +338,14 @@ CREATE TABLE public.transfer_returns (
   decided_by      UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
   decided_at      TIMESTAMPTZ,
   decide_reason   TEXT CHECK (decide_reason IS NULL OR length(btrim(decide_reason)) BETWEEN 5 AND 500),
+  CONSTRAINT ck_transfer_return_kind CHECK (CASE kind WHEN 'return' THEN bank_ref IS NOT NULL
+    ELSE bank_ref IS NULL AND disbursement_id IS NOT NULL END),
   CONSTRAINT ck_transfer_return_two_people CHECK (decided_by IS NULL OR decided_by <> proposed_by),
   CONSTRAINT ck_transfer_return_decided CHECK ((state = 'proposed') = (decided_by IS NULL)
     AND (decided_by IS NULL) = (decided_at IS NULL))
 );
 CREATE UNIQUE INDEX uq_transfer_return_ref ON public.transfer_returns (lower(btrim(bank_ref))) WHERE state <> 'refused';
-CREATE UNIQUE INDEX uq_transfer_return_row ON public.transfer_returns (disbursement_id)
+CREATE UNIQUE INDEX uq_transfer_return_row ON public.transfer_returns (disbursement_id, kind)
   WHERE disbursement_id IS NOT NULL AND state <> 'refused';
 CREATE UNIQUE INDEX uq_transfer_return_rest ON public.transfer_returns (batch_id)
   WHERE disbursement_id IS NULL AND state = 'proposed';

@@ -256,6 +256,9 @@ BEGIN
   PERFORM pg_temp.want('وصل بالروبية', 'owner', format('org_batch_received(%L, %L, 40000, %L)', _b, _t, 'LKR'), 'ok');
   _j := pg_temp.as_user('owner', pg_temp.hand(_d[1], 13333.32, pg_temp.upload(_d[1]), 'LKR'));
   IF NOT (_j->>'short')::boolean THEN RAISE EXCEPTION 'FAIL — أقلّ من النصيب بسنتٍ لم يُعدّ ناقصاً: %', _j; END IF;
+  -- لا سعر عند المنصّة لهذه العملة: لا يُؤكَّد على المبلغ شيءٌ حتى يقبله مديرٌ لم يشارك.
+  PERFORM pg_temp.want('ما وصل لم يُصدَّق', 'confirmer', format('transfer_confirm_delivery(%L)', _d[1]), 'received_unverified');
+  PERFORM pg_temp.want('يقبله مدير', 'plain', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك بالروبية'), 'ok');
   PERFORM pg_temp.want('الناقص', 'confirmer', format('transfer_confirm_delivery(%L)', _d[1]), 'short_handover');
   FOR _i IN 1..2 LOOP
     PERFORM pg_temp.want('النصيب', 'owner', pg_temp.hand(_d[_i], 13333.33, pg_temp.upload(_d[_i]), 'LKR'), 'ok');
