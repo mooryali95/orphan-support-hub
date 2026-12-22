@@ -7,7 +7,7 @@ import { Eye, FileText, GraduationCap, PencilLine, Plus, UserRound } from "lucid
 import { OrgInbox } from "@/components/org/OrgInbox";
 import { OrgPledges } from "@/components/org/OrgPledges";
 import { OrphanProfilePanel } from "@/components/profile/OrphanProfilePanel";
-import { OrgCompletenessLine, RejectionLine } from "@/components/org/OrgFileNotes";
+import { OrgCompletenessLine, RejectionLine, ReviewNotes } from "@/components/org/OrgFileNotes";
 import { getProfileCompleteness } from "@/lib/profile.functions";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,7 @@ export const ORG_COPY = defineCopy("routes/org", {
     approved: "اعتمدتها الإدارة",
     pendingOrg: "بانتظار اعتماد الإدارة",
     inactive: "غير مفعّلة",
+    suspendedWhy: "سبب الإيقاف:",
     newFile: "ملفّ يتيم جديد",
     newFileWhy: "يُفتح رفع الملفّات بعد اعتماد الإدارة للجهة.",
     sent: (code: string) => `أُرسل الملفّ ${code} للمراجعة`,
@@ -86,6 +87,7 @@ export const ORG_COPY = defineCopy("routes/org", {
     approved: "Approved by the admin team",
     pendingOrg: "Awaiting admin approval",
     inactive: "Not active",
+    suspendedWhy: "Reason for the suspension:",
     newFile: "New orphan file",
     newFileWhy: "Uploading files opens once the admin team approves the organization.",
     sent: (code: string) => `File ${code} was sent for review`,
@@ -236,6 +238,14 @@ function OrgPage() {
         )}
       </div>
 
+      {/* الإشعار لا ينقل السبب، بل يقول إنّه هنا. */}
+      {org.status === "suspended" && kyc?.kyc?.decision_note && (
+        <p className="mt-3 text-sm" data-suspension-reason>
+          <span className="font-semibold">{c.suspendedWhy}</span>{" "}
+          <span dir="auto">{kyc.kyc.decision_note}</span>
+        </p>
+      )}
+
       {showForm && org.status === "approved" && (
         <div className="mt-6 max-w-3xl">
           <OrphanIntakeForm
@@ -342,6 +352,8 @@ function OrgPage() {
                   </>
                 )}
               </div>
+
+              <ReviewNotes notes={o.review_notes} />
 
               {/* تمام البروفايل في الصفّ نفسه: الجهة تعرف ما ينقص دون أن تفتح شيئاً. */}
               {(o.status === "approved" || o.status === "fully_sponsored") && (

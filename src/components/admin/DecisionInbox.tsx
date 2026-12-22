@@ -22,7 +22,6 @@ import { reviewOrganization } from "@/lib/admin.functions";
 import { ORG_DOC_LABELS, ORG_MISSING_LABELS, type OrgDocKind } from "@/lib/org.functions";
 import { formatDate } from "@/lib/format";
 import { reviewProgressReport } from "@/lib/impact.functions";
-import { decisionErrorText } from "@/lib/note-names-child";
 import {
   decideCircleRole,
   getDecisionContext,
@@ -238,7 +237,7 @@ export function DecisionPanel({ item, onDone }: { item: InboxItem; onDone: () =>
                       { ok: false as const };
     setBusy(false);
     if (!res.ok) {
-      toast.error(decisionErrorText("error" in res ? res.error : undefined, "تعذّر تنفيذ القرار"));
+      toast.error("تعذّر تنفيذ القرار");
       return;
     }
     toast.success(approve ? "اعتُمد" : "رُفض");
@@ -308,7 +307,11 @@ export function DecisionPanel({ item, onDone }: { item: InboxItem; onDone: () =>
             rows={2}
             aria-label="ملاحظة القرار"
             placeholder={
-              item.kind === "org" ? "سبب الإعادة (إلزامي عند الرفض)" : "ملاحظة القرار (اختياري)"
+              item.kind === "org"
+                ? "سبب الإعادة (إلزامي عند الرفض)"
+                : item.kind === "orphan_edit"
+                  ? "ملاحظة تقرؤها الجهة في مساحتها (اختياري)"
+                  : "ملاحظة القرار (اختياري)"
             }
             value={note}
             onChange={(e) => setNote(e.target.value)}

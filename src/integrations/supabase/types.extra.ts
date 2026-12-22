@@ -1071,7 +1071,14 @@ export type OrgOrphanRow = GuardianOrphanRow & {
   pending_fields?: string[];
   /** بنود احتياجٍ لم تُراجَع نصوصها بعد. */
   needs_pending_review?: number;
+  /** ما كتبته الإدارة للجهة: تقاريرُ أُعيدت وتنتظر التصحيح، وآخر تعديلٍ حُسم بملاحظة. */
+  review_notes?: OrgReviewNote[];
 };
+
+export type OrgReviewNote = { note: string; at: string } & (
+  | { kind: "report_returned"; period: string }
+  | { kind: "edit_approved" | "edit_rejected"; period?: undefined }
+);
 
 /* =====================================================================
    امتداد التكامل مع المنصّات الأخرى

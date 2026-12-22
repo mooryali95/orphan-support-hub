@@ -734,34 +734,45 @@ END $function$;
 
 -- ── ٤) إشعاراتٌ بلا اسم طفل ───────────────────────────────────────────
 -- الكافل يصل إلى صفحة كفالته، والجهة والإدارة إلى رمز الملفّ. والاسم خلف الدخول وحده.
+-- وما يكتبه المراجع بيده لا يخرج في إشعارٍ أبداً، ولا يُفحص بحثاً عن اسم: لا فاحص يعرف كلّ كتابةٍ لاسم.
+-- يقول الإشعار إنّ السبب في مساحة الجهة، وتجده هناك عند الملفّ نفسه (`org_orphans.review_notes`).
 
--- هل يذكر النصّ الطفل؟ اسمه المعروض أو الكامل أو المقترح، كاملاً أو بأوّله، ولو لصق به حرف جرّ.
-CREATE FUNCTION public.text_names_child(_text text, _orphan uuid) RETURNS boolean
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _t TEXT := replace(public.golden_canon(_text), 'عبد ', 'عبد'); _name TEXT; _w TEXT[]; _part TEXT;
-BEGIN
-  IF _t IS NULL THEN RETURN false; END IF;
-  FOR _name IN
-    SELECT replace(public.golden_canon(n), 'عبد ', 'عبد') FROM (
-      SELECT o.display_name AS n FROM public.orphans o WHERE o.id = _orphan
-      UNION SELECT p.full_name FROM public.orphan_private p WHERE p.orphan_id = _orphan
-      UNION SELECT e.changes->>'display_name' FROM public.orphan_pending_edits e WHERE e.orphan_id = _orphan) x
-  LOOP
-    CONTINUE WHEN _name IS NULL;
-    _w := string_to_array(_name, ' ');
-    -- «أبو بكر» اسمٌ واحد: أوّله وحده كلمةٌ عامّة. و«عبد الله» و«عبدالله» كتابتان لاسم.
-    _part := CASE WHEN _w[1] IN ('ابو', 'ام', 'ابن', 'بن', 'بنت') AND _w[2] IS NOT NULL
-                  THEN _w[1] || ' ' || _w[2] ELSE _w[1] END;
-    IF _t ~ ('(^|[^[:alnum:]])[ولبفك]{0,2}('
-             || regexp_replace(_name, '([^[:alnum:] ])', '\\\1', 'g') || '|'
-             || regexp_replace(_part, '([^[:alnum:] ])', '\\\1', 'g') || ')($|[^[:alnum:]])') THEN
-      RETURN true;
-    END IF;
-  END LOOP;
-  RETURN false;
-END $fn$;
-REVOKE ALL ON FUNCTION public.text_names_child(text, uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.text_names_child(text, uuid) TO service_role;
+-- ملاحظات الإدارة على الملفّ لجهته وحدها: كلّ تقريرٍ أُعيد وما زال ينتظر التصحيح، وآخر تعديلٍ حُسم بملاحظة.
+CREATE OR REPLACE FUNCTION public.org_orphans()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+    'id', o.id, 'code', o.code, 'display_name', o.display_name,
+    'city', o.city, 'country', o.country, 'region', o.region,
+    'status', o.status, 'monthly_need', o.monthly_need,
+    'funded_monthly', o.funded_monthly, 'currency', o.currency,
+    'created_at', o.created_at, 'rejection_code', o.rejection_code,
+    'rejection_reason', o.rejection_reason, 'photo_consent', o.photo_consent,
+    'pending_fields', COALESCE((SELECT jsonb_agg(k ORDER BY k)
+                                  FROM public.orphan_pending_edits pe,
+                                       jsonb_object_keys(pe.changes) k
+                                 WHERE pe.orphan_id = o.id), '[]'::jsonb),
+    'needs_pending_review', (SELECT count(*) FROM public.orphan_needs n
+                              WHERE n.orphan_id = o.id AND NOT n.text_reviewed),
+    'review_notes', (SELECT COALESCE(jsonb_agg(x.note ORDER BY x.at DESC), '[]'::jsonb) FROM (
+        SELECT r.reviewed_at AS at, jsonb_build_object('kind', 'report_returned', 'period', r.period,
+                                                       'note', r.review_note, 'at', r.reviewed_at) AS note
+          FROM public.progress_reports r
+         WHERE r.orphan_id = o.id AND r.status = 'rejected' AND btrim(r.review_note) <> ''
+        UNION ALL
+        (SELECT a.created_at, jsonb_build_object('kind', replace(a.action, 'orphan.', ''),
+                                                 'note', a.meta->>'note', 'at', a.created_at)
+           FROM public.audit_log a
+          WHERE a.entity_id = o.id AND a.entity = 'orphan'
+            AND a.action IN ('orphan.edit_approved', 'orphan.edit_rejected') AND a.meta->>'note' IS NOT NULL
+          ORDER BY a.created_at DESC LIMIT 1)) x)
+  ) ORDER BY o.created_at DESC), '[]'::jsonb)
+  FROM public.orphans o
+  WHERE auth.uid() IS NOT NULL AND public.owns_org(o.org_id);
+$function$;
 
 CREATE FUNCTION public.sponsorship_file_code(_sponsorship uuid) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
@@ -1205,9 +1216,7 @@ BEGIN
     PERFORM public.write_timeline(_id, 'orphan.rejected', _code::text);
     PERFORM public.notify(_owner, 'orphan_rejected',
       'أُعيد الملفّ ' || _code_no,
-      -- السبب مكتوبٌ في مساحة الجهة؛ وإن سمّى الطفل لم يخرج في إشعار.
-      CASE WHEN NULLIF(btrim(_reason), '') IS NULL OR public.text_names_child(_reason, _id)
-           THEN 'السبب مكتوب في مساحة الجهة.' ELSE _reason END,
+      'السبب مكتوب في مساحة الجهة.',
       '/org', 'orphan', _id);
   END IF;
 
@@ -1223,17 +1232,13 @@ CREATE OR REPLACE FUNCTION public.review_orphan_edit(_orphan uuid, _decision tex
 AS $function$
 DECLARE _p public.orphan_pending_edits; _apply JSONB := '{}'; _needs INTEGER;
         _consent public.photo_consent_state; _owner UUID; _code TEXT;
+        _written CONSTANT BOOLEAN := btrim(COALESCE(_note, '')) <> '';
 BEGIN
   IF NOT public.is_admin() THEN
     RAISE EXCEPTION 'نشر التعديل قرارٌ للإدارة وحدها' USING ERRCODE = '42501';
   END IF;
   IF _decision NOT IN ('approved', 'rejected') THEN
     RAISE EXCEPTION 'القرار إمّا قبولٌ أو رفض' USING ERRCODE = 'check_violation';
-  END IF;
-
-  -- الملاحظة تُرسل إلى الجهة إشعاراً وبريداً، ولا مكان آخر تُقرأ فيه: فتُكتب بلا اسم الطفل.
-  IF public.text_names_child(_note, _orphan) THEN
-    RAISE EXCEPTION 'note_names_child' USING ERRCODE = '22023';
   END IF;
 
   SELECT * INTO _p FROM public.orphan_pending_edits WHERE orphan_id = _orphan FOR UPDATE;
@@ -1281,9 +1286,9 @@ BEGIN
     PERFORM public.notify(_owner, 'other',
       CASE WHEN _decision = 'approved' THEN 'نُشر تعديل الملفّ ' ELSE 'لم يُنشر تعديل الملفّ ' END
         || COALESCE(_code, ''),
-      COALESCE(NULLIF(btrim(COALESCE(_note, '')), ''),
-               CASE WHEN _decision = 'approved' THEN 'راجعت الإدارة التعديل ونشرته.'
-                    ELSE 'راجعت الإدارة التعديل ولم تنشره، وبقي الملفّ كما كان.' END),
+      CASE WHEN _decision = 'approved' THEN 'راجعت الإدارة التعديل ونشرته.'
+           ELSE 'راجعت الإدارة التعديل ولم تنشره، وبقي الملفّ كما كان.' END
+        || CASE WHEN _written THEN ' وملاحظتها مكتوبة في مساحة الجهة.' ELSE '' END,
       '/org', 'orphan', _orphan);
   END IF;
 
@@ -1307,7 +1312,7 @@ BEGIN
   IF _decision NOT IN ('approved', 'rejected') THEN
     RAISE EXCEPTION 'review_progress_report: unknown decision %', _decision USING ERRCODE = '22023';
   END IF;
-  IF _decision = 'rejected' AND COALESCE(_note, '') = '' THEN
+  IF _decision = 'rejected' AND btrim(COALESCE(_note, '')) = '' THEN
     RAISE EXCEPTION 'review_progress_report: rejection requires a note' USING ERRCODE = '22023';
   END IF;
 
@@ -1325,9 +1330,6 @@ BEGIN
     RAISE EXCEPTION 'review_progress_report: no report %', _id USING ERRCODE = 'P0002';
   END IF;
 
-  IF _decision = 'rejected' AND public.text_names_child(_note, _orphan) THEN
-    RAISE EXCEPTION 'note_names_child' USING ERRCODE = '22023';
-  END IF;
   -- الفترة نصٌّ تكتبه الجهة: لا تدخل الإشعار إلا شهراً مكتوباً كما تكتبه الشاشة.
   _month := CASE WHEN _period ~ '^\d{4}-(0[1-9]|1[0-2])$' THEN ' ' || _period ELSE '' END;
 
@@ -1350,13 +1352,25 @@ BEGIN
     PERFORM public.notify(
       _org_owner, 'report_rejected',
       'أُعيد تقرير' || _month,
-      COALESCE(_note, 'يُرجى المراجعة وإعادة الإرسال.'),
+      'السبب مكتوب في مساحة الجهة.',
       '/org', 'progress_report', _id);
   END IF;
 
   PERFORM public.write_audit('report.' || _decision, 'progress_report', _id,
     jsonb_build_object('orphan_id', _orphan, 'period', _period, 'note', _note));
 END $function$;
+
+-- وقرار الجهة نفسها كذلك: سبب الردّ أو الإيقاف قد يذكر طفلاً، وصفحتها تعرضه من سجلّ تحقّقها.
+DO $patch$
+DECLARE _fn CONSTANT regprocedure := 'public.review_organization(uuid,text,text)'; _def TEXT := pg_get_functiondef(_fn);
+        _old CONSTANT TEXT := $a$ELSE COALESCE(_reason, 'يُرجى التواصل مع الإدارة.') END,$a$;
+BEGIN
+  IF (length(_def) - length(replace(_def, _old, ''))) <> length(_old) THEN
+    RAISE EXCEPTION '%: السطر المقصود لم يوجد مرّةً واحدة', _fn;
+  END IF;
+  EXECUTE replace(_def, _old, $b$WHEN EXISTS (SELECT 1 FROM public.care_org_kyc WHERE org_id = _id)
+           THEN 'السبب مكتوب في مساحة الجهة.' ELSE 'يُرجى التواصل مع الإدارة.' END,$b$);
+END $patch$;
 
 -- لا ينادي هذه أحدٌ بعد اليوم. تبقى لأنّ `types.ts` المولَّد يذكرها؛ والمسح في
 -- `notices-no-child-name-verification.sql` يردّ كلّ إشعارٍ يعود إليها.

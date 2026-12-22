@@ -7,7 +7,7 @@ import { SOURCES_COPY } from "@/components/admin/data/sources-copy";
 import { SOURCES_ERRORS_COPY } from "@/components/admin/data/sources-errors.copy";
 import { EXIT_COPY } from "@/components/sponsorship/ChildExitNote";
 import { FREEZE_CODES } from "@/lib/kill-switch.functions";
-import { decisionErrorText, NOTE_NAMES_CHILD } from "@/lib/note-names-child";
+import { FILE_NOTES_COPY } from "@/components/org/OrgFileNotes";
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const json = (v: unknown) => JSON.stringify(v);
@@ -70,13 +70,29 @@ describe("من يقرأ ماذا عن ملفٍّ موقوف", () => {
     expect(page).toContain('!demo && s?.end_reason === "child_exit" && <ChildExitNote');
   });
 
-  it("ملاحظةٌ تسمّي الطفل تُردّ بجملةٍ تقول ما يُصلَح، في الشاشتين", () => {
-    expect(decisionErrorText("note_names_child", "x")).toBe(NOTE_NAMES_CHILD);
-    expect(decisionErrorText("failed", "x")).toBe("x");
-    for (const p of [
-      "src/components/admin/DecisionInbox.tsx",
-      "src/components/impact/ReportQueue.tsx",
-    ])
-      expect(read(p)).toContain("decisionErrorText(");
+  it("الإشعار يقول إنّ ملاحظة المراجع في مساحة الجهة، والصفحة تعرضها بكلّ أنواعها", () => {
+    const sql = read("supabase/migrations/20261230120000_protection_and_notices.sql");
+    expect(sql.match(/'السبب مكتوب في مساحة الجهة\.'/g)!.length).toBeGreaterThanOrEqual(3);
+    // كلّ نوعٍ تُعيده القاعدة له جملةٌ في اللغتين، بلا شرطة، ولا نوع سواها.
+    const kinds = ["report_returned", "edit_approved", "edit_rejected"];
+    for (const k of kinds) expect(sql).toContain(k.startsWith("edit") ? `'orphan.${k}'` : `'${k}'`);
+    for (const l of [FILE_NOTES_COPY.ar, FILE_NOTES_COPY.en]) {
+      expect(Object.keys(l.notes)).toEqual(kinds);
+      for (const f of Object.values(l.notes)) expect(f("2026-11")).toMatch(/^[^—–]+:$/);
+      expect(l.notes.report_returned("2026-11")).toContain("2026-11");
+    }
+    const page = read("src/routes/_authenticated/org.tsx");
+    expect(page).toContain("<ReviewNotes notes={o.review_notes} />");
+    expect(page).toContain("reason={o.rejection_reason}");
+    expect(page).toContain("data-suspension-reason");
+    expect(read("src/components/org/OrgRegistration.tsx")).toContain("{k.decision_note}");
+  });
+
+  it("المدير يعرف أين تُقرأ ملاحظته، ولا يُقال له إنّها تُرسل", () => {
+    const report = read("src/components/impact/ReportQueue.tsx");
+    const inbox = read("src/components/admin/DecisionInbox.tsx");
+    expect(report).toContain("ما الذي يُصحَّح؟ تقرؤه الجهة في مساحتها.");
+    expect(inbox).toContain("ملاحظة تقرؤها الجهة في مساحتها (اختياري)");
+    expect(`${report}${inbox}`).not.toMatch(/note_names_child|تُرسل في إشعار/);
   });
 });

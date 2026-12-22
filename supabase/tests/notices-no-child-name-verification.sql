@@ -58,8 +58,25 @@ BEGIN
   DELETE FROM public.notifications;
 END $$;
 
+-- ملاحظة المراجع عند الملفّ في مساحة جهته، ولا يقرؤها من لا جهة له فيه.
+CREATE FUNCTION pg_temp.noted(_orphan UUID, _kind TEXT, _note TEXT) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _row jsonb;
+BEGIN
+  PERFORM pg_temp.as_user(4);
+  SELECT e->'review_notes'->0 INTO _row FROM jsonb_array_elements(public.org_orphans()) e WHERE e->>'id' = _orphan::text;
+  IF _row->>'kind' IS DISTINCT FROM _kind OR _row->>'note' IS DISTINCT FROM _note OR _row->>'at' IS NULL THEN
+    RAISE EXCEPTION 'FAIL — الإشعار يقول إنّ الملاحظة في مساحة الجهة، وليست فيها: % بدل %', _row, _note;
+  END IF;
+  PERFORM pg_temp.as_user(2);
+  IF public.org_orphans() <> '[]'::jsonb THEN RAISE EXCEPTION 'FAIL — قرأها من لا جهة له'; END IF;
+END $$;
+
 DO $$
-DECLARE _r jsonb; _id UUID; _ok BOOLEAN; _o1 CONSTANT UUID := 'c2a20000-0000-4000-8000-000000000001';
+DECLARE _id UUID; _ok BOOLEAN; _o1 CONSTANT UUID := 'c2a20000-0000-4000-8000-000000000001';
+        _t TEXT;
+        -- اسمه، واسم أبيه وحده، ولقبه في الملفّ، وبحرفٍ لاتيني بتهجئةٍ أخرى، واسم التدليل: لا فاحص يعرفها كلّها.
+        _names CONSTANT TEXT[] := ARRAY['اكتبوا عن دراسة يوسف', 'اكتبوا اسم مدرسة الحدّاد وصفّه', 'Yousef''s school name is missing',
+                                        'صورة هوية ريم غير واضحة', 'صورة الزهراني غير واضحة', 'يا ريّومة'];
         _o3 CONSTANT UUID := 'c2a20000-0000-4000-8000-000000000003'; _s1 CONSTANT UUID := 'c2a30000-0000-4000-8000-000000000001';
 BEGIN
   -- الكافل: إيقافٌ واستئنافٌ وتغيير مبلغٍ وإنهاء. الجهة والمدير يقرآن رمز الملفّ، والكافل رابط كفالته.
@@ -97,15 +114,21 @@ BEGIN
   VALUES (_o1, 'c2a10000-0000-4000-8000-000000000001', 'شهر يوسف', 'ملخّص', 'submitted',
           'c2a00000-0000-4000-8000-000000000004') RETURNING id INTO _id;
   PERFORM pg_temp.as_user(1);
-  _ok := false;
-  BEGIN PERFORM public.review_progress_report(_id, 'rejected', 'اكتبوا عن دراسة يوسف');
-  EXCEPTION WHEN invalid_parameter_value THEN _ok := SQLERRM = 'note_names_child'; END;
-  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — ملاحظة إعادة التقرير قُبلت وفيها اسم الطفل'; END IF;
-  PERFORM public.review_progress_report(_id, 'rejected', 'اكتبوا عن دراسته هذا الشهر');
-  IF NOT EXISTS (SELECT 1 FROM public.notifications WHERE body = 'اكتبوا عن دراسته هذا الشهر') THEN
-    RAISE EXCEPTION 'FAIL — ملاحظة المراجع لم تصل الجهة';
-  END IF;
-  PERFORM pg_temp.settle('إعادة التقرير', 1);
+  -- ملاحظة المراجع لا تخرج في الإشعار أبداً، بأيّ كتابةٍ سمّت الطفل؛ والإشعار يقول أين هي، وهي هناك.
+  FOREACH _t IN ARRAY _names LOOP
+    PERFORM pg_temp.as_user(1);
+    PERFORM public.review_progress_report(_id, 'rejected', _t);
+    IF NOT EXISTS (SELECT 1 FROM public.notifications WHERE user_id = 'c2a00000-0000-4000-8000-000000000004'
+                    AND title = 'أُعيد تقرير' AND body = 'السبب مكتوب في مساحة الجهة.' AND link = '/org') THEN
+      RAISE EXCEPTION 'FAIL — إشعار إعادة التقرير يحمل ملاحظة المراجع أو لا يدلّ عليها: %', _t;
+    END IF;
+    PERFORM pg_temp.settle('إعادة التقرير', 1);
+    PERFORM pg_temp.noted(_o1, 'report_returned', _t);
+  END LOOP;
+  PERFORM pg_temp.as_user(1);
+  BEGIN PERFORM public.review_progress_report(_id, 'rejected', '   '); _ok := false;
+  EXCEPTION WHEN invalid_parameter_value THEN _ok := true; END;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — أُعيد تقريرٌ بلا سببٍ والإشعار يقول إنّه مكتوب'; END IF;
   PERFORM public.review_progress_report(_id, 'approved', NULL);
   IF NOT EXISTS (SELECT 1 FROM public.notifications WHERE title = 'تقرير جديد عن طفل تكفله'
                   AND link = '/sponsorships/c2a30000-0000-4000-8000-000000000002') THEN
@@ -113,18 +136,20 @@ BEGIN
   END IF;
   PERFORM pg_temp.settle('نشر التقرير', 1);
 
-  -- قرار الملفّ والتعديل: للجهة برمز الملفّ. وسببٌ يسمّي الطفل يبقى في مساحتها.
-  PERFORM public.review_orphan(_o3, 'rejected', 'documents_missing', 'صورة هوية ريم غير واضحة');
-  IF NOT EXISTS (SELECT 1 FROM public.notifications WHERE title LIKE '%NNC-3%' AND body = 'السبب مكتوب في مساحة الجهة.')
-     OR (SELECT rejection_reason FROM public.orphans WHERE id = _o3) IS DISTINCT FROM 'صورة هوية ريم غير واضحة' THEN
-    RAISE EXCEPTION 'FAIL — سبب الإعادة ضاع أو خرج في الإشعار';
-  END IF;
-  PERFORM pg_temp.settle('إعادة الملفّ بسببٍ يسمّي الطفل', 1);
-  PERFORM public.review_orphan(_o3, 'rejected', 'documents_missing', 'صورة الهوية غير واضحة');
-  IF NOT EXISTS (SELECT 1 FROM public.notifications WHERE body = 'صورة الهوية غير واضحة') THEN
-    RAISE EXCEPTION 'FAIL — السبب الخالي من الاسم لم يصل الجهة';
-  END IF;
-  PERFORM pg_temp.settle('إعادة الملفّ', 1);
+  -- قرار الملفّ والتعديل: للجهة برمز الملفّ، والسبب في مساحتها وحدها.
+  FOREACH _t IN ARRAY _names LOOP
+    PERFORM pg_temp.as_user(1);
+    PERFORM public.review_orphan(_o3, 'rejected', 'documents_missing', _t);
+    IF NOT EXISTS (SELECT 1 FROM public.notifications WHERE title = 'أُعيد الملفّ NNC-3' AND body = 'السبب مكتوب في مساحة الجهة.') THEN
+      RAISE EXCEPTION 'FAIL — إشعار إعادة الملفّ يحمل السبب أو لا يدلّ عليه: %', _t;
+    END IF;
+    PERFORM pg_temp.settle('إعادة الملفّ', 1);
+    PERFORM pg_temp.as_user(4);
+    IF (SELECT e->>'rejection_reason' FROM jsonb_array_elements(public.org_orphans()) e WHERE e->>'id' = _o3::text) IS DISTINCT FROM _t THEN
+      RAISE EXCEPTION 'FAIL — سبب إعادة الملفّ ليس في مساحة الجهة: %', _t;
+    END IF;
+  END LOOP;
+  PERFORM pg_temp.as_user(1);
   INSERT INTO public.orphan_documents (orphan_id, doc_type, kind, storage_path, verified)
   VALUES (_o3, 'death_certificate', 'death_certificate', 'nn/1', true),
          (_o3, 'guardianship_proof', 'guardianship_proof', 'nn/2', true);
@@ -133,17 +158,43 @@ BEGIN
   PERFORM pg_temp.settle('اعتماد الملفّ', 1);
 
   INSERT INTO public.orphan_pending_edits (orphan_id, changes, previous) VALUES (_o3, '{"display_name":"ميسون فؤاد"}', '{}');
-  FOREACH _r IN ARRAY ARRAY['"تعديل اسم ريم"', '"اسم لريم"', '"غُيّر إلى ميسون"', '"Reem Fouad Zahrani"']::jsonb[] LOOP
-    _ok := false;
-    BEGIN PERFORM public.review_orphan_edit(_o3, 'approved', _r #>> '{}');
-    EXCEPTION WHEN invalid_parameter_value THEN _ok := SQLERRM = 'note_names_child'; END;
-    IF NOT _ok THEN RAISE EXCEPTION 'FAIL — ملاحظة التعديل قُبلت وفيها اسم الطفل: %', _r; END IF;
-  END LOOP;
-  PERFORM public.review_orphan_edit(_o3, 'approved', 'طابق الاسم الجديد الوثيقة');
+  PERFORM public.review_orphan_edit(_o3, 'approved', NULL);
+  IF NOT EXISTS (SELECT 1 FROM public.notifications WHERE title = 'نُشر تعديل الملفّ NNC-3' AND body = 'راجعت الإدارة التعديل ونشرته.') THEN
+    RAISE EXCEPTION 'FAIL — تعديلٌ بلا ملاحظةٍ يدلّ على ملاحظة';
+  END IF;
   PERFORM pg_temp.settle('نشر التعديل', 1);
-  INSERT INTO public.orphan_pending_edits (orphan_id, changes, previous) VALUES (_o3, '{"city":"جدة"}', '{}');
-  PERFORM public.review_orphan_edit(_o3, 'rejected', NULL);
-  PERFORM pg_temp.settle('ردّ التعديل', 1);
+  FOR _t, _ok IN SELECT v, n % 2 = 1 FROM unnest(_names || ARRAY['غُيّر إلى ميسون', 'طابق الاسم الجديد الوثيقة']) WITH ORDINALITY x(v, n) LOOP
+    INSERT INTO public.orphan_pending_edits (orphan_id, changes, previous) VALUES (_o3, '{"city":"جدة"}', '{}');
+    PERFORM pg_temp.as_user(1);
+    PERFORM public.review_orphan_edit(_o3, CASE WHEN _ok THEN 'approved' ELSE 'rejected' END, _t);
+    IF NOT EXISTS (SELECT 1 FROM public.notifications WHERE title LIKE '%NNC-3' AND body = CASE WHEN _ok
+         THEN 'راجعت الإدارة التعديل ونشرته. وملاحظتها مكتوبة في مساحة الجهة.'
+         ELSE 'راجعت الإدارة التعديل ولم تنشره، وبقي الملفّ كما كان. وملاحظتها مكتوبة في مساحة الجهة.' END) THEN
+      RAISE EXCEPTION 'FAIL — إشعار التعديل يحمل الملاحظة أو لا يدلّ عليها: %', _t;
+    END IF;
+    PERFORM pg_temp.settle('قرار التعديل', 1);
+    PERFORM pg_temp.noted(_o3, CASE WHEN _ok THEN 'edit_approved' ELSE 'edit_rejected' END, _t);
+    UPDATE public.audit_log SET created_at = created_at - interval '1 minute' WHERE entity_id = _o3;
+  END LOOP;
+
+  -- وإيقاف الجهة نفسها: سببه قد يذكر طفلاً، وصفحتها تعرضه من سجلّ تحقّقها.
+  PERFORM pg_temp.as_user(1);
+  PERFORM public.review_organization('c2a10000-0000-4000-8000-000000000001', 'suspended', _names[1]);
+  IF NOT EXISTS (SELECT 1 FROM public.notifications WHERE kind = 'organization_rejected' AND body = 'يُرجى التواصل مع الإدارة.') THEN
+    RAISE EXCEPTION 'FAIL — جهةٌ بلا سجلّ تحقّق يُقال لها إنّ السبب في صفحتها';
+  END IF;
+  PERFORM pg_temp.settle('إيقاف جهةٍ بلا سجلّ', 1);
+  INSERT INTO public.care_org_kyc (org_id, legal_name, registration_number, country_code, address, legal_rep_name, contact_phone)
+  VALUES ('c2a10000-0000-4000-8000-000000000001', 'جهة الإشعار', 'NN-0001', 'SD', 'الخرطوم، شارع واحد', 'ممثّل', '+249000000');
+  FOREACH _t IN ARRAY _names LOOP
+    PERFORM public.review_organization('c2a10000-0000-4000-8000-000000000001', 'suspended', _t);
+    IF NOT EXISTS (SELECT 1 FROM public.notifications WHERE kind = 'organization_rejected' AND body = 'السبب مكتوب في مساحة الجهة.')
+       OR (SELECT decision_note FROM public.care_org_kyc WHERE org_id = 'c2a10000-0000-4000-8000-000000000001') IS DISTINCT FROM _t THEN
+      RAISE EXCEPTION 'FAIL — إشعار إيقاف الجهة يحمل السبب أو لا يدلّ عليه: %', _t;
+    END IF;
+    PERFORM pg_temp.settle('إيقاف الجهة', 1);
+  END LOOP;
+  UPDATE public.care_organizations SET status = 'approved' WHERE id = 'c2a10000-0000-4000-8000-000000000001';
 
   -- خروج الطفل: كفالةٌ جارية وطلبٌ لم يكتمل، ثم اقتراح طفلٍ آخر بعد أيام
   -- قفل الملفّ المكفول يُثبَت في مجموعته؛ هنا يُكتب الخروج مباشرةً.
@@ -165,21 +216,6 @@ BEGIN
   RAISE NOTICE 'PASS — كلّ إشعارٍ عن طفلٍ يصل بلا اسمه، بأيّ لغةٍ كُتب';
 END $$;
 
--- حارس الملاحظات: يعرف الاسم بصوره، ولا يرفض كلاماً يشبهه.
-DO $$
-DECLARE _o UUID := 'c2a20000-0000-4000-8000-000000000002'; _t TEXT;
-BEGIN
-  FOREACH _t IN ARRAY ARRAY['عبد الله سالم', 'راجعوا ملفّ عبدالله', 'أرسلوا لعبد الله', 'ABDULLAH needs a photo', 'عَبْد الله'] LOOP
-    IF NOT public.text_names_child(_t, _o) THEN
-      RAISE EXCEPTION 'FAIL — لم يُعرف الاسم في: %', _t;
-    END IF;
-  END LOOP;
-  FOREACH _t IN ARRAY ARRAY['الصورة غير واضحة', 'عبد الرحمن راجع الملفّ', 'الحمد لله اكتمل', '', NULL] LOOP
-    IF public.text_names_child(_t, _o) THEN RAISE EXCEPTION 'FAIL — رُفض كلامٌ لا اسم فيه: %', _t; END IF;
-  END LOOP;
-  RAISE NOTICE 'PASS — الحارس يعرف الاسم بصوره ولا يرفض سواه';
-END $$;
-
 -- المسح: دالّةٌ تُشعر أحداً لا تقرأ اسم طفلٍ أصلاً، فلا يبقى لها ما تُلصقه.
 -- `review_orphan_edit` تكتب عمود الاسم حين يُنشر التعديل، ولا تقرؤه؛ فيُطرح ذلك السطر وحده.
 CREATE FUNCTION pg_temp.naming_notifiers() RETURNS SETOF TEXT LANGUAGE sql AS $$
@@ -195,14 +231,21 @@ DECLARE _bad TEXT;
 BEGIN
   SELECT string_agg(f, ', ') INTO _bad FROM pg_temp.naming_notifiers() f;
   IF _bad IS NOT NULL THEN RAISE EXCEPTION 'FAIL — دالّةٌ تُشعر وتقرأ اسم طفل: %', _bad; END IF;
-  -- ولا تأخذه من دالّةٍ أخرى. المستثنى: حارسٌ يعيد نعم أو لا، واقتراحٌ يؤخذ منه المعرّف والمبلغ (أُثبت أعلاه).
+  -- ولا تأخذه من دالّةٍ أخرى. المستثنى: اقتراحٌ يؤخذ منه المعرّف والمبلغ (أُثبت أعلاه).
   SELECT string_agg(n.proname || ' من ' || h.proname, ', ') INTO _bad
     FROM pg_proc n JOIN pg_proc h ON h.pronamespace = n.pronamespace AND h.proname <> n.proname
    WHERE n.pronamespace = 'public'::regnamespace
      AND n.prosrc ~* '\m(notify|cc_enqueue|notify_sponsorship_watchers)\s*\(|insert\s+into\s+public\.notifications'
      AND h.prosrc ~* 'display_name|full_name' AND n.prosrc ~ ('\m' || h.proname || '\s*\(')
-     AND h.proname NOT IN ('text_names_child', 'suggest_orphans_for_amount');
+     AND h.proname <> 'suggest_orphans_for_amount';
   IF _bad IS NOT NULL THEN RAISE EXCEPTION 'FAIL — دالّةٌ تُشعر وتأخذ اسم طفل: %', _bad; END IF;
+  -- ولا إشعار ينقل ما كتبه إنسانٌ بيده في قرار: لا `_note` ولا `_reason` ولا عمودهما في نداء إشعار.
+  -- المستثنى: سبب الكافل رمزٌ من قائمة، تُكتب جملته في الدالّة.
+  SELECT string_agg(DISTINCT p.proname, ', ') INTO _bad FROM pg_proc p,
+         regexp_matches(p.prosrc, '\m(?:notify|cc_enqueue|notify_sponsorship_watchers)\s*\([^;]*;', 'gi') m(call)
+   WHERE p.pronamespace = 'public'::regnamespace AND p.prokind = 'f' AND p.proname <> 'sponsor_cancel_sponsorship'
+     AND m.call[1] ~* '_note\M|_reason\M|\mnotes?\M|\mreason\M';
+  IF _bad IS NOT NULL THEN RAISE EXCEPTION 'FAIL — إشعارٌ ينقل ملاحظةً كُتبت بيد: %', _bad; END IF;
   -- ولا إشعار يعد بتحويلٍ ولا تقريرٍ ولا رسالةٍ لا يرسلها شيء (وقرينه في الواجهة no-transfer-promise.test.ts)
   SELECT string_agg(p.proname, ', ') INTO _bad FROM pg_proc p
    WHERE p.pronamespace = 'public'::regnamespace AND p.prokind = 'f'
