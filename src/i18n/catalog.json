@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 7870,
+ "count": 7874,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1312,6 +1312,13 @@
    "ar": "لا تعتمد ما سجّلته بنفسك.",
    "kind": "text",
    "hash": "1f8f65aafb5c",
+   "file": "src/components/admin/FundAllocationsAdmin.tsx"
+  },
+  "components/admin/FundAllocationsAdmin.codes.source_moved": {
+   "en": "This draft's source is now its payment record. Void it, then record it from that source.",
+   "ar": "انتقل مصدر هذه المسوّدة إلى سجلّ دفعه. أبطلها ثم سجّلها من ذلك المصدر.",
+   "kind": "text",
+   "hash": "3acacecf6904",
    "file": "src/components/admin/FundAllocationsAdmin.tsx"
   },
   "components/admin/FundAllocationsAdmin.codes.source_not_live": {
@@ -31350,6 +31357,14 @@
    "hash": "3ab6a1e862f3",
    "file": "src/components/support/MyPledges.tsx"
   },
+  "components/support/MyPledges.refundedPart": {
+   "en": "{0} refunded",
+   "ar": "رُدّ منها {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "e47793c5025e",
+   "file": "src/components/support/MyPledges.tsx"
+  },
   "components/support/MyPledges.status.active": {
    "en": "Active",
    "ar": "نشط",
@@ -31592,6 +31607,22 @@
    "ar": "ادخل إلى حسابك",
    "kind": "text",
    "hash": "2d66b440963a",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
+  "components/support/SupportSheet.insteadOfPay": {
+   "en": "Record a monthly pledge of {0} for {1}",
+   "ar": "",
+   "kind": "template",
+   "params": 2,
+   "hash": "c8c97fbc1696",
+   "file": "src/components/support/SupportSheet.tsx"
+  },
+  "components/support/SupportSheet.insteadOfPayGeneral": {
+   "en": "Record a monthly pledge of {0}, at WAMY's discretion",
+   "ar": "سجّل تعهّداً شهرياً بمبلغ {0}، عامّ بتقدير الندوة",
+   "kind": "template",
+   "params": 1,
+   "hash": "73b92d6ac118",
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.kind": {
