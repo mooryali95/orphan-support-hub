@@ -122,11 +122,19 @@ export async function seedMonth(cfg, sql, note) {
   const people = {};
   for (const key of Object.keys(PEOPLE)) people[key] = await seedPerson(cfg, sql, key, run);
   note(
-    "auth.users, user_roles, country_staff: nine people with their roles",
+    "auth.users, user_roles, country_staff, admin_test_accounts: nine people with their roles",
     "accounts and roles come from the admin screens outside this path",
+  );
+  note(
+    "auth.mfa_factors: the second factors of the same people from an earlier run are deleted",
+    "each person enrols a new one on the screen in every run",
   );
   await sql`update public.cc_safeguarding_officers set revoked_at = now()
              where user_id = ${people.adminB.id} and revoked_at is null`;
+  note(
+    "cc_safeguarding_officers: the officer named by an earlier run is revoked",
+    "so that admin A names her on the screen again",
+  );
   await sql`update public.platform_settings set payments_on_hold = false, payments_hold_reason = null where id`;
   note(
     "platform_settings.payments_on_hold = false",
@@ -148,7 +156,7 @@ export async function seedMonth(cfg, sql, note) {
             on conflict (set_id, scope, priority) do nothing`;
   await sql`update public.payment_providers set stopped = false where id = 'fake'`;
   note(
-    "payment_routes: one test route for the fake provider on the published set",
+    "payment_routes, payment_providers, countries: one test route for the fake provider, not stopped, in the five countries",
     "the routing screen publishes live routes; the fake provider is test only by design",
   );
 

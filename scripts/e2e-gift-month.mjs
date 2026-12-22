@@ -56,22 +56,23 @@ export function world({ cfg, browser, base, shots, state = {} }) {
     facts: book.facts,
     failures,
     passed: 0,
+    print: (line) => console.log(line),
     /** ما يجب أن يكون: يُطبع، والمخالف يُجمع ولا يوقف ما بعده. */
     check(label, ok, seen) {
       if (ok) {
         w.passed += 1;
-        console.log(`  ✓ ${label}`);
+        this.print(`  ✓ ${label}`);
       } else {
         const line = seen === undefined ? label : `${label}: ${JSON.stringify(seen)}`;
         failures.push(line);
-        console.log(`  ✗ ${line}`);
+        this.print(`  ✗ ${line}`);
       }
       return Boolean(ok);
     },
     /** صفّ القاعدة مقارناً بحقوله المتوقّعة وحدها. */
     row(label, row, want) {
       const seen = Object.fromEntries(Object.keys(want).map((k) => [k, row?.[k] ?? null]));
-      return w.check(label, JSON.stringify(seen) === JSON.stringify(want), seen);
+      return this.check(label, JSON.stringify(seen) === JSON.stringify(want), seen);
     },
     /** جهاز شخص: يُفتح مرّةً ويبقى. */
     async on(key, size = DESK) {
@@ -100,6 +101,8 @@ export function world({ cfg, browser, base, shots, state = {} }) {
     async shot(page, name, options = {}) {
       if (!shots) return;
       mkdirSync(shots, { recursive: true });
+      // من أعلى الصفحة: الترويسة الثابتة لا تقع في وسط اللقطة
+      await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: join(shots, `${name}.png`), fullPage: true, ...options });
     },
     async close() {
@@ -330,16 +333,23 @@ const promises = (line) => COMING.some((r) => r.test(plain(line)));
 
 /** ما يقرؤه صاحب الجهة وفريق الدولة خارج قسم التحويل نفسه. */
 const quietScreens = async (w) => {
-  const org = await w.on("org", PHONE);
-  await org.goto(`${w.base}/org`);
-  await org.locator('[data-org-transfers][data-transfer-state="ready"]').waitFor();
-  const team = await w.on("confirmer");
-  await team.goto(`${w.base}/country-data`);
-  await team.locator("[data-team-transfers]").waitFor();
-  return {
-    org: await pageText(org, ["[data-org-transfers]"]),
-    team: await pageText(team, ["[data-team-transfers]"]),
+  const read = async (key, size, path, section, ready) => {
+    const page = await w.on(key, size);
+    await page.goto(`${w.base}${path}`);
+    await page.locator(ready).waitFor();
+    return pageText(page, [section]);
   };
+  const [org, team] = await Promise.all([
+    read(
+      "org",
+      PHONE,
+      "/org",
+      "[data-org-transfers]",
+      '[data-org-transfers][data-transfer-state="ready"]',
+    ),
+    read("confirmer", DESK, "/country-data", "[data-team-transfers]", "[data-team-transfers]"),
+  ]);
+  return { org, team };
 };
 
 export const STEPS = [
@@ -609,6 +619,7 @@ export const STEPS = [
     },
   },
   {
+    beside: true,
     name: "2b. a registered sponsor, and a renewal that fails then recovers",
     async run(w) {
       const page = await w.on("sponsor", PHONE);
@@ -696,6 +707,16 @@ export const STEPS = [
         card.includes(`لم يكتمل دفع كفالة ${w.s.children.renewal.name}`),
         card,
       );
+      const tile = page
+        .locator('section[aria-labelledby="children-now"] li', {
+          hasText: w.s.children.renewal.name,
+        })
+        .first();
+      w.check(
+        "the child's card says the same, not that the sponsorship has just begun",
+        (await said(tile)).includes("تعذّر تحصيل كفالة"),
+        await said(tile),
+      );
       const [late] = await w.sql`
         select provider_status, to_char(past_due_month, 'YYYY-MM') as m
           from public.sponsorship_billing where sponsorship_id = ${sponsorship}`;
@@ -738,7 +759,10 @@ export const STEPS = [
     name: "3a. the provider's statement, previewed then saved",
     async run(w) {
       const { kids, guest } = w.s;
-      const page = await teamTransfers(w, "preparer");
+      const [page, celia] = await Promise.all([
+        teamTransfers(w, "preparer"),
+        adminTransfers(w, "approver"),
+      ]);
       const rows = [
         statementRow(`pay_${guest.id}_1`, 50, 1.75),
         statementRow(`pay_${kids.renewal.sponsorship}_1`, 60, 2.1),
@@ -773,7 +797,6 @@ export const STEPS = [
         saved.length === 4 && saved.every((r) => r.recorded_by === w.s.people.preparer.id),
         saved,
       );
-      const celia = await adminTransfers(w, "approver");
       const hers = await pickStatement(celia, [
         statementRow(`pay_${kids.refund.sponsorship}_1`, 35, 1.2),
       ]);
@@ -789,8 +812,8 @@ export const STEPS = [
     name: "3b. prepare, a child on hold, submit",
     async run(w) {
       const { people, children, org } = w.s;
-      w.s.quiet = await quietScreens(w);
-      const dina = await teamTransfers(w, "preparer");
+      const [quiet, dina] = await Promise.all([quietScreens(w), teamTransfers(w, "preparer")]);
+      w.s.quiet = quiet;
       const card = dina.locator(`[data-transfer-org="${org.id}"]`);
       await card.locator("[data-prepare]").click();
       await next(dina, "submit").waitFor();
@@ -865,7 +888,10 @@ export const STEPS = [
         (await asks(dina, "authoriseTransfer", { id: batch.id, hash })) === "not_authorised",
       );
 
-      const celia = await adminTransfers(w, "approver");
+      const [celia, badr] = await Promise.all([
+        adminTransfers(w, "approver"),
+        adminTransfers(w, "adminB"),
+      ]);
       await openBatch(celia, batch.no);
       await next(celia, "wait_authorise").waitFor();
       const why = await said(next(celia, "wait_authorise"));
@@ -886,7 +912,6 @@ export const STEPS = [
       );
       w.row("nothing moved", await firstBatch(w), { status: "submitted", authorised_by: null });
 
-      const badr = await adminTransfers(w, "adminB");
       await openBatch(badr, batch.no);
       const sum = await totalOn(badr);
       await next(badr, "authorise").getByRole("button").first().click();
@@ -1154,12 +1179,14 @@ export const STEPS = [
       );
       await w.forget("confirmer-new-device");
 
-      const page = await teamTransfers(w, "confirmer");
+      const [page, celia] = await Promise.all([
+        teamTransfers(w, "confirmer"),
+        adminTransfers(w, "approver"),
+      ]);
       const turns = page.locator("[data-transfer-turns] button");
       await turns.first().waitFor();
       await turns.filter({ hasText: batch.no }).click();
       await next(page, "confirm").waitFor();
-      const celia = await adminTransfers(w, "approver");
       await openBatch(celia, batch.no);
       const screen = await said(celia.locator("[data-transfer-batch]"));
       const line = rows.find((r) => r.child === children.refund.name).line_no;
@@ -1292,7 +1319,10 @@ export const STEPS = [
       w.check("the organisation's page reads word for word as before", quiet.org === w.s.quiet.org);
       w.check("and so does the country team's page", quiet.team === w.s.quiet.team);
       const orgWords = await said((await w.on("org", PHONE)).locator("main"));
-      const team = await teamTransfers(w, "confirmer");
+      const [team, badr] = await Promise.all([
+        teamTransfers(w, "confirmer"),
+        adminTransfers(w, "adminB"),
+      ]);
       const teamWords = await said(team.locator("[data-team-transfers]"));
       w.check(
         "and neither reads the word hold, report or protection in their transfers",
@@ -1301,7 +1331,6 @@ export const STEPS = [
         teamWords.match(/.{0,40}(حماية|بلاغ|محجوز|موقوف).{0,40}/)?.[0],
       );
 
-      const badr = await adminTransfers(w, "adminB");
       const holds = await openFold(badr, "holds");
       const item = holds.locator('[data-hold="child"]', { hasText: child.name }).first();
       await withReason(item, "lift", "انتهت المتابعة ولا مانع من الإرسال");
@@ -1468,6 +1497,16 @@ export const STEPS = [
         priority: "urgent",
       });
 
+      const told = await w.sql`
+        select distinct n.user_id, o.user_id is not null as officer from public.notifications n
+          left join public.cc_safeguarding_officers o on o.user_id = n.user_id and o.revoked_at is null
+         where n.title = 'بلاغ حماية ينتظر قراءتك' and n.created_at > now() - interval '1 hour'`;
+      w.check(
+        "the notice that a report waits is with officers and with nobody else",
+        told.length > 0 && told.every((n) => n.officer),
+        told,
+      );
+
       const badr = await w.on("adminB");
       await badr.goto(`${w.base}/admin?tab=contacts`);
       const queue = badr.locator("[data-ticket-queue]");
@@ -1516,6 +1555,7 @@ export const STEPS = [
     },
   },
   {
+    beside: true,
     name: "7. nothing a donor reads says that a transfer or a report is coming",
     async run(w) {
       const { kids, guest, people, children } = w.s;
@@ -1544,7 +1584,9 @@ export const STEPS = [
       const said = [];
       let lines = 0;
       const lane = async (key) => {
-        const page = await (await w.on(key, PHONE)).context().newPage();
+        // متصفّحٌ آخر بجلستها نفسها: لغته لا تغيّر لغة جهازها
+        const mine = await (await w.on(key, PHONE)).context().storageState();
+        const { ctx, page } = await device(w.browser, w.base, { size: PHONE, state: mine });
         for (;;) {
           const i = read.findIndex((r) => r.key === key);
           if (i < 0) break;
@@ -1555,13 +1597,15 @@ export const STEPS = [
           await page
             .locator("details")
             .evaluateAll((all) => all.forEach((d) => d.setAttribute("open", "")));
+          if (await page.locator('[aria-current="step"]', { hasText: "حُوِّل" }).count())
+            said.push(`${path}: «حُوِّل» is drawn as the step under way`);
           const text = await page.locator("body").innerText();
           for (const line of plain(text).split("\n")) {
             lines += 1;
             if (promises(line)) said.push(`${path} (${lang}): ${line.trim().slice(0, 160)}`);
           }
         }
-        await page.close();
+        await ctx.close();
       };
       await Promise.all(["sponsor", "sponsor", "visitor", "visitor"].map(lane));
       w.check(
@@ -1583,6 +1627,31 @@ export const STEPS = [
   },
 ];
 
+/** خطوتان لأشخاصٍ مختلفين لا ينتظر أحدهم الآخر تجريان معاً (`beside`: مع التي قبلها). */
+const groups = (steps) =>
+  steps.reduce((all, s) => {
+    if (s.beside) all.at(-1).push(s);
+    else all.push([s]);
+    return all;
+  }, []);
+
+/** ما قالته كلّ خطوةٍ يُطبع مجتمعاً عند تمامها، ولو سقطت. */
+async function together(w, steps) {
+  const runs = steps.map(async (step) => {
+    const t = Date.now();
+    const lines = [];
+    const view = Object.create(w, { print: { value: (line) => lines.push(line) } });
+    try {
+      await step.run(view);
+    } finally {
+      console.log([`\n${step.name}`, ...lines].join("\n"));
+      console.log(`  (${Math.round((Date.now() - t) / 1000)}s)`);
+    }
+  });
+  const bad = (await Promise.allSettled(runs)).find((r) => r.status === "rejected");
+  if (bad) throw bad.reason;
+}
+
 async function main() {
   const { playwright } = requireDeps(["playwright"]);
   startWatchdog("e2e-gift-month", 15);
@@ -1591,10 +1660,7 @@ async function main() {
   const w = world({ cfg, browser, base: baseUrl(), shots: process.env.GIFT_MONTH_SHOTS });
   const t0 = Date.now();
   try {
-    for (const step of STEPS) {
-      console.log(`\n${step.name}`);
-      await step.run(w);
-    }
+    for (const group of groups(STEPS)) await together(w, group);
   } finally {
     await w.close();
     await browser.close();
