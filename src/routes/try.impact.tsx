@@ -9,7 +9,7 @@ import { NextStepBar } from "@/components/impact/NextStepBar";
 import { NearView } from "@/components/NearView";
 import { MyChildrenNow } from "@/components/impact/MyChildrenNow";
 import { TrySupportCards } from "@/components/try/TryImpactKinds";
-import { TryGiftFollowUp } from "@/components/try/TryGiftFollowUp";
+import { GiftDedication } from "@/components/support/GiftDedication";
 import { Button } from "@/components/ui/button";
 import { pageTitle } from "@/config/brand";
 import type { GivingTrack } from "@/config/giving-tracks";
@@ -27,6 +27,7 @@ import {
   tryChild,
   type TryGift,
 } from "@/lib/try-demo";
+import { loadVisits, useTrialValue, type Visit } from "@/lib/try-role-state";
 import { registerDashboardDemos } from "@/lib/try-dashboard";
 import { tryEvidence } from "@/lib/try-evidence";
 import { trySponsorships } from "@/lib/try-sponsor-center";
@@ -78,7 +79,10 @@ const FundTrail = lazy(() =>
 const NoSponsorships = lazy(() =>
   import("@/components/sponsorship/ChildCard").then((m) => ({ default: m.NoSponsorships })),
 );
-const GiftDedication = lazy(() => import("@/components/support/GiftDedication"));
+// only what the visitor recorded in another role this session: nothing to load on a first visit
+const TryGiftFollowUp = lazy(() =>
+  import("@/components/try/TryGiftFollowUp").then((m) => ({ default: m.TryGiftFollowUp })),
+);
 const TryShareCard = lazy(() =>
   import("@/components/try/TryShareCard").then((m) => ({ default: m.TryShareCard })),
 );
@@ -177,6 +181,7 @@ function TryImpact() {
     window.addEventListener(TRY_EVENT, read);
     return () => window.removeEventListener(TRY_EVENT, read);
   }, []);
+  const visits = useTrialValue<Visit[]>(loadVisits, []);
   const [pledges, setPledges] = useState<TryPledge[] | null>(null);
   useEffect(() => {
     const read = () => setPledges(loadPledges());
@@ -301,10 +306,12 @@ function TryImpact() {
             }
             below={(childId, id) => (
               <div className="mt-1 px-1">
-                <Suspense fallback={null}>
-                  <GiftDedication source="sponsorship" id={id} />
-                </Suspense>
-                <TryGiftFollowUp childId={childId} />
+                <GiftDedication source="sponsorship" id={id} />
+                {(visits.length > 0 || childId.startsWith("try-cycle")) && (
+                  <Suspense fallback={null}>
+                    <TryGiftFollowUp childId={childId} />
+                  </Suspense>
+                )}
               </div>
             )}
           />

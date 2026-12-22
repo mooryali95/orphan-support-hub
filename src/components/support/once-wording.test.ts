@@ -21,6 +21,8 @@ vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: { pledges: pledges.list } }),
 }));
 vi.mock("@/lib/support.functions", () => ({ getMyPledges: vi.fn() }));
+// a signed in donor on the real platform: no browser session to subscribe to here
+vi.mock("@/lib/demo-mode", () => ({ useDemo: () => false, isDemoSession: () => false }));
 vi.mock("@/lib/locale", async (original) => ({
   ...(await original<typeof import("@/lib/locale")>()),
   useCopy: (copy: Record<"ar" | "en", unknown>) => copy[lang.now],

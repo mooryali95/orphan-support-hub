@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { lazy, Suspense } from "react";
 
+import { GiftDedication } from "@/components/support/GiftDedication";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -10,8 +10,6 @@ import { getMyPledges, type MyPledge } from "@/lib/support.functions";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { givingCopy } from "@/config/giving-tracks";
-
-const GiftDedication = lazy(() => import("@/components/support/GiftDedication"));
 
 const COPY = defineCopy("components/support/MyPledges", {
   ar: {
@@ -142,9 +140,7 @@ export function MyPledges() {
                 </span>
                 <Badge variant="secondary">{stageLabel(p, c)}</Badge>
               </span>
-              <Suspense fallback={null}>
-                <GiftDedication source="pledge" id={p.id} className="basis-full" />
-              </Suspense>
+              <GiftDedication source="pledge" id={p.id} className="basis-full" />
             </li>
           ))}
         </ul>

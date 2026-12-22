@@ -22,7 +22,7 @@ vi.stubGlobal(
   }),
 );
 
-const { default: GiftDedication } = await import("./GiftDedication");
+const { GiftDedication } = await import("./GiftDedication");
 
 const MINE = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -44,7 +44,11 @@ const text = (n: ReactTestInstance | string): string =>
   typeof n === "string" ? n : n.children.map(text).join("");
 const button = (r: ReactTestRenderer, label: string) =>
   r.root.findAll((n) => n.type === "button" && text(n) === label)[0]!;
-const press = (n: ReactTestInstance) => act(async () => void n.props["onClick"]?.());
+const press = async (n: ReactTestInstance) => {
+  await act(async () => void n.props["onClick"]?.());
+  // the editor is a chunk of its own
+  await act(async () => void (await vi.dynamicImportSettled()));
+};
 const pick = (r: ReactTestRenderer, value: string) =>
   act(async () =>
     r.root

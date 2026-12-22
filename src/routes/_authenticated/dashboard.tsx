@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 import { GeneralSupportTrack } from "@/components/support/GeneralSupportTrack";
+import { GiftDedication } from "@/components/support/GiftDedication";
 import { useMyPledgeImpact } from "@/components/support/MyPledgeImpact";
 import { SupportKindCards } from "@/components/impact/SupportKindCards";
 import { kindSummary } from "@/lib/impact-record";
@@ -118,7 +119,6 @@ const ProposalCard = trialSlots?.ProposalCard;
 
 // «أين ذهب دعمك»: المعتمد من صرف دعم الكافل، لكلّ نوع، يُحمَّل كسولاً.
 const FundTrail = lazy(() => import("@/components/impact/FundTrail"));
-const GiftDedication = lazy(() => import("@/components/support/GiftDedication"));
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   // العودة من الدفع: ?payment=done — تُحتفى مرّةً ثم تُزال من الرابط.
@@ -332,11 +332,7 @@ function DashboardPage() {
                 <SupportKindCards qualification={support.qualification} inKind={support.inKind} />
               ) : undefined
             }
-            below={(_, id) => (
-              <Suspense fallback={null}>
-                <GiftDedication source="sponsorship" id={id} className="mt-1 px-1" />
-              </Suspense>
-            )}
+            below={(_, id) => <GiftDedication source="sponsorship" id={id} className="mt-1 px-1" />}
           />
         )}
       </div>
