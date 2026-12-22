@@ -388,11 +388,16 @@
   gap: 10px;
   margin-top: 18px;
 }
+/* the three kinds share the row equally while their longest words fit it, and wrap where they do
+   not (English beside a portrait tablet, on the narrowest phones): none is ever cut by the panel */
 .tracks {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 10px;
+}
+.tracks > * {
+  flex: 1 1 0;
 }
 .tracks button {
   border: 1px solid var(--line);
@@ -2521,6 +2526,11 @@
     max-width: calc(100vw - var(--panel-w) - 48px);
     border-radius: 28px;
   }
+  /* its two buttons may fall to a second row there: no rule stands before them */
+  .hall.in-hall:has(#panel.on) .hall-do {
+    padding: 0;
+    border: 0;
+  }
 }
 /* the narrowest phones: the three screens stand in one row by their names, with no arrows */
 @media (max-width: 389px) {
@@ -2722,6 +2732,10 @@
     overscroll-behavior: contain;
     max-height: 54%;
   }
+  /* a very low screen: inside a country the sheet starts under the time rail, never over it */
+  .hall.at-country:not(.film) #panel {
+    max-height: min(54%, calc(100% - var(--hud-h) - var(--tl-h) - 20px));
+  }
   /* a grab line at the head of the sheet, and a fade at its foot while there is more below */
   .hall #panel::before {
     content: "";
@@ -2847,11 +2861,6 @@
   }
   .hall.in-hall #hallNav {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
-  }
-  /* beside an open screen its two buttons fall to a second row: no rule before them there */
-  .hall.in-hall:has(#panel.on) .hall-do {
-    padding: 0;
-    border: 0;
   }
   .hall #hud {
     padding-block: calc(env(safe-area-inset-top, 0px) + 6px) 6px;

@@ -2,11 +2,12 @@
 // قاعة الأثر كما يراها الزائر فعلاً: المشهد الحقيقي برسمٍ برمجي (SwiftShader)، لا غلافه وحده.
 // يفشل على: خطأ صفحة؛ تباين نصّ دون 4.5 (3 للكبير) مقيسٍ على بكسلات اللقطة لا على متغيّرات CSS؛
 // فرق لونٍ بين جهازٍ فاتح وداكن بعد الدخول؛ رأسٍ منضغط أو مغطٍّ لشريط الزمن؛ اسم دولةٍ تفتح لمسته
-// دولةً أخرى؛ لوحٍ أو تعليقٍ يغطّي ما تحته؛ وطريق لوحة المفاتيح وحدها من الباب إلى دولةٍ والعودة.
+// دولةً أخرى؛ لوحٍ أو تعليقٍ يغطّي ما تحته أو يقصّ زرّاً من أزراره؛ وطريق لوحة المفاتيح وحدها من
+// الباب إلى دولةٍ والعودة؛ وإشعار ضياع الرسم الذي لا يبقى تحته ما يأخذ التركيز.
 //
 //   npm run build && (node scripts/serve-worker.mjs &) && node scripts/e2e-hall-scene.mjs
 //   BASE_URL=http://127.0.0.1:5173 node scripts/e2e-hall-scene.mjs
-//   ONLY=phone,live,gate,desktop,keyboard node scripts/e2e-hall-scene.mjs
+//   ONLY=phone,live,gate,lost,tablet,desktop,keyboard node scripts/e2e-hall-scene.mjs
 import { createRequire } from "node:module";
 import { inflateSync } from "node:zlib";
 import { baseUrl } from "./build-output.mjs";
@@ -146,6 +147,25 @@ const BARE =
 /** the text's contrast against the pixels painted behind it: the same picture without its words.
     One pixel in ten may be worse (an edge, a dot of light), a word on a wrong ground never is. */
 async function contrast(page, where, need) {
+  const list = [];
+  let missing = need;
+  // a needed text that changed while it was read (the film's caption) is read again as it is now
+  for (let i = 0; i < 4 && missing.length; i++) {
+    list.push(...(await readContrast(page)));
+    missing = need.filter((p) => !list.some((t) => t.part === p));
+  }
+  const bad = list
+    .filter((t) => t.ratio < (t.large ? 3 : 4.5))
+    .map((t) => `${t.part} «${t.text}» ${t.ratio.toFixed(2)}`);
+  if (missing.length) bad.push(`nothing measured for: ${missing.join(", ")}`);
+  const worst = Math.min(...list.map((t) => t.ratio));
+  check(
+    `${where}: ${list.length} texts readable (worst ${worst.toFixed(2)})`,
+    bad.length && bad.slice(0, 8).join(" | "),
+  );
+}
+/** one reading: every text that stood still through it, with its ratio */
+async function readContrast(page) {
   await withSheet(page, TOUCH, true);
   const before = await page.evaluate(texts);
   await withSheet(page, BARE, true);
@@ -155,9 +175,7 @@ async function contrast(page, where, need) {
   const after = new Set((await page.evaluate(texts)).map((t) => t.text + t.rects));
   const list = before.filter((t) => after.has(t.text + t.rects));
   await withSheet(page, TOUCH, false);
-  let worst = Infinity;
-  const bad = [];
-  for (const t of list) {
+  return list.map((t) => {
     const seen = [];
     for (const [l, top, r, b] of t.rects)
       for (let y = top; y < b; y += 2)
@@ -168,17 +186,8 @@ async function contrast(page, where, need) {
           seen.push((Math.max(ink, ground) + 0.05) / (Math.min(ink, ground) + 0.05));
         }
     seen.sort((a, b) => a - b);
-    const ratio = seen[Math.floor(seen.length / 10)];
-    worst = Math.min(worst, ratio);
-    if (ratio < (t.large ? 3 : 4.5)) bad.push(`${t.part} «${t.text}» ${ratio.toFixed(2)}`);
-  }
-  const parts = new Set(list.map((t) => t.part));
-  const missing = need.filter((p) => !parts.has(p));
-  if (missing.length) bad.push(`nothing measured for: ${missing.join(", ")}`);
-  check(
-    `${where}: ${list.length} texts readable (worst ${worst.toFixed(2)})`,
-    bad.length && bad.slice(0, 8).join(" | "),
-  );
+    return { ...t, ratio: seen[Math.floor(seen.length / 10)] };
+  });
 }
 
 /* ── the same night hall on every device ─────────────────────────────────────────────────── */
@@ -287,19 +296,23 @@ const barReport = (touch) => {
 /** the time rail takes the hand, the key is whole (or out of the way), the floor's buttons stand clear */
 const railReport = () => {
   const bad = [];
+  const box = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+  const over = (a, b) =>
+    a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   const key = document.getElementById("legend"),
-    glass = document.querySelector("#panel.on");
+    glass = box("#panel.on"),
+    rail = box("#timeline");
   if (key && glass && getComputedStyle(key).visibility === "visible") {
-    const k = key.getBoundingClientRect(),
-      g = glass.getBoundingClientRect(),
-      rail = document.getElementById("timeline").getBoundingClientRect();
+    const k = key.getBoundingClientRect();
     for (const [name, o] of [
-      ["the panel", g],
+      ["the panel", glass],
       ["the time rail", rail],
     ])
-      if (k.left < o.right && k.right > o.left && k.top < o.bottom && k.bottom > o.top)
+      if (over(k, o))
         bad.push(`${name} covers the key (${Math.round(k.top)}..${Math.round(k.bottom)})`);
   }
+  if (glass && over(glass, rail))
+    bad.push(`the panel covers ${Math.round(rail.bottom - glass.top)}px of the time rail`);
   const top = (el, x, y) => {
     const at = document.elementFromPoint(x, y);
     return at === el || el.contains(at) ? null : at?.id || at?.className || "nothing";
@@ -309,16 +322,31 @@ const railReport = () => {
       r = el.getBoundingClientRect();
     if (r.height < 43.5 || r.width < 90) bad.push(`${id} is ${r.width | 0}×${r.height | 0}`);
     for (const k of [0.04, 0.5, 0.96]) {
-      const over = top(el, r.left + r.width * k, r.top + r.height / 2);
-      if (over) bad.push(`${id} is under ${over} at ${k * 100}%`);
+      const cover = top(el, r.left + r.width * k, r.top + r.height / 2);
+      if (cover) bad.push(`${id} is under ${cover} at ${k * 100}%`);
     }
   }
   return bad.join("; ");
 };
 
-/** the floor's bar with a screen open beside it: each of its buttons can be pressed */
-const floorReport = () =>
-  [...document.querySelectorAll("#hallNav button")]
+/** the panel holds what it offers: none of its controls runs out past its side */
+const panelReport = () => {
+  const panel = document.querySelector("#panel.on"),
+    box = panel?.getBoundingClientRect();
+  return [...(panel?.querySelectorAll("a, button, input, select") ?? [])]
+    .map((el) => [el.textContent.trim().slice(0, 30) || el.id, el.getBoundingClientRect()])
+    .filter(([, r]) => r.width && (r.left < box.left - 1 || r.right > box.right + 1))
+    .map(([name]) => `«${name}» runs out of the panel`)
+    .join("; ");
+};
+
+/** the floor's bar with a screen open beside it: each of its buttons can be pressed, and no rule
+    stands before the two that fell to a second row */
+const floorReport = () => {
+  const two = document.querySelector(".hall-do"),
+    fell =
+      two.getBoundingClientRect().top >= two.previousElementSibling.getBoundingClientRect().bottom;
+  const bad = [...document.querySelectorAll("#hallNav button")]
     .map((b) => [b.textContent.trim(), b.getBoundingClientRect()])
     .filter(([, r]) => r.width)
     .filter(([, r]) =>
@@ -326,8 +354,11 @@ const floorReport = () =>
         (x) => !document.elementFromPoint(x, (r.top + r.bottom) / 2)?.closest("#hallNav button"),
       ),
     )
-    .map(([name]) => `«${name}» is covered`)
-    .join("; ");
+    .map(([name]) => `«${name}» is covered`);
+  if (fell && parseFloat(getComputedStyle(two).borderInlineStartWidth))
+    bad.push("a stray rule stands before the second row");
+  return bad.join("; ");
+};
 /** the film's caption stands on its own band: nothing readable of the hall reaches under it */
 const filmReport = () => {
   const band = document.getElementById("caption").getBoundingClientRect();
@@ -401,6 +432,16 @@ async function still(page) {
   }
 }
 /** a press on the gate, again until the page has taken it (before hydration it is lost) */
+async function knock(page, press) {
+  const taken = () =>
+    !!document.querySelector(".gate-actions [aria-busy=true]") ||
+    document.querySelector(".hall").dataset.night !== undefined;
+  for (let i = 0; i < 40 && !(await page.evaluate(taken)); i++) {
+    await press();
+    await page.waitForTimeout(250);
+  }
+}
+/** the way in, and every look the bar had on it */
 async function enter(page, press) {
   await page.evaluate(() => {
     const seen = (window.__bar = []);
@@ -413,13 +454,7 @@ async function enter(page, press) {
     };
     look();
   });
-  const taken = () =>
-    !!document.querySelector(".gate-actions [aria-busy=true]") ||
-    document.querySelector(".hall").dataset.night !== undefined;
-  for (let i = 0; i < 40 && !(await page.evaluate(taken)); i++) {
-    await press();
-    await page.waitForTimeout(250);
-  }
+  await knock(page, press);
   await stage(page, "hall");
   return page.evaluate(() => window.__bar);
 }
@@ -462,15 +497,25 @@ async function touchNames(page, where, press, count) {
       break;
     }
     done.add(n.text);
+    const was = await page.evaluate(chosen);
     await press(n.x, n.y);
-    await page
+    // it opened something: its own country, or another in its place
+    const opened = await page
       .waitForFunction(
-        (t) =>
-          document.querySelector("#panel [data-co][aria-pressed=true]")?.textContent.trim() === t,
-        n.text,
-        { timeout: 4000 },
+        ([t, was]) => {
+          const now = document
+            .querySelector("#panel [data-co][aria-pressed=true]")
+            ?.textContent.trim();
+          return now && (now === t || now !== was) && now;
+        },
+        [n.text, was],
+        { timeout: STAGE_MS },
       )
-      .catch(async () => bad.push(`«${n.text}» opened «${await page.evaluate(chosen)}»`));
+      .then((now) => now.jsonValue())
+      .catch(() => "");
+    if (opened === n.text) continue;
+    bad.push(`«${n.text}» opened «${opened}»`);
+    if (!opened) break;
   }
   check(`${where}: a touch on each of ${done.size} names opens its own country`, bad.join("; "));
 }
@@ -487,6 +532,7 @@ async function walk(browser, { width, height, touch, scheme }) {
     await contrast(page, `${name} ${at}`, need);
     await sameEverywhere(page, `${name} ${at}`, scheme);
     check(`${name} ${at}: the bar is whole`, await page.evaluate(barReport, touch));
+    check(`${name} ${at}: the panel holds its controls`, await page.evaluate(panelReport));
     await unseen(page, `${name} ${at}`);
   };
 
@@ -523,7 +569,7 @@ async function walk(browser, { width, height, touch, scheme }) {
   await panelHas(page, "ul.cities");
   await measure("country", ["title", "text", "legend", "timeline"]);
   check(`${name} country: the year can be touched`, await page.evaluate(railReport));
-  // the last two of a phone: the heights a browser's own bars leave; then a phone held sideways
+  // 664 and 667: the heights a browser's own bars leave; then phones held sideways, small and large
   for (const [w, h] of touch
     ? [
         [320, 568],
@@ -531,6 +577,7 @@ async function walk(browser, { width, height, touch, scheme }) {
         [430, 932],
         [360, 664],
         [375, 667],
+        [568, 320],
       ]
     : [[844, 390]]) {
     await page.setViewportSize({ width: w, height: h });
@@ -569,7 +616,7 @@ async function walk(browser, { width, height, touch, scheme }) {
       const region = other.text.split("·")[0].trim();
       await page
         .waitForFunction((t) => document.querySelector("#legend").textContent.includes(t), region, {
-          timeout: 5000,
+          timeout: STAGE_MS,
         })
         .then(() => ok(`${name} country: a touch on «${region}» opens it`))
         .catch(() => fail(`${name} country`, `a touch on «${region}» did not open it`));
@@ -618,6 +665,8 @@ async function menu(page, where) {
   else await page.touchscreen.tap(name.x, name.y);
   await page.waitForTimeout(300); // what the press would have opened behind it
   if (await isOpen()) bad.push("a press outside leaves it open");
+  const onButton = () => page.evaluate(() => document.activeElement.matches(".hall-menu-btn"));
+  if (!(await onButton())) bad.push("a press outside loses the focus");
   const now = [await page.evaluate(stands), await page.evaluate(chosen)].join();
   if (now !== was) bad.push(`a press outside also acted on the hall: ${was} → ${now}`);
   await page.focus(".hall-menu-btn");
@@ -628,8 +677,7 @@ async function menu(page, where) {
     bad.push("Tab does not go into it");
   await page.keyboard.press("Escape");
   if (await isOpen()) bad.push("Escape leaves it open");
-  if (!(await page.evaluate(() => document.activeElement.matches(".hall-menu-btn"))))
-    bad.push("Escape loses the focus");
+  if (!(await onButton())) bad.push("Escape loses the focus");
   if ((await page.evaluate(stands)) !== "world") bad.push("Escape also left the world");
   check(`${where}: the bar's menu by touch and keyboard`, bad.join("; "));
 }
@@ -656,18 +704,25 @@ async function keyboard(browser) {
     fail(where, `Tab never reaches ${want} (it stands on ${await at()})`);
     return false;
   };
+  /** the focus stands there, and there is where the eye can see it */
   const focusOn = async (want, when) => {
     await page
       .waitForFunction(
-        (w) =>
-          w === "h2"
-            ? document.activeElement.matches("#panel h2")
-            : document.activeElement.matches(w),
+        (w) => {
+          const el = document.activeElement,
+            r = el.getBoundingClientRect();
+          return (
+            el.matches(w === "h2" ? "#panel h2" : w) &&
+            el.contains(document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2))
+          );
+        },
         want,
-        { timeout: 8000 },
+        { timeout: STAGE_MS },
       )
-      .then(() => ok(`${where}: ${when}, the focus is on ${want}`))
-      .catch(async () => fail(where, `${when}, the focus is on ${await at()}, not ${want}`));
+      .then(() => ok(`${where}: ${when}, the focus is on ${want}, in sight`))
+      .catch(async () =>
+        fail(where, `${when}, the focus is on ${await at()}, not on ${want} in sight`),
+      );
   };
 
   await tabTo("#enter");
@@ -683,6 +738,9 @@ async function keyboard(browser) {
     await page.setViewportSize({ width: 844, height: 390 });
     await still(page);
     check(`${where}: the floor's bar beside a screen, sideways`, await page.evaluate(floorReport));
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await still(page);
+    check(`${where}: the floor's bar beside a screen, a tablet`, await page.evaluate(floorReport));
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.keyboard.press("Escape");
     await focusOn("#hallOpen", "with that screen closed");
@@ -707,9 +765,16 @@ async function keyboard(browser) {
   await stage(page, "world");
   await focusOn("h2", "back in the world");
   await page.waitForTimeout(400); // the browser's own history entry settles
+  await page.click("#focusBtn"); // the panels step aside; the hall floor has no such view
   await page.goBack();
   await stage(page, "hall");
   await focusOn("#hallPick", "back in the hall");
+  await page.focus("#hallNav [data-v='2']");
+  await page.keyboard.press("Enter");
+  if (await tabTo("#hallOpen")) {
+    await page.keyboard.press("Enter");
+    await focusOn("h2", "with a screen opened after the figure view");
+  }
   if (!page.url().includes("/hall")) fail(where, "Back left the hall");
   await page.context().close();
 }
@@ -734,9 +799,13 @@ async function live(browser) {
   if (await page.evaluate(() => document.querySelector(".hall").classList.contains("film")))
     fail(`${name} film`, "Escape does not end it");
   const measure = async (at, need) => {
-    for (let i = 0; i < 8 && (await page.evaluate(stands)) !== at; i++) {
+    for (let i = 0, was; i < 8 && (was = await page.evaluate(stands)) !== at; i++) {
       await page.keyboard.press("Escape");
-      await stage(page, at).catch(() => {});
+      await page
+        .waitForFunction((w) => document.querySelector(".hall").dataset.stage !== w, was, {
+          timeout: STAGE_MS,
+        })
+        .catch(() => {});
     }
     await still(page);
     check(`${name} ${at}: the bar is whole`, await page.evaluate(barReport, true));
@@ -767,15 +836,135 @@ async function gate(browser) {
     await page.focus(i % 2 ? "#enter" : ".hall-menu-btn");
     await page.waitForTimeout(500);
   }
-  await page.evaluate(() =>
+  await page.evaluate(losePicture);
+  await page.waitForSelector(LOST, { timeout: STAGE_MS });
+  await contrast(page, `${where}, the picture lost`, ["notice"]);
+  await page.context().close();
+}
+
+const LOST = ".gl-lost:not([hidden])";
+/** the browser takes the picture away: now, or the moment the door begins to open */
+const losePicture = (onEntry) => {
+  const root = document.querySelector(".hall");
+  const lose = () =>
     document
       .getElementById("gl")
       .getContext("webgl2")
       .getExtension("WEBGL_lose_context")
-      .loseContext(),
-  );
-  await page.waitForSelector(".gl-lost:not([hidden])", { timeout: STAGE_MS });
-  await contrast(page, `${where}, the picture lost`, ["notice"]);
+      .loseContext();
+  if (!onEntry) return lose();
+  new MutationObserver((_, watch) => {
+    if (root.dataset.night === undefined) return;
+    watch.disconnect();
+    lose();
+  }).observe(root, { attributes: true });
+};
+/** the notice has the hall to itself: no Tab reaches a control of the hall it covers, and no
+    Escape moves the hall behind it */
+async function noticeAlone(page, where) {
+  const bad = new Set();
+  const look = async (key) => {
+    const behind = await page.evaluate(() => {
+      const el = document.activeElement;
+      const control = el.closest(".hall") && !el.closest(".gl-lost");
+      return control ? el.id || el.className || el.tagName : "";
+    });
+    if (behind) bad.add(`${key} puts the focus on ${behind}, behind it`);
+  };
+  const was = await page.evaluate(stands);
+  if (!(await page.evaluate(() => !!document.activeElement.closest(".gl-lost"))))
+    bad.add("the focus is not on it");
+  for (const key of ["Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab"]) {
+    await page.keyboard.press(key);
+    await look(key);
+  }
+  await page.keyboard.press("Escape");
+  await page
+    .waitForFunction((w) => document.querySelector(".hall").dataset.stage !== w, was, {
+      timeout: 1500,
+    })
+    .then(() => bad.add("Escape moves the hall behind it"))
+    .catch(() => {});
+  await look("Escape");
+  check(`${where}: the notice of a lost picture has the hall to itself`, [...bad].join("; "));
+}
+/** the picture lost on the way in, by the door and by the film: the notice keeps the focus, and
+    neither the entry nor the film goes on under it (the entry is 3.8 seconds long) */
+async function lost(browser) {
+  for (const way of ["#enter", "#film"]) {
+    const { page, name } = await open(browser, TRIAL, {
+      width: 390,
+      height: 844,
+      touch: true,
+      scheme: "light",
+    });
+    await page.evaluate(losePicture, true);
+    await knock(page, () => page.tap(way).catch(() => {}));
+    await page.waitForSelector(LOST, { timeout: STAGE_MS });
+    const moved = await page
+      .waitForFunction(
+        () => {
+          const root = document.querySelector(".hall");
+          if (root.dataset.stage !== "gate") return `the entry ends in the ${root.dataset.stage}`;
+          if (root.classList.contains("film")) return "the film goes on";
+          return !document.activeElement.closest(".gl-lost") && "the focus leaves the notice";
+        },
+        null,
+        { timeout: 5000 },
+      )
+      .then((why) => why.jsonValue())
+      .catch(() => "");
+    check(`${name}, the picture lost on the way in by ${way}: nothing goes on behind it`, moved);
+    if (way === "#enter") await noticeAlone(page, `${name} on the way in`);
+    await page.context().close();
+  }
+}
+
+/** a tablet and the narrowest phone in English, whose words are the longest: the support panel
+    keeps its three kinds inside it; the menu does not stay open past its own button; and the
+    picture lost there leaves the notice alone */
+async function tablet(browser) {
+  const { page, name } = await open(browser, `${TRIAL}&c=LK&lang=en`, {
+    width: 768,
+    height: 1024,
+    touch: true,
+    scheme: "dark",
+    still: true,
+  });
+  const where = `${name} english`;
+  // the hall goes on by itself to the country in its address: the stages on the way are passed
+  // too fast to be waited for
+  await knock(page, () => page.tap("#enter").catch(() => {}));
+  await stage(page, "country");
+  await panelHas(page, "#toSupport");
+  await page.tap("#toSupport");
+  await stage(page, "support");
+  await panelHas(page, "[data-kind]");
+  for (const [width, height] of [
+    [320, 568],
+    [768, 1024],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await still(page);
+    const kinds = await page.locator("#panel [data-kind]").count();
+    check(
+      `${where} support at ${width}×${height}: the panel holds its controls`,
+      kinds === 3 ? await page.evaluate(panelReport) : `${kinds} kinds of support`,
+    );
+  }
+  await page.tap(".hall-menu-btn");
+  await page.waitForSelector(".hall-menu-btn[aria-expanded=true]");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page
+    .waitForSelector(".hall-menu-btn[aria-expanded=false]", {
+      state: "attached",
+      timeout: STAGE_MS,
+    })
+    .then(() => ok(`${where}: turned wide, the menu closes with its button`))
+    .catch(() => fail(where, "turned wide, the menu stays open without its button"));
+  await page.evaluate(losePicture);
+  await page.waitForSelector(LOST, { timeout: STAGE_MS });
+  await noticeAlone(page, `${where} support`);
   await page.context().close();
 }
 
@@ -786,11 +975,15 @@ const started = Date.now();
    process, one after the other. */
 const lanes = [
   [["phone", (b) => walk(b, { width: 390, height: 844, touch: true, scheme: "light" })]],
-  [["desktop", (b) => walk(b, { width: 1280, height: 800, touch: false, scheme: "dark" })]],
+  [
+    ["desktop", (b) => walk(b, { width: 1280, height: 800, touch: false, scheme: "dark" })],
+    ["tablet", tablet],
+  ],
   [
     ["keyboard", keyboard],
     ["live", live],
     ["gate", gate],
+    ["lost", lost],
   ],
 ];
 await Promise.all(
