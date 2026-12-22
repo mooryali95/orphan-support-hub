@@ -152,6 +152,12 @@ async function real(browser) {
     const kept = await state(page);
     if (kept.amount !== "100" || !kept.url.includes("c=PK"))
       fail(`Escape in the sign in left ${kept.amount} at ${kept.url}`);
+    // and whoever works by keyboard is back on the act that opened it, not at the top of the page
+    await page
+      .waitForFunction((el) => document.activeElement === el, await act.elementHandle(), {
+        timeout: 3000,
+      })
+      .catch(() => fail("after the sign in closes, focus is not back on the act"));
 
     // a new amount is read with the last methods still in place: nothing in the form moves
     featured = [CARD_ROUTE];

@@ -17,7 +17,7 @@ import { ChildExitNote } from "@/components/sponsorship/ChildExitNote";
 import { ChildUpdates } from "@/components/sponsorship/ChildUpdates";
 import { usePastDue } from "@/components/sponsorship/giving-state";
 import { useLedger } from "@/components/sponsorship/ledger-query";
-import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorship";
+import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorshipLink";
 import { QualificationJourney } from "@/components/sponsorship/QualificationJourney";
 import { pausedOpenly, useStatusLabel } from "@/components/sponsorship/status-copy";
 import { SponsorshipJourney } from "@/components/sponsorship/SponsorshipJourney";

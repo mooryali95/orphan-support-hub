@@ -359,6 +359,19 @@ async function run(browser, base, names, { lang, vp }) {
   // ٧) الجهة على هاتفها: ما وصل، ثم أسرةً أسرة، والصفّ التالي يُفتح وحده.
   p = await as("owner");
   await at(p, "org, money on its way");
+  // قائمة الأوضاع تُحمَّل مع أوّل ضغطة: تفتح بها، ويعود التركيز إلى زرّها.
+  const modes = p.locator("[aria-haspopup=menu]:visible").first();
+  await modes.press("Enter");
+  await p.locator("[role=menuitem]").first().waitFor();
+  if (!(await p.evaluate(() => !!document.activeElement?.closest("[role=menu]"))))
+    bad("mode menu", "it opens without taking the focus");
+  await p.keyboard.press("Escape");
+  await p.locator("[role=menu]").waitFor({ state: "detached" });
+  await p
+    .waitForFunction(() => document.activeElement?.matches("[aria-haspopup=menu]"), null, {
+      timeout: 3000,
+    })
+    .catch(() => bad("mode menu", "focus is not back on its button"));
   const got_ = (page) => page.locator("[data-received-form]");
   const got = got_(p);
   await got.locator("input[inputmode=decimal]").fill("2500");

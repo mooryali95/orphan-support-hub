@@ -5,7 +5,7 @@ import { CalendarClock, CreditCard, Loader2, TriangleAlert } from "lucide-react"
 import { Name } from "@/components/kit/Name";
 import { useChargeStates, usePastDue, usePastDueText } from "@/components/sponsorship/giving-state";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
-import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorship";
+import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorshipLink";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { Button } from "@/components/ui/button";
 import { useDemo } from "@/lib/demo-mode";
