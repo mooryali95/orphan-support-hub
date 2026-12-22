@@ -2382,6 +2382,7 @@ export function mountHall(
     );
     idle = 0;
     root.classList.toggle("in-hall", s === "hall");
+    if (s === "hall") figureView(false);
     root.querySelectorAll("#steps li").forEach((li) => {
       const i = ORDER.indexOf(li.dataset.s),
         j = ORDER.indexOf(s);
@@ -2624,12 +2625,17 @@ export function mountHall(
     dispose: () => synth?.dispose(),
   };
   const focusBtn = $("#focusBtn");
-  on(focusBtn, "click", () => {
-    const v = root.classList.toggle("focus");
-    frameForPanel();
-    frameView();
+  /** «عرض المجسّم»: the panels step aside. Its button is not drawn on the hall floor, so coming
+      back there ends the view: a screen opened from the floor is then seen (`setStage`). */
+  function figureView(v) {
+    root.classList.toggle("focus", v);
     focusBtn.setAttribute("aria-pressed", String(v));
     focusBtn.textContent = v ? HC.focus.on : HC.focus.off;
+  }
+  on(focusBtn, "click", () => {
+    figureView(!root.classList.contains("focus"));
+    frameForPanel();
+    frameView();
   });
   const soundBtn = $("#soundBtn");
   on(soundBtn, "click", async () => {
@@ -4982,7 +4988,7 @@ export function mountHall(
     if (wantCall) return;
     const run = () => {
       wantCall = null;
-      if (disposed || !WANT) return;
+      if (disposed || lost || !WANT) return;
       if (moving()) {
         wantCall = tween.delayedCall(0.15, run);
         return;
@@ -5021,7 +5027,7 @@ export function mountHall(
     if (to === "impact" && from === "big" && S.last) return backToCountry("impact");
   }
   on(window, "keydown", (e) => {
-    if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
+    if (lost || e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
     if (e.target instanceof HTMLSelectElement) return; // Escape there closes the list
     if (FILM) return stopFilm();
     if (S.stage === "gate") return;
@@ -5257,7 +5263,9 @@ export function mountHall(
   /* a lost WebGL context (the GPU process restarted, the device ran short of memory) would leave
      a frozen picture: the loop stops and the hall says so, with a way to reload it and a way on
      to the same figures on the pages. The message stays if the browser hands a context back: the
-     scene's baked light and render targets went with the old one, so only a reload is whole. */
+     scene's baked light and render targets went with the old one, so only a reload is whole.
+     It owns the hall from then on: what it covers is inert (no Tab, no focus), and every move and
+     the film stop, so nothing behind it takes the focus or goes on speaking. */
   let lost = false;
   const lostEl = document.createElement("div");
   lostEl.className = "gl-lost";
@@ -5270,6 +5278,9 @@ export function mountHall(
     lost = true;
     cancelAnimationFrame(raf);
     raf = 0;
+    for (const el of root.children) if (el !== lostEl) el.inert = true;
+    stopFilm();
+    tween.killAll();
     const exit = $(".exits .exit");
     lostEl.innerHTML = `<div><h2>${HC.lost.title}</h2><p>${HC.lost.body}</p><div class="row"><button class="cta" type="button">${HC.lost.reload}</button>${exit ? `<a class="ghost" href="${exit.getAttribute("href")}">${HC.lost.mine}</a>` : ""}</div></div>`;
     lostEl.querySelector("button").addEventListener("click", () => location.reload());
