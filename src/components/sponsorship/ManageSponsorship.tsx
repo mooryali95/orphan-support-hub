@@ -16,12 +16,11 @@ import {
   resumeSponsorship,
   type MySponsorship,
 } from "@/lib/sponsorships.functions";
-import { useStatusLabel } from "@/components/sponsorship/status-copy";
+import { pausedOpenly, useStatusLabel } from "@/components/sponsorship/status-copy";
 import { formatDate, formatMoney, isolate } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
-import { pausedOpenly } from "@/lib/sponsor-center";
 import { trialRoute } from "@/lib/trial-gate";
 import { cn } from "@/lib/utils";
 

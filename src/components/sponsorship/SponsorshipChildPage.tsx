@@ -19,7 +19,7 @@ import { usePastDue } from "@/components/sponsorship/giving-state";
 import { useLedger } from "@/components/sponsorship/ledger-query";
 import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorship";
 import { QualificationJourney } from "@/components/sponsorship/QualificationJourney";
-import { useStatusLabel } from "@/components/sponsorship/status-copy";
+import { pausedOpenly, useStatusLabel } from "@/components/sponsorship/status-copy";
 import { SponsorshipJourney } from "@/components/sponsorship/SponsorshipJourney";
 import { PastDueNotice } from "@/components/sponsorship/UpdateCardButton";
 import { Badge } from "@/components/ui/badge";
@@ -40,7 +40,7 @@ import {
   learnedByMonth,
   type SponsorQualification,
 } from "@/lib/scopes.functions";
-import { deliveredShare, pausedOpenly } from "@/lib/sponsor-center";
+import { deliveredShare } from "@/lib/sponsor-center";
 import { sponsorFileLead } from "@/lib/sponsor-file";
 import { listMySponsorships, type MySponsorship } from "@/lib/sponsorships.functions";
 import { TRIAL_ENABLED, trialRoute } from "@/lib/trial-gate";

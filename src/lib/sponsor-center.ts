@@ -59,11 +59,6 @@ export type ActionItem =
   | { kind: "resumes"; sponsorshipId: string; on: string }
   | { kind: "released"; sponsorshipId: string };
 
-/** موقوفةٌ بلا موعد عودة ولم يُطلب إنهاؤها: أوقفنا خصمها نحن، أو أُوقفت عند مزوّد الدفع. */
-export const pausedOpenly = (
-  s: Pick<MySponsorship, "status" | "paused_until" | "cancel_effective_at">,
-): boolean => s.status === "paused" && !s.paused_until && !s.cancel_effective_at;
-
 /** الإيقاف الذي يُستأنف خلال هذه المدّة يظهر في الشريط. */
 export const RESUME_SOON_DAYS = 14;
 

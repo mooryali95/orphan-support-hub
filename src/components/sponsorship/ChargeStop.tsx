@@ -83,15 +83,10 @@ function useStopWords(sponsorshipId: string): { words: Words; released: boolean 
   return { words: c[state], released: state === "released" };
 }
 
-/** سطرٌ في بطاقة الطفل: الحال بلا زرّ، والزرّ في «يحتاج إجراءك» وفي صفحة الكفالة. */
+/** نصٌّ في بطاقة الطفل: الحال بلا زرّ، والزرّ في «يحتاج إجراءك» وفي صفحة الكفالة. */
 export function ChargeStopLine({ sponsorshipId }: { sponsorshipId: string }) {
   const stop = useStopWords(sponsorshipId);
-  if (!stop) return null;
-  return (
-    <p className="mt-3 text-small leading-7 text-bridge-ink">
-      {stop.words.title}. {stop.words.text}
-    </p>
-  );
+  return stop && `${stop.words.title}. ${stop.words.text}`;
 }
 
 type Subject = { sponsorshipId: string; name: string; amount: string };

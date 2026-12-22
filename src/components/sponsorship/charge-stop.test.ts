@@ -32,7 +32,7 @@ vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth:
 
 const { SponsorshipChildPage } = await import("./SponsorshipChildPage");
 const { ActionStrip } = await import("./ActionStrip");
-const { ChildCard } = await import("./ChildCard");
+const { MyChildrenNow } = await import("@/components/impact/MyChildrenNow");
 const { ManageSponsorship } = await import("./ManageSponsorship");
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -104,7 +104,7 @@ const strip = (c: Case) =>
     c,
   );
 const SCREENS: Record<string, (c: Case) => Promise<string>> = {
-  card: (c) => html(createElement(ChildCard, { s: c.s ?? sponsorship() }), c),
+  card: (c) => html(createElement(MyChildrenNow, { list: [c.s ?? sponsorship()] }), c),
   page: (c) => html(createElement(SponsorshipChildPage, { sponsorshipId: ID }), c),
   manage: (c) => html(createElement(ManageSponsorship, { sponsorshipId: ID }), c),
 };

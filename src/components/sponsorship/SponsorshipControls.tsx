@@ -19,8 +19,9 @@ import {
   type MySponsorship,
 } from "@/lib/sponsorships.functions";
 import { useLedger } from "@/components/sponsorship/ledger-query";
+import { pausedOpenly } from "@/components/sponsorship/status-copy";
 import { formatDate, formatMoney, isolate } from "@/lib/format";
-import { coverageWith, endsOn, pausedOpenly, resumesOn } from "@/lib/sponsor-center";
+import { coverageWith, endsOn, resumesOn } from "@/lib/sponsor-center";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 
 const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
