@@ -38,6 +38,8 @@ export type LaunchCheckId =
   | "job_retention"
   | "staff_mfa"
   | "privacy_contact"
+  | "transfer_people"
+  | "transfer_fee_policy"
   | AttestItem;
 
 export type LaunchRow = {
@@ -88,6 +90,8 @@ export const RUNBOOK_STEP: Readonly<Record<LaunchCheckId, number>> = {
   photo_consent: 20,
   privacy_contact: 11,
   staff_mfa: 24,
+  transfer_people: 26,
+  transfer_fee_policy: 27,
 };
 
 /**
@@ -206,6 +210,11 @@ export type LaunchInput = {
    * null إن تعذّرت القراءة.
    */
   staffMfa?: { without_mfa: number; grace_end: string; countries: string[] } | null;
+  /**
+   * إعداد التحويل الفعّال لكلّ دولة: سياسة الرسوم، والخطوات التي لا صاحب لها يصلح اليوم (دوره
+   * قائم وعامله الثاني موثَّق). رموزٌ ودول، بلا بريدٍ ولا اسم؛ null إن تعذّرت القراءة.
+   */
+  transfer?: { country: string; fee_policy: string; missing: string[] }[] | null;
   /** هل ضُبط عنوان طلبات الخصوصية والعنوان البريدي للمتحكّم في brand.json. */
   privacyContact?: { contact: boolean; postal: boolean };
   /** اليوم بصيغة YYYY-MM-DD، لحساب عمر تمرين الاستعادة. */
@@ -375,6 +384,27 @@ export function launchReadiness(input: LaunchInput): LaunchRow[] {
           ])
         : row("staff_mfa", "ok", [`grace_end=${mfa.grace_end}`]),
   );
+  // تحويل المال إلى جهة الرعاية: ثلاثة أشخاصٍ مختلفون وسياسة رسوم، لدولةٍ واحدة على الأقلّ.
+  const tr = input.transfer === undefined ? null : input.transfer;
+  if (tr === null) {
+    rows.push(row("transfer_people", "unknown"), row("transfer_fee_policy", "unknown"));
+  } else {
+    const gaps = tr.flatMap((t) => t.missing.map((step) => `${t.country}: ${step}`));
+    const none = tr.length === 0;
+    rows.push(
+      row(
+        "transfer_people",
+        none || gaps.length ? "missing" : "ok",
+        none ? ["no_transfer_setting"] : gaps.length ? gaps : tr.map((t) => t.country),
+      ),
+      row(
+        "transfer_fee_policy",
+        none ? "missing" : "ok",
+        none ? ["no_transfer_setting"] : tr.map((t) => `${t.country}: ${t.fee_policy}`),
+      ),
+    );
+  }
+
   const pc = input.privacyContact ?? { contact: false, postal: false };
   const pcMissing = [
     ...(pc.contact ? [] : ["owner.privacyContact"]),
