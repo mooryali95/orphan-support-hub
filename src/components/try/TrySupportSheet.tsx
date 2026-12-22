@@ -10,6 +10,8 @@ import type { GivingTrack } from "@/config/giving-tracks";
 import { TrackArrow } from "@/components/support/GivingTrackChoice";
 import { formatMoney } from "@/lib/format";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
+import { lam } from "@/lib/arabic-lam";
+import { countryName } from "@/lib/countries";
 import { INDIVIDUAL_AMOUNTS } from "@/lib/support-amounts";
 import type { SupportKind } from "@/lib/support-impact";
 import { localTryChild, tryChild } from "@/lib/try-demo";
@@ -63,7 +65,8 @@ const COPY = defineCopy("components/try/TrySupportSheet", {
     kind: "نوع الدعم",
     amount: "المبلغ الشهري",
     other: "مبلغ آخر",
-    confirm: (a: string) => `سجّل دعمي بمبلغ ${a} (محاكاة)`,
+    confirm: (who: string, a: string) => `سجّل دعمي ${lam(who)} بمبلغ ${a} (محاكاة)`,
+    confirmGeneral: (a: string) => `سجّل دعمي بمبلغ ${a}، عامّ بتقدير الندوة (محاكاة)`,
     note: "محاكاة: يُحفظ في متصفّحك وحده، ولا يُرسل شيء ولا يُخصم.",
     sampleRegions: (a: string, b: string) =>
       `منطقتا التجربة هنا: ${a} و${b}. اختر إحداهما لتدعمها، أو ادعم الدولة كلّها.`,
@@ -89,7 +92,8 @@ const COPY = defineCopy("components/try/TrySupportSheet", {
     kind: "Kind of support",
     amount: "Monthly amount",
     other: "Other amount",
-    confirm: (a: string) => `Record my support of ${a} (simulated)`,
+    confirm: (who: string, a: string) => `Record my support of ${a} for ${who} (simulated)`,
+    confirmGeneral: (a: string) => `Record my support of ${a}, at WAMY's discretion (simulated)`,
     note: "Simulated: kept in your browser only. Nothing is sent and nothing is charged.",
     sampleRegions: (a: string, b: string) =>
       `The trial's regions here are ${a} and ${b}. Choose one to support it, or support the whole country.`,
@@ -241,13 +245,19 @@ export function TrySupportSheet({
     );
   }
 
+  // «عامّ بتقدير الندوة»: spent wherever WAMY sees fit, so neither the act nor the fund box
+  // names the country on the map
+  const general = target.scope === "country" && levelChoice.level === "wamy_general";
+
   // what the amount stands for, in the words the impact hall shows for the same input
-  const reach = tryReachText(
-    { scope: target.scope, target: target.target, co: place.co },
-    amount,
-    currency,
-    locale,
-  );
+  const reach = general
+    ? null
+    : tryReachText(
+        { scope: target.scope, target: target.target, co: place.co },
+        amount,
+        currency,
+        locale,
+      );
 
   function confirm() {
     if (!place || !target) return;
@@ -258,7 +268,7 @@ export function TrySupportSheet({
       co: place.co,
       amount,
       currency,
-      ...(target.scope === "country" && levelChoice.level === "wamy_general"
+      ...(general
         ? { level: "wamy_general" as const }
         : target.scope === "country" && levelChoice.level === "office" && levelChoice.office
           ? { level: "office" as const, office: levelChoice.office.name }
@@ -266,6 +276,15 @@ export function TrySupportSheet({
     });
     if (saved) setDone(kind);
   }
+
+  // the act names where the support goes, so a change of place or recipient is never silent
+  const whom =
+    target.scope === "country"
+      ? countryName(place.co, locale)
+      : target.scope === "region"
+        ? tryRegionName(target.target, locale)
+        : target.label;
+  const money = formatMoney(amount, currency, locale);
 
   const key = (x: Target) => `${x.scope}:${x.target}`;
   const sheetTargets: SheetTarget[] = targets.map((x) => ({
@@ -383,7 +402,7 @@ export function TrySupportSheet({
           data-try-confirm
           onClick={confirm}
         >
-          {t.confirm(formatMoney(amount, currency, locale))}
+          {general ? t.confirmGeneral(money) : t.confirm(whom, money)}
         </Button>
       }
       footnote={<p className="text-xs leading-5 text-muted-foreground">{t.note}</p>}
