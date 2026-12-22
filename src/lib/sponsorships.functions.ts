@@ -348,8 +348,8 @@ export const createSponsorship = createServerFn({ method: "POST" })
     // فلا يستطيع العميل تلفيق قيد بحالة "paid". قيد الدفعة يُنشأ في المرحلة 3
     // مع نيّة الدفع لدى المزوّد.
     const { saveMyDedication } = await import("@/lib/gift-dedication.server");
-    const dedication = await saveMyDedication(supabase, "sponsorship", created.id, data.dedication);
-    return { ok: true as const, sponsorshipId: created.id, dedication };
+    await saveMyDedication(supabase, "sponsorship", created.id, data.dedication);
+    return { ok: true as const, sponsorshipId: created.id };
   });
 
 /** إدراج كفالةٍ بعمودَي التحصيل (هجرة العملة الموحّدة) — خارج الأنواع المولَّدة. */

@@ -157,7 +157,8 @@ describe("the dedication when a gift starts", () => {
     ["sponsorship", createSponsorship, sponsor, "sponsorship", SPONSORSHIP],
   ])("%s: saved with the giver's own session", async (_n, fn, data, source, id) => {
     const r = await call(fn, { ...data, dedication: "father" });
-    expect(r).toMatchObject({ ok: true, dedication: "father" });
+    expect(r.ok).toBe(true);
+    if (source === "pledge") expect(r.dedication).toBe("father");
     expect(saves(m.user)).toEqual([
       ["set_my_gift_dedication", { _source: source, _id: id, _relation: "father" }],
     ]);
@@ -188,15 +189,15 @@ describe("the dedication when a gift starts", () => {
         const r = await call(fn, { ...data, dedication: "dear" });
         expect(r).toMatchObject({ ok: true, checkoutUrl: "https://pay.test/x" });
       }
-      // and what was not saved is not claimed
-      for (const [fn, data] of [
-        [createPledge, pledge],
-        [createSponsorship, sponsor],
-      ] as const)
-        expect(await call(fn, { ...data, dedication: "dear" })).toMatchObject({
-          ok: true,
-          dedication: null,
-        });
+      expect(await call(createSponsorship, { ...sponsor, dedication: "dear" })).toEqual({
+        ok: true,
+        sponsorshipId: SPONSORSHIP,
+      });
+      // and the pledge's receipt is not told what was not saved
+      expect(await call(createPledge, { ...pledge, dedication: "dear" })).toMatchObject({
+        ok: true,
+        dedication: null,
+      });
       expect(m.log).toHaveBeenCalledTimes(5);
       expect(JSON.stringify(m.log.mock.calls)).not.toMatch(/dear|mother|father/);
     },

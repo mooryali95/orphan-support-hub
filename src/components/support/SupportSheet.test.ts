@@ -136,6 +136,9 @@ const noRoute = () => {
   route.choice = null;
   route.state = { loaded: true, online: false, manual: false };
 };
+/** the amount is the one number field; the radios of «on whose behalf» are inputs too */
+const amountInput = (sheet: ReactTestRenderer) =>
+  sheet.root.find((n) => n.type === "input" && n.props["type"] === "number");
 const one = (sheet: ReactTestRenderer, attr: string) =>
   sheet.root.findAll((n) => n.type === "button" && n.props[attr] !== undefined)[0];
 const textOf = (n: { children: unknown[] } | undefined): string =>
@@ -173,7 +176,7 @@ async function chosenSheet(more: Partial<Parameters<typeof SupportSheet>[0]> = {
       ?.props["onClick"]();
   });
   await act(async () => {
-    sheet.root.findByType("input").props["onChange"]({ target: { value: "73" } });
+    amountInput(sheet).props["onChange"]({ target: { value: "73" } });
   });
   return sheet;
 }
@@ -213,7 +216,7 @@ describe("support choices survive same-place renders", () => {
         }),
       );
     });
-    expect(sheet.root.findByType("input").props["value"]).toBe(73);
+    expect(amountInput(sheet).props["value"]).toBe(73);
     await act(async () => {
       sheet.root
         .findAllByType("button")
@@ -540,11 +543,11 @@ describe("who pays and who pledges", () => {
     const sheet = await open();
     const type = (value: string) =>
       act(async () => {
-        sheet.root.findByType("input").props["onChange"]({ target: { value } });
+        amountInput(sheet).props["onChange"]({ target: { value } });
       });
     for (const wrong of ["0", "", "5000000"]) {
       await type(wrong);
-      expect(sheet.root.findByType("input").props["value"]).toBe(wrong);
+      expect(amountInput(sheet).props["value"]).toBe(wrong);
       expect(one(sheet, "data-guest-pay")!.props["disabled"]).toBe(true);
       expect(noteOf(sheet)).toBe("Correct the amount you typed first.");
     }
@@ -557,7 +560,7 @@ describe("who pays and who pledges", () => {
         .findAll((n) => n.type === "button" && textOf(n as never) === "€50")[0]!
         .props["onClick"]();
     });
-    expect(sheet.root.findByType("input").props["value"]).toBe(50);
+    expect(amountInput(sheet).props["value"]).toBe(50);
     expect(one(sheet, "data-guest-pay")!.props["disabled"]).toBe(false);
     expect(noteOf(sheet)).toBe("");
   });
@@ -570,7 +573,7 @@ describe("who pays and who pledges", () => {
     const change: Array<() => Promise<void>> = [
       () =>
         act(async () => {
-          sheet.root.findByType("input").props["onChange"]({ target: { value: "60" } });
+          amountInput(sheet).props["onChange"]({ target: { value: "60" } });
         }),
       () => pickCountry(sheet),
       () => press(sheet, "data-level", "wamy_general"),
@@ -674,7 +677,7 @@ describe("who pays and who pledges", () => {
       submit.mockClear();
       const sheet = await open({ signedIn });
       await act(async () => {
-        sheet.root.findByType("input").props["onChange"]({ target: { value: "3" } });
+        amountInput(sheet).props["onChange"]({ target: { value: "3" } });
       });
       const attr = signedIn ? "data-account-pay" : "data-guest-pay";
       await act(async () => {
@@ -728,7 +731,7 @@ describe("who pays and who pledges", () => {
     );
     // another amount does not lift the hold: the reason stays with the pledge it explains
     await act(async () => {
-      sheet.root.findByType("input").props["onChange"]({ target: { value: "60" } });
+      amountInput(sheet).props["onChange"]({ target: { value: "60" } });
     });
     expect(sheet.root.findAll((n) => n.props["role"] === "alert")).toHaveLength(1);
     expect(textOf(one(sheet, "data-pledge"))).toMatch(/monthly pledge of €60/);
@@ -785,5 +788,126 @@ describe("who pays and who pledges", () => {
     expect(submit).toHaveBeenCalledWith({
       data: expect.objectContaining({ currency: "GBP", payerCountry: "GB" }),
     });
+  });
+});
+
+describe("on whose behalf the gift is", () => {
+  const mounted: ReactTestRenderer[] = [];
+  const open = async (more: Partial<Parameters<typeof SupportSheet>[0]> = {}) => {
+    const sheet = await chosenSheet(more);
+    // the choice is its own chunk
+    await act(async () => {
+      await import("./DedicationChoice");
+    });
+    expect(choice(sheet)).toHaveLength(1);
+    mounted.push(sheet);
+    return sheet;
+  };
+  const choice = (sheet: ReactTestRenderer) =>
+    sheet.root.findAll(
+      (n) => typeof n.type === "string" && n.props["data-dedication-choice"] !== undefined,
+    );
+  const radios = (sheet: ReactTestRenderer) =>
+    sheet.root.findAll((n) => n.type === "input" && n.props["type"] === "radio");
+  const pick = (sheet: ReactTestRenderer, value: string) =>
+    act(async () => {
+      radios(sheet)
+        .find((n) => n.props["value"] === value)!
+        .props["onChange"]();
+    });
+  const line = (sheet: ReactTestRenderer) =>
+    textOf(
+      sheet.root.findAll(
+        (n) => typeof n.type === "string" && n.props["data-dedication-line"] !== undefined,
+      )[0] as never,
+    );
+  const browser = () =>
+    vi.stubGlobal("window", {
+      sessionStorage: { setItem: vi.fn() },
+      localStorage: { getItem: () => null, setItem: vi.fn() },
+      location: { assign: vi.fn() },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+  const started = { ok: true, checkoutUrl: "https://pay.test/x", guestId: "g1", token: "T" };
+  const sent = (spy: { mock: { calls: unknown[][] } }) =>
+    (spy.mock.calls[0]![0] as { data: object }).data;
+  afterEach(async () => {
+    await act(async () => {
+      for (const s of mounted.splice(0)) s.unmount();
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it("starts at «from me», folded, with four choices, no name field, and sends nothing", async () => {
+    browser();
+    submit.mockResolvedValue(started as never);
+    const sheet = await open();
+    expect(choice(sheet)[0]!.type).toBe("details");
+    expect(choice(sheet)[0]!.props["open"]).toBeUndefined();
+    expect(radios(sheet).map((n) => n.props["value"])).toEqual(["me", "mother", "father", "dear"]);
+    expect(radios(sheet).filter((n) => n.props["checked"])).toHaveLength(1);
+    expect(radios(sheet)[0]!.props["checked"]).toBe(true);
+    expect(sheet.root.findAll((n) => n.type === "input" && n.props["type"] === "text")).toEqual([]);
+    // never in the way: the act is ready before anything is chosen here
+    expect(one(sheet, "data-guest-pay")!.props["disabled"]).toBe(false);
+    await act(async () => one(sheet, "data-guest-pay")!.props["onClick"]());
+    expect(sent(submit)).not.toHaveProperty("dedication");
+  });
+
+  it("travels with the guest's payment and the account's", async () => {
+    browser();
+    submit.mockResolvedValue(started as never);
+    account.mockResolvedValue(started);
+    const guest = await open();
+    await pick(guest, "mother");
+    await act(async () => one(guest, "data-guest-pay")!.props["onClick"]());
+    expect(sent(submit)).toMatchObject({ dedication: "mother", amount: 73 });
+    const mine = await open({ signedIn: true });
+    await pick(mine, "dear");
+    await act(async () => one(mine, "data-account-pay")!.props["onClick"]());
+    expect(sent(account)).toMatchObject({ dedication: "dear" });
+    // «from me» again sends nothing
+    account.mockClear();
+    const back = await open({ signedIn: true });
+    await pick(back, "father");
+    await pick(back, "me");
+    await act(async () => one(back, "data-account-pay")!.props["onClick"]());
+    expect(sent(account)).not.toHaveProperty("dedication");
+  });
+
+  it("a recorded pledge says it, only as saved, and the next gift starts without it", async () => {
+    noRoute();
+    submit.mockResolvedValue({ ok: true, dedication: "father" } as never);
+    const sheet = await open({ signedIn: true });
+    await pick(sheet, "father");
+    await act(async () => one(sheet, "data-pledge")!.props["onClick"]());
+    expect(sent(submit)).toMatchObject({ dedication: "father" });
+    expect(line(sheet)).toBe("Given on behalf of your father");
+    await act(async () => one(sheet, "data-again")!.props["onClick"]());
+    expect(radios(sheet).find((n) => n.props["checked"])!.props["value"]).toBe("me");
+
+    submit.mockResolvedValue({ ok: true, dedication: null } as never);
+    const lost = await open({ signedIn: true });
+    await pick(lost, "mother");
+    await act(async () => one(lost, "data-pledge")!.props["onClick"]());
+    expect(line(lost)).toMatch(/was not saved/);
+    expect(textOfAll(lost)).not.toContain("your mother");
+
+    submit.mockResolvedValue({ ok: true, dedication: null } as never);
+    const plain = await open({ signedIn: true });
+    await act(async () => one(plain, "data-pledge")!.props["onClick"]());
+    expect(line(plain)).toBe("");
+  });
+
+  it("a guest who must sign in to pledge is not asked what is not sent yet", async () => {
+    noRoute();
+    const sheet = await chosenSheet();
+    mounted.push(sheet);
+    await act(async () => {
+      await import("./DedicationChoice");
+    });
+    expect(one(sheet, "data-guest-pledge")).toBeDefined();
+    expect(choice(sheet)).toHaveLength(0);
   });
 });
