@@ -411,6 +411,14 @@ async function open(browser, path, { width, height, touch = false, scheme, still
       Object.defineProperty(window, "__DTCAP", {
         get: () => (entered() && drawn++ < 95 ? 0.025 : 0.5),
       });
+      // the film turns its captions by the clock, faster than a slow machine is read: held on one
+      // (`__hold`), its next step waits
+      const later = window.setTimeout.bind(window);
+      window.setTimeout = (fn, ms, ...args) => {
+        if (typeof fn !== "function" || !(ms >= 4000)) return later(fn, ms, ...args);
+        const due = () => (window.__hold ? later(due, 100) : fn(...args));
+        return later(due, ms);
+      };
     },
     width > 760 ? 0.25 : 0.5,
   );
@@ -817,8 +825,10 @@ async function live(browser) {
   await enter(page, () => page.tap("#film").catch(() => {}));
   await stage(page, "world");
   await panelHas(page, "h2");
+  await page.evaluate(() => (window.__hold = true));
   check(`${name} film: nothing under the caption`, await page.evaluate(filmReport));
   await contrast(page, `${name} film`, ["caption"]);
+  await page.evaluate(() => (window.__hold = false));
   // Escape ends the film where it stands, and from there it is one stage back
   await page.keyboard.press("Escape");
   if (await page.evaluate(() => document.querySelector(".hall").classList.contains("film")))
