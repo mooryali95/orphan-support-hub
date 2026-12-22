@@ -58,6 +58,7 @@ const AR = [
   /تكتمل سلسلته/,
   // والمبلغ الجديد يسري من دفعته القادمة: «التحويل القادم» يُقرأ كأنّ تحويلنا قادم
   /يسري من التحويل/,
+  /بمتابعة شهرية/,
   /فيصل الطفل كاملا/,
   /يعود إليك (تقرير|تسليم)/,
   /بين يديك كل شهر/,
@@ -88,6 +89,7 @@ const EN = [
   /\bnext[:,] its transfer\b/i,
   /\bchain completes in front of you\b/i,
   /\bappl(?:y|ies) from the next transfer\b/i,
+  /\bwith monthly follow-up\b/i,
   /\bsends? you an?\b|\byou get back\b/i,
   /\bconfirmed within minutes\b|\busually takes a few minutes\b/i,
   /\bwill open soon\b/i,
