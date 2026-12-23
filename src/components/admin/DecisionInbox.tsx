@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Check, ExternalLink, Inbox, Loader2, X } from "lucide-react";
 
 import { EmptyState } from "@/components/kit/EmptyState";
+import { Failed } from "@/components/admin/data/shared";
 import { AccessDecision } from "@/components/protection/AccessDecision";
 import { TransferReconcile } from "@/components/admin/TransferReconcile";
 import { Badge } from "@/components/ui/badge";
@@ -83,7 +84,12 @@ export function DecisionInbox({
   onOpenIntegrity: () => void;
 }) {
   const fetchInbox = useServerFn(getDecisionInbox);
-  const { data: items = [], isPending } = useQuery({
+  const {
+    data: items = [],
+    isPending,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["decision-inbox"],
     queryFn: () => fetchInbox(),
   });
@@ -96,6 +102,8 @@ export function DecisionInbox({
       </div>
     );
   }
+
+  if (isError) return <Failed onRetry={() => void refetch()} />;
 
   return (
     <section>

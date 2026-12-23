@@ -110,11 +110,13 @@ export const markDisputeWon = createServerFn({ method: "POST" })
     return error ? { ok: false as const, error: error.message } : { ok: true as const };
   });
 
+/** عطلُه عطل: لو عاد قائمةً فارغة لقرأ المدير «لا شيء ينتظرك» وفيه ردٌّ ومنازعة. */
 export const getDecisionInbox = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { data, error } = await rpc(context.supabase).rpc("admin_decision_inbox");
-    return error ? ([] as InboxItem[]) : ((data ?? []) as InboxItem[]);
+    if (error) throw new Error("decision_inbox_failed");
+    return (data ?? []) as InboxItem[];
   });
 
 export const getDecisionContext = createServerFn({ method: "GET" })
