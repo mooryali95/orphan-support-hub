@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { brandFor } from "@/config/brand";
+
 /** هوية الندوة في الحقيقي والتجربة (docs/design/wamy-identity.ar.md). */
 const read = (p: string) => readFileSync(p, "utf8");
 const TRIAL = existsSync("src/components/try/TryShell.tsx");
@@ -42,6 +44,22 @@ describe("هوية الندوة: المواضع الثابتة ولحظات ال
     expect(t).toMatch(
       /headline === "paid" && receipt\?\.receipt_no\s*\?\s*brandFor\(locale\)\.ownerTrustLine/,
     );
+  });
+
+  it("والدعاء في صفحة الشكر مرّةٌ واحدة: حين يحمله سطر الندوة يخلو منه العنوان", () => {
+    const t = read("src/routes/support_.thanks.tsx");
+    expect(t).toContain("paid: trust ? t.received : t.thanks,");
+    expect(t).toContain("<OwnerLetterhead trust={trust}>");
+    const copy = JSON.parse(read("src/i18n/catalog.json")).entries as Record<
+      string,
+      { ar: string; en: string }
+    >;
+    const blessings = (s: string) => s.match(/جزاك الله|May God reward/g)?.length ?? 0;
+    const title = copy["routes/support.thanks.received"]!;
+    for (const locale of ["ar", "en"] as const)
+      expect(blessings(`${title[locale]} ${brandFor(locale).ownerTrustLine("G-1")}`), locale).toBe(
+        1,
+      );
   });
 
   it("سطر الدفع في PayRoutePanel يُطفأ بـownerLine وفي كل جلسة تجربة (useDemo)", () => {

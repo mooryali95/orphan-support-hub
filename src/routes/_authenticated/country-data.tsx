@@ -113,14 +113,8 @@ function CountryDataPage() {
   const [filters, setFilters] = useUrlFilters();
   const res = access.data;
   const turns = useTransferTurns();
-  /** يفتح قسم التحويل ولو طواه القارئ، ويضعه على عنوانه. */
-  const toTransfers = () => {
-    const box = document.querySelector<HTMLDetailsElement>("[data-team-transfers]");
-    if (!box) return;
-    box.open = true;
-    box.scrollIntoView({ block: "start" });
-    box.querySelector("summary")?.focus({ preventScroll: true });
-  };
+  // كلّ ضغطةٍ على الباب طلب: القسم نفسه يفتح ويأتي إليه القارئ، ولو ضُغط قبل أن يصل كوده.
+  const [toTransfers, setToTransfers] = useState(0);
 
   return (
     <DashboardShell title={c.title} description={c.lead}>
@@ -138,7 +132,7 @@ function CountryDataPage() {
         // «اليوم» بنطاق دول الفريق، ثم درج الدولة نفسه الذي تفتحه الإدارة.
         <div className="space-y-12">
           {res.data.countries.some((x) => x.role !== "viewer") && (
-            <TransferTurnsDoor count={turns} onOpen={toTransfers} />
+            <TransferTurnsDoor count={turns} onOpen={() => setToTransfers((n) => n + 1)} />
           )}
           {/* البحث بنطاق دول الفريق: أطفالها وحدهم (`admin_search` يحرس بـcountry_can). */}
           {res.data.countries
@@ -191,6 +185,7 @@ function CountryDataPage() {
           {res.data.countries.some((x) => x.role !== "viewer") && (
             <Suspense fallback={<div className="min-h-12 rounded-2xl border border-border" />}>
               <TeamTransfers
+                asked={toTransfers}
                 team={res.data.countries
                   .filter((x) => x.role !== "viewer")
                   .map((x) => ({ code: x.code, role: x.role }))}

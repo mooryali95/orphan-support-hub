@@ -30,7 +30,7 @@ BEGIN
     PERFORM public.notify(_u, 'other',
       CASE WHEN _officers THEN 'بلاغ حماية ينتظر قراءتك' ELSE 'بلاغ حماية ينتظر مسؤولاً' END,
       CASE WHEN _officers THEN 'وصل بلاغ إلى طابور حماية الطفل. افتحه من «التواصل».'
-           ELSE 'وصل بلاغ حماية ولا مسؤول مفعّلاً لحماية الطفل، فلا يقرؤه أحد الآن. سمّوا مسؤولاً من «التواصل».' END,
+           ELSE 'وصل بلاغ حماية ومكان مسؤول الحماية شاغر، فلا يقرؤه أحد الآن. سمّوه من «التواصل».' END,
       '/admin?tab=contacts', 'safeguarding_report', NULL);
     _n := _n + 1;
   END LOOP;
@@ -308,6 +308,30 @@ BEGIN
   END LOOP;
 END $fn$;
 REVOKE ALL ON FUNCTION public.cc_safeguarding_erasure_wait(uuid) FROM PUBLIC, anon, authenticated;
+
+-- تسمية من يقرأ البلاغات أو سحبها: بجلسةٍ بخطوتين كبقيّة ما يمسّها، ثم الشروط كما كانت.
+CREATE OR REPLACE FUNCTION public.admin_safeguarding_officer_set(_user uuid, _grant boolean, _reason text)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  -- الدور وحده أوّلاً: `is_admin` تردّ مديراً ترك خطوته الثانية بـ«ليس لك»، والحقّ أنّها تنقصه.
+  IF NOT public.has_role(auth.uid(), 'admin') THEN RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501'; END IF;
+  IF NOT public.session_strong() THEN RAISE EXCEPTION 'mfa_required' USING ERRCODE = '42501'; END IF;
+  IF _user IS NULL OR _user = auth.uid() THEN RAISE EXCEPTION 'not_self' USING ERRCODE = '42501'; END IF;
+  IF length(btrim(COALESCE(_reason, ''))) NOT BETWEEN 5 AND 500 THEN
+    RAISE EXCEPTION 'bad_reason' USING ERRCODE = '22023';
+  END IF;
+  IF _grant THEN
+    IF NOT public.has_role(_user, 'admin') THEN RAISE EXCEPTION 'not_admin' USING ERRCODE = '22023'; END IF;
+    INSERT INTO public.cc_safeguarding_officers (user_id, granted_by)
+    VALUES (_user, auth.uid())
+    ON CONFLICT (user_id) DO UPDATE SET granted_by = auth.uid(), granted_at = now(), revoked_at = NULL;
+  ELSE
+    UPDATE public.cc_safeguarding_officers SET revoked_at = now()
+     WHERE user_id = _user AND revoked_at IS NULL;
+  END IF;
+  INSERT INTO public.cc_safeguarding_audit (actor, action, subject, reason)
+  VALUES (auth.uid(), CASE WHEN _grant THEN 'grant' ELSE 'revoke' END, _user, btrim(_reason));
+END $fn$;
 
 -- قرار المسؤول في طلب المحو: يمحو نصّ البلاغ بعد إغلاقه (وإغلاقه يلزمه تصعيدٌ مكتوب)، أو يُبقيه. وكلاهما بسبب.
 CREATE FUNCTION public.cc_safeguarding_erasure_settle(_ticket uuid, _purge boolean, _reason text)

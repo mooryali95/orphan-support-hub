@@ -240,13 +240,25 @@ const readStyles = (keep) => {
   site.add("theme-auto");
   return { "the site's light theme": light, "the site's dark theme": dark };
 };
+/** a colour on its way (150ms on some buttons) is neither theme's: read only once it has arrived */
+const landed = (page) =>
+  page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a instanceof CSSTransition)
+        .map((a) => a.finished.catch(() => {})),
+    ).then(() => {}),
+  );
 /** the system's scheme and the site's stored choice, each way: not one colour may move */
 async function sameEverywhere(page, where, opened) {
   let bad = [];
   // a part the scene is moving at this very moment is read again
   for (let i = 0; i < 3; i++) {
+    await landed(page);
     const stored = await page.evaluate(readStyles, true);
     await page.emulateMedia({ colorScheme: opened === "light" ? "dark" : "light" });
+    await landed(page);
     const system = await page.evaluate(readStyles, false);
     await page.emulateMedia({ colorScheme: opened });
     bad = Object.entries({ ...stored, ...system }).filter(([, moved]) => moved.length);

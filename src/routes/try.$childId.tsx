@@ -541,6 +541,7 @@ function TryChildPage({ data }: { data: TryChild }) {
           label={c.sponsor(child.name)}
           verifying={verifying}
           verifyingText={c.barVerifying}
+          pendingFile={verification?.level === "under_review"}
           similarLabel={c.barSimilar}
           hasSimilar={hasSimilar}
           onSponsor={toForm}

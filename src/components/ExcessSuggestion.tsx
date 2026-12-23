@@ -10,7 +10,7 @@ import { Name } from "@/components/kit/Name";
 const COPY = defineCopy("components/ExcessSuggestion", {
   ar: {
     needsA: "هذا الملفّ يحتاج ",
-    needsB: " فقط لإكمال احتياجه الشهري، فيزيد مبلغك عنه بـ",
+    needsB: " فقط لإكمال الاحتياج الشهري، فيزيد مبلغك عنه بـ",
     waiting: "وهؤلاء ينتظرون قريباً ممّا يزيد عندك:",
     needs: (m: string) => `يحتاج ${m}`,
     makeIt: (m: string) => `اجعله ${m}`,

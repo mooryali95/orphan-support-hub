@@ -553,7 +553,13 @@ export function AuthPanel({
         </form>
       ) : (
         // قبل أن تحيا الصفحة لا كتابة ولا إرسال: النموذج الخام يعيد تحميلها وينسى إلى أين كان ذاهباً.
-        <fieldset key="ask" disabled={!ready} aria-busy={!ready} className="mt-5 min-w-0">
+        <fieldset
+          key="ask"
+          disabled={!ready}
+          aria-busy={!ready}
+          // a fieldset does not merge its margin with the first line inside it, as the div here did
+          className="mt-5 min-w-0 [&>:first-child]:mt-0"
+        >
           {/* جهازٌ معروف: البصمة بطلةُ الشاشة، والباقي تحتها.
               جهازٌ جديد: جوجل أوّلاً والبصمة تليه مخطّطةً — لمن يحملها على جهازٍ آخر. */}
           {canPasskey && known && (

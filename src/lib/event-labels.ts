@@ -37,7 +37,7 @@ const COPY = defineCopy("lib/event-labels", {
       disbursement_delivered: "وصلت كفالة الشهر موثّقة",
       "pledge.preparing": "بدأ تجهيز دعمك",
       "pledge.delivered": "سُلّم دعمك موثّقاً",
-      "unit.accepted": "اجتاز جلسة",
+      "unit.accepted": "اجتيزت جلسة تأهيل",
       "trait.measured": "قياسٌ جديد لسمة",
     } satisfies Record<EventType, string>,
     fallback: "تحديثٌ في الملفّ",

@@ -80,7 +80,7 @@ const COPY = defineCopy("components/admin/console/RecordsConsole", {
       under_review: "قيد المراجعة",
       approved: "معتمد",
       rejected: "مرفوض",
-      fully_sponsored: "مكفول بالكامل",
+      fully_sponsored: "اكتملت الكفالة",
       archived: "مؤرشف",
     } as Record<string, string>,
     pledgeStatus: {

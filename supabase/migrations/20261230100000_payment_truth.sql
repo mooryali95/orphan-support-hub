@@ -9,6 +9,7 @@
 -- ٤) إنهاءٌ عند المزوّد يعرفه الكافل مرّةً واحدة، وكفالةُ من دفع بلا حساب مثلُ غيرها.
 -- ٥) الأحداث تصل متأخّرةً ومعكوسةً ومكرّرةً بمعرّفٍ جديد: الشهر من مدّة المزوّد لا من وقت الوصول،
 --    والحال للأحدث وقتاً، والردّ بمعرّفه هو لا بمعرّف حدثه.
+-- ٦) سعر الصرف يُقبل بتاريخ يوم الرياض: كان يُردّ بين منتصف ليلها ومنتصف ليل التوقيت العالمي.
 -- شهر الدفعات الجديدة شهرُ الرياض ويُكتب معها (period_start). الدفعات القديمة لا يُعاد
 -- تأريخها، فيبقى رقم التحقّق في كلّ إيصالٍ صدر. ولا تمسّ هذه الهجرة صفّ مالٍ قائماً.
 -- =====================================================================
@@ -457,7 +458,17 @@ BEGIN
   IF _s.sponsor_id IS NULL THEN RETURN; END IF;
   _money := public.notice_amount(_amount, _currency);
 
-  IF _succeeded AND _s.status IN ('cancelled', 'completed') THEN
+  IF _succeeded AND _s.status IN ('cancelled', 'completed') AND EXISTS (
+       SELECT 1 FROM public.payment_places(NULL, NULL, ARRAY[_sponsorship]) x
+        WHERE x.promised > 0 AND NOT EXISTS (SELECT 1 FROM public.transfer_exclusions e
+          WHERE e.reason = 'refund_due' AND x.source_id IN (e.payment_id, e.guest_support_id))) THEN
+    -- قُرّر ردّ ما لم يُرسل من كفالته قبل أن يصل هذا الخبر، فهو موعودٌ بردّه منذ قُيّد (`payment_places`)
+    -- ولم يُفتح بندُه بعد: يُقال له إنه يُردّ، لا إنه وصل وحسب. وحين يُردّ يصله إشعار الدائن.
+    PERFORM public.notify(_s.sponsor_id, 'payment_succeeded',
+      'وصلت دفعةٌ سبقت نهاية كفالتك وسنردها',
+      'خُصم ' || _money || ' قبل أن تنتهي كفالتك، ولن يُخصم منك شيء بعدها. سنرده إليك، ولا شيء مطلوب منك.',
+      '/dashboard', 'sponsorship_late_refund', _sponsorship);
+  ELSIF _succeeded AND _s.status IN ('cancelled', 'completed') THEN
     -- قيل له إن كفالته انتهت ولن يُخصم بعدها شيء، وهذا الخصم سبق نهايتها ووصل خبره بعدها.
     PERFORM public.notify(_s.sponsor_id, 'payment_succeeded',
       'وصلت دفعةٌ سبقت نهاية كفالتك',
@@ -2016,3 +2027,40 @@ BEGIN
 END $fn$;
 REVOKE ALL ON FUNCTION public.claim_email_batch(INTEGER, INTEGER, INTEGER) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.claim_email_batch(INTEGER, INTEGER, INTEGER) TO service_role;
+
+-- ٦) يوم السعر يوم الرياض ------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_set_fx_rate(_base text, _quote text, _rate numeric, _as_of date, _source text, _indicative boolean DEFAULT false)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _id UUID; _b TEXT := upper(btrim(COALESCE(_base, ''))); _q TEXT := upper(btrim(COALESCE(_quote, '')));
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'admin_set_fx_rate: not authorised' USING ERRCODE = '42501';
+  END IF;
+  IF _as_of IS NULL OR _as_of > public.transfer_today() THEN
+    RAISE EXCEPTION 'admin_set_fx_rate: as_of must not be in the future' USING ERRCODE = '22023';
+  END IF;
+  INSERT INTO public.fx_rates (base, quote, rate, as_of, source, indicative, created_by)
+  VALUES (_b, _q, _rate, _as_of, btrim(_source), COALESCE(_indicative, false), auth.uid())
+  RETURNING id INTO _id;
+  PERFORM public.write_audit('fx_rate.set', 'fx_rate', _id,
+    jsonb_build_object('pair', _b || '/' || _q, 'rate', _rate, 'as_of', _as_of,
+                       'source', btrim(_source), 'indicative', COALESCE(_indicative, false)));
+  RETURN _id;
+END $fn$;
+-- وما كُتب بيوم الرياض يُحسب به في الحال، لا بعد أن يبلغه يوم الخادم.
+CREATE OR REPLACE FUNCTION public.admin_fx_firm(_from TEXT, _to TEXT)
+RETURNS TABLE (rate NUMERIC, inverse BOOLEAN, as_of DATE, source TEXT)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $fn$
+  SELECT 1::numeric, false, NULL::date, NULL::text
+   WHERE upper(btrim(_from)) = upper(btrim(_to))
+  UNION ALL
+  (SELECT r.rate, r.base <> upper(btrim(_from)), r.as_of, r.source
+     FROM public.fx_rates r
+    WHERE upper(btrim(_from)) <> upper(btrim(_to))
+      AND NOT r.indicative
+      AND r.as_of <= public.cc_local_day(now())
+      AND ((r.base = upper(btrim(_from)) AND r.quote = upper(btrim(_to)))
+        OR (r.base = upper(btrim(_to)) AND r.quote = upper(btrim(_from))))
+    ORDER BY r.as_of DESC, r.created_at DESC
+    LIMIT 1);
+$fn$;

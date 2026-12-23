@@ -215,7 +215,7 @@ export const ORPHAN_STATUS_LABELS: Record<string, string> = {
   under_review: "قيد المراجعة",
   approved: "معتمد",
   rejected: "مرفوض",
-  fully_sponsored: "مكفول بالكامل",
+  fully_sponsored: "اكتملت الكفالة",
   archived: "مؤرشف",
 };
 

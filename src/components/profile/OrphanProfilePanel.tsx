@@ -45,11 +45,11 @@ const COPY = defineCopy("components/profile/OrphanProfilePanel", {
     sections: SECTION_LABELS as Record<string, string>,
     fields: {} as Record<string, string>,
     hidden: (n: number) => hiddenLabel(n),
-    loading: "جارٍ تحميل البروفايل…",
+    loading: "جارٍ تحميل الملف…",
     empty: "القسم الخالي لا يُحفظ، اكتب حقلاً أو ملاحظة",
     saveFailed: "تعذّر الحفظ",
     saved: "حُفظ القسم",
-    title: (n: string) => `بروفايل ${n}`,
+    title: (n: string) => `تفاصيل ملفّ ${n}`,
     count: (a: number, t: number) => `${a} من ${t} أقسام`,
     sensitiveNote:
       "أقسام الصحّة والأسرة والوضع النفسي وملاحظة المشرف لا تُفتح بإذن الاطّلاع: ملفٌّ طبّيٌّ أو نفسيٌّ لطفل ليس مما يُطّلع عليه ليُتّخذ قرار كفالة. وهي عند من حوله، وليّه ووصيّه ومشرفه وجهته.",

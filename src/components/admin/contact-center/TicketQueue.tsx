@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -126,7 +127,7 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
       "إن ذكرت الرسالة أذى لطفل أو خطراً عليه فارفعها الآن. الرفع باتجاه واحد: تصير عاجلة، ويُلغى إسنادها، وتخرج من طابور الدولة فلا تراها بعدها، ويُسجَّل السبب باسمك.",
     flagReason: "السبب (عشرة أحرف على الأقل)",
     flagBtn: "ارفعها إلى الحماية",
-    flagged: "رُفعت إلى طابور الحماية، وصارت لضابط الحماية وحده.",
+    flagged: "رُفعت إلى طابور الحماية، وصارت لمسؤول الحماية وحده.",
     erasure: "طلب محو ينتظر قرارك",
     erasureLead:
       "طلب صاحب هذا البلاغ محو بياناته، ومُحي ما سواه. نص البلاغ باقٍ حتى تقرر: يبقى ما دام الطفل يحتاج إليه، أو يُمحى نصه وعنوانه بعد إغلاق التذكرة ولا يُستعاد.",
@@ -135,10 +136,11 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
     erasurePurge: "امحُ نص البلاغ",
     erasureSure: "أفهم أن محو النص نهائي",
     erasureCloseFirst: "المحو يُتاح بعد إغلاق التذكرة.",
-    officers: "مسؤولو حماية الطفل",
+    officers: "مسؤولو الحماية",
     officersLead:
       "المسؤول مديرٌ يقرأ بلاغات الحماية ويتابعها. يكلّفه مديرٌ آخر بسببٍ مكتوب، وكلّ تكليفٍ وسحبٍ واطّلاعٍ يُسجَّل. وفرق الدول لا ترى هذه البلاغات.",
     officerPick: "المدير",
+    officerAccount: "أدخل رمز الخطوة الثانية من حسابك",
     officerChoose: "اختر مديراً",
     officerNone: "لا مدير آخر يصلح للتكليف الآن.",
     officerNoFactor: pluralOf(
@@ -278,6 +280,7 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
     officersLead:
       "A safeguarding officer is an admin who reads and follows up safeguarding reports. Another admin names them with a written reason, and every grant, revoke and view is recorded. Country teams never see these reports.",
     officerPick: "Admin",
+    officerAccount: "Enter your second step from your account",
     officerChoose: "Choose an admin",
     officerNone: "No other admin can be named right now.",
     officerNoFactor: pluralOf({
@@ -966,6 +969,8 @@ export function TicketOfficers() {
   const [user, setUser] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  // جلسةٌ بخطوةٍ واحدة: يقول السطر ما يلزم ويقود إليه، ولا يُترك التكليف لنافذةٍ تختفي.
+  const [weak, setWeak] = useState(false);
   // غير المدير يتلقى forbidden: لا لوحة له.
   if (!q.data?.ok) return null;
 
@@ -973,6 +978,7 @@ export function TicketOfficers() {
     setBusy(true);
     try {
       const r = await set({ data: { user: target, grant, reason } });
+      if (!r.ok && r.error === "mfa_required") return setWeak(true);
       if (!r.ok) return void toast.error(errText(t, r.error));
       toast.success(t.saved);
       setReason("");
@@ -988,6 +994,7 @@ export function TicketOfficers() {
   const names = able.data?.ok ? able.data.data.names : {};
   const people = able.data?.ok ? able.data.data.people : [];
   const missing = able.data?.ok ? able.data.data.no_factor : 0;
+  const refused = able.data && !able.data.ok ? able.data.error : weak ? "mfa_required" : null;
   return (
     <div className="rounded-3xl border border-border bg-card p-6 shadow-soft" data-sg-officers>
       <h3 className="font-bold">{t.officers}</h3>
@@ -1022,10 +1029,15 @@ export function TicketOfficers() {
           </li>
         ))}
       </ul>
-      {able.data && !able.data.ok ? (
-        <p role="alert" className="mt-3 text-small leading-7">
-          {errText(t, able.data.error)}
-        </p>
+      {refused ? (
+        <div role="alert" className="mt-3 text-small leading-7">
+          <p>{errText(t, refused)}</p>
+          {refused === "mfa_required" && (
+            <Button asChild variant="outline" className="mt-2 h-auto min-h-11 whitespace-normal">
+              <Link to="/account">{t.officerAccount}</Link>
+            </Button>
+          )}
+        </div>
       ) : able.data && people.length === 0 ? (
         <p className="mt-3 text-small font-semibold">{t.officerNone}</p>
       ) : (

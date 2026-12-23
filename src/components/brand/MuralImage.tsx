@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 const COPY = defineCopy("components/brand/MuralImage", {
   ar: {
     needAlt: (name: string) => `صورة تعبيرية لحالة ملفّ ${name}`,
-    thriveAlt: (name: string) => `${name} بعد اكتمال كفالته`,
+    thriveAlt: (name: string) => `${name} بعد اكتمال الكفالة`,
   },
   en: {
     needAlt: (name: string) => `Illustrative image for ${name}'s file`,

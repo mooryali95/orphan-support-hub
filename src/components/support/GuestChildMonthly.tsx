@@ -13,7 +13,7 @@ import { refusalText } from "@/lib/refusal-text";
 
 const COPY = defineCopy("components/support/GuestChildMonthly", {
   ar: {
-    title: "اكفله شهرياً بلا حساب",
+    title: "كفالة شهرية بلا حساب",
     lead: "ادفع الشهر الأوّل الآن، ثم سجّل برمزٍ يصل بريدك لتتعرّف على من تكفله. لن نحصّل الشهر الثاني قبل أن تسجّل، ويمكنك الإلغاء بنقرة.",
     start: "ادفع الشهر الأوّل",
     failed: "تعذّر بدء الدفع، حاول لاحقاً.",

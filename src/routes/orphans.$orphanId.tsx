@@ -111,7 +111,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     unexpected: "حدث خطأ غير متوقع",
     back: "→ العودة إلى الدليل",
     fileNo: (c: string) => `ملفّ رقم ${c}`,
-    full: "مكفول بالكامل",
+    full: "اكتملت الكفالة",
     female: "أنثى",
     male: "ذكر",
     years: "سنة",
@@ -121,7 +121,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     org: "الجهة الميدانية",
     hiddenLoc: "الموقع التفصيلي محجوب حمايةً للطفل",
     monthlyNeed: "الاحتياج الشهري",
-    covered: "تم تغطية احتياجه بالكامل",
+    covered: "اكتملت تغطية الاحتياج الشهري",
     coveredPct: (p: number, rest: string) => `تمّت تغطية ${p}%، والمتبقي ${rest}`,
     amount: (c: string) => `مبلغ الكفالة الشهري (${c})`,
     fullRest: "المتبقّي كاملاً",
@@ -134,7 +134,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
       `الكفالة الشهرية لهذا الطفل لا تقلّ عن المبلغ المعتمد لدولته (${a}).`,
     currencyUnpublished: (c: string) =>
       `لم يُعتمد مبلغ الكفالة بعملة ${c} لهذه الدولة. اختر عملة المبلغ المعتمد.`,
-    message: "رسالة لليتيم (اختياري)",
+    message: "رسالة مع الكفالة (اختياري)",
     messagePh: "كلمة تشجيعية: تراجعها الجهة الميدانية قبل أن تصل",
     anonymous: "أرغب أن تكون كفالتي دون ذكر اسمي",
     start: "ابدأ الكفالة",
@@ -1189,6 +1189,7 @@ function OrphanDetail() {
         label={t.support(isolate(orphan.display_name))}
         verifying={verifying || notOpen}
         verifyingText={notOpen ? t.notOpen : t.barVerifying}
+        pendingFile={verification?.level === "under_review"}
         similarLabel={t.barSimilar}
         hasSimilar={hasSimilar && !notOpen}
         lead={

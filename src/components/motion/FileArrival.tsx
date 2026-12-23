@@ -9,14 +9,17 @@ export const ARRIVAL_CSS = `@media screen and (prefers-reduced-motion:no-prefere
 /**
  * وصول ملف الكفالة، مشتركٌ بين الصفحة الحقيقية وصفحة التجربة: العنوان سطرٌ كامل يظهر ويرتفع
  * 8px مرّةً واحدة (CSS وحده)، وحلقة الختم ترسم نفسها. الختم لا يتحرّك على نموذج (`sample`)،
- * فالحركة لا تمنح بيانات العرض ثقةً ليست لها. لا عنصر لكلّ حرف.
+ * فالحركة لا تمنح بيانات العرض ثقةً ليست لها. لا عنصر لكلّ حرف. وتحت رأسٍ له عنوانه (`as="h2"`)
+ * لا يكون الاسم عنواناً أوّل ثانياً.
  */
 export function FileArrival({
+  as: Title = "h1",
   heading,
   seal,
   sample,
   children,
 }: {
+  as?: "h1" | "h2";
   heading: ReactNode;
   seal: (draw: boolean) => ReactNode;
   sample: boolean;
@@ -27,9 +30,9 @@ export function FileArrival({
       <style href="mo-file-arrival" precedence="default">
         {ARRIVAL_CSS}
       </style>
-      <h1 className="mo-arrive text-h1 font-bold text-balance" data-file-arrival>
+      <Title className="mo-arrive text-h1 font-bold text-balance" data-file-arrival>
         {heading}
-      </h1>
+      </Title>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {children}
         {seal(!sample)}

@@ -335,7 +335,7 @@ integrity_log` مع البثّ، وتحقّق من سلسلة السلامة (`v
      - ملفّ طفل: `select admin_orphan_freeze('<id>', '<الملاحظة>', '<الرمز>');` يوقف الكفالة
        الجديدة والكتابة الذهبية ورفع وسائطه. الرمز `review` أو `documents` أو `safeguarding`.
        يُرفع بـ `admin_orphan_unfreeze` بجلسة aal2، و`review` و`safeguarding` لا يرفعهما ولا
-       يقرأ ملاحظتهما إلا مسؤول حماية الطفل.
+       يقرأ ملاحظتهما إلا مسؤول الحماية.
    - تنبيه السلامة: الفحص الدوري يعدّ أحداث `sec_*` في الساعة الأخيرة
      (`security_events_recent`، والبحث الإداري خارج العدّ)، فإن تجاوزت
      `SECURITY_EVENTS_THRESHOLD` (٥٠ افتراضاً) نقر `HEARTBEAT_URL_SECURITY/fail`. ابدأ

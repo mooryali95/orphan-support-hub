@@ -9,7 +9,7 @@ import { defineCopy, useCopy } from "@/lib/locale";
 const COPY = defineCopy("components/orphan/OrphanUnavailable", {
   ar: {
     title: "ملفّ غير متاح",
-    text: "هذا الملفّ غير معروض الآن: قد تكون كفالته اكتملت، أو سُحب من العرض، أو أنّ الرابط غير صحيح.",
+    text: "هذا الملفّ غير معروض الآن: قد تكون الكفالة اكتملت، أو سُحب من العرض، أو أنّ الرابط غير صحيح.",
     browse: "تصفّح دليل الأيتام",
     home: "الصفحة الرئيسية",
     failedTitle: "ملفّ طفل",

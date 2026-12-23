@@ -60,6 +60,7 @@ export function SponsorCtaPanel({
   lead,
   verifying,
   verifyingText,
+  pendingFile = false,
   similarLabel,
   hasSimilar,
   onSponsor,
@@ -71,6 +72,8 @@ export function SponsorCtaPanel({
   lead?: ReactNode;
   verifying: boolean;
   verifyingText: string;
+  /** public_verification still says under_review, whether or not the file takes a sponsorship */
+  pendingFile?: boolean;
   similarLabel: string;
   hasSimilar: boolean;
   onSponsor?: () => void;
@@ -126,7 +129,13 @@ export function SponsorCtaPanel({
         )}
       </div>
       {/* on mobile this bar is the primary act, so the trust cue rides with it */}
-      {!verifying && <TrustLine className="mt-2" {...(subject !== undefined ? { subject } : {})} />}
+      {!verifying && (
+        <TrustLine
+          className="mt-2"
+          pending={pendingFile}
+          {...(subject !== undefined ? { subject } : {})}
+        />
+      )}
     </div>
   );
 }

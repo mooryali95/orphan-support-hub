@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import type { LedgerMonth, PaymentLookup, SponsorshipLedger } from "@/lib/ledger.functions";
+import { formatDate } from "@/lib/format";
 import { LocaleProvider, type Locale } from "@/lib/locale";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -126,6 +127,30 @@ describe.each(["ar", "en"] as const)("ما رُدّ من دفعةٍ يُقال �
     expect(out).toContain("ABCD-EF01-2345");
     const clean = text(locale, h(SponsorshipJourney, { ledger: ledger(whole), now }));
     expect(clean).not.toMatch(/5\.05|رُدّ إليك|returned to you/);
+  });
+
+  it("رقم المزوّد مطويٌّ يُفتح لمن سأله بنكه، والظاهر رقم الفاتورة وتاريخها", () => {
+    const m = {
+      ...whole,
+      payments: [{ ...whole.payments![0]!, provider_payment_id: "tran_7QxZ9" }],
+    };
+    const html = renderToStaticMarkup(
+      h(LocaleProvider, {
+        locale,
+        children: h(SponsorshipJourney, {
+          ledger: ledger(m),
+          now: new Date("2026-11-20T00:00:00Z"),
+        }),
+      }),
+    );
+    const fold = html.match(/<details[^>]*data-bank-ref[^>]*>.*?<\/details>/)?.[0] ?? "";
+    expect(fold).toContain("tran_7QxZ9");
+    expect(fold).not.toMatch(/^<details[^>]*\sopen/);
+    expect(fold).toMatch(locale === "ar" ? /إن سألك عنه بنكك/ : /if your bank asks/);
+    const shown = html.replace(fold, "");
+    expect(shown).not.toContain("tran_7QxZ9");
+    expect(shown).toContain("INV-2026-000777");
+    expect(shown).toContain(formatDate("2026-11-05T09:00:00Z", locale));
   });
 
   it("البحث بالفاتورة: للكافل وللإدارة، والمردودة كلّها تقولها حالها", () => {

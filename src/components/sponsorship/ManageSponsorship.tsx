@@ -81,7 +81,7 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     notFound: "لم نجد هذه الكفالة في حسابك.",
     loadFailed: "تعذّر تحميل الكفالة. حاول مرّةً أخرى.",
     retry: "إعادة المحاولة",
-    timeline: "آخر ما في رحلته",
+    timeline: "آخر ما في الرحلة",
   },
   en: {
     manage: "Manage sponsorship",

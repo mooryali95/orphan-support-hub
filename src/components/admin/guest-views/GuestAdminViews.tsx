@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 
 import { PanelState } from "@/components/admin/PanelState";
+import { useQuietWhenEmpty } from "@/components/admin/QuietPanels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { countryName } from "@/lib/countries";
@@ -45,6 +46,7 @@ const COPY = defineCopy("components/admin/guest-views/GuestAdminViews", {
       attempts: (n: number) => `${n} محاولات`,
     },
     unclaimed: {
+      name: "دعمٌ مدفوع لم يُربط بحساب",
       title: (n: number) => `دعمٌ مدفوع لم يُربط بحساب (${n})`,
       empty: "لا دعم مدفوعاً ينتظر الربط.",
       next: "يظهر هنا كلّ دعمٍ دفعه ضيفٌ ولم يربطه بحسابٍ بعد.",
@@ -120,6 +122,7 @@ const COPY = defineCopy("components/admin/guest-views/GuestAdminViews", {
       attempts: (n: number) => `${n} attempts`,
     },
     unclaimed: {
+      name: "Paid support not linked to an account",
       title: (n: number) => `Paid support not linked to an account (${n})`,
       empty: "No paid support is waiting to be linked.",
       next: "Every support a guest paid and has not linked to an account yet appears here.",
@@ -288,8 +291,13 @@ function UnclaimedPanel() {
   const t = useCopy(COPY);
   const fetchRows = useServerFn(listGuestUnclaimed);
   const q = useQuery({ queryKey: ["admin-guest-unclaimed"], queryFn: () => fetchRows() });
-  if (q.data && !q.data.allowed) return null;
   const rows = q.data?.rows ?? [];
+  const allowed = q.data?.allowed;
+  const quiet = useQuietWhenEmpty(
+    t.unclaimed.name,
+    allowed === true && !q.isError && rows.length === 0,
+  );
+  if (allowed === false || quiet) return null;
   return (
     <section aria-labelledby="guest-unclaimed-title">
       <h2 id="guest-unclaimed-title" className="text-lg font-bold">
@@ -391,9 +399,11 @@ function ReviewHistory() {
       fetchPage({ data: pageParam ? { before: pageParam.reviewed_at } : {} }),
     getNextPageParam: (last) => (last.more ? (last.rows[last.rows.length - 1] ?? null) : null),
   });
-  if (q.data?.pages[0] && !q.data.pages[0].allowed) return null;
   const rows = q.data?.pages.flatMap((p) => p.rows) ?? [];
   const h = t.history;
+  const allowed = q.data?.pages[0]?.allowed;
+  const quiet = useQuietWhenEmpty(h.title, allowed === true && !q.isError && rows.length === 0);
+  if (allowed === false || quiet) return null;
   return (
     <section aria-labelledby="guest-review-history-title">
       <h2 id="guest-review-history-title" className="text-lg font-bold">

@@ -98,8 +98,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     setupTitle: "ما يلزم قبل أوّل تحويل",
     setup: {
       officer: {
-        title: "مسؤول حماية طفل",
-        text: "لا يُرسل مالٌ إلى جهة قبل أن يكون للمنصّة مسؤول حماية فعّال. يعيّنه مشرفان من «التواصل».",
+        title: "مسؤول الحماية",
+        text: "لا يُرسل مالٌ إلى جهة قبل أن يكون مسؤول الحماية مفعّلاً في المنصّة. يسمّيه مشرفٌ غيره من «التواصل».",
       },
       settings: {
         title: "إعداد التحويل لهذه الدولة",
@@ -678,8 +678,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     setupTitle: "What is needed before the first transfer",
     setup: {
       officer: {
-        title: "A child safeguarding officer",
-        text: "No money goes to an organization until the platform has an active safeguarding officer. Two admins appoint one under Communications.",
+        title: "The safeguarding officer",
+        text: "No money goes to an organization until the platform has an active safeguarding officer. Another admin names them under Communications.",
       },
       settings: {
         title: "Transfer settings for this country",

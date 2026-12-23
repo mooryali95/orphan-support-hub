@@ -182,7 +182,10 @@ function SponsorToday() {
       )}
       <Primary to={TODAY_ACTION.sponsor} label={c.action[s.next]} />
       <p className="text-sm">
-        <Link to="/support" className="underline underline-offset-4">
+        <Link
+          to="/support"
+          className="inline-flex min-h-11 items-center underline underline-offset-4"
+        >
           {c.general}
         </Link>
       </p>

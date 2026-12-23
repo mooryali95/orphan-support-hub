@@ -61,7 +61,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
     actionsNav: "إجراءات الكفالة",
     loadFailed: "تعذّر تحميل الكفالة.",
     back: "العودة إلى أثري",
-    since: (date: string) => `تكفله منذ ${date}`,
+    since: (date: string) => `كفالتك منذ ${date}`,
     monthly: (amount: string) => `${amount} شهرياً`,
     once: (amount: string) => `${amount} لمرّة واحدة`,
     file: (code: string) => `ملفّ ${code}`,
@@ -72,7 +72,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
     trust: {
       two_sources: "موثّق من مصدرين: طابقت المنصّة بيانات الملف بين الندوة ومكتبها في الدولة.",
       primary_source: "موثّق من الندوة: طابقت المنصّة بيانات الملف مع سجلّ الندوة.",
-      under_review: "قيد التحقق: يُراجَع الملف قبل أن يستقبل كفالةً جديدة.",
+      under_review: "قيد التحقق: لم تكتمل مراجعة بيانات الملف ومطابقتها بعد.",
     },
     trustNote: "الشارة درجةٌ وشهر فقط، ولا تذكر تفاصيل من الملف.",
     evidence: (delivered: number, paid: number) =>
@@ -116,7 +116,8 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
       two_sources:
         "Verified by two sources: the platform matched this file between WAMY and its country office.",
       primary_source: "Verified by WAMY: the platform matched this file against WAMY's record.",
-      under_review: "Under verification: the file is reviewed before it takes a new sponsorship.",
+      under_review:
+        "Under verification: the review and matching of the file's details is not complete yet.",
     },
     trustNote: "The badge is a level and a month only, with no details from the file.",
     evidence: (delivered: number, paid: number) =>
@@ -156,6 +157,8 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
   const c = useCopy(COPY);
   const locale = useLocale();
   const demo = useDemo();
+  // عنوان الصفحة الحقيقيّة في إطارها («كفالتي»)، وصفحة التجربة بلا إطار فيكون اسم الطفل عنوانها.
+  const Title = demo ? "h1" : "h2";
   const statusLabel = useStatusLabel();
   const { data, isPending } = useLedger(sponsorshipId);
   const l = data?.ledger ?? null;
@@ -227,7 +230,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
   if (!l) {
     return (
       <div role="alert" className="rounded-2xl border border-border bg-card p-8 text-center">
-        <h1 className="text-sm font-normal text-muted-foreground">{c.loadFailed}</h1>
+        <Title className="text-sm font-normal text-muted-foreground">{c.loadFailed}</Title>
         <Button asChild variant="outline" className="mt-3">
           <Link to={demo ? trialRoute("/try/impact") : "/dashboard"}>{c.back}</Link>
         </Button>
@@ -299,6 +302,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         </figure>
         <div className="min-w-0 flex-1">
           <FileArrival
+            as={Title}
             sample={demo}
             heading={<Name>{l.orphan.display_name}</Name>}
             seal={(draw) => <VerificationBadge orphanId={l.orphan.id} draw={draw} />}

@@ -35,6 +35,8 @@ export type Workspaces = {
   guardian: boolean;
   /** اعتماد إشرافٍ نشط — به وحده يظهر باب «الإشراف» (UX-16). */
   supervisor?: boolean;
+  /** الدول التي هو في فريقها (`my_country_access`): بها يُسمّى دوره «فريق الدولة» لا «داعم». */
+  countries?: Array<{ code: string; role: string }>;
   /** اللغات التي يراجعها الحساب — مدخل المترجم إلى /translate (UX-16). */
   translator_locales?: Array<{ code: string; name: string }>;
   pledges: number;
@@ -84,9 +86,16 @@ export type DonorDashboard = {
 export const getMyWorkspaces = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data, error } = await rpc(context.supabase).rpc("my_workspaces");
-    if (error) return { ok: false as const, error: error.message, workspaces: null };
-    return { ok: true as const, error: null, workspaces: data as Workspaces };
+    const db = rpc(context.supabase);
+    const [mine, access] = await Promise.all([
+      db.rpc("my_workspaces"),
+      db.rpc("my_country_access"),
+    ]);
+    if (mine.error) return { ok: false as const, error: mine.error.message, workspaces: null };
+    const workspaces = mine.data as Workspaces;
+    // تعذّرت قراءة دوله: تغيب عن البوّابات ولا تُكتب «لا دولة».
+    if (!access.error) workspaces.countries = (access.data as Workspaces).countries ?? [];
+    return { ok: true as const, error: null, workspaces };
   });
 
 export const getOfficeDashboard = createServerFn({ method: "GET" })

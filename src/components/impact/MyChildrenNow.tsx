@@ -68,7 +68,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
   ar: {
     title: "أطفالك هذا الشهر",
     lead: "كلّ طفلٍ بحال شهره كما قيّدته المنصّة: دُفع، ثم حُوِّل، ثم وصل بمستند.",
-    delivered: (month: string) => `وصلت كفالة ${month} إليه بمستند تسليم.`,
+    delivered: (month: string) => `وصلت كفالة ${month} بمستند تسليم.`,
     transferred: (month: string) =>
       `حُوِّلت كفالة ${month} إلى الجهة الميدانية، وننتظر مستند التسليم.`,
     paid: (month: string) => `دُفعت كفالة ${month}، ولم يُسجَّل تحويلها بعد.`,

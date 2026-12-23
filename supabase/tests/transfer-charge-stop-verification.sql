@@ -796,4 +796,24 @@ BEGIN
   RAISE NOTICE 'PASS — CS-29: إيقافنا نحن لا يقطع أخبار الطفل';
 END $$;
 ROLLBACK TO t;
+
+-- CS-30 قرارُ الردّ قائم، ثم وصل خبر خصمٍ سبق نهايتها: موعودٌ بردّه، ويُقال له ذلك. وبلا قرارٍ لا يوعد بشيء.
+DO $$
+DECLARE _s UUID := pg_temp.month_held(1); _body TEXT;
+BEGIN
+  PERFORM pg_temp.want('نردّ وننهي', 'plain', format('admin_charge_hold_decide(%L, %L, %L)', pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+  DELETE FROM public.notifications WHERE user_id = pg_temp.who('sponsor');
+  PERFORM pg_temp.must(public.record_provider_charge(_s, 'fake', 'ev-late', 'pay-late', NULL, NULL, 50, 'USD', now() - interval '1 hour')->>'outcome' = 'recorded', 'خصمٌ سبق نهايتها لم يُقيَّد');
+  SELECT body INTO _body FROM public.notifications WHERE user_id = pg_temp.who('sponsor') AND entity_id = _s;
+  PERFORM pg_temp.must(pg_temp.issues(_s, 'refund_due') = 2, 'لم يُفتح بند ردّه');
+  PERFORM pg_temp.must(pg_temp.told(_s) = 'sponsorship_late_refund' AND _body LIKE '%سنرده إليك، ولا شيء مطلوب منك.%', 'قيل له إنه وصل ولم يُقل إنه يُردّ: ' || COALESCE(_body, 'لا شيء'));
+
+  _s := pg_temp.sp(2, interval '20 days');
+  UPDATE public.sponsorships SET status = 'cancelled', ended_at = now(), cancel_requested_at = now(), end_reason = 'sponsor_cancelled' WHERE id = _s;
+  PERFORM pg_temp.must(public.record_provider_charge(_s, 'fake', 'ev-late-2', 'pay-late-2', NULL, NULL, 50, 'USD', now() - interval '1 hour')->>'outcome' = 'recorded', 'خصمٌ سبق إنهاءه لم يُقيَّد');
+  SELECT body INTO _body FROM public.notifications WHERE user_id = pg_temp.who('sponsor') AND entity_id = _s;
+  PERFORM pg_temp.must(pg_temp.told(_s) = 'sponsorship' AND _body NOT LIKE '%سنرد%', 'وُعد بردّ شهرٍ يصل إلى الطفل: ' || COALESCE(_body, 'لا شيء'));
+  RAISE NOTICE 'PASS — CS-30: خصمٌ متأخّر بعد قرار الردّ يقول إنه يُردّ، ولا يوعد به غيره';
+END $$;
+ROLLBACK TO t;
 ROLLBACK;

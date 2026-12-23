@@ -3,6 +3,9 @@ import { renderToString } from "react-dom/server";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { describe, expect, it, vi } from "vitest";
 
+// loaded before the clock of any test starts: the slot's own import then only reads what is here,
+// so a busy machine never decides the result
+import "@/components/support/DedicationChoice";
 import { DedicationSlot } from "@/components/support/DedicationSlot";
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
