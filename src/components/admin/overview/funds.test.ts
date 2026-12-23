@@ -29,6 +29,7 @@ const CLOSED_MONTH: AdminOverview["money_by_currency"] = [
     allocated_draft: 0,
     unsettled: 0,
     undisbursed: 0,
+    owed: { children: 0, promised: 0, outside: 0, fees: 0, refunds: 0, lost: 0 },
     collected: 15000.5,
     disbursed: 14550.25,
     pending: 0,
@@ -46,6 +47,7 @@ const CLOSED_MONTH: AdminOverview["money_by_currency"] = [
     allocated_draft: 0,
     unsettled: 150,
     undisbursed: 64,
+    owed: { children: 70, promised: 10, outside: 0, fees: 6.09, refunds: 5.41, lost: 4.5 },
     collected: 350.01,
     disbursed: 223.92,
     pending: 0,
@@ -113,6 +115,20 @@ describe.each(["ar", "en"] as const)("أموال الكفالات التي لم 
       const sum = parts.slice(0, -1).reduce((a, n) => a + n, 0);
       expect(Math.round(sum * 100) / 100).toBe(parts.at(-1));
     }
+  });
+
+  it("وتحته ما يُرسل للأطفال وما على الندوة أن تضيفه، ومجموعهما الرقم نفسه", () => {
+    const owed = panel.split('data-funds-owed="true"')[1]!.split("</dl>")[0]!;
+    expect(owed).toContain(t.owedLine.children);
+    expect(owed).toContain(t.owedLine.add);
+    // للأطفال، ثم الموعود بردّه، ثم الأجزاء الثلاثة، ثم ما تضيفه الندوة.
+    const n = numbers(owed);
+    expect([...n].sort((a, b) => a - b)).toEqual([4.5, 5.41, 6.09, 10, 16, 70]);
+    expect(70 + 10 - 16).toBe(64);
+    // عملةٌ لا يلزم الندوةَ فيها شيء: لا سطرين يكرّران الرقم.
+    expect(panel.split('data-funds="LKR"')[1]!.split("data-funds=")[0]).not.toContain(
+      "data-funds-owed",
+    );
   });
 
   it("اسمه ما هو: لا يُسمّى رصيداً ولا خزينة، ويُقال إنه ليس حساباً بنكياً وما لم يُعرف رسمه", () => {

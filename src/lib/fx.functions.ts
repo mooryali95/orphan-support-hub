@@ -33,6 +33,8 @@ export type AdminFxRate = {
   indicative: boolean;
   updated_at: string;
   updated_by: string | null;
+  /** من كتبه، باسمه وبريده المقنّع. */
+  writer?: string | null;
   fresh: boolean;
   /** صفٌّ زرعته الهجرات مثالاً (مصدره seed:)، لا يُحسب سعراً حقيقياً. */
   seed?: boolean;

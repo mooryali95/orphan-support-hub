@@ -241,7 +241,9 @@ export function AdminExports() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success(`صُدّر ${res.count.toLocaleString("ar-u-nu-latn")} صفّاً`);
+      const n = res.count.toLocaleString("ar-u-nu-latn");
+      if (res.cut) toast.warning(`في الملفّ أحدث ${n} صفّ وحدها، وما قبلها ليس فيه.`);
+      else toast.success(`صُدّر ${n} صفّاً`);
     } finally {
       setBusy(null);
     }
