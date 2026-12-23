@@ -23,7 +23,7 @@ const COPY = defineCopy("routes/claim", {
     opening: "نفتح إيصالك",
     badH: "الرابط غير صالح",
     badP: (days: number) =>
-      `قد يكون الرابط ناقصاً، أو انتهت صلاحيته بعد ${days} يوماً من الدفع، أو رُبط الدعم بحسابٍ من قبل. إن كان لك حساب فادخل إليه لترى دعمك.`,
+      `قد يكون الرابط ناقصاً، أو انتهت صلاحيته بعد ${days} يوماً من إرساله، أو رُبط الدعم بحسابٍ من قبل. إن كان لك حساب فادخل إليه لترى دعمك.`,
     signIn: "تسجيل الدخول",
     home: "الصفحة الرئيسة",
     failH: "تعذّر فتح الإيصال",
@@ -35,7 +35,7 @@ const COPY = defineCopy("routes/claim", {
     opening: "Opening your receipt",
     badH: "This link isn't valid",
     badP: (days: number) =>
-      `The link may be incomplete, may have expired ${days} days after payment, or the support may already be linked to an account. If you have an account, sign in to see your support.`,
+      `The link may be incomplete, may have expired ${days} days after it was sent, or the support may already be linked to an account. If you have an account, sign in to see your support.`,
     signIn: "Sign in",
     home: "Home page",
     failH: "We couldn't open your receipt",
