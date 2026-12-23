@@ -24,7 +24,6 @@ import { useCopy, useLocale } from "@/lib/locale";
 import {
   nextOrgRow,
   orgKept,
-  orgLeftover,
   orgMissing,
   orgProgress,
   orgReturned,
@@ -131,7 +130,7 @@ function Received({
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        const amount = readMoney(sum);
+        const amount = readMoney(sum, cur);
         if (!amount) return setRefused({ code: "bad_amount", more: {} });
         void send(() => recordOrgReceived({ data: { id: b.id, on, amount, currency: cur } })).then(
           async (done) => {
@@ -341,7 +340,7 @@ function Batch({
   const [day, setDay] = useState(riyadhToday());
   const [note, setNote] = useState("");
   const cur = b.received_currency ?? b.currency;
-  const leftover = orgLeftover(b);
+  const leftover = Number(b.leftover ?? 0);
   // ورقةٌ لمن لم يُوقَّع إيصاله بعد؛ وما سُجّل لا يُطبع ثانية.
   const toPrint = b.rows.filter((r) =>
     ["todo", "short", "problem", "waiting"].includes(orgRowState(r)),

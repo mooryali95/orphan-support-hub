@@ -31,6 +31,15 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     openTransfers: "افتح التحويلات",
     explain:
       "الانتظار يترك كلّ شيء كما هو، ويعود السؤال بعد شهر إن بقي المبلغ. والرد ينهي الكفالة، ويلغي اشتراكها عند مزوّد الدفع إن كان لها اشتراك، ويفتح بندًا لكلّ مبلغ يجب رده: من لوحة المزوّد، أو بتحويل بنكي لما وصل بتحويل. ويُكتب ذلك للكافل بلا سبب.",
+    again:
+      "قيل لصاحب الكفالة إن هذا المبلغ يُرد إليه، ثم طُلب أن يُقرَّر من جديد. لا يدخل تحويلاً ولا يُرفع حجزه قبل هذا القرار.",
+    againExplain:
+      "إن أُرسل إلى الطفل أو بقي محفوظًا وصل الكافل سطر واحد: تغيّر القرار، ولا شيء مطلوب منه. وإن بقي الرد كما قيل له لم يصله شيء جديد.",
+    send: "يُرسل إلى الطفل",
+    keepHeld: "لا يُرد الآن ويبقى محفوظًا",
+    keepRefund: "يبقى الرد كما قيل له",
+    changed: "تغيّر القرار، وقيل لصاحب الكفالة",
+    kept: "بقي الرد كما قيل لصاحب الكفالة",
     note: "سبب القرار",
     noteHint: "من 5 أحرف إلى 500، ويراه المديرون وحدهم.",
     wait: "ننتظر",
@@ -43,6 +52,11 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     failed: "تعذّر التنفيذ. حاول من جديد.",
     loadFailed: "تعذّر تحميل البند.",
     errors: {
+      same_person: "أنت من قال إن المبلغ يُرد. يغيّر ذلك مدير آخر، ولك أن تُبقي الرد كما هو.",
+      refund_recorded:
+        "سُجّل أن هذا المبلغ خرج من البنك إلى الكافل، وينتظر تأكيد مدير آخر. احسم ذلك أولًا في بند الرد.",
+      cannot_send:
+        "لا يُرسل هذا المبلغ الآن: الطفل أو جهته محجوز، أو غادر الطفل الرعاية، أو لا إعداد تحويل لجهته.",
       in_open_batch: "بعض هذا المبلغ في تحويل مفتوح. ألغِ التحويل أو أعده أولًا.",
       moved_undecided:
         "لا رد قبل أن يُقال عمّا دُفع قبل انتقال الطفل: أسُوّي باليد أم لا. قل ذلك في قسم «المحجوز» من صفحة التحويلات ثم عد.",
@@ -74,6 +88,15 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     openTransfers: "Open transfers",
     explain:
       "Waiting leaves everything as it is, and the question returns after a month if the amount is still here. Refunding ends the sponsorship, cancels its subscription at the provider if it has one, and opens an item for each amount to return: on the provider's dashboard, or by bank transfer for what came by bank transfer. The sponsor is told, with no reason.",
+    again:
+      "The sponsor was told that this amount goes back to them, and then the decision was asked for again. It enters no transfer and its hold is not lifted before this decision.",
+    againExplain:
+      "If it is sent to the child or stays held, the sponsor gets one line: the decision changed and nothing is needed from them. If the refund stays as they were told, they get nothing new.",
+    send: "Send it to the child",
+    keepHeld: "Do not refund now, keep it held",
+    keepRefund: "Keep the refund as told",
+    changed: "The decision changed and the sponsor was told",
+    kept: "The refund stays as the sponsor was told",
     note: "Reason for the decision",
     noteHint: "5 to 500 characters, seen by admins only.",
     wait: "Wait",
@@ -86,6 +109,12 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     failed: "This could not be done. Try again.",
     loadFailed: "The item could not load.",
     errors: {
+      same_person:
+        "You are the one who said this amount is refunded. Another admin changes that. You can keep the refund as it is.",
+      refund_recorded:
+        "This amount is recorded as having left the bank to the sponsor, and another admin has to confirm it. Settle that first in the refund item.",
+      cannot_send:
+        "This amount cannot be sent now: the child or the organisation is on hold, the child left care, or the organisation has no transfer settings.",
       in_open_batch: "Part of this amount is in an open transfer. Cancel or return it first.",
       moved_undecided:
         "No refund before someone says whether the months paid before the child moved were settled by other means. Say it in the Held section of the transfers page, then come back.",
@@ -162,7 +191,12 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
       ? "moved_undecided"
       : null;
 
-  async function act(decision: "wait" | "refund") {
+  // أُعيد سؤاله بعد وعدٍ بالرد: ما يمنع القارئ من تغييره، وهل «يبقى الرد» بلا إنهاءٍ لشيء.
+  const again = data.data.again ?? null;
+  const locked = again?.mine ? "same_person" : again?.recorded ? "refund_recorded" : null;
+  const keeps = again !== null && !again.ends;
+
+  async function act(decision: "wait" | "refund" | "send") {
     if (busy) return;
     if (note.trim().length < 5) return setProblem(c.errors["note_required"]!);
     setBusy(true);
@@ -176,7 +210,17 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
       return void client.invalidateQueries({ queryKey: ["decision-inbox"] });
     }
     if (!res?.ok) return setProblem(c.errors[res?.error ?? ""] ?? c.failed);
-    toast.success(decision === "wait" ? c.waited : c.refunded);
+    toast.success(
+      again
+        ? decision !== "refund"
+          ? c.changed
+          : keeps
+            ? c.kept
+            : c.refunded
+        : decision === "wait"
+          ? c.waited
+          : c.refunded,
+    );
     await client.invalidateQueries({ queryKey: ["decision-inbox"] });
     onDone();
   }
@@ -208,7 +252,14 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
           </div>
         )}
       </div>
-      <p className="text-small leading-7 text-muted-foreground">{c.explain}</p>
+      {again && (
+        <p className="rounded-xl bg-bridge/8 p-4 text-small leading-7" data-charge-hold-again>
+          {c.again}
+        </p>
+      )}
+      <p className="text-small leading-7 text-muted-foreground">
+        {again ? c.againExplain : c.explain}
+      </p>
       <div>
         <Label htmlFor="charge-hold-note">{c.note}</Label>
         <Textarea
@@ -225,7 +276,10 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
         </p>
       </div>
       <div role="alert" className="text-small text-destructive empty:hidden">
-        {problem ?? (blocked && c.errors[blocked])}
+        {problem ||
+          (locked && c.errors[locked]) ||
+          (again && !again.send && c.errors["cannot_send"]) ||
+          (!keeps && blocked && c.errors[blocked])}
       </div>
       {sure ? (
         <div className="space-y-3 rounded-xl bg-bridge/8 p-4">
@@ -253,20 +307,35 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Button className="min-h-11" disabled={busy} onClick={() => void act("wait")}>
-            {c.wait}
+          {again?.send && (
+            <Button
+              className="min-h-11"
+              disabled={busy || locked !== null}
+              onClick={() => void act("send")}
+            >
+              {c.send}
+            </Button>
+          )}
+          <Button
+            variant={again?.send ? "outline" : "default"}
+            className="h-auto min-h-11 whitespace-normal"
+            disabled={busy || locked !== null}
+            onClick={() => void act("wait")}
+          >
+            {again ? c.keepHeld : c.wait}
           </Button>
           <Button
             variant="outline"
-            className="min-h-11"
-            disabled={busy || blocked !== null}
+            className="h-auto min-h-11 whitespace-normal"
+            disabled={busy || (!keeps && blocked !== null)}
             onClick={() => {
+              if (keeps) return void act("refund");
               if (note.trim().length < 5) return setProblem(c.errors["note_required"]!);
               setProblem(null);
               setSure(true);
             }}
           >
-            {c.refund}
+            {keeps ? c.keepRefund : c.refund}
           </Button>
         </div>
       )}

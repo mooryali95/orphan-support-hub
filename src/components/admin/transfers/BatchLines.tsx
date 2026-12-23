@@ -71,7 +71,7 @@ export function ReturnForm({
       refused={refused}
       hook="return"
       onSend={async (reason) => {
-        const typed = one ? readMoney(sum) : null;
+        const typed = one ? readMoney(sum, currency) : null;
         if (one && !typed) {
           setRefused({ code: "bad_amount", more: {} });
           return false;

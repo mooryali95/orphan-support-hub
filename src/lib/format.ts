@@ -27,15 +27,26 @@ export function formatMoney(
   return `\u2068${text}\u2069`;
 }
 
+/** كسورُ العملة كما يكتبها البنك: ثلاثةٌ لما قسّمه ISO 4217 إلى ألف، واثنان لغيرها (`money_scale`). */
+export const moneyScale = (currency: string): 2 | 3 =>
+  ["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"].includes(currency) ? 3 : 2;
+
 /**
  * المبلغ بكسوره كما في الفاتورة (سجلّ التبرّعات لا يقرّب)، بالعزل نفسه. الكسور بعدد خانات
- * العملة نفسها (اليورو والدولار خانتان، والين بلا خانات).
+ * العملة نفسها (اليورو والدولار خانتان، والين بلا خانات)، ومبلغٌ له كسرٌ يُكتب بكسره في كلّ عملة:
+ * المتصفّح وحده يكتب 1,250.50 روبية «1,251»، والكشفُ يقول غير ذلك.
  */
 export function formatMoneyExact(amount: number | string, currency: string, locale = "ar") {
   const text = new Intl.NumberFormat(locale === "ar" ? AR_NUM : locale, {
     style: "currency",
     currency,
     currencyDisplay: "narrowSymbol",
+    ...(Number.isInteger(Number(amount))
+      ? {}
+      : {
+          minimumFractionDigits: moneyScale(currency),
+          maximumFractionDigits: moneyScale(currency),
+        }),
   })
     .format(Number(amount))
     .replace("US$", "$");

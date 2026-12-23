@@ -4,6 +4,7 @@
  * القاعدة وحدها تقرّر من يعمل ماذا وبكم. هنا ما تعرضه الشاشة منها: أين وصل التحويل، ومن ينتظره،
  * وكيف يجتمع المجموع. المبالغ تصل أرقاماً بخانتين وتُجمع بالسنت، فلا يظهر فرقٌ من كسر عشري.
  */
+import { moneyScale } from "@/lib/format";
 
 /** كلّ رمزٍ تعيده دوالّ التحويل. لكلٍّ نصٌّ واحد بالعربية والإنجليزية في `admin/transfers/codes.ts`. */
 export const TRANSFER_CODES = [
@@ -321,6 +322,8 @@ export type BatchScreen = {
     before_gap: number | null;
     /** أجزاء سنتٍ من تقريب الأنصبة إلى أسفل: لا صاحب لها، ولا تُبقي التحويل مفتوحاً. */
     remainder?: number | null;
+    /** ما عند الجهة ولا صاحب له ويُطلب إعادته: الرقم الذي تراه الجهة نفسه، محسوباً في القاعدة وحدها. */
+    leftover: number | null;
   } | null;
   returns: TransferReturn[];
   ready_left_out: number;
@@ -368,6 +371,8 @@ export type OrgBatch = {
   /** المُرسل ناقصاً ما أعاده البنك قبل أن يصل الجهة. */
   expected: number;
   undistributed: number | null;
+  /** ما يُطلب إعادته: لا نصيب من لم يكتمل تسليمُه ولا باقي التقريب. */
+  leftover: number | null;
   closed: boolean;
   rows: OrgRow[];
   not_in: string[];
@@ -524,10 +529,9 @@ export function gapOf(s: Pick<BatchScreen, "batch" | "account">): {
   amount: number;
   currency: string;
 } | null {
-  const left =
-    cents(s.account?.undistributed) - cents(s.account?.waiting) - cents(s.account?.remainder);
+  const left = Number(s.account?.leftover ?? 0);
   if (left > 0 && s.batch.received_currency)
-    return { amount: left / 100, currency: s.batch.received_currency };
+    return { amount: left, currency: s.batch.received_currency };
   const before = cents(s.account?.before_gap);
   return before > 0 ? { amount: before / 100, currency: s.batch.currency } : null;
 }
@@ -642,14 +646,15 @@ export function recentMonths(today: string, n: number): string[] {
 export const heldHash = (country: string) => `held-${country}`;
 export const heldCountry = (hash: string) => /^#?held-([A-Z]{2})$/.exec(hash)?.[1] ?? "";
 
-export const MONEY_INPUT = /^\d{1,9}(\.\d{1,2})?$/;
-/** ما كُتب باليد مبلغاً: يُقبل الفاصل للآلاف ويُسقط، والباقي بخانتين على الأكثر. `null` لما سواه. */
-export function readMoney(text: string): string | null {
+export const MONEY_INPUT = /^\d{1,9}(\.\d{1,3})?$/;
+/** ما كُتب باليد مبلغاً: يُقبل الفاصل للآلاف ويُسقط، والباقي بخانات عملته على الأكثر. `null` لما سواه. */
+export function readMoney(text: string, currency = "USD"): string | null {
   const t = text
     .trim()
     .replace(/[\s\u066C]/g, "")
     .replace(/,(?=\d{3}(\D|$))/g, "");
-  return MONEY_INPUT.test(t) && Number(t) > 0 ? t : null;
+  const places = t.split(".")[1]?.length ?? 0;
+  return MONEY_INPUT.test(t) && places <= moneyScale(currency) && Number(t) > 0 ? t : null;
 }
 
 /** «950.00 USD» كما يكتبها البنك: الرمز بثلاثة أحرف لا بعلامةٍ تشترك فيها عملات. */
@@ -750,21 +755,3 @@ export const orgKept = (b: Pick<OrgBatch, "rows">) =>
 export const orgReturned = (b: Pick<OrgBatch, "rows">) =>
   b.rows.filter((r) => orgRowState(r) === "returned").reduce((a, r) => a + cents(r.amount), 0) /
   100;
-
-/**
- * ما بقي عند الجهة ويُطلب إعادته: لا نصيب أسرةٍ لم تُسلَّم بعد، ولا ما بقي من تقريب الأنصبة إلى ما يُسلَّم
- * نقداً (ما وصل ناقصاً الأنصبة كلّها)، فعليه يُغلق التحويل.
- */
-export function orgLeftover(
-  b: Pick<OrgBatch, "rows" | "undistributed"> & Partial<Pick<OrgBatch, "received_amount">>,
-): number {
-  const dues = (rows: OrgRow[]) => rows.reduce((a, r) => a + cents(r.due), 0);
-  const kept = dues(
-    b.rows.filter(
-      (r) => r.handed_on === null && ["transferred", "waiting_family"].includes(r.status),
-    ),
-  );
-  const rounding =
-    b.received_amount == null ? 0 : Math.max(cents(b.received_amount) - dues(b.rows), 0);
-  return Math.max(cents(b.undistributed) - kept - rounding, 0) / 100;
-}

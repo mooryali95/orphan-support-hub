@@ -923,11 +923,33 @@ BEGIN
   SELECT concat_ws(' ', x->>'undistributed', x->>'leftover', pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'account'->>'leftover') INTO _said
     FROM jsonb_array_elements(pg_temp.as_user('owner', 'org_transfer_batches()')->'batches') x WHERE x->>'id' = _b::text;
   PERFORM pg_temp.is('عند الجهة، وما يُطلب، وما يراه المدير', _said, '7.51 7.50 7.50');
+  PERFORM pg_temp.is('والسنتُ مسمّىً قبل أن يعود الباقي', (SELECT x.remainder::text FROM public.transfer_batch_balance(_b) x), '0.01');
   _j := pg_temp.as_user('approver', format('transfer_remainder_propose(%L, %L, %L, %L)', _b, _t, 'BK-MP30B', 'أعادت الجهة ما بقي'));
   PERFORM pg_temp.is('وما يُسجَّل', _j->>'amount', '7.50');
   PERFORM pg_temp.is('فأُغلق', pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'رأيته في الحساب'))->>'closed', 'true');
   PERFORM pg_temp.is('والسنتُ باقي التقريب، مسمّىً', (SELECT x.remainder || ' ' || x.leftover FROM public.transfer_batch_balance(_b) x), '0.01 0.00');
   RAISE NOTICE 'PASS MP-30 باقي الجهة رقمٌ واحد على الشاشتين وفي السجلّ';
+END $$;
+ROLLBACK TO mp;
+-- ومن لم يُسلَّم له، ومن سُلّم له أقلُّ من نصيبه، ومن تنتظر أسرتُه: نصيبُه ليس باقياً. و62,000 على ثلاثة: 20,666 لكلٍّ، والاثنتان لا تُطلبان.
+DO $$
+DECLARE _b UUID; _r UUID[]; _s UUID; _t DATE := public.transfer_today(); _n INTEGER; _left TEXT := 'SELECT x.undistributed || '' '' || x.leftover || '' '' || x.remainder FROM public.transfer_batch_balance($1) x'; _said TEXT;
+BEGIN
+  PERFORM pg_temp.setting(pg_temp.org_a(), pg_temp.month(3));
+  FOR _n IN 1..3 LOOP _s := pg_temp.sponsor(_n, 68.90, _t - 45, 'fake', CASE _n WHEN 2 THEN 'sponsor2' ELSE 'sponsor' END); PERFORM pg_temp.settle(pg_temp.first_of(_s)); END LOOP;
+  _b := pg_temp.send('REF-MP30C'); _r := ARRAY[pg_temp.row_for(_b, 1), pg_temp.row_for(_b, 2), pg_temp.row_for(_b, 3)];
+  PERFORM pg_temp.want('وصل', 'owner', format('org_batch_received(%L, %L, 62000, %L)', _b, _t, 'LKR'), 'ok');
+  PERFORM pg_temp.want('القبول', 'approver2', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك'), 'ok');
+  EXECUTE _left INTO _said USING _b; PERFORM pg_temp.is('لم يُسلَّم شيء: لا يُطلب شيء', _said, '62000.00 0.00 0');
+  PERFORM pg_temp.want('الأوّل', 'owner', pg_temp.hand(_r[1], 20666, pg_temp.upload(_r[1]), 'LKR'), 'ok');
+  PERFORM pg_temp.want('الثاني أقلّ من نصيبه', 'owner', pg_temp.hand(_r[2], 20000, pg_temp.upload(_r[2]), 'LKR'), 'ok');
+  EXECUTE _left INTO _said USING _b; PERFORM pg_temp.is('ستّمئةٍ وستٌّ وستون لأسرتها لا تُطلب', _said, '21334.00 0.00 0');
+  PERFORM pg_temp.want('ثم كاملاً', 'owner', pg_temp.hand(_r[2], 20666, pg_temp.upload(_r[2]), 'LKR'), 'ok');
+  FOR _n IN 1..2 LOOP PERFORM pg_temp.seen(_r[_n]); PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _r[_n]), 'ok'); END LOOP;
+  PERFORM pg_temp.want('الثالث لم يُوصل إليه', 'owner', format('org_mark_handover(%L, NULL, NULL, NULL, NULL, %L)', _r[3], 'family_unreachable'), 'ok');
+  PERFORM pg_temp.want('يُحفظ له', 'confirmer', format('transfer_family_wait(%L, %L)', _r[3], 'لم يُوصل إلى أسرته'), 'ok');
+  EXECUTE _left INTO _said USING _b; PERFORM pg_temp.is('ونصيبُه محفوظ، والاثنتان باقي التقريب', _said, '20668.00 0.00 2.00');
+  RAISE NOTICE 'PASS MP-30ب نصيبُ من لم يكتمل تسليمُه وباقي التقريب لا يُطلبان من الجهة';
 END $$;
 ROLLBACK TO mp;
 

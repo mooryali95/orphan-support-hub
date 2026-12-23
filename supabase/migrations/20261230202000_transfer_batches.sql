@@ -1015,15 +1015,14 @@ $$;
 -- ولا يستقرّ تحويلٌ ينقصه شيء، ولا وصولٌ لم يُصدَّق، ولا صفُّ أسرةٍ سُلّم لها ولم يُؤكَّد.
 -- الأنصبة تُقرَّب إلى أسفل، فيبقى من التقريب ما ليس نصيبَ أحد: `remainder`، يُغلق عليه التحويل ويُسمّى. وهو ما وصل ناقصاً
 -- الأنصبة كلّها بالضبط، لا هامشٌ يُقدَّر. و`leftover` ما بقي عند الجهة ولا يحقّ لأسرة: هو ما يُطلب منها إعادته وما يقترحه
--- المدير، رقمٌ واحد يُحسب هنا وتقرؤه الشاشتان، وليس فيه باقي التقريب ولا نصيبُ من لم يُسلَّم له بعد.
+-- المدير، رقمٌ واحد يُحسب هنا وتقرؤه الشاشتان، وليس فيه باقي التقريب ولا نصيبُ من لم يكتمل تسليمُه.
 CREATE FUNCTION public.transfer_batch_balance(_batch UUID)
 RETURNS TABLE (undistributed NUMERIC, waiting NUMERIC, open_rows INTEGER, before_gap NUMERIC, settled BOOLEAN, remainder NUMERIC, leftover NUMERIC)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT q.received - q.handed - q.back, q.waiting, q.open_rows, q.bounced - q.back_before, v.settled,
-         CASE WHEN v.settled AND q.received IS NOT NULL THEN GREATEST(q.received - q.handed - q.back - q.waiting, 0) ELSE 0 END,
-         GREATEST(q.received - q.handed - q.back - q.kept_dues - GREATEST(q.received - q.claims, 0), 0)
+         CASE WHEN q.open_rows = 0 AND q.received IS NOT NULL THEN GREATEST(q.received - q.handed - q.back - q.waiting, 0) - w.leftover ELSE 0 END, w.leftover
     FROM (SELECT b.received_amount AS received, COALESCE(public.transfer_claims(b.id, array_agg(d.id), array_agg(u.due)), 0) AS claims,
-                 COALESCE(sum(u.due) FILTER (WHERE d.status IN ('transferred', 'waiting_family') AND d.handed_on IS NULL), 0) AS kept_dues, b.total - public.transfer_effective_total(b.id) AS bounced,
+                 COALESCE(sum(GREATEST(u.due - COALESCE(d.handed_amount, 0), 0)) FILTER (WHERE d.status IN ('transferred', 'waiting_family')), 0) AS kept_dues, b.total - public.transfer_effective_total(b.id) AS bounced,
                  COALESCE(sum(d.handed_amount), 0) AS handed,
                  (SELECT COALESCE(sum(r.amount) FILTER (WHERE NOT r.before_receipt), 0) FROM public.transfer_returns r
                    WHERE r.batch_id = b.id AND r.state = 'confirmed') AS back,
@@ -1038,6 +1037,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
    CROSS JOIN LATERAL (SELECT q.open_rows = 0 AND q.bounced <= q.back_before AND CASE WHEN q.received IS NULL THEN q.kept = 0
            ELSE public.transfer_received_state(_batch) NOT IN ('unverified', 'short')
             AND q.received - q.handed - q.back - q.waiting BETWEEN 0 AND q.received - q.claims END AS settled) v
+   CROSS JOIN LATERAL (SELECT GREATEST(q.received - q.handed - q.back - q.kept_dues - GREATEST(q.received - q.claims, 0), 0) AS leftover) w
 $$;
 
 -- ما نقص من نصيب طفلٍ عاد ناقصاً ولم تُقفل قصّته بعد. فارغٌ لغيره.
