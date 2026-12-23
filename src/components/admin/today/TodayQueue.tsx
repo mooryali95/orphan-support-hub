@@ -12,7 +12,9 @@ import { useDemo } from "@/lib/demo-mode";
 import { matchesQuery, type CountryAccess } from "@/lib/golden-record";
 import { dirOf, useCopy, useLocale } from "@/lib/locale";
 
+import { CountryTodayStrip } from "./CountryTodayStrip";
 import { TODAY_COPY } from "./copy";
+import { TodayTiles } from "./TodayTiles";
 import { TODAY_ROWS } from "@/lib/golden-record";
 
 import { cn } from "@/lib/utils";
@@ -33,12 +35,8 @@ import { FILTER_KEYS } from "./useUrlFilters";
 import { useSettle } from "./settle";
 import { directSettle, Row, Select } from "./TodayRow";
 
-// اللوح الجانبي وملف الطفل يُحمَّلان حين يُفتحان، لا مع الطابور (ميزانية الصفحات).
-// each scope loads only its own summary: tiles for the administration, the strip for a country
-const TodayTiles = lazy(() => import("./TodayTiles").then((m) => ({ default: m.TodayTiles })));
-const CountryTodayStrip = lazy(() =>
-  import("./CountryTodayStrip").then((m) => ({ default: m.CountryTodayStrip })),
-);
+// اللوح الجانبي وملف الطفل يُحمَّلان حين يُفتحان، لا مع الطابور (ميزانية الصفحات). والملخّص فوق الصفوف
+// معها لا بعدها: وصولُه متأخّراً كان يُنزل الصفوف من تحت الإصبع.
 const Detail = lazy(() => import("./TodayDetail").then((m) => ({ default: m.Detail })));
 const DetailSheet = lazy(() => import("./TodayDetail").then((m) => ({ default: m.DetailSheet })));
 const ChildFileSheet = lazy(() =>
@@ -62,6 +60,7 @@ export function TodayQueue({
   onOpenFull,
   onOpenTrust,
   queueFirstOnPhone = false,
+  aboveWaiting = false,
   onSettled,
 }: {
   access: CountryAccess;
@@ -74,6 +73,8 @@ export function TodayQueue({
   onOpenTrust?: () => void;
   /** على الهاتف يأتي طابور القرار قبل المؤشّرات (العرض التفاعلي يطلبه). */
   queueFirstOnPhone?: boolean;
+  /** ما فوق الطابور في صفحته لم يُعرف بعد (باب التحويلات): تُمسك الصفوف كي لا يهبط عليها. */
+  aboveWaiting?: boolean;
   /** يُنادى مرّةً حين تصل الطوابير أو يتعذّر طلبها، فيعرف المضيف أنّ ما تحتها أُزيح. */
   onSettled?: () => void;
 }) {
@@ -90,9 +91,11 @@ export function TodayQueue({
     loadMore: serverLoad,
     loadingMore,
     pending,
+    arriving,
     failed,
     refetch,
   } = useToday(access);
+  const holding = arriving || aboveWaiting;
   useEffect(() => {
     if (!pending) onSettled?.();
   }, [pending, onSettled]);
@@ -261,20 +264,16 @@ export function TodayQueue({
     >
       {scope === "admin" && onOpenTrust && (
         <div className={cn(queueFirstOnPhone && "order-last mt-8 sm:order-none sm:mt-0")}>
-          <Suspense fallback={null}>
-            <TodayTiles
-              items={items}
-              unread={failed ? "failed" : pending ? "pending" : null}
-              onFilter={setFilters}
-              onOpenTrust={onOpenTrust}
-            />
-          </Suspense>
+          <TodayTiles
+            items={items}
+            unread={failed ? "failed" : pending ? "pending" : null}
+            onFilter={setFilters}
+            onOpenTrust={onOpenTrust}
+          />
         </div>
       )}
       {scope === "country" && (
-        <Suspense fallback={null}>
-          <CountryTodayStrip items={items} access={access} now={now} onFilter={setFilters} />
-        </Suspense>
+        <CountryTodayStrip items={items} access={access} now={now} onFilter={setFilters} />
       )}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="min-w-0">
@@ -416,7 +415,7 @@ export function TodayQueue({
       )}
 
       <p className="text-muted-foreground mt-4 text-xs tabular-nums" aria-live="polite">
-        {pending
+        {pending || holding
           ? scope === "country"
             ? t.loadingCountry
             : t.loading
@@ -426,8 +425,8 @@ export function TodayQueue({
       </p>
 
       <div ref={listRef} className="mt-2 space-y-6">
-        {pending && items.length === 0 && <PanelSkeleton shape="rows" count={4} />}
-        {!pending && !failed && shown.length === 0 && (
+        {(holding || (pending && items.length === 0)) && <PanelSkeleton shape="rows" count={4} />}
+        {!holding && !pending && !failed && shown.length === 0 && (
           <Quiet
             title={filtered ? t.emptyFiltered : scope === "country" ? t.emptyCountry : t.empty}
             text={
@@ -442,7 +441,7 @@ export function TodayQueue({
           />
         )}
         {GROUPS.map((g) =>
-          grouped[g].length === 0 ? null : (
+          holding || grouped[g].length === 0 ? null : (
             <section key={g} aria-labelledby={`today-g-${g}`}>
               <GroupHeading
                 id={`today-g-${g}`}

@@ -243,7 +243,9 @@ function TryImpact() {
               </>
             }
             action={c.see}
-            onClose={() => void navigate({ to: "/try/impact", search: {}, replace: true })}
+            onClose={() =>
+              void navigate({ to: "/try/impact", search: {}, replace: true, resetScroll: false })
+            }
           />
         </Suspense>
       )}

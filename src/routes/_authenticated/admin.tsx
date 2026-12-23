@@ -203,7 +203,8 @@ function AdminPage() {
     demo || search["sample"] === 1 || search["sample"] === "1" || search["sample"] === true;
   const go = useCallback(
     (next: Query, replace = false) => {
-      void navigate({ to: "/admin", replace, search: next as never });
+      // ما يُستبدل في مكانه (مرشّح، دولة، فترة) لا يردّ القارئ إلى أعلى الصفحة
+      void navigate({ to: "/admin", replace, resetScroll: !replace, search: next as never });
     },
     [navigate],
   );
@@ -312,7 +313,7 @@ function AdminPage() {
   // العدّاد على «اليوم» و«المال» وحدهما: ما يُعمل عليه، لا ضجيج شاراتٍ في كل مكان.
   const COUNTS: Partial<Record<Tab, number>> = {
     today: today.total,
-    transfers: today.items.filter((i) => kindMatches("money", i.kind)).length + turns,
+    transfers: today.items.filter((i) => kindMatches("money", i.kind)).length + turns.count,
   };
   const country = typeof search["country"] === "string" ? search["country"] : "";
   const workTab = isWorkTab(search["ctab"]) ? search["ctab"] : undefined;
@@ -355,12 +356,13 @@ function AdminPage() {
 
           {tab === "today" && (
             <div className="mt-6 space-y-10">
-              <TransferTurnsDoor count={turns} onOpen={() => setTab("transfers")} />
+              <TransferTurnsDoor count={turns.count} onOpen={() => setTab("transfers")} />
               <TodayQueue
                 access={ADMIN_ACCESS}
                 scope="admin"
                 filters={filters}
                 setFilters={setFilters}
+                aboveWaiting={turns.waiting}
                 onOpenTrust={() => setTab("trust")}
                 onOpenCountry={(code, ctab) => open("countries", { country: code, ctab })}
                 onOpenFull={(screen) => setFilters({ kind: screen })}
