@@ -810,19 +810,19 @@ BEGIN
 END $$;
 
 -- أشهرٌ دُفعت لطفلٍ عند جهةٍ بلا إعداد ثم انتقل إلى جهةٍ تُرسل: أسُوّيت باليد أم لم تُسوَّ؟ يقولها مديرٌ بسبب، ولا يقولها
--- صاحب أيٍّ من الجهتين. «لم تُسوَّ» تُدخلها التحويل القادم بمن يجهّزه ومن يعتمده. وقولٌ أخطأ يُصحَّح ما لم تدخل تحويلاً أو
--- يبدأ صرفها من سجلّ الدعم.
+-- صاحب أيٍّ من الجهتين. «لم تُسوَّ» تُدخلها التحويل القادم بمن يجهّزه ومن يعتمده. وما أُنفق بعضه من سجلّ الدعم يُسأل عن
+-- باقيه. وقولٌ أخطأ يُصحَّح ما لم تدخل تحويلاً أو يُنفق كلّها.
 CREATE FUNCTION public.transfer_moved_open(_country TEXT, _orphan UUID DEFAULT NULL)
 RETURNS TABLE (source_id UUID, kind TEXT, orphan_id UUID, org_id UUID, from_org UUID, month DATE, amount NUMERIC, currency TEXT,
                decision TEXT, decided_at TIMESTAMPTZ)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT x.source_id, x.kind, x.orphan_id, x.org_id, k.from_org, x.month, x.paid - x.refunded, x.currency,
+  SELECT x.source_id, x.kind, x.orphan_id, x.org_id, k.from_org, x.month, x.paid - x.refunded - x.in_fund, x.currency,
          CASE WHEN x.undecided THEN NULL WHEN k.outside THEN 'outside' ELSE 'send' END, k.decided_at
     FROM public.payment_places(_country, NULL, ARRAY(SELECT v.sponsorship_id FROM public.transfer_carried c JOIN public.paid_sums v ON v.source_id = c.source_id
            WHERE (_orphan IS NULL OR c.orphan_id = _orphan) AND (c.outside IS NULL OR c.decided_at IS NOT NULL)), true) x
     JOIN public.transfer_carried k ON k.source_id = x.source_id
    WHERE (x.undecided OR k.decided_at IS NOT NULL)
-     AND x.state = 'paid' AND x.batch_id IS NULL AND x.fund_state IS NULL AND x.promised = 0 AND NOT x.came_back
+     AND x.state = 'paid' AND x.batch_id IS NULL AND x.paid - x.refunded - x.in_fund > 0 AND x.promised = 0 AND NOT x.came_back
 $$;
 
 CREATE FUNCTION public.admin_transfer_moved_decide(_orphan UUID, _sources UUID[], _send BOOLEAN, _reason TEXT) RETURNS jsonb
@@ -844,6 +844,8 @@ BEGIN
   IF _n <> _want THEN RETURN public.transfer_no('stale_view'); END IF;
   UPDATE public.transfer_carried SET outside = NOT _send, decided_by = auth.uid(), decided_at = now(), decide_reason = btrim(_reason)
    WHERE source_id = ANY (_sources);
+  -- كفالةٌ لن يصل مالها من نفسه (غادر الطفل، أو انتهت، أو قُرّر ردّها): ما قيل فيه يدخل قرارها الآن، لا تحويلاً.
+  PERFORM public.charge_hold_touch(ARRAY(SELECT DISTINCT v.sponsorship_id FROM public.paid_sums v WHERE v.source_id = ANY (_sources)));
   PERFORM public.transfer_log(CASE WHEN _send THEN 'moved_send' ELSE 'moved_outside' END, 'child', _orphan, _cc, btrim(_reason),
     jsonb_build_object('sources', to_jsonb(_sources), 'org', _org));
   RETURN jsonb_build_object('ok', true, 'count', _n);

@@ -875,6 +875,7 @@ DECLARE
   _live     INTEGER := 0;
   _ids      UUID[];
   _unsent   JSONB;
+  _moved    JSONB;
   _delay    INTERVAL := CASE WHEN NEW.exit_reason = 'deceased' THEN interval '14 days' ELSE interval '3 days' END;
 BEGIN
   FOR _s IN SELECT * FROM public.sponsorships
@@ -911,13 +912,15 @@ BEGIN
 
   -- ما دُفع له ولم يُرسل، ولو من كفالةٍ انتهت قبل خروجه: القرار فيه يُفتح الآن، والبند يذكر أشهره ومبلغه.
   SELECT array_agg(id) INTO _ids FROM public.sponsorships WHERE orphan_id = NEW.id AND status <> 'pending_payment';
-  PERFORM public.charge_hold_raise(_ids);
-  SELECT jsonb_agg(jsonb_build_object('month', to_char(u.month, 'YYYY-MM'), 'amount', u.amount, 'currency', u.currency)
-                   ORDER BY u.month, u.source_id) INTO _unsent FROM public.sponsorships_unsent(_ids) u WHERE _ids IS NOT NULL;
-  IF _ended > 0 OR _unsent IS NOT NULL THEN
+  PERFORM public.charge_hold_touch(_ids);
+  SELECT jsonb_agg(u.line ORDER BY u.month, u.source_id) FILTER (WHERE NOT u.undecided),
+         jsonb_agg(u.line ORDER BY u.month, u.source_id) FILTER (WHERE u.undecided) INTO _unsent, _moved
+    FROM (SELECT n.*, jsonb_build_object('month', to_char(n.month, 'YYYY-MM'), 'amount', n.amount, 'currency', n.currency) AS line
+            FROM public.sponsorships_unsent(_ids) n) u;
+  IF _ended > 0 OR COALESCE(_unsent, _moved) IS NOT NULL THEN
     INSERT INTO public.money_issues (kind, orphan_id, detail)
-    VALUES ('child_exit', NEW.id, jsonb_build_object('reason', NEW.exit_reason, 'note', NEW.exit_note,
-                                                     'ended', _ended, 'live', _live, 'unsent', _unsent));
+    VALUES ('child_exit', NEW.id, jsonb_build_object('reason', NEW.exit_reason, 'note', NEW.exit_note, 'ended', _ended, 'live', _live)
+                                  || jsonb_strip_nulls(jsonb_build_object('unsent', _unsent, 'undecided', _moved)));
   END IF;
   PERFORM public.log_integrity('child_exit', NEW.id,
     jsonb_build_object('reason', NEW.exit_reason, 'sponsorships_ended', _ended));

@@ -81,6 +81,11 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
      AND (_sponsorship IS NULL OR q.sponsorship_id = _sponsorship)
 $$;
 
+-- كفالاتٌ قال مديرٌ «نردّ» عمّا لم يُرسل منها. القرار قائم: كلّ ما يظهر فيها بعده يُردّ كذلك.
+CREATE VIEW public.refund_decided WITH (security_invoker = true) AS
+  SELECT DISTINCT m.sponsorship_id FROM public.money_issues m WHERE m.kind = 'charge_held_month' AND m.detail->>'decision' = 'refund';
+REVOKE ALL ON public.refund_decided FROM PUBLIC, anon, authenticated;
+
 -- ═══════════════════════════════════════════════════════════════
 -- أين كلّ سنتٍ من كلّ دفعةٍ الآن؟ جوابٌ واحد يقرؤه كلّ من يسأل: يُرسل؟ يُنفق؟ يُردّ؟ يُنبَّه عليه؟ يُعدّ؟
 -- ═══════════════════════════════════════════════════════════════
@@ -93,7 +98,8 @@ $$;
 --    وما وُعد بردّه أو رُدّ أو نُوزع لا طريق له.
 --  * شهر البدء يحكم به إعدادُ الجهة التي كانت للطفل حين دُفع (`transfer_carried`)، ثم يُرسل تحت جهته اليوم. وما عاد من
 --    جهةٍ لا يصير خارج النظام أبداً (`kept`). وما دُفع له عند جهةٍ بلا إعدادٍ ويسبق شهرَ بدء جهته اليوم فلا أحد يعرف
---    أسُوّي باليد أم لا (`undecided`): لا يُرسل ولا يُوعد بردّه حتى يقول مديرٌ أيّهما، ويبقى في التنبيه.
+--    أسُوّي باليد أم لا (`undecided`): لا يُرسل ولا يُوعد بردّه حتى يقول مديرٌ أيّهما، ولو أُنفق بعضه من سجلّ الدعم،
+--    ويبقى في التنبيه.
 --  * `_unsent`: ما لم يخرج في تحويلٍ مسجَّل، أو خرج وعاد. يُطرح ما أُرسل قبل كلّ ربط، فيبقى الدور سريعاً مهما طال السجلّ.
 --    و`_before` ما دُفع قبل يومٍ وحده.
 CREATE FUNCTION public.payment_places(_country TEXT DEFAULT NULL, _org UUID DEFAULT NULL, _sponsorships UUID[] DEFAULT NULL,
@@ -153,6 +159,7 @@ BEGIN
     LEFT JOIN public.transfer_exclusions rd ON rd.lifted_at IS NULL AND COALESCE(rd.payment_id, rd.guest_support_id) = x.source_id
           AND rd.reason = 'refund_due'
     LEFT JOIN public.bank_refunds br ON br.payment_id = x.source_id AND br.status = 'recorded'
+    LEFT JOIN public.refund_decided rf ON rf.sponsorship_id = x.sponsorship_id
     LEFT JOIN public.transfer_exclusions e1 ON e1.lifted_at IS NULL AND COALESCE(e1.payment_id, e1.guest_support_id) = x.source_id
           AND e1.reason <> 'refund_due'
     LEFT JOIN public.transfer_exclusions e2 ON e2.lifted_at IS NULL AND e2.orphan_id = x.orphan_id
@@ -166,7 +173,9 @@ BEGIN
         NOT c0.came AND k.source_id IS NOT NULL AND k.outside IS NULL AND COALESCE(x.month < t.start_month, false) AS undecided,
         t.id IS NOT NULL AND NOT c0.outside AND (x.month >= t.start_month OR c0.came OR k.outside IS FALSE) AS can_send) c
     CROSS JOIN LATERAL (SELECT x.paid - x.refunded AS net, COALESCE(f.approved, 0) AS approved, COALESCE(f.draft, 0) AS draft,
-        rd.id IS NOT NULL OR br.id IS NOT NULL AS promise,
+        rd.id IS NOT NULL OR br.id IS NOT NULL
+          OR (rf.sponsorship_id IS NOT NULL AND l.id IS NULL AND NOT c.came AND NOT c.outside AND NOT c.undecided AND NOT EXISTS (
+              SELECT 1 FROM public.transfer_exclusions e WHERE e.reason = 'refund_due' AND x.source_id IN (e.payment_id, e.guest_support_id))) AS promise,
         CASE WHEN t.fee_policy = 'deducted' THEN COALESCE(z.fee, 0) ELSE 0 END AS due_fee) v
     -- أقوى سببٍ يُعرض: لا يحجب حجزُ مبلغٍ حجزَ حماية.
     LEFT JOIN LATERAL (SELECT e.reason, e.note FROM (VALUES (e1.reason, e1.note, e1.created_at), (e2.reason, e2.note, e2.created_at),
@@ -182,7 +191,7 @@ BEGIN
         WHEN x.state = 'disputed' THEN 'disputed'
         WHEN h.reason IS NOT NULL THEN 'held'
         WHEN v.promise THEN 'refund_due'
-        WHEN c.undecided AND s.fund_state IS NULL THEN 'moved_unsettled'
+        WHEN c.undecided AND s.fund_state IS DISTINCT FROM 'in_fund' THEN 'moved_unsettled'
         WHEN co.status IS DISTINCT FROM 'approved' THEN 'org_not_approved'
         WHEN fz.orphan_id IS NOT NULL THEN 'child_frozen'
         WHEN x.exited_at IS NOT NULL THEN 'child_left'

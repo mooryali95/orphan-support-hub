@@ -833,7 +833,7 @@ BEGIN
   IF NOT _held THEN PERFORM public.announce_payment(_s.id, true, _amt, _cur); END IF;
   PERFORM public.apply_early_refunds(_s.id, _provider, _ref);
   -- وصل خبره بعد أن انتهت بغير طلب صاحبها أو غادر الطفل: القرار فيه الآن كغيره من أشهرها.
-  IF EXISTS (SELECT 1 FROM public.sponsorship_over v WHERE v.sponsorship_id = _s.id) THEN PERFORM public.charge_hold_raise(ARRAY[_s.id]); END IF;
+  PERFORM public.charge_hold_touch(ARRAY[_s.id]);
   RETURN jsonb_build_object('outcome', 'recorded', 'payment_id', _payment,
                             'month', to_char(_month, 'YYYY-MM'), 'held', _held);
 END $fn$;

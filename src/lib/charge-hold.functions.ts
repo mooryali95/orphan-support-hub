@@ -6,12 +6,13 @@ import { callRpc } from "@/lib/rpc-call";
 
 /**
  * كفالةٌ مالها محتجز منذ أكثر من شهر، أو غادر طفلها، أو انتهت بغير طلب صاحبها: منذ متى، وما الذي دُفع
- * ولم يُرسل، ثم قرار المدير. لا سبب الحجز هنا ولا اسم الكافل، والقاعدة تفحص الإدارة والعامل الثاني في النداءين.
+ * ولم يُرسل، وما دُفع قبل انتقال الطفل ولم يُقل أسُوّي أم لا (`undecided`، يُقال قبل الرد)، ثم قرار المدير. لا سبب الحجز هنا ولا اسم الكافل، والقاعدة تفحص الإدارة والعامل الثاني في النداءين.
  */
 export type ChargeHold = {
   cause: "held" | "left" | "ended";
   since: string | null;
   payments: { month: string; amount: number; currency: string; in_open_batch: boolean }[];
+  undecided: { month: string; amount: number; currency: string }[];
 };
 
 export const getChargeHold = createServerFn({ method: "GET" })
