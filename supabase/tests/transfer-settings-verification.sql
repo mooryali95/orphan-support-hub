@@ -22,7 +22,7 @@ BEGIN
   FOREACH _r IN ARRAY ARRAY['sponsor', 'owner', 'guardian', 'viewer', 'entry', 'supervisor', 'preparer'] LOOP
     PERFORM pg_temp.want('اقتراح من ليس مديراً', _r, pg_temp.propose(), 'not_authorised');
     PERFORM pg_temp.want('قراءة الإعداد', _r, 'admin_transfer_settings()', 'not_authorised');
-    PERFORM pg_temp.want('قرار الإعداد', _r, format('admin_transfer_setting_decide(%L, true, %L)', gen_random_uuid(), 'سببٌ مكتوبٌ كاف'), 'not_authorised');
+    PERFORM pg_temp.want('قرار الإعداد', _r, format('admin_transfer_setting_decide(%L, true, %L, true)', gen_random_uuid(), 'سببٌ مكتوبٌ كاف'), 'not_authorised');
   END LOOP;
   PERFORM pg_temp.want('مديرٌ بجلسةٍ ضعيفة', 'proposer', pg_temp.propose(), 'mfa_required', 'aal1');
   PERFORM pg_temp.want('قراءةٌ بجلسةٍ ضعيفة', 'proposer', 'admin_transfer_settings()', 'mfa_required', 'aal1');
@@ -52,15 +52,17 @@ END $$;
 
 -- TS-03 القرار: مديرٌ آخر، وعاملٌ ثانٍ لكلّ مسمّى، ومسؤول حماية، ولا مال كفالةٍ مخصَّصٌ من شهر البدء.
 DO $$
-DECLARE _id UUID; _id2 UUID; _j JSONB; _ok BOOLEAN; _s UUID; _a UUID; _d TEXT := ', true, ''راجعت الأسماء والحساب'')';
+DECLARE _id UUID; _id2 UUID; _j JSONB; _ok BOOLEAN; _s UUID; _a UUID; _d TEXT := ', true, ''راجعت الأسماء والحساب'', true)';
 BEGIN
   _j := pg_temp.as_user('proposer', pg_temp.propose()); _id := (_j->>'id')::uuid;
   IF _id IS NULL OR public.pilot_country_ready('LK') THEN RAISE EXCEPTION 'FAIL — الاقتراح وحده: %', _j; END IF;
   _d := format('admin_transfer_setting_decide(%L', _id) || _d;
   PERFORM pg_temp.want('المقترح يفعّل', 'proposer', _d, 'same_admin');
   PERFORM pg_temp.want('جلسةٌ ضعيفة', 'decider', _d, 'mfa_required', 'aal1');
-  PERFORM pg_temp.want('بلا سبب', 'decider', format('admin_transfer_setting_decide(%L, true, %L)', _id, 'لا'), 'reason_required');
-  PERFORM pg_temp.want('لا وجود له', 'decider', format('admin_transfer_setting_decide(%L, true, %L)', gen_random_uuid(), 'سببٌ مكتوبٌ كاف'), 'not_found');
+  -- النظام لا يرى إلا حسابات: من يفعّل يقول إنه يعرف الثلاثة، وإلا لم يُفعَّل.
+  PERFORM pg_temp.want('لم يقل إنه يعرفهم', 'decider', replace(_d, ', true)', ')'), 'people_unknown');
+  PERFORM pg_temp.want('بلا سبب', 'decider', format('admin_transfer_setting_decide(%L, true, %L, true)', _id, 'لا'), 'reason_required');
+  PERFORM pg_temp.want('لا وجود له', 'decider', format('admin_transfer_setting_decide(%L, true, %L, true)', gen_random_uuid(), 'سببٌ مكتوبٌ كاف'), 'not_found');
   DELETE FROM auth.mfa_factors WHERE user_id = pg_temp.who('confirmer');
   PERFORM pg_temp.want('مسمّى بلا عاملٍ ثانٍ', 'decider', _d, 'person_without_mfa');
   INSERT INTO auth.mfa_factors (user_id, status) VALUES (pg_temp.who('confirmer'), 'unverified');
@@ -87,6 +89,7 @@ BEGIN
   PERFORM pg_temp.as_user('finance', format('admin_fund_allocation_void(%L, %L)', _a, 'أُلغي للاختبار'));
 
   PERFORM pg_temp.want('التفعيل', 'decider', _d, 'ok');
+  IF NOT (SELECT (detail->>'people_known')::boolean FROM public.transfer_audit WHERE action = 'setting_activate' AND entity_id = _id) THEN RAISE EXCEPTION 'FAIL — قولُه إنه يعرفهم لم يُكتب'; END IF;
   PERFORM pg_temp.want('قرارٌ ثانٍ', 'decider', _d, 'not_found');
   IF NOT public.pilot_country_ready('LK') OR public.pilot_country_ready('PK') THEN RAISE EXCEPTION 'FAIL — pilot_country_ready'; END IF;
   -- وبعده لا تُخصَّص كفالة أطفال هذه الجهة من سجلّ الدعم أصلاً.
@@ -102,7 +105,7 @@ BEGIN
     IF NOT _ok THEN RAISE EXCEPTION 'FAIL — إعدادٌ معتمد تغيّر: %', _d; END IF;
   END LOOP;
   _j := pg_temp.as_user('decider', pg_temp.propose('{"account":"مستفيد 9900"}')); _id2 := (_j->>'id')::uuid;
-  PERFORM pg_temp.want('إعدادٌ جديد', 'proposer', format('admin_transfer_setting_decide(%L, true, %L)', _id2, 'تغيّر حساب الجهة'), 'ok');
+  PERFORM pg_temp.want('إعدادٌ جديد', 'proposer', format('admin_transfer_setting_decide(%L, true, %L, true)', _id2, 'تغيّر حساب الجهة'), 'ok');
   IF (SELECT status FROM public.transfer_settings WHERE id = _id) <> 'retired'
      OR (SELECT count(*) FROM public.transfer_settings WHERE status = 'active') <> 1 THEN
     RAISE EXCEPTION 'FAIL — إعدادان فعّالان لجهةٍ واحدة'; END IF;

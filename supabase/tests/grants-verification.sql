@@ -694,7 +694,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'owns_sponsorship(uuid)',
     -- تحويل جهات الرعاية (20261230202000): كلٌّ يفحص الاسم والدور والعامل الثاني بنفسه
     'admin_transfer_setting_propose(text,uuid,text,text,date,uuid[],uuid[],uuid[],integer,text)',
-    'admin_transfer_setting_decide(uuid,boolean,text)',
+    'admin_transfer_setting_decide(uuid,boolean,text,boolean)',
     'admin_transfer_settings()',
     'transfer_settlement_import(jsonb,text,boolean)',
     'admin_transfer_settlement_void(uuid,text)',
@@ -722,6 +722,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'org_mark_handover(uuid,date,numeric,text,text,text)',
     'transfer_slip_open(uuid)',
     'transfer_confirm_delivery(uuid,text)',
+    'transfer_slip_refuse(uuid,text)', -- المؤكِّد: الإيصال لا يطابق فيعود الصفّ إلى الجهة
     'transfer_family_wait(uuid,text)',
     'transfer_return_propose(uuid,date,text,numeric,text)',
     'transfer_remainder_propose(uuid,date,text,text)',
@@ -735,6 +736,8 @@ DECLARE _allowed TEXT[] := ARRAY[
     'transfer_turns()',
     'admin_transfer_settlements(text[])',
     'org_transfer_screen()',
+    'transfer_batch_log(uuid)', -- مشرفٌ بمستوى aal2 لا يملك الجهة، بلا ما كُتب للحماية
+    'admin_transfer_export(text,date,date)', -- مشرفٌ بمستوى aal2: سطور التحويلات برمز الملفّ
     -- أسماء ورموز لمديرٍ بمستوى aal2 (20261230220000)
     'admin_transfer_settings_screen()',
     'admin_transfer_holds_screen(text)',

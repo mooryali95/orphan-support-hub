@@ -641,6 +641,26 @@ BEGIN
     FROM part q GROUP BY q.cur;
 END $$;
 
+-- ما على الندوة لأطفالٍ دُفع لهم ولم يصلهم، بكلّ عملةٍ وحدها، ولِمَ لا يكفيه ما لم يُصرف. من `payment_places` نفسها، فيُغلق
+-- الحساب: undisbursed = children + promised + outside − fees − refunds − lost.
+--   children: ما زال يُرسل للأطفال (جاهزٌ أو محجوزٌ أو في تحويلٍ لم يخرج أو عاد ولم يُحسم). promised: وُعد بردّه. outside: سُوّي
+--   خارج النظام ولم يُكتب في سجلّ الدعم. fees: رسومٌ تتحمّلها الندوة. refunds: رُدّ للكافل بعد أن أُرسل. lost: خرج ولم يصل ولم يعد.
+CREATE FUNCTION public.sponsorship_owed()
+RETURNS TABLE (currency TEXT, children NUMERIC, promised NUMERIC, outside NUMERIC, fees NUMERIC, refunds NUMERIC, lost NUMERIC)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public SET jit = off AS $$
+#variable_conflict use_column
+BEGIN
+  RETURN QUERY
+  WITH p AS (SELECT x.currency AS cur,
+               sum(CASE WHEN x.place = 'outside' THEN 0 ELSE x.free - x.draft END + x.in_batch + x.returned_short) AS children,
+               sum(x.promised) AS promised, sum(CASE WHEN x.place = 'outside' THEN x.free - x.draft ELSE 0 END) AS outside,
+               sum(x.settled_fee - x.fee) AS fees, sum(x.correction) AS refunds
+               FROM public.payment_places() x GROUP BY 1),
+  g AS (SELECT upper(btrim(d.currency)) AS cur, sum(d.amount) AS gone FROM public.disbursements d WHERE d.status = 'returned' GROUP BY 1)
+  SELECT p.cur, p.children, p.promised, p.outside, p.fees, p.refunds, COALESCE(g.gone, 0) - COALESCE(b.came_back, 0)
+    FROM p LEFT JOIN g ON g.cur = p.cur LEFT JOIN public.sponsorship_balance() b ON b.currency = p.cur;
+END $$;
+
 CREATE OR REPLACE FUNCTION public.admin_overview()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -663,10 +683,11 @@ BEGIN
            'fees', COALESCE(x.fees, 0), 'sent', COALESCE(x.sent, 0), 'came_back', COALESCE(x.came_back, 0),
            'allocated', COALESCE(x.allocated, 0), 'allocated_draft', COALESCE(x.allocated_draft, 0),
            'undisbursed', COALESCE(x.undisbursed, 0), 'unsettled', COALESCE(x.unsettled, 0),
+           'owed', CASE WHEN w.currency IS NOT NULL THEN to_jsonb(w) - 'currency' END,
            'collected', COALESCE(x.received - x.refunded - x.disputed, 0), 'disbursed', COALESCE(x.sent - x.came_back, 0),
            'pending', COALESCE(p.pending, 0), 'failed', COALESCE(p.failed, 0)) ORDER BY COALESCE(x.currency, p.cur)), '[]'::jsonb)
     INTO _money
-    FROM public.sponsorship_balance() x
+    FROM public.sponsorship_balance() x LEFT JOIN public.sponsorship_owed() w ON w.currency = x.currency
     FULL JOIN (SELECT upper(btrim(currency)) AS cur,
                       SUM(amount) FILTER (WHERE status = 'pending') AS pending,
                       SUM(amount) FILTER (WHERE status = 'failed') AS failed
@@ -1195,11 +1216,79 @@ BEGIN
 END $function$
 ;
 
+-- تصدير المدفوعات يقول ما يقوله الدفتر: الرسم من كشف المزوّد وحده (فارغٌ = لم يُرفع كشفه بعد)، وما رُدّ، والصافي بعدهما،
+-- وأوّل شهرٍ دفعه ضيفٌ ثم ربطه بكفالته، والتحويل الذي خرج فيه. وسقفُه خمسون ألف صفّ من الأحدث، يقوله الخادم حين يُبلغ.
+CREATE OR REPLACE FUNCTION public.admin_export(_dataset TEXT)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _rows JSONB; _cap CONSTANT INTEGER := 50000;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'admin_export: not authorised' USING ERRCODE = '42501';
+  END IF;
+
+  IF _dataset = 'orphans' THEN
+    -- ما يراه مشرف المنصّة في قائمته: لا اسم كامل ولا هوية ولا عنوان ولا صحّة.
+    SELECT COALESCE(jsonb_agg(r ORDER BY r->>'code'), '[]'::jsonb) INTO _rows FROM (
+      SELECT jsonb_build_object(
+        'code', o.code, 'display_name', o.display_name, 'status', o.status,
+        'country', o.country_code, 'region', o.region, 'org', co.name,
+        'monthly_need', o.monthly_need, 'funded_monthly', o.funded_monthly,
+        'currency', o.currency, 'created_at', o.created_at, 'approved_at', o.approved_at) AS r
+        FROM public.orphans o LEFT JOIN public.care_organizations co ON co.id = o.org_id
+       ORDER BY o.created_at DESC, o.id LIMIT _cap) t;
+  ELSIF _dataset = 'sponsorships' THEN
+    SELECT COALESCE(jsonb_agg(r ORDER BY r->>'created_at'), '[]'::jsonb) INTO _rows FROM (
+      SELECT jsonb_build_object(
+        'reference', upper(left(s.id::text, 8)), 'sponsor_email', u.email,
+        'orphan_code', o.code, 'type', s.type, 'amount', COALESCE(s.charge_amount, s.amount), 'currency', COALESCE(s.charge_currency, s.currency),
+        'status', s.status, 'provider', s.provider, 'created_at', s.created_at,
+        'started_at', s.started_at, 'ended_at', s.ended_at) AS r
+        FROM public.sponsorships s
+        JOIN public.orphans o ON o.id = s.orphan_id
+        LEFT JOIN auth.users u ON u.id = s.sponsor_id
+       ORDER BY s.created_at DESC, s.id LIMIT _cap) t;
+  ELSIF _dataset = 'payments' THEN
+    SELECT COALESCE(jsonb_agg(q.r ORDER BY q.at, q.id), '[]'::jsonb) INTO _rows FROM (
+      SELECT jsonb_build_object(
+        'kind', w.kind, 'invoice_no', w.invoice_no, 'sponsorship_reference', upper(left(w.sponsorship_id::text, 8)),
+        'sponsor_email', u.email, 'orphan_code', o.code, 'currency', w.currency, 'amount', w.amount, 'refunded', w.refunded,
+        'fee', z.fee, 'net', CASE WHEN z.id IS NOT NULL THEN w.amount - w.refunded - z.fee END, 'status', w.status,
+        'provider', w.provider, 'provider_ref', w.provider_ref, 'paid_at', w.paid_at,
+        'settled_on', z.settled_on, 'payout_ref', z.payout_ref, 'transfer_no', b.batch_no, 'transfer_status', b.status, 'sent', d.amount,
+        'value_date', m.value_date, 'bank_reference', m.bank_reference,
+        'expected_amount', m.expected_amount, 'amount_mismatch', m.amount_mismatch,
+        'created_at', w.created_at) AS r, w.created_at AS at, w.id
+        FROM (SELECT 'payment'::text AS kind, p.id, p.sponsorship_id, p.sponsor_id, p.invoice_no, p.amount, p.currency,
+                     COALESCE(p.refunded_amount, 0) AS refunded, p.status::text AS status, p.provider,
+                     COALESCE(p.provider_payment_id, p.provider_ref) AS provider_ref, p.paid_at, p.created_at
+                FROM public.sponsorship_payments p
+              UNION ALL
+              SELECT 'guest_first_month', g.id, g.sponsorship_id, g.claimed_by, g.receipt_no, g.paid_amount, g.paid_currency,
+                     COALESCE(g.refunded_amount, 0), g.status::text, g.provider, g.provider_payment_id, g.paid_at, g.created_at
+                FROM public.guest_supports g WHERE g.sponsorship_id IS NOT NULL AND g.paid_at IS NOT NULL
+               ORDER BY 13 DESC, 2 LIMIT _cap) w
+        JOIN public.sponsorships s ON s.id = w.sponsorship_id
+        JOIN public.orphans o ON o.id = s.orphan_id
+        LEFT JOIN auth.users u ON u.id = w.sponsor_id
+        LEFT JOIN public.payment_settlements z ON z.voided_at IS NULL AND COALESCE(z.payment_id, z.guest_support_id) = w.id
+        LEFT JOIN public.transfer_batch_lines l ON l.released_at IS NULL AND COALESCE(l.payment_id, l.guest_support_id) = w.id
+        LEFT JOIN public.transfer_batches b ON b.id = l.batch_id
+        LEFT JOIN public.disbursements d ON d.id = l.disbursement_id
+        LEFT JOIN public.manual_transfer_reconciliations m ON m.payment_id = w.id) q;
+  ELSE
+    RAISE EXCEPTION 'admin_export: unknown dataset %', _dataset USING ERRCODE = '22023';
+  END IF;
+
+  PERFORM public.write_audit('admin.export', 'export', NULL,
+    jsonb_build_object('dataset', _dataset, 'rows', jsonb_array_length(_rows)));
+  RETURN _rows;
+END $fn$;
+
 REVOKE ALL ON FUNCTION public.transfer_today(), public.transfer_country_open(TEXT), public.pilot_country_ready(TEXT),
               public.claimed_first_month(UUID), public.transfer_sources(TEXT, UUID, UUID), public.payment_places(TEXT, UUID, UUID[], BOOLEAN, DATE), public.transfer_carry(), public.fund_allocation_pin(),
               public.transfer_unbatched(TEXT), public.payment_transfer(UUID, UUID),
               public.sponsorship_month_transfer(UUID, DATE), public.owns_sponsorship(UUID), public.family_wait_days(),
-              public.sponsorship_balance(), public.sponsor_given(UUID, DATE)
+              public.sponsorship_balance(), public.sponsorship_owed(), public.sponsor_given(UUID, DATE)
   FROM PUBLIC, anon, authenticated;
 -- تقرؤها سياسة الخطّ الزمني بصفة السائل، وتجيبه عن كفالته هو وحده.
 GRANT EXECUTE ON FUNCTION public.owns_sponsorship(UUID) TO authenticated;

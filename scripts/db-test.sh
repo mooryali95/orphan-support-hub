@@ -77,6 +77,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/transfer-review-verification.sql \
               supabase/tests/transfer-screens-verification.sql \
               supabase/tests/transfer-names-verification.sql \
+              supabase/tests/transfer-evidence-verification.sql \
               supabase/tests/transfer-charge-stop-verification.sql \
               supabase/tests/money-places-verification.sql \
               supabase/tests/money-conservation-verification.sql \

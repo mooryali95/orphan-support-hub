@@ -41,24 +41,30 @@ BEGIN
   RAISE NOTICE 'PASS — TA-01: شهرٌ لم يُرسل يُنبَّه عليه مرّة، ولا تُخفيه مسوّدة ولا حجزٌ ولا دولةٌ بلا إعداد';
 END $$;
 
--- TA-02 الإيصال: 24 شهراً بعد الإغلاق، وما لم يُستعمل 30 يوماً، ولا يُختم إلا ما اختفى.
+-- TA-02 الإيصال دليلُ مال: ما استُعمل لا يُحذف حتى تُعتمد مدّة، ومنه ما استُبدل، وما لم يُستعمل قطّ 30 يوماً، ولا يُختم إلا ما اختفى.
 DO $$
-DECLARE _b UUID; _d UUID; _used TEXT; _spare TEXT; _j JSONB; _n INT;
+DECLARE _b UUID; _d UUID; _used TEXT; _spare TEXT; _old TEXT; _j JSONB; _n INT;
 BEGIN
   PERFORM pg_temp.settle(pg_temp.tf_paid(pg_temp.child(7), 40, 'EUR', pg_temp.last_month() + 4, NULL, 'fake'));
   _b := pg_temp.send('REF-SLIP', 'EUR'); _d := pg_temp.row_for(_b, 7);
   PERFORM pg_temp.want('وصل', 'owner', format('org_batch_received(%L, %L, 40, %L)', _b, public.transfer_today(), 'EUR'), 'ok');
   _spare := pg_temp.upload(_d); _used := pg_temp.upload(_d);
+  _old := pg_temp.upload(_d); PERFORM pg_temp.want('سُلّم أوّلاً أقلّ', 'owner', pg_temp.hand(_d, 30, _old, 'EUR'), 'ok');
   PERFORM pg_temp.want('سُلّم', 'owner', pg_temp.hand(_d, 40, _used, 'EUR'), 'ok');
-  PERFORM pg_temp.want('أُكّد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
+  PERFORM pg_temp.seen(_d); PERFORM pg_temp.want('أُكّد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
   IF (SELECT closed_at FROM public.transfer_batches WHERE id = _b) IS NULL THEN RAISE EXCEPTION 'FAIL — لم يُغلق'; END IF;
   IF jsonb_array_length(public.transfer_slips_due()->'paths') <> 0 THEN RAISE EXCEPTION 'FAIL — إيصالٌ قبل موعده'; END IF;
-  UPDATE public.transfer_slips SET issued_at = now() - interval '31 days' WHERE path IN (_spare, _used);
+  UPDATE public.transfer_slips SET issued_at = now() - interval '31 days' WHERE path IN (_spare, _used, _old);
   IF public.transfer_slips_due()->'paths' <> jsonb_build_array(_spare) THEN RAISE EXCEPTION 'FAIL — غير المستعمل بعد 30 يوماً: %', public.transfer_slips_due(); END IF;
+  -- لم تُعتمد مدّة: لا يُحذف دليلُ مالٍ ولو بعد خمس سنين.
+  UPDATE public.transfer_batches SET closed_at = now() - interval '60 months' WHERE id = _b;
+  IF public.transfer_slips_due()->'paths' <> jsonb_build_array(_spare) THEN RAISE EXCEPTION 'FAIL — حُذف دليلٌ ولم تُعتمد مدّته: %', public.transfer_slips_due(); END IF;
+  UPDATE public.data_retention_policy SET retain_months = 24 WHERE entity = 'transfer_slips';
   UPDATE public.transfer_batches SET closed_at = now() - interval '23 months' WHERE id = _b;
   IF public.transfer_slips_due()->'paths' ? _used THEN RAISE EXCEPTION 'FAIL — حُذف قبل 24 شهراً'; END IF;
   UPDATE public.transfer_batches SET closed_at = now() - interval '25 months' WHERE id = _b;
-  IF NOT public.transfer_slips_due()->'paths' ? _used THEN RAISE EXCEPTION 'FAIL — بقي بعد 24 شهراً'; END IF;
+  IF NOT public.transfer_slips_due()->'paths' ?& ARRAY[_used, _old] THEN RAISE EXCEPTION 'FAIL — بقي بعد 24 شهراً'; END IF;
+  UPDATE public.data_retention_policy SET retain_months = NULL WHERE entity = 'transfer_slips';
   IF public.transfer_slips_done(ARRAY[_used, _spare]) <> 0 THEN RAISE EXCEPTION 'FAIL — خُتم «حُذف» والملفّ باقٍ'; END IF;
   DELETE FROM storage.objects WHERE name = _used;
   IF public.transfer_slips_done(ARRAY[_used, _spare]) <> 1 THEN RAISE EXCEPTION 'FAIL — لم يُختم ما حُذف'; END IF;
@@ -85,7 +91,7 @@ BEGIN
   SELECT * INTO _x FROM public.transfer_exclusions WHERE id = _e;
   IF _x.note IS NOT NULL OR _x.lift_reason IS NOT NULL OR _x.reason <> 'safeguarding' OR _x.lifted_at IS NULL
      OR (SELECT note FROM public.transfer_exclusions WHERE id = _live) IS NULL THEN RAISE EXCEPTION 'FAIL — المحو أخذ غير النصّين أو مسّ حجزاً قائماً'; END IF;
-  IF (SELECT count(*) FROM public.data_retention_policy WHERE (entity, retain_months) IN (('transfer_slips', 24), ('transfer_exclusions.notes', 12)) AND note LIKE '%قيد الاعتماد القانوني%') <> 2 THEN
+  IF (SELECT count(*) FROM public.data_retention_policy WHERE (entity, COALESCE(retain_months, 0)) IN (('transfer_slips', 0), ('transfer_exclusions.notes', 12)) AND note LIKE '%قيد الاعتماد القانوني%') <> 2 THEN
     RAISE EXCEPTION 'FAIL — صفّا مدّة الاحتفاظ'; END IF;
   RAISE NOTICE 'PASS — TA-03: نصّا الحجز يُمحيان ويبقى رمزه';
 END $$;

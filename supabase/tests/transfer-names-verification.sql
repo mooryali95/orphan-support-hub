@@ -27,7 +27,7 @@ DO $$
 DECLARE _j JSONB := pg_temp.as_user('plain', 'admin_transfer_settings_screen()'); _base JSONB := pg_temp.as_user('plain', 'admin_transfer_settings()');
         _s JSONB := _j->'settings'->0; _extra INTEGER;
 BEGIN
-  IF (_j - 'names' - 'proposers') IS DISTINCT FROM _base THEN RAISE EXCEPTION 'FAIL — الغلاف غيّر القراءة الأصل'; END IF;
+  IF (_j - 'names' - 'proposers' - 'deciders') IS DISTINCT FROM _base THEN RAISE EXCEPTION 'FAIL — الغلاف غيّر القراءة الأصل'; END IF;
   IF _j->'names'->>(_s->'preparers'->0->>'id') IS NULL OR _j->'names'->>(pg_temp.who('supervisor')::text) IS DISTINCT FROM 'اسم supervisor' THEN
     RAISE EXCEPTION 'FAIL — مسمًّى بلا اسم: %', _j->'names'; END IF;
   IF _j->'names' ? pg_temp.who('approver2')::text THEN RAISE EXCEPTION 'FAIL — اسمٌ فارغ عُرض اسماً'; END IF;

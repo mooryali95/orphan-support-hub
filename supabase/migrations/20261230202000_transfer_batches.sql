@@ -145,7 +145,8 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'id', _id);
 END $$;
 
-CREATE FUNCTION public.admin_transfer_setting_decide(_setting UUID, _activate BOOLEAN, _reason TEXT)
+-- النظام يقارن حساباتٍ لا أشخاصاً: من يفعّل يقول إنه يعرف الثلاثة وإنهم مختلفون، وقولُه مكتوبٌ في السجلّ.
+CREATE FUNCTION public.admin_transfer_setting_decide(_setting UUID, _activate BOOLEAN, _reason TEXT, _people_known BOOLEAN DEFAULT false)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _t public.transfer_settings; _o public.transfer_settings; _code TEXT; _n INTEGER;
 BEGIN
@@ -159,6 +160,7 @@ BEGIN
   IF NOT public.transfer_reason_ok(_reason, 10) THEN RETURN public.transfer_no('reason_required'); END IF;
   IF _activate IS TRUE THEN
     IF public.transfer_owns_org(_t.org_id) THEN RETURN public.transfer_no('person_is_org'); END IF;
+    IF _people_known IS NOT TRUE THEN RETURN public.transfer_no('people_unknown'); END IF;
     _code := public.transfer_setting_code(_t.country_code, _t.org_id, _t.fee_policy, _t.bank_account_ref, _t.start_month,
                                           _t.preparers, _t.approvers, _t.confirmers, _t.unbatched_days);
     IF _code IS NOT NULL THEN RETURN public.transfer_no(_code); END IF;
@@ -187,7 +189,7 @@ BEGIN
   UPDATE public.transfer_settings SET status = CASE WHEN _activate IS TRUE THEN 'active' ELSE 'refused' END,
          decided_by = auth.uid(), decided_at = now(), decide_reason = btrim(_reason) WHERE id = _setting;
   PERFORM public.transfer_log(CASE WHEN _activate IS TRUE THEN 'setting_activate' ELSE 'setting_refuse' END, 'setting',
-    _setting, _t.country_code, btrim(_reason), jsonb_build_object('org', _t.org_id, 'retired', _o.id));
+    _setting, _t.country_code, btrim(_reason), jsonb_build_object('org', _t.org_id, 'retired', _o.id, 'people_known', _activate IS TRUE));
   RETURN jsonb_build_object('ok', true, 'status', CASE WHEN _activate IS TRUE THEN 'active' ELSE 'refused' END);
 END $$;
 
@@ -196,6 +198,13 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT jsonb_build_object('id', u.id, 'email', public.mask_email(u.email),
            'factor', EXISTS (SELECT 1 FROM auth.mfa_factors f WHERE f.user_id = u.id AND f.status = 'verified'))
     FROM auth.users u WHERE u.id = _uid
+$$;
+
+-- من هو، كاملاً، لمديرٍ يراجع: اسمُه كما كتبه وبجانبه بريده المقنّع، فلا يُنتحل باسمٍ وحده.
+CREATE FUNCTION public.transfer_signature(_uid UUID) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT concat_ws(' · ', NULLIF(left(btrim(p.full_name), 80), ''), public.mask_email(u.email))
+    FROM auth.users u LEFT JOIN public.profiles p ON p.id = u.id WHERE u.id = _uid
 $$;
 
 -- ومديرٌ يملك جهةً لا يرى صفوفها هنا ولا في الحجوزات ولا في التحويلات: ما له منها في صفحة جهته.
@@ -954,14 +963,76 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
    WHERE d.id = _disbursement AND q.id = d.id
 $$;
 
--- هل يُصدَّق ما قالت الجهة إنه وصلها؟ بعملةٍ أخرى: إن وافق سعرَ المنصّة يوم سُجّل بفرقٍ لا يجاوز 10%، وإلا فهو
--- `unverified` لا يُؤكَّد عليه شيء. وبعملة التحويل: المستحقّ لكلّ طفلٍ هو المُرسل نفسه، فيُؤكَّد ما سُلّم كاملاً، لكنّ
--- ما وصل ناقصاً `short` لا يُغلق عليه التحويل. وكلاهما يقبله مديرٌ لم يشارك بسبب، فيصير لكلّ طفلٍ نصيبه ممّا وصل. فارغٌ قبل التسجيل.
+-- له يدٌ في هذا التحويل: أعدّه أو اعتمده أو سجّله، أو سجّل للجهة، أو أدخل كشف المزوّد لأحد أسطره.
+CREATE FUNCTION public.transfer_had_hand(_batch UUID, _who UUID) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.transfer_batches b WHERE b.id = _batch
+                  AND (_who = ANY (b.editors) OR _who IN (b.authorised_by, b.received_by)))
+      OR public.transfer_first_authorised(_batch, _who) IS NOT NULL
+      OR EXISTS (SELECT 1 FROM public.disbursements d WHERE d.batch_id = _batch AND _who IN (d.handed_by, d.created_by))
+      OR EXISTS (SELECT 1 FROM public.transfer_batch_lines l JOIN public.payment_settlements z ON z.id = l.settlement_id
+                  WHERE l.batch_id = _batch AND z.evidence = 'provider' AND z.recorded_by = _who)
+$$;
+
+-- كم يبعد ما وصل بعملةٍ أخرى عن سعر المنصّة ويمضي بلا سؤال: 3%، ورسمُ بنكٍ مراسلٍ وفرقُ يومٍ لا يجاوزانها. قرارُ المالك،
+-- يتغيّر من هنا وحده.
+CREATE FUNCTION public.transfer_fx_tolerance() RETURNS numeric
+LANGUAGE sql IMMUTABLE SET search_path = public AS $$ SELECT 0.03 $$;
+
+-- لِمَ لا يكفي سعر المنصّة وحده لتصديق ما وصل بعملةٍ أخرى. فارغٌ = يكفي.
+--   no_rate: لا سعر يوم سُجّل. writer: كتبه من له يدٌ في هذا التحويل، أو من سُمّي له، أو صاحب الجهة، أو لا يُعرف كاتبه.
+--   jump: قفز أكثر من 5% عن سعرٍ آخر للعملتين في الشهر الذي قبله، فلا يكفي قولُ واحد. far: ما وصل أبعدُ من الهامش.
+CREATE FUNCTION public.transfer_rate_doubt(_batch UUID) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE
+    WHEN b.received_on IS NULL OR b.received_currency = b.currency THEN NULL
+    WHEN x.id IS NULL THEN 'no_rate'
+    -- وما أُغلق حُكم عليه يوم أُغلق: لا يعود سؤالاً لأن صاحب السعر سُمّي بعده أو حُذف حسابه.
+    WHEN b.closed_at IS NULL AND (x.created_by IS NULL OR public.transfer_had_hand(b.id, x.created_by)
+      OR EXISTS (SELECT 1 FROM public.care_organizations c WHERE c.id = b.org_id AND c.owner_id = x.created_by)
+      OR EXISTS (SELECT 1 FROM public.transfer_settings t WHERE (t.id = b.setting_id
+                    OR (t.org_id = b.org_id AND t.country_code = b.country_code AND t.status = 'active'))
+                  AND x.created_by = ANY (t.preparers || t.approvers || t.confirmers))) THEN 'writer'
+    WHEN EXISTS (SELECT 1 FROM public.fx_rates p
+                  WHERE p.id <> x.id AND p.created_at <= x.created_at AND p.as_of BETWEEN x.as_of - 30 AND x.as_of
+                    AND NOT public.fx_source_is_seed(p.source)
+                    AND (p.base, p.quote) IN ((x.base, x.quote), (x.quote, x.base))
+                    AND abs(x.rate / CASE WHEN p.base = x.base THEN p.rate ELSE 1 / p.rate END - 1) > 0.05) THEN 'jump'
+    WHEN abs(b.received_amount / (public.transfer_effective_total(b.id) * b.received_fx) - 1) > public.transfer_fx_tolerance() THEN 'far'
+  END
+    FROM public.transfer_batches b LEFT JOIN public.fx_rates x ON x.id = b.received_fx_id WHERE b.id = _batch
+$$;
+
+-- لوحة الأسعار تقول من كتب كلّ سعر: هو نفسه الذي يُقاس به ما وصل الجهات. واليوم يومُ الرياض.
+CREATE OR REPLACE FUNCTION public.admin_fx_overview()
+RETURNS JSONB LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _d INTEGER := public.fx_max_age_days();
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501'; END IF;
+  RETURN jsonb_build_object(
+    'max_age_days', _d,
+    'rates', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+               'base', l.base, 'quote', l.quote, 'rate', l.rate, 'as_of', l.as_of,
+               'source', l.source, 'indicative', l.indicative,
+               'seed', public.fx_source_is_seed(l.source),
+               'updated_at', l.created_at, 'updated_by', l.created_by, 'writer', public.transfer_signature(l.created_by),
+               'fresh', l.as_of >= public.transfer_today() - _d)
+             ORDER BY l.base, l.quote)
+        FROM (SELECT DISTINCT ON (base, quote) *
+                FROM public.fx_rates ORDER BY base, quote, as_of DESC, created_at DESC) l),
+      '[]'::jsonb));
+END $fn$;
+
+-- هل يُصدَّق ما قالت الجهة إنه وصلها؟ بعملةٍ أخرى: إن وافق سعرَ المنصّة يوم سُجّل في الهامش وكان السعر يصلح مقياساً
+-- (`transfer_rate_doubt`)، وإلا فهو `unverified` لا يُؤكَّد عليه شيء. وبعملة التحويل: المستحقّ لكلّ طفلٍ هو المُرسل نفسه، فيُؤكَّد
+-- ما سُلّم كاملاً، لكنّ ما وصل ناقصاً `short` لا يُغلق عليه التحويل. وكلاهما يقبله مديرٌ لم يشارك بسبب، فيصير لكلّ طفلٍ نصيبه ممّا
+-- وصل. فارغٌ قبل التسجيل.
 CREATE FUNCTION public.transfer_received_state(_batch UUID) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT CASE WHEN b.received_on IS NULL THEN NULL WHEN b.received_ok_at IS NOT NULL THEN 'accepted'
               WHEN b.received_currency = b.currency THEN CASE WHEN b.received_amount < public.transfer_effective_total(b.id) THEN 'short' ELSE 'ok' END
-              WHEN abs(b.received_amount / (public.transfer_effective_total(b.id) * b.received_fx) - 1) <= 0.10 THEN 'ok'
+              WHEN public.transfer_rate_doubt(b.id) IS NULL THEN 'ok'
               ELSE 'unverified' END
     FROM public.transfer_batches b WHERE b.id = _batch
 $$;
@@ -1002,15 +1073,10 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
    WHERE d.id = _disbursement AND d.status = 'returned'
 $$;
 
--- له يدٌ في هذا التحويل قبل التأكيد: أعدّه أو اعتمده أو سجّله، أو سجّل للجهة، أو أدخل كشف المزوّد لأحد أسطره.
+-- وللسائل نفسه: من له يدٌ في التحويل لا يؤكّده ولا يقبل ما وصل منه.
 CREATE FUNCTION public.transfer_took_part(_batch UUID) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT EXISTS (SELECT 1 FROM public.transfer_batches b WHERE b.id = _batch
-                  AND (auth.uid() = ANY (b.editors) OR auth.uid() IN (b.authorised_by, b.received_by)))
-      OR public.transfer_first_authorised(_batch, auth.uid()) IS NOT NULL
-      OR EXISTS (SELECT 1 FROM public.disbursements d WHERE d.batch_id = _batch AND auth.uid() IN (d.handed_by, d.created_by))
-      OR EXISTS (SELECT 1 FROM public.transfer_batch_lines l JOIN public.payment_settlements z ON z.id = l.settlement_id
-                  WHERE l.batch_id = _batch AND z.evidence = 'provider' AND z.recorded_by = auth.uid())
+  SELECT public.transfer_had_hand(_batch, auth.uid())
 $$;
 
 CREATE FUNCTION public.transfer_verdict_label(_verdict TEXT, _hold TEXT, _officer BOOLEAN) RETURNS text
@@ -1036,11 +1102,17 @@ BEGIN
     'batches', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', b.id, 'batch_no', b.batch_no, 'org_id', b.org_id, 'org', c.name,
         'currency', b.currency, 'month', to_char(b.month, 'YYYY-MM'), 'status', b.status, 'total', b.total,
         'lines', q.lines, 'waiting', q.waiting, 'waiting_family', q.family, 'delivered', q.delivered, 'transferred_on', b.transferred_on,
+        -- ما لم يصل أسرةً من المُرسل: عاد إلى حسابنا أو ضاع، ومبلغُه بعملته؛ ومبلغٌ وصل الجهة ناقصاً. فلا يُقرأ «اكتمل» كأنه سُلّم كلّه.
+        'returned', q.returned, 'arrived_short', b.received_currency = b.currency AND b.received_amount < public.transfer_effective_total(b.id),
+        'back', COALESCE((SELECT jsonb_agg(jsonb_build_object('kind', z.kind, 'currency', z.currency, 'sum', z.sum) ORDER BY z.kind, z.currency)
+           FROM (SELECT r.kind, r.currency, sum(r.amount) AS sum FROM public.transfer_returns r
+                  WHERE r.batch_id = b.id AND r.state = 'confirmed' GROUP BY 1, 2) z), '[]'::jsonb),
         'days', public.transfer_today() - b.transferred_on, 'received', b.received_on IS NOT NULL,
         'closed', b.closed_at IS NOT NULL) ORDER BY b.created_at DESC)
       FROM public.transfer_batches b JOIN public.care_organizations c ON c.id = b.org_id
       CROSS JOIN LATERAL (SELECT count(*) AS lines, count(*) FILTER (WHERE d.status = 'transferred') AS waiting,
-             count(*) FILTER (WHERE d.status = 'waiting_family') AS family, count(*) FILTER (WHERE d.status = 'delivered') AS delivered
+             count(*) FILTER (WHERE d.status = 'waiting_family') AS family, count(*) FILTER (WHERE d.status = 'delivered') AS delivered,
+             count(*) FILTER (WHERE d.status = 'returned') AS returned
              FROM public.transfer_batch_lines l LEFT JOIN public.disbursements d ON d.id = l.disbursement_id
             WHERE l.batch_id = b.id) q
      WHERE b.country_code = _country AND NOT public.transfer_owns_org(b.org_id)), '[]'::jsonb),
@@ -1048,15 +1120,20 @@ BEGIN
     -- لم يصل ولم يَعُد مرشّحاً بعد: خارجٌ برمزه، لا «أُرسل». و`before` ما قبل شهر البدء ولم يُنفق، و`part` باقي أشهرٍ بدأ
     -- تخصيصها في سجلّ الدعم: عددها ومجموعها بعملتها، ومكانهما سجلّ الدعم لا هذا التحويل.
     'coverage', COALESCE((SELECT jsonb_agg(jsonb_build_object('org_id', v.org_id, 'currency', v.currency, 'sent', v.sent,
-        'open', v.open, 'ready', v.ready, 'out', v.out, 'before', jsonb_build_object('count', v.before_n, 'sum', v.before_sum),
+        'open', v.open, 'ready', v.ready, 'out', v.out,
+        'sums', jsonb_build_object('sent', v.sent_sum, 'open', v.open_sum, 'ready', v.ready_sum, 'out', v.out_sum), 'before', jsonb_build_object('count', v.before_n, 'sum', v.before_sum),
         'part', jsonb_build_object('count', v.part_n, 'sum', v.part_sum)) || CASE WHEN _admin THEN jsonb_build_object('out_by_code', v.codes) ELSE '{}'::jsonb END)
       FROM (SELECT u.org_id, u.currency, sum(u.sent)::int AS sent, sum(u.open)::int AS open, sum(u.ready)::int AS ready,
-                   sum(u.out)::int AS out, sum(u.before_n)::int AS before_n, sum(u.before_sum) AS before_sum,
+                   sum(u.out)::int AS out, sum(u.sent_sum) AS sent_sum, sum(u.open_sum) AS open_sum, sum(u.ready_sum) AS ready_sum,
+                   sum(u.out_sum) AS out_sum, sum(u.before_n)::int AS before_n, sum(u.before_sum) AS before_sum,
                    sum(u.part_n)::int AS part_n, sum(u.part_sum) AS part_sum, COALESCE(jsonb_object_agg(u.code, u.out) FILTER (WHERE u.out > 0), '{}'::jsonb) AS codes
               FROM (SELECT b.org_id, l.currency, CASE WHEN d.status = 'returned' THEN 'return_short' END AS code,
                            (count(*) FILTER (WHERE b.status = 'recorded' AND d.status <> 'returned'))::int AS sent,
                            (count(*) FILTER (WHERE b.status <> 'recorded'))::int AS open, 0 AS ready,
                            (count(*) FILTER (WHERE d.status = 'returned'))::int AS out,
+                           COALESCE(sum(l.sent_amount) FILTER (WHERE b.status = 'recorded' AND d.status <> 'returned'), 0) AS sent_sum,
+                           COALESCE(sum(l.sent_amount) FILTER (WHERE b.status <> 'recorded'), 0) AS open_sum, 0::numeric AS ready_sum,
+                           COALESCE(sum(l.sent_amount) FILTER (WHERE d.status = 'returned'), 0) AS out_sum,
                            0 AS before_n, 0::numeric AS before_sum, 0 AS part_n, 0::numeric AS part_sum
                       FROM public.transfer_batch_lines l JOIN public.transfer_batches b ON b.id = l.batch_id
                       LEFT JOIN public.disbursements d ON d.id = l.disbursement_id
@@ -1064,6 +1141,8 @@ BEGIN
                     UNION ALL
                     SELECT c.org_id, c.currency, public.transfer_verdict_label(COALESCE(c.reason, 'ok'), c.hold, _off), 0, 0,
                            (count(*) FILTER (WHERE c.reason IS NULL))::int, (count(*) FILTER (WHERE c.reason IS NOT NULL AND NOT c.outside))::int,
+                           0, 0, COALESCE(sum(c.free) FILTER (WHERE c.reason IS NULL), 0),
+                           COALESCE(sum(c.free) FILTER (WHERE c.reason IS NOT NULL AND NOT c.outside), 0),
                            (count(*) FILTER (WHERE c.reason = 'before_start' AND c.free > 0))::int,
                            COALESCE(sum(c.free) FILTER (WHERE c.reason = 'before_start'), 0),
                            (count(*) FILTER (WHERE c.reason <> 'before_start' AND c.fund_state = 'part_in_fund' AND c.free > 0))::int,
@@ -1095,7 +1174,8 @@ BEGIN
       -- ما يقوله المبلغ الواصل عن السعر، وبجانبه سعر المنصّة يوم سُجّل.
       'received_state', public.transfer_received_state(_batch),
       'received_rate', CASE WHEN _b.received_currency <> _b.currency THEN round(_b.received_amount / public.transfer_effective_total(_batch), 6) END,
-      'platform_rate', _b.received_fx, 'platform_rate_on', _b.received_fx_on)
+      'platform_rate', _b.received_fx, 'platform_rate_on', _b.received_fx_on,
+      'rate_doubt', public.transfer_rate_doubt(_batch), 'rate_tolerance', public.transfer_fx_tolerance())
       || CASE WHEN _admin THEN jsonb_build_object('bank_account_ref', _t.bank_account_ref, 'bank_ref', _b.bank_ref,
         'cancel_reason', _b.cancel_reason, 'prepared_by', public.transfer_person(_b.prepared_by)->>'email',
         'submitted_by', public.transfer_person(_b.submitted_by)->>'email',
@@ -1114,7 +1194,7 @@ BEGIN
           'due', u.due, 'short', d.handed_amount < u.due,
           'missing', CASE WHEN d.status = 'returned' THEN public.transfer_row_missing(d.id) END,
           'problem', d.handover_problem, 'waiting_reason', CASE WHEN _admin THEN d.waiting_reason END,
-          'slip', d.slip_path IS NOT NULL, 'returned_on', d.returned_on,
+          'slip', d.slip_path IS NOT NULL, 'slip_refused', d.slip_refused_reason, 'returned_on', d.returned_on,
           'return_pending', EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.disbursement_id = d.id AND r.state = 'proposed')) END)
         ORDER BY l.line_no)
       FROM public.transfer_batch_lines l JOIN public.orphans o ON o.id = l.orphan_id
@@ -1712,15 +1792,16 @@ REVOKE ALL ON FUNCTION
   public.claim_guest_support_core(TEXT), public.claim_guest_support_core_open(TEXT),
   public.transfer_people_code(TEXT, UUID, UUID[], UUID[], UUID[]),
   public.transfer_setting_code(TEXT, UUID, TEXT, TEXT, DATE, UUID[], UUID[], UUID[], INTEGER),
-  public.transfer_person(UUID), public.guard_org_owner(),
+  public.transfer_person(UUID), public.transfer_signature(UUID), public.guard_org_owner(),
   public.transfer_candidates(TEXT, UUID, TEXT, DATE, UUID), public.transfer_lines_hash(UUID), public.transfer_ready_hash(UUID),
   public.transfer_lock_sources(UUID[], UUID[]), public.transfer_lock_lines(UUID), public.transfer_batch_lock(UUID), public.transfer_batch_visible(UUID),
   public.transfer_batch_changed(UUID), public.transfer_corrections(UUID), public.transfer_hold_label(TEXT, BOOLEAN),
   public.transfer_refund_settled(), public.transfer_batch_dues(UUID), public.transfer_lift_blocked(UUID, TEXT),
   public.transfer_verdict_label(TEXT, TEXT, BOOLEAN), public.transfer_batch_balance(UUID), public.transfer_effective_total(UUID),
   public.transfer_row_due(UUID), public.transfer_received_state(UUID), public.transfer_row_missing(UUID), public.transfer_took_part(UUID),
+  public.transfer_had_hand(UUID, UUID), public.transfer_fx_tolerance(), public.transfer_rate_doubt(UUID),
   public.admin_transfer_setting_propose(TEXT, UUID, TEXT, TEXT, DATE, UUID[], UUID[], UUID[], INTEGER, TEXT),
-  public.admin_transfer_setting_decide(UUID, BOOLEAN, TEXT), public.admin_transfer_settings(),
+  public.admin_transfer_setting_decide(UUID, BOOLEAN, TEXT, BOOLEAN), public.admin_transfer_settings(),
   public.transfer_settlement_import(JSONB, TEXT, BOOLEAN), public.admin_transfer_settlement_void(UUID, TEXT),
   public.transfer_batch_prepare(TEXT, UUID, TEXT, DATE), public.transfer_batch_submit(UUID, TEXT),
   public.transfer_batch_return(UUID, TEXT), public.transfer_batch_cancel(UUID, TEXT),
@@ -1733,7 +1814,7 @@ REVOKE ALL ON FUNCTION
 REVOKE ALL ON FUNCTION public.claim_guest_support_core(TEXT) FROM service_role;
 GRANT EXECUTE ON FUNCTION
   public.admin_transfer_setting_propose(TEXT, UUID, TEXT, TEXT, DATE, UUID[], UUID[], UUID[], INTEGER, TEXT),
-  public.admin_transfer_setting_decide(UUID, BOOLEAN, TEXT), public.admin_transfer_settings(),
+  public.admin_transfer_setting_decide(UUID, BOOLEAN, TEXT, BOOLEAN), public.admin_transfer_settings(),
   public.transfer_settlement_import(JSONB, TEXT, BOOLEAN), public.admin_transfer_settlement_void(UUID, TEXT),
   public.transfer_batch_prepare(TEXT, UUID, TEXT, DATE), public.transfer_batch_submit(UUID, TEXT),
   public.transfer_batch_return(UUID, TEXT), public.transfer_batch_cancel(UUID, TEXT),

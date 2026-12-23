@@ -40,23 +40,24 @@ END $$;
 CREATE INDEX idx_transfer_audit_unbatched ON public.transfer_audit (entity_id) WHERE action = 'unbatched_alert';
 
 -- ═══════════════════════════════════════════════════════════════
--- 2) الاحتفاظ: الإيصال 24 شهراً بعد إغلاق التحويل، وملاحظتا الحجز 12 شهراً بعد رفعه
+-- 2) الاحتفاظ: الإيصال لا يُحذف حتى تُعتمد مدّته، وملاحظتا الحجز 12 شهراً بعد رفعه
 -- ═══════════════════════════════════════════════════════════════
 INSERT INTO public.data_retention_policy (entity, basis, retain_months, note) VALUES
-  ('transfer_slips', 'legitimate_interest', 24,
-   'صورة إيصال الاستلام الموقّع من الأسرة: يُحذف الملفّ بعد 24 شهراً من إغلاق التحويل ويبقى معرّفه وبصمته ويومه. وما رُفع ولم يُستعمل يُحذف بعد 30 يوماً. المدّة قيد الاعتماد القانوني.'),
+  ('transfer_slips', 'legitimate_interest', NULL,
+   'صورة إيصال الاستلام الموقّع من الأسرة، وما حلّ غيرُها محلّها: لا يُحذف شيءٌ منها آلياً حتى تعتمد الجهة القانونية والمالية مدّة. وما رُفع ولم يُستعمل قطّ يُحذف بعد 30 يوماً. المدّة قيد الاعتماد القانوني.'),
   ('transfer_exclusions.notes', 'legitimate_interest', 12,
    'ملاحظة حجز التحويل وسبب رفعه: يُمحى النصّان بعد 12 شهراً من رفع الحجز ويبقى رمز السبب ويوماه. المدّة قيد الاعتماد القانوني.')
 ON CONFLICT (entity) DO UPDATE SET basis = EXCLUDED.basis, retain_months = EXCLUDED.retain_months, note = EXCLUDED.note, updated_at = now();
 
--- ما استحقّ حذف ملفّه. لا يعيد إلا المسارات: الحذف من المخزن للخادم.
+-- ما استحقّ حذف ملفّه. لا يعيد إلا المسارات: الحذف من المخزن للخادم. وما استُعمل مرّةً دليلُ مال، ولو حلّ غيرُه محلّه: يبقى حتى
+-- تُكتب مدّةٌ معتمدة، ثم يُعدّ من إغلاق تحويله.
 CREATE FUNCTION public.transfer_slips_due(_limit INTEGER DEFAULT 500) RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT jsonb_build_object('ok', true, 'paths', COALESCE((SELECT jsonb_agg(q.path) FROM (
     SELECT p.path FROM public.transfer_slips p
       JOIN public.disbursements d ON d.id = p.disbursement_id JOIN public.transfer_batches b ON b.id = d.batch_id
-     WHERE p.deleted_at IS NULL AND CASE WHEN d.slip_path = p.path
-             THEN b.closed_at < now() - make_interval(months => (SELECT COALESCE(retain_months, 24) FROM public.data_retention_policy WHERE entity = 'transfer_slips'))
+     WHERE p.deleted_at IS NULL AND CASE WHEN p.used_at IS NOT NULL
+             THEN b.closed_at < now() - make_interval(months => (SELECT retain_months FROM public.data_retention_policy WHERE entity = 'transfer_slips'))
              ELSE p.issued_at < now() - interval '30 days' END
      ORDER BY p.issued_at LIMIT GREATEST(1, LEAST(COALESCE(_limit, 500), 1000))) q), '[]'::jsonb))
 $$;

@@ -360,7 +360,7 @@ BEGIN
     _j := pg_temp.as_user('proposer', format('admin_transfer_setting_propose(%L, %L, %L, %L, %L, %L, %L, %L, 35, %L)', 'LK', _org, pg_temp.one('wamy_bears', 'deducted'),
       'مستفيد 9900', pg_temp.month(_n), ARRAY[pg_temp.who('preparer')], ARRAY[pg_temp.who('approver')], ARRAY[pg_temp.who('confirmer')], 'إعدادٌ لاختبار الحفظ'));
     IF _j->>'id' IS NULL THEN RETURN pg_temp.said(_j); END IF;
-    _t := pg_temp.code(pg_temp.as_user('decider', format('admin_transfer_setting_decide(%L, true, %L)', _j->>'id', 'راجعت الأسماء والحساب')));
+    _t := pg_temp.code(pg_temp.as_user('decider', format('admin_transfer_setting_decide(%L, true, %L, true)', _j->>'id', 'راجعت الأسماء والحساب')));
     IF _t <> 'ok' THEN PERFORM pg_temp.as_user('decider', format('admin_transfer_setting_decide(%L, false, %L)', _j->>'id', 'يُؤجَّل')); END IF;
     RETURN pg_temp.owner_of(_org) || ' من ' || pg_temp.month(_n) || CASE WHEN _t = 'ok' THEN ' ok' ELSE ' رُفض ' || _t END;
   WHEN 'draft' THEN
@@ -437,6 +437,7 @@ BEGIN
       _a := CASE CASE current_setting('mc.op') WHEN 'shortfall' THEN 0 ELSE pg_temp.rnd(3) END WHEN 0 THEN round(COALESCE(_x.due, _x.amount) * 0.9, 2) ELSE COALESCE(_x.due, _x.amount) END;
       RETURN _a || ' من ' || COALESCE(_x.due::text, '؟') || ' ' || pg_temp.said(pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, %L, %L)', _x.id, public.transfer_today(), 'BK-' || pg_temp.rnd(1000000), _a, 'أعاده البنك')));
     END IF;
+    IF _x.handed_on IS NOT NULL THEN PERFORM pg_temp.as_user('confirmer', format('transfer_slip_open(%L)', _x.id)); END IF;
     RETURN concat(_pre, pg_temp.said(pg_temp.as_user('confirmer', CASE WHEN _x.handed_on IS NULL THEN format('transfer_family_wait(%L, %L)', _x.id, 'لم يُوصل إلى أسرته') ELSE format('transfer_confirm_delivery(%L)', _x.id) END)));
   WHEN 'back_decide' THEN
     SELECT r.* INTO _x FROM public.transfer_returns r WHERE r.state = 'proposed' ORDER BY r.bank_ref LIMIT 1;
@@ -778,6 +779,10 @@ BEGIN
       ('العائد', b.came_back, CASE WHEN r.other THEN b.came_back ELSE COALESCE(r.back, 0) END),
       ('ما لم يُصرف', b.undisbursed, COALESCE(p.left_here, 0) + b.came_back - COALESCE(d.gone_back, 0))) v(k, got, want)) q WHERE q.got IS DISTINCT FROM q.want;
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C6 حساب ما لم يُصرف يخالف الأماكن', _bad); END IF;
+  -- وما على الندوة لأطفالٍ دُفع لهم، وأسبابُ أنّ ما عندنا لا يكفيه: يُغلقان على ما لم يُصرف، سنتاً بسنت.
+  SELECT string_agg(o.currency || ' ' || (o.children + o.promised + o.outside - o.fees - o.refunds - o.lost) || ' والصواب ' || b.undisbursed, ' ؛ ') INTO _bad
+    FROM public.sponsorship_owed() o FULL JOIN public.sponsorship_balance() b USING (currency) WHERE b.undisbursed IS DISTINCT FROM o.children + o.promised + o.outside - o.fees - o.refunds - o.lost;
+  IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C6 ما على الندوة لا يُغلق', _bad); END IF;
   -- وما تعرضه لوحة الإدارة نفسُها: المحصَّل ما دُفع ولم يُردّ ولم يُنازَع، والمصروف ما خرج ولم يعد.
   SELECT string_agg(COALESCE(q.cur, x->>'currency') || ' ' || (x->>'collected') || '/' || (x->>'disbursed') || ' والصواب ' || q.kept || '/' || q.out, ' ؛ ') INTO _bad
     FROM (SELECT p.currency AS cur, sum(p.paid - p.refunded - p.disputed) AS kept, COALESCE(max(b.sent - b.came_back), 0) AS out
@@ -921,6 +926,7 @@ BEGIN
       END IF;
       _d.due := public.transfer_row_due(_d.id);
       IF _d.handed_amount IS DISTINCT FROM _d.due THEN _log := _log || ' تسليم ' || _d.due || ':' || pg_temp.code(pg_temp.hand_row(_d.id, _b.org_id, _d.due, (SELECT received_currency FROM public.transfer_batches WHERE id = _batch))); END IF;
+      PERFORM pg_temp.as_user('confirmer', format('transfer_slip_open(%L)', _d.id));
       _log := _log || ' تأكيد:' || pg_temp.code(pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _d.id)));
     END LOOP;
     FOR _d IN SELECT d.id FROM public.disbursements d JOIN public.transfer_batch_lines l ON l.disbursement_id = d.id AND l.released_at IS NULL WHERE d.batch_id = _batch AND d.status = 'returned' LOOP

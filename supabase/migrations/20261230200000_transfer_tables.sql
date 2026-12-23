@@ -175,6 +175,8 @@ CREATE TABLE public.transfer_batches (
   -- وصل بعملةٍ أخرى: سعر المنصّة يوم سُجّل (فارغٌ = لا سعر)، ومن قبِل المبلغ حين لا يوافقه السعر.
   received_fx        NUMERIC(20,10) CHECK (received_fx > 0),
   received_fx_on     DATE,
+  -- صفّ السعر نفسه: من كتبه يُعرف منه، فلا يُقاس المال بسعرٍ كتبه من له يدٌ في تحويله.
+  received_fx_id     UUID REFERENCES public.fx_rates(id) ON DELETE RESTRICT,
   received_ok_by     UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
   received_ok_at     TIMESTAMPTZ,
   received_ok_reason TEXT CHECK (received_ok_reason IS NULL OR length(btrim(received_ok_reason)) BETWEEN 5 AND 500),
@@ -282,6 +284,8 @@ ALTER TABLE public.disbursements
   ADD COLUMN slip_path        TEXT,
   ADD COLUMN slip_object      UUID,
   ADD COLUMN slip_etag        TEXT,
+  -- أعاده من يؤكّد: لا يطابق ما كُتب. تقرؤه الجهة حتى ترفع غيره.
+  ADD COLUMN slip_refused_reason TEXT CHECK (slip_refused_reason IS NULL OR length(btrim(slip_refused_reason)) BETWEEN 5 AND 500),
   ADD COLUMN confirmed_by     UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
   ADD COLUMN announced_at     TIMESTAMPTZ,
   ADD COLUMN returned_on      DATE,
@@ -468,6 +472,9 @@ CREATE TABLE public.transfer_slips (
   object_id       UUID,
   etag            TEXT,
   used_at         TIMESTAMPTZ,
+  -- المبلغ الذي سُجّل بها، ومتى ردّها من يؤكّد: الصورة نفسها لا تشهد لمبلغٍ آخر، ولا تعود بعد ردّها.
+  used_amount     NUMERIC(14,2),
+  refused_at      TIMESTAMPTZ,
   deleted_at      TIMESTAMPTZ
 );
 CREATE INDEX idx_transfer_slips_row ON public.transfer_slips (disbursement_id);

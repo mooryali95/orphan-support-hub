@@ -157,7 +157,7 @@ CREATE FUNCTION pg_temp.prepare() RETURNS jsonb LANGUAGE sql AS $$
 CREATE FUNCTION pg_temp.deliver(_row UUID, _amount NUMERIC, _cur TEXT) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   PERFORM pg_temp.want('تسليم', 'owner', pg_temp.hand(_row, _amount, pg_temp.upload(_row), _cur), 'ok');
-  PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _row), 'ok');
+  PERFORM pg_temp.seen(_row); PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _row), 'ok');
 END $$;
 DO $$
 DECLARE _m DATE := pg_temp.last_month(); _t DATE := public.transfer_today(); _j JSONB; _i UUID; _b UUID; _b2 UUID; _bl UUID; _d UUID; _r UUID; _x RECORD;
@@ -276,7 +276,7 @@ BEGIN
   PERFORM pg_temp.want('القبول', 'approver2', format('transfer_received_accept(%L, %L)', _b, 'أخذ البنك المراسل رسمه وإشعاره عندي'), 'ok');
   PERFORM pg_temp.is('وصل ناقصاً وقُبل', pg_temp.parts('EUR') || ' | ' || pg_temp.places('EUR'), '100 0 0 0 100 0 0 0 0 0 | 0 0 0 0 5 0');
   _d := pg_temp.row_for(_b, 2); PERFORM pg_temp.want('تسليم النصيب', 'owner', pg_temp.hand(_d, 47.50, pg_temp.upload(_d), 'EUR'), 'ok');
-  PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
+  PERFORM pg_temp.seen(_d); PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
   _j := pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 47.50, %L)', pg_temp.row_for(_b, 3), _t, 'BACK-SB4', 'أعادته الجهة'));
   PERFORM pg_temp.want('إعادة', 'confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'رأيته في الحساب'), 'ok');
   -- للطفل خمسون تُرسل له من جديد، وعندنا 47.50: الباقي تتحمّله الندوة، ويقرؤه الحساب ولا يُخفيه.

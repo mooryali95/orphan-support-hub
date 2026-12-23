@@ -13,7 +13,11 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
                                   || COALESCE(NULLIF(s->'confirmers', 'null'), '[]')) x)), '{}'::jsonb),
       'proposers', COALESCE((SELECT jsonb_object_agg(t.id, left(btrim(p.full_name), 80))
           FROM jsonb_array_elements(j->'settings') s JOIN public.transfer_settings t ON t.id = (s->>'id')::uuid
-          JOIN public.profiles p ON p.id = t.proposed_by AND btrim(COALESCE(p.full_name, '')) <> ''), '{}'::jsonb))
+          JOIN public.profiles p ON p.id = t.proposed_by AND btrim(COALESCE(p.full_name, '')) <> ''), '{}'::jsonb),
+      -- ومن فعّل أو رفض: يبقى معروفاً بعد أن يُستبدل الإعداد.
+      'deciders', COALESCE((SELECT jsonb_object_agg(t.id, public.transfer_signature(t.decided_by))
+          FROM jsonb_array_elements(j->'settings') s JOIN public.transfer_settings t ON t.id = (s->>'id')::uuid
+         WHERE t.decided_by IS NOT NULL), '{}'::jsonb))
     FROM public.admin_transfer_settings() j
 $$;
 
