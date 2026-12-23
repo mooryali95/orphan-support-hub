@@ -52,6 +52,8 @@ CREATE TEMP TABLE mc_ended (s UUID, what TEXT);
 CREATE TEMP TABLE mc_late (s UUID);
 -- دُفعت عند جهةٍ بلا إعداد ولم تصلُح للإرسال يوماً، ثم انتقل طفلها: لا يعرف أحدٌ أسُوّيت باليد أم لا.
 CREATE TEMP TABLE mc_gap (source UUID PRIMARY KEY);
+-- وما انتقل طفلُها مرّة: حكمُها حكمُ الجهة التي دُفعت عندها، ولا تغيّره جهةٌ مرّ بها بعدها.
+CREATE TEMP TABLE mc_moved (source UUID PRIMARY KEY);
 CREATE TEMP TABLE mc_now (n INTEGER, kind TEXT, source UUID, s UUID, road TEXT, org_id UUID, paid_on DATE, paid NUMERIC, refunded NUMERIC, state TEXT, net NUMERIC,
   line UUID, line_amount NUMERIC, batch TEXT, row_status TEXT, gone BOOLEAN, promised NUMERIC, bank_recorded NUMERIC, bank_confirmed NUMERIC,
   verdict TEXT, hold TEXT, outside BOOLEAN, resent BOOLEAN, approved NUMERIC, drafts NUMERIC, alerted BOOLEAN, unsaid BOOLEAN, mute BOOLEAN, cur TEXT, shut TEXT, spent NUMERIC,
@@ -327,7 +329,9 @@ BEGIN
     -- ما لم يصل حسابنا بعد، وشهرُ ضيفٍ لم يطالب، لم يصلُحا للإرسال يوماً. وقد يكونان من مال تحويل جهته هذه: لم يُسلَّما باليد.
     INSERT INTO pg_temp.mc_seen SELECT q.id FROM (SELECT g.id, g.orphan_id, public.cc_local_day(g.paid_at) AS on_day, public.cc_local_day(g.paid_at) AS month FROM public.guest_supports g WHERE g.paid_at IS NOT NULL
         UNION SELECT x.source_id, x.orphan_id, x.paid_on, x.month FROM public.transfer_sources() x) q JOIN public.orphans o ON o.id = q.orphan_id JOIN public.transfer_settings t ON t.org_id = o.org_id AND t.status = 'active'
-     WHERE o.id = _child AND (q.month >= t.start_month OR q.on_day >= public.cc_local_day(t.decided_at)) ON CONFLICT DO NOTHING;
+     WHERE o.id = _child AND (q.month >= t.start_month OR q.on_day >= public.cc_local_day(t.decided_at)) AND NOT EXISTS (SELECT 1 FROM pg_temp.mc_moved w WHERE w.source = q.id) ON CONFLICT DO NOTHING;
+    INSERT INTO pg_temp.mc_moved SELECT m.source FROM pg_temp.mc_src m JOIN public.sponsorships z ON z.id = m.s WHERE z.orphan_id = _child
+      UNION SELECT g.id FROM public.guest_supports g WHERE g.orphan_id = _child AND g.paid_at IS NOT NULL ON CONFLICT DO NOTHING;
     INSERT INTO pg_temp.mc_gap SELECT x.source_id FROM public.transfer_sources() x WHERE x.orphan_id = _child AND NOT EXISTS (SELECT 1 FROM pg_temp.mc_seen q WHERE q.source = x.source_id)
        AND NOT EXISTS (SELECT 1 FROM public.transfer_settings t WHERE t.org_id = x.org_id AND t.country_code = x.country_code AND t.status = 'active')
      UNION SELECT g.id FROM public.guest_supports g JOIN public.orphans o ON o.id = g.orphan_id WHERE o.id = _child AND g.paid_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM pg_temp.mc_seen q WHERE q.source = g.id)
