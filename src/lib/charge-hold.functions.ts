@@ -12,13 +12,13 @@ export type ChargeHold = {
   cause: "held" | "left" | "ended";
   country: string;
   since: string | null;
-  payments: { month: string; amount: number; currency: string; in_open_batch: boolean }[];
-  undecided: { month: string; amount: number; currency: string }[];
   /**
    * قيل لصاحبها إن المبلغ يُرد إليه، ثم أُعيد السؤال: `mine` وعد القارئ نفسه فيجيب غيره، و`recorded` خرج
    * من البنك وينتظر التأكيد، و`send` لا شيء يقف في طريق إرساله، و`ends` «نرد» تنهي كفالةً ما زالت قائمة.
    */
   again?: { mine: boolean; recorded: boolean; send: boolean; ends: boolean } | null;
+  payments: { month: string; amount: number; currency: string; in_open_batch: boolean }[];
+  undecided: { month: string; amount: number; currency: string }[];
 };
 
 export const getChargeHold = createServerFn({ method: "GET" })

@@ -73,22 +73,6 @@ describe("قرار كفالةٍ لم يُرسل مالها", () => {
     expect(refundOff).toBe(true);
   });
 
-  it("المبلغ بسنتاته: ما يُردّ لا يُقرَّب", () => {
-    expect(show({ payments: [{ ...month, amount: 45.55 }] }).html).toContain("45.55");
-  });
-
-  it("ولو لم يبقَ غيره لا يُقال «لا دفعة تنتظر»", () => {
-    const { html, refundOff } = show({ payments: [], undecided: [moved] });
-    expect(html).not.toContain("لا دفعة تنتظر");
-    expect(refundOff).toBe(true);
-  });
-
-  it("وإن لم يكن منه شيء فالقراران كلاهما أمام المدير", () => {
-    const { html, refundOff } = show();
-    expect(html).not.toContain("data-charge-hold-undecided");
-    expect(refundOff).toBe(false);
-  });
-
   it("ولا بابَ لـ«يُرسل» في سؤالٍ لم يُوعد فيه أحد بالرد", () => {
     const { html, off } = show();
     expect(html).not.toContain("data-charge-hold-again");
@@ -137,6 +121,22 @@ describe("قرار كفالةٍ لم يُرسل مالها", () => {
       expect(refundOff).toBe(false);
       expect(off("يبقى الرد كما قيل له")).toBeNull();
     });
+  });
+
+  it("المبلغ بسنتاته: ما يُردّ لا يُقرَّب", () => {
+    expect(show({ payments: [{ ...month, amount: 45.55 }] }).html).toContain("45.55");
+  });
+
+  it("ولو لم يبقَ غيره لا يُقال «لا دفعة تنتظر»", () => {
+    const { html, refundOff } = show({ payments: [], undecided: [moved] });
+    expect(html).not.toContain("لا دفعة تنتظر");
+    expect(refundOff).toBe(true);
+  });
+
+  it("وإن لم يكن منه شيء فالقراران كلاهما أمام المدير", () => {
+    const { html, refundOff } = show();
+    expect(html).not.toContain("data-charge-hold-undecided");
+    expect(refundOff).toBe(false);
   });
 
   it("وما في تحويلٍ مفتوح يمنع الرد بسببه هو", () => {

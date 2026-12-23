@@ -44,9 +44,15 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
                   WHERE b.id = _batch AND b.status = 'recorded' AND c.owner_id = auth.uid())
 $$;
 
-CREATE FUNCTION public.transfer_money_ok(_amount NUMERIC, _scale INTEGER DEFAULT 2) RETURNS boolean
+CREATE FUNCTION public.transfer_money_ok(_amount NUMERIC) RETURNS boolean
 LANGUAGE sql IMMUTABLE SET search_path = public AS $$
-  SELECT COALESCE(_amount > 0 AND _amount < 1000000000 AND _amount = round(_amount, _scale), false)
+  SELECT COALESCE(_amount > 0 AND _amount < 1000000000 AND _amount = round(_amount, 2), false)
+$$;
+
+-- ومبلغٌ يُكتب كما في كشف البنك: بكسور عملته، فعُشرُ الألف في الدينار ليس خطأً.
+CREATE FUNCTION public.transfer_bank_money_ok(_amount NUMERIC, _currency TEXT) RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path = public AS $$
+  SELECT COALESCE(_amount > 0 AND _amount < 1000000000 AND _amount = round(_amount, public.money_scale(_currency)), false)
 $$;
 
 -- أكثرُ ما يخرج لصفٍّ من تحويلٍ عُرفت أنصبتُه (وصل كاملاً، أو قُبل): ما وصل ناقصاً ما خرج لغيره، وما يحقّ لمن لم يُسلَّم له
@@ -59,6 +65,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     FROM public.transfer_batches b
    WHERE b.id = (SELECT x.batch_id FROM public.disbursements x WHERE x.id = _disbursement) AND public.transfer_received_state(b.id) IN ('ok', 'accepted')
 $$;
+REVOKE ALL ON FUNCTION public.transfer_bank_money_ok(NUMERIC, TEXT), public.transfer_row_room(UUID) FROM PUBLIC, anon, authenticated;
 
 CREATE FUNCTION public.transfer_ref_used(_ref TEXT) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
@@ -138,7 +145,8 @@ BEGIN
     RETURN public.transfer_no('bad_date'); END IF;
   IF COALESCE(_currency, '') !~ '^[A-Z]{3}$' THEN RETURN public.transfer_no('bad_currency'); END IF;
   -- بالعملة نفسها لا يصل أكثر مما أُرسل ولم يعد.
-  IF NOT public.transfer_money_ok(_amount, public.money_scale(_currency)) OR (_currency = _b.currency AND _amount > _total) THEN RETURN public.transfer_no('bad_amount'); END IF;
+  IF NOT public.transfer_bank_money_ok(_amount, _currency) OR (_currency = _b.currency AND _amount > _total) THEN RETURN public.transfer_no('bad_amount'); END IF;
+  _amount := round(_amount, public.money_scale(_currency));
   -- بعد أوّل تسليمٍ أو مالٍ عائد: لا يُخفَض ما وصل ولا تتغيّر عملته، فالمستحقّ لكلّ طفلٍ محسوبٌ منه. الزيادة وحدها.
   IF _b.closed_at IS NOT NULL OR _total <= 0 OR (_b.received_on IS NOT NULL
        AND (_currency <> _b.received_currency OR _amount < _b.received_amount)
@@ -153,7 +161,7 @@ BEGIN
     SELECT (q->>'rate')::numeric, (q->>'as_of')::date INTO _fx, _fx_on FROM public.public_fx_quote(_b.currency, _currency) q
       JOIN public.fx_rates x ON x.id = (q->>'id')::uuid AND NOT public.fx_source_is_seed(x.source);
   END IF;
-  UPDATE public.transfer_batches SET received_on = _received_on, received_amount = round(_amount, public.money_scale(_currency)), received_currency = _currency,
+  UPDATE public.transfer_batches SET received_on = _received_on, received_amount = _amount, received_currency = _currency,
          received_by = auth.uid(), received_at = now(), received_fx = _fx, received_fx_on = _fx_on,
          received_ok_by = CASE WHEN _same THEN received_ok_by END, received_ok_at = CASE WHEN _same THEN received_ok_at END,
          received_ok_reason = CASE WHEN _same THEN received_ok_reason END WHERE id = _batch;
@@ -379,7 +387,7 @@ BEGIN
     RETURN public.transfer_no('return_pending'); END IF;
   -- يُكتب كما في كشف البنك بكسره: نصيبُه قبل التقريب لا ما يُسلَّم في اليد. ولا يعود من الجهة أكثرُ ممّا بقي عندها ممّا قالت
   -- إنه وصلها، ولا شيءٌ من نصيب غيره.
-  IF NOT public.transfer_money_ok(_amount, public.money_scale(COALESCE(_b.received_currency, _b.currency)))
+  IF NOT public.transfer_bank_money_ok(_amount, COALESCE(_b.received_currency, _b.currency))
      OR _amount > COALESCE((SELECT u.share FROM public.transfer_batch_dues(_b.id) u WHERE u.id = _disbursement), _d.amount)
      OR _amount > public.transfer_row_room(_disbursement)
      OR (_b.received_on IS NOT NULL AND _amount > (SELECT x.undistributed FROM public.transfer_batch_balance(_b.id) x)) THEN
@@ -492,7 +500,7 @@ END $$;
 -- ═══════════════════════════════════════════════════════════════
 REVOKE ALL ON FUNCTION
   public.transfer_row_lock(UUID), public.transfer_active_setting(UUID, TEXT), public.transfer_confirmer_code(UUID, UUID),
-  public.transfer_my_org_batch(UUID), public.transfer_money_ok(NUMERIC, INTEGER), public.transfer_row_room(UUID), public.transfer_ref_used(TEXT), public.transfer_close_check(UUID),
+  public.transfer_my_org_batch(UUID), public.transfer_money_ok(NUMERIC), public.transfer_ref_used(TEXT), public.transfer_close_check(UUID),
   public.transfer_return_code(public.transfer_batches, DATE, TEXT, TEXT),
   public.org_transfer_batches(), public.org_batch_received(UUID, DATE, NUMERIC, TEXT), public.org_slip_upload_path(UUID, TEXT),
   public.org_mark_handover(UUID, DATE, NUMERIC, TEXT, TEXT, TEXT), public.transfer_slip_open(UUID),

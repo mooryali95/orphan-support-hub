@@ -294,6 +294,14 @@ function Setting({
         <bdi>{s.bank_account_ref}</bdi> · {monthLabel(s.start_month.slice(0, 7), locale)} ·{" "}
         {c.alertAfter(s.unbatched_days)}
       </p>
+      {["proposed", "active"].includes(s.status) && s.approvers?.length === 1 && (
+        <p
+          className="rounded-2xl border border-warning/50 bg-warning/10 p-4 leading-7"
+          data-one-approver
+        >
+          {c.oneApprover}
+        </p>
+      )}
       <dl className="grid gap-3 sm:grid-cols-3">
         {GROUPS.map((g) => (
           <div key={g}>
@@ -304,14 +312,6 @@ function Setting({
           </div>
         ))}
       </dl>
-      {["proposed", "active"].includes(s.status) && s.approvers?.length === 1 && (
-        <p
-          className="rounded-2xl border border-warning/50 bg-warning/10 p-4 leading-7"
-          data-one-approver
-        >
-          {c.oneApprover}
-        </p>
-      )}
       {s.status === "proposed" && (
         <>
           <p className="text-muted-foreground">

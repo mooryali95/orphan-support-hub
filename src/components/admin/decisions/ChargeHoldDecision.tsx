@@ -52,17 +52,17 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     failed: "تعذّر التنفيذ. حاول من جديد.",
     loadFailed: "تعذّر تحميل البند.",
     errors: {
-      same_person: "أنت من قال إن المبلغ يُرد. يغيّر ذلك مدير آخر، ولك أن تُبقي الرد كما هو.",
-      refund_recorded:
-        "سُجّل أن هذا المبلغ خرج من البنك إلى الكافل، وينتظر تأكيد مدير آخر. احسم ذلك أولًا في بند الرد.",
-      cannot_send:
-        "لا يُرسل هذا المبلغ الآن: الطفل أو جهته محجوز، أو غادر الطفل الرعاية، أو لا إعداد تحويل لجهته.",
       in_open_batch: "بعض هذا المبلغ في تحويل مفتوح. ألغِ التحويل أو أعده أولًا.",
       moved_undecided:
         "لا رد قبل أن يُقال عمّا دُفع قبل انتقال الطفل: أسُوّي باليد أم لا. قل ذلك في قسم «المحجوز» من صفحة التحويلات ثم عد.",
       mfa_required: "يحتاج هذا القرار التحقّق بخطوتين. فعّله ثم عد.",
       not_authorised: "القرار للإدارة وحدها، بعد التحقّق بخطوتين.",
       note_required: "اكتب سبب القرار من 5 أحرف إلى 500.",
+      same_person: "أنت من قال إن المبلغ يُرد. يغيّر ذلك مدير آخر، ولك أن تُبقي الرد كما هو.",
+      refund_recorded:
+        "سُجّل أن هذا المبلغ خرج من البنك إلى الكافل، وينتظر تأكيد مدير آخر. احسم ذلك أولًا في بند الرد.",
+      cannot_send:
+        "لا يُرسل هذا المبلغ الآن: الطفل أو جهته محجوز، أو غادر الطفل الرعاية، أو لا إعداد تحويل لجهته.",
       not_found: "حُسم هذا البند أو أُغلق.",
       bad_decision: "اختر: ننتظر، أو نرد المبلغ وننهي الكفالة.",
       person_is_org: "أنت صاحب حساب الجهة الميدانية لهذا الطفل. يقرّر في هذا المال مدير آخر.",
@@ -109,18 +109,18 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     failed: "This could not be done. Try again.",
     loadFailed: "The item could not load.",
     errors: {
-      same_person:
-        "You are the one who said this amount is refunded. Another admin changes that. You can keep the refund as it is.",
-      refund_recorded:
-        "This amount is recorded as having left the bank to the sponsor, and another admin has to confirm it. Settle that first in the refund item.",
-      cannot_send:
-        "This amount cannot be sent now: the child or the organisation is on hold, the child left care, or the organisation has no transfer settings.",
       in_open_batch: "Part of this amount is in an open transfer. Cancel or return it first.",
       moved_undecided:
         "No refund before someone says whether the months paid before the child moved were settled by other means. Say it in the Held section of the transfers page, then come back.",
       mfa_required: "This decision needs two-factor sign in. Turn it on and come back.",
       not_authorised: "Only an admin can decide this, after two-factor sign in.",
       note_required: "Write the reason in 5 to 500 characters.",
+      same_person:
+        "You are the one who said this amount is refunded. Another admin changes that. You can keep the refund as it is.",
+      refund_recorded:
+        "This amount is recorded as having left the bank to the sponsor, and another admin has to confirm it. Settle that first in the refund item.",
+      cannot_send:
+        "This amount cannot be sent now: the child or the organisation is on hold, the child left care, or the organisation has no transfer settings.",
       not_found: "This item was already settled or closed.",
       bad_decision: "Choose: wait, or refund and end.",
       person_is_org:

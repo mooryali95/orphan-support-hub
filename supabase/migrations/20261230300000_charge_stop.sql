@@ -482,7 +482,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   RETURN EXISTS (SELECT 1 FROM public.refund_asked_again a WHERE a.sponsorship_id = _sponsorship)
      AND NOT EXISTS (SELECT 1 FROM public.refund_decided r WHERE r.sponsorship_id = _sponsorship)
-     AND public.charge_hold_moot(_sponsorship, false) IS NOT NULL;
+     AND public.charge_hold_moot(_sponsorship) IS NOT NULL;
 END $$;
 
 -- بندُ القرار كما هو الآن: ما لم يُرسل بأشهره ومبلغه (`months`)، وما يُسأل عنه أوّلاً أسُوّي أم لا (`undecided`)، ومصادرهما
@@ -695,11 +695,10 @@ END $$;
 -- ٧) قرار المدير بعد شهر
 -- ═══════════════════════════════════════════════════════════════
 -- ما زال في الكفالة ما يُقرَّر فيه؟ فراغٌ إن كان، وإلا فلماذا لا. البند قد يسبق الدور إلى الشاشة بساعة. ومن غادر طفلها
--- أو انتهت بغير طلب صاحبها لا يُسأل فيها عن حجز. ولا من أُعيد سؤالُها وفيها وعدٌ لم يُردّ، إلا أن يُسأل عمّا سوى الوعد (`_again` = false).
-CREATE FUNCTION public.charge_hold_moot(_sponsorship UUID, _again BOOLEAN DEFAULT true) RETURNS text
+-- أو انتهت بغير طلب صاحبها لا يُسأل فيها عن حجز. وما وُعد بردّه ليس ممّا يُسأل عنه هنا: من أُعيد سؤالُها لا تُردّ إلى هذا الجواب.
+CREATE FUNCTION public.charge_hold_moot(_sponsorship UUID) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT CASE WHEN _again AND EXISTS (SELECT 1 FROM public.sponsorship_unsent(_sponsorship) u WHERE u.promised) THEN NULL
-              WHEN NOT h.over AND h.at IS NULL THEN 'hold_lifted' WHEN NOT h.over AND h.at >= now() - interval '1 month' THEN 'held_less'
+  SELECT CASE WHEN NOT h.over AND h.at IS NULL THEN 'hold_lifted' WHEN NOT h.over AND h.at >= now() - interval '1 month' THEN 'held_less'
               WHEN NOT EXISTS (SELECT 1 FROM public.sponsorship_unsent(_sponsorship) u WHERE NOT u.promised) THEN 'nothing_held' END
     FROM (SELECT public.sponsorship_held_since(_sponsorship) AS at,
                  EXISTS (SELECT 1 FROM public.sponsorship_over v WHERE v.sponsorship_id = _sponsorship) AS over) h
@@ -767,7 +766,7 @@ BEGIN
    WHERE m.id = _issue AND m.kind = 'charge_held_month' AND m.status = 'open';
   IF _id IS NULL THEN RETURN public.transfer_no('not_found'); END IF;
   IF public.transfer_owns_org(_org) THEN RETURN public.transfer_no('person_is_org'); END IF;
-  _moot := public.charge_hold_moot(_id);
+  IF NOT EXISTS (SELECT 1 FROM public.sponsorship_unsent(_id) u WHERE u.promised) THEN _moot := public.charge_hold_moot(_id); END IF;
   IF _moot IS NOT NULL THEN RETURN public.transfer_no(_moot); END IF;
   SELECT v.cause, v.at INTO _cause, _at FROM public.sponsorship_over v WHERE v.sponsorship_id = _id;
   _p := (SELECT p.detail FROM public.charge_hold_pending(ARRAY[_id]) p);
@@ -807,7 +806,7 @@ BEGIN
   PERFORM 1 FROM public.sponsorship_payments WHERE sponsorship_id = _id AND status = 'paid' ORDER BY id FOR NO KEY UPDATE;
   PERFORM 1 FROM public.guest_supports WHERE sponsorship_id = _id ORDER BY id FOR NO KEY UPDATE;
   -- رُفع الحجز أو خرج المال قبل الدور التالي: لا قرار، ويُغلق البند هنا. وإلا أُنهيت كفالةٌ سليمة.
-  _moot := public.charge_hold_moot(_id);
+  IF NOT EXISTS (SELECT 1 FROM public.sponsorship_unsent(_id) u WHERE u.promised) THEN _moot := public.charge_hold_moot(_id); END IF;
   IF _moot IS NOT NULL THEN
     UPDATE public.money_issues SET status = 'resolved', resolved_at = now(), resolution_note = 'لم يبقَ فيها مالٌ ينتظر قراراً'
      WHERE id = _issue AND status = 'open';
@@ -824,7 +823,9 @@ BEGIN
     IF public.refund_being_recorded(_id) THEN RETURN public.transfer_no('refund_recorded'); END IF;
     IF _decision = 'send' AND NOT public.charge_hold_can_send(_id) THEN RETURN public.transfer_no('cannot_send'); END IF;
   END IF;
-  IF _decision = 'refund' AND NOT _only THEN
+  -- الوعد بخصمٍ وقع بالخطأ وحده باقٍ كما هو: ليس قراراً بإنهاء كفالةٍ سليمة.
+  IF _only AND _decision = 'refund' THEN _decision := 'keep'; END IF;
+  IF _decision = 'refund' THEN
     IF EXISTS (SELECT 1 FROM public.sponsorship_unsent(_id) u WHERE u.in_open_batch) THEN RETURN public.transfer_no('in_open_batch'); END IF;
     -- شهرٌ قد يكون سُوّي باليد عند جهته الأولى: يُقال أوّلاً. وإلا وُعد صاحبه بردّ ما لم يُرسل وبقي شهرٌ لا يُردّ ولا يُسأل عنه.
     IF EXISTS (SELECT 1 FROM public.sponsorship_unsent(_id) u WHERE u.undecided) THEN RETURN public.transfer_no('moved_undecided'); END IF;
@@ -832,8 +833,6 @@ BEGIN
   -- ما سُئل عنه بعينه يبقى في البند مع القرار، كما هو الآن بعد القفل.
   SELECT * INTO STRICT _p FROM public.charge_hold_pending(ARRAY[_id]);
   _told := EXISTS (SELECT 1 FROM public.refund_decided r WHERE r.sponsorship_id = _id);
-  -- الوعد بخصمٍ وقع بالخطأ وحده باقٍ كما هو: ليس قراراً بإنهاء كفالةٍ سليمة.
-  IF _only AND _decision = 'refund' THEN _decision := 'keep'; END IF;
   IF _decision = 'refund' THEN
     FOR _u IN SELECT u.kind, u.source_id FROM public.sponsorship_unsent(_id) u WHERE NOT u.promised LOOP
       PERFORM public.refund_due_open(_id, _u.kind, _u.source_id);
@@ -1139,11 +1138,12 @@ REVOKE ALL ON FUNCTION public.transfer_charge_stop_days(), public.sponsorship_he
   public.charge_resume_begin(UUID, UUID), public.admin_charge_hold_context(UUID),
   public.admin_charge_hold_decide(UUID, TEXT, TEXT), public.transfer_charge_stop_log(), public.charge_stop_follows_end(),
   public.refund_due_issue_follows(), public.refund_due_amount_follows(), public.refund_due_follows_dispute(),
-  public.charge_hold_moot(UUID, BOOLEAN), public.charge_hold_promise_only(UUID), public.charge_hold_can_send(UUID),
-  public.refund_promised_by_me(UUID), public.refund_being_recorded(UUID), public.admin_refund_ask_again(UUID, TEXT), public.charge_hold_raise(UUID[]), public.charge_hold_pending(UUID[]),
-  public.charge_hold_touch(UUID[]), public.refund_due_follow(UUID[]), public.charge_hold_on_end(), public.refund_due_sync(UUID), public.refund_due_sync_all(),
+  public.charge_hold_moot(UUID), public.charge_hold_raise(UUID[]), public.charge_hold_pending(UUID[]),
+  public.charge_hold_touch(UUID[]), public.refund_due_follow(UUID[]), public.charge_hold_on_end(), public.refund_due_sync(UUID),
   public.unsent_text(JSONB), public.child_exits_money(), public.bank_refund_target(UUID), public.admin_bank_refund_context(UUID),
   public.admin_bank_refund_record(UUID, DATE, TEXT, TEXT, NUMERIC), public.admin_bank_refund_decide(UUID, BOOLEAN, TEXT, UUID) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.refund_due_sync_all(), public.charge_hold_promise_only(UUID), public.charge_hold_can_send(UUID), public.refund_promised_by_me(UUID),
+  public.refund_being_recorded(UUID), public.admin_refund_ask_again(UUID, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.transfer_charge_stop_tick(INTEGER), public.charge_held_month_tick(), public.charge_pauses_due(INTEGER, UUID[]),
   public.mark_charge_pause_result(UUID, TEXT, TEXT, TEXT), public.charge_resume_begin(UUID, UUID) TO service_role;
 GRANT EXECUTE ON FUNCTION public.admin_charge_hold_context(UUID), public.admin_charge_hold_decide(UUID, TEXT, TEXT), public.admin_refund_ask_again(UUID, TEXT),
