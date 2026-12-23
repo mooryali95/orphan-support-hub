@@ -51,6 +51,11 @@ export const previewMonthlyDigest = createServerFn({ method: "GET" })
     const base = appBaseUrl() ?? "";
     // ما دفعه من القاعدة نفسها: صافي ما رُدّ ومعه أوّل شهرٍ دفعه ضيفاً، كما في سجلّه.
     const facts = digest.data as MonthlyDigest;
-    const mail = renderMonthlyDigest("", { ...facts, gave: gaveByCurrency(facts.gave ?? []) }, base, locale);
+    const mail = renderMonthlyDigest(
+      "",
+      { ...facts, gave: gaveByCurrency(facts.gave ?? []) },
+      base,
+      locale,
+    );
     return { ok: true as const, html: mail.html, subject: mail.subject };
   });
