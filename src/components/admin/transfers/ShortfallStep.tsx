@@ -32,13 +32,16 @@ export function ShortfallStep({
   const cur = r.due !== null && b.received_currency ? b.received_currency : b.currency;
   const whole = r.due ?? line.sent;
   const money = (n: number) => formatMoneyExact(n, cur, locale);
+  const back = money((whole * 100 - missing * 100) / 100);
   const gap = gapOf(screen);
+  // قبل القبول لا يُقال كم ينقصه: الرقم المحسوب من المُرسل يصير غيرَه بعد القبول.
+  const known = !shareUnknown(r, screen);
   return (
     <>
       <p className="text-small leading-7">
-        {c.cameShort(money((whole * 100 - missing * 100) / 100), money(whole), money(missing))}
+        {known ? c.cameShort(back, money(whole), money(missing)) : c.cameUnknown(back)}
       </p>
-      {gap && screen.can.propose_return && !r.return_pending && !shareUnknown(r, screen) && (
+      {gap && screen.can.propose_return && !r.return_pending && known && (
         <ReasonStep
           quiet={quiet}
           button={c.shortfall.button}

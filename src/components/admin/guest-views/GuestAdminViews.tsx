@@ -6,7 +6,8 @@ import { PanelState } from "@/components/admin/PanelState";
 import { useQuietWhenEmpty } from "@/components/admin/QuietPanels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatDate, formatMoney } from "@/lib/format";
+import { countryName } from "@/lib/countries";
+import { formatDate, formatMoneyPaid } from "@/lib/format";
 import {
   deadlineState,
   refundSteps,
@@ -20,7 +21,7 @@ import {
   listGuestUnclaimed,
   searchGuestReceipt,
 } from "@/lib/guest-admin-views.functions";
-import { defineCopy, useCopy } from "@/lib/locale";
+import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 
 /**
  * قراءات الإدارة لدعم الضيف وطابور البريد، في جزءٍ كسول داخل لوحة الإدارة.
@@ -255,16 +256,17 @@ function NotificationsQueuePanel() {
 }
 
 function RowLine({ r, t }: { r: GuestAdminRow; t: T }) {
+  const locale = useLocale();
   const cur = r.paid_currency ?? r.currency;
   const parts = [
     r.receipt_no ? t.row.receipt(r.receipt_no) : null,
     t.row.kind[r.kind] ?? r.kind,
-    formatMoney(r.paid_amount ?? r.amount, cur),
-    r.country,
-    r.paid_at ? t.row.paid(formatDate(r.paid_at)) : null,
+    formatMoneyPaid(r.paid_amount ?? r.amount, cur, locale),
+    r.country && countryName(r.country, locale),
+    r.paid_at ? t.row.paid(formatDate(r.paid_at, locale)) : null,
     r.email_hint,
     r.claimed ? t.row.claimed : t.row.notClaimed,
-    r.refunded_amount > 0 ? t.row.refunded(formatMoney(r.refunded_amount, cur)) : null,
+    r.refunded_amount > 0 ? t.row.refunded(formatMoneyPaid(r.refunded_amount, cur, locale)) : null,
   ].filter(Boolean);
   return <p className="text-sm break-words">{parts.join(" · ")}</p>;
 }
@@ -388,6 +390,7 @@ function ReceiptSearch() {
 
 function ReviewHistory() {
   const t = useCopy(COPY);
+  const locale = useLocale();
   const fetchPage = useServerFn(listGuestReviewHistory);
   const q = useInfiniteQuery({
     queryKey: ["admin-guest-review-history"],
@@ -422,7 +425,7 @@ function ReviewHistory() {
           return (
             <article key={r.log_id} className="border-border bg-card rounded-2xl border p-4">
               <p className="text-xs tabular-nums">
-                {formatDate(r.reviewed_at)}
+                {formatDate(r.reviewed_at, locale)}
                 {r.reviewer_hint && (
                   <>
                     {" · "}
@@ -443,8 +446,10 @@ function ReviewHistory() {
                   <ul className="text-muted-foreground text-xs">
                     {refundSteps(r.refunds).map((e, i) => (
                       <li key={i}>
-                        {formatDate(e.at)} ·{" "}
-                        {(e.full ? h.refundFull : h.refundPartial)(formatMoney(e.step, cur))}
+                        {formatDate(e.at, locale)} ·{" "}
+                        {(e.full ? h.refundFull : h.refundPartial)(
+                          formatMoneyPaid(e.step, cur, locale),
+                        )}
                         {e.backfilled ? ` · ${h.backfilled}` : ""}
                       </li>
                     ))}

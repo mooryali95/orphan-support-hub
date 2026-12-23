@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { decideBankRefund, getBankRefund, recordBankRefund } from "@/lib/charge-hold.functions";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoneyPaid } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 
 const COPY = defineCopy("components/admin/decisions/BankRefundDecision", {
@@ -158,7 +158,7 @@ export function BankRefundDecision({ issueId, onDone }: { issueId: string; onDon
     <div className="space-y-4">
       <div className="space-y-2 rounded-xl border border-border p-4 text-small leading-7">
         <p className="font-semibold tabular-nums">
-          {c.owed(formatMoney(amount, currency, locale))}
+          {c.owed(formatMoneyPaid(amount, currency, locale))}
         </p>
         {paid_on && paid_reference && <p>{c.came(formatDate(paid_on, locale), paid_reference)}</p>}
         {recorded && (

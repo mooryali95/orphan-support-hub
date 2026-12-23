@@ -636,6 +636,10 @@ export function recentMonths(today: string, n: number): string[] {
   });
 }
 
+/* رابطٌ إلى قسم «المحجوز» في دولةٍ بعينها، من شاشةٍ أخرى: `/admin?tab=transfers#held-SN`. */
+export const heldHash = (country: string) => `held-${country}`;
+export const heldCountry = (hash: string) => /^#?held-([A-Z]{2})$/.exec(hash)?.[1] ?? "";
+
 export const MONEY_INPUT = /^\d{1,9}(\.\d{1,2})?$/;
 /** ما كُتب باليد مبلغاً: يُقبل الفاصل للآلاف ويُسقط، والباقي بخانتين على الأكثر. `null` لما سواه. */
 export function readMoney(text: string): string | null {

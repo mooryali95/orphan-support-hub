@@ -6,8 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { ChargeHold } from "@/lib/charge-hold.functions";
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, search }: { children: ReactNode; search?: { tab?: string } }) =>
-    createElement("a", { "data-tab": search?.tab }, children),
+  Link: (p: { children: ReactNode; search?: { tab?: string }; hash?: string }) =>
+    createElement("a", { "data-tab": p.search?.tab, "data-hash": p.hash }, p.children),
 }));
 vi.mock("@tanstack/react-start", () => ({
   useServerFn: (fn: unknown) => fn,
@@ -27,6 +27,8 @@ vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth:
 
 const { ChargeHoldDecision } = await import("./ChargeHoldDecision");
 
+const { heldCountry } = await import("@/lib/transfers");
+
 const ID = "11111111-1111-4111-8111-111111111111";
 const month = { month: "2026-12", amount: 50, currency: "USD", in_open_batch: false };
 const moved = { month: "2026-09", amount: 40, currency: "USD" };
@@ -35,7 +37,14 @@ function show(over: Partial<ChargeHold> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(["charge-hold", ID], {
     ok: true,
-    data: { cause: "held", since: "2026-11-01", payments: [month], undecided: [], ...over },
+    data: {
+      cause: "held",
+      country: "SN",
+      since: "2026-11-01",
+      payments: [month],
+      undecided: [],
+      ...over,
+    },
   });
   const html = renderToStaticMarkup(
     createElement(
@@ -54,8 +63,14 @@ describe("قرار كفالةٍ لم يُرسل مالها", () => {
     expect(html).toContain("data-charge-hold-undecided");
     expect(html).toMatch(/40/);
     expect(html).toContain('data-tab="transfers"');
+    // الرابط يصل إلى قسم «المحجوز» في دولة الطفل، لا إلى أوّل الصفحة وأوّل دولة.
+    expect(heldCountry(html.match(/data-hash="([^"]*)"/)![1]!)).toBe("SN");
     expect(html).toContain("لا رد قبل أن يُقال عمّا دُفع قبل انتقال الطفل");
     expect(refundOff).toBe(true);
+  });
+
+  it("المبلغ بسنتاته: ما يُردّ لا يُقرَّب", () => {
+    expect(show({ payments: [{ ...month, amount: 45.55 }] }).html).toContain("45.55");
   });
 
   it("ولو لم يبقَ غيره لا يُقال «لا دفعة تنتظر»", () => {

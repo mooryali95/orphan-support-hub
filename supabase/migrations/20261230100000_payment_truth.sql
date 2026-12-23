@@ -1947,7 +1947,10 @@ DECLARE _r RECORD; _def TEXT;
 BEGIN
   FOR _r IN SELECT * FROM (VALUES
     ('public.admin_transfer_context(uuid)', $a$'amount', s.amount, 'currency', s.currency,$a$,
-       $b$'amount', COALESCE(s.charge_amount, s.amount), 'currency', COALESCE(s.charge_currency, s.currency),$b$),
+       -- `recorded`: أسجّله أحدٌ قبلُ، ومن: القارئ أم غيره. ولا تُقال قيمُه للثاني: يقرؤها هو من كشف البنك.
+       $b$'amount', COALESCE(s.charge_amount, s.amount), 'currency', COALESCE(s.charge_currency, s.currency),
+          'recorded', (SELECT CASE WHEN r.recorded_by = auth.uid() THEN 'mine' ELSE 'other' END
+                         FROM public.manual_transfer_recordings r WHERE r.sponsorship_id = s.id),$b$),
     ('public.admin_decision_inbox()', $a$'تحويل بنكي · ' || s.amount::text || ' ' || s.currency$a$,
        $b$'تحويل بنكي · ' || COALESCE(s.charge_amount, s.amount)::text || ' ' || COALESCE(s.charge_currency, s.currency)$b$),
     ('public.admin_search(text,integer)', $a$'status', sp.status, 'amount', sp.amount, 'currency', sp.currency,$a$,

@@ -369,7 +369,7 @@ BEGIN
   PERFORM pg_temp.want('جلسةٌ ضعيفة', 'plain', _call, 'mfa_required', 'aal1');
   _j := pg_temp.as_user('plain', _call);
   PERFORM pg_temp.must(_j->'payments'->0->>'amount' = '50.00' AND _j->'payments'->0->>'currency' = 'USD' AND jsonb_array_length(_j->'payments') = 1
-    AND _j::text !~ 'سببٌ|review|sponsor', 'ما يقرّر به ناقصٌ أو يقول أكثر: ' || _j::text);
+    AND _j->>'country' = 'LK' AND _j::text !~ 'سببٌ|review|sponsor', 'ما يقرّر به ناقصٌ أو يقول أكثر: ' || _j::text);
   -- الرفض بترتيبه
   PERFORM pg_temp.want('زائر', 'anon', format('admin_charge_hold_decide(%L, %L, %L)', _i, 'wait', 'ننتظر الجهة'), 'no_grant');
   PERFORM pg_temp.want('الكافل', 'sponsor', format('admin_charge_hold_decide(%L, %L, %L)', _i, 'x', ''), 'not_authorised');

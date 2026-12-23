@@ -44,7 +44,9 @@ import {
   PHONE,
   providerEvent,
   reconcile,
+  seedAtCheckout,
   seedMonth,
+  seedOldHome,
   signInByMail,
   still,
 } from "./gift-month-kit.mjs";
@@ -235,6 +237,38 @@ async function withReason(scope, hook, reason) {
   await form.locator('button[type="submit"]').click();
 }
 
+/** بندُ طفلٍ في «اليوم» يُفتح كما يفتحه مدير: يبحث باسمه، ثم يضغط سطره الذي فيه `words`. */
+async function openToday(w, key, name, words) {
+  const page = await w.on(key);
+  await page.goto(`${w.base}/admin?tab=today`);
+  await page.locator("[data-row]").first().waitFor();
+  await page.locator('input[type="search"]').fill(name);
+  const row = page.locator("[data-row]", { hasText: words });
+  await row.click();
+  const sheet = page.getByRole("dialog");
+  await sheet.waitFor();
+  await still(page);
+  return { page, row, sheet };
+}
+/** أين التركيز الآن، بعد أن يستقرّ: نصّ ما هو فيه، أو `lost` إن وقع في الفراغ. */
+async function focusedOn(page) {
+  await page
+    .waitForFunction(
+      () => document.activeElement && document.activeElement !== document.body,
+      null,
+      {
+        timeout: 3000,
+      },
+    )
+    .catch(() => {});
+  return page.evaluate(() => {
+    const el = document.activeElement;
+    return !el || el === document.body
+      ? "lost"
+      : (el.getAttribute("aria-label") ?? el.innerText ?? el.tagName).replace(/\s+/g, " ").trim();
+  });
+}
+
 /** لوحة التحويلات عند فريق الدولة، في «بيانات الدولة». */
 async function teamTransfers(w, key) {
   const page = await w.on(key);
@@ -301,17 +335,52 @@ const asks = (w, page, name, data) =>
     },
     [name, data],
   );
-/** دالّة قاعدةٍ تُنادى بجلسة صاحبها مباشرةً، بلا خادم التطبيق. */
-const asksDb = (w, page, fn, args) =>
+/** دالّة قاعدةٍ تُنادى بجلسة صاحبها مباشرةً، بلا خادم التطبيق: جوابها، أو خطؤها. */
+const dbSays = (w, page, fn, args) =>
   inPage(
     w,
     page,
     async ([fn, args]) => {
       const { supabase } = await import(/* @vite-ignore */ "/src/integrations/supabase/client.ts");
       const { data, error } = await supabase.rpc(fn, args);
-      return error ? error.message : data?.ok === false ? (data.code ?? "refused") : "ok";
+      return { data, error: error?.message ?? null };
     },
     [fn, args],
+  );
+const asksDb = async (w, page, fn, args) => {
+  const { data, error } = await dbSays(w, page, fn, args);
+  return error ?? (data?.ok === false ? (data.code ?? "refused") : "ok");
+};
+/** ملفّ طفلٍ مكفول مقفل: يطلب مديرٌ فتحه، ويوافق عليه اثنان، ثم يُفتح. */
+async function unlockChild(w, id) {
+  const { data: request, error } = await dbSays(w, await w.on("adminA"), "admin_request_unlock", {
+    _orphan: id,
+    _op: "unlock",
+    _patch: {},
+    _reason: "قرارٌ مكتوب في ملف الطفل",
+  });
+  if (error) throw new Error(`admin_request_unlock: ${error}`);
+  const steps = [
+    ["adminB", "admin_approve_unlock"],
+    ["adminC", "admin_approve_unlock"],
+    ["adminA", "admin_apply_unlock"],
+  ];
+  const said = [];
+  for (const [who, fn] of steps)
+    said.push(await asksDb(w, await w.on(who), fn, { _request: request }));
+  return said;
+}
+/** ملفّ الطفل يكتب فيه مديرٌ بجلسته، كما تفعل شاشته. */
+const editChild = (w, page, id, patch) =>
+  inPage(
+    w,
+    page,
+    async ([id, patch]) => {
+      const { supabase } = await import(/* @vite-ignore */ "/src/integrations/supabase/client.ts");
+      const { error } = await supabase.from("orphans").update(patch).eq("id", id);
+      return error?.message ?? "ok";
+    },
+    [id, patch],
   );
 /** كم خطوةً تقول القاعدة إنها تنتظر صاحب الصفحة، وكم يقول رأس القسم. */
 async function turnsOf(w, page) {
@@ -1780,6 +1849,388 @@ export const STEPS = [
         (await page.locator("[data-org-batch]").count()) === 0,
       );
       await w.shot(page, "13-organisation-all-done-phone");
+    },
+  },
+  {
+    name: "5d. a child who moved and then left: the bank transfer, the older month, and the refund by two people",
+    async run(w) {
+      const { people, org, run } = w.s;
+      // الشهر الذي قبل بداية تحويلات الجهة: دُفع عند جهةٍ لم يُفتح تحويلها
+      const before = new Date(Date.parse(`${lastMonth()}-01T00:00:00Z`) - 12 * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      const came = { on: before, ref: `IN-${run}` };
+      const old = await seedOldHome(w.sql, w.s, w.note, {
+        child: { name: "سمية", need: 50 },
+        charge: 188,
+        currency: "SAR",
+        since: before,
+      });
+      const child = old.kid;
+      const money = async () =>
+        (
+          await w.sql`
+            select s.status, p.status as payment, p.amount::float, p.currency, p.refunded_amount::float as refunded
+              from public.sponsorships s left join public.sponsorship_payments p on p.sponsorship_id = s.id
+             where s.id = ${old.sponsorship}`
+        )[0];
+
+      // حوالةٌ بعملة الدافع: يسجّلها مدير من كشف البنك، ويؤكّدها آخر
+      const match = async (key) => {
+        const page = await w.on(key);
+        await page.goto(`${w.base}/admin?tab=transfers`);
+        const row = page.locator(`[data-awaiting="${old.sponsorship}"]`);
+        await row.getByRole("button").click();
+        const form = page.locator("[data-transfer-recorded]");
+        await form.waitFor();
+        const seen = { state: await form.getAttribute("data-transfer-recorded"), text: "" };
+        seen.text = plain(await said(form));
+        await form.locator('input[type="number"]').fill("188");
+        await form.locator('input[type="date"]').fill(came.on);
+        await form.locator('input[dir="ltr"]').fill(came.ref);
+        await form.getByRole("button").last().click();
+        await page.getByRole("alertdialog").getByRole("button").last().click();
+        await form.waitFor({ state: "detached" });
+        return { page, row, ...seen, focus: await focusedOn(page) };
+      };
+      const first = await match("adminA");
+      w.check(
+        "the first admin reads the sum the sponsor pays in her own currency, and that a second admin confirms",
+        first.state === "none" && /188/.test(first.text) && first.text.includes("يطابقه مديران"),
+        first.text,
+      );
+      w.check(
+        "recording starts nothing, and she is left where the list is",
+        (await money()).status === "pending_payment" && first.focus !== "lost",
+        { ...(await money()), focus: first.focus },
+      );
+      await first.row.getByRole("button").click();
+      const hers = first.page.locator('[data-transfer-recorded="mine"]');
+      await hers.waitFor();
+      w.check(
+        "she reads that it waits for another admin, and has no form to fill again",
+        (await hers.locator("input").count()) === 0,
+        await said(hers),
+      );
+      const second = await match("adminC");
+      w.check(
+        "the second is told that another recorded it, and is not told what",
+        second.state === "other" && !second.text.includes(came.ref),
+        second.text,
+      );
+      w.check("and is left where the list is", second.focus !== "lost", second.focus);
+      w.row(
+        "now the sponsorship runs, and the payment is in the sponsor's currency",
+        await money(),
+        {
+          status: "active",
+          payment: "paid",
+          amount: 188,
+          currency: "SAR",
+          refunded: 0,
+        },
+      );
+
+      const amal = await w.on("adminA");
+      const edits = [
+        ...(await unlockChild(w, child.id)),
+        await editChild(w, amal, child.id, { org_id: org.id }),
+        await editChild(w, amal, child.id, {
+          status: "archived",
+          exit_reason: "returned_to_family",
+        }),
+      ];
+      const [file] = await w.sql`select org_id, status from public.orphans where id = ${child.id}`;
+      w.check(
+        "the child moved to this organisation, then left care",
+        file.org_id === org.id && file.status === "archived",
+        { edits, file },
+      );
+
+      // «اليوم»: البند يسمّي الطفل، ويقول ما يمنع الردّ، وأين يُحلّ
+      const held = await openToday(w, "adminA", child.name, "غادر");
+      await held.sheet.locator("[data-charge-hold-undecided]").waitFor();
+      const refund = held.sheet.getByRole("button", { name: "نرد المبلغ وننهي الكفالة" });
+      w.check(
+        "the refund waits for the month paid before the move, and the screen says so",
+        (await refund.isDisabled()) &&
+          plain(await said(held.sheet)).includes("لا رد قبل أن يقال عما دفع قبل انتقال الطفل"),
+        await said(held.sheet),
+      );
+      await w.shot(held.page, "14-refund-waits-for-the-older-month");
+      await held.sheet.getByRole("link", { name: "افتح التحويلات" }).click();
+      const ask = held.page.locator("[data-moved]", { hasText: child.name });
+      await ask.waitFor();
+      w.check(
+        "the link opens the very list, with the month and its sum",
+        /188/.test(await said(ask)) && (await said(ask)).includes(old.org.name),
+        await said(ask),
+      );
+      await w.shot(held.page, "15-the-older-month");
+      await withReason(ask, "moved-send", "سألنا الجهة الأولى: لم يُسلَّم له شيءٌ باليد");
+      await held.page
+        .locator('[data-moved="open"]', { hasText: child.name })
+        .waitFor({ state: "detached" });
+      w.check("her place on the page is kept", (await focusedOn(held.page)) !== "lost");
+
+      const again = await openToday(w, "adminA", child.name, "غادر");
+      await again.sheet.locator("textarea").fill("غادر الطفل قبل أن يُرسل ما دُفع له");
+      await again.sheet.getByRole("button", { name: "نرد المبلغ وننهي الكفالة" }).click();
+      await again.sheet.getByRole("button", { name: "نعم، أنهِها وردّ المبلغ" }).click();
+      await again.sheet.waitFor({ state: "detached" });
+      const landed = await focusedOn(again.page);
+      w.check("after the decision she is on the queue, not nowhere", landed !== "lost", landed);
+      w.row("the sponsorship ended, and nothing is refunded yet", await money(), {
+        status: "completed",
+        payment: "paid",
+        refunded: 0,
+      });
+
+      // ما وصل بتحويلٍ يعود بتحويل: مديرٌ يسجّل ما خرج، ومديرٌ آخر يؤكّده من الكشف
+      const back = await openToday(w, "adminA", child.name, "188");
+      const out = `OUT-${run}`;
+      await back.sheet.locator('input[type="date"]').fill(today());
+      await back.sheet.locator('input[dir="ltr"]').fill(out);
+      await back.sheet.locator("textarea").fill("حُوّل من حساب الندوة إلى حسابها");
+      await w.shot(back.page, "16-refund-by-bank-transfer");
+      await back.sheet.getByRole("button", { name: "سجّل الرد" }).click();
+      await back.sheet.waitFor({ state: "detached" });
+      w.check(
+        "she returns to the same item, which now waits for another admin",
+        (await focusedOn(back.page)).includes(child.name),
+        await focusedOn(back.page),
+      );
+      w.row("still nothing is refunded", await money(), { payment: "paid", refunded: 0 });
+      const mine = await openToday(w, "adminA", child.name, "188");
+      w.check(
+        "and she has no button to confirm her own record",
+        plain(await said(mine.sheet)).includes("يؤكده مدير آخر") &&
+          (await mine.sheet.getByRole("button", { name: "أؤكّد أنه خرج" }).count()) === 0,
+        await said(mine.sheet),
+      );
+      const other = await openToday(w, "adminB", child.name, "188");
+      w.check(
+        "the second admin reads the sum, the date and the reference to look for",
+        ["188", out].every((x) => other.sheet && x) &&
+          (await said(other.sheet)).includes(out) &&
+          /188/.test(await said(other.sheet)),
+        await said(other.sheet),
+      );
+      await w.shot(other.page, "17-refund-second-admin");
+      await other.sheet.locator("textarea").fill("رأيته في كشف الحساب");
+      await other.sheet.getByRole("button", { name: "أؤكّد أنه خرج" }).click();
+      await other.sheet.waitFor({ state: "detached" });
+      w.check("and is not lost when the item closes", (await focusedOn(other.page)) !== "lost");
+      w.row("the whole sum is refunded, in the currency she paid", await money(), {
+        status: "completed",
+        payment: "refunded",
+        currency: "SAR",
+        refunded: 188,
+      });
+      const [open] = await w.sql`
+        select count(*)::int as n from public.money_issues where orphan_id = ${child.id} and status = 'open'
+          and kind <> 'child_exit'`;
+      w.check("no money question of this child is left open", open.n === 0, open);
+
+      const ghada = await w.on("sponsor", PHONE);
+      await ghada.goto(`${w.base}/sponsorships/${old.sponsorship}`);
+      await ghada.getByRole("button", { name: /الأشهر الأقدم/ }).click();
+      const line = ghada.locator("main").getByText("ورُدّ إليك كلّه");
+      await line.waitFor();
+      const own = plain(await said(line));
+      w.check(
+        "the sponsor reads on her phone that the month was refunded whole, in her currency",
+        own.includes("188.00 ر.س.") && !/USD|SAR|50/.test(own),
+        own,
+      );
+      await w.shot(ghada, "18-sponsor-refunded-phone", line);
+      const told = await w.sql`
+        select title, body from public.notifications
+         where user_id = ${people.sponsor.id} and created_at > now() - interval '10 minutes'
+           and (title || coalesce(body, '')) like ${`%${child.name}%`}`;
+      w.check("and no message to her carries the child's name", told.length === 0, told);
+    },
+  },
+  {
+    name: "5e. less arrives than was sent, a child's share comes back short, and it closes to the cent",
+    async run(w) {
+      const { org, people, run } = w.s;
+      const kids = await seedAtCheckout(w.sql, w.s, w.note, [
+        { name: "بلال", need: 100 },
+        { name: "سارة", need: 50 },
+        { name: "علي", need: 35 },
+      ]);
+      const [big, mid, small] = kids;
+      for (const k of kids)
+        await providerEvent(w.cfg, w.pay, {
+          id: `evt_${k.sponsorship}_1`,
+          kind: "payment.succeeded",
+          sponsorship_id: k.sponsorship,
+          payment_id: `pay_${k.sponsorship}_1`,
+          subscription_id: `sub_${k.sponsorship}`,
+          customer_id: `cus_${k.sponsorship}`,
+          email: people.sponsor.email,
+          amount: k.need,
+          currency: "USD",
+          subscription_status: "active",
+          next_charge_at: inDays(30),
+        });
+      const dina = await teamTransfers(w, "preparer");
+      const box = await pickStatement(
+        dina,
+        kids.map((k) => statementRow(`pay_${k.sponsorship}_1`, k.need, 1.5)),
+      );
+      await box.locator("[data-save-csv]").click();
+      await box.locator("[data-save-csv]").waitFor({ state: "detached" });
+      await dina.locator(`[data-transfer-org="${org.id}"] [data-prepare]`).click();
+      await next(dina, "submit").getByRole("button").first().click();
+      await next(dina, "wait_authorise").waitFor();
+      const batch = await batchRow(w, 3);
+      w.row("three months in one transfer", batch, { lines: 3, total: 185 });
+      const celia = await adminTransfers(w, "approver");
+      await sendBatch(w, celia, batch, `TRF-${run}-4`);
+
+      const page = await w.on("org", PHONE);
+      await page.goto(`${w.base}/org`);
+      const phone = page.locator(`[data-org-batch="${batch.batch_no}"]`);
+      const form = phone.locator("[data-received-form]");
+      await form.locator('input[inputmode="decimal"]').fill("170");
+      await form.locator('button[type="submit"]').click();
+      await phone.locator("[data-received]").waitFor();
+
+      // عاد من نصيب أحدهم ثمانون، ولا يُعرف بعدُ كم كان نصيبه ممّا وصل
+      const line = celia.locator("[data-transfer-line]", { hasText: big.name });
+      await line.locator('[data-reason-step="return"]').click();
+      const give = line.locator('[data-reason-form="return"]');
+      await give.locator('input[inputmode="decimal"]').fill("80");
+      await give.getByLabel("رقم التحويل في كشف البنك").fill(`RET-${run}-4`);
+      await give.locator("input, textarea").last().fill("لم تُوجد الأسرة");
+      await give.locator('button[type="submit"]').click();
+      await celia.locator('[data-transfer-returns] [data-return="return"]').waitFor();
+      let emad = await teamTransfers(w, "confirmer");
+      await emad.locator("[data-transfer-turns] button", { hasText: batch.batch_no }).click();
+      await withReason(
+        emad.locator('[data-transfer-returns] [data-return="return"]'),
+        "return-yes",
+        "رأيت المبلغ في كشف حسابنا",
+      );
+      await next(emad, "wait_handover").waitFor();
+
+      const calls = async () => {
+        const { data } = await dbSays(w, celia, "transfer_turns", {});
+        return data.turns.filter((t) => t.batch_no === batch.batch_no).map((t) => t.turn);
+      };
+      await adminTransfers(w, "approver");
+      await openBatch(celia, batch.batch_no);
+      await next(celia, "wait_handover").waitFor();
+      const early = plain(await said(celia.locator("[data-transfer-batch]")));
+      w.check(
+        "until the smaller sum is accepted the approver is called to nothing, and reads no missing share",
+        (await calls()).length === 0 &&
+          (await celia.locator('[data-reason-step="shortfall"]').count()) === 0 &&
+          early.includes("عاد 80.00") &&
+          !early.includes("وينقصه 20.00"),
+        await calls(),
+      );
+      const jamal = await adminTransfers(w, "adminC");
+      await jamal.locator("[data-transfer-turns] button", { hasText: batch.batch_no }).click();
+      const accept = next(jamal, "accept");
+      await accept.waitFor();
+      const facts = plain(await said(accept));
+      w.check(
+        "an admin who took no part reads what was sent, what arrived and what is missing",
+        ["185.00", "170.00", "15.00"].every((x) => facts.includes(x)),
+        facts,
+      );
+      await w.shot(jamal, "19-less-arrived");
+      await withReason(accept, "accept", "إشعار البنك يقول 170: أخذ مصرفٌ وسيط رسمه");
+      await accept.waitFor({ state: "detached" });
+
+      const shares = await w.sql`
+        select o.display_name as child, public.transfer_row_due(d.id)::float as due, d.status
+          from public.disbursements d join public.transfer_batch_lines l on l.disbursement_id = d.id
+          join public.orphans o on o.id = d.orphan_id where d.batch_id = ${batch.id} order by l.line_no`;
+
+      await page.goto(`${w.base}/org`);
+      await phone.waitFor();
+      await still(page);
+      const rows = {};
+      for (const k of [mid, small]) {
+        const item = phone.locator("[data-org-row]", { hasText: k.name });
+        const hand = item.locator("[data-handover-form]");
+        if (!(await hand.isVisible())) await item.locator("[data-row-toggle]").click();
+        await hand.waitFor();
+        rows[k.name] = plain(await said(item));
+        const due = String(shares.find((x) => x.child === k.name).due);
+        await hand
+          .locator("[data-camera]")
+          .setInputFiles(await slipPhoto(page, `${k.name}|${due} USD|${batch.batch_no}`));
+        await hand.locator("img").waitFor();
+        await hand.locator('input[inputmode="decimal"]').fill(due);
+        await hand.locator("[data-save-handover]").click();
+        await item.and(phone.locator('[data-state="sent"]')).waitFor();
+      }
+      w.check(
+        "on the phone each child has the share of what arrived, to the cent",
+        [mid, small].every((k) =>
+          rows[k.name].includes(shares.find((x) => x.child === k.name).due.toFixed(2)),
+        ),
+        { rows, shares },
+      );
+      await w.shot(page, "21-organisation-shares-phone", phone);
+
+      emad = await teamTransfers(w, "confirmer");
+      await emad.locator("[data-transfer-turns] button", { hasText: batch.batch_no }).click();
+      for (const k of [mid, small]) {
+        const it = emad.locator('[data-lines="mine"] [data-transfer-line]', { hasText: k.name });
+        await it.locator("[data-open-slip]").click();
+        await it.locator("[data-confirm]:not([disabled])").click();
+        await it.waitFor({ state: "detached" });
+      }
+      await adminTransfers(w, "approver");
+      await celia.locator("[data-transfer-turns] button", { hasText: batch.batch_no }).click();
+      await next(celia, "shortfall").waitFor();
+      const short = plain(await said(celia.locator("[data-short-line]")));
+      w.check(
+        "now the share is known: 80.00 came back of 91.89, and 11.89 will not",
+        ["80.00", "91.89", "11.89"].every((x) => short.includes(x)) && short.includes(big.name),
+        short,
+      );
+      await w.shot(celia, "20-the-rest-will-not-come-back");
+      await withReason(
+        celia.locator("[data-short-line]"),
+        "shortfall",
+        "أخذها البنك رسماً على الإعادة",
+      );
+      await celia.locator('[data-transfer-returns] [data-return="shortfall"]').waitFor();
+      emad = await teamTransfers(w, "confirmer");
+      await emad.locator("[data-transfer-turns] button", { hasText: batch.batch_no }).click();
+      await next(emad, "decide_shortfall").waitFor();
+      await withReason(
+        emad.locator('[data-transfer-returns] [data-return="shortfall"]'),
+        "return-yes",
+        "الرسم ظاهرٌ في إشعار البنك",
+      );
+      await next(emad, "closed").waitFor();
+      const left = await batchRow(w, 3);
+      const [sum] = await w.sql`
+        select sum(amount) filter (where kind = 'return')::float as back,
+               sum(amount) filter (where kind = 'shortfall')::float as lost
+          from public.transfer_returns where batch_id = ${batch.id} and state = 'confirmed'`;
+      const handed =
+        shares.filter((x) => x.child !== big.name).reduce((a, x) => a + x.due * 100, 0) / 100;
+      const over = Math.round((170 - handed - sum.back - sum.lost) * 100) / 100;
+      const end = plain(await said(emad.locator("[data-transfer-batch]")));
+      w.check(
+        "every cent that arrived is said: handed, returned, written off, and one cent left from rounding",
+        left.closed_at !== null &&
+          left.delivered === 2 &&
+          over === 0.01 &&
+          end.includes("باق من تقريب الأنصبة إلى السنت") &&
+          end.includes("0.01"),
+        { handed, ...sum, over, closed: left.closed_at, end },
+      );
+      await w.shot(emad, "22-closed-to-the-cent");
     },
   },
   {

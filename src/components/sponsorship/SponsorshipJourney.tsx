@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input";
 import { useDataFn } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { SampleBadge } from "@/components/impact/SupportImpactParts";
-import { formatDate, formatMoney, formatMoneyExact } from "@/lib/format";
+import { formatDate, formatMoneyExact, formatMoneyPaid as formatMoney } from "@/lib/format";
 import {
   handedOf,
   refundOf,

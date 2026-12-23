@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- أين كلُّ سنتٍ الآن: جوابٌ واحد (`payment_places`) يقرؤه التحويل وسجلّ الدعم والردّ والتنبيه والتغطية (MP-01 إلى MP-18)
+-- أين كلُّ سنتٍ الآن: جوابٌ واحد (`payment_places`) يقرؤه التحويل وسجلّ الدعم والردّ والتنبيه والتغطية (MP-01 إلى MP-19)
 -- ═══════════════════════════════════════════════════════════════
 -- حالاتٌ مسمّاة لما وجده الهجوم الثاني. والتتابعات العشوائية في `money-conservation-verification.sql`.
 \set ON_ERROR_STOP on
@@ -79,6 +79,12 @@ CREATE FUNCTION pg_temp.moved(_child INTEGER) RETURNS text LANGUAGE sql AS $$
     FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_transfer_exclusions(''LK'')')->'moved') x WHERE x->>'child_id' = pg_temp.child(_child)::text $$;
 CREATE FUNCTION pg_temp.say(_child INTEGER, _sources UUID[], _send BOOLEAN, _why TEXT DEFAULT 'راجعت كشف الجهة الأولى') RETURNS text LANGUAGE sql STABLE AS $$
   SELECT format('admin_transfer_moved_decide(%L, %L, %L, %L)', pg_temp.child(_child), _sources, _send, _why) $$;
+-- المبلغ الذي يقول سطرُ خروج الطفل إنه لم يُرسل.
+CREATE FUNCTION pg_temp.exit_line(_n INTEGER) RETURNS text LANGUAGE sql AS $$
+  SELECT COALESCE((SELECT string_agg(m[1], ' ' ORDER BY m[1] DESC) FROM regexp_matches(x->>'subtitle', '(\d+\.\d+) USD', 'g') m), '-')
+    FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_decision_inbox()')) x
+   WHERE x->>'kind' = 'money_issue' AND x->>'subtitle' LIKE '%خروج طفل%'
+     AND x->>'title' = (SELECT o.display_name FROM public.orphans o WHERE o.id = pg_temp.child(_n)) $$;
 -- ما يراه المدير في صندوق القرارات عن طفل، وقرارُ «ننتظر أم نردّ» عن كفالة.
 CREATE FUNCTION pg_temp.inbox_of(_kind TEXT) RETURNS text LANGUAGE sql AS $$
   SELECT string_agg(concat_ws(' ', x->>'title', x->>'subtitle'), ' | ') FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_decision_inbox()')) x WHERE x->>'kind' = _kind $$;
@@ -287,7 +293,10 @@ BEGIN
   PERFORM pg_temp.is('وقرار البطاقة', (pg_temp.issue(_q, 'charge_held_month')).amount::text, '30.00');
   SELECT i.detail->'unsent' INTO _x FROM public.money_issues i WHERE i.orphan_id = pg_temp.child(6) AND i.kind = 'child_exit' AND i.status = 'open';
   PERFORM pg_temp.is('وبند الخروج يسمّي المبلغين', (SELECT string_agg(m->>'amount', ' ' ORDER BY m->>'amount') FROM jsonb_array_elements(_x) m), '30.00 80.00');
+  PERFORM pg_temp.is('وسطره يجمعهما', pg_temp.exit_line(6), '110.00');
   PERFORM pg_temp.want('ويُردّ', 'decider', format('admin_charge_hold_decide(%L, %L, %L)', _i.id, 'refund', 'غادر الطفل فنردّ'), 'ok');
+  -- وما قُرّر ردّه لا يبقى في سطر الخروج «لم يُرسل»: يبقى فيه ما لم يُقرَّر.
+  PERFORM pg_temp.is('وسطره بعد القرار', pg_temp.exit_line(6), '30.00');
   PERFORM pg_temp.want('بحوالةٍ من البنك', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L)', (pg_temp.issue(_s, 'refund_due')).id, public.transfer_today(), 'OUT-MP6', 'رُدّ من حساب الندوة'), 'ok');
   -- وكفالةٌ أنهاها صاحبها والطفل باقٍ: شهرها يُرسل كالمعتاد ولا قرار.
   _s := pg_temp.sponsor(3, 25, public.transfer_today() - 5); PERFORM pg_temp.settle(pg_temp.first_of(_s));
@@ -427,7 +436,13 @@ BEGIN
     RAISE EXCEPTION 'FAIL — قُبل قيدٌ بتاريخ الغد';
   EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
   _call := format('confirm_manual_transfer(%L, %L, %L, %L, %L)', _s, _c->>'amount', _c->>'currency', public.transfer_today(), 'IN-MP14');
-  PERFORM pg_temp.is('يسجّلها الأوّل بما في شاشته، ويؤكّدها الثاني', concat_ws(' ', pg_temp.as_user('plain', _call), pg_temp.as_user('finance', _call)->>'state'), '{"state": "recorded", "mismatch": false} confirmed');
+  PERFORM pg_temp.is('يسجّلها الأوّل بما في شاشته', pg_temp.as_user('plain', _call)::text, '{"state": "recorded", "mismatch": false}');
+  -- وكلٌّ يعرف من شاشته أين هو: من سجّل ينتظر غيره، وغيرُه يؤكّد، ولا يُقال له ما سُجّل.
+  PERFORM pg_temp.is('قبلها لا أحد، ثم من سجّل، ثم غيره', concat_ws(' ', COALESCE(_c->>'recorded', 'لا أحد'),
+    pg_temp.as_user('plain', format('admin_decision_context(''transfer'', %L)', _s))->>'recorded',
+    pg_temp.as_user('finance', format('admin_decision_context(''transfer'', %L)', _s))->>'recorded'), 'لا أحد mine other');
+  PERFORM pg_temp.is('ولا يُقرأ للثاني مرجعُ الأوّل', (pg_temp.as_user('finance', format('admin_decision_context(''transfer'', %L)', _s))::text LIKE '%IN-MP14%')::text, 'false');
+  PERFORM pg_temp.is('ويؤكّدها الثاني', pg_temp.as_user('finance', _call)->>'state', 'confirmed');
   SET LOCAL timezone TO 'UTC';
   PERFORM pg_temp.is('ويومُها يومُ قيدها', (SELECT (public.cc_local_day(p.paid_at) = public.transfer_today() AND p.paid_at <= now())::text FROM public.sponsorship_payments p WHERE p.sponsorship_id = _s), 'true');
   PERFORM pg_temp.is('قائمةٌ بما دُفع', (SELECT s.status || ' ' || p.amount || ' ' || p.currency FROM public.sponsorships s JOIN public.sponsorship_payments p ON p.sponsorship_id = s.id WHERE s.id = _s), 'active 54.00 USD');
@@ -514,6 +529,32 @@ BEGIN
   PERFORM pg_temp.want('يُسلَّم له', 'owner', pg_temp.hand(_e, 90, pg_temp.upload(_e)), 'ok');
   PERFORM pg_temp.is('ويُغلق التحويل', pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _e))->>'closed', 'true');
   RAISE NOTICE 'PASS MP-18 نقصُ طفلٍ لا يأخذ من نصيب غيره';
+END $$;
+ROLLBACK TO mp;
+
+-- MP-19 وصل ناقصاً، وعاد نصيبُ طفلٍ ناقصاً، وسُلّم الآخر: قائمةُ الدور كانت تدعو المعتمِد إلى نقصٍ يُرفض قبل أن يُقبل
+-- ما وصل. تدعو الآن من لم يشارك ليقبل، ثم المعتمِد.
+CREATE FUNCTION pg_temp.turn(_who TEXT, _b UUID) RETURNS text LANGUAGE sql AS $$
+  SELECT x->>'turn' FROM jsonb_array_elements(pg_temp.as_user(_who, 'transfer_turns()')->'turns') x WHERE x->>'id' = _b::text $$;
+DO $$
+DECLARE _s UUID; _b UUID; _d UUID; _e UUID; _r UUID; _t DATE := public.transfer_today();
+BEGIN
+  PERFORM pg_temp.setting(pg_temp.org_a(), pg_temp.month(3));
+  _s := pg_temp.sponsor(1, 100, _t - 45); PERFORM pg_temp.settle(pg_temp.first_of(_s));
+  _s := pg_temp.sponsor(2, 100, _t - 45, 'fake', 'sponsor2'); PERFORM pg_temp.settle(pg_temp.first_of(_s));
+  _b := pg_temp.send('REF-MP19'); _d := pg_temp.row_for(_b, 1); _e := pg_temp.row_for(_b, 2);
+  PERFORM pg_temp.want('وصل 180', 'owner', format('org_batch_received(%L, %L, 180, %L)', _b, _t, 'USD'), 'ok');
+  _r := (pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 70, %L)', _d, _t, 'BK-MP19', 'لم تُوجد الأسرة'))->>'id')::uuid;
+  PERFORM pg_temp.want('عاد 70', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'رأيته في الحساب'), 'ok');
+  PERFORM pg_temp.want('سُلّم الثاني', 'owner', pg_temp.hand(_e, 100, pg_temp.upload(_e)), 'ok');
+  PERFORM pg_temp.want('وأُكّد', 'confirmer', format('transfer_confirm_delivery(%L)', _e), 'ok');
+  PERFORM pg_temp.is('بقي في الحساب عشرة', (SELECT x.undistributed::text FROM public.transfer_batch_balance(_b) x), '10.00');
+  PERFORM pg_temp.is('لا يُدعى المعتمِد إلى خطوةٍ تُرفض', pg_temp.turn('approver', _b), NULL);
+  PERFORM pg_temp.is('يُدعى من لم يشارك ليقبل', pg_temp.turn('approver2', _b), 'accept');
+  PERFORM pg_temp.want('القبول', 'approver2', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك'), 'ok');
+  PERFORM pg_temp.is('ثم المعتمِد', pg_temp.turn('approver', _b), 'gap');
+  PERFORM pg_temp.want('وخطوتُه تُقبل', 'approver', format('transfer_shortfall_propose(%L, %L)', _d, 'رسمٌ أخذه البنك'), 'ok');
+  RAISE NOTICE 'PASS MP-19 لا يُدعى أحدٌ إلى نقصٍ لم يُقبل أصلُه';
 END $$;
 ROLLBACK TO mp;
 

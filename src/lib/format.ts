@@ -43,6 +43,20 @@ export function formatMoneyExact(amount: number | string, currency: string, loca
 }
 
 /**
+ * مبلغٌ دُفع أو يُردّ أو يُطابَق بكشف: لا يُقرَّب أبداً. تُكتب كسوره إن كانت له، ولا تُكتب أصفارٌ بلا معنى.
+ */
+export function formatMoneyPaid(
+  amount: number | string | null | undefined,
+  currency: string,
+  locale = "ar",
+) {
+  const n = Number(amount ?? 0);
+  return Number.isInteger(n)
+    ? formatMoney(n, currency, locale)
+    : formatMoneyExact(n, currency, locale);
+}
+
+/**
  * سياسة الأرقام صريحة: «latn» الافتراض الثابت أعلاه، و«arab» اختيارٌ لمطبوعٍ يطلبها.
  * `exact` يُبقي الكسور كالفاتورة. هذا ما يقرؤه مكوّن `Money` المشترك.
  */

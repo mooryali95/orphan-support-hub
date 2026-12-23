@@ -1,0 +1,94 @@
+import { defineCopy } from "@/lib/locale";
+
+/** مطابقة تحويل الكافل بكشف البنك: شخصان، والأوّل يُسجّل ولا يُفعِّل، فلا يُقال له غير ذلك. */
+export const RECONCILE_COPY = defineCopy("components/admin/transfer-reconcile", {
+  ar: {
+    notWaiting: "هذه الكفالة لا تنتظر تحويلاً بنكياً.",
+    two: "يطابقه مديران: الأوّل يُسجّل ما في كشف البنك، والثاني يقرأ الكشف بنفسه ويؤكّد.",
+    second:
+      "سجّل مديرٌ آخر هذا التحويل من كشف البنك. اقرأ الكشف بنفسك واكتب ما فيه: إن طابق ما سجّله بدأت الكفالة.",
+    mine: "سجّلتَ هذا التحويل من كشف البنك. يؤكّده الآن مديرٌ آخر من كشفه، ثم تبدأ الكفالة ويُبلَّغ الكافل.",
+    sponsor: "الكافل",
+    email: "بريده",
+    child: "الطفل",
+    expected: "المتوقَّع",
+    reference: "مرجع الكافل",
+    since: "تعهّد في",
+    amount: (cur: string) => `المبلغ المستلَم (${cur})`,
+    on: "تاريخ القيد في الحساب",
+    bankRef: "المرجع البنكي (من كشف الحساب)",
+    differs: (got: string, want: string) => `المستلَم ${got} يخالف المتوقَّع ${want}.`,
+    accept: "أقرّ بالفرق وأقيّد ما وصل فعلاً",
+    note: "ملاحظة (اختيارية)",
+    noteNeeded: "ملاحظة (إلزامية مع الفرق)",
+    record: "سجّل ما في كشف البنك",
+    confirm: "أكّد الاستلام وابدأ الكفالة",
+    recordTitle: (name: string) => `تسجيل تحويلٍ لكفالة ${name}؟`,
+    confirmTitle: (name: string) => `بدء كفالة ${name}؟`,
+    recordText: (money: string, on: string, ref: string, who: string) =>
+      `يُسجَّل ${money} بتاريخ ${on} بالمرجع ${ref} من ${who}. لا تبدأ الكفالة بعد: يؤكّده مديرٌ آخر بالقيم نفسها من كشف البنك. راجعها الآن، فلا تُصحَّح بعد تسجيلها من هذه الشاشة.`,
+    confirmText: (money: string, on: string, ref: string, who: string) =>
+      `يُقيَّد ${money} بتاريخ ${on} بالمرجع ${ref} من ${who}، وتبدأ الكفالة ويُبلَّغ الكافل. لا يُتراجع عن القيد إلا بردٍّ مسجَّل.`,
+    back: "رجوع",
+    yesRecord: "نعم، سجّل",
+    yesConfirm: "نعم، أكّد",
+    recorded: "سُجّل التحويل، ويؤكّده مديرٌ آخر بالقيم نفسها",
+    confirmed: "طُوبق التحويل وبدأت الكفالة",
+    errors: {
+      same_person: "سجّلتَ هذا التحويل، فيؤكّده مديرٌ آخر.",
+      not_authorised: "لا تملك صلاحية تأكيد التحويل.",
+      differs: "المبلغ المستلَم يخالف المتوقَّع. أقِرّ بالفرق واكتب ملاحظة.",
+      ref_used: "هذا المرجع البنكي مُطابَقٌ سلفاً على تحويلٍ آخر.",
+      not_waiting: "لم تعد هذه الكفالة تنتظر تحويلاً بنكياً: بدأت أو أُلغيت.",
+      not_same: "ما كتبتَه يخالف ما سجّله المدير الأوّل من كشف البنك. راجع الكشف معه.",
+      bad_values: "تحقّق من المبلغ والعملة وتاريخ القيد والمرجع.",
+      failed: "تعذّر تأكيد التحويل. حاول من جديد.",
+    },
+  },
+  en: {
+    notWaiting: "This sponsorship is not waiting for a bank transfer.",
+    two: "Two admins match it: the first records what the bank statement says, the second reads the statement for themselves and confirms.",
+    second:
+      "Another admin recorded this transfer from the bank statement. Read the statement yourself and write what it says: if it matches what they recorded, the sponsorship starts.",
+    mine: "You recorded this transfer from the bank statement. Another admin now confirms it from the statement, then the sponsorship starts and the sponsor is told.",
+    sponsor: "Sponsor",
+    email: "Their email",
+    child: "Child",
+    expected: "Expected",
+    reference: "Sponsor's reference",
+    since: "Pledged on",
+    amount: (cur: string) => `Amount received (${cur})`,
+    on: "Date on the account",
+    bankRef: "Bank reference (from the statement)",
+    differs: (got: string, want: string) => `Received ${got}, expected ${want}.`,
+    accept: "I accept the difference and record what arrived",
+    note: "Note (optional)",
+    noteNeeded: "Note (required with a difference)",
+    record: "Record what the statement says",
+    confirm: "Confirm the receipt and start the sponsorship",
+    recordTitle: (name: string) => `Record a transfer for the sponsorship of ${name}?`,
+    confirmTitle: (name: string) => `Start the sponsorship of ${name}?`,
+    recordText: (money: string, on: string, ref: string, who: string) =>
+      `${money} dated ${on} is recorded with the reference ${ref} from ${who}. The sponsorship does not start yet: another admin confirms it with the same values from the bank statement. Check them now, they cannot be corrected from this screen once recorded.`,
+    confirmText: (money: string, on: string, ref: string, who: string) =>
+      `${money} dated ${on} is entered with the reference ${ref} from ${who}, the sponsorship starts and the sponsor is told. It can be undone only by a recorded refund.`,
+    back: "Back",
+    yesRecord: "Yes, record",
+    yesConfirm: "Yes, confirm",
+    recorded: "The transfer is recorded, and another admin confirms it with the same values",
+    confirmed: "The transfer is matched and the sponsorship has started",
+    errors: {
+      same_person: "You recorded this transfer, so another admin confirms it.",
+      not_authorised: "You are not allowed to confirm transfers.",
+      differs:
+        "The amount received differs from the expected one. Accept the difference and write a note.",
+      ref_used: "This bank reference is already matched to another transfer.",
+      not_waiting:
+        "This sponsorship no longer waits for a bank transfer: it started or was cancelled.",
+      not_same:
+        "What you wrote differs from what the first admin recorded from the bank statement. Check the statement with them.",
+      bad_values: "Check the amount, the currency, the date and the reference.",
+      failed: "The transfer could not be confirmed. Try again.",
+    },
+  },
+});

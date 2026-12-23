@@ -1,7 +1,8 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+
 import { PanelSkeleton, PanelState } from "@/components/admin/PanelState";
 import { Loader2, TriangleAlert } from "lucide-react";
 
@@ -21,7 +22,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { getDecisionContext } from "@/lib/inbox.functions";
 import { confirmManualTransfer } from "@/lib/manual-payments.functions";
-import { formatDate, formatMoney, riyadhToday } from "@/lib/format";
+import { formatDate, formatMoneyPaid, riyadhToday } from "@/lib/format";
+import { useCopy, useLocale } from "@/lib/locale";
+
+import { RECONCILE_COPY } from "./transfer-reconcile-copy";
 
 type TransferContext = {
   sponsorship_id: string;
@@ -35,6 +39,8 @@ type TransferContext = {
   code: string;
   name: string;
   awaiting: boolean;
+  /** سجّله من كشف البنك القارئُ نفسه أو غيره، أو لم يُسجَّل بعد. */
+  recorded: "mine" | "other" | null;
 };
 
 /**
@@ -44,6 +50,8 @@ type TransferContext = {
  * التفعيل، ويُعرض الكافل باسمه وبريده ليُطابَق بالمُرسِل. الفرق في المبلغ
  * يُنبَّه إليه ولا يمرّ إلا بإقرارٍ وملاحظة، والتأكيد يُطلب مرّةً ثانية
  * بملخّصه قبل أن يُكتب. القاعدة تفرض كلّ ذلك وتكتب الأثر.
+ *
+ * شخصان: الأوّل يُسجّل ولا تبدأ به كفالة، والثاني يؤكّد فتبدأ. وكلٌّ يُقال له خطوتُه هو.
  */
 export function TransferReconcile({
   sponsorshipId,
@@ -52,6 +60,8 @@ export function TransferReconcile({
   sponsorshipId: string;
   onDone?: () => void;
 }) {
+  const c = useCopy(RECONCILE_COPY);
+  const locale = useLocale();
   const id = useId();
   const qc = useQueryClient();
   const fetchContext = useServerFn(getDecisionContext);
@@ -73,6 +83,8 @@ export function TransferReconcile({
   const [accept, setAccept] = useState(false);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
 
   if (isPending) {
     return <PanelSkeleton shape="block" />;
@@ -84,8 +96,11 @@ export function TransferReconcile({
       </PanelState>
     );
   if (!ctx.awaiting) {
-    return <p className="text-muted-foreground text-sm">هذه الكفالة لا تنتظر تحويلاً بنكياً.</p>;
+    return <p className="text-muted-foreground text-sm">{c.notWaiting}</p>;
   }
+  const second = ctx.recorded === "other";
+  const money = (n: number) => formatMoneyPaid(n, ctx.currency, locale);
+  const who = ctx.person_email ?? c.sponsor;
 
   const received = Number(amount);
   const amountOk = amount.trim() !== "" && Number.isFinite(received) && received > 0;
@@ -98,53 +113,57 @@ export function TransferReconcile({
 
   async function submit() {
     setBusy(true);
-    try {
-      const res = await confirm({
-        data: {
-          sponsorshipId,
-          receivedAmount: received,
-          currency: ctx!.currency,
-          valueDate,
-          bankReference: reference.trim(),
-          ...(mismatch ? { acceptMismatch: true } : {}),
-          ...(note.trim() ? { note: note.trim() } : {}),
-        },
-      });
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success(
-        res.state === "recorded"
-          ? "سُجّل التحويل، ويؤكّده مديرٌ آخر بالقيم نفسها"
-          : "طُوبق التحويل وفُعّلت الكفالة",
-      );
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: ["decision-inbox"] }),
-        qc.invalidateQueries({ queryKey: ["awaiting-transfers"] }),
-        qc.invalidateQueries({ queryKey: ["admin-overview"] }),
-      ]);
-      onDone?.();
-    } finally {
-      setBusy(false);
-      setAsking(false);
-    }
+    setProblem(null);
+    const res = await confirm({
+      data: {
+        sponsorshipId,
+        receivedAmount: received,
+        currency: ctx!.currency,
+        valueDate,
+        bankReference: reference.trim(),
+        ...(mismatch ? { acceptMismatch: true } : {}),
+        ...(note.trim() ? { note: note.trim() } : {}),
+      },
+    }).catch(() => null);
+    setBusy(false);
+    setAsking(false);
+    if (!res?.ok) return setProblem(c.errors[res?.code ?? "failed"]);
+    toast.success(res.state === "recorded" ? c.recorded : c.confirmed);
+    await Promise.all(
+      [["decision-inbox"], ["awaiting-transfers"], ["admin-overview"], ["decision-context"]].map(
+        (queryKey) => qc.invalidateQueries({ queryKey }),
+      ),
+    );
+    onDone?.();
   }
 
+  const facts = (
+    <dl className="border-border grid gap-2 rounded-xl border p-4 text-sm">
+      <Row k={c.sponsor} v={ctx.person_name || "—"} />
+      <Row k={c.email} v={ctx.person_email ?? "—"} ltr />
+      <Row k={c.child} v={`${ctx.name} · ${ctx.code}`} />
+      <Row k={c.expected} v={money(ctx.amount)} />
+      <Row k={c.reference} v={ctx.reference} ltr />
+      <Row k={c.since} v={formatDate(ctx.created_at, locale)} />
+    </dl>
+  );
+  // من سجّل لا يؤكّد: لا تُعرض عليه حقولٌ ترفضها القاعدة بعد أن يملأها.
+  if (ctx.recorded === "mine")
+    return (
+      <div className="space-y-4" data-transfer-recorded="mine">
+        <p className="rounded-xl bg-secondary/60 p-3 text-small leading-7">{c.mine}</p>
+        {facts}
+      </div>
+    );
+
   return (
-    <div className="space-y-4">
-      <dl className="border-border grid gap-2 rounded-xl border p-4 text-sm">
-        <Row k="الكافل" v={ctx.person_name || "—"} />
-        <Row k="بريده" v={ctx.person_email ?? "—"} ltr />
-        <Row k="الطفل" v={`${ctx.name} · ${ctx.code}`} />
-        <Row k="المتوقَّع" v={formatMoney(ctx.amount, ctx.currency)} />
-        <Row k="مرجع الكافل" v={ctx.reference} ltr />
-        <Row k="تعهّد في" v={formatDate(ctx.created_at)} />
-      </dl>
+    <div className="space-y-4" data-transfer-recorded={ctx.recorded ?? "none"}>
+      <p className="text-small leading-7 text-muted-foreground">{second ? c.second : c.two}</p>
+      {facts}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <Label htmlFor={`${id}-amount`}>المبلغ المستلَم ({ctx.currency})</Label>
+          <Label htmlFor={`${id}-amount`}>{c.amount(ctx.currency)}</Label>
           <Input
             id={`${id}-amount`}
             type="number"
@@ -158,7 +177,7 @@ export function TransferReconcile({
           />
         </div>
         <div>
-          <Label htmlFor={`${id}-date`}>تاريخ القيد في الحساب</Label>
+          <Label htmlFor={`${id}-date`}>{c.on}</Label>
           <Input
             id={`${id}-date`}
             type="date"
@@ -170,7 +189,7 @@ export function TransferReconcile({
           />
         </div>
         <div className="sm:col-span-2">
-          <Label htmlFor={`${id}-ref`}>المرجع البنكي (من كشف الحساب)</Label>
+          <Label htmlFor={`${id}-ref`}>{c.bankRef}</Label>
           <Input
             id={`${id}-ref`}
             dir="ltr"
@@ -183,47 +202,63 @@ export function TransferReconcile({
       </div>
 
       {mismatch && (
-        <div role="alert" className="bg-secondary/60 space-y-2 rounded-xl p-3 text-sm">
+        <div role="alert" className="bg-secondary/60 space-y-1 rounded-xl p-3 text-sm">
           <p className="flex items-center gap-1 font-semibold">
-            <TriangleAlert className="size-4" aria-hidden="true" />
-            المستلَم {formatMoney(received, ctx.currency)} يخالف المتوقَّع{" "}
-            {formatMoney(ctx.amount, ctx.currency)}.
+            <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+            {c.differs(money(received), money(ctx.amount))}
           </p>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} />
-            أقرّ بالفرق وأقيّد ما وصل فعلاً
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              className="size-5"
+              checked={accept}
+              onChange={(e) => setAccept(e.target.checked)}
+            />
+            {c.accept}
           </label>
         </div>
       )}
       <div>
-        <Label htmlFor={`${id}-note`}>
-          ملاحظة {mismatch ? "(إلزامية مع الفرق)" : "(اختيارية)"}
-        </Label>
+        <Label htmlFor={`${id}-note`}>{mismatch ? c.noteNeeded : c.note}</Label>
         <Textarea
           id={`${id}-note`}
           rows={2}
+          maxLength={400}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           className="mt-1.5"
         />
       </div>
 
-      <Button disabled={!ready || busy} onClick={() => setAsking(true)}>
-        تأكيد الاستلام وتفعيل الكفالة
+      <div role="alert" className="text-small text-destructive empty:hidden">
+        {problem}
+      </div>
+      <Button
+        ref={button}
+        className="min-h-11"
+        disabled={!ready || busy}
+        onClick={() => setAsking(true)}
+      >
+        {second ? c.confirm : c.record}
       </Button>
 
       <AlertDialog open={asking} onOpenChange={setAsking}>
-        <AlertDialogContent>
+        <AlertDialogContent onCloseAutoFocus={() => button.current?.focus()}>
           <AlertDialogHeader>
-            <AlertDialogTitle>تفعيل كفالة {ctx.name}؟</AlertDialogTitle>
+            <AlertDialogTitle>
+              {second ? c.confirmTitle(ctx.name) : c.recordTitle(ctx.name)}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              يُقيَّد {amountOk ? formatMoney(received, ctx.currency) : "—"} بتاريخ{" "}
-              {formatDate(valueDate)} بالمرجع {reference.trim()} من {ctx.person_email ?? "الكافل"}،
-              وتُفعَّل الكفالة ويُبلَّغ الكافل. لا يُتراجع عن القيد إلا بردٍّ مسجَّل.
+              {(second ? c.confirmText : c.recordText)(
+                amountOk ? money(received) : "—",
+                formatDate(valueDate, locale),
+                reference.trim(),
+                who,
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>رجوع</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy}>{c.back}</AlertDialogCancel>
             <AlertDialogAction
               disabled={busy}
               onClick={(e) => {
@@ -232,7 +267,7 @@ export function TransferReconcile({
               }}
             >
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-              تأكيد
+              {second ? c.yesConfirm : c.yesRecord}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

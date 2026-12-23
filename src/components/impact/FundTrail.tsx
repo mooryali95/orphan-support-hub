@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useGivingCopy } from "@/config/giving-tracks";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoneyPaid } from "@/lib/format";
 import { getMyFundAllocations } from "@/lib/fund-allocations.functions";
 import { FUND_COPY, trailByKind, type FundAllocation, type TrailKind } from "@/lib/fund-levels";
 import { countryName } from "@/lib/countries";
@@ -98,7 +98,7 @@ export default function FundTrail({ className }: { className?: string }) {
                   </p>
                 </div>
                 <p className="text-body font-bold tabular-nums">
-                  {formatMoney(r.amount, r.currency, locale)}
+                  {formatMoneyPaid(r.amount, r.currency, locale)}
                 </p>
               </li>
             ))}
