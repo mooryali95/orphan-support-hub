@@ -1,11 +1,13 @@
+import { EventEmitter } from "node:events";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // @ts-expect-error سكربت .mjs بلا أنواع
 import { STEPS } from "../../scripts/e2e-gift-month.mjs";
 // @ts-expect-error سكربت .mjs بلا أنواع
-import { config } from "../../scripts/gift-month-kit.mjs";
+import { asked, config, EXPECTED, listen } from "../../scripts/gift-month-kit.mjs";
 
+type Allowed = { name: string; is: (t: object) => boolean };
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const LOCAL = {
   SUPABASE_URL: "http://127.0.0.1:54321",
@@ -28,8 +30,51 @@ describe("بروفة شهر العطاء على التطبيق الحقيقي", 
 
   it("لا تنقص خطوةٌ من المسار", () => {
     expect(STEPS.map((s: { name: string }) => s.name.split(/[. ]/)[0])).toEqual(
-      "seed 1a 1b 2a 2b 3a 3b 3c 3d 3e 5a 5b 6 7".split(" "),
+      "seed 1a 1b 2a 2b 3a 3b 3c 3d 3e 5a 5b 5c 6 7".split(" "),
     );
+  });
+
+  it("لا يمرّ خطأُ صفحةٍ ولا طلبٌ ساقط في صمت، وما يُنتظر مكتوبٌ باسمه", () => {
+    const ctx = new EventEmitter();
+    const trouble: { kind: string; text: string }[] = [];
+    listen(ctx, "org", trouble);
+    const page = { url: () => "http://127.0.0.1/org" };
+    const line = (text: string) => ({
+      type: () => "error",
+      text: () => text,
+      location: () => ({ url: "" }),
+      page: () => page,
+    });
+    const dropped = (errorText: string) => ({
+      failure: () => ({ errorText }),
+      method: () => "GET",
+      url: () => "http://127.0.0.1/x",
+      frame: () => ({ page: () => page }),
+    });
+    const reply = (status: number) => ({
+      status: () => status,
+      request: () => ({ method: () => "POST" }),
+      url: () => "http://127.0.0.1/x",
+    });
+    const loud = () => {
+      const left = trouble.filter((t) => !EXPECTED.some((x: Allowed) => x.is(t)));
+      trouble.length = 0;
+      return left.map((t) => t.kind);
+    };
+    const refused = "Failed to load resource: the server responded with a status of 403 ()";
+    ctx.emit("weberror", { error: () => new Error("boom"), page: () => page });
+    ctx.emit("console", line(refused));
+    ctx.emit("requestfailed", dropped("net::ERR_CONNECTION_REFUSED"));
+    ctx.emit("response", reply(503));
+    expect(loud()).toEqual(["page error", "console", "request", "5xx"]);
+
+    ctx.emit("requestfailed", dropped("net::ERR_ABORTED"));
+    ctx.emit("response", reply(404));
+    asked.add(page);
+    ctx.emit("console", line(refused));
+    asked.delete(page);
+    expect(loud()).toEqual([]);
+    expect(EXPECTED.map((x: Allowed) => x.name)).toHaveLength(2);
   });
 
   it("تجري في وظيفة الأدوار بعد رحلة الكافل، بالمزوّد التجريبي وحده", () => {

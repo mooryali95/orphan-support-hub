@@ -12,6 +12,13 @@
 //     VITE_SUPABASE_URL=… VITE_SUPABASE_PUBLISHABLE_KEY=… npx vite dev --port 4173 --strictPort &
 //   npm run test:e2e:gift-month      # بالمتغيّرات نفسها، ومعها SUPABASE_PUBLISHABLE_KEY
 //
+// وعلى بناء الإنتاج: BASE_URL خادم `node scripts/serve-worker.mjs`، وGIFT_MONTH_PAY_URL خادم التطوير.
+// المزوّد التجريبي لا يعمل في الإنتاج عمداً (`fake.ts`، `paymentEnv`)، فما يمرّ به وحده يبقى على خادم
+// التطوير: صفحات الدفع، وأحداث المزوّد، والمطابقة، و«تابع الكفالة». وكلّ ما عداه على ناتج البناء.
+//
+// On the production build: BASE_URL is `node scripts/serve-worker.mjs` and GIFT_MONTH_PAY_URL the
+// dev server. The fake provider refuses production by design, so only what goes through it stays there.
+//
 // محلّيٌّ وحده (assertLocalTarget على Supabase والقاعدة والبريد)، ويُعاد بلا تنظيف: كلّ تشغيلٍ
 // بجهةٍ وأطفالٍ وكافلٍ جدد. ما كُتب في القاعدة مباشرةً يُطبع في آخره بسببه (`ledger`).
 import { mkdirSync } from "node:fs";
@@ -22,16 +29,18 @@ import { baseUrl } from "./build-output.mjs";
 import { requireDeps } from "./e2e-deps.mjs";
 import { startWatchdog } from "./e2e-guard.mjs";
 import {
-  answerSecondFactor,
+  asked,
   config,
   COUNTRY,
   DESK,
   device,
   enrolSecondFactor,
+  EXPECTED,
   ledger,
   mailCode,
   openDb,
   OTHER_COUNTRY,
+  PEOPLE,
   PHONE,
   providerEvent,
   reconcile,
@@ -41,15 +50,19 @@ import {
 } from "./gift-month-kit.mjs";
 
 /** عالم البروفة: متصفّحٌ واحد، وجهازٌ لكلّ شخص، وقراءة القاعدة، وسجلّ ما ثبت وما لم يثبت. */
-export function world({ cfg, browser, base, shots, state = {} }) {
+export function world({ cfg, browser, base, pay = base, shots, state = {} }) {
   const sql = openDb(cfg);
   const book = ledger();
   const devices = new Map();
   const failures = [];
+  const trouble = [];
   const w = {
     cfg,
     browser,
+    /** التطبيق الذي يُختبر، و`pay` الخادم الذي فيه المزوّد التجريبي: واحدٌ إلا على بناء الإنتاج. */
     base,
+    pay,
+    trouble,
     sql,
     s: state,
     note: book.note,
@@ -82,6 +95,8 @@ export function world({ cfg, browser, base, shots, state = {} }) {
           key,
           await device(browser, base, {
             size,
+            who: key,
+            trouble,
             address: w.s.address,
             ...(saved ? { state: saved } : {}),
           }),
@@ -98,12 +113,30 @@ export function world({ cfg, browser, base, shots, state = {} }) {
       for (const [k, d] of devices) out[k] = await d.ctx.storageState();
       return out;
     },
-    async shot(page, name, options = {}) {
+    /** صفحةٌ كاملة، وعلى الهاتف معها ما تراه العين: أوّل الشاشة، ثم الموضع المقصود `at`. */
+    async shot(page, name, at) {
       if (!shots) return;
       mkdirSync(shots, { recursive: true });
+      const save = (part, options) =>
+        page.screenshot({ path: join(shots, `${name}${part}.png`), ...options });
+      if (page.viewportSize().width === PHONE.width) {
+        if (at) {
+          await at.evaluate((el) => el.scrollIntoView({ block: "center" }));
+          await save("-here");
+        }
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await save("-screen");
+      }
       // من أعلى الصفحة: الترويسة الثابتة لا تقع في وسط اللقطة
       await page.evaluate(() => window.scrollTo(0, 0));
-      await page.screenshot({ path: join(shots, `${name}.png`), fullPage: true, ...options });
+      await save("", { fullPage: true });
+    },
+    /** ما ساء في الطريق ولم يُنتظر، بلا تكرار. */
+    unexpected() {
+      const lines = trouble
+        .filter((t) => !EXPECTED.some((x) => x.is(t)))
+        .map((t) => `${t.who} ${t.at} [${t.kind}] ${t.text}`);
+      return [...new Set(lines)];
     },
     async close() {
       for (const d of devices.values()) await d.ctx.close();
@@ -208,9 +241,48 @@ async function teamTransfers(w, key) {
   return page;
 }
 
+/** الجهاز نفسه على خادمٍ آخر (`w.pay`): جلسته معه. لا يفعل شيئاً حين يكون الخادم واحداً. */
+async function carry(page, to) {
+  if (new URL(page.url()).origin === new URL(to).origin) return;
+  const kept = await page.evaluate(() => ({ ...localStorage }));
+  await page.goto(`${to}/robots.txt`);
+  await page.evaluate((kept) => {
+    for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v);
+  }, kept);
+}
+/** وحدات المصدر لا تُستورد إلا من خادم التطوير: على بناء الإنتاج صفحةٌ جانبية للشخص نفسه بجلسته. */
+const sides = new WeakMap();
+async function side(w, page) {
+  if (w.pay === w.base) return page;
+  const kept = await page.evaluate(() => ({ ...localStorage }));
+  let other = sides.get(page);
+  if (!other) {
+    other = await page.context().newPage();
+    await other.goto(`${w.pay}/legal/terms`);
+    await still(other);
+    sides.set(page, other);
+  }
+  await other.evaluate((kept) => {
+    localStorage.clear();
+    for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v);
+  }, kept);
+  return other;
+}
+async function inPage(w, page, run, args) {
+  const here = await side(w, page);
+  asked.add(here);
+  try {
+    return await here.evaluate(run, args);
+  } finally {
+    asked.delete(here);
+  }
+}
+
 /** دالّة خادمٍ حقيقية تُنادى من صفحة صاحبها وبجلسته: ما يفعله من لا يعرض له الزرّ. */
-const asks = (page, name, data) =>
-  page.evaluate(
+const asks = (w, page, name, data) =>
+  inPage(
+    w,
+    page,
     async ([name, data]) => {
       const m = await import(/* @vite-ignore */ "/src/lib/transfers.functions.ts");
       try {
@@ -223,8 +295,10 @@ const asks = (page, name, data) =>
     [name, data],
   );
 /** دالّة قاعدةٍ تُنادى بجلسة صاحبها مباشرةً، بلا خادم التطبيق. */
-const asksDb = (page, fn, args) =>
-  page.evaluate(
+const asksDb = (w, page, fn, args) =>
+  inPage(
+    w,
+    page,
     async ([fn, args]) => {
       const { supabase } = await import(/* @vite-ignore */ "/src/integrations/supabase/client.ts");
       const { data, error } = await supabase.rpc(fn, args);
@@ -232,6 +306,23 @@ const asksDb = (page, fn, args) =>
     },
     [fn, args],
   );
+/** كم خطوةً تقول القاعدة إنها تنتظر صاحب الصفحة، وكم يقول رأس القسم. */
+async function turnsOf(w, page) {
+  const stored = await inPage(
+    w,
+    page,
+    async () => {
+      const { supabase } = await import(/* @vite-ignore */ "/src/integrations/supabase/client.ts");
+      const { data } = await supabase.rpc("transfer_turns");
+      return data.turns.map((t) => `${t.batch_no} ${t.turn}`);
+    },
+    null,
+  );
+  await still(page);
+  const head = plain(await said(page.locator("[data-team-transfers] > summary")));
+  const n = /خطوتان/.test(head) ? 2 : Number(head.match(/\d+/)?.[0] ?? /خطوة تنتظرك/.test(head));
+  return { stored, head, same: n === stored.length };
+}
 
 /** المبلغ المكتوب في عنصر، رقماً. */
 const amountIn = async (locator) =>
@@ -278,6 +369,17 @@ async function openBatch(page, no) {
   await page.locator(`[data-open-batch="${no}"]`).click();
   await page.locator("[data-transfer-batch]").waitFor();
 }
+/** اعتمادٌ ثم تسجيل ما أرسله البنك، بيد معتمدٍ واحد. */
+async function sendBatch(w, page, batch, ref) {
+  await openBatch(page, batch.batch_no);
+  await next(page, "authorise").getByRole("button").first().click();
+  await page.getByRole("alertdialog").getByRole("button").last().click();
+  const record = page.locator("[data-record-form]");
+  await record.locator("input").nth(0).fill(ref);
+  await record.locator("input").nth(1).fill(String(batch.total));
+  await record.locator('button[type="submit"]').click();
+  await next(page, "wait_received").waitFor();
+}
 /** أوّل تحويلٍ للجهة كما في القاعدة، ومجموعه محسوباً من أسطره. */
 const batchRow = async (w, nth = 0) =>
   (
@@ -314,6 +416,27 @@ const hints = async (page) => {
     .map((x) => x.trim())
     .filter((x) => /حماي|بلاغ|محجوز|حجز|مراجع|يُراجَع|تحقيق|سلامة/.test(x));
 };
+/** جلسة الجهاز كما حُفظت، صالحةً على `site` أيضاً: المتصفّح يفصل بين منفذين. */
+const everywhere = (state, site) => {
+  const { origin } = new URL(site);
+  const has = (o) => o.localStorage.some((x) => /auth-token/.test(x.name));
+  if (state.origins.some((o) => o.origin === origin && has(o))) return state;
+  const other = state.origins.find(has);
+  return {
+    ...state,
+    origins: [
+      ...state.origins.filter((o) => o.origin !== origin),
+      { origin, localStorage: other?.localStorage ?? [] },
+    ],
+  };
+};
+/** أوّل موضعٍ يختلف فيه نصّان: ما كان وما صار. */
+function differs(a, b) {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  const from = Math.max(0, i - 40);
+  return { was: a.slice(from, i + 80), is: b.slice(from, i + 80) };
+}
 const plain = (text) => text.replace(/[\u2066-\u2069\u200e\u200f\u064b-\u0652\u0670]/g, "");
 /** جملةٌ تعد متبرّعاً بتحويلٍ أو تسليمٍ أو تقريرٍ قادم، لا التي تقول ما قُيّد وما لم يُقيَّد. */
 const COMING = [
@@ -370,6 +493,7 @@ export const STEPS = [
         adminEnters(w, "adminA"),
         adminEnters(w, "adminB"),
         adminEnters(w, "approver"),
+        adminEnters(w, "adminC"),
         // ومعهم من لا ينتظر أحداً: كلٌّ على جهازه
         teamEnters(w, "preparer"),
         signInAs(w, "sponsor", "/dashboard"),
@@ -383,20 +507,35 @@ export const STEPS = [
       const factors = await w.sql`
         select count(*)::int as n from auth.mfa_factors f
          where f.status = 'verified' and f.user_id in ${w.sql(
-           ["adminA", "adminB", "approver"].map((k) => w.s.people[k].id),
+           ["adminA", "adminB", "approver", "adminC"].map((k) => w.s.people[k].id),
          )}`;
-      w.check("three verified factors are stored", factors[0].n === 3, factors[0]);
+      w.check("four verified factors are stored", factors[0].n === 4, factors[0]);
 
       const a = await w.on("adminA");
       await a.goto(`${w.base}/admin?tab=contacts`);
       const panel = a.locator("[data-sg-officers]");
       await panel.waitFor();
-      await panel.getByLabel("معرّف حساب المدير").fill(w.s.people.adminB.id);
-      await panel.locator("input").last().fill("مسؤولة الحماية في الندوة");
-      await panel.getByRole("button", { name: "امنح", exact: true }).click();
-      const line = panel.locator("li", { hasText: "b•••" });
+      const pick = panel.locator("select");
+      await pick.locator("option").nth(1).waitFor({ state: "attached" });
+      const offered = (await pick.locator("option").allInnerTexts()).map(plain);
+      w.check(
+        "she picks the officer from the admins who may hold it, by name and masked email",
+        [PEOPLE.adminB, PEOPLE.approver, PEOPLE.adminC].every((p) =>
+          offered.includes(`${p.name} (${p.at[0]}•••@e2e.invalid)`),
+        ) && !offered.some((x) => x.includes(PEOPLE.adminA.name)),
+        offered,
+      );
+      await w.shot(a, "1-officer-is-picked");
+      await pick.selectOption(w.s.people.adminB.id);
+      await panel.getByLabel("السبب").fill("مسؤول الحماية في الندوة");
+      await panel.getByRole("button", { name: "كلّفه", exact: true }).click();
+      const line = panel.locator("li", { hasText: PEOPLE.adminB.name });
       await line.getByText("سارية", { exact: true }).waitFor();
-      w.check("the screen names the officer as active", true);
+      w.check(
+        "the screen names the officer, and asks nobody for an account number",
+        !/[0-9a-f]{8}-[0-9a-f]{4}/.test(await said(panel)),
+        await said(panel),
+      );
       const [officer] = await w.sql`
         select granted_by, revoked_at from public.cc_safeguarding_officers
          where user_id = ${w.s.people.adminB.id}`;
@@ -411,9 +550,10 @@ export const STEPS = [
     async run(w) {
       const child = w.s.children.mother;
       const visitor = await w.on("visitor", PHONE);
-      await visitor.goto(`${w.base}/orphans/${child.id}`);
+      await visitor.goto(`${w.pay}/orphans/${child.id}`);
       const closed = visitor.locator("[data-support-not-open]");
       await closed.waitFor();
+      await w.shot(visitor, "1-child-page-before-the-setting-phone", closed);
       w.check(
         "before the setting, a visitor reads that payments are not open here",
         (await said(closed)) === "لم يُفتح التحصيل لهذا البلد بعد.",
@@ -431,14 +571,20 @@ export const STEPS = [
       await form.locator("select").first().selectOption(w.s.org.id);
       await form.locator('input[autocomplete="off"]').first().fill("SN-ACC-7741");
       await form.locator('input[name="fee"]').first().check();
-      for (const [group, first] of [
-        ["preparers", "d•••"],
-        ["approvers", "c•••"],
-        ["approvers", "b•••"],
-        ["confirmers", "e•••"],
+      for (const [group, key] of [
+        ["preparers", "preparer"],
+        ["approvers", "approver"],
+        ["approvers", "adminB"],
+        ["confirmers", "confirmer"],
       ]) {
-        const person = form.locator(`[data-group="${group}"] label`, { hasText: first });
-        w.check(`${group}: one person answers to ${first}`, (await person.count()) === 1);
+        const { name, at } = PEOPLE[key];
+        const person = form.locator(`[data-group="${group}"] label`, { hasText: name });
+        const read = (await person.count()) === 1 ? await said(person) : "";
+        w.check(
+          `${group}: ${name} is named once, with the masked email beside`,
+          read.startsWith(`${name} ${at[0]}•••`),
+          read,
+        );
         await person.locator("input").check();
       }
       await form.locator("select").last().selectOption(lastMonth());
@@ -483,6 +629,15 @@ export const STEPS = [
       const b = await adminTransfers(w, "adminB");
       const theirs = await openFold(b, "settings");
       const waiting = theirs.locator('[data-setting="proposed"]', { hasText: w.s.org.name });
+      await waiting.waitFor();
+      const words = await said(waiting);
+      w.check(
+        "admin B reads who proposed it and whom he approves, each by name",
+        ["adminA", "preparer", "approver", "adminB", "confirmer"].every((k) =>
+          words.includes(PEOPLE[k].name),
+        ),
+        words,
+      );
       await withReason(waiting, "activate", "راجعت الجهة وأشخاصها الثلاثة");
       const without = theirs.locator('[data-refusal="person_without_mfa"]');
       await without.waitFor();
@@ -522,7 +677,7 @@ export const STEPS = [
       const child = w.s.children.mother;
       const email = `mariama.${w.s.run}@e2e.invalid`;
       const page = await w.on("visitor", PHONE);
-      await page.goto(`${w.base}/orphans/${child.id}`);
+      await page.goto(`${w.pay}/orphans/${child.id}`);
       const why = page.locator("[data-dedication-choice]");
       await why.locator("summary").click();
       await why.getByLabel("عن والدتي").check();
@@ -530,6 +685,7 @@ export const STEPS = [
         "the choice is written on the closed line",
         (await said(why.locator("[data-dedication-value]"))) === "عن والدتي",
       );
+      await w.shot(page, "2-visitor-child-page-phone", page.locator("[data-guest-child-monthly]"));
       const pay = page
         .locator("[data-guest-child-monthly]")
         .getByRole("button", { name: "ادفع الشهر الأوّل" });
@@ -560,7 +716,7 @@ export const STEPS = [
         "provider events for a payment, a failure, a renewal, a refund, a pause and a resume",
         "sent as the provider sends them: signed with the test secret, through the real webhook route",
       );
-      await providerEvent(w.cfg, w.base, {
+      await providerEvent(w.cfg, w.pay, {
         id: `evt_${guest}_1`,
         kind: "payment.succeeded",
         guest_support_id: guest,
@@ -585,6 +741,7 @@ export const STEPS = [
         await said(page.locator("[data-dedication-line]")),
       );
       w.check("the child is not named before the claim", !text.includes(child.name));
+      await w.shot(page, "2-visitor-thanks-phone");
 
       const claim = page.locator("[data-guest-claim]");
       const since = Date.now();
@@ -613,7 +770,7 @@ export const STEPS = [
       w.s.guest = { id: guest, sponsorship: sp.id, receipt: paid.receipt_no, email };
       w.s.people.mariama = { key: "mariama", id: sp.sponsor_id, email };
 
-      await page.goto(`${w.base}/dashboard`);
+      await page.goto(`${w.pay}/dashboard`);
       await page.getByText(child.name).first().waitFor();
       await page.getByText("هذا العطاء عن والدتك").first().waitFor();
       w.check("her dashboard names the child and keeps the dedication", true);
@@ -625,6 +782,7 @@ export const STEPS = [
     name: "2b. a registered sponsor, and a renewal that fails then recovers",
     async run(w) {
       const page = await w.on("sponsor", PHONE);
+      await carry(page, w.pay);
       await fakeProviderSite(page);
       w.s.kids = {};
       for (const [key, event] of [
@@ -633,7 +791,7 @@ export const STEPS = [
         ["refund", { next_charge_at: inDays(28) }],
       ]) {
         const child = w.s.children[key];
-        await page.goto(`${w.base}/orphans/${child.id}`);
+        await page.goto(`${w.pay}/orphans/${child.id}`);
         const start = page.getByRole("button", { name: "ابدأ الكفالة", exact: true });
         await start.waitFor();
         await start.click();
@@ -644,7 +802,7 @@ export const STEPS = [
            where s.orphan_id = ${child.id} and s.sponsor_id = ${w.s.people.sponsor.id}`;
         w.row(`${child.name}: started, waiting for the payment`, sp, { status: "pending_payment" });
         w.s.kids[key] = { sponsorship: sp.id, amount: Number(sp.amount) };
-        await providerEvent(w.cfg, w.base, {
+        await providerEvent(w.cfg, w.pay, {
           id: `evt_${sp.id}_1`,
           kind: "payment.succeeded",
           sponsorship_id: sp.id,
@@ -677,7 +835,7 @@ export const STEPS = [
       );
 
       const renewal = (n, event) =>
-        providerEvent(w.cfg, w.base, {
+        providerEvent(w.cfg, w.pay, {
           id: `evt_${sponsorship}_${n}`,
           sponsorship_id: sponsorship,
           subscription_id: `sub_${sponsorship}`,
@@ -693,7 +851,7 @@ export const STEPS = [
         subscription_status: "past_due",
         failure_reason: "card_declined",
       });
-      await page.goto(`${w.base}/dashboard`);
+      await page.goto(`${w.pay}/dashboard`);
       const update = page.getByRole("button", { name: "حدّث بطاقتك" });
       await update.first().waitFor();
       await still(page);
@@ -744,7 +902,7 @@ export const STEPS = [
         subscription_status: "active",
         next_charge_at: inDays(29),
       });
-      await page.goto(`${w.base}/dashboard`);
+      await page.goto(`${w.pay}/dashboard`);
       await page.getByText(w.s.children.renewal.name).first().waitFor();
       await still(page);
       w.check("the button is gone once the month is paid", (await update.count()) === 0);
@@ -887,7 +1045,7 @@ export const STEPS = [
       const dina = await w.on("preparer");
       w.check(
         "the preparer cannot authorise what she prepared",
-        (await asks(dina, "authoriseTransfer", { id: batch.id, hash })) === "not_authorised",
+        (await asks(w, dina, "authoriseTransfer", { id: batch.id, hash })) === "not_authorised",
       );
 
       const [celia, badr] = await Promise.all([
@@ -910,7 +1068,7 @@ export const STEPS = [
       );
       w.check(
         "and the server refuses her as well",
-        (await asks(celia, "authoriseTransfer", { id: batch.id, hash })) === "same_person",
+        (await asks(w, celia, "authoriseTransfer", { id: batch.id, hash })) === "same_person",
       );
       w.row("nothing moved", await firstBatch(w), { status: "submitted", authorised_by: null });
 
@@ -934,7 +1092,7 @@ export const STEPS = [
       });
       w.check(
         "the other approver cannot record it",
-        (await asks(celia, "recordTransfer", {
+        (await asks(w, celia, "recordTransfer", {
           id: batch.id,
           bankRef: `TRF-${w.s.run}`,
           amount: "205",
@@ -968,6 +1126,7 @@ export const STEPS = [
       await box.waitFor();
       const head = await said(box.locator("header"));
       w.check("the organisation reads the sum that was sent", head.includes("205"), head);
+      await w.shot(page, "5-organisation-a-transfer-arrives-phone");
       const all = await said(page.locator("main"));
       w.check("and nothing about a hold or a cause", !/حماية الطفل قيد|بلاغ حماية|محجوز/.test(all));
 
@@ -975,15 +1134,15 @@ export const STEPS = [
       const [first] =
         await w.sql`select id from public.disbursements where batch_id = ${batch.id} limit 1`;
       const refusals = {
-        authorise: await asksDb(page, "transfer_batch_authorise", {
+        authorise: await asksDb(w, page, "transfer_batch_authorise", {
           _batch: batch.id,
           _hash: hash,
         }),
-        confirm: await asksDb(page, "transfer_confirm_delivery", {
+        confirm: await asksDb(w, page, "transfer_confirm_delivery", {
           _disbursement: first.id,
           _note: null,
         }),
-        server: await asks(page, "confirmTransferDelivery", { row: first.id }),
+        server: await asks(w, page, "confirmTransferDelivery", { row: first.id }),
       };
       w.check(
         "the organisation owner can neither authorise nor confirm her own money",
@@ -1088,11 +1247,11 @@ export const STEPS = [
         ![batch.no, w.s.org.name, ...rows.map((r) => r.child)].some((x) => his.includes(x)),
       );
       const other = {
-        read: await asks(hani, "getTransferBatch", { id: batch.id }),
-        board: await asks(hani, "getTransferBoard", { country: COUNTRY }),
-        slip: await asks(hani, "openTransferSlip", { row: rows[0].id }),
-        confirm: await asks(hani, "confirmTransferDelivery", { row: rows[0].id }),
-        authorise: await asks(hani, "authoriseTransfer", { id: batch.id, hash }),
+        read: await asks(w, hani, "getTransferBatch", { id: batch.id }),
+        board: await asks(w, hani, "getTransferBoard", { country: COUNTRY }),
+        slip: await asks(w, hani, "openTransferSlip", { row: rows[0].id }),
+        confirm: await asks(w, hani, "confirmTransferDelivery", { row: rows[0].id }),
+        authorise: await asks(w, hani, "authoriseTransfer", { id: batch.id, hash }),
       };
       w.check(
         "and the server answers him as if it did not exist",
@@ -1102,7 +1261,10 @@ export const STEPS = [
       );
 
       const iman = await w.on("stranger");
-      const direct = await iman.evaluate(
+      await iman.goto(`${w.base}/dashboard`);
+      const direct = await inPage(
+        w,
+        iman,
         async ({ path, row }) => {
           const { supabase } = await import(
             /* @vite-ignore */ "/src/integrations/supabase/client.ts"
@@ -1139,7 +1301,7 @@ export const STEPS = [
       );
 
       const refund = kids.refund;
-      await providerEvent(w.cfg, w.base, {
+      await providerEvent(w.cfg, w.pay, {
         id: `evt_${refund.sponsorship}_refund`,
         kind: "payment.refunded",
         sponsorship_id: refund.sponsorship,
@@ -1166,10 +1328,10 @@ export const STEPS = [
       await signInByMail(w.cfg, w.base, emad, people.confirmer.email, "/country-data");
       await emad.locator("[data-team-transfers]").waitFor();
       const weak = {
-        batch: await asks(emad, "getTransferBatch", { id: batch.id }),
-        slip: await asks(emad, "openTransferSlip", { row: rows[0].id }),
-        confirm: await asks(emad, "confirmTransferDelivery", { row: rows[0].id }),
-        direct: await asksDb(emad, "transfer_confirm_delivery", {
+        batch: await asks(w, emad, "getTransferBatch", { id: batch.id }),
+        slip: await asks(w, emad, "openTransferSlip", { row: rows[0].id }),
+        confirm: await asks(w, emad, "confirmTransferDelivery", { row: rows[0].id }),
+        direct: await asksDb(w, emad, "transfer_confirm_delivery", {
           _disbursement: rows[0].id,
           _note: null,
         }),
@@ -1237,10 +1399,16 @@ export const STEPS = [
         sum: 205,
       });
       w.check("its closing day is stored", closed.closed_at !== null);
+      const left = await turnsOf(w, page);
+      w.check(
+        "the section's header counts the steps that still wait for him, and no more",
+        left.same && !left.stored.some((x) => x.startsWith(batch.no)),
+        left,
+      );
       await w.shot(page, "7-batch-closed");
       const org = await w.on("org", PHONE);
       await org.goto(`${w.base}/org`);
-      const done = org.locator("[data-org-transfers] details", { hasText: "تحويلاتٌ اكتملت" });
+      const done = org.locator("[data-org-transfers] details", { hasText: "تحويلاتٌ سابقة" });
       await done.locator("summary").click();
       const own = await said(done.locator("li", { hasText: batch.no }));
       w.check(
@@ -1267,19 +1435,18 @@ export const STEPS = [
                where user_id = ${people.sponsor.id} order by created_at`;
       const noticesBefore = (await told()).length;
 
-      const run = await reconcile(w.cfg, w.base);
+      const run = await reconcile(w.cfg, w.pay);
       w.check(
         "the reconcile route asked the provider to stop one charge, and it did",
-        run.chargePauses?.done >= 1 &&
-          run.chargePauses.failed === 0 &&
-          run.chargePauses.skipped === 0,
+        // مزوّدٌ غير مضبوط يُعدّ فشلاً، فلا يُتخطّى اشتراكٌ في صمت
+        run.chargePauses?.done >= 1 && run.chargePauses.failed === 0,
         { chargeStops: run.chargeStops, chargePauses: run.chargePauses },
       );
       w.row("the stop is in the database, and the sponsorship is paused", await stop(), {
         state: "stopped",
         status: "paused",
       });
-      await providerEvent(w.cfg, w.base, {
+      await providerEvent(w.cfg, w.pay, {
         id: `evt_${sponsorship}_paused`,
         kind: "subscription.paused",
         sponsorship_id: sponsorship,
@@ -1340,7 +1507,7 @@ export const STEPS = [
       const [hold] = await w.sql`
         select lifted_by from public.transfer_exclusions where orphan_id = ${child.id}`;
       w.row("the officer lifted the hold", hold, { lifted_by: people.adminB.id });
-      const again = await reconcile(w.cfg, w.base);
+      const again = await reconcile(w.cfg, w.pay);
       w.check(
         "the next reconcile asks the provider for nothing",
         again.chargePauses?.done === 0,
@@ -1351,7 +1518,8 @@ export const STEPS = [
         status: "paused",
       });
 
-      await page.goto(`${w.base}/dashboard`);
+      await carry(page, w.pay);
+      await page.goto(`${w.pay}/dashboard`);
       const strip = page.locator('section[aria-labelledby="action-strip"]');
       await strip.getByRole("button", { name: "تابع الكفالة" }).click();
       const ask = page.getByRole("dialog");
@@ -1364,7 +1532,7 @@ export const STEPS = [
       await ask.getByRole("button", { name: "نعم، تابعها" }).click();
       await page.getByText("عادت كفالتك جارية").waitFor();
       w.row("she continued it herself", await stop(), { state: "restarted", status: "active" });
-      await providerEvent(w.cfg, w.base, {
+      await providerEvent(w.cfg, w.pay, {
         id: `evt_${sponsorship}_resumed`,
         kind: "subscription.resumed",
         sponsorship_id: sponsorship,
@@ -1379,9 +1547,9 @@ export const STEPS = [
     },
   },
   {
-    name: "5b. her month goes in the next transfer, and an unverified sum closes nothing",
+    name: "5b. her month goes in the next transfer, the bank sends it back, and it goes again",
     async run(w) {
-      const { children, org } = w.s;
+      const { children, org, people } = w.s;
       const dina = await teamTransfers(w, "preparer");
       await dina.locator(`[data-transfer-org="${org.id}"] [data-prepare]`).click();
       await next(dina, "submit").getByRole("button").first().click();
@@ -1390,52 +1558,214 @@ export const STEPS = [
       w.row("the second batch holds her month alone", second, { lines: 1, total: 45, sum: 45 });
 
       const celia = await adminTransfers(w, "approver");
-      await openBatch(celia, second.batch_no);
-      await next(celia, "authorise").getByRole("button").first().click();
-      await celia.getByRole("alertdialog").getByRole("button").last().click();
-      const record = celia.locator("[data-record-form]");
-      await record.locator("input").nth(0).fill(`TRF-${w.s.run}-2`);
-      await record.locator("input").nth(1).fill("45");
-      await record.locator('button[type="submit"]').click();
-      await next(celia, "wait_received").waitFor();
+      await sendBatch(w, celia, second, `TRF-${w.s.run}-2`);
+
+      const item = celia.locator('[data-transfer-line="1"]');
+      await item.locator('[data-reason-step="return"]').click();
+      const form = item.locator('[data-reason-form="return"]');
+      await form.getByLabel("رقم التحويل في كشف البنك").fill(`RET-${w.s.run}`);
+      await form.locator("input, textarea").last().fill("رقم الحساب مغلق في مصرف الجهة");
+      await form.locator('button[type="submit"]').click();
+      const told = celia.locator('[data-transfer-returns] [data-return="return"]');
+      await told.waitFor();
+      const money = async () =>
+        (
+          await w.sql`
+            select r.state, r.amount::float, r.bank_ref, r.proposed_by, r.decided_by, d.status
+              from public.transfer_returns r join public.disbursements d on d.id = r.disbursement_id
+             where r.batch_id = ${second.id}`
+        )[0];
+      w.row(
+        "the approver recorded what the bank sent back, for another to confirm",
+        await money(),
+        {
+          state: "proposed",
+          amount: 45,
+          bank_ref: `RET-${w.s.run}`,
+          proposed_by: people.approver.id,
+          decided_by: null,
+          status: "transferred",
+        },
+      );
+      w.check(
+        "and she cannot confirm it herself",
+        (await told.locator("[data-reason-step]").count()) === 0,
+        await said(told),
+      );
+
+      const emad = await teamTransfers(w, "confirmer");
+      await emad.locator("[data-transfer-turns] button", { hasText: second.batch_no }).click();
+      const back = emad.locator('[data-transfer-returns] [data-return="return"]');
+      await withReason(back, "return-yes", "رأيت المبلغ في كشف حسابنا");
+      await next(emad, "closed").waitFor();
+      w.row("the confirmer saw it in the bank statement", await money(), {
+        state: "confirmed",
+        decided_by: people.confirmer.id,
+        status: "returned",
+      });
+      const over = await batchRow(w, 1);
+      w.check(
+        "that transfer is closed, and its month was delivered to nobody",
+        over.closed_at !== null && over.delivered === 0,
+        over,
+      );
+      w.check("nothing of it waits for him", (await turnsOf(w, emad)).same);
+      const page = await w.on("org", PHONE);
+      await page.goto(`${w.base}/org`);
+      const done = page.locator("[data-org-transfers] details", { hasText: second.batch_no });
+      await done.locator("summary").click();
+      const own = await said(done.locator("li", { hasText: second.batch_no }));
+      w.check(
+        "the organisation reads that this one went back to the bank, not that it is complete",
+        own.includes("عاد"),
+        own,
+      );
+      await w.shot(page, "9-organisation-transfer-went-back-phone", done);
+
+      const again = await teamTransfers(w, "preparer");
+      await again.locator(`[data-transfer-org="${org.id}"] [data-prepare]`).click();
+      await next(again, "submit").waitFor();
+      const line = await said(again.locator('[data-transfer-line="1"]'));
+      w.check(
+        "the same month waits again, and says it was sent before and came back",
+        line.includes(children.held.name) && plain(line).includes("أرسلت من قبل وعادت"),
+        line,
+      );
+      await next(again, "submit").getByRole("button").first().click();
+      await next(again, "wait_authorise").waitFor();
+      const third = await batchRow(w, 2);
+      w.row("a third batch holds it", third, { status: "submitted", lines: 1, total: 45 });
+
+      const her = await adminTransfers(w, "approver");
+      await openBatch(her, third.batch_no);
+      const why = await said(next(her, "wait_authorise"));
+      w.check(
+        "who asked for it back is told why she must not send it again",
+        why.includes("شاركت في خطوةٍ سابقة من هذا التحويل"),
+        why,
+      );
+      const badr = await adminTransfers(w, "adminB");
+      await sendBatch(w, badr, third, `TRF-${w.s.run}-3`);
+      w.row("another approver sent it", await batchRow(w, 2), {
+        status: "recorded",
+        authorised_by: people.adminB.id,
+        rows: 1,
+      });
+      w.s.third = { id: third.id, no: third.batch_no };
+    },
+  },
+  {
+    name: "5c. it arrives at an odd rate: nothing closes until a fourth admin accepts it",
+    async run(w) {
+      const { children, people, third } = w.s;
+      const amal = await w.on("adminA");
+      await amal.goto(`${w.base}/admin?tab=payments`);
+      const rates = amal.locator("[data-fx-rates] form").last();
+      await rates.getByLabel("إلى عملة").fill("XOF");
+      await rates.getByLabel("السعر", { exact: true }).fill("610");
+      await rates.getByLabel("المصدر").fill("نشرة البنك المركزي");
+      await rates.locator('button[type="submit"]').click();
+      await amal.locator("[data-fx-rates] td", { hasText: "USD/XOF" }).waitFor();
 
       const page = await w.on("org", PHONE);
       await page.goto(`${w.base}/org`);
-      const box = page.locator(`[data-org-batch="${second.batch_no}"]`);
+      const box = page.locator(`[data-org-batch="${third.no}"]`);
       const form = box.locator("[data-received-form]");
       await form.locator("select").selectOption("XOF");
-      await form.locator('input[inputmode="decimal"]').fill("27000");
+      await form.locator('input[inputmode="decimal"]').fill("24000");
       await form.locator('button[type="submit"]').click();
       await box.locator("[data-received]").waitFor();
-      const [state] = await w.sql`select public.transfer_received_state(${second.id}) as state`;
-      w.row("27,000 francs with no rate to check them by is stored as unverified", state, {
-        state: "unverified",
-      });
+      const state = async () =>
+        (await w.sql`select public.transfer_received_state(${third.id}) as state`)[0];
+      w.row(
+        "24,000 francs for 45 dollars is far from the rate, and is stored as unverified",
+        await state(),
+        {
+          state: "unverified",
+        },
+      );
       const row = box.locator("[data-org-row]");
       const handover = row.locator("[data-handover-form]");
       if (!(await handover.isVisible())) await row.locator("[data-row-toggle]").click();
       await handover
         .locator("[data-camera]")
-        .setInputFiles(await slipPhoto(page, `${children.held.name}|27000 XOF|${second.batch_no}`));
+        .setInputFiles(await slipPhoto(page, `${children.held.name}|24000 XOF|${third.no}`));
       await handover.locator("img").waitFor();
-      await handover.locator('input[inputmode="decimal"]').fill("27000");
+      await handover.locator('input[inputmode="decimal"]').fill("24000");
       await handover.locator("[data-save-handover]").click();
       await box.locator('[data-org-row][data-state="sent"]').waitFor();
+      await w.shot(page, "10-organisation-francs-phone", row);
 
       const emad = await teamTransfers(w, "confirmer");
-      await emad.locator("[data-transfer-turns] button", { hasText: second.batch_no }).click();
-      const line = emad.locator('[data-lines="mine"] [data-transfer-line]');
+      await openBatch(emad, third.no);
+      await next(emad, "wait_accept").waitFor();
+      w.check(
+        "the confirmer has no button against a sum nobody has accepted",
+        (await emad.locator("[data-confirm], [data-lines='mine']").count()) === 0,
+      );
+      const [handed] =
+        await w.sql`select id from public.disbursements where batch_id = ${third.id}`;
+      const refused = await asks(w, emad, "confirmTransferDelivery", { row: handed.id });
+      w.check("and the server refuses him too", refused === "received_unverified", refused);
+      w.row("so the batch stays open", await batchRow(w, 2), { delivered: 0, closed_at: null });
+
+      const badr = await adminTransfers(w, "adminB");
+      await openBatch(badr, third.no);
+      await next(badr, "wait_accept").waitFor();
+      w.check(
+        "the approver who sent it cannot accept it",
+        (await badr.locator('[data-reason-step="accept"]').count()) === 0,
+      );
+
+      const jamal = await adminTransfers(w, "adminC");
+      await jamal.locator("[data-transfer-turns] button", { hasText: third.no }).click();
+      const accept = next(jamal, "accept");
+      await accept.waitFor();
+      const facts = plain(await said(accept));
+      w.check(
+        "a fourth admin reads what was sent, what arrived, and both rates",
+        ["45.00", "24,000", "533.33", "610", "27,450"].every((x) => facts.includes(x)),
+        facts,
+      );
+      await w.shot(jamal, "11-fourth-admin-reads-both-rates");
+      await withReason(accept, "accept", "قرأت إشعار البنك: وصل 24000 فرنك بعد رسوم المصرف الوسيط");
+      await accept.waitFor({ state: "detached" });
+      const [ok] = await w.sql`
+        select received_ok_by, received_ok_reason is not null as reason, public.transfer_received_state(id) as state
+          from public.transfer_batches where id = ${third.id}`;
+      w.row("her acceptance and its reason are stored", ok, {
+        received_ok_by: people.adminC.id,
+        reason: true,
+        state: "accepted",
+      });
+
+      const his = await teamTransfers(w, "confirmer");
+      await his.locator("[data-transfer-turns] button", { hasText: third.no }).click();
+      const line = his.locator('[data-lines="mine"] [data-transfer-line]');
       await line.locator("[data-open-slip]").click();
       await line.locator("[data-confirm]:not([disabled])").click();
-      const no = line.locator("[data-refusal]");
-      await no.waitFor();
+      await next(his, "closed").waitFor();
+      const closed = await batchRow(w, 2);
       w.check(
-        "the confirmer cannot confirm against a sum nobody has verified",
-        (await no.getAttribute("data-refusal")) === "received_unverified",
-        { code: await no.getAttribute("data-refusal"), text: await said(no) },
+        "the month is confirmed against its slip, and the batch closes from the screens",
+        closed.delivered === 1 && closed.rows === 1 && closed.closed_at !== null,
+        closed,
       );
-      const left = await batchRow(w, 1);
-      w.row("and the batch stays open", left, { delivered: 0, rows: 1, closed_at: null });
+      const left = await turnsOf(w, his);
+      w.check(
+        "and nothing of this month waits for him any more",
+        left.same && !left.stored.some((x) => x.startsWith(third.no)),
+        left,
+      );
+      await w.shot(his, "12-second-batch-closed");
+      await page.goto(`${w.base}/org`);
+      const all = page.locator("[data-org-transfers] details", { hasText: third.no });
+      await all.locator("summary").click();
+      w.check(
+        "the organisation has nothing left to do",
+        (await page.locator("[data-org-batch]").count()) === 0,
+      );
+      await w.shot(page, "13-organisation-all-done-phone");
     },
   },
   {
@@ -1519,7 +1849,7 @@ export const STEPS = [
       await view.getByText(mark).waitFor();
       w.check(
         "the officer opens it and reads the concern",
-        (await asksDb(badr, "cc_ticket_get", { _id: after[0].id })) === "ok",
+        (await asksDb(w, badr, "cc_ticket_get", { _id: after[0].id })) === "ok",
       );
 
       const celia = await w.on("approver");
@@ -1535,6 +1865,7 @@ export const STEPS = [
       w.check(
         "an ordinary admin's contact page is the same as before the report",
         texts.contacts === before.contacts,
+        differs(before.contacts, texts.contacts),
       );
       const seen = tabs.filter((t) =>
         [mark, contact, after[0].id].some((x) => texts[t].includes(x)),
@@ -1542,7 +1873,7 @@ export const STEPS = [
       w.check(`an ordinary admin finds it on none of her ${tabs.length} pages`, !seen.length, seen);
       w.check(
         "and the server does not give it to her",
-        (await asksDb(celia, "cc_ticket_get", { _id: after[0].id })) !== "ok",
+        (await asksDb(w, celia, "cc_ticket_get", { _id: after[0].id })) !== "ok",
       );
       const emad = await teamTransfers(w, "confirmer");
       const team = await pageText(emad);
@@ -1552,7 +1883,7 @@ export const STEPS = [
       );
       w.check(
         "and the server does not give it to him",
-        (await asksDb(emad, "cc_ticket_get", { _id: after[0].id })) !== "ok",
+        (await asksDb(w, emad, "cc_ticket_get", { _id: after[0].id })) !== "ok",
       );
     },
   },
@@ -1587,8 +1918,13 @@ export const STEPS = [
       let lines = 0;
       const lane = async (key) => {
         // متصفّحٌ آخر بجلستها نفسها: لغته لا تغيّر لغة جهازها
-        const mine = await (await w.on(key, PHONE)).context().storageState();
-        const { ctx, page } = await device(w.browser, w.base, { size: PHONE, state: mine });
+        const mine = everywhere(await (await w.on(key, PHONE)).context().storageState(), w.base);
+        const { ctx, page } = await device(w.browser, w.base, {
+          size: PHONE,
+          state: mine,
+          who: `${key} reading`,
+          trouble: w.trouble,
+        });
         for (;;) {
           const i = read.findIndex((r) => r.key === key);
           if (i < 0) break;
@@ -1659,11 +1995,26 @@ async function main() {
   startWatchdog("e2e-gift-month", 15);
   const cfg = config();
   const browser = await playwright.chromium.launch();
-  const w = world({ cfg, browser, base: baseUrl(), shots: process.env.GIFT_MONTH_SHOTS });
+  const base = baseUrl();
+  const w = world({
+    cfg,
+    browser,
+    base,
+    pay: process.env.GIFT_MONTH_PAY_URL || base,
+    shots: process.env.GIFT_MONTH_SHOTS,
+  });
+  console.log(w.pay === base ? `on ${base}` : `on ${base}, the fake provider on ${w.pay}`);
   const t0 = Date.now();
   try {
     for (const group of groups(STEPS)) await together(w, group);
   } finally {
+    console.log("\nthe whole walk");
+    const loud = w.unexpected();
+    w.check(
+      `no page error, console error, dropped request or 5xx went unnoticed (${w.trouble.length} expected, each with a named reason)`,
+      loud.length === 0,
+      loud,
+    );
     await w.close();
     await browser.close();
   }

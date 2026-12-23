@@ -15,19 +15,31 @@ const LOCAL_DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const LOCAL_MAIL = "http://127.0.0.1:54324";
 
 /**
- * أحرفٌ أولى مختلفة: شاشات التحويل تعرض البريد مقنّعاً بحرفه الأوّل وحده. `run` حسابٌ جديد لكلّ
- * تشغيل، لأن شاشته لا تخلو ممّا تركه التشغيل السابق.
+ * أسماءٌ خيالية: شاشات التحويل تسمّي الأشخاص بأسمائهم ومعها البريد مقنّعاً. `run` حسابٌ جديد لكلّ
+ * تشغيل، لأن شاشته لا تخلو ممّا تركه التشغيل السابق. و`adminC` مديرٌ لا يشارك في تحويل، فيقبل ما
+ * وصل على غير سعره.
  */
 export const PEOPLE = {
-  adminA: { at: "amal.gift", role: "admin" },
-  adminB: { at: "badr.gift", role: "admin" },
-  approver: { at: "celia.gift", role: "admin" },
-  preparer: { at: "dina.gift", role: "sponsor", staff: [COUNTRY, "data_entry"] },
-  confirmer: { at: "emad.gift", role: "sponsor", staff: [COUNTRY, "supervisor"] },
-  otherTeam: { at: "hani.gift", role: "sponsor", staff: [OTHER_COUNTRY, "supervisor"] },
-  stranger: { at: "iman.gift", role: "sponsor" },
-  org: { at: "fatou", role: "care_org", run: true },
-  sponsor: { at: "ghada", role: "sponsor", run: true },
+  adminA: { at: "amal.gift", name: "أمل صالح", role: "admin" },
+  adminB: { at: "badr.gift", name: "بدر النجار", role: "admin" },
+  approver: { at: "celia.gift", name: "سيلينا عمر", role: "admin" },
+  adminC: { at: "jamal.gift", name: "جمال عيسى", role: "admin" },
+  preparer: { at: "dina.gift", name: "دينا فارس", role: "sponsor", staff: [COUNTRY, "data_entry"] },
+  confirmer: {
+    at: "emad.gift",
+    name: "عماد ديوب",
+    role: "sponsor",
+    staff: [COUNTRY, "supervisor"],
+  },
+  otherTeam: {
+    at: "hani.gift",
+    name: "هاني إقبال",
+    role: "sponsor",
+    staff: [OTHER_COUNTRY, "supervisor"],
+  },
+  stranger: { at: "iman.gift", name: "إيمان ساو", role: "sponsor" },
+  org: { at: "fatou", name: "فاتو ديالو", role: "care_org", run: true },
+  sponsor: { at: "ghada", name: "غادة سالم", role: "sponsor", run: true },
 };
 
 export const PHONE = { width: 390, height: 844 };
@@ -94,7 +106,7 @@ async function seedPerson(cfg, sql, key, run) {
       email,
       password: cfg.password,
       email_confirm: true,
-      user_metadata: { full_name: `بروفة ${key}`, role: p.role },
+      user_metadata: { full_name: p.name, role: p.role },
       app_metadata: { admin_test_account: true },
     });
   const id = user.id;
@@ -104,7 +116,7 @@ async function seedPerson(cfg, sql, key, run) {
     await sql`insert into public.country_staff (country_code, user_id, role)
               values (${p.staff[0]}, ${id}, ${p.staff[1]}) on conflict do nothing`;
   await sql`insert into public.admin_test_accounts (user_id, email, full_name, created_by)
-            values (${id}, ${email}, ${`بروفة ${key}`}, ${id}) on conflict do nothing`;
+            values (${id}, ${email}, ${p.name}, ${id}) on conflict do nothing`;
   return { key, id, email };
 }
 
@@ -122,7 +134,7 @@ export async function seedMonth(cfg, sql, note) {
   const people = {};
   for (const key of Object.keys(PEOPLE)) people[key] = await seedPerson(cfg, sql, key, run);
   note(
-    "auth.users, user_roles, country_staff, admin_test_accounts: nine people with their roles",
+    "auth.users, user_roles, country_staff, admin_test_accounts: ten people with their roles",
     "accounts and roles come from the admin screens outside this path",
   );
   note(
@@ -207,8 +219,48 @@ export async function mailCode(cfg, email, since) {
   return link.email_otp;
 }
 
+/**
+ * ما يُنتظر من ضجيجٍ في الطريق، كلٌّ باسمه وسببه. وما سواه، خطأُ صفحةٍ أو سطرُ خطأٍ أو طلبٌ سقط أو ردٌّ
+ * 5xx، يُسقط البروفة ولو نجحت كلّ خطوةٍ فيها.
+ */
+export const EXPECTED = [
+  {
+    name: "a page that moved on drops the requests it no longer needs",
+    is: (t) => t.kind === "request" && /ERR_ABORTED/.test(t.text),
+  },
+  {
+    name: "the database refuses a call made on purpose by someone who must not make it",
+    is: (t) => t.asked && /\b(400|401|403|404)\b/.test(t.text),
+  },
+];
+
+/** يكتب كلّ ما ساء في جهاز شخصٍ حتى يُسأل عنه آخر الطريق. */
+export function listen(ctx, who, trouble) {
+  const add = (kind, text, page) =>
+    trouble.push({
+      who,
+      kind,
+      text: String(text).replace(/\s+/g, " ").slice(0, 300),
+      at: page ? new URL(page.url(), "http://x").pathname : "",
+      asked: Boolean(page && asked.has(page)),
+    });
+  ctx.on("weberror", (e) => add("page error", e.error()?.stack ?? e.error(), e.page()));
+  ctx.on("console", (m) => {
+    if (m.type() === "error") add("console", `${m.text()} ${m.location().url}`, m.page());
+  });
+  ctx.on("requestfailed", (r) => {
+    const page = r.frame()?.page?.();
+    add("request", `${r.failure()?.errorText} ${r.method()} ${r.url()}`, page);
+  });
+  ctx.on("response", (r) => {
+    if (r.status() >= 500) add("5xx", `${r.status()} ${r.request().method()} ${r.url()}`);
+  });
+}
+/** صفحاتٌ تُنادى منها الآن دالّةٌ يجب أن تُرفض. */
+export const asked = new Set();
+
 /** صفحةٌ بسياقٍ مستقلّ: جهاز شخصٍ واحد، بعنوانه كما تكتبه الحافة. */
-export async function device(browser, base, { size, address, state } = {}) {
+export async function device(browser, base, { size, address, state, who, trouble } = {}) {
   const ctx = await browser.newContext({
     viewport: size ?? DESK,
     locale: "ar",
@@ -222,7 +274,7 @@ export async function device(browser, base, { size, address, state } = {}) {
     { name: "kh_lang", value: "ar", domain: new URL(base).hostname, path: "/" },
   ]);
   const page = withTimeouts(await ctx.newPage());
-  page.on("pageerror", (e) => console.log(`    [page error] ${String(e.message).slice(0, 200)}`));
+  if (trouble) listen(ctx, who, trouble);
   return { ctx, page };
 }
 
@@ -247,11 +299,6 @@ export async function signInByMail(cfg, base, page, email, redirect) {
   await page.goto(`${base}/auth?redirect=${encodeURIComponent(redirect)}`);
   const box = page.locator('input[type="email"]').first();
   await box.waitFor();
-  // قبل أن تحيا الصفحة يرسل المتصفّح النموذج بنفسه ويعيد تحميلها
-  await box.evaluate(async (el) => {
-    while (!Object.keys(el).some((k) => k.startsWith("__reactProps")))
-      await new Promise((r) => setTimeout(r, 50));
-  });
   const since = Date.now();
   await box.fill(email);
   await page.locator('form button[type="submit"]').first().click();
