@@ -6,7 +6,12 @@
  *
  * لا جمع بين عملتين أبداً: كلّ مجموعٍ هنا بعملته.
  */
-import type { LedgerMonth, LedgerPayment, SponsorshipLedger } from "@/lib/ledger.functions";
+import {
+  refundOf,
+  type LedgerMonth,
+  type LedgerPayment,
+  type SponsorshipLedger,
+} from "@/lib/ledger.functions";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
 
 /* ——— خطّ الطرد: مُجدول ← حُوِّل ← وصل ——— */
@@ -43,22 +48,6 @@ export function stepReached(line: Pick<PackageLine, "reached">, step: PackageSte
   return (
     line.reached !== null && PACKAGE_STEPS.indexOf(line.reached) >= PACKAGE_STEPS.indexOf(step)
   );
-}
-
-/* ——— ما رُدّ ——— */
-
-/**
- * ما دُفع وما رُدّ منه، حين رُدّ شيء؛ وإلا null. للشهر: ما دُفع فيه كلّه، ومنه ما رُدّ كاملاً
- * (ليس في `paid`). وللدفعة: مبلغها. بالعملة نفسها، ولا حساب هنا غير ما أعادته القاعدة.
- */
-export function refundOf(
-  x:
-    | Pick<LedgerMonth, "paid" | "net" | "refunded_amount">
-    | Pick<LedgerPayment, "amount" | "refunded_amount">,
-): { paid: number; back: number } | null {
-  const back = Number(x.refunded_amount ?? 0);
-  if (!(back > 0)) return null;
-  return { paid: "amount" in x ? Number(x.amount) : Number(x.net ?? x.paid) + back, back };
 }
 
 /* ——— ما يحتاج إجراء الكافل ——— */

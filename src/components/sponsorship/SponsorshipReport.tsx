@@ -14,9 +14,8 @@ import { Button } from "@/components/ui/button";
 import { brandFor } from "@/config/brand";
 import { useDemo } from "@/lib/demo-mode";
 import { formatDate, formatMoney, formatMoneyExact } from "@/lib/format";
-import { monthState, type LedgerMonth } from "@/lib/ledger.functions";
+import { monthState, refundOf, type LedgerMonth } from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
-import { refundOf } from "@/lib/sponsor-center";
 import { trialRoute } from "@/lib/trial-gate";
 
 const COPY = defineCopy("components/sponsorship/SponsorshipReport", {
@@ -222,13 +221,13 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
             ) : (
               months.map((m) => (
                 <tr key={m.month} className="border-b border-border/60">
-                  <td className="whitespace-nowrap py-2 tabular-nums">
+                  <td className="whitespace-nowrap py-2 pe-3 tabular-nums">
                     <bdi dir="ltr">{m.month}</bdi>
                   </td>
-                  <td className="py-2 tabular-nums">
+                  <td className="py-2 pe-3 tabular-nums">
                     <PaidCell m={m} currency={cur} />
                   </td>
-                  <td className="py-2">
+                  <td className="py-2 pe-3">
                     {/* a sample month never claims verification */}
                     {isDemoCode(m.receipt) && monthState(m, locale).tone === "done"
                       ? c.sampleMonth

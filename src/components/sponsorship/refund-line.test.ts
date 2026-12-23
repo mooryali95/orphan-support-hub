@@ -51,6 +51,15 @@ const whole: LedgerMonth = {
   net: 45,
   payments: [{ ...month.payments![0]!, refunded_amount: 0 }],
 };
+const back: LedgerMonth = {
+  ...month,
+  paid: 0,
+  refunded_amount: 45,
+  net: 0,
+  payment_status: "refunded",
+  receipt: null,
+  payments: [{ ...month.payments![0]!, status: "refunded", refunded_amount: 45 }],
+};
 const ledger = (m: LedgerMonth): SponsorshipLedger => ({
   sponsorship: {
     id: "11111111-1111-4111-8111-111111111111",
@@ -130,5 +139,19 @@ describe.each(["ar", "en"] as const)("ما رُدّ من دفعةٍ يُقال �
   it("سجلّ الأثر: السطر نفسه، والمجموع صافيه", () => {
     const out = text(locale, h(EvidenceLedger, { rows: evidenceFromLedger(ledger(month)) }));
     expect(out).toMatch(SAYS[locale].self);
+    // the total is the net the lines add up to, never rounded back to what was paid
+    expect(out).toContain("39.95");
+  });
+
+  it("المردود كلّه: قدره، وأنّه رُدّ كلّه، ولا يُقال إنه بانتظار الدفع", () => {
+    const now = new Date("2026-11-20T00:00:00Z");
+    const whole =
+      locale === "ar"
+        ? /دُفع [^،]*45\.00[^،]*، ورُدّ إليك كلّه/
+        : /\$45\.00 paid, all of it returned to you/;
+    expect(text(locale, h(SponsorshipJourney, { ledger: ledger(back), now }))).toMatch(whole);
+    expect(text(locale, h(EvidenceLedger, { rows: evidenceFromLedger(ledger(back)) }))).toMatch(
+      whole,
+    );
   });
 });

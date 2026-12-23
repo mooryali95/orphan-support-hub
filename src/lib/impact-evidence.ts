@@ -4,10 +4,9 @@
  * (حالة الدفع، حالة التسليم، بصمة الإيصال)، وشهر التجربة يُبنى في `try-evidence` ويوسم
  * نموذجاً. لا وجبات ولا أيام دراسة: المنصّة لا تسجّلها، فلا تُدَّعى.
  */
-import type { CurrencyTotal } from "@/lib/format";
-import type { SponsorshipLedger } from "@/lib/ledger.functions";
+import { formatMoney, formatMoneyExact, type CurrencyTotal } from "@/lib/format";
+import { refundOf, type SponsorshipLedger } from "@/lib/ledger.functions";
 import type { MyImpact } from "@/lib/my-impact";
-import { refundOf } from "@/lib/sponsor-center";
 
 export type EvidenceMonth = {
   id: string;
@@ -106,6 +105,10 @@ export const sortEvidence = (rows: EvidenceMonth[]) =>
     (a, b) =>
       b.month.localeCompare(a.month) || b.reached - a.reached || a.child.localeCompare(b.child),
   );
+
+/** ما قُدّم بعملته: بكسره إن كان له كسر، فلا يخالف المجموعُ المقرّبُ أسطرَه بعد ردٍّ جزئيّ. */
+export const writeGiven = (t: CurrencyTotal, locale: string) =>
+  (Number.isInteger(t.amount) ? formatMoney : formatMoneyExact)(t.amount, t.currency, locale);
 
 export function evidenceTotals(rows: EvidenceMonth[]): EvidenceTotals {
   const sums = new Map<string, number>();

@@ -168,7 +168,7 @@ export function Fig({
     <div className={cn("min-w-0", className)}>
       <p className="text-lg leading-7 font-bold tabular-nums">{value}</p>
       <p className="text-sm leading-6 text-muted-foreground">{label}</p>
-      {hint && <p className="text-xs leading-5 text-muted-foreground/80">{hint}</p>}
+      {hint && <p className="text-xs leading-5 text-muted-foreground">{hint}</p>}
     </div>
   );
 }

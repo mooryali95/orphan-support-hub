@@ -183,6 +183,20 @@ const MONTH_STATE = {
   },
 } as const;
 
+/**
+ * ما دُفع وما رُدّ منه، حين رُدّ شيء؛ وإلا null. للشهر: ما دُفع فيه كلّه، ومنه ما رُدّ كاملاً
+ * (ليس في `paid`). وللدفعة: مبلغها. بالعملة نفسها، ولا حساب هنا غير ما أعادته القاعدة.
+ */
+export function refundOf(
+  x:
+    | Pick<LedgerMonth, "paid" | "net" | "refunded_amount">
+    | Pick<LedgerPayment, "amount" | "refunded_amount">,
+): { paid: number; back: number } | null {
+  const back = Number(x.refunded_amount ?? 0);
+  if (!(back > 0)) return null;
+  return { paid: "amount" in x ? Number(x.amount) : Number(x.net ?? x.paid) + back, back };
+}
+
 /** حالة الشهر بجملةٍ واحدة يفهمها الكافل، بلغة الواجهة. */
 export function monthState(
   m: LedgerMonth,

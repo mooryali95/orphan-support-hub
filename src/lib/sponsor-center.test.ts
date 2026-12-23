@@ -10,7 +10,6 @@ import {
   endsOn,
   journeyByMonth,
   packageLine,
-  refundOf,
   resumesOn,
   statementFor,
   statementYears,
@@ -190,29 +189,6 @@ describe("packageLine — خطّ الطرد", () => {
     expect(packageLine(month({ month: "2026-01", payment_status: "refunded" })).refunded).toBe(
       true,
     );
-  });
-});
-
-describe("refundOf — ما دُفع وما رُدّ منه", () => {
-  it("says nothing when nothing was returned", () => {
-    expect(refundOf(month({ month: "2026-01", paid: 50 }))).toBeNull();
-    expect(refundOf(month({ month: "2026-01", paid: 50, net: 50, refunded_amount: 0 }))).toBeNull();
-    expect(refundOf(pay({ invoice_no: "I" }))).toBeNull();
-  });
-  it("gives what was paid and what came back, a full refund included", () => {
-    expect(refundOf(month({ month: "2026-01", paid: 50, net: 40, refunded_amount: 10 }))).toEqual({
-      paid: 50,
-      back: 10,
-    });
-    // refunded in full: the month's `paid` is already zero in the ledger
-    expect(refundOf(month({ month: "2026-01", paid: 0, net: 0, refunded_amount: 50 }))).toEqual({
-      paid: 50,
-      back: 50,
-    });
-    expect(refundOf(pay({ invoice_no: "I", amount: 45, refunded_amount: 5.05 }))).toEqual({
-      paid: 45,
-      back: 5.05,
-    });
   });
 });
 

@@ -9,9 +9,8 @@ import { FileSearch, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDate, formatMoney, formatMoneyExact, isolate } from "@/lib/format";
-import { lookupPayment, type PaymentLookup as Result } from "@/lib/ledger.functions";
+import { lookupPayment, refundOf, type PaymentLookup as Result } from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
-import { refundOf } from "@/lib/sponsor-center";
 import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/sponsorship/PaymentLookup", {

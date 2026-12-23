@@ -4,9 +4,10 @@ import { Check, FileCheck2, ScrollText } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { formatDate, formatMoneyExact, formatMoneyTotals } from "@/lib/format";
+import { formatDate, formatMoney, formatMoneyExact } from "@/lib/format";
 import {
   evidenceTotals,
+  writeGiven,
   monthLabel,
   sortEvidence,
   type EvidenceMonth,
@@ -35,6 +36,7 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     issue: "تعذّرت دفعة هذا الشهر",
     refunded: "رُدّت إليك دفعة هذا الشهر",
     partBack: (paid: string, back: string) => `دُفع ${paid}، ورُدّ إليك منه ${back}`,
+    wholeBack: (paid: string) => `دُفع ${paid}، ورُدّ إليك كلّه`,
     deliveredOn: (date: string) => `سُلِّمت بمستند في ${date}`,
     receipt: "مرجع الإيصال",
     report: "من تقرير الشهر",
@@ -78,6 +80,7 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     issue: "This month's payment did not go through",
     refunded: "This month's payment was refunded to you",
     partBack: (paid: string, back: string) => `${paid} paid, ${back} of it returned to you`,
+    wholeBack: (paid: string) => `${paid} paid, all of it returned to you`,
     deliveredOn: (date: string) => `Delivered, with a document, on ${date}`,
     receipt: "Receipt reference",
     report: "From the month's report",
@@ -169,7 +172,10 @@ export function EvidenceLedger({
         <Figure
           label={c.given[0]!}
           unit={c.given[1]!}
-          value={formatMoneyTotals(totals.given, sorted[0]?.currency ?? "EUR", locale)}
+          value={
+            totals.given.map((t) => writeGiven(t, locale)).join(" + ") ||
+            formatMoney(0, sorted[0]?.currency ?? "EUR", locale)
+          }
           className={
             hideReports
               ? "border-s border-border ps-4 sm:ps-5"
@@ -268,12 +274,14 @@ export function EvidenceLedger({
                         ? c.deliveredOn(formatDate(r.deliveredAt, locale))
                         : c.state[r.reached]}
                   </p>
-                  {r.back && !r.issue && (
+                  {r.back && (!r.issue || r.refunded) && (
                     <p className="mt-1 text-small leading-6 text-muted-foreground" data-part-back>
-                      {c.partBack(
-                        formatMoneyExact(r.back.paid, r.currency, locale),
-                        formatMoneyExact(r.back.back, r.currency, locale),
-                      )}
+                      {r.refunded
+                        ? c.wholeBack(formatMoneyExact(r.back.paid, r.currency, locale))
+                        : c.partBack(
+                            formatMoneyExact(r.back.paid, r.currency, locale),
+                            formatMoneyExact(r.back.back, r.currency, locale),
+                          )}
                     </p>
                   )}
                   {r.note && (
