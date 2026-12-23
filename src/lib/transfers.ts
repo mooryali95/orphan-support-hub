@@ -529,6 +529,9 @@ export function gapOf(s: Pick<BatchScreen, "batch" | "account">): {
   const before = cents(s.account?.before_gap);
   return before > 0 ? { amount: before / 100, currency: s.batch.currency } : null;
 }
+/** وصل ناقصاً ولم يُقبل: لا يُعرف كم نصيبُ كلّ طفلٍ ممّا وصل. وما عاد قبل أن يصل (لا مستحقّ له) لا يعنيه. */
+export const shareUnknown = (r: Pick<LineRow, "due">, s: Pick<BatchScreen, "batch">) =>
+  r.due !== null && ["short", "unverified"].includes(s.batch.received_state ?? "");
 /** صفوفٌ عاد نصيبها ناقصاً ولم يُقترح لنقصها شيء. */
 export const shortRows = (s: Pick<BatchScreen, "lines">) =>
   s.lines.filter((l) => l.row && cents(l.row.missing) > 0 && !l.row.return_pending);
@@ -585,8 +588,10 @@ export function nextAction(s: BatchScreen): Next {
   if (left > 0) return { action: "wait_handover", count: left };
   if (gapOf(s) === null && arrived === "short") return { action: "wait_accept" };
   if (!s.can.propose_return) return { action: "wait_remainder" };
-  const missing = shortRows(s).length;
-  return missing > 0 ? { action: "shortfall", count: missing } : { action: "remainder" };
+  const short = shortRows(s);
+  const missing = short.filter((l) => l.row && !shareUnknown(l.row, s)).length;
+  if (missing > 0) return { action: "shortfall", count: missing };
+  return { action: short.length > 0 ? "wait_accept" : "remainder" };
 }
 
 /* ── ما يلزم قبل أوّل تحويل ─────────────────────────────────────────── */

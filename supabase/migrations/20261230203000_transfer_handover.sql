@@ -396,6 +396,8 @@ BEGIN
   SELECT * INTO _x FROM public.transfer_batch_balance(_b.id);
   _n := LEAST(_n, CASE WHEN _r.before_receipt THEN _x.before_gap ELSE _x.undistributed - _x.waiting END);
   IF _n <= 0 THEN RETURN public.transfer_no('nothing_left'); END IF;
+  -- وصل ناقصاً ولم يُقبل: لا يُعرف بعدُ كم نصيبُ كلّ طفلٍ ممّا وصل، فنقصُ أحدهم يؤخذ من نصيب غيره.
+  IF NOT _r.before_receipt AND public.transfer_received_state(_b.id) IN ('unverified', 'short') THEN RETURN public.transfer_no('received_unverified'); END IF;
   IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
   INSERT INTO public.transfer_returns (batch_id, disbursement_id, kind, before_receipt, amount, currency, returned_on, reason, proposed_by)
   VALUES (_b.id, _disbursement, 'shortfall', _r.before_receipt, _n, _r.currency, public.transfer_today(), btrim(_reason), auth.uid()) RETURNING id INTO _id;
@@ -442,11 +444,13 @@ BEGIN
   IF _code IS NOT NULL THEN RETURN public.transfer_no(_code); END IF;
   IF _r.state <> 'proposed' THEN RETURN public.transfer_no('bad_state'); END IF;
   IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
-  IF _confirm IS TRUE AND NOT _r.before_receipt AND public.transfer_received_state(_b.id) = 'unverified' THEN
-    RETURN public.transfer_no('received_unverified'); END IF;
+  IF _confirm IS TRUE AND NOT _r.before_receipt AND (public.transfer_received_state(_b.id) = 'unverified'
+       OR (_r.kind = 'shortfall' AND public.transfer_received_state(_b.id) = 'short')) THEN RETURN public.transfer_no('received_unverified'); END IF;
   -- وبين الاقتراح والتأكيد قد يُقبل وصولٌ ناقص أو يُسلَّم غيرُه: لا يُؤكَّد عائدٌ لا يسعه الحساب. يُرفض ويُقترح بمبلغه.
   IF _confirm IS TRUE AND (NOT _r.before_receipt OR _r.kind <> 'return' OR _r.disbursement_id IS NULL)
-     AND _r.amount > (SELECT CASE WHEN _r.before_receipt THEN x.before_gap ELSE x.undistributed END FROM public.transfer_batch_balance(_b.id) x) THEN
+     AND (_r.amount > (SELECT CASE WHEN _r.before_receipt THEN x.before_gap ELSE x.undistributed END FROM public.transfer_batch_balance(_b.id) x)
+          -- ونقصُ نصيب طفلٍ لا يزيد على ما ينقصه الآن: ما زاد عليه نصيبُ غيره.
+          OR (_r.kind = 'shortfall' AND _r.amount > COALESCE(public.transfer_row_missing(_r.disbursement_id), 0))) THEN
     RETURN public.transfer_no('bad_amount'); END IF;
   UPDATE public.transfer_returns SET state = CASE WHEN _confirm IS TRUE THEN 'confirmed' ELSE 'refused' END,
          decided_by = auth.uid(), decided_at = now(), decide_reason = btrim(_reason) WHERE id = _return;

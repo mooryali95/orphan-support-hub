@@ -486,6 +486,37 @@ BEGIN
 END $$;
 ROLLBACK TO mp;
 
+-- MP-18 وصل ناقصاً، وعاد نصيبُ طفلٍ ناقصاً: نقصُه يُحسب من نصيبه ممّا وصل، ولا يُقال قبل أن يُقبل ما وصل. وإلا أخذ من
+-- نصيب غيره ولم يستطع أحدٌ إغلاق التحويل.
+DO $$
+DECLARE _s UUID; _b UUID; _d UUID; _e UUID; _r UUID; _t DATE := public.transfer_today(); _short TEXT; _ok TEXT;
+BEGIN
+  PERFORM pg_temp.setting(pg_temp.org_a(), pg_temp.month(3));
+  _s := pg_temp.sponsor(1, 100, _t - 45); PERFORM pg_temp.settle(pg_temp.first_of(_s));
+  _s := pg_temp.sponsor(2, 100, _t - 45, 'fake', 'sponsor2'); PERFORM pg_temp.settle(pg_temp.first_of(_s));
+  _b := pg_temp.send('REF-MP18'); _d := pg_temp.row_for(_b, 1); _e := pg_temp.row_for(_b, 2);
+  _short := format('transfer_shortfall_propose(%L, %L)', _d, 'رسمٌ أخذه البنك'); _ok := format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك');
+  PERFORM pg_temp.want('وصل 180', 'owner', format('org_batch_received(%L, %L, 180, %L)', _b, _t, 'USD'), 'ok');
+  _r := (pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 80, %L)', _d, _t, 'BK-MP18', 'لم تُوجد الأسرة'))->>'id')::uuid;
+  PERFORM pg_temp.want('عاد 80', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'رأيته في الحساب'), 'ok');
+  PERFORM pg_temp.want('لا نقصَ قبل أن يُقبل ما وصل', 'approver', _short, 'received_unverified');
+  PERFORM pg_temp.want('القبول', 'approver2', _ok, 'ok');
+  PERFORM pg_temp.is('نقصُه من تسعين لا من مئة', pg_temp.as_user('approver', _short)->>'amount', '10.00');
+  SELECT id INTO _r FROM public.transfer_returns WHERE batch_id = _b AND kind = 'shortfall';
+  -- وقولٌ سُجّل قبل القبول، أو بمبلغٍ لم يعد مبلغَه: لا يُؤكَّد.
+  UPDATE public.transfer_returns SET amount = 20 WHERE id = _r;
+  PERFORM pg_temp.want('أكثرُ ممّا ينقصه', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'كشف البنك يُظهره'), 'bad_amount');
+  UPDATE public.transfer_returns SET amount = 10 WHERE id = _r; UPDATE public.transfer_batches SET received_ok_at = NULL, received_ok_by = NULL, received_ok_reason = NULL WHERE id = _b;
+  PERFORM pg_temp.want('وما وصل لم يُقبل', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'كشف البنك يُظهره'), 'received_unverified');
+  PERFORM pg_temp.want('ثم قُبل', 'approver2', _ok, 'ok');
+  PERFORM pg_temp.want('فيُؤكَّد', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'كشف البنك يُظهره'), 'ok');
+  PERFORM pg_temp.is('ونصيبُ الثاني كما هو', public.transfer_row_due(_e)::text, '90.00');
+  PERFORM pg_temp.want('يُسلَّم له', 'owner', pg_temp.hand(_e, 90, pg_temp.upload(_e)), 'ok');
+  PERFORM pg_temp.is('ويُغلق التحويل', pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _e))->>'closed', 'true');
+  RAISE NOTICE 'PASS MP-18 نقصُ طفلٍ لا يأخذ من نصيب غيره';
+END $$;
+ROLLBACK TO mp;
+
 -- MP-08 عشرة آلاف كفالةٍ بأربعين ألف دفعة، أُرسل أكثرها: نداءات الدور كلّ ساعةٍ لا تكبر بما أُرسل. تُقاس بعشرات
 -- الملّي ثانية، والحدُّ هنا واسعٌ لأن جهاز الفحص مشترك.
 DO $$

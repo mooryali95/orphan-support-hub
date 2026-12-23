@@ -345,6 +345,16 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
       { action: "shortfall", count: 1 },
     ],
     [
+      "عاد نصيبٌ ناقصاً ممّا وصل ناقصاً ولم يُقبل: لا يُعرف نقصه قبل أن يُقبل",
+      {
+        batch: less,
+        can: { propose_return: true },
+        lines: [line(1, { row: row({ status: "returned", missing: 5, due: 50 }) })],
+        account: money(5),
+      },
+      { action: "wait_accept" },
+    ],
+    [
       "عاد كلّه ناقصاً قبل أن يصل: لا يُنتظر وصولٌ لن يأتي",
       {
         batch: recorded,

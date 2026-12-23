@@ -282,7 +282,7 @@ const ar: Codes = {
       next: "اطلب من الجهة تسليم الباقي وتعديل التسجيل بإيصالٍ جديد، ثم أكّد.",
     },
     received_unverified: {
-      what: "المبلغ الذي وصل الجهة لم يُقبل بعد: سعره بعيدٌ عن سعر المنصّة، أو لا سعر لعملته عندنا.",
+      what: "المبلغ الذي وصل الجهة لم يُقبل بعد: نقص عمّا أُرسل، أو سعره بعيدٌ عن سعر المنصّة، أو لا سعر لعملته عندنا.",
       next: "يقبله مشرفٌ لم يشارك في هذا التحويل بعد أن يرى إشعار البنك، ثم أعد هذه الخطوة.",
     },
     return_pending: {
@@ -629,7 +629,7 @@ const en: Codes = {
       next: "Ask the organization to hand over the rest and record it again with a new slip. Then confirm.",
     },
     received_unverified: {
-      what: "The amount that reached the organization is not accepted yet: its rate is far from the platform rate, or we hold no rate for its currency.",
+      what: "The amount that reached the organization is not accepted yet: it is less than what was sent, its rate is far from the platform rate, or we hold no rate for its currency.",
       next: "An admin who took no part in this transfer accepts it after seeing the bank advice. Then repeat this step.",
     },
     return_pending: {
