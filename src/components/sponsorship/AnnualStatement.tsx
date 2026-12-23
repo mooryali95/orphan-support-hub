@@ -330,13 +330,7 @@ function Lines({
           <tr className="border-b border-border text-xs text-muted-foreground">
             <th className="py-2 text-start font-semibold">{c.month}</th>
             <th className="py-2 text-start font-semibold">{c.invoice}</th>
-            {/* on a phone the refund's own day still shows: it is what the row is about */}
-            <th
-              className={cn(
-                "py-2 text-start font-semibold",
-                !negative && "hidden sm:table-cell print:table-cell",
-              )}
-            >
+            <th className="hidden py-2 text-start font-semibold sm:table-cell print:table-cell">
               {negative ? c.refundedOn : c.paidOn}
             </th>
             <th className="py-2 text-end font-semibold">{c.amount}</th>
@@ -354,13 +348,24 @@ function Lines({
               <td className="py-2 pe-2">
                 <bdi
                   dir={isDemoCode(p.invoice_no) ? "auto" : "ltr"}
-                  className={cn(codeFont(p.invoice_no), "text-xs break-all")}
+                  className={cn(
+                    codeFont(p.invoice_no),
+                    "text-xs",
+                    isDemoCode(p.invoice_no) ? "break-all" : "whitespace-nowrap",
+                  )}
                 >
                   {displayCode(p.invoice_no, locale as Locale, "receipt")}
                 </bdi>
                 {negative && p.creditNote && (
                   <span className="block text-xs text-muted-foreground">
                     {c.creditNote(isolate(p.creditNote))}
+                  </span>
+                )}
+                {/* on a phone the refund's own day still shows, under its number: a fourth column
+                    cut the number or the amount in two */}
+                {negative && p.refundedOn && (
+                  <span className="block text-xs text-muted-foreground sm:hidden print:hidden">
+                    {c.refundedOn} {formatDate(p.refundedOn, locale)}
                   </span>
                 )}
                 {p.receipt_url && (
@@ -374,7 +379,7 @@ function Lines({
                   </a>
                 )}
               </td>
-              <td className={cn("py-2 pe-2", !negative && "hidden sm:table-cell print:table-cell")}>
+              <td className="hidden py-2 pe-2 sm:table-cell print:table-cell">
                 {negative
                   ? p.refundedOn
                     ? formatDate(p.refundedOn, locale)
