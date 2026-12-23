@@ -651,7 +651,7 @@ export const heldCountry = (hash: string) => /^#?held-([A-Z]{2})$/.exec(hash)?.[
 
 export const MONEY_INPUT = /^\d{1,9}(\.\d{1,3})?$/;
 /** ما كُتب باليد مبلغاً: يُقبل الفاصل للآلاف ويُسقط، والباقي بخانات عملته على الأكثر. `null` لما سواه. */
-export function readMoney(text: string, currency = "USD"): string | null {
+export function readMoney(text: string, currency: string): string | null {
   const t = text
     .trim()
     .replace(/[\s\u066C]/g, "")

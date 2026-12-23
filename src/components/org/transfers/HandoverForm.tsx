@@ -101,7 +101,7 @@ export function HandoverForm({
       shoot.current?.focus();
       return;
     }
-    const amount = readMoney(sum);
+    const amount = readMoney(sum, currency);
     if (!amount) return setRefused({ code: "bad_amount", more: {} });
     const done = await send(async () => {
       const path = await upload(shot);

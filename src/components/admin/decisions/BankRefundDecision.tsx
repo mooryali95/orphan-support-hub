@@ -236,7 +236,7 @@ export function BankRefundDecision({ issueId, onDone }: { issueId: string; onDon
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            const left = readMoney(sum);
+            const left = readMoney(sum, currency);
             if (!day) return setProblem(c.errors["bad_date"]!);
             if (!left) return setProblem(c.errors["bad_amount"]!);
             if (Number(left) > amount) return setProblem(c.errors["over_due"]!);

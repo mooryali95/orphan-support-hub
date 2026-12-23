@@ -503,10 +503,10 @@ describe("ما ينقص قبل أوّل تحويل، بترتيبه", () => {
 
 describe("المكتوب باليد", () => {
   it("المبلغ: فواصل الآلاف تُقبل، وما سواها يُردّ", () => {
-    expect(readMoney(" 1,250.50 ")).toBe("1250.50");
-    expect(readMoney("50")).toBe("50");
+    expect(readMoney(" 1,250.50 ", "USD")).toBe("1250.50");
+    expect(readMoney("50", "USD")).toBe("50");
     for (const bad of ["", "0", "0.00", "-5", "1e3", "50.123", "1,25", "50 USD", "٥٠"])
-      expect(readMoney(bad), bad).toBeNull();
+      expect(readMoney(bad, "USD"), bad).toBeNull();
   });
 
   it("وما قسّمته عملتُه إلى ألف يُكتب كما في الكشف", () => {
