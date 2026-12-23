@@ -197,7 +197,7 @@ export const COPY = defineCopy("components/admin/overview", {
     } as Record<FundsKey, string>,
     fundsDraft: (amount: string) => `منه ${amount} مسوّدةٌ تنتظر الاعتماد`,
     fundsUnsettled: (amount: string) =>
-      `فيها ${amount} لم يُرفع كشف مزوّد الدفع عنها بعد، فرسمها غير معروف.`,
+      `من المدفوع ${amount} لم يُرفع كشف مزوّد الدفع عنه بعد، فلا يُعرف رسمه ولم يُطرح هنا.`,
     fundsNote:
       "ليست رصيد حسابٍ بنكيّ: قد يكون بعضها ما زال لدى مزوّد الدفع. كلّ عملةٍ وحدها، بلا تحويلٍ ولا جمع.",
     fundsNegative: "المبلغ السالب غطّته الندوة من مالها: رسمٌ أو ردٌّ بعد التحويل.",
@@ -509,7 +509,7 @@ export const COPY = defineCopy("components/admin/overview", {
     } as Record<FundsKey, string>,
     fundsDraft: (amount: string) => `of which ${amount} is a draft awaiting approval`,
     fundsUnsettled: (amount: string) =>
-      `Includes ${amount} whose provider statement has not been uploaded yet, so its fee is not known.`,
+      `Of what was paid, ${amount} has no provider statement uploaded yet, so its fee is not known and is not subtracted here.`,
     fundsNote:
       "This is not a bank balance: part of it may still be with the payment provider. Each currency stands alone, never converted or added to another.",
     fundsNegative:
