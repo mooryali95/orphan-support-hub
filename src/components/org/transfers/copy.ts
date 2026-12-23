@@ -24,7 +24,9 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     batch: (month: string) => `تحويل ${month}`,
     sent: (amount: string, day: string) => `أُرسل ${amount} في ${day}`,
     closed: "اكتمل",
-    closedTitle: (n: number | string) => `تحويلاتٌ اكتملت (${n})`,
+    closedTitle: (n: number | string) => `تحويلاتٌ سابقة (${n})`,
+    wentBack: "عاد كلّه إلى الندوة، ولا شيء عليكم فيه.",
+    partBack: (sum: string) => `عاد منه ${sum} إلى الندوة.`,
 
     step1: "ما وصل إلى حسابكم",
     step1Lead: "اكتبوا ما أضافه البنك إلى حسابكم فعلاً، ولو نقص بسبب رسوم البنك.",
@@ -136,7 +138,9 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     batch: (month: string) => `${month} transfer`,
     sent: (amount: string, day: string) => `${amount} sent on ${day}`,
     closed: "Complete",
-    closedTitle: (n: number | string) => `Completed transfers (${n})`,
+    closedTitle: (n: number | string) => `Past transfers (${n})`,
+    wentBack: "All of it went back to WAMY. There is nothing for you to do.",
+    partBack: (sum: string) => `${sum} of it went back to WAMY.`,
 
     step1: "What reached your account",
     step1Lead:

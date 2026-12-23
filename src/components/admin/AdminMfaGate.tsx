@@ -24,7 +24,7 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
   const [err, setErr] = useState<string | null>(null);
 
   const check = useCallback(async () => {
-    setState(await mfaGateState(supabase.auth.mfa, `${BRAND.name} — الإدارة`));
+    setState(await mfaGateState(supabase.auth.mfa, `إدارة ${BRAND.name}`));
   }, []);
 
   useEffect(() => {
@@ -103,7 +103,7 @@ export function AdminMfaGate({ children }: { children: ReactNode }) {
               </>
             ) : (
               <p className="text-muted-foreground mt-2 text-sm leading-7">
-                افتح تطبيق المصادقة واكتب الرمز الحالي لحساب «{BRAND.name} — الإدارة».
+                افتح تطبيق المصادقة واكتب الرمز الحالي لحساب «إدارة {BRAND.name}».
               </p>
             )}
             <label className="mt-6 block text-sm font-semibold" htmlFor="mfa-code">

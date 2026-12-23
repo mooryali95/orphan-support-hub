@@ -136,7 +136,7 @@ export function TransferReconcile({
       <dl className="border-border grid gap-2 rounded-xl border p-4 text-sm">
         <Row k="الكافل" v={ctx.person_name || "—"} />
         <Row k="بريده" v={ctx.person_email ?? "—"} ltr />
-        <Row k="الطفل" v={`${ctx.name} — ${ctx.code}`} />
+        <Row k="الطفل" v={`${ctx.name} · ${ctx.code}`} />
         <Row k="المتوقَّع" v={formatMoney(ctx.amount, ctx.currency)} />
         <Row k="مرجع الكافل" v={ctx.reference} ltr />
         <Row k="تعهّد في" v={formatDate(ctx.created_at)} />

@@ -329,7 +329,7 @@ function ChildDetail({ id, accessLog, admin }: { id: string; accessLog: boolean;
           <ul className="space-y-1">
             {o.needs.map((n, i) => (
               <li key={i}>
-                {n.title} — {money(n.amount)}
+                {n.title}: {money(n.amount)}
               </li>
             ))}
           </ul>
@@ -399,7 +399,7 @@ function ChildDetail({ id, accessLog, admin }: { id: string; accessLog: boolean;
           <ul className="space-y-1">
             {docs.data.documents.map((d) => (
               <li key={d.id}>
-                {DOC_LABELS[d.kind as string] ?? String(d.kind)} —{" "}
+                {DOC_LABELS[d.kind as string] ?? String(d.kind)}:{" "}
                 {d.verified ? "موثّقة" : "غير موثّقة"} · {formatDate(d.created_at)}
               </li>
             ))}

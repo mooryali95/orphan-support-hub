@@ -27,6 +27,7 @@ import {
   orgLeftover,
   orgMissing,
   orgProgress,
+  orgReturned,
   orgRowState,
   readMoney,
   riyadhToday,
@@ -541,16 +542,26 @@ export default function OrgBatches({ country }: { country?: string | undefined }
             {c.closedTitle(formatCount(done.length, locale))}
           </summary>
           <ul className="divide-y divide-border pb-2 text-small">
-            {done.map((b) => (
-              <li key={b.id} className="flex flex-wrap justify-between gap-x-4 py-3">
-                <span>
-                  {c.batch(monthLabel(b.month, locale))} · <bdi dir="ltr">{b.batch_no}</bdi>
-                </span>
-                <span className="font-semibold">
-                  {formatMoneyExact(b.total, b.currency, locale)}
-                </span>
-              </li>
-            ))}
+            {done.map((b) => {
+              const back = orgReturned(b);
+              return (
+                <li key={b.id} className="flex flex-wrap justify-between gap-x-4 py-3">
+                  <span>
+                    {c.batch(monthLabel(b.month, locale))} · <bdi dir="ltr">{b.batch_no}</bdi>
+                  </span>
+                  <span className="font-semibold">
+                    {formatMoneyExact(b.total, b.currency, locale)}
+                  </span>
+                  {back > 0 && (
+                    <span className="w-full leading-7 text-muted-foreground" data-went-back>
+                      {back >= b.total
+                        ? c.wentBack
+                        : c.partBack(formatMoneyExact(back, b.currency, locale))}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </details>
       )}

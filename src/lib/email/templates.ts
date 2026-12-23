@@ -81,7 +81,7 @@ function shell(
     <tr><td style="height:4px;background:${BLUE};font-size:0;line-height:0;">&nbsp;</td></tr>
     <tr><td style="padding:24px 24px 8px;">
       <div style="font-size:20px;font-weight:bold;color:${NAVY};">${brand.name}</div>
-      <div style="font-size:12px;color:${MUTED};margin-top:2px;">${brand.tagline}</div>
+      <div style="font-size:13px;color:${MUTED};margin-top:2px;">${brand.tagline}</div>
     </td></tr>
     <tr><td style="padding:8px 24px 0;">
       <h1 style="margin:0;font-size:18px;color:${NAVY};">${heading}</h1>
@@ -97,7 +97,7 @@ function shell(
     </td></tr>`
         : ""
     }
-    <tr><td style="padding:20px 24px 24px;font-size:11px;line-height:20px;color:${MUTED};border-top:1px solid ${BORDER};margin-top:16px;">
+    <tr><td style="padding:20px 24px 24px;font-size:13px;line-height:22px;color:${MUTED};border-top:1px solid ${BORDER};margin-top:16px;">
       ${note}<br>
       ${brand.ownerLine}
     </td></tr>

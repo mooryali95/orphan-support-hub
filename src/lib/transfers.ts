@@ -720,6 +720,11 @@ export const orgMissing = (
 export const orgKept = (b: Pick<OrgBatch, "rows">) =>
   b.rows.filter((r) => orgRowState(r) === "waiting");
 
+/** ما عاد من التحويل إلى الندوة: لم يصل أحداً، فلا يُعدّ مكتملاً كغيره. */
+export const orgReturned = (b: Pick<OrgBatch, "rows">) =>
+  b.rows.filter((r) => orgRowState(r) === "returned").reduce((a, r) => a + cents(r.amount), 0) /
+  100;
+
 /** ما بقي عند الجهة ولا صاحب له: نصيب أسرةٍ لم تُسلَّم بعد محفوظٌ لها، فلا يُطلب إعادته. */
 export function orgLeftover(b: Pick<OrgBatch, "rows" | "undistributed">): number {
   const kept = b.rows
