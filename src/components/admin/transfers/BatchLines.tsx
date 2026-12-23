@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
 import { countLines, TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { HoldForm, type HoldTarget } from "@/components/admin/transfers/HoldForm";
-import { Cash, Field, RefusalNote } from "@/components/admin/transfers/parts";
+import { Cash, Field, RefusalNote, Signature } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import { ShortfallStep } from "@/components/admin/transfers/ShortfallStep";
 import { useSend } from "@/components/admin/transfers/use-transfer";
@@ -12,7 +12,7 @@ import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StateChip, type ChipTone } from "@/components/ui/state-chip";
-import { formatCount, formatDate, formatMoneyExact } from "@/lib/format";
+import { formatCount, formatDate, formatMoneyExact, isolate } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import {
@@ -29,11 +29,13 @@ import {
   confirmTransferDelivery,
   openTransferSlip,
   proposeTransferReturn,
+  refuseTransferSlip,
 } from "@/lib/transfers.functions";
 
 /** تمّت خطوةٌ على صفّ: تُقرأ الشاشة من جديد، ويُعلن ما تمّ، وينتقل التركيز إلى الصفّ التالي. */
 export type Settled = (text: string, opts?: { row?: string }) => Promise<void>;
 const PAGE = 20;
+const SLIP_LINK_MS = 50_000;
 
 /** سُجّل أن المال عاد: يومه ورقمه في كشف البنك، ومبلغه حين يكون نصيب طفل. */
 export function ReturnForm({
@@ -159,7 +161,10 @@ function Slip({
   const row = line.row;
   const open = useSend();
   const confirm = useSend();
+  const refuse = useSend();
   const [slip, setSlip] = useState<{ url: string; pdf: boolean } | null>(null);
+  // رابط الإيصال يعيش دقيقة: بعدها يُطلب غيره، ولا يُترك زرٌّ يفتح صفحة خطأ.
+  const [old, setOld] = useState(false);
   const [seen, setSeen] = useState(false);
   const [broken, setBroken] = useState(false);
   const asked = useRef(false);
@@ -168,13 +173,20 @@ function Slip({
       .send(() => openTransferSlip({ data: { row: row?.id ?? "" } }))
       .then((s) => {
         setBroken(false);
-        if (s) setSlip(s);
+        if (!s) return;
+        setSlip(s);
+        setOld(false);
       });
   useEffect(() => {
     if (asked.current) return; // كلّ فتحٍ مسجَّل، فلا يُفتح مرّتين
     asked.current = true;
     load();
   });
+  useEffect(() => {
+    if (!slip) return;
+    const t = setTimeout(() => setOld(true), SLIP_LINK_MS);
+    return () => clearTimeout(t);
+  }, [slip]);
   if (!row) return null;
   return (
     <div className="space-y-3 rounded-2xl border border-border bg-muted/40 p-4" data-slip>
@@ -212,7 +224,7 @@ function Slip({
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        {slip && (
+        {slip && !old && (
           <Button asChild variant="outline" className="h-auto min-h-11 whitespace-normal">
             <a
               href={slip.url}
@@ -224,9 +236,9 @@ function Slip({
             </a>
           </Button>
         )}
-        {(broken || open.refused) && (
-          <Button type="button" variant="outline" onClick={load}>
-            {c.retry}
+        {(broken || open.refused || old) && (
+          <Button type="button" variant="outline" disabled={open.busy} onClick={load}>
+            {old && !broken ? c.slipAgain : c.retry}
           </Button>
         )}
       </div>
@@ -252,6 +264,24 @@ function Slip({
           >
             {confirm.busy ? c.wait : seen ? c.confirm : c.confirmFirst}
           </Button>
+        )}
+        {can && seen && (
+          <ReasonStep
+            button={c.refuseSlip}
+            lead={c.refuseSlipLead}
+            yes={c.refuseSlip}
+            label={c.refuseSlipWhy}
+            busy={refuse.busy}
+            refused={refuse.refused}
+            hook="refuse-slip"
+            onSend={async (reason) => {
+              const done = await refuse.send(() =>
+                refuseTransferSlip({ data: { row: row.id, reason } }),
+              );
+              if (done) await onDone(c.refuseSlipDone(line.child), { row: row.id });
+              return done !== null;
+            }}
+          />
         )}
         <Button type="button" variant="ghost" onClick={onClose}>
           {c.closeSlip}
@@ -386,6 +416,16 @@ function LineItem({
               {c.dueIs(formatMoneyExact(r.due, r.handed_currency, locale))}. {c.shortBy}
             </span>
           )}
+        </p>
+      )}
+      {r?.slip_refused && r.handed_on === null && (
+        <p className="text-small leading-7" data-slip-refused>
+          {c.slipRefused(isolate(r.slip_refused))}
+        </p>
+      )}
+      {ref?.confirmed_by && (
+        <p className="text-caption leading-6 text-muted-foreground" data-confirmed-by>
+          {c.confirmedBy} <Signature value={ref.confirmed_by} />
         </p>
       )}
       {r?.problem && r.status !== "delivered" && r.status !== "returned" && (

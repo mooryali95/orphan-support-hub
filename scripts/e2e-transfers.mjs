@@ -257,7 +257,12 @@ async function run(browser, base, names, { lang, vp }) {
   await refusal(p, "activate with a short reason", "reason_required");
   await f.locator("input").last().fill(say("راجعت الحساب والأسماء", "checked account and people"));
   await f.locator("button[type=submit]").click();
+  await refusal(p, "activate without knowing the people", "people_unknown");
+  await f.locator("[data-people-known]").check();
+  await f.locator("button[type=submit]").click();
   await p.locator("[data-setting=active]").waitFor();
+  if (!/Test second/.test(await p.locator("[data-activated-by]").innerText()))
+    bad("setting active", "it does not say who activated it");
   await focused(p, "setting activated");
   await at(p, "setting active");
 
@@ -413,7 +418,7 @@ async function run(browser, base, names, { lang, vp }) {
   await next(p, "accept");
   await p.locator("[data-arrived=unverified]").waitFor();
   const rates = await p.locator("[data-arrived]").innerText();
-  for (const x of ["250.00", "60,000", "240.00", "300.00", "75,000"])
+  for (const x of ["250.00", "60,000", "240.00", "300.00", "75,000", "15,000", "50.00", "20%"])
     if (!rates.includes(x)) bad("arrived at another rate", `${x} is not on the screen: ${rates}`);
   await at(p, "arrived at another rate");
   f = await reason(p, "accept", say("نعم", "ok"));
@@ -534,6 +539,23 @@ async function run(browser, base, names, { lang, vp }) {
   const share = await p.locator('[data-transfer-line="1"]').innerText();
   if (!/^[^\n]*\n+[^\n]*50\.00/.test(share))
     bad("to confirm", `the line does not lead with 50.00: ${share}`);
+  // إيصالٌ لا يطابق: يعود إلى الجهة بسببه، وتسجّله من جديد، ثم يُؤكَّد.
+  await p.locator("[data-lines=mine] [data-open-slip]").first().click();
+  await p.locator("[data-confirm]:not([disabled])").waitFor();
+  const wrong = say("التوقيع ناقص", "the signature is missing");
+  f = await reason(p, "refuse-slip", wrong);
+  await f.locator("button[type=submit]").click();
+  await p.locator('[data-transfer-line="1"] [data-slip-refused]').waitFor();
+  await focused(p, "slip refused");
+  p = await as("owner");
+  await p.locator('[data-org-row="1"][data-state=refused]').waitFor();
+  if (!(await row(1).innerText()).includes(wrong))
+    bad("slip refused", "the organization does not read why");
+  await at(p, "org, a slip came back");
+  await hand(1, "sent");
+  p = await as("confirmer");
+  await p.locator("[data-transfer-turns] button").click();
+  await next(p, "confirm");
   for (let i = 0; i < 3; i++) {
     await p.locator("[data-lines=mine] [data-open-slip]").first().click();
     await p.locator("[data-confirm]:not([disabled])").waitFor();
@@ -629,6 +651,24 @@ async function run(browser, base, names, { lang, vp }) {
   await p.locator("[data-transfer-back]").click();
   await p.locator("[data-waiting-family]").waitFor();
   await at(p, "transfers, a family waits");
+  // المشرف يراجع بعد الإغلاق: السجلّ بالأسماء، والورقة تُطبع من جديد، والفترة تُصدَّر.
+  p = await as("second");
+  await p.locator("[data-batch-back]").waitFor();
+  await p.locator("[data-transfer-fold=export] > summary").click();
+  const saved = p.waitForEvent("download");
+  await p.locator("[data-transfer-export] button[type=submit]").click();
+  if (!/^transfers-LK-.*\.csv$/.test((await saved).suggestedFilename()))
+    bad("export", "the file has another name");
+  await focused(p, "exported");
+  await at(p, "transfers, exported");
+  await p.locator("[data-open-batch]").first().click();
+  await p.locator("[data-transfer-fold=log] > summary").click();
+  await p.locator("[data-log=slip_refuse]").waitFor();
+  const story = await p.locator("[data-transfer-log]").innerText();
+  for (const x of ["Test approver", "Test confirmer", wrong])
+    if (!story.includes(x)) bad("record of the transfer", `${x} is not in it`);
+  await at(p, "record of the transfer");
+  await printed(p, "[data-print-bank]", "bank-list-again");
 
   // ١٢) عادت الأسرة: تُسلَّم متأخّرة ولو اكتمل التحويل، ويُؤكَّد، فيُغلق من جديد.
   p = await as("owner");

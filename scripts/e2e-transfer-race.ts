@@ -119,6 +119,7 @@ async function main() {
         s["id"],
         true,
         "راجعت الأسماء والحساب",
+        true,
       ]);
       if (!d.ok) throw new Error(`لم يُفعَّل: ${JSON.stringify([s, d])}`);
       return prepare(tx, "preparer", cur);

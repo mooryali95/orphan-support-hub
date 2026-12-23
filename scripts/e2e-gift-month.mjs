@@ -233,7 +233,9 @@ async function openFold(page, name) {
 async function withReason(scope, hook, reason) {
   await scope.locator(`[data-reason-step="${hook}"]`).click();
   const form = scope.locator(`[data-reason-form="${hook}"]`);
-  await form.locator("input, textarea").last().fill(reason);
+  const known = form.locator("[data-people-known]");
+  if (await known.count()) await known.check();
+  await form.locator("input:not([type=checkbox]), textarea").last().fill(reason);
   await form.locator('button[type="submit"]').click();
 }
 
@@ -1807,7 +1809,10 @@ export const STEPS = [
       const facts = plain(await said(accept));
       w.check(
         "a fourth admin reads what was sent, what arrived, and both rates",
-        ["45.00", "24,000", "533.33", "610", "27,450"].every((x) => facts.includes(x)),
+        // والفرق بالعملتين ونسبته، ومن كتب سعر المنصّة
+        ["45.00", "24,000", "533.33", "610", "27,450", "3,450", "5.66", "12.6%", "أمل"].every((x) =>
+          facts.includes(x),
+        ),
         facts,
       );
       await w.shot(jamal, "11-fourth-admin-reads-both-rates");

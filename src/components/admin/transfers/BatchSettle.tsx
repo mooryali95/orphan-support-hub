@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { ReturnForm, type Settled } from "@/components/admin/transfers/BatchLines";
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
-import { Cash } from "@/components/admin/transfers/parts";
+import { Cash, Signature } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import { ShortfallStep } from "@/components/admin/transfers/ShortfallStep";
 import { useSend } from "@/components/admin/transfers/use-transfer";
@@ -10,10 +10,29 @@ import { Name } from "@/components/kit/Name";
 import { formatRate } from "@/lib/currency";
 import { formatDate, formatMoneyExact } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
-import { gapOf, shortRows, type BatchScreen } from "@/lib/transfers";
+import { gapOf, rateGap, shortRows, type BatchScreen } from "@/lib/transfers";
 import { acceptTransferReceived } from "@/lib/transfers.functions";
 
 /** ما لا يُغلق التحويل من نفسه: مبلغٌ وصل ناقصاً أو على غير سعره، ونصيبُ طفلٍ عاد ناقصاً. */
+
+/** الفرق عن سعر المنصّة بالعملتين ونسبته: يراه من يؤكّد ومن يقبل، قريباً كان أو بعيداً. */
+export function RateGap({ screen }: { screen: BatchScreen }) {
+  const a = useCopy(TRANSFERS_COPY).arrived;
+  const locale = useLocale();
+  const g = rateGap(screen);
+  if (!g) return null;
+  const { currency, received_currency: cur } = screen.batch;
+  if (g.diff === 0) return <>{a.same}</>;
+  return (
+    <>
+      {(g.diff < 0 ? a.less : a.over)(
+        formatMoneyExact(Math.abs(g.diff), cur ?? currency, locale),
+        formatMoneyExact(Math.abs(g.diffSent), currency, locale),
+        Math.abs(g.percent),
+      )}
+    </>
+  );
+}
 
 /**
  * ما أُرسل وما وصل، والسعران معاً حين تختلف العملة، ثم القبول بسبب. من لا يقبله يرى الأرقام نفسها ومن ينتظر.
@@ -53,14 +72,18 @@ export function ArrivedCheck({ screen, onDone }: { screen: BatchScreen; onDone: 
         </>
       ),
     ]);
-    if (b.platform_rate !== null)
-      facts.push([a.would, <Cash amount={sent * b.platform_rate} currency={cur} />]);
+    const g = rateGap(screen);
+    if (g) {
+      facts.push([a.would, <Cash amount={g.should} currency={cur} />]);
+      facts.push([a.gap, <RateGap screen={screen} />]);
+    }
+    if (screen.rate_by) facts.push([a.rateBy, <Signature value={screen.rate_by} />]);
   }
   const mine = screen.can.accept_received;
   return (
     <div className="mt-2 space-y-4" data-arrived={b.received_state}>
       <p className="max-w-3xl text-body leading-8">
-        {!far ? a.short : b.platform_rate === null ? a.noRate : a.unverified}
+        {far ? `${a.doubt[b.rate_doubt ?? "far"]} ${a.waits}` : a.short}
       </p>
       <dl className="grid gap-4 rounded-2xl bg-muted/50 p-4 text-small sm:grid-cols-2 lg:grid-cols-3">
         {facts.map(([k, v]) => (

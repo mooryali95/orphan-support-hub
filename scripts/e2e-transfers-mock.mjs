@@ -28,6 +28,8 @@ export const PEOPLE = {
 export const personId = (name) => uuid("99", Object.keys(PEOPLE).indexOf(name) + 1);
 const fullName = (name) => `Test ${name}`;
 const masked = (name) => PEOPLE[name].email.replace(/^(..).*@/, "$1***@");
+/** كما توقّع القاعدة كلّ خطوة: الاسم ومعه البريد المقنّع. */
+const signed = (name) => `${fullName(name)} · ${masked(name)}`;
 
 /** معرّف دالّة الخادم في العنوان بصمةٌ يصدرها البناء: تُقرأ أسماؤها من ناتجه. */
 export function serverFnNames(root = process.cwd()) {
@@ -79,6 +81,8 @@ export class World {
     this.calls = [];
     /** من اعتمد لم يعد مشرفاً: يسجّل عنه مسمّى آخر. */
     this.gone = false;
+    /** سجلّ التحويل كما تعيده `transfer_batch_log`. */
+    this.log = [];
     /** رفضٌ يُزرع لدالّةٍ مرّةً واحدة: { fn: result } */
     this.refuse = {};
     if (stage !== "officer" && stage !== "settings") this.addSetting("active");
@@ -108,6 +112,7 @@ export class World {
       decide_reason: null,
       mine: false,
       by: data ? "approver" : "second",
+      decider: null,
     });
   }
 
@@ -148,6 +153,12 @@ export class World {
                 open: inBatch - sent,
                 ready,
                 out,
+                sums: {
+                  sent: sent * 50,
+                  open: (inBatch - sent) * 50,
+                  ready: ready * 50,
+                  out: out * 50,
+                },
                 ...(admin && out ? { out_by_code: this.whyOut() } : {}),
               },
             ]
@@ -193,6 +204,14 @@ export class World {
       days: b.transferred_on ? 0 : null,
       received: b.received_on !== null,
       closed: b.closed,
+      returned: rows.filter((r) => r.status === "returned").length,
+      arrived_short: b.received_currency === "USD" && b.received_amount < this.total(),
+      back: ["return", "shortfall"].flatMap((kind) => {
+        const done = this.returns.filter((r) => r.kind === kind && r.state === "confirmed");
+        return done.length
+          ? [{ kind, currency: done[0].currency, sum: done.reduce((a, r) => a + r.amount, 0) }]
+          : [];
+      }),
     };
   }
 
@@ -234,7 +253,25 @@ export class World {
     if (!b.received_on) return null;
     if (b.accepted) return "accepted";
     if (b.received_currency === "USD") return b.received_amount < this.total() ? "short" : "ok";
-    return Math.abs(b.received_amount / (this.total() * FX) - 1) <= 0.1 ? "ok" : "unverified";
+    return Math.abs(b.received_amount / (this.total() * FX) - 1) <= 0.03 ? "ok" : "unverified";
+  }
+
+  note(action, who, more = {}) {
+    this.log.push({
+      id: this.log.length + 1,
+      at: `${TODAY}T09:00:00Z`,
+      action,
+      who: signed(who),
+      line_no: null,
+      reason: null,
+      problem: null,
+      amount: null,
+      currency: null,
+      on: null,
+      bank_ref: null,
+      for: null,
+      ...more,
+    });
   }
 
   /** بعملة التحويل: النصيب كما أُرسل، ولو وصل المجموع ناقصاً، حتى يُقبل. وبعد قبوله أو بغيرها: نصيبه ممّا وصل. */
@@ -310,7 +347,7 @@ export class World {
         ? {
             at: `${TODAY}T10:00:00Z`,
             mine: x.by === who,
-            who: masked(x.by),
+            who: signed(x.by),
             reason: x.reason,
           }
         : null;
@@ -337,6 +374,8 @@ export class World {
         received_rate: far ? b.received_amount / this.total() : null,
         platform_rate: far ? FX : null,
         platform_rate_on: far ? TODAY : null,
+        rate_doubt: arrived === "unverified" ? "far" : null,
+        rate_tolerance: 0.03,
         closed_at: b.closed ? `${TODAY}T12:00:00Z` : null,
         ...(admin ? { bank_account_ref: "Rahma ****4821", bank_ref: b.bank_ref } : {}),
       },
@@ -388,26 +427,33 @@ export class World {
         step,
         at: `${TODAY}T0${i + 5}:00:00Z`,
         mine: by === who,
-        ...(admin && step !== "received" ? { who: masked(by) } : {}),
+        ...(admin && step !== "received" ? { who: signed(by) } : {}),
       })),
       why: Object.fromEntries(["submit", "authorise", "record", "confirm"].map((s) => [s, why(s)])),
       named: admin
         ? {
-            prepare: [masked("entry")],
-            approve: [masked("approver")],
-            confirm: [masked("confirmer")],
+            prepare: [signed("entry")],
+            approve: [signed("approver")],
+            confirm: [signed("confirmer")],
           }
         : null,
       expected: is("recorded") ? this.total() : null,
       not_sent: is("submitted") || is("authorised") ? said(b.not_sent) : null,
       accepted: said(b.accepted),
+      ...(admin && far ? { rate_by: signed("second") } : {}),
       refs: Object.fromEntries(
         b.lines.map((l) => [
           l.id,
           {
             code: `LK-${1040 + l.kid.n}`,
+            seen: l.row?.seen === who,
             ...(admin
-              ? { orphan: uuid("22", l.kid.n), payment: uuid("33", l.kid.n), guest: null }
+              ? {
+                  orphan: uuid("22", l.kid.n),
+                  payment: uuid("33", l.kid.n),
+                  guest: null,
+                  ...(l.row?.by ? { confirmed_by: signed(l.row.by) } : {}),
+                }
               : {}),
           },
         ]),
@@ -488,7 +534,11 @@ export class World {
       return planted;
     }
     const b = this.batch;
-    const settle = (step) => b.steps.push([step, who]);
+    const settle = (step) => {
+      b.steps.push([step, who]);
+      const as = { submitted: "submit", authorised: "authorise", recorded: "record" }[step];
+      this.note(as ?? step, who);
+    };
     switch (fn) {
       case "getFocusCountries":
         return ["LK", "PK", "TH", "SD", "SN"];
@@ -570,7 +620,7 @@ export class World {
       case "getTransferSettings":
         return ok({
           officer: this.officer,
-          settings: this.settings.map(({ by, ...s }) => ({ ...s, mine: by === who })),
+          settings: this.settings.map(({ by, decider: _, ...s }) => ({ ...s, mine: by === who })),
           orgs: [{ id: ORG, name: this.org, country: "LK" }],
           people: ["entry", "approver", "second", "confirmer"].map((n) => ({
             id: personId(n),
@@ -583,6 +633,9 @@ export class World {
             ["entry", "approver", "second", "confirmer"].map((n) => [personId(n), fullName(n)]),
           ),
           proposers: Object.fromEntries(this.settings.map((s) => [s.id, fullName(s.by)])),
+          deciders: Object.fromEntries(
+            this.settings.filter((s) => s.decider).map((s) => [s.id, signed(s.decider)]),
+          ),
         });
       case "proposeTransferSetting":
         if (d.reason.length < 10) return no("reason_required");
@@ -592,7 +645,10 @@ export class World {
         return ok({ ok: true, id: "x" });
       case "decideTransferSetting": {
         if (d.reason.length < 10) return no("reason_required");
+        if (d.activate && !d.known) return no("people_unknown");
         const s = this.settings.find((x) => x.id === d.id);
+        s.decider = who;
+        s.decided_at = `${TODAY}T09:00:00Z`;
         s.status = d.activate ? "active" : "refused";
         s.decide_reason = d.reason;
         return ok({ ok: true });
@@ -638,6 +694,7 @@ export class World {
                       handed_amount: l.row.handed_amount,
                       handed_currency: l.row.handed_currency,
                       slip: l.row.slip,
+                      slip_refused: l.row.slip_refused ?? null,
                       problem: l.row.problem,
                       return_pending: l.row.return_pending,
                     })),
@@ -685,6 +742,7 @@ export class World {
         if (m.undistributed - m.waiting + (r.handed_amount ?? 0) < Number(d.amount))
           if (r.status !== "waiting_family") return no("over_received");
         if (!this.uploads.get(d.path)) return no("slip_missing");
+        this.note("handover", who, { amount: Number(d.amount), currency: d.currency });
         Object.assign(r, {
           handed_on: d.on,
           handed_amount: Number(d.amount),
@@ -692,16 +750,42 @@ export class World {
           short: Number(d.amount) < this.due(),
           problem: null,
           slip: true,
+          slip_refused: null,
+          seen: null,
         });
         this.closeCheck();
         return ok({ ok: true, short: r.short });
       }
       case "openTransferSlip":
+        this.row(d.row).seen = who;
+        this.note("slip_open", who);
         return ok({ url: SLIP, pdf: false });
+      case "refuseTransferSlip": {
+        const r = this.row(d.row);
+        if (r.seen !== who) return no("slip_not_opened");
+        if (d.reason.length < 5) return no("reason_required");
+        this.note("slip_refuse", who, { reason: d.reason });
+        Object.assign(r, {
+          handed_on: null,
+          handed_amount: null,
+          handed_currency: null,
+          short: null,
+          slip: false,
+          slip_refused: d.reason,
+        });
+        return ok({ ok: true });
+      }
+      case "getTransferLog":
+        return PEOPLE[who].role === "admin" ? ok(this.log) : no("not_authorised");
+      case "exportTransfers":
+        return ok({ csv: "batch_no,line\r\nTB-000042,1\r\n", count: b?.lines.length ?? 0 });
       case "confirmTransferDelivery":
         if (this.arrived() === "unverified") return no("received_unverified");
         if (this.row(d.row).short) return no("short_handover");
+        if (this.row(d.row).seen !== who) return no("slip_not_opened");
         this.row(d.row).status = "delivered";
+        this.row(d.row).by = who;
+        this.note("confirm", who);
         return ok({ ok: true, status: "delivered", closed: this.closeCheck() });
       case "acceptFamilyWait":
         if (d.reason.length < 5) return no("reason_required");

@@ -1,7 +1,10 @@
+import type { ReactNode } from "react";
+
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
+import { Signature } from "@/components/admin/transfers/parts";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { OwnerLogoPlate } from "@/components/brand/OwnerLockup";
-import { formatCount } from "@/lib/format";
+import { formatCount, formatDate } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import { bankMoney, type BatchScreen } from "@/lib/transfers";
 
@@ -9,7 +12,7 @@ import { bankMoney, type BatchScreen } from "@/lib/transfers";
  * ورقة البنك: المستفيد والمبلغ، ثم سطرٌ لكلّ طفلٍ برمز ملفّه وحده. لا اسم طفلٍ ولا كافلٍ ولا شهر دفعة:
  * ورقةٌ تخرج من المكتب لا تعرّف بأحد. المبلغ برمز العملة لا بعلامتها.
  */
-export function BankList({ screen, authorisedBy }: { screen: BatchScreen; authorisedBy: string }) {
+export function BankList({ screen }: { screen: BatchScreen }) {
   const c = useCopy(TRANSFERS_COPY);
   const p = c.print;
   const locale = useLocale();
@@ -21,6 +24,17 @@ export function BankList({ screen, authorisedBy }: { screen: BatchScreen; author
     ...(b.bank_account_ref ? [[p.account, b.bank_account_ref] as [string, string]] : []),
     [p.month, monthLabel(b.month, locale)],
     [p.count, formatCount(lines.length, locale)],
+  ];
+  const by = (step: "authorised" | "recorded") => {
+    const s = screen.steps.find((x) => x.step === step);
+    return s?.who ? <Signature value={s.who} /> : s ? c.by.staff : null;
+  };
+  // بعد التسجيل تُطبع بما في إشعار البنك، وقبله بمكانٍ يُكتب باليد.
+  const signed: [string, ReactNode][] = [
+    [p.made, by("recorded")],
+    [p.ref, b.bank_ref ? <bdi dir="ltr">{b.bank_ref}</bdi> : null],
+    [p.day, b.transferred_on ? formatDate(b.transferred_on, locale) : null],
+    [p.sign, null],
   ];
   return (
     <article className="space-y-5 bg-background p-2 text-small text-foreground" data-bank-list>
@@ -68,11 +82,11 @@ export function BankList({ screen, authorisedBy }: { screen: BatchScreen; author
       </table>
       <section className="grid grid-cols-2 gap-6 pt-4">
         <p>
-          {p.authorised}: <bdi>{authorisedBy}</bdi>
+          {p.authorised}: {by("authorised")}
         </p>
-        {[p.made, p.ref, p.day, p.sign].map((x) => (
+        {signed.map(([x, v]) => (
           <p key={x} className="border-b border-foreground pb-1">
-            {x}:
+            {x}: {v}
           </p>
         ))}
       </section>

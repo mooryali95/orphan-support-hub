@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8919,
+ "count": 8996,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -16421,6 +16421,58 @@
    "hash": "b707ed4c349a",
    "file": "src/components/admin/overview/copy.ts"
   },
+  "components/admin/overview.owedLine.add": {
+   "en": "WAMY has to add",
+   "ar": "على الندوة أن تضيف",
+   "kind": "text",
+   "hash": "9b63ac3af8f6",
+   "file": "src/components/admin/overview/copy.ts"
+  },
+  "components/admin/overview.owedLine.children": {
+   "en": "Still to be sent to the children",
+   "ar": "ما زال يُرسل للأطفال",
+   "kind": "text",
+   "hash": "718aced0b7ff",
+   "file": "src/components/admin/overview/copy.ts"
+  },
+  "components/admin/overview.owedLine.outside": {
+   "en": "Settled outside the platform",
+   "ar": "سُوّي خارج المنصّة",
+   "kind": "text",
+   "hash": "15b2addad0c0",
+   "file": "src/components/admin/overview/copy.ts"
+  },
+  "components/admin/overview.owedLine.promised": {
+   "en": "Promised back to the payers",
+   "ar": "وُعد أصحابه بردّه",
+   "kind": "text",
+   "hash": "2d1423779473",
+   "file": "src/components/admin/overview/copy.ts"
+  },
+  "components/admin/overview.owedPart.fees": {
+   "en": "provider fees {0}",
+   "ar": "رسوم المزوّد {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "222063b905bd",
+   "file": "src/components/admin/overview/copy.ts"
+  },
+  "components/admin/overview.owedPart.lost": {
+   "en": "lost on the way {0}",
+   "ar": "نقصٌ في الطريق لن يعود {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "382833954f89",
+   "file": "src/components/admin/overview/copy.ts"
+  },
+  "components/admin/overview.owedPart.refunds": {
+   "en": "refunds after the transfer {0}",
+   "ar": "ردٌّ بعد التحويل {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "2c53bda33b88",
+   "file": "src/components/admin/overview/copy.ts"
+  },
   "components/admin/overview.partialText": {
    "en": "Could not reach: {0}. Anything that depends on them is missing, not zero.",
    "ar": "تعذّر الوصول إلى: {0}. ما يعتمد عليها غائبٌ لا صفر.",
@@ -17070,10 +17122,10 @@
    "file": "src/components/admin/payments/FxRatesAdmin.tsx"
   },
   "components/admin/payments/FxRatesAdmin.lead": {
-   "en": "Supporters see an approximate amount in their own currency when a method charges in another. A rate older than the maximum age, or missing, is not used: only the charge currency is shown.",
-   "ar": "يرى الكافل المبلغ بعملة بلده تقريباً حين تحصّل الطريقة بعملةٍ أخرى. سعرٌ أقدم من العمر الأقصى أو غائب لا يُعرض به مقابل، ويُعرض الخصم بعملة التحصيل وحده.",
+   "en": "Supporters see an approximate amount in their own currency when a method charges in another. A rate older than the maximum age, or missing, is not used: only the charge currency is shown. The same rate checks what field organizations receive in their currency, so nobody with a part in a transfer should write it.",
+   "ar": "يرى الكافل المبلغ بعملة بلده تقريباً حين تحصّل الطريقة بعملةٍ أخرى. سعرٌ أقدم من العمر الأقصى أو غائب لا يُعرض به مقابل، ويُعرض الخصم بعملة التحصيل وحده. وبه يُراجع أيضاً ما يصل الجهات الميدانية بعملتها، فلا يكتبه من له يدٌ في التحويل.",
    "kind": "text",
-   "hash": "de621ede10f4",
+   "hash": "ebac796aa724",
    "file": "src/components/admin/payments/FxRatesAdmin.tsx"
   },
   "components/admin/payments/FxRatesAdmin.maxAge": {
@@ -19958,6 +20010,294 @@
    "hash": "7ec2df80b174",
    "file": "src/components/admin/transfer-reconcile-copy.ts"
   },
+  "components/admin/transfers/BatchLog.action.authorise": {
+   "en": "Authorised it",
+   "ar": "اعتمدها",
+   "kind": "text",
+   "hash": "243eb2362ded",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.authorise_refused": {
+   "en": "Tried to authorise it and was refused",
+   "ar": "حاول اعتمادها فرُفض",
+   "kind": "text",
+   "hash": "9ec551140d25",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.batch_closed": {
+   "en": "The transfer was completed",
+   "ar": "اكتمل التحويل",
+   "kind": "text",
+   "hash": "13ede19568fe",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.batch_reopened": {
+   "en": "It opened again",
+   "ar": "فُتح من جديد",
+   "kind": "text",
+   "hash": "93398e88ebf6",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.cancel": {
+   "en": "Cancelled it",
+   "ar": "ألغاها",
+   "kind": "text",
+   "hash": "735b76efe698",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.confirm": {
+   "en": "Confirmed the handover",
+   "ar": "أكّد الوصول",
+   "kind": "text",
+   "hash": "5808cb91303f",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.disputed_not_sent": {
+   "en": "Recorded a transfer that was said not to have left",
+   "ar": "سجّل تحويلاً قيل إنه لم يخرج",
+   "kind": "text",
+   "hash": "fd28c768e185",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.family_wait": {
+   "en": "Accepted waiting for the family",
+   "ar": "قبِل انتظار الأسرة",
+   "kind": "text",
+   "hash": "7db5317e51d5",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.handover": {
+   "en": "The organization recorded the handover",
+   "ar": "سجّلت الجهة التسليم",
+   "kind": "text",
+   "hash": "532e2ca6fde6",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.handover_problem": {
+   "en": "The organization said the handover was not possible",
+   "ar": "قالت الجهة إن التسليم تعذّر",
+   "kind": "text",
+   "hash": "97c25f2a71f8",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.not_sent": {
+   "en": "Said the money did not leave",
+   "ar": "قال إن المال لم يخرج",
+   "kind": "text",
+   "hash": "711c7b3c2a10",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.prepare": {
+   "en": "Prepared the list",
+   "ar": "جهّز القائمة",
+   "kind": "text",
+   "hash": "ec7a6e715bf8",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.received": {
+   "en": "The organization recorded the money as received",
+   "ar": "سجّلت الجهة وصول المبلغ",
+   "kind": "text",
+   "hash": "1bc2e6dbc629",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.received_accept": {
+   "en": "Accepted the amount that arrived",
+   "ar": "قبِل المبلغ الذي وصل",
+   "kind": "text",
+   "hash": "dd3fd1a5547e",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.record": {
+   "en": "Recorded the bank transfer",
+   "ar": "سجّل التحويل من البنك",
+   "kind": "text",
+   "hash": "794bd4387e23",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.record_refused": {
+   "en": "Tried to record it and was refused",
+   "ar": "حاول تسجيلها فرُفض",
+   "kind": "text",
+   "hash": "ff7b43ca87e7",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.return": {
+   "en": "Returned it to the person who prepared it",
+   "ar": "أعادها إلى من جهّزها",
+   "kind": "text",
+   "hash": "0b1720ab42ca",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.return_confirm": {
+   "en": "Confirmed it",
+   "ar": "أكّده",
+   "kind": "text",
+   "hash": "c9d1a12ff571",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.return_propose": {
+   "en": "Recorded that the money came back",
+   "ar": "سجّل أن المال عاد",
+   "kind": "text",
+   "hash": "2c0c3d3cf4ad",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.return_refuse": {
+   "en": "Refused it",
+   "ar": "رفضه",
+   "kind": "text",
+   "hash": "85939d49c2b0",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.shortfall_propose": {
+   "en": "Recorded a shortfall that will not come back",
+   "ar": "سجّل نقصاً لن يعود",
+   "kind": "text",
+   "hash": "6d47181bce65",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.slip_open": {
+   "en": "Opened the slip",
+   "ar": "فتح الإيصال",
+   "kind": "text",
+   "hash": "7bc40ed2f58e",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.slip_refuse": {
+   "en": "Sent the slip back to the organization",
+   "ar": "أعاد الإيصال إلى الجهة",
+   "kind": "text",
+   "hash": "5ea21f4e8af5",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.slip_reused": {
+   "en": "A photo recorded for another child was refused",
+   "ar": "رُفضت صورةٌ مسجّلةٌ لطفلٍ آخر",
+   "kind": "text",
+   "hash": "1855cc598c8f",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.slip_same": {
+   "en": "The same photo as the earlier record was refused",
+   "ar": "رُفضت صورة التسجيل السابق نفسها",
+   "kind": "text",
+   "hash": "60462377a639",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.action.submit": {
+   "en": "Sent it for authorisation",
+   "ar": "أرسلها للاعتماد",
+   "kind": "text",
+   "hash": "6aecf0988445",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.done.one": {
+   "en": "{0} row downloaded.",
+   "ar": "نُزّل سطرٌ واحد.",
+   "kind": "plural",
+   "hash": "3aa7a961dbf5",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.done.other": {
+   "en": "{0} rows downloaded.",
+   "ar": "نُزّل {0} سطر.",
+   "kind": "plural",
+   "hash": "59eb334e0495",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.empty": {
+   "en": "No step is recorded yet.",
+   "ar": "لا خطوة مسجّلة بعد.",
+   "kind": "text",
+   "hash": "c6155b02177d",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.exportLead": {
+   "en": "A CSV file with one row per payment: what left, what arrived, what was handed over, what came back, and who did each step. It holds the child's file code, not the name, and the export is recorded under your name.",
+   "ar": "ملفّ CSV بسطرٍ لكلّ دفعة: ما خرج وما وصل وما سُلّم وما عاد، ومن عمل كلّ خطوة. فيه رمز ملفّ الطفل لا اسمه، ويُسجَّل التصدير باسمك.",
+   "kind": "text",
+   "hash": "1d98a71b9c4a",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.failed": {
+   "en": "The record could not be read.",
+   "ar": "تعذّرت قراءة السجلّ.",
+   "kind": "text",
+   "hash": "dbda49e12b13",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.from": {
+   "en": "From",
+   "ar": "من يوم",
+   "kind": "text",
+   "hash": "383739414c5b",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.insteadOf": {
+   "en": "for",
+   "ar": "عن",
+   "kind": "text",
+   "hash": "960e7fd1ff2f",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.lead": {
+   "en": "Every step of this transfer, in order. Nothing in it is erased or edited.",
+   "ar": "كلّ خطوةٍ في هذا التحويل بترتيبها. لا يُمحى منه شيء ولا يُعدَّل.",
+   "kind": "text",
+   "hash": "c313d36b9edb",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.line": {
+   "en": "Line {0}",
+   "ar": "السطر {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "b8192582dfb8",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.none": {
+   "en": "No transfer left between these two days.",
+   "ar": "لا تحويل خرج بين هذين اليومين.",
+   "kind": "text",
+   "hash": "509eb61ab5fe",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.other": {
+   "en": "Another step",
+   "ar": "خطوةٌ أخرى",
+   "kind": "text",
+   "hash": "fa52e2c015bc",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.retry": {
+   "en": "Try again",
+   "ar": "أعد المحاولة",
+   "kind": "text",
+   "hash": "b90b7e9eede9",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.run": {
+   "en": "Download the file",
+   "ar": "نزّل الملفّ",
+   "kind": "text",
+   "hash": "756bcf4343f3",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.to": {
+   "en": "To",
+   "ar": "إلى يوم",
+   "kind": "text",
+   "hash": "a8cc9ed56f2b",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
+  "components/admin/transfers/BatchLog.wait": {
+   "en": "One moment…",
+   "ar": "لحظة…",
+   "kind": "text",
+   "hash": "513f5cc0e993",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
   "components/admin/transfers/copy.acceptWait": {
    "en": "Accept the wait",
    "ar": "اقبل الانتظار",
@@ -20005,6 +20345,14 @@
    "ar": "فُعّل الإعداد. يُفتح تحصيل كفالات أطفال هذه الجهة، وتُجهَّز تحويلاتها.",
    "kind": "text",
    "hash": "84a22845128a",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.activatedBy": {
+   "en": "Activated on {0} by",
+   "ar": "فُعّل في {0}، فعّله",
+   "kind": "template",
+   "params": 1,
+   "hash": "fd6425f16d84",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.after.bounced": {
@@ -20120,6 +20468,41 @@
    "hash": "fce0632d5ffb",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.arrived.doubt.far": {
+   "en": "The amount arrived in another currency, at a rate far from the platform rate.",
+   "ar": "وصل المبلغ بعملةٍ أخرى بسعرٍ بعيدٍ عن سعر المنصّة.",
+   "kind": "text",
+   "hash": "a500dd6a0881",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.doubt.jump": {
+   "en": "The platform rate for this currency moved sharply from the rate before it, so it cannot judge the amount alone.",
+   "ar": "تغيّر سعر المنصّة لهذه العملة تغيّراً كبيراً عن سعرها قبله، فلا يُقاس به وحده.",
+   "kind": "text",
+   "hash": "8bffc60eebe8",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.doubt.no_rate": {
+   "en": "The amount arrived in a currency we hold no rate for.",
+   "ar": "وصل المبلغ بعملةٍ لا سعر لها عندنا.",
+   "kind": "text",
+   "hash": "bd2c8e959205",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.doubt.writer": {
+   "en": "The platform rate was written by someone who has a part in this transfer, so it cannot judge the amount alone.",
+   "ar": "كتب سعر المنصّة شخصٌ له يدٌ في هذا التحويل، فلا يُقاس به وحده.",
+   "kind": "text",
+   "hash": "a8e0406ae42a",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.gap": {
+   "en": "Difference from the platform rate",
+   "ar": "الفرق عن سعر المنصّة",
+   "kind": "text",
+   "hash": "2d627cc1a136",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.arrived.got": {
    "en": "The organization recorded",
    "ar": "سجّلت الجهة أنه وصل",
@@ -20141,6 +20524,14 @@
    "hash": "291aaf6fa417",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.arrived.less": {
+   "en": "{0} less, which is {1} ({2}%)",
+   "ar": "أقلّ بـ{0}، أي {1} ({2}%)",
+   "kind": "template",
+   "params": 3,
+   "hash": "d2f9ad831bff",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.arrived.missing": {
    "en": "The difference",
    "ar": "الفرق",
@@ -20155,11 +20546,12 @@
    "hash": "6647defedfc6",
    "file": "src/components/admin/transfers/copy.ts"
   },
-  "components/admin/transfers/copy.arrived.noRate": {
-   "en": "The amount arrived in a currency we hold no rate for. Each child's share is counted from it, so no handover is confirmed until it is accepted.",
-   "ar": "وصل المبلغ بعملةٍ لا سعر لها عندنا. ومنه يُحسب نصيب كلّ طفل، فلا يُؤكَّد تسليمٌ حتى يُقبل.",
-   "kind": "text",
-   "hash": "a6a7ce69e17d",
+  "components/admin/transfers/copy.arrived.over": {
+   "en": "{0} more, which is {1} ({2}%)",
+   "ar": "أكثر بـ{0}، أي {1} ({2}%)",
+   "kind": "template",
+   "params": 3,
+   "hash": "aad71b7fd408",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.arrived.platform": {
@@ -20184,11 +20576,25 @@
    "hash": "b9e049c98919",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.arrived.rateBy": {
+   "en": "The platform rate was written by",
+   "ar": "كتب سعر المنصّة",
+   "kind": "text",
+   "hash": "9c3d445957ef",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.arrived.reason": {
    "en": "What did you see on the bank advice?",
    "ar": "ماذا رأيت في إشعار البنك؟",
    "kind": "text",
    "hash": "170823da1508",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.arrived.same": {
+   "en": "No difference",
+   "ar": "لا فرق",
+   "kind": "text",
+   "hash": "d35a3f3bd969",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.arrived.sent": {
@@ -20205,11 +20611,11 @@
    "hash": "ce800d68ec65",
    "file": "src/components/admin/transfers/copy.ts"
   },
-  "components/admin/transfers/copy.arrived.unverified": {
-   "en": "The amount arrived in another currency, at a rate far from the platform rate. Each child's share is counted from it, so no handover is confirmed until it is accepted.",
-   "ar": "وصل المبلغ بعملةٍ أخرى بسعرٍ بعيدٍ عن سعر المنصّة. ومنه يُحسب نصيب كلّ طفل، فلا يُؤكَّد تسليمٌ حتى يُقبل.",
+  "components/admin/transfers/copy.arrived.waits": {
+   "en": "Each child's share is counted from it, so no handover is confirmed until it is accepted.",
+   "ar": "ومنه يُحسب نصيب كلّ طفل، فلا يُؤكَّد تسليمٌ حتى يُقبل.",
    "kind": "text",
-   "hash": "7519b74828b0",
+   "hash": "bfd7e37344e9",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.arrived.whyOther": {
@@ -20591,6 +20997,13 @@
    "hash": "e4e10bfaaa91",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.confirmedBy": {
+   "en": "Confirmed by",
+   "ar": "أكّده",
+   "kind": "text",
+   "hash": "d6d427a8ad47",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.confirmedOf": {
    "en": "{0} of {1} confirmed",
    "ar": "أُكّد وصول {0} من {1}",
@@ -20725,6 +21138,13 @@
    "ar": "",
    "kind": "plural",
    "hash": "b6ccf3f1fd8e",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.exportTitle": {
+   "en": "Export transfers",
+   "ar": "تصدير التحويلات",
+   "kind": "text",
+   "hash": "c598bb95fb3c",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.fee": {
@@ -21068,6 +21488,13 @@
    "ar": "تعذّرت قراءة التحويلات. ما تراه غائب لا صفر.",
    "kind": "text",
    "hash": "e7c808b1c0fb",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.logTitle": {
+   "en": "Record of this transfer",
+   "ar": "سجلّ هذا التحويل",
+   "kind": "text",
+   "hash": "380dc585cf9e",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.more": {
@@ -21724,6 +22151,22 @@
    "hash": "5d40cf9b4b68",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.ofBack": {
+   "en": "{0} came back",
+   "ar": "وعاد {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "36e85e2e0ade",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.ofKept": {
+   "en": "{0} waiting for the family",
+   "ar": "وينتظر الأسرة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "b1c189f2e938",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.ofRows": {
    "en": "{0} of {1}",
    "ar": "{0} من {1}",
@@ -21824,6 +22267,13 @@
    "ar": "",
    "kind": "plural",
    "hash": "2dcf5fc92f34",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.peopleKnown": {
+   "en": "I know all of these people, and they are different people",
+   "ar": "أعرف هؤلاء كلّهم، وهم أشخاصٌ مختلفون",
+   "kind": "text",
+   "hash": "007d25a264b3",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.prepare": {
@@ -21972,6 +22422,13 @@
    "ar": "المبلغ الواجب تحويله",
    "kind": "text",
    "hash": "9f697cf5126b",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.printAgain": {
+   "en": "Print the list",
+   "ar": "اطبع القائمة",
+   "kind": "text",
+   "hash": "69fe276f412f",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.printList": {
@@ -22137,6 +22594,35 @@
    "ar": "ارفضه",
    "kind": "text",
    "hash": "dc02bfab85b6",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.refuseSlip": {
+   "en": "The slip does not match",
+   "ar": "الإيصال لا يطابق",
+   "kind": "text",
+   "hash": "07fe03522b09",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.refuseSlipDone": {
+   "en": "{0}'s slip went back to the organization to correct.",
+   "ar": "أُعيد إيصال {0} إلى الجهة لتصحّحه.",
+   "kind": "template",
+   "params": 1,
+   "hash": "957902cdda96",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.refuseSlipLead": {
+   "en": "The row goes back to the organization with what you write, so they record it again with a correct photo.",
+   "ar": "يعود الصفّ إلى الجهة ومعه ما تكتبه، لتسجّله من جديد بصورةٍ صحيحة.",
+   "kind": "text",
+   "hash": "101bea6e479c",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.refuseSlipWhy": {
+   "en": "What does not match?",
+   "ar": "ما الذي لا يطابق؟",
+   "kind": "text",
+   "hash": "b12d53c685de",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.refused": {
@@ -22338,12 +22824,35 @@
    "hash": "43aa65c2a8ed",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.rowBack": {
+   "en": "{0} of it came back",
+   "ar": "عاد منها {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "3911456617bf",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.rowLost": {
+   "en": "{0} will not come back",
+   "ar": "ولن يعود {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "6ceb079292d3",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.rowNo": {
    "en": "Row {0}",
    "ar": "الصفّ {0}",
    "kind": "template",
    "params": 1,
    "hash": "5ea02851ab67",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.rowShort": {
+   "en": "Less arrived than was sent",
+   "ar": "وصل المبلغ ناقصاً",
+   "kind": "text",
+   "hash": "4cf394427607",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.rowState.delivered": {
@@ -22422,6 +22931,14 @@
    "kind": "template",
    "params": 1,
    "hash": "88b7cf9364c3",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.settingSince": {
+   "en": "Decided on {0} by",
+   "ar": "قُرّر في {0}، قرّره",
+   "kind": "template",
+   "params": 1,
+   "hash": "08ae3408ccab",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.settingStatus.active": {
@@ -22672,6 +23189,13 @@
    "hash": "342553dbe047",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.slipAgain": {
+   "en": "Open the slip again",
+   "ar": "افتح الإيصال من جديد",
+   "kind": "text",
+   "hash": "c19557e1dc6c",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.slipFailed": {
    "en": "The photo could not be shown. Open it in a new window or try again.",
    "ar": "تعذّر عرض الصورة. افتحها في نافذةٍ جديدة أو أعد المحاولة.",
@@ -22699,6 +23223,14 @@
    "ar": "افتح ملفّ الإيصال في نافذةٍ جديدة",
    "kind": "text",
    "hash": "fc7a22619f1b",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.slipRefused": {
+   "en": "The slip went back to the organization: {0}",
+   "ar": "أُعيد إيصاله إلى الجهة: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "a6a09d6d51f6",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.startMonth": {
@@ -31521,10 +32053,18 @@
    "file": "src/components/org/transfers/copy.ts"
   },
   "components/org/transfers/copy.slip.got": {
-   "en": "I received the full amount",
-   "ar": "استلمتُ المبلغ كاملاً",
+   "en": "I received {0} in full",
+   "ar": "استلمتُ {0} كاملاً",
+   "kind": "template",
+   "params": 1,
+   "hash": "d0ab15648314",
+   "file": "src/components/org/transfers/copy.ts"
+  },
+  "components/org/transfers/copy.slip.gotBlank": {
+   "en": "I received this amount in full",
+   "ar": "استلمتُ هذا المبلغ كاملاً",
    "kind": "text",
-   "hash": "16ac1f0554a9",
+   "hash": "e6b4a160e6ef",
    "file": "src/components/org/transfers/copy.ts"
   },
   "components/org/transfers/copy.slip.line": {
@@ -31562,6 +32102,13 @@
    "hash": "d17a67b330ea",
    "file": "src/components/org/transfers/copy.ts"
   },
+  "components/org/transfers/copy.slip.who": {
+   "en": "Recipient's name and relation to the child",
+   "ar": "اسم المستلم وصلته بالطفل",
+   "kind": "text",
+   "hash": "74a55fd8660b",
+   "file": "src/components/org/transfers/copy.ts"
+  },
   "components/org/transfers/copy.state.confirmed": {
    "en": "Receipt confirmed",
    "ar": "أُكّد الوصول",
@@ -31574,6 +32121,13 @@
    "ar": "تعذّر التسليم",
    "kind": "text",
    "hash": "a1767f090757",
+   "file": "src/components/org/transfers/copy.ts"
+  },
+  "components/org/transfers/copy.state.refused": {
+   "en": "The slip came back to you. Record it again",
+   "ar": "أُعيد الإيصال إليكم، سجّلوه من جديد",
+   "kind": "text",
+   "hash": "fa0d00e10355",
    "file": "src/components/org/transfers/copy.ts"
   },
   "components/org/transfers/copy.state.return_pending": {
