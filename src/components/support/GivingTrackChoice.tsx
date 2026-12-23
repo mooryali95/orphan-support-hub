@@ -10,7 +10,7 @@ const COPY = defineCopy("components/support/GivingTrackChoice", {
     legend: "نوع العطاء",
     monthlyTitle: (whom: string) => `كفالة مادية: ${whom}`,
     monthlyChild: (name: string) =>
-      `مبلغٌ ثابت كلّ شهر لـ${name}. يُسجَّل كلّ شهرٍ مدفوع في كفالتك، وحين يُقيَّد تحويله أو تسليمه يظهر فيها.`,
+      `مبلغٌ ثابت كلّ شهر لـ${name}. تجد كلّ شهرٍ دفعته في كفالتك بإيصاله.`,
     monthlyPlace: (whom: string) =>
       `الكفالة المادية لطفلٍ بعينه. اختر من أطفال ${whom} من ينتظر كافلاً، وتجد كفالته وما يُسجَّل فيها في «أثري».`,
     childPick: (whom: string) =>
@@ -20,7 +20,7 @@ const COPY = defineCopy("components/support/GivingTrackChoice", {
     legend: "Kind of giving",
     monthlyTitle: (whom: string) => `Financial sponsorship: ${whom}`,
     monthlyChild: (name: string) =>
-      `A fixed amount every month for ${name}. Each paid month is recorded in your sponsorship, and when its transfer or delivery is recorded, it shows there.`,
+      `A fixed amount every month for ${name}. Your sponsorship keeps every paid month with its receipt.`,
     monthlyPlace: (whom: string) =>
       `Financial sponsorship is for one child. Choose a child waiting for a sponsor in ${whom}. The sponsorship and what is recorded in it are in “My impact”.`,
     childPick: (whom: string) =>

@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useDataFn } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { trialRoute } from "@/lib/trial-gate";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FileSearch, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -26,15 +26,15 @@ const COPY = defineCopy("components/sponsorship/PaymentLookup", {
       scheduled: "لم يُسجَّل تحويلها بعد",
     } as Record<string, string>,
     title: "تتبّع دفعة",
-    leadA: "برقم الفاتورة (مثل",
-    leadB: ") أو برقم المعاملة كما يظهر في كشف بطاقتك",
+    lead: "اكتب أيّ رقمٍ لديك: رقم الإيصال، أو رمز التحقق، أو رقم المعاملة من بنكك",
     leadAdmin: " أو في لوحة المزوّد",
-    inputLabel: "رقم الفاتورة أو المعاملة",
+    inputLabel: "رقم الإيصال أو المعاملة",
     search: "ابحث",
     notFoundAdmin: "لا دفعة بهذا الرقم.",
     notFound: "لا دفعة بهذا الرقم في دفعاتك.",
+    failed: "تعذّر البحث الآن. حاول مرّةً أخرى.",
     chain: "ربط الدفعة",
-    invoice: "الفاتورة",
+    invoice: "رقم الإيصال",
     transactionAt: (provider: string) => `المعاملة لدى ${provider}`,
     partBack: (paid: string, back: string) => `دُفع ${paid}، ورُدّ منه ${back}`,
     provider: "المزوّد",
@@ -42,8 +42,8 @@ const COPY = defineCopy("components/sponsorship/PaymentLookup", {
     sponsorshipMonth: "الكفالة والشهر",
     whatHappened: "ما جرى للمبلغ",
     awaitingTransfer: "لم يُسجَّل تحويلها بعد",
-    receipt: "إيصال الشهر",
-    anchor: "بصمة الفاتورة في سجلّ السلامة",
+    receipt: "رمز التحقق",
+    anchor: "بصمة الإيصال في سجلّ السلامة",
     open: "افتح الكفالة",
   },
   en: {
@@ -58,15 +58,15 @@ const COPY = defineCopy("components/sponsorship/PaymentLookup", {
       scheduled: "No transfer recorded yet",
     } as Record<string, string>,
     title: "Track a payment",
-    leadA: "By invoice number (such as",
-    leadB: ") or by the transaction number shown on your card statement",
+    lead: "Enter any number you have: the receipt number, the verification code, or your bank's transaction number",
     leadAdmin: " or in the provider's dashboard",
-    inputLabel: "Invoice or transaction number",
+    inputLabel: "Receipt or transaction number",
     search: "Search",
     notFoundAdmin: "No payment with this number.",
     notFound: "No payment with this number among your payments.",
+    failed: "The search didn't work. Please try again.",
     chain: "Payment trail",
-    invoice: "Invoice",
+    invoice: "Receipt number",
     transactionAt: (provider: string) => `Transaction at ${provider}`,
     partBack: (paid: string, back: string) => `${paid} paid, ${back} of it returned`,
     provider: "the provider",
@@ -74,8 +74,8 @@ const COPY = defineCopy("components/sponsorship/PaymentLookup", {
     sponsorshipMonth: "Sponsorship and month",
     whatHappened: "What happened to the amount",
     awaitingTransfer: "No transfer recorded yet",
-    receipt: "Monthly receipt",
-    anchor: "Invoice fingerprint in the integrity log",
+    receipt: "Verification code",
+    anchor: "Receipt fingerprint in the integrity log",
     open: "Open the sponsorship",
   },
 });
@@ -90,6 +90,8 @@ export function PaymentLookup({ admin = false }: { admin?: boolean }) {
   const [ref, setRef] = useState("");
   const [busy, setBusy] = useState(false);
   const [r, setR] = useState<Result | null>(null);
+  const [failed, setFailed] = useState(false);
+  const answerBox = useRef<HTMLDivElement>(null);
   const c = useCopy(COPY);
   const locale = useLocale();
 
@@ -103,8 +105,7 @@ export function PaymentLookup({ admin = false }: { admin?: boolean }) {
         {c.title}
       </h2>
       <p className="mt-1 text-small leading-6 text-muted-foreground">
-        {c.leadA} <bdi dir="ltr">INV-2026-000123</bdi>
-        {c.leadB}
+        {c.lead}
         {admin ? c.leadAdmin : ""}.
       </p>
       <form
@@ -112,8 +113,19 @@ export function PaymentLookup({ admin = false }: { admin?: boolean }) {
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
-          setR(await find({ data: { ref } }));
+          const answer = await find({ data: { ref } }).catch(() => null);
           setBusy(false);
+          setR(answer);
+          setFailed(!answer);
+          // الجواب تحت الطيّة على الجوال: يُحمل القارئ إليه بدل أن يظنّ أن شيئاً لم يحدث.
+          requestAnimationFrame(() =>
+            answerBox.current?.scrollIntoView({
+              block: "nearest",
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                ? "auto"
+                : "smooth",
+            }),
+          );
         }}
       >
         <Input
@@ -122,6 +134,7 @@ export function PaymentLookup({ admin = false }: { admin?: boolean }) {
           onChange={(e) => {
             setRef(e.target.value);
             setR(null);
+            setFailed(false);
           }}
           placeholder="INV-2026-000123"
           aria-label={c.inputLabel}
@@ -132,12 +145,20 @@ export function PaymentLookup({ admin = false }: { admin?: boolean }) {
         </Button>
       </form>
 
-      {r && !r.found && (
-        <p role="status" className="map-rise mt-4 text-small text-muted-foreground">
-          {admin ? c.notFoundAdmin : c.notFound}
-        </p>
-      )}
-      {r?.found && <LookupResult r={r} />}
+      {/* هامشٌ أسفلها: شريط التنقّل على الجوال لا يغطّي الجواب */}
+      <div ref={answerBox} className="scroll-mt-24 scroll-mb-28">
+        {failed && (
+          <p role="alert" className="mt-4 text-small text-destructive">
+            {c.failed}
+          </p>
+        )}
+        {r && !r.found && (
+          <p role="status" className="map-rise mt-4 text-small text-muted-foreground">
+            {admin ? c.notFoundAdmin : c.notFound}
+          </p>
+        )}
+        {r?.found && <LookupResult r={r} />}
+      </div>
     </section>
   );
 }
@@ -176,15 +197,17 @@ export function LookupResult({ r }: { r: Extract<Result, { found: true }> }) {
         value={`${isolate(r.orphan)} · ${isolate(r.month)}`}
         sub={r.orphan_code}
       />
-      <Step
-        label={c.whatHappened}
-        value={
-          r.delivery_status
-            ? (c.delivery[r.delivery_status] ?? r.delivery_status)
-            : c.awaitingTransfer
-        }
-        tone={r.delivery_status === "delivered" ? "done" : "wait"}
-      />
+      {r.country_open !== false && (
+        <Step
+          label={c.whatHappened}
+          value={
+            r.delivery_status
+              ? (c.delivery[r.delivery_status] ?? r.delivery_status)
+              : c.awaitingTransfer
+          }
+          tone={r.delivery_status === "delivered" ? "done" : "wait"}
+        />
+      )}
       <Step label={c.receipt} value={r.month_receipt ?? "—"} mono />
       <Step label={c.anchor} value={r.anchor ? `${r.anchor}…` : "—"} mono last />
       <li className="pt-3">

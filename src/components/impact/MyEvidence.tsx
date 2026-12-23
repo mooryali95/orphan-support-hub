@@ -3,6 +3,7 @@ import { EvidenceLedger } from "@/components/impact/EvidenceLedger";
 import { ImpactMoment } from "@/components/impact/ImpactMoment";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { evidenceFromLedger, impactMoments } from "@/lib/impact-evidence";
+import { tellsTransfer } from "@/lib/ledger.functions";
 import { defineCopy, pluralOf, useCopy } from "@/lib/locale";
 import type { MyImpact } from "@/lib/my-impact";
 import { deliveredShare } from "@/lib/sponsor-center";
@@ -70,10 +71,12 @@ export function MyEvidence({
     .filter((d): d is string => Boolean(d))
     .sort()[0];
   if (impact.children.length === 0) return null;
+  // «0 من 1 أُكِّد وصولها» خبرٌ لا نقوله حيث لا نذكر التحويل
+  const told = ledgers.filter(tellsTransfer);
   const share = deliveredShare({
     paid: 0,
-    months_paid: ledgers.reduce((a, l) => a + Number(l.totals.months_paid), 0),
-    months_delivered: ledgers.reduce(
+    months_paid: told.reduce((a, l) => a + Number(l.totals.months_paid), 0),
+    months_delivered: told.reduce(
       (a, l) => a + Math.min(Number(l.totals.months_delivered), Number(l.totals.months_paid)),
       0,
     ),

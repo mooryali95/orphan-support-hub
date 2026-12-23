@@ -1,8 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
 
 import { GeneralSupportTrack } from "@/components/support/GeneralSupportTrack";
 import { GiftDedication } from "@/components/support/GiftDedication";
@@ -14,14 +13,11 @@ import { trialSlots } from "@/lib/trial-slots";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Button } from "@/components/ui/button";
 import { listMySponsorships } from "@/lib/sponsorships.functions";
-import { ActionStrip } from "@/components/sponsorship/ActionStrip";
+import { SponsorActions } from "@/components/sponsorship/SponsorActions";
 import { NoSponsorships } from "@/components/sponsorship/NoSponsorships";
-import { startCheckout, getPaymentMode } from "@/lib/payments.functions";
 import { formatMoneyTotals, riyadhToday, totalsByCurrency } from "@/lib/format";
 import { brandFor, pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
-import { refusalText } from "@/lib/refusal-text";
-import { useDataFn } from "@/lib/data-port";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MilestonesCard } from "@/components/impact/MilestonesCard";
 import { MyEvidence } from "@/components/impact/MyEvidence";
@@ -45,22 +41,12 @@ const COPY = defineCopy("routes/_authenticated/dashboard", {
   ar: {
     ...COPY_HEAD.ar,
     title: "أثري",
-    payFailed: "تعذّر بدء الدفع",
-    unexpected: "حدث خطأ غير متوقع",
     celebrateTitle: "شكراً لك",
-    celebrateText:
-      "حين تتأكّد دفعتك تُسجَّل في كفالتك ومعها إيصالها. وحين يُقيَّد تحويلها أو تسليمها يظهر هنا.",
+    celebrateText: "حين تتأكّد دفعتك تُسجَّل في كفالتك ومعها إيصالها.",
     celebrateAction: "إلى كفالاتي",
     cancelledLead: "لم يكتمل الدفع، ولم يُخصم شيء.",
     cancelledText: "كفالتك محفوظة تنتظر الدفع في «يحتاج إجراءك» أدناه، وتكملها متى شئت.",
     gotIt: "فهمت",
-    needsOnline: "أكمل الدفع لتبدأ الكفالة؛ لا يُعلَن الطفل مكفولاً قبل تأكيده.",
-    needsTransfer: "تُستكمل الكفالة بتحويلٍ بنكي تؤكّده الإدارة، وتُفعّل فور تأكيد الاستلام.",
-    onHold: "التحصيل الإلكتروني موقوف مؤقتاً.",
-    onHoldUntil:
-      "وحتى ذلك الحين تُستكمل الكفالة بتحويل بنكي تؤكّده الإدارة، وتُفعّل فور تأكيد الاستلام.",
-    completePayment: "أكمل الدفع",
-    transferSteps: "تعليمات التحويل",
     another: "اكفل طفلًا آخر",
     first: "اختر طفلًا تكفله",
     tools: {
@@ -76,25 +62,14 @@ const COPY = defineCopy("routes/_authenticated/dashboard", {
   en: {
     ...COPY_HEAD.en,
     title: "My impact",
-    payFailed: "Couldn't start the payment",
-    unexpected: "Something went wrong",
     celebrateTitle: "Thank you",
     celebrateText:
-      "Once your payment is confirmed, it is recorded in your sponsorship with its receipt. When its transfer or delivery is recorded, it shows here.",
+      "Once your payment is confirmed, it is recorded in your sponsorship with its receipt.",
     celebrateAction: "Go to my sponsorships",
     cancelledLead: "The payment wasn't completed, and nothing was charged.",
     cancelledText:
       'Your sponsorship is saved and waits for payment under "Needs your action" below. Complete it whenever you like.',
     gotIt: "Got it",
-    needsOnline:
-      "Complete the payment to start the sponsorship; the child isn't shown as sponsored until it's confirmed.",
-    needsTransfer:
-      "The sponsorship is completed by a bank transfer that the administration confirms, and starts as soon as receipt is confirmed.",
-    onHold: "Online payment is paused for now.",
-    onHoldUntil:
-      "Until then, sponsorships are completed by a bank transfer that the administration confirms, and start as soon as receipt is confirmed.",
-    completePayment: "Complete payment",
-    transferSteps: "Transfer instructions",
     another: "Sponsor another child",
     first: "Choose a child to sponsor",
     tools: {
@@ -173,12 +148,6 @@ function DashboardPage() {
   const locale = useLocale();
   // the hall reads the very same list with the same key (hall/source.test.ts): one source
   const fetchList = useServerFn(listMySponsorships);
-  const pay = useDataFn("sponsor.pay", startCheckout);
-  const fetchMode = useServerFn(getPaymentMode);
-  const [paying, setPaying] = useState<string | null>(null);
-
-  const { data: mode } = useQuery({ queryKey: ["payment-mode"], queryFn: () => fetchMode() });
-
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["my-sponsorships"],
     queryFn: () => fetchList(),
@@ -191,29 +160,6 @@ function DashboardPage() {
     sponsorships.filter((s) => s.status === "active" && !s.cancel_effective_at),
   );
   const fallbackCurrency = sponsorships[0]?.currency ?? "EUR";
-
-  async function onPay(id: string) {
-    setPaying(id);
-    try {
-      const res = await pay({
-        data: {
-          sponsorshipId: id,
-          storedCountry: (await import("@/lib/payer-country")).readStoredPayerCountry(),
-          allowManual: !mode?.online,
-        },
-      });
-      if (!res.ok) {
-        toast.error((await refusalText(res, locale)) ?? c.payFailed);
-        return;
-      }
-      // التحويل اليدوي صفحة داخلية، وبوابة الدفع عنوان خارجي.
-      window.location.href = res.checkoutUrl;
-    } catch {
-      toast.error(c.unexpected);
-    } finally {
-      setPaying(null);
-    }
-  }
 
   const fetchPledges = useServerFn(getMyPledges);
   const { data: pledgeRes } = useQuery({
@@ -282,33 +228,7 @@ function DashboardPage() {
       )}
 
       {/* 1. ما يحتاج إجراءك — يغيب كلّه إن لم يكن شيء */}
-      {ready && (
-        <div className="mb-6 empty:hidden">
-          <ActionStrip
-            list={sponsorships}
-            onPay={onPay}
-            paying={paying}
-            payLabel={mode?.online ? c.completePayment : c.transferSteps}
-          >
-            {pending.length > 0 && (
-              <p className="mt-1 text-small text-muted-foreground">
-                {mode?.online ? c.needsOnline : c.needsTransfer}
-              </p>
-            )}
-            {mode?.onHold && (
-              <p className="mt-2 text-small">
-                <strong>{c.onHold}</strong> {mode.holdReason}
-              </p>
-            )}
-          </ActionStrip>
-        </div>
-      )}
-
-      {ready && mode?.onHold && pending.length === 0 && (
-        <p className="mb-6 rounded-2xl border border-bridge/30 bg-bridge/8 p-4 text-small text-foreground">
-          <strong>{c.onHold}</strong> {mode.holdReason} {c.onHoldUntil}
-        </p>
-      )}
+      {ready && <SponsorActions list={sponsorships} />}
 
       {/* 2. القصّة: أطفالك هذا الشهر وسجلّ أثرهم، قائمةٌ واحدة */}
       <div id="sponsorship-cards" className="scroll-mt-24">

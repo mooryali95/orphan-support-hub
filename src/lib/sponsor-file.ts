@@ -1,3 +1,5 @@
+import { riyadhToday } from "@/lib/format";
+
 /**
  * ملفّ الكفالة الموحّد يبدأ بالطفل: آخر لحظةٍ معتمدة، ثم الدفعة القادمة، ثم السجلّ السنوي.
  * دالّةٌ صافية يختبرها `sponsor-file.test.ts`؛ لا تقرأ إلّا ما وصل الكافلَ مأذوناً.
@@ -32,6 +34,6 @@ export function sponsorFileLead(input: {
       ? { id: moment.id, period: moment.period, published_at: moment.published_at }
       : null,
     next: running ? input.nextChargeAt : null,
-    statementYear: now.getUTCFullYear(),
+    statementYear: Number(riyadhToday(now).slice(0, 4)),
   };
 }

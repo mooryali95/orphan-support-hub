@@ -152,7 +152,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     moreOptions: "خيارات أخرى",
     impactFull: (name: string) => `يُكمل حاجة ${name} الشهرية كاملةً`,
     impactPart: (pct: number, name: string) => `يغطّي ${pct}% من حاجة ${name} الشهرية`,
-    impactOnce: (name: string) => `عطاءٌ لمرّة واحدة لـ${name}، ويظهر تسليمه في «أثري» حين يُسجَّل`,
+    impactOnce: (name: string) => `عطاءٌ لمرّة واحدة لـ${name}، وتجد إيصاله في «أثري»`,
     restored: "استعدنا ما اخترته قبل الدخول: المبلغ ورسالتك.",
     activates:
       "الكفالة تبدأ بعد تأكيد الدفع، ويمكنك إنهاؤها متى شئت من لوحتك فتنتهي بعد آخر شهرٍ مدفوع.",
@@ -243,8 +243,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     moreOptions: "Other options",
     impactFull: (name: string) => `Covers ${name}'s full monthly need`,
     impactPart: (pct: number, name: string) => `Covers ${pct}% of ${name}'s monthly need`,
-    impactOnce: (name: string) =>
-      `A one-time gift for ${name}. Its delivery shows in “My impact” once recorded`,
+    impactOnce: (name: string) => `A one-time gift for ${name}. Its receipt is in “My impact”`,
     restored: "We kept what you chose before signing in: the amount and your message.",
     activates:
       "The sponsorship starts once payment is confirmed, and you can end it from your dashboard at any time; it stops after the last paid month.",

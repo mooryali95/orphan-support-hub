@@ -37,15 +37,28 @@ export function pageCount(n: number, page: number): { n: number; more: boolean }
   return { n, more: n >= page };
 }
 
-type SponsorRow = { status: string; cancel_effective_at: string | null };
+type SponsorRow = {
+  status: string;
+  cancel_effective_at: string | null;
+  type: string;
+  amount: number | string;
+  currency: string;
+};
 
-/** عدّادات الكافل وإجراؤه: الدفع المعلّق أولى، ثم أطفاله، ثم بداية الكفالة أو الدعم العام. */
-export function sponsorToday(rows: readonly SponsorRow[]): {
-  active: number;
-  pending: number;
-  next: "pay" | "child" | "start";
-} {
-  const active = rows.filter((r) => r.status === "active" && !r.cancel_effective_at).length;
+/**
+ * ما يراه الكافل في «اليوم». الموقوفة وما سُجّل إنهاؤه وشهرُه جارٍ كفالاتٌ قائمة، فلا يُقال
+ * لصاحبها «ابدأ كفالتك». والدفع المعلّق زرّه في «يحتاج إجراءك»، فلا يُكرَّر أسفله.
+ */
+export function sponsorToday<T extends SponsorRow>(
+  rows: readonly T[],
+): { running: T[]; pending: number; next: "child" | "start" | null; monthly: Map<string, number> } {
+  const running = rows.filter((r) => r.status === "active" || r.status === "paused");
   const pending = rows.filter((r) => r.status === "pending_payment").length;
-  return { active, pending, next: pending > 0 ? "pay" : active > 0 ? "child" : "start" };
+  // ما سيُخصم فعلاً: لا الموقوفة، ولا التي لن يُخصم بعدها شيء.
+  const monthly = new Map<string, number>();
+  for (const r of running)
+    if (r.status === "active" && !r.cancel_effective_at && r.type === "monthly")
+      monthly.set(r.currency, (monthly.get(r.currency) ?? 0) + Number(r.amount));
+  const next = running.length > 0 ? "child" : pending > 0 ? null : "start";
+  return { running, pending, next, monthly };
 }

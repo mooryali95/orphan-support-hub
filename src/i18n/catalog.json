@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9041,
+ "count": 9067,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -606,6 +606,41 @@
    "kind": "text",
    "hash": "8b2850eaf906",
    "file": "src/components/NotFoundBody.tsx"
+  },
+  "components/NotificationBell.none": {
+   "en": "No notifications yet.",
+   "ar": "لا إشعارات بعد.",
+   "kind": "text",
+   "hash": "91f86e799334",
+   "file": "src/components/NotificationBell.tsx"
+  },
+  "components/NotificationBell.readAll": {
+   "en": "Mark all as read",
+   "ar": "وسم الكل مقروءاً",
+   "kind": "text",
+   "hash": "e7cf626d84a2",
+   "file": "src/components/NotificationBell.tsx"
+  },
+  "components/NotificationBell.title": {
+   "en": "Notifications",
+   "ar": "الإشعارات",
+   "kind": "text",
+   "hash": "5818d8bb798c",
+   "file": "src/components/NotificationBell.tsx"
+  },
+  "components/NotificationBell.unread.one": {
+   "en": "Notifications, {0} unread",
+   "ar": "الإشعارات، واحدٌ غير مقروء",
+   "kind": "plural",
+   "hash": "274750d467cd",
+   "file": "src/components/NotificationBell.tsx"
+  },
+  "components/NotificationBell.unread.other": {
+   "en": "Notifications, {0} unread",
+   "ar": "الإشعارات، {0} غير مقروء",
+   "kind": "plural",
+   "hash": "3286b25af75a",
+   "file": "src/components/NotificationBell.tsx"
   },
   "components/OrphanCard.ages.age_12_14": {
    "en": "12–14",
@@ -27575,10 +27610,10 @@
    "file": "src/components/impact/EvidenceLedger.tsx"
   },
   "components/impact/EvidenceLedger.emptyText": {
-   "en": "Once your first payment is recorded, its month appears here. A transfer or a delivery is counted only after it is recorded.",
-   "ar": "حين تُقيَّد دفعتك الأولى يظهر شهرها هنا. ولا يُعدّ تحويلٌ ولا تسليمٌ إلا بعد أن يُقيَّد.",
+   "en": "Once your first payment is recorded, its month appears here.",
+   "ar": "حين تُقيَّد دفعتك الأولى يظهر شهرها هنا.",
    "kind": "text",
-   "hash": "12127d068606",
+   "hash": "305773e3d435",
    "file": "src/components/impact/EvidenceLedger.tsx"
   },
   "components/impact/EvidenceLedger.emptyTitle": {
@@ -27614,6 +27649,13 @@
    "ar": "كلّ شهرٍ بسلسلته: دفعتك، ثم تحويلها إلى الجهة الميدانية، ثم تسليمها بمستند. لا يُعدّ هنا إلا ما قُيّد.",
    "kind": "text",
    "hash": "a717fe5674fd",
+   "file": "src/components/impact/EvidenceLedger.tsx"
+  },
+  "components/impact/EvidenceLedger.leadUntold": {
+   "en": "Your paid months, each with its amount and receipt number.",
+   "ar": "كلّ شهرٍ دفعته، بمبلغه ورقم إيصاله.",
+   "kind": "text",
+   "hash": "24790d9ff2d9",
    "file": "src/components/impact/EvidenceLedger.tsx"
   },
   "components/impact/EvidenceLedger.nextCharge": {
@@ -27654,6 +27696,35 @@
    "hash": "f576220c334f",
    "file": "src/components/impact/EvidenceLedger.tsx"
   },
+  "components/impact/EvidenceLedger.paid": {
+   "en": "Paid",
+   "ar": "دُفع",
+   "kind": "text",
+   "hash": "4c5c783156d4",
+   "file": "src/components/impact/EvidenceLedger.tsx"
+  },
+  "components/impact/EvidenceLedger.paidMonths.0": {
+   "en": "Months paid",
+   "ar": "أشهرٌ مدفوعة",
+   "kind": "text",
+   "hash": "3b721a930ebe",
+   "file": "src/components/impact/EvidenceLedger.tsx"
+  },
+  "components/impact/EvidenceLedger.paidMonths.1": {
+   "en": "each with its receipt",
+   "ar": "كلٌّ بإيصاله",
+   "kind": "text",
+   "hash": "3a503a293ce1",
+   "file": "src/components/impact/EvidenceLedger.tsx"
+  },
+  "components/impact/EvidenceLedger.paidOn": {
+   "en": "Paid on {0}",
+   "ar": "دُفع في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "d117503470c6",
+   "file": "src/components/impact/EvidenceLedger.tsx"
+  },
   "components/impact/EvidenceLedger.partBack": {
    "en": "{0} paid, {1} of it returned to you",
    "ar": "دُفع {0}، ورُدّ إليك منه {1}",
@@ -27663,10 +27734,10 @@
    "file": "src/components/impact/EvidenceLedger.tsx"
   },
   "components/impact/EvidenceLedger.receipt": {
-   "en": "Receipt reference",
-   "ar": "مرجع الإيصال",
+   "en": "Receipt number",
+   "ar": "رقم الإيصال",
    "kind": "text",
-   "hash": "0d8d9eb6df4a",
+   "hash": "4330ae32c0ac",
    "file": "src/components/impact/EvidenceLedger.tsx"
   },
   "components/impact/EvidenceLedger.refunded": {
@@ -28477,10 +28548,10 @@
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.latestEmpty": {
-   "en": "No month recorded yet. The first payment, its transfer and its delivery document appear here in order.",
-   "ar": "لم يُقيَّد شهرٌ بعد. أوّل دفعةٍ ثم تحويلها ثم مستند تسليمها تظهر هنا بالترتيب.",
+   "en": "No month recorded yet. The first payment appears here once recorded.",
+   "ar": "لم يُقيَّد شهرٌ بعد. أوّل دفعةٍ تظهر هنا حين تُقيَّد.",
    "kind": "text",
-   "hash": "b4b43d8d5959",
+   "hash": "7890fe99b483",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.latestTitle": {
@@ -28502,6 +28573,20 @@
    "ar": "كلّ عطاءٍ بدليله: الكفالة المادية مالٌ وصل بمستند، والتأهيل تطوّرٌ يُقاس، والعيني تسليمٌ موثّق.",
    "kind": "text",
    "hash": "4476a1bac4b0",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.leadAllUntold": {
+   "en": "Each gift with what is recorded for it: sponsorship by what you paid, qualification by what was measured, and in-kind giving by its documented delivery. We don't show sponsorship transfer news here yet.",
+   "ar": "كلّ عطاءٍ بما قُيِّد له: الكفالة بما دُفع، والتأهيل بما قيس، والعيني بتسليمه الموثّق. لا نعرض خبر تحويل الكفالة هنا بعد.",
+   "kind": "text",
+   "hash": "dfc6af54fc21",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.leadUntold": {
+   "en": "What you paid for each child. We don't show transfer news here yet.",
+   "ar": "ما دفعته لكلّ طفل. لا نعرض خبر التحويل هنا بعد.",
+   "kind": "text",
+   "hash": "c6ed574b2b4e",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.more.one": {
@@ -28546,6 +28631,14 @@
    "kind": "template",
    "params": 1,
    "hash": "b67807b5e63b",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.paidOnly": {
+   "en": "{0} is paid.",
+   "ar": "دُفعت كفالة {0}.",
+   "kind": "template",
+   "params": 1,
+   "hash": "5b4bc5e3161f",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.pending": {
@@ -28687,10 +28780,10 @@
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.starting": {
-   "en": "Your sponsorship has begun; the first paid month shows here once recorded.",
-   "ar": "بدأت كفالتك، وأوّل شهرٍ مدفوع يظهر هنا حين يُقيَّد.",
+   "en": "Your sponsorship has begun; the first paid month is here once recorded.",
+   "ar": "بدأت كفالتك، وأوّل شهرٍ مدفوع يكون هنا بعد تسجيله.",
    "kind": "text",
-   "hash": "aea2b2745c16",
+   "hash": "125f1d4acfd6",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.statement": {
@@ -33184,10 +33277,10 @@
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.states.success.text": {
-   "en": "The payment is recorded, and the sponsorship starts this month. Its delivery will show in \"My impact\" once it is documented.",
-   "ar": "سُجّلت الدفعة في سجلّنا، وتبدأ الكفالة من هذا الشهر. وسيظهر تسليمها في «أثري» حين يُوثَّق.",
+   "en": "The payment is recorded, and the sponsorship starts this month. Its receipt is in \"My impact\".",
+   "ar": "سُجّلت الدفعة في سجلّنا، وتبدأ الكفالة من هذا الشهر. تجد إيصالها في «أثري».",
    "kind": "text",
-   "hash": "ddda31f405f8",
+   "hash": "639fdfa3098f",
    "file": "src/components/payment/PaymentReturnView.tsx"
   },
   "components/payment/PaymentReturnView.states.success.title": {
@@ -34345,6 +34438,14 @@
    "hash": "9b7972644282",
    "file": "src/components/sponsorship/AnnualStatement.tsx"
   },
+  "components/sponsorship/AnnualStatement.creditNote": {
+   "en": "Credit note {0}",
+   "ar": "إشعار دائن {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "a5e1df142e00",
+   "file": "src/components/sponsorship/AnnualStatement.tsx"
+  },
   "components/sponsorship/AnnualStatement.currency": {
    "en": "Currency",
    "ar": "العملة",
@@ -34353,11 +34454,11 @@
    "file": "src/components/sponsorship/AnnualStatement.tsx"
   },
   "components/sponsorship/AnnualStatement.empty": {
-   "en": "No paid invoices in {0}.",
-   "ar": "لا فواتير مدفوعة في {0}.",
+   "en": "No payments in {0}.",
+   "ar": "لا دفعات في {0}.",
    "kind": "template",
    "params": 1,
-   "hash": "4e88f081e789",
+   "hash": "59af6a398bd6",
    "file": "src/components/sponsorship/AnnualStatement.tsx"
   },
   "components/sponsorship/AnnualStatement.file": {
@@ -34369,10 +34470,10 @@
    "file": "src/components/sponsorship/AnnualStatement.tsx"
   },
   "components/sponsorship/AnnualStatement.invoice": {
-   "en": "Invoice",
-   "ar": "الفاتورة",
+   "en": "Receipt number",
+   "ar": "رقم الإيصال",
    "kind": "text",
-   "hash": "87cbda25a8ab",
+   "hash": "4330ae32c0ac",
    "file": "src/components/sponsorship/AnnualStatement.tsx"
   },
   "components/sponsorship/AnnualStatement.issued": {
@@ -34384,10 +34485,10 @@
    "file": "src/components/sponsorship/AnnualStatement.tsx"
   },
   "components/sponsorship/AnnualStatement.lead": {
-   "en": "Every paid invoice in the calendar year across your sponsorships, grouped by child, with totals in each currency on its own.",
-   "ar": "كلّ فاتورةٍ مدفوعة في السنة الميلادية عبر كفالاتك، مجموعةً بالطفل، ومجاميعها بكلّ عملةٍ وحدها.",
+   "en": "Every payment in the calendar year across your sponsorships, grouped by child, with totals in each currency on its own.",
+   "ar": "كلّ دفعةٍ في السنة الميلادية عبر كفالاتك، مجموعةً بالطفل، ومجاميعها بكلّ عملةٍ وحدها.",
    "kind": "text",
-   "hash": "12469827e07e",
+   "hash": "bccf9a3746fd",
    "file": "src/components/sponsorship/AnnualStatement.tsx"
   },
   "components/sponsorship/AnnualStatement.loadFailed": {
@@ -34419,10 +34520,10 @@
    "file": "src/components/sponsorship/AnnualStatement.tsx"
   },
   "components/sponsorship/AnnualStatement.note": {
-   "en": "This record includes paid invoices only; refunded ones are listed and subtracted, and pending or failed ones are left out. Two currencies are never added into one figure.",
-   "ar": "يضمّ السجلّ الفواتير المدفوعة وحدها؛ والمردودة تُسرد وتُطرح، والمعلّقة والمتعثّرة لا تدخل. لا تُجمع عملتان في رقمٍ واحد.",
+   "en": "This record includes payments made only; refunded amounts are listed and subtracted, and pending or failed ones are left out. Two currencies are never added into one figure.",
+   "ar": "يضمّ السجلّ ما دُفع وحده؛ وما رُدّ يُسرد ويُطرح، والمعلّق والمتعثّر لا يدخل. لا تُجمع عملتان في رقمٍ واحد.",
    "kind": "text",
-   "hash": "ce00238f23a7",
+   "hash": "abecba641bdd",
    "file": "src/components/sponsorship/AnnualStatement.tsx"
   },
   "components/sponsorship/AnnualStatement.paidOn": {
@@ -34465,6 +34566,13 @@
    "ar": "ما رُدّ",
    "kind": "text",
    "hash": "9d86a16ddf9f",
+   "file": "src/components/sponsorship/AnnualStatement.tsx"
+  },
+  "components/sponsorship/AnnualStatement.refundedOn": {
+   "en": "Refunded on",
+   "ar": "تاريخ الردّ",
+   "kind": "text",
+   "hash": "78cb25316ee0",
    "file": "src/components/sponsorship/AnnualStatement.tsx"
   },
   "components/sponsorship/AnnualStatement.refundedTitle": {
@@ -35059,14 +35167,6 @@
    "hash": "f474b0267327",
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
   },
-  "components/sponsorship/ManageSponsorship.endsOn": {
-   "en": "Ends on {0} after the last paid month. Nothing is collected after that.",
-   "ar": "تنتهي في {0} بعد آخر شهرٍ مدفوع، ولا يُحصَّل منك شيءٌ بعدها.",
-   "kind": "template",
-   "params": 1,
-   "hash": "cf1a228fc154",
-   "file": "src/components/sponsorship/ManageSponsorship.tsx"
-  },
   "components/sponsorship/ManageSponsorship.lead": {
    "en": "Everything you can change in your sponsorship, in one place. Nothing happens until you confirm, and each step says what will happen before you press.",
    "ar": "كلّ ما يمكنك تغييره في كفالتك في مكانٍ واحد. لا يحدث شيءٌ قبل أن تؤكّده، وكلّ خطوةٍ تقول ما سيحدث قبل الضغط.",
@@ -35130,14 +35230,6 @@
    "ar": "من شهرٍ إلى ثلاثة بعد آخر شهرٍ دفعته. لا يُنتظر منك تحويلٌ خلالها، ويبقى مكانك مع الطفل، ثم تُستأنف تلقائياً.",
    "kind": "text",
    "hash": "f686ee54f726",
-   "file": "src/components/sponsorship/ManageSponsorship.tsx"
-  },
-  "components/sponsorship/ManageSponsorship.pausedUntil": {
-   "en": "Paused at your request until {0}, then it resumes on its own.",
-   "ar": "موقوفة بطلبك حتى {0}، ثم تُستأنف تلقائياً.",
-   "kind": "template",
-   "params": 1,
-   "hash": "6ce73df7f608",
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
   },
   "components/sponsorship/ManageSponsorship.resume.action": {
@@ -35387,10 +35479,10 @@
    "file": "src/components/sponsorship/PayCurrency.tsx"
   },
   "components/sponsorship/PaymentLookup.anchor": {
-   "en": "Invoice fingerprint in the integrity log",
-   "ar": "بصمة الفاتورة في سجلّ السلامة",
+   "en": "Receipt fingerprint in the integrity log",
+   "ar": "بصمة الإيصال في سجلّ السلامة",
    "kind": "text",
-   "hash": "c2633cf8cd8a",
+   "hash": "3e59cf88fab1",
    "file": "src/components/sponsorship/PaymentLookup.tsx"
   },
   "components/sponsorship/PaymentLookup.awaitingTransfer": {
@@ -35428,25 +35520,32 @@
    "hash": "2b1e22c43907",
    "file": "src/components/sponsorship/PaymentLookup.tsx"
   },
-  "components/sponsorship/PaymentLookup.inputLabel": {
-   "en": "Invoice or transaction number",
-   "ar": "رقم الفاتورة أو المعاملة",
+  "components/sponsorship/PaymentLookup.failed": {
+   "en": "The search didn't work. Please try again.",
+   "ar": "تعذّر البحث الآن. حاول مرّةً أخرى.",
    "kind": "text",
-   "hash": "e51019fa642b",
+   "hash": "9c9fb3a109f8",
+   "file": "src/components/sponsorship/PaymentLookup.tsx"
+  },
+  "components/sponsorship/PaymentLookup.inputLabel": {
+   "en": "Receipt or transaction number",
+   "ar": "رقم الإيصال أو المعاملة",
+   "kind": "text",
+   "hash": "01433d44e70c",
    "file": "src/components/sponsorship/PaymentLookup.tsx"
   },
   "components/sponsorship/PaymentLookup.invoice": {
-   "en": "Invoice",
-   "ar": "الفاتورة",
+   "en": "Receipt number",
+   "ar": "رقم الإيصال",
    "kind": "text",
-   "hash": "87cbda25a8ab",
+   "hash": "4330ae32c0ac",
    "file": "src/components/sponsorship/PaymentLookup.tsx"
   },
-  "components/sponsorship/PaymentLookup.leadA": {
-   "en": "By invoice number (such as",
-   "ar": "برقم الفاتورة (مثل",
+  "components/sponsorship/PaymentLookup.lead": {
+   "en": "Enter any number you have: the receipt number, the verification code, or your bank's transaction number",
+   "ar": "اكتب أيّ رقمٍ لديك: رقم الإيصال، أو رمز التحقق، أو رقم المعاملة من بنكك",
    "kind": "text",
-   "hash": "68fb07346956",
+   "hash": "0088c947cf7e",
    "file": "src/components/sponsorship/PaymentLookup.tsx"
   },
   "components/sponsorship/PaymentLookup.leadAdmin": {
@@ -35454,13 +35553,6 @@
    "ar": " أو في لوحة المزوّد",
    "kind": "text",
    "hash": "3119d39f4b7d",
-   "file": "src/components/sponsorship/PaymentLookup.tsx"
-  },
-  "components/sponsorship/PaymentLookup.leadB": {
-   "en": ") or by the transaction number shown on your card statement",
-   "ar": ") أو برقم المعاملة كما يظهر في كشف بطاقتك",
-   "kind": "text",
-   "hash": "ceb52015e74b",
    "file": "src/components/sponsorship/PaymentLookup.tsx"
   },
   "components/sponsorship/PaymentLookup.notFound": {
@@ -35508,10 +35600,10 @@
    "file": "src/components/sponsorship/PaymentLookup.tsx"
   },
   "components/sponsorship/PaymentLookup.receipt": {
-   "en": "Monthly receipt",
-   "ar": "إيصال الشهر",
+   "en": "Verification code",
+   "ar": "رمز التحقق",
    "kind": "text",
-   "hash": "33c436f41604",
+   "hash": "9bf9110e554f",
    "file": "src/components/sponsorship/PaymentLookup.tsx"
   },
   "components/sponsorship/PaymentLookup.search": {
@@ -35777,6 +35869,111 @@
    "kind": "text",
    "hash": "ae733650c080",
    "file": "src/components/sponsorship/QualificationJourney.tsx"
+  },
+  "components/sponsorship/SponsorActions.completePayment": {
+   "en": "Complete payment",
+   "ar": "أكمل الدفع",
+   "kind": "text",
+   "hash": "d04de1db3990",
+   "file": "src/components/sponsorship/SponsorActions.tsx"
+  },
+  "components/sponsorship/SponsorActions.needsOnline": {
+   "en": "Complete the payment to start the sponsorship; the child isn't shown as sponsored until it's confirmed.",
+   "ar": "أكمل الدفع لتبدأ الكفالة؛ لا يُعلَن الطفل مكفولاً قبل تأكيده.",
+   "kind": "text",
+   "hash": "436f87aca5dc",
+   "file": "src/components/sponsorship/SponsorActions.tsx"
+  },
+  "components/sponsorship/SponsorActions.needsTransfer": {
+   "en": "The sponsorship is completed by a bank transfer that the administration confirms, and starts as soon as receipt is confirmed.",
+   "ar": "تُستكمل الكفالة بتحويلٍ بنكي تؤكّده الإدارة، وتُفعّل فور تأكيد الاستلام.",
+   "kind": "text",
+   "hash": "dc2fcb22332f",
+   "file": "src/components/sponsorship/SponsorActions.tsx"
+  },
+  "components/sponsorship/SponsorActions.onHold": {
+   "en": "Online payment is paused for now.",
+   "ar": "التحصيل الإلكتروني موقوف مؤقتاً.",
+   "kind": "text",
+   "hash": "94e7bfa2783a",
+   "file": "src/components/sponsorship/SponsorActions.tsx"
+  },
+  "components/sponsorship/SponsorActions.onHoldUntil": {
+   "en": "Until then, sponsorships are completed by a bank transfer that the administration confirms, and start as soon as receipt is confirmed.",
+   "ar": "وحتى ذلك الحين تُستكمل الكفالة بتحويل بنكي تؤكّده الإدارة، وتُفعّل فور تأكيد الاستلام.",
+   "kind": "text",
+   "hash": "1b82622fd4e6",
+   "file": "src/components/sponsorship/SponsorActions.tsx"
+  },
+  "components/sponsorship/SponsorActions.payFailed": {
+   "en": "Couldn't start the payment",
+   "ar": "تعذّر بدء الدفع",
+   "kind": "text",
+   "hash": "17ca468ad6f3",
+   "file": "src/components/sponsorship/SponsorActions.tsx"
+  },
+  "components/sponsorship/SponsorActions.transferSteps": {
+   "en": "Transfer instructions",
+   "ar": "تعليمات التحويل",
+   "kind": "text",
+   "hash": "4725e2066901",
+   "file": "src/components/sponsorship/SponsorActions.tsx"
+  },
+  "components/sponsorship/SponsorActions.unexpected": {
+   "en": "Something went wrong",
+   "ar": "حدث خطأ غير متوقع",
+   "kind": "text",
+   "hash": "04a5b5c11bf7",
+   "file": "src/components/sponsorship/SponsorActions.tsx"
+  },
+  "components/sponsorship/SponsorToday.child": {
+   "en": "Check on your child",
+   "ar": "اطمئنّ على طفلك",
+   "kind": "text",
+   "hash": "bd56dbca047d",
+   "file": "src/components/sponsorship/SponsorToday.tsx"
+  },
+  "components/sponsorship/SponsorToday.deletedFile": {
+   "en": "Deleted file",
+   "ar": "ملفّ محذوف",
+   "kind": "text",
+   "hash": "a8132602acb6",
+   "file": "src/components/sponsorship/SponsorToday.tsx"
+  },
+  "components/sponsorship/SponsorToday.general": {
+   "en": "Or support a qualification programme or in-kind giving without a sponsorship",
+   "ar": "أو ادعم تأهيلاً أو عطاءً عينياً دون كفالة",
+   "kind": "text",
+   "hash": "f6c093c787ff",
+   "file": "src/components/sponsorship/SponsorToday.tsx"
+  },
+  "components/sponsorship/SponsorToday.mine": {
+   "en": "Your sponsorships",
+   "ar": "كفالاتك",
+   "kind": "text",
+   "hash": "e88b3e1600b3",
+   "file": "src/components/sponsorship/SponsorToday.tsx"
+  },
+  "components/sponsorship/SponsorToday.monthly": {
+   "en": "Your monthly commitment",
+   "ar": "التزامك الشهري",
+   "kind": "text",
+   "hash": "6879b54edc97",
+   "file": "src/components/sponsorship/SponsorToday.tsx"
+  },
+  "components/sponsorship/SponsorToday.none": {
+   "en": "You have no sponsorship now.",
+   "ar": "لا كفالة لك الآن.",
+   "kind": "text",
+   "hash": "3a6cde3e5f97",
+   "file": "src/components/sponsorship/SponsorToday.tsx"
+  },
+  "components/sponsorship/SponsorToday.start": {
+   "en": "Start a sponsorship",
+   "ar": "ابدأ كفالتك",
+   "kind": "text",
+   "hash": "6f6ca6375a70",
+   "file": "src/components/sponsorship/SponsorToday.tsx"
   },
   "components/sponsorship/SponsorshipChildPage.actionsNav": {
    "en": "Sponsorship actions",
@@ -36404,10 +36601,10 @@
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.copiedReceipt": {
-   "en": "Receipt copied",
-   "ar": "نُسخ الإيصال",
+   "en": "Verification code copied",
+   "ar": "نُسخ رمز التحقق",
    "kind": "text",
-   "hash": "c6355745917b",
+   "hash": "aa0de1d4d0fe",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.copiedTx": {
@@ -36418,10 +36615,10 @@
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.copyReceipt": {
-   "en": "Copy receipt",
-   "ar": "نسخ الإيصال",
+   "en": "Copy the verification code",
+   "ar": "نسخ رمز التحقق",
    "kind": "text",
-   "hash": "4ba2d9f8bbf7",
+   "hash": "21ac5b277efb",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.copyTx": {
@@ -36447,10 +36644,10 @@
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.empty": {
-   "en": "The journey starts with the first payment: each month appears here with its steps and receipt.",
-   "ar": "تبدأ الرحلة مع أوّل دفعة: يظهر هنا كلّ شهرٍ بمحطّاته وإيصاله.",
+   "en": "The journey starts with the first payment: each month appears here with its receipt.",
+   "ar": "تبدأ الرحلة مع أوّل دفعة: يظهر هنا كلّ شهرٍ بإيصاله.",
    "kind": "text",
-   "hash": "34179df659f2",
+   "hash": "192d0258f495",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.failedHint": {
@@ -36483,10 +36680,10 @@
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.invoice": {
-   "en": "Invoice",
-   "ar": "الفاتورة",
+   "en": "Receipt number",
+   "ar": "رقم الإيصال",
    "kind": "text",
-   "hash": "87cbda25a8ab",
+   "hash": "4330ae32c0ac",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.invoiceBack": {
@@ -36498,10 +36695,10 @@
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.invoices": {
-   "en": "Invoices for the month",
-   "ar": "فواتير الشهر",
+   "en": "Receipts for the month",
+   "ar": "إيصالات الشهر",
    "kind": "text",
-   "hash": "606d454819dc",
+   "hash": "15ca7b9250b7",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.lead": {
@@ -36509,6 +36706,13 @@
    "ar": "كلّ ما حدث في كفالتك، شهراً بشهر، الأحدث أولاً.",
    "kind": "text",
    "hash": "a5c5653761e1",
+   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
+  },
+  "components/sponsorship/SponsorshipJourney.leadUntold": {
+   "en": "Your paid months, each with its receipt, newest first. We don't show transfer news here yet.",
+   "ar": "كلّ شهرٍ دفعته بإيصاله، الأحدث أولاً. لا نعرض خبر التحويل هنا بعد.",
+   "kind": "text",
+   "hash": "6c7fdfaa8722",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.learned": {
@@ -36533,10 +36737,10 @@
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.noMatch": {
-   "en": "Doesn't match: a fact of the month has changed, so please contact the administration",
-   "ar": "لا يطابق: تغيّرت حقيقةٌ من حقائق الشهر، فراسِل الإدارة",
+   "en": "Doesn't match: something in this month's record changed after you saved it. Write to us to learn what",
+   "ar": "لا يطابق: تغيّر شيءٌ في سجلّ هذا الشهر بعد حفظه. راسلنا لتعرف ما تغيّر",
    "kind": "text",
-   "hash": "4a1030fb6311",
+   "hash": "4c4fecacf4c6",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.notPaid": {
@@ -36544,6 +36748,14 @@
    "ar": "لم يُدفع هذا الشهر",
    "kind": "text",
    "hash": "f0c29d8c3c2a",
+   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
+  },
+  "components/sponsorship/SponsorshipJourney.paidOn": {
+   "en": "Paid on {0}",
+   "ar": "دُفع في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "d117503470c6",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.partBack": {
@@ -36618,17 +36830,17 @@
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.receipt": {
-   "en": "Monthly receipt",
-   "ar": "إيصال الشهر",
+   "en": "Verification code",
+   "ar": "رمز التحقق",
    "kind": "text",
-   "hash": "33c436f41604",
+   "hash": "9bf9110e554f",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.receiptHint": {
-   "en": "Computed from the month's facts: invoices and their transactions, the amount paid, the transfer, and the delivery and its date. If any of them changes later, the receipt changes. A part returned from a payment is written beside it and does not change the receipt.",
-   "ar": "يُحسب من حقائق الشهر: الفواتير ومعاملاتها، والمدفوع، والتحويل، والوصول وتاريخه. إن تغيّر شيءٌ منها لاحقاً تغيّر الإيصال. وما رُدّ من دفعةٍ يُكتب بجوارها ولا يغيّره.",
+   "en": "It shows that this month's record has not changed. Keep it, and compare it with this page any time.",
+   "ar": "يثبت أن سجلّ هذا الشهر لم يتغيّر. احفظه، وقارنه بما هنا متى شئت.",
    "kind": "text",
-   "hash": "3cb5b632a158",
+   "hash": "79d9779d2465",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.refundedHint": {
@@ -36647,10 +36859,10 @@
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.savedReceipt": {
-   "en": "Saved receipt",
-   "ar": "الإيصال المحفوظ",
+   "en": "The code you saved",
+   "ar": "الرمز الذي حفظته",
    "kind": "text",
-   "hash": "ae11e77690a7",
+   "hash": "031235a0a98e",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.showOlder": {
@@ -36712,17 +36924,17 @@
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.verifyOpen": {
-   "en": "Check a saved receipt",
-   "ar": "تحقّق من إيصالٍ محفوظ",
+   "en": "Compare a code you saved",
+   "ar": "قارن رمزاً حفظته",
    "kind": "text",
-   "hash": "454a504cf54a",
+   "hash": "700b90f01a3d",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.verifyOpenSample": {
-   "en": "Open the receipt check (simulated)",
-   "ar": "افتح فحص الإيصال (محاكاة)",
+   "en": "Compare a code (simulated)",
+   "ar": "قارن رمزاً (محاكاة)",
    "kind": "text",
-   "hash": "36cc8426b2c3",
+   "hash": "08848fd2fd1f",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.waiting": {
@@ -36768,6 +36980,13 @@
    "hash": "44055f0d2a0d",
    "file": "src/components/sponsorship/SponsorshipReport.tsx"
   },
+  "components/sponsorship/SponsorshipReport.code": {
+   "en": "Verification code",
+   "ar": "رمز التحقق",
+   "kind": "text",
+   "hash": "9bf9110e554f",
+   "file": "src/components/sponsorship/SponsorshipReport.tsx"
+  },
   "components/sponsorship/SponsorshipReport.dashboard": {
    "en": "My dashboard",
    "ar": "لوحتي",
@@ -36797,10 +37016,17 @@
    "file": "src/components/sponsorship/SponsorshipReport.tsx"
   },
   "components/sponsorship/SponsorshipReport.footer": {
-   "en": "“Delivered with proof” means the field organization recorded the handover and uploaded its receipt document; the document is kept on the platform and is not independently reviewed before it is marked. Each month has a receipt computed from its facts: keep this report, and check any receipt in it later from the sponsorship page. If a fact changes, its number changes.",
-   "ar": "«الوصول الموثّق» يعني أن الجهة الميدانية سجّلت التسليم ورفعت مستند استلامه؛ المستند محفوظ في المنصّة ولا يمرّ بمراجعةٍ مستقلّة قبل وسمه. ولكل شهرٍ إيصالٌ يُحسب من حقائقه: احفظ هذا التقرير، وتحقّق من أيّ إيصالٍ فيه لاحقاً من صفحة الكفالة. إن تغيّرت حقيقةٌ تغيّر رقمها.",
+   "en": "The verification code shows that a month's record has not changed since this was printed: compare it any time with the sponsorship page.",
+   "ar": "رمز التحقق يثبت أن سجلّ الشهر لم يتغيّر منذ طُبع: قارنه متى شئت بما في صفحة الكفالة.",
    "kind": "text",
-   "hash": "ca4550a1003d",
+   "hash": "b8bbd8d6ee51",
+   "file": "src/components/sponsorship/SponsorshipReport.tsx"
+  },
+  "components/sponsorship/SponsorshipReport.footerDelivered": {
+   "en": "“Delivered with proof” means the field organization recorded the handover and uploaded its receipt document; the document is kept on the platform and is not independently reviewed before it is marked.",
+   "ar": "«الوصول الموثّق» يعني أن الجهة الميدانية سجّلت التسليم ورفعت مستند استلامه؛ المستند محفوظ في المنصّة ولا يمرّ بمراجعةٍ مستقلّة قبل وسمه.",
+   "kind": "text",
+   "hash": "bf59c5971719",
    "file": "src/components/sponsorship/SponsorshipReport.tsx"
   },
   "components/sponsorship/SponsorshipReport.handed": {
@@ -36899,10 +37125,10 @@
    "file": "src/components/sponsorship/SponsorshipReport.tsx"
   },
   "components/sponsorship/SponsorshipReport.receipt": {
-   "en": "Receipt",
-   "ar": "الإيصال",
+   "en": "Receipt number",
+   "ar": "رقم الإيصال",
    "kind": "text",
-   "hash": "2ce401c0096b",
+   "hash": "4330ae32c0ac",
    "file": "src/components/sponsorship/SponsorshipReport.tsx"
   },
   "components/sponsorship/SponsorshipReport.returned": {
@@ -37220,6 +37446,71 @@
    "hash": "2d86f75b4876",
    "file": "src/components/sponsorship/giving-state.ts"
   },
+  "components/sponsorship/state-words.ends": {
+   "en": "Ends on {0}, and nothing is charged after that",
+   "ar": "تنتهي في {0}، ولا يُخصم منك شيء بعدها",
+   "kind": "template",
+   "params": 1,
+   "hash": "ccb1f92c103a",
+   "file": "src/components/sponsorship/state-words.ts"
+  },
+  "components/sponsorship/state-words.once": {
+   "en": "A one-time gift, received",
+   "ar": "عطاءٌ لمرّة واحدة، وصلتنا دفعته",
+   "kind": "text",
+   "hash": "b24a551d36ef",
+   "file": "src/components/sponsorship/state-words.ts"
+  },
+  "components/sponsorship/state-words.over": {
+   "en": "Ended",
+   "ar": "انتهت",
+   "kind": "text",
+   "hash": "2a33809c854d",
+   "file": "src/components/sponsorship/state-words.ts"
+  },
+  "components/sponsorship/state-words.paused": {
+   "en": "Paused now",
+   "ar": "موقوفة الآن",
+   "kind": "text",
+   "hash": "44d63c28f50c",
+   "file": "src/components/sponsorship/state-words.ts"
+  },
+  "components/sponsorship/state-words.pending": {
+   "en": "Waiting for payment to start",
+   "ar": "تنتظر الدفع لتبدأ",
+   "kind": "text",
+   "hash": "7b2e7b5bc13a",
+   "file": "src/components/sponsorship/state-words.ts"
+  },
+  "components/sponsorship/state-words.released": {
+   "en": "Its charge is stopped, and you can continue it now",
+   "ar": "خصمها متوقّف، ويمكنك متابعتها الآن",
+   "kind": "text",
+   "hash": "727c641fc6fa",
+   "file": "src/components/sponsorship/state-words.ts"
+  },
+  "components/sponsorship/state-words.resumes": {
+   "en": "Paused at your request until {0}, then resumes automatically",
+   "ar": "موقوفة بطلبك حتى {0}، ثم تُستأنف تلقائياً",
+   "kind": "template",
+   "params": 1,
+   "hash": "aaa5e4f7be29",
+   "file": "src/components/sponsorship/state-words.ts"
+  },
+  "components/sponsorship/state-words.running": {
+   "en": "Running",
+   "ar": "جارية",
+   "kind": "text",
+   "hash": "5844717a7e67",
+   "file": "src/components/sponsorship/state-words.ts"
+  },
+  "components/sponsorship/state-words.stopped": {
+   "en": "We stopped its monthly charge, and nothing is needed from you",
+   "ar": "أوقفنا خصمها الشهري، ولا شيء مطلوب منك",
+   "kind": "text",
+   "hash": "88c89ba676c9",
+   "file": "src/components/sponsorship/state-words.ts"
+  },
   "components/sponsorship/status.active": {
    "en": "Active",
    "ar": "نشطة",
@@ -37511,11 +37802,11 @@
    "file": "src/components/support/GivingTrackChoice.tsx"
   },
   "components/support/GivingTrackChoice.monthlyChild": {
-   "en": "A fixed amount every month for {0}. Each paid month is recorded in your sponsorship, and when its transfer or delivery is recorded, it shows there.",
-   "ar": "مبلغٌ ثابت كلّ شهر لـ{0}. يُسجَّل كلّ شهرٍ مدفوع في كفالتك، وحين يُقيَّد تحويله أو تسليمه يظهر فيها.",
+   "en": "A fixed amount every month for {0}. Your sponsorship keeps every paid month with its receipt.",
+   "ar": "مبلغٌ ثابت كلّ شهر لـ{0}. تجد كلّ شهرٍ دفعته في كفالتك بإيصاله.",
    "kind": "template",
    "params": 1,
-   "hash": "d5bc38923e40",
+   "hash": "6d5156bf699c",
    "file": "src/components/support/GivingTrackChoice.tsx"
   },
   "components/support/GivingTrackChoice.monthlyPlace": {
@@ -42754,10 +43045,10 @@
    "file": "src/config/giving-tracks.ts"
   },
   "config/giving-tracks.tracks.monthly.promise": {
-   "en": "A fixed amount each month for one child. Every paid month is recorded, and its transfer and delivery show once they are recorded.",
-   "ar": "مبلغٌ ثابت كل شهر لطفلٍ بعينه. يُسجَّل كل شهرٍ مدفوع، ويظهر تحويله وتسليمه حين يُقيَّدان.",
+   "en": "A fixed amount each month for one child, with a receipt for every paid month.",
+   "ar": "مبلغٌ ثابت كل شهر لطفلٍ بعينه، وتجد كلّ شهرٍ دفعته بإيصاله.",
    "kind": "text",
-   "hash": "c2564cc89be7",
+   "hash": "dad52f0161bd",
    "file": "src/config/giving-tracks.ts"
   },
   "config/giving-tracks.tracks.qualification.cta": {
@@ -48369,10 +48660,10 @@
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.impact.next.monthly": {
-   "en": "“My impact” records every paid month, and its transfer and delivery show once they are recorded.",
-   "ar": "في «أثري» يُسجَّل كلّ شهرٍ مدفوع، ويظهر تحويله وتسليمه حين يُقيَّدان.",
+   "en": "“My impact” holds every paid month with its receipt, and the full record of your sponsorship.",
+   "ar": "في «أثري» تجد كلّ شهرٍ دفعته بإيصاله، وسجلَّ كفالتك كاملاً.",
    "kind": "text",
-   "hash": "e4937dbfa679",
+   "hash": "9e11c5fe11bb",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.impact.next.qualification": {
@@ -48793,9 +49084,9 @@
   },
   "lib/hall/trial.say.in_kind": {
    "en": "In-kind pledge recorded. It shows here once a delivery is documented",
-   "ar": "سُجّل تعهّدك العيني. يظهر هنا حين يوثَّق أوّل تسليم",
+   "ar": "سُجّل تعهّدك العيني، وتجده في «أثري»",
    "kind": "text",
-   "hash": "3b2e960ad948",
+   "hash": "8e2a4877ba90",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.say.monthly": {
@@ -51885,10 +52176,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.sponsorship_started.body": {
-   "en": "Thank you. Each payment is recorded in My impact, and its transfer and delivery show there once recorded.",
+   "en": "Thank you. Each payment is in My impact with its receipt.",
    "ar": "",
    "kind": "text",
-   "hash": "c164428cf3a3",
+   "hash": "ab6290e3dd72",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.sponsorship_started.title": {
@@ -52039,10 +52330,10 @@
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
   "routes/_authenticated/dashboard.celebrateText": {
-   "en": "Once your payment is confirmed, it is recorded in your sponsorship with its receipt. When its transfer or delivery is recorded, it shows here.",
-   "ar": "حين تتأكّد دفعتك تُسجَّل في كفالتك ومعها إيصالها. وحين يُقيَّد تحويلها أو تسليمها يظهر هنا.",
+   "en": "Once your payment is confirmed, it is recorded in your sponsorship with its receipt.",
+   "ar": "حين تتأكّد دفعتك تُسجَّل في كفالتك ومعها إيصالها.",
    "kind": "text",
-   "hash": "fb5baf2d82e3",
+   "hash": "3e1856be6431",
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
   "routes/_authenticated/dashboard.celebrateTitle": {
@@ -52058,13 +52349,6 @@
    "kind": "template",
    "params": 1,
    "hash": "75b2cfbc6b99",
-   "file": "src/routes/_authenticated/dashboard.tsx"
-  },
-  "routes/_authenticated/dashboard.completePayment": {
-   "en": "Complete payment",
-   "ar": "أكمل الدفع",
-   "kind": "text",
-   "hash": "d04de1db3990",
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
   "routes/_authenticated/dashboard.first": {
@@ -52093,41 +52377,6 @@
    "ar": "تعذّر تحميل كفالاتك. هذا خللٌ في التحميل، لا قائمةٌ فارغة.",
    "kind": "text",
    "hash": "32d70981c9e7",
-   "file": "src/routes/_authenticated/dashboard.tsx"
-  },
-  "routes/_authenticated/dashboard.needsOnline": {
-   "en": "Complete the payment to start the sponsorship; the child isn't shown as sponsored until it's confirmed.",
-   "ar": "أكمل الدفع لتبدأ الكفالة؛ لا يُعلَن الطفل مكفولاً قبل تأكيده.",
-   "kind": "text",
-   "hash": "436f87aca5dc",
-   "file": "src/routes/_authenticated/dashboard.tsx"
-  },
-  "routes/_authenticated/dashboard.needsTransfer": {
-   "en": "The sponsorship is completed by a bank transfer that the administration confirms, and starts as soon as receipt is confirmed.",
-   "ar": "تُستكمل الكفالة بتحويلٍ بنكي تؤكّده الإدارة، وتُفعّل فور تأكيد الاستلام.",
-   "kind": "text",
-   "hash": "dc2fcb22332f",
-   "file": "src/routes/_authenticated/dashboard.tsx"
-  },
-  "routes/_authenticated/dashboard.onHold": {
-   "en": "Online payment is paused for now.",
-   "ar": "التحصيل الإلكتروني موقوف مؤقتاً.",
-   "kind": "text",
-   "hash": "94e7bfa2783a",
-   "file": "src/routes/_authenticated/dashboard.tsx"
-  },
-  "routes/_authenticated/dashboard.onHoldUntil": {
-   "en": "Until then, sponsorships are completed by a bank transfer that the administration confirms, and start as soon as receipt is confirmed.",
-   "ar": "وحتى ذلك الحين تُستكمل الكفالة بتحويل بنكي تؤكّده الإدارة، وتُفعّل فور تأكيد الاستلام.",
-   "kind": "text",
-   "hash": "1b82622fd4e6",
-   "file": "src/routes/_authenticated/dashboard.tsx"
-  },
-  "routes/_authenticated/dashboard.payFailed": {
-   "en": "Couldn't start the payment",
-   "ar": "تعذّر بدء الدفع",
-   "kind": "text",
-   "hash": "17ca468ad6f3",
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
   "routes/_authenticated/dashboard.retry": {
@@ -52170,20 +52419,6 @@
    "ar": "مقترحون لك",
    "kind": "text",
    "hash": "39669709e58f",
-   "file": "src/routes/_authenticated/dashboard.tsx"
-  },
-  "routes/_authenticated/dashboard.transferSteps": {
-   "en": "Transfer instructions",
-   "ar": "تعليمات التحويل",
-   "kind": "text",
-   "hash": "4725e2066901",
-   "file": "src/routes/_authenticated/dashboard.tsx"
-  },
-  "routes/_authenticated/dashboard.unexpected": {
-   "en": "Something went wrong",
-   "ar": "حدث خطأ غير متوقع",
-   "kind": "text",
-   "hash": "04a5b5c11bf7",
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
   "routes/_authenticated/sponsorships.index.head.title": {
@@ -53876,17 +54111,17 @@
    "file": "src/routes/how-it-works.tsx"
   },
   "routes/how-it-works.steps.2.0": {
-   "en": "Follow your impact monthly",
-   "ar": "تابع أثرك كل شهر",
+   "en": "Return to My impact any time",
+   "ar": "ارجع إلى «أثري» متى شئت",
    "kind": "text",
-   "hash": "e4c48e4faf55",
+   "hash": "1902d4d26023",
    "file": "src/routes/how-it-works.tsx"
   },
   "routes/how-it-works.steps.2.1": {
-   "en": "A document for each month and field reports in My impact, as the field office files them and the administration approves them.",
-   "ar": "مستندٌ لكل شهر وتقارير ميدانية في «أثري» حين ترفعها الجهة وتعتمدها الإدارة.",
+   "en": "It holds every paid month with its receipt, and you manage your sponsorship from it.",
+   "ar": "تجد فيه كلّ شهرٍ دفعته بإيصاله، وتدير كفالتك منه.",
    "kind": "text",
-   "hash": "8143782b8502",
+   "hash": "f721bf2a728a",
    "file": "src/routes/how-it-works.tsx"
   },
   "routes/how-it-works.steps.2.2": {
@@ -54065,10 +54300,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.custody.3.0": {
-   "en": "Impact published regularly",
+   "en": "Impact published after review",
    "ar": "أثرٌ يُنشر بعد مراجعته",
    "kind": "text",
-   "hash": "d311a7cceddb",
+   "hash": "fb504eb0c1a3",
    "file": "src/routes/index.tsx"
   },
   "routes/index.custody.3.1": {
@@ -54219,10 +54454,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.head.description": {
-   "en": "We don't offer temporary care; we build systems that let children thrive. A file documented by a WAMY office or field partner, administrative approval, need-based monthly support whose delivery is recorded with a document, and approved impact reports.",
-   "ar": "لا نقدّم رعايةً مؤقّتة بل نبني نظم عمران: ملفٌّ يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها، واعتمادٌ إداري، وثلاثة مساراتٍ للعطاء يُسجَّل تسليمها بمستند، وتقارير أثرٍ معتمدة.",
+   "en": "We don't offer temporary care; we build systems that let children thrive. A file documented by a WAMY office or field partner, administrative approval, and need-based support where every payment has its receipt.",
+   "ar": "لا نقدّم رعايةً مؤقّتة بل نبني نظم عمران: ملفٌّ يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها، واعتمادٌ إداري، وثلاثة مساراتٍ للعطاء، كلّ دفعةٍ فيها بإيصالها.",
    "kind": "text",
-   "hash": "b073797c579e",
+   "hash": "69cc95a7023a",
    "file": "src/routes/index.tsx"
   },
   "routes/index.head.title": {
@@ -54234,17 +54469,17 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.impactH": {
-   "en": "What comes back to you",
-   "ar": "ما يعود إليك",
+   "en": "Where your giving goes",
+   "ar": "إلى أين يمضي عطاؤك",
    "kind": "text",
-   "hash": "ad80084799ca",
+   "hash": "1333eb55102c",
    "file": "src/routes/index.tsx"
   },
   "routes/index.impactP": {
-   "en": "Each delivery is recorded with a document the administration keeps, and impact reports on education, health and living conditions are reviewed by the administration before they are published to you.",
-   "ar": "كل دفعةٍ يُسجَّل تسليمها بمستندٍ تحفظه الإدارة، وتقارير الأثر عن التعليم والصحة والمعيشة تراجعها الإدارة قبل نشرها لك.",
+   "en": "The receipt of every payment is in “My impact”, and each delivery is recorded with a document the administration keeps. What the field organization writes about education, health and living conditions is reviewed by the administration before it is published.",
+   "ar": "إيصال كلّ دفعةٍ في «أثري»، وكلّ تسليمٍ يُسجَّل بمستندٍ تحفظه الإدارة. وما تكتبه الجهة عن التعليم والصحة والمعيشة تراجعه الإدارة قبل نشره.",
    "kind": "text",
-   "hash": "bd43e9b71b2d",
+   "hash": "d3af01bdf07a",
    "file": "src/routes/index.tsx"
   },
   "routes/index.ladder.0.0": {
@@ -54353,10 +54588,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.lead": {
-   "en": "We carry the orphan from the shore of loss to the shore of thriving: a file checked against WAMY's records and approved by its staff, then a monthly sponsorship spent on the child's stated needs, with each delivery recorded by a document; and the impact comes back to you as a report.",
-   "ar": "نعبر باليتيم من شطّ الفقد إلى شطّ العمران: ملفٌّ يُطابَق بسجلّ الندوة ويعتمده فريقها، وعطاءٌ يُسلَّم بمستند، ويعود إليك أثرُه تقريراً.",
+   "en": "We carry the orphan from the shore of loss to the shore of thriving: a file checked against WAMY's records and approved by its staff, then a monthly sponsorship spent on the child's stated needs, with a receipt for everything you pay.",
+   "ar": "نعبر باليتيم من شطّ الفقد إلى شطّ العمران: ملفٌّ يُطابَق بسجلّ الندوة ويعتمده فريقها، وعطاءٌ يُصرف على احتياج الطفل المعلَن، وإيصالٌ بكلّ ما دفعته.",
    "kind": "text",
-   "hash": "43c1683d3842",
+   "hash": "b5f90533dd91",
    "file": "src/routes/index.tsx"
   },
   "routes/index.logo": {
@@ -55799,11 +56034,11 @@
    "file": "src/routes/orphans.$orphanId.tsx"
   },
   "routes/orphans.orphanId.impactOnce": {
-   "en": "A one-time gift for {0}. Its delivery shows in “My impact” once recorded",
-   "ar": "عطاءٌ لمرّة واحدة لـ{0}، ويظهر تسليمه في «أثري» حين يُسجَّل",
+   "en": "A one-time gift for {0}. Its receipt is in “My impact”",
+   "ar": "عطاءٌ لمرّة واحدة لـ{0}، وتجد إيصاله في «أثري»",
    "kind": "template",
    "params": 1,
-   "hash": "fe8f0735c572",
+   "hash": "a6450dce8bc2",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
   "routes/orphans.orphanId.impactPart": {
@@ -56190,10 +56425,10 @@
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.next": {
-   "en": "The safeguarding officer opens it and decides what is needed. If you left an email or phone, that is how the officer reaches you if more is needed.",
+   "en": "The safeguarding officer opens it and decides what is needed. If you left an email or phone, the officer uses it if more is needed.",
    "ar": "يفتحه مسؤول الحماية ويقرّر ما يلزم. وإن تركت بريدك أو هاتفك فبه يصل إليك إن احتاج إلى مزيد.",
    "kind": "text",
-   "hash": "47a1403eafb3",
+   "hash": "22938fce0815",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.officerHeading": {
@@ -57586,13 +57821,6 @@
    "hash": "7ad33aacaa6a",
    "file": "src/routes/_authenticated/today.tsx"
   },
-  "routes/today.action.child": {
-   "en": "Check on your child",
-   "ar": "اطمئنّ على طفلك",
-   "kind": "text",
-   "hash": "bd56dbca047d",
-   "file": "src/routes/_authenticated/today.tsx"
-  },
   "routes/today.action.data_entry": {
    "en": "Open the entry desk",
    "ar": "افتح مكتب الإدخال",
@@ -57600,32 +57828,11 @@
    "hash": "677a7f67a93f",
    "file": "src/routes/_authenticated/today.tsx"
   },
-  "routes/today.action.pay": {
-   "en": "Complete the pending payment",
-   "ar": "أكمل الدفع المعلّق",
-   "kind": "text",
-   "hash": "20c81c8b167b",
-   "file": "src/routes/_authenticated/today.tsx"
-  },
-  "routes/today.action.start": {
-   "en": "Start a sponsorship",
-   "ar": "ابدأ كفالتك",
-   "kind": "text",
-   "hash": "6f6ca6375a70",
-   "file": "src/routes/_authenticated/today.tsx"
-  },
   "routes/today.action.supervisor": {
    "en": "Start deciding",
    "ar": "ابدأ البتّ",
    "kind": "text",
    "hash": "71293d06b1b8",
-   "file": "src/routes/_authenticated/today.tsx"
-  },
-  "routes/today.active": {
-   "en": "Active sponsorships",
-   "ar": "كفالات نشطة",
-   "kind": "text",
-   "hash": "f2cbc91d0c56",
    "file": "src/routes/_authenticated/today.tsx"
   },
   "routes/today.alerts": {
@@ -57677,13 +57884,6 @@
    "hash": "e29599281ac1",
    "file": "src/routes/_authenticated/today.tsx"
   },
-  "routes/today.general": {
-   "en": "Or support a general programme without a specific child",
-   "ar": "أو ادعم برنامجاً عاماً دون طفلٍ بعينه",
-   "kind": "text",
-   "hash": "b92f3e9139e8",
-   "file": "src/routes/_authenticated/today.tsx"
-  },
   "routes/today.inbox": {
    "en": "Decisions waiting",
    "ar": "قرارات تنتظر",
@@ -57706,10 +57906,10 @@
    "file": "src/routes/_authenticated/today.tsx"
   },
   "routes/today.lead.sponsor": {
-   "en": "How is my child? Your sponsorships and general support in one place.",
-   "ar": "كيف طفلي؟ كفالاتك ودعمك العام في موضعٍ واحد.",
+   "en": "How is my child? What waits for you first, then your sponsorships.",
+   "ar": "كيف طفلي؟ ما ينتظرك أوّلاً، ثم كفالاتك.",
    "kind": "text",
-   "hash": "59ed0c71ea87",
+   "hash": "f9e483597e73",
    "file": "src/routes/_authenticated/today.tsx"
   },
   "routes/today.lead.supervisor": {
@@ -57717,20 +57917,6 @@
    "ar": "ما الذي عليّ البتّ فيه؟ ما ينتظر قرارك في دولتك.",
    "kind": "text",
    "hash": "830be0bc0c22",
-   "file": "src/routes/_authenticated/today.tsx"
-  },
-  "routes/today.monthly": {
-   "en": "Your monthly commitment",
-   "ar": "التزامك الشهري",
-   "kind": "text",
-   "hash": "6879b54edc97",
-   "file": "src/routes/_authenticated/today.tsx"
-  },
-  "routes/today.pending": {
-   "en": "Awaiting payment",
-   "ar": "بانتظار الدفع",
-   "kind": "text",
-   "hash": "670b461263f2",
    "file": "src/routes/_authenticated/today.tsx"
   },
   "routes/today.title": {
@@ -58582,11 +58768,11 @@
    "file": "src/routes/try.$childId.tsx"
   },
   "routes/try.childId.impactOnce": {
-   "en": "A one-time gift for {0}. Its delivery shows in “My impact” once recorded",
-   "ar": "عطاءٌ لمرّة واحدة لـ{0}، ويظهر تسليمه في «أثري» حين يُسجَّل",
+   "en": "A one-time gift for {0}. Its receipt is in “My impact”",
+   "ar": "عطاءٌ لمرّة واحدة لـ{0}، وتجد إيصاله في «أثري»",
    "kind": "template",
    "params": 1,
-   "hash": "fe8f0735c572",
+   "hash": "a6450dce8bc2",
    "file": "src/routes/try.$childId.tsx"
   },
   "routes/try.childId.leftToComplete": {
@@ -60173,10 +60359,10 @@
    "file": "src/routes/try.pay.tsx"
   },
   "routes/try.pay.once": {
-   "en": "Paid once. Its delivery shows in “My impact” once recorded.",
-   "ar": "يُدفع مرّةً واحدة، ويظهر تسليمه في «أثري» حين يُسجَّل.",
+   "en": "Paid once. Its receipt is in “My impact”.",
+   "ar": "يُدفع مرّةً واحدة، وتجد إيصاله في «أثري».",
    "kind": "text",
-   "hash": "a8a0c458fb0c",
+   "hash": "67d44952f504",
    "file": "src/routes/try.pay.tsx"
   },
   "routes/try.pay.oneTimeKind": {

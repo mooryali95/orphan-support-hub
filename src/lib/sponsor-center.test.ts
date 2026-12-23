@@ -10,6 +10,7 @@ import {
   endsOn,
   journeyByMonth,
   packageLine,
+  paidThrough,
   resumesOn,
   statementFor,
   statementYears,
@@ -154,6 +155,33 @@ describe("statementFor — سجلّ التبرّعات", () => {
       ["P-3", 50],
     ]);
     expect(s.totals).toEqual([{ currency: "EUR", received: 130, refunded: 55.05, net: 74.95 }]);
+  });
+
+  it("a refunded line carries the day it went back and its credit note, not the payment's", () => {
+    const part = ledger("p", [
+      month({
+        month: "2026-03",
+        payments: [
+          pay({
+            invoice_no: "P-1",
+            refunded_amount: 5,
+            paid_at: "2026-03-02",
+            refunded_on: "2026-04-09T08:00:00Z",
+            credit_note_no: "CN-2026-000004",
+          }),
+          // 22:30 UTC on 31 December is already January in Riyadh
+          pay({ invoice_no: "P-2", paid_at: "2026-12-31T22:30:00Z" }),
+        ],
+      }),
+    ]);
+    const s = statementFor(2026, [part]);
+    expect(s.children[0]!.refunded[0]).toMatchObject({
+      invoice_no: "P-1",
+      amount: 5,
+      refundedOn: "2026-04-09T08:00:00Z",
+      creditNote: "CN-2026-000004",
+    });
+    expect(s.children[0]!.paid.map((p) => p.invoice_no)).toEqual(["P-1"]);
   });
 
   it("a child whose only invoice was returned still shows what was paid, and the lines add up to the totals", () => {
@@ -320,6 +348,18 @@ describe("evidence and management", () => {
       at: "2026-04-01T00:00:00.000Z",
       immediate: false,
     });
+  });
+  it("says the end date the server will write, not the next charge the provider plans", () => {
+    const now = new Date("2026-12-23T09:00:00Z");
+    const l = (o: Partial<SponsorshipLedger["sponsorship"]>) =>
+      ({ sponsorship: { next_charge_at: "2026-12-25T00:00:00Z", ...o } }) as SponsorshipLedger;
+    const day = (x: SponsorshipLedger | null) =>
+      endsOn({ status: "active" }, paidThrough(x), now).at.slice(0, 10);
+    expect(day(l({ paid_through: "2027-01-23T00:00:00Z" }))).toBe("2027-01-23");
+    // nothing paid ahead ends today; only the trial, which has no such field, reads its next charge
+    expect(day(l({ paid_through: null }))).toBe("2026-12-23");
+    expect(day(l({}))).toBe("2026-12-25");
+    expect(day(null)).toBe("2026-12-23");
   });
   it("shows the coverage effect of a new amount", () => {
     expect(coverageWith(sp({ id: "a" }), 50)).toBe(50);

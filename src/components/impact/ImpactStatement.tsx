@@ -10,6 +10,7 @@ import { evidenceFromLedger, evidenceTotals, writeGiven } from "@/lib/impact-evi
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import type { KindSummaryPart } from "@/lib/impact-record";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
+import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/impact/ImpactStatement", {
   ar: {
@@ -148,11 +149,14 @@ export function ImpactStatement({
   const started = list.filter((s) => s.orphan && s.status !== "pending_payment");
   const ledgers = useLedgers(started.map((s) => s.id));
   const loading = ledgers.some((q) => q.isLoading);
-  const totals = useMemo(
-    () =>
-      evidenceTotals(
-        ledgers.flatMap((q) => (q.data?.ledger ? evidenceFromLedger(q.data.ledger) : [])),
-      ),
+  const { totals, told } = useMemo(
+    () => {
+      const rows = ledgers.flatMap((q) =>
+        q.data?.ledger ? evidenceFromLedger(q.data.ledger) : [],
+      );
+      // a zero in «أشهر وصلت» would be news we do not have where transfers are not told
+      return { totals: evidenceTotals(rows), told: rows.some((r) => r.told !== false) };
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ledgers.map((q) => q.dataUpdatedAt).join()],
   );
@@ -165,7 +169,11 @@ export function ImpactStatement({
   const summary = [
     since ? c.since(monthLabel(since, locale)) : null,
     c.children(inCare),
-    loading ? null : totals.delivered === 0 ? c.noneDelivered : c.delivered(totals.delivered),
+    loading || !told
+      ? null
+      : totals.delivered === 0
+        ? c.noneDelivered
+        : c.delivered(totals.delivered),
     ...(kinds ?? []).map((k) =>
       k.kind === "qualification"
         ? c.programmes(k.n)
@@ -220,16 +228,23 @@ export function ImpactStatement({
           data-statement-figures
         >
           <h2 className="sr-only">{c.figures}</h2>
-          <div className="grid grid-cols-3 divide-x divide-border overflow-hidden rounded-2xl border border-border bg-card">
-            <a href="#impact-record" className={tileLink}>
-              <span className="sr-only">{c.openRecord}</span>
-              <StatTile
-                label={c.tileDelivered}
-                value={String(totals.delivered)}
-                loading={loading}
-                className={tile}
-              />
-            </a>
+          <div
+            className={cn(
+              "grid divide-x divide-border overflow-hidden rounded-2xl border border-border bg-card",
+              told ? "grid-cols-3" : "grid-cols-2",
+            )}
+          >
+            {told && (
+              <a href="#impact-record" className={tileLink}>
+                <span className="sr-only">{c.openRecord}</span>
+                <StatTile
+                  label={c.tileDelivered}
+                  value={String(totals.delivered)}
+                  loading={loading}
+                  className={tile}
+                />
+              </a>
+            )}
             <a href="#children-now" className={tileLink}>
               <span className="sr-only">{c.openChildren}</span>
               <StatTile

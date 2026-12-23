@@ -20,6 +20,7 @@ import { Name } from "@/components/kit/Name";
 import { VerificationBadge } from "@/components/orphans/VerificationBadge";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
+import { endingOn, useStateWords } from "@/components/sponsorship/state-words";
 import { pausedOpenly, useStatusLabel } from "@/components/sponsorship/status-copy";
 import { PanelState } from "@/components/ui/panel-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -68,13 +69,15 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
   ar: {
     title: "أطفالك هذا الشهر",
     lead: "كلّ طفلٍ بحال شهره كما قيّدته المنصّة: دُفع، ثم حُوِّل، ثم وصل بمستند.",
+    leadUntold: "ما دفعته لكلّ طفل. لا نعرض خبر التحويل هنا بعد.",
     delivered: (month: string) => `وصلت كفالة ${month} بمستند تسليم.`,
     transferred: (month: string) =>
       `حُوِّلت كفالة ${month} إلى الجهة الميدانية، وننتظر مستند التسليم.`,
     paid: (month: string) => `دُفعت كفالة ${month}، ولم يُسجَّل تحويلها بعد.`,
+    paidOnly: (month: string) => `دُفعت كفالة ${month}.`,
     issue: (month: string) => `تعذّر تحصيل كفالة ${month}؛ تجد الإجراء في أعلى الصفحة.`,
     refunded: (month: string) => `رُدّت إليك دفعة ${month}.`,
-    starting: "بدأت كفالتك، وأوّل شهرٍ مدفوع يظهر هنا حين يُقيَّد.",
+    starting: "بدأت كفالتك، وأوّل شهرٍ مدفوع يكون هنا بعد تسجيله.",
     pending: "تنتظر إتمام الدفع لتبدأ.",
     open: (name: string) => `رحلة ${name}`,
     since: (month: string) => `في كفالتك منذ ${month}`,
@@ -101,7 +104,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
     done: "تمّ",
     notYet: "لم يتمّ بعد",
     latestTitle: "سجلّ الأثر",
-    latestEmpty: "لم يُقيَّد شهرٌ بعد. أوّل دفعةٍ ثم تحويلها ثم مستند تسليمها تظهر هنا بالترتيب.",
+    latestEmpty: "لم يُقيَّد شهرٌ بعد. أوّل دفعةٍ تظهر هنا حين تُقيَّد.",
     freshCount: pluralOf(
       {
         one: "قيدٌ واحد جديد منذ زيارتك الأخيرة",
@@ -125,6 +128,8 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
     titleAll: "عطاؤك هذا الشهر",
     leadAll:
       "كلّ عطاءٍ بدليله: الكفالة المادية مالٌ وصل بمستند، والتأهيل تطوّرٌ يُقاس، والعيني تسليمٌ موثّق.",
+    leadAllUntold:
+      "كلّ عطاءٍ بما قُيِّد له: الكفالة بما دُفع، والتأهيل بما قيس، والعيني بتسليمه الموثّق. لا نعرض خبر تحويل الكفالة هنا بعد.",
     filter: "اعرض في السجلّ",
     all: "الكل",
     showKind: (kind: string, n: number) => `اعرض سجلّ ${kind} كاملًا (${n} أخرى)`,
@@ -157,14 +162,16 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
   en: {
     title: "Your children this month",
     lead: "Each child with their month as the platform recorded it: paid, then transferred, then delivered with a document.",
+    leadUntold: "What you paid for each child. We don't show transfer news here yet.",
     delivered: (month: string) => `${month}'s support reached them with a delivery document.`,
     transferred: (month: string) =>
       `${month}'s support was sent to the field organization; the delivery document is awaited.`,
     paid: (month: string) => `${month} is paid. No transfer is recorded yet.`,
+    paidOnly: (month: string) => `${month} is paid.`,
     issue: (month: string) =>
       `${month} could not be collected; the action is at the top of the page.`,
     refunded: (month: string) => `Your ${month} payment was refunded to you.`,
-    starting: "Your sponsorship has begun; the first paid month shows here once recorded.",
+    starting: "Your sponsorship has begun; the first paid month is here once recorded.",
     pending: "Waiting for payment to begin.",
     open: (name: string) => `${name}'s journey`,
     since: (month: string) => `In your care since ${month}`,
@@ -192,8 +199,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
     firstVisit: "This is what is on record so far; new entries are marked on your next visit.",
     statement: "Year statement",
     proof: "Open the proof",
-    latestEmpty:
-      "No month recorded yet. The first payment, its transfer and its delivery document appear here in order.",
+    latestEmpty: "No month recorded yet. The first payment appears here once recorded.",
     state: { 1: "Paid", 2: "Sent to the field", 3: "Delivered with a document" } as Record<
       1 | 2 | 3,
       string
@@ -205,6 +211,8 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
     titleAll: "Your giving this month",
     leadAll:
       "Each gift with its own proof: sponsorship is money delivered with a document, qualification is measured development, and in-kind giving is a documented delivery.",
+    leadAllUntold:
+      "Each gift with what is recorded for it: sponsorship by what you paid, qualification by what was measured, and in-kind giving by its documented delivery. We don't show sponsorship transfer news here yet.",
     filter: "Show in the record",
     all: "All",
     showKind: (kind: string, n: number) => `Show all ${kind} entries (${n} more)`,
@@ -337,6 +345,7 @@ export function MyChildrenNow({
   const locale = useLocale();
   const demo = useDemo();
   const statusLabel = useStatusLabel();
+  const words = useStateWords();
   const shown = list.filter((s) => s.orphan);
   const started = shown.filter((s) => s.status !== "pending_payment");
   const ledgers = useLedgers(started.map((s) => s.id));
@@ -347,6 +356,9 @@ export function MyChildrenNow({
     [ledgers.map((q) => q.dataUpdatedAt).join()],
   );
   const past = rows.filter((r) => !r.upcoming);
+  // ما لم تُفتح دولة الطفل لا يُذكر تحويلٌ ولا محطّاته، ولا «لم يُسجَّل»: قد يكون سُجّل
+  const told = rows.some((r) => r.told !== false);
+  const toldOf = (id: string) => rows.every((r) => r.sponsorshipId !== id || r.told !== false);
 
   // approved progress reports and child updates join the money record in «آخر ما قُيِّد»
   const fetchReports = useDataFn("impact.reports", listReports);
@@ -464,16 +476,18 @@ export function MyChildrenNow({
 
   function sentence(s: MySponsorship): string {
     if (s.status === "pending_payment") return c.pending;
+    if (s.status === "paused" && (s.paused_until || endingOn(s))) return words(s);
     if (s.status !== "active") return statusLabel(s.status);
     const mine = monthNow(rows, s.id);
     if (mine?.refunded) return c.refunded(month(mine.month));
+    if (endingOn(s)) return words(s);
     if (mine?.issue) return c.issue(month(mine.month));
     if (!mine || mine.reached === 0) return c.starting;
     return mine.reached === 3
       ? c.delivered(month(mine.month))
       : mine.reached === 2
         ? c.transferred(month(mine.month))
-        : c.paid(month(mine.month));
+        : (mine.told === false ? c.paidOnly : c.paid)(month(mine.month));
   }
   function stepsOf(s: MySponsorship): ChainStep[] {
     const mine = monthNow(rows, s.id);
@@ -502,10 +516,15 @@ export function MyChildrenNow({
             <bdi>{c.since(month(moneyMonth(since)))}</bdi>
           </time>
         </span>
-        <span className="mt-1 block text-title font-bold tabular-nums">
-          <bdi>{formatMoney(s.amount, s.currency, locale)}</bdi>{" "}
-          <span className="text-small font-normal text-muted-foreground">{c.cadence[s.type]}</span>
-        </span>
+        {/* ما سُجّل إنهاؤه لا يُكتب له مبلغٌ شهريّ: لن يُخصم شهرٌ آخر */}
+        {!endingOn(s) && (
+          <span className="mt-1 block text-title font-bold tabular-nums">
+            <bdi>{formatMoney(s.amount, s.currency, locale)}</bdi>{" "}
+            <span className="text-small font-normal text-muted-foreground">
+              {c.cadence[s.type]}
+            </span>
+          </span>
+        )}
         <span className="mt-1.5 block">
           <VerificationBadge orphanId={o.id} />
         </span>
@@ -532,7 +551,13 @@ export function MyChildrenNow({
         {kindCards ? c.titleAll : c.title}
       </h2>
       <p className="mt-1 text-small text-muted-foreground text-pretty">
-        {kindCards ? c.leadAll : c.lead}
+        {told || rows.length === 0
+          ? kindCards
+            ? c.leadAll
+            : c.lead
+          : kindCards
+            ? c.leadAllUntold
+            : c.leadUntold}
       </p>
 
       <ul
@@ -582,7 +607,7 @@ export function MyChildrenNow({
                       )}
                     </span>
                   )}
-                  {s.status === "active" && (
+                  {s.status === "active" && toldOf(s.id) && (
                     <StepChain
                       label={c.stepsLabel}
                       steps={stepsOf(s)}
@@ -789,6 +814,7 @@ export function MyChildrenNow({
 
   function recordItem(x: RecordRow) {
     const r = x.money;
+    const receiptNo = r?.receiptNo ?? r?.receipt;
     const Icon = !r
       ? x.entry === "report"
         ? FileText
@@ -835,18 +861,18 @@ export function MyChildrenNow({
             )}
           >
             {x.text}
-            {r?.receipt && (
+            {receiptNo && (
               <>
                 {" · "}
-                {isDemoCode(r.receipt) ? (
+                {isDemoCode(receiptNo) ? (
                   <span data-receipt className="font-sans">
-                    {displayCode(r.receipt, locale, "receipt")}
+                    {displayCode(receiptNo, locale, "receipt")}
                   </span>
                 ) : (
                   <span data-receipt>
                     {c.receipt}{" "}
                     <bdi dir="ltr" className="font-mono tabular-nums break-all">
-                      {r.receipt}
+                      {receiptNo}
                     </bdi>
                   </span>
                 )}

@@ -40,17 +40,34 @@ describe("counts", () => {
     expect(pageCount(3, 100)).toEqual({ n: 3, more: false });
   });
 
-  it("puts a pending payment before the child, and start when empty", () => {
-    const row = (status: string, cancel: string | null = null) => ({
-      status,
-      cancel_effective_at: cancel,
-    });
-    expect(sponsorToday([row("active"), row("pending_payment")]).next).toBe("pay");
-    expect(sponsorToday([row("active"), row("active", "2026-12-01")])).toEqual({
-      active: 1,
+  const row = (status: string, cancel: string | null = null) => ({
+    status,
+    cancel_effective_at: cancel,
+    type: "monthly",
+    amount: 40,
+    currency: "USD",
+  });
+
+  it("counts a paused and an ending sponsorship as the sponsor's own", () => {
+    // أوقفنا خصمها، أو سُجّل إنهاؤها وشهرها المدفوع جارٍ: كلتاهما كفالةٌ قائمة لا «ابدأ كفالتك»
+    for (const one of [row("paused"), row("active", "2027-01-23"), row("paused", "2027-01-23")]) {
+      const t = sponsorToday([one]);
+      expect(t.running).toEqual([one]);
+      expect(t.next).toBe("child");
+      // ولا شهر قادمٌ يُخصم من أيٍّ منها
+      expect(t.monthly.size).toBe(0);
+    }
+    expect(sponsorToday([row("active"), row("active", "2026-12-01")])).toMatchObject({
       pending: 0,
       next: "child",
+      monthly: new Map([["USD", 40]]),
     });
+  });
+
+  it("offers a start only to someone who has none, and leaves a pending payment to its strip", () => {
     expect(sponsorToday([]).next).toBe("start");
+    expect(sponsorToday([row("cancelled"), row("completed")]).next).toBe("start");
+    expect(sponsorToday([row("pending_payment")])).toMatchObject({ pending: 1, next: null });
+    expect(sponsorToday([row("active"), row("pending_payment")]).next).toBe("child");
   });
 });

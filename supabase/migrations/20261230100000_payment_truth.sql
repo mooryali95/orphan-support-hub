@@ -1324,7 +1324,11 @@ DO $patch$
 DECLARE _def TEXT := pg_get_functiondef('public.claim_guest_support_cross(text, text, boolean)'::regprocedure);
         _at TEXT := $a$  SELECT * INTO _t FROM public.guest_claim_tokens WHERE token_hash = _token_hash FOR UPDATE;$a$;
 BEGIN
-  IF length(_def) - length(replace(_def, _at, '')) <> length(_at) THEN RAISE EXCEPTION 'patch failed: claim_guest_support_cross'; END IF;
+  IF length(_def) - length(replace(_def, _at, '')) <> length(_at) OR position('''/workspaces''' IN _def) = 0 THEN
+    RAISE EXCEPTION 'patch failed: claim_guest_support_cross';
+  END IF;
+  -- وإشعاره يفتح «أثري» حيث دعمه، لا قائمة البوابات.
+  _def := replace(_def, '''/workspaces''', '''/dashboard''');
   EXECUTE replace(_def, _at, $b$  PERFORM public.guest_support_lock((SELECT guest_support_id FROM public.guest_claim_tokens WHERE token_hash = _token_hash));
 $b$ || _at);
 END $patch$;
@@ -1737,7 +1741,7 @@ BEGIN
      WHERE id = _g.id;
     UPDATE public.guest_claim_tokens SET used_at = now() WHERE guest_support_id = _g.id AND used_at IS NULL;
     PERFORM public.notify(_uid, 'other', 'رُبط دعمك بحساب على كهاتين',
-      'إن لم تكن أنت فتواصل معنا.', '/workspaces', 'guest_support', _g.id);
+      'تجده وما دفعته في «أثري». إن لم تكن أنت من ربطه فتواصل معنا.', '/dashboard', 'guest_support', _g.id);
     RETURN jsonb_build_object('ok', true, 'code', 'claimed_general', 'pledge_id', _pledge,
                               'receipt_no', _g.receipt_no);
   END IF;
@@ -1786,7 +1790,7 @@ BEGIN
    WHERE id = _g.id;
   UPDATE public.guest_claim_tokens SET used_at = now() WHERE guest_support_id = _g.id AND used_at IS NULL;
   PERFORM public.notify(_uid, 'other', 'رُبطت كفالتك بحساب على كهاتين',
-    'إن لم تكن أنت فتواصل معنا.', '/workspaces', 'guest_support', _g.id);
+    'تجدها وما دفعته في «أثري». إن لم تكن أنت من ربطها فتواصل معنا.', '/dashboard', 'guest_support', _g.id);
 
   -- اشتراكٌ أُوقف عند المهلة لا يُستأنف تلقائياً: يحتاج موافقة صريحة من الكافل.
   RETURN jsonb_build_object('ok', true, 'code', CASE WHEN _active THEN 'claimed_child' ELSE 'resume_needed' END,
@@ -2114,3 +2118,14 @@ CREATE TRIGGER payment_event_applied AFTER UPDATE OF processed_at ON public.paym
 REVOKE ALL ON FUNCTION public.payment_events_waiting(INTEGER), public.payment_event_replayed(UUID, TEXT, NUMERIC, TEXT, TEXT),
   public.payment_event_applied() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.payment_events_waiting(INTEGER), public.payment_event_replayed(UUID, TEXT, NUMERIC, TEXT, TEXT) TO service_role;
+
+-- خبرُ الردّ لمن ربط الدعم بحسابه، بأيّ طريقٍ ربطه: برمز البريد أو ببريدٍ آخر كمن دفع وهو داخلٌ حسابه.
+-- كان لا يصل إلا الأخير، فيُردّ لغيره جزءٌ من شهره الأوّل ولا يقول له حسابه شيئاً.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.account_refund_notice(public.guest_supports, numeric)'::regprocedure);
+        _at TEXT := $a$CASE WHEN _g.claim_channel = 'account' THEN _g.claimed_by
+                    WHEN _g.claimed_by IS NULL THEN _g.started_by END$a$;
+BEGIN
+  IF length(_def) - length(replace(_def, _at, '')) <> length(_at) THEN RAISE EXCEPTION 'patch failed: account_refund_notice'; END IF;
+  EXECUTE replace(_def, _at, 'COALESCE(_g.claimed_by, _g.started_by)');
+END $patch$;

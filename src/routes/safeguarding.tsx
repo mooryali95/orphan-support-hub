@@ -93,7 +93,7 @@ const COPY = defineCopy("routes/safeguarding", {
     ref: "Your report number",
     keep: "Keep it, and mention it if you write to us.",
     quiet: "The platform does not tell the field organisation that you reported.",
-    next: "The safeguarding officer opens it and decides what is needed. If you left an email or phone, that is how the officer reaches you if more is needed.",
+    next: "The safeguarding officer opens it and decides what is needed. If you left an email or phone, the officer uses it if more is needed.",
     another: "Another report",
     tooShort: "Please write a little more so we can understand what happened.",
     rateLimited:

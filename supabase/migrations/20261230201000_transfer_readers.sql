@@ -346,7 +346,7 @@ AS $function$
            'invoice_no', p.invoice_no, 'provider', p.provider,
            'provider_payment_id', p.provider_payment_id,
            'amount', p.amount, 'refunded_amount', p.refunded, 'currency', p.currency, 'status', p.status, 'paid_at', p.paid_at,
-           'receipt_url', p.receipt_url,
+           'receipt_url', p.receipt_url, 'refunded_on', r.on_day, 'credit_note_no', r.note,
            'transfer', COALESCE(t.state, 'none'), 'sent_on', t.sent_on, 'delivered_on', t.delivered_on,
            'handed_amount', t.handed_amount, 'handed_currency', t.handed_currency)
            ORDER BY p.paid_at NULLS LAST, p.created_at), '[]'::jsonb)
@@ -365,7 +365,14 @@ AS $function$
              g.paid_at, NULL, g.created_at
         FROM public.claimed_first_month(_sponsorship) g
        WHERE to_char(public.cc_local_day(g.paid_at), 'YYYY-MM') = _month
-    ) p LEFT JOIN LATERAL public.payment_transfer(p.payment_id, p.guest_support_id) t ON true;
+    ) p LEFT JOIN LATERAL public.payment_transfer(p.payment_id, p.guest_support_id) t ON true
+        -- متى رُدّ ورقم إشعاره: سطرُ المردود في كشف السنة بيوم ردّه، لا بيوم دفعه.
+        LEFT JOIN LATERAL (
+          SELECT public.cc_local_day(max(z.at)) AS on_day, string_agg(z.note, ' · ' ORDER BY z.at) AS note
+            FROM (SELECT e.created_at AS at, e.credit_note_no AS note FROM public.sponsorship_refund_events e
+                   WHERE e.payment_id = p.payment_id AND e.kind = 'refund'
+                  UNION ALL
+                  SELECT e.at, NULL FROM public.guest_refund_events e WHERE e.guest_id = p.guest_support_id) z) r ON true;
 $function$
 ;
 
@@ -470,6 +477,8 @@ BEGIN
                             AND _s.provider_subscription_id IS NOT NULL
                             AND NOT EXISTS (SELECT 1 FROM public.sponsorship_billing b
                               WHERE b.sponsorship_id = _s.id AND b.provider_status IN ('past_due', 'unpaid'))),
+      -- إلى متى دُفع: منه تاريخ الإنهاء والإيقاف نفسه، فلا يعد الحوار بتاريخٍ ويكتب الخادم غيره.
+      'paid_through', public.sponsorship_paid_through(_s.id),
       'is_anonymous', _s.is_anonymous, 'message', _s.message, 'message_status', _s.message_status,
       'created_at', _s.created_at),
     'orphan', jsonb_build_object('id', _o.id, 'code', _o.code, 'display_name', _o.display_name,
@@ -502,10 +511,18 @@ CREATE OR REPLACE FUNCTION public.lookup_payment(_ref text)
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-DECLARE _p RECORD; _month TEXT; _t RECORD; _l JSONB; _m JSONB; _anchor TEXT; _q TEXT := btrim(COALESCE(_ref, ''));
+DECLARE _p RECORD; _month TEXT; _t RECORD; _l JSONB; _m JSONB; _anchor TEXT; _q TEXT := btrim(COALESCE(_ref, '')); _no TEXT;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'auth_required' USING ERRCODE = '42501'; END IF;
   IF length(_q) < 6 THEN RETURN jsonb_build_object('found', false); END IF;
+  -- رمز التحقّق المطبوع بجوار الإيصال رقمٌ في يد الكافل أيضاً: يُبحث عنه في كفالاته وحدها.
+  IF _q ~* '^[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}$' THEN
+    SELECT x.v->'payments'->0->>'invoice_no' INTO _no
+      FROM public.sponsorships s CROSS JOIN LATERAL jsonb_array_elements(public.sponsorship_ledger(s.id)->'months') x(v)
+     WHERE s.sponsor_id = auth.uid() AND replace(x.v->>'receipt', '-', '') = upper(replace(_q, '-', ''))
+     LIMIT 1;
+    _q := COALESCE(_no, _q);
+  END IF;
   SELECT * INTO _p FROM (
     SELECT p.id AS payment_id, NULL::uuid AS guest_id, p.invoice_no, p.provider, p.provider_payment_id, p.amount, p.refunded_amount, p.currency,
            p.status::text AS status, p.paid_at, p.sponsorship_id, COALESCE(p.period_start, p.paid_at::date) AS day
@@ -535,7 +552,7 @@ BEGIN
     'currency', _p.currency, 'status', _p.status, 'paid_at', _p.paid_at,
     'sponsorship_id', _p.sponsorship_id, 'month', _month,
     'orphan', _l->'orphan'->>'display_name', 'orphan_code', _l->'orphan'->>'code',
-    'month_receipt', _m->>'receipt', 'delivery_status', CASE _t.state WHEN 'delivered' THEN 'delivered' WHEN 'sent' THEN 'transferred' END,
+    'month_receipt', _m->>'receipt', 'country_open', COALESCE((_l->>'country_open')::boolean, false), 'delivery_status', CASE _t.state WHEN 'delivered' THEN 'delivered' WHEN 'sent' THEN 'transferred' END,
     'anchor', left(_anchor, 16));
 END $function$
 ;
@@ -1292,3 +1309,14 @@ REVOKE ALL ON FUNCTION public.transfer_today(), public.transfer_country_open(TEX
   FROM PUBLIC, anon, authenticated;
 -- تقرؤها سياسة الخطّ الزمني بصفة السائل، وتجيبه عن كفالته هو وحده.
 GRANT EXECUTE ON FUNCTION public.owns_sponsorship(UUID) TO authenticated;
+
+-- «بواباتي» تعدّ الكفالات القائمة أيضاً: كانت تعدّ التعهّدات وحدها، فتقول لمن يكفل طفلاً «وعددها 0».
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.my_workspaces()'::regprocedure);
+        _at TEXT := $a$    'pledges', (SELECT count(*) FROM public.support_pledges WHERE supporter_id = auth.uid())$a$;
+BEGIN
+  IF length(_def) - length(replace(_def, _at, '')) <> length(_at) THEN RAISE EXCEPTION 'patch failed: my_workspaces'; END IF;
+  EXECUTE replace(_def, _at, $b$    'sponsorships', (SELECT count(*) FROM public.sponsorships
+                      WHERE sponsor_id = auth.uid() AND status IN ('active', 'paused')),
+$b$ || _at);
+END $patch$;

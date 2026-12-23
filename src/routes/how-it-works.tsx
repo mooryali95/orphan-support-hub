@@ -48,11 +48,7 @@ const COPY = defineCopy("routes/how-it-works", {
         "تُعرض عملة بلدك حين يتوفّر مسار دفعٍ منشور لها، وتدفع بحسابٍ أو دونه.",
         "طرق الدعم",
       ],
-      [
-        "تابع أثرك كل شهر",
-        "مستندٌ لكل شهر وتقارير ميدانية في «أثري» حين ترفعها الجهة وتعتمدها الإدارة.",
-        "أثري",
-      ],
+      ["ارجع إلى «أثري» متى شئت", "تجد فيه كلّ شهرٍ دفعته بإيصاله، وتدير كفالتك منه.", "أثري"],
     ],
     lead: "منصّة الندوة تنظّم العلاقة بين أربعة أطراف داخل مسار واحد موثّق، فلا يصل ملفٌّ إلى الداعم قبل التحقّق منه واعتماده.",
     actors: [
@@ -113,8 +109,8 @@ const COPY = defineCopy("routes/how-it-works", {
         "Ways to support",
       ],
       [
-        "Follow your impact monthly",
-        "A document for each month and field reports in My impact, as the field office files them and the administration approves them.",
+        "Return to My impact any time",
+        "It holds every paid month with its receipt, and you manage your sponsorship from it.",
         "My impact",
       ],
     ],

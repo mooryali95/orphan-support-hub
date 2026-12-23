@@ -1,0 +1,49 @@
+import { formatDate } from "@/lib/format";
+import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import type { MySponsorship } from "@/lib/sponsorships.functions";
+
+const COPY = defineCopy("components/sponsorship/state-words", {
+  ar: {
+    pending: "تنتظر الدفع لتبدأ",
+    running: "جارية",
+    ends: (date: string) => `تنتهي في ${date}، ولا يُخصم منك شيء بعدها`,
+    resumes: (date: string) => `موقوفة بطلبك حتى ${date}، ثم تُستأنف تلقائياً`,
+    stopped: "أوقفنا خصمها الشهري، ولا شيء مطلوب منك",
+    released: "خصمها متوقّف، ويمكنك متابعتها الآن",
+    paused: "موقوفة الآن",
+    once: "عطاءٌ لمرّة واحدة، وصلتنا دفعته",
+    over: "انتهت",
+  },
+  en: {
+    pending: "Waiting for payment to start",
+    running: "Running",
+    ends: (date: string) => `Ends on ${date}, and nothing is charged after that`,
+    resumes: (date: string) => `Paused at your request until ${date}, then resumes automatically`,
+    stopped: "We stopped its monthly charge, and nothing is needed from you",
+    released: "Its charge is stopped, and you can continue it now",
+    paused: "Paused now",
+    once: "A one-time gift, received",
+    over: "Ended",
+  },
+});
+
+type Subject = Pick<MySponsorship, "status" | "type" | "cancel_effective_at" | "paused_until">;
+
+/** كفالةٌ سُجّل إنهاؤها وما زال شهرها المدفوع جارياً. */
+export const endingOn = (s: Pick<Subject, "status" | "cancel_effective_at">): string | null =>
+  s.status === "active" || s.status === "paused" ? s.cancel_effective_at : null;
+
+/** حال الكفالة بكلماتٍ يفهمها صاحبها، بلفظٍ واحد في «اليوم» و«أثري» وصفحتها. */
+export function useStateWords(): (s: Subject, charge?: string) => string {
+  const c = useCopy(COPY);
+  const locale = useLocale();
+  return (s, charge) => {
+    const ends = endingOn(s);
+    if (ends) return c.ends(formatDate(ends, locale));
+    if (s.status === "pending_payment") return c.pending;
+    if (s.status === "active") return s.type === "one_time" ? c.once : c.running;
+    if (s.status !== "paused") return c.over;
+    if (s.paused_until) return c.resumes(formatDate(s.paused_until, locale));
+    return charge === "released" ? c.released : charge === "stopped" ? c.stopped : c.paused;
+  };
+}

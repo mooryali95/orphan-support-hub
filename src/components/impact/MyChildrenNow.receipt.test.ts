@@ -12,7 +12,7 @@ describe("MyChildrenNow receipt line", () => {
     expect(codeFont("DEMO-R1")).toBe("font-sans");
     // the word «إيصال» is only written before a real code, isolated in bdi
     expect(src).not.toMatch(/\{c\.receipt\}\s*\{displayCode/);
-    expect(src).toMatch(/<bdi dir="ltr" className="font-mono[^"]*">\s*\{r\.receipt\}/);
+    expect(src).toMatch(/<bdi dir="ltr" className="font-mono[^"]*">\s*\{receiptNo\}/);
     expect(src).not.toMatch(/truncate tabular-nums text-caption/);
   });
 

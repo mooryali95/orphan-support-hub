@@ -63,6 +63,10 @@ const AR = [
   /وصله(م|ا) عطاؤك|بانتظار أول مستند/,
   /فيصل الطفل كاملا/,
   /يعود إليك (تقرير|تسليم)/,
+  // ولا «يعود إليك أثره تقريرا» ولا «ويظهر تحويله وتسليمه حين يقيدان»: لا شاشة تعرض التحويل بعد
+  /يعود إليك[^.؟!]* تقرير/,
+  /([^ا-ي]|^)و?[سي]*(يظهر|تظهر)[^.؟!]* (حين|بعد أن) (يسجل|تسجل|يقيد|يوثق|يوثقان|يقيدان)/,
+  /مستند لكل شهر/,
   /بين يديك كل شهر/,
   /(يتأكد|يحدث هذا عادة) خلال دقائق/,
   // ولا فتحُ تحصيلٍ ولا تواصلٌ لا يقوم به شيء
@@ -95,6 +99,9 @@ const EN = [
   /\byour giving reached\b|\bawaiting first proof\b/i,
   /\bsends? you an?\b|\byou get back\b/i,
   /\bconfirmed within minutes\b|\busually takes a few minutes\b/i,
+  /\bcomes back to you as a report\b/i,
+  /\bshows?\b[^.]*\bonce (?:it is |they are )?(?:recorded|documented)\b/i,
+  /\ba document for each month\b/i,
   /\bwill open soon\b/i,
   /\bwe(?:'ll| will) contact you\b/i,
 ];

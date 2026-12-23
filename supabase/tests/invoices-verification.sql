@@ -115,9 +115,19 @@ BEGIN
   END IF;
   _r := public.lookup_payment('ord_iv_1');
   IF _r->>'invoice_no' <> _inv THEN RAISE EXCEPTION 'FAIL — البحث بمعاملة المزوّد لم يجد الفاتورة'; END IF;
+  -- رمز التحقّق مطبوعٌ في تقرير الكفالة بجوار رقم الإيصال: يجده صاحبه بأيّهما كتب، بشرطاتٍ وبلا شرطات.
+  IF public.lookup_payment(_rc)->>'invoice_no' IS DISTINCT FROM _inv
+     OR public.lookup_payment(lower(replace(_rc, '-', '')))->>'invoice_no' IS DISTINCT FROM _inv THEN
+    RAISE EXCEPTION 'FAIL — البحث برمز التحقّق لم يجد الدفعة: %', public.lookup_payment(_rc);
+  END IF;
+  -- ولا يُقال له شيءٌ عن التحويل ما دامت دولته لم تُفتح.
+  IF public.lookup_payment(_inv)->'country_open' IS DISTINCT FROM 'false'::jsonb THEN
+    RAISE EXCEPTION 'FAIL — البحث لا يقول إن الدولة لم تُفتح';
+  END IF;
   SET LOCAL request.jwt.claims = '{"sub":"b9100000-0000-4000-8000-000000000003","role":"authenticated"}';
   _r := public.lookup_payment(_inv);
   IF (_r->>'found')::boolean THEN RAISE EXCEPTION 'FAIL — غريبٌ وجد فاتورة غيره'; END IF;
+  IF (public.lookup_payment(_rc)->>'found')::boolean THEN RAISE EXCEPTION 'FAIL — غريبٌ وجد دفعة غيره برمز تحقّقها'; END IF;
   SET LOCAL request.jwt.claims = '{"sub":"b9100000-0000-4000-8000-000000000004","role":"authenticated"}';
   _r := public.lookup_payment('ord_iv_1');
   RESET ROLE;
