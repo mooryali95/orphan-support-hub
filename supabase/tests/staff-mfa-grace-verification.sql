@@ -3,6 +3,8 @@
 -- ---------------------------------------------------------------------
 --   مُدخل البيانات يرفع بجلسة aal1 في مهلته، ولا يرفع بعدها إلا بـ aal2.
 --   المشرف لا يحسم بـ aal1، والمدير لا يمدّ المهلة بـ aal1 ولا فوق ثلاثين يوماً.
+--   والمهلة ثلاثون يوماً أو نهايتها الثابتة أيّهما أقرب (`staff_mfa_grace_end`): فإن مضت النهاية لم
+--   تبقَ مهلةٌ لأحد، ويقول الإثبات ذلك بدل أن يسقط بتاريخه.
 -- كل شيء داخل معاملة تنتهي بـ ROLLBACK.
 -- =====================================================================
 \set ON_ERROR_STOP on
@@ -25,31 +27,34 @@ DECLARE
   _ad1 TEXT := '{"sub":"a7a00000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}';
   _ad2 TEXT := '{"sub":"a7a00000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
   _r JSONB;
+  _until DATE := LEAST(current_date + 30, public.staff_mfa_grace_end());
+  _open BOOLEAN := current_date <= public.staff_mfa_grace_end();
+  _past DATE := LEAST(current_date - 1, public.staff_mfa_grace_end());
 BEGIN
   IF (SELECT mfa_grace_until FROM public.country_staff
-       WHERE user_id = 'a7a00000-0000-4000-8000-000000000002') <> current_date + 30 THEN
-    RAISE EXCEPTION 'FAIL: المهلة الافتراضية ليست ثلاثين يوماً';
+       WHERE user_id = 'a7a00000-0000-4000-8000-000000000002') IS DISTINCT FROM _until THEN
+    RAISE EXCEPTION 'FAIL: المهلة الافتراضية ليست ثلاثين يوماً أو نهايتها الثابتة';
   END IF;
 
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims', _de1, true);
-  IF NOT public.country_can('SN', 'upload') OR NOT public.country_can('SN', 'import') THEN
-    RAISE EXCEPTION 'FAIL: مُدخلٌ في مهلته لا يرفع بـ aal1';
+  IF public.country_can('SN', 'upload') IS DISTINCT FROM _open OR public.country_can('SN', 'import') IS DISTINCT FROM _open THEN
+    RAISE EXCEPTION 'FAIL: مُدخلٌ في مهلته لا يرفع بـ aal1، أو رفع بها بعد نهايتها الثابتة';
   END IF;
   _r := public.my_mfa_requirement();
-  IF (_r ->> 'required')::boolean OR (_r ->> 'grace_until')::date <> current_date + 30 THEN
+  IF (_r ->> 'required')::boolean IS NOT DISTINCT FROM _open OR (_r ->> 'grace_until')::date IS DISTINCT FROM _until THEN
     RAISE EXCEPTION 'FAIL: my_mfa_requirement في المهلة: %', _r;
   END IF;
-  RAISE NOTICE 'PASS — مُدخل البيانات يرفع بـ aal1 في مهلته';
+  RAISE NOTICE 'PASS — %', CASE WHEN _open THEN 'مُدخل البيانات يرفع بـ aal1 في مهلته' ELSE 'مضت نهاية المهلة: لا رفع بـ aal1 لأحد' END;
 
   -- المدير لا يضبط المهلة بـ aal1، ولا فوق ثلاثين يوماً
   PERFORM set_config('request.jwt.claims', _ad1, true);
-  _r := public.admin_staff_mfa_grace_set('SN', 'a7a00000-0000-4000-8000-000000000002', current_date - 1);
+  _r := public.admin_staff_mfa_grace_set('SN', 'a7a00000-0000-4000-8000-000000000002', _past);
   IF _r ->> 'code' IS DISTINCT FROM 'mfa_required' THEN RAISE EXCEPTION 'FAIL: مدير aal1 ضبط المهلة: %', _r; END IF;
   PERFORM set_config('request.jwt.claims', _ad2, true);
   _r := public.admin_staff_mfa_grace_set('SN', 'a7a00000-0000-4000-8000-000000000002', current_date + 31);
   IF _r ->> 'code' IS DISTINCT FROM 'grace_too_long' THEN RAISE EXCEPTION 'FAIL: مهلةٌ فوق ثلاثين يوماً: %', _r; END IF;
-  _r := public.admin_staff_mfa_grace_set('SN', 'a7a00000-0000-4000-8000-000000000002', current_date - 1);
+  _r := public.admin_staff_mfa_grace_set('SN', 'a7a00000-0000-4000-8000-000000000002', _past);
   IF NOT (_r ->> 'ok')::boolean THEN RAISE EXCEPTION 'FAIL: مدير aal2 لم يضبط المهلة: %', _r; END IF;
   RAISE NOTICE 'PASS — ضبط المهلة للمدير بـ aal2 وحده وبحدّ ثلاثين يوماً';
 

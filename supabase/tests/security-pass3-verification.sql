@@ -27,7 +27,8 @@ INSERT INTO public.orphans (id, code, display_name, monthly_need, currency, stat
 DO $$
 DECLARE
   _o TEXT := 'a3c00000-0000-4000-8000-000000000001';
-  _de TEXT := '{"sub":"a3a00000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal1"}';
+  -- بخطوتين: ما يُثبت هنا الاسم والحصّة لا المهلة، وجلسةُ aal1 ترفع إلى نهاية المهلة وحدها (31 يناير 2027)
+  _de TEXT := '{"sub":"a3a00000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2"}';
   _ok BOOLEAN; _r JSONB; _n INT; _i INT;
 BEGIN
   -- ١) N1: الاسم بغير الصيغة
