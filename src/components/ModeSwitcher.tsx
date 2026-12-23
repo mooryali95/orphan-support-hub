@@ -17,7 +17,7 @@ const ModeMenu = lazy(() => import("@/components/ModeMenu"));
 export function ModeSwitcher() {
   const t = useCopy(MODE_COPY);
   const navigate = useNavigate();
-  const { mode, modes, setMode, workspaces } = useViewMode();
+  const { mode, modes, setMode, workspaces, known } = useViewMode();
   const [loaded, setLoaded] = useState(false);
 
   function go(next: ViewMode) {
@@ -36,6 +36,8 @@ export function ModeSwitcher() {
         return void navigate({ to: "/guardian" });
       case "supervisor":
         return void navigate({ to: "/supervisor" });
+      case "country":
+        return void navigate({ to: "/country-data" });
       case "office":
         return office
           ? void navigate({ to: "/office/$officeId", params: { officeId: office } })
@@ -58,7 +60,8 @@ export function ModeSwitcher() {
     </span>
   );
 
-  if (modes.length < 2) return badge;
+  // «داعم» حالُ من لا دور له: لا يُقال عمّن لم تُقرأ أدواره بعد أو تعذّرت قراءتها.
+  if (modes.length < 2) return known ? badge : null;
 
   const trigger = (
     <button

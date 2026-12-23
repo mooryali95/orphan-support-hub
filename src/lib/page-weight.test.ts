@@ -68,9 +68,13 @@ describe("what a first visit does not download", () => {
     expect(got).toContain("components/sponsorship/ManageSponsorshipLink.tsx");
   });
 
-  it("the trial's header opens sign in the same way", () => {
-    const got = reaches("components/try/TryShell.tsx");
-    expect(got).not.toContain("@radix-ui/react-dialog");
-    expect(got).toContain("components/auth/AuthDialog.tsx");
-  });
+  // the trial is deleted whole at launch (`trial:remove`), and its header with it
+  it.skipIf(!existsSync(resolve(SRC, "components/try")))(
+    "the trial's header opens sign in the same way",
+    () => {
+      const got = reaches("components/try/TryShell.tsx");
+      expect(got).not.toContain("@radix-ui/react-dialog");
+      expect(got).toContain("components/auth/AuthDialog.tsx");
+    },
+  );
 });

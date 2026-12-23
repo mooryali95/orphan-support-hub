@@ -21,7 +21,7 @@ const COPY = defineCopy("components/try/TryReportPreview", {
     spentTitle: "فيمَ صُرف",
     spentText: (covers: string) => `${covers}.`,
     noteTitle: "كلمة المشرف",
-    noteText: (name: string) => `«${name} مواظبٌ هذا الشهر، وتحسّن حضوره وتحصيله.»`,
+    noteText: (name: string) => `«${name}: مواظبةٌ هذا الشهر، وتحسّنٌ في الحضور والتحصيل.»`,
     trigger: "شاهد نموذج تقرير معتمد",
     triggerHint: "ما يحمله التقرير حين تعتمده الإدارة",
     title: "تقرير الشهر",

@@ -11,8 +11,9 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { decideChargeHold, getChargeHold } from "@/lib/charge-hold.functions";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoneyPaid } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { heldHash } from "@/lib/transfers";
 
 const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
   ar: {
@@ -121,7 +122,7 @@ function Months({
       {rows.map((p, i) => (
         <li key={i} className="flex flex-wrap items-baseline gap-x-3 tabular-nums">
           <span>{monthLabel(p.month, locale)}</span>
-          <span className="font-semibold">{formatMoney(p.amount, p.currency, locale)}</span>
+          <span className="font-semibold">{formatMoneyPaid(p.amount, p.currency, locale)}</span>
           {p.in_open_batch && <span className="text-bridge-ink">{mark}</span>}
         </li>
       ))}
@@ -153,7 +154,7 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
         {c.errors[moot ?? (data?.ok ? "" : (data?.error ?? ""))] ?? c.loadFailed}
       </p>
     );
-  const { since, payments, undecided, cause } = data.data;
+  const { since, payments, undecided, cause, country } = data.data;
   // ما يمنع الردّ الآن، بالرمز الذي تعيده القاعدة لو ضُغط. والانتظار لا يمنعه شيء.
   const blocked = payments.some((p) => p.in_open_batch)
     ? "in_open_batch"
@@ -199,6 +200,7 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
             <Link
               to="/admin"
               search={{ tab: "transfers" }}
+              hash={heldHash(country)}
               className="inline-flex min-h-11 items-center font-semibold text-primary underline"
             >
               {c.openTransfers}

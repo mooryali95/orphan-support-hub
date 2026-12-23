@@ -94,11 +94,11 @@ export const HALL_COPY = defineCopy("lib/hall/copy", {
       offGlobeCard:
         "هذه الدولة ليست مرسومةً على كرة القاعة، فلا موضع لها تُدار الكرة إليه. أطفالك فيها مذكورون هنا.",
       card: (country: string) => `كفالاتك في ${country}`,
-      childLine: (months: string, share: string) => `${months} · حصّتك ${share} من حاجته`,
+      childLine: (months: string, share: string) => `${months} · حصّتك ${share} من الحاجة`,
       endedLine: (months: string) => `${months} · انتهت`,
       ended: "انتهت كفالاتك هنا",
       elsewhere: "لا كفالة لك في هذه الدولة. الدول المضيئة على الكرة هي دول كفالاتك.",
-      open: "افتح ملفّه",
+      open: "افتح الملفّ",
       dashboard: "إلى لوحتي",
       another: "اكفل يتيمًا آخر",
       note: "أرقامك من سجلّ كفالاتك نفسه الذي تقرؤه لوحتك. لا محاكاة هنا ولا أرقام نموذجية.",

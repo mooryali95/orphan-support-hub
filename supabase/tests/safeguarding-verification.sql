@@ -105,6 +105,24 @@ BEGIN
   IF (public.admin_safeguarding_officer_ready()->>'active')::int <> 0 THEN
     RAISE EXCEPTION 'FAIL — الجاهزية تعدّ مسؤولاً غير موجود';
   END IF;
+  -- التسمية والسحب بخطوتين: مديرٌ بخطوةٍ واحدة، فعّل العامل الثاني أو لم يفعّله، يُقال له ما ينقصه
+  PERFORM set_config('request.jwt.claims', replace(_admin, 'aal2', 'aal1'), true);
+  FOR _n IN 0..1 LOOP
+    RESET ROLE;
+    IF _n = 1 THEN
+      INSERT INTO auth.mfa_factors (id, user_id, status)
+      VALUES (gen_random_uuid(), 'a5a00000-0000-4000-8000-000000000001', 'verified');
+    END IF;
+    SET LOCAL ROLE authenticated;
+    BEGIN
+      PERFORM public.admin_safeguarding_officer_set('a5a00000-0000-4000-8000-000000000003', _n = 0, 'تسميةٌ بخطوةٍ واحدة');
+      RAISE EXCEPTION 'FAIL — مسؤول الحماية يُسمّى أو يُسحب بجلسة aal1';
+    EXCEPTION WHEN insufficient_privilege THEN
+      IF SQLERRM <> 'mfa_required' THEN RAISE EXCEPTION 'FAIL — رفضٌ بلا دليل: %', SQLERRM; END IF;
+    END;
+  END LOOP;
+  PERFORM set_config('request.jwt.claims', _admin, true);
+  RAISE NOTICE 'PASS — تسمية مسؤول الحماية وسحبه بجلسة aal2 وحدها';
   PERFORM public.admin_safeguarding_officer_set('a5a00000-0000-4000-8000-000000000003', true, 'تسمية مسؤول الحماية');
   IF (public.admin_safeguarding_officer_ready()->>'active')::int <> 1 THEN
     RAISE EXCEPTION 'FAIL — المسؤول لم يُعدّ في الجاهزية';

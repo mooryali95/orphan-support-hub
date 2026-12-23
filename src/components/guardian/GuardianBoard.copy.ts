@@ -21,7 +21,7 @@ export const GUARDIAN_COPY = defineCopy("components/guardian/GuardianBoard", {
       under_review: "قيد المراجعة",
       approved: "معتمد",
       rejected: "مرفوض",
-      fully_sponsored: "مكفول بالكامل",
+      fully_sponsored: "اكتملت الكفالة",
       archived: "مؤرشف",
     } as Record<string, string>,
   },

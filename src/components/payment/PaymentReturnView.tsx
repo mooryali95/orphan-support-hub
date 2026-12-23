@@ -7,7 +7,7 @@ import { SampleBadge } from "@/components/impact/SupportImpactParts";
 import { DedicationLine } from "@/components/support/DedicationLine";
 import { Button } from "@/components/ui/button";
 import { useDataFn, useDataKey } from "@/lib/data-port";
-import { formatMoney } from "@/lib/format";
+import { formatMoneyPaid } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { getMyPaymentReturn } from "@/lib/payment-return.functions";
 import { POLL_DELAYS_MS, type PaymentReturnState } from "@/lib/payment-return";
@@ -218,12 +218,12 @@ export function PaymentReturnView({
           {d.amount != null && d.currency && (
             <p data-paid-amount>
               {d.state !== "success"
-                ? formatMoney(d.amount, d.currency, locale)
+                ? formatMoneyPaid(d.amount, d.currency, locale)
                 : d.cadence === "one_time"
-                  ? t.paid(formatMoney(d.amount, d.currency, locale))
+                  ? t.paid(formatMoneyPaid(d.amount, d.currency, locale))
                   : d.cadence === "monthly"
-                    ? t.paidMonthly(formatMoney(d.amount, d.currency, locale))
-                    : formatMoney(d.amount, d.currency, locale)}
+                    ? t.paidMonthly(formatMoneyPaid(d.amount, d.currency, locale))
+                    : formatMoneyPaid(d.amount, d.currency, locale)}
             </p>
           )}
           {d.state === "success" && <DedicationLine relation={d.dedication} />}

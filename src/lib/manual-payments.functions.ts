@@ -115,14 +115,19 @@ export const confirmManualTransfer = createServerFn({ method: "POST" })
     if (!error)
       return { ok: true as const, state: res?.state === "recorded" ? "recorded" : "confirmed" };
     if (error.hint === "second_approver_required")
-      return { ok: false as const, error: "سجّلتَ هذا التحويل، فيؤكّده مديرٌ آخر" };
-    const byCode: Record<string, string> = {
-      "42501": "غير مصرّح",
-      "23514": "المبلغ المستلَم يخالف المتوقَّع — أقِرّ بالفرق واكتب ملاحظة",
-      "23505": "هذا المرجع البنكي مُطابَقٌ سلفاً على تحويلٍ آخر",
-      "55000": "الكفالة لا تنتظر تحويلاً بنكياً (فُعّلت أو أُلغيت)",
-      "22000": "القيم تخالف ما سُجّل من كشف البنك، فراجعها مع المسجِّل",
-      "22023": "تحقّق من المبلغ والعملة وتاريخ القيد والمرجع",
-    };
-    return { ok: false as const, error: byCode[error.code ?? ""] ?? "تعذّر تأكيد التحويل" };
+      return { ok: false as const, code: "same_person" as const };
+    return { ok: false as const, code: CONFIRM_REFUSALS[error.code ?? ""] ?? ("failed" as const) };
   });
+
+/** رموز القاعدة إلى رمزٍ تقوله الشاشة بلغة قارئها (`RECONCILE_COPY.errors`). */
+const CONFIRM_REFUSALS: Record<
+  string,
+  "not_authorised" | "differs" | "ref_used" | "not_waiting" | "not_same" | "bad_values"
+> = {
+  "42501": "not_authorised",
+  "23514": "differs",
+  "23505": "ref_used",
+  "55000": "not_waiting",
+  "22000": "not_same",
+  "22023": "bad_values",
+};

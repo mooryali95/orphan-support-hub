@@ -21,6 +21,7 @@ const COPY = defineCopy("components/DashboardShell", {
     directory: "دليل الأيتام",
     support: "ادعم",
     supervisor: "الإشراف",
+    countryData: "بيانات الدولة",
     translate: "الترجمة",
     notifications: "الإشعارات",
     account: "حسابي",
@@ -35,6 +36,7 @@ const COPY = defineCopy("components/DashboardShell", {
     directory: "Children's directory",
     support: "Support",
     supervisor: "Supervision",
+    countryData: "Country data",
     translate: "Translation",
     notifications: "Notifications",
     account: "My account",
@@ -96,6 +98,7 @@ export function DashboardShell({
               {mode === "org" && <NavLink to="/org">{t.org}</NavLink>}
               {mode === "guardian" && <NavLink to="/guardian">{t.guardian}</NavLink>}
               {mode === "supervisor" && <NavLink to="/supervisor">{t.supervisor}</NavLink>}
+              {mode === "country" && <NavLink to="/country-data">{t.countryData}</NavLink>}
               {mode === "office" &&
                 workspaces?.offices.map((o) => (
                   <Link
@@ -182,6 +185,7 @@ function NavLink({
     | "/org"
     | "/guardian"
     | "/supervisor"
+    | "/country-data"
     | "/settings/notifications"
     | "/account";
   children: ReactNode;

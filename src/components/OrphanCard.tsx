@@ -12,17 +12,17 @@ import { Name } from "@/components/kit/Name";
 
 const COPY = defineCopy("components/OrphanCard", {
   ar: {
-    full: "مكفول بالكامل",
+    full: "اكتملت الكفالة",
     needs: "بحاجة لكافل",
     female: "أنثى",
     male: "ذكر",
     years: "سنة",
     ages: AGE_BAND_LABELS as Record<string, string>,
-    complete: "اكتمل احتياجه الشهري",
+    complete: "اكتمل الاحتياج الشهري",
     surplus: "فائض",
     remaining: "متبقٍّ شهرياً",
     cta: (name: string) => `اكفل ${name}`,
-    ctaFull: "اطّلع على ملفه",
+    ctaFull: "اطّلع على الملف",
     coverage: (name: string) => `تغطية احتياج ${name} الشهري`,
     of: "من",
   },

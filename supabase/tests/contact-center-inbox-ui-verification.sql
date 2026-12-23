@@ -103,7 +103,7 @@ BEGIN
   UPDATE public.platform_settings SET email_on_hold = false WHERE id;
   RAISE NOTICE 'PASS — الإيقاف والتعليق يمنعان الرد ولا يُحسب رداً';
 
-  -- 4) النطاق: دولة أخرى not_found، والمشاهد forbidden، والحماية لغير الضابط not_found
+  -- 4) النطاق: دولة أخرى not_found، والمشاهد forbidden، والحماية لغير مسؤولها not_found
   SET LOCAL ROLE authenticated;
   PERFORM pg_temp.as_user(_lk);
   BEGIN PERFORM public.cc_ticket_reply(_t3, NULL, 'رد'); _e := 'none'; EXCEPTION WHEN OTHERS THEN _e := SQLERRM; END;
@@ -115,7 +115,7 @@ BEGIN
   IF _e <> 'forbidden' THEN RAISE EXCEPTION 'FAIL — رد المشاهد %', _e; END IF;
   RAISE NOTICE 'PASS — الرد في النطاق وحده';
 
-  -- 5) تذاكر الجهة: مقنّعة بلا نص، والحماية مخفية عن غير الضابط (العميل المحتمل بلا دولة
+  -- 5) تذاكر الجهة: مقنّعة بلا نص، والحماية مخفية عن غير مسؤولها (العميل المحتمل بلا دولة
   --    فلا يراه فريق دولة، كما في cc_scoped)
   PERFORM pg_temp.as_user(_a);
   _r := public.cc_contact_tickets(_contact);
@@ -130,7 +130,7 @@ BEGIN
   SET LOCAL ROLE authenticated;
   PERFORM pg_temp.as_user(_a);
   IF jsonb_array_length(public.cc_contact_tickets(_contact)) <> 2 THEN RAISE EXCEPTION 'FAIL — تذاكر الجهة للضابط'; END IF;
-  RAISE NOTICE 'PASS — تذاكر الجهة مقنّعة، والحماية للضابط وحده';
+  RAISE NOTICE 'PASS — تذاكر الجهة مقنّعة، والحماية لمسؤولها وحده';
 
   -- 6) الردود الجاهزة: العامة للمدير، وردود الدولة لمشرفها، بلا متغيرات
   _s1 := public.cc_saved_reply_save(NULL, 'شكر', 'شكراً لتواصلك.', 'Thank you for reaching out.', NULL);
@@ -184,7 +184,7 @@ BEGIN
   BEGIN PERFORM public.cc_ticket_flag_safeguarding(_t, 'قصير'); _e := 'none';
   EXCEPTION WHEN OTHERS THEN _e := SQLERRM; END;
   IF _e <> 'bad_reason' THEN RAISE EXCEPTION 'FAIL — رفع بلا سبب %', _e; END IF;
-  PERFORM public.cc_ticket_flag_safeguarding(_t, 'النص يذكر أذى لطفل، يحتاج ضابط الحماية');
+  PERFORM public.cc_ticket_flag_safeguarding(_t, 'النص يذكر أذى لطفل، يحتاج مسؤول الحماية');
   BEGIN PERFORM public.cc_ticket_get(_t); _e := 'none'; EXCEPTION WHEN OTHERS THEN _e := SQLERRM; END;
   IF _e <> 'not_found' THEN RAISE EXCEPTION 'FAIL — المشاهد ما زال يرى التذكرة %', _e; END IF;
   PERFORM pg_temp.as_user(_lk);

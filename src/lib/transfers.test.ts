@@ -8,6 +8,8 @@ import {
   batchSums,
   checkSlip,
   gapOf,
+  heldCountry,
+  heldHash,
   nextAction,
   nextOrgRow,
   orgKept,
@@ -601,5 +603,13 @@ describe("صفّ الطفل عند الجهة", () => {
     expect(at(200, "USD", 200)).toBe(0);
     expect(at(60000, "LKR")).toBe(0);
     expect(at(null, null)).toBe(0);
+  });
+});
+
+describe("رابط «المحجوز» في دولة", () => {
+  it("ما تكتبه شاشةٌ تقرؤه الأخرى، وما سواه لا يفتح شيئاً", () => {
+    expect(heldCountry(`#${heldHash("SN")}`)).toBe("SN");
+    for (const x of ["", "#held-", "#held-SENEGAL", "#transfers-title", "#held-<b>"])
+      expect(heldCountry(x)).toBe("");
   });
 });

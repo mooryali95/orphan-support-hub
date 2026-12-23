@@ -64,6 +64,18 @@ describe("notification text per recipient locale", () => {
     expect(mistake.body).toBe(
       "$50 was taken from your card for your sponsorship, and it should not have been. We will return it to you, and nothing is needed from you.",
     );
+    const late = localizeNotification(
+      {
+        kind: "payment_succeeded",
+        entity: "sponsorship_late_refund",
+        title: "وصلت دفعةٌ سبقت نهاية كفالتك وسنردها",
+        body: "خُصم 50 $ قبل أن تنتهي كفالتك، ولن يُخصم منك شيء بعدها. سنرده إليك، ولا شيء مطلوب منك.",
+      },
+      "en",
+    );
+    expect(late.body).toBe(
+      "$50 was taken before your sponsorship ended, and nothing more will be charged. We will return it to you, and nothing is needed from you.",
+    );
     for (const text of Object.values(NOTIFICATION_TEXT_COPY.en.kinds)) {
       expect(text.title).not.toContain("{amount}");
       if (text.body.includes("{amount}")) expect(text.bare).toBeTruthy();
@@ -83,6 +95,7 @@ describe("notification text per recipient locale", () => {
       "payment_failed:sponsorship_ended",
       "payment_failed:sponsorship_unstarted",
       "payment_succeeded:sponsorship",
+      "payment_succeeded:sponsorship_late_refund",
       "sponsorship_started:sponsorship",
     ]);
     // إيقاف الخصم: سطر الخصم الخطأ، وسطر من لم يستأنف في مدّته، وسطر الردّ بعد قرار المدير. كلّ نداءٍ حتى فاصلته.
@@ -100,6 +113,25 @@ describe("notification text per recipient locale", () => {
     expect(stopped).toHaveLength(stop.match(/notify\(/g)!.length);
     for (const key of [...written, ...stopped])
       expect(NOTIFICATION_TEXT_COPY.en.kinds[key]).toBeTruthy();
+  });
+
+  // a refund is made by a person at the provider or the bank: no notice about money can name its day
+  it("a notice that says money will be returned names no date and no number of days, in both languages", () => {
+    const sql = ["20261230100000_payment_truth", "20261230300000_charge_stop"]
+      .map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8"))
+      .join("\n");
+    const promises = [...sql.matchAll(/notify\([^;]*?;/g)]
+      .map((m) => m[0])
+      .filter((x) => /سنرد/.test(x));
+    expect(promises).toHaveLength(3);
+    for (const text of promises)
+      expect(text).not.toMatch(/خلال|يوماً|أيام|أسبوع|ساعة|قريباً|غداً|\d+ يوم/);
+    const english = Object.values(NOTIFICATION_TEXT_COPY.en.kinds).filter((t) =>
+      /return (it|the money)|be returned to you/.test(t.body),
+    );
+    expect(english).toHaveLength(3);
+    for (const t of english)
+      expect(`${t.body} ${t.bare ?? ""}`).not.toMatch(/\bdays?\b|week|hour|soon|within|shortly/i);
   });
 
   it("sends English content, not only an English frame, to English recipients", async () => {

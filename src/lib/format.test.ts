@@ -5,6 +5,7 @@ import {
   ageFromBirthDate,
   formatDate,
   formatMoney,
+  formatMoneyPaid,
   formatMoneyTotals,
   fundingPercent,
   moneyMonth,
@@ -161,5 +162,42 @@ describe("totalsByCurrency", () => {
 
   it("المجموع الفارغ صفرٌ بعملةٍ مذكورة", () => {
     expect(formatMoneyTotals([], "EUR")).toContain("€");
+  });
+});
+
+describe("formatMoneyPaid", () => {
+  it.each([
+    ["ar", 12.35, "12.35"],
+    ["en", "45.50", "45.50"],
+    ["en", 1000.01, "1,000.01"],
+  ] as const)("ما دُفع أو رُدّ لا يُقرَّب (%s %s)", (locale, amount, text) => {
+    expect(formatMoneyPaid(amount, "USD", locale)).toContain(text);
+  });
+
+  it("والمبلغ الصحيح بلا أصفارٍ زائدة، كما في بقية الشاشات", () => {
+    expect(formatMoneyPaid("50.00", "USD")).toBe(formatMoney(50, "USD"));
+    expect(formatMoneyPaid(null, "USD")).toBe(formatMoney(0, "USD"));
+  });
+
+  /** شاشاتٌ يُقرَّر فيها مالٌ دُفع أو يُطابَق بكشفٍ أو يُحوَّل بمبلغه: لا تُقرّبه إلى أقرب عددٍ صحيح. */
+  it.each([
+    "src/components/admin/AwaitingTransfers.tsx",
+    "src/components/admin/FundAllocationsAdmin.tsx",
+    "src/components/admin/GuestReviewPanel.tsx",
+    "src/components/admin/TransferReconcile.tsx",
+    "src/components/admin/decisions/BankRefundDecision.tsx",
+    "src/components/admin/decisions/ChargeHoldDecision.tsx",
+    "src/components/admin/guest-views/GuestAdminViews.tsx",
+    "src/components/admin/today/inbox-line.ts",
+    "src/components/impact/FundTrail.tsx",
+    "src/components/impact/SupportImpactParts.tsx",
+    "src/components/payment/PaymentReturnView.tsx",
+    "src/components/sponsorship/PaymentLookup.tsx",
+    "src/components/sponsorship/SponsorshipJourney.tsx",
+    "src/components/sponsorship/TransferInstructions.tsx",
+  ])("%s", (file) => {
+    const from = readFileSync(file, "utf8").match(/import \{([^}]*)\} from "@\/lib\/format"/)![1]!;
+    const names = from.split(",").map((x) => x.trim());
+    expect(names).not.toContain("formatMoney");
   });
 });

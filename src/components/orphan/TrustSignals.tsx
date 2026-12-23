@@ -8,7 +8,7 @@ export const PROFILE_SECTIONS_TOTAL = 6;
 const COPY = defineCopy("components/orphan/TrustSignals", {
   ar: {
     label: "ما نعرفه عن هذا الطفل",
-    profile: (n: number, t: number) => `${n} من ${t} أقسام بروفايله موثّقة`,
+    profile: (n: number, t: number) => `${n} من ${t} أقسام الملف موثّقة`,
     profileShort: (n: number, t: number) => `${n}/${t}`,
     photo: "موافقةُ صورةٍ موثّقة",
     noPhoto: "لا موافقة صورة",
@@ -16,10 +16,10 @@ const COPY = defineCopy("components/orphan/TrustSignals", {
     noBuilding: "لم يبدأ برنامج التأهيل بعد",
     report: "تقريرٌ معتمد آخر 90 يوماً",
     noReport: "لا تقرير حديث",
-    dotsLabel: (n: number, t: number) => `اكتمال البروفايل: ${n} من ${t}`,
-    missing: "ينقصه:",
+    dotsLabel: (n: number, t: number) => `اكتمال الملف: ${n} من ${t}`,
+    missing: "الناقص:",
     listSep: "، ",
-    complete: "البروفايل مكتمل",
+    complete: "الملف مكتمل",
   },
   en: {
     label: "What we know about this child",
@@ -45,7 +45,7 @@ const COPY = defineCopy("components/orphan/TrustSignals", {
 });
 
 /**
- * ستّ نقاط — واحدةٌ لكل قسمٍ من البروفايل. نقاطٌ لا نسبة: النسبة توحي
+ * ستّ نقاط — واحدةٌ لكل قسمٍ من الملف. نقاطٌ لا نسبة: النسبة توحي
  * بتنافسٍ بين الأطفال، والنقاط تقول «هذا ما عُبّئ» فحسب.
  */
 export function ProfileDots({

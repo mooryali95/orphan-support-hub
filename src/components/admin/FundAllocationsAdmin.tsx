@@ -3,10 +3,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useQuietWhenEmpty } from "@/components/admin/QuietPanels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDemo } from "@/lib/demo-mode";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoneyPaid, riyadhToday } from "@/lib/format";
 import {
   adminFundAllocations,
   adminFundSources,
@@ -194,6 +195,11 @@ function AllocList({
   const locale = useLocale();
   const items = q.data && q.data.ok ? q.data.data.items : [];
   const failed = q.isError || (q.data !== undefined && !q.data.ok);
+  const quiet = useQuietWhenEmpty(
+    `${t.title} (${title})`,
+    !q.isPending && !failed && items.length === 0,
+  );
+  if (quiet) return null;
   return (
     <div>
       <h3 className="text-title font-bold">{title}</h3>
@@ -218,7 +224,7 @@ function AllocList({
                   {a.office ?? a.place} · {a.country}
                 </p>
                 <p className="text-body font-bold tabular-nums">
-                  {formatMoney(a.amount, a.currency, locale)}
+                  {formatMoneyPaid(a.amount, a.currency, locale)}
                 </p>
               </div>
               <p className="text-caption text-muted-foreground">
@@ -283,7 +289,7 @@ function NewAllocation({ busy, run }: { busy: boolean; run: Run }) {
   const [method, setMethod] = useState<FundMethod>("in_kind");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
-  const [spentOn, setSpentOn] = useState(() => new Date().toISOString().slice(0, 10));
+  const [spentOn, setSpentOn] = useState(() => riyadhToday());
   const [evidence, setEvidence] = useState("");
 
   const code = country.trim().toUpperCase();
@@ -350,7 +356,7 @@ function NewAllocation({ busy, run }: { busy: boolean; run: Run }) {
                 <option key={`${s.kind}:${s.id}`} value={`${s.kind}:${s.id}`}>
                   {s.ref} · {isFundLevel(s.level) ? fc.level[s.level] : s.level}
                   {s.office ? ` (${s.office})` : s.region ? ` (${s.region})` : ""} ·{" "}
-                  {t.remaining(formatMoney(s.remaining, s.currency, locale))}
+                  {t.remaining(formatMoneyPaid(s.remaining, s.currency, locale))}
                 </option>
               ))}
             </select>

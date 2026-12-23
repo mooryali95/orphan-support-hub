@@ -160,7 +160,7 @@ export const ACTIVITY_COPY = defineCopy("lib/activity-words", {
       approved: "معتمد",
       rejected: "مرفوض",
       suspended: "موقوف",
-      fully_sponsored: "مكفول بالكامل",
+      fully_sponsored: "اكتملت الكفالة",
       archived: "مؤرشف",
       approve: "اعتماد",
       reject: "رفض",

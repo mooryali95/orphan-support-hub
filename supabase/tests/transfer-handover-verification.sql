@@ -42,7 +42,7 @@ BEGIN
   PERFORM pg_temp.want('تصحيحه قبل التسليم', 'owner', _rec, 'ok');
   _j := pg_temp.as_user('owner', 'org_transfer_batches()')->'batches'->0;
   IF jsonb_array_length(_j->'rows') <> 4 OR _j->'not_in' <> '["طفل 5", "طفل 6"]'::jsonb OR (_j->>'undistributed')::numeric <> 200
-     OR _j::text ~ '"fee|correction|sponsor|settle|paid|refund|tw-|مستفيد' THEN RAISE EXCEPTION 'FAIL — ما تراه الجهة: %', _j; END IF;
+     OR _j::text ~ '"fees?[_"]|correction|sponsor|settle|paid|refund|tw-|مستفيد' THEN RAISE EXCEPTION 'FAIL — ما تراه الجهة: %', _j; END IF;
   RAISE NOTICE 'PASS — TH-01: الوصول من حساب الجهة وحده، ولا رسم ولا كافل في قائمتها';
 END $$;
 

@@ -264,9 +264,9 @@ const lineOf = (p: LedgerPayment, month: string): StatementLine => ({
 });
 
 /**
- * سجلّ سنةٍ ميلادية من سجلّات الكفالات: ما دُفع (`paid`) يُعدّ، وما رُدّ (`refunded`، أو بعض
- * دفعةٍ بقي باقيها) يُسرد وحده ويُطرح؛ وما سوى ذلك (معلّق، متعثّر، منازع) لا يدخل. المجاميع
- * بكلّ عملةٍ وحدها.
+ * سجلّ سنةٍ ميلادية من سجلّات الكفالات: ما دُفع (`paid`) يُعدّ ولو رُدّ بعدُ كلّه، وما رُدّ (`refunded`،
+ * كلّ الدفعة أو بعضها) يُسرد وحده ويُطرح؛ وما سوى ذلك (معلّق، متعثّر، منازع) لا يدخل. المجاميع
+ * بكلّ عملةٍ وحدها، وهي مجموعُ الأسطر المسرودة نفسها.
  */
 export function statementFor(year: number, ledgers: readonly SponsorshipLedger[]): Statement {
   const totals = new Map<string, CurrencyLine>();
@@ -283,17 +283,12 @@ export function statementFor(year: number, ledgers: readonly SponsorshipLedger[]
     for (const m of l.months) {
       for (const p of m.payments ?? []) {
         if (yearOf(p, m.month) !== year) continue;
-        if (p.status === "paid") {
-          paid.push(lineOf(p, m.month));
-          const back = refundOf(p)?.back;
-          if (back) refunded.push({ ...lineOf(p, m.month), amount: back });
-        } else if (p.status === "refunded") {
-          refunded.push(lineOf(p, m.month));
-          bump(p.currency, "received", Number(p.amount));
-        }
+        if (p.status !== "paid" && p.status !== "refunded") continue;
+        paid.push(lineOf(p, m.month));
+        const back = p.status === "refunded" ? Number(p.amount) : refundOf(p)?.back;
+        if (back) refunded.push({ ...lineOf(p, m.month), amount: back });
       }
     }
-    // المردود كلّه دُفع ثم رُدّ: دخل أعلاه فيما وصل، ويُطرح بسطره كما يُطرح بعضُ دفعةٍ رُدّ.
     for (const p of paid) bump(p.currency, "received", p.amount);
     for (const p of refunded) bump(p.currency, "refunded", p.amount);
     if (paid.length || refunded.length)

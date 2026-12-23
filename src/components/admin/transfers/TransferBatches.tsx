@@ -18,6 +18,7 @@ import { getFocusCountries } from "@/lib/focus-countries.functions";
 import { formatCount } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import {
+  heldCountry,
   HOLD_CODES,
   movedCount,
   recentMonths,
@@ -377,11 +378,15 @@ function Batches({ rows, onOpen }: { rows: BatchSummary[]; onOpen: (o: Opened) =
 function Board({
   board,
   setup,
+  held,
+  onHeld,
   onOpen,
   onChanged,
 }: {
   board: TransferBoard;
   setup: SetupState;
+  held: boolean;
+  onHeld: () => void;
   onOpen: (o: Opened) => void;
   onChanged: () => void | Promise<void>;
 }) {
@@ -399,6 +404,11 @@ function Board({
     setPanel((v) => ({ ...v, [p]: true }));
     focusSoon(() => refs[p].current, "start");
   };
+  useEffect(() => {
+    if (!held) return;
+    show("holds");
+    onHeld();
+  }, [held]);
   const fold = (p: Panel) => ({
     open: panel[p] === true,
     onOpen: (v: boolean) => setPanel((x) => ({ ...x, [p]: v })),
@@ -489,7 +499,11 @@ function Screen({ team }: { team?: Team | undefined }) {
   const locale = useLocale();
   const client = useQueryClient();
   const [opened, setOpened] = useState<Opened | null>(null);
-  const [picked, setPicked] = useState("");
+  // رابطٌ من صندوق القرارات يسمّي دولةً: تُفتح هي وقسمُ «المحجوز» فيها، مرّةً واحدة.
+  const [asked, setAsked] = useState(() =>
+    team || typeof window === "undefined" ? "" : heldCountry(window.location.hash),
+  );
+  const [picked, setPicked] = useState(asked);
   const box = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const focus = useQuery({
@@ -624,6 +638,8 @@ function Screen({ team }: { team?: Team | undefined }) {
                   key={country}
                   board={board.data.data.board}
                   setup={board.data.data.setup}
+                  held={asked === country}
+                  onHeld={() => setAsked("")}
                   onOpen={setOpened}
                   onChanged={reload}
                 />

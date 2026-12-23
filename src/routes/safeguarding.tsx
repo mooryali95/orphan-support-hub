@@ -26,11 +26,11 @@ const COPY = defineCopy("routes/safeguarding", {
   ar: {
     title: "الإبلاغ عن قلقٍ يخصّ حماية طفل",
     intro:
-      "إن رأيت أو سمعت ما يقلقك على سلامة طفلٍ مرتبطٍ بالمنصّة أو بجهةٍ ميدانية فيها، فأخبرنا هنا. لا يلزمك حساب، ولا يقرأ البلاغ إلا مسؤولو حماية الطفل.",
+      "إن رأيت أو سمعت ما يقلقك على سلامة طفلٍ مرتبطٍ بالمنصّة أو بجهةٍ ميدانية فيها، فأخبرنا هنا. لا يلزمك حساب، ولا يقرأ البلاغ إلا مسؤولو الحماية.",
     emergency: "إن كان الطفل في خطرٍ الآن، فاتّصل بالطوارئ أو الشرطة في بلدك أوّلاً، ثم أبلغنا.",
-    officerHeading: "مسؤول حماية الطفل",
+    officerHeading: "مسؤول الحماية",
     officerPending:
-      "لم تُعلن الندوة اسم مسؤول حماية الطفل بعد. يُحفظ بلاغك له وحده، وإن لم يكن مسؤولٌ مفعّلاً أُخبرت الإدارة أنّ بلاغاً ينتظر، ولا يظهر لها نصّه.",
+      "لم تُعلن الندوة اسم مسؤول الحماية بعد. يُحفظ بلاغك له وحده، وإن لم يكن مفعّلاً أُخبرت الإدارة أنّ بلاغاً ينتظر، ولا يظهر لها نصّه.",
     officerNamed: "يتلقّى البلاغات ويتابعها:",
     responseHeading: "متى نردّ",
     fallbackHeading: "إن تعذّر النموذج",
@@ -57,7 +57,7 @@ const COPY = defineCopy("routes/safeguarding", {
   en: {
     title: "Report a child protection concern",
     intro:
-      "If you have seen or heard something that worries you about the safety of a child connected to the platform or one of its field organisations, tell us here. No account is needed, and only child protection officers read reports.",
+      "If you have seen or heard something that worries you about the safety of a child connected to the platform or one of its field organisations, tell us here. No account is needed, and only safeguarding officers read reports.",
     emergency:
       "If a child is in danger right now, call the emergency services or police in your country first, then tell us.",
     officerHeading: "Safeguarding officer",
