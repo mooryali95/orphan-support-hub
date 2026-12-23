@@ -62,7 +62,7 @@ export const EMAIL_COPY = defineCopy("email/templates", {
       heading: "خطوة واحدة ويبدأ عبورك معنا",
       foot: "إن لم تُنشئ هذا الحساب فلا حاجة لأي إجراء؛ يكفي تجاهل الرسالة.",
       bodyA: "سجّلنا طلب إنشاء حساب باستخدام البريد",
-      bodyB: ". أكّد ملكيتك لهذا البريد لتفعيل الحساب والوصول إلى ملفّات الأيتام الموثّقة.",
+      bodyB: ". أكّد ملكيتك لهذا البريد لتفعيل الحساب والوصول إلى دليل الأيتام.",
       codeLead: "اكتب هذا الرمز في الصفحة التي طلبته منها:",
       orButton: "أو أكّد بالزر:",
       cta: "تأكيد البريد",
@@ -73,7 +73,7 @@ export const EMAIL_COPY = defineCopy("email/templates", {
       heading: "دُعيت للانضمام إلى المنصّة",
       foot: "إن وصلتك هذه الدعوة عن طريق الخطأ، فتجاهلها آمن تماماً.",
       body: (s: string) =>
-        `وُجّهت إليك دعوة للانضمام إلى ${s}؛ حيث يلتقي الكافلون بمكاتب الندوة وشركائها الميدانيين حول ملفّات موثّقة، وتتحوّل الكفالة من إحسانٍ عابر إلى مسار نماء مُتابَع.`,
+        `وُجّهت إليك دعوة للانضمام إلى ${s}؛ حيث يلتقي الكافلون بمكاتب الندوة وشركائها الميدانيين حول ملفّات تراجعها الإدارة، وتتحوّل الكفالة من إحسانٍ عابر إلى مسار نماء مُتابَع.`,
       cta: "قبول الدعوة",
     },
     magic: {
@@ -155,7 +155,7 @@ export const EMAIL_COPY = defineCopy("email/templates", {
       foot: "If you did not create this account, no action is needed; simply ignore this message.",
       bodyA: "We received a request to create an account with",
       bodyB:
-        ". Confirm that this address is yours to activate the account and reach verified orphan files.",
+        ". Confirm that this address is yours to activate the account and reach the children's directory.",
       codeLead: "Type this code on the page that asked for it:",
       orButton: "Or confirm with the button:",
       cta: "Confirm email",
@@ -166,7 +166,7 @@ export const EMAIL_COPY = defineCopy("email/templates", {
       heading: "You are invited to join the platform",
       foot: "If this invitation reached you by mistake, it is safe to ignore it.",
       body: (s: string) =>
-        `You are invited to join ${s}, where sponsors meet WAMY's offices and field partners around verified files, and sponsorship becomes a followed path of growth rather than passing charity.`,
+        `You are invited to join ${s}, where sponsors meet WAMY's offices and field partners around files the administration reviews, and sponsorship becomes a followed path of growth rather than passing charity.`,
       cta: "Accept the invitation",
     },
     magic: {

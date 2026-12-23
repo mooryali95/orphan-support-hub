@@ -32992,10 +32992,10 @@
    "file": "src/components/orphan/TrustSignals.tsx"
   },
   "components/orphans/SimilarReadyChildren.lead": {
-   "en": "Verified files that accept a new sponsorship, with a need close to this one.",
-   "ar": "ملفّاتٌ موثّقة تقبل كفالةً جديدة، باحتياجٍ قريبٍ من هذا الملف.",
+   "en": "Files that accept a new sponsorship, with a need close to this one.",
+   "ar": "ملفّاتٌ تقبل كفالةً جديدة، باحتياجٍ قريبٍ من هذا الملف.",
    "kind": "text",
-   "hash": "bb3a64534a92",
+   "hash": "09b26ae1f37a",
    "file": "src/components/orphans/SimilarReadyChildren.tsx"
   },
   "components/orphans/SimilarReadyChildren.open": {
@@ -35407,10 +35407,10 @@
    "file": "src/components/sponsorship/NoSponsorships.tsx"
   },
   "components/sponsorship/NoSponsorships.ready": {
-   "en": "Verified files that accept a new sponsorship now.",
-   "ar": "ملفّاتٌ موثّقة تقبل كفالةً جديدة الآن.",
+   "en": "Files that accept a new sponsorship now.",
+   "ar": "ملفّاتٌ تقبل كفالةً جديدة الآن.",
    "kind": "text",
-   "hash": "1e5708cdbc94",
+   "hash": "08f7dccaeaff",
    "file": "src/components/sponsorship/NoSponsorships.tsx"
   },
   "components/sponsorship/NoSponsorships.text": {
@@ -43209,11 +43209,11 @@
    "file": "src/lib/email-templates/copy.ts"
   },
   "email/templates.invite.body": {
-   "en": "You are invited to join {0}, where sponsors meet WAMY's offices and field partners around verified files, and sponsorship becomes a followed path of growth rather than passing charity.",
-   "ar": "وُجّهت إليك دعوة للانضمام إلى {0}؛ حيث يلتقي الكافلون بمكاتب الندوة وشركائها الميدانيين حول ملفّات موثّقة، وتتحوّل الكفالة من إحسانٍ عابر إلى مسار نماء مُتابَع.",
+   "en": "You are invited to join {0}, where sponsors meet WAMY's offices and field partners around files the administration reviews, and sponsorship becomes a followed path of growth rather than passing charity.",
+   "ar": "وُجّهت إليك دعوة للانضمام إلى {0}؛ حيث يلتقي الكافلون بمكاتب الندوة وشركائها الميدانيين حول ملفّات تراجعها الإدارة، وتتحوّل الكفالة من إحسانٍ عابر إلى مسار نماء مُتابَع.",
    "kind": "template",
    "params": 1,
-   "hash": "651545083e76",
+   "hash": "313034f02472",
    "file": "src/lib/email-templates/copy.ts"
   },
   "email/templates.invite.cta": {
@@ -43721,10 +43721,10 @@
    "file": "src/lib/email-templates/copy.ts"
   },
   "email/templates.signup.bodyB": {
-   "en": ". Confirm that this address is yours to activate the account and reach verified orphan files.",
-   "ar": ". أكّد ملكيتك لهذا البريد لتفعيل الحساب والوصول إلى ملفّات الأيتام الموثّقة.",
+   "en": ". Confirm that this address is yours to activate the account and reach the children's directory.",
+   "ar": ". أكّد ملكيتك لهذا البريد لتفعيل الحساب والوصول إلى دليل الأيتام.",
    "kind": "text",
-   "hash": "eee73eee5a34",
+   "hash": "4914766f9f68",
    "file": "src/lib/email-templates/copy.ts"
   },
   "email/templates.signup.codeLead": {
@@ -54332,10 +54332,10 @@
    "file": "src/routes/index.tsx"
   },
   "routes/index.childP1": {
-   "en": "A file on the platform isn't an appeal for pity. It's a verified record of a child with a name, a school, a city and a need stated in numbers; because what isn't measured isn't followed, and what isn't followed doesn't change.",
+   "en": "A file on the platform isn't an appeal for pity. It's a reviewed record of a child with a name, a school, a city and a need stated in numbers; because what isn't measured isn't followed, and what isn't followed doesn't change.",
    "ar": "الملفّ في المنصّة ليس نداء استعطاف. هو سجلٌّ مُراجَع لطفلٍ له اسم ومدرسة ومدينة واحتياج مُحدَّد بالرقم، لأن ما لا يُقاس لا يُتابَع، وما لا يُتابَع لا يتغيّر.",
    "kind": "text",
-   "hash": "8af369a72049",
+   "hash": "76c633c90ef9",
    "file": "src/routes/index.tsx"
   },
   "routes/index.childP2": {
@@ -56542,10 +56542,10 @@
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.fallbackOffice": {
-   "en": "Or contact the nearest WAMY office from the offices page.",
-   "ar": "أو تواصل مع أقرب مكتبٍ للندوة من صفحة المكاتب.",
+   "en": "Contact the nearest WAMY office from the offices page.",
+   "ar": "تواصل مع أقرب مكتبٍ للندوة من صفحة المكاتب.",
    "kind": "text",
-   "hash": "90a91de6c6d5",
+   "hash": "156ca6574be6",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.head.title": {

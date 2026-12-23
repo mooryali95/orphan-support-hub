@@ -222,7 +222,6 @@ function ContactPage() {
       <SiteHeader />
       <main id="main" tabIndex={-1} className="mx-auto max-w-xl px-4 py-8 sm:py-12">
         <h1 className="text-h1 font-bold">{c.title}</h1>
-        <p className="mt-2 text-muted-foreground">{c.lead}</p>
         {state === "sent" ? (
           <p role="status" className="mt-6 rounded-lg border p-4">
             {c.sent}
@@ -260,7 +259,9 @@ function ContactPage() {
             {fallback}
           </div>
         ) : (
-          <form onSubmit={submit} aria-busy={!setup && !mine} className="mt-6 space-y-4">
+          <form onSubmit={submit} aria-busy={!setup && !mine} className="mt-2 space-y-4">
+            {/* مع النموذج وحده: لا يُقال «اكتب سؤالك» لمن لا يجد أين يكتبه */}
+            <p className="text-muted-foreground">{c.lead}</p>
             {mine ? (
               <p className="text-small text-muted-foreground" data-contact-mine>
                 {c.from(isolate(mine))}

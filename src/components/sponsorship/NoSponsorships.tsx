@@ -19,7 +19,7 @@ const COPY = defineCopy("components/sponsorship/NoSponsorships", {
     pendingTitle: "لا كفالة جارية بعد",
     pendingText: "حين يُؤكَّد دفع الكفالة في «يحتاج إجراءك» تظهر هنا بخطّها وأثرها.",
     browse: "تصفّح الملفات",
-    ready: "ملفّاتٌ موثّقة تقبل كفالةً جديدة الآن.",
+    ready: "ملفّاتٌ تقبل كفالةً جديدة الآن.",
   },
   en: {
     title: "You haven't started a sponsorship yet",
@@ -28,7 +28,7 @@ const COPY = defineCopy("components/sponsorship/NoSponsorships", {
     pendingText:
       "Once the payment under “Needs your action” is confirmed, the sponsorship appears here with its steps and impact.",
     browse: "Browse files",
-    ready: "Verified files that accept a new sponsorship now.",
+    ready: "Files that accept a new sponsorship now.",
   },
 });
 
