@@ -7,6 +7,7 @@ import { MovedMonths } from "@/components/admin/transfers/MovedMonths";
 import { RefusalNote, Said } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import { refusedBy, useSaid, useSend } from "@/components/admin/transfers/use-transfer";
+import { TRANSFER_WAYS_COPY } from "@/components/admin/transfers/ways.copy";
 import { Button } from "@/components/ui/button";
 import { PanelSkeleton } from "@/components/ui/panel-state";
 import { formatDate } from "@/lib/format";
@@ -31,6 +32,7 @@ function Hold({
 }) {
   const c = useCopy(TRANSFERS_COPY);
   const codes = useCopy(TRANSFER_CODES_COPY);
+  const ways = useCopy(TRANSFER_WAYS_COPY);
   const locale = useLocale();
   const { busy, refused, send } = useSend();
   const who = h.child ?? h.org;
@@ -75,21 +77,25 @@ function Hold({
         />
       ) : h.way === "ask" ? (
         <ReasonStep
-          button={c.askAgain}
-          lead={c.askAgainLead}
-          yes={c.askAgain}
+          button={ways.askAgain}
+          lead={ways.askAgainLead}
+          yes={ways.askAgain}
           busy={busy}
           refused={refused}
           hook="ask-again"
           onSend={async (reason) => {
             const done = await send(() => askRefundAgain({ data: { id: h.id, reason } }));
-            if (done) onDone(c.askedAgain);
+            if (done) onDone(ways.askedAgain);
             return done !== null;
           }}
         />
       ) : (
         <p className="text-muted-foreground" data-hold-way={h.way ?? "officer"}>
-          {h.way === "asked" ? c.liftAsked : h.way === "recorded" ? c.liftRecorded : c.liftOfficer}
+          {h.way === "asked"
+            ? ways.liftAsked
+            : h.way === "recorded"
+              ? ways.liftRecorded
+              : c.liftOfficer}
         </p>
       )}
     </li>

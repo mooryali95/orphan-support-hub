@@ -20363,20 +20363,6 @@
    "hash": "e3cd6e87f2c6",
    "file": "src/components/admin/transfers/copy.ts"
   },
-  "components/admin/transfers/copy.askAgain": {
-   "en": "Ask for the month to be decided again",
-   "ar": "اطلب قرار الشهر من جديد",
-   "kind": "text",
-   "hash": "4738b50c6baa",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.askAgainLead": {
-   "en": "The sponsor was told that this amount goes back to them. An admin other than the one who promised it answers: send it to the child, keep it held, or keep the refund. The sponsor gets one line if the decision changes.",
-   "ar": "قيل لصاحب الكفالة إن هذا المبلغ يُرد إليه. يجيب مديرٌ غير من وعد بالرد: يُرسل إلى الطفل، أو يبقى محفوظاً، أو يبقى الرد. ويصل الكافلَ سطرٌ واحد إن تغيّر القرار.",
-   "kind": "text",
-   "hash": "ca99fa42ccda",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
   "components/admin/transfers/copy.askLast": {
    "en": "Then record the bank reference here, and the organization sees the list.",
    "ar": "ثم سجّل رقم التحويل هنا، فتظهر القائمة للجهة.",
@@ -20418,13 +20404,6 @@
    "ar": "نعم، اعتمد وأقفل القائمة",
    "kind": "text",
    "hash": "996d1018b5d8",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.askedAgain": {
-   "en": "The month was sent to be decided again. Another admin answers in the decision inbox.",
-   "ar": "طُلب قرار الشهر من جديد. يجيبه مديرٌ آخر في صندوق القرارات.",
-   "kind": "text",
-   "hash": "6e92065b3b19",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.back": {
@@ -21155,25 +21134,11 @@
    "hash": "ec114589aecc",
    "file": "src/components/admin/transfers/copy.ts"
   },
-  "components/admin/transfers/copy.liftAsked": {
-   "en": "A refund was promised to its owner, and the month was sent to be decided again. An admin other than the one who promised it answers in the decision inbox.",
-   "ar": "وُعد صاحبها بالرد، وطُلب قرار الشهر من جديد. ينتظر الجواب في صندوق القرارات من مديرٍ غير من وعد.",
-   "kind": "text",
-   "hash": "3569480ea58c",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
   "components/admin/transfers/copy.liftOfficer": {
    "en": "The safeguarding officer lifts it.",
    "ar": "يرفعه مسؤول الحماية.",
    "kind": "text",
    "hash": "5e5344ddf377",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.liftRecorded": {
-   "en": "The amount is recorded as sent back to its owner from the bank. Another admin confirms it in the decision inbox, or says it never left.",
-   "ar": "سُجّل أن المبلغ خرج من البنك إلى صاحبه. يؤكّده مديرٌ آخر في صندوق القرارات، أو يقول إنه لم يخرج.",
-   "kind": "text",
-   "hash": "ac5dbd3915cf",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.lifted": {
@@ -21910,13 +21875,6 @@
    "ar": "هذا الإثبات داخل تحويلٍ قائم، فلا يُلغى من هنا.",
    "kind": "text",
    "hash": "c242e412feb3",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
-  "components/admin/transfers/copy.oneApprover": {
-   "en": "One approver: money that the bank returns cannot be sent again until new settings with a second approver are activated.",
-   "ar": "معتمِدٌ واحد: مالٌ يعيده البنك لن يُرسل ثانيةً حتى يُفعَّل إعدادٌ جديد فيه معتمِدٌ ثانٍ.",
-   "kind": "text",
-   "hash": "9b36121a90ac",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.openBatch": {
@@ -23176,13 +23134,6 @@
    "hash": "41578b629f52",
    "file": "src/components/admin/transfers/copy.ts"
   },
-  "components/admin/transfers/copy.twoApprovers": {
-   "en": "Name two approvers. Money that the bank returns is not sent again on the approval of whoever asked for its return. With only one, it stops until new settings are activated.",
-   "ar": "سمِّ معتمِدَين. المال الذي يعيده البنك لا يُرسل ثانيةً باعتماد من طلب إعادته، فإن كان وحده وقف حتى يُفعَّل إعدادٌ جديد.",
-   "kind": "text",
-   "hash": "61e34e857d1b",
-   "file": "src/components/admin/transfers/copy.ts"
-  },
   "components/admin/transfers/copy.upTo": {
    "en": "Paid up to the end of",
    "ar": "ما دُفع حتى نهاية",
@@ -23358,6 +23309,55 @@
    "kind": "plural",
    "hash": "0d6d99dbd9f6",
    "file": "src/components/admin/transfers/TeamTransfers.copy.ts"
+  },
+  "components/admin/transfers/ways.askAgain": {
+   "en": "Ask for the month to be decided again",
+   "ar": "اطلب قرار الشهر من جديد",
+   "kind": "text",
+   "hash": "4738b50c6baa",
+   "file": "src/components/admin/transfers/ways.copy.ts"
+  },
+  "components/admin/transfers/ways.askAgainLead": {
+   "en": "The sponsor was told that this amount goes back to them. An admin other than the one who promised it answers: send it to the child, keep it held, or keep the refund. The sponsor gets one line if the decision changes.",
+   "ar": "قيل لصاحب الكفالة إن هذا المبلغ يُرد إليه. يجيب مديرٌ غير من وعد بالرد: يُرسل إلى الطفل، أو يبقى محفوظاً، أو يبقى الرد. ويصل الكافلَ سطرٌ واحد إن تغيّر القرار.",
+   "kind": "text",
+   "hash": "ca99fa42ccda",
+   "file": "src/components/admin/transfers/ways.copy.ts"
+  },
+  "components/admin/transfers/ways.askedAgain": {
+   "en": "The month was sent to be decided again. Another admin answers in the decision inbox.",
+   "ar": "طُلب قرار الشهر من جديد. يجيبه مديرٌ آخر في صندوق القرارات.",
+   "kind": "text",
+   "hash": "6e92065b3b19",
+   "file": "src/components/admin/transfers/ways.copy.ts"
+  },
+  "components/admin/transfers/ways.liftAsked": {
+   "en": "A refund was promised to its owner, and the month was sent to be decided again. An admin other than the one who promised it answers in the decision inbox.",
+   "ar": "وُعد صاحبها بالرد، وطُلب قرار الشهر من جديد. ينتظر الجواب في صندوق القرارات من مديرٍ غير من وعد.",
+   "kind": "text",
+   "hash": "3569480ea58c",
+   "file": "src/components/admin/transfers/ways.copy.ts"
+  },
+  "components/admin/transfers/ways.liftRecorded": {
+   "en": "The amount is recorded as sent back to its owner from the bank. Another admin confirms it in the decision inbox, or says it never left.",
+   "ar": "سُجّل أن المبلغ خرج من البنك إلى صاحبه. يؤكّده مديرٌ آخر في صندوق القرارات، أو يقول إنه لم يخرج.",
+   "kind": "text",
+   "hash": "ac5dbd3915cf",
+   "file": "src/components/admin/transfers/ways.copy.ts"
+  },
+  "components/admin/transfers/ways.oneApprover": {
+   "en": "One approver: money that the bank returns cannot be sent again until new settings with a second approver are activated.",
+   "ar": "معتمِدٌ واحد: مالٌ يعيده البنك لن يُرسل ثانيةً حتى يُفعَّل إعدادٌ جديد فيه معتمِدٌ ثانٍ.",
+   "kind": "text",
+   "hash": "9b36121a90ac",
+   "file": "src/components/admin/transfers/ways.copy.ts"
+  },
+  "components/admin/transfers/ways.twoApprovers": {
+   "en": "Name two approvers. Money that the bank returns is not sent again on the approval of whoever asked for its return. With only one, it stops until new settings are activated.",
+   "ar": "سمِّ معتمِدَين. المال الذي يعيده البنك لا يُرسل ثانيةً باعتماد من طلب إعادته، فإن كان وحده وقف حتى يُفعَّل إعدادٌ جديد.",
+   "kind": "text",
+   "hash": "61e34e857d1b",
+   "file": "src/components/admin/transfers/ways.copy.ts"
   },
   "components/admin/trust.actions.country_source_mode": {
    "en": "Office mode switch",
