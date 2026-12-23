@@ -2,7 +2,15 @@ import { NearView } from "@/components/NearView";
 import { createFileRoute, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+} from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { PanelState } from "@/components/admin/PanelState";
@@ -23,7 +31,6 @@ import { Name } from "@/components/kit/Name";
 import { OfficesAdmin } from "@/components/offices/OfficesAdmin";
 import DataBuilding from "@/components/admin/data/DataBuilding";
 import TrustCenter from "@/components/admin/trust/TrustCenter";
-import { RecordsConsole } from "@/components/admin/console/RecordsConsole";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminMfaGate } from "@/components/admin/AdminMfaGate";
 import { TestAccounts } from "@/components/admin/TestAccounts";
@@ -82,6 +89,15 @@ const DecisionTimeline = lazy(() =>
 );
 // ملخّص المالك الأسبوعي (O1) في قطعته: يُحمَّل حين يُفتح لسان التقرير.
 const OwnerWeeklySummary = lazy(() => import("@/components/admin/OwnerWeeklySummary"));
+// السجلّات بصفحاتها وبحثها: لتبويباتها وحدها، لا لمن فتح «اليوم»
+const LazyRecords = lazy(() =>
+  import("@/components/admin/console/RecordsConsole").then((m) => ({ default: m.RecordsConsole })),
+);
+const RecordsConsole = (p: ComponentProps<typeof LazyRecords>) => (
+  <Suspense fallback={<Skeleton className="mt-8 h-64 w-full" />}>
+    <LazyRecords {...p} />
+  </Suspense>
+);
 // تحويل الكفالات إلى الجهات الميدانية في قطعته: يُحمَّل حين يُفتح لسان التحويلات.
 const TransferBatches = lazy(() => import("@/components/admin/transfers/TransferBatches"));
 const GuestAdminViews = lazy(() => import("@/components/admin/guest-views/GuestAdminViews"));

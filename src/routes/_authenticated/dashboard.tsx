@@ -14,7 +14,6 @@ import { trialSlots } from "@/lib/trial-slots";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Button } from "@/components/ui/button";
 import { listMySponsorships } from "@/lib/sponsorships.functions";
-import { SponsorActions } from "@/components/sponsorship/SponsorActions";
 import { NoSponsorships } from "@/components/sponsorship/NoSponsorships";
 import { formatMoneyTotals, riyadhToday, totalsByCurrency } from "@/lib/format";
 import { brandFor, pageTitle } from "@/config/brand";
@@ -90,6 +89,11 @@ const ProposalCard = trialSlots?.ProposalCard;
 
 // «أين ذهب دعمك»: المعتمد من صرف دعم الكافل، لكلّ نوع، يُحمَّل كسولاً.
 const FundTrail = lazy(() => import("@/components/impact/FundTrail"));
+
+// «يحتاج إجراءك» وزرّ دفعه: لمن له كفالة وحده
+const SponsorActions = lazy(() =>
+  import("@/components/sponsorship/SponsorActions").then((m) => ({ default: m.SponsorActions })),
+);
 
 // أدوات الشريط الختامي تُحمَّل حين تُفتح، والاحتفاء حين يعود من الدفع (ميزانية الصفحات)
 const MyJourney = lazy(() =>
@@ -229,7 +233,11 @@ function DashboardPage() {
       )}
 
       {/* 1. ما يحتاج إجراءك — يغيب كلّه إن لم يكن شيء */}
-      {ready && <SponsorActions list={sponsorships} />}
+      {ready && sponsorships.length > 0 && (
+        <Suspense fallback={null}>
+          <SponsorActions list={sponsorships} />
+        </Suspense>
+      )}
 
       {/* 2. القصّة: أطفالك هذا الشهر وسجلّ أثرهم، قائمةٌ واحدة */}
       <div id="sponsorship-cards" className="scroll-mt-24">
