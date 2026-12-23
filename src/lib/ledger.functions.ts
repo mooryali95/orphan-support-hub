@@ -45,6 +45,9 @@ export type LedgerPayment = {
   transfer?: "none" | "sent" | "delivered";
   sent_on?: string | null;
   delivered_on?: string | null;
+  /** ما سُلّم للأسرة فعلاً، بعملته: قد يصل أقلّ ممّا أُرسل. يُعرض هو لا المبلغ المدفوع. */
+  handed_amount?: number | null;
+  handed_currency?: string | null;
 };
 
 export type PaymentLookup =

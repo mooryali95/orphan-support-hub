@@ -5,10 +5,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { callRpc } from "@/lib/rpc-call";
 
 /**
- * كفالةٌ مالها محتجز منذ أكثر من شهر: منذ متى، وما الذي دُفع ولم يُرسل، ثم قرار المدير. لا سبب
- * الحجز هنا ولا اسم الكافل، والقاعدة تفحص الإدارة والعامل الثاني في النداءين.
+ * كفالةٌ مالها محتجز منذ أكثر من شهر، أو غادر طفلها، أو انتهت بغير طلب صاحبها: منذ متى، وما الذي دُفع
+ * ولم يُرسل، ثم قرار المدير. لا سبب الحجز هنا ولا اسم الكافل، والقاعدة تفحص الإدارة والعامل الثاني في النداءين.
  */
 export type ChargeHold = {
+  cause: "held" | "left" | "ended";
   since: string | null;
   payments: { month: string; amount: number; currency: string; in_open_batch: boolean }[];
 };

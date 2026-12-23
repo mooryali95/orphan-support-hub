@@ -151,9 +151,11 @@ function AtOrg({ screen }: { screen: BatchScreen }) {
     facts.push([c.after.gap, <Cash amount={account.before_gap} currency={b.currency} />]);
   // المحفوظ لأسرٍ لم يُوصل إليها يُقال وحده، فلا يُعدّ مرّتين.
   if (b.received_on && account?.undistributed != null) {
-    const left = (account.undistributed * 100 - (account.waiting ?? 0) * 100) / 100;
-    if (left !== 0 || !account.waiting)
-      facts.push([c.after.left, <Cash amount={left} currency={cur} />]);
+    const kept = (account.waiting ?? 0) + (account.remainder ?? 0);
+    const left = Math.round(account.undistributed * 100 - kept * 100) / 100;
+    if (left !== 0 || kept === 0) facts.push([c.after.left, <Cash amount={left} currency={cur} />]);
+    if (account.remainder)
+      facts.push([c.after.remainder, <Cash amount={account.remainder} currency={cur} />]);
   }
   if (account?.waiting)
     facts.push([c.after.waiting, <Cash amount={account.waiting} currency={cur} />]);

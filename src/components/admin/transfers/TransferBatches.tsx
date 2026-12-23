@@ -207,6 +207,7 @@ function OrgCard({
           [c.coverage.sent, x.sent],
         ] as const;
         const why = HOLD_CODES.filter((k) => (x.out_by_code?.[k] ?? 0) > 0);
+        const ledger = (["before", "part"] as const).filter((k) => (x[k]?.count ?? 0) > 0);
         return (
           <div key={x.currency} className="space-y-3" data-coverage={x.currency}>
             <p className="text-caption text-muted-foreground">{c.inCurrency(x.currency)}</p>
@@ -233,6 +234,19 @@ function OrgCard({
                   ))}
                 </ul>
               </details>
+            )}
+            {ledger.length > 0 && (
+              <div className="text-small leading-7 text-muted-foreground" data-coverage-ledger>
+                <p>{c.inLedger}</p>
+                <ul>
+                  {ledger.map((k) => (
+                    <li key={k}>
+                      {c.coverage[k]}: {c.payments(x[k]!.count)} ·{" "}
+                      <Cash amount={x[k]!.sum} currency={x.currency} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
             <RefusalNote refused={refused} />
             {doing ? (

@@ -15,12 +15,16 @@ import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 
 const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
   ar: {
-    since: (date: string) => `مال هذه الكفالة محتجز منذ ${date}.`,
+    since: {
+      held: (date: string) => `مال هذه الكفالة محتجز منذ ${date}.`,
+      left: (date: string) => `غادر الطفل الرعاية في ${date}، فلا يُرسل إليه ما دُفع له.`,
+      ended: (date: string) => `انتهت هذه الكفالة في ${date} بغير طلب من صاحبها.`,
+    },
     unsent: "دُفع ولم يُرسل:",
     nothing: "لا دفعة تنتظر الإرسال في هذه الكفالة.",
     inBatch: "في تحويل مفتوح",
     explain:
-      "الانتظار يترك كلّ شيء كما هو، ويعود السؤال بعد شهر إن بقي الحجز. والرد ينهي الكفالة، ويلغي اشتراكها عند مزوّد الدفع إن كان لها اشتراك، ويفتح بندًا لكلّ مبلغ يجب رده: من لوحة المزوّد، أو بتحويل بنكي لما وصل بتحويل. ويُكتب ذلك للكافل بلا سبب.",
+      "الانتظار يترك كلّ شيء كما هو، ويعود السؤال بعد شهر إن بقي المبلغ. والرد ينهي الكفالة، ويلغي اشتراكها عند مزوّد الدفع إن كان لها اشتراك، ويفتح بندًا لكلّ مبلغ يجب رده: من لوحة المزوّد، أو بتحويل بنكي لما وصل بتحويل. ويُكتب ذلك للكافل بلا سبب.",
     note: "سبب القرار",
     noteHint: "من 5 أحرف إلى 500، ويراه المديرون وحدهم.",
     wait: "ننتظر",
@@ -46,12 +50,17 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     } as Record<string, string>,
   },
   en: {
-    since: (date: string) => `The money of this sponsorship has been held since ${date}.`,
+    since: {
+      held: (date: string) => `The money of this sponsorship has been held since ${date}.`,
+      left: (date: string) =>
+        `The child left care on ${date}, so what was paid for them cannot be sent.`,
+      ended: (date: string) => `This sponsorship ended on ${date}, not at the sponsor's request.`,
+    },
     unsent: "Paid and not sent:",
     nothing: "No payment of this sponsorship is waiting to be sent.",
     inBatch: "In an open transfer",
     explain:
-      "Waiting leaves everything as it is, and the question returns after a month if the hold remains. Refunding ends the sponsorship, cancels its subscription at the provider if it has one, and opens an item for each amount to return: on the provider's dashboard, or by bank transfer for what came by bank transfer. The sponsor is told, with no reason.",
+      "Waiting leaves everything as it is, and the question returns after a month if the amount is still here. Refunding ends the sponsorship, cancels its subscription at the provider if it has one, and opens an item for each amount to return: on the provider's dashboard, or by bank transfer for what came by bank transfer. The sponsor is told, with no reason.",
     note: "Reason for the decision",
     noteHint: "5 to 500 characters, seen by admins only.",
     wait: "Wait",
@@ -109,7 +118,7 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
         {c.errors[moot ?? (data?.ok ? "" : (data?.error ?? ""))] ?? c.loadFailed}
       </p>
     );
-  const { since, payments } = data.data;
+  const { since, payments, cause } = data.data;
   const blocked = payments.some((p) => p.in_open_batch);
 
   async function act(decision: "wait" | "refund") {
@@ -134,7 +143,7 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
   return (
     <div className="space-y-4">
       <div className="space-y-2 rounded-xl border border-border p-4 text-small leading-7">
-        {since && <p>{c.since(formatDate(since, locale))}</p>}
+        {since && <p>{(c.since[cause] ?? c.since.held)(formatDate(since, locale))}</p>}
         {payments.length === 0 ? (
           <p>{c.nothing}</p>
         ) : (
