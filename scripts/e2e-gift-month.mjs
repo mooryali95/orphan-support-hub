@@ -127,6 +127,13 @@ export function world({ cfg, browser, base, pay = base, shots, state = {} }) {
         await page.evaluate(() => window.scrollTo(0, 0));
         await save("-screen");
       }
+      // ما يُحمَّل حين يُقترب منه (`NearView`) يُقترب منه أوّلاً، فلا يظهر مكانه فارغاً
+      for (let i = 0; i < 6; i++) {
+        const later = page.locator("[data-near-deferred]").first();
+        if (!(await later.count())) break;
+        await later.evaluate((el) => el.scrollIntoView()).catch(() => {});
+        await still(page);
+      }
       // من أعلى الصفحة: الترويسة الثابتة لا تقع في وسط اللقطة
       await page.evaluate(() => window.scrollTo(0, 0));
       await save("", { fullPage: true });
