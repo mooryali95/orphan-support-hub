@@ -89,7 +89,8 @@ REVOKE ALL ON public.refund_decided FROM PUBLIC, anon, authenticated;
 -- ═══════════════════════════════════════════════════════════════
 -- أين كلّ سنتٍ من كلّ دفعةٍ الآن؟ جوابٌ واحد يقرؤه كلّ من يسأل: يُرسل؟ يُنفق؟ يُردّ؟ يُنبَّه عليه؟ يُعدّ؟
 -- ═══════════════════════════════════════════════════════════════
---  * الأماكن: مردود، موعودٌ بردّه (بندُ ردٍّ قائم أو ردٌّ بنكيٌّ مسجَّل)، متنازَعٌ عليه، في سجلّ الدعم (معتمد)، رسمٌ خُصم،
+--  * الأماكن: مردود، موعودٌ بردّه (بندُ ردٍّ قائم، أو ردٌّ بنكيٌّ مسجَّل، أو قال مديرٌ «نردّ» عن كفالته ولم يخرج منها ولم
+--    يُرفع وعده)، متنازَعٌ عليه، في سجلّ الدعم (معتمد)، رسمٌ خُصم،
 --    في تحويلٍ مفتوح، أُرسل، وصل الجهة، سُلّم، ينتظر أسرته، عاد ناقصاً، ضاع في الطريق وقُبل، وحرٌّ لم يخرج.
 --    مجموعها ناقصاً `correction` هو المدفوع تماماً. و`correction` ما ردّه المزوّد أو نازعه صاحبه بعد أن خرج: تتحمّله الندوة.
 --  * الحرّ مكانه `place`: `sendable` يُرسل الآن، أو `blocked` بسببه `reason`، أو `outside` سُوّي قبل شهر البدء.
@@ -399,6 +400,7 @@ CREATE OR REPLACE FUNCTION public.sponsorship_ledger(_sponsorship uuid)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
+ SET jit TO off
 AS $function$
 DECLARE _s public.sponsorships; _o public.orphans; _months JSONB; _from DATE; _to DATE;
         _g public.guest_supports; _gm DATE; _cur TEXT; _amount NUMERIC;
@@ -902,6 +904,7 @@ CREATE OR REPLACE FUNCTION public.admin_support_summary(_months integer DEFAULT 
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
+ SET jit TO off
 AS $function$
 DECLARE
   _m     INTEGER := LEAST(GREATEST(COALESCE(_months, 12), 1), 24);
