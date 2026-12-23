@@ -403,7 +403,7 @@ async function applyGuestEvent(
       let email = event.payerEmail ?? null;
       let customerId = event.providerCustomerId ?? null;
       let subscriptionId = event.providerSubscriptionId;
-      if (!email && event.providerCheckoutId && provider.lookupCheckout) {
+      if (!email && !event.payerErased && event.providerCheckoutId && provider.lookupCheckout) {
         const found = await provider.lookupCheckout(event.providerCheckoutId);
         email = found.email;
         customerId = customerId ?? found.customerId;
@@ -411,7 +411,7 @@ async function applyGuestEvent(
       }
       // التجديد يتبع دفعةً عُرف صاحبها: يُقيَّد ولو سقط بريده من الحدث، والقاعدة وحدها ترفض
       // أوّل دفعةٍ بلا بريد. وإلا أُعيد الحدث بلا نهاية وبقي مالٌ خُصم بلا سطر.
-      if (!email && event.kind !== "subscription.charged")
+      if (!email && !event.payerErased && event.kind !== "subscription.charged")
         throw new WebhookApplyError("دفعة ضيفٍ بلا بريدٍ من المزوّد");
       // بريد الإيصال يُوضع في الطابور مرّةً واحدة برابطٍ بلا رمز؛ رمز المطالبة
       // يصكّه المُصرِّف لحظة الإرسال (email-outbox.server.ts)، فلا يُحفظ صريحاً.

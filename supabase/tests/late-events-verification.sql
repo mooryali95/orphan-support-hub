@@ -573,4 +573,146 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS — ما حفظه الإصدار السابق بنداً يُطبَّق بوقته ومعاملته ويُغلق بندُه';
 END $$;
+
+-- رمزُ دعمٍ بدأ بلا حساب، ومن يطالب به.
+CREATE FUNCTION pg_temp.token(_n INT) RETURNS TEXT LANGUAGE sql AS $$ SELECT repeat(to_hex(10 + _n % 6), 62) || lpad(_n::text, 2, '0'); $$;
+CREATE FUNCTION pg_temp.as_who(_user TEXT, _aal TEXT DEFAULT 'aal1') RETURNS VOID LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims', CASE WHEN _user IS NULL THEN '' ELSE format('{"sub":"%s","role":"authenticated","aal":"%s"}', _user, _aal) END, true);
+$$;
+CREATE FUNCTION pg_temp.claim(_n INT, _user TEXT) RETURNS JSONB LANGUAGE plpgsql AS $$
+DECLARE _r JSONB;
+BEGIN
+  PERFORM pg_temp.as_who(_user); _r := public.claim_guest_support(pg_temp.token(_n)); PERFORM pg_temp.as_who(NULL); RETURN _r;
+END $$;
+-- محوٌ بطلب صاحبه وقع قبل `_ago`.
+CREATE FUNCTION pg_temp.erase(_user TEXT, _ago INTERVAL) RETURNS JSONB LANGUAGE plpgsql AS $$
+DECLARE _r JSONB; _c UUID := (SELECT id FROM public.cc_contacts WHERE user_id = _user::uuid);
+BEGIN
+  PERFORM pg_temp.as_who('b4a00000-0000-4000-8000-0000000000ad', 'aal2');
+  _r := public.cc_dsr_erase(_c, 'طلب صاحب البيانات محوها', true);
+  PERFORM pg_temp.as_who(NULL);
+  SET LOCAL session_replication_role = replica;
+  UPDATE public.cc_contacts SET erased_at = now() - _ago WHERE id = _c;
+  UPDATE public.cc_suppressions SET at = now() - _ago
+   WHERE reason = 'erasure' AND address_hash = (SELECT public.cc_email_hash(email) FROM auth.users WHERE id = _user::uuid);
+  SET LOCAL session_replication_role = origin;
+  RETURN _r;
+END $$;
+
+-- ١٣) من مُحيت بياناته ثم عاد ودفع باختياره: بريدُه الجديد يُحفظ، وإيصالُه وربطُه يعملان، والبريد إليه يبقى موقوفاً ويُقال ذلك.
+DO $$
+DECLARE _back TEXT := 'b4a00000-0000-4000-8000-000000000003'; _home TEXT := 'b4a00000-0000-4000-8000-000000000004';
+        _g UUID; _r JSONB; _s UUID; _old UUID; _new UUID; _n INT;
+BEGIN
+  INSERT INTO public.cc_suppressions (address_hash, scope, reason, source, at)
+  VALUES (public.cc_email_hash('back@example.test'), 'all', 'erasure', 'admin', now() - interval '60 days');
+  FOR _n IN 14..15 LOOP
+    _g := pg_temp.guest(CASE _n WHEN 14 THEN 44 ELSE 15 END, NULL, _n = 15);
+    PERFORM public.record_guest_payment(_g, 'creem', 'ch_b' || _n, 'tran_b' || _n, 'cus_b' || _n, CASE _n WHEN 15 THEN 'sub_b15' END, 'back@example.test', 50, 'USD', now() - interval '1 hour');
+    IF (SELECT payer_email || ' ' || provider_customer_id FROM public.guest_supports WHERE id = _g) IS DISTINCT FROM 'back@example.test cus_b' || _n THEN
+      RAISE EXCEPTION 'FAIL — عاد ودفع فضاع بريدُه الذي يربط به دعمه: %', (SELECT to_jsonb(g) FROM public.guest_supports g WHERE id = _g);
+    END IF;
+    -- البريد إليه موقوف: قبل دور الإرسال وبعده يقول الإيصال ذلك، ولا يَعِد برسالة.
+    FOR _i IN 1..2 LOOP
+      _r := public.public_guest_receipt(_g, pg_temp.token(CASE _n WHEN 14 THEN 44 ELSE 15 END));
+      IF (_r->>'mail_stopped')::boolean IS NOT TRUE OR (_r->>'receipt_emailed')::boolean OR NOT (_r->>'claimable')::boolean OR _r->>'email_hint' IS NULL THEN
+        RAISE EXCEPTION 'FAIL — إيصالُ من أُوقف بريدُه: %', _r;
+      END IF;
+      PERFORM public.cc_gate_pending();
+    END LOOP;
+    IF EXISTS (SELECT 1 FROM public.notifications WHERE entity_id = _g AND email_state <> 'skipped') THEN RAISE EXCEPTION 'FAIL — رسالةٌ إلى من طلب ألّا يُراسَل'; END IF;
+  END LOOP;
+  -- والرابطُ في يده يعمل: رمزُ الدخول، ثم الربط بحسابٍ بالبريد نفسه.
+  _r := public.guest_claim_begin(pg_temp.token(44));
+  IF _r->>'code' <> 'ok' THEN RAISE EXCEPTION 'FAIL — رمزُ الدخول: %', _r; END IF;
+  INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (_back::uuid, 'back@example.test', now()), (_home::uuid, 'home@example.test', now());
+  _r := pg_temp.claim(44, _back);
+  IF (_r->>'ok')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'FAIL — لم يستطع ربط دعمه: %', _r; END IF;
+  _r := pg_temp.claim(15, _back); _s := (_r->>'sponsorship_id')::uuid;
+  IF pg_temp.status(_s) IS DISTINCT FROM 'active' THEN RAISE EXCEPTION 'FAIL — لم يستطع ربط كفالته: %', _r; END IF;
+  IF public.billing_portal_ref(_s, _back::uuid)->>'customer_id' IS DISTINCT FROM 'cus_b15' THEN RAISE EXCEPTION 'FAIL — صفحةُ بطاقة كفالته الجديدة: %', public.billing_portal_ref(_s, _back::uuid); END IF;
+
+  -- وصاحبُ حساب: كفالتُه التي سبقت المحو لا تعيد إليه شيئاً ولو جُدّدت بعده، وكفالتُه الجديدة تُفتح صفحةُ بطاقتها.
+  _old := pg_temp.live(16, interval '90 days');
+  UPDATE public.sponsorships SET sponsor_id = _home::uuid, created_at = now() - interval '91 days' WHERE id = _old;
+  PERFORM public.billing_state_apply(_old, 'creem', 'cus_home', 'active', NULL, now() - interval '70 days', 'sub_l16', 'home@example.test');
+  PERFORM pg_temp.erase(_home, interval '60 days');
+  PERFORM pg_temp.pay(_old, 'tran_home_2', interval '30 days');
+  PERFORM public.billing_state_apply(_old, 'creem', 'cus_home', 'active', NULL, now() - interval '30 days', 'sub_l16', 'home@example.test');
+  IF EXISTS (SELECT 1 FROM public.sponsorship_billing WHERE sponsorship_id = _old AND (customer_id IS NOT NULL OR customer_email_hash IS NOT NULL)) THEN
+    RAISE EXCEPTION 'FAIL — تجديدُ كفالةٍ سبقت المحو أعاد ما مُحي'; END IF;
+  _new := pg_temp.live(17, interval '1 hour');
+  UPDATE public.sponsorships SET sponsor_id = _home::uuid WHERE id = _new;
+  PERFORM public.billing_state_apply(_new, 'creem', 'cus_home', 'active', NULL, now(), 'sub_l17', 'home@example.test');
+  IF public.billing_portal_ref(_new, _home::uuid)->>'customer_id' IS DISTINCT FROM 'cus_home' THEN
+    RAISE EXCEPTION 'FAIL — كفالةٌ بدأها بعد المحو بلا صفحة بطاقة: %', public.billing_portal_ref(_new, _home::uuid); END IF;
+  -- ويطلب المحو ثانيةً: يزول ما عاد به، ولا يعيده خبرٌ وقع بين المحوين.
+  _g := pg_temp.guest(45);
+  PERFORM public.record_guest_payment(_g, 'creem', 'ch_h1', 'tran_h1', 'cus_home', NULL, 'home@example.test', 50, 'USD', now() - interval '20 days');
+  PERFORM pg_temp.erase(_home, interval '10 days');
+  IF (SELECT payer_email FROM public.guest_supports WHERE id = _g) IS NOT NULL THEN RAISE EXCEPTION 'FAIL — المحو الثاني لم يمحُ ما دفع به بعد الأوّل'; END IF;
+  _r := public.public_guest_receipt(_g, pg_temp.token(45));
+  IF (_r->>'claimable')::boolean OR (_r->>'mail_stopped')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'FAIL — إيصالٌ مُحي بريدُه يعرض ربطاً لا يستطيعه أحد: %', _r; END IF;
+  _g := pg_temp.guest(46);
+  PERFORM public.record_guest_payment(_g, 'creem', 'ch_h2', 'tran_h2', 'cus_home', NULL, 'home@example.test', 50, 'USD', now() - interval '15 days');
+  IF (SELECT payer_email FROM public.guest_supports WHERE id = _g) IS NOT NULL THEN RAISE EXCEPTION 'FAIL — خبرٌ بين محوين أعاد ما مُحي'; END IF;
+  RAISE NOTICE 'PASS — من عاد بعد المحو يدفع ويربط ويُدير بطاقته، وما مُحي لا يعود';
+END $$;
+
+-- ١٤) والمحو يشمل حمولات أحداث الدفع، ما طُبّق منها وما ينتظر: لا اسم ولا بريد ولا عنوان، والمنتظر يُطبَّق بعده بمبلغه ووقته.
+CREATE FUNCTION pg_temp.event(_x TEXT, _s UUID, _g UUID, _mail TEXT, _ago INTERVAL, _done BOOLEAN) RETURNS VOID LANGUAGE sql AS $$
+  INSERT INTO public.payment_events (provider, provider_event_id, event_type, sponsorship_id, guest_support_id, signature_verified, processed_at, created_at, error, payload)
+  VALUES ('creem', 'evt_er_' || _x, 'payment.succeeded', _s, _g, true, CASE WHEN _done THEN now() END, now() - _ago, CASE WHEN NOT _done THEN 'رُدّ بريدُ ' || _mail END,
+    jsonb_build_object('id', 'evt_er_' || _x, 'created_at', floor(extract(epoch FROM now() - _ago) * 1000), 'eventType', 'checkout.completed', 'object', jsonb_build_object(
+      'id', 'ch_er_' || _x, 'order', jsonb_build_object('id', 'ord_er_' || _x, 'amount', 5000, 'currency', 'USD', 'transaction', 'tran_er_' || _x, 'customer', 'cust_er_' || _x),
+      'customer', jsonb_build_object('id', 'cust_er_' || _x, 'email', _mail, 'name', 'صاحب البطاقة ' || _x, 'country', 'SN'),
+      'subscription', jsonb_build_object('id', 'sub_er_' || _x, 'customer', jsonb_build_object('id', 'cust_er_' || _x, 'email', _mail)),
+      'product', jsonb_build_object('name', 'كفالة', 'price', 100), 'custom_fields', jsonb_build_array(jsonb_build_object('key', 'n', 'text', jsonb_build_object('value', 'صاحب البطاقة ' || _x))),
+      'metadata', jsonb_strip_nulls(jsonb_build_object('sponsorship_id', _s, 'guest_support_id', _g)))));
+$$;
+CREATE FUNCTION pg_temp.names(_x TEXT) RETURNS BOOLEAN LANGUAGE sql AS $$
+  SELECT payload::text LIKE '%صاحب البطاقة%' OR payload::text LIKE '%example.test%' OR payload::text LIKE '%cust\_er%' OR COALESCE(error, '') LIKE '%example.test%'
+    FROM public.payment_events WHERE provider_event_id = 'evt_er_' || _x;
+$$;
+DO $$
+DECLARE _who TEXT := 'b4a00000-0000-4000-8000-000000000005'; _s UUID; _new UUID; _g UUID := pg_temp.guest(47); _late UUID := pg_temp.guest(48); _r JSONB; _e JSONB; _x TEXT;
+BEGIN
+  INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (_who::uuid, 'wipe@example.test', now());
+  _s := pg_temp.live(18, interval '90 days');
+  UPDATE public.sponsorships SET sponsor_id = _who::uuid, created_at = now() - interval '91 days' WHERE id = _s;
+  PERFORM pg_temp.event('mine', _s, NULL, 'wipe@example.test', interval '90 days', true);
+  PERFORM pg_temp.event('card', _s, NULL, 'spouse@example.test', interval '70 days', true);
+  PERFORM pg_temp.event('wait', NULL, _g, ' Wipe@example.test', interval '65 days', false);
+  PERFORM pg_temp.event('else', 'b4d00000-0000-4000-8000-000000000001', NULL, 'else@example.test', interval '65 days', true);
+  _r := pg_temp.erase(_who, interval '60 days');
+  FOREACH _x IN ARRAY ARRAY['mine', 'card', 'wait'] LOOP
+    IF pg_temp.names(_x) THEN RAISE EXCEPTION 'FAIL — محوٌ أبقى الدافع في حمولة حدثه (%): %', _x, (SELECT payload FROM public.payment_events WHERE provider_event_id = 'evt_er_' || _x); END IF;
+  END LOOP;
+  IF NOT pg_temp.names('else') OR (_r->>'payment_events')::int <> 3 THEN RAISE EXCEPTION 'FAIL — محوُه مسّ حدثَ غيره أو لم يُعدّ: %', _r; END IF;
+  -- ما تُطابَق به الدفعة باقٍ: المبلغ والوقت والمعاملة والطلب والاشتراك والمرجع.
+  SELECT payload INTO _e FROM public.payment_events WHERE provider_event_id = 'evt_er_mine';
+  IF concat_ws(' ', _e #>> '{object,order,amount}', _e #>> '{object,order,transaction}', _e #>> '{object,order,id}', _e #>> '{object,subscription,id}', _e #>> '{object,metadata,sponsorship_id}',
+               _e #>> '{object,product,name}', _e ? 'created_at') <> '5000 tran_er_mine ord_er_mine sub_er_mine ' || _s || ' كفالة t' THEN RAISE EXCEPTION 'FAIL — المحو أذهب ما تُطابَق به الدفعة: %', _e; END IF;
+
+  -- والمنتظر يُطبَّق بلا بريد: المال مقيَّد بوقته، ولا يُراسَل أحد. وأوّلُ دفعةٍ بلا بريدٍ ولا محوٍ تُرفض كما كانت.
+  PERFORM public.record_guest_payment(_g, 'creem', 'ch_er_wait', 'tran_er_wait', NULL, NULL, NULL, 50, 'USD', now() - interval '65 days');
+  IF (SELECT concat_ws(' ', status, paid_amount, provider_payment_id, payer_email, provider_customer_id) FROM public.guest_supports WHERE id = _g) <> 'paid 50.00 tran_er_wait'
+     OR EXISTS (SELECT 1 FROM public.notifications WHERE entity_id = _g) THEN RAISE EXCEPTION 'FAIL — المنتظر بعد المحو: %', (SELECT to_jsonb(g) FROM public.guest_supports g WHERE id = _g); END IF;
+  BEGIN
+    PERFORM public.record_guest_payment(_late, 'creem', 'ch_er_late', 'tran_er_late', NULL, NULL, NULL, 50, 'USD', now() - interval '65 days'); _x := 'none';
+  EXCEPTION WHEN OTHERS THEN _x := SQLERRM; END;
+  IF _x <> 'payer_email_missing' THEN RAISE EXCEPTION 'FAIL — أوّلُ دفعةٍ بلا بريد: %', _x; END IF;
+
+  -- وما يصل بعد المحو عمّا سبقه، وتجديدُ كفالةٍ سبقته: يزول في أوّل دورٍ وقبل أن يُعاد. وكفالتُه الجديدة خبرُها كامل.
+  PERFORM pg_temp.event('late', NULL, _late, 'wipe@example.test', interval '61 days', false);
+  UPDATE public.payment_events SET created_at = now() - interval '1 hour' WHERE provider_event_id = 'evt_er_late';
+  PERFORM pg_temp.event('renew', _s, NULL, 'wipe@example.test', interval '2 days', true);
+  _new := pg_temp.live(19, interval '1 hour');
+  UPDATE public.sponsorships SET sponsor_id = _who::uuid WHERE id = _new;
+  PERFORM pg_temp.event('new', _new, NULL, 'wipe@example.test', interval '1 hour', true);
+  _e := public.payment_events_waiting(500);
+  IF _e::text LIKE '%wipe@%' OR _e::text NOT LIKE '%evt_er_late%' OR pg_temp.names('late') OR pg_temp.names('renew') OR NOT pg_temp.names('new') THEN
+    RAISE EXCEPTION 'FAIL — ما وصل بعد المحو: % % % %', _e::text LIKE '%wipe@%', pg_temp.names('late'), pg_temp.names('renew'), pg_temp.names('new'); END IF;
+  RAISE NOTICE 'PASS — المحو يشمل الحمولات، والمال يُطبَّق بعده بلا هوية';
+END $$;
 ROLLBACK;

@@ -63,6 +63,8 @@ export type PaymentEvent = {
   guestSupportId?: string | null;
   /** بريد الدافع كما أعاده المزوّد من الخادم — لا ما كتبه أحدٌ في نموذج. */
   payerEmail?: string | null;
+  /** محا الدافع بياناته فزالت هويّته من الحمولة المحفوظة: لا يُسأل عنها المزوّد، والدفعة تُقيَّد بلا بريد. */
+  payerErased?: boolean;
   providerCustomerId?: string | null;
   providerCheckoutId: string | null;
   /**

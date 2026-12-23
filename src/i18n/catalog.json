@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8943,
+ "count": 8945,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -36739,6 +36739,20 @@
    "hash": "3abd49c0f5b6",
    "file": "src/components/support/GuestChildMonthly.tsx"
   },
+  "components/support/MailStopped.lead": {
+   "en": "Sign in with the email you paid with, or create an account with it, then come back here to link your support. Only a sign-in code you ask for yourself is sent to it.",
+   "ar": "ادخل بالبريد الذي دفعت به، أو أنشئ به حساباً، ثم تعود هنا لتربط دعمك. ولا يصل إليه إلا رمز الدخول حين تطلبه أنت.",
+   "kind": "text",
+   "hash": "1f22952e6277",
+   "file": "src/components/support/MailStopped.tsx"
+  },
+  "components/support/MailStopped.open": {
+   "en": "Sign in or create an account",
+   "ar": "ادخل أو أنشئ حساباً",
+   "kind": "text",
+   "hash": "f33adbfc5742",
+   "file": "src/components/support/MailStopped.tsx"
+  },
   "components/support/MapHallSwitch.hall": {
    "en": "3D impact hall",
    "ar": "قاعة الأثر ثلاثية الأبعاد",
@@ -63470,5 +63484,7 @@
    "file": "src/components/support/GuestReminderStop.tsx"
   }
  },
- "skipped": []
+ "skipped": [
+  "components/support/MailStopped.line"
+ ]
 }

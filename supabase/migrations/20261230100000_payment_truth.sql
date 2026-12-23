@@ -207,13 +207,14 @@ GRANT EXECUTE ON FUNCTION public.admin_doubled_first_charges() TO authenticated,
 
 -- ٣) حال الاشتراك ---------------------------------------------------------
 
--- بريدٌ طلب صاحبه محو بياناته: لا يعيده خبرٌ يصل من المزوّد بعد المحو، ولا يُعاد تطبيقه منه.
-CREATE FUNCTION public.email_erased(_email TEXT)
+-- بريدٌ طلب صاحبه محو بياناته: لا يعيده خبرٌ وقع قبل المحو (`_at`)، ولو وصل أو أُعيد تطبيقه بعده. ومن عاد بعد المحو ودفع
+-- باختياره بدأ من جديد. وما لا وقت له يُعدّ قبله.
+CREATE FUNCTION public.email_erased(_email TEXT, _at TIMESTAMPTZ)
 RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
-  SELECT EXISTS (SELECT 1 FROM public.cc_suppressions x
-                  WHERE x.address_hash = public.cc_email_hash(_email) AND x.reason = 'erasure');
+  SELECT EXISTS (SELECT 1 FROM public.cc_suppressions x WHERE x.address_hash = public.cc_email_hash(_email)
+                    AND x.reason = 'erasure' AND COALESCE(_at, x.at) <= x.at);
 $fn$;
-REVOKE ALL ON FUNCTION public.email_erased(TEXT) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.email_erased(TEXT, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
 
 -- أوقفنا خصمها ولم يطلب صاحبها عودته؟ لا شيء يوقفه هنا بعد؛ تعيد كتابتَها 20261230300000.
 CREATE FUNCTION public.sponsorship_charge_stopped(_sponsorship UUID)
@@ -265,9 +266,9 @@ BEGIN
   -- اشتراكٌ سابق للكفالة نفسها لا يصف حالها اليوم.
   IF _subscription_id IS DISTINCT FROM _s.provider_subscription_id
      AND _subscription_id IS NOT NULL AND _s.provider_subscription_id IS NOT NULL THEN RETURN; END IF;
-  -- من مُحيت بياناته (`cc_dsr_erase`) لا يعيدها خبرٌ لاحق من المزوّد.
-  IF EXISTS (SELECT 1 FROM public.cc_contacts c WHERE c.user_id = _s.sponsor_id AND c.erased_at IS NOT NULL)
-     OR public.email_erased(_customer_email) THEN
+  -- من مُحيت بياناته (`cc_dsr_erase`) لا يعيدها خبرٌ لاحق عن كفالةٍ سبقت المحو. وكفالةٌ بدأها بعده تُحفظ بطاقتُها.
+  IF EXISTS (SELECT 1 FROM public.cc_contacts c WHERE c.user_id = _s.sponsor_id AND c.erased_at >= _s.created_at)
+     OR public.email_erased(_customer_email, _s.created_at) THEN
     _cus := NULL; _email := NULL;
   END IF;
   _known := public.sponsorship_known_at(_sponsorship);
@@ -305,6 +306,53 @@ BEGIN
 EXCEPTION WHEN OTHERS THEN RETURN NULL;
 END $fn$;
 REVOKE ALL ON FUNCTION public.provider_moment(JSONB) FROM PUBLIC, anon, authenticated;
+
+-- محوُ صاحب البيانات يشمل حمولات أحداث دفعه المحفوظة: يزول منها العميل (اسمه وبريده وبلده ورقمه) وما كتبه بيده، بأيّ عمق، ويبقى
+-- المبلغ والوقت ومعرّفات المعاملة والطلب والاشتراك ومرجع الكفالة: بها تُطابَق الردود والنزاعات. و`payer_erased` تقول للمعالج إن
+-- الدافع مُحي، فيُطبَّق الحدث بلا بريدٍ ولا يُسأل عنه المزوّد.
+CREATE FUNCTION public.payload_without_payer(_v JSONB)
+RETURNS JSONB LANGUAGE plpgsql IMMUTABLE SET search_path = public AS $fn$
+BEGIN
+  RETURN CASE jsonb_typeof(_v)
+    WHEN 'object' THEN (SELECT COALESCE(jsonb_object_agg(x.key, public.payload_without_payer(x.value)), '{}'::jsonb) FROM jsonb_each(_v) x
+                         WHERE x.key <> ALL (ARRAY['customer', 'customer_id', 'customer_email', 'customer_name', 'email', 'phone', 'address',
+                                                   'billing_address', 'shipping_address', 'custom_fields']))
+    WHEN 'array' THEN (SELECT COALESCE(jsonb_agg(public.payload_without_payer(x.value) ORDER BY x.ordinality), '[]'::jsonb)
+                         FROM jsonb_array_elements(_v) WITH ORDINALITY x)
+    ELSE _v END;
+END $fn$;
+REVOKE ALL ON FUNCTION public.payload_without_payer(JSONB) FROM PUBLIC, anon, authenticated;
+
+-- لمن الحدث: لصاحب البريد الذي فيه، ولمن له الكفالةُ أو الدعم ولو دفع غيرُه عنه، كما يُمحى عميلُها. ومتى بدأ: كفالةٌ سبقت المحو
+-- تُمحى حمولةُ كلّ شهرٍ منها، وما بدأه بعد المحو باقٍ. يناديها المحوُ نفسه، ودورُ كلّ ساعةٍ لما يصل بعده.
+CREATE FUNCTION public.payment_events_forget(_from TIMESTAMPTZ DEFAULT '-infinity')
+RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _n INTEGER;
+BEGIN
+  UPDATE public.payment_events e SET payload = public.payload_without_payer(e.payload) || '{"payer_erased": true}'::jsonb, error = NULL
+    FROM (SELECT x.id, COALESCE(s.sponsor_id, g.claimed_by) AS owner,
+                 COALESCE(s.created_at, public.provider_moment(x.payload->'created_at'), x.created_at) AS since,
+                 public.cc_email_hash(COALESCE(x.payload #>> '{object,customer,email}', x.payload #>> '{object,subscription,customer,email}',
+                                               x.payload->>'email')) AS hash
+            FROM public.payment_events x
+            LEFT JOIN public.guest_supports g ON g.id = x.guest_support_id
+            LEFT JOIN public.sponsorships s ON s.id = COALESCE(x.sponsorship_id, g.sponsorship_id)
+           WHERE x.created_at >= _from AND NOT x.payload ? 'payer_erased') q
+   WHERE e.id = q.id
+     AND (EXISTS (SELECT 1 FROM public.cc_suppressions p WHERE p.address_hash = q.hash AND p.reason = 'erasure' AND p.at >= q.since)
+          OR EXISTS (SELECT 1 FROM public.cc_contacts c WHERE c.user_id = q.owner AND c.erased_at >= q.since));
+  GET DIAGNOSTICS _n = ROW_COUNT;
+  RETURN _n;
+END $fn$;
+REVOKE ALL ON FUNCTION public.payment_events_forget(TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
+
+-- ومن مُحي قبل هذا الإصدار: كانت حمولاتُه تبقى، ورقمُ عميله على دعمه، وقد قرأهما الجدول الخاصّ أعلاه.
+SELECT public.payment_events_forget();
+UPDATE public.guest_supports SET provider_customer_id = NULL WHERE paid_at IS NOT NULL AND payer_email IS NULL AND provider_customer_id IS NOT NULL;
+UPDATE public.sponsorship_billing b SET customer_id = NULL, customer_email_hash = NULL FROM public.sponsorships s
+ WHERE s.id = b.sponsorship_id
+   AND (EXISTS (SELECT 1 FROM public.cc_contacts c WHERE c.user_id = s.sponsor_id AND c.erased_at >= s.created_at)
+        OR EXISTS (SELECT 1 FROM public.cc_suppressions p WHERE p.address_hash = b.customer_email_hash AND p.reason = 'erasure' AND p.at >= s.created_at));
 
 -- ما كان معروفاً قبل هذا الإصدار، ومتى عُرف: لكلّ اشتراكٍ آخرُ حدثٍ طُبّق أو خصمٍ قُيّد. بلا وقتٍ تبدو كلّ كفالةٍ جارية بلا
 -- خبر، فيوقفها إيقافٌ قديم رُفع من شهور وبقي ينتظر. وما لم يُطبَّق بعدُ لا يُقرأ هنا: له إعادته، وفيها يُقيَّد ويُقال.
@@ -1702,7 +1750,8 @@ CREATE INDEX idx_money_issues_guest_extra ON public.money_issues ((detail->>'gue
   WHERE kind = 'guest_extra_charge' AND status = 'open';
 
 -- دفعةٌ بلا حساب طُبّق خبرُها متأخّراً: رابطُها يعمل المدّة التي تقولها رسالتُه من يوم أُرسلت، والرسالة تسمّي شهر الدفع وما
--- رُدّ منها، فلا تُقرأ كأنها دفعة اليوم. وبريدٌ مُحي بطلب صاحبه لا يعود من الحمولة: يُقيَّد المال وحده ولا يُراسَل أحد.
+-- رُدّ منها، فلا تُقرأ كأنها دفعة اليوم. وبريدٌ مُحي بطلب صاحبه لا يعود من الحمولة: يُقيَّد المال وحده ولا يُراسَل أحد. وأوّلُ دفعةٍ
+-- بلا بريدٍ تُرفض كما كانت، إلا التي مُحي بريدُها من حمولتها.
 DO $patch$
 DECLARE _r RECORD; _def TEXT;
 BEGIN
@@ -1711,10 +1760,14 @@ BEGIN
     ('public.record_guest_payment_base(uuid,text,text,text,text,text,text,numeric,text,timestamp with time zone)',
      $a$_g.paid_at + interval '30 days'$a$, $b$GREATEST(_g.paid_at, now()) + interval '30 days'$b$),
     ('public.record_guest_payment_base(uuid,text,text,text,text,text,text,numeric,text,timestamp with time zone)',
-     $a$provider_customer_id = NULLIF(_customer_id, ''),$a$,
-     $b$provider_customer_id = CASE WHEN NOT public.email_erased(_email_n) THEN NULLIF(_customer_id, '') END,$b$),
+     $a$ THEN RAISE EXCEPTION 'payer_email_missing'; END IF;$a$,
+     $b$ AND NOT EXISTS (SELECT 1 FROM public.payment_events e WHERE e.guest_support_id = _guest AND e.payload ? 'payer_erased')
+  THEN RAISE EXCEPTION 'payer_email_missing'; END IF;$b$),
     ('public.record_guest_payment_base(uuid,text,text,text,text,text,text,numeric,text,timestamp with time zone)',
-     $a$payer_email = _email_n,$a$, $b$payer_email = CASE WHEN NOT public.email_erased(_email_n) THEN _email_n END,$b$),
+     $a$provider_customer_id = NULLIF(_customer_id, ''),$a$,
+     $b$provider_customer_id = CASE WHEN NOT public.email_erased(_email_n, _paid_at) THEN NULLIF(_customer_id, '') END,$b$),
+    ('public.record_guest_payment_base(uuid,text,text,text,text,text,text,numeric,text,timestamp with time zone)',
+     $a$payer_email = _email_n,$a$, $b$payer_email = CASE WHEN NOT public.email_erased(_email_n, _paid_at) THEN NULLIF(_email_n, '') END,$b$),
     ('public.record_guest_payment_base(uuid,text,text,text,text,text,text,numeric,text,timestamp with time zone)',
      $a$  IF NOT public.guest_link_started_account(_guest)
 $a$, $b$  IF NOT public.guest_link_started_account(_guest) AND _g.payer_email IS NOT NULL
@@ -2392,6 +2445,8 @@ BEGIN
     UPDATE public.payment_events SET processed_at = NULL, error = 'حُفظ بنداً ولم يُطبَّق، فيُعاد' WHERE id = ANY (_old);
     UPDATE public.money_issues SET status = 'resolved', resolved_at = now(), resolution_note = 'أُعيد خبره ليُطبَّق على دفعته' WHERE id = _m.id;
   END LOOP;
+  -- وما وصل بعد محو صاحبه تُمحى حمولتُه قبل أن يُعاد.
+  PERFORM public.payment_events_forget(now() - interval '7 days');
   RETURN (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', q.id, 'provider', q.provider, 'payload', q.payload, 'received_at', q.created_at)
                             ORDER BY q.tried, q.rank, q.created_at, q.id), '[]'::jsonb)
     FROM (SELECT e.id, e.provider, e.payload, e.created_at, m.id IS NOT NULL AS tried,

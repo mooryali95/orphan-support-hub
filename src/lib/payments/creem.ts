@@ -493,6 +493,7 @@ export const creemProvider: PaymentProvider = {
       sponsorshipId,
       guestSupportId,
       payerEmail: customer?.email ?? null,
+      ...(root["payer_erased"] === true ? { payerErased: true } : {}),
       providerCustomerId: customer?.id ?? null,
       // جلسة الدفع حين يذكرها الحدث وحدها: التجديد لا جلسة له، فلا يُعطى مرجعاً غيرها.
       providerCheckoutId:

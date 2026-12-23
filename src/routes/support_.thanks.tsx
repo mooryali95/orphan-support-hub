@@ -5,6 +5,7 @@ import { Loader2, ShieldCheck } from "lucide-react";
 
 import { CelebrateMark } from "@/components/kit/Celebrate";
 import { DedicationLine } from "@/components/support/DedicationLine";
+import { MailStoppedDoor, MailStoppedLine } from "@/components/support/MailStopped";
 import { PledgeReceipt } from "@/components/support/PledgeReceipt";
 import { FUND_COPY, isFundLevel } from "@/lib/fund-levels";
 import { cn } from "@/lib/utils";
@@ -501,6 +502,8 @@ function GuestThanks() {
         />
       )}
 
+      {receipt?.mail_stopped && <MailStoppedLine to={receipt.email_hint} />}
+
       {/* only while the gift stands: never beside a refund in full, a review or a dispute */}
       {(celebrate || headline === "partially_refunded") && (
         <DedicationLine
@@ -570,7 +573,7 @@ function GuestThanks() {
             {monthly ? t.monthlyClaimTitle : t.claimTitle}
           </h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">{t.claimLead}</p>
-          {!signedIn && stage !== "signin" && (
+          {!signedIn && stage !== "signin" && !receipt.mail_stopped && (
             <ol
               data-claim-steps
               aria-label={t.claimStepsLabel}
@@ -602,7 +605,7 @@ function GuestThanks() {
               {t.linkMine}
             </Button>
           ) : null}
-          {signedIn && mismatch && token && !cross && (
+          {signedIn && mismatch && token && !cross && !receipt.mail_stopped && (
             <Button
               variant="outline"
               size="lg"
@@ -629,7 +632,9 @@ function GuestThanks() {
               />
             </Suspense>
           )}
-          {signedIn ? null : stage === "signin" ? (
+          {signedIn ? null : receipt.mail_stopped ? (
+            <MailStoppedDoor guestId={guestId ?? ""} />
+          ) : stage === "signin" ? (
             <div className="mt-4 space-y-2">
               <p className="text-sm font-bold leading-6" dir="auto">
                 {t.signInTitle(hint)}

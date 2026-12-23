@@ -242,6 +242,22 @@ describe("handlePaymentWebhook", () => {
       });
     });
 
+    it("دفعةٌ مُحي بريدُها من حمولتها تُقيَّد بلا بريد، ولا يُسأل عنه المزوّد", async () => {
+      const { provider } = fakeProvider({ ...guest, payerErased: true });
+      const lookup = vi.fn(async () => ({
+        email: "erased@example.test",
+        customerId: "cus_9",
+        subscriptionId: null,
+      }));
+      provider.lookupCheckout = lookup;
+      const { db, rpcs } = fakeDb();
+      const res = await handlePaymentWebhook(raw, new Headers(), provider, db);
+      expect(res.status).toBe(200);
+      expect(lookup).not.toHaveBeenCalled();
+      expect(rpcs[0]!.fn).toBe("record_guest_payment");
+      expect(rpcs[0]!.args).toMatchObject({ _email: null, _customer_id: null });
+    });
+
     it("دفعةٌ بلا بريدٍ من المزوّد تُرجع 500 ليعيدها، ولا تُعلَّم معالَجة", async () => {
       const { provider } = fakeProvider(guest);
       const { db, rpcs, updates } = fakeDb();
