@@ -416,7 +416,7 @@ export function TrySupportSheet({
       cta={(blocked) => (
         <Button
           size="lg"
-          className="min-h-12 w-full whitespace-normal"
+          className="h-auto min-h-12 w-full whitespace-normal"
           data-try-confirm
           disabled={blocked}
           onClick={confirm}

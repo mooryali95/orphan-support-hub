@@ -209,7 +209,7 @@ function Safeguarding() {
             <p className="mt-1 text-sm">
               {c.fallbackEmail}{" "}
               <a
-                className="inline-flex min-h-6 items-center text-primary underline"
+                className="inline-flex min-h-11 items-center text-primary underline"
                 href={`mailto:${BRAND.owner.supportEmail}`}
               >
                 <bdi dir="ltr">{BRAND.owner.supportEmail}</bdi>
@@ -220,7 +220,7 @@ function Safeguarding() {
             {c.fallbackOffice}{" "}
             <Link
               to="/organizations"
-              className="inline-flex min-h-6 items-center font-bold text-primary underline"
+              className="inline-flex min-h-11 items-center font-bold text-primary underline"
             >
               {c.offices}
             </Link>

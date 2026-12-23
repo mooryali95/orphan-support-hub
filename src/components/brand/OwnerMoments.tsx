@@ -61,7 +61,16 @@ export function OwnerLetterhead({
       {children}
       {trust && (
         <p className="mt-3 text-body text-foreground text-pretty" data-owner-trust>
-          {trust}
+          {/* رقم الإيصال كلمةٌ واحدة: لا ينكسر عند شرطته على الهاتف */}
+          {trust.split(/(G-[\w-]+)/).map((part, i) =>
+            i % 2 ? (
+              <bdi key={i} dir="ltr" className="whitespace-nowrap">
+                {part}
+              </bdi>
+            ) : (
+              part
+            ),
+          )}
         </p>
       )}
     </div>

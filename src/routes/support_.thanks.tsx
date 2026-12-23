@@ -681,7 +681,7 @@ function GuestThanks() {
             <div className="mt-4 space-y-2">
               <Button
                 size="lg"
-                className="min-h-12 w-full whitespace-normal"
+                className="h-auto min-h-12 w-full whitespace-normal"
                 disabled={busy}
                 onClick={requestCode}
               >
