@@ -597,6 +597,11 @@ export function setupNeeds(board: TransferBoard, setup: SetupState): SetupStep |
   return "statement";
 }
 
+/** أطفال هذه الأسطر: لطفلٍ واحد شهران في تحويلٍ واحد، ورمز ملفّه يميّزه عمّن له اسمه. */
+export function childrenIn(lines: BatchLine[], refs: BatchScreen["refs"]): number {
+  return new Set(lines.map((l) => refs[l.id]?.code ?? l.child)).size;
+}
+
 /* ── اليوم والشهر والمبلغ المكتوب ───────────────────────────────────── */
 
 export { riyadhToday } from "@/lib/format";

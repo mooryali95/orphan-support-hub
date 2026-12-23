@@ -17,6 +17,43 @@ const children = pluralOf(
   0,
   "ar",
 );
+/** السطر شهرُ كفالةٍ لطفل، وللطفل الواحد شهران أحياناً: يُعدّ الأشهر، والأطفال حين يختلفون. */
+const months = pluralOf(
+  {
+    zero: "لا أشهر",
+    one: "شهر كفالةٍ واحد",
+    two: "شهرا كفالة",
+    few: "{0} أشهر كفالة",
+    many: "{0} شهر كفالة",
+    other: "{0} شهر كفالة",
+  },
+  0,
+  "ar",
+);
+const counted = (n: number, kids: number) =>
+  kids === n ? children(n) : `${months(n)}، ${children(kids)}`;
+/** والتسليم صفٌّ يُؤكَّد بإيصاله أو بما تعذّر فيه. */
+const handovers = pluralOf(
+  {
+    zero: "لا تسليم",
+    one: "تسليمٌ واحد",
+    two: "تسليمان",
+    few: "{0} تسليمات",
+    many: "{0} تسليماً",
+    other: "{0} تسليم",
+  },
+  0,
+  "ar",
+);
+const childrenEn = pluralOf({ one: "{0} child", other: "{0} children" });
+const monthsEn = pluralOf({
+  one: "{0} month of sponsorship",
+  other: "{0} months of sponsorship",
+});
+const countedEn = (n: number, kids: number) =>
+  kids === n ? childrenEn(n) : `${monthsEn(n)}, ${childrenEn(kids)}`;
+const handoversEn = pluralOf({ one: "{0} handover", other: "{0} handovers" });
+
 const payments = pluralOf(
   {
     zero: "لا دفعات",
@@ -32,11 +69,11 @@ const payments = pluralOf(
 
 const waitingFamily = pluralOf(
   {
-    one: "نصيب طفلٍ واحد محفوظٌ عند الجهة حتى تصل إلى أسرته",
-    two: "نصيب طفلين محفوظٌ عند الجهة حتى تصل إلى أسرتيهما",
-    few: "نصيب {0} أطفال محفوظٌ عند الجهة حتى تصل إلى أسرهم",
-    many: "نصيب {0} طفلاً محفوظٌ عند الجهة حتى تصل إلى أسرهم",
-    other: "نصيب {0} طفل محفوظٌ عند الجهة حتى تصل إلى أسرهم",
+    one: "مبلغ تسليمٍ واحد محفوظٌ عند الجهة حتى تصل إلى أسرته",
+    two: "مبلغ تسليمين محفوظٌ عند الجهة حتى تصل إلى أصحابهما",
+    few: "مبلغ {0} تسليمات محفوظٌ عند الجهة حتى تصل إلى أسرها",
+    many: "مبلغ {0} تسليماً محفوظٌ عند الجهة حتى تصل إلى أسرها",
+    other: "مبلغ {0} تسليم محفوظٌ عند الجهة حتى تصل إلى أسرها",
   },
   0,
   "ar",
@@ -119,7 +156,9 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     batchesTitle: "التحويلات",
     noBatches: "لا تحويل في هذه الدولة حتى الآن.",
     batchOf: (month: string, org: string) => `${month}، ${org}`,
-    lines: children,
+    lines: months,
+    counted,
+    handovers,
     payments,
     confirmedOf: (n: number, of: number) => `أُكّد وصول ${n} من ${of}`,
     waitingFamily,
@@ -177,7 +216,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       },
       submit: {
         title: "راجع القائمة ثم أرسلها للاعتماد",
-        text: "اقرأ المجموع وعدد الأطفال، وما بقي خارج القائمة ولماذا. بعد الإرسال يراجعها شخصٌ آخر.",
+        text: "اقرأ المجموع وكم طفلاً وشهراً فيه، وما بقي خارج القائمة ولماذا. بعد الإرسال يراجعها شخصٌ آخر.",
         button: "أرسل للاعتماد",
         done: "أُرسلت للاعتماد. لا تتغيّر القائمة ما دامت تنتظر.",
       },
@@ -274,8 +313,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     closedRest: "لا شيء بعده.",
     closedKept: "حين تسجّل الجهة تسليمه يُفتح التحويل ليُؤكَّد إيصاله.",
     waitTeam: "يعملها أحد المسمّين في إعداد التحويل.",
-    waitCount: (n: number) => `${children(n)} بانتظار التأكيد.`,
-    leftCount: (n: number) => `بقي ${children(n)}.`,
+    waitCount: (n: number) => `${handovers(n)} بانتظار التأكيد.`,
+    leftCount: (n: number) => `بقي ${handovers(n)}.`,
     changedCount: (n: number) => `ما تغيّر: ${payments(n)}.`,
 
     // المبلغ الواصل
@@ -371,7 +410,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     correction: (line: number, amount: string) => `السطر ${line}: ${amount}`,
 
     // الأسطر
-    linesTitle: (n: number) => `القائمة (${children(n)})`,
+    linesTitle: (n: number, kids: number) => `القائمة (${counted(n, kids)})`,
     line: (n: number | string) => `السطر ${n}`,
     how: "التفاصيل",
     paid: "دُفع",
@@ -381,8 +420,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     resent: "أُرسلت من قبل وعادت، وهذه إعادة إرسالها.",
     excludedTitle: (n: number) => `بقي خارج القائمة (${payments(n)})`,
     excludedTeam: "تعرف الإدارة سبب كلٍّ منها.",
-    toConfirm: (n: number) => `تنتظر تأكيدك (${children(n)})`,
-    others: (n: number) => `بقيّة القائمة (${children(n)})`,
+    toConfirm: (n: number) => `تنتظر تأكيدك (${handovers(n)})`,
+    others: (n: number, kids: number) => `بقيّة القائمة (${counted(n, kids)})`,
     bankTitle: "ما تكتبه في البنك",
     printList: "اطبع قائمة البنك",
     printNote: "فيها رمز ملفّ كلّ طفلٍ ومبلغه، بلا اسم.",
@@ -676,13 +715,15 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     batchesTitle: "Transfers",
     noBatches: "No transfer in this country yet.",
     batchOf: (month: string, org: string) => `${month}, ${org}`,
-    lines: pluralOf({ one: "{0} child", other: "{0} children" }),
+    lines: monthsEn,
+    counted: countedEn,
+    handovers: handoversEn,
     payments: pluralOf({ one: "{0} payment", other: "{0} payments" }),
     confirmedOf: (n: number, of: number) => `${n} of ${of} confirmed`,
     waitingFamily: pluralOf({
-      one: "The amount for {0} child stays with the organization until the family is reached",
+      one: "The amount of {0} handover stays with the organization until the family is reached",
       other:
-        "The amounts for {0} children stay with the organization until their families are reached",
+        "The amounts of {0} handovers stay with the organization until the families are reached",
     }),
     dayCount: pluralOf({ zero: "sent today", one: "{0} day ago", other: "{0} days ago" }),
     status: {
@@ -721,7 +762,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       },
       submit: {
         title: "Check the list, then submit it for approval",
-        text: "Read the total and the number of children, and what stayed out and why. After that another person reviews it.",
+        text: "Read the total, how many children and months it holds, and what stayed out and why. After that another person reviews it.",
         button: "Submit for approval",
         done: "Submitted for approval. The list does not change while it waits.",
       },
@@ -822,11 +863,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     closedKept:
       "When the organization records the handover, the transfer opens again to confirm the slip.",
     waitTeam: "One of the people named in the transfer settings does this.",
-    waitCount: pluralOf({
-      one: "{0} child waiting for confirmation.",
-      other: "{0} children waiting for confirmation.",
-    }),
-    leftCount: pluralOf({ one: "{0} child left.", other: "{0} children left." }),
+    waitCount: (n: number) => `${handoversEn(n)} waiting for confirmation.`,
+    leftCount: (n: number) => `${handoversEn(n)} left.`,
     changedCount: pluralOf({ one: "{0} payment changed.", other: "{0} payments changed." }),
 
     arrived: {
@@ -929,7 +967,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     corrections: "Refunded after sending, borne by WAMY",
     correction: (line: number, amount: string) => `Line ${line}: ${amount}`,
 
-    linesTitle: pluralOf({ one: "The list ({0} child)", other: "The list ({0} children)" }),
+    linesTitle: (n: number, kids: number) => `The list (${countedEn(n, kids)})`,
     line: (n: number | string) => `Line ${n}`,
     how: "Details",
     paid: "Paid",
@@ -942,14 +980,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       other: "Kept out of the list ({0} payments)",
     }),
     excludedTeam: "The administration knows the reason for each one.",
-    toConfirm: pluralOf({
-      one: "Waiting for your confirmation ({0} child)",
-      other: "Waiting for your confirmation ({0} children)",
-    }),
-    others: pluralOf({
-      one: "The rest of the list ({0} child)",
-      other: "The rest of the list ({0} children)",
-    }),
+    toConfirm: (n: number) => `Waiting for your confirmation (${handoversEn(n)})`,
+    others: (n: number, kids: number) => `The rest of the list (${countedEn(n, kids)})`,
     bankTitle: "What to enter at the bank",
     printList: "Print the bank list",
     printNote: "It holds each child's file code and amount, with no name.",

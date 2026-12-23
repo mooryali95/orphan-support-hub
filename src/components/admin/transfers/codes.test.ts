@@ -34,7 +34,8 @@ describe("رموز التحويل", () => {
     expect(say("ar", "amount_mismatch").what).toContain("1000 USD");
     expect(say("en", "short_handover").what).toBe("40 USD was handed over and 50 USD is due.");
     expect(say("ar", "line_changed").what).toContain("3 دفعات");
-    expect(say("en", "rows_open").what).toContain("3 children");
+    expect(say("en", "rows_open").what).toBe("3 handovers are not settled yet.");
+    expect(say("ar", "rows_open").what).toBe("بقيت 3 تسليمات لم تُحسم.");
   });
 
   it("رمزٌ لا نعرفه يُقال «تعذّر» ولا يُعرض", () => {

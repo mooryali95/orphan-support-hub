@@ -292,16 +292,16 @@ const ar: Codes = {
     rows_open: {
       what: pluralOf(
         {
-          one: "بقي طفلٌ واحد بلا تسليمٍ محسوم.",
-          two: "بقي طفلان بلا تسليمٍ محسوم.",
-          few: "بقي {0} أطفال بلا تسليمٍ محسوم.",
-          many: "بقي {0} طفلاً بلا تسليمٍ محسوم.",
-          other: "بقي {0} طفل بلا تسليمٍ محسوم.",
+          one: "بقي تسليمٌ واحد لم يُحسم.",
+          two: "بقي تسليمان لم يُحسما.",
+          few: "بقيت {0} تسليمات لم تُحسم.",
+          many: "بقي {0} تسليماً لم يُحسم.",
+          other: "بقي {0} تسليم لم يُحسم.",
         },
         0,
         "ar",
       ),
-      next: "أكمل صفوفهم أولاً، ثم سجّل ما بقي من المبلغ.",
+      next: "أكمل هذه الصفوف أولاً، ثم سجّل ما بقي من المبلغ.",
     },
     nothing_left: {
       what: "لا باقي في حساب هذا التحويل.",
@@ -628,10 +628,10 @@ const en: Codes = {
     },
     rows_open: {
       what: pluralOf({
-        one: "{0} child still has no settled handover.",
-        other: "{0} children still have no settled handover.",
+        one: "{0} handover is not settled yet.",
+        other: "{0} handovers are not settled yet.",
       }),
-      next: "Complete their rows first, then record what is left of the amount.",
+      next: "Complete these rows first, then record what is left of the amount.",
     },
     nothing_left: {
       what: "Nothing is left in this transfer's account.",

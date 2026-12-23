@@ -43,6 +43,7 @@ import { useCopy, useLocale } from "@/lib/locale";
 import {
   bankMoney,
   batchSums,
+  childrenIn,
   gapOf,
   nextAction,
   readMoney,
@@ -909,7 +910,7 @@ export function BatchDetail({
         </h3>
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted-foreground">
           <bdi dir="ltr">{b.batch_no}</bdi>
-          <span>{c.lines(screen.lines.length)}</span>
+          <span>{c.counted(screen.lines.length, childrenIn(screen.lines, screen.refs))}</span>
           <Cash
             amount={b.total ?? 0}
             currency={b.currency}

@@ -17,6 +17,7 @@ import { useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import {
   awaitsConfirm,
+  childrenIn,
   nextAction,
   readMoney,
   riyadhToday,
@@ -495,6 +496,7 @@ export function BatchLines({ screen, onDone }: { screen: BatchScreen; onDone: Se
   const canConfirm = screen.can.confirm && !screen.why.confirm;
   const mine = canConfirm ? screen.lines.filter((l) => l.row && awaitsConfirm(l.row, screen)) : [];
   const rest = screen.lines.filter((l) => !mine.includes(l));
+  const kids = childrenIn(rest, screen.refs);
   if (screen.lines.length === 0) return null;
   return (
     <div className="space-y-6">
@@ -507,7 +509,7 @@ export function BatchLines({ screen, onDone }: { screen: BatchScreen; onDone: Se
       {rest.length > 0 && (
         <section className="space-y-3" data-lines="rest">
           <h4 className="text-title font-bold">
-            {mine.length > 0 ? c.others(rest.length) : c.linesTitle(rest.length)}
+            {mine.length > 0 ? c.others(rest.length, kids) : c.linesTitle(rest.length, kids)}
           </h4>
           <List lines={rest} screen={screen} onDone={onDone} />
         </section>

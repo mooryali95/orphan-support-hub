@@ -2,14 +2,15 @@ import { defineCopy, pluralOf } from "@/lib/locale";
 import type { HandoverProblem, OrgRowState } from "@/lib/transfers";
 
 /** نصوص الجهة الميدانية: موظّفٌ على هاتفه، يسجّل ما وصل ثم أسرةً أسرة. ما يُرفض في `codes.ts`. */
-const kids = pluralOf(
+/** الصفّ تسليمٌ لا طفل: لطفلٍ واحد شهران في تحويلٍ واحد أحياناً. */
+const handovers = pluralOf(
   {
-    zero: "لا أطفال",
-    one: "طفلٌ واحد",
-    two: "طفلان",
-    few: "{0} أطفال",
-    many: "{0} طفلاً",
-    other: "{0} طفل",
+    zero: "لا تسليم",
+    one: "تسليمٌ واحد",
+    two: "تسليمان",
+    few: "{0} تسليمات",
+    many: "{0} تسليماً",
+    other: "{0} تسليم",
   },
   0,
   "ar",
@@ -45,8 +46,8 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     step2: "التسليم للأسر",
     first: "سجّلوا أوّلاً ما وصل إلى حسابكم، ثم يُفتح التسجيل لكلّ طفل.",
     progress: (n: number | string, of: number | string) => `سُجّل ${n} من ${of}`,
-    left: (n: number) => `بقي ${kids(n)}`,
-    allDone: "سُجّل كلّ أطفال هذا التحويل. تراجع الإدارة الإيصالات وتؤكّد الوصول.",
+    left: (n: number) => `بقي ${handovers(n)}`,
+    allDone: "سُجّل كلّ تسليمٍ في هذا التحويل. تراجع الإدارة الإيصالات وتؤكّد الوصول.",
     next: (child: string) => `التالي: ${child}`,
     print: "اطبع إيصالاتٍ للتوقيع",
     printNote: "ورقةٌ لكلّ طفل برقم سطره، بلا اسمه.",
@@ -103,11 +104,11 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
       `بقي عندكم ${amount} من هذا التحويل. تواصلوا مع الإدارة لإعادته إلى حساب الندوة.`,
     kept: pluralOf(
       {
-        one: "اكتمل هذا التحويل، وبقي عندكم نصيب طفلٍ واحد حتى تصلوا إلى أسرته.",
-        two: "اكتمل هذا التحويل، وبقي عندكم نصيب طفلين حتى تصلوا إلى أسرتيهما.",
-        few: "اكتمل هذا التحويل، وبقي عندكم نصيب {0} أطفال حتى تصلوا إلى أسرهم.",
-        many: "اكتمل هذا التحويل، وبقي عندكم نصيب {0} طفلاً حتى تصلوا إلى أسرهم.",
-        other: "اكتمل هذا التحويل، وبقي عندكم نصيب {0} طفل حتى تصلوا إلى أسرهم.",
+        one: "اكتمل هذا التحويل، وبقي عندكم مبلغ تسليمٍ واحد حتى تصلوا إلى أسرته.",
+        two: "اكتمل هذا التحويل، وبقي عندكم مبلغ تسليمين حتى تصلوا إلى أصحابهما.",
+        few: "اكتمل هذا التحويل، وبقي عندكم مبلغ {0} تسليمات حتى تصلوا إلى أسرها.",
+        many: "اكتمل هذا التحويل، وبقي عندكم مبلغ {0} تسليماً حتى تصلوا إلى أسرها.",
+        other: "اكتمل هذا التحويل، وبقي عندكم مبلغ {0} تسليم حتى تصلوا إلى أسرها.",
       },
       0,
       "ar",
@@ -159,9 +160,9 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     step2: "Handover to the families",
     first: "Record what reached your account first. Then each child opens for recording.",
     progress: (n: number | string, of: number | string) => `${n} of ${of} recorded`,
-    left: pluralOf({ one: "{0} child left", other: "{0} children left" }),
+    left: pluralOf({ one: "{0} handover left", other: "{0} handovers left" }),
     allDone:
-      "Every child in this transfer is recorded. The administration reviews the slips and confirms receipt.",
+      "Every handover in this transfer is recorded. The administration reviews the slips and confirms receipt.",
     next: (child: string) => `Next: ${child}`,
     print: "Print slips to sign",
     printNote: "One page per child with the line number, without a name.",
@@ -219,9 +220,9 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
     leftover: (amount: string) =>
       `${amount} of this transfer is left with you. Contact the administration to return it to WAMY's account.`,
     kept: pluralOf({
-      one: "This transfer is complete, and the amount for {0} child stays with you until you reach the family.",
+      one: "This transfer is complete, and the amount of {0} handover stays with you until you reach the family.",
       other:
-        "This transfer is complete, and the amounts for {0} children stay with you until you reach their families.",
+        "This transfer is complete, and the amounts of {0} handovers stay with you until you reach the families.",
     }),
     keptDo:
       "When you reach them, record the handover with its slip as usual. If you cannot, tell the administration.",

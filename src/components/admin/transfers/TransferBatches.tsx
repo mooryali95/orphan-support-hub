@@ -92,7 +92,7 @@ function Turns({ turns, onOpen }: { turns: Turn[]; onOpen: (t: Turn) => void }) 
                 </span>
                 <span className="block text-caption leading-6 text-muted-foreground">
                   {countryName(t.country, locale)} · <bdi dir="ltr">{t.batch_no}</bdi>
-                  {t.turn === "confirm" && ` · ${c.lines(t.count)}`}
+                  {t.turn === "confirm" && ` · ${c.handovers(t.count)}`}
                 </span>
               </span>
               <span className="flex shrink-0 items-center gap-2 text-body font-bold">
