@@ -228,7 +228,13 @@ function Row({
   const early = b.received_on === null && state === "todo";
   const { icon: Icon, tone } = MARK[state];
   const cur = b.received_currency ?? b.currency;
-  const due = formatMoneyExact(row.due ?? row.amount, row.due === null ? b.currency : cur, locale);
+  // ما أُكّد تسليمُه يُكتب بما سُلّم: قد يُصحَّح ما وصل بعده فيزيد نصيبه، وما زاد يعود ولا يُسلَّم.
+  const given = state === "confirmed" ? row.handed_amount : null;
+  const due = formatMoneyExact(
+    given ?? row.due ?? row.amount,
+    given === null && row.due === null ? b.currency : cur,
+    locale,
+  );
   const usable =
     b.received_on !== null && (b.closed ? state === "waiting" : CAN_RECORD.includes(state));
   const head = (

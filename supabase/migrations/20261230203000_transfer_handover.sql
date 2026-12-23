@@ -401,11 +401,20 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'id', _id);
 END $$;
 
+-- ما ينقص الآن من نصيب صفٍّ عاد ناقصاً: لا يزيد على ما ينقص الحساب نفسه، فقد يكون باقيه عاد مع غيره. يقرؤه من يقترح ومن يؤكّد.
+CREATE FUNCTION public.transfer_shortfall_gap(_disbursement UUID) RETURNS numeric
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT LEAST(public.transfer_row_missing(_disbursement), CASE WHEN r.before_receipt THEN x.before_gap ELSE LEAST(x.undistributed - x.waiting, x.leftover) END)
+    FROM public.transfer_returns r CROSS JOIN LATERAL public.transfer_batch_balance(r.batch_id) x
+   WHERE r.disbursement_id = _disbursement AND r.kind = 'return' AND r.state = 'confirmed'
+$$;
+REVOKE ALL ON FUNCTION public.transfer_shortfall_gap(UUID) FROM PUBLIC, anon, authenticated;
+
 -- عاد نصيب طفلٍ ناقصاً ولن يعود باقيه (رسم بنكٍ مثلاً): يحسب الخادم النقص، ويقترحه المعتمِد بسبب، ويقرّه من لم يشارك
 -- بـ`transfer_return_decide`. عندها تتحمّله الندوة، وتعود دفعة الطفل مرشّحةً كاملة.
 CREATE FUNCTION public.transfer_shortfall_propose(_disbursement UUID, _reason TEXT) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE _d public.disbursements; _b public.transfer_batches; _code TEXT; _id UUID; _x RECORD; _r public.transfer_returns; _n NUMERIC;
+DECLARE _d public.disbursements; _b public.transfer_batches; _code TEXT; _id UUID; _r public.transfer_returns; _n NUMERIC;
 BEGIN
   PERFORM public.transfer_need_admin();
   _d := public.transfer_row_lock(_disbursement);
@@ -413,18 +422,14 @@ BEGIN
   SELECT * INTO _b FROM public.transfer_batches WHERE id = _d.batch_id;
   _code := public.transfer_step_code(public.transfer_active_setting(_b.org_id, _b.country_code), 'approve');
   IF _code IS NOT NULL THEN RETURN public.transfer_no(_code); END IF;
-  _n := public.transfer_row_missing(_disbursement);
-  IF _n IS NULL THEN RETURN public.transfer_no('bad_state'); END IF;
+  IF public.transfer_row_missing(_disbursement) IS NULL THEN RETURN public.transfer_no('bad_state'); END IF;
   IF EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.batch_id = _b.id AND r.state = 'proposed'
               AND (r.disbursement_id = _disbursement OR r.disbursement_id IS NULL)) THEN RETURN public.transfer_no('return_pending'); END IF;
   SELECT * INTO _r FROM public.transfer_returns r WHERE r.disbursement_id = _disbursement AND r.kind = 'return' AND r.state = 'confirmed';
-  -- لا يُقبل نقصٌ أكثر مما ينقص الحساب نفسه: قد يكون باقيه عاد مع غيره.
-  SELECT * INTO _x FROM public.transfer_batch_balance(_b.id);
-  _n := LEAST(_n, CASE WHEN _r.before_receipt THEN _x.before_gap ELSE _x.undistributed - _x.waiting END);
-  IF _n <= 0 THEN RETURN public.transfer_no('nothing_left'); END IF;
   -- وصل ناقصاً ولم يُقبل: لا يُعرف بعدُ كم نصيبُ كلّ طفلٍ ممّا وصل، فنقصُ أحدهم يؤخذ من نصيب غيره.
-  IF NOT _r.before_receipt AND public.transfer_received_state(_b.id) IN ('unverified', 'short') THEN RETURN public.transfer_no('received_unverified'); END IF;
-  IF NOT _r.before_receipt THEN _n := LEAST(_n, _x.leftover); END IF;
+  IF NOT _r.before_receipt AND public.transfer_received_state(_b.id) IN ('unverified', 'short')
+     AND EXISTS (SELECT 1 FROM public.transfer_batch_balance(_b.id) x WHERE x.undistributed > x.waiting) THEN RETURN public.transfer_no('received_unverified'); END IF;
+  _n := public.transfer_shortfall_gap(_disbursement);
   IF _n <= 0 THEN RETURN public.transfer_no('nothing_left'); END IF;
   IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
   INSERT INTO public.transfer_returns (batch_id, disbursement_id, kind, before_receipt, amount, currency, returned_on, reason, proposed_by)
@@ -474,11 +479,12 @@ BEGIN
   IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
   IF _confirm IS TRUE AND NOT _r.before_receipt AND (public.transfer_received_state(_b.id) = 'unverified'
        OR (_r.kind = 'shortfall' AND public.transfer_received_state(_b.id) = 'short')) THEN RETURN public.transfer_no('received_unverified'); END IF;
-  -- وبين الاقتراح والتأكيد قد يُقبل وصولٌ ناقص أو يُسلَّم غيرُه: لا يُؤكَّد عائدٌ لا يسعه الحساب. يُرفض ويُقترح بمبلغه.
-  IF _confirm IS TRUE AND (NOT _r.before_receipt OR _r.kind <> 'return' OR _r.disbursement_id IS NULL)
-     AND (_r.amount > (SELECT CASE WHEN _r.before_receipt THEN x.before_gap ELSE x.undistributed END FROM public.transfer_batch_balance(_b.id) x)
-          -- ونقصُ نصيب طفلٍ لا يزيد على ما ينقصه الآن: ما زاد عليه نصيبُ غيره.
-          OR (_r.kind = 'shortfall' AND _r.amount > COALESCE(public.transfer_row_missing(_r.disbursement_id), 0))) THEN
+  -- وبين الاقتراح والتأكيد قد يُصحَّح ما وصل أو يُقبل أو يُسلَّم غيرُه. نقصٌ حسبه الخادم ولم يعد كما هو لا يُؤكَّد: يُرفض ويُقترح بمبلغه اليوم.
+  IF _confirm IS TRUE AND _r.kind = 'shortfall' AND _r.amount IS DISTINCT FROM public.transfer_shortfall_gap(_r.disbursement_id) THEN
+    RETURN public.transfer_no('gap_changed'); END IF;
+  -- ولا يُؤكَّد عائدٌ لا يسعه الحساب.
+  IF _confirm IS TRUE AND _r.kind = 'return' AND (NOT _r.before_receipt OR _r.disbursement_id IS NULL)
+     AND _r.amount > (SELECT CASE WHEN _r.before_receipt THEN x.before_gap ELSE x.undistributed END FROM public.transfer_batch_balance(_b.id) x) THEN
     RETURN public.transfer_no('bad_amount'); END IF;
   UPDATE public.transfer_returns SET state = CASE WHEN _confirm IS TRUE THEN 'confirmed' ELSE 'refused' END,
          decided_by = auth.uid(), decided_at = now(), decide_reason = btrim(_reason) WHERE id = _return;

@@ -536,7 +536,7 @@ BEGIN
   SELECT id INTO _r FROM public.transfer_returns WHERE batch_id = _b AND kind = 'shortfall';
   -- وقولٌ سُجّل قبل القبول، أو بمبلغٍ لم يعد مبلغَه: لا يُؤكَّد.
   UPDATE public.transfer_returns SET amount = 20 WHERE id = _r;
-  PERFORM pg_temp.want('أكثرُ ممّا ينقصه', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'كشف البنك يُظهره'), 'bad_amount');
+  PERFORM pg_temp.want('أكثرُ ممّا ينقصه', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'كشف البنك يُظهره'), 'gap_changed');
   UPDATE public.transfer_returns SET amount = 10 WHERE id = _r; UPDATE public.transfer_batches SET received_ok_at = NULL, received_ok_by = NULL, received_ok_reason = NULL WHERE id = _b;
   PERFORM pg_temp.want('وما وصل لم يُقبل', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'كشف البنك يُظهره'), 'received_unverified');
   PERFORM pg_temp.want('ثم قُبل', 'approver2', _ok, 'ok');

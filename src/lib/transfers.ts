@@ -86,6 +86,7 @@ export const TRANSFER_CODES = [
   "problem_missing",
   "rows_open",
   "nothing_left",
+  "gap_changed",
   // ما لا اسم له
   "failed",
 ] as const;

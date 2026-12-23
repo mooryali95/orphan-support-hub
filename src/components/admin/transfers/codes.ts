@@ -323,6 +323,10 @@ const ar: Codes = {
       what: "لا باقي في حساب هذا التحويل.",
       next: "إن وصل الجهةَ أقلّ ممّا أُرسل فقبول المبلغ الواصل هو ما يحسمه، لا هذه الخطوة.",
     },
+    gap_changed: {
+      what: "تغيّر النقص بعد أن اقتُرح هذا المبلغ.",
+      next: "ارفض هذا الاقتراح. ثم يقترحه المعتمِد من جديد بمبلغه اليوم، أو تعيد الجهة ما بقي عندها.",
+    },
     failed: { what: "تعذّر الإجراء، ولم يُحفظ شيء.", next: "أعد المحاولة. ما كتبته باقٍ." },
   },
   hold: {
@@ -670,6 +674,10 @@ const en: Codes = {
     nothing_left: {
       what: "Nothing is left in this transfer's account.",
       next: "If less reached the organization than was sent, accepting the arrived amount settles it, not this step.",
+    },
+    gap_changed: {
+      what: "The missing amount changed after this proposal was made.",
+      next: "Refuse this proposal. The approver then proposes it again at today's amount, or the organization returns what it still holds.",
     },
     failed: {
       what: "That did not work, and nothing was saved.",

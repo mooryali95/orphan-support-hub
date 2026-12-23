@@ -424,6 +424,19 @@ BEGIN
     SELECT b.* INTO _x FROM public.transfer_batches b WHERE b.status = 'recorded' AND public.transfer_received_state(b.id) IN ('unverified', 'short') ORDER BY b.batch_no LIMIT 1;
     IF _x.id IS NULL THEN RETURN '-'; END IF;
     RETURN pg_temp.said(pg_temp.as_user('approver2', format('transfer_received_accept(%L, %L)', _x.id, 'رأيت إشعار البنك المراسل')));
+  WHEN 'recount' THEN
+    -- الجهة تصحّح ما قالت إنه وصلها بعد أن أُكّد تسليمُ أسرة: يزيد فيُقبل، ولا ينقص ولا تتغيّر عملته. وإن لم يُؤكَّد شيءٌ أُكّد أوّلاً.
+    IF NOT EXISTS (SELECT 1 FROM public.disbursements d JOIN public.transfer_batches b ON b.id = d.batch_id WHERE d.status = 'delivered' AND b.closed_at IS NULL) THEN _pre := pg_temp.first('confirm'); END IF;
+    SELECT b.*, public.transfer_effective_total(b.id) AS due, g.given INTO _x FROM public.transfer_batches b
+     CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM public.disbursements d WHERE d.batch_id = b.id AND d.status = 'delivered') AS given) g
+     WHERE b.received_on IS NOT NULL AND b.closed_at IS NULL ORDER BY g.given DESC, b.batch_no LIMIT 1;
+    IF _x.id IS NULL THEN RETURN '-'; END IF;
+    _n := pg_temp.rnd(6); _cur := CASE _n WHEN 5 THEN CASE _x.received_currency WHEN 'EUR' THEN 'SAR' ELSE 'EUR' END ELSE _x.received_currency END;
+    _a := round(CASE _n WHEN 4 THEN _x.received_amount * 0.97 WHEN 5 THEN _x.due * 0.9 ELSE
+            CASE WHEN _x.received_currency <> _x.currency THEN _x.received_amount * 1.0133 WHEN _n < 2 THEN _x.due ELSE (_x.received_amount + _x.due) / 2 END END, 2);
+    _j := pg_temp.as_user(pg_temp.owner_of(_x.org_id), format('org_batch_received(%L, %L, %L, %L)', _x.id, public.transfer_today(), _a, _cur));
+    IF _x.given AND _n >= 4 AND pg_temp.code(_j) = 'ok' THEN PERFORM pg_temp.broken('C2 نقص ما وصل بعد أن سُلّم منه', _a || ' ' || _cur); END IF;
+    RETURN concat(_pre, _x.received_amount, ' إلى ', _a, ' ', _cur, CASE WHEN _x.given THEN ' بعد تسليم ' ELSE ' ' END, pg_temp.said(_j));
   WHEN 'hand', 'problem', 'confirm', 'back' THEN
     -- لا يُسلَّم ولا يُؤكَّد ما لم يخرج ويصل: فإن لم يكن خرج شيءٌ خرج الآن.
     IF _op IN ('hand', 'confirm') AND NOT EXISTS (SELECT 1 FROM public.disbursements d JOIN public.transfer_batches b ON b.id = d.batch_id WHERE d.status IN ('transferred', 'waiting_family') AND b.received_on IS NOT NULL) THEN
@@ -936,7 +949,7 @@ BEGIN
       _log := _log || ' قبول:' || pg_temp.code(pg_temp.as_user('approver2', format('transfer_received_accept(%L, %L)', _batch, 'رأيت إشعار البنك'))); END IF;
     FOR _r IN SELECT id FROM public.transfer_returns WHERE batch_id = _batch AND state = 'proposed' LOOP
       _j := pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _r.id, 'راجعت الكشف')); _log := _log || ' عائد:' || pg_temp.code(_j);
-      IF pg_temp.code(_j) = 'bad_amount' THEN _log := _log || ' رُدّ:' || pg_temp.code(pg_temp.as_user('confirmer', format('transfer_return_decide(%L, false, %L)', _r.id, 'مبلغه أكثر ممّا بقي'))); END IF; END LOOP;
+      IF pg_temp.code(_j) IN ('bad_amount', 'gap_changed') THEN _log := _log || ' رُدّ:' || pg_temp.code(pg_temp.as_user('confirmer', format('transfer_return_decide(%L, false, %L)', _r.id, 'مبلغه أكثر ممّا بقي'))); END IF; END LOOP;
     -- من سُلّم له أكثرُ ممّا يحقّ له يُصحَّح أوّلاً، ثم من لم يُسلَّم له.
     FOR _d IN SELECT d.*, public.transfer_row_due(d.id) AS due FROM public.disbursements d WHERE d.batch_id = _batch AND d.status IN ('transferred', 'waiting_family')
                ORDER BY d.handed_amount DESC NULLS LAST, d.id LOOP
@@ -1053,9 +1066,9 @@ DECLARE _log TEXT[]; _op TEXT; _res TEXT; _moved BOOLEAN; _start TIMESTAMPTZ := 
         -- كلُّ بذرةٍ على طريق: التحويلُ إلى آخره، أو الحجزُ والردّ، أو طفلٌ انتقل وله شهورٌ لا يُعرف أسُوّيت، أو ما اختلط.
         _again INTEGER := 0; _turn INTEGER;
         _all TEXT[] := ARRAY['card', 'bank', 'guest', 'renew', 'claim', 'claim', 'stray', 'stray', 'stray_back', 'quit', 'early', 'late', 'settle', 'unsettle', 'pause', 'refund_part', 'refund_full', 'dispute', 'dispute_won', 'hold', 'lift', 'freeze', 'move', 'say', 'suspend',
-          'setting', 'draft', 'spend', 'leave_gap', 'approve', 'void', 'batch', 'send', 'undo', 'receive', 'accept', 'hand', 'problem', 'confirm', 'back', 'back_decide', 'shortfall', 'exit', 'cancel', 'month', 'decide', 'bank_out', 'bank_seen'];
+          'setting', 'draft', 'spend', 'leave_gap', 'approve', 'void', 'batch', 'send', 'undo', 'receive', 'accept', 'recount', 'hand', 'problem', 'confirm', 'back', 'back_decide', 'shortfall', 'exit', 'cancel', 'month', 'decide', 'bank_out', 'bank_seen'];
         _road TEXT[] := ARRAY['send', 'send', 'send', 'batch', 'batch', 'receive', 'receive', 'receive', 'accept', 'accept', 'accept', 'hand', 'hand', 'hand', 'hand', 'hand', 'problem', 'confirm', 'confirm', 'confirm',
-          'back', 'back', 'back_decide', 'back_decide', 'back_decide', 'shortfall', 'shortfall', 'settle', 'refund_part', 'move', 'dispute', 'exit', 'freeze', 'hold', 'suspend', 'unsettle', 'say', 'confirm', 'confirm', 'shortfall'];
+          'back', 'back', 'back_decide', 'back_decide', 'back_decide', 'shortfall', 'shortfall', 'settle', 'refund_part', 'move', 'dispute', 'exit', 'freeze', 'hold', 'suspend', 'unsettle', 'say', 'confirm', 'confirm', 'shortfall', 'recount', 'recount', 'recount', 'recount'];
         _back TEXT[] := ARRAY['hold', 'hold', 'freeze', 'month', 'month', 'month', 'decide', 'decide', 'decide', 'bank_out', 'bank_out', 'bank_out', 'bank_seen', 'bank_seen', 'bank_seen', 'lift', 'exit', 'exit',
           'draft', 'draft', 'approve', 'approve', 'void', 'refund_part', 'refund_full', 'dispute', 'dispute_won', 'move', 'setting', 'suspend', 'send', 'cancel', 'pause', 'pause', 'late', 'guest', 'claim', 'stray', 'stray_back', 'quit', 'refund_part', 'say', 'say', 'decide', 'bank_out', 'bank_seen', 'bank_seen'];
         _gap TEXT[] := ARRAY['say', 'say', 'say', 'leave_gap', 'leave_gap', 'spend', 'exit', 'month', 'freeze', 'decide', 'decide', 'decide', 'late', 'renew', 'settle', 'send', 'send', 'void', 'refund_part', 'bank_out', 'bank_seen', 'lift', 'setting', 'cancel'];
@@ -1071,6 +1084,7 @@ BEGIN
       -- ما كُتب خطؤه من قبل يُعاد بخطواته كما كانت: لا يُزاد في صفوفه ما لم يكن فيها.
       PERFORM set_config('mc.known', (_seed = ANY ('{9511,9583,10031,10279,10655}'))::text, true);
       _mode := _seed % 4; _mix := CASE _mode WHEN 1 THEN _all || _road || _road || _road WHEN 2 THEN _all || _back || _back || _back WHEN 3 THEN _all || _gap || _gap || _gap ELSE _all || _road || _back END;
+      IF current_setting('mc.known')::boolean THEN _mix := array_remove(_mix, 'recount'); END IF;
       FOR _i IN 1 .. 14 LOOP
         -- البداية مالٌ وإعداد، ثم ما تأتي به البذرة. وما لا محلّ له في هذا الحال أو رُفض يُسحب غيره.
         FOR _try IN 1 .. 12 LOOP

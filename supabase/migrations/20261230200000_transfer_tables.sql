@@ -346,8 +346,9 @@ CREATE TABLE public.transfer_returns (
     AND (decided_by IS NULL) = (decided_at IS NULL))
 );
 CREATE UNIQUE INDEX uq_transfer_return_ref ON public.transfer_returns (lower(btrim(bank_ref))) WHERE state <> 'refused';
+-- نصيبُ الطفل يعود مرّةً. ونقصُه قد يُقال على مرّتين إن صُحّح ما وصل بينهما، ولا ينتظر منه إلا واحد.
 CREATE UNIQUE INDEX uq_transfer_return_row ON public.transfer_returns (disbursement_id, kind)
-  WHERE disbursement_id IS NOT NULL AND state <> 'refused';
+  WHERE disbursement_id IS NOT NULL AND (state = 'proposed' OR state = 'confirmed' AND kind = 'return');
 CREATE UNIQUE INDEX uq_transfer_return_rest ON public.transfer_returns (batch_id)
   WHERE disbursement_id IS NULL AND state = 'proposed';
 CREATE INDEX idx_transfer_return_batch ON public.transfer_returns (batch_id);

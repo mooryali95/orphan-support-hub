@@ -11,7 +11,7 @@ vi.mock("@tanstack/react-start", async (real) => ({
 }));
 
 /** ما بقي عند الجهة رقمٌ واحد تحسبه القاعدة (MP-30 في `money-places`): هنا يُعرض كما جاء، ولا يُعاد حسابه. */
-const said = (undistributed: number, leftover: number) => {
+const said = (undistributed: number, leftover: number, given = 7.5) => {
   const client = new QueryClient();
   const row = (n: number) => ({
     id: `r${n}`,
@@ -22,7 +22,7 @@ const said = (undistributed: number, leftover: number) => {
     due: 7.5,
     status: n === 1 ? "delivered" : "returned",
     handed_on: n === 1 ? "2026-12-21" : null,
-    handed_amount: n === 1 ? 7.5 : null,
+    handed_amount: n === 1 ? given : null,
     handed_currency: n === 1 ? "USD" : null,
   });
   client.setQueryData(["org-transfers"], {
@@ -68,5 +68,11 @@ describe("ما يُطلب من الجهة إعادته", () => {
 
   it("ولا يُطلب شيءٌ حين لا يبقى إلا التقريب", () => {
     expect(said(0.01, 0)).not.toContain("بقي عندكم");
+  });
+
+  it("ومن سُلّم له قبل أن يُصحَّح ما وصل: يُكتب ما سُلّم، لا نصيبُه بعد التصحيح", () => {
+    const text = said(7.61, 7.6, 7.1);
+    expect(text).toContain("7.10");
+    expect(text.match(/7\.50/g)).toHaveLength(1);
   });
 });

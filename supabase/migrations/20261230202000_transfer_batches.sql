@@ -953,17 +953,17 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
    WHERE d.batch_id = _batch AND NOT EXISTS (SELECT 1 FROM public.transfer_returns t
            WHERE t.disbursement_id = d.id AND t.kind = 'return' AND t.before_receipt AND t.state = 'confirmed')
 $$;
--- كم يطلب هؤلاء ممّا وصل: لكلّ صفٍّ أكبرُ ما خرج منه وما يحقّ له. وما أُعيد باسم التحويل كلّه باقي صفوفٍ عادت ناقصة، فلا
--- يُعدّ مرّتين. و`_open` يُدخل ما اقتُرحت إعادته ولم يُؤكَّد.
+-- كم يطلب هؤلاء ممّا وصل: لكلّ صفٍّ أكبرُ ما خرج منه وما يحقّ له. وما أُعيد باسم التحويل كلّه باقي صفوفٍ استقرّت على أقلّ من
+-- نصيبها، عادت ناقصةً أو أُكّد تسليمُها قبل أن يُصحَّح ما وصل: يُحسب عليها مرّةً واحدة. و`_open` يُدخل ما اقتُرحت إعادته ولم يُؤكَّد.
 CREATE FUNCTION public.transfer_claims(_batch UUID, _ids UUID[], _dues NUMERIC[], _open BOOLEAN DEFAULT false) RETURNS numeric
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   WITH t AS MATERIALIZED (SELECT r.disbursement_id AS row, sum(r.amount) AS amount FROM public.transfer_returns r
          WHERE r.batch_id = _batch AND NOT r.before_receipt AND (r.state = 'confirmed' OR (_open AND r.state = 'proposed')) GROUP BY 1)
-  SELECT COALESCE(sum(GREATEST(u.due, d.handed_amount)) FILTER (WHERE NOT q.back), 0)
-         + GREATEST(COALESCE(sum(GREATEST(u.due, t.amount)) FILTER (WHERE q.back), 0),
-                    COALESCE(sum(t.amount) FILTER (WHERE q.back), 0) + COALESCE((SELECT t.amount FROM t WHERE t.row IS NULL), 0))
+  SELECT COALESCE(sum(GREATEST(u.due, d.handed_amount)) FILTER (WHERE NOT q.done), 0)
+         + GREATEST(COALESCE(sum(GREATEST(u.due, q.gone)) FILTER (WHERE q.done), 0),
+                    COALESCE(sum(q.gone) FILTER (WHERE q.done), 0) + COALESCE((SELECT t.amount FROM t WHERE t.row IS NULL), 0))
     FROM unnest(_ids, _dues) u(id, due) JOIN public.disbursements d ON d.id = u.id LEFT JOIN t ON t.row = d.id
-   CROSS JOIN LATERAL (SELECT d.status = 'returned' OR t.amount IS NOT NULL AS back) q
+   CROSS JOIN LATERAL (SELECT d.status IN ('delivered', 'returned') OR t.amount IS NOT NULL AS done, COALESCE(t.amount, d.handed_amount) AS gone) q
 $$;
 REVOKE ALL ON FUNCTION public.transfer_batch_out(UUID), public.transfer_claims(UUID, UUID[], NUMERIC[], BOOLEAN), public.cash_unit(TEXT), public.money_scale(TEXT) FROM PUBLIC, anon, authenticated;
 CREATE FUNCTION public.transfer_batch_dues(_batch UUID) RETURNS TABLE (id UUID, due NUMERIC, share NUMERIC)
@@ -1012,7 +1012,8 @@ $$;
 
 -- حساب الجهة: ما وصلها ناقصاً ما سُلّم وما عاد مؤكَّداً. و`waiting` نصيب أسرٍ لم يُوصل إليها.
 -- و`before_gap` ما أعاده البنك قبل أن يصلها ولم يظهر كلّه في حسابنا، بعملة التحويل: لا يُجمع مع ما عندها.
--- ولا يستقرّ تحويلٌ ينقصه شيء، ولا وصولٌ لم يُصدَّق، ولا صفُّ أسرةٍ سُلّم لها ولم يُؤكَّد.
+-- ولا يستقرّ تحويلٌ ينقصه شيء، ولا وصولٌ لم يُصدَّق، ولا صفُّ أسرةٍ سُلّم لها ولم يُؤكَّد. وما سوى ذلك يستقرّ حين لا يبقى ما يُطلب
+-- (`leftover`): حسابٌ واحد يقول «أعيدوا» ويقول «اكتمل»، فلا تحويلَ لا يُطلب فيه شيءٌ ولا يُغلق.
 -- الأنصبة تُقرَّب إلى أسفل، فيبقى من التقريب ما ليس نصيبَ أحد: `remainder`، يُغلق عليه التحويل ويُسمّى. وهو ما وصل ناقصاً
 -- الأنصبة كلّها بالضبط، لا هامشٌ يُقدَّر. و`leftover` ما بقي عند الجهة ولا يحقّ لأسرة: هو ما يُطلب منها إعادته وما يقترحه
 -- المدير، رقمٌ واحد يُحسب هنا وتقرؤه الشاشتان، وليس فيه باقي التقريب ولا نصيبُ من لم يكتمل تسليمُه.
@@ -1034,10 +1035,10 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
             FROM public.transfer_batches b JOIN public.disbursements d ON d.batch_id = b.id
             LEFT JOIN public.transfer_batch_dues(_batch) u ON u.id = d.id
            WHERE b.id = _batch GROUP BY b.id) q
+   CROSS JOIN LATERAL (SELECT GREATEST(q.received - q.handed - q.back - q.kept_dues - GREATEST(q.received - q.claims, 0), 0) AS leftover) w
    CROSS JOIN LATERAL (SELECT q.open_rows = 0 AND q.bounced <= q.back_before AND CASE WHEN q.received IS NULL THEN q.kept = 0
            ELSE public.transfer_received_state(_batch) NOT IN ('unverified', 'short')
-            AND q.received - q.handed - q.back - q.waiting BETWEEN 0 AND q.received - q.claims END AS settled) v
-   CROSS JOIN LATERAL (SELECT GREATEST(q.received - q.handed - q.back - q.kept_dues - GREATEST(q.received - q.claims, 0), 0) AS leftover) w
+            AND w.leftover = 0 AND q.received - q.handed - q.back - q.waiting >= 0 END AS settled) v
 $$;
 
 -- ما نقص من نصيب طفلٍ عاد ناقصاً ولم تُقفل قصّته بعد. فارغٌ لغيره.
