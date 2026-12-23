@@ -48,7 +48,7 @@ export const COPY = defineCopy("components/try/TryJourneyGuide", {
     },
     impact: {
       title: "شاهد أثرك",
-      text: "«أثري» تبني كوكبة أثرك وتعرضها «منذ البداية»، و«الوضع الغامر» يطير بك إلى منطقة الطفل ليصل عطاؤك أمامك.",
+      text: "«أثري» تبني كوكبة أثرك وتعرضها «منذ البداية»، و«شاهدها في قاعة الأثر» يطير بك إلى منطقة الطفل ليصل عطاؤك أمامك.",
     },
     place: {
       title: "ادعم منطقةً من الخريطة",
@@ -101,7 +101,7 @@ export const COPY = defineCopy("components/try/TryJourneyGuide", {
     },
     impact: {
       title: "See your impact",
-      text: "“My impact” builds your constellation and replays it from the beginning; the immersive view takes you to the child's region to watch your gift arrive.",
+      text: "“My impact” builds your constellation and replays it from the beginning; the impact hall takes you to the child's region to watch your gift arrive.",
     },
     place: {
       title: "Support a region from the map",

@@ -2,6 +2,7 @@
 -- بين كلّ قراءتين تُنقل الصفوف من مواضعها كما تنقلها أيّ كتابةٍ عليها، فما بقي ترتيبه صدفةً تبدّل.
 \set ON_ERROR_STOP on
 BEGIN;
+\ir fixtures/transfer-fixture.sql
 INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data)
 SELECT ('d5a00000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'sl-' || n || '@example.test', now(),
        CASE n WHEN 2 THEN '{"role":"care_org"}' ELSE '{}' END::jsonb FROM generate_series(1, 30) n;
@@ -91,6 +92,28 @@ BEGIN
    WHERE p.pronamespace = 'public'::regnamespace AND p.prokind = 'f' AND m[1] !~* '(\mid|\mcode|\memail)(\s+DESC)?$';
   IF _bad IS NOT NULL THEN RAISE EXCEPTION 'FAIL — صفحاتٌ يتساوى ترتيبها: %', _bad; END IF;
   RAISE NOTICE 'PASS — SL-03: كلّ قائمةٍ تُقسَّم صفحاتٍ ينتهي ترتيبها بمعرّف';
+END $$;
+-- SL-04 دليل الزائر يبدأ بمن يمكن أن يُكفل الآن، ولو كان غيره أطول انتظاراً.
+UPDATE public.orphans SET approved_at = now() - interval '90 days', funded_monthly = monthly_need, status = 'fully_sponsored' WHERE code = 'SLX-1';
+UPDATE public.orphans SET approved_at = now() - interval '60 days' WHERE code = 'SLX-2';
+INSERT INTO public.orphans (id, code, display_name, monthly_need, currency, created_by, country, country_code, status, approved_at)
+VALUES (gen_random_uuid(), 'SLX-31', 'طفل ٣١', 200, 'EUR', 'd5a00000-0000-4000-8000-000000000002', 'سريلانكا', 'LK', 'approved', now());
+SELECT pg_temp.tf_open('LK');
+DO $$
+DECLARE _all TEXT[] := '{}'; _j JSONB; _page INT;
+BEGIN
+  FOR _page IN 0..3 LOOP
+    PERFORM pg_temp.shake();
+    SET LOCAL ROLE anon;
+    _j := public.list_orphan_cards(_search => 'SLX-', _limit => 10, _offset => _page * 10);
+    RESET ROLE;
+    IF _j->'rows'->0 ? 'turn' THEN RAISE EXCEPTION 'FAIL — رتبة الترتيب وصلت إلى الزائر'; END IF;
+    _all := _all || COALESCE((SELECT array_agg(r->>'code' ORDER BY n) FROM jsonb_array_elements(_j->'rows') WITH ORDINALITY x(r, n)), '{}');
+  END LOOP;
+  IF cardinality(_all) <> 31 OR _all[1] <> 'SLX-31' OR _all[2] <> 'SLX-2' OR _all[31] <> 'SLX-1' THEN
+    RAISE EXCEPTION 'FAIL — ترتيب الدليل: % ثم % … وآخره %', _all[1], _all[2], _all[31];
+  END IF;
+  RAISE NOTICE 'PASS — SL-04: من يمكن أن يُكفل الآن أوّلاً، ثم الأطول انتظاراً، ومن اكتملت كفالته آخِراً';
 END $$;
 SELECT '── جميع فحوص ترتيب القوائم اجتازت ──' AS done;
 ROLLBACK;

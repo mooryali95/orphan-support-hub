@@ -97,7 +97,7 @@ const COPY = defineCopy("routes/support.thanks", {
     another: "دعمٌ آخر",
     monthlyKind: "كفالة طفل شهرية",
     reserved: (place: string) =>
-      `طفلٌ في ${place} محجوزٌ لكفالتك. لن نحصّل الشهر الثاني قبل أن تسجّل.`,
+      `الطفل الذي اخترته في ${place} محجوزٌ لك. لن نحصّل الشهر الثاني قبل أن تسجّل.`,
     deadline: (date: string) => `سجّل قبل ${date} ليبقى الحجز وتستمرّ الكفالة.`,
     monthlyClaimTitle: "سجّل الآن لتتعرّف على من تكفله وتتابع كفالته",
     monthlyReview:
@@ -175,7 +175,7 @@ const COPY = defineCopy("routes/support.thanks", {
     another: "Support again",
     monthlyKind: "Monthly child sponsorship",
     reserved: (place: string) =>
-      `A child in ${place} is reserved for you. We will not charge the second month until you sign up.`,
+      `The child you chose in ${place} is reserved for you. We will not charge the second month until you sign up.`,
     deadline: (date: string) =>
       `Sign up before ${date} to keep the reservation and the sponsorship.`,
     monthlyClaimTitle: "Sign up now to meet who you sponsor and follow the sponsorship",

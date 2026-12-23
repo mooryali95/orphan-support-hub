@@ -331,7 +331,7 @@ const COPY = defineCopy("routes/index", {
     proofFull: "fully sponsored",
     launchingNote: "Counts of approved files and fully sponsored children appear here at launch.",
     proofSource:
-      "WAMY's offices and field activity shown here come from cited public sources (من 2024 إلى 2026), pending the official register; file counts are calculated the moment you open this page.",
+      "WAMY's offices and field activity shown here come from cited public sources (from 2024 to 2026), pending the official register; file counts are calculated the moment you open this page.",
     mapH: "Where we work",
     mapP: "The WAMY network; office locations shown are from public sources pending the official register. Switch the layer to see who is waiting for a sponsor, or where WAMY needs an office.",
     crossingH: "Two shores and a strait",

@@ -50,7 +50,7 @@ const COPY = defineCopy("routes/how-it-works", {
       ],
       ["ارجع إلى «أثري» متى شئت", "تجد فيه كلّ شهرٍ دفعته بإيصاله، وتدير كفالتك منه.", "أثري"],
     ],
-    lead: "منصّة الندوة تنظّم العلاقة بين أربعة أطراف داخل مسار واحد موثّق، فلا يصل ملفٌّ إلى الداعم قبل التحقّق منه واعتماده.",
+    lead: "منصّة الندوة تنظّم العلاقة بين أربعة أطراف داخل مسار واحد موثّق، فلا يصل ملفٌّ إلى الداعم قبل أن تراجعه الإدارة وتعتمده.",
     actors: [
       [
         "الجهة الميدانية",
@@ -114,7 +114,7 @@ const COPY = defineCopy("routes/how-it-works", {
         "My impact",
       ],
     ],
-    lead: "WAMY's platform organizes the relationship between four parties in one documented path, so no file reaches a sponsor before it has been verified and approved.",
+    lead: "WAMY's platform organizes the relationship between four parties in one documented path, so no file reaches a sponsor before the administration has reviewed and approved it.",
     actors: [
       [
         "Field organization",

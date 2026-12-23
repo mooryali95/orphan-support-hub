@@ -21,6 +21,7 @@ import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorshi
 import { QualificationJourney } from "@/components/sponsorship/QualificationJourney";
 import { JustResumed } from "@/components/sponsorship/JustResumed";
 import { ContactLine } from "@/components/support/ContactLine";
+import { GiftDedication } from "@/components/support/GiftDedication";
 import { endingOn, useStateWords } from "@/components/sponsorship/state-words";
 import { pausedOpenly, useStatusLabel } from "@/components/sponsorship/status-copy";
 import { SponsorshipJourney } from "@/components/sponsorship/SponsorshipJourney";
@@ -333,6 +334,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
             )}
             {sp.started_at && <> · {c.since(formatDate(sp.started_at, locale))}</>}
           </p>
+          <GiftDedication source="sponsorship" id={sponsorshipId} className="mt-1" />
         </div>
         {/* the one action a sponsor comes back for sits beside the status, not after the timeline */}
         {s && (
@@ -455,7 +457,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
       </div>
 
       {/* 3. محطّات التأهيل */}
-      <QualificationJourney q={qualification} name={l.orphan.display_name} />
+      <QualificationJourney q={qualification} />
 
       {/* شرح الشارة بلغةٍ واضحة — في المنصّة وحدها: العيّنة لا تحمل شارةً تُشرح */}
       {!demo && (

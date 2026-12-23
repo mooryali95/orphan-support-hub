@@ -187,6 +187,8 @@ BEGIN
           CASE WHEN _sort = 'newest' THEN f.created_at END DESC,
           CASE WHEN _sort = 'documented' THEN f.profile_sections END DESC,
           CASE WHEN _sort = 'documented' THEN f.recent_report END DESC,
+          -- من اكتملت كفالته آخِراً (20261230301000)؛ ولا إعداد تحويلٍ في هذه البيانات فيُقدَّم أحد
+          CASE WHEN COALESCE(_sort,'waiting') = 'waiting' THEN f.gap <= 0 END,
           CASE WHEN COALESCE(_sort,'waiting') = 'waiting' THEN f.waiting_days END DESC,
           f.id
       ) AS ord

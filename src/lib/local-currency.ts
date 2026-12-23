@@ -1,3 +1,4 @@
+import { countryName } from "@/lib/countries";
 import { readStoredPayerCountry } from "@/lib/payer-country";
 import { normalizeCountry } from "@/lib/payment-routes";
 
@@ -270,3 +271,14 @@ export const storedPayerCurrency = (): string | null => localCurrencyOf(readStor
 
 /** الدول القابلة للاختيار في «أدفع من»: كل ما له عملةٌ معروفة. */
 export const PAYER_COUNTRIES: readonly string[] = Object.keys(LOCAL_CURRENCY);
+
+const GULF = ["SA", "AE", "KW", "QA", "BH", "OM"];
+
+/** الدول نفسها كما يبحث عنها القارئ: الخليج أوّلاً، ثم بترتيب أسمائها بلغته لا برموزها. */
+export function payerCountriesIn(locale: string): string[] {
+  const order = new Intl.Collator(locale).compare;
+  const rest = PAYER_COUNTRIES.filter((c) => !GULF.includes(c))
+    .map((c) => [c, countryName(c, locale)] as const)
+    .sort((a, b) => order(a[1], b[1]));
+  return [...GULF, ...rest.map(([c]) => c)];
+}

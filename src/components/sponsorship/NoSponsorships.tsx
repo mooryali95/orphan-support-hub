@@ -15,7 +15,7 @@ const SimilarReadyChildren = lazy(() =>
 const COPY = defineCopy("components/sponsorship/NoSponsorships", {
   ar: {
     title: "لم تبدأ أيّ كفالة بعد",
-    text: "اختر ملفاً موثّقاً وابدأ كفالتك الأولى، أو ادعم مجموعةً أو منطقة.",
+    text: "اختر طفلاً وابدأ كفالتك الأولى، أو ادعم مجموعةً أو منطقة.",
     pendingTitle: "لا كفالة جارية بعد",
     pendingText: "حين يُؤكَّد دفع الكفالة في «يحتاج إجراءك» تظهر هنا بخطّها وأثرها.",
     browse: "تصفّح الملفات",
@@ -23,7 +23,7 @@ const COPY = defineCopy("components/sponsorship/NoSponsorships", {
   },
   en: {
     title: "You haven't started a sponsorship yet",
-    text: "Choose a verified file and start your first sponsorship, or support a group or a region.",
+    text: "Choose a child and start your first sponsorship, or support a group or a region.",
     pendingTitle: "No ongoing sponsorship yet",
     pendingText:
       "Once the payment under “Needs your action” is confirmed, the sponsorship appears here with its steps and impact.",

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // رحلة الكافل على الشيفرة الحقيقية (لا /try) وبيانات مزروعة: الصفحة الرئيسية وشريط
 // «أطفالٌ ينتظرون كافلاً»، ثم /orphans، ثم صفحة طفل، ثم ورقة الدعم (شهريٌّ افتراضاً،
-// بعملة الدافع، و«خيارات أخرى»)، ثم بدء كفالةٍ شهرية للضيف بالمزوّد التجريبي حتى صفحة
-// الشكر و«احفظ كفالتك في حسابك». Sprint 2 · E1 في docs/product/backlog.ar.md.
+// بعملة الدافع، و«مرّة واحدة، أو رسالة…»)، ثم بدء كفالةٍ شهرية للضيف بالمزوّد التجريبي حتى صفحة
+// الشكر و«احفظ دعمك في حسابك». Sprint 2 · E1 في docs/product/backlog.ar.md.
 //
 // Sponsor journey on real (non trial) code with seeded data, at 390x844 in Arabic
 // and English. The thanks page, the /claim invalid link state and «أثري» for the
@@ -62,7 +62,7 @@ export const CLAIM_BAD = /الرابط غير صالح|This link isn't valid/;
 const PAY_NAME = /ادفع الشهر الأوّل|Pay the first month/;
 /** عنوان عرض الحفظ في صفحة الشكر (claimTitle وmonthlyClaimTitle في support_.thanks.tsx). */
 export const CLAIM_TITLE =
-  /احفظ كفالتك في حسابك|Save your support to your account|سجّل الآن لتتعرّف على من تكفله|Sign up now to meet who you sponsor/;
+  /احفظ دعمك في حسابك|Save your support to your account|سجّل الآن لتتعرّف على من تكفله|Sign up now to meet who you sponsor/;
 
 /** وضع المنصّة المكتوب في src/config/platform.ts: في «trial» يُخفى شريط الرئيسية عمداً. */
 export function platformMode(source) {
@@ -588,7 +588,7 @@ async function main(env = process.env) {
       await page.waitForURL(`**/orphans/${target.id}**`, { timeout: 30000 });
     });
 
-    // 3) صفحة الطفل وورقة الدعم: شهريٌّ افتراضاً، عملة الدافع، «خيارات أخرى».
+    // 3) صفحة الطفل وورقة الدعم: شهريٌّ افتراضاً، عملة الدافع، «مرّة واحدة، أو رسالة…».
     const sheetOk = await step("child page", async (where) => {
       if (!page.url().includes(target.id))
         await page.goto(`${BASE}/orphans/${target.id}`, { waitUntil: "load", timeout: 60000 });
@@ -611,7 +611,7 @@ async function main(env = process.env) {
       const more = form.locator("[data-more-options]");
       await more.locator("summary").click();
       if (!(await more.evaluate((d) => d.open)))
-        failures.push(`${where}: «خيارات أخرى» did not open`);
+        failures.push(`${where}: «مرّة واحدة، أو رسالة…» did not open`);
       const checked = await more.locator("[role=radio][aria-checked=true]").innerText();
       if (!/شهري|Monthly/i.test(checked))
         failures.push(`${where}: the default cadence is not monthly (${checked})`);
@@ -640,7 +640,7 @@ async function main(env = process.env) {
         guestId = new URL(page.url()).searchParams.get("g");
       });
 
-    // 5) حدث الدفع الموقَّع إلى مسار الـwebhook الحقيقي، ثم «احفظ كفالتك في حسابك».
+    // 5) حدث الدفع الموقَّع إلى مسار الـwebhook الحقيقي، ثم «احفظ دعمك في حسابك».
     if (guestId)
       await step("/support/thanks", async (where) => {
         const [g] = await rest(
@@ -683,7 +683,7 @@ async function main(env = process.env) {
         const claim = page.locator("[data-guest-claim]");
         await claim.waitFor({ state: "visible", timeout: 45000 });
         const text = await claim.innerText();
-        // monthly guests read the monthly title (meet who you sponsor); one-off guests «احفظ كفالتك في حسابك»
+        // monthly guests read the monthly title (meet who you sponsor); one-off guests «احفظ دعمك في حسابك»
         if (!CLAIM_TITLE.test(text))
           failures.push(`${where}: no offer to save the sponsorship to an account`);
         const head = await page.locator("[data-thanks-headline]").innerText();
