@@ -19224,10 +19224,10 @@
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.after.remainder": {
-   "en": "Left from rounding the shares to the cent",
-   "ar": "باقٍ من تقريب الأنصبة إلى السنت",
+   "en": "Left from rounding the shares down to what can be handed in cash",
+   "ar": "باقٍ من تقريب الأنصبة إلى ما يُسلَّم نقداً",
    "kind": "text",
-   "hash": "8a51bbeb0b62",
+   "hash": "d78ebb8a6439",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.after.sent": {

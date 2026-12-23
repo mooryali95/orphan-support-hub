@@ -913,16 +913,23 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
               AND r.state = 'confirmed')), 0)
     FROM public.transfer_batches b WHERE b.id = _batch
 $$;
+-- أصغر ما يُدفع في اليد حقّاً بهذه العملة. السنت في ما يتداول الناس كسوره كلّ يوم، والواحد الصحيح في ما عداه: لا أحد
+-- يسلّم أسرةً 20,666.67 فرنكاً ولا 15,072.33 روبية. وعملةٌ لا نعرفها تُقرَّب إلى الواحد: يُسمّى كسرُها باقياً، ولا يعلق به تحويل.
+CREATE FUNCTION public.cash_unit(_currency TEXT) RETURNS numeric
+LANGUAGE sql IMMUTABLE SET search_path = public AS $$
+  SELECT CASE WHEN _currency = ANY ('{USD,EUR,GBP,CHF,CAD,AUD,NZD,SGD,SAR,AED,QAR,OMR,KWD,BHD,JOD,ILS,MYR,BAM,BGN,ZAR,BRL}') THEN 0.01 ELSE 1 END
+$$;
 -- المستحقّ لكلّ صفٍّ في تحويل، صفّاً صفّاً: فارغٌ قبل أن يُسجَّل الوصول، ولصفٍّ عاد قبله.
 --  * وصل بعملته كاملاً، أو ناقصاً ولم يُقبل نقصه بعد: المُرسل نفسه.
---  * وصل بعملةٍ أخرى، أو ناقصاً وقبِله مديرٌ لم يشارك: نصيبه ممّا وصل على قدر المُرسل، مقرَّباً إلى أسفل، وما بقي من
---    التقريب يُسمّى في حساب التحويل (`remainder`).
+--  * وصل بعملةٍ أخرى، أو ناقصاً وقبِله مديرٌ لم يشارك: نصيبه ممّا وصل على قدر المُرسل.
+--  * وكلاهما مقرَّبٌ إلى أسفل إلى ما يُدفع في اليد (`cash_unit`)، فما يُطلب من الجهة تستطيع تسليمه وكتابته صادقة. وما
+--    بقي من التقريب يُسمّى في حساب التحويل (`remainder`).
 --  * وصفٌّ خرج منه قبل القبول أكثرُ من نصيبه (سُلّم كاملاً أو عاد كاملاً) يبقى على ما خرج، ويقتسم الباقون الباقي.
 CREATE FUNCTION public.transfer_batch_dues(_batch UUID) RETURNS TABLE (id UUID, due NUMERIC)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   WITH b AS (
     SELECT q.received_amount AS received, q.received_currency = q.currency AND q.received_ok_at IS NOT NULL AS cut,
-           q.received_currency <> q.currency AS other, public.transfer_effective_total(q.id) AS total
+           q.received_currency <> q.currency AS other, public.transfer_effective_total(q.id) AS total, public.cash_unit(q.received_currency) AS unit
       FROM public.transfer_batches q WHERE q.id = _batch AND q.received_on IS NOT NULL),
   r AS (
     SELECT d.id, d.amount AS sent, COALESCE(d.handed_amount, y.back, 0) AS out,
@@ -937,8 +944,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   o AS (SELECT s.*, b.cut AND s.out * (b.total - s.sent_before) > (b.received - s.out_before) * s.sent AS over FROM s CROSS JOIN b),
   k AS (SELECT COALESCE(sum(o.out) FILTER (WHERE o.over), 0) AS out, COALESCE(sum(o.sent) FILTER (WHERE o.over), 0) AS sent FROM o)
   SELECT o.id, CASE WHEN o.over THEN LEAST(o.out, o.sent)
-                    WHEN b.cut OR b.other THEN round(floor((b.received - k.out) * o.sent * 100 / (b.total - k.sent)) / 100, 2)
-                    ELSE o.sent END
+                    WHEN b.cut OR b.other THEN round(floor((b.received - k.out) * o.sent / ((b.total - k.sent) * b.unit)) * b.unit, 2)
+                    ELSE round(floor(o.sent / b.unit) * b.unit, 2) END
     FROM o CROSS JOIN b CROSS JOIN k
 $$;
 CREATE FUNCTION public.transfer_row_due(_disbursement UUID) RETURNS numeric
@@ -962,14 +969,14 @@ $$;
 -- حساب الجهة: ما وصلها ناقصاً ما سُلّم وما عاد مؤكَّداً. و`waiting` نصيب أسرٍ لم يُوصل إليها.
 -- و`before_gap` ما أعاده البنك قبل أن يصلها ولم يظهر كلّه في حسابنا، بعملة التحويل: لا يُجمع مع ما عندها.
 -- ولا يستقرّ تحويلٌ ينقصه شيء، ولا وصولٌ لم يُصدَّق، ولا صفُّ أسرةٍ سُلّم لها ولم يُؤكَّد.
--- الأنصبة تُقرَّب إلى أسفل حين يُقسم ما وصل، فيبقى أقلّ من سنتٍ لكلّ سطر: `remainder`، يُغلق عليه التحويل ويُسمّى.
+-- الأنصبة تُقرَّب إلى أسفل، فيبقى من التقريب ما ليس نصيبَ أحد: `remainder`، يُغلق عليه التحويل ويُسمّى. وهو ما وصل ناقصاً
+-- الأنصبة كلّها بالضبط، لا هامشٌ يُقدَّر.
 CREATE FUNCTION public.transfer_batch_balance(_batch UUID)
 RETURNS TABLE (undistributed NUMERIC, waiting NUMERIC, open_rows INTEGER, before_gap NUMERIC, settled BOOLEAN, remainder NUMERIC)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT q.received - q.handed - q.back, q.waiting, q.open_rows, q.bounced - q.back_before, v.settled,
          CASE WHEN v.settled AND q.received IS NOT NULL THEN GREATEST(q.received - q.handed - q.back - q.waiting, 0) ELSE 0 END
-    FROM (SELECT b.received_amount AS received, b.received_currency IS DISTINCT FROM b.currency OR b.received_ok_at IS NOT NULL AS shared,
-                 count(d.id) AS n, b.total - public.transfer_effective_total(b.id) AS bounced,
+    FROM (SELECT b.received_amount AS received, COALESCE(sum(u.due), 0) AS dues, b.total - public.transfer_effective_total(b.id) AS bounced,
                  COALESCE(sum(d.handed_amount), 0) AS handed,
                  (SELECT COALESCE(sum(r.amount) FILTER (WHERE NOT r.before_receipt), 0) FROM public.transfer_returns r
                    WHERE r.batch_id = b.id AND r.state = 'confirmed') AS back,
@@ -983,7 +990,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
            WHERE b.id = _batch GROUP BY b.id) q
    CROSS JOIN LATERAL (SELECT q.open_rows = 0 AND q.bounced <= q.back_before AND CASE WHEN q.received IS NULL THEN q.kept = 0
            ELSE public.transfer_received_state(_batch) NOT IN ('unverified', 'short')
-            AND abs(q.received - q.handed - q.back - q.waiting) <= CASE WHEN q.shared THEN 0.01 * q.n ELSE 0 END END AS settled) v
+            AND abs(q.received - q.handed - q.back - q.waiting) <= q.received - q.dues END AS settled) v
 $$;
 
 -- ما نقص من نصيب طفلٍ عاد ناقصاً ولم تُقفل قصّته بعد. فارغٌ لغيره.
