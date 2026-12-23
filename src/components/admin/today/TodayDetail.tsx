@@ -25,6 +25,7 @@ import { DemoCode } from "@/components/DemoCode";
 import { isDemoCode } from "@/lib/demo-label";
 
 import { TODAY_COPY } from "./copy";
+import { inboxLine } from "./inbox-line";
 
 import { type QueueItem } from "./queue";
 import { ChildUpdateReview } from "@/components/admin/data/sources/ChildUpdatesCard";
@@ -313,7 +314,9 @@ export function Head({ item }: { item: QueueItem }) {
             {isDemoCode(item.subtitle) ? (
               <DemoCode code={item.subtitle} />
             ) : (
-              <bdi dir="auto">{item.subtitle}</bdi>
+              <bdi dir="auto">
+                {item.inbox ? inboxLine(item.inbox.kind, item.subtitle, locale) : item.subtitle}
+              </bdi>
             )}
           </>
         ) : null}

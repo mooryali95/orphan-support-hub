@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Check, ExternalLink, Loader2, X } from "lucide-react";
 
 import { AccessDecision } from "@/components/protection/AccessDecision";
+import { contextFields } from "@/components/admin/decisions/context-fields";
 import { MONEY_ISSUE_COPY } from "@/components/admin/decisions/money-issues";
 import { inboxLine } from "@/components/admin/today/inbox-line";
 import { TransferReconcile } from "@/components/admin/TransferReconcile";
@@ -108,6 +109,7 @@ const FIELD_LABELS: Record<string, string> = {
 
 /** القرار في بندٍ واحدٍ من «اليوم»، في لوحه الجانبي ومعه سياقه كاملاً. */
 export function DecisionPanel({ item, onDone }: { item: InboxItem; onDone: () => void }) {
+  const locale = useLocale();
   const qc = useQueryClient();
   const fetchContext = useServerFn(getDecisionContext);
   const fetchAccess = useServerFn(listAccessRequests);
@@ -190,7 +192,7 @@ export function DecisionPanel({ item, onDone }: { item: InboxItem; onDone: () =>
       <SheetHeader>
         <SheetTitle>{item.title}</SheetTitle>
         <SheetDescription>
-          {INBOX_LABELS[item.kind]} · {formatDate(item.created_at)}
+          {INBOX_LABELS[item.kind]} · {formatDate(item.created_at, locale)}
         </SheetDescription>
       </SheetHeader>
 
@@ -207,7 +209,7 @@ export function DecisionPanel({ item, onDone }: { item: InboxItem; onDone: () =>
             <p className="whitespace-pre-line rounded-xl bg-secondary/60 p-3 text-sm leading-7">
               {accessRow.reason}
             </p>
-            <AccessDecision row={accessRow} mode="pending" days={180} />
+            <AccessDecision row={accessRow} mode="pending" days={180} onDecided={onDone} />
           </div>
         ) : (
           <Loader2 className="mx-auto mt-10 size-5 animate-spin text-muted-foreground" />
@@ -216,14 +218,13 @@ export function DecisionPanel({ item, onDone }: { item: InboxItem; onDone: () =>
         <div className="mt-6 space-y-4">
           <dl className="space-y-2 rounded-xl border border-border p-4 text-sm">
             {ctx &&
-              Object.entries(ctx)
-                .filter(([k, v]) => v !== null && v !== "" && k in FIELD_LABELS)
+              contextFields(ctx, FIELD_LABELS, locale)
                 .slice(0, item.kind === "org" ? 24 : 14)
-                .map(([k, v]) => (
-                  <div key={k} className="grid grid-cols-[8rem_1fr] gap-2">
-                    <dt className="text-xs text-muted-foreground">{FIELD_LABELS[k]}</dt>
-                    <dd className="whitespace-pre-line break-words">
-                      {typeof v === "object" ? JSON.stringify(v) : String(v)}
+                .map(([label, value]) => (
+                  <div key={label} className="grid grid-cols-[8rem_1fr] gap-2">
+                    <dt className="text-xs text-muted-foreground">{label}</dt>
+                    <dd className="whitespace-pre-line break-words" dir="auto">
+                      {value}
                     </dd>
                   </div>
                 ))}

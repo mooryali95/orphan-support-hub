@@ -84,6 +84,9 @@ const COPY = defineCopy("components/admin/today/inbox-line", {
   },
 });
 
+/** كلماتُ هذه الرموز نفسها في لوح البند (`context-fields.ts`). */
+export const inboxWords = (locale: Locale) => copyOf(COPY, locale);
+
 /** «100.00 USD» كما تكتبه القاعدة، لا جزءاً من مرجعٍ أطول. */
 const MONEY = /(?<![\w.])(\d+(?:\.\d+)?) ([A-Z]{3})(?!\w)/g;
 /** «شهر 2026-11، 2026-12»: اسم الشهر يكفي وحده، فتسقط كلمة «شهر» قبله. */

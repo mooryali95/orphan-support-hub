@@ -58,6 +58,7 @@ export const COPY = defineCopy("components/admin/GuestReviewPanel", {
     open: "قرار",
     close: "إغلاق",
     note: "ملاحظة: ما الذي فُعل؟",
+    noteHint: "اكتب ما فُعل قبل الإقرار، من 3 أحرف إلى 1000. يراه المديرون وحدهم.",
     acknowledge: "أُقرّ البند",
     disputeWon: "كسبنا المنازعة",
     saved: "حُفظ القرار",
@@ -113,6 +114,7 @@ export const COPY = defineCopy("components/admin/GuestReviewPanel", {
     open: "Decide",
     close: "Close",
     note: "Note: what was done?",
+    noteHint: "Write what was done before confirming, 3 to 1000 characters. Only admins see it.",
     acknowledge: "Acknowledge",
     disputeWon: "Dispute won",
     saved: "Decision saved",
@@ -348,7 +350,7 @@ export function guestReviewSummary(r: GuestReviewItem, t: GuestReviewCopy, local
     .join(" · ");
 }
 
-function Decide({ item, onDone }: { item: GuestReviewItem; onDone: () => void }) {
+export function Decide({ item, onDone }: { item: GuestReviewItem; onDone: () => void }) {
   const t = useCopy(COPY);
   const resolve = useServerFn(resolveGuestReview);
   const qc = useQueryClient();
@@ -381,8 +383,12 @@ function Decide({ item, onDone }: { item: GuestReviewItem; onDone: () => void })
         id={`guest-note-${item.id}`}
         value={note}
         maxLength={1000}
+        aria-describedby={`guest-note-hint-${item.id}`}
         onChange={(e) => setNote(e.target.value)}
       />
+      <p id={`guest-note-hint-${item.id}`} className="text-caption text-muted-foreground">
+        {t.noteHint}
+      </p>
       <div role="alert" className="text-small text-destructive empty:hidden">
         {failed && t.failed}
       </div>

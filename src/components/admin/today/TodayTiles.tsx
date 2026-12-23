@@ -21,10 +21,13 @@ import { isOverdue, type Filters, type QueueItem } from "./queue";
  */
 export function TodayTiles({
   items,
+  unread = null,
   onFilter,
   onOpenTrust,
 }: {
   items: readonly QueueItem[];
+  /** الطابور لم يُقرأ بعد أو تعذّر: لا يُعدّ منه شيء، فالصفر هنا خبرٌ لا فراغ. */
+  unread?: "pending" | "failed" | null;
   onFilter: (patch: Partial<Filters>) => void;
   onOpenTrust: () => void;
 }) {
@@ -43,30 +46,42 @@ export function TodayTiles({
   // after mount only: a server clock must never reach the hydrated markup
   const now = useNow();
 
-  const tiles: Array<{ label: string; value: string | null; onClick: () => void; tone: string }> = [
+  const tiles: Array<{
+    label: string;
+    value: string | null;
+    waiting: boolean;
+    onClick: () => void;
+    tone: string;
+  }> = [
     {
       label: t.tiles.verified,
       value: rows ? (share === null ? "—" : `${share}%`) : null,
+      waiting: overview.isPending,
       onClick: onOpenTrust,
       tone: "bg-shore-thrive",
     },
     {
       label: t.tiles.flagged,
       value: critical === null ? null : String(critical),
+      waiting: overview.isPending,
       onClick: () => onFilter({ kind: "conflict", sev: "critical" }),
       tone: "bg-bridge-ink",
     },
     {
       label: t.tiles.overdue,
       value:
-        now === null ? null : String(items.filter((i) => i.can_settle && isOverdue(i, now)).length),
+        now === null || unread
+          ? null
+          : String(items.filter((i) => i.can_settle && isOverdue(i, now)).length),
+      waiting: unread !== "failed",
       onClick: () => onFilter({ age: "overdue" }),
       // the only red on the row: overdue items alone
       tone: "bg-destructive",
     },
     {
       label: t.tiles.transfers,
-      value: String(items.filter((i) => i.kind === "transfer").length),
+      value: unread ? null : String(items.filter((i) => i.kind === "transfer").length),
+      waiting: unread !== "failed",
       onClick: () => onFilter({ kind: "transfer" }),
       tone: "bg-primary",
     },
@@ -91,7 +106,7 @@ export function TodayTiles({
               </span>
             )}
             {tile.value === null ? (
-              overview.isPending ? (
+              tile.waiting ? (
                 <Skeleton className="h-8 w-14" aria-hidden="true" />
               ) : (
                 <span className="text-muted-foreground text-2xl font-bold">—</span>

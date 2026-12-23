@@ -1,0 +1,71 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it, vi } from "vitest";
+
+import type { QueueItem } from "../today/queue";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children: ReactNode }) => createElement("a", null, children),
+}));
+vi.mock("@tanstack/react-start", async (real) => ({
+  ...(await real<typeof import("@tanstack/react-start")>()),
+  useServerFn: (fn: unknown) => fn,
+}));
+// رأس اللوح يحتاج لوحاً مفتوحاً، ولا لوح في الاختبار.
+vi.mock("@/components/ui/sheet", () => {
+  const Plain = ({ children }: { children?: ReactNode }) => createElement("div", null, children);
+  return {
+    Sheet: Plain,
+    SheetContent: Plain,
+    SheetDescription: Plain,
+    SheetHeader: Plain,
+    SheetTitle: Plain,
+  };
+});
+
+const { DecisionPanel } = await import("../DecisionInbox");
+const { Head } = await import("../today/TodayDetail");
+
+const read = (el: ReactNode, qc = new QueryClient()) =>
+  renderToStaticMarkup(createElement(QueryClientProvider, { client: qc }, el))
+    .replace(/<[^>]*>/g, " ")
+    .replace(/[\u2066-\u2069\u200e\u200f]/g, "");
+
+it("لوح التعهّد لا يُظهر رمزاً من القاعدة ولا تاريخاً خاماً", () => {
+  const item = {
+    kind: "pledge",
+    id: "p1",
+    title: "دعم عيني",
+    subtitle: "250 USD · country",
+    created_at: "2026-12-23T11:32:32Z",
+  } as const;
+  const qc = new QueryClient();
+  qc.setQueryData(
+    ["decision-context", "pledge", "p1"],
+    JSON.stringify({
+      kind: "in_kind",
+      target_type: "country",
+      country_code: "SN",
+      amount: 250,
+      currency: "USD",
+      status: "pending",
+      created_at: "2026-12-23T11:32:32.262016+00:00",
+    }),
+  );
+  const text = read(createElement(DecisionPanel, { item, onDone: () => {} }), qc);
+  expect(text).toContain("السنغال");
+  expect(text).toMatch(/250\s\$/);
+  expect(text).not.toMatch(/in_kind|pending|country|T11:32|\bSN\b/);
+});
+
+it.each([
+  ["discrepancy", "اختلافٌ من wamy", /wamy/],
+  ["unlock", "طلب فكّ · unlock · 0/2", /unlock|0\/2/],
+] as const)("لوح «%s» يقرأ سطره كما تقرؤه القائمة", (kind, subtitle, raw) => {
+  const inbox = { kind, id: "1", title: "سلمان", subtitle, created_at: "2026-12-23T11:32:32Z" };
+  const item = { ...inbox, key: "inbox:1", country_code: null, inbox } as unknown as QueueItem;
+  const text = read(createElement(Head, { item }));
+  expect(text).toContain("سلمان");
+  expect(text).not.toMatch(raw);
+});

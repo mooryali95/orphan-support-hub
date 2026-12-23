@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8883,
+ "count": 8903,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -2167,6 +2167,13 @@
    "ar": "ملاحظة: ما الذي فُعل؟",
    "kind": "text",
    "hash": "339f0e72bd3b",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.noteHint": {
+   "en": "Write what was done before confirming, 3 to 1000 characters. Only admins see it.",
+   "ar": "اكتب ما فُعل قبل الإقرار، من 3 أحرف إلى 1000. يراه المديرون وحدهم.",
+   "kind": "text",
+   "hash": "c7d8f2ca3e19",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.open": {
@@ -14217,6 +14224,139 @@
    "kind": "text",
    "hash": "464e40bee476",
    "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/context-fields.empty": {
+   "en": "Empty",
+   "ar": "فارغ",
+   "kind": "text",
+   "hash": "605b2c777d28",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.kind.in_kind": {
+   "en": "In kind support",
+   "ar": "دعم عيني",
+   "kind": "text",
+   "hash": "152cd22e43f6",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.kind.qualification": {
+   "en": "Training",
+   "ar": "تأهيل",
+   "kind": "text",
+   "hash": "7751e9f0daad",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.status.active": {
+   "en": "Open",
+   "ar": "مفتوح",
+   "kind": "text",
+   "hash": "4b421c1d22e6",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.status.approved": {
+   "en": "Approved",
+   "ar": "معتمد",
+   "kind": "text",
+   "hash": "4a6e365b6c64",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.status.archived": {
+   "en": "Left the programme",
+   "ar": "خرج من البرنامج",
+   "kind": "text",
+   "hash": "710f43c217a8",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.status.cancelled": {
+   "en": "Cancelled",
+   "ar": "أُلغي",
+   "kind": "text",
+   "hash": "48deefd7f0f0",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.status.draft": {
+   "en": "Draft",
+   "ar": "مسوّدة",
+   "kind": "text",
+   "hash": "6c91ad66c7d5",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.status.fulfilled": {
+   "en": "Fulfilled",
+   "ar": "أُنجز",
+   "kind": "text",
+   "hash": "34f3815d1f83",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.status.fully_sponsored": {
+   "en": "Approved and fully sponsored",
+   "ar": "معتمد ومكفولٌ كلّه",
+   "kind": "text",
+   "hash": "a3841f73d0d0",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.status.pending": {
+   "en": "Awaiting a decision",
+   "ar": "ينتظر القرار",
+   "kind": "text",
+   "hash": "c55da5fef3d5",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.status.published": {
+   "en": "Published",
+   "ar": "منشور",
+   "kind": "text",
+   "hash": "ca034888bbd4",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.status.rejected": {
+   "en": "Rejected",
+   "ar": "مرفوض",
+   "kind": "text",
+   "hash": "6f3c73f28fae",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.status.submitted": {
+   "en": "Submitted and waiting",
+   "ar": "قُدّم وينتظر",
+   "kind": "text",
+   "hash": "40ba974a93a2",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.status.suspended": {
+   "en": "Suspended",
+   "ar": "موقوف",
+   "kind": "text",
+   "hash": "4b12f97003d8",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.status.under_review": {
+   "en": "Under review",
+   "ar": "قيد المراجعة",
+   "kind": "text",
+   "hash": "a11990371e12",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.via.database": {
+   "en": "From the database",
+   "ar": "من قاعدة البيانات",
+   "kind": "text",
+   "hash": "74acd0c8c391",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.via.service": {
+   "en": "From the system",
+   "ar": "من النظام",
+   "kind": "text",
+   "hash": "36a4e18eeea6",
+   "file": "src/components/admin/decisions/context-fields.ts"
+  },
+  "components/admin/decisions/context-fields.via.session": {
+   "en": "From the editor's account",
+   "ar": "من حساب صاحب التعديل",
+   "kind": "text",
+   "hash": "e90afbc318b6",
+   "file": "src/components/admin/decisions/context-fields.ts"
   },
   "components/admin/decisions/money-issues.close": {
    "en": "Close: handled",

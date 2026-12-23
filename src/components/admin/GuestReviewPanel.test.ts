@@ -1,10 +1,18 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
 
 import type { GuestReviewItem } from "@/lib/guest-review.functions";
 
-import { COPY, guestExtraCharges, guestReviewSummary } from "./GuestReviewPanel";
+vi.mock("@tanstack/react-start", async (real) => ({
+  ...(await real<typeof import("@tanstack/react-start")>()),
+  useServerFn: (fn: unknown) => fn,
+}));
+
+const { COPY, Decide, guestExtraCharges, guestReviewSummary } = await import("./GuestReviewPanel");
 
 const row: GuestReviewItem = {
   id: "g1",
@@ -33,6 +41,19 @@ const row: GuestReviewItem = {
     },
   ],
 };
+
+it("زرّ الإقرار المعطّل يقول ما ينقصه: ملاحظةٌ بما فُعل", () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      QueryClientProvider,
+      { client: new QueryClient() },
+      createElement(Decide, { item: row, onDone: () => {} }),
+    ),
+  );
+  expect(html).toMatch(/<button[^>]*disabled/);
+  expect(html).toContain(COPY.ar.noteHint);
+  expect(html).toContain('aria-describedby="guest-note-hint-g1"');
+});
 
 describe("طابور الدعم بلا حساب", () => {
   it.each(["ar", "en"] as const)(

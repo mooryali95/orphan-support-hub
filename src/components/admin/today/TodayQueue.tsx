@@ -173,6 +173,14 @@ export function TodayQueue({
     requestAnimationFrame(() => (i < 0 ? titleRef.current?.focus() : focusRow(i)));
   }, [ordered, backs]);
 
+  // نجحت إعادة المحاولة فسقط زرُّها: يعود التركيز إلى عنوان القائمة التي وصلت.
+  const hadFailed = useRef(false);
+  useEffect(() => {
+    if (hadFailed.current && !failed && document.activeElement === document.body)
+      titleRef.current?.focus();
+    hadFailed.current = failed;
+  }, [failed]);
+
   const leave = (item: QueueItem, idx: number, settled: boolean) => {
     back.current = { key: item.key, idx, settled, now: true };
     setBacks((n) => n + 1);
@@ -254,7 +262,12 @@ export function TodayQueue({
       {scope === "admin" && onOpenTrust && (
         <div className={cn(queueFirstOnPhone && "order-last mt-8 sm:order-none sm:mt-0")}>
           <Suspense fallback={null}>
-            <TodayTiles items={items} onFilter={setFilters} onOpenTrust={onOpenTrust} />
+            <TodayTiles
+              items={items}
+              unread={failed ? "failed" : pending ? "pending" : null}
+              onFilter={setFilters}
+              onOpenTrust={onOpenTrust}
+            />
           </Suspense>
         </div>
       )}
@@ -273,9 +286,12 @@ export function TodayQueue({
             className="font-display text-xl font-bold focus:outline-none"
           >
             {t.title}
-            <span className="text-muted-foreground ms-2 text-sm font-semibold tabular-nums">
-              {t.items(total)}
-            </span>
+            {/* ما لم يُقرأ لا يُقال عنه «لا بنود» */}
+            {(total > 0 || (!pending && !failed)) && (
+              <span className="text-muted-foreground ms-2 text-sm font-semibold tabular-nums">
+                {t.items(total)}
+              </span>
+            )}
           </Heading>
           <p className="text-muted-foreground mt-1 max-w-2xl text-sm leading-7 text-pretty">
             {scope === "admin" ? t.lead : t.leadCountry}
@@ -404,7 +420,9 @@ export function TodayQueue({
           ? scope === "country"
             ? t.loadingCountry
             : t.loading
-          : t.shown.replace("{0}", String(shown.length)).replace("{1}", String(items.length))}
+          : failed && items.length === 0
+            ? null
+            : t.shown.replace("{0}", String(shown.length)).replace("{1}", String(items.length))}
       </p>
 
       <div ref={listRef} className="mt-2 space-y-6">
