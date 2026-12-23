@@ -15,6 +15,8 @@ export function useUrlFilters(): [Filters, (patch: Partial<Filters>) => void] {
       void navigate({
         to: ".",
         replace: true,
+        // القارئ يبقى حيث هو: ردُّ الصفحة إلى أعلاها بعد كلّ حرفٍ يُضيع ضغطته على الصفّ الذي وجده
+        resetScroll: false,
         search: ((prev: Record<string, unknown>) => {
           const next: Record<string, unknown> = { ...prev };
           for (const k of FILTER_KEYS) {

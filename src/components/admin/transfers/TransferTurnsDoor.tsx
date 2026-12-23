@@ -6,15 +6,21 @@ import { useDemo } from "@/lib/demo-mode";
 import { useCopy } from "@/lib/locale";
 import { getTransferTurns } from "@/lib/transfers.functions";
 
-/** كم خطوةً في التحويل تنتظر القارئ. تسأل عنها الصفحة أوّل فتحها، فلا يهبط الباب على ما تحته. */
-export function useTransferTurns(): number {
+/**
+ * كم خطوةً في التحويل تنتظر القارئ. `waiting`: لم يصل الجواب بعد، فما تحت الباب يُمسك صفوفه كي لا يهبط
+ * الباب عليها والإصبع فوقها. وما تعثّر مرّةً لا يُمسك شيئاً.
+ */
+export function useTransferTurns(): { count: number; waiting: boolean } {
   const demo = useDemo();
   const turns = useQuery({
     queryKey: ["transfers", "turns"],
     queryFn: () => getTransferTurns(),
     enabled: !demo,
   });
-  return turns.data?.ok ? turns.data.data.length : 0;
+  return {
+    count: turns.data?.ok ? turns.data.data.length : 0,
+    waiting: turns.isLoading && turns.failureCount === 0,
+  };
 }
 
 /**

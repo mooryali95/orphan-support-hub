@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 const waiting = vi.hoisted(() => ({ n: 0 }));
 vi.mock("@/components/admin/transfers/TransferTurnsDoor", () => ({
-  useTransferTurns: () => waiting.n,
+  useTransferTurns: () => ({ count: waiting.n, waiting: false }),
 }));
 vi.mock("@/lib/demo-mode", () => ({ useDemo: () => false }));
 vi.mock("@/components/admin/transfers/TransferBatches", () => ({ default: () => "the batch" }));

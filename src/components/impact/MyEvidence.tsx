@@ -7,9 +7,6 @@ import { defineCopy, pluralOf, useCopy } from "@/lib/locale";
 import type { MyImpact } from "@/lib/my-impact";
 import { deliveredShare } from "@/lib/sponsor-center";
 
-/** the dashboard reads at most this many ledgers; the rest stay one tap away on their own page */
-const MAX_LEDGERS = 6;
-
 const COPY = defineCopy("components/impact/MyEvidence", {
   ar: {
     share: pluralOf(
@@ -51,7 +48,8 @@ const COPY = defineCopy("components/impact/MyEvidence", {
 /**
  * الأثر الموثّق في لوحة الداعم: لحظة الأثر، و«بحصّتك وبدونها»، وسجلّ الأشهر من
  * `sponsorship_ledger` لكلّ كفالة عبر منفذ البيانات (`sponsor.ledger`، الباب نفسه الذي تقرؤه
- * صفحة الكفالة). إن تعذّر سجلٌّ سكت عنه؛ ولا يُقرأ من الطفل غير اسمه المعروض. والدليل بعدد
+ * صفحة الكفالة). تُقرأ الكفالات كلّها: بطاقات الأطفال والكشف في الصفحة نفسها قرأتها بالمفتاح
+ * نفسه، ومجموعٌ من بعضها يخالف المجموع الذي فوقه. إن تعذّر سجلٌّ سكت عنه؛ ولا يُقرأ من الطفل غير اسمه المعروض. والدليل بعدد
  * الأشهر («8 من 9»)، لا بنسبةٍ تُفترض.
  */
 export function MyEvidence({
@@ -63,7 +61,7 @@ export function MyEvidence({
   sponsorshipIds: string[];
 }) {
   const c = useCopy(COPY);
-  const results = useLedgers(sponsorshipIds.slice(0, MAX_LEDGERS));
+  const results = useLedgers(sponsorshipIds);
   const ledgers = results.flatMap((r) => (r.data?.ok && r.data.ledger ? [r.data.ledger] : []));
   const loading = results.some((r) => r.isLoading);
   const rows = ledgers.flatMap(evidenceFromLedger);

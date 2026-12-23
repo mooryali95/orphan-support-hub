@@ -92,6 +92,11 @@ export function useToday(access: CountryAccess, enabled = true) {
   }, [counts.map((c) => c.dataUpdatedAt).join(":")]);
 
   const pending = results.some((r) => r.isPending && r.fetchStatus !== "idle");
+  // طابورٌ يصل بعد غيره يدخل بين الصفوف فتنزل من تحت الإصبع: تُعرض معاً حين تصل. وما تعثّر مرّةً
+  // لا يُنتظر، فلا يحجب طابورٌ واحد ما وصل من غيره.
+  const arriving = results.some(
+    (r) => r.isPending && r.fetchStatus !== "idle" && r.failureCount === 0,
+  );
   const failed = results.some(
     (r) =>
       r.isError ||
@@ -182,6 +187,7 @@ export function useToday(access: CountryAccess, enabled = true) {
     loadingMore,
     loadMore: () => void loadMore(),
     pending,
+    arriving,
     failed,
     refetch: () => {
       results.forEach((r) => void r.refetch());

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8917,
+ "count": 8919,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -14484,6 +14484,13 @@
    "hash": "758690ec51d0",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
+  "components/admin/decisions/money-issues.help.event_unapplied": {
+   "en": "The payment provider sent news of a payment or a subscription and it could not be recorded. It is tried again every hour, and the item closes by itself once it is recorded. Look the reference up on the provider's dashboard: if it belongs to a sponsorship or a support here, tell the technical team. Otherwise write what you found, and it is not tried again.",
+   "ar": "أرسل مزوّد الدفع خبراً عن دفعةٍ أو اشتراك ولم نستطع قيده، ويُعاد كل ساعة ويُغلق البند وحده حين يُقيَّد. ابحث في لوحة المزوّد بهذا المرجع: إن كان لكفالةٍ أو دعمٍ عندنا فأبلغ الفريق التقني، وإلا فاكتب ما وجدت، ولا يُعاد بعدها.",
+   "kind": "text",
+   "hash": "5e5cab04f36c",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
   "components/admin/decisions/money-issues.help.guest_extra_charge": {
    "en": "Another amount was charged to the card of someone who paid without an account, and there is no sponsorship to carry it. Refund this charge only, by its reference, on the payment provider's dashboard. The item closes by itself when the refund arrives, and their first payment stays as it is.",
    "ar": "خُصم مبلغٌ آخر من بطاقة من دفع بلا حساب، ولا كفالة له تحمله. رُدّ هذه الدفعة وحدها من لوحة مزوّد الدفع بمرجعها، ويُغلق البند وحده حين يصل خبر الرد. ودفعتُه الأولى تبقى كما هي.",
@@ -20036,10 +20043,10 @@
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.after.remainder": {
-   "en": "Left from rounding the shares to the cent",
-   "ar": "باقٍ من تقريب الأنصبة إلى السنت",
+   "en": "Left from rounding the shares down to what can be handed in cash",
+   "ar": "باقٍ من تقريب الأنصبة إلى ما يُسلَّم نقداً",
    "kind": "text",
-   "hash": "8a51bbeb0b62",
+   "hash": "d78ebb8a6439",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.after.sent": {
@@ -21107,11 +21114,18 @@
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.movedLine": {
-   "en": "Paid before this organization started, while the child was with {0}. Recorded as not settled there.",
-   "ar": "دُفعت قبل بداية هذه الجهة، والطفل يومها عند {0}. قيل إنها لم تُسوَّ هناك.",
+   "en": "Paid while the child was with {0}, before moving to this organization.",
+   "ar": "دُفعت والطفل عند {0}، قبل أن ينتقل إلى هذه الجهة.",
    "kind": "template",
    "params": 1,
-   "hash": "25d7de9f4553",
+   "hash": "52c4896a4a6b",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.movedLineSaid": {
+   "en": "An administrator said it was not settled there.",
+   "ar": "وقال مديرٌ إنها لم تُسوَّ هناك.",
+   "kind": "text",
+   "hash": "1085234a608f",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.movedMonths": {

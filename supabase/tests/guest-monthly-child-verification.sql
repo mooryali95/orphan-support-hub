@@ -423,7 +423,15 @@ BEGIN
   IF (SELECT status FROM public.money_issues WHERE provider_payment_id = 'gx1_5' AND kind = 'guest_extra_charge') <> 'resolved'
      OR (SELECT status FROM public.money_issues WHERE provider_payment_id = 'gx1_5' AND kind = 'dispute_unmatched') <> 'open'
      OR (SELECT status FROM public.sponsorships WHERE id = _s) <> 'paused' THEN RAISE EXCEPTION 'FAIL — نزاعٌ على خصمٍ زائد'; END IF;
-  RAISE NOTICE 'PASS — بعد المطالبة: ردٌّ سبق خصمه يُطبَّق عليه، والنزاع يُغلق طلب الردّ، والكفالة كما هي';
+  -- ثم ردّه المزوّد كلّه بعد المنازعة، على مرّتين: عاد المال إلى صاحبه، فلا يبقى بندٌ لأحد، لا «ردٌّ بلا دفعة» ولا منازعةٌ تنتظر.
+  PERFORM public.mark_guest_payment(_g, 'refunded', 8, 'gx1_5', 'gxe5b', 'gxr5b', 'USD');
+  IF (SELECT status FROM public.money_issues WHERE provider_payment_id = 'gx1_5' AND kind = 'dispute_unmatched') <> 'open' THEN RAISE EXCEPTION 'FAIL — ردُّ بعضه أغلق المنازعة'; END IF;
+  PERFORM public.mark_guest_payment(_g, 'refunded', 12, 'gx1_5', 'gxe5c', 'gxr5c', 'USD'); PERFORM public.mark_guest_payment(_g, 'refunded', 12, 'gx1_5', 'gxe5c', 'gxr5c', 'USD');
+  IF (SELECT string_agg(kind || ' ' || status, ', ' ORDER BY kind) FROM public.money_issues WHERE provider_payment_id = 'gx1_5') IS DISTINCT FROM 'dispute_unmatched resolved, guest_extra_charge resolved'
+     OR (SELECT status || ' ' || refunded_amount FROM public.guest_supports WHERE id = _g) IS DISTINCT FROM 'claimed 0.00' THEN
+    RAISE EXCEPTION 'FAIL — خصمٌ زائدٌ نُوزع ثم رُدّ: % %', (SELECT string_agg(kind || ' ' || status, ', ' ORDER BY kind) FROM public.money_issues WHERE provider_payment_id = 'gx1_5'),
+      (SELECT status || ' ' || refunded_amount FROM public.guest_supports WHERE id = _g); END IF;
+  RAISE NOTICE 'PASS — بعد المطالبة: ردٌّ سبق خصمه يُطبَّق عليه، والنزاع يُغلق طلب الردّ، وردُّه بعد المنازعة يُغلقها، والكفالة كما هي';
 
   -- ٣) رُدّ شهره الأوّل ثم خُصم ثانٍ: لا يُجاب «إعادة»، بل له بندٌ كغيره. ومن أغلق بنده مديرٌ بيده ثم وصل خبر ردّه لا يفتح بنداً جديداً.
   _h := repeat('1b', 32);

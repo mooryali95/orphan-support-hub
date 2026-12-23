@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import type { BatchScreen } from "@/lib/transfers";
 import type { MovedChild } from "@/lib/transfers.functions";
 
 vi.mock("@tanstack/react-start", () => ({
@@ -21,6 +22,7 @@ vi.mock("@tanstack/react-start", () => ({
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 
 const { MovedMonths } = await import("./MovedMonths");
+const { BatchLines } = await import("./BatchLines");
 const { TRANSFERS_COPY } = await import("./copy");
 const { movedCount } = await import("@/lib/transfers");
 const c = TRANSFERS_COPY.ar;
@@ -77,5 +79,37 @@ describe("أشهرٌ دُفعت قبل أن ينتقل الطفل", () => {
         ],
       }),
     ).toBe(3);
+  });
+});
+
+/** ما يقرؤه من يعتمد في سطر شهرٍ دُفع والطفل عند جهةٍ أخرى: ما ثبت وحده. */
+describe("سطرُ شهرٍ دُفع قبل الانتقال، قبل أن يُعتمد", () => {
+  const line = (over: object) =>
+    renderToStaticMarkup(
+      createElement(BatchLines, {
+        screen: {
+          batch: { id: "b1", status: "submitted", currency: "USD", fee_policy: "wamy_bears" },
+          lines: [
+            { id: "l1", line_no: 1, child: "طفل المثال", month: "2026-12", paid: 50, refunded: 0 },
+          ].map((x) => ({ ...x, fee: 0, sent: 50, resent: false, row: null, ...over })),
+          refs: {},
+          can: {},
+          why: {},
+        } as unknown as BatchScreen,
+        onDone: async () => {},
+      }),
+    );
+  it("ما أرسله إعدادُ جهته الأولى لا يُقال إنّ أحداً راجعه", () => {
+    const html = line({ moved: "الدار الأولى", moved_said: false });
+    expect(html).toContain("دُفعت والطفل عند الدار الأولى، قبل أن ينتقل إلى هذه الجهة.");
+    expect(html).not.toMatch(/قيل|مديرٌ|قبل بداية/);
+  });
+  it("وما قال فيه مديرٌ يُقال إنه قاله", () => {
+    expect(line({ moved: "الدار الأولى", moved_said: true })).toContain(
+      "وقال مديرٌ إنها لم تُسوَّ هناك.",
+    );
+  });
+  it("ومن لم ينتقل لا سطر له", () => {
+    expect(line({ moved: null, moved_said: false })).not.toContain("data-line-moved");
   });
 });

@@ -24,7 +24,7 @@ export default function TeamTransfers({
   const c = useCopy(TEAM_TRANSFERS_COPY);
   const demo = useDemo();
   const [open, setOpen] = useState<boolean | null>(null);
-  const n = useTransferTurns();
+  const { count: n } = useTransferTurns();
   // ما فُتح لخطوةٍ يبقى مفتوحاً بعد آخرها، فلا يُطوى ومن أنهاها لم يقرأ بعدُ أن التحويل اكتمل.
   if (open === null && n > 0) setOpen(true);
   const box = useRef<HTMLDetailsElement>(null);

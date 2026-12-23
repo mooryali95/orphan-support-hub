@@ -371,6 +371,7 @@ function LineItem({
       {before && line.moved != null && (
         <p className="text-small leading-7" data-line-moved>
           {c.movedLine(line.moved || c.movedFromOld)}
+          {line.moved_said && <> {c.movedLineSaid}</>}
         </p>
       )}
 

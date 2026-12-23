@@ -86,6 +86,7 @@ const line = (n: number, over: Partial<BatchLine> = {}): BatchLine => ({
   sent: 50,
   resent: false,
   moved: null,
+  moved_said: false,
   row: null,
   ...over,
 });
@@ -582,6 +583,14 @@ describe("صفّ الطفل عند الجهة", () => {
     expect(orgLeftover({ rows: [done, kept, wait], undistributed: 100 })).toBe(0);
     expect(orgLeftover({ rows: [done, kept, wait], undistributed: 100.02 })).toBe(0.02);
     expect(orgLeftover({ rows: [done], undistributed: null })).toBe(0);
+    // 62,000 فرنكٍ على ثلاثة: 20,666 لكلٍّ، والفرنكان الباقيان ليسا عند أحد، فلا يُطلب إرجاعهما.
+    const third = (id: string) =>
+      r({ id, handed_on: "2027-01-04", handed_amount: 20666, due: 20666 });
+    const rows = [third("a"), third("b"), third("c")];
+    expect(orgLeftover({ rows, undistributed: 2, received_amount: 62000 })).toBe(0);
+    // ومن سُلّم أقلّ من نصيبه يبقى فرقُه عند الجهة.
+    const less = [...rows.slice(1), { ...third("a"), handed_amount: 20000 }];
+    expect(orgLeftover({ rows: less, undistributed: 668, received_amount: 62000 })).toBe(666);
     // ولا يبقى ظاهراً بعد أن يكتمل التحويل إلا ما قُبل انتظاره.
     expect(orgKept({ rows: [done, kept, wait] })).toEqual([wait]);
   });

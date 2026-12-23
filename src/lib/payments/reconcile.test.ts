@@ -3,11 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import {
   processGuestSubscriptionStops,
   processProviderCancellations,
+  replayPaymentEvents,
   runChargePauses,
   runMoneyReconcile,
   type ReconcileDb,
 } from "./reconcile";
-import type { PaymentProvider } from "./types";
+import type { PaymentEvent, PaymentProvider } from "./types";
 
 function provider(id = "creem") {
   const cancel = vi.fn(async (_id: string, _mode?: string) => {});
@@ -67,6 +68,90 @@ describe("إيقاف اشتراك الضيف قبل التحصيل الثاني"
     expect(calls.filter((c) => c.fn === "mark_guest_subscription_stop")).toEqual([
       { fn: "mark_guest_subscription_stop", args: { _guest: "g1", _ok: true, _error: null } },
     ]);
+  });
+});
+
+describe("حدثٌ سُجّل ولم يُطبَّق", () => {
+  const charge = {
+    kind: "subscription.charged",
+    sponsorshipId: "s1",
+    guestSupportId: null,
+    providerCheckoutId: null,
+    providerPaymentId: "tx_1",
+    providerSubscriptionId: null,
+    amount: 50,
+    currency: "USD",
+    failureReason: null,
+    occurredAt: null,
+  };
+  const waiting = [
+    { id: "e1", provider: "creem", payload: charge, received_at: "2026-12-01T10:00:00Z" },
+    { id: "e2", provider: "other", payload: charge, received_at: "2026-12-01T11:00:00Z" },
+    {
+      id: "e3",
+      provider: "creem",
+      payload: { ...charge, sponsorshipId: null, providerPaymentId: "tx_3" },
+      received_at: "2026-12-01T12:00:00Z",
+    },
+    { id: "e4", provider: "creem", payload: "ليس حدثاً", received_at: "2026-12-01T13:00:00Z" },
+  ];
+  const reader = () => ({
+    ...provider().p,
+    parseEvent: (raw: string) => {
+      const e = JSON.parse(raw) as typeof charge | string;
+      if (typeof e === "string") throw new Error("لا يُفهم");
+      return { ...e, providerEventId: "ev" } as PaymentEvent;
+    },
+  });
+  const eventsDb = (fail?: string) => {
+    const calls: Array<{ fn: string; args?: Record<string, unknown> }> = [];
+    const d: ReconcileDb = {
+      rpc: async (fn, args) => {
+        calls.push({ fn, ...(args ? { args } : {}) });
+        if (fn === fail) return { data: null, error: { message: "boom" } };
+        if (fn === "payment_events_waiting") return { data: waiting, error: null };
+        if (fn === "apply_due_sponsorship_transitions")
+          return { data: { cancelled: 0, resumed: 0 }, error: null };
+        return { data: null, error: null };
+      },
+    };
+    const marks = () => calls.filter((c) => c.fn === "payment_event_replayed").map((c) => c.args);
+    return { d, calls, marks };
+  };
+
+  it("يُطبَّق من حمولته بالمعالج نفسه وبوقت وصوله، وفشلُ واحدٍ لا يوقف غيره", async () => {
+    const { d, calls, marks } = eventsDb();
+    expect(await replayPaymentEvents(d, reader())).toEqual({ applied: 1, failed: 3 });
+    const recorded = calls.filter((c) => c.fn === "record_provider_charge").map((c) => c.args);
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]).toMatchObject({ _sponsorship: "s1", _paid_at: "2026-12-01T10:00:00Z" });
+    const money = { _amount: 50, _currency: "USD" };
+    expect(marks()).toEqual([
+      { _event: "e1", _error: null, ...money, _payment_ref: "tx_1" },
+      {
+        _event: "e2",
+        _error: "المزوّد other غير مضبوط الآن",
+        _amount: null,
+        _currency: null,
+        _payment_ref: null,
+      },
+      { _event: "e3", _error: "الحدث بلا مرجع كفالة", ...money, _payment_ref: "tx_3" },
+      { _event: "e4", _error: "لا يُفهم", _amount: null, _currency: null, _payment_ref: null },
+    ]);
+  });
+
+  it("قبل كلّ ما يعدّ الدفعات في الدور، وتعذّرُ طابوره لا يوقف مطابقة المال", async () => {
+    const { d, calls } = eventsDb();
+    await runMoneyReconcile(d, reader());
+    const names = calls.map((c) => c.fn);
+    expect(names[0]).toBe("payment_events_waiting");
+    expect(names.lastIndexOf("payment_event_replayed")).toBeLessThan(
+      names.indexOf("apply_due_sponsorship_transitions"),
+    );
+    const broken = eventsDb("payment_events_waiting");
+    const r = await runMoneyReconcile(broken.d, reader());
+    expect(r.events).toEqual({ error: "payment_events_waiting: boom" });
+    expect(broken.calls.map((c) => c.fn)).toContain("expire_stale_checkouts");
   });
 });
 
@@ -303,6 +388,7 @@ describe("المطابقة الدورية", () => {
     const { d, calls } = db([]);
     const r = await runMoneyReconcile(d, p);
     expect(calls.map((c) => c.fn)).toEqual([
+      "payment_events_waiting",
       "apply_due_sponsorship_transitions",
       "expire_stale_checkouts",
       "expire_guest_checkouts",

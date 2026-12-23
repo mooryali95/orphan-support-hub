@@ -14,6 +14,7 @@ import { axeSource, requireDeps } from "./e2e-deps.mjs";
 import { startWatchdog, withTimeouts } from "./e2e-guard.mjs";
 import { checkOneH1 } from "./e2e-pages.mjs";
 import { ensureServer } from "./e2e-server.mjs";
+import { steady } from "./e2e-today-steady.mjs";
 import { no, openAs, serverFnNames, today, World } from "./e2e-transfers-mock.mjs";
 
 startWatchdog("e2e-transfers", 12);
@@ -688,6 +689,11 @@ const walk = async () => {
   const t = Date.now();
   await run(browser, server.base, names, one).catch((e) =>
     failures.push(`${one.lang} ${one.vp.width}: ${String(e.stack ?? e).slice(0, 700)}`),
+  );
+  failures.push(
+    ...(await steady(browser, server.base, names, one).catch((e) => [
+      `${one.lang} ${one.vp.width} today: ${String(e.stack ?? e).slice(0, 700)}`,
+    ])),
   );
   console.log(`  ${one.lang} ${one.vp.width}: ${Math.round((Date.now() - t) / 1000)}s`);
   return walk();

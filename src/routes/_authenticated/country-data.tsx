@@ -132,7 +132,7 @@ function CountryDataPage() {
         // «اليوم» بنطاق دول الفريق، ثم درج الدولة نفسه الذي تفتحه الإدارة.
         <div className="space-y-12">
           {res.data.countries.some((x) => x.role !== "viewer") && (
-            <TransferTurnsDoor count={turns} onOpen={() => setToTransfers((n) => n + 1)} />
+            <TransferTurnsDoor count={turns.count} onOpen={() => setToTransfers((n) => n + 1)} />
           )}
           {/* البحث بنطاق دول الفريق: أطفالها وحدهم (`admin_search` يحرس بـcountry_can). */}
           {res.data.countries
@@ -150,6 +150,7 @@ function CountryDataPage() {
             scope={res.data.admin ? "admin" : "country"}
             filters={filters}
             setFilters={setFilters}
+            aboveWaiting={turns.waiting}
             onOpenCountry={(code, t) => {
               setCountry(code);
               setTab(t);

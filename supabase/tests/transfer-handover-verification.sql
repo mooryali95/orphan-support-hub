@@ -246,7 +246,7 @@ BEGIN
   RAISE NOTICE 'PASS — TH-06: العائد بخطوتين، ومرجعه واحد، والمقترِح لا يعتمد إرساله ثانيةً';
 END $$;
 
--- TH-07 عملتان: المستحقّ نصيبٌ ممّا وصل مقرَّبٌ إلى أسفل، والباقي يعود مسجَّلاً قبل أن يُغلق.
+-- TH-07 عملتان: المستحقّ نصيبٌ ممّا وصل مقرَّبٌ إلى أسفل إلى ما يُدفع في اليد، والباقي يعود مسجَّلاً قبل أن يُغلق.
 DO $$
 DECLARE _b UUID; _d UUID[]; _j JSONB; _t DATE := public.transfer_today(); _i INT; _x RECORD; _ret UUID;
 BEGIN
@@ -254,14 +254,14 @@ BEGIN
   _b := pg_temp.send('REF-EUR', 'EUR');
   _d := ARRAY[pg_temp.row_for(_b, 1), pg_temp.row_for(_b, 2), pg_temp.row_for(_b, 3)];
   PERFORM pg_temp.want('وصل بالروبية', 'owner', format('org_batch_received(%L, %L, 40000, %L)', _b, _t, 'LKR'), 'ok');
-  _j := pg_temp.as_user('owner', pg_temp.hand(_d[1], 13333.32, pg_temp.upload(_d[1]), 'LKR'));
-  IF NOT (_j->>'short')::boolean THEN RAISE EXCEPTION 'FAIL — أقلّ من النصيب بسنتٍ لم يُعدّ ناقصاً: %', _j; END IF;
+  _j := pg_temp.as_user('owner', pg_temp.hand(_d[1], 13332, pg_temp.upload(_d[1]), 'LKR'));
+  IF NOT (_j->>'short')::boolean THEN RAISE EXCEPTION 'FAIL — أقلّ من النصيب بروبيةٍ لم يُعدّ ناقصاً: %', _j; END IF;
   -- لا سعر عند المنصّة لهذه العملة: لا يُؤكَّد على المبلغ شيءٌ حتى يقبله مديرٌ لم يشارك.
   PERFORM pg_temp.want('ما وصل لم يُصدَّق', 'confirmer', format('transfer_confirm_delivery(%L)', _d[1]), 'received_unverified');
   PERFORM pg_temp.want('يقبله مدير', 'plain', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك بالروبية'), 'ok');
   PERFORM pg_temp.want('الناقص', 'confirmer', format('transfer_confirm_delivery(%L)', _d[1]), 'short_handover');
   FOR _i IN 1..2 LOOP
-    PERFORM pg_temp.want('النصيب', 'owner', pg_temp.hand(_d[_i], 13333.33, pg_temp.upload(_d[_i]), 'LKR'), 'ok');
+    PERFORM pg_temp.want('النصيب', 'owner', pg_temp.hand(_d[_i], 13333, pg_temp.upload(_d[_i]), 'LKR'), 'ok');
     PERFORM pg_temp.want('تأكيده', 'confirmer', format('transfer_confirm_delivery(%L)', _d[_i]), 'ok');
   END LOOP;
   PERFORM pg_temp.want('الباقي وفي التحويل صفٌّ معلَّق', 'approver', format('transfer_remainder_propose(%L, %L, %L, %L)', _b, _t, 'BACK-R', 'سببٌ مكتوب'), 'rows_open');
@@ -270,14 +270,14 @@ BEGIN
   _j := pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'ظهر في كشف البنك'));
   IF (_j->>'closed')::boolean THEN RAISE EXCEPTION 'FAIL — أُغلق وعند الجهة ٣٣٣ روبية: %', _j; END IF;
   _j := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b));
-  IF (_j->'account'->>'undistributed')::numeric <> 333.34 THEN RAISE EXCEPTION 'FAIL — ما بقي عند الجهة: %', _j->'account'; END IF;
+  IF (_j->'account'->>'undistributed')::numeric <> 334 THEN RAISE EXCEPTION 'FAIL — ما بقي عند الجهة: %', _j->'account'; END IF;
   _j := pg_temp.as_user('approver', format('transfer_remainder_propose(%L, %L, %L, %L)', _b, _t, 'BACK-R', 'أعادت الجهة ما بقي'));
-  IF (_j->>'amount')::numeric <> 333.34 OR _j->>'currency' <> 'LKR' THEN RAISE EXCEPTION 'FAIL — الباقي يحسبه الخادم: %', _j; END IF;
+  IF (_j->>'amount')::numeric <> 334 OR _j->>'currency' <> 'LKR' THEN RAISE EXCEPTION 'FAIL — الباقي يحسبه الخادم: %', _j; END IF;
   _ret := (_j->>'id')::uuid;
   _j := pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _ret, 'ظهر في كشف البنك'));
   IF NOT (_j->>'closed')::boolean OR (SELECT closed_at FROM public.transfer_batches WHERE id = _b) IS NULL THEN RAISE EXCEPTION 'FAIL — لم يُغلق بعد تسجيل الباقي: %', _j; END IF;
   PERFORM pg_temp.want('لا باقي بعده', 'approver', format('transfer_remainder_propose(%L, %L, %L, %L)', _b, _t, 'BACK-RR', 'سببٌ مكتوب'), 'bad_state');
-  RAISE NOTICE 'PASS — TH-07: بعملتين، والباقي حتى آخر سنتٍ قبل الإغلاق';
+  RAISE NOTICE 'PASS — TH-07: بعملتين، والباقي حتى آخر روبيةٍ قبل الإغلاق';
 END $$;
 
 -- TH-08 تحويلٌ ارتدّ كلّه قبل أن يصل: تعود صفوفه ويُغلق بلا «وصل».
@@ -290,5 +290,32 @@ BEGIN
   _j := pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'ظهر في كشف البنك'));
   IF NOT (_j->>'closed')::boolean THEN RAISE EXCEPTION 'FAIL — المرتدّ لم يُغلق: %', _j; END IF;
   RAISE NOTICE 'PASS — TH-08: المرتدّ يعود ويُغلق';
+END $$;
+
+-- TH-09 لا يُطلب من الجهة تسليمُ كسرٍ لا يُدفع: 62,000 فرنكٍ على ثلاثة، وشهران بروبيةٍ لها سنتات. يُسلَّم الصحيح ويُؤكَّد كاملاً،
+-- ويُغلق التحويل من آخر تأكيد، ويُسمّى ما بقي من التقريب. وما نقص عن الصحيح واحداً ناقصٌ.
+DO $$
+DECLARE _b UUID; _d UUID; _j JSONB; _t DATE := public.transfer_today(); _i INT; _x RECORD;
+BEGIN
+  FOR _x IN SELECT * FROM (VALUES ('CHF', 'XOF', ARRAY[30, 30, 30]::numeric[], 62000, 20666, 2.00), ('LKR', 'LKR', ARRAY[15072.33, 9043.40]::numeric[], 24115.73, NULL, 0.73),
+                                  ('CAD', 'USD', ARRAY[10, 10, 10]::numeric[], 20, 6.66, 0.02)) v(cur, got, paid, received, each, rest) LOOP
+    FOR _i IN 1..array_length(_x.paid, 1) LOOP PERFORM pg_temp.settle(pg_temp.tf_paid(pg_temp.child(_i), _x.paid[_i], _x.cur, pg_temp.last_month() + 4, NULL, 'fake'), 0); END LOOP;
+    _b := pg_temp.send('REF-' || _x.cur, _x.cur);
+    PERFORM pg_temp.want('وصل', 'owner', format('org_batch_received(%L, %L, %L, %L)', _b, _t, _x.received, _x.got), 'ok');
+    IF public.transfer_received_state(_b) = 'unverified' THEN PERFORM pg_temp.want('يقبله مدير', 'plain', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك'), 'ok'); END IF;
+    FOR _i IN 1..array_length(_x.paid, 1) LOOP
+      _d := pg_temp.row_for(_b, _i);
+      SELECT x->'row' INTO _j FROM jsonb_array_elements(pg_temp.as_user('owner', format('transfer_batch_get(%L)', _b))->'lines') x WHERE x->'row'->>'id' = _d::text;
+      IF (_j->>'due')::numeric <> COALESCE(_x.each, floor(_x.paid[_i])) THEN RAISE EXCEPTION 'FAIL — المطلوب من الجهة بعملة %: %', _x.got, _j; END IF;
+      _j := pg_temp.as_user('owner', pg_temp.hand(_d, (_j->>'due')::numeric - public.cash_unit(_x.got), pg_temp.upload(_d), _x.got));
+      IF NOT (_j->>'short')::boolean THEN RAISE EXCEPTION 'FAIL — أقلّ من الصحيح بواحدٍ لم يُعدّ ناقصاً: %', _j; END IF;
+      PERFORM pg_temp.want('الصحيح', 'owner', pg_temp.hand(_d, COALESCE(_x.each, floor(_x.paid[_i])), pg_temp.upload(_d), _x.got), 'ok');
+      _j := pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _d));
+      IF NOT (_j->>'ok')::boolean OR (_j->>'closed')::boolean IS DISTINCT FROM (_i = array_length(_x.paid, 1)) THEN RAISE EXCEPTION 'FAIL — تأكيد الصحيح بعملة %: %', _x.got, _j; END IF;
+    END LOOP;
+    _j := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'account';
+    IF (_j->>'remainder')::numeric <> _x.rest THEN RAISE EXCEPTION 'FAIL — باقي التقريب بعملة %: %', _x.got, _j; END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS — TH-09: ما يُطلب من الجهة يُدفع في اليد، وباقي التقريب مسمّى';
 END $$;
 ROLLBACK;

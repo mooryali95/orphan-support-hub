@@ -400,7 +400,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       none: "لم تسجّل الوصول بعد",
       bounced: "أعاده البنك قبل أن يصلها",
       gap: "أعاده البنك ولم يُحسب في حساب الندوة",
-      remainder: "باقٍ من تقريب الأنصبة إلى السنت",
+      remainder: "باقٍ من تقريب الأنصبة إلى ما يُسلَّم نقداً",
     },
     corrections: "رُدّ بعد التحويل، وتتحمّله الندوة",
     correction: (line: number, amount: string) => `السطر ${line}: ${amount}`,
@@ -647,8 +647,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       outside: "قيل إنها سُوّيت باليد، فلا تُرسل.",
       send: "قيل إنها لم تُسوَّ، فتدخل التحويل القادم.",
     },
-    movedLine: (org: string) =>
-      `دُفعت قبل بداية هذه الجهة، والطفل يومها عند ${org}. قيل إنها لم تُسوَّ هناك.`,
+    movedLine: (org: string) => `دُفعت والطفل عند ${org}، قبل أن ينتقل إلى هذه الجهة.`,
+    movedLineSaid: "وقال مديرٌ إنها لم تُسوَّ هناك.",
   },
   en: {
     lead: "Every paid sponsorship is sent to its child's organization: one person prepares the list, a second authorises it and makes the bank transfer, the organization hands over to each family with a slip, and a third person confirms.",
@@ -988,7 +988,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       none: "Arrival not recorded yet",
       bounced: "Returned by the bank before it arrived",
       gap: "Returned by the bank and not seen in WAMY's account",
-      remainder: "Left from rounding the shares to the cent",
+      remainder: "Left from rounding the shares down to what can be handed in cash",
     },
     corrections: "Refunded after sending, borne by WAMY",
     correction: (line: number, amount: string) => `Line ${line}: ${amount}`,
@@ -1259,7 +1259,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       send: "Recorded as not settled. It enters the next transfer.",
     },
     movedLine: (org: string) =>
-      `Paid before this organization started, while the child was with ${org}. Recorded as not settled there.`,
+      `Paid while the child was with ${org}, before moving to this organization.`,
+    movedLineSaid: "An administrator said it was not settled there.",
   },
 });
 export type TransfersCopy = (typeof TRANSFERS_COPY)["ar"];
