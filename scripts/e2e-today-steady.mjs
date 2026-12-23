@@ -51,18 +51,17 @@ function todayWorld(lang) {
   return world;
 }
 
-/** أين الصفّ الأوّل في الصفحة، ما دام يُقرأ: موضعٌ واحد إن لم يتحرّك. */
-const places = (page) =>
-  page.evaluate(async (ms) => {
-    const seen = [];
-    for (const t0 = performance.now(); performance.now() - t0 < ms;) {
-      await new Promise(requestAnimationFrame);
-      const el = document.querySelector("[data-row]");
-      const y = el ? Math.round(el.getBoundingClientRect().top + scrollY) : null;
-      if (y !== seen.at(-1)) seen.push(y);
-    }
-    return seen;
-  }, LAG + 500);
+/** أين الصفّ الأوّل في الصفحة، من أوّل إطارٍ ظهر فيه: موضعٌ واحد إن لم يتحرّك. */
+const watch = () => {
+  window.__rowAt = [];
+  const look = () => {
+    const el = document.querySelector("[data-row]");
+    const y = el && Math.round(el.getBoundingClientRect().top + scrollY);
+    if (el && y !== window.__rowAt.at(-1)) window.__rowAt.push(y);
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+};
 
 export async function steady(browser, base, names, { lang, vp }) {
   const bad = [];
@@ -89,9 +88,11 @@ export async function steady(browser, base, names, { lang, vp }) {
         return r.continue();
       });
       const page = withTimeouts(await ctx.newPage());
+      await page.addInitScript(watch);
       await page.goto(`${base}/admin`);
       await page.locator("[data-row]").first().waitFor();
-      const seen = await places(page);
+      await page.waitForTimeout(LAG + 500);
+      const seen = await page.evaluate(() => window.__rowAt);
       if (seen.length !== 1) bad.push(`${at}: rows moved when ${what} came late: ${seen}`);
 
       if (what === "the door") {

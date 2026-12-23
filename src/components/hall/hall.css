@@ -767,7 +767,7 @@
 @media (prefers-reduced-motion: reduce) {
   .hall * {
     animation: none !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
   }
 }
 #gate h1 .w {

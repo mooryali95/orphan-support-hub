@@ -322,14 +322,16 @@
 
   /* من أعلن في نظامه تقليل الحركة قد يكون حسّاساً للدوار أو الصرع الضوئي.
      الفئات المفردة (motion-reduce:) تغطّي ما نكتبه نحن فقط، أما الحركات
-     الآتية من مكوّنات shadcn و tw-animate-css فتحتاج تعطيلاً شاملاً. */
+     الآتية من مكوّنات shadcn و tw-animate-css فتحتاج تعطيلاً شاملاً. والانتقال صفرٌ لا
+     «0.01ms»: الأصل في كلّ عنصرٍ أن ينتقل كلّ ما فيه، فأيّ مدّةٍ ولو تافهة ترسم مسافةً
+     قديمة إطاراً ثم تقفز بما تحتها. */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
+      transition-duration: 0s !important;
       scroll-behavior: auto !important;
     }
   }
