@@ -60,7 +60,7 @@ ALTER TABLE public.money_issues DROP CONSTRAINT money_issues_kind_check;
 ALTER TABLE public.money_issues ADD CONSTRAINT money_issues_kind_check CHECK (kind IN (
   'charge_after_end', 'currency_mismatch', 'amount_mismatch', 'provider_cancel_failed', 'child_exit',
   'refund_unmatched', 'dispute_unmatched', 'payment_disputed', 'payment_refunded',
-  'refund_due', 'charge_held_month', 'charge_stop_failed', 'charge_resume_failed', 'guest_extra_charge'));
+  'refund_due', 'charge_held_month', 'charge_stop_failed', 'charge_resume_failed', 'guest_extra_charge', 'event_unapplied'));
 
 -- ═══════════════════════════════════════════════════════════════
 -- ٢) أمحتجزٌ مالها؟ أموقوفٌ خصمها؟
@@ -904,6 +904,10 @@ END $do$;
 -- ═══════════════════════════════════════════════════════════════
 -- ٨) ما يقرؤه الكافل
 -- ═══════════════════════════════════════════════════════════════
+                 WHEN 'event_unapplied' THEN 'خبرٌ من مزوّد الدفع لم يُقيَّد عندنا'
+                   || CASE split_part(m.detail->>'event_type', '.', 2) WHEN 'succeeded' THEN ' · دفعة' WHEN 'charged' THEN ' · خصم شهري' WHEN 'refunded' THEN ' · ردّ'
+                        WHEN 'disputed' THEN ' · منازعة' WHEN 'failed' THEN ' · خصمٌ تعثّر' ELSE ' · حال اشتراك' END
+                   || COALESCE(' ' || m.amount::text || ' ' || m.currency, '') || ' · ' || COALESCE(m.detail->>'payment_ref', m.provider_event_id)
 -- `charge`: لا يُقال «أوقفناه» إلا بعد تأكيد المزوّد، ويبقى مقولاً حتى يضغط هو «تابع الكفالة».
 CREATE OR REPLACE FUNCTION public.my_giving_state() RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$

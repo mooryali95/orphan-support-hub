@@ -2013,3 +2013,49 @@ BEGIN
 END $fn$;
 REVOKE ALL ON FUNCTION public.claim_email_batch(INTEGER, INTEGER, INTEGER) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.claim_email_batch(INTEGER, INTEGER, INTEGER) TO service_role;
+
+-- ١٣) حدثٌ سُجّل بتوقيعه ولم يُطبَّق ----------------------------------------------------------------------
+-- المزوّد يعيد إرسال ما فشل ساعاتٍ ثم يسكت، ومالُه خُصم. فالمطابقة تعيد كلّ ساعةٍ تطبيق ما بقي بلا `processed_at` من حمولته
+-- المحفوظة، بالمعالج نفسه: وما سبق تطبيقه لا أثر لإعادته. وما فشل ثانيةً بندٌ لمدير، ويُعاد حتى يُطبَّق أو يُغلقه بيده.
+CREATE INDEX idx_payment_events_waiting ON public.payment_events (created_at) WHERE processed_at IS NULL;
+
+-- ما لم يُجرَّب هنا أوّلاً، ثم الأقدم: مئةُ حدثٍ لا يُطبَّق أبداً لا تحجب حدثاً يُطبَّق.
+CREATE FUNCTION public.payment_events_waiting(_limit INTEGER DEFAULT 100)
+RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT COALESCE(jsonb_agg(jsonb_build_object('id', q.id, 'provider', q.provider, 'payload', q.payload, 'received_at', q.created_at)
+                            ORDER BY q.tried, q.created_at, q.id), '[]'::jsonb)
+    FROM (SELECT e.id, e.provider, e.payload, e.created_at, m.id IS NOT NULL AS tried
+            FROM public.payment_events e
+            LEFT JOIN public.money_issues m ON m.kind = 'event_unapplied' AND m.provider = e.provider AND m.provider_event_id = e.provider_event_id
+           WHERE e.processed_at IS NULL AND e.signature_verified AND e.created_at < now() - interval '10 minutes'
+             AND m.status IS DISTINCT FROM 'resolved'
+           ORDER BY tried, e.created_at, e.id LIMIT LEAST(GREATEST(COALESCE(_limit, 100), 1), 500)) q;
+$fn$;
+
+-- نتيجة الإعادة. والبند لا يحمل نصّ الخطأ ولا الحمولة: فيها بريد الدافع، وهما في `payment_events` لمن يبحث.
+CREATE FUNCTION public.payment_event_replayed(_event UUID, _error TEXT DEFAULT NULL, _amount NUMERIC DEFAULT NULL, _currency TEXT DEFAULT NULL, _payment_ref TEXT DEFAULT NULL)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _e public.payment_events%ROWTYPE;
+BEGIN
+  SELECT * INTO _e FROM public.payment_events WHERE id = _event AND processed_at IS NULL FOR UPDATE;
+  IF NOT FOUND THEN RETURN; END IF;
+  UPDATE public.payment_events SET processed_at = CASE WHEN _error IS NULL THEN now() END, error = left(_error, 1000) WHERE id = _event;
+  IF _error IS NULL OR EXISTS (SELECT 1 FROM public.money_issues m WHERE m.kind = 'event_unapplied' AND m.provider = _e.provider
+                                 AND m.provider_event_id = _e.provider_event_id) THEN RETURN; END IF;
+  INSERT INTO public.money_issues (kind, sponsorship_id, amount, currency, provider, provider_event_id, detail)
+  VALUES ('event_unapplied', _e.sponsorship_id, _amount, upper(NULLIF(btrim(_currency), '')), _e.provider, _e.provider_event_id,
+          jsonb_strip_nulls(jsonb_build_object('event_type', _e.event_type, 'payment_ref', NULLIF(btrim(_payment_ref), ''), 'received_on', public.cc_local_day(_e.created_at))));
+END $fn$;
+
+-- طُبّق أخيراً، بالإعادة هنا أو بإعادة المزوّد نفسه: يُغلق بندُه.
+CREATE FUNCTION public.payment_event_applied() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  UPDATE public.money_issues SET status = 'resolved', resolved_at = now(), resolution_note = 'طُبّق حدث المزوّد'
+   WHERE kind = 'event_unapplied' AND provider = NEW.provider AND provider_event_id = NEW.provider_event_id AND status = 'open';
+  RETURN NULL;
+END $fn$;
+CREATE TRIGGER payment_event_applied AFTER UPDATE OF processed_at ON public.payment_events
+  FOR EACH ROW WHEN (NEW.processed_at IS NOT NULL AND OLD.processed_at IS NULL) EXECUTE FUNCTION public.payment_event_applied();
+REVOKE ALL ON FUNCTION public.payment_events_waiting(INTEGER), public.payment_event_replayed(UUID, TEXT, NUMERIC, TEXT, TEXT),
+  public.payment_event_applied() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.payment_events_waiting(INTEGER), public.payment_event_replayed(UUID, TEXT, NUMERIC, TEXT, TEXT) TO service_role;
