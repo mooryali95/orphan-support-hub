@@ -7,6 +7,7 @@
 import type { CurrencyTotal } from "@/lib/format";
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
 import type { MyImpact } from "@/lib/my-impact";
+import { refundOf } from "@/lib/sponsor-center";
 
 export type EvidenceMonth = {
   id: string;
@@ -14,7 +15,10 @@ export type EvidenceMonth = {
   month: string;
   /** the child's display name, as on the sponsorship card */
   child: string;
+  /** what the month paid, net of anything returned; before a payment, what it asks */
   amount: number;
+  /** part of the month was returned: what was paid and what came back, same currency */
+  back?: { paid: number; back: number } | null;
   currency: string;
   /** how far the record has this month: 0 nothing yet, 1 paid, 2 transferred, 3 delivered */
   reached: 0 | 1 | 2 | 3;
@@ -40,7 +44,7 @@ export type EvidenceTotals = {
   delivered: number;
   /** months paid, delivered or not yet */
   paid: number;
-  /** what was paid in those months, per currency (never summed across currencies) */
+  /** what was paid in those months net of refunds, per currency (never summed across currencies) */
   given: CurrencyTotal[];
   /** months that carry a report line */
   reports: number;
@@ -64,7 +68,8 @@ export function evidenceFromLedger(l: SponsorshipLedger): EvidenceMonth[] {
       id: `${l.sponsorship.id}:${monthOf(m.month)}`,
       month: monthOf(m.month),
       child: l.orphan.display_name,
-      amount: paid > 0 ? paid : Number(m.due) || 0,
+      amount: paid > 0 ? Number(m.net ?? paid) : Number(m.due) || 0,
+      back: refundOf(m),
       currency: l.sponsorship.currency,
       reached,
       upcoming: m.upcoming,

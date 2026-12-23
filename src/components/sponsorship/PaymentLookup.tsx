@@ -8,9 +8,10 @@ import { FileSearch, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatDate, formatMoney, isolate } from "@/lib/format";
+import { formatDate, formatMoney, formatMoneyExact, isolate } from "@/lib/format";
 import { lookupPayment, type PaymentLookup as Result } from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { refundOf } from "@/lib/sponsor-center";
 import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/sponsorship/PaymentLookup", {
@@ -36,6 +37,7 @@ const COPY = defineCopy("components/sponsorship/PaymentLookup", {
     chain: "ربط الدفعة",
     invoice: "الفاتورة",
     transactionAt: (provider: string) => `المعاملة لدى ${provider}`,
+    partBack: (paid: string, back: string) => `دُفع ${paid}، ورُدّ منه ${back}`,
     provider: "المزوّد",
     paidOn: (date: string) => `دُفعت ${date}`,
     sponsorshipMonth: "الكفالة والشهر",
@@ -67,6 +69,7 @@ const COPY = defineCopy("components/sponsorship/PaymentLookup", {
     chain: "Payment trail",
     invoice: "Invoice",
     transactionAt: (provider: string) => `Transaction at ${provider}`,
+    partBack: (paid: string, back: string) => `${paid} paid, ${back} of it returned`,
     provider: "the provider",
     paidOn: (date: string) => `Paid ${date}`,
     sponsorshipMonth: "Sponsorship and month",
@@ -135,55 +138,71 @@ export function PaymentLookup({ admin = false }: { admin?: boolean }) {
           {admin ? c.notFoundAdmin : c.notFound}
         </p>
       )}
-      {r?.found && (
-        <ol role="status" className="map-rise mt-5 space-y-0" aria-label={c.chain}>
-          <Step
-            label={c.invoice}
-            value={r.invoice_no}
-            mono
-            sub={`${formatMoney(r.amount, r.currency, locale)} · ${c.status[r.status] ?? r.status}`}
-          />
-          <Step
-            label={c.transactionAt(
-              r.provider === "creem" ? "Creem" : r.provider ? isolate(r.provider) : c.provider,
-            )}
-            value={r.provider_payment_id ?? "—"}
-            mono
-            sub={r.paid_at ? c.paidOn(formatDate(r.paid_at, locale)) : undefined}
-          />
-          <Step
-            label={c.sponsorshipMonth}
-            value={`${isolate(r.orphan)} · ${isolate(r.month)}`}
-            sub={r.orphan_code}
-          />
-          <Step
-            label={c.whatHappened}
-            value={
-              r.delivery_status
-                ? (c.delivery[r.delivery_status] ?? r.delivery_status)
-                : c.awaitingTransfer
-            }
-            tone={r.delivery_status === "delivered" ? "done" : "wait"}
-          />
-          <Step label={c.receipt} value={r.month_receipt ?? "—"} mono />
-          <Step label={c.anchor} value={r.anchor ? `${r.anchor}…` : "—"} mono last />
-          <li className="pt-3">
-            <Link
-              {...(demo
-                ? { to: trialRoute(`/try/sponsorships/${encodeURIComponent(r.sponsorship_id)}`) }
-                : {
-                    to: "/sponsorships/$sponsorshipId" as const,
-                    params: { sponsorshipId: r.sponsorship_id },
-                  })}
-              className="inline-flex items-center gap-1 text-small font-semibold text-primary"
-            >
-              {c.open}
-              <DirIcon sense="forward" kind="arrow" className="size-4" />
-            </Link>
-          </li>
-        </ol>
-      )}
+      {r?.found && <LookupResult r={r} />}
     </section>
+  );
+}
+
+/** سلسلة الدفعة حلقةً حلقة؛ وما رُدّ منها يُقال مع مبلغها في سطرٍ واحد. */
+export function LookupResult({ r }: { r: Extract<Result, { found: true }> }) {
+  const c = useCopy(COPY);
+  const locale = useLocale();
+  const demo = useDemo();
+  const back = r.status === "paid" ? refundOf(r) : null;
+  return (
+    <ol role="status" className="map-rise mt-5 space-y-0" aria-label={c.chain}>
+      <Step
+        label={c.invoice}
+        value={r.invoice_no}
+        mono
+        sub={
+          back
+            ? c.partBack(
+                formatMoneyExact(back.paid, r.currency, locale),
+                formatMoneyExact(back.back, r.currency, locale),
+              )
+            : `${formatMoney(r.amount, r.currency, locale)} · ${c.status[r.status] ?? r.status}`
+        }
+      />
+      <Step
+        label={c.transactionAt(
+          r.provider === "creem" ? "Creem" : r.provider ? isolate(r.provider) : c.provider,
+        )}
+        value={r.provider_payment_id ?? "—"}
+        mono
+        sub={r.paid_at ? c.paidOn(formatDate(r.paid_at, locale)) : undefined}
+      />
+      <Step
+        label={c.sponsorshipMonth}
+        value={`${isolate(r.orphan)} · ${isolate(r.month)}`}
+        sub={r.orphan_code}
+      />
+      <Step
+        label={c.whatHappened}
+        value={
+          r.delivery_status
+            ? (c.delivery[r.delivery_status] ?? r.delivery_status)
+            : c.awaitingTransfer
+        }
+        tone={r.delivery_status === "delivered" ? "done" : "wait"}
+      />
+      <Step label={c.receipt} value={r.month_receipt ?? "—"} mono />
+      <Step label={c.anchor} value={r.anchor ? `${r.anchor}…` : "—"} mono last />
+      <li className="pt-3">
+        <Link
+          {...(demo
+            ? { to: trialRoute(`/try/sponsorships/${encodeURIComponent(r.sponsorship_id)}`) }
+            : {
+                to: "/sponsorships/$sponsorshipId" as const,
+                params: { sponsorshipId: r.sponsorship_id },
+              })}
+          className="inline-flex items-center gap-1 text-small font-semibold text-primary"
+        >
+          {c.open}
+          <DirIcon sense="forward" kind="arrow" className="size-4" />
+        </Link>
+      </li>
+    </ol>
   );
 }
 

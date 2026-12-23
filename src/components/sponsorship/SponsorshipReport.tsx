@@ -13,9 +13,10 @@ import { useLedger } from "@/components/sponsorship/ledger-query";
 import { Button } from "@/components/ui/button";
 import { brandFor } from "@/config/brand";
 import { useDemo } from "@/lib/demo-mode";
-import { formatDate, formatMoney } from "@/lib/format";
-import { monthState } from "@/lib/ledger.functions";
+import { formatDate, formatMoney, formatMoneyExact } from "@/lib/format";
+import { monthState, type LedgerMonth } from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { refundOf } from "@/lib/sponsor-center";
 import { trialRoute } from "@/lib/trial-gate";
 
 const COPY = defineCopy("components/sponsorship/SponsorshipReport", {
@@ -30,6 +31,8 @@ const COPY = defineCopy("components/sponsorship/SponsorshipReport", {
     file: "ملفّ",
     monthly: (m: string) => `${m} شهرياً`,
     paidYear: "المدفوع في السنة",
+    paidYearNet: (back: string) => `صافي المدفوع في السنة، بعد ردّ ${back}`,
+    returned: (back: string) => `رُدّ منه ${back}`,
     paidMonths: "أشهرٌ مدفوعة",
     delivered: "أشهرٌ وصلت موثّقة",
     month: "الشهر",
@@ -57,6 +60,8 @@ const COPY = defineCopy("components/sponsorship/SponsorshipReport", {
     file: "file",
     monthly: (m: string) => `${m} a month`,
     paidYear: "Paid this year",
+    paidYearNet: (back: string) => `Paid this year, net of ${back} returned`,
+    returned: (back: string) => `${back} returned`,
     paidMonths: "Months paid",
     delivered: "Months delivered with proof",
     month: "Month",
@@ -115,7 +120,8 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
     .sort()
     .reverse();
   const months = l.months.filter((m) => m.month.startsWith(year) && !m.upcoming).reverse();
-  const paid = months.reduce((a, m) => a + Number(m.paid), 0);
+  const paid = months.reduce((a, m) => a + Number(m.net ?? m.paid), 0);
+  const returned = months.reduce((a, m) => a + (refundOf(m)?.back ?? 0), 0);
   const delivered = months.filter((m) => m.delivery_status === "delivered").length;
   const cur = l.sponsorship.currency;
 
@@ -180,7 +186,12 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
 
       <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {[
-          [c.paidYear, formatMoney(paid, cur, locale)],
+          returned > 0
+            ? [
+                c.paidYearNet(formatMoneyExact(returned, cur, locale)),
+                formatMoneyExact(paid, cur, locale),
+              ]
+            : [c.paidYear, formatMoney(paid, cur, locale)],
           [c.paidMonths, String(months.filter((m) => Number(m.paid) > 0).length)],
           [demo ? c.deliveredSample : c.delivered, String(delivered)],
         ].map(([label, value]) => (
@@ -215,7 +226,7 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
                     <bdi dir="ltr">{m.month}</bdi>
                   </td>
                   <td className="py-2 tabular-nums">
-                    {Number(m.paid) > 0 ? formatMoney(m.paid, cur, locale) : c.notPaid}
+                    <PaidCell m={m} currency={cur} />
                   </td>
                   <td className="py-2">
                     {/* a sample month never claims verification */}
@@ -242,5 +253,21 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
         {c.issued(formatDate(new Date().toISOString(), locale))} {c.footer} «{brand.tagline}».
       </footer>
     </div>
+  );
+}
+
+/** ما دُفع في الشهر، وتحته ما رُدّ منه إن رُدّ شيء. */
+function PaidCell({ m, currency }: { m: LedgerMonth; currency: string }) {
+  const c = useCopy(COPY);
+  const locale = useLocale();
+  const back = refundOf(m);
+  if (!back) return <>{Number(m.paid) > 0 ? formatMoney(m.paid, currency, locale) : c.notPaid}</>;
+  return (
+    <>
+      {formatMoneyExact(back.paid, currency, locale)}
+      <span className="block text-xs text-muted-foreground">
+        {c.returned(formatMoneyExact(back.back, currency, locale))}
+      </span>
+    </>
   );
 }

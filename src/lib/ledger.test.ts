@@ -29,6 +29,10 @@ describe("حالة شهر الكفالة", () => {
   it("الفشل يُذكر ولا يُخفى", () => {
     expect(monthState({ ...base, payment_status: "failed" }).tone).toBe("issue");
   });
+  it("ما رُدّ كلّه لا يُقال إنه بانتظار الدفع", () => {
+    expect(monthState({ ...base, payment_status: "refunded" }).label).toBe("رُدّ المبلغ إليك");
+    expect(monthState({ ...base, payment_status: "refunded" }, "en").label).toBe("Refunded to you");
+  });
   it("لا شيء بعد: بانتظار الدفع", () => {
     expect(monthState(base).label).toBe("بانتظار الدفع");
   });

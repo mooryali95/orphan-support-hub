@@ -23,12 +23,6 @@ export type PackageLine = {
   refunded: boolean;
 };
 
-/** الشهر الجاري من السجلّ: آخر شهرٍ غير قادم. */
-export function currentMonth(ledger: Pick<SponsorshipLedger, "months">): LedgerMonth | null {
-  const past = ledger.months.filter((m) => !m.upcoming);
-  return [...past].sort((a, b) => a.month.localeCompare(b.month)).at(-1) ?? null;
-}
-
 /** خطّ الطرد لشهرٍ واحد، بما سجّلته القاعدة فقط. */
 export function packageLine(m: LedgerMonth): PackageLine {
   const reached: PackageStep | null =
@@ -49,6 +43,22 @@ export function stepReached(line: Pick<PackageLine, "reached">, step: PackageSte
   return (
     line.reached !== null && PACKAGE_STEPS.indexOf(line.reached) >= PACKAGE_STEPS.indexOf(step)
   );
+}
+
+/* ——— ما رُدّ ——— */
+
+/**
+ * ما دُفع وما رُدّ منه، حين رُدّ شيء؛ وإلا null. للشهر: ما دُفع فيه كلّه، ومنه ما رُدّ كاملاً
+ * (ليس في `paid`). وللدفعة: مبلغها. بالعملة نفسها، ولا حساب هنا غير ما أعادته القاعدة.
+ */
+export function refundOf(
+  x:
+    | Pick<LedgerMonth, "paid" | "net" | "refunded_amount">
+    | Pick<LedgerPayment, "amount" | "refunded_amount">,
+): { paid: number; back: number } | null {
+  const back = Number(x.refunded_amount ?? 0);
+  if (!(back > 0)) return null;
+  return { paid: "amount" in x ? Number(x.amount) : Number(x.net ?? x.paid) + back, back };
 }
 
 /* ——— ما يحتاج إجراء الكافل ——— */
@@ -99,26 +109,6 @@ export function actionItems(
   return out;
 }
 
-/* ——— قائمة الأطفال: المرشّحات والبطاقة المختصرة ——— */
-
-export type ChildFilter = "all" | "active" | "paused" | "ended";
-export const CHILD_FILTERS: readonly ChildFilter[] = ["all", "active", "paused", "ended"];
-/** من هذا العدد تصير البطاقات قائمةً مختصرة بمرشّحات */
-export const COMPACT_FROM = 4;
-
-export function filterOf(s: Pick<MySponsorship, "status">): Exclude<ChildFilter, "all"> {
-  if (s.status === "cancelled" || s.status === "completed") return "ended";
-  if (s.status === "paused") return "paused";
-  return "active";
-}
-
-export function applyFilter<T extends Pick<MySponsorship, "status">>(
-  list: readonly T[],
-  f: ChildFilter,
-): T[] {
-  return f === "all" ? [...list] : list.filter((s) => filterOf(s) === f);
-}
-
 /** الأحدث أولاً: بتاريخ البدء، وإلا بتاريخ الطلب. */
 export function newestFirst<T extends Pick<MySponsorship, "started_at" | "created_at">>(
   list: readonly T[],
@@ -126,16 +116,6 @@ export function newestFirst<T extends Pick<MySponsorship, "started_at" | "create
   return [...list].sort((a, b) =>
     (b.started_at ?? b.created_at).localeCompare(a.started_at ?? a.created_at),
   );
-}
-
-/** الشهر الأوّل: تنتظر الدفع، أو بدأت قبل أقلّ من 30 يوماً. */
-export function isFirstMonth(
-  s: Pick<MySponsorship, "status" | "started_at">,
-  now: Date = new Date(),
-): boolean {
-  if (s.status === "pending_payment") return true;
-  if (s.status !== "active" || !s.started_at) return false;
-  return now.getTime() - new Date(s.started_at).getTime() < 30 * 86_400_000;
 }
 
 /* ——— محطّات الرحلة (لحظات الأثر) ——— */
@@ -296,8 +276,9 @@ const lineOf = (p: LedgerPayment, month: string): StatementLine => ({
 });
 
 /**
- * سجلّ سنةٍ ميلادية من سجلّات الكفالات: ما دُفع (`paid`) يُعدّ، وما رُدّ (`refunded`) يُسرد
- * وحده ويُطرح؛ وما سوى ذلك (معلّق، متعثّر، منازع) لا يدخل. المجاميع بكلّ عملةٍ وحدها.
+ * سجلّ سنةٍ ميلادية من سجلّات الكفالات: ما دُفع (`paid`) يُعدّ، وما رُدّ (`refunded`، أو بعض
+ * دفعةٍ بقي باقيها) يُسرد وحده ويُطرح؛ وما سوى ذلك (معلّق، متعثّر، منازع) لا يدخل. المجاميع
+ * بكلّ عملةٍ وحدها.
  */
 export function statementFor(year: number, ledgers: readonly SponsorshipLedger[]): Statement {
   const totals = new Map<string, CurrencyLine>();
@@ -314,16 +295,19 @@ export function statementFor(year: number, ledgers: readonly SponsorshipLedger[]
     for (const m of l.months) {
       for (const p of m.payments ?? []) {
         if (yearOf(p, m.month) !== year) continue;
-        if (p.status === "paid") paid.push(lineOf(p, m.month));
-        else if (p.status === "refunded") refunded.push(lineOf(p, m.month));
+        if (p.status === "paid") {
+          paid.push(lineOf(p, m.month));
+          const back = refundOf(p)?.back;
+          if (back) refunded.push({ ...lineOf(p, m.month), amount: back });
+        } else if (p.status === "refunded") {
+          refunded.push(lineOf(p, m.month));
+          bump(p.currency, "received", Number(p.amount));
+        }
       }
     }
-    // المردود دُفع ثم رُدّ: يدخل فيما وصل، ويُطرح بسطره.
+    // المردود كلّه دُفع ثم رُدّ: دخل أعلاه فيما وصل، ويُطرح بسطره كما يُطرح بعضُ دفعةٍ رُدّ.
     for (const p of paid) bump(p.currency, "received", p.amount);
-    for (const p of refunded) {
-      bump(p.currency, "received", p.amount);
-      bump(p.currency, "refunded", p.amount);
-    }
+    for (const p of refunded) bump(p.currency, "refunded", p.amount);
     if (paid.length || refunded.length)
       children.push({
         sponsorshipId: l.sponsorship.id,

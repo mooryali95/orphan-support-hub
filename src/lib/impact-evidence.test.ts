@@ -110,6 +110,30 @@ describe("سجلّ الأثر الموثّق", () => {
     expect(evidenceTotals([])).toEqual({ delivered: 0, paid: 0, reports: 0, given: [] });
   });
 
+  it("ما رُدّ من شهرٍ لا يُعدّ ممّا قُدّم، ويُقال قدره بجوار ما دُفع", () => {
+    const rows = evidenceFromLedger(
+      ledger([
+        month({ net: 54.95, refunded_amount: 5.05 }),
+        month({ month: "2026-10-01", net: 60, refunded_amount: 0 }),
+        month({
+          month: "2026-11-01",
+          paid: 0,
+          net: 0,
+          refunded_amount: 60,
+          payment_status: "refunded",
+          delivery_status: null,
+          delivered_at: null,
+        }),
+      ]),
+    );
+    expect(rows.map((r) => r.back)).toEqual([
+      { paid: 60, back: 5.05 },
+      null,
+      { paid: 60, back: 60 },
+    ]);
+    expect(evidenceTotals(rows).given).toEqual([{ currency: "EUR", amount: 114.95 }]);
+  });
+
   it("الأحدث أولاً", () => {
     const rows = evidenceFromLedger(ledger([month({}), month({ month: "2026-11-01" })]));
     expect(sortEvidence(rows).map((r) => r.month)).toEqual(["2026-11", "2026-09"]);

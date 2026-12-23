@@ -4,7 +4,7 @@ import { Check, FileCheck2, ScrollText } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { formatDate, formatMoneyTotals } from "@/lib/format";
+import { formatDate, formatMoneyExact, formatMoneyTotals } from "@/lib/format";
 import {
   evidenceTotals,
   monthLabel,
@@ -34,6 +34,7 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     ],
     issue: "تعذّرت دفعة هذا الشهر",
     refunded: "رُدّت إليك دفعة هذا الشهر",
+    partBack: (paid: string, back: string) => `دُفع ${paid}، ورُدّ إليك منه ${back}`,
     deliveredOn: (date: string) => `سُلِّمت بمستند في ${date}`,
     receipt: "مرجع الإيصال",
     report: "من تقرير الشهر",
@@ -76,6 +77,7 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     ],
     issue: "This month's payment did not go through",
     refunded: "This month's payment was refunded to you",
+    partBack: (paid: string, back: string) => `${paid} paid, ${back} of it returned to you`,
     deliveredOn: (date: string) => `Delivered, with a document, on ${date}`,
     receipt: "Receipt reference",
     report: "From the month's report",
@@ -266,6 +268,14 @@ export function EvidenceLedger({
                         ? c.deliveredOn(formatDate(r.deliveredAt, locale))
                         : c.state[r.reached]}
                   </p>
+                  {r.back && !r.issue && (
+                    <p className="mt-1 text-small leading-6 text-muted-foreground" data-part-back>
+                      {c.partBack(
+                        formatMoneyExact(r.back.paid, r.currency, locale),
+                        formatMoneyExact(r.back.back, r.currency, locale),
+                      )}
+                    </p>
+                  )}
                   {r.note && (
                     <p className="mt-2 flex items-start gap-2 text-small leading-6 text-muted-foreground">
                       <ScrollText
