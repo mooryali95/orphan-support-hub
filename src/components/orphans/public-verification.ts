@@ -9,6 +9,8 @@ export function usePublicVerification(orphanId: string) {
   return useQuery({
     queryKey: useDataKey(["public-verification", orphanId]),
     queryFn: () => fetchIt({ data: { orphanId } }),
+    // صفحة الكفالة تُرسم قبل أن يُعرف طفلها: لا يُسأل الخادم عن ملفٍّ بلا معرّف
+    enabled: orphanId !== "",
     staleTime: 10 * 60_000,
   });
 }
