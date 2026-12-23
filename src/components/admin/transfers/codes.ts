@@ -59,6 +59,10 @@ const ar: Codes = {
       what: "يرفع هذا الحجز مسؤول حماية الطفل.",
       next: "تواصل معه من طابور الحماية في «التواصل».",
     },
+    refund_recorded: {
+      what: "سُجّل ردّ هذا المبلغ من البنك إلى صاحبه، فلا يُرفع حجزه.",
+      next: "يؤكّد الردَّ مديرٌ آخر من صندوق القرارات، أو يقول إنه لم يخرج فيعود الحجز قابلاً للرفع.",
+    },
     not_officer: {
       what: "سبب «حماية الطفل» لمسؤول الحماية وحده.",
       next: "اختر «قيد المراجعة» واكتب ملاحظةً عامة، وأبلغ مسؤول الحماية.",
@@ -108,11 +112,11 @@ const ar: Codes = {
     fund_allocations_exist: {
       what: pluralOf(
         {
-          one: "في سجلّ الدعم تخصيصٌ واحد لدفعات هذه الجهة.",
-          two: "في سجلّ الدعم تخصيصان لدفعات هذه الجهة.",
-          few: "في سجلّ الدعم {0} تخصيصات لدفعات هذه الجهة.",
-          many: "في سجلّ الدعم {0} تخصيصاً لدفعات هذه الجهة.",
-          other: "في سجلّ الدعم {0} تخصيص لدفعات هذه الجهة.",
+          one: "في سجلّ الدعم تخصيصٌ واحد لدفعات هذه الجهة منذ شهر البداية.",
+          two: "في سجلّ الدعم تخصيصان لدفعات هذه الجهة منذ شهر البداية.",
+          few: "في سجلّ الدعم {0} تخصيصات لدفعات هذه الجهة منذ شهر البداية.",
+          many: "في سجلّ الدعم {0} تخصيصاً لدفعات هذه الجهة منذ شهر البداية.",
+          other: "في سجلّ الدعم {0} تخصيص لدفعات هذه الجهة منذ شهر البداية.",
         },
         0,
         "ar",
@@ -405,6 +409,10 @@ const en: Codes = {
       what: "A safeguarding officer lifts this hold.",
       next: "Reach them through the safeguarding queue in Communications.",
     },
+    refund_recorded: {
+      what: "A bank refund of this amount to its owner was recorded, so the hold stays.",
+      next: "Another admin confirms the refund in the decision inbox, or says it never left and the hold can be lifted.",
+    },
     not_officer: {
       what: "The child safeguarding reason is for the safeguarding officer only.",
       next: "Choose Under review with a general note, and tell the safeguarding officer.",
@@ -456,10 +464,11 @@ const en: Codes = {
     },
     fund_allocations_exist: {
       what: pluralOf({
-        one: "The fund ledger holds {0} allocation for this organization's payments.",
-        other: "The fund ledger holds {0} allocations for this organization's payments.",
+        one: "The fund ledger holds {0} allocation for this organization's payments from the start month on.",
+        other:
+          "The fund ledger holds {0} allocations for this organization's payments from the start month on.",
       }),
-      next: "Void them first, so no money is counted twice.",
+      next: "Void them first, or choose a later start month, so no money is counted twice.",
     },
     unsent_before_start: {
       what: pluralOf({

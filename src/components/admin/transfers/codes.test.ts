@@ -100,12 +100,19 @@ describe("رموز التحويل", () => {
     };
     const words = (sql: string, re: RegExp) => [...sql.matchAll(re)].map((m) => m[1] ?? "");
     const batches = "20261230202000_transfer_batches.sql";
+    const reasons = words(
+      at("20261230201000_transfer_readers.sql", "SELECT s.fund_state, CASE", "END AS reason) j"),
+      /THEN '([a-z_]+)'/g,
+    );
+    // كلّ حكمٍ سابقٍ باقٍ في الجواب الواحد: نقصُ واحدٍ يعني أن دفعةً صارت بلا سبب.
+    expect([...new Set(reasons)].sort()).toEqual(
+      ["before_start", "no_setting", "refunded", "disputed", "held", "refund_due"]
+        .concat(["org_not_approved", "child_frozen", "child_left", "in_fund", "part_in_fund"])
+        .concat(["not_settled", "nothing_left"])
+        .sort(),
+    );
     const verdicts = new Set([
-      ...words(at(batches, "FUNCTION public.transfer_candidates(", "$$;"), /THEN '([a-z_]+)'/g),
-      ...words(
-        at("20261230201000_transfer_readers.sql", "FUNCTION public.transfer_fund_state(", "$$;"),
-        /(?:THEN|ELSE) '([a-z_]+)'/g,
-      ),
+      ...reasons,
       ...words(
         at(batches, "FUNCTION public.transfer_batches_list(", "$$;"),
         /THEN '([a-z_]+)' END AS code/g,

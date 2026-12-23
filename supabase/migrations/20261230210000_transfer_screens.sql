@@ -102,9 +102,9 @@ BEGIN
                    AND (x.undistributed > x.waiting OR x.before_gap > 0) AS gap FROM public.transfer_batch_balance(b.id) x) g ON b.status = 'recorded'
             -- صفٌّ سلّمته الجهة كاملاً أو قالت لِمَ لم يُسلَّم، ومالٌ عائدٌ اقترحه غيره. الناقص تكمله الجهة أولاً، وما حُسب من
             -- مبلغٍ لم يُصدَّق ينتظر من يقبله، فلا يُدعى المؤكِّد إلى رفض.
-            CROSS JOIN LATERAL (SELECT (SELECT count(*) FROM public.disbursements d WHERE d.batch_id = b.id AND
+            CROSS JOIN LATERAL (SELECT (SELECT count(*) FROM public.disbursements d LEFT JOIN public.transfer_batch_dues(b.id) u ON u.id = d.id WHERE d.batch_id = b.id AND
                      (d.status = 'transferred' AND d.handover_problem IS NOT NULL
-                       OR s.state <> 'unverified' AND d.status IN ('transferred', 'waiting_family') AND d.handed_amount >= public.transfer_row_due(d.id))
+                       OR s.state <> 'unverified' AND d.status IN ('transferred', 'waiting_family') AND d.handed_amount >= u.due)
                      AND NOT EXISTS (SELECT 1 FROM public.transfer_returns x WHERE x.disbursement_id = d.id AND x.state = 'proposed'))
                    + (SELECT count(*) FROM public.transfer_returns x WHERE x.batch_id = b.id AND x.state = 'proposed'
                        AND x.proposed_by <> auth.uid() AND (x.before_receipt OR s.state <> 'unverified')) AS n) r

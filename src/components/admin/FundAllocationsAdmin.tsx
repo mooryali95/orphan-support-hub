@@ -51,7 +51,8 @@ const COPY = defineCopy("components/admin/FundAllocationsAdmin", {
       mfa_required: "يلزم التحقّق بعاملين لهذا الإجراء.",
       same_person: "لا تعتمد ما سجّلته بنفسك.",
       over_allocated: "المبلغ يتجاوز المتاح من المصدر.",
-      source_in_transfer: "هذه الدفعة في تحويلٍ إلى الجهة الميدانية، فلا تُخصَّص هنا.",
+      source_in_transfer: "هذه الدفعة تُرسل بالتحويل الشهري إلى الجهة الميدانية، فلا تُخصَّص هنا.",
+      refund_promised: "وُعد صاحب هذه الدفعة بردّها، فلا يُنفق منها شيء.",
       source_not_live: "المصدر لم يُدفع أو أُلغي أو رُدّ.",
       source_moved: "انتقل مصدر هذه المسوّدة إلى سجلّ دفعه. أبطلها ثم سجّلها من ذلك المصدر.",
       currency_mismatch: "العملة غير عملة المصدر.",
@@ -94,7 +95,8 @@ const COPY = defineCopy("components/admin/FundAllocationsAdmin", {
       same_person: "You can't approve what you recorded yourself.",
       over_allocated: "The amount exceeds what is left of the source.",
       source_in_transfer:
-        "This payment is in a transfer to the care organisation, so it can't be allocated here.",
+        "This payment goes in the monthly transfer to the care organisation, so it can't be allocated here.",
+      refund_promised: "A refund of this payment was promised, so none of it can be spent.",
       source_not_live: "The source is unpaid, cancelled or refunded.",
       source_moved:
         "This draft's source is now its payment record. Void it, then record it from that source.",

@@ -17,6 +17,7 @@ export const TRANSFER_CODES = [
   "person_is_org",
   "other_approver",
   "officer_only",
+  "refund_recorded",
   "not_officer",
   // الإعداد
   "reason_required",
@@ -173,7 +174,11 @@ export type Coverage = {
   ready: number;
   out: number;
   out_by_code?: Partial<Record<HoldCode, number>>;
+  /** ما قبل شهر البداية، وباقي أشهرٍ بدأ صرفها من سجلّ الدعم: مكانهما السجلّ لا هذا التحويل. */
+  before?: CountSum;
+  part?: CountSum;
 };
+export type CountSum = { count: number; sum: number };
 export type TransferBoard = {
   country: string;
   admin: boolean;
@@ -305,6 +310,8 @@ export type BatchScreen = {
     open_rows: number | null;
     /** أعاده البنك قبل أن يصل الجهة ولم يظهر كلّه في حسابنا، بعملة التحويل. */
     before_gap: number | null;
+    /** أجزاء سنتٍ من تقريب الأنصبة إلى أسفل: لا صاحب لها، ولا تُبقي التحويل مفتوحاً. */
+    remainder?: number | null;
   } | null;
   returns: TransferReturn[];
   ready_left_out: number;
@@ -508,7 +515,8 @@ export function gapOf(s: Pick<BatchScreen, "batch" | "account">): {
   amount: number;
   currency: string;
 } | null {
-  const left = cents(s.account?.undistributed) - cents(s.account?.waiting);
+  const left =
+    cents(s.account?.undistributed) - cents(s.account?.waiting) - cents(s.account?.remainder);
   if (left > 0 && s.batch.received_currency)
     return { amount: left / 100, currency: s.batch.received_currency };
   const before = cents(s.account?.before_gap);

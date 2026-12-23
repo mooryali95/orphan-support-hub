@@ -167,26 +167,20 @@ BEGIN
       RETURN public.transfer_no('person_without_mfa');
     END IF;
     IF NOT public.transfer_has_officer() THEN RETURN public.transfer_no('no_safeguarding_officer'); END IF;
-    -- مالُ كفالةٍ خُصّص في سجلّ الدعم يُحسب مرّتين لو أُرسل هنا: يُلغى أوّلاً أو يتأخّر شهر البدء. والسؤال عن
-    -- الدفعة التي خرج منها، لا عن يومٍ كتبه من خصّص.
-    SELECT count(*) INTO _n FROM public.fund_allocations a
-     WHERE a.source_kind = 'sponsorship' AND a.voided_at IS NULL AND EXISTS (
-       SELECT 1 FROM public.transfer_sources(_t.country_code, _t.org_id) x
-        WHERE x.kind = 'payment' AND x.sponsorship_id = a.source_id AND x.month >= _t.start_month
-          AND public.transfer_fund_state(x.kind, x.source_id) IS NOT NULL);
+    -- شهرُ كفالةٍ خُصّص في سجلّ الدعم لا يُرسل هنا: يُلغى تخصيصه أوّلاً أو يتأخّر شهر البدء. والسؤال عن الدفعة التي
+    -- خرج منها، لا عن يومٍ كتبه من خصّص.
+    SELECT count(DISTINCT i.allocation_id) INTO _n FROM public.payment_places(_t.country_code, _t.org_id) x
+      JOIN public.fund_allocation_parts i ON i.payment_id = x.source_id
+      JOIN public.fund_allocations a ON a.id = i.allocation_id AND a.voided_at IS NULL
+     WHERE x.state <> 'refunded' AND x.month >= _t.start_month;
     IF _n > 0 THEN RETURN public.transfer_no('fund_allocations_exist', jsonb_build_object('count', _n)); END IF;
     SELECT * INTO _o FROM public.transfer_settings
      WHERE country_code = _t.country_code AND org_id = _t.org_id AND status = 'active' FOR UPDATE;
-    -- شهرٌ دُفع في عهد الإعداد الحاليّ ولم يُرسل بعد لا يُترك وراء شهر بدءٍ متأخّر: يُرسل أوّلاً، أو يبدأ الجديد منه.
-    SELECT count(*) INTO _n FROM public.transfer_sources(_t.country_code, _t.org_id) x
-     WHERE _o.id IS NOT NULL AND x.month < _t.start_month AND x.state <> 'refunded'
-       AND (x.month >= _o.start_month OR x.paid_on >= public.cc_local_day(_o.decided_at))
-       AND public.transfer_fund_state(x.kind, x.source_id) IS DISTINCT FROM 'in_fund'
-       AND NOT EXISTS (SELECT 1 FROM public.transfer_batch_lines l JOIN public.transfer_batches b ON b.id = l.batch_id
-                         JOIN public.disbursements d ON d.id = l.disbursement_id AND d.status <> 'returned'
-                        WHERE l.released_at IS NULL AND b.status = 'recorded'
-                          AND ((x.kind = 'payment' AND l.payment_id = x.source_id)
-                            OR (x.kind = 'guest_support' AND l.guest_support_id = x.source_id)));
+    -- شهرٌ لم يُسوَّ في عهد الإعداد الحاليّ ولم يُرسل بعد لا يُترك وراء شهر بدءٍ متأخّر: يُرسل أوّلاً، أو يبدأ الجديد منه.
+    -- وما جاء مع طفلٍ من جهةٍ أخرى أو عاد من البنك يُرسل مهما كان شهر البدء.
+    SELECT count(*) INTO _n FROM public.payment_places(_t.country_code, _t.org_id, NULL, true) x
+     WHERE _o.id IS NOT NULL AND x.state <> 'refunded' AND x.month < _t.start_month AND NOT x.outside AND NOT x.kept
+       AND x.fund_state IS DISTINCT FROM 'in_fund';
     IF _n > 0 THEN RETURN public.transfer_no('unsent_before_start', jsonb_build_object('count', _n)); END IF;
     UPDATE public.transfer_settings SET status = 'retired' WHERE id = _o.id;
   END IF;
@@ -381,58 +375,18 @@ BEGIN
 END $$;
 
 -- ═══════════════════════════════════════════════════════════════
--- 3) المرشّحات: كلّ دفعةٍ ليست في تحويلٍ حيّ، بحكمٍ واحد
+-- 3) المرشّحات: كلّ دفعةٍ ليست في تحويلٍ حيّ، بحكمها في `payment_places`
 -- ═══════════════════════════════════════════════════════════════
 CREATE FUNCTION public.transfer_candidates(_country TEXT, _org UUID, _currency TEXT, _month DATE, _ignore_batch UUID DEFAULT NULL)
 RETURNS TABLE (kind TEXT, source_id UUID, sponsorship_id UUID, orphan_id UUID, org_id UUID, month DATE, paid NUMERIC,
                refunded NUMERIC, fee NUMERIC, currency TEXT, settlement_id UUID, sent_amount NUMERIC, verdict TEXT,
                hold TEXT, hold_note TEXT, resent BOOLEAN, outside BOOLEAN)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT x.kind, x.source_id, x.sponsorship_id, x.orphan_id, x.org_id, x.month, x.paid, x.refunded,
-         COALESCE(z.fee, 0), x.currency, z.id, a.sent,
-         CASE
-           WHEN t.id IS NULL THEN 'no_setting'
-           WHEN x.month < t.start_month THEN 'before_start'
-           WHEN x.state = 'refunded' THEN 'refunded'
-           WHEN x.state = 'disputed' THEN 'disputed'
-           WHEN h.reason IS NOT NULL THEN 'held'
-           WHEN EXISTS (SELECT 1 FROM public.transfer_exclusions e WHERE e.lifted_at IS NULL AND e.reason = 'refund_due'
-                         AND ((x.kind = 'payment' AND e.payment_id = x.source_id)
-                           OR (x.kind = 'guest_support' AND e.guest_support_id = x.source_id))) THEN 'refund_due'
-           WHEN NOT public.transfer_org_ok(x.org_id) THEN 'org_not_approved'
-           WHEN public.orphan_frozen(x.orphan_id) THEN 'child_frozen'
-           WHEN o.exited_at IS NOT NULL THEN 'child_left'
-           WHEN u.state IS NOT NULL THEN u.state
-           WHEN z.id IS NULL THEN 'not_settled'
-           WHEN a.sent <= 0 THEN 'nothing_left'
-           ELSE 'ok' END,
-         h.reason, h.note,
-         EXISTS (SELECT 1 FROM public.transfer_batch_lines r WHERE r.release_reason = 'returned'
-                  AND ((x.kind = 'payment' AND r.payment_id = x.source_id)
-                    OR (x.kind = 'guest_support' AND r.guest_support_id = x.source_id))),
-         -- دُفع قبل البدء وقبل أن يقرّره مديران: سُوّي خارج النظام. وما دُفع بعد قرارهما يُعرض ولو سبق شهرُه.
-         COALESCE(x.month < t.start_month AND x.paid_on < public.cc_local_day(t.decided_at), false)
-    FROM public.transfer_sources(_country, _org) x
-    JOIN public.orphans o ON o.id = x.orphan_id
-    LEFT JOIN public.transfer_settings t ON t.country_code = x.country_code AND t.org_id = x.org_id AND t.status = 'active'
-    LEFT JOIN public.payment_settlements z ON z.voided_at IS NULL
-      AND ((x.kind = 'payment' AND z.payment_id = x.source_id) OR (x.kind = 'guest_support' AND z.guest_support_id = x.source_id))
-    CROSS JOIN LATERAL (SELECT x.paid - x.refunded
-        - CASE WHEN t.fee_policy = 'deducted' THEN COALESCE(z.fee, 0) ELSE 0 END AS sent) a
-    CROSS JOIN LATERAL (SELECT public.transfer_fund_state(x.kind, x.source_id) AS state) u
-    LEFT JOIN LATERAL (
-      -- أقوى سببٍ يُعرض: لا يحجب حجزُ مبلغٍ حجزَ حماية.
-      SELECT e.reason, e.note FROM public.transfer_exclusions e
-       WHERE e.lifted_at IS NULL AND e.reason <> 'refund_due'
-         AND (e.org_id = x.org_id OR e.orphan_id = x.orphan_id
-              OR (x.kind = 'payment' AND e.payment_id = x.source_id)
-              OR (x.kind = 'guest_support' AND e.guest_support_id = x.source_id))
-       ORDER BY array_position(ARRAY['safeguarding', 'review', 'amount', 'family'], e.reason), e.created_at LIMIT 1) h ON true
+  SELECT x.kind, x.source_id, x.sponsorship_id, x.orphan_id, x.org_id, x.month, x.paid, x.refunded, x.settled_fee, x.currency,
+         x.settlement_id, x.to_send, COALESCE(x.reason, 'ok'), x.hold, x.hold_note, x.came_back, x.outside
+    FROM public.payment_places(_country, _org, NULL, true) x
    WHERE (_currency IS NULL OR x.currency = _currency) AND (_month IS NULL OR x.month <= _month)
-     AND NOT EXISTS (SELECT 1 FROM public.transfer_batch_lines l
-                      WHERE l.released_at IS NULL AND l.batch_id IS DISTINCT FROM _ignore_batch
-                        AND ((x.kind = 'payment' AND l.payment_id = x.source_id)
-                          OR (x.kind = 'guest_support' AND l.guest_support_id = x.source_id)))
+     AND (x.batch_id IS NULL OR x.batch_id = _ignore_batch)
 $$;
 
 -- بصمة القائمة: إعدادها وعملتها وكلّ مصدرٍ بمبلغه. تُحسب من الأسطر ومن المرشّحات بالصيغة نفسها.
@@ -816,17 +770,28 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'id', _ex, 'already_sent', _n);
 END $$;
 
+-- وعدُ ردٍّ سجّل له مديرٌ خروجَ المال من البنك ولم يقل آخرُ بعدُ أخرج أم لا.
+CREATE FUNCTION public.transfer_lift_blocked(_payment UUID, _reason TEXT) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT _reason = 'refund_due' AND EXISTS (SELECT 1 FROM public.bank_refunds b WHERE b.payment_id = _payment AND b.status = 'recorded')
+$$;
+
 CREATE FUNCTION public.admin_transfer_exclusion_lift(_exclusion UUID, _reason TEXT) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _e public.transfer_exclusions;
 BEGIN
   PERFORM public.transfer_need_admin();
+  SELECT * INTO _e FROM public.transfer_exclusions WHERE id = _exclusion;
+  -- الدفعة قبل الحجز، كما يفعل من يسجّل ردّاً بنكيّاً: إمّا أن يرى الرفعُ الردَّ، أو يرى الردُّ الرفع.
+  IF _e.reason = 'refund_due' THEN PERFORM 1 FROM public.sponsorship_payments p WHERE p.id = _e.payment_id FOR UPDATE; END IF;
   SELECT * INTO _e FROM public.transfer_exclusions WHERE id = _exclusion FOR UPDATE;
   IF NOT FOUND OR _e.lifted_at IS NOT NULL THEN RETURN public.transfer_no('not_found'); END IF;
   IF public.transfer_owns_org(COALESCE(_e.org_id, (SELECT o.org_id FROM public.orphans o WHERE o.id = _e.orphan_id),
        public.transfer_source_org(_e.payment_id, _e.guest_support_id))) THEN RETURN public.transfer_no('person_is_org'); END IF;
   -- الجواب نفسه للمراجعة والحماية.
   IF _e.reason IN ('review', 'safeguarding') AND NOT public.cc_is_safeguarding_officer() THEN RETURN public.transfer_no('officer_only'); END IF;
+  -- خرج المال من البنك إلى صاحبه كما كتب مديرٌ في كشفه: لا يُرسل ثانيةً حتى يقول مديرٌ آخر إنه لم يخرج.
+  IF public.transfer_lift_blocked(_e.payment_id, _e.reason) THEN RETURN public.transfer_no('refund_recorded'); END IF;
   IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
   UPDATE public.transfer_exclusions SET lifted_by = auth.uid(), lifted_at = now(), lift_reason = btrim(_reason) WHERE id = _exclusion;
   PERFORM public.transfer_log('exclusion_lift', 'exclusion', _exclusion, NULL, public.transfer_hold_label(_e.reason, false));
@@ -842,7 +807,7 @@ BEGIN
       'id', q.id, 'scope', q.scope, 'org', c.name, 'child', o.display_name, 'payment', COALESCE(p.invoice_no, g.receipt_no),
       'reason', public.transfer_hold_label(q.reason, _off),
       'note', CASE WHEN _off OR q.reason NOT IN ('review', 'safeguarding') THEN q.note END,
-      'lift', _off OR q.reason NOT IN ('review', 'safeguarding'), 'since', q.created_at) ORDER BY q.created_at DESC)
+      'lift', (_off OR q.reason NOT IN ('review', 'safeguarding')) AND NOT public.transfer_lift_blocked(q.payment_id, q.reason), 'since', q.created_at) ORDER BY q.created_at DESC)
     FROM (SELECT e.*, CASE WHEN e.org_id IS NOT NULL THEN 'org' WHEN e.orphan_id IS NOT NULL THEN 'child'
                            WHEN e.payment_id IS NOT NULL THEN 'payment' ELSE 'guest' END AS scope
             FROM public.transfer_exclusions e WHERE e.lifted_at IS NULL) q
@@ -855,18 +820,16 @@ BEGIN
      AND NOT public.transfer_owns_org(COALESCE(q.org_id, o.org_id))), '[]'::jsonb));
 END $$;
 
--- «يُردّ لصاحبه»: يرفعه ردُّ هذه الدفعة كاملةً، أو قرار مدير.
+-- «يُردّ لصاحبه»: يرفعه ردُّ كلّ ما وُعد به، أو قرار مدير. وما أُنفق من الدفعة في سجلّ الدعم لم يُوعد به.
 CREATE FUNCTION public.transfer_refund_settled() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _s UUID := (SELECT x.sponsorship_id FROM public.transfer_exclusions e JOIN public.paid_sums x ON x.source_id = NEW.id
+                     WHERE e.reason = 'refund_due' AND e.lifted_at IS NULL AND COALESCE(e.payment_id, e.guest_support_id) = NEW.id);
 BEGIN
-  IF TG_TABLE_NAME = 'sponsorship_payments' THEN
-    IF NEW.status::text = 'refunded' OR NEW.refunded_amount >= NEW.amount THEN
-      UPDATE public.transfer_exclusions SET lifted_at = now(), lift_reason = 'رُدّت الدفعة كاملةً إلى صاحبها'
-       WHERE payment_id = NEW.id AND reason = 'refund_due' AND lifted_at IS NULL;
-    END IF;
-  ELSIF NEW.status = 'refunded' OR NEW.refunded_amount >= NEW.paid_amount THEN
-    UPDATE public.transfer_exclusions SET lifted_at = now(), lift_reason = 'رُدّت الدفعة كاملةً إلى صاحبها'
-     WHERE guest_support_id = NEW.id AND reason = 'refund_due' AND lifted_at IS NULL;
+  IF _s IS NOT NULL AND EXISTS (SELECT 1 FROM public.payment_places(NULL, NULL, ARRAY[_s]) x WHERE x.source_id = NEW.id
+       AND x.state <> 'disputed' AND x.refunded + x.in_fund >= x.paid) THEN
+    UPDATE public.transfer_exclusions SET lifted_at = now(), lift_reason = 'رُدّ ما وُعد بردّه من الدفعة إلى صاحبها'
+     WHERE COALESCE(payment_id, guest_support_id) = NEW.id AND reason = 'refund_due' AND lifted_at IS NULL;
   END IF;
   RETURN NULL;
 END $$;
@@ -878,13 +841,6 @@ CREATE TRIGGER trg_transfer_refund_settled AFTER UPDATE OF status, refunded_amou
 -- ═══════════════════════════════════════════════════════════════
 -- 7) القوائم التي تقرؤها الشاشة
 -- ═══════════════════════════════════════════════════════════════
--- المستحقّ تسليمه من سطر: المُرسل نفسه بعملته، أو نصيبه ممّا وصل بعملةٍ أخرى مقرَّباً إلى أسفل.
-CREATE FUNCTION public.transfer_line_due(_received_currency TEXT, _currency TEXT, _received NUMERIC, _sent NUMERIC, _total NUMERIC)
-RETURNS numeric LANGUAGE sql IMMUTABLE SET search_path = public AS $$
-  SELECT CASE WHEN _received_currency IS NULL THEN NULL WHEN _received_currency = _currency THEN _sent
-              ELSE round(floor(_received * _sent * 100 / _total) / 100, 2) END
-$$;
-
 -- ما كان في الطريق حين سجّلت الجهة: المُرسل ناقصاً ما أعاده البنك قبل أن يصلها. منه تُحسب الأنصبة وما يُصدَّق وصوله.
 CREATE FUNCTION public.transfer_effective_total(_batch UUID) RETURNS numeric
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
@@ -893,18 +849,43 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
               AND r.state = 'confirmed')), 0)
     FROM public.transfer_batches b WHERE b.id = _batch
 $$;
--- المستحقّ لصفّ طفل: فارغٌ قبل أن يُسجَّل الوصول، ولصفٍّ عاد قبله.
+-- المستحقّ لكلّ صفٍّ في تحويل، صفّاً صفّاً: فارغٌ قبل أن يُسجَّل الوصول، ولصفٍّ عاد قبله.
+--  * وصل بعملته كاملاً، أو ناقصاً ولم يُقبل نقصه بعد: المُرسل نفسه.
+--  * وصل بعملةٍ أخرى، أو ناقصاً وقبِله مديرٌ لم يشارك: نصيبه ممّا وصل على قدر المُرسل، مقرَّباً إلى أسفل، وما بقي من
+--    التقريب يُسمّى في حساب التحويل (`remainder`).
+--  * وصفٌّ خرج منه قبل القبول أكثرُ من نصيبه (سُلّم كاملاً أو عاد كاملاً) يبقى على ما خرج، ويقتسم الباقون الباقي.
+CREATE FUNCTION public.transfer_batch_dues(_batch UUID) RETURNS TABLE (id UUID, due NUMERIC)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  WITH b AS (
+    SELECT q.received_amount AS received, q.received_currency = q.currency AND q.received_ok_at IS NOT NULL AS cut,
+           q.received_currency <> q.currency AS other, public.transfer_effective_total(q.id) AS total
+      FROM public.transfer_batches q WHERE q.id = _batch AND q.received_on IS NOT NULL),
+  r AS (
+    SELECT d.id, d.amount AS sent, COALESCE(d.handed_amount, y.back, 0) AS out,
+           COALESCE(d.handed_amount, y.back, 0) / d.amount AS rate
+      FROM public.disbursements d LEFT JOIN LATERAL (SELECT sum(t.amount) AS back FROM public.transfer_returns t
+             WHERE t.disbursement_id = d.id AND t.kind = 'return' AND NOT t.before_receipt AND t.state = 'confirmed') y ON true
+     WHERE d.batch_id = _batch AND NOT EXISTS (SELECT 1 FROM public.transfer_returns t
+             WHERE t.disbursement_id = d.id AND t.kind = 'return' AND t.before_receipt AND t.state = 'confirmed')),
+  s AS (
+    SELECT r.*, COALESCE(sum(r.out) OVER w, 0) AS out_before, COALESCE(sum(r.sent) OVER w, 0) AS sent_before FROM r
+    WINDOW w AS (ORDER BY r.rate DESC, r.id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)),
+  o AS (SELECT s.*, b.cut AND s.out * (b.total - s.sent_before) > (b.received - s.out_before) * s.sent AS over FROM s CROSS JOIN b),
+  k AS (SELECT COALESCE(sum(o.out) FILTER (WHERE o.over), 0) AS out, COALESCE(sum(o.sent) FILTER (WHERE o.over), 0) AS sent FROM o)
+  SELECT o.id, CASE WHEN o.over THEN LEAST(o.out, o.sent)
+                    WHEN b.cut OR b.other THEN round(floor((b.received - k.out) * o.sent * 100 / (b.total - k.sent)) / 100, 2)
+                    ELSE o.sent END
+    FROM o CROSS JOIN b CROSS JOIN k
+$$;
 CREATE FUNCTION public.transfer_row_due(_disbursement UUID) RETURNS numeric
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT public.transfer_line_due(b.received_currency, b.currency, b.received_amount, d.amount, public.transfer_effective_total(b.id))
-    FROM public.disbursements d JOIN public.transfer_batches b ON b.id = d.batch_id
-   WHERE d.id = _disbursement AND NOT EXISTS (SELECT 1 FROM public.transfer_returns r
-           WHERE r.disbursement_id = d.id AND r.kind = 'return' AND r.before_receipt AND r.state = 'confirmed')
+  SELECT q.due FROM public.disbursements d CROSS JOIN LATERAL public.transfer_batch_dues(d.batch_id) q
+   WHERE d.id = _disbursement AND q.id = d.id
 $$;
 
 -- هل يُصدَّق ما قالت الجهة إنه وصلها؟ بعملةٍ أخرى: إن وافق سعرَ المنصّة يوم سُجّل بفرقٍ لا يجاوز 10%، وإلا فهو
 -- `unverified` لا يُؤكَّد عليه شيء. وبعملة التحويل: المستحقّ لكلّ طفلٍ هو المُرسل نفسه، فيُؤكَّد ما سُلّم كاملاً، لكنّ
--- ما وصل ناقصاً `short` لا يُغلق عليه التحويل. وكلاهما يقبله مديرٌ لم يشارك بسبب. فارغٌ قبل التسجيل.
+-- ما وصل ناقصاً `short` لا يُغلق عليه التحويل. وكلاهما يقبله مديرٌ لم يشارك بسبب، فيصير لكلّ طفلٍ نصيبه ممّا وصل. فارغٌ قبل التسجيل.
 CREATE FUNCTION public.transfer_received_state(_batch UUID) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT CASE WHEN b.received_on IS NULL THEN NULL WHEN b.received_ok_at IS NOT NULL THEN 'accepted'
@@ -917,26 +898,28 @@ $$;
 -- حساب الجهة: ما وصلها ناقصاً ما سُلّم وما عاد مؤكَّداً. و`waiting` نصيب أسرٍ لم يُوصل إليها.
 -- و`before_gap` ما أعاده البنك قبل أن يصلها ولم يظهر كلّه في حسابنا، بعملة التحويل: لا يُجمع مع ما عندها.
 -- ولا يستقرّ تحويلٌ ينقصه شيء، ولا وصولٌ لم يُصدَّق، ولا صفُّ أسرةٍ سُلّم لها ولم يُؤكَّد.
--- تحويلٌ بعملتين تُقرَّب أنصبته إلى أسفل، فيبقى أقلّ من سنتٍ لكلّ سطر.
+-- الأنصبة تُقرَّب إلى أسفل حين يُقسم ما وصل، فيبقى أقلّ من سنتٍ لكلّ سطر: `remainder`، يُغلق عليه التحويل ويُسمّى.
 CREATE FUNCTION public.transfer_batch_balance(_batch UUID)
-RETURNS TABLE (undistributed NUMERIC, waiting NUMERIC, open_rows INTEGER, before_gap NUMERIC, settled BOOLEAN)
+RETURNS TABLE (undistributed NUMERIC, waiting NUMERIC, open_rows INTEGER, before_gap NUMERIC, settled BOOLEAN, remainder NUMERIC)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT q.received - q.handed - q.back, q.waiting, q.open_rows, q.bounced - q.back_before,
-         q.open_rows = 0 AND q.bounced <= q.back_before AND CASE WHEN q.received IS NULL THEN q.kept = 0
-           ELSE public.transfer_received_state(_batch) NOT IN ('unverified', 'short')
-            AND abs(q.received - q.handed - q.back - q.waiting) <= CASE WHEN q.other THEN 0.01 * q.n ELSE 0 END END
-    FROM (SELECT b.received_amount AS received, b.received_currency IS DISTINCT FROM b.currency AS other, count(d.id) AS n,
-                 b.total - public.transfer_effective_total(b.id) AS bounced,
+  SELECT q.received - q.handed - q.back, q.waiting, q.open_rows, q.bounced - q.back_before, v.settled,
+         CASE WHEN v.settled AND q.received IS NOT NULL THEN GREATEST(q.received - q.handed - q.back - q.waiting, 0) ELSE 0 END
+    FROM (SELECT b.received_amount AS received, b.received_currency IS DISTINCT FROM b.currency OR b.received_ok_at IS NOT NULL AS shared,
+                 count(d.id) AS n, b.total - public.transfer_effective_total(b.id) AS bounced,
                  COALESCE(sum(d.handed_amount), 0) AS handed,
                  (SELECT COALESCE(sum(r.amount) FILTER (WHERE NOT r.before_receipt), 0) FROM public.transfer_returns r
                    WHERE r.batch_id = b.id AND r.state = 'confirmed') AS back,
                  (SELECT COALESCE(sum(r.amount) FILTER (WHERE r.before_receipt), 0) FROM public.transfer_returns r
                    WHERE r.batch_id = b.id AND r.state = 'confirmed') AS back_before,
-                 COALESCE(sum(public.transfer_row_due(d.id)) FILTER (WHERE d.status = 'waiting_family' AND d.handed_on IS NULL), 0) AS waiting,
+                 COALESCE(sum(u.due) FILTER (WHERE d.status = 'waiting_family' AND d.handed_on IS NULL), 0) AS waiting,
                  (count(*) FILTER (WHERE d.status = 'transferred' OR (d.status = 'waiting_family' AND d.handed_on IS NOT NULL)))::int AS open_rows,
                  count(*) FILTER (WHERE d.status <> 'returned') AS kept
             FROM public.transfer_batches b JOIN public.disbursements d ON d.batch_id = b.id
+            LEFT JOIN public.transfer_batch_dues(_batch) u ON u.id = d.id
            WHERE b.id = _batch GROUP BY b.id) q
+   CROSS JOIN LATERAL (SELECT q.open_rows = 0 AND q.bounced <= q.back_before AND CASE WHEN q.received IS NULL THEN q.kept = 0
+           ELSE public.transfer_received_state(_batch) NOT IN ('unverified', 'short')
+            AND abs(q.received - q.handed - q.back - q.waiting) <= CASE WHEN q.shared THEN 0.01 * q.n ELSE 0 END END AS settled) v
 $$;
 
 -- ما نقص من نصيب طفلٍ عاد ناقصاً ولم تُقفل قصّته بعد. فارغٌ لغيره.
@@ -972,7 +955,8 @@ BEGIN
   IF NOT public.transfer_country_member(_country) THEN RETURN public.transfer_no('not_found'); END IF;
   IF NOT public.session_strong() THEN RAISE EXCEPTION 'mfa_required' USING ERRCODE = '42501'; END IF;
   _admin := public.has_role(auth.uid(), 'admin'); _off := public.cc_is_safeguarding_officer();
-  RETURN jsonb_build_object('ok', true, 'country', _country, 'admin', _admin,
+  RETURN (WITH places AS MATERIALIZED (SELECT * FROM public.payment_places(_country, NULL, NULL, true))
+  SELECT jsonb_build_object('ok', true, 'country', _country, 'admin', _admin,
     'orgs', COALESCE((SELECT jsonb_agg(jsonb_build_object('org_id', t.org_id, 'org', c.name, 'fee_policy', t.fee_policy,
         'start_month', to_char(t.start_month, 'YYYY-MM'), 'can_prepare', public.transfer_step_code(t.id, 'prepare') IS NULL,
         'can_import', _admin OR public.transfer_step_code(t.id, 'prepare') IS NULL) ORDER BY c.name)
@@ -990,27 +974,33 @@ BEGIN
             WHERE l.batch_id = b.id) q
      WHERE b.country_code = _country AND NOT public.transfer_owns_org(b.org_id)), '[]'::jsonb),
     -- التغطية دفعةً دفعة لكلّ جهةٍ وعملة: أُرسل، وفي تحويلٍ مفتوح، وجاهزٌ لم يدخل، وليس في تحويل. وما عاد ناقصاً
-    -- لم يصل ولم يَعُد مرشّحاً بعد: خارجٌ برمزه، لا «أُرسل».
+    -- لم يصل ولم يَعُد مرشّحاً بعد: خارجٌ برمزه، لا «أُرسل». و`before` ما قبل شهر البدء ولم يُنفق، و`part` باقي أشهرٍ بدأ
+    -- تخصيصها في سجلّ الدعم: عددها ومجموعها بعملتها، ومكانهما سجلّ الدعم لا هذا التحويل.
     'coverage', COALESCE((SELECT jsonb_agg(jsonb_build_object('org_id', v.org_id, 'currency', v.currency, 'sent', v.sent,
-        'open', v.open, 'ready', v.ready, 'out', v.out) || CASE WHEN _admin THEN jsonb_build_object('out_by_code', v.codes) ELSE '{}'::jsonb END)
+        'open', v.open, 'ready', v.ready, 'out', v.out, 'before', jsonb_build_object('count', v.before_n, 'sum', v.before_sum),
+        'part', jsonb_build_object('count', v.part_n, 'sum', v.part_sum)) || CASE WHEN _admin THEN jsonb_build_object('out_by_code', v.codes) ELSE '{}'::jsonb END)
       FROM (SELECT u.org_id, u.currency, sum(u.sent)::int AS sent, sum(u.open)::int AS open, sum(u.ready)::int AS ready,
-                   sum(u.out)::int AS out, COALESCE(jsonb_object_agg(u.code, u.out) FILTER (WHERE u.out > 0), '{}'::jsonb) AS codes
+                   sum(u.out)::int AS out, sum(u.before_n)::int AS before_n, sum(u.before_sum) AS before_sum,
+                   sum(u.part_n)::int AS part_n, sum(u.part_sum) AS part_sum, COALESCE(jsonb_object_agg(u.code, u.out) FILTER (WHERE u.out > 0), '{}'::jsonb) AS codes
               FROM (SELECT b.org_id, l.currency, CASE WHEN d.status = 'returned' THEN 'return_short' END AS code,
                            (count(*) FILTER (WHERE b.status = 'recorded' AND d.status <> 'returned'))::int AS sent,
                            (count(*) FILTER (WHERE b.status <> 'recorded'))::int AS open, 0 AS ready,
-                           (count(*) FILTER (WHERE d.status = 'returned'))::int AS out
+                           (count(*) FILTER (WHERE d.status = 'returned'))::int AS out,
+                           0 AS before_n, 0::numeric AS before_sum, 0 AS part_n, 0::numeric AS part_sum
                       FROM public.transfer_batch_lines l JOIN public.transfer_batches b ON b.id = l.batch_id
                       LEFT JOIN public.disbursements d ON d.id = l.disbursement_id
                      WHERE b.country_code = _country AND l.released_at IS NULL GROUP BY 1, 2, 3
                     UNION ALL
-                    SELECT c.org_id, c.currency, public.transfer_verdict_label(c.verdict, c.hold, _off), 0, 0,
-                           (count(*) FILTER (WHERE c.verdict = 'ok'))::int, (count(*) FILTER (WHERE c.verdict <> 'ok'))::int
-                      FROM public.transfer_candidates(_country, NULL, NULL, NULL) c
-                     WHERE c.verdict <> 'no_setting' AND NOT c.outside GROUP BY 1, 2, 3) u
+                    SELECT c.org_id, c.currency, public.transfer_verdict_label(COALESCE(c.reason, 'ok'), c.hold, _off), 0, 0,
+                           (count(*) FILTER (WHERE c.reason IS NULL))::int, (count(*) FILTER (WHERE c.reason IS NOT NULL AND NOT c.outside))::int,
+                           (count(*) FILTER (WHERE c.reason = 'before_start' AND c.free > 0))::int,
+                           COALESCE(sum(c.free) FILTER (WHERE c.reason = 'before_start'), 0),
+                           (count(*) FILTER (WHERE c.reason <> 'before_start' AND c.fund_state = 'part_in_fund' AND c.free > 0))::int,
+                           COALESCE(sum(c.free) FILTER (WHERE c.reason <> 'before_start' AND c.fund_state = 'part_in_fund'), 0)
+                      FROM places c WHERE c.batch_id IS NULL AND c.reason IS DISTINCT FROM 'no_setting' AND (NOT c.outside OR c.free > 0) GROUP BY 1, 2, 3) u
              WHERE NOT public.transfer_owns_org(u.org_id)
              GROUP BY u.org_id, u.currency) v), '[]'::jsonb),
-    'no_setting', CASE WHEN _admin THEN (SELECT count(*) FROM public.transfer_candidates(_country, NULL, NULL, NULL) c
-                                          WHERE c.verdict = 'no_setting') END);
+    'no_setting', CASE WHEN _admin THEN (SELECT count(*) FROM places c WHERE c.batch_id IS NULL AND c.reason = 'no_setting') END));
 END $$;
 
 CREATE FUNCTION public.transfer_batch_get(_batch UUID) RETURNS jsonb
@@ -1043,14 +1033,15 @@ BEGIN
         'month', to_char(l.month, 'YYYY-MM'), 'paid', l.paid, 'refunded', l.refunded, 'fee', l.fee, 'sent', l.sent_amount,
         'resent', l.resent, 'row', CASE WHEN d.id IS NOT NULL THEN jsonb_build_object('id', d.id, 'status', d.status,
           'handed_on', d.handed_on, 'handed_amount', d.handed_amount, 'handed_currency', d.handed_currency,
-          'due', public.transfer_row_due(d.id), 'short', d.handed_amount < public.transfer_row_due(d.id),
-          'missing', public.transfer_row_missing(d.id),
+          'due', u.due, 'short', d.handed_amount < u.due,
+          'missing', CASE WHEN d.status = 'returned' THEN public.transfer_row_missing(d.id) END,
           'problem', d.handover_problem, 'waiting_reason', CASE WHEN _admin THEN d.waiting_reason END,
           'slip', d.slip_path IS NOT NULL, 'returned_on', d.returned_on,
           'return_pending', EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.disbursement_id = d.id AND r.state = 'proposed')) END)
         ORDER BY l.line_no)
       FROM public.transfer_batch_lines l JOIN public.orphans o ON o.id = l.orphan_id
-      LEFT JOIN public.disbursements d ON d.id = l.disbursement_id WHERE l.batch_id = _batch), '[]'::jsonb),
+      LEFT JOIN public.disbursements d ON d.id = l.disbursement_id
+      LEFT JOIN public.transfer_batch_dues(_batch) u ON u.id = d.id WHERE l.batch_id = _batch), '[]'::jsonb),
     -- المستبعد: الاسم والشهر للجميع، والسبب للمدير وحده، وللحماية وصفها عند مسؤولها.
     'excluded', CASE WHEN _open THEN COALESCE((SELECT jsonb_agg(jsonb_build_object('child', o.display_name,
         'month', to_char(c.month, 'YYYY-MM'))
@@ -1060,7 +1051,8 @@ BEGIN
            ELSE '{}'::jsonb END ORDER BY o.display_name, c.month)
       FROM public.transfer_candidates(_b.country_code, _b.org_id, _b.currency, _b.month) c JOIN public.orphans o ON o.id = c.orphan_id
      WHERE c.verdict <> 'ok' AND NOT c.outside), '[]'::jsonb) ELSE '[]'::jsonb END,
-    'account', (SELECT jsonb_build_object('undistributed', x.undistributed, 'waiting', x.waiting, 'open_rows', x.open_rows, 'before_gap', x.before_gap)
+    'account', (SELECT jsonb_build_object('undistributed', x.undistributed, 'waiting', x.waiting, 'open_rows', x.open_rows, 'before_gap', x.before_gap,
+                                              'remainder', x.remainder)
                   FROM public.transfer_batch_balance(_batch) x),
     'returns', CASE WHEN _admin OR public.transfer_step_code((SELECT id FROM public.transfer_settings WHERE org_id = _b.org_id
                        AND country_code = _b.country_code AND status = 'active'), 'confirm') IS NULL THEN COALESCE((
@@ -1187,7 +1179,7 @@ BEGIN
 END $$;
 
 -- ═══════════════════════════════════════════════════════════════
--- 9) سجلّ الدعم: مالٌ في تحويلٍ لا يُخصَّص، والقفل قبل القراءة
+-- 9) سجلّ الدعم: مالٌ يملكه التحويل أو وُعد بردّه لا يُخصَّص، والقفل قبل القراءة
 -- ═══════════════════════════════════════════════════════════════
 
 CREATE OR REPLACE FUNCTION public.fund_source_scope(_kind text, _id uuid)
@@ -1198,7 +1190,8 @@ CREATE OR REPLACE FUNCTION public.fund_source_scope(_kind text, _id uuid)
 AS $function$
 DECLARE _j JSONB;
 BEGIN
-  -- المتاح هنا ما لم يُرسل. وما لجهة طفله إعدادُ تحويلٍ فعّال يُرسل من هناك ولا يُخصَّص منه.
+  -- المتاح هنا ما يملكه سجلّ الدعم (`payment_places.road`): ما يستطيع إعداد جهة الطفل إرساله يُرسل من هناك، وما قبل شهر
+  -- بدئها أو بدأ تخصيصه يبقى هنا.
   IF _kind = 'pledge' THEN
     SELECT jsonb_build_object('level', COALESCE(p.fund_level, public.fund_level_of_target(p.target_type)),
              'country', p.country_code, 'region', p.region,
@@ -1210,32 +1203,28 @@ BEGIN
     SELECT jsonb_build_object('level', COALESCE(p.fund_level, g.fund_level, public.fund_level_of_target(g.target_type)),
              'country', g.country_code, 'region', g.region,
              'office', g.fund_office_id, 'orphan', CASE WHEN p.id IS NULL THEN g.orphan_id END, 'currency', g.currency,
-             'in_transfer', x.live, 'available', CASE WHEN x.live THEN 0 ELSE g.amount - g.refunded_amount - COALESCE((SELECT sum(a.amount)
+             'in_transfer', COALESCE(x.road = 'transfer', false), 'promised', COALESCE(x.promised > 0, false),
+             'available', CASE WHEN x.road = 'transfer' OR x.promised > 0 THEN 0 ELSE g.amount - g.refunded_amount - COALESCE((SELECT sum(a.amount)
                FROM public.fund_allocations a WHERE a.source_kind = 'pledge' AND a.source_id = g.pledge_id
                 AND a.voided_at IS NULL), 0) END,
              'live', g.status IN ('paid', 'claimed'))
       INTO _j FROM public.guest_supports g
       LEFT JOIN public.support_pledges p ON p.id = g.pledge_id AND g.kind = 'child_monthly'
-      CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM public.transfer_batch_lines l
-                                          WHERE l.guest_support_id = g.id AND l.released_at IS NULL)
-                  OR EXISTS (SELECT 1 FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
-                               JOIN public.transfer_settings t ON t.org_id = o.org_id AND t.status = 'active'
-                              WHERE s.id = g.sponsorship_id AND g.status = 'claimed') AS live) x
+      LEFT JOIN LATERAL public.payment_places(NULL, NULL, ARRAY[g.sponsorship_id]) x ON g.sponsorship_id IS NOT NULL AND x.source_id = g.id
      WHERE g.id = _id;
   ELSIF _kind = 'sponsorship' THEN
+    -- المتاح ما خُصّص منها وما بقي حرّاً من دفعاتٍ يملكها سجلّ الدعم. وما يرسله إعداد جهتها أو وُعد بردّه ليس منه.
     SELECT jsonb_build_object('level', 'child', 'country', o.country_code, 'region', NULL,
              'office', NULL, 'orphan', s.orphan_id, 'currency', s.currency,
-             'in_transfer', EXISTS (SELECT 1 FROM public.transfer_settings t WHERE t.org_id = o.org_id AND t.status = 'active'),
-             'available', COALESCE((SELECT sum(sp.amount - COALESCE(sp.refunded_amount, 0))
-                                      FROM public.sponsorship_payments sp
-                                     WHERE sp.sponsorship_id = s.id AND sp.status::text = 'paid'
-                                       AND sp.currency = s.currency
-                                       -- ما في تحويلٍ حيّ أُرسل أو يُرسل، ولو انتقل الطفل إلى جهةٍ أخرى.
-                                       AND NOT EXISTS (SELECT 1 FROM public.transfer_batch_lines l
-                                                        WHERE l.payment_id = sp.id AND l.released_at IS NULL)), 0))
-      INTO _j FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id WHERE s.id = _id;
-    -- كفالةٌ بلا دفعةٍ مؤكَّدة لا يُخصَّص منها.
-    IF _j IS NOT NULL THEN _j := _j || jsonb_build_object('live', (_j->>'available')::numeric > 0); END IF;
+             'in_transfer', q.room = 0 AND q.moving, 'promised', q.room = 0 AND NOT q.moving AND q.promised,
+             'available', q.room + u.used, 'live', q.room + u.used > 0)
+      INTO _j FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
+      CROSS JOIN LATERAL (SELECT COALESCE(sum(GREATEST(x.paid - x.refunded - x.in_fund - x.draft, 0)) FILTER (WHERE x.road = 'fund'), 0) AS room,
+                                 COALESCE(bool_or(x.road = 'transfer'), false) AS moving, COALESCE(bool_or(x.promised > 0), false) AS promised
+                            FROM public.payment_places(NULL, NULL, ARRAY[s.id]) x WHERE x.kind = 'payment' AND x.currency = s.currency) q
+      CROSS JOIN LATERAL (SELECT COALESCE(sum(a.amount), 0) AS used FROM public.fund_allocations a
+                           WHERE a.source_kind = 'sponsorship' AND a.source_id = s.id AND a.voided_at IS NULL) u
+     WHERE s.id = _id;
   END IF;
   RETURN _j;
 END $function$
@@ -1264,6 +1253,8 @@ BEGIN
   _s := public.fund_source_scope(_source_kind, _source_id);
   IF _s IS NULL THEN RETURN jsonb_build_object('ok', false, 'code', 'source_unknown'); END IF;
   IF (_s->>'in_transfer')::boolean THEN RETURN jsonb_build_object('ok', false, 'code', 'source_in_transfer'); END IF;
+  -- وُعد صاحبه بردّه: لا يُنفق في أيّ سجلّ، ولو خرج من البنك إليه من قبل.
+  IF (_s->>'promised')::boolean THEN RETURN jsonb_build_object('ok', false, 'code', 'refund_promised'); END IF;
   IF NOT (_s->>'live')::boolean THEN RETURN jsonb_build_object('ok', false, 'code', 'source_not_live'); END IF;
   _lvl := _s->>'level';
   IF _currency IS DISTINCT FROM _s->>'currency' THEN
@@ -1314,7 +1305,7 @@ CREATE OR REPLACE FUNCTION public.admin_fund_allocation_approve(_id uuid, _reaso
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-DECLARE _a public.fund_allocations; _s JSONB; _other NUMERIC;
+DECLARE _a public.fund_allocations; _s JSONB; _other NUMERIC; _x RECORD;
 BEGIN
   IF auth.uid() IS NULL OR NOT public.has_role(auth.uid(), 'admin') THEN
     RAISE EXCEPTION 'not_authorised' USING ERRCODE = '42501';
@@ -1334,8 +1325,21 @@ BEGIN
   END IF;
   -- المصدر قد رُدّ أو أُلغي منذ المسوّدة: يُعاد الفحص.
   PERFORM pg_advisory_xact_lock(hashtextextended('fund_alloc:' || _a.source_kind || ':' || _a.source_id::text, 11));
+  -- تخصيصُ كفالةٍ يُعاد فحصه على الدفعات التي سُجّل منها، لا على غيرها.
+  IF _a.source_kind = 'sponsorship' THEN
+    SELECT COALESCE(sum(i.amount), 0) AS pinned, COALESCE(bool_or(x.promised > 0), false) AS promised,
+           COALESCE(bool_or(x.road = 'transfer'), false) AS moving, COALESCE(bool_or(x.state <> 'paid'), false) AS gone,
+           COALESCE(sum(LEAST(i.amount, GREATEST(x.paid - x.refunded - x.in_fund, 0))), 0) AS room
+      INTO _x FROM public.fund_allocation_parts i JOIN public.payment_places(NULL, NULL, ARRAY[_a.source_id]) x ON x.source_id = i.payment_id
+     WHERE i.allocation_id = _id;
+    IF _x.promised THEN RETURN jsonb_build_object('ok', false, 'code', 'refund_promised'); END IF;
+    IF _x.moving THEN RETURN jsonb_build_object('ok', false, 'code', 'source_in_transfer'); END IF;
+    IF _x.gone OR _x.pinned = 0 THEN RETURN jsonb_build_object('ok', false, 'code', 'source_not_live'); END IF;
+    IF _x.room < _a.amount THEN RETURN jsonb_build_object('ok', false, 'code', 'over_allocated', 'available', _x.room); END IF;
+  END IF;
   _s := public.fund_source_scope(_a.source_kind, _a.source_id);
-  IF (_s->>'in_transfer')::boolean THEN RETURN jsonb_build_object('ok', false, 'code', 'source_in_transfer'); END IF;
+  IF _a.source_kind <> 'sponsorship' AND (_s->>'in_transfer')::boolean THEN RETURN jsonb_build_object('ok', false, 'code', 'source_in_transfer'); END IF;
+  IF _a.source_kind <> 'sponsorship' AND (_s->>'promised')::boolean THEN RETURN jsonb_build_object('ok', false, 'code', 'refund_promised'); END IF;
   IF _s IS NULL OR NOT (_s->>'live')::boolean THEN
     RETURN jsonb_build_object('ok', false, 'code', CASE WHEN _a.source_kind = 'pledge' AND EXISTS (
         SELECT 1 FROM public.guest_supports m WHERE m.pledge_id = _a.source_id AND m.status IN ('paid', 'claimed'))
@@ -1367,7 +1371,10 @@ BEGIN
   IF auth.uid() IS NULL OR _country IS NULL OR NOT public.country_can(_country, 'read') THEN
     RETURN jsonb_build_object('ok', false, 'code', 'not_found');
   END IF;
-  RETURN jsonb_build_object('ok', true, 'items', COALESCE((SELECT jsonb_agg(x ORDER BY x->>'ref') FROM (
+  RETURN jsonb_build_object('ok', true, 'items', COALESCE((WITH places AS MATERIALIZED (
+      SELECT q.source_id, q.road, q.promised FROM public.payment_places(NULL, NULL, ARRAY(SELECT g.sponsorship_id FROM public.guest_supports g
+         WHERE g.country_code = _country AND g.sponsorship_id IS NOT NULL)) q WHERE q.kind = 'guest_support')
+    SELECT jsonb_agg(x ORDER BY x->>'ref') FROM (
     SELECT jsonb_build_object('kind', src.kind, 'id', src.id, 'ref', upper(left(src.id::text, 8)),
              'level', sc->>'level', 'region', sc->>'region',
              'office_id', sc->>'office',
@@ -1381,7 +1388,9 @@ BEGIN
                AND NOT EXISTS (SELECT 1 FROM public.guest_supports m WHERE m.pledge_id = p.id)
             UNION ALL
             SELECT 'guest_support', g.id FROM public.guest_supports g
-             WHERE g.country_code = _country AND g.status IN ('paid', 'claimed')) src
+              LEFT JOIN places x ON x.source_id = g.id
+             WHERE g.country_code = _country AND g.status IN ('paid', 'claimed')
+               AND x.road IS DISTINCT FROM 'transfer' AND COALESCE(x.promised, 0) = 0) src
       CROSS JOIN LATERAL public.fund_source_scope(src.kind, src.id) sc
      WHERE (sc->>'available')::numeric > 0
      LIMIT 200) q), '[]'::jsonb));
@@ -1627,7 +1636,7 @@ REVOKE ALL ON FUNCTION
   public.transfer_candidates(TEXT, UUID, TEXT, DATE, UUID), public.transfer_lines_hash(UUID), public.transfer_ready_hash(UUID),
   public.transfer_lock_sources(UUID[], UUID[]), public.transfer_batch_lock(UUID), public.transfer_batch_visible(UUID),
   public.transfer_batch_changed(UUID), public.transfer_corrections(UUID), public.transfer_hold_label(TEXT, BOOLEAN),
-  public.transfer_refund_settled(), public.transfer_line_due(TEXT, TEXT, NUMERIC, NUMERIC, NUMERIC),
+  public.transfer_refund_settled(), public.transfer_batch_dues(UUID), public.transfer_lift_blocked(UUID, TEXT),
   public.transfer_verdict_label(TEXT, TEXT, BOOLEAN), public.transfer_batch_balance(UUID), public.transfer_effective_total(UUID),
   public.transfer_row_due(UUID), public.transfer_received_state(UUID), public.transfer_row_missing(UUID), public.transfer_took_part(UUID),
   public.admin_transfer_setting_propose(TEXT, UUID, TEXT, TEXT, DATE, UUID[], UUID[], UUID[], INTEGER, TEXT),

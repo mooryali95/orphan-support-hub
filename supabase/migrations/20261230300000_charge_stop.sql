@@ -207,16 +207,17 @@ CREATE TRIGGER trg_charge_stop_follows_end AFTER UPDATE OF status, cancel_effect
 -- ═══════════════════════════════════════════════════════════════
 -- ٤) وعدُ الردّ: حجزٌ على الدفعة وبندٌ لمن يردّها، معاً
 -- ═══════════════════════════════════════════════════════════════
--- المحوّلات لا تردّ: يردّ إنسانٌ من لوحة المزوّد، ويُغلق حدثُ الردّ البند. بندٌ لكلّ دفعة بعملتها.
+-- المحوّلات لا تردّ: يردّ إنسانٌ من لوحة المزوّد، ويُغلق حدثُ الردّ البند. بندٌ لكلّ دفعة بعملتها، بما لم يُنفق منها
+-- في سجلّ الدعم: ما اعتُمد هناك أُنفق، فلا يُوعد بردّه.
 CREATE FUNCTION public.refund_due_open(_sponsorship UUID, _kind TEXT, _source UUID) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _x RECORD;
 BEGIN
-  SELECT x.orphan_id, x.paid - x.refunded AS amount, x.currency, x.month,
+  SELECT x.orphan_id, x.paid - x.refunded - x.in_fund AS amount, x.currency, x.month,
          COALESCE(p.provider, g.provider, 'unknown') AS provider,
          COALESCE(p.provider_payment_id, p.provider_ref, g.provider_payment_id) AS ref
     INTO STRICT _x
-    FROM public.transfer_sources(NULL, NULL, _sponsorship) x
+    FROM public.payment_places(NULL, NULL, ARRAY[_sponsorship]) x
     LEFT JOIN public.sponsorship_payments p ON x.kind = 'payment' AND p.id = x.source_id
     LEFT JOIN public.guest_supports g ON x.kind = 'guest_support' AND g.id = x.source_id
    WHERE x.kind = _kind AND x.source_id = _source;
@@ -228,7 +229,7 @@ BEGIN
   VALUES ('refund_due', _sponsorship, _x.orphan_id, _x.amount, _x.currency, _x.provider, _x.ref,
           jsonb_build_object('source', _kind, 'source_id', _source, 'month', to_char(_x.month, 'YYYY-MM')))
   ON CONFLICT (provider, provider_payment_id, kind) WHERE provider_payment_id IS NOT NULL
-    DO UPDATE SET status = 'open', resolved_at = NULL, resolved_by = NULL, resolution_note = NULL;
+    DO UPDATE SET status = 'open', amount = EXCLUDED.amount, resolved_at = NULL, resolved_by = NULL, resolution_note = NULL;
 END $$;
 
 -- البند مفتوحٌ ما دام الوعد قائماً: يُغلقه حدث الردّ (`transfer_refund_settled`) أو قرارُ مديرٍ بسبب.
@@ -255,9 +256,9 @@ BEGIN
      WHERE kind = 'refund_due' AND status = 'open' AND detail->>'source_id' = NEW.id::text;
   ELSIF EXISTS (SELECT 1 FROM public.transfer_exclusions e WHERE e.reason = 'refund_due' AND e.lifted_at IS NULL
                  AND NEW.id IN (e.payment_id, e.guest_support_id)) THEN
-    UPDATE public.money_issues SET status = 'open', resolved_at = NULL, resolution_note = NULL,
-           amount = COALESCE((to_jsonb(NEW)->>'paid_amount')::numeric, NEW.amount) - NEW.refunded_amount
+    UPDATE public.money_issues SET status = 'open', resolved_at = NULL, resolution_note = NULL
      WHERE kind = 'refund_due' AND detail->>'source_id' = NEW.id::text;
+    PERFORM public.refund_due_sync(NEW.id);
   END IF;
   RETURN NULL;
 END $$;
@@ -283,15 +284,28 @@ BEGIN
     '/sponsorships/' || _sponsorship, 'sponsorship_charge_mistake', _sponsorship);
 END $$;
 
--- مبلغ البند ما بقي على ردّه: ردُّ نصفه من لوحة المزوّد يُنقصه.
+-- مبلغ البند ما بقي على ردّه، كما يقوله `payment_places`: ردُّ نصفه من لوحة المزوّد يُنقصه، وإلغاءُ تخصيصٍ يزيده.
+CREATE FUNCTION public.refund_due_sync(_source UUID) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  UPDATE public.money_issues m SET amount = q.promised
+    FROM (SELECT x.promised FROM public.paid_sums v CROSS JOIN LATERAL public.payment_places(NULL, NULL, ARRAY[v.sponsorship_id]) x
+           WHERE v.source_id = _source AND x.source_id = _source) q
+   WHERE m.kind = 'refund_due' AND m.status = 'open' AND m.detail->>'source_id' = _source::text AND q.promised > 0
+$$;
 CREATE FUNCTION public.refund_due_amount_follows() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
-  UPDATE public.money_issues m SET amount = m.amount - (NEW.refunded_amount - OLD.refunded_amount)
-   WHERE m.kind = 'refund_due' AND m.status = 'open' AND m.detail->>'source_id' = NEW.id::text
-     AND m.amount > NEW.refunded_amount - OLD.refunded_amount;
+  IF TG_TABLE_NAME <> 'fund_allocations' THEN PERFORM public.refund_due_sync(NEW.id);
+  ELSIF NEW.source_kind = 'sponsorship' THEN
+    PERFORM public.refund_due_sync(i.payment_id) FROM public.fund_allocation_parts i WHERE i.allocation_id = NEW.id;
+  ELSE
+    PERFORM public.refund_due_sync(g.id) FROM public.guest_supports g WHERE g.sponsorship_id IS NOT NULL
+       AND NEW.source_id = CASE NEW.source_kind WHEN 'pledge' THEN g.pledge_id ELSE g.id END;
+  END IF;
   RETURN NULL;
 END $$;
+CREATE TRIGGER trg_refund_due_amount AFTER UPDATE OF voided_at ON public.fund_allocations
+  FOR EACH ROW WHEN (NEW.voided_at IS NOT NULL AND OLD.voided_at IS NULL) EXECUTE FUNCTION public.refund_due_amount_follows();
 CREATE TRIGGER trg_refund_due_amount AFTER UPDATE OF refunded_amount ON public.sponsorship_payments
   FOR EACH ROW WHEN (NEW.refunded_amount > OLD.refunded_amount) EXECUTE FUNCTION public.refund_due_amount_follows();
 CREATE TRIGGER trg_refund_due_amount AFTER UPDATE OF refunded_amount ON public.guest_supports
@@ -300,27 +314,14 @@ CREATE TRIGGER trg_refund_due_amount AFTER UPDATE OF refunded_amount ON public.g
 -- ═══════════════════════════════════════════════════════════════
 -- ٥) الدور كلّ ساعة، والطابور إلى المزوّد
 -- ═══════════════════════════════════════════════════════════════
--- ما دفعه لهذه الكفالات ولم يخرج في تحويلٍ مسجَّل. ما قبل شهر البدء سُوّي خارج النظام، وشهرُ ضيفٍ
--- خُصّص في سجلّ الدعم أُنفق من هناك، وما وُعد بردّه له بندُه. تُقرأ المصادر مرّةً مهما كثرت الكفالات.
+-- ما دفعه لهذه الكفالات ولم يخرج: ما يُقرَّر فيه أيُنتظر أم يُردّ. ما قبل شهر البدء سُوّي خارج النظام، وما اعتُمد في سجلّ
+-- الدعم أُنفق من هناك فلا يُعدّ ولا يُردّ، ومسوّدتُه لا تُخفي شيئاً، وما وُعد بردّه له بندُه. تُقرأ المصادر مرّةً مهما كثرت.
 CREATE FUNCTION public.sponsorships_unsent(_ids UUID[])
 RETURNS TABLE (sponsorship_id UUID, kind TEXT, source_id UUID, month DATE, amount NUMERIC, currency TEXT, in_open_batch BOOLEAN)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT x.sponsorship_id, x.kind, x.source_id, x.month, x.paid - x.refunded, x.currency, COALESCE(l.open, false)
-    FROM public.transfer_sources(NULL, NULL, CASE WHEN cardinality(_ids) = 1 THEN _ids[1] END) x
-    LEFT JOIN public.transfer_settings t ON t.country_code = x.country_code AND t.org_id = x.org_id AND t.status = 'active'
-    LEFT JOIN LATERAL (
-      SELECT bool_or(b.status = 'recorded') AS sent, bool_or(b.status <> 'recorded') AS open
-        FROM public.transfer_batch_lines n JOIN public.transfer_batches b ON b.id = n.batch_id
-       WHERE n.released_at IS NULL AND ((x.kind = 'payment' AND n.payment_id = x.source_id)
-          OR (x.kind = 'guest_support' AND n.guest_support_id = x.source_id))) l ON true
-   WHERE x.sponsorship_id = ANY (_ids)
-     AND x.state = 'paid' AND l.sent IS NOT TRUE AND (t.start_month IS NULL OR x.month >= t.start_month)
-     AND NOT EXISTS (SELECT 1 FROM public.transfer_exclusions e WHERE e.lifted_at IS NULL AND e.reason = 'refund_due'
-                      AND x.source_id IN (e.payment_id, e.guest_support_id))
-     AND (x.kind <> 'guest_support' OR NOT EXISTS (
-           SELECT 1 FROM public.fund_allocations f LEFT JOIN public.guest_supports g ON g.id = x.source_id
-            WHERE f.voided_at IS NULL AND ((f.source_kind = 'guest_support' AND f.source_id = x.source_id)
-               OR (f.source_kind = 'pledge' AND f.source_id = g.pledge_id))))
+  SELECT x.sponsorship_id, x.kind, x.source_id, x.month, x.paid - x.refunded - x.in_fund, x.currency, x.batch_id IS NOT NULL
+    FROM public.payment_places(NULL, NULL, COALESCE(_ids, '{}'), true) x
+   WHERE x.state = 'paid' AND NOT x.outside AND x.promised = 0 AND x.returned_short = 0 AND x.paid - x.refunded - x.in_fund > 0
 $$;
 CREATE FUNCTION public.sponsorship_unsent(_sponsorship UUID)
 RETURNS TABLE (kind TEXT, source_id UUID, month DATE, amount NUMERIC, currency TEXT, in_open_batch BOOLEAN)
@@ -392,30 +393,83 @@ BEGIN
   RETURN jsonb_build_object('asked', _asked, 'changed', _changed);
 END $$;
 
--- محتجزةٌ منذ أكثر من شهر وفيها ما دُفع ولم يُرسل، ببطاقةٍ كان أو بتحويلٍ بنكي: يقرّر مدير. البند لا
--- يقول لماذا حُجزت. و«ننتظر» وحدها تُسكته ثلاثين يوماً؛ ما أغلقه الدور لأن الحجز رُفع لا يُسكت شيئاً.
-CREATE FUNCTION public.charge_held_month_tick() RETURNS jsonb
+-- لن يصل مالها إلى الطفل من نفسه: غادر الطفل الرعاية، أو انتهت الكفالة بغير طلب صاحبها. وما أنهاه صاحبها والطفل باقٍ
+-- تُرسل أشهره المدفوعة كعادتها.
+CREATE VIEW public.sponsorship_over WITH (security_invoker = true) AS
+  SELECT s.id AS sponsorship_id, CASE WHEN o.exited_at IS NOT NULL THEN 'left' ELSE 'ended' END AS cause,
+         CASE WHEN o.exited_at IS NOT NULL THEN o.exited_at ELSE COALESCE(s.ended_at, s.status_changed_at, s.updated_at) END AS at
+    FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
+   WHERE s.status <> 'pending_payment' AND (o.exited_at IS NOT NULL
+      OR (s.status IN ('completed', 'cancelled') AND s.end_reason IN ('child_exit', 'admin', 'provider_cancelled')));
+REVOKE ALL ON public.sponsorship_over FROM PUBLIC, anon, authenticated;
+
+-- يفتح القرار في كلّ كفالةٍ من هذه بقي فيها ما لم يُرسل، ويذكر أشهرها ومبلغها، ويصحّحهما في المفتوح. و«ننتظر» وحدها
+-- تُسكته ثلاثين يوماً؛ ما أغلقه الدور لأن الحجز رُفع لا يُسكت شيئاً. البند لا يقول لماذا حُجزت.
+CREATE FUNCTION public.charge_hold_raise(_ids UUID[]) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _n INTEGER;
+BEGIN
+  IF COALESCE(cardinality(_ids), 0) = 0 THEN RETURN 0; END IF;
+  WITH u AS (
+    SELECT q.sponsorship_id, CASE WHEN count(DISTINCT q.currency) = 1 THEN sum(q.amount) END AS amount,
+           CASE WHEN count(DISTINCT q.currency) = 1 THEN min(q.currency) END AS currency,
+           jsonb_agg(jsonb_build_object('month', to_char(q.month, 'YYYY-MM'), 'amount', q.amount, 'currency', q.currency) ORDER BY q.month, q.source_id) AS months
+      FROM public.sponsorships_unsent(_ids) q GROUP BY 1),
+  d AS (
+    SELECT u.*, jsonb_build_object('cause', COALESCE(v.cause, 'held'), 'months', u.months) AS detail
+      FROM u LEFT JOIN public.sponsorship_over v ON v.sponsorship_id = u.sponsorship_id),
+  fresh AS (
+    UPDATE public.money_issues m SET amount = d.amount, currency = d.currency, detail = d.detail FROM d
+     WHERE m.sponsorship_id = d.sponsorship_id AND m.kind = 'charge_held_month' AND m.status = 'open'
+       AND (m.amount, m.currency, m.detail) IS DISTINCT FROM (d.amount, d.currency, d.detail))
+  INSERT INTO public.money_issues (kind, sponsorship_id, orphan_id, provider, amount, currency, detail)
+  SELECT 'charge_held_month', s.id, s.orphan_id, COALESCE(s.provider, 'manual'), d.amount, d.currency, d.detail
+    FROM d JOIN public.sponsorships s ON s.id = d.sponsorship_id
+   WHERE s.status <> 'pending_payment'
+     AND NOT EXISTS (SELECT 1 FROM public.money_issues m WHERE m.sponsorship_id = s.id AND m.kind = 'charge_held_month'
+                      AND (m.status = 'open' OR (m.resolved_by IS NOT NULL AND m.resolved_at > now() - interval '30 days')));
+  GET DIAGNOSTICS _n = ROW_COUNT;
+  RETURN _n;
+END $$;
+
+-- محتجزةٌ منذ أكثر من شهر، أو لن يصل مالها من نفسه، وفيها ما دُفع ولم يُرسل، ببطاقةٍ كان أو بتحويلٍ بنكي: يقرّر مدير.
+CREATE FUNCTION public.charge_held_month_tick() RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public SET jit = off AS $$
 DECLARE _long UUID[]; _due UUID[]; _raised INTEGER := 0; _closed INTEGER := 0;
 BEGIN
   IF NOT pg_try_advisory_xact_lock(hashtextextended('charge_held_month_tick', 11)) THEN
     RETURN jsonb_build_object('busy', true);
   END IF;
-  SELECT COALESCE(array_agg(h.sponsorship_id), '{}') INTO _long
-    FROM (SELECT q.sponsorship_id FROM public.sponsorship_holds q GROUP BY 1 HAVING min(q.at) < now() - interval '1 month') h;
+  -- المنتهية يُسأل عنها إن بقيت لها دفعةٌ بلا تحويل: أكثرها أُرسل كلّ ما فيه منذ زمن.
+  WITH v AS MATERIALIZED (SELECT q.sponsorship_id FROM public.sponsorship_over q)
+  SELECT COALESCE(array_agg(h.id), '{}') INTO _long FROM (
+    SELECT q.sponsorship_id AS id FROM public.sponsorship_holds q GROUP BY 1 HAVING min(q.at) < now() - interval '1 month'
+    UNION
+    SELECT v.sponsorship_id FROM v
+     WHERE EXISTS (SELECT 1 FROM public.sponsorship_payments p WHERE p.sponsorship_id = v.sponsorship_id AND p.status = 'paid'
+                    AND NOT EXISTS (SELECT 1 FROM public.disbursements d WHERE d.payment_id = p.id AND d.status <> 'returned'))
+        OR EXISTS (SELECT 1 FROM public.guest_supports g WHERE g.sponsorship_id = v.sponsorship_id AND g.status = 'claimed'
+                    AND NOT EXISTS (SELECT 1 FROM public.disbursements d WHERE d.guest_support_id = g.id AND d.status <> 'returned'))) h;
   SELECT COALESCE(array_agg(DISTINCT u.sponsorship_id), '{}') INTO _due FROM public.sponsorships_unsent(_long) u WHERE cardinality(_long) > 0;
 
-  UPDATE public.money_issues m SET status = 'resolved', resolved_at = now(), resolution_note = 'لم يعد فيها مالٌ محتجز منذ شهر'
+  UPDATE public.money_issues m SET status = 'resolved', resolved_at = now(), resolution_note = 'لم يبقَ فيها مالٌ ينتظر قراراً'
    WHERE m.kind = 'charge_held_month' AND m.status = 'open' AND m.sponsorship_id <> ALL (_due);
   GET DIAGNOSTICS _closed = ROW_COUNT;
-  INSERT INTO public.money_issues (kind, sponsorship_id, orphan_id, provider)
-  SELECT 'charge_held_month', s.id, s.orphan_id, COALESCE(s.provider, 'manual') FROM public.sponsorships s
-   WHERE s.id = ANY (_due) AND s.status <> 'pending_payment'
-     AND NOT EXISTS (SELECT 1 FROM public.money_issues m WHERE m.sponsorship_id = s.id AND m.kind = 'charge_held_month'
-                      AND (m.status = 'open' OR (m.resolved_by IS NOT NULL AND m.resolved_at > now() - interval '30 days')));
-  GET DIAGNOSTICS _raised = ROW_COUNT;
+  _raised := public.charge_hold_raise(_due);
   RETURN jsonb_build_object('raised', _raised, 'closed', _closed);
 END $$;
+
+-- انتهت بغير طلب صاحبها وفيها أشهرٌ لم تُرسل: القرار الآن، لا بعد شهرٍ ولا في الدور التالي.
+CREATE FUNCTION public.charge_hold_on_end() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.sponsorship_over v WHERE v.sponsorship_id = NEW.id) THEN PERFORM public.charge_hold_raise(ARRAY[NEW.id]); END IF;
+  RETURN NULL;
+END $$;
+CREATE TRIGGER trg_charge_hold_on_end AFTER UPDATE OF status, end_reason ON public.sponsorships
+  FOR EACH ROW WHEN (NEW.status IN ('completed', 'cancelled')
+                     AND (NEW.status IS DISTINCT FROM OLD.status OR NEW.end_reason IS DISTINCT FROM OLD.end_reason))
+  EXECUTE FUNCTION public.charge_hold_on_end();
 
 -- ما يُسأل عنه المزوّد الآن، الأقرب خصماً أوّلاً، وما له بندٌ عند الإدارة آخراً. `pause` يُطلب إيقافه: من سبق أن
 -- قيل له «أوقفناه» يُطلب ولو رُفع الحجز، فلا يعود إلا بضغطته. و`check_…` لا يُطلب فيه شيء: تُقرأ حال
@@ -512,18 +566,20 @@ END $$;
 -- ═══════════════════════════════════════════════════════════════
 -- ٧) قرار المدير بعد شهر
 -- ═══════════════════════════════════════════════════════════════
--- ما زال في الكفالة ما يُقرَّر فيه؟ فراغٌ إن كان، وإلا فلماذا لا. البند قد يسبق الدور إلى الشاشة بساعة.
+-- ما زال في الكفالة ما يُقرَّر فيه؟ فراغٌ إن كان، وإلا فلماذا لا. البند قد يسبق الدور إلى الشاشة بساعة. ومن غادر طفلها
+-- أو انتهت بغير طلب صاحبها لا يُسأل فيها عن حجز.
 CREATE FUNCTION public.charge_hold_moot(_sponsorship UUID) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT CASE WHEN h.at IS NULL THEN 'hold_lifted' WHEN h.at >= now() - interval '1 month' THEN 'held_less'
+  SELECT CASE WHEN NOT h.over AND h.at IS NULL THEN 'hold_lifted' WHEN NOT h.over AND h.at >= now() - interval '1 month' THEN 'held_less'
               WHEN NOT EXISTS (SELECT 1 FROM public.sponsorship_unsent(_sponsorship)) THEN 'nothing_held' END
-    FROM (SELECT public.sponsorship_held_since(_sponsorship) AS at) h
+    FROM (SELECT public.sponsorship_held_since(_sponsorship) AS at,
+                 EXISTS (SELECT 1 FROM public.sponsorship_over v WHERE v.sponsorship_id = _sponsorship) AS over) h
 $$;
 
 -- ما يحتاجه القرار: منذ متى، وما الذي يُردّ. لا سبب الحجز ولا اسم الكافل. وصاحب الجهة لا يقرّر في مالها.
 CREATE FUNCTION public.admin_charge_hold_context(_issue UUID) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
-DECLARE _id UUID; _org UUID; _moot TEXT;
+DECLARE _id UUID; _org UUID; _moot TEXT; _cause TEXT; _at TIMESTAMPTZ;
 BEGIN
   PERFORM public.transfer_need_admin();
   SELECT m.sponsorship_id, o.org_id INTO _id, _org FROM public.money_issues m
@@ -533,7 +589,9 @@ BEGIN
   IF public.transfer_owns_org(_org) THEN RETURN public.transfer_no('person_is_org'); END IF;
   _moot := public.charge_hold_moot(_id);
   IF _moot IS NOT NULL THEN RETURN public.transfer_no(_moot); END IF;
-  RETURN jsonb_build_object('ok', true, 'since', public.sponsorship_held_since(_id)::date,
+  SELECT v.cause, v.at INTO _cause, _at FROM public.sponsorship_over v WHERE v.sponsorship_id = _id;
+  -- `cause`: held محتجزة، left غادر الطفل، ended انتهت بغير طلب صاحبها.
+  RETURN jsonb_build_object('ok', true, 'cause', COALESCE(_cause, 'held'), 'since', COALESCE(_at, public.sponsorship_held_since(_id))::date,
     'payments', COALESCE((SELECT jsonb_agg(jsonb_build_object('month', to_char(u.month, 'YYYY-MM'), 'amount', u.amount,
         'currency', u.currency, 'in_open_batch', u.in_open_batch) ORDER BY u.month, u.source_id)
       FROM public.sponsorship_unsent(_id) u), '[]'::jsonb));
@@ -553,14 +611,18 @@ BEGIN
   IF _decision IS NULL OR _decision NOT IN ('wait', 'refund') THEN RETURN public.transfer_no('bad_decision'); END IF;
 
   -- قفل الجهة الذي يأخذه إعداد التحويل واعتماده، ثم الكفالة، ثم دفعاتها: لا تدخل دفعةٌ تحويلاً وهي تُوعد.
+  -- وقفلُ سجلّ الدعم قبلها: لا يُعتمد تخصيصٌ من مالٍ وهو يُوعد.
   IF _org IS NOT NULL THEN PERFORM pg_advisory_xact_lock(hashtextextended('transfer_org:' || _org::text, 11)); END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('fund_alloc:' || q.k, 11)) FROM (
+    SELECT 'guest_support:' || g.id::text AS k FROM public.guest_supports g WHERE g.sponsorship_id = _id
+    UNION SELECT 'sponsorship:' || _id::text ORDER BY 1) q;
   SELECT * INTO _s FROM public.sponsorships WHERE id = _id FOR UPDATE;
   PERFORM 1 FROM public.sponsorship_payments WHERE sponsorship_id = _id AND status = 'paid' ORDER BY id FOR UPDATE;
   PERFORM 1 FROM public.guest_supports WHERE sponsorship_id = _id ORDER BY id FOR UPDATE;
   -- رُفع الحجز أو خرج المال قبل الدور التالي: لا قرار، ويُغلق البند هنا. وإلا أُنهيت كفالةٌ سليمة.
   _moot := public.charge_hold_moot(_id);
   IF _moot IS NOT NULL THEN
-    UPDATE public.money_issues SET status = 'resolved', resolved_at = now(), resolution_note = 'لم يعد فيها مالٌ محتجز منذ شهر'
+    UPDATE public.money_issues SET status = 'resolved', resolved_at = now(), resolution_note = 'لم يبقَ فيها مالٌ ينتظر قراراً'
      WHERE id = _issue AND status = 'open';
     RETURN public.transfer_no(_moot);
   END IF;
@@ -617,31 +679,9 @@ BEGIN
     jsonb_build_object('kind', _i.kind, 'sponsorship', _i.sponsorship_id, 'note', _n));
 END $$;
 
--- ── ما دُفع بتحويلٍ بنكي يُردّ باليد: مديرٌ يسجّل ما خرج من البنك، ومديرٌ آخر يؤكّده في الكشف. عندها وحده
--- تُكتب الدفعة مردودة، فيصدر إشعارها ويُخبر صاحبها ويُغلق البند، كما يفعل حدث المزوّد.
-CREATE TABLE public.bank_refunds (
-  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  payment_id     UUID NOT NULL REFERENCES public.sponsorship_payments(id) ON DELETE RESTRICT,
-  amount         NUMERIC(12,2) NOT NULL CHECK (amount > 0),
-  currency       TEXT NOT NULL,
-  returned_on    DATE NOT NULL,
-  bank_reference TEXT NOT NULL CHECK (length(bank_reference) BETWEEN 3 AND 100),
-  note           TEXT NOT NULL,
-  status         TEXT NOT NULL DEFAULT 'recorded' CHECK (status IN ('recorded', 'confirmed', 'rejected')),
-  recorded_by    UUID NOT NULL,
-  recorded_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  decided_by     UUID CHECK (decided_by <> recorded_by),
-  decided_at     TIMESTAMPTZ,
-  decision_note  TEXT,
-  CHECK ((status = 'recorded') = (decided_by IS NULL))
-);
-CREATE UNIQUE INDEX ux_bank_refunds_payment ON public.bank_refunds (payment_id) WHERE status <> 'rejected';
-CREATE UNIQUE INDEX ux_bank_refunds_reference ON public.bank_refunds (lower(bank_reference)) WHERE status <> 'rejected';
-ALTER TABLE public.bank_refunds ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.bank_refunds FROM PUBLIC, anon, authenticated;
-
+-- ── ما دُفع بتحويلٍ بنكي يُردّ باليد (`bank_refunds`): مديرٌ يسجّل ما خرج من البنك، ومديرٌ آخر يؤكّده في الكشف.
 -- الدفعة التي ينتظر بندُها ردّاً باليد، أو رمزُ الرفض. تُقفل الكفالة ثم الدفعة.
-CREATE FUNCTION public.bank_refund_target(_issue UUID, OUT refusal jsonb, OUT payment public.sponsorship_payments)
+CREATE FUNCTION public.bank_refund_target(_issue UUID, OUT refusal jsonb, OUT payment public.sponsorship_payments, OUT due NUMERIC)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _id UUID; _s UUID; _org UUID;
 BEGIN
@@ -649,11 +689,18 @@ BEGIN
   SELECT p.id, p.sponsorship_id, o.org_id INTO _id, _s, _org FROM public.money_issues m
     JOIN public.sponsorship_payments p ON p.id::text = m.detail->>'source_id' AND m.detail->>'source' = 'payment'
     JOIN public.sponsorships s ON s.id = p.sponsorship_id JOIN public.orphans o ON o.id = s.orphan_id
-   WHERE m.id = _issue AND m.kind = 'refund_due' AND m.status = 'open' AND m.provider = 'manual';
+   WHERE m.id = _issue AND m.kind = 'refund_due' AND m.provider = 'manual'
+     -- ما سُجّل خروجه يُحسم ولو أُغلق بندُه.
+     AND (m.status = 'open' OR EXISTS (SELECT 1 FROM public.bank_refunds b WHERE b.payment_id = p.id AND b.status = 'recorded'));
   IF _id IS NULL THEN refusal := public.transfer_no('not_found'); RETURN; END IF;
   IF public.transfer_owns_org(_org) THEN refusal := public.transfer_no('person_is_org'); RETURN; END IF;
   PERFORM 1 FROM public.sponsorships WHERE id = _s FOR UPDATE;
   SELECT * INTO payment FROM public.sponsorship_payments WHERE id = _id FOR UPDATE;
+  -- بعد القفل: رفعُ الحجز في اللحظة نفسها يُرى هنا.
+  SELECT x.promised INTO due FROM public.payment_places(NULL, NULL, ARRAY[_s]) x WHERE x.source_id = _id;
+  IF COALESCE(due, 0) <= 0 AND NOT EXISTS (SELECT 1 FROM public.bank_refunds b WHERE b.payment_id = _id AND b.status = 'recorded') THEN
+    refusal := public.transfer_no('not_found');
+  END IF;
 END $$;
 
 CREATE FUNCTION public.admin_bank_refund_context(_issue UUID) RETURNS jsonb
@@ -663,7 +710,7 @@ BEGIN
   SELECT * INTO _t FROM public.bank_refund_target(_issue);
   IF _t.refusal IS NOT NULL THEN RETURN _t.refusal; END IF;
   _p := _t.payment;
-  RETURN jsonb_build_object('ok', true, 'amount', _p.amount - _p.refunded_amount, 'currency', _p.currency,
+  RETURN jsonb_build_object('ok', true, 'amount', _t.due, 'currency', _p.currency,
     'paid_reference', _p.provider_ref, 'paid_on', public.cc_local_day(_p.paid_at),
     'recorded', (SELECT jsonb_build_object('returned_on', b.returned_on, 'reference', b.bank_reference, 'note', b.note,
                         'mine', b.recorded_by = auth.uid())
@@ -691,7 +738,7 @@ BEGIN
     RETURN public.transfer_no('reference_used');
   END IF;
   INSERT INTO public.bank_refunds (payment_id, amount, currency, returned_on, bank_reference, note, recorded_by)
-  VALUES (_p.id, _p.amount - _p.refunded_amount, _p.currency, _returned_on, _ref, btrim(_note), auth.uid()) RETURNING id INTO _id;
+  VALUES (_p.id, _t.due, _p.currency, _returned_on, _ref, btrim(_note), auth.uid()) RETURNING id INTO _id;
   PERFORM public.write_audit('bank_refund.record', 'money_issue', _issue,
     jsonb_build_object('bank_refund', _id, 'payment', _p.id, 'reference', _ref, 'note', btrim(_note)));
   RETURN jsonb_build_object('ok', true);
@@ -717,25 +764,44 @@ BEGIN
       (kind, payment_id, sponsorship_id, sponsor_id, provider, payment_ref, provider_event_id, amount, currency, credit_note_no, recorded_by, note)
     VALUES ('refund', _p.id, _p.sponsorship_id, _p.sponsor_id, 'manual', _b.bank_reference, 'bank_refund:' || _b.id,
             _b.amount, _b.currency, _cn, _b.recorded_by, _b.note);
-    UPDATE public.sponsorship_payments SET refunded_amount = amount, status = 'refunded' WHERE id = _p.id;
+    -- ما أُنفق من الدفعة في سجلّ الدعم لم يُردّ: تبقى مدفوعةً بما رُدّ منها.
+    UPDATE public.sponsorship_payments SET refunded_amount = refunded_amount + _b.amount,
+           status = CASE WHEN refunded_amount + _b.amount >= amount THEN 'refunded' ELSE status END WHERE id = _p.id;
   END IF;
   PERFORM public.write_audit('bank_refund.' || CASE WHEN _confirm THEN 'confirm' ELSE 'reject' END, 'money_issue', _issue,
     jsonb_build_object('bank_refund', _b.id, 'payment', _p.id, 'note', btrim(_note)));
   RETURN jsonb_build_object('ok', true);
 END $$;
 
+-- «80.00 USD · شهر 2026-11، 2026-12»: ما لم يُرسل، بعملته وأشهره. فارغٌ إن لم يكن.
+CREATE FUNCTION public.unsent_text(_months JSONB) RETURNS text
+LANGUAGE sql IMMUTABLE SET search_path = public AS $$
+  SELECT string_agg(q.amount || ' ' || q.currency, ' و') || ' · شهر ' || (
+           SELECT string_agg(DISTINCT x->>'month', '، ') FROM jsonb_array_elements(_months) x)
+    FROM (SELECT x->>'currency' AS currency, sum((x->>'amount')::numeric)::text AS amount
+            FROM jsonb_array_elements(CASE WHEN jsonb_typeof(_months) = 'array' THEN _months ELSE '[]'::jsonb END) x GROUP BY 1 ORDER BY 1) q
+$$;
+
 -- عناوين البنود الجديدة في صندوق القرارات. تُضاف في مكانها، ويسقط الإصدار إن تغيّر النصّ الذي تُضاف إليه.
 DO $do$
 DECLARE _def TEXT := pg_get_functiondef('public.admin_decision_inbox()'::regprocedure);
         _else TEXT := $t$ELSE 'تعذّر إلغاء الاشتراك لدى المزوّد · أُلغِه من لوحته'$t$;
+        _exit TEXT := $t$|| ' كفالة · تحقّق من إيقاف التحصيل'$t$;
 BEGIN
+  -- خروج الطفل يذكر ما دُفع له ولم يُرسل، بمبلغه وأشهره.
+  IF position(_exit IN _def) = 0 THEN RAISE EXCEPTION 'admin_decision_inbox changed: name the unsent money of a child exit by hand'; END IF;
+  _def := replace(_def, _exit, _exit || $t$ || COALESCE(' · دُفع ولم يُرسل ' || public.unsent_text(m.detail->'unsent'), '')$t$);
   IF position(_else IN _def) = 0 THEN RAISE EXCEPTION 'admin_decision_inbox changed: add the charge stop labels by hand'; END IF;
   EXECUTE replace(_def, _else, $t$WHEN 'refund_due' THEN CASE WHEN m.provider <> 'manual' THEN 'مبلغ يجب رده عند مزوّد الدفع · '
                    WHEN EXISTS (SELECT 1 FROM public.bank_refunds b WHERE b.payment_id::text = m.detail->>'source_id' AND b.status = 'recorded')
                    THEN 'رد بتحويل بنكي ينتظر تأكيد مديرٍ آخر · ' ELSE 'مبلغ يجب رده بتحويل بنكي · ' END
                    || COALESCE(m.amount::text || ' ' || m.currency, '') || COALESCE(' · شهر ' || (m.detail->>'month'), '')
                    || COALESCE(' · ' || m.provider_payment_id, '')
-                 WHEN 'charge_held_month' THEN 'كفالة محتجزة منذ أكثر من شهر · انتظروا، أو ردّوا ما لم يُرسل وأنهوها'
+                 WHEN 'charge_held_month' THEN CASE m.detail->>'cause'
+                     WHEN 'left' THEN 'غادر الطفل ولم يُرسل ما دُفع له · ردّوه إلى صاحبه، أو انتظروا بسبب'
+                     WHEN 'ended' THEN 'انتهت الكفالة ولم يُرسل ما دُفع فيها · ردّوه إلى صاحبه، أو انتظروا بسبب'
+                     ELSE 'كفالة محتجزة منذ أكثر من شهر · انتظروا، أو ردّوا ما لم يُرسل وأنهوها' END
+                   || COALESCE(' · ' || public.unsent_text(m.detail->'months'), '')
                  WHEN 'charge_stop_failed' THEN 'لم يتوقّف الخصم الشهري عند مزوّد الدفع · أوقفوه من لوحته'
                  WHEN 'charge_resume_failed' THEN 'لم يعد الخصم الشهري عند مزوّد الدفع · أعيدوه من لوحته'
                  $t$ || _else);
@@ -813,7 +879,8 @@ REVOKE ALL ON FUNCTION public.transfer_charge_stop_days(), public.sponsorship_he
   public.charge_resume_begin(UUID, UUID), public.admin_charge_hold_context(UUID),
   public.admin_charge_hold_decide(UUID, TEXT, TEXT), public.transfer_charge_stop_log(), public.charge_stop_follows_end(),
   public.refund_due_issue_follows(), public.refund_due_amount_follows(), public.refund_due_follows_dispute(),
-  public.charge_hold_moot(UUID), public.bank_refund_target(UUID), public.admin_bank_refund_context(UUID),
+  public.charge_hold_moot(UUID), public.charge_hold_raise(UUID[]), public.charge_hold_on_end(), public.refund_due_sync(UUID),
+  public.unsent_text(JSONB), public.bank_refund_target(UUID), public.admin_bank_refund_context(UUID),
   public.admin_bank_refund_record(UUID, DATE, TEXT, TEXT), public.admin_bank_refund_decide(UUID, BOOLEAN, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.transfer_charge_stop_tick(INTEGER), public.charge_held_month_tick(), public.charge_pauses_due(INTEGER, UUID[]),
   public.mark_charge_pause_result(UUID, TEXT, TEXT, TEXT), public.charge_resume_begin(UUID, UUID) TO service_role;
