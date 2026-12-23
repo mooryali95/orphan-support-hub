@@ -1,5 +1,6 @@
 import { dehydrate, hydrate, QueryClient, type DehydratedState } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
+import { keepReaderInPlace } from "@/lib/arrival-scroll";
 import { routeTree } from "./routeTree.gen";
 
 /**
@@ -37,7 +38,7 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     ...(nonce ? { ssr: { nonce } } : {}),
-    scrollRestoration: true,
+    scrollRestoration: keepReaderInPlace(),
     // تحميلٌ مسبق عند النيّة (مرور المؤشّر أو اللمس) لكلّ رابط: حزمة الصفحة
     // وبياناتها تبدأ قبل النقر. والبيانات تحكمها staleTime في react-query.
     defaultPreload: "intent",

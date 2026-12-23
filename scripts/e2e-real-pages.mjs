@@ -1,5 +1,6 @@
 // الصفحات الحقيقية في المتصفّح بلا قاعدة ولا دفع: دوالّ الخادم مقلَّدة هنا، ولا يُسأل مزوّد.
 // - رأس الموقع لا يفيض ولا يُبتر في أيّ عرض، باللغتين، لزائرٍ ومسجَّل، وقائمته تمسك التركيز.
+// - من سبق الصفحةَ بالتمرير على هاتفٍ بطيء يبقى حيث هو، والعودة وإعادة التحميل تعيدان موضعه.
 // - صفحات الحساب بلا تذييل: زرّ المظهر يبقى في متناول من سجّل دخوله، ولا تُمرَّر أفقياً.
 // - /support لزائرٍ بلا طريق دفع، وEscape في نافذة الدخول، ودولةٌ لم يُفتح تحصيلها، ونوعٌ مجهول في
 //   الرابط، وثبات لوحة الدفع، وقائمة الدول تُغلق حيث تغطّي بطاقة المكان.
@@ -475,6 +476,58 @@ async function account(browser) {
   if (failures.length === before) console.log(`✓ ${where}`);
 }
 
+/** a slow phone: the page is read, and scrolled, before its scripts arrive */
+export async function reader(browser) {
+  const where = "a reader who scrolled before /legal/faq came alive";
+  const fail = failer(where);
+  const before = failures.length;
+  const { ctx, page } = await open(browser, { lang: "ar", width: 390, height: 844, calm: true });
+  let arrive;
+  const scripts = new Promise((r) => (arrive = r));
+  await page.route("**/*", async (r) => {
+    if (r.request().resourceType() === "script") await scripts;
+    return r.continue();
+  });
+  const at = async (y, what) => {
+    const there = await page
+      .waitForFunction((y) => Math.abs(scrollY - y) < 2, y, { timeout: 4000 })
+      .catch(() => null);
+    if (!there) fail(`${what}: at ${await page.evaluate(() => Math.round(scrollY))}, not ${y}`);
+  };
+  const alive = async () => {
+    await page.waitForFunction(() =>
+      Object.keys(document.querySelector("main h1") ?? {}).some((k) => k.startsWith("__react")),
+    );
+    await settle(page);
+  };
+  try {
+    await page.goto(`${BASE}/legal/faq`, { waitUntil: "commit" });
+    await page.waitForFunction(
+      () => document.readyState !== "loading" && document.body.scrollHeight > innerHeight + 600,
+    );
+    await page.evaluate(() => scrollTo(0, 500));
+    arrive();
+    await alive();
+    await at(500, "she was moved");
+    await page.reload({ waitUntil: "load" });
+    await alive();
+    await at(500, "a reload lost her place");
+    const next = page.locator('footer a[href="/legal/terms"]').first();
+    await next.scrollIntoViewIfNeeded();
+    const left = await page.evaluate(() => Math.round(scrollY));
+    await next.click();
+    await page.waitForURL("**/legal/terms");
+    await at(0, "the next page did not open at its top");
+    await page.goBack();
+    await page.waitForURL("**/legal/faq");
+    await at(left, "the way back lost her place");
+  } catch (e) {
+    fail(String(e).split("\n")[0]);
+  }
+  await ctx.close();
+  if (failures.length === before) console.log(`✓ ${where}`);
+}
+
 /** two at a time: every wait is for a condition, and a run is mostly waiting */
 export async function lanes(jobs) {
   const queue = [...jobs];
@@ -492,6 +545,7 @@ export const realPages = (browser) =>
     () => listAndCard(browser, 390, false),
     () => listAndCard(browser, 1280, true),
     () => account(browser),
+    () => reader(browser),
     ...["ar", "en"].flatMap((lang) =>
       [false, true].map((signedIn) => () => {
         const ready = '[aria-controls="notification-panel"]';
