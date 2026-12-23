@@ -5,7 +5,8 @@
 --   C1 مجموع أماكن كلّ دفعةٍ هو المدفوع، ولا مكانَ سالب، والأماكن تطابق الجداول نفسها.
 --   C2 لا سنت في مكانين: لا يُعتمد ولا يُرسل ولا يُوعد أكثرُ ممّا بقي.
 --   C3 لا شيء لم يُرسل يغيب عن قوائم الإدارة كلّها، ولا يصير «خارج النظام» ما صلُح يوماً للإرسال، ولا يفوت التنبيه.
---   C4 لا طريق مسدود: لكلّ محجوبٍ دورٌ ودالّةٌ تنقله، ولكلّ تحويلٍ خرج ماله نهايةٌ يُغلق بها.
+--   C4 لا طريق مسدود: لكلّ محجوبٍ دورٌ ودالّةٌ تنقله، ولكلّ تحويلٍ خرج ماله نهايةٌ يُغلق بها، وما دُفع بحوالةٍ ولم يُرسل يُردّ
+--      كلّه ولو على مرّتين.
 --   C5 قرارُ خروج الطفل أو انتهاء الكفالة مفتوحٌ في لحظته، بكلّ شهرٍ لم يُرسل وبسببه. و«ننتظر» عمّا سُئل عنه وحده، والردّ
 --      يشمل ما ظهر بعده، ولا يُقرَّر وفيها شهرٌ لم يُقل أسُوّي أم لا. وما دُفع عند جهةٍ لم يُفتح تحويلها يوماً لا يُسأل عنه
 --      ولا يُوعد بردّه: قد يكون سُلّم باليد. ولا يُقال للكافل «سنرده إليك» مرّتين.
@@ -323,9 +324,10 @@ BEGIN
     _n := COALESCE(NULLIF(current_setting('mc.child', true), '')::int, 1 + pg_temp.rnd(4)); _child := pg_temp.child(_n);
     _org := (SELECT CASE WHEN org_id = pg_temp.org_a() THEN pg_temp.org_c() ELSE pg_temp.org_a() END FROM public.orphans WHERE id = _child);
     IF public.orphan_is_locked(_child) THEN PERFORM pg_temp.unlocked(_child, 'unlock', '{}'); END IF;
-    -- شهرُ ضيفٍ لم يطالب بعدُ لا تراه القوائم، وقد يكون من مال تحويل جهته هذه: لم يُسلَّم باليد.
-    INSERT INTO pg_temp.mc_seen SELECT g.id FROM public.guest_supports g JOIN public.orphans o ON o.id = g.orphan_id JOIN public.transfer_settings t ON t.org_id = o.org_id AND t.status = 'active'
-     WHERE o.id = _child AND g.paid_at IS NOT NULL AND (public.cc_local_day(g.paid_at) >= t.start_month OR public.cc_local_day(g.paid_at) >= public.cc_local_day(t.decided_at)) ON CONFLICT DO NOTHING;
+    -- ما لم يصل حسابنا بعد، وشهرُ ضيفٍ لم يطالب، لم يصلُحا للإرسال يوماً. وقد يكونان من مال تحويل جهته هذه: لم يُسلَّما باليد.
+    INSERT INTO pg_temp.mc_seen SELECT q.id FROM (SELECT g.id, g.orphan_id, public.cc_local_day(g.paid_at) AS on_day, public.cc_local_day(g.paid_at) AS month FROM public.guest_supports g WHERE g.paid_at IS NOT NULL
+        UNION SELECT x.source_id, x.orphan_id, x.paid_on, x.month FROM public.transfer_sources() x) q JOIN public.orphans o ON o.id = q.orphan_id JOIN public.transfer_settings t ON t.org_id = o.org_id AND t.status = 'active'
+     WHERE o.id = _child AND (q.month >= t.start_month OR q.on_day >= public.cc_local_day(t.decided_at)) ON CONFLICT DO NOTHING;
     INSERT INTO pg_temp.mc_gap SELECT x.source_id FROM public.transfer_sources() x WHERE x.orphan_id = _child AND NOT EXISTS (SELECT 1 FROM pg_temp.mc_seen q WHERE q.source = x.source_id)
        AND NOT EXISTS (SELECT 1 FROM public.transfer_settings t WHERE t.org_id = x.org_id AND t.country_code = x.country_code AND t.status = 'active')
      UNION SELECT g.id FROM public.guest_supports g JOIN public.orphans o ON o.id = g.orphan_id WHERE o.id = _child AND g.paid_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM pg_temp.mc_seen q WHERE q.source = g.id)
@@ -930,6 +932,47 @@ BEGIN
     PERFORM pg_temp.broken('C4 تحويلٌ لا يُغلق', (SELECT 'وصل ' || received_amount || ' ' || received_currency || ' من ' || total FROM public.transfer_batches WHERE id = _batch) || _log); END IF;
 END $$;
 
+-- وما لم يُرسل يُردّ كلّه، ولو على مرّتين: يُعتمد نصفُ دفعةٍ في سجلّ الدعم، ويُجمَّد طفلها، ويُردّ باقيها من البنك. ثم يُلغى ما اعتُمد
+-- فيُسأل عنه في لحظته، ويُردّ هو أيضاً، ولا يبقى منها سنت. يُجاب بعدد ما أُكّد من ردودها.
+CREATE FUNCTION pg_temp.give_back() RETURNS integer LANGUAGE plpgsql AS $$
+DECLARE _v RECORD; _i RECORD; _j JSONB; _child UUID; _log TEXT := '';
+BEGIN
+  SELECT q.* INTO _v FROM pg_temp.mc_now q JOIN public.sponsorships s ON s.id = q.s WHERE q.road = 'bank' AND q.state = 'paid' AND q.line IS NULL AND q.rest > 0.02 AND NOT q.outside AND NOT q.mute
+     AND NOT EXISTS (SELECT 1 FROM pg_temp.mc_now z WHERE z.s = q.s AND z.line IS NOT NULL AND NOT z.gone) ORDER BY q.bank_confirmed > 0 DESC, q.spent > 0 DESC, q.verdict = 'before_start' DESC NULLS LAST, q.n LIMIT 1;
+  IF _v.n IS NULL THEN RETURN 0; END IF;
+  _child := (SELECT orphan_id FROM public.sponsorships WHERE id = _v.s);
+  IF _v.spent = 0 AND _v.promised = 0 THEN
+    _j := pg_temp.as_user('finance', pg_temp.fund('sponsorship', _v.s, round(_v.rest / 2, 2))); _log := _log || ' نصفُها:' || pg_temp.code(_j);
+    IF _j->>'id' IS NOT NULL THEN _log := _log || ' اعتُمد:' || pg_temp.code(pg_temp.as_user('plain', format('admin_fund_allocation_approve(%L, %L)', _j->>'id', 'صحيح'))); END IF;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.orphans o WHERE o.id = _child AND o.exited_at IS NOT NULL OR EXISTS (SELECT 1 FROM public.orphan_freezes z WHERE z.orphan_id = _child)) THEN
+    _log := _log || ' جُمّد:' || pg_temp.code(pg_temp.as_user('officer', format('admin_orphan_freeze(%L, %L)', _child, 'مراجعة'))); END IF;
+  -- و«ننتظر» من قبلُ مضت مهلتها.
+  UPDATE public.money_issues SET resolved_at = resolved_at - interval '32 days' WHERE sponsorship_id = _v.s AND kind = 'charge_held_month' AND status <> 'open';
+  FOR _round IN 1..3 LOOP
+    PERFORM pg_temp.act('month');
+    SELECT i.id INTO _i FROM public.money_issues i WHERE i.sponsorship_id = _v.s AND i.kind = 'charge_held_month' AND i.status = 'open';
+    IF _i.id IS NOT NULL THEN
+      _j := pg_temp.as_user('decider', format('admin_charge_hold_decide(%L, %L, %L)', _i.id, 'refund', 'طال التجميد فنردّ'));
+      IF pg_temp.code(_j) = 'moved_undecided' THEN
+        PERFORM pg_temp.as_user('plain', format('admin_transfer_moved_decide(%L, %L, true, %L)', _child, ARRAY(SELECT source FROM pg_temp.mc_now WHERE s = _v.s AND unsaid AND state = 'paid' AND rest > 0), 'راجعت كشف الجهة الأولى'));
+        _j := pg_temp.as_user('decider', format('admin_charge_hold_decide(%L, %L, %L)', _i.id, 'refund', 'غادر الطفل فنردّ')); END IF;
+      _log := _log || ' قرار:' || pg_temp.code(_j);
+    END IF;
+    FOR _i IN SELECT i.id FROM public.money_issues i WHERE i.kind = 'refund_due' AND i.status = 'open' AND i.detail->>'source_id' = _v.source::text LOOP
+      IF NOT EXISTS (SELECT 1 FROM public.bank_refunds b WHERE b.payment_id = _v.source AND b.status = 'recorded') THEN
+        _log := _log || ' رُدّ:' || pg_temp.code(pg_temp.as_user('plain', format('admin_bank_refund_record(%L, %L, %L, %L)', _i.id, public.transfer_today(), 'GB-' || _round || '-' || _v.n, 'رُدّ من حساب الندوة'))); END IF;
+      _log := _log || ' رآه:' || pg_temp.code(pg_temp.as_user('finance', format('admin_bank_refund_decide(%L, true, %L)', _i.id, 'راجعت الكشف')));
+    END LOOP;
+    FOR _i IN SELECT f.id FROM public.fund_allocations f WHERE f.source_id = _v.s AND f.voided_at IS NULL LOOP
+      _log := _log || ' أُلغي:' || pg_temp.code(pg_temp.as_user('plain', format('admin_fund_allocation_void(%L, %L)', _i.id, 'سُجّل خطأً'))); END LOOP;
+  END LOOP;
+  PERFORM pg_temp.check_all();
+  SELECT * INTO _v FROM pg_temp.mc_now WHERE source = _v.source;
+  IF _v.net > 0 THEN PERFORM pg_temp.broken('C4 مالٌ لم يُرسل ولا يُردّ كلّه', 'p' || _v.n || ' باقيها ' || _v.net || ' من ' || _v.paid || ' ' || COALESCE(_v.verdict, '-') || ' ' || COALESCE(_v.hold, '-') || _log); END IF;
+  RETURN (SELECT count(*) FROM public.bank_refunds WHERE payment_id = _v.source AND status = 'confirmed');
+END $$;
+
 -- ═══════════════════════════════════════════════════════════════
 -- التتابعات
 -- ═══════════════════════════════════════════════════════════════
@@ -943,7 +986,7 @@ DECLARE _log TEXT[]; _op TEXT; _res TEXT; _moved BOOLEAN; _start TIMESTAMPTZ := 
         _back TEXT[] := ARRAY['hold', 'hold', 'freeze', 'month', 'month', 'month', 'decide', 'decide', 'decide', 'bank_out', 'bank_out', 'bank_out', 'bank_seen', 'bank_seen', 'bank_seen', 'lift', 'exit', 'exit',
           'draft', 'draft', 'approve', 'approve', 'void', 'refund_part', 'refund_full', 'dispute', 'dispute_won', 'move', 'setting', 'suspend', 'send', 'cancel', 'pause', 'pause', 'late', 'guest', 'claim', 'stray', 'stray_back', 'quit', 'refund_part', 'say', 'say', 'decide', 'bank_out', 'bank_seen', 'bank_seen'];
         _gap TEXT[] := ARRAY['say', 'say', 'say', 'leave_gap', 'leave_gap', 'spend', 'exit', 'month', 'freeze', 'decide', 'decide', 'decide', 'late', 'renew', 'settle', 'send', 'send', 'void', 'refund_part', 'bank_out', 'bank_seen', 'lift', 'setting', 'cancel'];
-        _mix TEXT[]; _mode INTEGER; _never TEXT; _gaps INTEGER := 0; _seed INTEGER; _from INTEGER := current_setting('mc.from')::int; _to INTEGER := current_setting('mc.to')::int;
+        _mix TEXT[]; _mode INTEGER; _never TEXT; _gaps INTEGER := 0; _twice INTEGER := 0; _seed INTEGER; _from INTEGER := current_setting('mc.from')::int; _to INTEGER := current_setting('mc.to')::int;
         -- بذورٌ كشفت خطأً من قبل خارج المئتين الأولى: تُعاد في كلّ تشغيلٍ كامل قبل غيرها.
         _known INTEGER[] := CASE WHEN _to - _from >= 199 THEN ARRAY[9511, 9583, 10031, 10279, 10655] ELSE '{}'::int[] END; _k INTEGER := 0;
 BEGIN
@@ -974,6 +1017,7 @@ BEGIN
       _log := _log || 'النهاية'::text; PERFORM set_config('mc.op', 'finish', true), set_config('mc.i', '0', true);
       FOR _b IN SELECT id FROM public.transfer_batches WHERE status = 'recorded' AND closed_at IS NULL ORDER BY batch_no LOOP PERFORM pg_temp.finish(_b); END LOOP;
       PERFORM pg_temp.check_all();
+      _twice := _twice + (pg_temp.give_back() > 1)::int;
       RAISE EXCEPTION 'undo' USING ERRCODE = 'MC009';
     EXCEPTION WHEN SQLSTATE 'MC009' THEN _done := _done + 1;
         IF current_setting('mc.from') = current_setting('mc.to') THEN RAISE NOTICE E'البذرة %\n%', _seed, array_to_string(ARRAY(SELECT '  ' || o || '. ' || t FROM unnest(_log) WITH ORDINALITY q(t, o)), E'\n'); END IF;
@@ -987,10 +1031,10 @@ BEGIN
     -- عمليةٌ مكتوبة هنا ولا تنجح أبداً تبدو فحصاً وليست فحصاً: يُزاد لها من البذور قبل أن يسقط الاختبار، فما ينجح يختلف
     -- بيوم الشهر. ومن يُعيد بذرةً أو بضعاً منها لا يُسأل عنها.
     SELECT string_agg(DISTINCT o, '، ') INTO _never FROM unnest(_all || _road || _back || _gap) o WHERE COALESCE((_used->>o)::int, 0) = 0;
-    EXIT WHEN _done < 200 OR _done >= 400 OR (_never IS NULL AND _gaps >= 60);
+    EXIT WHEN _done < 200 OR _done >= 400 OR (_never IS NULL AND _gaps >= 60 AND _twice >= 5);
   END LOOP;
   IF NOT current_setting('mc.places')::boolean THEN RAISE EXCEPTION 'FAIL — لا `payment_places` في هذه القاعدة: لم يُفحص مكانُ سنتٍ واحد'; END IF;
-  IF _done >= 200 AND (_never IS NOT NULL OR _gaps < 60) THEN RAISE EXCEPTION 'FAIL — لم ينجح من العمليات مرّةً واحدة: %. وخطواتٌ فيها شهرٌ لم يُقل فيه شيء: %', COALESCE(_never, 'لا شيء'), _gaps; END IF;
-  RAISE NOTICE 'PASS — حفظ المال: % تتابعاً و% خطوة في % ثانية، منها % فيها شهرٌ لا يُعرف أسُوّي. ما نجح من كلّ عملية: %', _done, _steps, round(extract(epoch FROM clock_timestamp() - _start), 1), _gaps, _used;
+  IF _done >= 200 AND (_never IS NOT NULL OR _gaps < 60 OR _twice < 5) THEN RAISE EXCEPTION 'FAIL — لم ينجح من العمليات مرّةً واحدة: %. وخطواتٌ فيها شهرٌ لم يُقل فيه شيء: %. ودفعاتٌ رُدّت على مرّتين: %', COALESCE(_never, 'لا شيء'), _gaps, _twice; END IF;
+  RAISE NOTICE 'PASS — حفظ المال: % تتابعاً و% خطوة في % ثانية، منها % فيها شهرٌ لا يُعرف أسُوّي، و% دفعةٍ رُدّت على مرّتين. ما نجح من كلّ عملية: %', _done, _steps, round(extract(epoch FROM clock_timestamp() - _start), 1), _gaps, _twice, _used;
 END $$;
 ROLLBACK;

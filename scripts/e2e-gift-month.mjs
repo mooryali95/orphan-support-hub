@@ -2226,7 +2226,7 @@ export const STEPS = [
         left.closed_at !== null &&
           left.delivered === 2 &&
           over === 0.01 &&
-          end.includes("باق من تقريب الأنصبة إلى السنت") &&
+          end.includes("باق من تقريب الأنصبة إلى ما يسلم نقدا") &&
           end.includes("0.01"),
         { handed, ...sum, over, closed: left.closed_at, end },
       );
