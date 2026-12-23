@@ -60,7 +60,7 @@ ALTER TABLE public.money_issues DROP CONSTRAINT money_issues_kind_check;
 ALTER TABLE public.money_issues ADD CONSTRAINT money_issues_kind_check CHECK (kind IN (
   'charge_after_end', 'currency_mismatch', 'amount_mismatch', 'provider_cancel_failed', 'child_exit',
   'refund_unmatched', 'dispute_unmatched', 'payment_disputed', 'payment_refunded',
-  'refund_due', 'charge_held_month', 'charge_stop_failed', 'charge_resume_failed'));
+  'refund_due', 'charge_held_month', 'charge_stop_failed', 'charge_resume_failed', 'guest_extra_charge'));
 
 -- ═══════════════════════════════════════════════════════════════
 -- ٢) أمحتجزٌ مالها؟ أموقوفٌ خصمها؟
@@ -668,6 +668,7 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.money_issues WHERE id = _issue AND status = 'open' AND kind IN ('refund_due', 'charge_held_month')) THEN
     RAISE EXCEPTION 'admin_resolve_money_issue: closed by the refund or the decision itself' USING ERRCODE = '55000';
   END IF;
+  PERFORM public.guest_support_lock((SELECT (detail->>'guest_support_id')::uuid FROM public.money_issues WHERE id = _issue AND kind = 'guest_extra_charge'));
   UPDATE public.money_issues
      SET status = 'resolved', resolved_by = auth.uid(), resolved_at = now(), resolution_note = _n
    WHERE id = _issue AND status = 'open'
@@ -802,6 +803,9 @@ BEGIN
                      WHEN 'ended' THEN 'انتهت الكفالة ولم يُرسل ما دُفع فيها · ردّوه إلى صاحبه، أو انتظروا بسبب'
                      ELSE 'كفالة محتجزة منذ أكثر من شهر · انتظروا، أو ردّوا ما لم يُرسل وأنهوها' END
                    || COALESCE(' · ' || public.unsent_text(m.detail->'months'), '')
+                 WHEN 'guest_extra_charge' THEN 'خصمٌ زائد على بطاقة من دفع بلا حساب · ' || COALESCE(m.amount::text || ' ' || m.currency, '')
+                   || COALESCE(' · ' || m.provider_payment_id, '') || COALESCE(' · إيصاله ' || (m.detail->>'receipt_no'), '')
+                   || ' · رُدّوا هذه الدفعة وحدها من لوحة المزوّد'
                  WHEN 'charge_stop_failed' THEN 'لم يتوقّف الخصم الشهري عند مزوّد الدفع · أوقفوه من لوحته'
                  WHEN 'charge_resume_failed' THEN 'لم يعد الخصم الشهري عند مزوّد الدفع · أعيدوه من لوحته'
                  $t$ || _else);

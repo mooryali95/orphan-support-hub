@@ -105,6 +105,13 @@ ON CONFLICT DO NOTHING;
 
 -- ٢) المراجع -------------------------------------------------------------
 
+-- بنودُ خصمٍ وقع ولم يُقيَّد دفعةً: بعد نهاية الكفالة، أو بعملةٍ أخرى، أو على بطاقة من دفع بلا حساب ولا كفالة له تحمله.
+-- البند يحمل مبلغه ومرجعه، ومرجعُه لا يتكرّر، وردُّ المزوّد لهذا المرجع يُغلقه.
+CREATE FUNCTION public.refused_charge_kinds() RETURNS TEXT[] LANGUAGE sql IMMUTABLE SET search_path = public AS $fn$
+  SELECT ARRAY['charge_after_end', 'currency_mismatch', 'guest_extra_charge'];
+$fn$;
+REVOKE ALL ON FUNCTION public.refused_charge_kinds() FROM PUBLIC, anon, authenticated;
+
 -- مرجع الدفعة كما قُيّد عندنا: المعاملة، وإلا الطلب الذي قُيّدت به قبل هذا الإصدار، وإلا المعاملة.
 -- والطلب يُقبل للمدّة نفسها وحدها: لا تقول وثائق المزوّد إن كان التجديد يحمل طلب الشهر الأوّل، فلو
 -- حمله لعُدّ شهرٌ جديد إعادةً لشهرٍ قديم وضاع. والدفعة تقع عند بداية مدّتها، أو بعدها إن استُرجعت.
@@ -121,7 +128,7 @@ RETURNS TEXT LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $f
     -- تحصيلٌ رُفض فلم يُقيَّد: مرجعه بنده، وردّه يُقفله.
     SELECT m.provider_payment_id, m.created_at FROM public.money_issues m
      WHERE m.provider = _provider AND m.provider_payment_id IN (_ref, _alias)
-       AND m.kind IN ('charge_after_end', 'currency_mismatch')
+       AND m.kind = ANY (public.refused_charge_kinds())
   )
   SELECT CASE
     WHEN NULLIF(_ref, '') IS NULL THEN NULLIF(_alias, '')
@@ -147,6 +154,12 @@ RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
       UNION ALL
       SELECT NULL, g.id, 2, g.created_at FROM public.guest_supports g
        WHERE g.provider = _provider AND g.provider_payment_id IN (_payment_ref, _payment_alias)
+      UNION ALL
+      -- خصمٌ لم يُقيَّد: صاحبه صاحب بنده.
+      SELECT CASE WHEN m.detail->>'guest_support_id' IS NULL THEN m.sponsorship_id END, (m.detail->>'guest_support_id')::uuid, 2, m.created_at
+        FROM public.money_issues m
+       WHERE m.provider = _provider AND m.provider_payment_id IN (_payment_ref, _payment_alias)
+         AND m.kind = ANY (public.refused_charge_kinds()) AND COALESCE(m.detail->>'guest_support_id', m.sponsorship_id::text) IS NOT NULL
       UNION ALL
       -- الدعم قبل الكفالة: مساره يعرف المطالبة ويُحيل إليها.
       SELECT NULL, g.id, 3, g.created_at FROM public.guest_supports g
@@ -619,7 +632,7 @@ BEGIN
     END IF;
     SELECT id, kind INTO _issue, _kind FROM public.money_issues
      WHERE provider = _provider AND provider_payment_id = _ref
-       AND kind IN ('charge_after_end', 'currency_mismatch');
+       AND kind = ANY (public.refused_charge_kinds());
     IF FOUND THEN
       RETURN jsonb_build_object('outcome', 'refused', 'reason', _kind, 'issue_id', _issue,
                                 'replay', true,
@@ -1078,12 +1091,22 @@ BEGIN
     IF _status = 'dispute_won' THEN
       RETURN jsonb_build_object('payments', 0, 'issues_resolved', 0, 'outcome', 'ignored');
     END IF;
-    -- تحصيلٌ رُفض فلم يُقيَّد (بندٌ مفتوح): ردوده تُقارن بمبلغ البند.
+    -- خصمٌ لم يُقيَّد ونازعه صاحبه لدى بنكه: عاد إليه من هناك، فلا يُطلب ردّه مرّةً ثانية.
+    IF _status = 'disputed' AND NULLIF(_payment_ref, '') IS NOT NULL THEN
+      UPDATE public.money_issues SET status = 'resolved', resolved_at = now(),
+             resolution_note = 'نازع صاحبها الدفعة لدى بنكه: لا تُرد مرّةً ثانية'
+       WHERE provider = _provider AND provider_payment_id = _payment_ref
+         AND kind = ANY (public.refused_charge_kinds()) AND status = 'open';
+      GET DIAGNOSTICS _issues = ROW_COUNT;
+    END IF;
+    -- تحصيلٌ رُفض فلم يُقيَّد: ردوده تُقارن بمبلغ البند، مفتوحاً كان أو أغلقه مديرٌ بيده قبل أن يصل الخبر.
     IF _status = 'refunded' AND NULLIF(_payment_ref, '') IS NOT NULL THEN
       SELECT amount, currency INTO _issue_amount, _issue_cur FROM public.money_issues
        WHERE provider = _provider AND provider_payment_id = _payment_ref
-         AND kind IN ('charge_after_end', 'currency_mismatch') AND status = 'open'
-       ORDER BY created_at LIMIT 1 FOR UPDATE;
+         AND kind = ANY (public.refused_charge_kinds())
+         AND (status = 'open' OR (resolved_by IS NOT NULL AND amount > COALESCE((SELECT sum(e.amount) FROM public.sponsorship_refund_events e
+               WHERE e.provider = _provider AND e.payment_ref = _payment_ref AND e.kind = 'refund' AND e.payment_id IS NULL), 0)))
+       ORDER BY status = 'open' DESC, created_at LIMIT 1 FOR UPDATE;
       IF FOUND AND _cur <> _issue_cur THEN
         PERFORM public.hold_unmatched_money('refund_unmatched', _sponsorship, _provider, _ref, _ev, _rid, _amount, _cur,
           jsonb_build_object('payment_ref', _payment_ref, 'reason', 'foreign_currency'));
@@ -1106,7 +1129,7 @@ BEGIN
              SET status = 'resolved', resolved_at = now(),
                  resolution_note = 'ردّ المزوّد المبلغ كاملاً (حدث refund) · ' || _cn
            WHERE provider = _provider AND provider_payment_id = _payment_ref
-             AND kind IN ('charge_after_end', 'currency_mismatch') AND status = 'open';
+             AND kind = ANY (public.refused_charge_kinds()) AND status = 'open';
           GET DIAGNOSTICS _issues = ROW_COUNT;
           RETURN jsonb_build_object('payments', 0, 'issues_resolved', _issues,
             'outcome', 'issue_refunded', 'credit_note_no', _cn);
@@ -1120,7 +1143,7 @@ BEGIN
       CASE WHEN _status = 'refunded' THEN 'refund_unmatched' ELSE 'dispute_unmatched' END,
       _sponsorship, _provider, _ref, _ev, _rid, _amount, _cur,
       jsonb_build_object('payment_ref', _payment_ref, 'checkout_id', _checkout_id));
-    RETURN jsonb_build_object('payments', 0, 'issues_resolved', 0, 'outcome', 'unmatched');
+    RETURN jsonb_build_object('payments', 0, 'issues_resolved', _issues, 'outcome', 'unmatched');
   END IF;
 
   IF _status = 'dispute_won' THEN
@@ -1205,7 +1228,7 @@ BEGIN
        SET status = 'resolved', resolved_at = now(),
            resolution_note = 'ردّ المزوّد المبلغ كاملاً (حدث refund) · ' || _cn
      WHERE provider = _provider AND provider_payment_id IN (_payment_ref, _p.provider_payment_id)
-       AND kind IN ('charge_after_end', 'currency_mismatch') AND status = 'open';
+       AND kind = ANY (public.refused_charge_kinds()) AND status = 'open';
     GET DIAGNOSTICS _issues = ROW_COUNT;
   END IF;
   -- ردٌّ كامل لا يُنهي الكفالة وحده (قد يكون تحصيلاً مكرّراً): يقرّر المشرف.
@@ -1240,6 +1263,19 @@ BEGIN
 $b$ || _at);
 END $patch$;
 
+-- أقفالُ دعمٍ بلا حساب بترتيبٍ واحد يأخذه كلّ من يكتبه: الطفل، ثم كفالته، ثم الدعم نفسه. ولا تمنع هذه الأقفال
+-- صفّاً يشير إلى الطفل، فلا يتعانق دفعان لطفلٍ واحد.
+CREATE FUNCTION public.guest_support_lock(_guest UUID) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _child UUID; _s UUID;
+BEGIN
+  SELECT g.orphan_id, g.sponsorship_id INTO _child, _s FROM public.guest_supports g WHERE g.id = _guest;
+  PERFORM 1 FROM public.orphans WHERE id = _child FOR NO KEY UPDATE;
+  PERFORM 1 FROM public.sponsorships WHERE id = _s FOR NO KEY UPDATE;
+  PERFORM 1 FROM public.guest_supports WHERE id = _guest FOR NO KEY UPDATE;
+END $fn$;
+REVOKE ALL ON FUNCTION public.guest_support_lock(UUID) FROM PUBLIC, anon, authenticated;
+
 -- الدفعة التي لا تُعرف تُرفع للإدارة: لا تُنسب إلى الشهر الأوّل ولا تُنهي كفالةً بالظنّ.
 DROP FUNCTION public.mark_guest_payment(UUID, TEXT, NUMERIC, TEXT, TEXT);
 CREATE FUNCTION public.mark_guest_payment(
@@ -1256,8 +1292,7 @@ DECLARE
   _quiet BOOLEAN := false; _by UUID;
 BEGIN
   IF _status IN ('refunded', 'disputed') THEN
-    -- الكفالة ثم الدعم، كما في كلّ مكان.
-    PERFORM 1 FROM public.sponsorships WHERE id = (SELECT sponsorship_id FROM public.guest_supports WHERE id = _guest) FOR UPDATE;
+    PERFORM public.guest_support_lock(_guest);
     SELECT * INTO _g FROM public.guest_supports WHERE id = _guest;
     -- دفعةٌ أخرى غير دفعة الدعم: شهرٌ لاحق على الكفالة، أو خصمٌ لم يُقبل. وبلا مرجعٍ وللكفالة
     -- شهورٌ مدفوعة: لا يُعرف أيّها.
@@ -1330,6 +1365,182 @@ GRANT EXECUTE ON FUNCTION public.mark_guest_payment(UUID, TEXT, NUMERIC, TEXT, T
 
 -- ١٠) اشتراك من دفع بلا حساب ----------------------------------------------------------
 
+-- خصمٌ آخر على بطاقة من دفع بلا حساب، ولا كفالة له تحمله: مالٌ لا يصير دفعةً، فله بندٌ بمبلغه وعملته ومرجعه يُردّ به.
+-- العدّ بالمرجع لا بالحدث: إعادةُ إرسال الخبر لا تزيد شيئاً. وشهرُه الأوّل لا يُمسّ.
+CREATE FUNCTION public.guest_extra_charge(
+  _guest UUID, _provider TEXT, _ref TEXT, _subscription_id TEXT, _amount NUMERIC, _currency TEXT, _at TIMESTAMPTZ)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _g public.guest_supports; _issue UUID; _reason TEXT; _child BOOLEAN;
+BEGIN
+  SELECT * INTO _g FROM public.guest_supports WHERE id = _guest;
+  _child := _g.kind = 'child_monthly';
+  _reason := CASE WHEN _g.claimed_by IS NULL THEN 'charge_before_claim' ELSE 'charge_after_claim' END;
+  INSERT INTO public.money_issues (kind, sponsorship_id, amount, currency, provider, provider_payment_id, detail)
+  VALUES ('guest_extra_charge', _g.sponsorship_id, round(COALESCE(_amount, _g.paid_amount), 2),
+          COALESCE(NULLIF(upper(btrim(COALESCE(_currency, ''))), ''), _g.paid_currency), _provider, _ref,
+          jsonb_strip_nulls(jsonb_build_object('guest_support_id', _guest, 'receipt_no', _g.receipt_no, 'reason', _reason,
+            'charged_at', COALESCE(_at, now()), 'subscription', COALESCE(NULLIF(_subscription_id, ''), _g.provider_subscription_id),
+            'action', 'refund')))
+  ON CONFLICT (provider, provider_payment_id, kind) WHERE provider_payment_id IS NOT NULL DO NOTHING
+  RETURNING id INTO _issue;
+  IF _issue IS NOT NULL THEN
+    UPDATE public.guest_supports
+       SET status = CASE WHEN _child AND claimed_by IS NULL AND status = 'paid' THEN 'needs_review' ELSE status END,
+           review_reason = CASE WHEN claimed_by IS NULL THEN COALESCE(review_reason, _reason) ELSE _reason END,
+           charges_count = GREATEST(charges_count, 1) + 1,
+           sub_stop_state = CASE WHEN NOT _child OR (claimed_by IS NOT NULL AND provider_subscription_id IS NULL) OR sub_stop_state = 'done'
+                                 THEN sub_stop_state ELSE 'pending' END,
+           reviewed_at = NULL, updated_at = now()
+     WHERE id = _guest;
+    PERFORM public.apply_early_refunds(_g.sponsorship_id, _provider, _ref);
+  END IF;
+  RETURN jsonb_build_object('outcome', 'needs_review', 'receipt_no', _g.receipt_no, 'reason', _reason,
+                            'replay', _issue IS NULL);
+END $fn$;
+REVOKE ALL ON FUNCTION public.guest_extra_charge(UUID, TEXT, TEXT, TEXT, NUMERIC, TEXT, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
+
+-- رُدّ الخصم الزائد، أو قال مديرٌ ماذا فُعل به: لم يبقَ ما يمنع صاحبه من ربط شهره الأوّل، فيعود مدفوعاً، ويعود له حجز
+-- الطفل إلى موعده إن بقي منه شيءٌ وما زال الطفل بلا كافل.
+CREATE FUNCTION public.guest_extra_settled() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _id UUID := (NEW.detail->>'guest_support_id')::uuid; _g public.guest_supports; _until TIMESTAMPTZ;
+BEGIN
+  PERFORM public.guest_support_lock(_id);
+  SELECT * INTO _g FROM public.guest_supports WHERE id = _id;
+  IF NOT FOUND OR _g.claimed_by IS NOT NULL OR _g.status <> 'needs_review' OR _g.review_reason IS DISTINCT FROM 'charge_before_claim'
+     OR EXISTS (SELECT 1 FROM public.money_issues m WHERE m.kind = 'guest_extra_charge' AND m.status = 'open'
+                 AND m.detail->>'guest_support_id' = _id::text) THEN RETURN NULL; END IF;
+  _until := _g.paid_at + interval '39 days';
+  IF _until <= now() OR NOT public.golden_accepts_new_support(_g.orphan_id) OR NOT public.guest_child_free(_g.orphan_id, _id)
+     OR EXISTS (SELECT 1 FROM public.guest_supports x WHERE x.payer_email = _g.payer_email AND x.id <> _id AND x.kind = 'child_monthly'
+                 AND x.status = 'paid' AND x.claimed_by IS NULL AND x.reserved_until > now()) THEN _until := NULL; END IF;
+  UPDATE public.guest_supports SET status = 'paid', review_reason = NULL, reserved_until = _until, updated_at = now() WHERE id = _id;
+  RETURN NULL;
+END $fn$;
+REVOKE ALL ON FUNCTION public.guest_extra_settled() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER trg_guest_extra_settled AFTER UPDATE OF status ON public.money_issues
+  FOR EACH ROW WHEN (NEW.kind = 'guest_extra_charge' AND NEW.status = 'resolved' AND OLD.status = 'open')
+  EXECUTE FUNCTION public.guest_extra_settled();
+CREATE INDEX idx_money_issues_guest_extra ON public.money_issues ((detail->>'guest_support_id'))
+  WHERE kind = 'guest_extra_charge' AND status = 'open';
+
+-- الدفعة الأولى كما كانت (20261219100000)، وكلُّ ما بعدها للكفالة إن طالب بها، وإلا فخصمٌ زائد.
+CREATE OR REPLACE FUNCTION public.record_guest_payment(
+  _guest UUID, _provider TEXT, _checkout_id TEXT, _payment_ref TEXT,
+  _customer_id TEXT, _subscription_id TEXT, _email TEXT,
+  _amount NUMERIC, _currency TEXT, _paid_at TIMESTAMPTZ DEFAULT NULL)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE
+  _g public.guest_supports; _r JSONB; _reason TEXT; _at TIMESTAMPTZ;
+  _ref TEXT := NULLIF(_payment_ref, '');
+BEGIN
+  PERFORM public.guest_support_lock(_guest);
+  SELECT * INTO _g FROM public.guest_supports WHERE id = _guest;
+  IF NOT FOUND THEN RAISE EXCEPTION 'guest_not_found'; END IF;
+
+  IF _g.paid_at IS NOT NULL AND _ref IS NOT NULL AND _ref IS DISTINCT FROM _g.provider_payment_id
+     AND (_g.kind = 'child_monthly' OR _g.provider_payment_id IS NOT NULL) THEN
+    -- بعد المطالبة: التحصيل الجديد للكفالة، يقيّده المعالج بـ record_provider_charge.
+    IF public.guest_event_route(_guest, _ref) IS NOT NULL THEN
+      RETURN jsonb_build_object('outcome', 'route_sponsorship', 'receipt_no', _g.receipt_no,
+                                'sponsorship_id', public.guest_event_route(_guest, _ref));
+    END IF;
+    RETURN public.guest_extra_charge(_guest, _provider, _ref, _subscription_id, _amount, _currency, _paid_at);
+  END IF;
+  IF _g.paid_at IS NOT NULL AND _g.kind = 'child_monthly' THEN
+    RETURN jsonb_build_object('outcome', 'replay', 'receipt_no', _g.receipt_no);
+  END IF;
+
+  _r := public.record_guest_payment_base(_guest, _provider, _checkout_id, _payment_ref,
+    _customer_id, _subscription_id, _email, _amount, _currency, _paid_at);
+  IF _g.kind <> 'child_monthly' THEN RETURN _r; END IF;
+  SELECT * INTO _g FROM public.guest_supports WHERE id = _guest;
+  IF _g.paid_at IS NULL THEN RETURN _r; END IF;
+
+  UPDATE public.guest_supports
+     SET charges_count = 1,
+         subscription_status = CASE WHEN provider_subscription_id IS NOT NULL THEN 'active' END
+   WHERE id = _guest;
+
+  IF _g.status <> 'paid' THEN
+    -- مالٌ لا يُطابق أو بعد ردّ: لا حجز، والاشتراك يُوقف.
+    UPDATE public.guest_supports
+       SET reserved_until = NULL,
+           sub_stop_state = CASE WHEN provider_subscription_id IS NOT NULL THEN 'pending' END
+     WHERE id = _guest;
+    RETURN _r;
+  END IF;
+
+  -- الطفل مقفولٌ من أوّل الدالّة: الثقة والخلوّ يُسألان داخل المعاملة نفسها.
+  _reason := CASE
+    WHEN NOT public.golden_accepts_new_support(_g.orphan_id) THEN 'child_flagged'
+    WHEN NOT public.guest_child_free(_g.orphan_id, _g.id) THEN 'child_taken'
+    WHEN EXISTS (SELECT 1 FROM public.guest_supports x
+                  WHERE x.payer_email = _g.payer_email AND x.id <> _g.id
+                    AND x.kind = 'child_monthly' AND x.status = 'paid'
+                    AND x.claimed_by IS NULL AND x.reserved_until > now()) THEN 'email_reservation_limit'
+  END;
+
+  IF _reason IS NOT NULL THEN
+    -- لا نقل صامت: الضيف يختار عند المطالبة طفلاً آخر في البلد نفسه أو استرداداً كاملاً،
+    -- عبر الطابور الإداري. الرموز تبقى صالحةً للإيصال لا للربط (حالة needs_review).
+    UPDATE public.guest_supports
+       SET status = 'needs_review', review_reason = _reason, reviewed_at = NULL, updated_at = now()
+     WHERE id = _guest;
+    RETURN jsonb_build_object('outcome', 'needs_review', 'receipt_no', _g.receipt_no, 'reason', _reason);
+  END IF;
+
+  _at := _g.paid_at;
+  UPDATE public.guest_supports
+     SET claim_deadline = _at + interval '25 days',
+         reserved_until = _at + interval '39 days',
+         next_charge_at = _at + interval '1 month',
+         updated_at = now()
+   WHERE id = _guest;
+  -- الرابط يبقى صالحاً للمطالبة طوال الحجز، ثم لربط الدفعة دعماً عامّاً.
+  UPDATE public.guest_claim_tokens
+     SET expires_at = _at + interval '60 days'
+   WHERE guest_support_id = _guest AND used_at IS NULL;
+  RETURN _r || jsonb_build_object('reserved', true);
+END $fn$;
+
+-- الطابور يسمّي الخصم الزائد بمبلغه ومرجعه: هو ما يُردّ من لوحة المزوّد، لا الشهر الأوّل الذي بجانبه.
+CREATE OR REPLACE FUNCTION public.admin_guest_review_queue()
+RETURNS JSONB LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  RETURN COALESCE((
+    SELECT jsonb_agg(jsonb_build_object(
+             'id', g.id, 'status', g.status, 'review_reason', g.review_reason,
+             'amount', g.amount, 'currency', g.currency,
+             'paid_amount', g.paid_amount, 'paid_currency', g.paid_currency,
+             'refunded_amount', g.refunded_amount, 'receipt_no', g.receipt_no,
+             'provider', g.provider, 'provider_payment_id', g.provider_payment_id,
+             'paid_at', g.paid_at, 'updated_at', g.updated_at, 'country', g.country_code,
+             'claimed', g.claimed_by IS NOT NULL,
+             'stop_failed', g.sub_stop_state = 'pending' AND g.sub_stop_attempts >= 3,
+             'stop_error', CASE WHEN g.sub_stop_attempts >= 3 THEN g.sub_stop_error END,
+             'email_hint', CASE WHEN g.payer_email IS NULL THEN NULL
+                                ELSE left(g.payer_email, 1) || '•••@' || split_part(g.payer_email, '@', 2) END,
+             'extra_charges', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                 'provider', m.provider, 'provider_payment_id', m.provider_payment_id, 'currency', m.currency,
+                 'amount', m.amount - COALESCE((SELECT sum(e.amount) FROM public.sponsorship_refund_events e
+                                                 WHERE e.provider = m.provider AND e.payment_ref = m.provider_payment_id
+                                                   AND e.kind = 'refund' AND e.payment_id IS NULL), 0),
+                 'charged_at', m.detail->>'charged_at') ORDER BY m.created_at)
+               FROM public.money_issues m WHERE m.kind = 'guest_extra_charge' AND m.status = 'open'
+                AND m.detail->>'guest_support_id' = g.id::text), '[]'::jsonb))
+           ORDER BY g.updated_at)
+      FROM (SELECT * FROM public.guest_supports q
+             WHERE reviewed_at IS NULL
+               AND (status IN ('needs_review', 'disputed', 'refunded') OR refunded_amount > 0
+                    OR (status = 'claimed' AND review_reason IS NOT NULL)
+                    OR (sub_stop_state = 'pending' AND sub_stop_attempts >= 3)
+                    OR EXISTS (SELECT 1 FROM public.money_issues m WHERE m.kind = 'guest_extra_charge' AND m.status = 'open'
+                                AND m.detail->>'guest_support_id' = q.id::text))
+             ORDER BY updated_at LIMIT 200) g), '[]'::jsonb);
+END $fn$;
+
 DROP FUNCTION public.guest_subscription_event(UUID, TEXT, TEXT);
 CREATE FUNCTION public.guest_subscription_event(
   _guest UUID, _state TEXT, _subscription_id TEXT DEFAULT NULL,
@@ -1340,9 +1551,8 @@ BEGIN
   IF _state IS NULL OR _state NOT IN ('active', 'past_due', 'paused', 'scheduled_cancel', 'canceled') THEN
     RAISE EXCEPTION 'invalid_state';
   END IF;
-  -- الكفالة ثم الدعم، كما في كلّ مكان.
-  PERFORM 1 FROM public.sponsorships WHERE id = (SELECT sponsorship_id FROM public.guest_supports WHERE id = _guest) FOR UPDATE;
-  SELECT * INTO _g FROM public.guest_supports WHERE id = _guest FOR UPDATE;
+  PERFORM public.guest_support_lock(_guest);
+  SELECT * INTO _g FROM public.guest_supports WHERE id = _guest;
   IF NOT FOUND THEN RAISE EXCEPTION 'guest_not_found'; END IF;
   IF _g.kind <> 'child_monthly' THEN RETURN jsonb_build_object('outcome', 'ignored'); END IF;
   -- حدثٌ أقدم من آخر ما عرفناه وصل متأخّراً: لا يغيّر شيئاً، إلا الإنهاء فهو نهائيّ.
@@ -1408,8 +1618,10 @@ BEGIN
   IF _token_hash IS NULL OR _token_hash !~ '^[0-9a-f]{64}$' THEN
     RETURN jsonb_build_object('ok', false, 'code', 'invalid');
   END IF;
+  -- الطفل ثم الكفالة ثم الدعم ثم رمزه: كما يقفلها الدفع والردّ.
+  PERFORM public.guest_support_lock((SELECT guest_support_id FROM public.guest_claim_tokens WHERE token_hash = _token_hash));
   SELECT * INTO _t FROM public.guest_claim_tokens WHERE token_hash = _token_hash FOR UPDATE;
-  IF FOUND THEN SELECT * INTO _g FROM public.guest_supports WHERE id = _t.guest_support_id FOR UPDATE; END IF;
+  IF FOUND THEN SELECT * INTO _g FROM public.guest_supports WHERE id = _t.guest_support_id; END IF;
   IF NOT FOUND OR _g.kind <> 'child_monthly' THEN
     RETURN public.claim_guest_support_base(_token_hash);
   END IF;
@@ -1434,8 +1646,7 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'code', 'email_mismatch');
   END IF;
 
-  -- هل ما زال الطفل محجوزاً لهذا الضيف؟ قفل صفّه أوّلاً.
-  PERFORM 1 FROM public.orphans WHERE id = _g.orphan_id FOR UPDATE;
+  -- هل ما زال الطفل محجوزاً لهذا الضيف؟
   _live := COALESCE(_g.reserved_until > now(), false)
            AND public.golden_accepts_new_support(_g.orphan_id)
            AND public.guest_child_free(_g.orphan_id, _g.id);

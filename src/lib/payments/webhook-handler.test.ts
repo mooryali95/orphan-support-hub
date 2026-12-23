@@ -251,6 +251,15 @@ describe("handlePaymentWebhook", () => {
       expect(updates.some((u) => "processed_at" in u)).toBe(false);
     });
 
+    it("تجديدٌ سقط بريده من الحدث يصل القاعدة: مالٌ خُصم لا يضيع لغياب بريد", async () => {
+      const { provider } = fakeProvider({ ...guest, kind: "subscription.charged" });
+      const { db, rpcs } = fakeDb({
+        rpc: () => ({ data: { outcome: "needs_review" }, error: null }),
+      });
+      expect((await handlePaymentWebhook(raw, new Headers(), provider, db)).status).toBe(200);
+      expect(rpcs.map((r) => r.fn)).toContain("record_guest_payment");
+    });
+
     it("كفالة الضيف بعد المطالبة: التحصيل الجديد يُقيَّد على الكفالة", async () => {
       const { provider } = fakeProvider({ ...guest, payerEmail: "payer@example.test" });
       const { db, rpcs } = fakeDb({

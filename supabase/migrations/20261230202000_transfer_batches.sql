@@ -1160,9 +1160,10 @@ CREATE FUNCTION public.claim_guest_support_core(_token_hash TEXT) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _g public.guest_supports; _held BOOLEAN := false; _paused BOOLEAN := false; _j JSONB;
 BEGIN
+  PERFORM public.guest_support_lock((SELECT guest_support_id FROM public.guest_claim_tokens WHERE token_hash = _token_hash));
   PERFORM 1 FROM public.guest_claim_tokens t WHERE t.token_hash = _token_hash FOR UPDATE;
   SELECT g.* INTO _g FROM public.guest_supports g WHERE g.kind = 'child_monthly' AND g.status = 'paid' AND g.reserved_until > now()
-     AND g.id = (SELECT t.guest_support_id FROM public.guest_claim_tokens t WHERE t.token_hash = _token_hash) FOR UPDATE;
+     AND g.id = (SELECT t.guest_support_id FROM public.guest_claim_tokens t WHERE t.token_hash = _token_hash);
   IF FOUND AND NOT public.golden_accepts_new_support(_g.orphan_id) THEN
     PERFORM set_config('kahatayn.claim_under_hold', _g.orphan_id::text, true);
     _held := public.golden_accepts_new_support(_g.orphan_id);
