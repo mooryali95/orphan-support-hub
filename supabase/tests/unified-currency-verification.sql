@@ -69,7 +69,7 @@ BEGIN
 END $$;
 
 DO $$
-DECLARE _id UUID; _q RECORD;
+DECLARE _id UUID; _q RECORD; _today DATE := public.transfer_today();
 BEGIN
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims',
@@ -87,7 +87,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims',
     '{"sub":"f8a00000-0000-4000-8000-000000000001","role":"authenticated"}', true);
   BEGIN
-    PERFORM public.admin_set_fx_rate('EUR', 'USD', 1.2, CURRENT_DATE + 1, 'future');
+    PERFORM public.admin_set_fx_rate('EUR', 'USD', 1.2, _today + 1, 'future');
     RAISE EXCEPTION 'FAIL — سعرٌ بتاريخٍ قادم قُبل';
   EXCEPTION WHEN invalid_parameter_value THEN NULL;
   END;

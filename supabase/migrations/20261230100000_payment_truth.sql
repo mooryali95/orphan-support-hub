@@ -2044,3 +2044,20 @@ BEGIN
                        'source', btrim(_source), 'indicative', COALESCE(_indicative, false)));
   RETURN _id;
 END $fn$;
+-- وما كُتب بيوم الرياض يُحسب به في الحال، لا بعد أن يبلغه يوم الخادم.
+CREATE OR REPLACE FUNCTION public.admin_fx_firm(_from TEXT, _to TEXT)
+RETURNS TABLE (rate NUMERIC, inverse BOOLEAN, as_of DATE, source TEXT)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $fn$
+  SELECT 1::numeric, false, NULL::date, NULL::text
+   WHERE upper(btrim(_from)) = upper(btrim(_to))
+  UNION ALL
+  (SELECT r.rate, r.base <> upper(btrim(_from)), r.as_of, r.source
+     FROM public.fx_rates r
+    WHERE upper(btrim(_from)) <> upper(btrim(_to))
+      AND NOT r.indicative
+      AND r.as_of <= public.cc_local_day(now())
+      AND ((r.base = upper(btrim(_from)) AND r.quote = upper(btrim(_to)))
+        OR (r.base = upper(btrim(_to)) AND r.quote = upper(btrim(_from))))
+    ORDER BY r.as_of DESC, r.created_at DESC
+    LIMIT 1);
+$fn$;

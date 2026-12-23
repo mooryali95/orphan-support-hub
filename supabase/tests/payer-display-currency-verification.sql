@@ -123,7 +123,10 @@ BEGIN
   EXCEPTION WHEN invalid_parameter_value THEN _ok := true; END;
   IF NOT _ok THEN RAISE EXCEPTION 'FAIL: a rate of tomorrow accepted'; END IF;
   RESET ROLE;
+  IF (SELECT source FROM public.admin_fx_firm('USD', 'EGP')) IS DISTINCT FROM 'desk today' THEN
+    RAISE EXCEPTION 'FAIL: the rate of today is not counted yet';
+  END IF;
   SET LOCAL timezone TO 'UTC';
-  RAISE NOTICE 'PASS: سعر يوم الرياض يُقبل وسعر غدٍ يُردّ، في أيّ ساعة';
+  RAISE NOTICE 'PASS: سعر يوم الرياض يُقبل ويُحسب به في الحال، وسعر غدٍ يُردّ، في أيّ ساعة';
 END $$;
 ROLLBACK;
