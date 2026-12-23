@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8945,
+ "count": 8938,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -50894,17 +50894,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_payment.body": {
-   "en": "{amount} was refunded to you. The payment and its credit note stay in your account.",
+   "en": "{amount}[ of your payment for {month}] was refunded to you. The payment and its credit note stay in your account.",
    "ar": "",
    "kind": "text",
-   "hash": "c309b764366c",
-   "file": "src/lib/notification-text.ts"
-  },
-  "notifications/kinds.kinds.other:sponsorship_payment.late": {
-   "en": "{amount} of your payment for {month} was refunded to you. The payment and its credit note stay in your account.",
-   "ar": "",
-   "kind": "text",
-   "hash": "b11376fc8bc6",
+   "hash": "cdd38610be5c",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_payment.title": {
@@ -50985,17 +50978,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_failed:sponsorship_late.body": {
-   "en": "Your bank declined {amount}. Open My impact and update your card. The charge may also be tried again on its own.",
+   "en": "Your bank declined {amount}[ for {month}]. Open My impact and update your card. The charge may also be tried again on its own.",
    "ar": "",
    "kind": "text",
-   "hash": "ffc5d873a02f",
-   "file": "src/lib/notification-text.ts"
-  },
-  "notifications/kinds.kinds.payment_failed:sponsorship_late.late": {
-   "en": "Your bank declined {amount} for {month}. Open My impact and update your card. The charge may also be tried again on its own.",
-   "ar": "",
-   "kind": "text",
-   "hash": "b84229fa2f79",
+   "hash": "e3eb8c006c2e",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_failed:sponsorship_late.title": {
@@ -51013,17 +50999,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_failed:sponsorship_unstarted.body": {
-   "en": "Your bank declined {amount}, and the sponsorship has not started yet. You can try again from My impact.",
+   "en": "Your bank declined {amount}[ for {month}], and the sponsorship has not started yet. You can try again from My impact.",
    "ar": "",
    "kind": "text",
-   "hash": "9cfe6418cb20",
-   "file": "src/lib/notification-text.ts"
-  },
-  "notifications/kinds.kinds.payment_failed:sponsorship_unstarted.late": {
-   "en": "Your bank declined {amount} for {month}, and the sponsorship has not started yet. You can try again from My impact.",
-   "ar": "",
-   "kind": "text",
-   "hash": "423e09b4aa4d",
+   "hash": "5df4a51d078b",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_failed:sponsorship_unstarted.title": {
@@ -51055,17 +51034,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_succeeded:guest_support.body": {
-   "en": "{amount}, one payment. Its receipt is in My impact.",
+   "en": "{amount}, one payment[ made in {month}]. Its receipt is in My impact.",
    "ar": "",
    "kind": "text",
-   "hash": "279033c5d1f9",
-   "file": "src/lib/notification-text.ts"
-  },
-  "notifications/kinds.kinds.payment_succeeded:guest_support.late": {
-   "en": "{amount}, one payment made in {month}. Its receipt is in My impact.",
-   "ar": "",
-   "kind": "text",
-   "hash": "4a28e0bd8554",
+   "hash": "d78ec734d1e9",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_succeeded:guest_support.title": {
@@ -51104,17 +51076,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_succeeded:sponsorship_late.body": {
-   "en": "{amount} was taken in its time and is recorded with us now. Its receipt is in My impact.",
+   "en": "{amount} was taken[ for {month}] in its time and is recorded with us now. Its receipt is in My impact.",
    "ar": "",
    "kind": "text",
-   "hash": "03a70b37ea33",
-   "file": "src/lib/notification-text.ts"
-  },
-  "notifications/kinds.kinds.payment_succeeded:sponsorship_late.late": {
-   "en": "{amount} was taken for {month} in its time and is recorded with us now. Its receipt is in My impact.",
-   "ar": "",
-   "kind": "text",
-   "hash": "66882305af8c",
+   "hash": "18c7b967aca9",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_succeeded:sponsorship_late.title": {
@@ -51132,17 +51097,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_succeeded:sponsorship_late_refund.body": {
-   "en": "{amount} was taken before your sponsorship ended, and nothing more will be charged. We will return it to you, and nothing is needed from you.",
+   "en": "{amount} was taken[ for {month}] before your sponsorship ended, and nothing more will be charged. We will return it to you, and nothing is needed from you.",
    "ar": "",
    "kind": "text",
-   "hash": "b5cd3095cc1f",
-   "file": "src/lib/notification-text.ts"
-  },
-  "notifications/kinds.kinds.payment_succeeded:sponsorship_late_refund.late": {
-   "en": "{amount} was taken for {month}, before your sponsorship ended, and nothing more will be charged. We will return it to you, and nothing is needed from you.",
-   "ar": "",
-   "kind": "text",
-   "hash": "aad9e38ef45e",
+   "hash": "ccff4dc26549",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_succeeded:sponsorship_late_refund.title": {
@@ -51230,17 +51188,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.sponsorship_started:sponsorship.body": {
-   "en": "Your first payment arrived: {amount}. Its receipt is in My impact.",
+   "en": "Your first payment[ for {month}] arrived: {amount}. Its receipt is in My impact.",
    "ar": "",
    "kind": "text",
-   "hash": "7ccd82e16d83",
-   "file": "src/lib/notification-text.ts"
-  },
-  "notifications/kinds.kinds.sponsorship_started:sponsorship.late": {
-   "en": "Your first payment, {amount} for {month}, arrived. Its receipt is in My impact.",
-   "ar": "",
-   "kind": "text",
-   "hash": "5e5d41d484d6",
+   "hash": "f8c72b1560d0",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.sponsorship_started:sponsorship.title": {

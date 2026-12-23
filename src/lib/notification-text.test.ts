@@ -122,8 +122,18 @@ describe("notification text per recipient locale", () => {
       "Your bank declined $50, and the sponsorship has not started yet. You can try again from My impact.",
     );
     expect(en("payment_failed", "sponsorship_late", "عن شهر يناير 2027")).not.toContain("{");
-    for (const t of Object.values(NOTIFICATION_TEXT_COPY.en.kinds))
-      if (t.late) expect(t.late).toMatch(/\{amount\}.*\{month\}/);
+    // a month is an optional part of the sentence: brackets never reach a reader, and the text without an amount has none
+    const dated = Object.values(NOTIFICATION_TEXT_COPY.en.kinds).filter((t) =>
+      t.body.includes("["),
+    );
+    expect(dated.length).toBeGreaterThanOrEqual(7);
+    for (const t of dated) {
+      expect(t.body).toMatch(/^[^[\]]*\[[^[\]]*\{month\}[^[\]]*\][^[\]]*$/);
+      expect(t.bare).not.toMatch(/[[\]{}]/);
+    }
+    expect(en("payment_succeeded", "sponsorship_late", "خُصم 50 $ في وقته")).toBe(
+      "$50 was taken in its time and is recorded with us now. Its receipt is in My impact.",
+    );
     const sql = readFileSync("supabase/migrations/20261230100000_payment_truth.sql", "utf8");
     const months = /FUNCTION public\.notice_month[\s\S]*?ARRAY\[([^\]]+)\]/.exec(sql)![1]!;
     for (const m of months.matchAll(/'([^']+)'/g))
@@ -184,6 +194,13 @@ describe("notification text per recipient locale", () => {
     expect(english).toHaveLength(3);
     for (const t of english)
       expect(`${t.body} ${t.bare ?? ""}`).not.toMatch(/\bdays?\b|week|hour|soon|within|shortly/i);
+  });
+
+  // the bell is in the header of every signed in page, and an Arabic reader never needs these texts
+  it("the bell loads these texts on demand, not with every page", () => {
+    const bell = readFileSync("src/components/NotificationBell.tsx", "utf8");
+    expect(bell).toContain('await import("@/lib/notification-text")');
+    expect(bell).not.toMatch(/^import .*notification-text/m);
   });
 
   it("sends English content, not only an English frame, to English recipients", async () => {
