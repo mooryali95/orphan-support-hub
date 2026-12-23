@@ -28,6 +28,17 @@ describe("view modes", () => {
     expect(modes).toEqual(["supervisor", "office", "translator", "supporter"]);
   });
 
+  it("a country team member is named by that role, never a supporter", () => {
+    const workspaces = { countries: [{ code: "LK" }] };
+    const modes = availableModes({ roles: ["sponsor"], workspaces });
+    expect(modes).toEqual(["country", "supporter"]);
+    expect(resolveMode(null, modes)).toBe("country");
+    expect(modeOfPath("/country-data")).toBe("country");
+    expect(availableModes({ roles: ["sponsor"], workspaces: { countries: [] } })).toEqual([
+      "supporter",
+    ]);
+  });
+
   it("maps role pages to their mode and leaves shared pages alone", () => {
     expect(modeOfPath("/admin")).toBe("admin");
     expect(modeOfPath("/dashboard")).toBe("supporter");

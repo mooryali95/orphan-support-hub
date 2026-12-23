@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8796,
+ "count": 8798,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -310,6 +310,13 @@
    "hash": "6a509e4c7c53",
    "file": "src/components/DashboardShell.tsx"
   },
+  "components/DashboardShell.countryData": {
+   "en": "Country data",
+   "ar": "بيانات الدولة",
+   "kind": "text",
+   "hash": "58a4af1c234c",
+   "file": "src/components/DashboardShell.tsx"
+  },
   "components/DashboardShell.directory": {
    "en": "Children's directory",
    "ar": "دليل الأيتام",
@@ -500,6 +507,13 @@
    "ar": "الإدارة",
    "kind": "text",
    "hash": "6a509e4c7c53",
+   "file": "src/components/ModeSwitcher.copy.ts"
+  },
+  "components/ModeSwitcher.modes.country": {
+   "en": "Country team",
+   "ar": "فريق الدولة",
+   "kind": "text",
+   "hash": "2023396c61b9",
    "file": "src/components/ModeSwitcher.copy.ts"
   },
   "components/ModeSwitcher.modes.donor": {
@@ -30063,6 +30077,14 @@
    "hash": "417fa143a137",
    "file": "src/components/org/OrgFileNotes.tsx"
   },
+  "components/org/OrgFileFacts.covered": {
+   "en": "Sponsorships cover {0} of {1} a month",
+   "ar": "الكفالات تغطّي {0} من {1} شهرياً",
+   "kind": "template",
+   "params": 2,
+   "hash": "83ff539cf108",
+   "file": "src/components/org/OrgFileFacts.tsx"
+  },
   "components/org/OrgInbox.approve": {
    "en": "Approve",
    "ar": "اعتماد",
@@ -53213,13 +53235,6 @@
    "ar": "يُفتح رفع الملفّات بعد اعتماد الإدارة للجهة.",
    "kind": "text",
    "hash": "3263c9ee08f6",
-   "file": "src/routes/_authenticated/org.tsx"
-  },
-  "routes/org.noCity": {
-   "en": "No city",
-   "ar": "بلا مدينة",
-   "kind": "text",
-   "hash": "d59a431dd4d3",
    "file": "src/routes/_authenticated/org.tsx"
   },
   "routes/org.pendingEdit": {

@@ -10,7 +10,15 @@
  */
 
 export type ViewMode =
-  "admin" | "supporter" | "org" | "guardian" | "supervisor" | "office" | "donor" | "translator";
+  | "admin"
+  | "supporter"
+  | "org"
+  | "guardian"
+  | "supervisor"
+  | "country"
+  | "office"
+  | "donor"
+  | "translator";
 
 export type ModeSource = {
   roles: readonly string[];
@@ -18,6 +26,7 @@ export type ModeSource = {
     offices?: ReadonlyArray<{ id: string; name: string }>;
     donor_entities?: ReadonlyArray<{ id: string; name: string }>;
     supervisor?: boolean;
+    countries?: ReadonlyArray<{ code: string }>;
     translator_locales?: ReadonlyArray<{ code: string }>;
   } | null;
 };
@@ -27,6 +36,7 @@ const PRIORITY: ViewMode[] = [
   "admin",
   "org",
   "supervisor",
+  "country",
   "office",
   "donor",
   "guardian",
@@ -41,6 +51,7 @@ export function availableModes({ roles, workspaces: ws }: ModeSource): ViewMode[
     org: roles.includes("care_org"),
     guardian: roles.includes("guardian"),
     supervisor: Boolean(ws?.supervisor),
+    country: (ws?.countries?.length ?? 0) > 0,
     office: (ws?.offices?.length ?? 0) > 0,
     donor: (ws?.donor_entities?.length ?? 0) > 0,
     translator: (ws?.translator_locales?.length ?? 0) > 0,
@@ -65,6 +76,7 @@ export function modeOfPath(pathname: string): ViewMode | null {
   if (pathname === "/org") return "org";
   if (pathname === "/guardian") return "guardian";
   if (pathname === "/supervisor") return "supervisor";
+  if (pathname === "/country-data") return "country";
   if (pathname.startsWith("/office/")) return "office";
   if (pathname.startsWith("/donor/")) return "donor";
   if (pathname.startsWith("/translate/")) return "translator";
