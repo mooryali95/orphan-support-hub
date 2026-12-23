@@ -496,27 +496,38 @@ BEGIN
 END $function$
 ;
 
+-- وأوّل شهرٍ دفعه ضيفٌ ثم ربطه بكفالته دفعةٌ من دفعاتها: يُبحث عنه برقم إيصاله ورقم عمليته كغيره.
 CREATE OR REPLACE FUNCTION public.lookup_payment(_ref text)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-DECLARE _p public.sponsorship_payments; _month TEXT; _t RECORD; _l JSONB; _m JSONB; _anchor TEXT; _q TEXT := btrim(COALESCE(_ref, ''));
+DECLARE _p RECORD; _month TEXT; _t RECORD; _l JSONB; _m JSONB; _anchor TEXT; _q TEXT := btrim(COALESCE(_ref, ''));
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'auth_required' USING ERRCODE = '42501'; END IF;
   IF length(_q) < 6 THEN RETURN jsonb_build_object('found', false); END IF;
-  SELECT * INTO _p FROM public.sponsorship_payments p
-   WHERE p.invoice_no IS NOT NULL
-     AND (upper(p.invoice_no) = upper(_q) OR p.provider_payment_id = _q OR p.provider_ref = _q)
-     AND (p.sponsor_id = auth.uid() OR public.is_admin())
-   ORDER BY p.paid_at DESC LIMIT 1;
-  IF _p.id IS NULL THEN RETURN jsonb_build_object('found', false); END IF;
-  _month := to_char(COALESCE(_p.period_start, _p.paid_at::date), 'YYYY-MM');
+  SELECT * INTO _p FROM (
+    SELECT p.id AS payment_id, NULL::uuid AS guest_id, p.invoice_no, p.provider, p.provider_payment_id, p.amount, p.refunded_amount, p.currency,
+           p.status::text AS status, p.paid_at, p.sponsorship_id, COALESCE(p.period_start, p.paid_at::date) AS day
+      FROM public.sponsorship_payments p
+     WHERE p.invoice_no IS NOT NULL
+       AND (upper(p.invoice_no) = upper(_q) OR p.provider_payment_id = _q OR p.provider_ref = _q)
+       AND (p.sponsor_id = auth.uid() OR public.is_admin())
+    UNION ALL
+    SELECT NULL, g.id, g.receipt_no, g.provider, g.provider_payment_id, g.paid_amount, g.refunded_amount, g.paid_currency,
+           CASE g.status WHEN 'claimed' THEN 'paid' ELSE g.status END, g.paid_at, s.id, public.cc_local_day(g.paid_at)
+      FROM public.guest_supports g JOIN public.sponsorships s ON s.id = g.sponsorship_id
+     WHERE g.kind = 'child_monthly' AND g.status IN ('claimed', 'refunded', 'disputed') AND g.paid_at IS NOT NULL AND g.paid_amount IS NOT NULL
+       AND (upper(g.receipt_no) = upper(_q) OR g.provider_payment_id = _q)
+       AND (s.sponsor_id = auth.uid() OR public.is_admin())) q
+   ORDER BY q.paid_at DESC LIMIT 1;
+  IF NOT FOUND THEN RETURN jsonb_build_object('found', false); END IF;
+  _month := to_char(_p.day, 'YYYY-MM');
   _l := public.sponsorship_ledger(_p.sponsorship_id);
   SELECT x INTO _m FROM jsonb_array_elements(_l->'months') x WHERE x->>'month' = _month;
   -- حال هذه الدفعة نفسها، لا حال الشهر: قد يكون فيه دفعتان وصلت إحداهما.
-  SELECT * INTO _t FROM public.payment_transfer(_p.id, NULL);
+  SELECT * INTO _t FROM public.payment_transfer(_p.payment_id, _p.guest_id);
   SELECT l.hash INTO _anchor FROM public.integrity_log l
    WHERE l.kind = 'payment_invoiced' AND l.detail->>'invoice' = _p.invoice_no ORDER BY l.id LIMIT 1;
   RETURN jsonb_build_object('found', true,

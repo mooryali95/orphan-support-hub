@@ -436,6 +436,25 @@ BEGIN
 END $$;
 ROLLBACK TO mp;
 
+-- MP-15 كلّ رقمٍ في سجلّ الكافل يجده البحث: شهرُه الأوّل بلا حساب برقم إيصاله ورقم عمليّته، ولا يجده غيره.
+DO $$
+DECLARE _g UUID; _s UUID; _x RECORD; _n INTEGER := 0;
+BEGIN
+  _g := pg_temp.tf_claimed_guest(pg_temp.child(1), 50, 'EUR', public.transfer_today() - 20, pg_temp.who('sponsor'));
+  SELECT sponsorship_id INTO _s FROM public.guest_supports WHERE id = _g;
+  UPDATE public.sponsorships SET status = 'active', provider = 'fake', provider_subscription_id = 'sub-' || _s WHERE id = _s;
+  PERFORM public.record_provider_charge(_s, 'fake', 'ev-' || _s, 'pay-' || _s, NULL, 'sub-' || _s, 50, 'EUR', now(), now());
+  FOR _x IN SELECT ref FROM (SELECT p->>'invoice_no' AS ref FROM jsonb_array_elements(pg_temp.as_user('sponsor', format('sponsorship_ledger(%L)', _s))->'months') m, jsonb_array_elements(m->'payments') p
+                             UNION ALL SELECT provider_payment_id FROM public.guest_supports WHERE id = _g UNION ALL SELECT provider_payment_id FROM public.sponsorship_payments WHERE sponsorship_id = _s) q LOOP
+    _n := _n + 1;
+    PERFORM pg_temp.is('يجده صاحبه والمدير ولا يجده غيرهما: ' || _x.ref, concat_ws(' ', pg_temp.as_user('sponsor', format('lookup_payment(%L)', _x.ref))->>'found',
+      pg_temp.as_user('plain', format('lookup_payment(%L)', _x.ref))->>'found', pg_temp.as_user('sponsor2', format('lookup_payment(%L)', _x.ref))->>'found'), 'true true false');
+  END LOOP;
+  PERFORM pg_temp.is('شهران بأربعة أرقام', _n::text, '4');
+  RAISE NOTICE 'PASS MP-15 رقمُ أيّ شهرٍ في سجلّ الكافل يجده البحث';
+END $$;
+ROLLBACK TO mp;
+
 -- MP-16 وصل التحويل ناقصاً وقد سُلّم طفلٌ نصيبه كاملاً: ما بقي للآخرين هو ما بقي في اليد، لا أكثر.
 DO $$
 DECLARE _s UUID; _b UUID; _d UUID; _e UUID;
