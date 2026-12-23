@@ -247,6 +247,16 @@ BEGIN
      OR _l#>>'{sponsorship,credited_currency}' <> 'EUR' OR _m->>'currency' <> 'USD' OR (_m->>'due')::numeric <> 54 OR (_m->>'paid')::numeric <> 81
      OR (_l#>>'{totals,paid}')::numeric <> 81 OR _l->'totals' ? 'other' THEN
     RAISE EXCEPTION 'FAIL — سجلّ الكافل بعملةٍ لم يدفع بها: % % %', _l->'sponsorship', _m, _l->'totals'; END IF;
+  -- ودفعةٌ قديمة قُبضت بعملةٍ أخرى ورُدّ بعضها: سطرٌ بعملتها وصافيها، لا يُجمع إلى الدولار. (ثم تُلغى.)
+  BEGIN
+    INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, provider_payment_id, paid_at, refunded_amount)
+    VALUES (_sid, 'f8a00000-0000-4000-8000-000000000002', 50, 'EUR', 'paid', 'creem', 'ord_fx_old', now(), 12);
+    _l := public.sponsorship_ledger(_sid)->'totals'; _err := NULL;
+    IF (_l->>'paid')::numeric <> 81 OR (_l->>'refunded_amount')::numeric <> 0 OR jsonb_array_length(_l->'other') <> 1 OR _l#>>'{other,0,currency}' <> 'EUR'
+       OR (_l#>>'{other,0,paid}')::numeric <> 38 OR (_l#>>'{other,0,refunded_amount}')::numeric <> 12 THEN _err := _l::text; END IF;
+    RAISE EXCEPTION 'undo';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'undo' THEN RAISE; END IF; END;
+  IF _err IS NOT NULL THEN RAISE EXCEPTION 'FAIL — ما قُبض بعملةٍ أخرى ليس صافيه بعملته: %', _err; END IF;
   _sc := public.fund_source_scope('sponsorship', _sid);
   IF _sc->>'currency' <> 'USD' OR (_sc->>'available')::numeric <> 81 THEN RAISE EXCEPTION 'FAIL — المتاح في سجلّ الدعم: %', _sc; END IF;
   PERFORM pg_temp.fx_as(1, 'aal2');
