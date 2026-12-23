@@ -179,6 +179,10 @@ BEGIN
      OR (SELECT status FROM public.sponsorships WHERE id = _s.id) <> 'cancelled' THEN
     RAISE EXCEPTION 'FAIL — الكفالة الموقوفة لم تُفكّ بعد الحجز';
   END IF;
+  -- وخبرُه باسمه، فيقرؤه من اختار الإنجليزية بلغته لا «إشعارٌ جديد».
+  IF (SELECT count(*) FROM public.notifications WHERE entity = 'sponsorship_not_resumed' AND entity_id = _s.id) <> 1 THEN
+    RAISE EXCEPTION 'FAIL — خبر من لم يستأنف بلا اسمه';
+  END IF;
   -- وقيل له إن شهره يبقى دعماً للطفل: لا يُفتح بعدها سؤالٌ «أيُردّ أم يُرسل». فإن غادر الطفل فُتح.
   PERFORM public.charge_held_month_tick();
   IF EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _s.id AND kind = 'charge_held_month') THEN

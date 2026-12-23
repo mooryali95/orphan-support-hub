@@ -424,7 +424,7 @@ BEGIN
     UPDATE public.guest_supports SET reserved_until = NULL, updated_at = now() WHERE id = _r.guest_id;
     PERFORM public.notify(_r.sponsor_id, 'other', 'انتهت مدّة حفظ الطفل لك',
       'لم تُستأنف الكفالة الشهرية قبل نهاية المدّة، فعاد الطفل متاحاً للكفالة. أوّل شهرٍ دفعته يبقى دعماً له.',
-      '/dashboard', 'sponsorship', _r.sponsorship_id);
+      '/dashboard', 'sponsorship_not_resumed', _r.sponsorship_id);
     _n := _n + 1;
   END LOOP;
   RETURN _n;

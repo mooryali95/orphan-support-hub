@@ -85,12 +85,19 @@ describe("notification text per recipient locale", () => {
       "payment_succeeded:sponsorship",
       "sponsorship_started:sponsorship",
     ]);
-    // إيقاف الخصم: سطر الخصم الخطأ، وسطر الردّ بعد قرار المدير.
+    // إيقاف الخصم: سطر الخصم الخطأ، وسطر من لم يستأنف في مدّته، وسطر الردّ بعد قرار المدير. كلّ نداءٍ حتى فاصلته.
     const stop = readFileSync("supabase/migrations/20261230300000_charge_stop.sql", "utf8");
     const stopped = [
-      ...stop.matchAll(/notify\(_\w\.sponsor_id, '(\w+)',[\s\S]*?\|\| _\w+, '(\w+)'/g),
+      ...stop.matchAll(
+        /notify\(_\w\.sponsor_id, '(\w+)',[^;]*?(?:\|\| _\w+|'\/dashboard'), '(\w+)'/g,
+      ),
     ].map((m) => `${m[1]}:${m[2]}`);
-    expect(stopped).toEqual(["other:sponsorship_charge_mistake", "other:sponsorship_hold_refund"]);
+    expect(stopped).toEqual([
+      "other:sponsorship_charge_mistake",
+      "other:sponsorship_not_resumed",
+      "other:sponsorship_hold_refund",
+    ]);
+    expect(stopped).toHaveLength(stop.match(/notify\(/g)!.length);
     for (const key of [...written, ...stopped])
       expect(NOTIFICATION_TEXT_COPY.en.kinds[key]).toBeTruthy();
   });
