@@ -18,6 +18,8 @@ done
 
 التحقّق: صفّ «هجرات البناء مطبّقة على القاعدة» مكتمل، أي أنّ أحدث إصدارٍ في `supabase_migrations.schema_migrations` (`admin_schema_version`) لا يقلّ عن `LATEST_MIGRATION` في `src/lib/launch-readiness.ts`، و`scripts/check-types-drift.sh` لا يذكر فرقاً، ولوحة «ما بقي قبل الإطلاق» تُحمَّل بلا «تعذّر الفحص».
 
+**ملفّات التحويل `20261230…` تنتظر إصلاحها.** لا تُطبَّق على البثّ حتى يُدمج إصلاح العيوب المذكورة في [سجلّ المراحل](design/gift-arrives-phases.ar.md)، وفيه يُرفع هذا التنبيه. وما دامت لم تُطبَّق يبقى التحصيل معلّقاً (`payments_on_hold`) ولا يُنشر طريق دفعٍ ولا يُفتح اشتراك: الكود المنشور على قاعدةٍ بلا هذه الهجرات يردّ كلّ خبرٍ من مزوّد الدفع بخطأ، فلا يُسجَّل المبلغ. فالترتيب عند الفتح: الهجرات أوّلاً، ثم التحقّق أدناه، ثم رفع التعليق.
+
 ## 2. منتجات Creem لكلّ عملة
 
 أنشئ في Creem منتجاً لمرّةٍ واحدة ومنتج اشتراكٍ شهري لكلّ عملة تحصيلٍ ستنشرها طريقاً. اضبط `CREEM_API_KEY` و`CREEM_WEBHOOK_SECRET` و`PAYMENT_PROVIDER=creem`، ثم `CREEM_PRODUCT_ONETIME_<CUR>` و`CREEM_PRODUCT_MONTHLY_<CUR>` لكلّ عملة، أو المنتجين العامّين مع `CREEM_PRODUCT_CURRENCY`. وجّه webhook المزوّد إلى `/api/payments/webhook` على العنوان العامّ.
