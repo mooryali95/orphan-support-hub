@@ -166,7 +166,7 @@ export async function handle(request: Request, token: string | null): Promise<Re
   // الرمز يبقى في الخادم ويُسلَّم مرّةً واحدة للمتصفّح الذي يحمل الكعكة: لا يمرّ في الرابط.
   const nonce = crypto.randomUUID();
   const next = safeNext(c.next);
-  const put = await db.rpc("sso_handoff_put", { _nonce: nonce, _token_hash: hashed });
+  const put = await db.rpc("sso_handoff_put", { _nonce: nonce, _hash: hashed });
   if (put.error) return fail(origin, "session_failed");
   return new Response(null, {
     status: 303,
