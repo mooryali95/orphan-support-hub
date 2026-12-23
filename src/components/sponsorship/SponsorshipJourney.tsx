@@ -24,6 +24,7 @@ import { useDemo } from "@/lib/demo-mode";
 import { SampleBadge } from "@/components/impact/SupportImpactParts";
 import { formatDate, formatMoney, formatMoneyExact } from "@/lib/format";
 import {
+  handedOf,
   refundOf,
   verifyLedgerReceipt,
   type LedgerMonth,
@@ -77,6 +78,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     disputedHint: "فُتحت منازعةٌ على هذا الدفع لدى مزوّد الدفع، ويبقى الشهر معلّقاً حتى تُحسم.",
     refundedHint: "رُدّ مبلغ هذا الشهر إليك، فلا يُحسب في سجلّ تبرّعاتك.",
     partBack: (paid: string, back: string) => `دُفع ${paid}، ورُدّ إليك منه ${back}`,
+    handed: (sum: string) => `سُلّم للأسرة ${sum}`,
     wholeBack: (paid: string) => `دُفع ${paid}، ورُدّ إليك كلّه`,
     invoiceBack: (back: string) => `رُدّ منها ${back}`,
     payNow: "ادفع الآن",
@@ -149,6 +151,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     refundedHint:
       "This month's amount was refunded to you, so it does not count in your record of donations.",
     partBack: (paid: string, back: string) => `${paid} paid, ${back} of it returned to you`,
+    handed: (sum: string) => `${sum} handed to the family`,
     wholeBack: (paid: string) => `${paid} paid, all of it returned to you`,
     invoiceBack: (back: string) => `${back} returned`,
     payNow: "Pay now",
@@ -458,6 +461,7 @@ function MonthNode({
   const next = PACKAGE_STEPS.find((s) => !stepReached(line, s));
   const status = m.payment_status;
   const back = refundOf(m);
+  const handed = handedOf(m)?.map((x) => formatMoneyExact(x.amount, x.currency, locale));
   const summary = line.issue
     ? c.pay[line.issue]
     : line.refunded
@@ -502,8 +506,10 @@ function MonthNode({
               className="block text-xs text-muted-foreground tabular-nums"
               data-part-back={back ? "" : undefined}
             >
+              {handed && c.handed(handed.join(" + "))}
+              {handed && back && " · "}
               {!back
-                ? formatMoney(m.paid, currency, locale)
+                ? !handed && formatMoney(m.paid, currency, locale)
                 : line.refunded
                   ? c.wholeBack(formatMoneyExact(back.paid, currency, locale))
                   : c.partBack(

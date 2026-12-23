@@ -206,6 +206,24 @@ export function refundOf(
   return { paid: "amount" in x ? Number(x.amount) : Number(x.net ?? x.paid) + back, back };
 }
 
+/**
+ * ما سُلّم للأسرة حقّاً في شهرٍ وصل، بعملته ولا تُجمع عملتان: يُقال هو بجوار «وصل» لا المدفوع، فقد
+ * يصل أقلّ منه. وقبل الوصول كلّه، أو حيث لا تقوله القاعدة (دولةٌ لم تُفتح، أو نموذج التجربة)، null.
+ */
+export function handedOf(
+  m: Pick<LedgerMonth, "delivery_status" | "payments">,
+): { amount: number; currency: string }[] | null {
+  if (m.delivery_status !== "delivered") return null;
+  const cents = new Map<string, number>();
+  for (const p of m.payments ?? [])
+    if (p.handed_amount != null && p.handed_currency)
+      cents.set(
+        p.handed_currency,
+        (cents.get(p.handed_currency) ?? 0) + Math.round(Number(p.handed_amount) * 100),
+      );
+  return cents.size ? [...cents].map(([currency, n]) => ({ amount: n / 100, currency })) : null;
+}
+
 /** حالة الشهر بجملةٍ واحدة يفهمها الكافل، بلغة الواجهة. */
 export function monthState(
   m: LedgerMonth,

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8805,
+ "count": 8807,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -34845,6 +34845,14 @@
    "hash": "eb770fc37e49",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
+  "components/sponsorship/SponsorshipJourney.handed": {
+   "en": "{0} handed to the family",
+   "ar": "سُلّم للأسرة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "b7878bfc175e",
+   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
+  },
   "components/sponsorship/SponsorshipJourney.hideOlder": {
    "en": "Hide older months",
    "ar": "إخفاء الأشهر الأقدم",
@@ -35171,6 +35179,14 @@
    "ar": "«الوصول الموثّق» يعني أن الجهة الميدانية سجّلت التسليم ورفعت مستند استلامه؛ المستند محفوظ في المنصّة ولا يمرّ بمراجعةٍ مستقلّة قبل وسمه. ولكل شهرٍ إيصالٌ يُحسب من حقائقه: احفظ هذا التقرير، وتحقّق من أيّ إيصالٍ فيه لاحقاً من صفحة الكفالة. إن تغيّرت حقيقةٌ تغيّر رقمها.",
    "kind": "text",
    "hash": "ca4550a1003d",
+   "file": "src/components/sponsorship/SponsorshipReport.tsx"
+  },
+  "components/sponsorship/SponsorshipReport.handed": {
+   "en": "{0} handed to the family",
+   "ar": "سُلّم للأسرة {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "b7878bfc175e",
    "file": "src/components/sponsorship/SponsorshipReport.tsx"
   },
   "components/sponsorship/SponsorshipReport.issued": {

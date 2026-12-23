@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { brandFor } from "@/config/brand";
 import { useDemo } from "@/lib/demo-mode";
 import { formatDate, formatMoney, formatMoneyExact, riyadhToday } from "@/lib/format";
-import { monthState, refundOf, type LedgerMonth } from "@/lib/ledger.functions";
+import { handedOf, monthState, refundOf, type LedgerMonth } from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { trialRoute } from "@/lib/trial-gate";
 
@@ -32,6 +32,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipReport", {
     paidYear: "المدفوع في السنة",
     paidYearNet: (back: string) => `صافي المدفوع في السنة، بعد ردّ ${back}`,
     returned: (back: string) => `رُدّ منه ${back}`,
+    handed: (sum: string) => `سُلّم للأسرة ${sum}`,
     paidMonths: "أشهرٌ مدفوعة",
     delivered: "أشهرٌ وصلت موثّقة",
     month: "الشهر",
@@ -61,6 +62,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipReport", {
     paidYear: "Paid this year",
     paidYearNet: (back: string) => `Paid this year, net of ${back} returned`,
     returned: (back: string) => `${back} returned`,
+    handed: (sum: string) => `${sum} handed to the family`,
     paidMonths: "Months paid",
     delivered: "Months delivered with proof",
     month: "Month",
@@ -232,6 +234,7 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
                     {isDemoCode(m.receipt) && monthState(m, locale).tone === "done"
                       ? c.sampleMonth
                       : monthState(m, locale).label}
+                    <HandedLine m={m} />
                   </td>
                   <td className="py-2">
                     <bdi
@@ -256,6 +259,19 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
 }
 
 /** ما دُفع في الشهر، وتحته ما رُدّ منه إن رُدّ شيء. */
+/** بجوار «وصل» ما سُلّم للأسرة حقّاً: المدفوع في عموده. */
+function HandedLine({ m }: { m: LedgerMonth }) {
+  const c = useCopy(COPY);
+  const locale = useLocale();
+  const handed = handedOf(m)?.map((x) => formatMoneyExact(x.amount, x.currency, locale));
+  if (!handed) return null;
+  return (
+    <span className="block text-xs text-muted-foreground tabular-nums">
+      {c.handed(handed.join(" + "))}
+    </span>
+  );
+}
+
 function PaidCell({ m, currency }: { m: LedgerMonth; currency: string }) {
   const c = useCopy(COPY);
   const locale = useLocale();
