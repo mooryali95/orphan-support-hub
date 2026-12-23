@@ -232,8 +232,26 @@ export const EXPECTED = [
     name: "the database refuses a call made on purpose by someone who must not make it",
     is: (t) => t.asked && /\b(400|401|403|404)\b/.test(t.text),
   },
+  {
+    name: "not_found raised by the database (P0002) reaches the browser as 500 from its API; the call was made on purpose and its check reads the code",
+    is: (t) => t.asked && /\b500\b.*127\.0\.0\.1:\d+\/rest\/v1\/rpc\/cc_ticket_get$/.test(t.text),
+  },
+  {
+    name: "the local sign in service has no passkeys, and the account page asks it for them",
+    is: (t) => t.at === "/account" && /\b404\b.*127\.0\.0\.1:\d+\/auth\/v1\/passkeys$/.test(t.text),
+  },
 ];
 
+/** ما تكتبه كلّ دالّة خادمٍ رمت خطأً، أيّاً كان نوعه (`publicError` في `src/lib/server-log.ts`). */
+export const SERVER_FN_FAILED = /\(المرجع: [0-9a-f]{8,}\)/;
+/** صفحة الطلب؛ وطلبٌ سبق صفحته لا صفحة له بعد. */
+function pageOf(r) {
+  try {
+    return r.frame().page();
+  } catch {
+    return null;
+  }
+}
 /** يكتب كلّ ما ساء في جهاز شخصٍ حتى يُسأل عنه آخر الطريق. */
 export function listen(ctx, who, trouble) {
   const add = (kind, text, page) =>
@@ -249,11 +267,17 @@ export function listen(ctx, who, trouble) {
     if (m.type() === "error") add("console", `${m.text()} ${m.location().url}`, m.page());
   });
   ctx.on("requestfailed", (r) => {
-    const page = r.frame()?.page?.();
-    add("request", `${r.failure()?.errorText} ${r.method()} ${r.url()}`, page);
+    add("request", `${r.failure()?.errorText} ${r.method()} ${r.url()}`, pageOf(r));
   });
   ctx.on("response", (r) => {
-    if (r.status() >= 500) add("5xx", `${r.status()} ${r.request().method()} ${r.url()}`);
+    const page = pageOf(r);
+    if (r.status() >= 500) add("5xx", `${r.status()} ${r.request().method()} ${r.url()}`, page);
+    // دالّة خادمٍ سقطت تردّ 200 والخطأ في جوابها، فلا يراه من ينظر إلى الحالة وحدها
+    if (new URL(r.url()).pathname.startsWith("/_serverFn/"))
+      void r
+        .text()
+        .then((body) => SERVER_FN_FAILED.test(body) && add("server function", r.url(), page))
+        .catch(() => {});
   });
 }
 /** صفحاتٌ تُنادى منها الآن دالّةٌ يجب أن تُرفض. */

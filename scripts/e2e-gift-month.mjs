@@ -1660,12 +1660,19 @@ export const STEPS = [
       const { children, people, third } = w.s;
       const amal = await w.on("adminA");
       await amal.goto(`${w.base}/admin?tab=payments`);
-      const rates = amal.locator("[data-fx-rates] form").last();
-      await rates.getByLabel("إلى عملة").fill("XOF");
-      await rates.getByLabel("السعر", { exact: true }).fill("610");
-      await rates.getByLabel("المصدر").fill("نشرة البنك المركزي");
-      await rates.locator('button[type="submit"]').click();
-      await amal.locator("[data-fx-rates] td", { hasText: "USD/XOF" }).waitFor();
+      const rates = amal.locator("[data-fx-rates]");
+      await rates.locator("form").last().waitFor();
+      await still(amal);
+      const pair = rates.locator("td", { hasText: "USD/XOF" });
+      // سعر اليوم من تشغيلٍ سابق على القاعدة نفسها يكفي: لا يُسجَّل اليوم مرّتين
+      if ((await pair.count()) === 0) {
+        const form = rates.locator("form").last();
+        await form.getByLabel("إلى عملة").fill("XOF");
+        await form.getByLabel("السعر", { exact: true }).fill("610");
+        await form.getByLabel("المصدر").fill("نشرة البنك المركزي");
+        await form.locator('button[type="submit"]').click();
+      }
+      await pair.first().waitFor();
 
       const page = await w.on("org", PHONE);
       await page.goto(`${w.base}/org`);
@@ -1872,8 +1879,8 @@ export const STEPS = [
       );
       w.check(`an ordinary admin finds it on none of her ${tabs.length} pages`, !seen.length, seen);
       w.check(
-        "and the server does not give it to her",
-        (await asksDb(w, celia, "cc_ticket_get", { _id: after[0].id })) !== "ok",
+        "and the server answers her as if it did not exist",
+        (await asksDb(w, celia, "cc_ticket_get", { _id: after[0].id })) === "not_found",
       );
       const emad = await teamTransfers(w, "confirmer");
       const team = await pageText(emad);
@@ -1882,8 +1889,8 @@ export const STEPS = [
         !team.includes(mark) && !team.includes(contact),
       );
       w.check(
-        "and the server does not give it to him",
-        (await asksDb(w, emad, "cc_ticket_get", { _id: after[0].id })) !== "ok",
+        "and the server answers him the same",
+        (await asksDb(w, emad, "cc_ticket_get", { _id: after[0].id })) === "not_found",
       );
     },
   },

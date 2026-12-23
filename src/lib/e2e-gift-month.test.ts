@@ -2,6 +2,8 @@ import { EventEmitter } from "node:events";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { publicError } from "@/lib/server-log";
+
 // @ts-expect-error سكربت .mjs بلا أنواع
 import { STEPS } from "../../scripts/e2e-gift-month.mjs";
 // @ts-expect-error سكربت .mjs بلا أنواع
@@ -34,7 +36,7 @@ describe("بروفة شهر العطاء على التطبيق الحقيقي", 
     );
   });
 
-  it("لا يمرّ خطأُ صفحةٍ ولا طلبٌ ساقط في صمت، وما يُنتظر مكتوبٌ باسمه", () => {
+  it("لا يمرّ خطأُ صفحةٍ ولا طلبٌ ساقط في صمت، وما يُنتظر مكتوبٌ باسمه", async () => {
     const ctx = new EventEmitter();
     const trouble: { kind: string; text: string }[] = [];
     listen(ctx, "org", trouble);
@@ -51,10 +53,12 @@ describe("بروفة شهر العطاء على التطبيق الحقيقي", 
       url: () => "http://127.0.0.1/x",
       frame: () => ({ page: () => page }),
     });
-    const reply = (status: number) => ({
+    const reply = (status: number, body = "", path = "x") => ({
       status: () => status,
+      text: async () => body,
       request: () => ({ method: () => "POST" }),
-      url: () => "http://127.0.0.1/x",
+      url: () => `http://127.0.0.1/${path}`,
+      frame: () => ({ page: () => page }),
     });
     const loud = () => {
       const left = trouble.filter((t) => !EXPECTED.some((x: Allowed) => x.is(t)));
@@ -66,7 +70,13 @@ describe("بروفة شهر العطاء على التطبيق الحقيقي", 
     ctx.emit("console", line(refused));
     ctx.emit("requestfailed", dropped("net::ERR_CONNECTION_REFUSED"));
     ctx.emit("response", reply(503));
-    expect(loud()).toEqual(["page error", "console", "request", "5xx"]);
+    ctx.emit(
+      "response",
+      reply(200, publicError(new Error("Invalid UUID"), "501194e4118e4b08"), "_serverFn/a"),
+    );
+    ctx.emit("response", reply(200, `{"ok":true}`, "_serverFn/b"));
+    await new Promise((r) => setTimeout(r));
+    expect(loud()).toEqual(["page error", "console", "request", "5xx", "server function"]);
 
     ctx.emit("requestfailed", dropped("net::ERR_ABORTED"));
     ctx.emit("response", reply(404));
@@ -74,7 +84,7 @@ describe("بروفة شهر العطاء على التطبيق الحقيقي", 
     ctx.emit("console", line(refused));
     asked.delete(page);
     expect(loud()).toEqual([]);
-    expect(EXPECTED.map((x: Allowed) => x.name)).toHaveLength(2);
+    expect(EXPECTED.map((x: Allowed) => x.name)).toHaveLength(4);
   });
 
   it("تجري في وظيفة الأدوار بعد رحلة الكافل، بالمزوّد التجريبي وحده", () => {
