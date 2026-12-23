@@ -623,8 +623,50 @@ async function main(env = process.env) {
       await audit(page, `${where} (more options)`, failures, warnings, axeSrc);
       await more.locator("#message").fill("");
       await unsent.waitFor({ state: "detached", timeout: 10000 });
+      // once is once in the amount's own label too, and back to monthly before paying
+      const [every, once] = [
+        more.locator("[role=radio]").first(),
+        more.locator("[role=radio]").last(),
+      ];
+      await once.click();
+      const onceLabel = (await form.locator("label[for=amount]").innerText()).trim();
+      if (/شهري|Monthly/i.test(onceLabel))
+        failures.push(`${where}: the amount still says monthly after once (${onceLabel})`);
+      await every.click();
       await more.locator("summary").click();
+      // the bar that leads to the form is gone while the form is on the screen
+      await monthly.getByRole("button", { name: PAY_NAME }).scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      if (await page.locator('a[href="#sponsor-form"]').count())
+        failures.push(`${where}: the bar still covers the form it leads to`);
+      // whoever pays in a language the account pages do not speak yet is told before paying
+      const told = await monthly.locator("[data-account-arabic]").count();
+      if (told !== (lang === "ar" ? 0 : 1))
+        failures.push(`${where}: ${told} notes about the language of the account pages`);
     });
+
+    // 3ب) «ادعم هذا المكان بلا حساب»: المكان مختار، فبطاقته وزرّ دفعها أوّل ما يُرى ولا يغطّيهما شيء.
+    if (sheetOk)
+      await step("/support for the child's place", async (where) => {
+        const place = withTimeouts(await ctx.newPage());
+        await place.goto(`${BASE}/orphans/${target.id}`, { waitUntil: "load", timeout: 60000 });
+        const door = place.locator("[data-guest-general]");
+        await door.waitFor({ state: "visible", timeout: 30000 });
+        await door.click();
+        await place.waitForURL(/\/support\?c=/, { timeout: 30000 });
+        await place.locator("#picks").waitFor({ state: "attached", timeout: 30000 });
+        const act = place.locator("[data-sheet-cta] button").first();
+        await act.waitFor({ state: "visible", timeout: 30000 });
+        await place.waitForTimeout(500);
+        const open = await act.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const at = document.elementFromPoint(r.left + r.width / 2, r.bottom - 4);
+          return r.top >= 0 && r.bottom <= innerHeight && !!at && el.contains(at);
+        });
+        if (!open)
+          failures.push(`${where}: the pay button is off the screen or covered on arrival`);
+        await place.close();
+      });
 
     // 4) بدء الكفالة الشهرية للضيف: المزوّد التجريبي يعيد إلى صفحة الشكر مباشرةً.
     let guestId = null;

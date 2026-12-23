@@ -277,6 +277,9 @@ function RealSupportPage() {
     cur: orphanCur,
   } = Route.useSearch();
   const navigate = Route.useNavigate();
+  // من وصل ومكانه مختارٌ في الرابط يجد بطاقته أوّل ما يرى، والأطفال بعدها. يُقرأ عند الوصول
+  // وحده: الاختيار من الخريطة لا يحرّك ما فوقها.
+  const [placed] = useState(() => !!mapCountry);
   const t = useCopy(COPY);
   const locale = useLocale();
   // «ادعم في دقيقتين»: يُقاس من فتح المسار حتى التسجيل.
@@ -475,7 +478,8 @@ function RealSupportPage() {
           targetType,
           target,
           amount,
-          country: activeCountry || undefined,
+          // الطفل دولتُه من ملفّه، لا من القائمة
+          country: (targetType !== "orphan" && activeCountry) || undefined,
           note: note || undefined,
           currency,
           elapsed: Math.min(86_400, Math.round((Date.now() - openedAt.current) / 1000)),
@@ -509,7 +513,7 @@ function RealSupportPage() {
     <div className="min-h-dvh bg-background">
       <SiteHeader />
       <KeptReceipt />
-      {!orphan && <SupportPicks />}
+      {!orphan && !placed && <SupportPicks />}
       {!orphan && (
         // وجهة «تخطّي إلى المحتوى» وعنوان الصفحة لقارئ الشاشة: الخريطة هي المحتوى هنا.
         <main id="main" tabIndex={-1} className="scroll-mt-16 outline-none">
@@ -560,6 +564,7 @@ function RealSupportPage() {
           </div>
         </main>
       )}
+      {!orphan && placed && <SupportPicks afterMap />}
       {!orphan && <OwnerEndorsementBand />}
       {orphan && (
         <main
@@ -707,26 +712,28 @@ function RealSupportPage() {
 
                 {kind && targetType && (
                   <Section title={t.s3}>
-                    {targetType !== "country" && catalog.countries.length > 1 && (
-                      <div className="mb-4 max-w-xs">
-                        <Label htmlFor="sp-country">{t.country}</Label>
-                        <select
-                          id="sp-country"
-                          className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                          value={activeCountry}
-                          onChange={(e) => {
-                            setCountry(e.target.value);
-                            setTarget("");
-                          }}
-                        >
-                          {catalog.countries.map((c) => (
-                            <option key={c.code} value={c.code}>
-                              {c.name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
+                    {targetType !== "country" &&
+                      targetType !== "orphan" &&
+                      catalog.countries.length > 1 && (
+                        <div className="mb-4 max-w-xs">
+                          <Label htmlFor="sp-country">{t.country}</Label>
+                          <select
+                            id="sp-country"
+                            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                            value={activeCountry}
+                            onChange={(e) => {
+                              setCountry(e.target.value);
+                              setTarget("");
+                            }}
+                          >
+                            {catalog.countries.map((c) => (
+                              <option key={c.code} value={c.code}>
+                                {c.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
 
                     {targetType === "orphan" ? (
                       orphan ? (
