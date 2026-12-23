@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import ts from "typescript";
@@ -194,7 +194,9 @@ describe("لا وعد بتحويلٍ ولا تقريرٍ ولا رسالةٍ ل�
   });
 
   it("كلّ استثناءٍ ما زال مستعملاً", () => {
-    const stale = ALLOWED.filter(
+    // ملفّات العرض تُحذف معه يوم الإطلاق، فاستثناؤها يسقط بحذف العرض كلّه لا بحذف ملفٍّ منه
+    const trial = existsSync(join(ROOT, "src/components/try"));
+    const stale = ALLOWED.filter(([file]) => trial || !file.includes("/try/")).filter(
       ([file, part]) => !found.some((f) => f.file === file && f.text.includes(part)),
     );
     expect(stale).toEqual([]);

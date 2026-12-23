@@ -1,6 +1,6 @@
 import { inboxWords } from "@/components/admin/today/inbox-line";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
-import { givingCopy, type GivingTrack } from "@/config/giving-tracks";
+import { givingCopy } from "@/config/giving-tracks";
 import { countryName } from "@/lib/countries";
 import { formatDate, formatMoneyPaid } from "@/lib/format";
 import { copyOf, defineCopy, type Locale } from "@/lib/locale";
@@ -87,12 +87,11 @@ export function contextValue(
       .join("\n");
   const text = String(value);
   const words = inboxWords(locale);
-  const { tracks } = givingCopy(locale);
   switch (key) {
     case "status":
       return c.status[text] ?? text;
     case "kind":
-      return text in tracks ? tracks[text as GivingTrack].name : text;
+      return (givingCopy(locale).tracks as Record<string, { name: string }>)[text]?.name ?? text;
     case "via":
       return c.via[text] ?? text;
     case "entity_type":
