@@ -173,8 +173,8 @@ BEGIN
     'moved_outside راجعت كشف الجهة الأولى | moved_send راجعت كشف الجهة الأولى');
   _j := pg_temp.as_user('preparer', pg_temp.prepare(pg_temp.org_c())); _b := (_j->>'batch')::uuid;
   PERFORM pg_temp.is('جُهّز ما لم يُسوَّ', _j->>'total', '80.00');
-  PERFORM pg_temp.is('ومن يعتمد يرى أنه جاء من جهةٍ أخرى', (SELECT string_agg((x->>'sent') || ' ' || COALESCE(x->>'moved', '-'), ' | ' ORDER BY x->>'sent') FROM jsonb_array_elements(pg_temp.as_user('approver', format('transfer_batch_screen(%L)', _b))->'lines') x),
-    '30.00 - | 50.00 ' || _a);
+  PERFORM pg_temp.is('ومن يعتمد يرى أنه جاء من جهةٍ أخرى، وأنّ مديراً قال فيه', (SELECT string_agg((x->>'sent') || ' ' || COALESCE(x->>'moved', '-') || ' ' || (x->>'moved_said'), ' | ' ORDER BY x->>'sent') FROM jsonb_array_elements(pg_temp.as_user('approver', format('transfer_batch_screen(%L)', _b))->'lines') x),
+    '30.00 - false | 50.00 ' || _a || ' true');
   PERFORM pg_temp.want('في تحويل: لا يُبدَّل قولٌ فيه', 'plain', pg_temp.say(1, ARRAY[_p2], false), 'moved_in_batch');
   -- وأخطأ في الأوّل فصحّحه.
   PERFORM pg_temp.is('ما قيل يُعرض ليُصحَّح', pg_temp.moved(1), _a || ' ← دار ثانية outside 50.00');
@@ -190,8 +190,9 @@ BEGIN
   -- ومن يعتمد يرى كلّ شهرٍ دُفع والطفل عند جهةٍ أخرى، ولو كان من شهر البدء أو بعده. وما دُفع عند الجهة نفسها ثم عاد إليها طفلُه ليس منه.
   PERFORM pg_temp.is('إعداد الأولى من هذا الشهر', pg_temp.setting(pg_temp.org_a(), pg_temp.month(0))->>'ok', 'true');
   _j := pg_temp.as_user('preparer', pg_temp.prepare(pg_temp.org_a()));
-  PERFORM pg_temp.is('ومن أين جاء كلٌّ منهما', (SELECT string_agg((x->>'child' = (SELECT display_name FROM public.orphans WHERE id = pg_temp.child(3)))::text || ' ' || COALESCE(x->>'moved', '-'), ' | ' ORDER BY x->>'moved' NULLS FIRST)
-    FROM jsonb_array_elements(pg_temp.as_user('approver', format('transfer_batch_screen(%L)', _j->>'batch'))->'lines') x), 'false - | true دار ثانية');
+  -- والذي أرسله إعدادُ جهته الأولى لم يقل فيه أحدٌ شيئاً، فلا يُقال لمن يعتمد إنّ مديراً راجعه.
+  PERFORM pg_temp.is('ومن أين جاء كلٌّ منهما', (SELECT string_agg((x->>'child' = (SELECT display_name FROM public.orphans WHERE id = pg_temp.child(3)))::text || ' ' || COALESCE(x->>'moved' || ' ' || (x->>'moved_said'), '-'), ' | ' ORDER BY x->>'moved' NULLS FIRST)
+    FROM jsonb_array_elements(pg_temp.as_user('approver', format('transfer_batch_screen(%L)', _j->>'batch'))->'lines') x), 'false - | true دار ثانية false');
   RAISE NOTICE 'PASS MP-09 أشهرُ من انتقل من جهةٍ بلا إعداد لا تُرسل حتى يقول مديرٌ أسُوّيت أم لا';
 END $$;
 ROLLBACK TO mp;

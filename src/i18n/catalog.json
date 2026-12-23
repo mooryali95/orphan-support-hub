@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8918,
+ "count": 8919,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -21114,11 +21114,18 @@
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.movedLine": {
-   "en": "Paid before this organization started, while the child was with {0}. Recorded as not settled there.",
-   "ar": "دُفعت قبل بداية هذه الجهة، والطفل يومها عند {0}. قيل إنها لم تُسوَّ هناك.",
+   "en": "Paid while the child was with {0}, before moving to this organization.",
+   "ar": "دُفعت والطفل عند {0}، قبل أن ينتقل إلى هذه الجهة.",
    "kind": "template",
    "params": 1,
-   "hash": "25d7de9f4553",
+   "hash": "52c4896a4a6b",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.movedLineSaid": {
+   "en": "An administrator said it was not settled there.",
+   "ar": "وقال مديرٌ إنها لم تُسوَّ هناك.",
+   "kind": "text",
+   "hash": "1085234a608f",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.movedMonths": {

@@ -1103,9 +1103,12 @@ BEGIN
     'lines', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', l.id, 'line_no', l.line_no, 'child', o.display_name,
         'month', to_char(l.month, 'YYYY-MM'), 'paid', l.paid, 'refunded', l.refunded, 'fee', l.fee, 'sent', l.sent_amount,
         'resent', l.resent,
-        -- شهرٌ دُفع والطفل عند جهةٍ أخرى، أيّاً كان: يراه من يعتمد فيسأل قبل أن يخرج المال.
+        -- شهرٌ دُفع والطفل عند جهةٍ أخرى، أيّاً كان: يراه من يعتمد فيسأل قبل أن يخرج المال. و`moved_said` قاله مديرٌ أم
+        -- هو حكمُ إعداد الجهة الأولى: لا يُقال لمن يعتمد إنّ أحداً راجعه وهو لم يُراجَع.
         'moved', (SELECT COALESCE(c.name, '') FROM public.transfer_carried k LEFT JOIN public.care_organizations c ON c.id = k.from_org
                    WHERE k.source_id = COALESCE(l.payment_id, l.guest_support_id) AND k.from_org IS DISTINCT FROM _b.org_id),
+        'moved_said', EXISTS (SELECT 1 FROM public.transfer_carried k
+                   WHERE k.source_id = COALESCE(l.payment_id, l.guest_support_id) AND k.decided_at IS NOT NULL),
         'row', CASE WHEN d.id IS NOT NULL THEN jsonb_build_object('id', d.id, 'status', d.status,
           'handed_on', d.handed_on, 'handed_amount', d.handed_amount, 'handed_currency', d.handed_currency,
           'due', u.due, 'short', d.handed_amount < u.due,

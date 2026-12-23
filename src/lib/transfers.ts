@@ -234,8 +234,10 @@ export type BatchLine = {
   fee: number;
   sent: number;
   resent: boolean;
-  /** جهةُ الطفل يوم دُفع شهرٌ يسبق بداية هذه الجهة، أو `null`. */
+  /** جهةُ الطفل يوم دُفع هذا الشهر إن كانت غير جهته اليوم، أو `null`. */
   moved: string | null;
+  /** قال مديرٌ إنه لم يُسوَّ عند تلك الجهة. وبغيره لم يقل أحدٌ شيئاً، ولا يُدّعى. */
+  moved_said: boolean;
   row: LineRow | null;
 };
 export type ExcludedLine = {
