@@ -466,8 +466,12 @@ function MonthNode({
   const locale = useLocale();
   // حال البطاقة تصل بعد الرسم الأوّل: الشهر المتعثّر يُفتح حين تصل، وما اختاره القارئ يبقى
   const [chosen, setChosen] = useState<boolean | null>(null);
-  const open = chosen ?? defaultOpen;
   const line = packageLine(m);
+  // شهرٌ لا شيء تحته (لم يُدفع، ولا خبر تحويل يُقال) سطرٌ يُقرأ، لا بابٌ يُفتح على فراغ
+  const inside =
+    told || !!line.issue || line.refunded || (m.payments?.length ?? 0) > 0 || !!m.receipt;
+  const open = inside && (chosen ?? defaultOpen);
+  const Head = inside ? "button" : "div";
   const next = PACKAGE_STEPS.find((s) => !stepReached(line, s));
   const status = m.payment_status;
   const back = refundOf(m);
@@ -492,10 +496,12 @@ function MonthNode({
 
   return (
     <li className="rounded-2xl bg-card shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
-      <button
-        type="button"
-        onClick={() => setChosen(!open)}
-        aria-expanded={open}
+      <Head
+        {...(inside && {
+          type: "button" as const,
+          onClick: () => setChosen(!open),
+          "aria-expanded": open,
+        })}
         className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-start"
       >
         <span
@@ -548,14 +554,16 @@ function MonthNode({
             {c.pay[status]}
           </span>
         )}
-        <ChevronDown
-          className={cn(
-            "size-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",
-            open && "rotate-180",
-          )}
-          aria-hidden="true"
-        />
-      </button>
+        {inside && (
+          <ChevronDown
+            className={cn(
+              "size-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",
+              open && "rotate-180",
+            )}
+            aria-hidden="true"
+          />
+        )}
+      </Head>
       {open && (
         <div className="border-t border-border px-4 pt-4 pb-4">
           {told && <PackageSteps m={m} />}

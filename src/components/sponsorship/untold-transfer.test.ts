@@ -172,6 +172,21 @@ describe("قبل أن تُفتح دولة الطفل للتحويل", () => {
   });
 });
 
+describe("شهرٌ لا شيء تحته", () => {
+  it("سطرٌ يُقرأ لا بابٌ يُفتح على فراغ، والشهر المدفوع يُفتح على إيصاله", () => {
+    const unpaid: LedgerMonth = { ...month, paid: 0, net: 0, payment_status: null };
+    const buttons = (m: LedgerMonth, open = false) => {
+      current = { ...ledger(open), months: [m] };
+      return (html("ar", h(SponsorshipJourney, { ledger: current })).match(/aria-expanded/g) ?? [])
+        .length;
+    };
+    expect(buttons({ ...unpaid, receipt: null, payments: [] })).toBe(0);
+    expect(buttons(month)).toBeGreaterThan(0);
+    // وحين يُقال التحويل ففي الشهر خطواته ولو لم يُدفع
+    expect(buttons({ ...unpaid, receipt: null, payments: [] }, true)).toBeGreaterThan(0);
+  });
+});
+
 describe("رقمٌ واحد اسمه «رقم الإيصال»", () => {
   it("يظهر رقم الإيصال في كلّ شاشة، ورمز التحقق باسمه حيث يُطلب وحده", () => {
     current = ledger(false);
