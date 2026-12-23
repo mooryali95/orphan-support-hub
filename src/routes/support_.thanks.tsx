@@ -15,7 +15,7 @@ import { brandFor, pageTitle } from "@/config/brand";
 import { useGivingCopy } from "@/config/giving-tracks";
 import { claimStorageKey, tokenFromHash } from "@/lib/claim-token";
 import { countryName } from "@/lib/countries";
-import { formatMoney } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { claimGuestSupport } from "@/lib/guest-claim.functions";
 import {
   cancelGuestMonthly,
@@ -519,11 +519,7 @@ function GuestThanks() {
           <p className="font-bold">{t.reserved(countryName(receipt.country, locale))}</p>
           {receipt.claim_deadline && (
             <p className="text-muted-foreground">
-              {t.deadline(
-                new Date(receipt.claim_deadline).toLocaleDateString(locale === "ar" ? "ar" : "en", {
-                  dateStyle: "long",
-                }),
-              )}
+              {t.deadline(formatDate(receipt.claim_deadline, locale, "long"))}
             </p>
           )}
         </div>

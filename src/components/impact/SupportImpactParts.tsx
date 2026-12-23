@@ -2,7 +2,7 @@ import { Check, FileText } from "lucide-react";
 
 import { displayCode, isDemoCode } from "@/lib/demo-label";
 import { formatDate, formatMoney } from "@/lib/format";
-import { defineCopy, intlOf, pluralOf, useCopy, useLocale, type Locale } from "@/lib/locale";
+import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import type { PledgeCard, SupportScope } from "@/lib/support-impact";
 import { cn } from "@/lib/utils";
 
@@ -52,14 +52,6 @@ const COPY = defineCopy("components/impact/SupportImpactParts", {
     months: pluralOf({ one: "{0} month", other: "{0} months" }),
   },
 });
-
-/** «5 أكتوبر 2026»: the day in words, for a payment that happened once */
-function longDate(iso: string, locale: Locale) {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? iso
-    : new Intl.DateTimeFormat(intlOf(locale), { dateStyle: "long" }).format(d);
-}
 
 /** the champagne «بيانات نموذجية» mark the trial puts on every figure it invents */
 export function SampleBadge({ className }: { className?: string }) {
@@ -113,7 +105,7 @@ export function PledgeHead({ item }: { item: PledgeCard }) {
           {(item.once ? c.once : c.monthly)(formatMoney(item.amount, item.currency, locale))}{" "}
         </b>
         {item.once ? (
-          c.on(longDate(item.at, locale))
+          c.on(formatDate(item.at, locale, "long"))
         ) : (
           <>
             {c.since(formatDate(item.at, locale))} ·{" "}

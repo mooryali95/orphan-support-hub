@@ -17,7 +17,7 @@ import { listMySponsorships } from "@/lib/sponsorships.functions";
 import { ActionStrip } from "@/components/sponsorship/ActionStrip";
 import { NoSponsorships } from "@/components/sponsorship/NoSponsorships";
 import { startCheckout, getPaymentMode } from "@/lib/payments.functions";
-import { formatMoneyTotals, totalsByCurrency } from "@/lib/format";
+import { formatMoneyTotals, riyadhToday, totalsByCurrency } from "@/lib/format";
 import { brandFor, pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { refusalText } from "@/lib/refusal-text";
@@ -229,7 +229,7 @@ function DashboardPage() {
   /* qualification and in-kind pledges join the first section, the summary and the record */
   const support = useMyPledgeImpact();
   const kinds = kindSummary({ sponsored: 0, ...support });
-  const year = new Date().getUTCFullYear();
+  const year = riyadhToday().slice(0, 4);
 
   return (
     <DashboardShell title={c.title}>
@@ -274,7 +274,7 @@ function DashboardPage() {
           kinds={kinds}
           className="mb-10"
           statementLink={({ className, children }) => (
-            <Link to="/statements/$year" params={{ year: String(year) }} className={className}>
+            <Link to="/statements/$year" params={{ year }} className={className}>
               {children}
             </Link>
           )}

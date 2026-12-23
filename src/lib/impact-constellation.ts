@@ -9,6 +9,7 @@
  * لا جمع للمبالغ ولا تحويل عملة: النموذج لا يحمل مبلغاً أصلاً. اسم الطفل لكافله المخوَّل
  * وحده (كفالةٌ جارية أو موقوفة أو مكتملة)، ولا صورة أبداً.
  */
+import { moneyMonth } from "@/lib/format";
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
 import type { EvidenceMonth } from "@/lib/impact-evidence";
 import type { ImpactKind } from "@/lib/impact-record";
@@ -73,7 +74,7 @@ export type ConstellationInput = {
 /** statuses under which the sponsor is the child's authorized sponsor */
 const AUTHORIZED = new Set(["active", "paused", "completed"]);
 
-const ym = (v: string) => v.slice(0, 7);
+const ym = moneyMonth;
 const monthIndex = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1;
 
 /** months that stand on a receipt or a delivery document; upcoming and failed ones never count */

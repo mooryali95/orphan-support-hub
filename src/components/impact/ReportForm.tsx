@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useDataFn } from "@/lib/data-port";
+import { riyadhToday } from "@/lib/format";
 import { submitProgressReport } from "@/lib/impact.functions";
 import { createDocumentUploadUrl } from "@/lib/intake.functions";
 import { defineCopy, useCopy } from "@/lib/locale";
@@ -55,9 +56,8 @@ const COPY = defineCopy("components/impact/ReportForm", {
 
 /** الفترة الافتراضية هي الشهر الماضي: التقرير يُكتب عن شهر انقضى. */
 function lastMonth(): string {
-  const d = new Date();
-  d.setMonth(d.getMonth() - 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const [y = 0, m = 1] = riyadhToday().split("-").map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
 }
 
 export function ReportForm({

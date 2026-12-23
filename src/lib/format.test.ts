@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 import {
   ageFromBirthDate,
@@ -5,6 +7,8 @@ import {
   formatMoney,
   formatMoneyTotals,
   fundingPercent,
+  moneyMonth,
+  riyadhToday,
   totalsByCurrency,
 } from "./format";
 
@@ -53,6 +57,57 @@ describe("formatDate", () => {
     expect(formatDate(null)).toBe("—");
     expect(formatDate("")).toBe("—");
     expect(formatDate("nope")).toBe("—");
+  });
+
+  // دُفع 31 ديسمبر 21:30 بتوقيت غرينتش: يومه في الرياض أوّل يناير، على كلّ جهازٍ وعلى الخادم.
+  it("يوم المال يوم الرياض، لا يوم الجهاز", () => {
+    const late = "2026-12-31T21:30:00Z";
+    const was = process.env["TZ"];
+    try {
+      for (const tz of ["UTC", "America/Los_Angeles", "Asia/Jakarta", "Pacific/Kiritimati"]) {
+        process.env["TZ"] = tz;
+        expect(formatDate(late), tz).toContain("2027");
+        expect(formatDate(late, "en"), tz).toContain("Jan 1, 2027");
+        expect(formatDate(late, "en", "long"), tz).toContain("January 1, 2027");
+        expect(formatDate(late, "en", "day"), tz).toContain("January 1");
+        expect(formatDate(late, "ar", "day"), tz).toContain("1 يناير");
+        // يومٌ بلا ساعة يبقى يومه
+        expect(formatDate("2026-12-31", "en"), tz).toContain("Dec 31, 2026");
+        expect(riyadhToday(new Date(late)), tz).toBe("2027-01-01");
+        expect(moneyMonth(late), tz).toBe("2027-01");
+        expect(moneyMonth("2026-12"), tz).toBe("2026-12");
+      }
+    } finally {
+      if (was === undefined) delete process.env["TZ"];
+      else process.env["TZ"] = was;
+    }
+  });
+
+  // شاشات التحويل وشاشات الكافل تكتب أيّامها بهذا وحده: كاتبٌ آخر يعيد يوم المتصفّح.
+  it("لا كاتب أيّامٍ ثانياً في شاشات التحويل والكافل", () => {
+    const screens = [
+      "src/components/admin/transfers",
+      "src/components/org/transfers",
+      "src/components/impact",
+      "src/components/sponsorship",
+      "src/components/account",
+      "src/routes/_authenticated",
+    ].flatMap((dir) =>
+      readdirSync(dir, { recursive: true, encoding: "utf8" })
+        .filter((f) => /\.tsx?$/.test(f) && !f.includes(".test."))
+        .map((f) => `${dir}/${f}`),
+    );
+    const own = [
+      ...screens,
+      "src/routes/support_.thanks.tsx",
+      "src/components/admin/TransferReconcile.tsx",
+    ].filter((f) => {
+      const text = readFileSync(f, "utf8");
+      const days = /toLocaleDateString|dateStyle|getFullYear|getUTCFullYear|toISOString\(\)\.slice/;
+      const loose = text.split("DateTimeFormat(").slice(1);
+      return days.test(text) || loose.some((t) => !t.slice(0, 160).includes("timeZone"));
+    });
+    expect(own).toEqual([]);
   });
 });
 

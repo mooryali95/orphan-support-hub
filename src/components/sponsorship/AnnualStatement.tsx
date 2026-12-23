@@ -19,7 +19,7 @@ import { useGiftDedications } from "@/components/support/use-gift-dedications";
 import { Button } from "@/components/ui/button";
 import { brandFor } from "@/config/brand";
 import { useDataFn, useDataKey } from "@/lib/data-port";
-import { formatDate, formatMoneyExact as exactMoney } from "@/lib/format";
+import { formatDate, formatMoneyExact as exactMoney, riyadhToday } from "@/lib/format";
 import { relationOf } from "@/lib/gift-dedication";
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
 import { defineCopy, dirOf, useCopy, useLocale } from "@/lib/locale";
@@ -138,7 +138,7 @@ export function AnnualStatement({
   const st = statementFor(year, ledgers);
   // the seal stands only on a real, loaded statement with records: never on a sample or an empty year
   const sealed = !sample && !loading && !failed && st.children.length > 0;
-  const thisYear = new Date().getUTCFullYear();
+  const thisYear = Number(riyadhToday().slice(0, 4));
   const years = [...new Set([thisYear, year, ...statementYears(ledgers)])].sort((a, b) => b - a);
 
   // the trial twin sits inside the trial shell's own <main>: one main landmark per page

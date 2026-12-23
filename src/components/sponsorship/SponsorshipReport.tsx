@@ -13,7 +13,7 @@ import { useLedger } from "@/components/sponsorship/ledger-query";
 import { Button } from "@/components/ui/button";
 import { brandFor } from "@/config/brand";
 import { useDemo } from "@/lib/demo-mode";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoney, riyadhToday } from "@/lib/format";
 import { monthState } from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { trialRoute } from "@/lib/trial-gate";
@@ -85,7 +85,7 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
   const brand = brandFor(locale);
   const demo = useDemo();
   const { data, isPending } = useLedger(sponsorshipId);
-  const thisYear = String(new Date().getFullYear());
+  const thisYear = riyadhToday().slice(0, 4);
   const [year, setYear] = useState(thisYear);
   const backLink = demo
     ? { to: trialRoute(`/try/sponsorships/${encodeURIComponent(sponsorshipId)}`) }

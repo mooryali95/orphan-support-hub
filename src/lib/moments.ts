@@ -1,3 +1,4 @@
+import { moneyMonth, riyadhToday } from "@/lib/format";
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
 
 /**
@@ -20,8 +21,6 @@ export type CelebrationMoment = {
   years?: number;
 };
 
-const ym = (iso: string) => iso.slice(0, 7);
-
 function monthsBetween(a: string, b: string): number {
   const [ay, am] = a.split("-").map(Number);
   const [by, bm] = b.split("-").map(Number);
@@ -33,7 +32,7 @@ export function momentsFor(
   ledgers: readonly SponsorshipLedger[],
   now: Date = new Date(),
 ): CelebrationMoment[] {
-  const current = now.toISOString().slice(0, 7);
+  const current = riyadhToday(now).slice(0, 7);
   const out: CelebrationMoment[] = [];
   for (const l of ledgers) {
     const s = l.sponsorship;
@@ -41,7 +40,7 @@ export function momentsFor(
     const child = l.orphan.display_name;
     const paid = l.months.filter((m) => !m.upcoming && m.payment_status === "paid");
     if (s.started_at) {
-      const span = monthsBetween(ym(s.started_at), current);
+      const span = monthsBetween(moneyMonth(s.started_at), current);
       if (span >= 12 && span % 12 === 0 && paid.length >= 12) {
         out.push({
           kind: "anniversary",

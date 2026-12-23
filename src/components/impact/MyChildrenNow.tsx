@@ -33,7 +33,7 @@ import { listChildUpdates } from "@/lib/child-updates.functions";
 import { demoOnly, useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { listReports } from "@/lib/impact.functions";
-import { formatMoney, fundingPercent } from "@/lib/format";
+import { formatDate, formatMoney, fundingPercent, moneyMonth, riyadhToday } from "@/lib/format";
 import {
   evidenceFromLedger,
   monthNow,
@@ -270,7 +270,7 @@ function journeyLink(id: string, demo: boolean, month?: string) {
 }
 
 function statementLink(demo: boolean) {
-  const year = String(new Date().getUTCFullYear());
+  const year = riyadhToday().slice(0, 4);
   return demo
     ? { to: trialRoute(`/try/statements/${year}`) }
     : { to: "/statements/$year" as const, params: { year } };
@@ -280,13 +280,7 @@ function statementLink(demo: boolean) {
 function shortDate(iso: string, locale: string): { iso: string; text: string } | null {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return {
-    iso: iso.slice(0, 10),
-    text: new Intl.DateTimeFormat(locale === "ar" ? "ar-u-nu-latn" : locale, {
-      day: "numeric",
-      month: "long",
-    }).format(d),
-  };
+  return { iso: riyadhToday(d), text: formatDate(iso, locale, "day") };
 }
 
 /** one row of «سجلّ الأثر»: a money month, an approved report or a field update */
@@ -425,7 +419,7 @@ export function MyChildrenNow({
         const at = r.published_at ?? r.created_at;
         return {
           id: `r-${r.id}`,
-          month: at.slice(0, 7),
+          month: moneyMonth(at),
           at,
           child: name,
           sponsorshipId: s.id,
@@ -440,7 +434,7 @@ export function MyChildrenNow({
       ...reps,
       ...items.map((u): RecordRow => ({
         id: `u-${u.id}`,
-        month: u.at.slice(0, 7),
+        month: moneyMonth(u.at),
         at: u.at,
         child: name,
         sponsorshipId: s.id,
@@ -504,8 +498,8 @@ export function MyChildrenNow({
           <Name>{o.display_name}</Name>
         </h3>
         <span className="mt-0.5 block text-small text-muted-foreground">
-          <time dateTime={since.slice(0, 10)}>
-            <bdi>{c.since(month(since.slice(0, 7)))}</bdi>
+          <time dateTime={moneyMonth(since)}>
+            <bdi>{c.since(month(moneyMonth(since)))}</bdi>
           </time>
         </span>
         <span className="mt-1 block text-title font-bold tabular-nums">

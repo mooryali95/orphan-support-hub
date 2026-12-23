@@ -6,6 +6,7 @@
  *
  * لا جمع بين عملتين أبداً: كلّ مجموعٍ هنا بعملته.
  */
+import { moneyMonth } from "@/lib/format";
 import type { LedgerMonth, LedgerPayment, SponsorshipLedger } from "@/lib/ledger.functions";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
 
@@ -173,8 +174,6 @@ export type JourneyEvent =
   | { kind: "learned"; month: string; titles: string[] }
   | { kind: "milestone"; month: string; milestone: Milestone };
 
-const monthKey = (iso: string) => iso.slice(0, 7);
-
 /**
  * ما حدث في الكفالة مجموعاً بالشهر، الأحدث أولاً: الأشهر بمحطّاتها، والتقارير المعتمدة
  * (تصل الكافلَ معتمدةً وحدها)، وما اجتازه الطفل، والمحطّات.
@@ -190,11 +189,11 @@ export function journeyByMonth(
   for (const ms of childMilestones(ledger, now))
     add({
       kind: "milestone",
-      month: ms.kind === "first_delivered" ? ms.month : monthKey(ms.on),
+      month: ms.kind === "first_delivered" ? ms.month : moneyMonth(ms.on),
       milestone: ms,
     });
   for (const r of reports) {
-    if (r.published_at) add({ kind: "report", month: monthKey(r.published_at), report: r });
+    if (r.published_at) add({ kind: "report", month: moneyMonth(r.published_at), report: r });
   }
   for (const [month, titles] of Object.entries(learned)) {
     if (titles.length) add({ kind: "learned", month, titles });
