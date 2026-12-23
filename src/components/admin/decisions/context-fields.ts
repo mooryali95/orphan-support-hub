@@ -1,5 +1,6 @@
 import { inboxWords } from "@/components/admin/today/inbox-line";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
+import { givingCopy } from "@/config/giving-tracks";
 import { countryName } from "@/lib/countries";
 import { formatDate, formatMoneyPaid } from "@/lib/format";
 import { copyOf, defineCopy, type Locale } from "@/lib/locale";
@@ -21,7 +22,6 @@ const COPY = defineCopy("components/admin/decisions/context-fields", {
       cancelled: "أُلغي",
       archived: "خرج من البرنامج",
     } as Record<string, string>,
-    kind: { in_kind: "دعم عيني", qualification: "تأهيل" } as Record<string, string>,
     via: {
       session: "من حساب صاحب التعديل",
       service: "من النظام",
@@ -45,7 +45,6 @@ const COPY = defineCopy("components/admin/decisions/context-fields", {
       cancelled: "Cancelled",
       archived: "Left the programme",
     } as Record<string, string>,
-    kind: { in_kind: "In kind support", qualification: "Training" } as Record<string, string>,
     via: {
       session: "From the editor's account",
       service: "From the system",
@@ -92,7 +91,7 @@ export function contextValue(
     case "status":
       return c.status[text] ?? text;
     case "kind":
-      return c.kind[text] ?? text;
+      return (givingCopy(locale).tracks as Record<string, { name: string }>)[text]?.name ?? text;
     case "via":
       return c.via[text] ?? text;
     case "entity_type":

@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { DELIVERY_OVERDUE_DAYS } from "@/lib/admin-deliveries";
 
 const read = (p: string) => readFileSync(p, "utf8");
+/** ملفّات العرض تُحذف معه يوم الإطلاق (`trial:remove`)، فلا يُطلب منها شيءٌ بعده. */
+const TRIAL = existsSync("src/components/try/TryShell.tsx");
 
 describe("the old delivery confirmation path is gone", () => {
   it("keeps no screen, port or call of the removed functions", () => {
@@ -13,7 +15,7 @@ describe("the old delivery confirmation path is gone", () => {
       "src/components/org/OrgInbox.tsx",
       "src/lib/ledger.functions.ts",
       "src/lib/admin-deliveries.functions.ts",
-      "src/lib/try-org.ts",
+      ...(TRIAL ? ["src/lib/try-org.ts"] : []),
       "src/integrations/supabase/types.ts",
     ]) {
       expect(read(p), p).not.toMatch(

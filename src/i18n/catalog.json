@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8903,
+ "count": 8901,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -14230,20 +14230,6 @@
    "ar": "فارغ",
    "kind": "text",
    "hash": "605b2c777d28",
-   "file": "src/components/admin/decisions/context-fields.ts"
-  },
-  "components/admin/decisions/context-fields.kind.in_kind": {
-   "en": "In kind support",
-   "ar": "دعم عيني",
-   "kind": "text",
-   "hash": "152cd22e43f6",
-   "file": "src/components/admin/decisions/context-fields.ts"
-  },
-  "components/admin/decisions/context-fields.kind.qualification": {
-   "en": "Training",
-   "ar": "تأهيل",
-   "kind": "text",
-   "hash": "7751e9f0daad",
    "file": "src/components/admin/decisions/context-fields.ts"
   },
   "components/admin/decisions/context-fields.status.active": {
