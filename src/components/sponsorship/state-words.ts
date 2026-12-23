@@ -6,6 +6,7 @@ const COPY = defineCopy("components/sponsorship/state-words", {
   ar: {
     pending: "تنتظر الدفع لتبدأ",
     running: "جارية",
+    pastDue: "لم يكتمل دفعها",
     ends: (date: string) => `تنتهي في ${date}، ولا يُخصم منك شيء بعدها`,
     resumes: (date: string) => `موقوفة بطلبك حتى ${date}، ثم تُستأنف تلقائياً`,
     stopped: "أوقفنا خصمها الشهري، ولا شيء مطلوب منك",
@@ -17,6 +18,7 @@ const COPY = defineCopy("components/sponsorship/state-words", {
   en: {
     pending: "Waiting for payment to start",
     running: "Running",
+    pastDue: "A payment did not go through",
     ends: (date: string) => `Ends on ${date}, and nothing is charged after that`,
     resumes: (date: string) => `Paused at your request until ${date}, then resumes automatically`,
     stopped: "We stopped its monthly charge, and nothing is needed from you",
@@ -41,7 +43,8 @@ export function useStateWords(): (s: Subject, charge?: string) => string {
     const ends = endingOn(s);
     if (ends) return c.ends(formatDate(ends, locale));
     if (s.status === "pending_payment") return c.pending;
-    if (s.status === "active") return s.type === "one_time" ? c.once : c.running;
+    if (s.status === "active")
+      return s.type === "one_time" ? c.once : charge === "past_due" ? c.pastDue : c.running;
     if (s.status !== "paused") return c.over;
     if (s.paused_until) return c.resumes(formatDate(s.paused_until, locale));
     return charge === "released" ? c.released : charge === "stopped" ? c.stopped : c.paused;

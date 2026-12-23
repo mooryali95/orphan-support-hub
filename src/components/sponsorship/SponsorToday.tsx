@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 
 import { Name } from "@/components/kit/Name";
-import { useChargeStates } from "@/components/sponsorship/giving-state";
+import { useChargeStates, usePastDue } from "@/components/sponsorship/giving-state";
 import { ContactLine } from "@/components/support/ContactLine";
 import { SponsorActions } from "@/components/sponsorship/SponsorActions";
 import { useStateWords } from "@/components/sponsorship/state-words";
@@ -49,6 +49,7 @@ export function SponsorToday() {
   const rows = q.data?.sponsorships ?? [];
   const { running, next, monthly } = sponsorToday(rows);
   const charge = useChargeStates(running.length > 0) ?? {};
+  const due = usePastDue(running.length > 0);
   return (
     <PanelState
       pending={q.isPending}
@@ -76,7 +77,7 @@ export function SponsorToday() {
                   <span className="min-w-0 flex-1">
                     <Name className="font-bold">{s.orphan?.display_name ?? c.deletedFile}</Name>
                     <span className="block text-small text-muted-foreground">
-                      {words(s, charge[s.id])}
+                      {words(s, due[s.id] ? "past_due" : charge[s.id])}
                     </span>
                   </span>
                   <DirIcon sense="forward" className="size-4 shrink-0 text-muted-foreground" />

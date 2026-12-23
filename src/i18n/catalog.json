@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9089,
+ "count": 9090,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -37474,6 +37474,13 @@
    "ar": "انتهت",
    "kind": "text",
    "hash": "2a33809c854d",
+   "file": "src/components/sponsorship/state-words.ts"
+  },
+  "components/sponsorship/state-words.pastDue": {
+   "en": "A payment did not go through",
+   "ar": "لم يكتمل دفعها",
+   "kind": "text",
+   "hash": "fa8e6d5f07e8",
    "file": "src/components/sponsorship/state-words.ts"
   },
   "components/sponsorship/state-words.paused": {
