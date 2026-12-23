@@ -74,6 +74,15 @@ BEGIN
   VALUES ('general', 'qualification', 'country', 'LK', 70, 'USD', false, 'paid', 'fake', 'sb-place', 70, 'USD', _m + 6, 'G-SB-PLACE') RETURNING id INTO _g;
   PERFORM pg_temp.fund('guest_support', _g, 9);
   PERFORM pg_temp.is('دعمُ مكان', pg_temp.parts('USD'), '220 20 30 4.5 0 0 12 0 0 153.5'); PERFORM pg_temp.agree('دعمُ مكان');
+  -- شهرُ ضيفٍ خُصّص منه على تعهّده قبل أن يصير كفالة: ما خُصّص من التعهّد هو من هذا الشهر نفسه، في الحساب وفي مكانه.
+  _g := pg_temp.tf_claimed_guest(pg_temp.child(6), 50, 'USD', _m + 7, pg_temp.who('sponsor2')); PERFORM pg_temp.settle(_g, 0);
+  INSERT INTO public.support_pledges (supporter_id, kind, target_type, orphan_id, country_code, amount, currency, status)
+  VALUES (pg_temp.who('sponsor2'), 'qualification', 'orphan', pg_temp.child(6), 'LK', 50, 'USD', 'active') RETURNING id INTO _s;
+  _f := pg_temp.fund('pledge', _s, 15); PERFORM pg_temp.want('اعتماد ما على التعهّد', 'plain', format('admin_fund_allocation_approve(%L, %L)', _f, 'رأيت كشف المكتب'), 'ok');
+  PERFORM pg_temp.is('تعهّدٌ وحده ليس من مال الكفالات', pg_temp.parts('USD'), '270 20 30 4.5 0 0 12 0 0 203.5');
+  UPDATE public.guest_supports SET pledge_id = _s WHERE id = _g;
+  PERFORM pg_temp.is('وهو منه حين يكون تعهّدَ شهرِ ضيف', pg_temp.parts('USD'), '270 20 30 4.5 0 0 27 0 0 188.5'); PERFORM pg_temp.agree('تعهّدُ الضيف');
+  PERFORM pg_temp.is('ومكانه يقوله', (SELECT x.in_fund::text FROM public.payment_places(NULL, NULL, ARRAY[(SELECT sponsorship_id FROM public.guest_supports WHERE id = _g)]) x WHERE x.source_id = _g), '15.00');
   RAISE NOTICE 'PASS SB-01 — كلّ جزءٍ في مكانه، وأجزاؤه تُجمع إلى حاصله';
 END $$;
 
