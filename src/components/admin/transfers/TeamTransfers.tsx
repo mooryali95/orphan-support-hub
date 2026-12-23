@@ -18,8 +18,10 @@ export default function TeamTransfers({ team }: { team: { code: string; role: st
   const demo = useDemo();
   const [open, setOpen] = useState<boolean | null>(null);
   const n = useTransferTurns();
+  // ما فُتح لخطوةٍ يبقى مفتوحاً بعد آخرها، فلا يُطوى ومن أنهاها لم يقرأ بعدُ أن التحويل اكتمل.
+  if (open === null && n > 0) setOpen(true);
   if (demo) return null;
-  const show = open ?? n > 0;
+  const show = open ?? false;
   return (
     <details
       open={show}

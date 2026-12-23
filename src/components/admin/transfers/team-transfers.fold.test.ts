@@ -1,0 +1,41 @@
+import { createElement } from "react";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+
+const waiting = vi.hoisted(() => ({ n: 0 }));
+vi.mock("@/components/admin/transfers/TransferTurnsDoor", () => ({
+  useTransferTurns: () => waiting.n,
+}));
+vi.mock("@/lib/demo-mode", () => ({ useDemo: () => false }));
+vi.mock("@/components/admin/transfers/TransferBatches", () => ({ default: () => "the batch" }));
+
+import TeamTransfers from "@/components/admin/transfers/TeamTransfers";
+
+/**
+ * المتصفّح يرسل «toggle» حين يُفتح القسم وحده، وقد يصل قبل أن تثبّت React الشجرة فيضيع. فلا يُعتمد عليه:
+ * من أكّد آخر أسرةٍ يبقى أمامه «اكتمل التحويل»، ولا يُطوى القسم في وجهه.
+ */
+describe("the team's transfers, opened for a step", () => {
+  beforeAll(() => vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true));
+
+  it("stays open once the last step is done, and never opens itself without one", async () => {
+    const view = () => createElement(TeamTransfers, { team: [{ code: "SN", role: "supervisor" }] });
+    let page!: ReactTestRenderer;
+    const show = async (n: number) => {
+      waiting.n = n;
+      await act(async () => {
+        if (page) page.update(view());
+        else page = create(view());
+      });
+      return page.root.findByType("details").props["open"] as boolean;
+    };
+    expect(await show(0)).toBe(false);
+    expect(await show(2)).toBe(true);
+    expect(await show(0)).toBe(true);
+    // وما طواه القارئ بيده لا يُفتح عليه ثانية
+    await act(async () =>
+      page.root.findByType("details").props["onToggle"]({ currentTarget: { open: false } }),
+    );
+    expect(await show(3)).toBe(false);
+  });
+});

@@ -511,7 +511,6 @@ function Screen({ team }: { team?: Team | undefined }) {
             {head.title}
           </h2>
           <Later>
-            {" "}
             <BatchDetail
               key={opened.id}
               id={opened.id}
