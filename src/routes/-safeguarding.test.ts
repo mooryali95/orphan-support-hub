@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import raw from "@/config/brand.json";
 import { BRAND, safeguardingOfficer } from "@/config/brand";
+import { reportErrorOf, reportRef } from "@/lib/safeguarding-report.functions";
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 
@@ -28,7 +29,6 @@ describe("safeguarding officer", () => {
     const src = read("src/routes/safeguarding.tsx");
     expect(src).toContain("safeguardingOfficer()");
     expect(src).toContain("officerPending");
-    expect(src).toContain('"submit_safeguarding_report"');
   });
 });
 
@@ -67,13 +67,41 @@ describe("safeguarding storage", () => {
         /GRANT (INSERT|UPDATE|DELETE)[^;]*safeguarding_reports TO (anon|authenticated)/,
       );
   });
-  it("is reachable only through the submit function, which opens an officers' ticket", () => {
-    expect(sql).toMatch(
-      /GRANT EXECUTE ON FUNCTION public\.submit_safeguarding_report\(text, text, text, text\) TO anon, authenticated/,
+  it("is reachable only from our server, which counts each sender apart, and opens an officers' ticket", () => {
+    expect(now).toContain(
+      "DROP FUNCTION public.submit_safeguarding_report(text, text, text, text);",
     );
-    const body = now.slice(now.indexOf("FUNCTION public.submit_safeguarding_report"));
-    expect(body).toMatch(/SECURITY DEFINER SET search_path = public, pg_temp/);
+    const body = now.slice(now.indexOf("CREATE FUNCTION public.submit_safeguarding_report"));
+    expect(body).toMatch(/SECURITY DEFINER SET search_path = public/);
     expect(body.slice(0, body.indexOf("$fn$;"))).toContain("public.safeguarding_report_ticket(");
+    expect(now).toMatch(
+      /GRANT EXECUTE ON FUNCTION public\.submit_safeguarding_report\([^)]*\) TO service_role;/,
+    );
+    expect(now).not.toMatch(
+      /GRANT EXECUTE ON FUNCTION public\.submit_safeguarding_report[^;]*TO [^;]*(anon|authenticated)/,
+    );
+    const page = read("src/routes/safeguarding.tsx");
+    expect(page).toContain("useServerFn(sendSafeguardingReport)");
+    expect(page).not.toContain("@/integrations/supabase/client");
+    const fn = read("src/lib/safeguarding-report.functions.ts");
+    // الحساب من الجلسة المتحقَّق منها، ونصّ البلاغ لا يصل إلى سجلّ الخادم.
+    expect(fn).toContain("supabaseAdmin.auth.getClaims(token)");
+    expect(fn).toContain('logServerError("safeguarding.report", r.error);');
+  });
+  it("gives the reporter the number the officer sees, and names each refusal", () => {
+    expect(reportRef("0a1b2c3d-0000-4000-8000-000000000000")).toBe("H-0A1B2C3D");
+    expect(now).toContain("'H-' || upper(left(");
+    expect(reportErrorOf("rate_limited")).toBe("rate_limited");
+    expect(reportErrorOf("concern_length")).toBe("concern_length");
+    expect(reportErrorOf("boom")).toBe("failed");
+  });
+  it("after sending says what happens next and that the field organisation is not told", () => {
+    const page = read("src/routes/safeguarding.tsx");
+    expect(page).toContain("لا تُخبر المنصّة الجهةَ الميدانية بأنّك أبلغت");
+    expect(page).toContain("does not tell the field organisation that you reported");
+    // ومن رُدّ أو تعذّر إرساله يقرأ أين يذهب إن كان الطفل في خطر.
+    expect(page.match(/فاتّصل بالشرطة في بلدك/g)).toHaveLength(2);
+    expect(page.match(/call the police in your country/g)).toHaveLength(2);
   });
 });
 

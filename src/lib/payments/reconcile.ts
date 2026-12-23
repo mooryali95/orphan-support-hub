@@ -350,6 +350,8 @@ export async function runMoneyReconcile(
   const unbatchedPayments = await alertTick(db, "transfer_unbatched_alerts_tick");
   // نصّا حجز التحويل يُمحيان بعد 12 شهراً من رفعه، ويبقى رمزه ويوماه.
   const transferNotesSweep = await optionalTick(db, "transfer_notes_sweep");
+  // بلاغ حمايةٍ فات وقت ردّه: يعود تنبيه المسؤول به. لا يُعاد عددٌ ولا خبر، فسجلّ التشغيل يقرؤه من ليس مسؤولاً.
+  await optionalTick(db, "safeguarding_overdue_tick");
   return {
     events,
     transitions,

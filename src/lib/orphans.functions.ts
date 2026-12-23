@@ -30,8 +30,8 @@ function publicClient() {
  * الميلاد من الجدول مباشرةً. وقد سُحبت هذه الأعمدة من المنح في حاجب
  * الأطفال، فالقراءة تمرّ الآن بدالّةٍ تفحص صلة القارئ بالطفل.
  *
- * وجهةُ الرعاية تُقرأ كما كانت: بياناتها بيانات مؤسّسة معلنة، لا بيانات
- * طفل.
+ * وجهته الميدانية لا تُسمّى هنا: اسمها ومدينتها مع اسم الطفل وعمره وبلده يكفي ليُعرف في بلدته.
+ * يصل منها `org_approved` وحده، فتقول الصفحة إنّ له جهةً معتمدة في بلده.
  */
 export const getPublicOrphan = createServerFn({ method: "GET" })
   .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
@@ -41,22 +41,8 @@ export const getPublicOrphan = createServerFn({ method: "GET" })
       _orphan: data.id,
     });
     // تعذّر الخادم ليس «ملفّاً غير متاح»: يُقال إنّ التحميل تعذّر، ومعه إعادة المحاولة.
-    if (error) return { orphan: null, org: null, failed: true as boolean };
-    const orphan = (view ?? null) as OrphanView | null;
-    if (!orphan) return { orphan: null, org: null, failed: false as boolean };
-
-    const { data: org } = orphan.org_id
-      ? await supabase
-          .from("care_organizations")
-          .select("id, name, city, region, about")
-          .eq("id", orphan.org_id)
-          .maybeSingle()
-      : { data: null };
-
-    // في حشدٍ صغير تدلّ مدينة الجهة على الطفل: تُحذف من الردّ نفسه لا
-    // من العرض فقط، فما يصل المتصفّح قد قُرئ.
-    const safeOrg = org && orphan.cohort_small ? { ...org, city: null, region: null } : org;
-    return { orphan, org: safeOrg ?? null, failed: false as boolean };
+    if (error) return { orphan: null, failed: true as boolean };
+    return { orphan: (view ?? null) as OrphanView | null, failed: false as boolean };
   });
 
 export type PlatformStats = {

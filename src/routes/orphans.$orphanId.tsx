@@ -59,7 +59,7 @@ import { refusalText } from "@/lib/refusal-text";
 import type { GiftRelation } from "@/lib/gift-dedication";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/sponsor-draft";
 import { trialSlots } from "@/lib/trial-slots";
-import { resolveCountry } from "@/lib/countries";
+import { countryName, resolveCountry } from "@/lib/countries";
 import { assertOrphanId } from "@/lib/orphan-id";
 import {
   amountAfterSwitch,
@@ -118,8 +118,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     ages: AGE_BAND_LABELS as Record<string, string>,
     needsH: "تفاصيل الاحتياج الشهري",
     needCats: NEED_CATEGORY_LABELS,
-    org: "الجهة الميدانية",
-    hiddenLoc: "الموقع التفصيلي محجوب حمايةً للطفل",
+    org: (country: string) => `جهةٌ ميدانية معتمدة في ${country}`,
     monthlyNeed: "الاحتياج الشهري",
     covered: "اكتملت تغطية الاحتياج الشهري",
     coveredPct: (p: number, rest: string) => `تمّت تغطية ${p}%، والمتبقي ${rest}`,
@@ -206,8 +205,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
       clothing: "Clothing",
       other: "Other",
     } as Record<string, string>,
-    org: "Field organization",
-    hiddenLoc: "The exact location is hidden to protect the child",
+    org: (country: string) => `An approved field organisation in ${country}`,
     monthlyNeed: "Monthly need",
     covered: "Their need is fully covered",
     coveredPct: (p: number, rest: string) => `${p}% covered, ${rest} still needed`,
@@ -268,7 +266,6 @@ const orphanQuery = (orphanId: string) =>
     queryFn: () =>
       withTimeout(getPublicOrphan({ data: { id: orphanId } }), () => ({
         orphan: null,
-        org: null,
         failed: true as boolean,
       })),
   });
@@ -770,22 +767,14 @@ function OrphanDetail() {
               </div>
             )}
 
-            {data.org && (
-              <div className="mt-6 rounded-2xl border border-border bg-card p-6">
-                <h2 className="flex items-center gap-2 text-lg font-bold">
-                  <Building2 className="size-5 text-shore-need" /> {t.org}
-                </h2>
-                <p className="mt-2 font-semibold">{data.org.name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {/* في حشدٍ صغير تدلّ مدينة الجهة على الطفل، فتُحجب. */}
-                  {orphan.cohort_small
-                    ? t.hiddenLoc
-                    : [data.org.city, data.org.region].filter(Boolean).join(" · ")}
-                </p>
-                {data.org.about && (
-                  <p className="mt-3 text-sm leading-7 text-muted-foreground">{data.org.about}</p>
-                )}
-              </div>
+            {orphan.org_approved && childCountry && (
+              <p
+                className="mt-6 flex items-center gap-2 rounded-2xl border border-border bg-card p-6 font-semibold"
+                data-child-org
+              >
+                <Building2 className="size-5 shrink-0 text-shore-need" aria-hidden="true" />
+                {t.org(countryName(childCountry, locale))}
+              </p>
             )}
           </div>
 
