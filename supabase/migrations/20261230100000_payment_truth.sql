@@ -446,7 +446,13 @@ BEGIN
   IF _s.sponsor_id IS NULL THEN RETURN; END IF;
   _money := public.notice_amount(_amount, _currency);
 
-  IF _succeeded THEN
+  IF _succeeded AND _s.status IN ('cancelled', 'completed') THEN
+    -- قيل له إن كفالته انتهت ولن يُخصم بعدها شيء، وهذا الخصم سبق نهايتها ووصل خبره بعدها.
+    PERFORM public.notify(_s.sponsor_id, 'payment_succeeded',
+      'وصلت دفعةٌ سبقت نهاية كفالتك',
+      'خُصم ' || _money || ' قبل أن تنتهي كفالتك، ولن يُخصم منك شيء بعدها. تجد إيصاله في «أثري».',
+      '/dashboard', 'sponsorship', _sponsorship);
+  ELSIF _succeeded THEN
     -- من دفع شهره الأوّل بلا حساب بدأت كفالته حين ربطها، لا بخصم شهرها الثاني.
     _first := (SELECT count(*) = 1 FROM public.sponsorship_payments
                 WHERE sponsorship_id = _sponsorship AND status = 'paid')
@@ -477,6 +483,16 @@ BEGIN
       '/dashboard', 'sponsorship', _sponsorship);
   END IF;
 END $fn$;
+
+-- هل انتهت الكفالة عند وقت الخصم لا عند وصول خبره: تجديدٌ خُصم قبل نهايتها ووصل بعدها شهرٌ عاديّ. وكفالةٌ
+-- لم تبدأ بعدُ وأُغلق طلبها لا يفتحها خصمٌ سبق الإغلاق: يُردّ.
+CREATE OR REPLACE FUNCTION public.sponsorship_ended_at(_s public.sponsorships, _at TIMESTAMPTZ)
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT (_s.status IN ('cancelled', 'completed') AND (_s.started_at IS NULL OR _s.ended_at IS NULL OR _at >= _s.ended_at))
+      OR (_s.cancel_effective_at IS NOT NULL AND _at >= _s.cancel_effective_at)
+      OR EXISTS (SELECT 1 FROM public.orphans o WHERE o.id = _s.orphan_id AND o.status = 'archived'
+                  AND (_s.started_at IS NULL OR o.exited_at IS NULL OR _at >= o.exited_at));
+$fn$;
 
 -- ٦) التجديد المتعثّر --------------------------------------------------------
 
@@ -795,7 +811,7 @@ BEGIN
   IF _held THEN PERFORM public.charge_stop_mistake(_s.id, _payment);
   ELSIF _stop = 'consented' THEN PERFORM public.charge_stop_resumed(_s.id); END IF;
   UPDATE public.sponsorships
-     SET status = CASE WHEN _stop IN ('mistake', 'before') THEN _s.status ELSE 'active' END,
+     SET status = CASE WHEN _s.status IN ('cancelled', 'completed') OR _stop IN ('mistake', 'before') THEN _s.status ELSE 'active' END,
          provider = _provider,
          provider_subscription_id = COALESCE(_subscription_id, provider_subscription_id),
          started_at = COALESCE(started_at, _at), paused_until = NULL,
@@ -805,6 +821,8 @@ BEGIN
 
   IF NOT _held THEN PERFORM public.announce_payment(_s.id, true, _amt, _cur); END IF;
   PERFORM public.apply_early_refunds(_s.id, _provider, _ref);
+  -- وصل خبره بعد أن انتهت بغير طلب صاحبها أو غادر الطفل: القرار فيه الآن كغيره من أشهرها.
+  IF EXISTS (SELECT 1 FROM public.sponsorship_over v WHERE v.sponsorship_id = _s.id) THEN PERFORM public.charge_hold_raise(ARRAY[_s.id]); END IF;
   RETURN jsonb_build_object('outcome', 'recorded', 'payment_id', _payment,
                             'month', to_char(_month, 'YYYY-MM'), 'held', _held);
 END $fn$;
@@ -857,7 +875,7 @@ BEGIN
     UPDATE public.sponsorships
        SET status = CASE WHEN status IN ('cancelled', 'completed') THEN status
                          ELSE 'cancelled'::public.sponsorship_status END,
-           ended_at = COALESCE(ended_at, now()),
+           ended_at = COALESCE(ended_at, LEAST(now(), _t)),
            end_reason = COALESCE(end_reason, CASE WHEN cancel_requested_at IS NOT NULL
                                                   THEN 'sponsor_cancelled' ELSE 'provider_cancelled' END),
            paused_until = NULL,
