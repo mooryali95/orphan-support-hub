@@ -110,11 +110,27 @@ const COPY = defineCopy("components/admin/console/RecordsConsole", {
     } as Record<string, string>,
     viewerStatus: { admin: "الإدارة", other: "غير الإدارة" } as Record<string, string>,
     scope: {
-      identity: "الهوية والصورة",
-      location: "الموقع",
+      identity: "الاسم والصورة",
+      location: "الموقع وتاريخ الميلاد",
+      group: "المجموعة",
       story: "القصّة",
+      journey: "الرحلة التعليمية",
+      progress: "التقدّم",
+      results: "النتائج",
       traits: "السمات",
+      reports: "التقارير",
+      profile_deep: "الصحّة والأسرة والسكن",
+      contact: "التواصل",
+      team_file: "الملفّ الميداني كاملاً",
+      transfer_slip: "إيصال تسليم المال",
+      "profile:identity": "الملفّ الكامل: الهوية",
+      "profile:photos": "الملفّ الكامل: الصور",
+      "profile:education": "الملفّ الكامل: التعليم",
+      "profile:health_summary": "الملفّ الكامل: الملخّص الصحّي",
+      "profile:activities": "الملفّ الكامل: الأنشطة",
+      "profile:updates": "الملفّ الكامل: الأخبار",
     } as Record<string, string>,
+    scopeOther: "قسمٌ آخر من الملفّ",
     docs: {
       death_certificate: "شهادة وفاة الوالد",
       birth_certificate: "شهادة ميلاد اليتيم",
@@ -309,11 +325,27 @@ const COPY = defineCopy("components/admin/console/RecordsConsole", {
     } as Record<string, string>,
     viewerStatus: { admin: "Administration", other: "Others" } as Record<string, string>,
     scope: {
-      identity: "Identity and photo",
-      location: "Location",
+      identity: "Name and photo",
+      location: "Location and birth date",
+      group: "Group",
       story: "Story",
+      journey: "Learning journey",
+      progress: "Progress",
+      results: "Results",
       traits: "Traits",
+      reports: "Reports",
+      profile_deep: "Health, family and housing",
+      contact: "Contact",
+      team_file: "The whole field file",
+      transfer_slip: "Money handover receipt",
+      "profile:identity": "Full profile: identity",
+      "profile:photos": "Full profile: photos",
+      "profile:education": "Full profile: education",
+      "profile:health_summary": "Full profile: health summary",
+      "profile:activities": "Full profile: activities",
+      "profile:updates": "Full profile: updates",
     } as Record<string, string>,
+    scopeOther: "Another part of the file",
     docs: {
       death_certificate: "Parent's death certificate",
       birth_certificate: "Child's birth certificate",
@@ -492,7 +524,9 @@ function entitiesFor(c: Copy, locale: Locale): { [K in RecordKind]: Entity<RowOf
     </bdi>
   );
   const ltr = (v: string | null | undefined) => <bdi dir="ltr">{v ?? "—"}</bdi>;
-  const scopes = (list: string[]) => list.map((x) => label(c.scope, x)).join(c.listSep) || "—";
+  // رمزٌ جديد لم تُكتب كلمته بعد يُقال إنه قسمٌ من الملفّ، ولا يُقرأ رمزه.
+  const scopes = (list: string[]) =>
+    [...new Set(list.map((x) => c.scope[x] ?? c.scopeOther))].join(c.listSep) || "—";
 
   return {
     orphans: {
@@ -847,13 +881,13 @@ function entitiesFor(c: Copy, locale: Locale): { [K in RecordKind]: Entity<RowOf
       statuses: c.viewerStatus,
       rowTitle: (r) => `${isolate(r.name)} · ${isolate(r.viewer ?? "")}`,
       columns: [
-        { label: c.who, cell: (r) => ltr(r.viewer) },
+        { label: c.who, cell: (r) => <bdi>{r.viewer ?? "—"}</bdi> },
         { label: c.child, cell: (r) => <bdi className="font-bold">{r.name}</bdi> },
         { label: c.scopeCol, cell: (r) => scopes(r.scopes) },
         { label: c.when, cell: (r) => date(r.created_at) },
       ],
       details: (r) => [
-        [c.who, ltr(r.viewer)],
+        [c.who, <bdi>{r.viewer ?? "—"}</bdi>],
         [c.child, childWithCode(r.name, r.code)],
         [c.scopeCol, scopes(r.scopes)],
         [

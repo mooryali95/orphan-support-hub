@@ -27,6 +27,7 @@ import { RecordsConsole } from "@/components/admin/console/RecordsConsole";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { AdminMfaGate } from "@/components/admin/AdminMfaGate";
 import { TestAccounts } from "@/components/admin/TestAccounts";
+import { SafeguardingDoor } from "@/components/admin/contact-center/SafeguardingDoor";
 import { AdminExports, AdminSponsorsList } from "@/components/admin/AdminLists";
 import { CountryWorkspace } from "@/components/admin/countries/CountryWorkspace";
 import { ChildFileSheet } from "@/components/admin/data/WorkTools";
@@ -355,6 +356,7 @@ function AdminPage() {
 
           {tab === "today" && (
             <div className="mt-6 space-y-10">
+              <SafeguardingDoor onOpen={() => open("contacts", { view: "safeguarding" })} />
               <TransferTurnsDoor count={turns} onOpen={() => setTab("transfers")} />
               <TodayQueue
                 access={ADMIN_ACCESS}

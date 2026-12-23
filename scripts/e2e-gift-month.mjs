@@ -621,6 +621,34 @@ export const STEPS = [
         granted_by: w.s.people.adminA.id,
         revoked_at: null,
       });
+      // ما بعد التسمية الأولى طلبٌ يقرّره مديرٌ ثالث: لا يُسحب آخر مسؤول، ولا يُسمّى آخر بضغطة واحد.
+      w.check(
+        "the only officer cannot be removed, and a second one is asked for",
+        (await line.getByRole("button").count()) === 0 &&
+          (await said(panel)).includes("كلّف مديراً ثانياً"),
+        await said(panel),
+      );
+      await pick.selectOption(w.s.people.approver.id);
+      await panel.getByLabel("السبب").fill("يغطّي غياب المسؤول");
+      await panel.getByRole("button", { name: "اطلب تكليفه", exact: true }).click();
+      const asks = panel.locator("[data-sg-asks]");
+      await asks.getByText("أنت من طلبه").waitFor();
+      const c = await w.on("adminC");
+      await c.goto(`${w.base}/admin?tab=contacts`);
+      const other = c.locator("[data-sg-asks]");
+      await other.getByText("يغطّي غياب المسؤول").waitFor();
+      await w.shot(c, "1-second-officer-is-asked-for");
+      await other.getByLabel("سبب قرارك").fill("ننتظر تدريبها أوّلاً");
+      await other.getByRole("button", { name: "ارفض", exact: true }).click();
+      await other.waitFor({ state: "detached" });
+      const [ask] = await w.sql`
+        select requested_by, decided_by, decision from public.cc_safeguarding_officer_requests
+         where subject = ${w.s.people.approver.id} order by requested_at desc limit 1`;
+      w.row("a second admin decided the request, not the one who asked", ask, {
+        requested_by: w.s.people.adminA.id,
+        decided_by: w.s.people.adminC.id,
+        decision: "rejected",
+      });
     },
   },
   {
@@ -2293,6 +2321,14 @@ export const STEPS = [
       );
       const after = await tickets();
       w.check("one ticket is stored", after.length === before.n + 1);
+      const [{ ref }] = await w.sql`select public.safeguarding_ref(${after[0].id}) as ref`;
+      w.check(
+        "the reporter leaves with the number the officer sees, and is told who is not informed",
+        (await said(answer)).includes(ref) &&
+          (await said(answer)).includes("لا تُخبر المنصّة الجهةَ الميدانية بأنّك أبلغت."),
+        await said(answer),
+      );
+      await w.shot(page, "6-report-is-sent");
       w.row("restricted and urgent", after[0], {
         category: "safeguarding",
         restricted: true,
@@ -2310,9 +2346,11 @@ export const STEPS = [
       );
 
       const badr = await w.on("adminB");
-      await badr.goto(`${w.base}/admin?tab=contacts`);
+      // من «اليوم» إلى الطابور بضغطة: لا يفتح صفحةً تقول إنّه فارغ
+      await badr.goto(`${w.base}/admin`);
+      await badr.locator("[data-safeguarding-door]").click();
       const queue = badr.locator("[data-ticket-queue]");
-      await queue.getByRole("group").first().getByRole("button", { name: "حماية الطفل" }).click();
+      await queue.getByText(ref).first().waitFor();
       const mine = queue.locator(`[data-ticket="${after[0].id}"]`);
       await mine.getByRole("button").click();
       const view = queue.locator(`[data-ticket-view="${after[0].id}"]`);
@@ -2338,7 +2376,7 @@ export const STEPS = [
         differs(before.contacts, texts.contacts),
       );
       const seen = tabs.filter((t) =>
-        [mark, contact, after[0].id].some((x) => texts[t].includes(x)),
+        [mark, contact, after[0].id, ref].some((x) => texts[t].includes(x)),
       );
       w.check(`an ordinary admin finds it on none of her ${tabs.length} pages`, !seen.length, seen);
       w.check(

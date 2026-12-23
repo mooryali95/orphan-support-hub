@@ -14,6 +14,8 @@ export type ChargeHold = {
   since: string | null;
   payments: { month: string; amount: number; currency: string; in_open_batch: boolean }[];
   undecided: { month: string; amount: number; currency: string }[];
+  /** الطفل مجمّد للمراجعة: الردّ وإنهاء الكفالة لمسؤول الحماية، والانتظار لأيّ مدير. */
+  officer_decides: boolean;
 };
 
 export const getChargeHold = createServerFn({ method: "GET" })

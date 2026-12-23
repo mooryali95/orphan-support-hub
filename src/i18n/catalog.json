@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8996,
+ "count": 9041,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -220,10 +220,10 @@
    "file": "src/components/admin/data/sources/KillSwitches.tsx"
   },
   "admin/kill-switches.freezeHint": {
-   "en": "Stops every source write and every new sponsorship for this child until it's lifted. Existing sponsorships are untouched.",
-   "ar": "يوقف كل كتابةٍ من المصادر وكل كفالةٍ جديدة لهذا الطفل حتى يُرفع. الكفالات القائمة لا تُمسّ.",
+   "en": "Stops source writes, new sponsorships and the monthly charge of existing ones, and keeps the child out of transfers until it is lifted. A freeze alone ends no sponsorship.",
+   "ar": "يوقف كتابة المصادر، والكفالات الجديدة، والخصم الشهري من الكفالات القائمة، ويُخرج الطفل من التحويلات حتى يُرفع. ولا تنتهي كفالةٌ بالتجميد وحده.",
    "kind": "text",
-   "hash": "0105634bfaf0",
+   "hash": "3f9d97b81290",
    "file": "src/components/admin/data/sources/KillSwitches.tsx"
   },
   "admin/kill-switches.freezeTitle": {
@@ -2805,10 +2805,10 @@
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.safeguarding_officer": {
-   "en": "An active safeguarding officer on the platform",
-   "ar": "مسؤول الحماية مفعّلٌ في المنصّة",
+   "en": "Two active safeguarding officers, so one covers for the other",
+   "ar": "مسؤولا حمايةٍ مفعّلان، يغطّي أحدهما غياب الآخر",
    "kind": "text",
-   "hash": "d64ee51667a3",
+   "hash": "318f85fc94cc",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.scheduler": {
@@ -4215,18 +4215,109 @@
    "hash": "9cae13d3c4f9",
    "file": "src/components/admin/console/RecordsConsole.tsx"
   },
-  "components/admin/console/RecordsConsole.scope.identity": {
-   "en": "Identity and photo",
-   "ar": "الهوية والصورة",
+  "components/admin/console/RecordsConsole.scope.contact": {
+   "en": "Contact",
+   "ar": "التواصل",
    "kind": "text",
-   "hash": "06dd36a19235",
+   "hash": "ed1a30acf506",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
+  "components/admin/console/RecordsConsole.scope.group": {
+   "en": "Group",
+   "ar": "المجموعة",
+   "kind": "text",
+   "hash": "ba469a59db31",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
+  "components/admin/console/RecordsConsole.scope.identity": {
+   "en": "Name and photo",
+   "ar": "الاسم والصورة",
+   "kind": "text",
+   "hash": "59a18f864480",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
+  "components/admin/console/RecordsConsole.scope.journey": {
+   "en": "Learning journey",
+   "ar": "الرحلة التعليمية",
+   "kind": "text",
+   "hash": "820b2f53a249",
    "file": "src/components/admin/console/RecordsConsole.tsx"
   },
   "components/admin/console/RecordsConsole.scope.location": {
-   "en": "Location",
-   "ar": "الموقع",
+   "en": "Location and birth date",
+   "ar": "الموقع وتاريخ الميلاد",
    "kind": "text",
-   "hash": "c3668cc12d14",
+   "hash": "c67dcad4ddf3",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
+  "components/admin/console/RecordsConsole.scope.profile:activities": {
+   "en": "Full profile: activities",
+   "ar": "الملفّ الكامل: الأنشطة",
+   "kind": "text",
+   "hash": "9d2889e4d39c",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
+  "components/admin/console/RecordsConsole.scope.profile:education": {
+   "en": "Full profile: education",
+   "ar": "الملفّ الكامل: التعليم",
+   "kind": "text",
+   "hash": "43a9bf8c8292",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
+  "components/admin/console/RecordsConsole.scope.profile:health_summary": {
+   "en": "Full profile: health summary",
+   "ar": "الملفّ الكامل: الملخّص الصحّي",
+   "kind": "text",
+   "hash": "8d85420e86f8",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
+  "components/admin/console/RecordsConsole.scope.profile:identity": {
+   "en": "Full profile: identity",
+   "ar": "الملفّ الكامل: الهوية",
+   "kind": "text",
+   "hash": "a94b4b2f9ad4",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
+  "components/admin/console/RecordsConsole.scope.profile:photos": {
+   "en": "Full profile: photos",
+   "ar": "الملفّ الكامل: الصور",
+   "kind": "text",
+   "hash": "7708745082c7",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
+  "components/admin/console/RecordsConsole.scope.profile:updates": {
+   "en": "Full profile: updates",
+   "ar": "الملفّ الكامل: الأخبار",
+   "kind": "text",
+   "hash": "a6f4096d3782",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
+  "components/admin/console/RecordsConsole.scope.profile_deep": {
+   "en": "Health, family and housing",
+   "ar": "الصحّة والأسرة والسكن",
+   "kind": "text",
+   "hash": "2720f68dd3ca",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
+  "components/admin/console/RecordsConsole.scope.progress": {
+   "en": "Progress",
+   "ar": "التقدّم",
+   "kind": "text",
+   "hash": "e7314b351a5c",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
+  "components/admin/console/RecordsConsole.scope.reports": {
+   "en": "Reports",
+   "ar": "التقارير",
+   "kind": "text",
+   "hash": "c22ea696174e",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
+  "components/admin/console/RecordsConsole.scope.results": {
+   "en": "Results",
+   "ar": "النتائج",
+   "kind": "text",
+   "hash": "3ed63b2a553f",
    "file": "src/components/admin/console/RecordsConsole.tsx"
   },
   "components/admin/console/RecordsConsole.scope.story": {
@@ -4236,6 +4327,13 @@
    "hash": "231a7bd471c2",
    "file": "src/components/admin/console/RecordsConsole.tsx"
   },
+  "components/admin/console/RecordsConsole.scope.team_file": {
+   "en": "The whole field file",
+   "ar": "الملفّ الميداني كاملاً",
+   "kind": "text",
+   "hash": "5b8e765a2df7",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
   "components/admin/console/RecordsConsole.scope.traits": {
    "en": "Traits",
    "ar": "السمات",
@@ -4243,11 +4341,25 @@
    "hash": "5cc2f2182f35",
    "file": "src/components/admin/console/RecordsConsole.tsx"
   },
+  "components/admin/console/RecordsConsole.scope.transfer_slip": {
+   "en": "Money handover receipt",
+   "ar": "إيصال تسليم المال",
+   "kind": "text",
+   "hash": "39810f72e075",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
   "components/admin/console/RecordsConsole.scopeCol": {
    "en": "Scope",
    "ar": "النطاق",
    "kind": "text",
    "hash": "a7af96e192ee",
+   "file": "src/components/admin/console/RecordsConsole.tsx"
+  },
+  "components/admin/console/RecordsConsole.scopeOther": {
+   "en": "Another part of the file",
+   "ar": "قسمٌ آخر من الملفّ",
+   "kind": "text",
+   "hash": "035422c5902a",
    "file": "src/components/admin/console/RecordsConsole.tsx"
   },
   "components/admin/console/RecordsConsole.search": {
@@ -6941,6 +7053,27 @@
    "hash": "512ddce8de50",
    "file": "src/components/admin/contact-center/JourneyManager.tsx"
   },
+  "components/admin/contact-center/SafeguardingDoor.waiting.one": {
+   "en": "{0} safeguarding report is waiting for you",
+   "ar": "بلاغ حمايةٍ واحد ينتظرك",
+   "kind": "plural",
+   "hash": "b98b2729cd95",
+   "file": "src/components/admin/contact-center/SafeguardingDoor.tsx"
+  },
+  "components/admin/contact-center/SafeguardingDoor.waiting.other": {
+   "en": "{0} safeguarding reports are waiting for you",
+   "ar": "{0} بلاغ حمايةٍ ينتظرك",
+   "kind": "plural",
+   "hash": "53b622713413",
+   "file": "src/components/admin/contact-center/SafeguardingDoor.tsx"
+  },
+  "components/admin/contact-center/SafeguardingDoor.where": {
+   "en": "Safeguarding",
+   "ar": "حماية الطفل",
+   "kind": "text",
+   "hash": "07631ace9a7c",
+   "file": "src/components/admin/contact-center/SafeguardingDoor.tsx"
+  },
   "components/admin/contact-center/SampleMark.derived": {
    "en": "This contact is a sample because it is linked to a payment on the test provider, and stays one even if the mark is lifted.",
    "ar": "هذه الجهة عيّنة لأنها مرتبطة بدفع على المزوّد التجريبي، ويبقى ذلك ولو رُفعت العلامة.",
@@ -7628,6 +7761,93 @@
    "hash": "4d78e47a912e",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
+  "components/admin/contact-center/TicketQueue.askAboutMe": {
+   "en": "This is about you, so another admin decides it.",
+   "ar": "هذا الطلب عنك، فيقرّره مديرٌ آخر.",
+   "kind": "text",
+   "hash": "2b9cb2caa516",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.askApprove": {
+   "en": "Approve",
+   "ar": "اعتمد",
+   "kind": "text",
+   "hash": "2db52612c0be",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.askBy": {
+   "en": "Asked by {0}",
+   "ar": "طلبه {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "d777f2e33bf2",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.askGrant": {
+   "en": "Name {0}",
+   "ar": "تكليف {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "91e10008db10",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.askGrantBtn": {
+   "en": "Ask to name them",
+   "ar": "اطلب تكليفه",
+   "kind": "text",
+   "hash": "a40b6d8b38ef",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.askMine": {
+   "en": "You asked for this, so another admin approves it. You can withdraw it.",
+   "ar": "أنت من طلبه، فيعتمده مديرٌ آخر. ولك أن تسحبه.",
+   "kind": "text",
+   "hash": "6ab38a95a684",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.askReason": {
+   "en": "Your reason (at least five characters)",
+   "ar": "سبب قرارك (خمسة أحرف على الأقل)",
+   "kind": "text",
+   "hash": "48c6a0590235",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.askReject": {
+   "en": "Reject",
+   "ar": "ارفض",
+   "kind": "text",
+   "hash": "f08bed0a4546",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.askRevoke": {
+   "en": "Remove {0}",
+   "ar": "سحب تكليف {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "cf311927f14f",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.askRevokeBtn": {
+   "en": "Ask to remove",
+   "ar": "اطلب سحب تكليفه",
+   "kind": "text",
+   "hash": "8d73eaeb278c",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.askWithdraw": {
+   "en": "Withdraw",
+   "ar": "اسحب الطلب",
+   "kind": "text",
+   "hash": "da0aa558bd27",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.asked": {
+   "en": "The request was sent and takes effect when another admin approves it.",
+   "ar": "أُرسل الطلب، ويقع حين يعتمده مديرٌ آخر.",
+   "kind": "text",
+   "hash": "f3b358fff909",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
   "components/admin/contact-center/TicketQueue.assignMe": {
    "en": "Assign to me",
    "ar": "أسندها لي",
@@ -7810,6 +8030,20 @@
    "hash": "eaa467c741be",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
+  "components/admin/contact-center/TicketQueue.errors.already_asked": {
+   "en": "This was already asked for and waits for another admin.",
+   "ar": "طُلب هذا من قبل، وينتظر اعتماد مديرٍ آخر.",
+   "kind": "text",
+   "hash": "85cb458c9be6",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.errors.already_officer": {
+   "en": "This admin is already a safeguarding officer.",
+   "ar": "هذا المدير مسؤول حمايةٍ من قبل.",
+   "kind": "text",
+   "hash": "33f0b2630f2d",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
   "components/admin/contact-center/TicketQueue.errors.bad_assignee": {
    "en": "This account cannot work on the ticket.",
    "ar": "هذا الحساب لا يملك العمل على التذكرة.",
@@ -7859,6 +8093,13 @@
    "hash": "e4d23fbeb6af",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
+  "components/admin/contact-center/TicketQueue.errors.last_officer": {
+   "en": "This is the last officer, and reports are never left without a reader. Name another one first.",
+   "ar": "هو آخر مسؤول، ولا تبقى البلاغات بلا قارئ. كلّف غيره أوّلاً.",
+   "kind": "text",
+   "hash": "4ebcf983bbb0",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
   "components/admin/contact-center/TicketQueue.errors.mfa_required": {
    "en": "This decision needs two factor sign in.",
    "ar": "هذا القرار يلزمه الدخول بخطوتين.",
@@ -7887,6 +8128,13 @@
    "hash": "8cbfc6c22876",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
+  "components/admin/contact-center/TicketQueue.errors.not_officer": {
+   "en": "This admin is no longer a safeguarding officer.",
+   "ar": "سُحب تكليف هذا المدير من قبل.",
+   "kind": "text",
+   "hash": "b89b82108c4e",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
   "components/admin/contact-center/TicketQueue.errors.not_self": {
    "en": "You cannot grant the flag to yourself.",
    "ar": "لا تمنح العلامة لنفسك.",
@@ -7906,6 +8154,13 @@
    "ar": "تذكرة الحماية عاجلة دائماً.",
    "kind": "text",
    "hash": "28569d863eec",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.errors.same_person": {
+   "en": "The admin who asked for the change does not approve it.",
+   "ar": "من طلب التغيير لا يعتمده.",
+   "kind": "text",
+   "hash": "5535be82a02a",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/contact-center/TicketQueue.errors.ticket_closed": {
@@ -8069,11 +8324,32 @@
    "hash": "921550ee6e54",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
+  "components/admin/contact-center/TicketQueue.officerAsks": {
+   "en": "Waiting for another admin",
+   "ar": "ينتظر اعتماد مديرٍ آخر",
+   "kind": "text",
+   "hash": "9480f3d70157",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
   "components/admin/contact-center/TicketQueue.officerChoose": {
    "en": "Choose an admin",
    "ar": "اختر مديراً",
    "kind": "text",
    "hash": "5b82e9817704",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.officerFew": {
+   "en": "One officer is not enough: while they are away, nobody reads the reports. Name a second admin.",
+   "ar": "مسؤولٌ واحد لا يكفي: إن غاب بقيت البلاغات بلا قارئ. كلّف مديراً ثانياً.",
+   "kind": "text",
+   "hash": "6bf3f9007a3b",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
+  "components/admin/contact-center/TicketQueue.officerLast": {
+   "en": "The last officer. Name another before removing this one.",
+   "ar": "آخر مسؤول، فلا يُسحب قبل أن يُكلَّف غيره.",
+   "kind": "text",
+   "hash": "6e8d2b539a59",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/contact-center/TicketQueue.officerNoFactor.one": {
@@ -8111,6 +8387,13 @@
    "hash": "ee298c99cb8c",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
+  "components/admin/contact-center/TicketQueue.officerZero": {
+   "en": "Nobody reads the reports right now. The first one you name starts at once.",
+   "ar": "لا أحد يقرأ البلاغات الآن. أوّل تكليفٍ يقع في الحال بلا اعتماد.",
+   "kind": "text",
+   "hash": "37ed1e5b8642",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
   "components/admin/contact-center/TicketQueue.officers": {
    "en": "Safeguarding officers",
    "ar": "مسؤولو الحماية",
@@ -8119,10 +8402,10 @@
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/contact-center/TicketQueue.officersLead": {
-   "en": "A safeguarding officer is an admin who reads and follows up safeguarding reports. Another admin names them with a written reason, and every grant, revoke and view is recorded. Country teams never see these reports.",
-   "ar": "المسؤول مديرٌ يقرأ بلاغات الحماية ويتابعها. يكلّفه مديرٌ آخر بسببٍ مكتوب، وكلّ تكليفٍ وسحبٍ واطّلاعٍ يُسجَّل. وفرق الدول لا ترى هذه البلاغات.",
+   "en": "A safeguarding officer is an admin who reads and follows up safeguarding reports. One admin asks for a change with a written reason, another approves it, and all of it is recorded. Country teams never see these reports.",
+   "ar": "المسؤول مديرٌ يقرأ بلاغات الحماية ويتابعها. تغييره يطلبه مديرٌ بسببٍ مكتوب ويعتمده مديرٌ آخر، وكلّ ذلك يُسجَّل. وفرق الدول لا ترى هذه البلاغات.",
    "kind": "text",
-   "hash": "6422ede53a5d",
+   "hash": "1b4b4544890e",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/contact-center/TicketQueue.open": {
@@ -8223,18 +8506,18 @@
    "hash": "1812d582baf5",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
+  "components/admin/contact-center/TicketQueue.reportRef": {
+   "en": "Report number",
+   "ar": "رقم البلاغ",
+   "kind": "text",
+   "hash": "355720780f59",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
   "components/admin/contact-center/TicketQueue.resolution": {
    "en": "Resolution",
    "ar": "الحل",
    "kind": "text",
    "hash": "8d556b22a4c8",
-   "file": "src/components/admin/contact-center/TicketQueue.tsx"
-  },
-  "components/admin/contact-center/TicketQueue.revoke": {
-   "en": "Revoke",
-   "ar": "اسحب التكليف",
-   "kind": "text",
-   "hash": "ab6886902f79",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/contact-center/TicketQueue.revoked": {
@@ -13818,6 +14101,13 @@
    "hash": "12e47e65ad4a",
    "file": "src/components/admin/decisions/copy.ts"
   },
+  "components/admin/decisions.sentences.unnamed": {
+   "en": "Administration",
+   "ar": "الإدارة",
+   "kind": "text",
+   "hash": "6a509e4c7c53",
+   "file": "src/components/admin/decisions/copy.ts"
+  },
   "components/admin/decisions.sentences.updateApproved": {
    "en": "{0} approved an update for the sponsor",
    "ar": "{0} اعتمد تحديثاً للكافل",
@@ -14122,6 +14412,13 @@
    "ar": "لم يعد في هذه الكفالة مبلغ ينتظر الإرسال. لا قرار مطلوب، ويُغلق البند وحده.",
    "kind": "text",
    "hash": "c2b9c134cb63",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.errors.officer_decides": {
+   "en": "This child's file is under review, so refunding and ending the sponsorship is for a safeguarding officer. You can choose to wait.",
+   "ar": "ملفّ هذا الطفل قيد المراجعة، فرد المبلغ وإنهاء الكفالة لمسؤول الحماية. ولك أن تنتظر.",
+   "kind": "text",
+   "hash": "27099b343d90",
    "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
   },
   "components/admin/decisions/ChargeHoldDecision.errors.person_is_org": {
@@ -55493,13 +55790,6 @@
    "hash": "cefdb90bbbe4",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
-  "routes/orphans.orphanId.hiddenLoc": {
-   "en": "The exact location is hidden to protect the child",
-   "ar": "الموقع التفصيلي محجوب حمايةً للطفل",
-   "kind": "text",
-   "hash": "69db3056f6b0",
-   "file": "src/routes/orphans.$orphanId.tsx"
-  },
   "routes/orphans.orphanId.impactFull": {
    "en": "Covers {0}'s full monthly need",
    "ar": "يُكمل حاجة {0} الشهرية كاملةً",
@@ -55658,10 +55948,11 @@
    "file": "src/routes/orphans.$orphanId.tsx"
   },
   "routes/orphans.orphanId.org": {
-   "en": "Field organization",
-   "ar": "الجهة الميدانية",
-   "kind": "text",
-   "hash": "626fb702d798",
+   "en": "An approved field organisation in {0}",
+   "ar": "جهةٌ ميدانية معتمدة في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "32a61481b65a",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
   "routes/orphans.orphanId.payLater": {
@@ -55836,10 +56127,10 @@
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.failed": {
-   "en": "The report could not be sent. Please try again.",
-   "ar": "تعذّر إرسال البلاغ. حاول مرّة أخرى.",
+   "en": "Your report did not reach us, and what you wrote is still here. Send it again, and if a child is in danger right now, call the police in your country.",
+   "ar": "لم يصل بلاغك، وما كتبته باقٍ هنا. أعد الإرسال، وإن كان الطفل في خطرٍ الآن فاتّصل بالشرطة في بلدك.",
    "kind": "text",
-   "hash": "d4bfb757111b",
+   "hash": "cd513d411a87",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.fallbackEmail": {
@@ -55877,6 +56168,13 @@
    "hash": "6c26a125ad23",
    "file": "src/routes/safeguarding.tsx"
   },
+  "routes/safeguarding.keep": {
+   "en": "Keep it, and mention it if you write to us.",
+   "ar": "احفظه واذكره إن راسلتنا.",
+   "kind": "text",
+   "hash": "d10417a5d4e8",
+   "file": "src/routes/safeguarding.tsx"
+  },
   "routes/safeguarding.loading": {
    "en": "Preparing the form",
    "ar": "جارٍ تجهيز النموذج",
@@ -55889,6 +56187,13 @@
    "ar": "اسمك (اختياري)",
    "kind": "text",
    "hash": "a29374db2aae",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.next": {
+   "en": "The safeguarding officer opens it and decides what is needed. If you left an email or phone, that is how the officer reaches you if more is needed.",
+   "ar": "يفتحه مسؤول الحماية ويقرّر ما يلزم. وإن تركت بريدك أو هاتفك فبه يصل إليك إن احتاج إلى مزيد.",
+   "kind": "text",
+   "hash": "47a1403eafb3",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.officerHeading": {
@@ -55919,11 +56224,25 @@
    "hash": "c4ab438eb76d",
    "file": "src/routes/safeguarding.tsx"
   },
-  "routes/safeguarding.rateLimited": {
-   "en": "Many reports arrived just now. Please try again shortly.",
-   "ar": "وصلت بلاغاتٌ كثيرة الآن. حاول بعد قليل.",
+  "routes/safeguarding.quiet": {
+   "en": "The platform does not tell the field organisation that you reported.",
+   "ar": "لا تُخبر المنصّة الجهةَ الميدانية بأنّك أبلغت.",
    "kind": "text",
-   "hash": "b7ce32c86e9c",
+   "hash": "9ea43efddb23",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.rateLimited": {
+   "en": "We received several reports from you in the past hour. Try again in an hour, and if a child is in danger right now, call the police in your country.",
+   "ar": "وصلنا منك أكثر من بلاغٍ في هذه الساعة. حاول بعد ساعة، وإن كان الطفل في خطرٍ الآن فاتّصل بالشرطة في بلدك.",
+   "kind": "text",
+   "hash": "b16029b55d93",
+   "file": "src/routes/safeguarding.tsx"
+  },
+  "routes/safeguarding.ref": {
+   "en": "Your report number",
+   "ar": "رقم بلاغك",
+   "kind": "text",
+   "hash": "77ad7c0bb9e4",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.responseHeading": {

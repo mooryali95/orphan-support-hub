@@ -119,6 +119,8 @@ export const ATTEST_ITEMS = [
 ] as const;
 export type AttestItem = (typeof ATTEST_ITEMS)[number];
 export const DRILL_MAX_AGE_DAYS = 92;
+/** أقلّ من يقرأ بلاغات الحماية قبل الإطلاق: مسؤولٌ ومن يغطّي غيابه. */
+export const OFFICERS_NEEDED = 2;
 
 export type Attestation = {
   item: string;
@@ -361,14 +363,14 @@ export function launchReadiness(input: LaunchInput): LaunchRow[] {
   for (const [id, name] of COMMS_ENV_ROWS) {
     rows.push(row(id, input.commsEnv?.[name] === true ? "ok" : "missing", [name]));
   }
-  // مسؤول حماية فعّال مسمّى في المنصّة، يظهر ببريده المقنّع وحده.
+  // مسؤولا حمايةٍ فعّالان: واحدٌ وحده إن غاب بقي البلاغ بلا قارئ. يظهران ببريدٍ مقنّع.
   const sg = input.safeguardingOfficers === undefined ? null : input.safeguardingOfficers;
   rows.push(
     sg === null
       ? row("safeguarding_officer", "unknown")
-      : sg.active > 0
+      : sg.active >= OFFICERS_NEEDED
         ? row("safeguarding_officer", "ok", sg.named)
-        : row("safeguarding_officer", "missing", ["cc_safeguarding_officers"]),
+        : row("safeguarding_officer", "missing", [`${sg.active}/${OFFICERS_NEEDED}`, ...sg.named]),
   );
 
   // بعد نهاية المهلة يفقد من لم يوثّق عاملاً ثانياً الوصول: يُنبَّه قبلها.

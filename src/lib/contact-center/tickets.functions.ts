@@ -170,11 +170,26 @@ export const setSafeguardingOfficer = createServerFn({ method: "POST" })
       .parse(i),
   )
   .handler(async ({ data, context }) =>
-    rpc<null>(context.supabase, "admin_safeguarding_officer_set", {
+    rpc<"done" | "asked">(context.supabase, "admin_safeguarding_officer_set", {
       _user: data.user,
       _grant: data.grant,
       _reason: data.reason,
     }),
+  );
+
+export const decideSafeguardingOfficer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((i: unknown) =>
+    z
+      .object({ id: uuid, approve: z.boolean(), reason: z.string().trim().min(5).max(500) })
+      .parse(i),
+  )
+  .handler(async ({ data, context }) =>
+    rpc<"approved" | "rejected" | "withdrawn">(
+      context.supabase,
+      "admin_safeguarding_officer_decide",
+      { _request: data.id, _approve: data.approve, _reason: data.reason },
+    ),
   );
 
 export const replyTicket = createServerFn({ method: "POST" })
