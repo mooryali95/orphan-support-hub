@@ -408,8 +408,9 @@ BEGIN
   SELECT * INTO _g FROM public.claimed_first_month(_s.id);
   _gm := date_trunc('month', public.cc_local_day(_g.paid_at))::date;
   -- ودفعةٌ بلا شهرٍ مكتوب صدر إيصالها قبل هذه الهجرة بيوم UTC: يبقى شهرها ورقمه، ولا تسقط من أوّل السجلّ.
-  _from := LEAST(_from, _gm, (SELECT date_trunc('month', min(p.paid_at::date))::date FROM public.sponsorship_payments p
-                               WHERE p.sponsorship_id = _s.id AND p.period_start IS NULL AND p.status = 'paid'));
+  -- وكلُّ شهرٍ مدفوعٍ يظهر، ولو سبق شهرَ البدء أو رُدّ بعدها: مجموعُ الشهور هو المجموع.
+  _from := LEAST(_from, _gm, (SELECT date_trunc('month', min(COALESCE(p.period_start, p.paid_at::date)))::date FROM public.sponsorship_payments p
+                               WHERE p.sponsorship_id = _s.id AND p.status IN ('paid', 'refunded', 'disputed')));
   _to := CASE WHEN _s.status IN ('cancelled', 'completed')
               THEN date_trunc('month', public.cc_local_day(COALESCE(_s.ended_at, now())))::date
               ELSE (date_trunc('month', public.transfer_today()) + interval '1 month')::date END;

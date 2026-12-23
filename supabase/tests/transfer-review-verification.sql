@@ -617,7 +617,8 @@ ROLLBACK TO tr;
 DO $$
 DECLARE _g UUID; _g2 UUID; _x RECORD; _j JSONB; _e UUID;
 BEGIN
-  PERFORM pg_temp.open_a('wamy_bears', pg_temp.this_month());
+  -- من الشهر الماضي: دُفع قبل أربعين دقيقة، وقد يكون ذلك آخرَ شهرٍ في الرياض.
+  PERFORM pg_temp.open_a('wamy_bears', pg_temp.last_month());
   UPDATE auth.users SET email = 'tw-sponsor@example.test' WHERE id = pg_temp.who('sponsor');
   _g := public.create_guest_child_support(pg_temp.child(1), 50, 'USD', repeat('a', 64), NULL, 'SA', 'explicit');
   UPDATE public.guest_supports SET provider = 'fake', provider_checkout_id = 'co-13' WHERE id = _g;

@@ -362,6 +362,11 @@ BEGIN
   IF pg_temp.month('tran_riyadh') <> '2026-12' OR pg_temp.month('ord_l1_old') IS NOT NULL THEN
     RAISE EXCEPTION 'FAIL — شهر الرياض: % / %', pg_temp.month('tran_riyadh'), pg_temp.month('ord_l1_old');
   END IF;
+  -- بدأت في الساعات نفسها: شهرُ بدئها في الرياض نوفمبر، ودفعتُها الأولى بشهر أكتوبر. تبقى في السجلّ، ولو رُدّت كلّها.
+  UPDATE public.sponsorships SET started_at = '2026-10-31 22:00+00' WHERE id = _s;
+  PERFORM public.mark_provider_payment(_s, 'creem', 'ord_l1_old', NULL, 'refunded', 60, 'evt_old_back', 'ref_old_back', 'EUR');
+  IF (SELECT m->>'payment_status' || ' ' || (m->>'refunded_amount') FROM jsonb_array_elements(public.sponsorship_ledger(_s)->'months') m WHERE m->>'month' = '2026-10') IS DISTINCT FROM 'refunded 60.00' THEN
+    RAISE EXCEPTION 'FAIL — شهرٌ دُفع ثم رُدّ سقط من أوّل السجلّ: %', public.sponsorship_ledger(_s)->'months'; END IF;
   RAISE NOTICE 'PASS — الجديد بشهر الرياض، والإيصال القديم برقمه';
 END $$;
 
