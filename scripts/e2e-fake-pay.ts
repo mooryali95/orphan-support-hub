@@ -447,14 +447,21 @@ async function monthlyChild(tx: Tx) {
                           where provider_payment_id = ${`pay_${guest}_2`}`;
   check(won!["status"] === "paid", "كسب المنازعة يعيد الدفعة", won);
 
+  // بعد خصم الشهر الثاني بساعة: إلغاءٌ أقدم من آخر خصمٍ خبرٌ قديم لا يُؤخذ به.
   const cancel = await deliver(tx, {
     ...base,
     id: `evt_${guest}_3`,
     kind: "subscription.cancelled",
+    occurred_at: nextMonth(6),
   });
   check(cancel.status === 200, "حدث الإلغاء يمرّ", cancel);
-  const [spAfter] = await tx`select status from public.sponsorships where id = ${sponsorship}`;
-  check(spAfter!["status"] !== "active", "الإلغاء يتبع الكفالة", spAfter);
+  const [spAfter] = await tx`select status, provider_cancel_state as asked
+                               from public.sponsorships where id = ${sponsorship}`;
+  check(
+    spAfter!["status"] === "cancelled" && spAfter!["asked"] === "done",
+    "الإلغاء يتبع الكفالة، ولا يُطلب من المزوّد ثانيةً",
+    spAfter,
+  );
 }
 
 /** كافلٌ مسجَّل تعثّرت بطاقته: من الخبر إلى صفحة البطاقة إلى الاسترجاع إلى إلغائه من الصفحة نفسها. */
@@ -1136,11 +1143,16 @@ async function missedEvents(tx: Tx) {
     "الدفعة مقيَّدة قبل أن تُعدّ جلستُها مهجورة، وردُّها بعدها",
     row,
   );
-  const mails = await tx`select title, guest_mail from public.notifications
+  // رُدّ بعضها قبل أن يصل خبرُها: رسالةٌ واحدة تقول الاثنين بلغتيها، لا «وصل» ثم «رُدّ».
+  const mails = await tx`select title, body, guest_mail from public.notifications
                           where entity = 'guest_support' and entity_id = ${guest}`;
+  const said = String(mails[0]?.["body"]);
   check(
-    mails.length === 2 && mails.filter((m) => m["guest_mail"] === "refund").length === 1,
-    "وإيصالٌ واحد، وخبرُ ردٍّ واحد",
+    mails.length === 1 &&
+      said.includes("25.00 USD") &&
+      said.includes("رُدّ منه 5.00 USD") &&
+      said.includes("of which 5.00 USD was refunded"),
+    "ورسالةٌ واحدة: إيصالُها وفيه ما رُدّ منها",
     mails,
   );
   const left = (await issues()).filter((i) => i["status"] === "open");
