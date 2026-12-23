@@ -1,0 +1,279 @@
+-- ═══════════════════════════════════════════════════════════════
+-- أين كلُّ سنتٍ الآن: جوابٌ واحد (`payment_places`) يقرؤه التحويل وسجلّ الدعم والردّ والتنبيه والتغطية (MP-01 إلى MP-08)
+-- ═══════════════════════════════════════════════════════════════
+-- حالاتٌ مسمّاة لما وجده الهجوم الثاني. والتتابعات العشوائية في `money-conservation-verification.sql`.
+\set ON_ERROR_STOP on
+\pset pager off
+SET client_min_messages = notice;
+BEGIN;
+\ir fixtures/transfer-fixture.sql
+\ir fixtures/transfer-world.sql
+
+CREATE FUNCTION pg_temp.is(_label TEXT, _got TEXT, _want TEXT) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN IF _got IS DISTINCT FROM _want THEN RAISE EXCEPTION 'FAIL — %: جاء % وأُريد %', _label, COALESCE(_got, 'لا شيء'), COALESCE(_want, 'لا شيء'); END IF; END $$;
+CREATE FUNCTION pg_temp.month(_back INTEGER) RETURNS date LANGUAGE sql STABLE AS $$
+  SELECT (date_trunc('month', public.transfer_today()) - make_interval(months => _back))::date $$;
+CREATE FUNCTION pg_temp.at(_on DATE) RETURNS timestamptz LANGUAGE sql STABLE AS $$
+  SELECT LEAST((_on::timestamp + interval '9 hours') AT TIME ZONE 'Asia/Riyadh', now()) $$;
+CREATE FUNCTION pg_temp.org_c() RETURNS uuid LANGUAGE sql IMMUTABLE AS $$ SELECT 'aa000000-0000-4000-8000-00000000000c'::uuid $$;
+-- إعدادٌ يقترحه مديرٌ ويقرّره آخر، لأيّ الجهتين. واليوم يومُ القرار.
+CREATE FUNCTION pg_temp.setting(_org UUID, _start DATE) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT pg_temp.as_user('decider', format('admin_transfer_setting_decide(%L, true, %L)', pg_temp.as_user('proposer', format(
+    'admin_transfer_setting_propose(%L, %L, %L, %L, %L, %L, %L, %L, 35, %L)', 'LK', _org, 'wamy_bears', 'مستفيد 9900', _start,
+    ARRAY[pg_temp.who('preparer')], ARRAY[pg_temp.who('approver')], ARRAY[pg_temp.who('confirmer')], 'إعدادٌ لاختبار الأماكن'))->>'id', 'راجعت الأسماء والحساب')) $$;
+-- كفالةٌ قائمة: بالبطاقة، أو بحوالةٍ أكّدها مديران.
+CREATE FUNCTION pg_temp.sponsor(_child INTEGER, _amount NUMERIC, _on DATE, _road TEXT DEFAULT 'fake', _sponsor TEXT DEFAULT 'sponsor') RETURNS uuid LANGUAGE plpgsql AS $$
+DECLARE _s UUID := gen_random_uuid(); _call TEXT;
+BEGIN
+  INSERT INTO public.sponsorships (id, sponsor_id, orphan_id, amount, currency, status, provider, created_at)
+  VALUES (_s, pg_temp.who(_sponsor), pg_temp.child(_child), _amount, 'USD', 'pending_payment', _road, pg_temp.at(_on));
+  IF _road = 'fake' THEN PERFORM public.record_provider_charge(_s, 'fake', 'ev-' || _s, 'pay-' || _s, NULL, 'sub-' || _s, _amount, 'USD', pg_temp.at(_on), pg_temp.at(_on));
+  ELSE
+    _call := format('confirm_manual_transfer(%L, %L, %L, %L, %L)', _s, _amount, 'USD', _on, 'IN-' || _s);
+    PERFORM pg_temp.as_user('plain', _call); PERFORM pg_temp.as_user('finance', _call);
+  END IF;
+  PERFORM pg_temp.is('كفالةٌ قائمة', (SELECT status::text FROM public.sponsorships WHERE id = _s), 'active');
+  RETURN _s;
+END $$;
+CREATE FUNCTION pg_temp.renew(_s UUID, _amount NUMERIC, _on DATE) RETURNS uuid LANGUAGE sql AS $$
+  SELECT (public.record_provider_charge(_s, 'fake', 'ev2-' || _s, 'pay2-' || _s, NULL, 'sub-' || _s, _amount, 'USD', pg_temp.at(_on), pg_temp.at(_on))->>'payment_id')::uuid $$;
+CREATE FUNCTION pg_temp.first_of(_s UUID) RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT id FROM public.sponsorship_payments WHERE sponsorship_id = _s ORDER BY paid_at LIMIT 1 $$;
+CREATE FUNCTION pg_temp.verdict(_source UUID) RETURNS text LANGUAGE sql STABLE AS $$ SELECT verdict FROM public.transfer_candidates(NULL, NULL, NULL, NULL) WHERE source_id = _source $$;
+CREATE FUNCTION pg_temp.waits(_source UUID) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT EXISTS (SELECT 1 FROM public.transfer_unbatched() WHERE source_id = _source) $$;
+CREATE FUNCTION pg_temp.fund(_kind TEXT, _id UUID, _amount NUMERIC) RETURNS text LANGUAGE sql STABLE AS $$
+  SELECT format('admin_fund_allocation_record(%L, %L, %L, NULL, NULL, NULL, %L, %L, %L, %L, %L, %L)', _kind, _id, 'LK', 'كولومبو', 'other', 'وصفٌ للاختبار', _amount, 'USD', public.transfer_today()) $$;
+CREATE FUNCTION pg_temp.approve(_allocation TEXT) RETURNS text LANGUAGE sql STABLE AS $$ SELECT format('admin_fund_allocation_approve(%L, %L)', _allocation, 'رأيت كشف المكتب') $$;
+-- الطفل المكفول ينتقل ويخرج من طريقه الحقيقي: مديرٌ يطلب، واثنان يوافقان.
+CREATE FUNCTION pg_temp.unlocked(_child INTEGER, _op TEXT, _patch JSONB) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _r UUID := (pg_temp.as_user('plain', format('admin_request_unlock(%L, %L, %L, %L)', pg_temp.child(_child), _op, _patch, 'قرارٌ مكتوب في ملف الطفل')) #>> '{}')::uuid;
+BEGIN
+  PERFORM pg_temp.as_user('proposer', format('admin_approve_unlock(%L)', _r)); PERFORM pg_temp.as_user('decider', format('admin_approve_unlock(%L)', _r));
+  PERFORM pg_temp.want('فتحُ الملف', 'plain', format('admin_apply_unlock(%L)', _r), 'ok');
+END $$;
+CREATE FUNCTION pg_temp.move(_child INTEGER, _org UUID) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _n INTEGER; _c UUID := pg_temp.child(_child);
+BEGIN
+  IF public.orphan_is_locked(_c) THEN PERFORM pg_temp.unlocked(_child, 'unlock', '{}'); END IF;
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', pg_temp.who('plain'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  SET LOCAL ROLE authenticated; UPDATE public.orphans SET org_id = _org WHERE id = _c; GET DIAGNOSTICS _n = ROW_COUNT;
+  RESET ROLE; PERFORM set_config('request.jwt.claims', '', true); PERFORM pg_temp.is('انتقل الطفل', _n::text, '1');
+END $$;
+-- جُمّد ملفّه ومضى شهر، ثم مرّ الدور.
+CREATE FUNCTION pg_temp.month_held(_child INTEGER) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_temp.want('تجميد', 'officer', format('admin_orphan_freeze(%L, %L)', pg_temp.child(_child), 'مراجعة'), 'ok');
+  UPDATE public.orphan_freezes SET frozen_at = now() - interval '32 days' WHERE orphan_id = pg_temp.child(_child);
+  PERFORM public.transfer_charge_stop_tick(); PERFORM public.charge_held_month_tick();
+END $$;
+CREATE FUNCTION pg_temp.issue(_s UUID, _kind TEXT) RETURNS public.money_issues LANGUAGE sql STABLE AS $$
+  SELECT * FROM public.money_issues WHERE sponsorship_id = _s AND kind = _kind AND status = 'open' $$;
+CREATE FUNCTION pg_temp.prepare(_org UUID) RETURNS text LANGUAGE sql STABLE AS $$ SELECT format('transfer_batch_prepare(%L, %L, %L, %L)', 'LK', _org, 'USD', pg_temp.month(0)) $$;
+CREATE FUNCTION pg_temp.cover(_org UUID, _what TEXT) RETURNS text LANGUAGE sql AS $$
+  SELECT (x->_what->>'count') || ' ' || (x->_what->>'sum') FROM jsonb_array_elements(pg_temp.as_user('plain', 'transfer_batches_list(''LK'')')->'coverage') x WHERE x->>'org_id' = _org::text $$;
+INSERT INTO public.cc_safeguarding_officers (user_id, granted_by) VALUES (pg_temp.who('officer'), pg_temp.who('decider'));
+INSERT INTO public.care_organizations (id, owner_id, name, status, country_code) VALUES (pg_temp.org_c(), pg_temp.who('stranger'), 'دار ثانية', 'approved', 'LK');
+SAVEPOINT mp;
+
+-- MP-01 طفلٌ انتقل إلى جهةٍ بدأ إعدادها بعد شهره المدفوع: يُنبَّه عليه، وتُرسله الجهة الجديدة. وما عاد من جهةٍ كذلك.
+DO $$
+DECLARE _s UUID; _p UUID; _j JSONB; _b UUID; _d UUID;
+BEGIN
+  PERFORM pg_temp.is('إعداد الأولى', pg_temp.setting(pg_temp.org_a(), pg_temp.month(3))->>'ok', 'true');
+  PERFORM pg_temp.is('إعداد الثانية', pg_temp.setting(pg_temp.org_c(), pg_temp.month(0))->>'ok', 'true');
+  _s := pg_temp.sponsor(1, 100, public.transfer_today() - 45); _p := pg_temp.first_of(_s); PERFORM pg_temp.settle(_p);
+  PERFORM pg_temp.is('قبل الانتقال', pg_temp.verdict(_p) || ' ' || pg_temp.waits(_p), 'ok true');
+  PERFORM pg_temp.move(1, pg_temp.org_c());
+  PERFORM pg_temp.is('بعد الانتقال: يُرسل ويُنبَّه عليه', pg_temp.verdict(_p) || ' ' || pg_temp.waits(_p), 'ok true');
+  _j := pg_temp.as_user('preparer', pg_temp.prepare(pg_temp.org_c()));
+  PERFORM pg_temp.is('جهّزته الجهة الجديدة', _j->>'total', '100.00');
+  PERFORM pg_temp.want('يُلغى', 'preparer', format('transfer_batch_cancel(%L, %L)', _j->>'batch', 'للاختبار وحده'), 'ok');
+  -- عاد إلى الأولى، فأُرسل، فأعاده البنك، ثم انتقل من جديد.
+  PERFORM pg_temp.move(1, pg_temp.org_a()); _b := pg_temp.send('REF-MP1'); _d := pg_temp.row_for(_b, 1);
+  _j := pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 100, %L)', _d, public.transfer_today(), 'BACK-MP1', 'أعاده البنك'));
+  PERFORM pg_temp.want('تأكيد العائد', 'confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'رأيته في الكشف'), 'ok');
+  PERFORM pg_temp.move(1, pg_temp.org_c());
+  PERFORM pg_temp.is('ما عاد من جهةٍ لا يصير خارج النظام', pg_temp.verdict(_p) || ' ' || (SELECT resent::text FROM public.transfer_candidates(NULL, NULL, NULL, NULL) WHERE source_id = _p), 'ok true');
+  RAISE NOTICE 'PASS MP-01 انتقالُ الطفل لا يُخفي مالاً كان يُرسل';
+END $$;
+ROLLBACK TO mp;
+
+-- MP-02 بعد أن سُجّل ردٌّ بحوالةٍ من البنك لا يُرفع الحجز حتى يحكم المدير الثاني.
+DO $$
+DECLARE _s UUID; _p UUID; _e UUID; _r UUID;
+BEGIN
+  PERFORM pg_temp.setting(pg_temp.org_a(), pg_temp.month(3));
+  _s := pg_temp.sponsor(1, 100, public.transfer_today() - 45, 'manual'); _p := pg_temp.first_of(_s);
+  PERFORM pg_temp.month_held(1);
+  PERFORM pg_temp.want('يُردّ', 'decider', format('admin_charge_hold_decide(%L, %L, %L)', (pg_temp.issue(_s, 'charge_held_month')).id, 'refund', 'طال الانتظار فنردّ'), 'ok');
+  _r := (pg_temp.issue(_s, 'refund_due')).id; SELECT id INTO _e FROM public.transfer_exclusions WHERE payment_id = _p AND lifted_at IS NULL;
+  PERFORM pg_temp.want('خرجت الحوالة', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L)', _r, public.transfer_today(), 'OUT-MP2', 'رُدّ من حساب الندوة'), 'ok');
+  PERFORM pg_temp.want('ورُفع التجميد', 'officer', format('admin_orphan_unfreeze(%L)', pg_temp.child(1)), 'ok');
+  PERFORM pg_temp.want('لا يُرفع الحجز', 'approver2', format('admin_transfer_exclusion_lift(%L, %L)', _e, 'عاد الطفل إلى ملفه'), 'refund_recorded');
+  PERFORM pg_temp.want('ولا يُرسل', 'preparer', pg_temp.prepare(pg_temp.org_a()), 'nothing_ready');
+  BEGIN
+    PERFORM pg_temp.want('لم تخرج الحوالة', 'finance', format('admin_bank_refund_decide(%L, false, %L)', _r, 'ليست في الكشف'), 'ok');
+    PERFORM pg_temp.want('فيُرفع', 'approver2', format('admin_transfer_exclusion_lift(%L, %L)', _e, 'عاد الطفل إلى ملفه'), 'ok');
+    PERFORM pg_temp.is('ويُرسل', pg_temp.verdict(_p), 'ok');
+    RAISE EXCEPTION 'undo' USING ERRCODE = 'MP009';
+  EXCEPTION WHEN SQLSTATE 'MP009' THEN NULL; END;
+  PERFORM pg_temp.want('رآها المدير الثاني', 'finance', format('admin_bank_refund_decide(%L, true, %L)', _r, 'رأيتها في الكشف'), 'ok');
+  PERFORM pg_temp.is('رُدّ كلّه ولم يُرسل منه شيء', (SELECT status || ' ' || refunded_amount FROM public.sponsorship_payments WHERE id = _p) || ' ' || COALESCE(pg_temp.verdict(_p), 'refunded'), 'refunded 100.00 refunded');
+  RAISE NOTICE 'PASS MP-02 الردّ المسجَّل من البنك لا يُرفع حجزُه قبل حكم الثاني';
+END $$;
+ROLLBACK TO mp;
+
+-- MP-03 الردّ وسجلّ الدعم يرى أحدهما الآخر: ما اعتُمد لا يُوعد به، وما وُعد به لا يُخصَّص ولا يُعتمد، والمسوّدة لا تُخفي شهراً.
+DO $$
+DECLARE _s UUID; _j JSONB; _d TEXT; _q UUID;
+BEGIN
+  -- 60 من 100 اعتُمدت، ثم حُجز الطفل شهراً: القرار على الأربعين الباقية وحدها.
+  _s := pg_temp.sponsor(1, 100, public.transfer_today() - 45);
+  _d := pg_temp.as_user('finance', pg_temp.fund('sponsorship', _s, 60))->>'id'; PERFORM pg_temp.want('اعتماد 60', 'plain', pg_temp.approve(_d), 'ok');
+  PERFORM pg_temp.month_held(1);
+  PERFORM pg_temp.is('المبلغ المحتجز', (pg_temp.issue(_s, 'charge_held_month')).amount::text, '40.00');
+  PERFORM pg_temp.want('يُردّ', 'decider', format('admin_charge_hold_decide(%L, %L, %L)', (pg_temp.issue(_s, 'charge_held_month')).id, 'refund', 'طال الانتظار فنردّ'), 'ok');
+  PERFORM pg_temp.is('وُعد بما بقي وحده', (pg_temp.issue(_s, 'refund_due')).amount::text, '40.00');
+  PERFORM pg_temp.want('والموعود لا يُخصَّص', 'finance', pg_temp.fund('sponsorship', _s, 1), 'refund_promised');
+  -- مسوّدةٌ من سنتٍ لا تُخفي شهراً محتجزاً، ولا تُعتمد بعد الوعد.
+  _q := pg_temp.sponsor(2, 50, public.transfer_today() - 45, 'fake', 'sponsor2');
+  _d := pg_temp.as_user('finance', pg_temp.fund('sponsorship', _q, 0.01))->>'id'; PERFORM pg_temp.month_held(2);
+  PERFORM pg_temp.is('المسوّدة لا تُنقص المحتجز', (pg_temp.issue(_q, 'charge_held_month')).amount::text, '50.00');
+  PERFORM pg_temp.want('يُردّ', 'decider', format('admin_charge_hold_decide(%L, %L, %L)', (pg_temp.issue(_q, 'charge_held_month')).id, 'refund', 'طال الانتظار فنردّ'), 'ok');
+  PERFORM pg_temp.want('ولا تُعتمد بعد الوعد', 'plain', pg_temp.approve(_d), 'refund_promised');
+  PERFORM pg_temp.want('وتُلغى', 'plain', format('admin_fund_allocation_void(%L, %L)', _d, 'وُعد صاحبها بالردّ'), 'ok');
+  RAISE NOTICE 'PASS MP-03 لا يُردّ ما أُنفق ولا يُنفق ما وُعد بردّه';
+END $$;
+ROLLBACK TO mp;
+
+-- MP-04 وصل بعملته ناقصاً: قبل القبول لا شيء يتغيّر، وبعده لكلّ أسرةٍ نصيبها، ويُغلق التحويل، ويُسمّى باقي التقريب.
+DO $$
+DECLARE _s UUID; _b UUID; _d UUID; _x RECORD; _t DATE := public.transfer_today(); _j JSONB;
+BEGIN
+  PERFORM pg_temp.setting(pg_temp.org_a(), pg_temp.month(3));
+  FOR _i IN 1 .. 3 LOOP _s := pg_temp.sponsor(_i, 33.33, _t - 45); PERFORM pg_temp.settle(pg_temp.first_of(_s)); END LOOP;
+  _b := pg_temp.send('REF-MP4'); _d := pg_temp.row_for(_b, 1);
+  PERFORM pg_temp.want('وصل 95 من 99.99', 'owner', format('org_batch_received(%L, %L, 95, %L)', _b, _t, 'USD'), 'ok');
+  PERFORM pg_temp.want('يُسلَّم ناقصاً', 'owner', pg_temp.hand(_d, 31.66, pg_temp.upload(_d)), 'ok');
+  PERFORM pg_temp.want('ولا يُؤكَّد قبل القبول', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'short_handover');
+  PERFORM pg_temp.want('القبول', 'approver2', format('transfer_received_accept(%L, %L)', _b, 'أخذ البنك المراسل رسمه وإشعاره عندي'), 'ok');
+  PERFORM pg_temp.want('لا يُسلَّم أكثرُ ممّا وصل', 'owner', pg_temp.hand(_d, 33.33, pg_temp.upload(_d)), 'over_received');
+  FOR _x IN SELECT id FROM public.disbursements WHERE batch_id = _b ORDER BY id LOOP
+    PERFORM pg_temp.is('النصيب', public.transfer_row_due(_x.id)::text, '31.66');
+    PERFORM pg_temp.want('تسليم النصيب', 'owner', pg_temp.hand(_x.id, 31.66, pg_temp.upload(_x.id)), 'ok');
+    PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _x.id), 'ok');
+  END LOOP;
+  _j := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b));
+  PERFORM pg_temp.is('أُغلق', (SELECT (closed_at IS NOT NULL)::text FROM public.transfer_batches WHERE id = _b), 'true');
+  PERFORM pg_temp.is('باقي التقريب مسمّى', _j->'account'->>'remainder', '0.02');
+  -- بابُ عرض التحويل للمتبرّع مغلقٌ في كلّ دولةٍ حتى تكتمل بروفتها: يُفتح في هذا الاختبار وحده.
+  CREATE OR REPLACE FUNCTION public.transfer_country_open(_country TEXT) RETURNS boolean LANGUAGE sql STABLE SET search_path = public AS 'SELECT _country IS NOT NULL';
+  PERFORM pg_temp.is('والمتبرّع يقرأ ما سُلّم فعلاً', (SELECT p.state || ' ' || p.handed_amount || ' ' || p.handed_currency FROM public.payment_transfer(pg_temp.first_of(_s), NULL) p), 'delivered 31.66 USD');
+  RAISE NOTICE 'PASS MP-04 ما وصل ناقصاً يُقسم ويُغلق';
+END $$;
+ROLLBACK TO mp;
+
+-- MP-05 بعد تفعيل الإعداد يبقى ما قبل بدئه، وما بدأ تخصيصه، مع سجلّ الدعم: تسجيلاً واعتماداً، وتعدّه التغطية.
+DO $$
+DECLARE _s UUID; _d TEXT; _q UUID; _e TEXT;
+BEGIN
+  _s := pg_temp.sponsor(1, 60, pg_temp.month(2) + 4); _d := pg_temp.as_user('finance', pg_temp.fund('sponsorship', _s, 20))->>'id';
+  _q := pg_temp.renew(_s, 60, public.transfer_today());
+  PERFORM pg_temp.is('إعدادٌ من هذا الشهر', pg_temp.setting(pg_temp.org_a(), pg_temp.month(0))->>'ok', 'true');
+  PERFORM pg_temp.want('المسوّدة تُعتمد', 'plain', pg_temp.approve(_d), 'ok');
+  _e := pg_temp.as_user('finance', pg_temp.fund('sponsorship', _s, 40))->>'id'; PERFORM pg_temp.want('والباقي يُسجَّل ويُعتمد', 'plain', pg_temp.approve(_e), 'ok');
+  PERFORM pg_temp.want('وشهرُ التحويل لا يُنفق منه', 'finance', pg_temp.fund('sponsorship', _s, 0.01), 'source_in_transfer');
+  PERFORM pg_temp.settle(_q); PERFORM pg_temp.is('بل يُرسل', pg_temp.verdict(_q), 'ok');
+  -- شهرٌ آخر قبل البدء لم يُمسّ: يُعرض بعدده ومجموعه، ويُخصَّص.
+  _s := pg_temp.sponsor(2, 45.50, pg_temp.month(1) + 3, 'fake', 'sponsor2');
+  PERFORM pg_temp.is('التغطية تعدّ ما قبل البدء', pg_temp.cover(pg_temp.org_a(), 'before'), '1 45.50');
+  PERFORM pg_temp.want('ويُخصَّص', 'finance', pg_temp.fund('sponsorship', _s, 45.50), 'ok');
+  RAISE NOTICE 'PASS MP-05 تفعيل الإعداد لا يُغلق سجلّ الدعم على ما قبله';
+END $$;
+ROLLBACK TO mp;
+
+-- MP-06 خرج الطفل وله شهرٌ لم يُرسل: القرار مفتوحٌ في لحظته بشهره ومبلغه، بالبطاقة والبنك معاً، وفي بند الخروج مبلغه.
+DO $$
+DECLARE _s UUID; _q UUID; _i public.money_issues; _x JSONB;
+BEGIN
+  PERFORM pg_temp.setting(pg_temp.org_a(), pg_temp.month(3));
+  _s := pg_temp.sponsor(6, 80, public.transfer_today() - 45, 'manual'); _q := pg_temp.sponsor(6, 30, public.transfer_today() - 5, 'fake', 'sponsor2');
+  PERFORM pg_temp.settle(pg_temp.first_of(_q));
+  PERFORM pg_temp.unlocked(6, 'archive', '{"exit_reason":"returned_to_family"}');
+  _i := pg_temp.issue(_s, 'charge_held_month');
+  PERFORM pg_temp.is('قرار البنك', _i.amount || ' ' || (_i.detail->>'cause') || ' ' || (_i.detail->'months'->0->>'month'), '80.00 left ' || to_char(public.transfer_today() - 45, 'YYYY-MM'));
+  PERFORM pg_temp.is('وقرار البطاقة', (pg_temp.issue(_q, 'charge_held_month')).amount::text, '30.00');
+  SELECT i.detail->'unsent' INTO _x FROM public.money_issues i WHERE i.orphan_id = pg_temp.child(6) AND i.kind = 'child_exit' AND i.status = 'open';
+  PERFORM pg_temp.is('وبند الخروج يسمّي المبلغين', (SELECT string_agg(m->>'amount', ' ' ORDER BY m->>'amount') FROM jsonb_array_elements(_x) m), '30.00 80.00');
+  PERFORM pg_temp.want('ويُردّ', 'decider', format('admin_charge_hold_decide(%L, %L, %L)', _i.id, 'refund', 'غادر الطفل فنردّ'), 'ok');
+  PERFORM pg_temp.want('بحوالةٍ من البنك', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L)', (pg_temp.issue(_s, 'refund_due')).id, public.transfer_today(), 'OUT-MP6', 'رُدّ من حساب الندوة'), 'ok');
+  -- وكفالةٌ أنهاها صاحبها والطفل باقٍ: شهرها يُرسل كالمعتاد ولا قرار.
+  _s := pg_temp.sponsor(3, 25, public.transfer_today() - 5); PERFORM pg_temp.settle(pg_temp.first_of(_s));
+  PERFORM pg_temp.as_user('sponsor', format('sponsor_cancel_sponsorship(%L, %L)', _s, 'financial')); PERFORM public.charge_held_month_tick();
+  PERFORM pg_temp.is('أنهاها صاحبها', pg_temp.verdict(pg_temp.first_of(_s)) || ' ' || ((pg_temp.issue(_s, 'charge_held_month')).id IS NULL), 'ok true');
+  RAISE NOTICE 'PASS MP-06 خروج الطفل يفتح قرار ماله في لحظته';
+END $$;
+ROLLBACK TO mp;
+
+-- MP-07 لا يعود من الجهة أكثرُ ممّا وصلها: عائدٌ اقتُرح بالمُرسل قبل أن يُقبل الوصول الناقص لا يُؤكَّد، فيُقترح بنصيبه ويُغلق.
+DO $$
+DECLARE _s UUID; _b UUID; _d UUID; _j JSONB; _t DATE := public.transfer_today();
+BEGIN
+  PERFORM pg_temp.setting(pg_temp.org_a(), pg_temp.month(3)); _s := pg_temp.sponsor(1, 100, _t - 45, 'manual');
+  _b := pg_temp.send('REF-MP7'); _d := pg_temp.row_for(_b, 1);
+  PERFORM pg_temp.want('وصل 95', 'owner', format('org_batch_received(%L, %L, 95, %L)', _b, _t, 'USD'), 'ok');
+  PERFORM pg_temp.want('مئةٌ لا يسعها الحساب', 'approver', format('transfer_return_propose(%L, %L, %L, 100, %L)', _d, _t, 'BACK-MP7', 'أعادته الجهة'), 'bad_amount');
+  _j := pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 95, %L)', _d, _t, 'BACK-MP7', 'أعادته الجهة'));
+  PERFORM pg_temp.want('القبول', 'approver2', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك المراسل'), 'ok');
+  PERFORM pg_temp.want('التأكيد', 'confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'رأيته في الكشف'), 'ok');
+  PERFORM pg_temp.is('أُغلق وعادت دفعته', (SELECT (closed_at IS NOT NULL)::text FROM public.transfer_batches WHERE id = _b) || ' ' || pg_temp.verdict(pg_temp.first_of(_s)), 'true ok');
+  RAISE NOTICE 'PASS MP-07 لا يعود من الجهة أكثرُ ممّا وصلها';
+END $$;
+ROLLBACK TO mp;
+
+-- MP-08 عشرة آلاف كفالةٍ بأربعين ألف دفعة، أُرسل أكثرها: نداءات الدور كلّ ساعةٍ لا تكبر بما أُرسل. تُقاس بعشرات
+-- الملّي ثانية، والحدُّ هنا واسعٌ لأن جهاز الفحص مشترك.
+DO $$
+DECLARE _org UUID := pg_temp.org_a(); _t TIMESTAMPTZ; _r RECORD; _n TEXT; _ms NUMERIC; _all TEXT := '';
+BEGIN
+  PERFORM pg_temp.setting(_org, pg_temp.month(2));
+  SET LOCAL session_replication_role = replica;
+  INSERT INTO auth.users (id, email) SELECT md5('u' || i)::uuid, 'many' || i || '@example.test' FROM generate_series(1, 10000) i;
+  INSERT INTO public.orphans (id, code, display_name, org_id, country, country_code, monthly_need, currency, status, approved_at)
+  SELECT md5('o' || i)::uuid, 'MANY-' || i, 'طفل', _org, 'LK', 'LK', 200, 'USD', 'approved', now() FROM generate_series(1, 10000) i;
+  INSERT INTO public.sponsorships (id, sponsor_id, orphan_id, amount, currency, status, provider, provider_subscription_id)
+  SELECT md5('s' || i)::uuid, md5('u' || i)::uuid, md5('o' || i)::uuid, 50, 'USD', 'active', 'fake', 'sub-many-' || i FROM generate_series(1, 10000) i;
+  INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, provider_payment_id, paid_at, period_start, invoice_no)
+  SELECT md5('s' || i)::uuid, md5('u' || i)::uuid, 50, 'USD', 'paid', 'fake', 'many-' || i || '-' || m, now() - make_interval(months => m),
+         pg_temp.month(m), 'MANY-' || i || '-' || m FROM generate_series(1, 10000) i, generate_series(1, 4) m;
+  INSERT INTO public.sponsorship_billing (sponsorship_id, provider, provider_status, provider_status_at, next_charge_on)
+  SELECT md5('s' || i)::uuid, 'fake', 'active', now(), now() + make_interval(days => i % 30, hours => 1) FROM generate_series(1, 10000) i;
+  INSERT INTO public.orphan_freezes (orphan_id, reason, reason_code, frozen_by, frozen_at)
+  SELECT md5('o' || i)::uuid, 'سببٌ لا يُعرض', 'review', pg_temp.who('officer'), now() - interval '40 days' FROM generate_series(1, 300) i;
+  INSERT INTO public.payment_settlements (payment_id, evidence, currency, gross, fee, settled_on, payout_ref, file_hash, recorded_by)
+  SELECT p.id, 'provider', p.currency, p.amount, 0, p.paid_at::date, 'PO-1', repeat('b',64), pg_temp.who('finance') FROM public.sponsorship_payments p WHERE p.provider_payment_id LIKE 'many-%';
+  INSERT INTO public.transfer_batches (id, setting_id, country_code, org_id, currency, month, prepared_by, editors, created_at, status, submitted_by, submitted_at, lines_hash, total, fee_total, authorised_by, authorised_at, bank_ref, bank_amount, transferred_on, recorded_at, received_on, received_amount, received_currency, received_by, closed_at, received_at)
+  SELECT md5('b'||m)::uuid, t.id, 'LK', _org, 'USD', pg_temp.month(m), t.preparers[1], t.preparers, now(), 'recorded', t.preparers[1], now(), repeat('0',64), 500000, 0, t.approvers[1], now(), 'PB-'||m, 500000, current_date, now(), current_date, 500000, 'USD', pg_temp.who('owner'), now(), now()
+    FROM public.transfer_settings t, generate_series(2,4) m WHERE t.org_id = _org AND t.status = 'active';
+  ANALYZE public.sponsorship_payments;
+  INSERT INTO public.disbursements (id, batch_id, org_id, orphan_id, sponsorship_id, payment_id, amount, currency, period_start, period_end, reference, created_by, created_at, transferred_on, status)
+  SELECT md5('d'||i||'-'||m)::uuid, md5('b'||m)::uuid, _org, md5('o'||i)::uuid, md5('s'||i)::uuid, p.id, 50, 'USD', p.period_start, p.period_start, 'PB-'||m, pg_temp.who('approver'), now(), current_date, 'transferred'
+    FROM generate_series(301,10000) i CROSS JOIN generate_series(2,4) m JOIN public.sponsorship_payments p ON p.provider_payment_id = 'many-'||i||'-'||m;
+  ANALYZE public.disbursements;
+  INSERT INTO public.transfer_batch_lines (batch_id, line_no, payment_id, settlement_id, sponsorship_id, orphan_id, month, paid, refunded, fee, sent_amount, currency, disbursement_id)
+  SELECT d.batch_id, row_number() OVER (PARTITION BY d.batch_id ORDER BY d.id), d.payment_id, z.id, d.sponsorship_id, d.orphan_id, d.period_start, 50, 0, 0, 50, 'USD', d.id FROM public.disbursements d JOIN public.payment_settlements z ON z.payment_id = d.payment_id;
+  SET LOCAL session_replication_role = origin;
+  ANALYZE public.sponsorships; ANALYZE public.sponsorship_payments; ANALYZE public.orphans; ANALYZE public.orphan_freezes; ANALYZE public.transfer_batch_lines;
+  ANALYZE public.payment_settlements; ANALYZE public.transfer_batches;
+  FOR _r IN SELECT * FROM (VALUES
+      ('ما مضت مهلته', 'SELECT count(*) FROM public.transfer_unbatched()', '300', 1000),
+      ('تنبيهه', 'SELECT public.transfer_unbatched_alerts_tick()', '1', 1000),
+      ('قرار المحتجز', 'SELECT public.charge_held_month_tick()->>''raised''', '300', 1500),
+      ('أماكن كفالةٍ واحدة', format('SELECT count(*) FROM public.payment_places(NULL, NULL, ARRAY[%L::uuid])', md5('s77')), '4', 300),
+      ('مرشّحو الجهة', format('SELECT count(*) FROM public.transfer_candidates(%L, %L, %L, %L)', 'LK', _org, 'USD', pg_temp.month(0)), '10900', 3000)) v(what, q, want, ms) LOOP
+    _t := clock_timestamp(); EXECUTE _r.q INTO _n; _ms := round(extract(epoch FROM clock_timestamp() - _t) * 1000);
+    PERFORM pg_temp.is(_r.what, _n, _r.want); _all := _all || ' ' || _r.what || ' ' || _ms || ' م.ث،';
+    IF _ms > _r.ms THEN RAISE EXCEPTION 'FAIL — MP-08: % في % ملّي ثانية، والحدّ %', _r.what, _ms, _r.ms; END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS MP-08 الدور سريعٌ بعشرة آلاف كفالة:%', rtrim(_all, '،');
+END $$;
+ROLLBACK;
