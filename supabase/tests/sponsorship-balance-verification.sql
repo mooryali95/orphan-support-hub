@@ -272,4 +272,36 @@ BEGIN
   PERFORM pg_temp.agree('وصولٌ ناقص');
   RAISE NOTICE 'PASS SB-04 — الحساب والأماكن يتّفقان حيث يلتقي السجلّ والردّ والوصول الناقص';
 END $$;
+
+ROLLBACK TO SAVEPOINT world;
+
+-- SB-05: المسدَّد في قائمة الكفلاء، وما في ملخّص الكافل، وسجلّاته، والمحصَّل في النظرة العامّة: رقمٌ واحد. كفالةٌ رُدّ ثلثها،
+-- وأوّل شهرٍ دفعه ضيفاً، وشهرٌ بعملةٍ أخرى، وشهرٌ نُوزع فيه، وشهرٌ قديم خارج مدّة الملخّص.
+DO $$
+DECLARE _m DATE := date_trunc('month', public.transfer_today())::date; _me UUID := pg_temp.who('sponsor'); _p UUID; _r JSONB; _d JSONB; _led JSONB;
+BEGIN
+  _p := pg_temp.tf_paid(pg_temp.child(1), 100, 'USD', _m, _me); PERFORM pg_temp.payment_now(_p, 'paid', 30);
+  PERFORM pg_temp.tf_claimed_guest(pg_temp.child(2), 45, 'USD', _m, _me);
+  PERFORM pg_temp.tf_paid(pg_temp.child(3), 20, 'EUR', _m, _me, 'fake');
+  PERFORM pg_temp.payment_now(pg_temp.tf_paid(pg_temp.child(4), 60, 'USD', _m, _me), 'disputed');
+  PERFORM pg_temp.tf_paid(pg_temp.child(5), 7, 'USD', (_m - interval '3 months')::date, _me);
+  SELECT x INTO _r FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_list(''sponsors'', NULL, 200, 0)')->'rows') x WHERE (x->>'id')::uuid = _me;
+  PERFORM pg_temp.is('المسدَّد بعد ما رُدّ ومعه شهر الضيف', _r->>'paid_by_currency', jsonb_build_array(
+    jsonb_build_object('amount', 20.00, 'currency', 'EUR'), jsonb_build_object('amount', 122.00, 'currency', 'USD'))::text);
+  SELECT x INTO _r FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_overview()')->'sponsor_rows') x WHERE (x->>'id')::uuid = _me;
+  PERFORM pg_temp.is('والنظرة العامّة مثلها', (SELECT x->>'amount' FROM jsonb_array_elements(_r->'paid_by_currency') x WHERE x->>'currency' = 'USD'), '122.00');
+  PERFORM pg_temp.is('وهو المحصَّل كلّه', (SELECT x->>'collected' FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_overview()')->'money_by_currency') x WHERE x->>'currency' = 'USD'), '122.00');
+  -- وسجلّاته واحداً واحداً تُجمع إليه.
+  SELECT jsonb_agg(pg_temp.as_user('sponsor', format('sponsorship_ledger(%L)', s.id))) INTO _led FROM public.sponsorships s WHERE s.sponsor_id = _me;
+  PERFORM pg_temp.is('وسجلّاته', (SELECT sum((x->'totals'->>'paid')::numeric)::text FROM jsonb_array_elements(_led) x WHERE x->'sponsorship'->>'currency' = 'USD'), '122.00');
+  -- والملخّص يقول ما دُفع في مدّته: بلا الشهر القديم.
+  _d := pg_temp.as_user('sponsor', 'my_monthly_digest()');
+  PERFORM pg_temp.is('الملخّص بكلّ عملةٍ وحدها', _d->>'gave', jsonb_build_array(
+    jsonb_build_object('amount', 20.00, 'currency', 'EUR'), jsonb_build_object('amount', 115.00, 'currency', 'USD'))::text);
+  IF _d ? 'paid' THEN RAISE EXCEPTION 'FAIL — بقي في الملخّص رقمٌ يخلط العملات'; END IF;
+  -- وتحليلات التواصل: القيمة الدائمة صافي ما رُدّ من الدفعة المسجَّلة أيضاً.
+  _d := pg_temp.as_user('plain', 'cc_analytics(NULL, 90)');
+  PERFORM pg_temp.is('القيمة الدائمة صافية', (SELECT x->>'total' FROM jsonb_array_elements(_d->'ltv') x WHERE x->>'currency' = 'USD'), '122.00');
+  RAISE NOTICE 'PASS SB-05 — ما دفعه الكافل رقمٌ واحد في القائمة والملخّص والسجلّ والمحصَّل';
+END $$;
 ROLLBACK;

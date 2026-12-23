@@ -739,6 +739,135 @@ BEGIN
 END; $function$
 ;
 
+-- ما دفعه كلّ كافلٍ لكفالاته بكلّ عملة، صافي ما رُدّ وبلا ما نُوزع فيه، ومعه أوّل شهرٍ دفعه ضيفاً: من المصدر نفسه الذي يُبنى
+-- منه المحصَّل والتحويل. تقرؤه قائمة الكفلاء عند الإدارة وملخّص الكافل، فلا يقول أحدهما 100 والآخر 115.
+CREATE FUNCTION public.sponsor_given(_sponsor UUID DEFAULT NULL, _since DATE DEFAULT NULL)
+RETURNS TABLE (sponsor_id UUID, currency TEXT, amount NUMERIC)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT s.sponsor_id, x.currency, sum(x.paid - x.refunded)
+    FROM public.paid_sums x JOIN public.sponsorships s ON s.id = x.sponsorship_id
+   WHERE x.state = 'paid' AND (_sponsor IS NULL OR s.sponsor_id = _sponsor) AND (_since IS NULL OR x.paid_on >= _since)
+   GROUP BY 1, 2
+$$;
+
+CREATE OR REPLACE FUNCTION public.admin_list(_list text, _q text DEFAULT NULL::text, _limit integer DEFAULT 50, _offset integer DEFAULT 0)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  _lim INTEGER := LEAST(GREATEST(COALESCE(_limit, 50), 1), 200);
+  _off INTEGER := GREATEST(COALESCE(_offset, 0), 0);
+  _pat TEXT := CASE WHEN NULLIF(btrim(COALESCE(_q, '')), '') IS NULL THEN NULL
+                    ELSE '%' || replace(replace(replace(btrim(_q), '\', '\\'), '%', '\%'), '_', '\_') || '%' END;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'admin_list: not authorised' USING ERRCODE = '42501';
+  END IF;
+
+  IF _list = 'orphans' THEN
+    RETURN (
+      WITH base AS (
+        SELECT o.id, o.code, o.display_name, o.city, o.status, co.name AS org,
+               o.monthly_need, o.funded_monthly, o.currency
+          FROM public.orphans o
+          LEFT JOIN public.care_organizations co ON co.id = o.org_id
+         WHERE o.status IN ('approved', 'fully_sponsored')
+           AND (_pat IS NULL OR o.code ILIKE _pat OR o.display_name ILIKE _pat
+                OR co.name ILIKE _pat OR o.city ILIKE _pat)
+      )
+      SELECT jsonb_build_object(
+        'total', (SELECT count(*) FROM base),
+        'rows', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                    'id', b.id, 'code', b.code, 'name', b.display_name, 'city', b.city,
+                    'status', b.status, 'org', b.org, 'need', b.monthly_need,
+                    'funded', b.funded_monthly, 'currency', b.currency,
+                    'gap', GREATEST(b.monthly_need - b.funded_monthly, 0),
+                    'sponsors', (SELECT count(*) FROM public.sponsorships s
+                                  WHERE s.orphan_id = b.id AND s.status IN ('active', 'paused')))
+                    ORDER BY GREATEST(b.monthly_need - b.funded_monthly, 0) DESC, b.code)
+                  FROM (SELECT * FROM base
+                         ORDER BY GREATEST(monthly_need - funded_monthly, 0) DESC, code
+                         LIMIT _lim OFFSET _off) b), '[]'::jsonb)));
+  ELSIF _list = 'sponsors' THEN
+    RETURN (
+      WITH agg AS (
+        SELECT u.id, u.email, p.full_name,
+               count(s.id) AS sponsorships,
+               count(s.id) FILTER (WHERE s.status = 'active') AS active,
+               COALESCE(SUM(s.amount) FILTER (WHERE s.status = 'active'), 0) AS monthly,
+               min(s.created_at) AS since,
+               -- لكلّ عملةٍ مجموعها (PRD-14): لا يُجمع يورو مع دولار.
+               (SELECT COALESCE(jsonb_agg(jsonb_build_object('currency', m.currency, 'amount', m.amount)
+                                          ORDER BY m.currency), '[]'::jsonb)
+                  FROM (SELECT s2.currency, SUM(s2.amount) AS amount FROM public.sponsorships s2
+                         WHERE s2.sponsor_id = u.id AND s2.status = 'active' GROUP BY s2.currency) m)
+                 AS monthly_by_currency
+          FROM public.sponsorships s
+          JOIN auth.users u ON u.id = s.sponsor_id
+          LEFT JOIN public.profiles p ON p.id = u.id
+         WHERE _pat IS NULL OR u.email ILIKE _pat OR p.full_name ILIKE _pat
+         GROUP BY u.id, u.email, p.full_name
+      ),
+      paid AS (
+        SELECT a.*, COALESCE(g.paid, 0) AS paid, COALESCE(g.by_currency, '[]'::jsonb) AS paid_by_currency
+          FROM agg a LEFT JOIN (SELECT m.sponsor_id, sum(m.amount) AS paid,
+                                       jsonb_agg(jsonb_build_object('currency', m.currency, 'amount', m.amount) ORDER BY m.currency) AS by_currency
+                                  FROM public.sponsor_given() m GROUP BY 1) g ON g.sponsor_id = a.id
+      )
+      SELECT jsonb_build_object(
+        'total', (SELECT count(*) FROM agg),
+        'rows', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                    'id', x.id, 'email', x.email, 'name', x.full_name,
+                    'sponsorships', x.sponsorships, 'active', x.active, 'monthly', x.monthly,
+                    'paid', x.paid, 'since', x.since, 'monthly_by_currency', x.monthly_by_currency,
+                    'paid_by_currency', x.paid_by_currency) ORDER BY x.paid DESC, x.email)
+                  FROM (SELECT * FROM paid ORDER BY paid DESC, email LIMIT _lim OFFSET _off) x),
+                 '[]'::jsonb)));
+  END IF;
+  RAISE EXCEPTION 'admin_list: unknown list %', _list USING ERRCODE = '22023';
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.my_monthly_digest()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _feed JSONB; _since TIMESTAMPTZ := now() - interval '30 days';
+BEGIN
+  _feed := public.my_journey_feed(200);
+  RETURN jsonb_build_object(
+    'since', _since,
+    'brand', public.brand_name(),
+    -- كلّ عملةٍ وحدها: لا جمع بين عملتين.
+    'gave', (SELECT COALESCE(jsonb_agg(jsonb_build_object('currency', g.currency, 'amount', g.amount) ORDER BY g.currency), '[]'::jsonb)
+               FROM public.sponsor_given(auth.uid(), public.cc_local_day(_since)) g WHERE g.amount > 0),
+    'delivered_months', (SELECT count(*) FROM jsonb_array_elements(_feed) x
+                          WHERE x->>'type' = 'disbursement_delivered' AND (x->>'at')::timestamptz >= _since),
+    'reports', (SELECT count(*) FROM jsonb_array_elements(_feed) x
+                 WHERE x->>'type' = 'report.published' AND (x->>'at')::timestamptz >= _since),
+    'units', (SELECT count(*) FROM jsonb_array_elements(_feed) x
+               WHERE x->>'type' = 'unit.accepted' AND (x->>'at')::timestamptz >= _since),
+    'traits', (SELECT count(*) FROM jsonb_array_elements(_feed) x
+                WHERE x->>'type' = 'trait.measured' AND (x->>'at')::timestamptz >= _since),
+    'pledges_delivered', (SELECT count(*) FROM jsonb_array_elements(_feed) x
+                           WHERE x->>'type' = 'pledge.delivered' AND (x->>'at')::timestamptz >= _since),
+    'highlights', COALESCE((SELECT jsonb_agg(x) FROM (
+                    SELECT x FROM jsonb_array_elements(_feed) x
+                     WHERE (x->>'at')::timestamptz >= _since LIMIT 5) h), '[]'::jsonb));
+END $function$;
+
+-- والقيمة الدائمة في تحليلات التواصل تُسمّى صافي ما رُدّ: ردٌّ جزئيٌّ من دفعة كافلٍ مسجَّل كان يسقط منها.
+DO $$
+DECLARE _d TEXT := pg_get_functiondef('public.cc_analytics(text, integer)'::regprocedure);
+        _a TEXT := $a$'u:' || p.sponsor_id::text, p.amount$a$;
+BEGIN
+  IF position(_a IN _d) = 0 THEN RAISE EXCEPTION 'cc_analytics: unexpected body'; END IF;
+  EXECUTE replace(_d, _a, _a || ' - LEAST(p.refunded_amount, p.amount)');
+END $$;
+
 CREATE OR REPLACE FUNCTION public.admin_support_summary(_months integer DEFAULT 12)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1042,7 +1171,7 @@ REVOKE ALL ON FUNCTION public.transfer_today(), public.transfer_country_open(TEX
               public.claimed_first_month(UUID), public.transfer_sources(TEXT, UUID, UUID), public.payment_places(TEXT, UUID, UUID[], BOOLEAN, DATE), public.transfer_carry(), public.fund_allocation_pin(),
               public.transfer_unbatched(TEXT), public.payment_transfer(UUID, UUID),
               public.sponsorship_month_transfer(UUID, DATE), public.owns_sponsorship(UUID), public.family_wait_days(),
-              public.sponsorship_balance()
+              public.sponsorship_balance(), public.sponsor_given(UUID, DATE)
   FROM PUBLIC, anon, authenticated;
 -- تقرؤها سياسة الخطّ الزمني بصفة السائل، وتجيبه عن كفالته هو وحده.
 GRANT EXECUTE ON FUNCTION public.owns_sponsorship(UUID) TO authenticated;
