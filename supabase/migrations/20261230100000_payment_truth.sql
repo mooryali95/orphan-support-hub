@@ -1677,14 +1677,22 @@ BEGIN
   _active := _g.subscription_status = 'active' AND _g.sub_stop_state IS NULL
              AND _g.claim_deadline > now();
   PERFORM set_config('kahatayn.paid_guest_claim', _g.id::text, true);
+  -- دفع بعملةٍ غير عملة حاجة الطفل: يُكتب ما يُقيَّد له بعملته بآخر سعرٍ محفوظ، وما يُحصَّل كما هو، كما تُنشأ كفالة
+  -- صاحب الحساب. ولا سعر لها: يبقى المبلغ بعملته ولا يُحسب من حاجة الطفل (`recalc_orphan_funding`).
   INSERT INTO public.sponsorships
-    (sponsor_id, orphan_id, type, amount, currency, status,
+    (sponsor_id, orphan_id, type, amount, currency, charge_amount, charge_currency, fx_pair, fx_rate, fx_as_of, fx_source, status,
      started_at, next_charge_at, provider, provider_subscription_id)
-  SELECT _uid, _g.orphan_id, 'monthly', _g.paid_amount, _g.paid_currency,
+  SELECT _uid, _g.orphan_id, 'monthly', COALESCE(q.converted, _g.paid_amount), CASE WHEN q.pair IS NULL THEN _g.paid_currency ELSE o.currency END,
+         CASE WHEN q.pair IS NOT NULL THEN _g.paid_amount END, CASE WHEN q.pair IS NOT NULL THEN _g.paid_currency END,
+         q.pair, q.rate, q.as_of, q.source,
          CASE WHEN _active THEN 'active' ELSE 'paused' END::public.sponsorship_status,
          _g.paid_at, CASE WHEN _active THEN _g.next_charge_at END,
          -- الموقوفة لا تحمل الاشتراك: لا تحصيل عليها دون اشتراكٍ جديد بموافقة صريحة.
          _g.provider, CASE WHEN _active THEN _g.provider_subscription_id END
+    FROM public.orphans o
+    LEFT JOIN LATERAL (SELECT f.* FROM public.fx_convert(_g.paid_currency, o.currency, _g.paid_amount) f
+                        WHERE o.currency <> _g.paid_currency AND f.converted > 0 AND f.as_of IS NOT NULL AND f.source IS NOT NULL) q ON true
+   WHERE o.id = _g.orphan_id
   RETURNING id INTO _sp;
   PERFORM set_config('kahatayn.paid_guest_claim', '', true);
   IF _active AND _g.provider_subscription_id IS NOT NULL THEN
@@ -1734,6 +1742,8 @@ DECLARE
   _fee      NUMERIC(12,2);
   _payment  UUID;
   _rec      public.manual_transfer_recordings%ROWTYPE;
+  _exp_cur  TEXT;
+  _exp_amt  NUMERIC;
 BEGIN
   IF NOT public.is_admin() THEN
     RAISE EXCEPTION 'confirm_manual_transfer: not authorised' USING ERRCODE = '42501';
@@ -1763,15 +1773,18 @@ BEGIN
   IF length(_ref) < 3 THEN
     RAISE EXCEPTION 'confirm_manual_transfer: the bank reference is required' USING ERRCODE = '22023';
   END IF;
+  -- المتوقَّع ما اتُّفق على دفعه، كما في الخصم بالبطاقة: للكفالة عملةُ مالٍ واحدة في كلّ دفعاتها.
+  _exp_cur := COALESCE(_s.charge_currency, _s.currency);
+  _exp_amt := COALESCE(_s.charge_amount, _s.amount);
   -- عملةٌ أخرى ليست «فرقاً»: هي تحويلٌ لا يُقيَّد على هذه الكفالة.
-  IF _cur <> _s.currency THEN
-    RAISE EXCEPTION 'confirm_manual_transfer: received % but the sponsorship is in %', _cur, _s.currency
+  IF _cur <> _exp_cur THEN
+    RAISE EXCEPTION 'confirm_manual_transfer: received % but the sponsorship is in %', _cur, _exp_cur
       USING ERRCODE = '22023';
   END IF;
-  _mismatch := _received_amount <> _s.amount;
+  _mismatch := _received_amount <> _exp_amt;
   IF _mismatch AND (NOT COALESCE(_accept_mismatch, false) OR length(btrim(COALESCE(_note, ''))) < 3) THEN
     RAISE EXCEPTION 'confirm_manual_transfer: received % but expected % — confirm the difference with a note',
-      _received_amount, _s.amount USING ERRCODE = '23514';
+      _received_amount, _exp_amt USING ERRCODE = '23514';
   END IF;
   IF EXISTS (SELECT 1 FROM public.manual_transfer_reconciliations
               WHERE lower(btrim(bank_reference)) = lower(_ref)) THEN
@@ -1831,6 +1844,13 @@ BEGIN
     RETURNING id INTO _payment;
   END IF;
 
+  IF _s.charge_currency IS NOT NULL THEN
+    UPDATE public.sponsorship_payments
+       SET credited_amount = trunc(_received_amount * _s.amount / _s.charge_amount, 2), credited_currency = _s.currency,
+           fx_pair = _s.fx_pair, fx_rate = _s.fx_rate, fx_as_of = _s.fx_as_of, fx_source = _s.fx_source
+     WHERE id = _payment;
+  END IF;
+
   UPDATE public.sponsorships
      SET status = 'active', provider = 'manual', started_at = _value_date::timestamptz
    WHERE id = _sponsorship;
@@ -1838,14 +1858,14 @@ BEGIN
   INSERT INTO public.manual_transfer_reconciliations
     (sponsorship_id, payment_id, expected_amount, received_amount, currency, value_date,
      bank_reference, amount_mismatch, note, confirmed_by, recorded_by)
-  VALUES (_sponsorship, _payment, _s.amount, _received_amount, _cur, _value_date, _ref,
+  VALUES (_sponsorship, _payment, _exp_amt, _received_amount, _cur, _value_date, _ref,
           _mismatch, COALESCE(NULLIF(btrim(COALESCE(_note, '')), ''), _rec.note), auth.uid(),
           _rec.recorded_by);
 
   DELETE FROM public.manual_transfer_recordings WHERE sponsorship_id = _sponsorship;
 
   PERFORM public.write_audit('payment.manual_confirmed', 'sponsorship', _sponsorship,
-    jsonb_build_object('payment', _payment, 'expected', _s.amount, 'received', _received_amount,
+    jsonb_build_object('payment', _payment, 'expected', _exp_amt, 'received', _received_amount,
                        'currency', _cur, 'value_date', _value_date, 'bank_reference', _ref,
                        'mismatch', _mismatch, 'note', _note, 'recorded_by', _rec.recorded_by));
 

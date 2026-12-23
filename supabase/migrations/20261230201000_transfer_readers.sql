@@ -384,9 +384,12 @@ CREATE OR REPLACE FUNCTION public.sponsorship_ledger(_sponsorship uuid)
  SET search_path TO 'public'
 AS $function$
 DECLARE _s public.sponsorships; _o public.orphans; _months JSONB; _from DATE; _to DATE;
-        _g public.guest_supports; _gm DATE;
+        _g public.guest_supports; _gm DATE; _cur TEXT; _amount NUMERIC;
 BEGIN
   SELECT * INTO _s FROM public.sponsorships WHERE id = _sponsorship;
+  -- السجلّ مالُ الكافل: عملته ما يُخصم منه، لا عملة حاجة الطفل. 54 دولاراً لا تُقرأ 54 يورو.
+  _cur := COALESCE(_s.charge_currency, _s.currency);
+  _amount := COALESCE(_s.charge_amount, _s.amount);
   IF _s.id IS NULL OR NOT (_s.sponsor_id = auth.uid() OR public.is_admin()) THEN
     RAISE EXCEPTION 'ledger_denied' USING ERRCODE = '42501';
   END IF;
@@ -413,11 +416,11 @@ BEGIN
     FROM (
       SELECT to_char(g.m, 'YYYY-MM') AS month,
              g.m > date_trunc('month', public.transfer_today()) AS upcoming,
-             _s.amount AS due,
+             _amount AS due, _cur AS currency,
              (SELECT COALESCE(sum(p.amount), 0) FROM public.sponsorship_payments p
-               WHERE p.sponsorship_id = _s.id AND p.status = 'paid'
+               WHERE p.sponsorship_id = _s.id AND p.status = 'paid' AND upper(btrim(p.currency)) = _cur
                  AND date_trunc('month', COALESCE(p.period_start, p.paid_at::date)) = g.m)
-               + CASE WHEN g.m = _gm AND _g.status = 'claimed' THEN _g.paid_amount ELSE 0 END AS paid,
+               + CASE WHEN g.m = _gm AND _g.status = 'claimed' AND _g.paid_currency = _cur THEN _g.paid_amount ELSE 0 END AS paid,
              (SELECT q.status FROM (
                 SELECT p.status::text AS status, p.created_at FROM public.sponsorship_payments p
                  WHERE p.sponsorship_id = _s.id
@@ -431,15 +434,18 @@ BEGIN
              t.status AS delivery_status, t.delivered_at
         FROM generate_series(_from, _to, interval '1 month') AS g(m)
         LEFT JOIN (SELECT x.month, sum(x.refunded) AS back, sum(x.paid - x.refunded) FILTER (WHERE x.state = 'paid') AS net
-                     FROM public.transfer_sources(NULL, NULL, _s.id) x GROUP BY 1) n ON n.month = g.m::date
+                     FROM public.transfer_sources(NULL, NULL, _s.id) x WHERE x.currency = _cur GROUP BY 1) n ON n.month = g.m::date
         LEFT JOIN LATERAL public.sponsorship_month_transfer(_s.id, g.m::date) t ON true
     ) m;
 
   RETURN jsonb_build_object(
     'country_open', public.transfer_country_open(_o.country_code),
     'sponsorship', jsonb_build_object(
-      'id', _s.id, 'amount', _s.amount, 'currency', _s.currency, 'status', _s.status,
+      'id', _s.id, 'amount', _amount, 'currency', _cur, 'status', _s.status,
       'type', _s.type, 'started_at', _s.started_at,
+      -- وما يُقيَّد منه لحاجة الطفل بعملتها، حين تختلفان.
+      'credited_amount', CASE WHEN _s.charge_currency IS NOT NULL THEN _s.amount END,
+      'credited_currency', CASE WHEN _s.charge_currency IS NOT NULL THEN _s.currency END,
       -- الخصم التالي من حيث يُعرف (sponsorship_next_charge)، لا من عمود الكفالة الذي لا يكتبه المزوّد:
       -- لاشتراكٍ جارٍ لم يُنهَ ولم يتعثّر، ولموعدٍ لم يمضِ.
       'next_charge_at', (SELECT n FROM public.sponsorship_next_charge(_s.id) n
@@ -458,10 +464,14 @@ BEGIN
       'age_band', public.age_band_of(_o.birth_date),
       'locked', public.orphan_is_locked(_o.id)),
     'months', _months,
-    -- `paid` صافي ما رُدّ، و`refunded_amount` ما رُدّ كلّه: كاملاً كان أو بعضه.
-    'totals', (SELECT jsonb_build_object('paid', COALESCE(sum(x.paid - x.refunded) FILTER (WHERE x.state = 'paid'), 0),
-                        'refunded_amount', COALESCE(sum(x.refunded), 0))
-                 FROM public.transfer_sources(NULL, NULL, _s.id) x) || jsonb_build_object(
+    -- `paid` صافي ما رُدّ، و`refunded_amount` ما رُدّ كلّه: كاملاً كان أو بعضه. و`other` ما قُبض بعملةٍ غيرها قديماً: لا يُجمع إليه.
+    'totals', (SELECT jsonb_build_object('paid', COALESCE(sum(x.paid - x.refunded) FILTER (WHERE x.state = 'paid' AND x.currency = _cur), 0),
+                        'refunded_amount', COALESCE(sum(x.refunded) FILTER (WHERE x.currency = _cur), 0))
+                 FROM public.transfer_sources(NULL, NULL, _s.id) x)
+      || COALESCE((SELECT jsonb_build_object('other', jsonb_agg(jsonb_build_object('currency', z.currency, 'paid', z.paid, 'refunded_amount', z.back) ORDER BY z.currency))
+                     FROM (SELECT x.currency, COALESCE(sum(x.paid - x.refunded) FILTER (WHERE x.state = 'paid'), 0) AS paid, sum(x.refunded) AS back
+                             FROM public.transfer_sources(NULL, NULL, _s.id) x WHERE x.currency <> _cur GROUP BY 1) z HAVING count(*) > 0), '{}'::jsonb)
+      || jsonb_build_object(
       'months_paid', (SELECT count(*) FROM jsonb_array_elements(_months) x WHERE (x->>'paid')::numeric > 0),
       'months_delivered', (SELECT count(*) FROM jsonb_array_elements(_months) x
                             WHERE x->>'delivery_status' = 'delivered')));

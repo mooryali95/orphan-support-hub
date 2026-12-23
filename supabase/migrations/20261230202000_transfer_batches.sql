@@ -1216,13 +1216,14 @@ BEGIN
   ELSIF _kind = 'sponsorship' THEN
     -- المتاح ما خُصّص منها وما بقي حرّاً من دفعاتٍ يملكها سجلّ الدعم. وما يرسله إعداد جهتها أو وُعد بردّه ليس منه.
     SELECT jsonb_build_object('level', 'child', 'country', o.country_code, 'region', NULL,
-             'office', NULL, 'orphan', s.orphan_id, 'currency', s.currency,
+             -- عملته ما خُصم من الكافل: هي ما في البنك، ولو قُيِّد لحاجة الطفل بعملةٍ أخرى.
+             'office', NULL, 'orphan', s.orphan_id, 'currency', COALESCE(s.charge_currency, s.currency),
              'in_transfer', q.room = 0 AND q.moving, 'promised', q.room = 0 AND NOT q.moving AND q.promised,
              'available', q.room + u.used, 'live', q.room + u.used > 0)
       INTO _j FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
       CROSS JOIN LATERAL (SELECT COALESCE(sum(GREATEST(x.paid - x.refunded - x.in_fund - x.draft, 0)) FILTER (WHERE x.road = 'fund'), 0) AS room,
                                  COALESCE(bool_or(x.road = 'transfer'), false) AS moving, COALESCE(bool_or(x.promised > 0), false) AS promised
-                            FROM public.payment_places(NULL, NULL, ARRAY[s.id]) x WHERE x.kind = 'payment' AND x.currency = s.currency) q
+                            FROM public.payment_places(NULL, NULL, ARRAY[s.id]) x WHERE x.kind = 'payment' AND x.currency = COALESCE(s.charge_currency, s.currency)) q
       CROSS JOIN LATERAL (SELECT COALESCE(sum(a.amount), 0) AS used FROM public.fund_allocations a
                            WHERE a.source_kind = 'sponsorship' AND a.source_id = s.id AND a.voided_at IS NULL) u
      WHERE s.id = _id;

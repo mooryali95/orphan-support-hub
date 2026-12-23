@@ -434,4 +434,56 @@ BEGIN
     RAISE EXCEPTION 'FAIL — دفعةٌ ثانية على دعمٍ لمرّةٍ واحدة: %', pg_temp.queue(_g); END IF;
   RAISE NOTICE 'PASS — دفعةٌ ثانية على دعمٍ لمرّةٍ واحدة بندٌ يُردّ، والدعم الأوّل كما هو';
 END $$;
+
+-- ضيفٌ دفع بعملةٍ غير عملة حاجة الطفل: 500 جنيه لا تُقرأ 500 دولار.
+INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
+  ('a8a00000-0000-4000-8000-000000000031', 'c1@example.test', now()), ('a8a00000-0000-4000-8000-000000000032', 'c2@example.test', now()),
+  ('a8a00000-0000-4000-8000-000000000033', 'c3@example.test', now());
+INSERT INTO public.orphans (id, code, display_name, monthly_need, currency, status, approved_at, country, country_code)
+SELECT ('a8c00000-0000-4000-8000-0000000000' || n)::uuid, 'GY-' || n, 'اسمٌ سرّيّ ' || n, 50, 'USD', 'approved', now(), 'SN', 'SN' FROM generate_series(31, 33) n;
+SELECT pg_temp.tf_open('SN');
+INSERT INTO public.fx_rates (base, quote, rate, as_of, source) VALUES ('USD', 'EGP', 50, '2026-12-01', 'اختبار');
+CREATE FUNCTION pg_temp.guest_in(_n INT, _amount NUMERIC, _cur TEXT) RETURNS public.sponsorships LANGUAGE plpgsql AS $$
+DECLARE _g UUID; _s public.sponsorships; _r JSONB;
+BEGIN
+  _g := public.create_guest_child_support(('a8c00000-0000-4000-8000-0000000000' || _n)::uuid, 20, 'USD', repeat('dc' || _n, 16), 'ip', 'SN', 'explicit');
+  UPDATE public.guest_supports SET amount = _amount, currency = _cur WHERE id = _g;
+  PERFORM public.record_guest_payment(_g, 'fake', 'ch_c' || _n, 'cur_' || _n, 'cus', 'sub_c' || _n, 'c' || (_n - 30) || '@example.test', _amount, _cur, now());
+  _r := pg_temp.claim_as('a8a00000-0000-4000-8000-0000000000' || _n, repeat('dc' || _n, 16));
+  SELECT * INTO _s FROM public.sponsorships WHERE id = (_r->>'sponsorship_id')::uuid;
+  IF _r->>'code' <> 'claimed_child' THEN RAISE EXCEPTION 'FAIL — مطالبة: %', _r; END IF;
+  RETURN _s;
+END $$;
+DO $$
+DECLARE _s public.sponsorships; _o public.orphans; _r JSONB; _p RECORD;
+BEGIN
+  _s := pg_temp.guest_in(31, 500, 'EGP');
+  SELECT * INTO _o FROM public.orphans WHERE id = _s.orphan_id;
+  IF (_s.amount, _s.currency, _s.charge_amount, _s.charge_currency, _s.fx_rate) IS DISTINCT FROM (10.00::numeric, 'USD', 500::numeric, 'EGP', 50::numeric) THEN
+    RAISE EXCEPTION 'FAIL — ما يُقيَّد لحاجة الطفل: %', row_to_json(_s); END IF;
+  IF _o.funded_monthly <> 10 OR _o.status <> 'approved' THEN RAISE EXCEPTION 'FAIL — 500 جنيه مموَّلٌ % وحالته %', _o.funded_monthly, _o.status; END IF;
+  -- والتجديد بما اتُّفق عليه لا بالمقيَّد: لا بند ولا رفض.
+  _r := public.record_provider_charge(_s.id, 'fake', 'ev_c31', 'cur_31b', NULL, _s.provider_subscription_id, 500, 'EGP', now() + interval '1 month');
+  SELECT * INTO _p FROM public.sponsorship_payments WHERE provider_payment_id = 'cur_31b';
+  IF _r->>'outcome' <> 'recorded' OR _p.credited_amount <> 10 OR EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _s.id) THEN
+    RAISE EXCEPTION 'FAIL — التجديد بعملته: % %', _r, row_to_json(_p); END IF;
+  -- كفالةٌ كاملة بعد التحويل تُغطّي، فلا يُطلب كافلٌ ثانٍ.
+  _s := pg_temp.guest_in(32, 2500, 'EGP');
+  IF (SELECT status FROM public.orphans WHERE id = _s.orphan_id) <> 'fully_sponsored' THEN RAISE EXCEPTION 'FAIL — 2500 جنيه لم تُغطِّ 50 دولاراً'; END IF;
+  -- لا سعر لها: تبقى بعملتها، ولا تدخل في المموَّل، وتقولها صفحة الطفل عند الإدارة بجانبه.
+  _s := pg_temp.guest_in(33, 30000, 'XOF');
+  SELECT * INTO _o FROM public.orphans WHERE id = _s.orphan_id;
+  PERFORM set_config('request.jwt.claims', '{"sub":"a8a00000-0000-4000-8000-000000000029","role":"authenticated","aal":"aal2"}', true);
+  SET LOCAL ROLE authenticated;
+  _r := public.admin_child_overview(_o.id);
+  RESET ROLE;
+  IF (_s.amount, _s.currency, _s.charge_currency) IS DISTINCT FROM (30000::numeric, 'XOF', NULL) OR _o.funded_monthly <> 0 OR _o.status <> 'approved'
+     OR _s.exceeds_gap OR _r->'funded_other' <> '[{"currency": "XOF", "amount": 30000}]'::jsonb THEN
+    RAISE EXCEPTION 'FAIL — ما لا سعر له: % % % %', row_to_json(_s), _o.funded_monthly, _o.status, _r->'funded_other'; END IF;
+  -- وغيّر مديرٌ عملة الملف: ما موّلته العملة السابقة لا يُقرأ بالجديدة.
+  UPDATE public.orphans SET currency = 'XOF', monthly_need = 30000 WHERE id = _o.id;
+  SELECT * INTO _o FROM public.orphans WHERE id = _o.id;
+  IF _o.funded_monthly <> 30000 OR _o.status <> 'fully_sponsored' THEN RAISE EXCEPTION 'FAIL — عملة الملف تغيّرت والمموَّل كما كان: % %', _o.funded_monthly, _o.status; END IF;
+  RAISE NOTICE 'PASS — كفالة الضيف بعملةٍ أخرى تُقيَّد بعملة حاجة الطفل بسعرها، وما لا سعر له يُقال بجانب المموَّل لا فيه';
+END $$;
 ROLLBACK;

@@ -501,14 +501,14 @@ BEGIN
   RETURN NEW;
 END $fn$;
 
--- الإيقاف لا يغيّر المموَّل ولا الحالة، فلا يُكتب الصفّ: وإلا تحرّك `updated_at` الذي تقرؤه الجهة.
-CREATE OR REPLACE FUNCTION public.recalc_orphan_funding()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _orphan UUID; _sum NUMERIC(12,2);
+-- المموَّل ما كان بعملة حاجة الطفل وحده: 500 جنيه ليست 500 دولار. وما بعملةٍ أخرى بلا سعرٍ يُقال بجانبه ولا يُجمع إليه.
+-- والإيقاف لا يغيّر المموَّل ولا الحالة، فلا يُكتب الصفّ: وإلا تحرّك `updated_at` الذي تقرؤه الجهة.
+CREATE FUNCTION public.child_funding_apply(_orphan UUID)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _sum NUMERIC(12,2);
 BEGIN
-  _orphan := COALESCE(NEW.orphan_id, OLD.orphan_id);
-  SELECT COALESCE(SUM(amount),0) INTO _sum FROM public.sponsorships
-    WHERE orphan_id = _orphan AND type IN ('monthly','partial') AND status IN ('active','paused');
+  SELECT COALESCE(SUM(s.amount),0) INTO _sum FROM public.sponsorships s JOIN public.orphans c ON c.id = s.orphan_id AND c.currency = s.currency
+    WHERE s.orphan_id = _orphan AND s.type IN ('monthly','partial') AND s.status IN ('active','paused');
   UPDATE public.orphans o SET funded_monthly = _sum, status = n.status
     FROM (SELECT x.id, CASE WHEN x.status IN ('approved','fully_sponsored')
                  THEN (CASE WHEN x.monthly_need > 0 AND _sum >= x.monthly_need
@@ -516,8 +516,41 @@ BEGIN
                  ELSE x.status END AS status
             FROM public.orphans x WHERE x.id = _orphan) n
    WHERE o.id = n.id AND (o.funded_monthly, o.status) IS DISTINCT FROM (_sum, n.status);
+END $fn$;
+REVOKE ALL ON FUNCTION public.child_funding_apply(UUID) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.recalc_orphan_funding()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  PERFORM public.child_funding_apply(COALESCE(NEW.orphan_id, OLD.orphan_id));
   RETURN NULL;
 END; $fn$;
+
+-- غيّر مديرٌ عملة الملف: ما كان مموَّلاً بالعملة السابقة لا يُقرأ بالجديدة.
+CREATE FUNCTION public.child_currency_changed()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  PERFORM public.child_funding_apply(NEW.id);
+  RETURN NULL;
+END; $fn$;
+REVOKE ALL ON FUNCTION public.child_currency_changed() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER trg_child_currency_changed AFTER UPDATE OF currency ON public.orphans
+  FOR EACH ROW WHEN (NEW.currency IS DISTINCT FROM OLD.currency) EXECUTE FUNCTION public.child_currency_changed();
+-- وما جُمع قبل هذا الإصدار بعملةٍ أخرى يُعاد حسابه.
+UPDATE public.sponsorships s SET currency = s.currency
+  FROM public.orphans c WHERE c.id = s.orphan_id AND c.currency <> s.currency AND s.status IN ('active', 'paused');
+
+CREATE OR REPLACE FUNCTION public.mark_sponsorship_excess()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $fn$
+DECLARE _gap NUMERIC(12,2);
+BEGIN
+  SELECT GREATEST(monthly_need - funded_monthly, 0) INTO _gap
+    FROM public.orphans WHERE id = NEW.orphan_id AND currency = NEW.currency;
+  IF _gap IS NULL THEN RETURN NEW; END IF;
+  NEW.exceeds_gap := NEW.amount > _gap;
+  NEW.excess_at_creation := GREATEST(NEW.amount - _gap, 0);
+  RETURN NEW;
+END $fn$;
 
 -- ملفٌّ موثّق لا يقبل كفالةً جديدة لا يكون كذلك إلا لحجز ماله: يقرؤه غير الإدارة كما يقرأ الملف
 -- المجمّد، فلا يُعرف أيّهما.
@@ -543,6 +576,11 @@ BEGIN
     'country', _o.country_code, 'status', _o.status,
     'currency', COALESCE(_o.currency, (SELECT p.currency FROM public.platform_settings p LIMIT 1)),
     'need', _o.monthly_need, 'funded', _o.funded_monthly,
+    -- كفالاتٌ جارية بعملةٍ لا سعر لها إلى عملة حاجته: لا تدخل في المموَّل.
+    'funded_other', COALESCE((SELECT jsonb_agg(jsonb_build_object('currency', x.currency, 'amount', x.amount) ORDER BY x.currency)
+      FROM (SELECT s.currency, sum(s.amount) AS amount FROM public.sponsorships s
+             WHERE s.orphan_id = _o.id AND s.currency <> _o.currency AND s.type IN ('monthly', 'partial')
+               AND s.status IN ('active', 'paused') GROUP BY s.currency) x), '[]'::jsonb),
     'org', (SELECT c.name FROM public.care_organizations c WHERE c.id = _o.org_id),
     'verification', public.public_verification(_o.id),
     'trust', public.golden_trust_shown(_o.id, _admin)->>'state',

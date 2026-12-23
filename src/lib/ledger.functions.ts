@@ -21,6 +21,7 @@ const rpc = (client: unknown) => client as RpcClient;
 export type LedgerMonth = {
   month: string;
   upcoming: boolean;
+  /** بعملة ما يُخصم من الكافل (`sponsorship.currency`)، لا بعملة حاجة الطفل. */
   due: number;
   /** ما دُفع في الشهر كاملاً: منه بصمة الإيصال، فلا يُنقصه ردٌّ جزئيّ. */
   paid: number;
@@ -81,8 +82,11 @@ export type PaymentLookup =
 export type SponsorshipLedger = {
   sponsorship: {
     id: string;
+    /** ما يُخصم من الكافل وعملته؛ وما يُقيَّد منه لحاجة الطفل حين تختلف العملتان. */
     amount: number;
     currency: string;
+    credited_amount?: number | null;
+    credited_currency?: string | null;
     status: string;
     type: string;
     started_at: string | null;
@@ -111,6 +115,8 @@ export type SponsorshipLedger = {
     refunded_amount?: number;
     months_paid: number;
     months_delivered: number;
+    /** ما قُبض قديماً بعملةٍ غير عملة الكفالة: يُعرض بعملته ولا يُجمع. */
+    other?: { currency: string; paid: number; refunded_amount: number }[];
   };
   /** هل يُقال للكافلين شيءٌ عن التحويل في دولة الطفل (`transfer_country_open`). */
   country_open?: boolean;

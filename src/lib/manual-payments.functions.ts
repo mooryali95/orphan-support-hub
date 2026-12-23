@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { paidTerms } from "@/lib/sponsorship-terms";
 
 /**
  * تأكيد التحويل البنكي يدوياً.
@@ -30,7 +31,10 @@ export const listAwaitingTransfers = createServerFn({ method: "GET" })
 
     const { data, error } = await withPayments(supabaseAdmin)
       .from("sponsorships")
-      .select("id, amount, currency, type, created_at, orphans(display_name, code)")
+      .select(
+        // شروط الدفع ليست في الأنواع المولَّدة بعد.
+        "id, amount, currency, charge_amount, charge_currency, type, created_at, orphans(display_name, code)" as "id, amount, currency, type, created_at, orphans(display_name, code)",
+      )
       .eq("status", "pending_payment")
       .order("created_at", { ascending: true })
       .limit(100);
@@ -39,10 +43,12 @@ export const listAwaitingTransfers = createServerFn({ method: "GET" })
 
     const rows = (data ?? []).map((s) => {
       const orphan = s.orphans as { display_name?: string; code?: string } | null;
+      const paid = paidTerms(s);
       return {
         id: s.id,
-        amount: Number(s.amount),
-        currency: s.currency,
+        // ما اتُّفق على دفعه: به يُطابَق التحويل (`confirm_manual_transfer`).
+        amount: paid.amount,
+        currency: paid.currency,
         type: s.type,
         createdAt: s.created_at,
         orphanName: orphan?.display_name ?? "—",

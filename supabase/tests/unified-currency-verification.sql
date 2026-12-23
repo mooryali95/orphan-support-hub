@@ -231,6 +231,56 @@ BEGIN
   RAISE NOTICE 'PASS — المبلغ المخالف يُقيَّد بنسبته ويُرفع، والدفع بعملة الحاجة كما كان';
 END $$;
 
+-- 54 دولاراً ليست 54 يورو: سجلّ الكافل بما خُصم منه، وسجلّ الدعم يصرف من المال الموجود لا من المقيَّد.
+CREATE FUNCTION pg_temp.fx_as(_u INT, _aal TEXT) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims', json_build_object('sub', 'f8a00000-0000-4000-8000-00000000000' || _u, 'role', 'authenticated', 'aal', _aal)::text, true) $$;
+DO $$
+DECLARE _sid UUID; _l JSONB; _m JSONB; _sc JSONB; _r JSONB; _err TEXT; _p RECORD;
+BEGIN
+  SELECT id INTO _sid FROM public.sponsorships WHERE sponsor_id = 'f8a00000-0000-4000-8000-000000000002' AND charge_currency = 'USD';
+  PERFORM pg_temp.fx_as(2, 'aal1');
+  SET LOCAL ROLE authenticated;
+  _l := public.sponsorship_ledger(_sid);
+  RESET ROLE;
+  SELECT x INTO _m FROM jsonb_array_elements(_l->'months') x WHERE (x->>'paid')::numeric > 0;
+  IF (_l#>>'{sponsorship,amount}')::numeric <> 54 OR _l#>>'{sponsorship,currency}' <> 'USD' OR (_l#>>'{sponsorship,credited_amount}')::numeric <> 50
+     OR _l#>>'{sponsorship,credited_currency}' <> 'EUR' OR _m->>'currency' <> 'USD' OR (_m->>'due')::numeric <> 54 OR (_m->>'paid')::numeric <> 81
+     OR (_l#>>'{totals,paid}')::numeric <> 81 OR _l->'totals' ? 'other' THEN
+    RAISE EXCEPTION 'FAIL — سجلّ الكافل بعملةٍ لم يدفع بها: % % %', _l->'sponsorship', _m, _l->'totals'; END IF;
+  _sc := public.fund_source_scope('sponsorship', _sid);
+  IF _sc->>'currency' <> 'USD' OR (_sc->>'available')::numeric <> 81 THEN RAISE EXCEPTION 'FAIL — المتاح في سجلّ الدعم: %', _sc; END IF;
+  PERFORM pg_temp.fx_as(1, 'aal2');
+  SET LOCAL ROLE authenticated;
+  _r := public.admin_fund_allocation_record('sponsorship', _sid, 'AL', NULL, NULL, NULL, 'تيرانا', 'other', 'وصفٌ للاختبار', 50, 'EUR', CURRENT_DATE);
+  IF COALESCE((_r->>'ok')::boolean, false) THEN RAISE EXCEPTION 'FAIL — صُرف باليورو مالٌ قُبض بالدولار: %', _r; END IF;
+  _r := public.admin_fund_allocation_record('sponsorship', _sid, 'AL', NULL, NULL, NULL, 'تيرانا', 'other', 'وصفٌ للاختبار', 54, 'USD', CURRENT_DATE);
+  RESET ROLE;
+  IF NOT COALESCE((_r->>'ok')::boolean, false) THEN RAISE EXCEPTION 'FAIL — مالٌ في البنك لا يُصرف بعملته: %', _r; END IF;
+  RAISE NOTICE 'PASS — سجلّ الكافل بما خُصم منه، وسجلّ الدعم يصرف من المال بعملته';
+
+  -- والتحويل البنكي لكفالةٍ اتُّفق على دفعها بالدولار دولارٌ كذلك: عملةُ مالٍ واحدة في كلّ دفعاتها.
+  INSERT INTO auth.users (id, email) VALUES ('f8a00000-0000-4000-8000-000000000005', 'fx-admin-b@example.test'),
+    ('f8a00000-0000-4000-8000-000000000006', 'fx-sponsor-c@example.test');
+  INSERT INTO public.sponsorships (sponsor_id, orphan_id, amount, currency, charge_amount, charge_currency, fx_pair, fx_rate, fx_as_of, fx_source, status)
+  VALUES ('f8a00000-0000-4000-8000-000000000006', 'f8c00000-0000-4000-8000-000000000001', 20, 'EUR', 21.60, 'USD', 'EUR/USD', 1.08, DATE '2026-11-21', 'اختبار', 'pending_payment')
+  RETURNING id INTO _sid;
+  SET LOCAL ROLE authenticated;
+  BEGIN PERFORM public.confirm_manual_transfer(_sid, 20, 'EUR', CURRENT_DATE, 'BANK-FX-1'); _err := NULL;
+  EXCEPTION WHEN invalid_parameter_value THEN _err := SQLERRM; END;
+  IF _err IS NULL OR _err NOT LIKE '%is in USD%' THEN RAISE EXCEPTION 'FAIL — تحويلٌ بعملةٍ غير المتّفق عليها: %', _err; END IF;
+  _r := public.confirm_manual_transfer(_sid, 21.60, 'USD', CURRENT_DATE, 'BANK-FX-1');
+  RESET ROLE;
+  INSERT INTO public.user_roles (user_id, role) VALUES ('f8a00000-0000-4000-8000-000000000005', 'admin');
+  PERFORM pg_temp.fx_as(5, 'aal2');
+  SET LOCAL ROLE authenticated;
+  _r := public.confirm_manual_transfer(_sid, 21.60, 'USD', CURRENT_DATE, 'BANK-FX-1');
+  RESET ROLE;
+  SELECT * INTO _p FROM public.sponsorship_payments WHERE id = (_r->>'payment_id')::uuid;
+  IF (_r->>'mismatch')::boolean OR (_p.amount, _p.currency, _p.credited_amount, _p.credited_currency) IS DISTINCT FROM (21.60::numeric, 'USD', 20.00::numeric, 'EUR') THEN
+    RAISE EXCEPTION 'FAIL — التحويل البنكي بعملته: % %', _r, row_to_json(_p); END IF;
+  RAISE NOTICE 'PASS — التحويل البنكي لكفالةٍ بعملة دفعٍ أخرى يُطابَق بها ويُقيَّد بعملة الحاجة';
+END $$;
+
 DO $$ BEGIN RAISE NOTICE '── تعهّد الدعم'; END $$;
 
 DO $$

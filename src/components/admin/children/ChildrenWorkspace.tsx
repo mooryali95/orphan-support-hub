@@ -315,6 +315,16 @@ function ChildDetail({ id, accessLog, admin }: { id: string; accessLog: boolean;
             <dt className="inline text-muted-foreground">المموَّل: </dt>
             <dd className="inline">{money(o.funded)}</dd>
           </div>
+          {(o.funded_other ?? []).length > 0 && (
+            <div className="sm:col-span-2">
+              <dt className="inline text-muted-foreground">
+                كفالات بعملة أخرى لا تدخل في المموَّل:{" "}
+              </dt>
+              <dd className="inline">
+                {o.funded_other.map((x) => formatMoney(Number(x.amount), x.currency)).join(" · ")}
+              </dd>
+            </div>
+          )}
         </dl>
         <Button variant="outline" onClick={() => setSheet(true)}>
           ملف المصادر وتاريخ الحقول
