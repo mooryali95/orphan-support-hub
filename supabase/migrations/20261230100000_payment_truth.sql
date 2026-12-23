@@ -1202,7 +1202,7 @@ BEGIN
       _r := public.mark_provider_payment(_sponsorship, _provider, _ref, NULL,
               CASE _m.kind WHEN 'refund_unmatched' THEN 'refunded' ELSE 'disputed' END,
               CASE _m.kind WHEN 'refund_unmatched' THEN (_x->>'amount')::numeric END,
-              _x->>'event_id', _x->>'refund_id', _x->>'currency', (_x->>'at')::timestamptz);
+              _x->>'event_id', _x->>'refund_id', _x->>'currency', COALESCE((_x->>'at')::timestamptz, _m.created_at));
       _done := _done AND _r->>'outcome' NOT IN ('unmatched', 'needs_review');
     END LOOP;
     IF _done THEN
@@ -1406,7 +1406,8 @@ BEGIN
       (kind, payment_id, sponsorship_id, sponsor_id, provider, payment_ref, provider_event_id, amount, currency)
     VALUES ('dispute', _p.id, _p.sponsorship_id, _p.sponsor_id, _provider, _ref, _ev, _p.amount, _p.currency);
     -- الكافل نازع دفعته: لا تحصيل بعدها. تنتهي الكفالة ويُلغى الاشتراك لدى المزوّد، إلا أن يكون قد دفع بعدها.
-    _since := public.sponsorship_paid_after(_p.sponsorship_id, _at);
+    -- (ولا تسبق منازعةٌ خصمها: شهرٌ دُفع قبله ليس شهراً بعدها.)
+    _since := public.sponsorship_paid_after(_p.sponsorship_id, CASE WHEN _at < _p.paid_at THEN _p.paid_at ELSE _at END);
     UPDATE public.sponsorships
        SET status = 'cancelled', ended_at = COALESCE(ended_at, now()),
            end_reason = COALESCE(end_reason, 'admin'), paused_until = NULL, next_charge_at = NULL,
@@ -2371,9 +2372,27 @@ CREATE INDEX idx_payment_events_waiting ON public.payment_events (created_at) WH
 -- ما لم يُجرَّب هنا أوّلاً: مئةُ حدثٍ لا يُطبَّق أبداً لا تحجب حدثاً يُطبَّق. ثم الردود، فالخصوم، فما بقي، والأقدم أوّلاً في كلٍّ:
 -- ردٌّ عُرف قبل خصمه يُقال وحده، فلا يُبشَّر صاحبه بمالٍ رُدّ. والمنازعة والإيقاف والإلغاء بعد الخصوم كلّها: يُحكم فيها بآخر
 -- شهرٍ دُفع، وخبرُه قد ينتظر معها. وما عدا ذلك تحكم فيه أوقات الأخبار لا ترتيب إعادتها.
+-- وما حفظه الإصدار السابق بنداً حين لم يجد دفعته (`refund_unmatched` و`dispute_unmatched` بلا وقت، وبمعرّف الطلب والدفعةُ بمعاملتها)
+-- لم يُطبَّق قطّ: يعود خبرُه إلى الانتظار ويُغلق البند، فيُطبَّق كغيره بوقته ومعاملته. وما يحفظه هذا الإصدار يحمل وقته فلا يعود.
 CREATE FUNCTION public.payment_events_waiting(_limit INTEGER DEFAULT 100)
-RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
-  SELECT COALESCE(jsonb_agg(jsonb_build_object('id', q.id, 'provider', q.provider, 'payload', q.payload, 'received_at', q.created_at)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _m public.money_issues; _old UUID[];
+BEGIN
+  FOR _m IN SELECT * FROM public.money_issues m WHERE m.kind IN ('refund_unmatched', 'dispute_unmatched') AND m.status = 'open'
+               AND EXISTS (SELECT 1 FROM jsonb_array_elements(public.money_issue_events(m)) x WHERE x->>'at' IS NULL) FOR UPDATE LOOP
+    _old := ARRAY(SELECT e.id FROM public.payment_events e WHERE e.provider = _m.provider AND e.signature_verified
+                   AND e.provider_event_id IN (SELECT x->>'event_id' FROM jsonb_array_elements(public.money_issue_events(_m)) x));
+    CONTINUE WHEN cardinality(_old) < jsonb_array_length(public.money_issue_events(_m));
+    -- معرّفُ ردّه كُتب كأنه طُبّق: يبقى إن طُبّق فعلاً بحدثٍ آخر، فلا يُردّ الواحد مرّتين.
+    DELETE FROM public.provider_refund_keys k USING public.payment_events e
+     WHERE e.id = ANY (_old) AND k.provider = e.provider AND k.refund_key = e.payload #>> '{object,id}'
+       AND NOT EXISTS (SELECT 1 FROM public.sponsorship_refund_events r
+                         JOIN public.payment_events o ON o.provider = r.provider AND o.provider_event_id = r.provider_event_id
+                        WHERE r.provider = k.provider AND o.payload #>> '{object,id}' = k.refund_key);
+    UPDATE public.payment_events SET processed_at = NULL, error = 'حُفظ بنداً ولم يُطبَّق، فيُعاد' WHERE id = ANY (_old);
+    UPDATE public.money_issues SET status = 'resolved', resolved_at = now(), resolution_note = 'أُعيد خبره ليُطبَّق على دفعته' WHERE id = _m.id;
+  END LOOP;
+  RETURN (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', q.id, 'provider', q.provider, 'payload', q.payload, 'received_at', q.created_at)
                             ORDER BY q.tried, q.rank, q.created_at, q.id), '[]'::jsonb)
     FROM (SELECT e.id, e.provider, e.payload, e.created_at, m.id IS NOT NULL AS tried,
                  CASE WHEN e.event_type = 'payment.refunded' THEN 0
@@ -2382,8 +2401,8 @@ RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
             LEFT JOIN public.money_issues m ON m.kind = 'event_unapplied' AND m.provider = e.provider AND m.provider_event_id = e.provider_event_id
            WHERE e.processed_at IS NULL AND e.signature_verified AND e.created_at < now() - interval '10 minutes'
              AND m.status IS DISTINCT FROM 'resolved'
-           ORDER BY tried, rank, e.created_at, e.id LIMIT LEAST(GREATEST(COALESCE(_limit, 100), 1), 500)) q;
-$fn$;
+           ORDER BY tried, rank, e.created_at, e.id LIMIT LEAST(GREATEST(COALESCE(_limit, 100), 1), 500)) q);
+END $fn$;
 
 -- نتيجة الإعادة. والبند لا يحمل نصّ الخطأ ولا الحمولة: فيها بريد الدافع، وهما في `payment_events` لمن يبحث.
 CREATE FUNCTION public.payment_event_replayed(_event UUID, _error TEXT DEFAULT NULL, _amount NUMERIC DEFAULT NULL, _currency TEXT DEFAULT NULL, _payment_ref TEXT DEFAULT NULL)

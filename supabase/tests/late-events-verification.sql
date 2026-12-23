@@ -460,4 +460,117 @@ BEGIN
   IF pg_temp.status(_c.s) <> 'active' THEN RAISE EXCEPTION 'FAIL — خبرٌ أُعيد إرساله أنهى الكفالة'; END IF;
   RAISE NOTICE 'PASS — بعد الربط الكفالةُ وحدها هي الحقيقة: ردُّ شهرها الأوّل أو منازعتُه لا يقطعها عن اشتراكها';
 END $$;
+
+-- ما تركه الإصدار السابق حين لم يجد دفعةَ الردّ أو المنازعة: الخبرُ معلَّمٌ مطبَّقاً، وبندُه بمعرّف الطلب بلا وقتٍ ولا عملة، ومعرّفُ
+-- الردّ مكتوبٌ كأنه طُبّق (`provider_refund_keys` تُملأ من كلّ خبرٍ معلَّم).
+CREATE FUNCTION pg_temp.old_issue(_s UUID, _x TEXT, _kind TEXT, _amount NUMERIC, _ago INTERVAL, _under TEXT DEFAULT NULL) RETURNS VOID LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO public.payment_events (provider, provider_event_id, event_type, sponsorship_id, signature_verified, processed_at, created_at, payload)
+  VALUES ('creem', 'evt_old_' || _x, 'payment.' || CASE _kind WHEN 'refund' THEN 'refunded' ELSE 'disputed' END, _s, true, now() - _ago, now() - _ago,
+          jsonb_build_object('created_at', floor(extract(epoch FROM now() - _ago) * 1000), 'object', jsonb_build_object('id', 'mon_old_' || _x, 'object', _kind,
+            'refund_amount', _amount * 100, 'transaction', jsonb_build_object('id', 'tran_old_' || _x), 'order', jsonb_build_object('id', 'ord_old_' || _x))));
+  INSERT INTO public.money_issues (kind, sponsorship_id, amount, provider, provider_payment_id, provider_event_id, created_at, detail)
+  VALUES (_kind || '_unmatched', _s, _amount, 'creem', COALESCE(_under, 'ord_old_' || _x), 'evt_old_' || _x, now() - _ago,
+          jsonb_build_object('payment_ref', 'ord_old_' || _x, 'checkout_id', 'ord_old_' || _x));
+  INSERT INTO public.provider_refund_keys (provider, kind, refund_key, sponsorship_id)
+  VALUES ('creem', CASE _kind WHEN 'refund' THEN 'refunded' ELSE 'disputed' END, 'mon_old_' || _x, _s);
+END $$;
+-- وخصمُها لم يُطبَّق، وما زال ينتظر.
+CREATE FUNCTION pg_temp.old_charge(_s UUID, _x TEXT, _ago INTERVAL) RETURNS VOID LANGUAGE sql AS $$
+  INSERT INTO public.payment_events (provider, provider_event_id, event_type, sponsorship_id, signature_verified, created_at, payload)
+  VALUES ('creem', 'evt_old_c' || _x, 'subscription.charged', _s, true, now() - _ago, jsonb_build_object('created_at', floor(extract(epoch FROM now() - _ago) * 1000),
+          'object', jsonb_build_object('transaction', jsonb_build_object('id', 'tran_old_' || _x), 'order', jsonb_build_object('id', 'ord_old_' || _x))));
+$$;
+-- دورُ المطابقة بما يفعله المعالج: كلُّ خبرٍ منتظر بترتيبه ووقته، ومرجعُه المعاملة وبديلُه الطلب. ويعيد كم طُبّق.
+CREATE FUNCTION pg_temp.hourly() RETURNS INT LANGUAGE plpgsql AS $$
+DECLARE _w JSONB; _e public.payment_events; _ref TEXT; _at TIMESTAMPTZ; _n INT := 0;
+BEGIN
+  FOR _w IN SELECT x FROM jsonb_array_elements(public.payment_events_waiting(500)) x LOOP
+    SELECT * INTO _e FROM public.payment_events WHERE id = (_w->>'id')::uuid;
+    CONTINUE WHEN _e.provider_event_id NOT LIKE 'evt\_old\_%';
+    _at := to_timestamp((_e.payload->>'created_at')::numeric / 1000);
+    _ref := public.provider_payment_ref('creem', _e.payload #>> '{object,transaction,id}', _e.payload #>> '{object,order,id}',
+                                        CASE WHEN _e.event_type = 'subscription.charged' THEN _at END);
+    IF _e.event_type = 'subscription.charged' THEN
+      PERFORM public.record_provider_charge(_e.sponsorship_id, 'creem', _e.provider_event_id, _ref, NULL,
+        (SELECT provider_subscription_id FROM public.sponsorships WHERE id = _e.sponsorship_id), 50, 'USD', _at, _at);
+    ELSE
+      PERFORM public.mark_provider_payment(_e.sponsorship_id, 'creem', _ref, NULL, split_part(_e.event_type, '.', 2),
+        CASE _e.event_type WHEN 'payment.refunded' THEN (_e.payload #>> '{object,refund_amount}')::numeric / 100 END,
+        _e.provider_event_id, _e.payload #>> '{object,id}', CASE _e.event_type WHEN 'payment.refunded' THEN 'USD' END, _at);
+    END IF;
+    PERFORM public.payment_event_replayed(_e.id);
+    _n := _n + 1;
+  END LOOP;
+  RETURN _n;
+END $$;
+CREATE FUNCTION pg_temp.row_of(_ref TEXT) RETURNS TEXT LANGUAGE sql AS $$
+  SELECT status || ' ' || refunded_amount FROM public.sponsorship_payments WHERE provider_payment_id = _ref;
+$$;
+
+-- ١٢) ردٌّ أو منازعةٌ حفظهما الإصدار السابق بنداً: يُطبَّقان في أوّل دورٍ بوقتهما على معاملتهما، ويُغلق البند، ويُقال الردّ لصاحبه.
+DO $$
+DECLARE _s UUID; _x TEXT; _n INT; _line TEXT;
+BEGIN
+  -- منازعةٌ خصمُها ينتظر، ودُفع بعدها شهران: لا تُنهي الكفالة. بأيّ مرجعٍ حُفظت، ومن أيّ بابٍ جاء خصمُها.
+  FOR _n, _x IN VALUES (31, 'dsp_ord'), (32, 'dsp_tran') LOOP
+    _s := pg_temp.live(_n, interval '93 days');
+    PERFORM pg_temp.old_charge(_s, _x, interval '63 days');
+    PERFORM pg_temp.old_issue(_s, _x, 'dispute', NULL, interval '55 days', CASE _x WHEN 'dsp_tran' THEN 'tran_old_dsp_tran' END);
+    PERFORM pg_temp.pay(_s, 'tran_oldm3_' || _n, interval '33 days');
+    PERFORM pg_temp.pay(_s, 'tran_oldm4_' || _n, interval '3 days');
+    -- والثاني يعيد المزوّدُ خصمَه بنفسه قبل أوّل دور.
+    IF _x = 'dsp_tran' THEN
+      PERFORM public.record_provider_charge(_s, 'creem', 'evt_old_cdsp_tran', 'tran_old_dsp_tran', NULL, 'sub_l32', 50, 'USD', now() - interval '63 days', now() - interval '63 days');
+    END IF;
+    PERFORM pg_temp.hourly();
+    IF pg_temp.status(_s) <> 'active' OR (SELECT provider_cancel_state FROM public.sponsorships WHERE id = _s) IS NOT NULL
+       OR pg_temp.row_of('tran_old_' || _x) IS DISTINCT FROM 'disputed 0.00' OR pg_temp.titles(_s) LIKE '%انتهت%' THEN
+      RAISE EXCEPTION 'FAIL — منازعةٌ حُفظت بنداً (%) ودُفع بعدها شهران: % | % | %', _x, pg_temp.status(_s), pg_temp.row_of('tran_old_' || _x), pg_temp.titles(_s);
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _s AND kind = 'dispute_unmatched' AND status = 'open') THEN RAISE EXCEPTION 'FAIL — بندُ المنازعة % مفتوح', _x; END IF;
+  END LOOP;
+
+  -- ردٌّ كامل وردُّ جزءٍ: خصمُه ينتظر معه، أو قُيّد من زمنٍ بالمعاملة (التجديدُ يُقيَّد بها، وردُّه كان يُحفظ بالطلب فلا يجده).
+  FOR _n, _x IN VALUES (33, 'full'), (34, 'part'), (35, 'full_paid'), (36, 'part_paid') LOOP
+    _s := pg_temp.live(_n, interval '93 days');
+    IF _x LIKE '%paid' THEN PERFORM pg_temp.pay(_s, 'tran_old_' || _x, interval '63 days'); ELSE PERFORM pg_temp.old_charge(_s, _x, interval '63 days'); END IF;
+    PERFORM pg_temp.old_issue(_s, _x, 'refund', CASE WHEN _x LIKE 'full%' THEN 50 ELSE 20 END, interval '55 days');
+    DELETE FROM public.notifications WHERE entity_id = _s;
+    PERFORM pg_temp.hourly();
+    PERFORM pg_temp.hourly();
+    IF pg_temp.row_of('tran_old_' || _x) IS DISTINCT FROM (CASE WHEN _x LIKE 'full%' THEN 'refunded 50.00' ELSE 'paid 20.00' END)
+       OR EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _s AND kind = 'refund_unmatched' AND status = 'open')
+       OR pg_temp.titles(_s) <> (CASE WHEN _x LIKE 'full%' THEN 'رُدّت دفعتك كاملة' ELSE 'رُدّ جزءٌ من دفعتك' END) THEN
+      RAISE EXCEPTION 'FAIL — ردٌّ حُفظ بنداً بمعرّف الطلب (%): % | % | %', _x, pg_temp.row_of('tran_old_' || _x), pg_temp.titles(_s),
+        (SELECT jsonb_agg(jsonb_build_object('k', kind, 's', status, 'r', provider_payment_id)) FROM public.money_issues WHERE sponsorship_id = _s);
+    END IF;
+  END LOOP;
+
+  -- ولم تصل دفعتُه بعد: يبقى بندٌ مفتوح بمعاملته ووقته، ولا يعود كلّ ساعةٍ إلى الانتظار. ثم تصل فيُطبَّق.
+  _s := pg_temp.live(37, interval '93 days');
+  PERFORM pg_temp.old_issue(_s, 'none', 'refund', 20, interval '55 days');
+  _n := pg_temp.hourly();
+  IF _n <> 1 OR pg_temp.hourly() <> 0 OR (SELECT string_agg(provider_payment_id || ' ' || (detail->'events'->0->>'at' IS NOT NULL)::text, ',') FROM public.money_issues
+       WHERE sponsorship_id = _s AND status = 'open') IS DISTINCT FROM 'tran_old_none true' THEN
+    RAISE EXCEPTION 'FAIL — ردٌّ لم تصل دفعتُه: % | %', _n, (SELECT jsonb_agg(row_to_json(m)) FROM public.money_issues m WHERE sponsorship_id = _s);
+  END IF;
+  PERFORM pg_temp.pay(_s, 'tran_old_none', interval '1 hour');
+  IF pg_temp.row_of('tran_old_none') <> 'paid 20.00' THEN RAISE EXCEPTION 'FAIL — وصلت دفعتُه ولم يُطبَّق: %', pg_temp.row_of('tran_old_none'); END IF;
+
+  -- وردٌّ أعاد المزوّد إرساله فطُبّق قبل الإصدار بحدثٍ آخر لا يُطبَّق ثانيةً. وبندٌ أغلقه مديرٌ بيده لا يعود.
+  _s := pg_temp.live(38, interval '93 days');
+  PERFORM pg_temp.pay(_s, 'tran_old_twice', interval '63 days');
+  PERFORM pg_temp.old_issue(_s, 'twice', 'refund', 20, interval '55 days');
+  INSERT INTO public.payment_events (provider, provider_event_id, event_type, sponsorship_id, signature_verified, processed_at, payload)
+  SELECT provider, 'evt_old_twice_b', event_type, sponsorship_id, true, now(), payload FROM public.payment_events WHERE provider_event_id = 'evt_old_twice';
+  PERFORM public.mark_provider_payment(_s, 'creem', 'tran_old_twice', NULL, 'refunded', 20, 'evt_old_twice_b');
+  PERFORM pg_temp.old_issue(_s, 'closed', 'refund', 20, interval '55 days');
+  UPDATE public.money_issues SET status = 'resolved', resolved_at = now() WHERE provider_payment_id = 'ord_old_closed';
+  PERFORM pg_temp.hourly();
+  IF pg_temp.row_of('tran_old_twice') <> 'paid 20.00' OR (SELECT processed_at IS NULL FROM public.payment_events WHERE provider_event_id = 'evt_old_closed') THEN
+    RAISE EXCEPTION 'FAIL — ردٌّ طُبّق مرّتين: %', pg_temp.row_of('tran_old_twice');
+  END IF;
+  RAISE NOTICE 'PASS — ما حفظه الإصدار السابق بنداً يُطبَّق بوقته ومعاملته ويُغلق بندُه';
+END $$;
 ROLLBACK;

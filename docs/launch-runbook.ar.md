@@ -202,17 +202,21 @@ done
     GROUP BY 1, 2, 3 ORDER BY 3;
    ```
 
-2. **وقبلها: أخبارٌ لم تُطبَّق.** أوّل دورٍ يعيد تطبيق كلّ خبرٍ من المزوّد سُجّل ولم يُطبَّق، كلٌّ بوقته هو، وما فشل ثانيةً يصير بنداً في صندوق القرارات. اقرأ عددها:
+2. **وقبلها: أخبارٌ لم تُطبَّق.** أوّل دورٍ يعيد تطبيق كلّ خبرٍ من المزوّد سُجّل ولم يُطبَّق، كلٌّ بوقته هو، وما فشل ثانيةً يصير بنداً في صندوق القرارات. ومعها ردٌّ أو منازعةٌ لم يجد لهما الإصدار السابق دفعةً فحفظهما بنداً مفتوحاً («ردٌّ لا يطابق دفعة» و«منازعةٌ لا تطابق دفعة»): يُطبَّقان كذلك على دفعتهما، ويُغلق البند. اقرأ عددها:
 
    ```sql
    SELECT provider, event_type, left(error, 80) AS error, count(*), min(created_at)::date AS oldest, max(created_at)::date AS newest
-     FROM public.payment_events WHERE processed_at IS NULL AND signature_verified GROUP BY 1, 2, 3 ORDER BY 4 DESC;
+     FROM public.payment_events w
+    WHERE w.signature_verified AND (w.processed_at IS NULL OR EXISTS (
+          SELECT 1 FROM public.money_issues m WHERE m.provider = w.provider AND m.provider_event_id = w.provider_event_id
+             AND m.kind IN ('refund_unmatched', 'dispute_unmatched') AND m.status = 'open'))
+    GROUP BY 1, 2, 3 ORDER BY 4 DESC;
    ```
 
-   ثم اقرأ واحداً واحداً ما قد يُنهي كفالةً أو يوقفها أو يردّ مالاً. `then_what` ما سيفعله الدور به، و`last_paid` آخر دفعةٍ للكفالة، قُيّدت أو ينتظر خبرُها معه: خبرٌ أقدم منها لا يُنهيها ولا يوقفها. وإيقافٌ أو إنهاءٌ مجدول (`subscription.paused` و`subscription.ending`) ينتظر معه استئنافٌ أحدث منه (`subscription.resumed`) يعود جارياً في الدور نفسه.
+   ثم اقرأ واحداً واحداً ما قد يُنهي كفالةً أو يوقفها أو يردّ مالاً. `then_what` ما سيفعله الدور به، و`last_paid` آخر دفعةٍ للكفالة، قُيّدت أو ينتظر خبرُها معه: خبرٌ أقدم منها لا يُنهيها ولا يوقفها. و`saved` يقول إن الخبر محفوظٌ بنداً لا منتظر. وإيقافٌ أو إنهاءٌ مجدول (`subscription.paused` و`subscription.ending`) ينتظر معه استئنافٌ أحدث منه (`subscription.resumed`) يعود جارياً في الدور نفسه.
 
    ```sql
-   SELECT e.id, e.event_type, e.happened::date AS happened, e.reference, e.payment, e.amount, e.currency,
+   SELECT e.id, e.processed_at IS NOT NULL AS saved, e.event_type, e.happened::date AS happened, e.reference, e.payment, e.amount, e.currency,
           s.id AS sponsorship, e.guest_support_id AS guest, l.paid::date AS last_paid,
           CASE WHEN e.event_type = 'payment.refunded' THEN 'يُقيَّد الردّ ويُبلَّغ صاحبه'
                WHEN l.paid > e.happened THEN 'لا يُنهي ولا يوقف: دُفع بعده'
@@ -224,7 +228,9 @@ done
                   round(COALESCE(w.payload#>>'{object,refund_amount}', w.payload#>>'{object,amount}')::numeric / 100, 2) AS amount,
                   COALESCE(w.payload#>>'{object,refund_currency}', w.payload#>>'{object,currency}') AS currency
              FROM public.payment_events w
-            WHERE w.processed_at IS NULL AND w.signature_verified
+            WHERE w.signature_verified AND (w.processed_at IS NULL OR EXISTS (
+                  SELECT 1 FROM public.money_issues m WHERE m.provider = w.provider AND m.provider_event_id = w.provider_event_id
+                     AND m.kind IN ('refund_unmatched', 'dispute_unmatched') AND m.status = 'open'))
               AND w.event_type IN ('payment.refunded', 'payment.disputed', 'subscription.cancelled',
                                    'subscription.ending', 'subscription.paused')) e
      LEFT JOIN public.sponsorships s ON s.id = COALESCE(e.sponsorship_id,
@@ -241,7 +247,7 @@ done
     ORDER BY e.happened;
    ```
 
-   وخبرٌ سُوّي باليد من قبل (ردٌّ قُيّد، أو كفالةٌ أُنهيت) يُعلَّم مطبَّقاً قبل النشر، وإلا قُيّد ثانيةً. ضع معرّفه من العمود الأوّل، واكتب كيف سُوّي. الجواب `UPDATE 1`، وغيرُه يعني أنه عُلّم من قبل أو أنّ المعرّف خطأ:
+   وخبرٌ سُوّي باليد من قبل (ردٌّ قُيّد، أو كفالةٌ أُنهيت) لا يُترك لأوّل دور، وإلا قُيّد ثانيةً. المحفوظ بنداً (`saved`) أغلق بندَه في صندوق القرارات واكتب كيف سُوّي: ما أُغلق لا يُعاد. والمنتظر يُعلَّم مطبَّقاً قبل النشر: ضع معرّفه من العمود الأوّل، واكتب كيف سُوّي. الجواب `UPDATE 1`، وغيرُه يعني أنه عُلّم من قبل أو أنّ المعرّف خطأ:
 
    ```sql
    UPDATE public.payment_events
