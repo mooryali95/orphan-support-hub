@@ -1,0 +1,351 @@
+-- خبرٌ من المزوّد انتظر أيّاماً أو أشهراً ثم طُبّق (20261230100000) — إثبات
+-- أوّل تشغيلٍ بعد الإصدار على قاعدةٍ قديمة يعيد تطبيق كلّ ما انتظر: كلّ خبرٍ يتكلّم عن وقته هو، فلا يغيّر حالاً أحدث منه،
+-- ولا يُقال قديمُه كأنه وقع اليوم، ولا يُقال مرّتين، ولا يعود به ما مُحي.
+\set ON_ERROR_STOP on
+BEGIN;
+\ir fixtures/transfer-fixture.sql
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
+UPDATE public.countries SET status = 'active' WHERE code = 'SN';
+UPDATE public.platform_settings SET email_on_hold = false WHERE id;
+INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
+  ('b4a00000-0000-4000-8000-000000000001', 'late-1@example.test', now()),
+  ('b4a00000-0000-4000-8000-000000000002', 'late-2@example.test', now());
+INSERT INTO public.orphans (id, code, display_name, monthly_need, currency, status, approved_at, country, country_code)
+SELECT ('b4c00000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'LATE-' || n, 'اسمٌ سرّيّ ' || n, 300, 'USD',
+       'approved', now(), 'SN', 'SN' FROM generate_series(1, 40) n;
+SELECT pg_temp.tf_open('SN');
+
+-- كفالةٌ جارية دفع صاحبها شهرها الأوّل قبل `_ago`.
+CREATE FUNCTION pg_temp.live(_n INT, _ago INTERVAL) RETURNS UUID LANGUAGE plpgsql AS $$
+DECLARE _x TEXT := lpad(_n::text, 2, '0'); _id UUID := ('b4d00000-0000-4000-8000-0000000000' || _x)::uuid;
+BEGIN
+  INSERT INTO public.sponsorships (id, sponsor_id, orphan_id, amount, currency, status, provider)
+  VALUES (_id, 'b4a00000-0000-4000-8000-000000000001', ('b4c00000-0000-4000-8000-0000000000' || _x)::uuid, 50, 'USD', 'pending_payment', 'creem');
+  PERFORM public.record_provider_charge(_id, 'creem', 'evt_l1_' || _x, 'tran_l1_' || _x, NULL, 'sub_l' || _x, 50, 'USD', now() - _ago, now() - _ago);
+  DELETE FROM public.notifications WHERE entity_id = _id;
+  RETURN _id;
+END $$;
+CREATE FUNCTION pg_temp.pay(_s UUID, _ref TEXT, _ago INTERVAL, _sub TEXT DEFAULT NULL) RETURNS JSONB LANGUAGE sql AS $$
+  SELECT public.record_provider_charge(_s, 'creem', 'evt_' || _ref, _ref, NULL,
+    COALESCE(_sub, (SELECT provider_subscription_id FROM public.sponsorships WHERE id = _s)), 50, 'USD', now() - _ago, now() - _ago);
+$$;
+CREATE FUNCTION pg_temp.state(_s UUID, _state TEXT, _ago INTERVAL, _sub TEXT DEFAULT NULL) RETURNS JSONB LANGUAGE sql AS $$
+  SELECT public.record_provider_subscription_state(_s, _state,
+    COALESCE(_sub, (SELECT provider_subscription_id FROM public.sponsorships WHERE id = _s)), now() - _ago, NULL);
+$$;
+CREATE FUNCTION pg_temp.status(_s UUID) RETURNS TEXT LANGUAGE sql AS $$ SELECT status::text FROM public.sponsorships WHERE id = _s; $$;
+CREATE FUNCTION pg_temp.titles(_id UUID) RETURNS TEXT LANGUAGE sql AS $$
+  SELECT COALESCE(string_agg(title, ' | ' ORDER BY created_at, title), '') FROM public.notifications
+   WHERE entity_id = _id OR entity_id IN (SELECT id FROM public.sponsorship_payments WHERE sponsorship_id = _id);
+$$;
+CREATE FUNCTION pg_temp.bodies(_id UUID) RETURNS TEXT LANGUAGE sql AS $$
+  SELECT COALESCE(string_agg(body, ' | ' ORDER BY created_at, title), '') FROM public.notifications
+   WHERE entity_id = _id OR entity_id IN (SELECT id FROM public.sponsorship_payments WHERE sponsorship_id = _id);
+$$;
+-- شهرُ دفعةٍ بمرجعها كما يقرؤه صاحبها.
+CREATE FUNCTION pg_temp.month_ar(_day DATE) RETURNS TEXT LANGUAGE sql AS $$
+  SELECT split_part('يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر', ' ', extract(month FROM _day)::int) || ' ' || extract(year FROM _day)::int;
+$$;
+CREATE FUNCTION pg_temp.month_of(_ref TEXT) RETURNS TEXT LANGUAGE sql AS $$
+  SELECT pg_temp.month_ar(period_start) FROM public.sponsorship_payments WHERE provider_payment_id = _ref;
+$$;
+-- حالُ الكفالة قبل الإصدار: لا سجلّ بطاقةٍ يعرف وقتاً.
+CREATE FUNCTION pg_temp.legacy(_s UUID) RETURNS VOID LANGUAGE sql AS $$
+  UPDATE public.sponsorship_billing SET provider_status = NULL, provider_status_at = NULL, provider_status_since = NULL WHERE sponsorship_id = _s;
+$$;
+CREATE FUNCTION pg_temp.guest(_n INT, _user UUID DEFAULT NULL, _child BOOLEAN DEFAULT false) RETURNS UUID LANGUAGE plpgsql AS $$
+DECLARE _g UUID; _h TEXT := repeat(to_hex(10 + _n % 6), 62) || lpad(_n::text, 2, '0');
+BEGIN
+  IF _child THEN
+    RETURN public.create_guest_child_support(('b4c00000-0000-4000-8000-0000000000' || _n)::uuid, 50, 'USD', _h, 'ip', 'SN', 'explicit');
+  END IF;
+  INSERT INTO public.guest_supports (support_kind, target_type, country_code, amount, currency, provider, started_by)
+  VALUES ('qualification', 'country', 'SN', 50, 'USD', 'creem', _user) RETURNING id INTO _g;
+  INSERT INTO public.guest_claim_tokens (token_hash, guest_support_id, expires_at, purpose) VALUES (_h, _g, now() + interval '1 hour', 'browser');
+  RETURN _g;
+END $$;
+
+-- ١) إيقافٌ أو إلغاءٌ قديم انتظر، والكفالة تُدفع منذئذٍ: لا يوقفها ولا يُنهيها، ولا يُقال لصاحبها شيء.
+DO $$
+DECLARE _s UUID; _r JSONB; _n INT := 0; _state TEXT;
+BEGIN
+  FOREACH _state IN ARRAY ARRAY['paused', 'ending', 'cancelled'] LOOP
+    _n := _n + 1;
+    _s := pg_temp.live(_n, interval '70 days');
+    PERFORM pg_temp.pay(_s, 'tran_l2_' || _n, interval '40 days');
+    PERFORM pg_temp.pay(_s, 'tran_l3_' || _n, interval '10 days');
+    DELETE FROM public.notifications WHERE entity_id = _s;
+    PERFORM pg_temp.legacy(_s);
+    PERFORM public.sponsorship_billing_backfill();
+    _r := pg_temp.state(_s, _state, interval '50 days');
+    IF pg_temp.status(_s) <> 'active' OR pg_temp.titles(_s) <> '' OR _r->>'reason' IS DISTINCT FROM 'stale'
+       OR (SELECT cancel_effective_at IS NOT NULL OR provider_cancel_state IS NOT NULL FROM public.sponsorships WHERE id = _s) THEN
+      RAISE EXCEPTION 'FAIL — «%» قديمٌ غيّر كفالةً دُفعت بعده: % | % | %', _state, pg_temp.status(_s), pg_temp.titles(_s), _r;
+    END IF;
+    -- وحال البطاقة من الحدث نفسه لا تتغيّر كذلك.
+    PERFORM public.billing_state_apply(_s, 'creem', 'cus_l' || _n, 'paused', NULL, now() - interval '50 days', 'sub_l0' || _n);
+    IF (SELECT provider_status || ' ' || customer_id FROM public.sponsorship_billing WHERE sponsorship_id = _s) IS DISTINCT FROM 'active cus_l' || _n THEN
+      RAISE EXCEPTION 'FAIL — حال البطاقة من خبرٍ قديم: %', (SELECT to_jsonb(b) FROM public.sponsorship_billing b WHERE sponsorship_id = _s);
+    END IF;
+  END LOOP;
+  -- وما وقع بعد آخر خصمٍ يُطبَّق، ويُقال مرّةً واحدة.
+  _r := pg_temp.state(_s, 'cancelled', interval '1 day');
+  PERFORM pg_temp.state(_s, 'cancelled', interval '1 day');
+  IF pg_temp.status(_s) <> 'cancelled' OR pg_temp.titles(_s) <> 'انتهت كفالتك' THEN RAISE EXCEPTION 'FAIL — إلغاءٌ جديد: % | %', _r, pg_temp.titles(_s); END IF;
+  RAISE NOTICE 'PASS — خبرٌ أقدم من آخر خصمٍ لا يوقف ولا يُنهي ولا يُقال';
+END $$;
+
+-- ٢) ما يُعرف قبل الإصدار ومتى: من الأخبار التي طُبّقت والخصوم، لا ممّا ينتظر. وحمولةٌ معطوبة لا توقفه.
+DO $$
+DECLARE _s UUID := pg_temp.live(4, interval '40 days'); _q UUID := pg_temp.live(5, interval '40 days'); _row public.sponsorship_billing;
+BEGIN
+  PERFORM pg_temp.legacy(_s); PERFORM pg_temp.legacy(_q);
+  INSERT INTO public.payment_events (provider, provider_event_id, event_type, sponsorship_id, signature_verified, processed_at, payload)
+  SELECT 'creem', 'evt_bf_' || e.k, 'x', e.s, true, e.done, jsonb_build_object('eventType', 'subscription.' || e.t, 'created_at', e.at,
+           'object', jsonb_build_object('id', e.sub, 'current_period_start_date', e.start, 'current_period_end_date', e.start))
+    FROM (VALUES ('paused', _s, 'sub_l04', 'paused', now(), to_jsonb(extract(epoch FROM now() - interval '20 days') * 1000), to_char(now() - interval '40 days', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')),
+                 ('waits', _s, 'sub_l04', 'past_due', NULL, to_jsonb(extract(epoch FROM now() - interval '8 days') * 1000), to_char(now() - interval '9 days', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')),
+                 ('broken', _q, 'sub_l05', 'active', now(), '"soon"'::jsonb, 'soon')) e(k, s, sub, t, done, at, start);
+  IF public.sponsorship_billing_backfill() <> 0 THEN RAISE EXCEPTION 'FAIL — خبرٌ لم يُطبَّق قُرئ كأنه عُرف'; END IF;
+  SELECT * INTO _row FROM public.sponsorship_billing WHERE sponsorship_id = _s;
+  IF _row.provider_status <> 'paused' OR _row.provider_status_at <> now() - interval '20 days' OR _row.past_due_month IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL — ما عُرف قبل الإصدار: %', to_jsonb(_row);
+  END IF;
+  IF (SELECT provider_status_at FROM public.sponsorship_billing WHERE sponsorship_id = _q) IS NULL THEN RAISE EXCEPTION 'FAIL — حمولةٌ معطوبة أسقطت ما يُعرف'; END IF;
+  -- والخبر المنتظر حين يُطبَّق: شهرٌ يُكتب، ويُقال مرّةً واحدة كأنه وصل في وقته، ويُطلب من صاحبه.
+  PERFORM public.record_provider_failure(_s, 'creem', 'evt_bf_waits', NULL, NULL, NULL, NULL, 'past_due', now() - interval '8 days', 'sub_l04', now() - interval '9 days');
+  PERFORM public.record_provider_failure(_s, 'creem', 'evt_bf_waits2', NULL, NULL, NULL, NULL, 'past_due', now() - interval '6 days', 'sub_l04', now() - interval '9 days');
+  IF (SELECT count(*) FROM public.sponsorship_payments WHERE sponsorship_id = _s AND status = 'failed') <> 1
+     OR pg_temp.titles(_s) <> 'لم يكتمل دفع شهرٍ من كفالتك'
+     OR pg_temp.bodies(_s) NOT LIKE '%عن شهر ' || (SELECT pg_temp.month_ar(period_start) FROM public.sponsorship_payments WHERE sponsorship_id = _s AND status = 'failed') || '%'
+     OR (SELECT past_due_count FROM public.sponsorship_billing WHERE sponsorship_id = _s) <> 2 THEN
+    RAISE EXCEPTION 'FAIL — بطاقةٌ تعثّرت وخبرها ينتظر: % | % | %', pg_temp.titles(_s), pg_temp.bodies(_s), (SELECT to_jsonb(b) FROM public.sponsorship_billing b WHERE sponsorship_id = _s);
+  END IF;
+  -- وتعثّرٌ عاد الاشتراك بعده جارياً: يُكتب شهرُه ولا يُطلب من صاحبه شيء.
+  PERFORM public.billing_state_apply(_q, 'creem', NULL, 'active', NULL, now() - interval '1 day', 'sub_l05');
+  PERFORM public.record_provider_failure(_q, 'creem', 'evt_bf_over', NULL, NULL, NULL, NULL, 'past_due', now() - interval '8 days', 'sub_l05', now() - interval '9 days');
+  IF pg_temp.titles(_q) <> '' OR (SELECT past_due_month FROM public.sponsorship_billing WHERE sponsorship_id = _q) IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL — تعثّرٌ مضى يُطلب اليوم: %', pg_temp.titles(_q);
+  END IF;
+  RAISE NOTICE 'PASS — ما عُرف قبل الإصدار بوقته، وما انتظر يُقيَّد ويُقال مرّةً حين يُطبَّق';
+END $$;
+
+-- ٣) خصمٌ أقدم من آخر ما نعرف: شهرُه وحده. لا يُحيي كفالةً أُوقفت بعده، ولا يعيد اشتراكاً سابقاً.
+DO $$
+DECLARE _s UUID := pg_temp.live(6, interval '70 days'); _p UUID;
+BEGIN
+  PERFORM pg_temp.state(_s, 'paused', interval '20 days');
+  PERFORM pg_temp.pay(_s, 'tran_old_pause', interval '40 days');
+  IF pg_temp.status(_s) <> 'paused' OR (SELECT provider_status FROM public.sponsorship_billing WHERE sponsorship_id = _s) <> 'paused'
+     OR (SELECT count(*) FROM public.sponsorship_payments WHERE sponsorship_id = _s AND status = 'paid') <> 2 THEN
+    RAISE EXCEPTION 'FAIL — خصمٌ سبق الإيقاف أحيا الكفالة: %', pg_temp.status(_s);
+  END IF;
+  -- وخصمٌ بعد الإيقاف يقول إن الاشتراك عاد جارياً.
+  PERFORM pg_temp.pay(_s, 'tran_new_pause', interval '10 days');
+  IF pg_temp.status(_s) <> 'active' THEN RAISE EXCEPTION 'FAIL — خصمٌ بعد الإيقاف: %', pg_temp.status(_s); END IF;
+  -- وخصمُها الأوّل يصل بعد خبر إيقافها: تبدأ موقوفة.
+  INSERT INTO public.sponsorships (id, sponsor_id, orphan_id, amount, currency, status, provider)
+  VALUES ('b4d00000-0000-4000-8000-000000000007', 'b4a00000-0000-4000-8000-000000000001', 'b4c00000-0000-4000-8000-000000000007', 50, 'USD', 'pending_payment', 'creem') RETURNING id INTO _p;
+  PERFORM pg_temp.state(_p, 'paused', interval '5 days', 'sub_l07');
+  PERFORM pg_temp.pay(_p, 'tran_first_late', interval '6 days', 'sub_l07');
+  IF pg_temp.status(_p) <> 'paused' OR (SELECT provider_subscription_id FROM public.sponsorships WHERE id = _p) <> 'sub_l07' THEN
+    RAISE EXCEPTION 'FAIL — خصمٌ أوّل سبق الإيقاف ووصل بعده: %', pg_temp.status(_p);
+  END IF;
+  RAISE NOTICE 'PASS — خصمٌ قديم يُقيَّد شهرُه ولا يعيد حالاً مضت';
+END $$;
+
+-- ٤) ما يُقال: القديم بشهره، والردّ يسمّي شهر دفعته، وما رُدّ قبل أن يصل خبر خصمه يُقال مرّةً واحدة.
+DO $$
+DECLARE _s UUID := pg_temp.live(8, interval '70 days'); _q UUID; _new UUID; _body TEXT;
+BEGIN
+  PERFORM pg_temp.pay(_s, 'tran_say_old', interval '40 days');
+  IF pg_temp.titles(_s) <> 'قُيّدت دفعةٌ سابقة من كفالتك' OR position('عن شهر ' || pg_temp.month_of('tran_say_old') IN pg_temp.bodies(_s)) = 0 THEN
+    RAISE EXCEPTION 'FAIL — خصمٌ مضى عليه أربعون يوماً يُقال كأنه اليوم: % | %', pg_temp.titles(_s), pg_temp.bodies(_s);
+  END IF;
+  DELETE FROM public.notifications WHERE entity_id = _s;
+  PERFORM pg_temp.pay(_s, 'tran_say_now', interval '1 hour');
+  IF pg_temp.titles(_s) <> 'وصلت دفعتك الشهرية' OR pg_temp.bodies(_s) LIKE '%عن شهر%' THEN RAISE EXCEPTION 'FAIL — خصمُ اليوم: % | %', pg_temp.titles(_s), pg_temp.bodies(_s); END IF;
+  DELETE FROM public.notifications WHERE entity_id = _s;
+
+  -- الردّ لدفعةٍ قديمة يسمّي شهرها.
+  PERFORM public.mark_provider_payment(_s, 'creem', 'tran_say_old', NULL, 'refunded', 20, 'evt_say_r', 'ref_say', 'USD');
+  IF pg_temp.titles(_s) <> 'رُدّ جزءٌ من دفعتك' OR position('من دفعة شهر ' || pg_temp.month_of('tran_say_old') IN pg_temp.bodies(_s)) = 0 THEN
+    RAISE EXCEPTION 'FAIL — ردٌّ لا يقول أيّ دفعة: %', pg_temp.bodies(_s);
+  END IF;
+
+  -- والردّ عُرف قبل خصمه: رسالةٌ واحدة، بمبلغ الردّ وشهره.
+  _q := pg_temp.live(9, interval '70 days');
+  PERFORM public.mark_provider_payment(_q, 'creem', 'tran_say_back', NULL, 'refunded', 50, 'evt_say_b', 'ref_say_b', 'USD');
+  PERFORM pg_temp.pay(_q, 'tran_say_back', interval '40 days');
+  IF pg_temp.titles(_q) <> 'رُدّت دفعتك كاملة' OR position('من دفعة شهر ' || pg_temp.month_of('tran_say_back') IN pg_temp.bodies(_q)) = 0 THEN
+    RAISE EXCEPTION 'FAIL — «وصلت» ثم «رُدّت» لدفعةٍ واحدة: % | %', pg_temp.titles(_q), pg_temp.bodies(_q);
+  END IF;
+  -- وإن كانت دفعتها الأولى: لا بشرى، وتبدأ الكفالة في سجلّ الطفل.
+  INSERT INTO public.sponsorships (id, sponsor_id, orphan_id, amount, currency, status, provider)
+  VALUES ('b4d00000-0000-4000-8000-000000000010', 'b4a00000-0000-4000-8000-000000000001', 'b4c00000-0000-4000-8000-000000000010', 50, 'USD', 'pending_payment', 'creem') RETURNING id INTO _new;
+  PERFORM public.mark_provider_payment(_new, 'creem', 'tran_say_first', NULL, 'refunded', 20, 'evt_say_f', 'ref_say_f', 'USD');
+  PERFORM pg_temp.pay(_new, 'tran_say_first', interval '10 days', 'sub_l10');
+  IF pg_temp.titles(_new) <> 'رُدّ جزءٌ من دفعتك'
+     OR (SELECT count(*) FROM public.timeline_events WHERE orphan_id = 'b4c00000-0000-4000-8000-000000000010' AND event_type = 'sponsorship.started') <> 1 THEN
+    RAISE EXCEPTION 'FAIL — دفعةٌ أولى رُدّ بعضها قبل أن يصل خبرُها: %', pg_temp.titles(_new);
+  END IF;
+  SELECT string_agg(title || body, ' ') INTO _body FROM public.notifications;
+  IF _body LIKE '%سرّيّ%' OR _body ~ '[—–;]' THEN RAISE EXCEPTION 'FAIL — اسمُ طفلٍ أو شرطةٌ في إشعار: %', _body; END IF;
+  RAISE NOTICE 'PASS — القديم يُقال بشهره، ودفعةٌ واحدة لا يصل عنها خبران';
+END $$;
+
+-- ٥) دفعةٌ بلا حساب طُبّقت بعد خمسةٍ وأربعين يوماً: رابطها يعمل المدّة التي تقولها رسالتها، والرسالة تسمّي شهرها.
+DO $$
+DECLARE _g UUID := pg_temp.guest(1); _part UUID := pg_temp.guest(2); _full UUID := pg_temp.guest(3); _new UUID := pg_temp.guest(4);
+        _mine UUID := pg_temp.guest(5, 'b4a00000-0000-4000-8000-000000000002'); _kid UUID := pg_temp.guest(20, NULL, true);
+        _at CONSTANT TIMESTAMPTZ := now() - interval '45 days'; _mon CONSTANT TEXT := pg_temp.month_ar(public.cc_local_day(now() - interval '45 days'));
+        _n UUID; _body TEXT;
+BEGIN
+  PERFORM public.record_guest_payment(_g, 'creem', 'ch_lg', 'tran_lg', 'cus_lg', NULL, 'g-late@example.test', 50, 'USD', _at);
+  SELECT id, body INTO _n, _body FROM public.notifications WHERE entity_id = _g;
+  IF position('دُفع في ' || _mon IN _body) = 0 OR position('paid in ' || to_char(public.cc_local_day(_at), 'FMMonth YYYY') IN _body) = 0 THEN
+    RAISE EXCEPTION 'FAIL — إيصالٌ متأخّر لا يسمّي شهره: %', _body;
+  END IF;
+  UPDATE public.notifications SET email_state = 'pending', email_claimed_at = now() WHERE id = _n;
+  IF NOT public.guest_receipt_mail_token(_n, repeat('c', 64)) OR _body NOT LIKE '%30 يوماً%'
+     OR EXISTS (SELECT 1 FROM public.guest_claim_tokens WHERE guest_support_id = _g AND expires_at < now() + interval '30 days') THEN
+    RAISE EXCEPTION 'FAIL — رابطٌ يموت قبل المدّة المكتوبة: %', (SELECT jsonb_agg(expires_at) FROM public.guest_claim_tokens WHERE guest_support_id = _g);
+  END IF;
+  -- وكفالةُ طفلٍ شهرية كذلك.
+  PERFORM public.record_guest_payment(_kid, 'creem', 'ch_lk', 'tran_lk', 'cus_lk', 'sub_lk', 'k-late@example.test', 50, 'USD', _at);
+  IF EXISTS (SELECT 1 FROM public.guest_claim_tokens WHERE guest_support_id = _kid AND expires_at < now() + interval '30 days') THEN RAISE EXCEPTION 'FAIL — رابطُ كفالة الطفل المتأخّرة ميّت'; END IF;
+  -- وفي وقتها: كما كانت.
+  PERFORM public.record_guest_payment(_new, 'creem', 'ch_ln', 'tran_ln', NULL, NULL, 'n-late@example.test', 50, 'USD', now());
+  IF (SELECT body ~ 'دُفع في|paid in' FROM public.notifications WHERE entity_id = _new) THEN RAISE EXCEPTION 'FAIL — إيصالُ اليوم يسمّي شهراً'; END IF;
+
+  -- رُدّ بعضها أو كلّها قبل أن يصل خبرُها: رسالةٌ واحدة تقول ما جرى.
+  PERFORM public.mark_guest_payment(_part, 'refunded', 10, NULL, 'evt_lp', 'ref_lp', 'USD');
+  PERFORM public.record_guest_payment(_part, 'creem', 'ch_lp', 'tran_lp', NULL, NULL, 'p-late@example.test', 50, 'USD', _at);
+  PERFORM public.mark_guest_payment(_full, 'refunded', 50, NULL, 'evt_lf', 'ref_lf', 'USD');
+  PERFORM public.record_guest_payment(_full, 'creem', 'ch_lf', 'tran_lf', NULL, NULL, 'f-late@example.test', 50, 'USD', _at);
+  IF pg_temp.bodies(_part) NOT LIKE '%رُدّ منه 10.00 USD%of which 10.00 USD was refunded%' OR (SELECT count(*) FROM public.notifications WHERE entity_id = _part) <> 1
+     OR pg_temp.titles(_full) NOT LIKE 'رُدّت دفعتك%' OR position(_mon IN pg_temp.bodies(_full)) = 0
+     OR (SELECT count(*) FROM public.notifications WHERE entity_id = _full) <> 1 THEN
+    RAISE EXCEPTION 'FAIL — دفعةٌ رُدّت قبل أن يصل خبرها: % || %', pg_temp.bodies(_part), pg_temp.bodies(_full);
+  END IF;
+  -- ومن دفع من حسابه يقرأ الشهر كذلك.
+  PERFORM public.record_guest_payment(_mine, 'creem', 'ch_lm', 'tran_lm', NULL, NULL, 'card@example.test', 50, 'USD', _at);
+  PERFORM public.mark_guest_payment(_mine, 'refunded', 10, 'tran_lm', 'evt_lm', 'ref_lm', 'USD');
+  IF position('دُفع في ' || _mon IN pg_temp.bodies(_mine)) = 0 OR position('من دفعة شهر ' || _mon IN pg_temp.bodies(_mine)) = 0 THEN
+    RAISE EXCEPTION 'FAIL — إشعار الحساب بلا شهر: %', pg_temp.bodies(_mine);
+  END IF;
+  RAISE NOTICE 'PASS — دفعةٌ متأخّرة بلا حساب: رابطٌ يعمل، وشهرٌ مكتوب، ورسالةٌ واحدة';
+END $$;
+
+-- ٦) اشتراكُ من دفع بلا حساب: خبرٌ أحدث وصل قبل الدفعة يبقى هو الحال، وإلغاءٌ أقدم منها لا يفكّ حجزها.
+DO $$
+DECLARE _a UUID := pg_temp.guest(21, NULL, true); _b UUID := pg_temp.guest(22, NULL, true);
+BEGIN
+  PERFORM public.guest_subscription_event(_a, 'canceled', 'sub_ga', now() - interval '1 day');
+  PERFORM public.record_guest_payment(_a, 'creem', 'ch_ga', 'tran_ga', 'cus_ga', 'sub_ga', 'ga@example.test', 50, 'USD', now() - interval '2 days');
+  IF (SELECT subscription_status || ' ' || status || ' ' || (reserved_until IS NULL)::text FROM public.guest_supports WHERE id = _a) <> 'canceled paid true' THEN
+    RAISE EXCEPTION 'FAIL — اشتراكٌ أُلغي بعد الدفع ووصل خبره قبله: %', (SELECT to_jsonb(g) FROM public.guest_supports g WHERE id = _a);
+  END IF;
+  PERFORM public.record_guest_payment(_b, 'creem', 'ch_gb', 'tran_gb', 'cus_gb', 'sub_gb', 'gb@example.test', 50, 'USD', now() - interval '2 days');
+  PERFORM public.guest_subscription_event(_b, 'canceled', 'sub_gb', now() - interval '3 days');
+  IF (SELECT subscription_status || ' ' || (reserved_until IS NOT NULL)::text FROM public.guest_supports WHERE id = _b) <> 'active true' THEN
+    RAISE EXCEPTION 'FAIL — إلغاءٌ أقدم من الدفعة فكّ حجزها';
+  END IF;
+  RAISE NOTICE 'PASS — اشتراك من دفع بلا حساب: الأحدث وقتاً هو الحال';
+END $$;
+
+-- ٧) ما مُحي بطلب صاحبه لا يعود من حمولةٍ انتظرت.
+DO $$
+DECLARE _g UUID := pg_temp.guest(6); _kid UUID := pg_temp.guest(23, NULL, true); _x UUID; _before BIGINT;
+BEGIN
+  INSERT INTO public.cc_suppressions (address_hash, scope, reason, source) SELECT public.cc_email_hash(m), 'all', 'erasure', 'admin' FROM unnest(ARRAY['gone@example.test', 'gone2@example.test']) m;
+  SELECT count(*) INTO _before FROM public.cc_contacts;
+  PERFORM public.record_guest_payment(_g, 'creem', 'ch_er', 'tran_er', 'cus_er', NULL, ' Gone@example.test', 50, 'USD', now() - interval '10 days');
+  PERFORM public.record_guest_payment(_kid, 'creem', 'ch_ek', 'tran_ek', 'cus_ek', 'sub_ek', 'gone2@example.test', 50, 'USD', now() - interval '10 days');
+  FOREACH _x IN ARRAY ARRAY[_g, _kid] LOOP
+    IF (SELECT payer_email IS NOT NULL OR provider_customer_id IS NOT NULL OR paid_amount <> 50 OR receipt_no IS NULL FROM public.guest_supports WHERE id = _x)
+       OR EXISTS (SELECT 1 FROM public.notifications WHERE entity_id = _x) THEN
+      RAISE EXCEPTION 'FAIL — بريدٌ مُحي عاد مع دفعةٍ قديمة: %', (SELECT to_jsonb(g) FROM public.guest_supports g WHERE id = _x);
+    END IF;
+  END LOOP;
+  IF EXISTS (SELECT 1 FROM public.notifications WHERE recipient_email LIKE 'gone%')
+     OR EXISTS (SELECT 1 FROM public.cc_contacts WHERE email_hash IN (public.cc_email_hash('gone@example.test'), public.cc_email_hash('gone2@example.test'))) THEN
+    RAISE EXCEPTION 'FAIL — عنوانٌ مُحي عاد إلى الجهات أو البريد';
+  END IF;
+  RAISE NOTICE 'PASS — ما مُحي لا يعود، والمال مقيَّد';
+END $$;
+
+-- ٨) اشتراكان حيّان لكفالةٍ واحدة: بندٌ واحد يسمّي الثاني، واشتراكُ الكفالة وحالُها على حالهما.
+DO $$
+DECLARE _s UUID := pg_temp.live(11, interval '40 days'); _open TEXT;
+BEGIN
+  PERFORM pg_temp.pay(_s, 'tran_two_a', interval '39 days', 'sub_two');
+  IF EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _s AND kind = 'second_subscription') THEN RAISE EXCEPTION 'FAIL — خصمٌ مضى شهرُه لا يقول إن اشتراكه حيّ'; END IF;
+  PERFORM pg_temp.pay(_s, 'tran_two_b', interval '9 days');
+  PERFORM pg_temp.pay(_s, 'tran_two_c', interval '8 days', 'sub_two');
+  PERFORM pg_temp.pay(_s, 'tran_two_d', interval '1 hour', 'sub_two');
+  SELECT string_agg(concat_ws(' ', provider_payment_id, detail->>'first_subscription', status, amount::float8, currency), ',') INTO _open
+    FROM public.money_issues WHERE sponsorship_id = _s;
+  IF _open IS DISTINCT FROM 'sub_two sub_l11 open 50 USD' OR (SELECT provider_subscription_id FROM public.sponsorships WHERE id = _s) <> 'sub_l11'
+     OR (SELECT count(*) FROM public.sponsorship_payments WHERE sponsorship_id = _s AND status = 'paid') <> 5 THEN
+    RAISE EXCEPTION 'FAIL — اشتراكان لكفالةٍ واحدة: % | %', _open, (SELECT provider_subscription_id FROM public.sponsorships WHERE id = _s);
+  END IF;
+  -- أُغلق بيد مدير ولم يُلغَ: خصمٌ بعده يعيده. وإلغاؤه لدى المزوّد يُغلقه وحده، والكفالة باقية.
+  UPDATE public.money_issues SET status = 'resolved', resolved_at = now() - interval '30 minutes' WHERE sponsorship_id = _s;
+  PERFORM pg_temp.pay(_s, 'tran_two_e', interval '45 minutes', 'sub_two');
+  IF (SELECT status FROM public.money_issues WHERE sponsorship_id = _s) <> 'resolved' THEN RAISE EXCEPTION 'FAIL — خصمٌ سبق إغلاقه أعاده'; END IF;
+  PERFORM pg_temp.pay(_s, 'tran_two_f', interval '10 minutes', 'sub_two');
+  IF (SELECT status FROM public.money_issues WHERE sponsorship_id = _s) <> 'open' THEN RAISE EXCEPTION 'FAIL — ما زال يخصم وبندُه مغلق'; END IF;
+  PERFORM pg_temp.state(_s, 'cancelled', interval '1 minute', 'sub_two');
+  IF (SELECT status FROM public.money_issues WHERE sponsorship_id = _s) <> 'resolved' OR pg_temp.status(_s) <> 'active' THEN RAISE EXCEPTION 'FAIL — إلغاء الثاني'; END IF;
+  RAISE NOTICE 'PASS — اشتراكان لكفالةٍ واحدة: بندٌ واحد يسمّي الثاني ويُغلق بإلغائه';
+END $$;
+
+-- ٩) منازعةٌ انتظرت ودفع صاحبها بعدها: لا تُنهي كفالته. وفي وقتها تُنهيها، ويُقال له ذلك مرّةً.
+DO $$
+DECLARE _s UUID := pg_temp.live(12, interval '100 days'); _q UUID := pg_temp.live(13, interval '40 days'); _line TEXT;
+BEGIN
+  PERFORM pg_temp.pay(_s, 'tran_dis_now', interval '10 days');
+  DELETE FROM public.notifications WHERE entity_id = _s;
+  PERFORM public.mark_provider_payment(_s, 'creem', 'tran_l1_12', NULL, 'disputed', NULL, 'evt_dis_old', 'dis_old', NULL, now() - interval '90 days');
+  IF pg_temp.status(_s) <> 'active' OR (SELECT provider_cancel_state FROM public.sponsorships WHERE id = _s) IS NOT NULL OR pg_temp.titles(_s) <> ''
+     OR (SELECT status FROM public.sponsorship_payments WHERE provider_payment_id = 'tran_l1_12') <> 'disputed'
+     OR (SELECT detail->>'paid_since' || ' ' || (detail->>'sponsorship_ended') FROM public.money_issues WHERE provider_payment_id = 'tran_l1_12' AND kind = 'payment_disputed') IS DISTINCT FROM 'true false' THEN
+    RAISE EXCEPTION 'FAIL — منازعةٌ قديمة أنهت كفالةً دُفعت بعدها: % %', pg_temp.status(_s), (SELECT jsonb_agg(detail) FROM public.money_issues WHERE sponsorship_id = _s);
+  END IF;
+  PERFORM public.mark_provider_payment(_q, 'creem', 'tran_l1_13', NULL, 'disputed', NULL, 'evt_dis_new', 'dis_new', NULL, now() - interval '1 day');
+  PERFORM public.mark_provider_payment(_q, 'creem', 'tran_l1_13', NULL, 'disputed', NULL, 'evt_dis_again', 'dis_new', NULL, now());
+  IF pg_temp.status(_q) <> 'cancelled' OR pg_temp.titles(_q) <> 'انتهت كفالتك' OR (SELECT provider_cancel_state FROM public.sponsorships WHERE id = _q) <> 'pending' THEN
+    RAISE EXCEPTION 'FAIL — منازعةٌ في وقتها: % | %', pg_temp.status(_q), pg_temp.titles(_q);
+  END IF;
+  -- وعنوانُ البند يقول أيّهما وقع.
+  INSERT INTO auth.users (id, email) VALUES ('b4a00000-0000-4000-8000-0000000000ad', 'late-admin@example.test');
+  INSERT INTO public.user_roles (user_id, role) VALUES ('b4a00000-0000-4000-8000-0000000000ad', 'admin') ON CONFLICT DO NOTHING;
+  PERFORM set_config('request.jwt.claims', '{"sub":"b4a00000-0000-4000-8000-0000000000ad","role":"authenticated","aal":"aal2"}', true);
+  SELECT string_agg(x->>'subtitle', ' | ' ORDER BY x->>'subtitle') INTO _line FROM jsonb_array_elements(public.admin_decision_inbox()) x WHERE x->>'subtitle' LIKE 'منازعةٌ على دفعة%';
+  IF _line NOT LIKE '%أُنهيت الكفالة وأُوقف التحصيل%|%دفع صاحبها بعدها، فالكفالة باقية%' THEN RAISE EXCEPTION 'FAIL — سطرُ المنازعة: %', _line; END IF;
+  RAISE NOTICE 'PASS — المنازعة تُحكم بوقتها، ومن انتهت كفالته بها يُقال له';
+END $$;
+
+-- ١٠) حدثٌ معطوب يخسر نفسه وحده، والردود تُعاد قبل الخصوم.
+DO $$
+DECLARE _id UUID; _order TEXT;
+BEGIN
+  INSERT INTO public.payment_events (provider, provider_event_id, event_type, payload, signature_verified, created_at) VALUES
+    ('creem', 'evt_q_paused', 'subscription.paused', '{}', true, now() - interval '9 days'),
+    ('creem', 'evt_q_charge', 'subscription.charged', '{}', true, now() - interval '8 days'),
+    ('creem', 'evt_q_refund', 'payment.refunded', '{}', true, now() - interval '7 days'),
+    ('creem', 'evt_q_dispute', 'payment.disputed', '{}', true, now() - interval '8 days 12 hours'),
+    ('creem', 'evt_q_first', 'payment.succeeded', '{}', true, now() - interval '8 days 1 hour');
+  SELECT string_agg(e.provider_event_id, ' ' ORDER BY w.n) INTO _order
+    FROM jsonb_array_elements(public.payment_events_waiting(100)) WITH ORDINALITY w(x, n) JOIN public.payment_events e ON e.id = (w.x->>'id')::uuid WHERE e.provider_event_id LIKE 'evt\_q\_%';
+  -- والمنازعة بعد الخصوم: شهرٌ دُفع بعدها وخبرُه ينتظر معها يُبقي الكفالة.
+  IF _order <> 'evt_q_refund evt_q_first evt_q_charge evt_q_paused evt_q_dispute' THEN RAISE EXCEPTION 'FAIL — ترتيب الإعادة: %', _order; END IF;
+  SELECT id INTO _id FROM public.payment_events WHERE provider_event_id = 'evt_q_refund';
+  PERFORM public.payment_event_replayed(_id, 'لا يُقرأ', 123456789012345, 'USD', 'tran_huge');
+  IF (SELECT status || ' ' || (amount IS NULL)::text FROM public.money_issues WHERE provider_event_id = 'evt_q_refund') IS DISTINCT FROM 'open true' THEN
+    RAISE EXCEPTION 'FAIL — مبلغٌ لا يسعه العمود';
+  END IF;
+  RAISE NOTICE 'PASS — حدثٌ معطوب بندٌ بلا مبلغ، ولا يوقف غيره';
+END $$;
+ROLLBACK;

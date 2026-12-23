@@ -60,7 +60,7 @@ ALTER TABLE public.money_issues DROP CONSTRAINT money_issues_kind_check;
 ALTER TABLE public.money_issues ADD CONSTRAINT money_issues_kind_check CHECK (kind IN (
   'charge_after_end', 'currency_mismatch', 'amount_mismatch', 'provider_cancel_failed', 'child_exit',
   'refund_unmatched', 'dispute_unmatched', 'payment_disputed', 'payment_refunded',
-  'refund_due', 'charge_held_month', 'charge_stop_failed', 'charge_resume_failed', 'guest_extra_charge', 'event_unapplied'));
+  'refund_due', 'charge_held_month', 'charge_stop_failed', 'charge_resume_failed', 'guest_extra_charge', 'event_unapplied', 'second_subscription'));
 
 -- ═══════════════════════════════════════════════════════════════
 -- ٢) أمحتجزٌ مالها؟ أموقوفٌ خصمها؟

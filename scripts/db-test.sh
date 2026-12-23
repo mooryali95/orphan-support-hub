@@ -187,6 +187,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/provider-payment-refs-verification.sql \
               supabase/tests/sponsorship-billing-verification.sql \
               supabase/tests/provider-event-order-verification.sql \
+              supabase/tests/late-events-verification.sql \
               supabase/tests/gift-dedications-verification.sql \
               supabase/tests/stable-lists-verification.sql \
               supabase/tests/quiet-holds-verification.sql \

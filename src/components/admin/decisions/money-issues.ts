@@ -9,7 +9,7 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
       currency_mismatch:
         "خُصم من الكافل بعملةٍ غير عملة الكفالة، فلم يُقيَّد. رُدّه من لوحة المزوّد، ويُغلق البند وحده حين يصل خبر الرد.",
       amount_mismatch:
-        "خُصم من الكافل غير المبلغ المتّفق عليه، فلم يُقيَّد. رُدّه من لوحة المزوّد، ويُغلق البند وحده حين يصل خبر الرد.",
+        "خُصم من الكافل غير المبلغ المتّفق عليه، وقُيّد كما وصل. قارنه بما في لوحة المزوّد: إن خُصم أكثر ممّا اتُّفق عليه فرُدّ الزائد وحده من هناك. ثم اكتب ما فُعل.",
       provider_cancel_failed:
         "انتهت الكفالة ولم يؤكّد المزوّد إلغاء اشتراكها، فقد يُخصم من صاحبها. يُعاد الطلب كل ساعة. إن بقي البند فألغِ الاشتراك من لوحة المزوّد، ثم اكتب ما فُعل.",
       child_exit:
@@ -19,13 +19,15 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
       dispute_unmatched:
         "نازع صاحب بطاقةٍ خصماً ولا دفعة مسجّلة بمرجعه. إن وصلت دفعته لاحقاً طُبّقت عليها وأُغلق البند وحده. وإلا فابحث عن المرجع في لوحة المزوّد، ثم اكتب ما وجدت.",
       payment_disputed:
-        "المنازعة أنهت الكفالة وأوقفت الاشتراك لدى المزوّد. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها. وإلا فأغلق البند بما فُعل.",
+        "المنازعة تُنهي الكفالة وتوقف اشتراكها لدى المزوّد، إلا إن دفع صاحبها شهراً بعدها فتبقى الكفالة ويستمر الخصم، والسطر أعلاه يقول أيّهما وقع. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها. وإلا فأغلق البند بما فُعل.",
       payment_refunded:
         "رُدّت الدفعة كاملة وصدر إشعار دائن للكافل. الكفالة باقية ويستمر خصمها: إن كان الرد لإنهائها فألغِ اشتراكها من لوحة المزوّد فتنتهي هنا وحدها، ثم اكتب ما فُعل.",
       refund_due:
         "رُدّ هذا المبلغ من لوحة مزوّد الدفع. يُغلق البند وحده حين يصل خبر الرد من المزوّد، ولا يدخل المبلغ أي تحويل قبل ذلك.",
       guest_extra_charge:
         "خُصم مبلغٌ آخر من بطاقة من دفع بلا حساب، ولا كفالة له تحمله. رُدّ هذه الدفعة وحدها من لوحة مزوّد الدفع بمرجعها، ويُغلق البند وحده حين يصل خبر الرد. ودفعتُه الأولى تبقى كما هي.",
+      second_subscription:
+        "دفع الكافل صفحتين لكفالةٍ واحدة، فعليها اشتراكان يُخصم بكلٍّ منهما كل شهر. ألغِ من لوحة المزوّد الاشتراك المذكور أعلاه وحده، ورُدّ ما خُصم به إن طلب صاحبه. لا تُلغِ الأوّل: إلغاؤه يُنهي الكفالة. ويُغلق البند وحده حين يصل خبر الإلغاء.",
       event_unapplied:
         "أرسل مزوّد الدفع خبراً عن دفعةٍ أو اشتراك ولم نستطع قيده، ويُعاد كل ساعة ويُغلق البند وحده حين يُقيَّد. ابحث في لوحة المزوّد بهذا المرجع: إن كان لكفالةٍ أو دعمٍ عندنا فأبلغ الفريق التقني، وإلا فاكتب ما وجدت، ولا يُعاد بعدها.",
       charge_stop_failed:
@@ -51,7 +53,7 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
       currency_mismatch:
         "The sponsor was charged in a currency other than the sponsorship's, so the charge was not recorded. Refund it on the provider's dashboard, and the item closes by itself when the refund arrives.",
       amount_mismatch:
-        "The sponsor was charged an amount other than the agreed one, so the charge was not recorded. Refund it on the provider's dashboard, and the item closes by itself when the refund arrives.",
+        "The sponsor was charged an amount other than the agreed one, and it was recorded as it arrived. Compare it with the provider's dashboard: if more than agreed was taken, refund only the difference there. Then write what was done.",
       provider_cancel_failed:
         "The sponsorship ended and the provider has not confirmed cancelling its subscription, so the sponsor may still be charged. The request is repeated every hour. If the item stays, cancel the subscription on the provider's dashboard, then write what was done.",
       child_exit:
@@ -61,13 +63,15 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
       dispute_unmatched:
         "A card holder disputed a charge and no recorded payment has its reference. If its payment arrives later, the dispute is applied to it and the item closes by itself. Otherwise look the reference up on the provider's dashboard, then write what you found.",
       payment_disputed:
-        "The dispute ended the sponsorship and stopped the subscription at the provider. If the provider rules for us, record it here and the payment returns to its state. Otherwise close the item with what was done.",
+        "A dispute ends the sponsorship and stops its subscription at the provider, unless the sponsor paid a later month: then the sponsorship stays and keeps being charged. The line above says which. If the provider rules for us, record it here and the payment returns to its state. Otherwise close the item with what was done.",
       payment_refunded:
         "The payment was refunded in full and the sponsor has a credit note. The sponsorship is still on and keeps being charged: if the refund was meant to end it, cancel its subscription on the provider's dashboard and it ends here by itself, then write what was done.",
       refund_due:
         "Refund this amount on the payment provider's dashboard. The item closes by itself when the provider reports the refund, and the amount enters no transfer before that.",
       guest_extra_charge:
         "Another amount was charged to the card of someone who paid without an account, and there is no sponsorship to carry it. Refund this charge only, by its reference, on the payment provider's dashboard. The item closes by itself when the refund arrives, and their first payment stays as it is.",
+      second_subscription:
+        "The sponsor paid two pages for one sponsorship, so two subscriptions charge it every month. On the provider's dashboard cancel only the subscription named above, and refund what it charged if the sponsor asks. Do not cancel the first one: that ends the sponsorship. The item closes by itself when the cancellation arrives.",
       event_unapplied:
         "The payment provider sent news of a payment or a subscription and it could not be recorded. It is tried again every hour, and the item closes by itself once it is recorded. Look the reference up on the provider's dashboard: if it belongs to a sponsorship or a support here, tell the technical team. Otherwise write what you found, and it is not tried again.",
       charge_stop_failed:

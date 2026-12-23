@@ -83,6 +83,55 @@ describe("notification text per recipient locale", () => {
     }
   });
 
+  // an event applied weeks after it happened: the Arabic names its month, and the English reader reads the same month
+  it("a late notice names the month of the payment, in English as in Arabic", () => {
+    const en = (kind: string, entity: string, body: string) =>
+      localizeNotification({ kind, entity, title: "عنوان", body }, "en").body;
+    expect(
+      en(
+        "payment_succeeded",
+        "sponsorship_late",
+        "خُصم 50 $ عن شهر أكتوبر 2026 في وقته، وقُيّد عندنا الآن. تجد إيصاله في «أثري».",
+      ),
+    ).toBe(
+      "$50 was taken for October 2026 in its time and is recorded with us now. Its receipt is in My impact.",
+    );
+    expect(
+      en(
+        "payment_failed",
+        "sponsorship_late",
+        "رفض البنك خصم 50 $ عن شهر يناير 2027. افتح «أثري».",
+      ),
+    ).toContain("declined $50 for January 2027.");
+    expect(
+      en(
+        "other",
+        "sponsorship_payment",
+        "المبلغ المردود: 20.00 USD من دفعة شهر ديسمبر 2026. رقم إشعار الدائن: CN-1.",
+      ),
+    ).toContain("20.00 USD of your payment for December 2026 was refunded");
+    expect(
+      en(
+        "payment_succeeded",
+        "guest_support",
+        "المبلغ: 50.00 USD، دُفع في مايو 2026، دفعةٌ واحدة.",
+      ),
+    ).toContain("made in May 2026");
+    // on its own day it names none, and with no amount it still leaves no gap
+    expect(en("payment_failed", "sponsorship_unstarted", "رفض البنك خصم 50 $، ولم تبدأ")).toBe(
+      "Your bank declined $50, and the sponsorship has not started yet. You can try again from My impact.",
+    );
+    expect(en("payment_failed", "sponsorship_late", "عن شهر يناير 2027")).not.toContain("{");
+    for (const t of Object.values(NOTIFICATION_TEXT_COPY.en.kinds))
+      if (t.late) expect(t.late).toMatch(/\{amount\}.*\{month\}/);
+    const sql = readFileSync("supabase/migrations/20261230100000_payment_truth.sql", "utf8");
+    const months = /FUNCTION public\.notice_month[\s\S]*?ARRAY\[([^\]]+)\]/.exec(sql)![1]!;
+    for (const m of months.matchAll(/'([^']+)'/g))
+      expect(en("payment_failed", "sponsorship_late", `خصم 50 $ عن شهر ${m[1]} 2026.`)).toContain(
+        "2026",
+      );
+  });
+
   // what the database writes for a payment, and what the English reader gets, are kept in step here
   it("every payment notice the migration writes has its own English text", () => {
     const sql = readFileSync("supabase/migrations/20261230100000_payment_truth.sql", "utf8");
@@ -90,11 +139,14 @@ describe("notification text per recipient locale", () => {
       ...sql.matchAll(/notify\(_s\.sponsor_id, '(\w+)',[\s\S]*?'\/dashboard', '(\w+)'/g),
     ].map((m) => `${m[1]}:${m[2]}`);
     expect([...new Set(written)].sort()).toEqual([
+      "other:sponsorship_dispute_ended",
       "other:sponsorship_provider_ended",
       "payment_failed:sponsorship",
       "payment_failed:sponsorship_ended",
+      "payment_failed:sponsorship_late",
       "payment_failed:sponsorship_unstarted",
       "payment_succeeded:sponsorship",
+      "payment_succeeded:sponsorship_late",
       "payment_succeeded:sponsorship_late_refund",
       "sponsorship_started:sponsorship",
     ]);

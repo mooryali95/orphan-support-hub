@@ -11,8 +11,10 @@ import { copyOf, defineCopy, type Locale } from "@/lib/locale";
  * والنوع وحده لا يكفي: «تعثّر الدفع» و«انتهت لأنه تعثّر» نوعٌ واحد. فيُبحث أوّلاً بـ`نوع:حدث`
  * (`entity`)، ثم بالنوع. و`{amount}` مبلغ النصّ العربي نفسه («50 $») كما كتبته القاعدة
  * (`notice_amount`)؛ وإن لم يُعثر عليه تُستعمل الجملة التي بلا مبلغ (`bare`).
+ * وما وصل خبرُه متأخّراً يسمّي النصّ العربي شهرَه («أكتوبر 2026»، `notice_month`): فتُستعمل `late` بشهرها، كي لا يقرأ
+ * أحدٌ قديماً كأنه وقع اليوم.
  */
-type Text = { title: string; body: string; bare?: string };
+type Text = { title: string; body: string; bare?: string; late?: string };
 
 export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
   ar: {
@@ -48,6 +50,7 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
       "sponsorship_started:sponsorship": {
         title: "Your sponsorship has started",
         body: "Your first payment arrived: {amount}. Its receipt is in My impact.",
+        late: "Your first payment, {amount} for {month}, arrived. Its receipt is in My impact.",
         bare: "Your first payment arrived. Its receipt is in My impact.",
       },
       payment_succeeded: {
@@ -59,9 +62,22 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
         body: "{amount} arrived for your sponsorship. Its receipt is in My impact.",
         bare: "The payment for your sponsorship arrived. Its receipt is in My impact.",
       },
+      "payment_succeeded:sponsorship_late": {
+        title: "An earlier payment of your sponsorship was recorded",
+        body: "{amount} was taken in its time and is recorded with us now. Its receipt is in My impact.",
+        late: "{amount} was taken for {month} in its time and is recorded with us now. Its receipt is in My impact.",
+        bare: "An earlier payment was taken in its time and is recorded with us now. Its receipt is in My impact.",
+      },
+      "payment_succeeded:guest_support": {
+        title: "Your support arrived",
+        body: "{amount}, one payment. Its receipt is in My impact.",
+        late: "{amount}, one payment made in {month}. Its receipt is in My impact.",
+        bare: "Your payment arrived. Its receipt is in My impact.",
+      },
       "payment_succeeded:sponsorship_late_refund": {
         title: "A payment from before your sponsorship ended arrived, and we will return it",
         body: "{amount} was taken before your sponsorship ended, and nothing more will be charged. We will return it to you, and nothing is needed from you.",
+        late: "{amount} was taken for {month}, before your sponsorship ended, and nothing more will be charged. We will return it to you, and nothing is needed from you.",
         bare: "A payment was taken before your sponsorship ended, and nothing more will be charged. We will return it to you, and nothing is needed from you.",
       },
       payment_failed: {
@@ -73,9 +89,16 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
         body: "Your bank declined {amount}. Open My impact and update your card. The charge may also be tried again on its own.",
         bare: "Your bank declined the charge. Open My impact and update your card. The charge may also be tried again on its own.",
       },
+      "payment_failed:sponsorship_late": {
+        title: "A month of your sponsorship was not paid",
+        body: "Your bank declined {amount}. Open My impact and update your card. The charge may also be tried again on its own.",
+        late: "Your bank declined {amount} for {month}. Open My impact and update your card. The charge may also be tried again on its own.",
+        bare: "Your bank declined the charge. Open My impact and update your card. The charge may also be tried again on its own.",
+      },
       "payment_failed:sponsorship_unstarted": {
         title: "The payment for your sponsorship did not go through",
         body: "Your bank declined {amount}, and the sponsorship has not started yet. You can try again from My impact.",
+        late: "Your bank declined {amount} for {month}, and the sponsorship has not started yet. You can try again from My impact.",
         bare: "Your bank declined the charge, and the sponsorship has not started yet. You can try again from My impact.",
       },
       "payment_failed:sponsorship_ended": {
@@ -85,6 +108,16 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
       "other:sponsorship_provider_ended": {
         title: "Your sponsorship has ended",
         body: "Your subscription was cancelled on the payment page, so the sponsorship has ended and nothing more will be charged. You can start again whenever you like.",
+      },
+      "other:sponsorship_dispute_ended": {
+        title: "Your sponsorship has ended",
+        body: "A charge on your card for your sponsorship was disputed with your bank, so the sponsorship has ended and nothing more will be charged. You can start again whenever you like.",
+      },
+      "other:sponsorship_payment": {
+        title: "A payment was refunded to you",
+        body: "{amount} was refunded to you. The payment and its credit note stay in your account.",
+        late: "{amount} of your payment for {month} was refunded to you. The payment and its credit note stay in your account.",
+        bare: "A payment was refunded to you. The payment and its credit note stay in your account.",
       },
       "other:sponsorship_charge_mistake": {
         title: "Your card was charged by mistake",
@@ -129,6 +162,33 @@ function amountIn(body: string): string | null {
   return m[2]!.length === 1 ? `${m[2]}${m[1]}` : `${m[1]} ${m[2]}`;
 }
 
+const MONTHS_AR = [
+  "يناير",
+  "فبراير",
+  "مارس",
+  "أبريل",
+  "مايو",
+  "يونيو",
+  "يوليو",
+  "أغسطس",
+  "سبتمبر",
+  "أكتوبر",
+  "نوفمبر",
+  "ديسمبر",
+];
+const MONTH = new RegExp(`(${MONTHS_AR.join("|")}) (\\d{4})`);
+
+/** «أكتوبر 2026» كما كتبته القاعدة، بلغة القارئ. */
+function monthIn(body: string, locale: string): string | null {
+  const m = MONTH.exec(body);
+  if (!m) return null;
+  return new Intl.DateTimeFormat(locale, {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(Date.UTC(Number(m[2]), MONTHS_AR.indexOf(m[1]!), 1));
+}
+
 export function localizeNotification<
   N extends {
     kind: string;
@@ -141,6 +201,8 @@ export function localizeNotification<
   const c = copyOf(NOTIFICATION_TEXT_COPY, locale as Locale);
   const text: Text = c.kinds[`${n.kind}:${n.entity ?? ""}`] ?? c.kinds[n.kind] ?? c.other;
   const amount = amountIn(n.body ?? "");
-  const body = amount ? text.body.replace("{amount}", () => amount) : (text.bare ?? text.body);
+  const month = text.late ? monthIn(n.body ?? "", locale) : null;
+  const said = month ? text.late!.replace("{month}", () => month) : text.body;
+  const body = amount ? said.replace("{amount}", () => amount) : (text.bare ?? text.body);
   return { ...n, title: text.title, body };
 }

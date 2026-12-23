@@ -146,6 +146,8 @@ type ChargeOutcome = {
   outcome: "recorded" | "replay" | "refused";
   reason?: string;
   cancel_subscription?: string | null;
+  /** وقتُ الخصم كما قُيّد أوّل مرّة، في إعادته. */
+  paid_at?: string | null;
 };
 
 const MONEY_KINDS: readonly PaymentEvent["kind"][] = [
@@ -315,6 +317,10 @@ async function applySponsorshipEvent(
         }
         return;
       }
+      // خصمٌ قُيّد من قبل وأُعيد إرساله: يتكلّم عن وقته هو، لا عن وقت إعادته، فلا يمحو إيقافاً وقع بعده.
+      if (result?.outcome === "replay" && result.paid_at) {
+        return applyBilling(db, { ...event, occurredAt: result.paid_at }, provider, id);
+      }
       break;
     }
     case "payment.failed": {
@@ -351,6 +357,8 @@ async function applySponsorshipEvent(
           _event_id: event.providerEventId,
           _refund_id: event.providerRefundId ?? null,
           _currency: event.kind === "payment.refunded" ? (event.refundedCurrency ?? null) : null,
+          // منازعةٌ دفع صاحبها شهراً بعدها لا تُنهي كفالته: القاعدة تحكم بوقتها.
+          _at: at(event),
         }),
         "mark_provider_payment",
       );
@@ -447,6 +455,7 @@ async function applyGuestEvent(
           _event_id: event.providerEventId,
           _refund_id: event.providerRefundId ?? null,
           _currency: event.kind === "payment.refunded" ? (event.refundedCurrency ?? null) : null,
+          _at: at(event),
         }),
         "mark_guest_payment",
       );
