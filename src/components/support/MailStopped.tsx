@@ -5,14 +5,16 @@ import { defineCopy, useCopy } from "@/lib/locale";
 
 const COPY = defineCopy("components/support/MailStopped", {
   ar: {
-    line: (to: string | null) =>
-      `لا نرسل بريداً إلى ${to ?? "بريد الدفع"}، فلن يصلك إيصالٌ ولا تذكير. إيصالك باقٍ في هذه الصفحة.`,
+    line: (to: string) =>
+      `لا نرسل بريداً إلى ${to}، فلن يصلك إيصالٌ ولا تذكير. إيصالك باقٍ في هذه الصفحة.`,
+    payer: "بريد الدفع",
     lead: "ادخل بالبريد الذي دفعت به، أو أنشئ به حساباً، ثم تعود هنا لتربط دعمك. ولا يصل إليه إلا رمز الدخول حين تطلبه أنت.",
     open: "ادخل أو أنشئ حساباً",
   },
   en: {
-    line: (to: string | null) =>
-      `We send no email to ${to ?? "the address you paid with"}, so no receipt or reminder will arrive. Your receipt stays on this page.`,
+    line: (to: string) =>
+      `We send no email to ${to}, so no receipt or reminder will arrive. Your receipt stays on this page.`,
+    payer: "the address you paid with",
     lead: "Sign in with the email you paid with, or create an account with it, then come back here to link your support. Only a sign-in code you ask for yourself is sent to it.",
     open: "Sign in or create an account",
   },
@@ -27,7 +29,7 @@ export function MailStoppedLine({ to }: { to: string | null }) {
       className="mt-3 text-center text-small leading-7 font-semibold text-foreground"
       dir="auto"
     >
-      {t.line(to)}
+      {t.line(to ?? t.payer)}
     </p>
   );
 }
