@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9067,
+ "count": 9082,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -3202,6 +3202,13 @@
    "ar": "قفل البريد",
    "kind": "text",
    "hash": "c46342d4082e",
+   "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/PlatformHolds.emailFirst": {
+   "en": "Lift the email hold first: whoever pays while email is held gets no receipt email.",
+   "ar": "ارفع قفل البريد أوّلاً: من يدفع والبريد مغلق لا تصله رسالة إيصاله.",
+   "kind": "text",
+   "hash": "794272fe7e3a",
    "file": "src/components/admin/PlatformHolds.tsx"
   },
   "components/admin/PlatformHolds.failed": {
@@ -27912,10 +27919,10 @@
    "file": "src/components/impact/ImpactMoment.tsx"
   },
   "components/impact/ImpactMoment.completedText": {
-   "en": "With your share, the monthly need is 100% covered, and you are among the sponsors.",
-   "ar": "بحصّتك بلغت تغطية الحاجة الشهرية 100%، وأنت أحد كافليه.",
+   "en": "With your share, the monthly need is 100% covered.",
+   "ar": "بحصّتك بلغت تغطية الحاجة الشهرية 100%.",
    "kind": "text",
-   "hash": "59c447c25b68",
+   "hash": "4ff928e6451e",
    "file": "src/components/impact/ImpactMoment.tsx"
   },
   "components/impact/ImpactMoment.completedTitle": {
@@ -34683,13 +34690,6 @@
    "hash": "64001445dc1f",
    "file": "src/components/sponsorship/ChargeStop.tsx"
   },
-  "components/sponsorship/ChargeStop.done": {
-   "en": "Your sponsorship is running again",
-   "ar": "عادت كفالتك جارية",
-   "kind": "text",
-   "hash": "4b0df9a89b58",
-   "file": "src/components/sponsorship/ChargeStop.tsx"
-  },
   "components/sponsorship/ChargeStop.keep": {
    "en": "Not now",
    "ar": "ليس الآن",
@@ -34754,10 +34754,10 @@
    "file": "src/components/sponsorship/ChargeStop.tsx"
   },
   "components/sponsorship/ChargeStop.stopped.text": {
-   "en": "Nothing will be charged unless you agree to it here, and nothing is needed from you now.",
-   "ar": "لن يُخصم منك شيء إلا إن وافقت هنا، ولا شيء مطلوب منك الآن.",
+   "en": "Nothing is charged, nothing is needed from you now, and what you paid is kept in your record. When you can continue, the button for it is here.",
+   "ar": "لا يُخصم منك شيء، ولا شيء مطلوب منك الآن، وما دفعته محفوظ في سجلّك. وحين يمكنك المتابعة تجد زرّها هنا.",
    "kind": "text",
-   "hash": "3fa8a3c15f94",
+   "hash": "ef4783d89efe",
    "file": "src/components/sponsorship/ChargeStop.tsx"
   },
   "components/sponsorship/ChargeStop.stopped.title": {
@@ -35075,6 +35075,22 @@
    "params": 1,
    "hash": "d1a0aef30414",
    "file": "src/components/sponsorship/ChildUpdates.tsx"
+  },
+  "components/sponsorship/JustResumed.back": {
+   "en": "Your sponsorship of {0} is running again.",
+   "ar": "عادت كفالة {0} جارية.",
+   "kind": "template",
+   "params": 1,
+   "hash": "266e202c1962",
+   "file": "src/components/sponsorship/JustResumed.tsx"
+  },
+  "components/sponsorship/JustResumed.next": {
+   "en": "The next payment is on {0}.",
+   "ar": "الدفعة القادمة في {0}.",
+   "kind": "template",
+   "params": 1,
+   "hash": "a71e291d400b",
+   "file": "src/components/sponsorship/JustResumed.tsx"
   },
   "components/sponsorship/ManageSponsorship.amount.action": {
    "en": "Change amount",
@@ -37553,6 +37569,20 @@
    "hash": "d7957b6987ce",
    "file": "src/components/support/ChildTrackTabs.tsx"
   },
+  "components/support/ContactLine.ask": {
+   "en": "A question about your payment?",
+   "ar": "سؤالٌ عن دفعتك؟",
+   "kind": "text",
+   "hash": "361635d5a8cf",
+   "file": "src/components/support/ContactLine.tsx"
+  },
+  "components/support/ContactLine.contact": {
+   "en": "Contact us",
+   "ar": "تواصل معنا",
+   "kind": "text",
+   "hash": "44b2396935e5",
+   "file": "src/components/support/ContactLine.tsx"
+  },
   "components/support/DedicationChoice.dear": {
    "en": "For someone dear",
    "ar": "عن شخص عزيز",
@@ -37859,6 +37889,13 @@
    "kind": "text",
    "hash": "3abd49c0f5b6",
    "file": "src/components/support/GuestChildMonthly.tsx"
+  },
+  "components/support/KeptReceipt.open": {
+   "en": "The receipt of your earlier support is kept on this device. Open it",
+   "ar": "إيصال دعمك السابق محفوظٌ على هذا الجهاز. افتحه",
+   "kind": "text",
+   "hash": "592d19e10315",
+   "file": "src/components/support/KeptReceipt.tsx"
   },
   "components/support/MapHallSwitch.hall": {
    "en": "3D impact hall",
@@ -38334,10 +38371,10 @@
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.noAccount": {
-   "en": "No account needed. You'll get a receipt by email, and you can sign up afterwards to see your impact.",
-   "ar": "لا حاجة لحساب. ستصلك رسالة إيصال، ويمكنك التسجيل بعدها لترى أثرك.",
+   "en": "No account needed. Your receipt opens here after you pay, and you can sign up afterwards to see your impact.",
+   "ar": "لا حاجة لحساب. تجد إيصالك هنا بعد الدفع، ويمكنك التسجيل بعدها لترى أثرك.",
    "kind": "text",
-   "hash": "b891ef526d80",
+   "hash": "bc92cd8a9439",
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.noMethod": {
@@ -38470,24 +38507,24 @@
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.pledged": {
-   "en": "Your support is recorded. Follow it from “My portals”. Payments are not open yet. Please come back to this page later.",
-   "ar": "سُجّل دعمك، وتتابعه من «بواباتي». لم يُفتح التحصيل بعد. عُد إلى هذه الصفحة لاحقًا.",
+   "en": "Your support is recorded. Find it in “My impact”. Payments are not open yet. Please come back to this page later.",
+   "ar": "سُجّل دعمك، وتجده في «أثري». لم يُفتح التحصيل بعد. عُد إلى هذه الصفحة لاحقًا.",
    "kind": "text",
-   "hash": "cd907bf8880c",
+   "hash": "0073263cb04a",
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.pledgedOnly": {
-   "en": "Your support is recorded as a pledge, and nothing was charged. Follow it from “My portals”.",
-   "ar": "سُجّل دعمك تعهّداً، ولم يُخصم منك شيء. تتابعه من «بواباتي».",
+   "en": "Your support is recorded as a pledge, and nothing was charged. Find it in “My impact”.",
+   "ar": "سُجّل دعمك تعهّداً، ولم يُخصم منك شيء. تجده في «أثري».",
    "kind": "text",
-   "hash": "df3f32d4fd3a",
+   "hash": "fd51270d96a2",
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.portals": {
-   "en": "My portals",
-   "ar": "بواباتي",
+   "en": "Go to my impact",
+   "ar": "إلى أثري",
    "kind": "text",
-   "hash": "b7840c387b58",
+   "hash": "24e04811baee",
    "file": "src/components/support/SupportSheet.tsx"
   },
   "components/support/SupportSheet.rest": {
@@ -42814,6 +42851,14 @@
    "hash": "65a26be7bb2f",
    "file": "src/components/workspaces/WorkspacesBoard.tsx"
   },
+  "components/workspaces/WorkspacesBoard.pledges": {
+   "en": "Pledges: {0}",
+   "ar": "التعهّدات: {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "33e8ea5e316a",
+   "file": "src/components/workspaces/WorkspacesBoard.tsx"
+  },
   "components/workspaces/WorkspacesBoard.register": {
    "en": "Register a donor entity",
    "ar": "سجّل جهة مانحة",
@@ -42849,12 +42894,19 @@
    "hash": "b965001ea812",
    "file": "src/components/workspaces/WorkspacesBoard.tsx"
   },
-  "components/workspaces/WorkspacesBoard.sponsorText": {
-   "en": "Your sponsorships and pledges, {0} in all.",
-   "ar": "كفالاتك وتعهّداتك، وعددها {0}.",
+  "components/workspaces/WorkspacesBoard.sponsorNone": {
+   "en": "What you sponsor and support, with its receipts.",
+   "ar": "ما تكفله وما تدعمه، بإيصالاته.",
+   "kind": "text",
+   "hash": "da914a0a8ccd",
+   "file": "src/components/workspaces/WorkspacesBoard.tsx"
+  },
+  "components/workspaces/WorkspacesBoard.sponsorships": {
+   "en": "Sponsorships: {0}",
+   "ar": "الكفالات: {0}",
    "kind": "template",
    "params": 1,
-   "hash": "1164d7d3c70b",
+   "hash": "5f57d9ce3930",
    "file": "src/components/workspaces/WorkspacesBoard.tsx"
   },
   "components/workspaces/WorkspacesBoard.supervisor": {
@@ -52920,6 +52972,13 @@
    "hash": "ff1e999a6ff6",
    "file": "src/routes/claim.tsx"
   },
+  "routes/claim.contact": {
+   "en": "Contact us",
+   "ar": "تواصل معنا",
+   "kind": "text",
+   "hash": "44b2396935e5",
+   "file": "src/routes/claim.tsx"
+  },
   "routes/claim.failH": {
    "en": "We couldn't open your receipt",
    "ar": "تعذّر فتح الإيصال",
@@ -52946,6 +53005,20 @@
    "ar": "الصفحة الرئيسة",
    "kind": "text",
    "hash": "7579fb2ec888",
+   "file": "src/routes/claim.tsx"
+  },
+  "routes/claim.noneH": {
+   "en": "No receipt is kept on this device",
+   "ar": "لا إيصال محفوظ على هذا الجهاز",
+   "kind": "text",
+   "hash": "1f447041c9fe",
+   "file": "src/routes/claim.tsx"
+  },
+  "routes/claim.noneP": {
+   "en": "A receipt opens on the device you paid from, or from the receipt email link. If you linked your support to an account, sign in to it. If you have the receipt number, write to us with it.",
+   "ar": "يُفتح الإيصال من الجهاز الذي دفعت منه، أو من رابط بريد الإيصال. وإن ربطت دعمك بحسابٍ فادخل إليه. وإن كان لديك رقم الإيصال فراسلنا به.",
+   "kind": "text",
+   "hash": "ce62811c7a2f",
    "file": "src/routes/claim.tsx"
   },
   "routes/claim.opening": {
@@ -52998,10 +53071,10 @@
    "file": "src/routes/contact.lazy.tsx"
   },
   "routes/contact.form.closed": {
-   "en": "The form is not available right now. Please try later.",
-   "ar": "النموذج غير متاح الآن. حاول لاحقاً.",
+   "en": "Sending from here is not available without an account right now. If you have one, sign in and send your message.",
+   "ar": "الإرسال من هنا غير متاح لغير المسجّلين الآن. إن كان لك حساب فادخل إليه ثم أرسل رسالتك.",
    "kind": "text",
-   "hash": "2ce5d3e96e0b",
+   "hash": "0bee1499bed9",
    "file": "src/routes/contact.lazy.tsx"
   },
   "routes/contact.form.complaint": {
@@ -53033,10 +53106,18 @@
    "file": "src/routes/contact.lazy.tsx"
   },
   "routes/contact.form.faqInstead": {
-   "en": "Until the form is back, your answer may be in the FAQ",
-   "ar": "وإلى أن يعود النموذج، قد تجد جوابك في الأسئلة الشائعة",
+   "en": "Your answer may be in the FAQ",
+   "ar": "قد تجد جوابك في الأسئلة الشائعة",
    "kind": "text",
-   "hash": "235af88000ac",
+   "hash": "17e95496855e",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.from": {
+   "en": "Sent from your account email {0}, and the reply goes there.",
+   "ar": "ترسلها من بريد حسابك {0}، ويصل الرد إليه.",
+   "kind": "template",
+   "params": 1,
+   "hash": "004f5ca4c402",
    "file": "src/routes/contact.lazy.tsx"
   },
   "routes/contact.form.general": {
@@ -53074,11 +53155,26 @@
    "hash": "0c1b021e3043",
    "file": "src/routes/contact.lazy.tsx"
   },
+  "routes/contact.form.post": {
+   "en": "Or write to us at:",
+   "ar": "أو اكتب إلينا على العنوان:",
+   "kind": "text",
+   "hash": "0f9243d71cfd",
+   "file": "src/routes/contact.lazy.tsx"
+  },
   "routes/contact.form.rateLimited": {
    "en": "Too many messages in a short time. Please try again in an hour.",
    "ar": "أرسلت رسائل كثيرة في وقت قصير. حاول بعد ساعة.",
    "kind": "text",
    "hash": "3cfcac722735",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.receipt": {
+   "en": "Receipt number {0}",
+   "ar": "رقم الإيصال {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "a2a5572233c3",
    "file": "src/routes/contact.lazy.tsx"
   },
   "routes/contact.form.report": {
@@ -53135,6 +53231,13 @@
    "ar": "تعذّر تجهيز النموذج. أعد المحاولة أو حاول لاحقاً.",
    "kind": "text",
    "hash": "9d8a3b71ab17",
+   "file": "src/routes/contact.lazy.tsx"
+  },
+  "routes/contact.form.signIn": {
+   "en": "Sign in",
+   "ar": "تسجيل الدخول",
+   "kind": "text",
+   "hash": "807695b36c98",
    "file": "src/routes/contact.lazy.tsx"
   },
   "routes/contact.form.subject": {
@@ -57080,31 +57183,24 @@
    "file": "src/routes/support.tsx"
   },
   "routes/support.pledged": {
-   "en": "Your support is recorded. Follow it from “My portals”. Payments are not open yet. Please come back to this page later.",
-   "ar": "سُجّل دعمك، وتتابعه من «بواباتي». لم يُفتح التحصيل بعد. عُد إلى هذه الصفحة لاحقًا.",
+   "en": "Your support is recorded. Find it in “My impact”. Payments are not open yet. Please come back to this page later.",
+   "ar": "سُجّل دعمك، وتجده في «أثري». لم يُفتح التحصيل بعد. عُد إلى هذه الصفحة لاحقًا.",
    "kind": "text",
-   "hash": "cd907bf8880c",
+   "hash": "0073263cb04a",
    "file": "src/routes/support.tsx"
   },
   "routes/support.pledgedOpen": {
-   "en": "Your support is recorded as a pledge, and nothing was charged. Follow it from “My portals”.",
-   "ar": "سُجّل دعمك تعهّداً، ولم يُخصم منك شيء. تتابعه من «بواباتي».",
+   "en": "Your support is recorded as a pledge, and nothing was charged. Find it in “My impact”.",
+   "ar": "سُجّل دعمك تعهّداً، ولم يُخصم منك شيء. تجده في «أثري».",
    "kind": "text",
-   "hash": "df3f32d4fd3a",
+   "hash": "fd51270d96a2",
    "file": "src/routes/support.tsx"
   },
   "routes/support.pledgedUnknown": {
-   "en": "Your support is recorded. Follow it from “My portals”.",
-   "ar": "سُجّل دعمك، وتتابعه من «بواباتي».",
+   "en": "Your support is recorded. Find it in “My impact”.",
+   "ar": "سُجّل دعمك، وتجده في «أثري».",
    "kind": "text",
-   "hash": "274ccfbcf723",
-   "file": "src/routes/support.tsx"
-  },
-  "routes/support.portals": {
-   "en": "My portals",
-   "ar": "بواباتي",
-   "kind": "text",
-   "hash": "b7840c387b58",
+   "hash": "522479963046",
    "file": "src/routes/support.tsx"
   },
   "routes/support.preparingA": {
@@ -57431,9 +57527,9 @@
   },
   "routes/support.thanks.claimTitle": {
    "en": "Save your support to your account",
-   "ar": "احفظ كفالتك في حسابك",
+   "ar": "احفظ دعمك في حسابك",
    "kind": "text",
-   "hash": "bc1a92036aa0",
+   "hash": "ac2c4cb1553c",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.codeLabel": {
@@ -57456,6 +57552,13 @@
    "ar": "نؤكّد دفعتك…",
    "kind": "text",
    "hash": "4a62331fcf80",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.contact": {
+   "en": "Contact us",
+   "ar": "تواصل معنا",
+   "kind": "text",
+   "hash": "44b2396935e5",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.deadline": {
@@ -57529,6 +57632,21 @@
    "hash": "59db32b184bf",
    "file": "src/routes/support_.thanks.tsx"
   },
+  "routes/support.thanks.keepHere": {
+   "en": "Keep the receipt number. Your receipt stays on this device for {0} days; return to it from the “Support” page.",
+   "ar": "احفظ رقم الإيصال. ويبقى إيصالك على هذا الجهاز {0} يوماً، تعود إليه من صفحة «ادعم».",
+   "kind": "template",
+   "params": 1,
+   "hash": "b2890e0ea194",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.keepOpen": {
+   "en": "Keep the receipt number, and don't close this page before you sign up: your browser will not keep the receipt after that.",
+   "ar": "احفظ رقم الإيصال، ولا تغلق الصفحة قبل التسجيل: متصفّحك لا يحفظ إيصالك بعد إغلاقها.",
+   "kind": "text",
+   "hash": "5bcea75b34e5",
+   "file": "src/routes/support_.thanks.tsx"
+  },
   "routes/support.thanks.keptPart": {
    "en": "Kept as support",
    "ar": "يبقى دعماً",
@@ -57556,13 +57674,6 @@
    "kind": "template",
    "params": 2,
    "hash": "b6554571e8f8",
-   "file": "src/routes/support_.thanks.tsx"
-  },
-  "routes/support.thanks.laterNoEmail": {
-   "en": "Email is paused right now, so no link will arrive. Link your support from this tab before you close it; the link is kept only here.",
-   "ar": "البريد موقوفٌ الآن فلن يصلك رابط. اربط دعمك من هذه النافذة قبل إغلاقها، فالرابط لا يُحفظ إلا فيها.",
-   "kind": "text",
-   "hash": "87bd00262925",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.linkCross": {
@@ -57670,6 +57781,13 @@
    "hash": "1b9a415f49e2",
    "file": "src/routes/support_.thanks.tsx"
   },
+  "routes/support.thanks.once": {
+   "en": "Do not pay again. If the amount was charged, it will show here.",
+   "ar": "لا تدفع مرّةً أخرى. إن خُصم المبلغ فسيظهر هنا.",
+   "kind": "text",
+   "hash": "b9be323c4684",
+   "file": "src/routes/support_.thanks.tsx"
+  },
   "routes/support.thanks.partialNote": {
    "en": "We refunded part of your payment, and the rest stays as active support.",
    "ar": "رددنا جزءاً من دفعتك، وما بقي منها دعمٌ قائم.",
@@ -57734,14 +57852,6 @@
    "hash": "95174ca4ac6f",
    "file": "src/routes/support_.thanks.tsx"
   },
-  "routes/support.thanks.security": {
-   "en": "Your support was linked to an account on {0}. If this wasn't you, contact us.",
-   "ar": "رُبط دعمك بحساب على {0}. إن لم تكن أنت فتواصل معنا.",
-   "kind": "template",
-   "params": 1,
-   "hash": "9033c0a535ca",
-   "file": "src/routes/support_.thanks.tsx"
-  },
   "routes/support.thanks.sendCode": {
    "en": "Send a sign-in code to {0}",
    "ar": "أرسل رمز الدخول إلى {0}",
@@ -57773,10 +57883,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.slow": {
-   "en": "Confirmation sometimes takes a moment. Keep this page open and check again shortly.",
-   "ar": "يتأخّر التأكيد أحياناً. أبقِ هذه الصفحة مفتوحة ثم تحقّق مجدّداً بعد قليل.",
+   "en": "The confirmation is late. Check again shortly, and if the amount was charged and does not show, write to us.",
+   "ar": "تأخّر التأكيد. تحقّق مجدّداً بعد قليل، وإن خُصم المبلغ ولم يظهر فراسلنا.",
    "kind": "text",
-   "hash": "275f8ee89abc",
+   "hash": "08db158c98de",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.thanks": {

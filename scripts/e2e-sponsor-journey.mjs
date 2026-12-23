@@ -649,6 +649,17 @@ async function main(env = process.env) {
           `/rest/v1/guest_supports?select=amount,currency,provider,provider_checkout_id&id=eq.${guestId}`,
         );
         if (g?.provider !== "fake") throw new Error(`checkout provider is ${g?.provider}`);
+        // قبل التأكيد: المبلغ و«لا تدفع مرّةً أخرى»، بلا بابٍ إلى دفعةٍ ثانية ولا زرّ إلغاء
+        const main = page.locator("main");
+        await main.locator("[data-pending-amount]").waitFor({ state: "visible", timeout: 45000 });
+        const waiting = await main.innerText();
+        if (!(await main.locator("[data-pay-once]").count()))
+          failures.push(`${where}: the waiting page does not say to pay once only`);
+        if (
+          (await main.locator('a[href^="/support"]').count()) ||
+          /ألغِ الكفالة|Cancel the monthly/.test(waiting)
+        )
+          failures.push(`${where}: a second payment or a cancel is offered before confirmation`);
         const { raw, signature } = signedEvent(
           {
             id: `evt_journey_${guestId}`,
@@ -682,10 +693,24 @@ async function main(env = process.env) {
         if (!(await claim.locator("button, a[href]").count()))
           failures.push(`${where}: no action in the claim offer`);
         await auditMatrix(page, where, failures, warnings, axeSrc);
+
+        // من أغلق الصفحة يعود إلى إيصاله من الجهاز نفسه: `/claim` بلا رابط، وسطرٌ في صفحة «ادعم»
+        const later = withTimeouts(await ctx.newPage());
+        await later.goto(`${BASE}/claim`, { waitUntil: "load", timeout: 60000 });
+        await later
+          .locator('[data-thanks-headline="paid"]')
+          .waitFor({ state: "visible", timeout: 45000 })
+          .catch(() => failures.push(`${where}: closing the page loses the receipt`));
+        await later.goto(`${BASE}/support`, { waitUntil: "load", timeout: 60000 });
+        await later
+          .locator(`[data-kept-receipt][href*="${guestId}"]`)
+          .waitFor({ state: "visible", timeout: 45000 })
+          .catch(() => failures.push(`${where}: /support has no way back to the receipt`));
+        await later.close();
       });
 
     // 6) /claim: الحالة التي تبلغها الجولة دون بريدٍ حقيقي هي الرابط الباطل (رمزٌ لا يطابق شيئاً).
-    // رمز صفحة الشكر يبقى في ذاكرة المتصفّح وحدها، والرابط الصالح يصل بالبريد فقط.
+    // الرابط الصالح يصل بالبريد فقط؛ وإيصال هذا الجهاز فُحص في الخطوة السابقة.
     await step("/claim (invalid link)", async (where) => {
       await page.goto(`${BASE}/claim#t=${"x".repeat(43)}`, { waitUntil: "load", timeout: 60000 });
       await page

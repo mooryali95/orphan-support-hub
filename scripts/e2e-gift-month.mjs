@@ -804,6 +804,16 @@ export const STEPS = [
         "before the provider confirms, nothing is called paid",
         (await headline.getAttribute("data-thanks-headline")) === "pending",
       );
+      await page.locator("[data-pending-amount]").waitFor();
+      const waiting = await said(page.locator("main"));
+      w.check(
+        "while it waits: the amount, «لا تدفع مرّةً أخرى», and no way to a second payment",
+        /\d/.test(await said(page.locator("[data-pending-amount]"))) &&
+          waiting.includes("لا تدفع مرّةً أخرى") &&
+          !waiting.includes("دعمٌ آخر") &&
+          !waiting.includes("ألغِ الكفالة"),
+        waiting,
+      );
       const readGuest = async () =>
         (
           await w.sql`select g.*, d.relation from public.guest_supports g
@@ -857,7 +867,8 @@ export const STEPS = [
         .click();
       await page.locator("#claim-code").fill(await mailCode(w.cfg, email, since));
       await claim.locator('button[type="submit"]').click();
-      await page.locator('a[href="/workspaces"]').waitFor();
+      const toImpact = page.locator('main a[href="/dashboard"]');
+      await toImpact.waitFor();
       const claimed = await readGuest();
       const [sp] = await w.sql`
         select s.id, s.status, s.orphan_id, s.sponsor_id, u.email
@@ -876,10 +887,10 @@ export const STEPS = [
       w.s.guest = { id: guest, sponsorship: sp.id, receipt: paid.receipt_no, email };
       w.s.people.mariama = { key: "mariama", id: sp.sponsor_id, email };
 
-      await page.goto(`${w.pay}/dashboard`);
+      await toImpact.click();
       await page.getByText(child.name).first().waitFor();
       await page.getByText("هذا العطاء عن والدتك").first().waitFor();
-      w.check("her dashboard names the child and keeps the dedication", true);
+      w.check("«شاهد أثرك» opens her dashboard, which names the child and the dedication", true);
       await w.shot(page, "2-mother-dashboard-phone");
     },
   },

@@ -1,4 +1,5 @@
 import { DirIcon } from "@/components/ui/dir-icon";
+import { ContactLine } from "@/components/support/ContactLine";
 import { Link } from "@tanstack/react-router";
 import { useDataFn } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
@@ -158,6 +159,7 @@ export function PaymentLookup({ admin = false }: { admin?: boolean }) {
           </p>
         )}
         {r?.found && <LookupResult r={r} />}
+        {r && !admin && <ContactLine receipt={r.found ? r.invoice_no : null} className="mt-3" />}
       </div>
     </section>
   );

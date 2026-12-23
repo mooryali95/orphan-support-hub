@@ -98,5 +98,5 @@ export function maskEmail(email: string | null | undefined): string | null {
   return `${local.slice(0, 1)}•••@${domain}`;
 }
 
-/** مفتاح الرمز في تخزين الجلسة بين بدء الدفع والعودة إلى صفحة الشكر. */
+/** مفتاح الرمز على جهاز من دفع بلا حساب (`kept-claim.ts`). */
 export const claimStorageKey = (guestId: string) => `kh_guest_claim:${guestId}`;

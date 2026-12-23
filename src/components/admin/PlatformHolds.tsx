@@ -27,6 +27,7 @@ const COPY = defineCopy("components/admin/PlatformHolds", {
     request: "اطلب الرفع",
     approve: "اعتمد الرفع",
     reapply: "أعد القفل الآن",
+    emailFirst: "ارفع قفل البريد أوّلاً: من يدفع والبريد مغلق لا تصله رسالة إيصاله.",
     waitOther: "طلبك ينتظر اعتماد مشرفٍ آخر.",
     pendingBy: "طلب رفعٍ معلّق، سببه:",
     done: "سُجّلت الحركة.",
@@ -51,6 +52,8 @@ const COPY = defineCopy("components/admin/PlatformHolds", {
     request: "Request lift",
     approve: "Approve lift",
     reapply: "Re-apply hold now",
+    emailFirst:
+      "Lift the email hold first: whoever pays while email is held gets no receipt email.",
     waitOther: "Your request is waiting for another admin to approve.",
     pendingBy: "A lift request is pending, reason:",
     done: "Action recorded.",
@@ -146,6 +149,11 @@ export default function PlatformHolds() {
                 {req && (
                   <p className="mt-2 text-sm leading-6 break-words text-muted-foreground">
                     {t.pendingBy} {req.reason}
+                  </p>
+                )}
+                {hold === "payments" && o.email_on_hold && (
+                  <p className="mt-2 text-sm leading-6" data-email-first>
+                    {t.emailFirst}
                   </p>
                 )}
                 {actions.includes("wait_other") && (

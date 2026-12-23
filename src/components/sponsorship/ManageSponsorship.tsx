@@ -16,6 +16,8 @@ import {
   resumeSponsorship,
   type MySponsorship,
 } from "@/lib/sponsorships.functions";
+import { JustResumed } from "@/components/sponsorship/JustResumed";
+import { ContactLine } from "@/components/support/ContactLine";
 import { endingOn, useStateWords } from "@/components/sponsorship/state-words";
 import { pausedOpenly, useStatusLabel } from "@/components/sponsorship/status-copy";
 import { formatDate, formatMoney, isolate } from "@/lib/format";
@@ -295,6 +297,7 @@ function ManageBody({ s }: { s: MySponsorship }) {
         </div>
       </header>
 
+      <JustResumed id={s.id} name={name} />
       {open && (
         <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
           <ChargeStopNotice sponsorshipId={s.id} name={name} amount={money} />
@@ -356,6 +359,8 @@ function ManageBody({ s }: { s: MySponsorship }) {
           <ChildTimeline orphanId={s.orphan.id} name={name} />
         </section>
       )}
+
+      {!open && <ContactLine />}
 
       <BottomSheet open={mode !== null} onOpenChange={(v) => !v && setMode(null)}>
         <BottomSheetContent keepTarget returnFocusTo={opener}>

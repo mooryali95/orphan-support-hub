@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 
 import type { PayChoice } from "@/components/payments/PayRoutePanel";
 import { Button } from "@/components/ui/button";
-import { claimStorageKey } from "@/lib/claim-token";
+import { keepClaim } from "@/lib/kept-claim";
 import { deviceId } from "@/lib/device-id";
 import type { GiftRelation } from "@/lib/gift-dedication";
 import { startGuestChildCheckout } from "@/lib/payments.functions";
@@ -89,11 +89,7 @@ export function GuestChildMonthly({
         setBusy(false);
         return;
       }
-      try {
-        window.sessionStorage.setItem(claimStorageKey(res.guestId), res.token);
-      } catch {
-        // تخزينٌ محجوب: الدفع يمضي، والربط لاحقاً من رابط البريد.
-      }
+      keepClaim(res.guestId, res.token);
       window.location.assign(res.checkoutUrl);
     } catch {
       setError(t.failed);

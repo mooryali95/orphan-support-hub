@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 
 import { Name } from "@/components/kit/Name";
 import { useChargeStates } from "@/components/sponsorship/giving-state";
+import { ContactLine } from "@/components/support/ContactLine";
 import { SponsorActions } from "@/components/sponsorship/SponsorActions";
 import { useStateWords } from "@/components/sponsorship/state-words";
 import { Button } from "@/components/ui/button";
@@ -110,6 +111,7 @@ export function SponsorToday() {
           </Link>
         </p>
       )}
+      <ContactLine />
     </PanelState>
   );
 }

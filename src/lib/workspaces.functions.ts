@@ -40,6 +40,8 @@ export type Workspaces = {
   /** اللغات التي يراجعها الحساب — مدخل المترجم إلى /translate (UX-16). */
   translator_locales?: Array<{ code: string; name: string }>;
   pledges: number;
+  /** كفالاته الجارية والموقوفة: من ربط كفالته لا يُقال له «عددها 0» */
+  sponsorships?: number;
 };
 
 export type OfficeDashboard = {

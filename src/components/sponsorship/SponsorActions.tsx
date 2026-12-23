@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { ActionStrip } from "@/components/sponsorship/ActionStrip";
+import { JustResumed } from "@/components/sponsorship/JustResumed";
 import { useDataFn } from "@/lib/data-port";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { getPaymentMode, startCheckout } from "@/lib/payments.functions";
@@ -76,6 +77,9 @@ export function SponsorActions({ list }: { list: readonly MySponsorship[] }) {
   return (
     <>
       <div className="mb-6 empty:hidden">
+        {list.map((s) => (
+          <JustResumed key={s.id} id={s.id} name={s.orphan?.display_name ?? ""} />
+        ))}
         <ActionStrip
           list={list}
           onPay={onPay}

@@ -19,6 +19,8 @@ import { usePastDue } from "@/components/sponsorship/giving-state";
 import { useLedger } from "@/components/sponsorship/ledger-query";
 import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorshipLink";
 import { QualificationJourney } from "@/components/sponsorship/QualificationJourney";
+import { JustResumed } from "@/components/sponsorship/JustResumed";
+import { ContactLine } from "@/components/support/ContactLine";
 import { endingOn, useStateWords } from "@/components/sponsorship/state-words";
 import { pausedOpenly, useStatusLabel } from "@/components/sponsorship/status-copy";
 import { SponsorshipJourney } from "@/components/sponsorship/SponsorshipJourney";
@@ -247,6 +249,10 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
     .map((r) => ({ id: r.id, period: r.period, published_at: r.published_at }));
   const share = deliveredShare(l.totals);
   const told = tellsTransfer(l);
+  const lastReceipt = l.months
+    .flatMap((m) => m.payments ?? [])
+    .filter((p) => p.status === "paid")
+    .at(-1)?.invoice_no;
   const ends = s ? endingOn(s) : null;
   const money = formatMoney(sp.amount, sp.currency, locale);
   const percent = s?.orphan ? fundingPercent(s.orphan.monthly_need, s.orphan.funded_monthly) : 0;
@@ -273,6 +279,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         />
       )}
 
+      <JustResumed id={sponsorshipId} name={l.orphan.display_name} />
       {s && pausedOpenly(s) && (
         <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
           <ChargeStopNotice
@@ -505,6 +512,8 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
           </Link>
         </Button>
       </nav>
+      {/* الموقوف خصمها تحمل بابها في صندوقها أعلاه */}
+      {!(s && pausedOpenly(s)) && <ContactLine receipt={lastReceipt} />}
     </div>
   );
 }

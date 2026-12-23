@@ -13,6 +13,7 @@ import {
 } from "@/lib/search-params";
 import { Check, Loader2 } from "lucide-react";
 import { AuthDialog } from "@/components/auth/AuthDialog";
+import { KeptReceipt } from "@/components/support/KeptReceipt";
 import { SupportPicks } from "@/components/support/SupportPicks";
 import { PayCurrencyChoice } from "@/components/sponsorship/PayCurrency";
 import { payableOptions } from "@/lib/currency";
@@ -130,9 +131,9 @@ const COPY = defineCopy("routes/support", {
     kinds: KIND_INFO,
     targets: TARGET_INFO,
     children: (n: number) => `${n} طفل`,
-    pledged: "سُجّل دعمك، وتتابعه من «بواباتي». لم يُفتح التحصيل بعد. عُد إلى هذه الصفحة لاحقًا.",
-    pledgedOpen: "سُجّل دعمك تعهّداً، ولم يُخصم منك شيء. تتابعه من «بواباتي».",
-    pledgedUnknown: "سُجّل دعمك، وتتابعه من «بواباتي».",
+    pledged: "سُجّل دعمك، وتجده في «أثري». لم يُفتح التحصيل بعد. عُد إلى هذه الصفحة لاحقًا.",
+    pledgedOpen: "سُجّل دعمك تعهّداً، ولم يُخصم منك شيء. تجده في «أثري».",
+    pledgedUnknown: "سُجّل دعمك، وتجده في «أثري».",
     failed: "تعذّر التسجيل.",
     mapTitle: "أين تريد أن تدعم؟",
     mapText: "اختر دولةً على الخريطة، أو من «قائمة»، ثم حدّد نوع الدعم ومبلغه في بطاقتها.",
@@ -145,7 +146,6 @@ const COPY = defineCopy("routes/support", {
     unavailableA: "تعذّر تحميل مسار الدعم الآن. يمكنك في الأثناء تصفّح",
     directory: "دليل الأيتام",
     thanks: "شكراً لك",
-    portals: "بواباتي",
     s1: "نوع الدعم",
     s2: "إلى من يذهب؟",
     s3: "الاختيار",
@@ -201,10 +201,10 @@ const COPY = defineCopy("routes/support", {
     } as typeof TARGET_INFO,
     children: pluralOf({ one: "{0} child", other: "{0} children" }),
     pledged:
-      "Your support is recorded. Follow it from “My portals”. Payments are not open yet. Please come back to this page later.",
+      "Your support is recorded. Find it in “My impact”. Payments are not open yet. Please come back to this page later.",
     pledgedOpen:
-      "Your support is recorded as a pledge, and nothing was charged. Follow it from “My portals”.",
-    pledgedUnknown: "Your support is recorded. Follow it from “My portals”.",
+      "Your support is recorded as a pledge, and nothing was charged. Find it in “My impact”.",
+    pledgedUnknown: "Your support is recorded. Find it in “My impact”.",
     failed: "It couldn't be recorded.",
     mapTitle: "Where would you like to support?",
     mapText:
@@ -219,7 +219,6 @@ const COPY = defineCopy("routes/support", {
     unavailableA: "The support flow could not load right now. Meanwhile, you can browse the",
     directory: "children's directory",
     thanks: "Thank you",
-    portals: "My portals",
     s1: "Kind of support",
     s2: "Who is it for?",
     s3: "Your choice",
@@ -509,6 +508,7 @@ function RealSupportPage() {
   return (
     <div className="min-h-dvh bg-background">
       <SiteHeader />
+      <KeptReceipt />
       {!orphan && <SupportPicks />}
       {!orphan && (
         // وجهة «تخطّي إلى المحتوى» وعنوان الصفحة لقارئ الشاشة: الخريطة هي المحتوى هنا.

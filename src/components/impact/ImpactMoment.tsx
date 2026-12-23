@@ -8,7 +8,7 @@ const COPY = defineCopy("components/impact/ImpactMoment", {
   ar: {
     eyebrow: "قُيّد في سجلّك",
     completedTitle: (child: string) => `اكتملت حاجة ${child} الشهرية`,
-    completedText: "بحصّتك بلغت تغطية الحاجة الشهرية 100%، وأنت أحد كافليه.",
+    completedText: "بحصّتك بلغت تغطية الحاجة الشهرية 100%.",
     deliveredTitle: "وصل أوّل تسليمٍ موثّق",
     deliveredText: (child: string, month: string) =>
       `${month}: سُلِّمت دفعتك لكفالة ${child} بمستند، وهو محفوظٌ في سجلّك أدناه.`,
@@ -21,8 +21,7 @@ const COPY = defineCopy("components/impact/ImpactMoment", {
   en: {
     eyebrow: "Entered in your record",
     completedTitle: (child: string) => `${child}'s monthly need is complete`,
-    completedText:
-      "With your share, the monthly need is 100% covered, and you are among the sponsors.",
+    completedText: "With your share, the monthly need is 100% covered.",
     deliveredTitle: "Your first documented delivery",
     deliveredText: (child: string, month: string) =>
       `${month}: your payment for ${child}'s sponsorship was delivered with a document, kept in your record below.`,

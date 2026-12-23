@@ -5,6 +5,7 @@
  * كل نداءٍ يمرّ بمنفذ البيانات (`useDataFn`)، فتعمل الشاشة نفسها في التجربة ببياناتٍ نموذجية
  * ولا يصل شيءٌ منها إلى حساب المصادقة.
  */
+import { ContactLine } from "@/components/support/ContactLine";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
@@ -541,6 +542,7 @@ export function AccountBoard({ user, shell, mfa, links, onSignOut }: AccountBoar
             </Link>
           ))}
         </nav>
+        <ContactLine className="text-center" />
 
         <div className="flex justify-center pb-6">
           <Button

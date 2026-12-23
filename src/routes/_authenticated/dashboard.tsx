@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ContactLine } from "@/components/support/ContactLine";
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -316,6 +317,7 @@ function DashboardPage() {
           { id: "lookup", label: c.tools.lookup, panel: tool(<PaymentLookup />) },
         ]}
       >
+        <ContactLine className="mb-3" />
         {ready && activeTotals.length > 0 && (
           <p className="mb-3 text-small text-muted-foreground tabular-nums">
             {c.commitment(formatMoneyTotals(activeTotals, fallbackCurrency, locale))}
