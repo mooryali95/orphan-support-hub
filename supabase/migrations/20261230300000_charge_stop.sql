@@ -773,14 +773,15 @@ BEGIN
   _p := (SELECT p.detail FROM public.charge_hold_pending(ARRAY[_id]) p);
   -- `cause`: held محتجزة، left غادر الطفل، ended انتهت بغير طلب صاحبها. و`country` ليفتح الرابط صفحة تحويلات دولته.
   -- و`again`: وُعد صاحبها بالردّ وأُعيد السؤال. `mine` من وعد لا يجيب، و`recorded` خرج المال من البنك ولم يُؤكَّد، و`send` لا شيء يقف
-  -- في طريق إرساله.
+  -- في طريق إرساله، و`ends` أيُنهي «نردّ» كفالةً ما زالت قائمة، أم يُبقي الوعد كما هو.
   RETURN jsonb_build_object('ok', true, 'country', _country, 'cause', COALESCE(_cause, 'held'), 'since', COALESCE(_at, public.sponsorship_held_since(_id))::date,
     'payments', COALESCE((SELECT jsonb_agg(jsonb_build_object('month', to_char(u.month, 'YYYY-MM'), 'amount', u.amount,
         'currency', u.currency, 'in_open_batch', u.in_open_batch) ORDER BY u.month, u.source_id)
       FROM public.sponsorship_unsent(_id) u WHERE NOT u.undecided AND _p->'sources' ? u.source_id::text), '[]'::jsonb),
     'undecided', _p->'undecided',
     'again', CASE WHEN _p ? 'again' THEN jsonb_build_object('mine', public.refund_promised_by_me(_id), 'recorded', public.refund_being_recorded(_id),
-      'send', public.charge_hold_can_send(_id)) END);
+      'send', public.charge_hold_can_send(_id), 'ends', NOT public.charge_hold_promise_only(_id)
+        AND EXISTS (SELECT 1 FROM public.sponsorships s WHERE s.id = _id AND s.status NOT IN ('cancelled', 'completed'))) END);
 END $$;
 
 CREATE FUNCTION public.admin_charge_hold_decide(_issue UUID, _decision TEXT, _note TEXT) RETURNS jsonb

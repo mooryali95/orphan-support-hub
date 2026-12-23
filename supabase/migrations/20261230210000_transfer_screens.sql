@@ -117,6 +117,17 @@ BEGIN
            WHERE b.status <> 'cancelled' AND (b.closed_at IS NULL OR s.pending)
              AND public.transfer_country_member(b.country_code) AND NOT public.transfer_owns_org(b.org_id)) q
    WHERE q.turn IS NOT NULL;
+  -- أشهرُ من انتقل لا تُرسل ولا تُردّ حتى يقول مديرٌ أسُوّيت باليد: خطوةٌ تنتظره كغيرها، سطرٌ لكلّ جهةٍ وعملة. ولا تُعرض على
+  -- صاحب أيٍّ من الجهتين: جوابُه يُرفض.
+  IF public.has_role(auth.uid(), 'admin') THEN
+    SELECT COALESCE(_out, '[]'::jsonb) || COALESCE(jsonb_agg(jsonb_build_object('id', q.org_id, 'batch_no', NULL, 'country', q.country_code, 'org', c.name,
+             'currency', q.currency, 'month', to_char(q.month, 'YYYY-MM'), 'total', q.total, 'turn', 'moved', 'count', q.n) ORDER BY q.month, q.org_id, q.currency), '[]'::jsonb)
+      INTO _out
+      FROM (SELECT m.org_id, o.country_code, m.currency, min(m.month) AS month, sum(m.amount) AS total, count(*) AS n
+              FROM public.transfer_moved_open(NULL) m JOIN public.orphans o ON o.id = m.orphan_id
+             WHERE m.decision IS NULL AND NOT public.transfer_owns_org(m.org_id) AND NOT public.transfer_owns_org(m.from_org) GROUP BY 1, 2, 3) q
+      JOIN public.care_organizations c ON c.id = q.org_id;
+  END IF;
   RETURN jsonb_build_object('ok', true, 'turns', COALESCE(_out, '[]'::jsonb));
 END $$;
 

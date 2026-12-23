@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- أين كلُّ سنتٍ الآن: جوابٌ واحد (`payment_places`) يقرؤه التحويل وسجلّ الدعم والردّ والتنبيه والتغطية (MP-01 إلى MP-30)
+-- أين كلُّ سنتٍ الآن: جوابٌ واحد (`payment_places`) يقرؤه التحويل وسجلّ الدعم والردّ والتنبيه والتغطية (MP-01 إلى MP-31)
 -- ═══════════════════════════════════════════════════════════════
 -- حالاتٌ مسمّاة لما وجده الهجوم الثاني. والتتابعات العشوائية في `money-conservation-verification.sql`.
 \set ON_ERROR_STOP on
@@ -691,7 +691,7 @@ BEGIN
   PERFORM pg_temp.is('الدور لا يُغلق السؤال ولا الوعد', pg_temp.promises(_s) || ' ' || pg_temp.asked(_s), '2 100.00 100.00 50.00+50.00 ؟ -');
   PERFORM pg_temp.want('ولا يدخل تحويلاً قبل الجواب', 'preparer', pg_temp.prepare(pg_temp.org_a()), 'nothing_ready');
   _j := pg_temp.as_user('decider', format('admin_charge_hold_context(%L)', (pg_temp.issue(_s, 'charge_held_month')).id));
-  PERFORM pg_temp.is('من وعد يرى أن غيره يجيب', (_j->'again')::text || jsonb_array_length(_j->'payments'), '{"mine": true, "send": true, "recorded": false}2');
+  PERFORM pg_temp.is('من وعد يرى أن غيره يجيب', (_j->'again')::text || jsonb_array_length(_j->'payments'), '{"ends": false, "mine": true, "send": true, "recorded": false}2');
   PERFORM pg_temp.want('لا يغيّره من وعد', 'decider', pg_temp.decide(_s, 'send'), 'same_person');
   PERFORM pg_temp.want('ولا بالانتظار', 'decider', pg_temp.decide(_s, 'wait'), 'same_person');
   -- عاد التجميد: لا يُقال لصاحبها إنه لطفله وهو لا يُرسل.
@@ -928,6 +928,35 @@ BEGIN
   PERFORM pg_temp.is('فأُغلق', pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'رأيته في الحساب'))->>'closed', 'true');
   PERFORM pg_temp.is('والسنتُ باقي التقريب، مسمّىً', (SELECT x.remainder || ' ' || x.leftover FROM public.transfer_batch_balance(_b) x), '0.01 0.00');
   RAISE NOTICE 'PASS MP-30 باقي الجهة رقمٌ واحد على الشاشتين وفي السجلّ';
+END $$;
+ROLLBACK TO mp;
+
+-- MP-31 شهران دُفعا ثم انتقل الطفل، ونُبّه على تأخّرهما، ثم فُعّل إعدادُ جهته الجديدة فصار السؤال لمديرٍ: كان يُقال لا أحد. الآن
+-- خطوةٌ على «اليوم» لمن يستطيع أن يجيب، وإشعارٌ مرّةً واحدة لكلّ شهر، وتغيب الخطوة حين يُقال فيه.
+DO $$
+DECLARE _s UUID; _p1 UUID; _p2 UUID; _n TEXT := $q$SELECT count(DISTINCT user_id) || ' ' || count(*) || ' ' || bool_or(body LIKE '%طفل الاختبار%' OR body ~ '100|50') FROM public.notifications WHERE entity = 'transfer_moved'$q$; _t TEXT;
+  _turn TEXT := $q$(SELECT string_agg(concat_ws(' ', x->>'org', x->>'country', x->>'currency', x->>'total', x->>'count'), ' | ') FROM jsonb_array_elements(pg_temp.as_user(%L, 'transfer_turns()')->'turns') x WHERE x->>'turn' = 'moved')$q$;
+BEGIN
+  INSERT INTO public.user_roles (user_id, role) VALUES (pg_temp.who('owner'), 'admin'), (pg_temp.who('stranger'), 'admin') ON CONFLICT DO NOTHING;
+  _s := pg_temp.sponsor(1, 50, public.transfer_today() - 80); _p1 := pg_temp.first_of(_s); _p2 := pg_temp.renew(_s, 50, public.transfer_today() - 45);
+  PERFORM pg_temp.settle(_p1), pg_temp.settle(_p2);
+  PERFORM pg_temp.move(1, pg_temp.org_c());
+  PERFORM public.transfer_unbatched_alerts_tick(50);
+  EXECUTE 'SELECT ' || format(_turn, 'plain') INTO _t; PERFORM pg_temp.is('جهته بلا إعداد: لا سؤال بعد', _t, NULL);
+  PERFORM pg_temp.is('إعداد الثانية', pg_temp.setting(pg_temp.org_c(), pg_temp.month(0))->>'ok', 'true');
+  EXECUTE 'SELECT ' || format(_turn, 'plain') INTO _t; PERFORM pg_temp.is('خطوةٌ تنتظر المدير', _t, 'دار ثانية LK USD 100.00 2');
+  EXECUTE 'SELECT ' || format(_turn, 'owner') INTO _t; PERFORM pg_temp.is('لا صاحبَ الجهة الأولى', _t, NULL);
+  EXECUTE 'SELECT ' || format(_turn, 'stranger') INTO _t; PERFORM pg_temp.is('ولا صاحبَ الثانية', _t, NULL);
+  EXECUTE 'SELECT ' || format(_turn, 'preparer') INTO _t; PERFORM pg_temp.is('ولا فريقَ الدولة: لا يجيب إلا مدير', _t, NULL);
+  PERFORM pg_temp.is('يُقال مرّةً لدولةٍ واحدة', public.transfer_unbatched_alerts_tick(50)::text, '1');
+  EXECUTE _n INTO _t;
+  PERFORM pg_temp.is('لكلّ مديرٍ يستطيع أن يجيب، بلا مبلغٍ ولا اسم', _t, (SELECT count(DISTINCT r.user_id) FROM public.user_roles r WHERE r.role = 'admin' AND r.user_id NOT IN (pg_temp.who('owner'), pg_temp.who('stranger')))
+    || ' ' || (SELECT count(DISTINCT r.user_id) FROM public.user_roles r WHERE r.role = 'admin' AND r.user_id NOT IN (pg_temp.who('owner'), pg_temp.who('stranger'))) || ' false');
+  PERFORM pg_temp.is('ولا يتكرّر', public.transfer_unbatched_alerts_tick(50)::text, '0');
+  PERFORM pg_temp.want('قيل فيهما', 'plain', pg_temp.say(1, ARRAY[_p1, _p2], true), 'ok');
+  EXECUTE 'SELECT ' || format(_turn, 'plain') INTO _t; PERFORM pg_temp.is('فغابت الخطوة', _t, NULL);
+  PERFORM pg_temp.is('ولا تنبيه', public.transfer_unbatched_alerts_tick(50)::text, '0');
+  RAISE NOTICE 'PASS MP-31 أشهرُ من انتقل خطوةٌ تنتظر من يجيب، ويُقال مرّة';
 END $$;
 ROLLBACK TO mp;
 

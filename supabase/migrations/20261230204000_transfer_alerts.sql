@@ -35,8 +35,29 @@ BEGIN
      WHERE NOT public.transfer_unbatched_told(u.source_id);
     _n := _n + 1;
   END LOOP;
+  -- وأشهرٌ لأطفالٍ انتقلوا صارت تنتظر قول مدير (فُعّل إعدادُ جهتهم اليوم): يُقال مرّةً لكلّ شهر، لمن يستطيع أن يجيب. فقد يكون
+  -- سؤالُها وُلد بعد أن نُبّه على تأخّرها بشهور.
+  FOR _c IN
+    SELECT o.country_code, k.name_ar, count(*) AS waiting, array_agg(m.source_id) AS sources, array_agg(m.org_id) AS now_at, array_agg(m.from_org) AS paid_at
+      FROM public.transfer_moved_open(NULL) m JOIN public.orphans o ON o.id = m.orphan_id JOIN public.countries k ON k.code = o.country_code
+     WHERE m.decision IS NULL GROUP BY o.country_code, k.name_ar
+    HAVING NOT array_agg(m.source_id) <@ ARRAY(SELECT a.entity_id FROM public.transfer_audit a WHERE a.action = 'moved_alert')
+     ORDER BY o.country_code LIMIT GREATEST(1, LEAST(COALESCE(_limit, 200), 500))
+  LOOP
+    FOR _admin IN SELECT DISTINCT r.user_id FROM public.user_roles r WHERE r.role = 'admin' AND EXISTS (
+        SELECT 1 FROM unnest(_c.now_at, _c.paid_at) x(a, b) WHERE NOT EXISTS (SELECT 1 FROM public.care_organizations c WHERE c.id IN (x.a, x.b) AND c.owner_id = r.user_id)) LOOP
+      PERFORM public.notify(_admin, 'other', 'أشهرٌ تنتظر قولك قبل أن تُرسل',
+        format('عدد الدفعات في %s لأطفالٍ انتقلوا إلى جهةٍ أخرى بعد أن دُفعت: %s. لا تُرسل حتى يقول مديرٌ هل سُوّيت باليد عند جهتها الأولى. تجدها في التحويلات.', _c.name_ar, _c.waiting),
+        '/admin?tab=transfers', 'transfer_moved', NULL);
+    END LOOP;
+    INSERT INTO public.transfer_audit (action, entity, entity_id, country_code)
+    SELECT 'moved_alert', 'payment', s, _c.country_code FROM unnest(_c.sources) s
+     WHERE NOT EXISTS (SELECT 1 FROM public.transfer_audit a WHERE a.action = 'moved_alert' AND a.entity_id = s);
+    _n := _n + 1;
+  END LOOP;
   RETURN _n;
 END $$;
+CREATE INDEX idx_transfer_audit_moved ON public.transfer_audit (entity_id) WHERE action = 'moved_alert';
 CREATE INDEX idx_transfer_audit_unbatched ON public.transfer_audit (entity_id) WHERE action = 'unbatched_alert';
 
 -- ═══════════════════════════════════════════════════════════════
