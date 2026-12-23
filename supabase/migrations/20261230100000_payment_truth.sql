@@ -295,13 +295,15 @@ BEGIN
              'subscription.unpaid', 'subscription.paused', 'subscription.scheduled_cancel', 'subscription.canceled')
   ), latest AS (
     SELECT DISTINCT ON (ev.id) ev.* FROM ev ORDER BY ev.id, ev.at DESC
-  ), owing AS (
-    SELECT l.id, l.status, l.at,
-           (SELECT min(x.at) FROM ev x WHERE x.id = l.id AND x.status IN ('past_due', 'unpaid')
-             AND x.at > COALESCE((SELECT max(y.at) FROM ev y WHERE y.id = l.id AND y.status NOT IN ('past_due', 'unpaid')),
-                                 '-infinity')) AS since,
+  ), good AS (
+    SELECT y.id, max(y.at) AS at FROM ev y WHERE y.status NOT IN ('past_due', 'unpaid') GROUP BY y.id
+  ), owing AS MATERIALIZED (
+    -- متعثّرٌ منذ أوّل خبر تعثّرٍ بعد آخر خبرٍ سليم. يُحسب مرّةً لكلّ اشتراك لا مع كلّ دفعة: الجدول مقفلٌ أثناءه.
+    SELECT l.id, l.status, l.at, min(x.at) AS since,
            date_trunc('month', public.cc_local_day(COALESCE(l.owed, l.at))::timestamp)::date AS month
-      FROM latest l WHERE l.status IN ('past_due', 'unpaid')
+      FROM latest l JOIN ev x ON x.id = l.id AND x.status IN ('past_due', 'unpaid') LEFT JOIN good g ON g.id = l.id
+     WHERE l.status IN ('past_due', 'unpaid') AND x.at > COALESCE(g.at, '-infinity')
+     GROUP BY l.id, l.status, l.at, l.owed
   )
   UPDATE public.sponsorship_billing b
      SET provider_status = o.status, provider_status_at = o.at, provider_status_since = o.since,
@@ -1128,13 +1130,14 @@ BEGIN
          AND kind = ANY (public.refused_charge_kinds()) AND status = 'open';
       GET DIAGNOSTICS _issues = ROW_COUNT;
     END IF;
-    -- تحصيلٌ رُفض فلم يُقيَّد: ردوده تُقارن بمبلغ البند، مفتوحاً كان أو أغلقه مديرٌ بيده قبل أن يصل الخبر.
+    -- تحصيلٌ رُفض فلم يُقيَّد: ردوده تُقارن بمبلغ البند، مفتوحاً كان أو أُغلق قبل أن يصل الخبر (بيد مدير، أو بمنازعة
+    -- صاحبه). ولا يُعدّ مردوداً إلا ما بقي من مبلغه.
     IF _status = 'refunded' AND NULLIF(_payment_ref, '') IS NOT NULL THEN
       SELECT amount, currency INTO _issue_amount, _issue_cur FROM public.money_issues
        WHERE provider = _provider AND provider_payment_id = _payment_ref
          AND kind = ANY (public.refused_charge_kinds())
-         AND (status = 'open' OR (resolved_by IS NOT NULL AND amount > COALESCE((SELECT sum(e.amount) FROM public.sponsorship_refund_events e
-               WHERE e.provider = _provider AND e.payment_ref = _payment_ref AND e.kind = 'refund' AND e.payment_id IS NULL), 0)))
+         AND (status = 'open' OR amount > COALESCE((SELECT sum(e.amount) FROM public.sponsorship_refund_events e
+               WHERE e.provider = _provider AND e.payment_ref = _payment_ref AND e.kind = 'refund' AND e.payment_id IS NULL), 0))
        ORDER BY status = 'open' DESC, created_at LIMIT 1 FOR UPDATE;
       IF FOUND AND _cur <> _issue_cur THEN
         PERFORM public.hold_unmatched_money('refund_unmatched', _sponsorship, _provider, _ref, _ev, _rid, _amount, _cur,
@@ -1154,11 +1157,12 @@ BEGIN
         SELECT COALESCE(sum(amount), 0) INTO _sum FROM public.sponsorship_refund_events
          WHERE provider = _provider AND payment_ref = _payment_ref AND kind = 'refund' AND payment_id IS NULL;
         IF _amount IS NULL OR _issue_amount IS NULL OR _sum >= _issue_amount THEN
+          -- ومنازعتُه إن كانت: عاد إليه كلّه، فلم يبقَ فيها ما يُسأل عنه.
           UPDATE public.money_issues
              SET status = 'resolved', resolved_at = now(),
                  resolution_note = 'ردّ المزوّد المبلغ كاملاً (حدث refund) · ' || _cn
            WHERE provider = _provider AND provider_payment_id = _payment_ref
-             AND kind = ANY (public.refused_charge_kinds()) AND status = 'open';
+             AND kind = ANY (public.refused_charge_kinds() || 'dispute_unmatched'::text) AND status = 'open';
           GET DIAGNOSTICS _issues = ROW_COUNT;
           RETURN jsonb_build_object('payments', 0, 'issues_resolved', _issues,
             'outcome', 'issue_refunded', 'credit_note_no', _cn);
