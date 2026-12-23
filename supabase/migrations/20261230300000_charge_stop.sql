@@ -147,7 +147,7 @@ CREATE FUNCTION public.charge_stop_confirmed(_sponsorship UUID) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _s public.sponsorships; _t public.transfer_charge_stops;
 BEGIN
-  SELECT * INTO _s FROM public.sponsorships WHERE id = _sponsorship FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock(_sponsorship);
   IF NOT FOUND OR _s.status NOT IN ('active', 'paused') OR _s.cancel_effective_at IS NOT NULL THEN RETURN; END IF;
   SELECT * INTO _t FROM public.transfer_charge_stops WHERE sponsorship_id = _sponsorship
    ORDER BY state IN ('restarted', 'ended'), created_at DESC, id LIMIT 1 FOR UPDATE;
@@ -167,7 +167,7 @@ CREATE FUNCTION public.charge_stop_resumed(_sponsorship UUID) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _t public.transfer_charge_stops;
 BEGIN
-  PERFORM 1 FROM public.sponsorships WHERE id = _sponsorship FOR UPDATE;
+  PERFORM public.sponsorship_lock(_sponsorship);
   SELECT * INTO _t FROM public.transfer_charge_stops
    WHERE sponsorship_id = _sponsorship AND state NOT IN ('restarted', 'ended') FOR UPDATE;
   IF NOT FOUND THEN RETURN NULL; END IF;
@@ -347,7 +347,7 @@ BEGIN
               LEFT JOIN (SELECT DISTINCT h.sponsorship_id FROM public.sponsorship_holds h) h ON h.sponsorship_id = t.sponsorship_id
              WHERE t.state NOT IN ('restarted', 'ended') AND (h.sponsorship_id IS NOT NULL) = (t.state = 'released')
              ORDER BY t.updated_at LOOP
-    PERFORM 1 FROM public.sponsorships WHERE id = _r.sponsorship_id FOR UPDATE SKIP LOCKED;
+    PERFORM 1 FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id WHERE s.id = _r.sponsorship_id FOR NO KEY UPDATE OF o, s SKIP LOCKED;
     CONTINUE WHEN NOT FOUND;
     SELECT * INTO _t FROM public.transfer_charge_stops WHERE id = _r.id FOR UPDATE;
     _held := public.sponsorship_money_held(_t.sponsorship_id);
@@ -389,7 +389,7 @@ BEGIN
      AND (b.provider_status IN ('past_due', 'unpaid')
           OR COALESCE(n.at, now()) <= now() + make_interval(days => public.transfer_charge_stop_days()))
    ORDER BY n.at NULLS FIRST
-   LIMIT GREATEST(1, _limit) FOR UPDATE OF s SKIP LOCKED;
+   LIMIT GREATEST(1, _limit) FOR NO KEY UPDATE OF s SKIP LOCKED;
   GET DIAGNOSTICS _asked = ROW_COUNT;
   RETURN jsonb_build_object('asked', _asked, 'changed', _changed);
 END $$;
@@ -410,12 +410,13 @@ BEGIN
     SELECT g.id AS guest_id, s.id AS sponsorship_id, s.sponsor_id
       FROM public.guest_supports g
       JOIN public.sponsorships s ON s.id = g.sponsorship_id
+      JOIN public.orphans o ON o.id = s.orphan_id
      WHERE g.kind = 'child_monthly' AND g.status = 'claimed'
        AND g.reserved_until IS NOT NULL AND g.reserved_until <= now()
        AND s.status = 'paused' AND s.provider_subscription_id IS NULL AND s.paused_until IS NULL
      ORDER BY g.reserved_until
      LIMIT GREATEST(_limit, 0)
-     FOR UPDATE OF g, s SKIP LOCKED
+     FOR NO KEY UPDATE OF o, s, g SKIP LOCKED
   LOOP
     UPDATE public.sponsorships
        SET status = 'cancelled', ended_at = now(), end_reason = COALESCE(end_reason, 'not_resumed')
@@ -548,7 +549,7 @@ BEGIN
   END IF;
   SELECT * INTO _t FROM public.transfer_charge_stops WHERE id = _stop;
   IF NOT FOUND THEN RETURN NULL; END IF;
-  PERFORM 1 FROM public.sponsorships WHERE id = _t.sponsorship_id FOR UPDATE;
+  PERFORM public.sponsorship_lock(_t.sponsorship_id);
   SELECT * INTO _t FROM public.transfer_charge_stops WHERE id = _stop FOR UPDATE;
   IF _result = 'ok' THEN
     IF _action = 'pause' THEN PERFORM public.charge_stop_confirmed(_t.sponsorship_id);
@@ -587,7 +588,7 @@ CREATE FUNCTION public.charge_resume_begin(_sponsorship UUID, _user UUID) RETURN
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _s public.sponsorships; _t public.transfer_charge_stops;
 BEGIN
-  SELECT * INTO _s FROM public.sponsorships WHERE id = _sponsorship AND sponsor_id = _user FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock((SELECT s.id FROM public.sponsorships s WHERE s.id = _sponsorship AND s.sponsor_id = _user));
   IF NOT FOUND THEN RETURN public.transfer_no('not_found'); END IF;
   SELECT * INTO _t FROM public.transfer_charge_stops WHERE sponsorship_id = _s.id AND state = 'released' FOR UPDATE;
   IF NOT FOUND OR _s.status <> 'paused' OR _s.cancel_effective_at IS NOT NULL OR public.sponsorship_money_held(_s.id) THEN
@@ -646,15 +647,15 @@ BEGIN
   IF NOT public.transfer_reason_ok(_note) THEN RETURN public.transfer_no('note_required'); END IF;
   IF _decision IS NULL OR _decision NOT IN ('wait', 'refund') THEN RETURN public.transfer_no('bad_decision'); END IF;
 
-  -- قفل الجهة الذي يأخذه إعداد التحويل واعتماده، ثم الكفالة، ثم دفعاتها: لا تدخل دفعةٌ تحويلاً وهي تُوعد.
+  -- قفل الجهة الذي يأخذه إعداد التحويل واعتماده، ثم الطفل وكفالته، ثم دفعاتها: لا تدخل دفعةٌ تحويلاً وهي تُوعد.
   -- وقفلُ سجلّ الدعم قبلها: لا يُعتمد تخصيصٌ من مالٍ وهو يُوعد.
   IF _org IS NOT NULL THEN PERFORM pg_advisory_xact_lock(hashtextextended('transfer_org:' || _org::text, 11)); END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('fund_alloc:' || q.k, 11)) FROM (
     SELECT 'guest_support:' || g.id::text AS k FROM public.guest_supports g WHERE g.sponsorship_id = _id
     UNION SELECT 'sponsorship:' || _id::text ORDER BY 1) q;
-  SELECT * INTO _s FROM public.sponsorships WHERE id = _id FOR UPDATE;
-  PERFORM 1 FROM public.sponsorship_payments WHERE sponsorship_id = _id AND status = 'paid' ORDER BY id FOR UPDATE;
-  PERFORM 1 FROM public.guest_supports WHERE sponsorship_id = _id ORDER BY id FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock(_id);
+  PERFORM 1 FROM public.sponsorship_payments WHERE sponsorship_id = _id AND status = 'paid' ORDER BY id FOR NO KEY UPDATE;
+  PERFORM 1 FROM public.guest_supports WHERE sponsorship_id = _id ORDER BY id FOR NO KEY UPDATE;
   -- رُفع الحجز أو خرج المال قبل الدور التالي: لا قرار، ويُغلق البند هنا. وإلا أُنهيت كفالةٌ سليمة.
   _moot := public.charge_hold_moot(_id);
   IF _moot IS NOT NULL THEN
@@ -731,8 +732,8 @@ BEGIN
      AND (m.status = 'open' OR EXISTS (SELECT 1 FROM public.bank_refunds b WHERE b.payment_id = p.id AND b.status = 'recorded'));
   IF _id IS NULL THEN refusal := public.transfer_no('not_found'); RETURN; END IF;
   IF public.transfer_owns_org(_org) THEN refusal := public.transfer_no('person_is_org'); RETURN; END IF;
-  PERFORM 1 FROM public.sponsorships WHERE id = _s FOR UPDATE;
-  SELECT * INTO payment FROM public.sponsorship_payments WHERE id = _id FOR UPDATE;
+  PERFORM public.sponsorship_lock(_s);
+  SELECT * INTO payment FROM public.sponsorship_payments WHERE id = _id FOR NO KEY UPDATE;
   -- بعد القفل: رفعُ الحجز في اللحظة نفسها يُرى هنا.
   SELECT x.promised INTO due FROM public.payment_places(NULL, NULL, ARRAY[_s]) x WHERE x.source_id = _id;
   IF COALESCE(due, 0) <= 0 AND NOT EXISTS (SELECT 1 FROM public.bank_refunds b WHERE b.payment_id = _id AND b.status = 'recorded') THEN

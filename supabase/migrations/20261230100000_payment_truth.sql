@@ -214,6 +214,17 @@ $fn$;
 REVOKE ALL ON FUNCTION public.sponsorship_charge_stopped(UUID) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.sponsorship_charge_stopped(UUID) TO service_role;
 
+-- ترتيبُ الأقفال واحدٌ في كلّ ما يمسّ مال كفالة: طفلُها، ثم الكفالة، ثم دفعاتها ودعمُ صاحبها بلا حساب، ثم بنودها.
+-- تغيّرُ حال الكفالة يكتب في صفّ الطفل، وخروجُ الطفل يكتب في كفالاته: من بدأ من غير الطفل عانق من بدأ منه. ولا يمنع
+-- القفلُ صفّاً يشير إلى الطفل أو الكفالة، فلا يقف له سطرُ تحويلٍ يُكتب.
+CREATE FUNCTION public.sponsorship_lock(_sponsorship UUID) RETURNS SETOF public.sponsorships
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  PERFORM 1 FROM public.orphans WHERE id = (SELECT s.orphan_id FROM public.sponsorships s WHERE s.id = _sponsorship) FOR NO KEY UPDATE;
+  RETURN QUERY SELECT * FROM public.sponsorships WHERE id = _sponsorship FOR NO KEY UPDATE;
+END $fn$;
+REVOKE ALL ON FUNCTION public.sponsorship_lock(UUID) FROM PUBLIC, anon, authenticated;
+
 -- الأحداث تصل بغير ترتيبها: الأحدث وقتاً يحدّد الحال، والعميل لا يمحوه فراغ. و«جارٍ» لا يمحو
 -- التعثّر: قد يسبق الخصمَ الذي أعاده، فيضيع الشهر الذي يملؤه.
 CREATE FUNCTION public.billing_state_apply(
@@ -226,7 +237,7 @@ DECLARE
   _cus TEXT := NULLIF(left(btrim(COALESCE(_customer, '')), 200), '');
   _email TEXT := public.cc_email_hash(_customer_email);
 BEGIN
-  SELECT * INTO _s FROM public.sponsorships WHERE id = _sponsorship FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock(_sponsorship);
   IF NOT FOUND OR NULLIF(_provider, '') IS NULL THEN RETURN; END IF;
   -- اشتراكٌ سابق للكفالة نفسها لا يصف حالها اليوم.
   IF _subscription_id IS DISTINCT FROM _s.provider_subscription_id
@@ -510,7 +521,7 @@ DECLARE
   _t TIMESTAMPTZ := COALESCE(_at, now());
   _last TIMESTAMPTZ; _month DATE; _paid DATE; _again BOOLEAN; _payment UUID; _amt NUMERIC; _cur TEXT;
 BEGIN
-  SELECT * INTO _s FROM public.sponsorships WHERE id = _sponsorship FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock(_sponsorship);
   IF NOT FOUND THEN
     RAISE EXCEPTION 'record_provider_failure: no sponsorship %', _sponsorship USING ERRCODE = 'P0002';
   END IF;
@@ -633,7 +644,7 @@ DECLARE
   _stop    TEXT;
   _held    BOOLEAN;
 BEGIN
-  SELECT * INTO _s FROM public.sponsorships WHERE id = _sponsorship FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock(_sponsorship);
   IF NOT FOUND THEN
     RAISE EXCEPTION 'record_provider_charge: no sponsorship %', _sponsorship USING ERRCODE = 'P0002';
   END IF;
@@ -742,7 +753,7 @@ BEGIN
   IF _checkout_id IS NOT NULL THEN
     SELECT id INTO _payment FROM public.sponsorship_payments
      WHERE sponsorship_id = _s.id AND status = 'pending' AND provider_checkout_id = _checkout_id
-     ORDER BY created_at DESC LIMIT 1 FOR UPDATE;
+     ORDER BY created_at DESC LIMIT 1 FOR NO KEY UPDATE;
   ELSIF _s.status = 'pending_payment' THEN
     -- خبر التجديد قد يسبق خبر إتمام الدفع عن الخصم الأوّل نفسه، ولا يذكر جلسته: الجلسة
     -- المفتوحة لهذه الكفالة جلستُه، فلا يبقى بجانبها سطرٌ معلّق لا يُدفع أبداً.
@@ -845,7 +856,7 @@ BEGIN
   IF _state IS NULL OR _state NOT IN ('cancelled', 'paused', 'resumed', 'ending') THEN
     RAISE EXCEPTION 'record_provider_subscription_state: unknown state %', _state USING ERRCODE = '22023';
   END IF;
-  SELECT * INTO _s FROM public.sponsorships WHERE id = _sponsorship FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock(_sponsorship);
   IF NOT FOUND THEN
     RAISE EXCEPTION 'record_provider_subscription_state: no sponsorship %', _sponsorship
       USING ERRCODE = 'P0002';
@@ -1081,11 +1092,11 @@ BEGIN
   -- الكفالة تُقفل أوّلاً ثم دفعتها، كما يفعل الخصم وقرار الإدارة: ترتيبٌ واحد فلا يتعانق اثنان. ومن
   -- لم نجد دفعته قد يكون خصمها يُقيَّد الآن (إعادة الإرسال بعد عطلٍ تأتي بهما معاً): ننتظره على القفل
   -- نفسه ثم نسأل، فإمّا نراها وإمّا يرى هو البند الذي نتركه.
-  PERFORM 1 FROM public.sponsorships WHERE id = COALESCE(
+  PERFORM public.sponsorship_lock(COALESCE(
     (SELECT sponsorship_id FROM public.sponsorship_payments
       WHERE provider_payment_id = NULLIF(_payment_ref, '') AND (provider = _provider OR sponsorship_id = _sponsorship)
       ORDER BY (sponsorship_id IS NOT DISTINCT FROM _sponsorship) DESC,
-               (status IN ('paid', 'refunded', 'disputed')) DESC, created_at LIMIT 1), _sponsorship) FOR UPDATE;
+               (status IN ('paid', 'refunded', 'disputed')) DESC, created_at LIMIT 1), _sponsorship));
 
   -- المرجع هو الدفعة، أيّاً كان اشتراك الكفالة اليوم. وجلسة الدفع تُسأل بعده، ولا تُعطي ردّاً
   -- له مرجعٌ آخر لدفعتها الأولى: الجلسة واحدة والشهور كثيرة.
@@ -1095,14 +1106,14 @@ BEGIN
        AND (provider = _provider OR sponsorship_id = _sponsorship)
      ORDER BY (sponsorship_id IS NOT DISTINCT FROM _sponsorship) DESC,
               (status IN ('paid', 'refunded', 'disputed')) DESC, created_at
-     LIMIT 1 FOR UPDATE;
+     LIMIT 1 FOR NO KEY UPDATE;
   END IF;
   IF _p.id IS NULL AND NULLIF(_checkout_id, '') IS NOT NULL THEN
     SELECT * INTO _p FROM public.sponsorship_payments
      WHERE sponsorship_id = _sponsorship AND provider_ref = _checkout_id
        AND (NULLIF(_payment_ref, '') IS NULL OR provider_payment_id IS NULL
             OR provider_payment_id = _checkout_id)
-     ORDER BY created_at LIMIT 1 FOR UPDATE;
+     ORDER BY created_at LIMIT 1 FOR NO KEY UPDATE;
   END IF;
 
   IF _p.id IS NULL THEN
@@ -1276,9 +1287,8 @@ DECLARE _def TEXT := pg_get_functiondef('public.admin_sponsorship_dispute_won(uu
         _at TEXT := $a$  SELECT * INTO _p FROM public.sponsorship_payments WHERE id = _payment FOR UPDATE;$a$;
 BEGIN
   IF length(_def) - length(replace(_def, _at, '')) <> length(_at) THEN RAISE EXCEPTION 'patch failed: admin_sponsorship_dispute_won'; END IF;
-  EXECUTE replace(_def, _at, $b$  PERFORM 1 FROM public.sponsorships
-    WHERE id = (SELECT sponsorship_id FROM public.sponsorship_payments WHERE id = _payment) FOR UPDATE;
-$b$ || _at);
+  EXECUTE replace(_def, _at, $b$  PERFORM public.sponsorship_lock((SELECT sponsorship_id FROM public.sponsorship_payments WHERE id = _payment));
+$b$ || replace(_at, 'FOR UPDATE', 'FOR NO KEY UPDATE'));
 END $patch$;
 
 -- أقفالُ دعمٍ بلا حساب بترتيبٍ واحد يأخذه كلّ من يكتبه: الطفل، ثم كفالته، ثم الدعم نفسه. ولا تمنع هذه الأقفال
@@ -1293,6 +1303,16 @@ BEGIN
   PERFORM 1 FROM public.guest_supports WHERE id = _guest FOR NO KEY UPDATE;
 END $fn$;
 REVOKE ALL ON FUNCTION public.guest_support_lock(UUID) FROM PUBLIC, anon, authenticated;
+
+-- وربطُ الدعم بحسابٍ بريدُه غير بريد الدافع يبدأ بالترتيب نفسه، قبل رمزه.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.claim_guest_support_cross(text, text, boolean)'::regprocedure);
+        _at TEXT := $a$  SELECT * INTO _t FROM public.guest_claim_tokens WHERE token_hash = _token_hash FOR UPDATE;$a$;
+BEGIN
+  IF length(_def) - length(replace(_def, _at, '')) <> length(_at) THEN RAISE EXCEPTION 'patch failed: claim_guest_support_cross'; END IF;
+  EXECUTE replace(_def, _at, $b$  PERFORM public.guest_support_lock((SELECT guest_support_id FROM public.guest_claim_tokens WHERE token_hash = _token_hash));
+$b$ || _at);
+END $patch$;
 
 -- الدفعة التي لا تُعرف تُرفع للإدارة: لا تُنسب إلى الشهر الأوّل ولا تُنهي كفالةً بالظنّ.
 DROP FUNCTION public.mark_guest_payment(UUID, TEXT, NUMERIC, TEXT, TEXT);
@@ -1767,7 +1787,7 @@ BEGIN
     RAISE EXCEPTION 'confirm_manual_transfer: not authorised' USING ERRCODE = '42501';
   END IF;
 
-  SELECT * INTO _s FROM public.sponsorships WHERE id = _sponsorship FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock(_sponsorship);
   IF NOT FOUND THEN
     RAISE EXCEPTION 'confirm_manual_transfer: no sponsorship %', _sponsorship USING ERRCODE = 'P0002';
   END IF;

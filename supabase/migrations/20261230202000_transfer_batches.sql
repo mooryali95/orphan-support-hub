@@ -407,7 +407,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     FROM public.transfer_batches b WHERE b.id = _batch
 $$;
 
--- الأقفال بترتيبٍ واحد: صفوف سجلّ الدعم مرتَّبةً، ثم الدفعات مرتَّبةً. ما يُردّ بعدها ينتظر، فيصير تصحيحاً.
+-- الأقفال بترتيبٍ واحد: صفوف سجلّ الدعم مرتَّبةً، ثم الأطفال، ثم الدفعات. ما يُردّ بعدها ينتظر، فيصير تصحيحاً. والطفل
+-- قبل دفعته كما يبدأ منه الخصم والردّ والخروج (`sponsorship_lock`).
 CREATE FUNCTION public.transfer_lock_sources(_payments UUID[], _guests UUID[]) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _k TEXT;
@@ -416,9 +417,21 @@ BEGIN
                              UNION SELECT 'guest_support:' || g::text FROM unnest(_guests) g) q ORDER BY q.k LOOP
     PERFORM pg_advisory_xact_lock(hashtextextended('fund_alloc:' || _k, 11));
   END LOOP;
+  PERFORM 1 FROM public.orphans o WHERE o.id IN (
+      SELECT s.orphan_id FROM public.sponsorship_payments p JOIN public.sponsorships s ON s.id = p.sponsorship_id WHERE p.id = ANY (_payments)
+      UNION SELECT COALESCE(s.orphan_id, g.orphan_id) FROM public.guest_supports g LEFT JOIN public.sponsorships s ON s.id = g.sponsorship_id WHERE g.id = ANY (_guests))
+    ORDER BY o.id FOR NO KEY UPDATE;
   PERFORM 1 FROM public.sponsorship_payments p WHERE p.id = ANY (_payments) ORDER BY p.id FOR SHARE;
   PERFORM 1 FROM public.guest_supports g WHERE g.id = ANY (_guests) ORDER BY g.id FOR SHARE;
 END $$;
+
+-- مصادر تحويلٍ قائم، بالأقفال نفسها.
+CREATE FUNCTION public.transfer_lock_lines(_batch UUID) RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  SELECT public.transfer_lock_sources(COALESCE(array_agg(l.payment_id) FILTER (WHERE l.payment_id IS NOT NULL), '{}'),
+                                      COALESCE(array_agg(l.guest_support_id) FILTER (WHERE l.guest_support_id IS NOT NULL), '{}'))
+    FROM public.transfer_batch_lines l WHERE l.batch_id = _batch
+$$;
 
 -- يقفل الجهة ثم صفّ التحويل، ويعيده.
 CREATE FUNCTION public.transfer_batch_lock(_batch UUID) RETURNS public.transfer_batches
@@ -508,9 +521,7 @@ BEGIN
   _code := public.transfer_step_code(_b.setting_id, 'prepare');
   IF _code IS NOT NULL THEN RETURN public.transfer_no(_code); END IF;
   IF NOT public.transfer_org_ok(_b.org_id) THEN RETURN public.transfer_no('org_not_approved'); END IF;
-  PERFORM public.transfer_lock_sources(
-    COALESCE((SELECT array_agg(payment_id) FROM public.transfer_batch_lines WHERE batch_id = _batch AND payment_id IS NOT NULL), '{}'),
-    COALESCE((SELECT array_agg(guest_support_id) FROM public.transfer_batch_lines WHERE batch_id = _batch AND guest_support_id IS NOT NULL), '{}'));
+  PERFORM public.transfer_lock_lines(_batch);
   _lines := public.transfer_lines_hash(_batch);
   -- ما رآه هو ما في القائمة، وما في القائمة هو كلّ الجاهز الآن بمبالغه.
   IF _hash IS DISTINCT FROM _lines OR public.transfer_ready_hash(_batch) <> _lines THEN RETURN public.transfer_no('stale_view'); END IF;
@@ -610,9 +621,7 @@ BEGIN
     RETURN public.transfer_no('same_person');
   END IF;
   IF _hash IS DISTINCT FROM _b.lines_hash THEN RETURN public.transfer_no('stale_view'); END IF;
-  PERFORM public.transfer_lock_sources(
-    COALESCE((SELECT array_agg(payment_id) FROM public.transfer_batch_lines WHERE batch_id = _batch AND payment_id IS NOT NULL), '{}'),
-    COALESCE((SELECT array_agg(guest_support_id) FROM public.transfer_batch_lines WHERE batch_id = _batch AND guest_support_id IS NOT NULL), '{}'));
+  PERFORM public.transfer_lock_lines(_batch);
   _n := public.transfer_batch_changed(_batch);
   IF _n > 0 THEN
     PERFORM public.transfer_log('authorise_refused', 'batch', _batch, _b.country_code, 'line_changed', jsonb_build_object('count', _n));
@@ -683,6 +692,8 @@ BEGIN
     RETURN public.transfer_no('amount_mismatch',
       jsonb_build_object('bank_amount', _bank_amount, 'total', _b.total, 'currency', _b.currency));
   END IF;
+  -- أطفالها كلّهم قبل أوّل صفّ: كلُّ صفٍّ يُكتب في السجلّ المتسلسل، ومن يخصم لأحدهم ينتظره وهو يمسك الطفل.
+  PERFORM public.transfer_lock_lines(_batch);
   WITH made AS (
     INSERT INTO public.disbursements (batch_id, org_id, orphan_id, sponsorship_id, payment_id, guest_support_id, amount, currency,
                                       period_start, period_end, reference, created_by, status, transferred_on)
@@ -783,7 +794,7 @@ BEGIN
   PERFORM public.transfer_need_admin();
   SELECT * INTO _e FROM public.transfer_exclusions WHERE id = _exclusion;
   -- الدفعة قبل الحجز، كما يفعل من يسجّل ردّاً بنكيّاً: إمّا أن يرى الرفعُ الردَّ، أو يرى الردُّ الرفع.
-  IF _e.reason = 'refund_due' THEN PERFORM 1 FROM public.sponsorship_payments p WHERE p.id = _e.payment_id FOR UPDATE; END IF;
+  IF _e.reason = 'refund_due' THEN PERFORM 1 FROM public.sponsorship_payments p WHERE p.id = _e.payment_id FOR NO KEY UPDATE; END IF;
   SELECT * INTO _e FROM public.transfer_exclusions WHERE id = _exclusion FOR UPDATE;
   IF NOT FOUND OR _e.lifted_at IS NOT NULL THEN RETURN public.transfer_no('not_found'); END IF;
   IF public.transfer_owns_org(COALESCE(_e.org_id, (SELECT o.org_id FROM public.orphans o WHERE o.id = _e.orphan_id),
@@ -1691,7 +1702,7 @@ REVOKE ALL ON FUNCTION
   public.transfer_setting_code(TEXT, UUID, TEXT, TEXT, DATE, UUID[], UUID[], UUID[], INTEGER),
   public.transfer_person(UUID), public.guard_org_owner(),
   public.transfer_candidates(TEXT, UUID, TEXT, DATE, UUID), public.transfer_lines_hash(UUID), public.transfer_ready_hash(UUID),
-  public.transfer_lock_sources(UUID[], UUID[]), public.transfer_batch_lock(UUID), public.transfer_batch_visible(UUID),
+  public.transfer_lock_sources(UUID[], UUID[]), public.transfer_lock_lines(UUID), public.transfer_batch_lock(UUID), public.transfer_batch_visible(UUID),
   public.transfer_batch_changed(UUID), public.transfer_corrections(UUID), public.transfer_hold_label(TEXT, BOOLEAN),
   public.transfer_refund_settled(), public.transfer_batch_dues(UUID), public.transfer_lift_blocked(UUID, TEXT),
   public.transfer_verdict_label(TEXT, TEXT, BOOLEAN), public.transfer_batch_balance(UUID), public.transfer_effective_total(UUID),

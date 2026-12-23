@@ -879,7 +879,7 @@ DECLARE
 BEGIN
   FOR _s IN SELECT * FROM public.sponsorships
              WHERE orphan_id = NEW.id AND status IN ('pending_payment', 'active', 'paused')
-             FOR UPDATE LOOP
+             ORDER BY id FOR NO KEY UPDATE LOOP
     UPDATE public.sponsorships
        SET status = CASE WHEN _s.status = 'pending_payment' THEN 'cancelled'::public.sponsorship_status
                          ELSE 'completed'::public.sponsorship_status END,
@@ -1004,10 +1004,11 @@ CREATE OR REPLACE FUNCTION public.apply_due_sponsorship_transitions()
 AS $function$
 DECLARE _r RECORD; _cancelled INTEGER := 0; _resumed INTEGER := 0;
 BEGIN
-  FOR _r IN SELECT id, sponsor_id, cancel_effective_at FROM public.sponsorships
-             WHERE status IN ('active', 'paused') AND cancel_effective_at IS NOT NULL
-               AND cancel_effective_at <= now()
-             FOR UPDATE SKIP LOCKED LOOP
+  -- الطفل وكفالته معاً أو لا هذه المرّة: لا ينتظر الدور أحداً وهو يمسك كفالاتٍ أخرى.
+  FOR _r IN SELECT s.id, s.sponsor_id, s.cancel_effective_at FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
+             WHERE s.status IN ('active', 'paused') AND s.cancel_effective_at IS NOT NULL
+               AND s.cancel_effective_at <= now()
+             FOR NO KEY UPDATE OF o, s SKIP LOCKED LOOP
     UPDATE public.sponsorships
        SET status = 'cancelled', ended_at = _r.cancel_effective_at,
            end_reason = COALESCE(end_reason, 'sponsor_cancelled'), paused_until = NULL
@@ -1020,9 +1021,9 @@ BEGIN
     _cancelled := _cancelled + 1;
   END LOOP;
 
-  FOR _r IN SELECT id, sponsor_id FROM public.sponsorships
-             WHERE status = 'paused' AND paused_until IS NOT NULL AND paused_until <= now()
-             FOR UPDATE SKIP LOCKED LOOP
+  FOR _r IN SELECT s.id, s.sponsor_id FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
+             WHERE s.status = 'paused' AND s.paused_until IS NOT NULL AND s.paused_until <= now()
+             FOR NO KEY UPDATE OF o, s SKIP LOCKED LOOP
     UPDATE public.sponsorships SET status = 'active', paused_until = NULL WHERE id = _r.id;
     PERFORM public.notify(_r.sponsor_id, 'other',
       'استُؤنفت كفالتك',
@@ -1045,8 +1046,7 @@ BEGIN
   IF _months IS NULL OR _months < 1 OR _months > 3 THEN
     RAISE EXCEPTION 'sponsor_pause: between one and three months' USING ERRCODE = '22023';
   END IF;
-  SELECT * INTO _s FROM public.sponsorships
-   WHERE id = _sponsorship AND sponsor_id = auth.uid() FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock((SELECT s.id FROM public.sponsorships s WHERE s.id = _sponsorship AND s.sponsor_id = auth.uid()));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'sponsor_pause: no such sponsorship' USING ERRCODE = 'P0002';
   END IF;
@@ -1081,8 +1081,7 @@ CREATE OR REPLACE FUNCTION public.sponsor_resume_sponsorship(_sponsorship uuid)
 AS $function$
 DECLARE _s public.sponsorships%ROWTYPE;
 BEGIN
-  SELECT * INTO _s FROM public.sponsorships
-   WHERE id = _sponsorship AND sponsor_id = auth.uid() FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock((SELECT s.id FROM public.sponsorships s WHERE s.id = _sponsorship AND s.sponsor_id = auth.uid()));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'sponsor_resume: no such sponsorship' USING ERRCODE = 'P0002';
   END IF;
@@ -1119,8 +1118,7 @@ BEGIN
     RAISE EXCEPTION 'sponsor_cancel: note too long' USING ERRCODE = '22023';
   END IF;
 
-  SELECT * INTO _s FROM public.sponsorships
-   WHERE id = _sponsorship AND sponsor_id = auth.uid() FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock((SELECT s.id FROM public.sponsorships s WHERE s.id = _sponsorship AND s.sponsor_id = auth.uid()));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'sponsor_cancel: no such sponsorship' USING ERRCODE = 'P0002';
   END IF;
@@ -1198,8 +1196,7 @@ BEGIN
      OR _amount <> round(_amount, 2) THEN
     RAISE EXCEPTION 'sponsor_change_amount: amount out of range' USING ERRCODE = '22023';
   END IF;
-  SELECT * INTO _s FROM public.sponsorships
-   WHERE id = _sponsorship AND sponsor_id = auth.uid() FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock((SELECT s.id FROM public.sponsorships s WHERE s.id = _sponsorship AND s.sponsor_id = auth.uid()));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'sponsor_change_amount: no such sponsorship' USING ERRCODE = 'P0002';
   END IF;

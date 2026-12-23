@@ -5,7 +5,8 @@
  *
  * الاختبارات في SQL جلسةٌ واحدة، فلا ترى سباقاً. هنا يبدأ الثاني والأوّل لم يُثبَّت بعد: تجهيزان
  * معاً، وتخصيصٌ في سجلّ الدعم مع تفعيل الجهة وتجهيز شهرها، واعتمادٌ مع ردّ دفعة، وكشفان من
- * مزوّد الدفع للدفعة نفسها، وخصمٌ مع ردّه، وقرارُ الشهر مع خبر المزوّد عن الدفعة. كلٌّ ينتهي بنجاحٍ واحد
+ * مزوّد الدفع للدفعة نفسها، وخصمٌ مع ردّه، وقرارُ الشهر مع خبر المزوّد عن الدفعة، وخروجُ الطفل مع
+ * أوّل خصمٍ ومع قرار، وردٌّ مع تجهيز، وربطُ دعمٍ مع خبر دفعه. كلٌّ ينتهي بنجاحٍ واحد
  * ورفضٍ واضح، أو بتصحيحٍ مسجَّل، بلا تجمّدٍ متبادل. يعمل على نسخةٍ من القاعدة ينشئها ويحذفها، لأنّ
  * الاتّصالين لا يريان إلا المثبَّت.
  */
@@ -473,6 +474,121 @@ async function main() {
       "وكسبُ منازعةٍ والقرار معاً: كلاهما يمضي",
       settledBoth,
     );
+
+    console.log("▸ ترتيبُ الأقفال: الطفل، ثم كفالته، ثم دفعاتها");
+    /**
+     * الأوّل يمسك ما يمسك ثم يقف في منتصفه على صفٍّ بيد الباب، والثاني يبدأ وينتظره، ثم يُفتح الباب.
+     * من لا يبدآن من القفل نفسه يتعانقان هنا دائماً.
+     */
+    const midway = async (
+      stop: (tx: Tx) => Promise<unknown>,
+      a: (tx: Tx) => Promise<Answer>,
+      b: (tx: Tx) => Promise<Answer>,
+    ) => {
+      const both: Promise<Answer>[] = [];
+      await gate.begin(async (tx) => {
+        await stop(tx);
+        both.push(left.begin(a) as Promise<Answer>);
+        both[0]!.catch(() => {});
+        await waits(leftPid, "الأوّل لم يقف في منتصفه");
+        both.push(right.begin(b) as Promise<Answer>);
+        both[1]!.catch(() => {});
+        await waits(pid, "الثاني لم ينتظر الأوّل");
+      });
+      return Promise.all(both);
+    };
+    const childOf = async (n: number) =>
+      (await setup`select pg_temp.child(${n}) as id`)[0]!["id"] as string;
+    /** كفالةٌ فُتحت جلسةُ دفعها ولم يصل خبر خصمها الأوّل بعد. */
+    const opened = async (name: string, child: string) => {
+      const [x] =
+        await setup`insert into public.sponsorships (sponsor_id, orphan_id, amount, currency, status, provider)
+          values (${people.get(name)!}, ${child}, 40, 'USD', 'pending_payment', 'fake') returning id`;
+      const id = x!["id"] as string;
+      await setup`insert into public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, provider, provider_checkout_id)
+          values (${id}, ${people.get(name)!}, 40, 'USD', 'pending', 'fake', ${`ch-${id}`})`;
+      return id;
+    };
+    const firstCharge = (id: string) => async (tx: Tx) => {
+      const [x] =
+        await tx`select public.record_provider_charge(${id}, 'fake', ${`evt-${id}`}, ${`pay-${id}`}, ${`ch-${id}`}, ${`sub-${id}`}, 40, 'USD', now()) as r`;
+      return x!["r"] as Answer;
+    };
+    /** طلبُ خروجٍ وافق عليه مديران، بقي أن يُطبَّق. */
+    const leaving = async (child: string) => {
+      const r = await setup.begin((tx) =>
+        as(tx, "plain", "admin_request_unlock", [
+          child,
+          "archive",
+          { exit_reason: "returned_to_family" } as unknown,
+          "قرارٌ مكتوب في ملف الطفل",
+        ]),
+      );
+      for (const name of ["proposer", "decider"])
+        await setup.begin((tx) => as(tx, name, "admin_approve_unlock", [r]));
+      return async (tx: Tx): Promise<Answer> => {
+        await as(tx, "plain", "admin_apply_unlock", [r]);
+        return { ok: true };
+      };
+    };
+    const gone = async (child: string) =>
+      (await setup`select status from public.orphans where id = ${child}`)[0]!["status"] ===
+      "archived";
+
+    const c4 = await childOf(4);
+    await setup.begin(firstCharge(await opened("sponsor2", c4)));
+    const left4 = await leaving(c4);
+    const s4 = await opened("sponsor", c4);
+    const [begun] = await midway(
+      (tx) => tx`select 1 from public.sponsorship_payments where sponsorship_id = ${s4} for update`,
+      firstCharge(s4),
+      left4,
+    );
+    check(
+      begun!["outcome"] === "recorded" && (await gone(c4)),
+      "أوّلُ خصمٍ وخروجُ الطفل معاً: كلاهما يمضي",
+      begun,
+    );
+
+    const c1 = await childOf(1);
+    const last = await monthHeld("USD");
+    await setup`select public.lock_orphan(${c1}, 'sponsored', ${last.s}), public.child_funding_apply(${c1})`;
+    const left1 = await leaving(c1);
+    const [ruled] = await midway(
+      (tx) => tx`select 1 from public.sponsorship_payments where id = ${last.p} for update`,
+      decide(last),
+      left1,
+    );
+    check(ruled!.ok && (await gone(c1)), "وقرارُ شهرٍ وخروجُه معاً: كلاهما يمضي", ruled);
+
+    const pair = [await paid(2, "THB"), await paid(3, "THB")].sort();
+    const [ready] = await midway(
+      (tx) => tx`select 1 from public.sponsorship_payments where id = ${pair[1]!} for update`,
+      (tx) => prepare(tx, "preparer", "THB"),
+      (tx) => refund(tx, pair[0]!),
+    );
+    check(ready!.ok, "وتجهيزٌ وردُّ دفعةٍ من سطوره معاً: كلاهما يمضي", ready);
+
+    const hash = randomBytes(32).toString("hex");
+    const pays = async (tx: Tx | typeof setup, id: string) =>
+      tx`select public.record_guest_payment(${id}, 'fake', 'ch-x', 'pay-x', 'cus-x', 'sub-x', 'other-payer@example.test', 25, 'USD', now())`;
+    const [{ gid } = {}] =
+      await setup`select public.create_guest_child_support(${await childOf(5)}, 25, 'USD', ${hash}, 'ip', 'SN', 'explicit') as gid`;
+    await pays(setup, gid as string);
+    const [{ proof } = {}] =
+      await setup`select public.guest_claim_proof_begin(${hash}, ${people.get("sponsor2")!}) as proof`;
+    const [linked] = await midway(
+      (tx) =>
+        tx`select 1 from public.guest_claim_email_proofs where token_hash = ${hash} for update`,
+      (tx) =>
+        as(tx, "sponsor2", "claim_guest_support_cross", [
+          hash,
+          (proof as { pin: string }).pin,
+          true,
+        ]),
+      told((tx) => pays(tx, gid as string)),
+    );
+    check(linked!.ok, "وربطُ دعمٍ بحسابٍ آخر وخبرُ دفعه معاً: كلاهما يمضي", linked);
   } finally {
     await Promise.all([setup, left, right, gate].map((c) => c.end({ timeout: 2 })));
   }

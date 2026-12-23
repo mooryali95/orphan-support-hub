@@ -16,7 +16,7 @@ DECLARE _d public.disbursements; _b UUID := (SELECT batch_id FROM public.disburs
 BEGIN
   IF _b IS NULL THEN RETURN NULL; END IF;
   PERFORM public.transfer_batch_lock(_b);
-  SELECT * INTO _d FROM public.disbursements WHERE id = _disbursement FOR UPDATE;
+  SELECT * INTO _d FROM public.disbursements WHERE id = _disbursement FOR NO KEY UPDATE;
   RETURN _d;
 END $$;
 
