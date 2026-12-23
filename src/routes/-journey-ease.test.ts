@@ -26,6 +26,13 @@ describe("journey ease", () => {
     expect(src).toContain("sheetPayCurrency(payOptions, chosenCurrency)");
   });
 
+  it("the way out of «اليوم» to a general programme is a full touch target", () => {
+    const link = read("./_authenticated/today.tsx").match(
+      /<Link[^>]*to="\/support"[^>]*>\s*\{c\.general\}/,
+    )?.[0];
+    expect(link).toMatch(/\binline-flex min-h-11 items-center\b/);
+  });
+
   it("the thanks page offers saving to an account in two steps on the existing claim", () => {
     const src = read("./support_.thanks.tsx");
     expect(src).toContain("احفظ كفالتك في حسابك");
