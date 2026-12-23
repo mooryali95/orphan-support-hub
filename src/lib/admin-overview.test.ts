@@ -9,6 +9,7 @@ import {
   donorsSummary,
   dueRows,
   firmTotal,
+  fundsLines,
   kindRows,
   overviewCsv,
   parsePeriod,
@@ -20,6 +21,7 @@ import {
   supportRows,
   trendDelta,
   trendView,
+  undisbursedFunds,
   unifiedTotal,
   waitingDays,
   type AttentionInput,
@@ -51,7 +53,7 @@ function base(over: Partial<AdminOverview> = {}): AdminOverview {
       awaiting_payment: 2,
       monthly_committed: 500,
     },
-    money: { collected: 3000, fees: 90, pending: 100, failed: 0, disbursed: 2500, balance: 500 },
+    money: { collected: 3000, fees: 90, pending: 100, failed: 0, disbursed: 2500 },
     orphan_rows: [],
     sponsor_rows: [],
     pending_orphans: [],
@@ -92,7 +94,6 @@ describe("الدعم بعملاته", () => {
             failed: 0,
             disputed: 0,
             disbursed: 1500,
-            balance: 500,
           },
         ],
       }),
@@ -122,13 +123,42 @@ describe("الدعم بعملاته", () => {
             failed: 0,
             disputed: 0,
             disbursed: 0,
-            balance: 0,
           },
         ],
       }),
     );
     expect(rows).toHaveLength(1);
     expect(rows[0]!.committed).toBe(120.5);
+  });
+
+  it("ما لم يُصرف: مبلغٌ لكلّ عملةٍ وحدها، والسالب يبقى سالباً، ولا يُخمَّن في قاعدةٍ لا تحسبه", () => {
+    const money = (currency: string, received: number, undisbursed: number) => ({
+      currency,
+      collected: received,
+      fees: 0,
+      pending: 0,
+      failed: 0,
+      disputed: 0,
+      disbursed: 0,
+      received,
+      refunded: 0,
+      sent: 0,
+      came_back: 0,
+      allocated: 0,
+      allocated_draft: 0,
+      unsettled: 0,
+      undisbursed,
+    });
+    const rows = supportRows(
+      base({ money_by_currency: [money("USD", 100, 60), money("EUR", 40, -3)] }),
+    );
+    expect(undisbursedFunds(rows)).toEqual([
+      { currency: "USD", amount: 60 },
+      { currency: "EUR", amount: -3 },
+    ]);
+    // المجاميع القديمة وحدها: لا أجزاء، فلا رقم.
+    expect(supportRows(base())[0]!.funds).toBeNull();
+    expect(undisbursedFunds(supportRows(base()))).toEqual([]);
   });
 
   it("المعادل الموحّد: دقيقٌ حين كلّه دولار، وتقريبيٌّ بتاريخ السعر حين فيه يورو", () => {
@@ -591,14 +621,15 @@ describe("مجاميع الدعم من القاعدة", () => {
       asOf: "2026-11-19",
       missing: [],
     });
-    // الرصيد = المحصَّل − المصروف، كلٌّ بمعادله.
-    expect(firmTotal(firm, "balance")?.amount).toBe(900 + 220 - 66);
+    // المحصَّل والمصروف كلٌّ بمعادله؛ وما لم يُصرف لا يُجمع عبر العملات (undisbursedFunds).
+    expect(firmTotal(firm, "collected")?.amount).toBe(900 + 220);
+    expect(firmTotal(firm, "disbursed")?.amount).toBe(66);
     expect(firmTotal(firm, "pending")).toMatchObject({ amount: 20, exact: true, basis: "same" });
     expect(ratesMissing(firm)).toEqual([]);
 
     const indicativeOnly = parseSupportSummary(rawSummary(false))!;
     expect(firmTotal(indicativeOnly, "committed")).toBeNull();
-    expect(firmTotal(indicativeOnly, "balance")).toBeNull();
+    expect(firmTotal(indicativeOnly, "collected")).toBeNull();
     expect(firmTotal(indicativeOnly, "pending")?.amount).toBe(20);
     expect(ratesMissing(indicativeOnly)).toEqual(["EUR"]);
     expect(firmTotal(null, "committed")).toBeNull();
@@ -803,6 +834,16 @@ describe("العيّنة النموذجية — المجاميع", () => {
     expect(list[0]!.active).toBe(d.activeSponsorships);
     expect(list[0]!.pending).toBe(d.awaitingPayment);
     expect(dueRows(s.summary)[3]!.count).toBe(d.awaitingPayment);
+  });
+
+  it("ما لم يُصرف فيها حاصلُ أجزائه كما في القاعدة", () => {
+    for (const r of supportRows(s.overview)) {
+      const f = r.funds!;
+      expect(fundsLines(f).reduce((a, l) => a + l.amount, 0)).toBe(f.undisbursed);
+      expect(f.received - f.refunded - f.disputed).toBe(r.collected);
+      expect(f.sent - f.cameBack).toBe(r.disbursed);
+      expect(f.allocatedDraft).toBeLessThanOrEqual(f.allocated);
+    }
   });
 
   it("سعرها معتمدٌ نموذجي: مجموعٌ دقيق، وخطٌّ لكلّ نوع، ودولةٌ محجوبة", () => {

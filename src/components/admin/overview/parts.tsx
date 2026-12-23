@@ -5,6 +5,8 @@ import { PanelEmpty, PanelFailed } from "@/components/ui/panel-state";
 import { StateChip } from "@/components/ui/state-chip";
 import type { AdminTab, Amount } from "@/lib/admin-overview";
 import { Money } from "@/components/ui/money";
+import { formatMoneyExact } from "@/lib/format";
+import { useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
 /** ما تفعله اللوحة خارج نفسها: فتح شاشةٍ قائمة، وتبديل العيّنة النموذجية. */
@@ -127,6 +129,26 @@ export function Panel({
         </div>
       )}
     </section>
+  );
+}
+
+/** مبلغٌ بكسوره وإشارته عن يساره في اللغتين، ليُجمع سطراً سطراً. */
+export function SignedMoney({
+  amount,
+  currency,
+  plus = false,
+}: {
+  amount: number;
+  currency: string;
+  /** ما يُضاف إلى الحساب يُكتب بعلامته */
+  plus?: boolean;
+}) {
+  const locale = useLocale();
+  return (
+    <bdi dir="ltr" className="tabular-nums whitespace-nowrap">
+      {amount < 0 ? "\u2212" : plus ? "+" : ""}
+      {formatMoneyExact(Math.abs(amount), currency, locale)}
+    </bdi>
   );
 }
 
