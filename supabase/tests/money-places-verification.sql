@@ -719,9 +719,11 @@ BEGIN
   SELECT md5('s' || i)::uuid, md5('u' || (1 + i % 3000))::uuid, 50, 'USD', CASE (i * 13 + m) % 50 WHEN 0 THEN 'refunded' WHEN 1 THEN 'failed' WHEN 2 THEN 'disputed' ELSE 'paid' END::public.payment_status,
          'fake', 'year-' || i || '-' || m, now() - make_interval(months => m), pg_temp.month(m), 'YEAR-' || i || '-' || m, CASE (i * 13 + m) % 50 WHEN 0 THEN 50 WHEN 3 THEN 10 ELSE 0 END
     FROM generate_series(1, 5000) i, generate_series(1, 12) m;
+  -- وغادر مئتان، ولكلٍّ بندُ خروجه: الصندوق يقول ما بقي من مال كلٍّ منهم.
+  INSERT INTO public.money_issues (kind, orphan_id, detail) SELECT 'child_exit', md5('o' || i)::uuid, '{"reason":"other","ended":1}' FROM generate_series(1, 200) i;
   SET LOCAL session_replication_role = origin;
   ANALYZE public.sponsorships; ANALYZE public.sponsorship_payments; ANALYZE public.orphans;
-  FOR _r IN SELECT * FROM (VALUES ('النظرة العامّة', 'admin_overview()', 3000), ('ملخّص الأسبوع', 'admin_weekly_summary()', 3000), ('قائمة الكفلاء', 'admin_list(''sponsors'', NULL, 100, 0)', 2000)) v(what, q, ms) LOOP
+  FOR _r IN SELECT * FROM (VALUES ('صندوق القرارات', 'admin_decision_inbox()', 2000), ('النظرة العامّة', 'admin_overview()', 3000), ('ملخّص الأسبوع', 'admin_weekly_summary()', 3000), ('قائمة الكفلاء', 'admin_list(''sponsors'', NULL, 100, 0)', 2000)) v(what, q, ms) LOOP
     _t := clock_timestamp(); _j := pg_temp.as_user('plain', _r.q); _ms := round(extract(epoch FROM clock_timestamp() - _t) * 1000);
     _all := _all || ' ' || _r.what || ' ' || _ms || ' م.ث،';
     IF _ms > _r.ms THEN RAISE EXCEPTION 'FAIL — MP-23: % في % ملّي ثانية، والحدّ %', _r.what, _ms, _r.ms; END IF;

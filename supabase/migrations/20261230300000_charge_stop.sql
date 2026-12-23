@@ -879,14 +879,17 @@ LANGUAGE sql IMMUTABLE SET search_path = public AS $$
     FROM (SELECT x.currency, sum(x.amount)::text AS amount FROM x GROUP BY 1 ORDER BY 1) s
 $$;
 
--- ما بقي من مال طفلٍ غادر، كما هو الآن لا كما كان يوم غادر: ما أُرسل أو رُدّ أو وُعد بردّه لا يُذكر أنه ينتظر.
-CREATE FUNCTION public.child_exit_money(_orphan UUID) RETURNS text
+-- ما بقي من مال من غادر، كما هو الآن لا كما كان يوم غادر: ما أُرسل أو رُدّ أو وُعد بردّه لا يُذكر أنه ينتظر. لبنود الخروج
+-- المفتوحة كلّها في سؤالٍ واحد، بمعرّف كلّ طفل: سؤالٌ لكلّ بندٍ يُثقل الصندوق ثانيةً لكلّ أربعين طفلاً.
+CREATE FUNCTION public.child_exits_money() RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT COALESCE(' · دُفع ولم يُرسل ' || public.unsent_text(jsonb_agg(u.line) FILTER (WHERE NOT u.undecided)), '')
-      || COALESCE(' · دُفع قبل انتقال الطفل ولم يُقل أسُوّي ' || public.unsent_text(jsonb_agg(u.line) FILTER (WHERE u.undecided)), '')
-    FROM (SELECT n.undecided, jsonb_build_object('month', to_char(n.month, 'YYYY-MM'), 'amount', n.amount, 'currency', n.currency) AS line
-            FROM public.sponsorships_unsent(ARRAY(SELECT s.id FROM public.sponsorships s
-                                                   WHERE s.orphan_id = _orphan AND s.status <> 'pending_payment')) n) u
+  SELECT jsonb_object_agg(q.orphan_id, q.said) FROM (
+    SELECT u.orphan_id, COALESCE(' · دُفع ولم يُرسل ' || public.unsent_text(jsonb_agg(u.line) FILTER (WHERE NOT u.undecided)), '')
+        || COALESCE(' · دُفع قبل انتقال الطفل ولم يُقل أسُوّي ' || public.unsent_text(jsonb_agg(u.line) FILTER (WHERE u.undecided)), '') AS said
+      FROM (SELECT s.orphan_id, n.undecided, jsonb_build_object('month', to_char(n.month, 'YYYY-MM'), 'amount', n.amount, 'currency', n.currency) AS line
+              FROM public.sponsorships_unsent(ARRAY(SELECT s.id FROM public.sponsorships s JOIN public.money_issues m ON m.orphan_id = s.orphan_id
+                                                     WHERE m.kind = 'child_exit' AND m.status = 'open' AND s.status <> 'pending_payment')) n
+              JOIN public.sponsorships s ON s.id = n.sponsorship_id) u GROUP BY 1) q
 $$;
 
 -- عناوين البنود الجديدة في صندوق القرارات. تُضاف في مكانها، ويسقط الإصدار إن تغيّر النصّ الذي تُضاف إليه.
@@ -903,7 +906,7 @@ BEGIN
           LEFT JOIN public.orphans o ON o.id = COALESCE(m.orphan_id, CASE WHEN m.kind <> ''guest_extra_charge'' THEN ms.orphan_id END)');
   -- خروج الطفل يذكر ما بقي ممّا دُفع له ولم يُرسل، بمبلغه وأشهره.
   IF position(_exit IN _def) = 0 THEN RAISE EXCEPTION 'admin_decision_inbox changed: name the unsent money of a child exit by hand'; END IF;
-  _def := replace(_def, _exit, _exit || $t$ || public.child_exit_money(m.orphan_id)$t$);
+  _def := replace(_def, _exit, _exit || $t$ || COALESCE((SELECT public.child_exits_money()) ->> m.orphan_id::text, '')$t$);
   IF position(_else IN _def) = 0 THEN RAISE EXCEPTION 'admin_decision_inbox changed: add the charge stop labels by hand'; END IF;
   EXECUTE replace(_def, _else, $t$WHEN 'refund_due' THEN CASE WHEN m.provider <> 'manual' THEN 'مبلغ يجب رده عند مزوّد الدفع · '
                    WHEN EXISTS (SELECT 1 FROM public.bank_refunds b WHERE b.payment_id::text = m.detail->>'source_id' AND b.status = 'recorded')
@@ -1002,7 +1005,7 @@ REVOKE ALL ON FUNCTION public.transfer_charge_stop_days(), public.sponsorship_he
   public.refund_due_issue_follows(), public.refund_due_amount_follows(), public.refund_due_follows_dispute(),
   public.charge_hold_moot(UUID), public.charge_hold_raise(UUID[]), public.charge_hold_pending(UUID[]),
   public.charge_hold_touch(UUID[]), public.refund_due_follow(UUID[]), public.charge_hold_on_end(), public.refund_due_sync(UUID),
-  public.unsent_text(JSONB), public.child_exit_money(UUID), public.bank_refund_target(UUID), public.admin_bank_refund_context(UUID),
+  public.unsent_text(JSONB), public.child_exits_money(), public.bank_refund_target(UUID), public.admin_bank_refund_context(UUID),
   public.admin_bank_refund_record(UUID, DATE, TEXT, TEXT), public.admin_bank_refund_decide(UUID, BOOLEAN, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.transfer_charge_stop_tick(INTEGER), public.charge_held_month_tick(), public.charge_pauses_due(INTEGER, UUID[]),
   public.mark_charge_pause_result(UUID, TEXT, TEXT, TEXT), public.charge_resume_begin(UUID, UUID) TO service_role;
