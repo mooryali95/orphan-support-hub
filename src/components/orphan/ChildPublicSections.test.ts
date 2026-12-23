@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -65,7 +65,9 @@ describe("ChildPublicSections", () => {
   });
 
   it("both child pages hand the bar the file's public level", () => {
-    for (const p of ["src/routes/orphans.$orphanId.tsx", "src/routes/try.$childId.tsx"])
+    // the trial is deleted whole at launch (`trial:remove`), and its child page with it
+    const trial = existsSync("src/components/try") ? ["src/routes/try.$childId.tsx"] : [];
+    for (const p of ["src/routes/orphans.$orphanId.tsx", ...trial])
       expect(readFileSync(p, "utf8"), p).toContain(
         'pendingFile={verification?.level === "under_review"}',
       );
