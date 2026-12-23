@@ -84,8 +84,8 @@ describe("who reads a report", () => {
     for (const src of [page, faq]) {
       expect(src).not.toMatch(/لا يقرأ البلاغ إلا فريق الإدارة|سيراجعه فريق الإدارة/);
       expect(src).not.toMatch(/admin team (reads|will review)|reports go to the admin team/i);
-      expect(src).toContain("لا يقرأ البلاغ إلا مسؤولو حماية الطفل");
-      expect(src).toMatch(/only child protection officers read reports/i);
+      expect(src).toContain("لا يقرأ البلاغ إلا مسؤولو الحماية");
+      expect(src).toMatch(/only safeguarding officers read reports/i);
     }
   });
   it("says what happens when no officer is active, and that a signed in reporter is seen", () => {

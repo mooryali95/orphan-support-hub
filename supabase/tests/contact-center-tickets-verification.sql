@@ -101,7 +101,7 @@ BEGIN
   BEGIN PERFORM public.admin_safeguarding_officer_set(_lk::uuid, true, 'ليس مديراً'); _e := 'none';
   EXCEPTION WHEN OTHERS THEN _e := SQLERRM; END;
   IF _e <> 'not_admin' THEN RAISE EXCEPTION 'FAIL — منح غير المدير'; END IF;
-  PERFORM public.admin_safeguarding_officer_set(_a::uuid, true, 'تسمية ضابط الحماية');
+  PERFORM public.admin_safeguarding_officer_set(_a::uuid, true, 'تسمية مسؤول الحماية');
   PERFORM pg_temp.as_user(_lk);
   BEGIN PERFORM public.admin_safeguarding_officer_set(_lk::uuid, true, 'محاولة من الفريق'); _e := 'none';
   EXCEPTION WHEN OTHERS THEN _e := SQLERRM; END;

@@ -45,7 +45,7 @@ describe("شاشة إيقاف الملفّ", () => {
       can_lift: false,
     });
     expect(html).toContain("قيد المراجعة");
-    expect(html).toContain("يرفع هذا الإيقاف مسؤول حماية الطفل.");
+    expect(html).toContain("يرفع هذا الإيقاف مسؤول الحماية.");
     expect(html).not.toContain("<button");
     expect(html).not.toContain("<bdi");
   });
@@ -69,7 +69,7 @@ describe("شاشة إيقاف الملفّ", () => {
       "documents",
       "safeguarding",
     ]);
-    expect(html).toContain("الوثائق الناقصة ترفعها الإدارة، وما سواها يرفعه مسؤول حماية الطفل.");
+    expect(html).toContain("الوثائق الناقصة ترفعها الإدارة، وما سواها يرفعه مسؤول الحماية.");
     expect(html).toMatch(/<button[^>]*disabled/);
   });
 });

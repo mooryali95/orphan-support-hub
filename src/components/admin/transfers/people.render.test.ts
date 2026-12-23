@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createElement, type ComponentType } from "react";
+import { createElement, type ComponentType, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -10,6 +10,12 @@ import { TransferSettings } from "@/components/admin/transfers/TransferSettings"
 vi.mock("@tanstack/react-start", async (real) => ({
   ...(await real<object>()),
   useServerFn: (fn: unknown) => fn,
+}));
+
+vi.mock("@tanstack/react-router", async (real) => ({
+  ...(await real<object>()),
+  Link: ({ to, children }: { to: string; children: ReactNode }) =>
+    createElement("a", { href: to }, children),
 }));
 
 /** ما يقرؤه المدير وهو يسمّي ويعتمد ويرفع حجزاً: أسماءٌ ورموز، لا حرفٌ من بريد ولا معرّف حساب. */
@@ -138,5 +144,16 @@ describe("تكليف مسؤول الحماية", () => {
     expect(text).not.toMatch(/معرّف|[0-9a-f]{8}-/);
     expect(out).not.toMatch(/<input[^>]*dir="ltr"/);
     expect(out).toContain("<select");
+  });
+
+  it("جلسةٌ بخطوةٍ واحدة يُقال لها ما يلزم ويُفتح لها بابه، ولا نموذج يُرفض", () => {
+    const client = new QueryClient();
+    client.setQueryData(["cc-sg-officers"], { ok: true, data: [] });
+    client.setQueryData(["cc-sg-officers", "candidates"], { ok: false, error: "mfa_required" });
+    const weak = renderToString(
+      createElement(QueryClientProvider, { client }, createElement(TicketOfficers)),
+    );
+    expect(weak).toMatch(/role="alert".*الدخول بخطوتين.*<a href="\/account"/);
+    expect(weak).not.toContain("<select");
   });
 });

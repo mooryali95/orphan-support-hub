@@ -39,6 +39,23 @@ describe("المعجم الموحَّد", () => {
     expect(offenders("ar", masculine).filter((x) => child.test(x))).toEqual([]);
   });
 
+  it("«مسؤول الحماية» كلمةٌ واحدة في الشاشات والإشعارات والدليل", () => {
+    const other =
+      /ضابط (ال)?حماية|ضابطها|(مسؤولو?|مسؤولاً|مسؤولي) (ل?حماية|مفعّلاً لحماية) (ال)?طفل|child protection officer/i;
+    expect(offenders("ar", other)).toEqual([]);
+    expect(offenders("en", other)).toEqual([]);
+    for (const file of [
+      "docs/launch-runbook.ar.md",
+      "docs/runbook.ar.md",
+      "docs/launch-readiness-review.ar.md",
+      "docs/design/contact-center.ar.md",
+      "docs/profile/build.py",
+      "docs/profile/en.json",
+      "supabase/migrations/20261230120000_protection_and_notices.sql",
+    ])
+      expect(readFileSync(file, "utf8"), file).not.toMatch(other);
+  });
+
   it("«الجهة الميدانية» — لا «جهة الرعاية»", () => {
     expect(offenders("ar", /جهة الرعاية|جهات الرعاية|جهة رعاية/)).toEqual([]);
   });

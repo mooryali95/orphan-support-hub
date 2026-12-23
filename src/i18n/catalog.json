@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8804,
+ "count": 8805,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -207,9 +207,9 @@
   },
   "admin/kill-switches.errors.officer_only": {
    "en": "A safeguarding officer lifts this hold.",
-   "ar": "يرفع هذا الإيقاف مسؤول حماية الطفل.",
+   "ar": "يرفع هذا الإيقاف مسؤول الحماية.",
    "kind": "text",
-   "hash": "a259f105a963",
+   "hash": "06b65fbf358e",
    "file": "src/components/admin/data/sources/KillSwitches.tsx"
   },
   "admin/kill-switches.freeze": {
@@ -242,9 +242,9 @@
   },
   "admin/kill-switches.officerLifts": {
    "en": "A safeguarding officer lifts this hold.",
-   "ar": "يرفع هذا الإيقاف مسؤول حماية الطفل.",
+   "ar": "يرفع هذا الإيقاف مسؤول الحماية.",
    "kind": "text",
-   "hash": "a259f105a963",
+   "hash": "06b65fbf358e",
    "file": "src/components/admin/data/sources/KillSwitches.tsx"
   },
   "admin/kill-switches.saved": {
@@ -291,9 +291,9 @@
   },
   "admin/kill-switches.whoLifts": {
    "en": "The admin team lifts a missing documents hold; a safeguarding officer lifts others.",
-   "ar": "الوثائق الناقصة ترفعها الإدارة، وما سواها يرفعه مسؤول حماية الطفل.",
+   "ar": "الوثائق الناقصة ترفعها الإدارة، وما سواها يرفعه مسؤول الحماية.",
    "kind": "text",
-   "hash": "5da27a782947",
+   "hash": "5f38291f8bdc",
    "file": "src/components/admin/data/sources/KillSwitches.tsx"
   },
   "components/DashboardShell.account": {
@@ -2384,10 +2384,10 @@
    "file": "src/components/admin/LaunchAttestations.tsx"
   },
   "components/admin/LaunchAttestations.child_protection": {
-   "en": "Child protection officer, deputy and reporting channel",
-   "ar": "مسؤول حماية الطفل وبديله وقناة البلاغ",
+   "en": "Safeguarding officer, deputy and reporting channel",
+   "ar": "مسؤول الحماية وبديله وقناة البلاغ",
    "kind": "text",
-   "hash": "fd3a8043ec95",
+   "hash": "dc12f2914f93",
    "file": "src/components/admin/LaunchAttestations.tsx"
   },
   "components/admin/LaunchAttestations.denied": {
@@ -2546,10 +2546,10 @@
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.child_protection": {
-   "en": "Child protection officer and deputy named (attested)",
-   "ar": "مسؤول حماية الطفل وبديله مسمّيان (إقرار)",
+   "en": "Safeguarding officer and deputy named (attested)",
+   "ar": "مسؤول الحماية وبديله مسمّيان (إقرار)",
    "kind": "text",
-   "hash": "4c51c0452a16",
+   "hash": "4c7fc06fa5fc",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.comms_captcha_secret": {
@@ -2799,9 +2799,9 @@
   },
   "components/admin/LaunchReadiness.safeguarding_officer": {
    "en": "An active safeguarding officer on the platform",
-   "ar": "مسؤول حمايةٍ فعّال في المنصّة",
+   "ar": "مسؤول الحماية مفعّلٌ في المنصّة",
    "kind": "text",
-   "hash": "281d7c26037a",
+   "hash": "d64ee51667a3",
    "file": "src/components/admin/LaunchReadiness.tsx"
   },
   "components/admin/LaunchReadiness.scheduler": {
@@ -7994,9 +7994,9 @@
   },
   "components/admin/contact-center/TicketQueue.flagged": {
    "en": "Moved to the safeguarding queue; only safeguarding officers can see it now.",
-   "ar": "رُفعت إلى طابور الحماية، وصارت لضابط الحماية وحده.",
+   "ar": "رُفعت إلى طابور الحماية، وصارت لمسؤول الحماية وحده.",
    "kind": "text",
-   "hash": "e2cff267bd7c",
+   "hash": "1e816ec8858a",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/contact-center/TicketQueue.grant": {
@@ -8055,6 +8055,13 @@
    "hash": "ed613cff3810",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
+  "components/admin/contact-center/TicketQueue.officerAccount": {
+   "en": "Enter your second step from your account",
+   "ar": "أدخل رمز الخطوة الثانية من حسابك",
+   "kind": "text",
+   "hash": "921550ee6e54",
+   "file": "src/components/admin/contact-center/TicketQueue.tsx"
+  },
   "components/admin/contact-center/TicketQueue.officerChoose": {
    "en": "Choose an admin",
    "ar": "اختر مديراً",
@@ -8099,9 +8106,9 @@
   },
   "components/admin/contact-center/TicketQueue.officers": {
    "en": "Safeguarding officers",
-   "ar": "مسؤولو حماية الطفل",
+   "ar": "مسؤولو الحماية",
    "kind": "text",
-   "hash": "c0ad38490fae",
+   "hash": "c6c29ecb9319",
    "file": "src/components/admin/contact-center/TicketQueue.tsx"
   },
   "components/admin/contact-center/TicketQueue.officersLead": {
@@ -21689,17 +21696,17 @@
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.setup.officer.text": {
-   "en": "No money goes to an organization until the platform has an active safeguarding officer. Two admins appoint one under Communications.",
-   "ar": "لا يُرسل مالٌ إلى جهة قبل أن يكون للمنصّة مسؤول حماية فعّال. يعيّنه مشرفان من «التواصل».",
+   "en": "No money goes to an organization until the platform has an active safeguarding officer. Another admin names them under Communications.",
+   "ar": "لا يُرسل مالٌ إلى جهة قبل أن يكون مسؤول الحماية مفعّلاً في المنصّة. يسمّيه مشرفٌ غيره من «التواصل».",
    "kind": "text",
-   "hash": "7b2caa02eb2a",
+   "hash": "29e2756c2dfd",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.setup.officer.title": {
-   "en": "A child safeguarding officer",
-   "ar": "مسؤول حماية طفل",
+   "en": "The safeguarding officer",
+   "ar": "مسؤول الحماية",
    "kind": "text",
-   "hash": "e36832e8129a",
+   "hash": "b17a8f907b34",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.setup.prepare.text": {
@@ -54502,10 +54509,10 @@
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.intro": {
-   "en": "If you have seen or heard something that worries you about the safety of a child connected to the platform or one of its field organisations, tell us here. No account is needed, and only child protection officers read reports.",
-   "ar": "إن رأيت أو سمعت ما يقلقك على سلامة طفلٍ مرتبطٍ بالمنصّة أو بجهةٍ ميدانية فيها، فأخبرنا هنا. لا يلزمك حساب، ولا يقرأ البلاغ إلا مسؤولو حماية الطفل.",
+   "en": "If you have seen or heard something that worries you about the safety of a child connected to the platform or one of its field organisations, tell us here. No account is needed, and only safeguarding officers read reports.",
+   "ar": "إن رأيت أو سمعت ما يقلقك على سلامة طفلٍ مرتبطٍ بالمنصّة أو بجهةٍ ميدانية فيها، فأخبرنا هنا. لا يلزمك حساب، ولا يقرأ البلاغ إلا مسؤولو الحماية.",
    "kind": "text",
-   "hash": "49217746eebc",
+   "hash": "6c26a125ad23",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.loading": {
@@ -54524,9 +54531,9 @@
   },
   "routes/safeguarding.officerHeading": {
    "en": "Safeguarding officer",
-   "ar": "مسؤول حماية الطفل",
+   "ar": "مسؤول الحماية",
    "kind": "text",
-   "hash": "8bed3b2902dd",
+   "hash": "b5d79aaa73ce",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.officerNamed": {
@@ -54538,9 +54545,9 @@
   },
   "routes/safeguarding.officerPending": {
    "en": "WAMY has not announced its safeguarding officer yet. Your report is kept for the officer alone. If no officer is active, the admin team is told that a report is waiting, without its text.",
-   "ar": "لم تُعلن الندوة اسم مسؤول حماية الطفل بعد. يُحفظ بلاغك له وحده، وإن لم يكن مسؤولٌ مفعّلاً أُخبرت الإدارة أنّ بلاغاً ينتظر، ولا يظهر لها نصّه.",
+   "ar": "لم تُعلن الندوة اسم مسؤول الحماية بعد. يُحفظ بلاغك له وحده، وإن لم يكن مفعّلاً أُخبرت الإدارة أنّ بلاغاً ينتظر، ولا يظهر لها نصّه.",
    "kind": "text",
-   "hash": "b381859fe53f",
+   "hash": "2cc54ee2d415",
    "file": "src/routes/safeguarding.tsx"
   },
   "routes/safeguarding.offices": {

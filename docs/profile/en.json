@@ -170,7 +170,7 @@
   "نصف هنا كيف صُمّمت المنصّة، لا شهادةً من جهةٍ خارجية؛ فهذه ضوابط تعمل داخل النظام نفسه.": "Here we describe how the platform was designed, not a certificate from an outside body; these are safeguards working inside the system itself.",
   "اعتمادٌ من مسؤولَين": "Approval by two administrators",
   "نشر طرق الدفع، ورفع تعليق الدفع أو البريد، واعتماد القوالب والحملات، ودمج جهات الاتصال: يطلبها مسؤول ويعتمدها مسؤولٌ غيره.": "Publishing payment methods, lifting a payment or email hold, approving templates and campaigns, and merging contacts: one administrator requests and a different one approves.",
-  "ضابط حماية الطفل": "Child safeguarding officer",
+  "مسؤول الحماية": "Safeguarding officer",
   "بلاغات الحماية في مسارٍ مقيّد لا يراه إلا مسؤولٌ يُمنح هذا الدور من مسؤولٍ آخر بسببٍ مكتوب. تبقى عاجلة بمهلة استجابة أولى مدّتها ساعة، ولا تُغلق إلا بعد تسجيل التصعيد.": "Safeguarding reports follow a restricted path seen only by an administrator given this role by another administrator with a written reason. They stay urgent with a one-hour first response target, and close only after the escalation is recorded.",
   "فريق الدولة لا يرى إلا دولته": "A country team sees only its own country",
   "يصل فريق كل دولة إلى بياناتها فقط، والتغيير الحرج يعتمده غير من رفعه. وتُطلب المصادقة الثنائية للاعتماد.": "Each country’s team reaches only that country’s data, and a critical change is approved by someone other than its uploader. Two-factor authentication is required for approval.",
