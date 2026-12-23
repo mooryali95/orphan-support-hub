@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8794,
+ "count": 8795,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -24692,6 +24692,13 @@
    "hash": "1834bb7daa44",
    "file": "src/components/brand/TrustLine.tsx"
   },
+  "components/brand/TrustLine.pending": {
+   "en": "The review and matching of this file's details is not complete yet. Your gift is delivered with a document the administration keeps.",
+   "ar": "لم تكتمل مراجعة بيانات الملف ومطابقتها بعد. ويُسلَّم عطاؤك بمستندٍ تحفظه الإدارة.",
+   "kind": "text",
+   "hash": "d411a31a0d72",
+   "file": "src/components/brand/TrustLine.tsx"
+  },
   "components/child-profile/ChildProfilePage.approved": {
    "en": "Approved",
    "ar": "مقبول",
@@ -31236,10 +31243,10 @@
    "file": "src/components/orphans/VerificationBadge.tsx"
   },
   "components/orphans/VerificationBadge.hintReview": {
-   "en": "This file is being reviewed before it takes a new sponsorship.",
-   "ar": "يُراجَع الملف الآن قبل استقبال كفالةٍ جديدة.",
+   "en": "The review and matching of this file's details is not complete yet.",
+   "ar": "لم تكتمل مراجعة بيانات الملف ومطابقتها بعد.",
    "kind": "text",
-   "hash": "cc4c0bbc4d2f",
+   "hash": "09109b50f70e",
    "file": "src/components/orphans/VerificationBadge.tsx"
   },
   "components/orphans/VerificationBadge.hintTwo": {
@@ -34312,10 +34319,10 @@
    "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
   },
   "components/sponsorship/SponsorshipChildPage.trust.under_review": {
-   "en": "Under verification: the file is reviewed before it takes a new sponsorship.",
-   "ar": "قيد التحقق: يُراجَع الملف قبل أن يستقبل كفالةً جديدة.",
+   "en": "Under verification: the review and matching of the file's details is not complete yet.",
+   "ar": "قيد التحقق: لم تكتمل مراجعة بيانات الملف ومطابقتها بعد.",
    "kind": "text",
-   "hash": "68b4a6a158aa",
+   "hash": "b9cf958ffa70",
    "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
   },
   "components/sponsorship/SponsorshipChildPage.trustNote": {

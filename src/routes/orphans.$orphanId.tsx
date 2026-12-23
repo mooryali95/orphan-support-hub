@@ -1189,6 +1189,7 @@ function OrphanDetail() {
         label={t.support(isolate(orphan.display_name))}
         verifying={verifying || notOpen}
         verifyingText={notOpen ? t.notOpen : t.barVerifying}
+        pendingFile={verification?.level === "under_review"}
         similarLabel={t.barSimilar}
         hasSimilar={hasSimilar && !notOpen}
         lead={

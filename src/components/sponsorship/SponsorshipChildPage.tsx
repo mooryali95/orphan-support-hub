@@ -72,7 +72,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
     trust: {
       two_sources: "موثّق من مصدرين: طابقت المنصّة بيانات الملف بين الندوة ومكتبها في الدولة.",
       primary_source: "موثّق من الندوة: طابقت المنصّة بيانات الملف مع سجلّ الندوة.",
-      under_review: "قيد التحقق: يُراجَع الملف قبل أن يستقبل كفالةً جديدة.",
+      under_review: "قيد التحقق: لم تكتمل مراجعة بيانات الملف ومطابقتها بعد.",
     },
     trustNote: "الشارة درجةٌ وشهر فقط، ولا تذكر تفاصيل من الملف.",
     evidence: (delivered: number, paid: number) =>
@@ -116,7 +116,8 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
       two_sources:
         "Verified by two sources: the platform matched this file between WAMY and its country office.",
       primary_source: "Verified by WAMY: the platform matched this file against WAMY's record.",
-      under_review: "Under verification: the file is reviewed before it takes a new sponsorship.",
+      under_review:
+        "Under verification: the review and matching of the file's details is not complete yet.",
     },
     trustNote: "The badge is a level and a month only, with no details from the file.",
     evidence: (delivered: number, paid: number) =>
