@@ -39,6 +39,7 @@ export const PEOPLE = {
   },
   stranger: { at: "iman.gift", name: "إيمان ساو", role: "sponsor" },
   org: { at: "fatou", name: "فاتو ديالو", role: "care_org", run: true },
+  oldOrg: { at: "kadi", name: "كادي فال", role: "care_org", run: true },
   sponsor: { at: "ghada", name: "غادة سالم", role: "sponsor", run: true },
 };
 
@@ -134,7 +135,7 @@ export async function seedMonth(cfg, sql, note) {
   const people = {};
   for (const key of Object.keys(PEOPLE)) people[key] = await seedPerson(cfg, sql, key, run);
   note(
-    "auth.users, user_roles, country_staff, admin_test_accounts: ten people with their roles",
+    "auth.users, user_roles, country_staff, admin_test_accounts: eleven people with their roles",
     "accounts and roles come from the admin screens outside this path",
   );
   note(
@@ -173,26 +174,69 @@ export async function seedMonth(cfg, sql, note) {
   );
 
   const org = { id: randomUUID(), name: `دار الرجاء ${run}` };
-  await sql`insert into public.care_organizations (id, name, status, country_code, owner_id)
-            values (${org.id}, ${org.name}, 'approved', ${COUNTRY}, ${people.org.id})`;
+  await seedOrg(sql, org, people.org.id);
   const children = {};
-  for (const [i, c] of CHILDREN.entries()) {
-    const id = randomUUID();
-    children[c.key] = { id, name: c.name, need: c.need, code: `GM-${run}-${i + 1}`.toUpperCase() };
-    await sql`insert into public.orphans (id, code, display_name, gender, monthly_need, funded_monthly, currency,
-                status, country, org_id)
-              values (${id}, ${children[c.key].code}, ${c.name}, ${i % 2 ? "male" : "female"}, ${c.need}, 0, 'USD',
-                'under_review', ${COUNTRY}, ${org.id})`;
-    for (const kind of ["death_certificate", "guardianship_proof"])
-      await sql`insert into public.orphan_documents (orphan_id, kind, doc_type, storage_path, file_name, verified, verified_at)
-                values (${id}, ${kind}, ${kind}, ${`${id}/${kind}.pdf`}, ${`${kind}.pdf`}, true, now())`;
-    await sql`update public.orphans set status = 'approved', approved_at = now() - interval '3 days' where id = ${id}`;
-  }
+  for (const [i, c] of CHILDREN.entries())
+    children[c.key] = await seedChild(sql, org.id, `GM-${run}-${i + 1}`, c, i);
   note(
     "care_organizations, orphans, orphan_documents: one approved organisation and four approved children",
     "registration and approval have their own screens and tests, outside this path",
   );
   return { run, people, org, children };
+}
+
+const seedOrg = (sql, org, owner) =>
+  sql`insert into public.care_organizations (id, name, status, country_code, owner_id)
+      values (${org.id}, ${org.name}, 'approved', ${COUNTRY}, ${owner})`;
+
+/** طفلٌ معتمد بوثيقتيه، بكود هذا التشغيل. */
+async function seedChild(sql, org, at, c, i) {
+  const id = randomUUID();
+  const code = at.toUpperCase();
+  await sql`insert into public.orphans (id, code, display_name, gender, monthly_need, funded_monthly, currency,
+              status, country, org_id)
+            values (${id}, ${code}, ${c.name}, ${i % 2 ? "male" : "female"}, ${c.need}, 0, 'USD',
+              'under_review', ${COUNTRY}, ${org})`;
+  for (const kind of ["death_certificate", "guardianship_proof"])
+    await sql`insert into public.orphan_documents (orphan_id, kind, doc_type, storage_path, file_name, verified, verified_at)
+              values (${id}, ${kind}, ${kind}, ${`${id}/${kind}.pdf`}, ${`${kind}.pdf`}, true, now())`;
+  await sql`update public.orphans set status = 'approved', approved_at = now() - interval '90 days' where id = ${id}`;
+  return { id, name: c.name, need: c.need, code };
+}
+
+/** جهةٌ لم يُفتح تحويلها، وطفلٌ عندها كفله صاحبه بتحويلٍ بنكي بعملته، ولم يصل مبلغه بعد. */
+export async function seedOldHome(sql, s, note, { child, charge, currency, since }) {
+  const org = { id: randomUUID(), name: `دار السلام ${s.run}` };
+  await seedOrg(sql, org, s.people.oldOrg.id);
+  const kid = await seedChild(sql, org.id, `GM-${s.run}-5`, child, 0);
+  const sponsorship = randomUUID();
+  await sql`insert into public.sponsorships (id, sponsor_id, orphan_id, amount, currency, status, provider, created_at,
+              charge_amount, charge_currency, fx_pair, fx_rate, fx_as_of, fx_source)
+            values (${sponsorship}, ${s.people.sponsor.id}, ${kid.id}, ${kid.need}, 'USD', 'pending_payment', 'manual',
+              ${`${since}T06:00:00Z`}, ${charge}, ${currency}, ${`${currency}/USD`}, ${kid.need / charge}, ${since},
+              'نشرة البنك المركزي')`;
+  note(
+    "care_organizations, orphans, sponsorships: a second organisation, and one sponsorship by bank transfer that waits for its money since the month before last",
+    "the money must be older than the month the first organisation's transfers start, and nobody can wait two months",
+  );
+  return { org, kid, sponsorship };
+}
+
+/** أطفالٌ عند الجهة نفسها، وكفالاتهم على صفحة الدفع: بدؤها على الشاشة هو الخطوة 2b. */
+export async function seedAtCheckout(sql, s, note, children) {
+  const kids = [];
+  for (const [i, c] of children.entries()) {
+    const kid = await seedChild(sql, s.org.id, `GM-${s.run}-${6 + i}`, c, i + 1);
+    const sponsorship = randomUUID();
+    await sql`insert into public.sponsorships (id, sponsor_id, orphan_id, amount, currency, status, provider)
+              values (${sponsorship}, ${s.people.sponsor.id}, ${kid.id}, ${kid.need}, 'USD', 'pending_payment', 'fake')`;
+    kids.push({ ...kid, sponsorship });
+  }
+  note(
+    `orphans, sponsorships: ${children.length} more children, each with a sponsorship already at the payment page`,
+    "step 2b starts three on the screen; the money itself comes through the signed webhook",
+  );
+  return kids;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

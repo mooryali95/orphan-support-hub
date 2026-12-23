@@ -32,7 +32,7 @@ describe("بروفة شهر العطاء على التطبيق الحقيقي", 
 
   it("لا تنقص خطوةٌ من المسار", () => {
     expect(STEPS.map((s: { name: string }) => s.name.split(/[. ]/)[0])).toEqual(
-      "seed 1a 1b 2a 2b 3a 3b 3c 3d 3e 5a 5b 5c 6 7".split(" "),
+      "seed 1a 1b 2a 2b 3a 3b 3c 3d 3e 5a 5b 5c 5d 5e 6 7".split(" "),
     );
   });
 
