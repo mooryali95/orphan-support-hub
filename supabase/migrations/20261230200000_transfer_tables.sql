@@ -168,7 +168,8 @@ CREATE TABLE public.transfer_batches (
   transferred_on    DATE,
   recorded_at       TIMESTAMPTZ,
   received_on       DATE,
-  received_amount   NUMERIC(16,2) CHECK (received_amount > 0),
+  -- ما وصل وما عاد يُكتبان كما في كشف البنك: ثلاثة كسورٍ في ما قسّمه ISO إلى ألف (`money_scale`).
+  received_amount   NUMERIC CHECK (received_amount > 0 AND received_amount < 1e14 AND received_amount = round(received_amount, 3)),
   received_currency TEXT CHECK (received_currency ~ '^[A-Z]{3}$'),
   received_by       UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
   received_at       TIMESTAMPTZ,
@@ -327,7 +328,7 @@ CREATE TABLE public.transfer_returns (
   kind            TEXT NOT NULL DEFAULT 'return' CHECK (kind IN ('return', 'shortfall')),
   -- عاد قبل أن تسجّل الجهة ما وصلها: لم يصلها قطّ، فلا يُحسب ممّا عندها، ومبلغه بعملة التحويل.
   before_receipt  BOOLEAN NOT NULL DEFAULT false,
-  amount          NUMERIC(16,2) NOT NULL CHECK (amount > 0),
+  amount          NUMERIC NOT NULL CHECK (amount > 0 AND amount < 1e14 AND amount = round(amount, 3)),
   currency        TEXT NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
   returned_on     DATE NOT NULL,
   bank_ref        TEXT CHECK (length(btrim(bank_ref)) BETWEEN 3 AND 120),

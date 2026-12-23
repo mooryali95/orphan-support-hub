@@ -925,39 +925,73 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
 $$;
 -- أصغر ما يُدفع في اليد حقّاً بهذه العملة. السنت في ما يتداول الناس كسوره كلّ يوم، والواحد الصحيح في ما عداه: لا أحد
 -- يسلّم أسرةً 20,666.67 فرنكاً ولا 15,072.33 روبية. وعملةٌ لا نعرفها تُقرَّب إلى الواحد: يُسمّى كسرُها باقياً، ولا يعلق به تحويل.
+-- والدينار التونسي والليبي والدرهم المغربي كسورُها في كلّ جيب، وأصغرُ قطعةٍ متداولة منها عشرةُ مليمات وخمسون درهماً وعشرةُ سنتيمات.
 CREATE FUNCTION public.cash_unit(_currency TEXT) RETURNS numeric
 LANGUAGE sql IMMUTABLE SET search_path = public AS $$
-  SELECT CASE WHEN _currency = ANY ('{USD,EUR,GBP,CHF,CAD,AUD,NZD,SGD,SAR,AED,QAR,OMR,KWD,BHD,JOD,ILS,MYR,BAM,BGN,ZAR,BRL}') THEN 0.01 ELSE 1 END
+  SELECT CASE WHEN _currency = ANY ('{USD,EUR,GBP,CHF,CAD,AUD,NZD,SGD,SAR,AED,QAR,OMR,KWD,BHD,JOD,ILS,MYR,BAM,BGN,ZAR,BRL,TND}') THEN 0.01
+              WHEN _currency = 'LYD' THEN 0.05 WHEN _currency = 'MAD' THEN 0.10 ELSE 1 END
+$$;
+-- كم كسراً يكتبه كشفُ البنك بهذه العملة: ثلاثةٌ في ما قسّمه ISO 4217 إلى ألف، واثنان في غيره. به يُسجَّل ما وصل وما عاد
+-- كما يظهر، لا كما يُسلَّم في اليد.
+CREATE FUNCTION public.money_scale(_currency TEXT) RETURNS integer
+LANGUAGE sql IMMUTABLE SET search_path = public AS $$
+  SELECT CASE WHEN _currency = ANY ('{BHD,IQD,JOD,KWD,LYD,OMR,TND}') THEN 3 ELSE 2 END
 $$;
 -- المستحقّ لكلّ صفٍّ في تحويل، صفّاً صفّاً: فارغٌ قبل أن يُسجَّل الوصول، ولصفٍّ عاد قبله.
 --  * وصل بعملته كاملاً، أو ناقصاً ولم يُقبل نقصه بعد: المُرسل نفسه.
 --  * وصل بعملةٍ أخرى، أو ناقصاً وقبِله مديرٌ لم يشارك: نصيبه ممّا وصل على قدر المُرسل.
 --  * وكلاهما مقرَّبٌ إلى أسفل إلى ما يُدفع في اليد (`cash_unit`)، فما يُطلب من الجهة تستطيع تسليمه وكتابته صادقة. وما
---    بقي من التقريب يُسمّى في حساب التحويل (`remainder`).
---  * وصفٌّ خرج منه قبل القبول أكثرُ من نصيبه (سُلّم كاملاً أو عاد كاملاً) يبقى على ما خرج، ويقتسم الباقون الباقي.
-CREATE FUNCTION public.transfer_batch_dues(_batch UUID) RETURNS TABLE (id UUID, due NUMERIC)
+--    بقي من التقريب يُسمّى في حساب التحويل (`remainder`). و`share` نصيبُه قبل التقريب: أكثرُ ما يعود به كشفُ البنك له.
+--  * وصفٌّ خرج منه أكثرُ من نصيبه (سُلّم له أو عاد قبل القبول) يبقى على ما خرج إن لم يسعه باقي التقريب، ويقتسم الباقون ما
+--    بقي: لا يزيد مجموعُ ما خرج وما يستحقّه الباقون على ما وصل، فلا يبقى صفٌّ لا يُسلَّم له مستحقُّه.
+-- ما خرج من كلّ صفٍّ وصل: ما سُلّم لأسرته، أو ما عاد منه (`back`).
+CREATE FUNCTION public.transfer_batch_out(_batch UUID) RETURNS TABLE (id UUID, sent NUMERIC, gone NUMERIC, back BOOLEAN)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  WITH b AS (
-    SELECT q.received_amount AS received, q.received_currency = q.currency AND q.received_ok_at IS NOT NULL AS cut,
-           q.received_currency <> q.currency AS other, public.transfer_effective_total(q.id) AS total, public.cash_unit(q.received_currency) AS unit
-      FROM public.transfer_batches q WHERE q.id = _batch AND q.received_on IS NOT NULL),
-  r AS (
-    SELECT d.id, d.amount AS sent, COALESCE(d.handed_amount, y.back, 0) AS out,
-           COALESCE(d.handed_amount, y.back, 0) / d.amount AS rate
-      FROM public.disbursements d LEFT JOIN LATERAL (SELECT sum(t.amount) AS back FROM public.transfer_returns t
-             WHERE t.disbursement_id = d.id AND t.kind = 'return' AND NOT t.before_receipt AND t.state = 'confirmed') y ON true
-     WHERE d.batch_id = _batch AND NOT EXISTS (SELECT 1 FROM public.transfer_returns t
-             WHERE t.disbursement_id = d.id AND t.kind = 'return' AND t.before_receipt AND t.state = 'confirmed')),
-  s AS (
-    SELECT r.*, COALESCE(sum(r.out) OVER w, 0) AS out_before, COALESCE(sum(r.sent) OVER w, 0) AS sent_before FROM r
-    WINDOW w AS (ORDER BY r.rate DESC, r.id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)),
-  o AS (SELECT s.*, b.cut AND s.out * (b.total - s.sent_before) > (b.received - s.out_before) * s.sent AS over FROM s CROSS JOIN b),
-  k AS (SELECT COALESCE(sum(o.out) FILTER (WHERE o.over), 0) AS out, COALESCE(sum(o.sent) FILTER (WHERE o.over), 0) AS sent FROM o)
-  SELECT o.id, CASE WHEN o.over THEN LEAST(o.out, o.sent)
-                    WHEN b.cut OR b.other THEN round(floor((b.received - k.out) * o.sent / ((b.total - k.sent) * b.unit)) * b.unit, 2)
-                    ELSE round(floor(o.sent / b.unit) * b.unit, 2) END
-    FROM o CROSS JOIN b CROSS JOIN k
+  SELECT d.id, d.amount, COALESCE(d.handed_amount, (SELECT sum(t.amount) FROM public.transfer_returns t
+           WHERE t.disbursement_id = d.id AND t.kind = 'return' AND NOT t.before_receipt AND t.state = 'confirmed'), 0), d.status = 'returned'
+    FROM public.disbursements d
+   WHERE d.batch_id = _batch AND NOT EXISTS (SELECT 1 FROM public.transfer_returns t
+           WHERE t.disbursement_id = d.id AND t.kind = 'return' AND t.before_receipt AND t.state = 'confirmed')
 $$;
+-- كم يطلب هؤلاء ممّا وصل: لكلّ صفٍّ أكبرُ ما خرج منه وما يحقّ له. وما أُعيد باسم التحويل كلّه باقي صفوفٍ عادت ناقصة، فلا
+-- يُعدّ مرّتين. و`_open` يُدخل ما اقتُرحت إعادته ولم يُؤكَّد.
+CREATE FUNCTION public.transfer_claims(_batch UUID, _ids UUID[], _dues NUMERIC[], _open BOOLEAN DEFAULT false) RETURNS numeric
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  WITH t AS MATERIALIZED (SELECT r.disbursement_id AS row, sum(r.amount) AS amount FROM public.transfer_returns r
+         WHERE r.batch_id = _batch AND NOT r.before_receipt AND (r.state = 'confirmed' OR (_open AND r.state = 'proposed')) GROUP BY 1)
+  SELECT COALESCE(sum(GREATEST(u.due, d.handed_amount)) FILTER (WHERE NOT q.back), 0)
+         + GREATEST(COALESCE(sum(GREATEST(u.due, t.amount)) FILTER (WHERE q.back), 0),
+                    COALESCE(sum(t.amount) FILTER (WHERE q.back), 0) + COALESCE((SELECT t.amount FROM t WHERE t.row IS NULL), 0))
+    FROM unnest(_ids, _dues) u(id, due) JOIN public.disbursements d ON d.id = u.id LEFT JOIN t ON t.row = d.id
+   CROSS JOIN LATERAL (SELECT d.status = 'returned' OR t.amount IS NOT NULL AS back) q
+$$;
+REVOKE ALL ON FUNCTION public.transfer_batch_out(UUID), public.transfer_claims(UUID, UUID[], NUMERIC[], BOOLEAN), public.cash_unit(TEXT), public.money_scale(TEXT) FROM PUBLIC, anon, authenticated;
+CREATE FUNCTION public.transfer_batch_dues(_batch UUID) RETURNS TABLE (id UUID, due NUMERIC, share NUMERIC)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+#variable_conflict use_column
+DECLARE _b public.transfer_batches; _state TEXT; _unit NUMERIC; _total NUMERIC; _in NUMERIC; _left NUMERIC; _sent NUMERIC; _need NUMERIC;
+        _over UUID[] := '{}'; _more UUID[];
+BEGIN
+  SELECT * INTO _b FROM public.transfer_batches b WHERE b.id = _batch AND b.received_on IS NOT NULL;
+  IF NOT FOUND THEN RETURN; END IF;
+  _state := public.transfer_received_state(_batch); _unit := public.cash_unit(_b.received_currency); _total := public.transfer_effective_total(_batch);
+  -- وصل ناقصاً ولم يُقبل: تُقاس الأنصبة على المُرسل كأنه وصل كلّه.
+  _in := CASE WHEN _state = 'short' THEN _total ELSE _b.received_amount END;
+  _left := _in; _sent := _total;
+  WHILE _state IN ('ok', 'accepted') AND _sent > 0 LOOP
+    SELECT array_agg(q.id) FILTER (WHERE q.gone > q.mine), public.transfer_claims(_batch, array_agg(q.id), array_agg(q.mine)) INTO _more, _need
+      FROM (SELECT r.id, r.gone, floor(_left * r.sent / (_sent * _unit)) * _unit AS mine FROM public.transfer_batch_out(_batch) r WHERE NOT r.id = ANY (_over)) q;
+    EXIT WHEN _need <= _left OR _more IS NULL;
+    _over := _over || _more;
+    SELECT _left - sum(r.gone) FILTER (WHERE r.id = ANY (_more)), COALESCE(sum(r.sent) FILTER (WHERE NOT r.id = ANY (_over)), 0) INTO _left, _sent
+      FROM public.transfer_batch_out(_batch) r;
+  END LOOP;
+  RETURN QUERY SELECT r.id, round(CASE WHEN r.id = ANY (_over) THEN LEAST(r.gone, CASE WHEN _b.received_currency = _b.currency THEN r.sent ELSE x.first END)
+                                       ELSE GREATEST(floor(_left * r.sent / (_sent * _unit)) * _unit, 0) END, 2),
+                      CASE WHEN r.id = ANY (_over) THEN LEAST(r.gone, CASE WHEN _b.received_currency = _b.currency THEN r.sent ELSE x.first END)
+                           ELSE GREATEST(trunc(_left * r.sent / _sent, public.money_scale(_b.received_currency)), 0) END
+                 FROM public.transfer_batch_out(_batch) r CROSS JOIN LATERAL (SELECT floor(_in * r.sent / (_total * _unit)) * _unit AS first) x;
+END $$;
 CREATE FUNCTION public.transfer_row_due(_disbursement UUID) RETURNS numeric
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT q.due FROM public.disbursements d CROSS JOIN LATERAL public.transfer_batch_dues(d.batch_id) q
@@ -980,13 +1014,16 @@ $$;
 -- و`before_gap` ما أعاده البنك قبل أن يصلها ولم يظهر كلّه في حسابنا، بعملة التحويل: لا يُجمع مع ما عندها.
 -- ولا يستقرّ تحويلٌ ينقصه شيء، ولا وصولٌ لم يُصدَّق، ولا صفُّ أسرةٍ سُلّم لها ولم يُؤكَّد.
 -- الأنصبة تُقرَّب إلى أسفل، فيبقى من التقريب ما ليس نصيبَ أحد: `remainder`، يُغلق عليه التحويل ويُسمّى. وهو ما وصل ناقصاً
--- الأنصبة كلّها بالضبط، لا هامشٌ يُقدَّر.
+-- الأنصبة كلّها بالضبط، لا هامشٌ يُقدَّر. و`leftover` ما بقي عند الجهة ولا يحقّ لأسرة: هو ما يُطلب منها إعادته وما يقترحه
+-- المدير، رقمٌ واحد يُحسب هنا وتقرؤه الشاشتان، وليس فيه باقي التقريب ولا نصيبُ من لم يُسلَّم له بعد.
 CREATE FUNCTION public.transfer_batch_balance(_batch UUID)
-RETURNS TABLE (undistributed NUMERIC, waiting NUMERIC, open_rows INTEGER, before_gap NUMERIC, settled BOOLEAN, remainder NUMERIC)
+RETURNS TABLE (undistributed NUMERIC, waiting NUMERIC, open_rows INTEGER, before_gap NUMERIC, settled BOOLEAN, remainder NUMERIC, leftover NUMERIC)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT q.received - q.handed - q.back, q.waiting, q.open_rows, q.bounced - q.back_before, v.settled,
-         CASE WHEN v.settled AND q.received IS NOT NULL THEN GREATEST(q.received - q.handed - q.back - q.waiting, 0) ELSE 0 END
-    FROM (SELECT b.received_amount AS received, COALESCE(sum(u.due), 0) AS dues, b.total - public.transfer_effective_total(b.id) AS bounced,
+         CASE WHEN v.settled AND q.received IS NOT NULL THEN GREATEST(q.received - q.handed - q.back - q.waiting, 0) ELSE 0 END,
+         GREATEST(q.received - q.handed - q.back - q.kept_dues - GREATEST(q.received - q.claims, 0), 0)
+    FROM (SELECT b.received_amount AS received, COALESCE(public.transfer_claims(b.id, array_agg(d.id), array_agg(u.due)), 0) AS claims,
+                 COALESCE(sum(u.due) FILTER (WHERE d.status IN ('transferred', 'waiting_family') AND d.handed_on IS NULL), 0) AS kept_dues, b.total - public.transfer_effective_total(b.id) AS bounced,
                  COALESCE(sum(d.handed_amount), 0) AS handed,
                  (SELECT COALESCE(sum(r.amount) FILTER (WHERE NOT r.before_receipt), 0) FROM public.transfer_returns r
                    WHERE r.batch_id = b.id AND r.state = 'confirmed') AS back,
@@ -1000,7 +1037,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
            WHERE b.id = _batch GROUP BY b.id) q
    CROSS JOIN LATERAL (SELECT q.open_rows = 0 AND q.bounced <= q.back_before AND CASE WHEN q.received IS NULL THEN q.kept = 0
            ELSE public.transfer_received_state(_batch) NOT IN ('unverified', 'short')
-            AND abs(q.received - q.handed - q.back - q.waiting) <= q.received - q.dues END AS settled) v
+            AND q.received - q.handed - q.back - q.waiting BETWEEN 0 AND q.received - q.claims END AS settled) v
 $$;
 
 -- ما نقص من نصيب طفلٍ عاد ناقصاً ولم تُقفل قصّته بعد. فارغٌ لغيره.
@@ -1140,7 +1177,7 @@ BEGIN
       FROM public.transfer_candidates(_b.country_code, _b.org_id, _b.currency, _b.month) c JOIN public.orphans o ON o.id = c.orphan_id
      WHERE c.verdict <> 'ok' AND NOT c.outside), '[]'::jsonb) ELSE '[]'::jsonb END,
     'account', (SELECT jsonb_build_object('undistributed', x.undistributed, 'waiting', x.waiting, 'open_rows', x.open_rows, 'before_gap', x.before_gap,
-                                              'remainder', x.remainder)
+                                              'remainder', x.remainder, 'leftover', x.leftover)
                   FROM public.transfer_batch_balance(_batch) x),
     'returns', CASE WHEN _admin OR public.transfer_step_code((SELECT id FROM public.transfer_settings WHERE org_id = _b.org_id
                        AND country_code = _b.country_code AND status = 'active'), 'confirm') IS NULL THEN COALESCE((

@@ -111,10 +111,16 @@ CREATE FUNCTION pg_temp.fund(_kind TEXT, _id UUID, _amount NUMERIC) RETURNS text
 -- الجهة ترفع إيصالها وتسجّل ما سلّمته.
 CREATE FUNCTION pg_temp.hand_row(_row UUID, _org UUID, _amount NUMERIC, _cur TEXT) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE _p TEXT := pg_temp.as_user(pg_temp.owner_of(_org), format('org_slip_upload_path(%L, %L)', _row, 'IMG_1.JPEG'))->>'path';
+        _j JSONB; _was JSONB; _bad TEXT; _b UUID := (SELECT batch_id FROM public.disbursements WHERE id = _row);
 BEGIN
   IF _p IS NULL THEN RETURN jsonb_build_object('ok', false, 'code', 'no_path'); END IF;
   INSERT INTO storage.objects (bucket_id, name, metadata) VALUES ('transfer-slips', _p, jsonb_build_object('eTag', '"' || md5(_p) || '"', 'mimetype', 'image/jpeg'));
-  RETURN pg_temp.as_user(pg_temp.owner_of(_org), format('org_mark_handover(%L, %L, %L, %L, %L)', _row, public.transfer_today(), _amount, _cur, _p));
+  IF public.transfer_received_state(_b) IN ('ok', 'accepted') THEN SELECT jsonb_object_agg(u.id, u.due) INTO _was FROM public.transfer_batch_dues(_b) u WHERE u.id <> _row; END IF;
+  _j := pg_temp.as_user(pg_temp.owner_of(_org), format('org_mark_handover(%L, %L, %L, %L, %L)', _row, public.transfer_today(), _amount, _cur, _p));
+  -- عُرفت الأنصبة: ما سُلّم لأسرةٍ الآن لا يُنقص نصيبَ غيرها.
+  SELECT string_agg((_was->>u.id::text) || ' صار ' || u.due, ' ؛ ') INTO _bad FROM public.transfer_batch_dues(_b) u WHERE u.due < (_was->>u.id::text)::numeric;
+  IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C2 ما سُلّم لأسرةٍ أكل نصيب أخرى', _bad); END IF;
+  RETURN _j;
 END $$;
 CREATE FUNCTION pg_temp.settle_all(_fee NUMERIC) RETURNS jsonb LANGUAGE sql AS $$
   SELECT pg_temp.as_user('finance', format('transfer_settlement_import(%L::jsonb, %L, false)', jsonb_agg(jsonb_build_object('payment_ref', q.ref, 'currency', q.cur,
@@ -433,6 +439,8 @@ BEGIN
     IF _x.id IS NULL THEN RETURN '-'; END IF;
     IF _op = 'hand' THEN
       _a := COALESCE(CASE pg_temp.rnd(4) WHEN 0 THEN round(_x.due * 0.9, 2) WHEN 1 THEN _x.amount ELSE _x.due END, _x.amount);
+      -- وتزيد الجهة لأسرةٍ أحياناً: قطعةً، أو خُمسَ نصيبها. ما زاد عن باقي التقريب يُرفض حين تُعرف الأنصبة.
+      IF NOT current_setting('mc.known')::boolean AND _r % 5 < 2 THEN _a := COALESCE(_x.due, _x.amount) * CASE _r % 5 WHEN 0 THEN 1.2 ELSE 1 END + pg_temp.coin(_x.in_hand); END IF;
       -- ما يُعدّ في اليد: بأصغر نقدٍ في عملته.
       _a := GREATEST(floor(_a / pg_temp.coin(_x.in_hand)), 1) * pg_temp.coin(_x.in_hand);
       RETURN concat(_pre, _a, ' من ', COALESCE(_x.due::text, '؟'), ' ', pg_temp.said(pg_temp.hand_row(_x.id, _x.home, _a, _x.in_hand)));
@@ -440,6 +448,9 @@ BEGIN
       RETURN pg_temp.said(pg_temp.as_user(pg_temp.owner_of(_x.home), format('org_mark_handover(%L, NULL, NULL, NULL, NULL, %L)', _x.id, 'family_unreachable')));
     ELSIF _op = 'back' THEN
       _a := CASE CASE current_setting('mc.op') WHEN 'shortfall' THEN 0 ELSE pg_temp.rnd(3) END WHEN 0 THEN round(COALESCE(_x.due, _x.amount) * 0.9, 2) ELSE COALESCE(_x.due, _x.amount) END;
+      -- وكشفُ البنك يُظهر النصيب بكسره، لا ما يُدفع في اليد.
+      IF NOT current_setting('mc.known')::boolean AND _r % 2 = 0 AND _a = _x.due THEN
+        _a := COALESCE((SELECT u.share FROM public.transfer_batch_dues(_x.batch_id) u WHERE u.id = _x.id), _a); END IF;
       RETURN _a || ' من ' || COALESCE(_x.due::text, '؟') || ' ' || pg_temp.said(pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, %L, %L)', _x.id, public.transfer_today(), 'BK-' || pg_temp.rnd(1000000), _a, 'أعاده البنك')));
     END IF;
     RETURN concat(_pre, pg_temp.said(pg_temp.as_user('confirmer', CASE WHEN _x.handed_on IS NULL THEN format('transfer_family_wait(%L, %L)', _x.id, 'لم يُوصل إلى أسرته') ELSE format('transfer_confirm_delivery(%L)', _x.id) END)));
@@ -645,13 +656,13 @@ BEGIN
 
   SELECT string_agg('p' || q.n, ' ؛ ') INTO _bad FROM pg_temp.mc_now q WHERE q.batch = 'cancelled';
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C3 سطرٌ محجوز في تحويلٍ أُلغي', _bad); END IF;
-  -- وما قُبل وصوله ناقصاً: ما سُلّم وما عاد وما بقي لمن لم يُسلَّم له لا يتجاوز ما وصل الجهة.
+  -- وحيثما عُرفت الأنصبة (وصل كاملاً، أو قُبل، بأيّ عملة): ما سُلّم وما عاد وما بقي لمن لم يُسلَّم له لا يتجاوز ما وصل الجهة.
   SELECT string_agg(q.total || ' من ' || q.received_amount, ' ؛ ') INTO _bad FROM (
     SELECT b.received_amount, (SELECT sum(CASE WHEN d.handed_amount IS NOT NULL THEN d.handed_amount WHEN d.status = 'returned' THEN COALESCE(r.back, 0) ELSE public.transfer_row_due(d.id) END)
              FROM public.disbursements d LEFT JOIN LATERAL (SELECT sum(t.amount) AS back FROM public.transfer_returns t
-               WHERE t.disbursement_id = d.id AND t.kind = 'return' AND NOT t.before_receipt AND t.state = 'confirmed') r ON true WHERE d.batch_id = b.id) AS total
-      FROM public.transfer_batches b WHERE b.status = 'recorded' AND b.received_ok_at IS NOT NULL AND b.received_currency = b.currency
-       AND NOT EXISTS (SELECT 1 FROM public.disbursements d WHERE d.batch_id = b.id AND d.handed_amount > public.transfer_row_due(d.id))) q WHERE q.total > q.received_amount;
+               WHERE t.disbursement_id = d.id AND t.kind = 'return' AND NOT t.before_receipt AND t.state = 'confirmed') r ON true WHERE d.batch_id = b.id)
+             + COALESCE((SELECT sum(t.amount) FROM public.transfer_returns t WHERE t.batch_id = b.id AND t.disbursement_id IS NULL AND NOT t.before_receipt AND t.state = 'confirmed'), 0) AS total
+      FROM public.transfer_batches b WHERE b.status = 'recorded' AND (b.received_ok_at IS NOT NULL OR (b.received_currency = b.currency AND b.received_amount >= public.transfer_effective_total(b.id)))) q WHERE q.total > q.received_amount;
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C2 يُسلَّم أكثرُ ممّا وصل', _bad); END IF;
   -- C4 وما يحقّ للأسرة يُعدّ في اليد: لا سنتَ في روبيةٍ ولا في فرنك. وما ترك التقريبُ من التحويل كلّه أقلّ من وحدةٍ لكلّ صفّ.
   SELECT string_agg(q.cur || ' ' || q.due, ' ؛ ') INTO _bad FROM (SELECT COALESCE(b.received_currency, b.currency) AS cur, public.transfer_row_due(d.id) AS due
@@ -907,7 +918,7 @@ END $$;
 
 -- كلّ تحويلٍ خرج ماله له نهاية: كلُّ صاحب خطوةٍ يعمل خطوته، فيُغلق.
 CREATE FUNCTION pg_temp.finish(_batch UUID) RETURNS void LANGUAGE plpgsql AS $$
-DECLARE _b public.transfer_batches; _d RECORD; _r RECORD; _log TEXT := ''; _j JSONB; _over BOOLEAN := pg_temp.rnd(2) = 0;
+DECLARE _b public.transfer_batches; _d RECORD; _r RECORD; _log TEXT := ''; _j JSONB; _left TEXT; _over BOOLEAN := pg_temp.rnd(2) = 0;
 BEGIN
   FOR _i IN 1..3 LOOP
     FOR _r IN SELECT id FROM public.transfer_returns WHERE batch_id = _batch AND state = 'proposed' AND before_receipt LOOP
@@ -937,12 +948,20 @@ BEGIN
       IF _d.handed_amount IS DISTINCT FROM _d.due THEN _log := _log || ' تسليم ' || _d.due || ':' || pg_temp.code(pg_temp.hand_row(_d.id, _b.org_id, _d.due, (SELECT received_currency FROM public.transfer_batches WHERE id = _batch))); END IF;
       _log := _log || ' تأكيد:' || pg_temp.code(pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _d.id)));
     END LOOP;
-    FOR _d IN SELECT d.id FROM public.disbursements d JOIN public.transfer_batch_lines l ON l.disbursement_id = d.id AND l.released_at IS NULL WHERE d.batch_id = _batch AND d.status = 'returned' LOOP
+    -- وما نقص ممّا عاد: يُقال إنه لن يعود، أو تُعيده الجهة باسم التحويل كلّه. وأيُّهما سبق أُغلق به.
+    FOR _d IN SELECT d.id FROM public.disbursements d JOIN public.transfer_batch_lines l ON l.disbursement_id = d.id AND l.released_at IS NULL WHERE d.batch_id = _batch AND d.status = 'returned'
+               AND (_i > 1 OR current_setting('mc.known')::boolean OR hashtextextended(_b.batch_no::text, current_setting('mc.seed')::int) % 2 = 0) LOOP
       _j := pg_temp.as_user('approver', format('transfer_shortfall_propose(%L, %L)', _d.id, 'رسمٌ أخذه البنك')); _log := _log || ' نقص:' || pg_temp.code(_j);
       IF _j->>'id' IS NOT NULL THEN _log := _log || ':' || pg_temp.code(pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'نتحمّله'))); END IF;
     END LOOP;
     IF (SELECT closed_at IS NULL FROM public.transfer_batches WHERE id = _batch) THEN
-      _j := pg_temp.as_user('approver', format('transfer_remainder_propose(%L, %L, %L, %L)', _batch, public.transfer_today(), 'RM-' || _i || _batch, 'عاد باقيه')); _log := _log || ' باقٍ:' || pg_temp.code(_j);
+      -- ما تطلبه شاشةُ الجهة هو ما تقوله شاشةُ المدير، وهو ما يُسجَّل.
+      SELECT x->>'leftover' INTO _left FROM jsonb_array_elements(pg_temp.as_user(pg_temp.owner_of(_b.org_id), 'org_transfer_batches()')->'batches') x WHERE x->>'id' = _batch::text;
+      IF _left IS DISTINCT FROM pg_temp.as_user('plain', format('transfer_batch_get(%L)', _batch))->'account'->>'leftover' THEN PERFORM pg_temp.broken('C2 باقي الجهة رقمان', _left); END IF;
+      _j := pg_temp.as_user('approver', format('transfer_remainder_propose(%L, %L, %L, %L)', _batch, public.transfer_today(), 'RM-' || _i || _batch, 'عاد باقيه'));
+      IF EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.id = (_j->>'id')::uuid AND NOT r.before_receipt AND r.amount IS DISTINCT FROM _left::numeric) THEN
+        PERFORM pg_temp.broken('C2 يُطلب من الجهة غيرُ ما يُسجَّل', _left || ' و' || (_j->>'amount')); END IF;
+      _log := _log || ' باقٍ:' || pg_temp.code(_j);
       IF _j->>'id' IS NOT NULL THEN _log := _log || ':' || pg_temp.code(pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'عاد إلى حسابنا'))); END IF;
     END IF;
   END LOOP;
@@ -1049,6 +1068,8 @@ BEGIN
     _log := '{}'; _err := NULL;
     BEGIN
       PERFORM set_config('mc.seed', _seed::text, true); PERFORM set_config('mc.k', '0', true);
+      -- ما كُتب خطؤه من قبل يُعاد بخطواته كما كانت: لا يُزاد في صفوفه ما لم يكن فيها.
+      PERFORM set_config('mc.known', (_seed = ANY ('{9511,9583,10031,10279,10655}'))::text, true);
       _mode := _seed % 4; _mix := CASE _mode WHEN 1 THEN _all || _road || _road || _road WHEN 2 THEN _all || _back || _back || _back WHEN 3 THEN _all || _gap || _gap || _gap ELSE _all || _road || _back END;
       FOR _i IN 1 .. 14 LOOP
         -- البداية مالٌ وإعداد، ثم ما تأتي به البذرة. وما لا محلّ له في هذا الحال أو رُفض يُسحب غيره.

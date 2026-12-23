@@ -272,12 +272,17 @@ BEGIN
   _j := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b));
   IF (_j->'account'->>'undistributed')::numeric <> 334 THEN RAISE EXCEPTION 'FAIL — ما بقي عند الجهة: %', _j->'account'; END IF;
   _j := pg_temp.as_user('approver', format('transfer_remainder_propose(%L, %L, %L, %L)', _b, _t, 'BACK-R', 'أعادت الجهة ما بقي'));
-  IF (_j->>'amount')::numeric <> 334 OR _j->>'currency' <> 'LKR' THEN RAISE EXCEPTION 'FAIL — الباقي يحسبه الخادم: %', _j; END IF;
+  -- 333 من نصيب الثالث. والروبيةُ الرابعة والثلاثون باقي التقريب، ليست نصيبَ أحد: لا تُطلب ولا تُسجَّل، ويُسمّيها التحويل حين يُغلق.
+  IF (_j->>'amount')::numeric <> 333 OR _j->>'currency' <> 'LKR' THEN RAISE EXCEPTION 'FAIL — الباقي يحسبه الخادم: %', _j; END IF;
+  IF (SELECT (x->>'leftover')::numeric FROM jsonb_array_elements(pg_temp.as_user('owner', 'org_transfer_batches()')->'batches') x WHERE x->>'id' = _b::text) IS DISTINCT FROM 333
+     OR (pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'account'->>'leftover')::numeric IS DISTINCT FROM 333 THEN
+    RAISE EXCEPTION 'FAIL — ما تطلبه شاشةُ الجهة غيرُ ما يسجّله المدير'; END IF;
   _ret := (_j->>'id')::uuid;
   _j := pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _ret, 'ظهر في كشف البنك'));
   IF NOT (_j->>'closed')::boolean OR (SELECT closed_at FROM public.transfer_batches WHERE id = _b) IS NULL THEN RAISE EXCEPTION 'FAIL — لم يُغلق بعد تسجيل الباقي: %', _j; END IF;
+  IF (pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'account'->>'remainder')::numeric <> 1 THEN RAISE EXCEPTION 'FAIL — باقي التقريب لا يُسمّى'; END IF;
   PERFORM pg_temp.want('لا باقي بعده', 'approver', format('transfer_remainder_propose(%L, %L, %L, %L)', _b, _t, 'BACK-RR', 'سببٌ مكتوب'), 'bad_state');
-  RAISE NOTICE 'PASS — TH-07: بعملتين، والباقي حتى آخر روبيةٍ قبل الإغلاق';
+  RAISE NOTICE 'PASS — TH-07: بعملتين، وكلّ نصيبٍ حتى آخر روبيةٍ قبل الإغلاق';
 END $$;
 
 -- TH-08 تحويلٌ ارتدّ كلّه قبل أن يصل: تعود صفوفه ويُغلق بلا «وصل».

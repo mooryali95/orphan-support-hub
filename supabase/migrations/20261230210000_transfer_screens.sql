@@ -100,7 +100,7 @@ BEGIN
             CROSS JOIN LATERAL (SELECT CASE WHEN b.status = 'recorded' THEN public.transfer_received_state(b.id) END AS state,
                    EXISTS (SELECT 1 FROM public.transfer_returns x WHERE x.batch_id = b.id AND x.state = 'proposed') AS pending) s
             LEFT JOIN LATERAL (SELECT s.state, NOT s.pending AND s.state IS DISTINCT FROM 'unverified' AND x.open_rows = 0
-                   AND (x.undistributed > x.waiting OR x.before_gap > 0)
+                   AND (x.leftover > 0 OR x.before_gap > 0)
                    -- وصل ناقصاً ولم يُقبل، ونصيبُ طفلٍ عاد ناقصاً: لا يُعرف نقصُه حتى يُقبل، فلا يُدعى المعتمِد إلى رفض.
                    AND NOT (s.state = 'short' AND EXISTS (SELECT 1 FROM public.disbursements d WHERE d.batch_id = b.id AND d.status = 'returned'
                               AND public.transfer_row_due(d.id) IS NOT NULL AND public.transfer_row_missing(d.id) > 0)) AS gap
