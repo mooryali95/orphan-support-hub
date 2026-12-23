@@ -1379,6 +1379,26 @@ BEGIN
 END $function$
 ;
 
+-- أقفالُ من يعتمد تخصيصاً أو يلغيه، بترتيب كلّ من يمسّ مال كفالة: سجلّ الدعم، ثم الطفل وكفالته، ثم دفعاتها. وصفُّ التخصيص بعدها.
+CREATE FUNCTION public.fund_allocation_lock(_id UUID) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _a public.fund_allocations; _g UUID; _s UUID;
+BEGIN
+  SELECT * INTO _a FROM public.fund_allocations WHERE id = _id;
+  IF NOT FOUND THEN RETURN; END IF;
+  SELECT g.id, g.sponsorship_id INTO _g, _s FROM public.guest_supports g
+   WHERE _a.source_kind IN ('guest_support', 'pledge') AND _a.source_id = CASE _a.source_kind WHEN 'pledge' THEN g.pledge_id ELSE g.id END;
+  IF _a.source_kind = 'sponsorship' THEN _s := _a.source_id; END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('fund_alloc:' || q.k, 11)) FROM (
+    SELECT 'guest_support:' || _g::text AS k WHERE _g IS NOT NULL
+    UNION SELECT _a.source_kind || ':' || _a.source_id::text ORDER BY 1) q;
+  PERFORM public.sponsorship_lock(_s);
+  PERFORM 1 FROM public.sponsorship_payments p WHERE p.id IN (SELECT i.payment_id FROM public.fund_allocation_parts i WHERE i.allocation_id = _id)
+    ORDER BY p.id FOR NO KEY UPDATE;
+  PERFORM 1 FROM public.guest_supports g WHERE g.id = _g FOR NO KEY UPDATE;
+END $$;
+REVOKE ALL ON FUNCTION public.fund_allocation_lock(UUID) FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.admin_fund_allocation_approve(_id uuid, _reason text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1396,6 +1416,8 @@ BEGIN
   IF length(btrim(COALESCE(_reason, ''))) NOT BETWEEN 3 AND 500 THEN
     RETURN jsonb_build_object('ok', false, 'code', 'reason_required');
   END IF;
+  -- قفلُ المصدر قبل صفّه، كما يأخذهما الإلغاء.
+  PERFORM public.fund_allocation_lock(_id);
   SELECT * INTO _a FROM public.fund_allocations WHERE id = _id FOR UPDATE;
   IF NOT FOUND OR _a.voided_at IS NOT NULL OR _a.status <> 'draft' THEN
     RETURN jsonb_build_object('ok', false, 'code', 'not_found');
@@ -1404,7 +1426,6 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'code', 'same_person');
   END IF;
   -- المصدر قد رُدّ أو أُلغي منذ المسوّدة: يُعاد الفحص.
-  PERFORM pg_advisory_xact_lock(hashtextextended('fund_alloc:' || _a.source_kind || ':' || _a.source_id::text, 11));
   -- تخصيصُ كفالةٍ يُعاد فحصه على الدفعات التي سُجّل منها، لا على غيرها.
   IF _a.source_kind = 'sponsorship' THEN
     SELECT COALESCE(sum(i.amount), 0) AS pinned, COALESCE(bool_or(x.promised > 0), false) AS promised,
@@ -1440,6 +1461,28 @@ BEGIN
   RETURN jsonb_build_object('ok', true);
 END $function$
 ;
+
+-- الإلغاء يُعيد المبلغ إلى دفعته: يغيّر ما يُردّ منها وما يُرسل، فيقف في الدور نفسه مع ردّها وتجهيزها والقرار فيها.
+CREATE OR REPLACE FUNCTION public.admin_fund_allocation_void(_id UUID, _reason TEXT)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.has_role(auth.uid(), 'admin') THEN
+    RAISE EXCEPTION 'not_authorised' USING ERRCODE = '42501';
+  END IF;
+  IF COALESCE(auth.jwt()->>'aal', '') <> 'aal2' THEN
+    RAISE EXCEPTION 'mfa_required' USING ERRCODE = '42501';
+  END IF;
+  IF length(btrim(COALESCE(_reason, ''))) NOT BETWEEN 3 AND 500 THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'reason_required');
+  END IF;
+  PERFORM public.fund_allocation_lock(_id);
+  UPDATE public.fund_allocations SET voided_at = now(), voided_by = auth.uid(), void_reason = btrim(_reason)
+   WHERE id = _id AND voided_at IS NULL;
+  IF NOT FOUND THEN RETURN jsonb_build_object('ok', false, 'code', 'not_found'); END IF;
+  INSERT INTO public.fund_allocation_audit (actor, action, allocation_id, reason)
+  VALUES (auth.uid(), 'void', _id, btrim(_reason));
+  RETURN jsonb_build_object('ok', true);
+END $fn$;
 
 CREATE OR REPLACE FUNCTION public.admin_fund_sources(_country text)
  RETURNS jsonb

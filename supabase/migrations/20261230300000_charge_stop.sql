@@ -289,13 +289,34 @@ BEGIN
 END $$;
 
 -- مبلغ البند ما بقي على ردّه، كما يقوله `payment_places`: ردُّ نصفه من لوحة المزوّد يُنقصه، وإلغاءُ تخصيصٍ يزيده.
+-- ويُحسب بعد أن يُمسك البند، في قراءةٍ جديدة: حدثان معاً لا يكتب ثانيهما ما رآه قبل أوّلهما.
 CREATE FUNCTION public.refund_due_sync(_source UUID) RETURNS void
-LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
-  UPDATE public.money_issues m SET amount = q.promised
-    FROM (SELECT x.promised FROM public.paid_sums v CROSS JOIN LATERAL public.payment_places(NULL, NULL, ARRAY[v.sponsorship_id]) x
-           WHERE v.source_id = _source AND x.source_id = _source) q
-   WHERE m.kind = 'refund_due' AND m.status = 'open' AND m.detail->>'source_id' = _source::text AND q.promised > 0
-$$;
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _id UUID; _due NUMERIC;
+BEGIN
+  SELECT m.id INTO _id FROM public.money_issues m
+   WHERE m.kind = 'refund_due' AND m.status = 'open' AND m.detail->>'source_id' = _source::text FOR NO KEY UPDATE;
+  IF NOT FOUND THEN RETURN; END IF;
+  SELECT x.promised INTO _due FROM public.payment_places(NULL, NULL, ARRAY(SELECT v.sponsorship_id FROM public.paid_sums v WHERE v.source_id = _source)) x
+   WHERE x.source_id = _source;
+  UPDATE public.money_issues SET amount = _due WHERE id = _id AND _due > 0 AND amount IS DISTINCT FROM _due;
+END $$;
+-- كلُّ بندِ ردٍّ مفتوحٍ اختلف مبلغه عمّا يقوله `payment_places` يُصحَّح كلّ ساعة، أيّاً كان ما غيّره.
+CREATE FUNCTION public.refund_due_sync_all() RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _r RECORD; _n INTEGER := 0;
+BEGIN
+  FOR _r IN WITH m AS MATERIALIZED (SELECT i.sponsorship_id, i.detail->>'source_id' AS source, i.amount FROM public.money_issues i
+                                     WHERE i.kind = 'refund_due' AND i.status = 'open')
+            SELECT x.source_id, x.sponsorship_id FROM public.payment_places(NULL, NULL, ARRAY(SELECT DISTINCT m.sponsorship_id FROM m), true) x
+              JOIN m ON m.source = x.source_id::text WHERE x.promised > 0 AND x.promised IS DISTINCT FROM m.amount ORDER BY 1 LOOP
+    PERFORM 1 FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id WHERE s.id = _r.sponsorship_id FOR NO KEY UPDATE OF o, s SKIP LOCKED;
+    CONTINUE WHEN NOT FOUND;
+    PERFORM public.refund_due_sync(_r.source_id);
+    _n := _n + 1;
+  END LOOP;
+  RETURN _n;
+END $$;
 CREATE FUNCTION public.refund_due_amount_follows() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
@@ -523,6 +544,7 @@ BEGIN
     RETURN jsonb_build_object('busy', true);
   END IF;
   PERFORM public.refund_due_follow();
+  PERFORM public.refund_due_sync_all();
   -- المنتهية يُسأل عنها إن بقيت لها دفعةٌ بلا تحويل: أكثرها أُرسل كلّ ما فيه منذ زمن.
   WITH v AS MATERIALIZED (SELECT q.sponsorship_id FROM public.sponsorship_over q)
   SELECT COALESCE(array_agg(h.id), '{}') INTO _long FROM (
