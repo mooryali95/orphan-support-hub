@@ -1033,7 +1033,7 @@ export function TicketOfficers() {
         <div role="alert" className="mt-3 text-small leading-7">
           <p>{errText(t, refused)}</p>
           {refused === "mfa_required" && (
-            <Button asChild variant="outline" className="mt-2">
+            <Button asChild variant="outline" className="mt-2 h-auto min-h-11 whitespace-normal">
               <Link to="/account">{t.officerAccount}</Link>
             </Button>
           )}

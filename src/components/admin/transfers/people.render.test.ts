@@ -14,8 +14,8 @@ vi.mock("@tanstack/react-start", async (real) => ({
 
 vi.mock("@tanstack/react-router", async (real) => ({
   ...(await real<object>()),
-  Link: ({ to, children }: { to: string; children: ReactNode }) =>
-    createElement("a", { href: to }, children),
+  Link: ({ to, className, children }: { to: string; className?: string; children: ReactNode }) =>
+    createElement("a", { href: to, className }, children),
 }));
 
 /** ما يقرؤه المدير وهو يسمّي ويعتمد ويرفع حجزاً: أسماءٌ ورموز، لا حرفٌ من بريد ولا معرّف حساب. */
@@ -155,5 +155,9 @@ describe("تكليف مسؤول الحماية", () => {
     );
     expect(weak).toMatch(/role="alert".*الدخول بخطوتين.*<a href="\/account"/);
     expect(weak).not.toContain("<select");
+    // على هاتفٍ ضيّق ينكسر سطر الباب داخل بطاقته، ولا يخرج منها بالإنجليزية.
+    const door = weak.match(/<a href="\/account" class="([^"]*)"/)?.[1] ?? "";
+    expect(door).toContain("whitespace-normal");
+    expect(door).not.toContain("whitespace-nowrap");
   });
 });
