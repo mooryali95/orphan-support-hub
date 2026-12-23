@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { PanelState } from "@/components/admin/PanelState";
+import { useQuietWhenEmpty } from "@/components/admin/QuietPanels";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -23,6 +24,7 @@ import { defineCopy, useCopy } from "@/lib/locale";
  */
 export const COPY = defineCopy("components/admin/GuestReviewPanel", {
   ar: {
+    name: "دعمٌ بلا حساب يحتاج مراجعة",
     title: (n: number) => `دعمٌ بلا حساب يحتاج مراجعة (${n})`,
     empty: "لا دعم بلا حساب ينتظر المراجعة.",
     next: "تظهر هنا الدفعات التي لا تطابق، وما رُدّ أو نوزع فيه، حتى تُقرّها.",
@@ -79,6 +81,7 @@ export const COPY = defineCopy("components/admin/GuestReviewPanel", {
     },
   },
   en: {
+    name: "Guest support needing review",
     title: (n: number) => `Guest support needing review (${n})`,
     empty: "No guest support is waiting for review.",
     next: "Mismatched payments, refunds and disputes appear here until you acknowledge them.",
@@ -145,12 +148,13 @@ export function GuestReviewPanel() {
     queryKey: ["guest-reviews"],
     queryFn: () => fetchRows(),
   });
-  if (data && !data.allowed) return null;
   const rows = data?.rows ?? [];
+  const quiet = useQuietWhenEmpty(t.name, data?.allowed === true && !isError && rows.length === 0);
+  if (data && !data.allowed) return null;
 
   return (
     <>
-      <section>
+      <section hidden={quiet}>
         <h2 className="text-lg font-bold">{t.title(rows.length)}</h2>
         <div className="mt-4 space-y-3">
           <PanelState
@@ -217,7 +221,9 @@ function TransferLog() {
     getNextPageParam: (last) => (last.more ? (last.rows[last.rows.length - 1] ?? null) : null),
   });
   const rows = q.data?.pages.flatMap((p) => p.rows) ?? [];
-  if (q.data?.pages[0] && !q.data.pages[0].allowed) return null;
+  const allowed = q.data?.pages[0]?.allowed;
+  const quiet = useQuietWhenEmpty(t.title, allowed === true && !q.isError && rows.length === 0);
+  if (allowed === false || quiet) return null;
 
   return (
     <section className="mt-10" aria-labelledby="claim-transfer-log-title">

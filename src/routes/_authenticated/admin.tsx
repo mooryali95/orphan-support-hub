@@ -14,6 +14,7 @@ import LaunchReadiness from "@/components/admin/LaunchReadiness";
 import PlatformHolds from "@/components/admin/PlatformHolds";
 import { AwaitingTransfers } from "@/components/admin/AwaitingTransfers";
 import { GuestReviewPanel } from "@/components/admin/GuestReviewPanel";
+import { QuietPanels } from "@/components/admin/QuietPanels";
 import { SystemHealth } from "@/components/admin/SystemHealth";
 import { SupervisorAdmin } from "@/components/qualification/SupervisorAdmin";
 import { AccessQueue } from "@/components/protection/AccessQueue";
@@ -458,14 +459,16 @@ function AdminPage() {
               <Suspense fallback={<Skeleton className="h-64 w-full" />}>
                 <TransferBatches />
               </Suspense>
-              <AwaitingTransfers />
-              <GuestReviewPanel />
-              <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-                <GuestAdminViews />
-              </Suspense>
-              <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-                <FundAllocationsAdmin />
-              </Suspense>
+              <QuietPanels>
+                <AwaitingTransfers />
+                <GuestReviewPanel />
+                <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                  <GuestAdminViews />
+                </Suspense>
+                <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                  <FundAllocationsAdmin />
+                </Suspense>
+              </QuietPanels>
               {/* the ledger import and reports sit last: their chunk loads near the viewport */}
               <NearView className="min-h-64">
                 <Suspense fallback={<Skeleton className="h-64 w-full" />}>

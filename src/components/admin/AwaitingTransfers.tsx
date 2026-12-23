@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { PanelState } from "@/components/admin/PanelState";
+import { useQuietWhenEmpty } from "@/components/admin/QuietPanels";
 import { defineCopy, useCopy } from "@/lib/locale";
 import { Button } from "@/components/ui/button";
 import { listAwaitingTransfers } from "@/lib/manual-payments.functions";
@@ -20,6 +21,7 @@ const COPY = defineCopy("components/admin/AwaitingTransfers", {
   ar: {
     empty: "لا توجد كفالات عالقة بانتظار الدفع.",
     next: "حين يختار كافلٌ التحويل البنكي تظهر كفالته هنا لتطابقها بما وصل.",
+    name: "تحويلات بانتظار التأكيد",
     title: (n: number) => `تحويلات بانتظار التأكيد (${n})`,
     monthly: "شهرياً",
     once: "لمرة واحدة",
@@ -30,6 +32,7 @@ const COPY = defineCopy("components/admin/AwaitingTransfers", {
   en: {
     empty: "No sponsorships are waiting for payment.",
     next: "When a sponsor chooses bank transfer, the sponsorship appears here for you to match.",
+    name: "Transfers awaiting confirmation",
     title: (n: number) => `Transfers awaiting confirmation (${n})`,
     monthly: "monthly",
     once: "one time",
@@ -50,6 +53,8 @@ export function AwaitingTransfers() {
   });
 
   const rows = (data?.allowed && data.rows) || [];
+  const quiet = useQuietWhenEmpty(t.name, data?.allowed === true && !isError && rows.length === 0);
+  if (quiet) return null;
 
   return (
     <section>

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8798,
+ "count": 8804,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -1262,6 +1262,13 @@
    "hash": "13f57d1d8d75",
    "file": "src/components/admin/AwaitingTransfers.tsx"
   },
+  "components/admin/AwaitingTransfers.name": {
+   "en": "Transfers awaiting confirmation",
+   "ar": "تحويلات بانتظار التأكيد",
+   "kind": "text",
+   "hash": "f3ee2370d273",
+   "file": "src/components/admin/AwaitingTransfers.tsx"
+  },
   "components/admin/AwaitingTransfers.next": {
    "en": "When a sponsor chooses bank transfer, the sponsorship appears here for you to match.",
    "ar": "حين يختار كافلٌ التحويل البنكي تظهر كفالته هنا لتطابقها بما وصل.",
@@ -2167,6 +2174,13 @@
    "ar": "سجل نقل الدعم",
    "kind": "text",
    "hash": "2422fc43f358",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.name": {
+   "en": "Guest support needing review",
+   "ar": "دعمٌ بلا حساب يحتاج مراجعة",
+   "kind": "text",
+   "hash": "00095c11358c",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.next": {
@@ -3245,6 +3259,27 @@
    "kind": "text",
    "hash": "c35bae3dafab",
    "file": "src/components/admin/PlatformHolds.tsx"
+  },
+  "components/admin/QuietPanels.end": {
+   "en": ".",
+   "ar": ".",
+   "kind": "text",
+   "hash": "0696ea22bb58",
+   "file": "src/components/admin/QuietPanels.tsx"
+  },
+  "components/admin/QuietPanels.nothing": {
+   "en": "Nothing right now in:",
+   "ar": "لا شيء الآن في:",
+   "kind": "text",
+   "hash": "8f9a3703b138",
+   "file": "src/components/admin/QuietPanels.tsx"
+  },
+  "components/admin/QuietPanels.sep": {
+   "en": ", ",
+   "ar": "، ",
+   "kind": "text",
+   "hash": "b07e750c1a03",
+   "file": "src/components/admin/QuietPanels.tsx"
   },
   "components/admin/SystemHealth.lead": {
    "en": "Operations, dispatch and the data mirror in one card: what's running, what's behind and what needs attention.",
@@ -14912,6 +14947,13 @@
    "ar": "لا دعم مدفوعاً ينتظر الربط.",
    "kind": "text",
    "hash": "9ebb5c2cbe93",
+   "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
+  },
+  "components/admin/guest-views/GuestAdminViews.unclaimed.name": {
+   "en": "Paid support not linked to an account",
+   "ar": "دعمٌ مدفوع لم يُربط بحساب",
+   "kind": "text",
+   "hash": "a618bc4a6fac",
    "file": "src/components/admin/guest-views/GuestAdminViews.tsx"
   },
   "components/admin/guest-views/GuestAdminViews.unclaimed.next": {

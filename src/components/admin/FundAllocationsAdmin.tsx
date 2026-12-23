@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useQuietWhenEmpty } from "@/components/admin/QuietPanels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDemo } from "@/lib/demo-mode";
@@ -194,6 +195,11 @@ function AllocList({
   const locale = useLocale();
   const items = q.data && q.data.ok ? q.data.data.items : [];
   const failed = q.isError || (q.data !== undefined && !q.data.ok);
+  const quiet = useQuietWhenEmpty(
+    `${t.title} (${title})`,
+    !q.isPending && !failed && items.length === 0,
+  );
+  if (quiet) return null;
   return (
     <div>
       <h3 className="text-title font-bold">{title}</h3>

@@ -38,4 +38,30 @@ describe("the team's transfers, opened for a step", () => {
     );
     expect(await show(3)).toBe(false);
   });
+
+  it("the door at the top opens it however it was left, even when pressed before its code arrived", async () => {
+    waiting.n = 1;
+    const seen: string[] = [];
+    const summary = { focus: () => seen.push("focus") };
+    const createNodeMock = () => ({
+      scrollIntoView: () => seen.push("scroll"),
+      querySelector: () => summary,
+    });
+    const team = [{ code: "SN", role: "supervisor" }];
+    let page!: ReactTestRenderer;
+    const open = () => page.root.findByType("details").props["open"] as boolean;
+    // ضُغط الباب والقسم لم يُركَّب بعد: يفتح حين يصل ويأتي إليه القارئ
+    await act(async () => {
+      page = create(createElement(TeamTransfers, { team, asked: 1 }), { createNodeMock });
+    });
+    expect(open()).toBe(true);
+    expect(seen).toEqual(["scroll", "focus"]);
+    await act(async () =>
+      page.root.findByType("details").props["onToggle"]({ currentTarget: { open: false } }),
+    );
+    expect(open()).toBe(false);
+    await act(async () => page.update(createElement(TeamTransfers, { team, asked: 2 })));
+    expect(open()).toBe(true);
+    expect(seen).toEqual(["scroll", "focus", "scroll", "focus"]);
+  });
 });
