@@ -780,7 +780,7 @@ function around(fn, who, world) {
   return undefined;
 }
 const overviewSample = {
-  money: { fees: 0, failed: 0, balance: 0, pending: 0, disputed: 0, collected: 0, disbursed: 0 },
+  money: { fees: 0, failed: 0, pending: 0, disputed: 0, collected: 0, disbursed: 0 },
   orphans: {
     total: 0,
     published: 0,

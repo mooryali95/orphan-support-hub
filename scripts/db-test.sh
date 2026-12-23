@@ -56,6 +56,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/catalog-verification.sql \
               supabase/tests/ledger-verification.sql \
               supabase/tests/transfer-readers-verification.sql \
+              supabase/tests/sponsorship-balance-verification.sql \
               supabase/tests/transfer-settings-verification.sql \
               supabase/tests/transfer-batches-verification.sql \
               supabase/tests/transfer-handover-verification.sql \

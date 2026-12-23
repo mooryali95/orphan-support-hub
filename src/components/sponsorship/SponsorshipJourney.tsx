@@ -22,8 +22,9 @@ import { Input } from "@/components/ui/input";
 import { useDataFn } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { SampleBadge } from "@/components/impact/SupportImpactParts";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoney, formatMoneyExact } from "@/lib/format";
 import {
+  refundOf,
   verifyLedgerReceipt,
   type LedgerMonth,
   type LedgerPayment,
@@ -75,6 +76,9 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     failedHint: "لم يكتمل دفع هذا الشهر، ولم يُخصم منك شيء عنه.",
     disputedHint: "فُتحت منازعةٌ على هذا الدفع لدى مزوّد الدفع، ويبقى الشهر معلّقاً حتى تُحسم.",
     refundedHint: "رُدّ مبلغ هذا الشهر إليك، فلا يُحسب في سجلّ تبرّعاتك.",
+    partBack: (paid: string, back: string) => `دُفع ${paid}، ورُدّ إليك منه ${back}`,
+    wholeBack: (paid: string) => `دُفع ${paid}، ورُدّ إليك كلّه`,
+    invoiceBack: (back: string) => `رُدّ منها ${back}`,
     payNow: "ادفع الآن",
     invoices: "فواتير الشهر",
     invoice: "الفاتورة",
@@ -89,7 +93,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     verifyOpen: "تحقّق من إيصالٍ محفوظ",
     verifyOpenSample: "افتح فحص الإيصال (محاكاة)",
     receiptHint:
-      "يُحسب من حقائق الشهر: الفواتير ومعاملاتها، والمدفوع، والتحويل، والوصول وتاريخه. إن تغيّر شيءٌ منها لاحقاً تغيّر الإيصال.",
+      "يُحسب من حقائق الشهر: الفواتير ومعاملاتها، والمدفوع، والتحويل، والوصول وتاريخه. إن تغيّر شيءٌ منها لاحقاً تغيّر الإيصال. وما رُدّ من دفعةٍ يُكتب بجوارها ولا يغيّره.",
     savedReceipt: "الإيصال المحفوظ",
     verify: "تحقّق",
     verifyFailed: "تعذّر التحقّق",
@@ -144,6 +148,9 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
       "A dispute is open on this payment with the payment provider; the month stays on hold until it is settled.",
     refundedHint:
       "This month's amount was refunded to you, so it does not count in your record of donations.",
+    partBack: (paid: string, back: string) => `${paid} paid, ${back} of it returned to you`,
+    wholeBack: (paid: string) => `${paid} paid, all of it returned to you`,
+    invoiceBack: (back: string) => `${back} returned`,
     payNow: "Pay now",
     invoices: "Invoices for the month",
     invoice: "Invoice",
@@ -158,7 +165,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     verifyOpen: "Check a saved receipt",
     verifyOpenSample: "Open the receipt check (simulated)",
     receiptHint:
-      "Computed from the month's facts: invoices and their transactions, the amount paid, the transfer, and the delivery and its date. If any of them changes later, the receipt changes.",
+      "Computed from the month's facts: invoices and their transactions, the amount paid, the transfer, and the delivery and its date. If any of them changes later, the receipt changes. A part returned from a payment is written beside it and does not change the receipt.",
     savedReceipt: "Saved receipt",
     verify: "Check",
     verifyFailed: "Couldn't check",
@@ -450,6 +457,7 @@ function MonthNode({
   const line = packageLine(m);
   const next = PACKAGE_STEPS.find((s) => !stepReached(line, s));
   const status = m.payment_status;
+  const back = refundOf(m);
   const summary = line.issue
     ? c.pay[line.issue]
     : line.refunded
@@ -489,9 +497,19 @@ function MonthNode({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">{summary}</span>
-          {Number(m.paid) > 0 && (
-            <span className="block text-xs text-muted-foreground tabular-nums">
-              {formatMoney(m.paid, currency, locale)}
+          {(Number(m.paid) > 0 || back) && (
+            <span
+              className="block text-xs text-muted-foreground tabular-nums"
+              data-part-back={back ? "" : undefined}
+            >
+              {!back
+                ? formatMoney(m.paid, currency, locale)
+                : line.refunded
+                  ? c.wholeBack(formatMoneyExact(back.paid, currency, locale))
+                  : c.partBack(
+                      formatMoneyExact(back.paid, currency, locale),
+                      formatMoneyExact(back.back, currency, locale),
+                    )}
             </span>
           )}
         </span>
@@ -587,6 +605,11 @@ function Invoices({ payments }: { payments: LedgerPayment[] }) {
               >
                 {c.pay[p.status]}
               </span>
+              {p.status === "paid" && refundOf(p) && (
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {c.invoiceBack(formatMoneyExact(refundOf(p)!.back, p.currency, locale))}
+                </span>
+              )}
               {p.receipt_url && (
                 <a
                   href={p.receipt_url}

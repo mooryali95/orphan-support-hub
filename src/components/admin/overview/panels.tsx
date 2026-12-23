@@ -5,15 +5,18 @@ import {
   attentionTotals,
   countryRows,
   dueRows,
+  fundsLines,
   kindRows,
   PERIODS,
   ratesMissing,
   regionRows,
   STALE_DECISION_DAYS,
   trendView,
+  undisbursedFunds,
   waitingDays,
   type AttentionItem,
   type DonorsSummary,
+  type FundsStatement,
   type Loaded,
   type Period,
   type Severity,
@@ -25,7 +28,7 @@ import { PanelSkeleton } from "@/components/admin/PanelState";
 import { useGivingCopy } from "@/config/giving-tracks";
 import { CONTINENT_LABEL, countryName } from "@/lib/countries";
 import { approxMoney, currencyName } from "@/lib/currency";
-import { formatCount, formatMoney, fundingPercent } from "@/lib/format";
+import { formatCount, formatMoney, formatMoneyExact, fundingPercent } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import type { GeoCountryRow } from "@/lib/protection.functions";
 import { cn } from "@/lib/utils";
@@ -42,6 +45,7 @@ import {
   Panel,
   Quiet,
   Segmented,
+  SignedMoney,
   SplitBar,
   TabLink,
 } from "./parts";
@@ -445,19 +449,25 @@ export function SupportPanel({
                         hint={t.creditedHint}
                         value={formatMoney(r.committed, r.currency, locale)}
                       />
-                      <Fig
-                        label={t.charged}
-                        hint={t.chargedHint}
-                        value={formatMoney(r.collected, r.currency, locale)}
-                      />
+                      {!r.funds && (
+                        <Fig
+                          label={t.charged}
+                          hint={t.chargedHint}
+                          value={formatMoney(r.collected, r.currency, locale)}
+                        />
+                      )}
                       <Fig label={t.gap} value={formatMoney(r.gap, r.currency, locale)} />
-                      <Fig
-                        label={t.disbursed}
-                        value={formatMoney(r.disbursed, r.currency, locale)}
-                      />
-                      <Fig label={t.balance} value={formatMoney(r.balance, r.currency, locale)} />
+                      {!r.funds && (
+                        <Fig
+                          label={t.disbursed}
+                          value={formatMoney(r.disbursed, r.currency, locale)}
+                        />
+                      )}
                       <Fig label={t.pending} value={formatMoney(r.pending, r.currency, locale)} />
                     </div>
+                    {r.funds && r.funds.received !== 0 && (
+                      <FundsAccount funds={r.funds} currency={r.currency} />
+                    )}
                     {(r.failed > 0 || r.disputed > 0) && (
                       <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-destructive">
                         <TriangleAlert aria-hidden="true" className="size-3.5" strokeWidth={2} />
@@ -472,12 +482,60 @@ export function SupportPanel({
                   </div>
                 );
               })}
-              <p className="text-xs leading-6 text-muted-foreground">{t.currencyNote}</p>
+              <div className="space-y-2 text-xs leading-6 text-muted-foreground">
+                {undisbursedFunds(rows).length > 0 && (
+                  <p>
+                    {t.fundsNote}
+                    {undisbursedFunds(rows).some((f) => f.amount < 0) && <> {t.fundsNegative}</>}
+                  </p>
+                )}
+                <p>{t.currencyNote}</p>
+              </div>
             </div>
           )}
         </div>
       </div>
     </Panel>
+  );
+}
+
+/** أجزاء المال بعملةٍ واحدة ثم حاصلها، كما في كشفٍ يجمعه القارئ بنفسه. */
+function FundsAccount({ funds, currency }: { funds: FundsStatement; currency: string }) {
+  const t = useCopy(COPY);
+  const locale = useLocale();
+  const money = (n: number) => formatMoneyExact(n, currency, locale);
+  return (
+    <div className="mt-4" data-funds={currency}>
+      <h4 className="text-xs font-semibold text-muted-foreground">{t.fundsHead}</h4>
+      <dl className="ov-divide ov-rule-top mt-2">
+        {fundsLines(funds).map((l) => (
+          <div key={l.key} className="flex items-baseline justify-between gap-4 py-1.5">
+            <dt className="min-w-0 text-sm leading-6 text-muted-foreground">
+              {t.fundsLine[l.key]}
+              {l.key === "allocated" && funds.allocatedDraft > 0 && (
+                <span className="block text-xs leading-5">
+                  {t.fundsDraft(money(funds.allocatedDraft))}
+                </span>
+              )}
+            </dt>
+            <dd className="shrink-0 text-sm leading-6 font-semibold">
+              <SignedMoney amount={l.amount} currency={currency} plus={l.key === "cameBack"} />
+            </dd>
+          </div>
+        ))}
+        <div className="flex items-baseline justify-between gap-4 py-2" data-funds-result>
+          <dt className="min-w-0 text-sm leading-6 font-bold">{t.funds}</dt>
+          <dd className="shrink-0 text-base leading-6 font-bold">
+            <SignedMoney amount={funds.undisbursed} currency={currency} />
+          </dd>
+        </div>
+      </dl>
+      {funds.unsettled > 0 && (
+        <p className="text-xs leading-5 text-muted-foreground">
+          {t.fundsUnsettled(money(funds.unsettled))}
+        </p>
+      )}
+    </div>
   );
 }
 

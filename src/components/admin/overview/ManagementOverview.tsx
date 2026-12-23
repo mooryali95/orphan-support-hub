@@ -1,6 +1,6 @@
 import { Download, FlaskConical, Printer, RefreshCw, TriangleAlert } from "lucide-react";
 import { AdminTrustStrip } from "@/components/admin/AdminTrustStrip";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 
 import { DashboardShell } from "@/components/DashboardShell";
 import { Button } from "@/components/ui/button";
@@ -16,10 +16,13 @@ import {
   donorsSummary,
   dueRows,
   firmTotal,
+  FUNDS_KEYS,
+  fundsLines,
   overviewCsv,
   parsePeriod,
   sourceStates,
   supportRows,
+  undisbursedFunds,
   unifiedTotal,
   waitingDays,
   type AdminTab,
@@ -38,7 +41,14 @@ import { cn } from "@/lib/utils";
 import { COPY } from "./copy";
 import "./overview.css";
 import { AttentionPanel, CountriesPanel, DonorsPanel, DuePanel, SupportPanel } from "./panels";
-import { Meter, OverviewActionsContext, SampleTag, TabLink, type OverviewActions } from "./parts";
+import {
+  Meter,
+  OverviewActionsContext,
+  SampleTag,
+  SignedMoney,
+  TabLink,
+  type OverviewActions,
+} from "./parts";
 import { useOverviewData, type AdminSourceFns } from "./useOverviewData";
 
 const SCREENS: AdminTab[] = [
@@ -216,7 +226,6 @@ export default function ManagementOverview({
           t.charged,
           t.gap,
           t.disbursed,
-          t.balance,
           t.pending,
           c.failed,
           c.disputed,
@@ -227,11 +236,34 @@ export default function ManagementOverview({
           r.collected,
           r.gap,
           r.disbursed,
-          r.balance,
           r.pending,
           r.failed,
           r.disputed,
         ]),
+      },
+      {
+        // الأجزاء بإشاراتها ثم حاصلها: تُجمع في الجدول كما تُقرأ على الشاشة.
+        title: t.fundsHead,
+        head: [
+          c.currency,
+          ...FUNDS_KEYS.map((k) => t.fundsLine[k]),
+          t.funds,
+          t.fundsColumns.draft,
+          t.fundsColumns.unsettled,
+        ],
+        rows: model.rows.flatMap((r) =>
+          r.funds
+            ? [
+                [
+                  r.currency,
+                  ...fundsLines(r.funds, true).map((l) => l.amount),
+                  r.funds.undisbursed,
+                  r.funds.allocatedDraft,
+                  r.funds.unsettled,
+                ],
+              ]
+            : [],
+        ),
       },
       {
         title: t.supportTitle,
@@ -570,7 +602,7 @@ export default function ManagementOverview({
  * الرقم الذي تبدأ به اللوحة: الالتزام الشهري. بالعملة الموحّدة بسعرٍ معتمد مخزَّن
  * حين تتوفّر مجاميع القاعدة وأسعارها؛ وإلا فتقريبٌ معلَّم «≈» بالسعر الاسترشادي.
  */
-function Hero({
+export function Hero({
   rows,
   summary,
   active,
@@ -585,7 +617,8 @@ function Hero({
   const locale = useLocale();
   const committed = firmTotal(summary, "committed") ?? unifiedTotal(rows, "committed");
   const collected = firmTotal(summary, "collected") ?? unifiedTotal(rows, "collected");
-  const balance = firmTotal(summary, "balance") ?? unifiedTotal(rows, "balance");
+  // ما لم يُصرف: مبلغٌ لكلّ عملة من سطور لوحة العملات نفسها، لا معادلٌ واحد يُظنّ نقداً.
+  const funds = undisbursedFunds(rows);
   const money = (x: UnifiedTotal) =>
     x.basis === "indicative"
       ? approxMoney(Math.round(x.amount), x.currency, locale)
@@ -631,9 +664,21 @@ function Hero({
         {(
           [
             [t.heroSponsorships, formatCount(active, locale)],
-            [t.heroCollected, collected ? money(collected) : "—"],
-            [t.heroBalance, balance ? money(balance) : "—"],
-          ] as const
+            [
+              collected && !collected.exact ? t.heroCollectedIn : t.heroCollected,
+              collected ? money(collected) : "—",
+            ],
+            [
+              t.funds,
+              funds.length > 0
+                ? funds.map((f) => (
+                    <span key={f.currency} className="block" data-hero-funds={f.currency}>
+                      <SignedMoney amount={f.amount} currency={f.currency} />
+                    </span>
+                  ))
+                : "—",
+            ],
+          ] as Array<[string, ReactNode]>
         ).map(([label, value]) => (
           <div key={label} className="min-w-0">
             <dd className="ov-hero-fig">{value}</dd>

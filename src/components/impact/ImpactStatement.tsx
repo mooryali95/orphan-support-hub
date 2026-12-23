@@ -5,8 +5,7 @@ import { StatTile } from "@/components/kit/StatTile";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { useNow } from "@/hooks/useHydrated";
-import { formatMoney } from "@/lib/format";
-import { evidenceFromLedger, evidenceTotals } from "@/lib/impact-evidence";
+import { evidenceFromLedger, evidenceTotals, writeGiven } from "@/lib/impact-evidence";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import type { KindSummaryPart } from "@/lib/impact-record";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
@@ -179,7 +178,7 @@ export function ImpactStatement({
   const given =
     totals.given.length === 0
       ? c.noGiven
-      : totals.given.map((t) => formatMoney(t.amount, t.currency, locale)).join(" · ");
+      : totals.given.map((t) => writeGiven(t, locale)).join(" · ");
   // one statement band: three figures on one card, parted by hairlines, one number size and
   // one label structure on every cell; on phones the three still sit in one row
   const tile =

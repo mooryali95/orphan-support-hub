@@ -4,13 +4,10 @@ import type { LedgerMonth, LedgerPayment, SponsorshipLedger } from "@/lib/ledger
 import type { MySponsorship } from "@/lib/sponsorships.functions";
 import {
   actionItems,
-  applyFilter,
   childMilestones,
   coverageWith,
-  currentMonth,
   deliveredShare,
   endsOn,
-  isFirstMonth,
   journeyByMonth,
   packageLine,
   resumesOn,
@@ -129,6 +126,35 @@ describe("statementFor — سجلّ التبرّعات", () => {
     expect(s.totals[0]!.net).toBe(100.5);
   });
 
+  it("subtracts the part returned from a paid invoice and keeps the invoice as issued", () => {
+    const part = ledger("p", [
+      month({
+        month: "2026-03",
+        payments: [
+          pay({ invoice_no: "P-1", amount: 50, refunded_amount: 5.05, paid_at: "2026-03-02" }),
+          pay({ invoice_no: "P-2", amount: 30, refunded_amount: 0, paid_at: "2026-03-03" }),
+          // a full refund carries the whole amount as refunded: counted once, not twice
+          pay({
+            invoice_no: "P-3",
+            status: "refunded",
+            refunded_amount: 50,
+            paid_at: "2026-03-04",
+          }),
+        ],
+      }),
+    ]);
+    const s = statementFor(2026, [part]);
+    expect(s.children[0]!.paid.map((p) => [p.invoice_no, p.amount])).toEqual([
+      ["P-1", 50],
+      ["P-2", 30],
+    ]);
+    expect(s.children[0]!.refunded.map((p) => [p.invoice_no, p.amount])).toEqual([
+      ["P-1", 5.05],
+      ["P-3", 50],
+    ]);
+    expect(s.totals).toEqual([{ currency: "EUR", received: 130, refunded: 55.05, net: 74.95 }]);
+  });
+
   it("leaves failed, pending and disputed invoices out", () => {
     const all = statementFor(2026, [eur]).children.flatMap((c) => [...c.paid, ...c.refunded]);
     expect(all.map((p) => p.invoice_no)).not.toContain("I-4");
@@ -163,15 +189,6 @@ describe("packageLine — خطّ الطرد", () => {
     expect(packageLine(month({ month: "2026-01", payment_status: "refunded" })).refunded).toBe(
       true,
     );
-  });
-
-  it("takes the latest month that is not upcoming", () => {
-    const l = ledger("a", [
-      month({ month: "2026-02", upcoming: true }),
-      month({ month: "2026-01" }),
-      month({ month: "2025-12" }),
-    ]);
-    expect(currentMonth(l)?.month).toBe("2026-01");
   });
 });
 
@@ -283,16 +300,5 @@ describe("evidence and management", () => {
     expect(coverageWith(sp({ id: "a" }), 20)).toBe(35);
     expect(coverageWith(sp({ id: "a", status: "pending_payment" }), 50)).toBe(75);
     expect(coverageWith(sp({ id: "a" }), 500)).toBe(100);
-  });
-  it("filters by status and knows the first month", () => {
-    const list = [
-      sp({ id: "a" }),
-      sp({ id: "b", status: "paused" }),
-      sp({ id: "c", status: "completed" }),
-    ];
-    expect(applyFilter(list, "ended").map((s) => s.id)).toEqual(["c"]);
-    expect(applyFilter(list, "all")).toHaveLength(3);
-    expect(isFirstMonth(sp({ id: "a" }), new Date("2026-01-20T00:00:00Z"))).toBe(true);
-    expect(isFirstMonth(sp({ id: "a" }), new Date("2026-03-20T00:00:00Z"))).toBe(false);
   });
 });

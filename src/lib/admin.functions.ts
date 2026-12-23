@@ -31,7 +31,6 @@ export type AdminOverview = {
     pending: number;
     failed: number;
     disbursed: number;
-    balance: number;
   };
   /**
    * لكلّ عملةٍ مجاميعها (PRD-14). الحقول المجمّعة أعلاه تضيف اليورو إلى
@@ -52,7 +51,15 @@ export type AdminOverview = {
     failed: number;
     disputed: number;
     disbursed: number;
-    balance: number;
+    /** أجزاء ما لم يُصرف (`sponsorship_balance`)؛ تغيب في قاعدةٍ لم تصلها هجرتها. */
+    received?: number;
+    refunded?: number;
+    sent?: number;
+    came_back?: number;
+    allocated?: number;
+    allocated_draft?: number;
+    unsettled?: number;
+    undisbursed?: number;
   }>;
   /** أوّل صفحةٍ وحدها (١٠٠)؛ والعدد الكلّي معها — والباقي من `listAdminRows`. */
   orphan_rows_total?: number;
