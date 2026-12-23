@@ -29,7 +29,7 @@ const COPY = defineCopy("components/try/TryDirectory", {
     allCountries: "كل الدول",
     all: "الكل",
     waiting: "ينتظر كافلاً",
-    partial: "مكفول جزئياً",
+    partial: "كفالة جزئية",
     none: "لا أطفال بهذه الشروط. غيّر البحث أو الفلتر.",
     page: (p: number, of: number, n: string) => `${n} طفلاً · صفحة ${p} من ${of}`,
     prev: "السابقة",

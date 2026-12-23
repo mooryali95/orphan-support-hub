@@ -22,7 +22,7 @@ const DICT = {
   sessionsOf: { ar: "جلسات مقبولة من", sq: "seanca të pranuara nga", en: "sessions accepted of" },
   nextSession: { ar: "الجلسة التالية", sq: "Seanca e radhës", en: "Next session" },
   notEnrolled: {
-    ar: "لم يلتحق ببرنامج بعد.",
+    ar: "لم يبدأ برنامج التأهيل بعد.",
     sq: "Ende nuk është regjistruar në program.",
     en: "Not enrolled in a program yet.",
   },

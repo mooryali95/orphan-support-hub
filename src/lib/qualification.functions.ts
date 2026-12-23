@@ -30,7 +30,7 @@ export const QUALIFICATION_JOURNEY: Array<{
   { stage: "concept", label: "المفهوم", question: "ما المعنى الحاكم الذي نبدأ منه؟" },
   { stage: "trait", label: "السمة", question: "أيّ بنيةٍ داخلية نريد أن نبنيها؟" },
   { stage: "system", label: "النظام", question: "كيف نُشغّل المفهوم ليبني السمة؟" },
-  { stage: "actions", label: "الأفعال", question: "ما الأفعال التي صارت تصدر عنه؟" },
+  { stage: "actions", label: "الأفعال", question: "ما الأفعال التي صارت تظهر؟" },
   { stage: "measurement", label: "القياس", question: "كيف نقيس التحوّل؟" },
   { stage: "qualified", label: "الأهلية", question: "ما القابلية التي استقرّت؟" },
 ];

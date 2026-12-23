@@ -61,7 +61,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
     actionsNav: "إجراءات الكفالة",
     loadFailed: "تعذّر تحميل الكفالة.",
     back: "العودة إلى أثري",
-    since: (date: string) => `تكفله منذ ${date}`,
+    since: (date: string) => `كفالتك منذ ${date}`,
     monthly: (amount: string) => `${amount} شهرياً`,
     once: (amount: string) => `${amount} لمرّة واحدة`,
     file: (code: string) => `ملفّ ${code}`,

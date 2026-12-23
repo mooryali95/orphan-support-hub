@@ -63,7 +63,7 @@ export const ORG_COPY = defineCopy("routes/org", {
     fix: "صحّح وأعد التقديم",
     resume: "أكمل المسودّة",
     view: "عرض الملفّ",
-    profile: "البروفايل",
+    profile: "تفاصيل الملف",
     building: "بناء الأهلية",
     report: "تقرير دوري",
     status: {
@@ -72,7 +72,7 @@ export const ORG_COPY = defineCopy("routes/org", {
       under_review: "قيد المراجعة",
       approved: "معتمد",
       rejected: "مرفوض",
-      fully_sponsored: "مكفول بالكامل",
+      fully_sponsored: "اكتملت الكفالة",
       archived: "مؤرشف",
     } as Record<string, string>,
   },

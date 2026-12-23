@@ -100,7 +100,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     match: "يطابق، لم يتغيّر شيء",
     noMatch: "لا يطابق: تغيّرت حقيقةٌ من حقائق الشهر، فراسِل الإدارة",
     report: (period: string) => `تقرير ${period} المعتمد`,
-    learned: "ما اجتازه في هذا الشهر",
+    learned: "الجلسات المجتازة هذا الشهر",
     firstDelivered: "أوّل شهرٍ وصل الطفل بمستند",
     anniversary: pluralOf(
       {

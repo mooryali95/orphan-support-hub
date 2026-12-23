@@ -412,9 +412,9 @@
   },
   "components/ExcessSuggestion.needsB": {
    "en": " to complete its monthly need, so your amount is higher by ",
-   "ar": " فقط لإكمال احتياجه الشهري، فيزيد مبلغك عنه بـ",
+   "ar": " فقط لإكمال الاحتياج الشهري، فيزيد مبلغك عنه بـ",
    "kind": "text",
-   "hash": "5ff28776ec85",
+   "hash": "313664294f96",
    "file": "src/components/ExcessSuggestion.tsx"
   },
   "components/ExcessSuggestion.waiting": {
@@ -637,9 +637,9 @@
   },
   "components/OrphanCard.complete": {
    "en": "Monthly need covered",
-   "ar": "اكتمل احتياجه الشهري",
+   "ar": "اكتمل الاحتياج الشهري",
    "kind": "text",
-   "hash": "4c49e2bb17ea",
+   "hash": "9fd196c7f246",
    "file": "src/components/OrphanCard.tsx"
   },
   "components/OrphanCard.coverage": {
@@ -660,9 +660,9 @@
   },
   "components/OrphanCard.ctaFull": {
    "en": "See the profile",
-   "ar": "اطّلع على ملفه",
+   "ar": "اطّلع على الملف",
    "kind": "text",
-   "hash": "431da3889a8e",
+   "hash": "fa2bc7e47f95",
    "file": "src/components/OrphanCard.tsx"
   },
   "components/OrphanCard.female": {
@@ -674,9 +674,9 @@
   },
   "components/OrphanCard.full": {
    "en": "Fully sponsored",
-   "ar": "مكفول بالكامل",
+   "ar": "اكتملت الكفالة",
    "kind": "text",
-   "hash": "85cc0a887ff3",
+   "hash": "9717b0cd0aad",
    "file": "src/components/OrphanCard.tsx"
   },
   "components/OrphanCard.male": {
@@ -3851,9 +3851,9 @@
   },
   "components/admin/console/RecordsConsole.orphanStatus.fully_sponsored": {
    "en": "Fully sponsored",
-   "ar": "مكفول بالكامل",
+   "ar": "اكتملت الكفالة",
    "kind": "text",
-   "hash": "85cc0a887ff3",
+   "hash": "9717b0cd0aad",
    "file": "src/components/admin/console/RecordsConsole.tsx"
   },
   "components/admin/console/RecordsConsole.orphanStatus.rejected": {
@@ -24651,10 +24651,10 @@
   },
   "components/brand/MuralImage.thriveAlt": {
    "en": "{0} after their sponsorship was completed",
-   "ar": "{0} بعد اكتمال كفالته",
+   "ar": "{0} بعد اكتمال الكفالة",
    "kind": "template",
    "params": 1,
-   "hash": "a409bf7e8a0a",
+   "hash": "5dcaa707a68c",
    "file": "src/components/brand/MuralImage.tsx"
   },
   "components/brand/SurplusBadge.perMonth": {
@@ -24666,9 +24666,9 @@
   },
   "components/brand/SurplusBadge.routed": {
    "en": "Their monthly need is covered, and this surplus goes to an additional program chosen by the field organization and approved by the administration.",
-   "ar": "اكتمل احتياجه الشهري، وهذا الفائض يُوجَّه إلى برنامج إضافي تختاره الجهة الميدانية وتعتمده الإدارة.",
+   "ar": "اكتمل الاحتياج الشهري، وهذا الفائض يُوجَّه إلى برنامج إضافي تختاره الجهة الميدانية وتعتمده الإدارة.",
    "kind": "text",
-   "hash": "5de2990f231b",
+   "hash": "5a1f42c88da7",
    "file": "src/components/brand/SurplusBadge.tsx"
   },
   "components/brand/SurplusBadge.title": {
@@ -24680,9 +24680,9 @@
   },
   "components/brand/SurplusBadge.unlocksA": {
    "en": "Their monthly need is covered, and this surplus opens up",
-   "ar": "اكتمل احتياجه الشهري، وهذا الفائض يفتح له",
+   "ar": "اكتمل الاحتياج الشهري، وهذا الفائض يفتح",
    "kind": "text",
-   "hash": "69ebdc2a6aee",
+   "hash": "351f88a37535",
    "file": "src/components/brand/SurplusBadge.tsx"
   },
   "components/brand/TrustLine.line": {
@@ -25663,9 +25663,9 @@
   },
   "components/guardian/GuardianBoard.status.fully_sponsored": {
    "en": "Fully sponsored",
-   "ar": "مكفول بالكامل",
+   "ar": "اكتملت الكفالة",
    "kind": "text",
-   "hash": "85cc0a887ff3",
+   "hash": "9717b0cd0aad",
    "file": "src/components/guardian/GuardianBoard.copy.ts"
   },
   "components/guardian/GuardianBoard.status.rejected": {
@@ -26715,10 +26715,10 @@
   },
   "components/impact/MyChildrenNow.delivered": {
    "en": "{0}'s support reached them with a delivery document.",
-   "ar": "وصلت كفالة {0} إليه بمستند تسليم.",
+   "ar": "وصلت كفالة {0} بمستند تسليم.",
    "kind": "template",
    "params": 1,
-   "hash": "4cffe6e7d5cb",
+   "hash": "2f6f274a6fce",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.done": {
@@ -29207,9 +29207,9 @@
   },
   "components/matching/SuggestionsPanel.building": {
    "en": "Building under way",
-   "ar": "بناؤه قائم",
+   "ar": "البرنامج قائم",
    "kind": "text",
-   "hash": "b00854e8a782",
+   "hash": "9b739fe09e09",
    "file": "src/components/matching/SuggestionsPanel.tsx"
   },
   "components/matching/SuggestionsPanel.cancel": {
@@ -29221,9 +29221,9 @@
   },
   "components/matching/SuggestionsPanel.completes": {
    "en": "Your contribution completes it",
-   "ar": "اشتراكك يُكمله",
+   "ar": "اشتراكك يُكمل الحاجة",
    "kind": "text",
-   "hash": "dee3ac2c6d0e",
+   "hash": "4d5bc002531e",
    "file": "src/components/matching/SuggestionsPanel.tsx"
   },
   "components/matching/SuggestionsPanel.empty": {
@@ -29341,16 +29341,16 @@
   },
   "components/matching/SuggestionsPanel.stalled": {
    "en": "Program on hold",
-   "ar": "برنامجه واقف",
+   "ar": "البرنامج واقف",
    "kind": "text",
-   "hash": "e2650d6b954f",
+   "hash": "b7f486918398",
    "file": "src/components/matching/SuggestionsPanel.tsx"
   },
   "components/matching/SuggestionsPanel.stalledNote": {
    "en": "The program is waiting for a certified supervisor or documented consent from the field organization; your sponsorship still helps, but building can't move forward until both are in place.",
-   "ar": "برنامجه ينتظر مشرفاً معتمَداً أو إذناً موثَّقاً من جهته، وكفالتك تبقى نافعة، لكنّ البناء لا يتقدّم حتى يكتملا.",
+   "ar": "البرنامج ينتظر مشرفاً معتمَداً أو إذناً موثَّقاً من الجهة الميدانية، وكفالتك تبقى نافعة، لكنّ البناء لا يتقدّم حتى يكتملا.",
    "kind": "text",
-   "hash": "ac5756370eb2",
+   "hash": "834da2a18475",
    "file": "src/components/matching/SuggestionsPanel.tsx"
   },
   "components/matching/SuggestionsPanel.title": {
@@ -30855,9 +30855,9 @@
   },
   "components/orphan/OrphanUnavailable.text": {
    "en": "This file is not on show right now: its sponsorship may be complete, it may have been withdrawn, or the link is wrong.",
-   "ar": "هذا الملفّ غير معروض الآن: قد تكون كفالته اكتملت، أو سُحب من العرض، أو أنّ الرابط غير صحيح.",
+   "ar": "هذا الملفّ غير معروض الآن: قد تكون الكفالة اكتملت، أو سُحب من العرض، أو أنّ الرابط غير صحيح.",
    "kind": "text",
-   "hash": "0e708bc473cc",
+   "hash": "de04d60e842d",
    "file": "src/components/orphan/OrphanUnavailable.tsx"
   },
   "components/orphan/OrphanUnavailable.title": {
@@ -30883,16 +30883,16 @@
   },
   "components/orphan/ScopedSections.group": {
    "en": "Their group",
-   "ar": "مجموعته",
+   "ar": "المجموعة",
    "kind": "text",
-   "hash": "950893a7a48d",
+   "hash": "29e986e021df",
    "file": "src/components/orphan/ScopedSections.tsx"
   },
   "components/orphan/ScopedSections.journey": {
    "en": "Their journey",
-   "ar": "رحلته",
+   "ar": "رحلة التأهيل",
    "kind": "text",
-   "hash": "93c2207ae4dd",
+   "hash": "aab7fa36899e",
    "file": "src/components/orphan/ScopedSections.tsx"
   },
   "components/orphan/ScopedSections.living": {
@@ -30911,9 +30911,9 @@
   },
   "components/orphan/ScopedSections.noGroup": {
    "en": "Not assigned to a group yet.",
-   "ar": "لم يُسنَد إلى مجموعة بعد.",
+   "ar": "لا مجموعة مسندة بعد.",
    "kind": "text",
-   "hash": "76cc5aba3faa",
+   "hash": "7f4897c1f508",
    "file": "src/components/orphan/ScopedSections.tsx"
   },
   "components/orphan/ScopedSections.noReports": {
@@ -30932,9 +30932,9 @@
   },
   "components/orphan/ScopedSections.notEnrolled": {
    "en": "Not enrolled in a program yet.",
-   "ar": "لم يلتحق ببرنامج بعد.",
+   "ar": "لم يبدأ برنامج التأهيل بعد.",
    "kind": "text",
-   "hash": "3c93a35f4f08",
+   "hash": "3de43dbe2580",
    "file": "src/components/orphan/ScopedSections.tsx"
   },
   "components/orphan/ScopedSections.note": {
@@ -31101,9 +31101,9 @@
   },
   "components/orphan/TrustSignals.complete": {
    "en": "Profile complete",
-   "ar": "البروفايل مكتمل",
+   "ar": "الملف مكتمل",
    "kind": "text",
-   "hash": "c7e3376a3140",
+   "hash": "ba16ddaf092c",
    "file": "src/components/orphan/TrustSignals.tsx"
   },
   "components/orphan/TrustSignals.dotsLabel.one": {
@@ -31136,9 +31136,9 @@
   },
   "components/orphan/TrustSignals.missing": {
    "en": "Missing:",
-   "ar": "ينقصه:",
+   "ar": "الناقص:",
    "kind": "text",
-   "hash": "c145d24076a1",
+   "hash": "adb06700d7b1",
    "file": "src/components/orphan/TrustSignals.tsx"
   },
   "components/orphan/TrustSignals.noBuilding": {
@@ -31861,9 +31861,9 @@
   },
   "components/profile/OrphanProfilePanel.loading": {
    "en": "Loading the profile…",
-   "ar": "جارٍ تحميل البروفايل…",
+   "ar": "جارٍ تحميل الملف…",
    "kind": "text",
-   "hash": "f77241504663",
+   "hash": "3f8cff3e9980",
    "file": "src/components/profile/OrphanProfilePanel.tsx"
   },
   "components/profile/OrphanProfilePanel.notFilled": {
@@ -32015,10 +32015,10 @@
   },
   "components/profile/OrphanProfilePanel.title": {
    "en": "{0}'s profile",
-   "ar": "بروفايل {0}",
+   "ar": "تفاصيل ملفّ {0}",
    "kind": "template",
    "params": 1,
-   "hash": "00ce08603915",
+   "hash": "26bbf89252a8",
    "file": "src/components/profile/OrphanProfilePanel.tsx"
   },
   "components/profile/OrphanProfilePanel.writerNote": {
@@ -32044,10 +32044,10 @@
   },
   "components/protection/AccessGate.hiddenP": {
    "en": "{0}'s story, photo, city and detailed needs aren't shown on an open page. Seeing them takes an account and then permission from the administration; because a child's file isn't a page to browse.",
-   "ar": "قصّة {0} وصورته ومدينته وتفصيل احتياجه لا تُعرض في صفحةٍ مفتوحة. وللاطّلاع عليها يلزم حسابٌ ثمّ إذنٌ من الإدارة، لأنّ ملفّ طفلٍ ليس صفحةً تُتصفَّح.",
+   "ar": "القصّة والصورة والمدينة وتفصيل الاحتياج في ملفّ {0} لا تُعرض في صفحةٍ مفتوحة. وللاطّلاع عليها يلزم حسابٌ ثمّ إذنٌ من الإدارة، لأنّ ملفّ طفلٍ ليس صفحةً تُتصفَّح.",
    "kind": "template",
    "params": 1,
-   "hash": "9debbb4fa484",
+   "hash": "df030c3b691d",
    "file": "src/components/protection/AccessGate.tsx"
   },
   "components/protection/AccessGate.pendingH": {
@@ -32081,10 +32081,10 @@
   },
   "components/protection/AccessGate.requestA": {
    "en": "{0}'s story, photo, city and detailed needs sit behind permission from the administration. Tell us why you're asking; it's a question the child deserves to have asked, and the administration will review it. When granted, access is",
-   "ar": "قصّة {0} وصورته ومدينته وتفصيل احتياجه خلف إذنٍ من الإدارة. اكتب سبب طلبك، وهو سؤالٌ من حقّ الطفل أن يُسأل، ثم تنظر فيه الإدارة. والإذن حين يُمنح",
+   "ar": "القصّة والصورة والمدينة وتفصيل الاحتياج في ملفّ {0} خلف إذنٍ من الإدارة. اكتب سبب طلبك، وهو سؤالٌ من حقّ الطفل أن يُسأل، ثم تنظر فيه الإدارة. والإذن حين يُمنح",
    "kind": "template",
    "params": 1,
-   "hash": "e9b49dd29a52",
+   "hash": "5a91f20033e3",
    "file": "src/components/protection/AccessGate.tsx"
   },
   "components/protection/AccessGate.requestB": {
@@ -32181,9 +32181,9 @@
   },
   "components/protection/AccessGate.whyPh": {
    "en": "For example: I plan to sponsor this child and need to know their detailed needs before deciding.",
-   "ar": "مثال: أنوي كفالة هذا الملفّ وأحتاج معرفة تفصيل احتياجه قبل القرار.",
+   "ar": "مثال: أنوي كفالة هذا الملفّ وأحتاج معرفة تفصيل الاحتياج قبل القرار.",
    "kind": "text",
-   "hash": "b5878c30d82d",
+   "hash": "474d3dcf4861",
    "file": "src/components/protection/AccessGate.tsx"
   },
   "components/protection/RequesterThread.admin": {
@@ -32975,23 +32975,23 @@
   },
   "components/sponsorship/ChildExitNote.reasons.aged_out": {
    "en": "The child reached the age at which the program ends.",
-   "ar": "بلغ الطفل السنّ التي ينتهي عندها البرنامج.",
+   "ar": "السبب: بلوغ السنّ التي ينتهي عندها البرنامج.",
    "kind": "text",
-   "hash": "14854b6e7e7f",
+   "hash": "353cc9364a7b",
    "file": "src/components/sponsorship/ChildExitNote.tsx"
   },
   "components/sponsorship/ChildExitNote.reasons.deceased": {
    "en": "With deep sorrow, the child has passed away.",
-   "ar": "ببالغ الحزن، توفّي الطفل رحمه الله.",
+   "ar": "ببالغ الحزن ننقل إليك خبر الوفاة. إنّا لله وإنّا إليه راجعون.",
    "kind": "text",
-   "hash": "aa4d097e0b2d",
+   "hash": "68efea66462f",
    "file": "src/components/sponsorship/ChildExitNote.tsx"
   },
   "components/sponsorship/ChildExitNote.reasons.graduated": {
    "en": "The child completed their stage and graduated from the program.",
-   "ar": "أتمّ الطفل مرحلته وتخرّج من البرنامج.",
+   "ar": "السبب: إتمام المرحلة والتخرّج من البرنامج.",
    "kind": "text",
-   "hash": "3b7dde700486",
+   "hash": "eccc3cd4bb2a",
    "file": "src/components/sponsorship/ChildExitNote.tsx"
   },
   "components/sponsorship/ChildExitNote.reasons.other": {
@@ -33003,16 +33003,16 @@
   },
   "components/sponsorship/ChildExitNote.reasons.returned_to_family": {
    "en": "The child returned to their family's care.",
-   "ar": "عاد الطفل إلى رعاية أسرته.",
+   "ar": "السبب: العودة إلى رعاية الأسرة.",
    "kind": "text",
-   "hash": "6a08ac73d9b8",
+   "hash": "b6cc4e991865",
    "file": "src/components/sponsorship/ChildExitNote.tsx"
   },
   "components/sponsorship/ChildExitNote.reasons.transferred": {
    "en": "The child moved to another organization's care.",
-   "ar": "انتقل الطفل إلى رعاية جهةٍ أخرى.",
+   "ar": "السبب: الانتقال إلى رعاية جهةٍ أخرى.",
    "kind": "text",
-   "hash": "830d669dfcd7",
+   "hash": "215ea7b765ba",
    "file": "src/components/sponsorship/ChildExitNote.tsx"
   },
   "components/sponsorship/ChildExitNote.title": {
@@ -33522,9 +33522,9 @@
   },
   "components/sponsorship/ManageSponsorship.timeline": {
    "en": "Latest in the journey",
-   "ar": "آخر ما في رحلته",
+   "ar": "آخر ما في الرحلة",
    "kind": "text",
-   "hash": "b988b7694ea9",
+   "hash": "0e3af7040bf7",
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
   },
   "components/sponsorship/ManageSponsorship.title": {
@@ -33880,9 +33880,9 @@
   },
   "components/sponsorship/QualificationJourney.ahead": {
    "en": "not reached yet",
-   "ar": "لم يبلغها بعد",
+   "ar": "لم يحن دورها بعد",
    "kind": "text",
-   "hash": "d941cb988896",
+   "hash": "b6c64600467d",
    "file": "src/components/sponsorship/QualificationJourney.tsx"
   },
   "components/sponsorship/QualificationJourney.current": {
@@ -33894,10 +33894,10 @@
   },
   "components/sponsorship/QualificationJourney.emptyText": {
    "en": "When {0} joins a qualification programme, their stage of six and the sessions they have passed appear here.",
-   "ar": "حين يلتحق {0} ببرنامج تأهيل، تظهر هنا محطّته من ستّ والجلسات التي اجتازها.",
+   "ar": "حين يبدأ برنامج التأهيل مع {0}، تظهر هنا المحطّة من ستّ والجلسات المجتازة.",
    "kind": "template",
    "params": 1,
-   "hash": "aa9de204b1ab",
+   "hash": "80287e99fe1e",
    "file": "src/components/sponsorship/QualificationJourney.tsx"
   },
   "components/sponsorship/QualificationJourney.emptyTitle": {
@@ -33909,10 +33909,10 @@
   },
   "components/sponsorship/QualificationJourney.passedIn": {
    "en": "Passed in {0}",
-   "ar": "اجتازها في {0}",
+   "ar": "اجتيزت في {0}",
    "kind": "template",
    "params": 1,
-   "hash": "10d28636d36f",
+   "hash": "500119c99cde",
    "file": "src/components/sponsorship/QualificationJourney.tsx"
   },
   "components/sponsorship/QualificationJourney.private": {
@@ -33924,9 +33924,9 @@
   },
   "components/sponsorship/QualificationJourney.questions.actions": {
    "en": "Which actions now come from the child?",
-   "ar": "ما الأفعال التي صارت تصدر عنه؟",
+   "ar": "ما الأفعال التي صارت تظهر؟",
    "kind": "text",
-   "hash": "f2edf7c41d0b",
+   "hash": "53a7e3b253bf",
    "file": "src/components/sponsorship/QualificationJourney.tsx"
   },
   "components/sponsorship/QualificationJourney.questions.concept": {
@@ -33966,17 +33966,17 @@
   },
   "components/sponsorship/QualificationJourney.reached": {
    "en": "reached",
-   "ar": "بلغها",
+   "ar": "تمّ بلوغها",
    "kind": "text",
-   "hash": "3244f30b08a9",
+   "hash": "7fbf831d99de",
    "file": "src/components/sponsorship/QualificationJourney.tsx"
   },
   "components/sponsorship/QualificationJourney.sessions": {
    "en": "{0} of {1} sessions passed",
-   "ar": "{0} من {1} جلسات اجتازها",
+   "ar": "{0} من {1} جلسات مجتازة",
    "kind": "template",
    "params": 2,
-   "hash": "ddba066d29fc",
+   "hash": "574dbceda913",
    "file": "src/components/sponsorship/QualificationJourney.tsx"
   },
   "components/sponsorship/QualificationJourney.stages.actions": {
@@ -34038,9 +34038,9 @@
   },
   "components/sponsorship/QualificationJourney.submitted": {
    "en": "Handed in, awaiting the supervisor's review",
-   "ar": "سلّمها، وهي قيد تقويم المشرف",
+   "ar": "سُلّمت، وهي قيد تقويم المشرف",
    "kind": "text",
-   "hash": "5e50632d7bbe",
+   "hash": "542d6ed87d81",
    "file": "src/components/sponsorship/QualificationJourney.tsx"
   },
   "components/sponsorship/QualificationJourney.title": {
@@ -34080,9 +34080,9 @@
   },
   "components/sponsorship/QualificationJourney.workingOn": {
    "en": "Working on now:",
-   "ar": "يعمل الآن على:",
+   "ar": "العمل الآن على:",
    "kind": "text",
-   "hash": "c59f2fccdffe",
+   "hash": "ae733650c080",
    "file": "src/components/sponsorship/QualificationJourney.tsx"
   },
   "components/sponsorship/SponsorshipChildPage.actionsNav": {
@@ -34291,10 +34291,10 @@
   },
   "components/sponsorship/SponsorshipChildPage.since": {
    "en": "Sponsoring since {0}",
-   "ar": "تكفله منذ {0}",
+   "ar": "كفالتك منذ {0}",
    "kind": "template",
    "params": 1,
-   "hash": "d52459ce454f",
+   "hash": "b84e701514e7",
    "file": "src/components/sponsorship/SponsorshipChildPage.tsx"
   },
   "components/sponsorship/SponsorshipChildPage.statement": {
@@ -34812,9 +34812,9 @@
   },
   "components/sponsorship/SponsorshipJourney.learned": {
    "en": "Passed this month",
-   "ar": "ما اجتازه في هذا الشهر",
+   "ar": "الجلسات المجتازة هذا الشهر",
    "kind": "text",
-   "hash": "1a8c3f724a86",
+   "hash": "31aad6d9da74",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.match": {
@@ -35848,9 +35848,9 @@
   },
   "components/support/GuestChildMonthly.title": {
    "en": "Sponsor monthly without an account",
-   "ar": "اكفله شهرياً بلا حساب",
+   "ar": "كفالة شهرية بلا حساب",
    "kind": "text",
-   "hash": "a7d917eb0c10",
+   "hash": "2bf4039cbacd",
    "file": "src/components/support/GuestChildMonthly.tsx"
   },
   "components/support/GuestChildMonthly.unsent": {
@@ -37168,9 +37168,9 @@
   },
   "components/try/TryCycleTasks.sponsor": {
    "en": "Sponsor as the supporter",
-   "ar": "اكفله بدور الكافل",
+   "ar": "قدّم الكفالة بدور الكافل",
    "kind": "text",
-   "hash": "db21122b0766",
+   "hash": "7792d76ad948",
    "file": "src/components/try/TryCycleTasks.tsx"
   },
   "components/try/TryCycleTasks.startOrg": {
@@ -37269,9 +37269,9 @@
   },
   "components/try/TryDirectory.partial": {
    "en": "Partly sponsored",
-   "ar": "مكفول جزئياً",
+   "ar": "كفالة جزئية",
    "kind": "text",
-   "hash": "8068e19e7798",
+   "hash": "0466c8574392",
    "file": "src/components/try/TryDirectory.tsx"
   },
   "components/try/TryDirectory.prev": {
@@ -38179,10 +38179,10 @@
   },
   "components/try/TryReportPreview.noteText": {
    "en": "“{0} attended regularly this month, and both attendance and results improved.”",
-   "ar": "«{0} مواظبٌ هذا الشهر، وتحسّن حضوره وتحصيله.»",
+   "ar": "«{0}: مواظبةٌ هذا الشهر، وتحسّنٌ في الحضور والتحصيل.»",
    "kind": "template",
    "params": 1,
-   "hash": "6c4379d5da2f",
+   "hash": "95752a7d9ee3",
    "file": "src/components/try/TryReportPreview.tsx"
   },
   "components/try/TryReportPreview.noteTitle": {
@@ -42708,9 +42708,9 @@
   },
   "lib/activity-words.values.fully_sponsored": {
    "en": "fully sponsored",
-   "ar": "مكفول بالكامل",
+   "ar": "اكتملت الكفالة",
    "kind": "text",
-   "hash": "b26a2cdadb6e",
+   "hash": "f729d30a8048",
    "file": "src/lib/activity-words.ts"
   },
   "lib/activity-words.values.high": {
@@ -42897,9 +42897,9 @@
   },
   "lib/event-labels.labels.unit.accepted": {
    "en": "Completed a session",
-   "ar": "اجتاز جلسة",
+   "ar": "اجتيزت جلسة تأهيل",
    "kind": "text",
-   "hash": "04f8db13caf5",
+   "hash": "09c75f045163",
    "file": "src/lib/event-labels.ts"
   },
   "lib/fund-levels.explain.child": {
@@ -43251,10 +43251,10 @@
   },
   "lib/hall/copy.donor.childLine": {
    "en": "{0} · your share is {1} of the need",
-   "ar": "{0} · حصّتك {1} من حاجته",
+   "ar": "{0} · حصّتك {1} من الحاجة",
    "kind": "template",
    "params": 2,
-   "hash": "6d8977969624",
+   "hash": "a807618741af",
    "file": "src/lib/hall/copy.ts"
   },
   "lib/hall/copy.donor.countries": {
@@ -43400,9 +43400,9 @@
   },
   "lib/hall/copy.donor.open": {
    "en": "Open the file",
-   "ar": "افتح ملفّه",
+   "ar": "افتح الملفّ",
    "kind": "text",
-   "hash": "63321ee7f9ef",
+   "hash": "bf8c3e105837",
    "file": "src/lib/hall/copy.ts"
   },
   "lib/hall/copy.donor.screenOpen": {
@@ -46527,9 +46527,9 @@
   },
   "lib/hall/trial.impact.coverage": {
    "en": "Monthly need covered",
-   "ar": "تغطية حاجته الشهرية",
+   "ar": "تغطية الحاجة الشهرية",
    "kind": "text",
-   "hash": "5247df5801a7",
+   "hash": "068762c4e1bb",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.impact.date": {
@@ -46632,10 +46632,10 @@
   },
   "lib/hall/trial.impact.mChild": {
    "en": "A pseudonym, with the code {0}. The need is in the file's currency.",
-   "ar": "اسمٌ مستعار ورمزه {0}. حاجته بعملة ملفّه.",
+   "ar": "اسمٌ مستعار ورمزه {0}. الحاجة بعملة الملفّ.",
    "kind": "template",
    "params": 1,
-   "hash": "2616599f4326",
+   "hash": "00ecaade74ee",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.impact.mCountry": {
@@ -46994,17 +46994,17 @@
   },
   "lib/hall/trial.preview.mCover": {
    "en": "Monthly need covered: {0}% → {1}%",
-   "ar": "تغطية حاجته الشهرية: {0}% ← {1}%",
+   "ar": "تغطية الحاجة الشهرية: {0}% ← {1}%",
    "kind": "template",
    "params": 2,
-   "hash": "da1150436ef9",
+   "hash": "cb9e0781cf66",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.preview.mCoverSub": {
    "en": "The need is in the file's currency, with no conversion",
-   "ar": "حاجته بعملة ملفّه، بلا تحويل",
+   "ar": "الحاجة بعملة الملفّ، بلا تحويل",
    "kind": "text",
-   "hash": "b9046cfdb9ec",
+   "hash": "ce30b2819d1b",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.preview.mIn": {
@@ -47303,10 +47303,10 @@
   },
   "lib/hall/trial.support.need": {
    "en": "{0} needs {1} a month, and {2} of it is still open. It is recorded in the file's currency, with no conversion.",
-   "ar": "حاجة {0} الشهرية {1}، ويتبقّى منها {2}. تُقيَّد بعملة ملفّه بلا تحويل.",
+   "ar": "حاجة {0} الشهرية {1}، ويتبقّى منها {2}. تُقيَّد بعملة الملفّ بلا تحويل.",
    "kind": "template",
    "params": 3,
-   "hash": "59ca3b49f2e0",
+   "hash": "e5e84b661f96",
    "file": "src/lib/hall/trial.ts"
   },
   "lib/hall/trial.support.noChild": {
@@ -48658,44 +48658,44 @@
   },
   "lib/try-demo.monthNotes.0": {
    "en": "Attended school regularly this month.",
-   "ar": "انتظم في الدراسة هذا الشهر.",
+   "ar": "انتظامٌ في الدراسة هذا الشهر.",
    "kind": "text",
-   "hash": "4db806f39b91",
+   "hash": "616037895b49",
    "file": "src/lib/try-demo.ts"
   },
   "lib/try-demo.monthNotes.1": {
    "en": "School supplies are now complete.",
-   "ar": "اكتملت لوازمه المدرسية.",
+   "ar": "اكتملت اللوازم المدرسية.",
    "kind": "text",
-   "hash": "88adf53ba70a",
+   "hash": "7369f82d661f",
    "file": "src/lib/try-demo.ts"
   },
   "lib/try-demo.monthNotes.2": {
    "en": "Completed the routine health check.",
-   "ar": "أتمّ الفحص الصحي الدوري.",
+   "ar": "تمّ الفحص الصحي الدوري.",
    "kind": "text",
-   "hash": "8ecb03fca891",
+   "hash": "151199ace0b0",
    "file": "src/lib/try-demo.ts"
   },
   "lib/try-demo.monthNotes.3": {
    "en": "Reading has improved.",
-   "ar": "تحسّن تحصيله في القراءة.",
+   "ar": "تحسّنٌ في القراءة.",
    "kind": "text",
-   "hash": "6157d860020b",
+   "hash": "000d9711b98e",
    "file": "src/lib/try-demo.ts"
   },
   "lib/try-demo.monthNotes.4": {
    "en": "Took part in the group activity.",
-   "ar": "شارك في نشاط المجموعة.",
+   "ar": "مشاركةٌ في نشاط المجموعة.",
    "kind": "text",
-   "hash": "d8baeddc25bd",
+   "hash": "dae10fd79c33",
    "file": "src/lib/try-demo.ts"
   },
   "lib/try-demo.monthNotes.5": {
    "en": "Finished the term with good progress.",
-   "ar": "أنهى الفصل الدراسي بتقدّم.",
+   "ar": "انتهى الفصل الدراسي بتقدّم.",
    "kind": "text",
-   "hash": "5cf62b04eac8",
+   "hash": "6ed700a98143",
    "file": "src/lib/try-demo.ts"
   },
   "lib/try-demo.noteTitle": {
@@ -49022,23 +49022,23 @@
   },
   "lib/try-sponsor-center.reports.0": {
    "en": "Attended school regularly this month and reading has improved. The food basket was delivered with a receipt.",
-   "ar": "انتظم في الدراسة هذا الشهر، وتحسّن تحصيله في القراءة. وصلت سلّة الغذاء بمستند استلام.",
+   "ar": "انتظامٌ في الدراسة هذا الشهر، وتحسّنٌ في القراءة. وصلت سلّة الغذاء بمستند استلام.",
    "kind": "text",
-   "hash": "d186ab0eaa07",
+   "hash": "3322394320d2",
    "file": "src/lib/try-sponsor-center.ts"
   },
   "lib/try-sponsor-center.reports.1": {
    "en": "School supplies are complete and the routine health check is done. Joined the weekly group activity.",
-   "ar": "اكتملت لوازمه المدرسية، وأتمّ الفحص الصحي الدوري. شارك في نشاط المجموعة الأسبوعي.",
+   "ar": "اكتملت اللوازم المدرسية، وتمّ الفحص الصحي الدوري، مع مشاركةٍ في نشاط المجموعة الأسبوعي.",
    "kind": "text",
-   "hash": "409bb0202572",
+   "hash": "727571c5ac61",
    "file": "src/lib/try-sponsor-center.ts"
   },
   "lib/try-sponsor-center.reports.2": {
    "en": "Finished the term with good progress and keeps up with the Qur'an circle. The sponsorship was delivered in full with a receipt.",
-   "ar": "أنهى الفصل الدراسي بتقدّم، ويواظب على حلقة التحفيظ. سُلِّمت الكفالة كاملةً بمستند.",
+   "ar": "انتهى الفصل الدراسي بتقدّم، مع مواظبةٍ على حلقة التحفيظ. سُلِّمت الكفالة كاملةً بمستند.",
    "kind": "text",
-   "hash": "78900636cf9c",
+   "hash": "bb4df9a30047",
    "file": "src/lib/try-sponsor-center.ts"
   },
   "lib/try-story.education": {
@@ -50913,10 +50913,10 @@
   },
   "routes/auth.sponsoring": {
    "en": "You're about to sponsor {0} with {1} a month. After signing in you'll return to their file with what you chose.",
-   "ar": "أنت على وشك كفالة {0} بـ{1} شهرياً. بعد الدخول تعود إلى ملفّه بما اخترته.",
+   "ar": "أنت على وشك كفالة {0} بـ{1} شهرياً. بعد الدخول تعود إلى الملفّ بما اخترته.",
    "kind": "template",
    "params": 2,
-   "hash": "6e7b76915718",
+   "hash": "8ca94cda8061",
    "file": "src/routes/auth.tsx"
   },
   "routes/auth.terms": {
@@ -53238,9 +53238,9 @@
   },
   "routes/org.profile": {
    "en": "Profile",
-   "ar": "البروفايل",
+   "ar": "تفاصيل الملف",
    "kind": "text",
-   "hash": "9f79882afae0",
+   "hash": "b0abe0c1cbb0",
    "file": "src/routes/_authenticated/org.tsx"
   },
   "routes/org.registerLead": {
@@ -53309,9 +53309,9 @@
   },
   "routes/org.status.fully_sponsored": {
    "en": "Fully sponsored",
-   "ar": "مكفول بالكامل",
+   "ar": "اكتملت الكفالة",
    "kind": "text",
-   "hash": "85cc0a887ff3",
+   "hash": "9717b0cd0aad",
    "file": "src/routes/_authenticated/org.tsx"
   },
   "routes/org.status.rejected": {
@@ -53596,9 +53596,9 @@
   },
   "routes/orphans.index.full": {
    "en": "Sponsored",
-   "ar": "مكفول",
+   "ar": "اكتملت الكفالة",
    "kind": "text",
-   "hash": "6d23172d24c3",
+   "hash": "803082ece483",
    "file": "src/routes/orphans.index.tsx"
   },
   "routes/orphans.index.fundingLabel": {
@@ -53959,9 +53959,9 @@
   },
   "routes/orphans.orphanId.covered": {
    "en": "Their need is fully covered",
-   "ar": "تم تغطية احتياجه بالكامل",
+   "ar": "اكتملت تغطية الاحتياج الشهري",
    "kind": "text",
-   "hash": "f52fe14abebf",
+   "hash": "1bacb2015836",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
   "routes/orphans.orphanId.coveredPct": {
@@ -54026,9 +54026,9 @@
   },
   "routes/orphans.orphanId.full": {
    "en": "Fully sponsored",
-   "ar": "مكفول بالكامل",
+   "ar": "اكتملت الكفالة",
    "kind": "text",
-   "hash": "85cc0a887ff3",
+   "hash": "9717b0cd0aad",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
   "routes/orphans.orphanId.fullRest": {
@@ -54135,9 +54135,9 @@
   },
   "routes/orphans.orphanId.message": {
    "en": "A message for the child (optional)",
-   "ar": "رسالة لليتيم (اختياري)",
+   "ar": "رسالة مع الكفالة (اختياري)",
    "kind": "text",
-   "hash": "5b1529a465e8",
+   "hash": "c68cb853a4ca",
    "file": "src/routes/orphans.$orphanId.tsx"
   },
   "routes/orphans.orphanId.messagePh": {
@@ -57067,9 +57067,9 @@
   },
   "routes/try.cycle.openFile": {
    "en": "Open the file and sponsor",
-   "ar": "افتح ملفّه وادعمه",
+   "ar": "افتح الملفّ وقدّم الدعم",
    "kind": "text",
-   "hash": "050aac7e620b",
+   "hash": "c489726f91f5",
    "file": "src/routes/try.cycle.lazy.tsx"
   },
   "routes/try.cycle.published": {
@@ -57271,9 +57271,9 @@
   },
   "routes/try.cycle.waitingSponsor": {
    "en": "Waiting for a sponsor: open the file and choose an amount.",
-   "ar": "بانتظار كافل: افتح ملفّه واختر المبلغ.",
+   "ar": "بانتظار كافل: افتح الملفّ واختر المبلغ.",
    "kind": "text",
-   "hash": "bb79b3b68d8d",
+   "hash": "cae0992c7628",
    "file": "src/routes/try.cycle.lazy.tsx"
   },
   "routes/try.cycle.what.publish": {

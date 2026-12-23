@@ -45,7 +45,7 @@ const COPY = defineCopy("components/try/TryCycleTasks", {
     startOrg: "ابدأ بدور الجهة",
     approveAdmin: "اعتمده بدور الإدارة",
     waiting: "منشورٌ وينتظر كافلاً.",
-    sponsor: "اكفله بدور الكافل",
+    sponsor: "قدّم الكفالة بدور الكافل",
     sent: "أُرسل: وصل إلى «أثري» عند الكافل",
     seeImpact: "شاهده في «أثري»",
     send: "أرسل تقرير الشهر الأوّل",

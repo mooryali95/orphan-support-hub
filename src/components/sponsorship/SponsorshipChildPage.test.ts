@@ -122,12 +122,12 @@ describe("كفالةٌ انتهت بخروج الطفل", () => {
   it("gives the reason on this page only when the database gives it, and no charge after it", () => {
     const html = render("two_sources", [ended], "returned_to_family");
     expect(html).toContain("انتهت هذه الكفالة");
-    expect(html).toContain("عاد الطفل إلى رعاية أسرته.");
+    expect(html).toContain("العودة إلى رعاية الأسرة.");
     expect(html).toContain("لن يُخصم منك شيء بعدها.");
     expect(html.indexOf("انتهت هذه الكفالة")).toBeLessThan(html.indexOf("الدفعة القادمة"));
     const unread = render("two_sources", [ended]);
     expect(unread).toContain("انتهت هذه الكفالة");
-    expect(unread).not.toContain("عاد الطفل إلى رعاية أسرته.");
+    expect(unread).not.toContain("العودة إلى رعاية الأسرة.");
     expect(render("two_sources", [{ ...ended, end_reason: "admin" }])).not.toContain(
       "انتهت هذه الكفالة",
     );
