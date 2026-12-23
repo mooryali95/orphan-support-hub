@@ -1,10 +1,13 @@
 import { askCharge, readCharge, type ChargeAnswer } from "./charge-answer";
-import type { CancelMode, PaymentProvider } from "./types";
+import type { CancelMode, PaymentEvent, PaymentProvider } from "./types";
+import { applyEvent } from "./webhook-handler";
 
 /**
  * المطابقة الدورية للمال — يشغّلها المجدول عبر /api/payments/reconcile،
  * ويشغّل الإلغاءَ لدى المزوّد منها أيضاً مسارُ إلغاء الكافل فوراً.
  *
+ *   • أوّلاً: خبرٌ من المزوّد سُجّل ولم يُطبَّق يُعاد تطبيقه من حمولته المحفوظة (`replayPaymentEvents`)،
+ *     قبل أن تُنهى جلسةُ دفعٍ مهجورة أو تُعدّ شهورٌ لم تُدفع. وفشله لا يوقف ما بعده.
  *   • الإلغاء المجدول عند موعده، والإيقاف المؤقّت عند انقضائه (القاعدة).
  *   • محرّك الرحلات (`cc_journeys_tick`): الإشعار الثاني بعد خروج الطفل (GAP-05) عبر
  *     cc_enqueue، وتذكيرات الضيف، ورحلات المدير المعتمدة بالعينين.
@@ -88,6 +91,45 @@ export async function processProviderCancellations(
     else failed += 1;
   }
   return { done, failed, skipped };
+}
+
+type WaitingEvent = { id: string; provider: string; payload: unknown; received_at: string };
+
+const REPLAY_BUDGET_MS = 20_000;
+
+/**
+ * أحداثٌ سُجّلت بتوقيعها وفشل تطبيقها حتى سكت المزوّد عن إعادتها: تُطبَّق من جديد بالمعالج نفسه.
+ * وما سبق تطبيقه لا أثر لإعادته. والفاشل هنا بندٌ واحد في صندوق القرارات، ويُعاد في الدور التالي.
+ */
+export async function replayPaymentEvents(db: ReconcileDb, providers: ProviderSource) {
+  const started = Date.now();
+  const raw = await call(db, "payment_events_waiting", { _limit: 100 });
+  let applied = 0;
+  let failed = 0;
+  for (const row of (Array.isArray(raw) ? raw : []) as WaitingEvent[]) {
+    if (Date.now() - started > REPLAY_BUDGET_MS) break;
+    let event: PaymentEvent | null = null;
+    let message: string | null = null;
+    try {
+      const provider = providerOf(providers, row.provider);
+      if (!provider) throw new Error(`المزوّد ${row.provider} غير مضبوط الآن`);
+      event = provider.parseEvent(JSON.stringify(row.payload));
+      // وقتُه وقتُ وصوله إن لم يذكره المزوّد، لا وقتُ الإعادة: القاعدة تحكم بين الأخبار بأوقاتها.
+      await applyEvent(db, { ...event, occurredAt: event.occurredAt ?? row.received_at }, provider);
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    await call(db, "payment_event_replayed", {
+      _event: row.id,
+      _error: message,
+      _amount: event?.refundedAmount ?? event?.amount ?? null,
+      _currency: event?.refundedCurrency ?? event?.currency ?? null,
+      _payment_ref: event?.providerPaymentId ?? null,
+    });
+    if (message === null) applied += 1;
+    else failed += 1;
+  }
+  return { applied, failed };
 }
 
 type DuePause = {
@@ -246,6 +288,9 @@ export async function runMoneyReconcile(
   providers: ProviderSource,
   options: ReconcileOptions = {},
 ) {
+  const events = await replayPaymentEvents(db, providers).catch((e: unknown) => ({
+    error: e instanceof Error ? e.message : "payment_events replay failed",
+  }));
   const transitions = (await call(db, "apply_due_sponsorship_transitions")) as {
     cancelled: number;
     resumed: number;
@@ -306,6 +351,7 @@ export async function runMoneyReconcile(
   // نصّا حجز التحويل يُمحيان بعد 12 شهراً من رفعه، ويبقى رمزه ويوماه.
   const transferNotesSweep = await optionalTick(db, "transfer_notes_sweep");
   return {
+    events,
     transitions,
     followups,
     journeyReports: journeys?.reports ?? null,

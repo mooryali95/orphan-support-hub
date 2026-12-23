@@ -10,6 +10,7 @@
  * والدعم نفسه من حسابٍ مسجَّل (دفعٌ ببريدٍ آخر يُربط به لحظته، إيصالٌ واحد، ردّ)، وكفالة طفلٍ شهرية للضيف (دفع، مطالبة، تحصيلٌ لاحق، ردٌّ جزئيّ معاد، منازعة وكسبها، إلغاء)،
  * وبطاقةٌ تعثّرت لكافلٍ مسجَّل: فشلٌ يُقال مرّةً، وصفحة بطاقةٍ من `openCardPage` نفسها، واسترجاعٌ
  * يملأ الشهر المتعثّر، وإلغاءٌ من صفحة المزوّد.
+ * وخبرٌ فشل تطبيقه حتى سكت المزوّد: يُعيده الدور من حمولته، وبندٌ لمديرٍ ما دام لم يُطبَّق.
  * وخصمٌ أوقفته المنصّة: ملفٌّ يُجمّد فيتوقّف الخصم لدى المزوّد، ثم يُرفع التجميد فيبقى متوقّفاً
  * حتى يضغط صاحبه «تابع الكفالة».
  */
@@ -1051,6 +1052,108 @@ async function accountPay(tx: Tx) {
   );
 }
 
+/** نُشر الكود قبل هجراته: يدفع الضيف، ويفشل كلّ خبر، ويسكت المزوّد. ثم تُطبَّق الهجرات ويمرّ الدور. */
+async function missedEvents(tx: Tx) {
+  console.log("▸ أخبارٌ سكت المزوّد عن إعادتها");
+  const guest = await must<string>(tx, "create_guest_support", {
+    _support_kind: "in_kind",
+    _target_type: "country",
+    _target: "LK",
+    _amount: 25,
+    _currency: "USD",
+    _country: "LK",
+    _token_hash: hash(randomUUID()),
+    _payer_country: "LK",
+    _payer_country_source: "explicit",
+  });
+  const paid = {
+    kind: "payment.succeeded",
+    guest_support_id: guest,
+    checkout_id: `chk_${guest}`,
+    payment_id: `pay_${guest}`,
+    email: "e2e-missed@example.test",
+    amount: 25,
+    currency: "USD",
+  };
+  const back = { ...paid, kind: "payment.refunded", refunded_amount: 5, refunded_currency: "USD" };
+  const fns = await tx`select oid::regprocedure::text as sig, proname as name from pg_proc
+                        where proname in ('record_guest_payment', 'mark_guest_payment')`;
+  const away = (sig: string, name: string) => sig.replace(name, `${name}_away`);
+  for (const f of fns) await tx.unsafe(`alter function ${f["sig"]} rename to ${f["name"]}_away`);
+  const lost = [
+    await deliver(tx, { ...paid, id: `evt_${guest}_a` }),
+    await deliver(tx, { ...back, id: `evt_${guest}_b` }),
+    await deliver(tx, {
+      ...paid,
+      id: `evt_${guest}_c`,
+      guest_support_id: null,
+      payment_id: "pay_x",
+    }),
+  ];
+  check(
+    lost.every((r) => r.status === 500),
+    "لا يُقال للمزوّد «وصل» وهو لم يُطبَّق",
+    lost,
+  );
+  // مضت ثلاثة أيام: سكت المزوّد، والجلسةُ في عمر ما يُنهى من المهجور.
+  await tx`update public.payment_events set created_at = now() - interval '3 days'
+             + (ascii(right(provider_event_id, 1)) - 97) * interval '1 hour'
+            where provider_event_id like ${`evt_${guest}%`}`;
+  await tx`update public.guest_supports set created_at = now() - interval '3 days' where id = ${guest}`;
+  const run = async () => (await runMoneyReconcile(reconcileDb(tx), fakeProvider)).events;
+  const issues = async () =>
+    (await tx`select provider_event_id as ev, status, amount::text as amount from public.money_issues
+               where kind = 'event_unapplied' order by provider_event_id`) as unknown as Record<
+      string,
+      unknown
+    >[];
+  const pending = await run();
+  check(JSON.stringify(pending) === '{"applied":0,"failed":3}', "ما دام لا يُطبَّق يبقى", pending);
+  const open = await issues();
+  check(
+    open.length === 3 &&
+      open.every((i) => i["status"] === "open") &&
+      Number(open[1]!["amount"]) === 5,
+    "وكلّ خبرٍ بندٌ واحد بمبلغه",
+    open,
+  );
+  await run();
+  check((await issues()).length === 3, "ولا يتكرّر بندُه كلّ ساعة");
+
+  for (const f of fns)
+    await tx.unsafe(
+      `alter function ${away(f["sig"] as string, f["name"] as string)} rename to ${f["name"]}`,
+    );
+  const fixed = await run();
+  check(
+    JSON.stringify(fixed) === '{"applied":2,"failed":1}',
+    "بعد الهجرات يُطبَّق ما فات في أوّل دور",
+    fixed,
+  );
+  const row = await guestRow(tx, guest);
+  check(
+    row["status"] === "paid" && Number(row["refunded_amount"]) === 5,
+    "الدفعة مقيَّدة قبل أن تُعدّ جلستُها مهجورة، وردُّها بعدها",
+    row,
+  );
+  const mails = await tx`select title, guest_mail from public.notifications
+                          where entity = 'guest_support' and entity_id = ${guest}`;
+  check(
+    mails.length === 2 && mails.filter((m) => m["guest_mail"] === "refund").length === 1,
+    "وإيصالٌ واحد، وخبرُ ردٍّ واحد",
+    mails,
+  );
+  const left = (await issues()).filter((i) => i["status"] === "open");
+  check(
+    left.length === 1 && left[0]!["ev"] === `evt_${guest}_c`,
+    "ولا يبقى إلا ما لا يُعرف صاحبه",
+    left,
+  );
+  await tx`update public.money_issues set status = 'resolved', resolved_at = now() where kind = 'event_unapplied' and status = 'open'`;
+  const quiet = await run();
+  check(JSON.stringify(quiet) === '{"applied":0,"failed":0}', "وما أغلقه مديرٌ لا يُعاد", quiet);
+}
+
 class Rollback extends Error {}
 
 try {
@@ -1064,6 +1167,7 @@ try {
       await stoppedCharge(tx);
       await crossEmail(tx);
       await accountPay(tx);
+      await missedEvents(tx);
       throw new Rollback();
     })
     .catch((e: unknown) => {

@@ -26,6 +26,8 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
         "رُدّ هذا المبلغ من لوحة مزوّد الدفع. يُغلق البند وحده حين يصل خبر الرد من المزوّد، ولا يدخل المبلغ أي تحويل قبل ذلك.",
       guest_extra_charge:
         "خُصم مبلغٌ آخر من بطاقة من دفع بلا حساب، ولا كفالة له تحمله. رُدّ هذه الدفعة وحدها من لوحة مزوّد الدفع بمرجعها، ويُغلق البند وحده حين يصل خبر الرد. ودفعتُه الأولى تبقى كما هي.",
+      event_unapplied:
+        "أرسل مزوّد الدفع خبراً عن دفعةٍ أو اشتراك ولم نستطع قيده، ويُعاد كل ساعة ويُغلق البند وحده حين يُقيَّد. ابحث في لوحة المزوّد بهذا المرجع: إن كان لكفالةٍ أو دعمٍ عندنا فأبلغ الفريق التقني، وإلا فاكتب ما وجدت، ولا يُعاد بعدها.",
       charge_stop_failed:
         "طلبنا إيقاف الخصم ولم يؤكّد المزوّد أنه توقّف، ويُعاد السؤال كل ساعة. أوقف الاشتراك من لوحة المزوّد (إيقاف لا إلغاء)، ويُغلق البند وحده حين يتوقّف.",
       charge_resume_failed:
@@ -66,6 +68,8 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
         "Refund this amount on the payment provider's dashboard. The item closes by itself when the provider reports the refund, and the amount enters no transfer before that.",
       guest_extra_charge:
         "Another amount was charged to the card of someone who paid without an account, and there is no sponsorship to carry it. Refund this charge only, by its reference, on the payment provider's dashboard. The item closes by itself when the refund arrives, and their first payment stays as it is.",
+      event_unapplied:
+        "The payment provider sent news of a payment or a subscription and it could not be recorded. It is tried again every hour, and the item closes by itself once it is recorded. Look the reference up on the provider's dashboard: if it belongs to a sponsorship or a support here, tell the technical team. Otherwise write what you found, and it is not tried again.",
       charge_stop_failed:
         "We asked the provider to stop charging and it has not confirmed. The question is repeated every hour. Pause the subscription on the provider's dashboard (pause, not cancel), and the item closes by itself once it stops.",
       charge_resume_failed:

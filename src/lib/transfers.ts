@@ -749,10 +749,20 @@ export const orgReturned = (b: Pick<OrgBatch, "rows">) =>
   b.rows.filter((r) => orgRowState(r) === "returned").reduce((a, r) => a + cents(r.amount), 0) /
   100;
 
-/** ما بقي عند الجهة ولا صاحب له: نصيب أسرةٍ لم تُسلَّم بعد محفوظٌ لها، فلا يُطلب إعادته. */
-export function orgLeftover(b: Pick<OrgBatch, "rows" | "undistributed">): number {
-  const kept = b.rows
-    .filter((r) => r.handed_on === null && ["transferred", "waiting_family"].includes(r.status))
-    .reduce((a, r) => a + cents(r.due), 0);
-  return Math.max(cents(b.undistributed) - kept, 0) / 100;
+/**
+ * ما بقي عند الجهة ويُطلب إعادته: لا نصيب أسرةٍ لم تُسلَّم بعد، ولا ما بقي من تقريب الأنصبة إلى ما يُسلَّم
+ * نقداً (ما وصل ناقصاً الأنصبة كلّها)، فعليه يُغلق التحويل.
+ */
+export function orgLeftover(
+  b: Pick<OrgBatch, "rows" | "undistributed"> & Partial<Pick<OrgBatch, "received_amount">>,
+): number {
+  const dues = (rows: OrgRow[]) => rows.reduce((a, r) => a + cents(r.due), 0);
+  const kept = dues(
+    b.rows.filter(
+      (r) => r.handed_on === null && ["transferred", "waiting_family"].includes(r.status),
+    ),
+  );
+  const rounding =
+    b.received_amount == null ? 0 : Math.max(cents(b.received_amount) - dues(b.rows), 0);
+  return Math.max(cents(b.undistributed) - kept - rounding, 0) / 100;
 }

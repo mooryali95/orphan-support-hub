@@ -37,6 +37,9 @@ export type WebhookDb = {
   rpc(fn: string, args: Record<string, unknown>): PromiseLike<DbResult>;
 };
 
+/** تطبيق الحدث لا يحتاج إلا دوالّ القاعدة: فتعيده المطابقة بعميلها. */
+export type ApplyDb = Pick<WebhookDb, "rpc">;
+
 export type WebhookResult = { status: number; body: string };
 
 export class WebhookApplyError extends Error {
@@ -160,7 +163,7 @@ const at = (event: PaymentEvent) => event.occurredAt ?? new Date().toISOString()
  * فتُسأل القاعدة مرّةً لكلّ حدث مالٍ يحمل المعرّفين، قبل أيّ كتابة.
  */
 async function withKnownRef(
-  db: WebhookDb,
+  db: ApplyDb,
   event: PaymentEvent,
   provider: PaymentProvider,
 ): Promise<PaymentEvent> {
@@ -185,7 +188,7 @@ async function withKnownRef(
  * أو من الدفعة. وإن لم يُعرف بقي الحدث كما هو ويقرّر المنادي.
  */
 async function withKnownTarget(
-  db: WebhookDb,
+  db: ApplyDb,
   event: PaymentEvent,
   provider: PaymentProvider,
 ): Promise<PaymentEvent> {
@@ -208,7 +211,7 @@ async function withKnownTarget(
 
 /** العميل وحال الاشتراك وموعد الخصم التالي: للخادم وحده، بعد أن يُقيَّد الحدث نفسه. */
 async function applyBilling(
-  db: WebhookDb,
+  db: ApplyDb,
   event: PaymentEvent,
   provider: PaymentProvider,
   sponsorshipId: string,
@@ -232,7 +235,7 @@ async function applyBilling(
 
 /** نتيجة إلغاء الاشتراك تُسجَّل؛ فشلها لا يُفشل الحدث (المجدول يعيد المحاولة). */
 async function cancelNow(
-  db: WebhookDb,
+  db: ApplyDb,
   provider: PaymentProvider,
   sponsorshipId: string,
   sub: string,
@@ -257,7 +260,7 @@ async function cancelNow(
 }
 
 export async function applyEvent(
-  db: WebhookDb,
+  db: ApplyDb,
   received: PaymentEvent,
   provider: PaymentProvider,
 ): Promise<void> {
@@ -280,7 +283,7 @@ const STATE_OF = {
 } as const;
 
 async function applySponsorshipEvent(
-  db: WebhookDb,
+  db: ApplyDb,
   event: PaymentEvent,
   provider: PaymentProvider,
   id: string,
@@ -381,7 +384,7 @@ async function applySponsorshipEvent(
  * يُقرأ من جلسة الدفع لديه، وإلا فشل التطبيق فيعيد المزوّد الإرسال.
  */
 async function applyGuestEvent(
-  db: WebhookDb,
+  db: ApplyDb,
   event: PaymentEvent,
   provider: PaymentProvider,
   guestId: string,
@@ -476,7 +479,7 @@ async function applyGuestEvent(
 }
 
 async function guestSubscriptionState(
-  db: WebhookDb,
+  db: ApplyDb,
   event: PaymentEvent,
   provider: PaymentProvider,
   guestId: string,

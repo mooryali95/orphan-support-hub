@@ -296,13 +296,15 @@ BEGIN
              'subscription.unpaid', 'subscription.paused', 'subscription.scheduled_cancel', 'subscription.canceled')
   ), latest AS (
     SELECT DISTINCT ON (ev.id) ev.* FROM ev ORDER BY ev.id, ev.at DESC
-  ), owing AS (
-    SELECT l.id, l.status, l.at,
-           (SELECT min(x.at) FROM ev x WHERE x.id = l.id AND x.status IN ('past_due', 'unpaid')
-             AND x.at > COALESCE((SELECT max(y.at) FROM ev y WHERE y.id = l.id AND y.status NOT IN ('past_due', 'unpaid')),
-                                 '-infinity')) AS since,
+  ), good AS (
+    SELECT y.id, max(y.at) AS at FROM ev y WHERE y.status NOT IN ('past_due', 'unpaid') GROUP BY y.id
+  ), owing AS MATERIALIZED (
+    -- متعثّرٌ منذ أوّل خبر تعثّرٍ بعد آخر خبرٍ سليم. يُحسب مرّةً لكلّ اشتراك لا مع كلّ دفعة: الجدول مقفلٌ أثناءه.
+    SELECT l.id, l.status, l.at, min(x.at) AS since,
            date_trunc('month', public.cc_local_day(COALESCE(l.owed, l.at))::timestamp)::date AS month
-      FROM latest l WHERE l.status IN ('past_due', 'unpaid')
+      FROM latest l JOIN ev x ON x.id = l.id AND x.status IN ('past_due', 'unpaid') LEFT JOIN good g ON g.id = l.id
+     WHERE l.status IN ('past_due', 'unpaid') AND x.at > COALESCE(g.at, '-infinity')
+     GROUP BY l.id, l.status, l.at, l.owed
   )
   UPDATE public.sponsorship_billing b
      SET provider_status = o.status, provider_status_at = o.at, provider_status_since = o.since,
@@ -1139,13 +1141,14 @@ BEGIN
          AND kind = ANY (public.refused_charge_kinds()) AND status = 'open';
       GET DIAGNOSTICS _issues = ROW_COUNT;
     END IF;
-    -- تحصيلٌ رُفض فلم يُقيَّد: ردوده تُقارن بمبلغ البند، مفتوحاً كان أو أغلقه مديرٌ بيده قبل أن يصل الخبر.
+    -- تحصيلٌ رُفض فلم يُقيَّد: ردوده تُقارن بمبلغ البند، مفتوحاً كان أو أُغلق قبل أن يصل الخبر (بيد مدير، أو بمنازعة
+    -- صاحبه). ولا يُعدّ مردوداً إلا ما بقي من مبلغه.
     IF _status = 'refunded' AND NULLIF(_payment_ref, '') IS NOT NULL THEN
       SELECT amount, currency INTO _issue_amount, _issue_cur FROM public.money_issues
        WHERE provider = _provider AND provider_payment_id = _payment_ref
          AND kind = ANY (public.refused_charge_kinds())
-         AND (status = 'open' OR (resolved_by IS NOT NULL AND amount > COALESCE((SELECT sum(e.amount) FROM public.sponsorship_refund_events e
-               WHERE e.provider = _provider AND e.payment_ref = _payment_ref AND e.kind = 'refund' AND e.payment_id IS NULL), 0)))
+         AND (status = 'open' OR amount > COALESCE((SELECT sum(e.amount) FROM public.sponsorship_refund_events e
+               WHERE e.provider = _provider AND e.payment_ref = _payment_ref AND e.kind = 'refund' AND e.payment_id IS NULL), 0))
        ORDER BY status = 'open' DESC, created_at LIMIT 1 FOR UPDATE;
       IF FOUND AND _cur <> _issue_cur THEN
         PERFORM public.hold_unmatched_money('refund_unmatched', _sponsorship, _provider, _ref, _ev, _rid, _amount, _cur,
@@ -1165,11 +1168,12 @@ BEGIN
         SELECT COALESCE(sum(amount), 0) INTO _sum FROM public.sponsorship_refund_events
          WHERE provider = _provider AND payment_ref = _payment_ref AND kind = 'refund' AND payment_id IS NULL;
         IF _amount IS NULL OR _issue_amount IS NULL OR _sum >= _issue_amount THEN
+          -- ومنازعتُه إن كانت: عاد إليه كلّه، فلم يبقَ فيها ما يُسأل عنه.
           UPDATE public.money_issues
              SET status = 'resolved', resolved_at = now(),
                  resolution_note = 'ردّ المزوّد المبلغ كاملاً (حدث refund) · ' || _cn
            WHERE provider = _provider AND provider_payment_id = _payment_ref
-             AND kind = ANY (public.refused_charge_kinds()) AND status = 'open';
+             AND kind = ANY (public.refused_charge_kinds() || 'dispute_unmatched'::text) AND status = 'open';
           GET DIAGNOSTICS _issues = ROW_COUNT;
           RETURN jsonb_build_object('payments', 0, 'issues_resolved', _issues,
             'outcome', 'issue_refunded', 'credit_note_no', _cn);
@@ -2064,3 +2068,49 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $fn$
     ORDER BY r.as_of DESC, r.created_at DESC
     LIMIT 1);
 $fn$;
+
+-- ١٣) حدثٌ سُجّل بتوقيعه ولم يُطبَّق ----------------------------------------------------------------------
+-- المزوّد يعيد إرسال ما فشل ساعاتٍ ثم يسكت، ومالُه خُصم. فالمطابقة تعيد كلّ ساعةٍ تطبيق ما بقي بلا `processed_at` من حمولته
+-- المحفوظة، بالمعالج نفسه: وما سبق تطبيقه لا أثر لإعادته. وما فشل ثانيةً بندٌ لمدير، ويُعاد حتى يُطبَّق أو يُغلقه بيده.
+CREATE INDEX idx_payment_events_waiting ON public.payment_events (created_at) WHERE processed_at IS NULL;
+
+-- ما لم يُجرَّب هنا أوّلاً، ثم الأقدم: مئةُ حدثٍ لا يُطبَّق أبداً لا تحجب حدثاً يُطبَّق.
+CREATE FUNCTION public.payment_events_waiting(_limit INTEGER DEFAULT 100)
+RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT COALESCE(jsonb_agg(jsonb_build_object('id', q.id, 'provider', q.provider, 'payload', q.payload, 'received_at', q.created_at)
+                            ORDER BY q.tried, q.created_at, q.id), '[]'::jsonb)
+    FROM (SELECT e.id, e.provider, e.payload, e.created_at, m.id IS NOT NULL AS tried
+            FROM public.payment_events e
+            LEFT JOIN public.money_issues m ON m.kind = 'event_unapplied' AND m.provider = e.provider AND m.provider_event_id = e.provider_event_id
+           WHERE e.processed_at IS NULL AND e.signature_verified AND e.created_at < now() - interval '10 minutes'
+             AND m.status IS DISTINCT FROM 'resolved'
+           ORDER BY tried, e.created_at, e.id LIMIT LEAST(GREATEST(COALESCE(_limit, 100), 1), 500)) q;
+$fn$;
+
+-- نتيجة الإعادة. والبند لا يحمل نصّ الخطأ ولا الحمولة: فيها بريد الدافع، وهما في `payment_events` لمن يبحث.
+CREATE FUNCTION public.payment_event_replayed(_event UUID, _error TEXT DEFAULT NULL, _amount NUMERIC DEFAULT NULL, _currency TEXT DEFAULT NULL, _payment_ref TEXT DEFAULT NULL)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _e public.payment_events%ROWTYPE;
+BEGIN
+  SELECT * INTO _e FROM public.payment_events WHERE id = _event AND processed_at IS NULL FOR UPDATE;
+  IF NOT FOUND THEN RETURN; END IF;
+  UPDATE public.payment_events SET processed_at = CASE WHEN _error IS NULL THEN now() END, error = left(_error, 1000) WHERE id = _event;
+  IF _error IS NULL OR EXISTS (SELECT 1 FROM public.money_issues m WHERE m.kind = 'event_unapplied' AND m.provider = _e.provider
+                                 AND m.provider_event_id = _e.provider_event_id) THEN RETURN; END IF;
+  INSERT INTO public.money_issues (kind, sponsorship_id, amount, currency, provider, provider_event_id, detail)
+  VALUES ('event_unapplied', _e.sponsorship_id, _amount, upper(NULLIF(btrim(_currency), '')), _e.provider, _e.provider_event_id,
+          jsonb_strip_nulls(jsonb_build_object('event_type', _e.event_type, 'payment_ref', NULLIF(btrim(_payment_ref), ''), 'received_on', public.cc_local_day(_e.created_at))));
+END $fn$;
+
+-- طُبّق أخيراً، بالإعادة هنا أو بإعادة المزوّد نفسه: يُغلق بندُه.
+CREATE FUNCTION public.payment_event_applied() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  UPDATE public.money_issues SET status = 'resolved', resolved_at = now(), resolution_note = 'طُبّق حدث المزوّد'
+   WHERE kind = 'event_unapplied' AND provider = NEW.provider AND provider_event_id = NEW.provider_event_id AND status = 'open';
+  RETURN NULL;
+END $fn$;
+CREATE TRIGGER payment_event_applied AFTER UPDATE OF processed_at ON public.payment_events
+  FOR EACH ROW WHEN (NEW.processed_at IS NOT NULL AND OLD.processed_at IS NULL) EXECUTE FUNCTION public.payment_event_applied();
+REVOKE ALL ON FUNCTION public.payment_events_waiting(INTEGER), public.payment_event_replayed(UUID, TEXT, NUMERIC, TEXT, TEXT),
+  public.payment_event_applied() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.payment_events_waiting(INTEGER), public.payment_event_replayed(UUID, TEXT, NUMERIC, TEXT, TEXT) TO service_role;

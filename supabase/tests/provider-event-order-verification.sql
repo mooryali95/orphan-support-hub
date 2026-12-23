@@ -549,4 +549,61 @@ BEGIN
   IF _r->>'reason' IS DISTINCT FROM 'charge_after_end' THEN RAISE EXCEPTION 'FAIL — كفالةٌ لم تبدأ فتحها خصمٌ سبق إغلاقها: %', _r; END IF;
   RAISE NOTICE 'PASS — الخصم يُحكم بوقته لا بوقت وصول خبره';
 END $$;
+
+-- خبرٌ سُجّل بتوقيعه ولم يُطبَّق: قاعدةٌ كانت بلا الهجرات، أو عطلٌ طال عن إعادات المزوّد.
+CREATE FUNCTION pg_temp.waiting() RETURNS TEXT LANGUAGE sql AS $$
+  SELECT COALESCE(string_agg(e.provider_event_id, ' ' ORDER BY w.n), '')
+    FROM jsonb_array_elements(public.payment_events_waiting(100)) WITH ORDINALITY w(x, n) JOIN public.payment_events e ON e.id = (w.x->>'id')::uuid
+   WHERE e.provider_event_id LIKE 'evt\_wait%';
+$$;
+CREATE FUNCTION pg_temp.replayed(_ev TEXT, _error TEXT DEFAULT NULL) RETURNS VOID LANGUAGE sql AS $$
+  SELECT public.payment_event_replayed((SELECT id FROM public.payment_events WHERE provider_event_id = _ev), _error, 50, 'usd', 'tran_' || _ev);
+$$;
+CREATE FUNCTION pg_temp.unapplied(_ev TEXT) RETURNS TEXT LANGUAGE sql AS $$
+  SELECT COALESCE(string_agg(concat_ws(' ', status, amount::float8, currency), ','), '') FROM public.money_issues WHERE kind = 'event_unapplied' AND provider_event_id = _ev;
+$$;
+DO $$
+DECLARE _row JSONB;
+BEGIN
+  INSERT INTO public.payment_events (provider, provider_event_id, event_type, payload, signature_verified, created_at, error, processed_at) VALUES
+    ('creem', 'evt_wait_a', 'checkout.completed', '{"customer":{"email":"payer@example.test"}}', true, now() - interval '3 days', 'function does not exist', NULL),
+    ('creem', 'evt_wait_b', 'subscription.paid', '{}', true, now() - interval '2 days', 'function does not exist', NULL),
+    ('creem', 'evt_wait_c', 'refund.created', '{}', true, now() - interval '1 day', NULL, NULL),
+    ('creem', 'evt_wait_new', 'subscription.paid', '{}', true, now() - interval '9 minutes', NULL, NULL),
+    ('creem', 'evt_wait_unsigned', 'subscription.paid', '{}', false, now() - interval '1 day', NULL, NULL),
+    ('creem', 'evt_wait_done', 'subscription.paid', '{}', true, now() - interval '1 day', NULL, now());
+  -- ما يعالجه الخادم الآن، وما لا توقيع له، وما طُبّق: لا يُعاد.
+  IF pg_temp.waiting() <> 'evt_wait_a evt_wait_b evt_wait_c' THEN RAISE EXCEPTION 'FAIL — ما ينتظر الإعادة: %', pg_temp.waiting(); END IF;
+
+  -- فشل ثانيةً: بندٌ واحد مهما أُعيد، بلا نصّ الخطأ ولا الحمولة، ويتأخّر عمّا لم يُجرَّب، ويبقى يُعاد.
+  PERFORM pg_temp.replayed('evt_wait_a', 'لا صاحب له payer@example.test');
+  PERFORM pg_temp.replayed('evt_wait_a', 'لا صاحب له payer@example.test');
+  IF pg_temp.unapplied('evt_wait_a') <> 'open 50 USD' THEN RAISE EXCEPTION 'FAIL — بندُ ما فشل: %', pg_temp.unapplied('evt_wait_a'); END IF;
+  SELECT to_jsonb(m) INTO _row FROM public.money_issues m WHERE provider_event_id = 'evt_wait_a';
+  IF _row::text ~ 'example\.test|لا صاحب' OR _row->'detail'->>'payment_ref' <> 'tran_evt_wait_a' OR _row->'detail'->>'event_type' <> 'checkout.completed' THEN
+    RAISE EXCEPTION 'FAIL — تفصيل البند: %', _row;
+  END IF;
+  IF pg_temp.waiting() <> 'evt_wait_b evt_wait_c evt_wait_a' THEN RAISE EXCEPTION 'FAIL — ترتيب الإعادة: %', pg_temp.waiting(); END IF;
+
+  -- طُبّق في دورٍ لاحق، أو بإعادة المزوّد نفسه: يُغلق بندُه ولا يُعاد.
+  PERFORM pg_temp.replayed('evt_wait_a');
+  PERFORM pg_temp.replayed('evt_wait_b', 'عطل');
+  UPDATE public.payment_events SET processed_at = now(), error = NULL WHERE provider_event_id = 'evt_wait_b';
+  IF pg_temp.unapplied('evt_wait_a') || '|' || pg_temp.unapplied('evt_wait_b') <> 'resolved 50 USD|resolved 50 USD' OR pg_temp.waiting() <> 'evt_wait_c' THEN
+    RAISE EXCEPTION 'FAIL — بندُ ما طُبّق: % % %', pg_temp.unapplied('evt_wait_a'), pg_temp.unapplied('evt_wait_b'), pg_temp.waiting();
+  END IF;
+  -- ونتيجةٌ متأخّرة لما طُبّق لا تفتحه ثانية.
+  PERFORM pg_temp.replayed('evt_wait_b', 'عطلٌ قديم');
+  IF (SELECT processed_at IS NULL OR error IS NOT NULL FROM public.payment_events WHERE provider_event_id = 'evt_wait_b') THEN RAISE EXCEPTION 'FAIL — نتيجةٌ متأخّرة فتحت ما طُبّق'; END IF;
+
+  -- وأغلقه مديرٌ بيده: سُوّي، ولا يُعاد.
+  PERFORM pg_temp.replayed('evt_wait_c', 'لا صاحب له');
+  UPDATE public.money_issues SET status = 'resolved', resolved_at = now(), resolution_note = 'سُوّي باليد' WHERE provider_event_id = 'evt_wait_c';
+  IF pg_temp.waiting() <> '' THEN RAISE EXCEPTION 'FAIL — ما سوّاه مديرٌ يُعاد: %', pg_temp.waiting(); END IF;
+  IF has_function_privilege('authenticated', 'public.payment_events_waiting(integer)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.payment_event_replayed(uuid,text,numeric,text,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL — إعادة الأخبار للخادم وحده';
+  END IF;
+  RAISE NOTICE 'PASS — ما سُجّل ولم يُطبَّق يُعاد، وما لا يُطبَّق بندٌ واحد لمدير';
+END $$;
 ROLLBACK;
