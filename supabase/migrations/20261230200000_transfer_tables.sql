@@ -421,7 +421,8 @@ CREATE TABLE public.bank_refunds (
   decision_note  TEXT,
   CHECK ((status = 'recorded') = (decided_by IS NULL))
 );
-CREATE UNIQUE INDEX ux_bank_refunds_payment ON public.bank_refunds (payment_id) WHERE status <> 'rejected';
+-- ردٌّ واحد ينتظر التأكيد في كلّ مرّة. ودفعةٌ رُدّ بعضها ثم وُعد بباقيها يُسجَّل لها ردٌّ ثانٍ.
+CREATE UNIQUE INDEX ux_bank_refunds_payment ON public.bank_refunds (payment_id) WHERE status = 'recorded';
 CREATE UNIQUE INDEX ux_bank_refunds_reference ON public.bank_refunds (lower(bank_reference)) WHERE status <> 'rejected';
 
 -- من أيّ دفعةٍ خرج كلّ تخصيصٍ لكفالة: يُثبَّت يوم يُسجَّل، من الأقدم. تخصيص الضيف والتعهّد يسمّي دفعته بنفسه.
