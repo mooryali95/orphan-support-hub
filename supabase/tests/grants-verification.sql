@@ -243,6 +243,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'submit_safeguarding_report(text,text,text,text)', -- بلاغ حماية طفل: كتابةٌ فقط، تُعيد المعرّف وحده
     'support_catalog(text)',
     'trait_model(text)',
+    'transfer_support_open(uuid)', -- هل يُقبل مالٌ جديد لهذا الطفل حيث يُرسَل: نعم أو لا بلا سبب
     -- دوالّ مُشغّلات: لا تُستدعى إلا مُشغّلاً، فالتنفيذ المباشر يُرفض
     'anchor_invoice()',
     'block_sponsorship_in_emergency()',
@@ -299,7 +300,6 @@ DECLARE _expected TEXT[] := ARRAY[
     'data_conflicts|authenticated|SELECT|',
     'data_retention_policy|authenticated|SELECT|',
     'desk_drafts|authenticated|SELECT|',
-    'disbursements|authenticated|INSERT,SELECT,UPDATE|',
     'dispatch_runs|authenticated|SELECT|',
     'donor_entities|authenticated|SELECT,UPDATE|',
     'donor_members|authenticated|SELECT|',
@@ -475,7 +475,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_office_reports(text,integer)',
     'admin_offices_overview()',
     'admin_ops_job_ages()',
-    'admin_orphan_freeze(uuid,text)',
+    'admin_orphan_freeze(uuid,text,text)', -- المدير يجمّد برمز سبب؛ والحقيقة لمسؤول الحماية وحده
     'admin_orphan_unfreeze(uuid)',
     'admin_overview()',
     'admin_payment_draft_discard(uuid)',
@@ -493,7 +493,6 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_sponsorship_amount_publish(uuid,text)',
     'admin_sponsorship_amount_retire(uuid,text)',
     'admin_sponsorship_amount_submit(uuid)',
-    'admin_pending_deliveries()',
     'admin_queue_counts(text)',
     'admin_records(text,text,text,integer,integer)',
     'admin_regions(text)',
@@ -585,6 +584,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'cc_note_add(uuid,text)',
     'cc_reply_send(uuid,text)',
     'cc_safeguarding_escalate(uuid,text,text,text)',
+    'cc_safeguarding_erasure_settle(uuid,boolean,text)',
     'cc_saved_reply_archive(uuid)',
     'cc_saved_reply_list()',
     'cc_saved_reply_save(uuid,text,text,text,text)',
@@ -620,7 +620,6 @@ DECLARE _allowed TEXT[] := ARRAY[
     'child_update_review(uuid,text,text)',
     'claim_guest_support(text)',
     'claim_guest_support_cross(text,text,boolean)',
-    'confirm_disbursement_delivery(uuid,text,text)',
     'confirm_manual_transfer(uuid,numeric,text,date,text,boolean,text)',
     'country_can(text,text)',
     'country_child_file(uuid)',
@@ -662,6 +661,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'my_comm_prefs()',
     'my_country_access()',
     'my_donor_invitations()',
+    'my_gift_dedications()',
     'my_journey_feed(integer)',
     'my_monthly_digest()',
     'my_office_report_months()',
@@ -677,7 +677,6 @@ DECLARE _allowed TEXT[] := ARRAY[
     'ops_health()',
     'org_incoming_pledges(uuid)',
     'org_orphans()',
-    'org_pending_deliveries()',
     'orphan_filter_options()',
     'orphan_funding_state(uuid)',
     'orphan_group(uuid)',
@@ -692,6 +691,54 @@ DECLARE _allowed TEXT[] := ARRAY[
     'orphan_reports(uuid)',
     'orphan_view(uuid)',
     'owns_org(uuid)',
+    'owns_sponsorship(uuid)',
+    -- تحويل جهات الرعاية (20261230202000): كلٌّ يفحص الاسم والدور والعامل الثاني بنفسه
+    'admin_transfer_setting_propose(text,uuid,text,text,date,uuid[],uuid[],uuid[],integer,text)',
+    'admin_transfer_setting_decide(uuid,boolean,text)',
+    'admin_transfer_settings()',
+    'transfer_settlement_import(jsonb,text,boolean)',
+    'admin_transfer_settlement_void(uuid,text)',
+    'transfer_batch_prepare(text,uuid,text,date)',
+    'transfer_batch_submit(uuid,text)',
+    'transfer_batch_return(uuid,text)',
+    'transfer_batch_cancel(uuid,text)',
+    'transfer_batch_authorise(uuid,text)',
+    'transfer_batch_record(uuid,text,numeric,date,text)',
+    'transfer_batch_not_sent(uuid,text)',
+    'admin_transfer_exclusion_set(text,uuid,text,text)',
+    'admin_transfer_exclusion_lift(uuid,text)',
+    'admin_transfer_moved_decide(uuid,uuid[],boolean,text)', -- مشرفٌ بمستوى aal2 ليس صاحب أيٍّ من الجهتين، بسببٍ مكتوب
+    'admin_charge_hold_context(uuid)', -- مشرفٌ بمستوى aal2: ما دُفع ولم يُرسل، بلا سببٍ ولا كافل (20261230300000)
+    'admin_charge_hold_decide(uuid,text,text)', -- مشرفٌ بمستوى aal2 وملاحظة
+    'admin_bank_refund_context(uuid)', -- مشرفٌ بمستوى aal2: ما يُردّ باليد بتحويلٍ بنكي
+    'admin_bank_refund_record(uuid,date,text,text)', -- مشرفٌ بمستوى aal2 ومرجعٌ وملاحظة
+    'admin_bank_refund_decide(uuid,boolean,text)', -- مشرفٌ آخر بمستوى aal2 وملاحظة
+    'admin_transfer_exclusions(text)',
+    'transfer_batches_list(text)',
+    'transfer_batch_get(uuid)',
+    'org_transfer_batches()',
+    'org_batch_received(uuid,date,numeric,text)',
+    'org_slip_upload_path(uuid,text)',
+    'org_mark_handover(uuid,date,numeric,text,text,text)',
+    'transfer_slip_open(uuid)',
+    'transfer_confirm_delivery(uuid,text)',
+    'transfer_family_wait(uuid,text)',
+    'transfer_return_propose(uuid,date,text,numeric,text)',
+    'transfer_remainder_propose(uuid,date,text,text)',
+    'transfer_return_decide(uuid,boolean,text)',
+    'transfer_received_accept(uuid,text)',
+    'transfer_shortfall_propose(uuid,text)',
+    'admin_transfer_readiness()',
+    'transfer_support_open(uuid)',
+    -- قراءات شاشات التحويل (20261230210000)
+    'transfer_batch_screen(uuid)',
+    'transfer_turns()',
+    'admin_transfer_settlements(text[])',
+    'org_transfer_screen()',
+    -- أسماء ورموز لمديرٍ بمستوى aal2 (20261230220000)
+    'admin_transfer_settings_screen()',
+    'admin_transfer_holds_screen(text)',
+    'admin_safeguarding_candidates()',
     'owns_org_folder(text)',
     'payment_hold_state()',
     'post_access_message(uuid,text)',
@@ -729,6 +776,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'save_orphan_profile_section(uuid,text,jsonb,text)',
     'set_enrollment_stage(uuid,text)',
     'set_my_comm_prefs(text,boolean,integer)',
+    'set_my_gift_dedication(text,uuid,text)', -- صاحب الكفالة أو التعهّد وحده
     'set_my_payer_country(text)',
     'sponsor_cancel_sponsorship(uuid,text,text)',
     'sponsor_change_amount(uuid,numeric)',
@@ -784,6 +832,9 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_fund_allocation_record(text,uuid,text,text,uuid,uuid,text,text,text,numeric,text,date,text)',
     'admin_fund_allocation_void(uuid,text)',
     'my_fund_allocations()', -- صرف ما دعمه المستدعي وحده (المعتمد وحده)
+    -- صدق الدفعة والبطاقة المتعثّرة (20261230100000)
+    'my_giving_state()', -- كفالات المستدعي وحده: المعرّف والشهر المتعثّر، بلا رقم عميلٍ ولا اسم طفل
+    'admin_doubled_first_charges()', -- مشرفٌ بمستوى aal2، قراءةٌ لا تصحّح شيئاً
     -- أربع أعين على التخصيص وتمرير المستوى (20261228119000): كلّها تفحص المستدعي بنفسها
     'admin_fund_allocation_approve(uuid,text)', -- مشرفٌ غير المسجِّل، aal2
     'admin_fund_allocations_list(text)', -- المشرف وحده، بلا طفل والمسجِّل مقنّع
@@ -794,6 +845,9 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_fund_allocation_import(text,jsonb,boolean)', -- المشرف aal2 أو country_can upload، مسوّدات فقط
     'fund_allocation_report(text)', -- المشرف aal2 أو مشرف الدولة (manage)، خلايا مخفيّة للفريق
     'admin_fund_allocation_report_export(text)', -- المشرف aal2، مسجَّل
+    -- الحماية والإشعارات (20261230120000)
+    'my_sponsorship_exit_reason(uuid)', -- سبب خروج الطفل لصاحب الكفالة وحده، رمزاً
+    'orphan_currency_locked(uuid)', -- يناديه المُشغِّل INVOKER guard_orphan_currency؛ لا يُجيب إلا من يدير الملف
     'write_audit(text,text,uuid,jsonb)'
   ];
   _now TEXT[]; _extra TEXT; _gone TEXT;

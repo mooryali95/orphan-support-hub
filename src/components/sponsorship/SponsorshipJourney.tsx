@@ -16,13 +16,16 @@ import {
 } from "lucide-react";
 
 import { hijriLabel, monthLabel } from "@/components/sponsorship/sponsor-format";
+import { UpdateCardButton } from "@/components/sponsorship/UpdateCardButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDataFn } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { SampleBadge } from "@/components/impact/SupportImpactParts";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoneyExact, formatMoneyPaid as formatMoney } from "@/lib/format";
 import {
+  handedOf,
+  refundOf,
   verifyLedgerReceipt,
   type LedgerMonth,
   type LedgerPayment,
@@ -47,7 +50,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     lead: "كلّ ما حدث في كفالتك، شهراً بشهر، الأحدث أولاً.",
     empty: "تبدأ الرحلة مع أوّل دفعة: يظهر هنا كلّ شهرٍ بمحطّاته وإيصاله.",
     steps: {
-      scheduled: "دُفع وجُدول",
+      scheduled: "دُفع",
       transferred: "حُوِّل للجهة الميدانية",
       delivered: "وصل الطفل بمستند",
     } as Record<PackageStep, string>,
@@ -58,7 +61,11 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     showOlder: (n: number) => `عرض الأشهر الأقدم (${n})`,
     hideOlder: "إخفاء الأشهر الأقدم",
     delivered: (date: string) => `وصل ${date} بمستند استلام`,
-    waitingFor: (step: string) => `بانتظار: ${step}`,
+    waitingFor: {
+      scheduled: "لم يُسجَّل دفعه بعد",
+      transferred: "دُفع، ولم يُسجَّل تحويله بعد",
+      delivered: "حُوِّل، ولم يُسجَّل وصوله بعد",
+    } as Record<PackageStep, string>,
     notPaid: "لم يُدفع هذا الشهر",
     pay: {
       paid: "مدفوع",
@@ -67,14 +74,18 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
       refunded: "رُدّ المبلغ",
       disputed: "قيد منازعة",
     } as Record<NonNullable<LedgerMonth["payment_status"]>, string>,
-    failedHint: "لم يصل دفع هذا الشهر. أكمله الآن ليُحوَّل للطفل في دورته.",
+    failedHint: "لم يكتمل دفع هذا الشهر، ولم يُخصم منك شيء عنه.",
     disputedHint: "فُتحت منازعةٌ على هذا الدفع لدى مزوّد الدفع، ويبقى الشهر معلّقاً حتى تُحسم.",
     refundedHint: "رُدّ مبلغ هذا الشهر إليك، فلا يُحسب في سجلّ تبرّعاتك.",
+    partBack: (paid: string, back: string) => `دُفع ${paid}، ورُدّ إليك منه ${back}`,
+    handed: (sum: string) => `سُلّم للأسرة ${sum}`,
+    wholeBack: (paid: string) => `دُفع ${paid}، ورُدّ إليك كلّه`,
+    invoiceBack: (back: string) => `رُدّ منها ${back}`,
     payNow: "ادفع الآن",
     invoices: "فواتير الشهر",
     invoice: "الفاتورة",
     providerReceipt: "إيصال المزوّد",
-    txAt: (provider: string) => `المعاملة لدى ${provider}`,
+    bankRef: (provider: string) => `رقم المعاملة لدى ${provider}، إن سألك عنه بنكك`,
     provider: "المزوّد",
     copyTx: "نسخ رقم المعاملة",
     copiedTx: "نُسخ رقم المعاملة",
@@ -84,14 +95,14 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     verifyOpen: "تحقّق من إيصالٍ محفوظ",
     verifyOpenSample: "افتح فحص الإيصال (محاكاة)",
     receiptHint:
-      "يُحسب من حقائق الشهر: الفواتير ومعاملاتها، والمدفوع، والتحويل، والوصول وتاريخه. إن تغيّر شيءٌ منها لاحقاً تغيّر الإيصال.",
+      "يُحسب من حقائق الشهر: الفواتير ومعاملاتها، والمدفوع، والتحويل، والوصول وتاريخه. إن تغيّر شيءٌ منها لاحقاً تغيّر الإيصال. وما رُدّ من دفعةٍ يُكتب بجوارها ولا يغيّره.",
     savedReceipt: "الإيصال المحفوظ",
     verify: "تحقّق",
     verifyFailed: "تعذّر التحقّق",
     match: "يطابق، لم يتغيّر شيء",
     noMatch: "لا يطابق: تغيّرت حقيقةٌ من حقائق الشهر، فراسِل الإدارة",
     report: (period: string) => `تقرير ${period} المعتمد`,
-    learned: "ما اجتازه في هذا الشهر",
+    learned: "الجلسات المجتازة هذا الشهر",
     firstDelivered: "أوّل شهرٍ وصل الطفل بمستند",
     anniversary: pluralOf(
       {
@@ -110,7 +121,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     empty:
       "The journey starts with the first payment: each month appears here with its steps and receipt.",
     steps: {
-      scheduled: "Paid and scheduled",
+      scheduled: "Paid",
       transferred: "Sent to the field organization",
       delivered: "Delivered with a document",
     } as Record<PackageStep, string>,
@@ -121,7 +132,11 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     showOlder: (n: number) => `Show older months (${n})`,
     hideOlder: "Hide older months",
     delivered: (date: string) => `Delivered ${date} with a receipt document`,
-    waitingFor: (step: string) => `Waiting for: ${step}`,
+    waitingFor: {
+      scheduled: "No payment recorded yet",
+      transferred: "Paid. No transfer recorded yet",
+      delivered: "Sent. No delivery recorded yet",
+    } as Record<PackageStep, string>,
     notPaid: "Not paid this month",
     pay: {
       paid: "Paid",
@@ -130,17 +145,20 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
       refunded: "Refunded",
       disputed: "Disputed",
     } as Record<NonNullable<LedgerMonth["payment_status"]>, string>,
-    failedHint:
-      "This month's payment did not arrive. Complete it now so it reaches the child this cycle.",
+    failedHint: "This month's payment did not go through, and nothing was charged for it.",
     disputedHint:
       "A dispute is open on this payment with the payment provider; the month stays on hold until it is settled.",
     refundedHint:
       "This month's amount was refunded to you, so it does not count in your record of donations.",
+    partBack: (paid: string, back: string) => `${paid} paid, ${back} of it returned to you`,
+    handed: (sum: string) => `${sum} handed to the family`,
+    wholeBack: (paid: string) => `${paid} paid, all of it returned to you`,
+    invoiceBack: (back: string) => `${back} returned`,
     payNow: "Pay now",
     invoices: "Invoices for the month",
     invoice: "Invoice",
     providerReceipt: "Provider receipt",
-    txAt: (provider: string) => `Transaction at ${provider}`,
+    bankRef: (provider: string) => `Transaction number at ${provider}, if your bank asks for it`,
     provider: "the provider",
     copyTx: "Copy transaction number",
     copiedTx: "Transaction number copied",
@@ -150,7 +168,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     verifyOpen: "Check a saved receipt",
     verifyOpenSample: "Open the receipt check (simulated)",
     receiptHint:
-      "Computed from the month's facts: invoices and their transactions, the amount paid, the transfer, and the delivery and its date. If any of them changes later, the receipt changes.",
+      "Computed from the month's facts: invoices and their transactions, the amount paid, the transfer, and the delivery and its date. If any of them changes later, the receipt changes. A part returned from a payment is written beside it and does not change the receipt.",
     savedReceipt: "Saved receipt",
     verify: "Check",
     verifyFailed: "Couldn't check",
@@ -235,15 +253,18 @@ export function SponsorshipJourney({
   learned = {},
   onPay,
   paying = false,
+  pastDueMonth = null,
   now,
 }: {
   ledger: SponsorshipLedger;
   reports?: JourneyReport[];
   /** الجلسات التي اجتازها الطفل في كلّ شهر — من رحلة التأهيل. */
   learned?: Record<string, string[]>;
-  /** «ادفع الآن» لشهرٍ تعذّر دفعه */
-  onPay?: () => void;
+  /** «ادفع الآن» لكفالةٍ لم تبدأ بعد؛ وما بدأ خصمُه تلقائيّ لا يُدفع من هنا */
+  onPay?: (() => void) | undefined;
   paying?: boolean;
+  /** الشهر الذي ما زال متعثّراً لدى المزوّد: «حدّث بطاقتك» فيه وحده */
+  pastDueMonth?: string | null;
   now?: Date;
 }) {
   const c = useCopy(COPY);
@@ -268,7 +289,9 @@ export function SponsorshipJourney({
             <section
               key={g.month}
               id={gi === RECENT ? "journey-older" : undefined}
-              className={cn(gi >= RECENT && !showOlder && "max-md:hidden")}
+              className={cn(
+                gi >= RECENT && !showOlder && g.month !== pastDueMonth && "max-md:hidden",
+              )}
               aria-labelledby={`m-${g.month}`}
             >
               <h3
@@ -287,9 +310,10 @@ export function SponsorshipJourney({
                     e={e}
                     ledger={ledger}
                     currency={s.currency}
-                    defaultOpen={gi === 0}
+                    defaultOpen={gi === 0 || g.month === pastDueMonth}
                     onPay={onPay}
                     paying={paying}
+                    pastDue={g.month === pastDueMonth}
                     locale={locale}
                   />
                 ))}
@@ -333,6 +357,7 @@ function EventRow({
   defaultOpen,
   onPay,
   paying,
+  pastDue,
   locale,
 }: {
   e: JourneyEvent;
@@ -341,6 +366,7 @@ function EventRow({
   defaultOpen: boolean;
   onPay: (() => void) | undefined;
   paying: boolean;
+  pastDue: boolean;
   locale: Locale;
 }) {
   const c = useCopy(COPY);
@@ -353,6 +379,7 @@ function EventRow({
         defaultOpen={defaultOpen}
         onPay={onPay}
         paying={paying}
+        pastDue={pastDue}
       />
     );
   const card =
@@ -415,6 +442,7 @@ function MonthNode({
   defaultOpen,
   onPay,
   paying,
+  pastDue,
 }: {
   m: LedgerMonth;
   currency: string;
@@ -422,13 +450,18 @@ function MonthNode({
   defaultOpen: boolean;
   onPay: (() => void) | undefined;
   paying: boolean;
+  pastDue: boolean;
 }) {
   const c = useCopy(COPY);
   const locale = useLocale();
-  const [open, setOpen] = useState(defaultOpen);
+  // حال البطاقة تصل بعد الرسم الأوّل: الشهر المتعثّر يُفتح حين تصل، وما اختاره القارئ يبقى
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const open = chosen ?? defaultOpen;
   const line = packageLine(m);
   const next = PACKAGE_STEPS.find((s) => !stepReached(line, s));
   const status = m.payment_status;
+  const back = refundOf(m);
+  const handed = handedOf(m)?.map((x) => formatMoneyExact(x.amount, x.currency, locale));
   const summary = line.issue
     ? c.pay[line.issue]
     : line.refunded
@@ -438,14 +471,14 @@ function MonthNode({
         : line.reached === null
           ? c.notPaid
           : next
-            ? c.waitingFor(c.steps[next])
+            ? c.waitingFor[next]
             : "";
 
   return (
     <li className="rounded-2xl bg-card shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setChosen(!open)}
         aria-expanded={open}
         className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-start"
       >
@@ -468,9 +501,21 @@ function MonthNode({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">{summary}</span>
-          {Number(m.paid) > 0 && (
-            <span className="block text-xs text-muted-foreground tabular-nums">
-              {formatMoney(m.paid, currency, locale)}
+          {(Number(m.paid) > 0 || back) && (
+            <span
+              className="block text-xs text-muted-foreground tabular-nums"
+              data-part-back={back ? "" : undefined}
+            >
+              {handed && c.handed(handed.join(" + "))}
+              {handed && back && " · "}
+              {!back
+                ? !handed && formatMoney(m.paid, currency, locale)
+                : line.refunded
+                  ? c.wholeBack(formatMoneyExact(back.paid, currency, locale))
+                  : c.partBack(
+                      formatMoneyExact(back.paid, currency, locale),
+                      formatMoneyExact(back.back, currency, locale),
+                    )}
             </span>
           )}
         </span>
@@ -501,11 +546,15 @@ function MonthNode({
           {line.issue === "failed" && (
             <div className="mt-4 rounded-xl bg-destructive/8 p-3 text-sm leading-7">
               <p>{c.failedHint}</p>
-              {onPay && (
-                <Button className="mt-2 min-h-11" onClick={onPay} disabled={paying}>
-                  {paying && <Loader2 className="size-4 animate-spin" />}
-                  {c.payNow}
-                </Button>
+              {pastDue ? (
+                <UpdateCardButton sponsorshipId={sponsorshipId} className="mt-2" />
+              ) : (
+                onPay && (
+                  <Button className="mt-2 min-h-11" onClick={onPay} disabled={paying}>
+                    {paying && <Loader2 className="size-4 animate-spin" />}
+                    {c.payNow}
+                  </Button>
+                )
               )}
             </div>
           )}
@@ -529,7 +578,7 @@ function MonthNode({
   );
 }
 
-/** فواتير الشهر: رقمنا، ورقم المعاملة لدى المزوّد كما في كشف البطاقة. */
+/** فواتير الشهر برقمنا وتاريخها، ورقم المزوّد مطويٌّ لمن سأله عنه مصرفه. */
 function Invoices({ payments }: { payments: LedgerPayment[] }) {
   const c = useCopy(COPY);
   const locale = useLocale();
@@ -550,6 +599,11 @@ function Invoices({ payments }: { payments: LedgerPayment[] }) {
                 {displayCode(p.invoice_no, locale, "invoice")}
               </bdi>
               <span className="tabular-nums">{formatMoney(p.amount, p.currency, locale)}</span>
+              {p.paid_at && (
+                <span className="text-xs text-muted-foreground">
+                  {formatDate(p.paid_at, locale)}
+                </span>
+              )}
               <span
                 className={cn(
                   "text-xs font-semibold",
@@ -562,6 +616,11 @@ function Invoices({ payments }: { payments: LedgerPayment[] }) {
               >
                 {c.pay[p.status]}
               </span>
+              {p.status === "paid" && refundOf(p) && (
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {c.invoiceBack(formatMoneyExact(refundOf(p)!.back, p.currency, locale))}
+                </span>
+              )}
               {p.receipt_url && (
                 <a
                   href={p.receipt_url}
@@ -574,24 +633,27 @@ function Invoices({ payments }: { payments: LedgerPayment[] }) {
               )}
             </div>
             {p.provider_payment_id && (
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span>{c.txAt(p.provider === "creem" ? "Creem" : (p.provider ?? c.provider))}</span>
-                <bdi dir="ltr" className="max-w-[16rem] truncate font-mono text-foreground">
-                  {p.provider_payment_id}
-                </bdi>
-                <button
-                  type="button"
-                  aria-label={c.copyTx}
-                  className="grid size-11 place-items-center rounded-full hover:bg-secondary"
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(p.provider_payment_id!);
-                    toast.success(c.copiedTx);
-                  }}
-                >
-                  <Copy className="size-3.5" aria-hidden="true" />
-                </button>
-                {p.paid_at && <span>· {formatDate(p.paid_at, locale)}</span>}
-              </div>
+              <details className="text-xs text-muted-foreground" data-bank-ref>
+                <summary className="w-fit cursor-pointer py-3.5 leading-4 underline underline-offset-4">
+                  {c.bankRef(p.provider === "creem" ? "Creem" : (p.provider ?? c.provider))}
+                </summary>
+                <div className="flex items-center gap-2">
+                  <bdi dir="ltr" className="min-w-0 font-mono break-all text-foreground">
+                    {p.provider_payment_id}
+                  </bdi>
+                  <button
+                    type="button"
+                    aria-label={c.copyTx}
+                    className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-secondary"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(p.provider_payment_id!);
+                      toast.success(c.copiedTx);
+                    }}
+                  >
+                    <Copy className="size-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </details>
             )}
           </li>
         ))}

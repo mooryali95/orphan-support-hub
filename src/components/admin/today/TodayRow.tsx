@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 
 import { TODAY_COPY } from "./copy";
 
+import { inboxLine } from "./inbox-line";
 import { isOverdue, type QueueItem } from "./queue";
 
 /* صفّ «اليوم» ومرشّحه: مفصولان عن الطابور كي يبقى كلّ ملفٍّ مقروءاً. */
@@ -79,6 +80,9 @@ export function Row({
   const days = Math.max(0, Math.floor((now - Date.parse(it.created_at)) / DAY));
   const late = it.can_settle && isOverdue(it, now);
   const country = it.country_code ? countryName(it.country_code, locale) : null;
+  const line = it.inbox
+    ? inboxLine(it.inbox.kind, it.subtitle, locale, { brief: true })
+    : it.subtitle;
   return (
     <li
       data-row=""
@@ -112,17 +116,14 @@ export function Row({
             {t.normal}
           </span>
         )}
-        <span className="min-w-0 flex-1 basis-40">
-          <span className="block truncate font-bold">
+        {/* السطر كاملٌ لا يُقصّ: فيه المبلغ وما يُفعل به، وهما ما يُقرأ له الصفّ */}
+        <span className="min-w-0 flex-1 basis-40 max-sm:basis-full">
+          <span className="block font-bold break-words">
             {it.title ? <DemoCode code={it.title} /> : t.countryWide}
           </span>
-          {it.subtitle && (
-            <span className="text-muted-foreground block truncate text-xs">
-              {isDemoCode(it.subtitle) ? (
-                <DemoCode code={it.subtitle} />
-              ) : (
-                <bdi dir="auto">{it.subtitle}</bdi>
-              )}
+          {line && (
+            <span className="text-muted-foreground block text-xs leading-6 break-words">
+              {isDemoCode(line) ? <DemoCode code={line} /> : <bdi dir="auto">{line}</bdi>}
             </span>
           )}
         </span>

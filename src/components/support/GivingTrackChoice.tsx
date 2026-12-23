@@ -10,9 +10,9 @@ const COPY = defineCopy("components/support/GivingTrackChoice", {
     legend: "نوع العطاء",
     monthlyTitle: (whom: string) => `كفالة مادية: ${whom}`,
     monthlyChild: (name: string) =>
-      `مبلغٌ ثابت كلّ شهر لـ${name}، تراه في جدولٍ واحد: متى دُفع، ومتى وصله بمستند.`,
+      `مبلغٌ ثابت كلّ شهر لـ${name}. يُسجَّل كلّ شهرٍ مدفوع في كفالتك، وحين يُقيَّد تحويله أو تسليمه يظهر فيها.`,
     monthlyPlace: (whom: string) =>
-      `الكفالة المادية لطفلٍ بعينه. اختر من أطفال ${whom} من ينتظر كافلاً، فتبقى بطاقته وأثره بين يديك كلّ شهر.`,
+      `الكفالة المادية لطفلٍ بعينه. اختر من أطفال ${whom} من ينتظر كافلاً، وتجد كفالته وما يُسجَّل فيها في «أثري».`,
     childPick: (whom: string) =>
       `ادعم طفلاً بعينه في ${whom}: اختره من الدليل، ثم ادعمه من صفحته بالأنواع الثلاثة.`,
   },
@@ -20,9 +20,9 @@ const COPY = defineCopy("components/support/GivingTrackChoice", {
     legend: "Kind of giving",
     monthlyTitle: (whom: string) => `Financial sponsorship: ${whom}`,
     monthlyChild: (name: string) =>
-      `A fixed amount every month for ${name}, shown in one table: when it was paid, and when it reached them with a document.`,
+      `A fixed amount every month for ${name}. Each paid month is recorded in your sponsorship, and when its transfer or delivery is recorded, it shows there.`,
     monthlyPlace: (whom: string) =>
-      `Financial sponsorship is for one child. Choose a child waiting for a sponsor in ${whom}, and their card and impact stay with you every month.`,
+      `Financial sponsorship is for one child. Choose a child waiting for a sponsor in ${whom}. The sponsorship and what is recorded in it are in “My impact”.`,
     childPick: (whom: string) =>
       `Support one child in ${whom}: choose them from the directory, then support them from their page in all three ways.`,
   },

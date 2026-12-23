@@ -1,0 +1,249 @@
+import { defineCopy, pluralOf } from "@/lib/locale";
+import type { HandoverProblem, OrgRowState } from "@/lib/transfers";
+
+/** نصوص الجهة الميدانية: موظّفٌ على هاتفه، يسجّل ما وصل ثم أسرةً أسرة. ما يُرفض في `codes.ts`. */
+/** الصفّ تسليمٌ لا طفل: لطفلٍ واحد شهران في تحويلٍ واحد أحياناً. */
+const handovers = pluralOf(
+  {
+    zero: "لا تسليم",
+    one: "تسليمٌ واحد",
+    two: "تسليمان",
+    few: "{0} تسليمات",
+    many: "{0} تسليماً",
+    other: "{0} تسليم",
+  },
+  0,
+  "ar",
+);
+
+export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
+  ar: {
+    loadFailed: "تعذّرت قراءة التحويلات. ما تراه غائب لا صفر.",
+    retry: "أعد المحاولة",
+    wait: "لحظة…",
+    batch: (month: string) => `تحويل ${month}`,
+    sent: (amount: string, day: string) => `أُرسل ${amount} في ${day}`,
+    closed: "اكتمل",
+    closedTitle: (n: number | string) => `تحويلاتٌ سابقة (${n})`,
+    wentBack: "عاد كلّه إلى الندوة، ولا شيء عليكم فيه.",
+    partBack: (sum: string) => `عاد منه ${sum} إلى الندوة.`,
+
+    step1: "ما وصل إلى حسابكم",
+    step1Lead: "اكتبوا ما أضافه البنك إلى حسابكم فعلاً، ولو نقص بسبب رسوم البنك.",
+    day: "يوم الوصول",
+    amount: "المبلغ الذي وصل",
+    currency: "عملة حسابكم",
+    save1: "احفظ ما وصل",
+    saved1: "حُفظ. سجّلوا الآن التسليم أسرةً أسرة.",
+    arrived: (amount: string, day: string) => `وصل ${amount} في ${day}`,
+    edit: "صحّح",
+    bounced: (back: string, expected: string) =>
+      `أعاد البنك ${back} قبل أن يصلكم، فأكثر ما ينتظركم ${expected}.`,
+    less: (missing: string) => `نقص ${missing} في الطريق إليكم، والإدارة تراجعه.`,
+    lessDo:
+      "سلّموا كلّ أسرةٍ نصيبها كاملاً، ولا تنقصوا من نصيب أحد. ومن لم يكفه المبلغ فسجّلوا «تعذّر التسليم» ثم «سببٌ آخر»، وتتواصل معكم الإدارة.",
+    restCame: "وصل الباقي؟ صحّحوا المبلغ",
+    cancel: "تراجع",
+
+    step2: "التسليم للأسر",
+    first: "سجّلوا أوّلاً ما وصل إلى حسابكم، ثم يُفتح التسجيل لكلّ طفل.",
+    progress: (n: number | string, of: number | string) => `سُجّل ${n} من ${of}`,
+    left: (n: number) => `بقي ${handovers(n)}`,
+    allDone: "سُجّل كلّ تسليمٍ في هذا التحويل. تراجع الإدارة الإيصالات وتؤكّد الوصول.",
+    next: (child: string) => `التالي: ${child}`,
+    print: "اطبع إيصالاتٍ للتوقيع",
+    printNote: "ورقةٌ لكلّ طفل برقم سطره، بلا اسمه.",
+    line: (n: number | string) => `السطر ${n}`,
+    due: (amount: string) => `المستحقّ ${amount}`,
+
+    state: {
+      todo: "لم يُسجَّل بعد",
+      short: "سُجّل أقلّ من المستحقّ",
+      sent: "سُجّل",
+      problem: "تعذّر التسليم",
+      confirmed: "أُكّد الوصول",
+      waiting: "محفوظٌ حتى تصلوا إلى الأسرة",
+      returned: "عاد المال إلى الندوة",
+      return_pending: "عاد المال، وتراجعه الإدارة",
+    } as Record<OrgRowState, string>,
+    handed: (amount: string, day: string) => `سُلّم ${amount} في ${day}`,
+    shortNote: (given: string, due: string) =>
+      `سُلّم ${given} والمستحقّ ${due}. سلّموا الباقي، ثم سجّلوا المبلغ كاملاً بإيصالٍ جديد.`,
+
+    photo: "صورة الإيصال الموقّع",
+    shoot: "صوّر الإيصال",
+    pick: "اختر من الهاتف",
+    again: "صوّر من جديد",
+    preparing: "تُجهَّز الصورة…",
+    photoReady: "الصورة جاهزة",
+    pdfReady: "الملفّ جاهز",
+    photoMissing: "تنقصه صورة الإيصال الموقّع. صوّروها أو اختاروها.",
+    photoAlt: "صورة الإيصال قبل حفظها",
+    handedOn: "يوم التسليم",
+    handedAmount: (cur: string) => `المبلغ الذي استلمته الأسرة (${cur})`,
+    save: "سجّل التسليم",
+    saving: "تُرفع الصورة وتُحفظ…",
+    saved: (child: string) => `سُجّل تسليم ${child}.`,
+    savedShort: (child: string) => `سُجّل ${child}، والمبلغ أقلّ من المستحقّ.`,
+
+    cannot: "تعذّر التسليم",
+    cannotTitle: "لماذا تعذّر؟",
+    problems: {
+      family_unreachable: "لم نصل إلى الأسرة",
+      child_left: "لم يعد الطفل عندنا",
+      other: "سببٌ آخر",
+    } as Record<HandoverProblem, string>,
+    problemLead: {
+      family_unreachable: "يبقى المبلغ محفوظاً عندكم حتى تصلوا إليها، ثم تسجّلون التسليم.",
+      child_left: "تتواصل معكم الإدارة لإعادة المبلغ، ويُبلَّغ مسؤول الحماية.",
+      other: "تتواصل معكم الإدارة. لا تكتبوا هنا تفاصيل عن الأسرة.",
+    } as Record<HandoverProblem, string>,
+    safeguarding: "لأيّ خوفٍ على طفلٍ استعملوا صفحة الحماية",
+    saveProblem: "سجّل أنه تعذّر",
+    savedProblem: (child: string) => `سُجّل أنّ تسليم ${child} تعذّر.`,
+
+    leftover: (amount: string) =>
+      `بقي عندكم ${amount} من هذا التحويل. تواصلوا مع الإدارة لإعادته إلى حساب الندوة.`,
+    kept: pluralOf(
+      {
+        one: "اكتمل هذا التحويل، وبقي عندكم مبلغ تسليمٍ واحد حتى تصلوا إلى أسرته.",
+        two: "اكتمل هذا التحويل، وبقي عندكم مبلغ تسليمين حتى تصلوا إلى أصحابهما.",
+        few: "اكتمل هذا التحويل، وبقي عندكم مبلغ {0} تسليمات حتى تصلوا إلى أسرها.",
+        many: "اكتمل هذا التحويل، وبقي عندكم مبلغ {0} تسليماً حتى تصلوا إلى أسرها.",
+        other: "اكتمل هذا التحويل، وبقي عندكم مبلغ {0} تسليم حتى تصلوا إلى أسرها.",
+      },
+      0,
+      "ar",
+    ),
+    keptDo: "حين تصلون إليها سجّلوا التسليم بإيصاله كالمعتاد. وإن لم تصلوا فأخبروا الإدارة.",
+    notIn: "ليسوا في هذا التحويل",
+    notInLead: "أطفالٌ مكفولون عندكم لم تدخل لهم دفعةٌ في هذا التحويل. لا شيء عليكم.",
+
+    slip: {
+      title: "إيصال تسليم كفالة",
+      batch: "رقم التحويل",
+      line: "رقم السطر",
+      month: "الشهر",
+      got: "استلمتُ المبلغ كاملاً",
+      amount: "المبلغ والعملة",
+      day: "يوم الاستلام",
+      sign: "توقيع المستلم أو بصمته",
+      note: "وقّع بعد أن تعدّ المبلغ. هذا الإيصال لطفلٍ واحد.",
+    },
+  },
+  en: {
+    loadFailed: "The transfers could not be read. The figures are missing, not zero.",
+    retry: "Try again",
+    wait: "One moment…",
+    batch: (month: string) => `${month} transfer`,
+    sent: (amount: string, day: string) => `${amount} sent on ${day}`,
+    closed: "Complete",
+    closedTitle: (n: number | string) => `Past transfers (${n})`,
+    wentBack: "All of it went back to WAMY. There is nothing for you to do.",
+    partBack: (sum: string) => `${sum} of it went back to WAMY.`,
+
+    step1: "What reached your account",
+    step1Lead:
+      "Enter what the bank actually added to your account, even if bank charges reduced it.",
+    day: "Arrival day",
+    amount: "Amount that arrived",
+    currency: "Currency of your account",
+    save1: "Save what arrived",
+    saved1: "Saved. Now record the handover family by family.",
+    arrived: (amount: string, day: string) => `${amount} arrived on ${day}`,
+    edit: "Correct it",
+    bounced: (back: string, expected: string) =>
+      `The bank returned ${back} before it reached you, so ${expected} is the most that can arrive.`,
+    less: (missing: string) =>
+      `${missing} was lost on the way to you, and the administration is looking into it.`,
+    lessDo:
+      "Give each family its full amount, and take nothing from anyone's share. For a family the money does not cover, choose “Could not hand it over”, then “Another reason”. The administration contacts you.",
+    restCame: "Did the rest arrive? Correct the amount",
+    cancel: "Go back",
+
+    step2: "Handover to the families",
+    first: "Record what reached your account first. Then each child opens for recording.",
+    progress: (n: number | string, of: number | string) => `${n} of ${of} recorded`,
+    left: pluralOf({ one: "{0} handover left", other: "{0} handovers left" }),
+    allDone:
+      "Every handover in this transfer is recorded. The administration reviews the slips and confirms receipt.",
+    next: (child: string) => `Next: ${child}`,
+    print: "Print slips to sign",
+    printNote: "One page per child with the line number, without a name.",
+    line: (n: number | string) => `Line ${n}`,
+    due: (amount: string) => `${amount} due`,
+
+    state: {
+      todo: "Not recorded yet",
+      short: "Recorded below the amount due",
+      sent: "Recorded",
+      problem: "Not handed over",
+      confirmed: "Receipt confirmed",
+      waiting: "Kept until you reach the family",
+      returned: "Money returned to WAMY",
+      return_pending: "Money returned, under review",
+    } as Record<OrgRowState, string>,
+    handed: (amount: string, day: string) => `${amount} handed over on ${day}`,
+    shortNote: (given: string, due: string) =>
+      `${given} was handed over and ${due} is due. Hand over the rest, then record the full amount with a new slip.`,
+
+    photo: "Photo of the signed slip",
+    shoot: "Take a photo of the slip",
+    pick: "Choose from the phone",
+    again: "Take it again",
+    preparing: "Getting the photo ready…",
+    photoReady: "The photo is ready",
+    pdfReady: "The file is ready",
+    photoMissing: "The photo of the signed slip is missing. Take it or choose it.",
+    photoAlt: "The slip photo before saving",
+    handedOn: "Handover day",
+    handedAmount: (cur: string) => `Amount the family received (${cur})`,
+    save: "Record the handover",
+    saving: "Uploading and saving the photo…",
+    saved: (child: string) => `Handover to ${child} is recorded.`,
+    savedShort: (child: string) => `${child} is recorded, with less than the amount due.`,
+
+    cannot: "Could not hand it over",
+    cannotTitle: "Why not?",
+    problems: {
+      family_unreachable: "We could not reach the family",
+      child_left: "The child is no longer with us",
+      other: "Another reason",
+    } as Record<HandoverProblem, string>,
+    problemLead: {
+      family_unreachable:
+        "The amount stays with you until you reach them. Then you record the handover.",
+      child_left:
+        "The administration contacts you to return the amount, and the safeguarding officer is told.",
+      other: "The administration contacts you. Do not write family details here.",
+    } as Record<HandoverProblem, string>,
+    safeguarding: "For any concern about a child, use the safeguarding page",
+    saveProblem: "Record that it was not possible",
+    savedProblem: (child: string) => `Recorded: the handover to ${child} was not possible.`,
+
+    leftover: (amount: string) =>
+      `${amount} of this transfer is left with you. Contact the administration to return it to WAMY's account.`,
+    kept: pluralOf({
+      one: "This transfer is complete, and the amount of {0} handover stays with you until you reach the family.",
+      other:
+        "This transfer is complete, and the amounts of {0} handovers stay with you until you reach the families.",
+    }),
+    keptDo:
+      "When you reach them, record the handover with its slip as usual. If you cannot, tell the administration.",
+    notIn: "Not in this transfer",
+    notInLead:
+      "Sponsored children with you who have no payment in this transfer. Nothing for you to do.",
+
+    slip: {
+      title: "Sponsorship handover slip",
+      batch: "Transfer number",
+      line: "Line number",
+      month: "Month",
+      got: "I received the full amount",
+      amount: "Amount and currency",
+      day: "Day received",
+      sign: "Recipient's signature or fingerprint",
+      note: "Sign after counting the amount. This slip is for one child.",
+    },
+  },
+});

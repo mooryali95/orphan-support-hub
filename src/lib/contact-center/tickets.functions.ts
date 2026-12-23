@@ -14,6 +14,7 @@ import {
   ticketError,
   REPLY_MAX,
   type ContactTicket,
+  type OfficerCandidates,
   type OfficerRow,
   type ReplyResult,
   type SavedReply,
@@ -24,7 +25,7 @@ import {
 
 /**
  * نداءات سير التذاكر بعميل المستخدم نفسه: القاعدة تفحص النطاق قبل أيّ قراءة،
- * وطابور حماية الطفل لضابطها وحده. لا عميل مميّز هنا.
+ * وطابور حماية الطفل لمسؤول الحماية وحده. لا عميل مميّز هنا.
  */
 type Out<T> = { ok: true; data: T } | { ok: false; error: TicketError };
 
@@ -126,6 +127,25 @@ export const escalateSafeguarding = createServerFn({ method: "POST" })
     }),
   );
 
+export const settleErasure = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((i: unknown) =>
+    z
+      .object({
+        id: uuid,
+        purge: z.boolean(),
+        reason: z.string().trim().min(FLAG_REASON_MIN).max(FLAG_REASON_MAX),
+      })
+      .parse(i),
+  )
+  .handler(async ({ data, context }) =>
+    rpc<null>(context.supabase, "cc_safeguarding_erasure_settle", {
+      _ticket: data.id,
+      _purge: data.purge,
+      _reason: data.reason,
+    }),
+  );
+
 export const amSafeguardingOfficer = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => rpc<boolean>(context.supabase, "cc_is_safeguarding_officer"));
@@ -134,6 +154,12 @@ export const listSafeguardingOfficers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) =>
     rpc<OfficerRow[]>(context.supabase, "admin_safeguarding_officers"),
+  );
+
+export const listOfficerCandidates = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) =>
+    rpc<OfficerCandidates>(context.supabase, "admin_safeguarding_candidates"),
   );
 
 export const setSafeguardingOfficer = createServerFn({ method: "POST" })

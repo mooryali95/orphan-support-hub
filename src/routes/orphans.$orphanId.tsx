@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { VerificationBadge } from "@/components/orphans/VerificationBadge";
 import { usePublicVerification } from "@/components/orphans/public-verification";
+import { getChildSupportOpen } from "@/lib/public-verification.functions";
 import { SimilarReadyChildren } from "@/components/orphans/SimilarReadyChildren";
 import { SIMILAR_READY_ID, useSimilarReady } from "@/components/orphans/similar-ready";
 import { Input } from "@/components/ui/input";
@@ -31,6 +32,7 @@ import { startCheckout } from "@/lib/payments.functions";
 import { getSponsorshipAmount } from "@/lib/sponsorship-amounts.functions";
 import { amountVerdict, suggestedAmount } from "@/lib/sponsorship-amounts";
 import { AuthDialog } from "@/components/auth/AuthDialog";
+import { DedicationSlot } from "@/components/support/DedicationSlot";
 import { GuestChildMonthly } from "@/components/support/GuestChildMonthly";
 import { SupporterModeGate } from "@/components/SupporterModeGate";
 import { ExcessSuggestion } from "@/components/ExcessSuggestion";
@@ -54,6 +56,7 @@ import { brandFor, pageTitle } from "@/config/brand";
 import { CHILD_PAGE_ROBOTS } from "@/lib/security-headers";
 import { copyOf, defineCopy, placeLabel, useCopy, useLocale } from "@/lib/locale";
 import { refusalText } from "@/lib/refusal-text";
+import type { GiftRelation } from "@/lib/gift-dedication";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/sponsor-draft";
 import { trialSlots } from "@/lib/trial-slots";
 import { resolveCountry } from "@/lib/countries";
@@ -108,7 +111,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     unexpected: "حدث خطأ غير متوقع",
     back: "→ العودة إلى الدليل",
     fileNo: (c: string) => `ملفّ رقم ${c}`,
-    full: "مكفول بالكامل",
+    full: "اكتملت الكفالة",
     female: "أنثى",
     male: "ذكر",
     years: "سنة",
@@ -118,7 +121,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     org: "الجهة الميدانية",
     hiddenLoc: "الموقع التفصيلي محجوب حمايةً للطفل",
     monthlyNeed: "الاحتياج الشهري",
-    covered: "تم تغطية احتياجه بالكامل",
+    covered: "اكتملت تغطية الاحتياج الشهري",
     coveredPct: (p: number, rest: string) => `تمّت تغطية ${p}%، والمتبقي ${rest}`,
     amount: (c: string) => `مبلغ الكفالة الشهري (${c})`,
     fullRest: "المتبقّي كاملاً",
@@ -131,7 +134,7 @@ const COPY = defineCopy("routes/orphans.orphanId", {
       `الكفالة الشهرية لهذا الطفل لا تقلّ عن المبلغ المعتمد لدولته (${a}).`,
     currencyUnpublished: (c: string) =>
       `لم يُعتمد مبلغ الكفالة بعملة ${c} لهذه الدولة. اختر عملة المبلغ المعتمد.`,
-    message: "رسالة لليتيم (اختياري)",
+    message: "رسالة مع الكفالة (اختياري)",
     messagePh: "كلمة تشجيعية: تراجعها الجهة الميدانية قبل أن تصل",
     anonymous: "أرغب أن تكون كفالتي دون ذكر اسمي",
     start: "ابدأ الكفالة",
@@ -150,16 +153,17 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     moreOptions: "خيارات أخرى",
     impactFull: (name: string) => `يُكمل حاجة ${name} الشهرية كاملةً`,
     impactPart: (pct: number, name: string) => `يغطّي ${pct}% من حاجة ${name} الشهرية`,
-    impactOnce: (name: string) => `عطاءٌ لمرّة واحدة يصل ${name} بمستندٍ يثبت تسليمه`,
+    impactOnce: (name: string) => `عطاءٌ لمرّة واحدة لـ${name}، ويظهر تسليمه في «أثري» حين يُسجَّل`,
     restored: "استعدنا ما اخترته قبل الدخول: المبلغ ورسالتك.",
     activates:
       "الكفالة تبدأ بعد تأكيد الدفع، ويمكنك إنهاؤها متى شئت من لوحتك فتنتهي بعد آخر شهرٍ مدفوع.",
     continueTo: (k: string, n: string) => `تابع: ${k} لـ${n}`,
-    follow: "تتابعه من «بواباتي» بتقارير المكتب وصوره.",
+    follow: "تتابعه من «أثري»: ما يُسجَّل من تجهيزه وتسليمه يظهر هناك.",
     remainingMonthly: "المتبقّي شهرياً",
     support: (n: string) => `ادعم ${n}`,
     barVerifying: "قيد التحقق: لا يقبل كفالةً جديدة الآن",
     barSimilar: "أطفالٌ جاهزون",
+    notOpen: "لم يُفتح التحصيل لهذا البلد بعد.",
   },
   en: {
     ...COPY_HEAD.en,
@@ -241,16 +245,19 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     moreOptions: "Other options",
     impactFull: (name: string) => `Covers ${name}'s full monthly need`,
     impactPart: (pct: number, name: string) => `Covers ${pct}% of ${name}'s monthly need`,
-    impactOnce: (name: string) => `A one-time gift that reaches ${name} with a delivery receipt`,
+    impactOnce: (name: string) =>
+      `A one-time gift for ${name}. Its delivery shows in “My impact” once recorded`,
     restored: "We kept what you chose before signing in: the amount and your message.",
     activates:
       "The sponsorship starts once payment is confirmed, and you can end it from your dashboard at any time; it stops after the last paid month.",
     continueTo: (k: string, n: string) => `Continue: ${k} for ${n}`,
-    follow: "You follow it from “My portals” through the office's reports and photos.",
+    follow:
+      "Follow it in “My impact”: what is recorded of its preparation and delivery shows there.",
     remainingMonthly: "Still needed monthly",
     support: (n: string) => `Support ${n}`,
     barVerifying: "Under verification: not taking new sponsorships yet",
     barSimilar: "Children ready now",
+    notOpen: "Payments are not open for this country yet.",
   },
 });
 
@@ -353,6 +360,14 @@ function OrphanDetail() {
   // شرط الثقة: ملفٌّ قيد التحقق لا يقبل كفالةً جديدة (الحارس في القاعدة؛ هنا يُشرح بدل أن يفشل).
   const { data: verification } = usePublicVerification(orphanId);
   const verifying = verification?.accepts === false;
+  // ولا كفالة حيث لا يصل المال إلى جهة الطفل: يُقال قبل الزرّ، والخادم يرفضه عند البدء.
+  const fetchOpen = useServerFn(getChildSupportOpen);
+  const { data: supportOpen } = useQuery({
+    queryKey: ["child-support-open", orphanId],
+    queryFn: () => fetchOpen({ data: { orphanId } }),
+    staleTime: 5 * 60_000,
+  });
+  const notOpen = supportOpen === false && !verifying;
   const pay = useServerFn(startCheckout);
   /** طريقة الدفع التي اختارها صاحب الحساب من طرق دولته؛ الخادم يعيد التحقّق منها. */
   const [payChoice, setPayChoice] = useState<PayChoice | null>(null);
@@ -481,6 +496,8 @@ function OrphanDetail() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [mode, setMode] = useState<"monthly" | SupportKind>("monthly");
   const [message, setMessage] = useState("");
+  /** «عمّن هذا العطاء؟»: null = «عنّي». واحدٌ للضيف ولصاحب الحساب، ويبقى عبر الدخول. */
+  const [dedication, setDedication] = useState<GiftRelation | null>(null);
   // ما اختير من الخيارات المطويّة (مسوّدةٌ مستعادة أو مقترح) يبقى ظاهراً، فلا يُخفى اختيارٌ فعّال
   useEffect(() => {
     if (cadence === "one_time" || message || anonymous) setMoreOpen(true);
@@ -501,6 +518,7 @@ function OrphanDetail() {
     setChosenCurrency(draft.currency);
     setMessage(draft.message);
     setAnonymous(draft.anonymous);
+    setDedication(draft.dedication);
     // one-time stays one-time: the type of gift is part of what the visitor chose
     setCadence(draft.cadence);
     setMode("monthly");
@@ -527,6 +545,7 @@ function OrphanDetail() {
         amount,
         message,
         anonymous,
+        dedication,
         currency: payCurrency,
         cadence,
       });
@@ -565,6 +584,7 @@ function OrphanDetail() {
           isAnonymous: anonymous,
           message: message.trim() || undefined,
           confirmExcess,
+          ...(dedication ? { dedication } : {}),
           ...(payCurrency !== orphan.currency ? { currency: payCurrency } : {}),
         },
       });
@@ -966,19 +986,23 @@ function OrphanDetail() {
                       </label>
                     </div>
                   </details>
+                  <DedicationSlot value={dedication} onChange={setDedication} />
 
                   <ImpactLine
                     text={
-                      cadence === "one_time"
-                        ? t.impactOnce(isolate(orphan.display_name))
-                        : credited >= remaining && remaining > 0
-                          ? t.impactFull(isolate(orphan.display_name))
-                          : credited > 0 && need > 0
-                            ? t.impactPart(
-                                Math.min(100, Math.round((credited / need) * 100)),
-                                isolate(orphan.display_name),
-                              )
-                            : null
+                      // لا وعد بأثر مبلغٍ لا يُدفع الآن
+                      notOpen
+                        ? null
+                        : cadence === "one_time"
+                          ? t.impactOnce(isolate(orphan.display_name))
+                          : credited >= remaining && remaining > 0
+                            ? t.impactFull(isolate(orphan.display_name))
+                            : credited > 0 && need > 0
+                              ? t.impactPart(
+                                  Math.min(100, Math.round((credited / need) * 100)),
+                                  isolate(orphan.display_name),
+                                )
+                              : null
                     }
                   />
 
@@ -1004,13 +1028,14 @@ function OrphanDetail() {
                   )}
 
                   {/* الضيف يكفل شهرياً بلا حساب: الشهر الأوّل أولاً، ولا تحصيل ثانٍ قبل تسجيله. */}
-                  {!user && cadence === "monthly" && (
+                  {!user && cadence === "monthly" && !notOpen && (
                     <SupporterModeGate>
                       <GuestChildMonthly
                         orphanId={orphanId}
                         amount={Number(amount) || 0}
                         currency={payCurrency}
                         unsent={message.trim() !== "" || anonymous}
+                        dedication={dedication}
                         panel={(onMethod, onState) => (
                           <Suspense fallback={null}>
                             <LazyPayRoutePanel
@@ -1026,8 +1051,18 @@ function OrphanDetail() {
                       />
                     </SupporterModeGate>
                   )}
+                  {notOpen && (
+                    <p
+                      id="support-not-open"
+                      role="status"
+                      data-support-not-open
+                      className="rounded-xl border border-border bg-secondary/60 px-3 py-2 text-sm leading-7"
+                    >
+                      {t.notOpen}
+                    </p>
+                  )}
                   <SupporterModeGate>
-                    {user && (
+                    {user && !notOpen && (
                       <div className="mb-3">
                         <Suspense fallback={null}>
                           <LazyPayRoutePanel
@@ -1041,12 +1076,13 @@ function OrphanDetail() {
                         </Suspense>
                       </div>
                     )}
-                    {user ? (
+                    {user || notOpen ? (
                       <Button
                         className="w-full"
                         size="lg"
                         onClick={() => void onSponsor()}
-                        disabled={pending || verifying || !payPanel.loaded}
+                        disabled={pending || verifying || notOpen || !payPanel.loaded}
+                        aria-describedby={notOpen ? "support-not-open" : undefined}
                       >
                         {pending && <Loader2 className="size-4 animate-spin" />}
                         {cadence === "one_time" ? t.startOnce : t.start}
@@ -1074,6 +1110,7 @@ function OrphanDetail() {
                                 amount,
                                 message,
                                 anonymous,
+                                dedication,
                                 currency: payCurrency,
                                 cadence,
                               });
@@ -1150,10 +1187,11 @@ function OrphanDetail() {
         subject={orphan.id}
         className={cn("sticky", ABOVE_TAB_BAR)}
         label={t.support(isolate(orphan.display_name))}
-        verifying={verifying}
-        verifyingText={t.barVerifying}
+        verifying={verifying || notOpen}
+        verifyingText={notOpen ? t.notOpen : t.barVerifying}
+        pendingFile={verification?.level === "under_review"}
         similarLabel={t.barSimilar}
-        hasSimilar={hasSimilar}
+        hasSimilar={hasSimilar && !notOpen}
         lead={
           <>
             <p className="text-xs text-muted-foreground">{t.remainingMonthly}</p>

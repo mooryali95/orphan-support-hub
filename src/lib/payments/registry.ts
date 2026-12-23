@@ -29,6 +29,8 @@ const FALLBACK_CAPS: ProviderCapabilities = {
   recurring: "none",
   testOnly: false,
   secretNames: [],
+  portal: false,
+  pause: false,
 };
 
 export function capabilitiesOf(p: PaymentProvider): ProviderCapabilities {

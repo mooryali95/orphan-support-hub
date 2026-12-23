@@ -27,6 +27,14 @@ describe("ما اختاره الزائر قبل الدخول (UX-09)", () => {
     });
   });
 
+  it("«عمّن هذا العطاء؟» يعود كما اختير، وغير المعروف «عنّي»", () => {
+    expect(parseDraft(draft({ dedication: "mother" }), ID, NOW)?.dedication).toBe("mother");
+    expect(parseDraft(draft({ dedication: null }), ID, NOW)?.dedication).toBeNull();
+    expect(parseDraft(draft({ dedication: "والدتي فاطمة" }), ID, NOW)?.dedication).toBeNull();
+    // مسودّةٌ حُفظت قبل هذا الحقل
+    expect(parseDraft(draft(), ID, NOW)?.dedication).toBeNull();
+  });
+
   it("نوع العطاء يعود كما اختير: «مرّة واحدة» لا تصير شهرية بعد الدخول", () => {
     expect(parseDraft(draft({ cadence: "one_time" }), ID, NOW)?.cadence).toBe("one_time");
     expect(parseDraft(draft({ cadence: "monthly" }), ID, NOW)?.cadence).toBe("monthly");

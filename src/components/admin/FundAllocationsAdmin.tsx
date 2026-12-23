@@ -3,10 +3,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useQuietWhenEmpty } from "@/components/admin/QuietPanels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDemo } from "@/lib/demo-mode";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoneyPaid, riyadhToday } from "@/lib/format";
 import {
   adminFundAllocations,
   adminFundSources,
@@ -51,6 +52,8 @@ const COPY = defineCopy("components/admin/FundAllocationsAdmin", {
       mfa_required: "يلزم التحقّق بعاملين لهذا الإجراء.",
       same_person: "لا تعتمد ما سجّلته بنفسك.",
       over_allocated: "المبلغ يتجاوز المتاح من المصدر.",
+      source_in_transfer: "هذه الدفعة تُرسل بالتحويل الشهري إلى الجهة الميدانية، فلا تُخصَّص هنا.",
+      refund_promised: "وُعد صاحب هذه الدفعة بردّها، فلا يُنفق منها شيء.",
       source_not_live: "المصدر لم يُدفع أو أُلغي أو رُدّ.",
       source_moved: "انتقل مصدر هذه المسوّدة إلى سجلّ دفعه. أبطلها ثم سجّلها من ذلك المصدر.",
       currency_mismatch: "العملة غير عملة المصدر.",
@@ -92,6 +95,9 @@ const COPY = defineCopy("components/admin/FundAllocationsAdmin", {
       mfa_required: "This action needs two-factor verification.",
       same_person: "You can't approve what you recorded yourself.",
       over_allocated: "The amount exceeds what is left of the source.",
+      source_in_transfer:
+        "This payment goes in the monthly transfer to the care organisation, so it can't be allocated here.",
+      refund_promised: "A refund of this payment was promised, so none of it can be spent.",
       source_not_live: "The source is unpaid, cancelled or refunded.",
       source_moved:
         "This draft's source is now its payment record. Void it, then record it from that source.",
@@ -189,6 +195,11 @@ function AllocList({
   const locale = useLocale();
   const items = q.data && q.data.ok ? q.data.data.items : [];
   const failed = q.isError || (q.data !== undefined && !q.data.ok);
+  const quiet = useQuietWhenEmpty(
+    `${t.title} (${title})`,
+    !q.isPending && !failed && items.length === 0,
+  );
+  if (quiet) return null;
   return (
     <div>
       <h3 className="text-title font-bold">{title}</h3>
@@ -213,7 +224,7 @@ function AllocList({
                   {a.office ?? a.place} · {a.country}
                 </p>
                 <p className="text-body font-bold tabular-nums">
-                  {formatMoney(a.amount, a.currency, locale)}
+                  {formatMoneyPaid(a.amount, a.currency, locale)}
                 </p>
               </div>
               <p className="text-caption text-muted-foreground">
@@ -278,7 +289,7 @@ function NewAllocation({ busy, run }: { busy: boolean; run: Run }) {
   const [method, setMethod] = useState<FundMethod>("in_kind");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
-  const [spentOn, setSpentOn] = useState(() => new Date().toISOString().slice(0, 10));
+  const [spentOn, setSpentOn] = useState(() => riyadhToday());
   const [evidence, setEvidence] = useState("");
 
   const code = country.trim().toUpperCase();
@@ -345,7 +356,7 @@ function NewAllocation({ busy, run }: { busy: boolean; run: Run }) {
                 <option key={`${s.kind}:${s.id}`} value={`${s.kind}:${s.id}`}>
                   {s.ref} · {isFundLevel(s.level) ? fc.level[s.level] : s.level}
                   {s.office ? ` (${s.office})` : s.region ? ` (${s.region})` : ""} ·{" "}
-                  {t.remaining(formatMoney(s.remaining, s.currency, locale))}
+                  {t.remaining(formatMoneyPaid(s.remaining, s.currency, locale))}
                 </option>
               ))}
             </select>

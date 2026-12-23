@@ -6,6 +6,7 @@
 import { tryStore, type TryStore } from "@/lib/try-store";
 import { countryName } from "@/lib/countries";
 import { formatMoney } from "@/lib/format";
+import { giftRelation, type GiftRelation } from "@/lib/gift-dedication";
 import { copyOf, defineCopy, type Locale } from "@/lib/locale";
 import { demoPayOptions, type PayOptions } from "@/lib/pay-options";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
@@ -186,8 +187,8 @@ export type TryGift = {
   amount: number;
   cadence: "monthly" | "one_time";
   at: string;
-  /** whom the donor gives it on behalf of («صدقة جارية عن…»), as they typed it */
-  dedication?: string;
+  /** on whose behalf it is given: a relation, never a name */
+  dedication?: GiftRelation;
   /** غائبٌ حين دُفع بعملة الملفّ نفسها. */
   paid?: TryPaid;
 };
@@ -208,13 +209,6 @@ export const cleanPaid = (v: unknown): TryPaid | undefined => {
   return { amount, currency, rate, asOf, indicative: p["indicative"] !== false };
 };
 
-/** a dedication as typed: trimmed, single line, short; empty means none */
-export const cleanDedication = (v: unknown): string | undefined => {
-  if (typeof v !== "string") return undefined;
-  const t = v.replace(/\s+/g, " ").trim().slice(0, 40);
-  return t || undefined;
-};
-
 const KEY = "try-demo:v1";
 export const TRY_EVENT = "try-demo-change";
 
@@ -225,7 +219,14 @@ const safe = (): Store | null => tryStore();
 export function loadGifts(store: Pick<Storage, "getItem"> | null = safe()): TryGift[] {
   try {
     const v = JSON.parse(store?.getItem(KEY) ?? "[]");
-    return Array.isArray(v) ? v.filter((g) => g && tryChild(g.childId) && g.amount > 0) : [];
+    if (!Array.isArray(v)) return [];
+    // a dedication typed as text by an earlier visit is dropped: only a known relation stays
+    return v
+      .filter((g) => g && tryChild(g.childId) && g.amount > 0)
+      .map(({ dedication, ...g }) => {
+        const relation = giftRelation(dedication);
+        return relation ? { ...g, dedication: relation } : g;
+      });
   } catch {
     return [];
   }
@@ -236,7 +237,7 @@ export function addGift(
   store: Store | null = safe(),
   now: Date = new Date(),
 ): TryGift {
-  const dedication = cleanDedication(gift.dedication);
+  const dedication = giftRelation(gift.dedication);
   const paid = cleanPaid(gift.paid);
   const g: TryGift = {
     childId: gift.childId,
@@ -254,6 +255,28 @@ export function addGift(
   }
   if (typeof window !== "undefined") window.dispatchEvent(new Event(TRY_EVENT));
   return g;
+}
+
+/** «عدّل» in «أثري»: the gift's relation, or none (`null`). False when the gift is not there. */
+export function setGiftDedication(
+  id: string,
+  relation: GiftRelation | null,
+  store: Store | null = safe(),
+): boolean {
+  const gifts = loadGifts(store);
+  if (!gifts.some((g) => g.id === id)) return false;
+  const next = gifts.map((g) => {
+    if (g.id !== id) return g;
+    const { dedication: _was, ...rest } = g;
+    return relation ? { ...rest, dedication: relation } : rest;
+  });
+  try {
+    store?.setItem(KEY, JSON.stringify(next));
+  } catch {
+    return false;
+  }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(TRY_EVENT));
+  return true;
 }
 
 export function resetGifts(store: Store | null = safe()) {
@@ -384,12 +407,12 @@ const TRY_COPY = defineCopy("lib/try-demo", {
       },
     },
     monthNotes: [
-      "انتظم في الدراسة هذا الشهر.",
-      "اكتملت لوازمه المدرسية.",
-      "أتمّ الفحص الصحي الدوري.",
-      "تحسّن تحصيله في القراءة.",
-      "شارك في نشاط المجموعة.",
-      "أنهى الفصل الدراسي بتقدّم.",
+      "انتظامٌ في الدراسة هذا الشهر.",
+      "اكتملت اللوازم المدرسية.",
+      "تمّ الفحص الصحي الدوري.",
+      "تحسّنٌ في القراءة.",
+      "مشاركةٌ في نشاط المجموعة.",
+      "انتهى الفصل الدراسي بتقدّم.",
     ],
     transferTitle: "حُوِّل عطاؤك",
     transferText: (amount: string) => `${amount} إلى الجهة الميدانية.`,

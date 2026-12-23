@@ -68,5 +68,8 @@ export function useViewMode() {
 
   const setMode = useCallback((next: ViewMode) => writeStored(next), []);
 
-  return { mode, modes, setMode, workspaces, signedIn: Boolean(user) };
+  /** قُرئت أدواره كلّها، فـ«داعم» وحدها تعني أنه لا دور له غيرها */
+  const known = workspaces?.countries !== undefined;
+
+  return { mode, modes, setMode, workspaces, known, signedIn: Boolean(user) };
 }

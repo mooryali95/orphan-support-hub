@@ -63,7 +63,7 @@ const COPY = defineCopy("routes/vision.receipt", {
       "الإيصالات هنا نماذجُ تُنشأ في متصفّحك حين تتبرّع داخل العرض، ولا تُحفظ على الخادم. لم يُنشأ إيصالٌ بهذا الرقم في هذا المتصفّح بعد.",
     missingBack: "العودة إلى تبرّعاتي",
     toolbar: "أدوات الإيصال",
-    thanks: "جزاك الله خيراً. أثر دعمك يصلك من منصّة التشغيل.",
+    thanks: "جزاك الله خيراً. ما يُسجَّل من أثر دعمك يظهر في منصّة التشغيل.",
   },
   en: {
     title: "Donation receipt",
@@ -90,7 +90,7 @@ const COPY = defineCopy("routes/vision.receipt", {
       "Receipts here are samples created in your browser when you donate inside the demo; nothing is saved on the server. No receipt with this number exists in this browser yet.",
     missingBack: "Back to my donations",
     toolbar: "Receipt tools",
-    thanks: "Thank you. The impact of your support reaches you from operations.",
+    thanks: "Thank you. What is recorded of your support appears in operations.",
   },
 });
 

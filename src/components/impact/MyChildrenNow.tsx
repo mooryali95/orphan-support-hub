@@ -13,14 +13,14 @@ import {
   Receipt,
   type LucideIcon,
 } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 
 import { MuralImage, registerFor } from "@/components/brand/MuralImage";
 import { Name } from "@/components/kit/Name";
 import { VerificationBadge } from "@/components/orphans/VerificationBadge";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
-import { useStatusLabel } from "@/components/sponsorship/status-copy";
+import { pausedOpenly, useStatusLabel } from "@/components/sponsorship/status-copy";
 import { PanelState } from "@/components/ui/panel-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConstellationSlot } from "@/components/impact/ConstellationSlot";
@@ -33,8 +33,13 @@ import { listChildUpdates } from "@/lib/child-updates.functions";
 import { demoOnly, useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { listReports } from "@/lib/impact.functions";
-import { formatMoney, fundingPercent } from "@/lib/format";
-import { evidenceFromLedger, sortEvidence, type EvidenceMonth } from "@/lib/impact-evidence";
+import { formatDate, formatMoney, fundingPercent, moneyMonth, riyadhToday } from "@/lib/format";
+import {
+  evidenceFromLedger,
+  monthNow,
+  sortEvidence,
+  type EvidenceMonth,
+} from "@/lib/impact-evidence";
 import {
   countKinds,
   pickRecord,
@@ -54,15 +59,21 @@ import type { MySponsorship } from "@/lib/sponsorships.functions";
 import { trialRoute } from "@/lib/trial-gate";
 import { cn } from "@/lib/utils";
 
+/** لكفالةٍ موقوفة بلا موعد وحدها: ما أوقف خصمها، بدل «موقوفة» مجرّدة */
+const ChargeStopLine = lazy(() =>
+  import("@/components/sponsorship/ChargeStop").then((m) => ({ default: m.ChargeStopLine })),
+);
+
 const COPY = defineCopy("components/impact/MyChildrenNow", {
   ar: {
     title: "أطفالك هذا الشهر",
     lead: "كلّ طفلٍ بحال شهره كما قيّدته المنصّة: دُفع، ثم حُوِّل، ثم وصل بمستند.",
-    delivered: (month: string) => `وصلت كفالة ${month} إليه بمستند تسليم.`,
+    delivered: (month: string) => `وصلت كفالة ${month} بمستند تسليم.`,
     transferred: (month: string) =>
       `حُوِّلت كفالة ${month} إلى الجهة الميدانية، وننتظر مستند التسليم.`,
-    paid: (month: string) => `دُفعت كفالة ${month}، وتحويلها إلى الجهة الميدانية مجدول.`,
+    paid: (month: string) => `دُفعت كفالة ${month}، ولم يُسجَّل تحويلها بعد.`,
     issue: (month: string) => `تعذّر تحصيل كفالة ${month}؛ تجد الإجراء في أعلى الصفحة.`,
+    refunded: (month: string) => `رُدّت إليك دفعة ${month}.`,
     starting: "بدأت كفالتك، وأوّل شهرٍ مدفوع يظهر هنا حين يُقيَّد.",
     pending: "تنتظر إتمام الدفع لتبدأ.",
     open: (name: string) => `رحلة ${name}`,
@@ -72,7 +83,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
       string
     >,
     steps: ["دُفع", "حُوِّل", "وصل"],
-    scheduled: "مجدول",
+    scheduled: "ليس بعد",
     stepsLabel: "مراحل الشهر",
     more: pluralOf(
       {
@@ -149,9 +160,10 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
     delivered: (month: string) => `${month}'s support reached them with a delivery document.`,
     transferred: (month: string) =>
       `${month}'s support was sent to the field organization; the delivery document is awaited.`,
-    paid: (month: string) => `${month} is paid, and its transfer to the field is scheduled.`,
+    paid: (month: string) => `${month} is paid. No transfer is recorded yet.`,
     issue: (month: string) =>
       `${month} could not be collected; the action is at the top of the page.`,
+    refunded: (month: string) => `Your ${month} payment was refunded to you.`,
     starting: "Your sponsorship has begun; the first paid month shows here once recorded.",
     pending: "Waiting for payment to begin.",
     open: (name: string) => `${name}'s journey`,
@@ -161,7 +173,7 @@ const COPY = defineCopy("components/impact/MyChildrenNow", {
       string
     >,
     steps: ["Paid", "Sent", "Delivered"],
-    scheduled: "Scheduled",
+    scheduled: "Not yet",
     stepsLabel: "Stages of the month",
     more: pluralOf({
       one: "And the rest of your children: one more",
@@ -258,7 +270,7 @@ function journeyLink(id: string, demo: boolean, month?: string) {
 }
 
 function statementLink(demo: boolean) {
-  const year = String(new Date().getUTCFullYear());
+  const year = riyadhToday().slice(0, 4);
   return demo
     ? { to: trialRoute(`/try/statements/${year}`) }
     : { to: "/statements/$year" as const, params: { year } };
@@ -268,13 +280,7 @@ function statementLink(demo: boolean) {
 function shortDate(iso: string, locale: string): { iso: string; text: string } | null {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return {
-    iso: iso.slice(0, 10),
-    text: new Intl.DateTimeFormat(locale === "ar" ? "ar-u-nu-latn" : locale, {
-      day: "numeric",
-      month: "long",
-    }).format(d),
-  };
+  return { iso: riyadhToday(d), text: formatDate(iso, locale, "day") };
 }
 
 /** one row of «سجلّ الأثر»: a money month, an approved report or a field update */
@@ -321,8 +327,8 @@ export function MyChildrenNow({
   kindCards?: ReactNode;
   /** the record's filter on arrival (a `?kind=` link) */
   initialKind?: KindFilter;
-  /** a line folded into a child's card, under its link (the trial's dedication and follow up) */
-  below?: (childId: string) => ReactNode;
+  /** what sits under a child's card, outside its link: whose behalf the gift is on, a follow up */
+  below?: (childId: string, sponsorshipId: string) => ReactNode;
   /** trial: the page's one sample banner says so; no chip repeats here */
   sample?: boolean;
   className?: string;
@@ -413,7 +419,7 @@ export function MyChildrenNow({
         const at = r.published_at ?? r.created_at;
         return {
           id: `r-${r.id}`,
-          month: at.slice(0, 7),
+          month: moneyMonth(at),
           at,
           child: name,
           sponsorshipId: s.id,
@@ -428,7 +434,7 @@ export function MyChildrenNow({
       ...reps,
       ...items.map((u): RecordRow => ({
         id: `u-${u.id}`,
-        month: u.at.slice(0, 7),
+        month: moneyMonth(u.at),
         at: u.at,
         child: name,
         sponsorshipId: s.id,
@@ -456,18 +462,13 @@ export function MyChildrenNow({
       r.kind === "sponsorship" && r.sponsorshipId ? [r.sponsorshipId] : [],
     )[0] ?? started[0]?.id;
 
-  function latestOf(s: MySponsorship): EvidenceMonth | undefined {
-    return past
-      .filter((r) => r.sponsorshipId === s.id)
-      .sort((a, b) => a.month.localeCompare(b.month))
-      .at(-1);
-  }
   function sentence(s: MySponsorship): string {
     if (s.status === "pending_payment") return c.pending;
     if (s.status !== "active") return statusLabel(s.status);
-    const mine = latestOf(s);
+    const mine = monthNow(rows, s.id);
+    if (mine?.refunded) return c.refunded(month(mine.month));
+    if (mine?.issue) return c.issue(month(mine.month));
     if (!mine || mine.reached === 0) return c.starting;
-    if (mine.issue) return c.issue(month(mine.month));
     return mine.reached === 3
       ? c.delivered(month(mine.month))
       : mine.reached === 2
@@ -475,13 +476,14 @@ export function MyChildrenNow({
         : c.paid(month(mine.month));
   }
   function stepsOf(s: MySponsorship): ChainStep[] {
-    const mine = latestOf(s);
+    const mine = monthNow(rows, s.id);
     const reached = mine && !mine.issue ? mine.reached : 0;
     const dates = [mine?.paidAt, null, mine?.deliveredAt];
     return c.steps.map((label, k) => ({
       label,
       done: k < reached,
-      current: k === reached,
+      // «حُوِّل» لا يُرسم خطوةً جارية قبل أن يُقيَّد: لا يُقال للكافل إنّ تحويلاً قادم
+      current: k === reached && k !== 1,
       at: k < reached && dates[k] ? shortDate(dates[k]!, locale) : null,
       doc: k === 2 && k < reached,
     }));
@@ -496,8 +498,8 @@ export function MyChildrenNow({
           <Name>{o.display_name}</Name>
         </h3>
         <span className="mt-0.5 block text-small text-muted-foreground">
-          <time dateTime={since.slice(0, 10)}>
-            <bdi>{c.since(month(since.slice(0, 7)))}</bdi>
+          <time dateTime={moneyMonth(since)}>
+            <bdi>{c.since(month(moneyMonth(since)))}</bdi>
           </time>
         </span>
         <span className="mt-1 block text-title font-bold tabular-nums">
@@ -540,12 +542,16 @@ export function MyChildrenNow({
         {shown.slice(0, all ? shown.length : HERO_CHILDREN).map((s, i) => {
           const o = s.orphan!;
           return (
-            <li key={s.id} className="reveal" style={{ animationDelay: `${i * 60}ms` }}>
+            <li
+              key={s.id}
+              className="reveal flex flex-col"
+              style={{ animationDelay: `${i * 60}ms` }}
+            >
               <Link
                 {...journeyLink(s.id, demo)}
                 className={cn(
                   surface,
-                  "group flex h-full flex-col gap-4 p-4 transition-[transform,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99] motion-reduce:transform-none sm:p-5",
+                  "group flex flex-1 flex-col gap-4 p-4 transition-[transform,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.99] motion-reduce:transform-none sm:p-5",
                   single && "sm:flex-row sm:items-start sm:gap-5",
                 )}
               >
@@ -566,8 +572,14 @@ export function MyChildrenNow({
                   {loading && s.status === "active" ? (
                     <Skeleton className="h-10 w-full" />
                   ) : (
-                    <span className="block rounded-xl bg-secondary/60 px-3 py-2 text-small text-pretty">
-                      {sentence(s)}
+                    <span className="block rounded-xl bg-secondary/60 px-3 py-2 text-small text-pretty empty:hidden">
+                      {pausedOpenly(s) ? (
+                        <Suspense fallback={null}>
+                          <ChargeStopLine sponsorshipId={s.id} />
+                        </Suspense>
+                      ) : (
+                        sentence(s)
+                      )}
                     </span>
                   )}
                   {s.status === "active" && (
@@ -585,7 +597,7 @@ export function MyChildrenNow({
                   </span>
                 </span>
               </Link>
-              {below?.(o.id)}
+              {below?.(o.id, s.id)}
             </li>
           );
         })}

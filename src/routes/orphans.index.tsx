@@ -125,7 +125,7 @@ const COPY = defineCopy("routes/orphans.index", {
     female: "أنثى",
     male: "ذكر",
     open: "بحاجة لكافل",
-    full: "مكفول",
+    full: "اكتملت الكفالة",
     any: "الكل",
     building: "برنامج بناء أهلية",
     buildingOn: "برنامج بناء أهلية قائم",

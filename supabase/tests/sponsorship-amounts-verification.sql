@@ -3,6 +3,7 @@
 -- والبدء لا يقبل أقلّ من المنشور ولا عملةً لم يُنشر بها، والكفالة القائمة لا تتغيّر.
 \set ON_ERROR_STOP on
 BEGIN;
+\ir fixtures/transfer-fixture.sql
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
   ('5a000000-0000-4000-8000-000000000001', 'amt-a1@example.test', now()),
@@ -16,6 +17,7 @@ INSERT INTO public.user_roles (user_id, role) VALUES
 UPDATE public.countries SET status = 'active' WHERE code = 'SN';
 INSERT INTO public.orphans (id, code, display_name, monthly_need, currency, status, approved_at, country, country_code) VALUES
   ('5ac00000-0000-4000-8000-000000000001', 'AMT-1', 'طفل المبلغ', 100, 'USD', 'approved', now(), 'SN', 'SN');
+SELECT pg_temp.tf_open('SN');
 -- كفالةٌ قائمة بمبلغها وعملتها قبل أيّ نشر
 INSERT INTO public.sponsorships (id, sponsor_id, orphan_id, amount, currency, status, started_at) VALUES
   ('5ad00000-0000-4000-8000-000000000001', '5a000000-0000-4000-8000-000000000004',

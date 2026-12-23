@@ -26,7 +26,7 @@ export const MUTABLE_KINDS: Array<{ kind: NotificationKind; label: string; hint:
   {
     kind: "report_published",
     label: "تقارير الأثر",
-    hint: "حين يُنشر تقرير دوري عن ملفٍّ تكفله",
+    hint: "حين يُنشر تقرير عن ملفٍّ تكفله",
   },
   {
     kind: "payment_succeeded",

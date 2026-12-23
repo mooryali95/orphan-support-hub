@@ -6,7 +6,13 @@
  *
  * لا جمع بين عملتين أبداً: كلّ مجموعٍ هنا بعملته.
  */
-import type { LedgerMonth, LedgerPayment, SponsorshipLedger } from "@/lib/ledger.functions";
+import { moneyMonth } from "@/lib/format";
+import {
+  refundOf,
+  type LedgerMonth,
+  type LedgerPayment,
+  type SponsorshipLedger,
+} from "@/lib/ledger.functions";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
 
 /* ——— خطّ الطرد: مُجدول ← حُوِّل ← وصل ——— */
@@ -22,12 +28,6 @@ export type PackageLine = {
   issue: "failed" | "disputed" | null;
   refunded: boolean;
 };
-
-/** الشهر الجاري من السجلّ: آخر شهرٍ غير قادم. */
-export function currentMonth(ledger: Pick<SponsorshipLedger, "months">): LedgerMonth | null {
-  const past = ledger.months.filter((m) => !m.upcoming);
-  return [...past].sort((a, b) => a.month.localeCompare(b.month)).at(-1) ?? null;
-}
 
 /** خطّ الطرد لشهرٍ واحد، بما سجّلته القاعدة فقط. */
 export function packageLine(m: LedgerMonth): PackageLine {
@@ -56,19 +56,24 @@ export function stepReached(line: Pick<PackageLine, "reached">, step: PackageSte
 export type ActionItem =
   | { kind: "pending"; sponsorshipId: string }
   | { kind: "failed" | "disputed"; sponsorshipId: string; month: string }
-  | { kind: "resumes"; sponsorshipId: string; on: string };
+  | { kind: "resumes"; sponsorshipId: string; on: string }
+  | { kind: "released"; sponsorshipId: string };
 
 /** الإيقاف الذي يُستأنف خلال هذه المدّة يظهر في الشريط. */
 export const RESUME_SOON_DAYS = 14;
 
 /**
- * سطرٌ لكلّ ما ينتظر الكافل، ولا شيء إن لم ينتظر شيء. الشهر المتعثّر من آخر
- * سجلٍّ معروف، والمنتهية لا تطلب شيئاً.
+ * سطرٌ لكلّ ما ينتظر الكافل، ولا شيء إن لم ينتظر شيء. الشهر المتعثّر من `my_giving_state`
+ * (`pastDue`: الكفالة ← الشهر): شهرٌ فشل ثم مضى لا يُطلب من أحدٍ شيءٌ فيه، ولو بقي في السجلّ
+ * متعثّراً. والمنازعة من السجلّ، والمنتهية لا تطلب شيئاً. وكفالةٌ أوقفنا خصمها لا تطلب شيئاً حتى
+ * تصير متابعتها بيده (`charge`: ‏released).
  */
 export function actionItems(
   list: readonly MySponsorship[],
   ledgers: Readonly<Record<string, SponsorshipLedger | undefined>>,
+  pastDue: Readonly<Record<string, string | null | undefined>>,
   now: Date = new Date(),
+  charge: Readonly<Record<string, string | undefined>> = {},
 ): ActionItem[] {
   const out: ActionItem[] = [];
   for (const s of list) {
@@ -77,12 +82,14 @@ export function actionItems(
       continue;
     }
     if (s.status === "cancelled" || s.status === "completed") continue;
-    const l = ledgers[s.id];
-    for (const m of l?.months ?? []) {
-      if (m.upcoming) continue;
-      const issue = packageLine(m).issue;
-      if (issue) out.push({ kind: issue, sponsorshipId: s.id, month: m.month });
+    const owed = pastDue[s.id];
+    if (owed) out.push({ kind: "failed", sponsorshipId: s.id, month: owed });
+    for (const m of ledgers[s.id]?.months ?? []) {
+      if (!m.upcoming && packageLine(m).issue === "disputed")
+        out.push({ kind: "disputed", sponsorshipId: s.id, month: m.month });
     }
+    if (s.status === "paused" && charge[s.id] === "released")
+      out.push({ kind: "released", sponsorshipId: s.id });
     if (s.status === "paused" && s.paused_until) {
       const days = (new Date(s.paused_until).getTime() - now.getTime()) / 86_400_000;
       if (days >= 0 && days <= RESUME_SOON_DAYS)
@@ -92,26 +99,6 @@ export function actionItems(
   return out;
 }
 
-/* ——— قائمة الأطفال: المرشّحات والبطاقة المختصرة ——— */
-
-export type ChildFilter = "all" | "active" | "paused" | "ended";
-export const CHILD_FILTERS: readonly ChildFilter[] = ["all", "active", "paused", "ended"];
-/** من هذا العدد تصير البطاقات قائمةً مختصرة بمرشّحات */
-export const COMPACT_FROM = 4;
-
-export function filterOf(s: Pick<MySponsorship, "status">): Exclude<ChildFilter, "all"> {
-  if (s.status === "cancelled" || s.status === "completed") return "ended";
-  if (s.status === "paused") return "paused";
-  return "active";
-}
-
-export function applyFilter<T extends Pick<MySponsorship, "status">>(
-  list: readonly T[],
-  f: ChildFilter,
-): T[] {
-  return f === "all" ? [...list] : list.filter((s) => filterOf(s) === f);
-}
-
 /** الأحدث أولاً: بتاريخ البدء، وإلا بتاريخ الطلب. */
 export function newestFirst<T extends Pick<MySponsorship, "started_at" | "created_at">>(
   list: readonly T[],
@@ -119,16 +106,6 @@ export function newestFirst<T extends Pick<MySponsorship, "started_at" | "create
   return [...list].sort((a, b) =>
     (b.started_at ?? b.created_at).localeCompare(a.started_at ?? a.created_at),
   );
-}
-
-/** الشهر الأوّل: تنتظر الدفع، أو بدأت قبل أقلّ من 30 يوماً. */
-export function isFirstMonth(
-  s: Pick<MySponsorship, "status" | "started_at">,
-  now: Date = new Date(),
-): boolean {
-  if (s.status === "pending_payment") return true;
-  if (s.status !== "active" || !s.started_at) return false;
-  return now.getTime() - new Date(s.started_at).getTime() < 30 * 86_400_000;
 }
 
 /* ——— محطّات الرحلة (لحظات الأثر) ——— */
@@ -166,8 +143,6 @@ export type JourneyEvent =
   | { kind: "learned"; month: string; titles: string[] }
   | { kind: "milestone"; month: string; milestone: Milestone };
 
-const monthKey = (iso: string) => iso.slice(0, 7);
-
 /**
  * ما حدث في الكفالة مجموعاً بالشهر، الأحدث أولاً: الأشهر بمحطّاتها، والتقارير المعتمدة
  * (تصل الكافلَ معتمدةً وحدها)، وما اجتازه الطفل، والمحطّات.
@@ -183,11 +158,11 @@ export function journeyByMonth(
   for (const ms of childMilestones(ledger, now))
     add({
       kind: "milestone",
-      month: ms.kind === "first_delivered" ? ms.month : monthKey(ms.on),
+      month: ms.kind === "first_delivered" ? ms.month : moneyMonth(ms.on),
       milestone: ms,
     });
   for (const r of reports) {
-    if (r.published_at) add({ kind: "report", month: monthKey(r.published_at), report: r });
+    if (r.published_at) add({ kind: "report", month: moneyMonth(r.published_at), report: r });
   }
   for (const [month, titles] of Object.entries(learned)) {
     if (titles.length) add({ kind: "learned", month, titles });
@@ -289,8 +264,9 @@ const lineOf = (p: LedgerPayment, month: string): StatementLine => ({
 });
 
 /**
- * سجلّ سنةٍ ميلادية من سجلّات الكفالات: ما دُفع (`paid`) يُعدّ، وما رُدّ (`refunded`) يُسرد
- * وحده ويُطرح؛ وما سوى ذلك (معلّق، متعثّر، منازع) لا يدخل. المجاميع بكلّ عملةٍ وحدها.
+ * سجلّ سنةٍ ميلادية من سجلّات الكفالات: ما دُفع (`paid`) يُعدّ ولو رُدّ بعدُ كلّه، وما رُدّ (`refunded`،
+ * كلّ الدفعة أو بعضها) يُسرد وحده ويُطرح؛ وما سوى ذلك (معلّق، متعثّر، منازع) لا يدخل. المجاميع
+ * بكلّ عملةٍ وحدها، وهي مجموعُ الأسطر المسرودة نفسها.
  */
 export function statementFor(year: number, ledgers: readonly SponsorshipLedger[]): Statement {
   const totals = new Map<string, CurrencyLine>();
@@ -307,16 +283,14 @@ export function statementFor(year: number, ledgers: readonly SponsorshipLedger[]
     for (const m of l.months) {
       for (const p of m.payments ?? []) {
         if (yearOf(p, m.month) !== year) continue;
-        if (p.status === "paid") paid.push(lineOf(p, m.month));
-        else if (p.status === "refunded") refunded.push(lineOf(p, m.month));
+        if (p.status !== "paid" && p.status !== "refunded") continue;
+        paid.push(lineOf(p, m.month));
+        const back = p.status === "refunded" ? Number(p.amount) : refundOf(p)?.back;
+        if (back) refunded.push({ ...lineOf(p, m.month), amount: back });
       }
     }
-    // المردود دُفع ثم رُدّ: يدخل فيما وصل، ويُطرح بسطره.
     for (const p of paid) bump(p.currency, "received", p.amount);
-    for (const p of refunded) {
-      bump(p.currency, "received", p.amount);
-      bump(p.currency, "refunded", p.amount);
-    }
+    for (const p of refunded) bump(p.currency, "refunded", p.amount);
     if (paid.length || refunded.length)
       children.push({
         sponsorshipId: l.sponsorship.id,

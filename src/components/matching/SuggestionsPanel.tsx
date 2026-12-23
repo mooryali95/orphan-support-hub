@@ -45,9 +45,9 @@ const COPY = defineCopy("components/matching/SuggestionsPanel", {
     empty: "لا مرشَّحين الآن: إمّا أنّك تكفل كلّ الملفات المفتوحة، أو لا ملفّ منشوراً فيه ثغرة.",
     placeSep: "، ",
     remaining: (amount: string) => `· يتبقّى ${amount}`,
-    building: "بناؤه قائم",
-    stalled: "برنامجه واقف",
-    completes: "اشتراكك يُكمله",
+    building: "البرنامج قائم",
+    stalled: "البرنامج واقف",
+    completes: "اشتراكك يُكمل الحاجة",
     inRegion: "منطقتك",
     waiting: pluralOf(
       {
@@ -62,7 +62,7 @@ const COPY = defineCopy("components/matching/SuggestionsPanel", {
       "ar",
     ),
     stalledNote:
-      "برنامجه ينتظر مشرفاً معتمَداً أو إذناً موثَّقاً من جهته، وكفالتك تبقى نافعة، لكنّ البناء لا يتقدّم حتى يكتملا.",
+      "البرنامج ينتظر مشرفاً معتمَداً أو إذناً موثَّقاً من الجهة الميدانية، وكفالتك تبقى نافعة، لكنّ البناء لا يتقدّم حتى يكتملا.",
     file: "الملفّ",
   },
   en: {

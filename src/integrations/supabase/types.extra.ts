@@ -490,6 +490,8 @@ export type ClaimedEmail = {
    * (`guest_receipt_mail_token`) فلا يُحفظ صريحاً في أيّ جدول.
    */
   guest_support_id?: string | null;
+  /** لأيّ حدثٍ هذا الإشعار: النوع وحده لا يميّز «تعثّر الدفع» من «انتهت لأنه تعثّر». */
+  entity?: string | null;
 };
 
 export type DatabaseWithOutbox = Omit<DatabaseWithPrefs, "public"> & {
@@ -1069,7 +1071,14 @@ export type OrgOrphanRow = GuardianOrphanRow & {
   pending_fields?: string[];
   /** بنود احتياجٍ لم تُراجَع نصوصها بعد. */
   needs_pending_review?: number;
+  /** ما كتبته الإدارة للجهة: تقاريرُ أُعيدت وتنتظر التصحيح، وآخر تعديلٍ حُسم بملاحظة. */
+  review_notes?: OrgReviewNote[];
 };
+
+export type OrgReviewNote = { note: string; at: string } & (
+  | { kind: "report_returned"; period: string }
+  | { kind: "edit_approved" | "edit_rejected"; period?: undefined }
+);
 
 /* =====================================================================
    امتداد التكامل مع المنصّات الأخرى

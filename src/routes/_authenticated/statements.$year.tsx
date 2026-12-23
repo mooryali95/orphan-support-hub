@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { AnnualStatement } from "@/components/sponsorship/AnnualStatement";
 import { pageTitle } from "@/config/brand";
+import { riyadhToday } from "@/lib/format";
 import { copyOf, defineCopy } from "@/lib/locale";
 
 /** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
@@ -26,7 +27,7 @@ const COPY = defineCopy("routes/_authenticated/statements", {
 /** سنةٌ ميلادية معقولة من الرابط، وإلا السنة الجارية. */
 function statementYearOf(raw: string, now = new Date()): number {
   const y = Number(raw);
-  const max = now.getUTCFullYear();
+  const max = Number(riyadhToday(now).slice(0, 4));
   return Number.isInteger(y) && y >= 2000 && y <= max ? y : max;
 }
 

@@ -2,7 +2,8 @@
  * حدٌّ زمنيّ واحد لطلبات الخادم (قاعدة البيانات والمصادقة): خادمٌ لا يجيب لا يُعلّق الصفحة.
  *
  * - كلّ طلبٍ يُقطع بعد `SERVER_READ_TIMEOUT_MS` (6 ثوانٍ)، فيعود العميل بخطأٍ واضح بدل الانتظار.
- * - الحدّ للقراءة (GET/HEAD) وحدها؛ الكتابة لا تُقطع ولا تُعاد، ولا يُبدَّل أيّ ردّ.
+ * - الحدّ للقراءة (GET/HEAD) وحدها؛ الكتابة لا تُقطع، ولا يُبدَّل أيّ ردّ، ولا تُعاد إلا حين تقول
+ *   القاعدة نفسها إنها تراجعت عنها كلّها (تجمّدٌ متبادل)، ومرّةً واحدة.
  * - `withTimeout` للمسارات التي تنتظر وعداً كاملاً (عدّة طلبات): يعود بالبديل عند الحدّ.
  */
 export const SERVER_READ_TIMEOUT_MS = 6000;
@@ -77,6 +78,26 @@ export function withTimeout<T>(
 const timedDefault: typeof fetch = timedFetch();
 
 /**
+ * طلبان أمسك كلٌّ منهما ما ينتظره الآخر: توقف القاعدة أحدهما (`40P01`) وتتراجع عن معاملته كلّها، فلم
+ * يُكتب منه شيء، والآخر مضى. يُعاد هنا مرّةً واحدة بدل أن يرى المدير «تعذّر» أو يُعيد المزوّد خبره، وما
+ * عداه من الأخطاء يعود كما هو: كتابةٌ انقطع خبرها قد تكون نجحت.
+ */
+const writeFetch: typeof fetch = async (input, init) => {
+  const res = await fetch(input, init);
+  const again =
+    !res.ok &&
+    typeof input === "string" &&
+    (init?.body == null || typeof init.body === "string") &&
+    /"code"\s*:\s*"40P01"/.test(
+      await res
+        .clone()
+        .text()
+        .catch(() => ""),
+    );
+  return again ? fetch(input, init) : res;
+};
+
+/**
  * `fetch` لعملاء Supabase (`global.fetch`): القراءة (GET/HEAD) وحدها محدودة بالحدّ. الكتابة
  * والدوالّ (POST/PATCH/DELETE) لا تُقطع أبداً: كتابةٌ قُطعت قد تكون نجحت في الخادم، فيعيدها
  * الزائر فتتكرّر الكفالة أو الدفعة. والمسارات العامّة التي تقرأ بدالّة تحدّها بـ`withTimeout`.
@@ -86,7 +107,9 @@ export const limitedFetch: typeof fetch = (input, init) => {
     init?.method ??
     (typeof Request !== "undefined" && input instanceof Request ? input.method : "GET")
   ).toUpperCase();
-  return method === "GET" || method === "HEAD" ? timedDefault(input, init) : fetch(input, init);
+  return method === "GET" || method === "HEAD"
+    ? timedDefault(input, init)
+    : writeFetch(input, init);
 };
 
 /** الاسم الذي يستعمله عميل مفتاح الخدمة؛ القاعدة نفسها. */

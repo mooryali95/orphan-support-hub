@@ -165,7 +165,7 @@ jobs:
             sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
           fi
 
-      - name: الهجرات ثم الرحلة
+      - name: الهجرات ثم الرحلة ثم سباق التحويل باتّصالين
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
           DB_TEST_ONLY_E2E: "1"
@@ -263,6 +263,9 @@ jobs:
           # يُحذف معها (trial.manifest.json)، فيُتخطّى حين يغيب.
           node scripts/e2e-hall-scene.mjs || { tail -40 serve.log; exit 1; }
           [ ! -f scripts/e2e-support-sheet.mjs ] || node scripts/e2e-support-sheet.mjs || { tail -40 serve.log; exit 1; }
+          # التحويل البنكي بأشخاصه كلّهم على خادمٍ وهميّ، ثم وزن بوّابات ما بعد الدخول بالجلسات نفسها.
+          node scripts/e2e-transfers.mjs || { tail -40 serve.log; exit 1; }
+          node scripts/signed-budget.mjs || { tail -40 serve.log; exit 1; }
 
       # ميزانية ٣٨٨KB لكلّ الصفحات. بوّابةٌ للصفحات المعلَّمة [gate] (GATED في
       # scripts/page-budget.mjs: /، /support، /ask، /organizations وصفحات التجربة تحت الحدّ)،
@@ -353,9 +356,8 @@ jobs:
           VISUAL_SAVE_ALL: "1"
         run: |
           node scripts/e2e-deps.mjs playwright pngjs pixelmatch
-          node scripts/serve-worker.mjs > serve.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4173/ && break; sleep 1; done
-          npm run test:visual || { tail -40 serve.log; exit 1; }
+          # يشغّل خادمه بنفسه بقاعدةٍ بديلة (scripts/visual-backend.mjs)، فلا تتبع اللقطات القاعدة الحيّة
+          npm run test:visual
 
       - name: الفروق واللقطات الفعلية
         if: always()
@@ -461,9 +463,40 @@ jobs:
           for i in $(seq 1 15); do curl -sf -o /dev/null http://127.0.0.1:4173/ || break; sleep 1; done
           VITE_SUPABASE_URL="$SUPABASE_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
             VITE_SUPABASE_PROJECT_ID=local \
-            npx vite dev --port 4173 --host 127.0.0.1 --strictPort > serve-journey.log 2>&1 &
+            node node_modules/vite/bin/vite.js dev --port 4173 --host 127.0.0.1 --strictPort > serve-journey.log 2>&1 &
+          echo $! > "$RUNNER_TEMP/journey.pid"
           for i in $(seq 1 90); do curl -sf -o /dev/null http://127.0.0.1:4173/ && break; sleep 1; done
           npm run test:e2e:journey || { tail -60 serve-journey.log; exit 1; }
+
+      - name: بروفة شهر العطاء كاملاً بأشخاصه (الدخول بخطوتين والتخزين الحقيقي)
+        env:
+          NODE_PATH: ${{ runner.temp }}/e2e/node_modules
+          PAYMENTS_ENV: test
+          PAYMENTS_FAKE: "1"
+          PUBLIC_BASE_URL: http://127.0.0.1:4173
+          BASE_URL: http://127.0.0.1:4173
+          GIFT_MONTH_SHOTS: ${{ github.workspace }}/gift-month-shots
+        run: |
+          # خادمٌ جديد: البروفة تنادي التسوية كما يناديها المضيف، فتحتاج سرّها، وسرّ المزوّد
+          # التجريبي يُولَّد هنا كما في رحلة الكافل. يوقف خادم الرحلة برقمه لا باسمه.
+          export PAYMENTS_FAKE_SECRET="e2e-$(openssl rand -hex 16)" LOVABLE_CRON_SECRET="e2e-$(openssl rand -hex 16)"
+          echo "::add-mask::$PAYMENTS_FAKE_SECRET"
+          echo "::add-mask::$LOVABLE_CRON_SECRET"
+          kill "$(cat "$RUNNER_TEMP/journey.pid")" || true
+          for i in $(seq 1 15); do curl -sf -o /dev/null http://127.0.0.1:4173/ || break; sleep 1; done
+          VITE_SUPABASE_URL="$SUPABASE_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
+            VITE_SUPABASE_PROJECT_ID=local \
+            node node_modules/vite/bin/vite.js dev --port 4173 --host 127.0.0.1 --strictPort > serve-gift.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf -o /dev/null http://127.0.0.1:4173/ && break; sleep 1; done
+          npm run test:e2e:gift-month || { tail -60 serve-gift.log; exit 1; }
+
+      - name: لقطات البروفة عند الفشل
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gift-month-shots
+          path: gift-month-shots/
+          if-no-files-found: ignore
 
       - name: أرقام الرحلة من الرئيسية إلى الدفع (E2)
         if: always()

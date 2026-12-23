@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -6,6 +7,7 @@ import { toast } from "sonner";
 import SavedReplies from "@/components/admin/contact-center/SavedReplies";
 import { TicketReply } from "@/components/admin/contact-center/TicketReply";
 import { PanelState } from "@/components/admin/PanelState";
+import { Name } from "@/components/kit/Name";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,14 +42,17 @@ import {
   escalateSafeguarding,
   flagSafeguarding,
   getTicket,
+  listOfficerCandidates,
   listSafeguardingOfficers,
   listTickets,
   mergeTicket,
   setSafeguardingOfficer,
   setTicketPriority,
   setTicketStatus,
+  settleErasure,
 } from "@/lib/contact-center/tickets.functions";
-import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { isolate } from "@/lib/format";
+import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 
 const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
   ar: {
@@ -122,14 +127,37 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
       "إن ذكرت الرسالة أذى لطفل أو خطراً عليه فارفعها الآن. الرفع باتجاه واحد: تصير عاجلة، ويُلغى إسنادها، وتخرج من طابور الدولة فلا تراها بعدها، ويُسجَّل السبب باسمك.",
     flagReason: "السبب (عشرة أحرف على الأقل)",
     flagBtn: "ارفعها إلى الحماية",
-    flagged: "رُفعت إلى طابور الحماية، وصارت لضابط الحماية وحده.",
-    officers: "ضباط حماية الطفل",
+    flagged: "رُفعت إلى طابور الحماية، وصارت لمسؤول الحماية وحده.",
+    erasure: "طلب محو ينتظر قرارك",
+    erasureLead:
+      "طلب صاحب هذا البلاغ محو بياناته، ومُحي ما سواه. نص البلاغ باقٍ حتى تقرر: يبقى ما دام الطفل يحتاج إليه، أو يُمحى نصه وعنوانه بعد إغلاق التذكرة ولا يُستعاد.",
+    erasureReason: "سبب القرار (عشرة أحرف على الأقل)",
+    erasureKeep: "أبقِ البلاغ",
+    erasurePurge: "امحُ نص البلاغ",
+    erasureSure: "أفهم أن محو النص نهائي",
+    erasureCloseFirst: "المحو يُتاح بعد إغلاق التذكرة.",
+    officers: "مسؤولو الحماية",
     officersLead:
-      "علامة على حساب مدير، يمنحها مدير آخر بسبب مكتوب، وكل منح وسحب وعرض مدقَّق. فرق الدول لا ترى طابور الحماية أبداً.",
-    userId: "معرّف حساب المدير",
+      "المسؤول مديرٌ يقرأ بلاغات الحماية ويتابعها. يكلّفه مديرٌ آخر بسببٍ مكتوب، وكلّ تكليفٍ وسحبٍ واطّلاعٍ يُسجَّل. وفرق الدول لا ترى هذه البلاغات.",
+    officerPick: "المدير",
+    officerAccount: "أدخل رمز الخطوة الثانية من حسابك",
+    officerChoose: "اختر مديراً",
+    officerNone: "لا مدير آخر يصلح للتكليف الآن.",
+    officerNoFactor: pluralOf(
+      {
+        one: "مديرٌ واحد لا يظهر هنا لأنه لم يفعّل التحقّق بخطوتين من صفحة حسابه.",
+        two: "مديران لا يظهران هنا لأنهما لم يفعّلا التحقّق بخطوتين من صفحة الحساب.",
+        few: "{0} مديرين لا يظهرون هنا لأنهم لم يفعّلوا التحقّق بخطوتين من صفحة الحساب.",
+        many: "{0} مديراً لا يظهرون هنا لأنهم لم يفعّلوا التحقّق بخطوتين من صفحة الحساب.",
+        other: "{0} مدير لا يظهرون هنا لأنهم لم يفعّلوا التحقّق بخطوتين من صفحة الحساب.",
+      },
+      0,
+      "ar",
+    ),
     reason: "السبب",
-    grant: "امنح",
-    revoke: "اسحب",
+    officerReason: "السبب (خمسة أحرف على الأقل)",
+    grant: "كلّفه",
+    revoke: "اسحب التكليف",
     active: "سارية",
     revoked: "مسحوبة",
     saved: "حُفظ.",
@@ -161,6 +189,9 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
       bad_reason: "اكتب سبباً من عشرة أحرف على الأقل.",
       not_self: "لا تمنح العلامة لنفسك.",
       not_admin: "العلامة لحساب مدير فقط.",
+      mfa_required: "هذا القرار يلزمه الدخول بخطوتين.",
+      no_erasure_request: "حُسم هذا الطلب من قبل.",
+      close_first: "أغلق التذكرة أولاً، ثم امحُ نصها.",
       failed: "تعذّر الطلب.",
     } as Partial<Record<TicketError, string>>,
   },
@@ -237,12 +268,29 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
     flagReason: "Reason (at least ten characters)",
     flagBtn: "Move to safeguarding",
     flagged: "Moved to the safeguarding queue; only safeguarding officers can see it now.",
+    erasure: "An erasure request awaits your decision",
+    erasureLead:
+      "The person who sent this report asked for their data to be erased, and everything else was removed. The report text stays until you decide: keep it while the child still needs it, or remove its text and subject for good once the ticket is closed.",
+    erasureReason: "Reason for the decision (at least ten characters)",
+    erasureKeep: "Keep the report",
+    erasurePurge: "Remove the report text",
+    erasureSure: "I understand removing the text is final",
+    erasureCloseFirst: "Removal is available once the ticket is closed.",
     officers: "Safeguarding officers",
     officersLead:
-      "A flag on an admin account, granted by another admin with a written reason; every grant, revoke and view is audited. Country teams never see the safeguarding queue.",
-    userId: "Admin account id",
+      "A safeguarding officer is an admin who reads and follows up safeguarding reports. Another admin names them with a written reason, and every grant, revoke and view is recorded. Country teams never see these reports.",
+    officerPick: "Admin",
+    officerAccount: "Enter your second step from your account",
+    officerChoose: "Choose an admin",
+    officerNone: "No other admin can be named right now.",
+    officerNoFactor: pluralOf({
+      one: "{0} admin is not listed because they have not turned on two step verification on their account page.",
+      other:
+        "{0} admins are not listed because they have not turned on two step verification on their account page.",
+    }),
     reason: "Reason",
-    grant: "Grant",
+    officerReason: "Reason (at least five characters)",
+    grant: "Name them",
     revoke: "Revoke",
     active: "Active",
     revoked: "Revoked",
@@ -276,6 +324,9 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
       bad_reason: "Write a reason of at least ten characters.",
       not_self: "You cannot grant the flag to yourself.",
       not_admin: "The flag is for admin accounts only.",
+      mfa_required: "This decision needs two factor sign in.",
+      no_erasure_request: "This request was already settled.",
+      close_first: "Close the ticket first, then remove its text.",
       failed: "The request failed.",
     } as Partial<Record<TicketError, string>>,
   },
@@ -438,6 +489,11 @@ export default function TicketQueue() {
                         ? (t.reasons[r.close_reason ?? ""] ?? r.status)
                         : `${d.kind === "first_response" ? t.firstResponse : t.resolution}: ${fmt(d.at)}`}
                     </span>
+                    {r.erasure_waiting && (
+                      <span className="rounded-full border border-border px-2 py-0.5 text-xs font-bold">
+                        {t.erasure}
+                      </span>
+                    )}
                     {isBreached(r.breach) && (
                       <span className="rounded-full border border-destructive px-2 py-0.5 text-xs text-destructive">
                         {t.breached}
@@ -462,7 +518,7 @@ export default function TicketQueue() {
         <TicketView id={openId} t={t} fmt={fmt} listKey={key} onGone={() => setOpenId(null)} />
       )}
       <SavedReplies />
-      <Officers t={t} />
+      <TicketOfficers />
     </section>
   );
 }
@@ -491,6 +547,7 @@ function TicketView({
     close: useServerFn(closeTicket),
     escalate: useServerFn(escalateSafeguarding),
     flag: useServerFn(flagSafeguarding),
+    erasure: useServerFn(settleErasure),
   };
   const key = ["cc-ticket", id];
   const q = useQuery({ queryKey: key, queryFn: () => get({ data: { id } }) });
@@ -602,6 +659,15 @@ function TicketView({
             ))}
           </ul>
         </div>
+      )}
+
+      {d.erasure_waiting && (
+        <ErasureDecision
+          t={t}
+          busy={busy}
+          closed={d.status === "resolved"}
+          onDecide={(purge, reason) => void act(() => fns.erasure({ data: { id, purge, reason } }))}
+        />
       )}
 
       {canFlagSafeguarding(d) && (
@@ -827,14 +893,84 @@ function TicketView({
   );
 }
 
-function Officers({ t }: { t: T }) {
+/** قرار مسؤول الحماية في طلب محو: يُبقي البلاغ، أو يمحو نصّه بعد إغلاقه. وكلاهما بسبب. */
+function ErasureDecision({
+  t,
+  busy,
+  closed,
+  onDecide,
+}: {
+  t: T;
+  busy: boolean;
+  closed: boolean;
+  onDecide: (purge: boolean, reason: string) => void;
+}) {
+  const [why, setWhy] = useState("");
+  const [sure, setSure] = useState(false);
+  const ready = !busy && flagReasonOk(why);
+  return (
+    <fieldset className="mt-6 space-y-3 rounded-xl border border-border p-4" data-erasure-decision>
+      <legend className="px-1 text-sm font-bold">{t.erasure}</legend>
+      <p className="max-w-prose text-sm leading-6 text-muted-foreground">{t.erasureLead}</p>
+      <label className="block text-sm">
+        {t.erasureReason}
+        <Textarea
+          className="mt-1"
+          value={why}
+          maxLength={FLAG_REASON_MAX}
+          onChange={(e) => setWhy(e.target.value)}
+        />
+      </label>
+      {closed ? (
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />
+          {t.erasureSure}
+        </label>
+      ) : (
+        <p className="text-sm">{t.erasureCloseFirst}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          className="min-h-11"
+          disabled={!ready}
+          onClick={() => onDecide(false, why)}
+        >
+          {t.erasureKeep}
+        </Button>
+        <Button
+          size="sm"
+          variant="destructive"
+          className="min-h-11"
+          disabled={!ready || !closed || !sure}
+          onClick={() => onDecide(true, why)}
+        >
+          {t.erasurePurge}
+        </Button>
+      </div>
+    </fieldset>
+  );
+}
+
+/** من يقرأ بلاغات الحماية: يُختار باسمه من مديرين يصلحون، ولا يُطلب معرّف حساب. */
+export function TicketOfficers() {
+  const t = useCopy(COPY);
   const qc = useQueryClient();
   const list = useServerFn(listSafeguardingOfficers);
   const set = useServerFn(setSafeguardingOfficer);
+  const candidates = useServerFn(listOfficerCandidates);
   const q = useQuery({ queryKey: ["cc-sg-officers"], queryFn: () => list() });
+  const able = useQuery({
+    queryKey: ["cc-sg-officers", "candidates"],
+    queryFn: () => candidates(),
+    enabled: q.data?.ok === true,
+  });
   const [user, setUser] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  // جلسةٌ بخطوةٍ واحدة: يقول السطر ما يلزم ويقود إليه، ولا يُترك التكليف لنافذةٍ تختفي.
+  const [weak, setWeak] = useState(false);
   // غير المدير يتلقى forbidden: لا لوحة له.
   if (!q.data?.ok) return null;
 
@@ -842,9 +978,11 @@ function Officers({ t }: { t: T }) {
     setBusy(true);
     try {
       const r = await set({ data: { user: target, grant, reason } });
+      if (!r.ok && r.error === "mfa_required") return setWeak(true);
       if (!r.ok) return void toast.error(errText(t, r.error));
       toast.success(t.saved);
       setReason("");
+      setUser("");
       await qc.invalidateQueries({ queryKey: ["cc-sg-officers"] });
     } catch {
       toast.error(t.errors.failed ?? "");
@@ -853,22 +991,35 @@ function Officers({ t }: { t: T }) {
     }
   };
 
+  const names = able.data?.ok ? able.data.data.names : {};
+  const people = able.data?.ok ? able.data.data.people : [];
+  const missing = able.data?.ok ? able.data.data.no_factor : 0;
+  const refused = able.data && !able.data.ok ? able.data.error : weak ? "mfa_required" : null;
   return (
     <div className="rounded-3xl border border-border bg-card p-6 shadow-soft" data-sg-officers>
       <h3 className="font-bold">{t.officers}</h3>
-      <p className="mt-1 max-w-prose text-xs leading-5 text-muted-foreground">{t.officersLead}</p>
-      <ul className="mt-3 divide-y divide-border text-sm">
+      <p className="mt-1 max-w-prose text-small leading-7 text-muted-foreground">
+        {t.officersLead}
+      </p>
+      <ul className="mt-3 divide-y divide-border text-small">
         {q.data.data.map((o) => (
           <li key={o.user_id} className="flex flex-wrap items-center gap-3 py-2">
-            <span className="flex-1" dir="ltr">
-              {o.email_masked ?? o.user_id}
+            <span className="min-w-0 flex-1">
+              {names[o.user_id] && (
+                <b className="font-semibold">
+                  <Name>{names[o.user_id]}</Name>{" "}
+                </b>
+              )}
+              {o.email_masked && (
+                <bdi dir="ltr" className="text-muted-foreground">
+                  {o.email_masked}
+                </bdi>
+              )}
             </span>
-            <span className="text-xs">{o.active ? t.active : t.revoked}</span>
+            <span className="text-caption">{o.active ? t.active : t.revoked}</span>
             {o.active && !o.me && (
               <Button
-                size="sm"
                 variant="outline"
-                className="min-h-11"
                 disabled={busy || reason.trim().length < 5}
                 onClick={() => void run(o.user_id, false)}
               >
@@ -878,29 +1029,61 @@ function Officers({ t }: { t: T }) {
           </li>
         ))}
       </ul>
-      <div className="mt-3 grid gap-2 sm:grid-cols-[2fr_2fr_auto]">
-        <Input
-          dir="ltr"
-          value={user}
-          aria-label={t.userId}
-          placeholder={t.userId}
-          onChange={(e) => setUser(e.target.value.trim())}
-        />
-        <Input
-          value={reason}
-          maxLength={500}
-          aria-label={t.reason}
-          placeholder={t.reason}
-          onChange={(e) => setReason(e.target.value)}
-        />
-        <Button
-          className="min-h-11"
-          disabled={busy || !/^[0-9a-f-]{36}$/i.test(user) || reason.trim().length < 5}
-          onClick={() => void run(user, true)}
+      {refused ? (
+        <div role="alert" className="mt-3 text-small leading-7">
+          <p>{errText(t, refused)}</p>
+          {refused === "mfa_required" && (
+            <Button asChild variant="outline" className="mt-2 h-auto min-h-11 whitespace-normal">
+              <Link to="/account">{t.officerAccount}</Link>
+            </Button>
+          )}
+        </div>
+      ) : able.data && people.length === 0 ? (
+        <p className="mt-3 text-small font-semibold">{t.officerNone}</p>
+      ) : (
+        <form
+          className="mt-3 grid items-end gap-3 text-small sm:grid-cols-[2fr_2fr_auto]"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(user, true);
+          }}
         >
-          {t.grant}
-        </Button>
-      </div>
+          <label className="block font-semibold">
+            {t.officerPick}
+            <select
+              className={`${selectCls} mt-1 w-full`}
+              value={user}
+              disabled={busy || !able.data}
+              onChange={(e) => setUser(e.target.value)}
+            >
+              <option value="">{t.officerChoose}</option>
+              {people.map((p) => (
+                <option key={p.user_id} value={p.user_id}>
+                  {p.name ? `${isolate(p.name)} (${p.email_masked})` : p.email_masked}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block font-semibold">
+            {t.officerReason}
+            <Input
+              className="mt-1"
+              value={reason}
+              maxLength={500}
+              autoComplete="off"
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </label>
+          <Button type="submit" disabled={busy || !user || reason.trim().length < 5}>
+            {t.grant}
+          </Button>
+        </form>
+      )}
+      {missing > 0 && (
+        <p className="mt-3 text-small leading-7 text-muted-foreground">
+          {t.officerNoFactor(missing)}
+        </p>
+      )}
     </div>
   );
 }

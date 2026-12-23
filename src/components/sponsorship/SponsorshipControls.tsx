@@ -19,6 +19,7 @@ import {
   type MySponsorship,
 } from "@/lib/sponsorships.functions";
 import { useLedger } from "@/components/sponsorship/ledger-query";
+import { pausedOpenly } from "@/components/sponsorship/status-copy";
 import { formatDate, formatMoney, isolate } from "@/lib/format";
 import { coverageWith, endsOn, resumesOn } from "@/lib/sponsor-center";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
@@ -39,7 +40,9 @@ const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
       title: (name: string) => `إنهاء كفالة ${name}`,
       leadPending: "لم يُدفع شيءٌ بعد، فيُلغى الطلب الآن ولا يُطلب منك تحويل.",
       lead: (money: string) =>
-        `${money} شهرياً. لا تنتهي الكفالة فوراً: تبقى جاريةً حتى آخر الشهر الذي دفعته فيصل الطفلَ كاملاً، ثم تنتهي ولا يُحصَّل منك شيءٌ بعدها.`,
+        `${money} شهرياً. لا تنتهي الكفالة فوراً: تبقى جاريةً حتى آخر الشهر الذي دفعته، ثم تنتهي ولا يُحصَّل منك شيءٌ بعدها.`,
+      leadStopped: (money: string) =>
+        `${money} شهرياً. لن يُخصم منك شيء بعد الإنهاء، ويبقى سجلّ كفالتك وإيصالاتها في صفحتها.`,
       card: "ويُلغى اشتراك البطاقة لدى مزوّد الدفع عند نهاية الدورة نفسها.",
       notify: "تُبلَّغ الجهة الميدانية والإدارة بموعد الانتهاء.",
       alternatives: "إن كان الظرف مؤقّتاً أو المبلغ ثقيلاً، فهناك بديلان:",
@@ -75,10 +78,10 @@ const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
       resumesOn: (date: string) => `تُستأنف في ${date}.`,
     },
     amountForm: {
-      changed: "تغيّر المبلغ: يسري من التحويل القادم",
+      changed: "تغيّر المبلغ: يسري من الدفعة القادمة",
       title: (name: string) => `تعديل مبلغ كفالة ${name}`,
       lead: (money: string) =>
-        `المبلغ الحالي ${money} شهرياً. الجديد يسري من التحويل القادم، وما دُفع قبله لا يتغيّر. تعلم الجهة الميدانية بالتعديل.`,
+        `المبلغ الحالي ${money} شهرياً. الجديد يسري من الدفعة القادمة، وما دُفع قبله لا يتغيّر. تعلم الجهة الميدانية بالتعديل.`,
       label: (currency: string) => `المبلغ الشهري الجديد (${currency})`,
       invalid: "مبلغٌ صحيح من 5 فأكثر.",
       submit: "احفظ المبلغ",
@@ -101,7 +104,9 @@ const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
       leadPending:
         "Nothing has been paid yet, so the request is cancelled now and no transfer is expected from you.",
       lead: (money: string) =>
-        `${money} a month. The sponsorship does not end at once: it continues until the end of the month you paid for, so the child receives it in full, then it ends and nothing more is charged.`,
+        `${money} a month. The sponsorship does not end at once: it continues until the end of the month you paid for, then it ends and nothing more is charged.`,
+      leadStopped: (money: string) =>
+        `${money} a month. Nothing will be charged after you end it, and its record and receipts stay on its page.`,
       card: "Your card subscription with the payment provider is cancelled at the end of the same cycle.",
       notify: "The field organization and the administration are told the end date.",
       alternatives:
@@ -134,10 +139,10 @@ const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
       resumesOn: (date: string) => `Resumes on ${date}.`,
     },
     amountForm: {
-      changed: "Amount changed: it applies from the next transfer",
+      changed: "Amount changed: it applies from the next payment",
       title: (name: string) => `Change the amount for ${name}`,
       lead: (money: string) =>
-        `The current amount is ${money} a month. The new amount applies from the next transfer; what was paid before stays the same. The field organization is told about the change.`,
+        `The current amount is ${money} a month. The new amount applies from the next payment; what was paid before stays the same. The field organization is told about the change.`,
       label: (currency: string) => `New monthly amount (${currency})`,
       invalid: "Enter a whole amount of 5 or more.",
       submit: "Save amount",
@@ -267,7 +272,10 @@ export function CancelForm({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const pending = s.status === "pending_payment";
-  const t = useCopy(COPY).cancel;
+  // موقوفةٌ بلا موعد: لا «آخر شهرٍ مدفوع» يُنتظر، والموعد تقوله القاعدة بعد التأكيد.
+  const stopped = pausedOpenly(s);
+  const all = useCopy(COPY);
+  const t = all.cancel;
   const locale = useLocale();
   const ledger = useLedger(s.id, !pending);
   const ends = endsOn(s, ledger.data?.ledger?.sponsorship.next_charge_at ?? null);
@@ -297,6 +305,8 @@ export function CancelForm({
         <DialogDescription className="leading-7">
           {pending ? (
             t.leadPending
+          ) : stopped ? (
+            t.leadStopped(formatMoney(s.amount, s.currency, locale))
           ) : (
             <>
               {t.lead(formatMoney(s.amount, s.currency, locale))}
@@ -306,12 +316,14 @@ export function CancelForm({
         </DialogDescription>
       </DialogHeader>
 
-      <p className="mt-4 rounded-xl bg-bridge/8 p-3 text-sm leading-7">
-        <strong>
-          {ends.immediate ? t.effectiveNow : t.effective(formatDate(ends.at, locale))}
-        </strong>{" "}
-        {t.stays}
-      </p>
+      {!stopped && (
+        <p className="mt-4 rounded-xl bg-bridge/8 p-3 text-sm leading-7">
+          <strong>
+            {ends.immediate ? t.effectiveNow : t.effective(formatDate(ends.at, locale))}
+          </strong>{" "}
+          {t.stays}
+        </p>
+      )}
       {!pending && !card && (
         <div className="mt-4 rounded-xl bg-secondary/60 p-3 text-sm leading-7">
           {t.alternatives}
@@ -373,7 +385,7 @@ export function CancelForm({
       <DialogFooter className="mt-6 gap-2">
         <Button type="submit" variant="destructive" disabled={busy}>
           {busy && <Loader2 className="size-4 animate-spin" />}
-          {pending ? t.submitPending : t.submit}
+          {pending ? t.submitPending : stopped ? all.endSponsorship : t.submit}
         </Button>
       </DialogFooter>
     </form>

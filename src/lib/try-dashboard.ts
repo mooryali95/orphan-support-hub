@@ -17,8 +17,8 @@ import { trySponsorships } from "@/lib/try-sponsor-center";
 export const TRY_INVOICE = "INV-2026-000123";
 
 const SCOPES = {
-  ar: { updates: "أخبار الشهر", reports: "التقارير الدورية", pkg: "متابعة أساسية" },
-  en: { updates: "Monthly news", reports: "Periodic reports", pkg: "Basic follow-up" },
+  ar: { updates: "أخبار الشهر", reports: "التقارير المعتمدة", pkg: "متابعة أساسية" },
+  en: { updates: "Monthly news", reports: "Approved reports", pkg: "Basic follow-up" },
 };
 
 export function registerDashboardDemos(locale: Locale = "ar") {

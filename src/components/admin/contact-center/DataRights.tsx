@@ -23,7 +23,7 @@ const COPY = defineCopy("components/admin/contact-center/DataRights", {
     exported: "نُزّل ملف التصدير وسُجّل الطلب.",
     erase: "امحُ الهوية",
     eraseLead:
-      "المحو لا يُتراجع عنه. تبقى السجلات المالية بمبالغها وتواريخها وأرقام إيصالاتها، ويزول البريد وعنوان المهتم ونصوص الرسائل والملاحظات، ويُضاف إيقاف دائم فلا تصل الجهة أي رسالة بعدها، ولا إيصال جديد.",
+      "المحو لا يُتراجع عنه. تبقى السجلات المالية بمبالغها وتواريخها وأرقام إيصالاتها، ويزول البريد وعنوان المهتم ونصوص الرسائل والملاحظات، ويُضاف إيقاف دائم فلا تصل الجهة أي رسالة بعدها، ولا إيصال جديد. وبلاغات حماية الطفل خارج هذا المحو دائماً، يقرر فيها مسؤول الحماية وحده.",
     confirm: "أفهم أن المحو نهائي",
     erased: (n: number) => `مُحيت الهوية. ${n} عنوان أُوقف نهائياً.`,
     history: "الطلبات السابقة",
@@ -47,7 +47,7 @@ const COPY = defineCopy("components/admin/contact-center/DataRights", {
     exported: "The export downloaded and the request was recorded.",
     erase: "Erase identity",
     eraseLead:
-      "Erasure cannot be undone. Financial records keep their amounts, dates and receipt numbers; the email, lead address, message texts and notes are removed, and a permanent stop is added so the contact never receives another message, including new receipts.",
+      "Erasure cannot be undone. Financial records keep their amounts, dates and receipt numbers; the email, lead address, message texts and notes are removed, and a permanent stop is added so the contact never receives another message, including new receipts. Child protection reports are always outside this erasure; only a safeguarding officer decides about them.",
     confirm: "I understand erasure is final",
     erased: (n: number) => `Identity erased. ${n} address(es) permanently stopped.`,
     history: "Earlier requests",

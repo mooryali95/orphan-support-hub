@@ -27,6 +27,37 @@ function deps(over: Partial<OutboxDeps> = {}) {
   };
 }
 
+describe("الخلاصة يقرؤها كلّ مدير: بريد بلاغات الحماية لا يُعدّ فيها", () => {
+  const protection = [
+    { ...row("p1"), entity: "safeguarding_report" },
+    { ...row("p2"), entity: "safeguarding_ticket" },
+    { ...row("p3"), entity: "safeguarding_erasure" },
+  ];
+  const summary = async (rows: unknown[]) => {
+    const rpc = vi.fn(async (fn: string) =>
+      fn === "claim_email_batch" ? { data: rows, error: null } : { data: null, error: null },
+    );
+    const send = vi.fn(async (to: string) => {
+      if (to.startsWith("p2")) throw new Error("smtp");
+      return { sent: !to.startsWith("p3") };
+    });
+    const { d } = deps({ rpc, send });
+    return { out: await drainOutbox(d), rpc, send };
+  };
+
+  it("تخرج وتُعلَّم كغيرها، والأعداد أعدادُ دفعةٍ بلا بلاغ", async () => {
+    const plain = [{ ...row("a"), entity: "sponsorship" }, row("b")];
+    const without = await summary(plain);
+    const { out, rpc, send } = await summary([...protection, ...plain]);
+    expect(out).toEqual(without.out);
+    expect(out).toEqual({ claimed: 2, sent: 2, suppressed: 0, failed: 0, halted: null });
+    expect(send).toHaveBeenCalledTimes(5);
+    expect(rpc).toHaveBeenCalledWith("mark_email_sent", { _ids: ["p1", "a", "b"] });
+    expect(rpc).toHaveBeenCalledWith("mark_email_failed", expect.objectContaining({ _id: "p2" }));
+    expect(rpc).toHaveBeenCalledWith("mark_email_suppressed", { _id: "p3" });
+  });
+});
+
 describe("رسائل الضيف: رابط الإيقاف يُصكّ لحظة الإرسال", () => {
   const guestRow = {
     ...row("r"),

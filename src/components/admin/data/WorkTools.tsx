@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { DemoCode } from "@/components/DemoCode";
 import { History, Lock, ShieldAlert, X } from "lucide-react";
-import { type ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 
 import {
   Sheet,
@@ -28,7 +28,11 @@ import { Busy, CARD, Failed, NeedsUpdate, Pill } from "./shared";
 import { SOURCES_COPY } from "./sources-copy";
 import { FreezeControl } from "./sources/KillSwitches";
 import { WORK_COPY } from "./work-copy";
-import { DecisionTimeline } from "../decisions/DecisionTimeline";
+
+// سجلّ الطفل للإدارة وحدها، ويُحمَّل حين يُفتح ملفّه: صفحة فريق الدولة لا تحمل كلماته
+const DecisionTimeline = lazy(() =>
+  import("../decisions/DecisionTimeline").then((m) => ({ default: m.DecisionTimeline })),
+);
 
 /* ── ملف الطفل الموحّد ─────────────────────────────────────────── */
 
@@ -254,7 +258,9 @@ function ChildFileBody({ id, onClose }: { id: string; onClose: () => void }) {
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
         {body}
         <FreezeControl id={id} />
-        <DecisionTimeline orphanId={id} />
+        <Suspense fallback={null}>
+          <DecisionTimeline orphanId={id} />
+        </Suspense>
       </div>
     </>
   );

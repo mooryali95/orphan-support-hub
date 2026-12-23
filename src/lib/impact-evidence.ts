@@ -4,8 +4,8 @@
  * (حالة الدفع، حالة التسليم، بصمة الإيصال)، وشهر التجربة يُبنى في `try-evidence` ويوسم
  * نموذجاً. لا وجبات ولا أيام دراسة: المنصّة لا تسجّلها، فلا تُدَّعى.
  */
-import type { CurrencyTotal } from "@/lib/format";
-import type { SponsorshipLedger } from "@/lib/ledger.functions";
+import { formatMoney, formatMoneyExact, type CurrencyTotal } from "@/lib/format";
+import { refundOf, type SponsorshipLedger } from "@/lib/ledger.functions";
 import type { MyImpact } from "@/lib/my-impact";
 
 export type EvidenceMonth = {
@@ -14,7 +14,10 @@ export type EvidenceMonth = {
   month: string;
   /** the child's display name, as on the sponsorship card */
   child: string;
+  /** what the month paid, net of anything returned; before a payment, what it asks */
   amount: number;
+  /** part of the month was returned: what was paid and what came back, same currency */
+  back?: { paid: number; back: number } | null;
   currency: string;
   /** how far the record has this month: 0 nothing yet, 1 paid, 2 transferred, 3 delivered */
   reached: 0 | 1 | 2 | 3;
@@ -22,6 +25,8 @@ export type EvidenceMonth = {
   upcoming: boolean;
   /** the payment failed, was refunded or is disputed */
   issue?: boolean;
+  /** …and of those, the money went back to the donor: nothing failed and nothing is asked */
+  refunded?: boolean;
   deliveredAt?: string | null;
   /** when the month's first payment settled, if the ledger carries it */
   paidAt?: string | null;
@@ -38,7 +43,7 @@ export type EvidenceTotals = {
   delivered: number;
   /** months paid, delivered or not yet */
   paid: number;
-  /** what was paid in those months, per currency (never summed across currencies) */
+  /** what was paid in those months net of refunds, per currency (never summed across currencies) */
   given: CurrencyTotal[];
   /** months that carry a report line */
   reports: number;
@@ -62,7 +67,8 @@ export function evidenceFromLedger(l: SponsorshipLedger): EvidenceMonth[] {
       id: `${l.sponsorship.id}:${monthOf(m.month)}`,
       month: monthOf(m.month),
       child: l.orphan.display_name,
-      amount: paid > 0 ? paid : Number(m.due) || 0,
+      amount: paid > 0 ? Number(m.net ?? paid) : Number(m.due) || 0,
+      back: refundOf(m),
       currency: l.sponsorship.currency,
       reached,
       upcoming: m.upcoming,
@@ -70,6 +76,7 @@ export function evidenceFromLedger(l: SponsorshipLedger): EvidenceMonth[] {
         m.payment_status === "failed" ||
         m.payment_status === "refunded" ||
         m.payment_status === "disputed",
+      refunded: m.payment_status === "refunded",
       deliveredAt: m.delivered_at,
       paidAt: m.payments?.find((p) => p.status === "paid" && p.paid_at)?.paid_at ?? null,
       receipt: m.receipt ?? null,
@@ -78,12 +85,30 @@ export function evidenceFromLedger(l: SponsorshipLedger): EvidenceMonth[] {
   });
 }
 
+/**
+ * the month a child's card speaks about: the newest with a recorded fact, a payment or a failed
+ * one. The days before this month's charge are not a sponsorship that has just begun.
+ */
+export function monthNow(
+  rows: readonly EvidenceMonth[],
+  sponsorshipId: string,
+): EvidenceMonth | undefined {
+  const mine = rows
+    .filter((r) => r.sponsorshipId === sponsorshipId && !r.upcoming)
+    .sort((a, b) => a.month.localeCompare(b.month));
+  return mine.filter((r) => r.reached > 0 || r.issue).at(-1) ?? mine.at(-1);
+}
+
 /** newest month first; within a month, the furthest along first, then by name */
 export const sortEvidence = (rows: EvidenceMonth[]) =>
   [...rows].sort(
     (a, b) =>
       b.month.localeCompare(a.month) || b.reached - a.reached || a.child.localeCompare(b.child),
   );
+
+/** ما قُدّم بعملته: بكسره إن كان له كسر، فلا يخالف المجموعُ المقرّبُ أسطرَه بعد ردٍّ جزئيّ. */
+export const writeGiven = (t: CurrencyTotal, locale: string) =>
+  (Number.isInteger(t.amount) ? formatMoney : formatMoneyExact)(t.amount, t.currency, locale);
 
 export function evidenceTotals(rows: EvidenceMonth[]): EvidenceTotals {
   const sums = new Map<string, number>();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { renderMonthlyDigest, renderNotificationEmail } from "./templates";
+import { gaveByCurrency, renderMonthlyDigest, renderNotificationEmail } from "./templates";
 import { BRAND } from "@/config/brand";
 
 const base = {
@@ -78,12 +78,15 @@ describe("renderNotificationEmail", () => {
     expect(mail.text).toContain(BRAND.ownerLine);
   });
 
-  // نصّ الدفعة الفاشلة يجب ألّا يُفزع: المزوّد يُعيد المحاولة تلقائياً.
-  it("يضيف سطر سياق حسب نوع الحدث", () => {
+  // الدفعة المتعثّرة: أين تُغيَّر البطاقة ومن يراها، بلا وعدٍ بمحاولةٍ أو رسالةٍ لاحقة.
+  it("يضيف سطر سياق حسب نوع الحدث، ولا يعد برسالةٍ ولا تقرير", () => {
+    const line = "تغيير البطاقة يتم في صفحة مزوّد الدفع الآمنة، ولا نرى رقمها.";
     const failed = renderNotificationEmail({ ...base, kind: "payment_failed" });
-    expect(failed.html).toContain("لا إجراء مطلوب منك الآن");
-    const other = renderNotificationEmail({ ...base, kind: "other" });
-    expect(other.html).not.toContain("لا إجراء مطلوب منك الآن");
+    expect(failed.html).toContain(line);
+    expect(failed.html).not.toMatch(/لا إجراء مطلوب منك|سنُعلمك/);
+    expect(renderNotificationEmail({ ...base, kind: "other" }).html).not.toContain(line);
+    for (const kind of ["sponsorship_started", "pledge_preparing"])
+      expect(renderNotificationEmail({ ...base, kind }).html).not.toMatch(/ستصلك|تصلك|الدورية/);
   });
 
   it("يختار نصّ الزرّ حسب نوع الحدث", () => {
@@ -92,9 +95,9 @@ describe("renderNotificationEmail", () => {
   });
 });
 
-describe("رسالة الشهر", () => {
+describe("ملخّص آخر ثلاثين يوماً", () => {
   const zero = {
-    paid: 0,
+    gave: [],
     delivered_months: 0,
     reports: 0,
     units: 0,
@@ -107,18 +110,52 @@ describe("رسالة الشهر", () => {
     expect(m.text).not.toContain("جلسة");
     expect(m.html).toContain("https://x.test/dashboard");
   });
-  it("الشهر الهادئ يقول ذلك ولا يُرسل أصفاراً", () => {
+  it("المدّة الهادئة تقول ذلك ولا تُرسل أصفاراً", () => {
     const m = renderMonthlyDigest("a@b.c", zero, "https://x.test");
-    expect(m.text).toContain("لم يُسجَّل جديد");
+    expect(m.text).toContain("لم يُسجَّل جديد في هذه المدّة. ما يُسجَّل تجده في أثري.");
+    expect(m.text).not.toMatch(/سنكتب|نكتب لك/);
   });
   it("تجمع بقواعد العربية ولا تفترض جنس القارئ", () => {
     const m = renderMonthlyDigest(
       "a@b.c",
-      { ...zero, paid: 40, units: 3, delivered_months: 1 },
+      { ...zero, gave: [{ amount: 40, currency: "EUR" }], units: 3, delivered_months: 1 },
       "https://x.test",
     );
     expect(m.text).toContain("3 جلسات");
     expect(m.text).toContain("مرّةً واحدة");
     expect(m.text).not.toMatch(/دعمتَ|تبرّع/);
+  });
+  it("كلّ عملةٍ وحدها وبعد ما رُدّ: دولارٌ لا يُكتب يورو، ولا يُجمعان", () => {
+    const gave = gaveByCurrency([
+      { amount: 50, refunded_amount: 0, currency: "USD" },
+      { amount: "30", refunded_amount: "10", currency: "USD" },
+      { amount: 20, refunded_amount: null, currency: "EUR" },
+      { amount: 15, refunded_amount: 15, currency: "SAR" },
+    ]);
+    expect(gave).toEqual([
+      { currency: "USD", amount: 70 },
+      { currency: "EUR", amount: 20 },
+    ]);
+    for (const [locale, amounts] of [
+      ["ar", ["70.00 $", "20.00 €"]],
+      ["en", ["$70.00", "€20.00"]],
+    ] as const) {
+      const m = renderMonthlyDigest("", { ...zero, gave }, "", locale);
+      const text = m.text.replace(/[\u200e\u200f\u2068\u2069]/g, "").replace(/\u00a0/g, " ");
+      for (const a of amounts) expect(text).toContain(a);
+      expect(text).not.toContain("90");
+    }
+  });
+  it("بلغة القارئ، وتقول إنّها تُعرض ولا تُرسل", () => {
+    const ar = renderMonthlyDigest("", zero, "").html;
+    expect(ar).toContain('<html lang="ar" dir="rtl">');
+    expect(ar).toContain("ولا يُرسل بالبريد");
+    expect(ar).not.toMatch(/وصلتك هذه الرسالة|رسالة الشهر/);
+    const en = renderMonthlyDigest("", { ...zero, reports: 1, delivered_months: 2 }, "", "en").html;
+    expect(en).toContain('<html lang="en" dir="ltr">');
+    expect(en).toContain("One report was published about your sponsorship.");
+    expect(en).toContain("Sponsorship reached the child 2 times, with a document.");
+    expect(en).toContain("It is not sent by email.");
+    expect(en.replace(/<[^>]*>/g, "")).not.toMatch(/[\u0600-\u06ff]/);
   });
 });

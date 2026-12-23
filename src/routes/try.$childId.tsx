@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
-import { Clock, Gift, MapPin, ShieldCheck } from "lucide-react";
+import { Clock, MapPin, ShieldCheck } from "lucide-react";
 import { displayCode } from "@/lib/demo-label";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
@@ -18,6 +18,7 @@ import {
 } from "@/components/sponsorship/PayCurrency";
 import { KafalaPromise } from "@/components/KafalaPromise";
 import { ChildTrackTabs } from "@/components/support/ChildTrackTabs";
+import { DedicationSlot } from "@/components/support/DedicationSlot";
 import { TrySupportSheet } from "@/components/try/TrySupportSheet";
 import { TryReportPreview } from "@/components/try/TryReportPreview";
 import { Button } from "@/components/ui/button";
@@ -27,10 +28,10 @@ import { pageTitle } from "@/config/brand";
 import type { GivingTrack } from "@/config/giving-tracks";
 import { currencyName } from "@/lib/currency";
 import { formatMoney } from "@/lib/format";
+import type { GiftRelation } from "@/lib/gift-dedication";
 import { copyOf, defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import { amountAfterSwitch, presetKeyOf, presetsIn, quoteFor } from "@/lib/pay-options";
 import {
-  cleanDedication,
   coverageAfter,
   gapOf,
   localTryChild,
@@ -94,7 +95,7 @@ const COPY_HEAD = defineCopy("routes/try.childId.head", {
 const COPY = defineCopy("routes/try.childId", {
   ar: {
     ...COPY_HEAD.ar,
-    impactOnce: (name: string) => `عطاءٌ لمرّة واحدة يصل ${name} بمستندٍ يثبت تسليمه`,
+    impactOnce: (name: string) => `عطاءٌ لمرّة واحدة لـ${name}، ويظهر تسليمه في «أثري» حين يُسجَّل`,
     impactCompletes: (name: string) => `أنت من يُكمل حاجة ${name} الشهرية`,
     impactCovers: (percent: number, name: string) => `يغطّي ${percent}% من حاجة ${name} الشهرية`,
     age: pluralOf(
@@ -116,7 +117,7 @@ const COPY = defineCopy("routes/try.childId", {
     raisesTo: (from: number, to: number) => `بعطائك ترتفع التغطية من ${from}% إلى ${to}%.`,
     coversTitle: "ما تغطّيه الكفالة",
     coversText: (covers: string) =>
-      `${covers}، عبر جهةٍ ميدانية تعمل تحت مظلّة الندوة تسلّم كل شهرٍ بمستند، ويعود إليك تقرير الأثر.`,
+      `${covers}، عبر جهةٍ ميدانية تعمل تحت مظلّة الندوة. لكلّ تسليمٍ يُسجَّل مستندُه، ويظهر كلّ تقريرٍ معتمد في «أثري».`,
     gateNote:
       "في المنصّة الحقيقية تبقى صورة الطفل ومكانه الدقيق خلف بوابة إذنٍ تحميه؛ وهذا الملفّ نموذجيٌّ بالكامل.",
     sponsor: (name: string) => `اكفل ${name}`,
@@ -126,9 +127,6 @@ const COPY = defineCopy("routes/try.childId", {
     amount: (currency: string) => `المبلغ (${currency})`,
     fullRest: "المتبقّي كاملاً",
     leftToComplete: (amount: string) => `بقي ${amount} لتكتمل الحاجة: أكمِلها`,
-    dedicate: "اجعلها صدقةً جارية عن غيرك",
-    dedicateWhom: "عمّن؟ (والدٌ، قريبٌ، من تحبّ)",
-    dedicatePlaceholder: "والدي رحمه الله",
     supportNow: "ادعم الآن",
     start: "ابدأ الكفالة",
     minAmount: (min: string) => `أقلّ مبلغٍ ${min}.`,
@@ -141,7 +139,8 @@ const COPY = defineCopy("routes/try.childId", {
   },
   en: {
     ...COPY_HEAD.en,
-    impactOnce: (name: string) => `A one-time gift that reaches ${name} with proof of delivery`,
+    impactOnce: (name: string) =>
+      `A one-time gift for ${name}. Its delivery shows in “My impact” once recorded`,
     impactCompletes: (name: string) => `You complete ${name}'s monthly need`,
     impactCovers: (percent: number, name: string) => `Covers ${percent}% of ${name}'s monthly need`,
     age: pluralOf({ one: "{0} year old", other: "{0} years old" }),
@@ -154,7 +153,7 @@ const COPY = defineCopy("routes/try.childId", {
     raisesTo: (from: number, to: number) => `Your gift raises coverage from ${from}% to ${to}%.`,
     coversTitle: "What the sponsorship covers",
     coversText: (covers: string) =>
-      `${covers}, through a field organization working under WAMY's umbrella that documents each monthly delivery and sends you an impact report.`,
+      `${covers}, through a field organization working under WAMY's umbrella. Each delivery on record has its document, and each approved report shows in “My impact”.`,
     gateNote:
       "On the live platform, the child's photo and exact location stay behind a protective access gate. This file is entirely fictional.",
     sponsor: (name: string) => `Sponsor ${name}`,
@@ -164,9 +163,6 @@ const COPY = defineCopy("routes/try.childId", {
     amount: (currency: string) => `Amount (${currency})`,
     fullRest: "Full remainder",
     leftToComplete: (amount: string) => `${amount} more completes the need. Give the full amount`,
-    dedicate: "Give it as ongoing charity on behalf of someone",
-    dedicateWhom: "On whose behalf? (a parent, a relative, a loved one)",
-    dedicatePlaceholder: "My late father",
     supportNow: "Give now",
     start: "Start sponsorship",
     minAmount: (min: string) => `The minimum amount is ${min}.`,
@@ -249,8 +245,7 @@ function TryChildPage({ data }: { data: TryChild }) {
       ),
     );
   }, [payCurrency, chosenCurrency, payOptions, child.need, gap]);
-  const [gifting, setGifting] = useState(false);
-  const [dedication, setDedication] = useState("");
+  const [dedication, setDedication] = useState<GiftRelation | null>(null);
   /* the bar answers the amount as it is typed: where the child's need stands after this gift */
   const after = valid ? coverageAfter(child, credited, cadence) : pct;
   const completes = cadence === "monthly" && gap > 0 && credited >= gap;
@@ -277,8 +272,9 @@ function TryChildPage({ data }: { data: TryChild }) {
         amount: value,
         cadence,
         ...(payCurrency !== payOptions.needCurrency ? { cur: payCurrency } : {}),
-        ...(gifting && cleanDedication(dedication) ? { for: cleanDedication(dedication) } : {}),
       },
+      // on whose behalf travels in the navigation state, never in the address bar
+      ...(dedication ? { state: { tryDedication: dedication } } : {}),
     });
   }
   /* مجموعة اختيارٍ واحد: السهمان ينقلان الاختيار والتركيز معاً كما في أزرار الراديو */
@@ -502,37 +498,8 @@ function TryChildPage({ data }: { data: TryChild }) {
                 </button>
               )}
 
-              {/* صدقةٌ جارية عن غيره: اسمٌ يكتبه الداعم، يظهر في أثره وبطاقته، ولا يغيّر شيئاً في الكفالة */}
-              <div className="mt-4 rounded-xl border border-border p-3">
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-bold">
-                  <input
-                    type="checkbox"
-                    checked={gifting}
-                    onChange={(e) => setGifting(e.target.checked)}
-                    className="size-5 accent-[var(--primary)]"
-                  />
-                  <Gift className="size-4 text-muted-foreground" aria-hidden="true" />
-                  {c.dedicate}
-                </label>
-                {gifting && (
-                  <div className="mt-2">
-                    <Label htmlFor="try-dedication" className="text-xs text-muted-foreground">
-                      {c.dedicateWhom}
-                    </Label>
-                    <Input
-                      id="try-dedication"
-                      name="dedication"
-                      autoComplete="off"
-                      enterKeyHint="go"
-                      value={dedication}
-                      maxLength={40}
-                      onChange={(e) => setDedication(e.target.value)}
-                      placeholder={c.dedicatePlaceholder}
-                      className="mt-1"
-                    />
-                  </div>
-                )}
-              </div>
+              {/* the real child page's own choice: optional, folded, and it changes nothing else */}
+              <DedicationSlot value={dedication} onChange={setDedication} className="mt-4" />
 
               <KafalaPromise className="mt-5" />
               <Button
@@ -574,6 +541,7 @@ function TryChildPage({ data }: { data: TryChild }) {
           label={c.sponsor(child.name)}
           verifying={verifying}
           verifyingText={c.barVerifying}
+          pendingFile={verification?.level === "under_review"}
           similarLabel={c.barSimilar}
           hasSimilar={hasSimilar}
           onSponsor={toForm}

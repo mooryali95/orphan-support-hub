@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { GIFT_RELATIONS } from "@/lib/gift-dedication";
 import { publicClient } from "@/lib/protection.functions";
 import { refuse, type Refusal } from "@/lib/start-refusals";
 
@@ -134,6 +135,8 @@ export const createPledge = createServerFn({ method: "POST" })
           .string()
           .regex(/^[A-Z]{2}$/)
           .optional(),
+        /** «هذا العطاء عن والدتي»: صلةٌ بلا اسم، وغيابها «عنّي». */
+        dedication: z.enum(GIFT_RELATIONS).nullable().optional(),
       })
       .refine((v) => !v.fundLevel || v.targetType === "country", { path: ["fundLevel"] })
       .refine((v) => (v.fundLevel === "office") === Boolean(v.fundOffice), {
@@ -164,7 +167,14 @@ export const createPledge = createServerFn({ method: "POST" })
       });
       if (!set.ok) return { ok: false as const, ...pledgeRefusal(set.error), id: id as string };
     }
-    return { ok: true as const, error: null, id: id as string };
+    const { saveMyDedication } = await import("@/lib/gift-dedication.server");
+    return {
+      ok: true as const,
+      error: null,
+      id: id as string,
+      // ما حُفظ فعلاً: تعذّره لا يردّ التعهّد، والإيصال لا يقول ما لم يُحفظ.
+      dedication: await saveMyDedication(context.supabase, "pledge", id as string, data.dedication),
+    };
   });
 
 export const getMyPledges = createServerFn({ method: "GET" })

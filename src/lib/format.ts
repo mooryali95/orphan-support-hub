@@ -43,6 +43,20 @@ export function formatMoneyExact(amount: number | string, currency: string, loca
 }
 
 /**
+ * مبلغٌ دُفع أو يُردّ أو يُطابَق بكشف: لا يُقرَّب أبداً. تُكتب كسوره إن كانت له، ولا تُكتب أصفارٌ بلا معنى.
+ */
+export function formatMoneyPaid(
+  amount: number | string | null | undefined,
+  currency: string,
+  locale = "ar",
+) {
+  const n = Number(amount ?? 0);
+  return Number.isInteger(n)
+    ? formatMoney(n, currency, locale)
+    : formatMoneyExact(n, currency, locale);
+}
+
+/**
  * سياسة الأرقام صريحة: «latn» الافتراض الثابت أعلاه، و«arab» اختيارٌ لمطبوعٍ يطلبها.
  * `exact` يُبقي الكسور كالفاتورة. هذا ما يقرؤه مكوّن `Money` المشترك.
  */
@@ -143,15 +157,56 @@ export function isolate(text: string | null | undefined): string {
   return text ? `⁨${text}⁩` : "";
 }
 
-export function formatDate(value: string | null | undefined, locale = "ar") {
+/** يوم المال هو يوم الرياض، كما تحسبه القاعدة (`cc_local_day`)، لا يوم الجهاز ولا يوم الخادم. */
+const MONEY_ZONE = "Asia/Riyadh";
+
+/**
+ * شكل اليوم: `medium` في الجداول («2026/12/23»)، و`long` بالكلمات («23 ديسمبر 2026»)، و`day` بلا
+ * سنةٍ حيث يقولها السياق («23 ديسمبر»).
+ */
+export type DayShape = "medium" | "long" | "day";
+const DAY_SHAPES: Record<DayShape, Intl.DateTimeFormatOptions> = {
+  medium: { dateStyle: "medium" },
+  long: { dateStyle: "long" },
+  day: { day: "numeric", month: "long" },
+};
+
+/**
+ * اليوم في المنصّة كلّها من هنا: دفعةٌ بعد التاسعة مساءً بتوقيت غرينتش يومُها التالي في الرياض،
+ * وتقرؤه الإدارة والجهة والكافل يوماً واحداً أينما كانت أجهزتهم، ويطابقه ما يكتبه الخادم أوّلاً.
+ */
+export function formatDate(
+  value: string | null | undefined,
+  locale = "ar",
+  shape: DayShape = "medium",
+) {
   if (!value) return "—";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "—";
   // كتلةٌ معزولة كالمبلغ: «2026/11/02» بعد اسمٍ لاتيني في سطرٍ عربي كانت
   // تتشابك معه («2026/11/Elda K. · 02»).
   return isolate(
-    new Intl.DateTimeFormat(locale === "ar" ? AR_NUM : locale, { dateStyle: "medium" }).format(d),
+    new Intl.DateTimeFormat(locale === "ar" ? AR_NUM : locale, {
+      ...DAY_SHAPES[shape],
+      timeZone: MONEY_ZONE,
+    }).format(d),
   );
+}
+
+/** «2026-12-31»: يوم الرياض الآن، أو يومُ لحظةٍ مضت. منه الشهر والسنة أيضاً. */
+export function riyadhToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: MONEY_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+/** شهر المال للحظةٍ من السجلّ: «2027-01» لما وقع ليلة 31 ديسمبر بعد التاسعة بتوقيت غرينتش. */
+export function moneyMonth(iso: string): string {
+  const d = new Date(iso);
+  return (Number.isNaN(d.getTime()) ? iso : riyadhToday(d)).slice(0, 7);
 }
 
 export const ORPHAN_STATUS_LABELS: Record<string, string> = {
@@ -160,7 +215,7 @@ export const ORPHAN_STATUS_LABELS: Record<string, string> = {
   under_review: "قيد المراجعة",
   approved: "معتمد",
   rejected: "مرفوض",
-  fully_sponsored: "مكفول بالكامل",
+  fully_sponsored: "اكتملت الكفالة",
   archived: "مؤرشف",
 };
 

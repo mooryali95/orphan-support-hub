@@ -98,6 +98,7 @@ const ready: LaunchInput = {
   ],
   today: "2026-12-04",
   staffMfa: { without_mfa: 0, grace_end: "2027-01-31", countries: [] },
+  transfer: [{ country: "LK", fee_policy: "wamy_bears", missing: [] }],
   privacyContact: { contact: true, postal: true },
 };
 
@@ -213,6 +214,32 @@ describe("launchReadiness", () => {
     expect(r.items).toEqual(["without_mfa=2", "grace_end=2027-01-31", "SN"]);
     expect(r.step).toBe(24);
     expect(byId({ ...ready, staffMfa: null }).staff_mfa.status).toBe("unknown");
+  });
+
+  it("names the transfer step with nobody left to do it, and never calls an unread check ready", () => {
+    const gap = byId({
+      ...ready,
+      transfer: [
+        { country: "LK", fee_policy: "wamy_bears", missing: ["approver"] },
+        { country: "PK", fee_policy: "deducted", missing: [] },
+      ],
+    });
+    expect(gap.transfer_people).toMatchObject({ status: "missing", items: ["LK: approver"] });
+    expect(gap.transfer_people.step).toBe(26);
+    expect(gap.transfer_fee_policy).toMatchObject({
+      status: "ok",
+      items: ["LK: wamy_bears", "PK: deducted"],
+      step: 27,
+    });
+    const none = byId({ ...ready, transfer: [] });
+    expect(none.transfer_people).toMatchObject({
+      status: "missing",
+      items: ["no_transfer_setting"],
+    });
+    expect(none.transfer_fee_policy.status).toBe("missing");
+    const unread = byId({ ...ready, transfer: null });
+    expect(unread.transfer_people.status).toBe("unknown");
+    expect(unread.transfer_fee_policy.status).toBe("unknown");
   });
 
   it("needs the privacy contact and the controller's postal address", () => {

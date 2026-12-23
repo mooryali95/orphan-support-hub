@@ -15,7 +15,6 @@ const COPY = defineCopy("components/try/TryShareCard", {
     cardLabel: "بطاقة الأثر",
     line1: "يدٌ امتدّت،",
     line2: "فلم يبقَ يتيمٌ ينتظر وحده",
-    dedication: "صدقةٌ جارية عن",
     note: "في التجربة تُشارك دعوةً إلى تجربة الرحلة. وبعد كفالتك الحقيقية تصير البطاقة شاهداً على أثرك أنت.",
     copied: "نُسخت الدعوة",
     shared: "شُوركت",
@@ -30,7 +29,6 @@ const COPY = defineCopy("components/try/TryShareCard", {
     cardLabel: "Impact card",
     line1: "A hand reached out,",
     line2: "and no orphan waits alone",
-    dedication: "Ongoing charity on behalf of",
     note: "In the trial, you share an invitation to try the journey. After a real sponsorship, the card becomes a record of your own impact.",
     copied: "Invitation copied",
     shared: "Shared",
@@ -43,7 +41,7 @@ const COPY = defineCopy("components/try/TryShareCard", {
  * بطاقة الأثر للمشاركة. لا تحمل اسم الطفل ولا صورته ولا مكانه. وفي وضع التجربة تدعو إلى
  * تجربة الرحلة، فلا تدّعي كفالةً لم تقع.
  */
-export function TryShareCard({ dedication }: { dedication?: string }) {
+export function TryShareCard() {
   const [done, setDone] = useState<"shared" | "copied" | null>(null);
   const locale = useLocale();
   const c = useCopy(COPY);
@@ -82,11 +80,6 @@ export function TryShareCard({ dedication }: { dedication?: string }) {
             <br />
             {c.line2}
           </p>
-          {dedication && (
-            <p className="mt-3 text-small text-white/85">
-              {c.dedication} <b>{dedication}</b>
-            </p>
-          )}
           <p
             className="mt-5 border-t pt-3 text-caption text-white/80"
             style={{ borderColor: "color-mix(in oklch, var(--bridge-bright) 45%, transparent)" }}

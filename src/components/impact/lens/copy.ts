@@ -7,7 +7,7 @@ export const LENS_COPY = defineCopy("components/impact/lens", {
     switchLabel: "درجة العرض",
     view: { person: "أنت", country: "الدول", whole: "الصورة كلّها" },
     viewTitle: {
-      person: "من وصلهم عطاؤك",
+      person: "من تدعمهم",
       country: "في أيّ بلاد",
       whole: "عطاؤك كلّه، نوعًا نوعًا",
     },
@@ -15,12 +15,12 @@ export const LENS_COPY = defineCopy("components/impact/lens", {
     you: "أنت",
     youLabel: (name: string) => `أنت (${name})`,
     orbitLabel: (n: number) => `مدار عطائك: أنت في المركز، و${n} حولك`,
-    listLabel: "من وصلهم عطاؤك بالترتيب الزمني",
+    listLabel: "من تدعمهم بالترتيب الزمني",
     kind: { sponsorship: "كفالة", qualification: "تأهيل", in_kind: "عيني" },
     childIn: (country: string) => `طفلٌ في ${country}`,
     aChild: "طفلٌ في رعايتك",
     kindIn: (kind: string, country: string) => `${kind} في ${country}`,
-    awaiting: "بانتظار أول مستند وصول",
+    awaiting: "لا شهر مقيَّداً بعد",
     proven: pluralOf(
       {
         zero: "لا شهر مثبتًا بعد",
@@ -52,7 +52,7 @@ export const LENS_COPY = defineCopy("components/impact/lens", {
       0,
       "ar",
     ),
-    countryList: "الدول التي وصلها عطاؤك",
+    countryList: "الدول التي تدعمها",
     mapFailed: "تعذّر تحميل الخريطة؛ القائمة أدناه كاملة.",
     unplaced: pluralOf(
       {
@@ -65,7 +65,7 @@ export const LENS_COPY = defineCopy("components/impact/lens", {
       "ar",
     ),
     outside: "دعمك السابق في دولٍ خارج الدول الأساسية الآن، وهو كاملٌ في سجلّ الأثر أدناه.",
-    countryEmpty: "لم يصل عطاؤك إلى بلدٍ بعد. ستضيء هنا الدول التي يصلها دعمك.",
+    countryEmpty: "لا دولة في سجلّك بعد. تضيء هنا الدول التي تدعمها.",
     kindCount: (kind: string, n: number) => `${kind}: ${n}`,
     lastMonth: "آخر شهر",
     supportsIn: "الأنواع",
@@ -81,7 +81,7 @@ export const LENS_COPY = defineCopy("components/impact/lens", {
     switchLabel: "View",
     view: { person: "You", country: "Countries", whole: "Whole picture" },
     viewTitle: {
-      person: "Who your giving reached",
+      person: "Who you support",
       country: "In which countries",
       whole: "All your giving, kind by kind",
     },
@@ -89,7 +89,7 @@ export const LENS_COPY = defineCopy("components/impact/lens", {
     you: "You",
     youLabel: (name: string) => `You (${name})`,
     orbitLabel: (n: number) => `Your giving: you at the centre, ${n} around you`,
-    listLabel: "Who your giving reached, in time order",
+    listLabel: "Who you support, in time order",
     kind: {
       sponsorship: "Sponsorship",
       qualification: "Qualification",
@@ -98,7 +98,7 @@ export const LENS_COPY = defineCopy("components/impact/lens", {
     childIn: (country: string) => `A child in ${country}`,
     aChild: "A child in your care",
     kindIn: (kind: string, country: string) => `${kind} in ${country}`,
-    awaiting: "Awaiting first proof of delivery",
+    awaiting: "No month recorded yet",
     proven: pluralOf(
       { zero: "No month proven yet", one: "One month proven", other: "{0} months proven" },
       0,
@@ -114,7 +114,7 @@ export const LENS_COPY = defineCopy("components/impact/lens", {
     close: "Close the card",
     unknownCountry: "Country not specified",
     mapLabel: pluralOf({ one: "Map: one country", other: "Map: {0} countries" }, 0, "en"),
-    countryList: "Countries your giving reached",
+    countryList: "Countries you support",
     mapFailed: "Map unavailable; the list below is complete.",
     unplaced: pluralOf(
       {
@@ -126,8 +126,7 @@ export const LENS_COPY = defineCopy("components/impact/lens", {
     ),
     outside:
       "Your earlier support is in countries outside the current core countries; it is all in the impact record below.",
-    countryEmpty:
-      "Your giving hasn't reached a country yet. Countries you support will light up here.",
+    countryEmpty: "No country in your record yet. Countries you support light up here.",
     kindCount: (kind: string, n: number) => `${kind}: ${n}`,
     lastMonth: "Latest month",
     supportsIn: "Kinds",

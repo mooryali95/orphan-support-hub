@@ -12,7 +12,7 @@ const COPY = defineCopy("components/orphans/VerificationBadge", {
     under_review: "قيد التحقق",
     hintTwo: "طابقت المنصّة بيانات الملف بين الندوة ومكتبها في الدولة.",
     hintPrimary: "طابقت المنصّة بيانات الملف مع سجلّ الندوة.",
-    hintReview: "يُراجَع الملف الآن قبل استقبال كفالةٍ جديدة.",
+    hintReview: "لم تكتمل مراجعة بيانات الملف ومطابقتها بعد.",
     notAudit: "هذا ختم المنصّة وفق قواعدها، وليس تدقيقاً خارجياً ولا اعتماداً من جهةٍ أخرى.",
     explain: "ما معنى هذا الختم؟",
     sample: "بيانات نموذجية · بلا ختم",
@@ -25,7 +25,7 @@ const COPY = defineCopy("components/orphans/VerificationBadge", {
     under_review: "Under verification",
     hintTwo: "The platform matched this file between WAMY and its country office.",
     hintPrimary: "The platform matched this file against WAMY's record.",
-    hintReview: "This file is being reviewed before it takes a new sponsorship.",
+    hintReview: "The review and matching of this file's details is not complete yet.",
     notAudit:
       "This is the platform's own seal under its rules. It is not an external audit or another body's accreditation.",
     explain: "What does this seal mean?",

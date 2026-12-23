@@ -4,11 +4,10 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /**
- * سجلّ الكفالة، ومراجعة رسائل الكفلاء، وتأكيد وصول الدعم.
+ * سجلّ الكفالة، ومراجعة رسائل الكفلاء.
  *
  * كل دالّة تنادي بابها في القاعدة، والقاعدة تفحص الصلة: الكافل يقرأ
- * سجلّ كفالته وحده، والجهة وحدها تؤكّد الوصول، ودائرة الطفل وحدها
- * تراجع الرسائل.
+ * سجلّ كفالته وحده، ودائرة الطفل وحدها تراجع الرسائل.
  */
 
 type RpcClient = {
@@ -22,8 +21,13 @@ const rpc = (client: unknown) => client as RpcClient;
 export type LedgerMonth = {
   month: string;
   upcoming: boolean;
+  /** بعملة ما يُخصم من الكافل (`sponsorship.currency`)، لا بعملة حاجة الطفل. */
   due: number;
+  /** ما دُفع في الشهر كاملاً: منه بصمة الإيصال، فلا يُنقصه ردٌّ جزئيّ. */
   paid: number;
+  /** ما رُدّ من دفعات الشهر، وما بقي منها. يغيبان في بيانات التجربة: لا ردّ. */
+  refunded_amount?: number;
+  net?: number;
   payment_status: "pending" | "paid" | "failed" | "refunded" | "disputed" | null;
   delivery_status: "scheduled" | "transferred" | "delivered" | null;
   delivered_at: string | null;
@@ -38,10 +42,19 @@ export type LedgerPayment = {
   provider: string | null;
   provider_payment_id: string | null;
   amount: number;
+  /** ما رُدّ من هذه الدفعة بعملتها. */
+  refunded_amount?: number;
   currency: string;
   status: "paid" | "refunded" | "disputed" | "pending" | "failed";
   paid_at: string | null;
   receipt_url: string | null;
+  /** إرسال هذه الدفعة نفسها؛ `none` ما دامت دولة الطفل لم تُفتح. الغائب في بيانات التجربة. */
+  transfer?: "none" | "sent" | "delivered";
+  sent_on?: string | null;
+  delivered_on?: string | null;
+  /** ما سُلّم للأسرة فعلاً، بعملته: قد يصل أقلّ ممّا أُرسل. يُعرض هو لا المبلغ المدفوع. */
+  handed_amount?: number | null;
+  handed_currency?: string | null;
 };
 
 export type PaymentLookup =
@@ -52,6 +65,8 @@ export type PaymentLookup =
       provider: string | null;
       provider_payment_id: string | null;
       amount: number;
+      /** ما رُدّ من هذه الدفعة بعملتها. */
+      refunded_amount?: number;
       currency: string;
       status: LedgerPayment["status"];
       paid_at: string | null;
@@ -67,8 +82,11 @@ export type PaymentLookup =
 export type SponsorshipLedger = {
   sponsorship: {
     id: string;
+    /** ما يُخصم من الكافل وعملته؛ وما يُقيَّد منه لحاجة الطفل حين تختلف العملتان. */
     amount: number;
     currency: string;
+    credited_amount?: number | null;
+    credited_currency?: string | null;
     status: string;
     type: string;
     started_at: string | null;
@@ -91,7 +109,17 @@ export type SponsorshipLedger = {
     locked?: boolean;
   };
   months: LedgerMonth[];
-  totals: { paid: number; months_paid: number; months_delivered: number };
+  /** `paid` صافي ما رُدّ. */
+  totals: {
+    paid: number;
+    refunded_amount?: number;
+    months_paid: number;
+    months_delivered: number;
+    /** ما قُبض قديماً بعملةٍ غير عملة الكفالة: يُعرض بعملته ولا يُجمع. */
+    other?: { currency: string; paid: number; refunded_amount: number }[];
+  };
+  /** هل يُقال للكافلين شيءٌ عن التحويل في دولة الطفل (`transfer_country_open`). */
+  country_open?: boolean;
 };
 
 export type PendingMessage = {
@@ -99,17 +127,6 @@ export type PendingMessage = {
   orphan_id: string;
   orphan: string;
   message: string;
-  created_at: string;
-};
-
-export type PendingDelivery = {
-  id: string;
-  orphan_id: string;
-  orphan: string;
-  amount: number;
-  currency: string;
-  period_start: string | null;
-  period_end: string | null;
   created_at: string;
 };
 
@@ -127,16 +144,8 @@ export const getSponsorshipLedger = createServerFn({ method: "GET" })
 export const getOrgInbox = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const db = rpc(context.supabase);
-    const [m, d] = await Promise.all([
-      db.rpc("sponsor_messages_for_review"),
-      db.rpc("org_pending_deliveries"),
-    ]);
-    return {
-      ok: !m.error && !d.error,
-      messages: (m.data ?? []) as PendingMessage[],
-      deliveries: (d.data ?? []) as PendingDelivery[],
-    };
+    const { data, error } = await rpc(context.supabase).rpc("sponsor_messages_for_review");
+    return { ok: !error, messages: (data ?? []) as PendingMessage[] };
   });
 
 export const moderateMessage = createServerFn({ method: "POST" })
@@ -150,28 +159,6 @@ export const moderateMessage = createServerFn({ method: "POST" })
       _approve: data.approve,
     });
     return error ? { ok: false as const } : { ok: true as const };
-  });
-
-export const confirmDelivery = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .validator((input: unknown) =>
-    z
-      .object({
-        disbursementId: z.string().uuid(),
-        proofPath: z.string().trim().min(3).max(500),
-        note: z.string().trim().max(1000).optional(),
-      })
-      .parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    const { error } = await rpc(context.supabase).rpc("confirm_disbursement_delivery", {
-      _disbursement: data.disbursementId,
-      _proof_path: data.proofPath,
-      _note: data.note || null,
-    });
-    return error
-      ? { ok: false as const, error: error.message }
-      : { ok: true as const, error: null };
   });
 
 export const MESSAGE_STATUS_LABELS: Record<
@@ -189,19 +176,53 @@ const MONTH_STATE = {
     upcoming: "مستحَقّ قادم",
     delivered: "وصل الطفل · موثّق",
     transferred: "حُوِّل للجهة · بانتظار تأكيد الوصول",
-    paid: "دُفع · بانتظار التحويل",
+    paid: "دُفع · لم يُسجَّل تحويله بعد",
     failed: "تعذّر الدفع",
+    refunded: "رُدّ المبلغ إليك",
     waiting: "بانتظار الدفع",
   },
   en: {
     upcoming: "Upcoming",
     delivered: "Reached the child · documented",
     transferred: "Sent to the field organization · awaiting delivery",
-    paid: "Paid · awaiting transfer",
+    paid: "Paid · no transfer recorded yet",
     failed: "Payment failed",
+    refunded: "Refunded to you",
     waiting: "Awaiting payment",
   },
 } as const;
+
+/**
+ * ما دُفع وما رُدّ منه، حين رُدّ شيء؛ وإلا null. للشهر: ما دُفع فيه كلّه، ومنه ما رُدّ كاملاً
+ * (ليس في `paid`). وللدفعة: مبلغها. بالعملة نفسها، ولا حساب هنا غير ما أعادته القاعدة.
+ */
+export function refundOf(
+  x:
+    | Pick<LedgerMonth, "paid" | "net" | "refunded_amount">
+    | Pick<LedgerPayment, "amount" | "refunded_amount">,
+): { paid: number; back: number } | null {
+  const back = Number(x.refunded_amount ?? 0);
+  if (!(back > 0)) return null;
+  return { paid: "amount" in x ? Number(x.amount) : Number(x.net ?? x.paid) + back, back };
+}
+
+/**
+ * ما سُلّم للأسرة حقّاً في شهرٍ وصل، بعملته ولا تُجمع عملتان: يُقال هو بجوار «وصل» لا المدفوع، فقد
+ * يصل أقلّ منه. وقبل الوصول كلّه، أو حيث لا تقوله القاعدة (دولةٌ لم تُفتح، أو نموذج التجربة)، null.
+ */
+export function handedOf(
+  m: Pick<LedgerMonth, "delivery_status" | "payments">,
+): { amount: number; currency: string }[] | null {
+  if (m.delivery_status !== "delivered") return null;
+  const cents = new Map<string, number>();
+  for (const p of m.payments ?? [])
+    if (p.handed_amount != null && p.handed_currency)
+      cents.set(
+        p.handed_currency,
+        (cents.get(p.handed_currency) ?? 0) + Math.round(Number(p.handed_amount) * 100),
+      );
+  return cents.size ? [...cents].map(([currency, n]) => ({ amount: n / 100, currency })) : null;
+}
 
 /** حالة الشهر بجملةٍ واحدة يفهمها الكافل، بلغة الواجهة. */
 export function monthState(
@@ -217,6 +238,7 @@ export function monthState(
   if (m.delivery_status === "transferred") return { label: t.transferred, tone: "progress" };
   if (m.paid > 0) return { label: t.paid, tone: "progress" };
   if (m.payment_status === "failed") return { label: t.failed, tone: "issue" };
+  if (m.payment_status === "refunded") return { label: t.refunded, tone: "wait" };
   return { label: t.waiting, tone: "wait" };
 }
 

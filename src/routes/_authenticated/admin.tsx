@@ -14,6 +14,7 @@ import LaunchReadiness from "@/components/admin/LaunchReadiness";
 import PlatformHolds from "@/components/admin/PlatformHolds";
 import { AwaitingTransfers } from "@/components/admin/AwaitingTransfers";
 import { GuestReviewPanel } from "@/components/admin/GuestReviewPanel";
+import { QuietPanels } from "@/components/admin/QuietPanels";
 import { SystemHealth } from "@/components/admin/SystemHealth";
 import { SupervisorAdmin } from "@/components/qualification/SupervisorAdmin";
 import { AccessQueue } from "@/components/protection/AccessQueue";
@@ -29,8 +30,6 @@ import { TestAccounts } from "@/components/admin/TestAccounts";
 import { AdminExports, AdminSponsorsList } from "@/components/admin/AdminLists";
 import { CountryWorkspace } from "@/components/admin/countries/CountryWorkspace";
 import { ChildFileSheet } from "@/components/admin/data/WorkTools";
-import { DecisionTimeline } from "@/components/admin/decisions/DecisionTimeline";
-import { AuditLogViewer } from "@/components/admin/governance/AuditLogViewer";
 import { AdminSearch } from "@/components/admin/search/AdminSearch";
 import {
   adminHref,
@@ -45,6 +44,10 @@ import { kindMatches } from "@/components/admin/today/queue";
 import { TodayQueue } from "@/components/admin/today/TodayQueue";
 import { useUrlFilters } from "@/components/admin/today/useUrlFilters";
 import { useToday } from "@/components/admin/today/useToday";
+import {
+  TransferTurnsDoor,
+  useTransferTurns,
+} from "@/components/admin/transfers/TransferTurnsDoor";
 import { IntegrityPanel } from "@/components/integrity/IntegrityPanel";
 import { SourcesPanel } from "@/components/integrity/SourcesPanel";
 import { LocalesPanel } from "@/components/i18n/LocalesPanel";
@@ -65,9 +68,21 @@ import { useDemo } from "@/lib/demo-mode";
 // توجيه الدفع في قطعته: لا يزيد وزن غيره من الألسنة.
 // تأكيد الوصول بالإدارة (0010) في قطعته: يُحمَّل حين يُفتح لسان التحويلات.
 const ChildrenWorkspace = lazy(() => import("@/components/admin/children/ChildrenWorkspace"));
-const PendingDeliveries = lazy(() => import("@/components/admin/PendingDeliveries"));
+// سجلّ القرارات وسجلّ العمليات بكلماتهما (`activity-words`): يُحمَّلان حين يُفتح لسانهما.
+const AuditLogViewer = lazy(() =>
+  import("@/components/admin/governance/AuditLogViewer").then((m) => ({
+    default: m.AuditLogViewer,
+  })),
+);
+const DecisionTimeline = lazy(() =>
+  import("@/components/admin/decisions/DecisionTimeline").then((m) => ({
+    default: m.DecisionTimeline,
+  })),
+);
 // ملخّص المالك الأسبوعي (O1) في قطعته: يُحمَّل حين يُفتح لسان التقرير.
 const OwnerWeeklySummary = lazy(() => import("@/components/admin/OwnerWeeklySummary"));
+// تحويل الكفالات إلى الجهات الميدانية في قطعته: يُحمَّل حين يُفتح لسان التحويلات.
+const TransferBatches = lazy(() => import("@/components/admin/transfers/TransferBatches"));
 const GuestAdminViews = lazy(() => import("@/components/admin/guest-views/GuestAdminViews"));
 const FundAllocationsAdmin = lazy(() => import("@/components/admin/FundAllocationsAdmin"));
 const FundLedgerTools = lazy(() => import("@/components/admin/FundLedgerTools"));
@@ -141,7 +156,7 @@ const TAB_LABELS: Record<Tab, string> = {
   decisions: "سجلّ القرارات",
   data: "بناء البيانات",
   report: "التقرير الشامل",
-  transfers: "تحويلاتٌ تنتظر المطابقة",
+  transfers: "التحويلات",
   payments: "توجيه الدفع",
   pledges: "التعهّدات",
   rec_payments: "المدفوعات",
@@ -230,6 +245,7 @@ function AdminPage() {
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [fileId, setFileId] = useState<string | null>(null);
   const today = useToday(ADMIN_ACCESS);
+  const turns = useTransferTurns();
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin-overview"],
@@ -296,7 +312,7 @@ function AdminPage() {
   // العدّاد على «اليوم» و«المال» وحدهما: ما يُعمل عليه، لا ضجيج شاراتٍ في كل مكان.
   const COUNTS: Partial<Record<Tab, number>> = {
     today: today.total,
-    transfers: today.items.filter((i) => kindMatches("money", i.kind)).length,
+    transfers: today.items.filter((i) => kindMatches("money", i.kind)).length + turns,
   };
   const country = typeof search["country"] === "string" ? search["country"] : "";
   const workTab = isWorkTab(search["ctab"]) ? search["ctab"] : undefined;
@@ -339,6 +355,7 @@ function AdminPage() {
 
           {tab === "today" && (
             <div className="mt-6 space-y-10">
+              <TransferTurnsDoor count={turns} onOpen={() => setTab("transfers")} />
               <TodayQueue
                 access={ADMIN_ACCESS}
                 scope="admin"
@@ -396,8 +413,10 @@ function AdminPage() {
 
           {tab === "decisions" && (
             <div className="mt-6">
-              <DecisionTimeline />
-              <AuditLogViewer />
+              <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                <DecisionTimeline />
+                <AuditLogViewer />
+              </Suspense>
             </div>
           )}
 
@@ -437,17 +456,19 @@ function AdminPage() {
 
           {tab === "transfers" && (
             <div className="mt-8 space-y-10">
-              <AwaitingTransfers />
-              <Suspense fallback={<Skeleton className="h-40 w-full" />}>
-                <PendingDeliveries />
-              </Suspense>
-              <GuestReviewPanel />
               <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-                <GuestAdminViews />
+                <TransferBatches />
               </Suspense>
-              <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-                <FundAllocationsAdmin />
-              </Suspense>
+              <QuietPanels>
+                <AwaitingTransfers />
+                <GuestReviewPanel />
+                <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                  <GuestAdminViews />
+                </Suspense>
+                <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                  <FundAllocationsAdmin />
+                </Suspense>
+              </QuietPanels>
               {/* the ledger import and reports sit last: their chunk loads near the viewport */}
               <NearView className="min-h-64">
                 <Suspense fallback={<Skeleton className="h-64 w-full" />}>

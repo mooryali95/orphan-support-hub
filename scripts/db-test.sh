@@ -28,10 +28,12 @@ done
 # نظيفة — وهذا ما يفعله هذا السكربت في كل تشغيل.
 
 fail=0
-# DB_TEST_ONLY_E2E=1: الهجرات ثم رحلة الدفع التجريبية وحدها (مهمّة CI التي تملك node_modules).
+# DB_TEST_ONLY_E2E=1: الهجرات ثم رحلة الدفع التجريبية وسباق التحويل وحدهما (مهمّة CI التي تملك node_modules).
 if [ "${DB_TEST_ONLY_E2E:-0}" = 1 ]; then
   echo "▸ رحلة الدفع بالمزوّد التجريبي (scripts/e2e-fake-pay.ts)"
   DATABASE_URL="$DB" npx tsx scripts/e2e-fake-pay.ts
+  echo "▸ سباق تحويل جهة الرعاية باتّصالين (scripts/e2e-transfer-race.ts)"
+  DATABASE_URL="$DB" npx tsx scripts/e2e-transfer-race.ts
   exit $?
 fi
 for suite in supabase/tests/phase0-verification.sql \
@@ -53,7 +55,18 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/offices-verification.sql \
               supabase/tests/catalog-verification.sql \
               supabase/tests/ledger-verification.sql \
-              supabase/tests/admin-deliveries-verification.sql \
+              supabase/tests/transfer-readers-verification.sql \
+              supabase/tests/sponsorship-balance-verification.sql \
+              supabase/tests/transfer-settings-verification.sql \
+              supabase/tests/transfer-batches-verification.sql \
+              supabase/tests/transfer-handover-verification.sql \
+              supabase/tests/transfer-alerts-verification.sql \
+              supabase/tests/transfer-review-verification.sql \
+              supabase/tests/transfer-screens-verification.sql \
+              supabase/tests/transfer-names-verification.sql \
+              supabase/tests/transfer-charge-stop-verification.sql \
+              supabase/tests/money-places-verification.sql \
+              supabase/tests/money-conservation-verification.sql \
               supabase/tests/owner-summary-verification.sql \
               supabase/tests/sponsorship-amounts-verification.sql \
               supabase/tests/impact-report-months-verification.sql \
@@ -155,7 +168,15 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/retention-schedule-verification.sql \
               supabase/tests/refund-ledger-verification.sql \
               supabase/tests/staff-mfa-readiness-verification.sql \
-              supabase/tests/country-consistency-verification.sql; do
+              supabase/tests/country-consistency-verification.sql \
+              supabase/tests/provider-payment-refs-verification.sql \
+              supabase/tests/sponsorship-billing-verification.sql \
+              supabase/tests/provider-event-order-verification.sql \
+              supabase/tests/gift-dedications-verification.sql \
+              supabase/tests/stable-lists-verification.sql \
+              supabase/tests/quiet-holds-verification.sql \
+              supabase/tests/protection-traces-verification.sql \
+              supabase/tests/notices-no-child-name-verification.sql; do
   echo "▸ $(basename "$suite")"
   # ROLLBACK في نهاية كل مجموعة، فلا تتسرّب حالة بينها.
   if out=$("${PSQL[@]}" -f "$suite" 2>&1); then
@@ -169,11 +190,13 @@ done
 
 # رحلة الدفع التجريبية حين تتوفّر الحزم (محلياً)؛ في CI لها مهمّتها (DB_TEST_ONLY_E2E).
 if [ -x node_modules/.bin/tsx ]; then
-  echo "▸ رحلة الدفع بالمزوّد التجريبي (scripts/e2e-fake-pay.ts)"
   # حالة الخروج من tsx نفسها، لا من مرشّح العرض.
   e2e_out=$(mktemp)
-  if ! DATABASE_URL="$DB" npx tsx scripts/e2e-fake-pay.ts >"$e2e_out" 2>&1; then fail=1; fi
-  grep -E 'PASS|FAIL|✓|✗|Error' "$e2e_out" || true
+  for script in scripts/e2e-fake-pay.ts scripts/e2e-transfer-race.ts; do
+    echo "▸ رحلةٌ على القاعدة ($script)"
+    if ! DATABASE_URL="$DB" npx tsx "$script" >"$e2e_out" 2>&1; then fail=1; fi
+    grep -E 'PASS|FAIL|✓|✗|Error' "$e2e_out" || true
+  done
   rm -f "$e2e_out"
 fi
 

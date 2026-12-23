@@ -22,11 +22,11 @@ import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/orphan/ScopedSections", {
   ar: {
-    group: "مجموعته",
+    group: "المجموعة",
     supervisor: "المشرف الأساسي:",
-    noGroup: "لم يُسنَد إلى مجموعة بعد.",
-    journey: "رحلته",
-    notEnrolled: "لم يلتحق ببرنامج بعد.",
+    noGroup: "لا مجموعة مسندة بعد.",
+    journey: "رحلة التأهيل",
+    notEnrolled: "لم يبدأ برنامج التأهيل بعد.",
     stage: "المرحلة:",
     stages: STAGE_LABELS,
     progress: (a: number, t: number) => `${a} من ${t} ${arNoun(t, SESSIONS)} مقبولة`,

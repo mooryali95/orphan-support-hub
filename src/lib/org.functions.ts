@@ -10,7 +10,7 @@ export const getMyOrgWorkspace = createServerFn({ method: "GET" })
 
     const { data: org } = await supabase
       .from("care_organizations")
-      .select("id, name, city, region, status, license_number, contact_email")
+      .select("id, name, city, region, status, license_number, contact_email, country_code")
       .eq("owner_id", userId)
       .maybeSingle();
 

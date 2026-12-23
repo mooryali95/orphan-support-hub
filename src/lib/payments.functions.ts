@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { GIFT_RELATIONS } from "@/lib/gift-dedication";
 import { guestAmountCap } from "@/lib/guest-cap";
 import { refuse, type Refusal } from "@/lib/start-refusals";
 
@@ -163,6 +164,13 @@ export const startCheckout = createServerFn({ method: "POST" })
     // الإيقاف الطارئ يُفرض هنا لا في الواجهة: مزوّدٌ موقوف لا يبدأ جلسةً جديدة.
     const stopped = await loadStoppedProviders(supabaseAdmin as never);
 
+    // لا نقبض لطفلٍ مالاً لا نستطيع إرساله إلى جهته؛ والتحويل اليدوي مثل البطاقة.
+    if (sponsorship.orphan_id) {
+      const { childSupportRefusal } = await import("@/lib/payments/support-open");
+      const closed = await childSupportRefusal(supabaseAdmin, sponsorship.orphan_id);
+      if (closed) return { ok: false as const, ...closed };
+    }
+
     // ما يُحصَّل: المتّفق عليه بعملة الدفع إن اختار الكافل غير عملة الحاجة
     // (`charge_*`)، وإلا مبلغ الكفالة بعملتها كما كان.
     const read = await readChargeTerms(supabase, sponsorship.id);
@@ -315,6 +323,9 @@ export const startCheckout = createServerFn({ method: "POST" })
     const orphanName =
       (sponsorship.orphans as { display_name?: string } | null)?.display_name ?? "يتيم";
 
+    const { confirmedEmailOf } = await import("@/lib/confirmed-email.server");
+    const customerEmail =
+      provider.id === "manual" ? undefined : await confirmedEmailOf(supabaseAdmin, userId);
     let session;
     try {
       session = await provider.createCheckout({
@@ -323,6 +334,7 @@ export const startCheckout = createServerFn({ method: "POST" })
         currency: charge.currency,
         recurring: sponsorship.type === "monthly" && provider.supportsRecurring(),
         idempotencyKey,
+        ...(customerEmail ? { customerEmail } : {}),
         description: `كفالة ${orphanName} — ${charge.currency} ${charge.amount}`,
         returnUrl: `${origin}/payment/return?s=${sponsorship.id}`,
         cancelUrl: `${origin}/dashboard?payment=cancelled`,
@@ -391,6 +403,7 @@ export function childStartRefusal(code: string): Refusal {
   if (code.includes("sponsorship_amount_below")) return refuse("amount_below");
   if (code.includes("sponsorship_amount_currency")) return refuse("amount_currency");
   if (code.includes("sponsorship_amount_fixed")) return refuse("amount_fixed");
+  if (code.includes("country_not_ready")) return refuse("country_not_ready");
   if (code.includes("child_taken")) return refuse("child_taken");
   if (code.includes("file_under_verification")) return refuse("child_under_verification");
   if (code.includes("guest_amount_cap")) return refuse("child_amount_cap");
@@ -431,6 +444,8 @@ const childStartInput = /* @__PURE__ */ z
       })
       .nullable()
       .optional(),
+    /** «هذا العطاء عن والدتي»: صلةٌ بلا اسم، تُحفظ قبل الدفع وتصحبه إلى الحساب بعد المطالبة. */
+    dedication: z.enum(GIFT_RELATIONS).nullable().optional(),
   })
   .refine((v) => v.amount <= guestAmountCap(v.currency), {
     message: "guest_amount_cap",
@@ -517,6 +532,8 @@ export const startGuestChildCheckout = createServerFn({ method: "POST" })
       return { ok: false, ...childStartRefusal(created.error?.message ?? "") };
     }
     const guestId = created.data;
+    const { saveGuestDedication } = await import("@/lib/gift-dedication.server");
+    await saveGuestDedication(db, guestId, data.dedication);
     if (display.columns.display_currency) {
       await (
         db as unknown as {

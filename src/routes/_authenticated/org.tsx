@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
 import { Eye, FileText, GraduationCap, PencilLine, Plus, UserRound } from "lucide-react";
 import { OrgInbox } from "@/components/org/OrgInbox";
 import { OrgPledges } from "@/components/org/OrgPledges";
 import { OrphanProfilePanel } from "@/components/profile/OrphanProfilePanel";
-import { OrgCompletenessLine, RejectionLine } from "@/components/org/OrgFileNotes";
+import { OrgFileFacts } from "@/components/org/OrgFileFacts";
+import { OrgCompletenessLine, RejectionLine, ReviewNotes } from "@/components/org/OrgFileNotes";
 import { getProfileCompleteness } from "@/lib/profile.functions";
 import { DashboardShell } from "@/components/DashboardShell";
 import { Button } from "@/components/ui/button";
@@ -17,11 +18,13 @@ import { OrgRegistration } from "@/components/org/OrgRegistration";
 import { QualificationManager } from "@/components/qualification/QualificationManager";
 import { OrphanIntakeForm } from "@/components/intake/OrphanIntakeForm";
 import { ReportForm } from "@/components/impact/ReportForm";
-import { formatMoney } from "@/lib/format";
 import { brandFor, pageTitle } from "@/config/brand";
 import { PanelSkeleton } from "@/components/admin/PanelState";
 import { Failed, Quiet } from "@/components/admin/overview/parts";
 import { copyOf, defineCopy, useCopy } from "@/lib/locale";
+
+// تحويلات الكفالات في قطعتها: لا تزيد وزن الصفحة قبل أن تُرسم.
+const OrgTransfers = lazy(() => import("@/components/org/OrgTransfers"));
 
 /** ما يقرؤه `head` وحده: يبقى في الحزمة المشتركة، وبقيّة النصوص مع مكوّن الصفحة. */
 const ORG_COPY_HEAD = defineCopy("routes/org.head", {
@@ -48,18 +51,18 @@ export const ORG_COPY = defineCopy("routes/org", {
     approved: "اعتمدتها الإدارة",
     pendingOrg: "بانتظار اعتماد الإدارة",
     inactive: "غير مفعّلة",
+    suspendedWhy: "سبب الإيقاف:",
     newFile: "ملفّ يتيم جديد",
     newFileWhy: "يُفتح رفع الملفّات بعد اعتماد الإدارة للجهة.",
     sent: (code: string) => `أُرسل الملفّ ${code} للمراجعة`,
     emptyH: "لا توجد ملفات بعد",
     emptyP: "ابدأ بملفّ يتيم جديد؛ يقف قيد المراجعة حتى تعتمده الإدارة.",
-    noCity: "بلا مدينة",
     pendingEdit: "تعديلٌ ينتظر مراجعة الإدارة، والصفحة العامّة تعرض النسخة المراجَعة.",
     close: "إغلاق",
     fix: "صحّح وأعد التقديم",
     resume: "أكمل المسودّة",
     view: "عرض الملفّ",
-    profile: "البروفايل",
+    profile: "تفاصيل الملف",
     building: "بناء الأهلية",
     report: "تقرير دوري",
     status: {
@@ -68,7 +71,7 @@ export const ORG_COPY = defineCopy("routes/org", {
       under_review: "قيد المراجعة",
       approved: "معتمد",
       rejected: "مرفوض",
-      fully_sponsored: "مكفول بالكامل",
+      fully_sponsored: "اكتملت الكفالة",
       archived: "مؤرشف",
     } as Record<string, string>,
   },
@@ -86,12 +89,12 @@ export const ORG_COPY = defineCopy("routes/org", {
     approved: "Approved by the admin team",
     pendingOrg: "Awaiting admin approval",
     inactive: "Not active",
+    suspendedWhy: "Reason for the suspension:",
     newFile: "New orphan file",
     newFileWhy: "Uploading files opens once the admin team approves the organization.",
     sent: (code: string) => `File ${code} was sent for review`,
     emptyH: "No files yet",
     emptyP: "Start with a new orphan file; it stays under review until the admin team approves it.",
-    noCity: "No city",
     pendingEdit: "An edit awaits admin review, and the public page shows the reviewed version.",
     close: "Close",
     fix: "Fix and resubmit",
@@ -212,6 +215,12 @@ function OrgPage() {
   return (
     <DashboardShell title={org.name} description={c.lead}>
       <OrgInbox />
+      {org.status === "approved" && (
+        <Suspense fallback={<PanelSkeleton shape="block" />}>
+          {/* دولة الجهة نفسها: من اعتُمدت قبل بيانات التحقّق لا صفّ لها هناك، فتغيب عملة حسابها */}
+          <OrgTransfers country={org.country_code ?? kyc?.kyc?.country_code} />
+        </Suspense>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <Badge variant={org.status === "approved" ? "default" : "secondary"}>
           {org.status === "approved"
@@ -235,6 +244,14 @@ function OrgPage() {
           </p>
         )}
       </div>
+
+      {/* الإشعار لا ينقل السبب، بل يقول إنّه هنا. */}
+      {org.status === "suspended" && kyc?.kyc?.decision_note && (
+        <p className="mt-3 text-sm" data-suspension-reason>
+          <span className="font-semibold">{c.suspendedWhy}</span>{" "}
+          <span dir="auto">{kyc.kyc.decision_note}</span>
+        </p>
+      )}
 
       {showForm && org.status === "approved" && (
         <div className="mt-6 max-w-3xl">
@@ -266,11 +283,7 @@ function OrgPage() {
                     <h3 className="font-bold">{o.display_name}</h3>
                     <Badge variant="secondary">{c.status[o.status] ?? o.status}</Badge>
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    <bdi dir="ltr">{o.code}</bdi> · {o.city ?? c.noCity} ·{" "}
-                    {formatMoney(o.funded_monthly, o.currency)} /{" "}
-                    {formatMoney(o.monthly_need, o.currency)}
-                  </p>
+                  <OrgFileFacts file={o} />
                   {((o.pending_fields?.length ?? 0) > 0 || (o.needs_pending_review ?? 0) > 0) && (
                     // التعديل على ملفٍّ منشور لا يُنشر قبل المراجعة، ولا يُسقط الملفّ؛
                     // فتعرف الجهة أنّ ما تراه الصفحة العامّة هو المراجَع.
@@ -342,6 +355,8 @@ function OrgPage() {
                   </>
                 )}
               </div>
+
+              <ReviewNotes notes={o.review_notes} />
 
               {/* تمام البروفايل في الصفّ نفسه: الجهة تعرف ما ينقص دون أن تفتح شيئاً. */}
               {(o.status === "approved" || o.status === "fully_sponsored") && (

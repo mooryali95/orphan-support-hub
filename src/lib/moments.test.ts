@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
-import { letterFor, letterSealed, momentsFor, presentMoment } from "@/lib/moments";
+import { momentsFor, presentMoment } from "@/lib/moments";
 
 function ledger(started: string, months: Array<[string, boolean]>): SponsorshipLedger {
   return {
@@ -69,23 +69,5 @@ describe("celebration moments", () => {
       animate: false,
       grand: false,
     });
-  });
-});
-
-describe("monthly letter", () => {
-  it("seals only a real delivered letter", () => {
-    const l = ledger("2026-10-01", [["2026-11", true]]);
-    const letter = letterFor(l, "2026-11");
-    expect(letter?.delivered).toBe(true);
-    expect(letterSealed(letter, false)).toBe(true);
-    expect(letterSealed(letter, true)).toBe(false);
-    expect(letterSealed(null, false)).toBe(false);
-    expect(
-      letterSealed(letterFor(ledger("2026-10-01", [["2026-11", false]]), "2026-11"), false),
-    ).toBe(false);
-  });
-
-  it("returns null for an empty month", () => {
-    expect(letterFor(ledger("2026-10-01", [["2026-11", true]]), "2026-09")).toBeNull();
   });
 });

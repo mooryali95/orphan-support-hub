@@ -9,6 +9,7 @@ import {
   type DecisionEvent,
   type SentenceLabels,
 } from "@/lib/admin-tools";
+import { ACTIVITY_COPY, activityWords } from "@/lib/activity-words";
 import { nextCursor, QUEUE_PAGE } from "@/lib/golden-record";
 
 const labels: SentenceLabels = {
@@ -17,6 +18,7 @@ const labels: SentenceLabels = {
   statuses: { reviewed: "رُوجع" },
   roles: { supervisor: "مشرف", removed: "أُزيل" },
   modes: { none: "بلا منصّة", shadow: "ظلّ" },
+  action: activityWords(ACTIVITY_COPY.ar).action,
 };
 const ev = (over: Partial<DecisionEvent>): DecisionEvent => ({
   id: "1",
@@ -63,6 +65,11 @@ describe("decision sentences", () => {
     expect(sentenceOf(ev({ actor: null, action: "sec_mfa_required" }), ar, labels)).toBe(
       "رُفض حسمٌ بلا العامل الثاني · النظام",
     );
+    // فعلٌ بنقطة يُقرأ جملة، وما لا يُعرف لا يظهر رمزه.
+    expect(sentenceOf(ev({ action: "disbursement.created" }), ar, labels)).toBe(
+      "سارة: سجّل تحويلاً لطفل",
+    );
+    expect(sentenceOf(ev({ actor: null, action: "x.y" }), ar, labels)).toBe("النظام: عدّل سجلّاً");
     expect(isSecurity({ action: "sec_x" })).toBe(true);
     expect(isSecurity({ action: "golden_ingest" })).toBe(false);
   });

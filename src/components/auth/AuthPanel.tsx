@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
+import { useHydrated } from "@/hooks/useHydrated";
 import { lovable } from "@/integrations/lovable";
 import { phoneTabOn, serverAuthMethods, type AuthMethods } from "@/lib/auth-methods";
 import { supabase } from "@/integrations/supabase/client";
@@ -81,6 +82,7 @@ const COPY = defineCopy("components/auth/AuthPanel", {
     tabPhone: "الجوال",
     phoneLabel: "رقم الجوال مع رمز الدولة",
     send: "أرسل الرمز",
+    loading: "جارٍ التجهيز…",
     phoneHint: "اكتب الرقم مع رمز الدولة (+…).",
     havePassword: "لديك كلمة مرور؟ ادخل بها",
   },
@@ -132,6 +134,7 @@ const COPY = defineCopy("components/auth/AuthPanel", {
     tabPhone: "Phone",
     phoneLabel: "Mobile number with country code",
     send: "Send code",
+    loading: "Getting ready…",
     phoneHint: "Enter the number with its country code (+…).",
     havePassword: "Have a password? Sign in with it",
   },
@@ -189,6 +192,7 @@ export function AuthPanel({
 }) {
   const t = useCopy(COPY);
   const locale = useLocale();
+  const ready = useHydrated();
   const [method, setMethod] = useState<Method>("email");
   const [stage, setStage] = useState<Stage>({ step: "ask" });
   const [value, setValue] = useState("");
@@ -548,7 +552,14 @@ export function AuthPanel({
           </button>
         </form>
       ) : (
-        <div key="ask" className="mt-5">
+        // قبل أن تحيا الصفحة لا كتابة ولا إرسال: النموذج الخام يعيد تحميلها وينسى إلى أين كان ذاهباً.
+        <fieldset
+          key="ask"
+          disabled={!ready}
+          aria-busy={!ready}
+          // a fieldset does not merge its margin with the first line inside it, as the div here did
+          className="mt-5 min-w-0 [&>:first-child]:mt-0"
+        >
           {/* جهازٌ معروف: البصمة بطلةُ الشاشة، والباقي تحتها.
               جهازٌ جديد: جوجل أوّلاً والبصمة تليه مخطّطةً — لمن يحملها على جهازٍ آخر. */}
           {canPasskey && known && (
@@ -689,7 +700,16 @@ export function AuthPanel({
               // enabled while empty: the browser's own required check explains what is missing
               disabled={busy}
             >
-              {busy ? <Loader2 className="animate-spin" /> : t.send}
+              {!ready ? (
+                <>
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                  {t.loading}
+                </>
+              ) : busy ? (
+                <Loader2 className="animate-spin" />
+              ) : (
+                t.send
+              )}
             </Button>
           </form>
           {method === "phone" && (
@@ -705,7 +725,7 @@ export function AuthPanel({
               {t.havePassword}
             </button>
           )}
-        </div>
+        </fieldset>
       )}
     </div>
   );

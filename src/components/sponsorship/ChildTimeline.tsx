@@ -20,7 +20,7 @@ const COPY = defineCopy("components/sponsorship/ChildTimeline", {
     report: "آخر تقرير معتمد",
     reportPeriod: (period: string) => `تقرير ${period}`,
     publishedOn: (date: string) => `نُشر ${date}`,
-    noReport: "لم يُعتمد تقريرٌ بعد. يصلك هنا حين تعتمده الإدارة.",
+    noReport: "لم يُعتمد تقريرٌ بعد. يظهر هنا حين تعتمده الإدارة.",
     reportFailed: "تعذّر تحميل التقرير الآن.",
     track: "مسار التأهيل",
     noTrack: "لم يُسجَّل في مسار تأهيلٍ بعد.",

@@ -4,13 +4,10 @@ import type { LedgerMonth, LedgerPayment, SponsorshipLedger } from "@/lib/ledger
 import type { MySponsorship } from "@/lib/sponsorships.functions";
 import {
   actionItems,
-  applyFilter,
   childMilestones,
   coverageWith,
-  currentMonth,
   deliveredShare,
   endsOn,
-  isFirstMonth,
   journeyByMonth,
   packageLine,
   resumesOn,
@@ -124,9 +121,64 @@ describe("statementFor — سجلّ التبرّعات", () => {
   it("lists refunded invoices separately and subtracts them", () => {
     const s = statementFor(2026, [eur]);
     const a = s.children[0]!;
-    expect(a.paid.map((p) => p.invoice_no)).toEqual(["I-2", "I-7"]);
+    expect(a.paid.map((p) => p.invoice_no)).toEqual(["I-2", "I-3", "I-7"]);
     expect(a.refunded.map((p) => p.invoice_no)).toEqual(["I-3"]);
     expect(s.totals[0]!.net).toBe(100.5);
+  });
+
+  it("subtracts the part returned from a paid invoice and keeps the invoice as issued", () => {
+    const part = ledger("p", [
+      month({
+        month: "2026-03",
+        payments: [
+          pay({ invoice_no: "P-1", amount: 50, refunded_amount: 5.05, paid_at: "2026-03-02" }),
+          pay({ invoice_no: "P-2", amount: 30, refunded_amount: 0, paid_at: "2026-03-03" }),
+          // a full refund carries the whole amount as refunded: counted once, not twice
+          pay({
+            invoice_no: "P-3",
+            status: "refunded",
+            refunded_amount: 50,
+            paid_at: "2026-03-04",
+          }),
+        ],
+      }),
+    ]);
+    const s = statementFor(2026, [part]);
+    expect(s.children[0]!.paid.map((p) => [p.invoice_no, p.amount])).toEqual([
+      ["P-1", 50],
+      ["P-2", 30],
+      ["P-3", 50],
+    ]);
+    expect(s.children[0]!.refunded.map((p) => [p.invoice_no, p.amount])).toEqual([
+      ["P-1", 5.05],
+      ["P-3", 50],
+    ]);
+    expect(s.totals).toEqual([{ currency: "EUR", received: 130, refunded: 55.05, net: 74.95 }]);
+  });
+
+  it("a child whose only invoice was returned still shows what was paid, and the lines add up to the totals", () => {
+    const back = ledger("r", [
+      month({
+        month: "2026-04",
+        payments: [
+          pay({
+            invoice_no: "R-1",
+            status: "refunded",
+            refunded_amount: 50,
+            paid_at: "2026-04-02",
+          }),
+        ],
+      }),
+    ]);
+    const only = statementFor(2026, [back]).children[0]!;
+    expect(only.paid.map((p) => p.invoice_no)).toEqual(["R-1"]);
+    const all = statementFor(2026, [eur, back]);
+    const sum = (k: "paid" | "refunded") =>
+      all.children.flatMap((c) => c[k]).reduce((n, p) => n + p.amount, 0);
+    expect([sum("paid"), sum("refunded")]).toEqual([
+      all.totals[0]!.received,
+      all.totals[0]!.refunded,
+    ]);
   });
 
   it("leaves failed, pending and disputed invoices out", () => {
@@ -164,21 +216,12 @@ describe("packageLine — خطّ الطرد", () => {
       true,
     );
   });
-
-  it("takes the latest month that is not upcoming", () => {
-    const l = ledger("a", [
-      month({ month: "2026-02", upcoming: true }),
-      month({ month: "2026-01" }),
-      month({ month: "2025-12" }),
-    ]);
-    expect(currentMonth(l)?.month).toBe("2026-01");
-  });
 });
 
 describe("actionItems — شريط الإجراء", () => {
   const now = new Date("2026-03-01T00:00:00Z");
   it("is empty when nothing needs the sponsor", () => {
-    expect(actionItems([sp({ id: "a" })], {}, now)).toEqual([]);
+    expect(actionItems([sp({ id: "a" })], {}, {}, now)).toEqual([]);
   });
   it("lists pending payments, failed months and pauses that end soon; never ended ones", () => {
     const items = actionItems(
@@ -193,12 +236,40 @@ describe("actionItems — شريط الإجراء", () => {
         f: ledger("f", [month({ month: "2026-02", payment_status: "failed" })]),
         x: ledger("x", [month({ month: "2026-02", payment_status: "failed" })]),
       },
+      { f: "2026-02", x: "2026-02", z: null },
       now,
     );
     expect(items).toEqual([
       { kind: "pending", sponsorshipId: "p" },
       { kind: "failed", sponsorshipId: "f", month: "2026-02" },
       { kind: "resumes", sponsorshipId: "z", on: "2026-03-10T00:00:00Z" },
+    ]);
+  });
+  it("a failed month nobody owes any more asks for nothing; the one still owed asks once", () => {
+    const list = [sp({ id: "f" })];
+    const books = {
+      f: ledger("f", [
+        month({ month: "2026-02", payment_status: "failed" }),
+        month({ month: "2025-11", payment_status: "failed" }),
+      ]),
+    };
+    expect(actionItems(list, books, {}, now)).toEqual([]);
+    expect(actionItems(list, books, { f: "2026-02" }, now)).toEqual([
+      { kind: "failed", sponsorshipId: "f", month: "2026-02" },
+    ]);
+  });
+  it("a disputed month still comes from the ledger", () => {
+    const books = { f: ledger("f", [month({ month: "2026-01", payment_status: "disputed" })]) };
+    expect(actionItems([sp({ id: "f" })], books, {}, now)).toEqual([
+      { kind: "disputed", sponsorshipId: "f", month: "2026-01" },
+    ]);
+  });
+
+  it("asks for a stopped charge only once it is the donor's to continue", () => {
+    const list = [sp({ id: "p", status: "paused" }), sp({ id: "a" })];
+    expect(actionItems(list, {}, {}, now, { p: "stopped" })).toEqual([]);
+    expect(actionItems(list, {}, {}, now, { p: "released", a: "released" })).toEqual([
+      { kind: "released", sponsorshipId: "p" },
     ]);
   });
 });
@@ -255,16 +326,5 @@ describe("evidence and management", () => {
     expect(coverageWith(sp({ id: "a" }), 20)).toBe(35);
     expect(coverageWith(sp({ id: "a", status: "pending_payment" }), 50)).toBe(75);
     expect(coverageWith(sp({ id: "a" }), 500)).toBe(100);
-  });
-  it("filters by status and knows the first month", () => {
-    const list = [
-      sp({ id: "a" }),
-      sp({ id: "b", status: "paused" }),
-      sp({ id: "c", status: "completed" }),
-    ];
-    expect(applyFilter(list, "ended").map((s) => s.id)).toEqual(["c"]);
-    expect(applyFilter(list, "all")).toHaveLength(3);
-    expect(isFirstMonth(sp({ id: "a" }), new Date("2026-01-20T00:00:00Z"))).toBe(true);
-    expect(isFirstMonth(sp({ id: "a" }), new Date("2026-03-20T00:00:00Z"))).toBe(false);
   });
 });

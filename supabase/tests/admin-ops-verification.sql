@@ -101,7 +101,7 @@ BEGIN
   EXCEPTION WHEN sqlstate '22023' THEN NULL;
   END;
   BEGIN
-    PERFORM public.confirm_manual_transfer(_s, 50, 'EUR', current_date + 1, 'BANK-REF-1');
+    PERFORM public.confirm_manual_transfer(_s, 50, 'EUR', (now() AT TIME ZONE 'Asia/Riyadh')::date + 1, 'BANK-REF-1');
     RAISE EXCEPTION 'FAIL — قُبل تاريخ قيدٍ في المستقبل';
   EXCEPTION WHEN sqlstate '22023' THEN NULL;
   END;

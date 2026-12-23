@@ -26,7 +26,7 @@ export const SOURCES_ERRORS_COPY = defineCopy("components/admin/data/sources-err
       four_eyes_required: "رفعتَ هذا التغيير بنفسك: يحسمه مشرفٌ آخر أو مديرٌ آخر.",
       mfa_required:
         "هذا القرار يحتاج المصادقة الثنائية. فعّلها أو اكتب رمزها من «حسابي ← المصادقة الثنائية»، ثم أعد المحاولة.",
-      orphan_frozen: "جمّدت الإدارة هذا الملف: لا يتغيّر ولا يُكفل حتى يُرفع التجميد.",
+      orphan_frozen: "هذا الملفّ لا يستقبل خبراً الآن. لم يتغيّر شيء.",
       user_not_found: "لا حساب مسجّل بهذا البريد.",
       invite_failed: "تعذّر إرسال الدعوة. تحقّق من البريد وأعد المحاولة.",
       role_forbidden: "لا تملك منح هذا الدور أو تعديل هذا العضو.",
@@ -60,8 +60,7 @@ export const SOURCES_ERRORS_COPY = defineCopy("components/admin/data/sources-err
         "You uploaded this change yourself: another supervisor or another admin settles it.",
       mfa_required:
         "This decision needs two-step verification. Turn it on or enter its code in My account → Two-step verification, then try again.",
-      orphan_frozen:
-        "The admin team froze this file: it can't change or take new sponsorships until it's unfrozen.",
+      orphan_frozen: "This file is not taking updates now. Nothing changed.",
       user_not_found: "No registered account with this email.",
       invite_failed: "The invitation couldn't be sent. Check the email and try again.",
       role_forbidden: "You can't grant this role or change this member.",

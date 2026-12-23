@@ -6,8 +6,15 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { getSecuritySwitches, setOrphanFrozen, setSsoDisabled } from "@/lib/kill-switch.functions";
+import {
+  FREEZE_CODES,
+  type FreezeCode,
+  getSecuritySwitches,
+  setOrphanFrozen,
+  setSsoDisabled,
+} from "@/lib/kill-switch.functions";
 import { defineCopy, useCopy } from "@/lib/locale";
+import { SELECT } from "../shared";
 import { useErr } from "./shared";
 
 export const KILL_COPY = defineCopy("admin/kill-switches", {
@@ -20,8 +27,18 @@ export const KILL_COPY = defineCopy("admin/kill-switches", {
     freezeTitle: "تجميد الملف",
     freezeHint:
       "يوقف كل كتابةٍ من المصادر وكل كفالةٍ جديدة لهذا الطفل حتى يُرفع. الكفالات القائمة لا تُمسّ.",
-    frozenNow: "مجمَّد. السبب:",
-    reason: "سبب التجميد",
+    code: "السبب",
+    codes: { review: "قيد المراجعة", documents: "وثائق ناقصة", safeguarding: "حماية الطفل" },
+    whoLifts: "الوثائق الناقصة ترفعها الإدارة، وما سواها يرفعه مسؤول الحماية.",
+    officerLifts: "يرفع هذا الإيقاف مسؤول الحماية.",
+    note: "ملاحظة",
+    errors: {
+      officer_only: "يرفع هذا الإيقاف مسؤول الحماية.",
+      already_frozen: "هذا الملفّ قيد المراجعة من قبل. لم يتغيّر شيء.",
+      not_frozen: "رُفع الإيقاف من قبل.",
+      note_required: "اكتب ملاحظة، حتى 500 حرف.",
+      bad_code: "اختر سبباً من القائمة.",
+    } as Record<string, string>,
     freeze: "جمّد الملف",
     unfreeze: "ارفع التجميد",
   },
@@ -34,8 +51,22 @@ export const KILL_COPY = defineCopy("admin/kill-switches", {
     freezeTitle: "Freeze this file",
     freezeHint:
       "Stops every source write and every new sponsorship for this child until it's lifted. Existing sponsorships are untouched.",
-    frozenNow: "Frozen. Reason:",
-    reason: "Reason for freezing",
+    code: "Reason",
+    codes: {
+      review: "Under review",
+      documents: "Missing documents",
+      safeguarding: "Child protection",
+    },
+    whoLifts: "The admin team lifts a missing documents hold; a safeguarding officer lifts others.",
+    officerLifts: "A safeguarding officer lifts this hold.",
+    note: "Note",
+    errors: {
+      officer_only: "A safeguarding officer lifts this hold.",
+      already_frozen: "This file is already under review. Nothing changed.",
+      not_frozen: "The hold was already lifted.",
+      note_required: "Write a note, up to 500 characters.",
+      bad_code: "Choose a reason from the list.",
+    } as Record<string, string>,
     freeze: "Freeze file",
     unfreeze: "Lift freeze",
   },
@@ -88,6 +119,7 @@ export function FreezeControl({ id }: { id: string }) {
   const err = useErr();
   const qc = useQueryClient();
   const [reason, setReason] = useState("");
+  const [code, setCode] = useState<FreezeCode>("review");
   const read = useServerFn(getSecuritySwitches);
   const write = useServerFn(setOrphanFrozen);
   const q = useQuery({
@@ -95,9 +127,9 @@ export function FreezeControl({ id }: { id: string }) {
     queryFn: () => read({ data: { orphan: id } }),
   });
   const m = useMutation({
-    mutationFn: (frozen: boolean) => write({ data: { orphan: id, frozen, reason } }),
+    mutationFn: (frozen: boolean) => write({ data: { orphan: id, frozen, reason, code } }),
     onSuccess: (res) => {
-      if (!res.ok) return void toast.error(err(res.error));
+      if (!res.ok) return void toast.error(c.errors[res.error] ?? err(res.error));
       toast.success(c.saved);
       setReason("");
       void qc.invalidateQueries({ queryKey: ["security-switches", id] });
@@ -114,28 +146,53 @@ export function FreezeControl({ id }: { id: string }) {
       <p className="mt-1 text-sm text-muted-foreground">{c.freezeHint}</p>
       {frozen ? (
         <>
-          <p className="mt-3 text-sm">
-            {c.frozenNow} <bdi dir="auto">{frozen.reason}</bdi>
-          </p>
-          <Button
-            className="mt-3"
-            variant="outline"
-            disabled={m.isPending}
-            onClick={() => m.mutate(false)}
-          >
-            {c.unfreeze}
-          </Button>
+          <p className="mt-3 text-sm font-semibold">{c.codes[frozen.code]}</p>
+          {frozen.reason && (
+            <p className="mt-1 text-sm">
+              <bdi dir="auto">{frozen.reason}</bdi>
+            </p>
+          )}
+          {frozen.can_lift ? (
+            <Button
+              className="mt-3 min-h-11"
+              variant="outline"
+              disabled={m.isPending}
+              onClick={() => m.mutate(false)}
+            >
+              {c.unfreeze}
+            </Button>
+          ) : (
+            <p className="mt-1 text-sm text-muted-foreground">{c.officerLifts}</p>
+          )}
         </>
       ) : (
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <Input
-            aria-label={c.reason}
-            placeholder={c.reason}
-            maxLength={500}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
+        <div className="mt-3 space-y-3">
+          <label className="block space-y-1 text-sm">
+            <span className="font-semibold">{c.code}</span>
+            <select
+              className={SELECT}
+              value={code}
+              onChange={(e) => setCode(e.target.value as FreezeCode)}
+            >
+              {FREEZE_CODES.map((k) => (
+                <option key={k} value={k}>
+                  {c.codes[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block space-y-1 text-sm">
+            <span className="font-semibold">{c.note}</span>
+            <Input
+              className="h-11"
+              maxLength={500}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </label>
+          <p className="text-sm text-muted-foreground">{c.whoLifts}</p>
           <Button
+            className="min-h-11"
             variant="destructive"
             disabled={m.isPending || reason.trim().length === 0}
             onClick={() => m.mutate(true)}

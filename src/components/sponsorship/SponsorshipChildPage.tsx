@@ -13,12 +13,15 @@ import { FileArrival } from "@/components/motion/FileArrival";
 import { usePublicVerification } from "@/components/orphans/public-verification";
 import { VerificationBadge } from "@/components/orphans/VerificationBadge";
 import { OrphanProfilePanel } from "@/components/profile/OrphanProfilePanel";
+import { ChildExitNote } from "@/components/sponsorship/ChildExitNote";
 import { ChildUpdates } from "@/components/sponsorship/ChildUpdates";
+import { usePastDue } from "@/components/sponsorship/giving-state";
 import { useLedger } from "@/components/sponsorship/ledger-query";
-import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorship";
+import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorshipLink";
 import { QualificationJourney } from "@/components/sponsorship/QualificationJourney";
-import { useStatusLabel } from "@/components/sponsorship/status-copy";
+import { pausedOpenly, useStatusLabel } from "@/components/sponsorship/status-copy";
 import { SponsorshipJourney } from "@/components/sponsorship/SponsorshipJourney";
+import { PastDueNotice } from "@/components/sponsorship/UpdateCardButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,24 +51,28 @@ const LazyPayRoutePanel = lazy(() =>
   import("@/components/payments/PayRoutePanel").then((m) => ({ default: m.PayRoutePanel })),
 );
 
+/** لكفالةٍ موقوفة بلا موعد وحدها */
+const ChargeStopNotice = lazy(() =>
+  import("@/components/sponsorship/ChargeStop").then((m) => ({ default: m.ChargeStopNotice })),
+);
+
 const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
   ar: {
     actionsNav: "إجراءات الكفالة",
     loadFailed: "تعذّر تحميل الكفالة.",
     back: "العودة إلى أثري",
-    since: (date: string) => `تكفله منذ ${date}`,
+    since: (date: string) => `كفالتك منذ ${date}`,
     monthly: (amount: string) => `${amount} شهرياً`,
     once: (amount: string) => `${amount} لمرّة واحدة`,
     file: (code: string) => `ملفّ ${code}`,
     noPhoto: "لم تُعرض الصورة حمايةً لخصوصية الطفل.",
     fullProfile: "الملفّ الكامل وطلب الاطّلاع",
-    underReview:
-      "هذا الملفّ قيد مراجعةٍ دورية. كفالتك مستمرّة، والكفالات الجديدة متوقّفة حتى تنتهي المراجعة.",
+    underReview: "ملفّ الطفل قيد المراجعة لدينا.",
     trustTitle: "ما تعنيه شارة الملف",
     trust: {
       two_sources: "موثّق من مصدرين: طابقت المنصّة بيانات الملف بين الندوة ومكتبها في الدولة.",
       primary_source: "موثّق من الندوة: طابقت المنصّة بيانات الملف مع سجلّ الندوة.",
-      under_review: "قيد التحقق: يُراجَع الملف قبل أن يستقبل كفالةً جديدة.",
+      under_review: "قيد التحقق: لم تكتمل مراجعة بيانات الملف ومطابقتها بعد.",
     },
     trustNote: "الشارة درجةٌ وشهر فقط، ولا تذكر تفاصيل من الملف.",
     evidence: (delivered: number, paid: number) =>
@@ -87,9 +94,9 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
     leadNav: "ملخّص الكفالة",
     leadMoment: "آخر لحظةٍ معتمدة",
     leadMomentOf: (period: string) => `تقرير ${period}`,
-    leadMomentNone: "لا تقرير معتمدًا بعد. تصلك أوّل لحظة حين يعتمدها المكتب.",
+    leadMomentNone: "لا تقرير معتمداً بعد. ما يُعتمد يظهر هنا.",
     leadNext: "الدفعة القادمة",
-    leadNextNone: "لا دفعة مجدولة.",
+    leadNextNone: "لا موعد للدفعة القادمة.",
     leadStatement: (year: number) => `سجلّ ${year}`,
     leadStatementHint: "كلّ ما دفعته هذه السنة",
   },
@@ -103,14 +110,14 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
     file: (code: string) => `File ${code}`,
     noPhoto: "Photo not shared to protect the child's privacy.",
     fullProfile: "Full profile and access requests",
-    underReview:
-      "This file is under routine review. Your sponsorship continues; new sponsorships are paused until review ends.",
+    underReview: "We are reviewing this child's file.",
     trustTitle: "What the file badge means",
     trust: {
       two_sources:
         "Verified by two sources: the platform matched this file between WAMY and its country office.",
       primary_source: "Verified by WAMY: the platform matched this file against WAMY's record.",
-      under_review: "Under verification: the file is reviewed before it takes a new sponsorship.",
+      under_review:
+        "Under verification: the review and matching of the file's details is not complete yet.",
     },
     trustNote: "The badge is a level and a month only, with no details from the file.",
     evidence: (delivered: number, paid: number) =>
@@ -132,10 +139,9 @@ const COPY = defineCopy("components/sponsorship/SponsorshipChildPage", {
     leadNav: "Sponsorship summary",
     leadMoment: "Latest approved moment",
     leadMomentOf: (period: string) => `Report for ${period}`,
-    leadMomentNone:
-      "No approved report yet. The first moment reaches you once the office approves it.",
+    leadMomentNone: "No approved report yet. What is approved shows here.",
     leadNext: "Next payment",
-    leadNextNone: "No payment scheduled.",
+    leadNextNone: "No date for a next payment.",
     leadStatement: (year: number) => `Record for ${year}`,
     leadStatementHint: "Everything you paid this year",
   },
@@ -151,6 +157,8 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
   const c = useCopy(COPY);
   const locale = useLocale();
   const demo = useDemo();
+  // عنوان الصفحة الحقيقيّة في إطارها («كفالتي»)، وصفحة التجربة بلا إطار فيكون اسم الطفل عنوانها.
+  const Title = demo ? "h1" : "h2";
   const statusLabel = useStatusLabel();
   const { data, isPending } = useLedger(sponsorshipId);
   const l = data?.ledger ?? null;
@@ -177,6 +185,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
   const s: MySponsorship | undefined = list?.sponsorships.find((x) => x.id === sponsorshipId);
   const { data: verification } = usePublicVerification(orphanId ?? "");
 
+  const pastDueMonth = usePastDue()[sponsorshipId] ?? null;
   const pay = useDataFn("sponsor.pay", startCheckout);
   const [paying, setPaying] = useState(false);
   const [payChoice, setPayChoice] = useState<PayChoice | null>(null);
@@ -221,7 +230,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
   if (!l) {
     return (
       <div role="alert" className="rounded-2xl border border-border bg-card p-8 text-center">
-        <h1 className="text-sm font-normal text-muted-foreground">{c.loadFailed}</h1>
+        <Title className="text-sm font-normal text-muted-foreground">{c.loadFailed}</Title>
         <Button asChild variant="outline" className="mt-3">
           <Link to={demo ? trialRoute("/try/impact") : "/dashboard"}>{c.back}</Link>
         </Button>
@@ -251,6 +260,25 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
 
   return (
     <div className="space-y-8">
+      {/* ما ينتظره يسبق الملفّ: على الجوال كان الزرّ تحت الطيّة */}
+      {pastDueMonth && (
+        <PastDueNotice
+          sponsorshipId={sponsorshipId}
+          name={l.orphan.display_name}
+          month={pastDueMonth}
+        />
+      )}
+
+      {s && pausedOpenly(s) && (
+        <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
+          <ChargeStopNotice
+            sponsorshipId={sponsorshipId}
+            name={l.orphan.display_name}
+            amount={money}
+          />
+        </Suspense>
+      )}
+
       {/* 1. الرأس */}
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <figure className="shrink-0">
@@ -274,6 +302,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         </figure>
         <div className="min-w-0 flex-1">
           <FileArrival
+            as={Title}
             sample={demo}
             heading={<Name>{l.orphan.display_name}</Name>}
             seal={(draw) => <VerificationBadge orphanId={l.orphan.id} draw={draw} />}
@@ -299,6 +328,9 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
           </div>
         )}
       </header>
+
+      {/* النهاية بخروج الطفل تُقال أوّلاً، قبل أي كلامٍ عن دفعةٍ أو تقرير */}
+      {!demo && s?.end_reason === "child_exit" && <ChildExitNote sponsorshipId={sponsorshipId} />}
 
       {/* ملفّ الكفالة يبدأ بالطفل: آخر لحظةٍ معتمدة، ثم الدفعة القادمة، ثم السجلّ */}
       <nav aria-label={c.leadNav} className="grid gap-3 sm:grid-cols-3">
@@ -393,8 +425,9 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         ledger={l}
         reports={reports}
         learned={learnedByMonth(qualification)}
-        onPay={onPay}
+        onPay={sp.status === "pending_payment" ? onPay : undefined}
         paying={paying || (s?.status === "pending_payment" && !demo && !payPanel.loaded)}
+        pastDueMonth={pastDueMonth}
       />
 
       {/* تحديثات الطفل المعتمدة: صورٌ ومقاطع وملاحظات، شهراً شهراً */}

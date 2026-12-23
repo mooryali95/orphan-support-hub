@@ -420,7 +420,9 @@ describe("أرقام الداعم في القاعة هي أرقام لوحته: 
     expect(fn).toMatch(
       /listMySponsorships = createServerFn\(\{ method: "GET" \}\)\s*\.middleware\(\[requireSupabaseAuth\]\)/,
     );
-    expect(fn).toContain("orphan:orphans(id, display_name, code, monthly_need, funded_monthly)");
+    expect(fn).toContain(
+      "orphan:orphans(id, display_name, code, monthly_need, funded_monthly, currency)",
+    );
   });
 
   it("الدول من البطاقة العامّة: كلّ طفلٍ في دولةٍ واحدة أو خارج الكرة، والمجموع لا ينقص", () => {

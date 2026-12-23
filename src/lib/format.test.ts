@@ -1,10 +1,15 @@
+import { readdirSync, readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 import {
   ageFromBirthDate,
   formatDate,
   formatMoney,
+  formatMoneyPaid,
   formatMoneyTotals,
   fundingPercent,
+  moneyMonth,
+  riyadhToday,
   totalsByCurrency,
 } from "./format";
 
@@ -53,6 +58,57 @@ describe("formatDate", () => {
     expect(formatDate(null)).toBe("—");
     expect(formatDate("")).toBe("—");
     expect(formatDate("nope")).toBe("—");
+  });
+
+  // دُفع 31 ديسمبر 21:30 بتوقيت غرينتش: يومه في الرياض أوّل يناير، على كلّ جهازٍ وعلى الخادم.
+  it("يوم المال يوم الرياض، لا يوم الجهاز", () => {
+    const late = "2026-12-31T21:30:00Z";
+    const was = process.env["TZ"];
+    try {
+      for (const tz of ["UTC", "America/Los_Angeles", "Asia/Jakarta", "Pacific/Kiritimati"]) {
+        process.env["TZ"] = tz;
+        expect(formatDate(late), tz).toContain("2027");
+        expect(formatDate(late, "en"), tz).toContain("Jan 1, 2027");
+        expect(formatDate(late, "en", "long"), tz).toContain("January 1, 2027");
+        expect(formatDate(late, "en", "day"), tz).toContain("January 1");
+        expect(formatDate(late, "ar", "day"), tz).toContain("1 يناير");
+        // يومٌ بلا ساعة يبقى يومه
+        expect(formatDate("2026-12-31", "en"), tz).toContain("Dec 31, 2026");
+        expect(riyadhToday(new Date(late)), tz).toBe("2027-01-01");
+        expect(moneyMonth(late), tz).toBe("2027-01");
+        expect(moneyMonth("2026-12"), tz).toBe("2026-12");
+      }
+    } finally {
+      if (was === undefined) delete process.env["TZ"];
+      else process.env["TZ"] = was;
+    }
+  });
+
+  // شاشات التحويل وشاشات الكافل تكتب أيّامها بهذا وحده: كاتبٌ آخر يعيد يوم المتصفّح.
+  it("لا كاتب أيّامٍ ثانياً في شاشات التحويل والكافل", () => {
+    const screens = [
+      "src/components/admin/transfers",
+      "src/components/org/transfers",
+      "src/components/impact",
+      "src/components/sponsorship",
+      "src/components/account",
+      "src/routes/_authenticated",
+    ].flatMap((dir) =>
+      readdirSync(dir, { recursive: true, encoding: "utf8" })
+        .filter((f) => /\.tsx?$/.test(f) && !f.includes(".test."))
+        .map((f) => `${dir}/${f}`),
+    );
+    const own = [
+      ...screens,
+      "src/routes/support_.thanks.tsx",
+      "src/components/admin/TransferReconcile.tsx",
+    ].filter((f) => {
+      const text = readFileSync(f, "utf8");
+      const days = /toLocaleDateString|dateStyle|getFullYear|getUTCFullYear|toISOString\(\)\.slice/;
+      const loose = text.split("DateTimeFormat(").slice(1);
+      return days.test(text) || loose.some((t) => !t.slice(0, 160).includes("timeZone"));
+    });
+    expect(own).toEqual([]);
   });
 });
 
@@ -106,5 +162,42 @@ describe("totalsByCurrency", () => {
 
   it("المجموع الفارغ صفرٌ بعملةٍ مذكورة", () => {
     expect(formatMoneyTotals([], "EUR")).toContain("€");
+  });
+});
+
+describe("formatMoneyPaid", () => {
+  it.each([
+    ["ar", 12.35, "12.35"],
+    ["en", "45.50", "45.50"],
+    ["en", 1000.01, "1,000.01"],
+  ] as const)("ما دُفع أو رُدّ لا يُقرَّب (%s %s)", (locale, amount, text) => {
+    expect(formatMoneyPaid(amount, "USD", locale)).toContain(text);
+  });
+
+  it("والمبلغ الصحيح بلا أصفارٍ زائدة، كما في بقية الشاشات", () => {
+    expect(formatMoneyPaid("50.00", "USD")).toBe(formatMoney(50, "USD"));
+    expect(formatMoneyPaid(null, "USD")).toBe(formatMoney(0, "USD"));
+  });
+
+  /** شاشاتٌ يُقرَّر فيها مالٌ دُفع أو يُطابَق بكشفٍ أو يُحوَّل بمبلغه: لا تُقرّبه إلى أقرب عددٍ صحيح. */
+  it.each([
+    "src/components/admin/AwaitingTransfers.tsx",
+    "src/components/admin/FundAllocationsAdmin.tsx",
+    "src/components/admin/GuestReviewPanel.tsx",
+    "src/components/admin/TransferReconcile.tsx",
+    "src/components/admin/decisions/BankRefundDecision.tsx",
+    "src/components/admin/decisions/ChargeHoldDecision.tsx",
+    "src/components/admin/guest-views/GuestAdminViews.tsx",
+    "src/components/admin/today/inbox-line.ts",
+    "src/components/impact/FundTrail.tsx",
+    "src/components/impact/SupportImpactParts.tsx",
+    "src/components/payment/PaymentReturnView.tsx",
+    "src/components/sponsorship/PaymentLookup.tsx",
+    "src/components/sponsorship/SponsorshipJourney.tsx",
+    "src/components/sponsorship/TransferInstructions.tsx",
+  ])("%s", (file) => {
+    const from = readFileSync(file, "utf8").match(/import \{([^}]*)\} from "@\/lib\/format"/)![1]!;
+    const names = from.split(",").map((x) => x.trim());
+    expect(names).not.toContain("formatMoney");
   });
 });

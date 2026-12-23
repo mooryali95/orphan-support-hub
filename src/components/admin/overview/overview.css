@@ -56,7 +56,7 @@
   align-items: center;
   gap: 0.5rem;
   padding-bottom: 0.25rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--muted-foreground);
 }
@@ -158,7 +158,7 @@
   border: 1px solid color-mix(in oklab, currentcolor 40%, transparent);
   border-radius: 9999px;
   padding: 0.125rem 0.625rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   opacity: 0.9;
 }
@@ -249,7 +249,7 @@
   grid-column: span 2 / span 2;
 }
 .ov-c-gap {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--muted-foreground);
 }
 .ov-pledges {

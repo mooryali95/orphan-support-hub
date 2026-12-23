@@ -111,7 +111,6 @@ export type SentenceCopy = {
   security: (what: string, who: string) => string;
   other: (who: string, action: string) => string;
   secKinds: Record<string, string>;
-  actions: Record<string, string>;
 };
 export type SentenceLabels = {
   fields: Record<string, string>;
@@ -119,6 +118,8 @@ export type SentenceLabels = {
   statuses: Record<string, string>;
   roles: Record<string, string>;
   modes: Record<string, string>;
+  /** كلمات الفعل من `activity-words`: لكلّ رمزٍ كلمات، وما لا يُعرف لا يُعرض رمزه. */
+  action: (code: string) => string;
 };
 
 export const showValue = (v: FieldValue, empty: string) =>
@@ -161,7 +162,7 @@ export function sentenceOf(e: DecisionEvent, t: SentenceCopy, l: SentenceLabels)
     case "golden_ingest":
       return t.ingest(who, Number(e.detail["records"] ?? 0));
     default:
-      return t.other(who, t.actions[e.action] ?? e.action);
+      return t.other(who, l.action(e.action));
   }
 }
 

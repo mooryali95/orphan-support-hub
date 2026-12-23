@@ -28,10 +28,13 @@ export function AccessDecision({
   row,
   mode,
   days,
+  onDecided,
 }: {
   row: AccessRequestRow;
   mode: "pending" | "approved";
   days: number;
+  /** بعد إذنٍ أو رفضٍ حُفظ: من فتحه في لوح يغلقه، فلا يبقى مفتوحاً على طلبٍ خرج من القائمة. */
+  onDecided?: () => void;
 }) {
   const qc = useQueryClient();
   const fetchCatalog = useServerFn(getScopeCatalog);
@@ -62,7 +65,11 @@ export function AccessDecision({
     setScopes((s) => (s.includes(key) ? s.filter((k) => k !== key) : [...s, key]));
   }
 
-  async function run(p: Promise<{ ok: boolean; error?: string | null }>, done: string) {
+  async function run(
+    p: Promise<{ ok: boolean; error?: string | null }>,
+    done: string,
+    after?: () => void,
+  ) {
     setBusy(true);
     const res = await p;
     setBusy(false);
@@ -71,8 +78,10 @@ export function AccessDecision({
       return;
     }
     toast.success(done);
+    if (after) await qc.invalidateQueries({ queryKey: ["decision-inbox"] });
     await qc.invalidateQueries({ queryKey: ["access-requests"] });
     await qc.invalidateQueries({ queryKey: ["access-thread", row.id] });
+    after?.();
   }
 
   return (
@@ -86,7 +95,7 @@ export function AccessDecision({
               type="button"
               onClick={() => setScopes(p.scopes)}
               title={p.description}
-              className="rounded-full border border-border px-3 py-1 text-xs hover:border-primary"
+              className="min-h-11 rounded-full border border-border px-3 text-xs hover:border-primary"
             >
               {p.label}
             </button>
@@ -130,6 +139,7 @@ export function AccessDecision({
             <>
               <Button
                 size="sm"
+                className="min-h-11"
                 disabled={busy || scopes.length === 0}
                 onClick={() =>
                   run(
@@ -143,6 +153,7 @@ export function AccessDecision({
                       },
                     }),
                     `أُذن بـ${scopes.length} نطاقات لمدّة ${days} يوماً`,
+                    onDecided,
                   )
                 }
               >
@@ -151,6 +162,7 @@ export function AccessDecision({
               </Button>
               <Button
                 size="sm"
+                className="min-h-11"
                 variant="outline"
                 disabled={busy}
                 onClick={() =>
@@ -165,6 +177,7 @@ export function AccessDecision({
                       },
                     }),
                     "رُفض الطلب",
+                    onDecided,
                   )
                 }
               >
@@ -175,6 +188,7 @@ export function AccessDecision({
             <>
               <Button
                 size="sm"
+                className="min-h-11"
                 disabled={busy || scopes.length === 0}
                 onClick={() =>
                   run(
@@ -187,6 +201,7 @@ export function AccessDecision({
               </Button>
               <Button
                 size="sm"
+                className="min-h-11"
                 variant="outline"
                 disabled={busy}
                 onClick={() => run(revoke({ data: { requestId: row.id } }), "سُحب الإذن")}
@@ -231,6 +246,7 @@ export function AccessDecision({
           />
           <Button
             size="icon"
+            className="size-11 shrink-0"
             aria-label="إرسال"
             disabled={busy || reply.trim().length < 2}
             onClick={async () => {

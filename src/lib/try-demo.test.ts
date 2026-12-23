@@ -6,7 +6,6 @@ import { withPayerCurrency } from "@/components/sponsorship/PayCurrency";
 import {
   addGift,
   cleanPaid,
-  cleanDedication,
   coverageAfter,
   giftsAsSponsorships,
   loadGifts,
@@ -14,6 +13,7 @@ import {
   localTryChild,
   monthStory,
   resetGifts,
+  setGiftDedication,
   TRY_CHILDREN,
   tryChildrenByWait,
 } from "./try-demo";
@@ -126,19 +126,47 @@ describe("وضع التجربة", () => {
     }
   });
 
-  it("الإهداء يُحفظ كما كُتب، قصيراً وسطراً واحداً، والفارغ لا يُحفظ", () => {
+  it("الصلة وحدها تُحفظ: لا نصّ يُكتب، وما حُفظ نصّاً من زيارةٍ قديمة يسقط عند القراءة", () => {
     const s = mem();
+    addGift({ childId: "try-01", amount: 80, cadence: "monthly", dedication: "mother" }, s, now);
     addGift(
-      { childId: "try-01", amount: 80, cadence: "monthly", dedication: "  والدي \n رحمه الله " },
+      {
+        childId: "try-02",
+        amount: 30,
+        cadence: "monthly",
+        // what an earlier version stored: free text
+        dedication: "والدي رحمه الله" as unknown as "father",
+      },
       s,
       now,
     );
-    addGift({ childId: "try-02", amount: 30, cadence: "monthly", dedication: "   " }, s, now);
     const [second, first] = loadGifts(s);
-    expect(first!.dedication).toBe("والدي رحمه الله");
+    expect(first!.dedication).toBe("mother");
     expect(second).not.toHaveProperty("dedication");
-    expect(cleanDedication("x".repeat(90))).toHaveLength(40);
-    expect(cleanDedication(7)).toBeUndefined();
+    s.setItem(
+      "try-demo:v1",
+      JSON.stringify([{ ...first, dedication: "والدي رحمه الله" }, { ...second }]),
+    );
+    for (const g of loadGifts(s)) expect(g).not.toHaveProperty("dedication");
+  });
+
+  it("«عدّل» يغيّر صلة عطاءٍ واحد أو يزيلها، ولا يمسّ غيره", () => {
+    const s = mem();
+    const one = addGift(
+      { childId: "try-01", amount: 80, cadence: "monthly", dedication: "mother" },
+      s,
+      now,
+    );
+    const two = addGift(
+      { childId: "try-02", amount: 30, cadence: "monthly" },
+      s,
+      new Date(now.getTime() + 1000),
+    );
+    expect(setGiftDedication(two.id, "dear", s)).toBe(true);
+    expect(loadGifts(s).map((g) => g.dedication)).toEqual(["dear", "mother"]);
+    expect(setGiftDedication(one.id, null, s)).toBe(true);
+    expect(loadGifts(s).map((g) => g.dedication)).toEqual(["dear", undefined]);
+    expect(setGiftDedication("gift-none", "dear", s)).toBe(false);
   });
 
   it("التغطية بعد العطاء: الشهرية ترفعها حتى الاكتمال، والمرّة الواحدة لا تغيّرها", () => {

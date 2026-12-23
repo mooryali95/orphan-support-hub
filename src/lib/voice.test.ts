@@ -26,6 +26,36 @@ describe("المعجم الموحَّد", () => {
     expect(offenders("ar", /متبرّع|متبرع/, /لا متبرّعٌ في صندوق/)).toEqual([]);
   });
 
+  it("«ملفّ» الطفل — لا كلمةٌ أعجمية له", () => {
+    expect(offenders("ar", /بروفايل/)).toEqual([]);
+  });
+
+  // جنسُ الطفل معروفٌ في ملفّه، والنصّ واحد: ما يُكتب على ملفّ طفلٍ أو طفلةٍ بعينها يصلح لهما.
+  it("ما يُكتب بجوار اسم الطفل لا يفترض أنّه ذكر", () => {
+    const child =
+      /^(components\/(OrphanCard|ExcessSuggestion|orphan\/|brand\/(Surplus|Mural)|profile\/|protection\/AccessGate|sponsorship\/(ChildExitNote|QualificationJourney|SponsorshipChildPage|ManageSponsorship)|matching\/SuggestionsPanel\.(stalled|building|completes)|support\/GuestChildMonthly|impact\/MyChildrenNow)|lib\/(event-labels|try-demo|try-sponsor-center)|routes\/(orphans\.orphanId|auth)\.)/;
+    const masculine =
+      /ملفّ?ه |ملفّ?ه$|احتياجه|حاجته|رحلته|برنامجه|كفالته|مدينته|تحصيله|لوازمه|مكفول|اكفله|(?<!من )تكفله|اجتازها| بلغها|^بلغها|سلّمها|توفّي الطفل|عاد الطفل|أتمّ الطفل/;
+    expect(offenders("ar", masculine).filter((x) => child.test(x))).toEqual([]);
+  });
+
+  it("«مسؤول الحماية» كلمةٌ واحدة في الشاشات والإشعارات والدليل", () => {
+    const other =
+      /ضابط (ال)?حماية|ضابطها|(مسؤولو?|مسؤولاً|مسؤولي) (ل?حماية|مفعّلاً لحماية) (ال)?طفل|child protection officer/i;
+    expect(offenders("ar", other)).toEqual([]);
+    expect(offenders("en", other)).toEqual([]);
+    for (const file of [
+      "docs/launch-runbook.ar.md",
+      "docs/runbook.ar.md",
+      "docs/launch-readiness-review.ar.md",
+      "docs/design/contact-center.ar.md",
+      "docs/profile/build.py",
+      "docs/profile/en.json",
+      "supabase/migrations/20261230120000_protection_and_notices.sql",
+    ])
+      expect(readFileSync(file, "utf8"), file).not.toMatch(other);
+  });
+
   it("«الجهة الميدانية» — لا «جهة الرعاية»", () => {
     expect(offenders("ar", /جهة الرعاية|جهات الرعاية|جهة رعاية/)).toEqual([]);
   });

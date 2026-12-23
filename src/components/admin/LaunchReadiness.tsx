@@ -35,11 +35,11 @@ const COPY = defineCopy("components/admin/LaunchReadiness", {
     comms_reply_address: "عنوان الرد على الرسائل",
     comms_captcha_secret: "سرّ captcha لنموذج التواصل",
     comms_captcha_site_key: "مفتاح موقع captcha لنموذج التواصل",
-    safeguarding_officer: "مسؤول حمايةٍ فعّال في المنصّة",
+    safeguarding_officer: "مسؤول الحماية مفعّلٌ في المنصّة",
     migrations_applied: "هجرات البناء مطبّقة على القاعدة",
     otp_template: "قالب رمز الدخول (إقرار)",
     smtp: "بريد SMTP للإنتاج (إقرار)",
-    child_protection: "مسؤول حماية الطفل وبديله مسمّيان (إقرار)",
+    child_protection: "مسؤول الحماية وبديله مسمّيان (إقرار)",
     retention_policy: "مدد الاستبقاء معتمدة (إقرار)",
     legal_approval: "الموافقة القانونية والمالية (إقرار)",
     wamy_vector_logo: "شعار الندوة المتّجه أو قرار إبقاء الحالي (إقرار)",
@@ -56,6 +56,10 @@ const COPY = defineCopy("components/admin/LaunchReadiness", {
     photo_consent: "موافقة أولياء الأمور على الصور (إقرار)",
     staff_mfa: "فريق الدولة كلّه بعاملٍ ثانٍ قبل نهاية المهلة",
     privacy_contact: "عنوان طلبات الخصوصية والعنوان البريدي للمتحكّم",
+    transfer_people: "من يجهّز تحويل الجهة الميدانية ومن يعتمده ومن يؤكّد وصوله، ثلاثة مختلفون",
+    transfer_fee_policy: "سياسة رسوم التحويل إلى الجهة الميدانية",
+    no_transfer_setting: "لم يُفعَّل إعداد التحويل لأيّ دولة بعد",
+    transfer_steps: { preparer: "المجهِّز", approver: "المعتمِد", confirmer: "المؤكِّد" },
   },
   en: {
     title: "What remains before launch",
@@ -89,7 +93,7 @@ const COPY = defineCopy("components/admin/LaunchReadiness", {
     migrations_applied: "The build's migrations are applied to the database",
     otp_template: "Sign in code template (attested)",
     smtp: "Production SMTP (attested)",
-    child_protection: "Child protection officer and deputy named (attested)",
+    child_protection: "Safeguarding officer and deputy named (attested)",
     retention_policy: "Retention periods approved (attested)",
     legal_approval: "Legal and finance approval (attested)",
     wamy_vector_logo: "WAMY vector logo, or a decision to keep the current one (attested)",
@@ -106,8 +110,19 @@ const COPY = defineCopy("components/admin/LaunchReadiness", {
     photo_consent: "Guardian consent for photos (attested)",
     staff_mfa: "Every country team member has a second factor before the grace end",
     privacy_contact: "Privacy request contact and the controller's postal address",
+    transfer_people:
+      "Who prepares the transfer to the care organisation, who approves it and who confirms it arrived, three different people",
+    transfer_fee_policy: "Fee policy for transfers to the care organisation",
+    no_transfer_setting: "No country has an active transfer setting yet",
+    transfer_steps: { preparer: "preparer", approver: "approver", confirmer: "confirmer" },
   },
 });
+
+/** «LK: approver» ← «LK: المعتمِد»؛ ما لا يُعرف يبقى كما جاء. */
+function stepName(item: string, names: Record<string, string>): string {
+  const [country, step = ""] = item.split(": ");
+  return names[step] ? `${country}: ${names[step]}` : item;
+}
 
 /** صفوف الإقرار المكتملة تُظهر من أقرّ ومتى. */
 const ATTESTED: ReadonlySet<string> = new Set(ATTEST_ITEMS);
@@ -171,8 +186,12 @@ export default function LaunchReadiness() {
                     {(r.status === "missing" || (ATTESTED.has(r.id) && r.status === "ok")) &&
                       r.items.length > 0 && (
                         <span className="block text-sm leading-6 break-words text-muted-foreground">
-                          {r.items[0] === "lift_requested" ? (
-                            t.lift_requested
+                          {r.items[0] === "lift_requested" ||
+                          r.items[0] === "no_transfer_setting" ? (
+                            t[r.items[0]]
+                          ) : r.id === "transfer_people" ? (
+                            // «LK: approver» من الخادم رمزٌ، ويُقرأ هنا باسم الخطوة.
+                            r.items.map((item) => stepName(item, t.transfer_steps)).join("، ")
                           ) : (
                             <bdi dir="ltr">{r.items.join(", ")}</bdi>
                           )}

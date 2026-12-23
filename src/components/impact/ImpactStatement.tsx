@@ -5,8 +5,8 @@ import { StatTile } from "@/components/kit/StatTile";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { useNow } from "@/hooks/useHydrated";
-import { formatMoney } from "@/lib/format";
-import { evidenceFromLedger, evidenceTotals } from "@/lib/impact-evidence";
+import { formatMoney, moneyMonth, riyadhToday } from "@/lib/format";
+import { evidenceFromLedger, evidenceTotals, writeGiven } from "@/lib/impact-evidence";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import type { KindSummaryPart } from "@/lib/impact-record";
 import type { MySponsorship } from "@/lib/sponsorships.functions";
@@ -158,10 +158,10 @@ export function ImpactStatement({
   );
   const inCare = list.filter(running).length;
   const since = started
-    .map((s) => (s.started_at ?? s.created_at).slice(0, 7))
+    .map((s) => moneyMonth(s.started_at ?? s.created_at))
     .sort()
     .at(0);
-  const nowMonth = now === null ? null : new Date(now).toISOString().slice(0, 7);
+  const nowMonth = now === null ? null : riyadhToday(new Date(now)).slice(0, 7);
   const summary = [
     since ? c.since(monthLabel(since, locale)) : null,
     c.children(inCare),
@@ -179,7 +179,7 @@ export function ImpactStatement({
   const given =
     totals.given.length === 0
       ? c.noGiven
-      : totals.given.map((t) => formatMoney(t.amount, t.currency, locale)).join(" · ");
+      : totals.given.map((t) => writeGiven(t, locale)).join(" · ");
   // one statement band: three figures on one card, parted by hairlines, one number size and
   // one label structure on every cell; on phones the three still sit in one row
   const tile =

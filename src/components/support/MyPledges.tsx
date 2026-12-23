@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
+import { GiftDedication } from "@/components/support/GiftDedication";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -17,7 +18,7 @@ const COPY = defineCopy("components/support/MyPledges", {
     emptyTitle: "لم تسجّل دعماً بعد",
     emptyText: "اختر يتيمًا أو مجموعة أو منطقة أو دولة أو مؤسسة، تأهيلاً أو عيناً.",
     status: {
-      pending: "بانتظار فتح التحصيل",
+      pending: "تعهّدٌ لم يُدفع",
       active: "نشط",
       fulfilled: "اكتمل",
       cancelled: "أُلغي",
@@ -43,7 +44,7 @@ const COPY = defineCopy("components/support/MyPledges", {
     emptyText:
       "Choose a child, a group, a region, a country or an organization, for capability building or in kind.",
     status: {
-      pending: "Waiting for payments to open",
+      pending: "Pledge, not paid",
       active: "Active",
       fulfilled: "Fulfilled",
       cancelled: "Cancelled",
@@ -139,6 +140,7 @@ export function MyPledges() {
                 </span>
                 <Badge variant="secondary">{stageLabel(p, c)}</Badge>
               </span>
+              <GiftDedication source="pledge" id={p.id} className="basis-full" />
             </li>
           ))}
         </ul>

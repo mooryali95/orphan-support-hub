@@ -85,6 +85,14 @@ describe("audit filters", () => {
     });
   });
 
+  it("keeps an action written with a dot, so the filter does filter", () => {
+    expect(parseAuditFilters({ action: "disbursement.created" }).action).toBe(
+      "disbursement.created",
+    );
+    for (const bad of ["a.b", "disbursement.", ".created", "a_b.c_d.e_f", "x; drop"])
+      expect(parseAuditFilters({ action: bad }).action).toBeNull();
+  });
+
   it("turns days into a start time", () => {
     expect(sinceOf(null, 0)).toBeNull();
     expect(sinceOf(1, 86_400_000)).toBe(new Date(0).toISOString());

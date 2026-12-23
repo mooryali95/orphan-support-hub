@@ -176,13 +176,12 @@ describe("العملة: خريطةٌ واحدة وسعرٌ واحد", () => {
   });
 
   /*
-   * ثلاثة مواضع تبني منسّق العملة نفسه (`narrowSymbol` ثم «US$» ← «$»). متطابقة
-   * اليوم؛ القائمة مقفلة كي لا يُضاف رابع. الأصل `formatMoney` في format.ts.
+   * موضعان يبنيان منسّق العملة نفسه (`narrowSymbol` ثم «US$» ← «$»). متطابقان
+   * اليوم؛ القائمة مقفلة كي لا يُضاف ثالث. الأصل `formatMoney` في format.ts.
    */
   it("منسّقات المبالغ معروفة العدد", () => {
     expect(SOURCES.filter((p) => code(p).includes("currencyDisplay"))).toEqual([
       "src/lib/currency.ts",
-      "src/lib/email/templates.ts",
       "src/lib/format.ts",
     ]);
   });
@@ -217,7 +216,6 @@ describe("العملة: خريطةٌ واحدة وسعرٌ واحد", () => {
       "src/components/intake/OrphanIntakeForm.tsx": 1,
       "src/components/map/WorldMap.tsx": 1,
       "src/components/map/layers.ts": 1,
-      "src/lib/email/templates.ts": 1,
       "src/lib/intake.functions.ts": 1,
       "src/lib/payments/creem.ts": 1,
       "src/lib/support-amounts.ts": 2,

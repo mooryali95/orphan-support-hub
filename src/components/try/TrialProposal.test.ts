@@ -129,7 +129,10 @@ async function sheet() {
   if (!renderer) throw new Error("Sheet did not mount");
   return renderer;
 }
-const amountOf = (s: ReactTestRenderer) => Number(s.root.findByType("input").props["value"]);
+/** the amount is the one number field; the radios of «on whose behalf» are inputs too */
+const amountInput = (s: ReactTestRenderer) =>
+  s.root.find((n) => n.type === "input" && n.props["type"] === "number");
+const amountOf = (s: ReactTestRenderer) => Number(amountInput(s).props["value"]);
 const text = (node: unknown): string =>
   typeof node === "string"
     ? node
@@ -186,7 +189,7 @@ describe("a trial proposal on the real support sheet", () => {
     const s = await sheet();
     await act(async () => button(s, "Use this amount")?.props["onClick"]());
     await act(async () => {
-      s.root.findByType("input").props["onChange"]({ target: { value: "73" } });
+      amountInput(s).props["onChange"]({ target: { value: "73" } });
     });
     await act(async () => s.update(createElement(SupportSheet, { ...props, stats: { ...stats } })));
     expect(amountOf(s)).toBe(73);

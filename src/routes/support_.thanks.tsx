@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { Loader2, ShieldCheck } from "lucide-react";
 
 import { CelebrateMark } from "@/components/kit/Celebrate";
+import { DedicationLine } from "@/components/support/DedicationLine";
 import { PledgeReceipt } from "@/components/support/PledgeReceipt";
 import { FUND_COPY, isFundLevel } from "@/lib/fund-levels";
 import { cn } from "@/lib/utils";
@@ -14,7 +15,7 @@ import { brandFor, pageTitle } from "@/config/brand";
 import { useGivingCopy } from "@/config/giving-tracks";
 import { claimStorageKey, tokenFromHash } from "@/lib/claim-token";
 import { countryName } from "@/lib/countries";
-import { formatMoney } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { claimGuestSupport } from "@/lib/guest-claim.functions";
 import {
   cancelGuestMonthly,
@@ -37,6 +38,7 @@ const HEAD = defineCopy("routes/support.thanks.head", {
 const COPY = defineCopy("routes/support.thanks", {
   ar: {
     thanks: "استلمنا دفعتك، جزاك الله خيراً.",
+    received: "استلمنا دفعتك.",
     headPending: "نؤكّد دفعتك",
     headNoToken: "إيصال دعمك",
     headPartial: "وصل دعمك، ورُدّ جزءٌ منه",
@@ -61,7 +63,7 @@ const COPY = defineCopy("routes/support.thanks", {
     claimTitle: "احفظ كفالتك في حسابك",
     claimStepsLabel: "خطوتان لحفظ دعمك",
     claimSteps: ["أدخل الرمز الذي يصل بريدك", "تمّ: دعمك في حسابك"],
-    claimLead: "تقارير من الميدان، وإيصالاتك، وإدارة دعمك في مكان واحد.",
+    claimLead: "إيصالاتك، وما يُعتمد من تقارير، وإدارة دعمك في مكان واحد.",
     sendCode: (to: string) => `أرسل رمز الدخول إلى ${to}`,
     noPassword: "لا حاجة لكلمة مرور.",
     later: "لاحقاً",
@@ -72,7 +74,8 @@ const COPY = defineCopy("routes/support.thanks", {
     signInTitle: (to: string) => `لـ${to} حسابٌ على المنصّة.`,
     signInLead: "ادخل إلى حسابك كالمعتاد، ثم تعود هنا لتربط دعمك.",
     signIn: "ادخل إلى حسابي",
-    needsReview: "نراجع هذه الدفعة لأنها لا تطابق ما بدأته. سنتواصل معك إن لزم.",
+    needsReview:
+      "نراجع هذه الدفعة لأنها لا تطابق ما بدأته. احتفظ برقم إيصالك، وراسلنا من صفحة التواصل إن أردت.",
     codeLabel: "الرمز الذي وصلك",
     codeSent: (to: string) => `أرسلنا رمزاً إلى ${to}.`,
     verify: "تحقّق واربط دعمي",
@@ -83,7 +86,7 @@ const COPY = defineCopy("routes/support.thanks", {
     security: (brand: string) => `رُبط دعمك بحساب على ${brand}. إن لم تكن أنت فتواصل معنا.`,
     toImpact: "شاهد أثرك",
     alreadyLinked: "رُبط هذا الدعم بحساب.",
-    mine: "حُفظ دعمك في حسابك، وتتابع تجهيزه وتسليمه من «أثري».",
+    mine: "حُفظ دعمك في حسابك. ما يُسجَّل من تجهيزه وتسليمه يظهر في «أثري».",
     refunded: "رُدّت هذه الدفعة.",
     cancelled: "لم تكتمل هذه الدفعة.",
     disputed: "هذه الدفعة قيد المراجعة لدى مزوّد الدفع.",
@@ -93,7 +96,7 @@ const COPY = defineCopy("routes/support.thanks", {
     reserved: (place: string) =>
       `طفلٌ في ${place} محجوزٌ لكفالتك. لن نحصّل الشهر الثاني قبل أن تسجّل.`,
     deadline: (date: string) => `سجّل قبل ${date} ليبقى الحجز وتستمرّ الكفالة.`,
-    monthlyClaimTitle: "سجّل الآن لتتعرّف على من تكفله وتصلك تقاريره",
+    monthlyClaimTitle: "سجّل الآن لتتعرّف على من تكفله وتتابع كفالته",
     monthlyReview:
       "لم يعد هذا الطفل متاحاً حين وصلت دفعتك، ولم نحصّل منك شيئاً بعدها. فريقنا يراجع دفعتك يدوياً، ويمكنك أن تطلب منه استرداداً كاملاً.",
     cancelMonthly: "ألغِ الكفالة الشهرية",
@@ -103,12 +106,13 @@ const COPY = defineCopy("routes/support.thanks", {
       "ألغينا الكفالة الشهرية. يبقى الشهر الأوّل دعماً لبلد الطفل، ولن نحصّل شيئاً بعده.",
     linkedChild: "ربطنا الكفالة بحسابك. تجد الطفل الآن في حسابك.",
     linkedResume:
-      "ربطنا الكفالة بحسابك. أوقفنا التحصيل حين انتهت المهلة، ولن نحصّل شيئاً دون موافقتك. نحفظ الطفل لك حتى نهاية مدّة الحجز، ثم يعود متاحاً للكفالة.",
+      "ربطنا الكفالة بحسابك. التحصيل موقوف، ولن نحصّل شيئاً دون موافقتك. نحفظ الطفل لك حتى نهاية مدّة الحجز، ثم يعود متاحاً للكفالة.",
     linkedGeneral:
       "انتهى الحجز قبل التسجيل، فربطنا دفعتك دعماً لبلد الطفل. يمكنك اختيار طفلٍ تكفله من حسابك.",
   },
   en: {
     thanks: "We received your payment. Thank you.",
+    received: "We received your payment.",
     headPending: "Confirming your payment",
     headNoToken: "Your support receipt",
     headPartial: "Your support arrived, and part of it was refunded",
@@ -133,7 +137,8 @@ const COPY = defineCopy("routes/support.thanks", {
     claimTitle: "Save your support to your account",
     claimStepsLabel: "Two steps to save your support",
     claimSteps: ["Enter the code sent to your email", "Done: your support is in your account"],
-    claimLead: "Field reports, your receipts, and managing your support in one place.",
+    claimLead:
+      "Your receipts, the reports that get approved, and managing your support in one place.",
     sendCode: (to: string) => `Send a sign-in code to ${to}`,
     noPassword: "No password needed.",
     later: "Later",
@@ -145,7 +150,7 @@ const COPY = defineCopy("routes/support.thanks", {
     signInLead: "Sign in to your account as usual, then come back here to link your support.",
     signIn: "Sign in to my account",
     needsReview:
-      "We're reviewing this payment because it doesn't match what you started. We'll contact you if needed.",
+      "We're reviewing this payment because it doesn't match what you started. Keep your receipt number, and write to us from the contact page if you wish.",
     codeLabel: "The code you received",
     codeSent: (to: string) => `We sent a code to ${to}.`,
     verify: "Verify and link my support",
@@ -157,7 +162,7 @@ const COPY = defineCopy("routes/support.thanks", {
       `Your support was linked to an account on ${brand}. If this wasn't you, contact us.`,
     toImpact: "See your impact",
     alreadyLinked: "This support is linked to an account.",
-    mine: "Your support is saved in your account. Follow its preparation and delivery in “My impact”.",
+    mine: "Your support is saved in your account. What is recorded of its preparation and delivery shows in “My impact”.",
     refunded: "This payment was refunded.",
     cancelled: "This payment wasn't completed.",
     disputed: "This payment is under review with the payment provider.",
@@ -168,7 +173,7 @@ const COPY = defineCopy("routes/support.thanks", {
       `A child in ${place} is reserved for you. We will not charge the second month until you sign up.`,
     deadline: (date: string) =>
       `Sign up before ${date} to keep the reservation and the sponsorship.`,
-    monthlyClaimTitle: "Sign up now to meet who you sponsor and get their reports",
+    monthlyClaimTitle: "Sign up now to meet who you sponsor and follow the sponsorship",
     monthlyReview:
       "This child was no longer available when your payment arrived, and nothing more was charged. Our team is reviewing your payment by hand, and you can ask it for a full refund.",
     cancelMonthly: "Cancel the monthly sponsorship",
@@ -179,7 +184,7 @@ const COPY = defineCopy("routes/support.thanks", {
       "We cancelled the monthly sponsorship. The first month stays as support for the child's country, and nothing is charged after it.",
     linkedChild: "Your sponsorship is linked to your account. You can now meet the child there.",
     linkedResume:
-      "Your sponsorship is linked to your account. We stopped charging when the window ended and will charge nothing without your consent. We hold the child for you until the reservation ends, then the child becomes available again.",
+      "Your sponsorship is linked to your account. Charging is stopped, and we will charge nothing without your consent. We hold the child for you until the reservation ends, then the child becomes available again.",
     linkedGeneral:
       "The reservation ended before you signed up, so your payment is linked as support for the child's country. You can choose a child to sponsor from your account.",
   },
@@ -376,10 +381,15 @@ function GuestThanks() {
   const headline = thanksHeadline(token, receipt);
   const refund = receipt ? refundStateOf(receipt) : "none";
   const refunded = Number(receipt?.refunded_amount ?? 0);
+  // سطر الندوة يحمل الدعاء برقم الإيصال: حين يُكتب لا يسبقه العنوان إليه.
+  const trust =
+    headline === "paid" && receipt?.receipt_no
+      ? brandFor(locale).ownerTrustLine(receipt.receipt_no)
+      : null;
   const title = {
     no_token: t.headNoToken,
     pending: t.headPending,
-    paid: t.thanks,
+    paid: trust ? t.received : t.thanks,
     claimed: t.thanks,
     partially_refunded: t.headPartial,
     refunded: t.headRefunded,
@@ -392,13 +402,7 @@ function GuestThanks() {
   return (
     <main id="main" className="mx-auto max-w-md px-4 py-10">
       {/* the owner's letterhead; its trust line only for a confirmed payment (thanksHeadline "paid") */}
-      <OwnerLetterhead
-        trust={
-          headline === "paid" && receipt?.receipt_no
-            ? brandFor(locale).ownerTrustLine(receipt.receipt_no)
-            : null
-        }
-      >
+      <OwnerLetterhead trust={trust}>
         {celebrate && <CelebrateMark className="mx-auto size-12" />}
         <h1
           className={`text-h1 mt-3 font-bold text-balance ${celebrate ? "celebrate-text text-primary" : ""}`}
@@ -497,6 +501,13 @@ function GuestThanks() {
         />
       )}
 
+      {/* only while the gift stands: never beside a refund in full, a review or a dispute */}
+      {(celebrate || headline === "partially_refunded") && (
+        <DedicationLine
+          relation={receipt?.dedication}
+          className="mt-4 text-center text-muted-foreground"
+        />
+      )}
       {refund === "full" && <StatusLine text={t.refunded} />}
       {refund === "partial" && <StatusLine text={t.partialNote} />}
       {receipt?.status === "cancelled" && <StatusLine text={t.cancelled} />}
@@ -509,11 +520,7 @@ function GuestThanks() {
           <p className="font-bold">{t.reserved(countryName(receipt.country, locale))}</p>
           {receipt.claim_deadline && (
             <p className="text-muted-foreground">
-              {t.deadline(
-                new Date(receipt.claim_deadline).toLocaleDateString(locale === "ar" ? "ar" : "en", {
-                  dateStyle: "long",
-                }),
-              )}
+              {t.deadline(formatDate(receipt.claim_deadline, locale, "long"))}
             </p>
           )}
         </div>
@@ -675,7 +682,7 @@ function GuestThanks() {
             <div className="mt-4 space-y-2">
               <Button
                 size="lg"
-                className="min-h-12 w-full whitespace-normal"
+                className="h-auto min-h-12 w-full whitespace-normal"
                 disabled={busy}
                 onClick={requestCode}
               >

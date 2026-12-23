@@ -14,6 +14,7 @@ import type { ProgressReportView } from "@/lib/impact.functions";
 import { copyOf, defineCopy, parseLocale, type Locale } from "@/lib/locale";
 import { registerDemo } from "@/lib/data-port";
 import { registerChildUpdateDemos } from "@/lib/try-child-updates";
+import { registerGiftDedicationDemos } from "@/lib/try-gift-dedication";
 import { registerPreviousVisitDemo } from "@/lib/try-previous-visit";
 import { registerReportMonthsDemo } from "@/lib/try-report-months";
 import { LIFECYCLE_ERRORS } from "@/lib/sponsorship-lifecycle";
@@ -102,9 +103,9 @@ export function tryReadySimilar(
 const COPY = defineCopy("lib/try-sponsor-center", {
   ar: {
     reports: [
-      "انتظم في الدراسة هذا الشهر، وتحسّن تحصيله في القراءة. وصلت سلّة الغذاء بمستند استلام.",
-      "اكتملت لوازمه المدرسية، وأتمّ الفحص الصحي الدوري. شارك في نشاط المجموعة الأسبوعي.",
-      "أنهى الفصل الدراسي بتقدّم، ويواظب على حلقة التحفيظ. سُلِّمت الكفالة كاملةً بمستند.",
+      "انتظامٌ في الدراسة هذا الشهر، وتحسّنٌ في القراءة. وصلت سلّة الغذاء بمستند استلام.",
+      "اكتملت اللوازم المدرسية، وتمّ الفحص الصحي الدوري، مع مشاركةٍ في نشاط المجموعة الأسبوعي.",
+      "انتهى الفصل الدراسي بتقدّم، مع مواظبةٍ على حلقة التحفيظ. سُلِّمت الكفالة كاملةً بمستند.",
     ],
     programs: ["مسار القارئ الصغير", "مسار المهارات الحياتية", "مسار الحفظ المتقن"],
     programSummary: "مسار تأهيلٍ نموذجيٌّ في التجربة، بمحطّاتٍ ستّ تُعتمد كلٌّ منها بقياس.",
@@ -515,6 +516,7 @@ export function registerSponsorCenterDemos() {
   if (registered) return;
   registered = true;
   registerChildUpdateDemos();
+  registerGiftDedicationDemos();
   registerPreviousVisitDemo();
   registerReportMonthsDemo();
   registerDemo("verify.public", async ({ data }: Input<{ orphanId: string }>) =>
@@ -570,6 +572,22 @@ export function registerSponsorCenterDemos() {
   registerDemo("sponsor.pay", async () => ({
     ok: false as const,
     error: copyOf(COPY, uiLocale()).payDemo,
+  }));
+  // لا شهر متعثّراً في التجربة ولا خصم أوقفناه ولا بطاقة: لا يُعرض «حدّث بطاقتك» ولا «تابع
+  // الكفالة»، ولا يُسأل الخادم عن شيءٍ منها.
+  registerDemo("gifts.state", async () => ({
+    ok: true as const,
+    sponsorships: trySponsorships(uiLocale())
+      .filter((s) => s.status === "active" || s.status === "paused")
+      .map((s) => ({ id: s.id, past_due_month: null, charge: "on" as const })),
+  }));
+  registerDemo("billing.resume", async () => ({
+    ok: false as const,
+    reason: "not_released" as const,
+  }));
+  registerDemo("billing.portal", async () => ({
+    ok: false as const,
+    reason: "no_card_page" as const,
   }));
   // a fresh visitor opening a sponsorship or statement link directly sees the sample gift
   registerDemo("sponsor.manage.list", async () => {

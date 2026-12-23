@@ -35,7 +35,8 @@ function FaqAr() {
       <Section title="ما الذي أدفع مقابله؟">
         <p>
           اشتراك شهري في برامج محدّدة تُقدَّم لليتيم: دعم دراسي أو تأهيل مهني أو دعم نفسي أو متابعة
-          صحّية أو احتياج معيشي. ولكل برنامج وصف ومخرجات وسعر معلن، وتصلك تقارير عمّا سُلِّم فعلاً.
+          صحّية أو احتياج معيشي. ولكل برنامج وصف ومخرجات وسعر معلن، وما سُلِّم فعلاً يظهر في «أثري»
+          بمستنده.
         </p>
       </Section>
 
@@ -44,7 +45,7 @@ function FaqAr() {
           نعم. الكفالة <strong>تبرّعٌ تطوّعي</strong> تقدّمه للندوة العالمية للشباب الإسلامي، مالكة
           المنصّة، لتصرفه على رعاية اليتيم الذي اخترته أو البرنامج الذي سمّيته (معيشةً وتعليماً
           وصحّة) عبر مكاتبها وشركائها الميدانيين. وكل مبلغٍ مربوطٌ بطفلٍ أو برنامج، وله فاتورة
-          وإيصالٌ شهري، وتصلك تقارير دورية بما يرفعه المكتب، ويمكنك إيقاف الكفالة متى شئت.
+          وإيصالٌ شهري، وما يُعتمد من تقارير المكتب يظهر في «أثري»، ويمكنك إيقاف الكفالة متى شئت.
         </p>
         <p>
           ولا تحسم المنصّة كون مبلغك زكاةً أو صدقة، ولا تصنّفه زكاةً تلقائياً؛ فإن نويتَه زكاةً
@@ -79,15 +80,19 @@ function FaqAr() {
 
       <Section title="هل يمكنني التواصل مع الطفل؟">
         <p>
-          لا. وهذا مقصود: التواصل المباشر يُنشئ علاقة غير محمية لطرفين أحدهما طفل. والتقارير الدورية
-          هي القناة، وتمرّ بالجهة الميدانية والإدارة.
+          لا. وهذا مقصود: التواصل المباشر يُنشئ علاقة غير محمية لطرفين أحدهما طفل. والتقارير
+          المعتمدة هي القناة، وتمرّ بالجهة الميدانية والإدارة.
         </p>
       </Section>
 
       <Section title="متى تصلني التقارير؟">
         <p>
-          دورياً من الجهة الميدانية، وبعد اعتماد الإدارة لها. ويصلك إشعار في المنصّة وبريد عند نشر
-          كل تقرير.
+          لا موعد ثابت لها. تكتبها الجهة الميدانية، وتظهر في «أثري» بعد أن تعتمدها الإدارة، ومعها
+          إشعارٌ داخل المنصّة.
+        </p>
+        <p data-reports-status="pending">
+          <strong>قيد الاعتماد القانوني:</strong> ما تقوله هذه الصفحة عن التقارير مسودةٌ حتى تعتمدها
+          الندوة.
         </p>
       </Section>
 
@@ -97,7 +102,7 @@ function FaqAr() {
           <Link to="/safeguarding" className="py-3">
             صفحة الإبلاغ عن قلقٍ يخصّ حماية طفل
           </Link>
-          ، بحسابٍ أو بدونه. ولا يقرأ البلاغ إلا فريق الإدارة. وإن كان الطفل في خطرٍ الآن فاتّصل
+          ، بحسابٍ أو بدونه. ولا يقرأ البلاغ إلا مسؤولو الحماية. وإن كان الطفل في خطرٍ الآن فاتّصل
           بالطوارئ في بلدك أوّلاً.
         </p>
       </Section>
@@ -105,9 +110,9 @@ function FaqAr() {
       <Section title="هل أستطيع الإلغاء؟">
         <p>
           نعم، في أي وقت من لوحتك، بلا رسوم ولا مساءلة، والكفالة الشهرية بلا حساب تُلغى من رابط
-          إيصالها. ولا تنتهي فوراً: تبقى جاريةً حتى آخر الشهر الذي دفعته فيصل الطفلَ كاملاً، ثم
-          تنتهي ولا يُحصَّل منك شيءٌ بعدها. وإن كان الظرف مؤقّتاً فكفالة التحويل البنكي تُوقَف شهراً
-          إلى ثلاثة، أو يُخفَّض مبلغها.
+          إيصالها. ولا تنتهي فوراً: تبقى جاريةً حتى آخر الشهر الذي دفعته، ثم تنتهي ولا يُحصَّل منك
+          شيءٌ بعدها. وإن كان الظرف مؤقّتاً فكفالة التحويل البنكي تُوقَف شهراً إلى ثلاثة، أو يُخفَّض
+          مبلغها.
         </p>
       </Section>
 
@@ -163,8 +168,8 @@ function FaqEn() {
         <p>
           A monthly subscription to specific programs delivered to the orphan: academic support,
           vocational qualification, psychosocial support, health follow-up or a living need. Each
-          program has a published description, outcomes and price, and you receive reports on what
-          was actually delivered.
+          program has a published description, outcomes and price, and what was actually delivered
+          shows in “My impact” with its document.
         </p>
       </Section>
 
@@ -174,8 +179,8 @@ function FaqEn() {
           Youth (WAMY), which owns the platform. WAMY spends it on the care of the child you chose
           or the program you named (living costs, education and health) through its offices and
           field partners. Every amount is tied to a child or a program and comes with an invoice and
-          a monthly receipt. You receive regular reports based on what the office submits, and you
-          can stop your sponsorship at any time.
+          a monthly receipt. The office's reports show in “My impact” once approved, and you can
+          stop your sponsorship at any time.
         </p>
         <p>
           The platform does not decide whether your gift counts as zakat or sadaqah, and it does not
@@ -214,15 +219,19 @@ function FaqEn() {
       <Section title="Can I contact the child?">
         <p>
           No, by design. Direct contact creates an unprotected relationship between two parties, one
-          of whom is a child. Regular reports are the channel, and they pass through the care
+          of whom is a child. Approved reports are the channel, and they pass through the care
           organization and the administration.
         </p>
       </Section>
 
       <Section title="When will I receive reports?">
         <p>
-          Regularly from the field organization, after the administration approves them. You get a
-          notification on the platform and an email whenever a report is published.
+          There is no fixed date. The field organization writes them, and they show in “My impact”
+          after the administration approves them, with a notification on the platform.
+        </p>
+        <p data-reports-status="pending">
+          <strong>Pending legal approval:</strong> what this page says about reports is a draft
+          until WAMY approves it.
         </p>
       </Section>
 
@@ -232,8 +241,8 @@ function FaqEn() {
           <Link to="/safeguarding" className="py-3">
             child protection concern page
           </Link>
-          , with or without an account. Only the admin team reads reports. If a child is in danger
-          right now, call the emergency services in your country first.
+          , with or without an account. Only safeguarding officers read reports. If a child is in
+          danger right now, call the emergency services in your country first.
         </p>
       </Section>
 
@@ -241,9 +250,9 @@ function FaqEn() {
         <p>
           Yes, at any time from your dashboard, with no fees and no questions; a monthly sponsorship
           paid without an account is cancelled from its receipt link. It does not stop instantly: it
-          runs to the end of the month you already paid, so the child receives it in full, and
-          nothing is charged after that. If the pause is temporary, a bank-transfer sponsorship can
-          be paused for one to three months or have its amount lowered.
+          runs to the end of the month you already paid, and nothing is charged after that. If the
+          pause is temporary, a bank-transfer sponsorship can be paused for one to three months or
+          have its amount lowered.
         </p>
       </Section>
 

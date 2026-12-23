@@ -20,13 +20,31 @@ describe("guest first: browsing and giving never wait for a sign in", () => {
     expect(src.indexOf("data-guest-unsent")).toBeLessThan(src.indexOf("{t.start}"));
   });
 
+  it("«on whose behalf» is one choice for the guest, the account and the sign in between them", () => {
+    const src = read("./orphans.$orphanId.tsx");
+    expect(src.match(/<DedicationSlot/g)).toHaveLength(1);
+    // the guest's own payment carries it, both ways to sign in keep it, and the account sends it
+    expect(src).toContain("dedication={dedication}");
+    const drafts = [...src.matchAll(/saveDraft\(\{([^}]*)\}\)/g)].map((m) => m[1]);
+    expect(drafts).toHaveLength(2);
+    for (const d of drafts) expect(d).toMatch(/\bdedication,/);
+    expect(src).toContain("setDedication(draft.dedication)");
+    expect(src).toContain("...(dedication ? { dedication } : {})");
+    expect(read("../components/support/GuestChildMonthly.tsx")).toContain(
+      "...(dedication ? { dedication } : {})",
+    );
+    // below the amount, above what pays; and never in the address bar
+    expect(src.indexOf("<DedicationSlot")).toBeGreaterThan(src.indexOf('id="amount"'));
+    expect(src.indexOf("<DedicationSlot")).toBeLessThan(src.indexOf("<GuestChildMonthly"));
+  });
+
   it("supporting a place from the map links to the guest sheet for everyone", () => {
     const src = read("../components/map/MapActions.tsx");
     expect(src).not.toContain("AuthDialog");
   });
 
   it("the sign in sheet scrolls inside itself so every option stays above the keyboard", () => {
-    const src = read("../components/auth/AuthDialog.tsx");
+    const src = read("../components/auth/AuthSheet.tsx");
     expect(src).toContain("overflow-y-auto");
     expect(src).toContain("max-h-[calc(100dvh-2rem)]");
     expect(src).toContain("max-sm:top-4");

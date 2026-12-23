@@ -3,6 +3,7 @@
  * المنظر الحقيقي والتجربة معاً: الدمج بالتاريخ، والتصفية بالنوع، وعدّ ما لدى الداعم من كلّ
  * نوع لسطر الملخّص. لا جمع بين الأنواع ولا تحويل عملة: كلّ صفٍّ يبقى بدليله هو.
  */
+import { moneyMonth } from "@/lib/format";
 import {
   deliveryReached,
   journeySteps,
@@ -128,7 +129,7 @@ export function supportRecord(
     const at = Number.isNaN(t)
       ? item.at
       : new Date(t + Math.max(0, item.months) * MONTH_MS).toISOString();
-    const base = { id: `q-${item.id}`, kind: "qualification" as const, at, month: at.slice(0, 7) };
+    const base = { id: `q-${item.id}`, kind: "qualification" as const, at, month: moneyMonth(at) };
     if (item.journey) {
       const open = journeySteps(item.journey).find((s) => s.current);
       return {

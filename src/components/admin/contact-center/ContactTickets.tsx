@@ -37,7 +37,7 @@ const COPY = defineCopy("components/admin/contact-center/ContactTickets", {
   },
 });
 
-/** تذاكر الجهة في بطاقتها: بلا نص، والحماية لضابطها وحده (من القاعدة). */
+/** تذاكر الجهة في بطاقتها: بلا نص، والحماية لمسؤولها وحده (من القاعدة). */
 export function ContactTickets({ id }: { id: string }) {
   const t = useCopy(COPY);
   const locale = useLocale();

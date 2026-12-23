@@ -62,6 +62,8 @@ export type TicketRow = {
   merged_into: string | null;
   close_reason: string | null;
   breach: Breach;
+  /** طلب صاحب البلاغ محو بياناته، والنصّ باقٍ ينتظر مسؤول الحماية (20261230120000). */
+  erasure_waiting: boolean;
 };
 
 export type TicketMessage = {
@@ -102,6 +104,13 @@ export type OfficerRow = {
   me: boolean;
 };
 
+/** من يصلح للتكليف، ومن غاب لأنّه بلا عاملٍ ثانٍ، واسم كلّ من في القائمتين بمعرّفه. */
+export type OfficerCandidates = {
+  people: { user_id: string; name: string | null; email_masked: string }[];
+  no_factor: number;
+  names: Record<string, string>;
+};
+
 export const TICKET_ERRORS = [
   "not_found",
   "forbidden",
@@ -122,6 +131,9 @@ export const TICKET_ERRORS = [
   "bad_template",
   "bad_body",
   "reply_cap",
+  "mfa_required",
+  "no_erasure_request",
+  "close_first",
 ] as const;
 export type TicketError = (typeof TICKET_ERRORS)[number] | "failed";
 

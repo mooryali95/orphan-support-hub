@@ -3,7 +3,9 @@ import { FlaskConical } from "lucide-react";
 import { useState } from "react";
 
 import { Busy, Failed, NeedsUpdate } from "@/components/admin/data/shared";
+import { SOURCES_COPY } from "@/components/admin/data/sources-copy";
 import { LoadMore } from "@/components/admin/data/keyset";
+import { Name } from "@/components/kit/Name";
 import { Button } from "@/components/ui/button";
 import { countryName } from "@/lib/countries";
 import { useDataFn, useDataKey } from "@/lib/data-port";
@@ -19,6 +21,7 @@ import {
   type AuditRow,
 } from "@/lib/governance";
 import { getAuditLog } from "@/lib/governance.functions";
+import { useActivityWords } from "@/lib/activity-words";
 import { useCopy, useLocale } from "@/lib/locale";
 
 import { GOVERNANCE_COPY } from "./copy";
@@ -32,6 +35,8 @@ const SELECT =
  */
 export function AuditLogViewer() {
   const t = useCopy(GOVERNANCE_COPY);
+  const words = useActivityWords();
+  const fields = useCopy(SOURCES_COPY).fields as Record<string, string>;
   const locale = useLocale();
   const demo = useDemo();
   const [filters, setFilters] = useState<AuditFilters>(NO_FILTERS);
@@ -91,7 +96,7 @@ export function AuditLogViewer() {
             <option value="">{t.any}</option>
             {(facets?.actions ?? (filters.action ? [filters.action] : [])).map((a) => (
               <option key={a} value={a}>
-                {a}
+                {words.action(a)}
               </option>
             ))}
           </select>
@@ -106,7 +111,7 @@ export function AuditLogViewer() {
             <option value="">{t.any}</option>
             {(facets?.entities ?? (filters.entity ? [filters.entity] : [])).map((a) => (
               <option key={a} value={a}>
-                {a}
+                {words.thing(a)}
               </option>
             ))}
           </select>
@@ -176,17 +181,15 @@ export function AuditLogViewer() {
                 </time>
                 <div className="min-w-0">
                   <p className="leading-7">
-                    <span className="font-semibold">{r.actor ?? t.system}</span>
-                    <span aria-hidden="true"> · </span>
-                    <bdi dir="ltr" className="font-mono text-xs">
-                      {r.action}
-                    </bdi>
-                    {(r.code || r.entity) && (
+                    <span className="font-semibold">
+                      <Name>{r.actor ?? t.system}</Name>
+                    </span>
+                    {": "}
+                    {words.action(r.action)}
+                    {r.code && (
                       <>
                         <span aria-hidden="true"> · </span>
-                        <bdi dir="ltr" className="font-mono text-xs">
-                          {r.code ?? r.entity}
-                        </bdi>
+                        <bdi dir="ltr">{r.code}</bdi>
                       </>
                     )}
                     {r.country && (
@@ -200,9 +203,11 @@ export function AuditLogViewer() {
                     <dl className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 text-xs">
                       {detailPairs(r.detail).map(([k, v]) => (
                         <div key={k} className="flex gap-1">
-                          <dt>{k}</dt>
-                          <dd dir="ltr" className="font-mono">
-                            {v}
+                          <dt>{words.key(k)}:</dt>
+                          <dd>
+                            <Name>
+                              {k === "field" ? (fields[v] ?? words.value(v)) : words.value(v)}
+                            </Name>
                           </dd>
                         </div>
                       ))}

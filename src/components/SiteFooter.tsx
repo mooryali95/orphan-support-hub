@@ -11,8 +11,7 @@ import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 
 const COPY = defineCopy("components/SiteFooter", {
   ar: {
-    about:
-      "منصّةٌ تصل الداعم باليتيم عبر ملفّاتٍ توثّقها مكاتب الندوة وشركاؤها الميدانيون، بمتابعةٍ شهرية وتقارير أثرٍ موثّقة.",
+    about: "منصّةٌ تصل الداعم باليتيم عبر ملفّاتٍ توثّقها مكاتب الندوة وشركاؤها الميدانيون.",
     nav: "روابط التذييل",
     platform: "المنصّة",
     supportGroup: "الدعم",
@@ -41,7 +40,7 @@ const COPY = defineCopy("components/SiteFooter", {
   },
   en: {
     about:
-      "A platform that connects sponsors with orphans through files documented by WAMY's offices and field partners, with monthly follow-up and transparent impact reports.",
+      "A platform that connects sponsors with orphans through files documented by WAMY's offices and field partners.",
     nav: "Footer links",
     platform: "Platform",
     supportGroup: "Support",

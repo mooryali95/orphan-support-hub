@@ -91,8 +91,10 @@ BEGIN
     RAISE EXCEPTION 'FAIL — تجميدٌ بلا سبب';
   END IF;
   _r := public.admin_orphan_freeze(_o, 'بلاغ تلاعب قيد التحقيق');
-  IF public.admin_security_switches(_o)->'frozen'->>'reason' IS DISTINCT FROM 'بلاغ تلاعب قيد التحقيق' THEN
-    RAISE EXCEPTION 'FAIL — حال التجميد لا تظهر للإدارة';
+  -- المدير يقرأ «مراجعة» بلا نصّ ولا يرفعها؛ والتجميد بلا رمزٍ مراجعة
+  IF (public.admin_security_switches(_o)->'frozen') - 'at'
+     IS DISTINCT FROM '{"code":"review","reason":null,"can_lift":false}'::jsonb THEN
+    RAISE EXCEPTION 'FAIL — حال التجميد لا تظهر للإدارة كما ينبغي: %', public.admin_security_switches(_o);
   END IF;
   IF NOT (_r->>'ok')::boolean OR public.golden_accepts_new_support(_o)
      OR (public.public_verification(_o)->>'accepts')::boolean
@@ -123,6 +125,14 @@ BEGIN
     RAISE EXCEPTION 'FAIL — رُفع التجميد بجلسة aal1';
   END IF;
   PERFORM set_config('request.jwt.claims', _admin2, true);
+  IF public.admin_orphan_unfreeze(_o)->>'code' IS DISTINCT FROM 'officer_only' OR public.golden_accepts_new_support(_o) THEN
+    RAISE EXCEPTION 'FAIL — مديرٌ ليس مسؤول حماية رفع تجميد مراجعة';
+  END IF;
+  INSERT INTO public.cc_safeguarding_officers (user_id, granted_by)
+  VALUES (auth.uid(), 'a9600000-0000-4000-8000-000000000003');
+  IF public.admin_security_switches(_o)->'frozen'->>'reason' IS DISTINCT FROM 'بلاغ تلاعب قيد التحقيق' THEN
+    RAISE EXCEPTION 'FAIL — مسؤول الحماية لا يقرأ سبب التجميد';
+  END IF;
   _r := public.admin_orphan_unfreeze(_o);
   IF NOT (_r->>'ok')::boolean OR NOT public.golden_accepts_new_support(_o) THEN
     RAISE EXCEPTION 'FAIL — رفع التجميد لم يُعد الملف';
@@ -131,7 +141,7 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM public.integrity_log WHERE kind = 'sec_orphan_unfrozen' AND orphan_id = _o) THEN
     RAISE EXCEPTION 'FAIL — التجميد ورفعه لم يُسجَّلا';
   END IF;
-  RAISE NOTICE 'PASS — التجميد يوقف الكفالة الجديدة والكتابة الذهبية، ورفعه بعاملٍ ثانٍ';
+  RAISE NOTICE 'PASS — التجميد يوقف الكفالة الجديدة والكتابة الذهبية، ورفعه لمسؤول الحماية بعاملٍ ثانٍ';
 
   -- ٥) إيقاف دخول الندوة للإدارة وحدها، والخادم يقرؤه
   PERFORM set_config('request.jwt.claims', _sup2, true);
@@ -162,7 +172,7 @@ BEGIN
      OR has_function_privilege('anon', 'public.sso_disabled()', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.security_event(text, jsonb, uuid)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.mfa_refusal(text, uuid, jsonb)', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.admin_orphan_freeze(uuid, text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.admin_orphan_freeze(uuid, text, text)', 'EXECUTE')
      OR NOT has_function_privilege('service_role', 'public.sso_log_failure(text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'FAIL — صلاحيات دوال الدفعة الثانية';
   END IF;

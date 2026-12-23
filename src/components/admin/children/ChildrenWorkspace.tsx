@@ -23,9 +23,11 @@ import {
 import { setIntakeCountryException } from "@/lib/child-profile.functions";
 import { profileErrorText } from "@/lib/child-profile";
 import { getChildFile } from "@/lib/golden-record.functions";
+import { STATUS_COPY } from "@/components/sponsorship/status-copy";
 import { DOC_LABELS, listOrphanDocuments } from "@/lib/intake.functions";
 import { formatDate, formatMoney, ORPHAN_STATUS_LABELS } from "@/lib/format";
 
+const SPONSORSHIP_STATUS: Record<string, string> = STATUS_COPY.ar;
 const ChildProfileAccess = lazy(() => import("@/components/admin/children/ChildProfileAccess"));
 const ChildProfileEntries = lazy(() => import("@/components/admin/children/ChildProfileEntries"));
 
@@ -313,6 +315,16 @@ function ChildDetail({ id, accessLog, admin }: { id: string; accessLog: boolean;
             <dt className="inline text-muted-foreground">المموَّل: </dt>
             <dd className="inline">{money(o.funded)}</dd>
           </div>
+          {(o.funded_other ?? []).length > 0 && (
+            <div className="sm:col-span-2">
+              <dt className="inline text-muted-foreground">
+                كفالات بعملة أخرى لا تدخل في المموَّل:{" "}
+              </dt>
+              <dd className="inline">
+                {o.funded_other.map((x) => formatMoney(Number(x.amount), x.currency)).join(" · ")}
+              </dd>
+            </div>
+          )}
         </dl>
         <Button variant="outline" onClick={() => setSheet(true)}>
           ملف المصادر وتاريخ الحقول
@@ -327,7 +339,7 @@ function ChildDetail({ id, accessLog, admin }: { id: string; accessLog: boolean;
           <ul className="space-y-1">
             {o.needs.map((n, i) => (
               <li key={i}>
-                {n.title} — {money(n.amount)}
+                {n.title}: {money(n.amount)}
               </li>
             ))}
           </ul>
@@ -348,7 +360,7 @@ function ChildDetail({ id, accessLog, admin }: { id: string; accessLog: boolean;
           {Object.keys(o.sponsorships).length === 0
             ? "لا كفالات"
             : Object.entries(o.sponsorships)
-                .map(([k, v]) => `${k} ${v}`)
+                .map(([k, v]) => `${SPONSORSHIP_STATUS[k] ?? "أخرى"} ${v}`)
                 .join(" · ")}
         </p>
       </Section>
@@ -397,7 +409,7 @@ function ChildDetail({ id, accessLog, admin }: { id: string; accessLog: boolean;
           <ul className="space-y-1">
             {docs.data.documents.map((d) => (
               <li key={d.id}>
-                {DOC_LABELS[d.kind as string] ?? String(d.kind)} —{" "}
+                {DOC_LABELS[d.kind as string] ?? String(d.kind)}:{" "}
                 {d.verified ? "موثّقة" : "غير موثّقة"} · {formatDate(d.created_at)}
               </li>
             ))}

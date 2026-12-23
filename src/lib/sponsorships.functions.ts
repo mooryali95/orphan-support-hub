@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { withM5 } from "@/integrations/supabase/types.extra";
+import { GIFT_RELATIONS } from "@/lib/gift-dedication";
 import {
   needOnly,
   parsePayOptions,
@@ -11,6 +12,7 @@ import {
 } from "@/lib/pay-options";
 import { publicClient } from "@/lib/protection.functions";
 import { lifecycleError } from "@/lib/sponsorship-lifecycle";
+import { paidTerms } from "@/lib/sponsorship-terms";
 import { onlyFocus } from "@/lib/focus-filter";
 import { untypedRpc } from "@/lib/rpc-call";
 import { refuse } from "@/lib/start-refusals";
@@ -240,6 +242,8 @@ export const createSponsorship = createServerFn({ method: "POST" })
           .string()
           .regex(/^[A-Z]{3}$/)
           .optional(),
+        /** «هذا العطاء عن والدتي»: صلةٌ بلا اسم في جدولها وحدها، لا على صفّ الكفالة. */
+        dedication: z.enum(GIFT_RELATIONS).nullable().optional(),
       })
       .parse(input),
   )
@@ -257,6 +261,17 @@ export const createSponsorship = createServerFn({ method: "POST" })
     }
     if (!orphan || !["approved", "fully_sponsored"].includes(orphan.status)) {
       return { ok: false as const, ...refuse("file_unavailable") };
+    }
+
+    // بلدٌ لم يُفتح تحصيله: لا كفالة معلّقة تنتظر دفعاً مرفوضاً. وملفٌّ مغلق يقول قوله مُشغّل الإدراج.
+    // وقراءةٌ تعذّرت لا تمنع هنا: بدء الدفع يعيد السؤال نفسه ويُغلق.
+    const asker = untypedRpc(supabase);
+    const open = await asker.rpc("transfer_support_open", { _orphan: data.orphanId });
+    if (open.data === false) {
+      const file = await asker.rpc("public_verification", { _orphan: data.orphanId });
+      if ((file.data as { accepts?: boolean } | null)?.accepts !== false) {
+        return { ok: false as const, ...refuse("country_not_ready") };
+      }
     }
 
     // عملة دفعٍ غير عملة الحاجة: يُتحقَّق أنها ممّا يُدفع به لهذا الطفل، ويُحسب
@@ -344,6 +359,8 @@ export const createSponsorship = createServerFn({ method: "POST" })
     // سجلّ المدفوعات يُكتب من webhook بوابة الدفع عبر service_role حصراً،
     // فلا يستطيع العميل تلفيق قيد بحالة "paid". قيد الدفعة يُنشأ في المرحلة 3
     // مع نيّة الدفع لدى المزوّد.
+    const { saveMyDedication } = await import("@/lib/gift-dedication.server");
+    await saveMyDedication(supabase, "sponsorship", created.id, data.dedication);
     return { ok: true as const, sponsorshipId: created.id };
   });
 
@@ -375,7 +392,7 @@ export const listMySponsorships = createServerFn({ method: "GET" })
             order: (
               c: string,
               o: { ascending: boolean },
-            ) => PromiseLike<{ data: MySponsorship[] | null; error: { message: string } | null }>;
+            ) => PromiseLike<{ data: SponsorshipRow[] | null; error: { message: string } | null }>;
           };
         };
       };
@@ -383,25 +400,39 @@ export const listMySponsorships = createServerFn({ method: "GET" })
     const { data, error } = await db
       .from("sponsorships")
       .select(
-        "id, amount, currency, type, status, created_at, started_at, ended_at, end_reason, cancel_effective_at, paused_until, provider_subscription_id, orphan:orphans(id, display_name, code, monthly_need, funded_monthly)",
+        "id, amount, currency, charge_amount, charge_currency, type, status, created_at, started_at, ended_at, end_reason, cancel_effective_at, paused_until, provider_subscription_id, orphan:orphans(id, display_name, code, monthly_need, funded_monthly, currency)",
       )
       .eq("sponsor_id", context.userId)
       .order("created_at", { ascending: false });
 
     if (error) return { sponsorships: [] as MySponsorship[], error: error.message };
-    return { sponsorships: data ?? [], error: null as string | null };
+    return { sponsorships: (data ?? []).map(asPaid), error: null as string | null };
   });
+
+type SponsorshipRow = Omit<MySponsorship, "credited"> & {
+  charge_amount: number | null;
+  charge_currency: string | null;
+};
+
+function asPaid({ charge_amount, charge_currency, ...row }: SponsorshipRow): MySponsorship {
+  if (!charge_currency) return row;
+  return { ...row, ...paidTerms({ ...row, charge_amount, charge_currency }) };
+}
 
 export type MySponsorship = {
   id: string;
+  /** ما يُخصم من الكافل وعملته. */
   amount: number;
   currency: string;
+  /** ما يُقيَّد منه لحاجة الطفل بعملتها، حين تختلف العملتان. */
+  credited?: { amount: number; currency: string };
   type: "monthly" | "one_time" | "partial";
   status: "pending_payment" | "active" | "paused" | "cancelled" | "completed";
   created_at: string;
   started_at: string | null;
   ended_at: string | null;
-  end_reason: "sponsor_cancelled" | "child_exit" | "provider_cancelled" | "admin" | null;
+  end_reason:
+    "sponsor_cancelled" | "child_exit" | "provider_cancelled" | "admin" | "not_resumed" | null;
   cancel_effective_at: string | null;
   paused_until: string | null;
   provider_subscription_id: string | null;
@@ -411,6 +442,7 @@ export type MySponsorship = {
     code: string;
     monthly_need: number;
     funded_monthly: number;
+    currency?: string;
   } | null;
 };
 
@@ -420,6 +452,21 @@ type Rpc = {
     args: Record<string, unknown>,
   ) => PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
 };
+
+/**
+ * سبب خروج الطفل لكفالةٍ انتهت به، لصاحبها وحده (`my_sponsorship_exit_reason`).
+ * رمزٌ من القائمة أو `null`؛ الجملة تكتبها الشاشة بلغتها، والخطأ لا يُخفي أنها انتهت.
+ */
+export const getChildExitReason = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ sponsorshipId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: reason } = await (context.supabase as unknown as Rpc).rpc(
+      "my_sponsorship_exit_reason",
+      { _sponsorship: data.sponsorshipId },
+    );
+    return { reason: typeof reason === "string" ? reason : null };
+  });
 
 export const CANCEL_REASONS = {
   financial: "ظرفٌ مالي",
@@ -463,12 +510,12 @@ export const cancelSponsorship = createServerFn({ method: "POST" })
     if (r.provider_cancel) {
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { paymentProvider } = await import("@/lib/payments");
+        const { subscriptionProvider } = await import("@/lib/payments");
         const { processProviderCancellations } = await import("@/lib/payments/reconcile");
         type Db = Parameters<typeof processProviderCancellations>[0];
         await processProviderCancellations(
           supabaseAdmin as unknown as Db,
-          paymentProvider(),
+          subscriptionProvider,
           data.id,
         );
       } catch (cause) {

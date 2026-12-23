@@ -3,6 +3,7 @@
 -- =====================================================================
 \set ON_ERROR_STOP on
 BEGIN;
+\ir fixtures/transfer-fixture.sql
 
 INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
   ('f1000000-0000-4000-8000-000000000001', 'lg-admin@example.test', '{}'::jsonb),
@@ -127,11 +128,9 @@ END $$;
 INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, paid_at, period_start)
 VALUES ('f5000000-0000-4000-8000-000000000001', 'f1000000-0000-4000-8000-000000000003', 40, 'EUR', 'paid',
         now() - interval '1 month', date_trunc('month', now() - interval '1 month')::date);
-INSERT INTO public.disbursements (id, org_id, orphan_id, amount, currency, period_start, period_end, status)
-VALUES ('f6000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-00000000000a',
-        'f3000000-0000-4000-8000-000000000001', 40, 'EUR',
-        date_trunc('month', now() - interval '1 month')::date,
-        (date_trunc('month', now()) - interval '1 day')::date, 'transferred');
+-- أُرسلت ووصلت. ولكافلٍ آخر للطفل نفسه دفعةٌ في الشهر نفسه لم تُرسل.
+SELECT pg_temp.tf_sent(p.id, 'delivered', current_date - 3, 'f6000000-0000-4000-8000-000000000001')
+  FROM public.sponsorship_payments p WHERE p.sponsorship_id = 'f5000000-0000-4000-8000-000000000001';
 
 DO $$
 DECLARE _j JSONB; _ok BOOLEAN; _m JSONB;
@@ -146,75 +145,68 @@ BEGIN
   RESET ROLE;
   IF NOT _ok THEN RAISE EXCEPTION 'FAIL — غريبٌ قرأ سجلّ كفالة'; END IF;
 
-  _ok := false;
-  BEGIN
-    SET LOCAL ROLE authenticated;
-    SET LOCAL request.jwt.claims = '{"sub":"f1000000-0000-4000-8000-000000000003","role":"authenticated"}';
-    PERFORM public.confirm_disbursement_delivery('f6000000-0000-4000-8000-000000000001',
-      'f3000000-0000-4000-8000-000000000001/receipt.jpg');
-  EXCEPTION WHEN insufficient_privilege THEN _ok := true;
-  END;
-  RESET ROLE;
-  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — الكافل أكّد الوصول بنفسه'; END IF;
-
-  _ok := false;
-  BEGIN
-    SET LOCAL ROLE authenticated;
-    SET LOCAL request.jwt.claims = '{"sub":"f1000000-0000-4000-8000-000000000001","role":"authenticated"}';
-    PERFORM public.confirm_disbursement_delivery('f6000000-0000-4000-8000-000000000001',
-      'f3000000-0000-4000-8000-000000000002/receipt.jpg');
-  EXCEPTION WHEN raise_exception THEN _ok := SQLERRM = 'proof_outside_orphan';
-  END;
-  RESET ROLE;
-  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — قُبل مستندٌ من مجلّد طفلٍ آخر'; END IF;
-
-  -- 0010: جهة الرعاية المالكة لا تؤكّد الوصول بنفسها؛ الإدارة وحدها.
-  _ok := false;
-  BEGIN
-    SET LOCAL ROLE authenticated;
-    SET LOCAL request.jwt.claims = '{"sub":"f1000000-0000-4000-8000-000000000002","role":"authenticated"}';
-    PERFORM public.confirm_disbursement_delivery('f6000000-0000-4000-8000-000000000001',
-      'f3000000-0000-4000-8000-000000000001/receipt.jpg');
-  EXCEPTION WHEN insufficient_privilege THEN _ok := SQLERRM = 'delivery_denied';
-  END;
-  RESET ROLE;
-  IF NOT _ok THEN RAISE EXCEPTION 'FAIL — جهة الرعاية أكّدت الوصول بنفسها'; END IF;
-  RAISE NOTICE 'PASS — الوصول تؤكّده الإدارة وحدها (لا الجهة)، بمستندٍ من مجلّد الطفل نفسه';
-
-  -- المستند مرفوعٌ فعلاً قبل التأكيد: التأكيد بملفٍّ غير موجود مرفوض (DB-05).
-  INSERT INTO storage.objects (bucket_id, name)
-  VALUES ('orphan-documents', 'f3000000-0000-4000-8000-000000000001/receipt.jpg');
-
-  SET LOCAL ROLE authenticated;
-  SET LOCAL request.jwt.claims = '{"sub":"f1000000-0000-4000-8000-000000000002","role":"authenticated"}';
-  IF jsonb_array_length(public.org_pending_deliveries()) <> 1 THEN
-    RESET ROLE; RAISE EXCEPTION 'FAIL — الجهة لا ترى ما ينتظر تأكيدها';
-  END IF;
-  SET LOCAL request.jwt.claims = '{"sub":"f1000000-0000-4000-8000-000000000001","role":"authenticated"}';
-  PERFORM public.confirm_disbursement_delivery('f6000000-0000-4000-8000-000000000001',
-    'f3000000-0000-4000-8000-000000000001/receipt.jpg', 'استلمتها الأم');
-  RESET ROLE;
-
+  -- الدولة لم تُفتح بعد: المدفوع مدفوع، ولا يُقال للكافل شيءٌ عن الإرسال ولا الوصول.
   SET LOCAL ROLE authenticated;
   SET LOCAL request.jwt.claims = '{"sub":"f1000000-0000-4000-8000-000000000003","role":"authenticated"}';
   _j := public.sponsorship_ledger('f5000000-0000-4000-8000-000000000001');
   RESET ROLE;
   SELECT x INTO _m FROM jsonb_array_elements(_j->'months') x
    WHERE x->>'month' = to_char(now() - interval '1 month', 'YYYY-MM');
-  IF (_m->>'paid')::numeric <> 40 OR _m->>'delivery_status' <> 'delivered' THEN
-    RAISE EXCEPTION 'FAIL — الجدول لا يعكس الدفع والوصول: %', _m;
+  IF (_m->>'paid')::numeric <> 40 OR _m->'delivery_status' <> 'null'::jsonb
+     OR _m->'payments'->0->>'transfer' <> 'none' OR _m->'payments'->0->'sent_on' <> 'null'::jsonb
+     OR (_j->>'country_open')::boolean OR (_j->'totals'->>'months_delivered')::int <> 0 THEN
+    RAISE EXCEPTION 'FAIL — السجلّ قال شيئاً عن التحويل قبل فتح الدولة: %', _m;
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.notifications
+              WHERE user_id = 'f1000000-0000-4000-8000-000000000003' AND title = 'وصلت كفالة الشهر') THEN
+    RAISE EXCEPTION 'FAIL — أُبلغ الكافل بوصولٍ قبل فتح الدولة';
   END IF;
   IF jsonb_array_length(_j->'months') <> 4 OR NOT (_j->'months'->0->>'upcoming')::boolean THEN
     RAISE EXCEPTION 'FAIL — الجدول لا يمتدّ من البدء إلى الشهر القادم: %', _j->'months';
   END IF;
-  IF _j::text LIKE '%receipt.jpg%' THEN
-    RAISE EXCEPTION 'FAIL — مسار مستند الوصول وصل الكافل';
+  RAISE NOTICE 'PASS — قبل فتح الدولة: مدفوعٌ ولا كلمة عن إرسالٍ أو وصول، ولا إخطار';
+
+  -- وحين تُفتح: يقرأ صفّ دفعته هو، بلا مسار الإيصال.
+  CREATE OR REPLACE FUNCTION public.transfer_country_open(_country TEXT) RETURNS boolean
+    LANGUAGE sql STABLE SET search_path = public AS 'SELECT true';
+  SET LOCAL ROLE authenticated;
+  SET LOCAL request.jwt.claims = '{"sub":"f1000000-0000-4000-8000-000000000003","role":"authenticated"}';
+  _j := public.sponsorship_ledger('f5000000-0000-4000-8000-000000000001');
+  RESET ROLE;
+  SELECT x INTO _m FROM jsonb_array_elements(_j->'months') x
+   WHERE x->>'month' = to_char(now() - interval '1 month', 'YYYY-MM');
+  IF _m->>'delivery_status' <> 'delivered' OR _m->'payments'->0->>'transfer' <> 'delivered'
+     OR (_m->>'delivered_at')::date <> current_date - 3 OR _j::text LIKE '%slip%' THEN
+    RAISE EXCEPTION 'FAIL — الجدول لا يعكس وصول دفعته أو كشف إيصالها: %', _m;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.notifications
-                  WHERE user_id = 'f1000000-0000-4000-8000-000000000003' AND title = 'وصلت كفالة الشهر') THEN
-    RAISE EXCEPTION 'FAIL — لم يُبلَّغ الكافل بالوصول';
+  -- دفعةٌ ثانية في الشهر نفسه لم تُرسل: الشهر لم يصل كلّه، فلا يقول «وصل».
+  INSERT INTO public.sponsorship_payments (sponsorship_id, sponsor_id, amount, currency, status, paid_at, period_start)
+  VALUES ('f5000000-0000-4000-8000-000000000001', 'f1000000-0000-4000-8000-000000000003', 40, 'EUR', 'paid',
+          now() - interval '1 month', date_trunc('month', now() - interval '1 month')::date);
+  IF (SELECT t.status FROM public.sponsorship_month_transfer('f5000000-0000-4000-8000-000000000001',
+        date_trunc('month', now() - interval '1 month')::date) t) <> 'transferred' THEN
+    RAISE EXCEPTION 'FAIL — شهرٌ فيه دفعةٌ لم تُرسل قال «وصل»';
   END IF;
-  RAISE NOTICE 'PASS — الجدول: مستحَقّ ← مدفوع ← واصل، والكافل يُبلَّغ ولا يرى المستند';
+  -- وردّ الأولى كلّها بعد وصولها لا يجعل الثانية واصلة.
+  UPDATE public.sponsorship_payments SET status = 'refunded', refunded_amount = amount
+   WHERE id = (SELECT payment_id FROM public.disbursements WHERE id = 'f6000000-0000-4000-8000-000000000001');
+  IF (SELECT t.status FROM public.sponsorship_month_transfer('f5000000-0000-4000-8000-000000000001',
+        date_trunc('month', now() - interval '1 month')::date) t) <> 'transferred' THEN
+    RAISE EXCEPTION 'FAIL — دفعةٌ مردودة غطّت دفعةً لم تُرسل';
+  END IF;
+  -- كافلٌ آخر للطفل نفسه، دفعته لم تُرسل: لا يرى وصول دفعة غيره.
+  PERFORM pg_temp.tf_paid('f3000000-0000-4000-8000-000000000001', 40, 'EUR',
+                          (now() - interval '1 month')::date, 'f1000000-0000-4000-8000-000000000004');
+  SET LOCAL ROLE authenticated;
+  SET LOCAL request.jwt.claims = '{"sub":"f1000000-0000-4000-8000-000000000004","role":"authenticated"}';
+  _j := public.sponsorship_ledger((SELECT id FROM public.sponsorships
+                                    WHERE sponsor_id = 'f1000000-0000-4000-8000-000000000004' LIMIT 1));
+  RESET ROLE;
+  IF _j::text LIKE '%delivered"%' AND EXISTS (SELECT 1 FROM jsonb_array_elements(_j->'months') x
+                                               WHERE x->>'delivery_status' IS NOT NULL) THEN
+    RAISE EXCEPTION 'FAIL — كافلٌ رأى وصول دفعة كافلٍ آخر للطفل نفسه: %', _j->'months';
+  END IF;
+  RAISE NOTICE 'PASS — الجدول بعد الفتح: دفعةً دفعة، ولا يرى كافلٌ وصول غيره، ولا مستند';
 END $$;
 
 -- الاسم من إعدادٍ واحد: تغييره يغيّر رسالة الترحيب.

@@ -23,6 +23,7 @@ export function tryPaymentReturn(
     amount: gift ? (gift.paid?.amount ?? gift.amount) : null,
     currency: gift ? (gift.paid?.currency ?? TRY_CURRENCY) : null,
     cadence: gift?.cadence ?? null,
+    dedication: gift?.dedication ?? null,
     reference: child ? `DEMO-${childId.toUpperCase().slice(0, 8)}` : null,
   };
 }

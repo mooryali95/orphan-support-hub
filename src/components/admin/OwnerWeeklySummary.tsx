@@ -19,7 +19,9 @@ const COPY = defineCopy("components/admin/OwnerWeeklySummary", {
     sponsorships: "كفالاتٌ جديدة",
     verification: "ملفّاتٌ تنتظر التحقّق",
     overdue: (days: number) => `تأكيد وصولٍ متأخّر (أكثر من ${days} يوماً)`,
-    pending: (n: number) => `من ${n} تحويلاً ينتظر التأكيد`,
+    pending: (n: number) => `تحويلاتٌ تنتظر التأكيد كلّها: ${n}`,
+    unbatched: (n: number) => `دفعاتٌ مضت مهلتها ولم تُرسل بعد: ${n}`,
+    waiting: (n: number) => `مبالغ عند الجهات الميدانية تنتظر أسرها: ${n}`,
     openTransfers: "افتح التحويلات",
     mfa: "الملخّص يحتاج جلسةً بعامل تحقّق ثانٍ. فعّله من حسابك ثم عد.",
     empty: "لا ملخّص متاح الآن.",
@@ -30,7 +32,10 @@ const COPY = defineCopy("components/admin/OwnerWeeklySummary", {
     sponsorships: "New sponsorships",
     verification: "Files awaiting verification",
     overdue: (days: number) => `Overdue delivery confirmations (over ${days} days)`,
-    pending: (n: number) => `of ${n} transfers awaiting confirmation`,
+    pending: (n: number) => `All transfers awaiting confirmation: ${n}`,
+    unbatched: (n: number) => `Payments past their time and not sent yet: ${n}`,
+    waiting: (n: number) =>
+      `Amounts held by field organisations for families not reached yet: ${n}`,
     openTransfers: "Open transfers",
     mfa: "The summary needs a session with a second factor. Turn it on in your account, then come back.",
     empty: "No summary is available right now.",
@@ -78,10 +83,18 @@ export default function OwnerWeeklySummary() {
           <Stat label={t.verification} value={s.awaiting_verification} />
           <Stat
             label={t.overdue(s.overdue_days)}
-            value={s.overdue_deliveries}
-            alert={s.overdue_deliveries > 0}
-            note={t.pending(s.pending_deliveries)}
+            value={s.overdue_transfers}
+            alert={s.overdue_transfers > 0 || s.unbatched_payments > 0}
+            note={t.pending(s.pending_transfers)}
           >
+            <p
+              className={`text-caption ${s.unbatched_payments > 0 ? "text-destructive font-semibold" : "text-muted-foreground"}`}
+            >
+              {t.unbatched(s.unbatched_payments)}
+            </p>
+            {s.waiting_family > 0 && (
+              <p className="text-caption text-muted-foreground">{t.waiting(s.waiting_family)}</p>
+            )}
             <Link
               to="/admin"
               search={{ tab: "transfers" }}

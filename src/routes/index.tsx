@@ -75,13 +75,13 @@ const COPY_HEAD = defineCopy("routes/index.head", {
   ar: {
     title: (brand: string) => `${brand} · عبورٌ باليتيم من شطّ الفقد إلى شطّ العمران`,
     description:
-      "لا نقدّم رعايةً مؤقّتة بل نبني نظم عمران: ملفٌّ يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها، واعتمادٌ إداري، وثلاثة مساراتٍ للعطاء يُسجَّل تسليمها بمستند، وتقارير أثرٍ دورية.",
+      "لا نقدّم رعايةً مؤقّتة بل نبني نظم عمران: ملفٌّ يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها، واعتمادٌ إداري، وثلاثة مساراتٍ للعطاء يُسجَّل تسليمها بمستند، وتقارير أثرٍ معتمدة.",
   },
   en: {
     title: (brand: string) =>
       `${brand} · Carrying the orphan from the shore of loss to the shore of thriving`,
     description:
-      "We don't offer temporary care; we build systems that let children thrive. A file documented by a WAMY office or field partner, administrative approval, need-based monthly support whose delivery is recorded with a document, and regular impact reports.",
+      "We don't offer temporary care; we build systems that let children thrive. A file documented by a WAMY office or field partner, administrative approval, need-based monthly support whose delivery is recorded with a document, and approved impact reports.",
   },
 });
 
@@ -113,7 +113,7 @@ const COPY = defineCopy("routes/index", {
       [
         "العمران",
         "من الهامش إلى المركز",
-        "تقارير أثر دورية عن التعليم والصحة والمعيشة، حتى يصبح اليتيم قوة فاعلة في مجتمعه.",
+        "تقارير أثر معتمدة عن التعليم والصحة والمعيشة، حتى يصبح اليتيم قوة فاعلة في مجتمعه.",
       ],
     ],
     crossing: [
@@ -144,7 +144,7 @@ const COPY = defineCopy("routes/index", {
         "لا يُنشر ملفّ إلا بقرار اعتماد. والرفض يحمل سبباً مُرمَّزاً، فالقرار مُساءَل لا مُبهَم.",
       ],
       [
-        "أثرٌ يُنشر دورياً",
+        "أثرٌ يُنشر بعد مراجعته",
         "تقارير عن التعليم والصحة والمعيشة تمرّ بمراجعة الإدارة قبل نشرها للكافل.",
       ],
     ],
@@ -177,7 +177,7 @@ const COPY = defineCopy("routes/index", {
     moneyNeed: "الاحتياج الشهري الكلي",
     impactH: "ما يعود إليك",
     impactP:
-      "كل دفعةٍ يُسجَّل تسليمها بمستندٍ تحفظه الإدارة، وتقارير أثرٍ دورية عن التعليم والصحة والمعيشة تراجعها الإدارة قبل أن تصلك.",
+      "كل دفعةٍ يُسجَّل تسليمها بمستندٍ تحفظه الإدارة، وتقارير الأثر عن التعليم والصحة والمعيشة تراجعها الإدارة قبل نشرها لك.",
     closeH: "من هنا جاء الاسم",
     startReal: "ابدأ من ملفٍّ حقيقي",
     partners: "مكاتب الندوة وشركاؤها الميدانيون",
@@ -255,7 +255,7 @@ const COPY = defineCopy("routes/index", {
       [
         "Thriving",
         "From the margins to the center",
-        "Regular impact reports on education, health and living conditions, until the orphan becomes an active force in their community.",
+        "Approved impact reports on education, health and living conditions, until the orphan becomes an active force in their community.",
       ],
     ],
     crossing: [
@@ -320,7 +320,7 @@ const COPY = defineCopy("routes/index", {
     moneyNeed: "Total monthly need",
     impactH: "What comes back to you",
     impactP:
-      "Each delivery is recorded with a document the administration keeps, and regular impact reports on education, health and living conditions are reviewed by the administration before they reach you.",
+      "Each delivery is recorded with a document the administration keeps, and impact reports on education, health and living conditions are reviewed by the administration before they are published to you.",
     closeH: "Where the name comes from",
     startReal: "Start with a real file",
     partners: "WAMY's offices and field partners",

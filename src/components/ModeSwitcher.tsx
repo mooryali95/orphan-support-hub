@@ -1,17 +1,14 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Check, ChevronDown, Repeat } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { ChevronDown, Repeat } from "lucide-react";
+import { cloneElement, lazy, Suspense, useState } from "react";
+
 import { MODE_COPY } from "@/components/ModeSwitcher.copy";
 import { useViewMode } from "@/hooks/useViewMode";
-import { defineCopy, useCopy } from "@/lib/locale";
+import { useCopy } from "@/lib/locale";
 import type { ViewMode } from "@/lib/view-mode";
+
+// رمز القائمة (Radix وموضعها) يُحمَّل مع أوّل ضغطة، لا مع كلّ صفحةٍ بعد الدخول
+const ModeMenu = lazy(() => import("@/components/ModeMenu"));
 
 /**
  * قائمة التبديل بين أدوار الحساب — بدل «بواباتي». حسابٌ بدورٍ واحد لا يرى
@@ -20,7 +17,8 @@ import type { ViewMode } from "@/lib/view-mode";
 export function ModeSwitcher() {
   const t = useCopy(MODE_COPY);
   const navigate = useNavigate();
-  const { mode, modes, setMode, workspaces } = useViewMode();
+  const { mode, modes, setMode, workspaces, known } = useViewMode();
+  const [loaded, setLoaded] = useState(false);
 
   function go(next: ViewMode) {
     setMode(next);
@@ -38,6 +36,8 @@ export function ModeSwitcher() {
         return void navigate({ to: "/guardian" });
       case "supervisor":
         return void navigate({ to: "/supervisor" });
+      case "country":
+        return void navigate({ to: "/country-data" });
       case "office":
         return office
           ? void navigate({ to: "/office/$officeId", params: { officeId: office } })
@@ -60,31 +60,29 @@ export function ModeSwitcher() {
     </span>
   );
 
-  if (modes.length < 2) return badge;
+  // «داعم» حالُ من لا دور له: لا يُقال عمّن لم تُقرأ أدواره بعد أو تعذّرت قراءتها.
+  if (modes.length < 2) return known ? badge : null;
 
+  const trigger = (
+    <button
+      type="button"
+      aria-label={`${t.switch}: ${t.modes[mode]}`}
+      className="border-bridge/50 bg-bridge/10 hover:bg-bridge/20 focus-visible:ring-ring inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors focus-visible:ring-2 focus-visible:outline-none"
+    >
+      <Repeat className="size-3.5" aria-hidden="true" />
+      {t.modes[mode]}
+      <ChevronDown className="size-3.5 opacity-70" aria-hidden="true" />
+    </button>
+  );
+  const idle = cloneElement(trigger, {
+    "aria-haspopup": "menu",
+    "aria-expanded": false,
+    onClick: () => setLoaded(true),
+  });
+  if (!loaded) return idle;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={`${t.switch}: ${t.modes[mode]}`}
-        className="border-bridge/50 bg-bridge/10 hover:bg-bridge/20 focus-visible:ring-ring inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors focus-visible:ring-2 focus-visible:outline-none"
-      >
-        <Repeat className="size-3.5" aria-hidden="true" />
-        {t.modes[mode]}
-        <ChevronDown className="size-3.5 opacity-70" aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-56">
-        <DropdownMenuLabel className="text-muted-foreground text-xs font-semibold">
-          {t.label}
-        </DropdownMenuLabel>
-        {modes.map((m) => (
-          <DropdownMenuItem key={m} onSelect={() => go(m)} className="justify-between gap-3">
-            <span className={m === mode ? "font-bold" : ""}>{t.modes[m]}</span>
-            {m === mode && <Check className="text-primary size-4" aria-hidden="true" />}
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuSeparator />
-        <p className="text-muted-foreground px-2 py-1.5 text-xs leading-5">{t.hint}</p>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Suspense fallback={idle}>
+      <ModeMenu trigger={trigger} mode={mode} modes={modes} onPick={go} />
+    </Suspense>
   );
 }

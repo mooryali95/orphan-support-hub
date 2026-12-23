@@ -14,10 +14,13 @@ import { VerifiedSeal } from "@/components/brand/VerifiedSeal";
 import { Name } from "@/components/kit/Name";
 import { useLedgers } from "@/components/sponsorship/ledger-query";
 import { hijriLabel, monthLabel } from "@/components/sponsorship/sponsor-format";
+import { DedicationLine } from "@/components/support/DedicationLine";
+import { useGiftDedications } from "@/components/support/use-gift-dedications";
 import { Button } from "@/components/ui/button";
 import { brandFor } from "@/config/brand";
 import { useDataFn, useDataKey } from "@/lib/data-port";
-import { formatDate, formatMoneyExact as exactMoney } from "@/lib/format";
+import { formatDate, formatMoneyExact as exactMoney, riyadhToday } from "@/lib/format";
+import { relationOf } from "@/lib/gift-dedication";
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
 import { defineCopy, dirOf, useCopy, useLocale } from "@/lib/locale";
 import { statementFor, statementYears } from "@/lib/sponsor-center";
@@ -125,6 +128,7 @@ export function AnnualStatement({
     .filter((s) => s.status !== "pending_payment")
     .map((s) => s.id);
   const results = useLedgers(ids);
+  const dedications = useGiftDedications();
   const ledgers = results.flatMap((r) =>
     r.data?.ok && r.data.ledger ? [r.data.ledger as SponsorshipLedger] : [],
   );
@@ -134,7 +138,7 @@ export function AnnualStatement({
   const st = statementFor(year, ledgers);
   // the seal stands only on a real, loaded statement with records: never on a sample or an empty year
   const sealed = !sample && !loading && !failed && st.children.length > 0;
-  const thisYear = new Date().getUTCFullYear();
+  const thisYear = Number(riyadhToday().slice(0, 4));
   const years = [...new Set([thisYear, year, ...statementYears(ledgers)])].sort((a, b) => b - a);
 
   // the trial twin sits inside the trial shell's own <main>: one main landmark per page
@@ -232,6 +236,10 @@ export function AnnualStatement({
                     )}
                   </span>
                 </h2>
+                <DedicationLine
+                  relation={relationOf(dedications, "sponsorship", ch.sponsorshipId)}
+                  className="mt-1"
+                />
                 <Lines lines={ch.paid} locale={locale} c={c} />
                 {ch.refunded.length > 0 && (
                   <>

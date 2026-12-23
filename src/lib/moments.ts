@@ -1,3 +1,4 @@
+import { moneyMonth, riyadhToday } from "@/lib/format";
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
 
 /**
@@ -20,8 +21,6 @@ export type CelebrationMoment = {
   years?: number;
 };
 
-const ym = (iso: string) => iso.slice(0, 7);
-
 function monthsBetween(a: string, b: string): number {
   const [ay, am] = a.split("-").map(Number);
   const [by, bm] = b.split("-").map(Number);
@@ -33,7 +32,7 @@ export function momentsFor(
   ledgers: readonly SponsorshipLedger[],
   now: Date = new Date(),
 ): CelebrationMoment[] {
-  const current = now.toISOString().slice(0, 7);
+  const current = riyadhToday(now).slice(0, 7);
   const out: CelebrationMoment[] = [];
   for (const l of ledgers) {
     const s = l.sponsorship;
@@ -41,7 +40,7 @@ export function momentsFor(
     const child = l.orphan.display_name;
     const paid = l.months.filter((m) => !m.upcoming && m.payment_status === "paid");
     if (s.started_at) {
-      const span = monthsBetween(ym(s.started_at), current);
+      const span = monthsBetween(moneyMonth(s.started_at), current);
       if (span >= 12 && span % 12 === 0 && paid.length >= 12) {
         out.push({
           kind: "anniversary",
@@ -89,36 +88,4 @@ export function presentMoment(
     animate: !opts.reducedMotion,
     grand: kind !== "monthly_letter" && !opts.reducedMotion,
   };
-}
-
-export type MonthlyLetter = {
-  month: string;
-  child: string;
-  code: string;
-  amount: number;
-  currency: string;
-  delivered: boolean;
-  deliveredAt: string | null;
-  receipt: string | null;
-};
-
-/** رسالة شهرٍ واحد لكفالة، أو null إن لم يقع في الشهر شيء يُكتب. */
-export function letterFor(ledger: SponsorshipLedger, month: string): MonthlyLetter | null {
-  const m = ledger.months.find((x) => x.month.slice(0, 7) === month.slice(0, 7));
-  if (!m || m.upcoming || m.payment_status !== "paid") return null;
-  return {
-    month: month.slice(0, 7),
-    child: ledger.orphan.display_name,
-    code: ledger.orphan.code,
-    amount: m.paid,
-    currency: ledger.sponsorship.currency,
-    delivered: m.delivery_status === "delivered" && Boolean(m.delivered_at),
-    deliveredAt: m.delivered_at,
-    receipt: m.receipt ?? null,
-  };
-}
-
-/** الختم على الرسالة: حقيقية، وفيها تسليمٌ موثّق. لا على عيّنة ولا على رسالةٍ فارغة. */
-export function letterSealed(letter: MonthlyLetter | null, sample: boolean): boolean {
-  return !sample && letter !== null && letter.delivered;
 }

@@ -33,6 +33,8 @@ export type ChildOverview = {
   currency: string | null;
   need: number;
   funded: number;
+  /** كفالاتٌ جارية بعملةٍ لا سعر لها إلى عملة حاجته: خارج المموَّل. */
+  funded_other: { currency: string; amount: number }[];
   org: string | null;
   verification: { level: string; accepts: boolean; verified_month: string | null } | null;
   trust: string | null;

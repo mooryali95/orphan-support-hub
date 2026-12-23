@@ -332,8 +332,10 @@ integrity_log` مع البثّ، وتحقّق من سلسلة السلامة (`v
      - دخول الندوة: `select admin_sso_set_disabled(true);` يضبط
        `platform_settings.sso_disabled`، فيردّ `/api/sso/wamy` بالرفض لكلّ رمز حتى يُعاد
        بـ `false`. استعمله إن سُرّب السرّ أو اشتُبه في منصّة الندوة.
-     - ملفّ طفل: `select admin_orphan_freeze('<id>', '<السبب>');` يوقف الكفالة الجديدة
-       والكتابة الذهبية ورفع وسائطه، ويُرفع بـ `admin_orphan_unfreeze` بجلسة aal2.
+     - ملفّ طفل: `select admin_orphan_freeze('<id>', '<الملاحظة>', '<الرمز>');` يوقف الكفالة
+       الجديدة والكتابة الذهبية ورفع وسائطه. الرمز `review` أو `documents` أو `safeguarding`.
+       يُرفع بـ `admin_orphan_unfreeze` بجلسة aal2، و`review` و`safeguarding` لا يرفعهما ولا
+       يقرأ ملاحظتهما إلا مسؤول الحماية.
    - تنبيه السلامة: الفحص الدوري يعدّ أحداث `sec_*` في الساعة الأخيرة
      (`security_events_recent`، والبحث الإداري خارج العدّ)، فإن تجاوزت
      `SECURITY_EVENTS_THRESHOLD` (٥٠ افتراضاً) نقر `HEARTBEAT_URL_SECURITY/fail`. ابدأ

@@ -32,7 +32,57 @@ const KINDS: readonly PaymentEventKind[] = [
   "subscription.charged",
   "subscription.cancelled",
   "subscription.paused",
+  "subscription.resumed",
+  "subscription.ending",
 ];
+
+/** ما طُلب من المزوّد التجريبي في هذه العملية: تفحصه الاختبارات بدل شبكةٍ حقيقية. */
+export type FakeAction = "portal" | "pause" | "resume" | "cancel";
+export const fakeCalls: { action: FakeAction; subscriptionId: string }[] = [];
+const failures = new Map<FakeAction, number>();
+const lost = new Map<FakeAction, number>();
+const paused = new Set<string>();
+const customerEmails = new Map<string, string>();
+
+/** البريد الذي كتبه الدافع في صفحة المزوّد التجريبي لهذا الاشتراك. */
+export function setFakeCustomerEmail(subscriptionId: string, email: string): void {
+  customerEmails.set(subscriptionId, email);
+}
+
+/** يُفشل الطلبات التالية من هذا النوع بعددها، ليُختبر مسار إعادة المحاولة. */
+export function failNext(action: FakeAction, times = 1): void {
+  failures.set(action, times);
+}
+
+/** الطلبات التالية من هذا النوع تُنفَّذ ويضيع جوابها، كانقطاعٍ بعد الأثر. */
+export function loseNextAnswer(action: FakeAction, times = 1): void {
+  lost.set(action, times);
+}
+
+/** يعيد المزوّد التجريبي إلى حاله الأولى بين الاختبارات. */
+export function resetFake(): void {
+  fakeCalls.length = 0;
+  failures.clear();
+  lost.clear();
+  paused.clear();
+  customerEmails.clear();
+}
+
+function act(action: FakeAction, subscriptionId: string): void {
+  fakeCalls.push({ action, subscriptionId });
+  const left = failures.get(action) ?? 0;
+  if (left > 0) {
+    failures.set(action, left - 1);
+    throw new Error(`fake: ${action} أُفشل عمداً`);
+  }
+  if (action === "pause") paused.add(subscriptionId);
+  if (action === "resume") paused.delete(subscriptionId);
+  const gone = lost.get(action) ?? 0;
+  if (gone > 0) {
+    lost.set(action, gone - 1);
+    throw new Error(`fake: ضاع جواب ${action}`);
+  }
+}
 
 function secret(): string | null {
   const v = process.env[FAKE_SECRET_ENV];
@@ -57,6 +107,8 @@ export const fakeProvider: PaymentProvider = {
       recurring: "native",
       testOnly: true,
       secretNames: [FAKE_SECRET_ENV],
+      portal: true,
+      pause: true,
     };
   },
 
@@ -114,16 +166,47 @@ export const fakeProvider: PaymentProvider = {
       providerCustomerId: str(e["customer_id"]),
       providerCheckoutId: str(e["checkout_id"]),
       providerPaymentId: str(e["payment_id"]),
+      providerPaymentAlias: str(e["payment_alias"]),
       providerSubscriptionId: str(e["subscription_id"]),
       amount: num(e["amount"]),
       currency: str(e["currency"]),
+      payerAmount: num(e["payer_amount"]),
+      payerCurrency: str(e["payer_currency"]),
+      periodStart: str(e["period_start"]),
       refundedAmount: num(e["refunded_amount"]),
+      refundedCurrency: str(e["refunded_currency"]),
+      providerRefundId: str(e["refund_id"]),
       failureReason: str(e["failure_reason"]),
       occurredAt: str(e["occurred_at"]),
+      providerSubscriptionStatus: str(e["subscription_status"]),
+      effectiveAt: str(e["effective_at"]),
+      nextChargeAt: str(e["next_charge_at"]),
     };
   },
 
-  async cancelSubscription() {
-    // لا شيء لدى مزوّدٍ تجريبي.
+  async cancelSubscription(providerSubscriptionId: string) {
+    act("cancel", providerSubscriptionId);
+  },
+
+  async billingPortalLink({ subscriptionId }) {
+    act("portal", subscriptionId);
+    return { url: `https://fake.invalid/portal/${encodeURIComponent(subscriptionId)}` };
+  },
+
+  async subscriptionSnapshot(providerSubscriptionId: string) {
+    return {
+      status: paused.has(providerSubscriptionId) ? "paused" : "active",
+      customerId: `fake_cus_${providerSubscriptionId}`,
+      customerEmail: customerEmails.get(providerSubscriptionId) ?? null,
+      nextChargeAt: null,
+    };
+  },
+
+  async pauseSubscription(providerSubscriptionId: string) {
+    act("pause", providerSubscriptionId);
+  },
+
+  async resumeSubscription(providerSubscriptionId: string) {
+    act("resume", providerSubscriptionId);
   },
 };

@@ -15,7 +15,15 @@ export const manualProvider: PaymentProvider = {
   id: "manual",
 
   capabilities() {
-    return { hostedOnly: true, recurring: "none", testOnly: false, secretNames: [] };
+    return {
+      hostedOnly: true,
+      recurring: "none",
+      testOnly: false,
+      secretNames: [],
+      // لا بطاقة تُغيَّر ولا خصم تلقائيّ يُوقف.
+      portal: false,
+      pause: false,
+    };
   },
 
   // جاهز دائماً: لا يحتاج سرّاً.

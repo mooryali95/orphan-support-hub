@@ -19,6 +19,9 @@ import { payableOptions } from "@/lib/currency";
 import { getCheckoutOptions } from "@/lib/payment-routing.functions";
 import { routesStateOf } from "@/lib/support-routes-state";
 import { formatMoney } from "@/lib/format";
+import type { GiftRelation } from "@/lib/gift-dedication";
+import { DedicationLine } from "@/components/support/DedicationLine";
+import { DedicationSlot } from "@/components/support/DedicationSlot";
 import { PledgeReceipt } from "@/components/support/PledgeReceipt";
 import { SupporterModeGate } from "@/components/SupporterModeGate";
 import { DEFAULT_LAYER } from "@/components/map/layers";
@@ -127,8 +130,8 @@ const COPY = defineCopy("routes/support", {
     kinds: KIND_INFO,
     targets: TARGET_INFO,
     children: (n: number) => `${n} طفل`,
-    pledged: "سُجّل دعمك. سنُعلمك حين يُفتح التحصيل، وتتابعه من «بواباتي».",
-    pledgedOpen: "سُجّل دعمك، وتتابعه وتُكمل دفعه من «بواباتي».",
+    pledged: "سُجّل دعمك، وتتابعه من «بواباتي». لم يُفتح التحصيل بعد. عُد إلى هذه الصفحة لاحقًا.",
+    pledgedOpen: "سُجّل دعمك تعهّداً، ولم يُخصم منك شيء. تتابعه من «بواباتي».",
     pledgedUnknown: "سُجّل دعمك، وتتابعه من «بواباتي».",
     failed: "تعذّر التسجيل.",
     mapTitle: "أين تريد أن تدعم؟",
@@ -138,7 +141,7 @@ const COPY = defineCopy("routes/support", {
     h1: "اختر أثرك",
     lead: "ثلاث خطوات: إلى من، ثم نوع العطاء ومبلغه، ثم التأكيد. ويتغيّر أيّ اختيارٍ متى شئت قبل التأكيد.",
     stepsLabel: "الخطوات",
-    preparingA: "مسار الدعم يتجهّز الآن، وسيُفتح قريباً. يمكنك في الأثناء تصفّح",
+    preparingA: "لم يُفتح الدعم بعد. عُد إلى هذه الصفحة لاحقًا، ويمكنك في الأثناء تصفّح",
     unavailableA: "تعذّر تحميل مسار الدعم الآن. يمكنك في الأثناء تصفّح",
     directory: "دليل الأيتام",
     thanks: "شكراً لك",
@@ -198,8 +201,9 @@ const COPY = defineCopy("routes/support", {
     } as typeof TARGET_INFO,
     children: pluralOf({ one: "{0} child", other: "{0} children" }),
     pledged:
-      "Your support is recorded. We'll let you know when payment collection opens, and you can follow it from “My portals”.",
-    pledgedOpen: "Your support is recorded. Follow it and complete payment from “My portals”.",
+      "Your support is recorded. Follow it from “My portals”. Payments are not open yet. Please come back to this page later.",
+    pledgedOpen:
+      "Your support is recorded as a pledge, and nothing was charged. Follow it from “My portals”.",
     pledgedUnknown: "Your support is recorded. Follow it from “My portals”.",
     failed: "It couldn't be recorded.",
     mapTitle: "Where would you like to support?",
@@ -211,7 +215,7 @@ const COPY = defineCopy("routes/support", {
     lead: "Three steps: who you support, the amount, then confirmation. Change any choice before you confirm.",
     stepsLabel: "Steps",
     preparingA:
-      "The support flow is being prepared and will open soon. Meanwhile, you can browse the",
+      "Support is not open yet. Please come back to this page later. Meanwhile, you can browse the",
     unavailableA: "The support flow could not load right now. Meanwhile, you can browse the",
     directory: "children's directory",
     thanks: "Thank you",
@@ -293,7 +297,7 @@ function RealSupportPage() {
     void queryClient.refetchQueries({ queryKey: geoQuery.queryKey });
     void queryClient.refetchQueries({ queryKey: ["support-catalog"] });
   };
-  // «قريباً» and «سنُعلمك» only when no published payment route exists
+  // «لم يُفتح التحصيل بعد» only when no published payment route exists; nothing says we will tell them
   const fetchRoutes = useServerFn(getCheckoutOptions);
   const routesQuery = useQuery({
     queryKey: ["support-routes-open"],
@@ -309,12 +313,15 @@ function RealSupportPage() {
   const [target, setTarget] = useState<string>(orphan ?? "");
   const [amount, setAmount] = useState<number>(() => defaultIndividualAmount(null));
   const [note, setNote] = useState("");
+  const [dedication, setDedication] = useState<GiftRelation | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{
     ok: boolean;
     text: string;
     id?: string;
     at?: Date;
+    /** ما حُفظ من «عمّن هذا العطاء؟»، أو أنّه اختير ولم يُحفظ */
+    dedication?: GiftRelation | "lost" | null;
   } | null>(null);
 
   const catalog = data?.catalog ?? null;
@@ -473,6 +480,7 @@ function RealSupportPage() {
           note: note || undefined,
           currency,
           elapsed: Math.min(86_400, Math.round((Date.now() - openedAt.current) / 1000)),
+          ...(dedication ? { dedication } : {}),
         },
       });
       setResult(
@@ -487,6 +495,7 @@ function RealSupportPage() {
                     : t.pledgedUnknown,
               id: res.id ?? undefined,
               at: new Date(),
+              dedication: dedication && ((res.dedication ?? null) || "lost"),
             }
           : { ok: false, text: (await refusalText(res, locale)) ?? t.failed },
       );
@@ -641,6 +650,7 @@ function RealSupportPage() {
               <p className="celebrate-text mx-auto mt-2 max-w-sm text-sm leading-7 text-muted-foreground">
                 {result.text}
               </p>
+              <DedicationLine relation={result.dedication} className="celebrate-text mt-1" />
               <PledgeReceipt
                 rows={summaryRows}
                 id={result.id}
@@ -796,6 +806,11 @@ function RealSupportPage() {
                         onChange={(e) => setNote(e.target.value)}
                       />
                     </div>
+                    <DedicationSlot
+                      value={dedication}
+                      onChange={setDedication}
+                      className="mt-4 max-w-md"
+                    />
                     <div className="mt-6">
                       <SupporterModeGate>
                         {user ? (

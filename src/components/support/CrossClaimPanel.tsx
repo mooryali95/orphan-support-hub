@@ -95,7 +95,7 @@ export function CrossClaimPanel({
           <p className="text-sm leading-6 text-muted-foreground">{t.lead}</p>
           <Button
             size="lg"
-            className="min-h-12 w-full whitespace-normal"
+            className="h-auto min-h-12 w-full whitespace-normal"
             disabled={busy}
             onClick={send}
           >

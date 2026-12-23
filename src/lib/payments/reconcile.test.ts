@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   processGuestSubscriptionStops,
   processProviderCancellations,
+  runChargePauses,
   runMoneyReconcile,
   type ReconcileDb,
 } from "./reconcile";
@@ -66,6 +67,170 @@ describe("إيقاف اشتراك الضيف قبل التحصيل الثاني"
     expect(calls.filter((c) => c.fn === "mark_guest_subscription_stop")).toEqual([
       { fn: "mark_guest_subscription_stop", args: { _guest: "g1", _ok: true, _error: null } },
     ]);
+  });
+});
+
+describe("إيقاف الخصم لدى المزوّد", () => {
+  const row = (n: number, action = "pause", of = "creem") => ({
+    stop_id: `t${n}`,
+    provider: of,
+    provider_subscription_id: `sub_${n}`,
+    action,
+  });
+  const three = [row(1), row(2), row(3, "pause", "other")];
+  const pauseDb = (fail?: string, rows = three) => {
+    const calls: Array<{ fn: string; args?: Record<string, unknown> }> = [];
+    const d: ReconcileDb = {
+      rpc: async (fn, args) => {
+        calls.push({ fn, ...(args ? { args } : {}) });
+        if (fn === fail) return { data: null, error: { message: "boom" } };
+        if (fn === "charge_pauses_due") {
+          const skip = args!["_skip"] as string[];
+          return {
+            data: rows.filter((r) => !skip.includes(r.stop_id)).slice(0, args!["_limit"] as number),
+            error: null,
+          };
+        }
+        if (fn === "apply_due_sponsorship_transitions")
+          return { data: { cancelled: 0, resumed: 0 }, error: null };
+        return { data: fn === "provider_cancellations_due" ? [] : 0, error: null };
+      },
+    };
+    const marks = () => calls.filter((c) => c.fn === "mark_charge_pause_result").map((c) => c.args);
+    return { d, calls, marks };
+  };
+
+  const says = (status: string) => async () => ({
+    status,
+    customerId: null,
+    customerEmail: null,
+    nextChargeAt: null,
+  });
+
+  it("يوقف كلّ اشتراكٍ مرّة، ورفضُ واحدٍ لا يوقف غيره، ولا يلمس مزوّداً آخر ولا يلغي شيئاً", async () => {
+    const { p, cancel } = provider();
+    const pause = vi.fn(async (_id: string) => {});
+    pause.mockRejectedValueOnce(new Error("Creem 503"));
+    const { d, marks } = pauseDb();
+    const r = await runChargePauses(d, {
+      ...p,
+      pauseSubscription: pause,
+      subscriptionSnapshot: says("active"),
+    });
+    expect(pause.mock.calls.map((c) => c[0])).toEqual(["sub_1", "sub_2"]);
+    expect(marks()).toEqual([
+      { _stop: "t1", _action: "pause", _result: "error", _error: "Creem 503" },
+      { _stop: "t2", _action: "pause", _result: "ok", _error: null },
+      // بطاقتُه ما زالت تُخصم لدى مزوّدٍ لا نملك مفتاحه الآن: يعرف به مدير.
+      {
+        _stop: "t3",
+        _action: "pause",
+        _result: "unsupported",
+        _error: "المزوّد other غير مضبوط الآن",
+      },
+    ]);
+    expect(cancel).not.toHaveBeenCalled();
+    expect(r).toEqual({ done: 1, failed: 2 });
+  });
+
+  it("طلبٌ نُفّذ وضاع جوابه ليس رفضاً: تُقرأ حال الاشتراك", async () => {
+    const { p } = provider();
+    const { d, marks } = pauseDb(undefined, [row(1)]);
+    await runChargePauses(d, {
+      ...p,
+      pauseSubscription: async () => {
+        throw new Error("timeout");
+      },
+      subscriptionSnapshot: says("paused"),
+    });
+    expect(marks()).toEqual([{ _stop: "t1", _action: "pause", _result: "ok", _error: null }]);
+  });
+
+  it("سؤالٌ عن طلبٍ سابق لا يطلب شيئاً: يُسجَّل ما يقوله المزوّد، وما لا يُقرأ يبقى مجهولاً", async () => {
+    const { p } = provider();
+    const ask = vi.fn(async () => {});
+    const run = async (action: string, status: string | null, of = "creem") => {
+      const { d, marks } = pauseDb(undefined, [row(1, action, of)]);
+      await runChargePauses(d, {
+        ...p,
+        pauseSubscription: ask,
+        resumeSubscription: ask,
+        subscriptionSnapshot: status
+          ? says(status)
+          : async () => {
+              throw new Error("HTTP 503");
+            },
+      });
+      const { _action, _result } = marks()[0] as { _action: string; _result: string };
+      return `${_action} ${_result}`;
+    };
+    expect(await run("check_pause", "paused")).toBe("pause ok");
+    expect(await run("check_pause", "active")).toBe("pause unchanged");
+    expect(await run("check_pause", null)).toBe("pause error");
+    expect(await run("check_resume", "active")).toBe("resume ok");
+    expect(await run("check_resume", "past_due")).toBe("resume ok");
+    expect(await run("check_resume", "paused")).toBe("resume unchanged");
+    expect(await run("check_resume", "canceled")).toBe("resume unchanged");
+    expect(await run("check_resume", null)).toBe("resume error");
+    // «لا يعرفه المزوّد» تُغلق الصفّ: لا تُقال عمّا لا نستطيع قراءته الآن.
+    expect(await run("check_pause", "paused", "other")).toBe("pause error");
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("دفعاتٌ متتابعة في الدور الواحد، ولا يُسأل عن صفٍّ مرّتين، ولا يطول الدور", async () => {
+    const { p } = provider();
+    const many = Array.from({ length: 320 }, (_, i) => row(i));
+    const pause = vi.fn(async (_id: string) => {});
+    const { d, calls } = pauseDb(undefined, many);
+    const r = await runChargePauses(d, { ...p, pauseSubscription: pause });
+    expect(r).toEqual({ done: 200, failed: 0 });
+    expect(new Set(pause.mock.calls.map((c) => c[0])).size).toBe(200);
+    expect(calls.filter((c) => c.fn === "charge_pauses_due")).toHaveLength(4);
+
+    vi.useFakeTimers();
+    try {
+      const slow = vi.fn(async () => void vi.advanceTimersByTime(500));
+      const again = await runChargePauses(pauseDb(undefined, many).d, {
+        ...p,
+        pauseSubscription: slow,
+      });
+      expect(again.done).toBe(50);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("مزوّدٌ لا يعرف الإيقاف يصل الإدارة، ولا يُلغى اشتراكه", async () => {
+    const { p, cancel } = provider();
+    const { d, marks } = pauseDb();
+    const r = await runChargePauses(d, p);
+    expect(marks()[0]).toEqual({
+      _stop: "t1",
+      _action: "pause",
+      _result: "unsupported",
+      _error: null,
+    });
+    expect(cancel).not.toHaveBeenCalled();
+    expect(r).toEqual({ done: 0, failed: 3 });
+  });
+
+  it("تعذّرُ الطابور أو دورته لا يوقف مطابقة المال", async () => {
+    const { p } = provider();
+    for (const fn of ["charge_pauses_due", "mark_charge_pause_result"]) {
+      const { d, calls } = pauseDb(fn);
+      const r = await runMoneyReconcile(d, p);
+      expect(r.chargePauses).toEqual({ error: `${fn}: boom` });
+      expect(calls.some((c) => c.fn === "provider_cancellations_due")).toBe(true);
+    }
+    const { d } = pauseDb("transfer_charge_stop_tick");
+    const r = await runMoneyReconcile(d, p);
+    expect(r.chargeStops).toEqual({ error: "transfer_charge_stop_tick: boom" });
+    expect(r.chargePauses).toEqual({ done: 0, failed: 3 });
+    // بند الشهر في نداءٍ وحده: خللُه لا يُسقط إيقافاً طُلب.
+    const { d: held, marks } = pauseDb("charge_held_month_tick");
+    const h = await runMoneyReconcile(held, p);
+    expect(h.heldMonth).toEqual({ error: "charge_held_month_tick: boom" });
+    expect(marks()).toHaveLength(3);
   });
 });
 
@@ -141,6 +306,9 @@ describe("المطابقة الدورية", () => {
       "apply_due_sponsorship_transitions",
       "expire_stale_checkouts",
       "expire_guest_checkouts",
+      "transfer_charge_stop_tick",
+      "charge_pauses_due",
+      "charge_held_month_tick",
       "provider_cancellations_due",
       "cc_journeys_tick",
       "guest_subscription_stops_due",
@@ -151,6 +319,8 @@ describe("المطابقة الدورية", () => {
       "child_access_log_sweep",
       "child_profile_audit_sweep",
       "delivery_overdue_alerts_tick",
+      "transfer_unbatched_alerts_tick",
+      "transfer_notes_sweep",
     ]);
     expect(r.transitions.cancelled).toBe(1);
   });
@@ -214,6 +384,24 @@ describe("المطابقة الدورية", () => {
     expect(r.analytics).toEqual({ error: "cc_metrics_tick: boom" });
     expect(r.retention).toEqual({ error: "cc_retention_sweep: boom" });
     expect(r.overdueDeliveries).toEqual({ alerted: 0 });
+  });
+
+  it("فشل تنبيه الدفعات المنتظرة أو كنس نصوص الحجز لا يوقف مطابقة المال", async () => {
+    const { p } = provider();
+    const d: ReconcileDb = {
+      rpc: async (fn) => {
+        if (fn === "transfer_unbatched_alerts_tick" || fn === "transfer_notes_sweep")
+          return { data: null, error: { message: "boom" } };
+        if (fn === "apply_due_sponsorship_transitions")
+          return { data: { cancelled: 0, resumed: 0 }, error: null };
+        if (fn === "provider_cancellations_due") return { data: [], error: null };
+        return { data: 3, error: null };
+      },
+    };
+    const r = await runMoneyReconcile(d, p);
+    expect(r.unbatchedPayments).toEqual({ error: "transfer_unbatched_alerts_tick: boom" });
+    expect(r.transferNotesSweep).toEqual({ error: "transfer_notes_sweep: boom" });
+    expect(r.overdueDeliveries).toEqual({ alerted: 3 });
   });
 
   it("يقرأ عدّ التذكيرات والإشعار الثاني من نداء الرحلات الواحد", async () => {

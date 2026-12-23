@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { BRAND } from "@/config/brand";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
-import { formatMoney } from "@/lib/format";
+import { formatMoneyPaid } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { listMySponsorships } from "@/lib/sponsorships.functions";
 import { trialRoute } from "@/lib/trial-gate";
@@ -38,9 +38,8 @@ const COPY = defineCopy("components/sponsorship/TransferInstructions", {
       `اكتب رقم المرجع ${r} في خانة البيان أو الملاحظات، فبه تُربط دفعتك بكفالتك.`,
     step3: "أرسل صورة إشعار التحويل إلى بريد الدعم مع رقم المرجع:",
     step3Office: "أرسل صورة إشعار التحويل مع رقم المرجع إلى مكتب الندوة الذي تتعامل معه.",
-    step4: "تؤكّد الإدارة الاستلام، فتُفعَّل كفالتك ويصلك إشعار، وتبدأ تقارير الأثر.",
-    bankNote:
-      "بيانات الحساب البنكي تُرسل إليك مع رسالة التأكيد إن لم تكن قد استلمتها بعد. لأي استفسار تواصل معنا على البريد أعلاه.",
+    step4: "حين تؤكّد الإدارة الاستلام تُفعَّل كفالتك، وتراها في «أثري».",
+    bankNote: "إن لم تكن لديك بيانات الحساب البنكي فاطلبها من مكتب الندوة الذي تتعامل معه.",
     trialStep1: (a: string) =>
       `محاكاة: في الكفالة الحقيقية يحوّل الكافل ${a} إلى حساب المنصّة البنكي. هنا لا تحوّل شيئاً.`,
     trialStep2: (r: string) =>
@@ -77,9 +76,8 @@ const COPY = defineCopy("components/sponsorship/TransferInstructions", {
     step3Office:
       "Send a picture of the transfer notice with the reference number to the WAMY office you deal with.",
     step4:
-      "The administration confirms receipt, your sponsorship is activated, you are notified, and impact reports begin.",
-    bankNote:
-      "The bank account details are sent with your confirmation message if you have not received them yet. For any question, write to the address above.",
+      "Once the administration confirms receipt, your sponsorship is activated and shows in “My impact”.",
+    bankNote: "If you do not have the bank account details, ask the WAMY office you deal with.",
     trialStep1: (a: string) =>
       `Simulated: in a real sponsorship the sponsor transfers ${a} to the platform's bank account. Here you transfer nothing.`,
     trialStep2: (r: string) =>
@@ -150,7 +148,7 @@ export function TransferInstructions({ sponsorshipId }: { sponsorshipId: string 
     );
   }
 
-  const amount = formatMoney(sponsorship.amount, sponsorship.currency, locale);
+  const amount = formatMoneyPaid(sponsorship.amount, sponsorship.currency, locale);
   return (
     <div className="space-y-6">
       {demo && (

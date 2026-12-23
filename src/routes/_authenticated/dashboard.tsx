@@ -1,31 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 import { GeneralSupportTrack } from "@/components/support/GeneralSupportTrack";
+import { GiftDedication } from "@/components/support/GiftDedication";
 import { useMyPledgeImpact } from "@/components/support/MyPledgeImpact";
 import { SupportKindCards } from "@/components/impact/SupportKindCards";
 import { kindSummary } from "@/lib/impact-record";
 import { getMyPledges } from "@/lib/support.functions";
 import { trialSlots } from "@/lib/trial-slots";
-import { MyJourney } from "@/components/support/MyJourney";
-import { FollowedChildren } from "@/components/support/FollowedChildren";
 import { DashboardShell } from "@/components/DashboardShell";
-import { SuggestionsPanel } from "@/components/matching/SuggestionsPanel";
 import { Button } from "@/components/ui/button";
 import { listMySponsorships } from "@/lib/sponsorships.functions";
 import { ActionStrip } from "@/components/sponsorship/ActionStrip";
-import { NoSponsorships } from "@/components/sponsorship/ChildCard";
+import { NoSponsorships } from "@/components/sponsorship/NoSponsorships";
 import { startCheckout, getPaymentMode } from "@/lib/payments.functions";
-import { formatMoneyTotals, totalsByCurrency } from "@/lib/format";
+import { formatMoneyTotals, riyadhToday, totalsByCurrency } from "@/lib/format";
 import { brandFor, pageTitle } from "@/config/brand";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { refusalText } from "@/lib/refusal-text";
 import { useDataFn } from "@/lib/data-port";
-import { CelebrateOverlay } from "@/components/kit/Celebrate";
-import { PaymentLookup } from "@/components/sponsorship/PaymentLookup";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MilestonesCard } from "@/components/impact/MilestonesCard";
 import { MyEvidence } from "@/components/impact/MyEvidence";
@@ -51,9 +47,9 @@ const COPY = defineCopy("routes/_authenticated/dashboard", {
     title: "أثري",
     payFailed: "تعذّر بدء الدفع",
     unexpected: "حدث خطأ غير متوقع",
-    celebrateTitle: "بدأت كفالتك",
+    celebrateTitle: "شكراً لك",
     celebrateText:
-      "وصل دفعك، ويتأكّد خلال دقائق. ثم ترى كل شهرٍ في «كفالاتي»: متى حُوِّل المبلغ للجهة، ومتى وصل الطفلَ بمستند، وما تغيّر في رحلته.",
+      "حين تتأكّد دفعتك تُسجَّل في كفالتك ومعها إيصالها. وحين يُقيَّد تحويلها أو تسليمها يظهر هنا.",
     celebrateAction: "إلى كفالاتي",
     cancelledLead: "لم يكتمل الدفع، ولم يُخصم شيء.",
     cancelledText: "كفالتك محفوظة تنتظر الدفع في «يحتاج إجراءك» أدناه، وتكملها متى شئت.",
@@ -82,9 +78,9 @@ const COPY = defineCopy("routes/_authenticated/dashboard", {
     title: "My impact",
     payFailed: "Couldn't start the payment",
     unexpected: "Something went wrong",
-    celebrateTitle: "Your sponsorship has begun",
+    celebrateTitle: "Thank you",
     celebrateText:
-      'Your payment arrived and will be confirmed within minutes. Then each month you\'ll see in "My sponsorships" when the amount was sent to the field organization, when it reached the child with a document, and what changed in their journey.',
+      "Once your payment is confirmed, it is recorded in your sponsorship with its receipt. When its transfer or delivery is recorded, it shows here.",
     celebrateAction: "Go to my sponsorships",
     cancelledLead: "The payment wasn't completed, and nothing was charged.",
     cancelledText:
@@ -119,6 +115,23 @@ const ProposalCard = trialSlots?.ProposalCard;
 // «أين ذهب دعمك»: المعتمد من صرف دعم الكافل، لكلّ نوع، يُحمَّل كسولاً.
 const FundTrail = lazy(() => import("@/components/impact/FundTrail"));
 
+// أدوات الشريط الختامي تُحمَّل حين تُفتح، والاحتفاء حين يعود من الدفع (ميزانية الصفحات)
+const MyJourney = lazy(() =>
+  import("@/components/support/MyJourney").then((m) => ({ default: m.MyJourney })),
+);
+const FollowedChildren = lazy(() =>
+  import("@/components/support/FollowedChildren").then((m) => ({ default: m.FollowedChildren })),
+);
+const SuggestionsPanel = lazy(() =>
+  import("@/components/matching/SuggestionsPanel").then((m) => ({ default: m.SuggestionsPanel })),
+);
+const PaymentLookup = lazy(() =>
+  import("@/components/sponsorship/PaymentLookup").then((m) => ({ default: m.PaymentLookup })),
+);
+const CelebrateOverlay = lazy(() =>
+  import("@/components/kit/Celebrate").then((m) => ({ default: m.CelebrateOverlay })),
+);
+
 export const Route = createFileRoute("/_authenticated/dashboard")({
   // العودة من الدفع: ?payment=done — تُحتفى مرّةً ثم تُزال من الرابط.
   // والعودة بلا دفع: ?payment=cancelled — يُقال إن الكفالة ما زالت تنتظر، ثم تُزال كذلك.
@@ -144,6 +157,9 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   },
   component: DashboardPage,
 });
+
+/** لوحة أداةٍ تُحمَّل حين تُفتح */
+const tool = (panel: ReactNode) => <Suspense fallback={null}>{panel}</Suspense>;
 
 /**
  * «أثري» — الشاشة الأولى تجيب سؤالي الكافل قبل أيّ مجموع: كيف حال من أكفله، وهل وصل
@@ -213,17 +229,19 @@ function DashboardPage() {
   /* qualification and in-kind pledges join the first section, the summary and the record */
   const support = useMyPledgeImpact();
   const kinds = kindSummary({ sponsored: 0, ...support });
-  const year = new Date().getUTCFullYear();
+  const year = riyadhToday().slice(0, 4);
 
   return (
     <DashboardShell title={c.title}>
       {payment === "done" && (
-        <CelebrateOverlay
-          title={c.celebrateTitle}
-          text={c.celebrateText}
-          action={c.celebrateAction}
-          onClose={() => void navigate({ search: {}, replace: true, resetScroll: false })}
-        />
+        <Suspense fallback={null}>
+          <CelebrateOverlay
+            title={c.celebrateTitle}
+            text={c.celebrateText}
+            action={c.celebrateAction}
+            onClose={() => void navigate({ search: {}, replace: true, resetScroll: false })}
+          />
+        </Suspense>
       )}
 
       {payment === "cancelled" && (
@@ -256,7 +274,7 @@ function DashboardPage() {
           kinds={kinds}
           className="mb-10"
           statementLink={({ className, children }) => (
-            <Link to="/statements/$year" params={{ year: String(year) }} className={className}>
+            <Link to="/statements/$year" params={{ year }} className={className}>
               {children}
             </Link>
           )}
@@ -331,6 +349,7 @@ function DashboardPage() {
                 <SupportKindCards qualification={support.qualification} inKind={support.inKind} />
               ) : undefined
             }
+            below={(_, id) => <GiftDedication source="sponsorship" id={id} className="mt-1 px-1" />}
           />
         )}
       </div>
@@ -369,12 +388,12 @@ function DashboardPage() {
       <NextStepBar
         className="mt-12"
         tools={[
-          { id: "journey", label: c.tools.journey, panel: <MyJourney limit={5} /> },
-          { id: "followed", label: c.tools.followed, panel: <FollowedChildren /> },
+          { id: "journey", label: c.tools.journey, panel: tool(<MyJourney limit={5} />) },
+          { id: "followed", label: c.tools.followed, panel: tool(<FollowedChildren />) },
           ...(ready
-            ? [{ id: "suggestions", label: c.tools.suggestions, panel: <SuggestionsPanel /> }]
+            ? [{ id: "suggestions", label: c.tools.suggestions, panel: tool(<SuggestionsPanel />) }]
             : []),
-          { id: "lookup", label: c.tools.lookup, panel: <PaymentLookup /> },
+          { id: "lookup", label: c.tools.lookup, panel: tool(<PaymentLookup />) },
         ]}
       >
         {ready && activeTotals.length > 0 && (

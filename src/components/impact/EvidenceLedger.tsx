@@ -4,9 +4,10 @@ import { Check, FileCheck2, ScrollText } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { formatDate, formatMoneyTotals } from "@/lib/format";
+import { formatDate, formatMoney, formatMoneyExact } from "@/lib/format";
 import {
   evidenceTotals,
+  writeGiven,
   monthLabel,
   sortEvidence,
   type EvidenceMonth,
@@ -28,11 +29,14 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     chain: (done: number) => `اكتمل ${done} من 3 في سلسلة الشهر`,
     state: [
       "بانتظار دفعة هذا الشهر",
-      "قُيّدت دفعتك، والتالي تحويلها إلى الجهة الميدانية",
+      "قُيّدت دفعتك، ولم يُسجَّل تحويلها بعد",
       "حُوِّلت إلى الجهة الميدانية، وبانتظار مستند التسليم",
       "سُلِّمت بمستند",
     ],
     issue: "تعذّرت دفعة هذا الشهر",
+    refunded: "رُدّت إليك دفعة هذا الشهر",
+    partBack: (paid: string, back: string) => `دُفع ${paid}، ورُدّ إليك منه ${back}`,
+    wholeBack: (paid: string) => `دُفع ${paid}، ورُدّ إليك كلّه`,
     deliveredOn: (date: string) => `سُلِّمت بمستند في ${date}`,
     receipt: "مرجع الإيصال",
     report: "من تقرير الشهر",
@@ -52,7 +56,7 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     showLess: "اعرض الأحدث فقط",
     emptyTitle: "سجلّك يبدأ مع أوّل دفعة",
     emptyText:
-      "حين تُقيَّد دفعتك الأولى يظهر شهرها هنا، ثم تكتمل سلسلته أمامك: التحويل، فمستند التسليم.",
+      "حين تُقيَّد دفعتك الأولى يظهر شهرها هنا. ولا يُعدّ تحويلٌ ولا تسليمٌ إلا بعد أن يُقيَّد.",
     nextTitle: "القادم",
     nextDocument: (month: string) =>
       `مستند تسليم ${month} يُضاف إلى هذا السجلّ حين تؤكّد الجهة الميدانية الوصول.`,
@@ -69,11 +73,14 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     chain: (done: number) => `${done} of 3 steps complete this month`,
     state: [
       "Awaiting this month's payment",
-      "Your payment is recorded; next, its transfer to the field organization",
+      "Your payment is recorded; no transfer is recorded yet",
       "Transferred to the field organization; awaiting the delivery record",
       "Delivered, with a document",
     ],
     issue: "This month's payment did not go through",
+    refunded: "This month's payment was refunded to you",
+    partBack: (paid: string, back: string) => `${paid} paid, ${back} of it returned to you`,
+    wholeBack: (paid: string) => `${paid} paid, all of it returned to you`,
     deliveredOn: (date: string) => `Delivered, with a document, on ${date}`,
     receipt: "Receipt reference",
     report: "From the month's report",
@@ -83,7 +90,7 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     showLess: "Show the latest only",
     emptyTitle: "Your record begins with the first payment",
     emptyText:
-      "Once your first payment is recorded, its month appears here, and its chain completes in front of you: the transfer, then the delivery record.",
+      "Once your first payment is recorded, its month appears here. A transfer or a delivery is counted only after it is recorded.",
     nextTitle: "Coming next",
     nextDocument: (month: string) =>
       `The delivery record for ${month} is added here once the field organization confirms receipt.`,
@@ -165,7 +172,10 @@ export function EvidenceLedger({
         <Figure
           label={c.given[0]!}
           unit={c.given[1]!}
-          value={formatMoneyTotals(totals.given, sorted[0]?.currency ?? "EUR", locale)}
+          value={
+            totals.given.map((t) => writeGiven(t, locale)).join(" + ") ||
+            formatMoney(0, sorted[0]?.currency ?? "EUR", locale)
+          }
           className={
             hideReports
               ? "border-s border-border ps-4 sm:ps-5"
@@ -213,6 +223,8 @@ export function EvidenceLedger({
                   <ol aria-label={c.chain(r.issue ? 0 : r.reached)} className="flex items-start">
                     {c.steps.map((step, n) => {
                       const done = !r.issue && r.reached > n;
+                      // a transfer nobody recorded is not a step under way
+                      const now = !r.issue && r.reached === n && n !== 1;
                       return (
                         <li key={step} className="relative min-w-0 flex-1">
                           {n > 0 && (
@@ -230,7 +242,7 @@ export function EvidenceLedger({
                               "relative z-10 mx-auto grid size-6 place-items-center rounded-full",
                               done
                                 ? "bg-primary text-primary-foreground"
-                                : !r.issue && r.reached === n
+                                : now
                                   ? "border border-bridge bg-card"
                                   : "border border-border bg-card",
                             )}
@@ -238,10 +250,7 @@ export function EvidenceLedger({
                             {done ? (
                               <Check className="size-3.5" />
                             ) : (
-                              !r.issue &&
-                              r.reached === n && (
-                                <span className="size-1.5 rounded-full bg-bridge" />
-                              )
+                              now && <span className="size-1.5 rounded-full bg-bridge" />
                             )}
                           </span>
                           <span
@@ -258,11 +267,23 @@ export function EvidenceLedger({
                   </ol>
                   <p className="mt-3 text-small leading-6 text-foreground">
                     {r.issue
-                      ? c.issue
+                      ? r.refunded
+                        ? c.refunded
+                        : c.issue
                       : r.reached === 3 && r.deliveredAt
                         ? c.deliveredOn(formatDate(r.deliveredAt, locale))
                         : c.state[r.reached]}
                   </p>
+                  {r.back && (!r.issue || r.refunded) && (
+                    <p className="mt-1 text-small leading-6 text-muted-foreground" data-part-back>
+                      {r.refunded
+                        ? c.wholeBack(formatMoneyExact(r.back.paid, r.currency, locale))
+                        : c.partBack(
+                            formatMoneyExact(r.back.paid, r.currency, locale),
+                            formatMoneyExact(r.back.back, r.currency, locale),
+                          )}
+                    </p>
+                  )}
                   {r.note && (
                     <p className="mt-2 flex items-start gap-2 text-small leading-6 text-muted-foreground">
                       <ScrollText

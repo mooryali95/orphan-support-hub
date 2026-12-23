@@ -102,13 +102,15 @@ export function sinceOf(days: AuditDays | null, now: number): string | null {
 }
 
 const SLUG = /^[a-z_]{2,60}$/;
+/** الفعل قد يحمل نقطة («disbursement.created»)، كما تقبله `admin_audit_log`. */
+export const AUDIT_ACTION = /^[a-z_]{2,60}([.][a-z_]{2,60})?$/;
 
 /** المرشّحات من مدخلٍ حرّ: ما لا يطابق الشكل يُسقط فلا يصل القاعدة. */
 export function parseAuditFilters(raw: Record<string, unknown>): AuditFilters {
   const s = (k: string) => (typeof raw[k] === "string" ? (raw[k] as string) : "");
   const d = Number(s("days"));
   return {
-    action: SLUG.test(s("action")) ? s("action") : null,
+    action: AUDIT_ACTION.test(s("action")) ? s("action") : null,
     entity: SLUG.test(s("entity")) ? s("entity") : null,
     country: /^[A-Z]{2}$/.test(s("country")) ? s("country") : null,
     days: (AUDIT_DAYS as readonly number[]).includes(d) ? (d as AuditDays) : null,

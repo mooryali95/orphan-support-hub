@@ -4,11 +4,14 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 
 import { CelebrateMark } from "@/components/kit/Celebrate";
 import type { MapActionContext } from "@/components/map/WorldMap";
+import { DedicationLine } from "@/components/support/DedicationLine";
+import { DedicationSlot } from "@/components/support/DedicationSlot";
 import { TryRealLine } from "@/components/try/TryRealInvite";
 import { Button } from "@/components/ui/button";
 import type { GivingTrack } from "@/config/giving-tracks";
 import { TrackArrow } from "@/components/support/GivingTrackChoice";
 import { formatMoney } from "@/lib/format";
+import type { GiftRelation } from "@/lib/gift-dedication";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import { forPlaceAr } from "@/lib/for-place";
 import { countryName } from "@/lib/countries";
@@ -192,6 +195,7 @@ export function TrySupportSheet({
   );
   const currency = keepCurrency(payList, chosenCurrency);
   const [done, setDone] = useState<SupportKind | null>(null);
+  const [dedication, setDedication] = useState<GiftRelation | null>(null);
   // «دعمٌ آخر» leaves with the thanks: the reopened form takes the keyboard focus
   const [again, setAgain] = useState(false);
   // the same level picker as the real sheet, its office a labelled sample
@@ -224,6 +228,7 @@ export function TrySupportSheet({
         <p className="celebrate-text mt-1 text-sm leading-6 text-muted-foreground">
           {t.done[done]}
         </p>
+        <DedicationLine relation={dedication} className="mt-2 font-semibold" />
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           <Button asChild>
             <Link to="/try/impact" search={{ kind: done }}>
@@ -235,6 +240,7 @@ export function TrySupportSheet({
             variant="outline"
             onClick={() => {
               setAgain(true);
+              setDedication(null);
               setDone(null);
             }}
             data-again
@@ -282,6 +288,7 @@ export function TrySupportSheet({
         : target.scope === "country" && levelChoice.level === "office" && levelChoice.office
           ? { level: "office" as const, office: levelChoice.office.name }
           : {}),
+      ...(dedication ? { dedication } : {}),
     });
     if (saved) setDone(kind);
   }
@@ -394,6 +401,7 @@ export function TrySupportSheet({
           </p>
         )
       }
+      extra={<DedicationSlot value={dedication} onChange={setDedication} />}
       confirm={
         <Suspense fallback={null}>
           <PayRoutePanel
@@ -408,7 +416,7 @@ export function TrySupportSheet({
       cta={(blocked) => (
         <Button
           size="lg"
-          className="min-h-12 w-full whitespace-normal"
+          className="h-auto min-h-12 w-full whitespace-normal"
           data-try-confirm
           disabled={blocked}
           onClick={confirm}

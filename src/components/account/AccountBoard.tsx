@@ -40,6 +40,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { serverAuthMethods, type AuthMethods } from "@/lib/auth-methods";
 import { useDataFn, useDataKey } from "@/lib/data-port";
+import { formatDate } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import {
   addPasskey,
@@ -193,13 +194,7 @@ export type AccountBoardProps = {
 };
 
 const fmtDate = (iso: string | undefined, locale = "ar") =>
-  iso
-    ? new Intl.DateTimeFormat(locale === "ar" ? "ar-u-nu-latn" : locale, {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(new Date(iso))
-    : "";
+  iso ? formatDate(iso, locale, "long") : "";
 
 /**
  * حسابي: ثلاثة أشياء فقط: من أنا، وكيف أدخل، وإلى أين أذهب.

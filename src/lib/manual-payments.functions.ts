@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { paidTerms } from "@/lib/sponsorship-terms";
 
 /**
  * تأكيد التحويل البنكي يدوياً.
@@ -30,7 +31,10 @@ export const listAwaitingTransfers = createServerFn({ method: "GET" })
 
     const { data, error } = await withPayments(supabaseAdmin)
       .from("sponsorships")
-      .select("id, amount, currency, type, created_at, orphans(display_name, code)")
+      .select(
+        // شروط الدفع ليست في الأنواع المولَّدة بعد.
+        "id, amount, currency, charge_amount, charge_currency, type, created_at, orphans(display_name, code)" as "id, amount, currency, type, created_at, orphans(display_name, code)",
+      )
       .eq("status", "pending_payment")
       .order("created_at", { ascending: true })
       .limit(100);
@@ -39,10 +43,12 @@ export const listAwaitingTransfers = createServerFn({ method: "GET" })
 
     const rows = (data ?? []).map((s) => {
       const orphan = s.orphans as { display_name?: string; code?: string } | null;
+      const paid = paidTerms(s);
       return {
         id: s.id,
-        amount: Number(s.amount),
-        currency: s.currency,
+        // ما اتُّفق على دفعه: به يُطابَق التحويل (`confirm_manual_transfer`).
+        amount: paid.amount,
+        currency: paid.currency,
         type: s.type,
         createdAt: s.created_at,
         orphanName: orphan?.display_name ?? "—",
@@ -109,14 +115,19 @@ export const confirmManualTransfer = createServerFn({ method: "POST" })
     if (!error)
       return { ok: true as const, state: res?.state === "recorded" ? "recorded" : "confirmed" };
     if (error.hint === "second_approver_required")
-      return { ok: false as const, error: "سجّلتَ هذا التحويل، فيؤكّده مديرٌ آخر" };
-    const byCode: Record<string, string> = {
-      "42501": "غير مصرّح",
-      "23514": "المبلغ المستلَم يخالف المتوقَّع — أقِرّ بالفرق واكتب ملاحظة",
-      "23505": "هذا المرجع البنكي مُطابَقٌ سلفاً على تحويلٍ آخر",
-      "55000": "الكفالة لا تنتظر تحويلاً بنكياً (فُعّلت أو أُلغيت)",
-      "22000": "القيم تخالف ما سُجّل من كشف البنك، فراجعها مع المسجِّل",
-      "22023": "تحقّق من المبلغ والعملة وتاريخ القيد والمرجع",
-    };
-    return { ok: false as const, error: byCode[error.code ?? ""] ?? "تعذّر تأكيد التحويل" };
+      return { ok: false as const, code: "same_person" as const };
+    return { ok: false as const, code: CONFIRM_REFUSALS[error.code ?? ""] ?? ("failed" as const) };
   });
+
+/** رموز القاعدة إلى رمزٍ تقوله الشاشة بلغة قارئها (`RECONCILE_COPY.errors`). */
+const CONFIRM_REFUSALS: Record<
+  string,
+  "not_authorised" | "differs" | "ref_used" | "not_waiting" | "not_same" | "bad_values"
+> = {
+  "42501": "not_authorised",
+  "23514": "differs",
+  "23505": "ref_used",
+  "55000": "not_waiting",
+  "22000": "not_same",
+  "22023": "bad_values",
+};

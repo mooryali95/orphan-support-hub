@@ -1,3 +1,5 @@
+import { moneyMonth } from "@/lib/format";
+
 /**
  * «أثر الدعم بحسب نوعه» — الشكل المشترك لما يراه الداعم من تعهّد تأهيلٍ أو تعهّدٍ عيني.
  *
@@ -197,7 +199,7 @@ export function deliveriesFromPledge(
 ): DeliveryRow[] {
   const byMonth = new Map<string, DeliveryRow>();
   for (const r of rows) {
-    const month = r.at.slice(0, 7);
+    const month = moneyMonth(r.at);
     if (!/^\d{4}-\d{2}$/.test(month)) continue;
     const prev = byMonth.get(month);
     if (prev?.stage === "delivered" && r.stage !== "delivered") continue;
@@ -278,7 +280,7 @@ export function inKindFromPledges(rows: PledgeRow[], now: Date = new Date()): In
     .map((p): InKindImpact => {
       const deliveries = deliveriesFromPledge(p.id, p.deliveries ?? []);
       const card = pledgeCard(p, now);
-      const month = card.at.slice(0, 7);
+      const month = moneyMonth(card.at);
       return {
         ...card,
         kind: "in_kind",
