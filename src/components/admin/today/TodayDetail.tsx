@@ -296,7 +296,7 @@ export function Head({ item }: { item: QueueItem }) {
   const t = useCopy(TODAY_COPY);
   const locale = useLocale();
   return (
-    <SheetHeader className="pe-10 text-start">
+    <SheetHeader className="pr-10 text-start">
       <SheetTitle className="flex flex-wrap items-center gap-2">
         {t.kinds[item.kind]}
         {item.severity === "critical" && (

@@ -189,7 +189,8 @@ export function DecisionPanel({ item, onDone }: { item: InboxItem; onDone: () =>
 
   return (
     <>
-      <SheetHeader>
+      {/* علامة الإغلاق في اليمين دائماً (`right-4`)، وهو أوّل السطر العربي: لا يمرّ الاسم تحتها */}
+      <SheetHeader className="pr-10 text-start">
         <SheetTitle>{item.title}</SheetTitle>
         <SheetDescription>
           {INBOX_LABELS[item.kind]} · {formatDate(item.created_at, locale)}

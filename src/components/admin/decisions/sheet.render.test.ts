@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { readFileSync } from "node:fs";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
@@ -14,7 +15,8 @@ vi.mock("@tanstack/react-start", async (real) => ({
 }));
 // رأس اللوح يحتاج لوحاً مفتوحاً، ولا لوح في الاختبار.
 vi.mock("@/components/ui/sheet", () => {
-  const Plain = ({ children }: { children?: ReactNode }) => createElement("div", null, children);
+  const Plain = ({ children, className }: { children?: ReactNode; className?: string }) =>
+    createElement("div", { className }, children);
   return {
     Sheet: Plain,
     SheetContent: Plain,
@@ -31,6 +33,27 @@ const read = (el: ReactNode, qc = new QueryClient()) =>
   renderToStaticMarkup(createElement(QueryClientProvider, { client: qc }, el))
     .replace(/<[^>]*>/g, " ")
     .replace(/[\u2066-\u2069\u200e\u200f]/g, "");
+
+it("اسمُ البند لا يمرّ تحت علامة الإغلاق: العلامة في اليمين، والحيّز في اليمين", () => {
+  const sheet = readFileSync("src/components/ui/sheet.tsx", "utf8");
+  expect(sheet).toContain("absolute right-4 top-4");
+  const item = {
+    kind: "office_report",
+    id: "1",
+    title: "يونس",
+    subtitle: "",
+    created_at: "2026-12-23T11:32:32Z",
+  } as const;
+  for (const el of [
+    createElement(DecisionPanel, { item, onDone: () => {} }),
+    createElement(Head, { item: { ...item, key: "inbox:1" } as unknown as QueueItem }),
+  ]) {
+    const html = renderToStaticMarkup(
+      createElement(QueryClientProvider, { client: new QueryClient() }, el),
+    );
+    expect(html.match(/^<div class="([^"]*)"/)![1]).toMatch(/\bpr-10\b/);
+  }
+});
 
 it("لوح التعهّد لا يُظهر رمزاً من القاعدة ولا تاريخاً خاماً", () => {
   const item = {
