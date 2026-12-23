@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { BRAND } from "@/config/brand";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
-import { formatMoney } from "@/lib/format";
+import { formatMoneyPaid } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { listMySponsorships } from "@/lib/sponsorships.functions";
 import { trialRoute } from "@/lib/trial-gate";
@@ -148,7 +148,7 @@ export function TransferInstructions({ sponsorshipId }: { sponsorshipId: string 
     );
   }
 
-  const amount = formatMoney(sponsorship.amount, sponsorship.currency, locale);
+  const amount = formatMoneyPaid(sponsorship.amount, sponsorship.currency, locale);
   return (
     <div className="space-y-6">
       {demo && (

@@ -1,12 +1,13 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { PanelState } from "@/components/admin/PanelState";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { formatDate, formatMoney } from "@/lib/format";
+import { focusFirst } from "@/lib/focus-first";
+import { formatDate, formatMoneyPaid } from "@/lib/format";
 import type { ClaimTransferRow } from "@/lib/claim-transfer-log";
 import {
   listClaimTransfers,
@@ -14,7 +15,8 @@ import {
   resolveGuestReview,
   type GuestReviewItem,
 } from "@/lib/guest-review.functions";
-import { defineCopy, useCopy } from "@/lib/locale";
+import { countryName } from "@/lib/countries";
+import { defineCopy, useCopy, useLocale, type Locale } from "@/lib/locale";
 
 /**
  * دعمٌ بلا حساب ينتظر الإدارة: دفعةٌ لا تطابق ما حُفظ عند البدء، أو ردٌّ جزئيّ أو
@@ -59,7 +61,7 @@ export const COPY = defineCopy("components/admin/GuestReviewPanel", {
     acknowledge: "أُقرّ البند",
     disputeWon: "كسبنا المنازعة",
     saved: "حُفظ القرار",
-    failed: "تعذّر حفظ القرار",
+    failed: "تعذّر حفظ القرار. حاول من جديد.",
     log: {
       title: "سجل نقل الدعم",
       intro:
@@ -114,7 +116,7 @@ export const COPY = defineCopy("components/admin/GuestReviewPanel", {
     acknowledge: "Acknowledge",
     disputeWon: "Dispute won",
     saved: "Decision saved",
-    failed: "Could not save the decision",
+    failed: "Could not save the decision. Try again.",
     log: {
       title: "Support transfer log",
       intro:
@@ -139,6 +141,9 @@ export type GuestReviewCopy = typeof COPY.ar;
 
 export function GuestReviewPanel() {
   const t = useCopy(COPY);
+  const locale = useLocale();
+  // بعد الإقرار يسقط السطر وزرُّه: يعود التركيز إلى عنوان القائمة وفيه عددُ ما بقي.
+  const title = useRef<HTMLHeadingElement>(null);
   const fetchRows = useServerFn(listGuestReviews);
   const [open, setOpen] = useState<string | null>(null);
   const { data, isPending, isError, refetch } = useQuery({
@@ -151,7 +156,9 @@ export function GuestReviewPanel() {
   return (
     <>
       <section>
-        <h2 className="text-lg font-bold">{t.title(rows.length)}</h2>
+        <h2 ref={title} tabIndex={-1} className="text-lg font-bold focus:outline-none">
+          {t.title(rows.length)}
+        </h2>
         <div className="mt-4 space-y-3">
           <PanelState
             pending={isPending}
@@ -174,9 +181,9 @@ export function GuestReviewPanel() {
                   {r.review_reason ? ` · ${t.reason[r.review_reason] ?? r.review_reason}` : ""}
                 </p>
                 <p className="text-muted-foreground mt-1 text-caption break-words">
-                  {guestReviewSummary(r, t)}
+                  {guestReviewSummary(r, t, locale)}
                 </p>
-                {guestExtraCharges(r, t).map((line) => (
+                {guestExtraCharges(r, t, locale).map((line) => (
                   <p key={line} className="mt-1 text-small font-semibold break-words">
                     {line}
                   </p>
@@ -192,7 +199,13 @@ export function GuestReviewPanel() {
               </Button>
               {open === r.id && (
                 <div className="basis-full">
-                  <Decide item={r} onDone={() => setOpen(null)} />
+                  <Decide
+                    item={r}
+                    onDone={() => {
+                      setOpen(null);
+                      focusFirst(() => [title.current, document.getElementById("transfers-title")]);
+                    }}
+                  />
                 </div>
               )}
             </div>
@@ -206,6 +219,7 @@ export function GuestReviewPanel() {
 
 function TransferLog() {
   const t = useCopy(COPY).log;
+  const locale = useLocale();
   const fetchPage = useServerFn(listClaimTransfers);
   const q = useInfiniteQuery({
     queryKey: ["guest-claim-transfers"],
@@ -256,11 +270,13 @@ function TransferLog() {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} className="border-border/60 border-b last:border-0">
-                    <td className="px-4 py-3 tabular-nums">{formatDate(r.created_at)}</td>
+                    <td className="px-4 py-3 tabular-nums">{formatDate(r.created_at, locale)}</td>
                     <td className="px-4 py-3 tabular-nums" dir="ltr">
                       {r.receipt_no ?? "…"}
                     </td>
-                    <td className="px-4 py-3 tabular-nums">{formatMoney(r.amount, r.currency)}</td>
+                    <td className="px-4 py-3 tabular-nums">
+                      {formatMoneyPaid(r.amount, r.currency, locale)}
+                    </td>
                     <td className="px-4 py-3" dir="ltr">
                       {r.payer_hint}
                     </td>
@@ -292,37 +308,41 @@ function TransferLog() {
 }
 
 /** سطرٌ لكلّ خصمٍ زائد لم يُردّ: مبلغه ومرجعه عند المزوّد. */
-export function guestExtraCharges(r: GuestReviewItem, t: GuestReviewCopy): string[] {
+export function guestExtraCharges(
+  r: GuestReviewItem,
+  t: GuestReviewCopy,
+  locale: Locale,
+): string[] {
   return (r.extra_charges ?? []).map((x) =>
     [
-      t.extra(formatMoney(Number(x.amount), x.currency)),
+      t.extra(formatMoneyPaid(x.amount, x.currency, locale)),
       `${x.provider ?? ""} ${x.provider_payment_id ?? ""}`.trim(),
-      x.charged_at ? formatDate(x.charged_at) : "",
+      x.charged_at ? formatDate(x.charged_at, locale) : "",
     ]
       .filter(Boolean)
       .join(" · "),
   );
 }
 
-export function guestReviewSummary(r: GuestReviewItem, t: GuestReviewCopy): string {
+export function guestReviewSummary(r: GuestReviewItem, t: GuestReviewCopy, locale: Locale): string {
   const ref = r.provider_payment_id ? `${r.provider ?? ""} ${r.provider_payment_id}`.trim() : null;
   const paid =
     r.paid_amount != null && r.paid_currency
-      ? formatMoney(Number(r.paid_amount), r.paid_currency)
+      ? formatMoneyPaid(r.paid_amount, r.paid_currency, locale)
       : null;
   return [
     paid,
     r.status === "needs_review" && r.review_reason?.endsWith("_mismatch")
-      ? t.expected(formatMoney(Number(r.amount), r.currency))
+      ? t.expected(formatMoneyPaid(r.amount, r.currency, locale))
       : null,
     Number(r.refunded_amount) > 0
-      ? t.refunded(formatMoney(Number(r.refunded_amount), r.paid_currency ?? r.currency))
+      ? t.refunded(formatMoneyPaid(r.refunded_amount, r.paid_currency ?? r.currency, locale))
       : null,
     r.receipt_no ? t.receipt(r.receipt_no) : null,
     ref && r.extra_charges?.length ? t.first(ref) : ref,
     r.email_hint,
-    r.country,
-    formatDate(r.updated_at),
+    r.country && countryName(r.country, locale),
+    formatDate(r.updated_at, locale),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -334,17 +354,19 @@ function Decide({ item, onDone }: { item: GuestReviewItem; onDone: () => void })
   const qc = useQueryClient();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const ready = note.trim().length >= 3 && !busy;
 
   async function act(action: "acknowledge" | "dispute_won") {
     setBusy(true);
+    setFailed(false);
     try {
       await resolve({ data: { guestId: item.id, action, note } });
       toast.success(t.saved);
       await qc.invalidateQueries({ queryKey: ["guest-reviews"] });
       onDone();
     } catch {
-      toast.error(t.failed);
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -361,13 +383,16 @@ function Decide({ item, onDone }: { item: GuestReviewItem; onDone: () => void })
         maxLength={1000}
         onChange={(e) => setNote(e.target.value)}
       />
+      <div role="alert" className="text-small text-destructive empty:hidden">
+        {failed && t.failed}
+      </div>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={!ready} onClick={() => void act("acknowledge")}>
+        <Button className="min-h-11" disabled={!ready} onClick={() => void act("acknowledge")}>
           {t.acknowledge}
         </Button>
         {item.status === "disputed" && (
           <Button
-            size="sm"
+            className="min-h-11"
             variant="outline"
             disabled={!ready}
             onClick={() => void act("dispute_won")}

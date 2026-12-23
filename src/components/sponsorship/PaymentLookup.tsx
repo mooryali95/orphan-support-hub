@@ -8,7 +8,7 @@ import { FileSearch, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatDate, formatMoney, formatMoneyExact, isolate } from "@/lib/format";
+import { formatDate, formatMoneyPaid, formatMoneyExact, isolate } from "@/lib/format";
 import { lookupPayment, refundOf, type PaymentLookup as Result } from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
@@ -160,7 +160,7 @@ export function LookupResult({ r }: { r: Extract<Result, { found: true }> }) {
                 formatMoneyExact(back.paid, r.currency, locale),
                 formatMoneyExact(back.back, r.currency, locale),
               )
-            : `${formatMoney(r.amount, r.currency, locale)} · ${c.status[r.status] ?? r.status}`
+            : `${formatMoneyPaid(r.amount, r.currency, locale)} · ${c.status[r.status] ?? r.status}`
         }
       />
       <Step

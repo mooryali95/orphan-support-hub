@@ -1,7 +1,7 @@
 import { Check, FileText } from "lucide-react";
 
 import { displayCode, isDemoCode } from "@/lib/demo-label";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoneyPaid } from "@/lib/format";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 import type { PledgeCard, SupportScope } from "@/lib/support-impact";
 import { cn } from "@/lib/utils";
@@ -102,7 +102,9 @@ export function PledgeHead({ item }: { item: PledgeCard }) {
         {...(item.once ? { "data-once": "" } : {})}
       >
         <b className="block text-title tabular-nums text-foreground">
-          {(item.once ? c.once : c.monthly)(formatMoney(item.amount, item.currency, locale))}{" "}
+          {(item.once ? c.once : c.monthly)(
+            formatMoneyPaid(item.amount, item.currency, locale),
+          )}{" "}
         </b>
         {item.once ? (
           c.on(formatDate(item.at, locale, "long"))
@@ -115,8 +117,8 @@ export function PledgeHead({ item }: { item: PledgeCard }) {
         {item.refunded && (
           <span className="block" data-refunded="">
             {c.refunded(
-              formatMoney(item.refunded, item.currency, locale),
-              formatMoney(Math.max(item.amount - item.refunded, 0), item.currency, locale),
+              formatMoneyPaid(item.refunded, item.currency, locale),
+              formatMoneyPaid(Math.max(item.amount - item.refunded, 0), item.currency, locale),
             )}
           </span>
         )}

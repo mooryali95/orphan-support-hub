@@ -10,6 +10,7 @@ import { callRpc } from "@/lib/rpc-call";
  */
 export type ChargeHold = {
   cause: "held" | "left" | "ended";
+  country: string;
   since: string | null;
   payments: { month: string; amount: number; currency: string; in_open_batch: boolean }[];
   undecided: { month: string; amount: number; currency: string }[];

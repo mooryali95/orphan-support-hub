@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8794,
+ "count": 8883,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -2036,10 +2036,10 @@
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.failed": {
-   "en": "Could not save the decision",
-   "ar": "تعذّر حفظ القرار",
+   "en": "Could not save the decision. Try again.",
+   "ar": "تعذّر حفظ القرار. حاول من جديد.",
    "kind": "text",
-   "hash": "60c9afd6a919",
+   "hash": "b8c4f088a13f",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.first": {
@@ -14218,6 +14218,160 @@
    "hash": "464e40bee476",
    "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
   },
+  "components/admin/decisions/money-issues.close": {
+   "en": "Close: handled",
+   "ar": "أُغلق: عولج",
+   "kind": "text",
+   "hash": "ab52e284f78d",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.closeFailed": {
+   "en": "The item could not be closed. Try again.",
+   "ar": "تعذّر إغلاق البند. حاول من جديد.",
+   "kind": "text",
+   "hash": "7b3747b5bbe0",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.closed": {
+   "en": "The item is closed",
+   "ar": "أُغلق البند",
+   "kind": "text",
+   "hash": "951358017d3a",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.done": {
+   "en": "What was done",
+   "ar": "ما فُعل",
+   "kind": "text",
+   "hash": "3c43aa45d0ea",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.doneHint": {
+   "en": "Write what was done before closing, 3 to 1000 characters, seen by admins only.",
+   "ar": "اكتب ما فُعل قبل الإغلاق، من 3 أحرف إلى 1000. يراه المديرون وحدهم.",
+   "kind": "text",
+   "hash": "fd57a376637e",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.help.amount_mismatch": {
+   "en": "The sponsor was charged an amount other than the agreed one, so the charge was not recorded. Refund it on the provider's dashboard, and the item closes by itself when the refund arrives.",
+   "ar": "خُصم من الكافل غير المبلغ المتّفق عليه، فلم يُقيَّد. رُدّه من لوحة المزوّد، ويُغلق البند وحده حين يصل خبر الرد.",
+   "kind": "text",
+   "hash": "72316c36f581",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.help.charge_after_end": {
+   "en": "The sponsor was charged after the sponsorship ended. The charge was not recorded and did not bring the sponsorship back. Refund it on the provider's dashboard, and the item closes by itself when the refund arrives.",
+   "ar": "خُصم من الكافل بعد أن انتهت الكفالة، فلم يُقيَّد ولم يُعِدها. رُدّه من لوحة المزوّد، ويُغلق البند وحده حين يصل خبر الرد.",
+   "kind": "text",
+   "hash": "93aff046eb97",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.help.charge_resume_failed": {
+   "en": "The sponsor asked to continue and the charge did not come back. Resume the subscription on the provider's dashboard, and the item closes by itself once it is back.",
+   "ar": "طلب الكافل متابعة كفالته ولم يعد الخصم. أعد الاشتراك من لوحة المزوّد، ويُغلق البند وحده حين يعود.",
+   "kind": "text",
+   "hash": "183c34cc631f",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.help.charge_stop_failed": {
+   "en": "We asked the provider to stop charging and it has not confirmed. The question is repeated every hour. Pause the subscription on the provider's dashboard (pause, not cancel), and the item closes by itself once it stops.",
+   "ar": "طلبنا إيقاف الخصم ولم يؤكّد المزوّد أنه توقّف، ويُعاد السؤال كل ساعة. أوقف الاشتراك من لوحة المزوّد (إيقاف لا إلغاء)، ويُغلق البند وحده حين يتوقّف.",
+   "kind": "text",
+   "hash": "fb1da79d78be",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.help.child_exit": {
+   "en": "The child left care and their sponsorships ended. Check on the provider's dashboard that the monthly charge has stopped, then write what you found. Money paid and not sent has its own item here: returning it or waiting is decided there, not in this item.",
+   "ar": "غادر الطفل الرعاية وانتهت كفالاته. تأكّد من لوحة المزوّد أن الخصم الشهري توقّف، ثم اكتب ما وجدت. وما دُفع ولم يُرسل له بندٌ وحده هنا: ردّه أو انتظاره يُقرَّر فيه لا في هذا البند.",
+   "kind": "text",
+   "hash": "b0765d7098ff",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.help.currency_mismatch": {
+   "en": "The sponsor was charged in a currency other than the sponsorship's, so the charge was not recorded. Refund it on the provider's dashboard, and the item closes by itself when the refund arrives.",
+   "ar": "خُصم من الكافل بعملةٍ غير عملة الكفالة، فلم يُقيَّد. رُدّه من لوحة المزوّد، ويُغلق البند وحده حين يصل خبر الرد.",
+   "kind": "text",
+   "hash": "47c1ee9d8fcf",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.help.dispute_unmatched": {
+   "en": "A card holder disputed a charge and no recorded payment has its reference. If its payment arrives later, the dispute is applied to it and the item closes by itself. Otherwise look the reference up on the provider's dashboard, then write what you found.",
+   "ar": "نازع صاحب بطاقةٍ خصماً ولا دفعة مسجّلة بمرجعه. إن وصلت دفعته لاحقاً طُبّقت عليها وأُغلق البند وحده. وإلا فابحث عن المرجع في لوحة المزوّد، ثم اكتب ما وجدت.",
+   "kind": "text",
+   "hash": "758690ec51d0",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.help.guest_extra_charge": {
+   "en": "Another amount was charged to the card of someone who paid without an account, and there is no sponsorship to carry it. Refund this charge only, by its reference, on the payment provider's dashboard. The item closes by itself when the refund arrives, and their first payment stays as it is.",
+   "ar": "خُصم مبلغٌ آخر من بطاقة من دفع بلا حساب، ولا كفالة له تحمله. رُدّ هذه الدفعة وحدها من لوحة مزوّد الدفع بمرجعها، ويُغلق البند وحده حين يصل خبر الرد. ودفعتُه الأولى تبقى كما هي.",
+   "kind": "text",
+   "hash": "bed309a292cd",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.help.payment_disputed": {
+   "en": "The dispute ended the sponsorship and stopped the subscription at the provider. If the provider rules for us, record it here and the payment returns to its state. Otherwise close the item with what was done.",
+   "ar": "المنازعة أنهت الكفالة وأوقفت الاشتراك لدى المزوّد. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها. وإلا فأغلق البند بما فُعل.",
+   "kind": "text",
+   "hash": "1f5a22bca6b0",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.help.payment_refunded": {
+   "en": "The payment was refunded in full and the sponsor has a credit note. The sponsorship is still on and keeps being charged: if the refund was meant to end it, cancel its subscription on the provider's dashboard and it ends here by itself, then write what was done.",
+   "ar": "رُدّت الدفعة كاملة وصدر إشعار دائن للكافل. الكفالة باقية ويستمر خصمها: إن كان الرد لإنهائها فألغِ اشتراكها من لوحة المزوّد فتنتهي هنا وحدها، ثم اكتب ما فُعل.",
+   "kind": "text",
+   "hash": "466cafb3c727",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.help.provider_cancel_failed": {
+   "en": "The sponsorship ended and the provider has not confirmed cancelling its subscription, so the sponsor may still be charged. The request is repeated every hour. If the item stays, cancel the subscription on the provider's dashboard, then write what was done.",
+   "ar": "انتهت الكفالة ولم يؤكّد المزوّد إلغاء اشتراكها، فقد يُخصم من صاحبها. يُعاد الطلب كل ساعة. إن بقي البند فألغِ الاشتراك من لوحة المزوّد، ثم اكتب ما فُعل.",
+   "kind": "text",
+   "hash": "47c5531d43c3",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.help.refund_due": {
+   "en": "Refund this amount on the payment provider's dashboard. The item closes by itself when the provider reports the refund, and the amount enters no transfer before that.",
+   "ar": "رُدّ هذا المبلغ من لوحة مزوّد الدفع. يُغلق البند وحده حين يصل خبر الرد من المزوّد، ولا يدخل المبلغ أي تحويل قبل ذلك.",
+   "kind": "text",
+   "hash": "6b9b85573456",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.help.refund_unmatched": {
+   "en": "The provider reported a refund and no recorded payment has its reference. If its payment arrives later, the refund is applied to it and the item closes by itself. Otherwise look the reference up on the provider's dashboard, then write what you found.",
+   "ar": "وصل خبر ردٍّ من المزوّد ولا دفعة مسجّلة بمرجعه. إن وصلت دفعته لاحقاً طُبّق عليها وأُغلق البند وحده. وإلا فابحث عن المرجع في لوحة المزوّد، ثم اكتب ما وجدت.",
+   "kind": "text",
+   "hash": "8eaa9f075357",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.unknown": {
+   "en": "There is no explanation for this item yet. Read its line above, and do not close it before the money itself is handled.",
+   "ar": "لا شرح لهذا البند بعد. اقرأ سطره أعلاه، ولا تغلقه قبل أن يُعالَج المال نفسه.",
+   "kind": "text",
+   "hash": "7c7423fc8788",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.won": {
+   "en": "We won the dispute",
+   "ar": "كسبنا المنازعة",
+   "kind": "text",
+   "hash": "557f298a120d",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.wonFailed": {
+   "en": "Winning the dispute could not be recorded. Try again.",
+   "ar": "تعذّر تسجيل كسب المنازعة. حاول من جديد.",
+   "kind": "text",
+   "hash": "31936031f9af",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.wonSaved": {
+   "en": "The dispute is recorded as won and the payment is back",
+   "ar": "سُجّل كسب المنازعة وعادت الدفعة",
+   "kind": "text",
+   "hash": "3b4bd0b2abd1",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
   "components/admin/governance.action": {
    "en": "Action",
    "ar": "الفعل",
@@ -19139,6 +19293,475 @@
    "hash": "2d11ccdc687f",
    "file": "src/components/admin/today/CountryTodayStrip.tsx"
   },
+  "components/admin/today/inbox-line.approvals": {
+   "en": "{0} of {1} approvals",
+   "ar": "الموافقات {0} من {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "0e67a1b24bc4",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.donor.association": {
+   "en": "Association",
+   "ar": "جمعية",
+   "kind": "text",
+   "hash": "e94e01b024fb",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.donor.charity": {
+   "en": "Charity",
+   "ar": "جمعية خيرية",
+   "kind": "text",
+   "hash": "30140f6422c7",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.donor.company": {
+   "en": "Company",
+   "ar": "شركة",
+   "kind": "text",
+   "hash": "13d43185795d",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.donor.corporate": {
+   "en": "Company",
+   "ar": "شركة",
+   "kind": "text",
+   "hash": "13d43185795d",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.donor.family": {
+   "en": "Family",
+   "ar": "عائلة",
+   "kind": "text",
+   "hash": "16793a3fb6ab",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.donor.foundation": {
+   "en": "Foundation",
+   "ar": "مؤسسة",
+   "kind": "text",
+   "hash": "3d9b8edf7a62",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.donor.government": {
+   "en": "Government body",
+   "ar": "جهة حكومية",
+   "kind": "text",
+   "hash": "3325577ecb1f",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.donor.individual": {
+   "en": "Individual",
+   "ar": "فرد",
+   "kind": "text",
+   "hash": "7ce2e3fed685",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.donor.mosque": {
+   "en": "Mosque",
+   "ar": "مسجد",
+   "kind": "text",
+   "hash": "d89121467770",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.donor.ngo": {
+   "en": "Non-profit",
+   "ar": "منظّمة غير ربحية",
+   "kind": "text",
+   "hash": "cdf6d3b33ba3",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.donor.waqf": {
+   "en": "Endowment",
+   "ar": "وقف",
+   "kind": "text",
+   "hash": "6e9087de8944",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.otherSource": {
+   "en": "The source",
+   "ar": "المصدر",
+   "kind": "text",
+   "hash": "0151a1fbb031",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.pledge.country": {
+   "en": "For a country",
+   "ar": "لدولة",
+   "kind": "text",
+   "hash": "1e402b5c3808",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.pledge.group": {
+   "en": "For a group of children",
+   "ar": "لمجموعة أطفال",
+   "kind": "text",
+   "hash": "c534af608322",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.pledge.institution": {
+   "en": "For an institution",
+   "ar": "لمؤسسة",
+   "kind": "text",
+   "hash": "5bc69439b772",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.pledge.orphan": {
+   "en": "For a child",
+   "ar": "لطفل",
+   "kind": "text",
+   "hash": "5487d602bb2f",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.pledge.region": {
+   "en": "For a region",
+   "ar": "لمنطقة",
+   "kind": "text",
+   "hash": "8b5942adce30",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.role.guardian": {
+   "en": "Guardian",
+   "ar": "الوليّ",
+   "kind": "text",
+   "hash": "8ca4fad498f1",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.role.jurist": {
+   "en": "Jurist",
+   "ar": "الفقيه",
+   "kind": "text",
+   "hash": "373d38622675",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.role.mentor": {
+   "en": "Mentor",
+   "ar": "المرشد",
+   "kind": "text",
+   "hash": "34381ccab0e2",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.role.supervisor": {
+   "en": "Supervisor",
+   "ar": "المشرف",
+   "kind": "text",
+   "hash": "f5be59bebab4",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.role.trustee": {
+   "en": "Trustee",
+   "ar": "الوصيّ",
+   "kind": "text",
+   "hash": "db19001481c6",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.source.rowad": {
+   "en": "The operating platform",
+   "ar": "منصّة التشغيل",
+   "kind": "text",
+   "hash": "f6e0602a41fe",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.source.wamy": {
+   "en": "WAMY",
+   "ar": "الندوة",
+   "kind": "text",
+   "hash": "eff4fe336b96",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.unlock.archive": {
+   "en": "The child leaves the programme",
+   "ar": "خروج الطفل من البرنامج",
+   "kind": "text",
+   "hash": "626d30809561",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.unlock.edit": {
+   "en": "Data correction",
+   "ar": "تصحيح بيانات",
+   "kind": "text",
+   "hash": "32d8e80de751",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.unlock.rowad_delete": {
+   "en": "A deletion on the operating platform",
+   "ar": "حذفٌ في منصّة التشغيل",
+   "kind": "text",
+   "hash": "cf7eef6e203a",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.unlock.rowad_update": {
+   "en": "A change on the operating platform",
+   "ar": "تعديلٌ في منصّة التشغيل",
+   "kind": "text",
+   "hash": "ea25548222da",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/inbox-line.unlock.unlock": {
+   "en": "Lift the lock",
+   "ar": "رفع القفل",
+   "kind": "text",
+   "hash": "a4e81d574288",
+   "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/transfer-reconcile.accept": {
+   "en": "I accept the difference and record what arrived",
+   "ar": "أقرّ بالفرق وأقيّد ما وصل فعلاً",
+   "kind": "text",
+   "hash": "827ae0900a4d",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.amount": {
+   "en": "Amount received ({0})",
+   "ar": "المبلغ المستلَم ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "6da2359340dc",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.back": {
+   "en": "Back",
+   "ar": "رجوع",
+   "kind": "text",
+   "hash": "af5a3761b8f5",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.bankRef": {
+   "en": "Bank reference (from the statement)",
+   "ar": "المرجع البنكي (من كشف الحساب)",
+   "kind": "text",
+   "hash": "b56a23ae68aa",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.child": {
+   "en": "Child",
+   "ar": "الطفل",
+   "kind": "text",
+   "hash": "9b7972644282",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.confirm": {
+   "en": "Confirm the receipt and start the sponsorship",
+   "ar": "أكّد الاستلام وابدأ الكفالة",
+   "kind": "text",
+   "hash": "87b767a63826",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.confirmText": {
+   "en": "{0} dated {1} is entered with the reference {2} from {3}, the sponsorship starts and the sponsor is told. It can be undone only by a recorded refund.",
+   "ar": "يُقيَّد {0} بتاريخ {1} بالمرجع {2} من {3}، وتبدأ الكفالة ويُبلَّغ الكافل. لا يُتراجع عن القيد إلا بردٍّ مسجَّل.",
+   "kind": "template",
+   "params": 4,
+   "hash": "1330e9e303eb",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.confirmTitle": {
+   "en": "Start the sponsorship of {0}?",
+   "ar": "بدء كفالة {0}؟",
+   "kind": "template",
+   "params": 1,
+   "hash": "9793d9d291e5",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.confirmed": {
+   "en": "The transfer is matched and the sponsorship has started",
+   "ar": "طُوبق التحويل وبدأت الكفالة",
+   "kind": "text",
+   "hash": "5d6645277fa9",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.differs": {
+   "en": "Received {0}, expected {1}.",
+   "ar": "المستلَم {0} يخالف المتوقَّع {1}.",
+   "kind": "template",
+   "params": 2,
+   "hash": "9724cb9a4277",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.email": {
+   "en": "Their email",
+   "ar": "بريده",
+   "kind": "text",
+   "hash": "684acb7cf953",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.errors.bad_values": {
+   "en": "Check the amount, the currency, the date and the reference.",
+   "ar": "تحقّق من المبلغ والعملة وتاريخ القيد والمرجع.",
+   "kind": "text",
+   "hash": "46af64db350c",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.errors.differs": {
+   "en": "The amount received differs from the expected one. Accept the difference and write a note.",
+   "ar": "المبلغ المستلَم يخالف المتوقَّع. أقِرّ بالفرق واكتب ملاحظة.",
+   "kind": "text",
+   "hash": "bddb7f5d61fc",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.errors.failed": {
+   "en": "The transfer could not be confirmed. Try again.",
+   "ar": "تعذّر تأكيد التحويل. حاول من جديد.",
+   "kind": "text",
+   "hash": "20dc7b58849a",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.errors.not_authorised": {
+   "en": "You are not allowed to confirm transfers.",
+   "ar": "لا تملك صلاحية تأكيد التحويل.",
+   "kind": "text",
+   "hash": "52641c02327b",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.errors.not_same": {
+   "en": "What you wrote differs from what the first admin recorded from the bank statement. Check the statement with them.",
+   "ar": "ما كتبتَه يخالف ما سجّله المدير الأوّل من كشف البنك. راجع الكشف معه.",
+   "kind": "text",
+   "hash": "974fb7b2f860",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.errors.not_waiting": {
+   "en": "This sponsorship no longer waits for a bank transfer: it started or was cancelled.",
+   "ar": "لم تعد هذه الكفالة تنتظر تحويلاً بنكياً: بدأت أو أُلغيت.",
+   "kind": "text",
+   "hash": "76c1488e81ab",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.errors.ref_used": {
+   "en": "This bank reference is already matched to another transfer.",
+   "ar": "هذا المرجع البنكي مُطابَقٌ سلفاً على تحويلٍ آخر.",
+   "kind": "text",
+   "hash": "f1a46715907e",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.errors.same_person": {
+   "en": "You recorded this transfer, so another admin confirms it.",
+   "ar": "سجّلتَ هذا التحويل، فيؤكّده مديرٌ آخر.",
+   "kind": "text",
+   "hash": "024649f7f4c0",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.expected": {
+   "en": "Expected",
+   "ar": "المتوقَّع",
+   "kind": "text",
+   "hash": "63b834970788",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.mine": {
+   "en": "You recorded this transfer from the bank statement. Another admin now confirms it from the statement, then the sponsorship starts and the sponsor is told.",
+   "ar": "سجّلتَ هذا التحويل من كشف البنك. يؤكّده الآن مديرٌ آخر من كشفه، ثم تبدأ الكفالة ويُبلَّغ الكافل.",
+   "kind": "text",
+   "hash": "c9e113b2695e",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.notWaiting": {
+   "en": "This sponsorship is not waiting for a bank transfer.",
+   "ar": "هذه الكفالة لا تنتظر تحويلاً بنكياً.",
+   "kind": "text",
+   "hash": "71c2d0e2af8e",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.note": {
+   "en": "Note (optional)",
+   "ar": "ملاحظة (اختيارية)",
+   "kind": "text",
+   "hash": "03d6ae49e63b",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.noteNeeded": {
+   "en": "Note (required with a difference)",
+   "ar": "ملاحظة (إلزامية مع الفرق)",
+   "kind": "text",
+   "hash": "62a414e89d67",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.on": {
+   "en": "Date on the account",
+   "ar": "تاريخ القيد في الحساب",
+   "kind": "text",
+   "hash": "5015d29ba6e1",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.record": {
+   "en": "Record what the statement says",
+   "ar": "سجّل ما في كشف البنك",
+   "kind": "text",
+   "hash": "86076d7de55a",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.recordText": {
+   "en": "{0} dated {1} is recorded with the reference {2} from {3}. The sponsorship does not start yet: another admin confirms it with the same values from the bank statement. Check them now, they cannot be corrected from this screen once recorded.",
+   "ar": "يُسجَّل {0} بتاريخ {1} بالمرجع {2} من {3}. لا تبدأ الكفالة بعد: يؤكّده مديرٌ آخر بالقيم نفسها من كشف البنك. راجعها الآن، فلا تُصحَّح بعد تسجيلها من هذه الشاشة.",
+   "kind": "template",
+   "params": 4,
+   "hash": "7a5cf6dec89d",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.recordTitle": {
+   "en": "Record a transfer for the sponsorship of {0}?",
+   "ar": "تسجيل تحويلٍ لكفالة {0}؟",
+   "kind": "template",
+   "params": 1,
+   "hash": "60d814bd78ec",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.recorded": {
+   "en": "The transfer is recorded, and another admin confirms it with the same values",
+   "ar": "سُجّل التحويل، ويؤكّده مديرٌ آخر بالقيم نفسها",
+   "kind": "text",
+   "hash": "d05a69a1c124",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.reference": {
+   "en": "Sponsor's reference",
+   "ar": "مرجع الكافل",
+   "kind": "text",
+   "hash": "0cd375fdd491",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.second": {
+   "en": "Another admin recorded this transfer from the bank statement. Read the statement yourself and write what it says: if it matches what they recorded, the sponsorship starts.",
+   "ar": "سجّل مديرٌ آخر هذا التحويل من كشف البنك. اقرأ الكشف بنفسك واكتب ما فيه: إن طابق ما سجّله بدأت الكفالة.",
+   "kind": "text",
+   "hash": "da019fc2937c",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.since": {
+   "en": "Pledged on",
+   "ar": "تعهّد في",
+   "kind": "text",
+   "hash": "bfdb7019f47a",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.sponsor": {
+   "en": "Sponsor",
+   "ar": "الكافل",
+   "kind": "text",
+   "hash": "db3b0018879d",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.two": {
+   "en": "Two admins match it: the first records what the bank statement says, the second reads the statement for themselves and confirms.",
+   "ar": "يطابقه مديران: الأوّل يُسجّل ما في كشف البنك، والثاني يقرأ الكشف بنفسه ويؤكّد.",
+   "kind": "text",
+   "hash": "ce94a23c2b11",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.yesConfirm": {
+   "en": "Yes, confirm",
+   "ar": "نعم، أكّد",
+   "kind": "text",
+   "hash": "a603074dc020",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
+  "components/admin/transfer-reconcile.yesRecord": {
+   "en": "Yes, record",
+   "ar": "نعم، سجّل",
+   "kind": "text",
+   "hash": "7ec2df80b174",
+   "file": "src/components/admin/transfer-reconcile-copy.ts"
+  },
   "components/admin/transfers/copy.acceptWait": {
    "en": "Accept the wait",
    "ar": "اقبل الانتظار",
@@ -19634,6 +20257,14 @@
    "kind": "template",
    "params": 3,
    "hash": "6644c02006a8",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.cameUnknown": {
+   "en": "{0} came back. The full share and what is missing from it are known once the amount that reached the organisation is accepted.",
+   "ar": "عاد {0}. ويُعرف كم كان نصيبه وكم ينقصه بعد قبول المبلغ الذي وصل الجهة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "d2d73aac650f",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.cancelForm": {

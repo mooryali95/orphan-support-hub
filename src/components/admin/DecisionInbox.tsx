@@ -1,22 +1,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useId, useState } from "react";
 import { toast } from "sonner";
-import { Check, ExternalLink, Inbox, Loader2, X } from "lucide-react";
+import { Check, ExternalLink, Loader2, X } from "lucide-react";
 
-import { EmptyState } from "@/components/kit/EmptyState";
-import { Failed } from "@/components/admin/data/shared";
 import { AccessDecision } from "@/components/protection/AccessDecision";
+import { MONEY_ISSUE_COPY } from "@/components/admin/decisions/money-issues";
+import { inboxLine } from "@/components/admin/today/inbox-line";
 import { TransferReconcile } from "@/components/admin/TransferReconcile";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Label } from "@/components/ui/label";
+import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { openPrivateFile } from "@/hooks/usePrivateFile";
 import { reviewOrganization } from "@/lib/admin.functions";
@@ -26,7 +21,6 @@ import { reviewProgressReport } from "@/lib/impact.functions";
 import {
   decideCircleRole,
   getDecisionContext,
-  getDecisionInbox,
   getMoneyIssueKind,
   INBOX_LABELS,
   markDisputeWon,
@@ -36,6 +30,7 @@ import {
   setPledgeStatus,
   type InboxItem,
 } from "@/lib/inbox.functions";
+import { useCopy, useLocale } from "@/lib/locale";
 import { listAccessRequests } from "@/lib/protection.functions";
 import { setDonorEntityStatus } from "@/lib/workspaces.functions";
 
@@ -53,113 +48,8 @@ const BankRefundDecision = lazy(() =>
   })),
 );
 
-/** ما يفعله المدير في كلّ بندٍ ماليّ، بنوعه. وما لا يُذكر هنا: ما وصل بعد النهاية أو خالف المتّفق عليه. */
-const MONEY_ISSUE_HELP: Record<string, string> = {
-  payment_disputed:
-    "المنازعة أنهت الكفالة وأوقفت الاشتراك لدى المزوّد. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها؛ وإلا فأغلق البند بما فُعل.",
-  payment_refunded:
-    "رُدّت الدفعة كاملة وصدر إشعار دائن للكافل. الكفالة باقية: إن كان الردّ إنهاءً فأنهِها من الكفالات، ثم أغلق البند بما فُعل.",
-  refund_due:
-    "رُدّ هذا المبلغ من لوحة مزوّد الدفع. يُغلق البند وحده حين يصل خبر الرد من المزوّد، ولا يدخل المبلغ أي تحويل قبل ذلك.",
-  guest_extra_charge:
-    "خُصم مبلغٌ آخر من بطاقة من دفع بلا حساب، ولا كفالة له تحمله. رُدّ هذه الدفعة وحدها من لوحة مزوّد الدفع بمرجعها، ويُغلق البند وحده حين يصل خبر الرد. ودفعتُه الأولى تبقى كما هي.",
-  charge_stop_failed:
-    "طلبنا إيقاف الخصم ولم يؤكّد المزوّد أنه توقّف، ويُعاد السؤال كل ساعة. أوقف الاشتراك من لوحة المزوّد (إيقاف لا إلغاء)، ويُغلق البند وحده حين يتوقّف.",
-  charge_resume_failed:
-    "طلب الكافل متابعة كفالته ولم يعد الخصم. أعد الاشتراك من لوحة المزوّد، ويُغلق البند وحده حين يعود.",
-};
 /** تُغلق بوصول خبر الردّ وحده: إغلاقها بملاحظة يُنسي مالاً وُعد صاحبه بردّه. */
 const CLOSES_ITSELF = new Set(["refund_due"]);
-
-/**
- * صندوق القرارات: كل ما ينتظر الإدارة في قائمةٍ واحدة، والقرار في لوحٍ
- * جانبي يحمل السياق كاملاً. ملفّ الطفل وحده يُحال إلى طابور الاعتماد،
- * لأن قراره قراءةُ وثائق لا سطر.
- */
-export function DecisionInbox({
-  onOpenQueue,
-  onOpenIntegrity,
-}: {
-  onOpenQueue: () => void;
-  onOpenIntegrity: () => void;
-}) {
-  const fetchInbox = useServerFn(getDecisionInbox);
-  const {
-    data: items = [],
-    isPending,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ["decision-inbox"],
-    queryFn: () => fetchInbox(),
-  });
-  const [open, setOpen] = useState<InboxItem | null>(null);
-
-  if (isPending) {
-    return (
-      <div className="flex justify-center py-10">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
-  if (isError) return <Failed onRetry={() => void refetch()} />;
-
-  return (
-    <section>
-      <h2 className="flex items-center gap-2 text-lg font-bold">
-        <Inbox className="size-5 text-bridge-ink" aria-hidden="true" />
-        ينتظر قرارك
-        <span className="rounded-full bg-secondary px-2.5 py-0.5 text-sm">{items.length}</span>
-      </h2>
-      {items.length === 0 ? (
-        <EmptyState
-          className="mt-4"
-          title="لا شيء ينتظر قرارك"
-          text="كل ما يُرفع يظهر هنا أوّلاً بأول."
-        />
-      ) : (
-        <ul className="mt-4 divide-y divide-border rounded-2xl border border-border bg-card">
-          {items.map((it) => (
-            <li key={`${it.kind}-${it.id}`}>
-              <button
-                type="button"
-                // طلبات الفكّ والاختلافات لها صفحتها: موافقتان ونافذة، لا «اعتماد» بضغطة.
-                onClick={() =>
-                  it.kind === "orphan"
-                    ? onOpenQueue()
-                    : it.kind === "unlock" || it.kind === "discrepancy"
-                      ? onOpenIntegrity()
-                      : setOpen(it)
-                }
-                className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-secondary/40"
-              >
-                <Badge variant="secondary" className="shrink-0">
-                  {INBOX_LABELS[it.kind]}
-                </Badge>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{it.title}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {it.subtitle}
-                  </span>
-                </span>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {formatDate(it.created_at)}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <Sheet open={Boolean(open)} onOpenChange={(v) => !v && setOpen(null)}>
-        <SheetContent side="left" className="w-full overflow-y-auto sm:max-w-xl">
-          {open && <DecisionPanel item={open} onDone={() => setOpen(null)} />}
-        </SheetContent>
-      </Sheet>
-    </section>
-  );
-}
 
 const FIELD_LABELS: Record<string, string> = {
   name: "الاسم",
@@ -216,6 +106,7 @@ const FIELD_LABELS: Record<string, string> = {
   decision_note: "آخر قرار",
 };
 
+/** القرار في بندٍ واحدٍ من «اليوم»، في لوحه الجانبي ومعه سياقه كاملاً. */
 export function DecisionPanel({ item, onDone }: { item: InboxItem; onDone: () => void }) {
   const qc = useQueryClient();
   const fetchContext = useServerFn(getDecisionContext);
@@ -423,6 +314,9 @@ function OrgEvidence({ documents, missing }: { documents: OrgDoc[]; missing: str
  * إلغاءٌ من لوحته، تحقّقٌ من توقّف التحصيل) ثم يُغلق بملاحظةٍ تقول ما فُعل.
  */
 function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => void }) {
+  const c = useCopy(MONEY_ISSUE_COPY);
+  const locale = useLocale();
+  const id = useId();
   const resolve = useServerFn(resolveMoneyIssue);
   const disputeWon = useServerFn(markDisputeWon);
   const issueKind = useServerFn(getMoneyIssueKind);
@@ -433,63 +327,85 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
   const qc = useQueryClient();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const act = async (won: boolean) => {
     setBusy(true);
-    const res = won
-      ? await disputeWon({ data: { id: item.id, note: note.trim() } })
-      : await resolve({ data: { id: item.id, note: note.trim() } });
+    setProblem(null);
+    const data = { id: item.id, note: note.trim() };
+    const res = await (won ? disputeWon({ data }) : resolve({ data })).catch(() => null);
     setBusy(false);
-    if (!res.ok) return void toast.error(won ? "تعذّر تسجيل كسب المنازعة" : "تعذّر إغلاق البند");
-    toast.success(won ? "سُجّل كسب المنازعة وعادت الدفعة" : "أُغلق البند");
+    if (!res?.ok) return setProblem(won ? c.wonFailed : c.closeFailed);
+    toast.success(won ? c.wonSaved : c.closed);
     await qc.invalidateQueries({ queryKey: ["decision-inbox"] });
     onDone();
   };
   // قبل أن يُعرف نوعه لا يُعرض زرٌّ قد لا يصحّ له.
-  if (isPending || kind === "charge_held_month" || kind === "bank_refund_due")
+  if (isPending) return <Skeleton className="mt-6 h-40 rounded-xl" />;
+  // لوحاهما يقولان المبلغ وأشهره بأنفسهما، فلا يُعاد سطر القائمة فوقهما.
+  if (kind === "charge_held_month" || kind === "bank_refund_due")
     return (
-      <div className="mt-6 space-y-4">
-        <p className="rounded-xl bg-secondary/60 p-3 text-sm leading-7">{item.subtitle}</p>
-        {!isPending && (
-          <Suspense fallback={null}>
-            {kind === "bank_refund_due" ? (
-              <BankRefundDecision issueId={item.id} onDone={onDone} />
-            ) : (
-              <ChargeHoldDecision issueId={item.id} onDone={onDone} />
-            )}
-          </Suspense>
-        )}
+      <div className="mt-6">
+        <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>
+          {kind === "bank_refund_due" ? (
+            <BankRefundDecision issueId={item.id} onDone={onDone} />
+          ) : (
+            <ChargeHoldDecision issueId={item.id} onDone={onDone} />
+          )}
+        </Suspense>
       </div>
     );
+  const spinner = busy ? (
+    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+  ) : (
+    <Check className="size-4" aria-hidden="true" />
+  );
   return (
     <div className="mt-6 space-y-4">
-      <p className="rounded-xl bg-secondary/60 p-3 text-sm leading-7">{item.subtitle}</p>
-      <p className="text-xs leading-6 text-muted-foreground">
-        {MONEY_ISSUE_HELP[kind ?? ""] ??
-          "التحصيل بعد انتهاء الكفالة لم يُقيَّد ولم يُعِد الكفالة؛ ردّه من لوحة المزوّد يُغلق البند تلقائياً حين يصل حدث الردّ. والإلغاء لدى المزوّد يُعاد كل ساعة، فإن تعذّر ثلاثاً فألغِه من لوحته."}
+      <p className="rounded-xl bg-secondary/60 p-3 text-sm leading-7 break-words">
+        {inboxLine(item.kind, item.subtitle, locale)}
+      </p>
+      <p className="text-small leading-7 text-muted-foreground">
+        {c.help[kind ?? ""] ?? c.unknown}
       </p>
       {!CLOSES_ITSELF.has(kind ?? "") && (
         <>
-          <Textarea
-            rows={2}
-            aria-label="ما فُعل"
-            placeholder="ما فُعل (إلزامي)، مثلاً: رُدّ المبلغ من لوحة المزوّد"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
+          <div>
+            <Label htmlFor={`${id}-done`}>{c.done}</Label>
+            <Textarea
+              id={`${id}-done`}
+              rows={2}
+              maxLength={1000}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              aria-describedby={`${id}-hint`}
+              className="mt-1.5"
+            />
+            <p id={`${id}-hint`} className="mt-1 text-caption text-muted-foreground">
+              {c.doneHint}
+            </p>
+          </div>
+          <div role="alert" className="text-small text-destructive empty:hidden">
+            {problem}
+          </div>
           <div className="flex flex-wrap gap-2">
             {kind === "payment_disputed" && (
-              <Button disabled={busy || note.trim().length < 3} onClick={() => act(true)}>
-                {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-                كسبنا المنازعة
+              <Button
+                className="min-h-11"
+                disabled={busy || note.trim().length < 3}
+                onClick={() => act(true)}
+              >
+                {spinner}
+                {c.won}
               </Button>
             )}
             <Button
               variant={kind === "payment_disputed" ? "outline" : "default"}
+              className="min-h-11"
               disabled={busy || note.trim().length < 3}
               onClick={() => act(false)}
             >
-              {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-              أُغلق: عولج
+              {spinner}
+              {c.close}
             </Button>
           </div>
         </>

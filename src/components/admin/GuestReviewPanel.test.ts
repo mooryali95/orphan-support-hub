@@ -39,17 +39,28 @@ describe("طابور الدعم بلا حساب", () => {
     "الخصم الزائد يُسمّى بمرجعه، والدفعة الأولى يُقال إنها تبقى (%s)",
     (lang) => {
       const t = COPY[lang] as typeof COPY.ar;
-      const [line] = guestExtraCharges(row, t);
+      const [line] = guestExtraCharges(row, t, lang);
       expect(line).toContain("creem tran_2");
       expect(line).not.toContain("tran_1");
-      expect(guestReviewSummary(row, t)).toContain(t.first("creem tran_1"));
+      expect(guestReviewSummary(row, t, lang)).toContain(t.first("creem tran_1"));
       // بلا خصمٍ زائد يبقى المرجع كما كان.
       const plain = { ...row, extra_charges: [] };
-      expect(guestExtraCharges(plain, t)).toEqual([]);
-      expect(guestReviewSummary(plain, t)).toContain("creem tran_1");
-      expect(guestReviewSummary(plain, t)).not.toContain(t.first(""));
+      expect(guestExtraCharges(plain, t, lang)).toEqual([]);
+      expect(guestReviewSummary(plain, t, lang)).toContain("creem tran_1");
+      expect(guestReviewSummary(plain, t, lang)).not.toContain(t.first(""));
     },
   );
+
+  it.each([
+    ["ar", "السنغال", "12.35"],
+    ["en", "Senegal", "$12.35"],
+  ] as const)("الدولة باسمها والمبلغ بسنتاته ولغة القارئ (%s)", (lang, country, back) => {
+    const t = COPY[lang] as typeof COPY.ar;
+    const line = guestReviewSummary({ ...row, refunded_amount: 12.35 }, t, lang);
+    expect(line).toContain(country);
+    expect(line.split(" · ")).not.toContain("SN");
+    expect(line).toContain(back);
+  });
 
   it("كلّ سببٍ تكتبه القاعدة له كلامٌ باللغتين", () => {
     const dir = join(process.cwd(), "supabase/migrations");

@@ -13,7 +13,13 @@ import { useLedger } from "@/components/sponsorship/ledger-query";
 import { Button } from "@/components/ui/button";
 import { brandFor } from "@/config/brand";
 import { useDemo } from "@/lib/demo-mode";
-import { formatDate, formatMoney, formatMoneyExact, riyadhToday } from "@/lib/format";
+import {
+  formatDate,
+  formatMoney,
+  formatMoneyPaid,
+  formatMoneyExact,
+  riyadhToday,
+} from "@/lib/format";
 import { monthState, refundOf, type LedgerMonth } from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { trialRoute } from "@/lib/trial-gate";
@@ -190,7 +196,7 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
                 c.paidYearNet(formatMoneyExact(returned, cur, locale)),
                 formatMoneyExact(paid, cur, locale),
               ]
-            : [c.paidYear, formatMoney(paid, cur, locale)],
+            : [c.paidYear, formatMoneyPaid(paid, cur, locale)],
           [c.paidMonths, String(months.filter((m) => Number(m.paid) > 0).length)],
           [demo ? c.deliveredSample : c.delivered, String(delivered)],
         ].map(([label, value]) => (
@@ -260,7 +266,8 @@ function PaidCell({ m, currency }: { m: LedgerMonth; currency: string }) {
   const c = useCopy(COPY);
   const locale = useLocale();
   const back = refundOf(m);
-  if (!back) return <>{Number(m.paid) > 0 ? formatMoney(m.paid, currency, locale) : c.notPaid}</>;
+  if (!back)
+    return <>{Number(m.paid) > 0 ? formatMoneyPaid(m.paid, currency, locale) : c.notPaid}</>;
   return (
     <>
       {formatMoneyExact(back.paid, currency, locale)}

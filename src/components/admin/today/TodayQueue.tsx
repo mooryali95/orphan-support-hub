@@ -113,7 +113,7 @@ export function TodayQueue({
   };
 
   const [active, setActive] = useState(0);
-  const [open, setOpen] = useState<{ item: QueueItem; reject: boolean } | null>(null);
+  const [open, setOpen] = useState<{ item: QueueItem; reject: boolean; idx: number } | null>(null);
   // the side panel loads the first time an item opens, then stays mounted to close with its motion
   const [openEver, setOpenEver] = useState(false);
   if (open !== null && !openEver) setOpenEver(true);
@@ -125,7 +125,10 @@ export function TodayQueue({
   const [live, setLive] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const refocus = useRef<number | null>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  // البند الذي يعود إليه التركيز بعد اللوح. `idx` موضعُه حين فُتح: بعد القرار قد لا يكون في القائمة.
+  const back = useRef<{ key: string; idx: number; settled: boolean; now: boolean } | null>(null);
+  const [backs, setBacks] = useState(0);
 
   const settle = useSettle();
 
@@ -152,18 +155,27 @@ export function TodayQueue({
     } else find();
   };
 
-  // بعد القرار يعود التركيز إلى الصفّ الذي حلّ محلّ المحسوم: التالي في القائمة.
+  // بعد اللوح يعود التركيز إلى بنده ما دام في القائمة. فإن حُسم وسقط منها فإلى ما حلّ محلّه، وإن لم يبق
+  // شيء فإلى العنوان. القائمة قد تتجدّد قبل أن يُغلق اللوح أو بعده، فيُسأل في الحالين.
   useEffect(() => {
-    if (refocus.current === null) return;
-    const i = Math.min(refocus.current, ordered.length - 1);
-    refocus.current = null;
+    const to = back.current;
+    if (!to) return;
+    const at = ordered.findIndex((x) => x.key === to.key);
+    const gone = at < 0;
+    // تجدّدت القائمة بعد أن انتقل القارئ بنفسه إلى غير الصفّ الذي سقط: لا يُؤخذ من مكانه.
+    const lost = to.now || document.activeElement === document.body;
+    to.now = false;
+    if (gone || !to.settled) back.current = null;
+    if (gone && to.settled) setLive(to.idx < ordered.length ? t.settled : t.settledLast);
+    if (!lost) return;
+    const i = gone ? Math.min(to.idx, ordered.length - 1) : at;
     setActive(Math.max(i, 0));
-    if (i >= 0) requestAnimationFrame(() => focusRow(i));
-  }, [ordered]);
+    requestAnimationFrame(() => (i < 0 ? titleRef.current?.focus() : focusRow(i)));
+  }, [ordered, backs]);
 
-  const done = (idx: number) => {
-    refocus.current = idx;
-    setLive(idx < ordered.length - 1 ? t.settled : t.settledLast);
+  const leave = (item: QueueItem, idx: number, settled: boolean) => {
+    back.current = { key: item.key, idx, settled, now: true };
+    setBacks((n) => n + 1);
     setOpen(null);
   };
 
@@ -172,12 +184,12 @@ export function TodayQueue({
       toast.info(it.settle_block_reason === "own_upload" ? t.ownHint : t.scopeHint);
       return;
     }
-    if (!directSettle(it)) return setOpen({ item: it, reject: false });
+    if (!directSettle(it)) return setOpen({ item: it, reject: false, idx });
     settle.mutate(
       it.source === "alert"
         ? { kind: "alert", id: it.id, status: "reviewed" }
         : { kind: "conflict", id: it.id, choice: "accept" },
-      { onSuccess: (res) => void (res.ok && done(idx)) },
+      { onSuccess: (res) => void (res.ok && leave(it, idx, true)) },
     );
   };
 
@@ -213,14 +225,14 @@ export function TodayQueue({
       focusRow(i);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      setOpen({ item: it, reject: false });
+      setOpen({ item: it, reject: false, idx });
     } else if (e.key === "a") {
       e.preventDefault();
       trySettle(it, idx);
     } else if (e.key === "r") {
       e.preventDefault();
       if (!it.can_settle) trySettle(it, idx);
-      else setOpen({ item: it, reject: true });
+      else setOpen({ item: it, reject: true, idx });
     }
   };
 
@@ -254,7 +266,12 @@ export function TodayQueue({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="min-w-0">
           {/* بوّابة الدولة لا عنوانَ ثانياً فوقها، فاليوم فيها h2 (ترتيب العناوين) */}
-          <Heading id="today-title" className="font-display text-xl font-bold">
+          <Heading
+            id="today-title"
+            ref={titleRef}
+            tabIndex={-1}
+            className="font-display text-xl font-bold focus:outline-none"
+          >
             {t.title}
             <span className="text-muted-foreground ms-2 text-sm font-semibold tabular-nums">
               {t.items(total)}
@@ -438,7 +455,7 @@ export function TodayQueue({
                       now={now}
                       busy={settle.isPending}
                       onFocus={() => setActive(i)}
-                      onOpen={() => setOpen({ item: it, reject: false })}
+                      onOpen={() => setOpen({ item: it, reject: false, idx: i })}
                       onSettle={() => trySettle(it, i)}
                     />
                   );
@@ -485,7 +502,7 @@ export function TodayQueue({
         <Suspense fallback={null}>
           <DetailSheet
             open={open !== null}
-            onClose={() => setOpen(null)}
+            onClose={() => open && leave(open.item, open.idx, false)}
             side={dirOf(locale) === "rtl" ? "left" : "right"}
           >
             {open && (
@@ -497,10 +514,10 @@ export function TodayQueue({
                   busy={settle.isPending}
                   onSettle={(v) =>
                     settle.mutate(v, {
-                      onSuccess: (res) => void (res.ok && done(ordered.indexOf(open.item))),
+                      onSuccess: (res) => void (res.ok && leave(open.item, open.idx, true)),
                     })
                   }
-                  onInboxDone={() => done(ordered.indexOf(open.item))}
+                  onInboxDone={() => leave(open.item, open.idx, true)}
                   onOpenFile={(id) => setFileId(id)}
                   onOpenCountry={(tab) => {
                     const code = open.item.country_code;
