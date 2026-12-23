@@ -31,10 +31,12 @@ VALUES ('c3000000-0000-4000-8000-00000000000b', 'PAY-1', 'ملف الدفع', 30
 -- ---------------------------------------------------------------------
 DO $$
 DECLARE v JSONB; before_balance NUMERIC; after_balance NUMERIC;
+  -- ما لم يُصرف، من سطر عملته: المال هنا بعملةٍ واحدة.
+  left_of CONSTANT TEXT := 'SELECT COALESCE(sum((x->>''undisbursed'')::numeric), 0) FROM jsonb_array_elements($1->''money_by_currency'') x';
 BEGIN
   SET LOCAL ROLE authenticated;
   SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
-  before_balance := (public.admin_overview()->'money'->>'balance')::numeric;
+  EXECUTE left_of INTO STRICT before_balance USING public.admin_overview();
   RESET ROLE;
 
   -- كفالة ودفعتان: واحدة سليمة وأخرى وقعت عليها منازعة.
@@ -52,16 +54,16 @@ BEGIN
   SET LOCAL ROLE authenticated;
   SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
   v := public.admin_overview();
-  after_balance := (v->'money'->>'balance')::numeric;
+  EXECUTE left_of INTO STRICT after_balance USING v;
 
-  IF (v->'money'->>'disputed')::numeric <> 40 THEN
+  IF (v->'money'->>'disputed')::numeric IS DISTINCT FROM 40 THEN
     RAISE EXCEPTION 'FAIL — disputed amount not reported: %', v->'money';
   END IF;
   RAISE NOTICE 'PASS — disputed amount is reported separately';
 
   -- الرصيد يرتفع بالمدفوع وحده: لو عُدّت المنازعة تحصيلاً لبلغ الفارق 140،
   -- ولو طُرحت مرّتين لبلغ 60.
-  IF after_balance - before_balance <> 100 THEN
+  IF after_balance - before_balance IS DISTINCT FROM 100 THEN
     RAISE EXCEPTION 'FAIL — balance mis-states disputed money (delta %)',
       after_balance - before_balance;
   END IF;
@@ -75,11 +77,12 @@ BEGIN
   SET LOCAL ROLE authenticated;
   SET LOCAL request.jwt.claims = '{"sub":"c1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}';
   v := public.admin_overview();
-  IF (v->'money'->>'balance')::numeric <> before_balance THEN
+  EXECUTE left_of INTO STRICT after_balance USING v;
+  IF after_balance IS DISTINCT FROM before_balance THEN
     RAISE EXCEPTION 'FAIL — disputing a paid payment did not remove it from the balance (%)',
-      v->'money'->>'balance';
+      after_balance;
   END IF;
-  IF (v->'money'->>'disputed')::numeric <> 140 THEN
+  IF (v->'money'->>'disputed')::numeric IS DISTINCT FROM 140 THEN
     RAISE EXCEPTION 'FAIL — disputed total wrong after transition: %', v->'money';
   END IF;
   RAISE NOTICE 'PASS — disputing a paid payment removes it from the balance';

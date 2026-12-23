@@ -38,7 +38,7 @@ BEGIN
   END LOOP;
   FOREACH _t IN ARRAY ARRAY['transfer_country_open(text)', 'pilot_country_ready(text)', 'transfer_sources(text,uuid,uuid)',
       'transfer_unbatched(text)', 'payment_transfer(uuid,uuid)', 'sponsorship_month_transfer(uuid,date)',
-      'claimed_first_month(uuid)', 'transfer_today()'] LOOP
+      'claimed_first_month(uuid)', 'transfer_today()', 'sponsorship_balance()'] LOOP
     IF has_function_privilege('authenticated', 'public.' || _t, 'EXECUTE')
        OR has_function_privilege('anon', 'public.' || _t, 'EXECUTE') THEN
       RAISE EXCEPTION 'FAIL — دالّةٌ داخلية ينادِيها العميل: %', _t; END IF;
@@ -65,6 +65,21 @@ BEGIN
   RESET ROLE;
   RETURN _j;
 END $$;
+
+-- نداءٌ بصفة صاحبه وجلسته.
+CREATE FUNCTION pg_temp.call_as(_who UUID, _call TEXT) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE _j JSONB;
+BEGIN
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated","aal":"aal2"}', _who), true);
+  EXECUTE 'SELECT to_jsonb(public.' || _call || ')' INTO _j;
+  RESET ROLE;
+  RETURN _j;
+END $$;
+CREATE FUNCTION pg_temp.ledger_for(_who UUID, _s UUID) RETURNS jsonb LANGUAGE sql AS $$ SELECT pg_temp.call_as(_who, format('sponsorship_ledger(%L)', _s)) $$;
+-- سطر اليورو كما يقرؤه المدير في النظرة العامّة.
+CREATE FUNCTION pg_temp.eur() RETURNS jsonb LANGUAGE sql AS $$
+  SELECT x FROM jsonb_array_elements(pg_temp.call_as('d1a00000-0000-4000-8000-000000000001', 'admin_overview()')->'money_by_currency') x WHERE x->>'currency' = 'EUR' $$;
 
 DO $$
 DECLARE _one CONSTANT UUID := 'd1a00000-0000-4000-8000-000000000003'; _two CONSTANT UUID := 'd1a00000-0000-4000-8000-000000000004';
@@ -158,20 +173,60 @@ BEGIN
   IF _n <> 2 THEN RAISE EXCEPTION 'FAIL — الجهة لا ترى خطّ طفلها (%)', _n; END IF;
   RAISE NOTICE 'PASS — خبر الكفالة لصاحبها وحده في الخطّ والموجز';
 
-  -- ٤) لوحة الإدارة: ما عاد لا يُعدّ مصروفاً، وما أُرسل من أوّل شهر الضيف لا يُطرح من رصيد الحسابات.
-  SET LOCAL ROLE authenticated;
-  PERFORM set_config('request.jwt.claims', '{"sub":"d1a00000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
-  _money := public.admin_overview()->'money';
-  RESET ROLE;
-  IF (_money->>'disbursed')::numeric <> 40 OR (_money->>'balance')::numeric <> 0 THEN
-    RAISE EXCEPTION 'FAIL — المصروف أو الرصيد قبل الإعادة: %', _money; END IF;
+  -- ٤) لوحة الإدارة: ما عاد لا يُعدّ مصروفاً، وأوّل شهر الضيف في طرفي الحساب: دُفع ولم يُرسل بعد.
+  _money := pg_temp.eur();
+  IF (_money->>'received')::numeric IS DISTINCT FROM 65 OR (_money->>'disbursed')::numeric IS DISTINCT FROM 40
+     OR (_money->>'undisbursed')::numeric IS DISTINCT FROM 25 THEN
+    RAISE EXCEPTION 'FAIL — المصروف أو ما لم يُصرف قبل الإعادة: %', _money; END IF;
   PERFORM pg_temp.tf_sent(pg_temp.tf_paid('d1c00000-0000-4000-8000-000000000001', 30, 'EUR', current_date), 'returned');
-  SET LOCAL ROLE authenticated;
-  PERFORM set_config('request.jwt.claims', '{"sub":"d1a00000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
-  _money := public.admin_overview()->'money';
-  RESET ROLE;
-  IF (_money->>'disbursed')::numeric <> 40 OR (_money->>'balance')::numeric <> 30 THEN
+  _money := pg_temp.eur();
+  IF (_money->>'disbursed')::numeric IS DISTINCT FROM 40 OR (_money->>'came_back')::numeric IS DISTINCT FROM 30
+     OR (_money->>'undisbursed')::numeric IS DISTINCT FROM 55 THEN
     RAISE EXCEPTION 'FAIL — ما عاد من الجهة ما زال مصروفاً: %', _money; END IF;
-  RAISE NOTICE 'PASS — المصروف ما أُرسل ولم يعد، والرصيد من طرفٍ واحد';
+  RAISE NOTICE 'PASS — المصروف ما أُرسل ولم يعد، وأوّل شهر الضيف في الطرفين';
+END $$;
+
+-- ٥) الردّ الجزئيّ: يُقرأ بجوار ما دُفع في الشهر والفاتورة والبحث، والمجموع صافيه. والإيصال الصادر لا يتغيّر رقمه ولا بصمته.
+DO $$
+DECLARE _one CONSTANT UUID := 'd1a00000-0000-4000-8000-000000000003'; _two CONSTANT UUID := 'd1a00000-0000-4000-8000-000000000004';
+        _month TEXT := to_char(current_date - interval '1 month', 'YYYY-MM'); _who UUID; _j JSONB; _m JSONB; _l JSONB; _old JSONB; _gross NUMERIC; _was NUMERIC;
+        _s UUID; _p public.sponsorship_payments;
+BEGIN
+  SELECT p.* INTO _p FROM public.sponsorship_payments p WHERE p.sponsor_id = _one ORDER BY p.paid_at LIMIT 1;
+  FOREACH _who IN ARRAY ARRAY[_one, _two] LOOP
+    _gross := CASE _who WHEN _one THEN 40 ELSE 25 END;
+    _s := CASE _who WHEN _one THEN _p.sponsorship_id ELSE (SELECT id FROM public.sponsorships WHERE sponsor_id = _two) END;
+    _j := pg_temp.ledger_for(_who, _s); _was := (_j->'totals'->>'paid')::numeric;
+    SELECT x INTO _old FROM jsonb_array_elements(_j->'months') x WHERE x->>'month' = _month;
+    IF (_old->>'refunded_amount')::numeric IS DISTINCT FROM 0 OR (_old->>'net')::numeric IS DISTINCT FROM _gross
+       OR (_j->'totals'->>'refunded_amount')::numeric IS DISTINCT FROM 0 THEN
+      RAISE EXCEPTION 'FAIL — شهرٌ لم يُردّ منه شيء: % / %', _old, _j->'totals'; END IF;
+    UPDATE public.sponsorship_payments SET refunded_amount = 10 WHERE id = _p.id AND _who = _one;
+    UPDATE public.guest_supports SET refunded_amount = 10 WHERE sponsorship_id = _s AND _who = _two;
+    _j := pg_temp.ledger_for(_who, _s);
+    SELECT x INTO _m FROM jsonb_array_elements(_j->'months') x WHERE x->>'month' = _month;
+    IF (_m->>'paid')::numeric IS DISTINCT FROM _gross OR (_m->>'refunded_amount')::numeric IS DISTINCT FROM 10
+       OR (_m->>'net')::numeric IS DISTINCT FROM _gross - 10 OR _m->>'payment_status' IS DISTINCT FROM 'paid'
+       OR (_m->'payments'->0->>'amount')::numeric IS DISTINCT FROM _gross OR (_m->'payments'->0->>'refunded_amount')::numeric IS DISTINCT FROM 10
+       OR (_j->'totals'->>'paid')::numeric IS DISTINCT FROM _was - 10 OR (_j->'totals'->>'refunded_amount')::numeric IS DISTINCT FROM 10 THEN
+      RAISE EXCEPTION 'FAIL — الردّ الجزئيّ غائبٌ عن السجلّ: % / %', _m, _j->'totals'; END IF;
+    -- ما صدر يبقى: رقم الفاتورة، وبصمة الشهر، والتحقّق من إيصالٍ حفظه قبل الردّ.
+    IF _m->'payments'->0->>'invoice_no' IS DISTINCT FROM _old->'payments'->0->>'invoice_no' OR _old->>'receipt' IS NULL
+       OR _m->>'receipt' IS DISTINCT FROM _old->>'receipt'
+       OR NOT pg_temp.call_as(_who, format('verify_ledger_receipt(%L, %L, %L)', _s, _month, _old->>'receipt')) @> '{"match": true}' THEN
+      RAISE EXCEPTION 'FAIL — ردٌّ جزئيّ أسقط إيصالاً صدر: % بعد %', _m->>'receipt', _old->>'receipt'; END IF;
+  END LOOP;
+  -- البحث بالمرجع يقول ما رُدّ، والردّ الكلّيّ كلّه.
+  _l := pg_temp.call_as(_one, format('lookup_payment(%L)', _p.invoice_no));
+  IF (_l->>'amount')::numeric IS DISTINCT FROM 40 OR (_l->>'refunded_amount')::numeric IS DISTINCT FROM 10 OR _l->>'status' IS DISTINCT FROM 'paid' THEN
+    RAISE EXCEPTION 'FAIL — البحث لا يقول ما رُدّ: %', _l; END IF;
+  UPDATE public.sponsorship_payments SET status = 'refunded', refunded_amount = 0 WHERE id = _p.id;
+  _l := pg_temp.call_as(_one, format('lookup_payment(%L)', _p.invoice_no)); _j := pg_temp.ledger_for(_one, _p.sponsorship_id);
+  SELECT x INTO _m FROM jsonb_array_elements(_j->'months') x WHERE x->>'month' = _month;
+  IF (_l->>'refunded_amount')::numeric IS DISTINCT FROM 40 OR (_m->'payments'->0->>'refunded_amount')::numeric IS DISTINCT FROM 40
+     OR (_m->>'paid')::numeric IS DISTINCT FROM 0 OR (_m->>'refunded_amount')::numeric IS DISTINCT FROM 40
+     OR (_j->'totals'->>'paid')::numeric IS DISTINCT FROM 0 OR (_j->'totals'->>'refunded_amount')::numeric IS DISTINCT FROM 40 THEN
+    RAISE EXCEPTION 'FAIL — الردّ الكلّيّ: % / % / %', _l, _m, _j->'totals'; END IF;
+  RAISE NOTICE 'PASS — ما رُدّ بجوار ما دُفع في السجلّ والبحث، والإيصال الصادر ثابت';
 END $$;
 ROLLBACK;
