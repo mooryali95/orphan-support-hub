@@ -60,14 +60,19 @@ $$;
 -- ولا يعود سطرُ طفلٍ مرشّحاً حتى يُحسب نصيبه كلّه: عاد، أو قُبل نقصه، أو استقرّ التحويل كلّه.
 CREATE FUNCTION public.transfer_close_check(_batch UUID) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE _cc TEXT; _ok BOOLEAN := COALESCE((SELECT x.settled FROM public.transfer_batch_balance(_batch) x), false);
+DECLARE _cc TEXT; _back UUID[]; _ok BOOLEAN := COALESCE((SELECT x.settled FROM public.transfer_batch_balance(_batch) x), false);
 BEGIN
   UPDATE public.transfer_batches SET closed_at = CASE WHEN _ok THEN now() END
    WHERE id = _batch AND (closed_at IS NULL) = _ok RETURNING country_code INTO _cc;
   IF FOUND THEN PERFORM public.transfer_log(CASE WHEN _ok THEN 'batch_closed' ELSE 'batch_reopened' END, 'batch', _batch, _cc); END IF;
-  UPDATE public.transfer_batch_lines l SET released_at = now(), release_reason = 'returned'
-   WHERE l.batch_id = _batch AND l.released_at IS NULL AND (public.transfer_row_missing(l.disbursement_id) <= 0
-      OR (_ok AND EXISTS (SELECT 1 FROM public.disbursements d WHERE d.id = l.disbursement_id AND d.status = 'returned')));
+  WITH back AS (
+    UPDATE public.transfer_batch_lines l SET released_at = now(), release_reason = 'returned'
+     WHERE l.batch_id = _batch AND l.released_at IS NULL AND (public.transfer_row_missing(l.disbursement_id) <= 0
+        OR (_ok AND EXISTS (SELECT 1 FROM public.disbursements d WHERE d.id = l.disbursement_id AND d.status = 'returned')))
+    RETURNING l.sponsorship_id)
+  SELECT array_agg(DISTINCT q.sponsorship_id) INTO _back FROM back q;
+  -- عاد مالُ كفالةٍ لن يصل مالها من نفسه: يُسأل عنه الآن، لا في الدور التالي.
+  IF _back IS NOT NULL THEN PERFORM public.charge_hold_touch(_back); END IF;
   RETURN _ok;
 END $$;
 

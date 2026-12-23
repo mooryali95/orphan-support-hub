@@ -232,12 +232,14 @@ BEGIN
     DO UPDATE SET status = 'open', amount = EXCLUDED.amount, resolved_at = NULL, resolved_by = NULL, resolution_note = NULL;
 END $$;
 
--- البند مفتوحٌ ما دام الوعد قائماً: يُغلقه حدث الردّ (`transfer_refund_settled`) أو قرارُ مديرٍ بسبب.
+-- البند مفتوحٌ ما دام الوعد قائماً: يُغلقه حدث الردّ (`transfer_refund_settled`) أو قرارُ مديرٍ بسبب. وما رُفع وعدُه بلا ردٍّ
+-- عاد مالاً ينتظر، فيُسأل عنه الآن إن كان لن يصل من نفسه.
 CREATE FUNCTION public.refund_due_issue_follows() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   UPDATE public.money_issues SET status = 'resolved', resolved_at = now(), resolved_by = NEW.lifted_by, resolution_note = NEW.lift_reason
    WHERE kind = 'refund_due' AND status = 'open' AND detail->>'source_id' = COALESCE(NEW.payment_id, NEW.guest_support_id)::text;
+  PERFORM public.charge_hold_touch(ARRAY(SELECT v.sponsorship_id FROM public.paid_sums v WHERE v.source_id = COALESCE(NEW.payment_id, NEW.guest_support_id)));
   RETURN NULL;
 END $$;
 CREATE TRIGGER trg_refund_due_issue_follows AFTER UPDATE OF lifted_at ON public.transfer_exclusions
@@ -682,7 +684,7 @@ END $$;
 
 CREATE FUNCTION public.admin_charge_hold_decide(_issue UUID, _decision TEXT, _note TEXT) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE _id UUID; _s public.sponsorships; _org UUID; _u RECORD; _p RECORD; _moot TEXT;
+DECLARE _id UUID; _s public.sponsorships; _org UUID; _u RECORD; _p RECORD; _moot TEXT; _told BOOLEAN;
 BEGIN
   PERFORM public.transfer_need_admin();
   SELECT m.sponsorship_id, o.org_id INTO _id, _org FROM public.money_issues m
@@ -718,6 +720,7 @@ BEGIN
   END IF;
   -- ما سُئل عنه بعينه يبقى في البند مع القرار، كما هو الآن بعد القفل.
   SELECT * INTO STRICT _p FROM public.charge_hold_pending(ARRAY[_id]);
+  _told := EXISTS (SELECT 1 FROM public.refund_decided r WHERE r.sponsorship_id = _id);
   IF _decision = 'refund' THEN
     FOR _u IN SELECT u.kind, u.source_id FROM public.sponsorship_unsent(_id) u LOOP
       PERFORM public.refund_due_open(_id, _u.kind, _u.source_id);
@@ -739,10 +742,13 @@ BEGIN
      WHERE id = _id;
     PERFORM public.close_pending_payments(_id, 'sponsorship_cancelled');
   END IF;
-  PERFORM public.notify(_s.sponsor_id, 'other',
-    'سنرد إليك ما لم يُرسل من كفالتك',
-    'كفالتك منتهية، ولن يُخصم منك شيء بعدها. وما دفعته منها ولم يُرسل سنرده إليك، ولا شيء مطلوب منك.',
-    '/sponsorships/' || _id, 'sponsorship_hold_refund', _id);
+  -- القول نفسه لا يُرسل مرّتين: قرارٌ سابق بالردّ ما زال قائماً، وما قاله لصاحبها يشمل ما ظهر بعده.
+  IF NOT _told THEN
+    PERFORM public.notify(_s.sponsor_id, 'other',
+      'سنرد إليك ما لم يُرسل من كفالتك',
+      'كفالتك منتهية، ولن يُخصم منك شيء بعدها. وما دفعته منها ولم يُرسل سنرده إليك، ولا شيء مطلوب منك.',
+      '/sponsorships/' || _id, 'sponsorship_hold_refund', _id);
+  END IF;
   RETURN jsonb_build_object('ok', true);
 END $$;
 
@@ -898,6 +904,10 @@ BEGIN
                  WHEN 'guest_extra_charge' THEN 'خصمٌ زائد على بطاقة من دفع بلا حساب · ' || COALESCE(m.amount::text || ' ' || m.currency, '')
                    || COALESCE(' · ' || m.provider_payment_id, '') || COALESCE(' · إيصاله ' || (m.detail->>'receipt_no'), '')
                    || ' · رُدّوا هذه الدفعة وحدها من لوحة المزوّد'
+                 WHEN 'event_unapplied' THEN 'خبرٌ من مزوّد الدفع لم يُقيَّد عندنا'
+                   || CASE split_part(m.detail->>'event_type', '.', 2) WHEN 'succeeded' THEN ' · دفعة' WHEN 'charged' THEN ' · خصم شهري' WHEN 'refunded' THEN ' · ردّ'
+                        WHEN 'disputed' THEN ' · منازعة' WHEN 'failed' THEN ' · خصمٌ تعثّر' ELSE ' · حال اشتراك' END
+                   || COALESCE(' ' || m.amount::text || ' ' || m.currency, '') || ' · ' || COALESCE(m.detail->>'payment_ref', m.provider_event_id)
                  WHEN 'charge_stop_failed' THEN 'لم يتوقّف الخصم الشهري عند مزوّد الدفع · أوقفوه من لوحته'
                  WHEN 'charge_resume_failed' THEN 'لم يعد الخصم الشهري عند مزوّد الدفع · أعيدوه من لوحته'
                  $t$ || _else);
@@ -906,10 +916,6 @@ END $do$;
 -- ═══════════════════════════════════════════════════════════════
 -- ٨) ما يقرؤه الكافل
 -- ═══════════════════════════════════════════════════════════════
-                 WHEN 'event_unapplied' THEN 'خبرٌ من مزوّد الدفع لم يُقيَّد عندنا'
-                   || CASE split_part(m.detail->>'event_type', '.', 2) WHEN 'succeeded' THEN ' · دفعة' WHEN 'charged' THEN ' · خصم شهري' WHEN 'refunded' THEN ' · ردّ'
-                        WHEN 'disputed' THEN ' · منازعة' WHEN 'failed' THEN ' · خصمٌ تعثّر' ELSE ' · حال اشتراك' END
-                   || COALESCE(' ' || m.amount::text || ' ' || m.currency, '') || ' · ' || COALESCE(m.detail->>'payment_ref', m.provider_event_id)
 -- `charge`: لا يُقال «أوقفناه» إلا بعد تأكيد المزوّد، ويبقى مقولاً حتى يضغط هو «تابع الكفالة».
 CREATE OR REPLACE FUNCTION public.my_giving_state() RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
