@@ -1320,3 +1320,152 @@ BEGIN
                       WHERE sponsor_id = auth.uid() AND status IN ('active', 'paused')),
 $b$ || _at);
 END $patch$;
+
+-- ---------------------------------------------------------------------
+-- الخريطة العامّة: «وصلهم تسليمٌ» خبرُ تحويل، فلا يُعدّ في دولةٍ لم يُفتح فيها الخبر. وما سوى
+-- ذلك الشرط فالدالّة كما في `20261106140000` حرفاً بحرف.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.geo_stats()
+RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  WITH k AS (SELECT public.cohort_min() AS k),
+  pub AS (
+    SELECT o.id,
+           btrim(o.country) AS country,
+           NULLIF(btrim(o.region), '') AS region,
+           (o.status = 'fully_sponsored') AS sponsored,
+           GREATEST(0, o.monthly_need - o.funded_monthly) AS gap,
+           o.currency,
+           public.transfer_country_open(o.country_code)
+           AND EXISTS (SELECT 1 FROM public.disbursements d
+                        WHERE d.orphan_id = o.id AND d.status = 'delivered'
+                          AND d.delivered_at > now() - interval '90 days') AS delivered
+      FROM public.orphans o
+     WHERE o.status IN ('approved', 'fully_sponsored')
+       AND COALESCE(btrim(o.country), '') <> ''
+  ),
+  reg AS (
+    SELECT country, region,
+           count(*) AS total,
+           count(*) FILTER (WHERE sponsored) AS spon,
+           count(*) FILTER (WHERE delivered) AS deliv,
+           mode() WITHIN GROUP (ORDER BY currency) AS currency
+      FROM pub WHERE region IS NOT NULL GROUP BY country, region
+  ),
+  reg_gap AS (
+    SELECT r.country, r.region, sum(p.gap) AS gap
+      FROM reg r JOIN pub p ON p.country = r.country AND p.region = r.region
+                           AND p.currency = r.currency
+     GROUP BY r.country, r.region
+  ),
+  cty AS (
+    SELECT country,
+           count(*) AS total,
+           count(*) FILTER (WHERE sponsored) AS spon,
+           count(*) FILTER (WHERE delivered) AS deliv,
+           mode() WITHIN GROUP (ORDER BY currency) AS currency
+      FROM pub GROUP BY country
+  ),
+  cty_gap AS (
+    SELECT c.country, sum(p.gap) AS gap
+      FROM cty c JOIN pub p ON p.country = c.country AND p.currency = c.currency
+     GROUP BY c.country
+  ),
+  /* المناطق التي بلغت الحدّ، مرتّبةً من الأصغر، ومجموعُها التراكمي. */
+  lg AS (
+    SELECT r.country, r.region,
+           row_number() OVER (PARTITION BY r.country ORDER BY r.total, r.region) AS rk,
+           sum(r.total) OVER (PARTITION BY r.country ORDER BY r.total, r.region
+                              ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cum
+      FROM reg r, k WHERE r.total >= k.k
+  ),
+  /* قبل أيّ إخفاءٍ تكميلي: الباقي u (الصغيرة ومن بلا منطقة) وعدد الصغيرة. */
+  cstat AS (
+    SELECT c.country,
+           c.total - COALESCE((SELECT sum(r.total) FROM reg r, k
+                                WHERE r.country = c.country AND r.total >= k.k), 0) AS u,
+           (SELECT count(*) FROM reg r, k WHERE r.country = c.country AND r.total < k.k) AS h_s,
+           (SELECT count(*) FROM reg r, k WHERE r.country = c.country AND r.total >= k.k) AS n_large
+      FROM cty c
+  ),
+  /* إخفاء m من أصغر الكبيرة: الباقي rr والمخفيّة hh. */
+  cand AS (
+    SELECT s.country, 0::BIGINT AS m, s.u AS rr, s.h_s AS hh FROM cstat s
+    UNION ALL
+    SELECT l.country, l.rk, s.u + l.cum, s.h_s + l.rk
+      FROM lg l JOIN cstat s ON s.country = l.country
+  ),
+  pick AS (
+    SELECT s.country,
+           COALESCE((
+             SELECT min(c.m) FROM cand c, k
+              WHERE c.country = s.country
+                AND ((c.hh = 0 AND (c.rr = 0 OR c.rr >= k.k))
+                     OR (c.hh > 0 AND c.rr - c.hh + 1 >= k.k))), s.n_large) AS m
+      FROM cstat s
+  ),
+  reg_vis AS (
+    SELECT r.*, rg.gap,
+           (l.rk IS NOT NULL AND l.rk > p.m) AS shown
+      FROM reg r
+      JOIN reg_gap rg ON rg.country = r.country AND rg.region = r.region
+      JOIN pick p ON p.country = r.country
+      LEFT JOIN lg l ON l.country = r.country AND l.region = r.region
+  ),
+  reg_out AS (
+    SELECT v.*,
+           (v.shown AND v.spon >= k.k AND v.total - v.spon >= k.k) AS spon_shown,
+           (v.shown AND v.deliv >= k.k AND v.total - v.deliv >= k.k) AS deliv_shown
+      FROM reg_vis v CROSS JOIN k
+  ),
+  /* بواقي البلد لكل رقم: من لم يظهر رقمُ منطقته، وكم منهم في الفئة. */
+  cres AS (
+    SELECT c.country,
+           c.total - COALESCE(sum(r.total) FILTER (WHERE r.shown), 0) AS n_tot,
+           c.total - COALESCE(sum(r.total) FILTER (WHERE r.spon_shown), 0) AS n_spon,
+           c.spon  - COALESCE(sum(r.spon)  FILTER (WHERE r.spon_shown), 0) AS x_spon,
+           c.total - COALESCE(sum(r.total) FILTER (WHERE r.deliv_shown), 0) AS n_deliv,
+           c.deliv - COALESCE(sum(r.deliv) FILTER (WHERE r.deliv_shown), 0) AS x_deliv
+      FROM cty c LEFT JOIN reg_out r ON r.country = c.country
+     GROUP BY c.country, c.total, c.spon, c.deliv
+  ),
+  shaped AS (
+    SELECT c.country, c.total, c.spon, c.deliv, c.currency, cg.gap,
+           (c.total >= k.k AND (cr.n_tot = 0 OR cr.n_tot >= k.k)) AS tot_ok,
+           (c.total >= k.k AND c.spon >= k.k AND c.total - c.spon >= k.k
+            AND (cr.n_spon = 0 OR (cr.x_spon >= k.k AND cr.n_spon - cr.x_spon >= k.k))) AS spon_ok,
+           (c.total >= k.k AND c.deliv >= k.k AND c.total - c.deliv >= k.k
+            AND (cr.n_deliv = 0 OR (cr.x_deliv >= k.k AND cr.n_deliv - cr.x_deliv >= k.k))) AS deliv_ok,
+           COALESCE((
+             SELECT jsonb_agg(jsonb_build_object(
+                      'region', r.region,
+                      'small', NOT r.shown,
+                      'total', CASE WHEN r.shown THEN r.total END,
+                      'sponsored', CASE WHEN r.spon_shown THEN r.spon END,
+                      'delivered', CASE WHEN r.deliv_shown THEN r.deliv END,
+                      'gap', CASE WHEN r.shown THEN r.gap END,
+                      'currency', CASE WHEN r.shown THEN r.currency END)
+                    ORDER BY r.shown DESC,
+                             CASE WHEN r.shown THEN r.total END DESC NULLS LAST,
+                             r.region)
+               FROM reg_out r
+              WHERE r.country = c.country), '[]'::jsonb) AS regions
+      FROM cty c
+      JOIN cty_gap cg ON cg.country = c.country
+      JOIN cres cr ON cr.country = c.country
+     CROSS JOIN k
+  )
+  SELECT jsonb_build_object(
+    'countries', COALESCE(jsonb_agg(jsonb_build_object(
+        'country', s.country,
+        'small', s.total < (SELECT k FROM k),
+        'total', CASE WHEN s.tot_ok THEN s.total END,
+        'sponsored', CASE WHEN s.tot_ok AND s.spon_ok THEN s.spon END,
+        'delivered', CASE WHEN s.tot_ok AND s.deliv_ok THEN s.deliv END,
+        'gap', CASE WHEN s.tot_ok THEN s.gap END,
+        'currency', CASE WHEN s.tot_ok THEN s.currency END,
+        'regions', s.regions)
+      ORDER BY s.total DESC, s.country), '[]'::jsonb)
+  ) FROM shaped s;
+$fn$;
+REVOKE ALL ON FUNCTION public.geo_stats() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.geo_stats() TO anon, authenticated;
