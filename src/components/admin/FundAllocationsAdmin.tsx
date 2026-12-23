@@ -7,7 +7,7 @@ import { useQuietWhenEmpty } from "@/components/admin/QuietPanels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDemo } from "@/lib/demo-mode";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoney, riyadhToday } from "@/lib/format";
 import {
   adminFundAllocations,
   adminFundSources,
@@ -289,7 +289,7 @@ function NewAllocation({ busy, run }: { busy: boolean; run: Run }) {
   const [method, setMethod] = useState<FundMethod>("in_kind");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
-  const [spentOn, setSpentOn] = useState(() => new Date().toISOString().slice(0, 10));
+  const [spentOn, setSpentOn] = useState(() => riyadhToday());
   const [evidence, setEvidence] = useState("");
 
   const code = country.trim().toUpperCase();

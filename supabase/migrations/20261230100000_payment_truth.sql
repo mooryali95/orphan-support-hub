@@ -9,6 +9,7 @@
 -- ٤) إنهاءٌ عند المزوّد يعرفه الكافل مرّةً واحدة، وكفالةُ من دفع بلا حساب مثلُ غيرها.
 -- ٥) الأحداث تصل متأخّرةً ومعكوسةً ومكرّرةً بمعرّفٍ جديد: الشهر من مدّة المزوّد لا من وقت الوصول،
 --    والحال للأحدث وقتاً، والردّ بمعرّفه هو لا بمعرّف حدثه.
+-- ٦) سعر الصرف يُقبل بتاريخ يوم الرياض: كان يُردّ بين منتصف ليلها ومنتصف ليل التوقيت العالمي.
 -- شهر الدفعات الجديدة شهرُ الرياض ويُكتب معها (period_start). الدفعات القديمة لا يُعاد
 -- تأريخها، فيبقى رقم التحقّق في كلّ إيصالٍ صدر. ولا تمسّ هذه الهجرة صفّ مالٍ قائماً.
 -- =====================================================================
@@ -2013,3 +2014,23 @@ BEGIN
 END $fn$;
 REVOKE ALL ON FUNCTION public.claim_email_batch(INTEGER, INTEGER, INTEGER) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.claim_email_batch(INTEGER, INTEGER, INTEGER) TO service_role;
+
+-- ٦) يوم السعر يوم الرياض ------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_set_fx_rate(_base text, _quote text, _rate numeric, _as_of date, _source text, _indicative boolean DEFAULT false)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _id UUID; _b TEXT := upper(btrim(COALESCE(_base, ''))); _q TEXT := upper(btrim(COALESCE(_quote, '')));
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'admin_set_fx_rate: not authorised' USING ERRCODE = '42501';
+  END IF;
+  IF _as_of IS NULL OR _as_of > public.transfer_today() THEN
+    RAISE EXCEPTION 'admin_set_fx_rate: as_of must not be in the future' USING ERRCODE = '22023';
+  END IF;
+  INSERT INTO public.fx_rates (base, quote, rate, as_of, source, indicative, created_by)
+  VALUES (_b, _q, _rate, _as_of, btrim(_source), COALESCE(_indicative, false), auth.uid())
+  RETURNING id INTO _id;
+  PERFORM public.write_audit('fx_rate.set', 'fx_rate', _id,
+    jsonb_build_object('pair', _b || '/' || _q, 'rate', _rate, 'as_of', _as_of,
+                       'source', btrim(_source), 'indicative', COALESCE(_indicative, false)));
+  RETURN _id;
+END $fn$;

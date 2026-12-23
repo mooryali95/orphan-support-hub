@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { StateChip } from "@/components/ui/state-chip";
 import { splitFxRates } from "@/lib/admin-ops";
 import { useDataFn, useDataKey } from "@/lib/data-port";
-import { formatDate } from "@/lib/format";
+import { formatDate, riyadhToday } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { getFxAdmin, setFxMaxAge, setFxRate, type AdminFxOverview } from "@/lib/fx.functions";
 
@@ -87,7 +87,7 @@ export default function FxRatesAdmin() {
     queryFn: () => fetchAdmin() as Promise<Res<AdminFxOverview>>,
   });
   const overview = data && data.ok ? data.data : null;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const [form, setForm] = useState({ base: "USD", quote: "", rate: "", asOf: today, source: "" });
   const [age, setAge] = useState<string | null>(null);
 

@@ -29,6 +29,14 @@ describe("child updates", () => {
     expect(g[0]!.items.map((x) => x.id)).toEqual(["b", "c"]);
   });
 
+  it("puts a note of the last evening in the month it was in Riyadh, as every other month", () => {
+    const g = groupByMonth([
+      { at: "2026-09-30T20:59:00Z", id: "still September in Riyadh" },
+      { at: "2026-09-30T21:30:00Z", id: "October in Riyadh" },
+    ]);
+    expect(g.map((x) => x.month)).toEqual(["2026-10", "2026-09"]);
+  });
+
   it("falls back to Arabic caption and formats clip length", () => {
     expect(captionOf({ caption_ar: "ع", caption_en: null }, "en")).toBe("ع");
     expect(captionOf({ caption_ar: "ع", caption_en: "E" }, "en")).toBe("E");

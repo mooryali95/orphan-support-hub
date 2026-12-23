@@ -5,6 +5,7 @@
  * تسبقها في المتصفّح والخادم ليعرف الرافع السبب قبل أن يرفع.
  */
 
+import { moneyMonth } from "@/lib/format";
 import type { QueueCursor } from "@/lib/golden-record";
 
 export type ChildUpdateKind = "photo" | "video" | "note";
@@ -88,12 +89,12 @@ export function captionOf(u: Pick<ChildUpdate, "caption_ar" | "caption_en">, loc
 
 export type MonthGroup<T> = { month: string; items: T[] };
 
-/** يجمع التحديثات شهراً شهراً (`YYYY-MM` بتوقيتٍ عالمي)، الأحدث أوّلاً. */
+/** يجمع التحديثات شهراً شهراً (`YYYY-MM` بيوم الرياض كبقيّة الشهور)، الأحدث أوّلاً. */
 export function groupByMonth<T extends { at: string }>(items: readonly T[]): MonthGroup<T>[] {
   const sorted = [...items].sort((a, b) => b.at.localeCompare(a.at));
   const out: MonthGroup<T>[] = [];
   for (const it of sorted) {
-    const month = it.at.slice(0, 7);
+    const month = moneyMonth(it.at);
     const last = out[out.length - 1];
     if (last?.month === month) last.items.push(it);
     else out.push({ month, items: [it] });

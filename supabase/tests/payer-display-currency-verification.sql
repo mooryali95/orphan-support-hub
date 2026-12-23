@@ -16,7 +16,7 @@ CREATE OR REPLACE FUNCTION pg_temp.as_user(_n INTEGER) RETURNS VOID LANGUAGE sql
 $$;
 
 DO $$
-DECLARE _q JSONB; _o JSONB; _ok BOOLEAN; _old UUID; _id UUID;
+DECLARE _q JSONB; _o JSONB; _ok BOOLEAN; _old UUID; _id UUID; _day DATE;
 BEGIN
   IF public.fx_max_age_days() <> 7 THEN RAISE EXCEPTION 'FAIL: default max age is not 7'; END IF;
   RAISE NOTICE 'PASS: العمر الأقصى الافتراضي سبعة أيام';
@@ -110,5 +110,20 @@ BEGIN
     RAISE EXCEPTION 'FAIL: max age not audited';
   END IF;
   RAISE NOTICE 'PASS: العمر الأقصى يضبطه المشرف ويُدوَّن، وما تجاوزه يُخفى';
+
+  -- يوم السعر يوم الرياض مهما كان يوم الخادم: الجلسة هنا تتأخّر عنه يوماً كاملاً في أيّ ساعة
+  SET LOCAL timezone TO '<far>+27';
+  _day := public.transfer_today();
+  IF CURRENT_DATE >= _day THEN RAISE EXCEPTION 'FAIL: the session day is not behind Riyadh'; END IF;
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(1);
+  PERFORM public.admin_set_fx_rate('USD', 'EGP', 52, _day, 'desk today');
+  _ok := false;
+  BEGIN PERFORM public.admin_set_fx_rate('USD', 'EGP', 52, _day + 1, 'desk tomorrow');
+  EXCEPTION WHEN invalid_parameter_value THEN _ok := true; END;
+  IF NOT _ok THEN RAISE EXCEPTION 'FAIL: a rate of tomorrow accepted'; END IF;
+  RESET ROLE;
+  SET LOCAL timezone TO 'UTC';
+  RAISE NOTICE 'PASS: سعر يوم الرياض يُقبل وسعر غدٍ يُردّ، في أيّ ساعة';
 END $$;
 ROLLBACK;
