@@ -501,14 +501,14 @@ BEGIN
   RETURN NEW;
 END $fn$;
 
--- الإيقاف لا يغيّر المموَّل ولا الحالة، فلا يُكتب الصفّ: وإلا تحرّك `updated_at` الذي تقرؤه الجهة.
-CREATE OR REPLACE FUNCTION public.recalc_orphan_funding()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _orphan UUID; _sum NUMERIC(12,2);
+-- المموَّل ما كان بعملة حاجة الطفل وحده: 500 جنيه ليست 500 دولار. وما بعملةٍ أخرى بلا سعرٍ يُقال بجانبه ولا يُجمع إليه.
+-- والإيقاف لا يغيّر المموَّل ولا الحالة، فلا يُكتب الصفّ: وإلا تحرّك `updated_at` الذي تقرؤه الجهة.
+CREATE FUNCTION public.child_funding_apply(_orphan UUID)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _sum NUMERIC(12,2);
 BEGIN
-  _orphan := COALESCE(NEW.orphan_id, OLD.orphan_id);
-  SELECT COALESCE(SUM(amount),0) INTO _sum FROM public.sponsorships
-    WHERE orphan_id = _orphan AND type IN ('monthly','partial') AND status IN ('active','paused');
+  SELECT COALESCE(SUM(s.amount),0) INTO _sum FROM public.sponsorships s JOIN public.orphans c ON c.id = s.orphan_id AND c.currency = s.currency
+    WHERE s.orphan_id = _orphan AND s.type IN ('monthly','partial') AND s.status IN ('active','paused');
   UPDATE public.orphans o SET funded_monthly = _sum, status = n.status
     FROM (SELECT x.id, CASE WHEN x.status IN ('approved','fully_sponsored')
                  THEN (CASE WHEN x.monthly_need > 0 AND _sum >= x.monthly_need
@@ -516,8 +516,41 @@ BEGIN
                  ELSE x.status END AS status
             FROM public.orphans x WHERE x.id = _orphan) n
    WHERE o.id = n.id AND (o.funded_monthly, o.status) IS DISTINCT FROM (_sum, n.status);
+END $fn$;
+REVOKE ALL ON FUNCTION public.child_funding_apply(UUID) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.recalc_orphan_funding()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  PERFORM public.child_funding_apply(COALESCE(NEW.orphan_id, OLD.orphan_id));
   RETURN NULL;
 END; $fn$;
+
+-- غيّر مديرٌ عملة الملف: ما كان مموَّلاً بالعملة السابقة لا يُقرأ بالجديدة.
+CREATE FUNCTION public.child_currency_changed()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  PERFORM public.child_funding_apply(NEW.id);
+  RETURN NULL;
+END; $fn$;
+REVOKE ALL ON FUNCTION public.child_currency_changed() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER trg_child_currency_changed AFTER UPDATE OF currency ON public.orphans
+  FOR EACH ROW WHEN (NEW.currency IS DISTINCT FROM OLD.currency) EXECUTE FUNCTION public.child_currency_changed();
+-- وما جُمع قبل هذا الإصدار بعملةٍ أخرى يُعاد حسابه.
+UPDATE public.sponsorships s SET currency = s.currency
+  FROM public.orphans c WHERE c.id = s.orphan_id AND c.currency <> s.currency AND s.status IN ('active', 'paused');
+
+CREATE OR REPLACE FUNCTION public.mark_sponsorship_excess()
+RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $fn$
+DECLARE _gap NUMERIC(12,2);
+BEGIN
+  SELECT GREATEST(monthly_need - funded_monthly, 0) INTO _gap
+    FROM public.orphans WHERE id = NEW.orphan_id AND currency = NEW.currency;
+  IF _gap IS NULL THEN RETURN NEW; END IF;
+  NEW.exceeds_gap := NEW.amount > _gap;
+  NEW.excess_at_creation := GREATEST(NEW.amount - _gap, 0);
+  RETURN NEW;
+END $fn$;
 
 -- ملفٌّ موثّق لا يقبل كفالةً جديدة لا يكون كذلك إلا لحجز ماله: يقرؤه غير الإدارة كما يقرأ الملف
 -- المجمّد، فلا يُعرف أيّهما.
@@ -543,6 +576,11 @@ BEGIN
     'country', _o.country_code, 'status', _o.status,
     'currency', COALESCE(_o.currency, (SELECT p.currency FROM public.platform_settings p LIMIT 1)),
     'need', _o.monthly_need, 'funded', _o.funded_monthly,
+    -- كفالاتٌ جارية بعملةٍ لا سعر لها إلى عملة حاجته: لا تدخل في المموَّل.
+    'funded_other', COALESCE((SELECT jsonb_agg(jsonb_build_object('currency', x.currency, 'amount', x.amount) ORDER BY x.currency)
+      FROM (SELECT s.currency, sum(s.amount) AS amount FROM public.sponsorships s
+             WHERE s.orphan_id = _o.id AND s.currency <> _o.currency AND s.type IN ('monthly', 'partial')
+               AND s.status IN ('active', 'paused') GROUP BY s.currency) x), '[]'::jsonb),
     'org', (SELECT c.name FROM public.care_organizations c WHERE c.id = _o.org_id),
     'verification', public.public_verification(_o.id),
     'trust', public.golden_trust_shown(_o.id, _admin)->>'state',
@@ -835,11 +873,14 @@ DECLARE
   _s        RECORD;
   _ended    INTEGER := 0;
   _live     INTEGER := 0;
+  _ids      UUID[];
+  _unsent   JSONB;
+  _moved    JSONB;
   _delay    INTERVAL := CASE WHEN NEW.exit_reason = 'deceased' THEN interval '14 days' ELSE interval '3 days' END;
 BEGIN
   FOR _s IN SELECT * FROM public.sponsorships
              WHERE orphan_id = NEW.id AND status IN ('pending_payment', 'active', 'paused')
-             FOR UPDATE LOOP
+             ORDER BY id FOR NO KEY UPDATE LOOP
     UPDATE public.sponsorships
        SET status = CASE WHEN _s.status = 'pending_payment' THEN 'cancelled'::public.sponsorship_status
                          ELSE 'completed'::public.sponsorship_status END,
@@ -869,10 +910,17 @@ BEGIN
     END IF;
   END LOOP;
 
-  IF _ended > 0 THEN
+  -- ما دُفع له ولم يُرسل، ولو من كفالةٍ انتهت قبل خروجه: القرار فيه يُفتح الآن، والبند يذكر أشهره ومبلغه.
+  SELECT array_agg(id) INTO _ids FROM public.sponsorships WHERE orphan_id = NEW.id AND status <> 'pending_payment';
+  PERFORM public.charge_hold_touch(_ids);
+  SELECT jsonb_agg(u.line ORDER BY u.month, u.source_id) FILTER (WHERE NOT u.undecided),
+         jsonb_agg(u.line ORDER BY u.month, u.source_id) FILTER (WHERE u.undecided) INTO _unsent, _moved
+    FROM (SELECT n.*, jsonb_build_object('month', to_char(n.month, 'YYYY-MM'), 'amount', n.amount, 'currency', n.currency) AS line
+            FROM public.sponsorships_unsent(_ids) n) u;
+  IF _ended > 0 OR COALESCE(_unsent, _moved) IS NOT NULL THEN
     INSERT INTO public.money_issues (kind, orphan_id, detail)
-    VALUES ('child_exit', NEW.id, jsonb_build_object('reason', NEW.exit_reason, 'note', NEW.exit_note,
-                                                     'ended', _ended, 'live', _live));
+    VALUES ('child_exit', NEW.id, jsonb_build_object('reason', NEW.exit_reason, 'note', NEW.exit_note, 'ended', _ended, 'live', _live)
+                                  || jsonb_strip_nulls(jsonb_build_object('unsent', _unsent, 'undecided', _moved)));
   END IF;
   PERFORM public.log_integrity('child_exit', NEW.id,
     jsonb_build_object('reason', NEW.exit_reason, 'sponsorships_ended', _ended));
@@ -959,10 +1007,11 @@ CREATE OR REPLACE FUNCTION public.apply_due_sponsorship_transitions()
 AS $function$
 DECLARE _r RECORD; _cancelled INTEGER := 0; _resumed INTEGER := 0;
 BEGIN
-  FOR _r IN SELECT id, sponsor_id, cancel_effective_at FROM public.sponsorships
-             WHERE status IN ('active', 'paused') AND cancel_effective_at IS NOT NULL
-               AND cancel_effective_at <= now()
-             FOR UPDATE SKIP LOCKED LOOP
+  -- الطفل وكفالته معاً أو لا هذه المرّة: لا ينتظر الدور أحداً وهو يمسك كفالاتٍ أخرى.
+  FOR _r IN SELECT s.id, s.sponsor_id, s.cancel_effective_at FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
+             WHERE s.status IN ('active', 'paused') AND s.cancel_effective_at IS NOT NULL
+               AND s.cancel_effective_at <= now()
+             FOR NO KEY UPDATE OF o, s SKIP LOCKED LOOP
     UPDATE public.sponsorships
        SET status = 'cancelled', ended_at = _r.cancel_effective_at,
            end_reason = COALESCE(end_reason, 'sponsor_cancelled'), paused_until = NULL
@@ -975,9 +1024,9 @@ BEGIN
     _cancelled := _cancelled + 1;
   END LOOP;
 
-  FOR _r IN SELECT id, sponsor_id FROM public.sponsorships
-             WHERE status = 'paused' AND paused_until IS NOT NULL AND paused_until <= now()
-             FOR UPDATE SKIP LOCKED LOOP
+  FOR _r IN SELECT s.id, s.sponsor_id FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
+             WHERE s.status = 'paused' AND s.paused_until IS NOT NULL AND s.paused_until <= now()
+             FOR NO KEY UPDATE OF o, s SKIP LOCKED LOOP
     UPDATE public.sponsorships SET status = 'active', paused_until = NULL WHERE id = _r.id;
     PERFORM public.notify(_r.sponsor_id, 'other',
       'استُؤنفت كفالتك',
@@ -1000,8 +1049,7 @@ BEGIN
   IF _months IS NULL OR _months < 1 OR _months > 3 THEN
     RAISE EXCEPTION 'sponsor_pause: between one and three months' USING ERRCODE = '22023';
   END IF;
-  SELECT * INTO _s FROM public.sponsorships
-   WHERE id = _sponsorship AND sponsor_id = auth.uid() FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock((SELECT s.id FROM public.sponsorships s WHERE s.id = _sponsorship AND s.sponsor_id = auth.uid()));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'sponsor_pause: no such sponsorship' USING ERRCODE = 'P0002';
   END IF;
@@ -1036,8 +1084,7 @@ CREATE OR REPLACE FUNCTION public.sponsor_resume_sponsorship(_sponsorship uuid)
 AS $function$
 DECLARE _s public.sponsorships%ROWTYPE;
 BEGIN
-  SELECT * INTO _s FROM public.sponsorships
-   WHERE id = _sponsorship AND sponsor_id = auth.uid() FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock((SELECT s.id FROM public.sponsorships s WHERE s.id = _sponsorship AND s.sponsor_id = auth.uid()));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'sponsor_resume: no such sponsorship' USING ERRCODE = 'P0002';
   END IF;
@@ -1074,8 +1121,7 @@ BEGIN
     RAISE EXCEPTION 'sponsor_cancel: note too long' USING ERRCODE = '22023';
   END IF;
 
-  SELECT * INTO _s FROM public.sponsorships
-   WHERE id = _sponsorship AND sponsor_id = auth.uid() FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock((SELECT s.id FROM public.sponsorships s WHERE s.id = _sponsorship AND s.sponsor_id = auth.uid()));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'sponsor_cancel: no such sponsorship' USING ERRCODE = 'P0002';
   END IF;
@@ -1153,8 +1199,7 @@ BEGIN
      OR _amount <> round(_amount, 2) THEN
     RAISE EXCEPTION 'sponsor_change_amount: amount out of range' USING ERRCODE = '22023';
   END IF;
-  SELECT * INTO _s FROM public.sponsorships
-   WHERE id = _sponsorship AND sponsor_id = auth.uid() FOR UPDATE;
+  SELECT * INTO _s FROM public.sponsorship_lock((SELECT s.id FROM public.sponsorships s WHERE s.id = _sponsorship AND s.sponsor_id = auth.uid()));
   IF NOT FOUND THEN
     RAISE EXCEPTION 'sponsor_change_amount: no such sponsorship' USING ERRCODE = 'P0002';
   END IF;

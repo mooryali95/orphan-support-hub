@@ -12,6 +12,7 @@ import {
 } from "@/lib/pay-options";
 import { publicClient } from "@/lib/protection.functions";
 import { lifecycleError } from "@/lib/sponsorship-lifecycle";
+import { paidTerms } from "@/lib/sponsorship-terms";
 import { onlyFocus } from "@/lib/focus-filter";
 import { untypedRpc } from "@/lib/rpc-call";
 import { refuse } from "@/lib/start-refusals";
@@ -391,7 +392,7 @@ export const listMySponsorships = createServerFn({ method: "GET" })
             order: (
               c: string,
               o: { ascending: boolean },
-            ) => PromiseLike<{ data: MySponsorship[] | null; error: { message: string } | null }>;
+            ) => PromiseLike<{ data: SponsorshipRow[] | null; error: { message: string } | null }>;
           };
         };
       };
@@ -399,25 +400,39 @@ export const listMySponsorships = createServerFn({ method: "GET" })
     const { data, error } = await db
       .from("sponsorships")
       .select(
-        "id, amount, currency, type, status, created_at, started_at, ended_at, end_reason, cancel_effective_at, paused_until, provider_subscription_id, orphan:orphans(id, display_name, code, monthly_need, funded_monthly)",
+        "id, amount, currency, charge_amount, charge_currency, type, status, created_at, started_at, ended_at, end_reason, cancel_effective_at, paused_until, provider_subscription_id, orphan:orphans(id, display_name, code, monthly_need, funded_monthly, currency)",
       )
       .eq("sponsor_id", context.userId)
       .order("created_at", { ascending: false });
 
     if (error) return { sponsorships: [] as MySponsorship[], error: error.message };
-    return { sponsorships: data ?? [], error: null as string | null };
+    return { sponsorships: (data ?? []).map(asPaid), error: null as string | null };
   });
+
+type SponsorshipRow = Omit<MySponsorship, "credited"> & {
+  charge_amount: number | null;
+  charge_currency: string | null;
+};
+
+function asPaid({ charge_amount, charge_currency, ...row }: SponsorshipRow): MySponsorship {
+  if (!charge_currency) return row;
+  return { ...row, ...paidTerms({ ...row, charge_amount, charge_currency }) };
+}
 
 export type MySponsorship = {
   id: string;
+  /** ما يُخصم من الكافل وعملته. */
   amount: number;
   currency: string;
+  /** ما يُقيَّد منه لحاجة الطفل بعملتها، حين تختلف العملتان. */
+  credited?: { amount: number; currency: string };
   type: "monthly" | "one_time" | "partial";
   status: "pending_payment" | "active" | "paused" | "cancelled" | "completed";
   created_at: string;
   started_at: string | null;
   ended_at: string | null;
-  end_reason: "sponsor_cancelled" | "child_exit" | "provider_cancelled" | "admin" | null;
+  end_reason:
+    "sponsor_cancelled" | "child_exit" | "provider_cancelled" | "admin" | "not_resumed" | null;
   cancel_effective_at: string | null;
   paused_until: string | null;
   provider_subscription_id: string | null;
@@ -427,6 +442,7 @@ export type MySponsorship = {
     code: string;
     monthly_need: number;
     funded_monthly: number;
+    currency?: string;
   } | null;
 };
 

@@ -21,7 +21,7 @@ import { defineCopy, useCopy } from "@/lib/locale";
  * كامل، أو منازعة. كلّها تبقى هنا حتى تُقرّ بملاحظة؛ والمنازعة المكسوبة تُسجَّل
  * من هنا (المزوّد لا يرسل حدثاً لها) فيعود الدعم إلى حالته قبلها.
  */
-const COPY = defineCopy("components/admin/GuestReviewPanel", {
+export const COPY = defineCopy("components/admin/GuestReviewPanel", {
   ar: {
     title: (n: number) => `دعمٌ بلا حساب يحتاج مراجعة (${n})`,
     empty: "لا دعم بلا حساب ينتظر المراجعة.",
@@ -38,7 +38,18 @@ const COPY = defineCopy("components/admin/GuestReviewPanel", {
       currency_mismatch: "عملةٌ مختلفة",
       provider_mismatch: "مزوّدٌ مختلف",
       checkout_mismatch: "جلسة دفعٍ مختلفة",
+      child_taken: "كُفل الطفل قبل وصول دفعته",
+      child_flagged: "ملفّ الطفل قيد التحقّق",
+      email_reservation_limit: "لهذا البريد طفلٌ محجوز",
+      past_due_before_claim: "تعثّر الخصم قبل ربطه بحساب",
+      charge_before_claim: "خُصم شهرٌ ثانٍ قبل ربطه بحساب",
+      charge_after_claim: "خُصم مبلغٌ ولا كفالة تحمله",
+      first_payment_refunded_after_claim: "رُدّ شهره الأوّل بعد ربطه بحساب",
+      first_payment_disputed_after_claim: "نوزع في شهره الأوّل بعد ربطه بحساب",
     } as Record<string, string>,
+    /** ما يُردّ من لوحة المزوّد: هذا المرجع وحده. */
+    extra: (m: string) => `رُدّ هذا الخصم وحده: ${m}`,
+    first: (ref: string) => `الدفعة الأولى تبقى: ${ref}`,
     refunded: (m: string) => `رُدّ ${m}`,
     receipt: (r: string) => `إيصال ${r}`,
     expected: (m: string) => `المتوقَّع ${m}`,
@@ -83,7 +94,17 @@ const COPY = defineCopy("components/admin/GuestReviewPanel", {
       currency_mismatch: "Different currency",
       provider_mismatch: "Different provider",
       checkout_mismatch: "Different checkout",
+      child_taken: "The child was sponsored before this payment arrived",
+      child_flagged: "The child's file is under verification",
+      email_reservation_limit: "This email already has a reserved child",
+      past_due_before_claim: "The charge failed before it was linked to an account",
+      charge_before_claim: "A second month was charged before it was linked to an account",
+      charge_after_claim: "An amount was charged with no sponsorship to carry it",
+      first_payment_refunded_after_claim: "First month refunded after it was linked to an account",
+      first_payment_disputed_after_claim: "First month disputed after it was linked to an account",
     } as Record<string, string>,
+    extra: (m: string) => `Refund this charge only: ${m}`,
+    first: (ref: string) => `The first payment stays: ${ref}`,
     refunded: (m: string) => `Refunded ${m}`,
     receipt: (r: string) => `Receipt ${r}`,
     expected: (m: string) => `Expected ${m}`,
@@ -113,6 +134,8 @@ const COPY = defineCopy("components/admin/GuestReviewPanel", {
     },
   },
 });
+
+export type GuestReviewCopy = typeof COPY.ar;
 
 export function GuestReviewPanel() {
   const t = useCopy(COPY);
@@ -150,7 +173,14 @@ export function GuestReviewPanel() {
                   {t.status[r.status] ?? r.status}
                   {r.review_reason ? ` · ${t.reason[r.review_reason] ?? r.review_reason}` : ""}
                 </p>
-                <p className="text-muted-foreground mt-1 text-xs break-words">{summary(r, t)}</p>
+                <p className="text-muted-foreground mt-1 text-caption break-words">
+                  {guestReviewSummary(r, t)}
+                </p>
+                {guestExtraCharges(r, t).map((line) => (
+                  <p key={line} className="mt-1 text-small font-semibold break-words">
+                    {line}
+                  </p>
+                ))}
               </div>
               <Button
                 size="sm"
@@ -261,19 +291,35 @@ function TransferLog() {
   );
 }
 
-function summary(r: GuestReviewItem, t: typeof COPY.ar): string {
+/** سطرٌ لكلّ خصمٍ زائد لم يُردّ: مبلغه ومرجعه عند المزوّد. */
+export function guestExtraCharges(r: GuestReviewItem, t: GuestReviewCopy): string[] {
+  return (r.extra_charges ?? []).map((x) =>
+    [
+      t.extra(formatMoney(Number(x.amount), x.currency)),
+      `${x.provider ?? ""} ${x.provider_payment_id ?? ""}`.trim(),
+      x.charged_at ? formatDate(x.charged_at) : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  );
+}
+
+export function guestReviewSummary(r: GuestReviewItem, t: GuestReviewCopy): string {
+  const ref = r.provider_payment_id ? `${r.provider ?? ""} ${r.provider_payment_id}`.trim() : null;
   const paid =
     r.paid_amount != null && r.paid_currency
       ? formatMoney(Number(r.paid_amount), r.paid_currency)
       : null;
   return [
     paid,
-    r.status === "needs_review" ? t.expected(formatMoney(Number(r.amount), r.currency)) : null,
+    r.status === "needs_review" && r.review_reason?.endsWith("_mismatch")
+      ? t.expected(formatMoney(Number(r.amount), r.currency))
+      : null,
     Number(r.refunded_amount) > 0
       ? t.refunded(formatMoney(Number(r.refunded_amount), r.paid_currency ?? r.currency))
       : null,
     r.receipt_no ? t.receipt(r.receipt_no) : null,
-    r.provider_payment_id ? `${r.provider ?? ""} ${r.provider_payment_id}`.trim() : null,
+    ref && r.extra_charges?.length ? t.first(ref) : ref,
     r.email_hint,
     r.country,
     formatDate(r.updated_at),

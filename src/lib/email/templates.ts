@@ -217,7 +217,7 @@ export type MonthlyDigest = {
 export function gaveByCurrency(
   rows: readonly {
     amount: number | string;
-    refunded_amount: number | string | null;
+    refunded_amount?: number | string | null;
     currency: string;
   }[],
 ): MonthlyDigest["gave"] {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { TRANSFERS_COPY as COPY } from "@/components/admin/transfers/copy";
+import { countLines, TRANSFERS_COPY as COPY } from "@/components/admin/transfers/copy";
 import { ORG_TRANSFERS_COPY as ORG } from "@/components/org/transfers/copy";
 import { childrenIn, type BatchLine } from "@/lib/transfers";
 
@@ -18,11 +18,13 @@ describe("ما يُعدّ في قائمة التحويل", () => {
   });
 
   it("العنوان يسمّي الأشهر، ومعها الأطفال حين يختلفون", () => {
-    expect(COPY.ar.linesTitle(4, 3)).toBe("القائمة (4 أشهر كفالة، 3 أطفال)");
-    expect(COPY.en.linesTitle(4, 3)).toBe("The list (4 months of sponsorship, 3 children)");
-    expect(COPY.ar.linesTitle(3, 3)).toBe("القائمة (3 أطفال)");
-    expect(COPY.en.linesTitle(1, 1)).toBe("The list (1 child)");
-    expect(COPY.ar.counted(2, 1)).toBe("شهرا كفالة، طفلٌ واحد");
+    const ar = (n: number, kids: number) => COPY.ar.linesTitle(countLines(COPY.ar, n, kids));
+    const en = (n: number, kids: number) => COPY.en.linesTitle(countLines(COPY.en, n, kids));
+    expect(ar(4, 3)).toBe("القائمة (4 أشهر كفالة، 3 أطفال)");
+    expect(en(4, 3)).toBe("The list (4 months of sponsorship, 3 children)");
+    expect(ar(3, 3)).toBe("القائمة (3 أطفال)");
+    expect(en(1, 1)).toBe("The list (1 child)");
+    expect(countLines(COPY.ar, 2, 1)).toBe("شهرا كفالة، طفلٌ واحد");
   });
 
   // لا يعرف الملخّص والعدّ الجاري كم طفلاً: لا يقولان «أطفال» عن أشهرٍ أو تسليمات.

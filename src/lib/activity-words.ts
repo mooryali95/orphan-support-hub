@@ -5,13 +5,13 @@
  */
 import { defineCopy, useCopy } from "@/lib/locale";
 
-const words = <const T extends Record<string, string>>(w: T) => w as Record<string, string>;
+type Words = Record<string, string>;
 
 export const ACTIVITY_COPY = defineCopy("lib/activity-words", {
   ar: {
     unknown: "عدّل سجلّاً",
     unknownThing: "سجلّ",
-    actions: words({
+    actions: {
       "disbursement.created": "سجّل تحويلاً لطفل",
       "disbursement.updated": "حدّث تحويلاً لطفل",
       "disbursement.deleted": "حذف تحويلاً لطفل",
@@ -103,8 +103,8 @@ export const ACTIVITY_COPY = defineCopy("lib/activity-words", {
       golden_conflict_reject: "رفض تغييراً في ملفّ طفل",
       golden_conflict_keep: "أبقى قيمةً في ملفّ طفل",
       golden_alert_resolve: "حسم تنبيهاً على ملفّ طفل",
-    }),
-    things: words({
+    } as Words,
+    things: {
       orphan: "ملفّ طفل",
       orphans: "ملفّ طفل",
       orphan_document: "مستند طفل",
@@ -131,8 +131,8 @@ export const ACTIVITY_COPY = defineCopy("lib/activity-words", {
       api_client: "مفتاح ربط",
       sso_identities: "دخول موحّد",
       export: "ملفّ مصدَّر",
-    }),
-    keys: words({
+    } as Words,
+    keys: {
       field: "الحقل",
       choice: "الاختيار",
       signal: "الإشارة",
@@ -144,8 +144,8 @@ export const ACTIVITY_COPY = defineCopy("lib/activity-words", {
       role: "الدور",
       source: "المصدر",
       reevaluated: "ملفّاتٌ أُعيد تقييمها",
-    }),
-    values: words({
+    } as Words,
+    values: {
       pending_payment: "بانتظار الدفع",
       active: "سارية",
       paused: "متوقّفة مؤقّتاً",
@@ -170,12 +170,12 @@ export const ACTIVITY_COPY = defineCopy("lib/activity-words", {
       low: "منخفضة",
       wamy: "الندوة",
       office: "المكتب",
-    }),
+    } as Words,
   },
   en: {
     unknown: "changed a record",
     unknownThing: "record",
-    actions: words({
+    actions: {
       "disbursement.created": "recorded a transfer for a child",
       "disbursement.updated": "updated a transfer for a child",
       "disbursement.deleted": "deleted a transfer for a child",
@@ -269,8 +269,8 @@ export const ACTIVITY_COPY = defineCopy("lib/activity-words", {
       golden_conflict_reject: "rejected a change to a child's file",
       golden_conflict_keep: "kept a value in a child's file",
       golden_alert_resolve: "settled an alert on a child's file",
-    }),
-    things: words({
+    } as Words,
+    things: {
       orphan: "child's file",
       orphans: "child's file",
       orphan_document: "child's document",
@@ -297,8 +297,8 @@ export const ACTIVITY_COPY = defineCopy("lib/activity-words", {
       api_client: "connection key",
       sso_identities: "single sign-on",
       export: "exported file",
-    }),
-    keys: words({
+    } as Words,
+    keys: {
       field: "Field",
       choice: "Choice",
       signal: "Signal",
@@ -310,8 +310,8 @@ export const ACTIVITY_COPY = defineCopy("lib/activity-words", {
       role: "Role",
       source: "Source",
       reevaluated: "Files evaluated again",
-    }),
-    values: words({
+    } as Words,
+    values: {
       pending_payment: "waiting for payment",
       active: "active",
       paused: "paused",
@@ -336,7 +336,7 @@ export const ACTIVITY_COPY = defineCopy("lib/activity-words", {
       low: "low",
       wamy: "WAMY",
       office: "office",
-    }),
+    } as Words,
   },
 });
 

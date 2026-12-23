@@ -89,35 +89,3 @@ export function presentMoment(
     grand: kind !== "monthly_letter" && !opts.reducedMotion,
   };
 }
-
-export type MonthlyLetter = {
-  month: string;
-  child: string;
-  code: string;
-  amount: number;
-  currency: string;
-  delivered: boolean;
-  deliveredAt: string | null;
-  receipt: string | null;
-};
-
-/** رسالة شهرٍ واحد لكفالة، أو null إن لم يقع في الشهر شيء يُكتب. */
-export function letterFor(ledger: SponsorshipLedger, month: string): MonthlyLetter | null {
-  const m = ledger.months.find((x) => x.month.slice(0, 7) === month.slice(0, 7));
-  if (!m || m.upcoming || m.payment_status !== "paid") return null;
-  return {
-    month: month.slice(0, 7),
-    child: ledger.orphan.display_name,
-    code: ledger.orphan.code,
-    amount: m.paid,
-    currency: ledger.sponsorship.currency,
-    delivered: m.delivery_status === "delivered" && Boolean(m.delivered_at),
-    deliveredAt: m.delivered_at,
-    receipt: m.receipt ?? null,
-  };
-}
-
-/** الختم على الرسالة: حقيقية، وفيها تسليمٌ موثّق. لا على عيّنة ولا على رسالةٍ فارغة. */
-export function letterSealed(letter: MonthlyLetter | null, sample: boolean): boolean {
-  return !sample && letter !== null && letter.delivered;
-}

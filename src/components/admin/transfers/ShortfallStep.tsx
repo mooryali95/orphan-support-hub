@@ -4,7 +4,7 @@ import { useSend } from "@/components/admin/transfers/use-transfer";
 import type { Settled } from "@/components/admin/transfers/BatchLines";
 import { formatMoneyExact } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
-import { gapOf, type BatchLine, type BatchScreen } from "@/lib/transfers";
+import { gapOf, shareUnknown, type BatchLine, type BatchScreen } from "@/lib/transfers";
 import { proposeTransferShortfall } from "@/lib/transfers.functions";
 
 /**
@@ -38,7 +38,7 @@ export function ShortfallStep({
       <p className="text-small leading-7">
         {c.cameShort(money((whole * 100 - missing * 100) / 100), money(whole), money(missing))}
       </p>
-      {gap && screen.can.propose_return && !r.return_pending && (
+      {gap && screen.can.propose_return && !r.return_pending && !shareUnknown(r, screen) && (
         <ReasonStep
           quiet={quiet}
           button={c.shortfall.button}

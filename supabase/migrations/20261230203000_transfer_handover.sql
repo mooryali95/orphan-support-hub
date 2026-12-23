@@ -16,7 +16,7 @@ DECLARE _d public.disbursements; _b UUID := (SELECT batch_id FROM public.disburs
 BEGIN
   IF _b IS NULL THEN RETURN NULL; END IF;
   PERFORM public.transfer_batch_lock(_b);
-  SELECT * INTO _d FROM public.disbursements WHERE id = _disbursement FOR UPDATE;
+  SELECT * INTO _d FROM public.disbursements WHERE id = _disbursement FOR NO KEY UPDATE;
   RETURN _d;
 END $$;
 
@@ -90,13 +90,13 @@ BEGIN
       'undistributed', x.undistributed, 'closed', b.closed_at IS NOT NULL,
       'rows', (SELECT jsonb_agg(jsonb_build_object('id', d.id, 'line_no', l.line_no, 'child', o.display_name,
           'month', to_char(l.month, 'YYYY-MM'), 'amount', l.sent_amount,
-          'due', public.transfer_row_due(d.id),
+          'due', u.due,
           'status', d.status, 'handed_on', d.handed_on, 'handed_amount', d.handed_amount, 'handed_currency', d.handed_currency,
           'slip', d.slip_path IS NOT NULL, 'problem', d.handover_problem,
           'return_pending', EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.disbursement_id = d.id AND r.state = 'proposed'))
           ORDER BY l.line_no)
         FROM public.transfer_batch_lines l JOIN public.disbursements d ON d.id = l.disbursement_id
-        JOIN public.orphans o ON o.id = l.orphan_id WHERE l.batch_id = b.id),
+        JOIN public.orphans o ON o.id = l.orphan_id LEFT JOIN public.transfer_batch_dues(b.id) u ON u.id = d.id WHERE l.batch_id = b.id),
       -- الاسم وحده: من لم يدفع كافله، ومن حُجز أو أُوقف خصمه، ومن لم يصل ماله من المزوّد، سواء.
       -- والموقوفة كالجارية: اسمٌ يختفي من القائمة يقول للجهة إنّنا أوقفنا التحصيل.
       'not_in', COALESCE((SELECT jsonb_agg(q.display_name ORDER BY q.display_name) FROM (
@@ -205,12 +205,16 @@ BEGIN
   IF _handed_on IS NULL OR _handed_on < _b.received_on OR _handed_on > public.transfer_today() THEN RETURN public.transfer_no('bad_date'); END IF;
   IF NOT public.transfer_money_ok(_amount) THEN RETURN public.transfer_no('bad_amount'); END IF;
   IF _currency IS DISTINCT FROM _b.received_currency THEN RETURN public.transfer_no('bad_currency'); END IF;
-  -- مجموع ما سُلّم وما عاد وما ينتظر أسرته لا يتجاوز ما وصل.
-  SELECT COALESCE(sum(CASE WHEN d.handed_on IS NOT NULL THEN d.handed_amount WHEN d.status = 'waiting_family'
-           THEN public.transfer_row_due(d.id) END), 0)
+  -- مجموع ما سُلّم وما عاد وما ينتظر أسرته لا يتجاوز ما وصل. وفي ما وصل ناقصاً وقُبل، نصيبُ كلّ طفلٍ محفوظٌ له: لا
+  -- يأخذه غيره فلا يبقى له ما يُؤكَّد.
+  SELECT COALESCE(sum(CASE WHEN _b.received_currency = _b.currency AND _b.received_ok_at IS NOT NULL AND d.status <> 'returned'
+             AND NOT EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.disbursement_id = d.id AND r.state <> 'refused' AND NOT r.before_receipt)
+           THEN GREATEST(d.handed_amount, u.due) WHEN d.handed_on IS NOT NULL THEN d.handed_amount WHEN d.status = 'waiting_family'
+           THEN u.due END), 0)
          + (SELECT COALESCE(sum(r.amount), 0) FROM public.transfer_returns r
              WHERE r.batch_id = _b.id AND r.state <> 'refused' AND NOT r.before_receipt)
-    INTO _used FROM public.disbursements d WHERE d.batch_id = _b.id AND d.id <> _disbursement;
+    INTO _used FROM public.disbursements d LEFT JOIN public.transfer_batch_dues(_b.id) u ON u.id = d.id
+   WHERE d.batch_id = _b.id AND d.id <> _disbursement;
   IF _used + _amount > _b.received_amount THEN RETURN public.transfer_no('over_received'); END IF;
   -- الإيصال: مسارٌ صدر لهذا الصفّ، وملفٌّ موجود، ولم يُستعمل لطفلٍ آخر.
   IF NOT EXISTS (SELECT 1 FROM public.transfer_slips p WHERE p.path = _slip_path AND p.disbursement_id = _disbursement AND p.deleted_at IS NULL) THEN
@@ -358,7 +362,10 @@ BEGIN
   IF _d.handed_on IS NOT NULL THEN RETURN public.transfer_no('handover_marked'); END IF;
   IF EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.disbursement_id = _disbursement AND r.state = 'proposed') THEN
     RETURN public.transfer_no('return_pending'); END IF;
-  IF NOT public.transfer_money_ok(_amount) OR _amount > COALESCE(public.transfer_row_due(_disbursement), _d.amount) THEN RETURN public.transfer_no('bad_amount'); END IF;
+  -- ولا يعود من الجهة أكثرُ ممّا بقي عندها ممّا قالت إنه وصلها.
+  IF NOT public.transfer_money_ok(_amount) OR _amount > COALESCE(public.transfer_row_due(_disbursement), _d.amount)
+     OR (_b.received_on IS NOT NULL AND _amount > (SELECT x.undistributed FROM public.transfer_batch_balance(_b.id) x)) THEN
+    RETURN public.transfer_no('bad_amount'); END IF;
   _code := public.transfer_return_code(_b, _returned_on, _bank_ref, _reason);
   IF _code IS NOT NULL THEN RETURN public.transfer_no(_code); END IF;
   INSERT INTO public.transfer_returns (batch_id, disbursement_id, before_receipt, amount, currency, returned_on, bank_ref, reason, proposed_by)
@@ -389,6 +396,8 @@ BEGIN
   SELECT * INTO _x FROM public.transfer_batch_balance(_b.id);
   _n := LEAST(_n, CASE WHEN _r.before_receipt THEN _x.before_gap ELSE _x.undistributed - _x.waiting END);
   IF _n <= 0 THEN RETURN public.transfer_no('nothing_left'); END IF;
+  -- وصل ناقصاً ولم يُقبل: لا يُعرف بعدُ كم نصيبُ كلّ طفلٍ ممّا وصل، فنقصُ أحدهم يؤخذ من نصيب غيره.
+  IF NOT _r.before_receipt AND public.transfer_received_state(_b.id) IN ('unverified', 'short') THEN RETURN public.transfer_no('received_unverified'); END IF;
   IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
   INSERT INTO public.transfer_returns (batch_id, disbursement_id, kind, before_receipt, amount, currency, returned_on, reason, proposed_by)
   VALUES (_b.id, _disbursement, 'shortfall', _r.before_receipt, _n, _r.currency, public.transfer_today(), btrim(_reason), auth.uid()) RETURNING id INTO _id;
@@ -435,8 +444,14 @@ BEGIN
   IF _code IS NOT NULL THEN RETURN public.transfer_no(_code); END IF;
   IF _r.state <> 'proposed' THEN RETURN public.transfer_no('bad_state'); END IF;
   IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
-  IF _confirm IS TRUE AND NOT _r.before_receipt AND public.transfer_received_state(_b.id) = 'unverified' THEN
-    RETURN public.transfer_no('received_unverified'); END IF;
+  IF _confirm IS TRUE AND NOT _r.before_receipt AND (public.transfer_received_state(_b.id) = 'unverified'
+       OR (_r.kind = 'shortfall' AND public.transfer_received_state(_b.id) = 'short')) THEN RETURN public.transfer_no('received_unverified'); END IF;
+  -- وبين الاقتراح والتأكيد قد يُقبل وصولٌ ناقص أو يُسلَّم غيرُه: لا يُؤكَّد عائدٌ لا يسعه الحساب. يُرفض ويُقترح بمبلغه.
+  IF _confirm IS TRUE AND (NOT _r.before_receipt OR _r.kind <> 'return' OR _r.disbursement_id IS NULL)
+     AND (_r.amount > (SELECT CASE WHEN _r.before_receipt THEN x.before_gap ELSE x.undistributed END FROM public.transfer_batch_balance(_b.id) x)
+          -- ونقصُ نصيب طفلٍ لا يزيد على ما ينقصه الآن: ما زاد عليه نصيبُ غيره.
+          OR (_r.kind = 'shortfall' AND _r.amount > COALESCE(public.transfer_row_missing(_r.disbursement_id), 0))) THEN
+    RETURN public.transfer_no('bad_amount'); END IF;
   UPDATE public.transfer_returns SET state = CASE WHEN _confirm IS TRUE THEN 'confirmed' ELSE 'refused' END,
          decided_by = auth.uid(), decided_at = now(), decide_reason = btrim(_reason) WHERE id = _return;
   IF _confirm IS TRUE THEN

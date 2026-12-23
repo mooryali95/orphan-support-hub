@@ -56,6 +56,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/catalog-verification.sql \
               supabase/tests/ledger-verification.sql \
               supabase/tests/transfer-readers-verification.sql \
+              supabase/tests/sponsorship-balance-verification.sql \
               supabase/tests/transfer-settings-verification.sql \
               supabase/tests/transfer-batches-verification.sql \
               supabase/tests/transfer-handover-verification.sql \
@@ -64,6 +65,8 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/transfer-screens-verification.sql \
               supabase/tests/transfer-names-verification.sql \
               supabase/tests/transfer-charge-stop-verification.sql \
+              supabase/tests/money-places-verification.sql \
+              supabase/tests/money-conservation-verification.sql \
               supabase/tests/owner-summary-verification.sql \
               supabase/tests/sponsorship-amounts-verification.sql \
               supabase/tests/impact-report-months-verification.sql \

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Check, ExternalLink, Inbox, Loader2, X } from "lucide-react";
 
 import { EmptyState } from "@/components/kit/EmptyState";
+import { Failed } from "@/components/admin/data/shared";
 import { AccessDecision } from "@/components/protection/AccessDecision";
 import { TransferReconcile } from "@/components/admin/TransferReconcile";
 import { Badge } from "@/components/ui/badge";
@@ -60,6 +61,8 @@ const MONEY_ISSUE_HELP: Record<string, string> = {
     "رُدّت الدفعة كاملة وصدر إشعار دائن للكافل. الكفالة باقية: إن كان الردّ إنهاءً فأنهِها من الكفالات، ثم أغلق البند بما فُعل.",
   refund_due:
     "رُدّ هذا المبلغ من لوحة مزوّد الدفع. يُغلق البند وحده حين يصل خبر الرد من المزوّد، ولا يدخل المبلغ أي تحويل قبل ذلك.",
+  guest_extra_charge:
+    "خُصم مبلغٌ آخر من بطاقة من دفع بلا حساب، ولا كفالة له تحمله. رُدّ هذه الدفعة وحدها من لوحة مزوّد الدفع بمرجعها، ويُغلق البند وحده حين يصل خبر الرد. ودفعتُه الأولى تبقى كما هي.",
   charge_stop_failed:
     "طلبنا إيقاف الخصم ولم يؤكّد المزوّد أنه توقّف، ويُعاد السؤال كل ساعة. أوقف الاشتراك من لوحة المزوّد (إيقاف لا إلغاء)، ويُغلق البند وحده حين يتوقّف.",
   charge_resume_failed:
@@ -81,7 +84,12 @@ export function DecisionInbox({
   onOpenIntegrity: () => void;
 }) {
   const fetchInbox = useServerFn(getDecisionInbox);
-  const { data: items = [], isPending } = useQuery({
+  const {
+    data: items = [],
+    isPending,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["decision-inbox"],
     queryFn: () => fetchInbox(),
   });
@@ -94,6 +102,8 @@ export function DecisionInbox({
       </div>
     );
   }
+
+  if (isError) return <Failed onRetry={() => void refetch()} />;
 
   return (
     <section>

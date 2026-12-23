@@ -1,3 +1,4 @@
+import type { FundsKey } from "@/lib/admin-overview";
 import { defineCopy, pluralOf } from "@/lib/locale";
 
 /** نصوص لوحة الإدارة — عربيةٌ وإنجليزية بجوار مكوّناتها. */
@@ -52,8 +53,8 @@ export const COPY = defineCopy("components/admin/overview", {
     heroMissing: (list: string) => `بلا سعر صرف فلم تدخل المجموع: ${list}`,
     heroNone: "لا كفالة نشطة بعد",
     heroSponsorships: "كفالة نشطة",
-    heroCollected: "مُحصَّل حتى الآن",
-    heroBalance: "رصيد الخزينة",
+    heroCollected: "صافي المُحصَّل حتى الآن",
+    heroCollectedIn: "صافي المُحصَّل حتى الآن بما يعادله بالدولار",
 
     childrenLabel: "أطفالٌ مكفولون بالكامل",
     ofTotal: (n: string) => `من ${n}`,
@@ -170,7 +171,7 @@ export const COPY = defineCopy("components/admin/overview", {
     trendBlocked: (list: string) => `لا يُرسم خطٌّ واحد: عملةٌ بلا سعرٍ معتمد (${list})`,
     trendBlockedCell: "بعملتين",
     trendBasis:
-      "الخطّ: ما حُصِّل من الكفالات كلّ شهر، وما قُبل من تعهّدات التأهيل والعيني بتاريخ إنشائها.",
+      "الخطّ: ما حُصِّل من الكفالات كلّ شهر صافياً ممّا رُدّ، وما قُبل من تعهّدات التأهيل والعيني بتاريخ إنشائها.",
     ratesMissing: (list: string) =>
       `عملاتٌ بلا سعر صرفٍ معتمد (${list}): تُعرض بعملتها ولا تدخل مجموعاً بالدولار.`,
     summaryFailedTitle: "تعذّرت قراءة مجاميع الدعم",
@@ -183,7 +184,27 @@ export const COPY = defineCopy("components/admin/overview", {
     charged: "مُحصَّل",
     chargedHint: "ما دُفع فعلاً",
     disbursed: "مصروف",
-    balance: "الرصيد",
+    funds: "أموال كفالاتٍ لم تُصرف بعد",
+    fundsHead: "المال: ما دُفع وما خرج",
+    fundsLine: {
+      received: "دُفع للكفالات",
+      refunded: "رُدّ إلى الكافلين",
+      disputed: "متنازعٌ عليه لدى مزوّد الدفع",
+      fees: "رسوم مزوّد الدفع",
+      sent: "حُوِّل إلى الجهات الميدانية",
+      cameBack: "عاد من التحويلات",
+      allocated: "صُرف عبر تخصيص الدعم",
+    } as Record<FundsKey, string>,
+    fundsDraft: (amount: string) => `منه ${amount} مسوّدةٌ تنتظر الاعتماد`,
+    fundsUnsettled: (amount: string) =>
+      `من المدفوع ${amount} لم يُرفع كشف مزوّد الدفع عنه بعد، فلا يُعرف رسمه ولم يُطرح هنا.`,
+    fundsNote:
+      "ليست رصيد حسابٍ بنكيّ: قد يكون بعضها ما زال لدى مزوّد الدفع. كلّ عملةٍ وحدها، بلا تحويلٍ ولا جمع.",
+    fundsNegative: "المبلغ السالب غطّته الندوة من مالها: رسمٌ أو ردٌّ بعد التحويل.",
+    fundsColumns: {
+      draft: "منه مسوّدات تخصيص",
+      unsettled: "دفعاتٌ بلا كشف مزوّد",
+    },
     pending: "بانتظار الدفع",
     gap: "الفجوة الشهرية",
     coverage: (pct: string) => `التغطية ${pct}`,
@@ -191,7 +212,7 @@ export const COPY = defineCopy("components/admin/overview", {
     failedNote: (amount: string) => `دفعاتٌ فاشلة ${amount}`,
     disputedNote: (amount: string) => `متنازعٌ عليها ${amount}`,
     currencyNote:
-      "«المقيَّد» ما يُسجَّل لحاجة الطفل بعملة حاجته، و«المحصَّل» ما دُفع فعلاً بعملة الدفع. لا تُجمع عملتان إلا بسعر صرفٍ معتمد؛ وما عُلِّم «≈» تقريبٌ بسعرٍ استرشادي.",
+      "«المقيَّد» ما يُسجَّل لحاجة الطفل بعملة حاجته، و«المحصَّل» ما دُفع بعملة الدفع صافياً ممّا رُدّ ونوزع فيه. لا تُجمع عملتان إلا بسعر صرفٍ معتمد؛ وما عُلِّم «≈» تقريبٌ بسعرٍ استرشادي.",
     supportEmpty: "لا حركة مالية بعد",
     supportEmptyText: "تظهر هنا الالتزامات والتحصيل حين تبدأ أوّل كفالة.",
     openTreasury: "الخزينة والتصدير",
@@ -367,8 +388,8 @@ export const COPY = defineCopy("components/admin/overview", {
     heroMissing: (list: string) => `No exchange rate, so left out of the total: ${list}`,
     heroNone: "No active sponsorship yet",
     heroSponsorships: "active sponsorships",
-    heroCollected: "Collected to date",
-    heroBalance: "Treasury balance",
+    heroCollected: "Net collected to date",
+    heroCollectedIn: "Net collected to date, in dollar value",
 
     childrenLabel: "Children fully sponsored",
     ofTotal: (n: string) => `of ${n}`,
@@ -461,7 +482,7 @@ export const COPY = defineCopy("components/admin/overview", {
       `No single line can be drawn: a currency has no approved rate (${list})`,
     trendBlockedCell: "two currencies",
     trendBasis:
-      "The line: what sponsorships collected each month, and qualification and in-kind pledges accepted, by the date they were made.",
+      "The line: what sponsorships collected each month, net of refunds, and qualification and in-kind pledges accepted, by the date they were made.",
     ratesMissing: (list: string) =>
       `Currencies with no approved exchange rate (${list}) are shown in their own currency and enter no dollar total.`,
     summaryFailedTitle: "Support totals could not be read",
@@ -475,7 +496,28 @@ export const COPY = defineCopy("components/admin/overview", {
     charged: "Collected",
     chargedHint: "what was actually paid",
     disbursed: "Disbursed",
-    balance: "Balance",
+    funds: "Undisbursed sponsorship funds",
+    fundsHead: "Money: paid in and sent out",
+    fundsLine: {
+      received: "Paid for sponsorships",
+      refunded: "Refunded to sponsors",
+      disputed: "In dispute at the payment provider",
+      fees: "Payment provider fees",
+      sent: "Transferred to field organizations",
+      cameBack: "Returned from transfers",
+      allocated: "Spent through support allocations",
+    } as Record<FundsKey, string>,
+    fundsDraft: (amount: string) => `of which ${amount} is a draft awaiting approval`,
+    fundsUnsettled: (amount: string) =>
+      `Of what was paid, ${amount} has no provider statement uploaded yet, so its fee is not known and is not subtracted here.`,
+    fundsNote:
+      "This is not a bank balance: part of it may still be with the payment provider. Each currency stands alone, never converted or added to another.",
+    fundsNegative:
+      "WAMY covered a negative amount from its own money: a fee, or a refund after the transfer.",
+    fundsColumns: {
+      draft: "of which allocation drafts",
+      unsettled: "Payments with no provider statement",
+    },
     pending: "Awaiting payment",
     gap: "Monthly gap",
     coverage: (pct: string) => `Coverage ${pct}`,
@@ -483,7 +525,7 @@ export const COPY = defineCopy("components/admin/overview", {
     failedNote: (amount: string) => `Failed payments ${amount}`,
     disputedNote: (amount: string) => `Disputed ${amount}`,
     currencyNote:
-      "“Credited” is what is recorded against a child's need in the need's currency; “collected” is what was actually paid in the payment currency. Two currencies are only summed at an approved exchange rate; anything marked ≈ is an approximation at an indicative rate.",
+      "“Credited” is what is recorded against a child's need in the need's currency; “collected” is what was paid in the payment currency, net of refunds and disputes. Two currencies are only summed at an approved exchange rate; anything marked ≈ is an approximation at an indicative rate.",
     supportEmpty: "No money movement yet",
     supportEmptyText: "Commitments and collections appear here once the first sponsorship starts.",
     openTreasury: "Treasury and exports",

@@ -125,8 +125,12 @@ END $$;
 ROLLBACK TO tr;
 
 -- TR-08 سنتٌ في سجلّ الدعم لا يُخفي شهراً دُفع: يُعرض ويُنبَّه عليه حتى يُنفق كلّه باعتماد.
+-- عدد ومجموع ما مكانه سجلّ الدعم في تغطية الجهة: `before` قبل شهر البدء، و`part` بدأ تخصيصه.
+CREATE FUNCTION pg_temp.cover(_what TEXT, _org UUID DEFAULT pg_temp.org_a()) RETURNS text LANGUAGE sql AS $$
+  SELECT (x->_what->>'count') || '/' || (x->_what->>'sum') FROM jsonb_array_elements(pg_temp.as_user('plain', 'transfer_batches_list(''LK'')')->'coverage') x
+   WHERE x->>'org_id' = _org::text AND x->>'currency' = 'USD' $$;
 DO $$
-DECLARE _g UUID; _j JSONB;
+DECLARE _g UUID; _a UUID; _j JSONB;
 BEGIN
   _g := pg_temp.tf_claimed_guest(pg_temp.child(1), 25, 'USD', public.transfer_today() - 40, pg_temp.who('sponsor')); PERFORM pg_temp.settle(_g);
   PERFORM pg_temp.want('بلا إعدادٍ لجهته يُخصَّص', 'finance', pg_temp.fund('guest_support', _g, 0.01), 'ok');
@@ -134,14 +138,22 @@ BEGIN
   PERFORM pg_temp.is('خُصّص منه سنت', pg_temp.verdict(_g), 'part_in_fund');
   IF NOT pg_temp.waits(_g) THEN RAISE EXCEPTION 'FAIL — سنتٌ أسكت التنبيه على شهرٍ كامل'; END IF;
   PERFORM pg_temp.is('ويراه المدير', pg_temp.out_code('part_in_fund'), '1');
-  PERFORM pg_temp.want('وبعد الإعداد لا يُخصَّص منه', 'finance', pg_temp.fund('guest_support', _g, 5), 'source_in_transfer');
-  PERFORM pg_temp.want('ولا تُعتمد مسوّدته', 'plain', format('admin_fund_allocation_approve(%L, %L)', (SELECT id FROM public.fund_allocations), 'سببٌ مكتوب'), 'source_in_transfer');
-  -- أُنفق كلّه باعتمادٍ قبل الإعداد: انتهى، فلا يُرسل ولا يُنتظر.
-  INSERT INTO public.fund_allocations (source_kind, source_id, fund_level, country_code, orphan_id, place_label, method, description, amount, currency, spent_on,
-    recorded_by, status, approved_by, approved_at)
-  VALUES ('guest_support', _g, 'child', 'LK', pg_temp.child(1), 'كولومبو', 'other', 'أُنفق قبل الإعداد', 25, 'USD', public.transfer_today(),
-    pg_temp.who('finance'), 'approved', pg_temp.who('plain'), now());
+  -- شهرٌ بدأ تخصيصه يبقى في دفتره بعد الإعداد: باقيه يُخصَّص ويُعتمد هناك ولا يُرسل، والمدير يرى عدده وما بقي منه.
+  PERFORM pg_temp.is('ويرى ما بقي منه', pg_temp.cover('part'), '1/25.00');
+  PERFORM pg_temp.want('وبعد الإعداد يُخصَّص باقيه', 'finance', pg_temp.fund('guest_support', _g, 5), 'ok');
+  PERFORM pg_temp.want('لا أكثر من باقيه', 'finance', pg_temp.fund('guest_support', _g, 20), 'over_allocated');
+  PERFORM pg_temp.is('ومسوّدتان لا تُخفيانه', pg_temp.verdict(_g) || '/' || pg_temp.waits(_g) || '/' || pg_temp.cover('part'), 'part_in_fund/true/1/25.00');
+  FOR _a IN SELECT id FROM public.fund_allocations LOOP
+    PERFORM pg_temp.want('وتُعتمد مسوّدته', 'plain', format('admin_fund_allocation_approve(%L, %L)', _a, 'سببٌ مكتوب'), 'ok');
+  END LOOP;
+  PERFORM pg_temp.is('اعتُمد بعضه', pg_temp.verdict(_g) || '/' || pg_temp.waits(_g) || '/' || pg_temp.cover('part'), 'part_in_fund/true/1/19.99');
+  IF (pg_temp.as_user('preparer', format('transfer_batch_prepare(%L, %L, %L, %L)', 'LK', pg_temp.org_a(), 'USD', pg_temp.this_month()))->>'ok')::boolean THEN
+    RAISE EXCEPTION 'FAIL — أُرسل شهرٌ أُنفق بعضه من سجلّ الدعم'; END IF;
+  -- أُنفق كلّه باعتماد: انتهى، فلا يُرسل ولا يُنتظر ولا يُخصَّص.
+  _j := pg_temp.as_user('finance', pg_temp.fund('guest_support', _g, 19.99));
+  PERFORM pg_temp.want('ويُعتمد آخره', 'plain', format('admin_fund_allocation_approve(%L, %L)', _j->>'id', 'سببٌ مكتوب'), 'ok');
   PERFORM pg_temp.is('أُنفق كلّه', pg_temp.verdict(_g) || '/' || pg_temp.waits(_g), 'in_fund/false');
+  PERFORM pg_temp.want('ولا سنت بعده', 'finance', pg_temp.fund('guest_support', _g, 0.01), 'over_allocated');
   RAISE NOTICE 'PASS — TR-08: لا يُحسب الشهر منفقاً إلا بتخصيصٍ معتمد يغطّيه كلّه';
 END $$;
 ROLLBACK TO tr;
@@ -605,7 +617,8 @@ ROLLBACK TO tr;
 DO $$
 DECLARE _g UUID; _g2 UUID; _x RECORD; _j JSONB; _e UUID;
 BEGIN
-  PERFORM pg_temp.open_a('wamy_bears', pg_temp.this_month());
+  -- من الشهر الماضي: دُفع قبل أربعين دقيقة، وقد يكون ذلك آخرَ شهرٍ في الرياض.
+  PERFORM pg_temp.open_a('wamy_bears', pg_temp.last_month());
   UPDATE auth.users SET email = 'tw-sponsor@example.test' WHERE id = pg_temp.who('sponsor');
   _g := public.create_guest_child_support(pg_temp.child(1), 50, 'USD', repeat('a', 64), NULL, 'SA', 'explicit');
   UPDATE public.guest_supports SET provider = 'fake', provider_checkout_id = 'co-13' WHERE id = _g;

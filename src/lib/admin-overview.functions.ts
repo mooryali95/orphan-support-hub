@@ -42,8 +42,7 @@ export const getSupportSummary = createServerFn({ method: "GET" })
 
 /**
  * طوابير القرار للّوحة: النوع والتاريخ وحدهما (لا عنوان ولا اسم يغادر الخادم)،
- * والخطأ يعود خطأً — `getDecisionInbox` تعيد قائمةً فارغة عند العطل، فلا يُفرَّق
- * هناك بين «لا شيء ينتظر» و«تعذّرت القراءة».
+ * والخطأ يعود خطأً، فلا يُقرأ «تعذّرت القراءة» «لا شيء ينتظر».
  */
 export const getOverviewInbox = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

@@ -35,14 +35,86 @@ export type SupportRow = {
   need: number;
   funded: number;
   gap: number;
-  /** ما حُصِّل فعلاً بعملة المال نفسها. */
+  /** ما حُصِّل فعلاً بعملة المال نفسها، صافياً ممّا رُدّ ونوزع فيه. */
   collected: number;
   pending: number;
   failed: number;
   disputed: number;
+  /** ما أُرسل إلى الجهات ولم يعد. */
   disbursed: number;
-  balance: number;
+  /** أموال الكفالات التي لم تُصرف بهذه العملة، بأجزائها؛ `null` في قاعدةٍ لا تحسبها. */
+  funds: FundsStatement | null;
 };
+
+/**
+ * حساب ما لم يُصرف كما أعادته القاعدة (`sponsorship_balance`)، لا يُعاد حسابه هنا:
+ * received − refunded − disputed − fees − sent + cameBack − allocated = undisbursed.
+ * ليس رصيد حسابٍ بنكيّ، ولا تُجمع فيه عملتان.
+ */
+export type FundsStatement = {
+  received: number;
+  refunded: number;
+  disputed: number;
+  fees: number;
+  sent: number;
+  cameBack: number;
+  allocated: number;
+  /** من `allocated`: مسوّداتٌ تنتظر الاعتماد. */
+  allocatedDraft: number;
+  /** دفعاتٌ لم يُرفع كشف مزوّدها، فرسمها غير معروف بعد. */
+  unsettled: number;
+  undisbursed: number;
+};
+
+type MoneyRow = NonNullable<AdminOverview["money_by_currency"]>[number];
+
+const fundsOf = (x: Partial<MoneyRow>): FundsStatement | null =>
+  x.undisbursed === undefined || x.received === undefined
+    ? null
+    : {
+        received: num(x.received),
+        refunded: num(x.refunded),
+        disputed: num(x.disputed),
+        fees: num(x.fees),
+        sent: num(x.sent),
+        cameBack: num(x.came_back),
+        allocated: num(x.allocated),
+        allocatedDraft: num(x.allocated_draft),
+        unsettled: num(x.unsettled),
+        undisbursed: num(x.undisbursed),
+      };
+
+/**
+ * ما لم يُصرف، مبلغٌ لكلّ عملة من السطر الذي تعرضه لوحة العملات نفسه. لا يُحوَّل ولا يُجمع
+ * في رقمٍ واحد. عملةٌ لم يدخلها مال لا سطر لها.
+ */
+export function undisbursedFunds(rows: readonly SupportRow[]): Amount[] {
+  return rows.flatMap((r) =>
+    r.funds && r.funds.received !== 0
+      ? [{ currency: r.currency, amount: r.funds.undisbursed }]
+      : [],
+  );
+}
+
+/** ما يُضاف وما يُطرح، بترتيب القراءة. */
+const FUNDS_SIGN = {
+  received: 1,
+  refunded: -1,
+  disputed: -1,
+  fees: -1,
+  sent: -1,
+  cameBack: 1,
+  allocated: -1,
+} as const;
+export type FundsKey = keyof typeof FUNDS_SIGN;
+export const FUNDS_KEYS = Object.keys(FUNDS_SIGN) as FundsKey[];
+
+/** سطور الحساب بإشاراتها، يجمعها القارئ إلى `undisbursed`. الصفر يُحذف من الشاشة إلا ما دُفع. */
+export function fundsLines(f: FundsStatement, all = false): { key: FundsKey; amount: number }[] {
+  return FUNDS_KEYS.map((key) => ({ key, amount: FUNDS_SIGN[key] * f[key] || 0 })).filter(
+    (l) => all || l.key === "received" || l.amount !== 0,
+  );
+}
 
 const num = (v: unknown) => {
   const n = Number(v ?? 0);
@@ -77,7 +149,7 @@ export function supportRows(o: AdminOverview): SupportRow[] {
         failed: 0,
         disputed: 0,
         disbursed: 0,
-        balance: 0,
+        funds: null,
       };
       rows.set(key, r);
     }
@@ -102,7 +174,9 @@ export function supportRows(o: AdminOverview): SupportRow[] {
     { currency: cur, amount: o.sponsors.monthly_committed },
   ];
   for (const x of committed) row(x.currency).committed = num(x.amount);
-  const money = o.money_by_currency ?? [{ currency: cur, disputed: 0, ...o.money }];
+  const money: Array<Partial<MoneyRow> & { currency: string }> = o.money_by_currency ?? [
+    { currency: cur, ...o.money },
+  ];
   for (const x of money) {
     const r = row(x.currency);
     r.collected = num(x.collected);
@@ -110,11 +184,11 @@ export function supportRows(o: AdminOverview): SupportRow[] {
     r.failed = num(x.failed);
     r.disputed = num(x.disputed);
     r.disbursed = num(x.disbursed);
-    r.balance = num(x.balance);
+    r.funds = fundsOf(x);
   }
 
   return [...rows.values()]
-    .filter((r) => MONEY_FIELDS.some((k) => r[k] !== 0))
+    .filter((r) => MONEY_FIELDS.some((k) => r[k] !== 0) || (r.funds && r.funds.received !== 0))
     .sort(
       (a, b) =>
         Number(b.unified) - Number(a.unified) ||
@@ -133,7 +207,6 @@ const MONEY_FIELDS = [
   "failed",
   "disputed",
   "disbursed",
-  "balance",
 ] as const;
 export type MoneyField = (typeof MONEY_FIELDS)[number];
 
@@ -891,23 +964,13 @@ function firmSum(s: SupportSummary, cells: readonly MoneyCell[]): UnifiedTotal |
  */
 export function firmTotal(
   s: SupportSummary | null | undefined,
-  measure: MoneyMeasure | "balance",
+  measure: MoneyMeasure,
 ): UnifiedTotal | null {
   if (!s) return null;
-  if (measure !== "balance") {
-    return firmSum(
-      s,
-      s.money.filter((c) => c.measure === measure),
-    );
-  }
-  const signed = s.money
-    .filter((c) => c.measure === "collected" || c.measure === "disbursed")
-    .map((c) =>
-      c.measure === "collected"
-        ? c
-        : { ...c, amount: -c.amount, unified: c.unified === null ? null : -c.unified },
-    );
-  return firmSum(s, signed);
+  return firmSum(
+    s,
+    s.money.filter((c) => c.measure === measure),
+  );
 }
 
 /** عملاتٌ مستعملة بلا سعرٍ معتمد إلى الموحّدة. */

@@ -17,6 +17,7 @@ export const TRANSFER_CODES = [
   "person_is_org",
   "other_approver",
   "officer_only",
+  "refund_recorded",
   "not_officer",
   // الإعداد
   "reason_required",
@@ -40,6 +41,7 @@ export const TRANSFER_CODES = [
   "too_large",
   "bank_evidence",
   "in_batch",
+  "moved_in_batch",
   // التحويل
   "transfer_not_configured",
   "org_not_approved",
@@ -101,6 +103,7 @@ export const HOLD_CODES = [
   "part_in_fund",
   "org_not_approved",
   "before_start",
+  "moved_unsettled",
   "return_short",
   "not_settled",
   "nothing_left",
@@ -173,7 +176,11 @@ export type Coverage = {
   ready: number;
   out: number;
   out_by_code?: Partial<Record<HoldCode, number>>;
+  /** ما قبل شهر البداية، وباقي أشهرٍ بدأ صرفها من سجلّ الدعم: مكانهما السجلّ لا هذا التحويل. */
+  before?: CountSum;
+  part?: CountSum;
 };
+export type CountSum = { count: number; sum: number };
 export type TransferBoard = {
   country: string;
   admin: boolean;
@@ -182,6 +189,9 @@ export type TransferBoard = {
   coverage: Coverage[];
   no_setting: number | null;
 };
+/** دفعاتٌ سبقت انتقال أطفالها ولم يُقل أسُوّيت أم تُرسل: يُسأل عنها المدير من رأس اللوحة. */
+export const movedCount = (b: Pick<TransferBoard, "coverage">): number =>
+  b.coverage.reduce((n, x) => n + (x.out_by_code?.moved_unsettled ?? 0), 0);
 /** الخطوات الأربع التي تقول القاعدة لِمَ لا يعملها القارئ. */
 export type WhyKey = "submit" | "authorise" | "record" | "confirm";
 /** ومعها: قيل إنه لم يُرسل، ومبلغٌ وصل ينتظر من يقبله، ومالٌ ناقصٌ في الحساب. */
@@ -224,6 +234,8 @@ export type BatchLine = {
   fee: number;
   sent: number;
   resent: boolean;
+  /** جهةُ الطفل يوم دُفع شهرٌ يسبق بداية هذه الجهة، أو `null`. */
+  moved: string | null;
   row: LineRow | null;
 };
 export type ExcludedLine = {
@@ -305,6 +317,8 @@ export type BatchScreen = {
     open_rows: number | null;
     /** أعاده البنك قبل أن يصل الجهة ولم يظهر كلّه في حسابنا، بعملة التحويل. */
     before_gap: number | null;
+    /** أجزاء سنتٍ من تقريب الأنصبة إلى أسفل: لا صاحب لها، ولا تُبقي التحويل مفتوحاً. */
+    remainder?: number | null;
   } | null;
   returns: TransferReturn[];
   ready_left_out: number;
@@ -508,12 +522,16 @@ export function gapOf(s: Pick<BatchScreen, "batch" | "account">): {
   amount: number;
   currency: string;
 } | null {
-  const left = cents(s.account?.undistributed) - cents(s.account?.waiting);
+  const left =
+    cents(s.account?.undistributed) - cents(s.account?.waiting) - cents(s.account?.remainder);
   if (left > 0 && s.batch.received_currency)
     return { amount: left / 100, currency: s.batch.received_currency };
   const before = cents(s.account?.before_gap);
   return before > 0 ? { amount: before / 100, currency: s.batch.currency } : null;
 }
+/** وصل ناقصاً ولم يُقبل: لا يُعرف كم نصيبُ كلّ طفلٍ ممّا وصل. وما عاد قبل أن يصل (لا مستحقّ له) لا يعنيه. */
+export const shareUnknown = (r: Pick<LineRow, "due">, s: Pick<BatchScreen, "batch">) =>
+  r.due !== null && ["short", "unverified"].includes(s.batch.received_state ?? "");
 /** صفوفٌ عاد نصيبها ناقصاً ولم يُقترح لنقصها شيء. */
 export const shortRows = (s: Pick<BatchScreen, "lines">) =>
   s.lines.filter((l) => l.row && cents(l.row.missing) > 0 && !l.row.return_pending);
@@ -570,8 +588,10 @@ export function nextAction(s: BatchScreen): Next {
   if (left > 0) return { action: "wait_handover", count: left };
   if (gapOf(s) === null && arrived === "short") return { action: "wait_accept" };
   if (!s.can.propose_return) return { action: "wait_remainder" };
-  const missing = shortRows(s).length;
-  return missing > 0 ? { action: "shortfall", count: missing } : { action: "remainder" };
+  const short = shortRows(s);
+  const missing = short.filter((l) => l.row && !shareUnknown(l.row, s)).length;
+  if (missing > 0) return { action: "shortfall", count: missing };
+  return { action: short.length > 0 ? "wait_accept" : "remainder" };
 }
 
 /* ── ما يلزم قبل أوّل تحويل ─────────────────────────────────────────── */

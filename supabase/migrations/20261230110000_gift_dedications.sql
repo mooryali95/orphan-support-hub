@@ -234,7 +234,7 @@ BEGIN
         JOIN public.cc_identity_links l ON l.type = 'guest_support' AND l.value = g.id::text
        WHERE l.contact_id = _id),
     'sponsorships', (SELECT COALESCE(jsonb_agg(jsonb_build_object('country', o.country,
-        'type', s.type, 'amount', s.amount, 'currency', s.currency, 'status', s.status,
+        'type', s.type, 'amount', COALESCE(s.charge_amount, s.amount), 'currency', COALESCE(s.charge_currency, s.currency), 'status', s.status,
         'started_at', s.started_at, 'ended_at', s.ended_at,
         'payments', (SELECT COALESCE(jsonb_agg(jsonb_build_object('amount', p.amount,
             'currency', p.currency, 'status', p.status, 'paid_at', p.paid_at,

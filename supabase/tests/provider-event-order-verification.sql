@@ -482,4 +482,71 @@ BEGIN
   IF public.sponsorship_ledger(_s)->'sponsorship'->>'next_charge_at' IS NOT NULL THEN RAISE EXCEPTION 'FAIL — «الدفعة القادمة» في يومٍ مضى'; END IF;
   RAISE NOTICE 'PASS — السجلّ والخصم التالي';
 END $$;
+
+-- الطفل المكفول يخرج من طريقه الحقيقي: مديرٌ يطلب، واثنان يوافقان.
+CREATE FUNCTION pg_temp.leaves(_orphan UUID) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _r UUID; _who UUID; _n INT := 0;
+BEGIN
+  FOREACH _who IN ARRAY ARRAY[pg_temp.tf_user('order-a@example.test'), pg_temp.tf_user('order-b@example.test'), pg_temp.tf_user('order-c@example.test')] LOOP
+    _n := _n + 1;
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', _who, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+    IF _n = 1 THEN _r := public.admin_request_unlock(_orphan, 'archive', '{"exit_reason":"returned_to_family"}', 'قرارٌ مكتوب في ملف الطفل');
+    ELSE PERFORM public.admin_approve_unlock(_r); END IF;
+  END LOOP;
+  PERFORM public.admin_apply_unlock(_r);
+  PERFORM set_config('request.jwt.claims', '', true);
+END $$;
+-- ١٤) تجديدٌ خُصم قبل نهاية الكفالة ووصل خبره بعدها شهرٌ عاديّ، ولا يعيدها. وما خُصم بعد نهايتها يُردّ.
+DO $$
+DECLARE _s UUID; _t TIMESTAMPTZ := date_trunc('second', now()); _r JSONB; _x public.sponsorships;
+BEGIN
+  -- انتهت عند المزوّد قبل ساعة، ووصل خبر نهايتها الآن، ثم خصمٌ سبقها بدقيقة، ثم خصمٌ تلاها بدقيقة.
+  _s := pg_temp.live(22, _t - interval '31 days');
+  PERFORM pg_temp.state(_s, 'cancelled', _t - interval '1 hour');
+  SELECT * INTO _x FROM public.sponsorships WHERE id = _s;
+  IF _x.ended_at IS DISTINCT FROM _t - interval '1 hour' THEN RAISE EXCEPTION 'FAIL — تنتهي بوصول الخبر لا بوقتها: %', _x.ended_at; END IF;
+  DELETE FROM public.notifications WHERE entity_id = _s;
+  _r := pg_temp.pay(_s, 'tran_late_before', _t - interval '61 minutes', _t - interval '61 minutes');
+  SELECT * INTO _x FROM public.sponsorships WHERE id = _s;
+  IF _r->>'outcome' <> 'recorded' OR pg_temp.issue('tran_late_before', 'charge_after_end') IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL — خصمٌ سبق نهايتها رُفض: %', _r;
+  END IF;
+  IF _x.status <> 'cancelled' OR _x.ended_at <> _t - interval '1 hour' OR _x.provider_cancel_state = 'pending' THEN
+    RAISE EXCEPTION 'FAIL — خصمٌ متأخّر أعاد كفالةً انتهت: % %', _x.status, _x.ended_at;
+  END IF;
+  IF (SELECT string_agg(title, ',') FROM public.notifications WHERE entity_id = _s) IS DISTINCT FROM 'وصلت دفعةٌ سبقت نهاية كفالتك' THEN
+    RAISE EXCEPTION 'FAIL — خبره لصاحبها: %', (SELECT string_agg(title, ',') FROM public.notifications WHERE entity_id = _s);
+  END IF;
+  -- وانتهت بغير طلبه: القرار في شهريها يُفتح الآن.
+  IF (SELECT m.amount FROM public.money_issues m WHERE m.sponsorship_id = _s AND m.kind = 'charge_held_month' AND m.status = 'open') IS DISTINCT FROM 100 THEN
+    RAISE EXCEPTION 'FAIL — شهرٌ وصل بعد نهايتها ولا يُسأل عنه';
+  END IF;
+  IF pg_temp.pay(_s, 'tran_late_before', _t - interval '61 minutes', NULL)->>'outcome' <> 'replay' THEN RAISE EXCEPTION 'FAIL — قُيّد مرّتين'; END IF;
+  _r := pg_temp.pay(_s, 'tran_late_after', _t - interval '59 minutes', NULL);
+  IF _r->>'reason' IS DISTINCT FROM 'charge_after_end' THEN RAISE EXCEPTION 'FAIL — خصمٌ بعد نهايتها قُبل: %', _r; END IF;
+
+  -- وأنهاها صاحبها حالاً: ما خُصم قبل ضغطته شهرٌ يُرسل لطفله، بلا سؤال.
+  _s := pg_temp.live(23, _t - interval '31 days');
+  UPDATE public.sponsorships SET status = 'cancelled', ended_at = _t - interval '10 minutes', cancel_requested_at = _t - interval '10 minutes', end_reason = 'sponsor_cancelled' WHERE id = _s;
+  _r := pg_temp.pay(_s, 'tran_late_own', _t - interval '11 minutes', NULL);
+  IF _r->>'outcome' <> 'recorded' OR EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _s) THEN RAISE EXCEPTION 'FAIL — خصمٌ سبق ضغطته: %', _r; END IF;
+
+  -- وغادر الطفل بعد الخصم وقبل وصول خبره: يُقيَّد، والقرار يذكره.
+  _s := pg_temp.live(24, _t - interval '31 days');
+  PERFORM pg_temp.leaves('b3c00000-0000-4000-8000-000000000024');
+  _r := pg_temp.pay(_s, 'tran_late_left', _t - interval '5 minutes', NULL);
+  IF _r->>'outcome' <> 'recorded' OR (SELECT status FROM public.sponsorships WHERE id = _s) <> 'completed'
+     OR (SELECT m.amount FROM public.money_issues m WHERE m.sponsorship_id = _s AND m.kind = 'charge_held_month' AND m.status = 'open') IS DISTINCT FROM 100 THEN
+    RAISE EXCEPTION 'FAIL — خصمٌ سبق مغادرة الطفل: %', _r;
+  END IF;
+  IF pg_temp.pay(_s, 'tran_late_gone', _t + interval '1 minute', NULL)->>'reason' IS DISTINCT FROM 'charge_after_end' THEN RAISE EXCEPTION 'FAIL — خصمٌ بعد مغادرته قُبل'; END IF;
+
+  -- وكفالةٌ لم تبدأ وأُغلق طلبها: لا يفتحها خصمٌ سبق الإغلاق، ويُردّ.
+  INSERT INTO public.sponsorships (id, sponsor_id, orphan_id, amount, currency, status, provider)
+  VALUES ('b3d00000-0000-4000-8000-000000000025', 'b3a00000-0000-4000-8000-000000000001', 'b3c00000-0000-4000-8000-000000000025', 50, 'USD', 'pending_payment', 'creem');
+  UPDATE public.sponsorships SET status = 'cancelled', ended_at = _t, end_reason = 'sponsor_cancelled' WHERE id = 'b3d00000-0000-4000-8000-000000000025';
+  _r := pg_temp.pay('b3d00000-0000-4000-8000-000000000025', 'tran_late_never', _t - interval '1 minute', NULL);
+  IF _r->>'reason' IS DISTINCT FROM 'charge_after_end' THEN RAISE EXCEPTION 'FAIL — كفالةٌ لم تبدأ فتحها خصمٌ سبق إغلاقها: %', _r; END IF;
+  RAISE NOTICE 'PASS — الخصم يُحكم بوقته لا بوقت وصول خبره';
+END $$;
 ROLLBACK;

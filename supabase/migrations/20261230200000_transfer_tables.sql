@@ -401,6 +401,62 @@ CREATE TRIGGER transfer_exclusions_guard BEFORE UPDATE OR DELETE ON public.trans
   FOR EACH ROW EXECUTE FUNCTION public.transfer_exclusions_guard();
 
 -- ═══════════════════════════════════════════════════════════════
+-- 6-ب) ما يلزم ليُعرف أين كلّ سنتٍ من كلّ دفعة (`payment_places`)
+-- ═══════════════════════════════════════════════════════════════
+-- ما دُفع بتحويلٍ بنكي يُردّ باليد: مديرٌ يسجّل ما خرج من البنك، ومديرٌ آخر يؤكّده في الكشف. عندها وحده
+-- تُكتب الدفعة مردودة، فيصدر إشعارها ويُخبر صاحبها ويُغلق البند، كما يفعل حدث المزوّد.
+CREATE TABLE public.bank_refunds (
+  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  payment_id     UUID NOT NULL REFERENCES public.sponsorship_payments(id) ON DELETE RESTRICT,
+  amount         NUMERIC(12,2) NOT NULL CHECK (amount > 0),
+  currency       TEXT NOT NULL,
+  returned_on    DATE NOT NULL,
+  bank_reference TEXT NOT NULL CHECK (length(bank_reference) BETWEEN 3 AND 100),
+  note           TEXT NOT NULL,
+  status         TEXT NOT NULL DEFAULT 'recorded' CHECK (status IN ('recorded', 'confirmed', 'rejected')),
+  recorded_by    UUID NOT NULL,
+  recorded_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_by     UUID CHECK (decided_by <> recorded_by),
+  decided_at     TIMESTAMPTZ,
+  decision_note  TEXT,
+  CHECK ((status = 'recorded') = (decided_by IS NULL))
+);
+CREATE UNIQUE INDEX ux_bank_refunds_payment ON public.bank_refunds (payment_id) WHERE status <> 'rejected';
+CREATE UNIQUE INDEX ux_bank_refunds_reference ON public.bank_refunds (lower(bank_reference)) WHERE status <> 'rejected';
+
+-- من أيّ دفعةٍ خرج كلّ تخصيصٍ لكفالة: يُثبَّت يوم يُسجَّل، من الأقدم. تخصيص الضيف والتعهّد يسمّي دفعته بنفسه.
+CREATE TABLE public.fund_allocation_parts (
+  allocation_id UUID NOT NULL REFERENCES public.fund_allocations(id) ON DELETE RESTRICT,
+  payment_id    UUID NOT NULL REFERENCES public.sponsorship_payments(id) ON DELETE RESTRICT,
+  amount        NUMERIC(12,2) NOT NULL CHECK (amount > 0),
+  PRIMARY KEY (allocation_id, payment_id)
+);
+CREATE INDEX idx_fund_allocation_parts_payment ON public.fund_allocation_parts (payment_id);
+
+-- انتقل الطفل: كيف كان حكم شهر البدء على كلّ دفعةٍ عند الجهة التي دُفعت وهو عندها. مالٌ لم يُسوَّ هناك لا يصير
+-- «سُوّي خارج النظام» لأن جهته الجديدة بدأت متأخّرة، وما سُوّي هناك لا يُرسل ثانيةً. أوّل حكمٍ هو الباقي.
+-- و`outside` الفارغ: دُفعت عند جهةٍ بلا إعداد، فلا أحد قال أسُوّيت باليد أم لا. لا تُرسل قبل أن يقولها مدير.
+CREATE TABLE public.transfer_carried (
+  source_id     UUID PRIMARY KEY,
+  orphan_id     UUID NOT NULL REFERENCES public.orphans(id) ON DELETE CASCADE,
+  from_org      UUID,
+  outside       BOOLEAN,
+  moved_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_by    UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  decided_at    TIMESTAMPTZ,
+  decide_reason TEXT,
+  CONSTRAINT ck_transfer_carried_decided CHECK (decided_at IS NULL OR (outside IS NOT NULL AND decide_reason IS NOT NULL))
+);
+CREATE INDEX idx_transfer_carried_orphan ON public.transfer_carried (orphan_id);
+
+-- سؤال «أين هذه الدفعة» يُجاب بمصدرها، دفعةً كانت أو شهرَ ضيف: فهرسٌ واحد لكلّ جدول.
+CREATE UNIQUE INDEX idx_transfer_line_live ON public.transfer_batch_lines ((COALESCE(payment_id, guest_support_id))) WHERE released_at IS NULL;
+CREATE INDEX idx_transfer_line_returned ON public.transfer_batch_lines ((COALESCE(payment_id, guest_support_id))) WHERE release_reason = 'returned';
+CREATE UNIQUE INDEX idx_payment_settlement_live ON public.payment_settlements ((COALESCE(payment_id, guest_support_id))) WHERE voided_at IS NULL;
+CREATE INDEX idx_transfer_exclusion_source ON public.transfer_exclusions ((COALESCE(payment_id, guest_support_id)))
+  WHERE lifted_at IS NULL AND COALESCE(payment_id, guest_support_id) IS NOT NULL;
+
+-- ═══════════════════════════════════════════════════════════════
 -- ٧) الإيصالات: كلّ مسارٍ أصدره الخادم مسجَّل، فلا ملفّ بلا نهاية
 -- ═══════════════════════════════════════════════════════════════
 CREATE TABLE public.transfer_slips (
@@ -435,7 +491,7 @@ CREATE TABLE public.transfer_audit (
   actor        UUID,
   action       TEXT NOT NULL,
   entity       TEXT NOT NULL CHECK (entity IN ('setting', 'settlement', 'payment', 'batch', 'line', 'return', 'exclusion',
-                                               'charge_stop', 'country')),
+                                               'charge_stop', 'country', 'child')),
   entity_id    UUID,
   country_code TEXT,
   reason       TEXT,
@@ -472,9 +528,13 @@ ALTER TABLE public.transfer_returns     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transfer_exclusions  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transfer_slips       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transfer_audit       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bank_refunds         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.fund_allocation_parts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.transfer_carried     ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.transfer_settings, public.payment_settlements, public.transfer_batches,
               public.transfer_batch_lines, public.transfer_returns, public.transfer_exclusions,
-              public.transfer_slips, public.transfer_audit
+              public.transfer_slips, public.transfer_audit, public.bank_refunds, public.fund_allocation_parts,
+              public.transfer_carried
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON SEQUENCE public.transfer_batch_no_seq, public.transfer_audit_id_seq FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.transfer_settings_guard(), public.payment_settlements_guard(),

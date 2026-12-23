@@ -179,6 +179,23 @@ BEGIN
      OR (SELECT status FROM public.sponsorships WHERE id = _s.id) <> 'cancelled' THEN
     RAISE EXCEPTION 'FAIL — الكفالة الموقوفة لم تُفكّ بعد الحجز';
   END IF;
+  -- وخبرُه باسمه، فيقرؤه من اختار الإنجليزية بلغته لا «إشعارٌ جديد».
+  IF (SELECT count(*) FROM public.notifications WHERE entity = 'sponsorship_not_resumed' AND entity_id = _s.id) <> 1 THEN
+    RAISE EXCEPTION 'FAIL — خبر من لم يستأنف بلا اسمه';
+  END IF;
+  -- وقيل له إن شهره يبقى دعماً للطفل: لا يُفتح بعدها سؤالٌ «أيُردّ أم يُرسل». فإن غادر الطفل فُتح.
+  PERFORM public.charge_held_month_tick();
+  IF EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _s.id AND kind = 'charge_held_month') THEN
+    RAISE EXCEPTION 'FAIL — وُعد بأن شهره يبقى للطفل ثم سُئل مديرٌ أيُردّ';
+  END IF;
+  BEGIN
+    UPDATE public.orphans SET status = 'archived', exit_reason = 'other' WHERE id = _o1;
+    IF NOT EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _s.id AND kind = 'charge_held_month' AND status = 'open') THEN
+      RAISE EXCEPTION 'FAIL — غادر الطفل ولا أحد يُسأل عن شهره';
+    END IF;
+    RAISE EXCEPTION USING ERRCODE = 'ZZ001';
+  EXCEPTION WHEN SQLSTATE 'ZZ001' THEN NULL;
+  END;
   IF pg_temp.claim_as('a8a00000-0000-4000-8000-000000000001', _ha)->>'code' <> 'used' THEN
     RAISE EXCEPTION 'FAIL — مطالبةٌ مكرّرة';
   END IF;
@@ -325,5 +342,182 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN _ok := SQLERRM = 'guest_child_not_supported'; END;
   IF NOT _ok THEN RAISE EXCEPTION 'FAIL — المسار العامّ صار يكفل طفلاً'; END IF;
   RAISE NOTICE 'PASS — المسار العامّ للضيف لم يتغيّر';
+END $$;
+-- خصمٌ زائد على بطاقة من دفع بلا حساب: بندٌ باسمه، يُعدّ مرّةً بمرجعه، ويُردّ وحده، ويبقى الشهر الأوّل لصاحبه.
+INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
+  ('a8a00000-0000-4000-8000-000000000021', 'x1@example.test', now()), ('a8a00000-0000-4000-8000-000000000022', 'x2@example.test', now()),
+  ('a8a00000-0000-4000-8000-000000000023', 'x3@example.test', now()), ('a8a00000-0000-4000-8000-000000000029', 'x-admin@example.test', now());
+INSERT INTO public.user_roles (user_id, role) VALUES ('a8a00000-0000-4000-8000-000000000029', 'admin');
+INSERT INTO public.orphans (id, code, display_name, monthly_need, currency, status, approved_at, country, country_code)
+SELECT ('a8c00000-0000-4000-8000-0000000000' || n)::uuid, 'GX-' || n, 'اسمٌ سرّيّ ' || n, 100, 'USD', 'approved', now(), 'SN', 'SN' FROM generate_series(21, 24) n;
+SELECT pg_temp.tf_open('SN');
+CREATE FUNCTION pg_temp.queue(_g UUID) RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE _r JSONB;
+BEGIN
+  PERFORM set_config('request.jwt.claims', '{"sub":"a8a00000-0000-4000-8000-000000000029","role":"authenticated","aal":"aal2"}', true);
+  SET LOCAL ROLE authenticated;
+  SELECT x INTO _r FROM jsonb_array_elements(public.admin_guest_review_queue()) x WHERE x->>'id' = _g::text;
+  RESET ROLE;
+  RETURN _r;
+END $$;
+CREATE FUNCTION pg_temp.inbox() RETURNS text LANGUAGE plpgsql AS $$
+DECLARE _r TEXT;
+BEGIN
+  PERFORM set_config('request.jwt.claims', '{"sub":"a8a00000-0000-4000-8000-000000000029","role":"authenticated","aal":"aal2"}', true);
+  SET LOCAL ROLE authenticated;
+  SELECT string_agg((x->>'title') || ' ' || (x->>'subtitle'), '|') INTO _r FROM jsonb_array_elements(public.admin_decision_inbox()) x WHERE x->>'kind' = 'money_issue' AND x->>'subtitle' LIKE 'خصمٌ زائد%';
+  RESET ROLE;
+  RETURN COALESCE(_r, '');
+END $$;
+DO $$
+DECLARE _g UUID; _r JSONB; _q JSONB; _h TEXT; _s UUID; _m public.money_issues; _x public.guest_supports; _at TIMESTAMPTZ := now() - interval '30 days';
+BEGIN
+  -- ١) قبل المطالبة: مرّتان بالمرجع نفسه، ثم خصمٌ ثالث، ثم يُردّان.
+  _h := repeat('1a', 32);
+  _g := public.create_guest_child_support('a8c00000-0000-4000-8000-000000000021', 20, 'USD', _h, 'ip', 'SN', 'explicit');
+  PERFORM public.record_guest_payment(_g, 'fake', 'ch_x1', 'gx1_1', 'cus', 'sub_x1', 'x1@example.test', 20, 'USD', _at);
+  PERFORM public.record_guest_payment(_g, 'fake', 'ch_x1', 'gx1_2', 'cus', 'sub_x1', 'x1@example.test', 20, 'USD', now());
+  _r := public.record_guest_payment(_g, 'fake', 'ch_x1', 'gx1_2', 'cus', 'sub_x1', NULL, 20, 'USD', now());
+  IF _r->>'reason' <> 'charge_before_claim' OR (SELECT charges_count FROM public.guest_supports WHERE id = _g) <> 2 THEN
+    RAISE EXCEPTION 'FAIL — إعادةُ الخبر عُدّت خصماً: % %', _r, (SELECT charges_count FROM public.guest_supports WHERE id = _g); END IF;
+  SELECT * INTO _m FROM public.money_issues WHERE provider = 'fake' AND provider_payment_id = 'gx1_2';
+  IF NOT FOUND OR _m.kind <> 'guest_extra_charge' OR _m.amount <> 20 OR _m.currency <> 'USD' OR _m.status <> 'open'
+     OR _m.detail->>'guest_support_id' <> _g::text THEN RAISE EXCEPTION 'FAIL — الخصم الزائد بلا بندٍ يسمّيه: %', row_to_json(_m); END IF;
+  _q := pg_temp.queue(_g);
+  IF _q#>>'{extra_charges,0,provider_payment_id}' IS DISTINCT FROM 'gx1_2' OR (_q#>>'{extra_charges,0,amount}')::numeric <> 20 THEN
+    RAISE EXCEPTION 'FAIL — الطابور لا يسمّي ما يُردّ: %', _q; END IF;
+  IF pg_temp.inbox() NOT LIKE '%خصمٌ زائد%20.00 USD%gx1_2%' OR pg_temp.inbox() LIKE '%سرّيّ%' THEN
+    RAISE EXCEPTION 'FAIL — صندوق القرارات: %', pg_temp.inbox(); END IF;
+  IF pg_temp.claim_as('a8a00000-0000-4000-8000-000000000021', _h)->>'code' <> 'not_paid' THEN RAISE EXCEPTION 'FAIL — رُبط وهو تحت النظر'; END IF;
+  PERFORM public.record_guest_payment(_g, 'fake', 'ch_x1', 'gx1_3', 'cus', 'sub_x1', 'x1@example.test', 21, 'USD', now());
+  -- المزوّد يعرف صاحب الردّ من بنده ولو جاء بلا مرجعنا، والردّ يُغلق بنده وحده، مرّةً بعد مرّة.
+  IF public.provider_event_target('fake', NULL, 'gx1_3')->>'guest_support_id' IS DISTINCT FROM _g::text
+     OR public.provider_payment_ref('fake', 'gx1_3', NULL) <> 'gx1_3' THEN RAISE EXCEPTION 'FAIL — ردٌّ لا يعرف صاحبه'; END IF;
+  -- والثالث بغير مبلغ الأوّل: يُردّ ما خُصم فيه هو.
+  IF (SELECT amount FROM public.money_issues WHERE provider_payment_id = 'gx1_3') IS DISTINCT FROM 21 THEN RAISE EXCEPTION 'FAIL — مبلغ الخصم الزائد'; END IF;
+  PERFORM public.mark_guest_payment(_g, 'refunded', 5, 'gx1_2', 'gxe1', 'gxr1', 'USD');
+  PERFORM public.mark_guest_payment(_g, 'refunded', 5, 'gx1_2', 'gxe1b', 'gxr1', 'USD');
+  IF (pg_temp.queue(_g)#>>'{extra_charges,0,amount}')::numeric <> 15 THEN RAISE EXCEPTION 'FAIL — ما بقي على ردّه: %', pg_temp.queue(_g); END IF;
+  PERFORM public.mark_guest_payment(_g, 'refunded', 15, 'gx1_2', 'gxe2', 'gxr2', 'USD');
+  SELECT * INTO _x FROM public.guest_supports WHERE id = _g;
+  IF (SELECT status FROM public.money_issues WHERE id = _m.id) <> 'resolved' OR _x.status <> 'needs_review' OR _x.refunded_amount <> 0
+     OR EXISTS (SELECT 1 FROM public.money_issues WHERE kind = 'refund_unmatched' AND provider_payment_id = 'gx1_2') THEN
+    RAISE EXCEPTION 'FAIL — ردّ الخصم الزائد: % %', _x.status, _x.refunded_amount; END IF;
+  PERFORM public.mark_guest_payment(_g, 'refunded', 21, 'gx1_3', 'gxe3', 'gxr3', 'USD');
+  SELECT * INTO _x FROM public.guest_supports WHERE id = _g;
+  IF _x.status <> 'paid' OR _x.review_reason IS NOT NULL OR _x.reserved_until IS DISTINCT FROM _at + interval '39 days' OR _x.sub_stop_state <> 'pending' THEN
+    RAISE EXCEPTION 'FAIL — الشهر الأوّل لم يعد لصاحبه: %', row_to_json(_x); END IF;
+  _r := pg_temp.claim_as('a8a00000-0000-4000-8000-000000000021', _h);
+  IF _r->>'code' <> 'resume_needed' THEN RAISE EXCEPTION 'FAIL — لا يُربط بعد ردّ الزائد: %', _r; END IF;
+  RAISE NOTICE 'PASS — الخصم الزائد قبل المطالبة بندٌ باسمه، يُعدّ بمرجعه، ويُردّ وحده، ويبقى الشهر الأوّل لصاحبه';
+
+  -- ٢) بعد المطالبة ولا اشتراك تحمله الكفالة. ردٌّ وصل قبل خصمه، ونزاعٌ يُغلق البند فلا يُردّ المال مرّتين.
+  _s := (_r->>'sponsorship_id')::uuid;
+  PERFORM public.mark_guest_payment(_g, 'refunded', 20, 'gx1_4', 'gxe4', 'gxr4', 'USD');
+  _r := public.record_guest_payment(_g, 'fake', 'ch_x1', 'gx1_4', 'cus', 'sub_x1', 'x1@example.test', 20, 'USD', now());
+  IF _r->>'reason' <> 'charge_after_claim' OR EXISTS (SELECT 1 FROM public.money_issues WHERE provider_payment_id = 'gx1_4' AND status = 'open')
+     OR (SELECT count(*) FROM public.money_issues WHERE provider_payment_id = 'gx1_4') <> 2 THEN
+    RAISE EXCEPTION 'FAIL — ردٌّ سبق خصمه الزائد: % %', _r, (SELECT jsonb_agg(row_to_json(m)) FROM public.money_issues m WHERE provider_payment_id = 'gx1_4'); END IF;
+  PERFORM public.record_guest_payment(_g, 'fake', 'ch_x1', 'gx1_5', 'cus', 'sub_x1', 'x1@example.test', 20, 'USD', now());
+  PERFORM public.mark_guest_payment(_g, 'disputed', NULL, 'gx1_5', 'gxe5', 'gxd5');
+  IF (SELECT status FROM public.money_issues WHERE provider_payment_id = 'gx1_5' AND kind = 'guest_extra_charge') <> 'resolved'
+     OR (SELECT status FROM public.money_issues WHERE provider_payment_id = 'gx1_5' AND kind = 'dispute_unmatched') <> 'open'
+     OR (SELECT status FROM public.sponsorships WHERE id = _s) <> 'paused' THEN RAISE EXCEPTION 'FAIL — نزاعٌ على خصمٍ زائد'; END IF;
+  RAISE NOTICE 'PASS — بعد المطالبة: ردٌّ سبق خصمه يُطبَّق عليه، والنزاع يُغلق طلب الردّ، والكفالة كما هي';
+
+  -- ٣) رُدّ شهره الأوّل ثم خُصم ثانٍ: لا يُجاب «إعادة»، بل له بندٌ كغيره. ومن أغلق بنده مديرٌ بيده ثم وصل خبر ردّه لا يفتح بنداً جديداً.
+  _h := repeat('1b', 32);
+  _g := public.create_guest_child_support('a8c00000-0000-4000-8000-000000000022', 20, 'USD', _h, 'ip', 'SN', 'explicit');
+  PERFORM public.record_guest_payment(_g, 'fake', 'ch_x2', 'gx2_1', 'cus', 'sub_x2', 'x2@example.test', 20, 'USD', _at);
+  PERFORM public.mark_guest_payment(_g, 'refunded', NULL, 'gx2_1', 'gxe6', 'gxr6');
+  PERFORM public.record_guest_payment(_g, 'fake', 'ch_x2', 'gx2_2', 'cus', 'sub_x2', 'x2@example.test', 20, 'USD', now());
+  SELECT * INTO _m FROM public.money_issues WHERE provider_payment_id = 'gx2_2';
+  IF _m.kind IS DISTINCT FROM 'guest_extra_charge' OR (SELECT status FROM public.guest_supports WHERE id = _g) <> 'refunded' THEN
+    RAISE EXCEPTION 'FAIL — خصمٌ بعد ردّ الأوّل ضاع: %', row_to_json(_m); END IF;
+  PERFORM set_config('request.jwt.claims', '{"sub":"a8a00000-0000-4000-8000-000000000029","role":"authenticated","aal":"aal2"}', true);
+  SET LOCAL ROLE authenticated;
+  PERFORM public.admin_resolve_money_issue(_m.id, 'رددتها من لوحة المزوّد');
+  RESET ROLE;
+  PERFORM public.mark_guest_payment(_g, 'refunded', 20, 'gx2_2', 'gxe7', 'gxr7', 'USD');
+  IF EXISTS (SELECT 1 FROM public.money_issues WHERE provider_payment_id = 'gx2_2' AND status = 'open') THEN
+    RAISE EXCEPTION 'FAIL — خبرُ ردٍّ أُغلق بنده بيد مدير فتح بنداً آخر'; END IF;
+  RAISE NOTICE 'PASS — خصمٌ بعد ردّ الشهر الأوّل له بندُه، وما أغلقه مديرٌ بيده لا يُفتح بوصول خبره';
+
+  -- ٤) ألغى الضيف كفالته: ردُّ خصمٍ زائدٍ بعدها لا يحجز له الطفل من جديد، ألغى قبل وصول خبر الخصم أو وهو تحت النظر.
+  FOR _r IN SELECT to_jsonb(x) FROM (VALUES (23, 'قبل الخبر'), (24, 'بعده')) x(n, how) LOOP
+    _h := repeat('1' || right(_r->>'n', 1), 32);
+    _g := public.create_guest_child_support(('a8c00000-0000-4000-8000-0000000000' || (_r->>'n'))::uuid, 20, 'USD', _h, 'ip', 'SN', 'explicit');
+    PERFORM public.record_guest_payment(_g, 'fake', 'ch_c' || (_r->>'n'), 'gc_a' || (_r->>'n'), 'cus', 'sub_c' || (_r->>'n'), 'c' || (_r->>'n') || '@example.test', 20, 'USD', _at);
+    IF _r->>'how' = 'قبل الخبر' AND public.guest_cancel_monthly(_g, _h)->>'code' <> 'cancelled' THEN RAISE EXCEPTION 'FAIL — لم يُلغَ'; END IF;
+    PERFORM public.record_guest_payment(_g, 'fake', 'ch_c' || (_r->>'n'), 'gc_b' || (_r->>'n'), 'cus', 'sub_c' || (_r->>'n'), NULL, 20, 'USD', now());
+    IF _r->>'how' = 'بعده' AND public.guest_cancel_monthly(_g, _h)->>'code' <> 'cancelled' THEN RAISE EXCEPTION 'FAIL — لم يُلغَ وهو تحت النظر'; END IF;
+    PERFORM public.mark_guest_payment(_g, 'refunded', 20, 'gc_b' || (_r->>'n'), 'gce' || (_r->>'n'), 'gcr' || (_r->>'n'), 'USD');
+    SELECT * INTO _x FROM public.guest_supports WHERE id = _g;
+    IF _x.status <> 'paid' OR _x.reserved_until IS NOT NULL OR NOT public.guest_child_free(_x.orphan_id) THEN
+      RAISE EXCEPTION 'FAIL — ألغى % فعاد الحجز: % %', _r->>'how', _x.status, _x.reserved_until; END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS — من ألغى لا يُحجز له الطفل من جديد حين يُردّ خصمُه الزائد';
+
+  -- ٥) دعمٌ لمرّةٍ واحدة: مرجعٌ آخر عليه مالٌ آخر، لا إعادة.
+  _g := public.create_guest_support('in_kind', 'country', 'SN', 25, 'USD', 'SN', repeat('1c', 32));
+  PERFORM public.record_guest_payment(_g, 'fake', 'ch_x3', 'gx3_1', 'cus', NULL, 'x3@example.test', 25, 'USD', now());
+  PERFORM public.record_guest_payment(_g, 'fake', 'ch_x3', 'gx3_1', 'cus', NULL, 'x3@example.test', 25, 'USD', now());
+  IF EXISTS (SELECT 1 FROM public.money_issues WHERE detail->>'guest_support_id' = _g::text) THEN RAISE EXCEPTION 'FAIL — إعادةٌ صارت بنداً'; END IF;
+  PERFORM public.record_guest_payment(_g, 'fake', 'ch_x3', 'gx3_2', 'cus', NULL, 'x3@example.test', 25, 'USD', now());
+  IF (SELECT status FROM public.guest_supports WHERE id = _g) <> 'paid' OR pg_temp.queue(_g)#>>'{extra_charges,0,provider_payment_id}' IS DISTINCT FROM 'gx3_2' THEN
+    RAISE EXCEPTION 'FAIL — دفعةٌ ثانية على دعمٍ لمرّةٍ واحدة: %', pg_temp.queue(_g); END IF;
+  RAISE NOTICE 'PASS — دفعةٌ ثانية على دعمٍ لمرّةٍ واحدة بندٌ يُردّ، والدعم الأوّل كما هو';
+END $$;
+
+-- ضيفٌ دفع بعملةٍ غير عملة حاجة الطفل: 500 جنيه لا تُقرأ 500 دولار.
+INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
+  ('a8a00000-0000-4000-8000-000000000031', 'c1@example.test', now()), ('a8a00000-0000-4000-8000-000000000032', 'c2@example.test', now()),
+  ('a8a00000-0000-4000-8000-000000000033', 'c3@example.test', now());
+INSERT INTO public.orphans (id, code, display_name, monthly_need, currency, status, approved_at, country, country_code)
+SELECT ('a8c00000-0000-4000-8000-0000000000' || n)::uuid, 'GY-' || n, 'اسمٌ سرّيّ ' || n, 50, 'USD', 'approved', now(), 'SN', 'SN' FROM generate_series(31, 33) n;
+SELECT pg_temp.tf_open('SN');
+INSERT INTO public.fx_rates (base, quote, rate, as_of, source) VALUES ('USD', 'EGP', 50, '2026-12-01', 'اختبار');
+CREATE FUNCTION pg_temp.guest_in(_n INT, _amount NUMERIC, _cur TEXT) RETURNS public.sponsorships LANGUAGE plpgsql AS $$
+DECLARE _g UUID; _s public.sponsorships; _r JSONB;
+BEGIN
+  _g := public.create_guest_child_support(('a8c00000-0000-4000-8000-0000000000' || _n)::uuid, 20, 'USD', repeat('dc' || _n, 16), 'ip', 'SN', 'explicit');
+  UPDATE public.guest_supports SET amount = _amount, currency = _cur WHERE id = _g;
+  PERFORM public.record_guest_payment(_g, 'fake', 'ch_c' || _n, 'cur_' || _n, 'cus', 'sub_c' || _n, 'c' || (_n - 30) || '@example.test', _amount, _cur, now());
+  _r := pg_temp.claim_as('a8a00000-0000-4000-8000-0000000000' || _n, repeat('dc' || _n, 16));
+  SELECT * INTO _s FROM public.sponsorships WHERE id = (_r->>'sponsorship_id')::uuid;
+  IF _r->>'code' <> 'claimed_child' THEN RAISE EXCEPTION 'FAIL — مطالبة: %', _r; END IF;
+  RETURN _s;
+END $$;
+DO $$
+DECLARE _s public.sponsorships; _o public.orphans; _r JSONB; _p RECORD;
+BEGIN
+  _s := pg_temp.guest_in(31, 500, 'EGP');
+  SELECT * INTO _o FROM public.orphans WHERE id = _s.orphan_id;
+  IF (_s.amount, _s.currency, _s.charge_amount, _s.charge_currency, _s.fx_rate) IS DISTINCT FROM (10.00::numeric, 'USD', 500::numeric, 'EGP', 50::numeric) THEN
+    RAISE EXCEPTION 'FAIL — ما يُقيَّد لحاجة الطفل: %', row_to_json(_s); END IF;
+  IF _o.funded_monthly <> 10 OR _o.status <> 'approved' THEN RAISE EXCEPTION 'FAIL — 500 جنيه مموَّلٌ % وحالته %', _o.funded_monthly, _o.status; END IF;
+  -- والتجديد بما اتُّفق عليه لا بالمقيَّد: لا بند ولا رفض.
+  _r := public.record_provider_charge(_s.id, 'fake', 'ev_c31', 'cur_31b', NULL, _s.provider_subscription_id, 500, 'EGP', now() + interval '1 month');
+  SELECT * INTO _p FROM public.sponsorship_payments WHERE provider_payment_id = 'cur_31b';
+  IF _r->>'outcome' <> 'recorded' OR _p.credited_amount <> 10 OR EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _s.id) THEN
+    RAISE EXCEPTION 'FAIL — التجديد بعملته: % %', _r, row_to_json(_p); END IF;
+  -- كفالةٌ كاملة بعد التحويل تُغطّي، فلا يُطلب كافلٌ ثانٍ.
+  _s := pg_temp.guest_in(32, 2500, 'EGP');
+  IF (SELECT status FROM public.orphans WHERE id = _s.orphan_id) <> 'fully_sponsored' THEN RAISE EXCEPTION 'FAIL — 2500 جنيه لم تُغطِّ 50 دولاراً'; END IF;
+  -- لا سعر لها: تبقى بعملتها، ولا تدخل في المموَّل، وتقولها صفحة الطفل عند الإدارة بجانبه.
+  _s := pg_temp.guest_in(33, 30000, 'XOF');
+  SELECT * INTO _o FROM public.orphans WHERE id = _s.orphan_id;
+  PERFORM set_config('request.jwt.claims', '{"sub":"a8a00000-0000-4000-8000-000000000029","role":"authenticated","aal":"aal2"}', true);
+  SET LOCAL ROLE authenticated;
+  _r := public.admin_child_overview(_o.id);
+  RESET ROLE;
+  IF (_s.amount, _s.currency, _s.charge_currency) IS DISTINCT FROM (30000::numeric, 'XOF', NULL) OR _o.funded_monthly <> 0 OR _o.status <> 'approved'
+     OR _s.exceeds_gap OR _r->'funded_other' <> '[{"currency": "XOF", "amount": 30000}]'::jsonb THEN
+    RAISE EXCEPTION 'FAIL — ما لا سعر له: % % % %', row_to_json(_s), _o.funded_monthly, _o.status, _r->'funded_other'; END IF;
+  -- وغيّر مديرٌ عملة الملف: ما موّلته العملة السابقة لا يُقرأ بالجديدة.
+  UPDATE public.orphans SET currency = 'XOF', monthly_need = 30000 WHERE id = _o.id;
+  SELECT * INTO _o FROM public.orphans WHERE id = _o.id;
+  IF _o.funded_monthly <> 30000 OR _o.status <> 'fully_sponsored' THEN RAISE EXCEPTION 'FAIL — عملة الملف تغيّرت والمموَّل كما كان: % %', _o.funded_monthly, _o.status; END IF;
+  RAISE NOTICE 'PASS — كفالة الضيف بعملةٍ أخرى تُقيَّد بعملة حاجة الطفل بسعرها، وما لا سعر له يُقال بجانب المموَّل لا فيه';
 END $$;
 ROLLBACK;

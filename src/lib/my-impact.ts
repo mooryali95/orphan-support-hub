@@ -17,9 +17,10 @@ export type ImpactChild = {
   active: boolean;
   /** whole months from when this care began until now (for the time rail) */
   since: number;
+  /** what this donor's share credits to the child each month, and the currency of the child's need */
   amount: number;
   currency: string;
-  /** the child's whole monthly need, in the sponsorship's currency (0 when unknown) */
+  /** the child's whole monthly need, in `currency` (0 when unknown, or not comparable) */
   need: number;
 };
 
@@ -49,19 +50,22 @@ export function myImpact(list: MySponsorship[], now: Date = new Date()): MyImpac
   const children: ImpactChild[] = [];
   for (const s of list) {
     if (!s.orphan || s.status === "pending_payment") continue;
-    const need = Number(s.orphan.monthly_need) || 0;
+    const share = s.credited ?? { amount: s.amount, currency: s.currency };
+    // a share in a currency with no rate to the child's need is never weighed against it
+    const comparable = !s.orphan.currency || s.orphan.currency === share.currency;
+    const need = comparable ? Number(s.orphan.monthly_need) || 0 : 0;
     const end = s.ended_at ? new Date(s.ended_at) : now;
     const running = s.status === "active" || s.status === "paused";
     children.push({
       id: s.id,
       name: s.orphan.display_name,
       months: s.type === "one_time" ? 1 : monthsBetween(s.started_at ?? s.created_at, end),
-      share: need > 0 && s.type !== "one_time" ? clamp01(s.amount / need) : 0,
+      share: need > 0 && s.type !== "one_time" ? clamp01(share.amount / need) : 0,
       covered: need > 0 ? clamp01(Number(s.orphan.funded_monthly) / need) : 0,
       active: running,
       since: monthsBetween(s.started_at ?? s.created_at, now),
-      amount: s.amount,
-      currency: s.currency,
+      amount: share.amount,
+      currency: share.currency,
       need,
     });
   }

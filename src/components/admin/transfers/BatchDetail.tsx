@@ -12,7 +12,7 @@ import {
 import { ArrivedCheck, ShortfallCard } from "@/components/admin/transfers/BatchSettle";
 import { BatchSteps } from "@/components/admin/transfers/BatchSteps";
 import { refusalText, TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
-import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
+import { countLines, TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { Cash, DoneNote, Field, Fold, RefusalNote } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import {
@@ -152,9 +152,11 @@ function AtOrg({ screen }: { screen: BatchScreen }) {
     facts.push([c.after.gap, <Cash amount={account.before_gap} currency={b.currency} />]);
   // المحفوظ لأسرٍ لم يُوصل إليها يُقال وحده، فلا يُعدّ مرّتين.
   if (b.received_on && account?.undistributed != null) {
-    const left = (account.undistributed * 100 - (account.waiting ?? 0) * 100) / 100;
-    if (left !== 0 || !account.waiting)
-      facts.push([c.after.left, <Cash amount={left} currency={cur} />]);
+    const kept = (account.waiting ?? 0) + (account.remainder ?? 0);
+    const left = Math.round(account.undistributed * 100 - kept * 100) / 100;
+    if (left !== 0 || kept === 0) facts.push([c.after.left, <Cash amount={left} currency={cur} />]);
+    if (account.remainder)
+      facts.push([c.after.remainder, <Cash amount={account.remainder} currency={cur} />]);
   }
   if (account?.waiting)
     facts.push([c.after.waiting, <Cash amount={account.waiting} currency={cur} />]);
@@ -910,7 +912,7 @@ export function BatchDetail({
         </h3>
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted-foreground">
           <bdi dir="ltr">{b.batch_no}</bdi>
-          <span>{c.counted(screen.lines.length, childrenIn(screen.lines, screen.refs))}</span>
+          <span>{countLines(c, screen.lines.length, childrenIn(screen.lines, screen.refs))}</span>
           <Cash
             amount={b.total ?? 0}
             currency={b.currency}

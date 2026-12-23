@@ -398,7 +398,10 @@ async function applyGuestEvent(
         customerId = customerId ?? found.customerId;
         subscriptionId = subscriptionId ?? found.subscriptionId;
       }
-      if (!email) throw new WebhookApplyError("دفعة ضيفٍ بلا بريدٍ من المزوّد");
+      // التجديد يتبع دفعةً عُرف صاحبها: يُقيَّد ولو سقط بريده من الحدث، والقاعدة وحدها ترفض
+      // أوّل دفعةٍ بلا بريد. وإلا أُعيد الحدث بلا نهاية وبقي مالٌ خُصم بلا سطر.
+      if (!email && event.kind !== "subscription.charged")
+        throw new WebhookApplyError("دفعة ضيفٍ بلا بريدٍ من المزوّد");
       // بريد الإيصال يُوضع في الطابور مرّةً واحدة برابطٍ بلا رمز؛ رمز المطالبة
       // يصكّه المُصرِّف لحظة الإرسال (email-outbox.server.ts)، فلا يُحفظ صريحاً.
       const recorded = must(

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
-import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
+import { countLines, TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { HoldForm, type HoldTarget } from "@/components/admin/transfers/HoldForm";
 import { Cash, Field, RefusalNote } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
@@ -368,6 +368,11 @@ function LineItem({
           {line.resent && <span className="block">{c.resent}</span>}
         </p>
       )}
+      {before && line.moved != null && (
+        <p className="text-small leading-7" data-line-moved>
+          {c.movedLine(line.moved || c.movedFromOld)}
+        </p>
+      )}
 
       {r?.handed_on && r.handed_amount !== null && r.handed_currency && !slip && (
         <p className="text-small leading-7">
@@ -509,7 +514,7 @@ export function BatchLines({ screen, onDone }: { screen: BatchScreen; onDone: Se
       {rest.length > 0 && (
         <section className="space-y-3" data-lines="rest">
           <h4 className="text-title font-bold">
-            {mine.length > 0 ? c.others(rest.length, kids) : c.linesTitle(rest.length, kids)}
+            {(mine.length > 0 ? c.others : c.linesTitle)(countLines(c, rest.length, kids))}
           </h4>
           <List lines={rest} screen={screen} onDone={onDone} />
         </section>

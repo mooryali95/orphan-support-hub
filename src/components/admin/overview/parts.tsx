@@ -5,6 +5,8 @@ import { PanelEmpty, PanelFailed } from "@/components/ui/panel-state";
 import { StateChip } from "@/components/ui/state-chip";
 import type { AdminTab, Amount } from "@/lib/admin-overview";
 import { Money } from "@/components/ui/money";
+import { formatMoneyExact } from "@/lib/format";
+import { useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
 /** ما تفعله اللوحة خارج نفسها: فتح شاشةٍ قائمة، وتبديل العيّنة النموذجية. */
@@ -130,6 +132,26 @@ export function Panel({
   );
 }
 
+/** مبلغٌ بكسوره وإشارته عن يساره في اللغتين، ليُجمع سطراً سطراً. */
+export function SignedMoney({
+  amount,
+  currency,
+  plus = false,
+}: {
+  amount: number;
+  currency: string;
+  /** ما يُضاف إلى الحساب يُكتب بعلامته */
+  plus?: boolean;
+}) {
+  const locale = useLocale();
+  return (
+    <bdi dir="ltr" className="tabular-nums whitespace-nowrap">
+      {amount < 0 ? "\u2212" : plus ? "+" : ""}
+      {formatMoneyExact(Math.abs(amount), currency, locale)}
+    </bdi>
+  );
+}
+
 /** رقمٌ صغير فوق تسميته — للأرقام الثانوية داخل اللوحات. */
 export function Fig({
   label,
@@ -146,7 +168,7 @@ export function Fig({
     <div className={cn("min-w-0", className)}>
       <p className="text-lg leading-7 font-bold tabular-nums">{value}</p>
       <p className="text-sm leading-6 text-muted-foreground">{label}</p>
-      {hint && <p className="text-xs leading-5 text-muted-foreground/80">{hint}</p>}
+      {hint && <p className="text-xs leading-5 text-muted-foreground">{hint}</p>}
     </div>
   );
 }

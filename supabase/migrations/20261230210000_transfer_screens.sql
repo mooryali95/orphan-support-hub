@@ -72,9 +72,10 @@ BEGIN
               FROM public.transfer_batch_lines l JOIN public.orphans o ON o.id = l.orphan_id WHERE l.batch_id = _batch), '{}'::jsonb));
 END $$;
 
--- ما ينتظر السائل. من لا خطوة له يقرأ قائمةً فارغة، فلا يعرف منها أنّ تحويلاً موجود.
+-- ما ينتظر السائل. من لا خطوة له يقرأ قائمةً فارغة، فلا يعرف منها أنّ تحويلاً موجود. (`jit` مغلق: ترجمتُه وحدها ثانيتان
+-- في كلّ فتحٍ للصفحة، والقراءة نفسها ملّي ثوانٍ.)
 CREATE FUNCTION public.transfer_turns() RETURNS jsonb
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public SET jit = off AS $$
 DECLARE _out JSONB;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'not_authorised' USING ERRCODE = '42501'; END IF;
@@ -102,9 +103,9 @@ BEGIN
                    AND (x.undistributed > x.waiting OR x.before_gap > 0) AS gap FROM public.transfer_batch_balance(b.id) x) g ON b.status = 'recorded'
             -- صفٌّ سلّمته الجهة كاملاً أو قالت لِمَ لم يُسلَّم، ومالٌ عائدٌ اقترحه غيره. الناقص تكمله الجهة أولاً، وما حُسب من
             -- مبلغٍ لم يُصدَّق ينتظر من يقبله، فلا يُدعى المؤكِّد إلى رفض.
-            CROSS JOIN LATERAL (SELECT (SELECT count(*) FROM public.disbursements d WHERE d.batch_id = b.id AND
+            CROSS JOIN LATERAL (SELECT (SELECT count(*) FROM public.disbursements d LEFT JOIN public.transfer_batch_dues(b.id) u ON u.id = d.id WHERE d.batch_id = b.id AND
                      (d.status = 'transferred' AND d.handover_problem IS NOT NULL
-                       OR s.state <> 'unverified' AND d.status IN ('transferred', 'waiting_family') AND d.handed_amount >= public.transfer_row_due(d.id))
+                       OR s.state <> 'unverified' AND d.status IN ('transferred', 'waiting_family') AND d.handed_amount >= u.due)
                      AND NOT EXISTS (SELECT 1 FROM public.transfer_returns x WHERE x.disbursement_id = d.id AND x.state = 'proposed'))
                    + (SELECT count(*) FROM public.transfer_returns x WHERE x.batch_id = b.id AND x.state = 'proposed'
                        AND x.proposed_by <> auth.uid() AND (x.before_receipt OR s.state <> 'unverified')) AS n) r

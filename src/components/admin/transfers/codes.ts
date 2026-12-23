@@ -59,6 +59,10 @@ const ar: Codes = {
       what: "يرفع هذا الحجز مسؤول حماية الطفل.",
       next: "تواصل معه من طابور الحماية في «التواصل».",
     },
+    refund_recorded: {
+      what: "سُجّل ردّ هذا المبلغ من البنك إلى صاحبه، فلا يُرفع حجزه.",
+      next: "يؤكّد الردَّ مديرٌ آخر من صندوق القرارات، أو يقول إنه لم يخرج فيعود الحجز قابلاً للرفع.",
+    },
     not_officer: {
       what: "سبب «حماية الطفل» لمسؤول الحماية وحده.",
       next: "اختر «قيد المراجعة» واكتب ملاحظةً عامة، وأبلغ مسؤول الحماية.",
@@ -108,11 +112,11 @@ const ar: Codes = {
     fund_allocations_exist: {
       what: pluralOf(
         {
-          one: "في سجلّ الدعم تخصيصٌ واحد لدفعات هذه الجهة.",
-          two: "في سجلّ الدعم تخصيصان لدفعات هذه الجهة.",
-          few: "في سجلّ الدعم {0} تخصيصات لدفعات هذه الجهة.",
-          many: "في سجلّ الدعم {0} تخصيصاً لدفعات هذه الجهة.",
-          other: "في سجلّ الدعم {0} تخصيص لدفعات هذه الجهة.",
+          one: "في سجلّ الدعم تخصيصٌ واحد لدفعات هذه الجهة منذ شهر البداية.",
+          two: "في سجلّ الدعم تخصيصان لدفعات هذه الجهة منذ شهر البداية.",
+          few: "في سجلّ الدعم {0} تخصيصات لدفعات هذه الجهة منذ شهر البداية.",
+          many: "في سجلّ الدعم {0} تخصيصاً لدفعات هذه الجهة منذ شهر البداية.",
+          other: "في سجلّ الدعم {0} تخصيص لدفعات هذه الجهة منذ شهر البداية.",
         },
         0,
         "ar",
@@ -153,6 +157,10 @@ const ar: Codes = {
     in_batch: {
       what: "هذا الإثبات داخل تحويلٍ قائم.",
       next: "ألغِ ذلك التحويل إن لم يُعتمد بعد، ثم ألغِ الإثبات.",
+    },
+    moved_in_batch: {
+      what: "بعض هذه الأشهر داخل تحويلٍ قائم.",
+      next: "ألغِ ذلك التحويل إن لم يُعتمد بعد، ثم أجب من جديد.",
     },
     transfer_not_configured: {
       what: "لا إعداد تحويلٍ فعّالاً لهذه الجهة.",
@@ -274,7 +282,7 @@ const ar: Codes = {
       next: "اطلب من الجهة تسليم الباقي وتعديل التسجيل بإيصالٍ جديد، ثم أكّد.",
     },
     received_unverified: {
-      what: "المبلغ الذي وصل الجهة لم يُقبل بعد: سعره بعيدٌ عن سعر المنصّة، أو لا سعر لعملته عندنا.",
+      what: "المبلغ الذي وصل الجهة لم يُقبل بعد: نقص عمّا أُرسل، أو سعره بعيدٌ عن سعر المنصّة، أو لا سعر لعملته عندنا.",
       next: "يقبله مشرفٌ لم يشارك في هذا التحويل بعد أن يرى إشعار البنك، ثم أعد هذه الخطوة.",
     },
     return_pending: {
@@ -323,6 +331,7 @@ const ar: Codes = {
     part_in_fund: "صُرف بعضها من سجلّ الدعم، أو عليها صرفٌ لم يُعتمد بعد",
     org_not_approved: "جهة الطفل ليست معتمدةً الآن",
     before_start: "لشهرٍ قبل بداية إعداد التحويل",
+    moved_unsettled: "دُفعت قبل انتقال الطفل، ولم يُقل أسُوّيت أم تُرسل",
     return_short: "عادت ناقصةً ولم يُحسم ما ينقصها",
     not_settled: "لم يصل مالها من مزوّد الدفع بعد",
     nothing_left: "لا يبقى منها شيء بعد الردّ والرسوم",
@@ -405,6 +414,10 @@ const en: Codes = {
       what: "A safeguarding officer lifts this hold.",
       next: "Reach them through the safeguarding queue in Communications.",
     },
+    refund_recorded: {
+      what: "A bank refund of this amount to its owner was recorded, so the hold stays.",
+      next: "Another admin confirms the refund in the decision inbox, or says it never left and the hold can be lifted.",
+    },
     not_officer: {
       what: "The child safeguarding reason is for the safeguarding officer only.",
       next: "Choose Under review with a general note, and tell the safeguarding officer.",
@@ -456,10 +469,11 @@ const en: Codes = {
     },
     fund_allocations_exist: {
       what: pluralOf({
-        one: "The fund ledger holds {0} allocation for this organization's payments.",
-        other: "The fund ledger holds {0} allocations for this organization's payments.",
+        one: "The fund ledger holds {0} allocation for this organization's payments from the start month on.",
+        other:
+          "The fund ledger holds {0} allocations for this organization's payments from the start month on.",
       }),
-      next: "Void them first, so no money is counted twice.",
+      next: "Void them first, or choose a later start month, so no money is counted twice.",
     },
     unsent_before_start: {
       what: pluralOf({
@@ -491,6 +505,10 @@ const en: Codes = {
     in_batch: {
       what: "This proof is inside a transfer that stands.",
       next: "Cancel that transfer if it is not authorised yet, then void the proof.",
+    },
+    moved_in_batch: {
+      what: "Some of these months are inside a transfer that stands.",
+      next: "Cancel that transfer if it is not authorised yet, then answer again.",
     },
     transfer_not_configured: {
       what: "This organization has no active transfer settings.",
@@ -611,7 +629,7 @@ const en: Codes = {
       next: "Ask the organization to hand over the rest and record it again with a new slip. Then confirm.",
     },
     received_unverified: {
-      what: "The amount that reached the organization is not accepted yet: its rate is far from the platform rate, or we hold no rate for its currency.",
+      what: "The amount that reached the organization is not accepted yet: it is less than what was sent, its rate is far from the platform rate, or we hold no rate for its currency.",
       next: "An admin who took no part in this transfer accepts it after seeing the bank advice. Then repeat this step.",
     },
     return_pending: {
@@ -656,6 +674,8 @@ const en: Codes = {
     part_in_fund: "Partly spent from the fund ledger, or a spending draft is not approved yet",
     org_not_approved: "The child's organization is not approved now",
     before_start: "For a month before the transfer settings start",
+    moved_unsettled:
+      "Paid before the child moved, and nobody has said whether it was settled or is to be sent",
     return_short: "Came back short, and the missing part is not settled",
     not_settled: "The payment provider has not paid it out yet",
     nothing_left: "Nothing is left after the refund and fee",

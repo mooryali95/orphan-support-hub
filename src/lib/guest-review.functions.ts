@@ -30,6 +30,14 @@ export type GuestReviewItem = {
   country: string;
   claimed: boolean;
   email_hint: string | null;
+  /** خصومٌ أخرى على البطاقة لم تُردّ بعد: هي ما يُردّ، لا الدفعة الأولى. */
+  extra_charges?: {
+    provider: string | null;
+    provider_payment_id: string | null;
+    amount: number;
+    currency: string;
+    charged_at: string | null;
+  }[];
 };
 
 type UserRpc = {

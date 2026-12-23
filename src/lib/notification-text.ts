@@ -90,6 +90,10 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
         title: "We will return what was not sent from your sponsorship",
         body: "Your sponsorship has ended and nothing more will be charged. What you paid and was not sent will be returned to you, and nothing is needed from you.",
       },
+      "other:sponsorship_not_resumed": {
+        title: "The child is no longer held for you",
+        body: "The monthly sponsorship was not resumed in time, so the child is open to other sponsors again. The first month you paid stays as support for the child.",
+      },
       report_published: {
         title: "A new impact report is published",
         body: "A report on a file you support is ready to read on the platform.",

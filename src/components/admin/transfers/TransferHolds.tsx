@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { HoldForm } from "@/components/admin/transfers/HoldForm";
+import { MovedMonths } from "@/components/admin/transfers/MovedMonths";
 import { RefusalNote, Said } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import { refusedBy, useSaid, useSend } from "@/components/admin/transfers/use-transfer";
@@ -97,10 +98,26 @@ export function TransferHolds({ country, orgs }: { country: string; orgs: Transf
         </Button>
       </div>
     );
+  const moved = res.data.moved ?? [];
   return (
     <div className="space-y-4 text-small" data-transfer-holds>
-      <p className="max-w-3xl leading-7">{c.holdsLead}</p>
       <Said box={box}>{note}</Said>
+      {moved.length > 0 && (
+        <section className="space-y-3">
+          <h4 className="text-title font-bold">{c.movedTitle}</h4>
+          <p className="max-w-3xl leading-7">{c.movedLead}</p>
+          <ul className="space-y-3">
+            {moved.map((m) => (
+              <MovedMonths
+                key={`${m.child_id}:${m.decision ?? "open"}:${m.months.map((x) => x.id).join()}`}
+                m={m}
+                onDone={done}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      <p className="max-w-3xl leading-7">{c.holdsLead}</p>
       {res.data.items.length === 0 && <p className="font-semibold">{c.holdsNone}</p>}
       <ul className="space-y-3">
         {res.data.items.map((h) => (

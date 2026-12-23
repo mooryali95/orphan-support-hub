@@ -21,8 +21,13 @@ const rpc = (client: unknown) => client as RpcClient;
 export type LedgerMonth = {
   month: string;
   upcoming: boolean;
+  /** بعملة ما يُخصم من الكافل (`sponsorship.currency`)، لا بعملة حاجة الطفل. */
   due: number;
+  /** ما دُفع في الشهر كاملاً: منه بصمة الإيصال، فلا يُنقصه ردٌّ جزئيّ. */
   paid: number;
+  /** ما رُدّ من دفعات الشهر، وما بقي منها. يغيبان في بيانات التجربة: لا ردّ. */
+  refunded_amount?: number;
+  net?: number;
   payment_status: "pending" | "paid" | "failed" | "refunded" | "disputed" | null;
   delivery_status: "scheduled" | "transferred" | "delivered" | null;
   delivered_at: string | null;
@@ -37,6 +42,8 @@ export type LedgerPayment = {
   provider: string | null;
   provider_payment_id: string | null;
   amount: number;
+  /** ما رُدّ من هذه الدفعة بعملتها. */
+  refunded_amount?: number;
   currency: string;
   status: "paid" | "refunded" | "disputed" | "pending" | "failed";
   paid_at: string | null;
@@ -45,6 +52,9 @@ export type LedgerPayment = {
   transfer?: "none" | "sent" | "delivered";
   sent_on?: string | null;
   delivered_on?: string | null;
+  /** ما سُلّم للأسرة فعلاً، بعملته: قد يصل أقلّ ممّا أُرسل. يُعرض هو لا المبلغ المدفوع. */
+  handed_amount?: number | null;
+  handed_currency?: string | null;
 };
 
 export type PaymentLookup =
@@ -55,6 +65,8 @@ export type PaymentLookup =
       provider: string | null;
       provider_payment_id: string | null;
       amount: number;
+      /** ما رُدّ من هذه الدفعة بعملتها. */
+      refunded_amount?: number;
       currency: string;
       status: LedgerPayment["status"];
       paid_at: string | null;
@@ -70,8 +82,11 @@ export type PaymentLookup =
 export type SponsorshipLedger = {
   sponsorship: {
     id: string;
+    /** ما يُخصم من الكافل وعملته؛ وما يُقيَّد منه لحاجة الطفل حين تختلف العملتان. */
     amount: number;
     currency: string;
+    credited_amount?: number | null;
+    credited_currency?: string | null;
     status: string;
     type: string;
     started_at: string | null;
@@ -94,7 +109,15 @@ export type SponsorshipLedger = {
     locked?: boolean;
   };
   months: LedgerMonth[];
-  totals: { paid: number; months_paid: number; months_delivered: number };
+  /** `paid` صافي ما رُدّ. */
+  totals: {
+    paid: number;
+    refunded_amount?: number;
+    months_paid: number;
+    months_delivered: number;
+    /** ما قُبض قديماً بعملةٍ غير عملة الكفالة: يُعرض بعملته ولا يُجمع. */
+    other?: { currency: string; paid: number; refunded_amount: number }[];
+  };
   /** هل يُقال للكافلين شيءٌ عن التحويل في دولة الطفل (`transfer_country_open`). */
   country_open?: boolean;
 };
@@ -155,6 +178,7 @@ const MONTH_STATE = {
     transferred: "حُوِّل للجهة · بانتظار تأكيد الوصول",
     paid: "دُفع · لم يُسجَّل تحويله بعد",
     failed: "تعذّر الدفع",
+    refunded: "رُدّ المبلغ إليك",
     waiting: "بانتظار الدفع",
   },
   en: {
@@ -163,9 +187,24 @@ const MONTH_STATE = {
     transferred: "Sent to the field organization · awaiting delivery",
     paid: "Paid · no transfer recorded yet",
     failed: "Payment failed",
+    refunded: "Refunded to you",
     waiting: "Awaiting payment",
   },
 } as const;
+
+/**
+ * ما دُفع وما رُدّ منه، حين رُدّ شيء؛ وإلا null. للشهر: ما دُفع فيه كلّه، ومنه ما رُدّ كاملاً
+ * (ليس في `paid`). وللدفعة: مبلغها. بالعملة نفسها، ولا حساب هنا غير ما أعادته القاعدة.
+ */
+export function refundOf(
+  x:
+    | Pick<LedgerMonth, "paid" | "net" | "refunded_amount">
+    | Pick<LedgerPayment, "amount" | "refunded_amount">,
+): { paid: number; back: number } | null {
+  const back = Number(x.refunded_amount ?? 0);
+  if (!(back > 0)) return null;
+  return { paid: "amount" in x ? Number(x.amount) : Number(x.net ?? x.paid) + back, back };
+}
 
 /** حالة الشهر بجملةٍ واحدة يفهمها الكافل، بلغة الواجهة. */
 export function monthState(
@@ -181,6 +220,7 @@ export function monthState(
   if (m.delivery_status === "transferred") return { label: t.transferred, tone: "progress" };
   if (m.paid > 0) return { label: t.paid, tone: "progress" };
   if (m.payment_status === "failed") return { label: t.failed, tone: "issue" };
+  if (m.payment_status === "refunded") return { label: t.refunded, tone: "wait" };
   return { label: t.waiting, tone: "wait" };
 }
 
