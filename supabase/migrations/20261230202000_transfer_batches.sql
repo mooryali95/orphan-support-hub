@@ -781,15 +781,20 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'id', _ex, 'already_sent', _n);
 END $$;
 
--- وعدُ ردٍّ سجّل له مديرٌ خروجَ المال من البنك ولم يقل آخرُ بعدُ أخرج أم لا.
-CREATE FUNCTION public.transfer_lift_blocked(_payment UUID, _reason TEXT) RETURNS boolean
+-- لِمَ لا يُرفع وعدُ الردّ وحده، أو فراغ.
+--   refund_recorded: سجّل مديرٌ خروج المال من البنك ولم يقل آخرُ بعدُ أخرج أم لا.
+--   refund_told: قيل لصاحبه «سنرده إليك» (كلّ وعدٍ يُفتح بندُه معه). لا يُحرّره رفعٌ واحد: يُسأل قرارُ الكفالة ثانيةً
+--   (`admin_refund_ask_again`)، ويجيب غيرُ من وعد، ويُقال لصاحبه إن القرار تغيّر.
+CREATE FUNCTION public.transfer_lift_blocked(_source UUID, _reason TEXT) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT _reason = 'refund_due' AND EXISTS (SELECT 1 FROM public.bank_refunds b WHERE b.payment_id = _payment AND b.status = 'recorded')
+  SELECT CASE WHEN _reason <> 'refund_due' THEN NULL
+              WHEN EXISTS (SELECT 1 FROM public.bank_refunds b WHERE b.payment_id = _source AND b.status = 'recorded') THEN 'refund_recorded'
+              WHEN EXISTS (SELECT 1 FROM public.money_issues m WHERE m.kind = 'refund_due' AND m.detail->>'source_id' = _source::text) THEN 'refund_told' END
 $$;
 
 CREATE FUNCTION public.admin_transfer_exclusion_lift(_exclusion UUID, _reason TEXT) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE _e public.transfer_exclusions;
+DECLARE _e public.transfer_exclusions; _no TEXT;
 BEGIN
   PERFORM public.transfer_need_admin();
   SELECT * INTO _e FROM public.transfer_exclusions WHERE id = _exclusion;
@@ -801,8 +806,8 @@ BEGIN
        public.transfer_source_org(_e.payment_id, _e.guest_support_id))) THEN RETURN public.transfer_no('person_is_org'); END IF;
   -- الجواب نفسه للمراجعة والحماية.
   IF _e.reason IN ('review', 'safeguarding') AND NOT public.cc_is_safeguarding_officer() THEN RETURN public.transfer_no('officer_only'); END IF;
-  -- خرج المال من البنك إلى صاحبه كما كتب مديرٌ في كشفه: لا يُرسل ثانيةً حتى يقول مديرٌ آخر إنه لم يخرج.
-  IF public.transfer_lift_blocked(_e.payment_id, _e.reason) THEN RETURN public.transfer_no('refund_recorded'); END IF;
+  _no := public.transfer_lift_blocked(COALESCE(_e.payment_id, _e.guest_support_id), _e.reason);
+  IF _no IS NOT NULL THEN RETURN public.transfer_no(_no); END IF;
   IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
   UPDATE public.transfer_exclusions SET lifted_by = auth.uid(), lifted_at = now(), lift_reason = btrim(_reason) WHERE id = _exclusion;
   PERFORM public.transfer_log('exclusion_lift', 'exclusion', _exclusion, NULL, public.transfer_hold_label(_e.reason, false));
@@ -871,9 +876,14 @@ BEGIN
       'id', q.id, 'scope', q.scope, 'org', c.name, 'child', o.display_name, 'payment', COALESCE(p.invoice_no, g.receipt_no),
       'reason', public.transfer_hold_label(q.reason, _off),
       'note', CASE WHEN _off OR q.reason NOT IN ('review', 'safeguarding') THEN q.note END,
-      'lift', (_off OR q.reason NOT IN ('review', 'safeguarding')) AND NOT public.transfer_lift_blocked(q.payment_id, q.reason), 'since', q.created_at) ORDER BY q.created_at DESC)
+      'lift', (_off OR q.reason NOT IN ('review', 'safeguarding')) AND q.no IS NULL, 'since', q.created_at,
+      -- طريقُ وعد الردّ: يُسأل قراره ثانيةً (ask)، أو سُئل وينتظر (asked)، أو ينتظر الردُّ المسجَّل تأكيد مديرٍ آخر (recorded).
+      'way', CASE q.no WHEN 'refund_recorded' THEN 'recorded' WHEN 'refund_told' THEN CASE WHEN EXISTS (SELECT 1 FROM public.money_issues m
+          WHERE m.sponsorship_id = s.id AND m.kind = 'charge_held_month' AND m.status = 'open' AND m.detail ? 'again') THEN 'asked' ELSE 'ask' END END)
+      ORDER BY q.created_at DESC)
     FROM (SELECT e.*, CASE WHEN e.org_id IS NOT NULL THEN 'org' WHEN e.orphan_id IS NOT NULL THEN 'child'
-                           WHEN e.payment_id IS NOT NULL THEN 'payment' ELSE 'guest' END AS scope
+                           WHEN e.payment_id IS NOT NULL THEN 'payment' ELSE 'guest' END AS scope,
+                 public.transfer_lift_blocked(COALESCE(e.payment_id, e.guest_support_id), e.reason) AS no
             FROM public.transfer_exclusions e WHERE e.lifted_at IS NULL) q
     LEFT JOIN public.sponsorship_payments p ON p.id = q.payment_id
     LEFT JOIN public.guest_supports g ON g.id = q.guest_support_id
@@ -884,7 +894,7 @@ BEGIN
      AND NOT public.transfer_owns_org(COALESCE(q.org_id, o.org_id))), '[]'::jsonb));
 END $$;
 
--- «يُردّ لصاحبه»: يرفعه ردُّ كلّ ما وُعد به، أو قرار مدير. وما أُنفق من الدفعة في سجلّ الدعم لم يُوعد به.
+-- «يُردّ لصاحبه»: يرفعه ردُّ كلّ ما وُعد به، أو قرارُ الكفالة إن سُئل ثانيةً وتغيّر. وما أُنفق من الدفعة في سجلّ الدعم لم يُوعد به.
 CREATE FUNCTION public.transfer_refund_settled() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _s UUID := (SELECT x.sponsorship_id FROM public.transfer_exclusions e JOIN public.paid_sums x ON x.source_id = NEW.id

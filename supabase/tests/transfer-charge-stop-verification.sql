@@ -666,34 +666,34 @@ BEGIN
   _i := pg_temp.issue(_s, 'refund_due');
   PERFORM pg_temp.must((SELECT provider = 'manual' AND amount = 50 FROM public.money_issues WHERE id = _i), 'لا بندَ ردٍّ بنكيّ');
   PERFORM pg_temp.must(pg_temp.as_user('plain', 'admin_decision_inbox()')::text LIKE '%مبلغ يجب رده بتحويل بنكي%', 'البند لا يقول إنّه تحويلٌ بنكي');
-  _rec := 'admin_bank_refund_record(%L, %L, %L, %L)'; _dec := 'admin_bank_refund_decide(%L, %L, %L)';
+  _rec := 'admin_bank_refund_record(%L, %L, %L, %L, 50)'; _dec := 'admin_bank_refund_decide(%L, %L, %L, %L)';
   PERFORM pg_temp.want('زائر', 'anon', format('admin_bank_refund_context(%L)', _i), 'no_grant');
   PERFORM pg_temp.want('مشرف', 'supervisor', format(_rec, _i, _day, 'OUT-1', 'رُدّ من حساب الندوة'), 'not_authorised');
-  PERFORM pg_temp.want('جلسةٌ ضعيفة', 'plain', format(_dec, _i, true, 'رأيته في الكشف'), 'mfa_required', 'aal1');
+  PERFORM pg_temp.want('جلسةٌ ضعيفة', 'plain', format(_dec, _i, true, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'mfa_required', 'aal1');
   PERFORM pg_temp.want('بندٌ آخر', 'plain', format(_rec, gen_random_uuid(), _day, 'OUT-1', 'رُدّ من حساب الندوة'), 'not_found');
   PERFORM pg_temp.want('بلا سبب', 'plain', format(_rec, _i, _day, 'OUT-1', ''), 'note_required');
   PERFORM pg_temp.want('بلا مرجع', 'plain', format(_rec, _i, _day, ' ', 'رُدّ من حساب الندوة'), 'bad_reference');
   PERFORM pg_temp.want('غداً', 'plain', format(_rec, _i, public.transfer_today() + 1, 'OUT-1', 'رُدّ من حساب الندوة'), 'bad_date');
   PERFORM pg_temp.want('قبل أن يُدفع', 'plain', format(_rec, _i, _day - 90, 'OUT-1', 'رُدّ من حساب الندوة'), 'bad_date');
   PERFORM pg_temp.want('مرجع ما وصل', 'plain', format(_rec, _i, _day, 'bank-in-1', 'رُدّ من حساب الندوة'), 'reference_used');
-  PERFORM pg_temp.want('تأكيدُ ما لم يُسجَّل', 'finance', format(_dec, _i, true, 'رأيته في الكشف'), 'not_recorded');
+  PERFORM pg_temp.want('تأكيدُ ما لم يُسجَّل', 'finance', format(_dec, _i, true, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'not_recorded');
   PERFORM pg_temp.want('يُسجَّل', 'plain', format(_rec, _i, _day, 'OUT-1', 'رُدّ من حساب الندوة'), 'ok');
   PERFORM pg_temp.want('يُسجَّل ثانيةً', 'finance', format(_rec, _i, _day, 'OUT-2', 'رُدّ من حساب الندوة'), 'already_recorded');
   PERFORM pg_temp.must((SELECT status = 'paid' FROM public.sponsorship_payments WHERE id = _p) AND pg_temp.told(_p) = '', 'التسجيل وحده غيّر الدفعة');
   PERFORM pg_temp.must(pg_temp.as_user('plain', 'admin_decision_inbox()')::text LIKE '%ينتظر تأكيد مديرٍ آخر%', 'الصندوق لا يقول إنّه ينتظر مديراً آخر');
   _j := pg_temp.as_user('plain', format('admin_bank_refund_context(%L)', _i));
   PERFORM pg_temp.must((_j->>'amount')::numeric = 50 AND _j->'recorded'->>'reference' = 'OUT-1' AND (_j->'recorded'->>'mine')::boolean, 'السياق: ' || _j::text);
-  PERFORM pg_temp.want('من سجّله يؤكّده', 'plain', format(_dec, _i, true, 'رأيته في الكشف'), 'same_person');
-  PERFORM pg_temp.want('ليس في الكشف', 'finance', format(_dec, _i, false, 'ليس في كشف الحساب'), 'ok');
+  PERFORM pg_temp.want('من سجّله يؤكّده', 'plain', format(_dec, _i, true, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'same_person');
+  PERFORM pg_temp.want('ليس في الكشف', 'finance', format(_dec, _i, false, 'ليس في كشف الحساب', pg_temp.tf_out(_i)), 'ok');
   PERFORM pg_temp.must(pg_temp.issues(_s, 'refund_due') = 1 AND (SELECT status = 'paid' FROM public.sponsorship_payments WHERE id = _p), 'الرفض أغلق البند');
   PERFORM pg_temp.want('يُسجَّل بمرجعه بعد الرفض', 'plain', format(_rec, _i, _day, 'OUT-1', 'رُدّ من حساب الندوة'), 'ok');
-  PERFORM pg_temp.want('مديرٌ آخر يؤكّد', 'finance', format(_dec, _i, true, 'رأيته في الكشف'), 'ok');
+  PERFORM pg_temp.want('مديرٌ آخر يؤكّد', 'finance', format(_dec, _i, true, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'ok');
   PERFORM pg_temp.must((SELECT status = 'refunded' AND refunded_amount = 50 FROM public.sponsorship_payments WHERE id = _p)
     AND (SELECT count(*) = 1 AND min(credit_note_no) LIKE 'CN-%' AND min(payment_ref) = 'OUT-1' FROM public.sponsorship_refund_events WHERE payment_id = _p),
     'الدفعة ليست مردودةً بإشعار دائنٍ واحد');
   PERFORM pg_temp.must(pg_temp.issues(_s, 'refund_due') = 0 AND NOT EXISTS (SELECT 1 FROM public.transfer_exclusions WHERE payment_id = _p AND lifted_at IS NULL), 'البند أو الوعد باقٍ');
   PERFORM pg_temp.must(pg_temp.told(_p) = 'sponsorship_payment' AND (SELECT count(*) = 4 FROM public.audit_log WHERE action LIKE 'bank_refund.%'), 'الخبر أو الأثر ناقص');
-  PERFORM pg_temp.want('بعد إغلاقه', 'finance', format(_dec, _i, true, 'رأيته في الكشف'), 'not_found');
+  PERFORM pg_temp.want('بعد إغلاقه', 'finance', format(_dec, _i, true, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'not_found');
   -- مرجعٌ واحد لا يردّ دفعتين، وما دُفع ببطاقة لا يُردّ من هذا الباب.
   _s := pg_temp.month_held(2, true);
   PERFORM pg_temp.want('نردّ الثانية', 'plain', format('admin_charge_hold_decide(%L, %L, %L)', pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
@@ -716,9 +716,9 @@ BEGIN
   PERFORM pg_temp.want('نردّ', 'owner', format('admin_charge_hold_decide(%L, %L, %L)', _i, 'refund', 'طال الانتظار فنردّ'), 'person_is_org');
   PERFORM pg_temp.want('غيره', 'plain', format('admin_charge_hold_decide(%L, %L, %L)', _i, 'refund', 'طال الانتظار فنردّ'), 'ok');
   _i := pg_temp.issue(_s, 'refund_due');
-  PERFORM pg_temp.want('يسجّل', 'owner', format('admin_bank_refund_record(%L, %L, %L, %L)', _i, public.transfer_today(), 'OUT-9', 'رُدّ من حساب الندوة'), 'person_is_org');
-  PERFORM pg_temp.want('يسجّل غيره', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L)', _i, public.transfer_today(), 'OUT-9', 'رُدّ من حساب الندوة'), 'ok');
-  PERFORM pg_temp.want('يؤكّد', 'owner', format('admin_bank_refund_decide(%L, %L, %L)', _i, true, 'رأيته في الكشف'), 'person_is_org');
+  PERFORM pg_temp.want('يسجّل', 'owner', format('admin_bank_refund_record(%L, %L, %L, %L, %L)', _i, public.transfer_today(), 'OUT-9', 'رُدّ من حساب الندوة', pg_temp.tf_due(_i)), 'person_is_org');
+  PERFORM pg_temp.want('يسجّل غيره', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L, %L)', _i, public.transfer_today(), 'OUT-9', 'رُدّ من حساب الندوة', pg_temp.tf_due(_i)), 'ok');
+  PERFORM pg_temp.want('يؤكّد', 'owner', format('admin_bank_refund_decide(%L, %L, %L, %L)', _i, true, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'person_is_org');
   RAISE NOTICE 'PASS — CS-25: صاحب الجهة لا يقرّر في مالها';
 END $$;
 ROLLBACK TO t;

@@ -81,16 +81,18 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
      AND (_sponsorship IS NULL OR q.sponsorship_id = _sponsorship)
 $$;
 
--- كفالاتٌ قال مديرٌ «نردّ» عمّا لم يُرسل منها. القرار قائم: كلّ ما يظهر فيها بعده يُردّ كذلك.
+-- كفالاتٌ قال مديرٌ «نردّ» عمّا لم يُرسل منها. القرار قائم: كلّ ما يظهر فيها بعده يُردّ كذلك، حتى يُسأل عنه ثانيةً فيغيّره
+-- مديرٌ آخر (`changed`: البند الذي غيّره).
 CREATE VIEW public.refund_decided WITH (security_invoker = true) AS
-  SELECT DISTINCT m.sponsorship_id FROM public.money_issues m WHERE m.kind = 'charge_held_month' AND m.detail->>'decision' = 'refund';
+  SELECT DISTINCT m.sponsorship_id FROM public.money_issues m
+   WHERE m.kind = 'charge_held_month' AND m.detail->>'decision' = 'refund' AND NOT m.detail ? 'changed';
 REVOKE ALL ON public.refund_decided FROM PUBLIC, anon, authenticated;
 
 -- ═══════════════════════════════════════════════════════════════
 -- أين كلّ سنتٍ من كلّ دفعةٍ الآن؟ جوابٌ واحد يقرؤه كلّ من يسأل: يُرسل؟ يُنفق؟ يُردّ؟ يُنبَّه عليه؟ يُعدّ؟
 -- ═══════════════════════════════════════════════════════════════
---  * الأماكن: مردود، موعودٌ بردّه (بندُ ردٍّ قائم، أو ردٌّ بنكيٌّ مسجَّل، أو قال مديرٌ «نردّ» عن كفالته ولم يخرج منها ولم
---    يُرفع وعده)، متنازَعٌ عليه، في سجلّ الدعم (معتمد)، رسمٌ خُصم،
+--  * الأماكن: مردود، موعودٌ بردّه (بندُ ردٍّ قائم، أو ردٌّ بنكيٌّ مسجَّل، أو قال مديرٌ «نردّ» عن كفالته ولم يخرج
+--    منها)، متنازَعٌ عليه، في سجلّ الدعم (معتمد)، رسمٌ خُصم،
 --    في تحويلٍ مفتوح، أُرسل، وصل الجهة، سُلّم، ينتظر أسرته، عاد ناقصاً، ضاع في الطريق وقُبل، وحرٌّ لم يخرج.
 --    مجموعها ناقصاً `correction` هو المدفوع تماماً. و`correction` ما ردّه المزوّد أو نازعه صاحبه بعد أن خرج: تتحمّله الندوة.
 --  * الحرّ مكانه `place`: `sendable` يُرسل الآن، أو `blocked` بسببه `reason`، أو `outside` سُوّي قبل شهر البدء.
@@ -177,8 +179,8 @@ BEGIN
         t.id IS NOT NULL AND NOT c1.outside AND NOT c1.undecided AND (x.month >= t.start_month OR c1.came OR k.outside IS FALSE) AS can_send) c
     CROSS JOIN LATERAL (SELECT x.paid - x.refunded AS net, COALESCE(f.approved, 0) AS approved, COALESCE(f.draft, 0) AS draft,
         rd.id IS NOT NULL OR br.id IS NOT NULL
-          OR (rf.sponsorship_id IS NOT NULL AND l.id IS NULL AND NOT c.came AND NOT c.outside AND NOT c.undecided AND NOT EXISTS (
-              SELECT 1 FROM public.transfer_exclusions e WHERE e.reason = 'refund_due' AND x.source_id IN (e.payment_id, e.guest_support_id))) AS promise,
+          OR (rf.sponsorship_id IS NOT NULL AND l.id IS NULL AND NOT c.came AND NOT c.outside AND NOT c.undecided
+              AND x.paid - x.refunded > COALESCE(f.approved, 0)) AS promise,
         CASE WHEN t.fee_policy = 'deducted' THEN COALESCE(z.fee, 0) ELSE 0 END AS due_fee) v
     -- أقوى سببٍ يُعرض: لا يحجب حجزُ مبلغٍ حجزَ حماية.
     LEFT JOIN LATERAL (SELECT e.reason, e.note FROM (VALUES (e1.reason, e1.note, e1.created_at), (e2.reason, e2.note, e2.created_at),

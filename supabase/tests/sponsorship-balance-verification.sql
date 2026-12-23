@@ -203,8 +203,8 @@ BEGIN
     PERFORM pg_temp.want('قرار المحجوز', 'plain', format('admin_charge_hold_decide(%L, %L, %L)', _x.id, 'refund', 'طال الانتظار فنردّ'), 'ok'); END LOOP;
   PERFORM pg_temp.after(s5, '1', 'refunded', 70);
   SELECT id INTO STRICT _i FROM public.money_issues WHERE sponsorship_id = s6 AND kind = 'refund_due';
-  PERFORM pg_temp.want('ردٌّ بالبنك', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L)', _i, _t - 1, 'OUT-6', 'رُدّ من حساب الندوة'), 'ok');
-  PERFORM pg_temp.want('وثانٍ', 'finance', format('admin_bank_refund_decide(%L, true, %L)', _i, 'رأيته في الكشف'), 'ok');
+  PERFORM pg_temp.want('ردٌّ بالبنك', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L, %L)', _i, _t - 1, 'OUT-6', 'رُدّ من حساب الندوة', pg_temp.tf_due(_i)), 'ok');
+  PERFORM pg_temp.want('وثانٍ', 'finance', format('admin_bank_refund_decide(%L, true, %L, %L)', _i, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'ok');
   -- تحويل الدولار: رُدّ بعضُ دفعة ١ بعد اعتماده، ونوزع في ٤ بعد إرساله، وردّ البنك نصيب ١٠.
   _j := pg_temp.prepare(); _b := (_j->>'batch')::uuid;
   PERFORM pg_temp.want('إرسال', 'preparer', format('transfer_batch_submit(%L, %L)', _b, _j->>'hash'), 'ok');
@@ -265,8 +265,8 @@ BEGIN
   PERFORM pg_temp.want('يُردّ', 'decider', format('admin_charge_hold_decide(%L, %L, %L)', _i, 'refund', 'طال الانتظار فنردّ'), 'ok');
   PERFORM pg_temp.is('الموعود بردّه ما زال عندنا', pg_temp.parts('USD') || ' | ' || pg_temp.places('USD'), '100 0 0 0 0 0 40 0 0 60 | 40 60 0 0 0 0');
   SELECT id INTO STRICT _i FROM public.money_issues WHERE sponsorship_id = _s AND kind = 'refund_due';
-  PERFORM pg_temp.want('ردٌّ بالبنك', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L)', _i, _t, 'OUT-SB4', 'رُدّ من حساب الندوة'), 'ok');
-  PERFORM pg_temp.want('وثانٍ', 'finance', format('admin_bank_refund_decide(%L, true, %L)', _i, 'رأيته في الكشف'), 'ok');
+  PERFORM pg_temp.want('ردٌّ بالبنك', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L, %L)', _i, _t, 'OUT-SB4', 'رُدّ من حساب الندوة', pg_temp.tf_due(_i)), 'ok');
+  PERFORM pg_temp.want('وثانٍ', 'finance', format('admin_bank_refund_decide(%L, true, %L, %L)', _i, 'رأيته في الكشف', pg_temp.tf_out(_i)), 'ok');
   PERFORM pg_temp.is('رُدّ الباقي وحده', pg_temp.parts('USD') || ' | ' || pg_temp.places('USD'), '100 60 0 0 0 0 40 0 0 0 | 40 0 60 0 0 0');
   PERFORM pg_temp.agree('ردٌّ بعد تخصيص');
   -- وصل 95 من 100 بعملته وقُبل: ما ضاع في الطريق خرج ولم يعد. ثم عاد نصيبُ طفلٍ بقدر ما وصل منه.

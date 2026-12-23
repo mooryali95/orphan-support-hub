@@ -134,3 +134,8 @@ BEGIN
   UPDATE public.orphans SET org_id = _org WHERE country_code = _country AND org_id IS NULL;
   RETURN _org;
 END $$;
+
+-- ردٌّ من البنك: ما يقوله بندُه، ومعرّفُ ما سُجّل خروجه منه كما تقرؤه شاشةُ من يؤكّد.
+CREATE FUNCTION pg_temp.tf_due(_issue UUID) RETURNS numeric LANGUAGE sql STABLE AS $$ SELECT amount FROM public.money_issues WHERE id = _issue $$;
+CREATE FUNCTION pg_temp.tf_out(_issue UUID) RETURNS uuid LANGUAGE sql STABLE AS $$
+  SELECT b.id FROM public.bank_refunds b JOIN public.money_issues m ON m.detail->>'source_id' = b.payment_id::text WHERE m.id = _issue AND b.status = 'recorded' $$;
