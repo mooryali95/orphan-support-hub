@@ -56,11 +56,16 @@ const VIEWPORTS = [
   ["mobile", { width: 375, height: 740 }],
 ];
 const LANGS = [
-  { lang: "ar", dir: "rtl", signIn: /تسجيل الدخول|سجّل الدخول|ادخل/, offering: /لا تبرّعٌ عام/ },
-  { lang: "en", dir: "ltr", signIn: /Sign in/i, offering: /not a general donation/i },
+  {
+    lang: "ar",
+    dir: "rtl",
+    signIn: /تسجيل الدخول|سجّل الدخول|ادخل/,
+    offering: /دعمٌ لمكانٍ تختاره/,
+  },
+  { lang: "en", dir: "ltr", signIn: /Sign in/i, offering: /support for a place you choose/i },
   // لغةٌ مفعّلة من القاعدة (محلياً: KH_DEV_DRAFT_LOCALES=sq). تُفحص إن كانت متاحة.
   ...(process.env.E2E_EXTRA_LOCALE === "sq"
-    ? [{ lang: "sq", dir: "ltr", signIn: /Hyr/, offering: /jo një dhurim/i }]
+    ? [{ lang: "sq", dir: "ltr", signIn: /Hyr/, offering: /mbështetje për një vend/i }]
     : []),
 ];
 for (const L of LANGS)
