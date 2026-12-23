@@ -2,7 +2,7 @@
 // لقطات الانحدار البصري (المرحلة الثالثة): المسارات الحقيقية الأساسية عند ٣٦٠
 // و٣٩٠ و١٢٨٠ بكسل، بالعربية والإنجليزية، على ناتج البناء كما في الإنتاج:
 //
-//   npx vite build && (node scripts/serve-worker.mjs &) && npm run test:visual
+//   npx vite build && npm run test:visual
 //   npm run test:visual -- --update     # في CI وحده (scripts/visual-policy.mjs)
 //
 // تُقارَن كلّ لقطة بمرجعها في tests/visual/baselines بـ pixelmatch، وتفشل إن
@@ -29,6 +29,12 @@ const { chromium } = deps.playwright;
 const { PNG } = deps.pngjs;
 const pixelmatch = deps.pixelmatch;
 
+// القاعدة الحيّة لا تدخل في اللقطات: الخادم الذي يبدأ من هنا يجيب عنها بنسخةٍ ثابتة
+// (scripts/visual-backend.mjs). وجولات الأدوار على قاعدتها المحلية.
+if (process.env.E2E_ROLES !== "1") {
+  process.env.VISUAL_BACKEND = "1";
+  process.env.NODE_OPTIONS = `--import ${new URL("./visual-backend.mjs", import.meta.url).href}`;
+}
 const server = await ensureServer();
 const BASE = server.base;
 const UPDATE = process.argv.includes("--update");
