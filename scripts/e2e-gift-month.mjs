@@ -662,7 +662,7 @@ export const STEPS = [
       await w.shot(visitor, "1-child-page-before-the-setting-phone", closed);
       w.check(
         "before the setting, a visitor reads that payments are not open here",
-        (await said(closed)) === "لم يُفتح التحصيل لهذا البلد بعد.",
+        (await said(closed)) === "لم يُفتح الدفع لهذا الطفل بعد. شاهد من يقبل كفالةً الآن",
         await said(closed),
       );
       w.check(
@@ -1584,7 +1584,7 @@ export const STEPS = [
       const text = await said(notice.last());
       w.check(
         "the sponsor reads that nothing is charged and nothing is needed",
-        text.includes("لن يُخصم منك شيء إلا إن وافقت هنا، ولا شيء مطلوب منك الآن."),
+        text.includes("لا يُخصم منك شيء، ولا شيء مطلوب منك الآن، وما دفعته محفوظ في سجلّك."),
         text,
       );
       const held = await hints(page);
@@ -1647,7 +1647,8 @@ export const STEPS = [
         terms,
       );
       await ask.getByRole("button", { name: "نعم، تابعها" }).click();
-      await page.getByText("عادت كفالتك جارية").waitFor();
+      const back = page.locator("[data-just-resumed]");
+      await back.waitFor();
       w.row("she continued it herself", await stop(), { state: "restarted", status: "active" });
       await providerEvent(w.cfg, w.pay, {
         id: `evt_${sponsorship}_resumed`,
@@ -1661,6 +1662,12 @@ export const STEPS = [
       });
       await strip.waitFor({ state: "detached" }).catch(() => {});
       w.check("nothing is left for her to do", (await strip.count()) === 0);
+      const line = await said(back);
+      w.check(
+        "and the page keeps the line that her sponsorship runs again",
+        line.includes(`عادت كفالة ${child.name} جارية`),
+        line,
+      );
     },
   },
   {
