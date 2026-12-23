@@ -471,8 +471,22 @@ async function run(browser, base, names, { lang, vp }) {
   };
   // الشبكة تنقطع عند الحفظ: يقال ذلك، وتبقى الصورة، ولا يُعاد إلا الضغط.
   world.refuse.markHandover = no("failed");
+  // هاتفٌ بطيء يصغّر الصورة، ومن ضغط «سجّل» قبل أن تجهز لا يُقال له إنّها ناقصة، لا الآن ولا بعدها.
+  await p.evaluate(() => {
+    const real = window.createImageBitmap;
+    window.createImageBitmap = async (...a) => {
+      await new Promise((r) => setTimeout(r, 700));
+      window.createImageBitmap = real;
+      return real(...a);
+    };
+  });
   await row(1).locator("[data-camera]").setInputFiles(photo);
+  await row(1).locator("[data-save-handover]").click();
+  if (await row(1).locator('[role="alert"]').count())
+    bad("photo not ready yet", "it says the photo is missing while it is being prepared");
   await row(1).locator("img").waitFor();
+  if (await row(1).locator('[role="alert"]').count())
+    bad("photo ready", "it still says the photo is missing");
   await at(p, "org, photo ready");
   await row(1).locator("[data-save-handover]").click();
   await refusal(p, "saving failed", "failed");

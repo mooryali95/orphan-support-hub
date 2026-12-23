@@ -15,6 +15,7 @@ import {
   orgMissing,
   orgProgress,
   orgRowState,
+  photoState,
   readMoney,
   recentMonths,
   riyadhToday,
@@ -499,6 +500,22 @@ describe("المكتوب باليد", () => {
     expect(checkSlip("toString", 1000)).toEqual({ ok: false, code: "slip_type" });
     expect(checkSlip("image/png", SLIP_MAX_BYTES + 1)).toEqual({ ok: false, code: "slip_size" });
     expect(checkSlip("image/png", 0)).toEqual({ ok: false, code: "slip_size" });
+  });
+});
+
+describe("مكان صورة الإيصال", () => {
+  const s = (shot: boolean, preparing: boolean, asked: boolean) =>
+    photoState({ shot, preparing, asked });
+
+  it("الصورة الجاهزة تُسقط «تنقصه الصورة»، ولو ضُغط الحفظ وهي تُجهَّز", () => {
+    expect(s(true, false, true)).toBe("ready");
+    expect(s(false, true, true)).toBe("preparing");
+    expect(s(true, true, true)).toBe("preparing");
+  });
+
+  it("ولا يُقال ناقصٌ إلا لمن طلب الحفظ بلا صورة", () => {
+    expect(s(false, false, false)).toBe("empty");
+    expect(s(false, false, true)).toBe("missing");
   });
 });
 

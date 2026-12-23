@@ -659,6 +659,17 @@ export function checkSlip(
   return { ok: true, ext };
 }
 
+/**
+ * ما يقوله مكان الصورة. `asked` ضغطةُ حفظٍ جاءت بلا صورة: تُسقطها الصورة الجاهزة، وتؤجّلها صورةٌ
+ * ما زالت تُجهَّز، فلا يُقال «تنقصه الصورة» لمن اختارها.
+ */
+export type PhotoState = "ready" | "preparing" | "missing" | "empty";
+export function photoState(p: { shot: boolean; preparing: boolean; asked: boolean }): PhotoState {
+  if (p.preparing) return "preparing";
+  if (p.shot) return "ready";
+  return p.asked ? "missing" : "empty";
+}
+
 /* ── الجهة: صفّاً صفّاً ─────────────────────────────────────────────── */
 
 export type OrgRowState =

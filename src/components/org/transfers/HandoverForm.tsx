@@ -12,6 +12,7 @@ import { shrinkPhoto } from "@/lib/shrink-photo";
 import {
   checkSlip,
   HANDOVER_PROBLEMS,
+  photoState,
   readMoney,
   riyadhToday,
   SLIP_TYPES,
@@ -49,12 +50,15 @@ export function HandoverForm({
   const why = useRef<HTMLFieldSetElement>(null);
   const uploaded = useRef<{ blob: Blob; path: string } | null>(null);
   const [shot, setShot] = useState<Shot | null>(null);
-  const [missing, setMissing] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [asked, setAsked] = useState(false);
   const [on, setOn] = useState(day);
   const [sum, setSum] = useState(() => String(row.due ?? row.amount));
   const [cannot, setCannot] = useState(false);
   const [problem, setProblem] = useState<HandoverProblem | null>(null);
   const today = riyadhToday();
+  const photo = photoState({ shot: shot !== null, preparing, asked });
+  const missing = photo === "missing";
 
   useEffect(() => () => void (shot?.url && URL.revokeObjectURL(shot.url)), [shot]);
   useEffect(() => {
@@ -64,12 +68,13 @@ export function HandoverForm({
   async function pick(file: File | undefined) {
     if (!file) return;
     setRefused(null);
-    const blob = await shrinkPhoto(file);
+    setAsked(false);
+    setPreparing(true);
+    const blob = await shrinkPhoto(file).finally(() => setPreparing(false));
     const type = blob.type || file.type;
     const check = checkSlip(type, blob.size);
     if (!check.ok) return setRefused({ code: check.code, more: {} });
     setShot({ blob, type, url: type.startsWith("image/") ? URL.createObjectURL(blob) : null });
-    setMissing(false);
   }
 
   async function upload(s: Shot): Promise<TransferResult<string>> {
@@ -89,8 +94,9 @@ export function HandoverForm({
   }
 
   async function save() {
+    if (preparing) return;
     if (!shot) {
-      setMissing(true);
+      setAsked(true);
       shoot.current?.focus();
       return;
     }
@@ -209,6 +215,9 @@ export function HandoverForm({
         <p className="flex items-center gap-2 text-body font-bold">
           {shot && <CircleCheck aria-hidden="true" className="size-5 shrink-0 text-primary" />}
           {shot ? (shot.url ? c.photoReady : c.pdfReady) : c.photo}
+        </p>
+        <p role="status" className="empty:hidden">
+          {photo === "preparing" && c.preparing}
         </p>
         {shot?.url && (
           <img
