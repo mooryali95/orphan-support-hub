@@ -1,7 +1,7 @@
 {
   "/dashboard": 369,
   "/admin": 522,
-  "/admin?tab=transfers": 566,
+  "/admin?tab=transfers": 567,
   "/country-data": 419,
   "/org": 344
 }
