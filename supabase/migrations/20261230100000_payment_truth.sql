@@ -458,7 +458,17 @@ BEGIN
   IF _s.sponsor_id IS NULL THEN RETURN; END IF;
   _money := public.notice_amount(_amount, _currency);
 
-  IF _succeeded AND _s.status IN ('cancelled', 'completed') THEN
+  IF _succeeded AND _s.status IN ('cancelled', 'completed') AND EXISTS (
+       SELECT 1 FROM public.payment_places(NULL, NULL, ARRAY[_sponsorship]) x
+        WHERE x.promised > 0 AND NOT EXISTS (SELECT 1 FROM public.transfer_exclusions e
+          WHERE e.reason = 'refund_due' AND x.source_id IN (e.payment_id, e.guest_support_id))) THEN
+    -- قُرّر ردّ ما لم يُرسل من كفالته قبل أن يصل هذا الخبر، فهو موعودٌ بردّه منذ قُيّد (`payment_places`)
+    -- ولم يُفتح بندُه بعد: يُقال له إنه يُردّ، لا إنه وصل وحسب. وحين يُردّ يصله إشعار الدائن.
+    PERFORM public.notify(_s.sponsor_id, 'payment_succeeded',
+      'وصلت دفعةٌ سبقت نهاية كفالتك وسنردها',
+      'خُصم ' || _money || ' قبل أن تنتهي كفالتك، ولن يُخصم منك شيء بعدها. سنرده إليك، ولا شيء مطلوب منك.',
+      '/dashboard', 'sponsorship_late_refund', _sponsorship);
+  ELSIF _succeeded AND _s.status IN ('cancelled', 'completed') THEN
     -- قيل له إن كفالته انتهت ولن يُخصم بعدها شيء، وهذا الخصم سبق نهايتها ووصل خبره بعدها.
     PERFORM public.notify(_s.sponsor_id, 'payment_succeeded',
       'وصلت دفعةٌ سبقت نهاية كفالتك',

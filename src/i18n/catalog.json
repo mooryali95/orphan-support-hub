@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8807,
+ "count": 8810,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -50183,6 +50183,27 @@
    "ar": "",
    "kind": "text",
    "hash": "d1320d73d8b0",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_succeeded:sponsorship_late_refund.bare": {
+   "en": "A payment was taken before your sponsorship ended, and nothing more will be charged. We will return it to you, and nothing is needed from you.",
+   "ar": "",
+   "kind": "text",
+   "hash": "ca468bbf3bd6",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_succeeded:sponsorship_late_refund.body": {
+   "en": "{amount} was taken before your sponsorship ended, and nothing more will be charged. We will return it to you, and nothing is needed from you.",
+   "ar": "",
+   "kind": "text",
+   "hash": "b5cd3095cc1f",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_succeeded:sponsorship_late_refund.title": {
+   "en": "A payment from before your sponsorship ended arrived, and we will return it",
+   "ar": "",
+   "kind": "text",
+   "hash": "d4bbb085308e",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.pledge_delivered.body": {
