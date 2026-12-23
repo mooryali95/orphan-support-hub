@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8795,
+ "count": 8796,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -55709,6 +55709,13 @@
    "ar": "رقم الإيصال",
    "kind": "text",
    "hash": "4330ae32c0ac",
+   "file": "src/routes/support_.thanks.tsx"
+  },
+  "routes/support.thanks.received": {
+   "en": "We received your payment.",
+   "ar": "استلمنا دفعتك.",
+   "kind": "text",
+   "hash": "8fbc6aca9355",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.refunded": {

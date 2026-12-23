@@ -38,6 +38,7 @@ const HEAD = defineCopy("routes/support.thanks.head", {
 const COPY = defineCopy("routes/support.thanks", {
   ar: {
     thanks: "استلمنا دفعتك، جزاك الله خيراً.",
+    received: "استلمنا دفعتك.",
     headPending: "نؤكّد دفعتك",
     headNoToken: "إيصال دعمك",
     headPartial: "وصل دعمك، ورُدّ جزءٌ منه",
@@ -111,6 +112,7 @@ const COPY = defineCopy("routes/support.thanks", {
   },
   en: {
     thanks: "We received your payment. Thank you.",
+    received: "We received your payment.",
     headPending: "Confirming your payment",
     headNoToken: "Your support receipt",
     headPartial: "Your support arrived, and part of it was refunded",
@@ -379,10 +381,15 @@ function GuestThanks() {
   const headline = thanksHeadline(token, receipt);
   const refund = receipt ? refundStateOf(receipt) : "none";
   const refunded = Number(receipt?.refunded_amount ?? 0);
+  // سطر الندوة يحمل الدعاء برقم الإيصال: حين يُكتب لا يسبقه العنوان إليه.
+  const trust =
+    headline === "paid" && receipt?.receipt_no
+      ? brandFor(locale).ownerTrustLine(receipt.receipt_no)
+      : null;
   const title = {
     no_token: t.headNoToken,
     pending: t.headPending,
-    paid: t.thanks,
+    paid: trust ? t.received : t.thanks,
     claimed: t.thanks,
     partially_refunded: t.headPartial,
     refunded: t.headRefunded,
@@ -395,13 +402,7 @@ function GuestThanks() {
   return (
     <main id="main" className="mx-auto max-w-md px-4 py-10">
       {/* the owner's letterhead; its trust line only for a confirmed payment (thanksHeadline "paid") */}
-      <OwnerLetterhead
-        trust={
-          headline === "paid" && receipt?.receipt_no
-            ? brandFor(locale).ownerTrustLine(receipt.receipt_no)
-            : null
-        }
-      >
+      <OwnerLetterhead trust={trust}>
         {celebrate && <CelebrateMark className="mx-auto size-12" />}
         <h1
           className={`text-h1 mt-3 font-bold text-balance ${celebrate ? "celebrate-text text-primary" : ""}`}
