@@ -72,7 +72,8 @@ done
 # ARC-01: Lovable طبّق ملفّات drizzle/migrations الثلاثة على البثّ في 2026-10-30/31
 # من خارج السلسلة (لا تُسجَّل في schema_migrations). تُطبَّق هنا كما طُبّقت، فتُجرَّب
 # 20261108200000_port_drizzle_policies على حال البثّ الحقيقية لا على قاعدةٍ تنقصها.
-for f in $(ls drizzle/migrations/*.sql 2>/dev/null | sort); do
+# الثلاثة الأولى وحدها: ما طُبّق منها بعدها (0003 فصاعداً) يقرأ ما تُنشئه الحزم، وهو في السلسلة نفسها.
+for f in $(ls drizzle/migrations/000[0-2]_*.sql 2>/dev/null | sort); do
   printf '  %s (drizzle)\n' "$(basename "$f")"
   "${PSQL[@]}" -1 -f "$f"
 done
