@@ -12,6 +12,7 @@ import {
 
 import { refusalText, TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
 import type { Refused } from "@/components/admin/transfers/use-transfer";
+import { Name } from "@/components/kit/Name";
 import { Button } from "@/components/ui/button";
 import { formatMoneyExact } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
@@ -51,6 +52,21 @@ export function Mail({ value }: { value: string }) {
         value
       )}
     </bdi>
+  );
+}
+
+/** من يُسمّى أو يُعتمد: اسمه أوّلاً، وبريده المقنّع معه لأنّ الاسم يكتبه صاحبه. */
+export function Who({ name, mail }: { name: string | undefined; mail: string }) {
+  if (!name) return <Mail value={mail} />;
+  return (
+    <>
+      <b className="font-semibold">
+        <Name>{name}</Name>
+      </b>{" "}
+      <span className="text-muted-foreground">
+        <Mail value={mail} />
+      </span>
+    </>
   );
 }
 

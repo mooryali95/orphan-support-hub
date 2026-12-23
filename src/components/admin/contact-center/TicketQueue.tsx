@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import SavedReplies from "@/components/admin/contact-center/SavedReplies";
 import { TicketReply } from "@/components/admin/contact-center/TicketReply";
 import { PanelState } from "@/components/admin/PanelState";
+import { Name } from "@/components/kit/Name";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,6 +41,7 @@ import {
   escalateSafeguarding,
   flagSafeguarding,
   getTicket,
+  listOfficerCandidates,
   listSafeguardingOfficers,
   listTickets,
   mergeTicket,
@@ -48,7 +50,8 @@ import {
   setTicketStatus,
   settleErasure,
 } from "@/lib/contact-center/tickets.functions";
-import { defineCopy, useCopy, useLocale } from "@/lib/locale";
+import { isolate } from "@/lib/format";
+import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 
 const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
   ar: {
@@ -132,13 +135,27 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
     erasurePurge: "امحُ نص البلاغ",
     erasureSure: "أفهم أن محو النص نهائي",
     erasureCloseFirst: "المحو يُتاح بعد إغلاق التذكرة.",
-    officers: "ضباط حماية الطفل",
+    officers: "مسؤولو حماية الطفل",
     officersLead:
-      "علامة على حساب مدير، يمنحها مدير آخر بسبب مكتوب، وكل منح وسحب وعرض مدقَّق. فرق الدول لا ترى طابور الحماية أبداً.",
-    userId: "معرّف حساب المدير",
+      "المسؤول مديرٌ يقرأ بلاغات الحماية ويتابعها. يكلّفه مديرٌ آخر بسببٍ مكتوب، وكلّ تكليفٍ وسحبٍ واطّلاعٍ يُسجَّل. وفرق الدول لا ترى هذه البلاغات.",
+    officerPick: "المدير",
+    officerChoose: "اختر مديراً",
+    officerNone: "لا مدير آخر يصلح للتكليف الآن.",
+    officerNoFactor: pluralOf(
+      {
+        one: "مديرٌ واحد لا يظهر هنا لأنه لم يفعّل التحقّق بخطوتين من صفحة حسابه.",
+        two: "مديران لا يظهران هنا لأنهما لم يفعّلا التحقّق بخطوتين من صفحة الحساب.",
+        few: "{0} مديرين لا يظهرون هنا لأنهم لم يفعّلوا التحقّق بخطوتين من صفحة الحساب.",
+        many: "{0} مديراً لا يظهرون هنا لأنهم لم يفعّلوا التحقّق بخطوتين من صفحة الحساب.",
+        other: "{0} مدير لا يظهرون هنا لأنهم لم يفعّلوا التحقّق بخطوتين من صفحة الحساب.",
+      },
+      0,
+      "ar",
+    ),
     reason: "السبب",
-    grant: "امنح",
-    revoke: "اسحب",
+    officerReason: "السبب (خمسة أحرف على الأقل)",
+    grant: "كلّفه",
+    revoke: "اسحب التكليف",
     active: "سارية",
     revoked: "مسحوبة",
     saved: "حُفظ.",
@@ -259,10 +276,18 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
     erasureCloseFirst: "Removal is available once the ticket is closed.",
     officers: "Safeguarding officers",
     officersLead:
-      "A flag on an admin account, granted by another admin with a written reason; every grant, revoke and view is audited. Country teams never see the safeguarding queue.",
-    userId: "Admin account id",
+      "A safeguarding officer is an admin who reads and follows up safeguarding reports. Another admin names them with a written reason, and every grant, revoke and view is recorded. Country teams never see these reports.",
+    officerPick: "Admin",
+    officerChoose: "Choose an admin",
+    officerNone: "No other admin can be named right now.",
+    officerNoFactor: pluralOf({
+      one: "{0} admin is not listed because they have not turned on two step verification on their account page.",
+      other:
+        "{0} admins are not listed because they have not turned on two step verification on their account page.",
+    }),
     reason: "Reason",
-    grant: "Grant",
+    officerReason: "Reason (at least five characters)",
+    grant: "Name them",
     revoke: "Revoke",
     active: "Active",
     revoked: "Revoked",
@@ -490,7 +515,7 @@ export default function TicketQueue() {
         <TicketView id={openId} t={t} fmt={fmt} listKey={key} onGone={() => setOpenId(null)} />
       )}
       <SavedReplies />
-      <Officers t={t} />
+      <TicketOfficers />
     </section>
   );
 }
@@ -925,11 +950,19 @@ function ErasureDecision({
   );
 }
 
-function Officers({ t }: { t: T }) {
+/** من يقرأ بلاغات الحماية: يُختار باسمه من مديرين يصلحون، ولا يُطلب معرّف حساب. */
+export function TicketOfficers() {
+  const t = useCopy(COPY);
   const qc = useQueryClient();
   const list = useServerFn(listSafeguardingOfficers);
   const set = useServerFn(setSafeguardingOfficer);
+  const candidates = useServerFn(listOfficerCandidates);
   const q = useQuery({ queryKey: ["cc-sg-officers"], queryFn: () => list() });
+  const able = useQuery({
+    queryKey: ["cc-sg-officers", "candidates"],
+    queryFn: () => candidates(),
+    enabled: q.data?.ok === true,
+  });
   const [user, setUser] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -943,6 +976,7 @@ function Officers({ t }: { t: T }) {
       if (!r.ok) return void toast.error(errText(t, r.error));
       toast.success(t.saved);
       setReason("");
+      setUser("");
       await qc.invalidateQueries({ queryKey: ["cc-sg-officers"] });
     } catch {
       toast.error(t.errors.failed ?? "");
@@ -951,22 +985,34 @@ function Officers({ t }: { t: T }) {
     }
   };
 
+  const names = able.data?.ok ? able.data.data.names : {};
+  const people = able.data?.ok ? able.data.data.people : [];
+  const missing = able.data?.ok ? able.data.data.no_factor : 0;
   return (
     <div className="rounded-3xl border border-border bg-card p-6 shadow-soft" data-sg-officers>
       <h3 className="font-bold">{t.officers}</h3>
-      <p className="mt-1 max-w-prose text-xs leading-5 text-muted-foreground">{t.officersLead}</p>
-      <ul className="mt-3 divide-y divide-border text-sm">
+      <p className="mt-1 max-w-prose text-small leading-7 text-muted-foreground">
+        {t.officersLead}
+      </p>
+      <ul className="mt-3 divide-y divide-border text-small">
         {q.data.data.map((o) => (
           <li key={o.user_id} className="flex flex-wrap items-center gap-3 py-2">
-            <span className="flex-1" dir="ltr">
-              {o.email_masked ?? o.user_id}
+            <span className="min-w-0 flex-1">
+              {names[o.user_id] && (
+                <b className="font-semibold">
+                  <Name>{names[o.user_id]}</Name>{" "}
+                </b>
+              )}
+              {o.email_masked && (
+                <bdi dir="ltr" className="text-muted-foreground">
+                  {o.email_masked}
+                </bdi>
+              )}
             </span>
-            <span className="text-xs">{o.active ? t.active : t.revoked}</span>
+            <span className="text-caption">{o.active ? t.active : t.revoked}</span>
             {o.active && !o.me && (
               <Button
-                size="sm"
                 variant="outline"
-                className="min-h-11"
                 disabled={busy || reason.trim().length < 5}
                 onClick={() => void run(o.user_id, false)}
               >
@@ -976,29 +1022,56 @@ function Officers({ t }: { t: T }) {
           </li>
         ))}
       </ul>
-      <div className="mt-3 grid gap-2 sm:grid-cols-[2fr_2fr_auto]">
-        <Input
-          dir="ltr"
-          value={user}
-          aria-label={t.userId}
-          placeholder={t.userId}
-          onChange={(e) => setUser(e.target.value.trim())}
-        />
-        <Input
-          value={reason}
-          maxLength={500}
-          aria-label={t.reason}
-          placeholder={t.reason}
-          onChange={(e) => setReason(e.target.value)}
-        />
-        <Button
-          className="min-h-11"
-          disabled={busy || !/^[0-9a-f-]{36}$/i.test(user) || reason.trim().length < 5}
-          onClick={() => void run(user, true)}
+      {able.data && !able.data.ok ? (
+        <p role="alert" className="mt-3 text-small leading-7">
+          {errText(t, able.data.error)}
+        </p>
+      ) : able.data && people.length === 0 ? (
+        <p className="mt-3 text-small font-semibold">{t.officerNone}</p>
+      ) : (
+        <form
+          className="mt-3 grid items-end gap-3 text-small sm:grid-cols-[2fr_2fr_auto]"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(user, true);
+          }}
         >
-          {t.grant}
-        </Button>
-      </div>
+          <label className="block font-semibold">
+            {t.officerPick}
+            <select
+              className={`${selectCls} mt-1 w-full`}
+              value={user}
+              disabled={busy || !able.data}
+              onChange={(e) => setUser(e.target.value)}
+            >
+              <option value="">{t.officerChoose}</option>
+              {people.map((p) => (
+                <option key={p.user_id} value={p.user_id}>
+                  {p.name ? `${isolate(p.name)} (${p.email_masked})` : p.email_masked}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block font-semibold">
+            {t.officerReason}
+            <Input
+              className="mt-1"
+              value={reason}
+              maxLength={500}
+              autoComplete="off"
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </label>
+          <Button type="submit" disabled={busy || !user || reason.trim().length < 5}>
+            {t.grant}
+          </Button>
+        </form>
+      )}
+      {missing > 0 && (
+        <p className="mt-3 text-small leading-7 text-muted-foreground">
+          {t.officerNoFactor(missing)}
+        </p>
+      )}
     </div>
   );
 }

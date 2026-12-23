@@ -14,6 +14,7 @@ import {
   ticketError,
   REPLY_MAX,
   type ContactTicket,
+  type OfficerCandidates,
   type OfficerRow,
   type ReplyResult,
   type SavedReply,
@@ -153,6 +154,12 @@ export const listSafeguardingOfficers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) =>
     rpc<OfficerRow[]>(context.supabase, "admin_safeguarding_officers"),
+  );
+
+export const listOfficerCandidates = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) =>
+    rpc<OfficerCandidates>(context.supabase, "admin_safeguarding_candidates"),
   );
 
 export const setSafeguardingOfficer = createServerFn({ method: "POST" })

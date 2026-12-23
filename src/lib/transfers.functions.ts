@@ -136,7 +136,12 @@ export type TransferSetting = {
   decide_reason: string | null;
   mine: boolean;
 };
-export type TransferSettingsView = SettingsPayload;
+export type TransferSettingsView = SettingsPayload & {
+  /** اسم كلّ من يُسمّى أو سُمّي، بمعرّفه. من لا اسم له يغيب ويبقى بريده المقنّع. */
+  names: Record<string, string>;
+  /** اسم من اقترح، برقم الإعداد. */
+  proposers: Record<string, string>;
+};
 
 /** قائمة الدولة، ومعها للمدير ما ينقص قبل أوّل تحويل (مسؤول الحماية والإعداد). */
 export const getTransferBoard = createServerFn({ method: "GET" })
@@ -341,7 +346,9 @@ export const voidSettlement = createServerFn({ method: "POST" })
 
 export const getTransferSettings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(({ context }) => strongCall<SettingsPayload>(context, "admin_transfer_settings"));
+  .handler(({ context }) =>
+    strongCall<TransferSettingsView>(context, "admin_transfer_settings_screen"),
+  );
 
 const people = z.array(id).max(10);
 export const proposeTransferSetting = createServerFn({ method: "POST" })
@@ -401,13 +408,13 @@ export type HoldItem = {
   lift: boolean;
   since: string;
 };
+/** ومعها رمز ملفّ كلّ محجوز، برقم الحجز: اسمان متشابهان لا يُفرَّق بينهما بلا رمز. */
+export type HoldsView = { officer: boolean; items: HoldItem[]; codes: Record<string, string> };
 export const getTransferHolds = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .validator(parse(z.object({ country })))
   .handler(({ data, context }) =>
-    strongCall<{ officer: boolean; items: HoldItem[] }>(context, "admin_transfer_exclusions", {
-      _country: data.country,
-    }),
+    strongCall<HoldsView>(context, "admin_transfer_holds_screen", { _country: data.country }),
   );
 
 export const setTransferHold = createServerFn({ method: "POST" })

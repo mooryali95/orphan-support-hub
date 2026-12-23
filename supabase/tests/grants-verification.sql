@@ -734,6 +734,10 @@ DECLARE _allowed TEXT[] := ARRAY[
     'transfer_turns()',
     'admin_transfer_settlements(text[])',
     'org_transfer_screen()',
+    -- أسماء ورموز لمديرٍ بمستوى aal2 (20261230220000)
+    'admin_transfer_settings_screen()',
+    'admin_transfer_holds_screen(text)',
+    'admin_safeguarding_candidates()',
     'owns_org_folder(text)',
     'payment_hold_state()',
     'post_access_message(uuid,text)',

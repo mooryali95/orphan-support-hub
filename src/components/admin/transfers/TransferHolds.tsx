@@ -14,7 +14,15 @@ import type { TransferOrg } from "@/lib/transfers";
 import { getTransferHolds, liftTransferHold, type HoldItem } from "@/lib/transfers.functions";
 
 /** المحجوز في دولة: ما هو، وسببه، ومن يرفعه. الطفل والدفعة يُحجزان من سطرهما، والجهة من هنا. */
-function Hold({ h, onDone }: { h: HoldItem; onDone: (text: string) => void }) {
+function Hold({
+  h,
+  code,
+  onDone,
+}: {
+  h: HoldItem;
+  code: string | undefined;
+  onDone: (text: string) => void;
+}) {
   const c = useCopy(TRANSFERS_COPY);
   const codes = useCopy(TRANSFER_CODES_COPY);
   const locale = useLocale();
@@ -24,6 +32,12 @@ function Hold({ h, onDone }: { h: HoldItem; onDone: (text: string) => void }) {
     <li className="space-y-2 rounded-2xl border border-border p-4 leading-7" data-hold={h.scope}>
       <p>
         <b>{who ? <bdi>{who}</bdi> : c.holdScope[h.scope]}</b>
+        {code && (
+          <span className="text-muted-foreground" data-hold-code>
+            {" · "}
+            <bdi dir="ltr">{code}</bdi>
+          </span>
+        )}
         {who && <span className="text-muted-foreground"> · {c.holdScope[h.scope]}</span>}
         {h.payment && (
           <span className="text-muted-foreground">
@@ -90,7 +104,7 @@ export function TransferHolds({ country, orgs }: { country: string; orgs: Transf
       {res.data.items.length === 0 && <p className="font-semibold">{c.holdsNone}</p>}
       <ul className="space-y-3">
         {res.data.items.map((h) => (
-          <Hold key={h.id} h={h} onDone={done} />
+          <Hold key={h.id} h={h} code={res.data.codes[h.id]} onDone={done} />
         ))}
       </ul>
       {orgs.length > 0 && (

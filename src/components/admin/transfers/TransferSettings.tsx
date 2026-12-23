@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
-import { Field, Mail, RefusalNote, Said } from "@/components/admin/transfers/parts";
+import { Field, RefusalNote, Said, Who } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import { refusedBy, SELECT, useSaid, useSend } from "@/components/admin/transfers/use-transfer";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PanelSkeleton } from "@/components/ui/panel-state";
 import { StateChip } from "@/components/ui/state-chip";
-import { formatDate } from "@/lib/format";
+import { formatDate, isolate } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import { recentMonths, riyadhToday, type FeePolicy } from "@/lib/transfers";
 import {
@@ -37,13 +37,15 @@ const fits = (g: Group, p: Person, country: string) =>
     p.country === country &&
     (p.role === "supervisor" || (g === "preparers" && p.role === "data_entry")));
 
-function People({ people }: { people: SettingPerson[] | null }) {
+type Names = TransferSettingsView["names"];
+
+function People({ people, names }: { people: SettingPerson[] | null; names: Names }) {
   const c = useCopy(TRANSFERS_COPY);
   return (
     <ul>
       {(people ?? []).map((p) => (
         <li key={p.id}>
-          <Mail value={p.email} />
+          <Who name={names[p.id]} mail={p.email} />
           {!p.factor && <b className="text-destructive"> · {c.noFactor}</b>}
         </li>
       ))}
@@ -179,8 +181,9 @@ function Form({
                     }
                   />
                   <span className="min-w-0">
-                    <Mail value={p.email} />{" "}
+                    <Who name={view.names[p.id]} mail={p.email} />{" "}
                     <span className="text-muted-foreground">
+                      {" · "}
                       {c.role[p.role]}
                       {elsewhere && ` · ${c.takenIn}`}
                     </span>
@@ -248,7 +251,15 @@ function Form({
   );
 }
 
-function Setting({ s, onDone }: { s: TransferSetting; onDone: (note: string) => void }) {
+function Setting({
+  s,
+  view,
+  onDone,
+}: {
+  s: TransferSetting;
+  view: TransferSettingsView;
+  onDone: (note: string) => void;
+}) {
   const c = useCopy(TRANSFERS_COPY);
   const locale = useLocale();
   const yes = useSend();
@@ -283,7 +294,7 @@ function Setting({ s, onDone }: { s: TransferSetting; onDone: (note: string) => 
           <div key={g}>
             <dt className="font-semibold">{c.who[g].title}</dt>
             <dd>
-              <People people={s[g]} />
+              <People people={s[g]} names={view.names} />
             </dd>
           </div>
         ))}
@@ -293,7 +304,12 @@ function Setting({ s, onDone }: { s: TransferSetting; onDone: (note: string) => 
           <p className="text-muted-foreground">
             {s.mine
               ? c.proposedMine
-              : c.proposedBy(s.proposed_by ?? c.role.admin, formatDate(s.proposed_at, locale))}{" "}
+              : c.proposedBy(
+                  [view.proposers[s.id] && isolate(view.proposers[s.id]), s.proposed_by]
+                    .filter(Boolean)
+                    .join(" ") || c.role.admin,
+                  formatDate(s.proposed_at, locale),
+                )}{" "}
             <bdi>{s.reason}</bdi>
           </p>
           {!s.mine && (
@@ -357,7 +373,7 @@ export function TransferSettings({ country }: { country: string }) {
       {live.length === 0 && !form && <p className="font-semibold">{c.noSettings}</p>}
       <ul className="space-y-3">
         {live.map((s) => (
-          <Setting key={s.id} s={s} onDone={done} />
+          <Setting key={s.id} s={s} view={res.data} onDone={done} />
         ))}
       </ul>
       {form ? (

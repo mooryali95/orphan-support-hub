@@ -104,6 +104,13 @@ export type OfficerRow = {
   me: boolean;
 };
 
+/** من يصلح للتكليف، ومن غاب لأنّه بلا عاملٍ ثانٍ، واسم كلّ من في القائمتين بمعرّفه. */
+export type OfficerCandidates = {
+  people: { user_id: string; name: string | null; email_masked: string }[];
+  no_factor: number;
+  names: Record<string, string>;
+};
+
 export const TICKET_ERRORS = [
   "not_found",
   "forbidden",

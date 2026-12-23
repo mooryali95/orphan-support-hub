@@ -26,6 +26,7 @@ export const PEOPLE = {
   owner: { email: "owner@example.org", role: "care_org" },
 };
 export const personId = (name) => uuid("99", Object.keys(PEOPLE).indexOf(name) + 1);
+const fullName = (name) => `Test ${name}`;
 const masked = (name) => PEOPLE[name].email.replace(/^(..).*@/, "$1***@");
 
 /** معرّف دالّة الخادم في العنوان بصمةٌ يصدرها البناء: تُقرأ أسماؤها من ناتجه. */
@@ -569,6 +570,10 @@ export class World {
             role: PEOPLE[n].role,
             country: PEOPLE[n].role === "admin" ? null : "LK",
           })),
+          names: Object.fromEntries(
+            ["entry", "approver", "second", "confirmer"].map((n) => [personId(n), fullName(n)]),
+          ),
+          proposers: Object.fromEntries(this.settings.map((s) => [s.id, fullName(s.by)])),
         });
       case "proposeTransferSetting":
         if (d.reason.length < 10) return no("reason_required");
@@ -593,7 +598,7 @@ export class World {
         return ok({ ok: true, id: "h", already_sent: 0 });
       }
       case "getTransferHolds":
-        return ok({ officer: false, items: [] });
+        return ok({ officer: false, items: [], codes: {} });
       case "getOrgTransfers":
         return ok({
           batches:
