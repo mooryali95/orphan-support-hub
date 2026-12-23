@@ -98,9 +98,10 @@ REVOKE ALL ON public.refund_decided FROM PUBLIC, anon, authenticated;
 --  * `road` من يملك باقيه: `transfer` ما يستطيع إعداد جهته إرساله، و`fund` كلّ ما عداه وكلّ شهرٍ بدأ فيه تخصيص.
 --    وما وُعد بردّه أو رُدّ أو نُوزع لا طريق له.
 --  * شهر البدء يحكم به إعدادُ الجهة التي كانت للطفل حين دُفع (`transfer_carried`)، ثم يُرسل تحت جهته اليوم. وما عاد من
---    جهةٍ لا يصير خارج النظام أبداً (`kept`). وما دُفع له عند جهةٍ بلا إعدادٍ ويسبق شهرَ بدء جهته اليوم فلا أحد يعرف
---    أسُوّي باليد أم لا (`undecided`): لا يُرسل ولا يُوعد بردّه حتى يقول مديرٌ أيّهما، ولو أُنفق بعضه من سجلّ الدعم،
---    ويبقى في التنبيه.
+--    جهةٍ لا يصير خارج النظام أبداً (`kept`).
+--  * `undecided`: ما دُفع عند جهةٍ لم يكن لها إعدادٌ يوماً لا يعرف أحدٌ أسُوّي باليد أم لا، أيّاً كان شهره وأيّاً كان شهر
+--    بدء جهةٍ انتقل إليها الطفل بعدها. لا يُرسل ولا يُوعد بردّه من نفسه، ولو أُنفق بعضه من سجلّ الدعم، ويبقى في التنبيه.
+--    يُجيب عنه أوّلُ إعدادٍ لجهته بشهر بدئه، أو قولُ مديرٍ عمّا دُفع قبل انتقال الطفل.
 --  * `_unsent`: ما لم يخرج في تحويلٍ مسجَّل، أو خرج وعاد. يُطرح ما أُرسل قبل كلّ ربط، فيبقى الدور سريعاً مهما طال السجلّ.
 --    و`_before` ما دُفع قبل يومٍ وحده.
 CREATE FUNCTION public.payment_places(_country TEXT DEFAULT NULL, _org UUID DEFAULT NULL, _sponsorships UUID[] DEFAULT NULL,
@@ -171,8 +172,9 @@ BEGIN
         AND COALESCE(CASE WHEN k.source_id IS NULL THEN x.month < t.start_month AND x.paid_on < public.cc_local_day(t.decided_at)
                           ELSE k.outside END, false) AS outside) c0
     CROSS JOIN LATERAL (SELECT c0.came, c0.outside,
-        NOT c0.came AND k.source_id IS NOT NULL AND k.outside IS NULL AND COALESCE(x.month < t.start_month, false) AS undecided,
-        t.id IS NOT NULL AND NOT c0.outside AND (x.month >= t.start_month OR c0.came OR k.outside IS FALSE) AS can_send) c
+        NOT c0.came AND CASE WHEN k.source_id IS NULL THEN t.id IS NULL ELSE k.outside IS NULL END AS undecided) c1
+    CROSS JOIN LATERAL (SELECT c1.*,
+        t.id IS NOT NULL AND NOT c1.outside AND NOT c1.undecided AND (x.month >= t.start_month OR c1.came OR k.outside IS FALSE) AS can_send) c
     CROSS JOIN LATERAL (SELECT x.paid - x.refunded AS net, COALESCE(f.approved, 0) AS approved, COALESCE(f.draft, 0) AS draft,
         rd.id IS NOT NULL OR br.id IS NOT NULL
           OR (rf.sponsorship_id IS NOT NULL AND l.id IS NULL AND NOT c.came AND NOT c.outside AND NOT c.undecided AND NOT EXISTS (
@@ -224,21 +226,16 @@ BEGIN
                               OR EXISTS (SELECT 1 FROM public.disbursements n WHERE n.guest_support_id = x.source_id AND n.status <> 'returned')));
 END $$;
 
--- انتقل الطفل إلى جهةٍ أخرى: يُحفظ حكم شهر البدء على ما دُفع له قبل أن ينتقل. وإن لم يكن لأيٍّ من الجهتين إعدادٌ فلا حكم
--- بعدُ: يحكم به من يقرّر أوّل إعداد. وإن كان الإعداد للجديدة وحدها فلا أحد قال أسُوّيت أشهره عند القديمة: يُسأل عنها مدير.
+-- انتقل الطفل إلى جهةٍ أخرى: يُحفظ حكم شهر البدء على ما دُفع له قبل أن ينتقل. وإن لم يكن للقديمة إعدادٌ فلا أحد قال أسُوّيت
+-- أشهره عندها: يُحفظ ذلك فراغاً (`outside`) لا يملؤه إلا قولُ مدير، مهما انتقل الطفل بعدها وأيّاً كان إعداد الجديدة.
 -- وأوّل شهرٍ دفعه ضيفٌ ولم يربطه بعد من هذا المال.
 CREATE FUNCTION public.transfer_carry() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _t public.transfer_settings;
 BEGIN
   SELECT * INTO _t FROM public.transfer_settings WHERE org_id = OLD.org_id AND country_code = OLD.country_code AND status = 'active';
-  IF _t.id IS NULL AND NOT EXISTS (SELECT 1 FROM public.transfer_settings t WHERE t.org_id = NEW.org_id
-                                    AND t.country_code = NEW.country_code AND t.status = 'active') THEN RETURN NULL; END IF;
-  -- بقيت بلا جوابٍ وصلُحت للإرسال عند هذه الجهة: لا يُسأل عنها في التالية.
-  UPDATE public.transfer_carried k SET outside = false FROM public.paid_sums x
-   WHERE k.orphan_id = NEW.id AND k.outside IS NULL AND x.source_id = k.source_id AND x.month >= _t.start_month;
   INSERT INTO public.transfer_carried (source_id, orphan_id, from_org, outside)
-  SELECT q.source_id, NEW.id, OLD.org_id, CASE WHEN _t.id IS NOT NULL THEN q.month < _t.start_month AND q.paid_on < public.cc_local_day(_t.decided_at) END
+  SELECT q.source_id, NEW.id, OLD.org_id, q.month < _t.start_month AND q.paid_on < public.cc_local_day(_t.decided_at)
     FROM (SELECT x.source_id, x.month, x.paid_on FROM public.paid_sums x WHERE x.orphan_id = NEW.id
           UNION ALL
           SELECT g.id, date_trunc('month', public.cc_local_day(g.paid_at))::date, public.cc_local_day(g.paid_at) FROM public.guest_supports g

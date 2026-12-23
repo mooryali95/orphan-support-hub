@@ -810,7 +810,7 @@ BEGIN
 END $$;
 
 -- أشهرٌ دُفعت لطفلٍ عند جهةٍ بلا إعداد ثم انتقل إلى جهةٍ تُرسل: أسُوّيت باليد أم لم تُسوَّ؟ يقولها مديرٌ بسبب، ولا يقولها
--- صاحب أيٍّ من الجهتين. «لم تُسوَّ» تُدخلها التحويل القادم بمن يجهّزه ومن يعتمده. وما أُنفق بعضه من سجلّ الدعم يُسأل عن
+-- صاحب أيٍّ من الجهتين. وما دامت جهته اليوم بلا إعدادٍ فلا يُسأل عنها: لا يُرسل من عندها شيءٌ بعد. «لم تُسوَّ» تُدخلها التحويل القادم بمن يجهّزه ومن يعتمده. وما أُنفق بعضه من سجلّ الدعم يُسأل عن
 -- باقيه. وقولٌ أخطأ يُصحَّح ما لم تدخل تحويلاً أو يُنفق كلّها.
 CREATE FUNCTION public.transfer_moved_open(_country TEXT, _orphan UUID DEFAULT NULL)
 RETURNS TABLE (source_id UUID, kind TEXT, orphan_id UUID, org_id UUID, from_org UUID, month DATE, amount NUMERIC, currency TEXT,
@@ -821,7 +821,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
     FROM public.payment_places(_country, NULL, ARRAY(SELECT v.sponsorship_id FROM public.transfer_carried c JOIN public.paid_sums v ON v.source_id = c.source_id
            WHERE (_orphan IS NULL OR c.orphan_id = _orphan) AND (c.outside IS NULL OR c.decided_at IS NOT NULL)), true) x
     JOIN public.transfer_carried k ON k.source_id = x.source_id
-   WHERE (x.undecided OR k.decided_at IS NOT NULL)
+   WHERE ((x.undecided AND x.setting_id IS NOT NULL) OR k.decided_at IS NOT NULL)
      AND x.state = 'paid' AND x.batch_id IS NULL AND x.paid - x.refunded - x.in_fund > 0 AND x.promised = 0 AND NOT x.came_back
 $$;
 
@@ -1103,9 +1103,9 @@ BEGIN
     'lines', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', l.id, 'line_no', l.line_no, 'child', o.display_name,
         'month', to_char(l.month, 'YYYY-MM'), 'paid', l.paid, 'refunded', l.refunded, 'fee', l.fee, 'sent', l.sent_amount,
         'resent', l.resent,
-        -- شهرٌ قبل بداية هذه الجهة جاء مع طفلٍ انتقل إليها: يراه من يعتمد فيسأل قبل أن يخرج المال.
+        -- شهرٌ دُفع والطفل عند جهةٍ أخرى، أيّاً كان: يراه من يعتمد فيسأل قبل أن يخرج المال.
         'moved', (SELECT COALESCE(c.name, '') FROM public.transfer_carried k LEFT JOIN public.care_organizations c ON c.id = k.from_org
-                   WHERE k.source_id = COALESCE(l.payment_id, l.guest_support_id) AND k.outside IS FALSE AND l.month < _t.start_month),
+                   WHERE k.source_id = COALESCE(l.payment_id, l.guest_support_id) AND k.from_org IS DISTINCT FROM _b.org_id),
         'row', CASE WHEN d.id IS NOT NULL THEN jsonb_build_object('id', d.id, 'status', d.status,
           'handed_on', d.handed_on, 'handed_amount', d.handed_amount, 'handed_currency', d.handed_currency,
           'due', u.due, 'short', d.handed_amount < u.due,
