@@ -407,6 +407,35 @@ BEGIN
 END $$;
 ROLLBACK TO mp;
 
+-- MP-14 كفالةٌ لها عملةُ دفعٍ غير عملة حاجة الطفل، بحوالةٍ من البنك: كلّ شاشةٍ تقول ما وعد به صاحبها، ويُؤكَّد بما تقوله الشاشة.
+DO $$
+DECLARE _s UUID := gen_random_uuid(); _c JSONB; _call TEXT;
+BEGIN
+  UPDATE public.orphans SET currency = 'EUR' WHERE id = pg_temp.child(1);
+  INSERT INTO public.sponsorships (id, sponsor_id, orphan_id, amount, currency, status, provider, charge_amount, charge_currency, fx_pair, fx_rate, fx_as_of, fx_source)
+  VALUES (_s, pg_temp.who('sponsor'), pg_temp.child(1), 50, 'EUR', 'pending_payment', 'manual', 54, 'USD', 'USD/EUR', 0.925926, current_date, 'اختبار');
+  _c := pg_temp.as_user('plain', format('admin_decision_context(''transfer'', %L)', _s));
+  PERFORM pg_temp.is('شاشة التأكيد', concat_ws(' ', _c->>'amount', _c->>'currency'), '54.00 USD');
+  PERFORM pg_temp.is('وسطر الصندوق', (pg_temp.inbox_of('transfer') LIKE '%54.00 USD%')::text, 'true');
+  PERFORM pg_temp.is('والسجلّات والتصدير والقائمة', concat_ws(' ',
+    (SELECT concat_ws('/', x->>'amount', x->>'currency') FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_records(''sponsorships'')')->'rows') x WHERE x->>'id' = _s::text),
+    (SELECT string_agg(DISTINCT concat_ws('/', x->>'amount', x->>'currency'), ' ') FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_export(''sponsorships'')')) x)), '54.00/USD 54.00/USD');
+  -- يومُ القيد يومُ الرياض في أيّ ساعة ومن أيّ منطقة: اليوم يُقبل، ووقتُه لا يسبق ساعتنا، والغد لا يُقبل.
+  SET LOCAL timezone TO '<far>+48';
+  BEGIN
+    PERFORM pg_temp.as_user('plain', format('confirm_manual_transfer(%L, %L, %L, %L, %L)', _s, _c->>'amount', _c->>'currency', public.transfer_today() + 1, 'IN-MP14'));
+    RAISE EXCEPTION 'FAIL — قُبل قيدٌ بتاريخ الغد';
+  EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+  _call := format('confirm_manual_transfer(%L, %L, %L, %L, %L)', _s, _c->>'amount', _c->>'currency', public.transfer_today(), 'IN-MP14');
+  PERFORM pg_temp.is('يسجّلها الأوّل بما في شاشته، ويؤكّدها الثاني', concat_ws(' ', pg_temp.as_user('plain', _call), pg_temp.as_user('finance', _call)->>'state'), '{"state": "recorded", "mismatch": false} confirmed');
+  SET LOCAL timezone TO 'UTC';
+  PERFORM pg_temp.is('ويومُها يومُ قيدها', (SELECT (public.cc_local_day(p.paid_at) = public.transfer_today() AND p.paid_at <= now())::text FROM public.sponsorship_payments p WHERE p.sponsorship_id = _s), 'true');
+  PERFORM pg_temp.is('قائمةٌ بما دُفع', (SELECT s.status || ' ' || p.amount || ' ' || p.currency FROM public.sponsorships s JOIN public.sponsorship_payments p ON p.sponsorship_id = s.id WHERE s.id = _s), 'active 54.00 USD');
+  PERFORM pg_temp.is('وقائمة الكفلاء', (SELECT x->>'monthly_by_currency' FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_list(''sponsors'')')->'rows') x WHERE x->>'id' = pg_temp.who('sponsor')::text), '[{"amount": 54.00, "currency": "USD"}]');
+  RAISE NOTICE 'PASS MP-14 ما وعد به الكافل بعملته هو ما يراه المدير ويؤكّده';
+END $$;
+ROLLBACK TO mp;
+
 -- MP-16 وصل التحويل ناقصاً وقد سُلّم طفلٌ نصيبه كاملاً: ما بقي للآخرين هو ما بقي في اليد، لا أكثر.
 DO $$
 DECLARE _s UUID; _b UUID; _d UUID; _e UUID;

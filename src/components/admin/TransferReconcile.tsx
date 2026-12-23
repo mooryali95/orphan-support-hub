@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { getDecisionContext } from "@/lib/inbox.functions";
 import { confirmManualTransfer } from "@/lib/manual-payments.functions";
 import { formatDate, formatMoney } from "@/lib/format";
+import { riyadhToday } from "@/lib/riyadh-day";
 
 type TransferContext = {
   sponsorship_id: string;
@@ -36,8 +37,6 @@ type TransferContext = {
   name: string;
   awaiting: boolean;
 };
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 /**
  * مطابقة التحويل البنكي قبل تفعيل الكفالة (UX-15).
@@ -69,7 +68,7 @@ export function TransferReconcile({
   const ctx = raw ? (JSON.parse(raw) as TransferContext | null) : null;
 
   const [amount, setAmount] = useState("");
-  const [valueDate, setValueDate] = useState(today);
+  const [valueDate, setValueDate] = useState(() => riyadhToday());
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
   const [accept, setAccept] = useState(false);
@@ -164,7 +163,7 @@ export function TransferReconcile({
           <Input
             id={`${id}-date`}
             type="date"
-            max={today()}
+            max={riyadhToday()}
             value={valueDate}
             onChange={(e) => setValueDate(e.target.value)}
             className="mt-1.5"

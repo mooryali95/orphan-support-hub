@@ -1782,6 +1782,8 @@ DECLARE
   _rec      public.manual_transfer_recordings%ROWTYPE;
   _exp_cur  TEXT;
   _exp_amt  NUMERIC;
+  -- يومُ القيد يومُ المنصّة (الرياض). وما قُيّد اليوم بعد منتصف ليلها لا يُكتب له وقتٌ لم يأتِ بعد.
+  _on       TIMESTAMPTZ := LEAST(_value_date::timestamp AT TIME ZONE 'UTC', now());
 BEGIN
   IF NOT public.is_admin() THEN
     RAISE EXCEPTION 'confirm_manual_transfer: not authorised' USING ERRCODE = '42501';
@@ -1803,7 +1805,7 @@ BEGIN
   IF _cur !~ '^[A-Z]{3}$' THEN
     RAISE EXCEPTION 'confirm_manual_transfer: the received currency is required' USING ERRCODE = '22023';
   END IF;
-  IF _value_date IS NULL OR _value_date > current_date
+  IF _value_date IS NULL OR _value_date > public.cc_local_day(now())
      OR _value_date < (_s.created_at AT TIME ZONE 'UTC')::date - 7 THEN
     RAISE EXCEPTION 'confirm_manual_transfer: the value date must fall between the pledge and today'
       USING ERRCODE = '22023';
@@ -1869,7 +1871,7 @@ BEGIN
     UPDATE public.sponsorship_payments
        SET status = 'paid', amount = _received_amount, currency = _cur, provider = 'manual',
            provider_ref = _ref, fee_amount = _fee, net_amount = _received_amount - _fee,
-           paid_at = _value_date::timestamptz,
+           paid_at = _on,
            period_start = date_trunc('month', _value_date::timestamp)::date
      WHERE id = _payment;
   ELSE
@@ -1877,7 +1879,7 @@ BEGIN
       (sponsorship_id, sponsor_id, amount, currency, status, provider, provider_ref,
        fee_amount, net_amount, paid_at, period_start)
     VALUES (_sponsorship, _s.sponsor_id, _received_amount, _cur, 'paid', 'manual', _ref,
-            _fee, _received_amount - _fee, _value_date::timestamptz,
+            _fee, _received_amount - _fee, _on,
             date_trunc('month', _value_date::timestamp)::date)
     RETURNING id INTO _payment;
   END IF;
@@ -1890,7 +1892,7 @@ BEGIN
   END IF;
 
   UPDATE public.sponsorships
-     SET status = 'active', provider = 'manual', started_at = _value_date::timestamptz
+     SET status = 'active', provider = 'manual', started_at = _on
    WHERE id = _sponsorship;
 
   INSERT INTO public.manual_transfer_reconciliations
@@ -1911,6 +1913,36 @@ BEGIN
 
   RETURN jsonb_build_object('state', 'confirmed', 'payment_id', _payment, 'mismatch', _mismatch);
 END $fn$;
+
+-- وما يقرؤه المدير عن الكفالة هو ما تنتظره القاعدة: ما يدفعه صاحبها بعملته، لا مبلغ حاجة الطفل بعملتها. نموذج التأكيد يرسل
+-- العملة التي قرأها، فلو قرأ عملة الحاجة لم يُؤكَّد تحويلٌ صحيح.
+DO $patch$
+DECLARE _r RECORD; _def TEXT;
+BEGIN
+  FOR _r IN SELECT * FROM (VALUES
+    ('public.admin_transfer_context(uuid)', $a$'amount', s.amount, 'currency', s.currency,$a$,
+       $b$'amount', COALESCE(s.charge_amount, s.amount), 'currency', COALESCE(s.charge_currency, s.currency),$b$),
+    ('public.admin_decision_inbox()', $a$'تحويل بنكي · ' || s.amount::text || ' ' || s.currency$a$,
+       $b$'تحويل بنكي · ' || COALESCE(s.charge_amount, s.amount)::text || ' ' || COALESCE(s.charge_currency, s.currency)$b$),
+    ('public.admin_search(text,integer)', $a$'status', sp.status, 'amount', sp.amount, 'currency', sp.currency,$a$,
+       $b$'status', sp.status, 'amount', COALESCE(sp.charge_amount, sp.amount), 'currency', COALESCE(sp.charge_currency, sp.currency),$b$),
+    ('public.admin_search(text,integer)', $a$'amount', sp.amount,
+                                'currency', sp.currency,$a$,
+       $b$'amount', COALESCE(sp.charge_amount, sp.amount),
+                                'currency', COALESCE(sp.charge_currency, sp.currency),$b$),
+    ('public.admin_export(text)', $a$'type', s.type, 'amount', s.amount, 'currency', s.currency,$a$,
+       $b$'type', s.type, 'amount', COALESCE(s.charge_amount, s.amount), 'currency', COALESCE(s.charge_currency, s.currency),$b$),
+    ('public.admin_records(text,text,text,integer,integer)', $a$s.type::text AS type, s.amount, s.currency,$a$,
+       $b$s.type::text AS type, COALESCE(s.charge_amount, s.amount) AS amount, COALESCE(s.charge_currency, s.currency) AS currency,$b$),
+    -- وفي قائمة الدعم بلا حساب: ما هو قيد المراجعة لا يحجز طفلاً، ولو بقي موعد حجزه مكتوباً.
+    ('public.admin_guest_row(public.guest_supports)', $a$'reserved_until', _g.reserved_until,$a$,
+       $b$'reserved_until', CASE WHEN _g.status <> 'needs_review' THEN _g.reserved_until END,$b$)
+  ) v(fn, old, new) LOOP
+    _def := pg_get_functiondef(_r.fn::regprocedure);
+    IF length(_def) - length(replace(_def, _r.old, '')) <> length(_r.old) THEN RAISE EXCEPTION 'patch failed: %', _r.fn; END IF;
+    EXECUTE replace(_def, _r.old, _r.new);
+  END LOOP;
+END $patch$;
 
 -- ١٢) البريد: لأيّ حدثٍ هذا الإشعار، ليُكتب بلغة قارئه لا بنوعه العامّ ---------------------------------
 

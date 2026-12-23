@@ -814,13 +814,13 @@ BEGIN
         SELECT u.id, u.email, p.full_name,
                count(s.id) AS sponsorships,
                count(s.id) FILTER (WHERE s.status = 'active') AS active,
-               COALESCE(SUM(s.amount) FILTER (WHERE s.status = 'active'), 0) AS monthly,
+               COALESCE(SUM(COALESCE(s.charge_amount, s.amount)) FILTER (WHERE s.status = 'active'), 0) AS monthly,
                min(s.created_at) AS since,
-               -- لكلّ عملةٍ مجموعها (PRD-14): لا يُجمع يورو مع دولار.
+               -- لكلّ عملةٍ مجموعها (PRD-14): لا يُجمع يورو مع دولار. وبعملة ما يدفعه، كما في `paid`.
                (SELECT COALESCE(jsonb_agg(jsonb_build_object('currency', m.currency, 'amount', m.amount)
                                           ORDER BY m.currency), '[]'::jsonb)
-                  FROM (SELECT s2.currency, SUM(s2.amount) AS amount FROM public.sponsorships s2
-                         WHERE s2.sponsor_id = u.id AND s2.status = 'active' GROUP BY s2.currency) m)
+                  FROM (SELECT COALESCE(s2.charge_currency, s2.currency) AS currency, SUM(COALESCE(s2.charge_amount, s2.amount)) AS amount
+                          FROM public.sponsorships s2 WHERE s2.sponsor_id = u.id AND s2.status = 'active' GROUP BY 1) m)
                  AS monthly_by_currency
           FROM public.sponsorships s
           JOIN auth.users u ON u.id = s.sponsor_id
@@ -911,7 +911,7 @@ BEGIN
   -- ── الدعم بنوعه وحالته وعملته ──────────────────────────────────────
   WITH cells AS (
     SELECT 'sponsorship'::text AS kind, s.status::text AS status,
-           upper(btrim(s.currency)) AS currency, count(*) AS n, SUM(s.amount) AS amount
+           upper(btrim(COALESCE(s.charge_currency, s.currency))) AS currency, count(*) AS n, SUM(COALESCE(s.charge_amount, s.amount)) AS amount
       FROM public.sponsorships s GROUP BY 2, 3
     UNION ALL
     SELECT p.kind, p.status, upper(btrim(p.currency)), count(*), SUM(p.amount)
