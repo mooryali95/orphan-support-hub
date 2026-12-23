@@ -94,6 +94,7 @@ export function HandoverForm({
   }
 
   async function save() {
+    // من ضغط «إدخال» في حقلٍ والصورة تُجهَّز: الزرّ نفسه يقول ماذا يُنتظر.
     if (preparing) return;
     if (!shot) {
       setAsked(true);
@@ -293,10 +294,10 @@ export function HandoverForm({
           type="submit"
           size="lg"
           variant={shot ? "default" : "outline"}
-          disabled={busy}
+          disabled={busy || preparing}
           data-save-handover
         >
-          {busy ? c.wait : c.save}
+          {preparing ? c.preparing : busy ? c.wait : c.save}
         </Button>
         <Button type="button" variant="ghost" data-cannot onClick={() => setCannot(true)}>
           {c.cannot}

@@ -247,7 +247,9 @@ function Row({
           {code && (
             <>
               {" · "}
-              <bdi dir="ltr">{code}</bdi>
+              <bdi dir="ltr" className="whitespace-nowrap">
+                {code}
+              </bdi>
             </>
           )}
         </span>
