@@ -70,6 +70,7 @@ BEGIN
   _j := pg_temp.as_user('plain', 'admin_safeguarding_candidates()');
   SELECT array_agg(x->>'user_id') INTO _ids FROM jsonb_array_elements(_j->'people') x;
   IF pg_temp.who('plain')::text = ANY (_ids) THEN RAISE EXCEPTION 'FAIL — عُرض عليه أن يكلّف نفسه'; END IF;
+  IF _j->'requests' <> '[]'::jsonb OR (_j->>'active')::int <> 1 THEN RAISE EXCEPTION 'FAIL — طلبٌ ولم يُطلب، أو عدد المسؤولين: %', _j; END IF;
   IF pg_temp.who('sponsor')::text = ANY (_ids) OR pg_temp.who('supervisor')::text = ANY (_ids) THEN RAISE EXCEPTION 'FAIL — عُرض من ليس مديراً'; END IF;
   IF _bare::text = ANY (_ids) OR (_j->>'no_factor')::int < 1 THEN RAISE EXCEPTION 'FAIL — مديرٌ بلا عاملٍ ثانٍ: %', _j; END IF;
   IF NOT pg_temp.who('decider')::text = ANY (_ids) OR NOT EXISTS (SELECT 1 FROM jsonb_array_elements(_j->'people') x
@@ -77,6 +78,17 @@ BEGIN
     RAISE EXCEPTION 'FAIL — الاسم والبريد المقنّع: %', _j; END IF;
   PERFORM set_config('request.jwt.claims', json_build_object('sub', pg_temp.who('plain'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
   PERFORM public.admin_safeguarding_officer_set(pg_temp.who('decider'), true, 'تكليفٌ من القائمة');
+  -- طلبٌ ينتظر مديراً آخر: يخرج من القائمة، ويقرؤه من يعتمده باسمي الطالب والمعنيّ، ويُعرف طلبُ من هو.
+  _j := pg_temp.as_user('plain', 'admin_safeguarding_candidates()');
+  IF _j->'people' @> jsonb_build_array(jsonb_build_object('user_id', pg_temp.who('decider'))) THEN RAISE EXCEPTION 'FAIL — من طُلب له ما زال في القائمة'; END IF;
+  _j := pg_temp.as_user('owner', 'admin_safeguarding_candidates()');
+  IF _j->>'code' IS DISTINCT FROM 'not_admin' AND _j->'requests' IS NOT NULL THEN RAISE EXCEPTION 'FAIL — من ليس مديراً يقرأ الطلب: %', _j; END IF;
+  _j := pg_temp.as_user('decider', 'admin_safeguarding_candidates()');
+  IF NOT (_j->'requests'->0->>'about_me')::boolean OR (_j->'requests'->0->>'mine')::boolean
+     OR _j->'requests'->0->>'subject' NOT LIKE 'اسم decider · %•%' OR _j->'requests'->0->>'by' NOT LIKE 'اسم plain · %•%'
+     OR _j->'requests'->0->>'reason' <> 'تكليفٌ من القائمة' THEN RAISE EXCEPTION 'FAIL — الطلب لا يقول من ولِمَ: %', _j->'requests'; END IF;
+  INSERT INTO public.cc_safeguarding_officers (user_id, granted_by) VALUES (pg_temp.who('decider'), pg_temp.who('plain'));
+  UPDATE public.cc_safeguarding_officer_requests SET decision = 'approved', decided_by = pg_temp.who('officer'), decided_at = now();
   _j := pg_temp.as_user('plain', 'admin_safeguarding_candidates()');
   IF _j->'people' @> jsonb_build_array(jsonb_build_object('user_id', pg_temp.who('decider'))) THEN RAISE EXCEPTION 'FAIL — المكلَّف ما زال في القائمة'; END IF;
   IF _j->'names'->>(pg_temp.who('decider')::text) IS DISTINCT FROM 'اسم decider' THEN RAISE EXCEPTION 'FAIL — المكلَّف بلا اسم: %', _j->'names'; END IF;

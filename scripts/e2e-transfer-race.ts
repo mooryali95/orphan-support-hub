@@ -385,7 +385,7 @@ async function main() {
         await tx`update public.sponsorships set status = 'active', provider = 'fake', provider_subscription_id = ${`sub-${cur}`} where id = ${s}`;
         await tx`update public.guest_supports set sponsorship_id = ${s}, subscription_status = 'active', provider_subscription_id = ${`sub-${cur}`} where id = ${g}`;
         await tx`insert into public.orphan_freezes (orphan_id, reason, reason_code, frozen_by, frozen_at)
-                 values (pg_temp.child(1), 'سببٌ لا يُعرض', 'review', pg_temp.who('officer'), now() - interval '35 days') on conflict do nothing`;
+                 values (pg_temp.child(1), 'سببٌ لا يُعرض', 'documents', pg_temp.who('officer'), now() - interval '35 days') on conflict do nothing`;
       });
       await setup`select public.charge_held_month_tick()`;
       const [{ issue } = {}] = await setup`select id as issue from public.money_issues

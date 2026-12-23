@@ -659,6 +659,16 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
                  EXISTS (SELECT 1 FROM public.sponsorship_over v WHERE v.sponsorship_id = _sponsorship) AS over) h
 $$;
 
+-- الردّ ينهي الكفالة، والطفل المجمّد للمراجعة أو الحماية لا تُنهى كفالته بقرار من لا يعرف لِمَ جُمّد: ينتظر المدير، ويردّ
+-- مسؤول الحماية. والحالتان سواءٌ في الجواب فلا يُعرف منه أيّهما. ومن غادر طفلها أو انتهت لا يُسأل فيها عن تجميد.
+CREATE FUNCTION public.charge_hold_needs_officer(_sponsorship UUID) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT NOT public.cc_is_safeguarding_officer()
+     AND NOT EXISTS (SELECT 1 FROM public.sponsorship_over v WHERE v.sponsorship_id = _sponsorship)
+     AND EXISTS (SELECT 1 FROM public.orphan_freezes z JOIN public.sponsorships s ON s.orphan_id = z.orphan_id
+                  WHERE s.id = _sponsorship AND z.reason_code <> 'documents')
+$$;
+
 -- ما يحتاجه القرار: منذ متى، وما الذي يُردّ، وما يُسأل عنه قبل الردّ (`undecided`). لا سبب الحجز ولا اسم الكافل. وصاحب الجهة
 -- لا يقرّر في مالها.
 CREATE FUNCTION public.admin_charge_hold_context(_issue UUID) RETURNS jsonb
@@ -676,6 +686,7 @@ BEGIN
   SELECT v.cause, v.at INTO _cause, _at FROM public.sponsorship_over v WHERE v.sponsorship_id = _id;
   -- `cause`: held محتجزة، left غادر الطفل، ended انتهت بغير طلب صاحبها. و`country` ليفتح الرابط صفحة تحويلات دولته.
   RETURN jsonb_build_object('ok', true, 'country', _country, 'cause', COALESCE(_cause, 'held'), 'since', COALESCE(_at, public.sponsorship_held_since(_id))::date,
+    'officer_decides', public.charge_hold_needs_officer(_id),
     'payments', COALESCE((SELECT jsonb_agg(jsonb_build_object('month', to_char(u.month, 'YYYY-MM'), 'amount', u.amount,
         'currency', u.currency, 'in_open_batch', u.in_open_batch) ORDER BY u.month, u.source_id)
       FROM public.sponsorship_unsent(_id) u WHERE NOT u.undecided), '[]'::jsonb),
@@ -714,6 +725,7 @@ BEGIN
   PERFORM 1 FROM public.money_issues WHERE id = _issue AND status = 'open' FOR UPDATE;
   IF NOT FOUND THEN RETURN public.transfer_no('not_found'); END IF;
   IF _decision = 'refund' THEN
+    IF public.charge_hold_needs_officer(_id) THEN RETURN public.transfer_no('officer_decides'); END IF;
     IF EXISTS (SELECT 1 FROM public.sponsorship_unsent(_id) u WHERE u.in_open_batch) THEN RETURN public.transfer_no('in_open_batch'); END IF;
     -- شهرٌ قد يكون سُوّي باليد عند جهته الأولى: يُقال أوّلاً. وإلا وُعد صاحبه بردّ ما لم يُرسل وبقي شهرٌ لا يُردّ ولا يُسأل عنه.
     IF EXISTS (SELECT 1 FROM public.sponsorship_unsent(_id) u WHERE u.undecided) THEN RETURN public.transfer_no('moved_undecided'); END IF;
@@ -1003,7 +1015,7 @@ REVOKE ALL ON FUNCTION public.transfer_charge_stop_days(), public.sponsorship_he
   public.charge_resume_begin(UUID, UUID), public.admin_charge_hold_context(UUID),
   public.admin_charge_hold_decide(UUID, TEXT, TEXT), public.transfer_charge_stop_log(), public.charge_stop_follows_end(),
   public.refund_due_issue_follows(), public.refund_due_amount_follows(), public.refund_due_follows_dispute(),
-  public.charge_hold_moot(UUID), public.charge_hold_raise(UUID[]), public.charge_hold_pending(UUID[]),
+  public.charge_hold_moot(UUID), public.charge_hold_needs_officer(UUID), public.charge_hold_raise(UUID[]), public.charge_hold_pending(UUID[]),
   public.charge_hold_touch(UUID[]), public.refund_due_follow(UUID[]), public.charge_hold_on_end(), public.refund_due_sync(UUID),
   public.unsent_text(JSONB), public.child_exits_money(), public.bank_refund_target(UUID), public.admin_bank_refund_context(UUID),
   public.admin_bank_refund_record(UUID, DATE, TEXT, TEXT), public.admin_bank_refund_decide(UUID, BOOLEAN, TEXT) FROM PUBLIC, anon, authenticated;

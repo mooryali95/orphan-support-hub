@@ -2,6 +2,8 @@
 -- يقرؤه كلّ مدير. ومرشّح الفعل يقبل الأفعال ذات النقطة («disbursement.created»)، وكان يرفضها فلا تُرشَّح.
 -- وسجلّ التدقيق يعيد رمز ملفّ الطفل لا معرّفه، سواءٌ كُتب الكيان «orphan» أو «orphans»: كان الأوّل يُعيد المعرّف
 -- بلا رمز. الجسمان كما كانا (20261230120000 و20261209110000) إلا هذه الأسطر.
+-- ومن جمّد ملفّاً أو رفع تجميده لا يُسمّى لغير مسؤول الحماية إلا في «وثائق» (`freeze_actor_hidden`): اسمه يقول
+-- إنّه تجميد حماية. والشاشة تقول «الإدارة»، سواءٌ كان مراجعةً أو حماية.
 CREATE OR REPLACE FUNCTION public.admin_decision_log(_orphan uuid DEFAULT NULL::uuid, _kind text DEFAULT NULL::text, _before_at timestamp with time zone DEFAULT NULL::timestamp with time zone, _before_id text DEFAULT NULL::text, _limit integer DEFAULT 30)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -41,8 +43,11 @@ BEGIN
         AND (_before_at IS NULL OR (d.resolved_at, d.id::text) < (_before_at, _before_id))
       ORDER BY d.resolved_at DESC, d.id DESC LIMIT _n + 1)
     UNION ALL
-    (SELECT 'i' || lpad(g.id::text, 19, '0'), 'security', g.at, g.actor, g.kind, g.orphan_id, NULL, NULL, NULL,
+    (SELECT 'i' || lpad(g.id::text, 19, '0'), 'security', g.at,
+            CASE WHEN _officer OR NOT public.freeze_actor_hidden(g.kind, g.detail) THEN g.actor END,
+            g.kind, g.orphan_id, NULL, NULL, NULL,
             jsonb_strip_nulls(jsonb_build_object('action', g.detail->>'action', 'code', g.detail->>'code',
+                                                 'unnamed', CASE WHEN NOT _officer AND public.freeze_actor_hidden(g.kind, g.detail) THEN true END,
                                                  'reason', CASE WHEN g.kind <> 'sec_orphan_frozen' OR _officer
                                                                   THEN g.detail->>'reason' END)) AS detail
        FROM public.integrity_log g
@@ -133,3 +138,34 @@ BEGIN
     'has_more', jsonb_array_length(_rows) > _n,
     'facets', _facets);
 END $function$;
+
+-- سجلّ الاطّلاع يجيب «من فتح ملفّ هذا الطفل؟»: الموظّف يُسمّى، فبريدٌ مقنّع لا يُسأل عنه أحد. والكافل يبقى مقنّعاً.
+CREATE FUNCTION public.access_viewer_name(_viewer uuid) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT COALESCE(
+      CASE WHEN public.has_role(u.id, 'admin') OR EXISTS (SELECT 1 FROM public.country_staff s WHERE s.user_id = u.id)
+             THEN left(NULLIF(btrim(p.full_name), ''), 80) END,
+      public.mask_email(u.email))
+    FROM auth.users u LEFT JOIN public.profiles p ON p.id = u.id WHERE u.id = _viewer
+$fn$;
+REVOKE ALL ON FUNCTION public.access_viewer_name(uuid) FROM PUBLIC, anon, authenticated;
+
+DO $patch$
+DECLARE _r RECORD; _def TEXT;
+BEGIN
+  FOR _r IN SELECT * FROM (VALUES
+    (1, 'public.child_access_summary(uuid)', $a$'viewer', public.mask_email(u.email),$a$,
+        $b$'viewer', public.access_viewer_name(u.id),$b$),
+    (2, 'public.admin_records(text,text,text,integer,integer)', $a$l.viewed_at AS created_at, l.scopes, u.email,$a$,
+        $b$l.viewed_at AS created_at, l.scopes, l.viewer_id, u.email,$b$),
+    (3, 'public.admin_records(text,text,text,integer,integer)', $a$'viewer', public.mask_email(b.email),$a$,
+        $b$'viewer', public.access_viewer_name(b.viewer_id),$b$)
+  ) v(n, fn, old, new) ORDER BY n
+  LOOP
+    _def := pg_get_functiondef(_r.fn::regprocedure);
+    IF length(_def) - length(replace(_def, _r.old, '')) <> length(_r.old) THEN
+      RAISE EXCEPTION 'patch failed: % (%)', _r.fn, _r.n;
+    END IF;
+    EXECUTE replace(_def, _r.old, _r.new);
+  END LOOP;
+END $patch$;

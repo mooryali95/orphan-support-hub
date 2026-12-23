@@ -1142,7 +1142,8 @@ BEGIN
                     SELECT c.org_id, c.currency, public.transfer_verdict_label(COALESCE(c.reason, 'ok'), c.hold, _off), 0, 0,
                            (count(*) FILTER (WHERE c.reason IS NULL))::int, (count(*) FILTER (WHERE c.reason IS NOT NULL AND NOT c.outside))::int,
                            0, 0, COALESCE(sum(c.free) FILTER (WHERE c.reason IS NULL), 0),
-                           COALESCE(sum(c.free) FILTER (WHERE c.reason IS NOT NULL AND NOT c.outside), 0),
+                           -- مجموع ما عُدّ نفسه: ما وُعد برده أو نوزع فيه في العدد، فهو في المبلغ. وإلا قال نقصُه لفريق الدولة إنّ خصماً رُدّ.
+                           COALESCE(sum(c.free + c.promised + c.disputed) FILTER (WHERE c.reason IS NOT NULL AND NOT c.outside), 0),
                            (count(*) FILTER (WHERE c.reason = 'before_start' AND c.free > 0))::int,
                            COALESCE(sum(c.free) FILTER (WHERE c.reason = 'before_start'), 0),
                            (count(*) FILTER (WHERE c.reason <> 'before_start' AND c.fund_state = 'part_in_fund' AND c.free > 0))::int,

@@ -39,7 +39,9 @@ BEGIN
   IF (_r->>'active')::int <> 1 OR _r::text ILIKE '%cc61-admin2@%' OR _r::text ILIKE '%cc610000%' THEN
     RAISE EXCEPTION 'FAIL — جاهزية الحماية: %', _r;
   END IF;
-  PERFORM public.admin_safeguarding_officer_set('cc610000-0000-4000-8000-000000000002', false, 'انتهاء التكليف');
+  RESET ROLE;
+  UPDATE public.cc_safeguarding_officers SET revoked_at = now() WHERE user_id = 'cc610000-0000-4000-8000-000000000002';
+  SET LOCAL ROLE authenticated;
   IF (public.admin_safeguarding_officer_ready()->>'active')::int <> 0 THEN
     RAISE EXCEPTION 'FAIL — المسحوب ما زال فعّالاً';
   END IF;

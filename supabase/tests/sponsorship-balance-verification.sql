@@ -195,7 +195,7 @@ BEGIN
   UPDATE public.sponsorships SET status = 'cancelled', ended_at = now() WHERE id = s10; PERFORM set_config('request.jwt.claims', '', true);
   PERFORM pg_temp.settle(pg_temp.tf_claimed_guest(pg_temp.child(11), 45, 'USD', _m + 6, pg_temp.who('sponsor2')), 1.5);
   INSERT INTO public.orphan_freezes (orphan_id, reason, reason_code, frozen_by, frozen_at)
-  SELECT pg_temp.child(n), 'سببٌ لا يُعرض', 'review', pg_temp.who('officer'), now() - interval '32 days' FROM generate_series(5, 6) n;
+  SELECT pg_temp.child(n), 'سببٌ لا يُعرض', 'documents', pg_temp.who('officer'), now() - interval '32 days' FROM generate_series(5, 6) n;
   PERFORM public.transfer_charge_stop_tick(); PERFORM public.charge_held_month_tick();
   FOR _x IN SELECT * FROM public.charge_pauses_due() LOOP PERFORM public.mark_charge_pause_result(_x.stop_id, 'pause', 'ok', NULL); END LOOP;
   PERFORM public.transfer_charge_stop_tick(); PERFORM public.charge_held_month_tick();
@@ -256,7 +256,7 @@ BEGIN
   _s := (SELECT sponsorship_id FROM public.sponsorship_payments WHERE id = _p);
   PERFORM pg_temp.want('اعتماد 40', 'plain', format('admin_fund_allocation_approve(%L, %L)', pg_temp.fund('sponsorship', _s, 40), 'رأيت كشف المكتب'), 'ok');
   PERFORM pg_temp.is('خُصّص بعضها', pg_temp.parts('USD') || ' | ' || pg_temp.places('USD'), '100 0 0 0 0 0 40 0 0 60 | 40 0 0 0 0 60');
-  INSERT INTO public.orphan_freezes (orphan_id, reason, reason_code, frozen_by, frozen_at) VALUES (pg_temp.child(1), 'سببٌ لا يُعرض', 'review', pg_temp.who('officer'), now() - interval '32 days');
+  INSERT INTO public.orphan_freezes (orphan_id, reason, reason_code, frozen_by, frozen_at) VALUES (pg_temp.child(1), 'سببٌ لا يُعرض', 'documents', pg_temp.who('officer'), now() - interval '32 days');
   PERFORM public.transfer_charge_stop_tick(); PERFORM public.charge_held_month_tick();
   PERFORM pg_temp.is('بلا إعدادٍ لا سؤال', (SELECT count(*)::text FROM public.money_issues WHERE sponsorship_id = _s AND kind = 'charge_held_month'), '0');
   PERFORM pg_temp.open_a('wamy_bears', _m);

@@ -240,7 +240,6 @@ DECLARE _allowed TEXT[] := ARRAY[
     'published_ui_messages(text)',
     'sponsorship_pay_options(uuid)', -- عملات الدفع لملفٍّ منشور وسعرها المعروض (بلا بيانات طفل)
     'suggest_orphans_for_amount(numeric,uuid,integer)',
-    'submit_safeguarding_report(text,text,text,text)', -- بلاغ حماية طفل: كتابةٌ فقط، تُعيد المعرّف وحده
     'support_catalog(text)',
     'trait_model(text)',
     'transfer_support_open(uuid)', -- هل يُقبل مالٌ جديد لهذا الطفل حيث يُرسَل: نعم أو لا بلا سبب
@@ -503,6 +502,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_resolve_money_issue(uuid,text)',
     'admin_retention_schedule()',
     'admin_review_office_report(uuid,boolean)',
+    'admin_safeguarding_officer_decide(uuid,boolean,text)', -- مديرٌ غير الطالب وغير المعنيّ، بمستوى aal2
     'admin_safeguarding_officer_ready()',
     'admin_safeguarding_officer_set(uuid,boolean,text)',
     'admin_safeguarding_officers()',
@@ -791,7 +791,6 @@ DECLARE _allowed TEXT[] := ARRAY[
     'sponsorship_ledger(uuid)',
     'sponsorship_pay_options(uuid)',
     'submit_progress_report(jsonb)',
-    'submit_safeguarding_report(text,text,text,text)',
     'suggest_orphans_for_amount(numeric,uuid,integer)',
     'suggest_orphans_for_sponsor(numeric,text,integer)',
     'support_catalog(text)',

@@ -326,7 +326,7 @@ END $$;
 
 -- 7) حقّ صاحب البيانات: يُصدَّر له، ويُمحى له وحده
 DO $$
-DECLARE _why TEXT := 'طلب محو من صاحب البيانات'; _r JSONB; _donor UUID; _guest UUID; _others INT;
+DECLARE _why TEXT := 'طلب محو من صاحب البيانات'; _r JSONB; _note JSONB; _plain UUID := public.cc_member_contact('9d100000-0000-4000-8000-000000000006'); _donor UUID; _guest UUID; _others INT;
 BEGIN
   _donor := public.cc_member_contact('9d100000-0000-4000-8000-000000000001');
   _guest := public.cc_member_contact('9d100000-0000-4000-8000-000000000007');
@@ -335,15 +335,17 @@ BEGIN
   PERFORM public.set_my_gift_dedication('pledge', '9d600000-0000-4000-8000-000000000001', 'dear');
   PERFORM pg_temp.as_user(6);
   _r := public.cc_dsr_export(_donor, 'طلب صاحب البيانات بالبريد');
-  IF (SELECT string_agg((x->>'gift') || ':' || (x->>'relation'), ',' ORDER BY x->>'gift')
-        FROM jsonb_array_elements(_r->'dedications') x) IS DISTINCT FROM 'pledge:dear,sponsorship:father' THEN
-    RAISE EXCEPTION 'FAIL — التصدير: %', _r->'dedications';
+  -- الملفّ يفتحه المدير الذي يُعدّه: يقول أين يجد صاحبه ما اختاره، ولا يقول ما اختار، ولا أنّه اختار شيئاً.
+  _note := _r->'dedications_note';
+  IF _r::text ~ '"(mother|father|dear)"|"dedications"' OR _note->>'ar' NOT LIKE '%تجده في حسابك%' OR _note->>'en' IS NULL THEN
+    RAISE EXCEPTION 'FAIL — ملفّ التصدير يقول للمدير عمّن أُهدي العطاء: %', _r;
   END IF;
   _r := public.cc_dsr_export(_guest, 'طلب صاحب البيانات بالبريد');
-  IF (SELECT string_agg((x->>'gift') || ':' || (x->>'relation'), ',')
-        FROM jsonb_array_elements(_r->'dedications') x) IS DISTINCT FROM 'guest_support:father' THEN
-    RAISE EXCEPTION 'FAIL — تصدير من طالب بدعم ضيف: %', _r->'dedications';
+  IF _r::text ~ '"(mother|father|dear)"|"dedications"' OR _r->'dedications_note' IS DISTINCT FROM _note THEN
+    RAISE EXCEPTION 'FAIL — ملفّ من طالب بدعم ضيفٍ يفترق عن غيره: %', _r;
   END IF;
+  _r := public.cc_dsr_export(_plain, 'طلب صاحب البيانات بالبريد');
+  IF _r->'dedications_note' IS DISTINCT FROM _note THEN RAISE EXCEPTION 'FAIL — من لم يُهدِ شيئاً يفترق ملفّه'; END IF;
   _r := public.cc_dsr_erase(_donor, _why, true);
   IF (_r->>'gift_dedications')::int <> 2 THEN RAISE EXCEPTION 'FAIL — المحو لم يعدّ: %', _r; END IF;
   RESET ROLE;
@@ -394,7 +396,7 @@ BEGIN
   END IF;
   SELECT array_agg(p.proname::text ORDER BY p.proname) INTO _fns FROM pg_proc p
    WHERE p.pronamespace = 'public'::regnamespace AND p.prosrc ~ 'gift_dedications?\M';
-  IF _fns IS DISTINCT FROM ARRAY['cc_dsr_erase', 'cc_dsr_export', 'cc_retention_sweep', 'contact_gift_dedications',
+  IF _fns IS DISTINCT FROM ARRAY['cc_dsr_erase', 'cc_retention_sweep', 'contact_gift_dedications',
        'guest_gift_dedication_set', 'my_gift_dedications', 'public_guest_receipt', 'set_my_gift_dedication'] THEN
     RAISE EXCEPTION 'FAIL — دالّةٌ أخرى تذكر الجدول: %', _fns;
   END IF;

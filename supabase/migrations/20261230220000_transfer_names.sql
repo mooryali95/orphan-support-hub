@@ -36,7 +36,7 @@ $$;
 -- من يُكلَّف بالحماية: مديرٌ غيرك بعاملٍ ثانٍ وليس مكلَّفاً الآن. ومن بلا عاملٍ يُعدّ ولا يُسمّى، فيُعرف لِمَ غاب.
 CREATE FUNCTION public.admin_safeguarding_candidates() RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
-DECLARE _list JSONB; _left INTEGER; _names JSONB;
+DECLARE _list JSONB; _left INTEGER; _names JSONB; _asks JSONB;
 BEGIN
   PERFORM public.transfer_need_admin();
   SELECT COALESCE(jsonb_agg(jsonb_build_object('user_id', q.id, 'name', q.name, 'email_masked', q.mail) ORDER BY q.name NULLS LAST, q.mail)
@@ -47,10 +47,19 @@ BEGIN
             FROM (SELECT DISTINCT user_id FROM public.user_roles WHERE role = 'admin') r JOIN auth.users u ON u.id = r.user_id
             LEFT JOIN public.profiles p ON p.id = u.id
            WHERE u.id <> auth.uid() AND NOT EXISTS (
-             SELECT 1 FROM public.cc_safeguarding_officers o WHERE o.user_id = u.id AND o.revoked_at IS NULL)) q;
+             SELECT 1 FROM public.cc_safeguarding_officers o WHERE o.user_id = u.id AND o.revoked_at IS NULL)
+             AND NOT EXISTS (SELECT 1 FROM public.cc_safeguarding_officer_requests w
+                              WHERE w.subject = u.id AND w.decision IS NULL)) q;
   SELECT jsonb_object_agg(p.id, left(btrim(p.full_name), 80)) INTO _names
     FROM public.cc_safeguarding_officers o JOIN public.profiles p ON p.id = o.user_id WHERE btrim(COALESCE(p.full_name, '')) <> '';
-  RETURN jsonb_build_object('people', _list, 'no_factor', _left, 'names', COALESCE(_names, '{}'::jsonb));
+  -- ما ينتظر الاعتماد: من طلب ومن المعنيّ والسبب، ليقرّر مديرٌ ثالث وهو يعرف.
+  SELECT COALESCE(jsonb_agg(jsonb_build_object('id', q.id, 'wants', q.wants, 'reason', q.reason, 'at', q.requested_at,
+           'subject', public.transfer_signature(q.subject), 'by', public.transfer_signature(q.requested_by),
+           'mine', q.requested_by = auth.uid(), 'about_me', q.subject = auth.uid()) ORDER BY q.requested_at, q.id), '[]'::jsonb)
+    INTO _asks FROM public.cc_safeguarding_officer_requests q WHERE q.decision IS NULL;
+  RETURN jsonb_build_object('people', _list, 'no_factor', _left, 'names', COALESCE(_names, '{}'::jsonb), 'requests', _asks,
+    -- قراءةُ من هم الآن، بمن فيهم صاحب الجلسة: السحب يحتاج أن يبقى واحد.
+    'active', (SELECT count(*) FROM public.safeguarding_officers_active()));
 END $$;
 
 REVOKE ALL ON FUNCTION public.admin_transfer_settings_screen(), public.admin_transfer_holds_screen(TEXT),

@@ -436,7 +436,8 @@ BEGIN
     SELECT jsonb_agg(to_jsonb(s)) INTO _new
       FROM public.suggest_orphans_for_sponsor(_args.b, _args.r, _args.l) s;
     RESET ROLE;
-    SELECT jsonb_agg(to_jsonb(s)) INTO _old
+    -- إلا جهة الطفل: لا تُقال لحسابٍ لم يكفله (20261230120000).
+    SELECT jsonb_agg(to_jsonb(s) || '{"org_id": null}') INTO _old
       FROM pg_temp.old_suggest_orphans_for_sponsor(_args.b, _args.r, _args.l) s;
     _calls := _calls + 1;
     IF _new IS DISTINCT FROM _old THEN

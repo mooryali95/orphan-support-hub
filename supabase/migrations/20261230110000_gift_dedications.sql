@@ -248,13 +248,11 @@ BEGIN
         FROM public.support_pledges p
         JOIN public.cc_identity_links l ON l.type = 'support_pledge' AND l.value = p.id::text
        WHERE l.contact_id = _id),
-    -- «هذا العطاء عن…»: ما اختاره صاحب البيانات، بالصلة وحدها.
-    'dedications', (SELECT COALESCE(jsonb_agg(jsonb_build_object(
-        'gift', CASE WHEN d.sponsorship_id IS NOT NULL THEN 'sponsorship'
-                     WHEN d.pledge_id IS NOT NULL THEN 'pledge' ELSE 'guest_support' END,
-        'relation', d.relation, 'created_at', d.created_at) ORDER BY d.created_at, d.id), '[]'::jsonb)
-        FROM public.gift_dedications d
-       WHERE d.id IN (SELECT public.contact_gift_dedications(_id))));
+    -- «هذا العطاء عن…» وُعد صاحبه أنّه يظهر له وحده، وهذا الملفّ يفتحه المدير الذي يُعدّه. فيقول أين يجده، لا ما هو،
+    -- ويقوله في كلّ ملفّ: ذكرُه حين يوجد يقول للمدير إنّه موجود.
+    'dedications_note', jsonb_build_object(
+        'ar', 'إن اخترت «هذا العطاء عن…» فتجده في حسابك، ولا يُكتب هنا لأنّه لا يظهر لأحدٍ غيرك.',
+        'en', 'If you chose who a gift is given for, you find it in your account. It is not written here because nobody else sees it.'));
 
   INSERT INTO public.cc_dsr_requests (id, contact_id, type, reason, requested_by, result)
   VALUES (_req, _id, 'export', btrim(_reason), auth.uid(),
@@ -391,6 +389,9 @@ BEGIN
      AND NOT EXISTS (SELECT 1 FROM public.cc_conversations v WHERE v.contact_id = c.id AND v.restricted);
   GET DIAGNOSTICS _leads = ROW_COUNT;
 
+  -- محاولات صفحة الحماية تُحذف بمدّتها ولا تُعدّ: الناتج في سجلٍّ تقرؤه الإدارة، وعددها يقول إنّ بلاغاً وصل قبل شهر.
+  DELETE FROM public.cc_intake_attempts
+   WHERE kind = 'report_ip' AND at < now() - make_interval(days => public.cc_retention_days('intake_attempts'));
   DELETE FROM public.cc_intake_attempts
    WHERE at < now() - make_interval(days => public.cc_retention_days('intake_attempts'));
   GET DIAGNOSTICS _attempts = ROW_COUNT;

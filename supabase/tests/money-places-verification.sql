@@ -62,7 +62,7 @@ END $$;
 -- جُمّد ملفّه ومضى شهر، ثم مرّ الدور.
 CREATE FUNCTION pg_temp.month_held(_child INTEGER) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
-  PERFORM pg_temp.want('تجميد', 'officer', format('admin_orphan_freeze(%L, %L)', pg_temp.child(_child), 'مراجعة'), 'ok');
+  PERFORM pg_temp.want('تجميد', 'officer', format('admin_orphan_freeze(%L, %L, %L)', pg_temp.child(_child), 'أوراقٌ ناقصة', 'documents'), 'ok');
   UPDATE public.orphan_freezes SET frozen_at = now() - interval '32 days' WHERE orphan_id = pg_temp.child(_child);
   PERFORM public.transfer_charge_stop_tick(); PERFORM public.charge_held_month_tick();
 END $$;
