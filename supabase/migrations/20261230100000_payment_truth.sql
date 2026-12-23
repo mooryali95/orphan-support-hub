@@ -1437,8 +1437,23 @@ BEGIN
 END $fn$;
 REVOKE ALL ON FUNCTION public.guest_extra_charge(UUID, TEXT, TEXT, TEXT, NUMERIC, TEXT, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
 
--- رُدّ الخصم الزائد، أو قال مديرٌ ماذا فُعل به: لم يبقَ ما يمنع صاحبه من ربط شهره الأوّل، فيعود مدفوعاً، ويعود له حجز
--- الطفل إلى موعده إن بقي منه شيءٌ وما زال الطفل بلا كافل.
+-- خصمٌ زائد يوقف الربط حتى يُردّ، والطفل متاحٌ لغيره في أثنائه (`guest_child_free` يقرأ المدفوع وحده). وموعد حجزه يبقى
+-- مكتوباً: منه يعود إن لم يُلغِ صاحبه.
+CREATE OR REPLACE FUNCTION public.guest_child_release_on_status() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public AS $fn$
+BEGIN
+  IF NEW.kind = 'child_monthly' AND NEW.status IN ('cancelled', 'refunded', 'needs_review', 'disputed')
+     AND NEW.status IS DISTINCT FROM OLD.status AND NEW.claimed_by IS NULL THEN
+    IF NEW.review_reason IS DISTINCT FROM 'charge_before_claim' OR NEW.status <> 'needs_review' THEN NEW.reserved_until := NULL; END IF;
+    -- اشتراكٌ قائم بلا صاحبٍ معروف يُوقف لدى المزوّد قبل أيّ تحصيلٍ آخر.
+    IF NEW.provider_subscription_id IS NOT NULL AND COALESCE(NEW.subscription_status, 'active') <> 'canceled'
+       AND NEW.sub_stop_state IS DISTINCT FROM 'done' THEN NEW.sub_stop_state := 'pending'; END IF;
+  END IF;
+  RETURN NEW;
+END $fn$;
+
+-- رُدّ الخصم الزائد، أو قال مديرٌ ماذا فُعل به: لم يبقَ ما يمنع صاحبه من ربط شهره الأوّل، فيعود مدفوعاً، ويبقى له حجز
+-- الطفل إلى موعده إن بقي منه شيءٌ وما زال الطفل بلا كافل. ومن ألغى بنفسه فكّ حجزه: لا يعود بردّ خصمٍ زائد.
 CREATE FUNCTION public.guest_extra_settled() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE _id UUID := (NEW.detail->>'guest_support_id')::uuid; _g public.guest_supports; _until TIMESTAMPTZ;
@@ -1448,7 +1463,7 @@ BEGIN
   IF NOT FOUND OR _g.claimed_by IS NOT NULL OR _g.status <> 'needs_review' OR _g.review_reason IS DISTINCT FROM 'charge_before_claim'
      OR EXISTS (SELECT 1 FROM public.money_issues m WHERE m.kind = 'guest_extra_charge' AND m.status = 'open'
                  AND m.detail->>'guest_support_id' = _id::text) THEN RETURN NULL; END IF;
-  _until := _g.paid_at + interval '39 days';
+  _until := _g.reserved_until;
   IF _until <= now() OR NOT public.golden_accepts_new_support(_g.orphan_id) OR NOT public.guest_child_free(_g.orphan_id, _id)
      OR EXISTS (SELECT 1 FROM public.guest_supports x WHERE x.payer_email = _g.payer_email AND x.id <> _id AND x.kind = 'child_monthly'
                  AND x.status = 'paid' AND x.claimed_by IS NULL AND x.reserved_until > now()) THEN _until := NULL; END IF;
