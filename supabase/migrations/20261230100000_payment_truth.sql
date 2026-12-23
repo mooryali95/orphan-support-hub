@@ -1516,6 +1516,23 @@ BEGIN
 $b$ || _at);
 END $patch$;
 
+-- بعد الربط الكفالةُ وحدها هي الحقيقة: كلُّ خبرٍ لاشتراكها لها، مهما صارت حالُ شهرها الأوّل (رُدّ أو نوزع).
+CREATE OR REPLACE FUNCTION public.guest_event_route(_guest UUID, _payment_ref TEXT DEFAULT NULL)
+RETURNS UUID LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  -- كفالةٌ موقوفة بلا اشتراك (انتظار الاستئناف) لا تستقبل تحصيلاً ولا حالة.
+  SELECT s.id FROM public.guest_supports g JOIN public.sponsorships s ON s.id = g.sponsorship_id
+   WHERE g.id = _guest AND g.kind = 'child_monthly' AND s.provider_subscription_id = g.provider_subscription_id
+     AND (_payment_ref IS NULL OR _payment_ref IS DISTINCT FROM g.provider_payment_id);
+$fn$;
+
+-- ردُّ شهرها الأوّل أو منازعتُه يُنهيها إلا إن دُفع شهرٌ بعده. وهذا وحده ما تقرؤه النهاية، ورسالةُ الردّ، وطابور الإدارة.
+CREATE FUNCTION public.guest_sponsorship_continues(_sponsorship UUID)
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT EXISTS (SELECT 1 FROM public.sponsorships s JOIN public.sponsorship_payments p ON p.sponsorship_id = s.id
+                  WHERE s.id = _sponsorship AND s.status IN ('active', 'paused') AND p.status = 'paid');
+$fn$;
+REVOKE ALL ON FUNCTION public.guest_sponsorship_continues(UUID) FROM PUBLIC, anon, authenticated;
+
 -- الدفعة التي لا تُعرف تُرفع للإدارة: لا تُنسب إلى الشهر الأوّل ولا تُنهي كفالةً بالظنّ.
 DROP FUNCTION public.mark_guest_payment(UUID, TEXT, NUMERIC, TEXT, TEXT);
 CREATE FUNCTION public.mark_guest_payment(
@@ -1581,8 +1598,9 @@ BEGIN
     UPDATE public.guest_supports SET reviewed_at = now(), reviewed_by = _by, review_note = 'ردٌّ قرّرته الإدارة من قبل' WHERE id = _guest;
   END IF;
   SELECT * INTO _g FROM public.guest_supports WHERE id = _guest FOR UPDATE;
+  -- الخبر المُعاد لا يُنهي شيئاً: الحكم حين رُدّت أو نوزعت وحده.
   IF FOUND AND _g.kind = 'child_monthly' AND _g.sponsorship_id IS NOT NULL
-     AND _g.status IN ('refunded', 'disputed') THEN
+     AND _g.status IN ('refunded', 'disputed') AND _r->>'outcome' = 'applied' THEN
     UPDATE public.sponsorships
        SET status = 'cancelled', ended_at = COALESCE(ended_at, now()),
            end_reason = COALESCE(end_reason, 'admin'), paused_until = NULL, next_charge_at = NULL,
@@ -1591,7 +1609,7 @@ BEGIN
            provider_cancel_mode = CASE WHEN provider_subscription_id IS NOT NULL THEN 'immediate'
                                        ELSE provider_cancel_mode END
      WHERE id = _g.sponsorship_id AND status IN ('pending_payment', 'active', 'paused')
-       AND NOT public.sponsorship_paid_after(_g.sponsorship_id, _at);
+       AND NOT public.guest_sponsorship_continues(id);
     GET DIAGNOSTICS _ended = ROW_COUNT;
     IF _ended > 0 AND _g.status = 'disputed' THEN PERFORM public.announce_dispute_end(_g.sponsorship_id); END IF;
     UPDATE public.guest_supports
@@ -1732,7 +1750,22 @@ $b$),
     ('public.guest_refund_notice()', $a$'رددنا إليك جزءاً من دفعتك (' ||$a$,
      $b$'رددنا إليك جزءاً من دفعتك في ' || public.notice_month(public.cc_local_day(NEW.paid_at)) || ' (' ||$b$),
     ('public.guest_refund_notice()', $a$'We refunded part of your payment (' ||$a$,
-     $b$'We refunded part of your payment of ' || to_char(public.cc_local_day(NEW.paid_at), 'FMMonth YYYY') || ' (' ||$b$)
+     $b$'We refunded part of your payment of ' || to_char(public.cc_local_day(NEW.paid_at), 'FMMonth YYYY') || ' (' ||$b$),
+    -- وشهرٌ أوّل رُدّ وكفالتُه باقية: لا يُقال «انتهى» لما يُخصم الشهر القادم.
+    ('public.guest_refund_notice()', $a$'). انتهى هذا الدعم ولن نحصّل عنه شيئاً. يصل$a$,
+     $b$'). ' || CASE WHEN public.guest_sponsorship_continues(NEW.sponsorship_id) THEN 'رُدّ هذا الشهر وحده، وكفالتك باقية كما هي.'
+                       ELSE 'انتهى هذا الدعم ولن نحصّل عنه شيئاً.' END || ' يصل$b$),
+    ('public.guest_refund_notice()', $a$'). This support has ended and nothing more will be charged for it. The$a$,
+     $b$'). ' || CASE WHEN public.guest_sponsorship_continues(NEW.sponsorship_id) THEN 'Only this month was returned. Your sponsorship continues as it is.'
+                       ELSE 'This support has ended and nothing more will be charged for it.' END || ' The$b$),
+    ('public.account_refund_notice(public.guest_supports,numeric)', $a$      || CASE WHEN _full THEN 'انتهى$a$,
+     $b$      || CASE WHEN _month THEN 'رُدّ هذا الشهر وحده، وكفالتك باقية كما هي. '
+              WHEN _full THEN 'انتهى$b$),
+    ('public.account_refund_notice(public.guest_supports,numeric)', $a$DECLARE _full BOOLEAN := _g.status = 'refunded';$a$,
+     $b$DECLARE _full BOOLEAN := _g.status = 'refunded'; _month BOOLEAN := _full AND public.guest_sponsorship_continues(_g.sponsorship_id);$b$),
+    ('public.account_refund_notice(public.guest_supports,numeric)', $a$    '/dashboard', 'guest_support', _g.id);$a$,
+     $b$    '/dashboard', CASE WHEN _month THEN 'sponsorship_first_refunded' ELSE 'guest_support' END,
+    CASE WHEN _month THEN _g.sponsorship_id ELSE _g.id END);$b$)
   ) v(fn, old, new) LOOP
     _def := pg_get_functiondef(_r.fn::regprocedure);
     IF length(_def) - length(replace(_def, _r.old, '')) <> length(_r.old) THEN RAISE EXCEPTION 'patch failed: % %', _r.fn, _r.old; END IF;
@@ -1837,6 +1870,7 @@ BEGIN
              'provider', g.provider, 'provider_payment_id', g.provider_payment_id,
              'paid_at', g.paid_at, 'updated_at', g.updated_at, 'country', g.country_code,
              'claimed', g.claimed_by IS NOT NULL,
+             'sponsorship_continues', public.guest_sponsorship_continues(g.sponsorship_id),
              'stop_failed', g.sub_stop_state = 'pending' AND g.sub_stop_attempts >= 3,
              'stop_error', CASE WHEN g.sub_stop_attempts >= 3 THEN g.sub_stop_error END,
              'email_hint', CASE WHEN g.payer_email IS NULL THEN NULL
@@ -1878,7 +1912,7 @@ BEGIN
   _stale := COALESCE(_t < GREATEST(_g.subscription_status_at, _g.paid_at), false)
             AND NOT (_state = 'canceled' AND COALESCE(_g.subscription_status IN ('scheduled_cancel', 'canceled'), false));
   -- بعد المطالبة: حالة الاشتراك للكفالة بقواعدها العادية.
-  IF _g.status = 'claimed' AND public.guest_event_route(_guest) IS NOT NULL THEN
+  IF public.guest_event_route(_guest) IS NOT NULL THEN
     IF _state <> 'past_due' THEN
       _r := public.record_provider_subscription_state(_g.sponsorship_id,
         CASE _state WHEN 'canceled' THEN 'cancelled' WHEN 'scheduled_cancel' THEN 'ending'

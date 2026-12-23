@@ -54,6 +54,9 @@ export const COPY = defineCopy("components/admin/GuestReviewPanel", {
     /** ما يُردّ من لوحة المزوّد: هذا المرجع وحده. */
     extra: (m: string) => `رُدّ هذا الخصم وحده: ${m}`,
     first: (ref: string) => `الدفعة الأولى تبقى: ${ref}`,
+    /** شهرٌ أوّل رُدّ أو نوزع بعد الربط: ما صارت إليه كفالته. */
+    continues: "الكفالة باقية ويستمر خصمها: دُفع شهرٌ بعده",
+    ended: "انتهت الكفالة",
     refunded: (m: string) => `رُدّ ${m}`,
     receipt: (r: string) => `إيصال ${r}`,
     expected: (m: string) => `المتوقَّع ${m}`,
@@ -111,6 +114,8 @@ export const COPY = defineCopy("components/admin/GuestReviewPanel", {
     } as Record<string, string>,
     extra: (m: string) => `Refund this charge only: ${m}`,
     first: (ref: string) => `The first payment stays: ${ref}`,
+    continues: "The sponsorship stays and keeps being charged: a later month was paid",
+    ended: "The sponsorship has ended",
     refunded: (m: string) => `Refunded ${m}`,
     receipt: (r: string) => `Receipt ${r}`,
     expected: (m: string) => `Expected ${m}`,
@@ -345,6 +350,11 @@ export function guestReviewSummary(r: GuestReviewItem, t: GuestReviewCopy, local
       : null,
     Number(r.refunded_amount) > 0
       ? t.refunded(formatMoneyPaid(r.refunded_amount, r.paid_currency ?? r.currency, locale))
+      : null,
+    r.review_reason?.startsWith("first_payment_")
+      ? r.sponsorship_continues
+        ? t.continues
+        : t.ended
       : null,
     r.receipt_no ? t.receipt(r.receipt_no) : null,
     ref && r.extra_charges?.length ? t.first(ref) : ref,

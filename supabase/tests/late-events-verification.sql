@@ -348,4 +348,116 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS — حدثٌ معطوب بندٌ بلا مبلغ، ولا يوقف غيره';
 END $$;
+
+-- كفالةٌ شهرية بدأها صاحبها بلا حساب قبل `_ago` ثم ربطها بحسابه (بريدُه `late-2`)، واشتراكُها `sub_c<n>`.
+CREATE FUNCTION pg_temp.linked(_n INT, _ago INTERVAL, OUT g UUID, OUT s UUID) LANGUAGE plpgsql AS $$
+DECLARE _r JSONB;
+BEGIN
+  g := pg_temp.guest(_n, NULL, true);
+  PERFORM public.record_guest_payment(g, 'creem', 'ch_c' || _n, 'tran_c' || _n || '_1', 'cus_c' || _n, 'sub_c' || _n, 'late-2@example.test', 50, 'USD', now() - _ago);
+  PERFORM set_config('request.jwt.claims', '{"sub":"b4a00000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal1"}', true);
+  _r := public.claim_guest_support(repeat(to_hex(10 + _n % 6), 62) || lpad(_n::text, 2, '0'));
+  PERFORM set_config('request.jwt.claims', '', true);
+  s := (_r->>'sponsorship_id')::uuid;
+  IF s IS NULL OR pg_temp.status(s) <> 'active' THEN RAISE EXCEPTION 'العتاد: لم يُربط: %', _r; END IF;
+  DELETE FROM public.notifications;
+END $$;
+-- ما يفعله المعالج بخصمٍ يحمل مرجع الدعم: يسأل الدعم أوّلاً، فيُحيله إلى الكفالة.
+CREATE FUNCTION pg_temp.renew(_g UUID, _ref TEXT, _ago INTERVAL, _sub TEXT) RETURNS TEXT LANGUAGE plpgsql AS $$
+DECLARE _r JSONB := public.record_guest_payment(_g, 'creem', NULL, _ref, NULL, _sub, NULL, 50, 'USD', now() - _ago);
+BEGIN
+  IF _r->>'outcome' <> 'route_sponsorship' THEN RETURN _r->>'outcome'; END IF;
+  RETURN public.record_provider_charge((_r->>'sponsorship_id')::uuid, 'creem', 'evt_' || _ref, _ref, NULL, _sub, 50, 'USD', now() - _ago, now() - _ago)->>'outcome';
+END $$;
+
+-- ١١) شهرٌ أوّل دُفع بلا حساب ثم رُدّ أو نوزع بعد أن دُفع شهرٌ بعده: الكفالة باقية، وكلُّ ما يأتي بعده لها: الخصم التالي،
+-- وبطاقةٌ تعثّرت، والإيقاف، والإلغاء. وبلا شهرٍ بعده تنتهي كما كانت. ولا يُقال «انتهى» لما لم ينتهِ.
+DO $$
+DECLARE _c RECORD; _n INT := 23; _how TEXT; _ago INTERVAL; _r JSONB; _mail TEXT; _q JSONB; _row public.guest_supports;
+BEGIN
+  -- وقع قبل الشهر التالي ووصل خبرُه بعده، أو وقع بعده.
+  FOR _how, _ago IN VALUES ('refunded', interval '10 days'), ('disputed', interval '10 days'), ('refunded', interval '1 day'), ('disputed', interval '1 day') LOOP
+    _n := _n + 1;
+    SELECT * INTO _c FROM pg_temp.linked(_n, interval '20 days');
+    IF pg_temp.renew(_c.g, 'tran_c' || _n || '_2', interval '6 days', 'sub_c' || _n) <> 'recorded' THEN RAISE EXCEPTION 'العتاد: شهرٌ ثانٍ لم يُقيَّد'; END IF;
+    DELETE FROM public.notifications;
+    PERFORM public.mark_guest_payment(_c.g, _how, CASE _how WHEN 'refunded' THEN 50 END, 'tran_c' || _n || '_1', 'evt_c' || _n, 'mon_c' || _n, 'USD', now() - _ago);
+    IF pg_temp.status(_c.s) <> 'active' OR (SELECT provider_cancel_state FROM public.sponsorships WHERE id = _c.s) IS NOT NULL
+       OR (SELECT status FROM public.guest_supports WHERE id = _c.g) <> _how THEN
+      RAISE EXCEPTION 'FAIL — % الشهر الأوّل أنهى كفالةً دُفع بعده شهرٌ منها: %', _how, pg_temp.status(_c.s);
+    END IF;
+    -- ما يُقال: الردّ يُقال بشهره ومعه أن الكفالة باقية، والمنازعة لا يُقال عنها شيء، كما لمن بدأ من حسابه.
+    SELECT string_agg(title || ' ' || body, ' ') INTO _mail FROM public.notifications;
+    IF _how = 'refunded' AND (_mail IS NULL OR EXISTS (SELECT 1 FROM public.notifications WHERE body NOT LIKE '%كفالتك باقية%' OR (guest_mail IS NOT NULL AND body NOT LIKE '%Your sponsorship continues%')) OR position(pg_temp.month_ar(public.cc_local_day(now() - interval '20 days')) IN _mail) = 0) THEN
+      RAISE EXCEPTION 'FAIL — رسالةُ ردٍّ لا تقول إن الكفالة باقية: %', _mail;
+    ELSIF _mail LIKE '%انتهى%' OR _mail LIKE '%انتهت%' OR _mail LIKE '%has ended%' OR _mail LIKE '%nothing more will be charged%' OR (_how = 'disputed' AND _mail IS NOT NULL) THEN
+      RAISE EXCEPTION 'FAIL — قيل «انتهى» وكفالتُه جارية: %', _mail;
+    END IF;
+    -- ومن ردُّه إشعارٌ في حسابه لا رسالةٌ إلى بريد الدفع يقرأ الجملة نفسها.
+    IF _how = 'refunded' THEN
+      SELECT * INTO _row FROM public.guest_supports WHERE id = _c.g; _row.claim_channel := 'account';
+      PERFORM public.account_refund_notice(_row, 0);
+      IF NOT EXISTS (SELECT 1 FROM public.notifications WHERE user_id IS NOT NULL AND entity = 'sponsorship_first_refunded' AND entity_id = _c.s
+                      AND body LIKE '%وكفالتك باقية%' AND body NOT LIKE '%انتهى%') THEN RAISE EXCEPTION 'FAIL — إشعارُ الحساب لا يقول إنها باقية'; END IF;
+    END IF;
+    -- والمدير يراه، ويرى أن الكفالة باقية.
+    PERFORM set_config('request.jwt.claims', '{"sub":"b4a00000-0000-4000-8000-0000000000ad","role":"authenticated","aal":"aal2"}', true);
+    SELECT x INTO _q FROM jsonb_array_elements(public.admin_guest_review_queue()) x WHERE x->>'id' = _c.g::text;
+    PERFORM set_config('request.jwt.claims', '', true);
+    IF _q->>'review_reason' IS DISTINCT FROM 'first_payment_' || _how || '_after_claim' OR (_q->>'sponsorship_continues')::boolean IS NOT TRUE THEN
+      RAISE EXCEPTION 'FAIL — المدير لا يرى أن الكفالة باقية: %', _q;
+    END IF;
+    DELETE FROM public.notifications;
+
+    -- الخصم التالي شهرٌ عاديّ منها.
+    _mail := pg_temp.renew(_c.g, 'tran_c' || _n || '_3', interval '1 hour', 'sub_c' || _n);
+    IF _mail <> 'recorded' OR EXISTS (SELECT 1 FROM public.money_issues WHERE provider_payment_id = 'tran_c' || _n || '_3')
+       OR (SELECT count(*) FROM public.sponsorship_payments WHERE sponsorship_id = _c.s AND status = 'paid') <> 2
+       OR (SELECT sub_stop_state FROM public.guest_supports WHERE id = _c.g) IS NOT NULL OR pg_temp.titles(_c.s) <> 'وصلت دفعتك الشهرية' THEN
+      RAISE EXCEPTION 'FAIL — % ثم خُصم الشهر التالي: % | % | %', _how, _mail, pg_temp.titles(_c.s), (SELECT jsonb_agg(row_to_json(m)) FROM public.money_issues m WHERE provider_payment_id = 'tran_c' || _n || '_3');
+    END IF;
+    -- وبطاقةٌ تعثّرت خبرُها لها.
+    IF public.guest_event_route(_c.g) IS DISTINCT FROM _c.s THEN RAISE EXCEPTION 'FAIL — % ثم بطاقةٌ تعثّرت: الخبر لا يعرف كفالته', _how; END IF;
+    -- والإيقاف والعودة والإلغاء كذلك.
+    _r := public.guest_subscription_event(_c.g, 'paused', 'sub_c' || _n, now() - interval '50 minutes');
+    IF _r->>'outcome' <> 'routed' OR pg_temp.status(_c.s) <> 'paused' THEN RAISE EXCEPTION 'FAIL — % ثم أُوقف الاشتراك: % %', _how, _r, pg_temp.status(_c.s); END IF;
+    PERFORM public.guest_subscription_event(_c.g, 'active', 'sub_c' || _n, now() - interval '40 minutes');
+    IF pg_temp.status(_c.s) <> 'active' THEN RAISE EXCEPTION 'FAIL — % ثم عاد الاشتراك: %', _how, pg_temp.status(_c.s); END IF;
+    DELETE FROM public.notifications;
+    PERFORM public.guest_subscription_event(_c.g, 'canceled', 'sub_c' || _n, now() - interval '30 minutes');
+    PERFORM public.guest_subscription_event(_c.g, 'canceled', 'sub_c' || _n, now() - interval '30 minutes');
+    IF pg_temp.status(_c.s) <> 'cancelled' OR pg_temp.titles(_c.s) <> 'انتهت كفالتك' THEN RAISE EXCEPTION 'FAIL — % ثم أُلغي الاشتراك: % %', _how, pg_temp.status(_c.s), pg_temp.titles(_c.s); END IF;
+  END LOOP;
+
+  -- ولا شهر مدفوعاً بعده، أو رُدّ ما بعده: تنتهي، ويُلغى اشتراكها، والخصم الذي يفلت بعدها يُردّ وحده.
+  FOREACH _how IN ARRAY ARRAY['refunded', 'disputed'] LOOP
+    _n := _n + 1;
+    SELECT * INTO _c FROM pg_temp.linked(_n, interval '20 days');
+    IF _how = 'refunded' THEN
+      PERFORM pg_temp.renew(_c.g, 'tran_c' || _n || '_2', interval '6 days', 'sub_c' || _n);
+      PERFORM public.mark_provider_payment(_c.s, 'creem', 'tran_c' || _n || '_2', NULL, 'refunded', NULL, 'evt_c' || _n || 'b', 'mon_c' || _n || 'b', NULL, now() - interval '2 days');
+      DELETE FROM public.notifications;
+    END IF;
+    PERFORM public.mark_guest_payment(_c.g, _how, NULL, 'tran_c' || _n || '_1', 'evt_c' || _n, 'mon_c' || _n, NULL, now() - interval '1 day');
+    SELECT string_agg(title || ' ' || body, ' ') INTO _mail FROM public.notifications;
+    IF pg_temp.status(_c.s) <> 'cancelled' OR (SELECT provider_cancel_state FROM public.sponsorships WHERE id = _c.s) <> 'pending'
+       OR _mail NOT LIKE (CASE _how WHEN 'refunded' THEN '%انتهى هذا الدعم%' ELSE '%اعتُرض لدى مصرفك%' END) THEN
+      RAISE EXCEPTION 'FAIL — % ولا شهر بعده: % | %', _how, pg_temp.status(_c.s), _mail;
+    END IF;
+    _mail := pg_temp.renew(_c.g, 'tran_c' || _n || '_9', interval '0', 'sub_c' || _n);
+    IF _mail <> 'refused'
+       OR (SELECT kind || ' ' || amount FROM public.money_issues WHERE provider_payment_id = 'tran_c' || _n || '_9') IS DISTINCT FROM 'charge_after_end 50.00' THEN
+      RAISE EXCEPTION 'FAIL — خصمٌ بعد أن أنهاها %: %', _how, (SELECT jsonb_agg(row_to_json(m)) FROM public.money_issues m WHERE provider_payment_id = 'tran_c' || _n || '_9');
+    END IF;
+  END LOOP;
+
+  -- وخبرُ ردٍّ أُعيد إرساله لا يحكم من جديد: رُدّ الأوّل وهي باقية بشهرٍ بعده، ثم رُدّ ذاك الشهر (ولا يُنهيها ردُّه)، ثم عاد خبرُ الأوّل.
+  SELECT * INTO _c FROM pg_temp.linked(30, interval '20 days');
+  PERFORM pg_temp.renew(_c.g, 'tran_c30_2', interval '6 days', 'sub_c30');
+  PERFORM public.mark_guest_payment(_c.g, 'refunded', 50, 'tran_c30_1', 'evt_c30', 'mon_c30', 'USD', now() - interval '1 day');
+  PERFORM public.mark_provider_payment(_c.s, 'creem', 'tran_c30_2', NULL, 'refunded', NULL, 'evt_c30b', 'mon_c30b', NULL, now() - interval '1 hour');
+  PERFORM public.mark_guest_payment(_c.g, 'refunded', 50, 'tran_c30_1', 'evt_c30_again', 'mon_c30', 'USD', now() - interval '1 day');
+  IF pg_temp.status(_c.s) <> 'active' THEN RAISE EXCEPTION 'FAIL — خبرٌ أُعيد إرساله أنهى الكفالة'; END IF;
+  RAISE NOTICE 'PASS — بعد الربط الكفالةُ وحدها هي الحقيقة: ردُّ شهرها الأوّل أو منازعتُه لا يقطعها عن اشتراكها';
+END $$;
 ROLLBACK;

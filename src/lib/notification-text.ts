@@ -112,6 +112,11 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
         body: "{amount}[ of your payment for {month}] was refunded to you. The payment and its credit note stay in your account.",
         bare: "A payment was refunded to you. The payment and its credit note stay in your account.",
       },
+      "other:sponsorship_first_refunded": {
+        title: "Your first payment was refunded in full",
+        body: "{amount}[ of your payment for {month}] was refunded to you. Only this month was returned, and your sponsorship continues as it is.",
+        bare: "Your first payment was refunded to you. Only this month was returned, and your sponsorship continues as it is.",
+      },
       "other:sponsorship_charge_mistake": {
         title: "Your card was charged by mistake",
         body: "{amount} was taken from your card for your sponsorship, and it should not have been. We will return it to you, and nothing is needed from you.",

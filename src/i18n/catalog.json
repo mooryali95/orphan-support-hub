@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8938,
+ "count": 8943,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -2026,6 +2026,13 @@
    "hash": "bb0cef8044c3",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
+  "components/admin/GuestReviewPanel.continues": {
+   "en": "The sponsorship stays and keeps being charged: a later month was paid",
+   "ar": "الكفالة باقية ويستمر خصمها: دُفع شهرٌ بعده",
+   "kind": "text",
+   "hash": "b4e019274670",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
   "components/admin/GuestReviewPanel.disputeWon": {
    "en": "Dispute won",
    "ar": "كسبنا المنازعة",
@@ -2038,6 +2045,13 @@
    "ar": "لا دعم بلا حساب ينتظر المراجعة.",
    "kind": "text",
    "hash": "49e4d1c58b25",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.ended": {
+   "en": "The sponsorship has ended",
+   "ar": "انتهت الكفالة",
+   "kind": "text",
+   "hash": "8ab274ab25ac",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.expected": {
@@ -50856,6 +50870,27 @@
    "ar": "",
    "kind": "text",
    "hash": "69527626abbd",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_first_refunded.bare": {
+   "en": "Your first payment was refunded to you. Only this month was returned, and your sponsorship continues as it is.",
+   "ar": "",
+   "kind": "text",
+   "hash": "d4540485d72e",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_first_refunded.body": {
+   "en": "{amount}[ of your payment for {month}] was refunded to you. Only this month was returned, and your sponsorship continues as it is.",
+   "ar": "",
+   "kind": "text",
+   "hash": "2f03c7f681a6",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_first_refunded.title": {
+   "en": "Your first payment was refunded in full",
+   "ar": "",
+   "kind": "text",
+   "hash": "4e95f74877e8",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_hold_refund.body": {

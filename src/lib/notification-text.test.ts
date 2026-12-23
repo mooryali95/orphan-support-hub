@@ -117,6 +117,13 @@ describe("notification text per recipient locale", () => {
         "المبلغ: 50.00 USD، دُفع في مايو 2026، دفعةٌ واحدة.",
       ),
     ).toContain("made in May 2026");
+    const first = en(
+      "other",
+      "sponsorship_first_refunded",
+      "المبلغ المردود: 50.00 USD من دفعة شهر ديسمبر 2026، إيصال G-1. رُدّ هذا الشهر وحده، وكفالتك باقية كما هي.",
+    );
+    expect(first).toContain("50.00 USD of your payment for December 2026 was refunded");
+    expect(first).toContain("your sponsorship continues");
     // on its own day it names none, and with no amount it still leaves no gap
     expect(en("payment_failed", "sponsorship_unstarted", "رفض البنك خصم 50 $، ولم تبدأ")).toBe(
       "Your bank declined $50, and the sponsorship has not started yet. You can try again from My impact.",
