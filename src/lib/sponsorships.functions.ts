@@ -431,7 +431,8 @@ export type MySponsorship = {
   created_at: string;
   started_at: string | null;
   ended_at: string | null;
-  end_reason: "sponsor_cancelled" | "child_exit" | "provider_cancelled" | "admin" | null;
+  end_reason:
+    "sponsor_cancelled" | "child_exit" | "provider_cancelled" | "admin" | "not_resumed" | null;
   cancel_effective_at: string | null;
   paused_until: string | null;
   provider_subscription_id: string | null;

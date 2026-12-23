@@ -394,6 +394,41 @@ BEGIN
   RETURN jsonb_build_object('asked', _asked, 'changed', _changed);
 END $$;
 
+-- من دفع شهراً بلا حساب ثم لم يستأنف حتى نهاية مدّة الحفظ: انتهت كفالته بسببٍ باسمها، وقيل له إن شهره يبقى دعماً
+-- للطفل. فلا يُسأل عنه مديرٌ أيُردّ، ويمضي كغيره ما دام الطفل في الرعاية ولا حجز.
+ALTER TABLE public.sponsorships DROP CONSTRAINT sponsorships_end_reason_check;
+ALTER TABLE public.sponsorships ADD CONSTRAINT sponsorships_end_reason_check
+  CHECK (end_reason IS NULL OR end_reason IN ('sponsor_cancelled', 'child_exit', 'provider_cancelled', 'admin', 'not_resumed'));
+UPDATE public.sponsorships s SET end_reason = 'not_resumed'
+ WHERE s.status = 'cancelled' AND s.end_reason = 'provider_cancelled' AND s.provider_subscription_id IS NULL
+   AND EXISTS (SELECT 1 FROM public.guest_supports g WHERE g.sponsorship_id = s.id AND g.kind = 'child_monthly' AND g.status = 'claimed' AND g.reserved_until IS NULL);
+CREATE OR REPLACE FUNCTION public.guest_release_lapsed_resumes(_limit INTEGER DEFAULT 100)
+RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _r RECORD; _n INTEGER := 0;
+BEGIN
+  FOR _r IN
+    SELECT g.id AS guest_id, s.id AS sponsorship_id, s.sponsor_id
+      FROM public.guest_supports g
+      JOIN public.sponsorships s ON s.id = g.sponsorship_id
+     WHERE g.kind = 'child_monthly' AND g.status = 'claimed'
+       AND g.reserved_until IS NOT NULL AND g.reserved_until <= now()
+       AND s.status = 'paused' AND s.provider_subscription_id IS NULL AND s.paused_until IS NULL
+     ORDER BY g.reserved_until
+     LIMIT GREATEST(_limit, 0)
+     FOR UPDATE OF g, s SKIP LOCKED
+  LOOP
+    UPDATE public.sponsorships
+       SET status = 'cancelled', ended_at = now(), end_reason = COALESCE(end_reason, 'not_resumed')
+     WHERE id = _r.sponsorship_id;
+    UPDATE public.guest_supports SET reserved_until = NULL, updated_at = now() WHERE id = _r.guest_id;
+    PERFORM public.notify(_r.sponsor_id, 'other', 'انتهت مدّة حفظ الطفل لك',
+      'لم تُستأنف الكفالة الشهرية قبل نهاية المدّة، فعاد الطفل متاحاً للكفالة. أوّل شهرٍ دفعته يبقى دعماً له.',
+      '/dashboard', 'sponsorship', _r.sponsorship_id);
+    _n := _n + 1;
+  END LOOP;
+  RETURN _n;
+END $$;
+
 -- لن يصل مالها إلى الطفل من نفسه: غادر الطفل الرعاية، أو انتهت الكفالة بغير طلب صاحبها. وما أنهاه صاحبها والطفل باقٍ
 -- تُرسل أشهره المدفوعة كعادتها.
 CREATE VIEW public.sponsorship_over WITH (security_invoker = true) AS

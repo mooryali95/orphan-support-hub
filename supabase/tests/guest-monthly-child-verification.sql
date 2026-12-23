@@ -179,6 +179,19 @@ BEGIN
      OR (SELECT status FROM public.sponsorships WHERE id = _s.id) <> 'cancelled' THEN
     RAISE EXCEPTION 'FAIL — الكفالة الموقوفة لم تُفكّ بعد الحجز';
   END IF;
+  -- وقيل له إن شهره يبقى دعماً للطفل: لا يُفتح بعدها سؤالٌ «أيُردّ أم يُرسل». فإن غادر الطفل فُتح.
+  PERFORM public.charge_held_month_tick();
+  IF EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _s.id AND kind = 'charge_held_month') THEN
+    RAISE EXCEPTION 'FAIL — وُعد بأن شهره يبقى للطفل ثم سُئل مديرٌ أيُردّ';
+  END IF;
+  BEGIN
+    UPDATE public.orphans SET status = 'archived', exit_reason = 'other' WHERE id = _o1;
+    IF NOT EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _s.id AND kind = 'charge_held_month' AND status = 'open') THEN
+      RAISE EXCEPTION 'FAIL — غادر الطفل ولا أحد يُسأل عن شهره';
+    END IF;
+    RAISE EXCEPTION USING ERRCODE = 'ZZ001';
+  EXCEPTION WHEN SQLSTATE 'ZZ001' THEN NULL;
+  END;
   IF pg_temp.claim_as('a8a00000-0000-4000-8000-000000000001', _ha)->>'code' <> 'used' THEN
     RAISE EXCEPTION 'FAIL — مطالبةٌ مكرّرة';
   END IF;
