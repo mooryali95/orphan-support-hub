@@ -477,6 +477,24 @@ async function noForcedSignIn(page, where, failures) {
   if (await blocking.count()) failures.push(`${where}: a blocking or sign in dialog opened`);
 }
 
+/** لوحة الإشعارات على الهاتف: كلّها داخل الشاشة، وEscape يغلقها ويعيد التركيز إلى الجرس. */
+async function checkBell(page, width, where) {
+  const at = `${where} bell at ${width}`;
+  await page.setViewportSize({ width, height: 844 });
+  const bell = page.locator('button[aria-controls="notification-panel"]');
+  await bell.click();
+  const box = await page.locator("#notification-panel").boundingBox();
+  const out = [];
+  if (!box || box.x < 0 || box.x + box.width > width)
+    out.push(`${at}: the panel is cut (x ${box?.x}, width ${box?.width})`);
+  await page.keyboard.press("Escape");
+  if (await page.locator("#notification-panel").count())
+    out.push(`${at}: Escape leaves the panel open`);
+  else if (!(await bell.evaluate((b) => b === document.activeElement)))
+    out.push(`${at}: focus is lost after Escape`);
+  return out;
+}
+
 async function main(env = process.env) {
   const { playwright } = requireDeps(["playwright", "axe-core"]);
   const axeSrc = axeSource();
@@ -720,6 +738,7 @@ async function main(env = process.env) {
         if (new URL(page.url()).pathname.startsWith("/auth"))
           throw new Error("the signed in sponsor was sent to sign in");
         await auditMatrix(page, where, failures, warnings, axeSrc);
+        for (const width of [390, 360]) failures.push(...(await checkBell(page, width, where)));
         walked.push(where);
       } catch (e) {
         failures.push(`${where}: ${String(e.message).split("\n")[0].slice(0, 200)}`);
