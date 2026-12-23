@@ -471,7 +471,8 @@ async function run(browser, base, names, { lang, vp }) {
   };
   // الشبكة تنقطع عند الحفظ: يقال ذلك، وتبقى الصورة، ولا يُعاد إلا الضغط.
   world.refuse.markHandover = no("failed");
-  // هاتفٌ بطيء يصغّر الصورة، ومن ضغط «سجّل» قبل أن تجهز لا يُقال له إنّها ناقصة، لا الآن ولا بعدها.
+  // هاتفٌ بطيء يصغّر الصورة: زرّ «سجّل» موقوفٌ ويقول لماذا، ومن ضغط موضعه لا يُقال له إنّها ناقصة،
+  // لا الآن ولا بعدها، ولا يُرسل شيء.
   await p.evaluate(() => {
     const real = window.createImageBitmap;
     window.createImageBitmap = async (...a) => {
@@ -481,10 +482,15 @@ async function run(browser, base, names, { lang, vp }) {
     };
   });
   await row(1).locator("[data-camera]").setInputFiles(photo);
-  await row(1).locator("[data-save-handover]").click();
+  const save = row(1).locator("[data-save-handover]");
+  await row(1).locator("[data-save-handover]:disabled").waitFor();
+  if (!/تُجهَّز الصورة|Getting the photo ready/.test(await save.innerText()))
+    bad("photo not ready yet", "the stopped button does not say what it waits for");
+  await save.click({ force: true });
   if (await row(1).locator('[role="alert"]').count())
     bad("photo not ready yet", "it says the photo is missing while it is being prepared");
   await row(1).locator("img").waitFor();
+  if (world.uploads.size) bad("photo ready", "a press on the stopped button sent the photo");
   if (await row(1).locator('[role="alert"]').count())
     bad("photo ready", "it still says the photo is missing");
   await at(p, "org, photo ready");
