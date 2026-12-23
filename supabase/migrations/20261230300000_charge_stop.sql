@@ -315,13 +315,14 @@ CREATE TRIGGER trg_refund_due_amount AFTER UPDATE OF refunded_amount ON public.g
 -- ٥) الدور كلّ ساعة، والطابور إلى المزوّد
 -- ═══════════════════════════════════════════════════════════════
 -- ما دفعه لهذه الكفالات ولم يخرج: ما يُقرَّر فيه أيُنتظر أم يُردّ. ما قبل شهر البدء سُوّي خارج النظام، وما اعتُمد في سجلّ
--- الدعم أُنفق من هناك فلا يُعدّ ولا يُردّ، ومسوّدتُه لا تُخفي شيئاً، وما وُعد بردّه له بندُه. تُقرأ المصادر مرّةً مهما كثرت.
+-- الدعم أُنفق من هناك فلا يُعدّ ولا يُردّ، ومسوّدتُه لا تُخفي شيئاً، وما وُعد بردّه له بندُه. وشهرٌ لا يُعرف أسُوّي عند جهة
+-- الطفل الأولى أم لا لا يُوعد بردّه حتى يُقال. تُقرأ المصادر مرّةً مهما كثرت.
 CREATE FUNCTION public.sponsorships_unsent(_ids UUID[])
 RETURNS TABLE (sponsorship_id UUID, kind TEXT, source_id UUID, month DATE, amount NUMERIC, currency TEXT, in_open_batch BOOLEAN)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT x.sponsorship_id, x.kind, x.source_id, x.month, x.paid - x.refunded - x.in_fund, x.currency, x.batch_id IS NOT NULL
     FROM public.payment_places(NULL, NULL, COALESCE(_ids, '{}'), true) x
-   WHERE x.state = 'paid' AND NOT x.outside AND x.promised = 0 AND x.returned_short = 0 AND x.paid - x.refunded - x.in_fund > 0
+   WHERE x.state = 'paid' AND NOT x.outside AND NOT x.undecided AND x.promised = 0 AND x.returned_short = 0 AND x.paid - x.refunded - x.in_fund > 0
 $$;
 CREATE FUNCTION public.sponsorship_unsent(_sponsorship UUID)
 RETURNS TABLE (kind TEXT, source_id UUID, month DATE, amount NUMERIC, currency TEXT, in_open_batch BOOLEAN)

@@ -158,6 +158,10 @@ const ar: Codes = {
       what: "هذا الإثبات داخل تحويلٍ قائم.",
       next: "ألغِ ذلك التحويل إن لم يُعتمد بعد، ثم ألغِ الإثبات.",
     },
+    moved_in_batch: {
+      what: "بعض هذه الأشهر داخل تحويلٍ قائم.",
+      next: "ألغِ ذلك التحويل إن لم يُعتمد بعد، ثم أجب من جديد.",
+    },
     transfer_not_configured: {
       what: "لا إعداد تحويلٍ فعّالاً لهذه الجهة.",
       next: "يقترحه مشرفٌ ويفعّله آخر من «إعداد التحويل».",
@@ -327,6 +331,7 @@ const ar: Codes = {
     part_in_fund: "صُرف بعضها من سجلّ الدعم، أو عليها صرفٌ لم يُعتمد بعد",
     org_not_approved: "جهة الطفل ليست معتمدةً الآن",
     before_start: "لشهرٍ قبل بداية إعداد التحويل",
+    moved_unsettled: "دُفعت قبل انتقال الطفل، ولم يُقل أسُوّيت أم تُرسل",
     return_short: "عادت ناقصةً ولم يُحسم ما ينقصها",
     not_settled: "لم يصل مالها من مزوّد الدفع بعد",
     nothing_left: "لا يبقى منها شيء بعد الردّ والرسوم",
@@ -501,6 +506,10 @@ const en: Codes = {
       what: "This proof is inside a transfer that stands.",
       next: "Cancel that transfer if it is not authorised yet, then void the proof.",
     },
+    moved_in_batch: {
+      what: "Some of these months are inside a transfer that stands.",
+      next: "Cancel that transfer if it is not authorised yet, then answer again.",
+    },
     transfer_not_configured: {
       what: "This organization has no active transfer settings.",
       next: "One admin proposes them and another activates them, under Transfer settings.",
@@ -665,6 +674,8 @@ const en: Codes = {
     part_in_fund: "Partly spent from the fund ledger, or a spending draft is not approved yet",
     org_not_approved: "The child's organization is not approved now",
     before_start: "For a month before the transfer settings start",
+    moved_unsettled:
+      "Paid before the child moved, and nobody has said whether it was settled or is to be sent",
     return_short: "Came back short, and the missing part is not settled",
     not_settled: "The payment provider has not paid it out yet",
     nothing_left: "Nothing is left after the refund and fee",

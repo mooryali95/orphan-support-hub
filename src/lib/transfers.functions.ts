@@ -401,12 +401,44 @@ export type HoldItem = {
   lift: boolean;
   since: string;
 };
+/** أشهرٌ دُفعت لطفلٍ عند جهةٍ لم يُفتح تحويلها ثم انتقل. `decision` ما قيل فيها، أو `null` تنتظر قولاً. */
+export type MovedChild = {
+  child_id: string;
+  child: string;
+  from: string | null;
+  org: string | null;
+  decision: "outside" | "send" | null;
+  months: { id: string; month: string; amount: number; currency: string }[];
+};
 export const getTransferHolds = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .validator(parse(z.object({ country })))
   .handler(({ data, context }) =>
-    strongCall<{ officer: boolean; items: HoldItem[] }>(context, "admin_transfer_exclusions", {
-      _country: data.country,
+    strongCall<{ officer: boolean; items: HoldItem[]; moved?: MovedChild[] }>(
+      context,
+      "admin_transfer_exclusions",
+      { _country: data.country },
+    ),
+  );
+
+export const sayMovedMonths = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(
+    parse(
+      z.object({
+        child: id,
+        months: z.array(id).min(1).max(500),
+        answer: z.enum(["outside", "send"]),
+        reason,
+      }),
+    ),
+  )
+  .handler(({ data, context }) =>
+    strongCall<Done & { count: number }>(context, "admin_transfer_moved_decide", {
+      _orphan: data.child,
+      _sources: data.months,
+      _send: data.answer === "send",
+      _reason: data.reason,
     }),
   );
 

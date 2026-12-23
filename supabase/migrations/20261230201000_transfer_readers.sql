@@ -92,7 +92,8 @@ $$;
 --  * `road` من يملك باقيه: `transfer` ما يستطيع إعداد جهته إرساله، و`fund` كلّ ما عداه وكلّ شهرٍ بدأ فيه تخصيص.
 --    وما وُعد بردّه أو رُدّ أو نُوزع لا طريق له.
 --  * شهر البدء يحكم به إعدادُ الجهة التي كانت للطفل حين دُفع (`transfer_carried`)، ثم يُرسل تحت جهته اليوم. وما عاد من
---    جهةٍ لا يصير خارج النظام أبداً (`kept`).
+--    جهةٍ لا يصير خارج النظام أبداً (`kept`). وما دُفع له عند جهةٍ بلا إعدادٍ ويسبق شهرَ بدء جهته اليوم فلا أحد يعرف
+--    أسُوّي باليد أم لا (`undecided`): لا يُرسل ولا يُوعد بردّه حتى يقول مديرٌ أيّهما، ويبقى في التنبيه.
 --  * `_unsent`: ما لم يخرج في تحويلٍ مسجَّل، أو خرج وعاد. يُطرح ما أُرسل قبل كلّ ربط، فيبقى الدور سريعاً مهما طال السجلّ.
 --    و`_before` ما دُفع قبل يومٍ وحده.
 CREATE FUNCTION public.payment_places(_country TEXT DEFAULT NULL, _org UUID DEFAULT NULL, _sponsorships UUID[] DEFAULT NULL,
@@ -101,7 +102,7 @@ RETURNS TABLE (kind TEXT, source_id UUID, sponsorship_id UUID, orphan_id UUID, o
                currency TEXT, state TEXT, paid NUMERIC, refunded NUMERIC, promised NUMERIC, disputed NUMERIC, in_fund NUMERIC,
                fee NUMERIC, in_batch NUMERIC, sent NUMERIC, received NUMERIC, handed NUMERIC, waiting NUMERIC, returned_short NUMERIC,
                lost NUMERIC, free NUMERIC, correction NUMERIC, draft NUMERIC, place TEXT, reason TEXT, hold TEXT, hold_note TEXT,
-               road TEXT, fund_state TEXT, outside BOOLEAN, came_back BOOLEAN, kept BOOLEAN, setting_id UUID, unbatched_days INTEGER,
+               road TEXT, fund_state TEXT, outside BOOLEAN, came_back BOOLEAN, kept BOOLEAN, undecided BOOLEAN, setting_id UUID, unbatched_days INTEGER,
                settlement_id UUID, settled_fee NUMERIC, to_send NUMERIC, batch_id UUID)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public SET plan_cache_mode = force_custom_plan SET jit = off AS $$
 #variable_conflict use_column
@@ -128,7 +129,7 @@ BEGIN
          j.reason, h.reason, h.note,
          CASE WHEN l.id IS NOT NULL THEN 'transfer' WHEN x.state <> 'paid' OR v.promise THEN NULL
               WHEN v.approved + v.draft > 0 THEN 'fund' WHEN c.can_send THEN 'transfer' ELSE 'fund' END,
-         j.fund_state, c.outside, c.came, c.came OR k.outside IS FALSE, t.id, COALESCE(t.unbatched_days, w.days, 35),
+         j.fund_state, c.outside, c.came, c.came OR k.outside IS FALSE, c.undecided, t.id, COALESCE(t.unbatched_days, w.days, 35),
          z.id, COALESCE(z.fee, 0), v.net - v.due_fee, l.batch_id
     FROM public.paid_sums x
     LEFT JOIN public.care_organizations co ON co.id = x.org_id
@@ -159,8 +160,10 @@ BEGIN
     LEFT JOIN public.orphan_freezes fz ON fz.orphan_id = x.orphan_id
     -- ما قبل شهر البدء وقد دُفع قبل أن يقرّره مديران: سُوّي خارج النظام. وما دُفع بعد قرارهما لم يُسوَّ في أيّ مكان.
     CROSS JOIN LATERAL (SELECT back.source IS NOT NULL AS came, back.source IS NULL
-        AND COALESCE(k.outside, x.month < t.start_month AND x.paid_on < public.cc_local_day(t.decided_at), false) AS outside) c0
+        AND COALESCE(CASE WHEN k.source_id IS NULL THEN x.month < t.start_month AND x.paid_on < public.cc_local_day(t.decided_at)
+                          ELSE k.outside END, false) AS outside) c0
     CROSS JOIN LATERAL (SELECT c0.came, c0.outside,
+        NOT c0.came AND k.source_id IS NOT NULL AND k.outside IS NULL AND COALESCE(x.month < t.start_month, false) AS undecided,
         t.id IS NOT NULL AND NOT c0.outside AND (x.month >= t.start_month OR c0.came OR k.outside IS FALSE) AS can_send) c
     CROSS JOIN LATERAL (SELECT x.paid - x.refunded AS net, COALESCE(f.approved, 0) AS approved, COALESCE(f.draft, 0) AS draft,
         rd.id IS NOT NULL OR br.id IS NOT NULL AS promise,
@@ -174,11 +177,12 @@ BEGIN
     CROSS JOIN LATERAL (SELECT s.fund_state, CASE
         WHEN c.outside THEN 'before_start'
         WHEN t.id IS NULL THEN 'no_setting'
-        WHEN NOT c.can_send THEN 'before_start'
+        WHEN NOT c.can_send AND NOT c.undecided THEN 'before_start'
         WHEN x.state = 'refunded' THEN 'refunded'
         WHEN x.state = 'disputed' THEN 'disputed'
         WHEN h.reason IS NOT NULL THEN 'held'
         WHEN v.promise THEN 'refund_due'
+        WHEN c.undecided AND s.fund_state IS NULL THEN 'moved_unsettled'
         WHEN co.status IS DISTINCT FROM 'approved' THEN 'org_not_approved'
         WHEN fz.orphan_id IS NOT NULL THEN 'child_frozen'
         WHEN x.exited_at IS NOT NULL THEN 'child_left'
@@ -211,7 +215,8 @@ BEGIN
 END $$;
 
 -- انتقل الطفل إلى جهةٍ أخرى: يُحفظ حكم شهر البدء على ما دُفع له قبل أن ينتقل. وإن لم يكن لأيٍّ من الجهتين إعدادٌ فلا حكم
--- بعدُ: يحكم به من يقرّر أوّل إعداد. وأوّل شهرٍ دفعه ضيفٌ ولم يربطه بعد من هذا المال.
+-- بعدُ: يحكم به من يقرّر أوّل إعداد. وإن كان الإعداد للجديدة وحدها فلا أحد قال أسُوّيت أشهره عند القديمة: يُسأل عنها مدير.
+-- وأوّل شهرٍ دفعه ضيفٌ ولم يربطه بعد من هذا المال.
 CREATE FUNCTION public.transfer_carry() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _t public.transfer_settings;
@@ -219,8 +224,11 @@ BEGIN
   SELECT * INTO _t FROM public.transfer_settings WHERE org_id = OLD.org_id AND country_code = OLD.country_code AND status = 'active';
   IF _t.id IS NULL AND NOT EXISTS (SELECT 1 FROM public.transfer_settings t WHERE t.org_id = NEW.org_id
                                     AND t.country_code = NEW.country_code AND t.status = 'active') THEN RETURN NULL; END IF;
+  -- بقيت بلا جوابٍ وصلُحت للإرسال عند هذه الجهة: لا يُسأل عنها في التالية.
+  UPDATE public.transfer_carried k SET outside = false FROM public.paid_sums x
+   WHERE k.orphan_id = NEW.id AND k.outside IS NULL AND x.source_id = k.source_id AND x.month >= _t.start_month;
   INSERT INTO public.transfer_carried (source_id, orphan_id, from_org, outside)
-  SELECT q.source_id, NEW.id, OLD.org_id, COALESCE(q.month < _t.start_month AND q.paid_on < public.cc_local_day(_t.decided_at), false)
+  SELECT q.source_id, NEW.id, OLD.org_id, CASE WHEN _t.id IS NOT NULL THEN q.month < _t.start_month AND q.paid_on < public.cc_local_day(_t.decided_at) END
     FROM (SELECT x.source_id, x.month, x.paid_on FROM public.paid_sums x WHERE x.orphan_id = NEW.id
           UNION ALL
           SELECT g.id, date_trunc('month', public.cc_local_day(g.paid_at))::date, public.cc_local_day(g.paid_at) FROM public.guest_supports g

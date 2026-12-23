@@ -41,6 +41,7 @@ export const TRANSFER_CODES = [
   "too_large",
   "bank_evidence",
   "in_batch",
+  "moved_in_batch",
   // التحويل
   "transfer_not_configured",
   "org_not_approved",
@@ -102,6 +103,7 @@ export const HOLD_CODES = [
   "part_in_fund",
   "org_not_approved",
   "before_start",
+  "moved_unsettled",
   "return_short",
   "not_settled",
   "nothing_left",
@@ -187,6 +189,9 @@ export type TransferBoard = {
   coverage: Coverage[];
   no_setting: number | null;
 };
+/** دفعاتٌ سبقت انتقال أطفالها ولم يُقل أسُوّيت أم تُرسل: يُسأل عنها المدير من رأس اللوحة. */
+export const movedCount = (b: Pick<TransferBoard, "coverage">): number =>
+  b.coverage.reduce((n, x) => n + (x.out_by_code?.moved_unsettled ?? 0), 0);
 /** الخطوات الأربع التي تقول القاعدة لِمَ لا يعملها القارئ. */
 export type WhyKey = "submit" | "authorise" | "record" | "confirm";
 /** ومعها: قيل إنه لم يُرسل، ومبلغٌ وصل ينتظر من يقبله، ومالٌ ناقصٌ في الحساب. */
@@ -229,6 +234,8 @@ export type BatchLine = {
   fee: number;
   sent: number;
   resent: boolean;
+  /** جهةُ الطفل يوم دُفع شهرٌ يسبق بداية هذه الجهة، أو `null`. */
+  moved: string | null;
   row: LineRow | null;
 };
 export type ExcludedLine = {

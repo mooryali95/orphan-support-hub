@@ -179,7 +179,7 @@ BEGIN
     -- شهرٌ لم يُسوَّ في عهد الإعداد الحاليّ ولم يُرسل بعد لا يُترك وراء شهر بدءٍ متأخّر: يُرسل أوّلاً، أو يبدأ الجديد منه.
     -- وما جاء مع طفلٍ من جهةٍ أخرى أو عاد من البنك يُرسل مهما كان شهر البدء.
     SELECT count(*) INTO _n FROM public.payment_places(_t.country_code, _t.org_id, NULL, true) x
-     WHERE _o.id IS NOT NULL AND x.state <> 'refunded' AND x.month < _t.start_month AND NOT x.outside AND NOT x.kept
+     WHERE _o.id IS NOT NULL AND x.state <> 'refunded' AND x.month < _t.start_month AND NOT x.outside AND NOT x.kept AND NOT x.undecided
        AND x.fund_state IS DISTINCT FROM 'in_fund';
     IF _n > 0 THEN RETURN public.transfer_no('unsent_before_start', jsonb_build_object('count', _n)); END IF;
     UPDATE public.transfer_settings SET status = 'retired' WHERE id = _o.id;
@@ -798,12 +798,63 @@ BEGIN
   RETURN jsonb_build_object('ok', true);
 END $$;
 
+-- أشهرٌ دُفعت لطفلٍ عند جهةٍ بلا إعداد ثم انتقل إلى جهةٍ تُرسل: أسُوّيت باليد أم لم تُسوَّ؟ يقولها مديرٌ بسبب، ولا يقولها
+-- صاحب أيٍّ من الجهتين. «لم تُسوَّ» تُدخلها التحويل القادم بمن يجهّزه ومن يعتمده. وقولٌ أخطأ يُصحَّح ما لم تدخل تحويلاً أو
+-- يبدأ صرفها من سجلّ الدعم.
+CREATE FUNCTION public.transfer_moved_open(_country TEXT, _orphan UUID DEFAULT NULL)
+RETURNS TABLE (source_id UUID, kind TEXT, orphan_id UUID, org_id UUID, from_org UUID, month DATE, amount NUMERIC, currency TEXT,
+               decision TEXT, decided_at TIMESTAMPTZ)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT x.source_id, x.kind, x.orphan_id, x.org_id, k.from_org, x.month, x.paid - x.refunded, x.currency,
+         CASE WHEN x.undecided THEN NULL WHEN k.outside THEN 'outside' ELSE 'send' END, k.decided_at
+    FROM public.payment_places(_country, NULL, ARRAY(SELECT v.sponsorship_id FROM public.transfer_carried c JOIN public.paid_sums v ON v.source_id = c.source_id
+           WHERE (_orphan IS NULL OR c.orphan_id = _orphan) AND (c.outside IS NULL OR c.decided_at IS NOT NULL)), true) x
+    JOIN public.transfer_carried k ON k.source_id = x.source_id
+   WHERE (x.undecided OR k.decided_at IS NOT NULL)
+     AND x.state = 'paid' AND x.batch_id IS NULL AND x.fund_state IS NULL AND x.promised = 0 AND NOT x.came_back
+$$;
+
+CREATE FUNCTION public.admin_transfer_moved_decide(_orphan UUID, _sources UUID[], _send BOOLEAN, _reason TEXT) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _org UUID; _cc TEXT; _want INTEGER := (SELECT count(DISTINCT s) FROM unnest(_sources) s); _n INTEGER;
+BEGIN
+  PERFORM public.transfer_need_admin();
+  SELECT o.org_id, o.country_code INTO _org, _cc FROM public.orphans o WHERE o.id = _orphan;
+  IF _cc IS NULL OR _want = 0 OR _send IS NULL THEN RETURN public.transfer_no('not_found'); END IF;
+  IF public.transfer_owns_org(_org) OR EXISTS (SELECT 1 FROM public.transfer_carried k WHERE k.orphan_id = _orphan
+       AND k.source_id = ANY (_sources) AND public.transfer_owns_org(k.from_org)) THEN RETURN public.transfer_no('person_is_org'); END IF;
+  IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
+  -- قفل الجهة الذي يأخذه التجهيز، ثم قفل سجلّ الدعم على المصادر: لا تدخل دفعةٌ تحويلاً ولا تُخصَّص وهو يقول.
+  IF _org IS NOT NULL THEN PERFORM pg_advisory_xact_lock(hashtextextended('transfer_org:' || _org::text, 11)); END IF;
+  PERFORM public.transfer_lock_sources(_sources, _sources);
+  IF EXISTS (SELECT 1 FROM public.transfer_batch_lines l WHERE l.released_at IS NULL AND COALESCE(l.payment_id, l.guest_support_id) = ANY (_sources)) THEN
+    RETURN public.transfer_no('moved_in_batch'); END IF;
+  SELECT count(*) INTO _n FROM public.transfer_moved_open(NULL, _orphan) q WHERE q.source_id = ANY (_sources);
+  IF _n <> _want THEN RETURN public.transfer_no('stale_view'); END IF;
+  UPDATE public.transfer_carried SET outside = NOT _send, decided_by = auth.uid(), decided_at = now(), decide_reason = btrim(_reason)
+   WHERE source_id = ANY (_sources);
+  PERFORM public.transfer_log(CASE WHEN _send THEN 'moved_send' ELSE 'moved_outside' END, 'child', _orphan, _cc, btrim(_reason),
+    jsonb_build_object('sources', to_jsonb(_sources), 'org', _org));
+  RETURN jsonb_build_object('ok', true, 'count', _n);
+END $$;
+
 CREATE FUNCTION public.admin_transfer_exclusions(_country TEXT) RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 DECLARE _off BOOLEAN := public.cc_is_safeguarding_officer();
 BEGIN
   PERFORM public.transfer_need_admin();
-  RETURN jsonb_build_object('ok', true, 'officer', _off, 'items', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+  RETURN jsonb_build_object('ok', true, 'officer', _off,
+    -- أشهر من انتقل: ما ينتظر قولاً أوّلاً، ثم ما قيل فيه في الأشهر الثلاثة الأخيرة ولم يخرج بعد، ليُصحَّح إن أخطأ.
+    'moved', COALESCE((SELECT jsonb_agg(jsonb_build_object('child_id', g.orphan_id, 'child', o.display_name,
+        'from', (SELECT c.name FROM public.care_organizations c WHERE c.id = g.from_org), 'org', (SELECT c.name FROM public.care_organizations c WHERE c.id = g.org_id),
+        'decision', g.decision, 'months', g.months) ORDER BY g.decision IS NOT NULL, o.display_name, g.orphan_id)
+      FROM (SELECT q.orphan_id, q.org_id, q.from_org, q.decision, jsonb_agg(jsonb_build_object('id', q.source_id, 'month', to_char(q.month, 'YYYY-MM'),
+                     'amount', q.amount, 'currency', q.currency) ORDER BY q.month, q.source_id) AS months
+              FROM public.transfer_moved_open(_country) q
+             WHERE (q.decided_at IS NULL OR q.decided_at > now() - interval '90 days')
+               AND NOT public.transfer_owns_org(q.org_id) AND NOT public.transfer_owns_org(q.from_org) GROUP BY 1, 2, 3, 4) g
+      JOIN public.orphans o ON o.id = g.orphan_id), '[]'::jsonb),
+    'items', COALESCE((SELECT jsonb_agg(jsonb_build_object(
       'id', q.id, 'scope', q.scope, 'org', c.name, 'child', o.display_name, 'payment', COALESCE(p.invoice_no, g.receipt_no),
       'reason', public.transfer_hold_label(q.reason, _off),
       'note', CASE WHEN _off OR q.reason NOT IN ('review', 'safeguarding') THEN q.note END,
@@ -1031,7 +1082,11 @@ BEGIN
         'authorised_by', public.transfer_person(_b.authorised_by)->>'email') ELSE '{}'::jsonb END,
     'lines', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', l.id, 'line_no', l.line_no, 'child', o.display_name,
         'month', to_char(l.month, 'YYYY-MM'), 'paid', l.paid, 'refunded', l.refunded, 'fee', l.fee, 'sent', l.sent_amount,
-        'resent', l.resent, 'row', CASE WHEN d.id IS NOT NULL THEN jsonb_build_object('id', d.id, 'status', d.status,
+        'resent', l.resent,
+        -- شهرٌ قبل بداية هذه الجهة جاء مع طفلٍ انتقل إليها: يراه من يعتمد فيسأل قبل أن يخرج المال.
+        'moved', (SELECT COALESCE(c.name, '') FROM public.transfer_carried k LEFT JOIN public.care_organizations c ON c.id = k.from_org
+                   WHERE k.source_id = COALESCE(l.payment_id, l.guest_support_id) AND k.outside IS FALSE AND l.month < _t.start_month),
+        'row', CASE WHEN d.id IS NOT NULL THEN jsonb_build_object('id', d.id, 'status', d.status,
           'handed_on', d.handed_on, 'handed_amount', d.handed_amount, 'handed_currency', d.handed_currency,
           'due', u.due, 'short', d.handed_amount < u.due,
           'missing', CASE WHEN d.status = 'returned' THEN public.transfer_row_missing(d.id) END,
@@ -1649,6 +1704,7 @@ REVOKE ALL ON FUNCTION
   public.transfer_batch_authorise(UUID, TEXT), public.transfer_batch_record(UUID, TEXT, NUMERIC, DATE, TEXT),
   public.transfer_batch_not_sent(UUID, TEXT), public.admin_transfer_exclusion_set(TEXT, UUID, TEXT, TEXT),
   public.admin_transfer_exclusion_lift(UUID, TEXT), public.admin_transfer_exclusions(TEXT),
+  public.transfer_moved_open(TEXT, UUID), public.admin_transfer_moved_decide(UUID, UUID[], BOOLEAN, TEXT),
   public.transfer_batches_list(TEXT), public.transfer_batch_get(UUID), public.transfer_support_open(UUID)
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.claim_guest_support_core(TEXT) FROM service_role;
@@ -1661,6 +1717,7 @@ GRANT EXECUTE ON FUNCTION
   public.transfer_batch_authorise(UUID, TEXT), public.transfer_batch_record(UUID, TEXT, NUMERIC, DATE, TEXT),
   public.transfer_batch_not_sent(UUID, TEXT), public.admin_transfer_exclusion_set(TEXT, UUID, TEXT, TEXT),
   public.admin_transfer_exclusion_lift(UUID, TEXT), public.admin_transfer_exclusions(TEXT),
+  public.admin_transfer_moved_decide(UUID, UUID[], BOOLEAN, TEXT),
   public.transfer_batches_list(TEXT), public.transfer_batch_get(UUID)
   TO authenticated;
 -- صفحة الطفل يقرؤها الزائر: جوابها نعم أو لا، بلا سبب.

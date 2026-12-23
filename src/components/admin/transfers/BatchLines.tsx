@@ -367,6 +367,11 @@ function LineItem({
           {line.resent && <span className="block">{c.resent}</span>}
         </p>
       )}
+      {before && line.moved != null && (
+        <p className="text-small leading-7" data-line-moved>
+          {c.movedLine(line.moved || c.movedFromOld)}
+        </p>
+      )}
 
       {r?.handed_on && r.handed_amount !== null && r.handed_currency && !slip && (
         <p className="text-small leading-7">

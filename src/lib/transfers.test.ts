@@ -82,6 +82,7 @@ const line = (n: number, over: Partial<BatchLine> = {}): BatchLine => ({
   fee: 1.5,
   sent: 50,
   resent: false,
+  moved: null,
   row: null,
   ...over,
 });

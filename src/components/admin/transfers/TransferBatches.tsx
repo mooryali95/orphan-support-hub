@@ -19,6 +19,7 @@ import { formatCount } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import {
   HOLD_CODES,
+  movedCount,
   recentMonths,
   riyadhToday,
   setupNeeds,
@@ -392,6 +393,7 @@ function Board({
     holds: useRef<HTMLElement>(null),
   };
   const need = setupNeeds(board, setup);
+  const moved = movedCount(board);
   const canImport = board.admin || board.orgs.some((o) => o.can_import);
   const show = (p: Panel) => {
     setPanel((v) => ({ ...v, [p]: true }));
@@ -431,6 +433,19 @@ function Board({
         <p className="rounded-2xl border border-warning/50 bg-warning/10 p-4 text-small leading-7">
           {c.noSetting(board.no_setting)}
         </p>
+      )}
+      {board.admin && moved > 0 && (
+        <div className="space-y-3 rounded-2xl border border-warning/50 bg-warning/10 p-4 text-small leading-7">
+          <p>{c.movedAsk(moved)}</p>
+          <Button
+            variant="outline"
+            className="h-auto min-h-11 whitespace-normal"
+            data-moved-ask
+            onClick={() => show("holds")}
+          >
+            {c.movedOpen}
+          </Button>
+        </div>
       )}
       {(board.orgs.length > 0 || board.batches.length > 0) && (
         <Batches rows={board.batches} onOpen={onOpen} />

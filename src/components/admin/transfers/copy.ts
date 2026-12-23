@@ -598,6 +598,26 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     lift: "ارفع الحجز",
     lifted: "رُفع الحجز.",
     liftOfficer: "يرفعه مسؤول الحماية.",
+    movedTitle: "أشهرٌ دُفعت قبل أن ينتقل الطفل",
+    movedLead:
+      "دُفعت والطفل عند جهةٍ لم يُفتح تحويلها، فلا يعرف النظام أسُلّمت له باليد أم لا. لا يُرسل منها شيء حتى تقول.",
+    movedAsk: (n: number) =>
+      `دُفعت قبل أن ينتقل أطفالها إلى جهتهم اليوم: ${payments(n)}. لا تُرسل حتى يقول مديرٌ أسُوّيت أم لا.`,
+    movedOpen: "أجب عنها",
+    movedFrom: (from: string, to: string) => `من ${from} إلى ${to}`,
+    movedFromOld: "جهةٍ سابقة",
+    movedMonths: "الأشهر المقصودة",
+    movedPick: "اختر شهراً واحداً على الأقلّ.",
+    movedSettled: "سُوّيت باليد",
+    movedSettledLead: "وصلت إلى الطفل خارج النظام. لن تُرسل، ولن يُنبَّه عليها.",
+    movedSend: "لم تُسوَّ، فتُرسل له",
+    movedSendLead: "تدخل التحويل القادم إلى جهته اليوم، بمن يجهّزه ومن يعتمده.",
+    movedSaid: {
+      outside: "قيل إنها سُوّيت باليد، فلا تُرسل.",
+      send: "قيل إنها لم تُسوَّ، فتدخل التحويل القادم.",
+    },
+    movedLine: (org: string) =>
+      `دُفعت قبل بداية هذه الجهة، والطفل يومها عند ${org}. قيل إنها لم تُسوَّ هناك.`,
   },
   en: {
     lead: "Every paid sponsorship is sent to its child's organization: one person prepares the list, a second authorises it and makes the bank transfer, the organization hands over to each family with a slip, and a third person confirms.",
@@ -1182,6 +1202,31 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     lift: "Lift the hold",
     lifted: "The hold was lifted.",
     liftOfficer: "The safeguarding officer lifts it.",
+    movedTitle: "Months paid before the child moved",
+    movedLead:
+      "They were paid while the child was with an organization whose transfers were not open, so the platform does not know whether they were handed over by other means. Nothing of them is sent until you say.",
+    movedAsk: pluralOf({
+      one: "{0} payment was made before its child moved to today's organization. It is not sent until an administrator says whether it was settled.",
+      other:
+        "{0} payments were made before their children moved to today's organization. They are not sent until an administrator says whether they were settled.",
+    }),
+    movedOpen: "Answer for them",
+    movedFrom: (from: string, to: string) => `From ${from} to ${to}`,
+    movedFromOld: "an earlier organization",
+    movedMonths: "The months meant",
+    movedPick: "Choose at least one month.",
+    movedSettled: "Settled by other means",
+    movedSettledLead:
+      "It reached the child outside the platform. It will not be sent, and no alert follows it.",
+    movedSend: "Not settled, so send it",
+    movedSendLead:
+      "It enters the next transfer to the organization the child is with today, prepared and authorised as usual.",
+    movedSaid: {
+      outside: "Recorded as settled by other means. It is not sent.",
+      send: "Recorded as not settled. It enters the next transfer.",
+    },
+    movedLine: (org: string) =>
+      `Paid before this organization started, while the child was with ${org}. Recorded as not settled there.`,
   },
 });
 export type TransfersCopy = (typeof TRANSFERS_COPY)["ar"];

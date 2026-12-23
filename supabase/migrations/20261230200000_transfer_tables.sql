@@ -435,13 +435,19 @@ CREATE INDEX idx_fund_allocation_parts_payment ON public.fund_allocation_parts (
 
 -- انتقل الطفل: كيف كان حكم شهر البدء على كلّ دفعةٍ عند الجهة التي دُفعت وهو عندها. مالٌ لم يُسوَّ هناك لا يصير
 -- «سُوّي خارج النظام» لأن جهته الجديدة بدأت متأخّرة، وما سُوّي هناك لا يُرسل ثانيةً. أوّل حكمٍ هو الباقي.
+-- و`outside` الفارغ: دُفعت عند جهةٍ بلا إعداد، فلا أحد قال أسُوّيت باليد أم لا. لا تُرسل قبل أن يقولها مدير.
 CREATE TABLE public.transfer_carried (
-  source_id UUID PRIMARY KEY,
-  orphan_id UUID NOT NULL REFERENCES public.orphans(id) ON DELETE CASCADE,
-  from_org  UUID,
-  outside   BOOLEAN NOT NULL,
-  moved_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+  source_id     UUID PRIMARY KEY,
+  orphan_id     UUID NOT NULL REFERENCES public.orphans(id) ON DELETE CASCADE,
+  from_org      UUID,
+  outside       BOOLEAN,
+  moved_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  decided_by    UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  decided_at    TIMESTAMPTZ,
+  decide_reason TEXT,
+  CONSTRAINT ck_transfer_carried_decided CHECK (decided_at IS NULL OR (outside IS NOT NULL AND decide_reason IS NOT NULL))
 );
+CREATE INDEX idx_transfer_carried_orphan ON public.transfer_carried (orphan_id);
 
 -- سؤال «أين هذه الدفعة» يُجاب بمصدرها، دفعةً كانت أو شهرَ ضيف: فهرسٌ واحد لكلّ جدول.
 CREATE UNIQUE INDEX idx_transfer_line_live ON public.transfer_batch_lines ((COALESCE(payment_id, guest_support_id))) WHERE released_at IS NULL;
@@ -485,7 +491,7 @@ CREATE TABLE public.transfer_audit (
   actor        UUID,
   action       TEXT NOT NULL,
   entity       TEXT NOT NULL CHECK (entity IN ('setting', 'settlement', 'payment', 'batch', 'line', 'return', 'exclusion',
-                                               'charge_stop', 'country')),
+                                               'charge_stop', 'country', 'child')),
   entity_id    UUID,
   country_code TEXT,
   reason       TEXT,

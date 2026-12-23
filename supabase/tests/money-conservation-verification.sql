@@ -43,9 +43,11 @@ CREATE TEMP TABLE mc_was (id UUID PRIMARY KEY);
 CREATE TEMP TABLE mc_exits (key TEXT PRIMARY KEY);
 CREATE TEMP TABLE mc_ended (s UUID, what TEXT);
 CREATE TEMP TABLE mc_late (s UUID);
+-- دُفعت عند جهةٍ بلا إعداد ولم تصلُح للإرسال يوماً، ثم انتقل طفلها: لا يعرف أحدٌ أسُوّيت باليد أم لا.
+CREATE TEMP TABLE mc_gap (source UUID PRIMARY KEY);
 CREATE TEMP TABLE mc_now (n INTEGER, kind TEXT, source UUID, s UUID, road TEXT, org_id UUID, paid_on DATE, paid NUMERIC, refunded NUMERIC, state TEXT, net NUMERIC,
   line UUID, line_amount NUMERIC, batch TEXT, row_status TEXT, gone BOOLEAN, promised NUMERIC, bank_recorded NUMERIC, bank_confirmed NUMERIC,
-  verdict TEXT, hold TEXT, outside BOOLEAN, resent BOOLEAN, approved NUMERIC, drafts NUMERIC, alerted BOOLEAN);
+  verdict TEXT, hold TEXT, outside BOOLEAN, resent BOOLEAN, approved NUMERIC, drafts NUMERIC, alerted BOOLEAN, unsaid BOOLEAN);
 SELECT set_config('mc.places', EXISTS (SELECT 1 FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname = 'payment_places')::text, true) AS p \gset mc_
 \if :mc_p
   CREATE TEMP TABLE mc_places AS SELECT 0 AS n, p.* FROM public.payment_places() p LIMIT 0;
@@ -184,7 +186,15 @@ BEGIN
     _n := 1 + pg_temp.rnd(4); _child := pg_temp.child(_n);
     _org := (SELECT CASE WHEN org_id = pg_temp.org_a() THEN pg_temp.org_c() ELSE pg_temp.org_a() END FROM public.orphans WHERE id = _child);
     IF public.orphan_is_locked(_child) THEN PERFORM pg_temp.unlocked(_child, 'unlock', '{}'); END IF;
+    INSERT INTO pg_temp.mc_gap SELECT x.source_id FROM public.transfer_sources() x WHERE x.orphan_id = _child AND NOT EXISTS (SELECT 1 FROM pg_temp.mc_seen q WHERE q.source = x.source_id)
+       AND NOT EXISTS (SELECT 1 FROM public.transfer_settings t WHERE t.org_id = x.org_id AND t.country_code = x.country_code AND t.status = 'active') ON CONFLICT DO NOTHING;
     RETURN _n || CASE WHEN _org = pg_temp.org_c() THEN ' إلى الثانية ' ELSE ' إلى الأولى ' END || pg_temp.admin_sql(format('UPDATE public.orphans SET org_id = %L WHERE id = %L', _org, _child));
+  WHEN 'say' THEN
+    SELECT x.* INTO _x FROM pg_temp.mc_now x WHERE x.unsaid AND x.state = 'paid' ORDER BY hashtextextended(x.n::text, _r) LIMIT 1;
+    IF _x.n IS NULL THEN RETURN '-'; END IF;
+    _n := pg_temp.rnd(2);
+    RETURN 'p' || _x.n || CASE _n WHEN 0 THEN ' سُوّي ' ELSE ' لم يُسوَّ ' END || pg_temp.said(pg_temp.as_user('plain', format('admin_transfer_moved_decide(%L, %L, %L, %L)',
+      (SELECT orphan_id FROM public.sponsorships WHERE id = _x.s), ARRAY[_x.source], _n = 1, 'راجعت كشف الجهة الأولى')));
   WHEN 'suspend' THEN
     _org := CASE pg_temp.rnd(2) WHEN 0 THEN pg_temp.org_a() ELSE pg_temp.org_c() END;
     RETURN pg_temp.owner_of(_org) || ' ' || pg_temp.admin_sql(format('UPDATE public.care_organizations SET status = CASE status WHEN ''approved'' THEN ''suspended'' ELSE ''approved'' END::public.org_status WHERE id = %L', _org));
@@ -312,7 +322,10 @@ BEGIN
   SELECT m.n, m.kind, m.source, m.s, m.road, x.org_id, x.paid_on, x.paid, x.refunded, x.state, x.paid - x.refunded AS net,
          l.id AS line, COALESCE(l.sent_amount, 0) AS line_amount, b.status AS batch, d.status AS row_status, b.recorded_at IS NOT NULL AS gone,
          COALESCE(i.amount, 0) AS promised, COALESCE(r.recorded, 0) AS bank_recorded, COALESCE(r.confirmed, 0) AS bank_confirmed,
-         c.verdict, c.hold, COALESCE(c.outside, false) AS outside, c.resent, a.approved, a.drafts, u.source_id IS NOT NULL AS alerted
+         c.verdict, c.hold, COALESCE(c.outside, false) AS outside, c.resent, a.approved, a.drafts, u.source_id IS NOT NULL AS alerted,
+         -- الشاهد من الجداول: لا جواب لها، وشهرُ بدء جهة طفلها اليوم بعدها، ولم تعد من بنك.
+         k.source_id IS NOT NULL AND k.outside IS NULL AND COALESCE(x.month < t.start_month, false) AND NOT EXISTS (SELECT 1 FROM public.transfer_batch_lines n
+           WHERE COALESCE(n.payment_id, n.guest_support_id) = m.source AND n.release_reason = 'returned') AS unsaid
     FROM pg_temp.mc_src m JOIN public.transfer_sources() x ON x.source_id = m.source
     LEFT JOIN public.transfer_batch_lines l ON l.released_at IS NULL AND COALESCE(l.payment_id, l.guest_support_id) = m.source
     LEFT JOIN public.transfer_batches b ON b.id = l.batch_id LEFT JOIN public.disbursements d ON d.id = l.disbursement_id
@@ -321,6 +334,8 @@ BEGIN
                  FROM public.bank_refunds GROUP BY 1) r ON r.payment_id = m.source
     LEFT JOIN public.transfer_candidates(NULL, NULL, NULL, NULL) c ON c.source_id = m.source
     LEFT JOIN public.transfer_unbatched() u ON u.source_id = m.source
+    LEFT JOIN public.transfer_carried k ON k.source_id = m.source
+    LEFT JOIN public.transfer_settings t ON t.org_id = x.org_id AND t.country_code = x.country_code AND t.status = 'active'
     -- تخصيصُ كفالةٍ لا يسمّي شهراً في كلّ القواعد: يُحسب على الكفالة. وشهر الضيف باسمه.
     CROSS JOIN LATERAL (SELECT COALESCE(sum(f.amount) FILTER (WHERE f.status = 'approved'), 0) AS approved, COALESCE(sum(f.amount) FILTER (WHERE f.status = 'draft'), 0) AS drafts
                           FROM public.fund_allocations f WHERE f.voided_at IS NULL AND f.source_id = CASE m.kind WHEN 'payment' THEN m.s ELSE m.source END) a;
@@ -352,6 +367,12 @@ BEGIN
            <= v.approved
      GROUP BY v.kind, v.s) q WHERE q.lost > q.approved;
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C3 مالٌ لا يراه أحد', _bad); END IF;
+  -- ومن انتقل من جهةٍ بلا إعداد لا يصير شهرُه القديم جاهزاً للإرسال بانتقاله: قد يكون سُلّم باليد. يقول ذلك مدير.
+  SELECT string_agg('p' || v.n || ' ' || v.net, ' ؛ ') INTO _bad FROM pg_temp.mc_now v JOIN pg_temp.mc_gap g USING (source) JOIN public.transfer_sources() x ON x.source_id = v.source
+    JOIN public.transfer_settings t ON t.org_id = x.org_id AND t.country_code = x.country_code AND t.status = 'active'
+   WHERE v.verdict = 'ok' AND NOT v.resent AND x.month < t.start_month AND NOT EXISTS (SELECT 1 FROM pg_temp.mc_seen q WHERE q.source = v.source)
+     AND NOT EXISTS (SELECT 1 FROM public.transfer_audit a WHERE a.action = 'moved_send' AND a.detail->'sources' ? v.source::text);
+  IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C3 يُرسل ما قد يكون سُلّم باليد', _bad); END IF;
   -- وما صلُح يوماً للإرسال، أو عاد من جهة، لا يصير «سُوّي خارج النظام».
   INSERT INTO pg_temp.mc_seen SELECT v.source FROM pg_temp.mc_now v WHERE v.verdict = 'ok' OR v.resent ON CONFLICT DO NOTHING;
   SELECT string_agg('p' || v.n || ' ' || v.net, ' ؛ ') INTO _bad FROM pg_temp.mc_now v JOIN pg_temp.mc_seen g USING (source)
@@ -368,7 +389,7 @@ BEGIN
   DELETE FROM pg_temp.mc_ended;
   INSERT INTO pg_temp.mc_ended SELECT q.s, 'p' || q.n || ' ' || q.net FROM (
     SELECT min(v.n) AS n, sum(v.net) AS net, max(v.approved) AS approved, v.s FROM pg_temp.mc_now v JOIN public.sponsorships s ON s.id = v.s JOIN public.orphans o ON o.id = s.orphan_id
-     WHERE v.state = 'paid' AND v.net > 0 AND NOT v.gone AND NOT v.outside AND v.promised + v.bank_recorded = 0
+     WHERE v.state = 'paid' AND v.net > 0 AND NOT v.gone AND NOT v.outside AND NOT v.unsaid AND v.promised + v.bank_recorded = 0
        AND (o.exited_at IS NOT NULL OR (s.status IN ('completed', 'cancelled') AND s.end_reason IS DISTINCT FROM 'sponsor_cancelled'))
      GROUP BY v.kind, v.s) q WHERE q.net > q.approved AND NOT EXISTS (SELECT 1 FROM public.money_issues i WHERE i.sponsorship_id = q.s AND i.kind = 'charge_held_month'
          AND (i.status = 'open' OR i.resolved_by IS NOT NULL));
@@ -477,6 +498,13 @@ BEGIN
     _j := pg_temp.as_user('decider', format('admin_charge_hold_decide(%L, %L, %L)', _i.id, 'refund', 'غادر الطفل فنردّ'));
     RETURN CASE WHEN pg_temp.code(_j) = 'in_open_batch' THEN 'ok' ELSE pg_temp.code(_j) END;
   WHEN 'not_settled' THEN RETURN pg_temp.code(pg_temp.settle_all(0));
+  WHEN 'moved_unsettled' THEN
+    -- يقول مديرٌ أيّهما: سُوّيت فتخرج من القوائم، أو لم تُسوَّ فتمضي كغيرها.
+    IF NOT _v.unsaid THEN RETURN 'يُسأل عمّا له جواب'; END IF;
+    _j := pg_temp.as_user('plain', format('admin_transfer_moved_decide(%L, %L, %L, %L)', (SELECT orphan_id FROM public.sponsorships WHERE id = _v.s), ARRAY[_v.source], _v.n % 2 = 0, 'راجعت كشف الجهة الأولى'));
+    RETURN CASE WHEN pg_temp.code(_j) <> 'ok' THEN pg_temp.code(_j)
+                WHEN (SELECT CASE WHEN _v.n % 2 = 0 THEN c.verdict IN ('before_start', 'moved_unsettled') ELSE c.verdict <> 'before_start' END
+                        FROM public.transfer_candidates(NULL, NULL, NULL, NULL) c WHERE c.source_id = _v.source) THEN 'لم يتغيّر حكمها' ELSE 'ok' END;
   ELSE RETURN 'ok'; END CASE;
 END $$;
 CREATE FUNCTION pg_temp.check_exits() RETURNS void LANGUAGE plpgsql AS $$
@@ -543,7 +571,7 @@ END $$;
 DO $$
 DECLARE _log TEXT[]; _op TEXT; _res TEXT; _moved BOOLEAN; _start TIMESTAMPTZ := clock_timestamp(); _steps INTEGER := 0; _done INTEGER := 0; _b UUID; _err TEXT; _state TEXT; _ctx TEXT; _used JSONB := '{}';
         -- كلُّ بذرةٍ على طريق: التحويلُ إلى آخره، أو الحجزُ والردّ، أو ما اختلط.
-        _all TEXT[] := ARRAY['card', 'bank', 'guest', 'renew', 'settle', 'refund_part', 'refund_full', 'dispute', 'dispute_won', 'hold', 'lift', 'freeze', 'move', 'suspend',
+        _all TEXT[] := ARRAY['card', 'bank', 'guest', 'renew', 'settle', 'refund_part', 'refund_full', 'dispute', 'dispute_won', 'hold', 'lift', 'freeze', 'move', 'say', 'suspend',
           'setting', 'draft', 'approve', 'void', 'batch', 'send', 'undo', 'receive', 'accept', 'hand', 'problem', 'confirm', 'back', 'back_decide', 'shortfall', 'exit', 'cancel', 'month', 'decide', 'bank_out', 'bank_seen'];
         _road TEXT[] := ARRAY['send', 'send', 'send', 'batch', 'batch', 'receive', 'receive', 'receive', 'accept', 'accept', 'accept', 'hand', 'hand', 'hand', 'hand', 'hand', 'problem', 'confirm', 'confirm', 'confirm',
           'back', 'back', 'back_decide', 'back_decide', 'back_decide', 'shortfall', 'shortfall', 'settle', 'refund_part', 'move', 'dispute', 'exit', 'freeze'];

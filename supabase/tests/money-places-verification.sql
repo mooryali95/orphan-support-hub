@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- أين كلُّ سنتٍ الآن: جوابٌ واحد (`payment_places`) يقرؤه التحويل وسجلّ الدعم والردّ والتنبيه والتغطية (MP-01 إلى MP-08)
+-- أين كلُّ سنتٍ الآن: جوابٌ واحد (`payment_places`) يقرؤه التحويل وسجلّ الدعم والردّ والتنبيه والتغطية (MP-01 إلى MP-09)
 -- ═══════════════════════════════════════════════════════════════
 -- حالاتٌ مسمّاة لما وجده الهجوم الثاني. والتتابعات العشوائية في `money-conservation-verification.sql`.
 \set ON_ERROR_STOP on
@@ -94,6 +94,67 @@ BEGIN
   PERFORM pg_temp.move(1, pg_temp.org_c());
   PERFORM pg_temp.is('ما عاد من جهةٍ لا يصير خارج النظام', pg_temp.verdict(_p) || ' ' || (SELECT resent::text FROM public.transfer_candidates(NULL, NULL, NULL, NULL) WHERE source_id = _p), 'ok true');
   RAISE NOTICE 'PASS MP-01 انتقالُ الطفل لا يُخفي مالاً كان يُرسل';
+END $$;
+ROLLBACK TO mp;
+
+-- MP-09 دُفع له شهورٌ عند جهةٍ لم يُفتح تحويلها، وسُوّيت باليد أو لم تُسوَّ، ثم انتقل إلى جهةٍ تُرسل: لا يخرج منها سنتٌ ولا يُوعد
+-- بردّه حتى يقول مديرٌ أيّهما، ويبقى في التنبيه حتى يقول. وقولُه يُصحَّح ما لم يدخل تحويلاً.
+CREATE FUNCTION pg_temp.moved(_child INTEGER) RETURNS text LANGUAGE sql AS $$
+  SELECT string_agg(concat_ws(' ', x->>'from', '←', x->>'org', COALESCE(x->>'decision', '؟'),
+           (SELECT string_agg((m->>'amount'), '+' ORDER BY m->>'month') FROM jsonb_array_elements(x->'months') m)), ' | ' ORDER BY x->>'decision')
+    FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_transfer_exclusions(''LK'')')->'moved') x WHERE x->>'child_id' = pg_temp.child(_child)::text $$;
+CREATE FUNCTION pg_temp.say(_child INTEGER, _sources UUID[], _send BOOLEAN, _why TEXT DEFAULT 'راجعت كشف الجهة الأولى') RETURNS text LANGUAGE sql STABLE AS $$
+  SELECT format('admin_transfer_moved_decide(%L, %L, %L, %L)', pg_temp.child(_child), _sources, _send, _why) $$;
+DO $$
+DECLARE _s UUID; _s2 UUID; _p1 UUID; _p2 UUID; _q UUID; _j JSONB; _b UUID; _a TEXT := (SELECT name FROM public.care_organizations WHERE id = pg_temp.org_a());
+BEGIN
+  _s := pg_temp.sponsor(1, 50, public.transfer_today() - 80); _p1 := pg_temp.first_of(_s); _p2 := pg_temp.renew(_s, 50, public.transfer_today() - 45);
+  _s2 := pg_temp.sponsor(2, 30, public.transfer_today()); _q := pg_temp.first_of(_s2);
+  PERFORM pg_temp.settle(_p1), pg_temp.settle(_p2), pg_temp.settle(_q);
+  PERFORM pg_temp.is('إعداد الثانية وحدها', pg_temp.setting(pg_temp.org_c(), pg_temp.month(0))->>'ok', 'true');
+  PERFORM pg_temp.move(1, pg_temp.org_c()); PERFORM pg_temp.move(2, pg_temp.org_c());
+  PERFORM pg_temp.is('لا يُرسل ويُنبَّه عليه', concat_ws(' ', pg_temp.verdict(_p1), pg_temp.waits(_p1), pg_temp.verdict(_p2), pg_temp.waits(_p2)), 'moved_unsettled t moved_unsettled t');
+  PERFORM pg_temp.is('وشهرُ البدء نفسه يُرسل كغيره', pg_temp.verdict(_q), 'ok');
+  _j := pg_temp.as_user('preparer', pg_temp.prepare(pg_temp.org_c()));
+  PERFORM pg_temp.is('التجهيز بلا أشهره القديمة', _j->>'total', '30.00');
+  PERFORM pg_temp.want('يُلغى', 'preparer', format('transfer_batch_cancel(%L, %L)', _j->>'batch', 'للاختبار وحده'), 'ok');
+  PERFORM pg_temp.is('والمدير يراه برمزه في الشاشة', (SELECT x->'out_by_code'->>'moved_unsettled' FROM jsonb_array_elements(pg_temp.as_user('plain', 'transfer_batches_list(''LK'')')->'coverage') x WHERE x->>'org_id' = pg_temp.org_c()::text), '2');
+  PERFORM pg_temp.is('ويُسأل عنه بأشهره وجهتيه', pg_temp.moved(1), _a || ' ← دار ثانية ؟ 50.00+50.00');
+  PERFORM pg_temp.is('ولا يُسأل عمّا يُرسل', pg_temp.moved(2), NULL);
+  -- ولو طال حجزُه أو غادر الرعاية قبل أن يُقال: لا يُوعد بردّ ما قد يكون سُلّم باليد.
+  PERFORM pg_temp.is('لا يُوعد بردّه', (SELECT count(*)::text FROM public.sponsorship_unsent(_s)), '0');
+  -- وإعدادٌ جديد للجهة الثانية لا يمنعه ما ينتظر قولاً.
+  PERFORM pg_temp.is('إعدادٌ جديد', pg_temp.setting(pg_temp.org_c(), pg_temp.month(0))->>'ok', 'true');
+  PERFORM pg_temp.is('وما زال ينتظر', pg_temp.verdict(_p1), 'moved_unsettled');
+
+  -- من يقول: مديرٌ بسبب، لا صاحب أيٍّ من الجهتين، وعن أشهر هذا الطفل وحدها.
+  INSERT INTO public.user_roles (user_id, role) VALUES (pg_temp.who('owner'), 'admin'), (pg_temp.who('stranger'), 'admin') ON CONFLICT DO NOTHING;
+  PERFORM pg_temp.want('صاحب الجهة الأولى', 'owner', pg_temp.say(1, ARRAY[_p1], true), 'person_is_org');
+  PERFORM pg_temp.want('صاحب الثانية', 'stranger', pg_temp.say(1, ARRAY[_p1], true), 'person_is_org');
+  PERFORM pg_temp.want('بلا سبب', 'plain', pg_temp.say(1, ARRAY[_p1], true, 'لا'), 'reason_required');
+  PERFORM pg_temp.want('وشهرُ طفلٍ آخر', 'plain', pg_temp.say(1, ARRAY[_p1, _q], true), 'stale_view');
+  PERFORM pg_temp.want('ولا شيء', 'plain', pg_temp.say(1, '{}', true), 'not_found');
+  -- الأوّل سُوّي باليد، والثاني لم يُسوَّ.
+  PERFORM pg_temp.want('سُوّي', 'plain', pg_temp.say(1, ARRAY[_p1], false), 'ok');
+  PERFORM pg_temp.want('ويُرسل', 'plain', pg_temp.say(1, ARRAY[_p2], true), 'ok');
+  PERFORM pg_temp.is('كلٌّ بحكمه', concat_ws(' ', pg_temp.verdict(_p1), pg_temp.waits(_p1), pg_temp.verdict(_p2), pg_temp.waits(_p2)), 'before_start f ok t');
+  PERFORM pg_temp.is('وفي السجلّ بمن قاله وسببه', (SELECT string_agg(action || ' ' || reason, ' | ' ORDER BY id) FROM public.transfer_audit WHERE entity = 'child' AND entity_id = pg_temp.child(1) AND actor = pg_temp.who('plain')),
+    'moved_outside راجعت كشف الجهة الأولى | moved_send راجعت كشف الجهة الأولى');
+  _j := pg_temp.as_user('preparer', pg_temp.prepare(pg_temp.org_c())); _b := (_j->>'batch')::uuid;
+  PERFORM pg_temp.is('جُهّز ما لم يُسوَّ', _j->>'total', '80.00');
+  PERFORM pg_temp.is('ومن يعتمد يرى أنه جاء من جهةٍ أخرى', (SELECT string_agg((x->>'sent') || ' ' || COALESCE(x->>'moved', '-'), ' | ' ORDER BY x->>'sent') FROM jsonb_array_elements(pg_temp.as_user('approver', format('transfer_batch_screen(%L)', _b))->'lines') x),
+    '30.00 - | 50.00 ' || _a);
+  PERFORM pg_temp.want('في تحويل: لا يُبدَّل قولٌ فيه', 'plain', pg_temp.say(1, ARRAY[_p2], false), 'moved_in_batch');
+  -- وأخطأ في الأوّل فصحّحه.
+  PERFORM pg_temp.is('ما قيل يُعرض ليُصحَّح', pg_temp.moved(1), _a || ' ← دار ثانية outside 50.00');
+  PERFORM pg_temp.want('تصحيح', 'plain', pg_temp.say(1, ARRAY[_p1], true, 'لم يكن في كشفها'), 'ok');
+  PERFORM pg_temp.is('ويُرسل', pg_temp.verdict(_p1), 'ok');
+  PERFORM pg_temp.want('يُلغى', 'preparer', format('transfer_batch_cancel(%L, %L)', _b, 'للاختبار وحده'), 'ok');
+  -- وما صلُح للإرسال عند الثانية لا يُسأل عنه بعد انتقالٍ ثانٍ إلى جهةٍ تبدأ بعده.
+  PERFORM pg_temp.move(2, pg_temp.org_a());
+  PERFORM pg_temp.is('إعداد الأولى من الشهر القادم', pg_temp.setting(pg_temp.org_a(), pg_temp.month(-1))->>'ok', 'true');
+  PERFORM pg_temp.is('يُرسل مهما كان شهر البدء', pg_temp.verdict(_q), 'ok');
+  RAISE NOTICE 'PASS MP-09 أشهرُ من انتقل من جهةٍ بلا إعداد لا تُرسل حتى يقول مديرٌ أسُوّيت أم لا';
 END $$;
 ROLLBACK TO mp;
 

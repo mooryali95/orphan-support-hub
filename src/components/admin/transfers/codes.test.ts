@@ -108,7 +108,7 @@ describe("رموز التحويل", () => {
     expect([...new Set(reasons)].sort()).toEqual(
       ["before_start", "no_setting", "refunded", "disputed", "held", "refund_due"]
         .concat(["org_not_approved", "child_frozen", "child_left", "in_fund", "part_in_fund"])
-        .concat(["not_settled", "nothing_left"])
+        .concat(["not_settled", "nothing_left", "moved_unsettled"])
         .sort(),
     );
     const verdicts = new Set([
