@@ -160,6 +160,11 @@ function Form({
               {c.who[g].title}{" "}
               <span className="font-normal text-muted-foreground">({c.who[g].hint})</span>
             </legend>
+            {g === "approvers" && (
+              <p className="max-w-3xl leading-7" data-two-approvers>
+                {c.twoApprovers}
+              </p>
+            )}
             {list.length === 0 && <p className="text-muted-foreground">{c.noPeople}</p>}
             {list.map((p) => {
               const elsewhere = picked[p.id] !== undefined && picked[p.id] !== g;
@@ -299,6 +304,14 @@ function Setting({
           </div>
         ))}
       </dl>
+      {["proposed", "active"].includes(s.status) && s.approvers?.length === 1 && (
+        <p
+          className="rounded-2xl border border-warning/50 bg-warning/10 p-4 leading-7"
+          data-one-approver
+        >
+          {c.oneApprover}
+        </p>
+      )}
       {s.status === "proposed" && (
         <>
           <p className="text-muted-foreground">

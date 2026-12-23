@@ -267,7 +267,15 @@ export class World {
     const sum = (xs) => xs.reduce((a, x) => a + x, 0);
     const back = sum(this.returns.filter((r) => r.state === "confirmed").map((r) => r.amount));
     const waiting = rows.filter((r) => r.status === "waiting_family" && !r.handed_on);
+    // ما يُطلب إعادته: لا نصيب من لم يكتمل تسليمُه.
+    const kept = rows
+      .filter((r) => ["transferred", "waiting_family"].includes(r.status))
+      .map((r) => Math.max((this.due() ?? 0) - (r.handed_amount ?? 0), 0));
+    const atOrg = b.received_on
+      ? b.received_amount - sum(rows.map((r) => r.handed_amount ?? 0)) - back
+      : 0;
     return {
+      leftover: Math.max(atOrg - sum(kept), 0),
       undistributed: b.received_on
         ? b.received_amount - sum(rows.map((r) => r.handed_amount ?? 0)) - back
         : null,
@@ -625,6 +633,7 @@ export class World {
                     received_currency: b.received_currency,
                     expected: this.total(),
                     undistributed: this.balance().undistributed,
+                    leftover: this.balance().leftover,
                     closed: b.closed,
                     rows: b.lines.map((l) => ({
                       id: l.row.id,

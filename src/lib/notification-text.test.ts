@@ -108,6 +108,7 @@ describe("notification text per recipient locale", () => {
     expect(stopped).toEqual([
       "other:sponsorship_charge_mistake",
       "other:sponsorship_not_resumed",
+      "other:sponsorship_refund_changed",
       "other:sponsorship_hold_refund",
     ]);
     expect(stopped).toHaveLength(stop.match(/notify\(/g)!.length);
@@ -123,13 +124,15 @@ describe("notification text per recipient locale", () => {
     const promises = [...sql.matchAll(/notify\([^;]*?;/g)]
       .map((m) => m[0])
       .filter((x) => /سنرد/.test(x));
-    expect(promises).toHaveLength(3);
+    // والرابعُ يقول إن القرار تغيّر: يذكر الوعد ولا يذكر يوماً كذلك.
+    expect(promises).toHaveLength(4);
     for (const text of promises)
       expect(text).not.toMatch(/خلال|يوماً|أيام|أسبوع|ساعة|قريباً|غداً|\d+ يوم/);
     const english = Object.values(NOTIFICATION_TEXT_COPY.en.kinds).filter((t) =>
       /return (it|the money)|be returned to you/.test(t.body),
     );
     expect(english).toHaveLength(3);
+    english.push(NOTIFICATION_TEXT_COPY.en.kinds["other:sponsorship_refund_changed"]!);
     for (const t of english)
       expect(`${t.body} ${t.bare ?? ""}`).not.toMatch(/\bdays?\b|week|hour|soon|within|shortly/i);
   });

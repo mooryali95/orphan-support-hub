@@ -81,7 +81,7 @@ function Turns({ turns, onOpen }: { turns: Turn[]; onOpen: (t: Turn) => void }) 
       <h3 className="text-title font-bold">{c.turnsTitle}</h3>
       <ul className="mt-3 grid gap-3 lg:grid-cols-2">
         {turns.map((t) => (
-          <li key={t.id}>
+          <li key={`${t.id}:${t.currency}:${t.turn}`} data-turn={t.turn}>
             <button
               type="button"
               onClick={() => onOpen(t)}
@@ -93,7 +93,14 @@ function Turns({ turns, onOpen }: { turns: Turn[]; onOpen: (t: Turn) => void }) 
                   {monthLabel(t.month, locale)} · <bdi>{t.org}</bdi>
                 </span>
                 <span className="block text-caption leading-6 text-muted-foreground">
-                  {countryName(t.country, locale)} · <bdi dir="ltr">{t.batch_no}</bdi>
+                  {countryName(t.country, locale)}
+                  {t.batch_no && (
+                    <>
+                      {" · "}
+                      <bdi dir="ltr">{t.batch_no}</bdi>
+                    </>
+                  )}
+                  {t.turn === "moved" && ` · ${c.payments(t.count)}`}
                   {t.turn === "confirm" && ` · ${c.handovers(t.count)}`}
                 </span>
               </span>
@@ -609,7 +616,15 @@ function Screen({ team }: { team?: Team | undefined }) {
               {turns.isPending ? (
                 <PanelSkeleton count={1} />
               ) : waiting.length > 0 ? (
-                <Turns turns={waiting} onOpen={(t) => setOpened({ id: t.id })} />
+                <Turns
+                  turns={waiting}
+                  onOpen={(t) => {
+                    if (t.turn !== "moved") return setOpened({ id: t.id });
+                    // قولُ المدير في «المحجوز» لا في تحويل: تُفتح دولتُه وقسمُه.
+                    setPicked(t.country);
+                    setAsked(t.country);
+                  }}
+                />
               ) : (
                 idle && <p className="text-small text-muted-foreground">{c.turnsNone}</p>
               )}

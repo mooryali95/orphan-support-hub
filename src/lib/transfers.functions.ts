@@ -407,6 +407,11 @@ export type HoldItem = {
   note: string | null;
   lift: boolean;
   since: string;
+  /**
+   * وعدٌ بالرد لا يرفعه زرّ: يُطلب قراره من جديد (`ask`)، أو طُلب وينتظر في صندوق القرارات (`asked`)، أو
+   * سُجّل خروجه من البنك وينتظر تأكيده (`recorded`).
+   */
+  way?: "ask" | "asked" | "recorded" | null;
 };
 /** أشهرٌ دُفعت لطفلٍ عند جهةٍ لم يُفتح تحويلها ثم انتقل. `decision` ما قيل فيها، أو `null` تنتظر قولاً. */
 export type MovedChild = {
@@ -477,6 +482,17 @@ export const liftTransferHold = createServerFn({ method: "POST" })
   .validator(parse(z.object({ id, reason })))
   .handler(({ data, context }) =>
     strongCall<Done>(context, "admin_transfer_exclusion_lift", {
+      _exclusion: data.id,
+      _reason: data.reason,
+    }),
+  );
+
+/** وعدٌ بالرد قيل لصاحبه لا يُرفع حجزه وحده: يُطلب قرار شهره من جديد، ويجيبه في الصندوق غيرُ من وعد. */
+export const askRefundAgain = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(parse(z.object({ id, reason })))
+  .handler(({ data, context }) =>
+    strongCall<Done>(context, "admin_refund_ask_again", {
       _exclusion: data.id,
       _reason: data.reason,
     }),

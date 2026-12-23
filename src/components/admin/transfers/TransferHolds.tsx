@@ -12,7 +12,12 @@ import { PanelSkeleton } from "@/components/ui/panel-state";
 import { formatDate } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import type { TransferOrg } from "@/lib/transfers";
-import { getTransferHolds, liftTransferHold, type HoldItem } from "@/lib/transfers.functions";
+import {
+  askRefundAgain,
+  getTransferHolds,
+  liftTransferHold,
+  type HoldItem,
+} from "@/lib/transfers.functions";
 
 /** المحجوز في دولة: ما هو، وسببه، ومن يرفعه. الطفل والدفعة يُحجزان من سطرهما، والجهة من هنا. */
 function Hold({
@@ -68,8 +73,24 @@ function Hold({
             return done !== null;
           }}
         />
+      ) : h.way === "ask" ? (
+        <ReasonStep
+          button={c.askAgain}
+          lead={c.askAgainLead}
+          yes={c.askAgain}
+          busy={busy}
+          refused={refused}
+          hook="ask-again"
+          onSend={async (reason) => {
+            const done = await send(() => askRefundAgain({ data: { id: h.id, reason } }));
+            if (done) onDone(c.askedAgain);
+            return done !== null;
+          }}
+        />
       ) : (
-        <p className="text-muted-foreground">{c.liftOfficer}</p>
+        <p className="text-muted-foreground" data-hold-way={h.way ?? "officer"}>
+          {h.way === "asked" ? c.liftAsked : h.way === "recorded" ? c.liftRecorded : c.liftOfficer}
+        </p>
       )}
     </li>
   );

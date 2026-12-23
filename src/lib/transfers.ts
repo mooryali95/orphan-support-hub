@@ -19,6 +19,8 @@ export const TRANSFER_CODES = [
   "other_approver",
   "officer_only",
   "refund_recorded",
+  "refund_told",
+  "already_asked",
   "not_officer",
   // الإعداد
   "reason_required",
@@ -196,10 +198,11 @@ export const movedCount = (b: Pick<TransferBoard, "coverage">): number =>
 /** الخطوات الأربع التي تقول القاعدة لِمَ لا يعملها القارئ. */
 export type WhyKey = "submit" | "authorise" | "record" | "confirm";
 /** ومعها: قيل إنه لم يُرسل، ومبلغٌ وصل ينتظر من يقبله، ومالٌ ناقصٌ في الحساب. */
-export type TurnKind = WhyKey | "recheck" | "accept" | "gap";
+/** `moved`: أشهرٌ لأطفالٍ انتقلوا تنتظر قول مدير، قبل أيّ تحويل: `id` الجهة، ولا رقم تحويل. */
+export type TurnKind = WhyKey | "recheck" | "accept" | "gap" | "moved";
 export type Turn = {
   id: string;
-  batch_no: string;
+  batch_no: string | null;
   country: string;
   org: string;
   currency: string;
