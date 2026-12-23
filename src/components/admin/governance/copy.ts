@@ -32,9 +32,9 @@ export const GOVERNANCE_COPY = defineCopy("components/admin/governance", {
     sample: "عيّنة: محاكاة",
     auditTitle: "سجلّ التدقيق",
     auditLead:
-      "كلّ سطرٍ في audit_log بمن فعل وماذا ومتى. للإدارة وحدها، والتفاصيل من قائمةٍ مسموحة: لا قيم حقولٍ ولا ملاحظات حرّة.",
+      "من فعل ماذا ومتى، سطراً لكلّ فعل. للإدارة وحدها، وبلا قيم الحقول ولا الملاحظات المكتوبة.",
     action: "الفعل",
-    entity: "الكيان",
+    entity: "على ماذا",
     country: "الدولة",
     period: "المدّة",
     any: "الكلّ",
@@ -78,9 +78,9 @@ export const GOVERNANCE_COPY = defineCopy("components/admin/governance", {
     sample: "Sample: simulated",
     auditTitle: "Audit log",
     auditLead:
-      "Every audit_log line with who did what and when. Admins only; details come from an allowlist, with no field values and no free notes.",
+      "Who did what and when, one line for each action. Admins only, with no field values and no written notes.",
     action: "Action",
-    entity: "Entity",
+    entity: "On what",
     country: "Country",
     period: "Period",
     any: "All",

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { AuditPage, SourcePreview } from "@/lib/governance";
+import { AUDIT_ACTION, type AuditPage, type SourcePreview } from "@/lib/governance";
 import { callRpc, untypedRpc, type RpcResult } from "@/lib/rpc-call";
 
 /**
@@ -43,7 +43,7 @@ export const getAuditLog = createServerFn({ method: "GET" })
   .validator((input: unknown) =>
     z
       .object({
-        action: slug.nullable(),
+        action: z.string().regex(AUDIT_ACTION).nullable(),
         entity: slug.nullable(),
         country: z
           .string()

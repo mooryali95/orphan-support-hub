@@ -1,6 +1,7 @@
 -- سجلّ القرارات وسجلّ التدقيق: من لا اسم له يُعرض بريده مقنّعاً لا كاملاً. فيهما كافلون لا موظّفون وحدهم، والسجلّ
 -- يقرؤه كلّ مدير. ومرشّح الفعل يقبل الأفعال ذات النقطة («disbursement.created»)، وكان يرفضها فلا تُرشَّح.
--- الجسمان كما كانا (20261230120000 و20261209110000) إلا هذه الأسطر الثلاثة.
+-- وسجلّ التدقيق يعيد رمز ملفّ الطفل لا معرّفه، سواءٌ كُتب الكيان «orphan» أو «orphans»: كان الأوّل يُعيد المعرّف
+-- بلا رمز. الجسمان كما كانا (20261230120000 و20261209110000) إلا هذه الأسطر.
 CREATE OR REPLACE FUNCTION public.admin_decision_log(_orphan uuid DEFAULT NULL::uuid, _kind text DEFAULT NULL::text, _before_at timestamp with time zone DEFAULT NULL::timestamp with time zone, _before_id text DEFAULT NULL::text, _limit integer DEFAULT 30)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -88,7 +89,7 @@ BEGIN
   WITH page AS (
     SELECT l.id, l.created_at, l.actor_id, l.action, l.entity,
            -- معرّف الطفل لا يُعاد؛ رمز الملفّ يكفي للتتبّع.
-           CASE WHEN l.entity = 'orphans' THEN NULL ELSE l.entity_id END AS entity_id,
+           CASE WHEN l.entity IN ('orphan', 'orphans') THEN NULL ELSE l.entity_id END AS entity_id,
            o.code AS code, COALESCE(o.country_code, l.meta->>'country') AS country,
            jsonb_strip_nulls(jsonb_build_object(
              'field', l.meta->>'field', 'choice', l.meta->>'choice', 'signal', l.meta->>'signal',
@@ -96,7 +97,7 @@ BEGIN
              'from', l.meta->>'from', 'to', l.meta->>'to', 'role', l.meta->>'role',
              'source', l.meta->>'source', 'reevaluated', l.meta->'reevaluated')) AS detail
       FROM public.audit_log l
-      LEFT JOIN public.orphans o ON l.entity = 'orphans' AND o.id = l.entity_id
+      LEFT JOIN public.orphans o ON l.entity IN ('orphan', 'orphans') AND o.id = l.entity_id
      WHERE (_action IS NULL OR l.action = _action)
        AND (_entity IS NULL OR l.entity = _entity)
        AND (_actor IS NULL OR l.actor_id = _actor)

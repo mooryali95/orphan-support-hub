@@ -100,6 +100,9 @@ BEGIN
   END LOOP;
   IF EXISTS (SELECT 1 FROM jsonb_array_elements(public.admin_audit_log(_action => 'billing.portal_opened')->'rows') x WHERE x->>'action' <> 'billing.portal_opened') THEN
     RAISE EXCEPTION 'FAIL — المرشّح لم يُرشِّح'; END IF;
+  INSERT INTO public.audit_log (actor_id, action, entity, entity_id) VALUES (_who, 'orphan.profile_saved', 'orphan', pg_temp.child(1));
+  SELECT x INTO _j FROM jsonb_array_elements(public.admin_audit_log(_action => 'orphan.profile_saved')->'rows') x LIMIT 1;
+  IF _j->>'code' IS DISTINCT FROM 'TW-1' OR _j->>'entity_id' IS NOT NULL THEN RAISE EXCEPTION 'FAIL — ملفّ الطفل بمعرّفه لا برمزه: %', _j; END IF;
   RAISE NOTICE 'PASS — TN-05: السجلّ بلا بريدٍ كامل، وأفعاله تُرشَّح';
 END $$;
 ROLLBACK;

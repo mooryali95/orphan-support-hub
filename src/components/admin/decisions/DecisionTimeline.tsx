@@ -19,6 +19,7 @@ import { countryName } from "@/lib/countries";
 import { useDataFn, useDataKey } from "@/lib/data-port";
 import { useDemo } from "@/lib/demo-mode";
 import { formatDate } from "@/lib/format";
+import { useActivityWords } from "@/lib/activity-words";
 import { useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
@@ -36,6 +37,7 @@ export function DecisionTimeline({ orphanId = null }: { orphanId?: string | null
   const t = useCopy(DECISIONS_COPY);
   const src = useCopy(SOURCES_COPY);
   const trust = useCopy(TRUST_COPY);
+  const words = useActivityWords();
   const locale = useLocale();
   const demo = useDemo();
   const [filter, setFilter] = useState<Filter>("all");
@@ -67,6 +69,7 @@ export function DecisionTimeline({ orphanId = null }: { orphanId?: string | null
     statuses: trust.alertStatuses as Record<string, string>,
     roles: trust.roles as Record<string, string>,
     modes: src.modes as Record<string, string>,
+    action: words.action,
   };
   const [now] = useState(() => Date.now());
 
