@@ -29,8 +29,6 @@ import { TestAccounts } from "@/components/admin/TestAccounts";
 import { AdminExports, AdminSponsorsList } from "@/components/admin/AdminLists";
 import { CountryWorkspace } from "@/components/admin/countries/CountryWorkspace";
 import { ChildFileSheet } from "@/components/admin/data/WorkTools";
-import { DecisionTimeline } from "@/components/admin/decisions/DecisionTimeline";
-import { AuditLogViewer } from "@/components/admin/governance/AuditLogViewer";
 import { AdminSearch } from "@/components/admin/search/AdminSearch";
 import {
   adminHref,
@@ -69,6 +67,17 @@ import { useDemo } from "@/lib/demo-mode";
 // توجيه الدفع في قطعته: لا يزيد وزن غيره من الألسنة.
 // تأكيد الوصول بالإدارة (0010) في قطعته: يُحمَّل حين يُفتح لسان التحويلات.
 const ChildrenWorkspace = lazy(() => import("@/components/admin/children/ChildrenWorkspace"));
+// سجلّ القرارات وسجلّ العمليات بكلماتهما (`activity-words`): يُحمَّلان حين يُفتح لسانهما.
+const AuditLogViewer = lazy(() =>
+  import("@/components/admin/governance/AuditLogViewer").then((m) => ({
+    default: m.AuditLogViewer,
+  })),
+);
+const DecisionTimeline = lazy(() =>
+  import("@/components/admin/decisions/DecisionTimeline").then((m) => ({
+    default: m.DecisionTimeline,
+  })),
+);
 // ملخّص المالك الأسبوعي (O1) في قطعته: يُحمَّل حين يُفتح لسان التقرير.
 const OwnerWeeklySummary = lazy(() => import("@/components/admin/OwnerWeeklySummary"));
 // تحويل الكفالات إلى الجهات الميدانية في قطعته: يُحمَّل حين يُفتح لسان التحويلات.
@@ -403,8 +412,10 @@ function AdminPage() {
 
           {tab === "decisions" && (
             <div className="mt-6">
-              <DecisionTimeline />
-              <AuditLogViewer />
+              <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                <DecisionTimeline />
+                <AuditLogViewer />
+              </Suspense>
             </div>
           )}
 
