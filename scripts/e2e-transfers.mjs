@@ -577,15 +577,42 @@ async function run(browser, base, names, { lang, vp }) {
   await f.waitFor({ state: "detached" });
   await focused(p, "return confirmed");
 
-  // ١٠) عاد أربعون من خمسين: لن يعود الباقي، فيقترح نقصه من سجّله، ويقرّره غيره.
+  // ١٠) عاد أربعون من خمسين، ووصل الجهةَ أقلّ ممّا أُرسل: لا يُعرف بعدُ كم نصيبُ الطفل ممّا وصل، فلا يُدعى
+  // المعتمِد إلى خطوةٍ لا يملكها، ولا يُعرض عليه تسجيل النقص حتى يقبل المبلغَ من لم يشارك.
+  p = await as("approver");
+  if (await p.locator("[data-transfer-turns] button").count())
+    bad("came back short", "the approver is called to a step that waits for someone else");
+  await p.locator("[data-open-batch]").first().click();
+  await next(p, "wait_accept");
+  if (await p.locator("[data-reason-step=shortfall]").count())
+    bad("came back short", "the rest can be written off before the amount is accepted");
+  const early = await p.locator("[data-transfer-batch]").innerText();
+  if (!early.includes("40.00") || early.includes("10.00"))
+    bad("came back short", "a missing amount is said before the share is known");
+  await at(p, "came back short, the amount is not accepted");
+  p = await as("second");
+  await p.locator("[data-transfer-turns] button").click();
+  await next(p, "accept");
+  await p.locator("[data-arrived=short]").waitFor();
+  await at(p, "less arrived than was sent");
+  f = await reason(p, "accept", say("الإشعار يقول 245", "the advice says 245"));
+  await f.locator("button[type=submit]").click();
+  await f.waitFor({ state: "detached" });
+  await focused(p, "amount accepted", "#transfer-next");
+  await p.locator("[data-accepted]").waitFor();
+  if (world.batch.closed) bad("amount accepted", "it closed while a share is still missing");
+
+  // ١١) نصيبه ممّا وصل 49: عاد منها 40، وينقص الحسابَ ستّةٌ لن تعود. يقترحها من سجّله، ويقرّرها غيره، فيكتمل.
   p = await as("approver");
   await p.locator("[data-transfer-turns] button").click();
   await next(p, "shortfall");
   const short = await p.locator('[data-short-line="5"]').innerText();
-  for (const x of ["40.00", "50.00", "10.00"])
+  for (const x of ["40.00", "49.00", "9.00"])
     if (!short.includes(x)) bad("came back short", `${x} is not on the screen: ${short}`);
   await at(p, "came back short");
   f = await reason(p, "shortfall", say("أخذ البنك رسماً", "the bank took a charge"));
+  if (!(await f.innerText()).includes("6.00"))
+    bad("came back short", "the amount to write off is not said before it is sent");
   await at(p, "the rest will not come back");
   await f.locator("button[type=submit]").click();
   await f.waitFor({ state: "detached" });
@@ -596,21 +623,8 @@ async function run(browser, base, names, { lang, vp }) {
   await at(p, "a shortfall to decide");
   f = await reason(p, "return-yes", say("الرسم ظاهرٌ في الإشعار", "the charge is on the advice"));
   await f.locator("button[type=submit]").click();
-  await f.waitFor({ state: "detached" });
-  await focused(p, "shortfall agreed");
-  if (world.batch.closed) bad("shortfall agreed", "it closed before the amount was accepted");
-
-  // ١١) ما وصل الجهة ناقصٌ خمسة: يقبله من لم يشارك، فيكتمل، ويبقى نصيب أسرةٍ محفوظاً.
-  p = await as("second");
-  await p.locator("[data-transfer-turns] button").click();
-  await next(p, "accept");
-  await p.locator("[data-arrived=short]").waitFor();
-  await at(p, "less arrived than was sent");
-  f = await reason(p, "accept", say("الإشعار يقول 245", "the advice says 245"));
-  await f.locator("button[type=submit]").click();
   await next(p, "closed");
-  await focused(p, "amount accepted", "#transfer-next");
-  await p.locator("[data-accepted]").waitFor();
+  await focused(p, "shortfall agreed");
   await at(p, "closed, a family waits");
   await p.locator("[data-transfer-back]").click();
   await p.locator("[data-waiting-family]").waitFor();

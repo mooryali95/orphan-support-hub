@@ -350,6 +350,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     // نقص نصيب طفل
     cameShort: (back: string, of: string, missing: string) =>
       `عاد ${back} من ${of}، وينقصه ${missing}.`,
+    cameUnknown: (back: string) =>
+      `عاد ${back}. ويُعرف كم كان نصيبه وكم ينقصه بعد قبول المبلغ الذي وصل الجهة.`,
     shortfall: {
       button: "الباقي لن يعود",
       lead: (amount: string) =>
@@ -930,6 +932,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     recordForNot: "And if the money did not leave the bank:",
     cameShort: (back: string, of: string, missing: string) =>
       `${back} of ${of} came back, and ${missing} is missing.`,
+    cameUnknown: (back: string) =>
+      `${back} came back. The full share and what is missing from it are known once the amount that reached the organisation is accepted.`,
     shortfall: {
       button: "The rest will not come back",
       lead: (amount: string) =>

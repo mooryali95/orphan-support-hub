@@ -100,6 +100,12 @@ BEGIN
                   WHERE e->>'id' = _iss::text AND e->>'subtitle' LIKE 'منازعةٌ على دفعة%') THEN
     RAISE EXCEPTION 'FAIL — بند المنازعة غائب عن صندوق القرارات';
   END IF;
+  -- البند يحمل كفالته لا طفله: كان عنوانه «دفعة»، فلا يُعرف لمن هي.
+  IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(public.admin_decision_inbox()) e
+                  WHERE e->>'id' = _iss::text AND e->>'title' = (SELECT o.display_name FROM public.orphans o
+                          JOIN public.sponsorships x ON x.orphan_id = o.id WHERE x.id = _sp)) THEN
+    RAISE EXCEPTION 'FAIL — بند المنازعة لا يسمّي طفل الكفالة';
+  END IF;
   _r := public.admin_money_issue_dispute_won(_iss, 'كسبنا المنازعة لدى المزوّد');
   RESET ROLE;
   IF (SELECT status FROM public.sponsorship_payments WHERE provider_payment_id = 'ord_c9l_2') <> 'paid'

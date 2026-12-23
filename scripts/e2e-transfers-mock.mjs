@@ -237,13 +237,18 @@ export class World {
     return Math.abs(b.received_amount / (this.total() * FX) - 1) <= 0.1 ? "ok" : "unverified";
   }
 
-  /** بعملة التحويل: النصيب كما أُرسل، ولو وصل المجموع ناقصاً. وبغيرها: نصيبه ممّا وصل. */
+  /** بعملة التحويل: النصيب كما أُرسل، ولو وصل المجموع ناقصاً، حتى يُقبل. وبعد قبوله أو بغيرها: نصيبه ممّا وصل. */
   due() {
     const b = this.batch;
     if (!b.received_on) return null;
-    return b.received_currency === "USD"
+    return b.received_currency === "USD" && !b.accepted
       ? 50
       : Math.floor((b.received_amount / b.lines.length) * 100) / 100;
+  }
+
+  /** وصل ناقصاً ولم يُقبل: لا يُعرف كم نصيبُ كلّ طفلٍ ممّا وصل، فلا نقصَ يُسجَّل بعد. */
+  shareUnknown() {
+    return ["short", "unverified"].includes(this.arrived());
   }
 
   /** ما لم يُحسب من نصيبٍ عاد. */
@@ -432,7 +437,11 @@ export class World {
       recorded: {
         ...(count > 0 ? { confirmer: "confirm" } : {}),
         ...(["short", "unverified"].includes(this.arrived()) ? { second: "accept" } : {}),
-        ...(money?.open_rows === 0 && !pending && !far && money.undistributed > money.waiting
+        ...(money?.open_rows === 0 &&
+        !pending &&
+        !far &&
+        money.undistributed > money.waiting &&
+        !(this.shareUnknown() && b.lines.some((l) => this.missing(l) > 0))
           ? { approver: "gap" }
           : {}),
       },
@@ -724,6 +733,7 @@ export class World {
         const m = this.balance();
         const amount = Math.min(this.missing(line), m.undistributed - m.waiting);
         if (!(amount > 0)) return no("nothing_left");
+        if (this.shareUnknown()) return no("received_unverified");
         line.row.return_pending = true;
         this.returns.push({
           id: uuid("66", this.returns.length + 1),
