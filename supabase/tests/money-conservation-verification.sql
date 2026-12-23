@@ -6,7 +6,7 @@
 --   C2 لا سنت في مكانين: لا يُعتمد ولا يُرسل ولا يُوعد أكثرُ ممّا بقي.
 --   C3 لا شيء لم يُرسل يغيب عن قوائم الإدارة كلّها، ولا يصير «خارج النظام» ما صلُح يوماً للإرسال، ولا يفوت التنبيه.
 --   C4 لا طريق مسدود: لكلّ محجوبٍ دورٌ ودالّةٌ تنقله، ولكلّ تحويلٍ خرج ماله نهايةٌ يُغلق بها.
--- وقرارُ خروج الطفل أو انتهاء الكفالة مفتوحٌ في لحظته (C5).
+-- وقرارُ خروج الطفل أو انتهاء الكفالة مفتوحٌ في لحظته (C5). وحسابُ ما لم يُصرف في النظرة العامّة هو الأماكن نفسها (C6).
 -- عند الفشل تُطبع البذرة والخطوات. وبذرةٌ واحدة تُعاد هكذا: psql -v seed=17 -f supabase/tests/money-conservation-verification.sql
 \set ON_ERROR_STOP on
 \pset pager off
@@ -396,6 +396,20 @@ BEGIN
   SELECT string_agg('p' || q.min || ' ' || q.placed || '/' || q.approved, ' ؛ ') INTO _bad FROM (SELECT min(p.n), sum(p.in_fund) AS placed, max(v.approved) AS approved, sum(p.draft) AS drafts, max(v.drafts) AS real
       FROM pg_temp.mc_places p JOIN pg_temp.mc_now v USING (n) GROUP BY v.kind, v.s) q WHERE q.placed <> q.approved OR q.drafts <> q.real;
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C1 سجلّ الدعم لا يطابق', _bad); END IF;
+  -- C6 حساب «ما لم يُصرف» الذي تعرضه النظرة العامّة هو الأماكن نفسها جزءاً جزءاً، والشاهد جداولُ الدفع والتحويل والسجلّ.
+  SELECT string_agg(q.k || ' ' || COALESCE(q.got::text, 'لا شيء') || ' والصواب ' || q.want, ' ؛ ') INTO _bad FROM (
+    WITH b AS (SELECT * FROM public.sponsorship_balance() WHERE currency = 'USD'),
+    p AS (SELECT sum(paid) AS paid, sum(refunded) AS refunded, sum(disputed) AS disputed, sum(in_fund + draft) AS allocated, sum(draft) AS draft, sum(settled_fee) AS fees,
+                 sum(free + promised + in_batch - draft - correction - settled_fee + fee) AS left_here FROM pg_temp.mc_places),
+    d AS (SELECT COALESCE(sum(x.amount), 0) AS sent, COALESCE(sum(x.amount) FILTER (WHERE x.status = 'returned' AND l.released_at IS NOT NULL), 0) AS gone_back
+            FROM public.disbursements x JOIN public.transfer_batch_lines l ON l.disbursement_id = x.id),
+    r AS (SELECT COALESCE(sum(amount), 0) AS back, COALESCE(bool_or(currency <> 'USD'), false) AS other FROM public.transfer_returns WHERE kind = 'return' AND state = 'confirmed')
+    SELECT v.* FROM p LEFT JOIN b ON true CROSS JOIN d CROSS JOIN r CROSS JOIN LATERAL (VALUES ('المدفوع', b.received, p.paid), ('المردود', b.refunded, p.refunded), ('المتنازع عليه', b.disputed, p.disputed),
+      ('المخصَّص', b.allocated, p.allocated), ('المسوّدات', b.allocated_draft, p.draft), ('الرسوم', b.fees, p.fees), ('المرسَل', b.sent, d.sent),
+      -- ما عاد بعملة الجهة يُحسب بنسبته، وشاهده SB-02.
+      ('العائد', b.came_back, CASE WHEN r.other THEN b.came_back ELSE r.back END),
+      ('ما لم يُصرف', b.undisbursed, p.left_here + b.came_back - d.gone_back)) v(k, got, want) WHERE p.paid IS NOT NULL) q WHERE q.got IS DISTINCT FROM q.want;
+  IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C6 حساب ما لم يُصرف يخالف الأماكن', _bad); END IF;
   -- وما بعده كلّ ثلاث خطواتٍ وفي النهاية: هو أثقل ما هنا.
   IF current_setting('mc.i')::int % 3 > 0 THEN RETURN; END IF;
   -- السؤال المختصر الذي يقرؤه الدور والشاشة يجيب بما يجيب به الكامل.

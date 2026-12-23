@@ -556,6 +556,8 @@ END $function$
 -- لا يُحوَّل بين عملتين، وليس رصيد البنك: بعضه ما زال عند مزوّد الدفع. و`unsettled` دفعاتٌ لم يُرفع كشفها، فرسمها مجهول.
 -- وما عاد بعملة الجهة يُحسب بنسبته ممّا أُرسل. وصفٌّ عاد ناقصاً: ما لم يعد منه يبقى في المرسَل، أقرّه اثنان أو لم يُقرّاه بعد.
 -- والناتج سالبٌ حين تحمّلت الندوة رسماً أو نقصاً من مالها: يُقرأ كما هو، ولا يُصفَّر.
+-- وأجزاؤه هي أماكن `payment_places` نفسها، يُفحص ذلك بعد كلّ خطوةٍ في اختبار حفظ المال: الأماكن ما يستحقّه الطفل، وهذا ما بقي
+-- من المال فعلاً، والفرق ما تتحمّله الندوة من رسمٍ أو نقصٍ في الطريق.
 CREATE FUNCTION public.sponsorship_balance()
 RETURNS TABLE (currency TEXT, received NUMERIC, refunded NUMERIC, disputed NUMERIC, fees NUMERIC, sent NUMERIC, came_back NUMERIC,
                allocated NUMERIC, allocated_draft NUMERIC, unsettled NUMERIC, undisbursed NUMERIC)

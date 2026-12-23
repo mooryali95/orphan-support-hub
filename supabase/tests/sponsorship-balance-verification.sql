@@ -230,4 +230,46 @@ BEGIN
   PERFORM pg_temp.agree('الشهر المغلق');
   RAISE NOTICE 'PASS SB-03 — شهرٌ مغلق بعشرة أطفال: 64.00 دولاراً لم تُصرف، ولا روبية';
 END $$;
+
+ROLLBACK TO SAVEPOINT world;
+
+-- SB-04: الحساب والأماكن (payment_places) يقولان الشيء نفسه حيث يلتقي سجلّ الدعم والردّ والوصول الناقص. وحيث يختلف
+-- المعنى يُسمّى الفرق: الأماكن ما يستحقّه الطفل، والحساب ما بقي من المال فعلاً بعد ما تتحمّله الندوة.
+CREATE FUNCTION pg_temp.places(_cur TEXT) RETURNS text LANGUAGE sql AS $$
+  SELECT concat_ws(' ', trim_scale(sum(q.in_fund)), trim_scale(sum(q.promised)), trim_scale(sum(q.refunded)), trim_scale(sum(q.handed)), trim_scale(sum(q.lost)), trim_scale(sum(q.free)))
+    FROM public.payment_places() q WHERE q.currency = _cur $$;
+DO $$
+DECLARE _m DATE := pg_temp.last_month(); _t DATE := public.transfer_today(); _p UUID; _s UUID; _i UUID; _b UUID; _d UUID; _j JSONB;
+BEGIN
+  -- بدأ صرفها من السجلّ ولا إعداد للجهة بعد، ثم حُجز ملفّ الطفل شهراً فوُعد كافلُه بالباقي وحده، ثم خرجت حوالته ورآها الثاني.
+  _p := pg_temp.tf_paid(pg_temp.child(1), 100, 'USD', _m + 1); PERFORM pg_temp.settle(_p, 0);
+  _s := (SELECT sponsorship_id FROM public.sponsorship_payments WHERE id = _p);
+  PERFORM pg_temp.want('اعتماد 40', 'plain', format('admin_fund_allocation_approve(%L, %L)', pg_temp.fund('sponsorship', _s, 40), 'رأيت كشف المكتب'), 'ok');
+  PERFORM pg_temp.is('خُصّص بعضها', pg_temp.parts('USD') || ' | ' || pg_temp.places('USD'), '100 0 0 0 0 0 40 0 0 60 | 40 0 0 0 0 60');
+  INSERT INTO public.orphan_freezes (orphan_id, reason, reason_code, frozen_by, frozen_at) VALUES (pg_temp.child(1), 'سببٌ لا يُعرض', 'review', pg_temp.who('officer'), now() - interval '32 days');
+  PERFORM public.transfer_charge_stop_tick(); PERFORM public.charge_held_month_tick();
+  SELECT id INTO STRICT _i FROM public.money_issues WHERE sponsorship_id = _s AND kind = 'charge_held_month';
+  PERFORM pg_temp.want('يُردّ', 'decider', format('admin_charge_hold_decide(%L, %L, %L)', _i, 'refund', 'طال الانتظار فنردّ'), 'ok');
+  PERFORM pg_temp.is('الموعود بردّه ما زال عندنا', pg_temp.parts('USD') || ' | ' || pg_temp.places('USD'), '100 0 0 0 0 0 40 0 0 60 | 40 60 0 0 0 0');
+  SELECT id INTO STRICT _i FROM public.money_issues WHERE sponsorship_id = _s AND kind = 'refund_due';
+  PERFORM pg_temp.want('ردٌّ بالبنك', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L)', _i, _t, 'OUT-SB4', 'رُدّ من حساب الندوة'), 'ok');
+  PERFORM pg_temp.want('وثانٍ', 'finance', format('admin_bank_refund_decide(%L, true, %L)', _i, 'رأيته في الكشف'), 'ok');
+  PERFORM pg_temp.is('رُدّ الباقي وحده', pg_temp.parts('USD') || ' | ' || pg_temp.places('USD'), '100 60 0 0 0 0 40 0 0 0 | 40 0 60 0 0 0');
+  PERFORM pg_temp.agree('ردٌّ بعد تخصيص');
+  -- وصل 95 من 100 بعملته وقُبل: ما ضاع في الطريق خرج ولم يعد. ثم عاد نصيبُ طفلٍ بقدر ما وصل منه.
+  PERFORM pg_temp.open_a('wamy_bears', _m);
+  PERFORM pg_temp.settle(pg_temp.tf_paid(pg_temp.child(2), 50, 'EUR', _m + 3, NULL, 'fake')); PERFORM pg_temp.settle(pg_temp.tf_paid(pg_temp.child(3), 50, 'EUR', _m + 3, NULL, 'fake'));
+  _b := pg_temp.send('SB-4', 'EUR');
+  PERFORM pg_temp.want('وصل ناقصاً', 'owner', format('org_batch_received(%L, %L, 95, %L)', _b, _t, 'EUR'), 'ok');
+  PERFORM pg_temp.want('القبول', 'approver2', format('transfer_received_accept(%L, %L)', _b, 'أخذ البنك المراسل رسمه وإشعاره عندي'), 'ok');
+  PERFORM pg_temp.is('وصل ناقصاً وقُبل', pg_temp.parts('EUR') || ' | ' || pg_temp.places('EUR'), '100 0 0 0 100 0 0 0 0 0 | 0 0 0 0 5 0');
+  _d := pg_temp.row_for(_b, 2); PERFORM pg_temp.want('تسليم النصيب', 'owner', pg_temp.hand(_d, 47.50, pg_temp.upload(_d), 'EUR'), 'ok');
+  PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
+  _j := pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 47.50, %L)', pg_temp.row_for(_b, 3), _t, 'BACK-SB4', 'أعادته الجهة'));
+  PERFORM pg_temp.want('إعادة', 'confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'رأيته في الحساب'), 'ok');
+  -- للطفل خمسون تُرسل له من جديد، وعندنا 47.50: الباقي تتحمّله الندوة، ويقرؤه الحساب ولا يُخفيه.
+  PERFORM pg_temp.is('وعاد نصيبٌ ناقص', pg_temp.parts('EUR') || ' | ' || pg_temp.places('EUR'), '100 0 0 0 100 47.5 0 0 0 47.5 | 0 0 0 47.5 2.5 50');
+  PERFORM pg_temp.agree('وصولٌ ناقص');
+  RAISE NOTICE 'PASS SB-04 — الحساب والأماكن يتّفقان حيث يلتقي السجلّ والردّ والوصول الناقص';
+END $$;
 ROLLBACK;
