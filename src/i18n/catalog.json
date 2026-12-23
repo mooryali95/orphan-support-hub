@@ -34702,6 +34702,14 @@
    "hash": "48d66fb23d2e",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
+  "components/sponsorship/SponsorshipJourney.bankRef": {
+   "en": "Transaction number at {0}, if your bank asks for it",
+   "ar": "رقم المعاملة لدى {0}، إن سألك عنه بنكك",
+   "kind": "template",
+   "params": 1,
+   "hash": "4b04a7fbfd51",
+   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
+  },
   "components/sponsorship/SponsorshipJourney.copiedReceipt": {
    "en": "Receipt copied",
    "ar": "نُسخ الإيصال",
@@ -34986,14 +34994,6 @@
    "ar": "رحلة الكفالة",
    "kind": "text",
    "hash": "4571d561a8be",
-   "file": "src/components/sponsorship/SponsorshipJourney.tsx"
-  },
-  "components/sponsorship/SponsorshipJourney.txAt": {
-   "en": "Transaction at {0}",
-   "ar": "المعاملة لدى {0}",
-   "kind": "template",
-   "params": 1,
-   "hash": "cb7b2e80c934",
    "file": "src/components/sponsorship/SponsorshipJourney.tsx"
   },
   "components/sponsorship/SponsorshipJourney.verify": {

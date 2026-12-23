@@ -83,7 +83,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     invoices: "فواتير الشهر",
     invoice: "الفاتورة",
     providerReceipt: "إيصال المزوّد",
-    txAt: (provider: string) => `المعاملة لدى ${provider}`,
+    bankRef: (provider: string) => `رقم المعاملة لدى ${provider}، إن سألك عنه بنكك`,
     provider: "المزوّد",
     copyTx: "نسخ رقم المعاملة",
     copiedTx: "نُسخ رقم المعاملة",
@@ -155,7 +155,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     invoices: "Invoices for the month",
     invoice: "Invoice",
     providerReceipt: "Provider receipt",
-    txAt: (provider: string) => `Transaction at ${provider}`,
+    bankRef: (provider: string) => `Transaction number at ${provider}, if your bank asks for it`,
     provider: "the provider",
     copyTx: "Copy transaction number",
     copiedTx: "Transaction number copied",
@@ -572,7 +572,7 @@ function MonthNode({
   );
 }
 
-/** فواتير الشهر: رقمنا، ورقم المعاملة لدى المزوّد كما في كشف البطاقة. */
+/** فواتير الشهر برقمنا وتاريخها، ورقم المزوّد مطويٌّ لمن سأله عنه مصرفه. */
 function Invoices({ payments }: { payments: LedgerPayment[] }) {
   const c = useCopy(COPY);
   const locale = useLocale();
@@ -593,6 +593,11 @@ function Invoices({ payments }: { payments: LedgerPayment[] }) {
                 {displayCode(p.invoice_no, locale, "invoice")}
               </bdi>
               <span className="tabular-nums">{formatMoney(p.amount, p.currency, locale)}</span>
+              {p.paid_at && (
+                <span className="text-xs text-muted-foreground">
+                  {formatDate(p.paid_at, locale)}
+                </span>
+              )}
               <span
                 className={cn(
                   "text-xs font-semibold",
@@ -622,24 +627,27 @@ function Invoices({ payments }: { payments: LedgerPayment[] }) {
               )}
             </div>
             {p.provider_payment_id && (
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span>{c.txAt(p.provider === "creem" ? "Creem" : (p.provider ?? c.provider))}</span>
-                <bdi dir="ltr" className="max-w-[16rem] truncate font-mono text-foreground">
-                  {p.provider_payment_id}
-                </bdi>
-                <button
-                  type="button"
-                  aria-label={c.copyTx}
-                  className="grid size-11 place-items-center rounded-full hover:bg-secondary"
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(p.provider_payment_id!);
-                    toast.success(c.copiedTx);
-                  }}
-                >
-                  <Copy className="size-3.5" aria-hidden="true" />
-                </button>
-                {p.paid_at && <span>· {formatDate(p.paid_at, locale)}</span>}
-              </div>
+              <details className="text-xs text-muted-foreground" data-bank-ref>
+                <summary className="w-fit cursor-pointer py-3.5 leading-4 underline underline-offset-4">
+                  {c.bankRef(p.provider === "creem" ? "Creem" : (p.provider ?? c.provider))}
+                </summary>
+                <div className="flex items-center gap-2">
+                  <bdi dir="ltr" className="min-w-0 font-mono break-all text-foreground">
+                    {p.provider_payment_id}
+                  </bdi>
+                  <button
+                    type="button"
+                    aria-label={c.copyTx}
+                    className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-secondary"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(p.provider_payment_id!);
+                      toast.success(c.copiedTx);
+                    }}
+                  >
+                    <Copy className="size-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </details>
             )}
           </li>
         ))}
