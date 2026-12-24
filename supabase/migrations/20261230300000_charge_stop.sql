@@ -273,6 +273,21 @@ CREATE TRIGGER trg_refund_due_dispute AFTER UPDATE OF status ON public.guest_sup
   FOR EACH ROW WHEN (NEW.status IS DISTINCT FROM OLD.status AND 'disputed' IN (OLD.status, NEW.status) AND NEW.status <> 'refunded')
   EXECUTE FUNCTION public.refund_due_follows_dispute();
 
+-- سطرٌ واحد لكلّ خصمٍ ما كان ينبغي أن يقع: بعد أن طلبنا الإيقاف، أو بعد أن انتهت الكفالة. وما وصل خبرُه متأخّراً يسمّي شهرَه.
+CREATE FUNCTION public.charge_mistake_notice(_sponsorship UUID, _amount NUMERIC, _currency TEXT, _at TIMESTAMPTZ, _month DATE)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _s public.sponsorships;
+BEGIN
+  SELECT * INTO STRICT _s FROM public.sponsorships WHERE id = _sponsorship;
+  PERFORM public.notify(_s.sponsor_id, 'other',
+    'خُصم من بطاقتك بالخطأ',
+    'خُصم ' || public.notice_amount(_amount, _currency) || ' من بطاقتك لكفالتك'
+      || CASE WHEN _at < now() - interval '3 days' THEN ' عن شهر ' || public.notice_month(COALESCE(_month, public.cc_local_day(_at))) ELSE '' END
+      || '، وكان ينبغي ألا يُخصم. سنرده إليك، ولا شيء مطلوب منك.',
+    '/sponsorships/' || _sponsorship, 'sponsorship_charge_mistake', _sponsorship);
+END $$;
+REVOKE ALL ON FUNCTION public.charge_mistake_notice(UUID, NUMERIC, TEXT, TIMESTAMPTZ, DATE) FROM PUBLIC, anon, authenticated;
+
 -- خصمٌ وقع بعد أن طلبنا الإيقاف: قُيّد، ويُردّ، ويُقال لصاحبه سطرٌ صادق بلا سبب، ويُطلب الإيقاف ثانيةً.
 CREATE FUNCTION public.charge_stop_mistake(_sponsorship UUID, _payment UUID) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -281,11 +296,7 @@ BEGIN
   SELECT * INTO STRICT _p FROM public.sponsorship_payments WHERE id = _payment;
   PERFORM public.refund_due_open(_sponsorship, 'payment', _payment);
   PERFORM public.charge_stop_resumed(_sponsorship);
-  PERFORM public.notify(_p.sponsor_id, 'other',
-    'خُصم من بطاقتك بالخطأ',
-    'خُصم ' || public.notice_amount(_p.amount, _p.currency)
-      || ' من بطاقتك لكفالتك، وكان ينبغي ألا يُخصم. سنرده إليك، ولا شيء مطلوب منك.',
-    '/sponsorships/' || _sponsorship, 'sponsorship_charge_mistake', _sponsorship);
+  PERFORM public.charge_mistake_notice(_sponsorship, _p.amount, _p.currency, _p.paid_at, _p.period_start);
 END $$;
 
 -- مبلغ البند ما بقي على ردّه، كما يقوله `payment_places`: ردُّ نصفه من لوحة المزوّد يُنقصه، وإلغاءُ تخصيصٍ يزيده.
@@ -746,7 +757,8 @@ BEGIN
   IF NOT _told THEN
     PERFORM public.notify(_s.sponsor_id, 'other',
       'سنرد إليك ما لم يُرسل من كفالتك',
-      'كفالتك منتهية، ولن يُخصم منك شيء بعدها. وما دفعته منها ولم يُرسل سنرده إليك، ولا شيء مطلوب منك.',
+      'كفالتك منتهية' || public.no_more_charges(_id, '، ولن يُخصم منك شيء بعدها')
+        || '. وما دفعته منها ولم يُرسل سنرده إليك، ولا شيء مطلوب منك.',
       '/sponsorships/' || _id, 'sponsorship_hold_refund', _id);
   END IF;
   RETURN jsonb_build_object('ok', true);
@@ -934,7 +946,8 @@ END $do$;
 -- ═══════════════════════════════════════════════════════════════
 -- ٨) ما يقرؤه الكافل
 -- ═══════════════════════════════════════════════════════════════
--- `charge`: لا يُقال «أوقفناه» إلا بعد تأكيد المزوّد، ويبقى مقولاً حتى يضغط هو «تابع الكفالة».
+-- `charge`: لا يُقال «أوقفناه» إلا بعد تأكيد المزوّد، ويبقى مقولاً حتى يضغط هو «تابع الكفالة». ولا يُقال واشتراكٌ ثانٍ لها حيّ: ما
+-- زال يُخصم به. و`second` كفالاته كلُّها، جاريةً أو منتهية، التي لها ثانٍ كهذا: لا تعد شاشةٌ فيها بألّا يُخصم شيء.
 CREATE OR REPLACE FUNCTION public.my_giving_state() RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
   SELECT jsonb_build_object('sponsorships', COALESCE(jsonb_agg(
@@ -942,8 +955,11 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
              'id', s.id,
              'past_due_month', CASE WHEN t.id IS NULL AND b.provider_status IN ('past_due', 'unpaid')
                                     THEN to_char(b.past_due_month, 'YYYY-MM') END,
-             'charge', CASE WHEN t.state = 'released' THEN 'released' WHEN t.stopped_at IS NOT NULL THEN 'stopped' ELSE 'on' END)
+             'charge', CASE WHEN t.state = 'released' THEN 'released'
+                            WHEN t.stopped_at IS NOT NULL AND public.no_more_charges(s.id, 'stopped') <> '' THEN 'stopped' ELSE 'on' END)
            ORDER BY s.created_at, s.id), '[]'::jsonb))
+         || COALESCE((SELECT jsonb_build_object('second', jsonb_agg(x.id ORDER BY x.id)) FROM public.sponsorships x
+                       WHERE x.sponsor_id = auth.uid() AND public.no_more_charges(x.id, 'x') = '' HAVING count(*) > 0), '{}'::jsonb)
     FROM public.sponsorships s
     LEFT JOIN public.sponsorship_billing b ON b.sponsorship_id = s.id
     LEFT JOIN public.transfer_charge_stops t ON t.sponsorship_id = s.id AND t.state NOT IN ('restarted', 'ended')

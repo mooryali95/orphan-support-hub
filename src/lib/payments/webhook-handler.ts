@@ -256,6 +256,7 @@ async function cancelNow(
       _sponsorship: sponsorshipId,
       _ok: ok,
       _error: message,
+      _subscription_id: sub,
     }),
     "mark_provider_cancel_result",
   );

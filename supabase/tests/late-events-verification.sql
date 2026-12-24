@@ -729,7 +729,110 @@ BEGIN
   RAISE NOTICE 'PASS — خبرُ الاشتراك الثاني بلا مرجعٍ يجد كفالته';
 END $$;
 
--- ١٦) خصمٌ سبق نهاية الكفالة ووصل خبرُه بعدها: خبرٌ وحده بكيانٍ وحده، فلا يُقرأ بالإنجليزية كأنه خصمٌ جديد.
+-- ١٦) كفالةٌ انتهت بأيّ طريقٍ ولها اشتراكٌ ثانٍ حيّ: يُلغى هو أيضاً، ولا يُقال لصاحبها «لن يُخصم منك شيء» قبل أن يتأكّد إلغاؤه، وما
+-- خُصم به بعدها يُقال له بالسطر نفسه ويُردّ.
+-- وما تقرؤه شاشاتُ صاحبها: هل لهذه الكفالة ثانٍ لم يتأكّد إلغاؤه.
+CREATE FUNCTION pg_temp.told_second(_s UUID) RETURNS BOOLEAN LANGUAGE plpgsql AS $$
+DECLARE _r JSONB;
+BEGIN
+  PERFORM pg_temp.as_who('b4a00000-0000-4000-8000-000000000001');
+  _r := public.my_giving_state();
+  PERFORM set_config('request.jwt.claims', '', true);
+  RETURN COALESCE(_r->'second' ? _s::text, false);
+END $$;
+CREATE FUNCTION pg_temp.due(_s UUID) RETURNS TEXT LANGUAGE sql AS $$
+  SELECT COALESCE(string_agg(provider_subscription_id || ' ' || mode, ',' ORDER BY provider_subscription_id), '')
+    FROM public.provider_cancellations_due(200) WHERE sponsorship_id = _s;
+$$;
+-- قفل الملفّ المكفول يُثبَت في مجموعته؛ هنا يُكتب الخروج مباشرةً.
+ALTER TABLE public.orphans DISABLE TRIGGER guard_locked_orphan;
+DO $$
+DECLARE _s UUID; _x TEXT; _r JSONB; _n INT := 39; _end TEXT; _first TEXT; _said TEXT;
+BEGIN
+  FOREACH _end IN ARRAY ARRAY['here', 'provider_page', 'failed_card', 'dispute_first', 'dispute_second', 'child_exit'] LOOP
+    _n := _n + 1; _x := _n::text;
+    _s := pg_temp.live(_n, interval '40 days');
+    PERFORM pg_temp.pay(_s, 'tran_e' || _x || '_1', interval '9 days');
+    PERFORM pg_temp.pay(_s, 'tran_e' || _x || '_2', interval '8 days', 'sub_e' || _x);
+    IF pg_temp.due(_s) <> '' THEN RAISE EXCEPTION 'FAIL — اشتراكٌ ثانٍ أُلغي وكفالته جارية (%): %', _end, pg_temp.due(_s); END IF;
+    DELETE FROM public.notifications WHERE entity_id = _s;
+    CASE _end
+      WHEN 'here' THEN
+        PERFORM pg_temp.as_who('b4a00000-0000-4000-8000-000000000001');
+        PERFORM public.sponsor_cancel_sponsorship(_s, NULL, NULL);
+        PERFORM set_config('request.jwt.claims', '', true);
+        IF pg_temp.due(_s) <> 'sub_e' || _x || ' immediate,sub_l' || _x || ' scheduled' THEN RAISE EXCEPTION 'FAIL — طلبَ إنهاءها فلم يُلغَ الثاني: %', pg_temp.due(_s); END IF;
+        UPDATE public.sponsorships SET cancel_effective_at = now() WHERE id = _s;
+        PERFORM public.apply_due_sponsorship_transitions();
+      WHEN 'provider_page' THEN PERFORM pg_temp.state(_s, 'cancelled', interval '0');
+      WHEN 'failed_card' THEN
+        PERFORM public.record_provider_failure(_s, 'creem', 'evt_f' || _x, NULL, NULL, 50, 'USD', 'declined', now() - interval '1 hour', 'sub_l' || _x, now() + interval '25 days');
+        DELETE FROM public.notifications WHERE entity_id = _s;
+        PERFORM pg_temp.state(_s, 'cancelled', interval '0');
+      WHEN 'dispute_first' THEN PERFORM public.mark_provider_payment(_s, 'creem', 'tran_e' || _x || '_1', NULL, 'disputed', NULL, 'evt_d' || _x, NULL, NULL, now());
+      WHEN 'dispute_second' THEN PERFORM public.mark_provider_payment(_s, 'creem', 'tran_e' || _x || '_2', NULL, 'disputed', NULL, 'evt_d' || _x, NULL, NULL, now());
+      WHEN 'child_exit' THEN UPDATE public.orphans SET status = 'archived', exit_reason = 'graduated' WHERE code = 'LATE-' || _x;
+    END CASE;
+    _said := (SELECT COALESCE(string_agg(body, ' | '), '') FROM public.notifications WHERE entity_id = _s AND user_id = 'b4a00000-0000-4000-8000-000000000001');
+    IF pg_temp.status(_s) NOT IN ('cancelled', 'completed') OR _said = '' OR _said LIKE '%يُخصم منك شيء%' OR _said ~ '،\s*\.|\.\s*\.|،\s*$|\s\s|\s\.' THEN
+      RAISE EXCEPTION 'FAIL — وُعد بألّا يُخصم منه شيء واشتراكُه الثاني حيّ (%): % | %', _end, pg_temp.status(_s), _said;
+    END IF;
+    IF pg_temp.due(_s) NOT LIKE '%sub_e' || _x || ' immediate%' OR NOT pg_temp.told_second(_s) THEN RAISE EXCEPTION 'FAIL — انتهت ولم يُلغَ الثاني (%): %', _end, pg_temp.due(_s); END IF;
+
+    -- المزوّد لم يؤكّد: يبقى في الدور، ولا يُكتب ذلك على اشتراك الكفالة.
+    _first := (SELECT concat_ws(' ', provider_subscription_id, provider_cancel_state, provider_cancel_attempts) FROM public.sponsorships WHERE id = _s);
+    PERFORM public.mark_provider_cancel_result(_s, false, 'Creem 503', 'sub_e' || _x);
+    IF pg_temp.due(_s) NOT LIKE '%sub_e' || _x || ' immediate%' OR (SELECT attempts FROM public.provider_cancellations_due(200) WHERE provider_subscription_id = 'sub_e' || _x) <> 1
+       OR (SELECT concat_ws(' ', provider_subscription_id, provider_cancel_state, provider_cancel_attempts) FROM public.sponsorships WHERE id = _s) <> _first THEN
+      RAISE EXCEPTION 'FAIL — إلغاءٌ لم يتأكّد (%): %', _end, pg_temp.due(_s); END IF;
+
+    -- وخُصم به قبل أن يتأكّد: يُقال له مرّةً، ويُردّ، ولا يحلّ محلّ اشتراك الكفالة. وإعادةُ الخبر لا تقول شيئاً ثانياً.
+    DELETE FROM public.notifications WHERE entity_id = _s;
+    _r := pg_temp.pay(_s, 'tran_e' || _x || '_3', interval '0', 'sub_e' || _x);
+    PERFORM pg_temp.pay(_s, 'tran_e' || _x || '_3', interval '0', 'sub_e' || _x);
+    IF _r->>'reason' IS DISTINCT FROM 'charge_after_end' OR _r->>'cancel_subscription' IS DISTINCT FROM 'sub_e' || _x
+       OR pg_temp.titles(_s) <> 'خُصم من بطاقتك بالخطأ' OR pg_temp.bodies(_s) NOT LIKE 'خُصم 50 $ من بطاقتك%سنرده إليك%'
+       OR (SELECT concat_ws(' ', provider_subscription_id, provider_cancel_state, provider_cancel_attempts) FROM public.sponsorships WHERE id = _s) <> _first THEN
+      RAISE EXCEPTION 'FAIL — خصمُ الثاني بعد النهاية (%): % | % | %', _end, _r, pg_temp.titles(_s), (SELECT provider_subscription_id FROM public.sponsorships WHERE id = _s); END IF;
+
+    -- وتأكّد إلغاؤه: يُغلق بندُه ويخرج من الدور. ونتيجةٌ مكرّرة لا تفعل شيئاً، والمال ما زال ينتظر ردّه.
+    PERFORM public.mark_provider_cancel_result(_s, true, NULL, 'sub_e' || _x);
+    PERFORM public.mark_provider_cancel_result(_s, false, 'Creem 503', 'sub_e' || _x);
+    IF pg_temp.due(_s) LIKE '%sub_e%' OR pg_temp.told_second(_s) OR (SELECT string_agg(kind || ' ' || status, ',' ORDER BY kind) FROM public.money_issues WHERE sponsorship_id = _s AND kind IN ('second_subscription', 'charge_after_end')) <> 'charge_after_end open,second_subscription resolved' THEN
+      RAISE EXCEPTION 'FAIL — تأكّد إلغاء الثاني (%): %', _end, pg_temp.due(_s); END IF;
+  END LOOP;
+
+  -- اشتراكٌ لم نعرفه إلا بخصمٍ بعد النهاية: ثانٍ كغيره، يُلغى في الدور نفسه ولا يمحو اشتراك الكفالة. ومن أُلغي ثانيه قبل أن تنتهي يُقال له الوعد كاملاً.
+  _s := pg_temp.live(46, interval '9 days');
+  PERFORM pg_temp.pay(_s, 'tran_e46_2', interval '8 days', 'sub_e46');
+  PERFORM pg_temp.state(_s, 'cancelled', interval '7 days', 'sub_e46');
+  DELETE FROM public.notifications WHERE entity_id = _s;
+  PERFORM pg_temp.state(_s, 'cancelled', interval '0');
+  IF pg_temp.bodies(_s) NOT LIKE '%ولن يُخصم منك شيء بعدها.%' OR pg_temp.due(_s) <> '' THEN RAISE EXCEPTION 'FAIL — ثانيه أُلغي ولم يُقل له: % | %', pg_temp.bodies(_s), pg_temp.due(_s); END IF;
+  PERFORM pg_temp.pay(_s, 'tran_e46_x', interval '0', 'sub_x46');
+  IF pg_temp.due(_s) <> 'sub_x46 immediate' OR (SELECT provider_subscription_id FROM public.sponsorships WHERE id = _s) <> 'sub_l46' THEN RAISE EXCEPTION 'FAIL — اشتراكٌ جديد بعد النهاية: %', pg_temp.due(_s); END IF;
+
+  -- كفالةٌ أوقفنا خصمها وثانيها يُخصم به: لا تقول الشاشة إننا أوقفناه حتى يتوقّف الثاني.
+  _s := pg_temp.live(49, interval '9 days');
+  PERFORM pg_temp.pay(_s, 'tran_e49_2', interval '8 days', 'sub_e49');
+  INSERT INTO public.transfer_charge_stops (sponsorship_id, provider, provider_subscription_id, state, stopped_at) VALUES (_s, 'creem', 'sub_l49', 'stopped', now());
+  PERFORM pg_temp.as_who('b4a00000-0000-4000-8000-000000000001');
+  _said := (SELECT x->>'charge' FROM jsonb_array_elements(public.my_giving_state()->'sponsorships') x WHERE x->>'id' = _s::text);
+  PERFORM public.record_provider_subscription_state(_s, 'cancelled', 'sub_e49', now(), NULL);
+  IF _said || (SELECT x->>'charge' FROM jsonb_array_elements(public.my_giving_state()->'sponsorships') x WHERE x->>'id' = _s::text) IS DISTINCT FROM 'onstopped' THEN
+    RAISE EXCEPTION 'FAIL — قيل إن الخصم أُوقف وثانيه يُخصم به: %', _said; END IF;
+  PERFORM set_config('request.jwt.claims', '', true);
+
+  -- خصمٌ بعملةٍ أخرى أُعيد خبرُه: الاشتراك جارٍ ولا يُلغى بإعادة خبر.
+  _s := pg_temp.live(47, interval '9 days');
+  _r := public.record_provider_charge(_s, 'creem', 'evt_c47', 'tran_c47', NULL, 'sub_l47', 50, 'EUR', now(), now());
+  IF _r->>'reason' <> 'currency_mismatch' OR _r->>'cancel_subscription' IS NOT NULL
+     OR public.record_provider_charge(_s, 'creem', 'evt_c47', 'tran_c47', NULL, 'sub_l47', 50, 'EUR', now(), now())->>'cancel_subscription' IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL — إعادةُ خبر خصمٍ بعملةٍ أخرى تُلغي اشتراكاً جارياً'; END IF;
+  RAISE NOTICE 'PASS — الثاني يُلغى مع نهاية كفالته، ولا وعد قبل أن يتأكّد';
+END $$;
+
+-- ١٧) خصمٌ سبق نهاية الكفالة ووصل خبرُه بعدها: خبرٌ وحده بكيانٍ وحده، فلا يُقرأ بالإنجليزية كأنه خصمٌ جديد.
 DO $$
 DECLARE _s UUID := pg_temp.live(48, interval '70 days');
 BEGIN
@@ -740,5 +843,18 @@ BEGIN
      OR pg_temp.bodies(_s) NOT LIKE '%عن شهر ' || pg_temp.month_of('tran_z48') || ' قبل أن تنتهي كفالتك، ولن يُخصم منك شيء بعدها.%' THEN
     RAISE EXCEPTION 'FAIL — خصمٌ سبق النهاية: % | %', (SELECT entity FROM public.notifications WHERE entity_id = _s), pg_temp.bodies(_s); END IF;
   RAISE NOTICE 'PASS — خصمٌ سبق النهاية يُقال بكيانه';
+END $$;
+
+-- ١٨) وعدُ «لن يُخصم منك شيء» له بابٌ واحد: كلُّ نصٍّ يقوله يمرّ من `no_more_charges`، فلا يقوله نصٌّ جديد والاشتراك الثاني حيّ.
+DO $$
+DECLARE _bad TEXT; _all INT;
+BEGIN
+  SELECT string_agg(f.proname, ', ' ORDER BY f.proname) FILTER (WHERE f.said <> f.asked), sum(f.said) INTO _bad, _all FROM (
+    SELECT p.proname, (SELECT count(*) FROM regexp_matches(c.src, 'يُخصم منك شيء|نحصّل عنه شيئاً|nothing more will be charged', 'g')) AS said,
+           (SELECT count(*) FROM regexp_matches(c.src, 'no_more_charges\([^'';]*''[^'';]*(?:يُخصم منك شيء|نحصّل عنه شيئاً|nothing more will be charged)', 'g')) AS asked
+      FROM pg_proc p CROSS JOIN LATERAL (SELECT regexp_replace(p.prosrc, '--[^\n]*', '', 'g') AS src) c
+     WHERE p.pronamespace = 'public'::regnamespace) f WHERE f.said > 0;
+  IF _bad IS NOT NULL OR _all < 12 THEN RAISE EXCEPTION 'FAIL — نصٌّ يعد بألّا يُخصم شيءٌ ولا يسأل عن اشتراكٍ ثانٍ: % (%)', _bad, _all; END IF;
+  RAISE NOTICE 'PASS — الوعد بألّا يُخصم شيء من بابٍ واحد';
 END $$;
 ROLLBACK;

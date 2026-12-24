@@ -86,6 +86,7 @@ export async function processProviderCancellations(
       _sponsorship: row.sponsorship_id,
       _ok: ok,
       _error: message,
+      _subscription_id: row.provider_subscription_id,
     });
     if (ok) done += 1;
     else failed += 1;

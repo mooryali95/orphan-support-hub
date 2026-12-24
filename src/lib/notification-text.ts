@@ -13,6 +13,8 @@ import { copyOf, defineCopy, type Locale } from "@/lib/locale";
  * (`notice_amount`)؛ وإن لم يُعثر عليه تُستعمل الجملة التي بلا مبلغ (`bare`).
  * وما وصل خبرُه متأخّراً يسمّي النصّ العربي شهرَه («أكتوبر 2026»، `notice_month`): فيبقى ما بين `[ ]` في الجملة
  * بشهره، كي لا يقرأ أحدٌ قديماً كأنه وقع اليوم. وإلا حُذف.
+ * و«لن يُخصم منك شيء» (`{promise}`) تُقال هنا حين يقولها النصّ العربي وحده: تسكت عنها القاعدة ما دام اشتراكٌ ثانٍ حيّاً
+ * (`no_more_charges`).
  */
 type Text = { title: string; body: string; bare?: string };
 
@@ -20,6 +22,7 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
   ar: {
     kinds: {} as Record<string, Text>,
     other: { title: "إشعارٌ جديد", body: "افتح المنصّة لقراءة التفاصيل." },
+    promise: "، ولن يُخصم منك شيء بعدها",
   },
   en: {
     kinds: {
@@ -73,13 +76,13 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
       },
       "payment_succeeded:sponsorship_late_end": {
         title: "A payment from before your sponsorship ended arrived",
-        body: "{amount} was taken[ for {month}] before your sponsorship ended, and nothing more will be charged. Its receipt is in My impact.",
-        bare: "A payment was taken before your sponsorship ended, and nothing more will be charged. Its receipt is in My impact.",
+        body: "{amount} was taken[ for {month}] before your sponsorship ended{promise}. Its receipt is in My impact.",
+        bare: "A payment was taken before your sponsorship ended. Its receipt is in My impact.",
       },
       "payment_succeeded:sponsorship_late_refund": {
         title: "A payment from before your sponsorship ended arrived, and we will return it",
-        body: "{amount} was taken[ for {month}] before your sponsorship ended, and nothing more will be charged. We will return it to you, and nothing is needed from you.",
-        bare: "A payment was taken before your sponsorship ended, and nothing more will be charged. We will return it to you, and nothing is needed from you.",
+        body: "{amount} was taken[ for {month}] before your sponsorship ended{promise}. We will return it to you, and nothing is needed from you.",
+        bare: "A payment was taken before your sponsorship ended. We will return it to you, and nothing is needed from you.",
       },
       payment_failed: {
         title: "A payment did not go through",
@@ -102,15 +105,15 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
       },
       "payment_failed:sponsorship_ended": {
         title: "Your sponsorship stopped because the payment did not go through",
-        body: "The charge failed several times, so the sponsorship has ended and nothing more will be charged. You can start again whenever you like.",
+        body: "The charge failed several times, so the sponsorship has ended{promise}. You can start again whenever you like.",
       },
       "other:sponsorship_provider_ended": {
         title: "Your sponsorship has ended",
-        body: "Your subscription was cancelled on the payment page, so the sponsorship has ended and nothing more will be charged. You can start again whenever you like.",
+        body: "Your subscription was cancelled on the payment page, so the sponsorship has ended{promise}. You can start again whenever you like.",
       },
       "other:sponsorship_dispute_ended": {
         title: "Your sponsorship has ended",
-        body: "A charge on your card for your sponsorship was disputed with your bank, so the sponsorship has ended and nothing more will be charged. You can start again whenever you like.",
+        body: "A charge on your card for your sponsorship was disputed with your bank, so the sponsorship has ended{promise}. You can start again whenever you like.",
       },
       "other:sponsorship_payment": {
         title: "A payment was refunded to you",
@@ -124,12 +127,12 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
       },
       "other:sponsorship_charge_mistake": {
         title: "Your card was charged by mistake",
-        body: "{amount} was taken from your card for your sponsorship, and it should not have been. We will return it to you, and nothing is needed from you.",
+        body: "{amount} was taken from your card for your sponsorship[ for {month}], and it should not have been. We will return it to you, and nothing is needed from you.",
         bare: "Your card was charged for your sponsorship, and it should not have been. We will return the money to you, and nothing is needed from you.",
       },
       "other:sponsorship_hold_refund": {
         title: "We will return what was not sent from your sponsorship",
-        body: "Your sponsorship has ended and nothing more will be charged. What you paid and was not sent will be returned to you, and nothing is needed from you.",
+        body: "Your sponsorship has ended{promise}. What you paid and was not sent will be returned to you, and nothing is needed from you.",
       },
       "other:sponsorship_not_resumed": {
         title: "The child is no longer held for you",
@@ -153,6 +156,7 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
       },
     } as Record<string, Text>,
     other: { title: "New notice", body: "Open the platform to read the details." },
+    promise: ", and nothing more will be charged",
   },
 });
 
@@ -193,9 +197,10 @@ export function localizeNotification<
   const text: Text = c.kinds[`${n.kind}:${n.entity ?? ""}`] ?? c.kinds[n.kind] ?? c.other;
   const amount = amountIn(n.body ?? "");
   const month = monthIn(n.body ?? "", locale);
-  const said = text.body.replace(/\[(.*?)\]/, (_, part) =>
-    month ? part.replace("{month}", month) : "",
-  );
+  const promise = n.body?.includes("يُخصم منك شيء") ? c.promise : "";
+  const said = text.body
+    .replace(/\[(.*?)\]/, (_, part) => (month ? part.replace("{month}", month) : ""))
+    .replace("{promise}", promise);
   const body = amount ? said.replace("{amount}", () => amount) : (text.bare ?? said);
   return { ...n, title: text.title, body };
 }

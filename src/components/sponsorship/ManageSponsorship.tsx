@@ -39,6 +39,8 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     since: (date: string) => `منذ ${date}`,
     pausedUntil: (date: string) => `موقوفة بطلبك حتى ${date}، ثم تُستأنف تلقائياً.`,
     endsOn: (date: string) => `تنتهي في ${date} بعد آخر شهرٍ مدفوع، ولا يُحصَّل منك شيءٌ بعدها.`,
+    // اشتراكٌ ثانٍ لم يتأكّد إلغاؤه (`second_live`): الجملة نفسها بلا الوعد
+    endsOnly: (date: string) => `تنتهي في ${date} بعد آخر شهرٍ مدفوع.`,
     ended: "انتهت هذه الكفالة، فلا شيء فيها يُغيَّر. يبقى سجلّها وأثرها في صفحتها.",
     details: "رحلة الطفل والإيصالات",
     childFile: "ملفّ الطفل",
@@ -66,8 +68,10 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     cancel: {
       title: "إنهاء الكفالة",
       what: "لا تنتهي فوراً: تبقى جاريةً حتى آخر شهرٍ دفعته، ثم تنتهي بلا أيّ تحصيلٍ بعدها.",
+      whatOnly: "لا تنتهي فوراً: تبقى جاريةً حتى آخر شهرٍ دفعته، ثم تنتهي.",
       whatPending: "لم يُدفع شيءٌ بعد، فيُلغى الطلب فوراً ولا يُطلب منك تحويل.",
       whatStopped: "لن يُخصم منك شيء بعدها، ويبقى سجلّها وإيصالاتها في صفحتها.",
+      whatStoppedOnly: "يبقى سجلّها وإيصالاتها في صفحتها.",
       action: "أنهِ الكفالة",
       actionPending: "ألغِ الطلب",
     },
@@ -95,6 +99,7 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
       `Paused at your request until ${date}, then it resumes on its own.`,
     endsOn: (date: string) =>
       `Ends on ${date} after the last paid month. Nothing is collected after that.`,
+    endsOnly: (date: string) => `Ends on ${date} after the last paid month.`,
     ended:
       "This sponsorship has ended, so nothing in it can change. Its record and impact stay on its page.",
     details: "The child's journey and receipts",
@@ -123,9 +128,12 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     cancel: {
       title: "End sponsorship",
       what: "It doesn't end at once: it stays ongoing until the last month you paid, then ends with nothing collected after.",
+      whatOnly:
+        "It doesn't end at once: it stays ongoing until the last month you paid, then ends.",
       whatPending:
         "Nothing has been paid yet, so the request is cancelled now and no transfer is asked of you.",
       whatStopped: "Nothing more will be charged, and its record and receipts stay on its page.",
+      whatStoppedOnly: "Its record and receipts stay on its page.",
       action: "End sponsorship",
       actionPending: "Cancel request",
     },
@@ -231,7 +239,7 @@ function ManageBody({ s }: { s: MySponsorship }) {
   };
 
   const state = s.cancel_effective_at
-    ? c.endsOn(formatDate(s.cancel_effective_at, locale))
+    ? (s.second_live ? c.endsOnly : c.endsOn)(formatDate(s.cancel_effective_at, locale))
     : s.status === "paused" && s.paused_until
       ? c.pausedUntil(formatDate(s.paused_until, locale))
       : a.ended
@@ -338,7 +346,17 @@ function ManageBody({ s }: { s: MySponsorship }) {
           <ActionCard
             icon={<CircleSlash className="size-4" strokeWidth={1.75} />}
             title={c.cancel.title}
-            what={pending ? c.cancel.whatPending : open ? c.cancel.whatStopped : c.cancel.what}
+            what={
+              pending
+                ? c.cancel.whatPending
+                : open
+                  ? s.second_live
+                    ? c.cancel.whatStoppedOnly
+                    : c.cancel.whatStopped
+                  : s.second_live
+                    ? c.cancel.whatOnly
+                    : c.cancel.what
+            }
             action={pending ? c.cancel.actionPending : c.cancel.action}
             blocked={a.cancel && c.why[a.cancel]}
             unavailable={c.unavailable}

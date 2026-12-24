@@ -134,6 +134,16 @@ describe("notification text per recipient locale", () => {
     ).toBe(
       "$50 was taken for October 2026 before your sponsorship ended, and nothing more will be charged. Its receipt is in My impact.",
     );
+    // a charge taken after the end, heard of weeks later, names its month too
+    expect(
+      en(
+        "other",
+        "sponsorship_charge_mistake",
+        "خُصم 50 $ من بطاقتك لكفالتك عن شهر أكتوبر 2026، وكان ينبغي ألا يُخصم. سنرده إليك، ولا شيء مطلوب منك.",
+      ),
+    ).toBe(
+      "$50 was taken from your card for your sponsorship for October 2026, and it should not have been. We will return it to you, and nothing is needed from you.",
+    );
     // on its own day it names none, and with no amount it still leaves no gap
     expect(en("payment_failed", "sponsorship_unstarted", "رفض البنك خصم 50 $، ولم تبدأ")).toBe(
       "Your bank declined $50, and the sponsorship has not started yet. You can try again from My impact.",
@@ -157,6 +167,40 @@ describe("notification text per recipient locale", () => {
       expect(en("payment_failed", "sponsorship_late", `خصم 50 $ عن شهر ${m[1]} 2026.`)).toContain(
         "2026",
       );
+  });
+
+  // two live subscriptions: until the second is cancelled the Arabic promises nothing (`no_more_charges`), nor does the English
+  it("says that nothing more will be charged only when the Arabic says it", () => {
+    const en = (kind: string, entity: string, body: string) =>
+      localizeNotification({ kind, entity, title: "انتهت كفالتك", body }, "en").body!;
+    const ends: Array<[string, string, string]> = [
+      ["payment_failed", "sponsorship_ended", "لم ينجح الخصم بعد عدة محاولات، فانتهت الكفالة"],
+      ["other", "sponsorship_provider_ended", "أُلغي اشتراكك في صفحة الدفع، فانتهت الكفالة"],
+      ["other", "sponsorship_dispute_ended", "اعتُرض لدى مصرفك على خصمٍ من بطاقتك، فانتهت الكفالة"],
+      ["other", "sponsorship_hold_refund", "كفالتك منتهية"],
+      ["payment_succeeded", "sponsorship_late_end", "خُصم 50 $ قبل أن تنتهي كفالتك"],
+      ["payment_succeeded", "sponsorship_late_refund", "خُصم 50 $ قبل أن تنتهي كفالتك"],
+    ];
+    for (const [kind, entity, said] of ends) {
+      expect(en(kind, entity, `${said}، ولن يُخصم منك شيء بعدها. وما بعدها.`)).toContain(
+        "ended, and nothing more will be charged. ",
+      );
+      const quiet = en(kind, entity, `${said}. وما بعدها.`);
+      expect(quiet).toContain("ended. ");
+      expect(quiet).not.toMatch(/nothing more|[{}]/);
+    }
+    // and it is said in one place, so no text can promise it on its own
+    const { kinds, promise } = NOTIFICATION_TEXT_COPY.en;
+    expect(promise).toBe(", and nothing more will be charged");
+    for (const t of Object.values(kinds))
+      expect(`${t.body} ${t.bare ?? ""}`).not.toMatch(
+        /nothing (more|else)|no more charge|not be charged/,
+      );
+    expect(
+      Object.keys(kinds)
+        .filter((k) => kinds[k]!.body.includes("{promise}"))
+        .sort(),
+    ).toEqual(ends.map(([kind, entity]) => `${kind}:${entity}`).sort());
   });
 
   // what the database writes for a payment, and what the English reader gets, are kept in step here

@@ -166,6 +166,8 @@ describe("handlePaymentWebhook", () => {
       "mark_provider_cancel_result",
     ]);
     expect(rpcs[1]!.args["_ok"]).toBe(true);
+    // والنتيجة تسمّي ما أُلغي: قد يكون اشتراكاً ثانياً لا اشتراك الكفالة.
+    expect(rpcs[1]!.args["_subscription_id"]).toBe("sub_1");
   });
 
   it("فشل الإلغاء لدى المزوّد يُسجَّل ولا يُفشل الحدث", async () => {

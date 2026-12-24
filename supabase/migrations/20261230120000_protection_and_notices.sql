@@ -926,7 +926,7 @@ BEGIN
       _live := _live + 1;
       PERFORM public.notify(_s.sponsor_id, 'other',
         'انتهت كفالتك',
-        'انتهت كفالة طفل تكفله، ولن يُخصم منك شيء بعدها. التفاصيل في صفحة الكفالة.',
+        'انتهت كفالة طفل تكفله' || public.no_more_charges(_s.id, '، ولن يُخصم منك شيء بعدها') || '. التفاصيل في صفحة الكفالة.',
         '/sponsorships/' || _s.id, 'sponsorship', _s.id);
       INSERT INTO public.sponsor_exit_followups (sponsorship_id, sponsor_id, orphan_id, amount, currency, due_at)
       VALUES (_s.id, _s.sponsor_id, NEW.id, _s.amount, _s.currency, now() + _delay)
@@ -1043,7 +1043,7 @@ BEGIN
     PERFORM public.close_pending_payments(_r.id, 'sponsorship_cancelled');
     PERFORM public.notify(_r.sponsor_id, 'other',
       'انتهت كفالتك',
-      'انتهت الكفالة كما طلبت بعد آخر شهر مدفوع، ولن يُخصم منك شيء بعدها. شكراً لما قدّمت.',
+      'انتهت الكفالة كما طلبت بعد آخر شهر مدفوع' || public.no_more_charges(_r.id, '، ولن يُخصم منك شيء بعدها') || '. شكراً لما قدّمت.',
       '/sponsorships/' || _r.id, 'sponsorship', _r.id);
     _cancelled := _cancelled + 1;
   END LOOP;
@@ -1201,7 +1201,7 @@ BEGIN
     PERFORM public.notify(_s.sponsor_id, 'other',
       'سُجّل إنهاء كفالتك',
       'تبقى الكفالة جاريةً حتى ' || to_char(_effective AT TIME ZONE 'UTC', 'YYYY-MM-DD')
-        || ' ثم تنتهي، ولا يُخصم منك شيء بعدها.',
+        || ' ثم تنتهي' || public.no_more_charges(_sponsorship, '، ولا يُخصم منك شيء بعدها') || '.',
       '/sponsorships/' || _sponsorship, 'sponsorship', _sponsorship);
   END IF;
 

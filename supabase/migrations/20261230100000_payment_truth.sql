@@ -602,13 +602,15 @@ BEGIN
     -- ولم يُفتح بندُه بعد: يُقال له إنه يُردّ، لا إنه وصل وحسب. وحين يُردّ يصله إشعار الدائن.
     PERFORM public.notify(_s.sponsor_id, 'payment_succeeded',
       'وصلت دفعةٌ سبقت نهاية كفالتك وسنردها',
-      'خُصم ' || _money || _of || ' قبل أن تنتهي كفالتك، ولن يُخصم منك شيء بعدها. سنرده إليك، ولا شيء مطلوب منك.',
+      'خُصم ' || _money || _of || ' قبل أن تنتهي كفالتك' || public.no_more_charges(_sponsorship, '، ولن يُخصم منك شيء بعدها')
+        || '. سنرده إليك، ولا شيء مطلوب منك.',
       '/dashboard', 'sponsorship_late_refund', _sponsorship);
   ELSIF _succeeded AND _s.status IN ('cancelled', 'completed') THEN
     -- قيل له إن كفالته انتهت ولن يُخصم بعدها شيء، وهذا الخصم سبق نهايتها ووصل خبره بعدها.
     PERFORM public.notify(_s.sponsor_id, 'payment_succeeded',
       'وصلت دفعةٌ سبقت نهاية كفالتك',
-      'خُصم ' || _money || _of || ' قبل أن تنتهي كفالتك، ولن يُخصم منك شيء بعدها. تجد إيصاله في «أثري».',
+      'خُصم ' || _money || _of || ' قبل أن تنتهي كفالتك' || public.no_more_charges(_sponsorship, '، ولن يُخصم منك شيء بعدها')
+        || '. تجد إيصاله في «أثري».',
       '/dashboard', 'sponsorship_late_end', _sponsorship);
   ELSIF _succeeded THEN
     IF _first THEN
@@ -656,7 +658,8 @@ BEGIN
   SELECT * INTO _s FROM public.sponsorships WHERE id = _sponsorship;
   PERFORM public.notify(_s.sponsor_id, 'other',
     'انتهت كفالتك',
-    'اعتُرض لدى مصرفك على خصمٍ من بطاقتك لكفالتك، فانتهت الكفالة ولن يُخصم منك شيء بعدها. ويمكنك أن تبدأها من جديد متى شئت.',
+    'اعتُرض لدى مصرفك على خصمٍ من بطاقتك لكفالتك، فانتهت الكفالة' || public.no_more_charges(_sponsorship, ' ولن يُخصم منك شيء بعدها')
+      || '. ويمكنك أن تبدأها من جديد متى شئت.',
     '/dashboard', 'sponsorship_dispute_ended', _sponsorship);
 END $fn$;
 REVOKE ALL ON FUNCTION public.announce_dispute_end(UUID) FROM PUBLIC, anon, authenticated;
@@ -835,9 +838,8 @@ BEGIN
      WHERE provider = _provider AND provider_payment_id = _ref
        AND kind = ANY (public.refused_charge_kinds());
     IF FOUND THEN
-      RETURN jsonb_build_object('outcome', 'refused', 'reason', _kind, 'issue_id', _issue,
-                                'replay', true,
-                                'cancel_subscription', COALESCE(_subscription_id, _s.provider_subscription_id));
+      -- وإلغاءُ اشتراكه طُلب يومَ رُفع، وهو في الدور حتى يتأكّد: لا تطلبه إعادةُ الخبر، ولا تلغي اشتراكاً جارياً.
+      RETURN jsonb_build_object('outcome', 'refused', 'reason', _kind, 'issue_id', _issue, 'replay', true);
     END IF;
   END IF;
 
@@ -902,8 +904,10 @@ BEGIN
                paused_until = NULL
          WHERE id = _s.id;
       END IF;
-      -- والاشتراك يُلغى فوراً، لا آخر الدورة: التحصيل التالي مرفوضٌ سلفاً.
-      IF _sub IS NOT NULL THEN
+      -- والاشتراك يُلغى فوراً، لا آخر الدورة: التحصيل التالي مرفوضٌ سلفاً. والثاني يُلغى ببنده، ولا يحلّ محلّ اشتراك الكفالة.
+      IF _other THEN
+        PERFORM public.second_subscription_raise(_s.id, _provider, _subscription_id, _amt, _cur, _at);
+      ELSIF _sub IS NOT NULL THEN
         UPDATE public.sponsorships
            SET provider_subscription_id = _sub, provider_cancel_state = 'pending',
                provider_cancel_mode = 'immediate', provider_cancel_error = NULL
@@ -915,6 +919,10 @@ BEGIN
       jsonb_build_object('reason', _kind, 'provider', _provider, 'payment_ref', _ref,
                          'amount', _amt, 'currency', _cur, 'issue', _issue));
     PERFORM public.apply_early_refunds(_s.id, _provider, _ref);
+    -- خُصم منه بعد أن انتهت: يُقال له السطر الذي يُقال لكلّ خصمٍ بالخطأ، إلا أن يكون قد رُدّ قبل أن يصل خبرُه.
+    IF _kind = 'charge_after_end' AND EXISTS (SELECT 1 FROM public.money_issues WHERE id = _issue AND status = 'open') THEN
+      PERFORM public.charge_mistake_notice(_s.id, _amt, _cur, _at, _month);
+    END IF;
     RETURN jsonb_build_object('outcome', 'refused', 'reason', _kind, 'issue_id', _issue,
                               'cancel_subscription', CASE WHEN _kind = 'charge_after_end' THEN _sub END);
   END IF;
@@ -1047,10 +1055,90 @@ RETURNS VOID LANGUAGE sql SECURITY DEFINER SET search_path = public AS $fn$
          jsonb_build_object('subscription', _subscription_id, 'first_subscription', s.provider_subscription_id, 'charged_at', _at)
     FROM public.sponsorships s WHERE s.id = _sponsorship
   ON CONFLICT (provider, provider_payment_id, kind) WHERE provider_payment_id IS NOT NULL DO UPDATE
-    SET status = 'open', resolved_at = NULL, resolved_by = NULL, resolution_note = NULL, detail = m.detail || EXCLUDED.detail
+    SET status = 'open', resolved_at = NULL, resolved_by = NULL, resolution_note = NULL,
+        detail = (m.detail - 'cancel_attempts') || EXCLUDED.detail
    WHERE m.status = 'resolved' AND _at > m.resolved_at;
 $fn$;
 REVOKE ALL ON FUNCTION public.second_subscription_raise(UUID, TEXT, TEXT, NUMERIC, TEXT, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
+
+-- الوعد بألّا يُخصم شيءٌ بعد النهاية لا يُقال ما دام اشتراكٌ ثانٍ للكفالة لم يتأكّد إلغاؤه. كلُّ نصٍّ يعد به يمرّ من هنا.
+CREATE FUNCTION public.no_more_charges(_sponsorship UUID, _say TEXT)
+RETURNS TEXT LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT CASE WHEN EXISTS (SELECT 1 FROM public.money_issues
+                            WHERE sponsorship_id = _sponsorship AND kind = 'second_subscription' AND status = 'open')
+              THEN '' ELSE _say END;
+$fn$;
+REVOKE ALL ON FUNCTION public.no_more_charges(UUID, TEXT) FROM PUBLIC, anon, authenticated;
+
+-- ما يُلغى لدى المزوّد: اشتراكُ الكفالة نفسه كما كان، ومعه كلُّ اشتراكٍ ثانٍ مفتوحٍ بندُه حين تنتهي كفالته أو يُطلب إنهاؤها. وما
+-- دامت جارية فالقرار في الثاني لمدير.
+CREATE OR REPLACE FUNCTION public.provider_cancellations_due(_limit INTEGER DEFAULT 50)
+RETURNS TABLE (sponsorship_id UUID, provider TEXT, provider_subscription_id TEXT, mode TEXT, attempts SMALLINT)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT d.id, d.provider, d.sub, d.mode, d.attempts FROM (
+    SELECT s.id, s.provider, s.provider_subscription_id AS sub, COALESCE(s.provider_cancel_mode, 'immediate') AS mode,
+           s.provider_cancel_attempts AS attempts, s.updated_at AS since
+      FROM public.sponsorships s
+     WHERE s.provider_cancel_state IN ('pending', 'failed') AND s.provider_subscription_id IS NOT NULL
+    UNION ALL
+    SELECT s.id, m.provider, m.provider_payment_id, 'immediate', COALESCE((m.detail->>'cancel_attempts')::smallint, 0::smallint), m.created_at
+      FROM public.money_issues m JOIN public.sponsorships s ON s.id = m.sponsorship_id
+     WHERE m.kind = 'second_subscription' AND m.status = 'open'
+       AND (s.status IN ('cancelled', 'completed') OR s.cancel_effective_at IS NOT NULL)) d
+   WHERE d.attempts < 20
+   ORDER BY d.since
+   LIMIT LEAST(GREATEST(COALESCE(_limit, 50), 1), 200);
+$fn$;
+
+-- `_subscription_id` ما طُلب إلغاؤه: الثاني نتيجتُه على بنده وحده، ولا تُكتب على اشتراك الكفالة. وبندٌ أُغلق لا يغيّره جوابٌ متأخّر.
+DROP FUNCTION public.mark_provider_cancel_result(UUID, BOOLEAN, TEXT);
+CREATE FUNCTION public.mark_provider_cancel_result(
+  _sponsorship UUID, _ok BOOLEAN, _error TEXT DEFAULT NULL, _subscription_id TEXT DEFAULT NULL)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _s public.sponsorships%ROWTYPE;
+BEGIN
+  SELECT * INTO _s FROM public.sponsorship_lock(_sponsorship);
+  IF NOT FOUND THEN RETURN; END IF;
+  IF _subscription_id <> _s.provider_subscription_id THEN
+    UPDATE public.money_issues m
+       SET status = CASE WHEN _ok THEN 'resolved' ELSE m.status END, resolved_at = CASE WHEN _ok THEN now() END,
+           resolution_note = CASE WHEN _ok THEN 'أُلغي الاشتراك الثاني لدى المزوّد' END,
+           detail = CASE WHEN _ok THEN m.detail ELSE m.detail || jsonb_build_object('cancel_error', left(COALESCE(_error, ''), 500),
+                      'cancel_attempts', COALESCE((m.detail->>'cancel_attempts')::int, 0) + 1) END
+     WHERE m.kind = 'second_subscription' AND m.sponsorship_id = _s.id AND m.provider_payment_id = _subscription_id AND m.status = 'open';
+    IF FOUND AND _ok THEN
+      PERFORM public.write_audit('sponsorship.provider_cancelled', 'sponsorship', _sponsorship,
+        jsonb_build_object('subscription', _subscription_id, 'mode', 'immediate', 'second', true));
+    END IF;
+    RETURN;
+  END IF;
+  IF _ok THEN
+    UPDATE public.sponsorships
+       SET provider_cancel_state = 'done', provider_cancel_error = NULL
+     WHERE id = _sponsorship;
+    UPDATE public.money_issues SET status = 'resolved', resolved_at = now(),
+           resolution_note = 'أُلغي الاشتراك لدى المزوّد'
+     WHERE sponsorship_id = _sponsorship AND kind = 'provider_cancel_failed' AND status = 'open';
+    PERFORM public.write_audit('sponsorship.provider_cancelled', 'sponsorship', _sponsorship,
+      jsonb_build_object('subscription', _s.provider_subscription_id, 'mode', _s.provider_cancel_mode));
+    RETURN;
+  END IF;
+
+  UPDATE public.sponsorships
+     SET provider_cancel_state = 'failed', provider_cancel_error = left(COALESCE(_error, ''), 500),
+         provider_cancel_attempts = provider_cancel_attempts + 1
+   WHERE id = _sponsorship;
+  -- فشلٌ متكرّر يصير قراراً بشرياً: الإلغاء من لوحة المزوّد يدوياً.
+  IF _s.provider_cancel_attempts + 1 >= 3
+     AND NOT EXISTS (SELECT 1 FROM public.money_issues WHERE sponsorship_id = _sponsorship
+                        AND kind = 'provider_cancel_failed' AND status = 'open') THEN
+    INSERT INTO public.money_issues (kind, sponsorship_id, orphan_id, provider, detail)
+    VALUES ('provider_cancel_failed', _sponsorship, _s.orphan_id, _s.provider,
+            jsonb_build_object('subscription', _s.provider_subscription_id, 'error', left(COALESCE(_error, ''), 500)));
+  END IF;
+END $fn$;
+REVOKE ALL ON FUNCTION public.mark_provider_cancel_result(UUID, BOOLEAN, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.mark_provider_cancel_result(UUID, BOOLEAN, TEXT, TEXT) TO service_role;
 
 -- ٨) حال الاشتراك كما يخبر به المزوّد ------------------------------------------------
 
@@ -1126,12 +1214,14 @@ BEGIN
          AND _b.provider_ending_at IS NULL THEN
         PERFORM public.notify(_s.sponsor_id, 'payment_failed',
           'توقّفت كفالتك لأن الدفع لم يكتمل',
-          'لم ينجح الخصم بعد عدة محاولات، فانتهت الكفالة ولن يُخصم منك شيء بعدها. ويمكنك أن تبدأها من جديد متى شئت.',
+          'لم ينجح الخصم بعد عدة محاولات، فانتهت الكفالة' || public.no_more_charges(_sponsorship, ' ولن يُخصم منك شيء بعدها')
+            || '. ويمكنك أن تبدأها من جديد متى شئت.',
           '/dashboard', 'sponsorship_ended', _sponsorship);
       ELSE
         PERFORM public.notify(_s.sponsor_id, 'other',
           'انتهت كفالتك',
-          'أُلغي اشتراكك في صفحة الدفع، فانتهت الكفالة ولن يُخصم منك شيء بعدها. ويمكنك أن تبدأها من جديد متى شئت.',
+          'أُلغي اشتراكك في صفحة الدفع، فانتهت الكفالة' || public.no_more_charges(_sponsorship, ' ولن يُخصم منك شيء بعدها')
+            || '. ويمكنك أن تبدأها من جديد متى شئت.',
           '/dashboard', 'sponsorship_provider_ended', _sponsorship);
       END IF;
     END IF;
@@ -1812,13 +1902,13 @@ $b$),
     -- وشهرٌ أوّل رُدّ وكفالتُه باقية: لا يُقال «انتهى» لما يُخصم الشهر القادم.
     ('public.guest_refund_notice()', $a$'). انتهى هذا الدعم ولن نحصّل عنه شيئاً. يصل$a$,
      $b$'). ' || CASE WHEN public.guest_sponsorship_continues(NEW.sponsorship_id) THEN 'رُدّ هذا الشهر وحده، وكفالتك باقية كما هي.'
-                       ELSE 'انتهى هذا الدعم ولن نحصّل عنه شيئاً.' END || ' يصل$b$),
+                       ELSE 'انتهى هذا الدعم' || public.no_more_charges(NEW.sponsorship_id, ' ولن نحصّل عنه شيئاً') || '.' END || ' يصل$b$),
     ('public.guest_refund_notice()', $a$'). This support has ended and nothing more will be charged for it. The$a$,
      $b$'). ' || CASE WHEN public.guest_sponsorship_continues(NEW.sponsorship_id) THEN 'Only this month was returned. Your sponsorship continues as it is.'
-                       ELSE 'This support has ended and nothing more will be charged for it.' END || ' The$b$),
-    ('public.account_refund_notice(public.guest_supports,numeric)', $a$      || CASE WHEN _full THEN 'انتهى$a$,
+                       ELSE 'This support has ended' || public.no_more_charges(NEW.sponsorship_id, ' and nothing more will be charged for it') || '.' END || ' The$b$),
+    ('public.account_refund_notice(public.guest_supports,numeric)', $a$      || CASE WHEN _full THEN 'انتهى هذا الدعم ولن نحصّل عنه شيئاً. '$a$,
      $b$      || CASE WHEN _month THEN 'رُدّ هذا الشهر وحده، وكفالتك باقية كما هي. '
-              WHEN _full THEN 'انتهى$b$),
+              WHEN _full THEN 'انتهى هذا الدعم' || public.no_more_charges(_g.sponsorship_id, ' ولن نحصّل عنه شيئاً') || '. '$b$),
     ('public.account_refund_notice(public.guest_supports,numeric)', $a$DECLARE _full BOOLEAN := _g.status = 'refunded';$a$,
      $b$DECLARE _full BOOLEAN := _g.status = 'refunded'; _month BOOLEAN := _full AND public.guest_sponsorship_continues(_g.sponsorship_id);$b$),
     ('public.account_refund_notice(public.guest_supports,numeric)', $a$    '/dashboard', 'guest_support', _g.id);$a$,

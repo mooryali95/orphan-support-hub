@@ -413,6 +413,23 @@ describe("الإلغاء لدى المزوّد", () => {
     expect(marks[1]!.args).toMatchObject({ _sponsorship: "b", _ok: true });
   });
 
+  // كفالةٌ انتهت ولها اشتراكان: نتيجةُ كلٍّ منهما على ما أُلغي بعينه، لا على اشتراك الكفالة.
+  it("يُلغي اشتراكي كفالةٍ واحدة، ويسمّي في كلّ نتيجةٍ ما أُلغي", async () => {
+    const { p, cancel } = provider();
+    cancel.mockRejectedValueOnce(new Error("Creem 503"));
+    const row = { sponsorship_id: "a", provider: "creem", mode: "immediate" };
+    const { d, calls } = db([
+      { ...row, provider_subscription_id: "sub_second" },
+      { ...row, provider_subscription_id: "sub_first", mode: "scheduled" },
+    ]);
+    const r = await processProviderCancellations(d, p, "a");
+    expect(r).toEqual({ done: 1, failed: 1, skipped: 0 });
+    expect(calls.filter((c) => c.fn === "mark_provider_cancel_result").map((c) => c.args)).toEqual([
+      { _sponsorship: "a", _ok: false, _error: "Creem 503", _subscription_id: "sub_second" },
+      { _sponsorship: "a", _ok: true, _error: null, _subscription_id: "sub_first" },
+    ]);
+  });
+
   it("لا يُلغي اشتراك مزوّدٍ آخر بمفتاح المزوّد الحالي", async () => {
     const { p, cancel } = provider("manual");
     const { d } = db([
