@@ -64,6 +64,11 @@ describe("المحجوز لأن صاحبه وُعد بالرد", () => {
     expect(words(out)).not.toMatch(/ارفع الحجز|يرفعه مسؤول الحماية/);
   });
 
+  it("والوعدُ يُقال مرّة: سطرُ النظام لا يعيد السبب، وسببُ غيره يُقرأ", () => {
+    expect(words(one({ way: "ask", note: "يُردّ هذا المبلغ" }))).not.toContain("يُردّ هذا المبلغ");
+    expect(words(one({ reason: "family", note: "سافرت الأسرة" }))).toContain("سافرت الأسرة");
+  });
+
   it("وما سُئل عنه أو سُجّل خروجه يقول من ينتظر، ولا ينسبه إلى مسؤول الحماية", () => {
     const asked = words(one({ way: "already_asked" }));
     expect(asked).toContain("يجيبه في صندوق القرارات مديرٌ غير من وعد بالرد");
