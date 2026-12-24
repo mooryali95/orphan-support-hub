@@ -299,7 +299,7 @@ function RecordForm({
         data-record-form
         onSubmit={(e) => {
           e.preventDefault();
-          const amount = readMoney(sum);
+          const amount = readMoney(sum, b.currency);
           if (!amount) return setRefused({ code: "bad_amount", more: {} });
           void send(() =>
             recordTransfer({

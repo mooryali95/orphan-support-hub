@@ -95,6 +95,18 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
         title: "We will return what was not sent from your sponsorship",
         body: "Your sponsorship has ended and nothing more will be charged. What you paid and was not sent will be returned to you, and nothing is needed from you.",
       },
+      "other:sponsorship_refund_changed": {
+        title: "The decision changed about money we said we would return",
+        body: "We said we would return what was not sent from your sponsorship. That decision changed: what has not been returned yet will not be returned, and it is for the child you sponsored, as you intended when you paid. Nothing is needed from you.",
+      },
+      "other:sponsorship_refund_waits": {
+        title: "The decision changed about money we said we would return",
+        body: "We said we would return what was not sent from your sponsorship. That decision changed: what has not been returned yet will not be returned for now, and it stays kept for your sponsorship. Nothing is needed from you.",
+      },
+      "other:transfer_moved": {
+        title: "Some months wait for your answer before they are sent",
+        body: "They were paid for children who then moved to another organization. They are not sent until an admin says if the first organization settled them by hand. You will find them under Transfers.",
+      },
       "other:sponsorship_not_resumed": {
         title: "The child is no longer held for you",
         body: "The monthly sponsorship was not resumed in time, so the child is open to other sponsors again. The first month you paid stays as support for the child.",

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { decideChargeHold, getChargeHold } from "@/lib/charge-hold.functions";
+import { decideChargeHold, getChargeHold, type ChargeHold } from "@/lib/charge-hold.functions";
 import { formatDate, formatMoneyPaid } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { heldHash } from "@/lib/transfers";
@@ -25,12 +25,22 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     unsent: "دُفع ولم يُرسل:",
     nothing: "لا دفعة تنتظر الإرسال في هذه الكفالة.",
     inBatch: "في تحويل مفتوح",
+    disputed: "نازعها صاحبها عند بنكه",
     undecided: "دُفع قبل أن ينتقل الطفل إلى جهته الميدانية اليوم، ولم يُقل أسُوّي باليد أم لا:",
     undecidedHow:
       "قل ذلك أولًا في قسم «المحجوز» من صفحة التحويلات. ما سُوّي يخرج من هذا القرار، وما لم يُسوَّ يدخله.",
     openTransfers: "افتح التحويلات",
     explain:
       "الانتظار يترك كلّ شيء كما هو، ويعود السؤال بعد شهر إن بقي المبلغ. والرد ينهي الكفالة، ويلغي اشتراكها عند مزوّد الدفع إن كان لها اشتراك، ويفتح بندًا لكلّ مبلغ يجب رده: من لوحة المزوّد، أو بتحويل بنكي لما وصل بتحويل. ويُكتب ذلك للكافل بلا سبب.",
+    again:
+      "قيل لصاحب الكفالة إن هذا المبلغ يُرد إليه، ثم طُلب أن يُقرَّر من جديد. لا يدخل تحويلاً ولا يُرفع حجزه قبل هذا القرار.",
+    againExplain:
+      "إن أُرسل إلى الطفل أو بقي محفوظًا وصل الكافل سطر واحد: تغيّر القرار، ولا شيء مطلوب منه. وإن بقي الرد كما قيل له لم يصله شيء جديد.",
+    send: "يُرسل إلى الطفل",
+    keepHeld: "لا يُرد الآن ويبقى محفوظًا",
+    keepRefund: "يبقى الرد كما قيل له",
+    changed: "تغيّر القرار، وقيل لصاحب الكفالة",
+    kept: "بقي الرد كما قيل لصاحب الكفالة",
     note: "سبب القرار",
     noteHint: "من 5 أحرف إلى 500، ويراه المديرون وحدهم.",
     wait: "ننتظر",
@@ -51,6 +61,13 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
       mfa_required: "يحتاج هذا القرار التحقّق بخطوتين. فعّله ثم عد.",
       not_authorised: "القرار للإدارة وحدها، بعد التحقّق بخطوتين.",
       note_required: "اكتب سبب القرار من 5 أحرف إلى 500.",
+      same_person: "أنت من قال إن المبلغ يُرد. يغيّر ذلك مدير آخر، ولك أن تُبقي الرد كما هو.",
+      refund_recorded:
+        "سُجّل أن هذا المبلغ خرج من البنك إلى الكافل، وينتظر تأكيد مدير آخر. احسم ذلك أولًا في بند الرد.",
+      cannot_send:
+        "لا يُرسل هذا المبلغ الآن: الطفل أو جهته محجوز، أو غادر الطفل الرعاية، أو لا إعداد تحويل لجهته.",
+      stale_view:
+        "تغيّر مال هذه الكفالة أو حالها بعد أن فتحت البند، فلم يُسجَّل قرارك. راجع ما تراه الآن ثم قرّر.",
       not_found: "حُسم هذا البند أو أُغلق.",
       bad_decision: "اختر: ننتظر، أو نرد المبلغ وننهي الكفالة.",
       person_is_org: "أنت صاحب حساب الجهة الميدانية لهذا الطفل. يقرّر في هذا المال مدير آخر.",
@@ -69,6 +86,7 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     unsent: "Paid and not sent:",
     nothing: "No payment of this sponsorship is waiting to be sent.",
     inBatch: "In an open transfer",
+    disputed: "Disputed by its owner at their bank",
     undecided:
       "Paid before the child moved to today's field organisation, and nobody has said whether it was settled by other means:",
     undecidedHow:
@@ -76,6 +94,15 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     openTransfers: "Open transfers",
     explain:
       "Waiting leaves everything as it is, and the question returns after a month if the amount is still here. Refunding ends the sponsorship, cancels its subscription at the provider if it has one, and opens an item for each amount to return: on the provider's dashboard, or by bank transfer for what came by bank transfer. The sponsor is told, with no reason.",
+    again:
+      "The sponsor was told that this amount goes back to them, and then the decision was asked for again. It enters no transfer and its hold is not lifted before this decision.",
+    againExplain:
+      "If it is sent to the child or stays held, the sponsor gets one line: the decision changed and nothing is needed from them. If the refund stays as they were told, they get nothing new.",
+    send: "Send it to the child",
+    keepHeld: "Do not refund now, keep it held",
+    keepRefund: "Keep the refund as told",
+    changed: "The decision changed and the sponsor was told",
+    kept: "The refund stays as the sponsor was told",
     note: "Reason for the decision",
     noteHint: "5 to 500 characters, seen by admins only.",
     wait: "Wait",
@@ -96,6 +123,14 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
       mfa_required: "This decision needs two-factor sign in. Turn it on and come back.",
       not_authorised: "Only an admin can decide this, after two-factor sign in.",
       note_required: "Write the reason in 5 to 500 characters.",
+      same_person:
+        "You are the one who said this amount is refunded. Another admin changes that. You can keep the refund as it is.",
+      refund_recorded:
+        "This amount is recorded as having left the bank to the sponsor, and another admin has to confirm it. Settle that first in the refund item.",
+      cannot_send:
+        "This amount cannot be sent now: the child or the organisation is on hold, the child left care, or the organisation has no transfer settings.",
+      stale_view:
+        "The money or the state of this sponsorship changed after you opened the item, so your decision was not recorded. Read what you see now, then decide.",
       not_found: "This item was already settled or closed.",
       bad_decision: "Choose: wait, or refund and end.",
       person_is_org:
@@ -115,19 +150,19 @@ const MOOT = new Set(["hold_lifted", "nothing_held", "held_less", "not_found"]);
 
 function Months({
   rows,
-  mark,
 }: {
-  rows: { month: string; amount: number; currency: string; in_open_batch?: boolean }[];
-  mark?: string;
+  rows: (ChargeHold["undecided"][number] & Partial<ChargeHold["payments"][number]>)[];
 }) {
   const locale = useLocale();
+  const c = useCopy(COPY);
   return (
     <ul className="space-y-1">
       {rows.map((p, i) => (
         <li key={i} className="flex flex-wrap items-baseline gap-x-3 tabular-nums">
           <span>{monthLabel(p.month, locale)}</span>
           <span className="font-semibold">{formatMoneyPaid(p.amount, p.currency, locale)}</span>
-          {p.in_open_batch && <span className="text-bridge-ink">{mark}</span>}
+          {p.in_open_batch && <span className="text-bridge-ink">{c.inBatch}</span>}
+          {p.disputed && <span className="text-bridge-ink">{c.disputed}</span>}
         </li>
       ))}
     </ul>
@@ -158,7 +193,7 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
         {c.errors[moot ?? (data?.ok ? "" : (data?.error ?? ""))] ?? c.loadFailed}
       </p>
     );
-  const { since, payments, undecided, cause, country } = data.data;
+  const { since, payments, undecided, cause, country, view } = data.data;
   // ما يمنع الردّ الآن، بالرمز الذي تعيده القاعدة لو ضُغط. والانتظار لا يمنعه شيء.
   const blocked = data.data.officer_decides
     ? "officer_decides"
@@ -168,12 +203,17 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
         ? "moved_undecided"
         : null;
 
-  async function act(decision: "wait" | "refund") {
+  // أُعيد سؤاله بعد وعدٍ بالرد: ما يمنع القارئ من تغييره، وهل «يبقى الرد» بلا إنهاءٍ لشيء.
+  const again = data.data.again ?? null;
+  const locked = again?.mine ? "same_person" : again?.recorded ? "refund_recorded" : null;
+  const keeps = again !== null && !data.data.ends;
+
+  async function act(decision: "wait" | "refund" | "send") {
     if (busy) return;
     if (note.trim().length < 5) return setProblem(c.errors["note_required"]!);
     setBusy(true);
     setProblem(null);
-    const res = await decide({ data: { id: issueId, decision, note: note.trim() } }).catch(
+    const res = await decide({ data: { id: issueId, decision, note: note.trim(), view } }).catch(
       () => null,
     );
     setBusy(false);
@@ -181,8 +221,26 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
       setMoot(res!.error);
       return void client.invalidateQueries({ queryKey: ["decision-inbox"] });
     }
-    if (!res?.ok) return setProblem(c.errors[res?.error ?? ""] ?? c.failed);
-    toast.success(decision === "wait" ? c.waited : c.refunded);
+    if (!res?.ok) {
+      setProblem(c.errors[res?.error ?? ""] ?? c.failed);
+      // تغيّر المال والصفحة مفتوحة: يُقرأ من جديد، ويؤكّد القارئ ما يراه الآن لا ما كان.
+      if (res?.error === "stale_view") {
+        setSure(false);
+        await client.invalidateQueries({ queryKey: ["charge-hold", issueId] });
+      }
+      return;
+    }
+    toast.success(
+      again
+        ? decision !== "refund"
+          ? c.changed
+          : keeps
+            ? c.kept
+            : c.refunded
+        : decision === "wait"
+          ? c.waited
+          : c.refunded,
+    );
     await client.invalidateQueries({ queryKey: ["decision-inbox"] });
     onDone();
   }
@@ -195,7 +253,7 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
         {payments.length > 0 && (
           <>
             <p className="font-semibold">{c.unsent}</p>
-            <Months rows={payments} mark={c.inBatch} />
+            <Months rows={payments} />
           </>
         )}
         {undecided.length > 0 && (
@@ -214,7 +272,14 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
           </div>
         )}
       </div>
-      <p className="text-small leading-7 text-muted-foreground">{c.explain}</p>
+      {again && (
+        <p className="rounded-xl bg-bridge/8 p-4 text-small leading-7" data-charge-hold-again>
+          {c.again}
+        </p>
+      )}
+      <p className="text-small leading-7 text-muted-foreground">
+        {again ? c.againExplain : c.explain}
+      </p>
       <div>
         <Label htmlFor="charge-hold-note">{c.note}</Label>
         <Textarea
@@ -231,7 +296,10 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
         </p>
       </div>
       <div role="alert" className="text-small text-destructive empty:hidden">
-        {problem ?? (blocked && c.errors[blocked])}
+        {problem ||
+          (locked && c.errors[locked]) ||
+          (again && !again.send && c.errors["cannot_send"]) ||
+          (!keeps && blocked && c.errors[blocked])}
       </div>
       {sure ? (
         <div className="space-y-3 rounded-xl bg-bridge/8 p-4">
@@ -259,20 +327,35 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Button className="min-h-11" disabled={busy} onClick={() => void act("wait")}>
-            {c.wait}
+          {again?.send && (
+            <Button
+              className="min-h-11"
+              disabled={busy || locked !== null}
+              onClick={() => void act("send")}
+            >
+              {c.send}
+            </Button>
+          )}
+          <Button
+            variant={again?.send ? "outline" : "default"}
+            className="h-auto min-h-11 whitespace-normal"
+            disabled={busy || locked !== null}
+            onClick={() => void act("wait")}
+          >
+            {again ? c.keepHeld : c.wait}
           </Button>
           <Button
             variant="outline"
-            className="min-h-11"
-            disabled={busy || blocked !== null}
+            className="h-auto min-h-11 whitespace-normal"
+            disabled={busy || (!keeps && blocked !== null)}
             onClick={() => {
+              if (keeps) return void act("refund");
               if (note.trim().length < 5) return setProblem(c.errors["note_required"]!);
               setProblem(null);
               setSure(true);
             }}
           >
-            {c.refund}
+            {keeps ? c.keepRefund : c.refund}
           </Button>
         </div>
       )}

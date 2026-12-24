@@ -41,7 +41,7 @@ const ar: Codes = {
     },
     same_person: {
       what: "شاركت في خطوةٍ سابقة من هذا التحويل.",
-      next: "يكمل هذه الخطوة شخصٌ آخر لم يشارك. هذا الفصل يحمي المال ويحميك.",
+      next: "يكمل هذه الخطوة شخصٌ آخر لم يشارك. هذا الفصل يحمي المال ويحميك. وإن لم يُسمَّ لها غيرك، كمعتمِدٍ طلب إعادة المال ثم جُهّز ليُرسل ثانية، فالطريق: إعدادٌ جديد فيه اسمٌ ثانٍ لها، ثم يُلغى هذا التحويل قبل أن يخرج ويُجهَّز من جديد.",
     },
     same_admin: {
       what: "أنت من اقترح هذا الإعداد.",
@@ -61,7 +61,23 @@ const ar: Codes = {
     },
     refund_recorded: {
       what: "سُجّل ردّ هذا المبلغ من البنك إلى صاحبه، فلا يُرفع حجزه.",
-      next: "يؤكّد الردَّ مديرٌ آخر من صندوق القرارات، أو يقول إنه لم يخرج فيعود الحجز قابلاً للرفع.",
+      next: "يؤكّد الردَّ مديرٌ آخر من صندوق القرارات، أو يقول إنه لم يخرج، وعندها يُطلب قرار الشهر من جديد.",
+    },
+    refund_told: {
+      what: "قيل لصاحب هذه الدفعة إنها تُرد إليه، فلا يُرفع حجزها وحده.",
+      next: "اطلب قرار الشهر من جديد من زرّه في «المحجوز». يجيبه في صندوق القرارات مديرٌ غير من وعد بالرد، ويصل الكافلَ سطرٌ إن تغيّر القرار.",
+    },
+    already_asked: {
+      what: "طُلب قرار هذا الشهر من جديد قبلك، وما زال ينتظر.",
+      next: "يجيبه في صندوق القرارات مديرٌ غير من وعد بالرد.",
+    },
+    refund_only: {
+      what: "قيل لصاحب هذا المبلغ إنه يُرد إليه، ولا طريق له غير الرد.",
+      next: "ردّه من بند الرد في صندوق القرارات. وحين يُرد يزول حجزه من نفسه.",
+    },
+    refund_disputed: {
+      what: "نازع صاحب هذه الدفعة خصمها عند بنكه، فلا يُقرَّر فيها شيء الآن.",
+      next: "انتظر جواب البنك. إن كسبنا المنازعة فسجّل ذلك من بندها في صندوق القرارات، وتعود الدفعة إلى ما قُرّر لها.",
     },
     not_officer: {
       what: "سبب «حماية الطفل» لمسؤول الحماية وحده.",
@@ -327,6 +343,10 @@ const ar: Codes = {
       what: "لا باقي في حساب هذا التحويل.",
       next: "إن وصل الجهةَ أقلّ ممّا أُرسل فقبول المبلغ الواصل هو ما يحسمه، لا هذه الخطوة.",
     },
+    gap_changed: {
+      what: "تغيّر النقص بعد أن اقتُرح هذا المبلغ.",
+      next: "ارفض هذا الاقتراح. ثم يقترحه المعتمِد من جديد بمبلغه اليوم، أو تعيد الجهة ما بقي عندها.",
+    },
     failed: { what: "تعذّر الإجراء، ولم يُحفظ شيء.", next: "أعد المحاولة. ما كتبته باقٍ." },
   },
   hold: {
@@ -408,7 +428,7 @@ const en: Codes = {
     },
     same_person: {
       what: "You took part in an earlier step of this transfer.",
-      next: "Someone who took no part completes this one. The split protects the money, and you.",
+      next: "Someone who took no part completes this one. The split protects the money, and you. If nobody else is named for it, such as an approver who asked for the money back before it is sent again, the way out is new settings with a second name for the step. Then cancel this transfer before it leaves and prepare it again.",
     },
     same_admin: {
       what: "You proposed these settings.",
@@ -428,7 +448,23 @@ const en: Codes = {
     },
     refund_recorded: {
       what: "A bank refund of this amount to its owner was recorded, so the hold stays.",
-      next: "Another admin confirms the refund in the decision inbox, or says it never left and the hold can be lifted.",
+      next: "Another admin confirms the refund in the decision inbox, or says it never left. The month can then be decided again.",
+    },
+    refund_told: {
+      what: "The owner of this payment was told it goes back to them, so its hold is not lifted alone.",
+      next: "Ask for the month to be decided again from its button under Held. An admin other than the one who promised the refund answers in the decision inbox. The sponsor gets one line if the decision changes.",
+    },
+    already_asked: {
+      what: "This month was already asked about again, and the answer is still waiting.",
+      next: "An admin other than the one who promised the refund answers it in the decision inbox.",
+    },
+    refund_only: {
+      what: "The owner of this amount was told it goes back to them, and returning it is its only way.",
+      next: "Return it from its refund item in the decision inbox. Its hold ends by itself once it is returned.",
+    },
+    refund_disputed: {
+      what: "The owner of this payment disputed the charge with their bank, so nothing is decided about it now.",
+      next: "Wait for the bank's answer. If we win the dispute, record it in its item in the decision inbox, and the payment returns to what was decided for it.",
     },
     not_officer: {
       what: "The child safeguarding reason is for the safeguarding officer only.",
@@ -678,6 +714,10 @@ const en: Codes = {
     nothing_left: {
       what: "Nothing is left in this transfer's account.",
       next: "If less reached the organization than was sent, accepting the arrived amount settles it, not this step.",
+    },
+    gap_changed: {
+      what: "The missing amount changed after this proposal was made.",
+      next: "Refuse this proposal. The approver then proposes it again at today's amount, or the organization returns what it still holds.",
     },
     failed: {
       what: "That did not work, and nothing was saved.",

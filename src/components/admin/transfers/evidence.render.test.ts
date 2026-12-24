@@ -110,7 +110,7 @@ const batch: BatchScreen = {
     },
   ],
   excluded: [],
-  account: { undistributed: 0, waiting: 0, open_rows: 0, before_gap: null },
+  account: { undistributed: 0, waiting: 0, open_rows: 0, before_gap: null, leftover: null },
   returns: [],
   ready_left_out: 0,
   changed: 0,

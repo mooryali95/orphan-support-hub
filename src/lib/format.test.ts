@@ -5,10 +5,12 @@ import {
   ageFromBirthDate,
   formatDate,
   formatMoney,
+  formatMoneyExact,
   formatMoneyPaid,
   formatMoneyTotals,
   fundingPercent,
   moneyMonth,
+  moneyScale,
   riyadhToday,
   totalsByCurrency,
 } from "./format";
@@ -177,6 +179,27 @@ describe("formatMoneyPaid", () => {
   it("والمبلغ الصحيح بلا أصفارٍ زائدة، كما في بقية الشاشات", () => {
     expect(formatMoneyPaid("50.00", "USD")).toBe(formatMoney(50, "USD"));
     expect(formatMoneyPaid(null, "USD")).toBe(formatMoney(0, "USD"));
+  });
+
+  it.each([
+    ["PKR", 1250.5, "1,250.50"],
+    ["XOF", 0.4, "0.40"],
+    ["IQD", 1250.255, "1,250.255"],
+    ["TND", 154.855, "154.855"],
+    ["USD", 0.1 + 0.2, "0.30"],
+  ] as const)("ومبلغٌ له كسرٌ يُكتب بكسره في كلّ عملة (%s)", (currency, amount, text) => {
+    for (const locale of ["ar", "en"]) {
+      expect(formatMoneyPaid(amount, currency, locale)).toContain(text);
+      expect(formatMoneyExact(amount, currency, locale)).toContain(text);
+    }
+  });
+
+  it("خاناتُ العملة هي نفسُها في القاعدة", () => {
+    const sql = readFileSync("supabase/migrations/20261230202000_transfer_batches.sql", "utf8");
+    const three = /FUNCTION public\.money_scale[\s\S]*?'\{([A-Z,]+)\}'/.exec(sql)![1]!.split(",");
+    expect(three).toContain("TND");
+    for (const c of three) expect(moneyScale(c), c).toBe(3);
+    for (const c of ["USD", "MAD", "LKR", "PKR", "XOF"]) expect(moneyScale(c), c).toBe(2);
   });
 
   /** شاشاتٌ يُقرَّر فيها مالٌ دُفع أو يُطابَق بكشفٍ أو يُحوَّل بمبلغه: لا تُقرّبه إلى أقرب عددٍ صحيح. */

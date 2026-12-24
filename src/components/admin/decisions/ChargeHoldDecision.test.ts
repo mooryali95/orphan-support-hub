@@ -41,6 +41,8 @@ function show(over: Partial<ChargeHold> = {}) {
       cause: "held",
       country: "SN",
       since: "2026-11-01",
+      ends: true,
+      view: "f00d",
       payments: [month],
       undecided: [],
       officer_decides: false,
@@ -54,8 +56,12 @@ function show(over: Partial<ChargeHold> = {}) {
       createElement(ChargeHoldDecision, { issueId: ID, onDone: () => {} }),
     ),
   );
-  const refund = html.match(/<button[^>]*>(?:(?!<\/button>).)*نرد المبلغ وننهي الكفالة/)![0];
-  return { html, refundOff: /\sdisabled=""/.test(refund) };
+  /** `null` بلا زرّ، وإلا فهل هو موقوف. */
+  const off = (label: string) => {
+    const button = html.match(new RegExp(`<button[^>]*>(?:(?!</button>).)*${label}`))?.[0];
+    return button === undefined ? null : /\sdisabled=""/.test(button);
+  };
+  return { html, off, refundOff: off("نرد المبلغ وننهي الكفالة") };
 }
 
 describe("قرار كفالةٍ لم يُرسل مالها", () => {
@@ -68,6 +74,56 @@ describe("قرار كفالةٍ لم يُرسل مالها", () => {
     expect(heldCountry(html.match(/data-hash="([^"]*)"/)![1]!)).toBe("SN");
     expect(html).toContain("لا رد قبل أن يُقال عمّا دُفع قبل انتقال الطفل");
     expect(refundOff).toBe(true);
+  });
+
+  it("ولا بابَ لـ«يُرسل» في سؤالٍ لم يُوعد فيه أحد بالرد", () => {
+    const { html, off } = show();
+    expect(html).not.toContain("data-charge-hold-again");
+    expect(off("يُرسل إلى الطفل")).toBeNull();
+    expect(off("ننتظر")).toBe(false);
+  });
+
+  describe("سؤالٌ أُعيد بعد أن قيل للكافل إن المبلغ يُرد إليه", () => {
+    const again = { mine: false, recorded: false, send: true };
+
+    it("يقول ما قيل له، وأمام مديرٍ آخر أن يُرسل أو يبقى محفوظاً أو يبقى الرد", () => {
+      const { html, off, refundOff } = show({ again, ends: false });
+      expect(html).toContain("data-charge-hold-again");
+      expect(html).toContain("وصل الكافل سطر واحد: تغيّر القرار");
+      expect(off("يُرسل إلى الطفل")).toBe(false);
+      expect(off("لا يُرد الآن ويبقى محفوظًا")).toBe(false);
+      // لا كفالة تنتهي هنا: يبقى ما قيل له، بلا زرٍّ يقول «وننهي الكفالة».
+      expect(off("يبقى الرد كما قيل له")).toBe(false);
+      expect(refundOff).toBeNull();
+    });
+
+    it("ومن وعد بالرد لا يغيّره، وله أن يُبقيه", () => {
+      const { html, off } = show({ again: { ...again, mine: true }, ends: false });
+      expect(html).toContain("يغيّر ذلك مدير آخر");
+      expect(off("يُرسل إلى الطفل")).toBe(true);
+      expect(off("لا يُرد الآن ويبقى محفوظًا")).toBe(true);
+      expect(off("يبقى الرد كما قيل له")).toBe(false);
+    });
+
+    it("وما خرج من البنك يُحسم في بند الرد قبل أن يتغيّر شيء", () => {
+      const { html, off } = show({ again: { ...again, recorded: true }, ends: false });
+      expect(html).toContain("احسم ذلك أولًا في بند الرد");
+      expect(off("يُرسل إلى الطفل")).toBe(true);
+      expect(off("لا يُرد الآن ويبقى محفوظًا")).toBe(true);
+    });
+
+    it("وما لا يُرسل الآن لا يُعرض إرساله، ويُقال لماذا", () => {
+      const { html, off } = show({ again: { ...again, send: false }, ends: false });
+      expect(html).toContain("لا يُرسل هذا المبلغ الآن");
+      expect(off("يُرسل إلى الطفل")).toBeNull();
+      expect(off("لا يُرد الآن ويبقى محفوظًا")).toBe(false);
+    });
+
+    it("وإن كانت الكفالة ما زالت قائمة فالرد ينهيها، ويُقال ذلك", () => {
+      const { off, refundOff } = show({ again, ends: true });
+      expect(refundOff).toBe(false);
+      expect(off("يبقى الرد كما قيل له")).toBeNull();
+    });
   });
 
   it("المبلغ بسنتاته: ما يُردّ لا يُقرَّب", () => {

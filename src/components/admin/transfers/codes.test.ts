@@ -79,12 +79,24 @@ describe("رموز التحويل", () => {
       "transfer_turn_code",
       "transfer_recorder_code",
       "transfer_undo_code",
+      "transfer_lift_blocked",
     ]) {
       const at = sql.indexOf(`FUNCTION public.${fn}(`);
       expect(at, fn).toBeGreaterThan(0);
       const body = sql.slice(at, sql.indexOf("$$;", at));
       for (const m of body.matchAll(/(?:RETURN|THEN|ELSE)\s+'([a-z_]+)'/g)) found.add(m[1] ?? "");
     }
+    // وطلبُ القرار من جديد يُضغط من «المحجوز» وإن كانت دالّته في ملفّ الحجز.
+    const stop = readFileSync(`${dir}/20261230300000_charge_stop.sql`, "utf8");
+    const ask = stop.slice(stop.indexOf("FUNCTION public.admin_refund_ask_again("));
+    for (const m of ask.slice(0, ask.indexOf("$$;")).matchAll(/transfer_no\('([a-z_]+)'/g))
+      found.add(m[1] ?? "");
+    // وما تعرضه القائمة طريقاً لوعدٍ بالرد هو ما يجيب به ذلك الطلب: من دالّةٍ واحدة.
+    const ways = stop.slice(stop.indexOf("FUNCTION public.refund_ways("));
+    for (const m of ways.slice(0, ways.indexOf("$$;")).matchAll(/(?:THEN|ELSE) '([a-z_]+)'/g))
+      if (m[1] !== "ask") found.add(m[1] ?? "");
+    for (const code of ["already_asked", "refund_told", "refund_only", "refund_disputed"])
+      expect(found).toContain(code);
     expect(found.size).toBeGreaterThan(40);
     expect([...found].filter((c) => !(TRANSFER_CODES as readonly string[]).includes(c))).toEqual(
       [],

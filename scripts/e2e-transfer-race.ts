@@ -394,8 +394,14 @@ async function main() {
       return { p, g, s: s as string, issue: issue as string };
     };
     type Held = Awaited<ReturnType<typeof monthHeld>>;
-    const decide = (h: Held) => (tx: Tx) =>
-      as(tx, "plain", "admin_charge_hold_decide", [h.issue, "refund", "طال الانتظار فنردّ"]);
+    /** يقرأ البند ثم يقرّر على ما رآه، كما تفعل شاشته. */
+    const decide = (h: Held) => async (tx: Tx) => {
+      const [{ seen } = {}] = await tx`select public.charge_hold_shown(${h.s})->>'view' as seen`;
+      return as(tx, "plain", "admin_charge_hold_decide", [
+        ...[h.issue, "refund", "طال الانتظار فنردّ"],
+        seen,
+      ]);
+    };
     const payRef = (tx: Tx, h: Held) =>
       tx`select provider_payment_id as r from public.sponsorship_payments where id = ${h.p}`;
     const events: [string, string, (h: Held) => (tx: Tx) => Promise<unknown>][] = [
@@ -460,8 +466,10 @@ async function main() {
       check(d!.ok && promised === 2, `${name} والقرار معاً: كلاهما يمضي`, [d, promised]);
       for (let i = 0; i < 2; i += 1) {
         const r = await monthHeld(cur);
-        const [said] = await together(decide(r), told(run(r)));
-        if (!said.ok) throw new Error(`FAIL — ${name}: ${JSON.stringify(said)}`);
+        const [first] = await together(decide(r), told(run(r)));
+        // سبق الخبرُ القرار: لا يُقرَّر ما لم يُرَ، ويمضي القرارُ على ما صار إليه.
+        const said = first.code === "stale_view" ? await left.begin(decide(r)) : first;
+        if (!said.ok) throw new Error(`FAIL — ${name}: ${JSON.stringify([first, said])}`);
       }
     }
     check(true, "عشر جولاتٍ بلا ترتيب: لا تجمّد متبادلاً");
@@ -475,6 +483,57 @@ async function main() {
       "وكسبُ منازعةٍ والقرار معاً: كلاهما يمضي",
       settledBoth,
     );
+
+    console.log("▸ مبلغُ ما يُردّ: ردُّ المزوّد وإلغاءُ تخصيصٍ معاً");
+    /** دفعةٌ أُنفق منها عشرةٌ في سجلّ الدعم، ثم قُرّر ردّ الباقي: ثلاثون. */
+    const promisedPart = async (cur: string) => {
+      const h = await monthHeld(cur);
+      await retire();
+      const kept = await left.begin(async (tx) => {
+        const r = await as(tx, "finance", "admin_fund_allocation_record", [
+          ...["sponsorship", h.s, "LK", null, null, null, "كولومبو", "other", "وصفٌ للاختبار"],
+          ...["10", cur, today],
+        ]);
+        const y = await as(tx, "plain", "admin_fund_allocation_approve", [r["id"], "راجعت السند"]);
+        if (!y.ok) throw new Error(`لم يُعتمد التخصيص: ${JSON.stringify([r, y])}`);
+        return r;
+      });
+      await setup.begin(async (tx) => {
+        await tx.unsafe("set local session_replication_role = replica");
+        await tx`update public.transfer_settings set status = 'active'
+                  where id = (select id from public.transfer_settings order by decided_at desc limit 1)`;
+      });
+      const said = await left.begin(decide(h));
+      if (!said.ok) throw new Error(`لم يُقرَّر الردّ: ${JSON.stringify(said)}`);
+      return { ...h, spent: kept["id"] as string };
+    };
+    type Part = Awaited<ReturnType<typeof promisedPart>>;
+    const back5 = (h: Part) => (tx: Tx) =>
+      told(
+        async (t) =>
+          t`select public.mark_provider_payment(${h.s}, 'fake', ${(await payRef(t, h))[0]!["r"]}, null, 'refunded', 5, ${`evt-5-${h.p}`}, ${`ref-5-${h.p}`}, null)`,
+      )(tx);
+    const unspend = (h: Part) => (tx: Tx) =>
+      as(tx, "finance", "admin_fund_allocation_void", [h.spent, "سُجّل على غير دفعته"]);
+    const owed = async (h: Part) => {
+      const [x] = await setup`select m.amount::float8 as said, q.promised::float8 as due
+        from public.payment_places(null, null, array[${h.s}::uuid]) q
+        join public.money_issues m on m.kind = 'refund_due' and m.status = 'open' and m.detail->>'source_id' = q.source_id::text
+       where q.source_id = ${h.p}`;
+      return x!["said"] === 35 && x!["due"] === 35 ? null : x;
+    };
+    const m1 = await promisedPart("PHP");
+    await overlap(back5(m1), unspend(m1));
+    check((await owed(m1)) === null, "الردّ أوّلاً: البند بما بقي على ردّه بعدهما", await owed(m1));
+    const m2 = await promisedPart("VND");
+    await overlap(unspend(m2), back5(m2));
+    check((await owed(m2)) === null, "والإلغاء أوّلاً كذلك", await owed(m2));
+    for (let i = 0; i < 4; i += 1) {
+      const m = await promisedPart(i % 2 ? "PHP" : "VND");
+      await together(back5(m), unspend(m));
+      if ((await owed(m)) !== null) throw new Error(`FAIL — ${JSON.stringify(await owed(m))}`);
+    }
+    check(true, "أربع جولاتٍ بلا ترتيب: لا مبلغ قديماً في الصندوق");
 
     console.log("▸ ترتيبُ الأقفال: الطفل، ثم كفالته، ثم دفعاتها");
     /**

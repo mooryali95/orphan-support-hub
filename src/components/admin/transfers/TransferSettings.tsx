@@ -5,6 +5,7 @@ import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { Field, RefusalNote, Said, Signature, Who } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import { refusedBy, SELECT, useSaid, useSend } from "@/components/admin/transfers/use-transfer";
+import { TRANSFER_WAYS_COPY } from "@/components/admin/transfers/ways.copy";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,6 +66,7 @@ function Form({
   onCancel: () => void;
 }) {
   const c = useCopy(TRANSFERS_COPY);
+  const ways = useCopy(TRANSFER_WAYS_COPY);
   const locale = useLocale();
   const { busy, refused, send } = useSend();
   const first = useRef<HTMLSelectElement>(null);
@@ -160,6 +162,11 @@ function Form({
               {c.who[g].title}{" "}
               <span className="font-normal text-muted-foreground">({c.who[g].hint})</span>
             </legend>
+            {g === "approvers" && (
+              <p className="max-w-3xl leading-7" data-two-approvers>
+                {ways.twoApprovers}
+              </p>
+            )}
             {list.length === 0 && <p className="text-muted-foreground">{c.noPeople}</p>}
             {list.map((p) => {
               const elsewhere = picked[p.id] !== undefined && picked[p.id] !== g;
@@ -261,6 +268,7 @@ function Setting({
   onDone: (note: string) => void;
 }) {
   const c = useCopy(TRANSFERS_COPY);
+  const ways = useCopy(TRANSFER_WAYS_COPY);
   const locale = useLocale();
   const yes = useSend();
   const no = useSend();
@@ -291,6 +299,14 @@ function Setting({
         <bdi>{s.bank_account_ref}</bdi> · {monthLabel(s.start_month.slice(0, 7), locale)} ·{" "}
         {c.alertAfter(s.unbatched_days)}
       </p>
+      {["proposed", "active"].includes(s.status) && s.approvers?.length === 1 && (
+        <p
+          className="rounded-2xl border border-warning/50 bg-warning/10 p-4 leading-7"
+          data-one-approver
+        >
+          {ways.oneApprover}
+        </p>
+      )}
       <dl className="grid gap-3 sm:grid-cols-3">
         {GROUPS.map((g) => (
           <div key={g}>

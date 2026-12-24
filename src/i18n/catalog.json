@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9090,
+ "count": 9128,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -14173,6 +14173,22 @@
    "hash": "bef9adb4db84",
    "file": "src/components/admin/decisions/copy.ts"
   },
+  "components/admin/decisions/BankRefundDecision.amount": {
+   "en": "Amount that left the bank ({0})",
+   "ar": "المبلغ الذي خرج من البنك ({0})",
+   "kind": "template",
+   "params": 1,
+   "hash": "7541db584293",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.amountHint": {
+   "en": "{0} is due back now. Write the amount as the bank statement shows it. If it is less, the rest stays promised and is returned by another transfer.",
+   "ar": "المطلوب رده الآن {0}. اكتب المبلغ كما في كشف البنك. إن كان أقل بقي الباقي موعودًا، ويُرد بتحويل آخر.",
+   "kind": "template",
+   "params": 1,
+   "hash": "6afbacb90ffe",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
   "components/admin/decisions/BankRefundDecision.came": {
    "en": "It arrived on {0} with reference {1}.",
    "ar": "وصل في {0}، ومرجعه {1}.",
@@ -14209,11 +14225,26 @@
    "hash": "d44c725c7816",
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
+  "components/admin/decisions/BankRefundDecision.dueNow": {
+   "en": "{0} is due back now, which is not the recorded amount. You confirm the recorded amount only. Whatever remains after it is returned by another transfer.",
+   "ar": "المطلوب رده الآن {0}، وهو غير المبلغ المسجّل. تؤكّد المبلغ المسجّل وحده، وما بقي بعده يُرد بتحويل آخر.",
+   "kind": "template",
+   "params": 1,
+   "hash": "fb49fb62be0f",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
   "components/admin/decisions/BankRefundDecision.errors.already_recorded": {
    "en": "Another admin recorded it before you. Refresh the page to confirm it.",
    "ar": "سجّله مدير قبلك. حدّث الصفحة لتؤكّده.",
    "kind": "text",
    "hash": "3de1ba8f5822",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.errors.bad_amount": {
+   "en": "Write the amount that left the bank as a number, with two decimals at most.",
+   "ar": "اكتب المبلغ الذي خرج من البنك رقمًا، بخانتين بعد الفاصلة على الأكثر.",
+   "kind": "text",
+   "hash": "566225f5f76d",
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
   "components/admin/decisions/BankRefundDecision.errors.bad_date": {
@@ -14272,6 +14303,13 @@
    "hash": "cdf897f4a62a",
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
+  "components/admin/decisions/BankRefundDecision.errors.over_due": {
+   "en": "This is more than what is due back now, which may have changed after you opened the item. The right amount is shown here.",
+   "ar": "هذا أكثر من المطلوب رده الآن، وقد يكون تغيّر بعد أن فتحت البند. المبلغ الصحيح معروض هنا.",
+   "kind": "text",
+   "hash": "7849248b951f",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
   "components/admin/decisions/BankRefundDecision.errors.person_is_org": {
    "en": "You own the field organisation of this child. Another admin does this.",
    "ar": "أنت صاحب حساب الجهة الميدانية لهذا الطفل. يعمل هذا مدير آخر.",
@@ -14293,6 +14331,13 @@
    "hash": "dd21e6d53bec",
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
+  "components/admin/decisions/BankRefundDecision.errors.stale_view": {
+   "en": "The record changed after you opened the item. Check the amount and reference shown now against the bank statement.",
+   "ar": "تغيّر المسجّل بعد أن فتحت البند. راجع المبلغ والمرجع المعروضين الآن من كشف الحساب.",
+   "kind": "text",
+   "hash": "d68b250f0691",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
   "components/admin/decisions/BankRefundDecision.explain": {
    "en": "Send the amount from the bank first, then record its reference here. Another admin confirms it from the bank statement. The refund is then recorded, the sponsor is told and the item closes.",
    "ar": "حوّل المبلغ من البنك أولًا، ثم سجّل مرجعه هنا. يؤكّده مدير آخر من كشف الحساب، فيُسجّل الرد ويصل الكافل خبره ويُغلق البند.",
@@ -14305,6 +14350,14 @@
    "ar": "تعذّر التنفيذ. حاول من جديد.",
    "kind": "text",
    "hash": "1783d5d80520",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.left": {
+   "en": "{0} is recorded as sent to the sponsor by bank transfer.",
+   "ar": "سُجّل أن {0} خرج إلى الكافل بتحويل بنكي.",
+   "kind": "template",
+   "params": 1,
+   "hash": "567fd6c9010f",
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
   "components/admin/decisions/BankRefundDecision.loadFailed": {
@@ -14386,11 +14439,46 @@
    "hash": "4e127d95bb3b",
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
+  "components/admin/decisions/ChargeHoldDecision.again": {
+   "en": "The sponsor was told that this amount goes back to them, and then the decision was asked for again. It enters no transfer and its hold is not lifted before this decision.",
+   "ar": "قيل لصاحب الكفالة إن هذا المبلغ يُرد إليه، ثم طُلب أن يُقرَّر من جديد. لا يدخل تحويلاً ولا يُرفع حجزه قبل هذا القرار.",
+   "kind": "text",
+   "hash": "b56401960b5b",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.againExplain": {
+   "en": "If it is sent to the child or stays held, the sponsor gets one line: the decision changed and nothing is needed from them. If the refund stays as they were told, they get nothing new.",
+   "ar": "إن أُرسل إلى الطفل أو بقي محفوظًا وصل الكافل سطر واحد: تغيّر القرار، ولا شيء مطلوب منه. وإن بقي الرد كما قيل له لم يصله شيء جديد.",
+   "kind": "text",
+   "hash": "77572e2a1add",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.changed": {
+   "en": "The decision changed and the sponsor was told",
+   "ar": "تغيّر القرار، وقيل لصاحب الكفالة",
+   "kind": "text",
+   "hash": "70dccfcd9985",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.disputed": {
+   "en": "Disputed by its owner at their bank",
+   "ar": "نازعها صاحبها عند بنكه",
+   "kind": "text",
+   "hash": "72d51227ada3",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
   "components/admin/decisions/ChargeHoldDecision.errors.bad_decision": {
    "en": "Choose: wait, or refund and end.",
    "ar": "اختر: ننتظر، أو نرد المبلغ وننهي الكفالة.",
    "kind": "text",
    "hash": "e0169bbd1f57",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.errors.cannot_send": {
+   "en": "This amount cannot be sent now: the child or the organisation is on hold, the child left care, or the organisation has no transfer settings.",
+   "ar": "لا يُرسل هذا المبلغ الآن: الطفل أو جهته محجوز، أو غادر الطفل الرعاية، أو لا إعداد تحويل لجهته.",
+   "kind": "text",
+   "hash": "8eceb4116e4e",
    "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
   },
   "components/admin/decisions/ChargeHoldDecision.errors.held_less": {
@@ -14470,6 +14558,27 @@
    "hash": "e3be2a956850",
    "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
   },
+  "components/admin/decisions/ChargeHoldDecision.errors.refund_recorded": {
+   "en": "This amount is recorded as having left the bank to the sponsor, and another admin has to confirm it. Settle that first in the refund item.",
+   "ar": "سُجّل أن هذا المبلغ خرج من البنك إلى الكافل، وينتظر تأكيد مدير آخر. احسم ذلك أولًا في بند الرد.",
+   "kind": "text",
+   "hash": "4abc86e4b4c3",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.errors.same_person": {
+   "en": "You are the one who said this amount is refunded. Another admin changes that. You can keep the refund as it is.",
+   "ar": "أنت من قال إن المبلغ يُرد. يغيّر ذلك مدير آخر، ولك أن تُبقي الرد كما هو.",
+   "kind": "text",
+   "hash": "50a0448c324a",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.errors.stale_view": {
+   "en": "The money or the state of this sponsorship changed after you opened the item, so your decision was not recorded. Read what you see now, then decide.",
+   "ar": "تغيّر مال هذه الكفالة أو حالها بعد أن فتحت البند، فلم يُسجَّل قرارك. راجع ما تراه الآن ثم قرّر.",
+   "kind": "text",
+   "hash": "e43d20ffbaa1",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
   "components/admin/decisions/ChargeHoldDecision.explain": {
    "en": "Waiting leaves everything as it is, and the question returns after a month if the amount is still here. Refunding ends the sponsorship, cancels its subscription at the provider if it has one, and opens an item for each amount to return: on the provider's dashboard, or by bank transfer for what came by bank transfer. The sponsor is told, with no reason.",
    "ar": "الانتظار يترك كلّ شيء كما هو، ويعود السؤال بعد شهر إن بقي المبلغ. والرد ينهي الكفالة، ويلغي اشتراكها عند مزوّد الدفع إن كان لها اشتراك، ويفتح بندًا لكلّ مبلغ يجب رده: من لوحة المزوّد، أو بتحويل بنكي لما وصل بتحويل. ويُكتب ذلك للكافل بلا سبب.",
@@ -14489,6 +14598,27 @@
    "ar": "في تحويل مفتوح",
    "kind": "text",
    "hash": "49bd6b048e8b",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.keepHeld": {
+   "en": "Do not refund now, keep it held",
+   "ar": "لا يُرد الآن ويبقى محفوظًا",
+   "kind": "text",
+   "hash": "2a25f7807f55",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.keepRefund": {
+   "en": "Keep the refund as told",
+   "ar": "يبقى الرد كما قيل له",
+   "kind": "text",
+   "hash": "3f79a681222a",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.kept": {
+   "en": "The refund stays as the sponsor was told",
+   "ar": "بقي الرد كما قيل لصاحب الكفالة",
+   "kind": "text",
+   "hash": "00e2666697ad",
    "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
   },
   "components/admin/decisions/ChargeHoldDecision.loadFailed": {
@@ -14545,6 +14675,13 @@
    "ar": "انتهت الكفالة، وفُتحت بنود الرد",
    "kind": "text",
    "hash": "99803660c662",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.send": {
+   "en": "Send it to the child",
+   "ar": "يُرسل إلى الطفل",
+   "kind": "text",
+   "hash": "8a302a2f2e6e",
    "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
   },
   "components/admin/decisions/ChargeHoldDecision.since.ended": {
@@ -23840,6 +23977,20 @@
    "hash": "40157e4b8b40",
    "file": "src/components/admin/transfers/copy.ts"
   },
+  "components/admin/transfers/copy.turn.moved": {
+   "en": "Months of children who moved to this organization: say if their first organization settled them or if they are sent",
+   "ar": "أشهرٌ لأطفالٍ انتقلوا إلى هذه الجهة: قل أسُوّيت عند جهتها الأولى أم تُرسل",
+   "kind": "text",
+   "hash": "c69cb5478406",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.turn.moved_nobody": {
+   "en": "Months of children who moved to this organization, and nobody can answer for them: every admin owns one of the two organizations. A new admin who owns neither is needed.",
+   "ar": "أشهرٌ لأطفالٍ انتقلوا إلى هذه الجهة، ولا أحد يستطيع أن يجيب عنها: كلّ مديرٍ يملك إحدى الجهتين. يلزم مديرٌ جديد لا يملك أيّاً منهما.",
+   "kind": "text",
+   "hash": "4f4aa2e53308",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
   "components/admin/transfers/copy.turn.recheck": {
    "en": "Someone said the money did not leave: check the bank and decide",
    "ar": "قيل إن المال لم يخرج: انظر في كشف البنك وقرّر",
@@ -24050,6 +24201,41 @@
    "kind": "plural",
    "hash": "0d6d99dbd9f6",
    "file": "src/components/admin/transfers/TeamTransfers.copy.ts"
+  },
+  "components/admin/transfers/ways.askAgain": {
+   "en": "Ask for the month to be decided again",
+   "ar": "اطلب قرار الشهر من جديد",
+   "kind": "text",
+   "hash": "4738b50c6baa",
+   "file": "src/components/admin/transfers/ways.copy.ts"
+  },
+  "components/admin/transfers/ways.askAgainLead": {
+   "en": "The sponsor was told that this amount goes back to them. An admin other than the one who promised it answers: send it to the child, keep it held, or keep the refund. The sponsor gets one line if the decision changes.",
+   "ar": "قيل لصاحب الكفالة إن هذا المبلغ يُرد إليه. يجيب مديرٌ غير من وعد بالرد: يُرسل إلى الطفل، أو يبقى محفوظاً، أو يبقى الرد. ويصل الكافلَ سطرٌ واحد إن تغيّر القرار.",
+   "kind": "text",
+   "hash": "ca99fa42ccda",
+   "file": "src/components/admin/transfers/ways.copy.ts"
+  },
+  "components/admin/transfers/ways.askedAgain": {
+   "en": "The month was sent to be decided again. Another admin answers in the decision inbox.",
+   "ar": "طُلب قرار الشهر من جديد. يجيبه مديرٌ آخر في صندوق القرارات.",
+   "kind": "text",
+   "hash": "6e92065b3b19",
+   "file": "src/components/admin/transfers/ways.copy.ts"
+  },
+  "components/admin/transfers/ways.oneApprover": {
+   "en": "One approver: money that the bank returns cannot be sent again until new settings with a second approver are activated.",
+   "ar": "معتمِدٌ واحد: مالٌ يعيده البنك لن يُرسل ثانيةً حتى يُفعَّل إعدادٌ جديد فيه معتمِدٌ ثانٍ.",
+   "kind": "text",
+   "hash": "9b36121a90ac",
+   "file": "src/components/admin/transfers/ways.copy.ts"
+  },
+  "components/admin/transfers/ways.twoApprovers": {
+   "en": "Name two approvers. Money that the bank returns is not sent again on the approval of whoever asked for its return. With only one, it stops until new settings are activated.",
+   "ar": "سمِّ معتمِدَين. المال الذي يعيده البنك لا يُرسل ثانيةً باعتماد من طلب إعادته، فإن كان وحده وقف حتى يُفعَّل إعدادٌ جديد.",
+   "kind": "text",
+   "hash": "61e34e857d1b",
+   "file": "src/components/admin/transfers/ways.copy.ts"
   },
   "components/admin/trust.actions.country_source_mode": {
    "en": "Office mode switch",
@@ -43378,6 +43564,34 @@
    "hash": "d81784eb0d0f",
    "file": "src/lib/email-templates/copy.ts"
   },
+  "email/templates.kinds.other:sponsorship_refund_changed.0": {
+   "en": "The decision changed",
+   "ar": "تغيّر القرار",
+   "kind": "text",
+   "hash": "16509153159d",
+   "file": "src/lib/email-templates/copy.ts"
+  },
+  "email/templates.kinds.other:sponsorship_refund_changed.1": {
+   "en": "View the sponsorship",
+   "ar": "عرض الكفالة",
+   "kind": "text",
+   "hash": "917f032aa363",
+   "file": "src/lib/email-templates/copy.ts"
+  },
+  "email/templates.kinds.other:sponsorship_refund_waits.0": {
+   "en": "The decision changed",
+   "ar": "تغيّر القرار",
+   "kind": "text",
+   "hash": "16509153159d",
+   "file": "src/lib/email-templates/copy.ts"
+  },
+  "email/templates.kinds.other:sponsorship_refund_waits.1": {
+   "en": "View the sponsorship",
+   "ar": "عرض الكفالة",
+   "kind": "text",
+   "hash": "917f032aa363",
+   "file": "src/lib/email-templates/copy.ts"
+  },
   "email/templates.kinds.payment_failed.0": {
    "en": "Payment not completed",
    "ar": "لم يكتمل الدفع",
@@ -43833,11 +44047,25 @@
    "hash": "9ba7328465fa",
    "file": "src/lib/activity-words.ts"
   },
+  "lib/activity-words.actions.charge_hold.ask_again": {
+   "en": "asked again about money promised back to a sponsor",
+   "ar": "طلب قراراً جديداً في مالٍ وُعد صاحبه بردّه",
+   "kind": "text",
+   "hash": "7a2b8a3453b5",
+   "file": "src/lib/activity-words.ts"
+  },
   "lib/activity-words.actions.charge_hold.refund": {
    "en": "decided to refund a stopped sponsorship",
    "ar": "قرّر ردّ ما دُفع لكفالةٍ موقوفة",
    "kind": "text",
    "hash": "97e54959130a",
+   "file": "src/lib/activity-words.ts"
+  },
+  "lib/activity-words.actions.charge_hold.send": {
+   "en": "changed a refund decision to sending the money",
+   "ar": "غيّر قرار الرد إلى إرسال المال",
+   "kind": "text",
+   "hash": "9d40ae334eae",
    "file": "src/lib/activity-words.ts"
   },
   "lib/activity-words.actions.charge_hold.wait": {
@@ -52084,6 +52312,48 @@
    "ar": "",
    "kind": "text",
    "hash": "69527626abbd",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_refund_changed.body": {
+   "en": "We said we would return what was not sent from your sponsorship. That decision changed: what has not been returned yet will not be returned, and it is for the child you sponsored, as you intended when you paid. Nothing is needed from you.",
+   "ar": "",
+   "kind": "text",
+   "hash": "7a39c16ab19b",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_refund_changed.title": {
+   "en": "The decision changed about money we said we would return",
+   "ar": "",
+   "kind": "text",
+   "hash": "5f7db0d39af5",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_refund_waits.body": {
+   "en": "We said we would return what was not sent from your sponsorship. That decision changed: what has not been returned yet will not be returned for now, and it stays kept for your sponsorship. Nothing is needed from you.",
+   "ar": "",
+   "kind": "text",
+   "hash": "cc0ed492a7e2",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_refund_waits.title": {
+   "en": "The decision changed about money we said we would return",
+   "ar": "",
+   "kind": "text",
+   "hash": "5f7db0d39af5",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_moved.body": {
+   "en": "They were paid for children who then moved to another organization. They are not sent until an admin says if the first organization settled them by hand. You will find them under Transfers.",
+   "ar": "",
+   "kind": "text",
+   "hash": "9b5707118786",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:transfer_moved.title": {
+   "en": "Some months wait for your answer before they are sent",
+   "ar": "",
+   "kind": "text",
+   "hash": "8d22f48ba210",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_failed.body": {

@@ -108,6 +108,8 @@ describe("notification text per recipient locale", () => {
     expect(stopped).toEqual([
       "other:sponsorship_charge_mistake",
       "other:sponsorship_not_resumed",
+      "other:sponsorship_refund_changed",
+      "other:sponsorship_refund_waits",
       "other:sponsorship_hold_refund",
     ]);
     expect(stopped).toHaveLength(stop.match(/notify\(/g)!.length);
@@ -123,15 +125,38 @@ describe("notification text per recipient locale", () => {
     const promises = [...sql.matchAll(/notify\([^;]*?;/g)]
       .map((m) => m[0])
       .filter((x) => /سنرد/.test(x));
-    expect(promises).toHaveLength(3);
+    // والرابعُ والخامس يقولان إن القرار تغيّر: يذكران الوعد ولا يذكران يوماً كذلك.
+    expect(promises).toHaveLength(5);
     for (const text of promises)
       expect(text).not.toMatch(/خلال|يوماً|أيام|أسبوع|ساعة|قريباً|غداً|\d+ يوم/);
     const english = Object.values(NOTIFICATION_TEXT_COPY.en.kinds).filter((t) =>
       /return (it|the money)|be returned to you/.test(t.body),
     );
     expect(english).toHaveLength(3);
+    english.push(NOTIFICATION_TEXT_COPY.en.kinds["other:sponsorship_refund_changed"]!);
+    english.push(NOTIFICATION_TEXT_COPY.en.kinds["other:sponsorship_refund_waits"]!);
     for (const t of english)
       expect(`${t.body} ${t.bare ?? ""}`).not.toMatch(/\bdays?\b|week|hour|soon|within|shortly/i);
+  });
+
+  // «تغيّر القرار» جوابان لا يقولان الشيء نفسه: يُرسل إلى الطفل، أو يبقى محفوظاً الآن. ولكلٍّ نصّه في اللغتين.
+  it("says in English what each changed refund decision says in Arabic", () => {
+    const stop = readFileSync("supabase/migrations/20261230300000_charge_stop.sql", "utf8");
+    const arabic = (entity: string) =>
+      [...stop.matchAll(/notify\([^;]*?;/g)].map((m) => m[0]).find((x) => x.includes(entity))!;
+    const said = (entity: string) => NOTIFICATION_TEXT_COPY.en.kinds[`other:${entity}`]!.body;
+    for (const e of ["sponsorship_refund_changed", "sponsorship_refund_waits"]) {
+      expect(arabic(e)).toContain("سنرد إليك ما لم يُرسل من كفالتك. تغيّر القرار: لن يُرد ");
+      expect(arabic(e)).toMatch(/'ما بقي منه' ELSE 'إليك'/);
+      expect(said(e)).toContain("what was not sent from your sponsorship. That decision changed");
+      expect(said(e)).toContain("what has not been returned yet will not be returned");
+    }
+    expect(arabic("sponsorship_refund_changed")).toContain("وهو لمن كفلته كما أردته حين دفعت");
+    expect(said("sponsorship_refund_changed")).toMatch(/it is for the child you sponsored/);
+    expect(said("sponsorship_refund_changed")).not.toMatch(/for now|kept/);
+    expect(arabic("sponsorship_refund_waits")).toContain(" الآن، ويبقى محفوظاً لكفالتك");
+    expect(said("sponsorship_refund_waits")).toMatch(/for now, and it stays kept/);
+    expect(said("sponsorship_refund_waits")).not.toMatch(/for the child/);
   });
 
   it("sends English content, not only an English frame, to English recipients", async () => {

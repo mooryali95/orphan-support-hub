@@ -15,7 +15,6 @@ import {
   nextAction,
   nextOrgRow,
   orgKept,
-  orgLeftover,
   orgMissing,
   orgProgress,
   orgRowState,
@@ -341,8 +340,9 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
   const less = { ...far, received_currency: "USD", received_state: "short" } as const;
   const handed = row({ handed_on: "2026-12-05", handed_amount: 500 });
   const settled = [line(1, { row: row({ status: "delivered" }) })];
-  const money = (undistributed: number, before_gap = 0) => ({
+  const money = (undistributed: number, before_gap = 0, leftover = undistributed) => ({
     undistributed,
+    leftover,
     waiting: 0,
     open_rows: 0,
     before_gap,
@@ -455,15 +455,27 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
 
   it("ما ينقص الحساب: ما عند الجهة بعملته، ثم ما أعاده البنك بعملة التحويل", () => {
     const at = (over: object) => screen(over as Parameters<typeof screen>[0]);
-    expect(gapOf(at({ batch: far, account: { ...money(120, 9), waiting: 20 } }))).toEqual({
+    // ما بقي رقمٌ واحد تحسبه القاعدة، ولا يُعاد حسابه هنا: 120 عندها، منها 20 محفوظة لأسرة.
+    expect(gapOf(at({ batch: far, account: { ...money(120, 9, 100), waiting: 20 } }))).toEqual({
       amount: 100,
       currency: "LKR",
     });
-    expect(gapOf(at({ batch: far, account: { ...money(20, 9), waiting: 20 } }))).toEqual({
+    expect(gapOf(at({ batch: far, account: { ...money(20, 9, 0), waiting: 20 } }))).toEqual({
       amount: 9,
       currency: "USD",
     });
     expect(gapOf(at({ batch: far, account: money(0) }))).toBeNull();
+    // 15.02 دولاراً على أسرتين: لكلٍّ 7.50 نقداً، والسنتُ من التقريب لا يُسمّى نقصاً ولا يُطلب.
+    expect(gapOf(at({ batch: less, account: money(7.51, 0, 7.5) }))).toEqual({
+      amount: 7.5,
+      currency: "USD",
+    });
+    // وكسرُ الألف في الدينار لا يُقرَّب.
+    const dinar = { ...far, received_currency: "TND" };
+    expect(gapOf(at({ batch: dinar, account: money(0.005) }))).toEqual({
+      amount: 0.005,
+      currency: "TND",
+    });
     expect(awaitsConfirm(handed, at({ batch: far }))).toBe(false);
     expect(awaitsConfirm(handed, at({ batch: { ...far, received_state: "accepted" } }))).toBe(true);
   });
@@ -540,10 +552,21 @@ describe("ما ينقص قبل أوّل تحويل، بترتيبه", () => {
 
 describe("المكتوب باليد", () => {
   it("المبلغ: فواصل الآلاف تُقبل، وما سواها يُردّ", () => {
-    expect(readMoney(" 1,250.50 ")).toBe("1250.50");
-    expect(readMoney("50")).toBe("50");
+    expect(readMoney(" 1,250.50 ", "USD")).toBe("1250.50");
+    expect(readMoney("50", "USD")).toBe("50");
     for (const bad of ["", "0", "0.00", "-5", "1e3", "50.123", "1,25", "50 USD", "٥٠"])
-      expect(readMoney(bad), bad).toBeNull();
+      expect(readMoney(bad, "USD"), bad).toBeNull();
+  });
+
+  it("وما قسّمته عملتُه إلى ألف يُكتب كما في الكشف", () => {
+    expect(readMoney("154.855", "TND")).toBe("154.855");
+    expect(readMoney("1,154.855", "KWD")).toBe("1154.855");
+    for (const [bad, cur] of [
+      ["154.8551", "TND"],
+      ["50.123", "USD"],
+      ["50.123", "PKR"],
+    ] as const)
+      expect(readMoney(bad, cur), bad).toBeNull();
   });
 
   it("مبلغ البنك برمز عملته لا بعلامةٍ مشتركة", () => {
@@ -625,22 +648,10 @@ describe("صفّ الطفل عند الجهة", () => {
     expect(nextOrgRow(rows, "c")).toBe("b");
     expect(nextOrgRow([r({ id: "a" })], "a")).toBeNull();
   });
-  it("لا يطلب إعادة ما حُفظ لأسرةٍ لم يُوصل إليها، ويقول ما لا صاحب له", () => {
+  it("ما حُفظ لأسرةٍ لم يُوصل إليها يبقى ظاهراً بعد أن يكتمل التحويل", () => {
     const kept = r({ id: "b", problem: "family_unreachable" });
     const wait = r({ id: "c", status: "waiting_family", problem: "family_unreachable" });
     const done = r({ id: "a", status: "delivered", handed_on: "2027-01-04", handed_amount: 50 });
-    expect(orgLeftover({ rows: [done, kept, wait], undistributed: 100 })).toBe(0);
-    expect(orgLeftover({ rows: [done, kept, wait], undistributed: 100.02 })).toBe(0.02);
-    expect(orgLeftover({ rows: [done], undistributed: null })).toBe(0);
-    // 62,000 فرنكٍ على ثلاثة: 20,666 لكلٍّ، والفرنكان الباقيان ليسا عند أحد، فلا يُطلب إرجاعهما.
-    const third = (id: string) =>
-      r({ id, handed_on: "2027-01-04", handed_amount: 20666, due: 20666 });
-    const rows = [third("a"), third("b"), third("c")];
-    expect(orgLeftover({ rows, undistributed: 2, received_amount: 62000 })).toBe(0);
-    // ومن سُلّم أقلّ من نصيبه يبقى فرقُه عند الجهة.
-    const less = [...rows.slice(1), { ...third("a"), handed_amount: 20000 }];
-    expect(orgLeftover({ rows: less, undistributed: 668, received_amount: 62000 })).toBe(666);
-    // ولا يبقى ظاهراً بعد أن يكتمل التحويل إلا ما قُبل انتظاره.
     expect(orgKept({ rows: [done, kept, wait] })).toEqual([wait]);
   });
 

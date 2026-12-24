@@ -22,7 +22,7 @@ const shown = (state: "short" | "accepted", due: number, missing: number) => {
   const screen = {
     batch: { id: "b1", currency: "USD", received_currency: "USD", received_state: state },
     lines: [line],
-    account: { undistributed: missing, waiting: 0, remainder: 0, before_gap: 0 },
+    account: { undistributed: missing, waiting: 0, remainder: 0, leftover: missing, before_gap: 0 },
     can: { propose_return: true },
   } as unknown as BatchScreen;
   return renderToStaticMarkup(
