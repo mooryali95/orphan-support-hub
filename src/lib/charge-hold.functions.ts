@@ -14,10 +14,21 @@ export type ChargeHold = {
   since: string | null;
   /**
    * قيل لصاحبها إن المبلغ يُرد إليه، ثم أُعيد السؤال: `mine` وعد القارئ نفسه فيجيب غيره، و`recorded` خرج
-   * من البنك وينتظر التأكيد، و`send` لا شيء يقف في طريق إرساله، و`ends` «نرد» تنهي كفالةً ما زالت قائمة.
+   * من البنك وينتظر التأكيد، و`send` لا شيء يقف في طريق إرساله.
    */
-  again?: { mine: boolean; recorded: boolean; send: boolean; ends: boolean } | null;
-  payments: { month: string; amount: number; currency: string; in_open_batch: boolean }[];
+  again?: { mine: boolean; recorded: boolean; send: boolean } | null;
+  /** «نرد» تنهي كفالةً ما زالت قائمة. */
+  ends: boolean;
+  /** بصمةُ ما رآه القارئ: تعود مع قراره، ويُرفض `stale_view` إن تغيّر المال أو حال الكفالة بعدها. */
+  view: string;
+  payments: {
+    month: string;
+    amount: number;
+    currency: string;
+    in_open_batch: boolean;
+    /** من الوعد نفسه ونازعه صاحبه لدى بنكه: لا يُرسل ولا يُرد حتى يُحكم فيه. */
+    disputed?: boolean;
+  }[];
   undecided: { month: string; amount: number; currency: string }[];
 };
 
@@ -106,6 +117,7 @@ export const decideChargeHold = createServerFn({ method: "POST" })
         id: z.string().uuid(),
         decision: z.enum(["wait", "refund", "send"]),
         note: reason,
+        view: z.string().min(1).max(64),
       })
       .parse(input),
   )
@@ -114,5 +126,6 @@ export const decideChargeHold = createServerFn({ method: "POST" })
       _issue: data.id,
       _decision: data.decision,
       _note: data.note,
+      _view: data.view,
     }),
   );

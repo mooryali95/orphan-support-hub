@@ -71,6 +71,14 @@ const ar: Codes = {
       what: "طُلب قرار هذا الشهر من جديد قبلك، وما زال ينتظر.",
       next: "يجيبه في صندوق القرارات مديرٌ غير من وعد بالرد.",
     },
+    refund_only: {
+      what: "قيل لصاحب هذا المبلغ إنه يُرد إليه، ولا طريق له غير الرد.",
+      next: "ردّه من بند الرد في صندوق القرارات. وحين يُرد يزول حجزه من نفسه.",
+    },
+    refund_disputed: {
+      what: "نازع صاحب هذه الدفعة خصمها عند بنكه، فلا يُقرَّر فيها شيء الآن.",
+      next: "انتظر جواب البنك. إن كسبنا المنازعة فسجّل ذلك من بندها في صندوق القرارات، وتعود الدفعة إلى ما قُرّر لها.",
+    },
     not_officer: {
       what: "سبب «حماية الطفل» لمسؤول الحماية وحده.",
       next: "اختر «قيد المراجعة» واكتب ملاحظةً عامة، وأبلغ مسؤول الحماية.",
@@ -437,6 +445,14 @@ const en: Codes = {
     already_asked: {
       what: "This month was already asked about again, and the answer is still waiting.",
       next: "An admin other than the one who promised the refund answers it in the decision inbox.",
+    },
+    refund_only: {
+      what: "The owner of this amount was told it goes back to them, and returning it is its only way.",
+      next: "Return it from its refund item in the decision inbox. Its hold ends by itself once it is returned.",
+    },
+    refund_disputed: {
+      what: "The owner of this payment disputed the charge with their bank, so nothing is decided about it now.",
+      next: "Wait for the bank's answer. If we win the dispute, record it in its item in the decision inbox, and the payment returns to what was decided for it.",
     },
     not_officer: {
       what: "The child safeguarding reason is for the safeguarding officer only.",

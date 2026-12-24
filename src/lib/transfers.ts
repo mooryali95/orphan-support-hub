@@ -21,6 +21,8 @@ export const TRANSFER_CODES = [
   "refund_recorded",
   "refund_told",
   "already_asked",
+  "refund_only",
+  "refund_disputed",
   "not_officer",
   // الإعداد
   "reason_required",

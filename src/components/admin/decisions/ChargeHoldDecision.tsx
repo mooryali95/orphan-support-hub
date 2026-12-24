@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { decideChargeHold, getChargeHold } from "@/lib/charge-hold.functions";
+import { decideChargeHold, getChargeHold, type ChargeHold } from "@/lib/charge-hold.functions";
 import { formatDate, formatMoneyPaid } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { heldHash } from "@/lib/transfers";
@@ -25,6 +25,7 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     unsent: "دُفع ولم يُرسل:",
     nothing: "لا دفعة تنتظر الإرسال في هذه الكفالة.",
     inBatch: "في تحويل مفتوح",
+    disputed: "نازعها صاحبها عند بنكه",
     undecided: "دُفع قبل أن ينتقل الطفل إلى جهته الميدانية اليوم، ولم يُقل أسُوّي باليد أم لا:",
     undecidedHow:
       "قل ذلك أولًا في قسم «المحجوز» من صفحة التحويلات. ما سُوّي يخرج من هذا القرار، وما لم يُسوَّ يدخله.",
@@ -63,6 +64,8 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
         "سُجّل أن هذا المبلغ خرج من البنك إلى الكافل، وينتظر تأكيد مدير آخر. احسم ذلك أولًا في بند الرد.",
       cannot_send:
         "لا يُرسل هذا المبلغ الآن: الطفل أو جهته محجوز، أو غادر الطفل الرعاية، أو لا إعداد تحويل لجهته.",
+      stale_view:
+        "تغيّر مال هذه الكفالة أو حالها بعد أن فتحت البند، فلم يُسجَّل قرارك. راجع ما تراه الآن ثم قرّر.",
       not_found: "حُسم هذا البند أو أُغلق.",
       bad_decision: "اختر: ننتظر، أو نرد المبلغ وننهي الكفالة.",
       person_is_org: "أنت صاحب حساب الجهة الميدانية لهذا الطفل. يقرّر في هذا المال مدير آخر.",
@@ -81,6 +84,7 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     unsent: "Paid and not sent:",
     nothing: "No payment of this sponsorship is waiting to be sent.",
     inBatch: "In an open transfer",
+    disputed: "Disputed by its owner at their bank",
     undecided:
       "Paid before the child moved to today's field organisation, and nobody has said whether it was settled by other means:",
     undecidedHow:
@@ -121,6 +125,8 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
         "This amount is recorded as having left the bank to the sponsor, and another admin has to confirm it. Settle that first in the refund item.",
       cannot_send:
         "This amount cannot be sent now: the child or the organisation is on hold, the child left care, or the organisation has no transfer settings.",
+      stale_view:
+        "The money or the state of this sponsorship changed after you opened the item, so your decision was not recorded. Read what you see now, then decide.",
       not_found: "This item was already settled or closed.",
       bad_decision: "Choose: wait, or refund and end.",
       person_is_org:
@@ -140,19 +146,19 @@ const MOOT = new Set(["hold_lifted", "nothing_held", "held_less", "not_found"]);
 
 function Months({
   rows,
-  mark,
 }: {
-  rows: { month: string; amount: number; currency: string; in_open_batch?: boolean }[];
-  mark?: string;
+  rows: (ChargeHold["undecided"][number] & Partial<ChargeHold["payments"][number]>)[];
 }) {
   const locale = useLocale();
+  const c = useCopy(COPY);
   return (
     <ul className="space-y-1">
       {rows.map((p, i) => (
         <li key={i} className="flex flex-wrap items-baseline gap-x-3 tabular-nums">
           <span>{monthLabel(p.month, locale)}</span>
           <span className="font-semibold">{formatMoneyPaid(p.amount, p.currency, locale)}</span>
-          {p.in_open_batch && <span className="text-bridge-ink">{mark}</span>}
+          {p.in_open_batch && <span className="text-bridge-ink">{c.inBatch}</span>}
+          {p.disputed && <span className="text-bridge-ink">{c.disputed}</span>}
         </li>
       ))}
     </ul>
@@ -183,7 +189,7 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
         {c.errors[moot ?? (data?.ok ? "" : (data?.error ?? ""))] ?? c.loadFailed}
       </p>
     );
-  const { since, payments, undecided, cause, country } = data.data;
+  const { since, payments, undecided, cause, country, view } = data.data;
   // ما يمنع الردّ الآن، بالرمز الذي تعيده القاعدة لو ضُغط. والانتظار لا يمنعه شيء.
   const blocked = payments.some((p) => p.in_open_batch)
     ? "in_open_batch"
@@ -194,14 +200,14 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
   // أُعيد سؤاله بعد وعدٍ بالرد: ما يمنع القارئ من تغييره، وهل «يبقى الرد» بلا إنهاءٍ لشيء.
   const again = data.data.again ?? null;
   const locked = again?.mine ? "same_person" : again?.recorded ? "refund_recorded" : null;
-  const keeps = again !== null && !again.ends;
+  const keeps = again !== null && !data.data.ends;
 
   async function act(decision: "wait" | "refund" | "send") {
     if (busy) return;
     if (note.trim().length < 5) return setProblem(c.errors["note_required"]!);
     setBusy(true);
     setProblem(null);
-    const res = await decide({ data: { id: issueId, decision, note: note.trim() } }).catch(
+    const res = await decide({ data: { id: issueId, decision, note: note.trim(), view } }).catch(
       () => null,
     );
     setBusy(false);
@@ -209,7 +215,15 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
       setMoot(res!.error);
       return void client.invalidateQueries({ queryKey: ["decision-inbox"] });
     }
-    if (!res?.ok) return setProblem(c.errors[res?.error ?? ""] ?? c.failed);
+    if (!res?.ok) {
+      setProblem(c.errors[res?.error ?? ""] ?? c.failed);
+      // تغيّر المال والصفحة مفتوحة: يُقرأ من جديد، ويؤكّد القارئ ما يراه الآن لا ما كان.
+      if (res?.error === "stale_view") {
+        setSure(false);
+        await client.invalidateQueries({ queryKey: ["charge-hold", issueId] });
+      }
+      return;
+    }
     toast.success(
       again
         ? decision !== "refund"
@@ -233,7 +247,7 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
         {payments.length > 0 && (
           <>
             <p className="font-semibold">{c.unsent}</p>
-            <Months rows={payments} mark={c.inBatch} />
+            <Months rows={payments} />
           </>
         )}
         {undecided.length > 0 && (

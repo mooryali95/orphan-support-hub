@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8953,
+ "count": 8956,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -14128,6 +14128,13 @@
    "hash": "70dccfcd9985",
    "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
   },
+  "components/admin/decisions/ChargeHoldDecision.disputed": {
+   "en": "Disputed by its owner at their bank",
+   "ar": "نازعها صاحبها عند بنكه",
+   "kind": "text",
+   "hash": "72d51227ada3",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
   "components/admin/decisions/ChargeHoldDecision.errors.bad_decision": {
    "en": "Choose: wait, or refund and end.",
    "ar": "اختر: ننتظر، أو نرد المبلغ وننهي الكفالة.",
@@ -14224,6 +14231,13 @@
    "ar": "أنت من قال إن المبلغ يُرد. يغيّر ذلك مدير آخر، ولك أن تُبقي الرد كما هو.",
    "kind": "text",
    "hash": "50a0448c324a",
+   "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
+  },
+  "components/admin/decisions/ChargeHoldDecision.errors.stale_view": {
+   "en": "The money or the state of this sponsorship changed after you opened the item, so your decision was not recorded. Read what you see now, then decide.",
+   "ar": "تغيّر مال هذه الكفالة أو حالها بعد أن فتحت البند، فلم يُسجَّل قرارك. راجع ما تراه الآن ثم قرّر.",
+   "kind": "text",
+   "hash": "e43d20ffbaa1",
    "file": "src/components/admin/decisions/ChargeHoldDecision.tsx"
   },
   "components/admin/decisions/ChargeHoldDecision.explain": {
@@ -23329,20 +23343,6 @@
    "ar": "طُلب قرار الشهر من جديد. يجيبه مديرٌ آخر في صندوق القرارات.",
    "kind": "text",
    "hash": "6e92065b3b19",
-   "file": "src/components/admin/transfers/ways.copy.ts"
-  },
-  "components/admin/transfers/ways.liftAsked": {
-   "en": "A refund was promised to its owner, and the month was sent to be decided again. An admin other than the one who promised it answers in the decision inbox.",
-   "ar": "وُعد صاحبها بالرد، وطُلب قرار الشهر من جديد. ينتظر الجواب في صندوق القرارات من مديرٍ غير من وعد.",
-   "kind": "text",
-   "hash": "3569480ea58c",
-   "file": "src/components/admin/transfers/ways.copy.ts"
-  },
-  "components/admin/transfers/ways.liftRecorded": {
-   "en": "The amount is recorded as sent back to its owner from the bank. Another admin confirms it in the decision inbox, or says it never left.",
-   "ar": "سُجّل أن المبلغ خرج من البنك إلى صاحبه. يؤكّده مديرٌ آخر في صندوق القرارات، أو يقول إنه لم يخرج.",
-   "kind": "text",
-   "hash": "ac5dbd3915cf",
    "file": "src/components/admin/transfers/ways.copy.ts"
   },
   "components/admin/transfers/ways.oneApprover": {
@@ -42378,6 +42378,20 @@
    "hash": "917f032aa363",
    "file": "src/lib/email-templates/copy.ts"
   },
+  "email/templates.kinds.other:sponsorship_refund_waits.0": {
+   "en": "The decision changed",
+   "ar": "تغيّر القرار",
+   "kind": "text",
+   "hash": "16509153159d",
+   "file": "src/lib/email-templates/copy.ts"
+  },
+  "email/templates.kinds.other:sponsorship_refund_waits.1": {
+   "en": "View the sponsorship",
+   "ar": "عرض الكفالة",
+   "kind": "text",
+   "hash": "917f032aa363",
+   "file": "src/lib/email-templates/copy.ts"
+  },
   "email/templates.kinds.payment_failed.0": {
    "en": "Payment not completed",
    "ar": "لم يكتمل الدفع",
@@ -42838,13 +42852,6 @@
    "ar": "طلب قراراً جديداً في مالٍ وُعد صاحبه بردّه",
    "kind": "text",
    "hash": "7a2b8a3453b5",
-   "file": "src/lib/activity-words.ts"
-  },
-  "lib/activity-words.actions.charge_hold.keep": {
-   "en": "kept a refund decision as the sponsor was told",
-   "ar": "أبقى قرار الرد كما قيل للكافل",
-   "kind": "text",
-   "hash": "5c4a77306d09",
    "file": "src/lib/activity-words.ts"
   },
   "lib/activity-words.actions.charge_hold.refund": {
@@ -51066,13 +51073,27 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_refund_changed.body": {
-   "en": "We said we would return money you paid for your sponsorship. That decision changed: what has not been returned yet will not be returned now, and it stays with your sponsorship. Nothing is needed from you.",
+   "en": "We said we would return what was not sent from your sponsorship. That decision changed: what has not been returned yet will not be returned, and it is for the child you sponsored, as you intended when you paid. Nothing is needed from you.",
    "ar": "",
    "kind": "text",
-   "hash": "54284861d6e3",
+   "hash": "7a39c16ab19b",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_refund_changed.title": {
+   "en": "The decision changed about money we said we would return",
+   "ar": "",
+   "kind": "text",
+   "hash": "5f7db0d39af5",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_refund_waits.body": {
+   "en": "We said we would return what was not sent from your sponsorship. That decision changed: what has not been returned yet will not be returned for now, and it stays kept for your sponsorship. Nothing is needed from you.",
+   "ar": "",
+   "kind": "text",
+   "hash": "cc0ed492a7e2",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_refund_waits.title": {
    "en": "The decision changed about money we said we would return",
    "ar": "",
    "kind": "text",

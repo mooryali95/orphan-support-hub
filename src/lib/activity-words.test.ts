@@ -38,7 +38,7 @@ const DECISIONS: Record<string, string[]> = {
   "orphan.": ["approved", "rejected", "under_review"],
   "report.": ["approved", "rejected"],
   "organization.": ["approved", "rejected", "suspended"],
-  "charge_hold.": ["wait", "refund", "send", "keep"],
+  "charge_hold.": ["wait", "refund", "send"],
   "bank_refund.": ["confirm", "reject"],
 };
 

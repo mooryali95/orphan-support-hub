@@ -65,11 +65,16 @@ describe("المحجوز لأن صاحبه وُعد بالرد", () => {
   });
 
   it("وما سُئل عنه أو سُجّل خروجه يقول من ينتظر، ولا ينسبه إلى مسؤول الحماية", () => {
-    const asked = words(one({ way: "asked" }));
-    expect(asked).toContain("ينتظر الجواب في صندوق القرارات من مديرٍ غير من وعد");
-    const gone = words(one({ way: "recorded" }));
-    expect(gone).toContain("سُجّل أن المبلغ خرج من البنك");
-    for (const text of [asked, gone])
+    const asked = words(one({ way: "already_asked" }));
+    expect(asked).toContain("يجيبه في صندوق القرارات مديرٌ غير من وعد بالرد");
+    const gone = words(one({ way: "refund_recorded" }));
+    expect(gone).toContain("سُجّل ردّ هذا المبلغ من البنك إلى صاحبه");
+    // خصمٌ أخذناه بالخطأ لا يُسأل عنه: طريقُه الردّ وحده. وما نازعه صاحبه يُنتظر حكمُه.
+    const mistake = words(one({ way: "refund_only" }));
+    expect(mistake).toContain("لا طريق له غير الرد");
+    const disputed = words(one({ way: "refund_disputed" }));
+    expect(disputed).toContain("انتظر جواب البنك");
+    for (const text of [asked, gone, mistake, disputed])
       expect(text).not.toMatch(/ارفع الحجز|يرفعه مسؤول الحماية|اطلب قرار الشهر من جديد/);
   });
 

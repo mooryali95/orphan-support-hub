@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
+import { refusalText, TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { HoldForm } from "@/components/admin/transfers/HoldForm";
 import { MovedMonths } from "@/components/admin/transfers/MovedMonths";
@@ -36,6 +36,7 @@ function Hold({
   const locale = useLocale();
   const { busy, refused, send } = useSend();
   const who = h.child ?? h.org;
+  const way = h.way && refusalText(codes, h.way);
   return (
     <li className="space-y-2 rounded-2xl border border-border p-4 leading-7" data-hold={h.scope}>
       <p>
@@ -91,11 +92,7 @@ function Hold({
         />
       ) : (
         <p className="text-muted-foreground" data-hold-way={h.way ?? "officer"}>
-          {h.way === "asked"
-            ? ways.liftAsked
-            : h.way === "recorded"
-              ? ways.liftRecorded
-              : c.liftOfficer}
+          {way ? `${way.what} ${way.next}` : c.liftOfficer}
         </p>
       )}
     </li>

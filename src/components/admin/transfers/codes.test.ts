@@ -91,7 +91,12 @@ describe("رموز التحويل", () => {
     const ask = stop.slice(stop.indexOf("FUNCTION public.admin_refund_ask_again("));
     for (const m of ask.slice(0, ask.indexOf("$$;")).matchAll(/transfer_no\('([a-z_]+)'/g))
       found.add(m[1] ?? "");
-    for (const code of ["already_asked", "refund_told"]) expect(found).toContain(code);
+    // وما تعرضه القائمة طريقاً لوعدٍ بالرد هو ما يجيب به ذلك الطلب: من دالّةٍ واحدة.
+    const ways = stop.slice(stop.indexOf("FUNCTION public.refund_ways("));
+    for (const m of ways.slice(0, ways.indexOf("$$;")).matchAll(/(?:THEN|ELSE) '([a-z_]+)'/g))
+      if (m[1] !== "ask") found.add(m[1] ?? "");
+    for (const code of ["already_asked", "refund_told", "refund_only", "refund_disputed"])
+      expect(found).toContain(code);
     expect(found.size).toBeGreaterThan(40);
     expect([...found].filter((c) => !(TRANSFER_CODES as readonly string[]).includes(c))).toEqual(
       [],

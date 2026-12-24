@@ -17,6 +17,7 @@ import {
   type SettlementRowCode,
   type SetupState,
   type TransferBoard,
+  type TransferCode,
   type Turn,
 } from "@/lib/transfers";
 import {
@@ -408,10 +409,10 @@ export type HoldItem = {
   lift: boolean;
   since: string;
   /**
-   * وعدٌ بالرد لا يرفعه زرّ: يُطلب قراره من جديد (`ask`)، أو طُلب وينتظر في صندوق القرارات (`asked`)، أو
-   * سُجّل خروجه من البنك وينتظر تأكيده (`recorded`).
+   * وعدٌ بالرد لا يرفعه زرّ: يُطلب قراره من جديد (`ask`)، وإلا فالرمزُ الذي يجيب به ذلك الطلبُ نفسه، كما تقوله
+   * القاعدة (`refund_ways`).
    */
-  way?: "ask" | "asked" | "recorded" | null;
+  way?: "ask" | TransferCode | null;
 };
 /** أشهرٌ دُفعت لطفلٍ عند جهةٍ لم يُفتح تحويلها ثم انتقل. `decision` ما قيل فيها، أو `null` تنتظر قولاً. */
 export type MovedChild = {

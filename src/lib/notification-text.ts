@@ -97,7 +97,11 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
       },
       "other:sponsorship_refund_changed": {
         title: "The decision changed about money we said we would return",
-        body: "We said we would return money you paid for your sponsorship. That decision changed: what has not been returned yet will not be returned now, and it stays with your sponsorship. Nothing is needed from you.",
+        body: "We said we would return what was not sent from your sponsorship. That decision changed: what has not been returned yet will not be returned, and it is for the child you sponsored, as you intended when you paid. Nothing is needed from you.",
+      },
+      "other:sponsorship_refund_waits": {
+        title: "The decision changed about money we said we would return",
+        body: "We said we would return what was not sent from your sponsorship. That decision changed: what has not been returned yet will not be returned for now, and it stays kept for your sponsorship. Nothing is needed from you.",
       },
       "other:transfer_moved": {
         title: "Some months wait for your answer before they are sent",

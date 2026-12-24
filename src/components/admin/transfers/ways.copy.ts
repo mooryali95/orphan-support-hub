@@ -14,10 +14,6 @@ export const TRANSFER_WAYS_COPY = defineCopy("components/admin/transfers/ways", 
     askAgainLead:
       "قيل لصاحب الكفالة إن هذا المبلغ يُرد إليه. يجيب مديرٌ غير من وعد بالرد: يُرسل إلى الطفل، أو يبقى محفوظاً، أو يبقى الرد. ويصل الكافلَ سطرٌ واحد إن تغيّر القرار.",
     askedAgain: "طُلب قرار الشهر من جديد. يجيبه مديرٌ آخر في صندوق القرارات.",
-    liftAsked:
-      "وُعد صاحبها بالرد، وطُلب قرار الشهر من جديد. ينتظر الجواب في صندوق القرارات من مديرٍ غير من وعد.",
-    liftRecorded:
-      "سُجّل أن المبلغ خرج من البنك إلى صاحبه. يؤكّده مديرٌ آخر في صندوق القرارات، أو يقول إنه لم يخرج.",
   },
   en: {
     twoApprovers:
@@ -29,9 +25,5 @@ export const TRANSFER_WAYS_COPY = defineCopy("components/admin/transfers/ways", 
       "The sponsor was told that this amount goes back to them. An admin other than the one who promised it answers: send it to the child, keep it held, or keep the refund. The sponsor gets one line if the decision changes.",
     askedAgain:
       "The month was sent to be decided again. Another admin answers in the decision inbox.",
-    liftAsked:
-      "A refund was promised to its owner, and the month was sent to be decided again. An admin other than the one who promised it answers in the decision inbox.",
-    liftRecorded:
-      "The amount is recorded as sent back to its owner from the bank. Another admin confirms it in the decision inbox, or says it never left.",
   },
 });
