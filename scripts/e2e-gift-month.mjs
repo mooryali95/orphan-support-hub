@@ -233,7 +233,9 @@ async function openFold(page, name) {
 async function withReason(scope, hook, reason) {
   await scope.locator(`[data-reason-step="${hook}"]`).click();
   const form = scope.locator(`[data-reason-form="${hook}"]`);
-  await form.locator("input, textarea").last().fill(reason);
+  const known = form.locator("[data-people-known]");
+  if (await known.count()) await known.check();
+  await form.locator("input:not([type=checkbox]), textarea").last().fill(reason);
   await form.locator('button[type="submit"]').click();
 }
 
@@ -619,6 +621,34 @@ export const STEPS = [
         granted_by: w.s.people.adminA.id,
         revoked_at: null,
       });
+      // ما بعد التسمية الأولى طلبٌ يقرّره مديرٌ ثالث: لا يُسحب آخر مسؤول، ولا يُسمّى آخر بضغطة واحد.
+      w.check(
+        "the only officer cannot be removed, and a second one is asked for",
+        (await line.getByRole("button").count()) === 0 &&
+          (await said(panel)).includes("كلّف مديراً ثانياً"),
+        await said(panel),
+      );
+      await pick.selectOption(w.s.people.approver.id);
+      await panel.getByLabel("السبب").fill("يغطّي غياب المسؤول");
+      await panel.getByRole("button", { name: "اطلب تكليفه", exact: true }).click();
+      const asks = panel.locator("[data-sg-asks]");
+      await asks.getByText("أنت من طلبه").waitFor();
+      const c = await w.on("adminC");
+      await c.goto(`${w.base}/admin?tab=contacts`);
+      const other = c.locator("[data-sg-asks]");
+      await other.getByText("يغطّي غياب المسؤول").waitFor();
+      await w.shot(c, "1-second-officer-is-asked-for");
+      await other.getByLabel("سبب قرارك").fill("ننتظر تدريبها أوّلاً");
+      await other.getByRole("button", { name: "ارفض", exact: true }).click();
+      await other.waitFor({ state: "detached" });
+      const [ask] = await w.sql`
+        select requested_by, decided_by, decision from public.cc_safeguarding_officer_requests
+         where subject = ${w.s.people.approver.id} order by requested_at desc limit 1`;
+      w.row("a second admin decided the request, not the one who asked", ask, {
+        requested_by: w.s.people.adminA.id,
+        decided_by: w.s.people.adminC.id,
+        decision: "rejected",
+      });
     },
   },
   {
@@ -632,7 +662,7 @@ export const STEPS = [
       await w.shot(visitor, "1-child-page-before-the-setting-phone", closed);
       w.check(
         "before the setting, a visitor reads that payments are not open here",
-        (await said(closed)) === "لم يُفتح التحصيل لهذا البلد بعد.",
+        (await said(closed)) === "لم يُفتح الدفع لهذا الطفل بعد. شاهد من يقبل كفالةً الآن",
         await said(closed),
       );
       w.check(
@@ -774,6 +804,16 @@ export const STEPS = [
         "before the provider confirms, nothing is called paid",
         (await headline.getAttribute("data-thanks-headline")) === "pending",
       );
+      await page.locator("[data-pending-amount]").waitFor();
+      const waiting = await said(page.locator("main"));
+      w.check(
+        "while it waits: the amount, «لا تدفع مرّةً أخرى», and no way to a second payment",
+        /\d/.test(await said(page.locator("[data-pending-amount]"))) &&
+          waiting.includes("لا تدفع مرّةً أخرى") &&
+          !waiting.includes("دعمٌ آخر") &&
+          !waiting.includes("ألغِ الكفالة"),
+        waiting,
+      );
       const readGuest = async () =>
         (
           await w.sql`select g.*, d.relation from public.guest_supports g
@@ -827,7 +867,8 @@ export const STEPS = [
         .click();
       await page.locator("#claim-code").fill(await mailCode(w.cfg, email, since));
       await claim.locator('button[type="submit"]').click();
-      await page.locator('a[href="/workspaces"]').waitFor();
+      const toImpact = page.locator('main a[href="/dashboard"]');
+      await toImpact.waitFor();
       const claimed = await readGuest();
       const [sp] = await w.sql`
         select s.id, s.status, s.orphan_id, s.sponsor_id, u.email
@@ -846,10 +887,10 @@ export const STEPS = [
       w.s.guest = { id: guest, sponsorship: sp.id, receipt: paid.receipt_no, email };
       w.s.people.mariama = { key: "mariama", id: sp.sponsor_id, email };
 
-      await page.goto(`${w.pay}/dashboard`);
+      await toImpact.click();
       await page.getByText(child.name).first().waitFor();
       await page.getByText("هذا العطاء عن والدتك").first().waitFor();
-      w.check("her dashboard names the child and keeps the dedication", true);
+      w.check("«شاهد أثرك» opens her dashboard, which names the child and the dedication", true);
       await w.shot(page, "2-mother-dashboard-phone");
     },
   },
@@ -1543,7 +1584,7 @@ export const STEPS = [
       const text = await said(notice.last());
       w.check(
         "the sponsor reads that nothing is charged and nothing is needed",
-        text.includes("لن يُخصم منك شيء إلا إن وافقت هنا، ولا شيء مطلوب منك الآن."),
+        text.includes("لا يُخصم منك شيء، ولا شيء مطلوب منك الآن، وما دفعته محفوظ في سجلّك."),
         text,
       );
       const held = await hints(page);
@@ -1606,7 +1647,8 @@ export const STEPS = [
         terms,
       );
       await ask.getByRole("button", { name: "نعم، تابعها" }).click();
-      await page.getByText("عادت كفالتك جارية").waitFor();
+      const back = page.locator("[data-just-resumed]");
+      await back.waitFor();
       w.row("she continued it herself", await stop(), { state: "restarted", status: "active" });
       await providerEvent(w.cfg, w.pay, {
         id: `evt_${sponsorship}_resumed`,
@@ -1620,6 +1662,12 @@ export const STEPS = [
       });
       await strip.waitFor({ state: "detached" }).catch(() => {});
       w.check("nothing is left for her to do", (await strip.count()) === 0);
+      const line = await said(back);
+      w.check(
+        "and the page keeps the line that her sponsorship runs again",
+        line.includes(`عادت كفالة ${child.name} جارية`),
+        line,
+      );
     },
   },
   {
@@ -1807,7 +1855,10 @@ export const STEPS = [
       const facts = plain(await said(accept));
       w.check(
         "a fourth admin reads what was sent, what arrived, and both rates",
-        ["45.00", "24,000", "533.33", "610", "27,450"].every((x) => facts.includes(x)),
+        // والفرق بالعملتين ونسبته، ومن كتب سعر المنصّة
+        ["45.00", "24,000", "533.33", "610", "27,450", "3,450", "5.66", "12.6%", "أمل"].every((x) =>
+          facts.includes(x),
+        ),
         facts,
       );
       await w.shot(jamal, "11-fourth-admin-reads-both-rates");
@@ -2288,6 +2339,14 @@ export const STEPS = [
       );
       const after = await tickets();
       w.check("one ticket is stored", after.length === before.n + 1);
+      const [{ ref }] = await w.sql`select public.safeguarding_ref(${after[0].id}) as ref`;
+      w.check(
+        "the reporter leaves with the number the officer sees, and is told who is not informed",
+        (await said(answer)).includes(ref) &&
+          (await said(answer)).includes("لا تُخبر المنصّة الجهةَ الميدانية بأنّك أبلغت."),
+        await said(answer),
+      );
+      await w.shot(page, "6-report-is-sent");
       w.row("restricted and urgent", after[0], {
         category: "safeguarding",
         restricted: true,
@@ -2305,9 +2364,11 @@ export const STEPS = [
       );
 
       const badr = await w.on("adminB");
-      await badr.goto(`${w.base}/admin?tab=contacts`);
+      // من «اليوم» إلى الطابور بضغطة: لا يفتح صفحةً تقول إنّه فارغ
+      await badr.goto(`${w.base}/admin`);
+      await badr.locator("[data-safeguarding-door]").click();
       const queue = badr.locator("[data-ticket-queue]");
-      await queue.getByRole("group").first().getByRole("button", { name: "حماية الطفل" }).click();
+      await queue.getByText(ref).first().waitFor();
       const mine = queue.locator(`[data-ticket="${after[0].id}"]`);
       await mine.getByRole("button").click();
       const view = queue.locator(`[data-ticket-view="${after[0].id}"]`);
@@ -2333,7 +2394,7 @@ export const STEPS = [
         differs(before.contacts, texts.contacts),
       );
       const seen = tabs.filter((t) =>
-        [mark, contact, after[0].id].some((x) => texts[t].includes(x)),
+        [mark, contact, after[0].id, ref].some((x) => texts[t].includes(x)),
       );
       w.check(`an ordinary admin finds it on none of her ${tabs.length} pages`, !seen.length, seen);
       w.check(

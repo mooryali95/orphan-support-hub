@@ -8,7 +8,7 @@ export const PROFILE_SECTIONS_TOTAL = 6;
 const COPY = defineCopy("components/orphan/TrustSignals", {
   ar: {
     label: "ما نعرفه عن هذا الطفل",
-    profile: (n: number, t: number) => `${n} من ${t} أقسام الملف موثّقة`,
+    profile: (n: number, t: number) => `${n} من ${t} أقسام الملف مكتملة`,
     profileShort: (n: number, t: number) => `${n}/${t}`,
     photo: "موافقةُ صورةٍ موثّقة",
     noPhoto: "لا موافقة صورة",
@@ -24,8 +24,8 @@ const COPY = defineCopy("components/orphan/TrustSignals", {
   en: {
     label: "What we know about this child",
     profile: pluralOf({
-      one: "{0} of {1} profile section documented",
-      other: "{0} of {1} profile sections documented",
+      one: "{0} of {1} profile sections filled in",
+      other: "{0} of {1} profile sections filled in",
     }),
     profileShort: (n: number, t: number) => `${n}/${t}`,
     photo: "Documented photo consent",
@@ -83,8 +83,8 @@ export function ProfileDots({
 }
 
 /**
- * أربع إشاراتٍ تُغني عن النصّ وتبني الثقة قبل النقر. ما غاب يُعرض خافتاً
- * لا مخفيّاً، فلا يُظنّ أنّ الإشارة غير موجودة.
+ * أربع إشاراتٍ تبني الثقة. في صفحة الطفل ما غاب يُعرض خافتاً لا مخفيّاً، فلا يُظنّ أنّ
+ * الإشارة غير موجودة؛ وفي البطاقة (`compact`) ما يوجد وحده.
  */
 export function TrustSignals({
   profileSections,
@@ -103,13 +103,11 @@ export function TrustSignals({
 }) {
   const t = useCopy(COPY);
   const n = profileSections ?? 0;
-  const items: Array<{ key: string; on: boolean; icon?: LucideIcon; text: string; dots?: true }> = [
+  const all: Array<{ key: string; on: boolean; icon?: LucideIcon; text: string; dots?: true }> = [
     {
       key: "profile",
       on: n > 0,
-      text: compact
-        ? t.profileShort(n, PROFILE_SECTIONS_TOTAL)
-        : t.profile(n, PROFILE_SECTIONS_TOTAL),
+      text: t.profile(n, PROFILE_SECTIONS_TOTAL),
       dots: true,
     },
     {
@@ -126,17 +124,17 @@ export function TrustSignals({
       text: recentReport ? t.report : t.noReport,
     },
   ];
+  // في البطاقة ما يوجد وحده، بكلماته: أيقونةٌ بلا كلمةٍ لا تُقرأ، وما ينقص يُقال في صفحة الطفل
+  const items = compact ? all.filter((i) => i.on && i.key !== "photo") : all;
   return (
     <ul
       aria-label={t.label}
       className={cn("flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs", className)}
     >
-      {/* الشارات الأربع دائماً — في البطاقة أيقوناتٌ ونصّها للقارئ والتلميح؛
-          الحاضرة بلونها والغائبة خافتة، فيُقرأ «ما ينقص» بقدر «ما يوجد». */}
+      {/* في الصفحة الشارات الأربع دائماً: الحاضرة بلونها والغائبة خافتة، فيُقرأ «ما ينقص» بقدر «ما يوجد». */}
       {items.map(({ key, on, icon: Icon, text, dots }) => (
         <li
           key={key}
-          title={dots ? t.profile(n, PROFILE_SECTIONS_TOTAL) : text}
           className={cn(
             "inline-flex items-center gap-1.5",
             on
@@ -151,7 +149,7 @@ export function TrustSignals({
           ) : (
             Icon && <Icon className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           )}
-          <span className={cn(compact && !dots && "sr-only")}>{text}</span>
+          <span>{text}</span>
         </li>
       ))}
     </ul>

@@ -64,7 +64,10 @@ describe("الجلسة الضعيفة تُردّ قبل النداء", () => {
     ["acceptTransferReceived", { id: ID, reason: "سبب" }],
     ["proposeTransferShortfall", { row: ID, reason: "سبب" }],
     ["voidSettlement", { id: ID, reason: "سبب" }],
-    ["decideTransferSetting", { id: ID, activate: true, reason: "سبب" }],
+    ["decideTransferSetting", { id: ID, activate: true, reason: "سبب", known: true }],
+    ["refuseTransferSlip", { row: ID, reason: "سبب" }],
+    ["getTransferLog", { id: ID }],
+    ["exportTransfers", { country: "LK", from: "2026-12-01", to: "2026-12-31" }],
     ["setTransferHold", { scope: "child", id: ID, reason: "review", note: "ملاحظة" }],
     ["liftTransferHold", { id: ID, reason: "سبب" }],
     ["openTransferSlip", { row: ID }],
@@ -85,6 +88,16 @@ describe("الجلسة الضعيفة تُردّ قبل النداء", () => {
     expect(m.rpc).not.toHaveBeenCalled();
     expect(m.up).not.toHaveBeenCalled();
     expect(m.read).not.toHaveBeenCalled();
+  });
+});
+
+describe("تفعيل الإعداد", () => {
+  it("يصل القاعدةَ هل قال إنه يعرف المسمّين", async () => {
+    says({ ok: true });
+    for (const known of [false, true]) {
+      await run(F.decideTransferSetting, { id: ID, activate: true, reason: "سبب", known });
+      expect(m.rpc.mock.lastCall?.[1]).toMatchObject({ _people_known: known });
+    }
   });
 });
 
@@ -241,14 +254,14 @@ describe("صورة الإيصال", () => {
     expect(m.read).not.toHaveBeenCalled();
   });
 
-  it("القراءة لعشر دقائق", async () => {
+  it("القراءة لدقيقةٍ واحدة", async () => {
     says({ ok: true, bucket: "transfer-slips", path: `${ID}/x-slip.pdf` });
     m.read.mockResolvedValue({ data: { signedUrl: "https://s.test/r" }, error: null });
     expect(await run(F.openTransferSlip, { row: ID })).toEqual({
       ok: true,
       data: { url: "https://s.test/r", pdf: true },
     });
-    expect(m.read).toHaveBeenCalledWith(`${ID}/x-slip.pdf`, 600);
+    expect(m.read).toHaveBeenCalledWith(`${ID}/x-slip.pdf`, 60);
   });
 });
 

@@ -8,14 +8,14 @@ import { Input } from "@/components/ui/input";
 import { StateChip } from "@/components/ui/state-chip";
 import { splitFxRates } from "@/lib/admin-ops";
 import { useDataFn, useDataKey } from "@/lib/data-port";
-import { formatDate, riyadhToday } from "@/lib/format";
+import { formatDate, isolate, riyadhToday } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { getFxAdmin, setFxMaxAge, setFxRate, type AdminFxOverview } from "@/lib/fx.functions";
 
 const COPY = defineCopy("components/admin/payments/FxRatesAdmin", {
   ar: {
     title: "أسعار الصرف لعرض المبلغ بعملة بلد الكافل",
-    lead: "يرى الكافل المبلغ بعملة بلده تقريباً حين تحصّل الطريقة بعملةٍ أخرى. سعرٌ أقدم من العمر الأقصى أو غائب لا يُعرض به مقابل، ويُعرض الخصم بعملة التحصيل وحده.",
+    lead: "يرى الكافل المبلغ بعملة بلده تقريباً حين تحصّل الطريقة بعملةٍ أخرى. سعرٌ أقدم من العمر الأقصى أو غائب لا يُعرض به مقابل، ويُعرض الخصم بعملة التحصيل وحده. وبه يُراجع أيضاً ما يصل الجهات الميدانية بعملتها، فلا يكتبه من له يدٌ في التحويل.",
     maxAge: "العمر الأقصى للسعر بالأيام",
     saveAge: "حفظ العمر",
     pair: "الزوج",
@@ -43,7 +43,7 @@ const COPY = defineCopy("components/admin/payments/FxRatesAdmin", {
   },
   en: {
     title: "Exchange rates for showing amounts in the supporter's currency",
-    lead: "Supporters see an approximate amount in their own currency when a method charges in another. A rate older than the maximum age, or missing, is not used: only the charge currency is shown.",
+    lead: "Supporters see an approximate amount in their own currency when a method charges in another. A rate older than the maximum age, or missing, is not used: only the charge currency is shown. The same rate checks what field organizations receive in their currency, so nobody with a part in a transfer should write it.",
     maxAge: "Maximum rate age in days",
     saveAge: "Save age",
     pair: "Pair",
@@ -186,7 +186,10 @@ export default function FxRatesAdmin() {
                       </td>
                       <td className="p-2">{formatDate(r.as_of, locale)}</td>
                       <td className="p-2">{r.source}</td>
-                      <td className="p-2">{formatDate(r.updated_at, locale)}</td>
+                      <td className="p-2">
+                        {formatDate(r.updated_at, locale)}
+                        {r.writer && <span className="block text-xs">{isolate(r.writer)}</span>}
+                      </td>
                       <td className="p-2">
                         <StateChip tone={r.fresh ? "success" : "warning"}>
                           {r.fresh ? t.fresh : t.stale}

@@ -346,7 +346,7 @@ AS $function$
            'invoice_no', p.invoice_no, 'provider', p.provider,
            'provider_payment_id', p.provider_payment_id,
            'amount', p.amount, 'refunded_amount', p.refunded, 'currency', p.currency, 'status', p.status, 'paid_at', p.paid_at,
-           'receipt_url', p.receipt_url,
+           'receipt_url', p.receipt_url, 'refunded_on', r.on_day, 'credit_note_no', r.note,
            'transfer', COALESCE(t.state, 'none'), 'sent_on', t.sent_on, 'delivered_on', t.delivered_on,
            'handed_amount', t.handed_amount, 'handed_currency', t.handed_currency)
            ORDER BY p.paid_at NULLS LAST, p.created_at), '[]'::jsonb)
@@ -365,7 +365,14 @@ AS $function$
              g.paid_at, NULL, g.created_at
         FROM public.claimed_first_month(_sponsorship) g
        WHERE to_char(public.cc_local_day(g.paid_at), 'YYYY-MM') = _month
-    ) p LEFT JOIN LATERAL public.payment_transfer(p.payment_id, p.guest_support_id) t ON true;
+    ) p LEFT JOIN LATERAL public.payment_transfer(p.payment_id, p.guest_support_id) t ON true
+        -- متى رُدّ ورقم إشعاره: سطرُ المردود في كشف السنة بيوم ردّه، لا بيوم دفعه.
+        LEFT JOIN LATERAL (
+          SELECT public.cc_local_day(max(z.at)) AS on_day, string_agg(z.note, ' · ' ORDER BY z.at) AS note
+            FROM (SELECT e.created_at AS at, e.credit_note_no AS note FROM public.sponsorship_refund_events e
+                   WHERE e.payment_id = p.payment_id AND e.kind = 'refund'
+                  UNION ALL
+                  SELECT e.at, NULL FROM public.guest_refund_events e WHERE e.guest_id = p.guest_support_id) z) r ON true;
 $function$
 ;
 
@@ -470,6 +477,8 @@ BEGIN
                             AND _s.provider_subscription_id IS NOT NULL
                             AND NOT EXISTS (SELECT 1 FROM public.sponsorship_billing b
                               WHERE b.sponsorship_id = _s.id AND b.provider_status IN ('past_due', 'unpaid'))),
+      -- إلى متى دُفع: منه تاريخ الإنهاء والإيقاف نفسه، فلا يعد الحوار بتاريخٍ ويكتب الخادم غيره.
+      'paid_through', public.sponsorship_paid_through(_s.id),
       'is_anonymous', _s.is_anonymous, 'message', _s.message, 'message_status', _s.message_status,
       'created_at', _s.created_at),
     'orphan', jsonb_build_object('id', _o.id, 'code', _o.code, 'display_name', _o.display_name,
@@ -502,10 +511,18 @@ CREATE OR REPLACE FUNCTION public.lookup_payment(_ref text)
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-DECLARE _p RECORD; _month TEXT; _t RECORD; _l JSONB; _m JSONB; _anchor TEXT; _q TEXT := btrim(COALESCE(_ref, ''));
+DECLARE _p RECORD; _month TEXT; _t RECORD; _l JSONB; _m JSONB; _anchor TEXT; _q TEXT := btrim(COALESCE(_ref, '')); _no TEXT;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'auth_required' USING ERRCODE = '42501'; END IF;
   IF length(_q) < 6 THEN RETURN jsonb_build_object('found', false); END IF;
+  -- رمز التحقّق المطبوع بجوار الإيصال رقمٌ في يد الكافل أيضاً: يُبحث عنه في كفالاته وحدها.
+  IF _q ~* '^[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}$' THEN
+    SELECT x.v->'payments'->0->>'invoice_no' INTO _no
+      FROM public.sponsorships s CROSS JOIN LATERAL jsonb_array_elements(public.sponsorship_ledger(s.id)->'months') x(v)
+     WHERE s.sponsor_id = auth.uid() AND replace(x.v->>'receipt', '-', '') = upper(replace(_q, '-', ''))
+     LIMIT 1;
+    _q := COALESCE(_no, _q);
+  END IF;
   SELECT * INTO _p FROM (
     SELECT p.id AS payment_id, NULL::uuid AS guest_id, p.invoice_no, p.provider, p.provider_payment_id, p.amount, p.refunded_amount, p.currency,
            p.status::text AS status, p.paid_at, p.sponsorship_id, COALESCE(p.period_start, p.paid_at::date) AS day
@@ -535,7 +552,7 @@ BEGIN
     'currency', _p.currency, 'status', _p.status, 'paid_at', _p.paid_at,
     'sponsorship_id', _p.sponsorship_id, 'month', _month,
     'orphan', _l->'orphan'->>'display_name', 'orphan_code', _l->'orphan'->>'code',
-    'month_receipt', _m->>'receipt', 'delivery_status', CASE _t.state WHEN 'delivered' THEN 'delivered' WHEN 'sent' THEN 'transferred' END,
+    'month_receipt', _m->>'receipt', 'country_open', COALESCE((_l->>'country_open')::boolean, false), 'delivery_status', CASE _t.state WHEN 'delivered' THEN 'delivered' WHEN 'sent' THEN 'transferred' END,
     'anchor', left(_anchor, 16));
 END $function$
 ;
@@ -641,6 +658,26 @@ BEGIN
     FROM part q GROUP BY q.cur;
 END $$;
 
+-- ما على الندوة لأطفالٍ دُفع لهم ولم يصلهم، بكلّ عملةٍ وحدها، ولِمَ لا يكفيه ما لم يُصرف. من `payment_places` نفسها، فيُغلق
+-- الحساب: undisbursed = children + promised + outside − fees − refunds − lost.
+--   children: ما زال يُرسل للأطفال (جاهزٌ أو محجوزٌ أو في تحويلٍ لم يخرج أو عاد ولم يُحسم). promised: وُعد بردّه. outside: سُوّي
+--   خارج النظام ولم يُكتب في سجلّ الدعم. fees: رسومٌ تتحمّلها الندوة. refunds: رُدّ للكافل بعد أن أُرسل. lost: خرج ولم يصل ولم يعد.
+CREATE FUNCTION public.sponsorship_owed()
+RETURNS TABLE (currency TEXT, children NUMERIC, promised NUMERIC, outside NUMERIC, fees NUMERIC, refunds NUMERIC, lost NUMERIC)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public SET jit = off AS $$
+#variable_conflict use_column
+BEGIN
+  RETURN QUERY
+  WITH p AS (SELECT x.currency AS cur,
+               sum(CASE WHEN x.place = 'outside' THEN 0 ELSE x.free - x.draft END + x.in_batch + x.returned_short) AS children,
+               sum(x.promised) AS promised, sum(CASE WHEN x.place = 'outside' THEN x.free - x.draft ELSE 0 END) AS outside,
+               sum(x.settled_fee - x.fee) AS fees, sum(x.correction) AS refunds
+               FROM public.payment_places() x GROUP BY 1),
+  g AS (SELECT upper(btrim(d.currency)) AS cur, sum(d.amount) AS gone FROM public.disbursements d WHERE d.status = 'returned' GROUP BY 1)
+  SELECT p.cur, p.children, p.promised, p.outside, p.fees, p.refunds, COALESCE(g.gone, 0) - COALESCE(b.came_back, 0)
+    FROM p LEFT JOIN g ON g.cur = p.cur LEFT JOIN public.sponsorship_balance() b ON b.currency = p.cur;
+END $$;
+
 CREATE OR REPLACE FUNCTION public.admin_overview()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -663,10 +700,11 @@ BEGIN
            'fees', COALESCE(x.fees, 0), 'sent', COALESCE(x.sent, 0), 'came_back', COALESCE(x.came_back, 0),
            'allocated', COALESCE(x.allocated, 0), 'allocated_draft', COALESCE(x.allocated_draft, 0),
            'undisbursed', COALESCE(x.undisbursed, 0), 'unsettled', COALESCE(x.unsettled, 0),
+           'owed', CASE WHEN w.currency IS NOT NULL THEN to_jsonb(w) - 'currency' END,
            'collected', COALESCE(x.received - x.refunded - x.disputed, 0), 'disbursed', COALESCE(x.sent - x.came_back, 0),
            'pending', COALESCE(p.pending, 0), 'failed', COALESCE(p.failed, 0)) ORDER BY COALESCE(x.currency, p.cur)), '[]'::jsonb)
     INTO _money
-    FROM public.sponsorship_balance() x
+    FROM public.sponsorship_balance() x LEFT JOIN public.sponsorship_owed() w ON w.currency = x.currency
     FULL JOIN (SELECT upper(btrim(currency)) AS cur,
                       SUM(amount) FILTER (WHERE status = 'pending') AS pending,
                       SUM(amount) FILTER (WHERE status = 'failed') AS failed
@@ -1195,11 +1233,239 @@ BEGIN
 END $function$
 ;
 
+-- تصدير المدفوعات يقول ما يقوله الدفتر: الرسم من كشف المزوّد وحده (فارغٌ = لم يُرفع كشفه بعد)، وما رُدّ، والصافي بعدهما،
+-- وأوّل شهرٍ دفعه ضيفٌ ثم ربطه بكفالته، والتحويل الذي خرج فيه. وسقفُه خمسون ألف صفّ من الأحدث، يقوله الخادم حين يُبلغ.
+CREATE OR REPLACE FUNCTION public.admin_export(_dataset TEXT)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _rows JSONB; _cap CONSTANT INTEGER := 50000;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'admin_export: not authorised' USING ERRCODE = '42501';
+  END IF;
+
+  IF _dataset = 'orphans' THEN
+    -- ما يراه مشرف المنصّة في قائمته: لا اسم كامل ولا هوية ولا عنوان ولا صحّة.
+    SELECT COALESCE(jsonb_agg(r ORDER BY r->>'code'), '[]'::jsonb) INTO _rows FROM (
+      SELECT jsonb_build_object(
+        'code', o.code, 'display_name', o.display_name, 'status', o.status,
+        'country', o.country_code, 'region', o.region, 'org', co.name,
+        'monthly_need', o.monthly_need, 'funded_monthly', o.funded_monthly,
+        'currency', o.currency, 'created_at', o.created_at, 'approved_at', o.approved_at) AS r
+        FROM public.orphans o LEFT JOIN public.care_organizations co ON co.id = o.org_id
+       ORDER BY o.created_at DESC, o.id LIMIT _cap) t;
+  ELSIF _dataset = 'sponsorships' THEN
+    SELECT COALESCE(jsonb_agg(r ORDER BY r->>'created_at'), '[]'::jsonb) INTO _rows FROM (
+      SELECT jsonb_build_object(
+        'reference', upper(left(s.id::text, 8)), 'sponsor_email', u.email,
+        'orphan_code', o.code, 'type', s.type, 'amount', COALESCE(s.charge_amount, s.amount), 'currency', COALESCE(s.charge_currency, s.currency),
+        'status', s.status, 'provider', s.provider, 'created_at', s.created_at,
+        'started_at', s.started_at, 'ended_at', s.ended_at) AS r
+        FROM public.sponsorships s
+        JOIN public.orphans o ON o.id = s.orphan_id
+        LEFT JOIN auth.users u ON u.id = s.sponsor_id
+       ORDER BY s.created_at DESC, s.id LIMIT _cap) t;
+  ELSIF _dataset = 'payments' THEN
+    SELECT COALESCE(jsonb_agg(q.r ORDER BY q.at, q.id), '[]'::jsonb) INTO _rows FROM (
+      SELECT jsonb_build_object(
+        'kind', w.kind, 'invoice_no', w.invoice_no, 'sponsorship_reference', upper(left(w.sponsorship_id::text, 8)),
+        'sponsor_email', u.email, 'orphan_code', o.code, 'currency', w.currency, 'amount', w.amount, 'refunded', w.refunded,
+        'fee', z.fee, 'net', CASE WHEN z.id IS NOT NULL THEN w.amount - w.refunded - z.fee END, 'status', w.status,
+        'provider', w.provider, 'provider_ref', w.provider_ref, 'paid_at', w.paid_at,
+        'settled_on', z.settled_on, 'payout_ref', z.payout_ref, 'transfer_no', b.batch_no, 'transfer_status', b.status, 'sent', d.amount,
+        'value_date', m.value_date, 'bank_reference', m.bank_reference,
+        'expected_amount', m.expected_amount, 'amount_mismatch', m.amount_mismatch,
+        'created_at', w.created_at) AS r, w.created_at AS at, w.id
+        FROM (SELECT 'payment'::text AS kind, p.id, p.sponsorship_id, p.sponsor_id, p.invoice_no, p.amount, p.currency,
+                     COALESCE(p.refunded_amount, 0) AS refunded, p.status::text AS status, p.provider,
+                     COALESCE(p.provider_payment_id, p.provider_ref) AS provider_ref, p.paid_at, p.created_at
+                FROM public.sponsorship_payments p
+              UNION ALL
+              SELECT 'guest_first_month', g.id, g.sponsorship_id, g.claimed_by, g.receipt_no, g.paid_amount, g.paid_currency,
+                     COALESCE(g.refunded_amount, 0), g.status::text, g.provider, g.provider_payment_id, g.paid_at, g.created_at
+                FROM public.guest_supports g WHERE g.sponsorship_id IS NOT NULL AND g.paid_at IS NOT NULL
+               ORDER BY 13 DESC, 2 LIMIT _cap) w
+        JOIN public.sponsorships s ON s.id = w.sponsorship_id
+        JOIN public.orphans o ON o.id = s.orphan_id
+        LEFT JOIN auth.users u ON u.id = w.sponsor_id
+        LEFT JOIN public.payment_settlements z ON z.voided_at IS NULL AND COALESCE(z.payment_id, z.guest_support_id) = w.id
+        LEFT JOIN public.transfer_batch_lines l ON l.released_at IS NULL AND COALESCE(l.payment_id, l.guest_support_id) = w.id
+        LEFT JOIN public.transfer_batches b ON b.id = l.batch_id
+        LEFT JOIN public.disbursements d ON d.id = l.disbursement_id
+        LEFT JOIN public.manual_transfer_reconciliations m ON m.payment_id = w.id) q;
+  ELSE
+    RAISE EXCEPTION 'admin_export: unknown dataset %', _dataset USING ERRCODE = '22023';
+  END IF;
+
+  PERFORM public.write_audit('admin.export', 'export', NULL,
+    jsonb_build_object('dataset', _dataset, 'rows', jsonb_array_length(_rows)));
+  RETURN _rows;
+END $fn$;
+
 REVOKE ALL ON FUNCTION public.transfer_today(), public.transfer_country_open(TEXT), public.pilot_country_ready(TEXT),
               public.claimed_first_month(UUID), public.transfer_sources(TEXT, UUID, UUID), public.payment_places(TEXT, UUID, UUID[], BOOLEAN, DATE), public.transfer_carry(), public.fund_allocation_pin(),
               public.transfer_unbatched(TEXT), public.payment_transfer(UUID, UUID),
               public.sponsorship_month_transfer(UUID, DATE), public.owns_sponsorship(UUID), public.family_wait_days(),
-              public.sponsorship_balance(), public.sponsor_given(UUID, DATE)
+              public.sponsorship_balance(), public.sponsorship_owed(), public.sponsor_given(UUID, DATE)
   FROM PUBLIC, anon, authenticated;
 -- تقرؤها سياسة الخطّ الزمني بصفة السائل، وتجيبه عن كفالته هو وحده.
 GRANT EXECUTE ON FUNCTION public.owns_sponsorship(UUID) TO authenticated;
+
+-- «بواباتي» تعدّ الكفالات القائمة أيضاً: كانت تعدّ التعهّدات وحدها، فتقول لمن يكفل طفلاً «وعددها 0».
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.my_workspaces()'::regprocedure);
+        _at TEXT := $a$    'pledges', (SELECT count(*) FROM public.support_pledges WHERE supporter_id = auth.uid())$a$;
+BEGIN
+  IF length(_def) - length(replace(_def, _at, '')) <> length(_at) THEN RAISE EXCEPTION 'patch failed: my_workspaces'; END IF;
+  EXECUTE replace(_def, _at, $b$    'sponsorships', (SELECT count(*) FROM public.sponsorships
+                      WHERE sponsor_id = auth.uid() AND status IN ('active', 'paused')),
+$b$ || _at);
+END $patch$;
+
+-- ---------------------------------------------------------------------
+-- الخريطة العامّة: «وصلهم تسليمٌ» خبرُ تحويل، فلا يُعدّ في دولةٍ لم يُفتح فيها الخبر. وما سوى
+-- ذلك الشرط فالدالّة كما في `20261106140000` حرفاً بحرف.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.geo_stats()
+RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  WITH k AS (SELECT public.cohort_min() AS k),
+  pub AS (
+    SELECT o.id,
+           btrim(o.country) AS country,
+           NULLIF(btrim(o.region), '') AS region,
+           (o.status = 'fully_sponsored') AS sponsored,
+           GREATEST(0, o.monthly_need - o.funded_monthly) AS gap,
+           o.currency,
+           public.transfer_country_open(o.country_code)
+           AND EXISTS (SELECT 1 FROM public.disbursements d
+                        WHERE d.orphan_id = o.id AND d.status = 'delivered'
+                          AND d.delivered_at > now() - interval '90 days') AS delivered
+      FROM public.orphans o
+     WHERE o.status IN ('approved', 'fully_sponsored')
+       AND COALESCE(btrim(o.country), '') <> ''
+  ),
+  reg AS (
+    SELECT country, region,
+           count(*) AS total,
+           count(*) FILTER (WHERE sponsored) AS spon,
+           count(*) FILTER (WHERE delivered) AS deliv,
+           mode() WITHIN GROUP (ORDER BY currency) AS currency
+      FROM pub WHERE region IS NOT NULL GROUP BY country, region
+  ),
+  reg_gap AS (
+    SELECT r.country, r.region, sum(p.gap) AS gap
+      FROM reg r JOIN pub p ON p.country = r.country AND p.region = r.region
+                           AND p.currency = r.currency
+     GROUP BY r.country, r.region
+  ),
+  cty AS (
+    SELECT country,
+           count(*) AS total,
+           count(*) FILTER (WHERE sponsored) AS spon,
+           count(*) FILTER (WHERE delivered) AS deliv,
+           mode() WITHIN GROUP (ORDER BY currency) AS currency
+      FROM pub GROUP BY country
+  ),
+  cty_gap AS (
+    SELECT c.country, sum(p.gap) AS gap
+      FROM cty c JOIN pub p ON p.country = c.country AND p.currency = c.currency
+     GROUP BY c.country
+  ),
+  /* المناطق التي بلغت الحدّ، مرتّبةً من الأصغر، ومجموعُها التراكمي. */
+  lg AS (
+    SELECT r.country, r.region,
+           row_number() OVER (PARTITION BY r.country ORDER BY r.total, r.region) AS rk,
+           sum(r.total) OVER (PARTITION BY r.country ORDER BY r.total, r.region
+                              ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cum
+      FROM reg r, k WHERE r.total >= k.k
+  ),
+  /* قبل أيّ إخفاءٍ تكميلي: الباقي u (الصغيرة ومن بلا منطقة) وعدد الصغيرة. */
+  cstat AS (
+    SELECT c.country,
+           c.total - COALESCE((SELECT sum(r.total) FROM reg r, k
+                                WHERE r.country = c.country AND r.total >= k.k), 0) AS u,
+           (SELECT count(*) FROM reg r, k WHERE r.country = c.country AND r.total < k.k) AS h_s,
+           (SELECT count(*) FROM reg r, k WHERE r.country = c.country AND r.total >= k.k) AS n_large
+      FROM cty c
+  ),
+  /* إخفاء m من أصغر الكبيرة: الباقي rr والمخفيّة hh. */
+  cand AS (
+    SELECT s.country, 0::BIGINT AS m, s.u AS rr, s.h_s AS hh FROM cstat s
+    UNION ALL
+    SELECT l.country, l.rk, s.u + l.cum, s.h_s + l.rk
+      FROM lg l JOIN cstat s ON s.country = l.country
+  ),
+  pick AS (
+    SELECT s.country,
+           COALESCE((
+             SELECT min(c.m) FROM cand c, k
+              WHERE c.country = s.country
+                AND ((c.hh = 0 AND (c.rr = 0 OR c.rr >= k.k))
+                     OR (c.hh > 0 AND c.rr - c.hh + 1 >= k.k))), s.n_large) AS m
+      FROM cstat s
+  ),
+  reg_vis AS (
+    SELECT r.*, rg.gap,
+           (l.rk IS NOT NULL AND l.rk > p.m) AS shown
+      FROM reg r
+      JOIN reg_gap rg ON rg.country = r.country AND rg.region = r.region
+      JOIN pick p ON p.country = r.country
+      LEFT JOIN lg l ON l.country = r.country AND l.region = r.region
+  ),
+  reg_out AS (
+    SELECT v.*,
+           (v.shown AND v.spon >= k.k AND v.total - v.spon >= k.k) AS spon_shown,
+           (v.shown AND v.deliv >= k.k AND v.total - v.deliv >= k.k) AS deliv_shown
+      FROM reg_vis v CROSS JOIN k
+  ),
+  /* بواقي البلد لكل رقم: من لم يظهر رقمُ منطقته، وكم منهم في الفئة. */
+  cres AS (
+    SELECT c.country,
+           c.total - COALESCE(sum(r.total) FILTER (WHERE r.shown), 0) AS n_tot,
+           c.total - COALESCE(sum(r.total) FILTER (WHERE r.spon_shown), 0) AS n_spon,
+           c.spon  - COALESCE(sum(r.spon)  FILTER (WHERE r.spon_shown), 0) AS x_spon,
+           c.total - COALESCE(sum(r.total) FILTER (WHERE r.deliv_shown), 0) AS n_deliv,
+           c.deliv - COALESCE(sum(r.deliv) FILTER (WHERE r.deliv_shown), 0) AS x_deliv
+      FROM cty c LEFT JOIN reg_out r ON r.country = c.country
+     GROUP BY c.country, c.total, c.spon, c.deliv
+  ),
+  shaped AS (
+    SELECT c.country, c.total, c.spon, c.deliv, c.currency, cg.gap,
+           (c.total >= k.k AND (cr.n_tot = 0 OR cr.n_tot >= k.k)) AS tot_ok,
+           (c.total >= k.k AND c.spon >= k.k AND c.total - c.spon >= k.k
+            AND (cr.n_spon = 0 OR (cr.x_spon >= k.k AND cr.n_spon - cr.x_spon >= k.k))) AS spon_ok,
+           (c.total >= k.k AND c.deliv >= k.k AND c.total - c.deliv >= k.k
+            AND (cr.n_deliv = 0 OR (cr.x_deliv >= k.k AND cr.n_deliv - cr.x_deliv >= k.k))) AS deliv_ok,
+           COALESCE((
+             SELECT jsonb_agg(jsonb_build_object(
+                      'region', r.region,
+                      'small', NOT r.shown,
+                      'total', CASE WHEN r.shown THEN r.total END,
+                      'sponsored', CASE WHEN r.spon_shown THEN r.spon END,
+                      'delivered', CASE WHEN r.deliv_shown THEN r.deliv END,
+                      'gap', CASE WHEN r.shown THEN r.gap END,
+                      'currency', CASE WHEN r.shown THEN r.currency END)
+                    ORDER BY r.shown DESC,
+                             CASE WHEN r.shown THEN r.total END DESC NULLS LAST,
+                             r.region)
+               FROM reg_out r
+              WHERE r.country = c.country), '[]'::jsonb) AS regions
+      FROM cty c
+      JOIN cty_gap cg ON cg.country = c.country
+      JOIN cres cr ON cr.country = c.country
+     CROSS JOIN k
+  )
+  SELECT jsonb_build_object(
+    'countries', COALESCE(jsonb_agg(jsonb_build_object(
+        'country', s.country,
+        'small', s.total < (SELECT k FROM k),
+        'total', CASE WHEN s.tot_ok THEN s.total END,
+        'sponsored', CASE WHEN s.tot_ok AND s.spon_ok THEN s.spon END,
+        'delivered', CASE WHEN s.tot_ok AND s.deliv_ok THEN s.deliv END,
+        'gap', CASE WHEN s.tot_ok THEN s.gap END,
+        'currency', CASE WHEN s.tot_ok THEN s.currency END,
+        'regions', s.regions)
+      ORDER BY s.total DESC, s.country), '[]'::jsonb)
+  ) FROM shaped s;
+$fn$;
+REVOKE ALL ON FUNCTION public.geo_stats() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.geo_stats() TO anon, authenticated;

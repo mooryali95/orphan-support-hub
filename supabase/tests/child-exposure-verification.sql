@@ -574,4 +574,37 @@ BEGIN
   RAISE NOTICE 'PASS — CP-07: أطفال البذرة وجهتاها مؤرشفون لا محذوفون، وغائبون عن الدليل';
 END $$;
 
+-- =====================================================================
+-- CP-13 — الطفل لا يُربط بجهته أمام الناس، وبيانات الجهة لصاحبها وللإدارة
+-- =====================================================================
+DO $$
+DECLARE _org UUID; _owner UUID; _o UUID; _s UUID; _v JSONB; _n INT; _r RECORD;
+BEGIN
+  SELECT c.id, c.owner_id, o.id, s.sponsor_id INTO _org, _owner, _o, _s
+    FROM public.care_organizations c JOIN public.orphans o ON o.org_id = c.id AND o.status IN ('approved', 'fully_sponsored')
+    JOIN public.sponsorships s ON s.orphan_id = o.id AND s.status = 'active'
+   WHERE c.status = 'approved' AND c.owner_id IS NOT NULL AND public.sponsors_orphan(o.id) IS NOT NULL ORDER BY o.id LIMIT 1;
+  IF _o IS NULL THEN RAISE EXCEPTION 'FAIL — الفحص لا يقيس شيئاً: لا طفل مكفولاً لجهةٍ معتمدة'; END IF;
+  UPDATE public.care_organizations SET contact_email = 'cp13@example.test', contact_phone = '+221700', license_number = 'LIC-13' WHERE id = _org;
+  -- الزائر والغريب المسجَّل: للطفل جهةٌ معتمدة، بلا معرّفها
+  FOR _r IN SELECT * FROM (VALUES ('anon', NULL::uuid, false), ('authenticated', 'da100000-0000-4000-8000-000000000006'::uuid, false),
+                                  ('authenticated', _s, true), ('authenticated', _owner, true)) v(role, who, knows) LOOP
+    PERFORM set_config('request.jwt.claims', COALESCE(json_build_object('sub', _r.who, 'role', _r.role, 'aal', 'aal2')::text, ''), true);
+    PERFORM set_config('role', _r.role, true);
+    _v := public.orphan_view(_o);
+    SELECT count(*) INTO _n FROM public.care_organizations WHERE id = _org;
+    RESET ROLE;
+    IF (_v->>'org_id' IS NOT NULL) IS DISTINCT FROM _r.knows OR (_v->>'org_approved')::boolean IS NOT TRUE THEN
+      RAISE EXCEPTION 'FAIL — صلة الطفل بجهته عند % (%): %', _r.role, _r.who, _v->'org_id'; END IF;
+    -- وصفّ الجهة كاملاً لصاحبها؛ والزائر يقرأ البطاقة المعلنة بلا تواصلٍ ولا ترخيص
+    IF _r.role = 'authenticated' AND (_n = 1) IS DISTINCT FROM (_r.who = _owner) THEN
+      RAISE EXCEPTION 'FAIL — حسابٌ لا صلة له يقرأ بريد الجهة ومالكها (%)', _r.who; END IF;
+  END LOOP;
+  IF has_column_privilege('anon', 'public.care_organizations', 'contact_email', 'SELECT')
+     OR has_column_privilege('anon', 'public.care_organizations', 'owner_id', 'SELECT') THEN
+    RAISE EXCEPTION 'FAIL — الزائر يقرأ تواصل الجهة';
+  END IF;
+  RAISE NOTICE 'PASS — CP-13: اسم الجهة لمن بينه وبين الطفل صلة، وتواصلها لصاحبها وللإدارة';
+END $$;
+
 ROLLBACK;

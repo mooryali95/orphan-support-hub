@@ -110,7 +110,7 @@ describe("getLaunchReadiness contact center rows", () => {
       name === "is_admin"
         ? { data: true, error: null }
         : name === "admin_safeguarding_officer_ready"
-          ? { data: { active: 1, named: ["o***@example.org"] }, error: null }
+          ? { data: { active: 2, named: ["o***@example.org", "d***@example.org"] }, error: null }
           : { data: null, error: { message: "x" } }) as never);
     const res = (await h.handler!({ context: { supabase: sb } })) as {
       rows: { id: string; status: string; items: string[] }[];
@@ -118,7 +118,10 @@ describe("getLaunchReadiness contact center rows", () => {
     const by = (id: string) => res.rows.find((r) => r.id === id)!;
     expect(by("comms_inbound_secret")).toMatchObject({ status: "ok" });
     expect(by("comms_captcha_secret")).toMatchObject({ status: "missing" });
-    expect(by("safeguarding_officer")).toMatchObject({ status: "ok", items: ["o***@example.org"] });
+    expect(by("safeguarding_officer")).toMatchObject({
+      status: "ok",
+      items: ["o***@example.org", "d***@example.org"],
+    });
     expect(JSON.stringify(res)).not.toContain(SECRET);
     vi.unstubAllEnvs();
   });

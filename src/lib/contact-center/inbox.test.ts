@@ -5,9 +5,11 @@ import {
   countriesOf,
   filterTickets,
   hasTemplateVariable,
+  officerWaiting,
   savedReplyText,
   ticketError,
   type Breach,
+  type TicketRow,
 } from "@/lib/contact-center/tickets";
 
 const ok: Breach = { first_response: false, resolution: false, escalation: false };
@@ -35,6 +37,29 @@ describe("filterTickets", () => {
       "a",
     ]);
     expect(filterTickets(rows, { ...NO_FILTERS, country: "PK", breachOnly: true })).toEqual([]);
+  });
+});
+
+describe("officerWaiting", () => {
+  const report = (over: Partial<TicketRow>) =>
+    ({
+      status: "open",
+      first_responded_at: null,
+      escalated: false,
+      erasure_waiting: false,
+      ...over,
+    }) as TicketRow;
+  it("counts what nobody answered or escalated, and an unsettled erasure", () => {
+    expect(officerWaiting([])).toBe(0);
+    expect(
+      officerWaiting([
+        report({}),
+        report({ first_responded_at: "2026-12-01T00:00:00Z" }),
+        report({ escalated: true }),
+        report({ status: "resolved" }),
+        report({ status: "resolved", escalated: true, erasure_waiting: true }),
+      ]),
+    ).toBe(2);
   });
 });
 

@@ -60,8 +60,8 @@ describe("ChildPublicSections", () => {
         }),
       );
     expect(bar(true)).toContain("لم تكتمل مراجعة بيانات الملف ومطابقتها بعد");
-    expect(bar(true)).not.toMatch(/لا يُنشر ملف|<svg/);
-    expect(bar(false)).toContain("لا يُنشر ملف قبل أن يتحقّق منه مكتب الندوة");
+    expect(bar(true)).not.toMatch(/لا يُنشر ملفّ?|<svg/);
+    expect(bar(false)).toContain("لا يُنشر ملفّ قبل أن تعتمده الإدارة، وحال التحقّق منه في صفحته");
   });
 
   it("both child pages hand the bar the file's public level", () => {
@@ -98,5 +98,55 @@ describe("ChildPublicSections", () => {
     );
     expect(html).not.toContain("Sponsor Amina");
     expect(html).toContain("Ready children");
+  });
+
+  it("the bar leaves once the form is on the screen: it never throws the reader back from paying (S7)", async () => {
+    const { act, create } = await import("react-test-renderer");
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("window", {
+      location: { pathname: "/", search: "" },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    });
+    let seen!: (
+      entries: { isIntersecting: boolean; boundingClientRect: { top: number } }[],
+    ) => void;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(cb: typeof seen) {
+          seen = cb;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal("document", {
+      getElementById: (id: string) => (id === "sponsor-form" ? {} : null),
+    });
+    let page!: import("react-test-renderer").ReactTestRenderer;
+    await act(async () => {
+      page = create(
+        createElement(SponsorCtaPanel, {
+          label: "Sponsor Amina",
+          verifying: false,
+          verifyingText: "",
+          similarLabel: "",
+          hasSimilar: false,
+          subject: ID,
+        }),
+      );
+    });
+    expect(page.toJSON()).not.toBeNull();
+    const at = (isIntersecting: boolean, top: number) =>
+      act(async () => seen([{ isIntersecting, boundingClientRect: { top } }]));
+    await at(true, 300);
+    expect(page.toJSON()).toBeNull();
+    // the pay button is far down the same form: its top has left the screen, and the bar stays away
+    await at(false, -900);
+    expect(page.toJSON()).toBeNull();
+    await at(false, 900);
+    expect(page.toJSON()).not.toBeNull();
+    vi.unstubAllGlobals();
   });
 });

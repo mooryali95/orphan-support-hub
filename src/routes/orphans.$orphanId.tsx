@@ -2,7 +2,15 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { MapPin, GraduationCap, Building2, ShieldCheck, Loader2, Clock } from "lucide-react";
+import {
+  Building2,
+  ChevronDown,
+  Clock,
+  GraduationCap,
+  Loader2,
+  MapPin,
+  ShieldCheck,
+} from "lucide-react";
 import { toast } from "sonner";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -59,7 +67,7 @@ import { refusalText } from "@/lib/refusal-text";
 import type { GiftRelation } from "@/lib/gift-dedication";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/sponsor-draft";
 import { trialSlots } from "@/lib/trial-slots";
-import { resolveCountry } from "@/lib/countries";
+import { countryName, resolveCountry } from "@/lib/countries";
 import { assertOrphanId } from "@/lib/orphan-id";
 import {
   amountAfterSwitch,
@@ -90,12 +98,12 @@ const COPY_HEAD = defineCopy("routes/orphans.orphanId.head", {
   ar: {
     unavailable: "ملفّ غير متاح",
     sponsorOf: (n: string) => `كفالة ${n}`,
-    shareTitle: "ملفّ كفالة موثّق",
+    shareTitle: "ملفّ كفالة",
   },
   en: {
     unavailable: "File unavailable",
     sponsorOf: (n: string) => `Sponsor ${n}`,
-    shareTitle: "A verified sponsorship file",
+    shareTitle: "A sponsorship file",
   },
 });
 
@@ -118,12 +126,12 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     ages: AGE_BAND_LABELS as Record<string, string>,
     needsH: "تفاصيل الاحتياج الشهري",
     needCats: NEED_CATEGORY_LABELS,
-    org: "الجهة الميدانية",
-    hiddenLoc: "الموقع التفصيلي محجوب حمايةً للطفل",
+    org: (country: string) => `جهةٌ ميدانية معتمدة في ${country}`,
     monthlyNeed: "الاحتياج الشهري",
     covered: "اكتملت تغطية الاحتياج الشهري",
     coveredPct: (p: number, rest: string) => `تمّت تغطية ${p}%، والمتبقي ${rest}`,
     amount: (c: string) => `مبلغ الكفالة الشهري (${c})`,
+    amountOnce: (c: string) => `المبلغ مرّةً واحدة (${c})`,
     fullRest: "المتبقّي كاملاً",
     publishedAmount: (a: string) => `مبلغ الكفالة الشهرية المعتمد لطفلٍ في هذه الدولة: ${a}.`,
     usePublished: "استعمل المبلغ المعتمد",
@@ -150,10 +158,10 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     cadence: "نوع العطاء",
     monthly: "شهرياً",
     once: "مرّة واحدة",
-    moreOptions: "خيارات أخرى",
+    moreOptions: "مرّة واحدة، أو رسالة، أو بلا اسم",
     impactFull: (name: string) => `يُكمل حاجة ${name} الشهرية كاملةً`,
     impactPart: (pct: number, name: string) => `يغطّي ${pct}% من حاجة ${name} الشهرية`,
-    impactOnce: (name: string) => `عطاءٌ لمرّة واحدة لـ${name}، ويظهر تسليمه في «أثري» حين يُسجَّل`,
+    impactOnce: (name: string) => `عطاءٌ لمرّة واحدة لـ${name}، وتجد إيصاله في «أثري»`,
     restored: "استعدنا ما اخترته قبل الدخول: المبلغ ورسالتك.",
     activates:
       "الكفالة تبدأ بعد تأكيد الدفع، ويمكنك إنهاؤها متى شئت من لوحتك فتنتهي بعد آخر شهرٍ مدفوع.",
@@ -163,7 +171,8 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     support: (n: string) => `ادعم ${n}`,
     barVerifying: "قيد التحقق: لا يقبل كفالةً جديدة الآن",
     barSimilar: "أطفالٌ جاهزون",
-    notOpen: "لم يُفتح التحصيل لهذا البلد بعد.",
+    notOpen: "لم يُفتح الدفع لهذا الطفل بعد.",
+    openChildren: "شاهد من يقبل كفالةً الآن",
   },
   en: {
     ...COPY_HEAD.en,
@@ -206,12 +215,12 @@ const COPY = defineCopy("routes/orphans.orphanId", {
       clothing: "Clothing",
       other: "Other",
     } as Record<string, string>,
-    org: "Field organization",
-    hiddenLoc: "The exact location is hidden to protect the child",
+    org: (country: string) => `An approved field organisation in ${country}`,
     monthlyNeed: "Monthly need",
     covered: "Their need is fully covered",
     coveredPct: (p: number, rest: string) => `${p}% covered, ${rest} still needed`,
     amount: (c: string) => `Monthly sponsorship amount (${c})`,
+    amountOnce: (c: string) => `One-time amount (${c})`,
     fullRest: "The full remaining amount",
     publishedAmount: (a: string) =>
       `The approved monthly sponsorship amount for a child in this country: ${a}.`,
@@ -242,11 +251,10 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     cadence: "Type of giving",
     monthly: "Monthly",
     once: "One time",
-    moreOptions: "Other options",
+    moreOptions: "One time, a message, or no name",
     impactFull: (name: string) => `Covers ${name}'s full monthly need`,
     impactPart: (pct: number, name: string) => `Covers ${pct}% of ${name}'s monthly need`,
-    impactOnce: (name: string) =>
-      `A one-time gift for ${name}. Its delivery shows in “My impact” once recorded`,
+    impactOnce: (name: string) => `A one-time gift for ${name}. Its receipt is in “My impact”`,
     restored: "We kept what you chose before signing in: the amount and your message.",
     activates:
       "The sponsorship starts once payment is confirmed, and you can end it from your dashboard at any time; it stops after the last paid month.",
@@ -257,7 +265,8 @@ const COPY = defineCopy("routes/orphans.orphanId", {
     support: (n: string) => `Support ${n}`,
     barVerifying: "Under verification: not taking new sponsorships yet",
     barSimilar: "Children ready now",
-    notOpen: "Payments are not open for this country yet.",
+    notOpen: "Payment is not open for this child yet.",
+    openChildren: "See children who can take a sponsor now",
   },
 });
 
@@ -268,7 +277,6 @@ const orphanQuery = (orphanId: string) =>
     queryFn: () =>
       withTimeout(getPublicOrphan({ data: { id: orphanId } }), () => ({
         orphan: null,
-        org: null,
         failed: true as boolean,
       })),
   });
@@ -770,22 +778,14 @@ function OrphanDetail() {
               </div>
             )}
 
-            {data.org && (
-              <div className="mt-6 rounded-2xl border border-border bg-card p-6">
-                <h2 className="flex items-center gap-2 text-lg font-bold">
-                  <Building2 className="size-5 text-shore-need" /> {t.org}
-                </h2>
-                <p className="mt-2 font-semibold">{data.org.name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {/* في حشدٍ صغير تدلّ مدينة الجهة على الطفل، فتُحجب. */}
-                  {orphan.cohort_small
-                    ? t.hiddenLoc
-                    : [data.org.city, data.org.region].filter(Boolean).join(" · ")}
-                </p>
-                {data.org.about && (
-                  <p className="mt-3 text-sm leading-7 text-muted-foreground">{data.org.about}</p>
-                )}
-              </div>
+            {orphan.org_approved && childCountry && (
+              <p
+                className="mt-6 flex items-center gap-2 rounded-2xl border border-border bg-card p-6 font-semibold"
+                data-child-org
+              >
+                <Building2 className="size-5 shrink-0 text-shore-need" aria-hidden="true" />
+                {t.org(countryName(childCountry, locale))}
+              </p>
             )}
           </div>
 
@@ -857,7 +857,9 @@ function OrphanDetail() {
                     payer={payer}
                   />
                   <div>
-                    <Label htmlFor="amount">{t.amount(payCurrency)}</Label>
+                    <Label htmlFor="amount">
+                      {cadence === "one_time" ? t.amountOnce(payCurrency) : t.amount(payCurrency)}
+                    </Label>
                     <Input
                       id="amount"
                       inputMode="numeric"
@@ -936,10 +938,14 @@ function OrphanDetail() {
                     data-more-options
                     open={moreOpen}
                     onToggle={(e) => setMoreOpen(e.currentTarget.open)}
-                    className="rounded-xl border border-border"
+                    className="group/more rounded-xl border border-border"
                   >
-                    <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                       {t.moreOptions}
+                      <ChevronDown
+                        className="size-4 shrink-0 transition-transform group-open/more:rotate-180 motion-reduce:transition-none"
+                        aria-hidden="true"
+                      />
                     </summary>
                     <div className="space-y-4 px-3 pb-3">
                       <div
@@ -1052,14 +1058,20 @@ function OrphanDetail() {
                     </SupporterModeGate>
                   )}
                   {notOpen && (
-                    <p
-                      id="support-not-open"
+                    <div
                       role="status"
                       data-support-not-open
                       className="rounded-xl border border-border bg-secondary/60 px-3 py-2 text-sm leading-7"
                     >
-                      {t.notOpen}
-                    </p>
+                      <p id="support-not-open">{t.notOpen}</p>
+                      <Link
+                        to="/orphans"
+                        search={{ funding: "open" }}
+                        className="inline-flex min-h-11 items-center font-bold text-primary underline-offset-4 hover:underline"
+                      >
+                        {t.openChildren}
+                      </Link>
+                    </div>
                   )}
                   <SupporterModeGate>
                     {user && !notOpen && (

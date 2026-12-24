@@ -497,7 +497,7 @@ function AccessPanel({ id }: { id: string }) {
           <ul className="space-y-1">
             {q.data.data.recent.map((r, i) => (
               <li key={i} className="text-caption">
-                <bdi dir="ltr">{r.viewer ?? "—"}</bdi> · {VIEWER_KIND_LABELS[r.kind] ?? r.kind} ·{" "}
+                <bdi>{r.viewer ?? "—"}</bdi> · {VIEWER_KIND_LABELS[r.kind] ?? r.kind} ·{" "}
                 {formatDate(r.at)}
               </li>
             ))}

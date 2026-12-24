@@ -46,6 +46,8 @@ describe("الخريطة بلا أرقامٍ بعد", () => {
 
   it("الجاهزة تعرض المجموع كما كانت", () => {
     const html = render("ready");
-    expect(html).toContain("ملفاً موثّقاً في");
+    expect(html).toContain("ملفّ طفلٍ في");
+    // العدد كلّ الملفّات المنشورة، وأكثرها «قيد التحقق»: لا يُسمّى موثّقاً (S6)
+    expect(html).not.toContain("موثّق");
   });
 });

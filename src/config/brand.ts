@@ -119,7 +119,7 @@ const BRAND_COPY = defineCopy("config/brand", {
     ownerLogoAlt: "World Assembly of Muslim Youth logo",
     ownerLockupPrefix: "A platform of",
     ownerPayLine:
-      "Your sponsorship goes to the World Assembly of Muslim Youth (WAMY), which owns this platform.",
+      "Your payment goes to the World Assembly of Muslim Youth (WAMY), which owns this platform.",
     ownerTrustLine: (receipt: string) =>
       `May God reward you. WAMY has received your support, and this is your receipt ${receipt}.`,
     ownerReportLine: (countries: string) => `Reports published by WAMY's offices in ${countries}`,

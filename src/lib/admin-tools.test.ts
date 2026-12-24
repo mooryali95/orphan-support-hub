@@ -65,6 +65,14 @@ describe("decision sentences", () => {
     expect(sentenceOf(ev({ actor: null, action: "sec_mfa_required" }), ar, labels)).toBe(
       "رُفض حسمٌ بلا العامل الثاني · النظام",
     );
+    // من جمّد للمراجعة لا يُسمّى لغير مسؤول الحماية، ولا يُقال إنّ «النظام» جمّد.
+    expect(
+      sentenceOf(
+        ev({ actor: null, action: "sec_orphan_frozen", detail: { unnamed: true } }),
+        ar,
+        labels,
+      ),
+    ).toBe("جُمّد ملفّ طفل · الإدارة");
     // فعلٌ بنقطة يُقرأ جملة، وما لا يُعرف لا يظهر رمزه.
     expect(sentenceOf(ev({ action: "disbursement.created" }), ar, labels)).toBe(
       "سارة: سجّل تحويلاً لطفل",

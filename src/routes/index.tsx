@@ -75,13 +75,13 @@ const COPY_HEAD = defineCopy("routes/index.head", {
   ar: {
     title: (brand: string) => `${brand} · عبورٌ باليتيم من شطّ الفقد إلى شطّ العمران`,
     description:
-      "لا نقدّم رعايةً مؤقّتة بل نبني نظم عمران: ملفٌّ يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها، واعتمادٌ إداري، وثلاثة مساراتٍ للعطاء يُسجَّل تسليمها بمستند، وتقارير أثرٍ معتمدة.",
+      "لا نقدّم رعايةً مؤقّتة بل نبني نظم عمران: ملفٌّ يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها، واعتمادٌ إداري، وثلاثة مساراتٍ للعطاء، كلّ دفعةٍ فيها بإيصالها.",
   },
   en: {
     title: (brand: string) =>
       `${brand} · Carrying the orphan from the shore of loss to the shore of thriving`,
     description:
-      "We don't offer temporary care; we build systems that let children thrive. A file documented by a WAMY office or field partner, administrative approval, need-based monthly support whose delivery is recorded with a document, and approved impact reports.",
+      "We don't offer temporary care; we build systems that let children thrive. A file documented by a WAMY office or field partner, administrative approval, and need-based support where every payment has its receipt.",
   },
 });
 
@@ -160,7 +160,7 @@ const COPY = defineCopy("routes/index", {
     logo: (brand: string) => `شعار ${brand}`,
     h1a: "لا نقدّم رعايةً مؤقّتة،",
     h1b: "بل نبني نظم عمران",
-    lead: "نعبر باليتيم من شطّ الفقد إلى شطّ العمران: ملفٌّ يُطابَق بسجلّ الندوة ويعتمده فريقها، وعطاءٌ يُسلَّم بمستند، ويعود إليك أثرُه تقريراً.",
+    lead: "نعبر باليتيم من شطّ الفقد إلى شطّ العمران: ملفٌّ يُطابَق بسجلّ الندوة ويعتمده فريقها، وعطاءٌ يُصرف على احتياج الطفل المعلَن، وإيصالٌ بكلّ ما دفعته.",
     supportNow: "ادعم الآن",
     hallEyebrow: "قاعة الأثر · ثلاثية الأبعاد",
     hallH: "العالم كما يتحرّك به عطاؤك",
@@ -175,9 +175,9 @@ const COPY = defineCopy("routes/index", {
     hadithSource: "رواه البخاري (6005) عن سهل بن سعد رضي الله عنه",
     moneyFunded: "مبالغ الكفالة الشهرية",
     moneyNeed: "الاحتياج الشهري الكلي",
-    impactH: "ما يعود إليك",
+    impactH: "إلى أين يمضي عطاؤك",
     impactP:
-      "كل دفعةٍ يُسجَّل تسليمها بمستندٍ تحفظه الإدارة، وتقارير الأثر عن التعليم والصحة والمعيشة تراجعها الإدارة قبل نشرها لك.",
+      "إيصال كلّ دفعةٍ في «أثري»، وكلّ تسليمٍ يُسجَّل بمستندٍ تحفظه الإدارة. وما تكتبه الجهة عن التعليم والصحة والمعيشة تراجعه الإدارة قبل نشره.",
     closeH: "من هنا جاء الاسم",
     startReal: "ابدأ من ملفٍّ حقيقي",
     partners: "مكاتب الندوة وشركاؤها الميدانيون",
@@ -286,7 +286,7 @@ const COPY = defineCopy("routes/index", {
         "No file is published without an approval decision. A rejection carries a coded reason, so every decision is accountable.",
       ],
       [
-        "Impact published regularly",
+        "Impact published after review",
         "Reports on education, health and living conditions are reviewed by the administration before sponsors see them.",
       ],
     ],
@@ -301,7 +301,7 @@ const COPY = defineCopy("routes/index", {
     logo: (brand: string) => `${brand} logo`,
     h1a: "We don't offer temporary care:",
     h1b: "we build systems for thriving",
-    lead: "We carry the orphan from the shore of loss to the shore of thriving: a file checked against WAMY's records and approved by its staff, then a monthly sponsorship spent on the child's stated needs, with each delivery recorded by a document; and the impact comes back to you as a report.",
+    lead: "We carry the orphan from the shore of loss to the shore of thriving: a file checked against WAMY's records and approved by its staff, then a monthly sponsorship spent on the child's stated needs, with a receipt for everything you pay.",
     supportNow: "Support now",
     hallEyebrow: "The impact hall · 3D",
     hallH: "The world as your giving moves it",
@@ -318,9 +318,9 @@ const COPY = defineCopy("routes/index", {
     hadithSource: "Sahih al-Bukhari 6005, narrated by Sahl ibn Sa‘d",
     moneyFunded: "Monthly sponsorship",
     moneyNeed: "Total monthly need",
-    impactH: "What comes back to you",
+    impactH: "Where your giving goes",
     impactP:
-      "Each delivery is recorded with a document the administration keeps, and impact reports on education, health and living conditions are reviewed by the administration before they are published to you.",
+      "The receipt of every payment is in “My impact”, and each delivery is recorded with a document the administration keeps. What the field organization writes about education, health and living conditions is reviewed by the administration before it is published.",
     closeH: "Where the name comes from",
     startReal: "Start with a real file",
     partners: "WAMY's offices and field partners",
@@ -331,13 +331,13 @@ const COPY = defineCopy("routes/index", {
     proofFull: "fully sponsored",
     launchingNote: "Counts of approved files and fully sponsored children appear here at launch.",
     proofSource:
-      "WAMY's offices and field activity shown here come from cited public sources (من 2024 إلى 2026), pending the official register; file counts are calculated the moment you open this page.",
+      "WAMY's offices and field activity shown here come from cited public sources (from 2024 to 2026), pending the official register; file counts are calculated the moment you open this page.",
     mapH: "Where we work",
     mapP: "The WAMY network; office locations shown are from public sources pending the official register. Switch the layer to see who is waiting for a sponsor, or where WAMY needs an office.",
     crossingH: "Two shores and a strait",
     childH: "Here, an orphan is a person, not a “case”",
     childP1:
-      "A file on the platform isn't an appeal for pity. It's a verified record of a child with a name, a school, a city and a need stated in numbers; because what isn't measured isn't followed, and what isn't followed doesn't change.",
+      "A file on the platform isn't an appeal for pity. It's a reviewed record of a child with a name, a school, a city and a need stated in numbers; because what isn't measured isn't followed, and what isn't followed doesn't change.",
     childP2:
       "That's why we state the monthly need plainly, show what has been covered and what remains, and name the program the money is spent on. A sponsor is a partner in a system, not a donor to a fund.",
     dignityH: "Dignity is a rule in the code, not a promise on the page",

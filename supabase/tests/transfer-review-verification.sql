@@ -29,7 +29,7 @@ CREATE FUNCTION pg_temp.proposal(_start DATE) RETURNS uuid LANGUAGE sql AS $$
     'wamy_bears', 'مستفيد 9900', _start, ARRAY[pg_temp.who('preparer')], ARRAY[pg_temp.who('approver')], ARRAY[pg_temp.who('confirmer')],
     'إعدادٌ لاختبار المراجعة'))->>'id')::uuid $$;
 CREATE FUNCTION pg_temp.decide(_setting UUID) RETURNS text LANGUAGE sql IMMUTABLE AS $$
-  SELECT format('admin_transfer_setting_decide(%L, true, %L)', _setting, 'راجعت الأسماء والحساب') $$;
+  SELECT format('admin_transfer_setting_decide(%L, true, %L, true)', _setting, 'راجعت الأسماء والحساب') $$;
 -- يومٌ مضى أو طفلٌ انتقل: صفوفٌ لا يُعدّلها عميل، فتُكتب كما كانت لو كُتبت يومها.
 CREATE FUNCTION pg_temp.raw(_sql TEXT) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
@@ -221,7 +221,7 @@ BEGIN
   PERFORM pg_temp.want('ترى تحويلها', 'owner', 'org_transfer_batches()', 'ok');
   PERFORM pg_temp.want('وصلها', 'owner', format('org_batch_received(%L, %L, 50, %L)', _b, public.transfer_today(), 'USD'), 'ok');
   PERFORM pg_temp.want('سلّمته', 'owner', pg_temp.hand(_d, 50, pg_temp.upload(_d)), 'ok');
-  PERFORM pg_temp.want('وأُكّد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
+  PERFORM pg_temp.seen(_d); PERFORM pg_temp.want('وأُكّد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
   -- وجهةٌ لا اعتماد لها ولا مال عندها: لا شيء لها هنا.
   UPDATE public.care_organizations SET status = 'suspended' WHERE id = 'aa000000-0000-4000-8000-00000000000b';
   PERFORM pg_temp.want('بلا مالٍ عندها', 'owner_pk', 'org_transfer_batches()', 'not_found');
@@ -290,7 +290,7 @@ BEGIN
   PERFORM pg_temp.open_a(); PERFORM pg_temp.pay(1, 100); _p2 := pg_temp.pay(2, 100); _b2 := pg_temp.send('REF-TR3B'); _d := pg_temp.row_for(_b2, 1); _d2 := pg_temp.row_for(_b2, 2);
   PERFORM pg_temp.want('وصلها', 'owner', format('org_batch_received(%L, %L, 200, %L)', _b2, _t, 'USD'), 'ok');
   PERFORM pg_temp.want('سُلّم الأوّل', 'owner', pg_temp.hand(_d, 100, pg_temp.upload(_d)), 'ok');
-  PERFORM pg_temp.want('وأُكّد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
+  PERFORM pg_temp.seen(_d); PERFORM pg_temp.want('وأُكّد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
   _j := pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 95, %L)', _d2, _t, 'BACK-TR3-3', 'لم تُوجد الأسرة'));
   _j := pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'رأيته ناقصاً رسمه'));
   PERFORM pg_temp.is('عاد 95: أُغلق وتحرّر', (_j->>'closed') || '/' || COALESCE(pg_temp.verdict(_p2), 'ليس مرشّحاً'), 'false/ليس مرشّحاً');
@@ -361,7 +361,7 @@ BEGIN
   PERFORM pg_temp.want('بلا سبب', 'plain', format('transfer_received_accept(%L, %L)', _b, ''), 'reason_required');
   PERFORM pg_temp.want('القبول', 'plain', _acc, 'ok');
   PERFORM pg_temp.want('مرّتين', 'decider', _acc, 'bad_state');
-  PERFORM pg_temp.want('ثم يُؤكَّد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
+  PERFORM pg_temp.seen(_d); PERFORM pg_temp.want('ثم يُؤكَّد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
   RAISE NOTICE 'PASS — TR-04: لا تحدّد الجهة وحدها كم يساوي المال الذي وصلها';
 END $$;
 ROLLBACK TO tr;
@@ -379,11 +379,14 @@ BEGIN
   PERFORM pg_temp.as_user('decider', format('admin_set_fx_rate(%L, %L, 300, %L, %L)', 'USD', 'LKR', LEAST(_t, current_date), 'نشرة البنك المركزي'));
   PERFORM pg_temp.want('صُحّح إلى قليل', 'owner', format('org_batch_received(%L, %L, 26000, %L)', _b, _t, 'LKR'), 'ok');
   _x := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'batch'->>'received_state'; PERFORM pg_temp.is('والقبول كان لغيره', _x, 'unverified');
-  PERFORM pg_temp.want('ثم إلى ما وصل', 'owner', format('org_batch_received(%L, %L, 27500, %L)', _b, _t, 'LKR'), 'ok');
+  -- ثمانيةٌ في المئة ليست فرق صرف: لا تمضي وحدها.
+  PERFORM pg_temp.want('ثم أقلّ بثمانيةٍ في المئة', 'owner', format('org_batch_received(%L, %L, 27500, %L)', _b, _t, 'LKR'), 'ok');
+  _j := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'batch'; PERFORM pg_temp.is('لا يُسكت عنه', concat_ws(' ', _j->>'received_state', _j->>'rate_doubt'), 'unverified far');
+  PERFORM pg_temp.want('ثم إلى ما وصل', 'owner', format('org_batch_received(%L, %L, 29400, %L)', _b, _t, 'LKR'), 'ok');
   _x := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'batch'->>'received_state'; PERFORM pg_temp.is('يوافق السعر', _x, 'ok');
   PERFORM pg_temp.want('لا قبول لما لا يحتاجه', 'plain', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك'), 'bad_state');
-  PERFORM pg_temp.want('سُلّم', 'owner', pg_temp.hand(_d, 27500, pg_temp.upload(_d), 'LKR'), 'ok');
-  _j := pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _d));
+  PERFORM pg_temp.want('سُلّم', 'owner', pg_temp.hand(_d, 29400, pg_temp.upload(_d), 'LKR'), 'ok');
+  PERFORM pg_temp.seen(_d); _j := pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _d));
   PERFORM pg_temp.is('ويُغلق', (_j->>'ok') || '/' || (_j->>'closed'), 'true/true');
   -- ولا يُغلق على مبلغٍ لم يُصدَّق ولو كان كلّ من فيه ينتظر أسرته.
   PERFORM pg_temp.pay(2, 100); _b := pg_temp.send('REF-TR4C'); _d := pg_temp.row_for(_b, 2);
@@ -420,7 +423,7 @@ BEGIN
   _j := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b));
   PERFORM pg_temp.is('لا تُطرح دولاراتٌ من روبيات', (_j->'account'->>'undistributed')::numeric::text, '0.00');
   PERFORM pg_temp.is('ولا مستحقّ لمن عاد', (SELECT string_agg(COALESCE(l->'row'->>'due', 'لا شيء'), ',' ORDER BY (l->>'line_no')::int) FROM jsonb_array_elements(_j->'lines') l), CASE WHEN (_j->'lines'->0->'row'->>'due') IS NULL THEN 'لا شيء,30000.00' ELSE '30000.00,لا شيء' END);
-  _j := pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _d1));
+  PERFORM pg_temp.seen(_d1); _j := pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _d1));
   PERFORM pg_temp.is('أُغلق وحسابه تامّ', (_j->>'ok') || '/' || (_j->>'closed'), 'true/true');
   RAISE NOTICE 'PASS — TR-05: ما أعاده البنك قبل أن يصل لا يدخل حساب الجهة';
 END $$;
@@ -452,7 +455,7 @@ BEGIN
   PERFORM pg_temp.want('سُلّم لها', 'owner', pg_temp.hand(_d, 100, pg_temp.upload(_d)), 'ok');
   EXECUTE format(_closed, _b) INTO _x; PERFORM pg_temp.is('فُتح حتى يُؤكَّد', _x, 'false');
   _j := pg_temp.as_user('plain', 'transfer_batches_list(''LK'')');
-  PERFORM pg_temp.want('أُكّد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
+  PERFORM pg_temp.seen(_d); PERFORM pg_temp.want('أُكّد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
   EXECUTE format(_closed, _b) INTO _x; PERFORM pg_temp.is('وأُغلق', _x, 'true');
   PERFORM pg_temp.is('ولا ينتظر أحد', pg_temp.as_user('plain', 'admin_weekly_summary()')->>'waiting_family', '0');
   RAISE NOTICE 'PASS — TR-16: نصيبٌ ينتظر أسرته لا يُنسى';

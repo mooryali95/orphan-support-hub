@@ -55,12 +55,12 @@ CREATE FUNCTION pg_temp.reports() RETURNS text[] LANGUAGE plpgsql AS $$
 DECLARE _ids TEXT[]; _r RECORD; _n INT := 0;
 BEGIN
   PERFORM pg_temp.act(0);
-  PERFORM public.submit_safeguarding_report('بلاغٌ بلا اسم عن أمرٍ مقلق', NULL, NULL, NULL);
-  PERFORM public.submit_safeguarding_report('بلاغٌ ببريد صاحبه عن أمرٍ مقلق', 'PT-1', 'مبلِّغة', 'pt-whistle@example.test');
+  PERFORM public.submit_safeguarding_report('بلاغٌ بلا اسم عن أمرٍ مقلق', NULL, NULL, NULL, auth.uid(), NULL);
+  PERFORM public.submit_safeguarding_report('بلاغٌ ببريد صاحبه عن أمرٍ مقلق', 'PT-1', 'مبلِّغة', 'pt-whistle@example.test', auth.uid(), NULL);
   PERFORM public.public_contact_submit('pt-form@example.test', 'safeguarding', 'SD', 'أمرٌ مقلق',
     'بلاغٌ من نموذج التواصل', 'en', repeat('b2', 32));
   PERFORM pg_temp.act(3, 'aal1');
-  PERFORM public.submit_safeguarding_report('بلاغُ عضوٍ عن أمرٍ مقلق يخصّ طفلاً', NULL, NULL, NULL);
+  PERFORM public.submit_safeguarding_report('بلاغُ عضوٍ عن أمرٍ مقلق يخصّ طفلاً', NULL, NULL, NULL, auth.uid(), NULL);
   FOR _r IN SELECT t.id, public.cc_contact_email(v.contact_id) AS email FROM public.cc_tickets t
               JOIN public.cc_conversations v ON v.id = t.conversation_id WHERE v.restricted ORDER BY t.id LOOP
     PERFORM pg_temp.handle(_r.id, _r.email IS NOT NULL);
@@ -145,7 +145,7 @@ BEGIN
   _one := pg_temp.reads(pg_temp.u(1), 'aal2'); _two := pg_temp.reads(pg_temp.u(1), 'aal2');
   BEGIN
     PERFORM pg_temp.act(0);
-    PERFORM public.submit_safeguarding_report('بلاغٌ ولا مسؤول مفعّلاً بعد', NULL, NULL, NULL);
+    PERFORM public.submit_safeguarding_report('بلاغٌ ولا مسؤول مفعّلاً بعد', NULL, NULL, NULL, auth.uid(), NULL);
     _then := pg_temp.reads(pg_temp.u(1), 'aal2');
     RAISE EXCEPTION USING ERRCODE = 'ZZ002', MESSAGE = 'undo';
   EXCEPTION WHEN SQLSTATE 'ZZ002' THEN NULL;
@@ -163,7 +163,7 @@ DO $$
 DECLARE _c UUID; _call TEXT; _here TEXT; _none TEXT; _plain UUID; _card jsonb;
 BEGIN
   PERFORM pg_temp.act(0);
-  PERFORM public.submit_safeguarding_report('بلاغٌ ببريد صاحبه عن أمرٍ مقلق', NULL, NULL, 'pt-hidden@example.test');
+  PERFORM public.submit_safeguarding_report('بلاغٌ ببريد صاحبه عن أمرٍ مقلق', NULL, NULL, 'pt-hidden@example.test', auth.uid(), NULL);
   SELECT contact_id INTO _c FROM public.lead_addresses WHERE email = 'pt-hidden@example.test';
   SELECT contact_id INTO _plain FROM public.lead_addresses WHERE email = 'pt-plain@example.test';
   UPDATE public.cc_contacts SET created_at = now() - interval '9 days' WHERE id = _c;
@@ -212,7 +212,7 @@ CREATE FUNCTION pg_temp.text_of(_ticket UUID) RETURNS text LANGUAGE sql STABLE A
   SELECT string_agg(m.body, ' / ' ORDER BY m.direction, m.body) FROM public.cc_messages m
     JOIN public.cc_tickets t ON t.conversation_id = m.conversation_id WHERE t.id = _ticket $$;
 DO $$
-DECLARE _a UUID; _b UUID; _m UUID; _g UUID; _rm UUID; _rg UUID; _x jsonb; _y jsonb; _was TEXT; _err TEXT; _n INT; _l jsonb;
+DECLARE _a UUID; _b UUID; _m UUID; _g UUID; _rm UUID; _rg UUID; _w UUID; _rw UUID; _x jsonb; _y jsonb; _was TEXT; _err TEXT; _n INT; _l jsonb; _x1 jsonb; _was2 TIMESTAMPTZ;
 BEGIN
   -- زائران لكلٍّ سؤالٌ عاديّ، والأوّل بلّغ من النموذج نفسه؛ وعضوان، والثالث بلّغ من صفحة الحماية.
   PERFORM pg_temp.act(0);
@@ -223,17 +223,36 @@ BEGIN
   SELECT contact_id INTO _a FROM public.lead_addresses WHERE email = 'pt-twin1@example.test';
   SELECT contact_id INTO _b FROM public.lead_addresses WHERE email = 'pt-twin2@example.test';
   PERFORM pg_temp.act(3, 'aal1');
-  PERFORM public.submit_safeguarding_report('بلاغُ عضوٍ عن أمرٍ مقلق يخصّ طفلاً', NULL, NULL, NULL);
+  PERFORM public.submit_safeguarding_report('بلاغُ عضوٍ عن أمرٍ مقلق يخصّ طفلاً', NULL, NULL, NULL, auth.uid(), NULL);
   _m := pg_temp.contact_of(3); _g := pg_temp.contact_of(4);
   _rg := pg_temp.report_of(_a); _rm := pg_temp.report_of(_m);
+  -- وثالثٌ له سؤالٌ عاديّ، وبلاغه كُتب من حساب غيره وفيه بريده: يُطلب محوه فيُطلب من المسؤول كذلك.
+  PERFORM pg_temp.act(0);
+  PERFORM public.public_contact_submit('pt-twin3@example.test', 'payment', 'SD', 'سؤال', 'سؤالٌ عن وصول الدفعة', 'ar', repeat('d3', 32));
+  SELECT contact_id INTO _w FROM public.lead_addresses WHERE email = 'pt-twin3@example.test';
+  _rw := public.submit_safeguarding_report(
+    'بلاغٌ كتبه غيره عن أمرٍ مقلق، راسلوه على PT-Twin3@Example.test', NULL, NULL, NULL, pg_temp.u(6), NULL);
+  SELECT ticket_id INTO _rw FROM public.safeguarding_reports WHERE id = _rw;
   PERFORM pg_temp.handle(_rm);  -- ردٌّ في الطابور لم يخرج بعد: لا يُعدّ في جواب المحو
   _was := pg_temp.text_of(_rm);
   UPDATE public.notifications SET read_at = now(); SELECT count(*) INTO _n FROM public.notifications;
 
   _x := pg_temp.erase(_a); _y := pg_temp.erase(_b);
+  _x1 := _x;
   IF _x IS DISTINCT FROM _y OR (_x->>'message_bodies')::int <> 1 THEN RAISE EXCEPTION 'FAIL — محو زائرٍ بلّغ غير محو من لم يبلّغ: % / %', _x, _y; END IF;
   _x := pg_temp.erase(_m); _y := pg_temp.erase(_g);
   IF _x IS DISTINCT FROM _y THEN RAISE EXCEPTION 'FAIL — محو عضوٍ بلّغ غير محو من لم يبلّغ: % / %', _x, _y; END IF;
+  -- والجواب نفسه لمن كُتب عنوانه في بلاغ غيره، والمسؤول يجد الطلب على ذلك البلاغ.
+  UPDATE public.notifications SET read_at = now() WHERE entity = 'safeguarding_erasure' AND user_id = pg_temp.u(2);
+  SELECT erased_at INTO _was2 FROM public.cc_contacts WHERE id = _w;
+  _y := pg_temp.erase(_w);
+  IF _was2 IS NOT NULL OR _y IS DISTINCT FROM _x1 THEN RAISE EXCEPTION 'FAIL — محو من ذُكر عنوانه في بلاغ يجيب جواباً آخر: % / %', _y, _x1; END IF;
+  IF pg_temp.text_of(_rw) NOT LIKE '%طُلب محو بيانات صاحب عنوانٍ مكتوبٍ في هذا البلاغ%عنوانه قبل المحو: pt-twin3@example.test%'
+     OR NOT public.cc_safeguarding_erasure_waiting(_rw)
+     OR (SELECT count(*) FROM public.notifications WHERE entity = 'safeguarding_erasure' AND read_at IS NULL AND user_id = pg_temp.u(2)) <> 1 THEN
+    RAISE EXCEPTION 'FAIL — بلاغٌ فيه عنوانُ من طلب المحو ولم يُخبَر المسؤول: %', pg_temp.text_of(_rw);
+  END IF;
+  UPDATE public.notifications SET read_at = NULL WHERE entity = 'safeguarding_erasure';
   PERFORM set_config('role', 'authenticated', true);
   IF (SELECT jsonb_agg(e - 'id') FROM jsonb_array_elements(public.cc_dsr_list(_m)) e)
      IS DISTINCT FROM (SELECT jsonb_agg(e - 'id') FROM jsonb_array_elements(public.cc_dsr_list(_g)) e) THEN
@@ -252,7 +271,7 @@ BEGIN
   END IF;
   IF (SELECT array_agg(DISTINCT user_id) FROM public.notifications WHERE read_at IS NULL) IS DISTINCT FROM ARRAY[pg_temp.u(2)]
      OR (SELECT count(*) FROM public.notifications WHERE read_at IS NULL AND entity = 'safeguarding_erasure'
-          AND entity_id IS NULL AND title || body !~ 'pt-|example|مقلق') <> 2 THEN
+          AND entity_id IS NULL AND title || body !~ 'pt-|example|مقلق') <> 3 THEN
     RAISE EXCEPTION 'FAIL — لم يُخبَر المسؤولون وحدهم أنّ طلب محوٍ ينتظر';
   END IF;
 
@@ -273,7 +292,7 @@ BEGIN
   END LOOP;
   PERFORM pg_temp.act(2); PERFORM set_config('role', 'authenticated', true);
   SELECT jsonb_agg(e->>'id') INTO _l FROM jsonb_array_elements(public.cc_ticket_list('safeguarding')) e WHERE (e->>'erasure_waiting')::boolean;
-  IF jsonb_array_length(_l) <> 2 OR NOT (public.cc_ticket_get(_rm)->>'erasure_waiting')::boolean THEN RAISE EXCEPTION 'FAIL — المسؤول لا يرى الطلب المنتظر: %', _l; END IF;
+  IF jsonb_array_length(_l) <> 3 OR NOT (public.cc_ticket_get(_rm)->>'erasure_waiting')::boolean THEN RAISE EXCEPTION 'FAIL — المسؤول لا يرى الطلب المنتظر: %', _l; END IF;
   IF pg_temp.reads_one(format('public.cc_safeguarding_erasure_settle(%L, true, ''قصير'')', _rm), true) <> 'refused: bad_reason'
      OR pg_temp.reads_one(format('public.cc_safeguarding_erasure_settle(%L, true, ''سببٌ مكتوبٌ للمحو'')', _rg), true) <> 'refused: close_first' THEN
     RAISE EXCEPTION 'FAIL — محوٌ بلا سببٍ أو قبل الإغلاق'; END IF;
@@ -285,7 +304,7 @@ BEGIN
   IF pg_temp.text_of(_rg) NOT LIKE '%بلاغٌ من نموذج التواصل%' OR pg_temp.text_of(_rm) ~ 'مقلق|عنوانه|المسؤول'
      OR EXISTS (SELECT 1 FROM public.cc_conversations v JOIN public.cc_tickets t ON t.conversation_id = v.id WHERE t.id = _rm AND v.subject IS NOT NULL)
      OR (SELECT string_agg(action, ',' ORDER BY id) FROM public.cc_safeguarding_audit WHERE action LIKE 'erasure%' AND actor IN (pg_temp.u(1), pg_temp.u(2)))
-        IS DISTINCT FROM 'erasure_wait,erasure_wait,erasure_keep,erasure_purge' THEN
+        IS DISTINCT FROM 'erasure_wait,erasure_wait,erasure_wait,erasure_keep,erasure_purge' THEN
     RAISE EXCEPTION 'FAIL — الإبقاء أو المحو لم ينفَّذ كما قُرّر: % / %', pg_temp.text_of(_rg), pg_temp.text_of(_rm);
   END IF;
   RAISE NOTICE 'PASS — المحو يبقي البلاغ وجوابه واحد، والمسؤول وحده يقرّر';
@@ -317,7 +336,7 @@ DO $$
 DECLARE _c UUID; _t UUID; _old TIMESTAMPTZ := now() - interval '5 years'; _r jsonb;
 BEGIN
   PERFORM pg_temp.act(0);
-  PERFORM public.submit_safeguarding_report('بلاغٌ قديمٌ عن أمرٍ مقلق', NULL, NULL, 'pt-aged@example.test');
+  PERFORM public.submit_safeguarding_report('بلاغٌ قديمٌ عن أمرٍ مقلق', NULL, NULL, 'pt-aged@example.test', auth.uid(), NULL);
   PERFORM public.public_contact_submit('pt-idle@example.test', 'payment', NULL, 'سؤال', 'سؤالٌ قديم عن الدفعة', 'ar', repeat('f1', 32));
   SELECT contact_id INTO _c FROM public.lead_addresses WHERE email = 'pt-aged@example.test';
   _t := pg_temp.report_of(_c);

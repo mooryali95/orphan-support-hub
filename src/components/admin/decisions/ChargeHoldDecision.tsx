@@ -43,6 +43,8 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     failed: "تعذّر التنفيذ. حاول من جديد.",
     loadFailed: "تعذّر تحميل البند.",
     errors: {
+      officer_decides:
+        "ملفّ هذا الطفل قيد المراجعة، فرد المبلغ وإنهاء الكفالة لمسؤول الحماية. ولك أن تنتظر.",
       in_open_batch: "بعض هذا المبلغ في تحويل مفتوح. ألغِ التحويل أو أعده أولًا.",
       moved_undecided:
         "لا رد قبل أن يُقال عمّا دُفع قبل انتقال الطفل: أسُوّي باليد أم لا. قل ذلك في قسم «المحجوز» من صفحة التحويلات ثم عد.",
@@ -86,6 +88,8 @@ const COPY = defineCopy("components/admin/decisions/ChargeHoldDecision", {
     failed: "This could not be done. Try again.",
     loadFailed: "The item could not load.",
     errors: {
+      officer_decides:
+        "This child's file is under review, so refunding and ending the sponsorship is for a safeguarding officer. You can choose to wait.",
       in_open_batch: "Part of this amount is in an open transfer. Cancel or return it first.",
       moved_undecided:
         "No refund before someone says whether the months paid before the child moved were settled by other means. Say it in the Held section of the transfers page, then come back.",
@@ -156,11 +160,13 @@ export function ChargeHoldDecision({ issueId, onDone }: { issueId: string; onDon
     );
   const { since, payments, undecided, cause, country } = data.data;
   // ما يمنع الردّ الآن، بالرمز الذي تعيده القاعدة لو ضُغط. والانتظار لا يمنعه شيء.
-  const blocked = payments.some((p) => p.in_open_batch)
-    ? "in_open_batch"
-    : undecided.length > 0
-      ? "moved_undecided"
-      : null;
+  const blocked = data.data.officer_decides
+    ? "officer_decides"
+    : payments.some((p) => p.in_open_batch)
+      ? "in_open_batch"
+      : undecided.length > 0
+        ? "moved_undecided"
+        : null;
 
   async function act(decision: "wait" | "refund") {
     if (busy) return;

@@ -1,24 +1,23 @@
 /**
  * ما تقدّمه المنصّة الآن — من مكانٍ واحد.
  *
- * اليوم: كفالةٌ شهرية لطفلٍ بعينه، ودعمٌ لبرامج التأهيل (طفل، مجموعة،
- * منطقة، دولة، مؤسسة). ليس تبرّعاً عاماً: كل مبلغٍ مربوطٌ بطفلٍ أو برنامجٍ
- * مسمّى، ويعود أثره تقريراً. وإن فُعّلت التبرّعات العامة يوماً
- * يُغيَّر `donations` هنا فتتغيّر النصوص معها.
+ * اليوم: كفالةٌ شهرية لطفلٍ بعينه، ودعمٌ للتأهيل أو عينيّ لمكان (مجموعة، منطقة، دولة، مكتب)،
+ * أو بتقدير الندوة (`wamy_general`). والنصّ يقول الأبواب الثلاثة كما تُعرض في الورقة نفسها.
+ * وإن فُعّلت التبرّعات العامة يوماً يُغيَّر `donations` هنا فتتغيّر النصوص معها.
  */
 import { defineCopy } from "@/lib/locale";
 
 /** نصّ العرض للواجهة — في الفهرس فيُترجم لكل لغةٍ مفعّلة. */
 export const OFFERING_COPY = defineCopy("config/offering", {
   ar: {
-    title: "كفالةٌ ودعمٌ للتأهيل: لا تبرّعٌ عام",
-    text: "ما تقدّمه هنا كفالةٌ شهرية لطفلٍ بعينه، أو دعمٌ لبرنامج تأهيلٍ مسمّى. كل مبلغٍ مربوطٌ بطفلٍ أو برنامج، وتتابع ما بُني به جلسةً جلسة.",
-    later: "لا نقبل تبرّعاتٍ عامةً الآن.",
+    title: "كفالةُ طفل، أو دعمٌ لمكانٍ تختاره",
+    text: "الكفالة الشهرية لطفلٍ بعينه. والدعم، تأهيلاً أو عينياً، لمكانٍ تختاره.",
+    later: "وإن تركت الوجهة للندوة صُرف حيث ترى الحاجة.",
   },
   en: {
-    title: "Sponsorship and qualification support: not a general donation",
-    text: "What you give here is a monthly sponsorship for a specific child, or support for a named qualification program. Every amount is tied to a child or a program, and you follow what it built, session by session.",
-    later: "We do not accept general donations at this time.",
+    title: "A child's sponsorship, or support for a place you choose",
+    text: "The monthly sponsorship is for one specific child. Support, for qualification or in kind, goes to a place you choose.",
+    later: "If you leave the place to WAMY, it is spent where WAMY sees the need.",
   },
 });
 

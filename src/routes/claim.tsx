@@ -7,9 +7,10 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
 import { pageTitle } from "@/config/brand";
-import { claimStorageKey, stopTokenFromHash, tokenFromHash } from "@/lib/claim-token";
+import { stopTokenFromHash, tokenFromHash } from "@/lib/claim-token";
 import { resolveGuestClaim } from "@/lib/guest-reminders.functions";
 import { CLAIM_LINK_VALID_DAYS } from "@/lib/claim-validity";
+import { keepClaim, latestKeptClaim } from "@/lib/kept-claim";
 import { copyOf, defineCopy, useCopy } from "@/lib/locale";
 
 const HEAD = defineCopy("routes/claim.head", {
@@ -24,6 +25,10 @@ const COPY = defineCopy("routes/claim", {
     badH: "الرابط غير صالح",
     badP: (days: number) =>
       `قد يكون الرابط ناقصاً، أو انتهت صلاحيته بعد ${days} يوماً من الدفع، أو رُبط الدعم بحسابٍ من قبل. إن كان لك حساب فادخل إليه لترى دعمك.`,
+    noneH: "لا إيصال محفوظ على هذا الجهاز",
+    noneP:
+      "يُفتح الإيصال من الجهاز الذي دفعت منه، أو من رابط بريد الإيصال. وإن ربطت دعمك بحسابٍ فادخل إليه. وإن كان لديك رقم الإيصال فراسلنا به.",
+    contact: "تواصل معنا",
     signIn: "تسجيل الدخول",
     home: "الصفحة الرئيسة",
     failH: "تعذّر فتح الإيصال",
@@ -36,6 +41,10 @@ const COPY = defineCopy("routes/claim", {
     badH: "This link isn't valid",
     badP: (days: number) =>
       `The link may be incomplete, may have expired ${days} days after payment, or the support may already be linked to an account. If you have an account, sign in to see your support.`,
+    noneH: "No receipt is kept on this device",
+    noneP:
+      "A receipt opens on the device you paid from, or from the receipt email link. If you linked your support to an account, sign in to it. If you have the receipt number, write to us with it.",
+    contact: "Contact us",
     signIn: "Sign in",
     home: "Home page",
     failH: "We couldn't open your receipt",
@@ -48,8 +57,8 @@ const COPY = defineCopy("routes/claim", {
 /**
  * رابط تذكيرات التسجيل: `/claim#t=…`. الرمز في الـfragment فلا يصل الخادمَ في
  * الطلب ولا يتسرّب في Referer، ويُحذف من شريط العنوان فور قراءته. الخادم يعرف
- * الدعم من تجزئة الرمز وحده، ثم تنتقل الصفحة إلى صفحة الشكر ومعها الرمز في
- * تخزين الجلسة، فيكمل الداعم المسار المعتاد: إيصال، ثم رمز دخولٍ إلى بريد الدفع.
+ * الدعم من تجزئة الرمز وحده، ثم تنتقل الصفحة إلى صفحة الشكر ومعها الرمز على
+ * هذا الجهاز (`kept-claim.ts`)، فيكمل الداعم المسار المعتاد: إيصال، ثم رمز دخولٍ إلى بريد الدفع.
  */
 export const Route = createFileRoute("/claim")({
   head: ({ match }) => {
@@ -90,7 +99,7 @@ function ClaimOpen() {
   const resolve = useServerFn(resolveGuestClaim);
   const navigate = useNavigate();
   /** «bad» رابطٌ مرفوض، و«failed» تعذّر الاتصال فقط: لا نقول للداعم إن رابطه باطلٌ لانقطاع شبكة. */
-  const [state, setState] = useState<"opening" | "bad" | "failed">("opening");
+  const [state, setState] = useState<"opening" | "none" | "bad" | "failed">("opening");
   const [round, setRound] = useState(0);
   const token = useRef<string | null | undefined>(undefined);
   const h1 = useRef<HTMLHeadingElement>(null);
@@ -106,7 +115,10 @@ function ClaimOpen() {
     }
     const tok = token.current;
     if (!tok) {
-      setState("bad");
+      // بلا رابط: إيصال هذا الجهاز إن كان محفوظاً عليه، وإلا فلا رابط يُحكم عليه
+      const kept = latestKeptClaim();
+      if (kept) void navigate({ to: "/support/thanks", search: { g: kept }, replace: true });
+      else setState("none");
       return;
     }
     let live = true;
@@ -117,13 +129,10 @@ function ClaimOpen() {
           setState("bad");
           return;
         }
-        try {
-          window.sessionStorage.setItem(claimStorageKey(res.guestId), tok);
+        if (keepClaim(res.guestId, tok))
           void navigate({ to: "/support/thanks", search: { g: res.guestId }, replace: true });
-        } catch {
-          // blocked storage: hand the token over in the fragment, which the thanks page clears
-          window.location.replace(`/support/thanks?g=${res.guestId}#t=${tok}`);
-        }
+        // blocked storage: hand the token over in the fragment, which the thanks page clears
+        else window.location.replace(`/support/thanks?g=${res.guestId}#t=${tok}`);
       })
       .catch(() => live && setState("failed"));
     return () => {
@@ -135,7 +144,7 @@ function ClaimOpen() {
     if (state !== "opening") h1.current?.focus();
   }, [state]);
 
-  const bad = state === "bad";
+  const bad = state === "bad" || state === "none";
 
   return (
     <div className="min-h-dvh">
@@ -169,15 +178,20 @@ function ClaimOpen() {
             <>
               <CircleAlert className="mx-auto size-10 text-shore-need" aria-hidden="true" />
               <h1 ref={h1} tabIndex={-1} className="text-h1 mt-5 font-bold outline-none">
-                {t.badH}
+                {state === "none" ? t.noneH : t.badH}
               </h1>
               <p className="mt-3 text-sm leading-8 text-muted-foreground">
-                {t.badP(CLAIM_LINK_VALID_DAYS)}
+                {state === "none" ? t.noneP : t.badP(CLAIM_LINK_VALID_DAYS)}
               </p>
               <div className="mt-7 flex flex-wrap justify-center gap-3">
                 <Button asChild className="min-h-11">
                   <Link to="/auth">{t.signIn}</Link>
                 </Button>
+                {state === "none" && (
+                  <Button asChild variant="outline" className="min-h-11">
+                    <Link to="/contact">{t.contact}</Link>
+                  </Button>
+                )}
                 <Button asChild variant="outline" className="min-h-11">
                   <Link to="/">{t.home}</Link>
                 </Button>

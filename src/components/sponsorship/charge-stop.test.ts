@@ -34,6 +34,7 @@ const { SponsorshipChildPage } = await import("./SponsorshipChildPage");
 const { ActionStrip } = await import("./ActionStrip");
 const { MyChildrenNow } = await import("@/components/impact/MyChildrenNow");
 const { ManageSponsorship } = await import("./ManageSponsorship");
+const { markResumed } = await import("./giving-state");
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const ORPHAN = "22222222-2222-4222-8222-222222222222";
@@ -54,9 +55,13 @@ const sponsorship = (over: Partial<MySponsorship> = {}) =>
     ...over,
   }) as MySponsorship;
 
-type Case = { charge?: ChargeState; known?: boolean; s?: MySponsorship };
+/** `resumed`: أعادها صاحبها للتوّ، وهذا موعد خصمها القادم */
+type Case = { charge?: ChargeState; known?: boolean; s?: MySponsorship; resumed?: string };
 
-async function html(node: ReactNode, { charge = "on", known = true, s = sponsorship() }: Case) {
+async function html(
+  node: ReactNode,
+  { charge = "on", known = true, s = sponsorship(), resumed }: Case,
+) {
   const qc = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
@@ -70,7 +75,7 @@ async function html(node: ReactNode, { charge = "on", known = true, s = sponsors
         status: s.status,
         type: "monthly",
         started_at: s.started_at,
-        next_charge_at: null,
+        next_charge_at: resumed ?? null,
         is_anonymous: false,
         message: null,
         message_status: "none",
@@ -92,6 +97,7 @@ async function html(node: ReactNode, { charge = "on", known = true, s = sponsors
     JSON.stringify({ allowed: true, programs: [], growth: [] }),
   );
   qc.setQueryData(["my-sponsorships"], { sponsorships: [s], error: null });
+  if (resumed) markResumed(qc, ID);
   const { prelude } = await prerender(createElement(QueryClientProvider, { client: qc }, node));
   return (await new Response(prelude).text())
     .replace(/<script[\s\S]*?<\/script>|<[^>]+>/g, " ")
@@ -130,6 +136,26 @@ describe("خصمٌ أوقفناه نحن", () => {
 
   it("«يحتاج إجراءك» لا يطلب منه شيئاً", async () => {
     expect((await strip({ charge: "stopped" })).trim()).toBe("");
+  });
+
+  it("يقول أين ما دفعه وأين يظهر زرّه، ويفتح باباً إلى إنسان (S16)", async () => {
+    for (const screen of ["page", "manage"]) {
+      const text = await SCREENS[screen]!({ charge: "stopped" });
+      expect(text, screen).toContain("ما دفعته محفوظ في سجلّك");
+      expect(text, screen).toContain("تجد زرّها هنا");
+      expect(text, screen).not.toContain("إلا إن وافقت هنا");
+      // بابٌ واحد في الشاشة، في الصندوق نفسه
+      expect(text.split("تواصل معنا").length - 1, screen).toBe(1);
+    }
+  });
+
+  it("بعد المتابعة يبقى سطرٌ بحالها وموعد دفعتها القادمة (S16)", async () => {
+    const node = createElement(SponsorshipChildPage, { sponsorshipId: ID });
+    const running = { s: sponsorship({ status: "active" }) };
+    expect(await html(node, running)).not.toContain("عادت كفالة");
+    const text = await html(node, { ...running, resumed: "2099-01-04T00:00:00Z" });
+    expect(text).toContain("عادت كفالة سلمى جارية.");
+    expect(text).toMatch(/الدفعة القادمة في .*2099/);
   });
 
   it("إنهاؤها لا يعده بشهرٍ يصل الطفل", async () => {

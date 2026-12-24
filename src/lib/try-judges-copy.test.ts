@@ -31,7 +31,10 @@ describe("platform judges phase 3: copy and brand", () => {
   it("the trust line does not claim every file is already checked", () => {
     const s = read("src/components/brand/TrustLine.tsx");
     expect(s).not.toContain("يتحقّق مكتب الندوة من كل ملف");
-    expect(s).toContain("لا يُنشر ملف قبل أن يتحقّق منه مكتب الندوة");
+    // approval comes before publishing; verification may still be under way, and its level says so
+    expect(s).toContain("لا يُنشر ملفّ قبل أن تعتمده الإدارة، وحال التحقّق منه في صفحته");
+    expect(s).not.toContain("قبل أن يتحقّق منه مكتب الندوة");
+    expect(s).not.toMatch(/before a WAMY office checks it/);
     expect(s).not.toMatch(/checks every file/);
   });
 

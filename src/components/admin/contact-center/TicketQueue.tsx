@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import SavedReplies from "@/components/admin/contact-center/SavedReplies";
@@ -28,6 +28,7 @@ import {
   nextDue,
   type CloseReason,
   type EscalationTarget,
+  type OfficerRequest,
   type Priority,
   type TicketError,
   type TicketFilters,
@@ -39,6 +40,7 @@ import {
   amSafeguardingOfficer,
   assignTicket,
   closeTicket,
+  decideSafeguardingOfficer,
   escalateSafeguarding,
   flagSafeguarding,
   getTicket,
@@ -138,7 +140,24 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
     erasureCloseFirst: "المحو يُتاح بعد إغلاق التذكرة.",
     officers: "مسؤولو الحماية",
     officersLead:
-      "المسؤول مديرٌ يقرأ بلاغات الحماية ويتابعها. يكلّفه مديرٌ آخر بسببٍ مكتوب، وكلّ تكليفٍ وسحبٍ واطّلاعٍ يُسجَّل. وفرق الدول لا ترى هذه البلاغات.",
+      "المسؤول مديرٌ يقرأ بلاغات الحماية ويتابعها. تغييره يطلبه مديرٌ بسببٍ مكتوب ويعتمده مديرٌ آخر، وكلّ ذلك يُسجَّل. وفرق الدول لا ترى هذه البلاغات.",
+    officerFew: "مسؤولٌ واحد لا يكفي: إن غاب بقيت البلاغات بلا قارئ. كلّف مديراً ثانياً.",
+    officerZero: "لا أحد يقرأ البلاغات الآن. أوّل تكليفٍ يقع في الحال بلا اعتماد.",
+    officerLast: "آخر مسؤول، فلا يُسحب قبل أن يُكلَّف غيره.",
+    officerAsks: "ينتظر اعتماد مديرٍ آخر",
+    askGrant: (who: string) => `تكليف ${who}`,
+    askRevoke: (who: string) => `سحب تكليف ${who}`,
+    askBy: (who: string) => `طلبه ${who}`,
+    askMine: "أنت من طلبه، فيعتمده مديرٌ آخر. ولك أن تسحبه.",
+    askAboutMe: "هذا الطلب عنك، فيقرّره مديرٌ آخر.",
+    askReason: "سبب قرارك (خمسة أحرف على الأقل)",
+    askApprove: "اعتمد",
+    askReject: "ارفض",
+    askWithdraw: "اسحب الطلب",
+    asked: "أُرسل الطلب، ويقع حين يعتمده مديرٌ آخر.",
+    askGrantBtn: "اطلب تكليفه",
+    askRevokeBtn: "اطلب سحب تكليفه",
+    reportRef: "رقم البلاغ",
     officerPick: "المدير",
     officerAccount: "أدخل رمز الخطوة الثانية من حسابك",
     officerChoose: "اختر مديراً",
@@ -157,7 +176,6 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
     reason: "السبب",
     officerReason: "السبب (خمسة أحرف على الأقل)",
     grant: "كلّفه",
-    revoke: "اسحب التكليف",
     active: "سارية",
     revoked: "مسحوبة",
     saved: "حُفظ.",
@@ -189,6 +207,11 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
       bad_reason: "اكتب سبباً من عشرة أحرف على الأقل.",
       not_self: "لا تمنح العلامة لنفسك.",
       not_admin: "العلامة لحساب مدير فقط.",
+      already_officer: "هذا المدير مسؤول حمايةٍ من قبل.",
+      not_officer: "سُحب تكليف هذا المدير من قبل.",
+      last_officer: "هو آخر مسؤول، ولا تبقى البلاغات بلا قارئ. كلّف غيره أوّلاً.",
+      already_asked: "طُلب هذا من قبل، وينتظر اعتماد مديرٍ آخر.",
+      same_person: "من طلب التغيير لا يعتمده.",
       mfa_required: "هذا القرار يلزمه الدخول بخطوتين.",
       no_erasure_request: "حُسم هذا الطلب من قبل.",
       close_first: "أغلق التذكرة أولاً، ثم امحُ نصها.",
@@ -278,7 +301,25 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
     erasureCloseFirst: "Removal is available once the ticket is closed.",
     officers: "Safeguarding officers",
     officersLead:
-      "A safeguarding officer is an admin who reads and follows up safeguarding reports. Another admin names them with a written reason, and every grant, revoke and view is recorded. Country teams never see these reports.",
+      "A safeguarding officer is an admin who reads and follows up safeguarding reports. One admin asks for a change with a written reason, another approves it, and all of it is recorded. Country teams never see these reports.",
+    officerFew:
+      "One officer is not enough: while they are away, nobody reads the reports. Name a second admin.",
+    officerZero: "Nobody reads the reports right now. The first one you name starts at once.",
+    officerLast: "The last officer. Name another before removing this one.",
+    officerAsks: "Waiting for another admin",
+    askGrant: (who: string) => `Name ${who}`,
+    askRevoke: (who: string) => `Remove ${who}`,
+    askBy: (who: string) => `Asked by ${who}`,
+    askMine: "You asked for this, so another admin approves it. You can withdraw it.",
+    askAboutMe: "This is about you, so another admin decides it.",
+    askReason: "Your reason (at least five characters)",
+    askApprove: "Approve",
+    askReject: "Reject",
+    askWithdraw: "Withdraw",
+    asked: "The request was sent and takes effect when another admin approves it.",
+    askGrantBtn: "Ask to name them",
+    askRevokeBtn: "Ask to remove",
+    reportRef: "Report number",
     officerPick: "Admin",
     officerAccount: "Enter your second step from your account",
     officerChoose: "Choose an admin",
@@ -291,7 +332,6 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
     reason: "Reason",
     officerReason: "Reason (at least five characters)",
     grant: "Name them",
-    revoke: "Revoke",
     active: "Active",
     revoked: "Revoked",
     saved: "Saved.",
@@ -324,6 +364,12 @@ const COPY = defineCopy("components/admin/contact-center/TicketQueue", {
       bad_reason: "Write a reason of at least ten characters.",
       not_self: "You cannot grant the flag to yourself.",
       not_admin: "The flag is for admin accounts only.",
+      already_officer: "This admin is already a safeguarding officer.",
+      not_officer: "This admin is no longer a safeguarding officer.",
+      last_officer:
+        "This is the last officer, and reports are never left without a reader. Name another one first.",
+      already_asked: "This was already asked for and waits for another admin.",
+      same_person: "The admin who asked for the change does not approve it.",
       mfa_required: "This decision needs two factor sign in.",
       no_erasure_request: "This request was already settled.",
       close_first: "Close the ticket first, then remove its text.",
@@ -349,6 +395,18 @@ export default function TicketQueue() {
   const views = TICKET_VIEWS.filter(
     (v) => v !== "safeguarding" || (isOfficer.data?.ok && isOfficer.data.data),
   );
+  // تنبيه الحماية وباب «اليوم» يحملان `view=safeguarding`: يُفتح الطابور نفسه، لا أوّل عرضٍ قد يكون فارغاً.
+  const asked = useRouterState({
+    select: (s) => (s.location.search as { view?: unknown }).view === "safeguarding",
+  });
+  const head = useRef<HTMLHeadingElement>(null);
+  const jump = asked && views.includes("safeguarding");
+  useEffect(() => {
+    if (!jump) return;
+    setView("safeguarding");
+    head.current?.scrollIntoView({ block: "start" });
+    head.current?.focus({ preventScroll: true });
+  }, [jump]);
   const key = ["cc-tickets", view];
   const q = useQuery({ queryKey: key, queryFn: () => list({ data: { view } }) });
   const fmt = (s: string) =>
@@ -363,7 +421,9 @@ export default function TicketQueue() {
   return (
     <section className="space-y-6" data-ticket-queue>
       <div className="rounded-3xl border border-border bg-card p-6 shadow-soft">
-        <h2 className="font-display text-xl font-bold">{t.title}</h2>
+        <h2 ref={head} tabIndex={-1} className="scroll-mt-24 font-display text-xl font-bold">
+          {t.title}
+        </h2>
         <p className="mt-1 max-w-prose text-sm leading-6 text-muted-foreground">{t.lead}</p>
         <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={t.title}>
           {views.map((v) => (
@@ -483,7 +543,14 @@ export default function TicketQueue() {
                     <span className="text-xs" dir="ltr">
                       {r.country ?? "—"}
                     </span>
-                    <span className="flex-1 text-sm">{r.subject_masked ?? "—"}</span>
+                    <span className="flex-1 text-sm">
+                      {r.subject_masked ?? "—"}
+                      {r.ref && (
+                        <bdi dir="ltr" className="ms-2 tabular-nums text-muted-foreground">
+                          {r.ref}
+                        </bdi>
+                      )}
+                    </span>
                     <span className="text-xs text-muted-foreground">
                       {isClosed(r.status)
                         ? (t.reasons[r.close_reason ?? ""] ?? r.status)
@@ -613,6 +680,14 @@ function TicketView({
       data-ticket-view={d.id}
     >
       <h3 className="font-bold">{d.subject ?? "—"}</h3>
+      {d.ref && (
+        <p className="text-small text-muted-foreground">
+          {t.reportRef}{" "}
+          <bdi dir="ltr" className="tabular-nums">
+            {d.ref}
+          </bdi>
+        </p>
+      )}
       <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
         {d.id}
       </p>
@@ -953,12 +1028,75 @@ function ErasureDecision({
   );
 }
 
+/** طلبُ تغييرٍ واحد: من ومن طلب ولماذا، ثم قرارُ مديرٍ ثالث، أو سحبُ الطالب طلبَه. */
+function OfficerAsk({
+  ask,
+  t,
+  busy,
+  onDecide,
+}: {
+  ask: OfficerRequest;
+  t: T;
+  busy: boolean;
+  onDecide: (approve: boolean, why: string) => Promise<void>;
+}) {
+  const [why, setWhy] = useState("");
+  const ready = !busy && why.trim().length >= 5;
+  return (
+    <li className="space-y-2 rounded-2xl border border-border p-4 text-small leading-7">
+      <p className="font-semibold">
+        {(ask.wants ? t.askGrant : t.askRevoke)(isolate(ask.subject))}
+      </p>
+      <p className="text-muted-foreground">
+        {t.askBy(isolate(ask.by))} · {isolate(ask.reason)}
+      </p>
+      {ask.about_me ? (
+        <p>{t.askAboutMe}</p>
+      ) : (
+        <>
+          {ask.mine && <p>{t.askMine}</p>}
+          <label className="block font-semibold">
+            {t.askReason}
+            <Input
+              className="mt-1"
+              value={why}
+              maxLength={500}
+              autoComplete="off"
+              onChange={(e) => setWhy(e.target.value)}
+            />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {!ask.mine && (
+              <Button
+                className="min-h-11"
+                disabled={!ready}
+                onClick={() => void onDecide(true, why)}
+              >
+                {t.askApprove}
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              className="min-h-11"
+              disabled={!ready}
+              onClick={() => void onDecide(false, why)}
+            >
+              {ask.mine ? t.askWithdraw : t.askReject}
+            </Button>
+          </div>
+        </>
+      )}
+    </li>
+  );
+}
+
 /** من يقرأ بلاغات الحماية: يُختار باسمه من مديرين يصلحون، ولا يُطلب معرّف حساب. */
 export function TicketOfficers() {
   const t = useCopy(COPY);
   const qc = useQueryClient();
   const list = useServerFn(listSafeguardingOfficers);
   const set = useServerFn(setSafeguardingOfficer);
+  const decide = useServerFn(decideSafeguardingOfficer);
   const candidates = useServerFn(listOfficerCandidates);
   const q = useQuery({ queryKey: ["cc-sg-officers"], queryFn: () => list() });
   const able = useQuery({
@@ -974,15 +1112,17 @@ export function TicketOfficers() {
   // غير المدير يتلقى forbidden: لا لوحة له.
   if (!q.data?.ok) return null;
 
-  const run = async (target: string, grant: boolean) => {
+  const act = async (send: () => Promise<{ ok: boolean; error?: TicketError; data?: unknown }>) => {
     setBusy(true);
     try {
-      const r = await set({ data: { user: target, grant, reason } });
+      const r = await send();
       if (!r.ok && r.error === "mfa_required") return setWeak(true);
-      if (!r.ok) return void toast.error(errText(t, r.error));
-      toast.success(t.saved);
-      setReason("");
-      setUser("");
+      if (!r.ok) toast.error(errText(t, r.error ?? "failed"));
+      else {
+        toast.success(r.data === "asked" ? t.asked : t.saved);
+        setReason("");
+        setUser("");
+      }
       await qc.invalidateQueries({ queryKey: ["cc-sg-officers"] });
     } catch {
       toast.error(t.errors.failed ?? "");
@@ -990,10 +1130,14 @@ export function TicketOfficers() {
       setBusy(false);
     }
   };
+  const run = (target: string, grant: boolean) =>
+    act(() => set({ data: { user: target, grant, reason } }));
 
   const names = able.data?.ok ? able.data.data.names : {};
   const people = able.data?.ok ? able.data.data.people : [];
   const missing = able.data?.ok ? able.data.data.no_factor : 0;
+  const asks = (able.data?.ok ? able.data.data.requests : null) ?? [];
+  const active = (able.data?.ok ? able.data.data.active : null) ?? null;
   const refused = able.data && !able.data.ok ? able.data.error : weak ? "mfa_required" : null;
   return (
     <div className="rounded-3xl border border-border bg-card p-6 shadow-soft" data-sg-officers>
@@ -1001,6 +1145,11 @@ export function TicketOfficers() {
       <p className="mt-1 max-w-prose text-small leading-7 text-muted-foreground">
         {t.officersLead}
       </p>
+      {active !== null && active < 2 && (
+        <p className="mt-2 text-small font-semibold leading-7" data-sg-few>
+          {active === 0 ? t.officerZero : t.officerFew}
+        </p>
+      )}
       <ul className="mt-3 divide-y divide-border text-small">
         {q.data.data.map((o) => (
           <li key={o.user_id} className="flex flex-wrap items-center gap-3 py-2">
@@ -1017,18 +1166,42 @@ export function TicketOfficers() {
               )}
             </span>
             <span className="text-caption">{o.active ? t.active : t.revoked}</span>
-            {o.active && !o.me && (
+            {o.active && !o.me && active === 1 && (
+              <span className="text-caption text-muted-foreground">{t.officerLast}</span>
+            )}
+            {o.active && !o.me && active !== null && active > 1 && (
               <Button
                 variant="outline"
+                className="min-h-11"
                 disabled={busy || reason.trim().length < 5}
                 onClick={() => void run(o.user_id, false)}
               >
-                {t.revoke}
+                {t.askRevokeBtn}
               </Button>
             )}
           </li>
         ))}
       </ul>
+      {asks.length > 0 && (
+        <section className="mt-4" aria-labelledby="sg-asks" data-sg-asks>
+          <h4 id="sg-asks" className="text-small font-bold">
+            {t.officerAsks}
+          </h4>
+          <ul className="mt-2 space-y-3">
+            {asks.map((a) => (
+              <OfficerAsk
+                key={a.id}
+                ask={a}
+                t={t}
+                busy={busy}
+                onDecide={(approve, why) =>
+                  act(() => decide({ data: { id: a.id, approve, reason: why } }))
+                }
+              />
+            ))}
+          </ul>
+        </section>
+      )}
       {refused ? (
         <div role="alert" className="mt-3 text-small leading-7">
           <p>{errText(t, refused)}</p>
@@ -1074,8 +1247,12 @@ export function TicketOfficers() {
               onChange={(e) => setReason(e.target.value)}
             />
           </label>
-          <Button type="submit" disabled={busy || !user || reason.trim().length < 5}>
-            {t.grant}
+          <Button
+            type="submit"
+            className="min-h-11"
+            disabled={busy || !user || reason.trim().length < 5}
+          >
+            {active === 0 ? t.grant : t.askGrantBtn}
           </Button>
         </form>
       )}

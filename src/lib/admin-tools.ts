@@ -89,7 +89,7 @@ export type DecisionEvent = {
   field: string | null;
   from: FieldValue;
   to: FieldValue;
-  detail: Record<string, string | number>;
+  detail: Record<string, string | number | boolean>;
 };
 export type DecisionLogPage = { rows: DecisionEvent[]; has_more: boolean };
 
@@ -98,6 +98,8 @@ export const isSecurity = (e: Pick<DecisionEvent, "action">) => e.action.startsW
 /** القوالب التي تُبنى منها الجملة؛ تمرّرها نصوص المكوّن بلغتها. */
 export type SentenceCopy = {
   someone: string;
+  /** من جمّد أو رفع في مراجعةٍ أو حماية: لا يُسمّى لغير مسؤول الحماية. */
+  unnamed: string;
   empty: string;
   approved: (who: string, field: string, to: string, from: string) => string;
   approvedNew: (who: string, field: string, to: string) => string;
@@ -127,7 +129,7 @@ export const showValue = (v: FieldValue, empty: string) =>
 
 /** جملةٌ واحدة لكلّ حدث: «سارة اعتمد تاريخ الميلاد 2013-07-01 بدل 2013-06-01». */
 export function sentenceOf(e: DecisionEvent, t: SentenceCopy, l: SentenceLabels): string {
-  const who = e.actor?.trim() || t.someone;
+  const who = e.actor?.trim() || (e.detail["unnamed"] ? t.unnamed : t.someone);
   const str = (k: string) => {
     const v = e.detail[k];
     return v === undefined || v === null ? "" : String(v);

@@ -347,10 +347,15 @@ BEGIN
   IF (public.public_guest_receipt(_g, pg_temp.tok('guest'))->>'by_account')::boolean THEN
     RAISE EXCEPTION 'FAIL — مطالبة الضيف حُسبت دفعاً من حساب';
   END IF;
+  -- وبعد المطالبة صار الدعم في حسابه: خبر الردّ إلى الحساب (وبريدُه بريدُ الدافع نفسه)، مرّةً واحدة، ولو كان بريد المنصّة موقوفاً.
+  UPDATE public.platform_settings SET email_on_hold = true WHERE id;
   PERFORM public.mark_guest_payment(_g, 'refunded', 5);
-  IF (SELECT count(*) FROM public.notifications WHERE entity_id = _g AND guest_mail = 'refund'
-         AND recipient_email = 'ac-guest@example.test' AND user_id IS NULL) <> 1 THEN
-    RAISE EXCEPTION 'FAIL — بريد ردّ الضيف تغيّر';
+  UPDATE public.platform_settings SET email_on_hold = false WHERE id;
+  IF (SELECT string_agg(COALESCE(user_id::text, 'بلا حساب') || ' ' || link || ' ' || (body LIKE '%5.00%')::text, ', ') FROM public.notifications
+       WHERE entity_id = _g AND title LIKE 'رُدّ جزءٌ%')
+     IS DISTINCT FROM (SELECT claimed_by::text FROM public.guest_supports WHERE id = _g) || ' /dashboard true' THEN
+    RAISE EXCEPTION 'FAIL — ردٌّ بعد المطالبة لم يصل حساب من طالب به: %',
+      (SELECT jsonb_agg(to_jsonb(n)) FROM public.notifications n WHERE n.entity_id = _g);
   END IF;
   RAISE NOTICE 'PASS — مسار الضيف ومطالبته كما هما';
 

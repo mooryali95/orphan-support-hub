@@ -43,6 +43,7 @@ function show(over: Partial<ChargeHold> = {}) {
       since: "2026-11-01",
       payments: [month],
       undecided: [],
+      officer_decides: false,
       ...over,
     },
   });
@@ -83,6 +84,16 @@ describe("قرار كفالةٍ لم يُرسل مالها", () => {
     const { html, refundOff } = show();
     expect(html).not.toContain("data-charge-hold-undecided");
     expect(refundOff).toBe(false);
+  });
+
+  it("وطفلٌ مجمّد للمراجعة: الرد لمسؤول الحماية وللمدير أن ينتظر، بلا قولٍ إنّها حماية", () => {
+    const { html, refundOff } = show({ officer_decides: true });
+    expect(refundOff).toBe(true);
+    expect(html).toContain("فرد المبلغ وإنهاء الكفالة لمسؤول الحماية. ولك أن تنتظر.");
+    expect(html).toContain("ملفّ هذا الطفل قيد المراجعة");
+    expect(html).not.toMatch(/بلاغ/);
+    const wait = html.match(/<button[^>]*>(?=ننتظر)/)![0];
+    expect(wait).not.toMatch(/\sdisabled=""/);
   });
 
   it("وما في تحويلٍ مفتوح يمنع الرد بسببه هو", () => {

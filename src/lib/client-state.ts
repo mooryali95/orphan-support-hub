@@ -19,6 +19,8 @@ export const USER_DATA_PREFIXES = [
   "kh:sponsor-draft:",
   // آخر مبلغٍ وعملةٍ أكّدهما الداعم (src/lib/last-gift.ts).
   "kh:last-gift",
+  // إيصال من دفع بلا حساب على هذا الجهاز (src/lib/kept-claim.ts).
+  "kh_guest_claim:",
 ] as const;
 
 /** صاحب ما في هذا المتصفّح من بيانات عمل — به يُعرف تبدّل المستخدم. */

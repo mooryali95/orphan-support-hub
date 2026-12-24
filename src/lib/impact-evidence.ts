@@ -5,7 +5,7 @@
  * نموذجاً. لا وجبات ولا أيام دراسة: المنصّة لا تسجّلها، فلا تُدَّعى.
  */
 import { formatMoney, formatMoneyExact, type CurrencyTotal } from "@/lib/format";
-import { refundOf, type SponsorshipLedger } from "@/lib/ledger.functions";
+import { refundOf, tellsTransfer, type SponsorshipLedger } from "@/lib/ledger.functions";
 import type { MyImpact } from "@/lib/my-impact";
 
 export type EvidenceMonth = {
@@ -30,8 +30,12 @@ export type EvidenceMonth = {
   deliveredAt?: string | null;
   /** when the month's first payment settled, if the ledger carries it */
   paidAt?: string | null;
-  /** the month's receipt reference (a fingerprint of its facts) */
+  /** the receipt number the donor holds (G- or INV-), the same one on every screen */
+  receiptNo?: string | null;
+  /** the month's verification code (a fingerprint of its facts) */
   receipt?: string | null;
+  /** false: the platform says nothing yet about this child's transfers (`tellsTransfer`) */
+  told?: boolean;
   /** a line from the approved report of that month, when there is one */
   note?: string | null;
   /** the real sponsorship whose full ledger this month belongs to */
@@ -79,7 +83,10 @@ export function evidenceFromLedger(l: SponsorshipLedger): EvidenceMonth[] {
       refunded: m.payment_status === "refunded",
       deliveredAt: m.delivered_at,
       paidAt: m.payments?.find((p) => p.status === "paid" && p.paid_at)?.paid_at ?? null,
+      receiptNo:
+        (m.payments?.find((p) => p.status === "paid") ?? m.payments?.[0])?.invoice_no ?? null,
       receipt: m.receipt ?? null,
+      told: tellsTransfer(l),
       sponsorshipId: l.sponsorship.id,
     };
   });

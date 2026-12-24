@@ -15,7 +15,7 @@ import { StateChip, type ChipTone } from "@/components/ui/state-chip";
 import { countryName } from "@/lib/countries";
 import { useDemo } from "@/lib/demo-mode";
 import { getFocusCountries } from "@/lib/focus-countries.functions";
-import { formatCount } from "@/lib/format";
+import { formatCount, formatMoneyExact } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import {
   heldCountry,
@@ -47,6 +47,7 @@ const SettlementImport = lazy(() =>
 const TransferHolds = lazy(() =>
   import("@/components/admin/transfers/TransferHolds").then((m) => ({ default: m.TransferHolds })),
 );
+const TransferExport = lazy(() => import("@/components/admin/transfers/TransferExport"));
 const TransferSettings = lazy(() =>
   import("@/components/admin/transfers/TransferSettings").then((m) => ({
     default: m.TransferSettings,
@@ -203,10 +204,10 @@ function OrgCard({
       {coverage.map((x) => {
         const doing = open.find((b) => b.currency === x.currency);
         const facts = [
-          [c.coverage.ready, x.ready],
-          [c.coverage.open, x.open],
-          [c.coverage.out, x.out],
-          [c.coverage.sent, x.sent],
+          [c.coverage.ready, x.ready, x.sums?.ready],
+          [c.coverage.open, x.open, x.sums?.open],
+          [c.coverage.out, x.out, x.sums?.out],
+          [c.coverage.sent, x.sent, x.sums?.sent],
         ] as const;
         const why = HOLD_CODES.filter((k) => (x.out_by_code?.[k] ?? 0) > 0);
         const ledger = (["before", "part"] as const).filter((k) => (x[k]?.count ?? 0) > 0);
@@ -214,11 +215,16 @@ function OrgCard({
           <div key={x.currency} className="space-y-3" data-coverage={x.currency}>
             <p className="text-caption text-muted-foreground">{c.inCurrency(x.currency)}</p>
             <dl className="grid grid-cols-2 gap-3 text-small sm:grid-cols-4">
-              {facts.map(([k, n]) => (
+              {facts.map(([k, n, sum]) => (
                 <div key={k}>
                   <dt className="text-muted-foreground">{k}</dt>
                   <dd className={cn("text-body", n > 0 ? "font-bold" : "text-muted-foreground")}>
                     {c.payments(n)}
+                    {n > 0 && sum !== undefined && (
+                      <span className="block text-small font-normal">
+                        <Cash amount={sum} currency={x.currency} />
+                      </span>
+                    )}
                   </dd>
                 </div>
               ))}
@@ -348,6 +354,18 @@ function Batches({ rows, onOpen }: { rows: BatchSummary[]; onOpen: (o: Opened) =
                     ` · ${c.confirmedOf(b.delivered, b.lines)}`}
                   {b.days !== null && !b.closed && ` · ${c.dayCount(b.days)}`}
                 </span>
+                {(b.back.length > 0 || b.arrived_short) && (
+                  <span className="block text-small leading-7" data-batch-back>
+                    {[
+                      ...b.back.map((x) =>
+                        (x.kind === "return" ? c.rowBack : c.rowLost)(
+                          formatMoneyExact(x.sum, x.currency, locale),
+                        ),
+                      ),
+                      ...(b.arrived_short ? [c.rowShort] : []),
+                    ].join(locale === "ar" ? "، " : ", ")}
+                  </span>
+                )}
                 {b.waiting_family > 0 && (
                   <span className="block text-small leading-7" data-waiting-family>
                     {c.waitingFamily(b.waiting_family)}
@@ -392,6 +410,7 @@ function Board({
 }) {
   const c = useCopy(TRANSFERS_COPY);
   const [panel, setPanel] = useState<Partial<Record<Panel, boolean>>>({});
+  const [exporting, setExporting] = useState(false);
   const refs = {
     import: useRef<HTMLElement>(null),
     settings: useRef<HTMLElement>(null),
@@ -476,6 +495,13 @@ function Board({
               {() => (
                 <Later>
                   <TransferSettings country={board.country} />
+                </Later>
+              )}
+            </Fold>
+            <Fold title={c.exportTitle} open={exporting} onOpen={setExporting} hook="export">
+              {() => (
+                <Later>
+                  <TransferExport country={board.country} />
                 </Later>
               )}
             </Fold>

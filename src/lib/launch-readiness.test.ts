@@ -72,7 +72,7 @@ const ready: LaunchInput = {
     COMMS_CAPTCHA_SECRET: true,
     COMMS_CAPTCHA_SITE_KEY: true,
   },
-  safeguardingOfficers: { active: 1, named: ["s***@example.org"] },
+  safeguardingOfficers: { active: 2, named: ["s***@example.org", "d***@example.org"] },
   schemaVersion: LATEST_MIGRATION,
   attestations: ATTEST_ITEMS.map((item) => ({
     item,
@@ -301,12 +301,16 @@ describe("contact center launch gaps", () => {
     const { commsEnv: _c, ...rest } = ready;
     expect(launchReady(launchReadiness(rest))).toBe(false);
   });
-  it("needs a named active safeguarding officer", () => {
+  it("needs two active safeguarding officers, so one covers for the other", () => {
     expect(byId(ready).safeguarding_officer).toMatchObject({
       status: "ok",
-      items: ["s***@example.org"],
+      items: ["s***@example.org", "d***@example.org"],
       step: 17,
     });
+    expect(
+      byId({ ...ready, safeguardingOfficers: { active: 1, named: ["s***@example.org"] } })
+        .safeguarding_officer,
+    ).toMatchObject({ status: "missing", items: ["1/2", "s***@example.org"] });
     expect(
       byId({ ...ready, safeguardingOfficers: { active: 0, named: [] } }).safeguarding_officer
         .status,

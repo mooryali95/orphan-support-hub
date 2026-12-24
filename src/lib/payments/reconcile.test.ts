@@ -407,7 +407,10 @@ describe("المطابقة الدورية", () => {
       "delivery_overdue_alerts_tick",
       "transfer_unbatched_alerts_tick",
       "transfer_notes_sweep",
+      "safeguarding_overdue_tick",
     ]);
+    // سجلّ التشغيل يقرؤه كلّ مدير: لا يحمل خبراً عن بلاغ حماية، لا عدداً ولا خطأً.
+    expect(JSON.stringify(r)).not.toMatch(/safeguard/i);
     expect(r.transitions.cancelled).toBe(1);
   });
 
@@ -476,7 +479,11 @@ describe("المطابقة الدورية", () => {
     const { p } = provider();
     const d: ReconcileDb = {
       rpc: async (fn) => {
-        if (fn === "transfer_unbatched_alerts_tick" || fn === "transfer_notes_sweep")
+        if (
+          fn === "transfer_unbatched_alerts_tick" ||
+          fn === "transfer_notes_sweep" ||
+          fn === "safeguarding_overdue_tick"
+        )
           return { data: null, error: { message: "boom" } };
         if (fn === "apply_due_sponsorship_transitions")
           return { data: { cancelled: 0, resumed: 0 }, error: null };
@@ -487,6 +494,7 @@ describe("المطابقة الدورية", () => {
     const r = await runMoneyReconcile(d, p);
     expect(r.unbatchedPayments).toEqual({ error: "transfer_unbatched_alerts_tick: boom" });
     expect(r.transferNotesSweep).toEqual({ error: "transfer_notes_sweep: boom" });
+    expect(JSON.stringify(r)).not.toMatch(/safeguard/i);
     expect(r.overdueDeliveries).toEqual({ alerted: 3 });
   });
 

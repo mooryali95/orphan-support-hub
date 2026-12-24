@@ -136,7 +136,13 @@ BEGIN
   -- 6) سحب العلامة يخفي الطابور
   SET LOCAL ROLE authenticated;
   PERFORM pg_temp.as_user(_b);
-  PERFORM public.admin_safeguarding_officer_set(_a::uuid, false, 'انتهاء التكليف');
+  -- آخر مسؤولٍ لا يُسحب، ومن سواه يسحبه مديران: فتُسحب العلامة من القاعدة ليُختبر ما تخفيه وحدها.
+  BEGIN PERFORM public.admin_safeguarding_officer_set(_a::uuid, false, 'انتهاء التكليف'); _e := 'none';
+  EXCEPTION WHEN OTHERS THEN _e := SQLERRM; END;
+  IF _e <> 'last_officer' THEN RAISE EXCEPTION 'FAIL — سُحب آخر مسؤول حماية: %', _e; END IF;
+  RESET ROLE;
+  UPDATE public.cc_safeguarding_officers SET revoked_at = now() WHERE user_id = _a::uuid;
+  SET LOCAL ROLE authenticated;
   PERFORM pg_temp.as_user(_a);
   IF public.cc_ticket_list('safeguarding') <> '[]'::jsonb THEN RAISE EXCEPTION 'FAIL — بعد السحب'; END IF;
   RAISE NOTICE 'PASS — السحب يخفي طابور الحماية';

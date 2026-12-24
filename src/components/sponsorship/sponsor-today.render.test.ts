@@ -1,0 +1,65 @@
+import { createElement as h, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+import { LocaleProvider } from "@/lib/locale";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children, ...p }: { children: ReactNode; "data-today-row"?: string }) =>
+    h("a", { "data-today-row": p["data-today-row"] }, children),
+}));
+vi.mock("@tanstack/react-start", async (load) => ({
+  ...(await load<Record<string, unknown>>()),
+  useServerFn: (fn: unknown) => fn,
+}));
+const row = (id: string, name: string, o: object = {}) => ({
+  id,
+  amount: 30,
+  currency: "USD",
+  type: "monthly",
+  status: "active",
+  paused_until: null,
+  cancel_effective_at: null,
+  orphan: { display_name: name },
+  ...o,
+});
+vi.mock("@tanstack/react-query", async (load) => ({
+  ...(await load<Record<string, unknown>>()),
+  useQuery: () => ({
+    isPending: false,
+    isError: false,
+    data: {
+      sponsorships: [
+        row("a", "Hamza"),
+        row("b", "Sara"),
+        row("c", "Omar", { status: "paused" }),
+        row("d", "Ali", { status: "paused" }),
+      ],
+    },
+  }),
+}));
+vi.mock("@/components/sponsorship/giving-state", () => ({
+  useChargeStates: () => ({ c: "stopped", d: "released" }),
+  usePastDue: () => ({ a: "2026-12" }),
+}));
+vi.mock("@/components/sponsorship/SponsorActions", () => ({ SponsorActions: () => null }));
+vi.mock("@/components/support/ContactLine", () => ({ ContactLine: () => null }));
+
+const { SponsorToday } = await import("./SponsorToday");
+
+describe("«اليوم» يقول حال كلّ كفالةٍ كما هي", () => {
+  it("ما لم يكتمل دفعها لا يُقال عنها «جارية»، وما أوقفنا خصمها وما يمكن متابعتها بلفظهما", () => {
+    const out = renderToStaticMarkup(
+      h(LocaleProvider, { locale: "ar", children: h(SponsorToday) }),
+    );
+    const rows = [...out.matchAll(/data-today-row="[^"]*">(.*?)<\/a>/g)].map((m) =>
+      m[1]!.replace(/<[^>]+>/g, " "),
+    );
+    expect(rows).toHaveLength(4);
+    expect(rows[0]).toMatch(/Hamza.*لم يكتمل دفعها/);
+    expect(rows[0]).not.toContain("جارية");
+    expect(rows[1]).toMatch(/Sara.*جارية/);
+    expect(rows[2]).toMatch(/Omar.*أوقفنا خصمها الشهري، ولا شيء مطلوب منك/);
+    expect(rows[3]).toMatch(/Ali.*يمكنك متابعتها الآن/);
+  });
+});

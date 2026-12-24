@@ -4,7 +4,7 @@ import { OFFERING, OFFERING_COPY } from "@/config/offering";
 import { useCopy } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
-/** ما تقدّمه المنصّة الآن — كفالةٌ ودعمٌ للتأهيل، لا تبرّعٌ عام. */
+/** ما تقدّمه المنصّة الآن — كفالةُ طفلٍ بعينه، أو دعمٌ لمكان. */
 export function OfferingNote({ className }: { className?: string }) {
   const o = useCopy(OFFERING_COPY);
   if (OFFERING.donations) return null;

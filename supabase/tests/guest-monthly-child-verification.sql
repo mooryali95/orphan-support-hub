@@ -305,6 +305,17 @@ BEGIN
   PERFORM public.record_guest_payment(_gx, 'fake', 'ch_y', 'pay_y1', 'cus_y', 'sub_y', 'g7@example.test', 25, 'USD', now());
   _r := pg_temp.claim_as('a8a00000-0000-4000-8000-000000000007', repeat('c', 64));
   IF _r->>'code' <> 'claimed_child' THEN RAISE EXCEPTION 'FAIL — مطالبة: %', _r; END IF;
+  -- إشعار الربط يفتح «أثري» حيث كفالته، و«بواباتي» تعدّها.
+  IF (SELECT link FROM public.notifications WHERE entity_id = _gx AND title LIKE 'رُبطت كفالتك%') IS DISTINCT FROM '/dashboard'
+     OR (public.my_workspaces()->>'sponsorships')::int <> 1 THEN
+    RAISE EXCEPTION 'FAIL — بعد الربط: % / %', (SELECT link FROM public.notifications WHERE entity_id = _gx AND title LIKE 'رُبطت كفالتك%'), public.my_workspaces()->'sponsorships';
+  END IF;
+  -- وردُّ جزءٍ من شهره الأوّل يُقال له في حسابه، وإن ربطه برمز البريد لا بدخوله قبل الدفع.
+  PERFORM public.mark_guest_payment(_gx, 'refunded', 5, 'pay_y1', 'evt_y_part', 'rf_y_part', 'USD');
+  IF NOT EXISTS (SELECT 1 FROM public.notifications WHERE entity_id = _gx AND user_id = 'a8a00000-0000-4000-8000-000000000007'
+                    AND title = 'رُدّ جزءٌ من دفعتك' AND body LIKE '%5.00 USD%' AND link = '/dashboard') THEN
+    RAISE EXCEPTION 'FAIL — رُدّ جزءٌ من شهره الأوّل ولم يُخبر به';
+  END IF;
   PERFORM public.mark_guest_payment(_gx, 'refunded', NULL, 'pay_y1');
   SELECT * INTO _s FROM public.sponsorships WHERE id = (_r->>'sponsorship_id')::uuid;
   IF _s.status <> 'cancelled' OR _s.provider_cancel_state <> 'pending' OR _s.provider_cancel_mode <> 'immediate'

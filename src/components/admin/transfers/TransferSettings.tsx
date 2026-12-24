@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
-import { Field, RefusalNote, Said, Who } from "@/components/admin/transfers/parts";
+import { Field, RefusalNote, Said, Signature, Who } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import { refusedBy, SELECT, useSaid, useSend } from "@/components/admin/transfers/use-transfer";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
@@ -264,9 +264,11 @@ function Setting({
   const locale = useLocale();
   const yes = useSend();
   const no = useSend();
+  const [known, setKnown] = useState(false);
+  const decider = view.deciders?.[s.id];
   const decide = (activate: boolean, x: typeof yes) => async (reason: string) => {
     const done = await x.send(() =>
-      decideTransferSetting({ data: { id: s.id, activate, reason } }),
+      decideTransferSetting({ data: { id: s.id, activate, reason, known } }),
     );
     if (done) onDone(activate ? c.activated : c.refused);
     return done !== null;
@@ -299,6 +301,11 @@ function Setting({
           </div>
         ))}
       </dl>
+      {s.status === "active" && s.decided_at && decider && (
+        <p className="text-muted-foreground" data-activated-by>
+          {c.activatedBy(formatDate(s.decided_at, locale))} <Signature value={decider} />
+        </p>
+      )}
       {s.status === "proposed" && (
         <>
           <p className="text-muted-foreground">
@@ -321,7 +328,18 @@ function Setting({
                 refused={yes.refused}
                 hook="activate"
                 onSend={decide(true, yes)}
-              />
+              >
+                <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                  <input
+                    type="checkbox"
+                    className="size-5 shrink-0 accent-primary"
+                    data-people-known
+                    checked={known}
+                    onChange={(e) => setKnown(e.target.checked)}
+                  />
+                  {c.peopleKnown}
+                </label>
+              </ReasonStep>
               <ReasonStep
                 button={c.refuse}
                 yes={c.refuse}
@@ -347,6 +365,7 @@ export function TransferSettings({ country }: { country: string }) {
   });
   const [form, setForm] = useState(false);
   const { note, box, say } = useSaid();
+  const locale = useLocale();
   const res = q.data;
   const done = (text: string) => {
     setForm(false);
@@ -393,6 +412,13 @@ export function TransferSettings({ country }: { country: string }) {
           {old.map((s) => (
             <li key={s.id} className="py-2">
               <bdi>{s.org}</bdi> · {c.settingStatus[s.status]}
+              {s.decided_at && res.data.deciders?.[s.id] && (
+                <>
+                  {" · "}
+                  {c.settingSince(formatDate(s.decided_at, locale))}{" "}
+                  <Signature value={res.data.deciders[s.id] ?? ""} />
+                </>
+              )}
               {s.decide_reason && (
                 <>
                   {" · "}

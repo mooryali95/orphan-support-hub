@@ -157,7 +157,7 @@ CREATE FUNCTION pg_temp.prepare() RETURNS jsonb LANGUAGE sql AS $$
 CREATE FUNCTION pg_temp.deliver(_row UUID, _amount NUMERIC, _cur TEXT) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   PERFORM pg_temp.want('تسليم', 'owner', pg_temp.hand(_row, _amount, pg_temp.upload(_row), _cur), 'ok');
-  PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _row), 'ok');
+  PERFORM pg_temp.seen(_row); PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _row), 'ok');
 END $$;
 DO $$
 DECLARE _m DATE := pg_temp.last_month(); _t DATE := public.transfer_today(); _j JSONB; _i UUID; _b UUID; _b2 UUID; _bl UUID; _d UUID; _r UUID; _x RECORD;
@@ -195,7 +195,7 @@ BEGIN
   UPDATE public.sponsorships SET status = 'cancelled', ended_at = now() WHERE id = s10; PERFORM set_config('request.jwt.claims', '', true);
   PERFORM pg_temp.settle(pg_temp.tf_claimed_guest(pg_temp.child(11), 45, 'USD', _m + 6, pg_temp.who('sponsor2')), 1.5);
   INSERT INTO public.orphan_freezes (orphan_id, reason, reason_code, frozen_by, frozen_at)
-  SELECT pg_temp.child(n), 'سببٌ لا يُعرض', 'review', pg_temp.who('officer'), now() - interval '32 days' FROM generate_series(5, 6) n;
+  SELECT pg_temp.child(n), 'سببٌ لا يُعرض', 'documents', pg_temp.who('officer'), now() - interval '32 days' FROM generate_series(5, 6) n;
   PERFORM public.transfer_charge_stop_tick(); PERFORM public.charge_held_month_tick();
   FOR _x IN SELECT * FROM public.charge_pauses_due() LOOP PERFORM public.mark_charge_pause_result(_x.stop_id, 'pause', 'ok', NULL); END LOOP;
   PERFORM public.transfer_charge_stop_tick(); PERFORM public.charge_held_month_tick();
@@ -256,7 +256,7 @@ BEGIN
   _s := (SELECT sponsorship_id FROM public.sponsorship_payments WHERE id = _p);
   PERFORM pg_temp.want('اعتماد 40', 'plain', format('admin_fund_allocation_approve(%L, %L)', pg_temp.fund('sponsorship', _s, 40), 'رأيت كشف المكتب'), 'ok');
   PERFORM pg_temp.is('خُصّص بعضها', pg_temp.parts('USD') || ' | ' || pg_temp.places('USD'), '100 0 0 0 0 0 40 0 0 60 | 40 0 0 0 0 60');
-  INSERT INTO public.orphan_freezes (orphan_id, reason, reason_code, frozen_by, frozen_at) VALUES (pg_temp.child(1), 'سببٌ لا يُعرض', 'review', pg_temp.who('officer'), now() - interval '32 days');
+  INSERT INTO public.orphan_freezes (orphan_id, reason, reason_code, frozen_by, frozen_at) VALUES (pg_temp.child(1), 'سببٌ لا يُعرض', 'documents', pg_temp.who('officer'), now() - interval '32 days');
   PERFORM public.transfer_charge_stop_tick(); PERFORM public.charge_held_month_tick();
   PERFORM pg_temp.is('بلا إعدادٍ لا سؤال', (SELECT count(*)::text FROM public.money_issues WHERE sponsorship_id = _s AND kind = 'charge_held_month'), '0');
   PERFORM pg_temp.open_a('wamy_bears', _m);
@@ -276,7 +276,7 @@ BEGIN
   PERFORM pg_temp.want('القبول', 'approver2', format('transfer_received_accept(%L, %L)', _b, 'أخذ البنك المراسل رسمه وإشعاره عندي'), 'ok');
   PERFORM pg_temp.is('وصل ناقصاً وقُبل', pg_temp.parts('EUR') || ' | ' || pg_temp.places('EUR'), '100 0 0 0 100 0 0 0 0 0 | 0 0 0 0 5 0');
   _d := pg_temp.row_for(_b, 2); PERFORM pg_temp.want('تسليم النصيب', 'owner', pg_temp.hand(_d, 47.50, pg_temp.upload(_d), 'EUR'), 'ok');
-  PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
+  PERFORM pg_temp.seen(_d); PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
   _j := pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 47.50, %L)', pg_temp.row_for(_b, 3), _t, 'BACK-SB4', 'أعادته الجهة'));
   PERFORM pg_temp.want('إعادة', 'confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'رأيته في الحساب'), 'ok');
   -- للطفل خمسون تُرسل له من جديد، وعندنا 47.50: الباقي تتحمّله الندوة، ويقرؤه الحساب ولا يُخفيه.

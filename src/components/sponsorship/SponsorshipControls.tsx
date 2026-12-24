@@ -21,7 +21,7 @@ import {
 import { useLedger } from "@/components/sponsorship/ledger-query";
 import { pausedOpenly } from "@/components/sponsorship/status-copy";
 import { formatDate, formatMoney, isolate } from "@/lib/format";
-import { coverageWith, endsOn, resumesOn } from "@/lib/sponsor-center";
+import { coverageWith, endsOn, paidThrough, resumesOn } from "@/lib/sponsor-center";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 
 const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
@@ -278,7 +278,7 @@ export function CancelForm({
   const t = all.cancel;
   const locale = useLocale();
   const ledger = useLedger(s.id, !pending);
-  const ends = endsOn(s, ledger.data?.ledger?.sponsorship.next_charge_at ?? null);
+  const ends = endsOn(s, paidThrough(ledger.data?.ledger));
 
   return (
     <form
@@ -292,8 +292,10 @@ export function CancelForm({
             ...(note.trim() ? { note: note.trim() } : {}),
           },
         });
-        setBusy(false);
-        if (!res.ok) return void toast.error(res.error);
+        if (!res.ok) {
+          setBusy(false);
+          return void toast.error(res.error);
+        }
         toast.success(res.immediate ? t.cancelled : t.ending(formatDate(res.effectiveAt, locale)));
         await onDone();
       }}
@@ -318,9 +320,12 @@ export function CancelForm({
 
       {!stopped && (
         <p className="mt-4 rounded-xl bg-bridge/8 p-3 text-sm leading-7">
-          <strong>
-            {ends.immediate ? t.effectiveNow : t.effective(formatDate(ends.at, locale))}
-          </strong>{" "}
+          {/* لا يُقال «تنتهي الآن» قبل أن يُعرف إلى متى دُفع */}
+          {(pending || !ledger.isPending) && (
+            <strong>
+              {ends.immediate ? t.effectiveNow : t.effective(formatDate(ends.at, locale))}
+            </strong>
+          )}{" "}
           {t.stays}
         </p>
       )}
@@ -407,15 +412,17 @@ export function PauseForm({
   const t = useCopy(COPY).pauseForm;
   const locale = useLocale();
   const ledger = useLedger(s.id);
-  const resumes = resumesOn(ledger.data?.ledger?.sponsorship.next_charge_at ?? null, months);
+  const resumes = resumesOn(paidThrough(ledger.data?.ledger), months);
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
         const res = await pause({ data: { id: s.id, months } });
-        setBusy(false);
-        if (!res.ok) return void toast.error(res.error);
+        if (!res.ok) {
+          setBusy(false);
+          return void toast.error(res.error);
+        }
         toast.success(t.paused(formatDate(res.pausedUntil, locale)));
         await onDone();
       }}

@@ -3,9 +3,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 
 import { DashboardShell } from "@/components/DashboardShell";
+import { SponsorToday } from "@/components/sponsorship/SponsorToday";
 import { Button } from "@/components/ui/button";
 import { DirIcon } from "@/components/ui/dir-icon";
-import { Money } from "@/components/ui/money";
 import { PanelState } from "@/components/ui/panel-state";
 import { StateChip } from "@/components/ui/state-chip";
 import { pageTitle } from "@/config/brand";
@@ -14,37 +14,22 @@ import { QUEUE_PAGE } from "@/lib/golden-record";
 import { getMyCountryAccess } from "@/lib/country-access.functions";
 import { listAlerts, listConflicts } from "@/lib/golden-record.functions";
 import { defineCopy, useCopy } from "@/lib/locale";
-import { listMySponsorships } from "@/lib/sponsorships.functions";
-import {
-  countriesFor,
-  pageCount,
-  sponsorToday,
-  TODAY_ACTION,
-  todayRoleFor,
-  type TodayRole,
-} from "@/lib/today";
+import { countriesFor, pageCount, TODAY_ACTION, todayRoleFor, type TodayRole } from "@/lib/today";
 
 const COPY = defineCopy("routes/today", {
   ar: {
     title: "اليوم",
     lead: {
-      sponsor: "كيف طفلي؟ كفالاتك ودعمك العام في موضعٍ واحد.",
+      sponsor: "كيف طفلي؟ ما ينتظرك أوّلاً، ثم كفالاتك.",
       data_entry: "ما الذي ينتظرني؟ عملك في دول فريقك.",
       supervisor: "ما الذي عليّ البتّ فيه؟ ما ينتظر قرارك في دولتك.",
       admin: "أين الخطر؟ صندوق القرارات أولاً.",
     },
     action: {
-      pay: "أكمل الدفع المعلّق",
-      child: "اطمئنّ على طفلك",
-      start: "ابدأ كفالتك",
       data_entry: "افتح مكتب الإدخال",
       supervisor: "ابدأ البتّ",
       admin: "افتح صندوق القرارات",
     },
-    active: "كفالات نشطة",
-    pending: "بانتظار الدفع",
-    monthly: "التزامك الشهري",
-    general: "أو ادعم برنامجاً عاماً دون طفلٍ بعينه",
     countries: "دول فريقك",
     conflicts: "خلافات بانتظار البتّ",
     alerts: "تنبيهات مفتوحة",
@@ -57,23 +42,16 @@ const COPY = defineCopy("routes/today", {
   en: {
     title: "Today",
     lead: {
-      sponsor: "How is my child? Your sponsorships and general support in one place.",
+      sponsor: "How is my child? What waits for you first, then your sponsorships.",
       data_entry: "What is waiting for me? Your work in your team's countries.",
       supervisor: "What must I decide? Items waiting for your decision.",
       admin: "Where is the risk? The decision inbox first.",
     },
     action: {
-      pay: "Complete the pending payment",
-      child: "Check on your child",
-      start: "Start a sponsorship",
       data_entry: "Open the entry desk",
       supervisor: "Start deciding",
       admin: "Open the decision inbox",
     },
-    active: "Active sponsorships",
-    pending: "Awaiting payment",
-    monthly: "Your monthly commitment",
-    general: "Or support a general programme without a specific child",
     countries: "Your team's countries",
     conflicts: "Conflicts awaiting a decision",
     alerts: "Open alerts",
@@ -146,50 +124,6 @@ function TodayPage() {
         </PanelState>
       </div>
     </DashboardShell>
-  );
-}
-
-function SponsorToday() {
-  const c = useCopy(COPY);
-  const fetchList = useServerFn(listMySponsorships);
-  const q = useQuery({ queryKey: ["my-sponsorships"], queryFn: () => fetchList() });
-  const rows = q.data?.sponsorships ?? [];
-  const s = sponsorToday(rows);
-  const monthly = new Map<string, number>();
-  for (const r of rows)
-    if (r.status === "active" && !r.cancel_effective_at && r.type === "monthly")
-      monthly.set(r.currency, (monthly.get(r.currency) ?? 0) + Number(r.amount));
-  return (
-    <PanelState
-      pending={q.isPending}
-      failed={q.isError || Boolean(q.data?.error)}
-      onRetry={() => void q.refetch()}
-      shape="cards"
-    >
-      <Tiles
-        tiles={[
-          { label: c.active, n: s.active },
-          { label: c.pending, n: s.pending },
-        ]}
-      />
-      {monthly.size > 0 && (
-        <p className="text-sm">
-          {c.monthly}:{" "}
-          {[...monthly].map(([cur, amt]) => (
-            <Money key={cur} amount={amt} currency={cur} className="ms-1 font-bold" />
-          ))}
-        </p>
-      )}
-      <Primary to={TODAY_ACTION.sponsor} label={c.action[s.next]} />
-      <p className="text-sm">
-        <Link
-          to="/support"
-          className="inline-flex min-h-11 items-center underline underline-offset-4"
-        >
-          {c.general}
-        </Link>
-      </p>
-    </PanelState>
   );
 }
 

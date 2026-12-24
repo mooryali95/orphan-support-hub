@@ -26,7 +26,7 @@ export const KILL_COPY = defineCopy("admin/kill-switches", {
     saved: "حُفظ.",
     freezeTitle: "تجميد الملف",
     freezeHint:
-      "يوقف كل كتابةٍ من المصادر وكل كفالةٍ جديدة لهذا الطفل حتى يُرفع. الكفالات القائمة لا تُمسّ.",
+      "يوقف كتابة المصادر، والكفالات الجديدة، والخصم الشهري من الكفالات القائمة، ويُخرج الطفل من التحويلات حتى يُرفع. ولا تنتهي كفالةٌ بالتجميد وحده.",
     code: "السبب",
     codes: { review: "قيد المراجعة", documents: "وثائق ناقصة", safeguarding: "حماية الطفل" },
     whoLifts: "الوثائق الناقصة ترفعها الإدارة، وما سواها يرفعه مسؤول الحماية.",
@@ -50,7 +50,7 @@ export const KILL_COPY = defineCopy("admin/kill-switches", {
     saved: "Saved.",
     freezeTitle: "Freeze this file",
     freezeHint:
-      "Stops every source write and every new sponsorship for this child until it's lifted. Existing sponsorships are untouched.",
+      "Stops source writes, new sponsorships and the monthly charge of existing ones, and keeps the child out of transfers until it is lifted. A freeze alone ends no sponsorship.",
     code: "Reason",
     codes: {
       review: "Under review",

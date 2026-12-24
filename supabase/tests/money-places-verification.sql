@@ -19,7 +19,7 @@ CREATE FUNCTION pg_temp.at(_on DATE) RETURNS timestamptz LANGUAGE sql STABLE AS 
 CREATE FUNCTION pg_temp.org_c() RETURNS uuid LANGUAGE sql IMMUTABLE AS $$ SELECT 'aa000000-0000-4000-8000-00000000000c'::uuid $$;
 -- إعدادٌ يقترحه مديرٌ ويقرّره آخر، لأيّ الجهتين. واليوم يومُ القرار.
 CREATE FUNCTION pg_temp.setting(_org UUID, _start DATE) RETURNS jsonb LANGUAGE sql AS $$
-  SELECT pg_temp.as_user('decider', format('admin_transfer_setting_decide(%L, true, %L)', pg_temp.as_user('proposer', format(
+  SELECT pg_temp.as_user('decider', format('admin_transfer_setting_decide(%L, true, %L, true)', pg_temp.as_user('proposer', format(
     'admin_transfer_setting_propose(%L, %L, %L, %L, %L, %L, %L, %L, 35, %L)', 'LK', _org, 'wamy_bears', 'مستفيد 9900', _start,
     ARRAY[pg_temp.who('preparer')], ARRAY[pg_temp.who('approver')], ARRAY[pg_temp.who('confirmer')], 'إعدادٌ لاختبار الأماكن'))->>'id', 'راجعت الأسماء والحساب')) $$;
 -- كفالةٌ قائمة: بالبطاقة، أو بحوالةٍ أكّدها مديران.
@@ -62,7 +62,7 @@ END $$;
 -- جُمّد ملفّه ومضى شهر، ثم مرّ الدور.
 CREATE FUNCTION pg_temp.month_held(_child INTEGER) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
-  PERFORM pg_temp.want('تجميد', 'officer', format('admin_orphan_freeze(%L, %L)', pg_temp.child(_child), 'مراجعة'), 'ok');
+  PERFORM pg_temp.want('تجميد', 'officer', format('admin_orphan_freeze(%L, %L, %L)', pg_temp.child(_child), 'أوراقٌ ناقصة', 'documents'), 'ok');
   UPDATE public.orphan_freezes SET frozen_at = now() - interval '32 days' WHERE orphan_id = pg_temp.child(_child);
   PERFORM public.transfer_charge_stop_tick(); PERFORM public.charge_held_month_tick();
 END $$;
@@ -263,7 +263,7 @@ BEGIN
   FOR _x IN SELECT id FROM public.disbursements WHERE batch_id = _b ORDER BY id LOOP
     PERFORM pg_temp.is('النصيب', public.transfer_row_due(_x.id)::text, '31.66');
     PERFORM pg_temp.want('تسليم النصيب', 'owner', pg_temp.hand(_x.id, 31.66, pg_temp.upload(_x.id)), 'ok');
-    PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _x.id), 'ok');
+    PERFORM pg_temp.seen(_x.id); PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _x.id), 'ok');
   END LOOP;
   _j := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b));
   PERFORM pg_temp.is('أُغلق', (SELECT (closed_at IS NOT NULL)::text FROM public.transfer_batches WHERE id = _b), 'true');
@@ -541,7 +541,7 @@ BEGIN
   PERFORM pg_temp.want('فيُؤكَّد', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'كشف البنك يُظهره'), 'ok');
   PERFORM pg_temp.is('ونصيبُ الثاني كما هو', public.transfer_row_due(_e)::text, '90.00');
   PERFORM pg_temp.want('يُسلَّم له', 'owner', pg_temp.hand(_e, 90, pg_temp.upload(_e)), 'ok');
-  PERFORM pg_temp.is('ويُغلق التحويل', pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _e))->>'closed', 'true');
+  PERFORM pg_temp.seen(_e); PERFORM pg_temp.is('ويُغلق التحويل', pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _e))->>'closed', 'true');
   RAISE NOTICE 'PASS MP-18 نقصُ طفلٍ لا يأخذ من نصيب غيره';
 END $$;
 ROLLBACK TO mp;
@@ -561,7 +561,7 @@ BEGIN
   _r := (pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 70, %L)', _d, _t, 'BK-MP19', 'لم تُوجد الأسرة'))->>'id')::uuid;
   PERFORM pg_temp.want('عاد 70', 'confirmer', format('transfer_return_decide(%L, true, %L)', _r, 'رأيته في الحساب'), 'ok');
   PERFORM pg_temp.want('سُلّم الثاني', 'owner', pg_temp.hand(_e, 100, pg_temp.upload(_e)), 'ok');
-  PERFORM pg_temp.want('وأُكّد', 'confirmer', format('transfer_confirm_delivery(%L)', _e), 'ok');
+  PERFORM pg_temp.seen(_e); PERFORM pg_temp.want('وأُكّد', 'confirmer', format('transfer_confirm_delivery(%L)', _e), 'ok');
   PERFORM pg_temp.is('بقي في الحساب عشرة', (SELECT x.undistributed::text FROM public.transfer_batch_balance(_b) x), '10.00');
   PERFORM pg_temp.is('لا يُدعى المعتمِد إلى خطوةٍ تُرفض', pg_temp.turn('approver', _b), NULL);
   PERFORM pg_temp.is('يُدعى من لم يشارك ليقبل', pg_temp.turn('approver2', _b), 'accept');

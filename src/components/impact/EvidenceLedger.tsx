@@ -22,6 +22,10 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     title: "سجلّ الأثر الموثّق",
     sample: "بيانات نموذجية",
     lead: "كلّ شهرٍ بسلسلته: دفعتك، ثم تحويلها إلى الجهة الميدانية، ثم تسليمها بمستند. لا يُعدّ هنا إلا ما قُيّد.",
+    leadUntold: "كلّ شهرٍ دفعته، بمبلغه ورقم إيصاله.",
+    paidMonths: ["أشهرٌ مدفوعة", "كلٌّ بإيصاله"],
+    paidOn: (date: string) => `دُفع في ${date}`,
+    paid: "دُفع",
     delivered: ["أشهرٌ وصلت موثّقة", "كلٌّ بمستند تسليم"],
     given: ["مجموع ما قدّمت", "في الأشهر المقيّدة"],
     reports: ["تقارير وصلتك", "من الجهة الميدانية"],
@@ -38,7 +42,7 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     partBack: (paid: string, back: string) => `دُفع ${paid}، ورُدّ إليك منه ${back}`,
     wholeBack: (paid: string) => `دُفع ${paid}، ورُدّ إليك كلّه`,
     deliveredOn: (date: string) => `سُلِّمت بمستند في ${date}`,
-    receipt: "مرجع الإيصال",
+    receipt: "رقم الإيصال",
     report: "من تقرير الشهر",
     open: "السجلّ الكامل",
     openLabel: (child: string, month: string) => `السجلّ الكامل لكفالة ${child}، ${month}`,
@@ -55,8 +59,7 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     ),
     showLess: "اعرض الأحدث فقط",
     emptyTitle: "سجلّك يبدأ مع أوّل دفعة",
-    emptyText:
-      "حين تُقيَّد دفعتك الأولى يظهر شهرها هنا. ولا يُعدّ تحويلٌ ولا تسليمٌ إلا بعد أن يُقيَّد.",
+    emptyText: "حين تُقيَّد دفعتك الأولى يظهر شهرها هنا.",
     nextTitle: "القادم",
     nextDocument: (month: string) =>
       `مستند تسليم ${month} يُضاف إلى هذا السجلّ حين تؤكّد الجهة الميدانية الوصول.`,
@@ -66,6 +69,10 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     title: "Documented record",
     sample: "Sample data",
     lead: "Each month with its chain: your payment, its transfer to the field organization, then delivery with a document. Only what has been recorded is counted here.",
+    leadUntold: "Your paid months, each with its amount and receipt number.",
+    paidMonths: ["Months paid", "each with its receipt"],
+    paidOn: (date: string) => `Paid on ${date}`,
+    paid: "Paid",
     delivered: ["Months delivered", "each with a delivery record"],
     given: ["Total you have given", "in the recorded months"],
     reports: ["Reports received", "from the field organization"],
@@ -82,15 +89,14 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
     partBack: (paid: string, back: string) => `${paid} paid, ${back} of it returned to you`,
     wholeBack: (paid: string) => `${paid} paid, all of it returned to you`,
     deliveredOn: (date: string) => `Delivered, with a document, on ${date}`,
-    receipt: "Receipt reference",
+    receipt: "Receipt number",
     report: "From the month's report",
     open: "Full record",
     openLabel: (child: string, month: string) => `Full record of ${child}'s sponsorship, ${month}`,
     showAll: pluralOf({ one: "Show {0} earlier month", other: "Show {0} earlier months" }),
     showLess: "Show the latest only",
     emptyTitle: "Your record begins with the first payment",
-    emptyText:
-      "Once your first payment is recorded, its month appears here. A transfer or a delivery is counted only after it is recorded.",
+    emptyText: "Once your first payment is recorded, its month appears here.",
     nextTitle: "Coming next",
     nextDocument: (month: string) =>
       `The delivery record for ${month} is added here once the field organization confirms receipt.`,
@@ -100,6 +106,9 @@ const COPY = defineCopy("components/impact/EvidenceLedger", {
 });
 
 const LATEST = 4;
+
+/** the number the donor holds; the trial's sample rows carry only their sample code */
+const receiptOf = (r: EvidenceMonth) => r.receiptNo ?? r.receipt;
 
 /**
  * «سجلّ الأثر الموثّق»: ما وصل فعلاً، شهراً شهراً، وكلّ شهرٍ بسلسلته (دُفع ← حُوِّل ← سُلِّم
@@ -133,7 +142,8 @@ export function EvidenceLedger({
   const totals = evidenceTotals(sorted);
   const shown = all ? sorted : sorted.slice(0, LATEST);
   const hidden = sorted.length - LATEST;
-  const delivered = useCountUp(totals.delivered, { run: inView });
+  const told = rows.length === 0 ? !!sample : rows.some((r) => r.told !== false);
+  const delivered = useCountUp(told ? totals.delivered : totals.paid, { run: inView });
   const reports = useCountUp(totals.reports, { run: inView });
 
   return (
@@ -151,7 +161,9 @@ export function EvidenceLedger({
           </span>
         )}
       </div>
-      <p className="mt-2 max-w-2xl text-small leading-7 text-muted-foreground">{c.lead}</p>
+      <p className="mt-2 max-w-2xl text-small leading-7 text-muted-foreground">
+        {told ? c.lead : c.leadUntold}
+      </p>
 
       {children}
 
@@ -163,8 +175,8 @@ export function EvidenceLedger({
         )}
       >
         <Figure
-          label={c.delivered[0]!}
-          unit={c.delivered[1]!}
+          label={(told ? c.delivered : c.paidMonths)[0]!}
+          unit={(told ? c.delivered : c.paidMonths)[1]!}
           value={String(delivered)}
           strong
           className="pe-4"
@@ -220,59 +232,68 @@ export function EvidenceLedger({
                   <p className="mt-1 truncate text-small text-muted-foreground">{r.child}</p>
                 </div>
                 <div className="min-w-0">
-                  <ol aria-label={c.chain(r.issue ? 0 : r.reached)} className="flex items-start">
-                    {c.steps.map((step, n) => {
-                      const done = !r.issue && r.reached > n;
-                      // a transfer nobody recorded is not a step under way
-                      const now = !r.issue && r.reached === n && n !== 1;
-                      return (
-                        <li key={step} className="relative min-w-0 flex-1">
-                          {n > 0 && (
+                  {r.told !== false && (
+                    <ol
+                      aria-label={c.chain(r.issue ? 0 : r.reached)}
+                      className="mb-3 flex items-start"
+                    >
+                      {c.steps.map((step, n) => {
+                        const done = !r.issue && r.reached > n;
+                        // a transfer nobody recorded is not a step under way
+                        const now = !r.issue && r.reached === n && n !== 1;
+                        return (
+                          <li key={step} className="relative min-w-0 flex-1">
+                            {n > 0 && (
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  "absolute end-1/2 top-3 -z-0 h-px w-full",
+                                  done ? "bg-primary" : "bg-border",
+                                )}
+                              />
+                            )}
                             <span
                               aria-hidden="true"
                               className={cn(
-                                "absolute end-1/2 top-3 -z-0 h-px w-full",
-                                done ? "bg-primary" : "bg-border",
+                                "relative z-10 mx-auto grid size-6 place-items-center rounded-full",
+                                done
+                                  ? "bg-primary text-primary-foreground"
+                                  : now
+                                    ? "border border-bridge bg-card"
+                                    : "border border-border bg-card",
                               )}
-                            />
-                          )}
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              "relative z-10 mx-auto grid size-6 place-items-center rounded-full",
-                              done
-                                ? "bg-primary text-primary-foreground"
-                                : now
-                                  ? "border border-bridge bg-card"
-                                  : "border border-border bg-card",
-                            )}
-                          >
-                            {done ? (
-                              <Check className="size-3.5" />
-                            ) : (
-                              now && <span className="size-1.5 rounded-full bg-bridge" />
-                            )}
-                          </span>
-                          <span
-                            className={cn(
-                              "mt-1.5 block px-1 text-center text-caption leading-5",
-                              done ? "font-bold text-foreground" : "text-muted-foreground",
-                            )}
-                          >
-                            {step}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                  <p className="mt-3 text-small leading-6 text-foreground">
+                            >
+                              {done ? (
+                                <Check className="size-3.5" />
+                              ) : (
+                                now && <span className="size-1.5 rounded-full bg-bridge" />
+                              )}
+                            </span>
+                            <span
+                              className={cn(
+                                "mt-1.5 block px-1 text-center text-caption leading-5",
+                                done ? "font-bold text-foreground" : "text-muted-foreground",
+                              )}
+                            >
+                              {step}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+                  <p className="text-small leading-6 text-foreground">
                     {r.issue
                       ? r.refunded
                         ? c.refunded
                         : c.issue
                       : r.reached === 3 && r.deliveredAt
                         ? c.deliveredOn(formatDate(r.deliveredAt, locale))
-                        : c.state[r.reached]}
+                        : r.told === false && r.reached === 1
+                          ? r.paidAt
+                            ? c.paidOn(formatDate(r.paidAt, locale))
+                            : c.paid
+                          : c.state[r.reached]}
                   </p>
                   {r.back && (!r.issue || r.refunded) && (
                     <p className="mt-1 text-small leading-6 text-muted-foreground" data-part-back>
@@ -296,17 +317,17 @@ export function EvidenceLedger({
                       </span>
                     </p>
                   )}
-                  {(r.receipt || r.sponsorshipId) && (
+                  {(receiptOf(r) || r.sponsorshipId) && (
                     <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted-foreground">
-                      {r.receipt && (
+                      {receiptOf(r) && (
                         <span className="inline-flex min-w-0 items-center gap-1.5">
                           <FileCheck2
                             className="size-3.5 shrink-0 text-bridge-ink"
                             aria-hidden="true"
                           />
-                          {isDemoCode(r.receipt) ? (
+                          {isDemoCode(receiptOf(r)) ? (
                             <span data-receipt className="font-sans text-foreground">
-                              {displayCode(r.receipt, locale, "receipt")}
+                              {displayCode(receiptOf(r), locale, "receipt")}
                             </span>
                           ) : (
                             <>
@@ -315,7 +336,7 @@ export function EvidenceLedger({
                                 dir="ltr"
                                 className="font-mono tabular-nums break-all text-foreground"
                               >
-                                {r.receipt}
+                                {receiptOf(r)}
                               </bdi>
                             </>
                           )}

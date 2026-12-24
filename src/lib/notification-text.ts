@@ -43,7 +43,7 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
       },
       sponsorship_started: {
         title: "Your sponsorship has started",
-        body: "Thank you. Each payment is recorded in My impact, and its transfer and delivery show there once recorded.",
+        body: "Thank you. Each payment is in My impact with its receipt.",
       },
       "sponsorship_started:sponsorship": {
         title: "Your sponsorship has started",

@@ -27,7 +27,7 @@ describe("journey ease", () => {
   });
 
   it("the way out of «اليوم» to a general programme is a full touch target", () => {
-    const link = read("./_authenticated/today.tsx").match(
+    const link = read("../components/sponsorship/SponsorToday.tsx").match(
       /<Link[^>]*to="\/support"[^>]*>\s*\{c\.general\}/,
     )?.[0];
     expect(link).toMatch(/\binline-flex min-h-11 items-center\b/);
@@ -35,7 +35,7 @@ describe("journey ease", () => {
 
   it("the thanks page offers saving to an account in two steps on the existing claim", () => {
     const src = read("./support_.thanks.tsx");
-    expect(src).toContain("احفظ كفالتك في حسابك");
+    expect(src).toContain("احفظ دعمك في حسابك");
     expect(src).toContain("data-claim-steps");
     expect(src).toContain("verifyGuestClaimCode");
   });

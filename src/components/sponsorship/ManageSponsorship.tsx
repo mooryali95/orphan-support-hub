@@ -16,6 +16,9 @@ import {
   resumeSponsorship,
   type MySponsorship,
 } from "@/lib/sponsorships.functions";
+import { JustResumed } from "@/components/sponsorship/JustResumed";
+import { ContactLine } from "@/components/support/ContactLine";
+import { endingOn, useStateWords } from "@/components/sponsorship/state-words";
 import { pausedOpenly, useStatusLabel } from "@/components/sponsorship/status-copy";
 import { formatDate, formatMoney, isolate } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
@@ -37,8 +40,6 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     monthly: (amount: string) => `${amount} شهرياً`,
     once: (amount: string) => `${amount} لمرّة واحدة`,
     since: (date: string) => `منذ ${date}`,
-    pausedUntil: (date: string) => `موقوفة بطلبك حتى ${date}، ثم تُستأنف تلقائياً.`,
-    endsOn: (date: string) => `تنتهي في ${date} بعد آخر شهرٍ مدفوع، ولا يُحصَّل منك شيءٌ بعدها.`,
     ended: "انتهت هذه الكفالة، فلا شيء فيها يُغيَّر. يبقى سجلّها وأثرها في صفحتها.",
     details: "رحلة الطفل والإيصالات",
     childFile: "ملفّ الطفل",
@@ -91,10 +92,6 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     monthly: (amount: string) => `${amount} monthly`,
     once: (amount: string) => `${amount} once`,
     since: (date: string) => `since ${date}`,
-    pausedUntil: (date: string) =>
-      `Paused at your request until ${date}, then it resumes on its own.`,
-    endsOn: (date: string) =>
-      `Ends on ${date} after the last paid month. Nothing is collected after that.`,
     ended:
       "This sponsorship has ended, so nothing in it can change. Its record and impact stay on its page.",
     details: "The child's journey and receipts",
@@ -209,6 +206,7 @@ function ManageBody({ s }: { s: MySponsorship }) {
   const c = useCopy(COPY);
   const locale = useLocale();
   const statusLabel = useStatusLabel();
+  const words = useStateWords();
   const qc = useQueryClient();
   const demo = useDemo();
   const listKey = useDataKey(["my-sponsorships"]);
@@ -225,18 +223,16 @@ function ManageBody({ s }: { s: MySponsorship }) {
   const money = formatMoney(s.amount, s.currency, locale);
   const pending = s.status === "pending_payment";
 
+  // بعد الفعل يُحمل القارئ إلى الجملة التي تقول ما صارت إليه كفالته، لا إلى زرٍّ لم يعد له عمل.
+  const stateLine = useRef<HTMLParagraphElement>(null);
   const done = async () => {
-    setMode(null);
     await qc.invalidateQueries({ queryKey: listKey });
+    if (stateLine.current) opener.current = stateLine.current;
+    setMode(null);
   };
 
-  const state = s.cancel_effective_at
-    ? c.endsOn(formatDate(s.cancel_effective_at, locale))
-    : s.status === "paused" && s.paused_until
-      ? c.pausedUntil(formatDate(s.paused_until, locale))
-      : a.ended
-        ? c.ended
-        : null;
+  const state =
+    endingOn(s) || (s.status === "paused" && s.paused_until) ? words(s) : a.ended ? c.ended : null;
   // الموقوفة بلا موعد لا تُستأنف بزرّ الإيقاف المؤقّت: حالها وزرّها في `ChargeStopNotice`.
   const open = pausedOpenly(s);
 
@@ -254,16 +250,22 @@ function ManageBody({ s }: { s: MySponsorship }) {
           <h2 className="min-w-0 text-h2 leading-snug font-bold text-balance">
             {c.title(isolate(name))}
           </h2>
-          <Badge variant={s.status === "active" ? "default" : "secondary"}>
-            {statusLabel(s.status)}
-          </Badge>
+          {!endingOn(s) && (
+            <Badge variant={s.status === "active" ? "default" : "secondary"}>
+              {statusLabel(s.status)}
+            </Badge>
+          )}
         </div>
         <p className="mt-2 text-small text-muted-foreground tabular-nums">
           {s.type === "monthly" ? c.monthly(money) : c.once(money)} ·{" "}
           {c.since(formatDate(s.started_at ?? s.created_at, locale))}
         </p>
         {state && (
-          <p className="mt-3 rounded-xl bg-bridge/8 px-3 py-2 text-small leading-7 text-bridge-ink">
+          <p
+            ref={stateLine}
+            tabIndex={-1}
+            className="mt-3 scroll-mt-24 rounded-xl bg-bridge/8 px-3 py-2 text-small leading-7 font-semibold text-bridge-ink outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             {state}
           </p>
         )}
@@ -295,6 +297,7 @@ function ManageBody({ s }: { s: MySponsorship }) {
         </div>
       </header>
 
+      <JustResumed id={s.id} name={name} />
       {open && (
         <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
           <ChargeStopNotice sponsorshipId={s.id} name={name} amount={money} />
@@ -356,6 +359,8 @@ function ManageBody({ s }: { s: MySponsorship }) {
           <ChildTimeline orphanId={s.orphan.id} name={name} />
         </section>
       )}
+
+      {!open && <ContactLine />}
 
       <BottomSheet open={mode !== null} onOpenChange={(v) => !v && setMode(null)}>
         <BottomSheetContent keepTarget returnFocusTo={opener}>

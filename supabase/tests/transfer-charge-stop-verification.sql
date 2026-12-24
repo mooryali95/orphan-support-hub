@@ -39,7 +39,7 @@ BEGIN
 END $$;
 CREATE FUNCTION pg_temp.freeze(_n INTEGER) RETURNS void LANGUAGE sql AS $$
   INSERT INTO public.orphan_freezes (orphan_id, reason, reason_code, frozen_by)
-  VALUES (pg_temp.child(_n), 'سببٌ لا يُعرض', 'review', pg_temp.who('officer')) $$;
+  VALUES (pg_temp.child(_n), 'سببٌ لا يُعرض', 'documents', pg_temp.who('officer')) $$;
 CREATE FUNCTION pg_temp.thaw(_n INTEGER) RETURNS void LANGUAGE sql AS $$ DELETE FROM public.orphan_freezes WHERE orphan_id = pg_temp.child(_n) $$;
 CREATE FUNCTION pg_temp.charge(_s UUID) RETURNS text LANGUAGE sql AS $$
   SELECT x->>'charge' FROM jsonb_array_elements(pg_temp.as_user('sponsor', 'my_giving_state()')->'sponsorships') x WHERE x->>'id' = _s::text $$;
@@ -628,6 +628,7 @@ BEGIN
 END $$;
 CREATE FUNCTION pg_temp.issue(_s UUID, _kind TEXT) RETURNS uuid LANGUAGE sql AS $$
   SELECT id FROM public.money_issues WHERE sponsorship_id = _s AND kind = _kind ORDER BY (status = 'open') DESC, created_at DESC LIMIT 1 $$;
+CREATE FUNCTION pg_temp.paid_sp(_n INTEGER) RETURNS uuid LANGUAGE sql AS $$ SELECT id FROM public.sponsorships WHERE orphan_id = pg_temp.child(_n) ORDER BY created_at DESC LIMIT 1 $$;
 CREATE FUNCTION pg_temp.paid_of(_s UUID) RETURNS uuid LANGUAGE sql AS $$ SELECT id FROM public.sponsorship_payments WHERE sponsorship_id = _s $$;
 SAVEPOINT t;
 
@@ -814,6 +815,32 @@ BEGIN
   SELECT body INTO _body FROM public.notifications WHERE user_id = pg_temp.who('sponsor') AND entity_id = _s;
   PERFORM pg_temp.must(pg_temp.told(_s) = 'sponsorship' AND _body NOT LIKE '%سنرد%', 'وُعد بردّ شهرٍ يصل إلى الطفل: ' || COALESCE(_body, 'لا شيء'));
   RAISE NOTICE 'PASS — CS-30: خصمٌ متأخّر بعد قرار الردّ يقول إنه يُردّ، ولا يوعد به غيره';
+END $$;
+ROLLBACK TO t;
+
+-- CS-31 طفلٌ مجمّد للمراجعة أو الحماية: المدير ينتظر ولا ينهي كفالته بالردّ، والجواب واحدٌ في الحالين، والمسؤول يردّ.
+-- ونقصُ الأوراق للمديرين كلّهم. وما انتهت كفالته أو غادر طفلها لا يسأل المدير فيه عن تجميد.
+DO $$
+DECLARE _s UUID; _i UUID; _code TEXT; _n INT := 0; _j JSONB; _ctx JSONB := '[]';
+BEGIN
+  FOREACH _code IN ARRAY ARRAY['review', 'safeguarding'] LOOP
+    _n := _n + 1; _s := pg_temp.month_held(_n); _i := pg_temp.issue(_s, 'charge_held_month');
+    UPDATE public.orphan_freezes SET reason_code = _code WHERE orphan_id = pg_temp.child(_n);
+    _j := pg_temp.as_user('plain', format('admin_charge_hold_context(%L)', _i));
+    _ctx := _ctx || jsonb_build_array(_j - 'payments');
+    PERFORM pg_temp.must((_j->>'officer_decides')::boolean, 'الشاشة لا تعرف أنّ الردّ للمسؤول: ' || _j::text);
+    PERFORM pg_temp.want('يردّ مديرٌ ' || _code, 'plain', format('admin_charge_hold_decide(%L, %L, %L)', _i, 'refund', 'طال الانتظار فنردّ'), 'officer_decides');
+    PERFORM pg_temp.must((SELECT status = 'active' FROM public.sponsorships WHERE id = _s) OR (SELECT status = 'paused' FROM public.sponsorships WHERE id = _s), 'انتهت كفالة طفلٍ مجمّد');
+    PERFORM pg_temp.must(pg_temp.issues(_s, 'refund_due') = 0, 'وُعد بردٍّ بلا مسؤول');
+  END LOOP;
+  PERFORM pg_temp.must(_ctx->0 = _ctx->1, 'الشاشة تفرّق بين المراجعة والحماية: ' || _ctx::text);
+  -- وينتظر المدير فيها كغيرها
+  PERFORM pg_temp.want('ينتظر', 'plain', format('admin_charge_hold_decide(%L, %L, %L)', pg_temp.issue(pg_temp.paid_sp(1), 'charge_held_month'), 'wait', 'ننتظر المراجعة'), 'ok');
+  -- والمسؤول يردّ
+  _j := pg_temp.as_user('officer', format('admin_charge_hold_context(%L)', _i));
+  PERFORM pg_temp.must(NOT (_j->>'officer_decides')::boolean, 'المسؤول يُردّ إلى نفسه');
+  PERFORM pg_temp.want('يردّ المسؤول', 'officer', format('admin_charge_hold_decide(%L, %L, %L)', _i, 'refund', 'أُغلقت المراجعة فنردّ'), 'ok');
+  RAISE NOTICE 'PASS — CS-31: لا تنتهي كفالة طفلٍ مجمّدٍ للمراجعة أو الحماية بلا مسؤول الحماية';
 END $$;
 ROLLBACK TO t;
 ROLLBACK;

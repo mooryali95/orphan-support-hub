@@ -319,7 +319,8 @@ BEGIN
     FOREACH _code IN ARRAY ARRAY['review', 'review', 'safeguarding'] LOOP
       BEGIN
         PERFORM setval('public.integrity_log_id_seq', _seq);
-        PERFORM set_config('request.jwt.claims', _admin, true);
+        -- الحماية يجمّد بها المسؤول والمراجعة أيّ مدير: اسمُ من جمّد لا يقول أيّهما.
+        PERFORM set_config('request.jwt.claims', CASE _code WHEN 'safeguarding' THEN _officer ELSE _admin END, true);
         _r := public.admin_orphan_freeze(_o, _secret, _code);
         IF (_r->>'ok')::boolean IS NOT TRUE THEN RAISE EXCEPTION 'FAIL — لم يُجمَّد: %', _r; END IF;
         _safe := pg_temp.reads(pg_temp.u(_who.n), _who.aal);
@@ -385,6 +386,27 @@ BEGIN
      OR (public.admin_orphan_unfreeze(_o)->>'ok')::boolean IS NOT TRUE THEN
     RAISE EXCEPTION 'FAIL — تجميد الأوراق لا يقرؤه المدير أو لا يرفعه';
   END IF;
+  -- من جمّد ومن رفع: لا يُسمّى لغير المسؤول إلا في الأوراق، لا في سجلّ القرارات ولا في الجدول نفسه، ويقول الصفّ إنّه حُجب.
+  PERFORM set_config('request.jwt.claims', replace(_officer, 'aal2', 'aal1'), true);
+  PERFORM public.admin_orphan_unfreeze(_o);
+  PERFORM set_config('request.jwt.claims', _admin, true);
+  SET LOCAL ROLE authenticated;
+  SELECT string_agg(DISTINCT x->>'action' || ':' || COALESCE(x->'detail'->>'code', '-') || ':' || (x->>'actor' IS NOT NULL) || ':' || COALESCE(x->'detail'->>'unnamed', '-'), ' ')
+    INTO _diff FROM jsonb_array_elements(public.admin_decision_log(_o, 'security')->'rows') x;
+  IF _diff IS DISTINCT FROM 'sec_mfa_required:review:false:true sec_orphan_frozen:-:false:true sec_orphan_frozen:documents:true:- '
+      || 'sec_orphan_frozen:review:false:true sec_orphan_unfrozen:documents:true:- sec_orphan_unfrozen:review:false:true' THEN
+    RAISE EXCEPTION 'FAIL — سجلّ القرارات يسمّي من جمّد للحماية، أو يخفي من جمّد للأوراق: %', _diff;
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.integrity_log WHERE orphan_id = _o AND public.freeze_actor_hidden(kind, detail)) THEN
+    RAISE EXCEPTION 'FAIL — المدير يقرأ من الجدول من جمّد للحماية';
+  END IF;
+  PERFORM set_config('request.jwt.claims', _officer, true);
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(public.admin_decision_log(_o, 'security')->'rows') x
+              WHERE x->>'actor' IS NULL AND x->'detail'->>'code' IS NOT NULL) THEN
+    RAISE EXCEPTION 'FAIL — المسؤول لا يقرأ من جمّد';
+  END IF;
+  RESET ROLE;
+  RAISE NOTICE 'PASS — من جمّد للمراجعة أو الحماية لا يُسمّى إلا لمسؤول الحماية';
   RAISE NOTICE 'PASS — المراجعة والحماية لا يرفعهما إلا المسؤول، والأوراق للإدارة كلّها';
 END $$;
 

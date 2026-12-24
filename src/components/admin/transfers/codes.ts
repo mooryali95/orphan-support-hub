@@ -97,6 +97,10 @@ const ar: Codes = {
       what: "كلّ خطوةٍ يلزمها شخصٌ واحد على الأقلّ وخمسةٌ على الأكثر.",
       next: "راجع الأسماء في الخطوات الثلاث.",
     },
+    people_unknown: {
+      what: "لم تقل إنك تعرف المسمّين الثلاثة.",
+      next: "تأكّد أنهم أشخاصٌ حقيقيون مختلفون، ثم ضع العلامة وفعّل الإعداد.",
+    },
     role_mismatch: {
       what: "أحد المسمّين ليس له الدور المطلوب.",
       next: "المعتمِد مشرفٌ في الإدارة، والمجهِّز من فريق الدولة، والمؤكِّد مشرف الدولة أو مشرفٌ في الإدارة.",
@@ -261,6 +265,10 @@ const ar: Codes = {
       what: "صورة الإيصال هذه مسجّلةٌ لطفلٍ آخر.",
       next: "لكلّ طفلٍ إيصاله. صوّروا إيصال هذا الطفل وحده.",
     },
+    slip_same: {
+      what: "هذه صورة التسجيل السابق نفسها.",
+      next: "تغيّر المبلغ أو اليوم، فصوّروا إيصالاً جديداً يحمله.",
+    },
     upload_failed: {
       what: "لم تصل صورة الإيصال كاملة.",
       next: "تأكّدوا من الاتصال وأعيدوا الحفظ. ما كتبتموه باقٍ في مكانه.",
@@ -273,6 +281,10 @@ const ar: Codes = {
       what: "تغيّر ملفّ الإيصال بعد تسجيله.",
       next: "اطلب من الجهة تصويره وتسجيله من جديد، ولا تؤكّد هذا الملفّ.",
     },
+    slip_not_opened: {
+      what: "لم تفتح إيصال هذا الطفل بعد آخر تسجيل.",
+      next: "افتحه واقرأ المبلغ والتوقيع، ثم أعد هذه الخطوة.",
+    },
     handover_missing: {
       what: "لم تسجّل الجهة التسليم بعد.",
       next: "انتظر تسجيلها، أو تواصل معها.",
@@ -282,7 +294,7 @@ const ar: Codes = {
       next: "اطلب من الجهة تسليم الباقي وتعديل التسجيل بإيصالٍ جديد، ثم أكّد.",
     },
     received_unverified: {
-      what: "المبلغ الذي وصل الجهة لم يُقبل بعد: نقص عمّا أُرسل، أو سعره بعيدٌ عن سعر المنصّة، أو لا سعر لعملته عندنا.",
+      what: "المبلغ الذي وصل الجهة لم يُقبل بعد: نقص عمّا أُرسل، أو لا يكفي سعر المنصّة ليُصدَّق سعره.",
       next: "يقبله مشرفٌ لم يشارك في هذا التحويل بعد أن يرى إشعار البنك، ثم أعد هذه الخطوة.",
     },
     return_pending: {
@@ -455,6 +467,10 @@ const en: Codes = {
       what: "Each step needs at least one person and at most five.",
       next: "Check the names in all three steps.",
     },
+    people_unknown: {
+      what: "You have not said that you know the named people.",
+      next: "Make sure they are real and different people, then tick the box and activate the settings.",
+    },
     role_mismatch: {
       what: "One of the named people does not have the role needed.",
       next: "The approver is an admin, the preparer is on the country team, and the confirmer is the country supervisor or an admin.",
@@ -608,6 +624,10 @@ const en: Codes = {
       what: "This slip photo is already recorded for another child.",
       next: "Each child has their own slip. Take a photo of this child's slip only.",
     },
+    slip_same: {
+      what: "This is the same photo as the earlier record.",
+      next: "The amount or the day changed, so take a photo of a new slip that carries it.",
+    },
     upload_failed: {
       what: "The slip photo did not arrive in full.",
       next: "Check your connection and save again. What you typed is still there.",
@@ -620,6 +640,10 @@ const en: Codes = {
       what: "The slip file changed after it was recorded.",
       next: "Ask the organization to photograph and record it again. Do not confirm this file.",
     },
+    slip_not_opened: {
+      what: "You have not opened this child's slip since it was last recorded.",
+      next: "Open it, read the amount and the signature, then repeat this step.",
+    },
     handover_missing: {
       what: "The organization has not recorded the handover yet.",
       next: "Wait for their record, or contact them.",
@@ -629,7 +653,7 @@ const en: Codes = {
       next: "Ask the organization to hand over the rest and record it again with a new slip. Then confirm.",
     },
     received_unverified: {
-      what: "The amount that reached the organization is not accepted yet: it is less than what was sent, its rate is far from the platform rate, or we hold no rate for its currency.",
+      what: "The amount that reached the organization is not accepted yet: it is less than what was sent, or the platform rate cannot vouch for its rate.",
       next: "An admin who took no part in this transfer accepts it after seeing the bank advice. Then repeat this step.",
     },
     return_pending: {

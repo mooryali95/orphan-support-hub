@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // رحلة الكافل على الشيفرة الحقيقية (لا /try) وبيانات مزروعة: الصفحة الرئيسية وشريط
 // «أطفالٌ ينتظرون كافلاً»، ثم /orphans، ثم صفحة طفل، ثم ورقة الدعم (شهريٌّ افتراضاً،
-// بعملة الدافع، و«خيارات أخرى»)، ثم بدء كفالةٍ شهرية للضيف بالمزوّد التجريبي حتى صفحة
-// الشكر و«احفظ كفالتك في حسابك». Sprint 2 · E1 في docs/product/backlog.ar.md.
+// بعملة الدافع، و«مرّة واحدة، أو رسالة…»)، ثم بدء كفالةٍ شهرية للضيف بالمزوّد التجريبي حتى صفحة
+// الشكر و«احفظ دعمك في حسابك». Sprint 2 · E1 في docs/product/backlog.ar.md.
 //
 // Sponsor journey on real (non trial) code with seeded data, at 390x844 in Arabic
 // and English. The thanks page, the /claim invalid link state and «أثري» for the
@@ -62,7 +62,7 @@ export const CLAIM_BAD = /الرابط غير صالح|This link isn't valid/;
 const PAY_NAME = /ادفع الشهر الأوّل|Pay the first month/;
 /** عنوان عرض الحفظ في صفحة الشكر (claimTitle وmonthlyClaimTitle في support_.thanks.tsx). */
 export const CLAIM_TITLE =
-  /احفظ كفالتك في حسابك|Save your support to your account|سجّل الآن لتتعرّف على من تكفله|Sign up now to meet who you sponsor/;
+  /احفظ دعمك في حسابك|Save your support to your account|سجّل الآن لتتعرّف على من تكفله|Sign up now to meet who you sponsor/;
 
 /** وضع المنصّة المكتوب في src/config/platform.ts: في «trial» يُخفى شريط الرئيسية عمداً. */
 export function platformMode(source) {
@@ -477,6 +477,24 @@ async function noForcedSignIn(page, where, failures) {
   if (await blocking.count()) failures.push(`${where}: a blocking or sign in dialog opened`);
 }
 
+/** لوحة الإشعارات على الهاتف: كلّها داخل الشاشة، وEscape يغلقها ويعيد التركيز إلى الجرس. */
+async function checkBell(page, width, where) {
+  const at = `${where} bell at ${width}`;
+  await page.setViewportSize({ width, height: 844 });
+  const bell = page.locator('button[aria-controls="notification-panel"]');
+  await bell.click();
+  const box = await page.locator("#notification-panel").boundingBox();
+  const out = [];
+  if (!box || box.x < 0 || box.x + box.width > width)
+    out.push(`${at}: the panel is cut (x ${box?.x}, width ${box?.width})`);
+  await page.keyboard.press("Escape");
+  if (await page.locator("#notification-panel").count())
+    out.push(`${at}: Escape leaves the panel open`);
+  else if (!(await bell.evaluate((b) => b === document.activeElement)))
+    out.push(`${at}: focus is lost after Escape`);
+  return out;
+}
+
 async function main(env = process.env) {
   const { playwright } = requireDeps(["playwright", "axe-core"]);
   const axeSrc = axeSource();
@@ -570,7 +588,7 @@ async function main(env = process.env) {
       await page.waitForURL(`**/orphans/${target.id}**`, { timeout: 30000 });
     });
 
-    // 3) صفحة الطفل وورقة الدعم: شهريٌّ افتراضاً، عملة الدافع، «خيارات أخرى».
+    // 3) صفحة الطفل وورقة الدعم: شهريٌّ افتراضاً، عملة الدافع، «مرّة واحدة، أو رسالة…».
     const sheetOk = await step("child page", async (where) => {
       if (!page.url().includes(target.id))
         await page.goto(`${BASE}/orphans/${target.id}`, { waitUntil: "load", timeout: 60000 });
@@ -593,7 +611,7 @@ async function main(env = process.env) {
       const more = form.locator("[data-more-options]");
       await more.locator("summary").click();
       if (!(await more.evaluate((d) => d.open)))
-        failures.push(`${where}: «خيارات أخرى» did not open`);
+        failures.push(`${where}: «مرّة واحدة، أو رسالة…» did not open`);
       const checked = await more.locator("[role=radio][aria-checked=true]").innerText();
       if (!/شهري|Monthly/i.test(checked))
         failures.push(`${where}: the default cadence is not monthly (${checked})`);
@@ -605,8 +623,50 @@ async function main(env = process.env) {
       await audit(page, `${where} (more options)`, failures, warnings, axeSrc);
       await more.locator("#message").fill("");
       await unsent.waitFor({ state: "detached", timeout: 10000 });
+      // once is once in the amount's own label too, and back to monthly before paying
+      const [every, once] = [
+        more.locator("[role=radio]").first(),
+        more.locator("[role=radio]").last(),
+      ];
+      await once.click();
+      const onceLabel = (await form.locator("label[for=amount]").innerText()).trim();
+      if (/شهري|Monthly/i.test(onceLabel))
+        failures.push(`${where}: the amount still says monthly after once (${onceLabel})`);
+      await every.click();
       await more.locator("summary").click();
+      // the bar that leads to the form is gone while the form is on the screen
+      await monthly.getByRole("button", { name: PAY_NAME }).scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      if (await page.locator('a[href="#sponsor-form"]').count())
+        failures.push(`${where}: the bar still covers the form it leads to`);
+      // whoever pays in a language the account pages do not speak yet is told before paying
+      const told = await monthly.locator("[data-account-arabic]").count();
+      if (told !== (lang === "ar" ? 0 : 1))
+        failures.push(`${where}: ${told} notes about the language of the account pages`);
     });
+
+    // 3ب) «ادعم هذا المكان بلا حساب»: المكان مختار، فبطاقته وزرّ دفعها أوّل ما يُرى ولا يغطّيهما شيء.
+    if (sheetOk)
+      await step("/support for the child's place", async (where) => {
+        const place = withTimeouts(await ctx.newPage());
+        await place.goto(`${BASE}/orphans/${target.id}`, { waitUntil: "load", timeout: 60000 });
+        const door = place.locator("[data-guest-general]");
+        await door.waitFor({ state: "visible", timeout: 30000 });
+        await door.click();
+        await place.waitForURL(/\/support\?c=/, { timeout: 30000 });
+        await place.locator("#picks").waitFor({ state: "attached", timeout: 30000 });
+        const act = place.locator("[data-sheet-cta] button").first();
+        await act.waitFor({ state: "visible", timeout: 30000 });
+        await place.waitForTimeout(500);
+        const open = await act.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const at = document.elementFromPoint(r.left + r.width / 2, r.bottom - 4);
+          return r.top >= 0 && r.bottom <= innerHeight && !!at && el.contains(at);
+        });
+        if (!open)
+          failures.push(`${where}: the pay button is off the screen or covered on arrival`);
+        await place.close();
+      });
 
     // 4) بدء الكفالة الشهرية للضيف: المزوّد التجريبي يعيد إلى صفحة الشكر مباشرةً.
     let guestId = null;
@@ -622,7 +682,7 @@ async function main(env = process.env) {
         guestId = new URL(page.url()).searchParams.get("g");
       });
 
-    // 5) حدث الدفع الموقَّع إلى مسار الـwebhook الحقيقي، ثم «احفظ كفالتك في حسابك».
+    // 5) حدث الدفع الموقَّع إلى مسار الـwebhook الحقيقي، ثم «احفظ دعمك في حسابك».
     if (guestId)
       await step("/support/thanks", async (where) => {
         const [g] = await rest(
@@ -631,6 +691,17 @@ async function main(env = process.env) {
           `/rest/v1/guest_supports?select=amount,currency,provider,provider_checkout_id&id=eq.${guestId}`,
         );
         if (g?.provider !== "fake") throw new Error(`checkout provider is ${g?.provider}`);
+        // قبل التأكيد: المبلغ و«لا تدفع مرّةً أخرى»، بلا بابٍ إلى دفعةٍ ثانية ولا زرّ إلغاء
+        const main = page.locator("main");
+        await main.locator("[data-pending-amount]").waitFor({ state: "visible", timeout: 45000 });
+        const waiting = await main.innerText();
+        if (!(await main.locator("[data-pay-once]").count()))
+          failures.push(`${where}: the waiting page does not say to pay once only`);
+        if (
+          (await main.locator('a[href^="/support"]').count()) ||
+          /ألغِ الكفالة|Cancel the monthly/.test(waiting)
+        )
+          failures.push(`${where}: a second payment or a cancel is offered before confirmation`);
         const { raw, signature } = signedEvent(
           {
             id: `evt_journey_${guestId}`,
@@ -654,7 +725,7 @@ async function main(env = process.env) {
         const claim = page.locator("[data-guest-claim]");
         await claim.waitFor({ state: "visible", timeout: 45000 });
         const text = await claim.innerText();
-        // monthly guests read the monthly title (meet who you sponsor); one-off guests «احفظ كفالتك في حسابك»
+        // monthly guests read the monthly title (meet who you sponsor); one-off guests «احفظ دعمك في حسابك»
         if (!CLAIM_TITLE.test(text))
           failures.push(`${where}: no offer to save the sponsorship to an account`);
         const head = await page.locator("[data-thanks-headline]").innerText();
@@ -664,10 +735,24 @@ async function main(env = process.env) {
         if (!(await claim.locator("button, a[href]").count()))
           failures.push(`${where}: no action in the claim offer`);
         await auditMatrix(page, where, failures, warnings, axeSrc);
+
+        // من أغلق الصفحة يعود إلى إيصاله من الجهاز نفسه: `/claim` بلا رابط، وسطرٌ في صفحة «ادعم»
+        const later = withTimeouts(await ctx.newPage());
+        await later.goto(`${BASE}/claim`, { waitUntil: "load", timeout: 60000 });
+        await later
+          .locator('[data-thanks-headline="paid"]')
+          .waitFor({ state: "visible", timeout: 45000 })
+          .catch(() => failures.push(`${where}: closing the page loses the receipt`));
+        await later.goto(`${BASE}/support`, { waitUntil: "load", timeout: 60000 });
+        await later
+          .locator(`[data-kept-receipt][href*="${guestId}"]`)
+          .waitFor({ state: "visible", timeout: 45000 })
+          .catch(() => failures.push(`${where}: /support has no way back to the receipt`));
+        await later.close();
       });
 
     // 6) /claim: الحالة التي تبلغها الجولة دون بريدٍ حقيقي هي الرابط الباطل (رمزٌ لا يطابق شيئاً).
-    // رمز صفحة الشكر يبقى في ذاكرة المتصفّح وحدها، والرابط الصالح يصل بالبريد فقط.
+    // الرابط الصالح يصل بالبريد فقط؛ وإيصال هذا الجهاز فُحص في الخطوة السابقة.
     await step("/claim (invalid link)", async (where) => {
       await page.goto(`${BASE}/claim#t=${"x".repeat(43)}`, { waitUntil: "load", timeout: 60000 });
       await page
@@ -720,6 +805,7 @@ async function main(env = process.env) {
         if (new URL(page.url()).pathname.startsWith("/auth"))
           throw new Error("the signed in sponsor was sent to sign in");
         await auditMatrix(page, where, failures, warnings, axeSrc);
+        for (const width of [390, 360]) failures.push(...(await checkBell(page, width, where)));
         walked.push(where);
       } catch (e) {
         failures.push(`${where}: ${String(e.message).split("\n")[0].slice(0, 200)}`);

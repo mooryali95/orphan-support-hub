@@ -1,4 +1,4 @@
-// صفوف «اليوم» لا تتحرّك من تحت الإصبع: ما فوقها (الملخّص وباب التحويلات) وما يدخل بينها (طوابيرُ تصل
+// صفوف «اليوم» لا تتحرّك من تحت الإصبع: ما فوقها (الملخّص وبابا البلاغات والتحويلات) وما يدخل بينها (طوابيرُ تصل
 // متفرّقة) يسبقها أو يأتي معها، ولا تردّ كتابةُ البحث الصفحةَ إلى أعلاها. صفٌّ ينزل بين الضغط والرفع لا
 // يُفتح، ولا يعرف الضاغط لماذا. يمشيه e2e-transfers.mjs على خادمه الوهمي، وكلّ جوابٍ يتأخّر وحده مرّة.
 import { withTimeouts } from "./e2e-guard.mjs";
@@ -13,9 +13,14 @@ const INBOX = Array.from({ length: 5 }, (_, i) => ({
   subtitle: "188.00 SAR · refund_due",
   created_at: hours(i + 1),
 }));
+// بلاغٌ واحد لم يُجَب: باب مسؤول الحماية فوق الصفوف
+const REPORTS = [
+  { id: "00000000-0000-4000-8000-0000000000b1", status: "new", first_responded_at: null },
+];
 const LAG = 700;
 const LATE = {
   "the door": ["getTransferTurns"],
+  "the officer's door": ["listTickets"],
   "the other queues": ["listAlerts", "getQueueCounts", "getTrustOverview"],
   "the summary's file": ["TodayTiles"],
 };
@@ -29,6 +34,8 @@ function todayWorld(lang) {
     getTransferTurns: ok([{}, {}]),
     getTrustOverview: ok([]),
     getQueueCounts: ok({}),
+    amSafeguardingOfficer: ok(true),
+    listTickets: ok(REPORTS),
     listAlerts: ok([
       {
         id: "00000000-0000-4000-8000-0000000000a1",

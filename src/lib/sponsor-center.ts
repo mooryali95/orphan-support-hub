@@ -203,6 +203,15 @@ export function resumesOn(paidThrough: string | null, months: number, now = new 
   return addMonths(from, months).toISOString();
 }
 
+/**
+ * إلى متى دُفع، كما سيحسبه الخادم عند الإنهاء والإيقاف: لا يُقال للكافل تاريخٌ ثم يُكتب غيره.
+ * بيانات التجربة لا تحمله فيُقرأ موعد دفعتها القادمة.
+ */
+export const paidThrough = (l: SponsorshipLedger | null | undefined): string | null =>
+  (l?.sponsorship.paid_through === undefined
+    ? l?.sponsorship.next_charge_at
+    : l.sponsorship.paid_through) ?? null;
+
 /** موعد نفاذ الإنهاء: المعلّق فوراً، والجارية بعد آخر ما دُفع. */
 export function endsOn(
   s: Pick<MySponsorship, "status">,
@@ -240,6 +249,9 @@ export type StatementLine = {
   currency: string;
   paid_at: string | null;
   receipt_url: string | null;
+  /** سطرُ مردودٍ وحده: يوم ردّه ورقم إشعاره */
+  refundedOn?: string | null;
+  creditNote?: string | null;
 };
 export type StatementChild = {
   sponsorshipId: string;
@@ -252,7 +264,8 @@ export type CurrencyLine = { currency: string; received: number; refunded: numbe
 export type Statement = { year: number; children: StatementChild[]; totals: CurrencyLine[] };
 
 /** السنة التي تُنسب إليها الفاتورة: يوم الدفع، وإلا شهرها في السجلّ. */
-const yearOf = (p: LedgerPayment, month: string) => Number((p.paid_at ?? month).slice(0, 4));
+const yearOf = (p: LedgerPayment, month: string) =>
+  Number((p.paid_at ? moneyMonth(p.paid_at) : month).slice(0, 4));
 
 const lineOf = (p: LedgerPayment, month: string): StatementLine => ({
   invoice_no: p.invoice_no,
@@ -286,7 +299,13 @@ export function statementFor(year: number, ledgers: readonly SponsorshipLedger[]
         if (p.status !== "paid" && p.status !== "refunded") continue;
         paid.push(lineOf(p, m.month));
         const back = p.status === "refunded" ? Number(p.amount) : refundOf(p)?.back;
-        if (back) refunded.push({ ...lineOf(p, m.month), amount: back });
+        if (back)
+          refunded.push({
+            ...lineOf(p, m.month),
+            amount: back,
+            refundedOn: p.refunded_on ?? null,
+            creditNote: p.credit_note_no ?? null,
+          });
       }
     }
     for (const p of paid) bump(p.currency, "received", p.amount);

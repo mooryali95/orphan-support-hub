@@ -23,7 +23,7 @@ import { countryName, normalize } from "@/lib/countries";
 import { payableOptions } from "@/lib/currency";
 import { readLastGift, saveLastGift, type LastGift } from "@/lib/last-gift";
 import { forPlaceAr } from "@/lib/for-place";
-import { claimStorageKey } from "@/lib/claim-token";
+import { keepClaim } from "@/lib/kept-claim";
 import { deviceId } from "@/lib/device-id";
 import { startAccountCheckout, startGuestCheckout } from "@/lib/guest-checkout.functions";
 import { getFundOffices } from "@/lib/fund-offices.functions";
@@ -82,7 +82,7 @@ const COPY = defineCopy("components/support/SupportSheet", {
     insteadOfPayGeneral: (a: string) => `سجّل تعهّداً شهرياً بمبلغ ${a}، عامّ بتقدير الندوة`,
     payNow: (a: string, place: string) => `ادعم ${place} بمبلغ ${a}`,
     payGeneral: (a: string) => `ادعم بمبلغ ${a}، عامّ بتقدير الندوة`,
-    noAccount: "لا حاجة لحساب. ستصلك رسالة إيصال، ويمكنك التسجيل بعدها لترى أثرك.",
+    noAccount: "لا حاجة لحساب. تجد إيصالك هنا بعد الدفع، ويمكنك التسجيل بعدها لترى أثرك.",
     once: "دفعةٌ واحدة عبر صفحة دفعٍ آمنة.",
     onceMine: "تظهر في «أثري» حين تتأكّد.",
     monthlyNeedsAccount:
@@ -107,9 +107,9 @@ const COPY = defineCopy("components/support/SupportSheet", {
     noOffice: "لا مكتب نشطاً هنا بعد. اختر مستوىً آخر.",
     officesFailed: "تعذّر تحميل المكاتب. أعد المحاولة، أو اختر مستوىً آخر.",
     thanks: "شكراً لك",
-    pledged: "سُجّل دعمك، وتتابعه من «بواباتي». لم يُفتح التحصيل بعد. عُد إلى هذه الصفحة لاحقًا.",
-    pledgedOnly: "سُجّل دعمك تعهّداً، ولم يُخصم منك شيء. تتابعه من «بواباتي».",
-    portals: "بواباتي",
+    pledged: "سُجّل دعمك، وتجده في «أثري». لم يُفتح التحصيل بعد. عُد إلى هذه الصفحة لاحقًا.",
+    pledgedOnly: "سُجّل دعمك تعهّداً، ولم يُخصم منك شيء. تجده في «أثري».",
+    portals: "إلى أثري",
     another: "دعمٌ آخر",
     failed: "تعذّر التسجيل.",
   },
@@ -137,7 +137,7 @@ const COPY = defineCopy("components/support/SupportSheet", {
     payNow: (a: string, place: string) => `Support ${place} with ${a}`,
     payGeneral: (a: string) => `Support with ${a}, at WAMY's discretion`,
     noAccount:
-      "No account needed. You'll get a receipt by email, and you can sign up afterwards to see your impact.",
+      "No account needed. Your receipt opens here after you pay, and you can sign up afterwards to see your impact.",
     once: "A one-time payment on a secure checkout page.",
     onceMine: "It shows in “My impact” once it is confirmed.",
     monthlyNeedsAccount:
@@ -164,10 +164,10 @@ const COPY = defineCopy("components/support/SupportSheet", {
     officesFailed: "The offices could not be loaded. Try again, or choose another level.",
     thanks: "Thank you",
     pledged:
-      "Your support is recorded. Follow it from “My portals”. Payments are not open yet. Please come back to this page later.",
+      "Your support is recorded. Find it in “My impact”. Payments are not open yet. Please come back to this page later.",
     pledgedOnly:
-      "Your support is recorded as a pledge, and nothing was charged. Follow it from “My portals”.",
-    portals: "My portals",
+      "Your support is recorded as a pledge, and nothing was charged. Find it in “My impact”.",
+    portals: "Go to my impact",
     another: "Support again",
     failed: "It couldn't be recorded.",
   },
@@ -587,11 +587,7 @@ export function SupportSheet({
         setBusy(false);
         return;
       }
-      try {
-        window.sessionStorage.setItem(claimStorageKey(res.guestId), res.token);
-      } catch {
-        // تخزينٌ محجوب: الدفع يمضي، والربط لاحقاً من رابط البريد.
-      }
+      keepClaim(res.guestId, res.token);
       saveLastGift({ amount, currency });
       window.location.assign(res.checkoutUrl);
     } catch {
@@ -637,7 +633,7 @@ export function SupportSheet({
         />
         <div className="mt-3 flex justify-center gap-2">
           <Button asChild size="sm">
-            <Link to="/workspaces">{t.portals}</Link>
+            <Link to="/dashboard">{t.portals}</Link>
           </Button>
           <Button
             size="sm"

@@ -60,6 +60,15 @@ export type AdminOverview = {
     allocated_draft?: number;
     unsettled?: number;
     undisbursed?: number;
+    /** ما يلي `undisbursed`: ما يُرسل للأطفال وما على الندوة أن تضيفه (`sponsorship_owed`). */
+    owed?: {
+      children: number;
+      promised: number;
+      outside: number;
+      fees: number;
+      refunds: number;
+      lost: number;
+    } | null;
   }>;
   /** أوّل صفحةٍ وحدها (١٠٠)؛ والعدد الكلّي معها — والباقي من `listAdminRows`. */
   orphan_rows_total?: number;
@@ -232,6 +241,8 @@ export const listAdminRows = createServerFn({ method: "GET" })
     return { ok: true as const, total: out.total, rows: out.rows };
   });
 
+/** سقف `admin_export` في القاعدة، أحدث الصفوف أوّلاً. */
+export const EXPORT_CAP = 50_000;
 export const EXPORT_DATASETS = ["orphans", "sponsorships", "payments"] as const;
 
 /**
@@ -249,7 +260,13 @@ export const exportAdminCsv = createServerFn({ method: "POST" })
     if (error) return { ok: false as const, error: "تعذّر التصدير" };
     const { toCsv } = await import("@/lib/csv");
     const list = (rows ?? []) as Record<string, unknown>[];
-    return { ok: true as const, csv: toCsv(list), count: list.length };
+    return {
+      ok: true as const,
+      csv: toCsv(list),
+      count: list.length,
+      // القاعدة تعيد الأحدث حتى هذا السقف: ملفٌّ مقصوصٌ يُقال إنه مقصوص.
+      cut: list.length >= EXPORT_CAP,
+    };
   });
 
 /**

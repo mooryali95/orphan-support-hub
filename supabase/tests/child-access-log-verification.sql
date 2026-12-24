@@ -7,7 +7,8 @@ INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
   ('ca100000-0000-4000-8000-000000000001', 'cal-admin@example.test', '{}'::jsonb),
   ('ca100000-0000-4000-8000-000000000002', 'cal-sd-sup@example.test', '{}'::jsonb),
   ('ca100000-0000-4000-8000-000000000003', 'cal-th-sup@example.test', '{}'::jsonb),
-  ('ca100000-0000-4000-8000-000000000004', 'cal-sd-viewer@example.test', '{}'::jsonb);
+  ('ca100000-0000-4000-8000-000000000004', 'cal-sd-viewer@example.test', '{}'::jsonb),
+  ('ca100000-0000-4000-8000-000000000005', 'cal-sponsor@example.test', '{}'::jsonb);
 INSERT INTO public.user_roles (user_id, role) VALUES ('ca100000-0000-4000-8000-000000000001', 'admin');
 INSERT INTO public.country_staff (user_id, country_code, role) VALUES
   ('ca100000-0000-4000-8000-000000000002', 'SD', 'supervisor'),
@@ -24,7 +25,7 @@ CREATE OR REPLACE FUNCTION pg_temp.as_user(_n INT, _aal TEXT DEFAULT 'aal2') RET
 $$;
 
 DO $$
-DECLARE _ok BOOLEAN; _j JSONB; _n INTEGER;
+DECLARE _ok BOOLEAN; _j JSONB; _n INTEGER; _name TEXT; _staff BOOLEAN; _seen BOOLEAN[] := '{}';
 BEGIN
   -- العميل لا يكتب في الجدول مباشرةً
   _ok := false;
@@ -127,6 +128,23 @@ BEGIN
     RAISE EXCEPTION 'FAIL — ملخّص مشرف الدولة خاطئ: %', _j;
   END IF;
   IF _j::text LIKE '%cal-sd-viewer@example.test%' THEN RAISE EXCEPTION 'FAIL — البريد غير مقنّع: %', _j; END IF;
+  -- الموظّف باسمه، فيُعرف من يُسأل؛ والكافل ومن لا صفة له يبقيان مقنّعَين وإن كان لهما اسم.
+  RESET ROLE;
+  INSERT INTO public.profiles (id, full_name) SELECT u.id, 'اسمٌ ' || split_part(u.email, '@', 1) FROM auth.users u WHERE u.email LIKE 'cal-%'
+    ON CONFLICT (id) DO UPDATE SET full_name = EXCLUDED.full_name;
+  FOR _name, _staff IN SELECT public.access_viewer_name(u.id), public.has_role(u.id, 'admin') OR EXISTS (SELECT 1 FROM public.country_staff s WHERE s.user_id = u.id)
+      FROM auth.users u WHERE u.email LIKE 'cal-%' LOOP
+    IF (_name LIKE 'اسمٌ cal-%') IS DISTINCT FROM _staff OR _name LIKE '%@example.test' AND _name NOT LIKE '%•%' THEN
+      RAISE EXCEPTION 'FAIL — سجلّ الاطّلاع: % (موظّف: %)', _name, _staff; END IF;
+    _seen := _seen || _staff;
+  END LOOP;
+  IF NOT (true = ANY (_seen) AND false = ANY (_seen)) THEN RAISE EXCEPTION 'FAIL — المقارنة لم تجد موظّفاً وغير موظّف'; END IF;
+  SET LOCAL ROLE authenticated;
+  PERFORM pg_temp.as_user(2);
+  _j := public.child_access_summary('ca200000-0000-4000-8000-000000000001');
+  IF _j->'recent' @> '[{"viewer": "اسمٌ cal-sd-viewer"}]'::jsonb IS NOT TRUE THEN RAISE EXCEPTION 'FAIL — الملخّص لا يسمّي الموظّف: %', _j->'recent'; END IF;
+  PERFORM pg_temp.as_user(1);
+  IF public.admin_records('access_log')->'rows' @> '[{"viewer": "اسمٌ cal-sd-viewer"}]'::jsonb IS NOT TRUE THEN RAISE EXCEPTION 'FAIL — سجلّ الإدارة لا يسمّي الموظّف'; END IF;
   PERFORM pg_temp.as_user(1);
   _j := public.child_access_summary('ca200000-0000-4000-8000-000000000001');
   IF NOT (_j->>'ok')::boolean OR (_j->>'alert')::boolean THEN RAISE EXCEPTION 'FAIL — ملخّص المشرف: %', _j; END IF;

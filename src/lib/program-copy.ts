@@ -47,6 +47,16 @@ export const PROGRAM_COPY = defineCopy("lib/program-copy", {
         summary: "غذاء وملبس ومستلزمات شهرية مُدارة عبر الجهة الميدانية.",
         deliverables: ["سلّة غذائية شهرية", "كسوة فصلية", "إيصالات صرف موثّقة"],
       },
+      "ahliyyah-foundational": {
+        title: "بناء الأهلية: المستوى التأسيسي",
+        summary: "ستّ ورش يتعلّم فيها الطفل أن يخطّط وينجز بنفسه.",
+        deliverables: [
+          "عملٌ ينجزه الطفل في كلّ ورشة",
+          "مبادرةٌ نافعة ينفّذها في محيطه",
+          "قياسٌ قبل البرنامج وبعده",
+          "تقريرٌ ختامي يوقّعه المشرف",
+        ],
+      },
     } as Record<string, ProgramText>,
   },
   en: {
@@ -103,6 +113,16 @@ export const PROGRAM_COPY = defineCopy("lib/program-copy", {
           "A monthly food basket",
           "Seasonal clothing",
           "Documented spending receipts",
+        ],
+      },
+      "ahliyyah-foundational": {
+        title: "Building capability: foundation level",
+        summary: "Six workshops where the child learns to plan and carry work through.",
+        deliverables: [
+          "A piece of work finished in each workshop",
+          "A useful initiative carried out nearby",
+          "A measure before the program and after it",
+          "A closing report signed by the supervisor",
         ],
       },
     } as Record<string, ProgramText>,

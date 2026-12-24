@@ -50,7 +50,7 @@ const COPY = defineCopy("routes/try.index", {
     },
     toImpact: "انتقل إلى «أثري»",
     start: "ابدأ: اختر طفلاً",
-    heroNote: "لا يُنشر ملفٌّ قبل تحقّق المكتب.",
+    heroNote: "لا يُنشر ملفٌّ قبل أن تعتمده الإدارة.",
     heroNoteMore: "التفاصيل",
     more: "استكشف أكثر",
     moreLead: "الأدوار، وقصّة الثقة، والدورة الكاملة، وأبواب العطاء الثلاثة، والدليل كلّه.",
@@ -95,7 +95,7 @@ const COPY = defineCopy("routes/try.index", {
     },
     toImpact: "Go to “My impact”",
     start: "Start: choose a child",
-    heroNote: "No file is published before an office check.",
+    heroNote: "No file is published before the administration approves it.",
     heroNoteMore: "Details",
     more: "Explore more",
     moreLead:

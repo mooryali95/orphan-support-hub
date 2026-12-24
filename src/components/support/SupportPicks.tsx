@@ -24,9 +24,9 @@ const COPY = defineCopy("components/support/SupportPicks", {
 /**
  * بدايةٌ دافئة لـ«ادعم»: بدل خريطةٍ صامتة، ثلاثة أطفالٍ معتمدين ينتظرون منذ أطول مدة
  * (الترتيب نفسه في الدليل). بطاقاتٌ عامة فقط — لا صور ولا أماكن خلف بوابة الوصول —
- * وتختفي إن لم يكن ملفٌّ مفتوح، فتبقى الخريطة كما كانت.
+ * وتختفي إن لم يكن ملفٌّ مفتوح، فتبقى الخريطة كما كانت. ومن جاء ومكانه مختارٌ يجدها بعد الخريطة.
  */
-export function SupportPicks() {
+export function SupportPicks({ afterMap = false }: { afterMap?: boolean }) {
   const c = useCopy(COPY);
   const list = useServerFn(listOrphanCards);
   const { data } = useQuery({
@@ -39,22 +39,24 @@ export function SupportPicks() {
   return (
     <section aria-labelledby="picks" className="mx-auto max-w-6xl px-4 pt-10 pb-6">
       <p className="text-sm font-bold text-bridge-ink">{c.eyebrow}</p>
-      <h1 id="picks" className="text-h1 mt-1 font-bold">
+      <h2 id="picks" className="text-h1 mt-1 font-bold">
         {c.title}
-      </h1>
+      </h2>
       <p className="mt-2 max-w-2xl text-muted-foreground">{c.text}</p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((o) => (
           <OrphanCard key={o.id} orphan={o} />
         ))}
       </div>
-      <a
-        href="#support-map"
-        className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary hover:underline"
-      >
-        <ArrowDown className="size-4" aria-hidden="true" />
-        {c.orMap}
-      </a>
+      {!afterMap && (
+        <a
+          href="#support-map"
+          className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary hover:underline"
+        >
+          <ArrowDown className="size-4" aria-hidden="true" />
+          {c.orMap}
+        </a>
+      )}
     </section>
   );
 }

@@ -97,7 +97,7 @@ BEGIN
           'month', to_char(l.month, 'YYYY-MM'), 'amount', l.sent_amount,
           'due', u.due,
           'status', d.status, 'handed_on', d.handed_on, 'handed_amount', d.handed_amount, 'handed_currency', d.handed_currency,
-          'slip', d.slip_path IS NOT NULL, 'problem', d.handover_problem,
+          'slip', d.slip_path IS NOT NULL, 'slip_refused', d.slip_refused_reason, 'problem', d.handover_problem,
           'return_pending', EXISTS (SELECT 1 FROM public.transfer_returns r WHERE r.disbursement_id = d.id AND r.state = 'proposed'))
           ORDER BY l.line_no)
         FROM public.transfer_batch_lines l JOIN public.disbursements d ON d.id = l.disbursement_id
@@ -115,7 +115,7 @@ END $$;
 
 CREATE FUNCTION public.org_batch_received(_batch UUID, _received_on DATE, _amount NUMERIC, _currency TEXT) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE _b public.transfer_batches; _total NUMERIC; _same BOOLEAN; _fx NUMERIC; _fx_on DATE;
+DECLARE _b public.transfer_batches; _total NUMERIC; _same BOOLEAN; _fx NUMERIC; _fx_on DATE; _fx_id UUID;
 BEGIN
   IF auth.uid() IS NULL OR NOT public.transfer_my_org_batch(_batch) THEN RETURN public.transfer_no('not_found'); END IF;
   _b := public.transfer_batch_lock(_batch);
@@ -139,15 +139,16 @@ BEGIN
   -- بعملةٍ أخرى: يُحفظ سعر المنصّة يوم سُجّل. وسعرُ المثال المزروع ليس سعراً. ومبلغٌ تغيّر يُسقط قبولاً سبقه.
   _same := _amount IS NOT DISTINCT FROM _b.received_amount AND _currency IS NOT DISTINCT FROM _b.received_currency;
   IF _currency <> _b.currency THEN
-    SELECT (q->>'rate')::numeric, (q->>'as_of')::date INTO _fx, _fx_on FROM public.public_fx_quote(_b.currency, _currency) q
+    SELECT (q->>'rate')::numeric, (q->>'as_of')::date, x.id INTO _fx, _fx_on, _fx_id FROM public.public_fx_quote(_b.currency, _currency) q
       JOIN public.fx_rates x ON x.id = (q->>'id')::uuid AND NOT public.fx_source_is_seed(x.source);
   END IF;
   UPDATE public.transfer_batches SET received_on = _received_on, received_amount = _amount, received_currency = _currency,
-         received_by = auth.uid(), received_at = now(), received_fx = _fx, received_fx_on = _fx_on,
+         received_by = auth.uid(), received_at = now(), received_fx = _fx, received_fx_on = _fx_on, received_fx_id = _fx_id,
          received_ok_by = CASE WHEN _same THEN received_ok_by END, received_ok_at = CASE WHEN _same THEN received_ok_at END,
          received_ok_reason = CASE WHEN _same THEN received_ok_reason END WHERE id = _batch;
   PERFORM public.transfer_log('received', 'batch', _batch, _b.country_code, NULL, jsonb_build_object('on', _received_on,
-    'amount', _amount, 'currency', _currency, 'before', _b.received_amount, 'platform_rate', _fx, 'state', public.transfer_received_state(_batch)));
+    'amount', _amount, 'currency', _currency, 'before', _b.received_amount, 'platform_rate', _fx, 'state', public.transfer_received_state(_batch),
+    'doubt', public.transfer_rate_doubt(_batch)));
   PERFORM public.transfer_close_check(_batch);
   RETURN jsonb_build_object('ok', true);
 END $$;
@@ -189,7 +190,8 @@ BEGIN
     IF _problem NOT IN ('family_unreachable', 'child_left', 'other') THEN RETURN public.transfer_no('bad_problem'); END IF;
     -- تعذّر التسليم يسحب تسليماً سُجّل خطأً: لا يجتمعان. وما سُحب مكتوبٌ في التدقيق.
     UPDATE public.disbursements SET handover_problem = _problem, problem_at = now(), handed_on = NULL, handed_amount = NULL,
-           handed_currency = NULL, handed_by = NULL, handed_at = NULL, slip_path = NULL, slip_object = NULL, slip_etag = NULL
+           handed_currency = NULL, handed_by = NULL, handed_at = NULL, slip_path = NULL, slip_object = NULL, slip_etag = NULL,
+           slip_refused_reason = NULL
      WHERE id = _disbursement;
     PERFORM public.transfer_log('handover_problem', 'line', _line.id, _b.country_code, _problem,
       CASE WHEN _d.handed_on IS NOT NULL THEN jsonb_build_object('withdrawn', jsonb_build_object('on', _d.handed_on, 'amount', _d.handed_amount, 'slip', _d.slip_path)) END);
@@ -232,9 +234,15 @@ BEGIN
     PERFORM public.transfer_log('slip_reused', 'line', _line.id, _b.country_code);
     RETURN public.transfer_no('slip_reused');
   END IF;
-  UPDATE public.transfer_slips SET object_id = _obj, etag = _etag, used_at = now() WHERE path = _slip_path;
+  -- والصورة نفسها لهذا الطفل: لا تشهد لمبلغٍ غير الذي سُجّل بها، ولا تعود بعد أن ردّها من يؤكّد.
+  IF EXISTS (SELECT 1 FROM public.transfer_slips p WHERE p.disbursement_id = _disbursement AND p.etag = _etag
+               AND (p.refused_at IS NOT NULL OR p.used_amount <> _amount)) THEN
+    PERFORM public.transfer_log('slip_same', 'line', _line.id, _b.country_code);
+    RETURN public.transfer_no('slip_same');
+  END IF;
+  UPDATE public.transfer_slips SET object_id = _obj, etag = _etag, used_at = now(), used_amount = _amount WHERE path = _slip_path;
   UPDATE public.disbursements SET handed_on = _handed_on, handed_amount = _amount, handed_currency = _currency, handed_by = auth.uid(),
-         handed_at = now(), slip_path = _slip_path, slip_object = _obj, slip_etag = _etag,
+         handed_at = now(), slip_path = _slip_path, slip_object = _obj, slip_etag = _etag, slip_refused_reason = NULL,
          handover_problem = CASE WHEN status = 'waiting_family' THEN handover_problem END,
          problem_at = CASE WHEN status = 'waiting_family' THEN problem_at END
    WHERE id = _disbursement;
@@ -266,6 +274,14 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'bucket', 'transfer-slips', 'path', _d.slip_path);
 END $$;
 
+-- فتح السائل نفسه الإيصال القائم الآن: فتحُ صورةٍ استُبدلت بعده لا يُحسب.
+CREATE FUNCTION public.transfer_slip_seen(_disbursement UUID) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT COALESCE((SELECT max(a.id) FILTER (WHERE a.action = 'slip_open' AND a.actor = auth.uid()) > max(a.id) FILTER (WHERE a.action = 'handover')
+    FROM public.transfer_audit a JOIN public.transfer_batch_lines l ON l.id = a.entity_id
+   WHERE a.entity = 'line' AND l.disbursement_id = _disbursement), false)
+$$;
+
 -- ═══════════════════════════════════════════════════════════════
 -- 3) الشخص الثالث
 -- ═══════════════════════════════════════════════════════════════
@@ -293,11 +309,35 @@ BEGIN
     FROM storage.objects o WHERE o.bucket_id = 'transfer-slips' AND o.name = _d.slip_path;
   IF _obj IS NULL THEN RETURN public.transfer_no('slip_missing'); END IF;
   IF _obj <> _d.slip_object OR _etag IS DISTINCT FROM _d.slip_etag THEN RETURN public.transfer_no('slip_changed'); END IF;
+  IF NOT public.transfer_slip_seen(_disbursement) THEN RETURN public.transfer_no('slip_not_opened'); END IF;
   UPDATE public.disbursements SET status = 'delivered', delivered_at = now(), confirmed_by = auth.uid(), delivery_proof_path = _d.slip_path,
          delivery_proof_object = _obj, delivery_proof_etag = _etag, delivery_note = NULLIF(left(btrim(COALESCE(_note, '')), 1000), '')
    WHERE id = _disbursement;
   PERFORM public.transfer_log('confirm', 'line', (SELECT id FROM public.transfer_batch_lines WHERE disbursement_id = _disbursement), _b.country_code);
   RETURN jsonb_build_object('ok', true, 'status', 'delivered', 'closed', public.transfer_close_check(_d.batch_id));
+END $$;
+
+-- الإيصال لا يطابق ما كُتب: يردّه من يؤكّد بسببٍ تقرؤه الجهة، فيعود الصفّ إليها ينتظر إيصالاً آخر.
+CREATE FUNCTION public.transfer_slip_refuse(_disbursement UUID, _reason TEXT) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _d public.disbursements; _b public.transfer_batches; _code TEXT;
+BEGIN
+  IF NOT public.transfer_batch_visible((SELECT batch_id FROM public.disbursements WHERE id = _disbursement)) THEN RETURN public.transfer_no('not_found'); END IF;
+  _d := public.transfer_row_lock(_disbursement);
+  SELECT * INTO _b FROM public.transfer_batches WHERE id = _d.batch_id;
+  _code := public.transfer_confirmer_code(_d.batch_id, _disbursement);
+  IF _code IS NOT NULL THEN RETURN public.transfer_no(_code); END IF;
+  IF _d.status NOT IN ('transferred', 'waiting_family') THEN RETURN public.transfer_no('bad_state'); END IF;
+  IF _d.handed_on IS NULL THEN RETURN public.transfer_no('handover_missing'); END IF;
+  IF NOT public.transfer_slip_seen(_disbursement) THEN RETURN public.transfer_no('slip_not_opened'); END IF;
+  IF NOT public.transfer_reason_ok(_reason) THEN RETURN public.transfer_no('reason_required'); END IF;
+  UPDATE public.transfer_slips SET refused_at = now() WHERE disbursement_id = _disbursement AND etag = _d.slip_etag;
+  UPDATE public.disbursements SET handed_on = NULL, handed_amount = NULL, handed_currency = NULL, handed_by = NULL, handed_at = NULL,
+         slip_path = NULL, slip_object = NULL, slip_etag = NULL, slip_refused_reason = btrim(_reason) WHERE id = _disbursement;
+  PERFORM public.transfer_log('slip_refuse', 'line', (SELECT id FROM public.transfer_batch_lines WHERE disbursement_id = _disbursement), _b.country_code,
+    btrim(_reason), jsonb_build_object('on', _d.handed_on, 'amount', _d.handed_amount, 'currency', _d.handed_currency, 'slip', _d.slip_path));
+  PERFORM public.transfer_close_check(_d.batch_id);
+  RETURN jsonb_build_object('ok', true);
 END $$;
 
 -- وصل بعملةٍ أخرى بسعرٍ بعيدٍ عن سعر المنصّة، أو لا سعر لها عندها، أو وصل بعملته أقلّ ممّا أُرسل: يقبله بسببٍ مديرٌ لم
@@ -476,19 +516,19 @@ END $$;
 -- الصلاحيات
 -- ═══════════════════════════════════════════════════════════════
 REVOKE ALL ON FUNCTION
-  public.transfer_row_lock(UUID), public.transfer_active_setting(UUID, TEXT), public.transfer_confirmer_code(UUID, UUID),
+  public.transfer_slip_seen(UUID), public.transfer_row_lock(UUID), public.transfer_active_setting(UUID, TEXT), public.transfer_confirmer_code(UUID, UUID),
   public.transfer_my_org_batch(UUID), public.transfer_money_ok(NUMERIC), public.transfer_ref_used(TEXT), public.transfer_close_check(UUID),
   public.transfer_return_code(public.transfer_batches, DATE, TEXT, TEXT),
   public.org_transfer_batches(), public.org_batch_received(UUID, DATE, NUMERIC, TEXT), public.org_slip_upload_path(UUID, TEXT),
   public.org_mark_handover(UUID, DATE, NUMERIC, TEXT, TEXT, TEXT), public.transfer_slip_open(UUID),
-  public.transfer_confirm_delivery(UUID, TEXT), public.transfer_family_wait(UUID, TEXT),
+  public.transfer_confirm_delivery(UUID, TEXT), public.transfer_family_wait(UUID, TEXT), public.transfer_slip_refuse(UUID, TEXT),
   public.transfer_return_propose(UUID, DATE, TEXT, NUMERIC, TEXT), public.transfer_remainder_propose(UUID, DATE, TEXT, TEXT),
   public.transfer_received_accept(UUID, TEXT), public.transfer_shortfall_propose(UUID, TEXT),
   public.transfer_return_decide(UUID, BOOLEAN, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION
   public.org_transfer_batches(), public.org_batch_received(UUID, DATE, NUMERIC, TEXT), public.org_slip_upload_path(UUID, TEXT),
   public.org_mark_handover(UUID, DATE, NUMERIC, TEXT, TEXT, TEXT), public.transfer_slip_open(UUID),
-  public.transfer_confirm_delivery(UUID, TEXT), public.transfer_family_wait(UUID, TEXT),
+  public.transfer_confirm_delivery(UUID, TEXT), public.transfer_family_wait(UUID, TEXT), public.transfer_slip_refuse(UUID, TEXT),
   public.transfer_return_propose(UUID, DATE, TEXT, NUMERIC, TEXT), public.transfer_remainder_propose(UUID, DATE, TEXT, TEXT),
   public.transfer_received_accept(UUID, TEXT), public.transfer_shortfall_propose(UUID, TEXT),
   public.transfer_return_decide(UUID, BOOLEAN, TEXT) TO authenticated;

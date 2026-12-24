@@ -2,7 +2,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { TRANSFERS_COPY, type TransfersCopy } from "@/components/admin/transfers/copy";
-import { Mail } from "@/components/admin/transfers/parts";
+import { Signature } from "@/components/admin/transfers/parts";
 import { formatDate } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import { batchSteps, type BatchScreen, type StepView } from "@/lib/transfers";
@@ -16,7 +16,7 @@ function who(s: StepView, c: TransfersCopy) {
   if (s.state !== "done") return null;
   if (s.mine) return c.by.you;
   if (s.step === "received" || s.step === "handed") return c.by.org;
-  return s.who ? <Mail value={s.who} /> : c.by.staff;
+  return s.who ? <Signature value={s.who} /> : c.by.staff;
 }
 
 function Marker({ s, n }: { s: StepView; n: number }) {
@@ -46,7 +46,11 @@ function StepText({ s }: { s: StepView }) {
       </span>
       <span className="sr-only">{c.stepState[s.state]}. </span>
       {s.of !== undefined && s.done !== undefined && (
-        <span className="block text-muted-foreground">{c.ofRows(s.done, s.of)}</span>
+        <span className="block text-muted-foreground">
+          {[c.ofRows(s.done, s.of), s.back ? c.ofBack(s.back) : "", s.kept ? c.ofKept(s.kept) : ""]
+            .filter(Boolean)
+            .join(locale === "ar" ? "، " : ", ")}
+        </span>
       )}
       {by && <span className="block break-words text-muted-foreground">{by}</span>}
       {s.at && <span className="block text-muted-foreground">{formatDate(s.at, locale)}</span>}

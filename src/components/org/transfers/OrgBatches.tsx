@@ -45,6 +45,7 @@ import { cn } from "@/lib/utils";
 const MARK: Record<OrgRowState, { icon: typeof Clock; tone: string }> = {
   // ما لم يحن دوره ليس خطأً: الأحمر لما سُجّل ناقصاً وحده
   todo: { icon: Circle, tone: "text-muted-foreground" },
+  refused: { icon: CircleAlert, tone: "text-destructive" },
   short: { icon: CircleAlert, tone: "text-destructive" },
   sent: { icon: CircleCheck, tone: "text-primary" },
   confirmed: { icon: CircleCheck, tone: "text-primary" },
@@ -53,7 +54,7 @@ const MARK: Record<OrgRowState, { icon: typeof Clock; tone: string }> = {
   returned: { icon: Clock, tone: "text-muted-foreground" },
   return_pending: { icon: Clock, tone: "text-muted-foreground" },
 };
-const CAN_RECORD: OrgRowState[] = ["todo", "short", "sent", "problem", "waiting"];
+const CAN_RECORD: OrgRowState[] = ["todo", "refused", "short", "sent", "problem", "waiting"];
 
 function Received({
   batch: b,
@@ -256,6 +257,11 @@ function Row({
         {!early && (
           <span className={cn("block text-small font-semibold", tone)}>{c.state[state]}</span>
         )}
+        {row.slip_refused && row.handed_on === null && (
+          <span className="block text-small leading-7" data-slip-refused>
+            <bdi>{row.slip_refused}</bdi>
+          </span>
+        )}
       </span>
     </>
   );
@@ -344,7 +350,7 @@ function Batch({
   const leftover = orgLeftover(b);
   // ورقةٌ لمن لم يُوقَّع إيصاله بعد؛ وما سُجّل لا يُطبع ثانية.
   const toPrint = b.rows.filter((r) =>
-    ["todo", "short", "problem", "waiting"].includes(orgRowState(r)),
+    ["todo", "refused", "short", "problem", "waiting"].includes(orgRowState(r)),
   );
   const next = b.rows.find((r) => r.id === progress.nextId);
   // اكتمل وبقي نصيب أسرةٍ لم يُوصل إليها: تُعرض صفوفها وحدها.

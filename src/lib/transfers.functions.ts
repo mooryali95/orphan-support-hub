@@ -13,6 +13,7 @@ import {
   SLIP_TYPES,
   type BatchScreen,
   type HoldCode,
+  type LogRow,
   type OrgBatch,
   type SettlementRowCode,
   type SetupState,
@@ -141,6 +142,8 @@ export type TransferSettingsView = SettingsPayload & {
   names: Record<string, string>;
   /** اسم من اقترح، برقم الإعداد. */
   proposers: Record<string, string>;
+  /** من فعّل أو رفض، باسمه وبريده المقنّع، برقم الإعداد. */
+  deciders: Record<string, string>;
 };
 
 /** قائمة الدولة، ومعها للمدير ما ينقص قبل أوّل تحويل (مسؤول الحماية والإعداد). */
@@ -175,6 +178,31 @@ export const getTransferBatch = createServerFn({ method: "GET" })
   .handler(({ data, context }) =>
     strongCall<BatchScreen>(context, "transfer_batch_screen", { _batch: data.id }),
   );
+
+export const getTransferLog = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator(parse(z.object({ id })))
+  .handler(async ({ data, context }): Promise<TransferResult<LogRow[]>> => {
+    const res = await strongCall<{ rows: LogRow[] }>(context, "transfer_batch_log", {
+      _batch: data.id,
+    });
+    return res.ok ? { ok: true, data: res.data.rows } : res;
+  });
+
+/** أسطر التحويلات بين يومين، برمز ملفّ الطفل لا اسمه. التصدير مسجَّلٌ في القاعدة باسم من طلبه. */
+export const exportTransfers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(parse(z.object({ country, from: day, to: day })))
+  .handler(async ({ data, context }): Promise<TransferResult<{ csv: string; count: number }>> => {
+    const res = await strongCall<{ rows: Record<string, unknown>[] }>(
+      context,
+      "admin_transfer_export",
+      { _country: data.country, _from: data.from, _to: data.to },
+    );
+    if (!res.ok) return res;
+    const { toCsv } = await import("@/lib/csv");
+    return { ok: true, data: { csv: toCsv(res.data.rows), count: res.data.rows.length } };
+  });
 
 /* ── الخطوات ────────────────────────────────────────────────────────── */
 
@@ -386,12 +414,13 @@ export const proposeTransferSetting = createServerFn({ method: "POST" })
 
 export const decideTransferSetting = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator(parse(z.object({ id, activate: z.boolean(), reason })))
+  .validator(parse(z.object({ id, activate: z.boolean(), reason, known: z.boolean() })))
   .handler(({ data, context }) =>
     strongCall<Done>(context, "admin_transfer_setting_decide", {
       _setting: data.id,
       _activate: data.activate,
       _reason: data.reason,
+      _people_known: data.known,
     }),
   );
 
@@ -521,7 +550,8 @@ type AdminStorage = {
 /** لا يُوقَّع إلا مسارٌ أعادته القاعدة لهذا الصفّ نفسه، وفي خزنة الإيصالات وحدها. */
 const ownPath = (d: { bucket: string; path: string }, row: string) =>
   d.bucket === TRANSFER_SLIPS_BUCKET && d.path.startsWith(`${row}/`);
-const SLIP_READ_SECONDS = 600;
+/** الإيصال يحمل اسم أسرةٍ وتوقيعها: رابطه دقيقةٌ واحدة، ويُطلب من جديد عند كلّ فتح. */
+const SLIP_READ_SECONDS = 60;
 
 export const createSlipUpload = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -577,7 +607,7 @@ export const markHandover = createServerFn({ method: "POST" })
 
 /* ── الشخص الثالث، والمال العائد ────────────────────────────────────── */
 
-/** رابطٌ لعشر دقائق، بعد أن سجّلت القاعدة من فتحه. */
+/** رابطٌ لدقيقةٍ واحدة، بعد أن سجّلت القاعدة من فتحه. */
 export const openTransferSlip = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(parse(z.object({ row: id })))
@@ -603,6 +633,17 @@ export const confirmTransferDelivery = createServerFn({ method: "POST" })
     strongCall<Done & { closed: boolean }>(context, "transfer_confirm_delivery", {
       _disbursement: data.row,
       _note: null,
+    }),
+  );
+
+/** إيصالٌ لا يطابق ما سُجّل: يعود الصفّ إلى الجهة بسببه لتصوّره من جديد. */
+export const refuseTransferSlip = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(parse(z.object({ row: id, reason })))
+  .handler(({ data, context }) =>
+    strongCall<Done>(context, "transfer_slip_refuse", {
+      _disbursement: data.row,
+      _reason: data.reason,
     }),
   );
 

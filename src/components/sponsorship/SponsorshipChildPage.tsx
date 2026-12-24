@@ -19,6 +19,10 @@ import { usePastDue } from "@/components/sponsorship/giving-state";
 import { useLedger } from "@/components/sponsorship/ledger-query";
 import { ManageSponsorshipLink } from "@/components/sponsorship/ManageSponsorshipLink";
 import { QualificationJourney } from "@/components/sponsorship/QualificationJourney";
+import { JustResumed } from "@/components/sponsorship/JustResumed";
+import { ContactLine } from "@/components/support/ContactLine";
+import { GiftDedication } from "@/components/support/GiftDedication";
+import { endingOn, useStateWords } from "@/components/sponsorship/state-words";
 import { pausedOpenly, useStatusLabel } from "@/components/sponsorship/status-copy";
 import { SponsorshipJourney } from "@/components/sponsorship/SponsorshipJourney";
 import { PastDueNotice } from "@/components/sponsorship/UpdateCardButton";
@@ -30,7 +34,7 @@ import { useDemo } from "@/lib/demo-mode";
 import { formatDate, formatMoney, fundingPercent } from "@/lib/format";
 import { listReports } from "@/lib/impact.functions";
 import { momentsFor } from "@/lib/moments";
-import type { SponsorshipLedger } from "@/lib/ledger.functions";
+import { tellsTransfer, type SponsorshipLedger } from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { refusalText } from "@/lib/refusal-text";
 import type { PayChoice } from "@/components/payments/PayRoutePanel";
@@ -160,6 +164,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
   // عنوان الصفحة الحقيقيّة في إطارها («كفالتي»)، وصفحة التجربة بلا إطار فيكون اسم الطفل عنوانها.
   const Title = demo ? "h1" : "h2";
   const statusLabel = useStatusLabel();
+  const words = useStateWords();
   const { data, isPending } = useLedger(sponsorshipId);
   const l = data?.ledger ?? null;
   const orphanId = l?.orphan.id;
@@ -244,6 +249,12 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
     .filter((r) => r.status === "approved")
     .map((r) => ({ id: r.id, period: r.period, published_at: r.published_at }));
   const share = deliveredShare(l.totals);
+  const told = tellsTransfer(l);
+  const lastReceipt = l.months
+    .flatMap((m) => m.payments ?? [])
+    .filter((p) => p.status === "paid")
+    .at(-1)?.invoice_no;
+  const ends = s ? endingOn(s) : null;
   const money = formatMoney(sp.amount, sp.currency, locale);
   const percent = s?.orphan ? fundingPercent(s.orphan.monthly_need, s.orphan.funded_monthly) : 0;
   const lead = sponsorFileLead({
@@ -269,6 +280,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         />
       )}
 
+      <JustResumed id={sponsorshipId} name={l.orphan.display_name} />
       {s && pausedOpenly(s) && (
         <Suspense fallback={<Skeleton className="h-28 rounded-2xl" />}>
           <ChargeStopNotice
@@ -307,12 +319,14 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
             heading={<Name>{l.orphan.display_name}</Name>}
             seal={(draw) => <VerificationBadge orphanId={l.orphan.id} draw={draw} />}
           >
-            <Badge variant={sp.status === "active" ? "default" : "secondary"}>
-              {statusLabel(sp.status)}
-            </Badge>
+            {!ends && (
+              <Badge variant={sp.status === "active" ? "default" : "secondary"}>
+                {statusLabel(sp.status)}
+              </Badge>
+            )}
           </FileArrival>
           <p className="mt-2 text-sm text-muted-foreground tabular-nums">
-            {sp.type === "monthly" ? c.monthly(money) : c.once(money)} ·{" "}
+            {!ends && <>{sp.type === "monthly" ? c.monthly(money) : c.once(money)} · </>}
             {isDemoCode(l.orphan.code) ? (
               <DemoCode code={l.orphan.code} />
             ) : (
@@ -320,6 +334,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
             )}
             {sp.started_at && <> · {c.since(formatDate(sp.started_at, locale))}</>}
           </p>
+          <GiftDedication source="sponsorship" id={sponsorshipId} className="mt-1" />
         </div>
         {/* the one action a sponsor comes back for sits beside the status, not after the timeline */}
         {s && (
@@ -354,7 +369,11 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         <p className={tile}>
           <span className="text-xs text-muted-foreground">{c.leadNext}</span>
           <span className="font-semibold tabular-nums">
-            {lead.next ? c.next(money, formatDate(lead.next, locale)) : c.leadNextNone}
+            {lead.next
+              ? c.next(money, formatDate(lead.next, locale))
+              : s && (ends || s.paused_until)
+                ? words(s)
+                : c.leadNextNone}
           </span>
         </p>
         <Link
@@ -381,14 +400,16 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
         </p>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <p className="rounded-2xl bg-card p-4 text-sm leading-7 font-semibold tabular-nums shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
-          {share.paid === 0
-            ? c.evidenceNone
-            : share.all
-              ? c.evidenceAll(share.paid)
-              : c.evidence(share.delivered, share.paid)}
-        </p>
+      <div className={cn("grid gap-3", told && "sm:grid-cols-2")}>
+        {told && (
+          <p className="rounded-2xl bg-card p-4 text-sm leading-7 font-semibold tabular-nums shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
+            {share.paid === 0
+              ? c.evidenceNone
+              : share.all
+                ? c.evidenceAll(share.paid)
+                : c.evidence(share.delivered, share.paid)}
+          </p>
+        )}
         <p className="rounded-2xl bg-card p-4 text-sm leading-7 shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
           <span className="block text-xs text-muted-foreground">{c.messageLabel}</span>
           <span
@@ -436,7 +457,7 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
       </div>
 
       {/* 3. محطّات التأهيل */}
-      <QualificationJourney q={qualification} name={l.orphan.display_name} />
+      <QualificationJourney q={qualification} />
 
       {/* شرح الشارة بلغةٍ واضحة — في المنصّة وحدها: العيّنة لا تحمل شارةً تُشرح */}
       {!demo && (
@@ -493,6 +514,8 @@ export function SponsorshipChildPage({ sponsorshipId }: { sponsorshipId: string 
           </Link>
         </Button>
       </nav>
+      {/* الموقوف خصمها تحمل بابها في صندوقها أعلاه */}
+      {!(s && pausedOpenly(s)) && <ContactLine receipt={lastReceipt} />}
     </div>
   );
 }
