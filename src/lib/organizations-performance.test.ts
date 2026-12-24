@@ -12,40 +12,38 @@ vi.mock("@supabase/supabase-js", () => ({
 }));
 
 import { listOfficesMap, listPublicOrganizations } from "./organizations.functions";
-import { clearPublicCache } from "./public-cache";
 
 function invoke(fn: unknown): Promise<unknown> {
   return (fn as () => Promise<unknown>)();
 }
 
 beforeEach(() => {
-  clearPublicCache();
   vi.clearAllMocks();
   mocks.query.mockResolvedValue({ data: [{ id: "org-1" }], error: null });
   mocks.rpc.mockResolvedValue({ data: [{ id: "office-1" }], error: null });
 });
 
-describe("anonymous directory request reduction", () => {
-  it("serves twenty overlapping organisation reads with one query and reads later updates immediately", async () => {
-    const results = await Promise.all(
-      Array.from({ length: 20 }, () => invoke(listPublicOrganizations)),
-    );
-    expect(mocks.query).toHaveBeenCalledTimes(1);
-    expect(results).toEqual(
-      Array.from({ length: 20 }, () => ({ organizations: [{ id: "org-1" }], error: null })),
-    );
-    mocks.query.mockResolvedValue({ data: [], error: null });
-    expect(await invoke(listPublicOrganizations)).toEqual({ organizations: [], error: null });
-    expect(mocks.query).toHaveBeenCalledTimes(2);
+describe("anonymous directory reads", () => {
+  it("answers each visitor alone, even beside one whose read never ends", async () => {
+    mocks.query.mockReturnValueOnce(new Promise(() => {}));
+    mocks.rpc.mockReturnValueOnce(new Promise(() => {}));
+    void invoke(listPublicOrganizations);
+    void invoke(listOfficesMap);
+    expect(await invoke(listPublicOrganizations)).toEqual({
+      organizations: [{ id: "org-1" }],
+      error: null,
+    });
+    expect(await invoke(listOfficesMap)).toEqual({ offices: [{ id: "office-1" }], error: null });
   });
 
-  it("shares overlapping office reads without retaining a deactivated office", async () => {
-    await Promise.all(Array.from({ length: 20 }, () => invoke(listOfficesMap)));
-    expect(mocks.rpc).toHaveBeenCalledTimes(1);
-    expect(mocks.rpc).toHaveBeenCalledWith("public_offices_map");
+  it("reads later updates immediately, a deactivated office included", async () => {
+    await invoke(listPublicOrganizations);
+    await invoke(listOfficesMap);
+    mocks.query.mockResolvedValue({ data: [], error: null });
     mocks.rpc.mockResolvedValue({ data: [], error: null });
+    expect(await invoke(listPublicOrganizations)).toEqual({ organizations: [], error: null });
     expect(await invoke(listOfficesMap)).toEqual({ offices: [], error: null });
-    expect(mocks.rpc).toHaveBeenCalledTimes(2);
+    expect(mocks.rpc).toHaveBeenCalledWith("public_offices_map");
   });
 
   it("does not replay a failed directory read after recovery", async () => {

@@ -7,14 +7,14 @@
  * هوية الطالب، فكلّ ما يُخزَّن هنا يراه كلّ زائر.
  *
  * - مدّةٌ قصيرة (ثوانٍ إلى دقائق) فلا تتأخّر الأرقام عن القاعدة إلا قليلاً.
- * - الطلبات المتزامنة على المفتاح نفسه تنتظر جلباً واحداً (لا تدافع على القاعدة).
+ * - كلّ طلبٍ يجلب لنفسه، ولا تُشارك إلا النتيجة: في Workers لا يكتمل وعدٌ إلا في الطلب الذي بدأه،
+ *   فإن انتهى ذاك قبله (قاعدةٌ بطيئة، زائرٌ أغلق الصفحة) سقط كلّ من ينتظره بعده ما عاش العامل.
  * - لا يُخزَّن إلا الناجح (`keep`)؛ الخطأ يُعاد ولا يبقى.
  */
 type Entry = { at: number; value: unknown };
 
 const MAX_ENTRIES = 200;
 const store = new Map<string, Entry>();
-const inflight = new Map<string, Promise<unknown>>();
 
 export async function cachedPublic<T>(
   key: string,
@@ -25,27 +25,19 @@ export async function cachedPublic<T>(
 ): Promise<T> {
   const hit = store.get(key);
   if (hit && now() - hit.at < ttlMs) return hit.value as T;
-  const pending = inflight.get(key);
-  if (pending) return pending as Promise<T>;
-  const p = load()
-    .then((value) => {
-      if (keep(value)) {
-        if (store.size >= MAX_ENTRIES && !store.has(key)) {
-          const oldest = store.keys().next().value;
-          if (oldest !== undefined) store.delete(oldest);
-        }
-        store.delete(key);
-        store.set(key, { at: now(), value });
-      }
-      return value;
-    })
-    .finally(() => inflight.delete(key));
-  inflight.set(key, p);
-  return p;
+  const value = await load();
+  if (keep(value)) {
+    if (store.size >= MAX_ENTRIES && !store.has(key)) {
+      const oldest = store.keys().next().value;
+      if (oldest !== undefined) store.delete(oldest);
+    }
+    store.delete(key);
+    store.set(key, { at: now(), value });
+  }
+  return value;
 }
 
 /** للاختبارات. */
 export function clearPublicCache(): void {
   store.clear();
-  inflight.clear();
 }

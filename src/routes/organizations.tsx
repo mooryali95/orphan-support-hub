@@ -48,12 +48,11 @@ const COPY = defineCopy("routes/organizations", {
 
 const orgsQuery = queryOptions({
   queryKey: ["organizations", "public"],
-  // خادمٌ لا يجيب لا يعلّق الصفحة: عند الحدّ تُرسم «تعذّر» مع إعادة المحاولة.
-  queryFn: () =>
-    withTimeout(listPublicOrganizations(), () => ({
-      organizations: [],
-      error: "timeout" as string | null,
-    })),
+  // خادمٌ لا يجيب أو يسقط لا يُسقط الصفحة: تُرسم بمكاتبها و«تعذّر» مع إعادة المحاولة.
+  queryFn: () => {
+    const failed = () => ({ organizations: [], error: "failed" as string | null });
+    return withTimeout(listPublicOrganizations().catch(failed), failed);
+  },
 });
 
 export const Route = createFileRoute("/organizations")({
