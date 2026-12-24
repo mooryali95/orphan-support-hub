@@ -86,6 +86,7 @@ export async function processProviderCancellations(
       _sponsorship: row.sponsorship_id,
       _ok: ok,
       _error: message,
+      _subscription_id: row.provider_subscription_id,
     });
     if (ok) done += 1;
     else failed += 1;
@@ -106,31 +107,68 @@ export async function replayPaymentEvents(db: ReconcileDb, providers: ProviderSo
   const raw = await call(db, "payment_events_waiting", { _limit: 100 });
   let applied = 0;
   let failed = 0;
-  for (const row of (Array.isArray(raw) ? raw : []) as WaitingEvent[]) {
-    if (Date.now() - started > REPLAY_BUDGET_MS) break;
-    let event: PaymentEvent | null = null;
-    let message: string | null = null;
+  const waiting = ((Array.isArray(raw) ? raw : []) as WaitingEvent[]).map((row) => {
     try {
       const provider = providerOf(providers, row.provider);
       if (!provider) throw new Error(`المزوّد ${row.provider} غير مضبوط الآن`);
-      event = provider.parseEvent(JSON.stringify(row.payload));
+      const parsed = provider.parseEvent(JSON.stringify(row.payload));
       // وقتُه وقتُ وصوله إن لم يذكره المزوّد، لا وقتُ الإعادة: القاعدة تحكم بين الأخبار بأوقاتها.
-      await applyEvent(db, { ...event, occurredAt: event.occurredAt ?? row.received_at }, provider);
+      const event = { ...parsed, occurredAt: parsed.occurredAt ?? row.received_at };
+      return { row, provider, event, message: null };
     } catch (error) {
-      message = error instanceof Error ? error.message : String(error);
+      return { row, provider: null, event: null, message: messageOf(error) };
     }
-    await call(db, "payment_event_replayed", {
+  });
+  // ردٌّ يسبق خصمَه هنا ولا يذكر صاحبه: صاحبُه صاحب الخصم الذي ينتظر معه، بمرجعه.
+  const owners = new Map<string, PaymentEvent>();
+  for (const { event } of waiting) {
+    if (!event || (event.kind !== "payment.succeeded" && event.kind !== "subscription.charged"))
+      continue;
+    if (!event.sponsorshipId && !event.guestSupportId) continue;
+    for (const ref of [event.providerPaymentId, event.providerPaymentAlias])
+      if (ref) owners.set(ref, event);
+  }
+  for (const { row, provider, event, message: unread } of waiting) {
+    if (Date.now() - started > REPLAY_BUDGET_MS) break;
+    let message = unread;
+    if (provider && event) {
+      const owner =
+        event.sponsorshipId || event.guestSupportId
+          ? null
+          : (owners.get(event.providerPaymentId ?? "") ??
+            owners.get(event.providerPaymentAlias ?? ""));
+      const known = owner
+        ? {
+            ...event,
+            sponsorshipId: owner.sponsorshipId,
+            guestSupportId: owner.guestSupportId ?? null,
+          }
+        : event;
+      message = await applyEvent(db, known, provider).then(() => null, messageOf);
+    }
+    const noted = {
       _event: row.id,
       _error: message,
       _amount: event?.refundedAmount ?? event?.amount ?? null,
       _currency: event?.refundedCurrency ?? event?.currency ?? null,
       _payment_ref: event?.providerPaymentId ?? null,
-    });
-    if (message === null) applied += 1;
-    else failed += 1;
+    };
+    // ما لا يُكتب خبرُه يخسر نفسه وحده: يُكتب بلا مبلغه، وإلا بقي ينتظر الدور التالي، وما بعده يُطبَّق.
+    try {
+      await call(db, "payment_event_replayed", noted).catch(() =>
+        call(db, "payment_event_replayed", { ...noted, _amount: null, _currency: null }),
+      );
+      if (message === null) applied += 1;
+      else failed += 1;
+    } catch (error) {
+      console.error("[payments] تعذّر تسجيل نتيجة إعادة حدث", messageOf(error));
+      failed += 1;
+    }
   }
   return { applied, failed };
 }
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 type DuePause = {
   stop_id: string;

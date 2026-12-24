@@ -29,6 +29,8 @@ export type GuestReviewItem = {
   updated_at: string;
   country: string;
   claimed: boolean;
+  /** كفالةٌ بدأها هذا الدعم ودُفع منها شهرٌ بعده وما زالت قائمة. */
+  sponsorship_continues?: boolean;
   email_hint: string | null;
   /** خصومٌ أخرى على البطاقة لم تُردّ بعد: هي ما يُردّ، لا الدفعة الأولى. */
   extra_charges?: {

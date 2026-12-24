@@ -189,10 +189,12 @@ done
 
 **الهجرات أوّلاً، ثم الكود، ولا يُنشر الكود قبل أن يُقرأ إصدار القاعدة.** الكود القديم يعمل على القاعدة الجديدة، والعكس لا يعمل: كودٌ جديد على قاعدةٍ قديمة يفشل فيه كلّ خبرٍ من مزوّد الدفع، ويظلّ الناس يدفعون، ويسكت المزوّد عن الإعادة بعد نحو ستّ ساعاتٍ ونصف.
 
-1. **قبل الهجرات: ملفّاتٌ مجمّدة لها بطاقاتٌ تُخصم.** أوّل دورٍ بعد الإصدار يطلب من المزوّد إيقاف خصم كلّ كفالةٍ قائمة ملفُّ طفلها مجمّد، ولا يعود الخصم إلا بيد صاحبها. اقرأ العدد، وراجع القائمة مع مسؤول الحماية، وارفع من صفحة الطفل كلّ تجميدٍ لم يعد صحيحاً، ثم اقرأ العدد ثانيةً ودوّنه: هو أكثرُ ما سيتوقّف، لا ما يتوقّف في أوّل دور. الدور يطلب إيقاف ما بقي على خصمه ثلاثة أيّامٍ أو أقلّ، وما فات موعده أو لا يُعرف، ثم يطلب الباقي كلّما اقترب موعده.
+الأوامر أدناه من جذر المستودع على الـcommit الذي سيُنشر، و`$DATABASE_URL` اتصالٌ مباشر بقاعدة البثّ بدور `postgres`. وقبلها علامة الاستعادة من [دليل التشغيل](runbook.ar.md#الإصدار-والرجوع-عنه-arc-13).
+
+1. **قبل الهجرات: ملفّاتٌ مجمّدة لها بطاقاتٌ تُخصم.** بعد الإصدار تطلب المطابقة من المزوّد إيقاف خصم كلّ كفالةٍ قائمة ملفُّ طفلها مجمّد، ولا يعود الخصم إلا بيد صاحبها. راجع القائمة مع مسؤول الحماية، وارفع من صفحة الطفل كلّ تجميدٍ لم يعد صحيحاً، ثم اقرأها ثانية. `all_cards` أكثرُ ما قد يتوقّف مع الأيام، لا ما يتوقّف في أوّل دور: ذاك يُقرأ في البند 5.
 
    ```sql
-   SELECT o.code, o.country_code, f.frozen_at::date AS frozen_on, count(*) AS cards
+   SELECT o.code, o.country_code, f.frozen_at::date AS frozen_on, count(*) AS cards, sum(count(*)) OVER () AS all_cards
      FROM public.orphan_freezes f
      JOIN public.orphans o ON o.id = f.orphan_id
      JOIN public.sponsorships s ON s.orphan_id = f.orphan_id
@@ -200,24 +202,104 @@ done
     GROUP BY 1, 2, 3 ORDER BY 3;
    ```
 
-2. **وقبلها: أخبارٌ لم تُطبَّق.** أوّل دورٍ يعيد تطبيق كلّ خبرٍ من المزوّد سُجّل ولم يُطبَّق، وما فشل ثانيةً يصير بنداً في صندوق القرارات. اقرأ ما عندك منها كي لا يفاجئك العدد. وخبرٌ سُوّي باليد من قبل يُعلَّم مطبَّقاً (`processed_at = now()`) قبل النشر، وإلا قُيّد ثانيةً.
+2. **وقبلها: أخبارٌ لم تُطبَّق.** أوّل دورٍ يعيد تطبيق كلّ خبرٍ من المزوّد سُجّل ولم يُطبَّق، كلٌّ بوقته هو، وما فشل ثانيةً يصير بنداً في صندوق القرارات. ومعها ردٌّ أو منازعةٌ لم يجد لهما الإصدار السابق دفعةً فحفظهما بنداً مفتوحاً («ردٌّ لا يطابق دفعة» و«منازعةٌ لا تطابق دفعة»): يُطبَّقان كذلك على دفعتهما، ويُغلق البند. اقرأ عددها:
 
    ```sql
-   SELECT provider, event_type, left(error, 80) AS error, count(*), min(created_at), max(created_at)
-     FROM public.payment_events WHERE processed_at IS NULL AND signature_verified GROUP BY 1, 2, 3 ORDER BY 4 DESC;
+   SELECT provider, event_type, left(error, 80) AS error, count(*), min(created_at)::date AS oldest, max(created_at)::date AS newest
+     FROM public.payment_events w
+    WHERE w.signature_verified AND (w.processed_at IS NULL OR EXISTS (
+          SELECT 1 FROM public.money_issues m WHERE m.provider = w.provider AND m.provider_event_id = w.provider_event_id
+             AND m.kind IN ('refund_unmatched', 'dispute_unmatched') AND m.status = 'open'))
+    GROUP BY 1, 2, 3 ORDER BY 4 DESC;
    ```
 
-3. **الهجرات في ساعةٍ هادئة.** تُقفل فيها جداول الكفالات والدفعات ودعم الضيوف لحظاتٍ. على قاعدةٍ بخمسة آلاف كفالة وثمانيةٍ وخمسين ألف دفعة أخذت كلّها نحو ثانيتين، أطولها `20261230100000` بأقلّ من ثانية. طبّق كلّ ملفٍّ في معاملةٍ واحدة (`psql -1 -v ON_ERROR_STOP=1 -f`): إن طال ملفٌّ دقيقةً فأوقفه، ولا يبقى منه شيء، وتُكمل من عنده في ساعةٍ أهدأ.
+   ثم اقرأ واحداً واحداً ما قد يُنهي كفالةً أو يوقفها أو يردّ مالاً. `then_what` ما سيفعله الدور به، و`last_paid` آخر دفعةٍ للكفالة، قُيّدت أو ينتظر خبرُها معه: خبرٌ أقدم منها لا يُنهيها ولا يوقفها. و`saved` يقول إن الخبر محفوظٌ بنداً لا منتظر. وإيقافٌ أو إنهاءٌ مجدول (`subscription.paused` و`subscription.ending`) ينتظر معه استئنافٌ أحدث منه (`subscription.resumed`) يعود جارياً في الدور نفسه.
+
+   ```sql
+   SELECT e.id, e.processed_at IS NOT NULL AS saved, e.event_type, e.happened::date AS happened, e.reference, e.payment, e.amount, e.currency,
+          s.id AS sponsorship, e.guest_support_id AS guest, l.paid::date AS last_paid,
+          CASE WHEN e.event_type = 'payment.refunded' THEN 'يُقيَّد الردّ ويُبلَّغ صاحبه'
+               WHEN l.paid > e.happened THEN 'لا يُنهي ولا يوقف: دُفع بعده'
+               WHEN e.event_type = 'subscription.paused' THEN 'تتوقّف الكفالة'
+               ELSE 'تنتهي الكفالة' END AS then_what
+     FROM (SELECT w.*, to_timestamp((w.payload->>'created_at')::numeric / 1000) AS happened,
+                  w.payload#>>'{object,id}' AS reference, w.payload#>>'{object,transaction,id}' AS payment,
+                  w.payload#>>'{object,transaction,order}' AS order_ref, w.payload#>>'{object,subscription,id}' AS subscription,
+                  round(COALESCE(w.payload#>>'{object,refund_amount}', w.payload#>>'{object,amount}')::numeric / 100, 2) AS amount,
+                  COALESCE(w.payload#>>'{object,refund_currency}', w.payload#>>'{object,currency}') AS currency
+             FROM public.payment_events w
+            WHERE w.signature_verified AND (w.processed_at IS NULL OR EXISTS (
+                  SELECT 1 FROM public.money_issues m WHERE m.provider = w.provider AND m.provider_event_id = w.provider_event_id
+                     AND m.kind IN ('refund_unmatched', 'dispute_unmatched') AND m.status = 'open'))
+              AND w.event_type IN ('payment.refunded', 'payment.disputed', 'subscription.cancelled',
+                                   'subscription.ending', 'subscription.paused')) e
+     LEFT JOIN public.sponsorships s ON s.id = COALESCE(e.sponsorship_id,
+            (SELECT p.sponsorship_id FROM public.sponsorship_payments p
+              WHERE p.provider = e.provider AND p.provider_payment_id IN (e.payment, e.order_ref) LIMIT 1),
+            (SELECT x.id FROM public.sponsorships x
+              WHERE x.provider = e.provider AND x.provider_subscription_id IN (e.subscription, e.reference) LIMIT 1))
+     LEFT JOIN LATERAL (SELECT max(q.at) AS paid FROM (
+            SELECT p.paid_at AS at FROM public.sponsorship_payments p WHERE p.sponsorship_id = s.id AND p.status = 'paid'
+            UNION ALL
+            SELECT to_timestamp((c.payload->>'created_at')::numeric / 1000) FROM public.payment_events c
+             WHERE c.processed_at IS NULL AND c.signature_verified AND c.event_type IN ('subscription.charged', 'payment.succeeded')
+               AND (c.sponsorship_id = s.id OR c.payload#>>'{object,id}' = s.provider_subscription_id)) q) l ON true
+    ORDER BY e.happened;
+   ```
+
+   وخبرٌ سُوّي باليد من قبل (ردٌّ قُيّد، أو كفالةٌ أُنهيت) لا يُترك لأوّل دور، وإلا قُيّد ثانيةً. المحفوظ بنداً (`saved`) أغلق بندَه في صندوق القرارات واكتب كيف سُوّي: ما أُغلق لا يُعاد. والمنتظر يُعلَّم مطبَّقاً قبل النشر: ضع معرّفه من العمود الأوّل، واكتب كيف سُوّي. الجواب `UPDATE 1`، وغيرُه يعني أنه عُلّم من قبل أو أنّ المعرّف خطأ:
+
+   ```sql
+   UPDATE public.payment_events
+      SET processed_at = now(), error = 'سُوّي باليد: قُيّد الردّ يوم وصوله'
+    WHERE id = '00000000-0000-0000-0000-000000000000' AND processed_at IS NULL;
+   ```
+
+3. **الهجرات في ساعةٍ هادئة، ملفّاً واحداً في معاملةٍ واحدة.** يجمع `scripts/release-bundle.sh` كلّ هجرةٍ بعد إصدار القاعدة ويسجّل كلّ واحدةٍ في `supabase_migrations.schema_migrations`: كلّها أو لا شيء. ولا تُطبّق الملفّات بأيديها (`psql -f` على كلّ ملفّ): تتغيّر القاعدة ولا يتغيّر إصدارها، فيقف البند التالي ولا يُعرف ما طُبّق.
+
+   ```bash
+   FROM=$(psql "$DATABASE_URL" -XAtc "SELECT max(version) FROM supabase_migrations.schema_migrations")
+   scripts/release-bundle.sh "$FROM"
+   PGOPTIONS='-c lock_timeout=10s -c statement_timeout=60s' \
+     psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "supabase/release/bundle-after-$FROM.sql"
+   ```
+
+   تُقفل جداول الكفالات والدفعات ودعم الضيوف مدّةَ التطبيق: نحو ستّ ثوانٍ على قاعدةٍ بخمسة آلاف كفالة وثمانيةٍ وخمسين ألف دفعة. وإن انتظر قفلاً عشر ثوانٍ أو طالت جملةٌ دقيقةً توقّف وحده ولم يبقَ منه شيء: أعِد السطر الأخير في ساعةٍ أهدأ. وإن لم يكن لك إلا محرّر SQL فقسّم الملفّ نفسه بـ`scripts/release-chunks.sh "supabase/release/bundle-after-$FROM.sql"` وشغّل قطعه بترتيب أسمائها حتى `99-run.sql`، ولا يتغيّر شيء قبلها.
+
 4. **اقرأ إصدار القاعدة قبل النشر.** لا يُنشر الكود، ولا يُرفع تعليق التحصيل إن كان الكود منشوراً قبلها، إلا بعد أن يعيد هذا `20261230301000` (`LATEST_MIGRATION`)، وهو ما تقرؤه `admin_schema_version`:
 
    ```sql
    SELECT max(version) FROM supabase_migrations.schema_migrations;
    ```
 
-5. **انشر الكود**، ثم نادِ المطابقة مرّةً بيدك وانظر جوابها: `events` ما أُعيد تطبيقه، و`chargeStops.asked` عدد ما طُلب إيقافه في هذا الدور. لا يزيد على ما دوّنته في الخطوة الأولى، ويقلّ عنه بما لم يقترب موعده بعد.
-6. **افتح إعداد كلّ جهةٍ تُرسل إليها (الخطوة 26) قبل أوّل دورٍ إن استطعت، وفي يومه إن لم تستطع.** شهر البدء أوّلُ شهرٍ لم يُسوَّ مع الجهة باليد: ما قبله لا تسأل عنه المنصّة، وما بعده تعدّه لم يُرسل. وجهةٌ بلا إعداد لا يُسأل عن مالها ولا يُوعد أحدٌ بردّه، ويصل المشرفين تنبيهٌ بأنه لم يُرسل، حتى يُفتح إعدادها. وطفلٌ انتقل من جهةٍ لم يُفتح لها إعدادٌ يُسأل المشرفون عن كلّ شهرٍ دُفع له عندها: أسُوّي باليد أم لا؟ ولا يُرسل قبل جوابهم.
+5. **ثم اقرأ كم خصماً يُطلب إيقافه، ومتى، ودوّنه.** يُطلب في أوّل دورٍ إيقاف ما بقي على خصمه ثلاثة أيّامٍ أو أقلّ وما فات موعده أو لا يُعرف، ويُطلب الباقي كلّما اقترب موعده. وما طلب صاحبه إنهاءه لا يُطلب: خصمه يتوقّف وحده.
 
-التحقّق: صفّ «هجرات البناء مطبّقة على القاعدة» مكتمل، و`events.failed` في أوّل دورٍ صفر أو له بنودُه في صندوق القرارات، وعدد الخصوم المتوقّفة لا يزيد على المدوَّن، ويبلغه بعد دورة خصمٍ كاملة.
+   ```sql
+   SELECT CASE WHEN s.cancel_requested_at IS NOT NULL OR s.cancel_effective_at IS NOT NULL THEN 'لا يُطلب: طلب صاحبها إنهاءها'
+               WHEN b.provider_status IN ('past_due', 'unpaid')
+                 OR COALESCE(n.at, now()) <= now() + make_interval(days => public.transfer_charge_stop_days()) THEN 'في أوّل دور'
+               ELSE 'حين يقترب موعد خصمها' END AS stops,
+          count(*) AS cards, min(n.at)::date AS first_charge, max(n.at)::date AS last_charge
+     FROM (SELECT DISTINCT sponsorship_id FROM public.sponsorship_holds) h
+     JOIN public.sponsorships s ON s.id = h.sponsorship_id
+     LEFT JOIN public.sponsorship_billing b ON b.sponsorship_id = s.id
+     CROSS JOIN LATERAL (SELECT public.sponsorship_next_charge(s.id) AS at) n
+    WHERE s.status = 'active' AND s.provider_subscription_id IS NOT NULL AND s.provider IS NOT NULL
+    GROUP BY 1 ORDER BY 1;
+   ```
+
+6. **انشر الكود، ثم نادِ المطابقة بيدك حالاً**، قبل أن يناديها المجدول على رأس الساعة (إن سبقك فجوابه في سجلّ الخادم `payments.reconcile.run`). `$PUBLIC_BASE_URL` عنوان الموقع بلا شرطةٍ في آخره، و`$LOVABLE_CRON_SECRET` سرّ المجدول:
+
+   ```bash
+   curl -sS --max-time 300 -X POST "$PUBLIC_BASE_URL/api/payments/reconcile" \
+     -H "Authorization: Bearer $LOVABLE_CRON_SECRET"
+   ```
+
+   في الجواب `"ok":true`. و`events.applied` ما أُعيد تطبيقه و`events.failed` ما بقي، ومجموعهما عدد البند 2 بعد ما علّمته، حتى المئة في الدور الواحد والباقي في الدور التالي. و`chargeStops.asked` عدد «في أوّل دور» من البند 5، وقد يختلف عنه بكفالةٍ غيّر حالَها أو موعدَ خصمها خبرٌ أُعيد في الدور نفسه.
+
+7. **افتح إعداد كلّ جهةٍ تُرسل إليها (الخطوة 26) قبل أوّل دورٍ إن استطعت، وفي يومه إن لم تستطع.** شهر البدء أوّلُ شهرٍ لم يُسوَّ مع الجهة باليد: ما قبله لا تسأل عنه المنصّة، وما بعده تعدّه لم يُرسل. وجهةٌ بلا إعداد لا يُسأل عن مالها ولا يُوعد أحدٌ بردّه، ويصل المشرفين تنبيهٌ بأنه لم يُرسل، حتى يُفتح إعدادها. وطفلٌ انتقل من جهةٍ لم يُفتح لها إعدادٌ يُسأل المشرفون عن كلّ شهرٍ دُفع له عندها: أسُوّي باليد أم لا؟ ولا يُرسل قبل جوابهم.
+
+التحقّق: صفّ «هجرات البناء مطبّقة على القاعدة» مكتمل، و`events.failed` في أوّل دورٍ صفر أو له بنودُه في صندوق القرارات، وعدد الخصوم المتوقّفة في أوّل دورٍ هو المدوَّن له في البند 5، ثم يزيد كلّما اقترب خصمٌ حتى يبلغ ما في سطريه كليهما.
 
 **إن نُشر الكود قبل الهجرات خطأً:** طبّق الهجرات فوراً. الدور التالي للمطابقة يقيّد ما فات من حمولته المحفوظة في `payment_events`، ولو سكت المزوّد عنه.
 

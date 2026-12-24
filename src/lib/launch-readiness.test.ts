@@ -364,6 +364,22 @@ describe("hold rows name a pending lift request", () => {
 });
 
 describe("migrations, attestations and scheduled jobs", () => {
+  // applied file by file, the schema changes and its version does not: the step then waits for a version that never comes
+  it("both runbooks apply a release with the one bundle that records the version they ask for", () => {
+    const launch = readFileSync("docs/launch-runbook.ar.md", "utf8");
+    const at = launch.indexOf("### إصدارٌ يحمل هجرات المال");
+    const step = launch.slice(at, launch.indexOf("\n## 24.", at));
+    const other = readFileSync("docs/runbook.ar.md", "utf8");
+    const apply = / {3}FROM=[\s\S]*?bundle-after-\$FROM\.sql"\n/.exec(step)![0];
+    expect(apply).toContain('scripts/release-bundle.sh "$FROM"');
+    expect(other).toContain(apply.trimEnd());
+    expect(step).toContain(`يعيد هذا \`${LATEST_MIGRATION}\``);
+    for (const doc of [step, other]) expect(doc).not.toMatch(/psql -1/);
+    // the hourly run is called by its own path and secret name
+    expect(step).toContain('"$PUBLIC_BASE_URL/api/payments/reconcile"');
+    expect(step).toContain("Bearer $LOVABLE_CRON_SECRET");
+  });
+
   it("LATEST_MIGRATION is the newest migration file in the repository", () => {
     const newest = readdirSync("supabase/migrations")
       .filter((f) => f.endsWith(".sql"))

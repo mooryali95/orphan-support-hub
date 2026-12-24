@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9128,
+ "count": 9165,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -2061,6 +2061,13 @@
    "hash": "bb0cef8044c3",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
+  "components/admin/GuestReviewPanel.continues": {
+   "en": "The sponsorship stays and keeps being charged: a later month was paid",
+   "ar": "الكفالة باقية ويستمر خصمها: دُفع شهرٌ بعده",
+   "kind": "text",
+   "hash": "b4e019274670",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
   "components/admin/GuestReviewPanel.disputeWon": {
    "en": "Dispute won",
    "ar": "كسبنا المنازعة",
@@ -2073,6 +2080,13 @@
    "ar": "لا دعم بلا حساب ينتظر المراجعة.",
    "kind": "text",
    "hash": "49e4d1c58b25",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.ended": {
+   "en": "The sponsorship has ended",
+   "ar": "انتهت الكفالة",
+   "kind": "text",
+   "hash": "8ab274ab25ac",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.expected": {
@@ -14912,17 +14926,17 @@
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.amount_mismatch": {
-   "en": "The sponsor was charged an amount other than the agreed one, so the charge was not recorded. Refund it on the provider's dashboard, and the item closes by itself when the refund arrives.",
-   "ar": "خُصم من الكافل غير المبلغ المتّفق عليه، فلم يُقيَّد. رُدّه من لوحة المزوّد، ويُغلق البند وحده حين يصل خبر الرد.",
+   "en": "The sponsor was charged an amount other than the agreed one, and it was recorded as it arrived. Compare it with the provider's dashboard: if more than agreed was taken, refund only the difference there. Then write what was done.",
+   "ar": "خُصم من الكافل غير المبلغ المتّفق عليه، وقُيّد كما وصل. قارنه بما في لوحة المزوّد: إن خُصم أكثر ممّا اتُّفق عليه فرُدّ الزائد وحده من هناك. ثم اكتب ما فُعل.",
    "kind": "text",
-   "hash": "72316c36f581",
+   "hash": "d2e9d5a9c166",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.charge_after_end": {
-   "en": "The sponsor was charged after the sponsorship ended. The charge was not recorded and did not bring the sponsorship back. Refund it on the provider's dashboard, and the item closes by itself when the refund arrives.",
-   "ar": "خُصم من الكافل بعد أن انتهت الكفالة، فلم يُقيَّد ولم يُعِدها. رُدّه من لوحة المزوّد، ويُغلق البند وحده حين يصل خبر الرد.",
+   "en": "The sponsor was charged after the sponsorship ended. The charge was not recorded and did not bring the sponsorship back, and we told the sponsor we will return it. Refund it on the provider's dashboard, and the item closes by itself when the refund arrives.",
+   "ar": "خُصم من الكافل بعد أن انتهت الكفالة، فلم يُقيَّد ولم يُعِدها، وقلنا له إننا سنرده إليه. رُدّه من لوحة المزوّد، ويُغلق البند وحده حين يصل خبر الرد.",
    "kind": "text",
-   "hash": "93aff046eb97",
+   "hash": "dbd27d62905d",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.charge_resume_failed": {
@@ -14975,10 +14989,10 @@
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.payment_disputed": {
-   "en": "The dispute ended the sponsorship and stopped the subscription at the provider. If the provider rules for us, record it here and the payment returns to its state. Otherwise close the item with what was done.",
-   "ar": "المنازعة أنهت الكفالة وأوقفت الاشتراك لدى المزوّد. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها. وإلا فأغلق البند بما فُعل.",
+   "en": "A dispute ends the sponsorship and stops its subscription at the provider, unless the sponsor paid a later month: then the sponsorship stays and keeps being charged. The line above says which. If the provider rules for us, record it here and the payment returns to its state. Otherwise close the item with what was done.",
+   "ar": "المنازعة تُنهي الكفالة وتوقف اشتراكها لدى المزوّد، إلا إن دفع صاحبها شهراً بعدها فتبقى الكفالة ويستمر الخصم، والسطر أعلاه يقول أيّهما وقع. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها. وإلا فأغلق البند بما فُعل.",
    "kind": "text",
-   "hash": "1f5a22bca6b0",
+   "hash": "23ce47b0dc26",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.payment_refunded": {
@@ -15007,6 +15021,13 @@
    "ar": "وصل خبر ردٍّ من المزوّد ولا دفعة مسجّلة بمرجعه. إن وصلت دفعته لاحقاً طُبّق عليها وأُغلق البند وحده. وإلا فابحث عن المرجع في لوحة المزوّد، ثم اكتب ما وجدت.",
    "kind": "text",
    "hash": "8eaa9f075357",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.help.second_subscription": {
+   "en": "The sponsor paid two pages for one sponsorship, so two subscriptions charge it every month. On the provider's dashboard cancel only the subscription named above, and refund what it charged if the sponsor asks. Do not cancel the first one: that ends the sponsorship. If the sponsorship ends before that, we ask for its cancellation ourselves every hour. The item closes by itself once the cancellation is confirmed.",
+   "ar": "دفع الكافل صفحتين لكفالةٍ واحدة، فعليها اشتراكان يُخصم بكلٍّ منهما كل شهر. ألغِ من لوحة المزوّد الاشتراك المذكور أعلاه وحده، ورُدّ ما خُصم به إن طلب صاحبه. لا تُلغِ الأوّل: إلغاؤه يُنهي الكفالة. وإن انتهت الكفالة قبل ذلك طلبنا نحن إلغاءه كل ساعة. ويُغلق البند وحده حين يتأكّد الإلغاء.",
+   "kind": "text",
+   "hash": "b48e124b36d8",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.unknown": {
@@ -35341,6 +35362,13 @@
    "hash": "c3f6264664ef",
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
   },
+  "components/sponsorship/ManageSponsorship.cancel.whatOnly": {
+   "en": "It doesn't end at once: it stays ongoing until the last month you paid, then ends.",
+   "ar": "لا تنتهي فوراً: تبقى جاريةً حتى آخر شهرٍ دفعته، ثم تنتهي.",
+   "kind": "text",
+   "hash": "4455eff66059",
+   "file": "src/components/sponsorship/ManageSponsorship.tsx"
+  },
   "components/sponsorship/ManageSponsorship.cancel.whatPending": {
    "en": "Nothing has been paid yet, so the request is cancelled now and no transfer is asked of you.",
    "ar": "لم يُدفع شيءٌ بعد، فيُلغى الطلب فوراً ولا يُطلب منك تحويل.",
@@ -35353,6 +35381,13 @@
    "ar": "لن يُخصم منك شيء بعدها، ويبقى سجلّها وإيصالاتها في صفحتها.",
    "kind": "text",
    "hash": "c2e7877a8960",
+   "file": "src/components/sponsorship/ManageSponsorship.tsx"
+  },
+  "components/sponsorship/ManageSponsorship.cancel.whatStoppedOnly": {
+   "en": "Its record and receipts stay on its page.",
+   "ar": "يبقى سجلّها وإيصالاتها في صفحتها.",
+   "kind": "text",
+   "hash": "3d3ad01cf507",
    "file": "src/components/sponsorship/ManageSponsorship.tsx"
   },
   "components/sponsorship/ManageSponsorship.childFile": {
@@ -36535,6 +36570,14 @@
    "hash": "9721f2232cb4",
    "file": "src/components/sponsorship/SponsorshipControls.tsx"
   },
+  "components/sponsorship/SponsorshipControls.cancel.leadOnly": {
+   "en": "{0} a month. The sponsorship does not end at once: it continues until the end of the month you paid for, then it ends.",
+   "ar": "{0} شهرياً. لا تنتهي الكفالة فوراً: تبقى جاريةً حتى آخر الشهر الذي دفعته، ثم تنتهي.",
+   "kind": "template",
+   "params": 1,
+   "hash": "817fa6646ed7",
+   "file": "src/components/sponsorship/SponsorshipControls.tsx"
+  },
   "components/sponsorship/SponsorshipControls.cancel.leadPending": {
    "en": "Nothing has been paid yet, so the request is cancelled now and no transfer is expected from you.",
    "ar": "لم يُدفع شيءٌ بعد، فيُلغى الطلب الآن ولا يُطلب منك تحويل.",
@@ -36548,6 +36591,14 @@
    "kind": "template",
    "params": 1,
    "hash": "386b0bcc0cd8",
+   "file": "src/components/sponsorship/SponsorshipControls.tsx"
+  },
+  "components/sponsorship/SponsorshipControls.cancel.leadStoppedOnly": {
+   "en": "{0} a month. Its record and receipts stay on its page.",
+   "ar": "{0} شهرياً. يبقى سجلّ كفالتك وإيصالاتها في صفحتها.",
+   "kind": "template",
+   "params": 1,
+   "hash": "a0c3f4f8b6ad",
    "file": "src/components/sponsorship/SponsorshipControls.tsx"
   },
   "components/sponsorship/SponsorshipControls.cancel.lowerAmount": {
@@ -37648,6 +37699,14 @@
    "hash": "ccb1f92c103a",
    "file": "src/components/sponsorship/state-words.ts"
   },
+  "components/sponsorship/state-words.endsOnly": {
+   "en": "Ends on {0}",
+   "ar": "تنتهي في {0}",
+   "kind": "template",
+   "params": 1,
+   "hash": "58849cf1f114",
+   "file": "src/components/sponsorship/state-words.ts"
+  },
   "components/sponsorship/state-words.once": {
    "en": "A one-time gift, received",
    "ar": "عطاءٌ لمرّة واحدة، وصلتنا دفعته",
@@ -38081,6 +38140,35 @@
    "kind": "text",
    "hash": "592d19e10315",
    "file": "src/components/support/KeptReceipt.tsx"
+  },
+  "components/support/MailStopped.lead": {
+   "en": "Sign in with the email you paid with, or create an account with it, then come back here to link your support. Only a sign-in code you ask for yourself is sent to it.",
+   "ar": "ادخل بالبريد الذي دفعت به، أو أنشئ به حساباً، ثم تعود هنا لتربط دعمك. ولا يصل إليه إلا رمز الدخول حين تطلبه أنت.",
+   "kind": "text",
+   "hash": "1f22952e6277",
+   "file": "src/components/support/MailStopped.tsx"
+  },
+  "components/support/MailStopped.line": {
+   "en": "We send no email to {0}. Your receipt stays on this page.",
+   "ar": "لا نرسل بريداً إلى {0}. إيصالك باقٍ في هذه الصفحة.",
+   "kind": "template",
+   "params": 1,
+   "hash": "25650b744c84",
+   "file": "src/components/support/MailStopped.tsx"
+  },
+  "components/support/MailStopped.open": {
+   "en": "Sign in or create an account",
+   "ar": "ادخل أو أنشئ حساباً",
+   "kind": "text",
+   "hash": "f33adbfc5742",
+   "file": "src/components/support/MailStopped.tsx"
+  },
+  "components/support/MailStopped.payer": {
+   "en": "the address you paid with",
+   "ar": "بريد الدفع",
+   "kind": "text",
+   "hash": "96c36978862e",
+   "file": "src/components/support/MailStopped.tsx"
   },
   "components/support/MapHallSwitch.hall": {
    "en": "3D impact hall",
@@ -43522,6 +43610,20 @@
    "hash": "917f032aa363",
    "file": "src/lib/email-templates/copy.ts"
   },
+  "email/templates.kinds.other:sponsorship_dispute_ended.0": {
+   "en": "Your sponsorship ended",
+   "ar": "انتهت كفالتك",
+   "kind": "text",
+   "hash": "1f69c1a1b1c3",
+   "file": "src/lib/email-templates/copy.ts"
+  },
+  "email/templates.kinds.other:sponsorship_dispute_ended.1": {
+   "en": "Open My impact",
+   "ar": "افتح «أثري»",
+   "kind": "text",
+   "hash": "d81784eb0d0f",
+   "file": "src/lib/email-templates/copy.ts"
+  },
   "email/templates.kinds.other:sponsorship_hold_refund.0": {
    "en": "Your sponsorship ended",
    "ar": "انتهت كفالتك",
@@ -43548,6 +43650,20 @@
    "ar": "افتح «أثري»",
    "kind": "text",
    "hash": "d81784eb0d0f",
+   "file": "src/lib/email-templates/copy.ts"
+  },
+  "email/templates.kinds.other:sponsorship_payment.0": {
+   "en": "Refund",
+   "ar": "ردّ دفعة",
+   "kind": "text",
+   "hash": "41daa97e2308",
+   "file": "src/lib/email-templates/copy.ts"
+  },
+  "email/templates.kinds.other:sponsorship_payment.1": {
+   "en": "Open your account",
+   "ar": "افتح حسابك",
+   "kind": "text",
+   "hash": "478a4a4a6e43",
    "file": "src/lib/email-templates/copy.ts"
   },
   "email/templates.kinds.other:sponsorship_provider_ended.0": {
@@ -52259,10 +52375,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_charge_mistake.body": {
-   "en": "{amount} was taken from your card for your sponsorship, and it should not have been. We will return it to you, and nothing is needed from you.",
+   "en": "{amount} was taken from your card for your sponsorship[ for {month}], and it should not have been. We will return it to you, and nothing is needed from you.",
    "ar": "",
    "kind": "text",
-   "hash": "cc0abeb498c7",
+   "hash": "c7061250dc10",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_charge_mistake.title": {
@@ -52272,11 +52388,46 @@
    "hash": "e7d8affe976b",
    "file": "src/lib/notification-text.ts"
   },
-  "notifications/kinds.kinds.other:sponsorship_hold_refund.body": {
-   "en": "Your sponsorship has ended and nothing more will be charged. What you paid and was not sent will be returned to you, and nothing is needed from you.",
+  "notifications/kinds.kinds.other:sponsorship_dispute_ended.body": {
+   "en": "A charge on your card for your sponsorship was disputed with your bank, so the sponsorship has ended{promise}. You can start again whenever you like.",
    "ar": "",
    "kind": "text",
-   "hash": "67266b673e28",
+   "hash": "736573fcab6c",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_dispute_ended.title": {
+   "en": "Your sponsorship has ended",
+   "ar": "",
+   "kind": "text",
+   "hash": "69527626abbd",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_first_refunded.bare": {
+   "en": "Your first payment was refunded to you. Only this month was returned, and your sponsorship continues as it is.",
+   "ar": "",
+   "kind": "text",
+   "hash": "d4540485d72e",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_first_refunded.body": {
+   "en": "{amount}[ of your payment for {month}] was refunded to you. Only this month was returned, and your sponsorship continues as it is.",
+   "ar": "",
+   "kind": "text",
+   "hash": "2f03c7f681a6",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_first_refunded.title": {
+   "en": "Your first payment was refunded in full",
+   "ar": "",
+   "kind": "text",
+   "hash": "4e95f74877e8",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_hold_refund.body": {
+   "en": "Your sponsorship has ended{promise}. What you paid and was not sent will be returned to you, and nothing is needed from you.",
+   "ar": "",
+   "kind": "text",
+   "hash": "6a7d2eb5e621",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_hold_refund.title": {
@@ -52300,11 +52451,32 @@
    "hash": "058eff2ebf14",
    "file": "src/lib/notification-text.ts"
   },
-  "notifications/kinds.kinds.other:sponsorship_provider_ended.body": {
-   "en": "Your subscription was cancelled on the payment page, so the sponsorship has ended and nothing more will be charged. You can start again whenever you like.",
+  "notifications/kinds.kinds.other:sponsorship_payment.bare": {
+   "en": "A payment was refunded to you. The payment and its credit note stay in your account.",
    "ar": "",
    "kind": "text",
-   "hash": "609a7f1d4991",
+   "hash": "81b06125c29a",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_payment.body": {
+   "en": "{amount}[ of your payment for {month}] was refunded to you. The payment and its credit note stay in your account.",
+   "ar": "",
+   "kind": "text",
+   "hash": "cdd38610be5c",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_payment.title": {
+   "en": "A payment was refunded to you",
+   "ar": "",
+   "kind": "text",
+   "hash": "63631cf792b8",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:sponsorship_provider_ended.body": {
+   "en": "Your subscription was cancelled on the payment page, so the sponsorship has ended{promise}. You can start again whenever you like.",
+   "ar": "",
+   "kind": "text",
+   "hash": "b725e5b415aa",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_provider_ended.title": {
@@ -52392,10 +52564,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_failed:sponsorship_ended.body": {
-   "en": "The charge failed several times, so the sponsorship has ended and nothing more will be charged. You can start again whenever you like.",
+   "en": "The charge failed several times, so the sponsorship has ended{promise}. You can start again whenever you like.",
    "ar": "",
    "kind": "text",
-   "hash": "a8d1d4e1dc49",
+   "hash": "bfa05cd25061",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_failed:sponsorship_ended.title": {
@@ -52403,6 +52575,27 @@
    "ar": "",
    "kind": "text",
    "hash": "9b634c78e43d",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_failed:sponsorship_late.bare": {
+   "en": "Your bank declined the charge. Open My impact and update your card. The charge may also be tried again on its own.",
+   "ar": "",
+   "kind": "text",
+   "hash": "97abc483f5a7",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_failed:sponsorship_late.body": {
+   "en": "Your bank declined {amount}[ for {month}]. Open My impact and update your card. The charge may also be tried again on its own.",
+   "ar": "",
+   "kind": "text",
+   "hash": "e3eb8c006c2e",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_failed:sponsorship_late.title": {
+   "en": "A month of your sponsorship was not paid",
+   "ar": "",
+   "kind": "text",
+   "hash": "687163090c39",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_failed:sponsorship_unstarted.bare": {
@@ -52413,10 +52606,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_failed:sponsorship_unstarted.body": {
-   "en": "Your bank declined {amount}, and the sponsorship has not started yet. You can try again from My impact.",
+   "en": "Your bank declined {amount}[ for {month}], and the sponsorship has not started yet. You can try again from My impact.",
    "ar": "",
    "kind": "text",
-   "hash": "9cfe6418cb20",
+   "hash": "5df4a51d078b",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_failed:sponsorship_unstarted.title": {
@@ -52440,6 +52633,27 @@
    "hash": "858f5bee2ce3",
    "file": "src/lib/notification-text.ts"
   },
+  "notifications/kinds.kinds.payment_succeeded:guest_support.bare": {
+   "en": "Your payment arrived. Its receipt is in My impact.",
+   "ar": "",
+   "kind": "text",
+   "hash": "012d002a531b",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_succeeded:guest_support.body": {
+   "en": "{amount}, one payment[ made in {month}]. Its receipt is in My impact.",
+   "ar": "",
+   "kind": "text",
+   "hash": "d78ec734d1e9",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_succeeded:guest_support.title": {
+   "en": "Your support arrived",
+   "ar": "",
+   "kind": "text",
+   "hash": "5d4ef259d285",
+   "file": "src/lib/notification-text.ts"
+  },
   "notifications/kinds.kinds.payment_succeeded:sponsorship.bare": {
    "en": "The payment for your sponsorship arrived. Its receipt is in My impact.",
    "ar": "",
@@ -52461,18 +52675,60 @@
    "hash": "d1320d73d8b0",
    "file": "src/lib/notification-text.ts"
   },
-  "notifications/kinds.kinds.payment_succeeded:sponsorship_late_refund.bare": {
-   "en": "A payment was taken before your sponsorship ended, and nothing more will be charged. We will return it to you, and nothing is needed from you.",
+  "notifications/kinds.kinds.payment_succeeded:sponsorship_late.bare": {
+   "en": "An earlier payment was taken in its time and is recorded with us now. Its receipt is in My impact.",
    "ar": "",
    "kind": "text",
-   "hash": "ca468bbf3bd6",
+   "hash": "c15915c74a4b",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_succeeded:sponsorship_late.body": {
+   "en": "{amount} was taken[ for {month}] in its time and is recorded with us now. Its receipt is in My impact.",
+   "ar": "",
+   "kind": "text",
+   "hash": "18c7b967aca9",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_succeeded:sponsorship_late.title": {
+   "en": "An earlier payment of your sponsorship was recorded",
+   "ar": "",
+   "kind": "text",
+   "hash": "1f3ffc861435",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_succeeded:sponsorship_late_end.bare": {
+   "en": "A payment was taken before your sponsorship ended. Its receipt is in My impact.",
+   "ar": "",
+   "kind": "text",
+   "hash": "288f6eabcbfd",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_succeeded:sponsorship_late_end.body": {
+   "en": "{amount} was taken[ for {month}] before your sponsorship ended{promise}. Its receipt is in My impact.",
+   "ar": "",
+   "kind": "text",
+   "hash": "2b7c85d8a059",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_succeeded:sponsorship_late_end.title": {
+   "en": "A payment from before your sponsorship ended arrived",
+   "ar": "",
+   "kind": "text",
+   "hash": "72228b79cb50",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.payment_succeeded:sponsorship_late_refund.bare": {
+   "en": "A payment was taken before your sponsorship ended. We will return it to you, and nothing is needed from you.",
+   "ar": "",
+   "kind": "text",
+   "hash": "26a84a405970",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_succeeded:sponsorship_late_refund.body": {
-   "en": "{amount} was taken before your sponsorship ended, and nothing more will be charged. We will return it to you, and nothing is needed from you.",
+   "en": "{amount} was taken[ for {month}] before your sponsorship ended{promise}. We will return it to you, and nothing is needed from you.",
    "ar": "",
    "kind": "text",
-   "hash": "b5cd3095cc1f",
+   "hash": "f83a00bf6a87",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.payment_succeeded:sponsorship_late_refund.title": {
@@ -52560,10 +52816,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.sponsorship_started:sponsorship.body": {
-   "en": "Your first payment arrived: {amount}. Its receipt is in My impact.",
+   "en": "Your first payment[ for {month}] arrived: {amount}. Its receipt is in My impact.",
    "ar": "",
    "kind": "text",
-   "hash": "7ccd82e16d83",
+   "hash": "f8c72b1560d0",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.sponsorship_started:sponsorship.title": {
@@ -52599,6 +52855,13 @@
    "ar": "إشعارٌ جديد",
    "kind": "text",
    "hash": "9fbe4381ff0e",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.promise": {
+   "en": ", and nothing more will be charged",
+   "ar": "، ولن يُخصم منك شيء بعدها",
+   "kind": "text",
+   "hash": "4876b09a9904",
    "file": "src/lib/notification-text.ts"
   },
   "routes/__root/error.browse": {
@@ -53276,11 +53539,11 @@
    "file": "src/routes/claim.tsx"
   },
   "routes/claim.badP": {
-   "en": "The link may be incomplete, may have expired {0} days after payment, or the support may already be linked to an account. If you have an account, sign in to see your support.",
-   "ar": "قد يكون الرابط ناقصاً، أو انتهت صلاحيته بعد {0} يوماً من الدفع، أو رُبط الدعم بحسابٍ من قبل. إن كان لك حساب فادخل إليه لترى دعمك.",
+   "en": "The link may be incomplete, may have expired {0} days after it was sent, or the support may already be linked to an account. If you have an account, sign in to see your support.",
+   "ar": "قد يكون الرابط ناقصاً، أو انتهت صلاحيته بعد {0} يوماً من إرساله، أو رُبط الدعم بحسابٍ من قبل. إن كان لك حساب فادخل إليه لترى دعمك.",
    "kind": "template",
    "params": 1,
-   "hash": "ff1e999a6ff6",
+   "hash": "d18a938ae3b1",
    "file": "src/routes/claim.tsx"
   },
   "routes/claim.contact": {

@@ -72,6 +72,26 @@ describe("طابور الدعم بلا حساب", () => {
     },
   );
 
+  it.each(["ar", "en"] as const)(
+    "شهرٌ أوّل رُدّ أو نوزع بعد الربط: يُقال أبقيت الكفالة أم انتهت (%s)",
+    (lang) => {
+      const t = COPY[lang] as typeof COPY.ar;
+      const said = (over: Partial<GuestReviewItem>) =>
+        guestReviewSummary({ ...row, extra_charges: [], ...over }, t, lang);
+      for (const reason of [
+        "first_payment_refunded_after_claim",
+        "first_payment_disputed_after_claim",
+      ]) {
+        expect(said({ review_reason: reason, sponsorship_continues: true })).toContain(t.continues);
+        expect(said({ review_reason: reason, sponsorship_continues: false })).toContain(t.ended);
+        expect(said({ review_reason: reason, sponsorship_continues: false })).not.toContain(
+          t.continues,
+        );
+      }
+      expect(said({ sponsorship_continues: false })).not.toContain(t.ended);
+    },
+  );
+
   it.each([
     ["ar", "السنغال", "12.35"],
     ["en", "Senegal", "$12.35"],

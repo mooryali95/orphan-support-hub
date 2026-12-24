@@ -374,8 +374,8 @@ BEGIN
   FOR _n IN 13..15 LOOP
     _s := pg_temp.live(_n, '2027-10-05 10:00+00');
     UPDATE public.sponsorship_billing SET provider_status = NULL, provider_status_at = NULL, provider_status_since = NULL WHERE sponsorship_id = _s;
-    INSERT INTO public.payment_events (provider, provider_event_id, event_type, sponsorship_id, signature_verified, payload)
-    SELECT 'creem', 'evt_o' || _n || '_' || e.t || e.d, 'x', _s, true, jsonb_build_object('eventType', 'subscription.' || e.t,
+    INSERT INTO public.payment_events (provider, provider_event_id, event_type, sponsorship_id, signature_verified, processed_at, payload)
+    SELECT 'creem', 'evt_o' || _n || '_' || e.t || e.d, 'x', _s, true, now(), jsonb_build_object('eventType', 'subscription.' || e.t,
              'created_at', extract(epoch FROM e.d::timestamptz) * 1000,
              'object', jsonb_build_object('id', 'sub_o' || _n, 'current_period_start_date', '2027-10-05T10:00:00Z', 'current_period_end_date', '2027-11-05T10:00:00Z'))
       FROM (VALUES (13, 'paid', '2027-10-05 10:00+00'), (13, 'past_due', '2027-11-05 10:01+00'), (13, 'past_due', '2027-11-08 10:01+00'), (13, 'expired', '2027-11-06 02:00+00'),

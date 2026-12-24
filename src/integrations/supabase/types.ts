@@ -4257,7 +4257,12 @@ export type Database = {
       mark_email_sent: { Args: { _ids: string[] }; Returns: number }
       mark_email_suppressed: { Args: { _id: string }; Returns: undefined }
       mark_provider_cancel_result: {
-        Args: { _error?: string; _ok: boolean; _sponsorship: string }
+        Args: {
+          _error?: string
+          _ok: boolean
+          _sponsorship: string
+          _subscription_id?: string
+        }
         Returns: undefined
       }
       mark_provider_payment: {

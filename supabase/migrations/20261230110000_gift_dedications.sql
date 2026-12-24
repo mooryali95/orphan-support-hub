@@ -138,15 +138,22 @@ CREATE OR REPLACE FUNCTION public.public_guest_receipt(_guest uuid, _token_hash 
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-DECLARE _r JSONB; _g public.guest_supports; _held BOOLEAN; _mine BOOLEAN;
+DECLARE _r JSONB; _g public.guest_supports; _held BOOLEAN; _mine BOOLEAN; _stopped BOOLEAN;
 BEGIN
   _r := public.public_guest_receipt_monthly(_guest, _token_hash);
   IF _r IS NULL THEN RETURN NULL; END IF;
   SELECT * INTO _g FROM public.guest_supports WHERE id = _guest;
   SELECT email_on_hold INTO _held FROM public.platform_settings WHERE id;
   _mine := COALESCE(_g.claim_channel = 'account', false);
+  -- عنوانٌ لا نراسله (محوٌ أو ارتدادٌ أو شكوى): لا إيصال إليه ولا رمز. وبريدٌ مُحي لا يُربط به دعمٌ ولا يُحفظ به طفل.
+  _stopped := _g.paid_at IS NOT NULL AND _g.claimed_by IS NULL
+              AND (_g.payer_email IS NULL OR public.cc_hard_suppressed(public.cc_email_hash(_g.payer_email)));
+  IF _g.paid_at IS NOT NULL AND _g.payer_email IS NULL THEN
+    _r := _r || '{"claimable": false}'::jsonb || CASE WHEN _r ? 'reserved' THEN '{"reserved": false}'::jsonb ELSE '{}'::jsonb END;
+  END IF;
   RETURN _r || jsonb_build_object(
     'by_account', _mine,
+    'mail_stopped', _stopped,
     -- «عن والدتي»: صلةٌ وحدها، لمن يحمل رمز الإيصال وحده.
     'dedication', (SELECT d.relation FROM public.gift_dedications d WHERE d.guest_support_id = _guest),
     'email_hint', CASE WHEN _mine THEN 'null'::jsonb ELSE _r->'email_hint' END,
@@ -155,7 +162,7 @@ BEGIN
       WHEN _g.status = 'refunded' THEN 'full'
       WHEN _g.refunded_amount > 0 THEN 'partial'
       ELSE 'none' END,
-    'receipt_emailed', NOT COALESCE(_held, true) AND EXISTS (
+    'receipt_emailed', NOT COALESCE(_held, true) AND NOT _stopped AND EXISTS (
       SELECT 1 FROM public.notifications n
        WHERE n.entity = 'guest_support' AND n.entity_id = _guest
          AND CASE WHEN _mine THEN n.user_id = _g.claimed_by AND n.kind = 'payment_succeeded'
@@ -261,6 +268,17 @@ BEGIN
   RETURN _out;
 END $function$;
 
+-- صاحبُ حسابٍ عاد بعد المحو قد يطلبه ثانيةً: وقتُ المحو يتقدّم ولا يتأخّر ولا يُرفع.
+CREATE OR REPLACE FUNCTION public.cc_contacts_erased_guard()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD.erased_at IS NOT NULL THEN
+    NEW.erased_at := GREATEST(OLD.erased_at, NEW.erased_at);
+    NEW.email_hash := NULL;
+  END IF;
+  RETURN NEW;
+END $$;
+
 CREATE OR REPLACE FUNCTION public.cc_dsr_erase(_id uuid, _reason text, _confirm boolean)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -269,13 +287,14 @@ CREATE OR REPLACE FUNCTION public.cc_dsr_erase(_id uuid, _reason text, _confirm 
 AS $function$
 DECLARE _c public.cc_contacts; _req UUID := gen_random_uuid(); _hashes TEXT[];
         _h TEXT; _msgs INTEGER; _notes INTEGER; _guests INTEGER; _leads INTEGER; _pending INTEGER;
-        _gifts INTEGER;
+        _gifts INTEGER; _events INTEGER;
 BEGIN
   _c := public.cc_dsr_check(_id, _reason);
   IF NOT COALESCE(_confirm, false) THEN RAISE EXCEPTION 'confirm_required' USING ERRCODE = '22023'; END IF;
   -- يُقفل الصف أولاً ثم يُعاد قراءته، فلا يتسابق محوان على القراءة القديمة.
   SELECT * INTO _c FROM public.cc_contacts WHERE id = _id FOR UPDATE;
-  IF _c.erased_at IS NOT NULL THEN RAISE EXCEPTION 'already_erased' USING ERRCODE = '22023'; END IF;
+  -- ما يدفعه من عاد بلا حساب يذهب إلى جهةٍ جديدة؛ وصاحبُ الحساب جهتُه واحدة، فيُمحى ما عاد به.
+  IF _c.erased_at IS NOT NULL AND _c.user_id IS NULL THEN RAISE EXCEPTION 'already_erased' USING ERRCODE = '22023'; END IF;
   -- حساب فريق أو إدارة لا يُمحى من هنا، ولا يمحو المدير نفسه.
   IF _c.user_id IS NOT NULL AND (_c.user_id = auth.uid()
        OR EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id = _c.user_id AND r.role::text <> 'sponsor')
@@ -287,7 +306,8 @@ BEGIN
   -- إيقاف شامل دائم على كل هاش معروف: لا رسالة بعدها لأي غرض.
   FOREACH _h IN ARRAY _hashes LOOP
     INSERT INTO public.cc_suppressions (address_hash, channel, scope, reason, source)
-    VALUES (_h, 'email', 'all', 'erasure', 'admin') ON CONFLICT DO NOTHING;
+    VALUES (_h, 'email', 'all', 'erasure', 'admin')
+    ON CONFLICT (address_hash, channel, scope, reason) DO UPDATE SET at = now();
   END LOOP;
 
   -- بلاغ الحماية لا يمحوه إلا مسؤوله (20261230120000): يبقى نصّه ويُخبَر أنّ طلباً ينتظره،
@@ -340,16 +360,18 @@ BEGIN
 
   UPDATE public.cc_contacts SET email_hash = NULL, erased_at = now(), updated_at = now()
    WHERE id = _id;
+  -- وحمولاتُ أحداث الدفع: بعد أن عُرف المحو ووقتُه.
+  _events := public.payment_events_forget();
 
   INSERT INTO public.cc_dsr_requests (id, contact_id, type, reason, requested_by, result)
   VALUES (_req, _id, 'erasure', btrim(_reason), auth.uid(), jsonb_build_object(
     'suppressed', cardinality(_hashes), 'message_bodies', _msgs, 'notes', _notes,
-    'lead_address', _leads, 'guest_supports', _guests, 'gift_dedications', _gifts));
+    'lead_address', _leads, 'guest_supports', _guests, 'gift_dedications', _gifts, 'payment_events', _events));
   PERFORM public.cc_log('dsr_erase', _id, jsonb_build_object('request', _req,
     'reason', left(btrim(_reason), 500), 'suppressed', cardinality(_hashes)));
   RETURN jsonb_build_object('ok', true, 'request', _req, 'suppressed', cardinality(_hashes),
     'message_bodies', _msgs, 'notes', _notes, 'lead_address', _leads, 'guest_supports', _guests,
-    'gift_dedications', _gifts, 'pending_notifications', _pending,
+    'gift_dedications', _gifts, 'payment_events', _events, 'pending_notifications', _pending,
     -- بريد حساب العضو في auth.users لا يُمسّ هنا: يُمحى بحذف الحساب نفسه (دليل التشغيل).
     'account_email_retained', _c.user_id IS NOT NULL);
 END $function$;

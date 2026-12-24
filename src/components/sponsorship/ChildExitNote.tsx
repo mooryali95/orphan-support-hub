@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
 import { defineCopy, useCopy } from "@/lib/locale";
-import { getChildExitReason } from "@/lib/sponsorships.functions";
+import { getChildExitReason, type MySponsorship } from "@/lib/sponsorships.functions";
 
 export const EXIT_COPY = defineCopy("components/sponsorship/ChildExitNote", {
   ar: {
@@ -34,13 +34,14 @@ export const EXIT_COPY = defineCopy("components/sponsorship/ChildExitNote", {
 /**
  * سبب خروج الطفل على صفحة كفالته وحدها: الإشعار يقول إنها انتهت ويحيل إلى هنا،
  * فلا يصل خبرٌ كهذا في بريدٍ أو على شاشة هاتف. تعذّر القراءة يبقي النهاية بلا سبب.
+ * ومن لها اشتراكٌ ثانٍ لم يتأكّد إلغاؤه لا يُقال له إنه لن يُخصم شيء.
  */
-export function ChildExitNote({ sponsorshipId }: { sponsorshipId: string }) {
+export function ChildExitNote({ s }: { s: Pick<MySponsorship, "id" | "second_live"> }) {
   const c = useCopy(EXIT_COPY);
   const read = useServerFn(getChildExitReason);
   const { data } = useQuery({
-    queryKey: ["child-exit-reason", sponsorshipId],
-    queryFn: () => read({ data: { sponsorshipId } }),
+    queryKey: ["child-exit-reason", s.id],
+    queryFn: () => read({ data: { sponsorshipId: s.id } }),
   });
   return (
     <section
@@ -50,9 +51,9 @@ export function ChildExitNote({ sponsorshipId }: { sponsorshipId: string }) {
       <h2 id="child-exit-h" className="font-semibold">
         {c.title}
       </h2>
-      <p className="mt-1">
+      <p className="mt-1 empty:hidden">
         {data?.reason && <>{c.reasons[data.reason] ?? c.reasons["other"]} </>}
-        {c.charge}
+        {!s.second_live && c.charge}
       </p>
     </section>
   );

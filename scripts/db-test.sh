@@ -32,6 +32,8 @@ fail=0
 if [ "${DB_TEST_ONLY_E2E:-0}" = 1 ]; then
   echo "▸ رحلة الدفع بالمزوّد التجريبي (scripts/e2e-fake-pay.ts)"
   DATABASE_URL="$DB" npx tsx scripts/e2e-fake-pay.ts
+  echo "▸ أسماء دوالّ القاعدة ومُعاملاتها في src (scripts/check-rpc-names.mjs)"
+  DATABASE_URL="$DB" node scripts/check-rpc-names.mjs
   echo "▸ سباق تحويل جهة الرعاية باتّصالين (scripts/e2e-transfer-race.ts)"
   DATABASE_URL="$DB" npx tsx scripts/e2e-transfer-race.ts
   exit $?
@@ -186,6 +188,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/provider-payment-refs-verification.sql \
               supabase/tests/sponsorship-billing-verification.sql \
               supabase/tests/provider-event-order-verification.sql \
+              supabase/tests/late-events-verification.sql \
               supabase/tests/gift-dedications-verification.sql \
               supabase/tests/stable-lists-verification.sql \
               supabase/tests/quiet-holds-verification.sql \
@@ -212,6 +215,8 @@ if [ -x node_modules/.bin/tsx ]; then
     grep -E 'PASS|FAIL|✓|✗|Error' "$e2e_out" || true
   done
   rm -f "$e2e_out"
+  echo "▸ أسماء دوالّ القاعدة ومُعاملاتها في src (scripts/check-rpc-names.mjs)"
+  DATABASE_URL="$DB" node scripts/check-rpc-names.mjs || fail=1
 fi
 
 # ARC-01: types.ts مولَّدٌ من البثّ؛ ما يذكره ولا تُنشئه السلسلة انجراف.

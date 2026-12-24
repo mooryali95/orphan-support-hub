@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { listNotifications, markNotificationsRead } from "@/lib/impact.functions";
 import { formatDate } from "@/lib/format";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
-import { localizeNotification } from "@/lib/notification-text";
 import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/NotificationBell", {
@@ -77,16 +76,24 @@ export function NotificationBell() {
     };
   }, [open]);
 
+  const locale = useLocale();
   const { data } = useQuery({
-    queryKey: ["notifications"],
-    queryFn: () => fetchAll(),
+    queryKey: ["notifications", locale],
+    // نصّ الإشعار بلغة الواجهة: القاعدة تكتبه بالعربية. ونصوص غيرها لمن يقرأ بها وحده، فلا تُحمَّل مع كلّ صفحة.
+    queryFn: async () => {
+      const all = await fetchAll();
+      if (locale === "ar" || all.notifications.length === 0) return all;
+      const { localizeNotification } = await import("@/lib/notification-text");
+      return {
+        ...all,
+        notifications: all.notifications.map((n) => localizeNotification(n, locale)),
+      };
+    },
     // دقيقة: أقصر من ذلك استطلاع بلا داعٍ، وأطول يجعل الخبر بائتاً.
     refetchInterval: 60_000,
   });
 
-  // نصّ الإشعار بلغة الواجهة: القاعدة تكتبه بالعربية (localizeNotification).
-  const locale = useLocale();
-  const items = (data?.notifications ?? []).map((n) => localizeNotification(n, locale));
+  const items = data?.notifications ?? [];
   const unread = data?.unread ?? 0;
 
   return (

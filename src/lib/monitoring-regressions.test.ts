@@ -53,7 +53,10 @@ describe("Sponsorship child-protection regression", () => {
     });
     const result = await invoke(listMySponsorships, {
       userId: "sponsor-1",
-      supabase: { from: () => ({ select }) },
+      supabase: {
+        from: () => ({ select }),
+        rpc: async () => ({ data: { sponsorships: [], second: [] }, error: null }),
+      },
     });
     expect(result.error).toBeNull();
     expect(result.sponsorships).toEqual(rows);

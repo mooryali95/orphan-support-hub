@@ -357,6 +357,21 @@ describe("parseEvent", () => {
     expect(event.providerCustomerId).toBe("cus_1");
   });
 
+  it("حمولةٌ مُحي منها الدافع (payment_events_forget) تُقرأ كما كانت إلا هويّته", () => {
+    for (const type of Object.keys(documented) as (keyof typeof documented)[]) {
+      const wiped = JSON.parse(JSON.stringify(documented[type]), (key, value) =>
+        key === "customer" || key === "custom_fields" ? undefined : value,
+      ) as object;
+      const after = creemProvider.parseEvent(JSON.stringify({ ...wiped, payer_erased: true }));
+      expect(after, type).toEqual({
+        ...parsed(type),
+        payerEmail: null,
+        providerCustomerId: null,
+        payerErased: true,
+      });
+    }
+  });
+
   it("مرجع ضيفٍ بلا kind لا يُعدّ ضيفاً", () => {
     const event = creemProvider.parseEvent(
       JSON.stringify({

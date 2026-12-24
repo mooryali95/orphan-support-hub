@@ -813,7 +813,7 @@ BEGIN
   UPDATE public.sponsorships SET status = 'cancelled', ended_at = now(), cancel_requested_at = now(), end_reason = 'sponsor_cancelled' WHERE id = _s;
   PERFORM pg_temp.must(public.record_provider_charge(_s, 'fake', 'ev-late-2', 'pay-late-2', NULL, NULL, 50, 'USD', now() - interval '1 hour')->>'outcome' = 'recorded', 'خصمٌ سبق إنهاءه لم يُقيَّد');
   SELECT body INTO _body FROM public.notifications WHERE user_id = pg_temp.who('sponsor') AND entity_id = _s;
-  PERFORM pg_temp.must(pg_temp.told(_s) = 'sponsorship' AND _body NOT LIKE '%سنرد%', 'وُعد بردّ شهرٍ يصل إلى الطفل: ' || COALESCE(_body, 'لا شيء'));
+  PERFORM pg_temp.must(pg_temp.told(_s) = 'sponsorship_late_end' AND _body NOT LIKE '%سنرد%', 'وُعد بردّ شهرٍ يصل إلى الطفل: ' || COALESCE(_body, 'لا شيء'));
   RAISE NOTICE 'PASS — CS-30: خصمٌ متأخّر بعد قرار الردّ يقول إنه يُردّ، ولا يوعد به غيره';
 END $$;
 ROLLBACK TO t;

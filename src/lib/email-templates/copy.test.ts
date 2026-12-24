@@ -47,6 +47,7 @@ describe("email locale", () => {
     expect(html("payment_failed", "sponsorship_ended")).toContain("انتهت كفالتك");
     expect(html("payment_failed", "sponsorship_ended")).not.toContain("لم يكتمل الدفع");
     expect(html("other", "sponsorship_provider_ended")).toContain("انتهت كفالتك");
+    expect(html("other", "sponsorship_dispute_ended")).toContain("انتهت كفالتك");
     expect(html("other")).not.toContain("انتهت كفالتك");
   });
 });

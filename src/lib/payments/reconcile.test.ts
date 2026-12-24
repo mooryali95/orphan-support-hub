@@ -103,13 +103,18 @@ describe("حدثٌ سُجّل ولم يُطبَّق", () => {
       return { ...e, providerEventId: "ev" } as PaymentEvent;
     },
   });
-  const eventsDb = (fail?: string) => {
+  const eventsDb = (
+    fail?: string,
+    rows: unknown[] = waiting,
+    refuse: (fn: string, args: Record<string, unknown>) => boolean = () => false,
+  ) => {
     const calls: Array<{ fn: string; args?: Record<string, unknown> }> = [];
     const d: ReconcileDb = {
       rpc: async (fn, args) => {
         calls.push({ fn, ...(args ? { args } : {}) });
-        if (fn === fail) return { data: null, error: { message: "boom" } };
-        if (fn === "payment_events_waiting") return { data: waiting, error: null };
+        if (fn === fail || refuse(fn, args ?? {}))
+          return { data: null, error: { message: "boom" } };
+        if (fn === "payment_events_waiting") return { data: rows, error: null };
         if (fn === "apply_due_sponsorship_transitions")
           return { data: { cancelled: 0, resumed: 0 }, error: null };
         return { data: null, error: null };
@@ -138,6 +143,68 @@ describe("حدثٌ سُجّل ولم يُطبَّق", () => {
       { _event: "e3", _error: "الحدث بلا مرجع كفالة", ...money, _payment_ref: "tx_3" },
       { _event: "e4", _error: "لا يُفهم", _amount: null, _currency: null, _payment_ref: null },
     ]);
+  });
+
+  const row = (id: string, event: Record<string, unknown>) => ({
+    id,
+    provider: "creem",
+    payload: { ...charge, ...event },
+    received_at: "2026-12-01T10:00:00Z",
+  });
+
+  it("ما لا يُكتب خبرُه يخسر نفسه وحده، وما بعده يُطبَّق في الدور نفسه", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const rows = [
+      row("huge", { sponsorshipId: null, amount: 1e14 }),
+      row("lost", { sponsorshipId: null, providerPaymentId: "tx_lost" }),
+      row("next", { sponsorshipId: "s2", providerPaymentId: "tx_next" }),
+    ];
+    const { d, calls, marks } = eventsDb(
+      undefined,
+      rows,
+      (fn, a) =>
+        fn === "payment_event_replayed" && (a["_amount"] === 1e14 || a["_event"] === "lost"),
+    );
+    expect(await replayPaymentEvents(d, reader())).toEqual({ applied: 1, failed: 2 });
+    // مبلغٌ لا يسعه العمود: يُكتب خبرُه بلا مبلغ.
+    expect(marks().filter((m) => m!["_event"] === "huge")).toMatchObject([
+      { _amount: 1e14, _payment_ref: "tx_1" },
+      { _amount: null, _currency: null, _error: "الحدث بلا مرجع كفالة", _payment_ref: "tx_1" },
+    ]);
+    expect(calls.filter((c) => c.fn === "record_provider_charge")).toMatchObject([
+      { args: { _sponsorship: "s2" } },
+    ]);
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+  });
+
+  it("ردٌّ بلا اسم صاحبه يُعاد قبل خصمه: صاحبُه صاحب الخصم الذي ينتظر معه", async () => {
+    const back = { kind: "payment.refunded", sponsorshipId: null, refundedAmount: 50 };
+    const rows = [
+      row("r1", { ...back, providerPaymentId: "ord_9" }),
+      row("r2", { ...back, providerPaymentId: "tx_g" }),
+      row("r3", { ...back, providerPaymentId: "tx_nobody" }),
+      row("c1", { providerPaymentId: "tx_9", providerPaymentAlias: "ord_9" }),
+      row("c2", {
+        kind: "payment.succeeded",
+        sponsorshipId: null,
+        guestSupportId: "g1",
+        providerPaymentId: "tx_g",
+        payerEmail: "payer@example.test",
+      }),
+    ];
+    const { d, calls } = eventsDb(undefined, rows);
+    expect(await replayPaymentEvents(d, reader())).toEqual({ applied: 4, failed: 1 });
+    const names = calls.map((c) => c.fn);
+    expect(calls.find((c) => c.fn === "mark_provider_payment")!.args).toMatchObject({
+      _sponsorship: "s1",
+      _status: "refunded",
+      _amount: 50,
+    });
+    expect(calls.find((c) => c.fn === "mark_guest_payment")!.args).toMatchObject({ _guest: "g1" });
+    expect(names.indexOf("mark_provider_payment")).toBeLessThan(
+      names.indexOf("record_provider_charge"),
+    );
   });
 
   it("قبل كلّ ما يعدّ الدفعات في الدور، وتعذّرُ طابوره لا يوقف مطابقة المال", async () => {
@@ -344,6 +411,23 @@ describe("الإلغاء لدى المزوّد", () => {
     const marks = calls.filter((c) => c.fn === "mark_provider_cancel_result");
     expect(marks[0]!.args).toMatchObject({ _sponsorship: "a", _ok: false, _error: "Creem 503" });
     expect(marks[1]!.args).toMatchObject({ _sponsorship: "b", _ok: true });
+  });
+
+  // كفالةٌ انتهت ولها اشتراكان: نتيجةُ كلٍّ منهما على ما أُلغي بعينه، لا على اشتراك الكفالة.
+  it("يُلغي اشتراكي كفالةٍ واحدة، ويسمّي في كلّ نتيجةٍ ما أُلغي", async () => {
+    const { p, cancel } = provider();
+    cancel.mockRejectedValueOnce(new Error("Creem 503"));
+    const row = { sponsorship_id: "a", provider: "creem", mode: "immediate" };
+    const { d, calls } = db([
+      { ...row, provider_subscription_id: "sub_second" },
+      { ...row, provider_subscription_id: "sub_first", mode: "scheduled" },
+    ]);
+    const r = await processProviderCancellations(d, p, "a");
+    expect(r).toEqual({ done: 1, failed: 1, skipped: 0 });
+    expect(calls.filter((c) => c.fn === "mark_provider_cancel_result").map((c) => c.args)).toEqual([
+      { _sponsorship: "a", _ok: false, _error: "Creem 503", _subscription_id: "sub_second" },
+      { _sponsorship: "a", _ok: true, _error: null, _subscription_id: "sub_first" },
+    ]);
   });
 
   it("لا يُلغي اشتراك مزوّدٍ آخر بمفتاح المزوّد الحالي", async () => {

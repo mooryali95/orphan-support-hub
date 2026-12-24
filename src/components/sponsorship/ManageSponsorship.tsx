@@ -67,8 +67,10 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     cancel: {
       title: "إنهاء الكفالة",
       what: "لا تنتهي فوراً: تبقى جاريةً حتى آخر شهرٍ دفعته، ثم تنتهي بلا أيّ تحصيلٍ بعدها.",
+      whatOnly: "لا تنتهي فوراً: تبقى جاريةً حتى آخر شهرٍ دفعته، ثم تنتهي.",
       whatPending: "لم يُدفع شيءٌ بعد، فيُلغى الطلب فوراً ولا يُطلب منك تحويل.",
       whatStopped: "لن يُخصم منك شيء بعدها، ويبقى سجلّها وإيصالاتها في صفحتها.",
+      whatStoppedOnly: "يبقى سجلّها وإيصالاتها في صفحتها.",
       action: "أنهِ الكفالة",
       actionPending: "ألغِ الطلب",
     },
@@ -120,9 +122,12 @@ const COPY = defineCopy("components/sponsorship/ManageSponsorship", {
     cancel: {
       title: "End sponsorship",
       what: "It doesn't end at once: it stays ongoing until the last month you paid, then ends with nothing collected after.",
+      whatOnly:
+        "It doesn't end at once: it stays ongoing until the last month you paid, then ends.",
       whatPending:
         "Nothing has been paid yet, so the request is cancelled now and no transfer is asked of you.",
       whatStopped: "Nothing more will be charged, and its record and receipts stay on its page.",
+      whatStoppedOnly: "Its record and receipts stay on its page.",
       action: "End sponsorship",
       actionPending: "Cancel request",
     },
@@ -341,7 +346,17 @@ function ManageBody({ s }: { s: MySponsorship }) {
           <ActionCard
             icon={<CircleSlash className="size-4" strokeWidth={1.75} />}
             title={c.cancel.title}
-            what={pending ? c.cancel.whatPending : open ? c.cancel.whatStopped : c.cancel.what}
+            what={
+              pending
+                ? c.cancel.whatPending
+                : open
+                  ? s.second_live
+                    ? c.cancel.whatStoppedOnly
+                    : c.cancel.whatStopped
+                  : s.second_live
+                    ? c.cancel.whatOnly
+                    : c.cancel.what
+            }
             action={pending ? c.cancel.actionPending : c.cancel.action}
             blocked={a.cancel && c.why[a.cancel]}
             unavailable={c.unavailable}

@@ -8,6 +8,8 @@ const COPY = defineCopy("components/sponsorship/state-words", {
     running: "جارية",
     pastDue: "لم يكتمل دفعها",
     ends: (date: string) => `تنتهي في ${date}، ولا يُخصم منك شيء بعدها`,
+    // اشتراكٌ ثانٍ لم يتأكّد إلغاؤه (`second_live`): الجملة نفسها بلا الوعد
+    endsOnly: (date: string) => `تنتهي في ${date}`,
     resumes: (date: string) => `موقوفة بطلبك حتى ${date}، ثم تُستأنف تلقائياً`,
     stopped: "أوقفنا خصمها الشهري، ولا شيء مطلوب منك",
     released: "خصمها متوقّف، ويمكنك متابعتها الآن",
@@ -20,6 +22,7 @@ const COPY = defineCopy("components/sponsorship/state-words", {
     running: "Running",
     pastDue: "A payment did not go through",
     ends: (date: string) => `Ends on ${date}, and nothing is charged after that`,
+    endsOnly: (date: string) => `Ends on ${date}`,
     resumes: (date: string) => `Paused at your request until ${date}, then resumes automatically`,
     stopped: "We stopped its monthly charge, and nothing is needed from you",
     released: "Its charge is stopped, and you can continue it now",
@@ -29,7 +32,10 @@ const COPY = defineCopy("components/sponsorship/state-words", {
   },
 });
 
-type Subject = Pick<MySponsorship, "status" | "type" | "cancel_effective_at" | "paused_until">;
+type Subject = Pick<
+  MySponsorship,
+  "status" | "type" | "cancel_effective_at" | "paused_until" | "second_live"
+>;
 
 /** كفالةٌ سُجّل إنهاؤها وما زال شهرها المدفوع جارياً. */
 export const endingOn = (s: Pick<Subject, "status" | "cancel_effective_at">): string | null =>
@@ -41,7 +47,7 @@ export function useStateWords(): (s: Subject, charge?: string) => string {
   const locale = useLocale();
   return (s, charge) => {
     const ends = endingOn(s);
-    if (ends) return c.ends(formatDate(ends, locale));
+    if (ends) return (s.second_live ? c.endsOnly : c.ends)(formatDate(ends, locale));
     if (s.status === "pending_payment") return c.pending;
     if (s.status === "active")
       return s.type === "one_time" ? c.once : charge === "past_due" ? c.pastDue : c.running;

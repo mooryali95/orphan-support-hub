@@ -24,7 +24,7 @@ const COPY = defineCopy("routes/claim", {
     opening: "نفتح إيصالك",
     badH: "الرابط غير صالح",
     badP: (days: number) =>
-      `قد يكون الرابط ناقصاً، أو انتهت صلاحيته بعد ${days} يوماً من الدفع، أو رُبط الدعم بحسابٍ من قبل. إن كان لك حساب فادخل إليه لترى دعمك.`,
+      `قد يكون الرابط ناقصاً، أو انتهت صلاحيته بعد ${days} يوماً من إرساله، أو رُبط الدعم بحسابٍ من قبل. إن كان لك حساب فادخل إليه لترى دعمك.`,
     noneH: "لا إيصال محفوظ على هذا الجهاز",
     noneP:
       "يُفتح الإيصال من الجهاز الذي دفعت منه، أو من رابط بريد الإيصال. وإن ربطت دعمك بحسابٍ فادخل إليه. وإن كان لديك رقم الإيصال فراسلنا به.",
@@ -40,7 +40,7 @@ const COPY = defineCopy("routes/claim", {
     opening: "Opening your receipt",
     badH: "This link isn't valid",
     badP: (days: number) =>
-      `The link may be incomplete, may have expired ${days} days after payment, or the support may already be linked to an account. If you have an account, sign in to see your support.`,
+      `The link may be incomplete, may have expired ${days} days after it was sent, or the support may already be linked to an account. If you have an account, sign in to see your support.`,
     noneH: "No receipt is kept on this device",
     noneP:
       "A receipt opens on the device you paid from, or from the receipt email link. If you linked your support to an account, sign in to it. If you have the receipt number, write to us with it.",

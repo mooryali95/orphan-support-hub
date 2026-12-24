@@ -317,6 +317,12 @@ BEGIN
     SELECT s.* INTO _x FROM public.sponsorships s JOIN pg_temp.mc_src m ON m.s = s.id WHERE m.road = 'card' AND s.status IN ('active', 'paused') ORDER BY m.s::text = current_setting('mc.first') DESC, hashtextextended(m.n::text, _r) LIMIT 1;
     IF _x.id IS NULL THEN RETURN '-'; END IF;
     _t := 'r' || pg_temp.rnd(1000000) || '-' || _x.id; _at := pg_temp.day(pg_temp.rnd(20));
+    -- وما بدأه ضيفٌ يُسأل دعمُه أوّلاً كما يسأله المعالج: يُحيل الخصم إلى كفالته مهما صارت حالُ شهرها الأوّل، ولا يصير خصماً زائداً.
+    SELECT id INTO _p FROM public.guest_supports WHERE sponsorship_id = _x.id;
+    IF _p IS NOT NULL AND _x.provider_subscription_id IS NOT NULL THEN
+      _j := public.record_guest_payment(_p, 'fake', NULL, 'pay-' || _t, NULL, _x.provider_subscription_id, NULL, COALESCE(_x.charge_amount, _x.amount), COALESCE(_x.charge_currency, _x.currency), _at);
+      IF _j->>'sponsorship_id' IS DISTINCT FROM _x.id::text THEN PERFORM pg_temp.broken('C8 خصمٌ لكفالةٍ قائمة لم يصل إليها', pg_temp.code(_j)); END IF;
+    END IF;
     _j := public.record_provider_charge(_x.id, 'fake', 'ev-' || _t, 'pay-' || _t, NULL, _x.provider_subscription_id, COALESCE(_x.charge_amount, _x.amount), COALESCE(_x.charge_currency, _x.currency), _at, _at);
     IF _j->>'payment_id' IS NULL THEN RETURN pg_temp.said(_j); END IF;
     RETURN pg_temp.keep('payment', (_j->>'payment_id')::uuid, _x.id, 'card', 'pay-' || _t) || ' ' || COALESCE(_x.charge_amount, _x.amount);
@@ -354,7 +360,10 @@ BEGIN
     ELSIF _x.kind = 'payment' THEN
       _j := public.mark_provider_payment(_x.s, 'fake', _x.ref, NULL, CASE _op WHEN 'dispute' THEN 'disputed' ELSE 'refunded' END, _a, 'e' || pg_temp.rnd(1000000) || _x.ref, 'r' || pg_temp.rnd(1000000) || _x.ref, _x.cur);
     ELSE
+      _n := (SELECT count(*) FROM public.sponsorships z JOIN public.sponsorship_payments y ON y.sponsorship_id = z.id AND y.status = 'paid' WHERE z.id = _x.s AND z.status IN ('active', 'paused'));
       _j := public.mark_guest_payment(_x.source, CASE _op WHEN 'dispute' THEN 'disputed' WHEN 'dispute_won' THEN 'dispute_won' ELSE 'refunded' END, _a, _x.ref, 'e' || pg_temp.rnd(1000000) || _x.ref, 'r' || pg_temp.rnd(1000000) || _x.ref, _x.cur);
+      -- شهرٌ أوّل عاد وبعده شهرٌ مدفوع لا يُنهي كفالته.
+      IF _n > 0 AND NOT EXISTS (SELECT 1 FROM public.sponsorships WHERE id = _x.s AND status IN ('active', 'paused')) THEN PERFORM pg_temp.broken('C8 انتهت كفالةٌ دُفع بعد شهرها الأوّل', _op); END IF;
     END IF;
     IF _a IS NOT NULL THEN INSERT INTO pg_temp.mc_told_back VALUES (_x.source, _a); END IF;
     RETURN 'p' || _x.n || ' ' || COALESCE(_a::text, '') || ' ' || pg_temp.said(_j);
