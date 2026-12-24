@@ -119,9 +119,9 @@ function FaqAr() {
       <Section title="هل أحتاج حساباً لأكفل؟">
         <p>
           لا. تتصفّح الأطفال وتدفع دون حساب: الكفالة الشهرية لطفلٍ بعينه، أو دعمٌ لمرّة واحدة
-          لمكانه. يصلك إيصالٌ برقمٍ يبدأ بـG على بريدك، وتحفظ كفالتك في حسابٍ متى شئت بالبريد نفسه
-          الذي دفعت به. وقبل الحفظ ترى المبلغ والدولة والإيصال، ولا ترى اسم الطفل ولا صورته؛ فإن لم
-          تحفظها خلال المدّة المذكورة في بريدك لم يُحصَّل منك شهرٌ ثانٍ.
+          لمكانه. تجد إيصالك برقمٍ يبدأ بـG بعد الدفع مباشرةً، ويبقى على جهازك، وتحفظ كفالتك في
+          حسابٍ متى شئت بالبريد نفسه الذي دفعت به. وقبل الحفظ ترى المبلغ والدولة والإيصال، ولا ترى
+          اسم الطفل ولا صورته؛ فإن لم تحفظها خلال 25 يوماً لم يُحصَّل منك شهرٌ ثانٍ.
         </p>
       </Section>
 
@@ -137,8 +137,8 @@ function FaqAr() {
       <Section title="كيف يصل المال إلى الطفل؟">
         <p>
           تدفع لدى مزوّد الدفع، ثم يصل المبلغ إلى الندوة التي تحوّله إلى جهتها الميدانية في بلد
-          الطفل. وفي «أثري» ترى لكل شهر حاله: دُفع، ثم حُوِّل، ثم وصل بمستند. وإن لم تتوفّر بعدُ
-          طريقة دفعٍ إلكترونية لبلدك قالت لك صفحة الدعم ذلك صراحةً.
+          الطفل. وفي «أثري» تجد كلّ شهرٍ دفعته بإيصاله، ولا نعرض خبر التحويل هناك بعد. وإن لم تتوفّر
+          بعدُ طريقة دفعٍ إلكترونية لبلدك قالت لك صفحة الدعم ذلك صراحةً.
         </p>
       </Section>
 
@@ -281,9 +281,9 @@ function FaqEn() {
       <Section title="How does the money reach the child?">
         <p>
           You pay with the payment provider; the amount reaches WAMY, which transfers it to its
-          field organization in the child's country. In “My impact” each month shows its state:
-          paid, transferred, then delivered with a document. If no online payment method is
-          available for your country yet, the support page says so plainly.
+          field organization in the child's country. “My impact” holds every paid month with its
+          receipt; we don't show transfer news there yet. If no online payment method is available
+          for your country yet, the support page says so plainly.
         </p>
       </Section>
 

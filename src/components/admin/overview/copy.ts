@@ -195,6 +195,17 @@ export const COPY = defineCopy("components/admin/overview", {
       cameBack: "عاد من التحويلات",
       allocated: "صُرف عبر تخصيص الدعم",
     } as Record<FundsKey, string>,
+    owedLine: {
+      children: "ما زال يُرسل للأطفال",
+      promised: "وُعد أصحابه بردّه",
+      outside: "سُوّي خارج المنصّة",
+      add: "على الندوة أن تضيف",
+    },
+    owedPart: {
+      fees: (sum: string) => `رسوم المزوّد ${sum}`,
+      refunds: (sum: string) => `ردٌّ بعد التحويل ${sum}`,
+      lost: (sum: string) => `نقصٌ في الطريق لن يعود ${sum}`,
+    },
     fundsDraft: (amount: string) => `منه ${amount} مسوّدةٌ تنتظر الاعتماد`,
     fundsUnsettled: (amount: string) =>
       `من المدفوع ${amount} لم يُرفع كشف مزوّد الدفع عنه بعد، فلا يُعرف رسمه ولم يُطرح هنا.`,
@@ -507,6 +518,17 @@ export const COPY = defineCopy("components/admin/overview", {
       cameBack: "Returned from transfers",
       allocated: "Spent through support allocations",
     } as Record<FundsKey, string>,
+    owedLine: {
+      children: "Still to be sent to the children",
+      promised: "Promised back to the payers",
+      outside: "Settled outside the platform",
+      add: "WAMY has to add",
+    },
+    owedPart: {
+      fees: (sum: string) => `provider fees ${sum}`,
+      refunds: (sum: string) => `refunds after the transfer ${sum}`,
+      lost: (sum: string) => `lost on the way ${sum}`,
+    },
     fundsDraft: (amount: string) => `of which ${amount} is a draft awaiting approval`,
     fundsUnsettled: (amount: string) =>
       `Of what was paid, ${amount} has no provider statement uploaded yet, so its fee is not known and is not subtracted here.`,

@@ -55,6 +55,16 @@ export function Mail({ value }: { value: string }) {
   );
 }
 
+/** «الاسم · البريد المقنّع» كما توقّعه القاعدة على كلّ خطوة: الاسم أوّلاً، والبريد معه لأن الاسم يكتبه صاحبه. */
+export function Signature({ value }: { value: string }) {
+  const at = value.lastIndexOf(" · ");
+  return at > 0 ? (
+    <Who name={value.slice(0, at)} mail={value.slice(at + 3)} />
+  ) : (
+    <Mail value={value} />
+  );
+}
+
 /** من يُسمّى أو يُعتمد: اسمه أوّلاً، وبريده المقنّع معه لأنّ الاسم يكتبه صاحبه. */
 export function Who({ name, mail }: { name: string | undefined; mail: string }) {
   if (!name) return <Mail value={mail} />;

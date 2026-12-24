@@ -4,6 +4,7 @@
  * القاعدة وحدها تقرّر من يعمل ماذا وبكم. هنا ما تعرضه الشاشة منها: أين وصل التحويل، ومن ينتظره،
  * وكيف يجتمع المجموع. المبالغ تصل أرقاماً بخانتين وتُجمع بالسنت، فلا يظهر فرقٌ من كسر عشري.
  */
+import { moneyScale } from "@/lib/format";
 
 /** كلّ رمزٍ تعيده دوالّ التحويل. لكلٍّ نصٌّ واحد بالعربية والإنجليزية في `admin/transfers/codes.ts`. */
 export const TRANSFER_CODES = [
@@ -18,6 +19,10 @@ export const TRANSFER_CODES = [
   "other_approver",
   "officer_only",
   "refund_recorded",
+  "refund_told",
+  "already_asked",
+  "refund_only",
+  "refund_disputed",
   "not_officer",
   // الإعداد
   "reason_required",
@@ -29,6 +34,7 @@ export const TRANSFER_CODES = [
   "bad_start_month",
   "bad_days",
   "bad_people",
+  "people_unknown",
   "role_mismatch",
   "person_without_mfa",
   "no_safeguarding_officer",
@@ -71,10 +77,12 @@ export const TRANSFER_CODES = [
   "slip_size",
   "slip_missing",
   "slip_reused",
+  "slip_same",
   "upload_failed",
   // التأكيد والعائد
   "slip_deleted",
   "slip_changed",
+  "slip_not_opened",
   "handover_missing",
   "short_handover",
   "received_unverified",
@@ -83,6 +91,7 @@ export const TRANSFER_CODES = [
   "problem_missing",
   "rows_open",
   "nothing_left",
+  "gap_changed",
   // ما لا اسم له
   "failed",
 ] as const;
@@ -167,6 +176,10 @@ export type BatchSummary = {
   days: number | null;
   received: boolean;
   closed: boolean;
+  /** تسليماتٌ عاد مالها، ومجموع ما عاد وما لن يعود بعملته، ومبلغٌ وصل الجهة ناقصاً. */
+  returned: number;
+  arrived_short: boolean;
+  back: { kind: "return" | "shortfall"; currency: string; sum: number }[];
 };
 export type Coverage = {
   org_id: string;
@@ -176,6 +189,8 @@ export type Coverage = {
   ready: number;
   out: number;
   out_by_code?: Partial<Record<HoldCode, number>>;
+  /** مجموع كلّ عددٍ منها بعملته. */
+  sums?: Record<"sent" | "open" | "ready" | "out", number>;
   /** ما قبل شهر البداية، وباقي أشهرٍ بدأ صرفها من سجلّ الدعم: مكانهما السجلّ لا هذا التحويل. */
   before?: CountSum;
   part?: CountSum;
@@ -195,10 +210,11 @@ export const movedCount = (b: Pick<TransferBoard, "coverage">): number =>
 /** الخطوات الأربع التي تقول القاعدة لِمَ لا يعملها القارئ. */
 export type WhyKey = "submit" | "authorise" | "record" | "confirm";
 /** ومعها: قيل إنه لم يُرسل، ومبلغٌ وصل ينتظر من يقبله، ومالٌ ناقصٌ في الحساب. */
-export type TurnKind = WhyKey | "recheck" | "accept" | "gap";
+/** `moved`: أشهرٌ لأطفالٍ انتقلوا تنتظر قول مدير، قبل أيّ تحويل: `id` الجهة، ولا رقم تحويل. و`moved_nobody`: كلُّ مديرٍ يملك إحدى الجهتين. */
+export type TurnKind = WhyKey | "recheck" | "accept" | "gap" | "moved" | "moved_nobody";
 export type Turn = {
   id: string;
-  batch_no: string;
+  batch_no: string | null;
   country: string;
   org: string;
   currency: string;
@@ -219,6 +235,8 @@ export type LineRow = {
   problem: HandoverProblem | null;
   waiting_reason: string | null;
   slip: boolean;
+  /** لِمَ أعاد المؤكِّد الإيصال إلى الجهة، حتى تسجّل غيره. */
+  slip_refused?: string | null;
   returned_on: string | null;
   /** عاد بعضُ نصيبه: ما لم يُحسب بعد. `null` لصفٍّ لم يعد، ولما أُقفلت قصّته. */
   missing: number | null;
@@ -281,7 +299,53 @@ export type BatchCan = Record<
  * لها، و`accepted` قبله مشرفٌ لم يشارك.
  */
 export type ReceivedState = "ok" | "accepted" | "unverified" | "short";
+/** لِمَ لا يُصدَّق السعر: لا سعر، أو كتبه من له يدٌ في التحويل، أو قفز عمّا قبله، أو بعيدٌ عنه ما وصل. */
+export type RateDoubt = "no_rate" | "writer" | "jump" | "far";
 /** من قال ومتى ولماذا، للمشرف وحده. */
+export type LogRow = {
+  id: number;
+  at: string;
+  action: string;
+  who: string | null;
+  line_no: number | null;
+  reason: string | null;
+  problem: HandoverProblem | null;
+  amount: number | null;
+  currency: string | null;
+  on: string | null;
+  bank_ref: string | null;
+  for: string | null;
+};
+/** ما يكتبه السجلّ من خطوات، بترتيب حدوثها. ما ليس هنا يُعرض «خطوةٌ أخرى». */
+export const LOG_ACTIONS = [
+  "prepare",
+  "submit",
+  "return",
+  "cancel",
+  "authorise",
+  "authorise_refused",
+  "not_sent",
+  "disputed_not_sent",
+  "record",
+  "record_refused",
+  "received",
+  "received_accept",
+  "handover",
+  "handover_problem",
+  "family_wait",
+  "slip_open",
+  "slip_refuse",
+  "slip_reused",
+  "slip_same",
+  "confirm",
+  "return_propose",
+  "shortfall_propose",
+  "return_confirm",
+  "return_refuse",
+  "batch_closed",
+  "batch_reopened",
+] as const;
+export type LogAction = (typeof LOG_ACTIONS)[number];
 export type Said = { at: string; mine: boolean; who: string | null; reason: string | null };
 export type BatchScreen = {
   batch: {
@@ -306,6 +370,9 @@ export type BatchScreen = {
     received_rate: number | null;
     platform_rate: number | null;
     platform_rate_on: string | null;
+    rate_doubt?: RateDoubt | null;
+    /** ما يُقبل من فرقٍ عن سعر المنصّة بلا سؤال: 0.03 ثلاثةٌ في المئة. */
+    rate_tolerance?: number;
     closed_at: string | null;
     bank_account_ref?: string;
     bank_ref?: string | null;
@@ -321,6 +388,8 @@ export type BatchScreen = {
     before_gap: number | null;
     /** أجزاء سنتٍ من تقريب الأنصبة إلى أسفل: لا صاحب لها، ولا تُبقي التحويل مفتوحاً. */
     remainder?: number | null;
+    /** ما عند الجهة ولا صاحب له ويُطلب إعادته: الرقم الذي تراه الجهة نفسه، محسوباً في القاعدة وحدها. */
+    leftover: number | null;
   } | null;
   returns: TransferReturn[];
   ready_left_out: number;
@@ -334,9 +403,20 @@ export type BatchScreen = {
   not_sent: Said | null;
   accepted: Said | null;
   named: { prepare: string[]; approve: string[]; confirm: string[] } | null;
+  /** من كتب سعر المنصّة الذي يُقاس به ما وصل. */
+  rate_by?: string | null;
   refs: Record<
     string,
-    { code: string; orphan?: string; payment?: string | null; guest?: string | null }
+    {
+      code: string;
+      orphan?: string;
+      payment?: string | null;
+      guest?: string | null;
+      /** فتح القارئ إيصال هذا الصفّ كما هو الآن. */
+      seen?: boolean;
+      /** من أكّد وصوله، للمشرف وحده. */
+      confirmed_by?: string | null;
+    }
   >;
 };
 
@@ -352,6 +432,7 @@ export type OrgRow = {
   handed_amount: number | null;
   handed_currency: string | null;
   slip: boolean;
+  slip_refused?: string | null;
   problem: HandoverProblem | null;
   return_pending: boolean;
 };
@@ -368,6 +449,8 @@ export type OrgBatch = {
   /** المُرسل ناقصاً ما أعاده البنك قبل أن يصل الجهة. */
   expected: number;
   undistributed: number | null;
+  /** ما يُطلب إعادته: لا نصيب من لم يكتمل تسليمُه ولا باقي التقريب. */
+  leftover: number | null;
   closed: boolean;
   rows: OrgRow[];
   not_in: string[];
@@ -438,9 +521,12 @@ export type StepView = {
   at?: string;
   mine?: boolean;
   who?: string | null;
-  /** «7 من 20» في التسليم والتأكيد. */
+  /** «7 من 20» في التسليم والتأكيد: ما سُلّم وما أُكّد فعلاً. */
   done?: number;
   of?: number;
+  /** وما عاد ماله، وما يُحفظ لأسرةٍ لم يُوصل إليها: ليسا تسليماً. */
+  back?: number;
+  kept?: number;
 };
 
 /** صفٌّ لا ينتظر الجهة: سُلّم كاملاً، أو قالت لِمَ لم يُسلَّم، أو عاد ماله. */
@@ -453,7 +539,17 @@ export function batchSteps(s: BatchScreen): StepView[] {
   const by = new Map(s.steps.map((x) => [x.step as StepName, x]));
   const rows = s.lines.flatMap((l) => (l.row ? [l.row] : []));
   const of = rows.length;
+  const back = rows.filter((r) => r.status === "returned").length;
+  const kept = rows.filter((r) => r.status === "waiting_family" && r.handed_on === null).length;
+  const delivered = rows.filter((r) => r.status === "delivered").length;
   const count = {
+    handed: rows.filter(
+      (r) =>
+        r.status === "delivered" || (r.status !== "returned" && r.handed_on !== null && !r.short),
+    ).length,
+    confirmed: delivered,
+  };
+  const finished = {
     handed: rows.filter(handled).length,
     confirmed: rows.filter((r) => r.status !== "transferred").length,
   };
@@ -461,7 +557,7 @@ export function batchSteps(s: BatchScreen): StepView[] {
   return STEP_ORDER.map((step): StepView => {
     const counted = step === "handed" || step === "confirmed";
     const hit = by.get(step);
-    const done = counted ? of > 0 && count[step] === of : hit !== undefined;
+    const done = counted ? of > 0 && finished[step] === of : hit !== undefined;
     const state = done ? "done" : open ? "todo" : "now";
     if (state === "now") open = true;
     return {
@@ -472,7 +568,8 @@ export function batchSteps(s: BatchScreen): StepView[] {
         mine: hit.mine,
         ...(hit.who === undefined ? {} : { who: hit.who }),
       }),
-      ...(counted && of > 0 && { done: count[step], of }),
+      ...(counted &&
+        of > 0 && { done: count[step], of, ...(back && { back }), ...(kept && { kept }) }),
     };
   });
 }
@@ -519,15 +616,48 @@ export const awaitsConfirm = (r: LineRow, s: Pick<BatchScreen, "batch">) =>
       !r.short &&
       !unverified(s)));
 
+/**
+ * ما وصل بعملةٍ أخرى مقيساً على سعر المنصّة: كم كان يجب أن يصل، والفرق بالعملتين، ونسبته. سالبٌ حين نقص.
+ * `null` حين وصل بعملته نفسها، أو لا سعر عندنا.
+ */
+export function rateGap(s: Pick<BatchScreen, "batch" | "expected">): {
+  should: number;
+  rate: number;
+  platform: number;
+  diff: number;
+  diffSent: number;
+  percent: number;
+} | null {
+  const b = s.batch;
+  const sent = s.expected ?? b.total ?? 0;
+  if (
+    b.received_amount === null ||
+    !b.received_currency ||
+    b.received_currency === b.currency ||
+    !b.platform_rate ||
+    sent <= 0
+  )
+    return null;
+  const should = Math.round(sent * b.platform_rate * 100) / 100;
+  const diff = (cents(b.received_amount) - cents(should)) / 100;
+  return {
+    should,
+    rate: b.received_amount / sent,
+    platform: b.platform_rate,
+    diff,
+    diffSent: Math.round((diff / b.platform_rate) * 100) / 100,
+    percent: Math.round((diff / should) * 1000) / 10,
+  };
+}
+
 /** ما ينقص حساب التحويل بعد أن استقرّ كلّ صفّ: ما عند الجهة ولا صاحب له، ثم ما أعاده البنك ناقصاً. */
 export function gapOf(s: Pick<BatchScreen, "batch" | "account">): {
   amount: number;
   currency: string;
 } | null {
-  const left =
-    cents(s.account?.undistributed) - cents(s.account?.waiting) - cents(s.account?.remainder);
+  const left = Number(s.account?.leftover ?? 0);
   if (left > 0 && s.batch.received_currency)
-    return { amount: left / 100, currency: s.batch.received_currency };
+    return { amount: left, currency: s.batch.received_currency };
   const before = cents(s.account?.before_gap);
   return before > 0 ? { amount: before / 100, currency: s.batch.currency } : null;
 }
@@ -642,14 +772,15 @@ export function recentMonths(today: string, n: number): string[] {
 export const heldHash = (country: string) => `held-${country}`;
 export const heldCountry = (hash: string) => /^#?held-([A-Z]{2})$/.exec(hash)?.[1] ?? "";
 
-export const MONEY_INPUT = /^\d{1,9}(\.\d{1,2})?$/;
-/** ما كُتب باليد مبلغاً: يُقبل الفاصل للآلاف ويُسقط، والباقي بخانتين على الأكثر. `null` لما سواه. */
-export function readMoney(text: string): string | null {
+export const MONEY_INPUT = /^\d{1,9}(\.\d{1,3})?$/;
+/** ما كُتب باليد مبلغاً: يُقبل الفاصل للآلاف ويُسقط، والباقي بخانات عملته على الأكثر. `null` لما سواه. */
+export function readMoney(text: string, currency: string): string | null {
   const t = text
     .trim()
     .replace(/[\s\u066C]/g, "")
     .replace(/,(?=\d{3}(\D|$))/g, "");
-  return MONEY_INPUT.test(t) && Number(t) > 0 ? t : null;
+  const places = t.split(".")[1]?.length ?? 0;
+  return MONEY_INPUT.test(t) && places <= moneyScale(currency) && Number(t) > 0 ? t : null;
 }
 
 /** «950.00 USD» كما يكتبها البنك: الرمز بثلاثة أحرف لا بعلامةٍ تشترك فيها عملات. */
@@ -696,7 +827,17 @@ export function photoState(p: { shot: boolean; preparing: boolean; asked: boolea
 /* ── الجهة: صفّاً صفّاً ─────────────────────────────────────────────── */
 
 export type OrgRowState =
-  "todo" | "short" | "sent" | "problem" | "confirmed" | "waiting" | "returned" | "return_pending";
+  | "todo"
+  | "refused"
+  | "short"
+  | "sent"
+  | "problem"
+  | "confirmed"
+  | "waiting"
+  | "returned"
+  | "return_pending";
+/** ما ينقصه فعلٌ من الجهة: لم يُسجَّل، أو أُعيد إيصاله، أو سُلّم أقلّ من المستحقّ. */
+const ORG_TODO: OrgRowState[] = ["todo", "refused", "short"];
 
 /** حالة صفّ الطفل كما تراه الجهة: ما ينقصه أوّلاً. */
 export function orgRowState(r: OrgRow): OrgRowState {
@@ -707,25 +848,25 @@ export function orgRowState(r: OrgRow): OrgRowState {
     return r.due !== null && cents(r.handed_amount) < cents(r.due) ? "short" : "sent";
   if (r.status === "waiting_family") return "waiting";
   if (r.problem !== null) return "problem";
-  return "todo";
+  return r.slip_refused ? "refused" : "todo";
 }
 
 /** بعد حفظ صفّ: التالي الذي ينقصه شيء، بعده ثم من أوّل القائمة. الصفّ نفسه لا يعود فوراً. */
 export function nextOrgRow(rows: OrgRow[], after: string): string | null {
   const at = rows.findIndex((r) => r.id === after);
   const order = [...rows.slice(at + 1), ...rows.slice(0, Math.max(at, 0))];
-  return order.find((r) => ["todo", "short"].includes(orgRowState(r)))?.id ?? null;
+  return order.find((r) => ORG_TODO.includes(orgRowState(r)))?.id ?? null;
 }
 
 export type OrgProgress = {
   done: number;
   of: number;
-  /** ما ينقص صاحبَه فعلٌ من الجهة: لم يُسجَّل، أو سُلّم أقلّ من المستحقّ. */
+  /** عدد ما ينقصه فعلٌ من الجهة (`ORG_TODO`). */
   left: number;
   nextId: string | null;
 };
 export function orgProgress(b: Pick<OrgBatch, "rows">): OrgProgress {
-  const need = b.rows.filter((r) => ["todo", "short"].includes(orgRowState(r)));
+  const need = b.rows.filter((r) => ORG_TODO.includes(orgRowState(r)));
   return {
     done: b.rows.length - need.length,
     of: b.rows.length,
@@ -750,21 +891,3 @@ export const orgKept = (b: Pick<OrgBatch, "rows">) =>
 export const orgReturned = (b: Pick<OrgBatch, "rows">) =>
   b.rows.filter((r) => orgRowState(r) === "returned").reduce((a, r) => a + cents(r.amount), 0) /
   100;
-
-/**
- * ما بقي عند الجهة ويُطلب إعادته: لا نصيب أسرةٍ لم تُسلَّم بعد، ولا ما بقي من تقريب الأنصبة إلى ما يُسلَّم
- * نقداً (ما وصل ناقصاً الأنصبة كلّها)، فعليه يُغلق التحويل.
- */
-export function orgLeftover(
-  b: Pick<OrgBatch, "rows" | "undistributed"> & Partial<Pick<OrgBatch, "received_amount">>,
-): number {
-  const dues = (rows: OrgRow[]) => rows.reduce((a, r) => a + cents(r.due), 0);
-  const kept = dues(
-    b.rows.filter(
-      (r) => r.handed_on === null && ["transferred", "waiting_family"].includes(r.status),
-    ),
-  );
-  const rounding =
-    b.received_amount == null ? 0 : Math.max(cents(b.received_amount) - dues(b.rows), 0);
-  return Math.max(cents(b.undistributed) - kept - rounding, 0) / 100;
-}

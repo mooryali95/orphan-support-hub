@@ -19,7 +19,7 @@ import { useGiftDedications } from "@/components/support/use-gift-dedications";
 import { Button } from "@/components/ui/button";
 import { brandFor } from "@/config/brand";
 import { useDataFn, useDataKey } from "@/lib/data-port";
-import { formatDate, formatMoneyExact as exactMoney, riyadhToday } from "@/lib/format";
+import { formatDate, formatMoneyExact as exactMoney, isolate, riyadhToday } from "@/lib/format";
 import { relationOf } from "@/lib/gift-dedication";
 import type { SponsorshipLedger } from "@/lib/ledger.functions";
 import { defineCopy, dirOf, useCopy, useLocale } from "@/lib/locale";
@@ -30,7 +30,7 @@ const COPY = defineCopy("components/sponsorship/AnnualStatement", {
   ar: {
     title: "سجلّ التبرّعات",
     titleYear: (year: number) => `سجلّ التبرّعات لعام ${year}`,
-    lead: "كلّ فاتورةٍ مدفوعة في السنة الميلادية عبر كفالاتك، مجموعةً بالطفل، ومجاميعها بكلّ عملةٍ وحدها.",
+    lead: "كلّ دفعةٍ في السنة الميلادية عبر كفالاتك، مجموعةً بالطفل، ومجاميعها بكلّ عملةٍ وحدها.",
     back: "العودة إلى أثري",
     year: "السنة",
     print: "طباعة أو حفظ PDF",
@@ -38,11 +38,13 @@ const COPY = defineCopy("components/sponsorship/AnnualStatement", {
     loadFailed: "تعذّر تحميل كفالاتك. حاول مرّةً أخرى.",
     retry: "إعادة المحاولة",
     partial: "تعذّر تحميل سجلّ بعض الكفالات، فهذا السجلّ ناقص. أعد المحاولة قبل حفظه.",
-    empty: (year: number) => `لا فواتير مدفوعة في ${year}.`,
+    empty: (year: number) => `لا دفعات في ${year}.`,
     file: (code: string) => `ملفّ ${code}`,
     month: "الشهر",
-    invoice: "الفاتورة",
+    invoice: "رقم الإيصال",
     paidOn: "تاريخ الدفع",
+    refundedOn: "تاريخ الردّ",
+    creditNote: (no: string) => `إشعار دائن ${no}`,
     amount: "المبلغ",
     providerReceipt: "إيصال المزوّد",
     refundedTitle: "مبالغ رُدّت إليك (تُطرح)",
@@ -52,7 +54,7 @@ const COPY = defineCopy("components/sponsorship/AnnualStatement", {
     refunded: "ما رُدّ",
     net: "الصافي",
     issued: (date: string) => `صدر في ${date}.`,
-    note: "يضمّ السجلّ الفواتير المدفوعة وحدها؛ والمردودة تُسرد وتُطرح، والمعلّقة والمتعثّرة لا تدخل. لا تُجمع عملتان في رقمٍ واحد.",
+    note: "يضمّ السجلّ ما دُفع وحده؛ وما رُدّ يُسرد ويُطرح، والمعلّق والمتعثّر لا يدخل. لا تُجمع عملتان في رقمٍ واحد.",
     zakat:
       "أهلية الزكاة تتبع السياسة التي تنشرها الندوة. هذا السجلّ لا يصنّف التبرّعات زكاةً ولا يذكر خصماً ضريبياً.",
     sample: "بيانات نموذجية · محاكاة",
@@ -63,7 +65,7 @@ const COPY = defineCopy("components/sponsorship/AnnualStatement", {
   en: {
     title: "Record of donations",
     titleYear: (year: number) => `Record of donations for ${year}`,
-    lead: "Every paid invoice in the calendar year across your sponsorships, grouped by child, with totals in each currency on its own.",
+    lead: "Every payment in the calendar year across your sponsorships, grouped by child, with totals in each currency on its own.",
     back: "Back to my impact",
     year: "Year",
     print: "Print or save as PDF",
@@ -72,11 +74,13 @@ const COPY = defineCopy("components/sponsorship/AnnualStatement", {
     retry: "Try again",
     partial:
       "Some sponsorship records couldn't load, so this record is incomplete. Try again before saving it.",
-    empty: (year: number) => `No paid invoices in ${year}.`,
+    empty: (year: number) => `No payments in ${year}.`,
     file: (code: string) => `File ${code}`,
     month: "Month",
-    invoice: "Invoice",
+    invoice: "Receipt number",
     paidOn: "Paid on",
+    refundedOn: "Refunded on",
+    creditNote: (no: string) => `Credit note ${no}`,
     amount: "Amount",
     providerReceipt: "Provider receipt",
     refundedTitle: "Amounts refunded to you (subtracted)",
@@ -86,7 +90,7 @@ const COPY = defineCopy("components/sponsorship/AnnualStatement", {
     refunded: "Refunded",
     net: "Net",
     issued: (date: string) => `Issued on ${date}.`,
-    note: "This record includes paid invoices only; refunded ones are listed and subtracted, and pending or failed ones are left out. Two currencies are never added into one figure.",
+    note: "This record includes payments made only; refunded amounts are listed and subtracted, and pending or failed ones are left out. Two currencies are never added into one figure.",
     zakat:
       "Zakat eligibility follows the policy WAMY publishes. This record does not classify donations as zakat and makes no claim of tax deductibility.",
     sample: "Sample data · simulated",
@@ -327,7 +331,7 @@ function Lines({
             <th className="py-2 text-start font-semibold">{c.month}</th>
             <th className="py-2 text-start font-semibold">{c.invoice}</th>
             <th className="hidden py-2 text-start font-semibold sm:table-cell print:table-cell">
-              {c.paidOn}
+              {negative ? c.refundedOn : c.paidOn}
             </th>
             <th className="py-2 text-end font-semibold">{c.amount}</th>
           </tr>
@@ -344,10 +348,26 @@ function Lines({
               <td className="py-2 pe-2">
                 <bdi
                   dir={isDemoCode(p.invoice_no) ? "auto" : "ltr"}
-                  className={cn(codeFont(p.invoice_no), "text-xs break-all")}
+                  className={cn(
+                    codeFont(p.invoice_no),
+                    "text-xs",
+                    isDemoCode(p.invoice_no) ? "break-all" : "whitespace-nowrap",
+                  )}
                 >
-                  {displayCode(p.invoice_no, locale as Locale, "invoice")}
+                  {displayCode(p.invoice_no, locale as Locale, "receipt")}
                 </bdi>
+                {negative && p.creditNote && (
+                  <span className="block text-xs text-muted-foreground">
+                    {c.creditNote(isolate(p.creditNote))}
+                  </span>
+                )}
+                {/* on a phone the refund's own day still shows, under its number: a fourth column
+                    cut the number or the amount in two */}
+                {negative && p.refundedOn && (
+                  <span className="block text-xs text-muted-foreground sm:hidden print:hidden">
+                    {c.refundedOn} {formatDate(p.refundedOn, locale)}
+                  </span>
+                )}
                 {p.receipt_url && (
                   <a
                     href={p.receipt_url}
@@ -360,7 +380,11 @@ function Lines({
                 )}
               </td>
               <td className="hidden py-2 pe-2 sm:table-cell print:table-cell">
-                {formatDate(p.paid_at, locale)}
+                {negative
+                  ? p.refundedOn
+                    ? formatDate(p.refundedOn, locale)
+                    : ""
+                  : formatDate(p.paid_at, locale)}
               </td>
               <td className="py-2 text-end tabular-nums whitespace-nowrap">
                 {negative ? "−" : ""}

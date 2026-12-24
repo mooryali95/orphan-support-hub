@@ -1,14 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, Loader2, Pause } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { toast } from "sonner";
 
 import { Name } from "@/components/kit/Name";
-import { useChargeStates } from "@/components/sponsorship/giving-state";
+import { markResumed, useChargeStates } from "@/components/sponsorship/giving-state";
 import { BottomSheet, BottomSheetContent } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { resumeMyCharge } from "@/lib/billing.functions";
+import { ContactLine } from "@/components/support/ContactLine";
 import { useDataFn } from "@/lib/data-port";
 import { isolate } from "@/lib/format";
 import { defineCopy, useCopy } from "@/lib/locale";
@@ -21,7 +21,7 @@ const COPY = defineCopy("components/sponsorship/ChargeStop", {
   ar: {
     stopped: {
       title: "أوقفنا الخصم الشهري لهذه الكفالة",
-      text: "لن يُخصم منك شيء إلا إن وافقت هنا، ولا شيء مطلوب منك الآن.",
+      text: "لا يُخصم منك شيء، ولا شيء مطلوب منك الآن، وما دفعته محفوظ في سجلّك. وحين يمكنك المتابعة تجد زرّها هنا.",
     },
     released: {
       title: "يمكنك الآن متابعة هذه الكفالة",
@@ -35,7 +35,6 @@ const COPY = defineCopy("components/sponsorship/ChargeStop", {
       `يعود الخصم الشهري بمبلغ ${amount}، وقد تُخصم بطاقتك الآن. ويمكنك إنهاء الكفالة متى شئت.`,
     confirm: "نعم، تابعها",
     keep: "ليس الآن",
-    done: "عادت كفالتك جارية",
     refused: {
       try_later: "تعذّر ذلك الآن، ولم يُخصم منك شيء. حاول بعد قليل.",
       rate_limited: "ضغطت مرات كثيرة. انتظر خمس دقائق ثم حاول.",
@@ -47,7 +46,7 @@ const COPY = defineCopy("components/sponsorship/ChargeStop", {
   en: {
     stopped: {
       title: "We stopped the monthly charge for this sponsorship",
-      text: "Nothing will be charged unless you agree to it here, and nothing is needed from you now.",
+      text: "Nothing is charged, nothing is needed from you now, and what you paid is kept in your record. When you can continue, the button for it is here.",
     },
     released: {
       title: "You can now continue this sponsorship",
@@ -60,7 +59,6 @@ const COPY = defineCopy("components/sponsorship/ChargeStop", {
       `The monthly charge of ${amount} returns, and your card may be charged now. You can end the sponsorship whenever you like.`,
     confirm: "Yes, continue",
     keep: "Not now",
-    done: "Your sponsorship is running again",
     refused: {
       try_later: "This could not be done now, and nothing was charged. Try again shortly.",
       rate_limited: "You pressed many times. Wait five minutes and try again.",
@@ -117,6 +115,7 @@ export function ChargeStopNotice({ sponsorshipId, name, amount }: Subject) {
             <ContinueButton sponsorshipId={sponsorshipId} name={name} amount={amount} />
           </div>
         )}
+        {!stop.released && <ContactLine />}
       </div>
     </section>
   );
@@ -160,7 +159,7 @@ function ContinueButton({ sponsorshipId, name, amount }: Subject) {
     try {
       const res = await resume({ data: { sponsorshipId } });
       if (res.ok || res.reason === "not_released") {
-        if (res.ok) toast.success(c.done);
+        if (res.ok) markResumed(client, sponsorshipId);
         setOpen(false);
         // تغيّرت حالها: تُقرأ من جديد وتقول الصفحة ما صارت إليه.
         await readAgain();

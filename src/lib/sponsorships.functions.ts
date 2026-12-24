@@ -14,8 +14,9 @@ import { publicClient } from "@/lib/protection.functions";
 import { lifecycleError } from "@/lib/sponsorship-lifecycle";
 import { paidTerms } from "@/lib/sponsorship-terms";
 import { onlyFocus } from "@/lib/focus-filter";
-import { untypedRpc } from "@/lib/rpc-call";
+import { callRpc, untypedRpc } from "@/lib/rpc-call";
 import { refuse } from "@/lib/start-refusals";
+import { insertRefusal } from "@/lib/payments/support-open";
 
 /**
  * عملات الدفع لملفٍّ منشور: عملة حاجته، ثم عملة تشغيل دولته والعملة الموحّدة
@@ -345,10 +346,9 @@ export const createSponsorship = createServerFn({ method: "POST" })
       : await supabase.from("sponsorships").insert(row).select("id").single();
 
     if (error) {
-      // شرط الثقة (block_sponsorship_unverified): الملف موسوم أو متعارض أو ينتظر تأكيد المكتب.
-      if (/file_under_verification/.test(error.message)) {
-        return { ok: false as const, ...refuse("file_under_verification") };
-      }
+      // حوارس القاعدة: ملفٌّ قيد التحقّق، أو طفلٌ محجوزٌ لزائرٍ دفع شهره الأوّل.
+      const refused = insertRefusal(error.message);
+      if (refused) return { ok: false as const, ...refused };
       if (payCurrency && /currency_not_payable|charge_currency|charge_amount/.test(error.message)) {
         return { ok: false as const, ...refuse("file_currency", payCurrency, orphan.currency) };
       }
@@ -397,16 +397,25 @@ export const listMySponsorships = createServerFn({ method: "GET" })
         };
       };
     };
-    const { data, error } = await db
-      .from("sponsorships")
-      .select(
-        "id, amount, currency, charge_amount, charge_currency, type, status, created_at, started_at, ended_at, end_reason, cancel_effective_at, paused_until, provider_subscription_id, orphan:orphans(id, display_name, code, monthly_need, funded_monthly, currency)",
-      )
-      .eq("sponsor_id", context.userId)
-      .order("created_at", { ascending: false });
+    const [{ data, error }, giving] = await Promise.all([
+      db
+        .from("sponsorships")
+        .select(
+          "id, amount, currency, charge_amount, charge_currency, type, status, created_at, started_at, ended_at, end_reason, cancel_effective_at, paused_until, provider_subscription_id, orphan:orphans(id, display_name, code, monthly_need, funded_monthly, currency)",
+        )
+        .eq("sponsor_id", context.userId)
+        .order("created_at", { ascending: false }),
+      callRpc<{ second?: string[] } | null>(context.supabase, "my_giving_state"),
+    ]);
 
     if (error) return { sponsorships: [] as MySponsorship[], error: error.message };
-    return { sponsorships: (data ?? []).map(asPaid), error: null as string | null };
+    // ما تعذّرت قراءته يُعامَل كأن الثاني حيّ: لا يُوعد صاحبها بما لا نعرفه.
+    const second = giving.ok ? new Set(giving.data?.second) : null;
+    const sponsorships = (data ?? []).map((row): MySponsorship => {
+      const s = asPaid(row);
+      return second && !second.has(s.id) ? s : { ...s, second_live: true };
+    });
+    return { sponsorships, error: null as string | null };
   });
 
 type SponsorshipRow = Omit<MySponsorship, "credited"> & {
@@ -436,6 +445,8 @@ export type MySponsorship = {
   cancel_effective_at: string | null;
   paused_until: string | null;
   provider_subscription_id: string | null;
+  /** اشتراكٌ ثانٍ لم يتأكّد إلغاؤه (أو لم يُعرف): لا يُقال لصاحبها إنه لن يُخصم منه شيءٌ بعدها. */
+  second_live?: boolean;
   orphan: {
     id: string;
     display_name: string;

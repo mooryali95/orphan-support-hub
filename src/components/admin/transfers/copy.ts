@@ -92,6 +92,9 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       recheck: "قيل إن المال لم يخرج: انظر في كشف البنك وقرّر",
       accept: "راجع المبلغ الذي وصل الجهة، ثم اقبله",
       gap: "عاد من المال أقلّ ممّا يجب: احسب الباقي",
+      moved: "أشهرٌ لأطفالٍ انتقلوا إلى هذه الجهة: قل أسُوّيت عند جهتها الأولى أم تُرسل",
+      moved_nobody:
+        "أشهرٌ لأطفالٍ انتقلوا إلى هذه الجهة، ولا أحد يستطيع أن يجيب عنها: كلّ مديرٍ يملك إحدى الجهتين. يلزم مديرٌ جديد لا يملك أيّاً منهما.",
     },
 
     // ما يلزم أولاً
@@ -154,6 +157,9 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     handovers,
     payments,
     confirmedOf: (n: number, of: number) => `أُكّد وصول ${n} من ${of}`,
+    rowBack: (sum: string) => `عاد منها ${sum}`,
+    rowLost: (sum: string) => `ولن يعود ${sum}`,
+    rowShort: "وصل المبلغ ناقصاً",
     waitingFamily,
     dayCount: pluralOf(
       {
@@ -196,6 +202,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       org: "الجهة",
     },
     ofRows: (n: number, of: number) => `${n} من ${of}`,
+    ofBack: (n: number) => `وعاد ${n}`,
+    ofKept: (n: number) => `وينتظر الأسرة ${n}`,
     stepState: { done: "تمّت", now: "الآن", todo: "لاحقاً" },
 
     // الخطوة التالية
@@ -313,10 +321,13 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     // المبلغ الواصل
     arrived: {
       short: "وصل الجهةَ أقلّ ممّا أُرسل إليها، ولا يُغلق التحويل حتى يُقبل هذا الفرق.",
-      unverified:
-        "وصل المبلغ بعملةٍ أخرى بسعرٍ بعيدٍ عن سعر المنصّة. ومنه يُحسب نصيب كلّ طفل، فلا يُؤكَّد تسليمٌ حتى يُقبل.",
-      noRate:
-        "وصل المبلغ بعملةٍ لا سعر لها عندنا. ومنه يُحسب نصيب كلّ طفل، فلا يُؤكَّد تسليمٌ حتى يُقبل.",
+      doubt: {
+        far: "وصل المبلغ بعملةٍ أخرى بسعرٍ بعيدٍ عن سعر المنصّة.",
+        no_rate: "وصل المبلغ بعملةٍ لا سعر لها عندنا.",
+        writer: "كتب سعر المنصّة شخصٌ له يدٌ في هذا التحويل، فلا يُقاس به وحده.",
+        jump: "تغيّر سعر المنصّة لهذه العملة تغيّراً كبيراً عن سعرها قبله، فلا يُقاس به وحده.",
+      },
+      waits: "ومنه يُحسب نصيب كلّ طفل، فلا يُؤكَّد تسليمٌ حتى يُقبل.",
       sent: "أُرسل إلى الجهة",
       got: "سجّلت الجهة أنه وصل",
       missing: "الفرق",
@@ -325,6 +336,13 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       platformOn: (day: string) => `يوم ${day}`,
       noPlatform: "لا سعر عندنا لهذه العملة",
       would: "وبسعر المنصّة كان يصل",
+      gap: "الفرق عن سعر المنصّة",
+      less: (here: string, sent: string, percent: number) =>
+        `أقلّ بـ${here}، أي ${sent} (${percent}%)`,
+      over: (here: string, sent: string, percent: number) =>
+        `أكثر بـ${here}، أي ${sent} (${percent}%)`,
+      same: "لا فرق",
+      rateBy: "كتب سعر المنصّة",
       check:
         "اطلب من الجهة إشعار البنك وقارنه بهذه الأرقام. إن لم يطابقها فلا تقبل، واطلب من الجهة أن تصحّح ما سجّلته في صفحتها.",
       whyYou: "يُطلب هذا منك لأنك لم تشارك في هذا التحويل: من أرسل المال لا يقبل وحده ما نقص منه.",
@@ -421,6 +439,9 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     bankTitle: "ما تكتبه في البنك",
     printList: "اطبع قائمة البنك",
     printNote: "فيها رمز ملفّ كلّ طفلٍ ومبلغه، بلا اسم.",
+    printAgain: "اطبع القائمة",
+    logTitle: "سجلّ هذا التحويل",
+    exportTitle: "تصدير التحويلات",
 
     // صفوف التسليم
     rowState: {
@@ -447,6 +468,13 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     slipPdf: "افتح ملفّ الإيصال في نافذةٍ جديدة",
     slipFull: "كبّر الصورة في نافذةٍ جديدة",
     slipFailed: "تعذّر عرض الصورة. افتحها في نافذةٍ جديدة أو أعد المحاولة.",
+    slipAgain: "افتح الإيصال من جديد",
+    refuseSlip: "الإيصال لا يطابق",
+    refuseSlipLead: "يعود الصفّ إلى الجهة ومعه ما تكتبه، لتسجّله من جديد بصورةٍ صحيحة.",
+    refuseSlipWhy: "ما الذي لا يطابق؟",
+    refuseSlipDone: (child: string) => `أُعيد إيصال ${child} إلى الجهة لتصحّحه.`,
+    slipRefused: (why: string) => `أُعيد إيصاله إلى الجهة: ${why}`,
+    confirmedBy: "أكّده",
     confirm: "أكّد الوصول",
     confirmFirst: "افتح الإيصال أولاً",
     confirmLater: "يُؤكَّد هذا الإيصال بعد أن يُقبل المبلغ الذي وصل الجهة.",
@@ -602,6 +630,9 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     proposed: "أُرسل الإعداد، ويفعّله مشرفٌ آخر.",
     proposedBy: (who: string, day: string) => `اقترحه ${who} في ${day}`,
     proposedMine: "اقترحته أنت، فيفعّله مشرفٌ آخر.",
+    peopleKnown: "أعرف هؤلاء كلّهم، وهم أشخاصٌ مختلفون",
+    activatedBy: (day: string) => `فُعّل في ${day}، فعّله`,
+    settingSince: (day: string) => `قُرّر في ${day}، قرّره`,
     activate: "فعّل الإعداد",
     refuse: "ارفضه",
     activated: "فُعّل الإعداد. يُفتح تحصيل كفالات أطفال هذه الجهة، وتُجهَّز تحويلاتها.",
@@ -673,6 +704,10 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       recheck: "Someone said the money did not leave: check the bank and decide",
       accept: "Check the amount that reached the organization, then accept it",
       gap: "Less money came back than it should: account for the rest",
+      moved:
+        "Months of children who moved to this organization: say if their first organization settled them or if they are sent",
+      moved_nobody:
+        "Months of children who moved to this organization, and nobody can answer for them: every admin owns one of the two organizations. A new admin who owns neither is needed.",
     },
 
     setupTitle: "What is needed before the first transfer",
@@ -740,6 +775,9 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     handovers: pluralOf({ one: "{0} handover", other: "{0} handovers" }),
     payments: pluralOf({ one: "{0} payment", other: "{0} payments" }),
     confirmedOf: (n: number, of: number) => `${n} of ${of} confirmed`,
+    rowBack: (sum: string) => `${sum} of it came back`,
+    rowLost: (sum: string) => `${sum} will not come back`,
+    rowShort: "Less arrived than was sent",
     waitingFamily: pluralOf({
       one: "The amount of {0} handover stays with the organization until the family is reached",
       other:
@@ -770,6 +808,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     } as Record<StepName, string>,
     by: { you: "You", staff: "A named person", org: "The organization" },
     ofRows: (n: number, of: number) => `${n} of ${of}`,
+    ofBack: (n: number) => `${n} came back`,
+    ofKept: (n: number) => `${n} waiting for the family`,
     stepState: { done: "Done", now: "Now", todo: "Later" },
 
     nextTitle: "Next step",
@@ -893,10 +933,15 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     arrived: {
       short:
         "Less reached the organization than was sent. The transfer does not close until this difference is accepted.",
-      unverified:
-        "The amount arrived in another currency, at a rate far from the platform rate. Each child's share is counted from it, so no handover is confirmed until it is accepted.",
-      noRate:
-        "The amount arrived in a currency we hold no rate for. Each child's share is counted from it, so no handover is confirmed until it is accepted.",
+      doubt: {
+        far: "The amount arrived in another currency, at a rate far from the platform rate.",
+        no_rate: "The amount arrived in a currency we hold no rate for.",
+        writer:
+          "The platform rate was written by someone who has a part in this transfer, so it cannot judge the amount alone.",
+        jump: "The platform rate for this currency moved sharply from the rate before it, so it cannot judge the amount alone.",
+      },
+      waits:
+        "Each child's share is counted from it, so no handover is confirmed until it is accepted.",
       sent: "Sent to the organization",
       got: "The organization recorded",
       missing: "The difference",
@@ -905,6 +950,13 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       platformOn: (day: string) => `on ${day}`,
       noPlatform: "We hold no rate for this currency",
       would: "At the platform rate this would be",
+      gap: "Difference from the platform rate",
+      less: (here: string, sent: string, percent: number) =>
+        `${here} less, which is ${sent} (${percent}%)`,
+      over: (here: string, sent: string, percent: number) =>
+        `${here} more, which is ${sent} (${percent}%)`,
+      same: "No difference",
+      rateBy: "The platform rate was written by",
       check:
         "Ask the organization for the bank advice and compare it with these figures. If they do not match, do not accept: ask the organization to correct what it recorded on its page.",
       whyYou:
@@ -1014,6 +1066,9 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     bankTitle: "What to enter at the bank",
     printList: "Print the bank list",
     printNote: "It holds each child's file code and amount, with no name.",
+    printAgain: "Print the list",
+    logTitle: "Record of this transfer",
+    exportTitle: "Export transfers",
 
     rowState: {
       todo: "Waiting for the organization's record",
@@ -1039,6 +1094,14 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     slipPdf: "Open the slip file in a new window",
     slipFull: "Enlarge the photo in a new window",
     slipFailed: "The photo could not be shown. Open it in a new window or try again.",
+    slipAgain: "Open the slip again",
+    refuseSlip: "The slip does not match",
+    refuseSlipLead:
+      "The row goes back to the organization with what you write, so they record it again with a correct photo.",
+    refuseSlipWhy: "What does not match?",
+    refuseSlipDone: (child: string) => `${child}'s slip went back to the organization to correct.`,
+    slipRefused: (why: string) => `The slip went back to the organization: ${why}`,
+    confirmedBy: "Confirmed by",
     confirm: "Confirm receipt",
     confirmFirst: "Open the slip first",
     confirmLater:
@@ -1200,6 +1263,9 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
     proposed: "The settings were sent. Another admin activates them.",
     proposedBy: (who: string, day: string) => `Proposed by ${who} on ${day}`,
     proposedMine: "You proposed it, so another admin activates it.",
+    peopleKnown: "I know all of these people, and they are different people",
+    activatedBy: (day: string) => `Activated on ${day} by`,
+    settingSince: (day: string) => `Decided on ${day} by`,
     activate: "Activate the settings",
     refuse: "Refuse them",
     activated:

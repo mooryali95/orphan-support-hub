@@ -131,6 +131,8 @@ describe("تكليف مسؤول الحماية", () => {
         ],
         no_factor: 2,
         names: { [id(1)]: "هند سالم" },
+        requests: [],
+        active: 1,
       },
     ],
   ]);
@@ -144,6 +146,58 @@ describe("تكليف مسؤول الحماية", () => {
     expect(text).not.toMatch(/معرّف|[0-9a-f]{8}-/);
     expect(out).not.toMatch(/<input[^>]*dir="ltr"/);
     expect(out).toContain("<select");
+  });
+
+  it("مسؤولٌ واحد: يُطلب ثانٍ، ولا زرّ يسحب آخر من يقرأ البلاغات", () => {
+    const text = words(out);
+    expect(out).toContain("data-sg-few");
+    expect(text).toContain("كلّف مديراً ثانياً");
+    expect(text).toContain("آخر مسؤول، فلا يُسحب قبل أن يُكلَّف غيره.");
+    expect(text).not.toContain("اطلب سحب تكليفه");
+    expect(text).toContain("اطلب تكليفه");
+  });
+
+  it("الطلب يعتمده غيرُ طالبه وغيرُ المعنيّ به، والأسماء والسبب على الشاشة", () => {
+    const officer = (n: number, me = false) => ({
+      user_id: id(n),
+      email_masked: `o${n}•••@e2e.invalid`,
+      granted_at: "2026-12-01T00:00:00Z",
+      active: true,
+      me,
+    });
+    const ask = (n: number, over: object) => ({
+      id: id(n),
+      wants: true,
+      reason: "يغطّي الغياب",
+      at: "2026-12-20T00:00:00Z",
+      subject: "بدر علي · b•••@e2e.invalid",
+      by: "أمل صالح · a•••@e2e.invalid",
+      mine: false,
+      about_me: false,
+      ...over,
+    });
+    const page = (over: object) =>
+      html(TicketOfficers, {}, [
+        [["cc-sg-officers"], [officer(1), officer(2, true)]],
+        [
+          ["cc-sg-officers", "candidates"],
+          { people: [], no_factor: 0, names: {}, requests: [ask(5, over)], active: 2 },
+        ],
+      ]);
+    const other = words(page({}));
+    expect(other).toContain("تكليف بدر علي");
+    expect(other).toContain("طلبه أمل صالح");
+    expect(other).toContain("يغطّي الغياب");
+    expect(other).toMatch(/اعتمد\s+ارفض/);
+    expect(other).toContain("اطلب سحب تكليفه");
+    expect(other).not.toContain("مسؤولٌ واحد لا يكفي");
+    const mine = words(page({ mine: true, wants: false }));
+    expect(mine).toContain("سحب تكليف بدر علي");
+    expect(mine).toContain("اسحب الطلب");
+    expect(mine).not.toMatch(/اعتمد\s+(ارفض|اسحب)/);
+    const about = words(page({ about_me: true }));
+    expect(about).toContain("هذا الطلب عنك، فيقرّره مديرٌ آخر.");
+    expect(about).not.toMatch(/اعتمد\s|ارفض|اسحب الطلب/);
   });
 
   it("جلسةٌ بخطوةٍ واحدة يُقال لها ما يلزم ويُفتح لها بابه، ولا نموذج يُرفض", () => {

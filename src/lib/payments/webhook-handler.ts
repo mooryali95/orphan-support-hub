@@ -146,6 +146,8 @@ type ChargeOutcome = {
   outcome: "recorded" | "replay" | "refused";
   reason?: string;
   cancel_subscription?: string | null;
+  /** وقتُ الخصم كما قُيّد أوّل مرّة، في إعادته. */
+  paid_at?: string | null;
 };
 
 const MONEY_KINDS: readonly PaymentEvent["kind"][] = [
@@ -254,6 +256,7 @@ async function cancelNow(
       _sponsorship: sponsorshipId,
       _ok: ok,
       _error: message,
+      _subscription_id: sub,
     }),
     "mark_provider_cancel_result",
   );
@@ -315,6 +318,10 @@ async function applySponsorshipEvent(
         }
         return;
       }
+      // خصمٌ قُيّد من قبل وأُعيد إرساله: يتكلّم عن وقته هو، لا عن وقت إعادته، فلا يمحو إيقافاً وقع بعده.
+      if (result?.outcome === "replay" && result.paid_at) {
+        return applyBilling(db, { ...event, occurredAt: result.paid_at }, provider, id);
+      }
       break;
     }
     case "payment.failed": {
@@ -351,6 +358,8 @@ async function applySponsorshipEvent(
           _event_id: event.providerEventId,
           _refund_id: event.providerRefundId ?? null,
           _currency: event.kind === "payment.refunded" ? (event.refundedCurrency ?? null) : null,
+          // منازعةٌ دفع صاحبها شهراً بعدها لا تُنهي كفالته: القاعدة تحكم بوقتها.
+          _at: at(event),
         }),
         "mark_provider_payment",
       );
@@ -395,7 +404,7 @@ async function applyGuestEvent(
       let email = event.payerEmail ?? null;
       let customerId = event.providerCustomerId ?? null;
       let subscriptionId = event.providerSubscriptionId;
-      if (!email && event.providerCheckoutId && provider.lookupCheckout) {
+      if (!email && !event.payerErased && event.providerCheckoutId && provider.lookupCheckout) {
         const found = await provider.lookupCheckout(event.providerCheckoutId);
         email = found.email;
         customerId = customerId ?? found.customerId;
@@ -403,7 +412,7 @@ async function applyGuestEvent(
       }
       // التجديد يتبع دفعةً عُرف صاحبها: يُقيَّد ولو سقط بريده من الحدث، والقاعدة وحدها ترفض
       // أوّل دفعةٍ بلا بريد. وإلا أُعيد الحدث بلا نهاية وبقي مالٌ خُصم بلا سطر.
-      if (!email && event.kind !== "subscription.charged")
+      if (!email && !event.payerErased && event.kind !== "subscription.charged")
         throw new WebhookApplyError("دفعة ضيفٍ بلا بريدٍ من المزوّد");
       // بريد الإيصال يُوضع في الطابور مرّةً واحدة برابطٍ بلا رمز؛ رمز المطالبة
       // يصكّه المُصرِّف لحظة الإرسال (email-outbox.server.ts)، فلا يُحفظ صريحاً.
@@ -447,6 +456,7 @@ async function applyGuestEvent(
           _event_id: event.providerEventId,
           _refund_id: event.providerRefundId ?? null,
           _currency: event.kind === "payment.refunded" ? (event.refundedCurrency ?? null) : null,
+          _at: at(event),
         }),
         "mark_guest_payment",
       );

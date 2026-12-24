@@ -1,4 +1,4 @@
-// صفوف «اليوم» لا تتحرّك من تحت الإصبع: ما فوقها (الملخّص وباب التحويلات) وما يدخل بينها (طوابيرُ تصل
+// صفوف «اليوم» لا تتحرّك من تحت الإصبع: ما فوقها (الملخّص وبابا البلاغات والتحويلات) وما يدخل بينها (طوابيرُ تصل
 // متفرّقة) يسبقها أو يأتي معها، ولا تردّ كتابةُ البحث الصفحةَ إلى أعلاها. صفٌّ ينزل بين الضغط والرفع لا
 // يُفتح، ولا يعرف الضاغط لماذا. يمشيه e2e-transfers.mjs على خادمه الوهمي، وكلّ جوابٍ يتأخّر وحده مرّة.
 import { withTimeouts } from "./e2e-guard.mjs";
@@ -13,11 +13,17 @@ const INBOX = Array.from({ length: 5 }, (_, i) => ({
   subtitle: "188.00 SAR · refund_due",
   created_at: hours(i + 1),
 }));
+// بلاغٌ واحد لم يُجَب: باب مسؤول الحماية فوق الصفوف
+const REPORTS = [
+  { id: "00000000-0000-4000-8000-0000000000b1", status: "new", first_responded_at: null },
+];
 const LAG = 700;
 const LATE = {
   "the door": ["getTransferTurns"],
+  "the officer's door": ["listTickets"],
   "the other queues": ["listAlerts", "getQueueCounts", "getTrustOverview"],
   "the summary's file": ["TodayTiles"],
+  "the typeface": ["woff2"],
 };
 
 function todayWorld(lang) {
@@ -29,6 +35,8 @@ function todayWorld(lang) {
     getTransferTurns: ok([{}, {}]),
     getTrustOverview: ok([]),
     getQueueCounts: ok({}),
+    amSafeguardingOfficer: ok(true),
+    listTickets: ok(REPORTS),
     listAlerts: ok([
       {
         id: "00000000-0000-4000-8000-0000000000a1",
@@ -63,6 +71,15 @@ const watch = () => {
   requestAnimationFrame(look);
 };
 
+/**
+ * الصفوف تنتظر الخطّ ثانيتين ثم تظهر بدونه (`useTypeSettled`)، وجهازٌ مزدحمٌ يستهلك الثانيتين قبل أن يصل خطٌّ
+ * آتٍ. فالمهلة تُمدّ هنا وحدها: ما يُفحص هو الانتظار، لا سرعة الجهاز.
+ */
+const patient = () => {
+  const real = window.setTimeout;
+  window.setTimeout = (fn, ms, ...rest) => real(fn, ms === 2000 ? 20_000 : ms, ...rest);
+};
+
 export async function steady(browser, base, names, { lang, vp }) {
   const bad = [];
   const at = `${lang} ${vp.width} today`;
@@ -77,21 +94,29 @@ export async function steady(browser, base, names, { lang, vp }) {
         lang,
         viewport: vp,
       });
+      let answered = Infinity;
       const wait = () => new Promise((r) => setTimeout(r, LAG));
       await ctx.route("**/_serverFn/**", async (r) => {
         const id = new URL(r.request().url()).pathname.split("/").pop();
         if (late.includes(names.get(id))) await wait();
+        answered = Date.now();
         return r.fallback();
       });
       await ctx.route(/\/assets\/TodayTiles/, async (r) => {
         if (late.includes("TodayTiles")) await wait();
         return r.continue();
       });
+      // الخطّ يصل بعد آخر جوابٍ بمدّة: سطرٌ فوق الصفوف كُتب بخطّ الجهاز يلتفّ حينها
+      await ctx.route(/\.woff2/, async (r) => {
+        if (late.includes("woff2")) while (Date.now() - answered < LAG) await wait();
+        return r.continue();
+      });
       const page = withTimeouts(await ctx.newPage());
       await page.addInitScript(watch);
+      if (late.includes("woff2")) await page.addInitScript(patient);
       await page.goto(`${base}/admin`);
       await page.locator("[data-row]").first().waitFor();
-      await page.waitForTimeout(LAG + 500);
+      await page.waitForTimeout(2 * LAG);
       const seen = await page.evaluate(() => window.__rowAt);
       if (seen.length !== 1) bad.push(`${at}: rows moved when ${what} came late: ${seen}`);
 

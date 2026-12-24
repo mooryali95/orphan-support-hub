@@ -1,10 +1,11 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, ShieldCheck } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { CelebrateMark } from "@/components/kit/Celebrate";
 import { DedicationLine } from "@/components/support/DedicationLine";
+import { MailStoppedDoor, MailStoppedLine } from "@/components/support/MailStopped";
 import { PledgeReceipt } from "@/components/support/PledgeReceipt";
 import { FUND_COPY, isFundLevel } from "@/lib/fund-levels";
 import { cn } from "@/lib/utils";
@@ -13,7 +14,8 @@ import { Input } from "@/components/ui/input";
 import { OwnerLetterhead } from "@/components/brand/OwnerMoments";
 import { brandFor, pageTitle } from "@/config/brand";
 import { useGivingCopy } from "@/config/giving-tracks";
-import { claimStorageKey, tokenFromHash } from "@/lib/claim-token";
+import { tokenFromHash } from "@/lib/claim-token";
+import { forgetClaim, keepClaim, readClaim } from "@/lib/kept-claim";
 import { countryName } from "@/lib/countries";
 import { formatDate, formatMoney } from "@/lib/format";
 import { claimGuestSupport } from "@/lib/guest-claim.functions";
@@ -50,8 +52,10 @@ const COPY = defineCopy("routes/support.thanks", {
     refundedAll: "رُدّ إليك",
     partialNote: "رددنا جزءاً من دفعتك، وما بقي منها دعمٌ قائم.",
     confirming: "نؤكّد دفعتك…",
-    slow: "يتأخّر التأكيد أحياناً. أبقِ هذه الصفحة مفتوحة ثم تحقّق مجدّداً بعد قليل.",
+    once: "لا تدفع مرّةً أخرى. إن خُصم المبلغ فسيظهر هنا.",
+    slow: "تأخّر التأكيد. تحقّق مجدّداً بعد قليل، وإن خُصم المبلغ ولم يظهر فراسلنا.",
     checkAgain: "تحقّق مجدّداً",
+    contact: "تواصل معنا",
     noToken:
       "يظهر الإيصال هنا برابطه الخاصّ وحده: من نافذة الدفع نفسها، أو من رابط بريد الإيصال إن وصلك.",
     noMail: "لم يصلك البريد؟ تواصل معنا",
@@ -60,7 +64,7 @@ const COPY = defineCopy("routes/support.thanks", {
     place: "الوجهة",
     kind: "نوع الدعم",
     receipt: "رقم الإيصال",
-    claimTitle: "احفظ كفالتك في حسابك",
+    claimTitle: "احفظ دعمك في حسابك",
     claimStepsLabel: "خطوتان لحفظ دعمك",
     claimSteps: ["أدخل الرمز الذي يصل بريدك", "تمّ: دعمك في حسابك"],
     claimLead: "إيصالاتك، وما يُعتمد من تقارير، وإدارة دعمك في مكان واحد.",
@@ -69,8 +73,9 @@ const COPY = defineCopy("routes/support.thanks", {
     later: "لاحقاً",
     laterEmailed: (to: string, days: number) =>
       `أرسلنا إلى ${to} رابطاً خاصّاً بإيصالك؛ افتحه من أيّ متصفّح خلال ${days} يوماً لتربط دعمك.`,
-    laterNoEmail:
-      "البريد موقوفٌ الآن فلن يصلك رابط. اربط دعمك من هذه النافذة قبل إغلاقها، فالرابط لا يُحفظ إلا فيها.",
+    keepHere: (days: number) =>
+      `احفظ رقم الإيصال. ويبقى إيصالك على هذا الجهاز ${days} يوماً، تعود إليه من صفحة «ادعم».`,
+    keepOpen: "احفظ رقم الإيصال، ولا تغلق الصفحة قبل التسجيل: متصفّحك لا يحفظ إيصالك بعد إغلاقها.",
     signInTitle: (to: string) => `لـ${to} حسابٌ على المنصّة.`,
     signInLead: "ادخل إلى حسابك كالمعتاد، ثم تعود هنا لتربط دعمك.",
     signIn: "ادخل إلى حسابي",
@@ -83,7 +88,6 @@ const COPY = defineCopy("routes/support.thanks", {
     linkMine: "اربط هذا الدعم بحسابي",
     linkCross: "اربطه بحسابي الحاليّ",
     linked: "ربطنا دعمك بحسابك.",
-    security: (brand: string) => `رُبط دعمك بحساب على ${brand}. إن لم تكن أنت فتواصل معنا.`,
     toImpact: "شاهد أثرك",
     alreadyLinked: "رُبط هذا الدعم بحساب.",
     mine: "حُفظ دعمك في حسابك. ما يُسجَّل من تجهيزه وتسليمه يظهر في «أثري».",
@@ -94,7 +98,7 @@ const COPY = defineCopy("routes/support.thanks", {
     another: "دعمٌ آخر",
     monthlyKind: "كفالة طفل شهرية",
     reserved: (place: string) =>
-      `طفلٌ في ${place} محجوزٌ لكفالتك. لن نحصّل الشهر الثاني قبل أن تسجّل.`,
+      `الطفل الذي اخترته في ${place} محجوزٌ لك. لن نحصّل الشهر الثاني قبل أن تسجّل.`,
     deadline: (date: string) => `سجّل قبل ${date} ليبقى الحجز وتستمرّ الكفالة.`,
     monthlyClaimTitle: "سجّل الآن لتتعرّف على من تكفله وتتابع كفالته",
     monthlyReview:
@@ -124,8 +128,10 @@ const COPY = defineCopy("routes/support.thanks", {
     refundedAll: "Refunded to you",
     partialNote: "We refunded part of your payment, and the rest stays as active support.",
     confirming: "Confirming your payment…",
-    slow: "Confirmation sometimes takes a moment. Keep this page open and check again shortly.",
+    once: "Do not pay again. If the amount was charged, it will show here.",
+    slow: "The confirmation is late. Check again shortly, and if the amount was charged and does not show, write to us.",
     checkAgain: "Check again",
+    contact: "Contact us",
     noToken:
       "This receipt shows only with its private link: from the checkout tab itself, or from the receipt email link if one arrived.",
     noMail: "No email arrived? Contact us",
@@ -144,8 +150,10 @@ const COPY = defineCopy("routes/support.thanks", {
     later: "Later",
     laterEmailed: (to: string, days: number) =>
       `We sent a private link to your receipt to ${to}. Open it in any browser within ${days} days to link your support.`,
-    laterNoEmail:
-      "Email is paused right now, so no link will arrive. Link your support from this tab before you close it; the link is kept only here.",
+    keepHere: (days: number) =>
+      `Keep the receipt number. Your receipt stays on this device for ${days} days; return to it from the “Support” page.`,
+    keepOpen:
+      "Keep the receipt number, and don't close this page before you sign up: your browser will not keep the receipt after that.",
     signInTitle: (to: string) => `${to} already has an account on the platform.`,
     signInLead: "Sign in to your account as usual, then come back here to link your support.",
     signIn: "Sign in to my account",
@@ -158,8 +166,6 @@ const COPY = defineCopy("routes/support.thanks", {
     linkMine: "Link this support to my account",
     linkCross: "Link it to my current account",
     linked: "Your support is linked to your account.",
-    security: (brand: string) =>
-      `Your support was linked to an account on ${brand}. If this wasn't you, contact us.`,
     toImpact: "See your impact",
     alreadyLinked: "This support is linked to an account.",
     mine: "Your support is saved in your account. What is recorded of its preparation and delivery shows in “My impact”.",
@@ -170,7 +176,7 @@ const COPY = defineCopy("routes/support.thanks", {
     another: "Support again",
     monthlyKind: "Monthly child sponsorship",
     reserved: (place: string) =>
-      `A child in ${place} is reserved for you. We will not charge the second month until you sign up.`,
+      `The child you chose in ${place} is reserved for you. We will not charge the second month until you sign up.`,
     deadline: (date: string) =>
       `Sign up before ${date} to keep the reservation and the sponsorship.`,
     monthlyClaimTitle: "Sign up now to meet who you sponsor and follow the sponsorship",
@@ -218,20 +224,7 @@ function readToken(guestId: string): string | null {
   if (window.location.hash) {
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
   }
-  try {
-    if (fromHash) window.sessionStorage.setItem(claimStorageKey(guestId), fromHash);
-    return fromHash ?? window.sessionStorage.getItem(claimStorageKey(guestId));
-  } catch {
-    return fromHash;
-  }
-}
-
-function forgetToken(guestId: string) {
-  try {
-    window.sessionStorage.removeItem(claimStorageKey(guestId));
-  } catch {
-    // blocked storage: nothing was kept
-  }
+  return fromHash ?? readClaim(guestId);
 }
 
 // الربط ببريدٍ مختلف: لوحته ودوالّها تُحمَّل عند الطلب وحده.
@@ -264,6 +257,8 @@ function GuestThanks() {
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [receipt, setReceipt] = useState<GuestReceipt | null>(null);
   const [slow, setSlow] = useState(false);
+  /** بقي الرمز على الجهاز بعد إغلاق الصفحة؛ والتخزين المحجوب يجعله لهذا التبويب وحده */
+  const [kept, setKept] = useState(true);
   const [stage, setStage] = useState<"offer" | "code" | "later" | "linked" | "signin">("offer");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -274,7 +269,9 @@ function GuestThanks() {
   const alertRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
-    setToken(guestId ? readToken(guestId) : null);
+    const mine = guestId ? readToken(guestId) : null;
+    setToken(mine);
+    if (guestId && mine) setKept(keepClaim(guestId, mine));
     // the auth client loads on demand: this page stays off the shared entry's graph
     void import("@/integrations/supabase/client")
       .then(({ supabase }) => supabase.auth.getSession())
@@ -286,7 +283,14 @@ function GuestThanks() {
     if (!guestId || !token) return null;
     const res = await fetchReceipt({ data: { guestId, token } }).catch(() => null);
     const next = res?.ok ? res.receipt : null;
-    setReceipt(next);
+    // أجاب الخادم بأنّ الرمز لا إيصال له: لا «نؤكّد دفعتك» إلى الأبد
+    if (res?.ok && !next) {
+      forgetClaim(guestId);
+      setToken(null);
+      return null;
+    }
+    // انقطاعٌ عابر لا يمحو ما على الشاشة
+    if (next) setReceipt(next);
     return next;
   }, [guestId, token, fetchReceipt]);
 
@@ -333,7 +337,7 @@ function GuestThanks() {
         if (res.code === "email_mismatch") setMismatch(true);
         return setError((await refusalText(res, locale)) ?? t.failed);
       }
-      forgetToken(guestId);
+      forgetClaim(guestId);
       setLinkedCode(res.code);
       setStage("linked");
       void load();
@@ -359,7 +363,7 @@ function GuestThanks() {
       if (sessionError) return setError(t.failed);
       const linked = await claim({ data: { token } });
       if (!linked.ok) return setError((await refusalText(linked, locale)) ?? t.failed);
-      forgetToken(guestId);
+      forgetClaim(guestId);
       setLinkedCode(linked.code);
       setStage("linked");
       void load();
@@ -417,6 +421,7 @@ function GuestThanks() {
           <p>{t.noToken}</p>
           <Link
             to="/contact"
+            search={{ about: "payment" }}
             data-thanks-no-mail
             className="mt-2 inline-flex min-h-11 items-center px-2 font-semibold text-primary underline underline-offset-4"
           >
@@ -427,13 +432,26 @@ function GuestThanks() {
 
       {pending && (
         <div role="status" className="mt-6 text-center text-sm leading-7 text-muted-foreground">
+          {receipt && (
+            <p className="text-h3 font-bold text-foreground tabular-nums" data-pending-amount>
+              {formatMoney(receipt.amount, receipt.currency, locale)}
+            </p>
+          )}
+          <p className="mb-2 font-semibold text-foreground" data-pay-once>
+            {t.once}
+          </p>
           {slow ? (
             <>
               <p>{t.slow}</p>
+              <Button asChild variant="link" className="mt-1 min-h-11">
+                <Link to="/contact" search={{ about: "payment" }}>
+                  {t.contact}
+                </Link>
+              </Button>
               <Button
                 type="button"
                 variant="outline"
-                className="mt-3 min-h-11"
+                className="mt-1 min-h-11"
                 data-thanks-check-again
                 onClick={() => {
                   started.current = Date.now();
@@ -501,6 +519,17 @@ function GuestThanks() {
         />
       )}
 
+      {receipt?.mail_stopped && <MailStoppedLine to={receipt.email_hint} />}
+      {/* no email carries the link now: this device is the only way back to the receipt */}
+      {receipt?.claimable && !receipt.receipt_emailed && stage !== "linked" && (
+        <p
+          className="mt-3 text-center text-small leading-7 font-semibold text-foreground"
+          data-keep-receipt
+        >
+          {kept ? t.keepHere(CLAIM_LINK_VALID_DAYS) : t.keepOpen}
+        </p>
+      )}
+
       {/* only while the gift stands: never beside a refund in full, a review or a dispute */}
       {(celebrate || headline === "partially_refunded") && (
         <DedicationLine
@@ -550,12 +579,8 @@ function GuestThanks() {
                   ? t.linkedGeneral
                   : t.linked}
           </p>
-          <p className="mt-3 inline-flex items-start gap-2 text-start text-sm leading-6 text-muted-foreground">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            {t.security(brandFor(locale).name)}
-          </p>
           <Button asChild size="lg" className="mt-4 w-full">
-            <Link to="/workspaces">{t.toImpact}</Link>
+            <Link to="/dashboard">{t.toImpact}</Link>
           </Button>
         </section>
       )}
@@ -570,7 +595,7 @@ function GuestThanks() {
             {monthly ? t.monthlyClaimTitle : t.claimTitle}
           </h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">{t.claimLead}</p>
-          {!signedIn && stage !== "signin" && (
+          {!signedIn && stage !== "signin" && !receipt.mail_stopped && (
             <ol
               data-claim-steps
               aria-label={t.claimStepsLabel}
@@ -602,7 +627,7 @@ function GuestThanks() {
               {t.linkMine}
             </Button>
           ) : null}
-          {signedIn && mismatch && token && !cross && (
+          {signedIn && mismatch && token && !cross && !receipt.mail_stopped && (
             <Button
               variant="outline"
               size="lg"
@@ -621,7 +646,7 @@ function GuestThanks() {
               <CrossClaimPanel
                 token={token}
                 onLinked={(linked) => {
-                  if (guestId) forgetToken(guestId);
+                  if (guestId) forgetClaim(guestId);
                   setLinkedCode(linked);
                   setStage("linked");
                   void load();
@@ -629,7 +654,9 @@ function GuestThanks() {
               />
             </Suspense>
           )}
-          {signedIn ? null : stage === "signin" ? (
+          {signedIn ? null : receipt.mail_stopped ? (
+            <MailStoppedDoor guestId={guestId ?? ""} />
+          ) : stage === "signin" ? (
             <div className="mt-4 space-y-2">
               <p className="text-sm font-bold leading-6" dir="auto">
                 {t.signInTitle(hint)}
@@ -661,9 +688,25 @@ function GuestThanks() {
                 pattern="[0-9]{6,8}"
                 maxLength={8}
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? "claim-code-error" : undefined}
+                onChange={(e) => {
+                  setCode(e.target.value.replace(/\D/g, ""));
+                  setError(null);
+                }}
                 className="text-center text-lg tracking-widest tabular-nums"
               />
+              {error && (
+                <p
+                  id="claim-code-error"
+                  ref={alertRef}
+                  role="alert"
+                  tabIndex={-1}
+                  className="text-sm leading-6 text-destructive outline-none"
+                >
+                  {error}
+                </p>
+              )}
               <Button type="submit" size="lg" className="w-full" disabled={busy || code.length < 6}>
                 {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
                 {t.verify}
@@ -698,31 +741,41 @@ function GuestThanks() {
         </section>
       )}
 
-      {monthly && receipt?.cancellable && stage !== "linked" && cancelStage !== "done" && (
-        <div className="mt-4 text-center">
-          {cancelStage === "confirm" ? (
-            <div className="space-y-2">
-              <p className="text-sm leading-6 text-muted-foreground">{t.cancelNote}</p>
-              <Button variant="outline" className="w-full" disabled={busy} onClick={confirmCancel}>
-                {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-                {t.cancelConfirm}
+      {monthly &&
+        receipt?.cancellable &&
+        !pending &&
+        stage !== "linked" &&
+        cancelStage !== "done" && (
+          <div className="mt-4 text-center">
+            {cancelStage === "confirm" ? (
+              <div className="space-y-2">
+                <p className="text-sm leading-6 text-muted-foreground">{t.cancelNote}</p>
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  disabled={busy}
+                  onClick={confirmCancel}
+                >
+                  {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                  {t.cancelConfirm}
+                </Button>
+              </div>
+            ) : (
+              <Button variant="ghost" className="w-full" onClick={() => setCancelStage("confirm")}>
+                {t.cancelMonthly}
               </Button>
-            </div>
-          ) : (
-            <Button variant="ghost" className="w-full" onClick={() => setCancelStage("confirm")}>
-              {t.cancelMonthly}
-            </Button>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
 
-      {stage === "later" && (
+      {stage === "later" && receipt?.receipt_emailed && (
         <p className="mt-6 text-center text-sm leading-6 text-muted-foreground" dir="auto">
-          {receipt?.receipt_emailed ? t.laterEmailed(hint, CLAIM_LINK_VALID_DAYS) : t.laterNoEmail}
+          {t.laterEmailed(hint, CLAIM_LINK_VALID_DAYS)}
         </p>
       )}
 
-      {error && (
+      {/* رفضُ الرمز يُكتب تحت حقله؛ وغيره هنا */}
+      {error && !(stage === "code" && receipt?.claimable && !signedIn) && (
         <p
           ref={alertRef}
           role="alert"
@@ -733,14 +786,17 @@ function GuestThanks() {
         </p>
       )}
 
-      <div className="mt-6 text-center">
-        <Link
-          to="/support"
-          className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
-        >
-          {t.another}
-        </Link>
-      </div>
+      {/* ما لم تُؤكَّد الدفعة لا يُعرض طريقٌ إلى دفعةٍ ثانية */}
+      {!pending && (
+        <div className="mt-6 text-center">
+          <Link
+            to="/support"
+            className="inline-flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
+          >
+            {t.another}
+          </Link>
+        </div>
+      )}
     </main>
   );
 }

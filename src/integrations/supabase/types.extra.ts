@@ -962,7 +962,8 @@ export type MyAccess = {
 /** الملفّ: بطاقةٌ دائماً، وتفاصيلُ عند الإذن وحده. */
 export type OrphanView = OrphanCardRow & {
   may_view_detail: boolean;
-  /** حشدٌ صغير: تُخفي الواجهة أيضاً مدينة جهة الرعاية. */
+  /** له جهةٌ ميدانية معتمدة؛ واسمها ومعرّفها ليسا في البطاقة العامّة (20261230120000). */
+  org_approved?: boolean;
   cohort_small?: boolean;
   scopes?: string[];
   access: MyAccess;

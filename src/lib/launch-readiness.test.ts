@@ -72,7 +72,7 @@ const ready: LaunchInput = {
     COMMS_CAPTCHA_SECRET: true,
     COMMS_CAPTCHA_SITE_KEY: true,
   },
-  safeguardingOfficers: { active: 1, named: ["s***@example.org"] },
+  safeguardingOfficers: { active: 2, named: ["s***@example.org", "d***@example.org"] },
   schemaVersion: LATEST_MIGRATION,
   attestations: ATTEST_ITEMS.map((item) => ({
     item,
@@ -301,12 +301,16 @@ describe("contact center launch gaps", () => {
     const { commsEnv: _c, ...rest } = ready;
     expect(launchReady(launchReadiness(rest))).toBe(false);
   });
-  it("needs a named active safeguarding officer", () => {
+  it("needs two active safeguarding officers, so one covers for the other", () => {
     expect(byId(ready).safeguarding_officer).toMatchObject({
       status: "ok",
-      items: ["s***@example.org"],
+      items: ["s***@example.org", "d***@example.org"],
       step: 17,
     });
+    expect(
+      byId({ ...ready, safeguardingOfficers: { active: 1, named: ["s***@example.org"] } })
+        .safeguarding_officer,
+    ).toMatchObject({ status: "missing", items: ["1/2", "s***@example.org"] });
     expect(
       byId({ ...ready, safeguardingOfficers: { active: 0, named: [] } }).safeguarding_officer
         .status,
@@ -360,6 +364,22 @@ describe("hold rows name a pending lift request", () => {
 });
 
 describe("migrations, attestations and scheduled jobs", () => {
+  // applied file by file, the schema changes and its version does not: the step then waits for a version that never comes
+  it("both runbooks apply a release with the one bundle that records the version they ask for", () => {
+    const launch = readFileSync("docs/launch-runbook.ar.md", "utf8");
+    const at = launch.indexOf("### إصدارٌ يحمل هجرات المال");
+    const step = launch.slice(at, launch.indexOf("\n## 24.", at));
+    const other = readFileSync("docs/runbook.ar.md", "utf8");
+    const apply = / {3}FROM=[\s\S]*?bundle-after-\$FROM\.sql"\n/.exec(step)![0];
+    expect(apply).toContain('scripts/release-bundle.sh "$FROM"');
+    expect(other).toContain(apply.trimEnd());
+    expect(step).toContain(`يعيد هذا \`${LATEST_MIGRATION}\``);
+    for (const doc of [step, other]) expect(doc).not.toMatch(/psql -1/);
+    // the hourly run is called by its own path and secret name
+    expect(step).toContain('"$PUBLIC_BASE_URL/api/payments/reconcile"');
+    expect(step).toContain("Bearer $LOVABLE_CRON_SECRET");
+  });
+
   it("LATEST_MIGRATION is the newest migration file in the repository", () => {
     const newest = readdirSync("supabase/migrations")
       .filter((f) => f.endsWith(".sql"))

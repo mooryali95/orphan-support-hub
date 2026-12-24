@@ -58,6 +58,7 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
 
     state: {
       todo: "لم يُسجَّل بعد",
+      refused: "أُعيد الإيصال إليكم، سجّلوه من جديد",
       short: "سُجّل أقلّ من المستحقّ",
       sent: "سُجّل",
       problem: "تعذّر التسليم",
@@ -124,7 +125,9 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
       batch: "رقم التحويل",
       line: "رقم السطر",
       month: "الشهر",
-      got: "استلمتُ المبلغ كاملاً",
+      got: (amount: string) => `استلمتُ ${amount} كاملاً`,
+      gotBlank: "استلمتُ هذا المبلغ كاملاً",
+      who: "اسم المستلم وصلته بالطفل",
       amount: "المبلغ والعملة",
       day: "يوم الاستلام",
       sign: "توقيع المستلم أو بصمته",
@@ -175,6 +178,7 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
 
     state: {
       todo: "Not recorded yet",
+      refused: "The slip came back to you. Record it again",
       short: "Recorded below the amount due",
       sent: "Recorded",
       problem: "Not handed over",
@@ -239,7 +243,9 @@ export const ORG_TRANSFERS_COPY = defineCopy("components/org/transfers/copy", {
       batch: "Transfer number",
       line: "Line number",
       month: "Month",
-      got: "I received the full amount",
+      got: (amount: string) => `I received ${amount} in full`,
+      gotBlank: "I received this amount in full",
+      who: "Recipient's name and relation to the child",
       amount: "Amount and currency",
       day: "Day received",
       sign: "Recipient's signature or fingerprint",

@@ -42,7 +42,9 @@ export const WORKSPACES_COPY = defineCopy("components/workspaces/WorkspacesBoard
     chip: { active: "نشط", pending: "قيد المراجعة", returned: "أُعيد للتصحيح", new: "متاح لك" },
     open: "افتح",
     sponsor: "كفالاتي",
-    sponsorText: (n: number) => `كفالاتك وتعهّداتك، وعددها ${n}.`,
+    sponsorships: (n: number) => `الكفالات: ${n}`,
+    pledges: (n: number) => `التعهّدات: ${n}`,
+    sponsorNone: "ما تكفله وما تدعمه، بإيصالاته.",
     guardian: "المستفيد وأسرته",
     guardianText: "من ترعاهم وملفّاتهم.",
     org: "الجهة الميدانية",
@@ -95,7 +97,9 @@ export const WORKSPACES_COPY = defineCopy("components/workspaces/WorkspacesBoard
     chip: { active: "Active", pending: "Under review", returned: "Returned", new: "Available" },
     open: "Open",
     sponsor: "My sponsorships",
-    sponsorText: (n: number) => `Your sponsorships and pledges, ${n} in all.`,
+    sponsorships: (n: number) => `Sponsorships: ${n}`,
+    pledges: (n: number) => `Pledges: ${n}`,
+    sponsorNone: "What you sponsor and support, with its receipts.",
     guardian: "Beneficiary and family",
     guardianText: "Those in your care and their files.",
     org: "Field organization",
@@ -231,7 +235,14 @@ export function WorkspacesBoard({ links = {} }: { links?: WorkspaceLinks }) {
           <RoleCard
             icon={<HandHeart />}
             title={c.sponsor}
-            text={c.sponsorText(ws.pledges)}
+            text={
+              [
+                (ws.sponsorships ?? 0) > 0 && c.sponsorships(ws.sponsorships!),
+                ws.pledges > 0 && c.pledges(ws.pledges),
+              ]
+                .filter(Boolean)
+                .join(" · ") || c.sponsorNone
+            }
             chip="active"
             action={c.open}
             to={to("dashboard")}

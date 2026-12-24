@@ -187,6 +187,8 @@ BEGIN
           CASE WHEN _sort = 'newest' THEN f.created_at END DESC,
           CASE WHEN _sort = 'documented' THEN f.profile_sections END DESC,
           CASE WHEN _sort = 'documented' THEN f.recent_report END DESC,
+          -- من اكتملت كفالته آخِراً (20261230301000)؛ ولا إعداد تحويلٍ في هذه البيانات فيُقدَّم أحد
+          CASE WHEN COALESCE(_sort,'waiting') = 'waiting' THEN f.gap <= 0 END,
           CASE WHEN COALESCE(_sort,'waiting') = 'waiting' THEN f.waiting_days END DESC,
           f.id
       ) AS ord
@@ -436,7 +438,8 @@ BEGIN
     SELECT jsonb_agg(to_jsonb(s)) INTO _new
       FROM public.suggest_orphans_for_sponsor(_args.b, _args.r, _args.l) s;
     RESET ROLE;
-    SELECT jsonb_agg(to_jsonb(s)) INTO _old
+    -- إلا جهة الطفل: لا تُقال لحسابٍ لم يكفله (20261230120000).
+    SELECT jsonb_agg(to_jsonb(s) || '{"org_id": null}') INTO _old
       FROM pg_temp.old_suggest_orphans_for_sponsor(_args.b, _args.r, _args.l) s;
     _calls := _calls + 1;
     IF _new IS DISTINCT FROM _old THEN

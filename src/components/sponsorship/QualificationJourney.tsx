@@ -2,7 +2,6 @@ import { Check, GraduationCap, Lock, Sparkles } from "lucide-react";
 
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import type { QualificationStage } from "@/integrations/supabase/types.extra";
-import { isolate } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { CORE_TRAIT_THRESHOLD, stageReached } from "@/lib/qualification.functions";
 import type { SponsorQualification } from "@/lib/scopes.functions";
@@ -20,9 +19,6 @@ const STAGES: readonly QualificationStage[] = [
 const COPY = defineCopy("components/sponsorship/QualificationJourney", {
   ar: {
     title: "رحلة التأهيل",
-    emptyTitle: "لم يبدأ مسار التأهيل بعد",
-    emptyText: (name: string) =>
-      `حين يبدأ برنامج التأهيل مع ${name}، تظهر هنا المحطّة من ستّ والجلسات المجتازة.`,
     stages: {
       concept: "المفهوم",
       trait: "السمة",
@@ -57,9 +53,6 @@ const COPY = defineCopy("components/sponsorship/QualificationJourney", {
   },
   en: {
     title: "Qualification journey",
-    emptyTitle: "The qualification track has not started yet",
-    emptyText: (name: string) =>
-      `When ${name} joins a qualification programme, their stage of six and the sessions they have passed appear here.`,
     stages: {
       concept: "Concept",
       trait: "Trait",
@@ -155,39 +148,12 @@ export function QualificationStepper({ stage }: { stage: QualificationStage | nu
  * الطفل ومتى، وهل بلغت كلّ سمةٍ حدّها الأساسي. لا مخرجات ولا ملاحظات مشرف ولا درجات:
  * هذه للدائرة القريبة وبإذن، ولا يُعرض إلا ما يعيده `sponsor_qualification`.
  */
-export function QualificationJourney({
-  q,
-  name,
-}: {
-  q: SponsorQualification | undefined;
-  name: string;
-}) {
+export function QualificationJourney({ q }: { q: SponsorQualification | undefined }) {
   const c = useCopy(COPY);
   const locale = useLocale();
   if (!q || !q.allowed) return null;
-  if (q.programs.length === 0 && q.growth.length === 0) {
-    return (
-      <section
-        className="rounded-3xl border border-dashed border-border p-6 text-center sm:p-8"
-        aria-labelledby="qj-empty"
-      >
-        <GraduationCap
-          className="mx-auto size-8 text-muted-foreground"
-          strokeWidth={1.5}
-          aria-hidden="true"
-        />
-        <h2 id="qj-empty" className="mt-3 font-semibold">
-          {c.emptyTitle}
-        </h2>
-        <p className="mx-auto mt-1 max-w-sm text-sm leading-7 text-pretty text-muted-foreground">
-          {c.emptyText(isolate(name))}
-        </p>
-        <div className="mx-auto mt-5 max-w-lg text-start">
-          <QualificationStepper stage={null} />
-        </div>
-      </section>
-    );
-  }
+  // لم يبدأ برنامج: لا ستّ كلماتٍ عن محطّاتٍ لم تأتِ
+  if (q.programs.length === 0 && q.growth.length === 0) return null;
 
   return (
     <section className="space-y-6" aria-labelledby="qj-h">

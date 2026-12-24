@@ -83,6 +83,126 @@ describe("notification text per recipient locale", () => {
     }
   });
 
+  // an event applied weeks after it happened: the Arabic names its month, and the English reader reads the same month
+  it("a late notice names the month of the payment, in English as in Arabic", () => {
+    const en = (kind: string, entity: string, body: string) =>
+      localizeNotification({ kind, entity, title: "عنوان", body }, "en").body;
+    expect(
+      en(
+        "payment_succeeded",
+        "sponsorship_late",
+        "خُصم 50 $ عن شهر أكتوبر 2026 في وقته، وقُيّد عندنا الآن. تجد إيصاله في «أثري».",
+      ),
+    ).toBe(
+      "$50 was taken for October 2026 in its time and is recorded with us now. Its receipt is in My impact.",
+    );
+    expect(
+      en(
+        "payment_failed",
+        "sponsorship_late",
+        "رفض البنك خصم 50 $ عن شهر يناير 2027. افتح «أثري».",
+      ),
+    ).toContain("declined $50 for January 2027.");
+    expect(
+      en(
+        "other",
+        "sponsorship_payment",
+        "المبلغ المردود: 20.00 USD من دفعة شهر ديسمبر 2026. رقم إشعار الدائن: CN-1.",
+      ),
+    ).toContain("20.00 USD of your payment for December 2026 was refunded");
+    expect(
+      en(
+        "payment_succeeded",
+        "guest_support",
+        "المبلغ: 50.00 USD، دُفع في مايو 2026، دفعةٌ واحدة.",
+      ),
+    ).toContain("made in May 2026");
+    const first = en(
+      "other",
+      "sponsorship_first_refunded",
+      "المبلغ المردود: 50.00 USD من دفعة شهر ديسمبر 2026، إيصال G-1. رُدّ هذا الشهر وحده، وكفالتك باقية كما هي.",
+    );
+    expect(first).toContain("50.00 USD of your payment for December 2026 was refunded");
+    expect(first).toContain("your sponsorship continues");
+    // a payment from before the end, heard of after it, is never read as this month's payment
+    expect(
+      en(
+        "payment_succeeded",
+        "sponsorship_late_end",
+        "خُصم 50 $ عن شهر أكتوبر 2026 قبل أن تنتهي كفالتك، ولن يُخصم منك شيء بعدها. تجد إيصاله في «أثري».",
+      ),
+    ).toBe(
+      "$50 was taken for October 2026 before your sponsorship ended, and nothing more will be charged. Its receipt is in My impact.",
+    );
+    // a charge taken after the end, heard of weeks later, names its month too
+    expect(
+      en(
+        "other",
+        "sponsorship_charge_mistake",
+        "خُصم 50 $ من بطاقتك لكفالتك عن شهر أكتوبر 2026، وكان ينبغي ألا يُخصم. سنرده إليك، ولا شيء مطلوب منك.",
+      ),
+    ).toBe(
+      "$50 was taken from your card for your sponsorship for October 2026, and it should not have been. We will return it to you, and nothing is needed from you.",
+    );
+    // on its own day it names none, and with no amount it still leaves no gap
+    expect(en("payment_failed", "sponsorship_unstarted", "رفض البنك خصم 50 $، ولم تبدأ")).toBe(
+      "Your bank declined $50, and the sponsorship has not started yet. You can try again from My impact.",
+    );
+    expect(en("payment_failed", "sponsorship_late", "عن شهر يناير 2027")).not.toContain("{");
+    // a month is an optional part of the sentence: brackets never reach a reader, and the text without an amount has none
+    const dated = Object.values(NOTIFICATION_TEXT_COPY.en.kinds).filter((t) =>
+      t.body.includes("["),
+    );
+    expect(dated.length).toBeGreaterThanOrEqual(7);
+    for (const t of dated) {
+      expect(t.body).toMatch(/^[^[\]]*\[[^[\]]*\{month\}[^[\]]*\][^[\]]*$/);
+      expect(t.bare).not.toMatch(/[[\]{}]/);
+    }
+    expect(en("payment_succeeded", "sponsorship_late", "خُصم 50 $ في وقته")).toBe(
+      "$50 was taken in its time and is recorded with us now. Its receipt is in My impact.",
+    );
+    const sql = readFileSync("supabase/migrations/20261230100000_payment_truth.sql", "utf8");
+    const months = /FUNCTION public\.notice_month[\s\S]*?ARRAY\[([^\]]+)\]/.exec(sql)![1]!;
+    for (const m of months.matchAll(/'([^']+)'/g))
+      expect(en("payment_failed", "sponsorship_late", `خصم 50 $ عن شهر ${m[1]} 2026.`)).toContain(
+        "2026",
+      );
+  });
+
+  // two live subscriptions: until the second is cancelled the Arabic promises nothing (`no_more_charges`), nor does the English
+  it("says that nothing more will be charged only when the Arabic says it", () => {
+    const en = (kind: string, entity: string, body: string) =>
+      localizeNotification({ kind, entity, title: "انتهت كفالتك", body }, "en").body!;
+    const ends: Array<[string, string, string]> = [
+      ["payment_failed", "sponsorship_ended", "لم ينجح الخصم بعد عدة محاولات، فانتهت الكفالة"],
+      ["other", "sponsorship_provider_ended", "أُلغي اشتراكك في صفحة الدفع، فانتهت الكفالة"],
+      ["other", "sponsorship_dispute_ended", "اعتُرض لدى مصرفك على خصمٍ من بطاقتك، فانتهت الكفالة"],
+      ["other", "sponsorship_hold_refund", "كفالتك منتهية"],
+      ["payment_succeeded", "sponsorship_late_end", "خُصم 50 $ قبل أن تنتهي كفالتك"],
+      ["payment_succeeded", "sponsorship_late_refund", "خُصم 50 $ قبل أن تنتهي كفالتك"],
+    ];
+    for (const [kind, entity, said] of ends) {
+      expect(en(kind, entity, `${said}، ولن يُخصم منك شيء بعدها. وما بعدها.`)).toContain(
+        "ended, and nothing more will be charged. ",
+      );
+      const quiet = en(kind, entity, `${said}. وما بعدها.`);
+      expect(quiet).toContain("ended. ");
+      expect(quiet).not.toMatch(/nothing more|[{}]/);
+    }
+    // and it is said in one place, so no text can promise it on its own
+    const { kinds, promise } = NOTIFICATION_TEXT_COPY.en;
+    expect(promise).toBe(", and nothing more will be charged");
+    for (const t of Object.values(kinds))
+      expect(`${t.body} ${t.bare ?? ""}`).not.toMatch(
+        /nothing (more|else)|no more charge|not be charged/,
+      );
+    expect(
+      Object.keys(kinds)
+        .filter((k) => kinds[k]!.body.includes("{promise}"))
+        .sort(),
+    ).toEqual(ends.map(([kind, entity]) => `${kind}:${entity}`).sort());
+  });
+
   // what the database writes for a payment, and what the English reader gets, are kept in step here
   it("every payment notice the migration writes has its own English text", () => {
     const sql = readFileSync("supabase/migrations/20261230100000_payment_truth.sql", "utf8");
@@ -90,11 +210,15 @@ describe("notification text per recipient locale", () => {
       ...sql.matchAll(/notify\(_s\.sponsor_id, '(\w+)',[\s\S]*?'\/dashboard', '(\w+)'/g),
     ].map((m) => `${m[1]}:${m[2]}`);
     expect([...new Set(written)].sort()).toEqual([
+      "other:sponsorship_dispute_ended",
       "other:sponsorship_provider_ended",
       "payment_failed:sponsorship",
       "payment_failed:sponsorship_ended",
+      "payment_failed:sponsorship_late",
       "payment_failed:sponsorship_unstarted",
       "payment_succeeded:sponsorship",
+      "payment_succeeded:sponsorship_late",
+      "payment_succeeded:sponsorship_late_end",
       "payment_succeeded:sponsorship_late_refund",
       "sponsorship_started:sponsorship",
     ]);
@@ -108,6 +232,8 @@ describe("notification text per recipient locale", () => {
     expect(stopped).toEqual([
       "other:sponsorship_charge_mistake",
       "other:sponsorship_not_resumed",
+      "other:sponsorship_refund_changed",
+      "other:sponsorship_refund_waits",
       "other:sponsorship_hold_refund",
     ]);
     expect(stopped).toHaveLength(stop.match(/notify\(/g)!.length);
@@ -123,15 +249,45 @@ describe("notification text per recipient locale", () => {
     const promises = [...sql.matchAll(/notify\([^;]*?;/g)]
       .map((m) => m[0])
       .filter((x) => /سنرد/.test(x));
-    expect(promises).toHaveLength(3);
+    // والرابعُ والخامس يقولان إن القرار تغيّر: يذكران الوعد ولا يذكران يوماً كذلك.
+    expect(promises).toHaveLength(5);
     for (const text of promises)
       expect(text).not.toMatch(/خلال|يوماً|أيام|أسبوع|ساعة|قريباً|غداً|\d+ يوم/);
     const english = Object.values(NOTIFICATION_TEXT_COPY.en.kinds).filter((t) =>
       /return (it|the money)|be returned to you/.test(t.body),
     );
     expect(english).toHaveLength(3);
+    english.push(NOTIFICATION_TEXT_COPY.en.kinds["other:sponsorship_refund_changed"]!);
+    english.push(NOTIFICATION_TEXT_COPY.en.kinds["other:sponsorship_refund_waits"]!);
     for (const t of english)
       expect(`${t.body} ${t.bare ?? ""}`).not.toMatch(/\bdays?\b|week|hour|soon|within|shortly/i);
+  });
+
+  // «تغيّر القرار» جوابان لا يقولان الشيء نفسه: يُرسل إلى الطفل، أو يبقى محفوظاً الآن. ولكلٍّ نصّه في اللغتين.
+  it("says in English what each changed refund decision says in Arabic", () => {
+    const stop = readFileSync("supabase/migrations/20261230300000_charge_stop.sql", "utf8");
+    const arabic = (entity: string) =>
+      [...stop.matchAll(/notify\([^;]*?;/g)].map((m) => m[0]).find((x) => x.includes(entity))!;
+    const said = (entity: string) => NOTIFICATION_TEXT_COPY.en.kinds[`other:${entity}`]!.body;
+    for (const e of ["sponsorship_refund_changed", "sponsorship_refund_waits"]) {
+      expect(arabic(e)).toContain("سنرد إليك ما لم يُرسل من كفالتك. تغيّر القرار: لن يُرد ");
+      expect(arabic(e)).toMatch(/'ما بقي منه' ELSE 'إليك'/);
+      expect(said(e)).toContain("what was not sent from your sponsorship. That decision changed");
+      expect(said(e)).toContain("what has not been returned yet will not be returned");
+    }
+    expect(arabic("sponsorship_refund_changed")).toContain("وهو لمن كفلته كما أردته حين دفعت");
+    expect(said("sponsorship_refund_changed")).toMatch(/it is for the child you sponsored/);
+    expect(said("sponsorship_refund_changed")).not.toMatch(/for now|kept/);
+    expect(arabic("sponsorship_refund_waits")).toContain(" الآن، ويبقى محفوظاً لكفالتك");
+    expect(said("sponsorship_refund_waits")).toMatch(/for now, and it stays kept/);
+    expect(said("sponsorship_refund_waits")).not.toMatch(/for the child/);
+  });
+
+  // the bell is in the header of every signed in page, and an Arabic reader never needs these texts
+  it("the bell loads these texts on demand, not with every page", () => {
+    const bell = readFileSync("src/components/NotificationBell.tsx", "utf8");
+    expect(bell).toContain('await import("@/lib/notification-text")');
+    expect(bell).not.toMatch(/^import .*notification-text/m);
   });
 
   it("sends English content, not only an English frame, to English recipients", async () => {

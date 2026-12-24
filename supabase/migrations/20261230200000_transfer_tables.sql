@@ -168,13 +168,16 @@ CREATE TABLE public.transfer_batches (
   transferred_on    DATE,
   recorded_at       TIMESTAMPTZ,
   received_on       DATE,
-  received_amount   NUMERIC(16,2) CHECK (received_amount > 0),
+  -- ما وصل وما عاد يُكتبان كما في كشف البنك: ثلاثة كسورٍ في ما قسّمه ISO إلى ألف (`money_scale`).
+  received_amount   NUMERIC CHECK (received_amount > 0 AND received_amount < 1e14 AND received_amount = round(received_amount, 3)),
   received_currency TEXT CHECK (received_currency ~ '^[A-Z]{3}$'),
   received_by       UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
   received_at       TIMESTAMPTZ,
   -- وصل بعملةٍ أخرى: سعر المنصّة يوم سُجّل (فارغٌ = لا سعر)، ومن قبِل المبلغ حين لا يوافقه السعر.
   received_fx        NUMERIC(20,10) CHECK (received_fx > 0),
   received_fx_on     DATE,
+  -- صفّ السعر نفسه: من كتبه يُعرف منه، فلا يُقاس المال بسعرٍ كتبه من له يدٌ في تحويله.
+  received_fx_id     UUID REFERENCES public.fx_rates(id) ON DELETE RESTRICT,
   received_ok_by     UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
   received_ok_at     TIMESTAMPTZ,
   received_ok_reason TEXT CHECK (received_ok_reason IS NULL OR length(btrim(received_ok_reason)) BETWEEN 5 AND 500),
@@ -282,6 +285,8 @@ ALTER TABLE public.disbursements
   ADD COLUMN slip_path        TEXT,
   ADD COLUMN slip_object      UUID,
   ADD COLUMN slip_etag        TEXT,
+  -- أعاده من يؤكّد: لا يطابق ما كُتب. تقرؤه الجهة حتى ترفع غيره.
+  ADD COLUMN slip_refused_reason TEXT CHECK (slip_refused_reason IS NULL OR length(btrim(slip_refused_reason)) BETWEEN 5 AND 500),
   ADD COLUMN confirmed_by     UUID REFERENCES auth.users(id) ON DELETE RESTRICT,
   ADD COLUMN announced_at     TIMESTAMPTZ,
   ADD COLUMN returned_on      DATE,
@@ -327,7 +332,7 @@ CREATE TABLE public.transfer_returns (
   kind            TEXT NOT NULL DEFAULT 'return' CHECK (kind IN ('return', 'shortfall')),
   -- عاد قبل أن تسجّل الجهة ما وصلها: لم يصلها قطّ، فلا يُحسب ممّا عندها، ومبلغه بعملة التحويل.
   before_receipt  BOOLEAN NOT NULL DEFAULT false,
-  amount          NUMERIC(16,2) NOT NULL CHECK (amount > 0),
+  amount          NUMERIC NOT NULL CHECK (amount > 0 AND amount < 1e14 AND amount = round(amount, 3)),
   currency        TEXT NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
   returned_on     DATE NOT NULL,
   bank_ref        TEXT CHECK (length(btrim(bank_ref)) BETWEEN 3 AND 120),
@@ -345,8 +350,9 @@ CREATE TABLE public.transfer_returns (
     AND (decided_by IS NULL) = (decided_at IS NULL))
 );
 CREATE UNIQUE INDEX uq_transfer_return_ref ON public.transfer_returns (lower(btrim(bank_ref))) WHERE state <> 'refused';
+-- نصيبُ الطفل يعود مرّةً. ونقصُه قد يُقال على مرّتين إن صُحّح ما وصل بينهما، ولا ينتظر منه إلا واحد.
 CREATE UNIQUE INDEX uq_transfer_return_row ON public.transfer_returns (disbursement_id, kind)
-  WHERE disbursement_id IS NOT NULL AND state <> 'refused';
+  WHERE disbursement_id IS NOT NULL AND (state = 'proposed' OR state = 'confirmed' AND kind = 'return');
 CREATE UNIQUE INDEX uq_transfer_return_rest ON public.transfer_returns (batch_id)
   WHERE disbursement_id IS NULL AND state = 'proposed';
 CREATE INDEX idx_transfer_return_batch ON public.transfer_returns (batch_id);
@@ -368,6 +374,8 @@ CREATE TABLE public.transfer_exclusions (
   lifted_at        TIMESTAMPTZ,
   lift_reason      TEXT CHECK (lift_reason IS NULL OR length(btrim(lift_reason)) BETWEEN 5 AND 500),
   notes_cleared_at TIMESTAMPTZ,
+  -- خصمٌ أخذناه بالخطأ: لا قرار فيه يُسأل ثانيةً ولا يُرسل ولا ينتظر، ولا يُنهيه إلا ردُّه.
+  mistake          BOOLEAN NOT NULL DEFAULT false CHECK (NOT mistake OR reason = 'refund_due'),
   CONSTRAINT ck_transfer_exclusion_scope CHECK (num_nonnulls(org_id, orphan_id, payment_id, guest_support_id) = 1),
   -- وعدُ الردّ على الدفعة نفسها، لا على الطفل ولا الجهة.
   CONSTRAINT ck_transfer_exclusion_refund_due CHECK (reason <> 'refund_due' OR num_nonnulls(payment_id, guest_support_id) = 1),
@@ -468,6 +476,9 @@ CREATE TABLE public.transfer_slips (
   object_id       UUID,
   etag            TEXT,
   used_at         TIMESTAMPTZ,
+  -- المبلغ الذي سُجّل بها، ومتى ردّها من يؤكّد: الصورة نفسها لا تشهد لمبلغٍ آخر، ولا تعود بعد ردّها.
+  used_amount     NUMERIC(14,2),
+  refused_at      TIMESTAMPTZ,
   deleted_at      TIMESTAMPTZ
 );
 CREATE INDEX idx_transfer_slips_row ON public.transfer_slips (disbursement_id);

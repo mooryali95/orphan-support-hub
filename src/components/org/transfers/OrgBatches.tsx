@@ -24,7 +24,6 @@ import { useCopy, useLocale } from "@/lib/locale";
 import {
   nextOrgRow,
   orgKept,
-  orgLeftover,
   orgMissing,
   orgProgress,
   orgReturned,
@@ -45,6 +44,7 @@ import { cn } from "@/lib/utils";
 const MARK: Record<OrgRowState, { icon: typeof Clock; tone: string }> = {
   // ما لم يحن دوره ليس خطأً: الأحمر لما سُجّل ناقصاً وحده
   todo: { icon: Circle, tone: "text-muted-foreground" },
+  refused: { icon: CircleAlert, tone: "text-destructive" },
   short: { icon: CircleAlert, tone: "text-destructive" },
   sent: { icon: CircleCheck, tone: "text-primary" },
   confirmed: { icon: CircleCheck, tone: "text-primary" },
@@ -53,7 +53,7 @@ const MARK: Record<OrgRowState, { icon: typeof Clock; tone: string }> = {
   returned: { icon: Clock, tone: "text-muted-foreground" },
   return_pending: { icon: Clock, tone: "text-muted-foreground" },
 };
-const CAN_RECORD: OrgRowState[] = ["todo", "short", "sent", "problem", "waiting"];
+const CAN_RECORD: OrgRowState[] = ["todo", "refused", "short", "sent", "problem", "waiting"];
 
 function Received({
   batch: b,
@@ -131,7 +131,7 @@ function Received({
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        const amount = readMoney(sum);
+        const amount = readMoney(sum, cur);
         if (!amount) return setRefused({ code: "bad_amount", more: {} });
         void send(() => recordOrgReceived({ data: { id: b.id, on, amount, currency: cur } })).then(
           async (done) => {
@@ -229,7 +229,13 @@ function Row({
   const early = b.received_on === null && state === "todo";
   const { icon: Icon, tone } = MARK[state];
   const cur = b.received_currency ?? b.currency;
-  const due = formatMoneyExact(row.due ?? row.amount, row.due === null ? b.currency : cur, locale);
+  // ما أُكّد تسليمُه يُكتب بما سُلّم: قد يُصحَّح ما وصل بعده فيزيد نصيبه، وما زاد يعود ولا يُسلَّم.
+  const given = state === "confirmed" ? row.handed_amount : null;
+  const due = formatMoneyExact(
+    given ?? row.due ?? row.amount,
+    given === null && row.due === null ? b.currency : cur,
+    locale,
+  );
   const usable =
     b.received_on !== null && (b.closed ? state === "waiting" : CAN_RECORD.includes(state));
   const head = (
@@ -255,6 +261,11 @@ function Row({
         </span>
         {!early && (
           <span className={cn("block text-small font-semibold", tone)}>{c.state[state]}</span>
+        )}
+        {row.slip_refused && row.handed_on === null && (
+          <span className="block text-small leading-7" data-slip-refused>
+            <bdi>{row.slip_refused}</bdi>
+          </span>
         )}
       </span>
     </>
@@ -341,10 +352,10 @@ function Batch({
   const [day, setDay] = useState(riyadhToday());
   const [note, setNote] = useState("");
   const cur = b.received_currency ?? b.currency;
-  const leftover = orgLeftover(b);
+  const leftover = Number(b.leftover ?? 0);
   // ورقةٌ لمن لم يُوقَّع إيصاله بعد؛ وما سُجّل لا يُطبع ثانية.
   const toPrint = b.rows.filter((r) =>
-    ["todo", "short", "problem", "waiting"].includes(orgRowState(r)),
+    ["todo", "refused", "short", "problem", "waiting"].includes(orgRowState(r)),
   );
   const next = b.rows.find((r) => r.id === progress.nextId);
   // اكتمل وبقي نصيب أسرةٍ لم يُوصل إليها: تُعرض صفوفها وحدها.

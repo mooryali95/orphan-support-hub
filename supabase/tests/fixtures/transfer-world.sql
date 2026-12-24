@@ -96,6 +96,10 @@ END $$;
 -- صفّ طفلٍ في تحويل.
 CREATE FUNCTION pg_temp.row_for(_batch UUID, _child INTEGER) RETURNS uuid LANGUAGE sql STABLE AS $$
   SELECT id FROM public.disbursements WHERE batch_id = _batch AND orphan_id = pg_temp.child(_child) $$;
+-- المؤكِّد يفتح الإيصال قبل أن يؤكّد: بلا ذلك يُرفض تأكيده.
+CREATE FUNCTION pg_temp.seen(_row UUID) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _j JSONB := pg_temp.as_user('confirmer', format('transfer_slip_open(%L)', _row));
+BEGIN IF _j->>'path' IS NULL THEN RAISE EXCEPTION 'لم يُفتح الإيصال: %', _j; END IF; END $$;
 -- الجهة تطلب مساراً ثم ترفع ملفّها إليه. البصمة تأتي من المخزن.
 CREATE FUNCTION pg_temp.upload(_row UUID, _etag TEXT DEFAULT NULL) RETURNS text LANGUAGE plpgsql AS $$
 DECLARE _p TEXT := pg_temp.as_user('owner', format('org_slip_upload_path(%L, %L)', _row, 'IMG_1.JPEG'))->>'path';

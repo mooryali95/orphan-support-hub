@@ -92,3 +92,17 @@ it.each([
   expect(text).toContain("سلمان");
   expect(text).not.toMatch(raw);
 });
+
+it("ما يُغلقه خبرُ المزوّد وحده لا زرَّ يُغلقه بملاحظة", () => {
+  const item = { kind: "money_issue", id: "m1", title: "", subtitle: "", created_at: "" } as const;
+  const sheet = (kind: string) => {
+    const qc = new QueryClient();
+    qc.setQueryData(["money-issue-kind", "m1"], kind);
+    return read(createElement(DecisionPanel, { item, onDone: () => {} }), qc);
+  };
+  for (const kind of ["refund_due", "second_subscription"]) {
+    expect(sheet(kind)).toContain("يُغلق البند وحده");
+    expect(sheet(kind)).not.toContain("أُغلق: عولج");
+  }
+  expect(sheet("child_exit")).toContain("أُغلق: عولج");
+});

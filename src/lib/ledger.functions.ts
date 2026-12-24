@@ -48,6 +48,9 @@ export type LedgerPayment = {
   status: "paid" | "refunded" | "disputed" | "pending" | "failed";
   paid_at: string | null;
   receipt_url: string | null;
+  /** يومُ ردّ ما رُدّ منها ورقمُ إشعاره: سطر المردود في كشف السنة بيومه، لا بيوم الدفع. */
+  refunded_on?: string | null;
+  credit_note_no?: string | null;
   /** إرسال هذه الدفعة نفسها؛ `none` ما دامت دولة الطفل لم تُفتح. الغائب في بيانات التجربة. */
   transfer?: "none" | "sent" | "delivered";
   sent_on?: string | null;
@@ -76,6 +79,8 @@ export type PaymentLookup =
       orphan_code: string;
       month_receipt: string | null;
       delivery_status: LedgerMonth["delivery_status"];
+      /** كما في السجلّ: ما لم تُفتح دولة الطفل لا يُذكر التحويل */
+      country_open?: boolean;
       anchor: string | null;
     };
 
@@ -91,6 +96,8 @@ export type SponsorshipLedger = {
     type: string;
     started_at: string | null;
     next_charge_at: string | null;
+    /** إلى متى دُفع: منه تاريخ الإنهاء والإيقاف كما سيكتبهما الخادم. يغيب في بيانات التجربة. */
+    paid_through?: string | null;
     is_anonymous: boolean;
     message: string | null;
     message_status: "none" | "pending" | "approved" | "rejected";
@@ -121,6 +128,14 @@ export type SponsorshipLedger = {
   /** هل يُقال للكافلين شيءٌ عن التحويل في دولة الطفل (`transfer_country_open`). */
   country_open?: boolean;
 };
+
+/**
+ * هل يُذكر التحويل والوصول في شاشات هذه الكفالة. ما لم تُفتح دولتها فالقاعدة تسكت عنهما، وقول
+ * «لم يُسجَّل تحويله» أو «0 وصلت» خبرٌ لا نعرفه: قد يكون سُجّل. يُقال «دُفع» وحده. والغائب (بيانات
+ * التجربة) يعرض السلسلة كلّها.
+ */
+export const tellsTransfer = (l: Pick<SponsorshipLedger, "country_open">): boolean =>
+  l.country_open !== false;
 
 export type PendingMessage = {
   sponsorship_id: string;
@@ -177,6 +192,7 @@ const MONTH_STATE = {
     delivered: "وصل الطفل · موثّق",
     transferred: "حُوِّل للجهة · بانتظار تأكيد الوصول",
     paid: "دُفع · لم يُسجَّل تحويله بعد",
+    paidOnly: "دُفع",
     failed: "تعذّر الدفع",
     refunded: "رُدّ المبلغ إليك",
     waiting: "بانتظار الدفع",
@@ -186,6 +202,7 @@ const MONTH_STATE = {
     delivered: "Reached the child · documented",
     transferred: "Sent to the field organization · awaiting delivery",
     paid: "Paid · no transfer recorded yet",
+    paidOnly: "Paid",
     failed: "Payment failed",
     refunded: "Refunded to you",
     waiting: "Awaiting payment",
@@ -228,6 +245,7 @@ export function handedOf(
 export function monthState(
   m: LedgerMonth,
   locale: string = "ar",
+  told = true,
 ): {
   label: string;
   tone: "done" | "progress" | "wait" | "issue";
@@ -236,7 +254,7 @@ export function monthState(
   if (m.upcoming) return { label: t.upcoming, tone: "wait" };
   if (m.delivery_status === "delivered") return { label: t.delivered, tone: "done" };
   if (m.delivery_status === "transferred") return { label: t.transferred, tone: "progress" };
-  if (m.paid > 0) return { label: t.paid, tone: "progress" };
+  if (m.paid > 0) return { label: told ? t.paid : t.paidOnly, tone: "progress" };
   if (m.payment_status === "failed") return { label: t.failed, tone: "issue" };
   if (m.payment_status === "refunded") return { label: t.refunded, tone: "wait" };
   return { label: t.waiting, tone: "wait" };

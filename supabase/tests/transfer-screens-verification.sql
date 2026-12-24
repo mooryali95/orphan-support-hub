@@ -64,10 +64,12 @@ BEGIN
   -- أقلّ من المستحقّ: تكمله الجهة، ولا يُدعى المؤكِّد إلى صفٍّ لن يُقبل تأكيده.
   PERFORM pg_temp.want('سُلّم أقلّ', 'owner', pg_temp.hand(_d, 40, _p), 'ok');
   IF pg_temp.turn('confirmer') <> '' THEN RAISE EXCEPTION 'FAIL — الناقص ليس للمؤكِّد: %', pg_temp.turn('confirmer'); END IF;
-  PERFORM pg_temp.want('سُلّم', 'owner', pg_temp.hand(_d, 50, _p), 'ok');
+  -- صورةُ الأربعين لا تُثبت الخمسين: المبلغ تغيّر فالإيصال غيرُه.
+  PERFORM pg_temp.want('والصورة نفسها', 'owner', pg_temp.hand(_d, 50, _p), 'slip_same');
+  PERFORM pg_temp.want('سُلّم', 'owner', pg_temp.hand(_d, 50, pg_temp.upload(_d)), 'ok');
   PERFORM pg_temp.want('تعذّر', 'owner', format('org_mark_handover(%L, NULL, NULL, NULL, NULL, %L)', pg_temp.row_for(_b, 2), 'family_unreachable'), 'ok');
   IF pg_temp.turn('confirmer') <> 'confirm:2' OR pg_temp.turn('approver') <> '' THEN RAISE EXCEPTION 'FAIL — صفّان للمؤكِّد: %', pg_temp.turn('confirmer'); END IF;
-  PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
+  PERFORM pg_temp.seen(_d); PERFORM pg_temp.want('تأكيد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
   PERFORM pg_temp.want('أسرةٌ تنتظر', 'confirmer', format('transfer_family_wait(%L, %L)', pg_temp.row_for(_b, 2), 'الأسرة مسافرة شهراً'), 'ok');
   IF pg_temp.turn('confirmer') <> '' THEN RAISE EXCEPTION 'FAIL — ما بُتّ لا يبقى منتظراً'; END IF;
   -- المال العائد: ينتظر المؤكِّد لا من اقترحه.
@@ -227,7 +229,7 @@ BEGIN
   PERFORM pg_temp.want('وصل', 'owner', format('org_batch_received(%L, %L, 30000, %L)', _b, _t, 'LKR'), 'ok'); _s := pg_temp.upload(_d);
   PERFORM pg_temp.want('سُلّم نصفه', 'owner', pg_temp.hand(_d, 15000, _s, 'LKR'), 'ok');
   PERFORM pg_temp.is('الناقص للجهة لا للمؤكِّد', pg_temp.turn('confirmer'), '');
-  PERFORM pg_temp.want('أُكمل', 'owner', pg_temp.hand(_d, 30000, _s, 'LKR'), 'ok');
+  PERFORM pg_temp.want('أُكمل', 'owner', pg_temp.hand(_d, 30000, pg_temp.upload(_d), 'LKR'), 'ok');
   PERFORM pg_temp.is('ثم للمؤكِّد', pg_temp.turn('confirmer'), 'confirm:1');
   RAISE NOTICE 'PASS — TS-10: المستحقّ واحدٌ في كلّ قراءة';
 END $$;

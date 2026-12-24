@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
@@ -70,6 +70,13 @@ export function usePastDue(enabled = true): Readonly<Record<string, string>> {
   }, [count, client]);
   return due;
 }
+
+/** ما أعاده صاحبه للتوّ في هذه الزيارة (`JustResumed`). */
+export const JUST_RESUMED = ["just-resumed"];
+
+/** تُنادى حين يقبل الخادم المتابعة: الصندوق وزرّه يزولان، وسطر الحال يبقى ما دامت الصفحة مفتوحة. */
+export const markResumed = (client: QueryClient, id: string) =>
+  client.setQueryData<string[]>(JUST_RESUMED, (ids = []) => [...new Set([...ids, id])]);
 
 /**
  * الكفالات التي أوقفنا خصمها، أو زال ما أوقفه وصارت متابعتها بيد صاحبها. `null` قبل أن تُعرف،

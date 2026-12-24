@@ -102,10 +102,11 @@ describe("الدخول من الندوة", () => {
     expect(res.headers.get("location")).toMatch(/\/sso#n=[0-9a-f-]{36}&next=/);
     expect(res.headers.get("set-cookie")).toMatch(/kh_sso_nonce=.*HttpOnly.*SameSite=Lax/);
     expect(res.headers.get("location")).not.toContain("hashed");
-    expect(state.rpc).toHaveBeenCalledWith(
-      "sso_handoff_put",
-      expect.objectContaining({ _token_hash: "hashed" }),
-    );
+    // the names the function itself has: PostgREST finds it by them (scripts/check-rpc-names.mjs checks every call)
+    expect(state.rpc).toHaveBeenCalledWith("sso_handoff_put", {
+      _nonce: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      _hash: "hashed",
+    });
   });
 
   it("يرفض نموذجاً من موقعٍ آخر أو بلا مصدر", async () => {

@@ -4,11 +4,11 @@ import { cn } from "@/lib/utils";
 
 const COPY = defineCopy("components/brand/TrustLine", {
   ar: {
-    line: "لا يُنشر ملف قبل أن يتحقّق منه مكتب الندوة، ويُسلَّم عطاؤك بمستندٍ تحفظه الإدارة.",
+    line: "لا يُنشر ملفّ قبل أن تعتمده الإدارة، وحال التحقّق منه في صفحته، ويُسلَّم عطاؤك بمستندٍ تحفظه الإدارة.",
     pending: "لم تكتمل مراجعة بيانات الملف ومطابقتها بعد. ويُسلَّم عطاؤك بمستندٍ تحفظه الإدارة.",
   },
   en: {
-    line: "No file is published before a WAMY office checks it, and your gift is delivered with a document the administration keeps.",
+    line: "No file is published before the administration approves it, its page shows how far it has been checked, and your gift is delivered with a document the administration keeps.",
     pending:
       "The review and matching of this file's details is not complete yet. Your gift is delivered with a document the administration keeps.",
   },

@@ -32,6 +32,8 @@ fail=0
 if [ "${DB_TEST_ONLY_E2E:-0}" = 1 ]; then
   echo "▸ رحلة الدفع بالمزوّد التجريبي (scripts/e2e-fake-pay.ts)"
   DATABASE_URL="$DB" npx tsx scripts/e2e-fake-pay.ts
+  echo "▸ أسماء دوالّ القاعدة ومُعاملاتها في src (scripts/check-rpc-names.mjs)"
+  DATABASE_URL="$DB" node scripts/check-rpc-names.mjs
   echo "▸ سباق تحويل جهة الرعاية باتّصالين (scripts/e2e-transfer-race.ts)"
   DATABASE_URL="$DB" npx tsx scripts/e2e-transfer-race.ts
   exit $?
@@ -39,8 +41,8 @@ fi
 # DB_TEST_SEEDS="من عدد": الهجرات ثم تتابعات حفظ المال وحدها، على مدىً أوسع من المئتين في كلّ دمج (money-seeds.yml).
 if [ -n "${DB_TEST_SEEDS:-}" ]; then
   read -r first count <<<"$DB_TEST_SEEDS"
-  for ((at = first; at < first + count; at += 250)); do
-    n=$((first + count - at < 250 ? first + count - at : 250))
+  for ((at = first; at < first + count; at += 100)); do
+    n=$((first + count - at < 100 ? first + count - at : 100))
     echo "▸ حفظ المال: البذور $at إلى $((at + n - 1))"
     if ! out=$("${PSQL[@]}" -v first="$at" -v seeds="$n" -f supabase/tests/money-conservation-verification.sql 2>&1); then
       printf '%s\n' "$out" | grep -A40 -m1 -E 'FAIL|ERROR' | cut -c1-2000 | sed 's/^/  ✗ /'
@@ -77,6 +79,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/transfer-review-verification.sql \
               supabase/tests/transfer-screens-verification.sql \
               supabase/tests/transfer-names-verification.sql \
+              supabase/tests/transfer-evidence-verification.sql \
               supabase/tests/transfer-charge-stop-verification.sql \
               supabase/tests/money-places-verification.sql \
               supabase/tests/money-conservation-verification.sql \
@@ -185,6 +188,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/provider-payment-refs-verification.sql \
               supabase/tests/sponsorship-billing-verification.sql \
               supabase/tests/provider-event-order-verification.sql \
+              supabase/tests/late-events-verification.sql \
               supabase/tests/gift-dedications-verification.sql \
               supabase/tests/stable-lists-verification.sql \
               supabase/tests/quiet-holds-verification.sql \
@@ -211,6 +215,8 @@ if [ -x node_modules/.bin/tsx ]; then
     grep -E 'PASS|FAIL|✓|✗|Error' "$e2e_out" || true
   done
   rm -f "$e2e_out"
+  echo "▸ أسماء دوالّ القاعدة ومُعاملاتها في src (scripts/check-rpc-names.mjs)"
+  DATABASE_URL="$DB" node scripts/check-rpc-names.mjs || fail=1
 fi
 
 # ARC-01: types.ts مولَّدٌ من البثّ؛ ما يذكره ولا تُنشئه السلسلة انجراف.

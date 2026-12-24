@@ -36,6 +36,17 @@ describe("بروفة شهر العطاء على التطبيق الحقيقي", 
     );
   });
 
+  // حقلٌ زاد على ردّ التحويل البنكي ولم تعرفه البروفة أوقفها عنده: الخطوة تملأ كلَّ حقلٍ باسمه
+  it("تملأ كلَّ حقلٍ في ردّ التحويل البنكي", () => {
+    const fields = read("src/components/admin/decisions/BankRefundDecision.tsx").matchAll(
+      /htmlFor="(bank-refund-\w+)"/g,
+    );
+    const step = read("scripts/e2e-gift-month.mjs");
+    const names = [...fields].map((m) => m[1]);
+    expect(names.length).toBeGreaterThan(3);
+    for (const name of names) expect(step).toContain(`locator("#${name}").fill(`);
+  });
+
   it("لا يمرّ خطأُ صفحةٍ ولا طلبٌ ساقط في صمت، وما يُنتظر مكتوبٌ باسمه", async () => {
     const ctx = new EventEmitter();
     const trouble: { kind: string; text: string }[] = [];

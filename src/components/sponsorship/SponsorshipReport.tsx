@@ -20,7 +20,13 @@ import {
   formatMoneyExact,
   riyadhToday,
 } from "@/lib/format";
-import { handedOf, monthState, refundOf, type LedgerMonth } from "@/lib/ledger.functions";
+import {
+  handedOf,
+  monthState,
+  refundOf,
+  tellsTransfer,
+  type LedgerMonth,
+} from "@/lib/ledger.functions";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { trialRoute } from "@/lib/trial-gate";
 
@@ -44,13 +50,15 @@ const COPY = defineCopy("components/sponsorship/SponsorshipReport", {
     month: "الشهر",
     paid: "المدفوع",
     status: "الحالة",
-    receipt: "الإيصال",
+    receipt: "رقم الإيصال",
+    code: "رمز التحقق",
     none: "لا أشهر في هذه السنة.",
     notPaid: "لم يُدفع",
     noReceipt: "لا إيصال",
     issued: (d: string) => `صدر في ${d}.`,
-    footer:
-      "«الوصول الموثّق» يعني أن الجهة الميدانية سجّلت التسليم ورفعت مستند استلامه؛ المستند محفوظ في المنصّة ولا يمرّ بمراجعةٍ مستقلّة قبل وسمه. ولكل شهرٍ إيصالٌ يُحسب من حقائقه: احفظ هذا التقرير، وتحقّق من أيّ إيصالٍ فيه لاحقاً من صفحة الكفالة. إن تغيّرت حقيقةٌ تغيّر رقمها.",
+    footerDelivered:
+      "«الوصول الموثّق» يعني أن الجهة الميدانية سجّلت التسليم ورفعت مستند استلامه؛ المستند محفوظ في المنصّة ولا يمرّ بمراجعةٍ مستقلّة قبل وسمه.",
+    footer: "رمز التحقق يثبت أن سجلّ الشهر لم يتغيّر منذ طُبع: قارنه متى شئت بما في صفحة الكفالة.",
     watermark: "نموذجٌ محاكى للتجربة، وليس مستنداً رسمياً.",
     sampleMonth: "شهرٌ نموذجي · للعرض",
     deliveredSample: "أشهرٌ نموذجية للعرض",
@@ -74,13 +82,16 @@ const COPY = defineCopy("components/sponsorship/SponsorshipReport", {
     month: "Month",
     paid: "Paid",
     status: "Status",
-    receipt: "Receipt",
+    receipt: "Receipt number",
+    code: "Verification code",
     none: "No months in this year.",
     notPaid: "Not paid",
     noReceipt: "No receipt",
     issued: (d: string) => `Issued on ${d}.`,
+    footerDelivered:
+      "“Delivered with proof” means the field organization recorded the handover and uploaded its receipt document; the document is kept on the platform and is not independently reviewed before it is marked.",
     footer:
-      "“Delivered with proof” means the field organization recorded the handover and uploaded its receipt document; the document is kept on the platform and is not independently reviewed before it is marked. Each month has a receipt computed from its facts: keep this report, and check any receipt in it later from the sponsorship page. If a fact changes, its number changes.",
+      "The verification code shows that a month's record has not changed since this was printed: compare it any time with the sponsorship page.",
     watermark: "A simulated sample for the trial, not an official document.",
     sampleMonth: "Sample month · for display",
     deliveredSample: "Sample months for display",
@@ -127,6 +138,7 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
     .sort()
     .reverse();
   const months = l.months.filter((m) => m.month.startsWith(year) && !m.upcoming).reverse();
+  const told = tellsTransfer(l);
   const paid = months.reduce((a, m) => a + Number(m.net ?? m.paid), 0);
   const returned = months.reduce((a, m) => a + (refundOf(m)?.back ?? 0), 0);
   const delivered = months.filter((m) => m.delivery_status === "delivered").length;
@@ -191,7 +203,9 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
         · {c.monthly(formatMoney(l.sponsorship.amount, cur, locale))}
       </p>
 
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div
+        className={cn("mt-6 grid grid-cols-1 gap-3", told ? "sm:grid-cols-3" : "sm:grid-cols-2")}
+      >
         {[
           returned > 0
             ? [
@@ -200,7 +214,7 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
               ]
             : [c.paidYear, formatMoneyPaid(paid, cur, locale)],
           [c.paidMonths, String(months.filter((m) => Number(m.paid) > 0).length)],
-          [demo ? c.deliveredSample : c.delivered, String(delivered)],
+          ...(told ? [[demo ? c.deliveredSample : c.delivered, String(delivered)]] : []),
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-border p-4">
             <p className="text-xl font-bold tabular-nums text-primary">{value}</p>
@@ -239,16 +253,11 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
                     {/* a sample month never claims verification */}
                     {isDemoCode(m.receipt) && monthState(m, locale).tone === "done"
                       ? c.sampleMonth
-                      : monthState(m, locale).label}
+                      : monthState(m, locale, told).label}
                     <HandedLine m={m} />
                   </td>
                   <td className="py-2">
-                    <bdi
-                      dir={isDemoCode(m.receipt) ? "auto" : "ltr"}
-                      className={cn(codeFont(m.receipt), "text-xs")}
-                    >
-                      {m.receipt ? displayCode(m.receipt, locale, "receipt") : c.noReceipt}
-                    </bdi>
+                    <MonthReceipts m={m} />
                   </td>
                 </tr>
               ))
@@ -258,13 +267,40 @@ export function SponsorshipReport({ sponsorshipId }: { sponsorshipId: string }) 
       </div>
 
       <footer className="mt-10 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">
-        {c.issued(formatDate(new Date().toISOString(), locale))} {c.footer} «{brand.tagline}».
+        {c.issued(formatDate(new Date().toISOString(), locale))} {told && c.footerDelivered}{" "}
+        {c.footer} «{brand.tagline}».
       </footer>
     </div>
   );
 }
 
-/** ما دُفع في الشهر، وتحته ما رُدّ منه إن رُدّ شيء. */
+/** رقم إيصال كلّ دفعةٍ في الشهر كما يحمله صاحبها، وتحته رمز التحقق من سجلّ الشهر. */
+function MonthReceipts({ m }: { m: LedgerMonth }) {
+  const c = useCopy(COPY);
+  const locale = useLocale();
+  const numbers = (m.payments ?? []).map((p) => p.invoice_no);
+  if (isDemoCode(m.receipt) || isDemoCode(numbers[0]))
+    return <bdi className="text-xs">{displayCode(m.receipt ?? numbers[0], locale, "receipt")}</bdi>;
+  if (numbers.length === 0 && !m.receipt) return <span className="text-xs">{c.noReceipt}</span>;
+  return (
+    <>
+      {numbers.map((no) => (
+        <bdi key={no} dir="ltr" className="block font-mono text-xs">
+          {no}
+        </bdi>
+      ))}
+      {m.receipt && (
+        <span className="block text-xs text-muted-foreground">
+          {c.code}{" "}
+          <bdi dir="ltr" className="font-mono">
+            {m.receipt}
+          </bdi>
+        </span>
+      )}
+    </>
+  );
+}
+
 /** بجوار «وصل» ما سُلّم للأسرة حقّاً: المدفوع في عموده. */
 function HandedLine({ m }: { m: LedgerMonth }) {
   const c = useCopy(COPY);
@@ -278,6 +314,7 @@ function HandedLine({ m }: { m: LedgerMonth }) {
   );
 }
 
+/** ما دُفع في الشهر، وتحته ما رُدّ منه إن رُدّ شيء. */
 function PaidCell({ m, currency }: { m: LedgerMonth; currency: string }) {
   const c = useCopy(COPY);
   const locale = useLocale();

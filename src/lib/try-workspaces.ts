@@ -37,6 +37,7 @@ const workspacesFor = (locale: string): Workspaces => ({
   supervisor: true,
   translator_locales: [{ code: "fr", name: "Français" }],
   pledges: 2,
+  sponsorships: 1,
 });
 
 const donorFor = (locale: string): DonorDashboard => ({

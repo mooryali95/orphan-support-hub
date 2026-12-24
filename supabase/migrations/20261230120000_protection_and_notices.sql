@@ -9,35 +9,69 @@
 
 -- ── ١) بلاغات الحماية ────────────────────────────────────────────────
 
+-- المسؤول الفعّال: مُسمّى لم يُسحب، وما زال مديراً. من نُزع عنه الدور لا يفتح الطابور فلا يُعدّ.
+CREATE FUNCTION public.safeguarding_officers_active() RETURNS SETOF uuid
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT o.user_id FROM public.cc_safeguarding_officers o
+   WHERE o.revoked_at IS NULL
+     AND EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id = o.user_id AND r.role = 'admin')
+$fn$;
+REVOKE ALL ON FUNCTION public.safeguarding_officers_active() FROM PUBLIC, anon, authenticated;
+
 -- تنبيه بلا مضمون: للمسؤولين المفعّلين، فإن لم يكن أحدٌ فللإدارة كلّها أنّ بلاغاً ينتظر.
-CREATE FUNCTION public.safeguarding_alert() RETURNS integer
+-- بمدّةٍ هو تذكيرٌ بما فات وقته: مرّةً في المدّة ولو قُرئ ما قبله.
+CREATE FUNCTION public.safeguarding_alert(_again interval DEFAULT NULL) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _u UUID; _n INTEGER := 0; _officers BOOLEAN;
+DECLARE _u UUID; _n INTEGER := 0;
+        _officers BOOLEAN := EXISTS (SELECT 1 FROM public.safeguarding_officers_active());
+        _entity TEXT := CASE WHEN _again IS NULL THEN 'safeguarding_report' ELSE 'safeguarding_overdue' END;
 BEGIN
-  SELECT EXISTS (SELECT 1 FROM public.cc_safeguarding_officers o
-                  JOIN public.user_roles r ON r.user_id = o.user_id AND r.role = 'admin'
-                 WHERE o.revoked_at IS NULL) INTO _officers;
   FOR _u IN
     SELECT DISTINCT r.user_id FROM public.user_roles r
      WHERE r.role = 'admin'
-       AND (NOT _officers OR EXISTS (SELECT 1 FROM public.cc_safeguarding_officers o
-                                      WHERE o.user_id = r.user_id AND o.revoked_at IS NULL))
+       AND (NOT _officers OR r.user_id IN (SELECT public.safeguarding_officers_active()))
        -- تنبيهٌ واحد لم يُقرأ في الساعة يكفي؛ ومن قرأه يُخبَر بما يصل بعده.
        AND NOT EXISTS (SELECT 1 FROM public.notifications n
-                        WHERE n.user_id = r.user_id AND n.entity = 'safeguarding_report'
-                          AND n.read_at IS NULL AND n.created_at > now() - INTERVAL '1 hour')
+                        WHERE n.user_id = r.user_id AND n.entity = _entity
+                          AND CASE WHEN _again IS NULL
+                                THEN n.read_at IS NULL AND n.created_at > now() - INTERVAL '1 hour'
+                                ELSE n.created_at > now() - _again END)
   LOOP
     PERFORM public.notify(_u, 'other',
-      CASE WHEN _officers THEN 'بلاغ حماية ينتظر قراءتك' ELSE 'بلاغ حماية ينتظر مسؤولاً' END,
-      CASE WHEN _officers THEN 'وصل بلاغ إلى طابور حماية الطفل. افتحه من «التواصل».'
-           ELSE 'وصل بلاغ حماية ومكان مسؤول الحماية شاغر، فلا يقرؤه أحد الآن. سمّوه من «التواصل».' END,
-      '/admin?tab=contacts', 'safeguarding_report', NULL);
+      CASE WHEN NOT _officers THEN 'بلاغ حماية ينتظر مسؤولاً'
+           WHEN _again IS NULL THEN 'بلاغ حماية ينتظر قراءتك' ELSE 'بلاغ حماية تأخّر الردّ عليه' END,
+      CASE WHEN NOT _officers
+             THEN 'وصل بلاغ حماية ومكان مسؤول الحماية شاغر، فلا يقرؤه أحد الآن. سمّوه من «التواصل».'
+           WHEN _again IS NULL THEN 'وصل بلاغ إلى طابور حماية الطفل. اضغط لتفتحه.'
+           ELSE 'مضى وقت الردّ الأوّل على بلاغٍ في طابور حماية الطفل. اضغط لتفتحه.' END,
+      -- المسؤول يصل إلى طابوره نفسه؛ وغيره لا طابور له، فيصل إلى حيث يُسمّى المسؤول.
+      CASE WHEN _officers THEN '/admin?tab=contacts&view=safeguarding' ELSE '/admin?tab=contacts' END,
+      _entity, NULL);
     _n := _n + 1;
   END LOOP;
   RETURN _n;
 END $fn$;
-REVOKE ALL ON FUNCTION public.safeguarding_alert() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.safeguarding_alert() TO service_role;
+REVOKE ALL ON FUNCTION public.safeguarding_alert(interval) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.safeguarding_alert(interval) TO service_role;
+
+-- كلّ ساعة: بلاغٌ فات وقت ردّه ولم يُجَب ولم يُصعَّد يُذكَّر به. كلّ ستّ ساعات ما لم يفتحه مسؤول، ثم مرّةً في اليوم.
+-- لا يعيد عدداً: سجلّ التشغيل تقرؤه الإدارة كلّها، ورقمٌ فيه يقول إنّ بلاغاً وصل.
+CREATE FUNCTION public.safeguarding_overdue_tick() RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _late BIGINT; _unseen BIGINT;
+BEGIN
+  SELECT count(*), count(*) FILTER (WHERE NOT EXISTS (
+           SELECT 1 FROM public.cc_safeguarding_audit a WHERE a.ticket = t.id AND a.action = 'view'))
+    INTO _late, _unseen
+    FROM public.cc_tickets t
+   WHERE t.category = 'safeguarding' AND t.status NOT IN ('resolved', 'spam')
+     AND t.first_responded_at IS NULL AND t.escalated_at IS NULL AND t.first_response_due < now();
+  IF _late > 0 THEN
+    PERFORM public.safeguarding_alert(CASE WHEN _unseen > 0 THEN INTERVAL '6 hours' ELSE INTERVAL '24 hours' END);
+  END IF;
+END $fn$;
+REVOKE ALL ON FUNCTION public.safeguarding_overdue_tick() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.safeguarding_overdue_tick() TO service_role;
 
 -- كلّ تذكرة حماية تُنبِّه من أيّ بابٍ دخلت: هذه الصفحة، أو «تواصل معنا»، أو تحويلٌ من طابورٍ آخر.
 CREATE FUNCTION public.cc_ticket_safeguarding_alert() RETURNS trigger
@@ -87,7 +121,7 @@ GRANT EXECUTE ON FUNCTION public.safeguarding_ticket_open(text, text, uuid, text
 -- نصّ بلاغ الصفحة وجهة صاحبه: حسابه، ثم بريده، ثم جهةٌ مجهولة.
 CREATE FUNCTION public.safeguarding_report_ticket(
   _concern text, _child_ref text, _reporter_name text, _reporter_contact text,
-  _reporter uuid, _at timestamptz)
+  _reporter uuid, _at timestamptz, _wave boolean DEFAULT false)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE _contact UUID; _body TEXT;
 BEGIN
@@ -101,15 +135,16 @@ BEGIN
     _contact := NULL;
   END;
   -- صفٌّ قديم كُتب قبل أن يُقَصّ الفراغ قد يكون بلا نصّ: يُنقل ويُقال ذلك، ولا يوقف النقل كلّه.
-  _body := COALESCE(NULLIF(btrim(_concern, E' \t\r\n'), ''), 'بلاغٌ بلا نصّ.')
+  _body := CASE WHEN _wave THEN E'وصل هذا البلاغ ضمن موجةٍ من البلاغات في ساعةٍ واحدة.\n\n' ELSE '' END
+    || COALESCE(NULLIF(btrim(_concern, E' \t\r\n'), ''), 'بلاغٌ بلا نصّ.')
     || COALESCE(E'\n\nرمز الملفّ أو رابطه: ' || _child_ref, '')
     || COALESCE(E'\n\nاسم المبلِّغ: ' || _reporter_name, '')
     || COALESCE(E'\n\nوسيلة التواصل: ' || _reporter_contact, '');
   RETURN public.safeguarding_ticket_open(_body, 'بلاغ من صفحة حماية الطفل', _contact, NULL, _at);
 END $fn$;
-REVOKE ALL ON FUNCTION public.safeguarding_report_ticket(text, text, text, text, uuid, timestamptz)
+REVOKE ALL ON FUNCTION public.safeguarding_report_ticket(text, text, text, text, uuid, timestamptz, boolean)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.safeguarding_report_ticket(text, text, text, text, uuid, timestamptz) TO service_role;
+GRANT EXECUTE ON FUNCTION public.safeguarding_report_ticket(text, text, text, text, uuid, timestamptz, boolean) TO service_role;
 
 -- نصّ البلاغ في تذكرته وحدها؛ والجدول القديم يبقى سجلّ وصولٍ يشير إليها.
 ALTER TABLE public.safeguarding_reports
@@ -136,31 +171,49 @@ DROP POLICY IF EXISTS "safeguarding_reports_admin_read" ON public.safeguarding_r
 CREATE POLICY "safeguarding_reports_officer_read" ON public.safeguarding_reports
   FOR SELECT TO authenticated USING ((select public.cc_is_safeguarding_officer()));
 
-CREATE OR REPLACE FUNCTION public.submit_safeguarding_report(
-  _concern text, _child_ref text, _reporter_name text, _reporter_contact text)
-RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $fn$
-DECLARE _id uuid; _uid uuid := auth.uid();
+ALTER TABLE public.cc_intake_attempts DROP CONSTRAINT cc_intake_attempts_kind_check;
+ALTER TABLE public.cc_intake_attempts ADD CONSTRAINT cc_intake_attempts_kind_check
+  CHECK (kind IN ('form_ip', 'form_email', 'inbound_email', 'report_ip'));
+
+-- الحدّ لكلّ مُرسِلٍ وحده (عشرة في الساعة من الجهاز، وعشرون من الحساب)، يحسبه الخادم من عنوانٍ لا يكتبه المُرسِل.
+-- كان الحدّ واحداً للمنصّة كلّها، فيُغلق من يُغرقها باب الإبلاغ على الجميع. فلا حدّ إجماليّ يردّ بلاغاً:
+-- ما زاد على مئتين في الساعة يُقبل ويُكتب فيه أنّه من موجة.
+DROP FUNCTION public.submit_safeguarding_report(text, text, text, text);
+CREATE FUNCTION public.submit_safeguarding_report(
+  _concern text, _child_ref text, _reporter_name text, _reporter_contact text,
+  _reporter uuid, _ip_hash text)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _id uuid;
 BEGIN
   _concern := btrim(coalesce(_concern, ''));
   IF char_length(_concern) < 20 OR char_length(_concern) > 5000 THEN
     RAISE EXCEPTION 'concern_length' USING ERRCODE = '22023';
   END IF;
-  -- حدٌّ بسيط للإغراق: عشرون بلاغاً في الساعة على مستوى المنصّة لكلّ حساب، ومئتان إجمالاً
-  IF (SELECT count(*) FROM public.safeguarding_reports
-       WHERE created_at > now() - interval '1 hour') >= 200
-     OR (_uid IS NOT NULL AND (SELECT count(*) FROM public.safeguarding_reports
-       WHERE reporter_id = _uid AND created_at > now() - interval '1 hour') >= 20) THEN
+  IF (_ip_hash IS NOT NULL AND NOT public.cc_intake_allow('report_ip', _ip_hash, 10))
+     OR (_reporter IS NOT NULL AND (SELECT count(*) FROM public.safeguarding_reports
+          WHERE reporter_id = _reporter AND created_at > now() - interval '1 hour') >= 20) THEN
     RAISE EXCEPTION 'rate_limited' USING ERRCODE = 'P0001';
   END IF;
   INSERT INTO public.safeguarding_reports (reporter_id, ticket_id)
-  VALUES (_uid, public.safeguarding_report_ticket(_concern,
+  VALUES (_reporter, public.safeguarding_report_ticket(_concern,
           nullif(left(btrim(coalesce(_child_ref, '')), 200), ''),
           nullif(left(btrim(coalesce(_reporter_name, '')), 200), ''),
           nullif(left(btrim(coalesce(_reporter_contact, '')), 200), ''),
-          _uid, now()))
+          _reporter, now(),
+          (SELECT count(*) FROM public.safeguarding_reports WHERE created_at > now() - interval '1 hour') >= 200))
   RETURNING id INTO _id;
   RETURN _id;
 END $fn$;
+REVOKE ALL ON FUNCTION public.submit_safeguarding_report(text, text, text, text, uuid, text)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.submit_safeguarding_report(text, text, text, text, uuid, text) TO service_role;
+
+-- المرجع الذي يحمله المُبلِّغ ويجده المسؤول على التذكرة: لا يدلّ وحده على شيء.
+CREATE FUNCTION public.safeguarding_ref(_ticket uuid) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT 'H-' || upper(left(r.id::text, 8)) FROM public.safeguarding_reports r WHERE r.ticket_id = _ticket
+$fn$;
+REVOKE ALL ON FUNCTION public.safeguarding_ref(uuid) FROM PUBLIC, anon, authenticated;
 
 -- الجاهزية تعدّ من يستطيع القراءة فعلاً: مسؤولٌ نُزع عنه دور الإدارة لا يفتح الطابور.
 CREATE OR REPLACE FUNCTION public.admin_safeguarding_officer_ready()
@@ -172,8 +225,7 @@ BEGIN
       'named', COALESCE(jsonb_agg(public.mask_email(u.email) ORDER BY o.granted_at), '[]'::jsonb))
     FROM public.cc_safeguarding_officers o
     JOIN auth.users u ON u.id = o.user_id
-   WHERE o.revoked_at IS NULL
-     AND EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id = o.user_id AND r.role = 'admin'));
+   WHERE o.user_id IN (SELECT public.safeguarding_officers_active()));
 END $fn$;
 
 -- ── ١ب) البلاغ لا يُعرف ممّا حوله ────────────────────────────────────
@@ -243,7 +295,8 @@ ON CONFLICT (entity) DO UPDATE SET basis = EXCLUDED.basis, retain_months = EXCLU
 ALTER TABLE public.cc_safeguarding_audit DROP CONSTRAINT cc_safeguarding_audit_action_check;
 ALTER TABLE public.cc_safeguarding_audit ADD CONSTRAINT cc_safeguarding_audit_action_check
   CHECK (action IN ('grant', 'revoke', 'view', 'escalate', 'close', 'flag', 'freeze', 'unfreeze',
-                    'erasure_wait', 'erasure_keep', 'erasure_purge'));
+                    'erasure_wait', 'erasure_keep', 'erasure_purge',
+                    'grant_ask', 'revoke_ask', 'ask_rejected', 'ask_withdrawn'));
 
 -- نصّ المحادثة المقيّدة لا يمسحه مسارٌ ولا كنسٌ ولا محو: وحدها دالّة المسؤول ترفع العلم لمعاملتها.
 CREATE FUNCTION public.cc_safeguarding_text_guard() RETURNS trigger
@@ -281,27 +334,29 @@ REVOKE ALL ON FUNCTION public.cc_safeguarding_erasure_waiting(uuid) FROM PUBLIC,
 -- يكن مسؤولٌ مفعّل لم يُخبَر غيره، ويبقى الطلب على التذكرة لمن يُسمّى بعده.
 CREATE FUNCTION public.cc_safeguarding_erasure_wait(_contact uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _r RECORD; _u UUID; _found BOOLEAN := false; _email TEXT := public.cc_contact_email(_contact);
+DECLARE _r RECORD; _u UUID; _found BOOLEAN := false; _email TEXT := lower(btrim(public.cc_contact_email(_contact)));
 BEGIN
-  FOR _r IN SELECT t.id, t.conversation_id FROM public.cc_tickets t
+  -- بلاغاته، وكلّ بلاغٍ كُتب فيه عنوانه: من أبلغ بلا دخولٍ أو من حسابٍ آخر كتب بريده في النصّ نفسه.
+  FOR _r IN SELECT t.id, t.conversation_id, v.contact_id, v.contact_id = _contact AS own FROM public.cc_tickets t
               JOIN public.cc_conversations v ON v.id = t.conversation_id
-             WHERE v.contact_id = _contact AND v.restricted LOOP
+             WHERE v.restricted AND (v.contact_id = _contact
+                OR (_email IS NOT NULL AND EXISTS (SELECT 1 FROM public.cc_messages m
+                     WHERE m.conversation_id = v.id AND m.direction = 'in' AND strpos(lower(m.body), _email) > 0))) LOOP
     _found := true;
     INSERT INTO public.cc_messages (conversation_id, contact_id, direction, channel, body)
-    VALUES (_r.conversation_id, _contact, 'note', 'internal',
-      'طلب صاحب هذا البلاغ محو بياناته، ومُحي ما سواه. نصّ البلاغ باقٍ ينتظر قرار مسؤول الحماية.'
+    VALUES (_r.conversation_id, _r.contact_id, 'note', 'internal',
+      CASE WHEN _r.own THEN 'طلب صاحب هذا البلاغ محو بياناته، ومُحي ما سواه. نصّ البلاغ باقٍ ينتظر قرار مسؤول الحماية.'
+           ELSE 'طُلب محو بيانات صاحب عنوانٍ مكتوبٍ في هذا البلاغ، ومُحي ما سواه. النصّ باقٍ ينتظر قرار مسؤول الحماية.' END
         || COALESCE(E'\nعنوانه قبل المحو: ' || _email, ''));
     INSERT INTO public.cc_safeguarding_audit (actor, action, ticket) VALUES (auth.uid(), 'erasure_wait', _r.id);
   END LOOP;
   IF NOT _found THEN RETURN; END IF;
-  FOR _u IN SELECT o.user_id FROM public.cc_safeguarding_officers o
-              JOIN public.user_roles r ON r.user_id = o.user_id AND r.role = 'admin'
-             WHERE o.revoked_at IS NULL LOOP
+  FOR _u IN SELECT public.safeguarding_officers_active() LOOP
     -- الطلب مكتوبٌ على التذكرة: خللٌ في الإشعار لا يُسقط المحو، ولا يكشف لمن محا أنّ بلاغاً وراءه.
     BEGIN
       PERFORM public.notify(_u, 'other', 'طلب محوٍ ينتظر قرارك',
-        'طلب صاحب بلاغ حماية محو بياناته، ونصّ البلاغ باقٍ. افتحه من «التواصل».',
-        '/admin?tab=contacts', 'safeguarding_erasure', NULL);
+        'طلب صاحب بلاغ حماية محو بياناته، ونصّ البلاغ باقٍ. اضغط لتفتحه.',
+        '/admin?tab=contacts&view=safeguarding', 'safeguarding_erasure', NULL);
     EXCEPTION WHEN OTHERS THEN
       RAISE WARNING 'safeguarding_erasure notice failed: %', SQLSTATE;
     END;
@@ -309,9 +364,58 @@ BEGIN
 END $fn$;
 REVOKE ALL ON FUNCTION public.cc_safeguarding_erasure_wait(uuid) FROM PUBLIC, anon, authenticated;
 
--- تسمية من يقرأ البلاغات أو سحبها: بجلسةٍ بخطوتين كبقيّة ما يمسّها، ثم الشروط كما كانت.
-CREATE OR REPLACE FUNCTION public.admin_safeguarding_officer_set(_user uuid, _grant boolean, _reason text)
-RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+-- من يقرأ البلاغات يغيّره اثنان: يطلب مديرٌ ويعتمد مديرٌ غيره. كان مديرٌ واحد يسحب المسؤول ويسمّي
+-- زميله، فيقرأ البلاغَ من قد يكون البلاغُ عنه، ولا يعلم أحد.
+CREATE TABLE public.cc_safeguarding_officer_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  subject uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  wants boolean NOT NULL, -- نعم: تسمية. لا: سحب.
+  reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 5 AND 500),
+  requested_by uuid NOT NULL,
+  requested_at timestamptz NOT NULL DEFAULT now(),
+  decision text CHECK (decision IN ('approved', 'rejected', 'withdrawn')),
+  decided_by uuid,
+  decided_at timestamptz,
+  CHECK ((decision IS NULL) = (decided_at IS NULL) AND (decision IS NULL) = (decided_by IS NULL)),
+  CHECK (decision IS DISTINCT FROM 'approved' OR decided_by NOT IN (requested_by, subject))
+);
+CREATE UNIQUE INDEX cc_safeguarding_officer_requests_open
+  ON public.cc_safeguarding_officer_requests (subject) WHERE decision IS NULL;
+ALTER TABLE public.cc_safeguarding_officer_requests ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.cc_safeguarding_officer_requests FROM PUBLIC, anon, authenticated;
+
+-- الطلب يعرفه المديرون كلّهم، وفيهم المعنيّ والمسؤولون: تغيير من يقرأ البلاغات لا يقع في صمت.
+CREATE FUNCTION public.safeguarding_officer_notice(_to uuid[], _title text, _body text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _u UUID;
+BEGIN
+  FOR _u IN SELECT DISTINCT x FROM unnest(_to) x
+             WHERE x IS DISTINCT FROM auth.uid() AND EXISTS (SELECT 1 FROM auth.users u WHERE u.id = x) LOOP
+    PERFORM public.notify(_u, 'other', _title, _body, '/admin?tab=contacts', 'safeguarding_officer', NULL);
+  END LOOP;
+END $fn$;
+REVOKE ALL ON FUNCTION public.safeguarding_officer_notice(uuid[], text, text) FROM PUBLIC, anon, authenticated;
+
+CREATE FUNCTION public.safeguarding_officer_apply(_user uuid, _grant boolean, _reason text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  IF _grant THEN
+    INSERT INTO public.cc_safeguarding_officers (user_id, granted_by)
+    VALUES (_user, auth.uid())
+    ON CONFLICT (user_id) DO UPDATE SET granted_by = auth.uid(), granted_at = now(), revoked_at = NULL;
+  ELSE
+    UPDATE public.cc_safeguarding_officers SET revoked_at = now() WHERE user_id = _user AND revoked_at IS NULL;
+  END IF;
+  INSERT INTO public.cc_safeguarding_audit (actor, action, subject, reason)
+  VALUES (auth.uid(), CASE WHEN _grant THEN 'grant' ELSE 'revoke' END, _user, btrim(_reason));
+END $fn$;
+REVOKE ALL ON FUNCTION public.safeguarding_officer_apply(uuid, boolean, text) FROM PUBLIC, anon, authenticated;
+
+-- أوّل تسميةٍ حين لا مسؤول فعّالاً تقع في الحال: طابورٌ لا يقرؤه أحد أشدّ خطراً. وما سواها طلبٌ يعتمده مديرٌ آخر.
+DROP FUNCTION public.admin_safeguarding_officer_set(uuid, boolean, text);
+CREATE FUNCTION public.admin_safeguarding_officer_set(_user uuid, _grant boolean, _reason text)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _active INTEGER; _is BOOLEAN;
 BEGIN
   -- الدور وحده أوّلاً: `is_admin` تردّ مديراً ترك خطوته الثانية بـ«ليس لك»، والحقّ أنّها تنقصه.
   IF NOT public.has_role(auth.uid(), 'admin') THEN RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501'; END IF;
@@ -320,18 +424,79 @@ BEGIN
   IF length(btrim(COALESCE(_reason, ''))) NOT BETWEEN 5 AND 500 THEN
     RAISE EXCEPTION 'bad_reason' USING ERRCODE = '22023';
   END IF;
-  IF _grant THEN
-    IF NOT public.has_role(_user, 'admin') THEN RAISE EXCEPTION 'not_admin' USING ERRCODE = '22023'; END IF;
-    INSERT INTO public.cc_safeguarding_officers (user_id, granted_by)
-    VALUES (_user, auth.uid())
-    ON CONFLICT (user_id) DO UPDATE SET granted_by = auth.uid(), granted_at = now(), revoked_at = NULL;
-  ELSE
-    UPDATE public.cc_safeguarding_officers SET revoked_at = now()
-     WHERE user_id = _user AND revoked_at IS NULL;
+  IF _grant IS NULL THEN RAISE EXCEPTION 'bad_input' USING ERRCODE = '22023'; END IF;
+  IF _grant AND NOT public.has_role(_user, 'admin') THEN RAISE EXCEPTION 'not_admin' USING ERRCODE = '22023'; END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('safeguarding_officers', 3));
+  SELECT count(*), COALESCE(bool_or(x = _user), false) INTO _active, _is
+    FROM public.safeguarding_officers_active() x;
+  IF _grant = _is THEN
+    RAISE EXCEPTION '%', CASE WHEN _grant THEN 'already_officer' ELSE 'not_officer' END USING ERRCODE = '22023';
   END IF;
+  IF NOT _grant AND _active = 1 THEN RAISE EXCEPTION 'last_officer' USING ERRCODE = '22023'; END IF;
+  IF _active = 0 THEN
+    PERFORM public.safeguarding_officer_apply(_user, true, _reason);
+    PERFORM public.safeguarding_officer_notice(ARRAY[_user], 'أصبحت مسؤول حماية',
+      'سمّاك مديرٌ لقراءة بلاغات حماية الطفل. افتح «التواصل» لترى الطابور.');
+    RETURN 'done';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.cc_safeguarding_officer_requests WHERE subject = _user AND decision IS NULL) THEN
+    RAISE EXCEPTION 'already_asked' USING ERRCODE = '22023';
+  END IF;
+  INSERT INTO public.cc_safeguarding_officer_requests (subject, wants, reason, requested_by)
+  VALUES (_user, _grant, btrim(_reason), auth.uid());
   INSERT INTO public.cc_safeguarding_audit (actor, action, subject, reason)
-  VALUES (auth.uid(), CASE WHEN _grant THEN 'grant' ELSE 'revoke' END, _user, btrim(_reason));
+  VALUES (auth.uid(), CASE WHEN _grant THEN 'grant_ask' ELSE 'revoke_ask' END, _user, btrim(_reason));
+  PERFORM public.safeguarding_officer_notice(
+    ARRAY(SELECT user_id FROM public.user_roles WHERE role = 'admin'),
+    'طلب تغيير مسؤول الحماية',
+    CASE WHEN _grant THEN 'طلب مديرٌ تسمية مسؤول حمايةٍ جديد، وينتظر اعتماد مديرٍ غيره. راجعه من «التواصل».'
+         ELSE 'طلب مديرٌ سحب تكليف مسؤول حماية، وينتظر اعتماد مديرٍ غيره. راجعه من «التواصل».' END);
+  RETURN 'asked';
 END $fn$;
+REVOKE ALL ON FUNCTION public.admin_safeguarding_officer_set(uuid, boolean, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_safeguarding_officer_set(uuid, boolean, text) TO authenticated;
+
+-- الاعتماد لمديرٍ غير الطالب وغير المعنيّ. والطالب يسحب طلبه، والمعنيّ لا يقرّر في نفسه.
+CREATE FUNCTION public.admin_safeguarding_officer_decide(_request uuid, _approve boolean, _reason text)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
+DECLARE _r public.cc_safeguarding_officer_requests; _active INTEGER; _is BOOLEAN; _out TEXT;
+BEGIN
+  IF NOT public.has_role(auth.uid(), 'admin') THEN RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501'; END IF;
+  IF NOT public.session_strong() THEN RAISE EXCEPTION 'mfa_required' USING ERRCODE = '42501'; END IF;
+  IF _approve IS NULL OR length(btrim(COALESCE(_reason, ''))) NOT BETWEEN 5 AND 500 THEN
+    RAISE EXCEPTION 'bad_reason' USING ERRCODE = '22023';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('safeguarding_officers', 3));
+  SELECT * INTO _r FROM public.cc_safeguarding_officer_requests WHERE id = _request AND decision IS NULL FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'not_found' USING ERRCODE = 'P0002'; END IF;
+  IF _r.subject = auth.uid() THEN RAISE EXCEPTION 'not_self' USING ERRCODE = '42501'; END IF;
+  IF _approve AND _r.requested_by = auth.uid() THEN RAISE EXCEPTION 'same_person' USING ERRCODE = '42501'; END IF;
+  IF _approve THEN
+    SELECT count(*), COALESCE(bool_or(x = _r.subject), false) INTO _active, _is
+      FROM public.safeguarding_officers_active() x;
+    IF _r.wants AND NOT public.has_role(_r.subject, 'admin') THEN
+      RAISE EXCEPTION 'not_admin' USING ERRCODE = '22023';
+    END IF;
+    IF NOT _r.wants AND _is AND _active = 1 THEN RAISE EXCEPTION 'last_officer' USING ERRCODE = '22023'; END IF;
+    PERFORM public.safeguarding_officer_apply(_r.subject, _r.wants, _reason);
+    _out := 'approved';
+  ELSE
+    _out := CASE WHEN _r.requested_by = auth.uid() THEN 'withdrawn' ELSE 'rejected' END;
+    INSERT INTO public.cc_safeguarding_audit (actor, action, subject, reason)
+    VALUES (auth.uid(), 'ask_' || _out, _r.subject, btrim(_reason));
+  END IF;
+  UPDATE public.cc_safeguarding_officer_requests
+     SET decision = _out, decided_by = auth.uid(), decided_at = now() WHERE id = _request;
+  PERFORM public.safeguarding_officer_notice(
+    ARRAY(SELECT public.safeguarding_officers_active()) || _r.subject || _r.requested_by,
+    CASE WHEN _approve THEN 'تغيّر مسؤولو الحماية' ELSE 'لم يتغيّر مسؤولو الحماية' END,
+    CASE WHEN NOT _approve THEN 'أُغلق طلب تغيير مسؤول الحماية بلا اعتماد. التفصيل في «التواصل».'
+         WHEN _r.wants THEN 'اعتمد مديران تسمية مسؤول حمايةٍ جديد. الأسماء في «التواصل».'
+         ELSE 'اعتمد مديران سحب تكليف مسؤول حماية. الأسماء في «التواصل».' END);
+  RETURN _out;
+END $fn$;
+REVOKE ALL ON FUNCTION public.admin_safeguarding_officer_decide(uuid, boolean, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_safeguarding_officer_decide(uuid, boolean, text) TO authenticated;
 
 -- قرار المسؤول في طلب المحو: يمحو نصّ البلاغ بعد إغلاقه (وإغلاقه يلزمه تصعيدٌ مكتوب)، أو يُبقيه. وكلاهما بسبب.
 CREATE FUNCTION public.cc_safeguarding_erasure_settle(_ticket uuid, _purge boolean, _reason text)
@@ -466,7 +631,8 @@ BEGIN
     -- المسؤول يرى أنّ طلب محوٍ ينتظره، ولو أُغلقت التذكرة قبل شهور.
     (28, 'public.cc_ticket_list(text,integer)',
      $a$'breach', public.cc_ticket_breach(t)) AS row,$a$,
-     $b$'breach', public.cc_ticket_breach(t),
+     $b$'breach', public.cc_ticket_breach(t), 'escalated', t.escalated_at IS NOT NULL,
+      'ref', CASE WHEN t.category = 'safeguarding' THEN public.safeguarding_ref(t.id) END,
       'erasure_waiting', t.category = 'safeguarding' AND public.cc_safeguarding_erasure_waiting(t.id)) AS row,$b$),
     (29, 'public.cc_ticket_list(text,integer)',
      $a$OR t.resolved_at > now() - INTERVAL '30 days' END$a$,
@@ -475,6 +641,7 @@ BEGIN
     (30, 'public.cc_ticket_get(uuid)',
      $a$'can_act', _can_act,$a$,
      $b$'can_act', _can_act,
+    'ref', CASE WHEN _t.category = 'safeguarding' THEN public.safeguarding_ref(_id) END,
     'erasure_waiting', _t.category = 'safeguarding' AND public.cc_safeguarding_erasure_waiting(_id),$b$)
   ) v(n, fn, old, new) ORDER BY n
   LOOP
@@ -485,6 +652,33 @@ BEGIN
     EXECUTE replace(_def, _r.old, _r.new);
   END LOOP;
 END $patch$;
+
+-- ── ١ج) الطفل لا يُربط بجهته أمام الناس ──────────────────────────────
+-- اسم الجهة ومدينتها مع اسم الطفل وعمره وبلده يكفي ليُعرف في بلدته. فالبطاقة العامّة تقول إنّ له جهةً
+-- ميدانية معتمدة، ومعرّف الجهة لمن بينه وبين الطفل صلة: كافله، وجهته، والإدارة.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.orphan_view_core(uuid)'::regprocedure);
+        _old TEXT := $a$'org_id', CASE WHEN _safe THEN _o.org_id END,$a$;
+BEGIN
+  IF length(_def) - length(replace(_def, _old, '')) <> length(_old) THEN
+    RAISE EXCEPTION 'patch failed: orphan_view_core';
+  END IF;
+  EXECUTE replace(_def, _old, $b$'org_id', CASE WHEN _manage OR public.is_admin() OR public.sponsors_orphan(_orphan) THEN _o.org_id END,
+    'org_approved', EXISTS (SELECT 1 FROM public.care_organizations g WHERE g.id = _o.org_id AND g.status = 'approved'),$b$);
+  -- واقتراحات الكافل يقرؤها كلّ حسابٍ مسجَّل: أطفالٌ لم يكفلهم بعد، فبلا جهتهم.
+  _def := pg_get_functiondef('public.suggest_orphans_for_sponsor(numeric,text,integer)'::regprocedure);
+  _old := 'CASE WHEN c.safe THEN c.org_id END AS m_org';
+  IF length(_def) - length(replace(_def, _old, '')) <> length(_old) THEN
+    RAISE EXCEPTION 'patch failed: suggest_orphans_for_sponsor';
+  END IF;
+  EXECUTE replace(_def, _old, 'NULL::uuid AS m_org');
+END $patch$;
+
+-- كلّ حسابٍ مسجَّل، ولو بلا دور، كان يقرأ بريد كلّ جهةٍ معتمدة وهاتفها ورقم ترخيصها ومعرّف مالكها. فالصفّ كاملاً
+-- لصاحب الجهة وللإدارة؛ وما يُعلن منها (الاسم والمدينة والنبذة) تقرؤه صفحة الجهات بمفتاحها العامّ كما كانت.
+DROP POLICY IF EXISTS "orgs_read_auth" ON public.care_organizations;
+CREATE POLICY "orgs_read_auth" ON public.care_organizations
+  FOR SELECT TO authenticated USING (owner_id = (select auth.uid()) OR (select public.is_admin()));
 
 -- ── ٢) صفوف الكفالات للكافل والإدارة وحدهما ──────────────────────────
 -- لا شاشة للجهة ولا للوليّ تقرأ هذا الجدول: قوائمهما من `org_orphans`
@@ -685,13 +879,23 @@ DROP POLICY IF EXISTS "orphan_freezes_admin" ON public.orphan_freezes;
 CREATE POLICY "orphan_freezes_officer_read" ON public.orphan_freezes
   FOR SELECT TO authenticated USING ((select public.cc_is_safeguarding_officer()));
 
--- سجلّ السلامة متسلسل البصمات فلا تُعدَّل صفوفه: نصّ التجميد القديم فيه لا يقرؤه إلا المسؤول.
+-- من جمّد أو رفع أو حاول الرفع: اسم مسؤول الحماية على الصفّ يقول إنّ التجميد حماية لا مراجعة. فلا يُسمّى
+-- لغير المسؤولين إلا في «وثائق»، وتقول الشاشة «الإدارة». وما لا رمز فيه كُتب قبل اليوم فلا يُعرف سببه.
+CREATE FUNCTION public.freeze_actor_hidden(_kind text, _detail jsonb) RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path = public AS $fn$
+  SELECT (_kind IN ('sec_orphan_frozen', 'sec_orphan_unfrozen')
+          OR (_kind = 'sec_mfa_required' AND COALESCE(_detail->>'action', '') = 'orphan_unfreeze'))
+     AND (COALESCE(_detail->>'code', '') <> 'documents' OR COALESCE(_detail, '{}'::jsonb) ? 'reason')
+$fn$;
+REVOKE ALL ON FUNCTION public.freeze_actor_hidden(text, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.freeze_actor_hidden(text, jsonb) TO authenticated, service_role;
+
+-- سجلّ السلامة متسلسل البصمات فلا تُعدَّل صفوفه: صفوف التجميد هذه فيه لا يقرؤها إلا المسؤول.
 DROP POLICY IF EXISTS "il_admin" ON public.integrity_log;
 CREATE POLICY "il_admin" ON public.integrity_log
   FOR SELECT TO authenticated
   USING ((select public.is_admin())
-     AND (NOT (kind = 'sec_orphan_frozen' AND detail ? 'reason')
-          OR (select public.cc_is_safeguarding_officer())));
+     AND (NOT public.freeze_actor_hidden(kind, detail) OR (select public.cc_is_safeguarding_officer())));
 
 DROP FUNCTION public.admin_orphan_freeze(uuid, text);
 CREATE FUNCTION public.admin_orphan_freeze(_orphan uuid, _reason text, _code text DEFAULT 'review')
@@ -729,11 +933,12 @@ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE _code TEXT;
 BEGIN
   IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  SELECT reason_code INTO _code FROM public.orphan_freezes WHERE orphan_id = _orphan FOR UPDATE;
   -- الرفع قرارٌ يعيد المال إلى الملف: بعاملٍ ثانٍ كبقية القرارات.
   IF public.approver_needs_mfa(NULL) THEN
-    RETURN public.mfa_refusal('orphan_unfreeze', _orphan, '{}'::jsonb);
+    RETURN public.mfa_refusal('orphan_unfreeze', _orphan, jsonb_build_object('code',
+      CASE _code WHEN 'documents' THEN 'documents' ELSE 'review' END));
   END IF;
-  SELECT reason_code INTO _code FROM public.orphan_freezes WHERE orphan_id = _orphan FOR UPDATE;
   IF _code IS NULL THEN RETURN jsonb_build_object('ok', false, 'code', 'not_frozen'); END IF;
   -- المدير لا يعرف أمراجعةٌ هي أم حماية، فلا يرفع أيّاً منهما بلا مسؤول.
   IF _code <> 'documents' AND NOT public.cc_is_safeguarding_officer() THEN
@@ -742,7 +947,8 @@ BEGIN
   DELETE FROM public.orphan_freezes WHERE orphan_id = _orphan;
   INSERT INTO public.cc_safeguarding_audit (actor, action, subject, reason)
   VALUES (auth.uid(), 'unfreeze', _orphan, _code);
-  PERFORM public.security_event('orphan_unfrozen', '{}'::jsonb, _orphan);
+  PERFORM public.security_event('orphan_unfrozen', jsonb_build_object('code',
+    CASE _code WHEN 'documents' THEN 'documents' ELSE 'review' END), _orphan);
   RETURN jsonb_build_object('ok', true);
 END $fn$;
 
@@ -926,7 +1132,7 @@ BEGIN
       _live := _live + 1;
       PERFORM public.notify(_s.sponsor_id, 'other',
         'انتهت كفالتك',
-        'انتهت كفالة طفل تكفله، ولن يُخصم منك شيء بعدها. التفاصيل في صفحة الكفالة.',
+        'انتهت كفالة طفل تكفله' || public.no_more_charges(_s.id, '، ولن يُخصم منك شيء بعدها') || '. التفاصيل في صفحة الكفالة.',
         '/sponsorships/' || _s.id, 'sponsorship', _s.id);
       INSERT INTO public.sponsor_exit_followups (sponsorship_id, sponsor_id, orphan_id, amount, currency, due_at)
       VALUES (_s.id, _s.sponsor_id, NEW.id, _s.amount, _s.currency, now() + _delay)
@@ -1043,7 +1249,7 @@ BEGIN
     PERFORM public.close_pending_payments(_r.id, 'sponsorship_cancelled');
     PERFORM public.notify(_r.sponsor_id, 'other',
       'انتهت كفالتك',
-      'انتهت الكفالة كما طلبت بعد آخر شهر مدفوع، ولن يُخصم منك شيء بعدها. شكراً لما قدّمت.',
+      'انتهت الكفالة كما طلبت بعد آخر شهر مدفوع' || public.no_more_charges(_r.id, '، ولن يُخصم منك شيء بعدها') || '. شكراً لما قدّمت.',
       '/sponsorships/' || _r.id, 'sponsorship', _r.id);
     _cancelled := _cancelled + 1;
   END LOOP;
@@ -1201,7 +1407,7 @@ BEGIN
     PERFORM public.notify(_s.sponsor_id, 'other',
       'سُجّل إنهاء كفالتك',
       'تبقى الكفالة جاريةً حتى ' || to_char(_effective AT TIME ZONE 'UTC', 'YYYY-MM-DD')
-        || ' ثم تنتهي، ولا يُخصم منك شيء بعدها.',
+        || ' ثم تنتهي' || public.no_more_charges(_sponsorship, '، ولا يُخصم منك شيء بعدها') || '.',
       '/sponsorships/' || _sponsorship, 'sponsorship', _sponsorship);
   END IF;
 

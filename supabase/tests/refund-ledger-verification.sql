@@ -66,6 +66,17 @@ BEGIN
   END;
   RAISE NOTICE 'PASS — كلّ ردٍّ يصدر بإشعار دائن مرقّم في سجلٍّ لا يُعدَّل';
 
+  -- وسجلّ الكافل يحمل يوم الردّ ورقم إشعاره بجوار دفعته: كشف السنة يكتبهما، لا يوم الدفع.
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', '{"sub":"c9a00000-0000-4000-8000-000000000002","role":"authenticated"}', true);
+  SELECT p INTO _r FROM jsonb_array_elements(public.sponsorship_ledger(_sp)->'months') m, jsonb_array_elements(m->'payments') p
+   WHERE p->>'provider_payment_id' = 'ord_c9l_1';
+  RESET ROLE;
+  IF _r->>'refunded_on' IS DISTINCT FROM public.transfer_today()::text OR COALESCE(_r->>'credit_note_no', '') !~ '^CN-' THEN
+    RAISE EXCEPTION 'FAIL — سجلّ الكافل بلا يوم الردّ أو رقم إشعاره: %', _r;
+  END IF;
+  RAISE NOTICE 'PASS — الردّ في سجلّ الكافل بيومه ورقم إشعاره';
+
   -- ٤) الردّ الكامل لا ينهي الكفالة، ويفتح بنداً للقرار.
   SET LOCAL ROLE service_role;
   _r := public.mark_provider_payment(_sp, 'creem', 'ord_c9l_1', NULL, 'refunded', 40, 'evt_c9_e');

@@ -21,7 +21,7 @@ import {
 import { useLedger } from "@/components/sponsorship/ledger-query";
 import { pausedOpenly } from "@/components/sponsorship/status-copy";
 import { formatDate, formatMoney, isolate } from "@/lib/format";
-import { coverageWith, endsOn, resumesOn } from "@/lib/sponsor-center";
+import { coverageWith, endsOn, paidThrough, resumesOn } from "@/lib/sponsor-center";
 import { defineCopy, pluralOf, useCopy, useLocale } from "@/lib/locale";
 
 const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
@@ -43,6 +43,10 @@ const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
         `${money} شهرياً. لا تنتهي الكفالة فوراً: تبقى جاريةً حتى آخر الشهر الذي دفعته، ثم تنتهي ولا يُحصَّل منك شيءٌ بعدها.`,
       leadStopped: (money: string) =>
         `${money} شهرياً. لن يُخصم منك شيء بعد الإنهاء، ويبقى سجلّ كفالتك وإيصالاتها في صفحتها.`,
+      // اشتراكٌ ثانٍ لم يتأكّد إلغاؤه (`second_live`): الجملتان نفسهما بلا الوعد
+      leadOnly: (money: string) =>
+        `${money} شهرياً. لا تنتهي الكفالة فوراً: تبقى جاريةً حتى آخر الشهر الذي دفعته، ثم تنتهي.`,
+      leadStoppedOnly: (money: string) => `${money} شهرياً. يبقى سجلّ كفالتك وإيصالاتها في صفحتها.`,
       card: "ويُلغى اشتراك البطاقة لدى مزوّد الدفع عند نهاية الدورة نفسها.",
       notify: "تُبلَّغ الجهة الميدانية والإدارة بموعد الانتهاء.",
       alternatives: "إن كان الظرف مؤقّتاً أو المبلغ ثقيلاً، فهناك بديلان:",
@@ -107,6 +111,10 @@ const COPY = defineCopy("components/sponsorship/SponsorshipControls", {
         `${money} a month. The sponsorship does not end at once: it continues until the end of the month you paid for, then it ends and nothing more is charged.`,
       leadStopped: (money: string) =>
         `${money} a month. Nothing will be charged after you end it, and its record and receipts stay on its page.`,
+      leadOnly: (money: string) =>
+        `${money} a month. The sponsorship does not end at once: it continues until the end of the month you paid for, then it ends.`,
+      leadStoppedOnly: (money: string) =>
+        `${money} a month. Its record and receipts stay on its page.`,
       card: "Your card subscription with the payment provider is cancelled at the end of the same cycle.",
       notify: "The field organization and the administration are told the end date.",
       alternatives:
@@ -278,7 +286,8 @@ export function CancelForm({
   const t = all.cancel;
   const locale = useLocale();
   const ledger = useLedger(s.id, !pending);
-  const ends = endsOn(s, ledger.data?.ledger?.sponsorship.next_charge_at ?? null);
+  const ends = endsOn(s, paidThrough(ledger.data?.ledger));
+  const money = formatMoney(s.amount, s.currency, locale);
 
   return (
     <form
@@ -292,8 +301,10 @@ export function CancelForm({
             ...(note.trim() ? { note: note.trim() } : {}),
           },
         });
-        setBusy(false);
-        if (!res.ok) return void toast.error(res.error);
+        if (!res.ok) {
+          setBusy(false);
+          return void toast.error(res.error);
+        }
         toast.success(res.immediate ? t.cancelled : t.ending(formatDate(res.effectiveAt, locale)));
         await onDone();
       }}
@@ -306,10 +317,10 @@ export function CancelForm({
           {pending ? (
             t.leadPending
           ) : stopped ? (
-            t.leadStopped(formatMoney(s.amount, s.currency, locale))
+            (s.second_live ? t.leadStoppedOnly : t.leadStopped)(money)
           ) : (
             <>
-              {t.lead(formatMoney(s.amount, s.currency, locale))}
+              {(s.second_live ? t.leadOnly : t.lead)(money)}
               {card && ` ${t.card}`} {t.notify}
             </>
           )}
@@ -318,9 +329,12 @@ export function CancelForm({
 
       {!stopped && (
         <p className="mt-4 rounded-xl bg-bridge/8 p-3 text-sm leading-7">
-          <strong>
-            {ends.immediate ? t.effectiveNow : t.effective(formatDate(ends.at, locale))}
-          </strong>{" "}
+          {/* لا يُقال «تنتهي الآن» قبل أن يُعرف إلى متى دُفع */}
+          {(pending || !ledger.isPending) && (
+            <strong>
+              {ends.immediate ? t.effectiveNow : t.effective(formatDate(ends.at, locale))}
+            </strong>
+          )}{" "}
           {t.stays}
         </p>
       )}
@@ -407,15 +421,17 @@ export function PauseForm({
   const t = useCopy(COPY).pauseForm;
   const locale = useLocale();
   const ledger = useLedger(s.id);
-  const resumes = resumesOn(ledger.data?.ledger?.sponsorship.next_charge_at ?? null, months);
+  const resumes = resumesOn(paidThrough(ledger.data?.ledger), months);
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
         const res = await pause({ data: { id: s.id, months } });
-        setBusy(false);
-        if (!res.ok) return void toast.error(res.error);
+        if (!res.ok) {
+          setBusy(false);
+          return void toast.error(res.error);
+        }
         toast.success(t.paused(formatDate(res.pausedUntil, locale)));
         await onDone();
       }}

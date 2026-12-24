@@ -95,7 +95,7 @@ const COPY_HEAD = defineCopy("routes/try.childId.head", {
 const COPY = defineCopy("routes/try.childId", {
   ar: {
     ...COPY_HEAD.ar,
-    impactOnce: (name: string) => `عطاءٌ لمرّة واحدة لـ${name}، ويظهر تسليمه في «أثري» حين يُسجَّل`,
+    impactOnce: (name: string) => `عطاءٌ لمرّة واحدة لـ${name}، وتجد إيصاله في «أثري»`,
     impactCompletes: (name: string) => `أنت من يُكمل حاجة ${name} الشهرية`,
     impactCovers: (percent: number, name: string) => `يغطّي ${percent}% من حاجة ${name} الشهرية`,
     age: pluralOf(
@@ -139,8 +139,7 @@ const COPY = defineCopy("routes/try.childId", {
   },
   en: {
     ...COPY_HEAD.en,
-    impactOnce: (name: string) =>
-      `A one-time gift for ${name}. Its delivery shows in “My impact” once recorded`,
+    impactOnce: (name: string) => `A one-time gift for ${name}. Its receipt is in “My impact”`,
     impactCompletes: (name: string) => `You complete ${name}'s monthly need`,
     impactCovers: (percent: number, name: string) => `Covers ${percent}% of ${name}'s monthly need`,
     age: pluralOf({ one: "{0} year old", other: "{0} years old" }),

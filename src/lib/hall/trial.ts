@@ -528,7 +528,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
       qualification: (region: string) =>
         `انظر إلى العمود: امتلأ بأطفال صندوق ${region} الذي انضمّ إليه تعهّدك`,
       monthly: (name: string) => `انظر حول العمود: فانوس كفالتك لـ${name} انضمّ إلى المدار`,
-      in_kind: "سُجّل تعهّدك العيني. يظهر هنا حين يوثَّق أوّل تسليم",
+      in_kind: "سُجّل تعهّدك العيني، وتجده في «أثري»",
       once: (name: string, region: string) =>
         `عطاؤك لـ${name} مسجَّل في ${region}، وتراه في «أثري»`,
     },
@@ -562,7 +562,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
       sessions: "جلسات الرحلة",
       next: {
         qualification: "في «أثري» ترى التأهيل يتقدّم شهراً بشهر: الجلسات، والقياس قبلها وبعدها.",
-        monthly: "في «أثري» يُسجَّل كلّ شهرٍ مدفوع، ويظهر تحويله وتسليمه حين يُقيَّدان.",
+        monthly: "في «أثري» تجد كلّ شهرٍ دفعته بإيصاله، وسجلَّ كفالتك كاملاً.",
         in_kind: "في «أثري» ترى تعهّدك يُجهَّز ثم يُسلَّم بمستنده.",
       },
       slider: "وهنا في القاعة: عُد إلى الدولة وحرّك شريط الزمن لترى الأعداد نفسها تتقدّم.",
@@ -797,7 +797,7 @@ export const TRIAL_COPY = defineCopy("lib/hall/trial", {
         qualification:
           "“My impact” shows the qualification advancing month by month: the sessions, and the measurement before and after.",
         monthly:
-          "“My impact” records every paid month, and its transfer and delivery show once they are recorded.",
+          "“My impact” holds every paid month with its receipt, and the full record of your sponsorship.",
         in_kind: "“My impact” shows your pledge being prepared, then delivered with its document.",
       },
       slider:

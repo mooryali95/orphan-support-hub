@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Clock } from "lucide-react";
 
 import { TrustLine } from "@/components/brand/TrustLine";
@@ -51,6 +51,26 @@ export function ChildPublicHeader({
 }
 
 /**
+ * True once the form the bar leads to is on the screen (or above it): the bar has done its work, and
+ * pressing it again would throw the reader back from the pay step to the first field.
+ */
+function useReached(href: string | null): boolean {
+  const [reached, setReached] = useState(false);
+  useEffect(() => {
+    const form = href?.startsWith("#") ? document.getElementById(href.slice(1)) : null;
+    if (!form || typeof IntersectionObserver === "undefined") return;
+    // the last third is where the bar and the tabs sit: a form that only peeks there is not reached
+    const io = new IntersectionObserver(
+      ([entry]) => entry && setReached(entry.isIntersecting || entry.boundingClientRect.top < 0),
+      { rootMargin: "0px 0px -34% 0px" },
+    );
+    io.observe(form);
+    return () => io.disconnect();
+  }, [href]);
+  return reached;
+}
+
+/**
  * The sponsor call to action that stays at the bottom on phones. While the file
  * is under verification it offers the way to a ready child instead of a button
  * that would fail.
@@ -84,7 +104,8 @@ export function SponsorCtaPanel({
 }) {
   // لا يطفو فوق ورقةٍ أو حوارٍ مفتوح (الدخول، ورقة الدعم)
   const overlay = useOverlayOpen();
-  if (overlay) return null;
+  const reached = useReached(onSponsor ? null : href);
+  if (overlay || reached) return null;
   return (
     <div
       className={cn(

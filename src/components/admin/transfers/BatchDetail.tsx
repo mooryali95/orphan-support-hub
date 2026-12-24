@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Printer } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { BankList } from "@/components/admin/transfers/BankList";
 import {
@@ -9,11 +9,18 @@ import {
   ReturnForm,
   type Settled,
 } from "@/components/admin/transfers/BatchLines";
-import { ArrivedCheck, ShortfallCard } from "@/components/admin/transfers/BatchSettle";
+import { ArrivedCheck, RateGap, ShortfallCard } from "@/components/admin/transfers/BatchSettle";
 import { BatchSteps } from "@/components/admin/transfers/BatchSteps";
 import { refusalText, TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
 import { countLines, TRANSFERS_COPY } from "@/components/admin/transfers/copy";
-import { Cash, DoneNote, Field, Fold, RefusalNote } from "@/components/admin/transfers/parts";
+import {
+  Cash,
+  DoneNote,
+  Field,
+  Fold,
+  RefusalNote,
+  Signature,
+} from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import {
   focusSoon,
@@ -38,6 +45,7 @@ import { DirIcon } from "@/components/ui/dir-icon";
 import { Input } from "@/components/ui/input";
 import { PanelSkeleton } from "@/components/ui/panel-state";
 import { StateChip } from "@/components/ui/state-chip";
+import { formatRate } from "@/lib/currency";
 import { formatDate, formatMoneyExact, isolate } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import {
@@ -46,6 +54,7 @@ import {
   childrenIn,
   gapOf,
   nextAction,
+  rateGap,
   readMoney,
   riyadhToday,
   type BatchScreen,
@@ -118,6 +127,27 @@ function Sums({ screen }: { screen: BatchScreen }) {
   );
 }
 
+/** ورقة البنك تُطبع قبل التحويل وبعده: من يراجع الحساب بعد أشهرٍ يحتاجها هي نفسها. */
+function PrintList({ screen, note = false }: { screen: BatchScreen; note?: boolean }) {
+  const c = useCopy(TRANSFERS_COPY);
+  const paper = usePrintDoc();
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      <Button
+        type="button"
+        variant="outline"
+        data-print-bank
+        onClick={() => paper.print(<BankList screen={screen} />)}
+      >
+        <Printer aria-hidden="true" />
+        {note ? c.printList : c.printAgain}
+      </Button>
+      {note && <span className="text-caption text-muted-foreground">{c.printNote}</span>}
+      {paper.doc}
+    </div>
+  );
+}
+
 /** بعد التحويل: ما خرج، وما وصل حساب الجهة، وما بقي عندها. */
 function AtOrg({ screen }: { screen: BatchScreen }) {
   const c = useCopy(TRANSFERS_COPY);
@@ -146,6 +176,22 @@ function AtOrg({ screen }: { screen: BatchScreen }) {
       ),
     ],
   ];
+  const gap = rateGap(screen);
+  if (gap) {
+    const rate = (n: number) => formatRate({ from: b.currency, to: cur, rate: n }, locale);
+    facts.push([c.arrived.would, <Cash amount={gap.should} currency={cur} />]);
+    facts.push([
+      c.arrived.rate,
+      <>
+        {rate(gap.rate)}
+        <span className="block font-normal text-muted-foreground">
+          {c.arrived.platform} {rate(gap.platform)}
+        </span>
+      </>,
+    ]);
+    facts.push([c.arrived.gap, <RateGap screen={screen} />]);
+    if (screen.rate_by) facts.push([c.arrived.rateBy, <Signature value={screen.rate_by} />]);
+  }
   const bounced = expected === null ? 0 : ((b.total ?? 0) * 100 - expected * 100) / 100;
   if (bounced > 0) facts.push([c.after.bounced, <Cash amount={bounced} currency={b.currency} />]);
   if (account?.before_gap)
@@ -162,7 +208,7 @@ function AtOrg({ screen }: { screen: BatchScreen }) {
     facts.push([c.after.waiting, <Cash amount={account.waiting} currency={cur} />]);
   if (b.bank_ref) facts.push([c.print.ref, <bdi dir="ltr">{b.bank_ref}</bdi>]);
   return (
-    <section className="rounded-2xl border border-border p-4 text-small">
+    <section className="rounded-2xl border border-border p-4 text-small" data-at-org>
       <h4 className="text-title font-bold">{c.after.title}</h4>
       <dl className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {facts.map(([k, v]) => (
@@ -174,7 +220,8 @@ function AtOrg({ screen }: { screen: BatchScreen }) {
       </dl>
       {accepted && (
         <p className="mt-4 leading-7" data-accepted>
-          {c.arrived.by} <bdi dir="ltr">{accepted.mine ? c.by.you : accepted.who}</bdi> ·{" "}
+          {c.arrived.by}{" "}
+          {accepted.mine || !accepted.who ? c.by.you : <Signature value={accepted.who} />} ·{" "}
           {formatDate(accepted.at, locale)}
           {accepted.reason && (
             <span className="block text-muted-foreground">
@@ -183,6 +230,7 @@ function AtOrg({ screen }: { screen: BatchScreen }) {
           )}
         </p>
       )}
+      {b.status === "recorded" && b.bank_account_ref && <PrintList screen={screen} />}
       {screen.corrections.length > 0 && (
         <div className="mt-4">
           <p className="font-semibold">{c.corrections}</p>
@@ -215,7 +263,6 @@ function RecordForm({
   const c = useCopy(TRANSFERS_COPY);
   const locale = useLocale();
   const { busy, refused, send, setRefused } = useSend();
-  const paper = usePrintDoc();
   const today = riyadhToday();
   const [ref, setRef] = useState("");
   const [sum, setSum] = useState("");
@@ -244,21 +291,7 @@ function RecordForm({
               </div>
             ))}
           </dl>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              data-print-bank
-              onClick={() =>
-                paper.print(<BankList screen={screen} authorisedBy={who?.who ?? c.by.staff} />)
-              }
-            >
-              <Printer aria-hidden="true" />
-              {c.printList}
-            </Button>
-            <span className="text-caption text-muted-foreground">{c.printNote}</span>
-          </div>
-          {paper.doc}
+          <PrintList note screen={screen} />
         </div>
       )}
       <form
@@ -266,7 +299,7 @@ function RecordForm({
         data-record-form
         onSubmit={(e) => {
           e.preventDefault();
-          const amount = readMoney(sum);
+          const amount = readMoney(sum, b.currency);
           if (!amount) return setRefused({ code: "bad_amount", more: {} });
           void send(() =>
             recordTransfer({
@@ -618,6 +651,11 @@ function NextCard({
           )}
         </p>
       )}
+      {act === "confirm" && rateGap(screen) && (
+        <p className="mt-1 max-w-3xl text-small leading-7" data-rate-gap>
+          {c.arrived.gap}: <RateGap screen={screen} />
+        </p>
+      )}
       {gap && (
         <p className="mt-1 text-title font-bold">
           <Cash {...gap} />
@@ -635,7 +673,13 @@ function NextCard({
         <p className="mt-2 text-small text-muted-foreground">
           {names.length > 0 ? (
             <>
-              {c.waitFor[waits]}: <bdi dir="ltr">{names.join(" · ")}</bdi>
+              {c.waitFor[waits]}:{" "}
+              {names.map((n, i) => (
+                <span key={n}>
+                  {i > 0 && (locale === "ar" ? "، " : ", ")}
+                  <Signature value={n} />
+                </span>
+              ))}
             </>
           ) : (
             c.waitTeam
@@ -822,6 +866,22 @@ function OtherSteps({ screen, onDone }: { screen: BatchScreen; onDone: Settled }
   );
 }
 
+const BatchLog = lazy(() => import("@/components/admin/transfers/BatchLog"));
+/** كلّ خطوةٍ في هذا التحويل بترتيبها: من ومتى وبكم ولماذا. لا يُقرأ حتى يُفتح. */
+function Log({ id }: { id: string }) {
+  const c = useCopy(TRANSFERS_COPY);
+  const [open, setOpen] = useState(false);
+  return (
+    <Fold title={c.logTitle} open={open} onOpen={setOpen} hook="log">
+      {() => (
+        <Suspense fallback={<PanelSkeleton />}>
+          <BatchLog id={id} />
+        </Suspense>
+      )}
+    </Fold>
+  );
+}
+
 export function BatchDetail({
   id,
   first,
@@ -944,12 +1004,14 @@ export function BatchDetail({
           {confirming && <AtOrg screen={screen} />}
           <Sums screen={screen} />
           <Excluded screen={screen} />
+          {screen.named && <Log id={b.id} />}
         </>
       ) : (
         <>
           <Sums screen={screen} />
           <Excluded screen={screen} />
           <BatchLines screen={screen} onDone={settled} />
+          {screen.named && <Log id={b.id} />}
         </>
       )}
     </div>

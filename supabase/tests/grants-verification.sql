@@ -240,7 +240,6 @@ DECLARE _allowed TEXT[] := ARRAY[
     'published_ui_messages(text)',
     'sponsorship_pay_options(uuid)', -- عملات الدفع لملفٍّ منشور وسعرها المعروض (بلا بيانات طفل)
     'suggest_orphans_for_amount(numeric,uuid,integer)',
-    'submit_safeguarding_report(text,text,text,text)', -- بلاغ حماية طفل: كتابةٌ فقط، تُعيد المعرّف وحده
     'support_catalog(text)',
     'trait_model(text)',
     'transfer_support_open(uuid)', -- هل يُقبل مالٌ جديد لهذا الطفل حيث يُرسَل: نعم أو لا بلا سبب
@@ -503,6 +502,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_resolve_money_issue(uuid,text)',
     'admin_retention_schedule()',
     'admin_review_office_report(uuid,boolean)',
+    'admin_safeguarding_officer_decide(uuid,boolean,text)', -- مديرٌ غير الطالب وغير المعنيّ، بمستوى aal2
     'admin_safeguarding_officer_ready()',
     'admin_safeguarding_officer_set(uuid,boolean,text)',
     'admin_safeguarding_officers()',
@@ -694,7 +694,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'owns_sponsorship(uuid)',
     -- تحويل جهات الرعاية (20261230202000): كلٌّ يفحص الاسم والدور والعامل الثاني بنفسه
     'admin_transfer_setting_propose(text,uuid,text,text,date,uuid[],uuid[],uuid[],integer,text)',
-    'admin_transfer_setting_decide(uuid,boolean,text)',
+    'admin_transfer_setting_decide(uuid,boolean,text,boolean)',
     'admin_transfer_settings()',
     'transfer_settlement_import(jsonb,text,boolean)',
     'admin_transfer_settlement_void(uuid,text)',
@@ -709,10 +709,11 @@ DECLARE _allowed TEXT[] := ARRAY[
     'admin_transfer_exclusion_lift(uuid,text)',
     'admin_transfer_moved_decide(uuid,uuid[],boolean,text)', -- مشرفٌ بمستوى aal2 ليس صاحب أيٍّ من الجهتين، بسببٍ مكتوب
     'admin_charge_hold_context(uuid)', -- مشرفٌ بمستوى aal2: ما دُفع ولم يُرسل، بلا سببٍ ولا كافل (20261230300000)
-    'admin_charge_hold_decide(uuid,text,text)', -- مشرفٌ بمستوى aal2 وملاحظة
+    'admin_charge_hold_decide(uuid,text,text,text)', -- مشرفٌ بمستوى aal2 وملاحظة، وبصمةُ ما رآه
+    'admin_refund_ask_again(uuid,text)', -- مشرفٌ بمستوى aal2 ليس صاحب الجهة، بسببٍ مكتوب: يُسأل قرارُ الكفالة ثانيةً ولا يتغيّر شيءٌ بعد (20261230300000)
     'admin_bank_refund_context(uuid)', -- مشرفٌ بمستوى aal2: ما يُردّ باليد بتحويلٍ بنكي
-    'admin_bank_refund_record(uuid,date,text,text)', -- مشرفٌ بمستوى aal2 ومرجعٌ وملاحظة
-    'admin_bank_refund_decide(uuid,boolean,text)', -- مشرفٌ آخر بمستوى aal2 وملاحظة
+    'admin_bank_refund_record(uuid,date,text,text,numeric)', -- مشرفٌ بمستوى aal2 ومرجعٌ وملاحظة
+    'admin_bank_refund_decide(uuid,boolean,text,uuid)', -- مشرفٌ آخر بمستوى aal2 وملاحظة
     'admin_transfer_exclusions(text)',
     'transfer_batches_list(text)',
     'transfer_batch_get(uuid)',
@@ -722,6 +723,7 @@ DECLARE _allowed TEXT[] := ARRAY[
     'org_mark_handover(uuid,date,numeric,text,text,text)',
     'transfer_slip_open(uuid)',
     'transfer_confirm_delivery(uuid,text)',
+    'transfer_slip_refuse(uuid,text)', -- المؤكِّد: الإيصال لا يطابق فيعود الصفّ إلى الجهة
     'transfer_family_wait(uuid,text)',
     'transfer_return_propose(uuid,date,text,numeric,text)',
     'transfer_remainder_propose(uuid,date,text,text)',
@@ -735,6 +737,8 @@ DECLARE _allowed TEXT[] := ARRAY[
     'transfer_turns()',
     'admin_transfer_settlements(text[])',
     'org_transfer_screen()',
+    'transfer_batch_log(uuid)', -- مشرفٌ بمستوى aal2 لا يملك الجهة، بلا ما كُتب للحماية
+    'admin_transfer_export(text,date,date)', -- مشرفٌ بمستوى aal2: سطور التحويلات برمز الملفّ
     -- أسماء ورموز لمديرٍ بمستوى aal2 (20261230220000)
     'admin_transfer_settings_screen()',
     'admin_transfer_holds_screen(text)',
@@ -788,7 +792,6 @@ DECLARE _allowed TEXT[] := ARRAY[
     'sponsorship_ledger(uuid)',
     'sponsorship_pay_options(uuid)',
     'submit_progress_report(jsonb)',
-    'submit_safeguarding_report(text,text,text,text)',
     'suggest_orphans_for_amount(numeric,uuid,integer)',
     'suggest_orphans_for_sponsor(numeric,text,integer)',
     'support_catalog(text)',

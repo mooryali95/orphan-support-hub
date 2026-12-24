@@ -163,6 +163,7 @@ export const fakeProvider: PaymentProvider = {
       sponsorshipId: str(e["sponsorship_id"]),
       guestSupportId: str(e["guest_support_id"]),
       payerEmail: str(e["email"]),
+      ...(e["payer_erased"] === true ? { payerErased: true } : {}),
       providerCustomerId: str(e["customer_id"]),
       providerCheckoutId: str(e["checkout_id"]),
       providerPaymentId: str(e["payment_id"]),

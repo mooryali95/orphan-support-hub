@@ -129,10 +129,10 @@ const COPY = defineCopy("routes/orphans.index", {
     any: "الكل",
     building: "برنامج بناء أهلية",
     buildingOn: "برنامج بناء أهلية قائم",
-    lead: "كلّ ملفٍّ هنا اعتمدته إدارة المنصّة بعد أن وثّقه مكتبٌ للندوة أو شريكٌ ميداني لها",
+    lead: "راجعت الإدارة كلّ ملفٍّ هنا ووافقت على نشره، وحال التحقّق من بياناته في صفحة الطفل",
     leadEmpty:
       "لا يُنشر ملفٌّ قبل أن يوثّقه مكتبٌ للندوة أو شريكٌ ميداني لها ثم تعتمده إدارة المنصّة",
-    inCountries: (n: number) => `، في ${arCount(n, COUNTRIES)}.`,
+    inCountries: (n: number) => `. وهي في ${arCount(n, COUNTRIES)}.`,
     cardH: "ما يُعرض هنا بطاقةٌ لا ملفّ:",
     cardP:
       "اسمٌ مستعار، وبلدٌ ومنطقة، وفئةٌ عمرية، وحال التمويل. أمّا قصّة الطفل وصورته ومدينته فخلف إذنٍ من الإدارة يُطلَب من صفحته، لأنّ ملفّ طفلٍ ليس صفحةً تُتصفَّح.",
@@ -198,10 +198,13 @@ const COPY = defineCopy("routes/orphans.index", {
     any: "All",
     building: "Qualification program",
     buildingOn: "Qualification program under way",
-    lead: "Every file shown here was approved by the administration after being documented by a WAMY office or field partner",
+    lead: "The administration reviewed every file here and agreed to publish it, and the child's page shows how far its details have been checked",
     leadEmpty:
       "No file is published before a WAMY office or field partner documents it and the administration approves it",
-    inCountries: pluralOf({ one: ", in {0} country.", other: ", in {0} countries." }),
+    inCountries: pluralOf({
+      one: ". They are in {0} country.",
+      other: ". They are in {0} countries.",
+    }),
     cardH: "What you see here is a card, not a file:",
     cardP:
       "a pseudonym, country and region, age group and funding status. The child's story, photo and city sit behind permission from the administration, requested from their page; because a child's file isn't a page to browse.",

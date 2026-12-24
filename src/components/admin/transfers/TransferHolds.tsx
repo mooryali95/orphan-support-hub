@@ -1,18 +1,24 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
+import { refusalText, TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { HoldForm } from "@/components/admin/transfers/HoldForm";
 import { MovedMonths } from "@/components/admin/transfers/MovedMonths";
 import { RefusalNote, Said } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import { refusedBy, useSaid, useSend } from "@/components/admin/transfers/use-transfer";
+import { TRANSFER_WAYS_COPY } from "@/components/admin/transfers/ways.copy";
 import { Button } from "@/components/ui/button";
 import { PanelSkeleton } from "@/components/ui/panel-state";
 import { formatDate } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import type { TransferOrg } from "@/lib/transfers";
-import { getTransferHolds, liftTransferHold, type HoldItem } from "@/lib/transfers.functions";
+import {
+  askRefundAgain,
+  getTransferHolds,
+  liftTransferHold,
+  type HoldItem,
+} from "@/lib/transfers.functions";
 
 /** المحجوز في دولة: ما هو، وسببه، ومن يرفعه. الطفل والدفعة يُحجزان من سطرهما، والجهة من هنا. */
 function Hold({
@@ -26,9 +32,11 @@ function Hold({
 }) {
   const c = useCopy(TRANSFERS_COPY);
   const codes = useCopy(TRANSFER_CODES_COPY);
+  const ways = useCopy(TRANSFER_WAYS_COPY);
   const locale = useLocale();
   const { busy, refused, send } = useSend();
   const who = h.child ?? h.org;
+  const way = h.way && refusalText(codes, h.way);
   return (
     <li className="space-y-2 rounded-2xl border border-border p-4 leading-7" data-hold={h.scope}>
       <p>
@@ -49,7 +57,8 @@ function Hold({
       </p>
       <p>
         {codes.hold[h.reason] ?? codes.hold.review} · {c.holdSince(formatDate(h.since, locale))}
-        {h.note && (
+        {/* وعدُ الرد يكتبه النظام، وسطرُه يعيد ما قبله */}
+        {h.note && h.reason !== "refund_due" && (
           <span className="block text-muted-foreground">
             <bdi>{h.note}</bdi>
           </span>
@@ -68,8 +77,24 @@ function Hold({
             return done !== null;
           }}
         />
+      ) : h.way === "ask" ? (
+        <ReasonStep
+          button={ways.askAgain}
+          lead={ways.askAgainLead}
+          yes={ways.askAgain}
+          busy={busy}
+          refused={refused}
+          hook="ask-again"
+          onSend={async (reason) => {
+            const done = await send(() => askRefundAgain({ data: { id: h.id, reason } }));
+            if (done) onDone(ways.askedAgain);
+            return done !== null;
+          }}
+        />
       ) : (
-        <p className="text-muted-foreground">{c.liftOfficer}</p>
+        <p className="text-muted-foreground" data-hold-way={h.way ?? "officer"}>
+          {way ? `${way.what} ${way.next}` : c.liftOfficer}
+        </p>
       )}
     </li>
   );

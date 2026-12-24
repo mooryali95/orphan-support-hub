@@ -13,6 +13,7 @@ export const DECISIONS_COPY = defineCopy("components/admin/decisions", {
     sample: "عيّنة",
     sentences: {
       someone: "النظام",
+      unnamed: "الإدارة",
       empty: "بلا قيمة",
       approved: (who: string, field: string, to: string, from: string) =>
         `${who} اعتمد ${field} ${to} بدل ${from}`,
@@ -52,6 +53,7 @@ export const DECISIONS_COPY = defineCopy("components/admin/decisions", {
     sample: "Sample",
     sentences: {
       someone: "The system",
+      unnamed: "Administration",
       empty: "no value",
       approved: (who: string, field: string, to: string, from: string) =>
         `${who} approved ${field} ${to} instead of ${from}`,

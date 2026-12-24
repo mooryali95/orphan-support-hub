@@ -48,13 +48,9 @@ const COPY = defineCopy("routes/how-it-works", {
         "تُعرض عملة بلدك حين يتوفّر مسار دفعٍ منشور لها، وتدفع بحسابٍ أو دونه.",
         "طرق الدعم",
       ],
-      [
-        "تابع أثرك كل شهر",
-        "مستندٌ لكل شهر وتقارير ميدانية في «أثري» حين ترفعها الجهة وتعتمدها الإدارة.",
-        "أثري",
-      ],
+      ["ارجع إلى «أثري» متى شئت", "تجد فيه كلّ شهرٍ دفعته بإيصاله، وتدير كفالتك منه.", "أثري"],
     ],
-    lead: "منصّة الندوة تنظّم العلاقة بين أربعة أطراف داخل مسار واحد موثّق، فلا يصل ملفٌّ إلى الداعم قبل التحقّق منه واعتماده.",
+    lead: "منصّة الندوة تنظّم العلاقة بين أربعة أطراف داخل مسار واحد موثّق، فلا يصل ملفٌّ إلى الداعم قبل أن تراجعه الإدارة وتعتمده.",
     actors: [
       [
         "الجهة الميدانية",
@@ -113,12 +109,12 @@ const COPY = defineCopy("routes/how-it-works", {
         "Ways to support",
       ],
       [
-        "Follow your impact monthly",
-        "A document for each month and field reports in My impact, as the field office files them and the administration approves them.",
+        "Return to My impact any time",
+        "It holds every paid month with its receipt, and you manage your sponsorship from it.",
         "My impact",
       ],
     ],
-    lead: "WAMY's platform organizes the relationship between four parties in one documented path, so no file reaches a sponsor before it has been verified and approved.",
+    lead: "WAMY's platform organizes the relationship between four parties in one documented path, so no file reaches a sponsor before the administration has reviewed and approved it.",
     actors: [
       [
         "Field organization",

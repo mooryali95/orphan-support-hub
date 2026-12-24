@@ -22,7 +22,7 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
     anywhere: "بلدٌ آخر",
     best: "الأنسب لبلدك",
     others: "طرق أخرى",
-    charge: (m: string, c: string) => `يُحصَّل ${m} بعملة ${c}، كما اخترت.`,
+    charge: (m: string, c: string) => `يُحصَّل ${m} بعملة ${c}.`,
     approx: (local: string, charge: string, c: string, day: string) =>
       `يُخصم ${charge} بعملة ${c}، أي ≈ ${local} بعملة بلدك بسعر ${day}، وقد يضيف بنكك رسوم تحويل.`,
     chargeOnly: (charge: string, c: string) =>
@@ -33,6 +33,8 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
     methods: "طريقة الدفع",
     alsoIn: "طرقٌ أخرى تحصّل بعملةٍ غير عملة تعهّدك. اختر عملتها لتراها:",
     switchTo: (c: string) => `الدفع بـ${c}`,
+    // لا تُعرض بالعربية: لغير قارئها وحده
+    accountArabic: "صفحات حسابك بالعربية الآن.",
   },
   en: {
     payFrom: "Paying from",
@@ -42,7 +44,7 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
     anywhere: "Another country",
     best: "Best for your country",
     others: "Other methods",
-    charge: (m: string, c: string) => `You are charged ${m} in ${c}, as you chose.`,
+    charge: (m: string, c: string) => `You are charged ${m} in ${c}.`,
     approx: (local: string, charge: string, c: string, day: string) =>
       `${charge} charged in ${c}, about ≈ ${local} in your currency at the rate of ${day}. Your bank may add transfer fees.`,
     chargeOnly: (charge: string, c: string) =>
@@ -53,6 +55,8 @@ const COPY = defineCopy("components/payments/PayRoutePanel", {
     methods: "Payment method",
     alsoIn: "Other methods charge in a different currency. Pick that currency to see them:",
     switchTo: (c: string) => `Pay in ${c}`,
+    accountArabic:
+      "Your account pages are in Arabic for now. The thanks page with your receipt is in English.",
   },
 });
 
@@ -259,7 +263,7 @@ export function PayRoutePanel({
             }}
           >
             <option value="">{t.anywhere}</option>
-            {(currencyTable?.PAYER_COUNTRIES ?? (country ? [country] : [])).map((c) => (
+            {(currencyTable?.payerCountriesIn(locale) ?? (country ? [country] : [])).map((c) => (
               <option key={c} value={c}>
                 {countryName(c, locale)}
               </option>
@@ -345,6 +349,12 @@ export function PayRoutePanel({
       {payLine && (
         <p className="text-small text-foreground text-pretty" data-owner-pay-line>
           {brandFor(locale).ownerPayLine}
+        </p>
+      )}
+      {/* قبل الدفع لا بعده: من يدفع بغير العربية يجد صفحات حسابه بعدها عربيةً (`_authenticated`) */}
+      {locale !== "ar" && !demo && (
+        <p className="text-small text-muted-foreground" data-account-arabic>
+          {t.accountArabic}
         </p>
       )}
     </div>

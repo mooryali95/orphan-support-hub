@@ -14,13 +14,13 @@ import { SIMILAR_READY_ID, useSimilarReady } from "@/components/orphans/similar-
 const COPY = defineCopy("components/orphans/SimilarReadyChildren", {
   ar: {
     title: "أطفالٌ جاهزون للكفالة الآن",
-    lead: "ملفّاتٌ موثّقة تقبل كفالةً جديدة، باحتياجٍ قريبٍ من هذا الملف.",
+    lead: "ملفّاتٌ تقبل كفالةً جديدة، باحتياجٍ قريبٍ من هذا الملف.",
     remaining: (amount: string) => `المتبقّي ${amount} شهرياً`,
     open: (name: string) => `اعرض ملف ${name}`,
   },
   en: {
     title: "Children ready for sponsorship now",
-    lead: "Verified files that accept a new sponsorship, with a need close to this one.",
+    lead: "Files that accept a new sponsorship, with a need close to this one.",
     remaining: (amount: string) => `${amount} still needed monthly`,
     open: (name: string) => `View ${name}'s file`,
   },
@@ -28,7 +28,7 @@ const COPY = defineCopy("components/orphans/SimilarReadyChildren", {
 
 /**
  * تحت إشعار «قيد التحقق»: بدائل جاهزة لا طريقٌ مسدود. الاقتراح من القاعدة يستبعد
- * الملفات غير الموثّقة، ويُعرض بالبطاقة العامّة وحدها (اسم، احتياج، فجوة).
+ * ما لا يقبل كفالةً جديدة (`golden_accepts_new_support`)، ويُعرض بالبطاقة العامّة وحدها (اسم، احتياج، فجوة).
  * يغيب القسم كلّه إن لم يُوجد بديل أو تعذّر الاقتراح.
  */
 export function SimilarReadyChildren({

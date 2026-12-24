@@ -351,6 +351,8 @@ export type GuestReceipt = {
   claimable: boolean;
   /** بريد الإيصال برابط المطالبة في الطابور أو أُرسل، والبريد غير محجوب. */
   receipt_emailed: boolean;
+  /** لا نراسل هذا العنوان (محوٌ أو ارتدادٌ أو شكوى): لا إيصال إليه ولا رمز، ولا يُقال لماذا. */
+  mail_stopped?: boolean;
   /** ما رُدّ من الدفعة بعملتها، وحال الردّ: لا شيء، أو جزئيّ، أو كامل. */
   refunded_amount?: number;
   refund_state?: "none" | "partial" | "full";

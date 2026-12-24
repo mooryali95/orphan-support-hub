@@ -2,9 +2,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
-import { Field, RefusalNote, Said, Who } from "@/components/admin/transfers/parts";
+import { Field, RefusalNote, Said, Signature, Who } from "@/components/admin/transfers/parts";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
 import { refusedBy, SELECT, useSaid, useSend } from "@/components/admin/transfers/use-transfer";
+import { TRANSFER_WAYS_COPY } from "@/components/admin/transfers/ways.copy";
 import { monthLabel } from "@/components/sponsorship/sponsor-format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,6 +66,7 @@ function Form({
   onCancel: () => void;
 }) {
   const c = useCopy(TRANSFERS_COPY);
+  const ways = useCopy(TRANSFER_WAYS_COPY);
   const locale = useLocale();
   const { busy, refused, send } = useSend();
   const first = useRef<HTMLSelectElement>(null);
@@ -160,6 +162,11 @@ function Form({
               {c.who[g].title}{" "}
               <span className="font-normal text-muted-foreground">({c.who[g].hint})</span>
             </legend>
+            {g === "approvers" && (
+              <p className="max-w-3xl leading-7" data-two-approvers>
+                {ways.twoApprovers}
+              </p>
+            )}
             {list.length === 0 && <p className="text-muted-foreground">{c.noPeople}</p>}
             {list.map((p) => {
               const elsewhere = picked[p.id] !== undefined && picked[p.id] !== g;
@@ -261,12 +268,15 @@ function Setting({
   onDone: (note: string) => void;
 }) {
   const c = useCopy(TRANSFERS_COPY);
+  const ways = useCopy(TRANSFER_WAYS_COPY);
   const locale = useLocale();
   const yes = useSend();
   const no = useSend();
+  const [known, setKnown] = useState(false);
+  const decider = view.deciders?.[s.id];
   const decide = (activate: boolean, x: typeof yes) => async (reason: string) => {
     const done = await x.send(() =>
-      decideTransferSetting({ data: { id: s.id, activate, reason } }),
+      decideTransferSetting({ data: { id: s.id, activate, reason, known } }),
     );
     if (done) onDone(activate ? c.activated : c.refused);
     return done !== null;
@@ -289,6 +299,14 @@ function Setting({
         <bdi>{s.bank_account_ref}</bdi> · {monthLabel(s.start_month.slice(0, 7), locale)} ·{" "}
         {c.alertAfter(s.unbatched_days)}
       </p>
+      {["proposed", "active"].includes(s.status) && s.approvers?.length === 1 && (
+        <p
+          className="rounded-2xl border border-warning/50 bg-warning/10 p-4 leading-7"
+          data-one-approver
+        >
+          {ways.oneApprover}
+        </p>
+      )}
       <dl className="grid gap-3 sm:grid-cols-3">
         {GROUPS.map((g) => (
           <div key={g}>
@@ -299,6 +317,11 @@ function Setting({
           </div>
         ))}
       </dl>
+      {s.status === "active" && s.decided_at && decider && (
+        <p className="text-muted-foreground" data-activated-by>
+          {c.activatedBy(formatDate(s.decided_at, locale))} <Signature value={decider} />
+        </p>
+      )}
       {s.status === "proposed" && (
         <>
           <p className="text-muted-foreground">
@@ -321,7 +344,18 @@ function Setting({
                 refused={yes.refused}
                 hook="activate"
                 onSend={decide(true, yes)}
-              />
+              >
+                <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                  <input
+                    type="checkbox"
+                    className="size-5 shrink-0 accent-primary"
+                    data-people-known
+                    checked={known}
+                    onChange={(e) => setKnown(e.target.checked)}
+                  />
+                  {c.peopleKnown}
+                </label>
+              </ReasonStep>
               <ReasonStep
                 button={c.refuse}
                 yes={c.refuse}
@@ -347,6 +381,7 @@ export function TransferSettings({ country }: { country: string }) {
   });
   const [form, setForm] = useState(false);
   const { note, box, say } = useSaid();
+  const locale = useLocale();
   const res = q.data;
   const done = (text: string) => {
     setForm(false);
@@ -393,6 +428,13 @@ export function TransferSettings({ country }: { country: string }) {
           {old.map((s) => (
             <li key={s.id} className="py-2">
               <bdi>{s.org}</bdi> · {c.settingStatus[s.status]}
+              {s.decided_at && res.data.deciders?.[s.id] && (
+                <>
+                  {" · "}
+                  {c.settingSince(formatDate(s.decided_at, locale))}{" "}
+                  <Signature value={res.data.deciders[s.id] ?? ""} />
+                </>
+              )}
               {s.decide_reason && (
                 <>
                   {" · "}

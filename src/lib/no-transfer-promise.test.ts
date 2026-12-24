@@ -63,6 +63,10 @@ const AR = [
   /وصله(م|ا) عطاؤك|بانتظار أول مستند/,
   /فيصل الطفل كاملا/,
   /يعود إليك (تقرير|تسليم)/,
+  // ولا «يعود إليك أثره تقريرا» ولا «ويظهر تحويله وتسليمه حين يقيدان»: لا شاشة تعرض التحويل بعد
+  /يعود إليك[^.؟!]* تقرير/,
+  /([^ا-ي]|^)و?[سي]*(يظهر|تظهر)[^.؟!]* (حين|بعد أن) (يسجل|تسجل|يقيد|يوثق|يوثقان|يقيدان)/,
+  /مستند لكل شهر/,
   /بين يديك كل شهر/,
   /(يتأكد|يحدث هذا عادة) خلال دقائق/,
   // ولا فتحُ تحصيلٍ ولا تواصلٌ لا يقوم به شيء
@@ -95,6 +99,9 @@ const EN = [
   /\byour giving reached\b|\bawaiting first proof\b/i,
   /\bsends? you an?\b|\byou get back\b/i,
   /\bconfirmed within minutes\b|\busually takes a few minutes\b/i,
+  /\bcomes back to you as a report\b/i,
+  /\bshows?\b[^.]*\bonce (?:it is |they are )?(?:recorded|documented)\b/i,
+  /\ba document for each month\b/i,
   /\bwill open soon\b/i,
   /\bwe(?:'ll| will) contact you\b/i,
 ];
@@ -106,7 +113,6 @@ const RAW = [/جُدول/];
  * الإضافة هنا قرار: اذكر ما الذي يرسل الرسالة.
  */
 const CODE = "رمز الدخول يُرسل لحظة الطلب";
-const RECEIPT = "إيصال الدفع يُرسل مع كلّ دفعة";
 const NEGATED = "ينفي الوصول ولا يعد به";
 const PREFS = "عنوان تفضيلات الإشعارات";
 const ALLOWED: readonly (readonly [file: string, part: string, why: string])[] = [
@@ -123,13 +129,8 @@ const ALLOWED: readonly (readonly [file: string, part: string, why: string])[] =
     "Awaiting transfer confirmation",
     "تحويل الكافل نفسه إلى حساب الندوة، لا تحويلنا إلى الجهة",
   ],
-  ["src/components/support/SupportSheet.tsx", "ستصلك رسالة إيصال", RECEIPT],
-  ["src/components/support/SupportSheet.tsx", "You'll get a receipt by email", RECEIPT],
-  ["src/routes/support_.thanks.tsx", "فلن يصلك رابط", NEGATED],
   ["src/routes/support_.thanks.tsx", "لم يصلك البريد؟", NEGATED],
   ["src/routes/unsubscribe.tsx", "لن تصلك رسائل بريدية", NEGATED],
-  ["src/routes/legal.faq.tsx", "يصلك إيصالٌ برقمٍ يبدأ بـG", RECEIPT],
-  ["src/routes/legal.terms.tsx", "ويصلك إيصالٌ برابطٍ خاصّ", RECEIPT],
   ["src/routes/legal.terms.tsx", "ويصلك إشعارٌ بكلّ ردٍّ", "إشعار الردّ يُكتب مع كلّ حدث ردّ"],
   ["src/routes/contact.lazy.tsx", "سيصلك الرد على بريدك", "الردّ من صندوق التواصل"],
   ["src/lib/program-copy.ts", "فحوص دورية", "فحصٌ طبّي، لا تقرير"],

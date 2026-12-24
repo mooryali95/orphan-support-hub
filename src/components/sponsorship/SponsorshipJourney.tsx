@@ -26,6 +26,7 @@ import { formatDate, formatMoneyExact, formatMoneyPaid as formatMoney } from "@/
 import {
   handedOf,
   refundOf,
+  tellsTransfer,
   verifyLedgerReceipt,
   type LedgerMonth,
   type LedgerPayment,
@@ -48,7 +49,8 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
   ar: {
     title: "رحلة الكفالة",
     lead: "كلّ ما حدث في كفالتك، شهراً بشهر، الأحدث أولاً.",
-    empty: "تبدأ الرحلة مع أوّل دفعة: يظهر هنا كلّ شهرٍ بمحطّاته وإيصاله.",
+    leadUntold: "كلّ شهرٍ دفعته بإيصاله، الأحدث أولاً. لا نعرض خبر التحويل هنا بعد.",
+    empty: "تبدأ الرحلة مع أوّل دفعة: يظهر هنا كلّ شهرٍ بإيصاله.",
     steps: {
       scheduled: "دُفع",
       transferred: "حُوِّل للجهة الميدانية",
@@ -66,6 +68,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
       transferred: "دُفع، ولم يُسجَّل تحويله بعد",
       delivered: "حُوِّل، ولم يُسجَّل وصوله بعد",
     } as Record<PackageStep, string>,
+    paidOn: (date: string) => `دُفع في ${date}`,
     notPaid: "لم يُدفع هذا الشهر",
     pay: {
       paid: "مدفوع",
@@ -82,25 +85,24 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     wholeBack: (paid: string) => `دُفع ${paid}، ورُدّ إليك كلّه`,
     invoiceBack: (back: string) => `رُدّ منها ${back}`,
     payNow: "ادفع الآن",
-    invoices: "فواتير الشهر",
-    invoice: "الفاتورة",
+    invoices: "إيصالات الشهر",
+    invoice: "رقم الإيصال",
     providerReceipt: "إيصال المزوّد",
     bankRef: (provider: string) => `رقم المعاملة لدى ${provider}، إن سألك عنه بنكك`,
     provider: "المزوّد",
     copyTx: "نسخ رقم المعاملة",
     copiedTx: "نُسخ رقم المعاملة",
-    receipt: "إيصال الشهر",
-    copyReceipt: "نسخ الإيصال",
-    copiedReceipt: "نُسخ الإيصال",
-    verifyOpen: "تحقّق من إيصالٍ محفوظ",
-    verifyOpenSample: "افتح فحص الإيصال (محاكاة)",
-    receiptHint:
-      "يُحسب من حقائق الشهر: الفواتير ومعاملاتها، والمدفوع، والتحويل، والوصول وتاريخه. إن تغيّر شيءٌ منها لاحقاً تغيّر الإيصال. وما رُدّ من دفعةٍ يُكتب بجوارها ولا يغيّره.",
-    savedReceipt: "الإيصال المحفوظ",
+    receipt: "رمز التحقق",
+    copyReceipt: "نسخ رمز التحقق",
+    copiedReceipt: "نُسخ رمز التحقق",
+    verifyOpen: "قارن رمزاً حفظته",
+    verifyOpenSample: "قارن رمزاً (محاكاة)",
+    receiptHint: "يثبت أن سجلّ هذا الشهر لم يتغيّر. احفظه، وقارنه بما هنا متى شئت.",
+    savedReceipt: "الرمز الذي حفظته",
     verify: "تحقّق",
     verifyFailed: "تعذّر التحقّق",
     match: "يطابق، لم يتغيّر شيء",
-    noMatch: "لا يطابق: تغيّرت حقيقةٌ من حقائق الشهر، فراسِل الإدارة",
+    noMatch: "لا يطابق: تغيّر شيءٌ في سجلّ هذا الشهر بعد حفظه. راسلنا لتعرف ما تغيّر",
     report: (period: string) => `تقرير ${period} المعتمد`,
     learned: "الجلسات المجتازة هذا الشهر",
     firstDelivered: "أوّل شهرٍ وصل الطفل بمستند",
@@ -118,8 +120,9 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
   en: {
     title: "Sponsorship journey",
     lead: "Everything that happened in your sponsorship, month by month, newest first.",
-    empty:
-      "The journey starts with the first payment: each month appears here with its steps and receipt.",
+    leadUntold:
+      "Your paid months, each with its receipt, newest first. We don't show transfer news here yet.",
+    empty: "The journey starts with the first payment: each month appears here with its receipt.",
     steps: {
       scheduled: "Paid",
       transferred: "Sent to the field organization",
@@ -137,6 +140,7 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
       transferred: "Paid. No transfer recorded yet",
       delivered: "Sent. No delivery recorded yet",
     } as Record<PackageStep, string>,
+    paidOn: (date: string) => `Paid on ${date}`,
     notPaid: "Not paid this month",
     pay: {
       paid: "Paid",
@@ -155,25 +159,26 @@ const COPY = defineCopy("components/sponsorship/SponsorshipJourney", {
     wholeBack: (paid: string) => `${paid} paid, all of it returned to you`,
     invoiceBack: (back: string) => `${back} returned`,
     payNow: "Pay now",
-    invoices: "Invoices for the month",
-    invoice: "Invoice",
+    invoices: "Receipts for the month",
+    invoice: "Receipt number",
     providerReceipt: "Provider receipt",
     bankRef: (provider: string) => `Transaction number at ${provider}, if your bank asks for it`,
     provider: "the provider",
     copyTx: "Copy transaction number",
     copiedTx: "Transaction number copied",
-    receipt: "Monthly receipt",
-    copyReceipt: "Copy receipt",
-    copiedReceipt: "Receipt copied",
-    verifyOpen: "Check a saved receipt",
-    verifyOpenSample: "Open the receipt check (simulated)",
+    receipt: "Verification code",
+    copyReceipt: "Copy the verification code",
+    copiedReceipt: "Verification code copied",
+    verifyOpen: "Compare a code you saved",
+    verifyOpenSample: "Compare a code (simulated)",
     receiptHint:
-      "Computed from the month's facts: invoices and their transactions, the amount paid, the transfer, and the delivery and its date. If any of them changes later, the receipt changes. A part returned from a payment is written beside it and does not change the receipt.",
-    savedReceipt: "Saved receipt",
+      "It shows that this month's record has not changed. Keep it, and compare it with this page any time.",
+    savedReceipt: "The code you saved",
     verify: "Check",
     verifyFailed: "Couldn't check",
     match: "Matches, nothing has changed",
-    noMatch: "Doesn't match: a fact of the month has changed, so please contact the administration",
+    noMatch:
+      "Doesn't match: something in this month's record changed after you saved it. Write to us to learn what",
     report: (period: string) => `Approved report for ${period}`,
     learned: "Passed this month",
     firstDelivered: "First month delivered to the child with a document",
@@ -271,6 +276,7 @@ export function SponsorshipJourney({
   const locale = useLocale();
   const groups = journeyByMonth(ledger, reports, learned, now);
   const s = ledger.sponsorship;
+  const told = tellsTransfer(ledger);
   const [showOlder, setShowOlder] = useState(false);
 
   return (
@@ -278,7 +284,7 @@ export function SponsorshipJourney({
       <h2 id="journey-h" className="text-lg font-bold">
         {c.title}
       </h2>
-      <p className="mt-1 text-sm leading-7 text-muted-foreground">{c.lead}</p>
+      <p className="mt-1 text-sm leading-7 text-muted-foreground">{told ? c.lead : c.leadUntold}</p>
       {groups.length === 0 ? (
         <p className="mt-4 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
           {c.empty}
@@ -380,6 +386,7 @@ function EventRow({
         onPay={onPay}
         paying={paying}
         pastDue={pastDue}
+        told={tellsTransfer(ledger)}
       />
     );
   const card =
@@ -443,6 +450,7 @@ function MonthNode({
   onPay,
   paying,
   pastDue,
+  told,
 }: {
   m: LedgerMonth;
   currency: string;
@@ -451,35 +459,49 @@ function MonthNode({
   onPay: (() => void) | undefined;
   paying: boolean;
   pastDue: boolean;
+  /** هل يُذكر التحويل والوصول (`tellsTransfer`)؛ وإلا فالشهر «دُفع» بتاريخه وحده */
+  told: boolean;
 }) {
   const c = useCopy(COPY);
   const locale = useLocale();
   // حال البطاقة تصل بعد الرسم الأوّل: الشهر المتعثّر يُفتح حين تصل، وما اختاره القارئ يبقى
   const [chosen, setChosen] = useState<boolean | null>(null);
-  const open = chosen ?? defaultOpen;
   const line = packageLine(m);
+  // شهرٌ لا شيء تحته (لم يُدفع، ولا خبر تحويل يُقال) سطرٌ يُقرأ، لا بابٌ يُفتح على فراغ
+  const inside =
+    told || !!line.issue || line.refunded || (m.payments?.length ?? 0) > 0 || !!m.receipt;
+  const open = inside && (chosen ?? defaultOpen);
+  const Head = inside ? "button" : "div";
   const next = PACKAGE_STEPS.find((s) => !stepReached(line, s));
   const status = m.payment_status;
   const back = refundOf(m);
   const handed = handedOf(m)?.map((x) => formatMoneyExact(x.amount, x.currency, locale));
-  const summary = line.issue
-    ? c.pay[line.issue]
-    : line.refunded
-      ? c.pay.refunded
-      : line.reached === "delivered"
-        ? c.delivered(m.delivered_at ? formatDate(m.delivered_at, locale) : "")
-        : line.reached === null
-          ? c.notPaid
-          : next
-            ? c.waitingFor[next]
-            : "";
+  const paidAt = m.payments?.find((p) => p.status === "paid" && p.paid_at)?.paid_at;
+  const plainPaid = !told && !line.issue && !line.refunded && line.reached !== null;
+  const summary = plainPaid
+    ? paidAt
+      ? c.paidOn(formatDate(paidAt, locale))
+      : c.pay.paid
+    : line.issue
+      ? c.pay[line.issue]
+      : line.refunded
+        ? c.pay.refunded
+        : line.reached === "delivered"
+          ? c.delivered(m.delivered_at ? formatDate(m.delivered_at, locale) : "")
+          : line.reached === null
+            ? c.notPaid
+            : next
+              ? c.waitingFor[next]
+              : "";
 
   return (
     <li className="rounded-2xl bg-card shadow-[0_0_0_1px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]">
-      <button
-        type="button"
-        onClick={() => setChosen(!open)}
-        aria-expanded={open}
+      <Head
+        {...(inside && {
+          type: "button" as const,
+          onClick: () => setChosen(!open),
+          "aria-expanded": open,
+        })}
         className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-start"
       >
         <span
@@ -519,7 +541,7 @@ function MonthNode({
             </span>
           )}
         </span>
-        {status && (
+        {status && !plainPaid && (
           <span
             className={cn(
               "shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold",
@@ -532,17 +554,19 @@ function MonthNode({
             {c.pay[status]}
           </span>
         )}
-        <ChevronDown
-          className={cn(
-            "size-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",
-            open && "rotate-180",
-          )}
-          aria-hidden="true"
-        />
-      </button>
+        {inside && (
+          <ChevronDown
+            className={cn(
+              "size-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",
+              open && "rotate-180",
+            )}
+            aria-hidden="true"
+          />
+        )}
+      </Head>
       {open && (
         <div className="border-t border-border px-4 pt-4 pb-4">
-          <PackageSteps m={m} />
+          {told && <PackageSteps m={m} />}
           {line.issue === "failed" && (
             <div className="mt-4 rounded-xl bg-destructive/8 p-3 text-sm leading-7">
               <p>{c.failedHint}</p>
@@ -568,7 +592,7 @@ function MonthNode({
               {c.refundedHint}
             </p>
           )}
-          {(m.payments?.length ?? 0) > 0 && <Invoices payments={m.payments!} />}
+          {(m.payments?.length ?? 0) > 0 && <Invoices payments={m.payments!} told={told} />}
           {m.receipt && (
             <Receipt receipt={m.receipt} month={m.month} sponsorshipId={sponsorshipId} />
           )}
@@ -579,7 +603,7 @@ function MonthNode({
 }
 
 /** فواتير الشهر برقمنا وتاريخها، ورقم المزوّد مطويٌّ لمن سأله عنه مصرفه. */
-function Invoices({ payments }: { payments: LedgerPayment[] }) {
+function Invoices({ payments, told }: { payments: LedgerPayment[]; told: boolean }) {
   const c = useCopy(COPY);
   const locale = useLocale();
   // في جلسة التجربة تحمل الفاتورة علامة «بيانات نموذجية» داخلها، لا في رأس الصفحة وحده.
@@ -596,7 +620,7 @@ function Invoices({ payments }: { payments: LedgerPayment[] }) {
                 dir={isDemoCode(p.invoice_no) ? "auto" : "ltr"}
                 className={cn(codeFont(p.invoice_no), "font-semibold")}
               >
-                {displayCode(p.invoice_no, locale, "invoice")}
+                {displayCode(p.invoice_no, locale, "receipt")}
               </bdi>
               <span className="tabular-nums">{formatMoney(p.amount, p.currency, locale)}</span>
               {p.paid_at && (
@@ -604,18 +628,20 @@ function Invoices({ payments }: { payments: LedgerPayment[] }) {
                   {formatDate(p.paid_at, locale)}
                 </span>
               )}
-              <span
-                className={cn(
-                  "text-xs font-semibold",
-                  p.status === "paid"
-                    ? "text-primary"
-                    : p.status === "refunded"
-                      ? "text-muted-foreground"
-                      : "text-destructive",
-                )}
-              >
-                {c.pay[p.status]}
-              </span>
+              {(told || p.status !== "paid") && (
+                <span
+                  className={cn(
+                    "text-xs font-semibold",
+                    p.status === "paid"
+                      ? "text-primary"
+                      : p.status === "refunded"
+                        ? "text-muted-foreground"
+                        : "text-destructive",
+                  )}
+                >
+                  {c.pay[p.status]}
+                </span>
+              )}
               {p.status === "paid" && refundOf(p) && (
                 <span className="text-xs text-muted-foreground tabular-nums">
                   {c.invoiceBack(formatMoneyExact(refundOf(p)!.back, p.currency, locale))}
@@ -662,7 +688,7 @@ function Invoices({ payments }: { payments: LedgerPayment[] }) {
   );
 }
 
-/** الإيصال: يُنسخ ويُحفظ، ويُتحقّق منه لاحقاً (`sponsor.verifyReceipt`). */
+/** رمز التحقق من سجلّ الشهر، مطويٌّ: رقم الإيصال فوقه هو ما يحمله الكافل (`sponsor.verifyReceipt`). */
 function Receipt({
   receipt,
   month,
@@ -681,9 +707,11 @@ function Receipt({
   const [result, setResult] = useState<null | boolean>(null);
 
   return (
-    <div className="mt-4 rounded-xl bg-secondary/40 p-3">
+    <details className="group mt-2 rounded-xl bg-secondary/40 px-3 group-open:pb-3" data-month-code>
+      <summary className="w-fit cursor-pointer py-3.5 text-xs leading-4 text-muted-foreground underline underline-offset-4">
+        {c.receipt}
+      </summary>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-muted-foreground">{c.receipt}</span>
         {demo && <SampleBadge />}
         <bdi
           dir={isDemoCode(receipt) ? "auto" : "ltr"}
@@ -756,6 +784,6 @@ function Receipt({
           )}
         </form>
       )}
-    </div>
+    </details>
   );
 }

@@ -131,12 +131,12 @@ const COPY = defineCopy("components/map/WorldMap", {
     list: "قائمة",
     pick: "اختر بلداً",
     introA: "لترى من ينتظر كافلاً هناك:",
-    introB: "ملفاً موثّقاً في",
+    introB: "ملفّ طفلٍ في",
     countries: (n: number) => arCount(n, COUNTRIES),
     country: "الدولة",
     back: "رجوع",
-    none: "لا ملفّات موثّقة هنا بعد.",
-    verified: "يتيمًا بملفٍّ موثّق",
+    none: "لا ملفّات هنا بعد.",
+    files: "ملفّ طفل",
     pctSponsored: (p: number) => `${p}% مكفولون`,
     sponsored: "مكفول",
     waiting: "ينتظر كافلاً",
@@ -197,12 +197,12 @@ const COPY = defineCopy("components/map/WorldMap", {
     list: "List",
     pick: "Choose a country",
     introA: "to see who is waiting for a sponsor there:",
-    introB: "verified files in",
+    introB: "children's files in",
     countries: pluralOf({ one: "{0} country", other: "{0} countries" }),
     country: "Country",
     back: "Back",
-    none: "No verified files here yet.",
-    verified: "children with a verified file",
+    none: "No files here yet.",
+    files: "children's files",
     pctSponsored: (p: number) => `${p}% sponsored`,
     sponsored: "Sponsored",
     waiting: "Waiting for a sponsor",
@@ -2091,7 +2091,7 @@ export function WorldMap({
                                 <CountUp to={s.total!} reduce={reduce} memo={countMemo} />
                               )}
                             </span>
-                            <span className="text-sm text-muted-foreground">{c$.verified}</span>
+                            <span className="text-sm text-muted-foreground">{c$.files}</span>
                           </p>
                           {split && !compact && (
                             <>

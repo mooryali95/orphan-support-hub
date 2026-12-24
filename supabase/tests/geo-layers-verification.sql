@@ -35,6 +35,23 @@ SELECT pg_temp.tf_sent(pg_temp.tf_paid(o.id, 50, 'USD', current_date - 202), 'de
 SELECT pg_temp.tf_sent(pg_temp.tf_paid(o.id, 50, 'USD', current_date - 12))
   FROM public.orphans o WHERE o.code = 'GL-7';
 
+-- الخبر لم يُفتح: الخريطة العامّة لا تقول إن شيئاً وصل، لا للبلد ولا لمنطقةٍ منه، وبقيّة أرقامها كما هي.
+DO $$
+DECLARE _c JSONB;
+BEGIN
+  SET LOCAL ROLE anon;
+  SELECT c INTO _c FROM jsonb_array_elements(public.geo_stats()->'countries') c WHERE c->>'country' = 'ألبانيا';
+  RESET ROLE;
+  IF _c->'delivered' <> 'null'::jsonb
+     OR EXISTS (SELECT 1 FROM jsonb_array_elements(_c->'regions') r WHERE r->'delivered' <> 'null'::jsonb) THEN
+    RAISE EXCEPTION 'LAYER-0: الخريطة العامّة تعلن وصول التحويل قبل أن يُفتح خبره: %', _c;
+  END IF;
+  IF (_c->>'total')::int <> 16 THEN RAISE EXCEPTION 'LAYER-0b: عددُ البلد تغيّر: %', _c; END IF;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.transfer_country_open(_country TEXT) RETURNS boolean
+LANGUAGE sql STABLE SET search_path = public AS $$ SELECT _country = 'AL' $$;
+
 DO $$
 DECLARE g JSONB; al JSONB; tir JSONB; dur JSONB; kuk JSONB;
 BEGIN

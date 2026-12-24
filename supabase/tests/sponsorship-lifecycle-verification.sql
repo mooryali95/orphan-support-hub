@@ -80,7 +80,7 @@ END $$;
 
 -- الإلغاء عبر المسار: نافذٌ آخر الشهر المدفوع، والكفالة جاريةٌ حتى ذلك.
 DO $$
-DECLARE _r JSONB; _s public.sponsorships;
+DECLARE _r JSONB; _s public.sponsorships; _said TIMESTAMPTZ;
 BEGIN
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims',
@@ -93,6 +93,8 @@ BEGIN
 
   PERFORM set_config('request.jwt.claims',
     '{"sub":"b3a00000-0000-4000-8000-000000000002","role":"authenticated"}', true);
+  -- ما يقرؤه الحوار قبل الضغط: التاريخ نفسه الذي سيكتبه الخادم.
+  _said := (public.sponsorship_ledger('b3d00000-0000-4000-8000-000000000001')->'sponsorship'->>'paid_through')::timestamptz;
   _r := public.sponsor_cancel_sponsorship('b3d00000-0000-4000-8000-000000000001', 'financial', 'ظرفٌ طارئ');
   RESET ROLE;
 
@@ -103,6 +105,9 @@ BEGIN
   IF _s.cancel_effective_at IS NULL
      OR abs(extract(epoch FROM _s.cancel_effective_at - (now() - interval '10 days' + interval '1 month'))) > 5 THEN
     RAISE EXCEPTION 'FAIL — UX-02: تاريخ النفاذ ليس آخر المدّة المدفوعة (%)', _s.cancel_effective_at;
+  END IF;
+  IF _said IS DISTINCT FROM _s.cancel_effective_at THEN
+    RAISE EXCEPTION 'FAIL — الحوار يعد بتاريخٍ (%) والخادم كتب غيره (%)', _said, _s.cancel_effective_at;
   END IF;
   IF _s.cancel_reason <> 'financial' OR _s.cancel_note <> 'ظرفٌ طارئ' THEN
     RAISE EXCEPTION 'FAIL — السبب لم يُحفظ';

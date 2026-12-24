@@ -64,7 +64,17 @@ export type TicketRow = {
   breach: Breach;
   /** طلب صاحب البلاغ محو بياناته، والنصّ باقٍ ينتظر مسؤول الحماية (20261230120000). */
   erasure_waiting: boolean;
+  /** سُجّل تصعيده، ورقمُه الذي يحمله من أبلغ. */
+  escalated: boolean;
+  ref: string | null;
 };
+
+/** ما ينتظر مسؤول الحماية: بلاغٌ لم يُجَب ولم يُصعَّد، أو طلب محوٍ لم يُحسم. */
+export const officerWaiting = (rows: TicketRow[]) =>
+  rows.filter(
+    (r) =>
+      r.erasure_waiting || (!isClosed(r.status) && r.first_responded_at === null && !r.escalated),
+  ).length;
 
 export type TicketMessage = {
   id: string;
@@ -104,11 +114,28 @@ export type OfficerRow = {
   me: boolean;
 };
 
-/** من يصلح للتكليف، ومن غاب لأنّه بلا عاملٍ ثانٍ، واسم كلّ من في القائمتين بمعرّفه. */
+/** طلبُ تغييرٍ ينتظر مديراً غير طالبه وغير المعنيّ به. */
+export type OfficerRequest = {
+  id: string;
+  wants: boolean;
+  reason: string;
+  at: string;
+  subject: string;
+  by: string;
+  mine: boolean;
+  about_me: boolean;
+};
+
+/**
+ * من يصلح للتكليف، ومن غاب لأنّه بلا عاملٍ ثانٍ، واسم كلّ من في القائمتين بمعرّفه، وما ينتظر
+ * الاعتماد، وكم مسؤولاً يستطيع فتح الطابور الآن.
+ */
 export type OfficerCandidates = {
   people: { user_id: string; name: string | null; email_masked: string }[];
   no_factor: number;
   names: Record<string, string>;
+  requests: OfficerRequest[];
+  active: number;
 };
 
 export const TICKET_ERRORS = [
@@ -134,6 +161,11 @@ export const TICKET_ERRORS = [
   "mfa_required",
   "no_erasure_request",
   "close_first",
+  "already_officer",
+  "not_officer",
+  "last_officer",
+  "already_asked",
+  "same_person",
 ] as const;
 export type TicketError = (typeof TICKET_ERRORS)[number] | "failed";
 

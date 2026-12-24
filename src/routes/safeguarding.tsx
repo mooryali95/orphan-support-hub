@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { CircleCheck, ShieldAlert, Loader2 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -10,11 +11,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { useHydrated } from "@/hooks/useHydrated";
 import { BRAND, brandFor, pageTitle, safeguardingOfficer } from "@/config/brand";
 import { Link } from "@tanstack/react-router";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  CONCERN_MAX,
+  CONCERN_MIN,
+  sendSafeguardingReport,
+} from "@/lib/safeguarding-report.functions";
 import { copyOf, defineCopy, useCopy, useLocale } from "@/lib/locale";
-
-export const CONCERN_MIN = 20;
-export const CONCERN_MAX = 5000;
 
 // عنوان الصفحة وحده في حزمة الدخول (head)؛ بقيّة النصوص مع المكوّن في حزمته المقسومة.
 const HEAD_COPY = defineCopy("routes/safeguarding.head", {
@@ -35,7 +37,7 @@ const COPY = defineCopy("routes/safeguarding", {
     responseHeading: "متى نردّ",
     fallbackHeading: "إن تعذّر النموذج",
     fallbackEmail: "اكتب إلينا مباشرة على:",
-    fallbackOffice: "أو تواصل مع أقرب مكتبٍ للندوة من صفحة المكاتب.",
+    fallbackOffice: "تواصل مع أقرب مكتبٍ للندوة من صفحة المكاتب.",
     offices: "مكاتب الندوة",
     responseTimes: "أزمنة الاستجابة للبلاغات: بانتظار اعتماد الندوة.",
     concern: "ما الذي يقلقك؟",
@@ -49,10 +51,16 @@ const COPY = defineCopy("routes/safeguarding", {
     sending: "جارٍ الإرسال",
     loading: "جارٍ تجهيز النموذج",
     sent: "وصل بلاغك إلى طابور حماية الطفل، ولا يقرؤه إلا مسؤولوه. شكراً لك.",
+    ref: "رقم بلاغك",
+    keep: "احفظه واذكره إن راسلتنا.",
+    quiet: "لا تُخبر المنصّة الجهةَ الميدانية بأنّك أبلغت.",
+    next: "يفتحه مسؤول الحماية ويقرّر ما يلزم. وإن تركت بريدك أو هاتفك فبه يصل إليك إن احتاج إلى مزيد.",
     another: "بلاغ آخر",
     tooShort: "اكتب وصفاً أطول قليلاً حتى نفهم ما حدث.",
-    rateLimited: "وصلت بلاغاتٌ كثيرة الآن. حاول بعد قليل.",
-    failed: "تعذّر إرسال البلاغ. حاول مرّة أخرى.",
+    rateLimited:
+      "وصلنا منك أكثر من بلاغٍ في هذه الساعة. حاول بعد ساعة، وإن كان الطفل في خطرٍ الآن فاتّصل بالشرطة في بلدك.",
+    failed:
+      "لم يصل بلاغك، وما كتبته باقٍ هنا. أعد الإرسال، وإن كان الطفل في خطرٍ الآن فاتّصل بالشرطة في بلدك.",
   },
   en: {
     title: "Report a child protection concern",
@@ -67,7 +75,7 @@ const COPY = defineCopy("routes/safeguarding", {
     responseHeading: "When we respond",
     fallbackHeading: "If the form does not work",
     fallbackEmail: "Write to us directly at:",
-    fallbackOffice: "Or contact the nearest WAMY office from the offices page.",
+    fallbackOffice: "Contact the nearest WAMY office from the offices page.",
     offices: "WAMY offices",
     responseTimes: "Response times for reports: pending WAMY confirmation.",
     concern: "What worries you?",
@@ -82,24 +90,18 @@ const COPY = defineCopy("routes/safeguarding", {
     sending: "Sending",
     loading: "Preparing the form",
     sent: "Your report is in the child protection queue, and only its officers read it. Thank you.",
+    ref: "Your report number",
+    keep: "Keep it, and mention it if you write to us.",
+    quiet: "The platform does not tell the field organisation that you reported.",
+    next: "The safeguarding officer opens it and decides what is needed. If you left an email or phone, the officer uses it if more is needed.",
     another: "Another report",
     tooShort: "Please write a little more so we can understand what happened.",
-    rateLimited: "Many reports arrived just now. Please try again shortly.",
-    failed: "The report could not be sent. Please try again.",
+    rateLimited:
+      "We received several reports from you in the past hour. Try again in an hour, and if a child is in danger right now, call the police in your country.",
+    failed:
+      "Your report did not reach us, and what you wrote is still here. Send it again, and if a child is in danger right now, call the police in your country.",
   },
 });
-
-type SubmitRpc = {
-  rpc: (
-    fn: "submit_safeguarding_report",
-    args: {
-      _concern: string;
-      _child_ref: string | null;
-      _reporter_name: string | null;
-      _reporter_contact: string | null;
-    },
-  ) => Promise<{ data: string | null; error: { message: string } | null }>;
-};
 
 export const Route = createFileRoute("/safeguarding")({
   head: ({ match }) => {
@@ -124,6 +126,13 @@ function Safeguarding() {
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [ref, setRef] = useState("");
+  const send = useServerFn(sendSafeguardingReport);
+  const sentBox = useRef<HTMLDivElement>(null);
+  // النموذج يختفي ويحلّ محلّه الجواب، فينتقل إليه القارئ بدل أن يبقى حيث لا شيء.
+  useEffect(() => {
+    if (state === "sent") sentBox.current?.focus();
+  }, [state]);
   const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent) {
@@ -135,26 +144,19 @@ function Safeguarding() {
     }
     setError(null);
     setState("sending");
-    const { error: err } = await (supabase as unknown as SubmitRpc).rpc(
-      "submit_safeguarding_report",
-      {
-        _concern: text,
-        _child_ref: childRef.trim() || null,
-        _reporter_name: name.trim() || null,
-        _reporter_contact: contact.trim() || null,
-      },
-    );
-    if (err) {
+    const r = await send({ data: { concern: text, childRef, name, contact } }).catch(() => null);
+    if (!r?.ok) {
       setState("idle");
       setError(
-        err.message.includes("rate_limited")
+        r?.error === "rate_limited"
           ? c.rateLimited
-          : err.message.includes("concern_length")
+          : r?.error === "concern_length"
             ? c.tooShort
             : c.failed,
       );
       return;
     }
+    setRef(r.ref);
     setState("sent");
     setConcern("");
     setChildRef("");
@@ -228,11 +230,26 @@ function Safeguarding() {
         </section>
 
         {state === "sent" ? (
-          <div className="mt-8 rounded-md border border-border p-4" role="status">
+          <div
+            ref={sentBox}
+            tabIndex={-1}
+            className="mt-8 rounded-md border border-border p-4"
+            role="status"
+            data-report-sent
+          >
             <p className="flex items-center gap-2 font-semibold">
               <CircleCheck className="size-5 shrink-0 text-success" aria-hidden="true" />
               {c.sent}
             </p>
+            <p className="mt-3">
+              {c.ref}{" "}
+              <bdi dir="ltr" className="font-bold tabular-nums">
+                {ref}
+              </bdi>
+              . {c.keep}
+            </p>
+            <p className="mt-3 text-sm">{c.next}</p>
+            <p className="mt-1 text-sm">{c.quiet}</p>
             <Button className="mt-4" variant="outline" onClick={() => setState("idle")}>
               {c.another}
             </Button>

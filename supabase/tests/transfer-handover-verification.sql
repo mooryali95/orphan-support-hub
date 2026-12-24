@@ -145,13 +145,17 @@ BEGIN
   DELETE FROM storage.objects WHERE name = (SELECT slip_path FROM public.disbursements WHERE id = _d2);
   PERFORM pg_temp.want('إيصالٌ حُذف', 'confirmer', _c2, 'slip_missing');
   PERFORM pg_temp.want('إعادة رفعه', 'owner', pg_temp.hand(_d2, 50, pg_temp.upload(_d2)), 'ok');
-  _j := pg_temp.as_user('confirmer', _c2);
+  -- لا يُؤكَّد إيصالٌ لم يفتحه المؤكِّد بعد آخر رفع: فتحُ القديم لا يكفي، ولا فتحُ غيره.
+  PERFORM pg_temp.want('أُعيد رفعه ولم يُفتح', 'confirmer', _c2, 'slip_not_opened');
+  PERFORM pg_temp.want('وفتحه غيرُه', 'plain', format('transfer_slip_open(%L)', _d2), 'ok');
+  PERFORM pg_temp.want('لم يفتحه هو', 'confirmer', _c2, 'slip_not_opened');
+  PERFORM pg_temp.seen(_d2); _j := pg_temp.as_user('confirmer', _c2);
   IF _j->>'status' <> 'delivered' OR (_j->>'closed')::boolean THEN RAISE EXCEPTION 'FAIL — التأكيد: %', _j; END IF;
   PERFORM pg_temp.want('تأكيدٌ ثانٍ لا يضرّ', 'confirmer', _c2, 'ok');
   PERFORM pg_temp.want('تعديل المؤكَّد', 'owner', pg_temp.hand(_d2, 50, 'x'), 'bad_state');
   -- تصحيح الناقص ثم تأكيده.
   PERFORM pg_temp.want('بقيّة المبلغ', 'owner', pg_temp.hand(_d1, 50, pg_temp.upload(_d1)), 'ok');
-  PERFORM pg_temp.want('تأكيده', 'confirmer', _c1, 'ok');
+  PERFORM pg_temp.seen(_d1); PERFORM pg_temp.want('تأكيده', 'confirmer', _c1, 'ok');
   IF EXISTS (SELECT 1 FROM public.timeline_events WHERE orphan_id IN (pg_temp.child(1), pg_temp.child(2)))
      OR EXISTS (SELECT 1 FROM public.notifications WHERE user_id = pg_temp.who('sponsor') AND title NOT LIKE 'أهلاً بك%') THEN
     RAISE EXCEPTION 'FAIL — خبرٌ لكافلٍ قبل أن تُفتح الدولة'; END IF;
@@ -242,7 +246,7 @@ BEGIN
   PERFORM pg_temp.want('مرجع الإعادة لا يُستعمل', 'approver2', format('transfer_batch_record(%L, %L, 50, %L)', _j->>'batch', 'back-1', _t), 'bank_ref_used');
   -- الغائب وُجد: يُسلَّم ويُؤكَّد ولو أُغلق التحويل.
   PERFORM pg_temp.want('عادت الأسرة', 'owner', pg_temp.hand(pg_temp.v('d3'), 50, pg_temp.upload(pg_temp.v('d3'))), 'ok');
-  PERFORM pg_temp.want('تأكيد وصولها', 'confirmer', format('transfer_confirm_delivery(%L)', pg_temp.v('d3')), 'ok');
+  PERFORM pg_temp.seen(pg_temp.v('d3')); PERFORM pg_temp.want('تأكيد وصولها', 'confirmer', format('transfer_confirm_delivery(%L)', pg_temp.v('d3')), 'ok');
   RAISE NOTICE 'PASS — TH-06: العائد بخطوتين، ومرجعه واحد، والمقترِح لا يعتمد إرساله ثانيةً';
 END $$;
 
@@ -262,7 +266,7 @@ BEGIN
   PERFORM pg_temp.want('الناقص', 'confirmer', format('transfer_confirm_delivery(%L)', _d[1]), 'short_handover');
   FOR _i IN 1..2 LOOP
     PERFORM pg_temp.want('النصيب', 'owner', pg_temp.hand(_d[_i], 13333, pg_temp.upload(_d[_i]), 'LKR'), 'ok');
-    PERFORM pg_temp.want('تأكيده', 'confirmer', format('transfer_confirm_delivery(%L)', _d[_i]), 'ok');
+    PERFORM pg_temp.seen(_d[_i]); PERFORM pg_temp.want('تأكيده', 'confirmer', format('transfer_confirm_delivery(%L)', _d[_i]), 'ok');
   END LOOP;
   PERFORM pg_temp.want('الباقي وفي التحويل صفٌّ معلَّق', 'approver', format('transfer_remainder_propose(%L, %L, %L, %L)', _b, _t, 'BACK-R', 'سببٌ مكتوب'), 'rows_open');
   -- أعادت الجهة أقلّ من نصيب الثالث: لا يُغلق حتى يُسجَّل الفرق عائداً.
@@ -272,12 +276,17 @@ BEGIN
   _j := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b));
   IF (_j->'account'->>'undistributed')::numeric <> 334 THEN RAISE EXCEPTION 'FAIL — ما بقي عند الجهة: %', _j->'account'; END IF;
   _j := pg_temp.as_user('approver', format('transfer_remainder_propose(%L, %L, %L, %L)', _b, _t, 'BACK-R', 'أعادت الجهة ما بقي'));
-  IF (_j->>'amount')::numeric <> 334 OR _j->>'currency' <> 'LKR' THEN RAISE EXCEPTION 'FAIL — الباقي يحسبه الخادم: %', _j; END IF;
+  -- 333 من نصيب الثالث. والروبيةُ الرابعة والثلاثون باقي التقريب، ليست نصيبَ أحد: لا تُطلب ولا تُسجَّل، ويُسمّيها التحويل حين يُغلق.
+  IF (_j->>'amount')::numeric <> 333 OR _j->>'currency' <> 'LKR' THEN RAISE EXCEPTION 'FAIL — الباقي يحسبه الخادم: %', _j; END IF;
+  IF (SELECT (x->>'leftover')::numeric FROM jsonb_array_elements(pg_temp.as_user('owner', 'org_transfer_batches()')->'batches') x WHERE x->>'id' = _b::text) IS DISTINCT FROM 333
+     OR (pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'account'->>'leftover')::numeric IS DISTINCT FROM 333 THEN
+    RAISE EXCEPTION 'FAIL — ما تطلبه شاشةُ الجهة غيرُ ما يسجّله المدير'; END IF;
   _ret := (_j->>'id')::uuid;
   _j := pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _ret, 'ظهر في كشف البنك'));
   IF NOT (_j->>'closed')::boolean OR (SELECT closed_at FROM public.transfer_batches WHERE id = _b) IS NULL THEN RAISE EXCEPTION 'FAIL — لم يُغلق بعد تسجيل الباقي: %', _j; END IF;
+  IF (pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'account'->>'remainder')::numeric <> 1 THEN RAISE EXCEPTION 'FAIL — باقي التقريب لا يُسمّى'; END IF;
   PERFORM pg_temp.want('لا باقي بعده', 'approver', format('transfer_remainder_propose(%L, %L, %L, %L)', _b, _t, 'BACK-RR', 'سببٌ مكتوب'), 'bad_state');
-  RAISE NOTICE 'PASS — TH-07: بعملتين، والباقي حتى آخر روبيةٍ قبل الإغلاق';
+  RAISE NOTICE 'PASS — TH-07: بعملتين، وكلّ نصيبٍ حتى آخر روبيةٍ قبل الإغلاق';
 END $$;
 
 -- TH-08 تحويلٌ ارتدّ كلّه قبل أن يصل: تعود صفوفه ويُغلق بلا «وصل».
@@ -310,12 +319,86 @@ BEGIN
       _j := pg_temp.as_user('owner', pg_temp.hand(_d, (_j->>'due')::numeric - public.cash_unit(_x.got), pg_temp.upload(_d), _x.got));
       IF NOT (_j->>'short')::boolean THEN RAISE EXCEPTION 'FAIL — أقلّ من الصحيح بواحدٍ لم يُعدّ ناقصاً: %', _j; END IF;
       PERFORM pg_temp.want('الصحيح', 'owner', pg_temp.hand(_d, COALESCE(_x.each, floor(_x.paid[_i])), pg_temp.upload(_d), _x.got), 'ok');
-      _j := pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _d));
+      PERFORM pg_temp.seen(_d); _j := pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _d));
       IF NOT (_j->>'ok')::boolean OR (_j->>'closed')::boolean IS DISTINCT FROM (_i = array_length(_x.paid, 1)) THEN RAISE EXCEPTION 'FAIL — تأكيد الصحيح بعملة %: %', _x.got, _j; END IF;
     END LOOP;
     _j := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'account';
     IF (_j->>'remainder')::numeric <> _x.rest THEN RAISE EXCEPTION 'FAIL — باقي التقريب بعملة %: %', _x.got, _j; END IF;
   END LOOP;
   RAISE NOTICE 'PASS — TH-09: ما يُطلب من الجهة يُدفع في اليد، وباقي التقريب مسمّى';
+END $$;
+
+-- TH-10 صُحّح ما وصل بعد أن أُكّد تسليمُ أسرةٍ على نصيبها الأوّل: ما زاد لها لا يُسلَّم ثانيةً، فيُطلب من الجهة مرّةً واحدة، ويُغلق
+-- التحويل بعودته. ومن عاد نصيبُه في التحويل نفسه لا يبقى محبوساً. ونقصٌ اقتُرح قبل التصحيح لا يُؤكَّد بمبلغه القديم.
+CREATE FUNCTION pg_temp.tell(_b UUID, _in NUMERIC, _cur TEXT, _code TEXT DEFAULT 'ok') RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_temp.want('وصل ' || _in, 'owner', format('org_batch_received(%L, %L, %L, %L)', _b, public.transfer_today(), _in, _cur), _code);
+  IF _code = 'ok' AND public.transfer_received_state(_b) IN ('short', 'unverified') THEN
+    PERFORM pg_temp.want('يقبله مدير', 'plain', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك'), 'ok'); END IF;
+END $$;
+CREATE FUNCTION pg_temp.give(_d UUID, _a NUMERIC, _cur TEXT) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM pg_temp.want('سُلّم ' || _a, 'owner', pg_temp.hand(_d, _a, pg_temp.upload(_d), _cur), 'ok');
+  PERFORM pg_temp.as_user('confirmer', format('transfer_slip_open(%L)', _d));
+  PERFORM pg_temp.want('أُكّد', 'confirmer', format('transfer_confirm_delivery(%L)', _d), 'ok');
+END $$;
+-- يقترحه المعتمِد ويؤكّده الثالث: ما يحسبه الخادم هو المتوقَّع، وهل أُغلق به.
+CREATE FUNCTION pg_temp.back_ok(_call TEXT, _amount NUMERIC, _closed BOOLEAN) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _j JSONB := pg_temp.as_user('approver', _call);
+BEGIN
+  IF (SELECT r.amount FROM public.transfer_returns r WHERE r.id = (_j->>'id')::uuid) IS DISTINCT FROM _amount THEN RAISE EXCEPTION 'FAIL — المطلوب من الجهة % والمتوقَّع %', _j, _amount; END IF;
+  _j := pg_temp.as_user('confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'ظهر في كشف البنك'));
+  IF (_j->>'closed')::boolean IS DISTINCT FROM _closed THEN RAISE EXCEPTION 'FAIL — إغلاقُ التحويل بعد %: %', _amount, _j; END IF;
+END $$;
+DO $$
+DECLARE _b UUID; _d UUID[]; _j JSONB; _t DATE := public.transfer_today(); _x RECORD; _i INT; _rest TEXT := 'transfer_remainder_propose(%L, %L, %L, %L)';
+BEGIN
+  -- ١) بعملته وبغيرها: سُلّم الأوّل على ما قيل أوّلاً، ثم زيد. يُطلب ما زاد لمن سُلّم له مرّةً، ثم يُغلق.
+  FOR _x IN SELECT * FROM (VALUES ('AUD', 'AUD', 2, 96, 48, 100, 50, 2), ('SGD', 'LKR', 3, 45000, 15000, 45600, 15200, 200)) v(cur, got, n, first, due1, later, due2, rest) LOOP
+    FOR _i IN 1.._x.n LOOP PERFORM pg_temp.settle(pg_temp.tf_paid(pg_temp.child(_i), 50, _x.cur, pg_temp.last_month() + 4, NULL, 'fake'), 0); END LOOP;
+    _b := pg_temp.send('REF-' || _x.cur, _x.cur); _d := ARRAY(SELECT pg_temp.row_for(_b, i) FROM generate_series(1, _x.n) i);
+    PERFORM pg_temp.tell(_b, _x.first, _x.got); PERFORM pg_temp.give(_d[1], _x.due1, _x.got);
+    PERFORM pg_temp.tell(_b, _x.later, _x.got);
+    -- وبعد التسليم لا يُنقَص ما وصل ولا تتغيّر عملته.
+    PERFORM pg_temp.tell(_b, _x.later - 1, _x.got, 'locked'); PERFORM pg_temp.tell(_b, _x.later, 'EUR', 'locked');
+    FOR _i IN 2.._x.n LOOP PERFORM pg_temp.give(_d[_i], _x.due2, _x.got); END LOOP;
+    IF (SELECT closed_at FROM public.transfer_batches WHERE id = _b) IS NOT NULL THEN RAISE EXCEPTION 'FAIL — أُغلق وعند الجهة % %', _x.rest, _x.got; END IF;
+    PERFORM pg_temp.back_ok(format(_rest, _b, _t, 'BACK-' || _x.cur, 'أعادت الجهة ما زاد'), _x.rest, true);
+    _j := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'account';
+    IF (_j->>'undistributed')::numeric + (_j->>'leftover')::numeric + (_j->>'remainder')::numeric <> 0 THEN RAISE EXCEPTION 'FAIL — حسابُ ما أُغلق: %', _j; END IF;
+  END LOOP;
+  -- ٢) والثاني عاد بعضُ نصيبه: تعيد الجهة كلَّ ما بقي عندها، فيُغلق ويعود شهرُه جاهزاً كاملاً.
+  FOR _i IN 1..2 LOOP PERFORM pg_temp.settle(pg_temp.tf_paid(pg_temp.child(_i), 50, 'NZD', pg_temp.last_month() + 4, NULL, 'fake'), 0); END LOOP;
+  _b := pg_temp.send('REF-NZD', 'NZD'); _d := ARRAY[pg_temp.row_for(_b, 1), pg_temp.row_for(_b, 2)];
+  PERFORM pg_temp.tell(_b, 96, 'NZD'); PERFORM pg_temp.give(_d[1], 48, 'NZD'); PERFORM pg_temp.tell(_b, 100, 'NZD');
+  PERFORM pg_temp.back_ok(format('transfer_return_propose(%L, %L, %L, 45, %L)', _d[2], _t, 'BACK-NZD-2', 'لم تُوجد الأسرة'), 45, false);
+  PERFORM pg_temp.back_ok(format(_rest, _b, _t, 'BACK-NZD', 'أعادت الجهة ما بقي عندها'), 7, true);
+  _j := pg_temp.as_user('preparer', format('transfer_batch_prepare(%L, %L, %L, %L)', 'LK', pg_temp.org_a(), 'NZD', pg_temp.last_month()));
+  IF (_j->>'total')::numeric IS DISTINCT FROM 50 THEN RAISE EXCEPTION 'FAIL — شهرُ من عاد نصيبُه لا يُجهَّز: %', _j; END IF;
+  -- ٣) نقصٌ اقتُرح ثم صُحّح ما وصل: لا يُؤكَّد بمبلغه القديم. يُرفض، ويُقترح من جديد بمبلغه اليوم، أو تعيد الجهة الباقي.
+  FOR _i IN 1..2 LOOP PERFORM pg_temp.settle(pg_temp.tf_paid(pg_temp.child(_i), 50, 'BGN', pg_temp.last_month() + 4, NULL, 'fake'), 0); END LOOP;
+  _b := pg_temp.send('REF-BGN', 'BGN'); _d := ARRAY[pg_temp.row_for(_b, 1), pg_temp.row_for(_b, 2)];
+  PERFORM pg_temp.tell(_b, 90, 'BGN');
+  PERFORM pg_temp.back_ok(format('transfer_return_propose(%L, %L, %L, 40, %L)', _d[1], _t, 'BACK-BGN-1', 'لم تُوجد الأسرة'), 40, false);
+  _j := pg_temp.as_user('approver', format('transfer_shortfall_propose(%L, %L)', _d[1], 'رسمٌ أخذه البنك'));
+  IF (_j->>'amount')::numeric <> 5 THEN RAISE EXCEPTION 'FAIL — النقص: %', _j; END IF;
+  PERFORM pg_temp.tell(_b, 100, 'BGN');
+  PERFORM pg_temp.want('نقصٌ تغيّر بعد اقتراحه', 'confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'نتحمّله'), 'gap_changed');
+  PERFORM pg_temp.want('يُرفض', 'confirmer', format('transfer_return_decide(%L, false, %L)', _j->>'id', 'تغيّر النقص'), 'ok');
+  PERFORM pg_temp.give(_d[2], 50, 'BGN');
+  BEGIN
+    PERFORM pg_temp.back_ok(format(_rest, _b, _t, 'BACK-BGN', 'أعادت الجهة الباقي'), 10, true);
+    RAISE EXCEPTION 'undo' USING ERRCODE = 'MC009';
+  EXCEPTION WHEN SQLSTATE 'MC009' THEN NULL; END;
+  PERFORM pg_temp.back_ok(format('transfer_shortfall_propose(%L, %L)', _d[1], 'رسمٌ أخذه البنك'), 10, true);
+  -- ٤) ونقصٌ أُكّد ثم زاد ما وصل: يُقترح ما زاد من جديد، ولا خطأٌ خام.
+  FOR _i IN 1..2 LOOP PERFORM pg_temp.settle(pg_temp.tf_paid(pg_temp.child(_i), 50, 'BRL', pg_temp.last_month() + 4, NULL, 'fake'), 0); END LOOP;
+  _b := pg_temp.send('REF-BRL', 'BRL'); _d := ARRAY[pg_temp.row_for(_b, 1), pg_temp.row_for(_b, 2)];
+  PERFORM pg_temp.tell(_b, 90, 'BRL');
+  PERFORM pg_temp.back_ok(format('transfer_return_propose(%L, %L, %L, 40, %L)', _d[1], _t, 'BACK-BRL-1', 'لم تُوجد الأسرة'), 40, false);
+  PERFORM pg_temp.back_ok(format('transfer_shortfall_propose(%L, %L)', _d[1], 'رسمٌ أخذه البنك'), 5, false);
+  PERFORM pg_temp.tell(_b, 100, 'BRL'); PERFORM pg_temp.give(_d[2], 50, 'BRL');
+  PERFORM pg_temp.back_ok(format(_rest, _b, _t, 'BACK-BRL', 'أعادت الجهة الباقي'), 5, true);
+  RAISE NOTICE 'PASS — TH-10: ما وصل يُصحَّح بعد التسليم، ويُغلق التحويل حين يُحسب ماله كلّه';
 END $$;
 ROLLBACK;
