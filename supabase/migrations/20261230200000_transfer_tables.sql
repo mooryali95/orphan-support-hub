@@ -370,6 +370,8 @@ CREATE TABLE public.transfer_exclusions (
   lifted_at        TIMESTAMPTZ,
   lift_reason      TEXT CHECK (lift_reason IS NULL OR length(btrim(lift_reason)) BETWEEN 5 AND 500),
   notes_cleared_at TIMESTAMPTZ,
+  -- خصمٌ أخذناه بالخطأ: لا قرار فيه يُسأل ثانيةً ولا يُرسل ولا ينتظر، ولا يُنهيه إلا ردُّه.
+  mistake          BOOLEAN NOT NULL DEFAULT false CHECK (NOT mistake OR reason = 'refund_due'),
   CONSTRAINT ck_transfer_exclusion_scope CHECK (num_nonnulls(org_id, orphan_id, payment_id, guest_support_id) = 1),
   -- وعدُ الردّ على الدفعة نفسها، لا على الطفل ولا الجهة.
   CONSTRAINT ck_transfer_exclusion_refund_due CHECK (reason <> 'refund_due' OR num_nonnulls(payment_id, guest_support_id) = 1),

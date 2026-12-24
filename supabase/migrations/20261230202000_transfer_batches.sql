@@ -785,9 +785,11 @@ END $$;
 --   refund_recorded: سجّل مديرٌ خروج المال من البنك ولم يقل آخرُ بعدُ أخرج أم لا.
 --   refund_told: قيل لصاحبه «سنرده إليك» (كلّ وعدٍ يُفتح بندُه معه). لا يُحرّره رفعٌ واحد: يُسأل قرارُ الكفالة ثانيةً
 --   (`admin_refund_ask_again`)، ويجيب غيرُ من وعد، ويُقال لصاحبه إن القرار تغيّر.
+--   refund_only: خصمٌ أخذناه بالخطأ (`mistake`): لا يُسأل ثانيةً ولا يُرسل، ويُنهيه ردُّه وحده.
 CREATE FUNCTION public.transfer_lift_blocked(_source UUID, _reason TEXT) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT CASE WHEN _reason <> 'refund_due' THEN NULL
+              WHEN EXISTS (SELECT 1 FROM public.transfer_exclusions e WHERE e.mistake AND e.lifted_at IS NULL AND e.payment_id = _source) THEN 'refund_only'
               WHEN EXISTS (SELECT 1 FROM public.bank_refunds b WHERE b.payment_id = _source AND b.status = 'recorded') THEN 'refund_recorded'
               WHEN EXISTS (SELECT 1 FROM public.money_issues m WHERE m.kind = 'refund_due' AND m.detail->>'source_id' = _source::text) THEN 'refund_told' END
 $$;
@@ -877,9 +879,8 @@ BEGIN
       'reason', public.transfer_hold_label(q.reason, _off),
       'note', CASE WHEN _off OR q.reason NOT IN ('review', 'safeguarding') THEN q.note END,
       'lift', (_off OR q.reason NOT IN ('review', 'safeguarding')) AND q.no IS NULL, 'since', q.created_at,
-      -- طريقُ وعد الردّ: يُسأل قراره ثانيةً (ask)، أو سُئل وينتظر (asked)، أو ينتظر الردُّ المسجَّل تأكيد مديرٍ آخر (recorded).
-      'way', CASE q.no WHEN 'refund_recorded' THEN 'recorded' WHEN 'refund_told' THEN CASE WHEN EXISTS (SELECT 1 FROM public.money_issues m
-          WHERE m.sponsorship_id = s.id AND m.kind = 'charge_held_month' AND m.status = 'open' AND m.detail ? 'again') THEN 'asked' ELSE 'ask' END END)
+      -- طريقُ وعد الردّ (`refund_ways`): ما يُجاب به لو طُلب، فلا تعرض القائمة باباً لا يُفتح.
+      'way', w.way)
       ORDER BY q.created_at DESC)
     FROM (SELECT e.*, CASE WHEN e.org_id IS NOT NULL THEN 'org' WHEN e.orphan_id IS NOT NULL THEN 'child'
                            WHEN e.payment_id IS NOT NULL THEN 'payment' ELSE 'guest' END AS scope,
@@ -890,6 +891,7 @@ BEGIN
     LEFT JOIN public.sponsorships s ON s.id = COALESCE(p.sponsorship_id, g.sponsorship_id)
     LEFT JOIN public.orphans o ON o.id = COALESCE(q.orphan_id, s.orphan_id, g.orphan_id)
     LEFT JOIN public.care_organizations c ON c.id = COALESCE(q.org_id, o.org_id)
+    LEFT JOIN public.refund_ways() w ON w.id = q.id
    WHERE (_country IS NULL OR COALESCE(o.country_code, c.country_code) = _country)
      AND NOT public.transfer_owns_org(COALESCE(q.org_id, o.org_id))), '[]'::jsonb));
 END $$;

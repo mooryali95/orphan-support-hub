@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════
--- أين كلُّ سنتٍ الآن: جوابٌ واحد (`payment_places`) يقرؤه التحويل وسجلّ الدعم والردّ والتنبيه والتغطية (MP-01 إلى MP-31)
+-- أين كلُّ سنتٍ الآن: جوابٌ واحد (`payment_places`) يقرؤه التحويل وسجلّ الدعم والردّ والتنبيه والتغطية (MP-01 إلى MP-34)
 -- ═══════════════════════════════════════════════════════════════
 -- حالاتٌ مسمّاة لما وجده الهجوم الثاني. والتتابعات العشوائية في `money-conservation-verification.sql`.
 \set ON_ERROR_STOP on
@@ -90,7 +90,7 @@ CREATE FUNCTION pg_temp.exit_line(_n INTEGER) RETURNS text LANGUAGE sql AS $$
 CREATE FUNCTION pg_temp.inbox_of(_kind TEXT) RETURNS text LANGUAGE sql AS $$
   SELECT string_agg(concat_ws(' ', x->>'title', x->>'subtitle'), ' | ') FROM jsonb_array_elements(pg_temp.as_user('plain', 'admin_decision_inbox()')) x WHERE x->>'kind' = _kind $$;
 CREATE FUNCTION pg_temp.decide(_s UUID, _what TEXT) RETURNS text LANGUAGE sql STABLE AS $$
-  SELECT format('admin_charge_hold_decide(%L, %L, %L)', (pg_temp.issue(_s, 'charge_held_month')).id, _what, 'قرارٌ مكتوب بسببه') $$;
+  SELECT pg_temp.tf_decide((pg_temp.issue(_s, 'charge_held_month')).id, _what, 'قرارٌ مكتوب بسببه') $$;
 -- ما في القرار المفتوح: ما يُردّ، وما لم يُقل فيه شيء.
 CREATE FUNCTION pg_temp.asked(_s UUID) RETURNS text LANGUAGE sql STABLE AS $$
   SELECT concat_ws(' ', COALESCE(i.amount::text, '-'), COALESCE((SELECT string_agg(x->>'amount', '+') FROM jsonb_array_elements(i.detail->'months') x), '-'), '؟',
@@ -204,7 +204,7 @@ BEGIN
   PERFORM pg_temp.setting(pg_temp.org_a(), pg_temp.month(3));
   _s := pg_temp.sponsor(1, 100, public.transfer_today() - 45, 'manual'); _p := pg_temp.first_of(_s);
   PERFORM pg_temp.month_held(1);
-  PERFORM pg_temp.want('يُردّ', 'decider', format('admin_charge_hold_decide(%L, %L, %L)', (pg_temp.issue(_s, 'charge_held_month')).id, 'refund', 'طال الانتظار فنردّ'), 'ok');
+  PERFORM pg_temp.want('يُردّ', 'decider', pg_temp.tf_decide((pg_temp.issue(_s, 'charge_held_month')).id, 'refund', 'طال الانتظار فنردّ'), 'ok');
   _r := (pg_temp.issue(_s, 'refund_due')).id; SELECT id INTO _e FROM public.transfer_exclusions WHERE payment_id = _p AND lifted_at IS NULL;
   PERFORM pg_temp.want('خرجت الحوالة', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L, %L)', _r, public.transfer_today(), 'OUT-MP2', 'رُدّ من حساب الندوة', pg_temp.tf_due(_r)), 'ok');
   PERFORM pg_temp.want('ورُفع التجميد', 'officer', format('admin_orphan_unfreeze(%L)', pg_temp.child(1)), 'ok');
@@ -237,13 +237,13 @@ BEGIN
   PERFORM pg_temp.want('لم يُسوَّ', 'plain', pg_temp.say(1, ARRAY[pg_temp.first_of(_s)], true), 'ok'); PERFORM pg_temp.want('لم يُسوَّ', 'plain', pg_temp.say(2, ARRAY[pg_temp.first_of(_q)], true), 'ok');
   PERFORM pg_temp.month_held(1);
   PERFORM pg_temp.is('المبلغ المحتجز', (pg_temp.issue(_s, 'charge_held_month')).amount::text, '40.00');
-  PERFORM pg_temp.want('يُردّ', 'decider', format('admin_charge_hold_decide(%L, %L, %L)', (pg_temp.issue(_s, 'charge_held_month')).id, 'refund', 'طال الانتظار فنردّ'), 'ok');
+  PERFORM pg_temp.want('يُردّ', 'decider', pg_temp.tf_decide((pg_temp.issue(_s, 'charge_held_month')).id, 'refund', 'طال الانتظار فنردّ'), 'ok');
   PERFORM pg_temp.is('وُعد بما بقي وحده', (pg_temp.issue(_s, 'refund_due')).amount::text, '40.00');
   PERFORM pg_temp.want('والموعود لا يُخصَّص', 'finance', pg_temp.fund('sponsorship', _s, 1), 'refund_promised');
   -- مسوّدةٌ من سنتٍ لا تُخفي شهراً محتجزاً، ولا تُعتمد بعد الوعد.
   _d := _draft; PERFORM pg_temp.month_held(2);
   PERFORM pg_temp.is('المسوّدة لا تُنقص المحتجز', (pg_temp.issue(_q, 'charge_held_month')).amount::text, '50.00');
-  PERFORM pg_temp.want('يُردّ', 'decider', format('admin_charge_hold_decide(%L, %L, %L)', (pg_temp.issue(_q, 'charge_held_month')).id, 'refund', 'طال الانتظار فنردّ'), 'ok');
+  PERFORM pg_temp.want('يُردّ', 'decider', pg_temp.tf_decide((pg_temp.issue(_q, 'charge_held_month')).id, 'refund', 'طال الانتظار فنردّ'), 'ok');
   PERFORM pg_temp.want('ولا تُعتمد بعد الوعد', 'plain', pg_temp.approve(_d), 'refund_promised');
   PERFORM pg_temp.want('وتُلغى', 'plain', format('admin_fund_allocation_void(%L, %L)', _d, 'وُعد صاحبها بالردّ'), 'ok');
   RAISE NOTICE 'PASS MP-03 لا يُردّ ما أُنفق ولا يُنفق ما وُعد بردّه';
@@ -310,7 +310,7 @@ BEGIN
   SELECT i.detail->'unsent' INTO _x FROM public.money_issues i WHERE i.orphan_id = pg_temp.child(6) AND i.kind = 'child_exit' AND i.status = 'open';
   PERFORM pg_temp.is('وبند الخروج يسمّي المبلغين', (SELECT string_agg(m->>'amount', ' ' ORDER BY m->>'amount') FROM jsonb_array_elements(_x) m), '30.00 80.00');
   PERFORM pg_temp.is('وسطره يجمعهما', pg_temp.exit_line(6), '110.00');
-  PERFORM pg_temp.want('ويُردّ', 'decider', format('admin_charge_hold_decide(%L, %L, %L)', _i.id, 'refund', 'غادر الطفل فنردّ'), 'ok');
+  PERFORM pg_temp.want('ويُردّ', 'decider', pg_temp.tf_decide(_i.id, 'refund', 'غادر الطفل فنردّ'), 'ok');
   -- وما قُرّر ردّه لا يبقى في سطر الخروج «لم يُرسل»: يبقى فيه ما لم يُقرَّر.
   PERFORM pg_temp.is('وسطره بعد القرار', pg_temp.exit_line(6), '30.00');
   PERFORM pg_temp.want('بحوالةٍ من البنك', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L, %L)', (pg_temp.issue(_s, 'refund_due')).id, public.transfer_today(), 'OUT-MP6', 'رُدّ من حساب الندوة', pg_temp.tf_due((pg_temp.issue(_s, 'refund_due')).id)), 'ok');
@@ -684,14 +684,14 @@ BEGIN
   PERFORM pg_temp.want('حجزٌ مجهول', 'plain', format('admin_refund_ask_again(%L, %L)', _s, 'عاد الطفل إلى ملفه'), 'not_found');
   PERFORM pg_temp.want('يُسأل', 'plain', format('admin_refund_ask_again(%L, %L)', _e[1], 'عاد الطفل إلى ملفه'), 'ok');
   PERFORM pg_temp.want('وقد سُئل', 'plain', format('admin_refund_ask_again(%L, %L)', _e[2], 'عاد الطفل إلى ملفه'), 'already_asked');
-  EXECUTE _way INTO _said; PERFORM pg_temp.is('والقائمة تقول إنه سُئل', _said, 'asked false | asked false');
+  EXECUTE _way INTO _said; PERFORM pg_temp.is('والقائمة تقول إنه سُئل', _said, 'already_asked false | already_asked false');
   PERFORM pg_temp.is('في الصندوق بمبلغه', (SELECT btrim(m[1]) FROM regexp_matches(pg_temp.inbox_of('money_issue'), 'طفل 1 (وُعد بردّه[^|]*)') m), 'وُعد بردّه وأُعيد السؤال · يُجيب غيرُ من وعد · 100.00 USD · شهر '
     || to_char(_t - 80, 'YYYY-MM') || '، ' || to_char(_t - 45, 'YYYY-MM'));
   PERFORM public.charge_held_month_tick();
   PERFORM pg_temp.is('الدور لا يُغلق السؤال ولا الوعد', pg_temp.promises(_s) || ' ' || pg_temp.asked(_s), '2 100.00 100.00 50.00+50.00 ؟ -');
   PERFORM pg_temp.want('ولا يدخل تحويلاً قبل الجواب', 'preparer', pg_temp.prepare(pg_temp.org_a()), 'nothing_ready');
   _j := pg_temp.as_user('decider', format('admin_charge_hold_context(%L)', (pg_temp.issue(_s, 'charge_held_month')).id));
-  PERFORM pg_temp.is('من وعد يرى أن غيره يجيب', (_j->'again')::text || jsonb_array_length(_j->'payments'), '{"ends": false, "mine": true, "send": true, "recorded": false}2');
+  PERFORM pg_temp.is('من وعد يرى أن غيره يجيب', (_j->'again')::text || jsonb_array_length(_j->'payments'), '{"mine": true, "send": true, "recorded": false}2');
   PERFORM pg_temp.want('لا يغيّره من وعد', 'decider', pg_temp.decide(_s, 'send'), 'same_person');
   PERFORM pg_temp.want('ولا بالانتظار', 'decider', pg_temp.decide(_s, 'wait'), 'same_person');
   -- عاد التجميد: لا يُقال لصاحبها إنه لطفله وهو لا يُرسل.
@@ -700,8 +700,8 @@ BEGIN
     PERFORM pg_temp.want('محجوزٌ الآن', 'approver2', pg_temp.decide(_s, 'send'), 'cannot_send');
     PERFORM pg_temp.want('أمّا الانتظار فنعم', 'approver2', pg_temp.decide(_s, 'wait'), 'ok');
     PERFORM public.charge_held_month_tick();
-    PERFORM pg_temp.is('سطرٌ صادق، ولا وعد ولا سؤال', (SELECT body FROM public.notifications WHERE entity = 'sponsorship_refund_changed' AND entity_id = _s) || ' ' || pg_temp.promises(_s) || ' ' || COALESCE(pg_temp.asked(_s), '-'),
-      'قلنا إننا سنرد إليك مالاً دفعته لكفالتك. تغيّر القرار: لن يُرد إليك الآن، ويبقى محفوظاً لكفالتك. ولا شيء مطلوب منك. 0 0 -');
+    PERFORM pg_temp.is('سطرٌ صادق، ولا وعد ولا سؤال', (SELECT body FROM public.notifications WHERE entity = 'sponsorship_refund_waits' AND entity_id = _s) || ' ' || pg_temp.promises(_s) || ' ' || COALESCE(pg_temp.asked(_s), '-'),
+      'قلنا إننا سنرد إليك ما لم يُرسل من كفالتك. تغيّر القرار: لن يُرد إليك الآن، ويبقى محفوظاً لكفالتك. ولا شيء مطلوب منك. 0 0 -');
     -- وبعد شهرٍ يُسأل كغيره، والردّ عندها وعدٌ جديد يُقال.
     UPDATE public.money_issues SET resolved_at = now() - interval '31 days' WHERE sponsorship_id = _s AND status = 'resolved';
     PERFORM public.charge_held_month_tick(); PERFORM pg_temp.want('ثم رُدّ', 'approver2', pg_temp.decide(_s, 'refund'), 'ok');
@@ -710,7 +710,7 @@ BEGIN
   EXCEPTION WHEN SQLSTATE 'MP024' THEN NULL; END;
   PERFORM pg_temp.want('يُرسل', 'approver2', pg_temp.decide(_s, 'send'), 'ok');
   PERFORM pg_temp.is('قيل له مرّةً واحدة', (SELECT count(*) || ' ' || min(body) FROM public.notifications WHERE entity = 'sponsorship_refund_changed' AND entity_id = _s),
-    '1 قلنا إننا سنرد إليك مالاً دفعته لكفالتك. تغيّر القرار: لن يُرد إليك، وهو لمن كفلته كما أردته حين دفعت. ولا شيء مطلوب منك.');
+    '1 قلنا إننا سنرد إليك ما لم يُرسل من كفالتك. تغيّر القرار: لن يُرد إليك، وهو لمن كفلته كما أردته حين دفعت. ولا شيء مطلوب منك.');
   PERFORM public.charge_held_month_tick();
   PERFORM pg_temp.is('لا وعد ولا سؤال', pg_temp.promises(_s) || ' ' || COALESCE(pg_temp.asked(_s), '-') || ' ' || (SELECT count(*) FROM public.transfer_exclusions WHERE lifted_at IS NULL), '0 0 - 0');
   PERFORM pg_temp.is('ومن غيّره وبأيّ سبب', (SELECT string_agg(DISTINCT (e.lifted_by = pg_temp.who('approver2')) || ' ' || e.lift_reason, ',') FROM public.transfer_exclusions e WHERE e.id = ANY (_e)) || ' '
@@ -720,28 +720,145 @@ BEGIN
 END $$;
 ROLLBACK TO mp;
 
--- MP-25 خصمٌ وقع بالخطأ: وُعد صاحبه بردّه بلا قرارٍ في كفالته. يُسأل عنه وحده، و«الوعد باقٍ» لا يُنهي كفالته، ولا يمسّ شهراً آخر.
+-- MP-25 خصمٌ أخذناه بالخطأ لا قرار فيه: لا يُسأل ثانيةً ولا يُرسل ولا ينتظر، ولا يختلط بشهرٍ محتجزٍ بجانبه. يُقرَّر الشهر وحده بكلّ
+-- جواب، ويُعاد سؤاله وحده، ويبقى وعدُ الخصم حتى يُردّ.
 DO $$
-DECLARE _s UUID; _a UUID; _p UUID; _e UUID; _j JSONB; _t DATE := public.transfer_today();
+DECLARE _s UUID; _a UUID; _p UUID; _e UUID; _held UUID; _j JSONB; _what TEXT; _t DATE := public.transfer_today();
+        _way TEXT := $q$SELECT string_agg(COALESCE(x->>'way', '-') || ' ' || (x->>'lift'), ' | ') FROM jsonb_array_elements(pg_temp.as_user('officer', 'admin_transfer_exclusions(NULL)')->'items') x WHERE x->>'id' = %L$q$; _said TEXT;
 BEGIN
   PERFORM pg_temp.setting(pg_temp.org_a(), pg_temp.month(4));
-  _s := pg_temp.sponsor(1, 50, _t - 45); _a := pg_temp.first_of(_s); _p := pg_temp.renew(_s, 50, _t - 10);
-  PERFORM public.charge_stop_mistake(_s, _p);
+  _s := pg_temp.sponsor(1, 50, _t - 80); _a := pg_temp.first_of(_s); _p := pg_temp.renew(_s, 50, _t - 10);
+  PERFORM public.charge_stop_mistake(_s, _p); PERFORM pg_temp.settle(_a), pg_temp.settle(_p);
   SELECT id INTO _e FROM public.transfer_exclusions WHERE payment_id = _p AND lifted_at IS NULL;
-  PERFORM pg_temp.want('لا يُرفع وحده', 'plain', format('admin_transfer_exclusion_lift(%L, %L)', _e, 'اختار أن يبقى لطفله'), 'refund_told');
-  PERFORM pg_temp.want('يُسأل', 'plain', format('admin_refund_ask_again(%L, %L)', _e, 'اختار أن يبقى لطفله'), 'ok');
+  EXECUTE format(_way, _e) INTO _said; PERFORM pg_temp.is('طريقٌ واحد: ردُّه', _said, 'refund_only false');
+  PERFORM pg_temp.want('لا يُرفع', 'plain', format('admin_transfer_exclusion_lift(%L, %L)', _e, 'اختار أن يبقى لطفله'), 'refund_only');
+  PERFORM pg_temp.want('ولا يُسأل ثانيةً', 'plain', format('admin_refund_ask_again(%L, %L)', _e, 'اختار أن يبقى لطفله'), 'refund_only');
+  PERFORM pg_temp.month_held(1);
   _j := pg_temp.as_user('plain', format('admin_charge_hold_context(%L)', (pg_temp.issue(_s, 'charge_held_month')).id));
-  PERFORM pg_temp.is('عن الخصم وحده', pg_temp.asked(_s) || ' ' || (SELECT string_agg(x->>'month', ',') FROM jsonb_array_elements(_j->'payments') x), '50.00 50.00 ؟ - ' || to_char(_t - 10, 'YYYY-MM'));
-  BEGIN
-    PERFORM pg_temp.want('الوعد باقٍ', 'plain', pg_temp.decide(_s, 'refund'), 'ok');
-    PERFORM public.charge_held_month_tick();
-    PERFORM pg_temp.is('والكفالة قائمة وشهرُها يُرسل', (SELECT status::text FROM public.sponsorships WHERE id = _s) || ' ' || pg_temp.promises(_s) || ' ' || COALESCE(pg_temp.asked(_s), '-') || ' ' || (SELECT count(*) FROM public.refund_decided)
-      || ' ' || (SELECT x.promised FROM public.payment_places(NULL, NULL, ARRAY[_s]) x WHERE x.source_id = _a), 'active 1 50.00 - 0 0');
-    RAISE EXCEPTION 'undo' USING ERRCODE = 'MP025';
-  EXCEPTION WHEN SQLSTATE 'MP025' THEN NULL; END;
-  PERFORM pg_temp.want('أو يُرسل', 'plain', pg_temp.decide(_s, 'send'), 'ok');
-  PERFORM pg_temp.is('ولا وعد', pg_temp.promises(_s) || ' ' || pg_temp.verdict(_p) || ' ' || (SELECT count(*) FROM public.notifications WHERE entity = 'sponsorship_refund_changed' AND entity_id = _s), '0 0 not_settled 1');
-  RAISE NOTICE 'PASS MP-25 خصمٌ بالخطأ يُسأل عنه وحده، ولا تُنهى به كفالة';
+  PERFORM pg_temp.is('يُسأل عن الشهر وحده', pg_temp.asked(_s) || ' ' || (SELECT string_agg(x->>'month', ',') FROM jsonb_array_elements(_j->'payments') x) || ' ' || (_j->>'promised'), '50.00 50.00 ؟ - ' || to_char(_t - 80, 'YYYY-MM') || ' false');
+  FOREACH _what IN ARRAY ARRAY['wait', 'again wait', 'again send', 'again refund'] LOOP
+    BEGIN
+      IF _what = 'wait' THEN PERFORM pg_temp.want('ننتظر', 'plain', pg_temp.decide(_s, 'wait'), 'ok');
+      ELSE
+        PERFORM pg_temp.want('نردّ الشهر', 'plain', pg_temp.decide(_s, 'refund'), 'ok');
+        PERFORM pg_temp.is('وعدان', pg_temp.promises(_s), '2 100.00');
+        IF _what = 'again send' THEN PERFORM pg_temp.want('زال السبب', 'officer', format('admin_orphan_unfreeze(%L)', pg_temp.child(1)), 'ok'); END IF;
+        SELECT id INTO _held FROM public.transfer_exclusions WHERE payment_id = _a AND lifted_at IS NULL;
+        PERFORM pg_temp.want('والخصم لا يُسأل', 'officer', format('admin_refund_ask_again(%L, %L)', _e, 'زال سببه'), 'refund_only');
+        PERFORM pg_temp.want('والشهر يُسأل', 'officer', format('admin_refund_ask_again(%L, %L)', _held, 'زال سببه'), 'ok');
+        EXECUTE format(_way, _e) INTO _said; PERFORM pg_temp.is('وطريقُ الخصم كما هو', _said, 'refund_only false');
+        PERFORM public.charge_held_month_tick();
+        PERFORM pg_temp.is('يُسأل عن الشهر وحده ثانيةً', pg_temp.asked(_s), '50.00 50.00 ؟ -');
+        PERFORM pg_temp.want('جوابُه', 'officer', pg_temp.decide(_s, split_part(_what, ' ', 2)), 'ok');
+      END IF;
+      PERFORM public.charge_held_month_tick();
+      PERFORM pg_temp.is(_what || ': وعدُ الخصم كما هو', (SELECT string_agg(x.promised || '/' || x.free, ' ' ORDER BY x.month) FROM public.payment_places(NULL, NULL, ARRAY[_s]) x) || ' ' || pg_temp.promises(_s) || ' ' || pg_temp.verdict(_p),
+        CASE _what WHEN 'again refund' THEN '50.00/0 50.00/0 2 100.00 refund_due' ELSE '0/50.00 50.00/0 1 50.00 refund_due' END);
+      IF _what = 'again send' THEN PERFORM pg_temp.is('ويدخل الشهر وحده', pg_temp.as_user('preparer', pg_temp.prepare(pg_temp.org_a()))->>'total', '50.00'); END IF;
+      PERFORM pg_temp.payment_now(_p, 'refunded', 50);
+      PERFORM pg_temp.is(_what || ': ويُنهيه ردُّه', (SELECT count(*)::text FROM public.transfer_exclusions WHERE id = _e AND lifted_at IS NULL) || ' ' || pg_temp.promises(_s), CASE _what WHEN 'again refund' THEN '0 1 50.00' ELSE '0 0 0' END);
+      RAISE EXCEPTION 'undo' USING ERRCODE = 'MP025';
+    EXCEPTION WHEN SQLSTATE 'MP025' THEN NULL; END;
+  END LOOP;
+  -- ونازعه صاحبه عند بنكه: يُنتظر حكمُه، ثم يعود إلى طريقه.
+  PERFORM pg_temp.payment_now(_p, 'disputed');
+  EXECUTE format(_way, _e) INTO _said; PERFORM pg_temp.is('عند بنكه', _said, 'refund_disputed false');
+  PERFORM pg_temp.payment_now(_p, 'paid');
+  EXECUTE format(_way, _e) INTO _said; PERFORM pg_temp.is('وعاد', _said || ' ' || pg_temp.promises(_s), 'refund_only false 1 50.00');
+  RAISE NOTICE 'PASS MP-25 خصمٌ بالخطأ لا يُنهيه إلا ردُّه، والشهر بجانبه يُقرَّر وحده';
+END $$;
+ROLLBACK TO mp;
+
+-- MP-32 القرارُ على ما رآه من يقرّر: تغيّر شيءٌ منه والشاشة مفتوحة، دفعةٌ أو مبلغٌ أو وعدٌ أو نهايةُ الكفالة، فلا يُقرَّر ما لم يُرَ.
+DO $$
+DECLARE _s UUID; _a UUID; _e UUID; _i UUID; _seen TEXT; _k TEXT; _d TEXT; _t DATE := public.transfer_today(); _call TEXT := 'admin_charge_hold_decide(%L, %L, ''قرارٌ على ما رأيت'', %L)';
+BEGIN
+  PERFORM pg_temp.setting(pg_temp.org_a(), pg_temp.month(4)); _s := pg_temp.sponsor(1, 50, _t - 80); _a := pg_temp.first_of(_s); PERFORM pg_temp.month_held(1);
+  _i := (pg_temp.issue(_s, 'charge_held_month')).id;
+  _seen := pg_temp.as_user('plain', format('admin_charge_hold_context(%L)', _i))->>'view';
+  PERFORM pg_temp.want('بلا ما رآه', 'plain', format(_call, _i, 'wait', NULL), 'stale_view');
+  FOREACH _k IN ARRAY ARRAY['charge', 'part refund', 'ended'] LOOP
+    BEGIN
+      IF _k = 'charge' THEN PERFORM pg_temp.renew(_s, 50, _t - 45);
+      ELSIF _k = 'part refund' THEN PERFORM pg_temp.payment_now(_a, 'paid', 20);
+      ELSE UPDATE public.sponsorships SET status = 'cancelled', ended_at = now(), end_reason = 'sponsor_cancelled' WHERE id = _s; END IF;
+      FOREACH _d IN ARRAY ARRAY['wait', 'refund'] LOOP PERFORM pg_temp.want(_k || ' ثم ' || _d, 'plain', format(_call, _i, _d, _seen), 'stale_view'); END LOOP;
+      PERFORM pg_temp.is('ولم يتغيّر شيء', ((pg_temp.issue(_s, 'charge_held_month')).id = _i) || ' ' || pg_temp.promises(_s), 'true 0 0');
+      PERFORM pg_temp.want('ثم يقرّر على ما يرى', 'plain', format(_call, _i, 'refund', pg_temp.as_user('plain', format('admin_charge_hold_context(%L)', _i))->>'view'), 'ok');
+      RAISE EXCEPTION 'undo' USING ERRCODE = 'MP032';
+    EXCEPTION WHEN SQLSTATE 'MP032' THEN NULL; END;
+  END LOOP;
+  -- وعدٌ أُعيد سؤاله، ورُدّ شهرٌ منه والشاشة مفتوحة على الشهرين.
+  _s := pg_temp.sponsor(2, 50, _t - 80); _a := pg_temp.first_of(_s); PERFORM pg_temp.renew(_s, 50, _t - 45); PERFORM pg_temp.month_held(2);
+  PERFORM pg_temp.want('نردّ', 'decider', pg_temp.decide(_s, 'refund'), 'ok');
+  SELECT id INTO _e FROM public.transfer_exclusions WHERE payment_id = _a AND lifted_at IS NULL;
+  PERFORM pg_temp.want('يُسأل', 'officer', format('admin_refund_ask_again(%L, %L)', _e, 'زال سببه'), 'ok');
+  _i := (pg_temp.issue(_s, 'charge_held_month')).id; _seen := pg_temp.as_user('plain', format('admin_charge_hold_context(%L)', _i))->>'view';
+  PERFORM pg_temp.payment_now(_a, 'refunded', 50);
+  PERFORM pg_temp.want('رُدّ شهرٌ منه', 'plain', format(_call, _i, 'wait', _seen), 'stale_view');
+  RAISE NOTICE 'PASS MP-32 لا يُقرَّر إلا ما رآه من يقرّر';
+END $$;
+ROLLBACK TO mp;
+
+-- MP-33 «تغيّر القرار» يقول ما حدث: «ما بقي منه» متى رُدّ من الوعد شيءٌ بعد أن قيل، دفعةٌ كاملة أو بعضها، و«إليك» إن لم يُردّ منه شيء
+-- ولو رُدّ بعضُ الدفعة من قبل. وما نازعه صاحبه يراه من يقرّر، ويجيب عنه الجواب نفسه.
+DO $$
+DECLARE _s UUID; _a UUID; _b UUID; _e UUID; _i UUID; _k TEXT; _d TEXT; _j JSONB; _t DATE := public.transfer_today();
+BEGIN
+  PERFORM pg_temp.setting(pg_temp.org_a(), pg_temp.month(4));
+  FOREACH _k IN ARRAY ARRAY['nothing', 'full', 'part', 'before', 'disputed'] LOOP FOREACH _d IN ARRAY ARRAY['wait', 'send'] LOOP
+    BEGIN
+      _s := pg_temp.sponsor(1, 50, _t - 80); _a := pg_temp.first_of(_s); _b := pg_temp.renew(_s, 50, _t - 45);
+      IF _k = 'before' THEN PERFORM public.mark_provider_payment(_s, 'fake', 'pay-' || _s, NULL, 'refunded', 10, 'rb-' || _s, 'rb-' || _s, 'USD');
+        SET LOCAL session_replication_role = replica; UPDATE public.sponsorship_refund_events SET created_at = now() - interval '9 days' WHERE sponsorship_id = _s; SET LOCAL session_replication_role = origin; END IF;
+      PERFORM pg_temp.month_held(1); PERFORM pg_temp.want('نردّ', 'decider', pg_temp.decide(_s, 'refund'), 'ok');
+      PERFORM pg_temp.want('زال السبب', 'officer', format('admin_orphan_unfreeze(%L)', pg_temp.child(1)), 'ok');
+      IF _k IN ('full', 'part') THEN PERFORM public.mark_provider_payment(_s, 'fake', 'pay-' || _s, NULL, 'refunded', CASE _k WHEN 'full' THEN 50 ELSE 20 END, 'r-' || _s, 'r-' || _s, 'USD');
+      ELSIF _k = 'disputed' THEN PERFORM public.mark_provider_payment(_s, 'fake', 'pay-' || _s, NULL, 'disputed', NULL, 'd-' || _s, 'd-' || _s, 'USD'); END IF;
+      SELECT id INTO _e FROM public.transfer_exclusions WHERE payment_id = _b AND lifted_at IS NULL;
+      PERFORM pg_temp.want('يُسأل', 'officer', format('admin_refund_ask_again(%L, %L)', _e, 'زال سببه'), 'ok');
+      _i := (pg_temp.issue(_s, 'charge_held_month')).id; _j := pg_temp.as_user('plain', format('admin_charge_hold_context(%L)', _i));
+      PERFORM pg_temp.is(_k || ': ما يراه', (SELECT string_agg((x->>'amount') || CASE WHEN (x->>'disputed')::boolean THEN '/disputed' ELSE '' END, ' ' ORDER BY x->>'month') FROM jsonb_array_elements(_j->'payments') x),
+        CASE _k WHEN 'nothing' THEN '50.00 50.00' WHEN 'full' THEN '50.00' WHEN 'part' THEN '30.00 50.00' WHEN 'before' THEN '40.00 50.00' ELSE '50.00/disputed 50.00' END);
+      PERFORM pg_temp.want(_k || ' ' || _d, 'plain', pg_temp.decide(_s, _d), 'ok');
+      PERFORM pg_temp.is(_k || ' ' || _d, (SELECT string_agg(entity || ': ' || body, ' | ') FROM public.notifications WHERE entity IN ('sponsorship_refund_changed', 'sponsorship_refund_waits') AND entity_id = _s),
+        CASE _d WHEN 'send' THEN 'sponsorship_refund_changed' ELSE 'sponsorship_refund_waits' END || ': قلنا إننا سنرد إليك ما لم يُرسل من كفالتك. تغيّر القرار: لن يُرد '
+          || CASE WHEN _k IN ('nothing', 'before') THEN 'إليك' ELSE 'ما بقي منه' END
+          || CASE _d WHEN 'send' THEN '، وهو لمن كفلته كما أردته حين دفعت.' ELSE ' الآن، ويبقى محفوظاً لكفالتك.' END || ' ولا شيء مطلوب منك.');
+      PERFORM pg_temp.is(_k || ': ولا وعد بعده', pg_temp.promises(_s) || ' ' || (SELECT count(*) FROM public.transfer_exclusions WHERE lifted_at IS NULL), '0 0 0');
+      RAISE EXCEPTION 'undo' USING ERRCODE = 'MP033';
+    EXCEPTION WHEN SQLSTATE 'MP033' THEN NULL; END;
+  END LOOP; END LOOP;
+  RAISE NOTICE 'PASS MP-33 «ما بقي منه» متى رُدّ من الوعد شيء، و«إليك» إن لم يُردّ';
+END $$;
+ROLLBACK TO mp;
+
+-- MP-34 ما تعرضه القائمة طريقاً هو ما يُجاب به: نازعه صاحبه، أو صار شهرُه قبل شهر البدء، أو انتقل طفلُه ولا يُعرف أسُوّي أم لا.
+-- لكلٍّ جوابٌ مكتوب، لا خطأٌ خام.
+DO $$
+DECLARE _s UUID; _p UUID; _e UUID; _t DATE := public.transfer_today(); _said TEXT;
+        _way TEXT := $q$SELECT string_agg(x->>'way', ' | ') FROM jsonb_array_elements(pg_temp.as_user('officer', 'admin_transfer_exclusions(NULL)')->'items') x$q$;
+BEGIN
+  -- دفعةٌ واحدة وُعد بردّها ثم نازعها صاحبها: كان السؤال ثانيةً يسقط بخطأٍ خام.
+  PERFORM pg_temp.setting(pg_temp.org_a(), pg_temp.month(4)); _s := pg_temp.sponsor(1, 50, _t - 80); _p := pg_temp.first_of(_s);
+  PERFORM pg_temp.month_held(1); PERFORM pg_temp.want('نردّ', 'decider', pg_temp.decide(_s, 'refund'), 'ok');
+  SELECT id INTO _e FROM public.transfer_exclusions WHERE payment_id = _p AND lifted_at IS NULL;
+  PERFORM public.mark_provider_payment(_s, 'fake', 'pay-' || _s, NULL, 'disputed', NULL, 'd-' || _s, 'd-' || _s, 'USD');
+  EXECUTE _way INTO _said; PERFORM pg_temp.is('عند بنكه', _said, 'refund_disputed');
+  PERFORM pg_temp.want('ولا يُسأل', 'plain', format('admin_refund_ask_again(%L, %L)', _e, 'زال سببه'), 'refund_disputed');
+  PERFORM pg_temp.payment_now(_p, 'paid');
+  EXECUTE _way INTO _said; PERFORM pg_temp.is('كسبناها: عاد الوعد وعاد طريقه', _said || ' ' || pg_temp.promises(_s), 'ask 1 50.00');
+  -- خصمٌ بالخطأ وجهةُ طفله بلا إعداد، ثم فُتح إعدادها بشهرٍ بعده، أو انتقل الطفل ولا يُعرف أسُوّي شهرُه الأوّل: طريقُ الخصم واحدٌ لا يتغيّر.
+  _s := pg_temp.sponsor(4, 50, _t - 45); _p := pg_temp.renew(_s, 50, _t - 10); PERFORM pg_temp.move(4, pg_temp.org_c()); PERFORM public.charge_stop_mistake(_s, _p);
+  SELECT id INTO _e FROM public.transfer_exclusions WHERE payment_id = _p AND lifted_at IS NULL;
+  FOREACH _said IN ARRAY ARRAY['بلا إعداد', 'قبل شهر البدء', 'انتقل ولا يُعرف'] LOOP
+    IF _said = 'قبل شهر البدء' THEN PERFORM pg_temp.is('إعداد الثانية', pg_temp.setting(pg_temp.org_c(), pg_temp.month(-1))->>'ok', 'true');
+    ELSIF _said = 'انتقل ولا يُعرف' THEN PERFORM pg_temp.move(4, pg_temp.org_a()); END IF;
+    PERFORM pg_temp.is(_said, (SELECT x->>'way' FROM jsonb_array_elements(pg_temp.as_user('officer', 'admin_transfer_exclusions(NULL)')->'items') x WHERE x->>'id' = _e::text) || ' ' || pg_temp.promises(_s), 'refund_only 1 50.00');
+    PERFORM pg_temp.want(_said || ': ولا يُسأل', 'plain', format('admin_refund_ask_again(%L, %L)', _e, 'زال سببه'), 'refund_only');
+    PERFORM pg_temp.want(_said || ': ولا يُرفع', 'plain', format('admin_transfer_exclusion_lift(%L, %L)', _e, 'زال سببه'), 'refund_only');
+  END LOOP;
+  RAISE NOTICE 'PASS MP-34 كلُّ طريقٍ تعرضه القائمة له جوابٌ مكتوب';
 END $$;
 ROLLBACK TO mp;
 

@@ -139,3 +139,7 @@ END $$;
 CREATE FUNCTION pg_temp.tf_due(_issue UUID) RETURNS numeric LANGUAGE sql STABLE AS $$ SELECT amount FROM public.money_issues WHERE id = _issue $$;
 CREATE FUNCTION pg_temp.tf_out(_issue UUID) RETURNS uuid LANGUAGE sql STABLE AS $$
   SELECT b.id FROM public.bank_refunds b JOIN public.money_issues m ON m.detail->>'source_id' = b.payment_id::text WHERE m.id = _issue AND b.status = 'recorded' $$;
+-- قرارُ «ننتظر أم نردّ» كما يضغطه من قرأ البند الآن: ببصمة ما رآه (`charge_hold_shown`).
+CREATE FUNCTION pg_temp.tf_view(_issue UUID) RETURNS text LANGUAGE sql STABLE AS $$ SELECT public.charge_hold_shown(sponsorship_id)->>'view' FROM public.money_issues WHERE id = _issue $$;
+CREATE FUNCTION pg_temp.tf_decide(_issue UUID, _decision TEXT, _note TEXT) RETURNS text LANGUAGE sql STABLE AS $$
+  SELECT format('admin_charge_hold_decide(%L, %L, %L, %L)', _issue, _decision, _note, pg_temp.tf_view(_issue)) $$;

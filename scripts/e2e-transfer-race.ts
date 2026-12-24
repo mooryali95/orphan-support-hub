@@ -393,8 +393,14 @@ async function main() {
       return { p, g, s: s as string, issue: issue as string };
     };
     type Held = Awaited<ReturnType<typeof monthHeld>>;
-    const decide = (h: Held) => (tx: Tx) =>
-      as(tx, "plain", "admin_charge_hold_decide", [h.issue, "refund", "طال الانتظار فنردّ"]);
+    /** يقرأ البند ثم يقرّر على ما رآه، كما تفعل شاشته. */
+    const decide = (h: Held) => async (tx: Tx) => {
+      const [{ seen } = {}] = await tx`select public.charge_hold_shown(${h.s})->>'view' as seen`;
+      return as(tx, "plain", "admin_charge_hold_decide", [
+        ...[h.issue, "refund", "طال الانتظار فنردّ"],
+        seen,
+      ]);
+    };
     const payRef = (tx: Tx, h: Held) =>
       tx`select provider_payment_id as r from public.sponsorship_payments where id = ${h.p}`;
     const events: [string, string, (h: Held) => (tx: Tx) => Promise<unknown>][] = [
@@ -459,8 +465,10 @@ async function main() {
       check(d!.ok && promised === 2, `${name} والقرار معاً: كلاهما يمضي`, [d, promised]);
       for (let i = 0; i < 2; i += 1) {
         const r = await monthHeld(cur);
-        const [said] = await together(decide(r), told(run(r)));
-        if (!said.ok) throw new Error(`FAIL — ${name}: ${JSON.stringify(said)}`);
+        const [first] = await together(decide(r), told(run(r)));
+        // سبق الخبرُ القرار: لا يُقرَّر ما لم يُرَ، ويمضي القرارُ على ما صار إليه.
+        const said = first.code === "stale_view" ? await left.begin(decide(r)) : first;
+        if (!said.ok) throw new Error(`FAIL — ${name}: ${JSON.stringify([first, said])}`);
       }
     }
     check(true, "عشر جولاتٍ بلا ترتيب: لا تجمّد متبادلاً");

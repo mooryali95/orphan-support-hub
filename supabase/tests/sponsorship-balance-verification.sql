@@ -200,7 +200,7 @@ BEGIN
   FOR _x IN SELECT * FROM public.charge_pauses_due() LOOP PERFORM public.mark_charge_pause_result(_x.stop_id, 'pause', 'ok', NULL); END LOOP;
   PERFORM public.transfer_charge_stop_tick(); PERFORM public.charge_held_month_tick();
   FOR _x IN SELECT id FROM public.money_issues WHERE kind = 'charge_held_month' LOOP
-    PERFORM pg_temp.want('قرار المحجوز', 'plain', format('admin_charge_hold_decide(%L, %L, %L)', _x.id, 'refund', 'طال الانتظار فنردّ'), 'ok'); END LOOP;
+    PERFORM pg_temp.want('قرار المحجوز', 'plain', pg_temp.tf_decide(_x.id, 'refund', 'طال الانتظار فنردّ'), 'ok'); END LOOP;
   PERFORM pg_temp.after(s5, '1', 'refunded', 70);
   SELECT id INTO STRICT _i FROM public.money_issues WHERE sponsorship_id = s6 AND kind = 'refund_due';
   PERFORM pg_temp.want('ردٌّ بالبنك', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L, %L)', _i, _t - 1, 'OUT-6', 'رُدّ من حساب الندوة', pg_temp.tf_due(_i)), 'ok');
@@ -262,7 +262,7 @@ BEGIN
   PERFORM pg_temp.open_a('wamy_bears', _m);
   PERFORM public.charge_held_month_tick();
   SELECT id INTO STRICT _i FROM public.money_issues WHERE sponsorship_id = _s AND kind = 'charge_held_month';
-  PERFORM pg_temp.want('يُردّ', 'decider', format('admin_charge_hold_decide(%L, %L, %L)', _i, 'refund', 'طال الانتظار فنردّ'), 'ok');
+  PERFORM pg_temp.want('يُردّ', 'decider', pg_temp.tf_decide(_i, 'refund', 'طال الانتظار فنردّ'), 'ok');
   PERFORM pg_temp.is('الموعود بردّه ما زال عندنا', pg_temp.parts('USD') || ' | ' || pg_temp.places('USD'), '100 0 0 0 0 0 40 0 0 60 | 40 60 0 0 0 0');
   SELECT id INTO STRICT _i FROM public.money_issues WHERE sponsorship_id = _s AND kind = 'refund_due';
   PERFORM pg_temp.want('ردٌّ بالبنك', 'plain', format('admin_bank_refund_record(%L, %L, %L, %L, %L)', _i, _t, 'OUT-SB4', 'رُدّ من حساب الندوة', pg_temp.tf_due(_i)), 'ok');
