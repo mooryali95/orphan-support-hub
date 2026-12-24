@@ -21,7 +21,8 @@ vi.mock("@tanstack/react-start", () => ({
 }));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 
-const { BankRefundDecision } = await import("./BankRefundDecision");
+const { BANK_REFUND_COPY, BankRefundDecision, confirmedLine } =
+  await import("./BankRefundDecision");
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const written = {
@@ -68,6 +69,23 @@ describe("ردٌّ بتحويلٍ بنكي", () => {
     expect(html).toMatch(/سُجّل أن [^.]*30[^.]*خرج إلى الكافل/);
     expect(html).toContain("data-bank-refund-due");
     expect(html).toMatch(/المطلوب رده الآن [^،]*45\.50/);
+  });
+
+  it("والتأكيد لا يقول إن البند أُغلق وقد بقي منه ما يُرد", () => {
+    const money = (n: number) => `${n} USD`;
+    for (const lang of ["ar", "en"] as const) {
+      const c = BANK_REFUND_COPY[lang];
+      const part = confirmedLine(c, 150, 100, money);
+      expect(part).toContain("50 USD");
+      expect(part).not.toMatch(/أُغلق|closed/);
+      expect(confirmedLine(c, 150, 150, money)).toMatch(/أُغلق|closed/);
+    }
+  });
+
+  it("ولا نقطتان بعد عملةٍ تنتهي بنقطة", () => {
+    const sar = show({ currency: "SAR", recorded: null });
+    const both = show({ currency: "SAR", recorded: written });
+    for (const html of [sar, both]) expect(html.replace(/<[^>]*>/g, " ")).not.toMatch(/\.\s*\./);
   });
 
   it("وحين يتّفقان لا يُقال رقمان", () => {

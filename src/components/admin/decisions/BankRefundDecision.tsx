@@ -14,19 +14,19 @@ import { formatDate, formatMoneyPaid } from "@/lib/format";
 import { defineCopy, useCopy, useLocale } from "@/lib/locale";
 import { readMoney } from "@/lib/transfers";
 
-const COPY = defineCopy("components/admin/decisions/BankRefundDecision", {
+export const BANK_REFUND_COPY = defineCopy("components/admin/decisions/BankRefundDecision", {
   ar: {
     owed: (money: string) => `يُرد ${money} إلى الكافل بتحويل بنكي.`,
     left: (money: string) => `سُجّل أن ${money} خرج إلى الكافل بتحويل بنكي.`,
     dueNow: (money: string) =>
-      `المطلوب رده الآن ${money}، وهو غير المبلغ المسجّل. تؤكّد المبلغ المسجّل وحده، وما بقي بعده يُرد بتحويل آخر.`,
+      `المطلوب رده الآن ${money}، وهو غير المبلغ المسجّل. يُؤكَّد المسجّل وحده، وما بقي بعده يُرد بتحويل آخر.`,
     came: (date: string, ref: string) => `وصل في ${date}، ومرجعه ${ref}.`,
     explain:
       "حوّل المبلغ من البنك أولًا، ثم سجّل مرجعه هنا. يؤكّده مدير آخر من كشف الحساب، فيُسجّل الرد ويصل الكافل خبره ويُغلق البند.",
     date: "تاريخ خروج المبلغ من البنك",
     amount: (currency: string) => `المبلغ الذي خرج من البنك (${currency})`,
     amountHint: (money: string) =>
-      `المطلوب رده الآن ${money}. اكتب المبلغ كما في كشف البنك. إن كان أقل بقي الباقي موعودًا، ويُرد بتحويل آخر.`,
+      `المطلوب رده الآن ${money}، واكتبه كما في كشف البنك. إن كان أقل بقي الباقي موعودًا، ويُرد بتحويل آخر.`,
     reference: "مرجع التحويل",
     note: "ملاحظة",
     noteHint: "من 5 أحرف إلى 500، ويراها المديرون وحدهم.",
@@ -39,6 +39,7 @@ const COPY = defineCopy("components/admin/decisions/BankRefundDecision", {
     reject: "ليس في الكشف",
     saved: "سُجّل، وينتظر مديرًا آخر",
     confirmed: "سُجّل الرد وأُغلق البند",
+    partly: (left: string) => `سُجّل الرد. بقي ${left} يُرد بتحويل آخر.`,
     rejected: "أُلغي التسجيل، والبند ما زال مفتوحًا",
     failed: "تعذّر التنفيذ. حاول من جديد.",
     loadFailed: "تعذّر تحميل البند.",
@@ -66,7 +67,7 @@ const COPY = defineCopy("components/admin/decisions/BankRefundDecision", {
     owed: (money: string) => `${money} goes back to the sponsor by bank transfer.`,
     left: (money: string) => `${money} is recorded as sent to the sponsor by bank transfer.`,
     dueNow: (money: string) =>
-      `${money} is due back now, which is not the recorded amount. You confirm the recorded amount only. Whatever remains after it is returned by another transfer.`,
+      `${money} is due back now, which is not the recorded amount. Only the recorded amount is confirmed. Whatever remains after it is returned by another transfer.`,
     came: (date: string, ref: string) => `It arrived on ${date} with reference ${ref}.`,
     explain:
       "Send the amount from the bank first, then record its reference here. Another admin confirms it from the bank statement. The refund is then recorded, the sponsor is told and the item closes.",
@@ -86,6 +87,8 @@ const COPY = defineCopy("components/admin/decisions/BankRefundDecision", {
     reject: "Not on the statement",
     saved: "Recorded, waiting for another admin",
     confirmed: "The refund is recorded and the item closed",
+    partly: (left: string) =>
+      `The refund is recorded. ${left} is left, to be returned by another transfer.`,
     rejected: "The record was cancelled and the item stays open",
     failed: "This could not be done. Try again.",
     loadFailed: "The item could not load.",
@@ -111,9 +114,19 @@ const COPY = defineCopy("components/admin/decisions/BankRefundDecision", {
   },
 });
 
+/** ما يُقال بعد التأكيد: المسجّل قد يكون أقلّ من المطلوب، فيبقى البند مفتوحاً بما بقي. */
+export function confirmedLine(
+  c: { confirmed: string; partly: (left: string) => string },
+  due: number,
+  recorded: number,
+  money: (n: number) => string,
+): string {
+  return recorded < due ? c.partly(money(due - recorded)) : c.confirmed;
+}
+
 /** ردٌّ بتحويلٍ بنكي: مديرٌ يسجّل ما خرج، ومديرٌ آخر يؤكّده من الكشف. عندها وحده تُكتب الدفعة مردودة. */
 export function BankRefundDecision({ issueId, onDone }: { issueId: string; onDone: () => void }) {
-  const c = useCopy(COPY);
+  const c = useCopy(BANK_REFUND_COPY);
   const locale = useLocale();
   const load = useServerFn(getBankRefund);
   const record = useServerFn(recordBankRefund);
@@ -161,10 +174,10 @@ export function BankRefundDecision({ issueId, onDone }: { issueId: string; onDon
     ]);
     onDone();
   }
-  const settle = (refund: string, confirm: boolean) =>
+  const settle = (refund: NonNullable<typeof recorded>, confirm: boolean) =>
     run(
-      () => decide({ data: { id: issueId, refund, confirm, note: note.trim() } }),
-      confirm ? c.confirmed : c.rejected,
+      () => decide({ data: { id: issueId, refund: refund.id, confirm, note: note.trim() } }),
+      confirm ? confirmedLine(c, amount, refund.amount, money) : c.rejected,
     );
   const spinner = busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />;
   const noteField = (
@@ -215,7 +228,7 @@ export function BankRefundDecision({ issueId, onDone }: { issueId: string; onDon
             <Button
               className="min-h-11"
               disabled={busy}
-              onClick={() => void settle(recorded.id, true)}
+              onClick={() => void settle(recorded, true)}
             >
               {spinner}
               {c.confirm}
@@ -224,7 +237,7 @@ export function BankRefundDecision({ issueId, onDone }: { issueId: string; onDon
               variant="outline"
               className="min-h-11"
               disabled={busy}
-              onClick={() => void settle(recorded.id, false)}
+              onClick={() => void settle(recorded, false)}
             >
               {c.reject}
             </Button>
