@@ -1063,7 +1063,7 @@ BEGIN
 END $$;
 -- ومن وُعد بالردّ يُغيَّر قرارُه من بابٍ واحد: يُسأل ثانيةً، ويقع في ماله ما يقع، ثم يجيب غيرُ من وعد ويُقال له. ثم يُنسى ذلك كلّه.
 CREATE FUNCTION pg_temp.change_mind() RETURNS integer LANGUAGE plpgsql AS $$
-DECLARE _v RECORD; _i UUID; _e UUID; _j JSONB; _child UUID; _op TEXT; _log TEXT := ''; _n INTEGER := 0;
+DECLARE _v RECORD; _i UUID; _e UUID; _j JSONB; _child UUID; _op TEXT; _log TEXT := ''; _n INTEGER := 0; _by TEXT; _other TEXT;
 BEGIN
   SELECT q.* INTO _v FROM pg_temp.mc_now q WHERE q.state = 'paid' AND q.line IS NULL AND q.rest > 0.02 AND NOT q.outside AND NOT q.mute AND NOT q.unsaid AND q.source NOT IN (SELECT w.source FROM pg_temp.mc_wrong w) ORDER BY q.promised > 0, q.n LIMIT 1;
   IF _v.n IS NULL THEN RETURN 0; END IF;
@@ -1093,11 +1093,17 @@ BEGIN
   PERFORM set_config('mc.op', _op, true); _log := _log || ' ' || _op || ' ' || COALESCE(pg_temp.act(_op), '-'); PERFORM pg_temp.check_all();
   SELECT i.id INTO _i FROM public.money_issues i WHERE i.sponsorship_id = _v.s AND i.kind = 'charge_held_month' AND i.status = 'open' AND i.detail ? 'again';
   IF _i IS NULL THEN RETURN 0; END IF;
-  _j := pg_temp.as_user('decider', pg_temp.tf_decide(_i, 'send', 'قرارٌ ثانٍ في الموعود'));
+  -- قد يكون وعد به غيرُ واحد: لا يغيّره أحدٌ ممّن وعد، ويغيّره من لم يعد.
+  SELECT (array_agg(w ORDER BY o) FILTER (WHERE said))[1], (array_agg(w ORDER BY o) FILTER (WHERE NOT said))[1] INTO _by, _other
+    FROM (SELECT p.w, p.o, EXISTS (SELECT 1 FROM public.money_issues m WHERE m.sponsorship_id = _v.s AND m.kind = 'charge_held_month' AND m.detail->>'decision' = 'refund'
+                                     AND NOT m.detail ? 'changed' AND m.resolved_by = pg_temp.who(p.w)) AS said
+            FROM unnest(ARRAY['decider', 'approver2', 'officer', 'plain']) WITH ORDINALITY p(w, o)) q;
+  IF _by IS NULL THEN PERFORM pg_temp.broken('C5 وعدٌ لا يُعرف من وعد به', _log); END IF;
+  _j := pg_temp.as_user(_by, pg_temp.tf_decide(_i, 'send', 'قرارٌ ثانٍ في الموعود'));
   IF pg_temp.code(_j) = 'ok' THEN PERFORM pg_temp.broken('C5 غيّر الوعدَ من وعد', _log); END IF;
   FOREACH _op IN ARRAY CASE pg_temp.rnd(2) WHEN 0 THEN ARRAY['send', 'wait'] ELSE ARRAY['wait'] END LOOP
     CONTINUE WHEN _n > 0;
-    _j := pg_temp.as_user('approver2', pg_temp.tf_decide(_i, _op, 'قرارٌ ثانٍ في الموعود')); _log := _log || ' ' || _op || ':' || pg_temp.code(_j);
+    _j := pg_temp.as_user(_other, pg_temp.tf_decide(_i, _op, 'قرارٌ ثانٍ في الموعود')); _log := _log || ' ' || _op || ':' || pg_temp.code(_j);
     _n := (pg_temp.code(_j) = 'ok')::int;
   END LOOP;
   IF _n = 0 AND pg_temp.code(_j) <> 'refund_recorded' THEN PERFORM pg_temp.broken('C4 وعدٌ لا يُغيَّر من بابه', _log); END IF;
