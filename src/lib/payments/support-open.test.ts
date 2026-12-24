@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { childStartRefusal } from "@/lib/payments.functions";
 import { refuse } from "@/lib/start-refusals";
-import { childSupportRefusal } from "./support-open";
+import { childSupportRefusal, insertRefusal } from "./support-open";
 
 const db = (answers: Record<string, unknown>) => ({
   rpc: async (fn: string) =>
@@ -61,5 +61,37 @@ describe("childSupportRefusal", () => {
     const gate = create.indexOf('refuse("country_not_ready")');
     expect(gate).toBeGreaterThan(0);
     expect(gate).toBeLessThan(create.indexOf(".insert("));
+  });
+});
+
+describe("insertRefusal", () => {
+  // كلّ رمزٍ ترفعه حوارس الإدراج على الكفالات: يمرّ من التنقية كما هو، فإن لم تكن له جملةٌ قرأه الكافل رمزاً
+  const sql = readdirSync("supabase/migrations")
+    .filter((f) => f.endsWith(".sql"))
+    .sort()
+    .map((f) => readFileSync(`supabase/migrations/${f}`, "utf8"))
+    .join("\n");
+  const guards = new Set(
+    [
+      ...sql.matchAll(
+        /BEFORE INSERT[^;]*? ON public\.sponsorships\s[^;]*?EXECUTE FUNCTION public\.(\w+)\(/g,
+      ),
+    ].map((m) => m[1]!),
+  );
+  const codes = [...guards].flatMap((fn) => {
+    const from = sql.lastIndexOf(`FUNCTION public.${fn}()\n`);
+    const body = sql.slice(from, sql.indexOf("END $", from));
+    return [...body.matchAll(/RAISE EXCEPTION '([a-z][a-z0-9_]+)'/g)].map((m) => m[1]!);
+  });
+
+  it("words every code the insert guards raise", () => {
+    expect(codes).toEqual(expect.arrayContaining(["child_reserved", "file_under_verification"]));
+    expect(codes.filter((c) => !insertRefusal(c))).toEqual([]);
+  });
+
+  it("says that another sponsor came first when a visitor's paid month holds the child", () => {
+    expect(insertRefusal("child_reserved")).toEqual(refuse("child_taken"));
+    const src = readFileSync("src/lib/sponsorships.functions.ts", "utf8");
+    expect(src).toContain("insertRefusal(error.message)");
   });
 });

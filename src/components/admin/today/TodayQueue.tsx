@@ -2,7 +2,16 @@ import { PanelSkeleton } from "@/components/admin/PanelState";
 // the panel states themselves, not the overview's wrappers, so «اليوم» skips the overview parts
 import { PanelEmpty as Quiet, PanelFailed as Failed } from "@/components/ui/panel-state";
 import { Clock, Keyboard, Users } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { toast } from "sonner";
 
 import { LoadMore } from "@/components/admin/data/keyset";
@@ -45,6 +54,28 @@ const ChildFileSheet = lazy(() =>
 
 export type WorkTab = "alerts" | "conflicts" | "links" | "updates";
 export type FullScreen = "orphan" | "access" | "integrity";
+
+/**
+ * ما فوق الصفوف كُتب بخطّ المنصّة: سطرٌ يلتفّ حين يصل الخطّ يُهبط ما تحته. ومن تأخّر خطّه ثانيتين لا
+ * ينتظره عملُه.
+ */
+function useTypeSettled(known: boolean): boolean {
+  const [settled, setSettled] = useState(typeof document === "undefined");
+  useLayoutEffect(() => {
+    if (!known || settled) return;
+    let live = true;
+    const go = () => {
+      if (live) setSettled(true);
+    };
+    const late = setTimeout(go, 2000);
+    void document.fonts.ready.then(go);
+    return () => {
+      live = false;
+      clearTimeout(late);
+    };
+  }, [known, settled]);
+  return known && settled;
+}
 
 /**
  * طابور «اليوم»: قائمةٌ واحدة لكل ما ينتظر قراراً، ولوحٌ جانبي للقرار. الإدارة ترى
@@ -95,7 +126,7 @@ export function TodayQueue({
     failed,
     refetch,
   } = useToday(access);
-  const holding = arriving || aboveWaiting;
+  const holding = !useTypeSettled(!arriving && !aboveWaiting);
   useEffect(() => {
     if (!pending) onSettled?.();
   }, [pending, onSettled]);

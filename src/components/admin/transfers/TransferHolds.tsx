@@ -57,7 +57,8 @@ function Hold({
       </p>
       <p>
         {codes.hold[h.reason] ?? codes.hold.review} · {c.holdSince(formatDate(h.since, locale))}
-        {h.note && (
+        {/* وعدُ الرد يكتبه النظام، وسطرُه يعيد ما قبله */}
+        {h.note && h.reason !== "refund_due" && (
           <span className="block text-muted-foreground">
             <bdi>{h.note}</bdi>
           </span>

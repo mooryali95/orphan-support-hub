@@ -49,8 +49,11 @@ const BankRefundDecision = lazy(() =>
   })),
 );
 
-/** تُغلق بوصول خبر الردّ وحده: إغلاقها بملاحظة يُنسي مالاً وُعد صاحبه بردّه. */
-const CLOSES_ITSELF = new Set(["refund_due"]);
+/**
+ * تُغلق بخبر المزوّد وحده. إغلاقها بملاحظة يُنسي مالاً وُعد صاحبه بردّه، أو اشتراكاً ثانياً ما زال يخصم:
+ * لا يُطلب إلغاؤه حين تنتهي الكفالة، ويُقال لصاحبها «لا يُخصم منك شيء».
+ */
+const CLOSES_ITSELF = new Set(["refund_due", "second_subscription"]);
 
 const FIELD_LABELS: Record<string, string> = {
   name: "الاسم",

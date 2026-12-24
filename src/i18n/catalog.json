@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9165,
+ "count": 9166,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -14197,10 +14197,10 @@
   },
   "components/admin/decisions/BankRefundDecision.amountHint": {
    "en": "{0} is due back now. Write the amount as the bank statement shows it. If it is less, the rest stays promised and is returned by another transfer.",
-   "ar": "المطلوب رده الآن {0}. اكتب المبلغ كما في كشف البنك. إن كان أقل بقي الباقي موعودًا، ويُرد بتحويل آخر.",
+   "ar": "المطلوب رده الآن {0}، واكتبه كما في كشف البنك. إن كان أقل بقي الباقي موعودًا، ويُرد بتحويل آخر.",
    "kind": "template",
    "params": 1,
-   "hash": "6afbacb90ffe",
+   "hash": "2f87e2c35e41",
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
   "components/admin/decisions/BankRefundDecision.came": {
@@ -14240,11 +14240,11 @@
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
   "components/admin/decisions/BankRefundDecision.dueNow": {
-   "en": "{0} is due back now, which is not the recorded amount. You confirm the recorded amount only. Whatever remains after it is returned by another transfer.",
-   "ar": "المطلوب رده الآن {0}، وهو غير المبلغ المسجّل. تؤكّد المبلغ المسجّل وحده، وما بقي بعده يُرد بتحويل آخر.",
+   "en": "{0} is due back now, which is not the recorded amount. Only the recorded amount is confirmed. Whatever remains after it is returned by another transfer.",
+   "ar": "المطلوب رده الآن {0}، وهو غير المبلغ المسجّل. يُؤكَّد المسجّل وحده، وما بقي بعده يُرد بتحويل آخر.",
    "kind": "template",
    "params": 1,
-   "hash": "fb49fb62be0f",
+   "hash": "7d3c0b2cb901",
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
   "components/admin/decisions/BankRefundDecision.errors.already_recorded": {
@@ -14401,6 +14401,14 @@
    "kind": "template",
    "params": 1,
    "hash": "725d5f6ea932",
+   "file": "src/components/admin/decisions/BankRefundDecision.tsx"
+  },
+  "components/admin/decisions/BankRefundDecision.partly": {
+   "en": "The refund is recorded. {0} is left, to be returned by another transfer.",
+   "ar": "سُجّل الرد. بقي {0} يُرد بتحويل آخر.",
+   "kind": "template",
+   "params": 1,
+   "hash": "a3cff5d33576",
    "file": "src/components/admin/decisions/BankRefundDecision.tsx"
   },
   "components/admin/decisions/BankRefundDecision.record": {
@@ -15024,10 +15032,10 @@
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.second_subscription": {
-   "en": "The sponsor paid two pages for one sponsorship, so two subscriptions charge it every month. On the provider's dashboard cancel only the subscription named above, and refund what it charged if the sponsor asks. Do not cancel the first one: that ends the sponsorship. If the sponsorship ends before that, we ask for its cancellation ourselves every hour. The item closes by itself once the cancellation is confirmed.",
-   "ar": "دفع الكافل صفحتين لكفالةٍ واحدة، فعليها اشتراكان يُخصم بكلٍّ منهما كل شهر. ألغِ من لوحة المزوّد الاشتراك المذكور أعلاه وحده، ورُدّ ما خُصم به إن طلب صاحبه. لا تُلغِ الأوّل: إلغاؤه يُنهي الكفالة. وإن انتهت الكفالة قبل ذلك طلبنا نحن إلغاءه كل ساعة. ويُغلق البند وحده حين يتأكّد الإلغاء.",
+   "en": "Two subscriptions charge this sponsorship every month. On the provider's dashboard cancel only the subscription named above, and refund what it charged if the sponsor asks. Do not cancel the other one: that ends the sponsorship. The item closes by itself once the cancellation is confirmed.",
+   "ar": "على هذه الكفالة اشتراكان يُخصم بكلٍّ منهما كل شهر. ألغِ من لوحة المزوّد الاشتراك المذكور أعلاه وحده، ورُدّ ما خُصم به إن طلب صاحبه. لا تُلغِ الآخر: إلغاؤه يُنهي الكفالة. ويُغلق البند وحده حين يتأكّد الإلغاء.",
    "kind": "text",
-   "hash": "b48e124b36d8",
+   "hash": "cd5bc29bfa50",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.unknown": {

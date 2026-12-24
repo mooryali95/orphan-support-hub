@@ -116,11 +116,15 @@ async function seedTicket(env = process.env) {
   return res.ok || res.status === 429;
 }
 
-/** ينتظر حتى يجهز نموذج /contact أو يقول إنه تعذّر (المهلة في الصفحة 15 ثانية). */
+/**
+ * ينتظر حتى يجهز نموذج /contact، أو يقول إنه مغلقٌ لغير المسجّلين (لا مفتاح لفحص الإنسان)، أو إنه تعذّر
+ * (المهلة في الصفحة 15 ثانية).
+ */
 async function settleContact(page) {
   await page.waitForFunction(
     () =>
       !!document.querySelector("main form button[type=submit]:not([disabled])") ||
+      !!document.querySelector("main [data-contact-closed]") ||
       !!document.querySelector("main [role=alert]") ||
       !!document.querySelector("main > p[role=status]") ||
       /تعذّر|could not|failed/i.test(document.querySelector("main")?.innerText ?? ""),
@@ -216,6 +220,9 @@ for (const lang of LANGS)
       await settleContact(page);
       const dir = await page.evaluate(() => document.documentElement.dir);
       if (dir !== (lang === "ar" ? "rtl" : "ltr")) failures.push(`${tag} /contact: dir=${dir}`);
+      const closed = page.locator("main [data-contact-closed]");
+      if ((await closed.count()) && !(await closed.locator('a[href^="/auth"]').count()))
+        failures.push(`${tag} /contact: closed to visitors with no way in`);
       await audit(page, `${tag} /contact`, failures, warnings);
       await walkFocus(page, `${tag} /contact`, failures, 20);
       await page.route("**/api/comms/contact", (r) => r.fulfill({ status: 500, body: "x" }));
@@ -239,10 +246,17 @@ for (const lang of LANGS)
           // main يظهر قبل اللوحة الكسولة؛ العنوان h1 هو علامة اكتمالها.
           await settle(page, "h1");
           if (tab === "contacts" && seeded) {
-            // بطاقة الجهة وحقوق البيانات: بحثٌ بالبريد المزروع ثم فتح الجهة.
-            await page.locator("input[type=email]").first().fill(SEED_EMAIL);
+            // بطاقة الجهة وحقوق البيانات: بحثٌ بدولة الرسالة المزروعة ثم فتح صاحبها. من راسلنا بلا حساب لا
+            // يجده البحثُ بالبريد (بريده في lead_addresses وحدها).
+            await page
+              .locator("[data-contact-center] form input[maxlength='2']")
+              .first()
+              .fill("LK");
             await page.keyboard.press("Enter");
-            const openBtn = page.getByRole("button", { name: /^(افتح|Open)$/ });
+            // زرُّ نتيجة البحث وحدها: طابور التذاكر فيه «افتح» أيضاً، ويسبقها في الصفحة
+            const openBtn = page
+              .locator("[data-contact]")
+              .getByRole("button", { name: /^(افتح|Open)$/ });
             // انتظارٌ حتميّ لنتيجة البحث بدل networkidle؛ غيابها يُسجَّل تحذيراً أدناه.
             await openBtn
               .first()
