@@ -1050,6 +1050,17 @@ BEGIN
     PERFORM pg_temp.broken('C4 تحويلٌ لا يُغلق', (SELECT 'وصل ' || received_amount || ' ' || received_currency || ' من ' || total FROM public.transfer_batches WHERE id = _batch) || _log); END IF;
 END $$;
 
+-- كلُّ وعدٍ مفتوحٍ لكفالة: ما تقوله القائمة طريقاً هو جوابُ من يطلبه، ولا خطأ خام. وما نازعه صاحبه يُقال عنه ذلك، لا غيره.
+CREATE FUNCTION pg_temp.ways_answer(_s UUID) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _x RECORD; _t TEXT; _j JSONB;
+BEGIN
+  FOR _x IN SELECT e.id, m.n, COALESCE((SELECT p.status::text FROM public.sponsorship_payments p WHERE p.id = m.source), (SELECT g.status FROM public.guest_supports g WHERE g.id = m.source)) = 'disputed' AS disputed
+      FROM public.transfer_exclusions e JOIN pg_temp.mc_src m ON m.source IN (e.payment_id, e.guest_support_id) WHERE m.s = _s AND e.reason = 'refund_due' AND e.lifted_at IS NULL ORDER BY m.n LOOP
+    _t := (SELECT z->>'way' FROM jsonb_array_elements(pg_temp.as_user('officer', 'admin_transfer_exclusions(NULL)')->'items') z WHERE z->>'id' = _x.id::text);
+    BEGIN _j := pg_temp.as_user('officer', format('admin_refund_ask_again(%L, %L)', _x.id, 'زال سببه')); EXCEPTION WHEN OTHERS THEN PERFORM pg_temp.broken('C5 جوابٌ خام لوعدٍ في القائمة', 'p' || _x.n || ' ' || _t || ' ' || SQLERRM); END;
+    IF pg_temp.code(_j) IS DISTINCT FROM (CASE _t WHEN 'ask' THEN 'ok' ELSE _t END) OR _x.disputed IS DISTINCT FROM (_t = 'refund_disputed') THEN PERFORM pg_temp.broken('C5 القائمة تعرض طريقاً غيرَ ما يُجاب به', 'p' || _x.n || ' ' || COALESCE(_t, 'لا شيء') || ' ' || pg_temp.code(_j)); END IF;
+  END LOOP;
+END $$;
 -- ومن وُعد بالردّ يُغيَّر قرارُه من بابٍ واحد: يُسأل ثانيةً، ويقع في ماله ما يقع، ثم يجيب غيرُ من وعد ويُقال له. ثم يُنسى ذلك كلّه.
 CREATE FUNCTION pg_temp.change_mind() RETURNS integer LANGUAGE plpgsql AS $$
 DECLARE _v RECORD; _i UUID; _e UUID; _j JSONB; _child UUID; _op TEXT; _log TEXT := ''; _n INTEGER := 0;
@@ -1070,6 +1081,10 @@ BEGIN
   _log := _log || 'p' || _v.n || ' قرار:' || pg_temp.code(_j);
   SELECT e.id INTO _e FROM public.transfer_exclusions e JOIN pg_temp.mc_src m ON m.source IN (e.payment_id, e.guest_support_id) WHERE m.s = _v.s AND e.reason = 'refund_due' AND e.lifted_at IS NULL AND m.source NOT IN (SELECT w.source FROM pg_temp.mc_wrong w) ORDER BY m.n LIMIT 1;
   IF _e IS NULL THEN RETURN 0; END IF;
+  -- ونازع صاحبها ما وُعد به عند بنكه: كلُّ طريقٍ تعرضه القائمة هو ما يُجاب به. ثم يُمحى، فلا يغيّر ما بعده.
+  IF NOT current_setting('mc.known')::boolean THEN
+    BEGIN PERFORM set_config('mc.first', _v.s::text, true); PERFORM pg_temp.act('dispute'); PERFORM pg_temp.ways_answer(_v.s); RAISE EXCEPTION 'undo' USING ERRCODE = 'MC007'; EXCEPTION WHEN SQLSTATE 'MC007' THEN NULL; END;
+  END IF;
   PERFORM pg_temp.as_user('officer', format('admin_orphan_unfreeze(%L)', _child));
   _j := pg_temp.as_user('officer', format('admin_refund_ask_again(%L, %L)', _e, 'زال سببه')); _log := _log || ' يُسأل:' || pg_temp.code(_j);
   PERFORM set_config('mc.op', 'again', true); PERFORM pg_temp.check_all();
