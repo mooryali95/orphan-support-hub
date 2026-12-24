@@ -39,8 +39,8 @@ fi
 # DB_TEST_SEEDS="من عدد": الهجرات ثم تتابعات حفظ المال وحدها، على مدىً أوسع من المئتين في كلّ دمج (money-seeds.yml).
 if [ -n "${DB_TEST_SEEDS:-}" ]; then
   read -r first count <<<"$DB_TEST_SEEDS"
-  for ((at = first; at < first + count; at += 250)); do
-    n=$((first + count - at < 250 ? first + count - at : 250))
+  for ((at = first; at < first + count; at += 100)); do
+    n=$((first + count - at < 100 ? first + count - at : 100))
     echo "▸ حفظ المال: البذور $at إلى $((at + n - 1))"
     if ! out=$("${PSQL[@]}" -v first="$at" -v seeds="$n" -f supabase/tests/money-conservation-verification.sql 2>&1); then
       printf '%s\n' "$out" | grep -A40 -m1 -E 'FAIL|ERROR' | cut -c1-2000 | sed 's/^/  ✗ /'
