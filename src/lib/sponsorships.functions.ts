@@ -16,6 +16,7 @@ import { paidTerms } from "@/lib/sponsorship-terms";
 import { onlyFocus } from "@/lib/focus-filter";
 import { callRpc, untypedRpc } from "@/lib/rpc-call";
 import { refuse } from "@/lib/start-refusals";
+import { insertRefusal } from "@/lib/payments/support-open";
 
 /**
  * عملات الدفع لملفٍّ منشور: عملة حاجته، ثم عملة تشغيل دولته والعملة الموحّدة
@@ -345,10 +346,9 @@ export const createSponsorship = createServerFn({ method: "POST" })
       : await supabase.from("sponsorships").insert(row).select("id").single();
 
     if (error) {
-      // شرط الثقة (block_sponsorship_unverified): الملف موسوم أو متعارض أو ينتظر تأكيد المكتب.
-      if (/file_under_verification/.test(error.message)) {
-        return { ok: false as const, ...refuse("file_under_verification") };
-      }
+      // حوارس القاعدة: ملفٌّ قيد التحقّق، أو طفلٌ محجوزٌ لزائرٍ دفع شهره الأوّل.
+      const refused = insertRefusal(error.message);
+      if (refused) return { ok: false as const, ...refused };
       if (payCurrency && /currency_not_payable|charge_currency|charge_amount/.test(error.message)) {
         return { ok: false as const, ...refuse("file_currency", payCurrency, orphan.currency) };
       }

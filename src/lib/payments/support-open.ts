@@ -18,3 +18,12 @@ export async function childSupportRefusal(
   if (file.error || typeof file.data !== "boolean") return refuse("start_failed");
   return refuse(file.data ? "country_not_ready" : "child_under_verification");
 }
+
+/** ما ترفضه حوارس القاعدة عند تسجيل كفالة، بجملته: رمزٌ بلا جملة يقرؤه الكافل رمزاً. */
+export function insertRefusal(message: string): Refusal | null {
+  if (message.includes("file_under_verification")) return refuse("file_under_verification");
+  // دفع زائرٌ شهرها الأوّل ولم يربطه بحسابه بعد
+  if (message.includes("child_reserved")) return refuse("child_taken");
+  if (message.includes("country_emergency")) return refuse("file_unavailable");
+  return null;
+}
