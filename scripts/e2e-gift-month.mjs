@@ -250,6 +250,8 @@ async function openToday(w, key, name, words) {
   const sheet = page.getByRole("dialog");
   await sheet.waitFor();
   await still(page);
+  // `still` تنظر في main، واللوحُ خارجه: ما فيه هيكلٌ ينتظر جوابه لم يُقرأ بعد
+  await sheet.locator(".animate-pulse").first().waitFor({ state: "detached" });
   return { page, row, sheet };
 }
 /** أين التركيز الآن، بعد أن يستقرّ: نصّ ما هو فيه، أو `lost` إن وقع في الفراغ. */
