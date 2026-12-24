@@ -391,7 +391,8 @@ BEGIN
   PERFORM public.admin_orphan_unfreeze(_o);
   PERFORM set_config('request.jwt.claims', _admin, true);
   SET LOCAL ROLE authenticated;
-  SELECT string_agg(DISTINCT x->>'action' || ':' || COALESCE(x->'detail'->>'code', '-') || ':' || (x->>'actor' IS NOT NULL) || ':' || COALESCE(x->'detail'->>'unnamed', '-'), ' ')
+  -- بترتيب الحروف لا بترتيب لغة الخادم: تختلف من قاعدةٍ لأخرى.
+  SELECT string_agg(DISTINCT (x->>'action' || ':' || COALESCE(x->'detail'->>'code', '-') || ':' || (x->>'actor' IS NOT NULL) || ':' || COALESCE(x->'detail'->>'unnamed', '-')) COLLATE "C", ' ')
     INTO _diff FROM jsonb_array_elements(public.admin_decision_log(_o, 'security')->'rows') x;
   IF _diff IS DISTINCT FROM 'sec_mfa_required:review:false:true sec_orphan_frozen:-:false:true sec_orphan_frozen:documents:true:- '
       || 'sec_orphan_frozen:review:false:true sec_orphan_unfrozen:documents:true:- sec_orphan_unfrozen:review:false:true' THEN
