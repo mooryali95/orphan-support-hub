@@ -2040,9 +2040,10 @@ export const STEPS = [
       // ما وصل بتحويلٍ يعود بتحويل: مديرٌ يسجّل ما خرج، ومديرٌ آخر يؤكّده من الكشف
       const back = await openToday(w, "adminA", child.name, "188");
       const out = `OUT-${run}`;
-      await back.sheet.locator('input[type="date"]').fill(today());
-      await back.sheet.locator('input[dir="ltr"]').fill(out);
-      await back.sheet.locator("textarea").fill("حُوّل من حساب الندوة إلى حسابها");
+      await back.sheet.locator("#bank-refund-day").fill(today());
+      await back.sheet.locator("#bank-refund-amount").fill("188");
+      await back.sheet.locator("#bank-refund-reference").fill(out);
+      await back.sheet.locator("#bank-refund-note").fill("حُوّل من حساب الندوة إلى حسابها");
       await w.shot(back.page, "16-refund-by-bank-transfer");
       await back.sheet.getByRole("button", { name: "سجّل الرد" }).click();
       await back.sheet.waitFor({ state: "detached" });
