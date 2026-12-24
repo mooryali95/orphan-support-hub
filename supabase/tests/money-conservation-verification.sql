@@ -175,8 +175,10 @@ CREATE FUNCTION pg_temp.rest_of(_s UUID) RETURNS text LANGUAGE sql AS $$
    WHERE q.id NOT IN (SELECT w.source FROM pg_temp.mc_wrong w) AND NOT EXISTS (SELECT 1 FROM pg_temp.mc_now v WHERE v.source = q.id AND (v.gone OR v.outside OR v.mute OR v.rest <= 0)) $$;
 -- وقع في مالها شيءٌ والشاشة مفتوحة: لا يُقرَّر بما رآه من فتحها، أيّاً كان جوابه.
 CREATE FUNCTION pg_temp.stale(_issue UUID, _s UUID) RETURNS text LANGUAGE plpgsql AS $$
-DECLARE _view TEXT := pg_temp.tf_view(_issue); _was TEXT := pg_temp.rest_of(_s); _what TEXT; _said TEXT; _code TEXT;
+DECLARE _view TEXT := pg_temp.tf_view(_issue); _was TEXT; _what TEXT; _said TEXT; _code TEXT;
 BEGIN
+  -- الصورة قبلها من هذه اللحظة: محاولةٌ في الخطوة نفسها رُفض آخرُها قد غيّرت أوّلُها إعداد الجهة، فلا يُقاس على صورةٍ من قبلها.
+  PERFORM pg_temp.check_all(); _was := pg_temp.rest_of(_s);
   PERFORM set_config('mc.first', _s::text, true);
   _said := 'والشاشة مفتوحة ' || COALESCE(pg_temp.act(pg_temp.one('renew', 'refund_part', 'refund_full', 'dispute')), '-');
   PERFORM set_config('mc.first', '', true); PERFORM pg_temp.check_all();
@@ -762,8 +764,12 @@ BEGIN
       FROM public.transfer_batches b WHERE b.status = 'recorded' AND (b.received_ok_at IS NOT NULL OR (b.received_currency = b.currency AND b.received_amount >= public.transfer_effective_total(b.id)))) q WHERE q.total > q.received_amount;
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C2 يُسلَّم أكثرُ ممّا وصل', _bad); END IF;
   -- C4 وما يحقّ للأسرة يُعدّ في اليد: لا سنتَ في روبيةٍ ولا في فرنك. وما ترك التقريبُ من التحويل كلّه أقلّ من وحدةٍ لكلّ صفّ.
-  SELECT string_agg(q.cur || ' ' || q.due, ' ؛ ') INTO _bad FROM (SELECT COALESCE(b.received_currency, b.currency) AS cur, public.transfer_row_due(d.id) AS due
-      FROM public.transfer_batches b JOIN public.disbursements d ON d.batch_id = b.id WHERE b.received_on IS NOT NULL) q WHERE q.due % pg_temp.coin(q.cur) <> 0;
+  -- إلا صفّاً عاد مالُه من الجهة: لا يُسلَّم منه شيء، ويُعدّ بما ردّه البنك بسنتاته، لا بغيره.
+  SELECT string_agg(q.cur || ' ' || q.due, ' ؛ ') INTO _bad FROM (SELECT COALESCE(b.received_currency, b.currency) AS cur, public.transfer_row_due(d.id) AS due,
+             CASE WHEN d.status = 'returned' AND d.handed_amount IS NULL THEN (SELECT sum(t.amount) FROM public.transfer_returns t
+               WHERE t.disbursement_id = d.id AND t.kind = 'return' AND NOT t.before_receipt AND t.state = 'confirmed') END AS back
+      FROM public.transfer_batches b JOIN public.disbursements d ON d.batch_id = b.id WHERE b.received_on IS NOT NULL) q
+    WHERE q.due % pg_temp.coin(q.cur) <> 0 AND q.due IS DISTINCT FROM q.back;
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C4 نصيبٌ لا يُسلَّم بنقد عملته', _bad); END IF;
 
   -- C3 وشهرُ من انتقل ولم يُقل فيه شيء يُسأل عنه بما بقي منه بعد سجلّ الدعم والردّ، لا بما دُفع.
@@ -830,10 +836,11 @@ BEGIN
    WHERE v.promised > 0 AND v.source NOT IN (SELECT w.source FROM pg_temp.mc_wrong w)
      AND NOT EXISTS (SELECT 1 FROM public.money_issues i WHERE i.sponsorship_id = v.s AND i.kind = 'charge_held_month' AND i.resolved_by IS NOT NULL AND i.detail->>'decision' = 'refund' AND NOT i.detail ? 'changed');
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C5 وعدٌ لم يقله أحد', _bad); END IF;
-  -- والقرار المفتوح بعد دور الساعة يقول سببه كما هو، ومبلغُه مجموعُ ما يُردّ فيه.
+  -- والقرار المفتوح بعد دور الساعة يقول سببه كما هو، ومبلغُه مجموعُ ما يُردّ فيه. وما أُعيد سؤاله يُعدّ فيه كلُّ ما وُعد به ولم يُردّ
+  -- بعد، ولو سُجّل ردُّه من البنك: يقف الجواب حتى يُؤكَّد أو يُرفض، ولا يُغلق السؤال قبله.
   SELECT string_agg(q.cause || ' ' || q.amount || ' والصواب ' || q.why || ' ' || q.want, ' ؛ ') INTO _bad FROM (
     SELECT i.detail->>'cause' AS cause, COALESCE(i.amount, 0) AS amount, CASE WHEN o.exited_at IS NOT NULL THEN 'left' WHEN s.status IN ('completed', 'cancelled') AND s.end_reason <> 'sponsor_cancelled' THEN 'ended' ELSE 'held' END AS why,
-           (SELECT COALESCE(sum(v.rest), 0) FROM pg_temp.mc_now v WHERE v.s = i.sponsorship_id AND v.state = 'paid' AND v.rest > 0 AND NOT v.gone AND NOT v.outside AND NOT v.unsaid AND NOT v.mute AND v.source NOT IN (SELECT w.source FROM pg_temp.mc_wrong w) AND (v.promised + v.bank_recorded = 0 OR i.detail ? 'again' AND v.bank_recorded = 0)) AS want
+           (SELECT COALESCE(sum(v.rest), 0) FROM pg_temp.mc_now v WHERE v.s = i.sponsorship_id AND v.state = 'paid' AND v.rest > 0 AND NOT v.gone AND NOT v.outside AND NOT v.unsaid AND NOT v.mute AND v.source NOT IN (SELECT w.source FROM pg_temp.mc_wrong w) AND (v.promised + v.bank_recorded = 0 OR i.detail ? 'again')) AS want
       FROM public.money_issues i JOIN public.sponsorships s ON s.id = i.sponsorship_id JOIN public.orphans o ON o.id = s.orphan_id WHERE i.kind = 'charge_held_month' AND i.status = 'open') q
    WHERE current_setting('mc.op') = 'month' AND (q.cause <> q.why OR q.amount <> q.want);
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C5 القرار المفتوح يقول غير حاله', _bad); END IF;
@@ -876,7 +883,10 @@ BEGIN
       OR (q.correction > 0 AND q.refunded + q.disputed = 0) OR (q.free > 0) <> (q.place IS NOT NULL) OR (q.place = 'blocked' AND q.reason IS NULL);
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('C1 الأماكن لا تساوي المدفوع', _bad); END IF;
   SELECT string_agg('p' || q.n || ' ' || q.what, ' ؛ ') INTO _bad FROM (
-    SELECT p.n, CASE WHEN p.refunded <> v.refunded THEN 'مردود' WHEN p.promised <> CASE WHEN v.state = 'paid' THEN GREATEST(v.promised, v.bank_recorded) ELSE p.promised END THEN 'موعود ' || p.promised || '/' || v.promised || '/' || v.bank_recorded
+    SELECT p.n, CASE WHEN p.refunded <> v.refunded THEN 'مردود' WHEN p.promised <> CASE WHEN v.state = 'paid' THEN GREATEST(v.promised, v.bank_recorded) ELSE p.promised END
+                  -- وقرارُ ردٍّ قائم يشمل ما دخل حسابَ التحويل بعده بتبديل إعداد: هو موعودٌ كلّه من ساعته، ويُكتب بندُه في الدور القادم.
+                  AND NOT (current_setting('mc.op') <> 'month' AND v.promised + v.bank_recorded = 0 AND p.promised = v.rest AND EXISTS (SELECT 1 FROM public.money_issues i
+                    WHERE i.sponsorship_id = v.s AND i.kind = 'charge_held_month' AND i.detail->>'decision' = 'refund' AND NOT i.detail ? 'changed')) THEN 'موعود ' || p.promised || '/' || v.promised || '/' || v.bank_recorded
              WHEN v.gone AND p.sent + p.received + p.handed + p.waiting + p.returned_short + p.lost <> v.line_amount THEN 'خارجٌ في تحويل'
              WHEN NOT v.gone AND p.sent + p.received + p.handed + p.waiting + p.returned_short + p.lost <> 0 THEN 'لم يخرج'
              WHEN p.handed > 0 AND v.row_status <> 'delivered' THEN 'سُلّم بلا تأكيد' END AS what
@@ -1197,9 +1207,12 @@ DECLARE _log TEXT[]; _op TEXT; _res TEXT; _moved BOOLEAN; _start TIMESTAMPTZ := 
         _back TEXT[] := ARRAY['mistake', 'mistake', 'mistake', 'hold', 'hold', 'freeze', 'month', 'month', 'month', 'decide', 'decide', 'decide', 'bank_out', 'bank_out', 'bank_out', 'bank_seen', 'bank_seen', 'bank_seen', 'lift', 'exit', 'exit',
           'draft', 'draft', 'approve', 'approve', 'void', 'refund_part', 'refund_full', 'dispute', 'dispute_won', 'move', 'setting', 'suspend', 'send', 'cancel', 'pause', 'pause', 'late', 'guest', 'claim', 'stray', 'stray_back', 'quit', 'refund_part', 'say', 'say', 'decide', 'bank_out', 'bank_seen', 'bank_seen'];
         _gap TEXT[] := ARRAY['say', 'say', 'say', 'leave_gap', 'leave_gap', 'spend', 'exit', 'month', 'freeze', 'decide', 'decide', 'decide', 'late', 'renew', 'settle', 'send', 'send', 'void', 'refund_part', 'bank_out', 'bank_seen', 'lift', 'setting', 'cancel'];
+        -- ما لا ينجح إلا في حالٍ نادر يُسحب أكثر من غيره: عمليةٌ تنجح مرّتين في مئتين قد لا تنجح في مدىً كامل، فيسقط الاختبار بلا خطأ.
+        _rare TEXT[] := ARRAY['undo', 'undo', 'undo', 'batch', 'batch', 'receive', 'receive', 'claim', 'claim', 'pause', 'back_decide', 'problem',
+          'freeze', 'month', 'month', 'decide', 'decide', 'decide', 'decide', 'decide', 'bank_out', 'bank_out', 'bank_out', 'bank_out', 'bank_out', 'bank_seen', 'bank_seen', 'bank_seen', 'dispute_won', 'dispute_won'];
         _mix TEXT[]; _mode INTEGER; _never TEXT; _gaps INTEGER := 0; _twice INTEGER := 0; _seed INTEGER; _from INTEGER := current_setting('mc.from')::int; _to INTEGER := current_setting('mc.to')::int;
         -- بذورٌ كشفت خطأً من قبل خارج المئتين الأولى: تُعاد في كلّ تشغيلٍ كامل قبل غيرها.
-        _known INTEGER[] := CASE WHEN _to - _from >= 199 THEN ARRAY[9511, 9583, 10031, 10279, 10655] ELSE '{}'::int[] END; _k INTEGER := 0;
+        _known INTEGER[] := CASE WHEN _to - _from >= 199 THEN ARRAY[9511, 9583, 10031, 10279, 10655, 300537, 400152, 400187, 500122, 500175] ELSE '{}'::int[] END; _k INTEGER := 0;
 BEGIN
   LOOP
     _k := _k + 1; _seed := COALESCE(_known[_k], _from + _k - 1 - cardinality(_known));
@@ -1209,7 +1222,7 @@ BEGIN
       -- ما كُتب خطؤه من قبل يُعاد بخطواته كما كانت: لا يُزاد في صفوفه ما لم يكن فيها.
       PERFORM set_config('mc.known', (_seed = ANY ('{9511,9583,10031,10279,10655}'))::text, true);
       _mode := _seed % 4; _mix := CASE _mode WHEN 1 THEN _all || _road || _road || _road WHEN 2 THEN _all || _back || _back || _back WHEN 3 THEN _all || _gap || _gap || _gap ELSE _all || _road || _back END;
-      IF current_setting('mc.known')::boolean THEN _mix := array_remove(array_remove(_mix, 'recount'), 'mistake'); END IF;
+      IF current_setting('mc.known')::boolean THEN _mix := array_remove(array_remove(_mix, 'recount'), 'mistake'); ELSE _mix := _mix || _rare || _rare; END IF;
       FOR _i IN 1 .. 14 LOOP
         -- البداية مالٌ وإعداد، ثم ما تأتي به البذرة. وما لا محلّ له في هذا الحال أو رُفض يُسحب غيره.
         FOR _try IN 1 .. 12 LOOP
@@ -1220,7 +1233,9 @@ BEGIN
                       ELSE pg_temp.one('setting', 'setting', 'draft', 'guest', 'bank') END;
           _log[_i] := _op; PERFORM set_config('mc.op', _op, true), set_config('mc.i', _i::text, true), set_config('mc.did', '', true); _res := COALESCE(pg_temp.act(_op), '-'); _log[_i] := _op || ' ' || _res;
           IF _op IN ('hand', 'confirm', 'undo', 'spend') THEN _res := regexp_replace(_res, '^.* ؛ ', ''); END IF;
-          _moved := _res <> '-' AND (_res !~ 'رُفض|يكفله|خرج' OR _op = 'send' AND _res ~ 'تجهيز ok' OR _op = 'move' AND _res ~ '^. إلى');
+          _moved := _res <> '-' AND (_res !~ 'رُفض|يكفله|خرج' OR _op = 'send' AND _res ~ 'تجهيز ok' OR _op = 'move' AND _res ~ '^. إلى'
+            -- نصفُها الأوّل وقع فهي خطوةٌ تمّت: لا يُسحب بعدها غيرُها فيُنسب إليه ما غيّرته هي.
+            OR _op = 'leave_gap' AND _res ~ '(^| ؛ )([0-9] إلى|إعداد [^؛]* ok)');
           EXIT WHEN _moved OR current_setting('mc.did') <> '';
         END LOOP;
         PERFORM pg_temp.check_all();
@@ -1235,6 +1250,8 @@ BEGIN
       IF _seed % 3 = 0 OR _k <= cardinality(_known) THEN
         BEGIN _turn := pg_temp.change_mind(); _seen := current_setting('mc.stale')::int; RAISE EXCEPTION 'undo' USING ERRCODE = 'MC008'; EXCEPTION WHEN SQLSTATE 'MC008' THEN _again := _again + _turn; _stale := _stale + _seen - current_setting('mc.stale')::int; END;
       END IF;
+      -- وآخرُ كلّ تتابعٍ دورُ الساعة: ما أُجّل إليه يجب أن يكون قد كُتب.
+      PERFORM set_config('mc.op', 'month', true); PERFORM pg_temp.act('month'); PERFORM pg_temp.check_all();
       _twice := _twice + (pg_temp.give_back() > 1)::int; _stale := _stale + current_setting('mc.stale')::int;
       RAISE EXCEPTION 'undo' USING ERRCODE = 'MC009';
     EXCEPTION WHEN SQLSTATE 'MC009' THEN _done := _done + 1;
