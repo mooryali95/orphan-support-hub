@@ -93,6 +93,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       accept: "راجع المبلغ الذي وصل الجهة، ثم اقبله",
       gap: "عاد من المال أقلّ ممّا يجب: احسب الباقي",
       moved: "أشهرٌ لأطفالٍ انتقلوا إلى هذه الجهة: قل أسُوّيت عند جهتها الأولى أم تُرسل",
+      moved_nobody:
+        "أشهرٌ لأطفالٍ انتقلوا إلى هذه الجهة، ولا أحد يستطيع أن يجيب عنها: كلّ مديرٍ يملك إحدى الجهتين. يلزم مديرٌ جديد لا يملك أيّاً منهما.",
     },
 
     // ما يلزم أولاً
@@ -676,6 +678,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       gap: "Less money came back than it should: account for the rest",
       moved:
         "Months of children who moved to this organization: say if their first organization settled them or if they are sent",
+      moved_nobody:
+        "Months of children who moved to this organization, and nobody can answer for them: every admin owns one of the two organizations. A new admin who owns neither is needed.",
     },
 
     setupTitle: "What is needed before the first transfer",

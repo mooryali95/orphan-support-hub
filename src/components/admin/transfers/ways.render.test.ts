@@ -124,6 +124,17 @@ describe("أشهرُ من انتقل خطوةٌ تنتظر المدير", () => 
     for (const r of rows.slice(0, 2)) expect(r).not.toMatch(/TB-|null/);
     expect(rows[2]).toContain("TB-000007");
   });
+
+  it("ولا مديرَ يستطيع أن يجيب: تقول إنّ مديراً جديداً يلزم، ولا زرّ يُفتح على رفض", () => {
+    const none = html(TransferBatches, {}, [
+      [["focus-countries"], ["LK"]],
+      [["transfers", "turns"], { ok: true, data: [turn({ turn: "moved_nobody" })] }],
+    ]);
+    const row = none.split("<li ")[1]!.split("</li>")[0]!;
+    expect(words(row)).toMatch(/كلّ مديرٍ يملك إحدى الجهتين.*يلزم مديرٌ جديد.*دار الرجاء.*دفعتان/);
+    expect(row).not.toContain("<button");
+    expect(out.split("<li ")[1]).toContain("<button");
+  });
 });
 
 describe("معتمِدان لا واحد", () => {

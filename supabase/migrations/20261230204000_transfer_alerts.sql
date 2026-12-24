@@ -36,7 +36,7 @@ BEGIN
     _n := _n + 1;
   END LOOP;
   -- وأشهرٌ لأطفالٍ انتقلوا صارت تنتظر قول مدير (فُعّل إعدادُ جهتهم اليوم): يُقال مرّةً لكلّ شهر، لمن يستطيع أن يجيب. فقد يكون
-  -- سؤالُها وُلد بعد أن نُبّه على تأخّرها بشهور.
+  -- سؤالُها وُلد بعد أن نُبّه على تأخّرها بشهور. وإن لم يستطع أحدٌ قيل لهم كلّهم: لا يُختم «نُبّه عليها» ولم يُنبَّه أحد.
   FOR _c IN
     SELECT o.country_code, k.name_ar, count(*) AS waiting, array_agg(m.source_id) AS sources, array_agg(m.org_id) AS now_at, array_agg(m.from_org) AS paid_at
       FROM public.transfer_moved_open(NULL) m JOIN public.orphans o ON o.id = m.orphan_id JOIN public.countries k ON k.code = o.country_code
@@ -45,7 +45,8 @@ BEGIN
      ORDER BY o.country_code LIMIT GREATEST(1, LEAST(COALESCE(_limit, 200), 500))
   LOOP
     FOR _admin IN SELECT DISTINCT r.user_id FROM public.user_roles r WHERE r.role = 'admin' AND EXISTS (
-        SELECT 1 FROM unnest(_c.now_at, _c.paid_at) x(a, b) WHERE NOT EXISTS (SELECT 1 FROM public.care_organizations c WHERE c.id IN (x.a, x.b) AND c.owner_id = r.user_id)) LOOP
+        SELECT 1 FROM unnest(_c.now_at, _c.paid_at) x(a, b) WHERE NOT EXISTS (SELECT 1 FROM public.care_organizations c WHERE c.id IN (x.a, x.b) AND c.owner_id = r.user_id)
+            OR NOT public.transfer_moved_has_judge(x.a, x.b)) LOOP
       PERFORM public.notify(_admin, 'other', 'أشهرٌ تنتظر قولك قبل أن تُرسل',
         format('عدد الدفعات في %s لأطفالٍ انتقلوا إلى جهةٍ أخرى بعد أن دُفعت: %s. لا تُرسل حتى يقول مديرٌ هل سُوّيت باليد عند جهتها الأولى. تجدها في التحويلات.', _c.name_ar, _c.waiting),
         '/admin?tab=transfers', 'transfer_moved', NULL);

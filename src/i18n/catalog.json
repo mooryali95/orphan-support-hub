@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 8956,
+ "count": 8957,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -23111,6 +23111,13 @@
    "ar": "أشهرٌ لأطفالٍ انتقلوا إلى هذه الجهة: قل أسُوّيت عند جهتها الأولى أم تُرسل",
    "kind": "text",
    "hash": "c69cb5478406",
+   "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/copy.turn.moved_nobody": {
+   "en": "Months of children who moved to this organization, and nobody can answer for them: every admin owns one of the two organizations. A new admin who owns neither is needed.",
+   "ar": "أشهرٌ لأطفالٍ انتقلوا إلى هذه الجهة، ولا أحد يستطيع أن يجيب عنها: كلّ مديرٍ يملك إحدى الجهتين. يلزم مديرٌ جديد لا يملك أيّاً منهما.",
+   "kind": "text",
+   "hash": "4f4aa2e53308",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.turn.recheck": {

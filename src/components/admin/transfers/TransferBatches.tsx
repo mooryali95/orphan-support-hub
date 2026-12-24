@@ -73,6 +73,25 @@ const TONE: Record<BatchSummary["status"], ChipTone> = {
   cancelled: "neutral",
 };
 
+/** خطوةٌ يفتحها زرّها. وما لا يستطيع أحدٌ أن يجيب عنه يُقرأ ولا يُفتح: وراءه رفضٌ لا باب. */
+function TurnRow({ onOpen, children }: { onOpen: (() => void) | null; children: ReactNode }) {
+  const row =
+    "flex min-h-11 w-full items-center justify-between gap-4 rounded-2xl border-2 border-primary/50 bg-primary/5 p-4 text-start";
+  if (!onOpen) return <div className={row}>{children}</div>;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        row,
+        "transition-colors duration-(--duration-fast) hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
 function Turns({ turns, onOpen }: { turns: Turn[]; onOpen: (t: Turn) => void }) {
   const c = useCopy(TRANSFERS_COPY);
   const locale = useLocale();
@@ -82,11 +101,7 @@ function Turns({ turns, onOpen }: { turns: Turn[]; onOpen: (t: Turn) => void }) 
       <ul className="mt-3 grid gap-3 lg:grid-cols-2">
         {turns.map((t) => (
           <li key={`${t.id}:${t.currency}:${t.turn}`} data-turn={t.turn}>
-            <button
-              type="button"
-              onClick={() => onOpen(t)}
-              className="flex min-h-11 w-full items-center justify-between gap-4 rounded-2xl border-2 border-primary/50 bg-primary/5 p-4 text-start transition-colors duration-(--duration-fast) hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
+            <TurnRow onOpen={t.turn === "moved_nobody" ? null : () => onOpen(t)}>
               <span className="min-w-0">
                 <span className="block text-body font-bold">{c.turn[t.turn]}</span>
                 <span className="block text-small leading-7">
@@ -100,15 +115,17 @@ function Turns({ turns, onOpen }: { turns: Turn[]; onOpen: (t: Turn) => void }) 
                       <bdi dir="ltr">{t.batch_no}</bdi>
                     </>
                   )}
-                  {t.turn === "moved" && ` · ${c.payments(t.count)}`}
+                  {t.turn.startsWith("moved") && ` · ${c.payments(t.count)}`}
                   {t.turn === "confirm" && ` · ${c.handovers(t.count)}`}
                 </span>
               </span>
               <span className="flex shrink-0 items-center gap-2 text-body font-bold">
                 {t.total !== null && <Cash amount={t.total} currency={t.currency} />}
-                <DirIcon sense="forward" kind="arrow" aria-hidden="true" className="size-4" />
+                {t.turn !== "moved_nobody" && (
+                  <DirIcon sense="forward" kind="arrow" aria-hidden="true" className="size-4" />
+                )}
               </span>
-            </button>
+            </TurnRow>
           </li>
         ))}
       </ul>

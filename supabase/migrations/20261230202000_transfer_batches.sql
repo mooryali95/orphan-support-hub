@@ -832,6 +832,13 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
      AND x.state = 'paid' AND x.batch_id IS NULL AND x.paid - x.refunded - x.in_fund > 0 AND x.promised = 0 AND NOT x.came_back
 $$;
 
+-- أفي المديرين من يجيب عن شهرٍ انتقل صاحبه بين جهتين؟ لا يجيب صاحبُ إحداهما، فإن ملك كلُّ مديرٍ واحدةً منهما لزم مديرٌ جديد.
+CREATE FUNCTION public.transfer_moved_has_judge(_org UUID, _from UUID) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.user_roles r WHERE r.role = 'admin'
+     AND NOT EXISTS (SELECT 1 FROM public.care_organizations c WHERE c.id IN (_org, _from) AND c.owner_id = r.user_id))
+$$;
+
 CREATE FUNCTION public.admin_transfer_moved_decide(_orphan UUID, _sources UUID[], _send BOOLEAN, _reason TEXT) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _org UUID; _cc TEXT; _want INTEGER := (SELECT count(DISTINCT s) FROM unnest(_sources) s); _n INTEGER;
@@ -1820,7 +1827,7 @@ REVOKE ALL ON FUNCTION
   public.transfer_batch_authorise(UUID, TEXT), public.transfer_batch_record(UUID, TEXT, NUMERIC, DATE, TEXT),
   public.transfer_batch_not_sent(UUID, TEXT), public.admin_transfer_exclusion_set(TEXT, UUID, TEXT, TEXT),
   public.admin_transfer_exclusion_lift(UUID, TEXT), public.admin_transfer_exclusions(TEXT),
-  public.transfer_moved_open(TEXT, UUID), public.admin_transfer_moved_decide(UUID, UUID[], BOOLEAN, TEXT),
+  public.transfer_moved_open(TEXT, UUID), public.transfer_moved_has_judge(UUID, UUID), public.admin_transfer_moved_decide(UUID, UUID[], BOOLEAN, TEXT),
   public.transfer_batches_list(TEXT), public.transfer_batch_get(UUID), public.transfer_support_open(UUID)
   FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.claim_guest_support_core(TEXT) FROM service_role;

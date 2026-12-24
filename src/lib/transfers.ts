@@ -201,8 +201,8 @@ export const movedCount = (b: Pick<TransferBoard, "coverage">): number =>
 /** الخطوات الأربع التي تقول القاعدة لِمَ لا يعملها القارئ. */
 export type WhyKey = "submit" | "authorise" | "record" | "confirm";
 /** ومعها: قيل إنه لم يُرسل، ومبلغٌ وصل ينتظر من يقبله، ومالٌ ناقصٌ في الحساب. */
-/** `moved`: أشهرٌ لأطفالٍ انتقلوا تنتظر قول مدير، قبل أيّ تحويل: `id` الجهة، ولا رقم تحويل. */
-export type TurnKind = WhyKey | "recheck" | "accept" | "gap" | "moved";
+/** `moved`: أشهرٌ لأطفالٍ انتقلوا تنتظر قول مدير، قبل أيّ تحويل: `id` الجهة، ولا رقم تحويل. و`moved_nobody`: كلُّ مديرٍ يملك إحدى الجهتين. */
+export type TurnKind = WhyKey | "recheck" | "accept" | "gap" | "moved" | "moved_nobody";
 export type Turn = {
   id: string;
   batch_no: string | null;
