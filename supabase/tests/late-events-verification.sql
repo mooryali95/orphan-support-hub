@@ -12,7 +12,7 @@ INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
   ('b4a00000-0000-4000-8000-000000000002', 'late-2@example.test', now());
 INSERT INTO public.orphans (id, code, display_name, monthly_need, currency, status, approved_at, country, country_code)
 SELECT ('b4c00000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'LATE-' || n, 'اسمٌ سرّيّ ' || n, 300, 'USD',
-       'approved', now(), 'SN', 'SN' FROM generate_series(1, 40) n;
+       'approved', now(), 'SN', 'SN' FROM generate_series(1, 50) n;
 SELECT pg_temp.tf_open('SN');
 
 -- كفالةٌ جارية دفع صاحبها شهرها الأوّل قبل `_ago`.
@@ -714,5 +714,31 @@ BEGIN
   IF _e::text LIKE '%wipe@%' OR _e::text NOT LIKE '%evt_er_late%' OR pg_temp.names('late') OR pg_temp.names('renew') OR NOT pg_temp.names('new') THEN
     RAISE EXCEPTION 'FAIL — ما وصل بعد المحو: % % % %', _e::text LIKE '%wipe@%', pg_temp.names('late'), pg_temp.names('renew'), pg_temp.names('new'); END IF;
   RAISE NOTICE 'PASS — المحو يشمل الحمولات، والمال يُطبَّق بعده بلا هوية';
+END $$;
+
+-- ١٥) خبرُ الاشتراك الثاني بلا مرجعنا (المزوّد لا يعيد metadata في كلّ حدث): صاحبه من سُمّي في بنده، مفتوحاً كان أو مغلقاً.
+DO $$
+DECLARE _s UUID := pg_temp.live(39, interval '40 days');
+BEGIN
+  IF public.provider_event_target('creem', 'sub_t39', 'tran_t39_new') IS NOT NULL THEN RAISE EXCEPTION 'FAIL — اشتراكٌ لا نعرفه وجد صاحباً'; END IF;
+  PERFORM pg_temp.pay(_s, 'tran_t39_a', interval '8 days', 'sub_t39');
+  IF public.provider_event_target('creem', 'sub_t39', 'tran_t39_new')->>'sponsorship_id' IS DISTINCT FROM _s::text THEN RAISE EXCEPTION 'FAIL — تجديدُ الثاني بلا مرجعٍ لا يجد كفالته'; END IF;
+  PERFORM pg_temp.state(_s, 'cancelled', interval '1 day', 'sub_t39');
+  IF public.provider_event_target('creem', 'sub_t39', NULL)->>'sponsorship_id' IS DISTINCT FROM _s::text
+     OR public.provider_event_target('other', 'sub_t39', NULL) IS NOT NULL THEN RAISE EXCEPTION 'FAIL — خبرُه بعد أن أُغلق بندُه'; END IF;
+  RAISE NOTICE 'PASS — خبرُ الاشتراك الثاني بلا مرجعٍ يجد كفالته';
+END $$;
+
+-- ١٦) خصمٌ سبق نهاية الكفالة ووصل خبرُه بعدها: خبرٌ وحده بكيانٍ وحده، فلا يُقرأ بالإنجليزية كأنه خصمٌ جديد.
+DO $$
+DECLARE _s UUID := pg_temp.live(48, interval '70 days');
+BEGIN
+  PERFORM pg_temp.state(_s, 'cancelled', interval '30 days');
+  DELETE FROM public.notifications WHERE entity_id = _s;
+  PERFORM pg_temp.pay(_s, 'tran_z48', interval '40 days');
+  IF (SELECT entity FROM public.notifications WHERE entity_id = _s) IS DISTINCT FROM 'sponsorship_late_end'
+     OR pg_temp.bodies(_s) NOT LIKE '%عن شهر ' || pg_temp.month_of('tran_z48') || ' قبل أن تنتهي كفالتك، ولن يُخصم منك شيء بعدها.%' THEN
+    RAISE EXCEPTION 'FAIL — خصمٌ سبق النهاية: % | %', (SELECT entity FROM public.notifications WHERE entity_id = _s), pg_temp.bodies(_s); END IF;
+  RAISE NOTICE 'PASS — خصمٌ سبق النهاية يُقال بكيانه';
 END $$;
 ROLLBACK;

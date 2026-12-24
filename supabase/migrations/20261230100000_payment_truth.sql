@@ -168,6 +168,10 @@ RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
       UNION ALL
       SELECT s.id, NULL, 4, s.created_at FROM public.sponsorships s
        WHERE s.provider = _provider AND s.provider_subscription_id = _subscription_id
+      UNION ALL
+      -- واشتراكٌ ثانٍ لا يحمله سطرُ الكفالة: صاحبه من سُمّي في بنده، مفتوحاً كان أو مغلقاً.
+      SELECT m.sponsorship_id, NULL, 5, m.created_at FROM public.money_issues m
+       WHERE m.kind = 'second_subscription' AND m.provider = _provider AND m.provider_payment_id = _subscription_id
     ) t
    ORDER BY t.rank, t.created_at DESC LIMIT 1;
 $fn$;
@@ -605,7 +609,7 @@ BEGIN
     PERFORM public.notify(_s.sponsor_id, 'payment_succeeded',
       'وصلت دفعةٌ سبقت نهاية كفالتك',
       'خُصم ' || _money || _of || ' قبل أن تنتهي كفالتك، ولن يُخصم منك شيء بعدها. تجد إيصاله في «أثري».',
-      '/dashboard', 'sponsorship', _sponsorship);
+      '/dashboard', 'sponsorship_late_end', _sponsorship);
   ELSIF _succeeded THEN
     IF _first THEN
       PERFORM public.notify(_s.sponsor_id, 'sponsorship_started',

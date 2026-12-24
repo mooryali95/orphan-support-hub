@@ -71,6 +71,11 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
         body: "{amount}, one payment[ made in {month}]. Its receipt is in My impact.",
         bare: "Your payment arrived. Its receipt is in My impact.",
       },
+      "payment_succeeded:sponsorship_late_end": {
+        title: "A payment from before your sponsorship ended arrived",
+        body: "{amount} was taken[ for {month}] before your sponsorship ended, and nothing more will be charged. Its receipt is in My impact.",
+        bare: "A payment was taken before your sponsorship ended, and nothing more will be charged. Its receipt is in My impact.",
+      },
       "payment_succeeded:sponsorship_late_refund": {
         title: "A payment from before your sponsorship ended arrived, and we will return it",
         body: "{amount} was taken[ for {month}] before your sponsorship ended, and nothing more will be charged. We will return it to you, and nothing is needed from you.",

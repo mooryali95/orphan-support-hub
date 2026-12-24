@@ -124,6 +124,16 @@ describe("notification text per recipient locale", () => {
     );
     expect(first).toContain("50.00 USD of your payment for December 2026 was refunded");
     expect(first).toContain("your sponsorship continues");
+    // a payment from before the end, heard of after it, is never read as this month's payment
+    expect(
+      en(
+        "payment_succeeded",
+        "sponsorship_late_end",
+        "خُصم 50 $ عن شهر أكتوبر 2026 قبل أن تنتهي كفالتك، ولن يُخصم منك شيء بعدها. تجد إيصاله في «أثري».",
+      ),
+    ).toBe(
+      "$50 was taken for October 2026 before your sponsorship ended, and nothing more will be charged. Its receipt is in My impact.",
+    );
     // on its own day it names none, and with no amount it still leaves no gap
     expect(en("payment_failed", "sponsorship_unstarted", "رفض البنك خصم 50 $، ولم تبدأ")).toBe(
       "Your bank declined $50, and the sponsorship has not started yet. You can try again from My impact.",
@@ -164,6 +174,7 @@ describe("notification text per recipient locale", () => {
       "payment_failed:sponsorship_unstarted",
       "payment_succeeded:sponsorship",
       "payment_succeeded:sponsorship_late",
+      "payment_succeeded:sponsorship_late_end",
       "payment_succeeded:sponsorship_late_refund",
       "sponsorship_started:sponsorship",
     ]);
