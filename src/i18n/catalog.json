@@ -36785,11 +36785,11 @@
    "file": "src/components/support/MailStopped.tsx"
   },
   "components/support/MailStopped.line": {
-   "en": "We send no email to {0}, so no receipt or reminder will arrive. Your receipt stays on this page.",
-   "ar": "لا نرسل بريداً إلى {0}، فلن يصلك إيصالٌ ولا تذكير. إيصالك باقٍ في هذه الصفحة.",
+   "en": "We send no email to {0}. Your receipt stays on this page.",
+   "ar": "لا نرسل بريداً إلى {0}. إيصالك باقٍ في هذه الصفحة.",
    "kind": "template",
    "params": 1,
-   "hash": "3df17a5ee54e",
+   "hash": "25650b744c84",
    "file": "src/components/support/MailStopped.tsx"
   },
   "components/support/MailStopped.open": {
