@@ -27,13 +27,13 @@ Returned running categories total 4.837760413 requested credits. Storage usage w
 
 ## Implemented architecture decision
 
-listPublicOrganizations and listOfficesMap share only overlapping anonymous requests through existing cachedPublic with zero TTL and no retained results. Later requests read current approval and office changes immediately. Publishable clients, RLS, selected columns and output contracts are unchanged. No authenticated or private child data enters the shared request store.
+Withdrawn on 24 December 2026: listPublicOrganizations and listOfficesMap shared overlapping anonymous requests by handing one visitor's promise to the next. On Workers a promise settles only in the request that created it, so one slow database answer left every later visitor of that server instance with an error, on this page and in every cachedPublic read. Each request now reads for itself and only finished values are shared (`src/lib/public-cache.ts`). Later requests still read current approval and office changes immediately. Publishable clients, RLS, selected columns and output contracts are unchanged.
 
-Sharing is per running server instance, not global. Sequential requests still query the database. A one-minute directory cache awaits the owner's freshness choice and is not implemented. Root AGENTS.md could not accept the note because its protected content exceeds the enforced size budget; this document records the decision instead.
+Finished values are kept per running server instance, not globally. A one-minute directory cache awaits the owner's freshness choice and is not implemented. Root AGENTS.md could not accept the note because its protected content exceeds the enforced size budget; this document records the decision instead.
 
 ## Verification
 
-Eight focused tests passed: four existing cache tests and four directory tests. Controlled mocked workload: twenty overlapping calls issue one organisation query or one office RPC; subsequent calls read changed results, failures are not retained, and directory keys stay separate. This is simulated request reduction, not measured production savings or a 95% project-cost reduction.
+The cache and directory tests cover a visitor beside a read that never ends, later updates read at once, and failures that are not retained.
 
 Browser check: /organizations?lang=en returned HTTP 200, expected title and heading, rendered the directory and office map, with no page errors. Preview build log: build OK.
 

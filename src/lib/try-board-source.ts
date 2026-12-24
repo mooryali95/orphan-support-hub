@@ -9,18 +9,17 @@ import type { Locale } from "@/lib/locale";
 import { buildBoardModel } from "@/lib/try-board";
 import { TRY_CHILDREN } from "@/lib/try-demo";
 
-let cache: Promise<{
-  model: BoardData["model"];
-  places: typeof import("@/lib/try-places");
-}> | null = null;
+let cache: { model: BoardData["model"]; places: typeof import("@/lib/try-places") } | null = null;
 
-function load() {
-  cache ??= Promise.all([
+async function load() {
+  if (cache) return cache;
+  const [w, places, g, needs] = await Promise.all([
     import("@/lib/try-world"),
     import("@/lib/try-places"),
     import("@/lib/try-board-groups"),
     import("@/lib/try-board-needs"),
-  ]).then(([w, places, g, needs]) => ({
+  ]);
+  cache = {
     places,
     model: buildBoardModel({
       children: [...TRY_CHILDREN, ...w.WORLD_CHILDREN, ...w.WORLD_EXTRA_CHILDREN],
@@ -29,7 +28,7 @@ function load() {
       sessions: places.TRY_SESSIONS,
       needs: needs.boardNeeds(places.TRY_PLACES),
     }),
-  }));
+  };
   return cache;
 }
 

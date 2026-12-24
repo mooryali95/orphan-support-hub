@@ -1,12 +1,11 @@
 import { limitedFetch } from "@/lib/fetch-timeout";
 import { createServerFn } from "@tanstack/react-start";
-import { cachedPublic } from "@/lib/public-cache";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
-// Share only overlapping anonymous reads; retain no result and preserve immediate updates.
+// Each visitor reads alone and no result is kept, so an approval shows at once (see `public-cache.ts`).
 export const listPublicOrganizations = createServerFn({ method: "GET" }).handler(() =>
-  cachedPublic("public-organizations", 0, loadPublicOrganizations, () => false),
+  loadPublicOrganizations(),
 );
 
 async function loadPublicOrganizations() {
@@ -60,9 +59,7 @@ export type PublicOffice = {
 };
 
 /** سجلّ مكاتب الندوة على الخريطة — من القاعدة، فيُعدَّل ويُضاف ويُوقف من الإدارة. */
-export const listOfficesMap = createServerFn({ method: "GET" }).handler(() =>
-  cachedPublic("public-offices-map", 0, loadOfficesMap, () => false),
-);
+export const listOfficesMap = createServerFn({ method: "GET" }).handler(() => loadOfficesMap());
 
 async function loadOfficesMap() {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
