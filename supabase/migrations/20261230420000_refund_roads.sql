@@ -679,3 +679,14 @@ $o$, ''),
     EXECUTE replace(_def, _r.was, _r.new);
   END LOOP;
 END $patch$;
+
+-- ٩) سببُ المراجعة رمزٌ مكتوبٌ بحروفه ----------------------------------------------------------------------------
+-- لا يُركَّب من الحال: كان كسبُ منازعةٍ يكتب رمزاً لا كلام له، فتعرضه الشاشة كما هو. وكلُّ رمزٍ يُعدّه فحصُه
+-- (guest-checkout-verification) وله كلامُه في `GuestReviewPanel`.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.mark_guest_payment(uuid, text, numeric, text, text, text, text, timestamptz)'::regprocedure);
+        _was TEXT := $o$'first_payment_' || _status || '_after_claim'$o$;
+BEGIN
+  IF (length(_def) - length(replace(_def, _was, ''))) <> length(_was) THEN RAISE EXCEPTION 'refund_roads: fragment not found once in mark_guest_payment: review reason'; END IF;
+  EXECUTE replace(_def, _was, $n$CASE _status WHEN 'refunded' THEN 'first_payment_refunded_after_claim' WHEN 'disputed' THEN 'first_payment_disputed_after_claim' END$n$);
+END $patch$;
