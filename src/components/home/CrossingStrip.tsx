@@ -6,13 +6,13 @@ const COPY = defineCopy("components/home/CrossingStrip", {
     label: "رحلة العطاء: من شطّ الفقد إلى شطّ العمران في ثلاث محطّات",
     from: "شطّ الفقد",
     to: "شطّ العمران",
-    steps: ["ملفٌّ موثّق", "كفالةٌ شهرية", "تسليمٌ بمستند"],
+    steps: ["ملفٌّ معتمد", "كفالةٌ شهرية", "تسليمٌ بمستند"],
   },
   en: {
     label: "The journey of a gift: from the shore of loss to the shore of thriving in three stops",
     from: "Shore of loss",
     to: "Shore of thriving",
-    steps: ["A documented file", "Monthly sponsorship", "Delivery on record"],
+    steps: ["An approved file", "Monthly sponsorship", "Delivery on record"],
   },
 });
 
@@ -31,7 +31,7 @@ const STOPS = [
  */
 export function CrossingStrip({ className, deep = false }: { className?: string; deep?: boolean }) {
   const c = useCopy(COPY);
-  const ring = deep ? "var(--primary)" : "var(--background)";
+  const ring = deep ? "var(--wine)" : "var(--background)";
   return (
     <figure
       data-home-crossing
@@ -55,7 +55,14 @@ export function CrossingStrip({ className, deep = false }: { className?: string;
               <stop offset="0" stopColor="#fff" />
               <stop offset="1" stopColor="#fff" stopOpacity="0" />
             </linearGradient>
-            <mask id="crossing-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="190">
+            <mask
+              id="crossing-mask"
+              maskUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width="1000"
+              height="190"
+            >
               <rect x="0" y="20" width="1000" height="170" fill="url(#crossing-fade)" />
             </mask>
           </defs>
@@ -72,7 +79,7 @@ export function CrossingStrip({ className, deep = false }: { className?: string;
             pathLength={1}
             d="M970 165 C700 15 300 15 30 140"
             fill="none"
-            stroke={deep ? "var(--bridge-bright)" : "var(--bridge)"}
+            stroke={deep ? "var(--gold)" : "var(--bridge)"}
             strokeWidth={5}
             strokeLinecap="round"
             style={{ ["--mo-delay" as string]: "160ms" }}
@@ -102,16 +109,11 @@ export function CrossingStrip({ className, deep = false }: { className?: string;
                 cx={p.x}
                 cy={p.y}
                 r={17}
-                fill={deep ? "var(--primary)" : "var(--card)"}
-                stroke={deep ? "var(--bridge-bright)" : "var(--bridge)"}
+                fill={deep ? "var(--wine)" : "var(--card)"}
+                stroke={deep ? "var(--gold)" : "var(--bridge)"}
                 strokeWidth={4}
               />
-              <circle
-                cx={p.x}
-                cy={p.y}
-                r={6}
-                fill={deep ? "var(--bridge-bright)" : "var(--primary)"}
-              />
+              <circle cx={p.x} cy={p.y} r={6} fill={deep ? "var(--gold)" : "var(--primary)"} />
             </g>
           ))}
         </svg>
@@ -128,7 +130,7 @@ export function CrossingStrip({ className, deep = false }: { className?: string;
                 ["--mo-delay" as string]: "300ms",
               }}
             >
-              <span className="numeral me-1 text-bridge-ink in-data-[tone=deep]:text-bridge-bright">
+              <span className="numeral me-1 text-bridge-ink in-data-[tone=deep]:text-gold-soft">
                 {i + 1}
               </span>
               {s}
