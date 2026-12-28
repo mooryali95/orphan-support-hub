@@ -153,6 +153,8 @@ export const HOLD_REASONS = ["review", "amount", "family", "safeguarding"] as co
 export type HoldReason = (typeof HOLD_REASONS)[number];
 export const HANDOVER_PROBLEMS = ["family_unreachable", "child_left", "other"] as const;
 export type HandoverProblem = (typeof HANDOVER_PROBLEMS)[number];
+/** أسرةٌ أخذت بعض نصيبها ثم غابت: تعذّر الباقي، أو قُبل أن يُنتظر عند الجهة. */
+export type RestState = "stuck" | "waiting";
 
 export type FeePolicy = "wamy_bears" | "deducted";
 export type BatchStatus = "draft" | "submitted" | "authorised" | "recorded" | "cancelled";
@@ -242,6 +244,7 @@ export type LineRow = {
   short: boolean | null;
   /** زاد نصيبُه بعد أن سُلّم، أو رُدّت صورةُ تسليمه الثاني: ما بقي له عند الجهة. */
   more?: number | null;
+  rest?: RestState | null;
   /** لم يصل من نصيبه شيء: يُقترح نقصه ويُقرّ، ولا يُنتظر له تسليم. */
   empty?: boolean;
   problem: HandoverProblem | null;
@@ -346,6 +349,7 @@ export const LOG_ACTIONS = [
   "received_accept",
   "handover",
   "handover_problem",
+  "handover_rest",
   "handover_withdrawn",
   "family_wait",
   "slip_open",
@@ -469,6 +473,7 @@ export type OrgRow = {
   short: boolean;
   /** ما بقي لأسرةٍ سُلّم لها من قبل. */
   more: number | null;
+  rest?: RestState | null;
   parts: HandedPart[];
 };
 export type OrgBatch = {
@@ -568,10 +573,13 @@ export type StepView = {
   kept?: number;
 };
 
+/** محفوظٌ عند الجهة حتى تصل إلى أسرته: نصيبُه كلّه، أو باقيه. */
+export const keptFor = (r: LineRow) =>
+  (r.status === "waiting_family" && r.handed_on === null) || r.rest === "waiting";
 /** صفٌّ لا ينتظر الجهة: سُلّم كاملاً، أو قالت لِمَ لم يُسلَّم، أو عاد ماله، أو لم يصل من نصيبه شيء. */
 const handled = (r: LineRow) =>
   !(r.status !== "delivered" && r.short) &&
-  !((r.more ?? 0) > 0) &&
+  !((r.more ?? 0) > 0 && !r.rest) &&
   (r.status !== "transferred" || r.handed_on !== null || r.problem !== null || r.empty === true);
 
 /** سطر الخطوات السبع: ما تمّ ومن عمله ومتى، وواحدةٌ فقط هي «الآن». */
@@ -580,7 +588,7 @@ export function batchSteps(s: BatchScreen): StepView[] {
   const rows = s.lines.flatMap((l) => (l.row ? [l.row] : []));
   const of = rows.length;
   const back = rows.filter((r) => r.status === "returned").length;
-  const kept = rows.filter((r) => r.status === "waiting_family" && r.handed_on === null).length;
+  const kept = rows.filter(keptFor).length;
   const delivered = rows.filter((r) => r.status === "delivered").length;
   const count = {
     handed: rows.filter(
@@ -591,7 +599,7 @@ export function batchSteps(s: BatchScreen): StepView[] {
   };
   const finished = {
     handed: rows.filter(handled).length,
-    confirmed: rows.filter((r) => r.status !== "transferred").length,
+    confirmed: rows.filter((r) => r.status !== "transferred" && r.rest !== "stuck").length,
   };
   let open = s.batch.status === "cancelled" || s.batch.closed_at !== null;
   return STEP_ORDER.map((step): StepView => {
@@ -648,7 +656,7 @@ export type Next = { action: NextAction; count?: number; why?: TransferCode | nu
 const waiting = (s: Pick<BatchScreen, "batch">) =>
   ["short", "unverified"].includes(s.batch.received_state ?? "");
 
-/** صفٌّ ينتظر المؤكِّد: سُلّم كاملاً بإيصال، أو قالت الجهة لِمَ لم يُسلَّم. الناقص تكمله الجهة أولاً. */
+/** صفٌّ ينتظر المؤكِّد: سُلّم كاملاً بإيصال، أو قالت الجهة لِمَ لم يُسلَّم هو أو باقيه. الناقص تكمله الجهة أولاً. */
 export const awaitsConfirm = (r: LineRow, s: Pick<BatchScreen, "batch">) =>
   !r.return_pending &&
   !r.empty &&
@@ -656,7 +664,8 @@ export const awaitsConfirm = (r: LineRow, s: Pick<BatchScreen, "batch">) =>
     ((r.status === "transferred" || r.status === "waiting_family") &&
       r.handed_on !== null &&
       !r.short &&
-      !waiting(s)));
+      !waiting(s)) ||
+    (r.status === "delivered" && r.rest === "stuck" && !r.slip_refused && !waiting(s)));
 
 /**
  * ما وصل بعملةٍ أخرى مقيساً على سعر المنصّة: كم كان يجب أن يصل، والفرق بالعملتين، ونسبته. سالبٌ حين نقص.
@@ -883,6 +892,7 @@ export type OrgRowState =
   | "refused"
   | "short"
   | "more"
+  | "rest"
   | "empty"
   | "sent"
   | "problem"
@@ -903,6 +913,7 @@ export function orgRowState(r: OrgRow): OrgRowState {
   if (r.status === "returned") return "returned";
   if (r.return_pending) return "return_pending";
   if (r.slip_refused) return "refused";
+  if (r.rest) return r.rest === "stuck" ? "rest" : "waiting";
   if (r.short) return "short";
   if ((r.more ?? 0) > 0) return "more";
   if (r.status === "delivered") return "confirmed";

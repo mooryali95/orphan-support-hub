@@ -45,7 +45,12 @@ export function HandoverForm({
   sentOn: string;
   /** آخر يومٍ كُتب: عشرون أسرةً في يومٍ واحد لا تُكتب عشرين مرّة. */
   day: string;
-  onSaved: (done: { day?: string; short?: boolean; problem?: HandoverProblem }) => Promise<void>;
+  onSaved: (done: {
+    day?: string;
+    short?: boolean;
+    problem?: HandoverProblem;
+    rest?: boolean;
+  }) => Promise<void>;
 }) {
   const c = useCopy(ORG_TRANSFERS_COPY);
   const { busy, refused, send, setRefused } = useSend();
@@ -70,6 +75,8 @@ export function HandoverForm({
   );
   const [cannot, setCannot] = useState(false);
   const [problem, setProblem] = useState<HandoverProblem | null>(null);
+  // أخذت بعض نصيبها ثم غابت: ما سُلّم يبقى كما كُتب، ويُقال إن الباقي وحده تعذّر.
+  const rest = add && (row.more ?? 0) > 0 && !row.slip_refused;
   const today = riyadhToday();
   const photo = photoState({ shot: shot !== null, preparing, asked });
   const missing = photo === "missing";
@@ -129,8 +136,10 @@ export function HandoverForm({
 
   async function saveProblem() {
     if (!problem) return why.current?.querySelector("input")?.focus();
-    const done = await send(() => markHandover({ data: { row: row.id, problem } }));
-    if (done) await onSaved({ problem });
+    const done = await send(() =>
+      markHandover({ data: { row: row.id, problem, ...(rest && { rest }) } }),
+    );
+    if (done) await onSaved({ problem, rest });
   }
 
   if (cannot)
@@ -315,9 +324,9 @@ export function HandoverForm({
         >
           {preparing ? c.preparing : busy ? c.wait : c.save}
         </Button>
-        {!add && (
+        {(row.handed_on === null || rest) && (
           <Button type="button" variant="ghost" data-cannot onClick={() => setCannot(true)}>
-            {c.cannot}
+            {rest ? c.cannotRest : c.cannot}
           </Button>
         )}
       </div>

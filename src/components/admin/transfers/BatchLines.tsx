@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { TRANSFER_CODES_COPY } from "@/components/admin/transfers/codes";
 import { countLines, TRANSFERS_COPY } from "@/components/admin/transfers/copy";
@@ -36,6 +36,7 @@ import {
 
 /** تمّت خطوةٌ على صفّ: تُقرأ الشاشة من جديد، ويُعلن ما تمّ، وينتقل التركيز إلى الصفّ التالي. */
 export type Settled = (text: string, opts?: { row?: string }) => Promise<void>;
+const RestSteps = lazy(() => import("@/components/admin/transfers/RestSteps"));
 const PAGE = 20;
 const SLIP_LINK_MS = 50_000;
 
@@ -453,7 +454,7 @@ function LineItem({
               )}
             </span>
           ))}
-          {!!r.more && (
+          {!!r.more && !r.rest && (
             <span className="block" data-more>
               {x.more(formatMoneyExact(r.more, r.handed_currency, locale))}
             </span>
@@ -465,6 +466,11 @@ function LineItem({
           )}
         </p>
       )}
+      {r?.rest && (
+        <Suspense fallback={null}>
+          <RestSteps line={line} screen={screen} onDone={onDone} />
+        </Suspense>
+      )}
       {r?.slip_refused && (
         <p className="text-small leading-7" data-slip-refused>
           {c.slipRefused(isolate(r.slip_refused))}
@@ -475,7 +481,7 @@ function LineItem({
           {c.confirmedBy} <Signature value={ref.confirmed_by} />
         </p>
       )}
-      {r?.problem && r.status !== "delivered" && r.status !== "returned" && (
+      {r?.problem && !r.rest && r.status !== "delivered" && r.status !== "returned" && (
         <p className="text-small leading-7">
           {c.problem[r.problem]}
           {r.waiting_reason && (
@@ -496,7 +502,7 @@ function LineItem({
           line={line}
           part={parts.find((p) => p.id === slip)}
           parts={parts}
-          can={mine && slip === "last"}
+          can={mine && slip === "last" && r?.status !== "delivered"}
           onDone={onDone}
           onClose={() => {
             const part = slip !== "last";
@@ -517,7 +523,7 @@ function LineItem({
             <Button
               ref={button}
               type="button"
-              variant={mine ? "default" : "outline"}
+              variant={mine && r.status !== "delivered" ? "default" : "outline"}
               data-open-slip
               onClick={() => setSlip("last")}
             >

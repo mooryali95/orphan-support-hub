@@ -55,6 +55,7 @@ const MARK: Record<OrgRowState, { icon: typeof Clock; tone: string }> = {
   refused: { icon: CircleAlert, tone: "text-destructive" },
   short: { icon: CircleAlert, tone: "text-destructive" },
   more: { icon: Circle, tone: "text-foreground" },
+  rest: { icon: Clock, tone: "text-muted-foreground" },
   empty: { icon: Clock, tone: "text-muted-foreground" },
   sent: { icon: CircleCheck, tone: "text-primary" },
   confirmed: { icon: CircleCheck, tone: "text-primary" },
@@ -253,7 +254,7 @@ function Row({
     b.received_on === null
       ? money(row.amount, b.currency)
       : row.handed_on !== null && row.handed_amount !== null && state !== "short"
-        ? money(row.handed_amount, row.handed_currency)
+        ? money((row.rest && row.more) || row.handed_amount, row.handed_currency)
         : row.due !== null
           ? money(row.due)
           : null;
@@ -405,9 +406,10 @@ function Batch({
   const leftover = Number(b.leftover ?? 0);
   // ورقةٌ لمن لم يُوقَّع إيصاله بعد؛ وما سُجّل لا يُطبع ثانية.
   const toPrint = b.rows.filter((r) =>
-    (b.waits ? ["refused"] : ["todo", "refused", "short", "more", "problem", "waiting"]).includes(
-      orgRowState(r),
-    ),
+    (b.waits
+      ? ["refused"]
+      : ["todo", "refused", "short", "more", "rest", "problem", "waiting"]
+    ).includes(orgRowState(r)),
   );
   const next = b.rows.find((r) => r.id === progress.nextId);
   // اكتمل وبقي نصيب أسرةٍ لم يُوصل إليها: تُعرض صفوفها وحدها.
@@ -530,7 +532,7 @@ function Batch({
                 const child = isolate(r.child);
                 await after(
                   done.problem
-                    ? c.savedProblem(child)
+                    ? (done.rest ? c.savedRest : c.savedProblem)(child)
                     : done.short
                       ? c.savedShort(child)
                       : c.saved(child),

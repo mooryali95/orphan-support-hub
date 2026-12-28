@@ -55,6 +55,7 @@ import {
   childrenIn,
   decidable,
   gapOf,
+  keptFor,
   nextAction,
   rateGap,
   readMoney,
@@ -392,10 +393,11 @@ function Returns({ screen, onDone }: { screen: BatchScreen; onDone: Settled }) {
     const done = await s.send(() => decideTransferReturn({ data: { id: r.id, confirm, reason } }));
     if (!done) return false;
     const said = r.kind === "shortfall" ? c.shortDecided : c.returnDecided;
-    // عاد بعضُ نصيب طفل: لا يُقال إنه حُسم حتى يُحسب باقيه.
+    // عاد بعضُ نصيب طفل: لا يُقال إنه حُسم حتى يُحسب باقيه. وباقي أسرةٍ سُلّم لها يُقرأ على صفّها.
+    const row = screen.lines.find((l) => l.line_no === r.line_no)?.row;
     const text = !confirm
       ? said.refused
-      : r.kind === "return" && r.line_no !== null && !done.released
+      : r.kind === "return" && row && row.status !== "delivered" && !done.released
         ? c.returnDecided.partly
         : said.confirmed;
     await onDone(done.closed ? `${text} ${c.allClosed}` : text);
@@ -625,7 +627,7 @@ function NextCard({
     act === "wait_handover" && screen.can.propose_return && screen.account?.open_rows === 0
       ? gapOf(screen)
       : null;
-  const waiting = screen.lines.filter((l) => l.row?.status === "waiting_family").length;
+  const waiting = screen.lines.filter((l) => l.row && keptFor(l.row)).length;
   return (
     <section
       aria-labelledby="transfer-next"

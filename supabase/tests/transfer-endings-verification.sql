@@ -3,7 +3,8 @@
 -- وفي الآخر، في كلّ بذرة:
 --   E1 التحويل مُغلق، ولم يُعمل فيه إلا ما دُعي إليه صاحبُه: على شاشة الجهة، أو في دور المؤكِّد والمعتمِد والمدير.
 --   E2 كلّ مبلغٍ ويومٍ مكتوب هو الذي وقع، وما وصل هو الذي وصل. وما زادته الجهة من جيبها لا يُكتب من مال التحويل، ويُقال لها كم تكتب.
---   E3 لا صفّ بلا نهاية: سُلّم وأُكّد، أو ينتظر أسرته، أو عاد وتُرسل دفعته من جديد.
+--   E3 لا صفّ بلا نهاية: سُلّم وأُكّد، أو ينتظر أسرته، أو عاد وتُرسل دفعته من جديد. ومن أخذت بعض نصيبها ثم غابت: ما أخذته مُسلَّم، وباقيه عاد
+--      أو قُرّر نقصُه أو يُنتظر.
 --   E4 ما يقوله `payment_places` و`sponsorship_balance` والكافل هو ما في الجداول.
 -- بذرةٌ واحدة: psql -v seed=17 -f …  ومدىً غيره: -v first=5000 -v seeds=600
 \set ON_ERROR_STOP on
@@ -162,7 +163,8 @@ BEGIN
     _did := false; _bt := pg_temp.batch_now(_b);
     IF _bt.closed_at IS NOT NULL THEN
       EXIT WHEN _got = _all;
-      -- وصل الباقي بعد أن أُغلق.
+      -- وصل الباقي بعد أن أُغلق، وقد تكون فيه أسرةٌ تُنتظر بنصيبها أو بباقيه.
+      IF EXISTS (SELECT 1 FROM public.disbursements d WHERE d.batch_id = _b AND (d.status = 'waiting_family' OR d.rest_state = 'waiting')) THEN PERFORM pg_temp.note('وأسرةٌ تُنتظر'); END IF;
       PERFORM pg_temp.does('owner', 'وصل الباقي ' || (_all - _got), format('org_batch_late(%L, %L, %L)', _b, _on2, _all - _got)); _got := _all; CONTINUE;
     END IF;
     IF _bt.received_amount IS DISTINCT FROM _got THEN PERFORM pg_temp.receives(_b, _got, _cur, _on); _did := true; END IF;
@@ -171,11 +173,19 @@ BEGIN
     -- شاشةُ الجهة: ما لم يُسلَّم وله نصيب، وما زاد لأسرةٍ سُلّم لها، وما نقص عن نصيبها.
     _s := pg_temp.screen(_b);
     IF _s->>'waits' IS NOT NULL THEN PERFORM pg_temp.broken('قُبل وما زال ينتظر', _s->>'waits'); END IF;
-    FOR _x IN SELECT (r->>'id')::uuid AS id, right(d.orphan_id::text, 1)::int AS child, (r->>'due')::numeric AS due, (r->>'more')::numeric AS more, (r->>'short')::boolean AS short, d.handed_amount AS handed, d.status::text AS status, d.handover_problem AS problem
+    FOR _x IN SELECT (r->>'id')::uuid AS id, right(d.orphan_id::text, 1)::int AS child, (r->>'due')::numeric AS due, (r->>'more')::numeric AS more, (r->>'short')::boolean AS short, d.handed_amount AS handed, d.status::text AS status, d.handover_problem AS problem, r->>'rest' AS rest
                 FROM jsonb_array_elements(_s->'rows') r JOIN public.disbursements d ON d.id = (r->>'id')::uuid ORDER BY 2 LOOP
       CONTINUE WHEN _x.status = 'returned';
       _a := CASE WHEN _x.handed IS NULL THEN _x.due WHEN _x.short THEN _x.due - _x.handed ELSE _x.more END;
       CONTINUE WHEN COALESCE(_a, 0) < _coin;
+      -- أخذت بعض نصيبها ثم غابت: يُكتب ما أخذته، ويُقال إن الباقي تعذّر. ومن قيل عنها ذلك قد تعود، وإلا فلها نهايتها بعد أن يُؤكَّد ما أخذته.
+      CONTINUE WHEN _x.rest = 'stuck' AND pg_temp.rnd(5) > 0 OR _x.rest = 'waiting' AND pg_temp.rnd(3) > 0;
+      IF _x.rest IS NULL AND (_x.handed IS NOT NULL AND pg_temp.rnd(4) = 0 OR _x.handed IS NULL AND _x.problem IS NULL AND _a >= 2 * _coin AND pg_temp.rnd(CASE WHEN _got <> _all THEN 2 ELSE 6 END) = 0) THEN
+        IF _x.handed IS NULL THEN
+          INSERT INTO pg_temp.te_real (child, row, on_day, amount) VALUES (_x.child, _x.id, pg_temp.day(0), GREATEST(floor(_a * (20 + pg_temp.rnd(60)) / 100 / _coin) * _coin, _coin)) RETURNING id INTO _n;
+          PERFORM pg_temp.writes(_b, _n, _got, _cur, _on); END IF;
+        PERFORM pg_temp.does('owner', 'تعذّر باقي ' || _x.child, format('org_rest_problem(%L, %L)', _x.id, 'family_unreachable')); _did := true;
+        CONTINUE; END IF;
       IF _x.handed IS NULL AND _x.problem IS NULL AND pg_temp.rnd(7) = 0 THEN
         -- لم تُوجد أسرتُه: ينتظرها نصيبُها، أو يعود إلى الندوة، ناقصاً رسمَ البنك أحياناً.
         PERFORM pg_temp.does('owner', 'تعذّر ' || _x.child, format('org_mark_handover(%L, NULL, NULL, NULL, NULL, %L)', _x.id, 'family_unreachable')); _did := true;
@@ -193,6 +203,17 @@ BEGIN
     IF pg_temp.turn('confirmer', _b) = 'confirm' THEN
       FOR _x IN SELECT d.id FROM public.disbursements d WHERE d.batch_id = _b AND d.status IN ('transferred', 'waiting_family') AND d.handed_on IS NOT NULL ORDER BY d.orphan_id LOOP
         _c := pg_temp.checks(_x.id, pg_temp.rnd(8) = 0); IF _c <> 'ok' THEN PERFORM pg_temp.broken('سُلّم كلُّ نصيبه ولا يُؤكَّد', _c); END IF; _did := true; END LOOP; END IF;
+    -- وباقي من أُكّد له ما أخذه: يعود كلّه أو ناقصاً رسمَ البنك، أو يُقرَّر نقصُه، أو يُنتظر. لكلٍّ من يقرّره اليوم.
+    FOR _x IN SELECT d.id, right(d.orphan_id::text, 1)::int AS child, public.transfer_row_rest(d.id) AS rest FROM public.disbursements d WHERE d.batch_id = _b AND d.status = 'delivered' AND d.rest_state = 'stuck' AND d.slip_refused_amount IS NULL ORDER BY 2 LOOP
+      IF pg_temp.turn('confirmer', _b) <> 'confirm' THEN PERFORM pg_temp.broken('باقٍ لا يُدعى إليه أحد', _x.child::text); END IF;
+      -- وما دام باقي المال لم يصل تُنتظر: فيُغلق التحويل، ثم يصل الباقي وهي تُنتظر.
+      _n := CASE WHEN _got <> _all THEN 0 ELSE pg_temp.rnd(3) END; _did := true;
+      IF _n = 0 THEN PERFORM pg_temp.does('confirmer', 'باقيها يُنتظر', format('transfer_family_wait(%L, %L)', _x.id, 'سافرت الأسرة'));
+      ELSE
+        IF _n = 1 THEN PERFORM pg_temp.does('approver', 'باقيها عاد', format('transfer_return_propose(%L, %L, %L, %L, %L)', _x.id, pg_temp.day(0), 'PART-' || _i || '-' || _x.child || '-' || current_setting('te.seed'), GREATEST(_x.rest - pg_temp.rnd(2) * _coin * 100, _coin), 'غابت الأسرة'));
+        ELSE PERFORM pg_temp.does('approver', 'باقيها نقص', format('transfer_shortfall_propose(%L, %L)', _x.id, 'أُنفق في الطريق')); END IF;
+        PERFORM pg_temp.does('confirmer', 'قُرّر الباقي', format('transfer_return_decide(%L, true, %L)', current_setting('te.last')::jsonb->>'id', 'رأيته')); END IF;
+    END LOOP;
     IF pg_temp.turn('approver', _b) = 'gap' THEN
       _j := pg_temp.as_user('approver', format('transfer_batch_get(%L)', _b));
       FOR _x IN SELECT (r->>'id')::uuid AS id FROM jsonb_array_elements(_j->'lines') q CROSS JOIN LATERAL (SELECT q->'row' AS r) z WHERE (r->>'empty')::boolean
@@ -222,17 +243,19 @@ BEGIN
   IF _a > 0 AND NOT _purse THEN PERFORM pg_temp.broken('E2 نقص ما كُتب ولم تزد الجهة شيئاً', _a::text); END IF;
   -- E3 لكلّ صفٍّ نهاية، وما وصل خرج كلُّه: إلى الأسر، أو عاد، أو ينتظر أسرته، وما بقي أقلُّ من قطعةٍ لكلّ صفّ.
   SELECT string_agg(d.status::text, ' ') INTO _bad FROM public.disbursements d JOIN public.transfer_batch_lines l ON l.disbursement_id = d.id
-   WHERE d.batch_id = _b AND NOT (d.status = 'delivered' OR (d.status = 'waiting_family' AND d.handed_on IS NULL) OR (d.status = 'returned' AND l.released_at IS NOT NULL));
+   WHERE d.batch_id = _b AND NOT ((d.status = 'delivered' AND d.rest_state IS DISTINCT FROM 'stuck') OR (d.status = 'waiting_family' AND d.handed_on IS NULL) OR (d.status = 'returned' AND l.released_at IS NOT NULL));
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('E3 صفٌّ بلا نهاية', _bad); END IF;
   _gone := COALESCE((SELECT sum(handed_amount) FROM public.disbursements WHERE batch_id = _b), 0); _back := COALESCE((SELECT sum(amount) FROM public.transfer_returns WHERE batch_id = _b AND kind = 'return' AND state = 'confirmed'), 0);
-  _a := _all - _gone - _back - COALESCE((SELECT sum(amount) FROM public.transfer_returns WHERE batch_id = _b AND kind = 'shortfall' AND state = 'confirmed'), 0) - COALESCE((SELECT sum(u.due) FROM public.transfer_batch_dues(_b) u JOIN public.disbursements d ON d.id = u.id WHERE d.status = 'waiting_family'), 0);
+  _a := _all - _gone - _back - COALESCE((SELECT sum(amount) FROM public.transfer_returns WHERE batch_id = _b AND kind = 'shortfall' AND state = 'confirmed'), 0) - COALESCE((SELECT sum(u.due) FROM public.transfer_batch_dues(_b) u JOIN public.disbursements d ON d.id = u.id WHERE d.status = 'waiting_family'), 0)
+        - COALESCE((SELECT sum(public.transfer_row_rest(d.id)) FROM public.disbursements d WHERE d.batch_id = _b AND d.rest_state = 'waiting'), 0);
   IF _gone + _back > _all OR _a + COALESCE((SELECT sum(amount) FROM public.transfer_returns WHERE batch_id = _b AND kind = 'shortfall' AND state = 'confirmed'), 0) < 0 OR _a >= _kids * _coin THEN PERFORM pg_temp.broken('E3 مالٌ لا يُعرف أين هو', _gone || ' + ' || _back || ' من ' || _all || ' بقي ' || _a); END IF;
 
   -- E4 مكانُ كلّ سنت، والرصيد، وما يراه الكافل.
   SELECT string_agg(right(d.orphan_id::text, 1) || ' ' || d.status || ' ' || concat_ws('/', p.sent, p.received, p.handed, p.waiting, p.returned_short, p.lost, p.free), '، ') INTO _bad
     FROM public.disbursements d JOIN public.payment_places('LK') p ON p.source_id = d.payment_id
    WHERE d.batch_id = _b AND NOT (p.refunded + p.promised + p.disputed + p.in_fund + p.fee + p.in_batch + p.sent + p.received + p.handed + p.waiting + p.returned_short + p.lost + p.free = p.paid
-     AND CASE d.status::text WHEN 'delivered' THEN p.handed + p.lost = d.amount AND (_cur <> 'USD' OR abs(p.handed - LEAST(d.handed_amount, d.amount)) < _kids * _coin) WHEN 'waiting_family' THEN p.waiting + p.lost = d.amount ELSE p.free = p.paid END);
+     AND CASE d.status::text WHEN 'delivered' THEN p.handed + p.waiting + p.lost = d.amount AND (p.waiting > 0) = (d.rest_state IS NOT NULL)
+            AND (_cur <> 'USD' OR abs(p.handed - LEAST(d.handed_amount, d.amount)) < _kids * _coin AND p.waiting = CASE WHEN d.rest_state IS NULL THEN 0 ELSE public.transfer_row_rest(d.id) END) WHEN 'waiting_family' THEN p.waiting + p.lost = d.amount ELSE p.free = p.paid END);
   IF _bad IS NOT NULL THEN PERFORM pg_temp.broken('E4 مكانُ المال غيرُ ما في الجداول', _bad); END IF;
   SELECT x.received || ' ' || x.sent || ' ' || x.came_back || ' ' || x.undisbursed INTO _bad FROM public.sponsorship_balance() x WHERE x.currency = 'USD'
      AND (x.received <> (SELECT sum(p.amount) FROM public.sponsorship_payments p) OR x.sent <> (SELECT sum(d.amount) FROM public.disbursements d) OR x.undisbursed <> x.received - x.sent + x.came_back
@@ -247,7 +270,8 @@ END $$;
 DO $$
 DECLARE _from INT := current_setting('te.from')::int; _to INT := current_setting('te.to')::int; _err TEXT; _state TEXT; _ctx TEXT; _t0 TIMESTAMPTZ := clock_timestamp(); _fails INT := 0; _none TEXT;
         -- ما يجب أن تقع كلُّ واحدةٍ منه في المدى: اختبارٌ لا تقع فيه لا يفحصها.
-        _must TEXT[] := ARRAY['سُلّم ثانيةً \d', 'ok short\M', 'ok over\M', 'ok lowered\M', 'ok rate\M', 'ok late\M', 'over_received', 'نقص ok', 'باقٍ ok', 'عاد [0-9.]+ ok', 'تُنتظر ok', 'لا تُقرأ ok', 'سُحب \d ok']; _seen INT[] := array_fill(0, ARRAY[cardinality(_must)]);
+        _must TEXT[] := ARRAY['سُلّم ثانيةً \d', 'ok short\M', 'ok over\M', 'ok lowered\M', 'ok rate\M', 'ok late\M', 'over_received', 'نقص ok', 'باقٍ ok', 'عاد [0-9.]+ ok', 'تُنتظر ok', 'لا تُقرأ ok', 'سُحب \d ok',
+          'تعذّر باقي \d ok', 'باقيها يُنتظر ok', 'باقيها عاد ok', 'باقيها نقص ok', 'وأسرةٌ تُنتظر']; _seen INT[] := array_fill(0, ARRAY[cardinality(_must)]);
 BEGIN
   FOR _seed IN _from .. _to LOOP
     BEGIN

@@ -235,6 +235,7 @@ describe("ما وصل بعملةٍ أخرى يُقاس على سعر المنص�
 });
 
 describe("خطوةٌ واحدة في كلّ لحظة", () => {
+  const part = { handed_on: "2026-12-05", handed_amount: 20, more: 25, rest: "stuck" } as const;
   const recorded = { status: "recorded", transferred_on: "2026-12-02" } as const;
   const steps = (n: number): BatchScreen["steps"] =>
     (["prepared", "submitted", "authorised", "recorded", "received"] as const)
@@ -304,6 +305,30 @@ describe("خطوةٌ واحدة في كلّ لحظة", () => {
         batch: { ...recorded, received_on: "2026-12-04" },
         can: { confirm: true },
         lines: [line(1, { row: row({ handed_on: "2026-12-05", handed_amount: 40, short: true }) })],
+      },
+      { action: "wait_handover", count: 1 },
+    ],
+    [
+      "سُلّم بعضه وقيل إن الباقي تعذّر: يُؤكَّد ما سُلّم، ثم يُقبل انتظار الباقي",
+      {
+        batch: { ...recorded, received_on: "2026-12-04" },
+        can: { confirm: true },
+        lines: [
+          line(1, { row: row({ ...part, status: "transferred" }) }),
+          line(2, { row: row({ ...part, status: "delivered" }) }),
+        ],
+      },
+      { action: "confirm", count: 2 },
+    ],
+    [
+      "ومن تُنتظر بباقيها لا تنتظر أحداً هنا",
+      {
+        batch: { ...recorded, received_on: "2026-12-04" },
+        can: { confirm: true },
+        lines: [
+          line(1, { row: row({ ...part, status: "delivered", rest: "waiting" }) }),
+          line(2, { row: row() }),
+        ],
       },
       { action: "wait_handover", count: 1 },
     ],
@@ -670,6 +695,9 @@ describe("صفّ الطفل عند الجهة", () => {
     );
     expect(orgRowState(r({ handed_on: "2026-12-05", handed_amount: 49, more: 1 }))).toBe("more");
     expect(orgRowState(r({ status: "delivered", handed_on: "2026-12-05", more: 1 }))).toBe("more");
+    const part = { handed_on: "2026-12-05", handed_amount: 20, more: 25 };
+    expect(orgRowState(r({ ...part, rest: "stuck" }))).toBe("rest");
+    expect(orgRowState(r({ ...part, status: "delivered", rest: "waiting" }))).toBe("waiting");
     expect(orgRowState(r({ due: 0 }))).toBe("empty");
     expect(orgRowState(r({ due: null }))).toBe("todo");
     expect(orgRowState(r({ handed_on: "2026-12-05", handed_amount: 50 }))).toBe("sent");

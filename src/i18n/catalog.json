@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9420,
+ "count": 9433,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -21373,6 +21373,13 @@
    "hash": "97c25f2a71f8",
    "file": "src/components/admin/transfers/BatchLog.copy.ts"
   },
+  "components/admin/transfers/BatchLog.action.handover_rest": {
+   "en": "The organization said the rest could not be handed over",
+   "ar": "قالت الجهة إن تسليم الباقي تعذّر",
+   "kind": "text",
+   "hash": "596fd7b3059b",
+   "file": "src/components/admin/transfers/BatchLog.copy.ts"
+  },
   "components/admin/transfers/BatchLog.action.handover_withdrawn": {
    "en": "The organization withdrew a recorded handover",
    "ar": "سحبت الجهة تسجيل تسليم",
@@ -24348,6 +24355,72 @@
    "kind": "text",
    "hash": "a5850d88786c",
    "file": "src/components/admin/transfers/copy.ts"
+  },
+  "components/admin/transfers/rest.back": {
+   "en": "Record the rest coming back",
+   "ar": "سجّل عودة الباقي",
+   "kind": "text",
+   "hash": "d38fb18dbe83",
+   "file": "src/components/admin/transfers/rest.copy.ts"
+  },
+  "components/admin/transfers/rest.backLead": {
+   "en": "Enter what came back of the rest as in the bank statement. Another person confirms it. What the family received stays as it is.",
+   "ar": "اكتب ما عاد من الباقي كما في كشف البنك، ويؤكّده شخصٌ آخر. وما أخذته الأسرة يبقى كما هو.",
+   "kind": "text",
+   "hash": "caaad593450b",
+   "file": "src/components/admin/transfers/rest.copy.ts"
+  },
+  "components/admin/transfers/rest.first": {
+   "en": "Confirm what was handed over first. Then the rest is settled: kept, returned, or recorded as a shortfall.",
+   "ar": "أكّد ما سُلّم أوّلاً. ثم يُحسم الباقي: يُنتظر، أو يعود، أو يُسجَّل نقصه.",
+   "kind": "text",
+   "hash": "f1ba800e870b",
+   "file": "src/components/admin/transfers/rest.copy.ts"
+  },
+  "components/admin/transfers/rest.left": {
+   "en": "The family did not receive the rest of its share, {0}.",
+   "ar": "لم تأخذ الأسرة الباقي من نصيبها، وهو {0}.",
+   "kind": "template",
+   "params": 1,
+   "hash": "55eed277669b",
+   "file": "src/components/admin/transfers/rest.copy.ts"
+  },
+  "components/admin/transfers/rest.lost": {
+   "en": "The rest will not come back",
+   "ar": "الباقي لن يعود",
+   "kind": "text",
+   "hash": "378075ad31e1",
+   "file": "src/components/admin/transfers/rest.copy.ts"
+  },
+  "components/admin/transfers/rest.lostLead": {
+   "en": "A shortfall of {0} is recorded and WAMY bears it. Another person agrees to it. What the family received stays as it is.",
+   "ar": "يُسجَّل نقصٌ قدره {0} تتحمّله الندوة، ويوافق عليه شخصٌ آخر. وما أخذته الأسرة يبقى كما هو.",
+   "kind": "template",
+   "params": 1,
+   "hash": "c136fedd7af4",
+   "file": "src/components/admin/transfers/rest.copy.ts"
+  },
+  "components/admin/transfers/rest.wait": {
+   "en": "Accept the wait for the rest",
+   "ar": "اقبل انتظار الباقي",
+   "kind": "text",
+   "hash": "74dd84fa3efa",
+   "file": "src/components/admin/transfers/rest.copy.ts"
+  },
+  "components/admin/transfers/rest.waited": {
+   "en": "The rest for {0} is kept until the organization reaches the family.",
+   "ar": "حُفظ باقي نصيب {0} حتى تصل الجهة إلى أسرته.",
+   "kind": "template",
+   "params": 1,
+   "hash": "776518d93763",
+   "file": "src/components/admin/transfers/rest.copy.ts"
+  },
+  "components/admin/transfers/rest.waits": {
+   "en": "The rest stays with the organization until it reaches the family.",
+   "ar": "الباقي محفوظٌ عند الجهة حتى تصل إلى الأسرة.",
+   "kind": "text",
+   "hash": "e13841e9ed69",
+   "file": "src/components/admin/transfers/rest.copy.ts"
   },
   "components/admin/transfers/settle.arrived.button": {
    "en": "It matches the advice, accept the amount",
@@ -33189,6 +33262,13 @@
    "hash": "bd7e7d8391b0",
    "file": "src/components/org/transfers/copy.ts"
   },
+  "components/org/transfers/copy.cannotRest": {
+   "en": "Could not hand over the rest",
+   "ar": "تعذّر تسليم الباقي",
+   "kind": "text",
+   "hash": "23cfbb35df84",
+   "file": "src/components/org/transfers/copy.ts"
+  },
   "components/org/transfers/copy.cannotTitle": {
    "en": "Why not?",
    "ar": "لماذا تعذّر؟",
@@ -33567,6 +33647,14 @@
    "hash": "7c036c506ff5",
    "file": "src/components/org/transfers/copy.ts"
   },
+  "components/org/transfers/copy.savedRest": {
+   "en": "Recorded: the rest for {0} could not be handed over. What was handed over stays as recorded.",
+   "ar": "سُجّل أنّ باقي نصيب {0} تعذّر، وما سُلّم باقٍ كما كُتب.",
+   "kind": "template",
+   "params": 1,
+   "hash": "5ddfe4b9a903",
+   "file": "src/components/org/transfers/copy.ts"
+  },
   "components/org/transfers/copy.savedShort": {
    "en": "{0} is recorded, with less than the amount due.",
    "ar": "سُجّل {0}، والمبلغ أقلّ من المستحقّ.",
@@ -33715,6 +33803,13 @@
    "ar": "أُعيد الإيصال إليكم، سجّلوه من جديد",
    "kind": "text",
    "hash": "fa0d00e10355",
+   "file": "src/components/org/transfers/copy.ts"
+  },
+  "components/org/transfers/copy.state.rest": {
+   "en": "Part handed over, the rest was not possible",
+   "ar": "سُلّم بعضه، وتعذّر الباقي",
+   "kind": "text",
+   "hash": "f3cb8246370a",
    "file": "src/components/org/transfers/copy.ts"
   },
   "components/org/transfers/copy.state.return_pending": {
