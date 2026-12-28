@@ -257,3 +257,35 @@ html::view-transition-new(root) {
     translate: none;
   }
 }
+
+/* ── سكّة المحطّات (StepChain): تُرسم مرّةً حين تدخل الشاشة ────────────────
+   لما تحت الطيّة وحده: `data-inview` يبدأ true (ما رسمه الخادم ظاهر)، ويصير false لما هو خارج
+   الشاشة فقط، ثم true حين يدخل، فيمتدّ الخطّ من المحطّة السابقة وتستقرّ العقدة، محطّةً بعد
+   محطّة. النصّ والتواريخ ظاهرة دائماً، ولا شيء من هذا تحت تقليل الحركة. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .step-chain .step-rail {
+    transform-origin: left center;
+    transition:
+      scale var(--dur-3) var(--ease-out) calc(var(--n, 0) * 140ms - 100ms),
+      background-color var(--dur-3) ease;
+  }
+  [dir="rtl"] .step-chain .step-rail {
+    transform-origin: right center;
+  }
+  .step-chain .step-node {
+    transition:
+      opacity var(--dur-2) var(--ease-out) calc(var(--n, 0) * 140ms),
+      scale var(--dur-2) var(--ease-out) calc(var(--n, 0) * 140ms),
+      background-color var(--dur-3) ease,
+      border-color var(--dur-3) ease;
+  }
+  .step-chain[data-inview="false"] .step-rail {
+    scale: 0 1;
+    transition: none;
+  }
+  .step-chain[data-inview="false"] .step-node {
+    opacity: 0;
+    scale: 0.8;
+    transition: none;
+  }
+}

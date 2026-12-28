@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9166,
+ "count": 9183,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -53006,6 +53006,48 @@
    "hash": "b965001ea812",
    "file": "src/routes/_authenticated/dashboard.tsx"
   },
+  "routes/_authenticated/dashboard.jump.children": {
+   "en": "This month",
+   "ar": "هذا الشهر",
+   "kind": "text",
+   "hash": "487db97d3e2d",
+   "file": "src/routes/_authenticated/dashboard.tsx"
+  },
+  "routes/_authenticated/dashboard.jump.fund": {
+   "en": "Where it went",
+   "ar": "أين ذهب دعمك",
+   "kind": "text",
+   "hash": "a46f252263ec",
+   "file": "src/routes/_authenticated/dashboard.tsx"
+  },
+  "routes/_authenticated/dashboard.jump.label": {
+   "en": "Page sections",
+   "ar": "أقسام الصفحة",
+   "kind": "text",
+   "hash": "9830f561772c",
+   "file": "src/routes/_authenticated/dashboard.tsx"
+  },
+  "routes/_authenticated/dashboard.jump.picture": {
+   "en": "Your impact",
+   "ar": "صورة أثرك",
+   "kind": "text",
+   "hash": "78c152e5b35d",
+   "file": "src/routes/_authenticated/dashboard.tsx"
+  },
+  "routes/_authenticated/dashboard.jump.record": {
+   "en": "Impact record",
+   "ar": "سجلّ الأثر",
+   "kind": "text",
+   "hash": "c66f8b0ce0e6",
+   "file": "src/routes/_authenticated/dashboard.tsx"
+  },
+  "routes/_authenticated/dashboard.jump.support": {
+   "en": "Other support",
+   "ar": "دعمٌ آخر",
+   "kind": "text",
+   "hash": "e3719cacb725",
+   "file": "src/routes/_authenticated/dashboard.tsx"
+  },
   "routes/_authenticated/dashboard.loadFailed": {
    "en": "Your sponsorships couldn't load. This is a loading problem, not an empty list.",
    "ar": "تعذّر تحميل كفالاتك. هذا خللٌ في التحميل، لا قائمةٌ فارغة.",
@@ -55165,6 +55207,48 @@
    "ar": "إيصال كلّ دفعةٍ في «أثري»، وكلّ تسليمٍ يُسجَّل بمستندٍ تحفظه الإدارة. وما تكتبه الجهة عن التعليم والصحة والمعيشة تراجعه الإدارة قبل نشره.",
    "kind": "text",
    "hash": "d3af01bdf07a",
+   "file": "src/routes/index.tsx"
+  },
+  "routes/index.jump.close": {
+   "en": "The name",
+   "ar": "قصّة الاسم",
+   "kind": "text",
+   "hash": "b21660c2d168",
+   "file": "src/routes/index.tsx"
+  },
+  "routes/index.jump.custody": {
+   "en": "How we verify",
+   "ar": "كيف نوثّق",
+   "kind": "text",
+   "hash": "9601e6c7a043",
+   "file": "src/routes/index.tsx"
+  },
+  "routes/index.jump.impact": {
+   "en": "Where giving goes",
+   "ar": "أين يمضي عطاؤك",
+   "kind": "text",
+   "hash": "d85261a345a5",
+   "file": "src/routes/index.tsx"
+  },
+  "routes/index.jump.label": {
+   "en": "Page sections",
+   "ar": "أقسام الصفحة",
+   "kind": "text",
+   "hash": "9830f561772c",
+   "file": "src/routes/index.tsx"
+  },
+  "routes/index.jump.map": {
+   "en": "Where we work",
+   "ar": "أين نعمل",
+   "kind": "text",
+   "hash": "ad5d6341587f",
+   "file": "src/routes/index.tsx"
+  },
+  "routes/index.jump.tracks": {
+   "en": "Choose your impact",
+   "ar": "اختر أثرك",
+   "kind": "text",
+   "hash": "555091b5f6de",
    "file": "src/routes/index.tsx"
   },
   "routes/index.ladder.0.0": {
@@ -60365,6 +60449,41 @@
    "ar": "أثري · جرّب المنصّة",
    "kind": "text",
    "hash": "6780a2621b93",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.jump.children": {
+   "en": "This month",
+   "ar": "هذا الشهر",
+   "kind": "text",
+   "hash": "487db97d3e2d",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.jump.fund": {
+   "en": "Where it went",
+   "ar": "أين ذهب دعمك",
+   "kind": "text",
+   "hash": "a46f252263ec",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.jump.label": {
+   "en": "Page sections",
+   "ar": "أقسام الصفحة",
+   "kind": "text",
+   "hash": "9830f561772c",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.jump.picture": {
+   "en": "Your impact",
+   "ar": "صورة أثرك",
+   "kind": "text",
+   "hash": "78c152e5b35d",
+   "file": "src/routes/try.impact.tsx"
+  },
+  "routes/try.impact.jump.record": {
+   "en": "Impact record",
+   "ar": "سجلّ الأثر",
+   "kind": "text",
+   "hash": "c66f8b0ce0e6",
    "file": "src/routes/try.impact.tsx"
   },
   "routes/try.impact.payDemo": {
