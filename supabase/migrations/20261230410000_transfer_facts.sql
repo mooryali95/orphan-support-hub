@@ -105,9 +105,9 @@ BEGIN
     SELECT _left - sum(r.gone) FILTER (WHERE r.id = ANY (_more)), COALESCE(sum(r.sent) FILTER (WHERE NOT r.id = ANY (_over)), 0) INTO _left, _sent
       FROM public.transfer_batch_out(_batch) r;
   END LOOP;
-  RETURN QUERY SELECT r.id, round(CASE WHEN r.id = ANY (_over) THEN LEAST(r.gone, CASE WHEN _b.received_currency = _b.currency THEN r.sent ELSE x.first END)
-                                       ELSE GREATEST(floor(_left * r.sent / (_sent * _unit)) * _unit, 0) END, 2),
-                      CASE WHEN r.id = ANY (_over) THEN LEAST(r.gone, CASE WHEN _b.received_currency = _b.currency THEN r.sent ELSE x.first END)
+  RETURN QUERY SELECT r.id, CASE WHEN r.id = ANY (_over) THEN LEAST(r.gone, CASE WHEN _b.received_currency = _b.currency THEN r.sent ELSE round(x.first, 2) END)
+                                 ELSE round(GREATEST(floor(_left * r.sent / (_sent * _unit)) * _unit, 0), 2) END,
+                      CASE WHEN r.id = ANY (_over) THEN LEAST(r.gone, CASE WHEN _b.received_currency = _b.currency THEN r.sent ELSE round(x.first, 2) END)
                            ELSE GREATEST(trunc(_left * r.sent / _sent, public.money_scale(_b.received_currency)), 0) END,
                       round(x.first, 2), r.gone, r.id = ANY (_over)
                  FROM public.transfer_batch_out(_batch) r CROSS JOIN LATERAL (SELECT floor(_in * r.sent / (_total * _unit)) * _unit AS first) x;
@@ -182,10 +182,10 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public SET jit = off AS $
          CASE WHEN s.early OR a.received_on IS NULL THEN a.currency ELSE a.received_currency END, s.pending, s.due, s.rest,
          CASE WHEN s.handed IS NOT NULL AND s.refused IS NULL AND NOT s.pending AND a.waits IS NULL AND LEAST(s.there, a.cash) > 0 THEN LEAST(s.there, a.cash) END,
          a.undistributed, a.waiting, o.n, a.before_gap,
-         o.n = 0 AND o.gaps = 0 AND a.before_gap <= 0 AND (a.received_on IS NULL OR (a.waits IS NULL AND a.leftover = 0 AND a.undistributed >= a.waiting)),
+         o.n = 0 AND a.before_gap <= 0 AND (a.received_on IS NULL OR (a.waits IS NULL AND a.leftover = 0 AND a.undistributed >= a.waiting)),
          CASE WHEN o.n = 0 AND a.received_on IS NOT NULL THEN GREATEST(a.undistributed - a.waiting, 0) - a.leftover ELSE 0 END, a.leftover
-    FROM s CROSS JOIN a CROSS JOIN (SELECT count(*) FILTER (WHERE s.step = 'gap' AND s.status = 'returned') AS gaps,
-                                           (count(*) FILTER (WHERE s.step NOT IN ('done', 'waits') AND NOT (s.step = 'gap' AND s.status = 'returned')))::int AS n FROM s) o
+    -- وما عاد ناقصاً لا يُعدّ هنا: ما ينقصه في `leftover` أو `before_gap`، وبهما لا يُغلق.
+    FROM s CROSS JOIN a CROSS JOIN (SELECT (count(*) FILTER (WHERE s.step NOT IN ('done', 'waits') AND NOT (s.step = 'gap' AND s.status = 'returned')))::int AS n FROM s) o
 $$;
 -- ═══════════════════════════════════════════════════════════════
 -- ٢) من يقبل يُقال له في لحظته، ويُذكَّر كلّ يومين حتى يُقبل

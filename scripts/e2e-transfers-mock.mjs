@@ -60,8 +60,10 @@ const cents = (n) => Math.round(n * 100) / 100;
 const sum = (xs) => xs.reduce((a, x) => a + x, 0);
 export const no = (error, more = {}) => ({ ok: false, missing: false, error, more });
 
-/** مضيف القاعدة كما في `.env`: سياسة المحتوى في الناتج لا تأذن بغيره، فيُختبر معها الرفع والقراءة. */
-const HOST = readFileSync(".env", "utf8").match(/^VITE_SUPABASE_URL=["']?([^\s"']+)/m)?.[1];
+/** مضيف القاعدة الذي بُني به الناتج، من البيئة أو من `.env`: سياسة المحتوى لا تأذن بغيره، فيُختبر معها الرفع والقراءة. */
+const HOST =
+  process.env.VITE_SUPABASE_URL ??
+  readFileSync(".env", "utf8").match(/^VITE_SUPABASE_URL=["']?([^\s"']+)/m)?.[1];
 const UPLOAD = `${HOST}/storage/v1/object/upload/sign/transfer-slips/`;
 const SLIP = `${HOST}/storage/v1/object/sign/transfer-slips/slip.svg`;
 const slipArt = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="960" viewBox="0 0 720 960"><rect width="720" height="960" fill="#f4efe4"/><rect x="60" y="60" width="600" height="840" fill="#fffdf8" stroke="#b9ae97"/><g stroke="#8d8370" stroke-width="3"><path d="M120 320h480M120 430h480M120 540h480M120 760h300"/></g><path d="M130 742c40-70 60 10 90-30s40-40 60 0 40 20 70-20" fill="none" stroke="#23314f" stroke-width="5"/><text x="120" y="200" font-size="44" font-family="sans-serif" fill="#23314f">Slip</text><text x="120" y="305" font-size="34" font-family="sans-serif" fill="#23314f">50.00 USD</text><text x="120" y="415" font-size="34" font-family="sans-serif" fill="#23314f">${TODAY}</text></svg>`;
@@ -338,71 +340,150 @@ export class World {
     );
   }
 
-  /** ما تقوله القاعدة عن صفٍّ بعد أن يُعرف نصيبه: المستحقّ، أهو ناقص، وما بقي له. */
-  rowFacts(row, shares = this.shares()) {
+  /** حالُ كلّ صفّ ومبلغُ خطوته، وحسابُ التحويل، كما تقولهما `transfer_rows`. */
+  account() {
     const b = this.batch;
-    const due = shares.get(row)?.due ?? null;
-    const known = b.received_on && !this.waits();
-    const handed = row.handed_on !== null;
-    const more =
-      !known || !handed
-        ? null
-        : row.refused_sum != null
-          ? cents(row.refused_sum - row.handed_amount)
-          : due > row.handed_amount && b.received_amount > this.used()
-            ? cents(Math.min(due - row.handed_amount, b.received_amount - this.used()))
-            : null;
+    const waits = this.waits();
+    const shares = this.shares();
+    const lines = b.lines.filter((l) => l.row);
+    const rows = lines.map((l) => l.row);
+    const due = (r) => shares.get(r)?.due ?? null;
+    const gone = (r) => r.refused_sum ?? r.handed_amount ?? 0;
+    const back = sum(this.returns.filter((r) => r.state === "confirmed").map((r) => r.amount));
+    const at = b.received_on ? cents(b.received_amount - sum(rows.map(gone)) - back) : null;
+    const free = b.received_on ? cents(b.received_amount - this.used()) : 0;
+    const rest = new Map(
+      lines.map(({ row: r, released }) => [
+        r,
+        r.status === "returned"
+          ? released
+            ? 0
+            : cents((due(r) ?? 50) - this.backOf(r))
+          : cents((due(r) ?? 0) - gone(r) - this.backOf(r)),
+      ]),
+    );
+    const plus = (list) => sum(list.map((r) => Math.max(rest.get(r), 0)));
+    const waiting = plus(
+      rows.filter(
+        (r) =>
+          r.refused_sum == null &&
+          ((r.status === "waiting_family" && r.handed_on === null) ||
+            (r.status === "delivered" && r.rest === "waiting")),
+      ),
+    );
+    const kept = plus(
+      rows.filter((r) => ["transferred", "waiting_family"].includes(r.status) || r.rest),
+    );
+    const claims = sum(rows.map((r) => Math.max(due(r) ?? 0, this.gone_(r))));
+    const leftover = b.received_on
+      ? Math.max(cents(at - kept - Math.max(b.received_amount - claims, 0)), 0)
+      : 0;
+    const facts = new Map(
+      rows.map((r) => {
+        const there = rest.get(r) > 0 ? Math.max(Math.min(rest.get(r), at ?? 0), 0) : 0;
+        const gap =
+          rest.get(r) > 0 ? Math.min(rest.get(r), cents((at ?? 0) - waiting), leftover) : 0;
+        const step = this.stepOf(r, { due: due(r), rest: rest.get(r), there, gap, waits });
+        const here = Math.max(Math.min(there, free), 0);
+        const ask = {
+          arrive: 50,
+          hand: here,
+          photo: cents((r.refused_sum ?? 0) - (r.handed_amount ?? 0)),
+          check: r.handed_amount,
+          gap: r.status === "returned" ? gap : there,
+          accept: r.handed_on === null && r.status !== "returned" ? there : null,
+          done: null,
+        }[step];
+        return [
+          r,
+          { step, ask: ask === undefined ? there : ask, due: due(r), rest: rest.get(r), here },
+        ];
+      }),
+    );
+    const steps = rows.map((r) => [facts.get(r).step, r.status]);
+    const gaps = steps.filter(([s, of]) => s === "gap" && of === "returned").length;
+    const open_rows = steps.filter(([s]) => !["done", "waits"].includes(s)).length - gaps;
     return {
-      due,
-      short: !!known && handed && row.handed_amount < Math.min(due, row.handed_due ?? due),
-      more,
-      empty:
-        !!known && !handed && due === 0 && ["transferred", "waiting_family"].includes(row.status),
+      facts,
+      gaps,
+      money: {
+        leftover,
+        remainder:
+          open_rows === 0 && b.received_on ? cents(Math.max(at - waiting, 0) - leftover) : 0,
+        undistributed: at,
+        waiting,
+        open_rows,
+        before_gap: 0,
+        back:
+          open_rows === 0 &&
+          leftover > 0 &&
+          !waits &&
+          !this.returns.some((r) => r.state === "proposed")
+            ? { amount: leftover, currency: b.received_currency }
+            : null,
+      },
     };
   }
 
-  /** ما لم يُحسب من نصيبٍ عاد. */
-  missing(l) {
-    if (l.row?.status !== "returned" || l.released) return null;
-    return cents((this.shares().get(l.row)?.due ?? 50) - this.backOf(l.row));
+  /** خطوةُ صفّ: من عليه أن يعمل شيئاً فيه الآن. */
+  stepOf(r, { due, rest, there, gap, waits }) {
+    if (r.status === "returned") return rest > 0 && waits ? "accept" : gap > 0 ? "gap" : "done";
+    if (!this.batch.received_on) return "arrive";
+    if (r.refused_sum != null) return "photo";
+    if (r.status === "delivered") {
+      if (!r.rest) return !waits && there > 0 ? "hand" : "done";
+      if (waits) return r.rest === "waiting" ? "waits" : "accept";
+      if (there <= 0) return "done";
+      if (r.rest === "waiting") return "waits";
+      return r.problem === "child_left" ? "left" : this.backOf(r) > 0 ? "gap" : "absent";
+    }
+    if (r.handed_on !== null) {
+      if (waits) return "accept";
+      const short = r.handed_amount < Math.min(due, r.handed_due ?? due);
+      return !r.rest && short && there > 0 ? "hand" : "check";
+    }
+    if (due === 0) return waits ? "accept" : "empty";
+    if (r.status === "waiting_family") return "waits";
+    if (r.problem) return r.problem === "child_left" ? "left" : "absent";
+    return waits ? "accept" : "hand";
+  }
+
+  /** ما في الصفّ على الشاشة، للإدارة وللجهة. */
+  rowFacts(row, { facts } = this.account()) {
+    const { step, ask, due, rest, here } = facts.get(row);
+    const handed = row.handed_on !== null;
+    return {
+      due,
+      step: row.return_pending ? "decide" : step,
+      ask,
+      ask_currency: this.batch.received_currency ?? "USD",
+      short: step === "hand" && handed && row.status !== "delivered",
+      more:
+        handed && row.refused_sum == null && !row.return_pending && !this.waits() && here > 0
+          ? here
+          : null,
+      rest: row.rest ?? null,
+      came: row.status === "returned" ? cents((due ?? 50) - rest) : null,
+    };
+  }
+
+  /** والجهة لا ترى نصيباً حتى يُقبل ما وصل، إلا مبلغَ الصورة المطلوبة منها. */
+  orgFacts(row) {
+    const { due, step, ask, short, more, rest } = this.rowFacts(row);
+    const waits = this.waits();
+    return {
+      due: waits ? null : due,
+      step,
+      ask: waits && step !== "photo" ? null : ask,
+      short,
+      more,
+      rest,
+    };
   }
 
   /** حساب التحويل كما تحسبه `transfer_batch_balance`. */
   balance() {
-    const b = this.batch;
-    const rows = b.lines.map((l) => l.row).filter(Boolean);
-    const shares = this.shares();
-    const due = (r) => shares.get(r)?.due ?? 0;
-    const open = ["transferred", "waiting_family"];
-    const handed = sum(rows.map((r) => r.refused_sum ?? r.handed_amount ?? 0));
-    const back = sum(this.returns.filter((r) => r.state === "confirmed").map((r) => r.amount));
-    const kept = sum(
-      rows.filter((r) => open.includes(r.status)).map((r) => Math.max(due(r) - this.gone_(r), 0)),
-    );
-    const claims = sum(rows.map((r) => Math.max(due(r), this.gone_(r))));
-    const waiting = sum(
-      rows
-        .filter((r) => r.status === "waiting_family" && !r.handed_on && r.refused_sum == null)
-        .map(due),
-    );
-    const at = b.received_on ? cents(b.received_amount - handed - back) : 0;
-    const leftover = b.received_on
-      ? Math.max(cents(at - kept - Math.max(b.received_amount - claims, 0)), 0)
-      : 0;
-    const open_rows = rows.filter(
-      (r) =>
-        r.status === "transferred" ||
-        r.refused_sum != null ||
-        (r.status === "waiting_family" && (r.handed_on || due(r) === 0)),
-    ).length;
-    return {
-      leftover,
-      remainder: open_rows === 0 ? cents(Math.max(at - waiting, 0) - leftover) : 0,
-      undistributed: b.received_on ? at : null,
-      waiting,
-      open_rows,
-      before_gap: 0,
-    };
+    return this.account().money;
   }
 
   /** ما يراه من يقبل: لِمَ يُسأل، وكم كان المكتوب، ومن أخذ أكثر من نصيبه. */
@@ -496,7 +577,7 @@ export class World {
         fee: 1.5,
         sent: 50,
         resent: false,
-        row: l.row && { ...l.row, ...this.rowFacts(l.row), missing: this.missing(l) },
+        row: l.row && { ...l.row, ...this.rowFacts(l.row) },
       })),
       asks: this.asks(),
       parts: Object.fromEntries(
@@ -517,7 +598,7 @@ export class World {
             : {}),
         })),
       account: this.balance(),
-      returns: this.returns.map((r) => ({ ...r, mine: r.by === who })),
+      returns: this.returns.map((r) => ({ ...r, mine: r.by === who, ready: this.ready(r) })),
       ready_left_out: 0,
       changed: b.changed,
       corrections: [],
@@ -576,23 +657,17 @@ export class World {
     const b = this.batch;
     if (!b || (b.closed && !this.returns.some((r) => r.state === "proposed"))) return ok([]);
     const far = b.status === "recorded" && this.waits() !== null;
-    const rows = b.lines.map((l) => l.row).filter(Boolean);
-    // من غادر لا يُدعى إليه المؤكِّد، بل من يسجّل ما عاد من نصيبه.
-    const left = (r) =>
-      r.problem === "child_left" && r.status === "transferred" && !r.handed_on && !r.return_pending;
+    const recorded = b.status === "recorded";
+    const steps = recorded ? b.lines.map((l) => this.rowFacts(l.row).step) : [];
+    const has = (...of) => steps.some((x) => of.includes(x));
     const count =
-      rows.filter(
-        (r) =>
-          !r.return_pending &&
-          !(far && r.handed_on) &&
-          !left(r) &&
-          ((r.status === "transferred" && r.problem) ||
-            (["transferred", "waiting_family"].includes(r.status) &&
-              r.handed_on &&
-              !this.rowFacts(r).short)),
-      ).length + this.returns.filter((r) => r.state === "proposed" && r.by !== who).length;
+      steps.filter((x) => x === "check" || x === "absent").length +
+      this.returns.filter((r) => r.state === "proposed" && r.by !== who && this.ready(r)).length;
     const pending = this.returns.some((r) => r.state === "proposed");
-    const money = b.status === "recorded" ? this.balance() : null;
+    const last =
+      recorded &&
+      (has("gap") || this.balance().leftover > 0) &&
+      !has("arrive", "accept", "hand", "photo", "check", "absent");
     const at = {
       draft: { entry: "submit" },
       submitted: { approver: b.first === "approver" && b.not_sent ? "recheck" : "authorise" },
@@ -600,13 +675,7 @@ export class World {
       recorded: {
         ...(count > 0 ? { confirmer: "confirm" } : {}),
         ...(far ? { second: "accept" } : {}),
-        ...(!pending &&
-        !far &&
-        count === 0 &&
-        (rows.some(left) ||
-          (money?.open_rows === 0 &&
-            money.leftover > 0 &&
-            !b.lines.some((l) => this.rowFacts(l.row).more > 0)))
+        ...(!pending && !far && count === 0 && (has("left", "empty") || last)
           ? { approver: "gap" }
           : {}),
       },
@@ -647,11 +716,22 @@ export class World {
 
   closeCheck() {
     const b = this.batch;
-    const m = this.balance();
-    b.closed = m.open_rows === 0 && m.leftover === 0 && ["ok", "accepted"].includes(this.arrived());
+    const { money: m, gaps, facts } = this.account();
+    b.closed =
+      m.open_rows === 0 &&
+      gaps === 0 &&
+      m.leftover === 0 &&
+      ["ok", "accepted"].includes(this.arrived());
     for (const l of b.lines)
-      if (l.row.status === "returned" && (b.closed || this.missing(l) <= 0)) l.released = true;
+      if (l.row.status === "returned" && (b.closed || facts.get(l.row).rest <= 0))
+        l.released = true;
     return b.closed;
+  }
+
+  /** أيُقبل قرارُ هذا العائد الآن (`transfer_return_ready`)؟ */
+  ready(r) {
+    const state = this.arrived() ?? "ok";
+    return state !== "unverified" && (r.kind === "return" || state !== "short");
   }
 
   /** يجيب دالّةً لشخص. `undefined` تعني: ليست من دوالّ التحويل. */
@@ -822,9 +902,7 @@ export class World {
                       child: l.kid.name,
                       month: MONTH,
                       amount: 50,
-                      due: this.waits() ? null : this.rowFacts(l.row).due,
-                      short: this.rowFacts(l.row).short,
-                      more: this.rowFacts(l.row).more,
+                      ...this.orgFacts(l.row),
                       parts: l.row.parts.map(({ handed_on, amount, confirmed }) => ({
                         handed_on,
                         amount,
@@ -895,6 +973,12 @@ export class World {
       }
       case "markHandover": {
         const r = this.row(d.row);
+        // سُلّم لها بعضُ نصيبها وتعذّر الباقي: يبقى ما سُلّم كما هو.
+        if (d.problem && d.rest) {
+          if (!(this.rowFacts(r).more > 0)) return no("bad_state");
+          Object.assign(r, { problem: d.problem, rest: "stuck" });
+          return ok({ ok: true, problem: d.problem });
+        }
         if (d.problem) {
           Object.assign(r, {
             problem: d.problem,
@@ -934,6 +1018,7 @@ export class World {
           handed_due: known ? due : null,
           refused_sum: null,
           problem: null,
+          rest: null,
           slip: true,
           slip_refused: null,
           seen: null,
@@ -983,20 +1068,28 @@ export class World {
         return ok({ ok: true, status: "delivered", closed: this.closeCheck() });
       case "acceptFamilyWait":
         if (d.reason.length < 5) return no("reason_required");
-        Object.assign(this.row(d.row), { status: "waiting_family", waiting_reason: d.reason });
-        return ok({ ok: true, status: "waiting_family", closed: this.closeCheck() });
+        if (this.rowFacts(this.row(d.row)).step !== "absent") return no("bad_state");
+        Object.assign(
+          this.row(d.row),
+          this.row(d.row).rest ? { rest: "waiting" } : { status: "waiting_family" },
+          { waiting_reason: d.reason },
+        );
+        return ok({ ok: true, status: this.row(d.row).status, closed: this.closeCheck() });
       case "proposeTransferReturn": {
         if (d.bankRef.length < 3) return no("bad_bank_ref");
         if (d.reason.length < 5) return no("reason_required");
         const line = b.lines.find((l) => l.row.id === d.row);
-        if (!line && d.seen !== this.balance().leftover) return no("stale_view");
-        if (line?.row.refused_sum != null) return no("handover_marked");
+        if (!line && d.seen !== this.balance().back?.amount) return no("stale_view");
+        const facts = line && this.rowFacts(line.row);
+        if (facts?.step === "photo") return no("handover_marked");
+        if (facts && Number(d.amount) > facts.ask)
+          return no("bad_amount", { most: facts.ask, currency: facts.ask_currency });
         if (line) line.row.return_pending = true;
         this.returns.push({
           id: uuid("66", this.returns.length + 1),
           kind: "return",
           line_no: line?.line_no ?? null,
-          amount: Number(d.amount ?? 0),
+          amount: line ? Number(d.amount) : d.seen,
           currency: b.received_currency ?? "USD",
           returned_on: d.on,
           bank_ref: d.bankRef,
@@ -1010,8 +1103,7 @@ export class World {
       case "proposeTransferShortfall": {
         if (d.reason.length < 5) return no("reason_required");
         const line = b.lines.find((l) => l.row.id === d.row);
-        const m = this.balance();
-        const amount = cents(Math.min(this.missing(line), m.undistributed - m.waiting, m.leftover));
+        const amount = this.rowFacts(line.row).ask ?? 0;
         if (this.waits()) return no("received_unverified");
         if (!(amount > 0)) return no("nothing_left");
         if (d.seen !== amount) return no("stale_view");
@@ -1038,7 +1130,8 @@ export class World {
         const row = this.row(r.row);
         if (row) {
           row.return_pending = false;
-          if (d.confirm) row.status = "returned";
+          // من أخذ بعض نصيبه يبقى مُسلَّماً بما أخذ، ولو عاد باقيه.
+          if (d.confirm && !row.rest) row.status = "returned";
         }
         const closed = this.closeCheck();
         const released = b.lines.find((l) => l.row.id === r.row)?.released === true;

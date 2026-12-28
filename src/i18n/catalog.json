@@ -24183,17 +24183,17 @@
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.toConfirm.one": {
-   "en": "Waiting for your confirmation ({0} handover)",
+   "en": "Waiting for your decision ({0} handover)",
    "ar": "",
    "kind": "plural",
-   "hash": "7f5221430ba0",
+   "hash": "4ce252db4973",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.toConfirm.other": {
-   "en": "Waiting for your confirmation ({0} handovers)",
+   "en": "Waiting for your decision ({0} handovers)",
    "ar": "",
    "kind": "plural",
-   "hash": "454b8347d8bc",
+   "hash": "fc5d1d123b38",
    "file": "src/components/admin/transfers/copy.ts"
   },
   "components/admin/transfers/copy.turn.accept": {
