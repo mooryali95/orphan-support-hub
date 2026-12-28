@@ -655,3 +655,254 @@ END $function$;
 -- ---------------------------------------------------------------------
 REVOKE SELECT ON public.safeguarding_reports, public.orphan_freezes FROM authenticated;
 
+-- ---------------------------------------------------------------------
+-- ٦) ساعات العمل لوقتٍ فارغ أو لا نهائي كانت تدور بلا نهاية، وينفّذها كلّ زائر. والدولة في المقاييس والتحليلات
+-- رمزٌ لا اسم: orphans.country اسمٌ عربي، فكان تجميع أيّ يومٍ فيه كفالة يسقط على عمودٍ من حرفين.
+-- ---------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.cc_business_add(_start timestamp with time zone, _hours integer)
+ RETURNS timestamp with time zone
+ LANGUAGE plpgsql
+ IMMUTABLE
+AS $function$
+DECLARE _t TIMESTAMP := _start AT TIME ZONE 'Asia/Riyadh'; _left NUMERIC := _hours * 60;
+        _end TIMESTAMP; _take NUMERIC; _dow INTEGER;
+BEGIN
+  IF _start IS NULL OR _hours IS NULL OR NOT isfinite(_start) THEN RETURN NULL; END IF;
+  IF _hours <= 0 THEN RETURN _start; END IF;
+  LOOP
+    _dow := extract(dow FROM _t)::int;  -- 0 الأحد
+    IF _dow BETWEEN 0 AND 4 AND _t >= date_trunc('day', _t) + INTERVAL '8 hours'
+       AND _t < date_trunc('day', _t) + INTERVAL '16 hours' THEN
+      _end := date_trunc('day', _t) + INTERVAL '16 hours';
+      _take := LEAST(_left, extract(epoch FROM _end - _t) / 60);
+      _t := _t + make_interval(secs => _take * 60);
+      _left := _left - _take;
+      EXIT WHEN _left <= 0;
+    ELSIF _dow BETWEEN 0 AND 4 AND _t < date_trunc('day', _t) + INTERVAL '8 hours' THEN
+      _t := date_trunc('day', _t) + INTERVAL '8 hours';
+    ELSE
+      _t := date_trunc('day', _t) + INTERVAL '1 day 8 hours';
+    END IF;
+  END LOOP;
+  RETURN _t AT TIME ZONE 'Asia/Riyadh';
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.cc_sla_due(_from timestamp with time zone, _category text, _priority text)
+ RETURNS timestamp with time zone[]
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  SELECT CASE WHEN _category = 'safeguarding' OR _priority = 'urgent'
+    THEN ARRAY[_from + make_interval(hours => h[1]), _from + make_interval(hours => h[2])]
+    ELSE ARRAY[public.cc_business_add(_from, h[1]), public.cc_business_add(_from, h[2])] END
+  FROM (SELECT public.cc_sla_hours(_category, _priority) AS h) s WHERE isfinite(_from)
+$function$;
+
+REVOKE ALL ON FUNCTION public.cc_business_add(TIMESTAMPTZ, INTEGER), public.cc_sla_due(TIMESTAMPTZ, TEXT, TEXT),
+  public.cc_sla_hours(TEXT, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.cc_business_add(TIMESTAMPTZ, INTEGER), public.cc_sla_due(TIMESTAMPTZ, TEXT, TEXT),
+  public.cc_sla_hours(TEXT, TEXT) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.cc_metrics_rollup(_day date)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _n INTEGER;
+        _from TIMESTAMPTZ := (_day::timestamp AT TIME ZONE 'Asia/Riyadh');
+        _to   TIMESTAMPTZ := ((_day + 1)::timestamp AT TIME ZONE 'Asia/Riyadh');
+BEGIN
+  DELETE FROM public.cc_daily_metrics WHERE day = _day;
+  INSERT INTO public.cc_daily_metrics (day, country, metric, currency, value)
+  SELECT _day, COALESCE(x.country, 'ZZ'), x.metric, COALESCE(x.currency, ''), sum(x.v)
+  FROM (
+    SELECT c.country, 'contacts_new' AS metric, NULL::text AS currency, 1::numeric AS v
+      FROM public.cc_contacts c
+     WHERE c.created_at >= _from AND c.created_at < _to AND c.merged_into IS NULL AND NOT public.cc_contact_protected(c.id)
+    UNION ALL
+    SELECT g.country_code, 'guests_paid', NULL, 1 FROM public.guest_supports g
+     WHERE g.started_by IS NULL AND g.paid_at >= _from AND g.paid_at < _to
+    UNION ALL
+    SELECT g.country_code, 'guests_claimed', NULL, 1 FROM public.guest_supports g
+     WHERE g.started_by IS NULL AND g.claimed_at >= _from AND g.claimed_at < _to
+    UNION ALL
+    SELECT o.country_code, 'sponsorships_started', NULL, 1
+      FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
+     WHERE s.started_at >= _from AND s.started_at < _to
+    UNION ALL
+    SELECT o.country_code, 'sponsorships_ended', NULL, 1
+      FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
+     WHERE s.ended_at >= _from AND s.ended_at < _to
+    UNION ALL
+    SELECT v.country, CASE m.direction WHEN 'in' THEN 'messages_in' ELSE 'messages_out' END, NULL, 1
+      FROM public.cc_messages m JOIN public.cc_conversations v ON v.id = m.conversation_id
+     WHERE m.at >= _from AND m.at < _to AND m.direction IN ('in','out') AND NOT v.restricted
+    UNION ALL
+    SELECT t.country, 'tickets_opened', NULL, 1 FROM public.cc_tickets t
+     WHERE t.created_at >= _from AND t.created_at < _to AND t.category <> 'safeguarding'
+    UNION ALL
+    SELECT t.country, 'tickets_resolved', NULL, 1 FROM public.cc_tickets t
+     WHERE t.resolved_at >= _from AND t.resolved_at < _to AND t.category <> 'safeguarding'
+    UNION ALL
+    SELECT t.country, 'first_responses', NULL, 1 FROM public.cc_tickets t
+     WHERE t.first_responded_at >= _from AND t.first_responded_at < _to AND t.category <> 'safeguarding'
+    UNION ALL
+    SELECT t.country, 'first_response_minutes', NULL,
+           round(greatest(extract(epoch FROM t.first_responded_at - t.created_at), 0) / 60.0, 2)
+      FROM public.cc_tickets t
+     WHERE t.first_responded_at >= _from AND t.first_responded_at < _to AND t.category <> 'safeguarding'
+    UNION ALL
+    SELECT g.country_code, 'gifts_count', g.paid_currency, 1 FROM public.guest_supports g
+     WHERE g.paid_at >= _from AND g.paid_at < _to AND g.paid_amount IS NOT NULL
+       AND g.paid_currency ~ '^[A-Z]{3}$'
+    UNION ALL
+    SELECT g.country_code, 'gifts_amount', g.paid_currency, g.paid_amount FROM public.guest_supports g
+     WHERE g.paid_at >= _from AND g.paid_at < _to AND g.paid_amount IS NOT NULL
+       AND g.paid_currency ~ '^[A-Z]{3}$'
+    UNION ALL
+    SELECT o.country_code, 'gifts_count', p.currency, 1
+      FROM public.sponsorship_payments p
+      JOIN public.sponsorships s ON s.id = p.sponsorship_id JOIN public.orphans o ON o.id = s.orphan_id
+     WHERE p.status = 'paid' AND p.paid_at >= _from AND p.paid_at < _to AND p.currency ~ '^[A-Z]{3}$'
+    UNION ALL
+    SELECT o.country_code, 'gifts_amount', p.currency, p.amount
+      FROM public.sponsorship_payments p
+      JOIN public.sponsorships s ON s.id = p.sponsorship_id JOIN public.orphans o ON o.id = s.orphan_id
+     WHERE p.status = 'paid' AND p.paid_at >= _from AND p.paid_at < _to AND p.currency ~ '^[A-Z]{3}$'
+  ) x
+  WHERE x.v >= 0
+  GROUP BY COALESCE(x.country, 'ZZ'), x.metric, COALESCE(x.currency, '');
+  GET DIAGNOSTICS _n = ROW_COUNT;
+  INSERT INTO public.cc_metrics_runs (day, rolled_at) VALUES (_day, now())
+  ON CONFLICT (day) DO UPDATE SET rolled_at = now();
+  RETURN _n;
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.cc_analytics(_country text, _days integer DEFAULT 30)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE _c TEXT := NULLIF(upper(btrim(COALESCE(_country, ''))), '');
+        _d INTEGER := least(greatest(COALESCE(_days, 30), 7), 365);
+        _since DATE := public.cc_local_day(now()) - least(greatest(COALESCE(_days, 30), 7), 365) + 1;
+        _admin BOOLEAN := public.is_admin();
+        _totals JSONB; _gifts JSONB; _cohorts JSONB; _ltv JSONB; _quality JSONB; _rolled TIMESTAMPTZ;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501'; END IF;
+  IF _c IS NOT NULL AND _c !~ '^[A-Z]{2}$' THEN RAISE EXCEPTION 'bad_country' USING ERRCODE = '22023'; END IF;
+  -- بلا بلد: المدير وحده. ببلد: المدير أو من يقرأ ذلك البلد.
+  IF NOT (_admin OR (_c IS NOT NULL AND public.country_can(_c, 'read'))) THEN
+    RAISE EXCEPTION 'forbidden' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT COALESCE(jsonb_object_agg(m.metric, public.cc_cell(m.v::bigint)), '{}'::jsonb) INTO _totals
+    FROM (SELECT metric, sum(value) AS v FROM public.cc_daily_metrics
+           WHERE day >= _since AND (_c IS NULL OR country = _c) AND currency = ''
+             AND metric NOT IN ('first_response_minutes')
+           GROUP BY metric) m;
+  -- متوسط زمن أول رد بالدقائق، يظهر إن ظهر عدد الردود.
+  _totals := _totals || jsonb_build_object('first_response_avg_minutes', (
+    SELECT public.cc_cell_amount(sum(value) FILTER (WHERE metric = 'first_responses')::bigint,
+             sum(value) FILTER (WHERE metric = 'first_response_minutes')
+             / NULLIF(sum(value) FILTER (WHERE metric = 'first_responses'), 0))
+      FROM public.cc_daily_metrics
+     WHERE day >= _since AND (_c IS NULL OR country = _c)
+       AND metric IN ('first_responses','first_response_minutes')));
+
+  SELECT COALESCE(jsonb_agg(jsonb_build_object('currency', g.currency,
+           'count', public.cc_cell(g.n::bigint), 'amount', public.cc_cell_amount(g.n::bigint, g.amount))
+           ORDER BY g.currency), '[]'::jsonb) INTO _gifts
+    FROM (SELECT currency, sum(value) FILTER (WHERE metric = 'gifts_count') AS n,
+                 sum(value) FILTER (WHERE metric = 'gifts_amount') AS amount
+            FROM public.cc_daily_metrics
+           WHERE day >= _since AND (_c IS NULL OR country = _c) AND currency <> ''
+           GROUP BY currency) g;
+
+  -- الأفواج: الكفالات حسب شهر البدء في آخر اثني عشر شهراً، وكم بقي نشطاً بعد ١ و٣ و٦ أشهر.
+  -- خانة لم يحن وقتها تحمل "pending"، والمخفية null.
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+           'month', to_char(k.m, 'YYYY-MM'), 'size', public.cc_cell(k.size),
+           'm1', CASE WHEN k.m + INTERVAL '2 months' <= now() THEN public.cc_cell(k.r1) ELSE '"pending"'::jsonb END,
+           'm3', CASE WHEN k.m + INTERVAL '4 months' <= now() THEN public.cc_cell(k.r3) ELSE '"pending"'::jsonb END,
+           'm6', CASE WHEN k.m + INTERVAL '7 months' <= now() THEN public.cc_cell(k.r6) ELSE '"pending"'::jsonb END)
+           ORDER BY k.m), '[]'::jsonb) INTO _cohorts
+    FROM (SELECT date_trunc('month', s.started_at AT TIME ZONE 'Asia/Riyadh') AS m,
+                 count(*) AS size,
+                 count(*) FILTER (WHERE s.ended_at IS NULL OR s.ended_at >= s.started_at + INTERVAL '1 month') AS r1,
+                 count(*) FILTER (WHERE s.ended_at IS NULL OR s.ended_at >= s.started_at + INTERVAL '3 months') AS r3,
+                 count(*) FILTER (WHERE s.ended_at IS NULL OR s.ended_at >= s.started_at + INTERVAL '6 months') AS r6
+            FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id
+           WHERE s.started_at IS NOT NULL AND s.started_at >= date_trunc('month', now()) - INTERVAL '11 months'
+             AND (_c IS NULL OR o.country_code = _c)
+           GROUP BY 1) k;
+
+  -- القيمة الدائمة: لكل عملة على حدة، صافي المدفوع بعد الاسترداد مقسوماً على عدد الداعمين.
+  SELECT COALESCE(jsonb_agg(jsonb_build_object('currency', l.currency,
+           'donors', public.cc_cell(l.donors), 'total', public.cc_cell_amount(l.donors, l.total),
+           'per_donor', public.cc_cell_amount(l.donors, l.total / NULLIF(l.donors, 0)))
+           ORDER BY l.currency), '[]'::jsonb) INTO _ltv
+    FROM (SELECT y.currency, count(DISTINCT y.donor) AS donors, sum(y.net) AS total FROM (
+            SELECT g.paid_currency AS currency,
+                   COALESCE(l.contact_id::text, 'g:' || g.id::text) AS donor,
+                   greatest(g.paid_amount - COALESCE(g.refunded_amount, 0), 0) AS net
+              FROM public.guest_supports g
+              LEFT JOIN public.cc_identity_links l ON l.type = 'guest_support' AND l.value = g.id::text
+             WHERE g.paid_at IS NOT NULL AND g.paid_amount IS NOT NULL AND g.paid_currency ~ '^[A-Z]{3}$'
+               AND (_c IS NULL OR g.country_code = _c)
+            UNION ALL
+            SELECT p.currency, 'u:' || p.sponsor_id::text, p.amount - LEAST(p.refunded_amount, p.amount)
+              FROM public.sponsorship_payments p
+              JOIN public.sponsorships s ON s.id = p.sponsorship_id JOIN public.orphans o ON o.id = s.orphan_id
+             WHERE p.status = 'paid' AND p.currency ~ '^[A-Z]{3}$' AND (_c IS NULL OR o.country_code = _c)
+          ) y GROUP BY y.currency) l;
+
+  -- جودة البيانات: أعداد ما يحتاج متابعة، لا أسماء.
+  _quality := jsonb_build_object(
+    'contacts_without_country', CASE WHEN _c IS NULL THEN public.cc_cell((
+       SELECT count(*) FROM public.cc_contacts
+        WHERE country IS NULL AND merged_into IS NULL AND erased_at IS NULL AND NOT public.cc_contact_protected(id))) END,
+    'members_without_confirmed_email', public.cc_cell((
+       SELECT count(*) FROM public.cc_contacts
+        WHERE kind = 'member' AND email_hash IS NULL AND merged_into IS NULL AND erased_at IS NULL
+          AND (_c IS NULL OR country = _c))),
+    'paid_guests_unlinked', public.cc_cell((
+       SELECT count(*) FROM public.guest_supports g
+        WHERE g.paid_at IS NOT NULL AND g.payer_email IS NOT NULL AND (_c IS NULL OR g.country_code = _c)
+          AND NOT EXISTS (SELECT 1 FROM public.cc_identity_links l
+                           WHERE l.type = 'guest_support' AND l.value = g.id::text))),
+    'email_collisions_30d', public.cc_cell((
+       SELECT count(*) FROM public.cc_audit a JOIN public.cc_contacts c ON c.id = a.contact_id
+        WHERE a.action = 'email_collision' AND a.at > now() - INTERVAL '30 days'
+          AND (_c IS NULL OR c.country = _c))),
+    'open_tickets_over_30d', public.cc_cell((
+       SELECT count(*) FROM public.cc_tickets t
+        WHERE t.status IN ('open','pending','waiting_contact') AND t.category <> 'safeguarding'
+          AND t.created_at < now() - INTERVAL '30 days' AND (_c IS NULL OR t.country = _c))),
+    'bodies_past_retention', public.cc_cell((
+       SELECT count(*) FROM public.cc_messages m JOIN public.cc_conversations v ON v.id = m.conversation_id
+        WHERE public.cc_body_due(m.id) AND (_c IS NULL OR v.country = _c))));
+
+  IF _c IS NOT NULL THEN _quality := _quality - 'contacts_without_country'; END IF;
+  SELECT max(rolled_at) INTO _rolled FROM public.cc_metrics_runs;
+  PERFORM public.cc_log('analytics_view', NULL, jsonb_build_object('country', _c, 'days', _d));
+  RETURN jsonb_build_object('country', _c, 'days', _d, 'since', _since, 'rolled_at', _rolled,
+    'small_hidden', NOT _admin, 'totals', _totals, 'gifts', _gifts, 'cohorts', _cohorts,
+    'ltv', _ltv, 'quality', _quality);
+END $function$;
+
+-- ملخّص الدعم وأشهر التقارير كانا يقرآن الاسم مكان الرمز: «بلدٌ صغير» في الأوّل لا يُعرف، فتُعرض أعداده.
+DO $patch$
+DECLARE _p RECORD; _def TEXT;
+BEGIN
+  FOR _p IN SELECT * FROM (VALUES
+      ('public.admin_support_summary(integer)', 'SELECT upper(btrim(o.country)) AS cc, count(*) AS n', 'SELECT o.country_code AS cc, count(*) AS n'),
+      ('public.my_office_report_months()', 'SELECT COALESCE(o.country_code, upper(btrim(o.country))) AS cc', 'SELECT o.country_code AS cc')) v(fn, old, new) LOOP
+    _def := pg_get_functiondef(_p.fn::regprocedure);
+    IF length(_def) - length(replace(_def, _p.old, '')) <> length(_p.old) THEN RAISE EXCEPTION 'patch failed: %', _p.fn; END IF;
+    EXECUTE replace(_def, _p.old, _p.new);
+  END LOOP;
+END $patch$;
+

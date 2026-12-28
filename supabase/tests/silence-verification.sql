@@ -6,6 +6,7 @@
 -- SL-3 من جمّد لا يُستخرج من بصمة سطره.
 -- SL-4 مفتاحٌ خارجي لا يعرف أن ملفّاً مجمَّد، وما أرسله يُقيَّم بعد رفع التجميد.
 -- SL-5 لا أحد يقدّر عدد البلاغات ولا الملفّات المجمَّدة.
+-- SL-6 مواعيد التذاكر لوقتٍ لا يُحسب، والدولة برمزها في المقاييس والتحليلات.
 \set ON_ERROR_STOP on
 BEGIN;
 \ir fixtures/transfer-fixture.sql
@@ -364,6 +365,43 @@ BEGIN
     END LOOP;
   END LOOP;
   RAISE NOTICE 'PASS — SL-5: لا أحد يقدّر عدد البلاغات ولا الملفّات المجمَّدة';
+END $$;
+ROLLBACK TO sl;
+
+-- ---------------------------------------------------------------- SL-6
+-- كان وقتٌ فارغ يدور بلا نهاية: الحدّ هنا ليسقط الفحص لا ليعلق.
+SET LOCAL statement_timeout = '20s';
+DO $$
+DECLARE _t TIMESTAMPTZ; _d TIMESTAMPTZ[]; _j JSONB; _more TEXT; _s UUID;
+BEGIN
+  FOREACH _t IN ARRAY ARRAY[NULL, 'infinity', '-infinity']::timestamptz[] LOOP
+    IF public.cc_business_add(_t, 4) IS NOT NULL OR public.cc_sla_due(_t, 'complaint', 'normal') IS NOT NULL OR public.cc_sla_due(_t, 'safeguarding', 'urgent') IS NOT NULL THEN
+      RAISE EXCEPTION 'FAIL — موعدٌ لوقتٍ لا يُحسب: %', _t; END IF;
+  END LOOP;
+  IF public.cc_business_add(now(), NULL) IS NOT NULL THEN RAISE EXCEPTION 'FAIL — موعدٌ بلا ساعات'; END IF;
+  SELECT string_agg(r || ' ' || f, ', ') INTO _more FROM unnest(ARRAY['anon', 'authenticated']) r, unnest(ARRAY['public.cc_business_add(timestamptz,integer)', 'public.cc_sla_due(timestamptz,text,text)']) f WHERE has_function_privilege(r, f, 'execute');
+  IF _more IS NOT NULL THEN RAISE EXCEPTION 'FAIL — حسابُ المواعيد ينفّذه من لا يناديه: %', _more; END IF;
+
+  -- يومٌ فيه كفالةٌ ودفعة: يُجمَع باسم رمز الدولة، والمشرف يقرأ بلده.
+  _s := pg_temp.tf_paid(pg_temp.child(1), 50, 'USD', public.transfer_today());
+  UPDATE public.sponsorships SET started_at = now() WHERE orphan_id = pg_temp.child(1);
+  PERFORM public.cc_metrics_rollup(public.cc_local_day(now()));
+  PERFORM pg_temp.is('كفالات اليوم برمز الدولة', (SELECT string_agg(country || ':' || metric || ':' || value, ' ' ORDER BY metric) FROM public.cc_daily_metrics WHERE metric IN ('sponsorships_started', 'gifts_count')),
+    'LK:gifts_count:1.00 LK:sponsorships_started:1.00');
+  _j := pg_temp.as_user('plain', 'cc_analytics(''LK'')');
+  PERFORM pg_temp.is('تحليلات البلد', concat_ws(' ', _j->'cohorts'->0->>'size', _j->'ltv'->0->>'donors', _j->'totals'->>'sponsorships_started'), '1 1 1');
+  _j := pg_temp.as_user('plain', 'cc_analytics(''PK'')');
+  PERFORM pg_temp.is('وبلدٌ آخر', concat_ws(' ', _j->'cohorts', _j->'ltv', (_j->'totals') - 'first_response_avg_minutes'), '[] [] {}');
+
+  -- من يقرأ الاسم المكتوب على ملفّ الطفل يعرضه أو يجمع به؛ ومن أراد الدولة قرأ رمزها. دالّةٌ جديدة هنا تُصنَّف أوّلاً.
+  SELECT string_agg(DISTINCT p.proname, ', ') INTO _more
+    FROM pg_proc p, regexp_matches(p.prosrc, 'public\.orphans\s+(?:AS\s+)?([a-z_0-9]+)|([a-z_0-9]+)\s+public\.orphans', 'gi') m
+   WHERE p.pronamespace = 'public'::regnamespace AND p.prosrc ~ ('\m' || COALESCE(m[1], m[2]) || '\.country\M')
+     AND p.proname <> ALL (ARRAY['admin_find_persons', 'cc_dsr_export', 'cohort_is_safe', 'cohort_safety', 'data_entry_check_person', 'geo_stats', 'golden_write_column',
+       'guardian_orphans', 'import_orphan_record', 'list_orphan_cards', 'org_orphans', 'orphan_filter_options', 'orphan_view_core', 'sponsorship_ledger',
+       'suggest_orphans_for_amount', 'suggest_orphans_for_sponsor']);
+  IF _more IS NOT NULL THEN RAISE EXCEPTION 'FAIL — تقرأ اسم الدولة، والمقصود رمزها أو لم تُصنَّف: %', _more; END IF;
+  RAISE NOTICE 'PASS — SL-6: موعدٌ بلا وقتٍ فارغٌ في الحال، والدولة رمزٌ في المقاييس والتحليلات';
 END $$;
 ROLLBACK TO sl;
 

@@ -190,7 +190,8 @@ const DAY_MS = 86_400_000;
  * تطابق cc_business_add.
  */
 export function businessAdd(start: Date, hours: number): Date {
-  if (hours <= 0) return new Date(start);
+  // وقتٌ لا يُحسب يعود كما هو: الحلقة على NaN لا تنتهي.
+  if (hours <= 0 || Number.isNaN(start.getTime())) return new Date(start);
   let t = start.getTime() + RIYADH_MS; // وقت الرياض المحلي ممثّلاً بـ UTC
   let left = hours * 3600_000;
   for (;;) {

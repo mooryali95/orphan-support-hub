@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9167,
+ "count": 9168,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -6108,6 +6108,13 @@
    "ar": "أقل من 5",
    "kind": "text",
    "hash": "0a9376b8d02c",
+   "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
+  },
+  "components/admin/contact-center/CommsAnalytics.stalled": {
+   "en": "The rollup has stopped since then, so later counts are missing. Tell the technical team.",
+   "ar": "التجميع متوقّف منذ ذلك الوقت، فالأعداد ناقصةٌ بعده. أبلغ الفريق التقني.",
+   "kind": "text",
+   "hash": "3ec99fb4afbd",
    "file": "src/components/admin/contact-center/CommsAnalytics.tsx"
   },
   "components/admin/contact-center/CommsAnalytics.title": {

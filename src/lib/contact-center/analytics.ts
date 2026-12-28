@@ -49,6 +49,11 @@ export type Analytics = {
   quality: Partial<Record<QualityCheck, Cell>>;
 };
 
+/** التجميع يجري كلّ ساعة: أقدمُ من ست ساعات يعني أنه يتعثّر، فالأعداد ناقصةٌ بعد ذلك الوقت. */
+export function rollupStalled(rolledAt: string | null, now = Date.now()): boolean {
+  return rolledAt !== null && now - Date.parse(rolledAt) > 6 * 3600_000;
+}
+
 /** حدّ الإخفاء نفسه في `cc_cell`: من ١ إلى ٤ لغير المدير. */
 export const SMALL_CELL_MAX = 4;
 export function hideSmall(n: number, admin: boolean): Cell {
