@@ -544,7 +544,7 @@ END $$;
 -- كلُّ سببِ مراجعةٍ تكتبه دالّة رمزٌ بحروفه وفي هذه القائمة، ولكلّ رمزٍ فيها كلامٌ باللغتين (GuestReviewPanel.test.ts يقرؤها من هنا).
 DO $$
 DECLARE _known TEXT[] := ARRAY['amount_mismatch', 'charge_after_claim', 'charge_before_claim', 'checkout_mismatch', 'child_flagged', 'child_taken', 'currency_mismatch',
-          'email_reservation_limit', 'first_payment_disputed_after_claim', 'first_payment_refunded_after_claim', 'past_due_before_claim', 'provider_mismatch'];
+          'email_reservation_limit', 'first_payment_disputed_after_claim', 'first_payment_refunded_after_claim', 'paid_twice', 'past_due_before_claim', 'provider_mismatch'];
         _written TEXT[]; _built TEXT;
 BEGIN
   CREATE TEMP TABLE written ON COMMIT DROP AS

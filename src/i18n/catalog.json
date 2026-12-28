@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9265,
+ "count": 9266,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -2328,6 +2328,13 @@
    "ar": "رُدّ شهره الأوّل بعد ربطه بحساب",
    "kind": "text",
    "hash": "36d8db03064e",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.reason.paid_twice": {
+   "en": "Paid twice for the same child",
+   "ar": "دفع مرّتين لكفالة الطفل نفسه",
+   "kind": "text",
+   "hash": "4e776d6d6872",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.reason.past_due_before_claim": {
