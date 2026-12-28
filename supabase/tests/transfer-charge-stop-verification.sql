@@ -1217,4 +1217,21 @@ BEGIN
   RAISE NOTICE 'PASS — CS-40: ما بقي موعوداً لا يُسمّى دعماً قائماً';
 END $$;
 ROLLBACK TO t;
+
+-- CS-41 بطاقة الوعد بالردّ في «المحجوز» تقول مبلغه الآن: كلَّه، ثم ما بقي بعد ردّ بعضه، ولا مبلغ لما نوزع.
+DO $$
+DECLARE _s UUID := pg_temp.month_held(1); _i UUID; _card JSONB; _n INTEGER;
+BEGIN
+  PERFORM pg_temp.want('نردّ', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+  _i := pg_temp.issue(_s, 'refund_due');
+  FOR _n IN 1..3 LOOP
+    IF _n = 2 THEN PERFORM pg_temp.bank_out(_i, 20); END IF;
+    IF _n = 3 THEN PERFORM public.mark_provider_payment(_s, 'fake', 'pay-1-1', NULL, 'disputed', NULL, 'evt-41', 'dp-41', 'USD'); END IF;
+    SELECT x INTO STRICT _card FROM jsonb_array_elements(pg_temp.as_user('finance', 'admin_transfer_exclusions(''LK'')')->'items') x WHERE x->>'scope' = 'payment';
+    PERFORM pg_temp.must((_card->>'amount')::numeric IS NOT DISTINCT FROM (ARRAY[50, 30, NULL]::numeric[])[_n] AND _card->>'currency' = 'USD'
+      AND _card->>'way' = (ARRAY['ask', 'ask', 'refund_disputed'])[_n], _n || ': بطاقةُ الوعد: ' || _card::text);
+  END LOOP;
+  RAISE NOTICE 'PASS — CS-41: المبلغ على بطاقة الوعد';
+END $$;
+ROLLBACK TO t;
 ROLLBACK;

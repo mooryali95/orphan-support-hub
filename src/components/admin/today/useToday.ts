@@ -1,4 +1,4 @@
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { NO_COUNTS, sumCounts, type QueueCounts } from "@/lib/admin-tools";
@@ -13,7 +13,9 @@ import {
 import { listAlerts, listConflicts, listLinkQueue } from "@/lib/golden-record.functions";
 import { getDecisionInbox } from "@/lib/inbox.functions";
 import { listChildUpdateQueue } from "@/lib/child-updates.functions";
+import { useLocale } from "@/lib/locale";
 
+import { loadMoneyWords } from "./money-words";
 import { buildQueue, type QueueInput, type QueueItem } from "./queue";
 
 /**
@@ -37,6 +39,7 @@ export function useToday(access: CountryAccess, enabled = true) {
   const fetchUpdates = useDataFn("childUpdates.queue", listChildUpdateQueue);
   const fetchCounts = useDataFn("admin.queueCounts", getQueueCounts);
   const dk = useDataKey([]);
+  const locale = useLocale();
   const scopes: Array<string | null> = access.admin ? [null] : access.countries.map((c) => c.code);
 
   const page = { limit: QUEUE_PAGE };
@@ -91,12 +94,20 @@ export function useToday(access: CountryAccess, enabled = true) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [counts.map((c) => c.dataUpdatedAt).join(":")]);
 
+  // سطور المال بلغة من لا يقرأ العربية: تُنتظر مع الصندوق، وإن تعثّرت عُرضت السطور كما كتبتها القاعدة.
+  const words = useQuery({
+    queryKey: ["money-words"],
+    queryFn: loadMoneyWords,
+    enabled: enabled && access.admin && locale !== "ar",
+    staleTime: Infinity,
+  });
+  const wording = words.isPending && words.fetchStatus !== "idle" && words.failureCount === 0;
+
   const pending = results.some((r) => r.isPending && r.fetchStatus !== "idle");
   // طابورٌ يصل بعد غيره يدخل بين الصفوف فتنزل من تحت الإصبع: تُعرض معاً حين تصل. وما تعثّر مرّةً
   // لا يُنتظر، فلا يحجب طابورٌ واحد ما وصل من غيره.
-  const arriving = results.some(
-    (r) => r.isPending && r.fetchStatus !== "idle" && r.failureCount === 0,
-  );
+  const arriving =
+    wording || results.some((r) => r.isPending && r.fetchStatus !== "idle" && r.failureCount === 0);
   const failed = results.some(
     (r) =>
       r.isError ||

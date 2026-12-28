@@ -10,7 +10,7 @@ import { refusedBy, useSaid, useSend } from "@/components/admin/transfers/use-tr
 import { TRANSFER_WAYS_COPY } from "@/components/admin/transfers/ways.copy";
 import { Button } from "@/components/ui/button";
 import { PanelSkeleton } from "@/components/ui/panel-state";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatMoneyPaid } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import type { TransferOrg } from "@/lib/transfers";
 import {
@@ -56,7 +56,15 @@ function Hold({
         )}
       </p>
       <p>
-        {codes.hold[h.reason] ?? codes.hold.review} · {c.holdSince(formatDate(h.since, locale))}
+        {codes.hold[h.reason] ?? codes.hold.review}
+        {h.amount && h.currency && (
+          <>
+            {" · "}
+            <b data-hold-amount>{formatMoneyPaid(h.amount, h.currency, locale)}</b>
+          </>
+        )}
+        {" · "}
+        {c.holdSince(formatDate(h.since, locale))}
         {/* وعدُ الرد يكتبه النظام، وسطرُه يعيد ما قبله */}
         {h.note && h.reason !== "refund_due" && (
           <span className="block text-muted-foreground">

@@ -7,7 +7,8 @@ import { Check, ExternalLink, Loader2, X } from "lucide-react";
 import { AccessDecision } from "@/components/protection/AccessDecision";
 import { contextFields } from "@/components/admin/decisions/context-fields";
 import { CLOSES_ITSELF, MONEY_ISSUE_COPY } from "@/components/admin/decisions/money-issues";
-import { inboxLine } from "@/components/admin/today/inbox-line";
+import { TODAY_COPY } from "@/components/admin/today/copy";
+import { inboxLine, inboxTitle } from "@/components/admin/today/inbox-line";
 import { TransferReconcile } from "@/components/admin/TransferReconcile";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -23,7 +24,6 @@ import {
   decideCircleRole,
   getDecisionContext,
   getMoneyIssueKind,
-  INBOX_LABELS,
   markDisputeWon,
   reviewOfficeReport,
   resolveMoneyIssue,
@@ -107,6 +107,7 @@ const FIELD_LABELS: Record<string, string> = {
 /** القرار في بندٍ واحدٍ من «اليوم»، في لوحه الجانبي ومعه سياقه كاملاً. */
 export function DecisionPanel({ item, onDone }: { item: InboxItem; onDone: () => void }) {
   const locale = useLocale();
+  const { kinds } = useCopy(TODAY_COPY);
   const qc = useQueryClient();
   const fetchContext = useServerFn(getDecisionContext);
   const fetchAccess = useServerFn(listAccessRequests);
@@ -188,9 +189,9 @@ export function DecisionPanel({ item, onDone }: { item: InboxItem; onDone: () =>
     <>
       {/* علامة الإغلاق في اليمين دائماً (`right-4`)، وهو أوّل السطر العربي: لا يمرّ الاسم تحتها */}
       <SheetHeader className="pr-10 text-start">
-        <SheetTitle>{item.title}</SheetTitle>
+        <SheetTitle>{inboxTitle(item.kind, item.title, locale)}</SheetTitle>
         <SheetDescription>
-          {INBOX_LABELS[item.kind]} · {formatDate(item.created_at, locale)}
+          {kinds[item.kind]} · {formatDate(item.created_at, locale)}
         </SheetDescription>
       </SheetHeader>
 

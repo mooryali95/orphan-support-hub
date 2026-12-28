@@ -40,23 +40,6 @@ export type InboxItem = {
   created_at: string;
 };
 
-export const INBOX_LABELS: Record<InboxKind, string> = {
-  orphan: "ملفّ طفل",
-  orphan_edit: "تعديل ملفٍّ منشور",
-  org: "جهة ميدانية",
-  transfer: "تحويل بنكي",
-  access: "طلب اطّلاع",
-  circle_role: "دورٌ في دائرة طفل",
-  circle_role_renewal: "تجديد دورٍ في دائرة طفل",
-  donor: "جهة مانحة",
-  progress_report: "تقرير جهة",
-  office_report: "تقرير مكتب",
-  pledge: "تعهّد",
-  unlock: "طلب فكّ",
-  discrepancy: "اختلافٌ من المصدر",
-  money_issue: "مال يحتاج قراراً",
-};
-
 /**
  * بندٌ ماليّ (تحصيلٌ بعد الانتهاء، عملةٌ أو مبلغٌ مخالف، إلغاءٌ تعذّر لدى
  * المزوّد، خروج طفل) يُغلق بملاحظةٍ تقول ما فُعل — ويُكتب الأثر في القاعدة.

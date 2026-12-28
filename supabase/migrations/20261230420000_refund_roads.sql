@@ -22,7 +22,8 @@ BEGIN
     ('public.charge_stop_verdict(uuid,timestamp with time zone)', 'dba565cc5aa2e9940acf6ede7fdc20d0'),
     ('public.refund_being_recorded(uuid)', '5b07011e935fa210f572a5609ee33b58'),
     ('public.refund_due_amount_follows()', '8c6d3c3d5f0859734ccca493f1e8e550'),
-    ('public.refund_due_follows_dispute()', '7f9ddf71e260118fd8e295d6bc88530c')) v(f, was) LOOP
+    ('public.refund_due_follows_dispute()', '7f9ddf71e260118fd8e295d6bc88530c'),
+    ('public.refund_ways(uuid)', '03bacbf96ebfbf63063fe651d6ec83ae')) v(f, was) LOOP
     IF md5((SELECT p.prosrc FROM pg_proc p WHERE p.oid = _r.f::regprocedure)) <> _r.was THEN
       RAISE EXCEPTION 'refund_roads: % is not the definition this migration was written over', _r.f;
     END IF;
@@ -689,4 +690,30 @@ DECLARE _def TEXT := pg_get_functiondef('public.mark_guest_payment(uuid, text, n
 BEGIN
   IF (length(_def) - length(replace(_def, _was, ''))) <> length(_was) THEN RAISE EXCEPTION 'refund_roads: fragment not found once in mark_guest_payment: review reason'; END IF;
   EXECUTE replace(_def, _was, $n$CASE _status WHEN 'refunded' THEN 'first_payment_refunded_after_claim' WHEN 'disputed' THEN 'first_payment_disputed_after_claim' END$n$);
+END $patch$;
+
+-- ١٠) المبلغُ على بطاقة وعد الردّ -------------------------------------------------------------------------------
+-- «المحجوز» يقول كم وُعد بردّه الآن، من المكان نفسه الذي يقول ما يُفعل به.
+DROP FUNCTION public.refund_ways(UUID);
+CREATE FUNCTION public.refund_ways(_exclusion UUID DEFAULT NULL)
+RETURNS TABLE (id UUID, way TEXT, amount NUMERIC, currency TEXT)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  WITH e AS MATERIALIZED (
+    SELECT e.id, e.mistake, v.source_id, v.sponsorship_id FROM public.transfer_exclusions e
+      JOIN public.paid_sums v ON v.source_id = COALESCE(e.payment_id, e.guest_support_id)
+     WHERE e.reason = 'refund_due' AND e.lifted_at IS NULL AND (_exclusion IS NULL OR e.id = _exclusion))
+  SELECT e.id, CASE WHEN x.state = 'disputed' THEN 'refund_disputed' WHEN e.mistake THEN 'refund_only'
+                    WHEN public.refund_being_recorded(e.sponsorship_id) THEN 'refund_recorded'
+                    WHEN e.sponsorship_id IN (SELECT a.sponsorship_id FROM public.refund_asked_again a) THEN 'already_asked'
+                    WHEN x.promised > 0 AND NOT x.outside THEN 'ask' ELSE 'refund_only' END,
+         NULLIF(x.promised, 0), x.currency
+    FROM e JOIN public.payment_places(NULL, NULL, ARRAY(SELECT e.sponsorship_id FROM e)) x ON x.source_id = e.source_id
+$fn$;
+REVOKE ALL ON FUNCTION public.refund_ways(UUID) FROM PUBLIC, anon, authenticated;
+
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.admin_transfer_exclusions(text)'::regprocedure); _was TEXT := $o$      'way', w.way)$o$;
+BEGIN
+  IF (length(_def) - length(replace(_def, _was, ''))) <> length(_was) THEN RAISE EXCEPTION 'refund_roads: fragment not found once in admin_transfer_exclusions'; END IF;
+  EXECUTE replace(_def, _was, $n$      'way', w.way, 'amount', w.amount, 'currency', w.currency)$n$);
 END $patch$;

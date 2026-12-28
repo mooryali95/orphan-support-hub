@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9187,
+ "count": 9252,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -20335,6 +20335,461 @@
    "kind": "text",
    "hash": "a4e81d574288",
    "file": "src/components/admin/today/inbox-line.ts"
+  },
+  "components/admin/today/money-line.amounts": {
+   "en": " and ",
+   "ar": " و",
+   "kind": "text",
+   "hash": "900c91d58ea8",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.months": {
+   "en": ", ",
+   "ar": "، ",
+   "kind": "text",
+   "hash": "b07e750c1a03",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.amount_mismatch": {
+   "en": "Not the agreed amount",
+   "ar": "مبلغٌ غير المتّفق عليه",
+   "kind": "text",
+   "hash": "d06954fd177a",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_after_end": {
+   "en": "Charged after the sponsorship ended",
+   "ar": "تحصيلٌ بعد انتهاء الكفالة",
+   "kind": "text",
+   "hash": "ef343f66d76f",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_after_end_do": {
+   "en": "refund it to the sponsor",
+   "ar": "يُردّ للكافل",
+   "kind": "text",
+   "hash": "514474b0f383",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_held_month": {
+   "en": "A sponsorship held for more than a month",
+   "ar": "كفالة محتجزة منذ أكثر من شهر",
+   "kind": "text",
+   "hash": "08fdcead292d",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_held_month_again": {
+   "en": "A refund was promised and the question was asked again",
+   "ar": "وُعد بردّه وأُعيد السؤال",
+   "kind": "text",
+   "hash": "b04349bb10a8",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_held_month_do": {
+   "en": "wait, or refund what was not sent and end it",
+   "ar": "انتظر، أو رُدّ ما لم يُرسل وأنهِها",
+   "kind": "text",
+   "hash": "4e4b4073cb8f",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_held_month_ended": {
+   "en": "The sponsorship ended and what was paid in it was not sent",
+   "ar": "انتهت الكفالة ولم يُرسل ما دُفع فيها",
+   "kind": "text",
+   "hash": "aff4b0c08f6e",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_held_month_left": {
+   "en": "The child left and what was paid was not sent",
+   "ar": "غادر الطفل ولم يُرسل ما دُفع له",
+   "kind": "text",
+   "hash": "49e4cb2d6956",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_held_month_other": {
+   "en": "someone other than the person who promised answers",
+   "ar": "يُجيب غيرُ من وعد",
+   "kind": "text",
+   "hash": "1a2636049811",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_held_month_over": {
+   "en": "refund it to the sponsor, or wait with a reason",
+   "ar": "رُدّه إلى صاحبه، أو انتظر بسبب",
+   "kind": "text",
+   "hash": "b29dcc359fc1",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_held_month_unsaid": {
+   "en": "first say whether what was paid before the child moved was settled: {0}",
+   "ar": "قل أوّلاً أسُوّي ما دُفع قبل انتقال الطفل: {0}",
+   "kind": "text",
+   "hash": "defb8d7963da",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_resume_failed": {
+   "en": "The monthly charge did not come back at the payment provider",
+   "ar": "لم يعد الخصم الشهري عند مزوّد الدفع",
+   "kind": "text",
+   "hash": "892a36f26705",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_resume_failed_do": {
+   "en": "bring it back on the provider's dashboard",
+   "ar": "أعده من لوحته",
+   "kind": "text",
+   "hash": "34e322856d2c",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_stop_failed": {
+   "en": "The monthly charge did not stop at the payment provider",
+   "ar": "لم يتوقّف الخصم الشهري عند مزوّد الدفع",
+   "kind": "text",
+   "hash": "45cef7363ae8",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_stop_failed_do": {
+   "en": "stop it on the provider's dashboard",
+   "ar": "أوقفه من لوحته",
+   "kind": "text",
+   "hash": "7bba1075838f",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_stop_failed_lifted": {
+   "en": "The payment provider did not confirm that the monthly charge stopped, and the reason for stopping it is gone",
+   "ar": "لم يؤكّد مزوّد الدفع إيقاف الخصم الشهري، وقد زال سببه",
+   "kind": "text",
+   "hash": "6bef9c9b33cc",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_stop_failed_paused": {
+   "en": "check on the provider's dashboard that it is stopped",
+   "ar": "تأكّد من لوحته أنه موقوف",
+   "kind": "text",
+   "hash": "da6e69508694",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.charge_stop_failed_running": {
+   "en": "check on the provider's dashboard that it is running",
+   "ar": "تأكّد من لوحته أنه جارٍ",
+   "kind": "text",
+   "hash": "1740a6dac77b",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.child_exit": {
+   "en": "A child left the programme",
+   "ar": "خروج طفل",
+   "kind": "text",
+   "hash": "25adb1794557",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.child_exit_aged_out": {
+   "en": "reached the leaving age",
+   "ar": "بلغ سنّ الخروج",
+   "kind": "text",
+   "hash": "f6249ad45748",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.child_exit_check": {
+   "en": "check that charging has stopped",
+   "ar": "تحقّق من إيقاف التحصيل",
+   "kind": "text",
+   "hash": "6152468b5cd4",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.child_exit_count": {
+   "en": "sponsorships ended: {0}",
+   "ar": "أُنهيت {0} كفالة",
+   "kind": "text",
+   "hash": "8c5058282e42",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.child_exit_deceased": {
+   "en": "deceased",
+   "ar": "وفاة",
+   "kind": "text",
+   "hash": "d1218677b64f",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.child_exit_graduated": {
+   "en": "graduated",
+   "ar": "تخرّج",
+   "kind": "text",
+   "hash": "be0af3cf2dc1",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.child_exit_other": {
+   "en": "another reason",
+   "ar": "سببٌ آخر",
+   "kind": "text",
+   "hash": "e714bdb64c33",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.child_exit_returned": {
+   "en": "returned to the family",
+   "ar": "عاد إلى أسرته",
+   "kind": "text",
+   "hash": "c03cb3ae3b54",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.child_exit_transferred": {
+   "en": "moved to another organization",
+   "ar": "انتقل إلى جهةٍ أخرى",
+   "kind": "text",
+   "hash": "c252847a5935",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.child_exit_unsaid": {
+   "en": "paid before the child moved, and nobody has said whether it was settled: {0}",
+   "ar": "دُفع قبل انتقال الطفل ولم يُقل أسُوّي {0}",
+   "kind": "text",
+   "hash": "347567364a82",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.child_exit_unsent": {
+   "en": "paid and not sent: {0}",
+   "ar": "دُفع ولم يُرسل {0}",
+   "kind": "text",
+   "hash": "8922b4462c87",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.currency_mismatch": {
+   "en": "Charged in a different currency",
+   "ar": "تحصيلٌ بعملةٍ مخالفة",
+   "kind": "text",
+   "hash": "284f5cef4a72",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.dispute_unmatched": {
+   "en": "A dispute that matches no payment",
+   "ar": "منازعةٌ لا تطابق دفعة",
+   "kind": "text",
+   "hash": "3dc6bebc3542",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.event_unapplied": {
+   "en": "News from the payment provider was not recorded here",
+   "ar": "خبرٌ من مزوّد الدفع لم يُقيَّد عندنا",
+   "kind": "text",
+   "hash": "cc28d5cb4105",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.event_unapplied_charged": {
+   "en": "monthly charge {0}",
+   "ar": "خصم شهري {0}",
+   "kind": "text",
+   "hash": "115f1f3466b9",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.event_unapplied_disputed": {
+   "en": "dispute {0}",
+   "ar": "منازعة {0}",
+   "kind": "text",
+   "hash": "433cd4a800dd",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.event_unapplied_failed": {
+   "en": "failed charge {0}",
+   "ar": "خصمٌ تعثّر {0}",
+   "kind": "text",
+   "hash": "dd24231d5361",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.event_unapplied_refunded": {
+   "en": "refund {0}",
+   "ar": "ردّ {0}",
+   "kind": "text",
+   "hash": "af1459a58fc5",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.event_unapplied_state": {
+   "en": "subscription state {0}",
+   "ar": "حال اشتراك {0}",
+   "kind": "text",
+   "hash": "2a62aa0b706d",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.event_unapplied_succeeded": {
+   "en": "payment {0}",
+   "ar": "دفعة {0}",
+   "kind": "text",
+   "hash": "809f88e6b28f",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.guest_extra_charge": {
+   "en": "An extra charge on the card of someone who paid without an account",
+   "ar": "خصمٌ زائد على بطاقة من دفع بلا حساب",
+   "kind": "text",
+   "hash": "fc1112baa085",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.guest_extra_charge_do": {
+   "en": "refund only this payment on the provider's dashboard",
+   "ar": "رُدّ هذه الدفعة وحدها من لوحة المزوّد",
+   "kind": "text",
+   "hash": "f01c8bf92011",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.guest_extra_charge_receipt": {
+   "en": "receipt {0}",
+   "ar": "إيصاله {0}",
+   "kind": "text",
+   "hash": "9ea19fd654b2",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.mismatch_of": {
+   "en": "{0} instead of {1}",
+   "ar": "{0} بدل {1}",
+   "kind": "text",
+   "hash": "b065a3702e1b",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.payment_disputed": {
+   "en": "A disputed payment",
+   "ar": "منازعةٌ على دفعة",
+   "kind": "text",
+   "hash": "a9f52240325b",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.payment_disputed_ended": {
+   "en": "the sponsorship ended and charging stopped. If we win it, record that",
+   "ar": "أُنهيت الكفالة وأُوقف التحصيل؛ إن كسبناها فسجّل ذلك",
+   "kind": "text",
+   "hash": "95bb4448fcf6",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.payment_disputed_since": {
+   "en": "the sponsor paid after it, so the sponsorship and the charge continue. If we win it, record that",
+   "ar": "دفع صاحبها بعدها، فالكفالة باقية والخصم مستمر؛ إن كسبناها فسجّل ذلك",
+   "kind": "text",
+   "hash": "bf1892a64937",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.payment_refunded": {
+   "en": "A payment was refunded in full",
+   "ar": "رُدّت دفعةٌ كاملة",
+   "kind": "text",
+   "hash": "ef30163f54a9",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.payment_refunded_do": {
+   "en": "the sponsorship continues: decide whether to keep it or end it",
+   "ar": "الكفالة باقية: قرّر إبقاءها أو إنهاءها",
+   "kind": "text",
+   "hash": "862663332072",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.provider_cancel_failed": {
+   "en": "The subscription could not be cancelled at the provider",
+   "ar": "تعذّر إلغاء الاشتراك لدى المزوّد",
+   "kind": "text",
+   "hash": "106363c28bd8",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.provider_cancel_failed_do": {
+   "en": "cancel it on the provider's dashboard",
+   "ar": "ألغِه من لوحته",
+   "kind": "text",
+   "hash": "fbf82eced918",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.refund_due": {
+   "en": "An amount to refund at the payment provider",
+   "ar": "مبلغ يجب رده عند مزوّد الدفع",
+   "kind": "text",
+   "hash": "0924dd1e9683",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.refund_due_bank": {
+   "en": "An amount to refund by bank transfer",
+   "ar": "مبلغ يجب رده بتحويل بنكي",
+   "kind": "text",
+   "hash": "159360d73ca4",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.refund_due_recorded": {
+   "en": "A refund by bank transfer waits for another admin to confirm it",
+   "ar": "رد بتحويل بنكي ينتظر تأكيد مديرٍ آخر",
+   "kind": "text",
+   "hash": "89fbcda1af06",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.refund_twice": {
+   "en": "The amount left twice: from the payment provider and by bank transfer",
+   "ar": "خرج المبلغ مرّتين: من مزوّد الدفع وبتحويل بنكي",
+   "kind": "text",
+   "hash": "b53df96cb614",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.refund_twice_disputed": {
+   "en": "The amount left twice: through a dispute and by bank transfer",
+   "ar": "خرج المبلغ مرّتين: بمنازعةٍ وبتحويل بنكي",
+   "kind": "text",
+   "hash": "4cd4ea914b55",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.refund_unmatched": {
+   "en": "A refund that matches no payment",
+   "ar": "ردٌّ لا يطابق دفعة",
+   "kind": "text",
+   "hash": "cd6b61b99fb1",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.refund_unmatched_full": {
+   "en": "in full",
+   "ar": "كامل",
+   "kind": "text",
+   "hash": "e4c1378db81f",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.second_subscription": {
+   "en": "A second subscription charges for the same sponsorship",
+   "ar": "اشتراكٌ ثانٍ يخصم للكفالة نفسها",
+   "kind": "text",
+   "hash": "36b4f96e8fe8",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.second_subscription_do": {
+   "en": "cancel only this one on the provider's dashboard",
+   "ar": "ألغِه وحده من لوحة المزوّد",
+   "kind": "text",
+   "hash": "1b4fc73e7fdf",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.transfer": {
+   "en": "Bank transfer",
+   "ar": "تحويل بنكي",
+   "kind": "text",
+   "hash": "e6c1813b0449",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.parts.transfer_reference": {
+   "en": "reference {0}",
+   "ar": "مرجع {0}",
+   "kind": "text",
+   "hash": "d67fe6ad5bc5",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.titles.in_kind": {
+   "en": "In kind support",
+   "ar": "دعم عيني",
+   "kind": "text",
+   "hash": "152cd22e43f6",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.titles.payment": {
+   "en": "Payment",
+   "ar": "دفعة",
+   "kind": "text",
+   "hash": "799039df5e4c",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.titles.qualification": {
+   "en": "Building capability",
+   "ar": "بناء أهلية",
+   "kind": "text",
+   "hash": "f5b188d69684",
+   "file": "src/components/admin/today/money-line.ts"
   },
   "components/admin/transfer-reconcile.accept": {
    "en": "I accept the difference and record what arrived",
