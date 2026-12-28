@@ -17,7 +17,8 @@ ALTER TABLE public.transfer_batches
   ADD COLUMN received_why TEXT CONSTRAINT ck_transfer_batch_why CHECK (received_why IN ('over', 'lowered', 'late')),
   ADD COLUMN received_asked_at TIMESTAMPTZ;
 -- النصيب الذي كان على الشاشة يوم كُتب التسليم: من سُلّم له كلُّه لا يصير ناقصاً لأن الأنصبة زادت بعده.
-ALTER TABLE public.disbursements ADD COLUMN handed_due NUMERIC(14, 2);
+-- `slip_refused_amount`: سُلّم المال ورُدّت صورة إيصاله. لا يعود إلى أنصبة غيرها حتى تُصوَّر من جديد أو تقول الجهة إنه لم يُسلَّم.
+ALTER TABLE public.disbursements ADD COLUMN handed_due NUMERIC(14, 2), ADD COLUMN slip_refused_amount NUMERIC(14, 2);
 
 -- ما سُلّم لأسرةٍ قبل آخر تسليمٍ لها: لكلٍّ يومُه ومبلغُه وإيصالُه، ومن أكّده إن أُكّد. وفي الصفّ مجموعها، وآخرُها يوماً وإيصالاً.
 CREATE TABLE public.transfer_handover_parts (
@@ -63,9 +64,12 @@ CREATE FUNCTION public.transfer_waits(_batch UUID) RETURNS text LANGUAGE sql STA
 $$;
 -- مجموع ما كُتب أنه خرج من يد الجهة: ما سُلّم وما عاد أو قيل إنه عاد. دونه لا ينزل ما وصل، وفوق ما وصل لا يُكتب تسليم.
 CREATE FUNCTION public.transfer_batch_used(_batch UUID, _except UUID DEFAULT NULL) RETURNS numeric LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT COALESCE((SELECT sum(d.handed_amount) FROM public.disbursements d WHERE d.batch_id = _batch AND d.id IS DISTINCT FROM _except), 0)
+  SELECT COALESCE((SELECT sum(COALESCE(d.slip_refused_amount, d.handed_amount)) FROM public.disbursements d WHERE d.batch_id = _batch AND d.id IS DISTINCT FROM _except), 0)
        + COALESCE((SELECT sum(r.amount) FROM public.transfer_returns r WHERE r.batch_id = _batch AND r.state <> 'refused' AND NOT r.before_receipt), 0)
 $$;
+SELECT pg_temp.patch('public.transfer_batch_out(uuid)', $a$COALESCE(d.handed_amount, $a$, $b$COALESCE(d.slip_refused_amount, d.handed_amount, $b$);
+SELECT pg_temp.patch('public.transfer_claims(uuid, uuid[], numeric[], boolean)', $a$GREATEST(u.due, d.handed_amount)$a$, $b$GREATEST(u.due, d.slip_refused_amount, d.handed_amount)$b$);
+SELECT pg_temp.patch('public.transfer_claims(uuid, uuid[], numeric[], boolean)', $a$COALESCE(t.amount, d.handed_amount)$a$, $b$COALESCE(t.amount, d.slip_refused_amount, d.handed_amount)$b$);
 
 -- الأنصبة كما هي، أو كما تصير لو قُبل ما وصل الآن (`_state` = accepted): بها يرى من يقبل ما يفعله قبولُه. `took`: أخذ أكثر من نصيبه
 -- فنقص نصيبُ غيره.
@@ -202,7 +206,7 @@ BEGIN
   IF public.transfer_received_state(_batch) = 'ok' AND EXISTS (SELECT 1 FROM public.transfer_batch_shares(_batch, 'ok') s WHERE s.took) THEN
     PERFORM public.transfer_ask_again(_batch, 'over'); END IF;
   PERFORM public.transfer_log('received', 'batch', _batch, _b.country_code, NULL, jsonb_build_object('on', _received_on,
-    'amount', _amount, 'currency', _currency, 'before', _b.received_amount, 'platform_rate', _fx, 'state', public.transfer_received_state(_batch),
+    'amount', _amount, 'currency', _currency, 'before', CASE WHEN _b.received_currency = _currency THEN _b.received_amount END, 'platform_rate', _fx, 'state', public.transfer_received_state(_batch),
     'doubt', public.transfer_rate_doubt(_batch)));
   PERFORM public.transfer_close_check(_batch);
   PERFORM public.transfer_accept_tell(_batch);
@@ -308,7 +312,7 @@ BEGIN
   END IF;
   UPDATE public.transfer_slips SET object_id = _obj, etag = _etag, used_at = now(), used_amount = _amount WHERE path = _slip_path;
   UPDATE public.disbursements SET handed_on = _handed_on, handed_amount = _kept + _amount, handed_currency = _currency, handed_by = auth.uid(), handed_due = _due,
-         handed_at = now(), slip_path = _slip_path, slip_object = _obj, slip_etag = _etag, slip_refused_reason = NULL,
+         handed_at = now(), slip_path = _slip_path, slip_object = _obj, slip_etag = _etag, slip_refused_reason = NULL, slip_refused_amount = NULL,
          status = CASE WHEN status = 'delivered' THEN 'transferred' ELSE status END, delivered_at = NULL, confirmed_by = NULL, delivery_note = NULL,
          delivery_proof_path = NULL, delivery_proof_object = NULL, delivery_proof_etag = NULL,
          handover_problem = CASE WHEN status = 'waiting_family' THEN handover_problem END,
@@ -359,7 +363,7 @@ BEGIN
   _again := EXISTS (SELECT 1 FROM public.transfer_handover_parts p WHERE p.disbursement_id = _disbursement);
   PERFORM public.transfer_handover_undo(_disbursement);
   UPDATE public.disbursements SET handover_problem = CASE WHEN _again THEN handover_problem ELSE _problem END,
-         problem_at = CASE WHEN _again THEN problem_at ELSE now() END, slip_refused_reason = NULL WHERE id = _disbursement;
+         problem_at = CASE WHEN _again THEN problem_at ELSE now() END, slip_refused_reason = NULL, slip_refused_amount = NULL WHERE id = _disbursement;
   PERFORM public.transfer_log('handover_problem', 'line', _line.id, _b.country_code, _problem,
     CASE WHEN _d.handed_on IS NOT NULL THEN jsonb_build_object('withdrawn', jsonb_build_object('on', _d.handed_on, 'amount', _d.handed_amount, 'slip', _d.slip_path)) END);
   IF _problem = 'child_left' AND NOT EXISTS (SELECT 1 FROM public.transfer_audit a
@@ -377,7 +381,7 @@ BEGIN
   RETURN jsonb_build_object('ok', true, 'problem', _problem);
 END $$;
 
--- كُتب خطأً: يُسحب آخرُ تسليمٍ لم يُؤكَّد، بلا سببٍ لم يقع.
+-- كُتب خطأً: يُسحب آخرُ تسليمٍ لم يُؤكَّد، أو الذي رُدّت صورته، بلا سببٍ لم يقع.
 CREATE FUNCTION public.org_undo_handover(_disbursement UUID) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _d public.disbursements; _b public.transfer_batches;
 BEGIN
@@ -385,10 +389,12 @@ BEGIN
     RETURN public.transfer_no('not_found'); END IF;
   _d := public.transfer_row_lock(_disbursement);
   SELECT * INTO _b FROM public.transfer_batches WHERE id = _d.batch_id;
-  IF _d.status NOT IN ('transferred', 'waiting_family') OR _d.handed_on IS NULL THEN RETURN public.transfer_no('bad_state'); END IF;
-  PERFORM public.transfer_handover_undo(_disbursement);
+  IF _d.slip_refused_amount IS NOT NULL THEN
+    UPDATE public.disbursements SET slip_refused_amount = NULL, slip_refused_reason = NULL WHERE id = _disbursement;
+  ELSIF _d.status NOT IN ('transferred', 'waiting_family') OR _d.handed_on IS NULL THEN RETURN public.transfer_no('bad_state');
+  ELSE PERFORM public.transfer_handover_undo(_disbursement); END IF;
   PERFORM public.transfer_log('handover_withdrawn', 'line', (SELECT l.id FROM public.transfer_batch_lines l WHERE l.disbursement_id = _disbursement), _b.country_code, NULL,
-    jsonb_build_object('on', _d.handed_on, 'amount', _d.handed_amount, 'currency', _d.handed_currency, 'slip', _d.slip_path));
+    jsonb_build_object('on', _d.handed_on, 'amount', COALESCE(_d.slip_refused_amount, _d.handed_amount), 'currency', _b.received_currency, 'slip', _d.slip_path));
   PERFORM public.transfer_over_gone(_b.id);
   PERFORM public.transfer_close_check(_b.id);
   RETURN jsonb_build_object('ok', true);
@@ -404,8 +410,8 @@ END $$;
 
 -- وصفٌّ أُكّد يُرفع له إيصالٌ ثانٍ ما دام عند الجهة مالٌ من تحويله.
 SELECT pg_temp.patch('public.org_slip_upload_path(uuid, text)', $a$IF _d.status NOT IN ('transferred', 'waiting_family') THEN$a$,
-  $b$IF _d.status NOT IN ('transferred', 'waiting_family') AND NOT (_d.status = 'delivered' AND EXISTS (SELECT 1 FROM public.transfer_batches b
-       WHERE b.id = _d.batch_id AND b.received_amount > public.transfer_batch_used(b.id))) THEN$b$);
+  $b$IF _d.status NOT IN ('transferred', 'waiting_family') AND NOT (_d.status = 'delivered' AND (_d.slip_refused_amount IS NOT NULL OR EXISTS (SELECT 1 FROM public.transfer_batches b
+       WHERE b.id = _d.batch_id AND b.received_amount > public.transfer_batch_used(b.id)))) THEN$b$);
 
 -- ═══════════════════════════════════════════════════════════════
 -- ٥) الإيصال: لكلّ تسليمٍ إيصالُه، ويفتحها من يؤكّد كلّها
@@ -442,8 +448,7 @@ $$;
 SELECT pg_temp.patch('public.transfer_slip_refuse(uuid, text)', $a$  UPDATE public.disbursements SET handed_on = NULL, handed_amount = NULL, handed_currency = NULL, handed_by = NULL, handed_at = NULL,
          slip_path = NULL, slip_object = NULL, slip_etag = NULL, slip_refused_reason = btrim(_reason) WHERE id = _disbursement;
 $a$, $b$  PERFORM public.transfer_handover_undo(_disbursement);
-  UPDATE public.disbursements SET slip_refused_reason = btrim(_reason) WHERE id = _disbursement;
-  PERFORM public.transfer_over_gone(_d.batch_id);
+  UPDATE public.disbursements SET slip_refused_reason = btrim(_reason), slip_refused_amount = _d.handed_amount WHERE id = _disbursement;
   PERFORM public.transfer_tell_owner(_b.id, 'إيصالٌ يحتاج صورةً جديدة', format('التحويل %s، السطر %s: ردّت الإدارة صورة الإيصال. السبب في صفحتكم.', _b.batch_no,
     (SELECT l.line_no FROM public.transfer_batch_lines l WHERE l.disbursement_id = _disbursement)), 'transfer_slip_refused');
 $b$);
@@ -475,6 +480,11 @@ SELECT pg_temp.patch('public.transfer_family_wait(uuid, text)', $a$IF _d.handove
   IF _d.handover_problem IS NULL THEN$b$);
 SELECT pg_temp.patch('public.transfer_batch_balance(uuid)', $a$(d.status = 'waiting_family' AND d.handed_on IS NOT NULL)$a$,
   $b$(d.status = 'waiting_family' AND (d.handed_on IS NOT NULL OR u.due = 0))$b$);
+-- ومالٌ خرج ورُدّت صورته ليس عند الجهة: لا يُطلب ردّه، ولا يُحسم باقي التحويل حتى يُصوَّر أو يُسحب.
+SELECT pg_temp.patch('public.transfer_batch_balance(uuid)', $a$COALESCE(sum(d.handed_amount), 0) AS handed$a$, $b$COALESCE(sum(COALESCE(d.slip_refused_amount, d.handed_amount)), 0) AS handed$b$);
+SELECT pg_temp.patch('public.transfer_batch_balance(uuid)', $a$u.due - COALESCE(d.handed_amount, 0)$a$, $b$u.due - COALESCE(d.slip_refused_amount, d.handed_amount, 0)$b$);
+SELECT pg_temp.patch('public.transfer_batch_balance(uuid)', $a$FILTER (WHERE d.status = 'waiting_family' AND d.handed_on IS NULL)$a$, $b$FILTER (WHERE d.status = 'waiting_family' AND d.handed_on IS NULL AND d.slip_refused_amount IS NULL)$b$);
+SELECT pg_temp.patch('public.transfer_batch_balance(uuid)', $a$(count(*) FILTER (WHERE d.status = 'transferred' OR $a$, $b$(count(*) FILTER (WHERE d.status = 'transferred' OR d.slip_refused_amount IS NOT NULL OR $b$);
 SELECT pg_temp.patch('public.transfer_shortfall_gap(uuid)', $a$SELECT LEAST($a$, $b$SELECT CASE WHEN public.transfer_row_empty(_disbursement) THEN 0 END WHERE EXISTS (SELECT 1 FROM public.disbursements d WHERE d.id = _disbursement AND d.status <> 'returned')
   UNION ALL SELECT LEAST($b$);
 CREATE OR REPLACE FUNCTION public.transfer_shortfall_propose(_disbursement UUID, _reason TEXT)
@@ -511,15 +521,19 @@ SELECT pg_temp.patch('public.transfer_return_decide(uuid, boolean, text)', $a$  
 SELECT pg_temp.patch('public.sponsorship_balance()', $a$AND r.kind = 'return' AND r.state = 'confirmed'), d.amount) END, 0, 0, 0$a$,
   $b$AND r.kind = 'return' AND r.state = 'confirmed'), CASE WHEN EXISTS (SELECT 1 FROM public.transfer_returns r
                 WHERE r.disbursement_id = d.id AND r.kind = 'shortfall' AND r.amount = 0 AND r.state = 'confirmed') THEN 0 ELSE d.amount END) END, 0, 0, 0$b$);
+-- وعاد النصيب كلّه حين يبلغ ما كان له قبل أن يأخذ غيره منه: ما نقصه به غيره سُلّم لأسرةٍ ولم يعد.
+SELECT pg_temp.patch('public.sponsorship_balance()', $a$WHEN r.amount >= public.transfer_row_due(d.id) THEN d.amount$a$,
+  $b$WHEN r.amount >= (SELECT s.first FROM public.transfer_batch_shares(b.id, 'accepted') s WHERE s.id = d.id) THEN d.amount$b$);
 
 -- ═══════════════════════════════════════════════════════════════
 -- ٧) الدور والتنبيه
 -- ═══════════════════════════════════════════════════════════════
--- ما زاد من نصيب أسرةٍ سُلّم لها من قبل وأُكّد، وبقي عند الجهة: يُسلَّم لها ثانيةً.
+-- ما زاد من نصيب أسرةٍ سُلّم لها من قبل، وبقي عند الجهة: يُسلَّم لها ثانيةً. وما سُلّم لها ثانيةً ورُدّت صورته: يُصوَّر من جديد.
 CREATE FUNCTION public.transfer_batch_more(_batch UUID) RETURNS TABLE (id UUID, more NUMERIC) LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT d.id, LEAST(u.due - d.handed_amount, b.received_amount - public.transfer_batch_used(b.id))
+  SELECT d.id, COALESCE(d.slip_refused_amount - d.handed_amount, LEAST(u.due - d.handed_amount, b.received_amount - public.transfer_batch_used(b.id)))
     FROM public.transfer_batches b JOIN public.disbursements d ON d.batch_id = b.id AND d.handed_on IS NOT NULL JOIN public.transfer_batch_dues(b.id) u ON u.id = d.id
-   WHERE b.id = _batch AND public.transfer_waits(b.id) IS NULL AND u.due > d.handed_amount AND b.received_amount > public.transfer_batch_used(b.id)
+   WHERE b.id = _batch AND public.transfer_waits(b.id) IS NULL
+     AND (d.slip_refused_amount IS NOT NULL OR (u.due > d.handed_amount AND b.received_amount > public.transfer_batch_used(b.id)))
 $$;
 SELECT pg_temp.patch('public.transfer_turns()', $a$OR s.state <> 'unverified' AND d.status IN ('transferred', 'waiting_family') AND d.handed_amount >= u.due)$a$,
   $b$AND u.due IS DISTINCT FROM 0
@@ -632,7 +646,7 @@ CREATE OR REPLACE FUNCTION public.payment_transfer(_payment UUID, _guest UUID)
 RETURNS TABLE (state TEXT, sent_on DATE, delivered_on DATE, handed_amount NUMERIC, handed_currency TEXT) LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   -- ما سُلّم للأسرة حقّاً، لا ما أُرسل: قد يصل أقلّ منه.
   SELECT CASE WHEN d.status = 'delivered' OR h.amount IS NOT NULL THEN 'delivered' ELSE 'sent' END, d.transferred_on,
-         CASE WHEN d.status = 'delivered' THEN d.handed_on ELSE h.handed_on END, CASE WHEN d.status = 'delivered' THEN d.handed_amount ELSE h.amount END,
+         CASE WHEN d.status = 'delivered' THEN GREATEST(d.handed_on, h.handed_on) ELSE h.handed_on END, CASE WHEN d.status = 'delivered' THEN d.handed_amount ELSE h.amount END,
          CASE WHEN d.status = 'delivered' THEN d.handed_currency ELSE h.currency END
     FROM public.disbursements d JOIN public.transfer_batches b ON b.id = d.batch_id LEFT JOIN LATERAL public.transfer_handed_before(d.id) h ON true
    WHERE (d.payment_id = _payment OR d.guest_support_id = _guest)
@@ -640,9 +654,9 @@ RETURNS TABLE (state TEXT, sent_on DATE, delivered_on DATE, handed_amount NUMERI
 $$;
 SELECT pg_temp.patch('public.sponsorship_month_transfer(uuid, date)', $a$    SELECT d.payment_id, d.guest_support_id, d.status, d.handed_on
       FROM public.disbursements d JOIN public.transfer_batches b ON b.id = d.batch_id
-$a$, $b$    SELECT d.payment_id, d.guest_support_id, CASE WHEN h.amount IS NULL THEN d.status ELSE 'delivered' END AS status, COALESCE(h.handed_on, d.handed_on) AS handed_on
+$a$, $b$    SELECT d.payment_id, d.guest_support_id, CASE WHEN h.amount IS NULL THEN d.status ELSE 'delivered' END AS status, CASE WHEN d.status = 'delivered' THEN GREATEST(d.handed_on, h.handed_on) ELSE COALESCE(h.handed_on, d.handed_on) END AS handed_on
       FROM public.disbursements d JOIN public.transfer_batches b ON b.id = d.batch_id
-      LEFT JOIN LATERAL public.transfer_handed_before(d.id) h ON d.status <> 'delivered'
+      LEFT JOIN LATERAL public.transfer_handed_before(d.id) h ON true
 $b$);
 
 -- ═══════════════════════════════════════════════════════════════

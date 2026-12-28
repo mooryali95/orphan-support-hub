@@ -6,6 +6,7 @@ import { authEmailFrameFor } from "@/lib/email-templates/auth-locale.server";
 import { withEmailLang } from "@/lib/email-templates/copy";
 import { drainOutbox, type OutboxDeps } from "@/lib/email-outbox.server";
 import { localizeNotification, NOTIFICATION_TEXT_COPY } from "@/lib/notification-text";
+import { WAITS } from "@/lib/transfers";
 
 const ar = {
   kind: "payment_failed",
@@ -298,6 +299,43 @@ describe("notification text per recipient locale", () => {
     expect(told).toHaveLength(funder.match(/notify\(/g)!.length);
     for (const key of [...written, ...stopped, ...told])
       expect(NOTIFICATION_TEXT_COPY.en.kinds[key]).toBeTruthy();
+  });
+
+  // خبر التحويل لمديرٍ أو لصاحب جهةٍ يقرأ الإنجليزية: رقمه ومبلغاه كما في العربية، ولكلّ سببٍ نصُّه.
+  it("every transfer notice of the facts migration has its English text, with its number and its amounts", () => {
+    const sql = readFileSync("supabase/migrations/20261230410000_transfer_facts.sql", "utf8");
+    const calls = [...sql.matchAll(/(?:notify|transfer_tell_owner)\((?!UUID|_batch UUID)[^;]*?;/g)]
+      .map((m) => m[0])
+      .join("\n");
+    const written = [
+      ...`${calls}\n${sql}`.matchAll(
+        /'(transfer_(?:accept|batch_overdue|slip_refused|family_waiting)\w*)'/g,
+      ),
+    ]
+      .map((m) => m[1]!)
+      .filter((e) => !e.endsWith("_"));
+    const all = [...new Set([...written, ...WAITS.slice(1).map((w) => `transfer_accept_${w}`)])];
+    expect(all.length).toBe(12);
+    for (const e of all) expect(NOTIFICATION_TEXT_COPY.en.kinds[`other:${e}`], e).toBeTruthy();
+    const en = (entity: string, body: string) =>
+      localizeNotification({ kind: "other", entity, title: "عنوان", body }, "en").body!;
+    expect(
+      en(
+        "transfer_accept_over",
+        "التحويل TB-000042: أُرسل 100.00 USD، ووصل الجهة 30.545 KWD. سلّمت الجهة أسرةً أكثر من نصيبها، فتغيّرت الأنصبة. لا يُؤكَّد فيه تسليمٌ حتى تقبله.",
+      ),
+    ).toBe(
+      "Transfer TB-000042: 100.00 USD was sent, and 30.545 KWD reached the organization. The organization gave a family more than its share, so the shares changed. No handover in it is confirmed until you accept it.",
+    );
+    expect(
+      en("transfer_slip_refused", "التحويل TB-000042، السطر 3: ردّت الإدارة صورة الإيصال."),
+    ).toBe(
+      "Transfer TB-000042, line 3: the administration returned the photo of the slip. The reason is on your page.",
+    );
+    for (const e of all)
+      expect(en(e, "التحويل TB-000042، السطر 3: 100.00 USD، ووصل 90.00 USD."), e).not.toMatch(
+        /[{}]|\s\s| ,/,
+      );
   });
 
   // a refund is made by a person at the provider or the bank: no notice about money can name its day

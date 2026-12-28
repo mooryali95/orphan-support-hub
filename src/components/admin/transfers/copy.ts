@@ -250,8 +250,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
         text: "",
       },
       shortfall: {
-        title: "عاد نصيب طفلٍ ناقصاً",
-        text: "لا تُرسل دفعة الطفل من جديد حتى يُحسب نصيبه كلّه. إن عاد الباقي إلى حساب الندوة فسجّله، وإن كان لن يعود (رسم بنكٍ مثلاً) فسجّله نقصاً تتحمّله الندوة.",
+        title: "نصيب طفلٍ ناقص",
+        text: "لا تُرسل دفعة الطفل من جديد حتى يُحسب نصيبه كلّه. إن عاد الباقي إلى حساب الندوة فسجّله، وإن كان لن يعود (رسم بنكٍ مثلاً) أو لم يصل منه شيء فسجّله نقصاً تتحمّله الندوة.",
       },
       confirm: {
         title: "افتح كلّ إيصال، ثم أكّد وصوله",
@@ -263,7 +263,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       },
       decide_shortfall: {
         title: "نقصٌ لن يعود، يلزمه قرارك",
-        text: "عاد نصيب طفلٍ ناقصاً، وقال غيرك إن الباقي لن يعود. موافقتك تعني أن الندوة تتحمّله، ولذلك يقرّره شخصٌ غير من اقترحه.",
+        text: "نصيب طفلٍ ناقص، وقال غيرك إن ما نقص منه لن يعود. موافقتك تعني أن الندوة تتحمّله، ولذلك يقرّره شخصٌ غير من اقترحه.",
       },
       remainder: {
         title: "بقي من المبلغ شيءٌ لم يُحسب",
@@ -349,8 +349,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       whyOther:
         "يقبله مشرفٌ في الإدارة لم يشارك في هذا التحويل، بعد أن يرى إشعار البنك: من أرسل المال لا يقبل وحده ما نقص منه.",
       button: "طابقتُ الإشعار، أقبل المبلغ",
-      lead: "تتحمّل الندوة هذا الفرق، ولا يُنقص من نصيب طفل.",
-      leadRate: "يُحسب نصيب كلّ طفلٍ من المبلغ الذي وصل، ثم تُؤكَّد الإيصالات عليه.",
+      lead: "يُحسب نصيب كلّ طفلٍ من المبلغ الذي وصل، ثم تُؤكَّد الإيصالات عليه.",
       yes: "اقبل المبلغ",
       reason: "ماذا رأيت في إشعار البنك؟",
       done: "قُبل المبلغ الذي وصل الجهة.",
@@ -855,8 +854,8 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
         text: "",
       },
       shortfall: {
-        title: "A child's amount came back short",
-        text: "The child's payment is not sent again until the whole amount is accounted for. If the rest came back to WAMY's account, record it. If it never will (a bank charge, for example), record it as a shortfall that WAMY bears.",
+        title: "A child's share is short",
+        text: "The child's payment is not sent again until the whole share is accounted for. If the rest came back to WAMY's account, record it. If it never will (a bank charge, for example), or nothing of it arrived, record it as a shortfall that WAMY bears.",
       },
       confirm: {
         title: "Open each slip, then confirm receipt",
@@ -868,7 +867,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       },
       decide_shortfall: {
         title: "Money that will not come back needs your decision",
-        text: "A child's amount came back short, and someone recorded that the rest will not come back. Agreeing means WAMY bears it, so a person other than the one who proposed it decides.",
+        text: "A child's share is short, and someone recorded that what is missing will not come back. Agreeing means WAMY bears it, so a person other than the one who proposed it decides.",
       },
       remainder: {
         title: "Part of the amount is not accounted for",
@@ -964,9 +963,7 @@ export const TRANSFERS_COPY = defineCopy("components/admin/transfers/copy", {
       whyOther:
         "An admin who took no part in this transfer accepts it after seeing the bank advice: whoever sent the money does not accept its loss alone.",
       button: "It matches the advice, accept the amount",
-      lead: "WAMY bears this difference. No child's share is reduced.",
-      leadRate:
-        "Each child's share is counted from the amount that arrived, and the slips are confirmed against it.",
+      lead: "Each child's share is counted from the amount that arrived, and the slips are confirmed against it.",
       yes: "Accept the amount",
       reason: "What did you see on the bank advice?",
       done: "The amount that reached the organization is accepted.",

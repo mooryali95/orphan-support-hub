@@ -51,6 +51,7 @@ SAVEPOINT tf;
 DO $$
 DECLARE _b UUID := pg_temp.batch(2, 50, 'WIRE-01'); _d UUID[] := pg_temp.rows_of(_b); _j JSONB;
 BEGIN
+  PERFORM left(pg_temp.got(_b, 27000, 'LKR', 3), 0);
   PERFORM pg_temp.is('وصل تسعون من مئة', pg_temp.got(_b, 90, 'USD', 3), 'ok short');
   PERFORM pg_temp.is('لا مستحقّ يُعرض', pg_temp.shown(_b) || ' / ' || (pg_temp.screen(_b)->>'waits'), '؟ | ؟ / short');
   -- سُلّمت الأولى خمسين يوم وصل المال، قبل أن يُكتب شيء.
@@ -63,6 +64,8 @@ BEGIN
   _j := pg_temp.admin_sees(_b)->'asks';
   PERFORM pg_temp.is('من يقبل يرى لماذا', (_j->>'why') || ' ' || (_j->'over')::text || ' ' || (_j->>'less') || ' ' || (_j->>'empty'),
     'short [{"share": 45.00, "handed": 50.00, "line_no": ' || (SELECT line_no FROM public.transfer_batch_lines WHERE disbursement_id = _d[1]) || '}] 1 0');
+  -- كُتب أوّلاً بعملةٍ أخرى: رقمُها لا يُقارَن بهذا، فلا يُعرض «كان المكتوب قبله».
+  PERFORM pg_temp.is('والمكتوب قبله بعملةٍ أخرى لا يُعرض بهذه', COALESCE(_j->>'before', '-'), '-');
   PERFORM pg_temp.is('القبول', pg_temp.accepts(_b), 'ok');
   PERFORM pg_temp.is('لكلٍّ ما سُلّم له', pg_temp.shown(_b), '50.00 | 40.00');
   PERFORM pg_temp.is('ثم يُؤكَّد ويُغلق', pg_temp.confirms(_d[1]) || ' ' || pg_temp.confirms(_d[2]), 'ok ok closed');
@@ -298,5 +301,56 @@ BEGIN
     EXCEPTION WHEN SQLSTATE 'TF009' THEN NULL; END;
   END LOOP;
   RAISE NOTICE 'PASS TF-09 لا يُسأل أحدٌ عن مالٍ خرج';
+END $$;
+ROLLBACK TO tf;
+
+-- TF-10 رُدّ إيصالٌ لا يُقرأ: المال خرج إلى أسرته، فلا يعود إلى نصيب غيرها ولا يُسأل المدير ثانيةً، وتصوّره الجهة من جديد أو تقول إنه لم يُسلَّم.
+CREATE OR REPLACE FUNCTION public.transfer_country_open(_country TEXT) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT true $$;
+DO $$
+DECLARE _b UUID := pg_temp.batch(2, 50, 'WIRE-10'); _d UUID[] := pg_temp.rows_of(_b); _pay UUID;
+BEGIN
+  PERFORM pg_temp.is('أخذت الأولى أكثر من نصيبها وقُبل', pg_temp.got(_b, 90, 'USD', 6) || ' ' || pg_temp.gave(_d[1], 50, 'USD', 5) || ' ' || pg_temp.gave(_d[2], 40, 'USD', 2) || ' ' || pg_temp.accepts(_b), 'ok short ok short ok short ok');
+  PERFORM pg_temp.seen(_d[1]);
+  PERFORM pg_temp.want('رُدّ إيصال الأولى', 'confirmer', format('transfer_slip_refuse(%L, %L)', _d[1], 'التوقيع لا يُقرأ'), 'ok');
+  PERFORM pg_temp.is('لا أحد صار ناقصاً ولا يُسأل المدير ثانية', pg_temp.shown(_b) || ' ' || COALESCE(pg_temp.screen(_b)->>'waits', '-') || ' ' || COALESCE(pg_temp.turn('plain', _b), '-'), '50.00 | 40.00 - -');
+  PERFORM pg_temp.is('والثانية تُؤكَّد', pg_temp.confirms(_d[2]), 'ok');
+  PERFORM pg_temp.is('وصُوّر إيصال الأولى من جديد', pg_temp.gave(_d[1], 50, 'USD', 5) || ' ' || pg_temp.confirms(_d[1]), 'ok ok closed');
+  -- وتسليمٌ ثانٍ رُدّ إيصاله ثم قيل إنه لم يقع: يبقى الأوّل مؤكَّداً كما كان، ويعود ما زاد إلى من يستحقّه.
+  _b := pg_temp.batch(2, 40, 'WIRE-10B'); _d := pg_temp.rows_of(_b);
+  SELECT payment_id INTO _pay FROM public.transfer_batch_lines WHERE disbursement_id = _d[1];
+  PERFORM pg_temp.is('سُلّمت الأولى أربعين إلا أربعة', pg_temp.got(_b, 72, 'USD', 6) || ' ' || pg_temp.accepts(_b) || ' ' || pg_temp.gave(_d[1], 36, 'USD', 2) || ' ' || pg_temp.confirms(_d[1]), 'ok short ok ok ok');
+  PERFORM pg_temp.is('ووصل الباقي', pg_temp.got(_b, 80, 'USD', 5) || ' ' || pg_temp.shown(_b), 'ok 40.00+4.00 | 40.00');
+  PERFORM pg_temp.is('سُلّمت الأربعة قبله بيوم ورُدّ إيصالها', pg_temp.again(_d[1], 4, 'USD', 3), 'ok'); PERFORM pg_temp.seen(_d[1]);
+  PERFORM pg_temp.want('رُدّ', 'confirmer', format('transfer_slip_refuse(%L, %L)', _d[1], 'الصورة لا تُقرأ'), 'ok');
+  PERFORM pg_temp.is('بقي الأوّل مؤكَّداً ويُنتظر الثاني', (SELECT status || ' ' || handed_amount FROM public.disbursements WHERE id = _d[1]) || ' ' || pg_temp.shown(_b), 'delivered 36.00 40.00+4.00 | 40.00');
+  PERFORM pg_temp.is('صُوّر من جديد', pg_temp.again(_d[1], 4, 'USD', 3) || ' ' || pg_temp.confirms(_d[1]), 'ok ok');
+  PERFORM pg_temp.is('يومُ الوصول آخرُ يومٍ سُلّم فيه لا آخرُ ما كُتب', (SELECT delivered_on::text FROM public.payment_transfer(_pay, NULL)), (public.transfer_today() - 2)::text);
+  PERFORM pg_temp.is('وسُحب ما لم يقع', pg_temp.gave(_d[2], 40, 'USD', 2), 'ok'); PERFORM pg_temp.seen(_d[2]);
+  PERFORM pg_temp.want('رُدّ إيصال الثانية', 'confirmer', format('transfer_slip_refuse(%L, %L)', _d[2], 'المبلغ غير ما كُتب'), 'ok');
+  PERFORM pg_temp.want('لم يُسلَّم بعد', 'owner', format('org_undo_handover(%L)', _d[2]), 'ok');
+  PERFORM pg_temp.is('صار ينتظر تسليمه', pg_temp.shown(_b) || ' ' || (SELECT (r->>'slip_refused') IS NULL FROM jsonb_array_elements(pg_temp.screen(_b)->'rows') r WHERE r->>'id' = _d[2]::text), '40.00 | 40.00 true');
+  PERFORM pg_temp.want('ولا يُسحب مرّتين', 'owner', format('org_undo_handover(%L)', _d[2]), 'bad_state');
+  -- وما خرج ورُدّت صورته لا يُطلب ردّه من الجهة كأنه باقٍ عندها.
+  _b := pg_temp.batch(1, 60, 'WIRE-10C'); _d := pg_temp.rows_of(_b);
+  PERFORM pg_temp.is('سُلّم أوّله وأُغلق', pg_temp.got(_b, 55, 'USD', 6) || ' ' || pg_temp.accepts(_b) || ' ' || pg_temp.gave(_d[1], 55, 'USD', 5) || ' ' || pg_temp.confirms(_d[1]), 'ok short ok ok ok closed');
+  PERFORM pg_temp.want('وصل الباقي', 'owner', format('org_batch_late(%L, %L, 5)', _b, public.transfer_today()), 'ok');
+  PERFORM pg_temp.is('قُبل وسُلّم', pg_temp.accepts(_b) || ' ' || pg_temp.again(_d[1], 5), 'ok ok'); PERFORM pg_temp.seen(_d[1]);
+  PERFORM pg_temp.want('ورُدّ إيصاله', 'confirmer', format('transfer_slip_refuse(%L, %L)', _d[1], 'الصورة لا تُقرأ'), 'ok');
+  PERFORM pg_temp.want('لا يُطلب ردّه', 'approver', format('transfer_remainder_propose(%L, %L, %L, %L)', _b, public.transfer_today(), 'BACK-10', 'بقي عند الجهة'), 'rows_open');
+  PERFORM pg_temp.is('صُوّر وأُغلق', pg_temp.again(_d[1], 5) || ' ' || pg_temp.confirms(_d[1]), 'ok ok closed');
+  RAISE NOTICE 'PASS TF-10 إيصالٌ رُدّ لا يعيد المال إلى أنصبة غيره';
+END $$;
+ROLLBACK TO tf;
+
+-- TF-11 أخذت أسرةٌ من نصيب غيرها، ثم عاد ما بقي لغيرها كلّه بعملةٍ أخرى: ما عاد يُحسب بقدره، لا كأنّ المُرسل كلّه عاد.
+DO $$
+DECLARE _b UUID := pg_temp.batch(2, 50, 'WIRE-11'); _d UUID[] := pg_temp.rows_of(_b);
+BEGIN
+  PERFORM pg_temp.is('وصل ثلاثون ديناراً، وللأولى عشرون', pg_temp.got(_b, 30, 'KWD', 6) || ' ' || pg_temp.gave(_d[1], 20, 'KWD', 5) || ' ' || pg_temp.accepts(_b), 'ok rate ok rate ok');
+  PERFORM pg_temp.is('بقي للثانية عشرة', pg_temp.shown(_b), '15.00 | 10.00');
+  PERFORM pg_temp.want('أعادتها الجهة', 'approver', format('transfer_return_propose(%L, %L, %L, 10, %L)', _d[2], public.transfer_today(), 'BACK-11', 'لم تُوجد الأسرة'), 'ok');
+  PERFORM pg_temp.want('أُكّد', 'confirmer', (SELECT format('transfer_return_decide(%L, true, %L)', id, 'رأيته في الحساب') FROM public.transfer_returns WHERE batch_id = _b), 'ok');
+  PERFORM pg_temp.is('عشرةٌ من ثلاثين هي ثلث المئة', (SELECT came_back::text FROM public.sponsorship_balance() WHERE currency = 'USD'), '33.33');
+  RAISE NOTICE 'PASS TF-11 ما عاد يُحسب بقدره';
 END $$;
 ROLLBACK;

@@ -1,7 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { refusalText, TRANSFER_CODES_COPY as COPY } from "@/components/admin/transfers/codes";
+import {
+  refusalText,
+  TRANSFER_CODES_COPY as COPY,
+  type RefusalMore,
+} from "@/components/admin/transfers/codes";
 import { HOLD_CODES, SETTLEMENT_ROW_CODES, TRANSFER_CODES } from "@/lib/transfers";
 
 /** كلّ رفضٍ بكلماتٍ في اللغتين، ومعه ما يُفعل. وما تعيده القاعدة كلّه هنا، فلا رمزٌ يظهر لأحد. */
@@ -65,7 +69,7 @@ describe("رموز التحويل", () => {
   it("كلّ رمزٍ تعيده دوالّ التحويل في القاعدة له نصّ", () => {
     const dir = "supabase/migrations";
     const sql = readdirSync(dir)
-      .filter((f) => /^2026123020[23]|^20261230210/.test(f))
+      .filter((f) => /^2026123020[23]|^20261230210|^20261230410/.test(f))
       .map((f) => readFileSync(`${dir}/${f}`, "utf8"))
       .join("\n");
     const found = new Set([...sql.matchAll(/transfer_no\('([a-z_]+)'/g)].map((m) => m[1] ?? ""));
@@ -101,6 +105,36 @@ describe("رموز التحويل", () => {
     expect([...found].filter((c) => !(TRANSFER_CODES as readonly string[]).includes(c))).toEqual(
       [],
     );
+  });
+
+  it("رفضُ ما وصل أو ما سُلّم يقول ماذا يُكتب: المبلغ واليوم والعملة", () => {
+    const say = (l: "ar" | "en", code: string, more: RefusalMore) =>
+      refusalText(
+        COPY[l],
+        code,
+        more,
+        (a, c) => `${a} ${c}`,
+        (d) => `<${d}>`,
+      ).next;
+    for (const l of ["ar", "en"] as const) {
+      const cases: [string, RefusalMore, string][] = [
+        ["over_received", { left: 12.5, currency: "USD" }, "12.5 USD"],
+        ["below_handed", { least: 40, currency: "USD" }, "40 USD"],
+        ["bad_amount", { most: 250, currency: "USD" }, "250 USD"],
+        ["bad_amount", { write: 15.33, currency: "KWD" }, "15.33 KWD"],
+        ["bad_date", { from: "2026-12-01" }, "<2026-12-01>"],
+        ["locked", { currency: "LKR" }, "LKR"],
+        ["bad_currency", { currency: "LKR" }, "LKR"],
+      ];
+      for (const [code, more, has] of cases) {
+        expect(say(l, code, more), `${l} ${code}`).toContain(has);
+        // وبلا رقمٍ تبقى جملةً تامّة.
+        for (const m of [more, {}]) {
+          expect(say(l, code, m), `${l} ${code}`).toMatch(/\.$/);
+          expect(say(l, code, m), `${l} ${code}`).not.toMatch(/undefined|null|NaN/);
+        }
+      }
+    }
   });
 
   // سببٌ بلا كلمةٍ يُعدّ في «ليست جاهزة» ولا يُقال، فيبقى عددٌ بلا تفسير.

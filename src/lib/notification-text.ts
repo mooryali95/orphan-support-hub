@@ -13,6 +13,7 @@ import { copyOf, defineCopy, type Locale } from "@/lib/locale";
  * (`notice_amount`)؛ وإن لم يُعثر عليه تُستعمل الجملة التي بلا مبلغ (`bare`).
  * وما وصل خبرُه متأخّراً يسمّي النصّ العربي شهرَه («أكتوبر 2026»، `notice_month`): فيبقى ما بين `[ ]` في الجملة
  * بشهره، كي لا يقرأ أحدٌ قديماً كأنه وقع اليوم. وإلا حُذف.
+ * وخبر التحويل يسمّي رقمه وسطره ومبلغين: `{batch}` و`{line}` و`{amount}` ثم `{second}`، كما في النصّ العربي.
  * و«لن يُخصم منك شيء» (`{promise}`) تُقال هنا حين يقولها النصّ العربي وحده: تسكت عنها القاعدة ما دام اشتراكٌ ثانٍ حيّاً
  * (`no_more_charges`).
  * و`{remains}` ما بقي من دفعةٍ رُدّ بعضُها كما قاله النصّ العربي (`guest_refund_rest`): قيد الردّ، أو دعمٌ قائم، أو لا شيء.
@@ -179,6 +180,61 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
         title: "Some months wait for your answer before they are sent",
         body: "They were paid for children who then moved to another organization. They are not sent until an admin says if the first organization settled them by hand. You will find them under Transfers.",
       },
+      "other:transfer_accept": {
+        title: "An amount that reached the organization waits for you to accept it",
+        body: "Transfer {batch}: {amount} was sent, and {second} reached the organization. No handover in it is confirmed until you accept it.",
+        bare: "No handover in the transfer is confirmed until you accept the amount that reached the organization.",
+      },
+      "other:transfer_accept_over": {
+        title: "An amount that reached the organization waits for you to accept it",
+        body: "Transfer {batch}: {amount} was sent, and {second} reached the organization. The organization gave a family more than its share, so the shares changed. No handover in it is confirmed until you accept it.",
+        bare: "No handover in the transfer is confirmed until you accept the amount that reached the organization.",
+      },
+      "other:transfer_accept_lowered": {
+        title: "An amount that reached the organization waits for you to accept it",
+        body: "Transfer {batch}: {amount} was sent, and {second} reached the organization. The organization lowered the amount it had recorded before. No handover in it is confirmed until you accept it.",
+        bare: "No handover in the transfer is confirmed until you accept the amount that reached the organization.",
+      },
+      "other:transfer_accept_late": {
+        title: "An amount that reached the organization waits for you to accept it",
+        body: "Transfer {batch}: {amount} was sent, and {second} reached the organization. Part of it arrived after the transfer was complete. No handover in it is confirmed until you accept it.",
+        bare: "No handover in the transfer is confirmed until you accept the amount that reached the organization.",
+      },
+      "other:transfer_accept_rate": {
+        title: "An amount that reached the organization waits for you to accept it",
+        body: "Transfer {batch}: {amount} was sent, and {second} reached the organization. The platform rate cannot vouch for this amount. No handover in it is confirmed until you accept it.",
+        bare: "No handover in the transfer is confirmed until you accept the amount that reached the organization.",
+      },
+      "other:transfer_accept_nobody": {
+        title: "An amount reached the organization and no admin can accept it",
+        body: "Transfer {batch}: {amount} was sent, and {second} reached the organization. Every admin took part in it or owns the organization, so a new admin is needed to accept it.",
+        bare: "Every admin took part in the transfer or owns the organization, so a new admin is needed to accept the amount.",
+      },
+      "other:transfer_accepted": {
+        title: "The amount that reached you is accepted",
+        body: "Transfer {batch}: the administration accepted {amount}. Each family's share is on your page.",
+        bare: "The administration accepted the amount that reached you. Each family's share is on your page.",
+      },
+      "other:transfer_slip_refused": {
+        title: "A slip needs a new photo",
+        body: "Transfer {batch}, line {line}: the administration returned the photo of the slip. The reason is on your page.",
+      },
+      "other:transfer_batch_overdue": {
+        title: "Confirmation of receipt is late",
+        body: "Transfer {batch} is past its time, and some of its handovers are not confirmed yet.",
+      },
+      "other:transfer_batch_overdue_accept": {
+        title: "An amount reached the organization and is not accepted yet",
+        body: "Transfer {batch} is past its time. What reached the organization waits for an admin to accept it, and no handover in it is confirmed before that.",
+      },
+      "other:transfer_batch_overdue_gap": {
+        title: "Part of a transfer is not accounted for",
+        body: "Transfer {batch} is past its time. Every handover in it is settled, but part of its amount is not accounted for, so it is still open.",
+      },
+      "other:transfer_family_waiting": {
+        title: "Amounts are waiting for their families",
+        body: "In transfer {batch}, some amounts have not reached their families yet. The field organization has held them past the limit.",
+      },
       "other:sponsorship_not_resumed": {
         title: "The child is no longer held for you",
         body: "The monthly sponsorship was not resumed in time, so it ended. What you paid is recorded in My impact.",
@@ -209,14 +265,13 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
 
 const ARABIC = /[؀-ۿ]/;
 
-const MONEY = String.raw`(\d+(?:\.\d{2})?) (\p{Sc}|[A-Z]{3})(?![A-Za-z])`;
+const MONEY = String.raw`(\d+(?:\.\d{2,3})?) (\p{Sc}|[A-Z]{3})(?![A-Za-z])`;
 
 /** «50 $» في النصّ العربي هو $50 في الإنجليزي، و«50 AED» يبقى كما هو. و`before` و`after` ما يحيط به من النصّ. */
-function amountIn(body: string, before = "", after = ""): string | null {
-  const m = new RegExp(before + MONEY + after, "u").exec(body);
-  if (!m) return null;
-  return m[2]!.length === 1 ? `${m[2]}${m[1]}` : `${m[1]} ${m[2]}`;
-}
+const amountsIn = (body: string, before = "", after = ""): string[] =>
+  [...body.matchAll(new RegExp(before + MONEY + after, "gu"))].map(([, n, cur]) =>
+    cur!.length === 1 ? `${cur}${n}` : `${n} ${cur}`,
+  );
 
 const MONTHS_AR =
   "يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر".split(" ");
@@ -245,19 +300,22 @@ export function localizeNotification<
   const c = copyOf(NOTIFICATION_TEXT_COPY, locale as Locale);
   const event = `${n.kind}:${n.entity ?? ""}`;
   const text: Text = c.kinds[`${event}:${n.title}`] ?? c.kinds[event] ?? c.kinds[n.kind] ?? c.other;
-  const amount = amountIn(n.body ?? "");
+  const [amount, second] = amountsIn(n.body ?? "");
   const month = monthIn(n.body ?? "", locale);
   // القاعدة تقولها بصيغتين: «ولن يُخصم منك شيء» و«ولن نحصّل عنه شيئاً».
   const promise = /يُخصم منك شيء|نحصّل عنه شيئاً/.test(n.body ?? "") ? c.promise : "";
-  const returning = amountIn(n.body ?? "", "وما زال ", " قيد الردّ");
-  const kept = amountIn(n.body ?? "", "يبقى ", " دعماً قائماً");
+  const [returning] = amountsIn(n.body ?? "", "وما زال ", " قيد الردّ");
+  const [kept] = amountsIn(n.body ?? "", "يبقى ", " دعماً قائماً");
   const remains =
     (returning ? c.returning.replace("{amount}", () => returning) : "") +
     (kept ? c.kept.replace("{amount}", () => kept) : "");
   const said = text.body
     .replace(/\[(.*?)\]/, (_, part) => (month ? part.replace("{month}", month) : ""))
     .replace("{promise}", promise)
-    .replace("{remains}", () => remains);
+    .replace("{remains}", () => remains)
+    .replace("{batch}", /TB-\d+/.exec(n.body ?? "")?.[0] ?? "")
+    .replace("{line}", /السطر (\d+)/.exec(n.body ?? "")?.[1] ?? "")
+    .replace("{second}", () => second ?? "");
   const body = amount ? said.replace("{amount}", () => amount) : (text.bare ?? said);
   return { ...n, title: text.title, body };
 }

@@ -12,6 +12,7 @@ import { shrinkPhoto } from "@/lib/shrink-photo";
 import {
   checkSlip,
   HANDOVER_PROBLEMS,
+  lastHanded,
   photoState,
   readMoney,
   riyadhToday,
@@ -30,14 +31,18 @@ type Shot = { blob: Blob; type: string; url: string | null };
 
 export function HandoverForm({
   row,
+  add = false,
   currency,
-  receivedOn,
+  sentOn,
   day,
   onSaved,
 }: {
   row: OrgRow;
+  /** تسليمٌ آخر لأسرةٍ سُلّم لها: يُكتب وحده بيومه وإيصاله. */
+  add?: boolean;
   currency: string;
-  receivedOn: string;
+  /** قد تسبق الجهةُ المالَ من عندها: يُقبل كلّ يومٍ من يوم إرساله. */
+  sentOn: string;
   /** آخر يومٍ كُتب: عشرون أسرةً في يومٍ واحد لا تُكتب عشرين مرّة. */
   day: string;
   onSaved: (done: { day?: string; short?: boolean; problem?: HandoverProblem }) => Promise<void>;
@@ -53,7 +58,16 @@ export function HandoverForm({
   const [preparing, setPreparing] = useState(false);
   const [asked, setAsked] = useState(false);
   const [on, setOn] = useState(day);
-  const [sum, setSum] = useState(() => String(row.due ?? row.amount));
+  // ما لا يُعرف لا يُملأ: قبل أن يُقبل ما وصل لا نصيب يُقترح.
+  const [sum, setSum] = useState(() =>
+    String(
+      (add
+        ? row.more
+        : row.handed_on != null
+          ? lastHanded(row.handed_amount, row.parts)
+          : row.due) || "",
+    ),
+  );
   const [cannot, setCannot] = useState(false);
   const [problem, setProblem] = useState<HandoverProblem | null>(null);
   const today = riyadhToday();
@@ -106,7 +120,9 @@ export function HandoverForm({
     const done = await send(async () => {
       const path = await upload(shot);
       if (!path.ok) return path;
-      return markHandover({ data: { row: row.id, on, amount, currency, path: path.data } });
+      return markHandover({
+        data: { row: row.id, on, amount, currency, path: path.data, ...(add && { again: true }) },
+      });
     });
     if (done) await onSaved({ day: on, short: done.short === true });
   }
@@ -264,7 +280,7 @@ export function HandoverForm({
               {...p}
               type="date"
               className="mt-1"
-              min={receivedOn}
+              min={sentOn}
               max={today}
               value={on}
               onChange={(e) => setOn(e.target.value)}
@@ -299,9 +315,11 @@ export function HandoverForm({
         >
           {preparing ? c.preparing : busy ? c.wait : c.save}
         </Button>
-        <Button type="button" variant="ghost" data-cannot onClick={() => setCannot(true)}>
-          {c.cannot}
-        </Button>
+        {!add && (
+          <Button type="button" variant="ghost" data-cannot onClick={() => setCannot(true)}>
+            {c.cannot}
+          </Button>
+        )}
       </div>
     </form>
   );

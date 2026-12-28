@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Circle, CircleAlert, CircleCheck, Clock, Printer } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { DoneNote, Field, RefusalNote } from "@/components/admin/transfers/parts";
 import {
@@ -22,6 +22,7 @@ import { useDemo } from "@/lib/demo-mode";
 import { formatCount, formatDate, formatMoneyExact, isolate } from "@/lib/format";
 import { useCopy, useLocale } from "@/lib/locale";
 import {
+  lastHanded,
   nextOrgRow,
   orgKept,
   orgMissing,
@@ -37,6 +38,13 @@ import {
 import { getOrgTransfers, recordOrgReceived } from "@/lib/transfers.functions";
 import { cn } from "@/lib/utils";
 
+const LateMoney = lazy(() =>
+  import("@/components/org/transfers/OrgExtras").then((m) => ({ default: m.LateMoney })),
+);
+const Withdraw = lazy(() =>
+  import("@/components/org/transfers/OrgExtras").then((m) => ({ default: m.Withdraw })),
+);
+
 /**
  * الجهة الميدانية على هاتفها: ما وصل حسابها أوّلاً، ثم أسرةً أسرة. صفٌّ واحد مفتوحٌ في كلّ لحظة، يُحفظ
  * وحده، فيُفتح التالي الذي ينقصه شيء ويأخذ التركيز. من عاد بعد ساعةٍ وجد مكانه: الناقص يُفتح أوّلاً.
@@ -46,6 +54,8 @@ const MARK: Record<OrgRowState, { icon: typeof Clock; tone: string }> = {
   todo: { icon: Circle, tone: "text-muted-foreground" },
   refused: { icon: CircleAlert, tone: "text-destructive" },
   short: { icon: CircleAlert, tone: "text-destructive" },
+  more: { icon: Circle, tone: "text-foreground" },
+  empty: { icon: Clock, tone: "text-muted-foreground" },
   sent: { icon: CircleCheck, tone: "text-primary" },
   confirmed: { icon: CircleCheck, tone: "text-primary" },
   problem: { icon: Clock, tone: "text-muted-foreground" },
@@ -53,7 +63,8 @@ const MARK: Record<OrgRowState, { icon: typeof Clock; tone: string }> = {
   returned: { icon: Clock, tone: "text-muted-foreground" },
   return_pending: { icon: Clock, tone: "text-muted-foreground" },
 };
-const CAN_RECORD: OrgRowState[] = ["todo", "refused", "short", "sent", "problem", "waiting"];
+// التسليم واقعة: كلّ صفٍّ يُكتب عليه ما وقع، إلا ما عاد ماله. وما أُكّد يقبل تسليماً آخر ما دام من المال باقٍ.
+const FIXED: OrgRowState[] = ["confirmed", "returned", "return_pending"];
 
 function Received({
   batch: b,
@@ -62,7 +73,7 @@ function Received({
 }: {
   batch: OrgBatch;
   country?: string | undefined;
-  onSaved: () => Promise<void>;
+  onSaved: (waits: boolean) => Promise<void>;
 }) {
   const c = useCopy(ORG_TRANSFERS_COPY);
   const locale = useLocale();
@@ -80,13 +91,16 @@ function Received({
       live = false;
     };
   }, [country]);
-  const currencies = [...new Set([b.currency, b.received_currency, local, "USD", "EUR", "SAR"])]
-    .filter((x) => x !== null)
-    .sort(
-      (x, y) => Number(y === b.currency || y === local) - Number(x === b.currency || x === local),
-    );
-  // بعد أوّل تسليمٍ لا يتغيّر ما وصل: المستحقّ لكلّ طفلٍ محسوبٌ منه. إلا أن يصل ما نقص منه فيزيد.
-  const settled = b.rows.some((r) => r.handed_on !== null || r.status !== "transferred");
+  // سُلّم منه أو عاد: عملتُه عملةُ ما كُتب، والمبلغ يُصحَّح زيادةً ونقصاً.
+  const spent = b.received_amount !== null && Number(b.left ?? 0) < b.received_amount;
+  const currencies = spent
+    ? [cur]
+    : [...new Set([b.currency, b.received_currency, local, "USD", "EUR", "SAR"])]
+        .filter((x) => x !== null)
+        .sort(
+          (x, y) =>
+            Number(y === b.currency || y === local) - Number(x === b.currency || x === local),
+        );
   const missing = b.closed ? 0 : orgMissing(b);
   const money = (n: number) => formatMoneyExact(n, b.currency, locale);
 
@@ -101,7 +115,7 @@ function Received({
               formatDate(b.received_on, locale),
             )}
           </p>
-          {!b.closed && (!settled || missing > 0) && (
+          {!b.closed && (
             <Button
               type="button"
               variant="link"
@@ -109,17 +123,19 @@ function Received({
               data-edit-received
               onClick={() => setEdit(true)}
             >
-              {settled ? c.restCame : c.edit}
+              {missing > 0 ? c.restCame : c.edit}
             </Button>
           )}
         </div>
-        {missing > 0 && (
+        {b.waits && (
           <p
             className="mt-2 rounded-2xl border border-warning/50 bg-warning/10 p-4 text-small leading-7"
-            data-less
+            data-waits={b.waits}
           >
-            <b className="block">{c.less(money(missing))}</b>
-            {c.lessDo}
+            <b className="block">
+              {b.waits === "short" ? c.less(money(missing)) : c.waits[b.waits]}
+            </b>
+            {c.waitsDo}
           </p>
         )}
       </div>
@@ -137,7 +153,7 @@ function Received({
           async (done) => {
             if (!done) return;
             setEdit(false);
-            await onSaved();
+            await onSaved(done.waits != null);
           },
         );
       }}
@@ -213,6 +229,7 @@ function Row({
   onToggle,
   day,
   onSaved,
+  onWithdrawn,
 }: {
   row: OrgRow;
   batch: OrgBatch;
@@ -221,6 +238,7 @@ function Row({
   onToggle: () => void;
   day: string;
   onSaved: React.ComponentProps<typeof HandoverForm>["onSaved"];
+  onWithdrawn: React.ComponentProps<typeof Withdraw>["onDone"];
 }) {
   const c = useCopy(ORG_TRANSFERS_COPY);
   const locale = useLocale();
@@ -229,15 +247,26 @@ function Row({
   const early = b.received_on === null && state === "todo";
   const { icon: Icon, tone } = MARK[state];
   const cur = b.received_currency ?? b.currency;
-  // ما أُكّد تسليمُه يُكتب بما سُلّم: قد يُصحَّح ما وصل بعده فيزيد نصيبه، وما زاد يعود ولا يُسلَّم.
-  const given = state === "confirmed" ? row.handed_amount : null;
-  const due = formatMoneyExact(
-    given ?? row.due ?? row.amount,
-    given === null && row.due === null ? b.currency : cur,
-    locale,
-  );
+  const money = (n: number, of: string | null = cur) => formatMoneyExact(n, of ?? cur, locale);
+  // ما سُلّم يُكتب بما سُلّم، وما لم يُسلَّم بنصيبه. وقبل أن يُقبل ما وصل لا نصيب يُعرض.
+  const amount =
+    b.received_on === null
+      ? money(row.amount, b.currency)
+      : row.handed_on !== null && row.handed_amount !== null && state !== "short"
+        ? money(row.handed_amount, row.handed_currency)
+        : row.due !== null
+          ? money(row.due)
+          : null;
+  const left = Number(b.left ?? 0) > 0;
   const usable =
-    b.received_on !== null && (b.closed ? state === "waiting" : CAN_RECORD.includes(state));
+    b.received_on !== null &&
+    (b.closed ? state === "waiting" : !FIXED.includes(state) || (state === "confirmed" && left));
+  // تسليمٌ آخر للأسرة نفسها، أو تصحيحُ آخر ما سُجّل: ما أُكّد لا يُصحَّح، وما نقص يُكمَّل.
+  const handed = row.handed_on !== null;
+  const canFix = handed && row.status !== "delivered" && !row.slip_refused;
+  const canAdd = handed && (left || (row.more ?? 0) > 0);
+  const [mode, setMode] = useState<"add" | "fix" | null>(null);
+  const add = handed && (mode ? mode === "add" : state !== "sent" && canAdd);
   const head = (
     <>
       <Icon aria-hidden="true" className={cn("mt-0.5 size-5 shrink-0", tone)} />
@@ -246,7 +275,7 @@ function Row({
           <span className="text-body font-bold">
             <Name>{row.child}</Name>
           </span>
-          <span className="text-body font-semibold tabular-nums">{due}</span>
+          {amount && <span className="text-body font-semibold tabular-nums">{amount}</span>}
         </span>
         <span className="block text-caption leading-6 text-muted-foreground">
           {c.line(formatCount(row.line_no, locale))} · {monthLabel(row.month, locale)}
@@ -262,7 +291,7 @@ function Row({
         {!early && (
           <span className={cn("block text-small font-semibold", tone)}>{c.state[state]}</span>
         )}
-        {row.slip_refused && row.handed_on === null && (
+        {row.slip_refused && (
           <span className="block text-small leading-7" data-slip-refused>
             <bdi>{row.slip_refused}</bdi>
           </span>
@@ -298,31 +327,52 @@ function Row({
       )}
       {open && usable && (
         <div className="space-y-4 border-t border-border p-4">
-          {state === "sent" && row.handed_on && (
-            <p className="text-small">
-              {c.handed(
-                formatMoneyExact(row.handed_amount ?? 0, row.handed_currency ?? cur, locale),
-                formatDate(row.handed_on, locale),
-              )}
-            </p>
+          {handed && (
+            <ul className="text-small leading-7" data-handed-parts>
+              {[
+                ...row.parts,
+                {
+                  handed_on: row.handed_on ?? "",
+                  amount: lastHanded(row.handed_amount, row.parts),
+                },
+              ].map((p, i) => (
+                <li key={i}>
+                  {c.handed(money(p.amount, row.handed_currency), formatDate(p.handed_on, locale))}
+                </li>
+              ))}
+            </ul>
           )}
-          {state === "short" && (
-            <p className="text-small leading-7 font-semibold">
-              {c.shortNote(
-                formatMoneyExact(row.handed_amount ?? 0, row.handed_currency ?? cur, locale),
-                due,
-              )}
-            </p>
+          {handed && (row.more ?? 0) > 0 && (
+            <p className="text-small leading-7 font-semibold">{c.rest(money(row.more ?? 0))}</p>
           )}
           {/* صُحّح ما وصل: يتغيّر المستحقّ وعملته، فلا يبقى في الحقل مبلغٌ قديم. */}
           <HandoverForm
-            key={`${cur}:${row.due}`}
+            key={`${cur}:${row.due}:${row.handed_amount}:${add}`}
             row={row}
+            add={add}
             currency={cur}
-            receivedOn={b.received_on ?? ""}
-            day={row.handed_on ?? day}
+            sentOn={b.transferred_on}
+            day={handed && !add ? (row.handed_on ?? day) : day}
             onSaved={onSaved}
           />
+          <div className="grid justify-items-start empty:hidden">
+            {canFix && canAdd && (
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto min-h-11 px-0 whitespace-normal underline"
+                data-other-mode={add ? "fix" : "add"}
+                onClick={() => setMode(add ? "fix" : "add")}
+              >
+                {add ? c.fix : c.addAgain}
+              </Button>
+            )}
+            {(canFix || state === "refused") && (
+              <Suspense fallback={null}>
+                <Withdraw row={row} onDone={onWithdrawn} />
+              </Suspense>
+            )}
+          </div>
         </div>
       )}
     </li>
@@ -355,7 +405,9 @@ function Batch({
   const leftover = Number(b.leftover ?? 0);
   // ورقةٌ لمن لم يُوقَّع إيصاله بعد؛ وما سُجّل لا يُطبع ثانية.
   const toPrint = b.rows.filter((r) =>
-    ["todo", "refused", "short", "problem", "waiting"].includes(orgRowState(r)),
+    (b.waits ? ["refused"] : ["todo", "refused", "short", "more", "problem", "waiting"]).includes(
+      orgRowState(r),
+    ),
   );
   const next = b.rows.find((r) => r.id === progress.nextId);
   // اكتمل وبقي نصيب أسرةٍ لم يُوصل إليها: تُعرض صفوفها وحدها.
@@ -375,7 +427,7 @@ function Batch({
     setNote("");
     const fresh = (await refetch()).find((x) => x.id === b.id);
     setNote(text);
-    go(fresh ? (row ? nextOrgRow(fresh.rows, row) : orgProgress(fresh).nextId) : null);
+    go(fresh ? (row ? nextOrgRow(fresh, row) : orgProgress(fresh).nextId) : null);
   };
   return (
     <article
@@ -393,7 +445,11 @@ function Batch({
           · <bdi dir="ltr">{b.batch_no}</bdi>
         </p>
       </header>
-      <Received batch={b} country={country} onSaved={() => after(c.saved1)} />
+      <Received
+        batch={b}
+        country={country}
+        onSaved={(waits) => after(waits ? c.savedWaits : c.saved1)}
+      />
 
       <section className="space-y-4">
         <div className="space-y-2">
@@ -421,7 +477,9 @@ function Batch({
                   style={{ width: `${progress.of ? (progress.done / progress.of) * 100 : 0}%` }}
                 />
               </div>
-              {progress.left === 0 && <p className="mt-3 text-small leading-7">{c.allDone}</p>}
+              {progress.left === 0 && !b.waits && (
+                <p className="mt-3 text-small leading-7">{c.allDone}</p>
+              )}
             </div>
           ) : (
             <p className="text-small leading-7">{c.first}</p>
@@ -478,11 +536,12 @@ function Batch({
                   r.id,
                 );
               }}
+              onWithdrawn={(said) => after(said(isolate(r.child)), r.id)}
             />
           ))}
         </ul>
       </section>
-      {progress.left === 0 && !b.closed && leftover > 0 && (
+      {progress.left === 0 && !b.closed && !b.waits && leftover > 0 && (
         <p className="rounded-2xl border border-warning/50 bg-warning/10 p-4 text-small leading-7">
           {c.leftover(formatMoneyExact(leftover, cur, locale))}
         </p>
@@ -505,6 +564,10 @@ function Batch({
     </article>
   );
 }
+
+/** بعملة التحويل لا يصل أكثر ممّا أُرسل: ما وصل كلُّه لا يُسأل عن غيره. وبعملةٍ أخرى لا يُعرف. */
+const canBeLate = (b: OrgBatch) =>
+  b.received_amount !== null && (b.received_currency !== b.currency || orgMissing(b) > 0);
 
 /** تحويلات الجهة: ما ينتظر عملاً مفتوحٌ، وما اكتمل مطويّ. */
 export default function OrgBatches({ country }: { country?: string | undefined }) {
@@ -571,6 +634,23 @@ export default function OrgBatches({ country }: { country?: string | undefined }
                         ? c.wentBack
                         : c.partBack(formatMoneyExact(back, b.currency, locale))}
                     </span>
+                  )}
+                  {canBeLate(b) && (
+                    <Suspense fallback={null}>
+                      <LateMoney
+                        batch={b}
+                        onSaved={async () => {
+                          await refetch();
+                          focusSoon(
+                            () =>
+                              document.querySelector<HTMLElement>(
+                                `[data-org-batch="${b.batch_no}"] [data-progress]`,
+                              ),
+                            "start",
+                          );
+                        }}
+                      />
+                    </Suspense>
                   )}
                 </li>
               );

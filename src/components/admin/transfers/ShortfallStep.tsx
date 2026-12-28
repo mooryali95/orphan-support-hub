@@ -1,5 +1,6 @@
 import { TRANSFERS_COPY } from "@/components/admin/transfers/copy";
 import { ReasonStep } from "@/components/admin/transfers/ReasonStep";
+import { SETTLE_COPY } from "@/components/admin/transfers/settle.copy";
 import { useSend } from "@/components/admin/transfers/use-transfer";
 import type { Settled } from "@/components/admin/transfers/BatchLines";
 import { formatMoneyExact } from "@/lib/format";
@@ -23,11 +24,37 @@ export function ShortfallStep({
   onDone: Settled;
 }) {
   const c = useCopy(TRANSFERS_COPY);
+  const x = useCopy(SETTLE_COPY);
   const locale = useLocale();
   const { busy, refused, send } = useSend();
   const r = line.row;
   const missing = r?.missing ?? 0;
-  if (!r || missing <= 0) return null;
+  if (!r || (missing <= 0 && !r.empty)) return null;
+  const propose = async (reason: string) => {
+    const done = await send(() => proposeTransferShortfall({ data: { row: r.id, reason } }));
+    if (done) await onDone(c.shortfall.saved);
+    return done !== null;
+  };
+  // لم يصل من نصيبه شيء: لا يُنتظر له تسليم، ويُحسم كما يُحسم النقص.
+  if (r.empty)
+    return (
+      <>
+        <p className="text-small leading-7">{x.none}</p>
+        {screen.can.propose_return && !r.return_pending && (
+          <ReasonStep
+            quiet={quiet}
+            button={x.noneButton}
+            lead={x.noneLead}
+            yes={c.shortfall.yes}
+            label={x.noneWhy}
+            busy={busy}
+            refused={refused}
+            hook="shortfall"
+            onSend={propose}
+          />
+        )}
+      </>
+    );
   const b = screen.batch;
   const cur = r.due !== null && b.received_currency ? b.received_currency : b.currency;
   const whole = r.due ?? line.sent;
@@ -57,13 +84,7 @@ export function ShortfallStep({
           busy={busy}
           refused={refused}
           hook="shortfall"
-          onSend={async (reason) => {
-            const done = await send(() =>
-              proposeTransferShortfall({ data: { row: r.id, reason } }),
-            );
-            if (done) await onDone(c.shortfall.saved);
-            return done !== null;
-          }}
+          onSend={propose}
         />
       )}
     </>

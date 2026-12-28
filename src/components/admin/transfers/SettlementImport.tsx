@@ -164,7 +164,7 @@ export function SettlementImport({
                         /\.?$/,
                         ".",
                       )}{" "}
-                      {t.next}
+                      {typeof t.next === "function" ? t.next({}) : t.next}
                     </p>
                     {r.old &&
                       (admin ? (

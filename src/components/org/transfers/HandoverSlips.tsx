@@ -16,9 +16,11 @@ export function HandoverSlips({ batch, rows }: { batch: OrgBatch; rows: OrgRow[]
     <div data-handover-slips>
       {rows.map((r, i) => {
         // المستحقّ يُعرف بعد أن يُسجَّل ما وصل: يُطبع، فلا يوقّع أحدٌ على مكانٍ فارغ.
+        // ومن سُلّم له من قبل يوقّع على ما بقي له وحده.
+        const sum = r.handed_on ? r.more : r.due;
         const due =
-          r.due !== null && batch.received_currency
-            ? formatMoneyExact(r.due, batch.received_currency, locale)
+          sum && batch.received_currency
+            ? formatMoneyExact(sum, batch.received_currency, locale)
             : null;
         return (
           <section

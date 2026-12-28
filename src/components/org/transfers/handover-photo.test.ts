@@ -20,14 +20,21 @@ describe("a slip photo that is still being prepared", () => {
   });
 
   it("the save button waits and says so, for the first photo and for one that replaces it", async () => {
-    const row = { id: "r1", line_no: 1, child: "أمينة", amount: 50, due: 50 } as OrgRow;
+    const row = {
+      id: "r1",
+      line_no: 1,
+      child: "أمينة",
+      amount: 50,
+      due: 50,
+      handed_on: null,
+    } as OrgRow;
     let page!: ReactTestRenderer;
     await act(async () => {
       page = create(
         createElement(HandoverForm, {
           row,
           currency: "USD",
-          receivedOn: "2026-12-20",
+          sentOn: "2026-12-20",
           day: "2026-12-23",
           onSaved: async () => {},
         }),
