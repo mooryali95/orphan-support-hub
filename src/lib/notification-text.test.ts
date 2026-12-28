@@ -338,6 +338,36 @@ describe("notification text per recipient locale", () => {
       expect(NOTIFICATION_TEXT_COPY.en.kinds[key]).toBeTruthy();
   });
 
+  // ما تكتبه الهجرة لضيفٍ ربط دفعته: لكلّ خبرٍ نصُّه الإنجليزي، والموعد فيه يومٌ يُقرأ.
+  it("every notice of the silence migration has its English text, and names the day it names", () => {
+    const sql = readFileSync("supabase/migrations/20261230430000_silence.sql", "utf8");
+    const calls = [
+      ...sql.matchAll(
+        /notify\(_[\w.]+, '(\w+)',\s*'([^']+)',[^;]*?'(guest_\w+|sponsorship_\w+)', _[\w.]+\);/g,
+      ),
+    ];
+    expect(calls).toHaveLength(sql.match(/PERFORM public\.notify\(/g)!.length);
+    for (const [, kind, title, entity] of calls) {
+      const said = localizeNotification(
+        { kind: kind!, entity: entity!, title: title!, body: "قبل 5 يناير 2027 خُصم 50.00 USD" },
+        "en",
+      );
+      expect(said.title, title).not.toBe(NOTIFICATION_TEXT_COPY.en.other.title);
+      expect(said.body, title).not.toMatch(/[{}[\]]|\s\s/);
+    }
+    expect(
+      localizeNotification(
+        {
+          kind: "other",
+          entity: "guest_claim_late",
+          title: "رُبطت",
+          body: "تابعها قبل 5 يناير 2027 ليبقى",
+        },
+        "en",
+      ).body,
+    ).toContain("before January 5, 2027 to keep the child");
+  });
+
   // خبر التحويل لمديرٍ أو لصاحب جهةٍ يقرأ الإنجليزية: رقمه ومبلغاه كما في العربية، ولكلّ سببٍ نصُّه.
   it("every transfer notice of the facts migration has its English text, with its number and its amounts", () => {
     const sql = readFileSync("supabase/migrations/20261230410000_transfer_facts.sql", "utf8");
@@ -381,6 +411,7 @@ describe("notification text per recipient locale", () => {
       "20261230100000_payment_truth",
       "20261230300000_charge_stop",
       "20261230400000_one_child_one_funder",
+      "20261230430000_silence",
     ]
       .map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8"))
       .join("\n");
@@ -388,13 +419,13 @@ describe("notification text per recipient locale", () => {
       .map((m) => m[0])
       .filter((x) => /سنرد/.test(x));
     // والرابعُ والخامس يقولان إن القرار تغيّر: يذكران الوعد ولا يذكران يوماً كذلك.
-    expect(promises).toHaveLength(7);
+    expect(promises).toHaveLength(8);
     for (const text of promises)
       expect(text).not.toMatch(/خلال|يوماً|أيام|أسبوع|ساعة|قريباً|غداً|\d+ يوم/);
     const english = Object.values(NOTIFICATION_TEXT_COPY.en.kinds).filter((t) =>
       /return (it|the money)|be returned to you/.test(t.body),
     );
-    expect(english).toHaveLength(6);
+    expect(english).toHaveLength(7);
     english.push(NOTIFICATION_TEXT_COPY.en.kinds["other:sponsorship_refund_changed"]!);
     english.push(NOTIFICATION_TEXT_COPY.en.kinds["other:sponsorship_refund_waits"]!);
     for (const t of english)

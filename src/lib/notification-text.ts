@@ -152,6 +152,11 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
         body: "{amount} was taken from your card for your sponsorship[ for {month}], and it should not have been. We will return it to you, and nothing is needed from you.",
         bare: "Your card was charged for your sponsorship, and it should not have been. We will return the money to you, and nothing is needed from you.",
       },
+      "other:guest_charge_mistake": {
+        title: "Your card was charged by mistake",
+        body: "{amount} was taken from your card[ in {month}], and it should not have been. We will return it to you, and nothing is needed from you.",
+        bare: "Your card was charged, and it should not have been. We will return the money to you, and nothing is needed from you.",
+      },
       "other:sponsorship_hold_refund": {
         title: "We will return what was not sent from your sponsorship",
         body: "Your sponsorship has ended{promise}. What you paid and was not sent will be returned to you, and nothing is needed from you.",

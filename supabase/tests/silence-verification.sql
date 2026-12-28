@@ -206,6 +206,36 @@ BEGIN
   RAISE NOTICE 'PASS — SL-1: من ربط بعد مهلته يعيد كفالته باشتراكٍ جديد، ولا تنتهي وهو على صفحة الدفع';
 END $$;
 
+-- خصمٌ ثانٍ على بطاقته بعد أن ربط: يُقال له السطر الذي يُقال لكلّ خصمٍ بالخطأ، مرّةً واحدة، وله كفالةٌ أو صار شهرُه دعماً عامّاً.
+DO $$
+DECLARE _g UUID; _sp UUID; _me UUID := pg_temp.who('sponsor'); _h TEXT := repeat('a', 64); _case TEXT; _told TEXT;
+BEGIN
+  UPDATE auth.users SET email = 'tw-sponsor@example.test' WHERE id = _me;
+  FOREACH _case IN ARRAY ARRAY['كفالةٌ تنتظر متابعته', 'كفالةٌ تابعها باشتراكٍ جديد', 'صار دعماً عامّاً', 'رُدّ قبل أن يصل خبره', 'لم يربطه أحد'] LOOP
+    BEGIN
+      _g := public.create_guest_child_support(pg_temp.child(1), 50, 'USD', _h, NULL, 'SA', 'explicit');
+      UPDATE public.guest_supports SET provider = 'fake', provider_checkout_id = 'co-sl' WHERE id = _g;
+      PERFORM public.record_guest_payment(_g, 'fake', 'co-sl', 'pay-sl', 'cus', 'sub-sl', 'tw-sponsor@example.test', 50, 'USD', now() - interval '26 days');
+      PERFORM public.guest_subscription_stops_due(50);
+      IF _case = 'صار دعماً عامّاً' THEN UPDATE public.guest_supports SET reserved_until = now() - interval '1 minute' WHERE id = _g; END IF;
+      IF _case <> 'لم يربطه أحد' THEN _sp := (pg_temp.as_user('sponsor', format('claim_guest_support(%L)', _h))->>'sponsorship_id')::uuid; END IF;
+      IF _case = 'كفالةٌ تابعها باشتراكٍ جديد' THEN PERFORM public.record_provider_charge(_sp, 'fake', 'ev-n', 'pay-new', NULL, 'sub-new', 50, 'USD', now() - interval '1 hour', now()); END IF;
+      IF _case = 'رُدّ قبل أن يصل خبره' THEN PERFORM public.mark_guest_payment(_g, 'refunded', 50, 'pay-two', 'ev-r', 'rf-1', 'USD', now()); END IF;
+      FOR _i IN 1..2 LOOP PERFORM public.record_guest_payment(_g, 'fake', 'co-sl', 'pay-two', 'cus', 'sub-sl', 'tw-sponsor@example.test', 50, 'USD', now()); END LOOP;
+      PERFORM pg_temp.is(_case || ': بندُه', (SELECT string_agg(detail->>'reason', ',') FROM public.money_issues WHERE kind = 'guest_extra_charge'),
+        CASE WHEN _case = 'لم يربطه أحد' THEN 'charge_before_claim' ELSE 'charge_after_claim' END);
+      SELECT string_agg(concat_ws(' ', title, body, link), ' | ') INTO _told FROM public.notifications
+       WHERE user_id = _me AND entity IN ('sponsorship_charge_mistake', 'guest_charge_mistake');
+      PERFORM pg_temp.is(_case || ': وما قيل له', _told, CASE _case WHEN 'رُدّ قبل أن يصل خبره' THEN NULL WHEN 'لم يربطه أحد' THEN NULL
+        WHEN 'صار دعماً عامّاً' THEN 'خُصم من بطاقتك بالخطأ خُصم 50 $ من بطاقتك، وكان ينبغي ألا يُخصم. سنرده إليك، ولا شيء مطلوب منك. /dashboard'
+        ELSE 'خُصم من بطاقتك بالخطأ خُصم 50 $ من بطاقتك لكفالتك، وكان ينبغي ألا يُخصم. سنرده إليك، ولا شيء مطلوب منك. /sponsorships/' || _sp END);
+      RAISE EXCEPTION USING ERRCODE = 'ZZ001';
+    EXCEPTION WHEN SQLSTATE 'ZZ001' THEN NULL;
+    END;
+  END LOOP;
+  RAISE NOTICE 'PASS — SL-1: خصمٌ ثانٍ بعد الربط يُقال لصاحبه مرّةً واحدة أنه بالخطأ وسيُردّ';
+END $$;
+
 -- والمانع يُكتب في اللحظة نفسها، بعد أن بدأ الربط وقبل أن تُدرج كفالته: لا يسقط الربط به.
 CREATE FUNCTION pg_temp.meanwhile() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN EXECUTE (SELECT put FROM sl_causes WHERE name = TG_ARGV[0]); RETURN NEW; END $$;

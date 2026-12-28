@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9408,
+ "count": 9413,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -44820,6 +44820,20 @@
    "hash": "54091d1ed082",
    "file": "src/lib/email-templates/copy.ts"
   },
+  "email/templates.kinds.other:guest_charge_mistake.0": {
+   "en": "A mistaken charge",
+   "ar": "خصمٌ بالخطأ",
+   "kind": "text",
+   "hash": "1bf9229349f8",
+   "file": "src/lib/email-templates/copy.ts"
+  },
+  "email/templates.kinds.other:guest_charge_mistake.1": {
+   "en": "Open My impact",
+   "ar": "افتح «أثري»",
+   "kind": "text",
+   "hash": "d81784eb0d0f",
+   "file": "src/lib/email-templates/copy.ts"
+  },
   "email/templates.kinds.other:guest_claim_late.0": {
    "en": "The charge is stopped",
    "ar": "خصمٌ متوقّف",
@@ -53646,6 +53660,27 @@
    "ar": "",
    "kind": "text",
    "hash": "f357f207b64f",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:guest_charge_mistake.bare": {
+   "en": "Your card was charged, and it should not have been. We will return the money to you, and nothing is needed from you.",
+   "ar": "",
+   "kind": "text",
+   "hash": "d8273c455fff",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:guest_charge_mistake.body": {
+   "en": "{amount} was taken from your card[ in {month}], and it should not have been. We will return it to you, and nothing is needed from you.",
+   "ar": "",
+   "kind": "text",
+   "hash": "60bd73d5ee6d",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:guest_charge_mistake.title": {
+   "en": "Your card was charged by mistake",
+   "ar": "",
+   "kind": "text",
+   "hash": "e7d8affe976b",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:guest_claim_late.body": {

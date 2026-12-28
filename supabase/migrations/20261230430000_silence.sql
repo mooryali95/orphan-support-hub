@@ -235,6 +235,26 @@ BEGIN
 $b$);
 END $patch$;
 
+-- وخصمٌ ثانٍ على بطاقته بعد أن ربط: يُقال لحسابه السطر الذي يُقال لكلّ خصمٍ بالخطأ، إلا أن يكون قد رُدّ قبل أن يصل خبرُه.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef((SELECT p.oid FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname = 'guest_extra_charge'));
+  _old TEXT := $a$    PERFORM public.apply_early_refunds(_g.sponsorship_id, _provider, _ref);
+$a$;
+BEGIN
+  IF length(_def) - length(replace(_def, _old, '')) <> length(_old) THEN RAISE EXCEPTION 'patch failed: guest_extra_charge'; END IF;
+  EXECUTE replace(_def, _old, _old || $b$    IF _g.claimed_by IS NOT NULL AND EXISTS (SELECT 1 FROM public.money_issues WHERE id = _issue AND status = 'open') THEN
+      IF _g.sponsorship_id IS NOT NULL THEN
+        PERFORM public.charge_mistake_notice(_g.sponsorship_id, COALESCE(_amount, _g.paid_amount), COALESCE(NULLIF(_currency, ''), _g.paid_currency), COALESCE(_at, now()), NULL);
+      ELSE
+        PERFORM public.notify(_g.claimed_by, 'other', 'خُصم من بطاقتك بالخطأ',
+          'خُصم ' || public.notice_amount(COALESCE(_amount, _g.paid_amount), COALESCE(NULLIF(_currency, ''), _g.paid_currency)) || ' من بطاقتك'
+            || CASE WHEN _at < now() - interval '3 days' THEN ' في ' || public.notice_month(public.cc_local_day(_at)) ELSE '' END
+            || '، وكان ينبغي ألا يُخصم. سنرده إليك، ولا شيء مطلوب منك.', '/dashboard', 'guest_charge_mistake', _guest);
+      END IF;
+    END IF;
+$b$);
+END $patch$;
+
 CREATE OR REPLACE FUNCTION public.guest_release_lapsed_resumes(_limit integer DEFAULT 100)
  RETURNS integer
  LANGUAGE plpgsql
