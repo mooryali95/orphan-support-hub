@@ -193,6 +193,7 @@ for suite in supabase/tests/phase0-verification.sql \
               supabase/tests/stable-lists-verification.sql \
               supabase/tests/quiet-holds-verification.sql \
               supabase/tests/silence-verification.sql \
+              supabase/tests/notice-texts-verification.sql \
               supabase/tests/silence-sweep-verification.sql \
               supabase/tests/protection-traces-verification.sql \
               supabase/tests/notices-no-child-name-verification.sql; do
