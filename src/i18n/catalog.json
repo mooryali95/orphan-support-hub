@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9397,
+ "count": 9409,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -2097,10 +2097,10 @@
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.continues": {
-   "en": "The sponsorship stays and keeps being charged: a later month was paid",
-   "ar": "الكفالة باقية ويستمر خصمها: دُفع شهرٌ بعده",
+   "en": "It did not end the sponsorship: a later month was paid",
+   "ar": "لم تنتهِ الكفالة به: دُفع شهرٌ بعده",
    "kind": "text",
-   "hash": "b4e019274670",
+   "hash": "64736dcfa248",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.disputeWon": {
@@ -15147,17 +15147,17 @@
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.payment_disputed": {
-   "en": "A dispute ends the sponsorship and stops its subscription at the provider, unless the sponsor paid a later month: then the sponsorship stays and keeps being charged. The line above says which. If the provider rules for us, record it here and the payment returns to its state. Otherwise close the item with what was done.",
-   "ar": "المنازعة تُنهي الكفالة وتوقف اشتراكها لدى المزوّد، إلا إن دفع صاحبها شهراً بعدها فتبقى الكفالة ويستمر الخصم، والسطر أعلاه يقول أيّهما وقع. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها. وإلا فأغلق البند بما فُعل.",
+   "en": "A dispute ends the sponsorship and cancels its subscription at the provider, unless the sponsor paid a later month: then it does not end it. The line above says which. If the provider rules for us, record it here and the payment returns to its state. Otherwise close the item with what was done.",
+   "ar": "المنازعة تُنهي الكفالة وتلغي اشتراكها لدى المزوّد، إلا إن دفع صاحبها شهراً بعدها فلا تُنهيها، والسطر أعلاه يقول أيّهما وقع. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها. وإلا فأغلق البند بما فُعل.",
    "kind": "text",
-   "hash": "23ce47b0dc26",
+   "hash": "177ce7b0168c",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.payment_refunded": {
-   "en": "The payment was refunded in full and the sponsor has a credit note. The sponsorship is still on and keeps being charged: if the refund was meant to end it, cancel its subscription on the provider's dashboard and it ends here by itself, then write what was done.",
-   "ar": "رُدّت الدفعة كاملة وصدر إشعار دائن للكافل. الكفالة باقية ويستمر خصمها: إن كان الرد لإنهائها فألغِ اشتراكها من لوحة المزوّد فتنتهي هنا وحدها، ثم اكتب ما فُعل.",
+   "en": "The payment was refunded in full and the sponsor has a credit note. A refund alone does not end the sponsorship: if it was meant to, cancel the subscription on the provider's dashboard and the sponsorship ends here by itself, then write what was done.",
+   "ar": "رُدّت الدفعة كاملة وصدر إشعار دائن للكافل. الرد وحده لا يُنهي الكفالة: إن كان لإنهائها فألغِ اشتراكها من لوحة المزوّد فتنتهي هنا وحدها، ثم اكتب ما فُعل.",
    "kind": "text",
-   "hash": "466cafb3c727",
+   "hash": "7794627e407e",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.help.provider_cancel_failed": {
@@ -20288,13 +20288,6 @@
    "hash": "6e9087de8944",
    "file": "src/components/admin/today/inbox-line.ts"
   },
-  "components/admin/today/inbox-line.otherSource": {
-   "en": "The source",
-   "ar": "المصدر",
-   "kind": "text",
-   "hash": "0151a1fbb031",
-   "file": "src/components/admin/today/inbox-line.ts"
-  },
   "components/admin/today/inbox-line.pledge.country": {
    "en": "For a country",
    "ar": "لدولة",
@@ -20737,10 +20730,10 @@
    "file": "src/components/admin/today/money-line.ts"
   },
   "components/admin/today/money-line.parts.payment_disputed_since": {
-   "en": "the sponsor paid after it, so the sponsorship and the charge continue. If we win it, record that",
-   "ar": "دفع صاحبها بعدها، فالكفالة باقية والخصم مستمر؛ إن كسبناها فسجّل ذلك",
+   "en": "the sponsor paid after it, so it did not end the sponsorship. If we win it, record that",
+   "ar": "دفع صاحبها بعدها، فلم تُنهها المنازعة؛ إن كسبناها فسجّل ذلك",
    "kind": "text",
-   "hash": "bf1892a64937",
+   "hash": "84c6036b5f1d",
    "file": "src/components/admin/today/money-line.ts"
   },
   "components/admin/today/money-line.parts.payment_refunded": {
@@ -20751,10 +20744,10 @@
    "file": "src/components/admin/today/money-line.ts"
   },
   "components/admin/today/money-line.parts.payment_refunded_do": {
-   "en": "the sponsorship continues: decide whether to keep it or end it",
-   "ar": "الكفالة باقية: قرّر إبقاءها أو إنهاءها",
+   "en": "decide whether to keep the sponsorship or end it",
+   "ar": "قرّر إبقاء الكفالة أو إنهاءها",
    "kind": "text",
-   "hash": "862663332072",
+   "hash": "2fee3ddd14dd",
    "file": "src/components/admin/today/money-line.ts"
   },
   "components/admin/today/money-line.parts.provider_cancel_failed": {
@@ -20853,6 +20846,97 @@
    "ar": "دفعة",
    "kind": "text",
    "hash": "799039df5e4c",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.rows.access.ask": {
+   "en": "Access request",
+   "ar": "طلب اطّلاع",
+   "kind": "text",
+   "hash": "7758ceecf92b",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.rows.circle_role.role": {
+   "en": "Role in the child's circle",
+   "ar": "دورٌ في دائرة الطفل",
+   "kind": "text",
+   "hash": "6bb69d229d4d",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.rows.circle_role_renewal.expired": {
+   "en": "expired",
+   "ar": "انقضى",
+   "kind": "text",
+   "hash": "a7b35dba5d03",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.rows.circle_role_renewal.expiring": {
+   "en": "expires soon",
+   "ar": "ينقضي قريباً",
+   "kind": "text",
+   "hash": "a056df3a36fe",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.rows.circle_role_renewal.renewal": {
+   "en": "Renewal of a role in the child's circle",
+   "ar": "تجديد دورٍ في دائرة الطفل",
+   "kind": "text",
+   "hash": "872c09e65fb2",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.rows.discrepancy.source": {
+   "en": "Source that differs: {0}",
+   "ar": "اختلافٌ من {0}",
+   "kind": "text",
+   "hash": "b2487c9668cc",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.rows.discrepancy.unknown": {
+   "en": "The source differs from the record",
+   "ar": "اختلافٌ من المصدر",
+   "kind": "text",
+   "hash": "01b5b992aa21",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.rows.donor.donor": {
+   "en": "Donor entity",
+   "ar": "جهة مانحة",
+   "kind": "text",
+   "hash": "d93a396c6643",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.rows.office_report.office": {
+   "en": "Report from {0}",
+   "ar": "تقرير {0}",
+   "kind": "text",
+   "hash": "dbfce65b9a6d",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.rows.orphan.file": {
+   "en": "File {0}",
+   "ar": "ملف {0}",
+   "kind": "text",
+   "hash": "2d277cb641f7",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.rows.orphan_edit.edit": {
+   "en": "Edit to a published file",
+   "ar": "تعديلٌ على ملفٍّ منشور",
+   "kind": "text",
+   "hash": "179ded30925d",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.rows.progress_report.report": {
+   "en": "Organization report",
+   "ar": "تقرير جهة",
+   "kind": "text",
+   "hash": "efdfcef2f4d9",
+   "file": "src/components/admin/today/money-line.ts"
+  },
+  "components/admin/today/money-line.rows.unlock.ask": {
+   "en": "Unlock request",
+   "ar": "طلب فكّ",
+   "kind": "text",
+   "hash": "2d213975e4b9",
    "file": "src/components/admin/today/money-line.ts"
   },
   "components/admin/transfer-reconcile.accept": {

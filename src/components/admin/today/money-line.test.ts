@@ -3,6 +3,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { GIVING_COPY } from "@/config/giving-tracks";
 
+import type { InboxKind } from "@/lib/inbox.functions";
+
 import { inboxLine, inboxTitle } from "./inbox-line";
 import { MONEY_LINES } from "./money-line";
 import { loadMoneyWords } from "./money-words";
@@ -79,14 +81,14 @@ const SAID: Record<string, [string, string][]> = {
       "A disputed payment · $50 · the sponsorship ended and charging stopped. If we win it, record that",
     ],
     [
-      "منازعةٌ على دفعة · 50.00 USD · دفع صاحبها بعدها، فالكفالة باقية والخصم مستمر؛ إن كسبناها فسجّل ذلك",
-      "A disputed payment · $50 · the sponsor paid after it, so the sponsorship and the charge continue. If we win it, record that",
+      "منازعةٌ على دفعة · 50.00 USD · دفع صاحبها بعدها، فلم تُنهها المنازعة؛ إن كسبناها فسجّل ذلك",
+      "A disputed payment · $50 · the sponsor paid after it, so it did not end the sponsorship. If we win it, record that",
     ],
   ],
   payment_refunded: [
     [
-      "رُدّت دفعةٌ كاملة · 50.00 USD · الكفالة باقية: قرّر إبقاءها أو إنهاءها",
-      "A payment was refunded in full · $50 · the sponsorship continues: decide whether to keep it or end it",
+      "رُدّت دفعةٌ كاملة · 50.00 USD · قرّر إبقاء الكفالة أو إنهاءها",
+      "A payment was refunded in full · $50 · decide whether to keep the sponsorship or end it",
     ],
   ],
   second_subscription: [
@@ -178,6 +180,39 @@ const SAID: Record<string, [string, string][]> = {
     ],
   ],
 };
+/** وصفوفُ غير المال: كلامُ القاعدة بلغة قارئه، وما كتبه الناس بينه (سببٌ أو اسم) كما كتبوه. */
+const ROWS: [InboxKind, string, string][] = [
+  ["orphan", "ملف LK-0007 · Eastern", "File LK-0007 · Eastern"],
+  ["orphan_edit", "تعديلٌ على ملفٍّ منشور · LK-0007", "Edit to a published file · LK-0007"],
+  ["access", "طلب اطّلاع · ملف الطفل ناقص", "Access request · ملف الطفل ناقص"],
+  [
+    "circle_role",
+    "دورٌ في دائرة الطفل · guardian · Amna",
+    "Role in the child's circle · Guardian · Amna",
+  ],
+  [
+    "circle_role_renewal",
+    "تجديد دورٍ في دائرة الطفل · mentor · Amna · انقضى",
+    "Renewal of a role in the child's circle · Mentor · Amna · expired",
+  ],
+  [
+    "circle_role_renewal",
+    "تجديد دورٍ في دائرة الطفل · trustee · ينقضي قريباً",
+    "Renewal of a role in the child's circle · Trustee · expires soon",
+  ],
+  ["org", "وفاة · تخرّج", "وفاة · تخرّج"],
+  ["donor", "جهة مانحة · waqf", "Donor entity · Endowment"],
+  ["progress_report", "تقرير جهة · 2026-11", "Organization report · November 2026"],
+  ["office_report", "تقرير Colombo office", "Report from Colombo office"],
+  [
+    "unlock",
+    "طلب فكّ · archive · 1/2",
+    "Unlock request · The child leaves the programme · 1 of 2 approvals",
+  ],
+  ["discrepancy", "اختلافٌ من rowad", "Source that differs: The operating platform"],
+  ["discrepancy", "اختلافٌ من المصدر", "The source differs from the record"],
+  ["discrepancy", "اختلافٌ من other_feed", "The source differs from the record"],
+];
 const plain = (x: string) => x.replace(/[\u2066-\u2069]/g, "").replace(/\u00a0/g, " ");
 
 describe("سطر بند المال بلغة قارئه", () => {
@@ -247,12 +282,42 @@ describe("سطر بند المال بلغة قارئه", () => {
       }
     });
 
+    it.each(ROWS)("وصفُّ غير المال: %s: %s", (kind, ar, en) => {
+      expect(plain(inboxLine(kind, ar, "en"))).toBe(en);
+      expect(inboxLine(kind, ar, "ar").split(" · ")[0]).toBe(
+        ar.split(" · ")[0]!.replace("rowad", "منصّة التشغيل").replace("other_feed", "المصدر"),
+      );
+    });
+
+    it("وكلّ كلمةٍ تكتبها القاعدة في صفٍّ منها لها كلمةٌ هنا، ومثالٌ أعلاه", () => {
+      const rows = [
+        ...body("admin_decision_inbox")
+          .split("CASE m.kind")[0]!
+          .matchAll(/SELECT '([a-z_]+)'([\s\S]*?)(?=SELECT '|$)/g),
+      ].filter(([, kind]) => !["money_issue", "transfer", "pledge"].includes(kind!));
+      expect(rows.map(([, kind]) => kind)).toContain("discrepancy");
+      const said = rows.flatMap(([, kind, sql]) => words(sql!).map((w) => [kind!, w]));
+      expect(said.length).toBeGreaterThan(11);
+      for (const [kind, w] of said) {
+        const line = ROWS.filter((r) => r[0] === kind).map((r) => r[1]);
+        expect([kind, w, line.some((x) => x.includes(w!))]).toEqual([kind, w, true]);
+      }
+    });
+
     it("وعنوانُ ما لا طفل له «دفعة» بلغة قارئه، واسمُ الطفل كما هو", () => {
       expect(inboxTitle("money_issue", "دفعة", "en")).toBe("Payment");
       expect(inboxTitle("money_issue", "دفعة", "ar")).toBe("دفعة");
       expect(inboxTitle("money_issue", "سلمى", "en")).toBe("سلمى");
       expect(inboxTitle("org", "دفعة", "en")).toBe("دفعة");
     });
+  });
+
+  // قد يكون خصمُها موقوفاً (محتجزة، أو طفلها مجمَّد)، أو انتهت بعد أن كُتب البند: لا يقول بندٌ إن الخصم مستمر.
+  it("ولا سطرَ ولا شرحَ يقول إن الكفالة ما زالت تُخصم", () => {
+    const ON = /مستمر|يستمر|(?:keeps being|still) charged|charge (?:continues?|goes on)/;
+    for (const w of words(body("admin_decision_inbox"))) expect(w).not.toMatch(ON);
+    for (const f of ["today/money-line.ts", "decisions/money-issues.ts", "GuestReviewPanel.tsx"])
+      expect(readFileSync(`src/components/admin/${f}`, "utf8")).not.toMatch(ON);
   });
 
   // «اليوم» وما تحمله تُفتح بها الإدارة: لا كلمة إنجليزية فيها لمن يقرأ العربية.

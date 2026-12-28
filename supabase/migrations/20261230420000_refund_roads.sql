@@ -199,10 +199,10 @@ BEGIN
                    || COALESCE(m.amount::text, 'كامل') || ' · ' || COALESCE(m.provider_payment_id, '')
                  WHEN 'dispute_unmatched' THEN 'منازعةٌ لا تطابق دفعة · ' || COALESCE(m.provider_payment_id, '')
                  WHEN 'payment_disputed' THEN 'منازعةٌ على دفعة · '
-                   || COALESCE(m.amount::text || ' ' || m.currency, '') || CASE WHEN m.detail ? 'paid_since' THEN ' · دفع صاحبها بعدها، فالكفالة باقية والخصم مستمر؛ إن كسبناها فسجّل ذلك'
+                   || COALESCE(m.amount::text || ' ' || m.currency, '') || CASE WHEN m.detail ? 'paid_since' THEN ' · دفع صاحبها بعدها، فلم تُنهها المنازعة؛ إن كسبناها فسجّل ذلك'
                              ELSE ' · أُنهيت الكفالة وأُوقف التحصيل؛ إن كسبناها فسجّل ذلك' END
                  WHEN 'payment_refunded' THEN 'رُدّت دفعةٌ كاملة · '
-                   || COALESCE(m.amount::text || ' ' || m.currency, '') || ' · الكفالة باقية: قرّر إبقاءها أو إنهاءها'
+                   || COALESCE(m.amount::text || ' ' || m.currency, '') || ' · قرّر إبقاء الكفالة أو إنهاءها'
                  WHEN 'second_subscription' THEN 'اشتراكٌ ثانٍ يخصم للكفالة نفسها · ' || COALESCE(m.amount::text || ' ' || m.currency, '')
                    || ' · ألغِه وحده من لوحة المزوّد · ' || m.provider_payment_id
                  WHEN 'refund_due' THEN CASE WHEN b.id IS NOT NULL THEN 'رد بتحويل بنكي ينتظر تأكيد مديرٍ آخر · '
@@ -225,9 +225,10 @@ BEGIN
                    || CASE split_part(m.detail->>'event_type', '.', 2) WHEN 'succeeded' THEN ' · دفعة' WHEN 'charged' THEN ' · خصم شهري' WHEN 'refunded' THEN ' · ردّ'
                         WHEN 'disputed' THEN ' · منازعة' WHEN 'failed' THEN ' · خصمٌ تعثّر' ELSE ' · حال اشتراك' END
                    || COALESCE(' ' || m.amount::text || ' ' || m.currency, '') || ' · ' || COALESCE(m.detail->>'payment_ref', m.provider_event_id)
-                 WHEN 'charge_stop_failed' THEN CASE WHEN m.detail ? 'lifted' THEN 'لم يؤكّد مزوّد الدفع إيقاف الخصم الشهري، وقد زال سببه · تأكّد من لوحته أنه '
-                   || CASE m.detail->>'lifted' WHEN 'told' THEN 'موقوف' ELSE 'جارٍ' END
-                   ELSE 'لم يتوقّف الخصم الشهري عند مزوّد الدفع · أوقفه من لوحته' END
+                 WHEN 'charge_stop_failed' THEN CASE public.charge_stop_lifted(m.sponsorship_id)
+                     WHEN 'told' THEN 'لم يؤكّد مزوّد الدفع إيقاف الخصم الشهري، وقد زال سببه · تأكّد من لوحته أنه موقوف'
+                     WHEN 'quiet' THEN 'لم يؤكّد مزوّد الدفع إيقاف الخصم الشهري، وقد زال سببه · تأكّد من لوحته أنه جارٍ'
+                     ELSE 'لم يتوقّف الخصم الشهري عند مزوّد الدفع · أوقفه من لوحته' END
                  WHEN 'charge_resume_failed' THEN 'لم يعد الخصم الشهري عند مزوّد الدفع · أعده من لوحته'
                  ELSE 'تعذّر إلغاء الاشتراك لدى المزوّد · ألغِه من لوحته'
                END,
@@ -251,6 +252,27 @@ LANGUAGE sql IMMUTABLE SET search_path = public AS $fn$
 $fn$;
 REVOKE ALL ON FUNCTION public.money_issue_closes_itself() FROM PUBLIC, anon, authenticated;
 
+-- خصمٌ لم يؤكّد المزوّد إيقافه وزال سببه: يُحسب عند السؤال، فيُعرف من لحظة رفع الحجز لا من الساعة التالية. `told` قيل لصاحبه مرّةً
+-- إن خصمه توقّف ثم عاد لدى المزوّد وحده، و`quiet` لم يُقل له شيء. وNULL: ما زال مالها محتجزاً، أو لا إيقافَ يُطلب.
+CREATE FUNCTION public.charge_stop_lifted(_sponsorship UUID) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+  SELECT CASE WHEN t.stopped_at IS NULL THEN 'quiet' ELSE 'told' END FROM public.transfer_charge_stops t
+   WHERE t.sponsorship_id = _sponsorship AND t.state = 'stopping' AND NOT public.sponsorship_money_held(_sponsorship)
+$fn$;
+REVOKE ALL ON FUNCTION public.charge_stop_lifted(UUID) FROM PUBLIC, anon, authenticated;
+
+-- نوع البند كما يُعرض، بشرحه وأزراره. ما زال سببُ إيقافه يُغلقه مدير، وما خرج مرّتين بمنازعةٍ يُسجَّل كسبُها من بنده.
+CREATE FUNCTION public.admin_money_issue_kind(_issue UUID) RETURNS text
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+BEGIN
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
+  RETURN (SELECT CASE m.kind WHEN 'charge_stop_failed' THEN COALESCE('charge_stop_lifted_' || public.charge_stop_lifted(m.sponsorship_id), m.kind)
+                             WHEN 'refund_twice' THEN m.kind || CASE WHEN m.detail->'over' ? 'dispute' THEN '_disputed' ELSE '' END
+                             ELSE m.kind END FROM public.money_issues m WHERE m.id = _issue);
+END $fn$;
+REVOKE ALL ON FUNCTION public.admin_money_issue_kind(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_money_issue_kind(UUID) TO authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.admin_resolve_money_issue(_issue UUID, _note TEXT)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
 DECLARE _i public.money_issues%ROWTYPE; _n TEXT := btrim(COALESCE(_note, ''));
@@ -263,7 +285,7 @@ BEGIN
   IF _i.kind IN ('charge_stop_failed', 'charge_resume_failed') THEN PERFORM public.sponsorship_lock(_i.sponsorship_id); END IF;
   -- خصمٌ لم يؤكّد المزوّد إيقافه: ما دام مالها محتجزاً يُطلب، وإن زال حجزه أغلقه من نظر في لوحة المزوّد.
   IF _i.status = 'open' AND _i.kind = ANY (public.money_issue_closes_itself())
-     AND NOT (_i.kind = 'charge_stop_failed' AND _i.detail ? 'lifted' AND NOT public.sponsorship_money_held(_i.sponsorship_id)) THEN
+     AND NOT (_i.kind = 'charge_stop_failed' AND public.charge_stop_lifted(_i.sponsorship_id) IS NOT NULL) THEN
     RAISE EXCEPTION 'admin_resolve_money_issue: closed by the refund or the decision itself' USING ERRCODE = '55000';
   END IF;
   PERFORM public.guest_support_lock((SELECT (detail->>'guest_support_id')::uuid FROM public.money_issues WHERE id = _issue AND kind = 'guest_extra_charge'));
@@ -287,32 +309,12 @@ BEGIN
     jsonb_build_object('kind', _i.kind, 'sponsorship', _i.sponsorship_id, 'note', _n));
 END $fn$;
 
-DO $patch$
-DECLARE _def TEXT := pg_get_functiondef('public.transfer_charge_stop_tick(integer)'::regprocedure);
-        _old TEXT := $a$  -- ثم الجديد، الأقرب خصماً أوّلاً.$a$;
-BEGIN
-  IF (length(_def) - length(replace(_def, _old, ''))) / length(_old) <> 1 THEN RAISE EXCEPTION 'transfer_charge_stop_tick: fragment not found once'; END IF;
-  EXECUTE replace(_def, _old, $b$  -- وبندٌ لم يؤكَّد إيقافه وزال سببه يُعلَّم، فيُغلقه من نظر في لوحة المزوّد. وإن عاد الحجز زالت علامته. و`told` قيل لصاحبها
-  -- مرّةً إن خصمه توقّف، ثم عاد لدى المزوّد وحده.
-  FOR _r IN SELECT m.id, CASE WHEN EXISTS (SELECT 1 FROM public.sponsorship_holds h WHERE h.sponsorship_id = t.sponsorship_id) THEN NULL
-                          WHEN t.stopped_at IS NULL THEN 'quiet' ELSE 'told' END AS lifted
-              FROM public.money_issues m JOIN public.transfer_charge_stops t ON t.sponsorship_id = m.sponsorship_id AND t.state = 'stopping'
-             WHERE m.kind = 'charge_stop_failed' AND m.status = 'open' LOOP
-    PERFORM 1 FROM public.money_issues m WHERE m.id = _r.id AND m.status = 'open' AND m.detail->>'lifted' IS DISTINCT FROM _r.lifted FOR UPDATE SKIP LOCKED;
-    IF FOUND THEN
-      UPDATE public.money_issues SET detail = (detail - 'lifted') || jsonb_strip_nulls(jsonb_build_object('lifted', _r.lifted)) WHERE id = _r.id;
-    END IF;
-  END LOOP;
-
-$b$ || _old);
-END $patch$;
-
 -- ٥) ما خرج إلى صاحبه مرّتين -------------------------------------------------------------------------------------
 -- رددناه من بنكنا ثم ردّه المزوّد أو أخذته منازعة. بندٌ واحد للدفعة، تكتبه هذه الدالّة وحدها: لكلّ حدثٍ ما عاد به فوق ما بقي،
 -- ومجموعُها لا يزيد على ما خرج من البنك. الحدث المُعاد لا يغيّر شيئاً، وكسبُ المنازعة يحذف ما أخذته. تعيد: أتغيّر شيء؟
 CREATE FUNCTION public.refund_twice_note(_source UUID, _key TEXT, _amount NUMERIC, _note TEXT DEFAULT NULL)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _x RECORD; _m public.money_issues; _bank NUMERIC; _over JSONB; _new JSONB; _sum NUMERIC; _was NUMERIC;
+DECLARE _x RECORD; _m public.money_issues; _bank NUMERIC; _over JSONB; _new JSONB; _sum NUMERIC; _was NUMERIC; _open BOOLEAN := true;
 BEGIN
   SELECT sum(b.amount) INTO _bank FROM public.bank_refunds b WHERE b.status = 'confirmed' AND COALESCE(b.payment_id, b.guest_support_id) = _source;
   IF _bank IS NULL THEN RETURN false; END IF;
@@ -337,10 +339,10 @@ BEGIN
            resolved_at = CASE WHEN _sum = 0 THEN COALESCE(resolved_at, now()) WHEN _sum > _was THEN NULL ELSE resolved_at END,
            resolved_by = CASE WHEN _sum = 0 THEN COALESCE(resolved_by, auth.uid()) WHEN _sum > _was THEN NULL ELSE resolved_by END,
            resolution_note = CASE WHEN _sum = 0 THEN COALESCE(resolution_note, _note, 'كسبنا المنازعة') WHEN _sum > _was THEN NULL ELSE resolution_note END
-     WHERE id = _m.id;
+     WHERE id = _m.id RETURNING status = 'open' INTO _open;
   END IF;
-  -- دفعةٌ صارت مردودة: كسبُ منازعتها يُسجَّل من هذا البند، فلا يبقى لها بندٌ ثانٍ.
-  IF _key = 'dispute' AND _x.state = 'refunded' THEN
+  -- كسبُ منازعتها يُسجَّل من هذا البند، فلا يبقى لها بندٌ ثانٍ بزرٍّ ثانٍ.
+  IF _new ? 'dispute' AND (_open OR _x.state = 'refunded') THEN
     UPDATE public.money_issues SET status = 'resolved', resolved_at = now(), resolution_note = 'خرج المبلغ مرّتين، ومنازعتُه تُسجَّل من بنده'
      WHERE kind = 'payment_disputed' AND status = 'open' AND provider = _x.provider AND provider_payment_id = _x.ref;
   END IF;
@@ -564,9 +566,16 @@ BEGIN
       END IF;
       RETURN$n$),
     ('public.mark_provider_payment(uuid, text, text, text, text, numeric, text, text, text, timestamptz)',
-     $o$    RETURN jsonb_build_object('payments', 1, 'issues_resolved', 0, 'outcome', 'disputed',$o$,
-     $n$    PERFORM public.refund_twice_note(_p.id, 'dispute', _p.amount);
-    RETURN jsonb_build_object('payments', 1, 'issues_resolved', 0, 'outcome', 'disputed',$n$),
+     $o$'paid_since', CASE WHEN _since THEN true END)))
+    ON CONFLICT (provider, provider_payment_id, kind) WHERE provider_payment_id IS NOT NULL DO NOTHING;
+$o$,
+     $n$'paid_since', CASE WHEN _since THEN true END)))
+    -- ومنازعةٌ ثانية بعد أن كسبنا الأولى تعود ببندها.
+    ON CONFLICT (provider, provider_payment_id, kind) WHERE provider_payment_id IS NOT NULL
+      DO UPDATE SET status = 'open', resolved_at = NULL, resolved_by = NULL, resolution_note = NULL,
+                    provider_event_id = EXCLUDED.provider_event_id, detail = EXCLUDED.detail;
+    PERFORM public.refund_twice_note(_p.id, 'dispute', _p.amount);
+$n$),
     ('public.mark_provider_payment(uuid, text, text, text, text, numeric, text, text, text, timestamptz)',
      $o$  IF _p.status = 'refunded' THEN
     RETURN$o$,
@@ -616,27 +625,41 @@ END $patch$;
 
 -- ٧) بأيّ وقتٍ يُحكم على خصم -------------------------------------------------------------------------------------
 -- ما أُرّخ من دقيقتين قبل ضغطة صاحبه «تابع» فصاعداً خُصم بموافقته: ساعة المزوّد لا تطابق ساعتنا. وما سبقها وقد طلبنا الإيقاف
--- خطأ، وصل خبرُه قبل الضغطة أو بعدها أو بعد نهايتها. وما سبق طلبَنا شهرٌ عاديّ. فراغ: لا إيقاف.
+-- خطأ، وصل خبرُه قبل الضغطة أو بعدها، أو بعد أن عاد خصمها، أو بعد نهايتها. وما سبق طلبَنا شهرٌ عاديّ. فراغ: لا إيقاف.
 CREATE OR REPLACE FUNCTION public.charge_stop_verdict(_sponsorship UUID, _at TIMESTAMPTZ) RETURNS text
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT CASE WHEN t.state IN ('released', 'ended') AND _at >= t.resume_asked_at - interval '2 minutes' THEN 'consented'
-              WHEN _at >= t.wrong_from THEN 'mistake'
-              WHEN t.state <> 'ended' THEN 'before' END
-    FROM public.transfer_charge_stops t JOIN public.sponsorships s ON s.id = t.sponsorship_id
-   WHERE t.sponsorship_id = _sponsorship AND t.state <> 'restarted'
-     AND (t.state <> 'ended' OR t.updated_at >= COALESCE(s.cancel_requested_at, s.ended_at))
-   ORDER BY t.state = 'ended', t.created_at DESC, t.wrong_from DESC NULLS LAST LIMIT 1
+  -- إيقافٌ انقضى بعودة خصمها لا يقول إلا هذا: أوقع الخصم بين طلبه والضغطة؟
+  SELECT CASE WHEN EXISTS (SELECT 1 FROM public.transfer_charge_stops r WHERE r.sponsorship_id = _sponsorship AND r.state = 'restarted'
+                              AND _at >= r.wrong_from AND _at < r.resume_asked_at - interval '2 minutes') THEN 'mistake'
+    ELSE (SELECT CASE WHEN t.state IN ('released', 'ended') AND _at >= t.resume_asked_at - interval '2 minutes' THEN 'consented'
+                      WHEN _at >= t.wrong_from THEN 'mistake'
+                      WHEN t.state <> 'ended' THEN 'before' END
+            FROM public.transfer_charge_stops t JOIN public.sponsorships s ON s.id = t.sponsorship_id
+           WHERE t.sponsorship_id = _sponsorship AND t.state <> 'restarted'
+             AND (t.state <> 'ended' OR t.updated_at >= COALESCE(s.cancel_requested_at, s.ended_at))
+           ORDER BY t.state = 'ended', t.created_at DESC, t.wrong_from DESC NULLS LAST LIMIT 1) END
 $$;
--- خصمٌ بالخطأ سبق ضغطته ووصل خبرُه بعدها يُردّ، ولا يقول شيئاً عن طلب العودة الذي ينتظر جوابه.
+-- خصمٌ بالخطأ سبق ضغطته ووصل خبرُه بعدها يُردّ، ولا يقول شيئاً عن طلب العودة الذي ينتظر جوابه، ولا عن إيقافٍ جديد جاء بعده.
 CREATE OR REPLACE FUNCTION public.charge_stop_mistake(_sponsorship UUID, _payment UUID) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _p public.sponsorship_payments;
 BEGIN
   SELECT * INTO STRICT _p FROM public.sponsorship_payments WHERE id = _payment;
   PERFORM public.refund_due_open(_sponsorship, 'payment', _payment, true);
-  IF public.sponsorship_charge_stopped(_sponsorship) THEN PERFORM public.charge_stop_resumed(_sponsorship); END IF;
+  IF EXISTS (SELECT 1 FROM public.transfer_charge_stops t WHERE t.sponsorship_id = _sponsorship AND t.state NOT IN ('restarted', 'ended')
+              AND NOT (t.state = 'released' AND t.resume_asked_at IS NOT NULL) AND _p.paid_at >= t.wrong_from) THEN PERFORM public.charge_stop_resumed(_sponsorship); END IF;
   PERFORM public.charge_mistake_notice(_sponsorship, _p.amount, _p.currency, _p.paid_at, _p.period_start);
 END $$;
+
+-- ومنازعةُ شهر الضيف التي تُسجَّل من بند «خرج مرّتين» لا تُعرض معه في صفّ المراجعة. فإن أُغلق البند وهي قائمة عادت إليه.
+DO $patch$
+DECLARE _def TEXT := pg_get_functiondef('public.admin_guest_review_queue()'::regprocedure); _was TEXT := $o$             ORDER BY updated_at LIMIT 200) g)$o$;
+BEGIN
+  IF (length(_def) - length(replace(_def, _was, ''))) <> length(_was) THEN RAISE EXCEPTION 'refund_roads: fragment not found once in admin_guest_review_queue'; END IF;
+  EXECUTE replace(_def, _was, $n$               AND NOT (status = 'disputed' AND EXISTS (SELECT 1 FROM public.money_issues m WHERE m.kind = 'refund_twice' AND m.status = 'open'
+                                AND m.detail->'over' ? 'dispute' AND m.detail->>'source_id' = q.id::text))
+$n$ || _was);
+END $patch$;
 
 -- ٨) ما بقي من دفعةٍ رُدّ بعضُها ----------------------------------------------------------------------------------
 -- «دعمٌ قائم» ما لم نَعِد بردّه. والموعودُ بردّه قيد الردّ، بلا موعد. ولا يُقال شيءٌ عن باقي دفعةٍ منازَعة أو تنتظر المراجعة.

@@ -11,7 +11,7 @@ export const CLOSES_ITSELF = new Set([
   "charge_stop_failed",
 ]);
 
-/** ما يفعله المدير في كلّ بندٍ ماليّ، بنوعه (`moneyIssueKind`). لا نوعَ يقرأ جملة غيره. */
+/** ما يفعله المدير في كلّ بندٍ ماليّ، بنوعه (`admin_money_issue_kind`). لا نوعَ يقرأ جملة غيره. */
 export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-issues", {
   ar: {
     help: {
@@ -30,9 +30,9 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
       dispute_unmatched:
         "نازع صاحب بطاقةٍ خصماً ولا دفعة مسجّلة بمرجعه. إن وصلت دفعته لاحقاً طُبّقت عليها. وإلا فابحث عن المرجع في لوحة المزوّد، ثم اكتب ما وجدت.",
       payment_disputed:
-        "المنازعة تُنهي الكفالة وتوقف اشتراكها لدى المزوّد، إلا إن دفع صاحبها شهراً بعدها فتبقى الكفالة ويستمر الخصم، والسطر أعلاه يقول أيّهما وقع. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها. وإلا فأغلق البند بما فُعل.",
+        "المنازعة تُنهي الكفالة وتلغي اشتراكها لدى المزوّد، إلا إن دفع صاحبها شهراً بعدها فلا تُنهيها، والسطر أعلاه يقول أيّهما وقع. إن حكم المزوّد لصالحنا فسجّل كسبها هنا فتعود الدفعة إلى حالها. وإلا فأغلق البند بما فُعل.",
       payment_refunded:
-        "رُدّت الدفعة كاملة وصدر إشعار دائن للكافل. الكفالة باقية ويستمر خصمها: إن كان الرد لإنهائها فألغِ اشتراكها من لوحة المزوّد فتنتهي هنا وحدها، ثم اكتب ما فُعل.",
+        "رُدّت الدفعة كاملة وصدر إشعار دائن للكافل. الرد وحده لا يُنهي الكفالة: إن كان لإنهائها فألغِ اشتراكها من لوحة المزوّد فتنتهي هنا وحدها، ثم اكتب ما فُعل.",
       guest_extra_charge:
         "خُصم مبلغٌ آخر من بطاقة من دفع بلا حساب، ولا كفالة له تحمله. ودفعتُه الأولى تبقى كما هي. رُدّ هذه الدفعة وحدها من لوحة مزوّد الدفع بمرجعها، ثم اكتب ما فُعل.",
       second_subscription:
@@ -82,9 +82,9 @@ export const MONEY_ISSUE_COPY = defineCopy("components/admin/decisions/money-iss
       dispute_unmatched:
         "A card holder disputed a charge and no recorded payment has its reference. If its payment arrives later, the dispute is applied to it. Otherwise look the reference up on the provider's dashboard, then write what you found.",
       payment_disputed:
-        "A dispute ends the sponsorship and stops its subscription at the provider, unless the sponsor paid a later month: then the sponsorship stays and keeps being charged. The line above says which. If the provider rules for us, record it here and the payment returns to its state. Otherwise close the item with what was done.",
+        "A dispute ends the sponsorship and cancels its subscription at the provider, unless the sponsor paid a later month: then it does not end it. The line above says which. If the provider rules for us, record it here and the payment returns to its state. Otherwise close the item with what was done.",
       payment_refunded:
-        "The payment was refunded in full and the sponsor has a credit note. The sponsorship is still on and keeps being charged: if the refund was meant to end it, cancel its subscription on the provider's dashboard and it ends here by itself, then write what was done.",
+        "The payment was refunded in full and the sponsor has a credit note. A refund alone does not end the sponsorship: if it was meant to, cancel the subscription on the provider's dashboard and the sponsorship ends here by itself, then write what was done.",
       guest_extra_charge:
         "Another amount was charged to the card of someone who paid without an account, and there is no sponsorship to carry it. Their first payment stays as it is. Refund this charge only, by its reference, on the payment provider's dashboard, then write what was done.",
       second_subscription:

@@ -323,7 +323,7 @@ BEGIN
   INSERT INTO public.user_roles (user_id, role) VALUES ('b4a00000-0000-4000-8000-0000000000ad', 'admin') ON CONFLICT DO NOTHING;
   PERFORM set_config('request.jwt.claims', '{"sub":"b4a00000-0000-4000-8000-0000000000ad","role":"authenticated","aal":"aal2"}', true);
   SELECT string_agg(x->>'subtitle', ' | ' ORDER BY x->>'subtitle') INTO _line FROM jsonb_array_elements(public.admin_decision_inbox()) x WHERE x->>'subtitle' LIKE 'منازعةٌ على دفعة%';
-  IF _line NOT LIKE '%أُنهيت الكفالة وأُوقف التحصيل%|%دفع صاحبها بعدها، فالكفالة باقية%' THEN RAISE EXCEPTION 'FAIL — سطرُ المنازعة: %', _line; END IF;
+  IF _line NOT LIKE '%أُنهيت الكفالة وأُوقف التحصيل%|%دفع صاحبها بعدها، فلم تُنهها المنازعة%' THEN RAISE EXCEPTION 'FAIL — سطرُ المنازعة: %', _line; END IF;
   RAISE NOTICE 'PASS — المنازعة تُحكم بوقتها، ومن انتهت كفالته بها يُقال له';
 END $$;
 
