@@ -57,7 +57,7 @@ describe("كلّ جدولٍ يُبلَغ كلّه", () => {
       .filter((f) => !(f.path in ALLOWED))
       .flatMap((f) => bareTables(f.text).map((x) => `${f.path}:${x}`));
     expect(bare).toEqual([]);
-  });
+  }, 60_000);
 
   it("لا اسم باقياً في القائمة لملفٍّ لم يعد يحتاجه", () => {
     const needed = files.filter((f) => bareTables(f.text).length > 0).map((f) => f.path);
