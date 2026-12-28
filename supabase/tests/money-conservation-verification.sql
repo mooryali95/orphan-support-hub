@@ -216,6 +216,8 @@ BEGIN
     END IF;
     _p := (_j->>'payment_id')::uuid;
     IF _p IS NULL THEN RETURN pg_temp.said(_j); END IF;
+    -- تحويلٌ سبق صاحبَه غيرُه إلى الطفل: مالٌ لا طريق له إلا الردّ.
+    IF _j ? 'returned' THEN INSERT INTO pg_temp.mc_wrong VALUES (_p); END IF;
     RETURN pg_temp.keep('payment', _p, _s, _op, CASE _op WHEN 'card' THEN 'pay-' || _s END) || ' ' || _a || ' ' || _cur || ' للطفل ' || _n || ' يوم ' || (_at AT TIME ZONE 'Asia/Riyadh')::date;
   WHEN 'guest' THEN
     _n := 1 + pg_temp.rnd(4); _child := pg_temp.child(_n); _at := pg_temp.day((ARRAY[24, 12, 2])[1 + pg_temp.rnd(3)]); _t := md5(random()::text) || md5(random()::text);
