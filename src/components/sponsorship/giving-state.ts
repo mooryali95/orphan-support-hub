@@ -78,16 +78,22 @@ export const JUST_RESUMED = ["just-resumed"];
 export const markResumed = (client: QueryClient, id: string) =>
   client.setQueryData<string[]>(JUST_RESUMED, (ids = []) => [...new Set([...ids, id])]);
 
+type Stopped = "stopped" | "released" | "late";
+
 /**
- * الكفالات التي أوقفنا خصمها، أو زال ما أوقفه وصارت متابعتها بيد صاحبها. `null` قبل أن تُعرف،
- * وما لا يُذكر هنا لم نوقفه نحن.
+ * الكفالات التي أوقفنا خصمها، أو زال ما أوقفه وصارت متابعتها بيد صاحبها، أو رُبطت بحسابه بعد أن
+ * أُلغي اشتراكها (`late`). `null` قبل أن تُعرف، وما لا يُذكر هنا لم نوقفه نحن.
  */
-export function useChargeStates(
-  enabled = true,
-): Readonly<Record<string, "stopped" | "released">> | null {
+export function useChargeStates(enabled = true): Readonly<Record<string, Stopped>> | null {
   const { list, isError } = useGiving(enabled);
   if (!list && !isError) return null;
-  const out: Record<string, "stopped" | "released"> = {};
-  for (const s of list ?? []) if (s.charge && s.charge !== "on") out[s.id] = s.charge;
+  const out: Record<string, Stopped> = {};
+  for (const s of list ?? [])
+    if (s.continue_by) out[s.id] = "late";
+    else if (s.charge && s.charge !== "on") out[s.id] = s.charge;
   return out;
 }
+
+/** اليوم الذي تنتهي فيه كفالةٌ `late` إن لم يتابعها صاحبها. */
+export const useContinueBy = (id: string) =>
+  useGiving(true).list?.find((s) => s.id === id)?.continue_by;

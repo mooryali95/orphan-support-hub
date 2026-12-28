@@ -114,7 +114,7 @@ const COPY = defineCopy("routes/support.thanks", {
       "ألغينا الكفالة الشهرية. يبقى الشهر الأوّل دعماً لبلد الطفل، ولن نحصّل شيئاً بعده.",
     linkedChild: "ربطنا الكفالة بحسابك. تجد الطفل الآن في حسابك.",
     linkedResume:
-      "ربطنا الكفالة بحسابك. التحصيل موقوف، ولن نحصّل شيئاً دون موافقتك. نحفظ الطفل لك حتى نهاية مدّة الحجز.",
+      "ربطنا الكفالة بحسابك. خصمها الشهري متوقّف، ولن نحصّل شيئاً دون موافقتك. الطفل محفوظ لك إلى موعدٍ تجده في «أثري»، ومنه تتابع الكفالة.",
     linkedGeneral:
       "انتهى الحجز قبل التسجيل، فربطنا دفعتك دعماً لبلد الطفل. يمكنك اختيار طفلٍ تكفله من حسابك.",
   },
@@ -198,7 +198,7 @@ const COPY = defineCopy("routes/support.thanks", {
       "We cancelled the monthly sponsorship. The first month stays as support for the child's country, and nothing is charged after it.",
     linkedChild: "Your sponsorship is linked to your account. You can now meet the child there.",
     linkedResume:
-      "Your sponsorship is linked to your account. Charging is stopped, and we will charge nothing without your consent. We hold the child for you until the reservation ends.",
+      "Your sponsorship is linked to your account. Its monthly charge is stopped, and we will charge nothing without your consent. The child is kept for you until a date shown in My impact, where you can continue the sponsorship.",
     linkedGeneral:
       "The reservation ended before you signed up, so your payment is linked as support for the child's country. You can choose a child to sponsor from your account.",
   },

@@ -14,7 +14,13 @@ export type ChargeState = "on" | "stopped" | "released";
 
 /** حال عطاء صاحب الجلسة (`my_giving_state`): الشهر المتعثّر ما دام المزوّد يقول إنه لم يُدفع. */
 export type GivingState = {
-  sponsorships: { id: string; past_due_month: string | null; charge?: ChargeState }[];
+  sponsorships: {
+    id: string;
+    past_due_month: string | null;
+    charge?: ChargeState;
+    /** ربطها بحسابه بعد أن أُلغي اشتراكها: يتابعها باشتراكٍ جديد قبل هذا اليوم، وإلا انتهت. */
+    continue_by?: string;
+  }[];
 };
 
 export const getMyGivingState = createServerFn({ method: "GET" })

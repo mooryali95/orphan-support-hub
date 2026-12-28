@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9397,
+ "count": 9408,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -35902,6 +35902,14 @@
    "hash": "cc8a45b12dc7",
    "file": "src/components/sponsorship/ChargeStop.tsx"
   },
+  "components/sponsorship/ChargeStop.confirmLate": {
+   "en": "The payment page opens. {0} is charged when you complete it, then every month. You can end the sponsorship whenever you like.",
+   "ar": "تفتح لك صفحة الدفع، ويُخصم {0} حين تُكملها ثم كلّ شهر. ويمكنك إنهاء الكفالة متى شئت.",
+   "kind": "template",
+   "params": 1,
+   "hash": "ee545b37ba3d",
+   "file": "src/components/sponsorship/ChargeStop.tsx"
+  },
   "components/sponsorship/ChargeStop.confirmText": {
    "en": "The monthly charge of {0} returns, and your card may be charged now. You can end the sponsorship whenever you like.",
    "ar": "يعود الخصم الشهري بمبلغ {0}، وقد تُخصم بطاقتك الآن. ويمكنك إنهاء الكفالة متى شئت.",
@@ -35930,6 +35938,21 @@
    "ar": "ليس الآن",
    "kind": "text",
    "hash": "c3b125c8d296",
+   "file": "src/components/sponsorship/ChargeStop.tsx"
+  },
+  "components/sponsorship/ChargeStop.late.text": {
+   "en": "The child is kept for you until {0}. Continue the sponsorship before then, or it ends. What you paid is kept in your record.",
+   "ar": "الطفل محفوظ لك حتى {0}. تابع الكفالة قبل ذلك، وإلا انتهت. وما دفعته محفوظ في سجلّك.",
+   "kind": "template",
+   "params": 1,
+   "hash": "cc9ba17daad5",
+   "file": "src/components/sponsorship/ChargeStop.tsx"
+  },
+  "components/sponsorship/ChargeStop.late.title": {
+   "en": "The monthly charge for this sponsorship is stopped",
+   "ar": "الخصم الشهري لهذه الكفالة متوقّف",
+   "kind": "text",
+   "hash": "0946452f8e8f",
    "file": "src/components/sponsorship/ChargeStop.tsx"
   },
   "components/sponsorship/ChargeStop.on.text": {
@@ -44797,6 +44820,20 @@
    "hash": "54091d1ed082",
    "file": "src/lib/email-templates/copy.ts"
   },
+  "email/templates.kinds.other:guest_claim_late.0": {
+   "en": "The charge is stopped",
+   "ar": "خصمٌ متوقّف",
+   "kind": "text",
+   "hash": "f212417dc2a6",
+   "file": "src/lib/email-templates/copy.ts"
+  },
+  "email/templates.kinds.other:guest_claim_late.1": {
+   "en": "Open My impact",
+   "ar": "افتح «أثري»",
+   "kind": "text",
+   "hash": "d81784eb0d0f",
+   "file": "src/lib/email-templates/copy.ts"
+  },
   "email/templates.kinds.other:sponsorship_charge_mistake.0": {
    "en": "A mistaken charge",
    "ar": "خصمٌ بالخطأ",
@@ -53611,6 +53648,48 @@
    "hash": "f357f207b64f",
    "file": "src/lib/notification-text.ts"
   },
+  "notifications/kinds.kinds.other:guest_claim_late.body": {
+   "en": "Continue it from My impact before {day} to keep the child, or it ends. If you were not the one who linked it, contact us.",
+   "ar": "",
+   "kind": "text",
+   "hash": "538a6d47612a",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:guest_claim_late.title": {
+   "en": "Your sponsorship is linked, and its monthly charge is stopped",
+   "ar": "",
+   "kind": "text",
+   "hash": "e341905b1f79",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:guest_support:رُبط دعمك بحساب على كهاتين.body": {
+   "en": "It and what you paid are in My impact. If you were not the one who linked it, contact us.",
+   "ar": "",
+   "kind": "text",
+   "hash": "f4d63e2022e2",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:guest_support:رُبط دعمك بحساب على كهاتين.title": {
+   "en": "Your support is linked to an account",
+   "ar": "",
+   "kind": "text",
+   "hash": "e807a3e8d8dd",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:guest_support:رُبطت كفالتك بحساب على كهاتين.body": {
+   "en": "It and what you paid are in My impact. If you were not the one who linked it, contact us.",
+   "ar": "",
+   "kind": "text",
+   "hash": "f4d63e2022e2",
+   "file": "src/lib/notification-text.ts"
+  },
+  "notifications/kinds.kinds.other:guest_support:رُبطت كفالتك بحساب على كهاتين.title": {
+   "en": "Your sponsorship is linked to an account",
+   "ar": "",
+   "kind": "text",
+   "hash": "bc97935778ae",
+   "file": "src/lib/notification-text.ts"
+  },
   "notifications/kinds.kinds.other:guest_support:رُدّ جزءٌ من دفعتك.bare": {
    "en": "Part of your payment was refunded to you.",
    "ar": "",
@@ -59924,10 +60003,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.linkedResume": {
-   "en": "Your sponsorship is linked to your account. Charging is stopped, and we will charge nothing without your consent. We hold the child for you until the reservation ends.",
-   "ar": "ربطنا الكفالة بحسابك. التحصيل موقوف، ولن نحصّل شيئاً دون موافقتك. نحفظ الطفل لك حتى نهاية مدّة الحجز.",
+   "en": "Your sponsorship is linked to your account. Its monthly charge is stopped, and we will charge nothing without your consent. The child is kept for you until a date shown in My impact, where you can continue the sponsorship.",
+   "ar": "ربطنا الكفالة بحسابك. خصمها الشهري متوقّف، ولن نحصّل شيئاً دون موافقتك. الطفل محفوظ لك إلى موعدٍ تجده في «أثري»، ومنه تتابع الكفالة.",
    "kind": "text",
-   "hash": "5e9188b930ae",
+   "hash": "e71e5f18351c",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.localAmount": {

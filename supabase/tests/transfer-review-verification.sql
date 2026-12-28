@@ -619,7 +619,7 @@ BEGIN
 END $$;
 ROLLBACK TO tr;
 
--- TR-13 ضيفٌ دفع أوّل شهرٍ لطفل، ثم حُجز تحويله ليوم: ربطُه بحسابه يحفظ له طفله موقوفاً، ولا يُخصم شهرٌ ثانٍ.
+-- TR-13 ضيفٌ دفع أوّل شهرٍ لطفل، ثم حُجز تحويله ليوم: ربطُه بحسابه يعطيه طفله واشتراكه، ويُوقَف خصمُه كما يُوقَف لكلّ كافل.
 DO $$
 DECLARE _g UUID; _g2 UUID; _x RECORD; _j JSONB; _e UUID;
 BEGIN
@@ -634,10 +634,14 @@ BEGIN
   PERFORM pg_temp.is('ببريدٍ آخر', pg_temp.as_user('viewer', format('claim_guest_support(%L)', repeat('a', 64)))->>'code', 'email_mismatch');
   PERFORM pg_temp.is('ولا أمرَ إيقاف', (SELECT COALESCE(sub_stop_state, 'لا شيء') || '/' || status FROM public.guest_supports WHERE id = _g), 'لا شيء/paid');
   _j := pg_temp.as_user('sponsor', format('claim_guest_support(%L)', repeat('a', 64)));
-  PERFORM pg_temp.is('ربطُ كفالته', _j->>'code', 'resume_needed');
-  SELECT g.status, g.sub_stop_state, g.reserved_until > now() AS kept, g.pledge_id, s.orphan_id, s.status AS sp INTO _x
+  PERFORM pg_temp.is('ربطُ كفالته', _j->>'code', 'claimed_child');
+  SELECT g.status, g.sub_stop_state, s.provider_subscription_id AS sub, g.pledge_id, s.id AS sid, s.orphan_id, s.status AS sp INTO _x
     FROM public.guest_supports g LEFT JOIN public.sponsorships s ON s.id = g.sponsorship_id WHERE g.id = _g;
-  PERFORM pg_temp.is('الطفل له، موقوفةً، والاشتراك يُوقَف', concat_ws('/', _x.status, _x.sp, _x.sub_stop_state, _x.kept, _x.orphan_id = pg_temp.child(1), _x.pledge_id IS NULL), 'claimed/paused/pending/t/t/t');
+  PERFORM pg_temp.is('الطفل له، واشتراكه جارٍ', concat_ws('/', _x.status, _x.sp, _x.sub_stop_state, _x.sub, _x.orphan_id = pg_temp.child(1), _x.pledge_id IS NULL), 'claimed/active/sub-13/t/t');
+  -- ولا يُخصم شهرٌ ثانٍ والحجز قائم: يُطلب إيقافه قبل موعده.
+  UPDATE public.sponsorship_billing SET next_charge_on = now() + interval '2 days' WHERE sponsorship_id = _x.sid;
+  PERFORM public.transfer_charge_stop_tick();
+  PERFORM pg_temp.is('خصمُه يُوقَف', (SELECT state FROM public.transfer_charge_stops WHERE sponsorship_id = _x.sid), 'stopping');
   -- الحجز ما زال يمنع غيره: لا مال جديد، ولا طفلٌ آخر بالاستثناء نفسه.
   IF public.golden_accepts_new_support(pg_temp.child(1)) OR public.transfer_support_open(pg_temp.child(2)) THEN RAISE EXCEPTION 'FAIL — الاستثناء بقي بعد الربط'; END IF;
   -- وأوّل شهره محجوزٌ مع غيره، ثم يُرسل حين يُرفع الحجز.
@@ -653,9 +657,9 @@ BEGIN
   PERFORM public.record_guest_payment(_g2, 'fake', 'co-14', 'pay-14', 'cus', 'sub-14', 'tw-viewer@example.test', 50, 'USD', now() - interval '40 minutes');
   PERFORM pg_temp.want('حجزٌ', 'approver', format('admin_transfer_exclusion_set(%L, %L, %L, %L)', 'child', pg_temp.child(2), 'amount', 'نراجع سطراً'), 'ok');
   INSERT INTO public.orphan_freezes (orphan_id, reason, frozen_by) VALUES (pg_temp.child(2), 'تجميدٌ للبيانات', pg_temp.who('officer'));
-  PERFORM pg_temp.is('حجزٌ وتجميد', pg_temp.as_user('viewer', format('claim_guest_support(%L)', repeat('b', 64)))->>'code', 'resume_needed');
+  PERFORM pg_temp.is('حجزٌ وتجميد', pg_temp.as_user('viewer', format('claim_guest_support(%L)', repeat('b', 64)))->>'code', 'claimed_child');
   PERFORM pg_temp.is('والطفل له', (SELECT concat_ws('/', g.status, g.pledge_id IS NULL, s.status, s.orphan_id = pg_temp.child(2)) FROM public.guest_supports g
-    JOIN public.sponsorships s ON s.id = g.sponsorship_id WHERE g.id = _g2), 'claimed/t/paused/t');
+    JOIN public.sponsorships s ON s.id = g.sponsorship_id WHERE g.id = _g2), 'claimed/t/active/t');
   RAISE NOTICE 'PASS — TR-13: الحجز لا يأخذ من الضيف طفله الذي دفع له';
 END $$;
 ROLLBACK TO tr;

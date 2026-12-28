@@ -142,8 +142,13 @@ export const startCheckout = createServerFn({ method: "POST" })
 
     if (error) return { ok: false as const, ...refuse("start_failed"), error: error.message };
     if (!sponsorship) return { ok: false as const, ...refuse("sponsorship_not_found") };
-    // الدفع يبدأ الكفالة؛ المنتهية والجارية لا تنتظر جلسة دفع.
-    if (sponsorship.status !== "pending_payment") {
+    // الدفع يبدأ الكفالة؛ المنتهية والجارية لا تنتظر جلسة دفع. ومن ربطها بعد مهلتها يتابعها باشتراكٍ جديد.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { childSupportRefusal, mayContinueLate, requestRefusal } =
+      await import("@/lib/payments/support-open");
+    const late =
+      sponsorship.status === "paused" && (await mayContinueLate(supabaseAdmin, sponsorship.id));
+    if (sponsorship.status !== "pending_payment" && !late) {
       const ended = sponsorship.status === "cancelled" || sponsorship.status === "completed";
       return {
         ok: false as const,
@@ -161,18 +166,15 @@ export const startCheckout = createServerFn({ method: "POST" })
 
     const { paymentProvider, providerById, CurrencyNotSupportedError, loadStoppedProviders } =
       await import("@/lib/payments");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // الإيقاف الطارئ يُفرض هنا لا في الواجهة: مزوّدٌ موقوف لا يبدأ جلسةً جديدة.
     const stopped = await loadStoppedProviders(supabaseAdmin as never);
 
     // لا نقبض لطفلٍ مالاً لا نستطيع إرساله إلى جهته؛ والتحويل اليدوي مثل البطاقة.
     if (sponsorship.orphan_id) {
-      const { childSupportRefusal } = await import("@/lib/payments/support-open");
       const closed = await childSupportRefusal(supabaseAdmin, sponsorship.orphan_id);
       if (closed) return { ok: false as const, ...closed };
-      // ولا يُرسَل ليدفع لطفلٍ سبقه غيره إليه، ولو كانت له صفحةٌ مفتوحة من قبل.
-      const { requestRefusal } = await import("@/lib/payments/support-open");
-      const taken = await requestRefusal(supabaseAdmin, sponsorship.id);
+      // ولا يُرسَل ليدفع لطفلٍ سبقه غيره إليه، ولو كانت له صفحةٌ مفتوحة من قبل. والمتأخّر طفلُه له.
+      const taken = late ? null : await requestRefusal(supabaseAdmin, sponsorship.id);
       if (taken) return { ok: false as const, ...taken };
     }
 
@@ -192,7 +194,7 @@ export const startCheckout = createServerFn({ method: "POST" })
 
     // كفالةٌ شهرية لطفل لا تقلّ عن المبلغ الذي نشرته الإدارة لدولته بعملة التحصيل، ولا
     // تُحوَّل عملةٌ إلى أخرى. لا منشور = السلوك القديم. الكفالة القائمة لا تمرّ هنا.
-    if (sponsorship.type === "monthly" && sponsorship.orphan_id) {
+    if (sponsorship.type === "monthly" && sponsorship.orphan_id && !late) {
       const country =
         (sponsorship.orphans as { country_code?: string | null } | null)?.country_code ?? null;
       const { untypedRpc } = await import("@/lib/rpc-call");
@@ -259,6 +261,8 @@ export const startCheckout = createServerFn({ method: "POST" })
     });
     const pickedProvider = picked.ok ? providerById(picked.provider) : null;
     if (!picked.ok || !pickedProvider) return unavailable;
+    // المتابعة اشتراكٌ يعود به الخصم الشهري؛ والتحويل اليدوي لا يعيده.
+    if (late && pickedProvider.id === "manual") return unavailable;
     const provider = pickedProvider;
     const route = { method: picked.method, version: picked.version };
     // التحويل اليدوي يُطابَق بمبلغ الكفالة وعملتها؛ كفالةٌ اتُّفق على تحصيلها
