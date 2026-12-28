@@ -1280,4 +1280,37 @@ BEGIN
   RAISE NOTICE 'PASS — CS-42: خبرُ الردّ يسمّي طريقه';
 END $$;
 ROLLBACK TO t;
+-- CS-43 ما خرج مرّتين لا يتوقّف على ترتيب أخباره: سُجّل ردٌّ من البنك، وردّ المزوّد معظمها، ونازعها صاحبها، ثم أُكّد ما سُجّل أو أُكّد قبلهما.
+-- في الحالين يبقى بندٌ بما زاد على المدفوع بعد كسب المنازعة، للبطاقة ولشهر الضيف.
+DO $$
+DECLARE _n INTEGER; _s UUID; _src UUID; _ref TEXT; _i UUID; _q TEXT; _early BOOLEAN; _ok TEXT;
+BEGIN
+  FOR _n IN 1..4 LOOP
+    _early := _n IN (3, 4);
+    IF _n % 2 = 1 THEN _s := pg_temp.month_held(_n); _src := pg_temp.paid_of(_s); _ref := 'pay-1-' || _n;
+    ELSE
+      _src := pg_temp.tf_claimed_guest(pg_temp.child(_n), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+      SELECT sponsorship_id, provider_payment_id INTO _s, _ref FROM public.guest_supports WHERE id = _src;
+      PERFORM pg_temp.freeze(_n); UPDATE public.orphan_freezes SET frozen_at = now() - interval '35 days'; PERFORM pg_temp.hour('ok');
+    END IF;
+    PERFORM pg_temp.want(_n || ' نردّ', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+    _i := pg_temp.issue(_s, 'refund_due');
+    _q := CASE _n % 2 WHEN 1 THEN format('SELECT public.mark_provider_payment(%L, %L, %L, NULL, %%L, %%s, %%L, %%L, %L)', _s, 'fake', _ref, 'USD')
+                      ELSE format('SELECT public.mark_guest_payment(%L, %%L, %%s, %L, %%L, %%L, %L)', _src, _ref, 'USD') END;
+    PERFORM pg_temp.bank_out(_i, 25, _early);
+    EXECUTE format(_q, 'refunded', 43.79, 'evt-43-' || _n, 'ref-43-' || _n);
+    EXECUTE format(_q, 'disputed', 'NULL', 'evt-43d-' || _n, 'dp-43-' || _n);
+    IF NOT _early THEN
+      _ok := format('admin_bank_refund_decide(%L, true, %L, %L)', _i, 'رأيته في الكشف', pg_temp.tf_out(_i));
+      PERFORM pg_temp.want(_n || ' رآه آخر', 'finance', _ok, 'ok');
+    END IF;
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 25, _n || ': نازعها كلَّها وخرج من بنكنا 25: ' || pg_temp.twice(_src));
+    EXECUTE format(_q, 'dispute_won', 'NULL', 'evt-43w-' || _n, 'dw-43-' || _n);
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 18.79, _n || ': كسبناها فغاب ما خرج مرّتين من المزوّد والبنك: ' || pg_temp.twice(_src));
+    PERFORM pg_temp.hour();
+    PERFORM pg_temp.must(pg_temp.twice(_src) = 18.79 AND pg_temp.inbox_has(pg_temp.issue(_s, 'refund_twice')) AND (SELECT refunded = 50 AND state = 'refunded' FROM public.paid_sums WHERE source_id = _src), _n || ': لا أحد يراه بعد دور الساعة');
+  END LOOP;
+  RAISE NOTICE 'PASS — CS-43: ما خرج مرّتين لا يتوقّف على ترتيب أخباره';
+END $$;
+ROLLBACK TO t;
 ROLLBACK;

@@ -472,8 +472,9 @@ BEGIN
              status_before_dispute = CASE WHEN refunded_amount + _now >= amount THEN NULL ELSE status_before_dispute END WHERE id = _x.source_id;
     END IF;
     PERFORM set_config('kahatayn.refund_by_bank', '', true);
-    IF _x.state = 'disputed' THEN PERFORM public.refund_twice_note(_x.source_id, 'dispute', _x.paid);
-    ELSE PERFORM public.refund_twice_note(_x.source_id, 'bank:' || _b.id, _b.amount - _now); END IF;
+    -- ما سبقنا إليه المزوّد يُكتب ولو كانت منازَعة: كسبُها يحذف ما أخذته هي وحدها.
+    PERFORM public.refund_twice_note(_x.source_id, 'bank:' || _b.id, _b.amount - _now);
+    IF _x.state = 'disputed' THEN PERFORM public.refund_twice_note(_x.source_id, 'dispute', _x.paid); END IF;
   END IF;
   PERFORM public.write_audit('bank_refund.' || CASE WHEN _confirm THEN 'confirm' ELSE 'reject' END, 'money_issue', _issue,
     jsonb_build_object('bank_refund', _b.id, 'payment', _x.source_id, 'amount', _b.amount, 'currency', _b.currency, 'note', btrim(_note)));
