@@ -18,6 +18,7 @@ import { useCopy, useLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import {
   awaitsConfirm,
+  childLeft,
   childrenIn,
   lastHanded,
   nextAction,
@@ -366,6 +367,7 @@ function LineItem({
     can.propose_return &&
     (r.status === "transferred" || r.status === "waiting_family") &&
     r.handed_on === null &&
+    !r.slip_refused &&
     !r.return_pending;
   const before = b.status === "draft" || b.status === "submitted";
   const holds: HoldTarget[] = [];
@@ -611,7 +613,9 @@ export function BatchLines({ screen, onDone }: { screen: BatchScreen; onDone: Se
   const c = useCopy(TRANSFERS_COPY);
   const canConfirm = screen.can.confirm && !screen.why.confirm;
   const mine = canConfirm ? screen.lines.filter((l) => l.row && awaitsConfirm(l.row, screen)) : [];
-  const rest = screen.lines.filter((l) => !mine.includes(l));
+  // ومن غادر يأتي سطرُه أوّلاً عند من يسجّل ما عاد من نصيبه.
+  const late = (l: BatchLine) => Number(!!l.row && screen.can.propose_return && childLeft(l.row));
+  const rest = screen.lines.filter((l) => !mine.includes(l)).sort((p, q) => late(q) - late(p));
   const kids = childrenIn(rest, screen.refs);
   if (screen.lines.length === 0) return null;
   return (

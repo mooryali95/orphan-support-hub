@@ -577,11 +577,15 @@ export class World {
     if (!b || (b.closed && !this.returns.some((r) => r.state === "proposed"))) return ok([]);
     const far = b.status === "recorded" && this.waits() !== null;
     const rows = b.lines.map((l) => l.row).filter(Boolean);
+    // من غادر لا يُدعى إليه المؤكِّد، بل من يسجّل ما عاد من نصيبه.
+    const left = (r) =>
+      r.problem === "child_left" && r.status === "transferred" && !r.handed_on && !r.return_pending;
     const count =
       rows.filter(
         (r) =>
           !r.return_pending &&
           !(far && r.handed_on) &&
+          !left(r) &&
           ((r.status === "transferred" && r.problem) ||
             (["transferred", "waiting_family"].includes(r.status) &&
               r.handed_on &&
@@ -596,12 +600,13 @@ export class World {
       recorded: {
         ...(count > 0 ? { confirmer: "confirm" } : {}),
         ...(far ? { second: "accept" } : {}),
-        ...(money?.open_rows === 0 &&
-        !pending &&
+        ...(!pending &&
         !far &&
         count === 0 &&
-        money.leftover > 0 &&
-        !b.lines.some((l) => this.rowFacts(l.row).more > 0)
+        (rows.some(left) ||
+          (money?.open_rows === 0 &&
+            money.leftover > 0 &&
+            !b.lines.some((l) => this.rowFacts(l.row).more > 0)))
           ? { approver: "gap" }
           : {}),
       },
@@ -985,6 +990,7 @@ export class World {
         if (d.reason.length < 5) return no("reason_required");
         const line = b.lines.find((l) => l.row.id === d.row);
         if (!line && d.seen !== this.balance().leftover) return no("stale_view");
+        if (line?.row.refused_sum != null) return no("handover_marked");
         if (line) line.row.return_pending = true;
         this.returns.push({
           id: uuid("66", this.returns.length + 1),

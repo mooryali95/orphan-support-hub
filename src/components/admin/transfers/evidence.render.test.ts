@@ -162,6 +162,20 @@ describe("شاشة التحويل", () => {
     expect(text).toMatch(/سلمى نور\s+s•••@e2e\.invalid/);
   });
 
+  it("ما سُلّم ورُدّت صورته لا يُعرض أن يُسجَّل عائداً، وما قالت الجهة إنه لم يُسلَّم يُعرض", () => {
+    const line = (row: object) =>
+      show({
+        batch: { ...batch.batch, closed_at: null },
+        can: { ...NO, propose_return: true },
+        lines: batch.lines.map((l) => ({
+          ...l,
+          row: { ...l.row!, status: "transferred" as const, handed_on: null, ...row },
+        })),
+      });
+    expect(line({ problem: "family_unreachable" })).toContain("سجّل أن المال عاد");
+    expect(line({ slip_refused: "التوقيع لا يُقرأ" })).not.toContain("سجّل أن المال عاد");
+  });
+
   it("الورقة تُطبع بعد الإغلاق أيضاً، وفيها ما في إشعار البنك ومن نفّذه", () => {
     expect(
       page(h(BatchDetail, { id: "b1", onBack: () => {}, onOpen: () => {} }), [

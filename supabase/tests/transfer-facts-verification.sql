@@ -567,6 +567,52 @@ BEGIN
 END $$;
 ROLLBACK TO tf;
 
+-- TF-19 سُلّم المال ورُدّت صورته: لا يُكتب أنه عاد، فتُرسل دفعةٌ أخذتها أسرتها. حتى يُصوَّر من جديد، أو تقول الجهة إنه لم يُسلَّم.
+DO $$
+DECLARE _b UUID := pg_temp.batch(2, 50, 'WIRE-19'); _d UUID[] := pg_temp.rows_of(_b); _back TEXT;
+BEGIN
+  _back := format('transfer_return_propose(%L, %L, %L, 50, %L)', _d[1], public.transfer_today(), 'BACK-19', 'قيل إنه عاد');
+  PERFORM pg_temp.is('سُلّمت خمسون ورُدّت صورتها', concat_ws(' ', pg_temp.got(_b, 100, 'USD', 5), pg_temp.gave(_d[1], 50, 'USD', 3), pg_temp.blurred(_d[1]), pg_temp.fact(_d[1])), 'ok ok ok [] 50.00');
+  PERFORM pg_temp.want('فلا يُكتب أنها عادت', 'approver', _back, 'handover_marked');
+  PERFORM pg_temp.is('ولا يُدعى إليها من يقرّر نقصاً', pg_temp.code('approver', format('transfer_shortfall_propose(%L, %L)', _d[1], 'لن يعود')) || ' ' || pg_temp.turns(_b), 'bad_state - - -');
+  PERFORM pg_temp.is('قالت الجهة إنها لم تُسلَّم', pg_temp.code('owner', format('org_mark_handover(%L, NULL, NULL, NULL, NULL, %L)', _d[1], 'family_unreachable')), 'ok');
+  PERFORM pg_temp.want('فتُكتب عائدة', 'approver', _back, 'ok');
+  RAISE NOTICE 'PASS TF-19 ما سُلّم ورُدّت صورته لا يُكتب أنه عاد';
+END $$;
+ROLLBACK TO tf;
+
+-- TF-20 ملفّ التحويلات: يومُ المبلغ كلّه آخرُ يومٍ سُلّم فيه، لا يومُ ما كُتب آخراً. وبجانبه كلّ تسليمٍ بيومه ومبلغه ومن أكّده.
+DO $$
+DECLARE _b UUID := pg_temp.batch(1, 50, 'WIRE-20'); _d UUID[] := pg_temp.rows_of(_b); _t DATE := public.transfer_today(); _r JSONB;
+BEGIN
+  PERFORM pg_temp.is('سُلّمت 15 قبل يومين، ثم كُتبت 35 سُلّمت قبل ستّة', concat_ws(' ', pg_temp.got(_b, 50, 'USD', 8), pg_temp.gave(_d[1], 15, 'USD', 2), pg_temp.again(_d[1], 35, 'USD', 6), pg_temp.opened(_d[1]), pg_temp.confirms(_d[1])), 'ok ok ok 1 ok closed');
+  _r := (SELECT x FROM jsonb_array_elements(pg_temp.as_user('plain', format('admin_transfer_export(%L, %L, %L)', 'LK', _t - 60, _t))->'rows') x WHERE x->>'batch_no' = (SELECT batch_no FROM public.transfer_batches WHERE id = _b));
+  PERFORM pg_temp.is('اليوم والمبلغ', _r->>'handed_on' || ' ' || (_r->>'handed_amount'), (_t - 2) || ' 50.00');
+  PERFORM pg_temp.is('ولكلّ تسليمٍ يومُه', _r->>'handed_parts', format('%s 35.00 t•••@example.test; %s 15.00 t•••@example.test', _t - 6, _t - 2));
+  RAISE NOTICE 'PASS TF-20 في الملفّ يومُ التسليم الأخير، وكلّ تسليمٍ بيومه';
+END $$;
+ROLLBACK TO tf;
+
+-- TF-21 طفلٌ لم يعد عند الجهة: لا تُنتظر أسرتُه، فيُدعى من يسجّل ما عاد من نصيبه أو نقصه، لا من لا زرّ له فيه. ثم من يؤكّد ذلك.
+DO $$
+DECLARE _b UUID := pg_temp.batch(2, 50, 'WIRE-21'); _d UUID[] := pg_temp.rows_of(_b); _j JSONB;
+BEGIN
+  PERFORM pg_temp.is('أخذ الأوّل ثلاثين', concat_ws(' ', pg_temp.got(_b, 100, 'USD', 5), pg_temp.gave(_d[1], 30, 'USD', 4)), 'ok ok');
+  PERFORM pg_temp.want('غادر الأوّل بعدها', 'owner', format('org_rest_problem(%L, %L)', _d[1], 'child_left'), 'ok');
+  PERFORM pg_temp.want('وغادر الثاني', 'owner', format('org_mark_handover(%L, NULL, NULL, NULL, NULL, %L)', _d[2], 'child_left'), 'ok');
+  PERFORM pg_temp.is('ما أخذه الأوّل يُؤكَّد أوّلاً', pg_temp.turns(_b) || ' ' || pg_temp.confirms(_d[1]), '- confirm - ok');
+  PERFORM pg_temp.is('ثم يُدعى المعتمِد وحده', pg_temp.turns(_b), '- - gap');
+  _j := pg_temp.as_user('approver', format('transfer_return_propose(%L, %L, %L, 50, %L)', _d[2], public.transfer_today(), 'LEFT-21', 'غادر وأعادت الجهة نصيبه'));
+  PERFORM pg_temp.is('سجّل ما عاد: يُدعى من يؤكّده', pg_temp.turns(_b), '- confirm -');
+  PERFORM pg_temp.want('رآه', 'confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'رأيته في الحساب'), 'ok');
+  PERFORM pg_temp.is('وبقي باقي الأوّل', pg_temp.turns(_b), '- - gap');
+  _j := pg_temp.as_user('approver', format('transfer_shortfall_propose(%L, %L, 20)', _d[1], 'أُنفق قبل أن يُعلم'));
+  PERFORM pg_temp.want('قرّره غيرُه', 'confirmer', format('transfer_return_decide(%L, true, %L)', _j->>'id', 'تتحمّله الندوة'), 'ok');
+  PERFORM pg_temp.is('وأُغلق', pg_temp.turns(_b) || ' ' || pg_temp.closed(_b), '- - - true');
+  RAISE NOTICE 'PASS TF-21 من غادر لا يُنتظر، ويُدعى من يسجّل ما عاد من نصيبه';
+END $$;
+ROLLBACK TO tf;
+
 -- TF-12 تحويلٌ بخمسمئة سطر: القاعدة نفسها لا تُحسب مرّةً لكلّ سطر، فلا تطول شاشةٌ على جهةٍ ولا على مدير، قبل القبول وبعده.
 DO $$
 DECLARE _b UUID; _d UUID[]; _t TIMESTAMPTZ; _ms NUMERIC; _r RECORD; _all TEXT := '';
@@ -580,7 +626,11 @@ BEGIN
   FOR _r IN SELECT * FROM (VALUES (1, 'قبل القبول'), (2, 'بعده')) k(n, at) CROSS JOIN (VALUES ('الجهة', 'owner', 'org_transfer_batches()'), ('التحويل', 'plain', format('transfer_batch_screen(%L)', _b)),
       ('دور المؤكِّد', 'confirmer', 'transfer_turns()'), ('دور المعتمِد', 'approver', 'transfer_turns()')) v(what, who, q) ORDER BY k.n LOOP
     IF _r.n = 2 AND pg_temp.state(_b) = 'short' THEN PERFORM pg_temp.is('القبول', pg_temp.accepts(_b), 'ok'); END IF;
-    _t := clock_timestamp(); PERFORM pg_temp.as_user(_r.who, _r.q); _ms := round(extract(epoch FROM clock_timestamp() - _t) * 1000);
+    -- أسرعُ ثلاث قراءات: لحظةُ زحامٍ على الجهاز تُبطئ واحدة، وقاعدةٌ تُحسب لكلّ سطر تُبطئها كلّها.
+    _ms := NULL;
+    FOR _i IN 1..3 LOOP
+      _t := clock_timestamp(); PERFORM pg_temp.as_user(_r.who, _r.q); _ms := LEAST(_ms, round(extract(epoch FROM clock_timestamp() - _t) * 1000));
+    END LOOP;
     _all := _all || ' ' || _r.what || ' ' || _r.at || ' ' || _ms || ' م.ث،';
     IF _ms > 700 THEN RAISE EXCEPTION 'FAIL — TF-12: % % في % ملّي ثانية، والحدّ 700', _r.what, _r.at, _ms; END IF;
   END LOOP;

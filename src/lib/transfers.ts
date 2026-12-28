@@ -640,6 +640,7 @@ export type NextAction =
   | "decide_shortfall"
   | "accept" // وصل ناقصاً أو على غير سعره
   | "shortfall" // عاد نصيب طفلٍ ناقصاً
+  | "child_left" // لم يعد الطفل عند الجهة: يُسجَّل ما عاد من نصيبه
   | "remainder" // بقي مالٌ عند الجهة بعد أن استقرّ كلّ صفّ
   | "wait_submit"
   | "wait_authorise"
@@ -661,10 +662,20 @@ export type Next = { action: NextAction; count?: number; why?: TransferCode | nu
 const waiting = (s: Pick<BatchScreen, "batch">) =>
   ["short", "unverified"].includes(s.batch.received_state ?? "");
 
+/** لم يعد الطفل عند الجهة: لا تُنتظر أسرتُه، فيسجّل المعتمِد ما عاد من نصيبه أو من باقيه. */
+export const childLeft = (r: LineRow) =>
+  r.problem === "child_left" &&
+  !r.return_pending &&
+  !r.slip_refused &&
+  !r.empty &&
+  ((r.status === "transferred" && r.handed_on === null) ||
+    (r.status === "delivered" && r.rest === "stuck"));
+
 /** صفٌّ ينتظر المؤكِّد: سُلّم كاملاً بإيصال، أو قالت الجهة لِمَ لم يُسلَّم هو أو باقيه. الناقص تكمله الجهة أولاً. */
 export const awaitsConfirm = (r: LineRow, s: Pick<BatchScreen, "batch">) =>
   !r.return_pending &&
   !r.empty &&
+  !childLeft(r) &&
   ((r.status === "transferred" && r.problem !== null && r.handed_on === null) ||
     ((r.status === "transferred" || r.status === "waiting_family") &&
       r.handed_on !== null &&
@@ -782,7 +793,9 @@ export function nextAction(s: BatchScreen): Next {
     return { action: onlyShort(pending) ? "wait_shortfall" : "wait_return", count: pending.length };
   const open = rows.some((r) => r.status === "transferred");
   if (!s.batch.received_on && open) return { action: "wait_received" };
-  // من لم يصل من نصيبه شيء لا ينتظر أحداً: يُحسم والبقيّةُ تُسلَّم.
+  // من غادر، ومن لم يصل من نصيبه شيء، لا ينتظران أحداً: يُحسم أمرهما والبقيّةُ تُسلَّم.
+  const gone = rows.filter(childLeft).length;
+  if (s.can.propose_return && gone > 0) return { action: "child_left", count: gone };
   const short = shortRows(s);
   if (s.can.propose_return && short.some((l) => l.row?.empty))
     return { action: "shortfall", count: short.length };
