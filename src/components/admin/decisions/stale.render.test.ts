@@ -7,6 +7,7 @@ import type { GuestReviewItem } from "@/lib/guest-review.functions";
 import type { InboxItem } from "@/lib/inbox.functions";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+vi.stubGlobal("requestAnimationFrame", () => 0);
 vi.mock("@tanstack/react-start", async (real) => ({
   ...(await real<typeof import("@tanstack/react-start")>()),
   useServerFn: (fn: unknown) => fn,
@@ -16,7 +17,7 @@ vi.mock("@/components/ui/sheet", () => {
     createElement("div", null, children ?? null);
   return { SheetDescription: Plain, SheetHeader: Plain, SheetTitle: Plain };
 });
-const [sent, shown] = [vi.fn(), vi.fn()];
+const [sent, shown, listed] = [vi.fn(), vi.fn(), vi.fn()];
 vi.mock("@/lib/inbox.functions", async (real) => ({
   ...(await real<object>()),
   resolveMoneyIssue: (x: unknown) => sent("close", x),
@@ -26,10 +27,12 @@ vi.mock("@/lib/inbox.functions", async (real) => ({
 vi.mock("@/lib/guest-review.functions", async (real) => ({
   ...(await real<object>()),
   resolveGuestReview: (x: unknown) => sent("guest", x),
+  listGuestReviews: () => listed(),
+  listClaimTransfers: async () => ({ allowed: true, rows: [], more: false }),
 }));
 
 const { DecisionPanel } = await import("../DecisionInbox");
-const { Decide } = await import("../GuestReviewPanel");
+const { Decide, GuestReviewPanel } = await import("../GuestReviewPanel");
 
 const onDone = vi.fn();
 const issue = (view: string) =>
@@ -48,7 +51,7 @@ const row = (view: string, status: string) =>
   createElement(Decide, { item: { id: "g1", status, view } as GuestReviewItem, onDone });
 
 const open = async (first: ReactElement) => {
-  const client = new QueryClient();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const reread = vi.spyOn(client, "invalidateQueries");
   const wrap = (el: ReactElement) => createElement(QueryClientProvider, { client }, el);
   let page!: ReactTestRenderer;
@@ -137,5 +140,58 @@ describe("ما يُغلق باليد يحمل ما رآه صاحبه", () => {
       data: { action: "dispute_won", view: "seen-disputed" },
     });
     expect(onDone).toHaveBeenCalledOnce();
+  });
+
+  it("نوعُ البند لم يُقرأ: لا زرَّ يُغلقه، بل إعادةُ محاولة", async () => {
+    shown.mockRejectedValue(new Error("money_issue_kind_unread"));
+    const page = await open(issue("seen-50"));
+    await vi.waitFor(async () => {
+      await page.settle();
+      expect(page.text()).toContain("أعد المحاولة");
+    });
+    expect(page.text()).not.toContain("أُغلق: عولج");
+  });
+
+  const guest = {
+    id: "g1",
+    status: "disputed",
+    view: "seen",
+    updated_at: "2026-12-20T10:00:00Z",
+    paid_amount: 50,
+    paid_currency: "USD",
+    refunded_amount: 0,
+  } as unknown as GuestReviewItem;
+  const press = async () => {
+    listed.mockResolvedValue({ allowed: true, rows: [guest] });
+    const page = await open(createElement(GuestReviewPanel));
+    await vi.waitFor(async () => {
+      await page.settle();
+      expect(page.text()).toContain("قرار");
+    });
+    await page.press(0);
+    await page.write();
+    return page;
+  };
+
+  it("سوّاه مديرٌ آخر فسقط صفُّه: يُقال فوق القائمة إن شيئاً لم يُسجَّل", async () => {
+    const page = await press();
+    listed.mockResolvedValue({ allowed: true, rows: [] });
+    await page.press(1);
+    await vi.waitFor(async () => {
+      await page.settle();
+      expect(page.text()).toContain("سوّى مديرٌ آخر هذا الدعم قبلك");
+    });
+    expect(page.text()).not.toContain("خسرنا المنازعة");
+  });
+
+  it("ولم تُقرأ القائمة من جديد: لا يُقال «حدّثناها»", async () => {
+    const page = await press();
+    listed.mockRejectedValue(new Error("down"));
+    await page.press(1);
+    await vi.waitFor(async () => {
+      await page.settle();
+      expect(page.text()).toContain("ولم نستطع تحديثها");
+    });
+    expect(page.text()).not.toContain(said);
   });
 });

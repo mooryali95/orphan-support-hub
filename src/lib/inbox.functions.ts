@@ -86,7 +86,9 @@ export const getMoneyIssueKind = createServerFn({ method: "GET" })
     const { data: kind, error } = await rpc(context.supabase).rpc("admin_money_issue_kind", {
       _issue: data.id,
     });
-    return error ? null : (kind as string | null);
+    // قراءةٌ سقطت ليست نوعاً مجهولاً: تُقال، ولا يُعرض زرٌّ بلا موضع كسبها.
+    if (error) throw new Error("money_issue_kind_unread");
+    return kind as string | null;
   });
 
 /**

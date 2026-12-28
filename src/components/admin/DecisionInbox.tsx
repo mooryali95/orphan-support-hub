@@ -6,6 +6,7 @@ import { Check, ExternalLink, Loader2, X } from "lucide-react";
 
 import { AccessDecision } from "@/components/protection/AccessDecision";
 import { contextFields } from "@/components/admin/decisions/context-fields";
+import { PanelState } from "@/components/admin/PanelState";
 import { CLOSES_ITSELF, MONEY_ISSUE_COPY } from "@/components/admin/decisions/money-issues";
 import { TODAY_COPY } from "@/components/admin/today/copy";
 import { inboxLine, inboxTitle } from "@/components/admin/today/inbox-line";
@@ -330,6 +331,8 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
   const {
     data: kind,
     isPending,
+    isError,
+    refetch,
     isPlaceholderData: rereading,
   } = useQuery({
     queryKey: ["money-issue-kind", item.id, item.view ?? ""],
@@ -347,10 +350,16 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
     const res = await (won ? disputeWon({ data }) : resolve({ data })).catch(() => null);
     // تغيّر البند والورقة مفتوحة: يُقرأ من جديد، فيقرّر القارئ على ما يراه الآن لا على ما كان.
     if (res?.error === "stale_view") await qc.invalidateQueries({ queryKey: ["decision-inbox"] });
+    const unread =
+      res?.error === "stale_view" &&
+      qc.getQueryCache().find({ queryKey: ["decision-inbox"] })?.state.status === "error";
     setBusy(false);
     if (!res?.ok) {
       const moved =
-        res && { stale_view: c.stale, gone: c.gone, changed: c.changed }[res.error as "gone"];
+        res &&
+        { stale_view: unread ? c.staleUnread : c.stale, gone: c.gone, changed: c.changed }[
+          res.error as "gone"
+        ];
       return setProblem(moved ?? (won ? c.wonFailed : c.closeFailed));
     }
     toast.success(won ? c.wonSaved : c.closed);
@@ -359,6 +368,14 @@ function MoneyIssueDecision({ item, onDone }: { item: InboxItem; onDone: () => v
   };
   // قبل أن يُعرف نوعه لا يُعرض زرٌّ قد لا يصحّ له.
   if (isPending) return <Skeleton className="mt-6 h-40 rounded-xl" />;
+  if (isError || kind === null)
+    return (
+      <div className="mt-6">
+        <PanelState pending={false} failed onRetry={() => void refetch()} empty={false}>
+          {null}
+        </PanelState>
+      </div>
+    );
   // لوحاهما يقولان المبلغ وأشهره بأنفسهما، فلا يُعاد سطر القائمة فوقهما.
   if (kind === "charge_held_month" || kind === "refund_due")
     return (

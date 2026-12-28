@@ -1497,6 +1497,12 @@ BEGIN
   PERFORM pg_temp.must(_v IS NOT NULL AND pg_temp.tried(format(_row, _src, 'acknowledge', _v)) = 'stale_view' AND pg_temp.places_to_win(_src) = 'guest', '7: أُقرّ صفٌّ صار منازَعاً: ' || pg_temp.places_to_win(_src));
   _v := pg_temp.view_of(_src);
   PERFORM pg_temp.must(pg_temp.tried(format(_row, _src, 'dispute_won', _v)) = 'ok' AND pg_temp.tried(format(_row, _src, 'acknowledge', _v)) = 'stale_view', '7: رُدّ ما على الشاشة، أو قُرّر مرّتين');
+  -- وأقرّ مديرٌ خسارة منازعة ضيفٍ وورقةُ آخر مفتوحة ليسجّل كسبها: يُسجَّل، فلا موضع بعده. وإقرارُه هو يُردّ.
+  _src := pg_temp.tf_claimed_guest(pg_temp.child(7), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+  PERFORM public.mark_guest_payment(_src, 'disputed', NULL, NULL, 'evt-46-10', 'dp-46-10', 'USD'); _v := pg_temp.view_of(_src);
+  PERFORM pg_temp.must(pg_temp.tried(format(_row, _src, 'acknowledge', _v)) = 'ok' AND pg_temp.tried(format(_row, _src, 'acknowledge', _v)) = 'stale_view', '8: أُقرّ مرّتين');
+  PERFORM pg_temp.must(pg_temp.tried(format(_row, _src, 'dispute_won', _v)) = 'ok', '8: رُدّ كسبُ منازعةٍ أقرّ آخر خسارتها');
+  PERFORM pg_temp.must((SELECT status FROM public.guest_supports WHERE id = _src) = 'claimed', '8: ضاع كسبُ منازعةٍ أقرّ آخر خسارتها');
   RAISE NOTICE 'PASS — CS-46: لا يُغلق إلا ما كان على الشاشة';
 END $$;
 ROLLBACK TO t;
@@ -1545,6 +1551,18 @@ BEGIN
       EXECUTE format(_q, 'disputed', 'NULL', 'evt-47k-' || _n, 'dp-47k-' || _n); EXECUTE format(_q, 'dispute_won', 'NULL', 'evt-47l-' || _n, 'dw-47l-' || _n);
       PERFORM pg_temp.must(pg_temp.twice(_src) = 20, _n || ': أُغلق ما لم يُسوِّه أحد: ' || pg_temp.twice(_src));
     END IF;
+  END LOOP;
+  -- ومن سجّل الكسبَ بملاحظته، من بند المال أو من صفّ الضيف، يُنقل عنه ما كتبه هو حين يعود البند.
+  FOR _n IN 7..8 LOOP
+    _src := pg_temp.tf_claimed_guest(pg_temp.child(_n), 50, 'USD', current_date - 45, pg_temp.who('sponsor'));
+    SELECT sponsorship_id, provider_payment_id INTO _s, _ref FROM public.guest_supports WHERE id = _src;
+    PERFORM pg_temp.freeze(_n); UPDATE public.orphan_freezes SET frozen_at = now() - interval '35 days'; PERFORM pg_temp.hour('ok');
+    PERFORM pg_temp.want(_n || ' نردّ', 'plain', pg_temp.tf_decide(pg_temp.issue(_s, 'charge_held_month'), 'refund', 'طال الانتظار فنردّ'), 'ok');
+    PERFORM pg_temp.bank_out(pg_temp.issue(_s, 'refund_due'), CASE _n WHEN 7 THEN 50 ELSE 20 END);
+    PERFORM public.mark_guest_payment(_src, 'disputed', NULL, _ref, 'evt-47n-' || _n, 'dp-47n-' || _n, 'USD'); _t := pg_temp.issue(_s, 'refund_twice');
+    PERFORM pg_temp.must(pg_temp.tried(CASE _n WHEN 7 THEN format(_won, _t, 'كتبتُها بيدي') ELSE format('admin_guest_review_resolve(%L, %L, %L)', _src, 'dispute_won', 'كتبتُها بيدي') END) = 'ok', _n || ': لم يُسجَّل كسبُها');
+    PERFORM public.mark_guest_payment(_src, 'refunded', 50, _ref, 'evt-47m-' || _n, 'ref-47m-' || _n, 'USD');
+    PERFORM pg_temp.must(pg_temp.closed_before(_t)->>'note' = 'كتبتُها بيدي', _n || ': نُسب إلى المدير ما لم يكتبه: ' || COALESCE(pg_temp.closed_before(_t)::text, 'لا شيء'));
   END LOOP;
   -- وكلُّ بندٍ أُغلق باليد كذلك: ردٌّ لا دفعة له زاد عليه ردّ، ومنازعةٌ ثانية بعد أولى أُغلق بندُها.
   _s := pg_temp.sp(5, interval '20 days'); _q := format('SELECT public.mark_provider_payment(%L, %L, %%L, NULL, %%L, %%s, %%L, %%L, %L)', _s, 'fake', 'USD');

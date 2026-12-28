@@ -565,6 +565,9 @@ BEGIN
   IF _m.kind = 'refund_twice' AND _m.detail->>'source' = 'guest_support' THEN
     IF length(_n) NOT BETWEEN 3 AND 1000 THEN RAISE EXCEPTION 'admin_money_issue_dispute_won: a note says what was done' USING ERRCODE = '22023'; END IF;
     PERFORM public.mark_guest_payment(_pay, 'dispute_won');
+    -- ملاحظةُ المدير هي ما يُحفظ على «خرج مرّتين»، لا جملةٌ نكتبها باسمه.
+    UPDATE public.money_issues SET resolution_note = _n
+     WHERE kind = 'refund_twice' AND status = 'resolved' AND resolved_at = now() AND resolution_note = 'كسبنا المنازعة' AND detail->>'source_id' = _pay::text;
     PERFORM public.write_audit('guest_support.dispute_won', 'guest_support', _pay, jsonb_build_object('note', _n));
     RETURN jsonb_build_object('ok', true, 'status', 'refunded');
   END IF;
@@ -583,7 +586,7 @@ GRANT EXECUTE ON FUNCTION public.admin_money_issue_dispute_won(UUID, TEXT, TEXT)
 DROP FUNCTION public.admin_guest_review_resolve(UUID, TEXT, TEXT);
 CREATE FUNCTION public.admin_guest_review_resolve(_guest UUID, _action TEXT, _note TEXT, _view TEXT DEFAULT NULL)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $fn$
-DECLARE _n TEXT := btrim(COALESCE(_note, '')); _status TEXT; _now TEXT;
+DECLARE _n TEXT := btrim(COALESCE(_note, '')); _status TEXT; _now TEXT; _seen TIMESTAMPTZ;
 BEGIN
   IF NOT public.is_admin() THEN RAISE EXCEPTION 'admin_only' USING ERRCODE = '42501'; END IF;
   IF _action NOT IN ('acknowledge', 'dispute_won') THEN RAISE EXCEPTION 'invalid_action' USING ERRCODE = '22023'; END IF;
@@ -591,12 +594,16 @@ BEGIN
     RAISE EXCEPTION 'admin_guest_review_resolve: a note says what was done' USING ERRCODE = '22023';
   END IF;
   PERFORM public.guest_support_lock(_guest);
-  SELECT g.status, public.guest_review_view(g) INTO _status, _now FROM public.guest_supports g WHERE g.id = _guest;
+  SELECT g.status, public.guest_review_view(g), g.reviewed_at INTO _status, _now, _seen FROM public.guest_supports g WHERE g.id = _guest;
   IF NOT FOUND THEN RAISE EXCEPTION 'guest_not_found' USING ERRCODE = 'P0002'; END IF;
-  IF _view <> _now THEN RAISE EXCEPTION 'stale_view' USING ERRCODE = '22023'; END IF;
+  -- وكسبُ منازعةٍ أقرّ مديرٌ آخر خسارتها قبله يُسجَّل: سقط الصفُّ من القائمة، ولا موضع بعده يُقال فيه.
+  IF _view <> _now AND NOT (_action = 'dispute_won' AND _status = 'disputed' AND _seen IS NOT NULL) THEN RAISE EXCEPTION 'stale_view' USING ERRCODE = '22023'; END IF;
   IF _action = 'dispute_won' THEN
     IF _status <> 'disputed' THEN RAISE EXCEPTION 'not_disputed' USING ERRCODE = '22023'; END IF;
     PERFORM public.mark_guest_payment(_guest, 'dispute_won');
+    -- ملاحظةُ المدير هي ما يُحفظ على «خرج مرّتين»، لا جملةٌ نكتبها باسمه.
+    UPDATE public.money_issues SET resolution_note = _n
+     WHERE kind = 'refund_twice' AND status = 'resolved' AND resolved_at = now() AND resolution_note = 'كسبنا المنازعة' AND detail->>'source_id' = _guest::text;
   END IF;
   UPDATE public.guest_supports
      SET reviewed_at = now(), reviewed_by = auth.uid(), review_note = _n

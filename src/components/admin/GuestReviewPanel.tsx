@@ -72,6 +72,10 @@ export const COPY = defineCopy("components/admin/GuestReviewPanel", {
     saved: "حُفظ القرار",
     failed: "تعذّر حفظ القرار. حاول من جديد.",
     stale: "تغيّر ما على الشاشة بعد أن فتحتها، فلم يُسجَّل شيء. حدّثناها. راجع البند ثم أكمل.",
+    staleUnread:
+      "تغيّر ما على الشاشة بعد أن فتحتها، فلم يُسجَّل شيء. ولم نستطع تحديثها، فما تراه قديم. أعد تحميل الصفحة قبل أن تقرّر.",
+    settled:
+      "سوّى مديرٌ آخر هذا الدعم قبلك، فلم يُسجَّل ما ضغطته. ما كتبه في «سجلّ المراجعات المُقرّة».",
     log: {
       title: "سجل نقل الدعم",
       intro:
@@ -135,6 +139,10 @@ export const COPY = defineCopy("components/admin/GuestReviewPanel", {
     failed: "Could not save the decision. Try again.",
     stale:
       "What is on the screen changed after you opened it, so nothing was recorded. We refreshed it. Check the item, then continue.",
+    staleUnread:
+      "What is on the screen changed after you opened it, so nothing was recorded. We could not refresh it, so what you see is old. Reload the page before you decide.",
+    settled:
+      "Another admin settled this support before you, so what you pressed was not recorded. What they wrote is under “Acknowledged reviews”.",
     log: {
       title: "Support transfer log",
       intro:
@@ -164,12 +172,18 @@ export function GuestReviewPanel() {
   const title = useRef<HTMLHeadingElement>(null);
   const fetchRows = useServerFn(listGuestReviews);
   const [open, setOpen] = useState<string | null>(null);
+  // سوّاه مديرٌ آخر: يسقط الصفُّ بنموذجه، فيُقال هنا فوق القائمة.
+  const [settled, setSettled] = useState(false);
+  const settledRef = useRef<HTMLParagraphElement>(null);
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["guest-reviews"],
     queryFn: () => fetchRows(),
   });
   const rows = data?.rows ?? [];
-  const quiet = useQuietWhenEmpty(t.name, data?.allowed === true && !isError && rows.length === 0);
+  const quiet = useQuietWhenEmpty(
+    t.name,
+    data?.allowed === true && !isError && rows.length === 0 && !settled,
+  );
   if (data && !data.allowed) return null;
 
   return (
@@ -179,6 +193,16 @@ export function GuestReviewPanel() {
           {t.title(rows.length)}
         </h2>
         <div className="mt-4 space-y-3">
+          {settled && (
+            <p
+              ref={settledRef}
+              tabIndex={-1}
+              role="alert"
+              className="text-small text-destructive focus:outline-none"
+            >
+              {t.settled}
+            </p>
+          )}
           <PanelState
             pending={isPending}
             failed={isError}
@@ -212,7 +236,10 @@ export function GuestReviewPanel() {
                 size="sm"
                 variant={open === r.id ? "outline" : "default"}
                 aria-expanded={open === r.id}
-                onClick={() => setOpen(open === r.id ? null : r.id)}
+                onClick={() => {
+                  setSettled(false);
+                  setOpen(open === r.id ? null : r.id);
+                }}
               >
                 {open === r.id ? t.close : t.open}
               </Button>
@@ -220,6 +247,11 @@ export function GuestReviewPanel() {
                 <div className="basis-full">
                   <Decide
                     item={r}
+                    onSettled={() => {
+                      setOpen(null);
+                      setSettled(true);
+                      focusFirst(() => [settledRef.current, title.current]);
+                    }}
                     onDone={() => {
                       setOpen(null);
                       focusFirst(() => [title.current, document.getElementById("transfers-title")]);
@@ -374,13 +406,21 @@ export function guestReviewSummary(r: GuestReviewItem, t: GuestReviewCopy, local
     .join(" · ");
 }
 
-export function Decide({ item, onDone }: { item: GuestReviewItem; onDone: () => void }) {
+export function Decide({
+  item,
+  onDone,
+  onSettled,
+}: {
+  item: GuestReviewItem;
+  onDone: () => void;
+  onSettled?: () => void;
+}) {
   const t = useCopy(COPY);
   const resolve = useServerFn(resolveGuestReview);
   const qc = useQueryClient();
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<"failed" | "stale" | null>(null);
+  const [problem, setProblem] = useState<"failed" | "stale" | "staleUnread" | null>(null);
   const ready = note.trim().length >= 3 && !busy;
 
   async function act(action: "acknowledge" | "dispute_won") {
@@ -391,7 +431,10 @@ export function Decide({ item, onDone }: { item: GuestReviewItem; onDone: () => 
       const res = await resolve({ data: { guestId: item.id, action, note, ...view } });
       if (res.ok) toast.success(t.saved);
       await qc.invalidateQueries({ queryKey: ["guest-reviews"] });
-      if (res.ok) onDone();
+      if (res.ok) return onDone();
+      const list = qc.getQueryState<{ rows: GuestReviewItem[] }>(["guest-reviews"]);
+      if (list?.status === "error") setProblem("staleUnread");
+      else if (list?.data && !list.data.rows.some((r) => r.id === item.id)) onSettled?.();
       else setProblem("stale");
     } catch {
       setProblem("failed");
