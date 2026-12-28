@@ -623,40 +623,44 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
     FROM public.sponsorships s JOIN public.orphans o ON o.id = s.orphan_id CROSS JOIN LATERAL public.request_fit(s) f WHERE s.id = _sponsorship;
 $$;
 
--- مالٌ وصل على كفالةٍ أو طلبٍ ولم يُقيَّد: قدرُه وأين صار، بشهره. منه جملةُ الطلب وسطرُ الشهر في السجلّ معاً، فلا يقول
--- أحدهما «وصل» والآخر «تعذّر الدفع».
+-- مالٌ وصل على كفالةٍ أو طلبٍ ولم يُقيَّد: قدرُه وأين صار، بشهره، وما رُدّ منه وما بقي. منه جملةُ الطلب وسطرُ الشهر في
+-- السجلّ معاً، فلا يقول أحدهما «وصل» والآخر «تعذّر الدفع».
 CREATE FUNCTION public.refused_money(_sponsorship uuid) RETURNS TABLE(month text, state text, amount numeric, currency text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
-  SELECT m.detail->>'month', x.state, sum(m.amount), m.currency
+  SELECT m.detail->>'month', x.state, sum(x.amount), m.currency
     FROM public.money_issues m
-   CROSS JOIN LATERAL (SELECT CASE WHEN m.kind = 'currency_mismatch' THEN 'checking' WHEN m.status = 'open' THEN 'returning' ELSE 'returned' END AS state) x
-   WHERE m.sponsorship_id = _sponsorship AND (m.kind = 'charge_after_end' OR (m.kind = 'currency_mismatch' AND m.status = 'open'))
+   CROSS JOIN LATERAL (SELECT COALESCE(sum(e.amount), 0) AS amount FROM public.sponsorship_refund_events e WHERE m.status = 'open'
+                          AND e.provider = m.provider AND e.payment_ref = m.provider_payment_id AND e.kind = 'refund' AND e.payment_id IS NULL) back
+   CROSS JOIN LATERAL (VALUES (CASE WHEN m.kind = 'currency_mismatch' THEN 'checking' WHEN m.status = 'open' THEN 'returning' ELSE 'returned' END, m.amount - back.amount),
+                              ('returned', back.amount)) x(state, amount)
+   WHERE m.sponsorship_id = _sponsorship AND (m.kind = 'charge_after_end' OR (m.kind = 'currency_mismatch' AND m.status = 'open')) AND x.amount IS DISTINCT FROM 0
    GROUP BY 1, 2, 4;
 $$;
 CREATE INDEX idx_money_issues_refused ON public.money_issues (sponsorship_id) WHERE kind IN ('charge_after_end', 'currency_mismatch');
 
--- حالُ طلبٍ لم يبدأ: واحدةٌ له أينما فُتح. لا شاشةَ تستنتجها من صفوف دفعه.
+-- حالُ طلبٍ لم يبدأ: واحدةٌ له أينما فُتح. لا شاشةَ تستنتجها من صفوف دفعه. وما وصل له أوّلُ ما يُقال، بأيّ طريقٍ وصل:
+-- ما يُفحص، ثم ما يعود إليه، ثم ما سجّله مديرٌ وينتظر الثاني (وإن ألغى صاحبه طلبه)، ثم ما عاد.
 CREATE FUNCTION public.request_state(_s public.sponsorships) RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
   SELECT jsonb_strip_nulls(jsonb_build_object('id', _s.id, 'orphan_id', _s.orphan_id,
            'state', CASE WHEN c.state IS NOT NULL THEN c.state
-                         WHEN b.paid > 0 THEN CASE WHEN b.back < b.paid THEN 'returning' ELSE 'returned' END
-                         -- ومن ألغى طلبه وتحويلُه عندنا لم ينته أمره بعد.
-                         WHEN w.sponsorship_id IS NOT NULL THEN 'recorded'
                          WHEN _s.status <> 'pending_payment' THEN 'ended'
                          WHEN NOT public.golden_accepts_new_support(_s.orphan_id) THEN 'review'
                          WHEN f.code = 'child_taken' THEN 'taken' WHEN f.code <> 'ok' THEN 'too_big'
                          WHEN NOT public.transfer_support_open(_s.orphan_id) THEN 'not_open' ELSE 'may_pay' END,
            'room', CASE WHEN f.code = 'request_too_big' THEN f.room END, 'need_currency', o.currency,
            'announced', CASE WHEN p.manual THEN true END, 'held_until', p.held_until, 'page_until', p.page_until,
-           'amount', COALESCE(c.amount, b.paid), 'currency', COALESCE(c.currency, b.currency)))
+           'amount', c.amount, 'currency', c.currency))
     FROM public.orphans o
    CROSS JOIN LATERAL public.request_fit(_s) f
-    LEFT JOIN public.manual_transfer_recordings w ON w.sponsorship_id = _s.id
-    LEFT JOIN LATERAL (SELECT r.state, sum(r.amount) AS amount, r.currency FROM public.refused_money(_s.id) r
-                        GROUP BY 1, 3 ORDER BY r.state = 'returned', r.state, 2 DESC, 3 LIMIT 1) c ON true
-    LEFT JOIN LATERAL (SELECT sum(y.amount) AS paid, sum(CASE WHEN y.status = 'refunded' THEN y.amount ELSE y.refunded_amount END) AS back, min(y.currency) AS currency
-                         FROM public.sponsorship_payments y WHERE y.sponsorship_id = _s.id AND y.status IN ('paid', 'refunded', 'disputed')) b ON true
+    LEFT JOIN LATERAL (SELECT r.state, sum(r.amount) AS amount, r.currency
+                         FROM (SELECT m.state, m.amount, m.currency FROM public.refused_money(_s.id) m
+                               UNION ALL SELECT 'recorded', NULL, NULL FROM public.manual_transfer_recordings w WHERE w.sponsorship_id = _s.id
+                               UNION ALL SELECT x.state, x.amount, y.currency FROM public.sponsorship_payments y
+                                CROSS JOIN LATERAL (SELECT CASE WHEN y.status = 'refunded' THEN y.amount ELSE y.refunded_amount END AS amount) back
+                                CROSS JOIN LATERAL (VALUES ('returning', y.amount - back.amount), ('returned', back.amount)) x(state, amount)
+                                WHERE y.sponsorship_id = _s.id AND y.status IN ('paid', 'refunded', 'disputed') AND x.amount > 0) r
+                        GROUP BY 1, 3 ORDER BY array_position(ARRAY['checking', 'returning', 'recorded', 'returned'], r.state), 2 DESC NULLS LAST, 3 LIMIT 1) c ON true
     LEFT JOIN LATERAL (SELECT bool_or(COALESCE(y.provider, 'manual') = 'manual') AS manual, max(y.held_until) FILTER (WHERE y.held_until > now()) AS held_until,
                               max(y.created_at) FILTER (WHERE COALESCE(y.provider, 'manual') <> 'manual') + public.child_hold_for('card') AS page_until
                          FROM public.sponsorship_payments y WHERE y.sponsorship_id = _s.id AND y.status = 'pending') p ON true

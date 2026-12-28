@@ -466,8 +466,25 @@ BEGIN
   -- وخصمان على الطلب نفسه: يُقال ما وصل كلُّه، لا آخره.
   PERFORM pg_temp.fo_card(_a, 'p15a2');
   PERFORM pg_temp.need((pg_temp.state_of('ali', _a)->>'amount')::numeric = 200, 'وصل خصمان وقيل واحد', pg_temp.state_of('ali', _a)::text);
-  UPDATE public.money_issues SET status = 'resolved', resolved_at = now() WHERE sponsorship_id = _a;
+  -- وما رُدّ منه لا يُقال إنه سيعود: يبقى الباقي، وشهرُه يقول القدرين.
+  PERFORM public.mark_provider_payment(_a, 'fake', 'p15a', NULL, 'refunded', 100, 'e15a', 'r15a', 'USD');
+  PERFORM public.mark_provider_payment(_a, 'fake', 'p15a2', NULL, 'refunded', 40, 'e15b', 'r15b', 'USD');
+  PERFORM pg_temp.one_voice('ali', _a, 'returning');
+  PERFORM pg_temp.need((pg_temp.state_of('ali', _a)->>'amount')::numeric = 60, 'رُدّ بعضه ويُقال إنه سيعود كلّه', pg_temp.state_of('ali', _a)::text);
+  PERFORM pg_temp.need((SELECT jsonb_object_agg(state, amount) FROM public.refused_money(_a)) @> '{"returning": 60, "returned": 140}', 'ما عاد وما بقي', (SELECT jsonb_agg(r) FROM public.refused_money(_a) r)::text);
+  -- وتحويلٌ وصل بعدها يُقال قبل ما عاد وانتهى أمرُه.
+  PERFORM public.mark_provider_payment(_a, 'fake', 'p15a2', NULL, 'refunded', 60, 'e15c', 'r15c', 'USD');
   PERFORM pg_temp.one_voice('ali', _a, 'returned');
+  PERFORM pg_temp.need((pg_temp.state_of('ali', _a)->>'amount')::numeric = 200, 'عاد كلُّه', pg_temp.state_of('ali', _a)::text);
+  PERFORM pg_temp.fo_as(pg_temp.who('admin1'), format('confirm_manual_transfer(%L, 100, %L, %L, %L)', _a, 'USD', public.transfer_today(), 'OF-15'));
+  PERFORM pg_temp.one_voice('ali', _a, 'recorded');
+  -- وبعد أن يؤكَّد ويعود: المعلن ما بقي من ردّه كذلك.
+  PERFORM pg_temp.fo_as(pg_temp.who('admin2'), format('confirm_manual_transfer(%L, 100, %L, %L, %L)', _a, 'USD', public.transfer_today(), 'OF-15'));
+  _i := (SELECT id FROM public.money_issues WHERE sponsorship_id = _a AND kind = 'refund_due' AND status = 'open');
+  PERFORM pg_temp.fo_as(pg_temp.who('admin1'), format('admin_bank_refund_record(%L, %L, %L, %L, 30)', _i, public.transfer_today(), 'RB-15', 'رُدّ بعضه'));
+  PERFORM pg_temp.fo_as(pg_temp.who('admin2'), format('admin_bank_refund_decide(%L, true, %L, %L)', _i, 'راجعت الكشف', pg_temp.tf_out(_i)));
+  PERFORM pg_temp.one_voice('ali', _a, 'returning');
+  PERFORM pg_temp.need((pg_temp.state_of('ali', _a)->>'amount')::numeric = 70, 'رُدّ بعضُ التحويل ويُقال إنه سيعود كلّه', pg_temp.state_of('ali', _a)::text);
   -- ألغى طلبه وصفحتُه مفتوحة ثم دفعها.
   _c := pg_temp.child('v2'); _a := pg_temp.fo_ask(pg_temp.who('ali'), _c, 100)::uuid; PERFORM pg_temp.fo_open(_a, 'card');
   PERFORM pg_temp.fo_as(pg_temp.who('ali'), format('sponsor_cancel_sponsorship(%L)', _a));
