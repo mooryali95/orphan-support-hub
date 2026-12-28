@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9183,
+ "count": 9184,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -29041,6 +29041,14 @@
    "ar": "مراحل الشهر",
    "kind": "text",
    "hash": "9b4e2dbc6c48",
+   "file": "src/components/impact/MyChildrenNow.tsx"
+  },
+  "components/impact/MyChildrenNow.strip": {
+   "en": "Delivered with a document: {0} of {1}",
+   "ar": "وصل بمستند: {0} من {1}",
+   "kind": "template",
+   "params": 2,
+   "hash": "1717a4a8a768",
    "file": "src/components/impact/MyChildrenNow.tsx"
   },
   "components/impact/MyChildrenNow.title": {

@@ -179,3 +179,14 @@ export function monthLabel(month: string, locale: string): string {
     timeZone: "UTC",
   }).format(new Date(Date.UTC(y, m - 1, 1)));
 }
+
+/** the newest months a strip shows: one year */
+export const STRIP_MONTHS = 12;
+
+/** one sponsorship's months that have come due, oldest first, the newest twelve */
+export function stripMonths(rows: readonly EvidenceMonth[], sponsorshipId: string) {
+  return rows
+    .filter((r) => r.sponsorshipId === sponsorshipId && !r.upcoming)
+    .sort((a, b) => a.month.localeCompare(b.month))
+    .slice(-STRIP_MONTHS);
+}
