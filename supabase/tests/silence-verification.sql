@@ -354,6 +354,20 @@ BEGIN
   PERFORM set_config('session_replication_role', 'origin', true);
   UPDATE sl_pages SET opened = opened - _by;
 END $$;
+-- حالُ عطائه تُقرأ مع كلّ عودةٍ إلى الصفحة. وحين يُسجَّل جدولٌ فارغاً ثم يمتلئ (التنظيف التلقائي) يقدّر المخطّط لها آلاف الصفوف
+-- فيترجم استعلامها، والترجمة ثلثُ ثانيةٍ لكفالةٍ واحدة: قراءتُها لا تُترجَم مهما قُدّر لها.
+CREATE FUNCTION pg_temp.sl_prompt() RETURNS void LANGUAGE plpgsql AS $$
+DECLARE _at TIMESTAMPTZ; _j JSONB; _took INTERVAL;
+BEGIN
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', pg_temp.who('sponsor'), 'role', 'authenticated')::text, true);
+  PERFORM set_config(x, '0', true) FROM unnest(ARRAY['jit_above_cost', 'jit_inline_above_cost', 'jit_optimize_above_cost']) x;
+  _j := public.my_giving_state(); _at := clock_timestamp();
+  FOR _i IN 1..5 LOOP _j := public.my_giving_state(); END LOOP;
+  _took := clock_timestamp() - _at;
+  IF _took > interval '0.5 seconds' THEN RAISE EXCEPTION 'FAIL — خمسُ قراءاتٍ لحال عطائه أخذت %', _took; END IF;
+  RAISE EXCEPTION USING ERRCODE = 'ZZ003';
+EXCEPTION WHEN SQLSTATE 'ZZ003' THEN NULL;
+END $$;
 CREATE FUNCTION pg_temp.sl_pick(VARIADIC _of TEXT[]) RETURNS text LANGUAGE sql VOLATILE AS $$ SELECT _of[1 + floor(random() * cardinality(_of))::int] $$;
 
 -- خطوةٌ واحدة. تعيد اسم ما وقع، أو NULL إن لم يكن لها موضعٌ الآن.
@@ -506,6 +520,7 @@ BEGIN
       INSERT INTO public.sponsorship_amounts (scope, currency, monthly_amount, status, version, created_by, approved_by, published_at, effective_from)
       VALUES ('LK', 'USD', 55, 'published', 1, pg_temp.who('proposer'), pg_temp.who('decider'), now(), '2020-01-01');
       _seen := pg_temp.sl_agree(_sp, 'claim', NULL);
+      IF _life = _first THEN PERFORM pg_temp.sl_prompt(); END IF;
       FOR _n IN 1..12 LOOP
         PERFORM pg_temp.sl_pass(_sp, interval '1 minute');
         _seen := pg_temp.as_user('sponsor', 'my_giving_state()');

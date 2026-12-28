@@ -209,7 +209,7 @@ END $function$;
 -- `continue_by`: آخر يومٍ تُتابَع فيه، ما دام الحجز قائماً أو له صفحةُ بطاقةٍ مفتوحة ما زالت تقبل منه. فارغٌ حين مضى،
 --   وحين طُلب إنهاؤها. `agreed`: مبلغها وعملتها ما زالا ما دفعه ضيفاً. `payer_country`: الدولة التي دفع منها يومها.
 CREATE FUNCTION public.claimed_late(_sponsorship UUID) RETURNS TABLE (continue_by date, agreed boolean, payer_country text)
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $fn$
+LANGUAGE sql STABLE SECURITY DEFINER ROWS 1 SET search_path = public AS $fn$
   SELECT CASE WHEN s.cancel_requested_at IS NULL AND s.cancel_effective_at IS NULL AND u.at > now() THEN public.cc_local_day(u.at) END,
          COALESCE(s.charge_amount, s.amount) = g.paid_amount AND COALESCE(s.charge_currency, s.currency) = g.paid_currency, g.payer_country
     FROM public.sponsorships s JOIN public.guest_supports g ON g.sponsorship_id = s.id
@@ -230,6 +230,8 @@ BEGIN
   EXECUTE replace(_def, _old, _old || $b$
              || COALESCE((SELECT jsonb_build_object('continue_by', l.continue_by) FROM public.claimed_late(s.id) l WHERE l.continue_by IS NOT NULL), '{}'::jsonb)$b$);
 END $patch$;
+-- وتُقرأ مع كلّ عودةٍ إلى الصفحة لكفالةٍ أو اثنتين: لا يُترجم استعلامها مهما قُدّر له من صفوف (ثلثُ ثانيةٍ في كلّ قراءة).
+ALTER FUNCTION public.my_giving_state() SET jit = off;
 
 -- وبطاقةٌ رُفضت في صفحة متابعتها: لا شهرَ متعثّراً ولا بطاقةَ تُحدَّث، فلم تعد جاريةً بعد. يعيد المحاولة من الصفحة نفسها.
 DO $patch$
