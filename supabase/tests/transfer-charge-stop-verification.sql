@@ -1162,4 +1162,29 @@ BEGIN
   RAISE NOTICE 'PASS — CS-38: مرجعٌ واحد لدفعات كافلٍ واحد';
 END $$;
 ROLLBACK TO t;
+
+-- CS-39 ساعة المزوّد تسبق ساعتنا أو تتأخّر عنها قليلاً: ما أُرّخ بدقيقتين قبل ضغطته «تابع الكفالة» خُصم بموافقته، ويعود به خصمُها.
+-- وما سبق ذلك وقد طلبنا الإيقاف خطأٌ يُردّ، وصل خبرُه قبل ضغطته أو بعدها أو بعد نهايتها. وما سبق طلبَنا شهرٌ عاديّ.
+DO $$
+DECLARE _s UUID; _n INTEGER := 0; _r RECORD; _j JSONB; _press TIMESTAMPTZ := now() - interval '10 minutes';
+BEGIN
+  FOR _r IN SELECT * FROM (VALUES (interval '119 seconds', 'consented'), (interval '0', 'consented'), (interval '121 seconds', 'mistake'),
+                                  (interval '3 hours', 'before')) v(early, want) LOOP
+    _n := _n + 1; _s := pg_temp.stopped(_n);
+    UPDATE public.transfer_charge_stops SET wrong_from = now() - interval '2 hours', released_at = now() - interval '1 hour', state = 'released', resume_asked_at = _press WHERE sponsorship_id = _s;
+    UPDATE public.sponsorship_billing SET provider_status_at = now() - interval '4 hours' WHERE sponsorship_id = _s;
+    _j := public.record_provider_charge(_s, 'fake', 'ev-39-' || _n, 'pay-39-' || _n, NULL, 'sub-' || _n, 50, 'USD', _press - _r.early);
+    PERFORM pg_temp.must(_j->>'outcome' = 'recorded' AND (_j->>'held')::boolean = (_r.want = 'mistake'), _r.early || ': ' || _j::text);
+    PERFORM pg_temp.must((pg_temp.stop(_s)).state = CASE _r.want WHEN 'consented' THEN 'restarted' ELSE 'released' END
+      AND pg_temp.status(_s) = CASE _r.want WHEN 'consented' THEN 'active' ELSE 'paused' END, _r.early || ': حال الإيقاف ' || (pg_temp.stop(_s)).state || ' والكفالة ' || pg_temp.status(_s));
+    PERFORM pg_temp.must(pg_temp.issues(_s, 'refund_due') = CASE _r.want WHEN 'mistake' THEN 1 ELSE 0 END, _r.early || ': وعدُ الردّ ليس كما وقع الخصم');
+    -- والحكم نفسه إن انتهت قبل أن يصل خبرُه.
+    UPDATE public.sponsorships SET status = 'cancelled', ended_at = now(), cancel_requested_at = now(), end_reason = 'sponsor_cancelled' WHERE id = _s;
+    UPDATE public.transfer_charge_stops SET state = 'ended', updated_at = now() WHERE sponsorship_id = _s;
+    PERFORM pg_temp.must((public.charge_stop_verdict(_s, _press - _r.early) = 'mistake') IS NOT DISTINCT FROM (CASE WHEN _r.want = 'mistake' THEN true WHEN _r.want = 'before' THEN NULL ELSE false END),
+      _r.early || ': انتهت فتغيّر حكمُه: ' || COALESCE(public.charge_stop_verdict(_s, _press - _r.early), 'لا شيء'));
+  END LOOP;
+  RAISE NOTICE 'PASS — CS-39: يُحكم بضغطته وبهامش دقيقتين للساعة';
+END $$;
+ROLLBACK TO t;
 ROLLBACK;

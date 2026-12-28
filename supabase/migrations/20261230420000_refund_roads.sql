@@ -18,6 +18,7 @@ BEGIN
     ('public.admin_resolve_money_issue(uuid,text)', '27e655714d6c9706b946985eea5c9197'),
     ('public.bank_refund_target(uuid)', 'bb775019842873b756afddb43b9fac63'),
     ('public.charge_hold_touch(uuid[])', '40df3663d8b4dc8c40e327befad534d9'),
+    ('public.charge_stop_verdict(uuid,timestamp with time zone)', 'dba565cc5aa2e9940acf6ede7fdc20d0'),
     ('public.refund_being_recorded(uuid)', '5b07011e935fa210f572a5609ee33b58'),
     ('public.refund_due_amount_follows()', '8c6d3c3d5f0859734ccca493f1e8e550'),
     ('public.refund_due_follows_dispute()', '7f9ddf71e260118fd8e295d6bc88530c')) v(f, was) LOOP
@@ -606,3 +607,17 @@ $n$)
     EXECUTE replace(_def, _r.was, _r.new);
   END LOOP;
 END $patch$;
+
+-- ٧) بأيّ وقتٍ يُحكم على خصم -------------------------------------------------------------------------------------
+-- ما أُرّخ من دقيقتين قبل ضغطة صاحبه «تابع» فصاعداً خُصم بموافقته: ساعة المزوّد لا تطابق ساعتنا. وما سبقها وقد طلبنا الإيقاف
+-- خطأ، وصل خبرُه قبل الضغطة أو بعدها أو بعد نهايتها. وما سبق طلبَنا شهرٌ عاديّ. فراغ: لا إيقاف.
+CREATE OR REPLACE FUNCTION public.charge_stop_verdict(_sponsorship UUID, _at TIMESTAMPTZ) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT CASE WHEN t.state IN ('released', 'ended') AND _at >= t.resume_asked_at - interval '2 minutes' THEN 'consented'
+              WHEN _at >= t.wrong_from THEN 'mistake'
+              WHEN t.state <> 'ended' THEN 'before' END
+    FROM public.transfer_charge_stops t JOIN public.sponsorships s ON s.id = t.sponsorship_id
+   WHERE t.sponsorship_id = _sponsorship AND t.state <> 'restarted'
+     AND (t.state <> 'ended' OR t.updated_at >= COALESCE(s.cancel_requested_at, s.ended_at))
+   ORDER BY t.state = 'ended', t.created_at DESC LIMIT 1
+$$;
