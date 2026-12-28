@@ -376,13 +376,19 @@ END $$;
 
 -- ١٣) ما سُجّل من مالٍ يجده المدير الثاني أوّلاً، وإن أغلق صاحبه طلبه أو سبقته مئة صفحةٍ مهجورة.
 DO $$
-DECLARE _c UUID := pg_temp.child('14'); _told UUID; _got UUID; _d UUID := pg_temp.who('admin1'); _x JSONB; _in BOOLEAN;
+DECLARE _c UUID := pg_temp.child('14'); _told UUID; _got UUID; _d UUID := pg_temp.who('admin1'); _x JSONB; _in BOOLEAN; _card UUID; _n INTEGER;
 BEGIN
   FOR _i IN 1..101 LOOP
     _got := pg_temp.fo_ask(pg_temp.who('ali'), pg_temp.child('14.' || _i), 100)::uuid;
     UPDATE public.sponsorships SET created_at = now() - interval '90 days' WHERE id = _got;
   END LOOP;
   _told := pg_temp.fo_ask(pg_temp.who('badr'), _c, 10)::uuid; PERFORM pg_temp.fo_open(_told, 'bank');
+  -- ومن يدفع الآن بالبطاقة لا ينتظر تحويلاً: لا يُعدّ ولا يُعرض، حتى تُغلق صفحته.
+  _card := pg_temp.fo_ask(pg_temp.who('omar'), pg_temp.child('16'), 100)::uuid; _n := (pg_temp.fo_as(pg_temp.who('admin2'), 'admin_awaiting_transfers()')->>'total')::int;
+  PERFORM pg_temp.fo_open(_card, 'card');
+  PERFORM pg_temp.need((pg_temp.fo_as(pg_temp.who('admin2'), 'admin_awaiting_transfers()')->>'total')::int = _n - 1, 'عُدّ من يدفع بالبطاقة بين من ينتظر تحويله');
+  PERFORM public.close_pending_payments(_card, 'checkout_expired');
+  PERFORM pg_temp.need((pg_temp.fo_as(pg_temp.who('admin2'), 'admin_awaiting_transfers()')->>'total')::int = _n, 'أُغلقت صفحته ولم يعد إلى القائمة');
   _got := pg_temp.fo_ask(pg_temp.who('ali'), pg_temp.child('15'), 100)::uuid; PERFORM pg_temp.fo_open(_got, 'bank');
   PERFORM pg_temp.fo_as(_d, format('confirm_manual_transfer(%L, 100, %L, %L, %L)', _got, 'USD', public.transfer_today(), 'OF-13'));
   PERFORM pg_temp.fo_as(pg_temp.who('ali'), format('sponsor_cancel_sponsorship(%L)', _got));

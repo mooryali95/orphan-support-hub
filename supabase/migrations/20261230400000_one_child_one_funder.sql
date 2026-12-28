@@ -730,7 +730,7 @@ BEGIN
 END $patch$;
 
 -- من ينتظر تحويلاً: ما سجّله مديرٌ وينتظر الثاني، ثم من أخذ بيانات التحويل، ثم الباقي، والأقدم أوّلاً. كان يقرأ أقدم مئة طلبٍ أيّاً
--- كانت، فتُخفي المهجورةُ مالاً وصل.
+-- كانت، فتُخفي المهجورةُ مالاً وصل. ومن يدفع الآن بالبطاقة وحدها ليس بينهم: لا يُسجَّل له تحويل (`transfer_recordable`).
 CREATE FUNCTION public.admin_awaiting_transfers() RETURNS jsonb
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $$
 BEGIN
@@ -742,7 +742,7 @@ BEGIN
                   WHEN EXISTS (SELECT 1 FROM public.sponsorship_payments p WHERE p.sponsorship_id = s.id AND p.status = 'pending' AND COALESCE(p.provider, 'manual') = 'manual') THEN 'announced'
                   ELSE 'asked' END AS mark
         FROM public.sponsorships s LEFT JOIN public.manual_transfer_recordings r ON r.sponsorship_id = s.id
-       WHERE s.status = 'pending_payment' OR r.sponsorship_id IS NOT NULL),
+       WHERE (s.status = 'pending_payment' OR r.sponsorship_id IS NOT NULL) AND public.transfer_recordable(s)),
     q AS (SELECT w.*, row_number() OVER (ORDER BY array_position(ARRAY['recorded', 'announced', 'asked'], w.mark), w.created_at, w.id) AS n FROM w)
     SELECT jsonb_build_object('total', (SELECT count(*) FROM w), 'rows', COALESCE(jsonb_agg(jsonb_build_object('id', q.id, 'amount', q.amount, 'currency', q.currency,
              'type', q.type, 'created_at', q.created_at, 'name', o.display_name, 'code', o.code, 'mark', q.mark) ORDER BY q.n), '[]'::jsonb))

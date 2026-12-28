@@ -23,7 +23,7 @@ const TransferReconcile = lazy(() =>
  */
 const COPY = defineCopy("components/admin/AwaitingTransfers", {
   ar: {
-    empty: "لا توجد كفالات عالقة بانتظار الدفع.",
+    empty: "لا تحويلات بانتظار التأكيد.",
     next: "حين يختار كافلٌ التحويل البنكي تظهر كفالته هنا لتطابقها بما وصل.",
     name: "تحويلات بانتظار التأكيد",
     title: (n: number) => `تحويلات بانتظار التأكيد (${n})`,
@@ -39,7 +39,7 @@ const COPY = defineCopy("components/admin/AwaitingTransfers", {
     reconcile: "مطابقة التحويل",
   },
   en: {
-    empty: "No sponsorships are waiting for payment.",
+    empty: "No transfers are awaiting confirmation.",
     next: "When a sponsor chooses bank transfer, the sponsorship appears here for you to match.",
     name: "Transfers awaiting confirmation",
     title: (n: number) => `Transfers awaiting confirmation (${n})`,

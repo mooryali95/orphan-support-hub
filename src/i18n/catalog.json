@@ -1298,10 +1298,10 @@
    "file": "src/components/admin/AwaitingTransfers.tsx"
   },
   "components/admin/AwaitingTransfers.empty": {
-   "en": "No sponsorships are waiting for payment.",
-   "ar": "لا توجد كفالات عالقة بانتظار الدفع.",
+   "en": "No transfers are awaiting confirmation.",
+   "ar": "لا تحويلات بانتظار التأكيد.",
    "kind": "text",
-   "hash": "e170c57f8385",
+   "hash": "a247c6ab1bd0",
    "file": "src/components/admin/AwaitingTransfers.tsx"
   },
   "components/admin/AwaitingTransfers.mark.announced": {
