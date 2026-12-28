@@ -374,6 +374,8 @@ BEGIN
       IF _n > 0 AND NOT EXISTS (SELECT 1 FROM public.sponsorships WHERE id = _x.s AND status IN ('active', 'paused')) THEN PERFORM pg_temp.broken('C8 انتهت كفالةٌ دُفع بعد شهرها الأوّل', _op); END IF;
     END IF;
     IF _a IS NOT NULL THEN INSERT INTO pg_temp.mc_told_back VALUES (_x.source, _a); END IF;
+    -- نوزعت، ولو خرج ما سُجّل من بنكنا بعد منازعتها.
+    IF _op = 'dispute' THEN INSERT INTO pg_temp.mc_fought VALUES (_x.source) ON CONFLICT DO NOTHING; ELSIF _op = 'dispute_won' THEN DELETE FROM pg_temp.mc_fought WHERE source = _x.source; END IF;
     RETURN 'p' || _x.n || ' ' || COALESCE(_a::text, '') || ' ' || pg_temp.said(_j);
   WHEN 'hold' THEN
     SELECT m.*, s.orphan_id INTO _x FROM pg_temp.mc_src m JOIN public.sponsorships s ON s.id = m.s ORDER BY hashtextextended(m.n::text, _r) LIMIT 1;
@@ -675,7 +677,7 @@ BEGIN
       IF _x.kind = 'payment' THEN _j := public.mark_provider_payment(_x.s, 'fake', _x.ref, NULL, _t, _a, 'e' || _log, 'r' || _log, _x.cur);
       ELSE _j := public.mark_guest_payment(_x.source, _t, _a, _x.ref, 'e' || _log, 'r' || _log, _x.cur); END IF; END LOOP;
     IF _a IS NOT NULL THEN INSERT INTO pg_temp.mc_told_back VALUES (_x.source, _a);
-    ELSIF (SELECT state FROM public.paid_sums WHERE source_id = _x.source) <> 'disputed' THEN INSERT INTO pg_temp.mc_fought VALUES (_x.source); END IF;
+    ELSE INSERT INTO pg_temp.mc_fought VALUES (_x.source) ON CONFLICT DO NOTHING; END IF;
     RETURN concat(_pre, 'p', _x.n, ' ', _t, ' ', _a);
   END CASE;
 -- خطأُ دالّةٍ في وجه نداءٍ لا محلّ له رفضٌ كغيره. وما عداه (قيدٌ فريد، أو قسمةٌ على صفر، أو مفتاحٌ غائب) فشل.
