@@ -182,10 +182,10 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public SET jit = off AS $
          CASE WHEN s.early OR a.received_on IS NULL THEN a.currency ELSE a.received_currency END, s.pending, s.due, s.rest,
          CASE WHEN s.handed IS NOT NULL AND s.refused IS NULL AND NOT s.pending AND a.waits IS NULL AND LEAST(s.there, a.cash) > 0 THEN LEAST(s.there, a.cash) END,
          a.undistributed, a.waiting, o.n, a.before_gap,
-         o.n = 0 AND o.gaps = 0 AND a.before_gap <= 0 AND (a.received_on IS NULL OR (a.waits IS NULL AND a.leftover = 0 AND a.undistributed >= a.waiting)),
+         o.n = 0 AND a.before_gap <= 0 AND (a.received_on IS NULL OR (a.waits IS NULL AND a.leftover = 0 AND a.undistributed >= a.waiting)),
          CASE WHEN o.n = 0 AND a.received_on IS NOT NULL THEN GREATEST(a.undistributed - a.waiting, 0) - a.leftover ELSE 0 END, a.leftover
-    FROM s CROSS JOIN a CROSS JOIN (SELECT count(*) FILTER (WHERE s.step = 'gap' AND s.status = 'returned') AS gaps,
-                                           (count(*) FILTER (WHERE s.step NOT IN ('done', 'waits') AND NOT (s.step = 'gap' AND s.status = 'returned')))::int AS n FROM s) o
+    -- وما عاد ناقصاً لا يُعدّ هنا: ما ينقصه في `leftover` أو `before_gap`، وبهما لا يُغلق.
+    FROM s CROSS JOIN a CROSS JOIN (SELECT (count(*) FILTER (WHERE s.step NOT IN ('done', 'waits') AND NOT (s.step = 'gap' AND s.status = 'returned')))::int AS n FROM s) o
 $$;
 -- ═══════════════════════════════════════════════════════════════
 -- ٢) من يقبل يُقال له في لحظته، ويُذكَّر كلّ يومين حتى يُقبل
