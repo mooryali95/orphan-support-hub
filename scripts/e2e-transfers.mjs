@@ -793,12 +793,76 @@ async function run(browser, base, names, { lang, vp }) {
   await p.locator("[data-transfer-turns] button").click();
   await p.locator('[data-lines=mine] [data-transfer-line="2"] [data-open-slip]').click();
   await p.locator("[data-confirm]:not([disabled])").click();
-  // وأسرةٌ لا يُوصل إليها يعود باقيها: طريقٌ عند المعتمِد، لا انتظارٌ بلا نهاية.
+  // ١٤) وبقي لغيره من نصيبه بعد أن سُلّم: تقول الجهة إنها لم تصل إلى أسرته، وما سُلّم لها يبقى كما هو.
+  p = await as("owner");
+  const grown = p.locator("[data-org-row][data-state=more]");
+  await grown.first().waitFor();
+  while (await grown.count()) {
+    const n = await grown.first().getAttribute("data-org-row");
+    if (!(await row(n).locator("[data-cannot]").count()))
+      await row(n).locator("[data-row-toggle]").click();
+    await row(n).locator("[data-cannot]").click();
+    await row(n).locator("[data-problem-form] input").first().check();
+    await row(n).locator("[data-problem-form] button[type=submit]").click();
+    await p.locator(`[data-org-row="${n}"][data-state=rest]`).waitFor();
+  }
+  await at(p, "org, the rest is stuck");
+  // لا إيصال يُفتح: يُسأل المؤكِّد أيُنتظر لها، ولا يُدعى إلى فتح إيصالٍ أكّده.
+  p = await as("confirmer");
+  await p.locator("[data-transfer-turns] button").click();
+  await next(p, "absent");
+  const wait = p.locator("[data-lines=mine] [data-reason-step=rest-wait]");
+  const stuck = await wait.count();
+  if (stuck !== (await p.locator("[data-lines=mine] [data-transfer-line]").count()))
+    bad("the rest is stuck", "a line called for has no button to answer it");
+  await at(p, "the rest is stuck");
+  // ومن لا يُنتظر يعود باقيه: يُقال قبل الضغط إنه لا يُرسل إلى أسرته من نفسه.
   p = await as("approver");
   await p.locator("[data-open-batch]").first().click();
-  await next(p, "wait_handover");
-  await p.locator("[data-transfer-next] [data-reason-step=return]").waitFor();
-  await at(p, "the rest of a share waits");
+  await next(p, "wait_absent");
+  await p.locator("[data-rest] [data-reason-step=return]").first().click();
+  const gone = p.locator("[data-reason-form=return]");
+  if (!/لا يُرسل إليها من نفسه|not sent to the family again/.test(await gone.innerText()))
+    bad("the rest came back", "it does not say the money is not sent again by itself");
+  await at(p, "the rest came back");
+  await gone.locator("input").nth(2).fill("RT-78");
+  await gone.locator("input").last().fill(say("سافرت الأسرة", "the family moved away"));
+  await gone.locator("button[type=submit]").click();
+  await gone.waitFor({ state: "detached" });
+  const seen = async () => {
+    p = await as("confirmer");
+    await p.locator("[data-transfer-turns] button").click();
+    await next(p, "decide_return");
+    f = await reason(p, "return-yes", say("رأيته في كشف البنك", "seen in the bank statement"));
+    await f.locator("button[type=submit]").click();
+    await f.waitFor({ state: "detached" });
+  };
+  await seen();
+  await next(p, "absent");
+  for (let left = stuck - 1; left > 0; left -= 1) {
+    f = await reason(p, "rest-wait", say("ترجع بعد أسبوع", "back in a week"));
+    await f.locator("button[type=submit]").click();
+    await f.waitFor({ state: "detached" });
+  }
+  // وما وصل متأخّراً من نصيب من غادر لا صاحب له عند الجهة: يُعاد، ومبلغُه في البطاقة هو ما يُقبل.
+  await next(p, "wait_remainder");
+  if (world.batch.closed)
+    bad("the remainder", "it closed while money at the organization is unnamed");
+  p = await as("approver");
+  await p.locator("[data-transfer-turns] button").click();
+  await next(p, "remainder");
+  if (!(await p.locator("[data-transfer-next]").innerText()).includes("1.75"))
+    bad("the remainder", "1.75 is not on the screen");
+  await at(p, "the remainder");
+  await p.locator("[data-transfer-next] [data-reason-step=return]").click();
+  await gone.locator("input").nth(1).fill("RT-79");
+  await gone.locator("input").last().fill(say("لا صاحب له", "nobody is owed it"));
+  await gone.locator("button[type=submit]").click();
+  await gone.waitFor({ state: "detached" });
+  await seen();
+  await next(p, "closed");
+  if (!world.batch.closed) bad("the rest came back", "the batch is still open");
+  await at(p, "closed, the rest of a share came back");
 
   for (const x of Object.values(pages)) await x.context().close();
 
