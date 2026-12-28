@@ -7,7 +7,9 @@ describe("guest first: browsing and giving never wait for a sign in", () => {
   it("a guest on a child page sees the guest monthly payment first, sign in second", () => {
     const src = read("./orphans.$orphanId.tsx");
     expect(src.indexOf("<GuestChildMonthly")).toBeLessThan(src.indexOf("data-sponsor-sign-in"));
-    expect(src).toContain('variant={cadence === "monthly" ? "outline" : "default"}');
+    // وحين لا يسع الطفل ضيفاً فالدخول هو الطريق، لا زرٌّ ثانوي.
+    expect(src).toContain('const guestMonthly = !user && cadence === "monthly"');
+    expect(src).toContain('variant={guestMonthly ? "outline" : "default"}');
     expect(read("../components/support/GuestChildMonthly.tsx")).not.toContain('variant="outline"');
   });
 

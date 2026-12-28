@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9232,
+ "count": 9234,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -44982,6 +44982,13 @@
    "hash": "7863782b7126",
    "file": "src/lib/activity-words.ts"
   },
+  "lib/activity-words.actions.payment.manual_withdrawn": {
+   "en": "withdrew a recorded bank transfer",
+   "ar": "سحب تسجيل تحويلٍ بنكيّ",
+   "kind": "text",
+   "hash": "8323a5789468",
+   "file": "src/lib/activity-words.ts"
+  },
   "lib/activity-words.actions.payment.refused": {
    "en": "recorded a sponsorship payment the bank refused",
    "ar": "رفض البنك دفعة كفالة",
@@ -45092,6 +45099,13 @@
    "ar": "انتهى اشتراك كفالةٍ عند مزوّد الدفع",
    "kind": "text",
    "hash": "9cd99623b8b2",
+   "file": "src/lib/activity-words.ts"
+  },
+  "lib/activity-words.actions.sponsorship.request_ended": {
+   "en": "closed a sponsorship request that was not paid",
+   "ar": "أغلق طلب كفالةٍ لم يُدفع",
+   "kind": "text",
+   "hash": "a92093409ee9",
    "file": "src/lib/activity-words.ts"
   },
   "lib/activity-words.actions.sponsorship.resumed": {
