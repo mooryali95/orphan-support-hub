@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { GIVING_COPY } from "@/config/giving-tracks";
+
 import { inboxLine, inboxTitle } from "./inbox-line";
 import { MONEY_LINES } from "./money-line";
 import { loadMoneyWords } from "./money-words";
@@ -238,9 +240,10 @@ describe("سطر بند المال بلغة قارئه", () => {
         "Bank transfer · $50 · reference 1A2B3C4D",
       );
       expect(plain(inboxLine("pledge", "250.00 USD · country", "en"))).toBe("$250 · For a country");
-      for (const title of ["دعم عيني", "بناء أهلية"]) {
+      for (const kind of ["in_kind", "qualification"] as const) {
+        const title = GIVING_COPY.ar.tracks[kind].name;
         expect(inbox).toContain(`'${title}'`);
-        expect(inboxTitle("pledge", title, "en")).not.toMatch(ARABIC);
+        expect(inboxTitle("pledge", title, "en")).toBe(GIVING_COPY.en.tracks[kind].name);
       }
     });
 

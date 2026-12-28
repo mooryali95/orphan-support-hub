@@ -1,3 +1,4 @@
+import { GIVING_COPY, GIVING_TRACKS, givingCopy } from "@/config/giving-tracks";
 import { copyOf, defineCopy, type Locale } from "@/lib/locale";
 
 /**
@@ -6,10 +7,7 @@ import { copyOf, defineCopy, type Locale } from "@/lib/locale";
  */
 export const MONEY_LINES = /* @__PURE__ */ defineCopy("components/admin/today/money-line", {
   ar: {
-    titles: { payment: "دفعة", in_kind: "دعم عيني", qualification: "بناء أهلية" } as Record<
-      string,
-      string
-    >,
+    payment: "دفعة",
     amounts: " و",
     months: "، ",
     parts: {
@@ -76,11 +74,7 @@ export const MONEY_LINES = /* @__PURE__ */ defineCopy("components/admin/today/mo
     } as Record<string, string>,
   },
   en: {
-    titles: {
-      payment: "Payment",
-      in_kind: "In kind support",
-      qualification: "Building capability",
-    } as Record<string, string>,
+    payment: "Payment",
     amounts: " and ",
     months: ", ",
     parts: {
@@ -162,10 +156,11 @@ const shapes = /* @__PURE__ */ Object.entries(MONEY_LINES.ar.parts).map(
     ] as const,
 );
 
-/** بندُ مالٍ لا طفل له: عنوانه من كلام القاعدة («دفعة»)، فيُقال بلغة قارئه. */
+/** بندُ مالٍ لا طفل له: عنوانه من كلام القاعدة («دفعة»، أو اسمُ نوع العطاء)، فيُقال بلغة قارئه. */
 export const moneyTitle = (title: string, locale: Locale) => {
-  const known = Object.entries(MONEY_LINES.ar.titles).find(([, text]) => text === title);
-  return known ? copyOf(MONEY_LINES, locale).titles[known[0]]! : title;
+  if (title === MONEY_LINES.ar.payment) return copyOf(MONEY_LINES, locale).payment;
+  const track = GIVING_TRACKS.find((k) => GIVING_COPY.ar.tracks[k].name === title);
+  return track ? givingCopy(locale).tracks[track].name : title;
 };
 
 /** قطعةٌ من سطر بند المال بلغة قارئها. وما ليس من كلام القاعدة (مبلغٌ أو مرجع) كما هو. */

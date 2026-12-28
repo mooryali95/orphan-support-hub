@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9252,
+ "count": 9251,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -20770,25 +20770,11 @@
    "hash": "d67fe6ad5bc5",
    "file": "src/components/admin/today/money-line.ts"
   },
-  "components/admin/today/money-line.titles.in_kind": {
-   "en": "In kind support",
-   "ar": "دعم عيني",
-   "kind": "text",
-   "hash": "152cd22e43f6",
-   "file": "src/components/admin/today/money-line.ts"
-  },
-  "components/admin/today/money-line.titles.payment": {
+  "components/admin/today/money-line.payment": {
    "en": "Payment",
    "ar": "دفعة",
    "kind": "text",
    "hash": "799039df5e4c",
-   "file": "src/components/admin/today/money-line.ts"
-  },
-  "components/admin/today/money-line.titles.qualification": {
-   "en": "Building capability",
-   "ar": "بناء أهلية",
-   "kind": "text",
-   "hash": "f5b188d69684",
    "file": "src/components/admin/today/money-line.ts"
   },
   "components/admin/transfer-reconcile.accept": {
@@ -44941,6 +44927,13 @@
    "ar": "حدّث مجموعة أطفال",
    "kind": "text",
    "hash": "c74a2ee98ecb",
+   "file": "src/lib/activity-words.ts"
+  },
+  "lib/activity-words.actions.guest_support.dispute_won": {
+   "en": "recorded a won dispute on a guest's payment",
+   "ar": "سجّل ربح اعتراضٍ على دفعة زائر",
+   "kind": "text",
+   "hash": "7c59ff09e7f0",
    "file": "src/lib/activity-words.ts"
   },
   "lib/activity-words.actions.guest_support.reviewed": {

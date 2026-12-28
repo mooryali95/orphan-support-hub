@@ -170,7 +170,7 @@ BEGIN
          WHERE r.status = 'submitted'
         UNION ALL
         SELECT 'pledge', p.id,
-               CASE p.kind WHEN 'in_kind' THEN 'دعم عيني' ELSE 'بناء أهلية' END,
+               CASE p.kind WHEN 'in_kind' THEN 'تبرع عيني' ELSE 'تبرع تأهيل' END,
                p.amount::text || ' ' || p.currency || ' · ' || p.target_type, p.created_at
           FROM public.support_pledges p WHERE p.status = 'pending'
         UNION ALL

@@ -73,7 +73,7 @@ it("لوح التعهّد لا يُظهر رمزاً من القاعدة ولا 
   const item = {
     kind: "pledge",
     id: "p1",
-    title: "دعم عيني",
+    title: "تبرع عيني",
     subtitle: "250 USD · country",
     created_at: "2026-12-23T11:32:32Z",
   } as const;
