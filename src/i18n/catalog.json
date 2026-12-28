@@ -1,6 +1,6 @@
 {
  "version": 1,
- "count": 9454,
+ "count": 9457,
  "entries": {
   "account/mfa.badge": {
    "en": "Verified session (aal2)",
@@ -2416,11 +2416,25 @@
    "hash": "1644ceef59ec",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
+  "components/admin/GuestReviewPanel.settled": {
+   "en": "Another admin settled this support before you, so what you pressed was not recorded. What they wrote is under “Acknowledged reviews”.",
+   "ar": "سوّى مديرٌ آخر هذا الدعم قبلك، فلم يُسجَّل ما ضغطته. ما كتبه في «سجلّ المراجعات المُقرّة».",
+   "kind": "text",
+   "hash": "45202a1c8c29",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
   "components/admin/GuestReviewPanel.stale": {
    "en": "What is on the screen changed after you opened it, so nothing was recorded. We refreshed it. Check the item, then continue.",
    "ar": "تغيّر ما على الشاشة بعد أن فتحتها، فلم يُسجَّل شيء. حدّثناها. راجع البند ثم أكمل.",
    "kind": "text",
    "hash": "119f571526c6",
+   "file": "src/components/admin/GuestReviewPanel.tsx"
+  },
+  "components/admin/GuestReviewPanel.staleUnread": {
+   "en": "What is on the screen changed after you opened it, so nothing was recorded. We could not refresh it, so what you see is old. Reload the page before you decide.",
+   "ar": "تغيّر ما على الشاشة بعد أن فتحتها، فلم يُسجَّل شيء. ولم نستطع تحديثها، فما تراه قديم. أعد تحميل الصفحة قبل أن تقرّر.",
+   "kind": "text",
+   "hash": "f0d4404ba6c3",
    "file": "src/components/admin/GuestReviewPanel.tsx"
   },
   "components/admin/GuestReviewPanel.status.claimed": {
@@ -15237,6 +15251,13 @@
    "ar": "تغيّر ما على الشاشة بعد أن فتحتها، فلم يُسجَّل شيء. حدّثناها. راجع البند ثم أكمل.",
    "kind": "text",
    "hash": "119f571526c6",
+   "file": "src/components/admin/decisions/money-issues.ts"
+  },
+  "components/admin/decisions/money-issues.staleUnread": {
+   "en": "What is on the screen changed after you opened it, so nothing was recorded. We could not refresh it, so what you see is old. Reload the page before you decide.",
+   "ar": "تغيّر ما على الشاشة بعد أن فتحتها، فلم يُسجَّل شيء. ولم نستطع تحديثها، فما تراه قديم. أعد تحميل الصفحة قبل أن تقرّر.",
+   "kind": "text",
+   "hash": "f0d4404ba6c3",
    "file": "src/components/admin/decisions/money-issues.ts"
   },
   "components/admin/decisions/money-issues.unknown": {
