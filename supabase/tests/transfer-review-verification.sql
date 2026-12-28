@@ -643,14 +643,16 @@ BEGIN
   PERFORM pg_temp.want('رُفع', 'approver', format('admin_transfer_exclusion_lift(%L, %L)', _e, 'الكشف سليم'), 'ok');
   PERFORM pg_temp.is('ثم يُرسل', pg_temp.verdict(_g), 'ok');
 
-  -- ومانعٌ غير الحجز يبقى مانعاً: تجميدٌ يعيده دعماً لبلده كما كان.
+  -- ومعه تجميدٌ على الملفّ: الطفل له كذلك، والجواب نفسه (20261230430000).
   _g2 := public.create_guest_child_support(pg_temp.child(2), 50, 'USD', repeat('b', 64), NULL, 'SA', 'explicit');
   UPDATE public.guest_supports SET provider = 'fake', provider_checkout_id = 'co-14' WHERE id = _g2;
   UPDATE auth.users SET email = 'tw-viewer@example.test' WHERE id = pg_temp.who('viewer');
   PERFORM public.record_guest_payment(_g2, 'fake', 'co-14', 'pay-14', 'cus', 'sub-14', 'tw-viewer@example.test', 50, 'USD', now() - interval '40 minutes');
   PERFORM pg_temp.want('حجزٌ', 'approver', format('admin_transfer_exclusion_set(%L, %L, %L, %L)', 'child', pg_temp.child(2), 'amount', 'نراجع سطراً'), 'ok');
   INSERT INTO public.orphan_freezes (orphan_id, reason, frozen_by) VALUES (pg_temp.child(2), 'تجميدٌ للبيانات', pg_temp.who('officer'));
-  PERFORM pg_temp.is('حجزٌ وتجميد', pg_temp.as_user('viewer', format('claim_guest_support(%L)', repeat('b', 64)))->>'code', 'claimed_general');
+  PERFORM pg_temp.is('حجزٌ وتجميد', pg_temp.as_user('viewer', format('claim_guest_support(%L)', repeat('b', 64)))->>'code', 'resume_needed');
+  PERFORM pg_temp.is('والطفل له', (SELECT concat_ws('/', g.status, g.pledge_id IS NULL, s.status, s.orphan_id = pg_temp.child(2)) FROM public.guest_supports g
+    JOIN public.sponsorships s ON s.id = g.sponsorship_id WHERE g.id = _g2), 'claimed/t/paused/t');
   RAISE NOTICE 'PASS — TR-13: الحجز لا يأخذ من الضيف طفله الذي دفع له';
 END $$;
 ROLLBACK TO tr;

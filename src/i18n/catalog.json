@@ -43647,10 +43647,10 @@
    "file": "src/lib/email-templates/copy.ts"
   },
   "email/templates.kinds.other:sponsorship_not_resumed.0": {
-   "en": "The child is open again",
-   "ar": "عاد الطفل متاحاً",
+   "en": "The child is no longer held",
+   "ar": "انتهت مدّة الحفظ",
    "kind": "text",
-   "hash": "1f8228739df8",
+   "hash": "3a56ddca97ec",
    "file": "src/lib/email-templates/copy.ts"
   },
   "email/templates.kinds.other:sponsorship_not_resumed.1": {
@@ -52446,10 +52446,10 @@
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_not_resumed.body": {
-   "en": "The monthly sponsorship was not resumed in time, so the child is open to other sponsors again. The first month you paid stays as support for the child.",
+   "en": "The monthly sponsorship was not resumed in time, so it ended. What you paid is recorded in My impact.",
    "ar": "",
    "kind": "text",
-   "hash": "20810574c206",
+   "hash": "f4d33e88b2be",
    "file": "src/lib/notification-text.ts"
   },
   "notifications/kinds.kinds.other:sponsorship_not_resumed.title": {
@@ -58309,10 +58309,10 @@
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.linkedResume": {
-   "en": "Your sponsorship is linked to your account. Charging is stopped, and we will charge nothing without your consent. We hold the child for you until the reservation ends, then the child becomes available again.",
-   "ar": "ربطنا الكفالة بحسابك. التحصيل موقوف، ولن نحصّل شيئاً دون موافقتك. نحفظ الطفل لك حتى نهاية مدّة الحجز، ثم يعود متاحاً للكفالة.",
+   "en": "Your sponsorship is linked to your account. Charging is stopped, and we will charge nothing without your consent. We hold the child for you until the reservation ends.",
+   "ar": "ربطنا الكفالة بحسابك. التحصيل موقوف، ولن نحصّل شيئاً دون موافقتك. نحفظ الطفل لك حتى نهاية مدّة الحجز.",
    "kind": "text",
-   "hash": "ea6a430eb588",
+   "hash": "5e9188b930ae",
    "file": "src/routes/support_.thanks.tsx"
   },
   "routes/support.thanks.localAmount": {

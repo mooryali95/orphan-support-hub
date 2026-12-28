@@ -148,7 +148,7 @@ export const NOTIFICATION_TEXT_COPY = defineCopy("notifications/kinds", {
       },
       "other:sponsorship_not_resumed": {
         title: "The child is no longer held for you",
-        body: "The monthly sponsorship was not resumed in time, so the child is open to other sponsors again. The first month you paid stays as support for the child.",
+        body: "The monthly sponsorship was not resumed in time, so it ended. What you paid is recorded in My impact.",
       },
       report_published: {
         title: "A new impact report is published",
