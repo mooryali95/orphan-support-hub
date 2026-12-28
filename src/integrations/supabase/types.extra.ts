@@ -940,7 +940,10 @@ export type OrphanCardRow = {
   status: string;
   org_id: string | null;
   created_at: string;
+  /** ما يُكفل منه الآن: الحاجة بعد من يكفله ومن يدفع له في هذه اللحظة. */
   gap: number;
+  /** يدفع له كافلٌ الآن ولم يبقَ لغيره شيء. */
+  reserved?: boolean;
   building: boolean;
   waiting_days: number;
   /** إشارات الثقة — مجاميع لا محتوى (انظر 20260928100000_profile_trust). */

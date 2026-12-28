@@ -5,6 +5,7 @@ import { intensityOf, metricOf, metricText, parseLayer, rankOf } from "./layers"
 const full: GeoCount = {
   total: 20,
   sponsored: 8,
+  waiting: 11,
   small: false,
   gap: 480,
   currency: "USD",
@@ -13,6 +14,7 @@ const full: GeoCount = {
 const noSplit: GeoCount = {
   total: 9,
   sponsored: null,
+  waiting: 7,
   small: false,
   gap: 120,
   currency: "EUR",
@@ -21,6 +23,7 @@ const noSplit: GeoCount = {
 const small: GeoCount = {
   total: null,
   sponsored: null,
+  waiting: null,
   small: true,
   gap: null,
   currency: null,
@@ -35,11 +38,13 @@ describe("طبقات الخريطة", () => {
   });
 
   it("القيمة بحسب الطبقة، والمحجوب null", () => {
-    expect(metricOf("waiting", full)).toBe(12);
+    // من لم يُكفل اثنا عشر، وواحدٌ منهم يدفع له كافلٌ الآن: القائمة تفتح أحد عشر.
+    expect(metricOf("waiting", full)).toBe(11);
     expect(metricOf("impact", full)).toBe(40);
     expect(metricOf("gap", full)).toBe(480);
-    // تقسيمٌ محجوب: «ينتظرون» يعرض العدد كلّه، و«الأثر» لا يعرض شيئاً.
-    expect(metricOf("waiting", noSplit)).toBe(9);
+    // تقسيمٌ محجوب: «ينتظرون» عددُ قائمته لا العدد كلّه، و«الأثر» لا يعرض شيئاً.
+    expect(metricOf("waiting", noSplit)).toBe(7);
+    expect(metricOf("waiting", small)).toBeNull();
     expect(metricOf("impact", noSplit)).toBeNull();
     expect(metricOf("gap", small)).toBeNull();
     expect(metricOf("waiting", undefined)).toBeNull();
@@ -53,7 +58,7 @@ describe("طبقات الخريطة", () => {
   });
 
   it("النصّ: عددٌ أو نسبةٌ أو مبلغٌ بعملته، والمحجوب بنصّه", () => {
-    expect(metricText("waiting", full, "en", "few")).toBe("12");
+    expect(metricText("waiting", full, "en", "few")).toBe("11");
     expect(metricText("impact", full, "en", "few")).toBe("40%");
     expect(metricText("gap", noSplit, "en", "few")).toContain("120");
     expect(metricText("gap", noSplit, "en", "few")).toContain("€");

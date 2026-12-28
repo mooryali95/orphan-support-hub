@@ -2071,7 +2071,6 @@ export function WorldMap({
                       }
                       // التقسيم يأتي من القاعدة محجوباً إن صغر أحد شقّيه.
                       const split = s.total != null && s.sponsored != null;
-                      const need = split ? s.total! - s.sponsored! : null;
                       const pct = split
                         ? Math.round((s.sponsored! / Math.max(1, s.total!)) * 100)
                         : 0;
@@ -2115,7 +2114,7 @@ export function WorldMap({
                                 <div className="flex gap-1">
                                   <dt className="text-muted-foreground">{c$.waiting}</dt>
                                   <dd className="font-semibold tabular-nums text-bridge-ink">
-                                    {shown(need, locale)}
+                                    {shown(s.waiting, locale)}
                                   </dd>
                                 </div>
                               </dl>

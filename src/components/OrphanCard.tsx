@@ -14,6 +14,8 @@ const COPY = defineCopy("components/OrphanCard", {
   ar: {
     full: "اكتملت الكفالة",
     needs: "بحاجة لكافل",
+    reserved: "محجوزٌ الآن",
+    reservedLine: "كافلٌ يُتمّ دفعه الآن",
     female: "أنثى",
     male: "ذكر",
     years: "سنة",
@@ -29,6 +31,8 @@ const COPY = defineCopy("components/OrphanCard", {
   en: {
     full: "Fully sponsored",
     needs: "Needs a sponsor",
+    reserved: "Reserved now",
+    reservedLine: "A sponsor is completing a payment now",
     female: "Girl",
     male: "Boy",
     years: "years",
@@ -75,7 +79,8 @@ export function OrphanCard({ orphan }: { orphan: PublicOrphan }) {
   const c = useCopy(COPY);
   const percent = fundingPercent(orphan.monthly_need, orphan.funded_monthly);
   const full = orphan.status === "fully_sponsored" || percent >= 100;
-  const gap = Math.max(0, Number(orphan.monthly_need) - Number(orphan.funded_monthly));
+  // من القاعدة بعد من يدفع له الآن، لا بالطرح هنا.
+  const gap = Number(orphan.gap);
   const surplus = Math.max(0, Number(orphan.funded_monthly) - Number(orphan.monthly_need));
 
   return (
@@ -99,10 +104,12 @@ export function OrphanCard({ orphan }: { orphan: PublicOrphan }) {
           className={
             full
               ? "bg-shore-thrive absolute end-3 top-3 text-primary-foreground"
-              : "bg-shore-need absolute end-3 top-3 text-primary-foreground"
+              : orphan.reserved
+                ? "bg-secondary text-foreground absolute end-3 top-3"
+                : "bg-shore-need absolute end-3 top-3 text-primary-foreground"
           }
         >
-          {full ? c.full : c.needs}
+          {full ? c.full : orphan.reserved ? c.reserved : c.needs}
         </Badge>
       </div>
 
@@ -163,6 +170,8 @@ export function OrphanCard({ orphan }: { orphan: PublicOrphan }) {
                   </span>
                 )}
               </span>
+            ) : orphan.reserved ? (
+              <span className="text-sm font-bold">{c.reservedLine}</span>
             ) : (
               <span className="text-sm font-bold">
                 <span className="text-foreground tabular-nums">

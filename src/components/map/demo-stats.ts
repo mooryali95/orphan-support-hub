@@ -22,6 +22,7 @@ export function toMapStats(geo: Geo): MapStats {
       value: c.value,
       total: c.total,
       sponsored: c.sponsored,
+      waiting: c.waiting,
       small: c.small,
       gap: c.gap,
       currency: c.currency,

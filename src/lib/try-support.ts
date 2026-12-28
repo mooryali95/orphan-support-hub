@@ -76,6 +76,7 @@ export function tryMapStats(): MapStats {
   const count = (total: number) => ({
     total,
     sponsored: null,
+    waiting: total,
     small: false,
     gap: null,
     currency: null,
