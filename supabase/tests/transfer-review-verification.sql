@@ -383,9 +383,12 @@ BEGIN
   PERFORM pg_temp.want('ثم أقلّ بثمانيةٍ في المئة', 'owner', format('org_batch_received(%L, %L, 27500, %L)', _b, _t, 'LKR'), 'ok');
   _j := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'batch'; PERFORM pg_temp.is('لا يُسكت عنه', concat_ws(' ', _j->>'received_state', _j->>'rate_doubt'), 'unverified far');
   PERFORM pg_temp.want('ثم إلى ما وصل', 'owner', format('org_batch_received(%L, %L, 29400, %L)', _b, _t, 'LKR'), 'ok');
+  _x := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'batch'->>'received_state'; PERFORM pg_temp.is('أُنقص ثم زِيد: ينتظر من يقبله ولو وافق السعر', _x, 'unverified');
+  PERFORM pg_temp.want('يقبله مدير', 'plain', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك'), 'ok');
+  PERFORM pg_temp.want('ثم زاد قليلاً ووافق السعر', 'owner', format('org_batch_received(%L, %L, 29500, %L)', _b, _t, 'LKR'), 'ok');
   _x := pg_temp.as_user('plain', format('transfer_batch_get(%L)', _b))->'batch'->>'received_state'; PERFORM pg_temp.is('يوافق السعر', _x, 'ok');
   PERFORM pg_temp.want('لا قبول لما لا يحتاجه', 'plain', format('transfer_received_accept(%L, %L)', _b, 'رأيت إشعار البنك'), 'bad_state');
-  PERFORM pg_temp.want('سُلّم', 'owner', pg_temp.hand(_d, 29400, pg_temp.upload(_d), 'LKR'), 'ok');
+  PERFORM pg_temp.want('سُلّم', 'owner', pg_temp.hand(_d, 29500, pg_temp.upload(_d), 'LKR'), 'ok');
   PERFORM pg_temp.seen(_d); _j := pg_temp.as_user('confirmer', format('transfer_confirm_delivery(%L)', _d));
   PERFORM pg_temp.is('ويُغلق', (_j->>'ok') || '/' || (_j->>'closed'), 'true/true');
   -- ولا يُغلق على مبلغٍ لم يُصدَّق ولو كان كلّ من فيه ينتظر أسرته.
