@@ -6,12 +6,14 @@
 //   الرابط، وثبات لوحة الدفع، وقائمة الدول تُغلق حيث تغطّي بطاقة المكان.
 // - وعلى اللوح بالإنجليزية: مبدّل القاعة لا يغطّي مسار الخريطة ولا إشعار تعذّر أرقامها، والرفض بلغة
 //   الزائر، ومكاتب تعذّرت قراءتها لا يُقال إنّها معدومة، والتركيز يبقى على الفعل وهو يعمل.
+// - وصفحة الطفل حين يسبق غيرُه من يضغط: تقول ذلك، وينتقل التركيز إلى ما بقي له، لا إلى أوّل الصفحة.
 //
 // تُشغَّل كلّها من scripts/e2e-hall-real.mjs، وتبقى بعد حذف التجربة. وتستعير منها
 // scripts/e2e-support-sheet.mjs (ملفّ تجربة) أدواتها وفحص الرأس.
 import { readFileSync } from "node:fs";
 import { baseUrl } from "./build-output.mjs";
 import { settle, withTimeouts } from "./e2e-guard.mjs";
+import { serverFnNames } from "./e2e-transfers-mock.mjs";
 import { sessionStorageKey } from "./role-accounts.mjs";
 
 const BASE = baseUrl();
@@ -528,6 +530,92 @@ export async function reader(browser) {
   if (failures.length === before) console.log(`✓ ${where}`);
 }
 
+const CHILD = {
+  id: "44444444-4444-4444-8444-444444444444",
+  code: "E2E-1",
+  display_name: "ليلى",
+  country: "Pakistan",
+  country_code: "PK",
+  currency: "USD",
+  monthly_need: 100,
+  funded_monthly: 0,
+  status: "approved",
+  needs: [],
+};
+
+/**
+ * someone else reached the child between opening the page and pressing the act: the page then says so,
+ * and whoever works by keyboard stands on what is left to do, not at the top of the page
+ */
+async function overtaken(browser, { lang, signedIn }) {
+  const where = `${lang} 360 a child's page, ${signedIn ? "a member" : "a guest"} is refused`;
+  const fail = failer(where);
+  const before = failures.length;
+  const { ctx, page } = await open(browser, { lang, width: 360, height: 780, calm: true });
+  let names = new Map();
+  let taken = false;
+  const refusal = { ok: false, code: "child_taken", error: "سبقك كافلٌ إلى هذا الطفل." };
+  const said = {
+    getPublicOrphan: () => ({ orphan: CHILD, failed: false }),
+    getOrphanViewAuthed: () => ({ orphan: CHILD }),
+    getChildSupportOpen: () => true,
+    getChildOffer: () => ({
+      need: 100,
+      currency: "USD",
+      room: taken ? 0 : 100,
+      state: taken ? "reserved" : "open",
+      guest: !taken,
+      mine: null,
+      gave_once: false,
+    }),
+    getCheckoutOptions: () => ({
+      ...NO_ROUTES,
+      featured: [CARD_ROUTE],
+      others: [],
+      currencies: ["USD"],
+      suggestedCurrency: null,
+    }),
+    createSponsorship: () => ((taken = true), refusal),
+    startGuestChildCheckout: () => ((taken = true), refusal),
+  };
+  await page.route("**/_serverFn/**", (r) => {
+    const fn = names.get(new URL(r.request().url()).pathname.split("/").pop());
+    return said[fn]
+      ? r.fulfill({ json: { result: said[fn](), context: {} } })
+      : r.fulfill({ status: 500, body: "{}" });
+  });
+  try {
+    names = serverFnNames();
+    if (signedIn) await signIn(ctx);
+    // read here, not by the server: the first page is one that asks for nothing
+    await page.goto(`${BASE}/legal/faq`, { waitUntil: "load" });
+    await page.waitForFunction(() =>
+      Object.keys(document.querySelector("main h1") ?? {}).some((k) => k.startsWith("__react")),
+    );
+    await page.evaluate((id) => history.pushState({}, "", `/orphans/${id}`), CHILD.id);
+    const act = page.locator(
+      signedIn ? "button[data-start]" : "[data-guest-child-monthly] button[data-start]",
+    );
+    await page.locator("main button:not([disabled])[data-start]").waitFor({ state: "visible" });
+    await act.focus();
+    await page.keyboard.press("Enter");
+    const note = page.locator('[data-child-offer="reserved"]');
+    await note.waitFor({ state: "visible" });
+    await page
+      .waitForFunction(
+        () => document.activeElement?.matches('[data-child-offer] a[href^="/orphans"]'),
+        null,
+        { timeout: 3000 },
+      )
+      .catch(async () => fail(`the focus is on ${await focused(page)}`));
+    if ((await sideways(page)) > 0) fail("the page scrolls sideways");
+  } catch (e) {
+    fail(String(e).split("\n")[0]);
+  }
+  await ctx.close();
+  if (failures.length === before) console.log(`✓ ${where}`);
+}
+
 /** two at a time: every wait is for a condition, and a run is mostly waiting */
 export async function lanes(jobs) {
   const queue = [...jobs];
@@ -546,6 +634,9 @@ export const realPages = (browser) =>
     () => listAndCard(browser, 1280, true),
     () => account(browser),
     () => reader(browser),
+    ...["ar", "en"].flatMap((lang) =>
+      [false, true].map((signedIn) => () => overtaken(browser, { lang, signedIn })),
+    ),
     ...["ar", "en"].flatMap((lang) =>
       [false, true].map((signedIn) => () => {
         const ready = '[aria-controls="notification-panel"]';

@@ -41,6 +41,7 @@ export function GuestChildMonthly({
   currency,
   unsent = false,
   dedication = null,
+  onRefused,
   panel,
 }: {
   orphanId: string;
@@ -50,6 +51,8 @@ export function GuestChildMonthly({
   unsent?: boolean;
   /** «عمّن هذا العطاء؟» كما اختير في الصفحة: يسافر مع هذا الدفع، وبعد المطالبة إلى الحساب */
   dedication?: GiftRelation | null;
+  /** رُفض: تعرض الصفحة حال الطفل الآن وتضع التركيز على ما يفعله بعدها. */
+  onRefused?: () => void;
   /** لوحة الطرق للضيف، شهرياً: تستدعي `onMethod` و`onState`. */
   panel: (
     onMethod: (choice: PayChoice | null) => void,
@@ -87,6 +90,7 @@ export function GuestChildMonthly({
       if (!res.ok) {
         setError((await refusalText(res, locale)) ?? t.failed);
         setBusy(false);
+        onRefused?.();
         return;
       }
       keepClaim(res.guestId, res.token);
@@ -111,6 +115,7 @@ export function GuestChildMonthly({
         <Button
           className="mt-3 w-full"
           size="lg"
+          data-start
           disabled={busy || !choice || !whole}
           onClick={() => void pay()}
         >
