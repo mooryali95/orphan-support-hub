@@ -3992,6 +3992,7 @@ export type Database = {
         Returns: {
           attempts: number
           body: string
+          entity: string
           id: string
           kind: Database["public"]["Enums"]["notification_kind"]
           link: string
@@ -4012,10 +4013,6 @@ export type Database = {
           orphan_id: string
           safe: boolean
         }[]
-      }
-      confirm_disbursement_delivery: {
-        Args: { _disbursement: string; _note?: string; _proof_path: string }
-        Returns: undefined
       }
       confirm_manual_transfer: {
         Args: {
@@ -4260,14 +4257,23 @@ export type Database = {
       mark_email_sent: { Args: { _ids: string[] }; Returns: number }
       mark_email_suppressed: { Args: { _id: string }; Returns: undefined }
       mark_provider_cancel_result: {
-        Args: { _error?: string; _ok: boolean; _sponsorship: string }
+        Args: {
+          _error?: string
+          _ok: boolean
+          _sponsorship: string
+          _subscription_id?: string
+        }
         Returns: undefined
       }
       mark_provider_payment: {
         Args: {
+          _amount?: number
           _checkout_id: string
+          _currency?: string
+          _event_id?: string
           _payment_ref: string
           _provider: string
+          _refund_id?: string
           _sponsorship: string
           _status: string
         }
@@ -4366,10 +4372,6 @@ export type Database = {
       ops_record_run: { Args: Record<PropertyKey, never>; Returns: Json }
       org_incoming_pledges: { Args: { _org: string }; Returns: Json }
       org_orphans: { Args: Record<PropertyKey, never>; Returns: Json }
-      org_pending_deliveries: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
       orphan_enrollments: { Args: { _orphan: string }; Returns: Json }
       orphan_filter_options: { Args: Record<PropertyKey, never>; Returns: Json }
       orphan_funding_state: { Args: { _orphan: string }; Returns: Json }
@@ -4485,7 +4487,10 @@ export type Database = {
           _currency: string
           _event_id: string
           _paid_at: string
+          _payer_amount?: number
+          _payer_currency?: string
           _payment_ref: string
+          _period?: string
           _provider: string
           _sponsorship: string
           _subscription_id: string
@@ -4495,18 +4500,27 @@ export type Database = {
       record_provider_failure: {
         Args: {
           _amount: number
+          _at?: string
           _checkout_id: string
           _currency: string
           _event_id: string
           _payment_ref: string
+          _period?: string
           _provider: string
           _reason: string
           _sponsorship: string
+          _subscription_id?: string
         }
         Returns: Json
       }
       record_provider_subscription_state: {
-        Args: { _sponsorship: string; _state: string; _subscription_id: string }
+        Args: {
+          _at?: string
+          _effective?: string
+          _sponsorship: string
+          _state: string
+          _subscription_id: string
+        }
         Returns: Json
       }
       record_trait_assessment: {
