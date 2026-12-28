@@ -217,11 +217,11 @@ BEGIN
   PERFORM pg_temp.is('بالرقم والمبلغين', (SELECT DISTINCT body FROM public.notifications WHERE entity_id = _b AND entity = 'transfer_accept'), 'التحويل ' || _no || ': أُرسل 100 $، ووصل الجهة 95.50 $. لا يُؤكَّد فيه تسليمٌ حتى تقبله.');
   -- الحفظ نفسه لا يعيد القول، والدورُ لا يعيده قبل يومين.
   PERFORM pg_temp.got(_b, 95.5); PERFORM public.delivery_overdue_alerts_tick();
-  SELECT count(*) INTO _n FROM public.notifications WHERE entity_id = _b AND entity = 'transfer_accept'; PERFORM pg_temp.is('مرّةً لكلّ واحد', _n::text, '5');
+  SELECT count(*) INTO _n FROM public.notifications WHERE entity_id = _b AND entity = 'transfer_accept' AND user_id IN (SELECT id FROM pg_temp.tw_people); PERFORM pg_temp.is('مرّةً لكلّ واحد', _n::text, '5');
   PERFORM pg_temp.is('تنبيه اليوم الرابع عشر يقول ما ينتظره حقّاً', (SELECT string_agg(DISTINCT entity || ': ' || body, ' ') FROM public.notifications WHERE entity_id = _b AND entity LIKE 'transfer_batch_overdue%'),
     'transfer_batch_overdue_accept: التحويل ' || _no || ' مضى عليه 15 يوماً، وما وصل الجهة منه ينتظر مديراً يقبله. لا يُؤكَّد فيه تسليمٌ قبل ذلك (المهلة 14).');
   UPDATE public.transfer_batches SET received_asked_at = now() - interval '2 days' WHERE id = _b; PERFORM public.delivery_overdue_alerts_tick();
-  SELECT count(*) INTO _n FROM public.notifications WHERE entity_id = _b AND entity = 'transfer_accept'; PERFORM pg_temp.is('ويُذكَّر بعد يومين', _n::text, '10');
+  SELECT count(*) INTO _n FROM public.notifications WHERE entity_id = _b AND entity = 'transfer_accept' AND user_id IN (SELECT id FROM pg_temp.tw_people); PERFORM pg_temp.is('ويُذكَّر بعد يومين', _n::text, '10');
   -- كلّهم شارك: يلزم مديرٌ جديد.
   UPDATE public.transfer_batches SET received_asked_at = NULL, editors = editors || ARRAY(SELECT user_id FROM public.user_roles WHERE role = 'admin' AND user_id <> authorised_by) WHERE id = _b;
   PERFORM public.delivery_overdue_alerts_tick();
