@@ -2,7 +2,8 @@ import { GIVING_COPY, GIVING_TRACKS, givingCopy } from "@/config/giving-tracks";
 import { copyOf, defineCopy, type Locale } from "@/lib/locale";
 
 /**
- * كلماتُ بنود المال بأنواعها. العربية هي ما تكتبه `admin_decision_inbox` قطعةً قطعة، فبها تُعرف القطعة وتُقال بلغة قارئها؛
+ * كلماتُ صفوف الصندوق بأنواعها: بنودُ المال (`parts`)، وغيرُها لكلّ نوعٍ كلماتُه وحدها (`rows`) فلا يتغيّر سببٌ أو اسمٌ كتبه
+ * الناس بينها. العربية هي ما تكتبه `admin_decision_inbox` قطعةً قطعة، فبها تُعرف القطعة وتُقال بلغة قارئها؛
  * و`{0}` و`{1}` ما تحمله من مبلغٍ أو شهرٍ أو مرجع. أوّلُ قطعةٍ في كلّ نوعٍ مفتاحُها اسمه، والاختبار يقرأ نصّ القاعدة نفسه.
  */
 export const MONEY_LINES = /* @__PURE__ */ defineCopy("components/admin/today/money-line", {
@@ -72,6 +73,23 @@ export const MONEY_LINES = /* @__PURE__ */ defineCopy("components/admin/today/mo
       transfer: "تحويل بنكي",
       transfer_reference: "مرجع {0}",
     } as Record<string, string>,
+    rows: {
+      orphan: { file: "ملف {0}" },
+      org: {},
+      orphan_edit: { edit: "تعديلٌ على ملفٍّ منشور" },
+      access: { ask: "طلب اطّلاع" },
+      circle_role: { role: "دورٌ في دائرة الطفل" },
+      circle_role_renewal: {
+        renewal: "تجديد دورٍ في دائرة الطفل",
+        expired: "انقضى",
+        expiring: "ينقضي قريباً",
+      },
+      donor: { donor: "جهة مانحة" },
+      progress_report: { report: "تقرير جهة" },
+      office_report: { office: "تقرير {0}" },
+      unlock: { ask: "طلب فكّ" },
+      discrepancy: { unknown: "اختلافٌ من المصدر", source: "اختلافٌ من {0}" },
+    } as Record<string, Record<string, string>>,
   },
   en: {
     payment: "Payment",
@@ -144,16 +162,41 @@ export const MONEY_LINES = /* @__PURE__ */ defineCopy("components/admin/today/mo
       transfer: "Bank transfer",
       transfer_reference: "reference {0}",
     } as Record<string, string>,
+    rows: {
+      orphan: { file: "File {0}" },
+      org: {},
+      orphan_edit: { edit: "Edit to a published file" },
+      access: { ask: "Access request" },
+      circle_role: { role: "Role in the child's circle" },
+      circle_role_renewal: {
+        renewal: "Renewal of a role in the child's circle",
+        expired: "expired",
+        expiring: "expires soon",
+      },
+      donor: { donor: "Donor entity" },
+      progress_report: { report: "Organization report" },
+      office_report: { office: "Report from {0}" },
+      unlock: { ask: "Unlock request" },
+      discrepancy: {
+        unknown: "The source differs from the record",
+        source: "Source that differs: {0}",
+      },
+    } as Record<string, Record<string, string>>,
   },
 });
 
 /** القطعة كما تُكتب، وموضعُ ما تحمله فيها. ما بعد كلمةٍ قد لا يأتي: «دفعة» بلا مبلغ. */
-const shapes = /* @__PURE__ */ Object.entries(MONEY_LINES.ar.parts).map(
-  ([key, text]) =>
-    [
-      key,
-      new RegExp(`^${text.replace(/ ?\{\d\}/g, (x) => (x[0] === " " ? "(?: (.+))?" : "(.+)"))}$`),
-    ] as const,
+const shapesOf = (parts: Record<string, string>) =>
+  Object.entries(parts).map(
+    ([key, text]) =>
+      [
+        key,
+        new RegExp(`^${text.replace(/ ?\{\d\}/g, (x) => (x[0] === " " ? "(?: (.+))?" : "(.+)"))}$`),
+      ] as const,
+  );
+const shapes = /* @__PURE__ */ shapesOf(MONEY_LINES.ar.parts);
+const rowShapes = /* @__PURE__ */ Object.fromEntries(
+  Object.entries(MONEY_LINES.ar.rows).map(([kind, parts]) => [kind, shapesOf(parts)]),
 );
 
 /** بندُ مالٍ لا طفل له: عنوانه من كلام القاعدة («دفعة»، أو اسمُ نوع العطاء)، فيُقال بلغة قارئه. */
@@ -163,16 +206,20 @@ export const moneyTitle = (title: string, locale: Locale) => {
   return track ? givingCopy(locale).tracks[track].name : title;
 };
 
-/** قطعةٌ من سطر بند المال بلغة قارئها. وما ليس من كلام القاعدة (مبلغٌ أو مرجع) كما هو. */
-export function moneyPart(part: string, locale: Locale): string {
+/** قطعةٌ من سطر الصفّ بلغة قارئها. وما ليس من كلام القاعدة (مبلغٌ أو مرجعٌ أو ما كتبه الناس) كما هو. */
+export function rowPart(kind: string, part: string, locale: Locale): string {
   const c = copyOf(MONEY_LINES, locale);
-  const said = part
-    .replace(/(?<=[A-Z]{3}) و(?=\d)/g, () => c.amounts)
-    .replace(/(?<=\d{4}-\d{2})، (?=\d{4}-\d{2})/g, () => c.months);
-  for (const [key, shape] of shapes) {
+  const own = rowShapes[kind];
+  const words = own ? c.rows[kind] : c.parts;
+  const said = own
+    ? part
+    : part
+        .replace(/(?<=[A-Z]{3}) و(?=\d)/g, () => c.amounts)
+        .replace(/(?<=\d{4}-\d{2})، (?=\d{4}-\d{2})/g, () => c.months);
+  for (const [key, shape] of own ?? shapes) {
     const m = shape.exec(said);
     if (m)
-      return (c.parts[key] ?? part).replace(/\{(\d)\}/g, (_, i: string) => m[+i + 1] ?? "").trim();
+      return (words?.[key] ?? part).replace(/\{(\d)\}/g, (_, i: string) => m[+i + 1] ?? "").trim();
   }
   return said;
 }

@@ -42,7 +42,6 @@ const COPY = defineCopy("components/admin/today/inbox-line", {
       rowad_delete: "حذفٌ في منصّة التشغيل",
     } as Record<string, string>,
     source: { wamy: "الندوة", rowad: "منصّة التشغيل" } as Record<string, string>,
-    otherSource: "المصدر",
     approvals: (n: string, of: string) => `الموافقات ${n} من ${of}`,
   },
   en: {
@@ -81,7 +80,6 @@ const COPY = defineCopy("components/admin/today/inbox-line", {
       rowad_delete: "A deletion on the operating platform",
     } as Record<string, string>,
     source: { wamy: "WAMY", rowad: "The operating platform" } as Record<string, string>,
-    otherSource: "The source",
     approvals: (n: string, of: string) => `${n} of ${of} approvals`,
   },
 });
@@ -96,7 +94,7 @@ const MONTHS = /(?:شهر )?(?<![\w-])(\d{4}-\d{2})(?![\w-])/g;
 /** مرجع المزوّد: حروفٌ لاتينية متّصلة طويلة لا مسافة فيها. */
 const REFERENCE = /^[\w-]{20,}$/;
 
-/** بنود المال («اليوم»): سطرُها كلّه بلغة قارئه، وكلماته تُحمَّل لمن يحتاجها. */
+/** بنود المال («اليوم»): عنوانُها قد يكون من كلام القاعدة لا اسماً. */
 const isMoney = (kind: InboxKind | undefined, locale: Locale) =>
   locale !== "ar" && (kind === "money_issue" || kind === "transfer" || kind === "pledge");
 
@@ -106,7 +104,8 @@ export const inboxTitle = (kind: InboxKind | undefined, title: string, locale: L
 
 /**
  * سطر البند كما يُقرأ: القاعدة تكتبه مرّةً بنصّ المبالغ والأشهر والرموز، وهنا تصير مبالغَ وأسماء شهورٍ
- * وكلمات. `brief` لصفّ القائمة: يسقط مرجع المزوّد، ويبقى في اللوح حيث يُعمل به.
+ * وكلمات. وكلامُها نفسه تُحمَّل ترجمتُه لمن لا يقرأ العربية (`money-words.ts`). `brief` لصفّ القائمة: يسقط مرجع
+ * المزوّد، ويبقى في اللوح حيث يُعمل به.
  */
 export function inboxLine(
   kind: InboxKind,
@@ -133,9 +132,12 @@ export function inboxLine(
       if (words[part]) return words[part];
       const votes = kind === "unlock" ? /^(\d+)\/(\d+)$/.exec(part) : null;
       if (votes) return c.approvals(votes[1]!, votes[2]!);
-      if (kind === "discrepancy")
-        return part.replace(/(?<= )[a-z_]+$/, (code) => c.source[code] ?? c.otherSource);
-      const said = isMoney(kind, locale) ? (moneyWords()?.moneyPart(part, locale) ?? part) : part;
+      // مصدرٌ لا نعرف رمزه يُقال كما تقوله القاعدة حين لا تعرف مصدره.
+      const known =
+        kind === "discrepancy"
+          ? part.replace(/(?<= )[a-z_]+$/, (code) => c.source[code] ?? "المصدر")
+          : part;
+      const said = locale === "ar" ? known : (moneyWords()?.rowPart(kind, known, locale) ?? known);
       return said
         .replace(MONEY, (_, n: string, cur: string) => formatMoneyPaid(n, cur, locale))
         .replace(MONTHS, (_, ym: string) => monthLabel(ym, locale));
